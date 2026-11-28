@@ -186,6 +186,17 @@ describe('saklama planı iş amacı ve bilgi sınıfı (YG-1224)', () => {
   });
 });
 
+describe('değişiklik izi kapsamı (YG-1109)', () => {
+  it('dışarıda bırakılanlar dışındaki her tabloda değişiklik izi tetikleyicisi vardır; güncelleme izlenir', async () => {
+    const eksik = (await o.sup.query(`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r'
+      AND c.relname NOT IN (SELECT tablo FROM degisiklik_izi_disi) AND NOT EXISTS (SELECT 1 FROM pg_trigger g WHERE g.tgrelid = c.oid AND g.tgname = c.relname || '_iz')`)).rows.map((r) => r.relname);
+    expect(eksik).toEqual([]); // yeni tablo ya izlenir ya da gerekçesiyle degisiklik_izi_disi tablosuna yazılır
+    const r = (await o.sup.query(`INSERT INTO resmi_tatil (tarih, ad) VALUES ('2099-12-31', 'İz Denemesi') RETURNING tarih`)).rows[0];
+    await o.sup.query(`UPDATE resmi_tatil SET ad = 'İz Denemesi 2' WHERE tarih = $1`, [r.tarih]);
+    expect((await o.sup.query(`SELECT degisen FROM kayit_degisikligi WHERE tablo = 'resmi_tatil' ORDER BY kimlik DESC LIMIT 1`)).rows[0].degisen.ad).toEqual({ eski: 'İz Denemesi', yeni: 'İz Denemesi 2' });
+  });
+});
+
 describe('yediemin onayı (YG-104)', () => {
   it('yediemin yalnız Hukuk ve Uyum Direktörü onayıyla sonuç doğurur', async () => {
     const { yedieminMi } = await import('../src/yediemin.js');

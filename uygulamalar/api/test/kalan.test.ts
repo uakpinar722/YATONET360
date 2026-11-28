@@ -719,6 +719,20 @@ describe('saklama başlangıcı (YG-1223)', () => {
   });
 });
 
+describe('mali ve ticari kayıtta serbest metin imhası (YG-1224)', () => {
+  it('fatura açıklaması MAL-10 (takvim yılı sonundan 10 yıl), teklif fatura bilgisi TIC-10 (karardan 10 yıl) dolunca imha listesine girer', async () => {
+    const { imhaListesiUret } = await import('../src/kvkk.js');
+    const d = await o.dosyaAc({}, {});
+    const t = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref, fatura_bilgisi, karar_zamani) VALUES ($1,$2,'Sigorta Şirketi',20,'Karar',300,360,300,$3,'Unvan ve adres','2018-03-01') RETURNING kimlik`, [`${d.dosyaNo}-TK91`, d.kimlik, o.K.ds])).rows[0].kimlik;
+    const f = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_no, fatura_tarihi, kur, kur_tarihi, vade, hazirlayan_ref, aciklama) VALUES ($1,$2,$3,'Yat Sahibi',900,180,1080,'Tahsil Edildi','F-91','2018-06-01',35.5,'2018-06-01','2018-07-01',$4,'Serbest açıklama') RETURNING kimlik`, [`${d.dosyaNo}-PF91`, d.kimlik, t, o.K.ds])).rows[0].kimlik;
+    const k = async (l: string | null) => (await o.sup.query(`SELECT grup_kod, nesne_turu FROM imha_kalemi WHERE liste_ref = $1 AND nesne_kimligi = ANY($2::text[]) ORDER BY grup_kod`, [l, [f, t]])).rows;
+    await o.sup.query(`DELETE FROM zamanlanmis_is WHERE ad = 'imha_listesi'`);
+    expect(await k(await imhaListesiUret(o.db, new Date('2028-07-15T09:00:00Z')))).toEqual([{ grup_kod: 'TIC-10', nesne_turu: 'Teklif' }]); // fatura: 2018 sonu + 10 yıl dolmadı
+    await o.sup.query(`DELETE FROM zamanlanmis_is WHERE ad = 'imha_listesi'`);
+    expect(await k(await imhaListesiUret(o.db, new Date('2029-01-15T09:00:00Z')))).toEqual([{ grup_kod: 'MAL-10', nesne_turu: 'Fatura' }, { grup_kod: 'TIC-10', nesne_turu: 'Teklif' }]);
+  });
+});
+
 describe('kurumsal belge süreleri (YG-532)', () => {
   it('LGM poliçesi 45 günde, acente yetkisi 30 günde uyarır; yenilenen eski belge uyarmaz', async () => {
     const { sureUyariIsle } = await import('../src/uyum.js');
