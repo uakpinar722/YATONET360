@@ -175,6 +175,15 @@ describe('saklama planı iş amacı ve bilgi sınıfı (YG-1224)', () => {
     expect(l.length).toBeGreaterThan(10); expect(l.every((x: any) => x.is_amaci && ['Kamuya Açık', 'Kurumsal', 'Gizli', 'Kritik'].includes(x.bilgi_sinifi))).toBe(true);
     expect(l.find((x: any) => x.kod === 'OZL-10').bilgi_sinifi).toBe('Kritik');
   });
+  it('kayıt türleri saklama grubuna bağlanır; aynı dosyadaki fatura ve keşif farklı grupta; grubu olmayan kayıt türü artmaz', async () => {
+    const plan = new Set((await o.ist('GET', '/api/kvkk/saklama-plani', await o.gir('hud'))).json().map((x: any) => x.kod));
+    const v = (await o.ist('GET', '/api/kvkk/saklama-kapsami', await o.gir('hud'))).json();
+    const g = (t: string) => v.kayitlar.find((x: any) => x.tablo === t);
+    expect(g('musteri_faturasi').grup).toBe('MAL-10'); expect(g('is_emri').grup).toBe('OPS-5'); expect(g('personel_karti').grup).toBe('OZL-10'); expect(g('fiyat_teklifi').grup).toBe('TIC-10');
+    expect(g('belge').dayanak).toBe('Belge Türüne Göre'); expect(g('deger_listesi').dayanak).toBe('Tanım Verisi');
+    expect(v.kayitlar.filter((x: any) => x.grup).every((x: any) => plan.has(x.grup))).toBe(true);
+    expect(v.ozet['Karar Bekliyor'] ?? 0).toBeLessThanOrEqual(41); // yeni tablo eklenince saklama grubu belirlenir
+  });
 });
 
 describe('yediemin onayı (YG-104)', () => {

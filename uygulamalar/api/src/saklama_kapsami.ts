@@ -1,0 +1,69 @@
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { Pool } from 'pg';
+import { tamOturumGerekli, type Baglam } from './kimlik.js';
+
+/**
+ * YG-1224: her kayıt türü (tablo) saklama planındaki bir gruba bağlanır; aynı dosyadaki farklı kayıt türü kendi grubunun süresini taşır
+ * (ör. dosyadaki fatura MAL-10, keşif kaydı OPS-5). Süre ve başlangıç olayı saklama planından okunur; burada süre tanımlanmaz.
+ * Kurallar sırayla uygulanır: açık eşleme, ad örüntüsü, bağ sütunu. Kişisel veri taşımayan tanım tabloları süreye tabi değildir.
+ * Hiçbir kurala uymayan ve kişisel veri taşıyan tablo "Karar Bekliyor" olarak listelenir.
+ */
+const ACIK: Record<string, string> = {
+  dosya: 'OPS-5', yat: 'OPS-5', taraf: 'OPS-5', kurulus: 'ILS-5', kullanici_hesabi: 'HSP', acik_riza: 'RIZA', olay_kaydi: 'DST-5', veri_ihlali: 'IHL-10', veri_ihlali_surumu: 'IHL-10',
+  erisim_inceleme: 'ERS-2', erisim_inceleme_kalemi: 'ERS-2', destek_talebi: 'DST-5', nobet_cizelgesi: 'DST-5', toplanti: 'DST-5', personel_karti: 'OZL-10', denetim_izi: 'LOG-2', konum_kaydi: 'KON-1', acil_konum: 'KON-1',
+  imha_listesi: 'IMH-3', imha_kalemi: 'IMH-3', bildirim: 'ERS-2', talimat_mahsubu: 'MAL-10', tedarik_siparisi_kalemi: 'OPS-5', tedarik_sevki: 'OPS-5', malzeme_giris_kabulu: 'OPS-5', gelen_talep: 'OPS-5',
+  yatonet_onay_kaydi: 'OPS-5', dosya_taraf_gorevi: 'OPS-5', sigorta_gorevlendirme: 'OPS-5', sigorta_kullanici: 'HSP', iletisim_bilgisi: 'ILS-5', ana_iletisim_gecmisi: 'ILS-5', dis_ayrilis_bildirimi: 'OZL-10', osgb_yazisma: 'OZL-10',
+  idari_talep: 'MAL-10', idari_tedarikci: 'ILS-5', sigorta_vergi_profili: 'MAL-10', sigorta_kesif_bedeli: 'MAL-10', sigorta_mutabakat_raporu: 'MAL-10', talimat: 'OPS-5',
+};
+/** Tanım ve yapılandırma tabloları: kişiye bağ yalnız düzenleyen/onaylayan izidir; kayıt yürürlükte kaldıkça tutulur, saklama süresine tabi değildir. */
+const TANIM = new Set(['akademi_ders', 'alternatif_form_blogu', 'arayuz_metni', 'baglama_noktasi', 'belge_turu_kurali', 'brans_kodu', 'doviz_kuru', 'durum_sozlugu', 'duyuru', 'faiz_orani', 'form_katalogu', 'gorev_turu_esigi', 'gosterge_hedefi',
+  'gozden_gecirme_sorusu', 'hukuki_metin', 'islem_es_anlami', 'kalite_kurali', 'karne_parametresi', 'kartela_surumu', 'katalog_ad_farki', 'kayit_kodu', 'kisisel_veri_envanteri', 'kontrol_listesi_maddesi', 'marka_model_aktarimi', 'modul_sahipligi',
+  'neden_metni', 'olcum_cihazi', 'onayli_parca', 'rapor_tanimi', 'resmi_bildirim_suresi', 'resmi_tatil', 'sablon_metni', 'saglayici_matrisi', 'test_senaryosu', 'uyum_kurali_bagi', 'veri_kumesi', 'yardim_icerigi', 'yat_marka_model', 'yazilim_surumu',
+  'hizmet_cikisi', 'master_plan_karti', 'dosya_iliskisi', 'dosya_siniri_onerisi']);
+/** Belge, belge sürümü ve erişim grubu belge türünün saklama grubunu taşır (kvkk.ts saklamaGrubu). */
+const BELGE = new Set(['belge', 'belge_surum', 'belge_erisim_grubu', 'paylasim_baglantisi']);
+const ORUNTU: [RegExp, string][] = [
+  [/^(ilgili_kisi_basvurusu|aydinlatma_kaydi|kullanim_kosullari_kabulu|pazarlama)/, 'RIZA'],
+  [/^(personel_|izin_|puantaj|egitim_|akademi_beyan|disiplin|saglik_gozetimi|istifa|deneme_degerlendirme|ayrilis|yurtdisi_gorev|ucret_teklifi|ucret_bandi|ik_)/, 'OZL-10'],
+  [/(fatura|odeme|hakedis|tahsilat|masraf|kdv|hesap_hareketi|genel_gider|butce|nakit|kesinti|mahsup|ihtar|alacak|muhasebe|cari|yatonet_gideri|bilanco)/, 'MAL-10'],
+  [/(sozlesme|_ek2|ek2_)/, 'SOZ-10'],
+  [/(teklif|satis_|kartela_fiyat)/, 'TIC-10'],
+  [/^(hesap_|kurum_|kurumsal_|firma_|sigorta_|yat_yetkilisi|sahiplik_devri|tesis_)/, 'ILS-5'],
+  [/^(eksper_|garanti_|sikayet_|kurtarma_|teknik_cizim|proses_|is_karti)/, 'OPS-5'],
+  [/^(oturum|guvenlik_|sms_kodu|parola_|hesap_kurtarma|eposta_degisikligi|destek_erisim|kir_cam|islem_anahtari|davet|mobil_|cihaz_kaydi|istek_olcumu|denetim_izi|geri_yukleme|goc_|gonderim_yeniden|entegrasyon_|disa_aktarim|kayit_degisikligi|kayit_birlestirme|parametre_gecmisi|toplu_duzeltme|hizmet_hesabi|hizmet_seviyesi|uretim_izleme|yayin_seti|rapor_dagitim|yedek_|alt_ortam|arka_plan|zamanlanmis_is|sistem_nabzi|calisma_nabzi)/, 'LOG-2'],
+  [/^(bildirim|duyuru_okuma|erisim_|rol_atamasi|vekalet|dis_erisim)/, 'ERS-2'],
+  [/^(destek_|olay_|nobet_|toplanti_|problem_|sureklilik_|ic_mesaj)/, 'DST-5'],
+  [/^(konum|acil_konum)/, 'KON-1'],
+  [/^imha_/, 'IMH-3'],
+];
+/** Kişisel veri işareti: ad, telefon, e-posta, kimlik numarası, adres sütunu (kullanıcı bağı ayrıca yabancı anahtardan okunur). */
+const KISISEL = /(^|_)(ad_soyad|adi_soyadi|telefon|eposta|e_posta|tckn|kimlik_no|pasaport|adres|kisi_adi)$/;
+
+export type Kapsam = { tablo: string; grup: string | null; dayanak: 'Açık Eşleme' | 'Belge Türüne Göre' | 'Ad Örüntüsü' | 'Dosyaya Bağlı' | 'Kuruluşa Bağlı' | 'Tanım Verisi' | 'Karar Bekliyor' };
+
+export async function saklamaKapsami(db: Pool): Promise<Kapsam[]> {
+  const r = (await db.query(`SELECT t.table_name tablo, array_agg(c.column_name::text) sutunlar FROM information_schema.tables t JOIN information_schema.columns c ON c.table_schema = t.table_schema AND c.table_name = t.table_name
+    WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE' AND t.table_name NOT IN ('sema_gocu') GROUP BY t.table_name ORDER BY t.table_name`)).rows as { tablo: string; sutunlar: string[] }[];
+  const kisiBagi = new Set((await db.query(`SELECT DISTINCT tc.table_name t FROM information_schema.table_constraints tc JOIN information_schema.constraint_column_usage u ON u.constraint_name = tc.constraint_name AND u.table_schema = tc.table_schema
+    WHERE tc.table_schema = 'public' AND tc.constraint_type = 'FOREIGN KEY' AND u.table_name IN ('kullanici_hesabi', 'taraf', 'dosya_tarafi')`)).rows.map((x) => x.t as string));
+  return r.map(({ tablo, sutunlar }): Kapsam => {
+    if (BELGE.has(tablo)) return { tablo, grup: null, dayanak: 'Belge Türüne Göre' };
+    if (TANIM.has(tablo)) return { tablo, grup: null, dayanak: 'Tanım Verisi' };
+    if (ACIK[tablo]) return { tablo, grup: ACIK[tablo]!, dayanak: 'Açık Eşleme' };
+    const o = ORUNTU.find(([re]) => re.test(tablo)); if (o) return { tablo, grup: o[1], dayanak: 'Ad Örüntüsü' };
+    if (sutunlar.some((s) => ['dosya_ref', 'is_emri_ref', 'yat_ref'].includes(s))) return { tablo, grup: 'OPS-5', dayanak: 'Dosyaya Bağlı' };
+    if (sutunlar.some((s) => ['kurulus_ref', 'kurum_ref'].includes(s))) return { tablo, grup: 'ILS-5', dayanak: 'Kuruluşa Bağlı' };
+    if (!kisiBagi.has(tablo) && !sutunlar.some((s) => KISISEL.test(s))) return { tablo, grup: null, dayanak: 'Tanım Verisi' };
+    return { tablo, grup: null, dayanak: 'Karar Bekliyor' };
+  });
+}
+
+export function saklamaKapsamiYollari(s: FastifyInstance, b: Baglam) {
+  const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  s.get('/kvkk/saklama-kapsami', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
+    const l = await saklamaKapsami(b.db);
+    const ozet: Record<string, number> = {}; for (const x of l) ozet[x.dayanak] = (ozet[x.dayanak] ?? 0) + 1;
+    return { ozet, kayitlar: l };
+  });
+}

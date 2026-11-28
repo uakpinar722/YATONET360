@@ -182,6 +182,19 @@ function Yedekler() {
     </div></>;
 }
 
+/** YG-1224: kayıt türlerinin saklama grubuna bağlanışı; grubu belirlenmemiş kişisel veri taşıyan kayıt türleri ayrı listelenir. */
+function SaklamaKapsami() {
+  const [v, setV] = useState<{ ozet: Record<string, number>; kayitlar: { tablo: string; grup: string | null; dayanak: string }[] } | null>(null);
+  useEffect(() => { void istek<NonNullable<typeof v>>('/kvkk/saklama-kapsami').then(setV).catch(() => setV(null)); }, []);
+  if (!v) return null;
+  const bekleyen = v.kayitlar.filter((x) => x.dayanak === 'Karar Bekliyor');
+  return <details><summary>Saklama Kapsamı ({v.kayitlar.length} kayıt türü{bekleyen.length ? ` · ${bekleyen.length} karar bekliyor` : ''})</summary>
+    <div className="not">{Object.entries(v.ozet).map(([k, n]) => `${k}: ${n}`).join(' · ')}</div>
+    {bekleyen.length > 0 && <div className="not"><b>Saklama Grubu Karar Bekliyor:</b> {bekleyen.map((x) => x.tablo).join(', ')}</div>}
+    {v.kayitlar.filter((x) => x.grup).map((x) => <div key={x.tablo} className="soru"><span>{x.tablo} · <b>{x.grup}</b> · {x.dayanak}</span></div>)}
+  </details>;
+}
+
 /** YG-1224: saklama planı (KVKK-07 süreleri; iş amacı KVKK-06 VERBİS işleme amaçlarından, bilgi sınıfı). */
 function SaklamaPlani() {
   const [l, setL] = useState<{ kod: string; grup: string; is_amaci: string | null; bilgi_sinifi: string | null; sure_ay: number | null; baslangic_olayi: string; sorumlu_unvan: string | null; imha_yontemi: string }[]>([]);
@@ -202,6 +215,7 @@ export function KvkkEkrani() {
   return (<>
     <h1>KVKK ve Uyum</h1><Mesaj />
     <SaklamaPlani />
+    <SaklamaKapsami />
     <Yedekler />
     <ZamanlanmisIsler /><ArkaPlanIsleri />
     <BasarisizGonderimler />

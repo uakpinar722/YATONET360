@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 205 modül, 1376 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 206 modül, 1377 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -1746,6 +1746,12 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 205 modül, 1376 uç nokt
 | GET | `/api/sahiplik` | Oturum | — |
 | POST | `/api/sahiplik/modul` | Oturum | — |
 | POST | `/api/sahiplik/devir` | Oturum | — |
+
+### saklama_kapsami
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/kvkk/saklama-kapsami` | Oturum | — |
 
 ### sigorta
 

@@ -15,7 +15,7 @@ describe('Kalite Müdürünün Direktör vekâleti (YG-1692)', () => {
   it('İç Denetim Müdürünün izni vekile Vekâleten düşer; iç denetim kayıtları vekile ve Direktöre kapalıdır', async () => {
     const rkd = await rolId(o.sup as never, 'Risk ve Kalite Direktörü');
     await o.sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref) VALUES ('VKL-2026-9692',$1,$2,$3,'İzin','Açık işler',current_date,current_date + 5,$1)`, [o.K.vrkd, o.K.vkm, rkd]);
-    const g = new Date(Date.now() + 21 * 86_400_000); while ([0, 6].includes(g.getDay())) g.setDate(g.getDate() + 1);
+    const g = new Date(Date.now() + 21 * 86_400_000); while ([0, 6].includes(g.getUTCDay())) g.setUTCDate(g.getUTCDate() + 1);
     const t = g.toISOString().slice(0, 10);
     const r = await o.ist('POST', '/api/izin', await o.gir('vidm'), { tur: 'Mazeret', baslangic: t, bitis: t }); expect(r.statusCode, r.body).toBe(200);
     const k = await o.kart('İzin Talebi', r.json().kimlik);
