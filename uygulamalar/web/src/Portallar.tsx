@@ -85,7 +85,7 @@ interface TedarikciV {
 
 /** YG-1577, YG-298 A9 Tedarikçi: yalnız kendi teklif ve siparişleri; müşteri kimliği yoktur. */
 interface KurumHesapV { kurum: { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kurumsal_eposta: string | null; kurumsal_telefon: string | null; il: string | null; ilce: string | null }; kullanicilar: { kimlik: string; ad_soyad: string; e_posta: string; cep_telefonu: string | null; hesap_durumu: string; ben: boolean }[]; talepler: { kimlik: string; ad_soyad: string; eposta: string; durum: string }[]; bankalar: { kimlik: string; iban: string; durum: string }[]; bilgiTalepleri: { kimlik: string; alan: string; yeni_deger: string; durum: string }[]; itiraz: { durum: string } | null; itirazEdilebilir: boolean }
-interface Cari { satirlar: { hakedis_no: string; is_emri_no: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no: string | null; planlanan_tarih: string | null; talimat: string | null; tahsilat_tarihi: string | null }[]; acikNet: number }
+interface Cari { satirlar: { hakedis_no: string; is_emri_no: string; tur: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no: string | null; planlanan_tarih: string | null; talimat: string | null; tahsilat_tarihi: string | null }[]; acikNet: number }
 /** YG-1574: gün başına kayıt; zorunlu alanlar dolmadan Günü Kapat çalışmaz. */
 export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
   const [f, setF] = useState({ faaliyet: '', olcumler: '', engel: '', sonrakiPlan: '', sorumlu: '', sahaDuzeni: '' }); const [fot, setFot] = useState<string[]>([]);
@@ -330,7 +330,7 @@ export function KurumHesap({ baslik }: { baslik: string }) {
       {cari && <Blok baslik="Cari Ekstre">
         <div>Açık Net Tutar: {eur(cari.acikNet)}</div>
         {cari.satirlar.length === 0 && <div className="not">Hakediş bulunmamaktadır.</div>}
-        {cari.satirlar.map((x) => <div key={x.hakedis_no}>{x.hakedis_no} · {x.is_emri_no} · Brüt: {eur(x.bu_donem_brut)} · Kesinti: {eur(x.kesinti)} · Net: {eur(x.net)} · {x.statu}{x.firma_fatura_no ? ` · Fatura: ${x.firma_fatura_no}` : ''}{x.tahsilat_tarihi ? ` · Tahsilat: ${tarih(x.tahsilat_tarihi)}` : ''}{x.planlanan_tarih ? ` · Ödeme Günü: ${tarih(x.planlanan_tarih)}` : ''}</div>)}
+        {cari.satirlar.map((x) => <div key={x.hakedis_no}>{x.hakedis_no} · {x.is_emri_no} · {x.tur} Hakediş · Brüt: {eur(x.bu_donem_brut)} · Kesinti: {eur(x.kesinti)} · Net: {eur(x.net)} · {x.statu}{x.firma_fatura_no ? ` · Fatura: ${x.firma_fatura_no}` : ''}{x.tahsilat_tarihi ? ` · Tahsilat: ${tarih(x.tahsilat_tarihi)}` : ''}{x.planlanan_tarih ? ` · Ödeme Günü: ${tarih(x.planlanan_tarih)}` : ''}</div>)}
       </Blok>}
       {k.kayit_rolu === 'Çözüm Ortağı' && <FirmaKarne yap={yap} />}
       {k.kayit_rolu === 'Çözüm Ortağı' && <FirmaPersoneli />}

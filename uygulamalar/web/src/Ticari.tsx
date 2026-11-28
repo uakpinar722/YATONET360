@@ -182,7 +182,7 @@ const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'sh
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
-  const yap = async (f: () => Promise<any>, tamam?: string) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); else if (tamam) setNot(tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
+  const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string)) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); else if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
   const Mesaj = () => <>{hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}</>;
   return { yap, Mesaj };
 }
@@ -545,10 +545,11 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       {acik.statu === 'Aktif' && acik.tur !== 'KN' && <ProsesFirma isEmri={acik.kimlik} />}
       {acik.statu === 'Aktif' && acik.tur !== 'KN' && <GenelForm isEmri={acik.kimlik} />}
       {['Aktif', 'Tamamlandı'].includes(acik.statu) && acik.tur !== 'KN' && <Blok baslik="Hakediş">
+        <div className="not">Ara ve nihai hakediş bu ekrandan verilir; iş emri bedelini tamamlayan hakediş nihai hakediş olarak kaydedilir.</div>{/* YG-1430 */}
         <BelgeSec ad="Hakediş Kanıtı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={belge} sec={setBelge} />
         <div className="iki-tarih"><div><label htmlFor="f-br">Brüt (EUR)</label><input id="f-br" inputMode="decimal" value={brut} onChange={(e) => setBrut(e.target.value)} /></div><div><label htmlFor="f-fn">Fatura No</label><input id="f-fn" value={fat} onChange={(e) => setFat(e.target.value)} /></div></div>
         <div className="iki-tarih"><div><label htmlFor="f-ft">Fatura Tarihi</label><input id="f-ft" type="date" value={fatT} onChange={(e) => setFatT(e.target.value)} /></div><div><label htmlFor="f-fk">TCMB Satış Kuru</label><input id="f-fk" inputMode="decimal" value={fatK} onChange={(e) => setFatK(e.target.value)} /></div></div>
-        <button className="btn2" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/hakedis`, { brut: Number(brut.replace(',', '.')), faturaNo: fat, faturaTarihi: fatT || undefined, faturaKuru: fatK ? Number(fatK.replace(',', '.')) : undefined, belge }), 'Hakediş doğrulamaya gönderildi.')}>Hakediş Gönder</button>
+        <button className="btn2" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/hakedis`, { brut: Number(brut.replace(',', '.')), faturaNo: fat, faturaTarihi: fatT || undefined, faturaKuru: fatK ? Number(fatK.replace(',', '.')) : undefined, belge }), (r) => `${r.tur} doğrulamaya gönderildi.`)}>Hakediş Gönder</button>
       </Blok>}
     </>
   );

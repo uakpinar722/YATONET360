@@ -11,11 +11,10 @@ const yukYazi = (k: Kisi) => k.ust === null ? k.ad : `${k.ad} · ${k.yuk.toLocal
 /** YG-1583, YG-1587: Müdür Yardımcısının Atama sayfası; yalnız vekâlette görünür, YATONET önerisi ve yük ile; atama kabul adımı olmadan yürürlüğe girer. */
 export function AtamaSayfasi() {
   const [v, setV] = useState<{ operasyon?: Bolum; teknik?: Bolum } | null>(null); const [n, setN] = useState(0);
-  const [sec, setSec] = useState<Record<string, string>>({}); const [m, setM] = useState('');
+  const [sec, setSec] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [tal, setTal] = useState<Record<string, string>>({});
   useEffect(() => { void istek<{ operasyon?: Bolum; teknik?: Bolum }>('/atama-sayfasi').then(setV).catch((e) => setM(e.message)); }, [n]);
   if (!v) return <><h1>Atama</h1>{m && <div className="hata" role="alert">{m}</div>}</>;
   const bolumler = [v.operasyon, v.teknik].filter(Boolean) as Bolum[];
-  const [tal, setTal] = useState<Record<string, string>>({});
   const ata = (dosya: string, rol: string, kisi: string, talimat?: string) => void istek<{ uyari?: string | null }>(`/dosya/${dosya}/ekip`, { kullanici: kisi, rol, talimat: talimat?.trim() || undefined })
     .then((r) => { setM(`${rol} atandı.${r?.uyari ? ` ${r.uyari}` : ''}`); setN(n + 1); }).catch((e) => setM(e.message));
   return <>

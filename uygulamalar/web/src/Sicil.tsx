@@ -62,7 +62,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
             <button className="btn2" onClick={() => void yap(() => istek(`/firma/${secili}/birim-gorusu`, { birim: 'İSG' }), 'İSG görüşü istendi.')}>İSG Görüşü İste</button>
             <button className="btn2" disabled={!gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${secili}/statu`, { asama: oneri, gerekce }), 'Karar kaydedildi.')}>Öneriyi Karara Bağla</button>
           </>}
-          <label htmlFor="fs-b">Belge Türü</label><input id="fs-b" list="fs-bl" value={belge.tur} onChange={(e) => setBelge({ ...belge, tur: e.target.value })} /><datalist id="fs-bl"><option value="Sorumluluk Sigortası" /><option value="Gözetimdeki Yat Sigortası" /><option value="SGK Borcu Yoktur Yazısı" /><option value="Vergi Borcu Yoktur Yazısı" /></datalist>
+          <label htmlFor="fs-b">Belge Türü</label><input id="fs-b" list="fs-bl" value={belge.tur} onChange={(e) => setBelge({ ...belge, tur: e.target.value })} /><datalist id="fs-bl"><option value="Sorumluluk Sigortası" /><option value="Gözetimdeki Yat Sigortası" /><option value="SGK Borcu Yoktur Yazısı" /><option value="Vergi Borcu Yoktur Yazısı" /><option value="Temsil ve İmza Yetkisi Belgesi" /></datalist>
           <AdayTemas id={secili} />
           <AcilBirimFiyat id={secili} yap={yap} />
           <OnKayit id={secili} yap={yap} />
@@ -72,6 +72,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
           <label htmlFor="fs-i">IBAN</label><input id="fs-i" value={iban} onChange={(e) => setIban(e.target.value)} />
           <button className="btn2" onClick={() => void yap(() => istek(`/firma/${secili}/iban`, { iban }), 'IBAN karantinaya alındı; teyit bekliyor.')}>IBAN Ekle</button>
           <FirmaSozlesme id={secili} yap={yap} />
+          {l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Çözüm Ortağı' && <a className="btn2" href={`/api/firma/${secili}/cerceve-ek1`} target="_blank" rel="noreferrer">Çerçeve Sözleşme Ek-1 (Sicilden)</a>}{/* YG-1430 */}
           <FirmaTesis id={secili} yap={yap} tesisRolu={l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Tesis'} />
           <FirmaEkipman id={secili} yap={yap} />
           <FirmaKapasite id={secili} yap={yap} />

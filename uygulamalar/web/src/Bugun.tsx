@@ -383,6 +383,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {veri.gorev.length === 0 ? <Bos m="Bugün için görev bulunmamaktadır." /> : veri.gorev.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
       {ben.roller.some((r) => ['Operasyon Yöneticisi', 'Operasyon Müdürü', 'Operasyon Müdür Yardımcısı'].includes(r.rol_adi)) && <OperasyonPano />}
       {ben.roller.some((r) => ['Teknik Yönetici', 'Kalite Müdürü'].includes(r.rol_adi)) && <SerbestBirakmaOnaylari />}
+      {ben.roller.some((r) => r.rol_adi === 'Teknik Uzman') && <SahaDogrulamalari />}
       {ben.roller.some((r) => ['Teknik Yönetici', 'Teknik Müdür', 'Teknik Müdür Yardımcısı'].includes(r.rol_adi)) && <TeknikPano />}
       {ben.roller.some((r) => r.rol_adi === 'Teknik Uzman') && <Raporlarim />}
       {ben.roller.some((r) => r.rol_adi === 'Kalite Uzmanı (Kalite Kontrolör)') && <KalitePano />}
@@ -454,6 +455,25 @@ function KalitePano() {
 }
 
 /** YG-1686: A sınıfı serbest bırakma kartı; diğer makamın onay durumu satırıyla "Serbest Bırak" / "Gerekçeyle İade Et". */
+/** YG-1430 (FR-SCL-002): Teknik Uzman firma branşını saha veya uzaktan doğrular; sonuç ve not branş yetkinliği kaydına yazılır. */
+function SahaDogrulamalari() {
+  type S = { kimlik: string; ana_brans: string; kapsama: string; bolge: string | null; sicil_no: string; ticari_unvan: string; adres: string | null; il: string | null; ilce: string | null; kurumsal_telefon: string | null };
+  const [l, setL] = useState<S[] | null>(null); const [n, setN] = useState(0); const [f, setF] = useState<Record<string, { yontem: string; not: string }>>({}); const [m, setM] = useState('');
+  useEffect(() => { void istek<{ kayitlar?: S[] }>('/saha-dogrulamalari').then((r) => setL(r.kayitlar ?? [])).catch(() => setL(null)); }, [n]);
+  if (!l) return null;
+  const d = (k: string) => f[k] ?? { yontem: 'Saha', not: '' };
+  const ver = (k: string, sonuc: string) => void istek(`/brans-yetkinligi/${k}/saha-dogrulama`, { ...d(k), sonuc }).then(() => { setM('Saha doğrulaması kaydedildi.'); setN(n + 1); }).catch((e) => setM(e.message));
+  return <><div className="bolum">Saha Doğrulama</div>{m && <div className="not" role="status">{m}</div>}
+    {l.length === 0 ? <Bos m="Bekleyen saha doğrulaması bulunmamaktadır." /> : l.map((x) => <div key={x.kimlik} className="ozet kart-sol">
+      <div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan}</b><Rozet s="sari" c={x.ana_brans} /></div>
+      <div className="not">{[x.kapsama, x.bolge, x.adres, x.ilce && x.il ? `${x.ilce} / ${x.il}` : x.il, x.kurumsal_telefon].filter(Boolean).join(' · ')}</div>
+      <label htmlFor={`sd-y-${x.kimlik}`}>Yöntem</label><select id={`sd-y-${x.kimlik}`} value={d(x.kimlik).yontem} onChange={(e) => setF({ ...f, [x.kimlik]: { ...d(x.kimlik), yontem: e.target.value } })}><option>Saha</option><option>Uzaktan</option></select>
+      <label htmlFor={`sd-n-${x.kimlik}`}>Doğrulama Notu</label><input id={`sd-n-${x.kimlik}`} value={d(x.kimlik).not} onChange={(e) => setF({ ...f, [x.kimlik]: { ...d(x.kimlik), not: e.target.value } })} />
+      <div className="dugmeler"><button className="btn evet" disabled={!d(x.kimlik).not.trim()} onClick={() => ver(x.kimlik, 'Uygun Bulundu')}>Uygun</button>
+        <button className="btn hayir" disabled={!d(x.kimlik).not.trim()} onClick={() => ver(x.kimlik, 'Uygun Değil')}>Uygun Değil</button></div>
+    </div>)}</>;
+}
+
 function SerbestBirakmaOnaylari() {
   type K = { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; kabul_olcutu: string; sonuc: string; kanit_belge_ref: string | null; kanit_surum: number | null; gonderen: string | null; is_emri_no: string; dosya_no: string; teknikYonetici: string; kaliteMuduru: string };
   const [v, setV] = useState<K[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [n, setN] = useState(0);
@@ -978,7 +998,7 @@ function MasrafBelgeKontrol({ yenile }: { yenile: () => void }) {
 }
 
 /** YG-1613: Mali Erken Uyarılar (brüt katkı, bütçe aşımı, müşteri limiti, 15 günü geçen alacak). */
-function MaliErkenUyarilar() {
+export function MaliErkenUyarilar() {
   const [l, setL] = useState<{ tur: string; baslik: string; ozet: string | null }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/mali-erken-uyarilar').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
@@ -1008,7 +1028,7 @@ function IhtarUret({ fatura }: { fatura: string }) {
 }
 
 /** YG-1608: vadesi geçen faturalar (gecikme günü, son takip basamağı, yazılı ihtar zamanı). */
-function TahsilatIzleme() {
+export function TahsilatIzleme() {
   const [l, setL] = useState<{ kimlik: string; dosya_no: string; fatura_no: string; muhatap: string; vade: string; kalan: number; gecikme: number; basamak: string | null; ihtar: string | null }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/tahsilat-izleme').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;

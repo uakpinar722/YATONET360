@@ -1,0 +1,58 @@
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { Pool } from 'pg';
+import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { butceGerceklesme } from './yonetim_takip.js';
+import { ESIK, maliKapanis, yonetimEkleri } from './yonetim_ek.js';
+import { yonetimRaporu } from './yonetim_raporu.js';
+
+const GORUR = ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
+const R1 = (x: number) => Math.round(x * 10) / 10;
+const R2 = (x: number) => Math.round(x * 100) / 100;
+/** YG-2105: sigorta tahsilat vadesi 30 gün. */
+const SIGORTA_VADE = 30;
+
+/**
+ * YG-1613: Ticari İşler Direktörünün "Göstergeler ve Bütçe" ekranı; teklif dönüşümü (%60 altı uyarı), bütçe sapması (%10), sigorta tahsilatı,
+ * mutabakat gönderimi, reddedilen ve süresi dolan teklifler ile aylık mali sonuç (RP-TIC-002) aynı dönemden okunur. Hesaplar mevcut raporlardan gelir; yeni ölçü uydurulmaz.
+ */
+export async function ticariGostergeler(db: Pool, donem: string) {
+  const bas = `${donem}-01`; const s = new Date(`${bas}T00:00:00Z`); s.setUTCMonth(s.getUTCMonth() + 1); const son = s.toISOString().slice(0, 10);
+  const ek = await yonetimEkleri(db, donem);
+  const yil = Number(donem.slice(0, 4)); const bg = await butceGerceklesme(db, yil);
+  const oran = Math.min(1, (s.getTime() - Date.UTC(yil, 0, 1)) / (Date.UTC(yil + 1, 0, 1) - Date.UTC(yil, 0, 1)));
+  const butce = { yil, durum: bg.butceDurumu, gelir: bg.gelir, toplam: bg.toplam, satir: bg.satir.map((x) => { const h = R2(x.butce * oran); return { ...x, donemButcesi: h, asim: x.butce > 0 && x.gerceklesen > h * 1.1 }; }) };
+  const st = (await db.query(`SELECT coalesce(sum(t.tutar_eur), 0)::float8 tutar, count(*)::int adet, avg(t.tarih - f.fatura_tarihi)::float8 gun FROM tahsilat t JOIN musteri_faturasi f ON f.kimlik = t.fatura_ref JOIN dosya d ON d.kimlik = t.dosya_ref
+    WHERE d.musteri_turu = 'Sigorta Şirketi' AND t.tarih >= $1 AND t.tarih < $2`, [bas, son])).rows[0];
+  const sa = (await db.query(`SELECT coalesce(sum(f.toplam_eur - f.tahsil_edilen_eur), 0)::float8 acik, count(*) FILTER (WHERE $1::date - coalesce(f.vade, f.fatura_tarihi + $2::int) > 0)::int gecen FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref
+    WHERE d.musteri_turu = 'Sigorta Şirketi' AND f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.fatura_tarihi < $1`, [son, SIGORTA_VADE])).rows[0];
+  const sigortaTahsilat = { tahsilEur: R2(st.tutar), tahsilatAdedi: st.adet, ortalamaGun: st.gun === null ? null : R1(st.gun), acikEur: R2(sa.acik), vadeyiGecen: sa.gecen, vadeGun: SIGORTA_VADE };
+  const m = (await db.query(`SELECT count(*)::int toplam, count(*) FILTER (WHERE gonderim_zamani IS NOT NULL)::int gonderilen, count(*) FILTER (WHERE gonderim_zamani IS NULL AND gonderim_son < now())::int geciken FROM sigorta_mutabakat_raporu WHERE donem = $1`, [donem])).rows[0];
+  const r = (await db.query(`SELECT count(*) FILTER (WHERE statu = 'Reddedildi')::int reddedilen, count(*) FILTER (WHERE statu = 'Süresi Doldu')::int suresi_dolan FROM fiyat_teklifi WHERE karar_zamani >= $1 AND karar_zamani < $2 AND gonderim_zamani IS NOT NULL`, [bas, son])).rows[0];
+  const mr = await yonetimRaporu(db, donem);
+  return {
+    donem, teklif: ek.teklif, butce, sigortaTahsilat, mutabakat: m,
+    teklifKaybi: { reddedilen: r.reddedilen, suresiDolan: r.suresi_dolan },
+    maliSonuc: { kesim: mr.kesim, faturalanmamisIs: mr.toplam.wip, tahsilEdilmemis: mr.toplam.tahsil, firmayaOdenmemis: mr.toplam.firma },
+  };
+}
+
+/** YG-1613: "Tahsilat ve Kapanış" ekranı; teknik kapanıştan sonra mali kapanışı bekleyen dosyalar (hedef 10, uyarı 15 iş günü) ve dönemde kapanan dosyaların ortalaması. */
+export async function ticariKapanis(db: Pool, donem: string) {
+  const bas = `${donem}-01`; const s = new Date(`${bas}T00:00:00Z`); s.setUTCMonth(s.getUTCMonth() + 1); const son = s.toISOString().slice(0, 10);
+  const l = await maliKapanis(db, bas, son);
+  const kapanan = l.filter((x) => !x.acik);
+  return {
+    donem, hedef: ESIK.maliHedef, uyari: ESIK.maliUyari,
+    bekleyen: l.filter((x) => x.acik).sort((a, b) => b.isGunu - a.isGunu).map((x) => ({ ...x, durum: x.isGunu > ESIK.maliUyari ? 'Uyarı' : x.isGunu > ESIK.maliHedef ? 'Hedef Aşıldı' : 'Süresinde' })),
+    kapanan: { adet: kapanan.length, ortalamaIsGunu: kapanan.length ? R1(kapanan.reduce((a, x) => a + x.isGunu, 0) / kapanan.length) : null },
+  };
+}
+
+export function ticariEkranYollari(s: FastifyInstance, b: Baglam) {
+  const oturumlu = { preHandler: tamOturumGerekli(b) };
+  const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
+  const donemAl = (q: unknown) => { const d = (q as { donem?: string })?.donem; const n = new Date(); return d && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
+  s.get('/ticari/gostergeler', oturumlu, async (i, y) => ((await gorur(i.oturum!.kullanici)) ? ticariGostergeler(b.db, donemAl(i.query)) : yok(y)));
+  s.get('/ticari/kapanis', oturumlu, async (i, y) => ((await gorur(i.oturum!.kullanici)) ? ticariKapanis(b.db, donemAl(i.query)) : yok(y)));
+}

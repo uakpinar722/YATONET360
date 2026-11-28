@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 202 modül, 1369 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 205 modül, 1376 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -524,6 +524,12 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 202 modül, 1369 uç nokt
 | GET | `/api/kaldirma-tasima/:id/tutanak` | Oturum | — |
 | GET | `/api/onayli-parca` | Oturum | YG-867: onaylı parça ve muadil listesi ana veri. |
 | POST | `/api/onayli-parca` | Oturum | — |
+
+### firma_ek1
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/firma/:id/cerceve-ek1` | Oturum | — |
 
 ### firma_haritasi
 
@@ -1702,6 +1708,15 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 202 modül, 1369 uç nokt
 | POST | `/api/garanti-sikayet/:id/kok-neden` | Oturum | YG-1416, YG-1420: kapsam kararı Teknik Yönetici; kök neden olmadan kapanmaz. Düzeltme maliyeti 5.000,00 EUR üstünde Teknik Müdür onayına gider. YG-1425: şikâyet sonucu listesi. YG-1420: FR-UYG-004 tek form iki seviye. Tekrarlayan işaretli olayda Ayrıntılı, diğerlerinde Kısa seviye istenir. |
 | POST | `/api/garanti-sikayet/:id/karar` | Oturum | — |
 
+### saha_dogrulama
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/firma/:id/branslar` | Oturum + izin: firma.kayit | — |
+| POST | `/api/firma/:id/brans/:bid/saha-dogrulama-iste` | Oturum + izin: firma.kayit | — |
+| GET | `/api/saha-dogrulamalari` | Oturum | — |
+| POST | `/api/brans-yetkinligi/:id/saha-dogrulama` | Oturum | — |
+
 ### saha_kayit
 
 | Yöntem | Yol | Erişim | Açıklama |
@@ -2081,6 +2096,13 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 202 modül, 1369 uç nokt
 |---|---|---|---|
 | GET | `/api/ticari-atama` | Oturum | — |
 | POST | `/api/dosya/:id/ticari-sorumlu` | Oturum | — |
+
+### ticari_ekran
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/ticari/gostergeler` | Oturum | — |
+| GET | `/api/ticari/kapanis` | Oturum | — |
 
 ### toplanti
 

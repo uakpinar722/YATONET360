@@ -28,7 +28,7 @@ export async function isGunuSayisi(db: Db, a: Date, b: Date): Promise<number> {
 }
 
 /** Teknik kapanış (onaylı kapanış kontrolü, çıkış Teknik Kapalı) ile mali kapanış (dosya Kapalı) arası. */
-async function maliKapanis(db: Db, bas: string, son: string, simdi = new Date()) {
+export async function maliKapanis(db: Db, bas: string, son: string, simdi = new Date()) {
   const l = (await db.query(`SELECT d.kimlik, d.dosya_no, d.statu, k.kapanis_zamani teknik, d.kapanis_zamani mali FROM dosya d JOIN LATERAL (SELECT kapanis_zamani FROM kapanis_kontrolu k WHERE k.dosya_ref = d.kimlik AND k.cikis_statusu = 'Teknik Kapalı' AND k.durum = 'Onaylandı' AND k.kapanis_zamani IS NOT NULL ORDER BY k.kapanis_zamani LIMIT 1) k ON true
     WHERE (d.kapanis_zamani >= $1 AND d.kapanis_zamani < $2) OR d.statu = 'Teknik Kapalı'`, [bas, son])).rows;
   const out = []; for (const r of l) out.push({ dosyaNo: r.dosya_no, kimlik: r.kimlik, acik: r.statu !== 'Kapalı', isGunu: await isGunuSayisi(db, new Date(r.teknik), r.mali ? new Date(r.mali) : simdi) });

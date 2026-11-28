@@ -452,9 +452,9 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     const { d, e } = await isEmri(30000, 'current_date'); const u = `/api/firma-portal/is-emri/${e}/hakedis`;
     const bl = async () => o.belge(d.kimlik, 'ds');
     expect((await o.ist('POST', u, firmaC, { brut: 5000, belge: await bl() })).json().hata).toContain('dilimlerle');
-    expect((await o.ist('POST', u, firmaC, { brut: 20000, belge: await bl() })).statusCode).toBe(200);
+    expect((await o.ist('POST', u, firmaC, { brut: 20000, belge: await bl() })).json().tur).toBe('Ara Hakediş'); // YG-1430: tek ekran, ara/nihai
     expect((await o.ist('POST', u, firmaC, { brut: 5000, belge: await bl() })).json().hata).toContain('dilimlerle');
-    expect((await o.ist('POST', u, firmaC, { brut: 10000, belge: await bl() })).statusCode).toBe(200);
+    expect((await o.ist('POST', u, firmaC, { brut: 10000, belge: await bl() })).json().tur).toBe('Nihai Hakediş');
   });
   it('doğrulama: Saha yoksa DS; talimat kapıları: fatura, IBAN, SGK; ikili onay; plan 120 gün', async () => {
     const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');

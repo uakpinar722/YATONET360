@@ -782,7 +782,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, e.dosya_no, 'HK');
       const sira = (await c.query(`SELECT coalesce(max(sira_no), 0) + 1 n FROM hakedis WHERE is_emri_ref = $1`, [id])).rows[0].n;
       const r = (await c.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, kanit_belge_ref, firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, id, e.dosya_ref, sira, g.brut, R2(kum + Number(g.brut)), kes, R2(Number(g.brut) - kes), g.belge, g.faturaNo ?? null, g.faturaTarihi || null, Number(g.faturaKuru) > 0 ? g.faturaKuru : null, o.kullanici])).rows[0];
-      return { kimlik: r.kimlik, hakedisNo: no, kesinti: kes, net: R2(Number(g.brut) - kes) };
+      // YG-1430: ara ve nihai hakediş aynı ekrandan verilir; iş emri bedelini tamamlayan hakediş nihai hakediştir.
+      return { kimlik: r.kimlik, hakedisNo: no, tur: R2(kum + Number(g.brut)) >= bedel ? 'Nihai Hakediş' : 'Ara Hakediş', kesinti: kes, net: R2(Number(g.brut) - kes) };
     });
   });
   // YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no, tarih ve kuru girer.

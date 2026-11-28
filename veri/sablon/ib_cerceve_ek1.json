@@ -1,0 +1,86 @@
+{
+ "kaynak": "LGM_Is_Birligi_Firmasi_Cerceve_Sozlesmesi Ek-1",
+ "ad": "Ek-1. Firma Bilgileri ve Ön Yeterlilik Kontrol Listesi",
+ "sutunlar": [
+  "Başlık",
+  "Firma Tarafından Sunulacak Bilgi / Belge"
+ ],
+ "satirlar": [
+  [
+   "Ticaret Unvanı / Hukuki Statü",
+   "[●]"
+  ],
+  [
+   "MERSİS / Ticaret Sicili / Vergi No",
+   "[●]"
+  ],
+  [
+   "Merkez Adresi / KEP / E-posta / Telefon",
+   "[●]"
+  ],
+  [
+   "İmza Yetkilisi / Yetki Dayanağı",
+   "[●]"
+  ],
+  [
+   "Hizmet Alanları / Teknik Kabiliyet",
+   "[●]"
+  ],
+  [
+   "Hizmet Verebileceği Bölgeler / Tesisler",
+   "[●]"
+  ],
+  [
+   "Personel Sayısı / Uzmanlıklar / Sertifikalar",
+   "[●]"
+  ],
+  [
+   "Ekipman / Kalibrasyon / Periyodik Kontrol",
+   "[●]"
+  ],
+  [
+   "İSG Organizasyonu / Risk Değerlendirmesi / Eğitim",
+   "[●]"
+  ],
+  [
+   "Çevre / Atık Yönetimi Belgeleri",
+   "[●]"
+  ],
+  [
+   "Kalite Sistemi / Referanslar / Uygunsuzluk Kaydı",
+   "[●]"
+  ],
+  [
+   "Vergi / SGK / Mali Uygunluk Belgeleri",
+   "[●]"
+  ],
+  [
+   "Sigorta Türü / Poliçe No / Limit / Vade",
+   "[●]"
+  ],
+  [
+   "Alt Yüklenici Kullanımı (Varsa)",
+   "[Unvan, rol, belgeler, talep edilen onay: ●]"
+  ],
+  [
+   "Bilgi Güvenliği / Erişim Sorumlusu",
+   "[●]"
+  ],
+  [
+   "Çıkar Çatışması / İlişkili Taraf Açıklaması",
+   "[●]"
+  ],
+  [
+   "Belge Sorumlusu / Yenileme Takvimi",
+   "[●]"
+  ],
+  [
+   "LİMİT GLOBAL MARINE Değerlendirme Durumu",
+   "[Onaylı / Koşullu Onaylı / Reddedildi]"
+  ],
+  [
+   "Koşullar / Yetkili Onay / Değerlendirme Tarihi",
+   "[●]"
+  ]
+ ]
+}
