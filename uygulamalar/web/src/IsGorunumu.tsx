@@ -34,16 +34,22 @@ export function KonumPlani() {
 
 type H = { bolgeler: { bolge: string; devamEden: number; beklemede: number; oncelik: Record<string, number> }[]; dosyalar: { kimlik: string; dosyaNo: string; statu: string; oncelik: string; sorumlu: string | null; sonIslem: string; hedef: string | null; bolge: string | null; enlem: number; boylam: number }[] };
 const RENK: Record<string, string> = { Kritik: '#d22d2d', Yüksek: '#f08a24', Normal: '#2f6fd6', Planlı: '#8a8f96' };
-/** YG-810, YG-811: dosya haritası; bölge özeti ve dosya özet kartı. */
+type F = { firmalar: { kimlik: string; ad: string | null; enlem: number; boylam: number; renk?: string; etiket?: string }[]; noktalar: { ad: string; tur: string; enlem: number; boylam: number }[] };
+/** YG-810, YG-811: dosya haritası; bölge özeti ve dosya özet kartı. YG-300: LGM personelinde katmanlı operasyon haritası (dosyalar, Çözüm Ortakları, bağlama noktaları). */
 export function DosyaHaritasi() {
-  const [v, setV] = useState<H | null>(null); const [b, setB] = useState<string | null>(null);
-  useEffect(() => { void istek<H>('/dosya-haritasi').then(setV).catch(() => setV(null)); }, []);
+  const [v, setV] = useState<H | null>(null); const [b, setB] = useState<string | null>(null); const [f, setF] = useState<F | null>(null);
+  const [k, setK] = useState({ dosya: true, firma: false, nokta: false });
+  useEffect(() => { void istek<H>('/dosya-haritasi').then(setV).catch(() => setV(null)); void istek<F>('/firma-haritasi').then(setF).catch(() => setF(null)); }, []);
   if (!v || !v.bolgeler.length) return null;
   const E = [35.8, 42.2], B = [25.6, 45]; const W = 600, Hh = 260;
   const xy = (e: number, bo: number) => [((bo - B[0]!) / (B[1]! - B[0]!)) * W, Hh - ((e - E[0]!) / (E[1]! - E[0]!)) * Hh];
   const sec = v.bolgeler.find((x) => x.bolge === b);
-  return <details><summary>Dosya Haritası</summary>
-    <svg viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', maxWidth: W, background: '#eef4fa' }} role="img" aria-label="Dosya haritası">{v.dosyalar.map((d) => { const [x, y] = xy(d.enlem, d.boylam); return <circle key={d.kimlik} cx={x} cy={y} r={6} fill={RENK[d.oncelik] ?? '#2f6fd6'} onClick={() => setB(d.bolge)}><title>{`${d.dosyaNo} · ${d.statu} · ${d.oncelik}${d.sorumlu ? ` · ${d.sorumlu}` : ''} · Son işlem ${t(d.sonIslem)}${d.hedef ? ` · Hedef ${t(d.hedef)}` : ''}`}</title></circle>; })}</svg>
+  return <details><summary>{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</summary>
+    {f && <div className="tam">{([['dosya', 'Dosyalar'], ['firma', 'Çözüm Ortakları'], ['nokta', 'Bağlama Noktaları']] as const).map(([a, et]) => <label className="kutu" key={a}><input type="checkbox" checked={k[a]} onChange={(e) => setK({ ...k, [a]: e.target.checked })} /><span>{et}</span></label>)}</div>}
+    <svg viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', maxWidth: W, background: '#eef4fa' }} role="img" aria-label={f ? 'Operasyon haritası' : 'Dosya haritası'}>
+      {f && k.nokta && f.noktalar.map((n, i) => { const [x, y] = xy(n.enlem, n.boylam) as [number, number]; return <rect key={`n${i}`} x={x - 2} y={y - 2} width={4} height={4} fill="#8a8f96"><title>{`${n.ad} · ${n.tur}`}</title></rect>; })}
+      {f && k.firma && f.firmalar.map((x) => { const [px, py] = xy(x.enlem, x.boylam) as [number, number]; return <polygon key={`f${x.kimlik}`} points={`${px},${py - 6} ${px - 5},${py + 4} ${px + 5},${py + 4}`} fill={x.renk ?? '#A6743E'}><title>{`${x.ad ?? 'Çözüm Ortağı'}${x.etiket ? ` · ${x.etiket}` : ''}`}</title></polygon>; })}
+      {k.dosya && v.dosyalar.map((d) => { const [x, y] = xy(d.enlem, d.boylam); return <circle key={d.kimlik} cx={x} cy={y} r={6} fill={RENK[d.oncelik] ?? '#2f6fd6'} onClick={() => setB(d.bolge)}><title>{`${d.dosyaNo} · ${d.statu} · ${d.oncelik}${d.sorumlu ? ` · ${d.sorumlu}` : ''} · Son işlem ${t(d.sonIslem)}${d.hedef ? ` · Hedef ${t(d.hedef)}` : ''}`}</title></circle>; })}</svg>
     <div className="tam">{v.bolgeler.map((x) => <button key={x.bolge} className="btn2 kucuk" onClick={() => setB(x.bolge)}>{x.bolge} ({x.devamEden})</button>)}</div>
     {sec && <div className="ozet"><b>{sec.bolge}</b> · Devam eden: {sec.devamEden} · Beklemede: {sec.beklemede} · {Object.entries(sec.oncelik).map(([k, n]) => `${k}: ${n}`).join(', ')}</div>}</details>;
 }

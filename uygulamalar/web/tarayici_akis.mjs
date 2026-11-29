@@ -85,7 +85,38 @@ const kartKarar = async (E, kim, baslik, karar) => {
   await p.locator('.ozet', { hasText: baslik }).filter({ has: p.getByRole('button', { name: karar, exact: true }) }).waitFor({ state: 'detached', timeout: 15000 }).catch(async () => { throw new Error(`${kim} karar sonrası (${baslik}): ${(await kart.innerText()).replace(/\s+/g, ' ').slice(0, 300)}`); });
 };
 const kod = async (k) => { await sup.query(`UPDATE kullanici_hesabi SET totp_son_adim = 0 WHERE kimlik = $1`, [kimlikler[k]]); return totp(gizliler[k]); };
+// YG-1405: otomatik WCAG 2.2 AA denetimi — metin kontrastı (normal 4,5:1, büyük 3:1; pasif öğe hariç), form alanı etiketi, düğme ve görsel erişilebilir adı.
+const erisilebilirlik = async (p, ad) => {
+  const h = await p.evaluate(() => {
+    const rgb = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(',').map((x) => Number(x.trim())); return { r, g, b, a }; };
+    const lum = ({ r, g, b }) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const degrade = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.backgroundImage !== 'none') return true; const c = rgb(s.backgroundColor); if (c && c.a >= 1) return false; } return false; };
+    const zemin = (e) => { let x = e; const l = []; while (x) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c.a > 0) { l.push(c); if (c.a >= 1) break; } x = x.parentElement; } let z = { r: 255, g: 255, b: 255 }; for (const c of l.reverse()) z = { r: c.r * c.a + z.r * (1 - c.a), g: c.g * c.a + z.g * (1 - c.a), b: c.b * c.a + z.b * (1 - c.a) }; return z; };
+    const gorunur = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0; };
+    const sorun = [];
+    for (const e of document.querySelectorAll('body *')) {
+      if (!gorunur(e) || e.closest('[disabled], [aria-hidden="true"]')) continue;
+      const metin = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0); if (!metin || degrade(e)) continue;
+      const s = getComputedStyle(e); const on = rgb(s.color); if (!on) continue;
+      const z = zemin(e); const o = { r: on.r * on.a + z.r * (1 - on.a), g: on.g * on.a + z.g * (1 - on.a), b: on.b * on.a + z.b * (1 - on.a) };
+      const [a1, a2] = [lum(o), lum(z)].sort((x, y) => y - x); const oran = (a1 + 0.05) / (a2 + 0.05);
+      const px = parseFloat(s.fontSize); const buyuk = px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700);
+      if (oran < (buyuk ? 3 : 4.5)) sorun.push(`kontrast ${oran.toFixed(2)} ${e.tagName}.${e.className} "${e.textContent.trim().slice(0, 25)}"`);
+    }
+    for (const e of document.querySelectorAll('input:not([type=hidden]), select, textarea')) {
+      if (!gorunur(e)) continue;
+      const adi = e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('title') || (e.id && document.querySelector(`label[for="${CSS.escape(e.id)}"]`)) || e.closest('label');
+      if (!adi) sorun.push(`etiketsiz ${e.tagName} ${e.getAttribute('type') ?? ''} ${e.id}`);
+    }
+    for (const e of document.querySelectorAll('button, [role=button], a[href]')) if (gorunur(e) && !(e.textContent.trim() || e.getAttribute('aria-label') || e.getAttribute('title') || e.querySelector('img[alt]:not([alt=""])'))) sorun.push(`adsız ${e.tagName}.${e.className}`);
+    for (const e of document.querySelectorAll('img')) if (gorunur(e) && !e.hasAttribute('alt')) sorun.push(`alt yok ${e.getAttribute('src')}`);
+    return sorun;
+  });
+  if (h.length) console.log('ERİŞİLEBİLİRLİK', ad, h.slice(0, 12).join(' | '));
+  kontrol(`${ad} WCAG AA denetimi (kontrast, etiket, erişilebilir ad)`, h.length === 0);
+};
 const tasmaYok = async (p, ad) => { const v = p.viewportSize(); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(250); kontrol(`${ad} telefonda taşmaz`, await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)); if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) console.log('TAŞAN', ad, await p.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(0, 8).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)} ${(e.textContent ?? '').slice(0, 30)}`).join(' | '))); kontrol(`${ad} metin yaslaması uygun`, await p.evaluate(() => { const o = document.querySelector('.ozet, .not'); const h = document.querySelector('h1, .bolum'); return (!o || getComputedStyle(o).textAlign === 'justify') && (!h || ['left', 'start'].includes(getComputedStyle(h).textAlign)); })); await p.screenshot({ path: join(CIKTI, `${ad.replace(/\s/g, '_')}.png`), fullPage: true });
+  await erisilebilirlik(p, ad); // YG-1405
   // YG-1578: aynı denetim web görünümünde (1280 px) de yapılır.
   await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(250);
   kontrol(`${ad} web görünümünde taşmaz ve yaslaması uygun`, await p.evaluate(() => { const o = document.querySelector('.ozet, .not'); const h = document.querySelector('h1, .bolum'); return document.documentElement.scrollWidth <= window.innerWidth && (!o || getComputedStyle(o).textAlign === 'justify') && (!h || ['left', 'start'].includes(getComputedStyle(h).textAlign)); }));

@@ -43,7 +43,11 @@ export async function rolSahipleri(db: Db, rol: string): Promise<string[]> {
       WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND h.hesap_durumu = 'Aktif'
      UNION
      SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-      WHERE r.rol_adi = 'Genel Müdür Yardımcısı' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND EXISTS (SELECT 1 FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)`, [rol]); // YG-1058: yalnız hazırlık vekâletinde onay GMY'ye
+      WHERE r.rol_adi = 'Genel Müdür Yardımcısı' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND NOT EXISTS (SELECT 1 FROM vekalet gv2 WHERE gv2.asil_ref = a.kullanici_ref AND gv2.durum = 'Aktif' AND gv2.baslangic_tarihi <= current_date AND gv2.bitis_tarihi >= current_date) AND EXISTS (SELECT 1 FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)
+     UNION
+     SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
+      WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND EXISTS (SELECT 1 FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)
+        AND NOT EXISTS (SELECT 1 FROM rol_atamasi ga JOIN rol gr ON gr.kimlik = ga.rol_ref JOIN kullanici_hesabi gh ON gh.kimlik = ga.kullanici_ref WHERE gr.rol_adi = 'Genel Müdür Yardımcısı' AND ga.atama_durumu = 'Aktif' AND gh.hesap_durumu = 'Aktif' AND NOT EXISTS (SELECT 1 FROM vekalet gv WHERE gv.asil_ref = ga.kullanici_ref AND gv.durum = 'Aktif' AND gv.baslangic_tarihi <= current_date AND gv.bitis_tarihi >= current_date))`, [rol]); // YG-1058: yalnız hazırlık vekâletinde onay GMY'ye; YG-1697 (A41-S12): GMY de yoksa CEO'ya
   return rows.map((r) => r.k as string);
 }
 

@@ -773,6 +773,15 @@ describe('kritik pozisyon vekilleri (YG-1058)', () => {
     const k = await kartAc(o.db, { tur: 'Hukuk Onayı Deneme', baslik: 'Deneme', hazirlayan: o.K.ds, zincir: [await rolId(o.db, 'Hukuk ve Uyum Direktörü')] });
     expect((await o.karar(k, 'huu', 'Onayla')).statusCode).not.toBe(200);
     const s2 = await o.karar(k, 'gmy', 'Onayla'); expect(s2.statusCode, s2.body).toBe(200);
+    { // T-YG1697 (A41-S12): GMY de yoksa (kendi vekâletinde) hazırlık vekâletindeki makamın onayı CEO'ya gider.
+      const { rolSahipleri } = await import('../src/makam.js'); const hud = await rol('Hukuk ve Uyum Direktörü');
+      const ceo = (await o.sup.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' LIMIT 1`)).rows[0]?.kullanici_ref;
+      expect(await rolSahipleri(o.db, hud)).not.toContain(ceo ?? '-');
+      const gv = (await o.sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref) VALUES ('VKL-2099-1697',$1,$2,$3,'İzin','Açık işler',current_date,current_date + 3,$1) RETURNING kimlik`, [o.K.gmy, o.K.tid, await rol('Genel Müdür Yardımcısı')])).rows[0].kimlik;
+      const s = await rolSahipleri(o.db, hud); expect(s).not.toContain(o.K.gmy); if (ceo) expect(s).toContain(ceo);
+      await o.sup.query(`UPDATE vekalet SET durum = 'Kapalı' WHERE kimlik = $1`, [gv]);
+      expect(await rolSahipleri(o.db, hud)).toContain(o.K.gmy);
+    }
     await o.sup.query(`UPDATE vekalet SET durum = 'Kapalı' WHERE kimlik = $1`, [r.json().kimlik]);
     // YG-1660: BT ve Firma Yönetimi Direktörüne GMY ancak Bilgi İşlem Müdürü de yokken vekâlet eder.
     const btd = await rol('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');

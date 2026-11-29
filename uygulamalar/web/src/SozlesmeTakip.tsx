@@ -1,7 +1,22 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 
-type S = { kimlik: string; sozlesme_no: string | null; sozlesme_turu: string; taraf: string | null; sozlesme_sahibi_rolu: string | null; yururluk: string; bitis: string | null; otomatik_yenileme: boolean; fesih_bildirim_son: string | null; durum: string; imzali: boolean; imza_turu: string | null; kurumsal_kanal: string | null; yenileme_karari: string | null; kendiliginden_yenilendi: boolean; ek_sayisi: number };
+type P = { alanlar: { ad: string; deger: string }[]; tablolar: { ad: string; sutunlar: string[]; satirlar: string[][] }[] };
+/** YG-733: [●] alanları satır satır "Alan: Değer"; tablolar "Tablo Adı" satırı, ardından "Sütun1 | Sütun2" ve veri satırları; tablolar boş satırla ayrılır. */
+const pYaz = (p: P) => [p.alanlar.map((x) => `${x.ad}: ${x.deger}`).join('\n'), p.tablolar.map((x) => [x.ad, x.sutunlar.join(' | '), ...x.satirlar.map((r) => r.join(' | '))].join('\n')).join('\n\n')];
+const pOku = (alan: string, tablo: string): P => ({
+  alanlar: alan.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(':'); return { ad: i < 0 ? x : x.slice(0, i).trim(), deger: i < 0 ? '' : x.slice(i + 1).trim() }; }),
+  tablolar: tablo.split(/\n\s*\n/).map((b) => b.split('\n').map((x) => x.trim()).filter(Boolean)).filter((l) => l.length).map((l) => ({ ad: l[0]!, sutunlar: (l[1] ?? '').split('|').map((x) => x.trim()), satirlar: l.slice(2).map((r) => r.split('|').map((x) => x.trim())) })),
+});
+function Parametreler({ s, bitti }: { s: { kimlik: string; parametreler?: P; durum: string }; bitti: (m: string) => void }) {
+  const [ac, setAc] = useState(false); const p = s.parametreler ?? { alanlar: [], tablolar: [] }; const [a0, t0] = pYaz(p); const [a, setA] = useState(a0!); const [tb, setTb] = useState(t0!);
+  return <div className="tam"><button className="lnk" onClick={() => setAc(!ac)}>Sözleşme Parametreleri ({p.alanlar.length} alan, {p.tablolar.length} tablo)</button>
+    {ac && <><label htmlFor={`sp-a-${s.kimlik}`}>[●] Alanları (her satır "Alan: Değer")</label><textarea id={`sp-a-${s.kimlik}`} value={a} onChange={(e) => setA(e.target.value)} />
+      <label htmlFor={`sp-t-${s.kimlik}`}>Tablolar (ör. SLA: ilk satır tablo adı, ikinci satır sütunlar "A | B", sonra veri satırları; tablolar boş satırla ayrılır)</label><textarea id={`sp-t-${s.kimlik}`} value={tb} onChange={(e) => setTb(e.target.value)} />
+      {s.durum !== 'Sona Erdi' && <button className="btn2 kucuk" onClick={() => void istek(`/sozlesme-takip/${s.kimlik}/parametre`, pOku(a, tb)).then(() => bitti('Parametreler kaydedildi.')).catch((e) => bitti((e as Error).message))}>Parametreleri Kaydet</button>}</>}</div>;
+}
+
+type S = { parametreler?: P; kimlik: string; sozlesme_no: string | null; sozlesme_turu: string; taraf: string | null; sozlesme_sahibi_rolu: string | null; yururluk: string; bitis: string | null; otomatik_yenileme: boolean; fesih_bildirim_son: string | null; durum: string; imzali: boolean; imza_turu: string | null; kurumsal_kanal: string | null; yenileme_karari: string | null; kendiliginden_yenilendi: boolean; ek_sayisi: number };
 const t = (x: string | null) => (x ? x.slice(0, 10).split('-').reverse().join('.') : '---');
 const BOS = { tur: '', tarafAdi: '', sahipRol: '', yururluk: '', bitis: '', otomatikYenileme: false, yenilemeAy: '12', fesihGun: '', kanal: '', yetkililer: '' };
 /** YG-614: sözleşme takip; Sözleşme Sahibi türden önerilir, imzalı nüsha olmadan yürürlüğe girmez. */
@@ -21,6 +36,7 @@ export function SozlesmeTakip() {
     {uyari.length > 0 && <div className="ozet"><b>Sözleşme Süre Uyarısı</b>{uyari.map((u) => <div key={`${u.x.kimlik}-${u.ad}`}><em className={`rozet ${u.g! < 0 || u.g! <= 15 ? 'kirmizi' : u.g! <= 45 ? 'sari' : 'gri'}`}>{u.g! < 0 ? `${-u.g!} Gün Geçti` : `${u.g} Gün`}</em> {u.x.sozlesme_turu} · {u.x.taraf ?? '---'} · {u.ad}: {t(u.d ?? null)} · Sahip: {u.x.sozlesme_sahibi_rolu ?? '---'}</div>)}</div>}
     {v.kayitlar.map((x) => <div className={x.durum === 'Yürürlükte' ? 'soru' : 'soru bos'} key={x.kimlik}><span>{x.sozlesme_no ? `${x.sozlesme_no} · ` : ''}{x.sozlesme_turu} · {x.taraf ?? '---'} · Sahip: {x.sozlesme_sahibi_rolu ?? '---'} · {x.durum}<br />
       <small>Yürürlük {t(x.yururluk)} · Bitiş {t(x.bitis)}{x.otomatik_yenileme ? ' · Otomatik yenileme' : ''} · Fesih bildirimi son gün {t(x.fesih_bildirim_son)} · {x.imzali ? `İmzalı (${x.imza_turu ?? '---'})` : 'İmzalı nüsha yok'} · Ek: {x.ek_sayisi}{x.yenileme_karari ? ` · Karar: ${x.yenileme_karari}` : ''}{x.kendiliginden_yenilendi ? ' · Karar olmadan yenilendi' : ''}</small></span>
+      <Parametreler s={x} bitti={(s) => { setM(s); yk(); }} />{/* YG-733 */}
       {x.durum === 'Yürürlükte' && <div className="tam"><label htmlFor={`st-k-${x.kimlik}`}>Karar</label><select id={`st-k-${x.kimlik}`} value={g[`k${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{['Yenileme', 'Fesih', 'Yeniden Görüşme'].map((k) => <option key={k}>{k}</option>)}</select>
         <label htmlFor={`st-g-${x.kimlik}`}>Gerekçe</label><input id={`st-g-${x.kimlik}`} value={g[`g${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`g${x.kimlik}`]: e.target.value })} />
         <button className="btn2 kucuk" onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`], gerekce: g[`g${x.kimlik}`] }), 'Karar kaydedildi.')}>Kararı Kaydet</button></div>}</div>)}

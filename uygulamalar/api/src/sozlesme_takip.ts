@@ -57,7 +57,7 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     const r = await roller(o.kullanici); const tum = r.includes(HUD) || r.includes('CEO');
     if (!tum && !(await sahipRolleri()).some((x) => r.includes(x))) return yok(y);
     const { rows } = await b.db.query(`SELECT s.kimlik, s.sozlesme_no, s.sozlesme_turu, coalesce(k.ticari_unvan, t.unvan_ad_soyad, s.taraf_adi) taraf, s.sozlesme_sahibi_rolu, s.yururluk::text, s.bitis::text, s.otomatik_yenileme, s.fesih_bildirim_son::text,
-        s.durum, s.imzali_nusha_ref IS NOT NULL imzali, s.imza_turu, s.kurumsal_kanal, s.yetkili_kisiler, s.yenileme_karari, s.kendiliginden_yenilendi, cardinality(s.ekler) ek_sayisi
+        s.durum, s.imzali_nusha_ref IS NOT NULL imzali, s.imza_turu, s.kurumsal_kanal, s.yetkili_kisiler, s.yenileme_karari, s.kendiliginden_yenilendi, cardinality(s.ekler) ek_sayisi, s.parametreler
       FROM sozlesme_kaydi s LEFT JOIN kurulus k ON k.kimlik = s.kurulus_ref LEFT JOIN taraf t ON t.kimlik = s.taraf_ref
       WHERE $1 OR s.sozlesme_sahibi_rolu = ANY($2::text[]) ORDER BY s.durum DESC, s.bitis NULLS LAST`, [tum, r]);
     return { tum, kayitlar: rows };
@@ -85,6 +85,23 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     return { kimlik: r.kimlik, sahipRol: sahip };
   });
   // İmzalı nüsha (güvenli elektronik veya ıslak imzalı) yüklenmeden sözleşme Yürürlükte olmaz.
+  // YG-733: [●] alanları (ad–değer) ve SLA gibi tablolar (sütunlar ve satırlar) sözleşme kaydında parametre olarak tutulur; önceki değer değişiklik izindedir.
+  s.post('/sozlesme-takip/:id/parametre', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { alanlar?: { ad?: string; deger?: string }[]; tablolar?: { ad?: string; sutunlar?: string[]; satirlar?: string[][] }[] };
+    if (!UUID.test(id)) return yok(y);
+    const s2 = (await b.db.query(`SELECT sozlesme_sahibi_rolu, durum FROM sozlesme_kaydi WHERE kimlik = $1`, [id])).rows[0];
+    if (!s2 || !(await gorur(o.kullanici, s2.sozlesme_sahibi_rolu))) return yok(y);
+    if (s2.durum === 'Sona Erdi') return y.code(409).send({ hata: 'Sona eren sözleşmenin parametreleri değiştirilemez.' });
+    const metin = (x: unknown, n = 500) => String(x ?? '').trim().slice(0, n);
+    const alanlar = (g.alanlar ?? []).map((a) => ({ ad: metin(a.ad, 120), deger: metin(a.deger) }));
+    const tablolar = (g.tablolar ?? []).map((t) => { const sutunlar = (t.sutunlar ?? []).map((x) => metin(x, 80)).filter(Boolean); return { ad: metin(t.ad, 120), sutunlar, satirlar: (t.satirlar ?? []).map((r) => sutunlar.map((_, n) => metin(r?.[n], 200))) }; });
+    if (alanlar.some((a) => !a.ad || !a.deger) || tablolar.some((t) => !t.ad || !t.sutunlar.length || !t.satirlar.length) || alanlar.length > 100 || tablolar.length > 20) return y.code(400).send({ hata: 'Her alanın adı ve değeri, her tablonun adı, sütunları ve en az bir satırı olmalıdır.' });
+    if (new Set(alanlar.map((a) => a.ad.toLocaleLowerCase('tr'))).size !== alanlar.length) return y.code(400).send({ hata: 'Aynı adla iki alan girilemez.' });
+    await b.db.query(`UPDATE sozlesme_kaydi SET parametreler = $2 WHERE kimlik = $1`, [id, JSON.stringify({ alanlar, tablolar })]);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Parametreleri', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { alan: alanlar.length, tablo: tablolar.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+
   s.post('/sozlesme-takip/:id/yururluk', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string; imzaTuru?: string };
     if (!UUID.test(id)) return yok(y);

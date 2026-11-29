@@ -71,7 +71,7 @@ export async function yatBulVeyaAc(c: Db, g: YatGirdisi, kullanici: string): Pro
     `INSERT INTO yat (yat_adi, tur, bayrak, kullanim_amaci, klas_durumu, klas_kurulusu, turkiye_kalis_bitis, sicil_bilgisi, govde_no, imo_no, marka_model_ref, marka_diger, model_diger, diger_onay_durumu, katalog_teyit, uretim_yili, tam_boy_m, govde_malzemesi, tahrik_turu, boy_kaynagi, govde_kaynagi, gecici_kayit, olusturan_ref)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,true,$22) RETURNING kimlik`,
     [g.adi.trim(), g.tur ?? anaVeriTuru(mm?.tekne_turu ?? null), g.bayrak ?? null, g.kullanim ?? null, g.klas ?? null, g.klasKurulusu ?? null, g.turkiyeKalisBitis ?? null, g.sicil ?? null, g.govdeNo ?? null, g.imoNo ?? null,
-      mm?.kimlik ?? null, g.markaDiger ?? null, g.modelDiger ?? null, mm ? null : 'Bekliyor', mm && (anaBoy !== null || anaGovde) ? 'Katalogdan – teyit bekliyor' : null, g.uretimYili ?? null, boy, govde, mm?.tahrik_turu ?? null,
+      mm?.kimlik ?? null, g.markaDiger ?? null, g.modelDiger ?? null, mm ? null : 'Bekliyor', mm && (anaBoy !== null || anaGovde || mm.tahrik_turu) ? 'Katalogdan – teyit bekliyor' : null /* YG-094: katalogdan gelen tahrik de teyit bekler */, g.uretimYili ?? null, boy, govde, mm?.tahrik_turu ?? null,
       boy === null ? null : anaBoy !== null ? 'Ana veri (katalog)' : 'İhbar beyanı', govde === 'Bilinmiyor' ? null : anaGovde ? 'Ana veri (katalog)' : 'İhbar beyanı', kullanici]);
   // YG-093: listede olmayan model geçici kayıttır; aynı marka-model için açık onay yoksa Teknik Müdüre onay kartı açılır.
   const md = g.markaDiger?.trim(); const mo = g.modelDiger?.trim();

@@ -37,6 +37,36 @@ const yokla = async (ad, f) => { for (let i = 0; i < 16; i++) { if (await f()) r
 const hatalar = [];
 const sayfa = async (w = 390, h = 844) => { const k = await tarayici.newContext({ viewport: { width: w, height: h }, locale: 'tr-TR' }); await k.addInitScript(() => { try { localStorage.setItem('yatonet-ilk-tur-bitti', '1'); } catch { /* yok */ } }); const p = await k.newPage(); p.on('pageerror', (e) => hatalar.push(e.message)); return p; };
 const tasmaYok = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+// YG-1405: otomatik WCAG 2.2 AA denetimi — metin kontrastı (normal 4,5:1, büyük 3:1; pasif öğe hariç), form alanı etiketi, düğme ve görsel erişilebilir adı.
+const erisilebilirlik = async (p, ad) => {
+  const h = await p.evaluate(() => {
+    const rgb = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(',').map((x) => Number(x.trim())); return { r, g, b, a }; };
+    const lum = ({ r, g, b }) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const degrade = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.backgroundImage !== 'none') return true; const c = rgb(s.backgroundColor); if (c && c.a >= 1) return false; } return false; };
+    const zemin = (e) => { let x = e; const l = []; while (x) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c.a > 0) { l.push(c); if (c.a >= 1) break; } x = x.parentElement; } let z = { r: 255, g: 255, b: 255 }; for (const c of l.reverse()) z = { r: c.r * c.a + z.r * (1 - c.a), g: c.g * c.a + z.g * (1 - c.a), b: c.b * c.a + z.b * (1 - c.a) }; return z; };
+    const gorunur = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0; };
+    const sorun = [];
+    for (const e of document.querySelectorAll('body *')) {
+      if (!gorunur(e) || e.closest('[disabled], [aria-hidden="true"]')) continue;
+      const metin = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0); if (!metin || degrade(e)) continue;
+      const s = getComputedStyle(e); const on = rgb(s.color); if (!on) continue;
+      const z = zemin(e); const o = { r: on.r * on.a + z.r * (1 - on.a), g: on.g * on.a + z.g * (1 - on.a), b: on.b * on.a + z.b * (1 - on.a) };
+      const [a1, a2] = [lum(o), lum(z)].sort((x, y) => y - x); const oran = (a1 + 0.05) / (a2 + 0.05);
+      const px = parseFloat(s.fontSize); const buyuk = px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700);
+      if (oran < (buyuk ? 3 : 4.5)) sorun.push(`kontrast ${oran.toFixed(2)} ${e.tagName}.${e.className} "${e.textContent.trim().slice(0, 25)}"`);
+    }
+    for (const e of document.querySelectorAll('input:not([type=hidden]), select, textarea')) {
+      if (!gorunur(e)) continue;
+      const adi = e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('title') || (e.id && document.querySelector(`label[for="${CSS.escape(e.id)}"]`)) || e.closest('label');
+      if (!adi) sorun.push(`etiketsiz ${e.tagName} ${e.getAttribute('type') ?? ''} ${e.id}`);
+    }
+    for (const e of document.querySelectorAll('button, [role=button], a[href]')) if (gorunur(e) && !(e.textContent.trim() || e.getAttribute('aria-label') || e.getAttribute('title') || e.querySelector('img[alt]:not([alt=""])'))) sorun.push(`adsız ${e.tagName}.${e.className}`);
+    for (const e of document.querySelectorAll('img')) if (gorunur(e) && !e.hasAttribute('alt')) sorun.push(`alt yok ${e.getAttribute('src')}`);
+    return sorun;
+  });
+  if (h.length) console.log('ERİŞİLEBİLİRLİK', ad, h.slice(0, 12).join(' | '));
+  kontrol(`${ad} WCAG AA denetimi (kontrast, etiket, erişilebilir ad)`, h.length === 0);
+};
 try {
   // G-1 ve LGM personeli ilk adımları
   let p = await sayfa();
@@ -49,6 +79,7 @@ try {
   kontrol('belge doğrulama sayfası girişsiz çalışır, yanlış kodu bildirir', true);
   await p.goto('http://127.0.0.1:5173/');
   kontrol('G-1 telefonda taşma yok', await tasmaYok(p));
+  await erisilebilirlik(p, 'G-1');
   await p.getByRole('button', { name: 'Giriş' }).click();
   kontrol('boş alan uyarısı', await p.getByRole('alert').textContent() === 'Lütfen iki alanı da doldurunuz.');
   await p.getByLabel('E-Posta veya Cep Telefonu', { exact: true }).fill(ep);
@@ -96,6 +127,7 @@ try {
   const kart = p.locator('.ozet', { hasText: ad }).filter({ has: p.getByRole('button', { name: 'Onaya Gönder' }) });
   await kart.waitFor();
   kontrol('Bugün telefonda taşmaz', await tasmaYok(p));
+  await erisilebilirlik(p, 'Bugün');
   kontrol('kart makamına düşer, Gönderilecek yazar', (await kart.textContent()).includes('Gönderilecek: CEO'));
   kontrol('süre sayacı saat olarak yazar', (await p.locator('.ozet', { hasText: ad }).first().textContent()).includes('Saat Kaldı'));
   kontrol('Olağanüstü Olay bandı görünür', await p.locator('.ood').isVisible());
@@ -159,6 +191,7 @@ try {
   await p.locator('.oncelik', { hasText: 'Yüksek' }).waitFor();
   kontrol('öncelik sorusu önerilen önceliği hesaplar ve alt seçenek sunmaz', (await p.getByLabel('Öncelik', { exact: true }).locator('option').allTextContents()).join() === 'Kritik,Yüksek');
   kontrol('ihbar formu telefonda taşmaz', await tasmaYok(p));
+  await erisilebilirlik(p, 'ihbar formu');
   await p.screenshot({ path: join(CIKTI, 'ihbar_formu.png'), fullPage: true });
   await p.getByRole('button', { name: 'İhbarı Kaydet' }).click();
   await p.getByRole('heading', { name: new RegExp(`^LGM-\\d{4}-\\d{2}-\\d{4} · ${yatAd}`) }).waitFor();
@@ -173,6 +206,7 @@ try {
   await p.getByText('Dosya Sorumlusunu Ata · Operasyon Müdürü').waitFor();
   kontrol('açılış kararı dosyayı açar; yapılacaklarda sıradaki iş ve sorumlu görünür', true);
   kontrol('dosya ekranı telefonda taşmaz', await tasmaYok(p));
+  await erisilebilirlik(p, 'dosya ekranı');
   await p.screenshot({ path: join(CIKTI, 'dosya_ekrani.png'), fullPage: true });
   await p.getByRole('button', { name: '← Dosyalar' }).click();
   await p.getByLabel('Dosya Ara (Dosya No veya Yat Adı)').fill(yatAd); // liste 50 kayıtlık sayfalanır (YG-1367)
@@ -191,6 +225,7 @@ try {
   await p.getByRole('button', { name: 'İdari İşlemlerim' }).click();
   await p.getByRole('heading', { name: 'İdari İşlemlerim' }).waitFor();
   kontrol('idari işlemler sayfası telefonda taşmaz', await tasmaYok(p));
+  await erisilebilirlik(p, 'idari işlemler sayfası');
   await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Dosya Sorumlusu')`, [ka]);
   await p.reload();
   await p.getByRole('heading', { name: /Hoş Geldiniz/ }).waitFor();
@@ -253,6 +288,7 @@ try {
   await p.getByRole('heading', { name: 'İsteğe Bağlı İzinler' }).waitFor();
   kontrol('rıza kutuları boş gelir (YG-1207)', await p.locator('.kutu input:checked').count() === 0);
   kontrol('izin ekranı telefonda taşmaz', await tasmaYok(p));
+  await erisilebilirlik(p, 'izin ekranı');
   await p.screenshot({ path: join(CIKTI, 'g2_izinler_tel.png'), fullPage: true });
   await p.getByRole('button', { name: 'Şimdilik Geç' }).click();
   await p.getByRole('heading', { name: 'Hesabınız Hazır' }).waitFor();
@@ -271,6 +307,7 @@ try {
   const rz = (await sup.query(`SELECT durum, geri_alma_kanali FROM acik_riza r JOIN kullanici_hesabi k ON k.kimlik = r.ilgili_kisi_ref WHERE k.e_posta = $1`, [epYat])).rows;
   kontrol('profilden tek adımda geri alınır, kayıt kalır', rz.length === 1 && rz[0].durum === 'Geri Alındı');
   kontrol('profil telefonda taşmaz', await tasmaYok(p));
+  await erisilebilirlik(p, 'profil');
 
   // Parolamı unuttum (yeni bir davetli hesapla; deneme hesapları bozulmaz)
   const eP = `parola${randomBytes(4).toString('hex')}@deneme.yatonet.local`;
