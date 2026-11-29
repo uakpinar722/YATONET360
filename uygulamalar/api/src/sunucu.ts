@@ -225,6 +225,7 @@ export async function sunucuKur(b: Baglam) {
   s.addHook('onSend', async (i, y) => { y.header('X-Iliski-Kimligi', i.id); });
   firmaIslevKancasi(s, b); // YG-994: rotalar kaydedilmeden önce
   aramaSuzgeciKancasi(s); // YG-1162
+  (await import('./ortak_hizmet.js')).ortakHizmetKancasi(s); // YG-1142
   (await import('./mobil.js')).konumIziKancasi(s, b.db); // YG-1022
   (await import('./anlamsiz_metin.js')).anlamsizMetinKancasi(s); // YG-1375
   (await import('./serbest_metin.js')).serbestMetinKancasi(s); // YG-1179

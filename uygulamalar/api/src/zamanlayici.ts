@@ -36,7 +36,8 @@ export function isZamanlayici(db: Pool, hataYaz: (m: string) => void) {
   const calisiyor = new Set<string>();
   const tur = async (ad: string, etki: string, ms: number, isler: () => Promise<unknown>[]) => {
     if (calisiyor.has(ad)) {
-      await db.query(`UPDATE zamanlanmis_is_durumu SET cakisma_sayisi = cakisma_sayisi + 1, son_cakisma = now(), guncelleme_zamani = now() WHERE ad = $1`, [ad]).catch(() => {});
+      // Çalışan turun kaydı henüz yazılmamış olabilir; çakışma satırı yoksa oluşturur.
+      await db.query(`INSERT INTO zamanlanmis_is_durumu (ad, etki, periyot_sn, cakisma_sayisi, son_cakisma) VALUES ($1,$2,$3,1,now()) ON CONFLICT (ad) DO UPDATE SET cakisma_sayisi = zamanlanmis_is_durumu.cakisma_sayisi + 1, son_cakisma = now(), guncelleme_zamani = now()`, [ad, etki, Math.round(ms / 1000)]).catch(() => {});
       return 'Çakışma' as const;
     }
     calisiyor.add(ad); const bas = Date.now(); const iliski = `is:${randomUUID()}`; // YG-1146: her tur kendi ilişki kimliğiyle izlenir

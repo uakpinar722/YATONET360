@@ -5,7 +5,10 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamOku } from '../src/ayarlar.js';
 import { izYaz } from '../src/denetim.js';
+import Fastify from 'fastify';
+import { bildir } from '../src/bildirim.js';
 import { olayIsle } from '../src/guvenlik.js';
+import { ORTAK_HIZMET, ortakHizmetKancasi } from '../src/ortak_hizmet.js';
 import { saglikIzle, yedekAl, yedekDongusu, yedekGeriYukle, yedekIsle } from '../src/yedek.js';
 import { kurVeritabani } from '../araclar/kurulum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
@@ -63,6 +66,23 @@ describe('denetim erişimi (YG-1184, YG-1187)', () => {
     const ar = (await o.ist('GET', `/api/denetim/arama?amac=Denetim&baslangic=2026-01-01&bitis=2099-01-01&nesne=${d.kimlik}`, await o.gir('de'))).json();
     expect(ar.goruntulemeler.map((x: { yol: string }) => x.yol)).toContain(`/api/dosya/${d.kimlik}/kapanis-asamalari`);
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Veri Görüntüleme' AND nesne_kimligi LIKE '%kapanis-asamalari'`)).rowCount).toBe(0);
+  });
+});
+
+describe('ortak hizmet çağrıları (YG-1142)', () => {
+  it('her arama ve rapor yolu amaç ve sınıf bildirir; çağrı izde amaç ve sınıfla, bildirim olay amacı ve dosya bağına göre sınıfla yazılır', async () => {
+    for (const u of Object.keys(ORTAK_HIZMET)) expect(o.s.hasRoute({ method: u.endsWith('/kvkk-basvuru/:id/arama') ? 'POST' : 'GET', url: `/api${u}` }), u).toBe(true);
+    const f = Fastify(); ortakHizmetKancasi(f);
+    expect(() => f.get('/api/rapor/yeni-rapor', async () => ({}))).toThrow(/amaç ve veri sınıfı/);
+    expect(() => f.get('/api/rapor-katalogu', async () => ({}))).not.toThrow(); await f.close();
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const c = await o.gir('ds');
+    const g = await o.ist('GET', '/api/yat/marka', c); expect(g.statusCode, g.body).toBe(200);
+    await new Promise((z) => setTimeout(z, 100));
+    expect((await o.sup.query(`SELECT hizmet, amac, bilgi_sinifi FROM goruntuleme_izi WHERE aktor_ref = $1 AND yol = '/api/yat/marka' ORDER BY kimlik DESC LIMIT 1`, [o.K.ds])).rows[0]).toEqual({ hizmet: 'Arama', amac: 'Yat marka seçimi', bilgi_sinifi: 'Kurumsal' });
+    await bildir(o.db, { olay: `oh-deneme:${d.kimlik}`, kullanicilar: [o.K.ds!], baslik: 'Deneme' });
+    await bildir(o.db, { olay: 'oh-genel:1', kullanicilar: [o.K.ds!], baslik: 'Genel Deneme' });
+    const b = (await o.sup.query(`SELECT olay_anahtari, amac, bilgi_sinifi FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE 'oh-%' ORDER BY olay_anahtari`, [o.K.ds])).rows;
+    expect(b).toEqual([{ olay_anahtari: `oh-deneme:${d.kimlik}`, amac: 'oh-deneme', bilgi_sinifi: 'Gizli' }, { olay_anahtari: 'oh-genel:1', amac: 'oh-genel', bilgi_sinifi: 'Kurumsal' }]);
   });
 });
 
