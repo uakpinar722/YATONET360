@@ -50,7 +50,7 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
 
   // Kurumu ve ilk yetkiliyi A53 Müşteri ve Paydaş İlişkileri Müdürü tanımlar; sınır Ek-2'den gelir.
   s.post('/kurumsal-kurum', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; ek2Siniri?: number; yetkiliAd?: string; yetkiliEposta?: string; yetkiliTelefon?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; ek2Siniri?: number; yetkiliAd?: string; yetkiliEposta?: string; yetkiliTelefon?: string; eImzaSarti?: boolean };
     if (!(await mpmMi(o.kullanici))) return y.code(403).send({ hata: 'Kurumu Müşteri ve Paydaş İlişkileri Müdürü tanımlar.' });
     if (!g.tarafNo?.trim() || !(Number(g.ek2Siniri) >= 0) || !g.yetkiliAd?.trim() || !g.yetkiliEposta || !EPOSTA.test(g.yetkiliEposta.trim())) return y.code(400).send({ hata: 'Taraf no, Ek-2 sınırı, yetkili adı ve e-postasını girmenizi rica ederiz.' });
     const t = (await b.db.query(`SELECT kimlik, unvan_ad_soyad FROM taraf WHERE taraf_no = $1 AND musteri_turu = 'Kurumsal Müşteri'`, [g.tarafNo.trim()])).rows[0];
@@ -60,13 +60,24 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const k = (await c.query(`INSERT INTO kurumsal_kurum (taraf_ref, unvan, ek2_onay_siniri, kaydeden_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [t.kimlik, t.unvan_ad_soyad, g.ek2Siniri, o.kullanici])).rows[0];
+      const k = (await c.query(`INSERT INTO kurumsal_kurum (taraf_ref, unvan, ek2_onay_siniri, kaydeden_ref, e_imza_sarti) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [t.kimlik, t.unvan_ad_soyad, g.ek2Siniri, o.kullanici, g.eImzaSarti === true])).rows[0];
       const kim = await davetGonder(c, b, { ad: g.yetkiliAd.trim(), eposta: g.yetkiliEposta.trim(), telefon: g.yetkiliTelefon?.trim() || undefined, unvan: t.unvan_ad_soyad, olusturan: o.kullanici });
       await c.query(`INSERT INTO kurumsal_kullanici (kullanici_ref, kurum_ref, rol, onay_siniri, yetkili, ekleyen_ref) VALUES ($1,$2,'Onaylayan',$3,true,$4)`, [kim, k.kimlik, g.ek2Siniri, o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal Kurum Tanımı', nesneTuru: 'Kurumsal Kurum', nesneKimligi: k.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: k.kimlik };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  });
+
+  // YG-208: Ek-2'deki güvenli elektronik imza özel hükmü; Müşteri ve Paydaş İlişkileri Müdürü işler, sonraki sözleşmelere uygulanır.
+  s.post('/kurumsal-kurum/:id/e-imza', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sart?: boolean };
+    if (!(await mpmMi(o.kullanici))) return y.code(403).send({ hata: 'Ek-2 hükmünü Müşteri ve Paydaş İlişkileri Müdürü işler.' });
+    if (typeof g.sart !== 'boolean') return y.code(400).send({ hata: 'E-imza şartını belirtiniz.' });
+    const r = await b.db.query(`UPDATE kurumsal_kurum SET e_imza_sarti = $2 WHERE kimlik::text = $1 RETURNING kimlik`, [id, g.sart]);
+    if (!r.rowCount) return yok(y);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ek-2 E-İmza Hükmü', nesneTuru: 'Kurumsal Kurum', nesneKimligi: id, yeni: { sart: g.sart }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
   });
 
   s.get('/kurumsal/kullanicilar', oturumlu, async (i, y) => {

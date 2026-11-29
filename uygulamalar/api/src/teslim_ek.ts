@@ -60,7 +60,21 @@ export async function yabanciBayrakEngeli(db: Db, dosya: string, hedefBitis?: st
   }
   if (hedefBitis && s(y.k) && s(y.k)! < hedefBitis && !(await kalisBildir(db, dosya, hedefBitis, y.k))) return 'Planlanan bitiş Türkiye’de kalış süresini aşıyor; önce yat sahibine bildirim yapılmalıdır.';
   if (belge && s(y.k)) await yabanciBilgilendir(db, dosya, 'BLD-102', belge, s(y.k));
+  await yabanciUnsurIsleri(db, dosya, belge);
   return null;
+}
+
+/**
+ * YG-099: yabancı bayraklı yatta iş ilk kez planlanırken (dosya başına bir kez) yabancı unsur hukuk kontrolü otomatik geçer;
+ * teklif ve sözleşmedeki hukuk ve yetkili mahkeme maddeleri onaylı şablondan gelir ve kullanıcı tarafından değiştirilemez.
+ * Dosya Sorumlusuna gümrük müşaviri görevlendirme görevi açılır.
+ */
+async function yabanciUnsurIsleri(db: Db, dosya: string, belge: { tr: string; son: string } | null): Promise<void> {
+  if (!(await birKez(db, 'yabanci_unsur', dosya))) return;
+  const d = (await db.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref, y.bayrak FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (!d) return;
+  await izYaz(db, { eylem: 'Yabancı Unsur Hukuk Kontrolü Otomatik Geçti', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { bayrak: d.bayrak, dayanak: 'Hukuk ve yetkili mahkeme maddeleri onaylı şablondan; değişiklik yok' }, sonuc: 'Başarılı' });
+  if (d.dosya_sorumlusu_ref) await kartAc(db, { tur: 'Gümrük Müşaviri Görevlendirme', kategori: 'gorev', baslik: `${d.dosya_no} · Gümrük Müşavirini Görevlendiriniz`, ozet: `Bayrak: ${d.bayrak}${belge ? ` · ${belge.tr} son tarih ${gunAy(belge.son)}` : ''}`, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
 /** MTN-3 (YG-099): yabancı bayraklı yatta belge ve kalış bilgilendirmesi (BLD-102) veya belge süresi dolmuş bildirimi (BLD-102S); dosya ve kod başına bir kez. */
@@ -80,6 +94,9 @@ async function kalisBildir(db: Db, dosya: string, hedefBitis: string, kalis: Dat
   const r = (await db.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, y.yat_adi, t.telefon, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 ORDER BY (t.telefon IS NOT NULL OR t.eposta IS NOT NULL) DESC LIMIT 1`, [dosya])).rows[0];
   if (!r || r.vefat_isareti || (!r.telefon && !r.eposta)) return false;
   const tarih = [gunAy(hedefBitis), gunAy(kalis)];
+  // YG-099: kalış süresi aşımı bildirimi gidince Dosya Sorumlusuna yat sahibiyle iletişim görevi açılır.
+  const ds = (await db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.dosya_sorumlusu_ref as string | undefined;
+  if (ds) await kartAc(db, { tur: 'Kalış Süresi İletişimi', kategori: 'gorev', baslik: `${r.dosya_no} · Kalış Süresi Aşımı: Yat Sahibiyle Görüşünüz`, ozet: `Planlanan bitiş ${gunAy(hedefBitis)}, Türkiye'de kalış bitişi ${gunAy(kalis)}.`, sahipKullanici: ds, nesneTuru: 'Dosya', nesneKimligi: dosya });
   await yatTarafinaYaz(db, { olay, kod: 'BLD-53', dil: dilKod(r.yazisma_dili), konu: `${r.dosya_no} Türkiye’de Kalış Süresi`, telefon: r.telefon, eposta: r.eposta, alanlar: { Yat: r.yat_adi, Yacht: r.yat_adi, tarih, date: tarih, 'Dosya No': r.dosya_no, 'File No': r.dosya_no } });
   return true;
 }

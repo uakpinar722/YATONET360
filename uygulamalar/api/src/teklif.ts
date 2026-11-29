@@ -9,6 +9,7 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi, kapiKaydet, statuYaz } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
+import { E_IMZA_HUKMU } from './sozlesme_takip.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -248,7 +249,11 @@ async function vazgecmeGorevi(c: Db, f: { dosya_ref: string; dosya_no: string })
 export async function kurumsalSozlesmeKur(c: Db, teklif: string, kanal: string, kaydeden: string): Promise<void> {
   const f = (await c.query(`SELECT f.kimlik, f.teklif_muhatabi, y.yat_sahibi_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
   if (!f || f.teklif_muhatabi !== 'Kurumsal Müşteri' || !f.yat_sahibi_ref) return;
-  await c.query(`INSERT INTO sozlesme_kaydi (taraf_ref, sozlesme_turu, sozlesme_sahibi_rolu, yururluk, durum, kurumsal_kanal, teklif_ref, kaydeden_ref) VALUES ($1,'Yat Onarım','Operasyon Müdürü',(now() AT TIME ZONE 'Europe/Istanbul')::date,'Yürürlükte',$2,$3,$4) ON CONFLICT (teklif_ref) WHERE teklif_ref IS NOT NULL DO NOTHING`, [f.yat_sahibi_ref, kanal, teklif, kaydeden]);
+  // Ek-2'de güvenli elektronik imza özel hükmü varsa sözleşme imzalı nüsha yüklenene kadar taslakta kalır ve sözleşme sahibine görev açılır.
+  const eImza = Boolean((await c.query(`SELECT e_imza_sarti FROM kurumsal_kurum WHERE taraf_ref = $1`, [f.yat_sahibi_ref])).rows[0]?.e_imza_sarti);
+  const s = (await c.query(`INSERT INTO sozlesme_kaydi (taraf_ref, sozlesme_turu, sozlesme_sahibi_rolu, yururluk, durum, kurumsal_kanal, teklif_ref, kaydeden_ref, ozel_hukum) VALUES ($1,'Yat Onarım','Operasyon Müdürü',(now() AT TIME ZONE 'Europe/Istanbul')::date,$5,$2,$3,$4,$6) ON CONFLICT (teklif_ref) WHERE teklif_ref IS NOT NULL DO NOTHING RETURNING kimlik, sozlesme_no`,
+    [f.yat_sahibi_ref, kanal, teklif, kaydeden, eImza ? 'Taslak' : 'Yürürlükte', eImza ? E_IMZA_HUKMU : null])).rows[0];
+  if (s && eImza) await kartAc(c, { tur: 'Sözleşme E-İmzası', kategori: 'gorev', baslik: `${s.sozlesme_no ?? 'Kurumsal Sözleşme'} · Güvenli Elektronik İmzalı Nüshayı Yükleyiniz`, ozet: 'Kurumun Ek-2 özel hükmü gereği sözleşme güvenli elektronik imzalı nüsha yüklenince yürürlüğe girer.', sahipRol: await rolId(c, 'Operasyon Müdürü'), nesneTuru: 'Sözleşme', nesneKimligi: s.kimlik });
 }
 
 /** ONY-23 kararı; YATONET 360 onayı ve YG-220 ıslak imzalı belge aynı sonucu doğurur. */

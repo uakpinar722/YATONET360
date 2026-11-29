@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1382 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -1291,6 +1291,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1382 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | POST | `/api/kurumsal-kurum` | Oturum | Kurumu ve ilk yetkiliyi A53 Müşteri ve Paydaş İlişkileri Müdürü tanımlar; sınır Ek-2'den gelir. |
+| POST | `/api/kurumsal-kurum/:id/e-imza` | Oturum | YG-208: Ek-2'deki güvenli elektronik imza özel hükmü; Müşteri ve Paydaş İlişkileri Müdürü işler, sonraki sözleşmelere uygulanır. |
 | GET | `/api/kurumsal/kullanicilar` | Oturum | — |
 | POST | `/api/kurumsal/kullanici` | Oturum | YG-1563: onay adımı yok; Müşteri ve Paydaş İlişkileri Müdürüne bilgi gider. |
 | POST | `/api/kurumsal/kullanici/:id/kapat` | Oturum | YG-1004: kurumdan ayrılan kişinin hesabı kapatılır, yeni temsilciye devredilmez. |

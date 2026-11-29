@@ -173,6 +173,11 @@ describe('kod ve onay kaydı (YG-222, YG-161)', () => {
     try {
       const a = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, zincir, kademe, tutar_eur, hazirlayan_ref, nesne_turu, nesne_kimligi) SELECT 'Deneme','onay','D',ARRAY[kimlik],0,5000.01,$1,'Dosya',$2 FROM rol WHERE rol_adi = 'Genel Müdür Yardımcısı' RETURNING kimlik`, [o.K.ts, d.kimlik])).rows[0].kimlik;
       const r = await o.karar(a, 'gmy', 'Onayla'); expect(r.statusCode).toBe(401); expect(r.json().kodGerekli).toBe(true);
+      // Eşik altı karar, o anki belge sürümüne ve oturuma bağlı kaydedilir.
+      const k2 = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, zincir, kademe, tutar_eur, hazirlayan_ref, nesne_turu, nesne_kimligi, belge_surumu) SELECT 'Deneme','onay','D2',ARRAY[kimlik],0,100,$1,'Dosya',$2,'Rev.2' FROM rol WHERE rol_adi = 'Genel Müdür Yardımcısı' RETURNING kimlik`, [o.K.ts, d.kimlik])).rows[0].kimlik;
+      expect((await o.karar(k2, 'gmy', 'Onayla')).statusCode).toBe(200);
+      const ad = (await o.sup.query(`SELECT belge_surumu, oturum_ref IS NOT NULL oturumlu, kod_dogrulandi FROM is_karti_adim WHERE is_ref = $1`, [k2])).rows;
+      expect(ad).toEqual([{ belge_surumu: 'Rev.2', oturumlu: true, kod_dogrulandi: false }]);
     } finally { await o.sup.query(`UPDATE sistem_parametresi SET deger = NULL WHERE kod = 'onay_kod_esik_eur'`); }
   });
 });

@@ -59,6 +59,11 @@ const ORTAK_STATU = `CASE WHEN k.durum = 'Geri Çekildi' THEN 'Geçersiz' WHEN k
   EXISTS (SELECT 1 FROM beklemede_isareti w WHERE w.dosya_ref::text = k.nesne_kimligi AND w.kaldirilma_zamani IS NULL) AS beklemede, (k.durum IN ('Bekliyor', 'İade Edildi') AND k.son_zaman < now()) AS gecikmis`;
 const SECIM = `${ORTAK_STATU}, k.kimlik, k.tur, k.kategori, k.baslik, k.ozet, k.oncelik, k.son_zaman, k.sure_notu, k.olusturma_zamani, k.kademe, k.durum, k.hazirlayan_ref, cardinality(k.zincir) AS kademe_sayisi, (SELECT string_agg('Kademe ' || (a.kademe + 1) || ': ' || a.gerekce, ' · ' ORDER BY a.kimlik) FROM is_karti_adim a WHERE a.is_ref = k.kimlik AND a.karar = 'Onaya Gönder' AND a.gerekce IS NOT NULL) AS arz_notlari`; // YG-166
 
+/** YG-1143: başka modülün, nesnesi için bekleyen görev kartını tamamlaması bu işlevle yapılır (iş kartı tablosuna doğrudan yazılmaz). */
+export async function kartTamamla(db: Pool | PoolClient, tur: string, nesne: string): Promise<number> {
+  return (await db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne])).rowCount ?? 0;
+}
+
 export function isYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
 
@@ -161,7 +166,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
       // YG-1426: kalıcı askı kararı Hukuk ve Uyum görüşü verilmeden son makamda kapanmaz.
       if (k.tur === 'Kalıcı Askı Önerisi' && sonMakam && (karar === 'Onayla' || karar === 'Reddet') && (await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Kalıcı Askı Hukuk Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [k.nesne_kimligi])).rowCount) return dur(409, 'Hukuk ve Uyum Görüşü Bekleniyor; görüş verildikten sonra karar verebilirsiniz.');
       let yeni: { durum: string; kademe: number; kapanir: boolean };
-      let hedef: string[] = []; let baslik = ''; let kapanisKarari: string = karar!;
+      let hedef: string[] = []; let baslik = ''; let kapanisKarari: string = karar!; let kodDogrulandi = false;
       if (karar === 'Geri Çek') { // YG-167
         if (k.durum !== 'İade Edildi' || k.hazirlayan_ref !== o.kullanici) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         yeni = { durum: 'Geri Çekildi', kademe: k.kademe, kapanir: true };
@@ -220,7 +225,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
             const h = (await c.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
             const adim = h?.totp_gizli_sifreli && /^\d{6}$/.test(kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), kod!, Number(h.totp_son_adim)) : null;
             if (!adim) { await c.query('ROLLBACK'); return y.code(401).send({ hata: 'Bu onay için doğrulama kodunu girmenizi rica ederiz.', kodGerekli: true }); }
-            await c.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1`, [o.kullanici, adim]);
+            await c.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1`, [o.kullanici, adim]); kodDogrulandi = true;
           }
           yeni = { durum: karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi', kademe: birlesikSon, kapanir: true };
           hedef = k.hazirlayan_ref ? [k.hazirlayan_ref] : []; baslik = `${yeni.durum}: ${k.baslik}`;
@@ -228,9 +233,12 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
       }
       await c.query(`UPDATE is_karti SET durum = $2, kademe = $3, kademe_zamani = now(), kapanma_zamani = CASE WHEN $4 THEN now() END WHERE kimlik = $1`, [id, yeni.durum, yeni.kademe, yeni.kapanir]);
       // Silinmez; kararın tamamı adım kaydında kalır (YG-1183).
-      await c.query(`INSERT INTO is_karti_adim (is_ref, kademe, karar, gerekce, yapan_ref, rol_ref, vekaleten) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, k.kademe, karar, g || null, o.kullanici, makam ?? null, Boolean(makam && etkin.find((r) => r.kimlik === makam)?.vekalet)]);
+      // YG-222: karar, o anki belge sürümüne (etiket ve içerik özeti) ve oturuma bağlı kaydedilir.
+      const ozetBelge = (await c.query(`SELECT ozet_sha256 FROM belge_surum WHERE is_karti_ref = $1 ORDER BY surum_no DESC LIMIT 1`, [id])).rows[0]?.ozet_sha256 ?? null;
+      const baglam = [k.belge_surumu ?? null, ozetBelge, o.oturum ?? null, kodDogrulandi];
+      await c.query(`INSERT INTO is_karti_adim (is_ref, kademe, karar, gerekce, yapan_ref, rol_ref, vekaleten, belge_surumu, belge_ozeti, oturum_ref, kod_dogrulandi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, k.kademe, karar, g || null, o.kullanici, makam ?? null, Boolean(makam && etkin.find((r) => r.kimlik === makam)?.vekalet), ...baglam]);
       if (birlesikSon > k.kademe && ['Onaya Gönder', 'Onayla', 'Reddet'].includes(karar!)) { // YG-168: birleşik kademeler ayrı adım olarak
-        for (let n = k.kademe + 1; n <= birlesikSon; n++) await c.query(`INSERT INTO is_karti_adim (is_ref, kademe, karar, gerekce, yapan_ref, rol_ref, vekaleten) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, n, n === birlesikSon && kapanisKarari === 'Onayla' ? 'Onayla' : karar, 'Kademeler tek kişide (YG-168)', o.kullanici, k.zincir[n], Boolean(etkin.find((r) => r.kimlik === k.zincir[n])?.vekalet)]);
+        for (let n = k.kademe + 1; n <= birlesikSon; n++) await c.query(`INSERT INTO is_karti_adim (is_ref, kademe, karar, gerekce, yapan_ref, rol_ref, vekaleten, belge_surumu, belge_ozeti, oturum_ref, kod_dogrulandi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, n, n === birlesikSon && kapanisKarari === 'Onayla' ? 'Onayla' : karar, 'Kademeler tek kişide (YG-168)', o.kullanici, k.zincir[n], Boolean(etkin.find((r) => r.kimlik === k.zincir[n])?.vekalet), ...baglam]);
         await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Birleşik Kademe Kararı', nesneTuru: k.tur, nesneKimligi: id, yeni: { kademeler: `${k.kademe + 1}–${birlesikSon + 1}`, not: 'Kademeler tek kişide' }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       }
       await KAPANIS.get(k.tur)?.(c, k, kapanisKarari as never, o.kullanici);

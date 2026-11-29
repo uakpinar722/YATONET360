@@ -53,6 +53,11 @@ describe('kapılar (YG-473, YG-099)', () => {
     expect(await yabanciBayrakEngeli(o.db, d.kimlik, '2031-01-01')).toBeNull();
     expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld53:${d.kimlik}:2031-01-01%`])).rows[0].n).toBe(m53.length); // ikinci kez gitmez
     expect(await yabanciBayrakEngeli(o.db, d.kimlik, '2029-01-01')).toBeNull();
+    // YG-099: kalış aşımında iletişim görevi; ilk planlamada gümrük müşaviri görevi ve otomatik hukuk kontrolü (dosya başına bir kez).
+    const kartlar = async (tur: string) => (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2`, [tur, d.kimlik])).rows[0].n;
+    const ds = (await o.sup.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].dosya_sorumlusu_ref;
+    expect(ds).toBeTruthy(); expect(await kartlar('Kalış Süresi İletişimi')).toBe(1); expect(await kartlar('Gümrük Müşaviri Görevlendirme')).toBe(1);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Yabancı Unsur Hukuk Kontrolü Otomatik Geçti' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
     { const m = (await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld-102:${d.kimlik}:%`])).rows; expect(m.length).toBeGreaterThan(0); expect(m[0].metin).toContain('01.01.2099'); expect(m[0].metin).toContain('01.01.2030'); expect(m[0].metin).not.toContain('['); // MTN-3 BLD-102
       await yabanciBayrakEngeli(o.db, d.kimlik, '2029-01-01'); expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld-102:${d.kimlik}:%`])).rows[0].n).toBe(m.length); }
     await o.sup.query(`UPDATE yat SET bayrak = 'Türkiye', yabanci_yat_belge_gecerlilik = '2020-01-01' WHERE kimlik = $1`, [yt]);

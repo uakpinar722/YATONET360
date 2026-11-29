@@ -830,6 +830,22 @@ describe('kurumsal sözleşme kaydı (YG-208)', () => {
     const s = (await o.sup.query(`SELECT sozlesme_turu, durum, kurumsal_kanal FROM sozlesme_kaydi WHERE teklif_ref = $1`, [t.kimlik])).rows;
     expect(s).toEqual([{ sozlesme_turu: 'Yat Onarım', durum: 'Yürürlükte', kurumsal_kanal: 'YATONET 360 Onayı' }]);
   });
+  it('Ek-2 e-imza özel hükmünde sözleşme taslakta açılır, yalnız güvenli elektronik imzalı nüshayla yürürlüğe girer', async () => {
+    const d = await hazir(); const t = await teklifAc(d, 52);
+    await o.sup.query(`UPDATE fiyat_teklifi SET teklif_muhatabi = 'Kurumsal Müşteri' WHERE kimlik = $1`, [t.kimlik]);
+    const ys = (await o.sup.query(`SELECT y.yat_sahibi_ref FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [d.kimlik])).rows[0].yat_sahibi_ref;
+    await o.sup.query(`INSERT INTO kurumsal_kurum (taraf_ref, unvan, ek2_onay_siniri, kaydeden_ref, e_imza_sarti) VALUES ($1,'Kurum',1000,$2,true)`, [ys, o.K.ts]);
+    const { kurumsalSozlesmeKur } = await import('../src/teklif.js');
+    await kurumsalSozlesmeKur(o.db, t.kimlik, 'YATONET 360 Onayı', o.K.ts!);
+    const s = (await o.sup.query(`SELECT kimlik, durum, ozel_hukum FROM sozlesme_kaydi WHERE teklif_ref = $1`, [t.kimlik])).rows[0];
+    expect(s.durum).toBe('Taslak'); expect(s.ozel_hukum).toMatch(/elektronik imza/);
+    expect((await o.kart('Sözleşme E-İmzası', s.kimlik)).durum).toBe('Bekliyor');
+    const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, olusturan_ref) VALUES ('İmzalı Sözleşme','Sözleşme','Gizli','Dosya',$1,'Sistem',$2) RETURNING kimlik`, [d.kimlik, o.K.opm])).rows[0].kimlik;
+    const opm = await o.gir('opm');
+    expect((await o.ist('POST', `/api/sozlesme-takip/${s.kimlik}/yururluk`, opm, { belge: be, imzaTuru: 'Islak İmza' })).statusCode).toBe(400);
+    const r = await o.ist('POST', `/api/sozlesme-takip/${s.kimlik}/yururluk`, opm, { belge: be, imzaTuru: 'Güvenli Elektronik İmza' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.kart('Sözleşme E-İmzası', s.kimlik)).durum).toBe('Tamamlandı');
+  });
 });
 
 describe('teklif hedef süresi (YG-199)', () => {

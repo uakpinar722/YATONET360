@@ -1,0 +1,1 @@
+SELECT count(*) = 3 AS tamam, 'karar adımında belge sürümü, özet ve oturum' AS ad FROM information_schema.columns WHERE table_name = 'is_karti_adim' AND column_name IN ('belge_surumu', 'belge_ozeti', 'oturum_ref');

@@ -997,13 +997,14 @@ interface Ek2Surum { kimlik: string; sigortaci_adi: string; surum: number; durum
 /** YG-1563: kurumu ve ilk yetkiliyi A53 Müşteri ve Paydaş İlişkileri Müdürü tanımlar. */
 function KurumsalTanim() {
   const { yap, Mesaj } = useYap(() => undefined);
-  const [f, setF] = useState({ tarafNo: '', ek2Siniri: '', yetkiliAd: '', yetkiliEposta: '' });
+  const [f, setF] = useState({ tarafNo: '', ek2Siniri: '', yetkiliAd: '', yetkiliEposta: '', eImzaSarti: false });
   return (
     <Blok baslik="Kurumsal Müşteri Tanımı"><Mesaj />
       <label htmlFor="kt-t">Taraf No</label><input id="kt-t" value={f.tarafNo} onChange={(e) => setF({ ...f, tarafNo: e.target.value })} />
       <label htmlFor="kt-s">Ek-2 Onay Sınırı (EUR)</label><input id="kt-s" inputMode="decimal" value={f.ek2Siniri} onChange={(e) => setF({ ...f, ek2Siniri: e.target.value })} />
       <label htmlFor="kt-a">Kurum Yetkilisi</label><input id="kt-a" value={f.yetkiliAd} onChange={(e) => setF({ ...f, yetkiliAd: e.target.value })} />
       <label htmlFor="kt-e">Yetkili E-postası</label><input id="kt-e" type="email" value={f.yetkiliEposta} onChange={(e) => setF({ ...f, yetkiliEposta: e.target.value })} />
+      <label className="kutu"><input type="checkbox" checked={f.eImzaSarti} onChange={(e) => setF({ ...f, eImzaSarti: e.target.checked })} /><span>Ek-2 özel hükmü: sözleşme güvenli elektronik imzalı nüshayla yürürlüğe girer</span></label>{/* YG-208 */}
       <button className="btn2" onClick={() => void yap(() => istek('/kurumsal-kurum', { ...f, ek2Siniri: Number(f.ek2Siniri.replace(',', '.')) }).then(() => ({ uyari: 'Kurum tanımlandı, yetkiliye davet gönderildi.' })))}>Kurumu Tanımla</button>
     </Blok>
   );
