@@ -1,0 +1,1 @@
+SELECT count(*) = 2 AS tamam, 'arşiv devrinde bilgi iadesi ve imha' AS ad FROM information_schema.columns WHERE table_name = 'dosya_arsiv_devri' AND column_name IN ('bilgi_iadesi', 'bilgi_iadesi_aciklama');

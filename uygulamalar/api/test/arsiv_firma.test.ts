@@ -18,9 +18,11 @@ describe('arşiv devri (YG-1235, YG-1236)', () => {
     expect((await o.ist('POST', u, ds, {})).statusCode).toBe(409);
     await o.sup.query(`UPDATE dosya SET statu = 'Kapalı', kapanma_nedeni = 'Tamamlandı', kapanis_zamani = '2026-03-01', teslim_tarihi = '2026-02-01' WHERE kimlik = $1`, [d]);
     expect((await o.ist('POST', u, await o.gir('ds2'), {})).statusCode).toBe(404); expect(await var_(ds, '')).toBe(true);
-    expect((await o.ist('POST', u, ds, {})).statusCode).toBe(200); expect((await o.ist('POST', u, ds, {})).statusCode).toBe(409);
+    expect((await o.ist('POST', u, ds, {})).statusCode).toBe(400); expect((await o.ist('POST', u, ds, { bilgiIadesi: 'İade Edildi' })).statusCode).toBe(400); // YG-645
+    const BI = { bilgiIadesi: 'İade Edildi', aciklama: 'Sigortanın ekspertiz eki sigorta şirketine iade edildi' };
+    expect((await o.ist('POST', u, ds, BI)).statusCode).toBe(200); expect((await o.ist('POST', u, ds, BI)).statusCode).toBe(409);
     expect(await var_(ds, '')).toBe(false); expect(await var_(ds, '?arsiv=1')).toBe(true); expect(await var_(await o.gir('ds2'), '?arsiv=1')).toBe(false);
-    expect((await o.sup.query(`SELECT saklama_grubu, imha_donemi, garanti_bitis::text g FROM dosya_arsiv_devri WHERE dosya_ref = $1`, [d])).rows[0]).toEqual({ saklama_grubu: 'OPS-5', imha_donemi: '2031 Temmuz', g: '2027-02-01' });
+    expect((await o.sup.query(`SELECT saklama_grubu, imha_donemi, garanti_bitis::text g, bilgi_iadesi FROM dosya_arsiv_devri WHERE dosya_ref = $1`, [d])).rows[0]).toEqual({ saklama_grubu: 'OPS-5', imha_donemi: '2031 Temmuz', g: '2027-02-01', bilgi_iadesi: 'İade Edildi' });
   });
 });
 

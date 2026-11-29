@@ -258,9 +258,10 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
   const [t, setT] = useState<OnayEkran | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState(''); const [kutu, setKutu] = useState<Record<string, boolean>>({}); const [kod, setKod] = useState(''); const [son, setSon] = useState<{ durum: string; onayKodu: string } | null>(null);
   const [m, setM] = useState(''); const [tk, setTk] = useState<string[]>([]); const [lehtar, setLehtar] = useState(''); const [secMalik, setSecMalik] = useState(''); // YG-1463
   const [malikDegil, setMalikDegil] = useState(false); const [malikAdi, setMalikAdi] = useState(''); // YG-103
+  const [faturaBilgisi, setFaturaBilgisi] = useState(''); // YG-476
   useEffect(() => { void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch((e) => setHata(e.message)); }, [belirtec]);
   const kodIste = async (kanal: string) => { setHata(''); setNot(''); try { await istek(`/onay/${belirtec}/kod`, { kanal }); setNot(kanal === 'E-posta' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t?.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`); } catch (x) { setHata((x as Error).message); void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch(() => {}); } };
-  const karar = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, kutular: kutu, form: t?.formTuru === 'Teslim Kararı' ? { teslimKarar: tkr, cekince: cek } : t?.formTuru === 'Yetkili Malik Seçimi' ? { malik: secMalik } : t?.formTuru ? { mulkiyet: m, takyidat: tk, lehtar, malikDegil, malikAdi } : undefined })); } catch (x) { setHata((x as Error).message); } };
+  const karar = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, kutular: kutu, form: t?.formTuru === 'Teslim Kararı' ? { teslimKarar: tkr, cekince: cek } : t?.formTuru === 'Yetkili Malik Seçimi' ? { malik: secMalik } : t?.formTuru ? { mulkiyet: m, takyidat: tk, lehtar, malikDegil, malikAdi, faturaBilgisi: faturaBilgisi.trim() || undefined } : undefined })); } catch (x) { setHata((x as Error).message); } };
   const tumKutu = (t?.kutular ?? []).every((k) => !k.zorunlu || kutu[k.ad]);
   const icerik = !t ? (hata ? <div className="hata" role="alert">{hata}</div> : null) : son ? (
     <div className="ozet"><h2>Onayınız Alınmıştır</h2><div>Onay Kodu: <b>{son.onayKodu}</b></div><div>Değerli onayınız için teşekkür ederiz.</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
@@ -283,6 +284,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
         {m === 'Finansal kiralama (leasing)' && <div className="not">Leasingde siz kiracı olarak taraf olursunuz; kiralayan şirket malik olarak ayrıca kaydedilir.</div>}
         {m !== '' && m !== 'Finansal kiralama (leasing)' && <><label className="kutu"><input type="checkbox" checked={malikDegil} onChange={(e) => setMalikDegil(e.target.checked)} /><span>Yat belgesinde malik olarak ben yazılı değilim (yatı kullanıyorum)</span></label>
           {malikDegil && <><label htmlFor="o-ma">Yat Belgesindeki Malik</label><input id="o-ma" value={malikAdi} onChange={(e) => setMalikAdi(e.target.value)} /></>}</>}
+        <label htmlFor="o-fb">{t.dil === 'en' ? 'Invoice Details (name or company, tax / ID no., tax office, address)' : 'Fatura Bilgileri (ad soyad veya unvan, vergi / kimlik no, vergi dairesi, adres)'}</label><textarea id="o-fb" maxLength={500} value={faturaBilgisi} onChange={(e) => setFaturaBilgisi(e.target.value)} />{/* YG-476 */}
       </>}
       {t.kutular.map((k) => <label className="kutu" key={k.ad}><input type="checkbox" checked={Boolean(kutu[k.ad])} onChange={(e) => setKutu((o) => ({ ...o, [k.ad]: e.target.checked }))} /><span>{k.ad}</span></label>)}
       {not && <div className="not" role="status">{not}</div>}

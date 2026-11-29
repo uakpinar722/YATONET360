@@ -87,12 +87,13 @@ onayFormKaydet('Mülkiyet Beyanı', async (_db, _t, f) => {
   if (f.takyidat.includes('Yok') && f.takyidat.length > 1) return '"Yok" seçeneğini tek başına işaretlemenizi rica ederiz.';
   if ((f.mulkiyet !== 'Malik' || f.takyidat.includes('Rehin / ipotek')) && f.mulkiyet !== 'Miras (elbirliği)' && f.mulkiyet !== 'Paylı' && !f.lehtar?.trim()) return f.mulkiyet === 'Finansal kiralama (leasing)' ? 'Kiralayan (leasing) şirketinin adını yazınız.' : 'Lehtar adını yazınız.';
   if (f.mulkiyet !== 'Finansal kiralama (leasing)' && f.malikDegil && !String(f.malikAdi ?? '').trim()) return 'Yat belgesinde malik olarak yazılı kişinin adını yazınız.'; // YG-103
+  if (f.faturaBilgisi != null && (typeof f.faturaBilgisi !== 'string' || f.faturaBilgisi.length > 500)) return 'Fatura bilgileri en çok 500 karakter olabilir.'; // YG-476
   return null;
 });
 onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
   if (karar !== 'Onaylandı') return;
   const f = k.form; const yat = (await c.query(`SELECT d.yat_ref, d.dosya_no FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
-  await c.query(`UPDATE yat SET mulkiyet_turu = $2, takyidat = $3, lehtar_adi = $4, beyan_zamani = $5, beyan_eden_ref = $6, guncelleme_zamani = now() WHERE kimlik = $1`, [yat.yat_ref, f.mulkiyet, f.takyidat, f.lehtar?.trim() || null, k.zaman, t.alici_kullanici_ref]);
+  await c.query(`UPDATE yat SET mulkiyet_turu = $2, takyidat = $3, lehtar_adi = $4, beyan_zamani = $5, beyan_eden_ref = $6, fatura_bilgisi_beyani = coalesce($7, fatura_bilgisi_beyani), guncelleme_zamani = now() WHERE kimlik = $1`, [yat.yat_ref, f.mulkiyet, f.takyidat, f.lehtar?.trim() || null, k.zaman, t.alici_kullanici_ref, String(f.faturaBilgisi ?? '').trim() || null]); // YG-476: fatura bilgileri aynı beyanda
   await izYaz(c, { aktor: t.alici_kullanici_ref, eylem: 'Mülkiyet ve Takyidat Beyanı', nesneTuru: 'Yat', nesneKimligi: yat.yat_ref, yeni: { mulkiyet: f.mulkiyet, takyidat: f.takyidat }, sonuc: 'Başarılı' });
   // YG-1446: lehtar beyan edilmiş ve muvafakat yoksa BLD-07 ile muvafakat belgesi istenir.
   if (await muvafakatKilidi(c, t.dosya_ref)) {

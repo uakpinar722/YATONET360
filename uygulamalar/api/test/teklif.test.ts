@@ -830,6 +830,11 @@ describe('kurumsal sözleşme kaydı (YG-208)', () => {
     const s = (await o.sup.query(`SELECT sozlesme_turu, durum, kurumsal_kanal FROM sozlesme_kaydi WHERE teklif_ref = $1`, [t.kimlik])).rows;
     expect(s).toEqual([{ sozlesme_turu: 'Yat Onarım', durum: 'Yürürlükte', kurumsal_kanal: 'YATONET 360 Onayı' }]);
   });
+  it('teklifte fatura bilgisi girilmezse yat sahibinin beyanı kullanılır (T-YG476)', async () => {
+    const d = await hazir();
+    await o.sup.query(`UPDATE yat SET fatura_bilgisi_beyani = 'Beyan Unvan' WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
+    const t1 = await teklifAc(d, 53); expect((await o.sup.query(`SELECT fatura_bilgisi FROM fiyat_teklifi WHERE kimlik = $1`, [t1.kimlik])).rows[0].fatura_bilgisi).toBe('Beyan Unvan');
+  });
   it('Ek-2 e-imza özel hükmünde sözleşme taslakta açılır, yalnız güvenli elektronik imzalı nüshayla yürürlüğe girer', async () => {
     const d = await hazir(); const t = await teklifAc(d, 52);
     await o.sup.query(`UPDATE fiyat_teklifi SET teklif_muhatabi = 'Kurumsal Müşteri' WHERE kimlik = $1`, [t.kimlik]);

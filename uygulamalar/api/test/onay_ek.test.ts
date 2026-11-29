@@ -180,4 +180,16 @@ describe('kod ve onay kaydı (YG-222, YG-161)', () => {
       expect(ad).toEqual([{ belge_surumu: 'Rev.2', oturumlu: true, kod_dogrulandi: false }]);
     } finally { await o.sup.query(`UPDATE sistem_parametresi SET deger = NULL WHERE kod = 'onay_kod_esik_eur'`); }
   });
+  it('yetki her kararda yeniden doğrulanır: kart açıldıktan sonra rol ataması askıya alınan kişi karar veremez (T-YG1073)', async () => {
+    const { kartAc } = await import('../src/is_motoru.js');
+    const rol = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0].kimlik;
+    const kimlik = await kartAc(o.db, { tur: 'Yetki Deneme', baslik: 'Yetki Deneme', hazirlayan: o.K.ds!, zincir: [rol], nesneTuru: 'Deneme', nesneKimligi: 'T-YG1073' });
+    const opm = await o.gir('opm');
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Askıda' WHERE kullanici_ref = $1 AND rol_ref = $2`, [o.K.opm, rol]);
+    try {
+      expect((await o.ist('POST', `/api/is/${kimlik}/karar`, opm, { karar: 'Onayla' })).statusCode).not.toBe(200);
+      expect((await o.kart('Yetki Deneme', 'T-YG1073')).durum).toBe('Bekliyor');
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kullanici_ref = $1 AND rol_ref = $2`, [o.K.opm, rol]); }
+    const r = await o.ist('POST', `/api/is/${kimlik}/karar`, opm, { karar: 'Onayla' }); expect(r.statusCode, r.body).toBe(200);
+  });
 });

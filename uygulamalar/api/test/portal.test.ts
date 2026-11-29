@@ -168,6 +168,13 @@ describe('onay ekranı (YG-466, YG-476, YG-1433)', () => {
     expect(kilit).toEqual({ lehtar_adi: 'Deneme Banka', lehtar_muvafakati_ref: null });
     expect((await sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari LIKE $1 LIMIT 1`, [`bld07:${d.kimlik}%`])).rows[0]?.metin).toContain('Deneme Banka'); // YG-1446 BLD-07
   });
+  it('fatura bilgileri aynı beyan ekranında alınır ve yat kaydına işlenir (T-YG476)', async () => {
+    const d = await dosyaAc(); const b = await beyanLinki(d.kimlik);
+    await ist('POST', `/api/onay/${b}/kod`, undefined, { kanal: 'SMS' }); const kod = smsKod();
+    expect((await ist('POST', `/api/onay/${b}/karar`, undefined, { kod, form: { mulkiyet: 'Malik', takyidat: ['Yok'], faturaBilgisi: 'x'.repeat(501) } })).statusCode).toBe(400);
+    expect((await ist('POST', `/api/onay/${b}/karar`, undefined, { kod, form: { mulkiyet: 'Malik', takyidat: ['Yok'], faturaBilgisi: ' Deneme Unvan · VKN 0000000000 · Merkez VD ' } })).statusCode).toBe(200);
+    expect((await sup.query(`SELECT y.fatura_bilgisi_beyani FROM yat y JOIN dosya d ON d.yat_ref = y.kimlik WHERE d.kimlik = $1`, [d.kimlik])).rows[0].fatura_bilgisi_beyani).toBe('Deneme Unvan · VKN 0000000000 · Merkez VD');
+  });
   it('leasingde beyan eden kiracı, kiralayan malik olarak kaydedilir; malik ile kullanan farklıysa Dosya Sorumlusuna görev (YG-103)', async () => {
     const d = await dosyaAc(); const b = await beyanLinki(d.kimlik);
     await ist('POST', `/api/onay/${b}/kod`, undefined, { kanal: 'SMS' }); const kod = smsKod();
