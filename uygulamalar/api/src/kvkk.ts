@@ -156,7 +156,8 @@ export async function kvkkIsle(db: Pool, simdi = new Date()): Promise<number> {
   await db.query(`DELETE FROM bildirim WHERE zaman < $1`, [ayEkle(simdi, -24)]);
   { // YG-1225: işlem güvenliği logları LOG-2 süresi (en az 24 ay) dolunca silinir; iş kaydı izi kalır.
     const ay = Math.max(24, Number((await db.query(`SELECT sure_ay FROM saklama_plani WHERE kod = 'LOG-2'`)).rows[0]?.sure_ay ?? 24));
-    n += Number((await db.query(`SELECT guvenlik_izi_ayikla($1) n`, [ayEkle(simdi, -ay)])).rows[0].n); }
+    n += Number((await db.query(`SELECT guvenlik_izi_ayikla($1) n`, [ayEkle(simdi, -ay)])).rows[0].n);
+    n += (await db.query(`DELETE FROM goruntuleme_izi WHERE zaman < $1`, [ayEkle(simdi, -ay)])).rowCount ?? 0; } // YG-1109
   n += (await db.query(`DELETE FROM konum_kaydi WHERE zaman < $1`, [ayEkle(simdi, -12)])).rowCount ?? 0; // YG-1658, YG-500: acil konum 1 yıl saklanır
   // YG-608, YG-1222: belge türüne göre grup; birden çok gruba giriyorsa en uzun süre. Mali kayıt takvim yılı sonundan başlar.
   // YG-608: dosya dışı kayda bağlı belge de hesaplanır. İş emri ve talep belgesi bağlı dosyanın kapanışından; kuruluş belgesi ilişkinin bitişinden (ILS-5);

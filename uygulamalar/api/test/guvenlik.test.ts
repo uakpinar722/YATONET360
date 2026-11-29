@@ -53,6 +53,17 @@ describe('denetim erişimi (YG-1184, YG-1187)', () => {
     await new Promise((z) => setTimeout(z, 100));
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Veri Görüntüleme' AND nesne_kimligi = '/api/saklama-plani' LIMIT 1`)).rowCount).toBe(1);
   });
+  it('hassas olmayan okumalar görüntüleme izine kişi, yol ve kayıtla yazılır; meta uçlar yazılmaz (YG-1109)', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const c = await o.gir('ds');
+    const g = await o.ist('GET', `/api/dosya/${d.kimlik}/kapanis-asamalari`, c); expect(g.statusCode, g.body).toBe(200); await o.ist('GET', '/api/ben', c);
+    await new Promise((z) => setTimeout(z, 100));
+    const r = (await o.sup.query(`SELECT aktor_ref, yol, nesne FROM goruntuleme_izi WHERE nesne = $1`, [d.kimlik])).rows;
+    expect(r).toContainEqual({ aktor_ref: o.K.ds, yol: `/api/dosya/${d.kimlik}/kapanis-asamalari`, nesne: d.kimlik });
+    expect((await o.sup.query(`SELECT 1 FROM goruntuleme_izi WHERE yol = '/api/ben'`)).rowCount).toBe(0);
+    const ar = (await o.ist('GET', `/api/denetim/arama?amac=Denetim&baslangic=2026-01-01&bitis=2099-01-01&nesne=${d.kimlik}`, await o.gir('de'))).json();
+    expect(ar.goruntulemeler.map((x: { yol: string }) => x.yol)).toContain(`/api/dosya/${d.kimlik}/kapanis-asamalari`);
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Veri Görüntüleme' AND nesne_kimligi LIKE '%kapanis-asamalari'`)).rowCount).toBe(0);
+  });
 });
 
 describe('yedek (YG-1274–1279)', () => {

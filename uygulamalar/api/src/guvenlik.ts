@@ -13,6 +13,8 @@ const BT = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü', 'Bilgi İşlem Müd
 const ANLIK_YANIT_DK = 30; const GECICI_COZUM_DK = 240;
 
 /** YG-1184: hassas veriyi ve dosya içeriğini (dosya, portal dosyası, teklif ayrıntısı) okuyan GET istekleri izlenir. */
+/** Kişi veya kayıt içermeyen oturum ve meta uçları görüntüleme izine yazılmaz. */
+const IZ_DISI = /^\/api\/(ben|saglik|surum|arayuz-metinleri|doviz-kurlari|oturum)(\/|$)/;
 const HASSAS_GET = /^\/api\/(dosya\/[0-9a-f-]{36}$|portal\/dosya\/[0-9a-f-]{36}$|teklif\/[0-9a-f-]{36}$|ik\/personel|puantaj\/ozet|disiplin$|veri-ihlali|kvkk-basvuru|riza-kayitlari|hukuki-koruma|imha-listesi|saklama-plani|yedekler|denetim\/|mahsup-itirazlar|is-kazasi)/;
 
 /** YG-1283: BT kesintisinde 30 dakika yanıt, 4 saat geçici çözüm; aşılınca Bilgi İşlem Müdürüne ve Direktöre uyarı. */
@@ -47,7 +49,11 @@ export function guvenlikYollari(s: FastifyInstance, b: Baglam) {
   // YG-1184
   s.addHook('onResponse', async (i, y) => {
     const o = i.oturum; if (i.method !== 'GET' || !o || y.statusCode !== 200) return;
-    const yol = i.url.split('?')[0]!; if (!HASSAS_GET.test(yol) || yol.startsWith('/api/denetim/')) return;
+    const yol = i.url.split('?')[0]!;
+    if (!HASSAS_GET.test(yol) || yol.startsWith('/api/denetim/')) { // YG-1109: diğer okumalar hafif görüntüleme izine (LOG-2)
+      if (!IZ_DISI.test(yol)) await b.db.query(`INSERT INTO goruntuleme_izi (aktor_ref, oturum_ref, yol, nesne, adres) VALUES ($1,$2,$3,$4,$5)`, [o.kullanici, o.oturum ?? null, yol.slice(0, 300), /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/.exec(yol)?.[0] ?? null, i.ip]).catch(() => {});
+      return;
+    }
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Veri Görüntüleme', nesneTuru: 'Uç Nokta', nesneKimligi: yol, sonuc: 'Başarılı', adres: i.ip, iliski: i.id }).catch(() => {});
   });
 
@@ -57,8 +63,10 @@ export function guvenlikYollari(s: FastifyInstance, b: Baglam) {
     if (!q.amac?.trim() || !q.baslangic || !q.bitis) return y.code(400).send({ hata: 'Amaç ve dönem zorunludur.' });
     const izler = (await b.db.query(`SELECT d.kimlik, d.olay_zamani, d.eylem, d.nesne_turu, d.nesne_kimligi, d.sonuc, d.gerekce, k.ad_soyad AS aktor FROM denetim_izi d LEFT JOIN kullanici_hesabi k ON k.kimlik = d.aktor_ref WHERE d.olay_zamani BETWEEN $1 AND $2 AND ($3::text IS NULL OR tr_norm(d.eylem) LIKE '%' || tr_norm($3) || '%') ORDER BY d.kimlik DESC LIMIT 1000`, [q.baslangic, q.bitis, q.eylem || null])).rows;
     const degisiklikler = (await b.db.query(`SELECT d.kimlik, d.zaman, d.tablo, d.nesne, d.islem, d.degisen, k.ad_soyad AS aktor FROM kayit_degisikligi d LEFT JOIN kullanici_hesabi k ON k.kimlik = d.aktor WHERE d.zaman BETWEEN $1 AND $2 AND ($3::text IS NULL OR d.tablo = $3) AND ($4::text IS NULL OR d.nesne = $4) ORDER BY d.kimlik DESC LIMIT 1000`, [q.baslangic, q.bitis, q.tablo || null, q.nesne || null])).rows;
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: q.bicim === 'dosya' ? 'İşlem İzi Dışa Aktarımı' : 'İşlem İzi Araması', yeni: { baslangic: q.baslangic, bitis: q.bitis, eylem: q.eylem, tablo: q.tablo, adet: izler.length + degisiklikler.length }, gerekce: q.amac.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { izler, degisiklikler };
+    // YG-1109: kayıt bazında görüntüleme izi (kim, hangi ekranda, ne zaman); nesne verilirse o kayda süzülür.
+    const goruntulemeler = (await b.db.query(`SELECT g.kimlik, g.zaman, g.yol, g.nesne, k.ad_soyad AS aktor FROM goruntuleme_izi g LEFT JOIN kullanici_hesabi k ON k.kimlik = g.aktor_ref WHERE g.zaman BETWEEN $1 AND $2 AND ($3::text IS NULL OR g.nesne = $3) ORDER BY g.kimlik DESC LIMIT 1000`, [q.baslangic, q.bitis, q.nesne || null])).rows;
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: q.bicim === 'dosya' ? 'İşlem İzi Dışa Aktarımı' : 'İşlem İzi Araması', yeni: { baslangic: q.baslangic, bitis: q.bitis, eylem: q.eylem, tablo: q.tablo, adet: izler.length + degisiklikler.length + goruntulemeler.length }, gerekce: q.amac.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { izler, degisiklikler, goruntulemeler };
   });
 
   // YG-1281, YG-1283: olay kaydı sürümlü güncellenir.

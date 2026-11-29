@@ -42,14 +42,16 @@ function RizaKayitlari() {
 
 /** YG-1187: amaç ve dönemle arama. */
 export function DenetimArama() {
-  const { yap, Mesaj } = useYap(); const [f, setF] = useState({ amac: '', baslangic: '', bitis: '', eylem: '', tablo: '' }); const [v, setV] = useState<{ izler: { kimlik: string; olay_zamani: string; eylem: string; aktor: string | null; gerekce: string | null }[]; degisiklikler: { kimlik: string; zaman: string; tablo: string; nesne: string | null; aktor: string | null; degisen: object }[] } | null>(null);
+  const { yap, Mesaj } = useYap(); const [f, setF] = useState({ amac: '', baslangic: '', bitis: '', eylem: '', tablo: '', nesne: '' }); const [v, setV] = useState<{ izler: { kimlik: string; olay_zamani: string; eylem: string; aktor: string | null; gerekce: string | null }[]; degisiklikler: { kimlik: string; zaman: string; tablo: string; nesne: string | null; aktor: string | null; degisen: object }[]; goruntulemeler?: { kimlik: string; zaman: string; yol: string; aktor: string | null }[] } | null>(null);
   return <><div className="bolum">Amaçlı Denetim Araması</div><Mesaj />
     <label htmlFor="dn-a">Amaç</label><input required id="dn-a" value={f.amac} onChange={(e) => setF({ ...f, amac: e.target.value })} />
     <div className="iki-tarih"><div><label htmlFor="dn-b">Başlangıç</label><input required id="dn-b" type="date" value={f.baslangic} onChange={(e) => setF({ ...f, baslangic: e.target.value })} /></div><div><label htmlFor="dn-s">Bitiş</label><input required id="dn-s" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div></div>
-    <label htmlFor="dn-e">Eylem</label><input id="dn-e" value={f.eylem} onChange={(e) => setF({ ...f, eylem: e.target.value })} /><label htmlFor="dn-t">Tablo</label><input id="dn-t" value={f.tablo} onChange={(e) => setF({ ...f, tablo: e.target.value })} />
+    <label htmlFor="dn-e">Eylem</label><input id="dn-e" value={f.eylem} onChange={(e) => setF({ ...f, eylem: e.target.value })} /><label htmlFor="dn-t">Tablo</label><input id="dn-t" value={f.tablo} onChange={(e) => setF({ ...f, tablo: e.target.value })} /><label htmlFor="dn-n">Kayıt Kimliği</label><input id="dn-n" value={f.nesne} onChange={(e) => setF({ ...f, nesne: e.target.value.trim() })} />
     <button className="btn2" disabled={!f.amac.trim() || !f.baslangic || !f.bitis} onClick={() => void yap(() => istek<NonNullable<typeof v>>(`/denetim/arama?${new URLSearchParams(f).toString()}`).then(setV), 'Arama kayda geçti.')}>Ara</button>
     {v?.izler.slice(0, 100).map((x) => <div className="ozet" key={x.kimlik}>{damga(x.olay_zamani)} · {x.aktor ?? 'Sistem'} · {x.eylem}{x.gerekce ? ` · ${x.gerekce}` : ''}</div>)}
-    {v?.degisiklikler.slice(0, 100).map((x) => <div className="ozet" key={x.kimlik}>{damga(x.zaman)} · {x.aktor ?? 'Sistem'} · {x.tablo} · {JSON.stringify(x.degisen).slice(0, 300)}</div>)}</>;
+    {v?.degisiklikler.slice(0, 100).map((x) => <div className="ozet" key={x.kimlik}>{damga(x.zaman)} · {x.aktor ?? 'Sistem'} · {x.tablo} · {JSON.stringify(x.degisen).slice(0, 300)}</div>)}
+    {(v?.goruntulemeler ?? []).length > 0 && <div className="bolum">Görüntülemeler</div>}{/* YG-1109 */}
+    {v?.goruntulemeler?.slice(0, 100).map((x) => <div className="ozet" key={`g-${x.kimlik}`}>{damga(x.zaman)} · {x.aktor ?? '—'} · {x.yol}</div>)}</>;
 }
 
 /** YG-1546, YG-1547: görev, kanıt, doğrulama. */

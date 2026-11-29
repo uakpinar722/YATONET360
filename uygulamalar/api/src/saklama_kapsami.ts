@@ -11,7 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 const ACIK: Record<string, string> = {
   dosya: 'OPS-5', yat: 'OPS-5', taraf: 'OPS-5', kurulus: 'ILS-5', kullanici_hesabi: 'HSP', acik_riza: 'RIZA', olay_kaydi: 'DST-5', veri_ihlali: 'IHL-10', veri_ihlali_surumu: 'IHL-10',
   erisim_inceleme: 'ERS-2', erisim_inceleme_kalemi: 'ERS-2', destek_talebi: 'DST-5', nobet_cizelgesi: 'DST-5', toplanti: 'DST-5', personel_karti: 'OZL-10', denetim_izi: 'LOG-2', konum_kaydi: 'KON-1', acil_konum: 'KON-1',
-  imha_listesi: 'IMH-3', imha_kalemi: 'IMH-3', bildirim: 'ERS-2', talimat_mahsubu: 'MAL-10', tedarik_siparisi_kalemi: 'OPS-5', tedarik_sevki: 'OPS-5', malzeme_giris_kabulu: 'OPS-5', gelen_talep: 'OPS-5',
+  goruntuleme_izi: 'LOG-2', imha_listesi: 'IMH-3', imha_kalemi: 'IMH-3', bildirim: 'ERS-2', talimat_mahsubu: 'MAL-10', tedarik_siparisi_kalemi: 'OPS-5', tedarik_sevki: 'OPS-5', malzeme_giris_kabulu: 'OPS-5', gelen_talep: 'OPS-5',
   yatonet_onay_kaydi: 'OPS-5', dosya_taraf_gorevi: 'OPS-5', sigorta_gorevlendirme: 'OPS-5', sigorta_kullanici: 'HSP', iletisim_bilgisi: 'ILS-5', ana_iletisim_gecmisi: 'ILS-5', dis_ayrilis_bildirimi: 'OZL-10', osgb_yazisma: 'OZL-10',
   idari_talep: 'MAL-10', idari_tedarikci: 'ILS-5', sigorta_vergi_profili: 'MAL-10', sigorta_kesif_bedeli: 'MAL-10', sigorta_mutabakat_raporu: 'MAL-10', talimat: 'OPS-5',
 };
