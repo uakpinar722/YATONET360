@@ -45,6 +45,12 @@ export async function kapasiteYuku(db: Db, kullanici: string, rol: string): Prom
 }
 
 /** Dosya ekibi ve dosya.tum izni dosyayı görür (LST_ERISIM_SEVIYESI: bilmesi gereken ilkesi). */
+/** YG-664: dosyanın ana ve destek teknik branşı onaylı ilk kapsamdaki branş kodlarından yazılır (ilki ana branş); raporlama bu koda bağlanır. */
+export async function dosyaBransiYaz(db: Db, dosya: string, branslar: string[]): Promise<void> {
+  if (!branslar.length) return;
+  await db.query(`UPDATE dosya SET ana_teknik_brans = $2, destek_branslari = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [dosya, branslar[0], branslar.slice(1)]);
+}
+
 export async function dosyaErisimi(db: Db, kullanici: string, id: string): Promise<boolean> {
   if ((await kullaniciIzinleri(db as Pool, kullanici)).includes('dosya.tum')) return true;
   // YG-995: onaylı, süresi dolmamış dosya bazlı ek erişim.

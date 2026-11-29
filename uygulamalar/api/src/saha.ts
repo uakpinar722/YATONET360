@@ -262,6 +262,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!(await ekipRolleri(id, o.kullanici)).some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Sorumlusu', 'Teknik Yönetici'].includes(r))) return y.code(403).send({ hata: 'Bulguyu teknik ekip girer.' });
     if (!g.konum?.trim() || BAGLAMSIZ.test(g.konum.trim())) return y.code(400).send({ hata: 'Konum referansını bölge veya referans hattına göre yazmanızı rica ederiz.' });
     if (!g.aciklama?.trim()) return y.code(400).send({ hata: 'Bulgu açıklaması zorunludur.' });
+    { const h = await (await import('./brans.js')).bransHatasi(b.db, g.brans?.trim()); if (h) return y.code(400).send({ hata: h }); } // YG-664
     if (!(await (await import('./yat_ekipman.js')).ekipmanYataAit(b.db, id, g.ekipman))) return y.code(400).send({ hata: 'Ekipman bu yatta kayıtlı değildir.' }); // YG-001
     const lst = async (k: string, v?: string) => Boolean((await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = $1 AND deger = $2`, [k, v ?? ''])).rowCount);
     if (!(await lst('LST_BULGU_ETIKETI', g.etiket)) || !(await lst('LST_BILGI_TURU', g.bilgiTuru)) || !(await lst('LST_HASAR_ONEMI', g.onem)) || !(await lst('LST_BULGU_YONLENDIRME', g.yonlendirme))) return y.code(400).send({ hata: 'Etiket, bilgi türü, önem ve yönlendirme listeden seçilir.' });

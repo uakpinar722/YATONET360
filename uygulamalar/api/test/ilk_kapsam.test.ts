@@ -88,6 +88,7 @@ describe('FR-OPS-003 İlk Kapsam (YG-1069)', () => {
     expect((await o.ist('POST', k, ds, { karar: 'Onayla' })).statusCode).toBe(404);
     expect((await o.ist('POST', k, tu, { karar: 'İade' })).statusCode).toBe(400);
     expect((await o.ist('POST', k, tu, { karar: 'Onayla', varsayimlar: 'Yat karada' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT ana_teknik_brans FROM dosya WHERE kimlik = $1`, [d])).rows[0].ana_teknik_brans).toBe('TAHRIK-01'); // T-YG664: raporlamanın branşı onaylı kapsamdan
     expect((await o.sup.query(`SELECT durum, varsayimlar, kontrol_eden_ref FROM ilk_kapsam WHERE dosya_ref = $1 AND surum = 1`, [d])).rows[0]).toEqual({ durum: 'Onaylı', varsayimlar: 'Yat karada', kontrol_eden_ref: o.K.tu });
     expect((await o.kart('İlk Kapsam Kontrolü', d)).durum).toBe('Tamamlandı');
     expect((await o.ist('POST', u, ds, { ...G, teknikBrans: ['TAHRIK-01', 'MAKINE-01'], koordinator: o.K.tu })).json().surum).toBe(2);

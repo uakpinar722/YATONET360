@@ -661,11 +661,15 @@ describe('fiş aslı (YG-1622)', () => {
   it('Y seviyesi ölçütlerden önerilir, üstü verilmez (YG-308)', async () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu) VALUES ($1, 'Y Deneme', 'Çözüm Ortağı') RETURNING kimlik`, [`YS-${Date.now()}`])).rows[0].kimlik;
     const { yetkinlikOnerisi } = await import('../src/firma.js');
-    expect((await yetkinlikOnerisi(o.db, f, 'Kompozit', { deneyim: 12, belgeli: true, uretici: true, muhendislik: true })).seviye).toBe('Y1');
+    expect((await yetkinlikOnerisi(o.db, f, 'KOMPOZIT-01', { deneyim: 12, belgeli: true, uretici: true, muhendislik: true })).seviye).toBe('Y1');
     const c = await o.gir('fym'); const u = `/api/firma/${f}/brans`;
-    const r = await o.ist('POST', u, c, { brans: 'Kompozit', deneyim: 12, seviye: 'Y3' });
+    const r = await o.ist('POST', u, c, { brans: 'KOMPOZIT-01', deneyim: 12, seviye: 'Y3' });
     expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Y1');
-    const r2 = await o.ist('POST', u, c, { brans: 'Kompozit', deneyim: 12, kisit: 'Teak döşeme hariç' }); expect(r2.statusCode, r2.body).toBe(200); expect(r2.json().seviye).toBe('Y1');
+    const r2 = await o.ist('POST', u, c, { brans: 'KOMPOZIT-01', deneyim: 12, kisit: 'Teak döşeme hariç' }); expect(r2.statusCode, r2.body).toBe(200); expect(r2.json().seviye).toBe('Y1');
+    // T-YG664: branş tek sınıflandırmadan gelir; serbest metin reddedilir. Kartelada her işlem kodu bir ana branş koduyla başlar.
+    expect((await o.ist('POST', u, c, { brans: 'Kompozit', deneyim: 12 })).json().hata).toMatch(/ana branş listesinden/);
+    const yabanci = (await o.sup.query(`SELECT count(*)::int n FROM kartela_kalemi k WHERE NOT EXISTS (SELECT 1 FROM deger_listesi l WHERE l.liste_kodu = 'LST_ANA_BRANS' AND l.deger = split_part(k.kod, '.', 1))`)).rows[0].n;
+    expect(yabanci).toBe(0);
   });
 });
 

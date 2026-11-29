@@ -386,6 +386,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma/:id/brans', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
     const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { brans?: string; kapsama?: string; bolge?: string; seviye?: string; deneyim?: number; belgeli?: boolean; uretici?: boolean; muhendislik?: boolean; kisit?: string };
     if (!UUID.test(id) || !g.brans?.trim()) return y.code(400).send({ hata: 'Branş zorunludur.' });
+    { const h = await (await import('./brans.js')).bransHatasi(b.db, g.brans.trim()); if (h) return y.code(400).send({ hata: h }); } // YG-664
     if (g.seviye && !['Y1', 'Y2', 'Y3', 'Y4'].includes(g.seviye)) return y.code(400).send({ hata: 'Seviye Y1–Y4 olmalıdır.' });
     const on = await yetkinlikOnerisi(b.db, id, g.brans.trim(), { deneyim: Number(g.deneyim ?? 0), belgeli: Boolean(g.belgeli), uretici: Boolean(g.uretici), muhendislik: Boolean(g.muhendislik) });
     if (g.seviye && g.seviye > on.seviye) return y.code(409).send({ hata: `Ölçütler bu branşta en çok ${on.seviye} seviyesini karşılıyor (${on.gerekce}).` });
@@ -471,6 +472,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const dBolge = await dosyaBolgesi(b.db, id);
     // YG-322: bağlama noktası ana verisi varken konumu eşleşmeyen dosyada bölge seçilmeden iş emri yayımlanmaz.
     if (!dBolge && (await b.db.query(`SELECT 1 FROM baglama_noktasi WHERE bolge IS NOT NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: 'Dosya konumu bir bağlama noktasıyla eşleşmedi; dosyanın bölgesini seçiniz.', islem: 'Bölge Seç', hedef: `db-${id}` });
+    { const h = await (await import('./brans.js')).bransHatasi(b.db, g.brans); if (h) return y.code(400).send({ hata: h }); } // YG-664
     const engel = await firmaUygunlugu(b.db, g.firma, g.brans ?? null, dBolge);
     if (engel) return y.code(409).send({ hata: engel });
     // YG-326: mesai dışında Kritik iş yalnız acil hizmet veren firmaya verilir.
