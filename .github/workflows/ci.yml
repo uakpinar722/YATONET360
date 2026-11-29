@@ -1,0 +1,55 @@
+# YG-1126: her değişiklik otomatik derleme ve testten geçer; üretime yayın onaylı ortam kapısından (uretim) yapılır.
+name: YATONET 360 Sürekli Entegrasyon
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      yayin:
+        description: Üretime yayın (onay gerekir)
+        type: boolean
+        default: false
+jobs:
+  derleme:
+    name: Tür denetimi ve derleme
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run denetle
+      - run: npm run derle -w uygulamalar/web
+  test:
+    name: API testleri (birim, entegrasyon, yetki)
+    runs-on: ubuntu-latest
+    needs: derleme
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ci-gecici-parola }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      POSTGRES_SUPER_PAROLA: ci-gecici-parola
+      YATONET_ORTAM: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Geçici gizli değerler (yalnız bu çalışma için üretilir)
+        run: |
+          echo "YATONET_DB_PAROLA=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "YATONET_SIFRELEME_ANAHTARI=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: npm run kurulum
+      - run: npm test
+  yayin:
+    name: Üretime yayın (onaylı)
+    if: github.event_name == 'workflow_dispatch' && inputs.yayin
+    runs-on: ubuntu-latest
+    needs: test
+    environment: uretim
+    steps:
+      - run: echo "Onaylı yayın kapısı geçildi; yayın adımı sunucu sağlayıcısı belli olunca eklenir."
