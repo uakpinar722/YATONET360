@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { SigortaListesi } from './SigortaListesi';
 import { useSayfa } from './Sayfalama';
 import { DIGER_YER, YerListesi } from './YerListesi';
-import { istek, type Ben } from './api';
+import { belgeGonder, istek, type Ben } from './api';
 import { TicariBolumu } from './Ticari';
 import { KaliteBolumu, RaporBolumu, SigortaEposta, SigortaGonderimBolumu, TedarikBolumu, YatDegeriBolumu } from './Kalite';
 import { TeklifTalebiBolumu, TesisIslemleri } from './Portallar';
@@ -266,7 +266,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const yap = async (f: () => Promise<any>) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); await yukle(); setSonrakiForm(true); } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); } };
   const yukleBelge = async (f: File) => {
     const q = new URLSearchParams({ ad: f.name, tur: 'Dosya Belgesi', bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Elden', dosya: f.name });
-    const r = await fetch(`/api/belge/yukle?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Yatonet': '1' }, body: f, credentials: 'same-origin' });
+    const r = await belgeGonder(q, f);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
     setBKanit(j.belge);
@@ -690,7 +690,7 @@ function IhbarFotograflari({ talep }: { talep: string }) {
   const yukle = async (f: File) => {
     setM('');
     const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: talep, kaynak: kanal, dosya: f.name });
-    const r = await fetch(`/api/belge/yukle?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Yatonet': '1' }, body: f, credentials: 'same-origin' });
+    const r = await belgeGonder(q, f);
     if (!r.ok) { setM(((await r.json().catch(() => ({}))) as { hata?: string }).hata ?? 'Fotoğraf eklenemedi.'); return; }
     await yk();
   };

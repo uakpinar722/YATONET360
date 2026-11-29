@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { istek } from './api';
+import { belgeGonder, istek } from './api';
 
 const saat = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
 const gun = (x: string) => x.split('-').reverse().join('.');
@@ -19,7 +19,7 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setZ({}); return yk(); }).catch((e) => setM((e as Error).message));
   const raporYukle = async (f: File) => {
     const q = new URLSearchParams({ ad: 'Ekspertiz Raporu', tur: 'Ekspertiz Raporu', bagTuru: 'Dosya', bagKimligi: rd, kaynak: 'Sistem', dosya: f.name });
-    const r = await fetch(`/api/belge/yukle?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Yatonet': '1' }, body: f, credentials: 'same-origin' });
+    const r = await belgeGonder(q, f);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
   };

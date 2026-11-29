@@ -1,12 +1,12 @@
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState, type ReactNode } from 'react';
-import { istek } from './api';
+import { belgeGonder, istek } from './api';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
 
 export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string): Promise<string> {
   const q = new URLSearchParams({ ad: f.name, tur: bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi', bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name });
-  const r = await fetch(`/api/belge/yukle?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Yatonet': '1' }, body: f, credentials: 'same-origin' });
+  const r = await belgeGonder(q, f);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
   return j.belge;

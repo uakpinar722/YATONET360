@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { istek } from './api';
+import { belgeGonder, istek } from './api';
 
 type Icerik = { kimlik: string; tur: string; baslik: string; metin: string | null; dil: string; hedef: string; sira: number; durum: string; dosya: { uzanti: string; surum: number } | null };
 type V = { yonetici: 'Tam' | 'SSS' | null; hedefler: string[]; icerik: Icerik[] };
 
 async function dosyaYukle(f: File, kimlik: string) {
   const q = new URLSearchParams({ ad: f.name, tur: 'Yardım İçeriği', bagTuru: 'Yardım İçeriği', bagKimligi: kimlik, kaynak: 'Sistem', dosya: f.name, sinif: 'Kamuya Açık', gerekce: 'Güncel sürüm' });
-  const r = await fetch(`/api/belge/yukle?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Yatonet': '1' }, body: f, credentials: 'same-origin' });
+  const r = await belgeGonder(q, f);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
 }

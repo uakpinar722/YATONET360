@@ -30,7 +30,7 @@ const ORUNTU: [RegExp, string][] = [
   [/(teklif|satis_|kartela_fiyat)/, 'TIC-10'],
   [/^(hesap_|kurum_|kurumsal_|firma_|sigorta_|yat_yetkilisi|sahiplik_devri|tesis_)/, 'ILS-5'],
   [/^(eksper_|garanti_|sikayet_|kurtarma_|teknik_cizim|proses_|is_karti)/, 'OPS-5'],
-  [/^(oturum|guvenlik_|sms_kodu|parola_|hesap_kurtarma|eposta_degisikligi|destek_erisim|kir_cam|islem_anahtari|davet|mobil_|cihaz_kaydi|istek_olcumu|denetim_izi|geri_yukleme|goc_|gonderim_yeniden|entegrasyon_|disa_aktarim|kayit_degisikligi|kayit_birlestirme|parametre_gecmisi|toplu_duzeltme|hizmet_hesabi|hizmet_seviyesi|uretim_izleme|yayin_seti|rapor_dagitim|yedek_|alt_ortam|arka_plan|zamanlanmis_is|sistem_nabzi|calisma_nabzi)/, 'LOG-2'],
+  [/^(oturum|guvenlik_|sms_kodu|parola_|hesap_kurtarma|eposta_degisikligi|destek_erisim|kir_cam|islem_anahtari|davet|mobil_|parcali_yukleme|cihaz_kaydi|istek_olcumu|denetim_izi|geri_yukleme|goc_|gonderim_yeniden|entegrasyon_|disa_aktarim|kayit_degisikligi|kayit_birlestirme|parametre_gecmisi|toplu_duzeltme|hizmet_hesabi|hizmet_seviyesi|uretim_izleme|yayin_seti|rapor_dagitim|yedek_|alt_ortam|arka_plan|zamanlanmis_is|sistem_nabzi|calisma_nabzi)/, 'LOG-2'],
   [/^(bildirim|duyuru_okuma|erisim_|rol_atamasi|vekalet|dis_erisim)/, 'ERS-2'],
   [/^(destek_|olay_|nobet_|toplanti_|problem_|sureklilik_|ic_mesaj)/, 'DST-5'],
   [/^(konum|acil_konum)/, 'KON-1'],

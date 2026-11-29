@@ -92,7 +92,7 @@ describe('erişim taraması', () => {
       if (r.statusCode === 200 || r.statusCode === 201 || r.statusCode >= 500) ihlal.push(`${k} POST ${u} → ${r.statusCode}`);
       say[r.statusCode] = (say[r.statusCode] ?? 0) + 1;
       // Bu uçlar içeriğe baktıktan sonra yetkiyi denetler; kodları incelendi, dış kullanıcı geçerli içerikle de işlem yapamaz (aşağıdaki test).
-      if (r.statusCode === 400 && !['/belge/yukle', '/yetkilerim/belge', '/disiplin', '/ik/parametre'].includes(u)) ihlal.push(`${k} POST ${u} → 400 (yetkiden önce içerik denetimi)`);
+      if (r.statusCode === 400 && !['/belge/yukle', '/belge/parcali', '/yetkilerim/belge', '/disiplin', '/ik/parametre'].includes(u)) ihlal.push(`${k} POST ${u} → 400 (yetkiden önce içerik denetimi)`);
     }
     expect(ihlal, ihlal.join('\n')).toEqual([]);
   }, 300_000);

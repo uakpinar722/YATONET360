@@ -1,5 +1,7 @@
 import { kuralEksigi, tanimliKapali } from './belge_kural.js';
 import { randomBytes, randomInt } from 'node:crypto';
+import { appendFileSync, createReadStream, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
@@ -17,6 +19,8 @@ type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KANAL = ['WhatsApp', 'E-posta', 'Elden', 'Firma Portalı', 'Sistem'];
 const SINIF = ['Kamuya Açık', 'Kurumsal', 'Gizli', 'Kritik'];
+/** YG-496: parçalı yüklemede tek parçanın azami boyutu (4 MB). */
+export const PARCA = 4 * 1024 * 1024;
 
 /**
  * YG-609, YG-1075: ana dosyaya erişim içindeki her belge türünü indirme hakkı vermez. Dış kullanıcı Kurumsal sınıftaki belgeyi
@@ -114,9 +118,43 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
   };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Belge bulunamadı veya erişim yetkiniz yok.' });
 
+  // YG-496: parçalı (sürdürülebilir) yükleme. İstemci parçaları sırayla gönderir; bağlantı kesilirse alınan bayttan devam eder.
+  const parcaliYol = (id: string) => join(depo.kok, 'gecici', `parcali-${id}`);
+  const parcali = async (kullanici: string, id: string) => UUID.test(id) ? (await b.db.query(`SELECT * FROM parcali_yukleme WHERE kimlik = $1 AND kullanici_ref = $2 AND tamamlanma_zamani IS NULL`, [id, kullanici])).rows[0] : undefined;
+  s.post('/belge/parcali', oturumlu, async (i, y) => {
+    const g = (i.body ?? {}) as { dosya?: string; boyut?: number }; const boyut = Number(g.boyut);
+    if (!g.dosya?.trim() || !Number.isInteger(boyut) || boyut < 1) return y.code(400).send({ hata: 'Dosya adı ve boyutu zorunludur.' });
+    const uzanti = g.dosya.includes('.') ? g.dosya.split('.').pop()!.toLowerCase() : '';
+    const sinir = (await b.db.query(`SELECT azami_bayt FROM dosya_siniri WHERE $1 = ANY(uzantilar)`, [uzanti])).rows[0];
+    if (!sinir) return y.code(400).send({ hata: 'Bu dosya türü yüklenemez.' });
+    if (boyut > Number(sinir.azami_bayt)) return y.code(413).send({ hata: 'Dosya, bu tür için izin verilen boyutu aşmaktadır.' });
+    for (const x of (await b.db.query(`DELETE FROM parcali_yukleme WHERE tamamlanma_zamani IS NULL AND coalesce(son_parca_zamani, olusturma_zamani) < now() - interval '24 hours' RETURNING kimlik`)).rows) rmSync(parcaliYol(x.kimlik), { force: true });
+    // Parçalı yükleme yalnız kullanıcının kendi baytlarını geçici tutar; belgeye dönüşürken /belge/yukle grup ve kayıt yetkisini uygular. Açık yükleme sayısı sınırlıdır.
+    if ((await b.db.query(`SELECT count(*)::int n FROM parcali_yukleme WHERE kullanici_ref = $1 AND tamamlanma_zamani IS NULL`, [i.oturum!.kullanici])).rows[0].n >= 5) return y.code(429).send({ hata: 'Tamamlanmamış en çok 5 yükleme olabilir; önce bunları tamamlayınız.' });
+    const r = (await b.db.query(`INSERT INTO parcali_yukleme (kullanici_ref, dosya_adi, toplam_bayt) VALUES ($1,$2,$3) RETURNING kimlik`, [i.oturum!.kullanici, g.dosya.trim(), boyut])).rows[0];
+    writeFileSync(parcaliYol(r.kimlik), Buffer.alloc(0));
+    return { kimlik: r.kimlik, alinan: 0, parca: PARCA };
+  });
+  s.get('/belge/parcali/:id', oturumlu, async (i, y) => {
+    const p = await parcali(i.oturum!.kullanici, (i.params as { id: string }).id); if (!p) return y.code(404).send({ hata: 'Yükleme bulunamadı.' });
+    return { alinan: Number(p.alinan_bayt), toplam: Number(p.toplam_bayt) };
+  });
+  s.post('/belge/parcali/:id/parca', { ...oturumlu, bodyLimit: PARCA + 1024 }, async (i, y) => {
+    const akis = i.body as Readable; const p = await parcali(i.oturum!.kullanici, (i.params as { id: string }).id);
+    if (!p) { akis?.resume?.(); return y.code(404).send({ hata: 'Yükleme bulunamadı.' }); }
+    const alinan = Number(p.alinan_bayt); const toplam = Number(p.toplam_bayt);
+    if (Number((i.query as { ofset?: string }).ofset) !== alinan) { akis?.resume?.(); return y.code(409).send({ hata: 'Parça sırası uyuşmuyor; alınan bayttan devam ediniz.', alinan }); }
+    const parcalar: Buffer[] = []; let n = 0;
+    for await (const x of akis as AsyncIterable<Buffer>) { n += x.length; if (n > PARCA || alinan + n > toplam) return y.code(413).send({ hata: 'Parça boyutu sınırı aşıldı.', alinan }); parcalar.push(x); }
+    // Önceki kesik denemeden kalan fazlalık kesilir; dosya her zaman alınan bayt kadardır.
+    const yol = parcaliYol(p.kimlik); truncateSync(yol, alinan); appendFileSync(yol, Buffer.concat(parcalar));
+    await b.db.query(`UPDATE parcali_yukleme SET alinan_bayt = $2, son_parca_zamani = now() WHERE kimlik = $1`, [p.kimlik, alinan + n]);
+    return { alinan: alinan + n, toplam };
+  });
+
   // YG-602, YG-1269, YG-1270: tür, boyut, içerik ve virüs denetimi; özgün dosya özetiyle saklanır. YG-592: aynı adla yükleme yeni sürüm açar.
   s.post('/belge/yukle', { ...oturumlu, bodyLimit: Number.MAX_SAFE_INTEGER }, async (i, y) => {
-    const o = i.oturum!; const akis = i.body as Readable;
+    const o = i.oturum!; let akis = i.body as Readable;
     const q = i.query as Record<string, string | undefined>;
     const red = (kod: number, hata: string) => { akis?.resume?.(); return y.code(kod).send({ hata }); };
     // YG-1440: yat sahibi belge yüklemez; belgeleri Dosya Sorumlusu girer, onarım kanıtını firma portalı yükler.
@@ -128,6 +166,13 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
       if (!['jpg', 'jpeg', 'png', 'heic'].includes((q.dosya ?? '').split('.').pop()?.toLowerCase() ?? '')) return red(400, 'Yalnız fotoğraf eklenebilir.');
       if ((await b.db.query(`SELECT count(*)::int n FROM belge WHERE bag_turu = 'Talep' AND bag_kimligi = $1`, [q.bagKimligi])).rows[0].n >= 5) return red(409, 'En fazla 5 fotoğraf ekleyebilirsiniz.');
     } else if (!eksperRaporu && o.grup !== 'LGM İç Rolü' && o.grup !== 'İş Birliği Firması' && o.grup !== 'Tedarikçi' && !o.grup.startsWith('Tesis Yetkilisi')) return red(403, 'Belgeleriniz Dosya Sorumlunuz tarafından sisteme eklenir.');
+    // YG-496: parçalı yüklemesi tamamlanan dosya aynı denetimlerden geçer.
+    const pk = q.parcali ? await parcali(o.kullanici, q.parcali) : undefined;
+    if (q.parcali) {
+      if (!pk) return red(404, 'Yükleme bulunamadı.');
+      if (Number(pk.alinan_bayt) !== Number(pk.toplam_bayt)) return red(409, 'Dosyanın tamamı henüz alınmadı.');
+      akis?.resume?.(); akis = createReadStream(parcaliYol(pk.kimlik));
+    }
     if (!akis || typeof akis.resume !== 'function') return y.code(400).send({ hata: 'Dosya gönderilmedi.' });
     const { ad, tur, bagTuru, bagKimligi, kaynak, kaynakKisi, sinif, belgeTarihi, gerekce, dosya } = q;
     if (!ad?.trim() || !tur?.trim() || !dosya?.trim()) return red(400, 'Belge adı, türü ve dosya zorunludur.');
@@ -143,7 +188,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const sinir = (await b.db.query(`SELECT azami_bayt FROM dosya_siniri WHERE $1 = ANY(uzantilar)`, [uzanti])).rows[0];
     if (!sinir) return red(400, 'Bu dosya türü yüklenemez.');
     let al;
-    try { al = await depo.al(akis, Number(sinir.azami_bayt)); } catch (e) {
+    try { al = await depo.al(akis, Number(sinir.azami_bayt)); if (pk) { await b.db.query(`UPDATE parcali_yukleme SET tamamlanma_zamani = now() WHERE kimlik = $1`, [pk.kimlik]); rmSync(parcaliYol(pk.kimlik), { force: true }); } } catch (e) {
       if (e instanceof BoyutAsimi) return red(413, 'Dosya, bu tür için izin verilen boyutu aşmaktadır.');
       throw e;
     }

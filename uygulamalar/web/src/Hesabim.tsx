@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { istek } from './api';
+import { istek, wifiBekleAyarla, wifiBekleSecili } from './api';
 import { GorevTanimim } from './Memnuniyet';
 
 /** Parola yenileme bağlantısından açılan ekran (YG-1156). Metinler G-2 parola adımıyla aynıdır. */
@@ -47,7 +47,7 @@ const izinAdi = (z: Izin) => z.amac ?? z.kanal ?? z.tur.replace('Özel gün – 
 
 /** A1-5 ve YG-1627: kişisel bilgiler, dil, parola, izinler. */
 export function Profilim() {
-  const [p, setP] = useState<Profil | null>(null);
+  const [p, setP] = useState<Profil | null>(null); const [wifi, setWifi] = useState(wifiBekleSecili);
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [ep, setEp] = useState({ yeni: '', parola: '', kod: '' }); const [kapat, setKapat] = useState(false); const [eski, setEski] = useState(''); const [yeni, setYeni] = useState('');
   const yukle = () => istek<Profil>('/profil').then(setP).catch((e) => setHata(e.message));
@@ -101,6 +101,10 @@ export function Profilim() {
           ))}
         </div>
       </>)}
+
+      <h2 className="ara">Dosya Yükleme</h2>{/* YG-496 */}
+      <label className="kutu"><input type="checkbox" checked={wifi} onChange={(e) => { wifiBekleAyarla(e.target.checked); setWifi(e.target.checked); }} /><span>Büyük dosyaları mobil veride gönderme; Wi-Fi bağlantısını bekle</span></label>
+      <div className="not">Bu tercih yalnız bu cihazda geçerlidir. Kesilen yükleme, aynı dosya yeniden seçildiğinde kaldığı yerden sürer.</div>
 
       {p.izinler.length > 0 && (<>
         <h2 className="ara">İzinlerim</h2>

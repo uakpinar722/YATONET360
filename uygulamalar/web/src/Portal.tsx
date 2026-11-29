@@ -1,7 +1,7 @@
 import { DurumSayilari } from './DurumSayilari';
 import { eur as eurB, tarih } from './bicim';
 import { useEffect, useState, type FormEvent } from 'react';
-import { istek, type Ben } from './api';
+import { belgeGonder, istek, type Ben } from './api';
 import { KurumsalFilo } from './KurumsalFilo';
 import { BelgeSec } from './Kalite';
 import { PazarlamaSorusu } from './PazarlamaSorusu';
@@ -113,7 +113,7 @@ function AcilDugmesi() {
       setMsg(`${r.talepNo} · ${r.uyari112}`); setT(r.talep);
       if (foto) {
         const q = new URLSearchParams({ ad: foto.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: r.talep, kaynak: 'Sistem', dosya: foto.name });
-        const y = await fetch(`/api/belge/yukle?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Yatonet': '1' }, body: foto, credentials: 'same-origin' });
+        const y = await belgeGonder(q, foto);
         if (!y.ok) setMsg(`${r.talepNo} · ${r.uyari112} · Fotoğraf eklenemedi; nöbetçimiz sizi arayacaktır.`);
       }
     } catch (e) { setHata((e as Error).message); }
@@ -221,7 +221,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       const r = await istek<{ kimlik: string; talepNo: string }>('/portal/ihbar', { yatAdi: yat, konum: yer, ozet, sigorta, sigortaci: sg, hasarNo: hn });
       for (const f of fotolar) {
         const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: r.kimlik, kaynak: 'Sistem', dosya: f.name });
-        const y = await fetch(`/api/belge/yukle?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Yatonet': '1' }, body: f, credentials: 'same-origin' });
+        const y = await belgeGonder(q, f);
         if (!y.ok) throw new Error(`Bildiriminiz kaydedildi (${r.talepNo}); "${f.name}" eklenemedi.`);
       }
       setNo(r.talepNo);

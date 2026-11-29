@@ -29,6 +29,9 @@ export default function App() {
     })();
     const t = setInterval(() => { void (async () => {
       const n = await Network.getNetworkStateAsync(); const acik = Boolean(n.isInternetReachable); setCevrimici(acik);
+      // YG-496: web tarafındaki parçalı yükleme Wi-Fi beklemesi için ağ türünü bilir.
+      const ag = !acik ? 'Yok' : n.type === Network.NetworkStateType.WIFI || n.type === Network.NetworkStateType.ETHERNET ? 'Wi-Fi' : n.type === Network.NetworkStateType.CELLULAR ? 'Mobil Veri' : 'Bilinmiyor';
+      web.current?.injectJavaScript(`window.__yatonetAg=${JSON.stringify(ag)};true;`);
       if (!acik || !kuyruk.current) return;
       await kuyruk.current.esitle(); setSayi(await kuyruk.current.bekleyenSayisi());
       const s = await kuyruk.current.sorunlular();

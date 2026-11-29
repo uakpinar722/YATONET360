@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 206 modül, 1377 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1382 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -196,6 +196,9 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 206 modül, 1377 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
+| POST | `/api/belge/parcali` | Oturum | — |
+| GET | `/api/belge/parcali/:id` | Oturum | — |
+| POST | `/api/belge/parcali/:id/parca` | Oturum | — |
 | POST | `/api/belge/yukle` | Oturum | YG-602, YG-1269, YG-1270: tür, boyut, içerik ve virüs denetimi; özgün dosya özetiyle saklanır. YG-592: aynı adla yükleme yeni sürüm açar. |
 | GET | `/api/belge` | Oturum | YG-591, YG-593, YG-598: varsayılan görünüm güncel sürüm; geçmiş ve gerekçeler yalnız LGM personeline. |
 | GET | `/api/belge/:id/surum/:no/indir` | Oturum | — |
@@ -2237,6 +2240,13 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 206 modül, 1377 uç nokt
 | GET | `/api/veri-sozlugu/celiskiler` | Oturum | Çelişki raporu alan adlarını (maliyet alanları dahil) listeler; yalnız veri sözlüğünü yöneten Hukuk ve Bilgi İşlem görür. |
 | GET | `/api/veri-envanteri` | Oturum | — |
 | POST | `/api/veri-envanteri` | Oturum | — |
+
+### whatsapp_aktarim
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| POST | `/api/dosya/:id/whatsapp-sohbet` | Oturum | YG-501: döküm yüklenir; onizleme=1 ise yalnız ayrıştırılmış özet döner, değilse iletiler dosyaya yazılır. |
+| GET | `/api/dosya/:id/whatsapp-sohbet` | Oturum | — |
 
 ### yardim
 

@@ -1,3 +1,4 @@
+import { parcaliYukle, type Ag } from './parcali';
 export class ApiHatasi extends Error {
   constructor(public kod: number, mesaj: string) { super(mesaj); }
 }
@@ -65,3 +66,36 @@ export async function kuyruguIsle(): Promise<void> {
   } finally { isleniyor = false; window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: oku(KUYRUK).length })); }
 }
 if (typeof window !== 'undefined') { window.addEventListener('online', () => void kuyruguIsle()); setInterval(() => void kuyruguIsle(), 30_000); }
+
+/** YG-496: belge yükleme. Büyük dosya parçalı gider; kesilirse kaldığı yerden sürer, isteğe bağlı olarak mobil veride Wi-Fi bekler. */
+export const PARCALI_ESIK = 4 * 1024 * 1024;
+const WIFI_ANAHTARI = 'yatonet_wifi_bekle';
+export const wifiBekleSecili = () => { try { return localStorage.getItem(WIFI_ANAHTARI) === '1'; } catch { return false; } };
+export const wifiBekleAyarla = (a: boolean) => { try { if (a) localStorage.setItem(WIFI_ANAHTARI, '1'); else localStorage.removeItem(WIFI_ANAHTARI); } catch { /* depolama kapalı */ } };
+const yuklemeDurumu = (m: string) => window.dispatchEvent(new CustomEvent('yukleme-durumu', { detail: m }));
+function agTuru(): Ag {
+  if (!navigator.onLine) return 'Yok';
+  const m = (window as { __yatonetAg?: Ag }).__yatonetAg; if (m) return m; // mobil uygulama ağ türünü bildirir
+  const t = (navigator as { connection?: { type?: string } }).connection?.type;
+  return t === 'wifi' || t === 'ethernet' ? 'Wi-Fi' : t === 'cellular' ? 'Mobil Veri' : 'Bilinmiyor';
+}
+const ham = (yol: string, govde?: BodyInit, tur = 'application/octet-stream') => fetch('/api' + yol, { method: 'POST', headers: { 'Content-Type': tur, 'X-Yatonet': '1' }, body: govde, credentials: 'same-origin' });
+const yereldeTut = {
+  oku: (a: string) => { try { return localStorage.getItem(`yatonet_yukleme:${a}`); } catch { return null; } },
+  yaz: (a: string, k: string) => { try { localStorage.setItem(`yatonet_yukleme:${a}`, k); } catch { /* depolama kapalı */ } },
+  unut: (a: string) => { try { localStorage.removeItem(`yatonet_yukleme:${a}`); } catch { /* depolama kapalı */ } },
+};
+export async function belgeGonder(q: URLSearchParams, f: File): Promise<Response> {
+  if (f.size < PARCALI_ESIK) return ham(`/belge/yukle?${q}`, f);
+  const anahtar = `${f.name}:${f.size}:${f.lastModified}`;
+  const kimlik = await parcaliYukle({ ad: f.name, boyut: f.size, anahtar, dilim: (a, s) => f.slice(a, s) }, {
+    baslat: async (dosya, boyut) => { const r = await ham('/belge/parcali', JSON.stringify({ dosya, boyut }), 'application/json'); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiHatasi(r.status, j.hata ?? 'Yükleme başlatılamadı.'); return j; },
+    durum: async (k) => { const r = await fetch(`/api/belge/parcali/${k}`, { credentials: 'same-origin' }); return r.ok ? r.json() : null; },
+    gonder: async (k, ofset, veri) => { const r = await ham(`/belge/parcali/${k}/parca?ofset=${ofset}`, veri); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata ?? 'Parça gönderilemedi.'); return j.alinan as number; },
+    ag: agTuru, bekle: (ms) => new Promise((c) => setTimeout(c, ms)), hatirla: yereldeTut,
+  }, { wifiBekle: wifiBekleSecili(), durum: yuklemeDurumu }).finally(() => yuklemeDurumu(''));
+  q.set('parcali', kimlik);
+  const r = await ham(`/belge/yukle?${q}`);
+  if (r.ok || r.status !== 409) yereldeTut.unut(anahtar);
+  return r;
+}
