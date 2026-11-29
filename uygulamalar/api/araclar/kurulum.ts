@@ -46,6 +46,20 @@ const IZINLER: [string, string][] = [
   ['İç Denetçi', 'denetim_izi.goruntule'], ['İç Denetim Müdürü', 'denetim_izi.goruntule'], ['Bilgi İşlem Müdürü', 'denetim_izi.goruntule'],
 ];
 
+/**
+ * YG-1123: göçün doğrulama sorguları (gocler/dogrula/<göç>) aynı işlem içinde çalışır; her sorgu "tamam" sütununda true döndürmelidir,
+ * aksi halde göç geri alınır. Geri dönüş betiği gocler/geri/<göç> içindedir (araclar/geri_al.ts).
+ */
+export async function gocDogrula(c: pg.Client, klasor: string, f: string) {
+  const d = join(klasor, 'dogrula', f); if (!existsSync(d)) return;
+  let r: pg.QueryResult | pg.QueryResult[];
+  try { r = await c.query(readFileSync(d, 'utf8')) as unknown as pg.QueryResult | pg.QueryResult[]; } catch (e) { throw new Error(`Göç doğrulaması başarısız: ${f} · ${(e as Error).message}`); }
+  for (const x of Array.isArray(r) ? r : [r]) {
+    if (!x.rows) continue;
+    for (const s of x.rows) if (s.tamam !== true) throw new Error(`Göç doğrulaması başarısız: ${f} · ${s.ad ?? JSON.stringify(s)}`);
+  }
+}
+
 export async function kurVeritabani(ad: string, ayar: { superParola: string; uygulamaParola: string; denemeHesap: boolean }) {
   const bag = (database: string) => new pg.Client({ host: 'localhost', port: 5432, user: 'postgres', password: ayar.superParola, database });
   const a = bag('postgres'); await a.connect();
@@ -60,7 +74,7 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
   for (const f of readdirSync(klasor).filter((x) => x.endsWith('.sql')).sort()) {
     if ((await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = $1`, [f])).rowCount) continue;
     await c.query('BEGIN');
-    try { await c.query(readFileSync(join(klasor, f), 'utf8')); await c.query(`INSERT INTO sema_gocu (dosya) VALUES ($1)`, [f]); await c.query('COMMIT'); console.log('göç uygulandı:', f); }
+    try { await c.query(readFileSync(join(klasor, f), 'utf8')); await gocDogrula(c, klasor, f); await c.query(`INSERT INTO sema_gocu (dosya) VALUES ($1)`, [f]); await c.query('COMMIT'); console.log('göç uygulandı:', f); }
     catch (e) { await c.query('ROLLBACK'); throw e; }
   }
   // Değer listeleri (YG-1124)
