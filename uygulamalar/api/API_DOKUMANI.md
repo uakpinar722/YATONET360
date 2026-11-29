@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 209 modül, 1395 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -9,6 +9,14 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokt
 - Hata yanıtı `{ "hata": "<tek cümle açıklama>" }` biçimindedir; takılan adımda `islem` (düğme adı) ve `hedef` (ekran alanı) eklenebilir.
 - Durum kodları: 400 eksik veya geçersiz bilgi, 401 oturum yok, 403 yetki yok, 404 kayıt yok veya erişim yok, 409 iş kuralı engeli, 428 ilk giriş adımları eksik.
 - Erişim sütunu: "Oturum" tam oturum ister; "Oturum + izin" ayrıca belirtilen izni ister; rol ve dosya erişimi uç nokta içinde ayrıca denetlenir.
+
+## API Sözleşmesi (YG-1301, YG-1302, YG-1303)
+
+- Sürüm: `/api/v1/...` ve `/api/...` aynı güncel sürümü sunar; her yanıt `X-API-Surum` üst bilgisini taşır. Geriye uyumsuz değişiklik yeni sürüm numarasıyla yayımlanır; eski sürümün kapanış tarihi ve kullanan sistemin hazırlık süresi API sürüm takviminde (`/api/api-surumu`) kayıtlıdır ve kapanış hazırlık süresinden önce olamaz.
+- Hata yanıtı `{ "hata", "iliski" }` biçimindedir; `iliski` istek ilişki kimliğidir (`X-Iliski-Kimligi`).
+- Sayfalama: liste uç noktalarında `?sayfa=1&adet=50` (en çok 200).
+- Entegrasyon kimlik doğrulaması hizmet hesabı anahtarıyladır: `X-Yatonet-Anahtar` üst bilgisi. Anahtar yalnız üretildiğinde bir kez gösterilir, veritabanında özeti tutulur, en çok 365 gün geçerlidir; 30 gün kala yenileme görevi açılır, iptal edilebilir.
+- Oran sınırı: anahtar başına dakikada 120 istek; aşılınca 429 ve `Retry-After: 60`.
 
 ## Modüller
 
@@ -132,6 +140,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
+| GET | `/api/ana-veri/alan-eslemesi` | Oturum | YG-1288 |
 | GET | `/api/ana-veri/mukerrer` | Oturum | — |
 | POST | `/api/ana-veri/mukerrer` | Oturum | — |
 | GET | `/api/baglama-noktalari` | Oturum | — |
@@ -151,6 +160,16 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokt
 |---|---|---|---|
 | GET | `/api/analiz` | Oturum | — |
 | GET | `/api/veri-profili/:tablo` | Oturum | — |
+
+### api_surum
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/entegrasyon/kimlik` | Oturumsuz | Entegrasyon istemcisinin kimlik ve sürüm sorgusu (hizmet hesabı anahtarıyla). |
+| GET | `/api/entegrasyon-anahtari` | Oturum | — |
+| POST | `/api/entegrasyon-anahtari` | Oturum | Anahtar yalnız üretildiği anda bir kez gösterilir; veritabanında özeti tutulur. Süre en çok 365 gündür. |
+| POST | `/api/entegrasyon-anahtari/:id/iptal` | Oturum | — |
+| POST | `/api/api-surumu` | Oturum | YG-1301: yeni sürüm veya eski sürüm kapanış tarihi; kapanış, kullanan sistemlerin hazırlık süresinden önce olamaz. |
 
 ### arayuz_metni
 
@@ -816,6 +835,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokt
 | GET | `/api/ik/yetki` | Oturum | — |
 | GET | `/api/ik/personel` | Oturum | — |
 | POST | `/api/ik/personel/:id` | Oturum | — |
+| POST | `/api/ik/ise-giris` | Oturum | YG-1003: iç kullanıcının kaynağı İK işe giriş kaydıdır. Hesap rolsüz açılır; görev rolü Erişim Talebi (rol makamı onayı, Sistem Yöneticisi uygulaması, çakışan rol ve hesap ayrımı denetimi) ile atanır; unvan rolü kendiliğinden doğurmaz. Erişim süresi işe girişten bir yıldır (yıllık gözden geçirme). |
 | POST | `/api/ik/parametre` | Oturum | Kıdem tavanı resmî tutardan İK Müdürü, harcırah TİD girer; sistem tutar uydurmaz. |
 | POST | `/api/ik/egitim` | Oturum | YG-941, YG-944: İSG eğitimi çok tehlikeli sınıfta en az 16 saat, bir yıl geçerli; saha personeline tesis oryantasyonu. |
 | POST | `/api/puantaj` | Oturum | YG-953, YG-957, YG-1492: puantaj; haftalık 45 saat üstü fazla çalışma; Ek-3 ve 270 saat sınırı; nöbette dinlenme kontrolü yok, fiilî çalışma sayılır. |
@@ -1238,6 +1258,15 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokt
 |---|---|---|---|
 | GET | `/api/dosya/:id/kritik-bulgular` | Oturum | — |
 | POST | `/api/bulgu/:id/kritik-karar` | Oturum | — |
+
+### kurtarma_ek1
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/kurtarma/:id/ek1` | Oturum | — |
+| POST | `/api/kurtarma/:id/ek1` | Oturum | Dosya Sorumlusu hazırlar; her kayıt yeni sürümdür (önceki Yerine Geçti). Onay Operasyon Yöneticisindedir. |
+| GET | `/api/firma-portal/kurtarma/:id/ek1` | Oturum | Hizmet sağlayıcı onaylı Ek-1'i görür ve kabul eder (İş Emri Kabulü / Tarih). |
+| POST | `/api/firma-portal/kurtarma/:id/ek1/kabul` | Oturum | — |
 
 ### kurtarma_mali
 
@@ -2327,6 +2356,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 207 modül, 1383 uç nokt
 |---|---|---|---|
 | GET | `/api/dosya/:id/yediemin` | Oturum | — |
 | POST | `/api/dosya/:id/yediemin` | Oturum | — |
+| POST | `/api/dosya/:id/yetkili-makam-islemi` | Oturum | YG-1446, YG-1505 (BLD-83, D-052): yetkili makam işlemi kaydedilir; açık iş emrinin firmasına BLD-83 (portal + SMS) gider, Hukuk ve Uyum Direktörüne değerlendirme görevi açılır. Telefon Dosya Sorumlusunun, yoksa 7/24 Destek Hattının numarasıdır. |
 
 ### yetki
 

@@ -217,6 +217,31 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     await esikKontrol(b.db);
     return { tamam: true };
   });
+  // YG-1003: iç kullanıcının kaynağı İK işe giriş kaydıdır. Hesap rolsüz açılır; görev rolü Erişim Talebi (rol makamı onayı, Sistem Yöneticisi uygulaması,
+  // çakışan rol ve hesap ayrımı denetimi) ile atanır; unvan rolü kendiliğinden doğurmaz. Erişim süresi işe girişten bir yıldır (yıllık gözden geçirme).
+  s.post('/ik/ise-giris', oturumlu, async (i, y) => {
+    const o = i.oturum!; const g = (i.body ?? {}) as { adSoyad?: string; eposta?: string; telefon?: string; rol?: string; iseGiris?: string };
+    if (!(await ikMi(o.kullanici))) return y.code(403).send({ hata: 'İşe girişi İnsan Kaynakları kaydeder.' });
+    if (!g.adSoyad?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.eposta ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(g.iseGiris ?? '') || !g.rol) return y.code(400).send({ hata: 'Ad soyad, e-posta, işe giriş tarihi ve görev rolü zorunludur.' });
+    const rol = (await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1 AND kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif'`, [g.rol])).rows[0];
+    if (!rol) return y.code(400).send({ hata: 'Görev rolü LGM iç rol kataloğundan seçilmelidir.' });
+    if ((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta) = lower($1)`, [g.eposta!.trim()])).rowCount) return y.code(409).send({ hata: 'Bu e-posta adresiyle açılmış hesap vardır.' });
+    const sure = new Date(`${g.iseGiris}T00:00:00Z`); sure.setUTCFullYear(sure.getUTCFullYear() + 1); const sureSonu = sure.toISOString().slice(0, 10);
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const { davetOlustur } = await import('./ilk_giris.js');
+      const { kimlik, belirtec } = await davetOlustur(c, { adSoyad: g.adSoyad.trim(), eposta: g.eposta!.trim(), telefon: g.telefon?.trim() || undefined, grup: 'LGM İç Rolü', rol: rol.rol_adi, rolsuz: true, olusturan: o.kullanici });
+      await c.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1,$2,$3)`, [kimlik, g.iseGiris, o.kullanici]);
+      const talep = await (await import('./erisim.js')).erisimTalebiAc(c, { talepEden: o.kullanici, kullanici: kimlik, rol: g.rol, gerekce: `İşe giriş (${g.iseGiris!.split('-').reverse().join('.')}): görev rolü`, kapsam: 'Görev rolü', sureSonu, kullaniciAdi: g.adSoyad.trim(), rolAdi: rol.rol_adi });
+      const { disGonder } = await import('./bildirim.js');
+      await disGonder(c, { olay: `ise-giris-davet:${kimlik}`, eposta: g.eposta!.trim(), konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${b.webAdresi}/#davet=${belirtec}`, acil: true });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İşe Giriş Hesabı', nesneTuru: 'Personel', nesneKimligi: kimlik, yeni: { rol: rol.rol_adi, talep }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+      return { kimlik, erisimTalebi: talep };
+    } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
+  });
+
   s.post('/ik/parametre', oturumlu, async (i, y) => { // Kıdem tavanı resmî tutardan İK Müdürü, harcırah TİD girer; sistem tutar uydurmaz.
     const o = i.oturum!; const g = (i.body ?? {}) as { kod?: string; deger?: number };
     const yetki = g.kod === 'kidem_tavani_tl' || g.kod === 'damga_vergisi_binde' || g.kod === 'asgari_ucret_brut_tl' ? IKM : g.kod === 'harcirah_gunluk_eur' ? TID : null; // YG-978: damga oranı binde değer

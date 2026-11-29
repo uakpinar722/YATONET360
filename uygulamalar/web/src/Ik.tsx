@@ -110,6 +110,22 @@ function YanHaklar({ l }: { l: Pers[] }) {
   </details>;
 }
 
+/** YG-1003: iç hesap İK işe giriş kaydından açılır; görev rolü Erişim Talebiyle onaya gider. */
+function IseGiris() {
+  const [roller, setRoller] = useState<{ kimlik: string; rol_adi: string }[]>([]); const [f, setF] = useState({ adSoyad: '', eposta: '', telefon: '', rol: '', iseGiris: '' }); const [m, setM] = useState('');
+  useEffect(() => { void istek<{ roller: { kimlik: string; rol_adi: string }[] }>('/erisim/secenekler').then((r) => setRoller(r.roller)).catch(() => {}); }, []);
+  return <details><summary>İşe Giriş ve Hesap Açılışı</summary>{m && <div className="not" role="status">{m}</div>}
+    <div className="ozet">
+      <label htmlFor="ig-a">Ad Soyad</label><input id="ig-a" value={f.adSoyad} onChange={(e) => setF({ ...f, adSoyad: e.target.value })} />
+      <label htmlFor="ig-e">Kurumsal E-posta</label><input id="ig-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
+      <label htmlFor="ig-t">Cep Telefonu</label><input id="ig-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
+      <label htmlFor="ig-r">Görev Rolü</label><select id="ig-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option value="">Seçiniz</option>{roller.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.rol_adi}</option>)}</select>
+      <label htmlFor="ig-g">İşe Giriş Tarihi</label><input id="ig-g" type="date" value={f.iseGiris} onChange={(e) => setF({ ...f, iseGiris: e.target.value })} />
+      <div className="not">Hesap rolsüz açılır; görev rolü Erişim Talebi olarak rol makamının onayına gider.</div>
+      <button className="btn2" disabled={!f.adSoyad.trim() || !f.eposta.trim() || !f.rol || !f.iseGiris} onClick={() => void istek<{ erisimTalebi: string }>('/ik/ise-giris', { ...f, telefon: f.telefon || undefined }).then((r) => { setM(`Hesap açıldı, davet gönderildi; görev rolü ${r.erisimTalebi} ile onaya gitti.`); setF({ adSoyad: '', eposta: '', telefon: '', rol: '', iseGiris: '' }); }).catch((e) => setM(e.message))}>Hesabı Aç</button>
+    </div></details>;
+}
+
 export function IkYonetimi({ yap }: { yap: Yap }) {
   const [yt, setYt] = useState<{ ik: boolean; isg: boolean; tid: boolean } | null>(null); const [l, setL] = useState<Pers[]>([]); const [k, setK] = useState({ kisi: '', iseGiris: '', brut: '', ek3Yil: '', ek3Serbest: false, vize: '', pasaport: '', dogum: '' }); const [eg, setEg] = useState({ personel: '', tur: 'İSG', ad: '', saat: '', tesis: '', tamamlanma: '', gecerlilik: '' }); const [ay, setAy] = useState(''); const [oz, setOz] = useState<{ kimlik: string; ad_soyad: string; net: number; fazla: number; izin: number; devamsizlik: number; serbestDakika: number; fazlaUcretTl: number }[]>([]); const [ds, setDs] = useState({ personel: '', olayTarihi: '', konu: '', kademe: 'Yazılı Uyarı', savunmaSon: '' }); const [dl, setDl] = useState<{ kimlik: string; ad_soyad: string; konu: string; kademe: string; savunma: string | null; karar: string | null; savunma_son: string | null }[]>([]); const [kr, setKr] = useState<Record<string, string>>({}); const [ay2, setAy2] = useState({ personel: '', tur: 'İşveren Feshi', bildirim: '', son: '', dilekce: '' }); const [al, setAl] = useState<{ kimlik: string; personel_ref: string; ad_soyad: string; tur: string; son_is_gunu: string; odeme_durumu: string; durum: string }[]>([]); const [dt, setDt] = useState<Record<string, { net?: { kidem: { damga: number; net: number } | null; ihbar: { damga: number; netDamgaSonrasi: number } } | null; devir: { kimlik: string; tur: string; aciklama: string; durum: string }[]; engel: string | null; ihbar?: { hafta: number; tutar: number; odeyen: string | null }; kidem?: number | null; uyari?: string | null }>>({}); const [dv, setDv] = useState<Record<string, string>>({}); const [par, setPar] = useState(''); const [kz, setKz] = useState<{ olay_ref: string; isveren: string; ticari_unvan: string | null; son_zaman: string; bilgi_gonderme_zamani: string | null; ozet: string }[]>([]); const [sg, setSg] = useState(''); const [dg, setDg] = useState('');
   const yk = (r: { ik: boolean; isg: boolean }) => {
@@ -123,6 +139,7 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
   return (<>
     {yt.tid && <><div className="bolum">Günlük Harcırah</div><label htmlFor="hr-t">Günlük Tutar (EUR)</label><input required id="hr-t" inputMode="decimal" value={par} onChange={(e) => setPar(e.target.value)} /><button className="btn2" disabled={!par} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'harcirah_gunluk_eur', deger: Number(par.replace(',', '.')) }).then(() => ({ uyari: 'Tutar kaydedildi.' })))}>Kaydet</button></>}
     {yt.ik && <>
+      <IseGiris />
       <IzinKontrol />
       <PersonelAkademi />
       <EgitimPlani />

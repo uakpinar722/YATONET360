@@ -19,6 +19,34 @@ export function KurtarmaSonucFirma() {
       {acik && <button className="btn2 kucuk" onClick={() => void istek(`/firma-portal/kurtarma/${s}/sonuc`, { degerler: f }).then(() => { setM('Tutanak kontrole gönderildi.'); return yk(s); }).catch((e) => setM(e.message))}>Kontrole Gönder</button>}</>}</details>;
 }
 
+type E1 = { satirlar: string[]; oneri: Record<string, string>; surumler: { kimlik: string; surum: number; durum: string; veriler: Record<string, string> }[] };
+/** YG-645: Ek-1 Operasyonel İş Emri ve Onay Formu (FR-OPS-008, kurtarma bölümü); Dosya Sorumlusu hazırlar, Operasyon Yöneticisi onaylar. */
+export function KurtarmaEk1({ dosya }: { dosya: string }) {
+  const [ops, setOps] = useState<{ kimlik: string; hizmet_turu: string }[]>([]); const [s, setS] = useState(''); const [v, setV] = useState<E1 | null>(null); const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState('');
+  useEffect(() => { void istek<{ kimlik: string; hizmet_turu: string }[]>(`/dosya/${dosya}/kurtarma`).then(setOps).catch(() => setOps([])); }, [dosya]);
+  const yk = (id: string) => istek<E1>(`/kurtarma/${id}/ek1`).then((x) => { setV(x); setF(x.oneri); }).catch((e) => setM(e.message));
+  if (!ops.length) return null;
+  return <details><summary>Kurtarma Ek-1 İş Emri</summary>{m && <div className="not" role="status">{m}</div>}
+    <label htmlFor="e1-o">Operasyon</label><select id="e1-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{ops.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.hizmet_turu}</option>)}</select>
+    {v && <>{v.surumler.map((x) => <div key={x.kimlik}>Rev.{x.surum} · {x.durum}</div>)}
+      {v.satirlar.map((a, n) => <span key={a}><label htmlFor={`e1-${n}`}>{a}</label><input id={`e1-${n}`} disabled={n === 0} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>)}
+      <div className="not">İlgili olmayan satıra "Uygulanmaz" yazınız. Değişiklik yeni sürüm olarak yeniden onaya gider.</div>
+      <button className="btn2 kucuk" onClick={() => void istek<{ surum: number }>(`/kurtarma/${s}/ek1`, { degerler: f }).then((r) => { setM(`Ek-1 Rev.${r.surum} Operasyon Yöneticisi onayına gönderildi.`); return yk(s); }).catch((e) => setM(e.message))}>Onaya Gönder</button></>}</details>;
+}
+
+/** Hizmet sağlayıcı onaylı Ek-1 iş emrini görür ve kabul eder. */
+export function KurtarmaEk1Firma() {
+  const [l, setL] = useState<O[]>([]); const [s, setS] = useState(''); const [v, setV] = useState<{ surum: number; durum: string; veriler: Record<string, string> } | null>(null); const [m, setM] = useState('');
+  useEffect(() => { void istek<O[]>('/firma-portal/kurtarma').then(setL).catch(() => setL([])); }, []);
+  const yk = (id: string) => istek<typeof v>(`/firma-portal/kurtarma/${id}/ek1`).then(setV).catch((e) => setM(e.message));
+  if (!l.length) return null;
+  return <details><summary>Ek-1 Operasyonel İş Emri</summary>{m && <div className="not" role="status">{m}</div>}
+    <label htmlFor="e1f-o">Operasyon</label><select id="e1f-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.dosya_no} · {x.hizmet_turu}</option>)}</select>
+    {s && !v && <div className="not">Onaylı iş emri henüz yoktur.</div>}
+    {v && <><div className="ozet">{Object.entries(v.veriler).map(([a, d]) => <div key={a}>{a}: {d}</div>)}</div><div>Rev.{v.surum} · {v.durum}</div>
+      {v.durum === 'Onaylandı' && <button className="btn2 kucuk evet" onClick={() => void istek(`/firma-portal/kurtarma/${s}/ek1/kabul`, {}).then(() => { setM('İş emri kabul edildi.'); return yk(s); }).catch((e) => setM(e.message))}>Kabul Ediyorum</button>}</>}</details>;
+}
+
 type K = { kimlik: string; hizmet_turu: string; veriler: Record<string, string>; durum: string };
 /** Dosya Sorumlusu sonuç tutanağını kontrol eder. */
 export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {

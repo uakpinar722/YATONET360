@@ -13,7 +13,7 @@ const OZEL_GUN = ['Özel gün – Doğum günü paylaşımı', 'Özel gün – E
 
 const GECERSIZ = 'Bu davet bağlantısı geçersiz veya süresi dolmuştur; davet gönderen birimden yenilemesini isteyiniz.';
 
-export interface DavetGirdisi { adSoyad: string; eposta: string; telefon?: string; grup: string; rol: string; yontem?: string; olusturan?: string | null; ilkKurulum?: boolean }
+export interface DavetGirdisi { adSoyad: string; eposta: string; telefon?: string; grup: string; rol: string; yontem?: string; olusturan?: string | null; ilkKurulum?: boolean; rolsuz?: boolean }
 
 /** YG-1005: hesap açma talebinde kimlik (ad soyad), kurumsal ilişki, görev (rol) ve talebi açan sorumlu zorunludur; yalnız e-postayla hesap açılmaz. */
 export function hesapAcmaEksigi(d: DavetGirdisi): string | null {
@@ -35,8 +35,8 @@ export async function davetOlustur(db: { query: Baglam['db']['query'] }, d: Dave
      VALUES ($1,$2,$3,$4,$4,$5,$6) RETURNING kimlik`,
     [d.grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Müşteri/Kurum', d.grup, d.adSoyad, d.eposta, d.telefon ?? null, yontem]);
   const kimlik = rows[0].kimlik as string;
-  const r = await db.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [kimlik, d.rol]);
-  if (!r.rowCount) throw new Error(`Rol bulunamadı: ${d.rol}`);
+  // YG-1003: İK işe giriş kaydından açılan iç hesapta görev rolü Erişim Talebi onayıyla atanır (unvan rolü kendiliğinden doğurmaz).
+  if (!d.rolsuz) { const r = await db.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [kimlik, d.rol]); if (!r.rowCount) throw new Error(`Rol bulunamadı: ${d.rol}`); }
   await db.query(`INSERT INTO davet (kullanici_ref, belirtec_ozeti, son_gecerlilik, olusturan) VALUES ($1,$2, now() + make_interval(days => $3), $4)`, [kimlik, ozet(belirtec), DAVET_GUN, d.olusturan ?? null]);
   return { kimlik, belirtec };
 }

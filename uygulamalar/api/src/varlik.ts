@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
@@ -7,6 +8,20 @@ import { UUID } from './yat.js';
 const YETKILI = ['İdari İşler Sorumlusu', 'İdari İşler Müdürü'];
 
 /** YG-1618: varlık (demirbaş ve cihaz) LGM-VR-NNNNN; yıl içermez, boşluksuz ve tekil; zimmet teslim ve iadeleri bu numaraya bağlı hareket olarak tutulur. */
+/** YG-245, YG-1481: nöbet devrinde cihazın zimmeti devredenden devralana geçer (iade + teslim hareketi; devralanın onayı fiziksel teslim alındıdır). */
+export async function zimmetDevret(c: PoolClient, varlik: string, devreden: string, devralan: string): Promise<boolean> {
+  const z = (await c.query(`SELECT z.kimlik, v.ad, v.seri_no FROM personel_zimmet z JOIN varlik v ON v.kimlik = z.varlik_ref WHERE z.varlik_ref = $1 AND z.personel_ref = $2 AND z.iade_zamani IS NULL FOR UPDATE`, [varlik, devreden])).rows[0];
+  if (!z) return false;
+  await c.query(`UPDATE personel_zimmet SET iade_zamani = now(), iade_alan_ref = $2 WHERE kimlik = $1`, [z.kimlik, devralan]);
+  await c.query(`INSERT INTO varlik_hareketi (varlik_ref, tur, personel_ref, zimmet_ref, yapan_ref) VALUES ($1,'İade',$2,$3,$4)`, [varlik, devreden, z.kimlik, devralan]);
+  const y = (await c.query(`INSERT INTO personel_zimmet (personel_ref, ekipman, seri_no, teslim_tarihi, varlik_ref) VALUES ($1,$2,$3,(now() AT TIME ZONE 'Europe/Istanbul')::date,$4) RETURNING kimlik`, [devralan, z.ad, z.seri_no, varlik])).rows[0].kimlik;
+  await c.query(`INSERT INTO varlik_hareketi (varlik_ref, tur, personel_ref, zimmet_ref, yapan_ref) VALUES ($1,'Teslim',$2,$3,$4)`, [varlik, devralan, y, devralan]);
+  return true;
+}
+
+/** Kişinin zimmetindeki cihazlar (nöbet devrinde seçilir). */
+export const zimmettekiCihazlar = async (db: Pool | PoolClient, kisi: string) => (await db.query(`SELECT v.kimlik, v.varlik_no, v.ad FROM personel_zimmet z JOIN varlik v ON v.kimlik = z.varlik_ref WHERE z.personel_ref = $1 AND z.iade_zamani IS NULL AND v.tur = 'Cihaz' ORDER BY v.varlik_no`, [kisi])).rows as { kimlik: string; varlik_no: string; ad: string }[];
+
 export function varlikYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

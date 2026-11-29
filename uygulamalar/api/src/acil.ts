@@ -323,7 +323,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-246, YG-247: dijital devir; kontrol listesi tamamlanmadan olmaz; devralan onaylar.
   s.post('/nobet/devir', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { devralan?: string; liste?: string[]; acikOlaylar?: string; ihbarlar?: { ozet?: string; oncelik?: string; kanal?: string }[] };
+    const o = i.oturum!; const g = (i.body ?? {}) as { devralan?: string; liste?: string[]; acikOlaylar?: string; ihbarlar?: { ozet?: string; oncelik?: string; kanal?: string }[]; cihazlar?: string[] };
     // Nöbet yalnız LGM personeli arasında devredilir; yetki içerikten önce denetlenir (erişim taraması bulgusu).
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Nöbet devri LGM personeli arasında yapılır.' });
     if (!g.devralan || g.devralan === o.kullanici) return y.code(400).send({ hata: 'Devralan kişiyi seçiniz.' });
@@ -332,7 +332,10 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     // YG-246: e-posta veya telefonla gelip dosyaya aktarılmamış ihbarlar devir kaydına girer.
     const ih = (g.ihbarlar ?? []).map((x) => ({ ozet: String(x.ozet ?? '').trim().slice(0, 400), oncelik: x.oncelik ?? '', kanal: x.kanal ?? '' }));
     if (ih.some((x) => !x.ozet || !['Kritik', 'Yüksek', 'Normal', 'Planlı'].includes(x.oncelik) || !['E-posta', 'Telefon'].includes(x.kanal))) return y.code(400).send({ hata: 'Aktarılacak ihbarda özet, öncelik ve kanal (E-posta veya Telefon) giriniz.' });
-    const r = (await b.db.query(`INSERT INTO nobet_devri (devreden_ref, devralan_ref, kontrol_listesi, acik_olaylar, devir_ihbarlari) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [o.kullanici, g.devralan, JSON.stringify(g.liste), g.acikOlaylar ?? null, JSON.stringify(ih)])).rows[0];
+    // YG-245, YG-1481: el değiştiren kurumsal cihazlar devredenin zimmetinde olmalıdır.
+    const cihazlar = [...new Set(g.cihazlar ?? [])]; const zimmet = new Set((await (await import('./varlik.js')).zimmettekiCihazlar(b.db, o.kullanici)).map((x) => x.kimlik));
+    if (cihazlar.some((x) => !zimmet.has(x))) return y.code(400).send({ hata: 'Devredilen cihaz zimmetinizde olmalıdır.' });
+    const r = (await b.db.query(`INSERT INTO nobet_devri (devreden_ref, devralan_ref, kontrol_listesi, acik_olaylar, devir_ihbarlari, cihazlar) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [o.kullanici, g.devralan, JSON.stringify(g.liste), g.acikOlaylar ?? null, JSON.stringify(ih), cihazlar])).rows[0];
     await bildir(b.db, { olay: `nobet-devir:${r.kimlik}`, kullanicilar: [g.devralan], baslik: 'Nöbet Devri Onayınızı Bekliyor', acil: true, sms: true });
     return { kimlik: r.kimlik };
   });
@@ -340,15 +343,22 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   s.get('/nobet/devir', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Nöbet devri LGM personeli arasında yapılır.' });
     return {
-      liste: DEVIR_LISTESI,
+      liste: DEVIR_LISTESI, cihazlarim: await (await import('./varlik.js')).zimmettekiCihazlar(b.db, o.kullanici),
       kisiler: (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND kimlik <> $1 ORDER BY ad_soyad`, [o.kullanici])).rows,
-      bekleyen: (await b.db.query(`SELECT n.kimlik, h.ad_soyad AS devreden, n.acik_olaylar, n.kontrol_listesi FROM nobet_devri n JOIN kullanici_hesabi h ON h.kimlik = n.devreden_ref WHERE n.devralan_ref = $1 AND n.devralan_onay_zamani IS NULL ORDER BY n.kimlik`, [o.kullanici])).rows,
+      bekleyen: (await b.db.query(`SELECT n.kimlik, h.ad_soyad AS devreden, n.acik_olaylar, n.kontrol_listesi, (SELECT array_agg(v.varlik_no || ' ' || v.ad) FROM varlik v WHERE v.kimlik = ANY(n.cihazlar)) cihazlar FROM nobet_devri n JOIN kullanici_hesabi h ON h.kimlik = n.devreden_ref WHERE n.devralan_ref = $1 AND n.devralan_onay_zamani IS NULL ORDER BY n.kimlik`, [o.kullanici])).rows,
     };
   });
   s.post('/nobet/devir/:id/onayla', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
-    const r = await b.db.query(`UPDATE nobet_devri SET devralan_onay_zamani = now() WHERE kimlik = $1 AND devralan_ref = $2 AND devralan_onay_zamani IS NULL RETURNING kimlik, devir_ihbarlari`, [id, o.kullanici]);
+    const c = await b.db.connect(); let r;
+    try {
+      await c.query('BEGIN');
+      r = await c.query(`UPDATE nobet_devri SET devralan_onay_zamani = now() WHERE kimlik = $1 AND devralan_ref = $2 AND devralan_onay_zamani IS NULL RETURNING kimlik, devir_ihbarlari, devreden_ref, cihazlar`, [id, o.kullanici]);
+      // YG-245, YG-1481: devralanın onayı cihazları fiziken teslim aldığıdır; zimmet devralana geçer.
+      if (r.rowCount) { const { zimmetDevret } = await import('./varlik.js'); for (const v of r.rows[0].cihazlar as string[]) await zimmetDevret(c, v, r.rows[0].devreden_ref, o.kullanici); }
+      await c.query('COMMIT');
+    } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
     if (!r.rowCount) return yok(y);
     // YG-246: Kritik ve Yüksek ihbar ilk yanıt süresi içinde, Normal ve Planlı 24 saat içinde dosyaya aktarılır.
     const { saatBul } = await import('./sure.js');

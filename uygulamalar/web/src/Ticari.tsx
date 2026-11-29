@@ -72,7 +72,7 @@ import { KartelaNorm } from './KartelaNorm';
 import { TopluDuzeltme } from './TopluDuzeltme';
 import { Kesinti } from './Kesinti';
 import { FirmaHaritasi } from './FirmaHaritasi';
-import { KurtarmaSonucFirma } from './KurtarmaSonuc';
+import { KurtarmaEk1Firma, KurtarmaSonucFirma } from './KurtarmaSonuc';
 import { ProblemBulgu, VeriEnvanteri, VeriSozlugu } from './VeriUyum';
 import { FisAsliTeslim, MenfaatBildir, MenfaatListesi } from './MenfaatMasraf';
 import { ProsesFirma } from './Proses';
@@ -559,6 +559,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       {rehber && bolum === 'ana' && <><div className="bolum">{rehber.baslik}</div><div className="ozet"><p>{rehber.metin}</p><button className="btn2" onClick={() => void istek('/firma-portal/rehber-okundu', {}).then(() => setRehber(null))}>{rehber.dugme}</button></div></>}{/* ONY-22, D-067 */}
       <FirmaArama />
       {bolum === 'ana' && <FirmaAcilIslemleri yap={yap} />}
+      {bolum === 'ana' && <KurtarmaEk1Firma />}
       {bolum === 'ana' && <KurtarmaSonucFirma />}
       {bolum === 'ana' && <><div className="bolum">İşleminizi Bekleyenler</div>
       {bek.length === 0 && ac.length === 0 && <div className="ozet bos">Bekleyen işleminiz bulunmamaktadır.</div>}
@@ -667,7 +668,8 @@ function NobetCagrilari() {
 
 /** YG-247: nöbet ve kurumsal cihaz devri; kontrol listesi tamamlanmadan devredilmez, devralan onaylar. */
 function NobetDevri() {
-  const [v, setV] = useState<{ liste: string[]; kisiler: { kimlik: string; ad_soyad: string }[]; bekleyen: { kimlik: string; devreden: string; acik_olaylar: string | null }[] } | null>(null);
+  const [v, setV] = useState<{ liste: string[]; cihazlarim?: { kimlik: string; varlik_no: string; ad: string }[]; kisiler: { kimlik: string; ad_soyad: string }[]; bekleyen: { kimlik: string; devreden: string; acik_olaylar: string | null; cihazlar?: string[] | null }[] } | null>(null);
+  const [cz, setCz] = useState<string[]>([]); /* YG-245 */
   const [f, setF] = useState({ devralan: '', acikOlaylar: '' }); const [s, setS] = useState<string[]>([]);
   const [ih, setIh] = useState<{ ozet: string; oncelik: string; kanal: string }[]>([]); /* YG-246 */
   const yk = () => istek<NonNullable<typeof v>>('/nobet/devir').then(setV).catch(() => setV(null));
@@ -676,9 +678,10 @@ function NobetDevri() {
   if (!v) return null;
   return <><div className="bolum">Nöbet Devri</div><Mesaj />
     <div className="ozet" data-t="nobet-devri">
-      {v.bekleyen.map((x) => <div className="soru" key={x.kimlik}><span>{x.devreden} nöbeti size devretti{x.acik_olaylar ? ` · Açık Olaylar: ${x.acik_olaylar}` : ''}</span><button className="btn2 kucuk" onClick={() => void yap(() => istek(`/nobet/devir/${x.kimlik}/onayla`, {}).then(() => ({ uyari: 'Nöbet devri onaylandı.' })))}>Devraldım</button></div>)}
+      {v.bekleyen.map((x) => <div className="soru" key={x.kimlik}><span>{x.devreden} nöbeti size devretti{x.acik_olaylar ? ` · Açık Olaylar: ${x.acik_olaylar}` : ''}{x.cihazlar?.length ? ` · Teslim alacağınız cihazlar: ${x.cihazlar.join(', ')}` : ''}</span><button className="btn2 kucuk" onClick={() => void yap(() => istek(`/nobet/devir/${x.kimlik}/onayla`, {}).then(() => ({ uyari: 'Nöbet devri onaylandı.' })))}>Devraldım</button></div>)}
       <label htmlFor="nd-k">Devralan</label><select required id="nd-k" value={f.devralan} onChange={(e) => setF({ ...f, devralan: e.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
       {v.liste.map((m) => <label className="kutu" key={m}><input type="checkbox" checked={s.includes(m)} onChange={(e) => setS(e.target.checked ? [...s, m] : s.filter((x) => x !== m))} /><span>{m}</span></label>)}
+      {(v.cihazlarim ?? []).length > 0 && <><div className="not">El değiştiren kurumsal cihazlar (devralan onaylayınca zimmet devralana geçer)</div>{v.cihazlarim!.map((x) => <label className="kutu" key={x.kimlik}><input type="checkbox" checked={cz.includes(x.kimlik)} onChange={(e) => setCz(e.target.checked ? [...cz, x.kimlik] : cz.filter((z) => z !== x.kimlik))} /><span>{x.varlik_no} · {x.ad}</span></label>)}</>}
       <label htmlFor="nd-a">Açık Olaylar</label><input id="nd-a" value={f.acikOlaylar} onChange={(e) => setF({ ...f, acikOlaylar: e.target.value })} />
       <div className="not">Dosyaya aktarılmamış e-posta veya telefon ihbarları (Kritik ve Yüksek ilk yanıt süresinde, Normal ve Planlı 24 saatte aktarılır)</div>
       {ih.map((x, n) => <div className="dugmeler" key={n}><input aria-label="İhbar Özeti" value={x.ozet} onChange={(e) => setIh(ih.map((z, m) => m === n ? { ...z, ozet: e.target.value } : z))} />
@@ -686,7 +689,7 @@ function NobetDevri() {
         <select aria-label="Kanal" value={x.kanal} onChange={(e) => setIh(ih.map((z, m) => m === n ? { ...z, kanal: e.target.value } : z))}><option value="">Kanal</option><option>E-posta</option><option>Telefon</option></select>
         <button className="btn2 kucuk" onClick={() => setIh(ih.filter((_, m) => m !== n))}>Çıkar</button></div>)}
       <button className="btn2 kucuk" onClick={() => setIh([...ih, { ozet: '', oncelik: '', kanal: '' }])}>İhbar Ekle</button>
-      <button className="btn2" disabled={!f.devralan || s.length < v.liste.length} onClick={() => void yap(() => istek('/nobet/devir', { devralan: f.devralan, liste: s, acikOlaylar: f.acikOlaylar || undefined, ihbarlar: ih }).then(() => { setF({ devralan: '', acikOlaylar: '' }); setS([]); setIh([]); return { uyari: 'Devir kaydedildi; devralanın onayı bekleniyor.' }; }))}>Nöbeti Devret</button>
+      <button className="btn2" disabled={!f.devralan || s.length < v.liste.length} onClick={() => void yap(() => istek('/nobet/devir', { devralan: f.devralan, liste: s, acikOlaylar: f.acikOlaylar || undefined, ihbarlar: ih, cihazlar: cz }).then(() => { setF({ devralan: '', acikOlaylar: '' }); setS([]); setIh([]); setCz([]); return { uyari: 'Devir kaydedildi; devralanın onayı bekleniyor.' }; }))}>Nöbeti Devret</button>
     </div></>;
 }
 

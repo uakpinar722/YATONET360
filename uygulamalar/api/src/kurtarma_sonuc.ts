@@ -15,7 +15,8 @@ const KART = 'Kurtarma Sonuç Kontrolü';
 async function onDoldur(db: Db, id: string) {
   const k = (await db.query(`SELECT k.hizmet_turu, d.dosya_no, y.yat_adi, y.bayrak, u.ticari_unvan FROM kurtarma_operasyonu k JOIN dosya d ON d.kimlik = k.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.kimlik = $1`, [id])).rows[0];
   const t = (await db.query(`SELECT metin, to_char(zaman AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY HH24:MI') z FROM kurtarma_talimat WHERE operasyon_ref = $1 ORDER BY zaman`, [id])).rows;
-  return { [SATIRLAR[0]!]: k.dosya_no, [SATIRLAR[1]!]: [k.yat_adi, k.bayrak].filter(Boolean).join(' / '), [SATIRLAR[2]!]: k.ticari_unvan, [SATIRLAR[3]!]: k.hizmet_turu, [SATIRLAR[12]!]: t.map((x) => `${x.z} ${x.metin}`).join('; ') } as Record<string, string>;
+  const ek1 = await (await import('./kurtarma_ek1.js')).ek1Surumu(db, id); // YG-645
+  return { [SATIRLAR[0]!]: ek1 ? `${k.dosya_no} / Rev.${ek1}` : k.dosya_no, [SATIRLAR[1]!]: [k.yat_adi, k.bayrak].filter(Boolean).join(' / '), [SATIRLAR[2]!]: k.ticari_unvan, [SATIRLAR[3]!]: k.hizmet_turu, [SATIRLAR[12]!]: t.map((x) => `${x.z} ${x.metin}`).join('; ') } as Record<string, string>;
 }
 
 export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {

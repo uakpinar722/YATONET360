@@ -105,6 +105,7 @@ import { hizmetHesabiIsle, isZamanlayici, zamanlanmisIsDenetimi } from './zamanl
 const { zamanla } = isZamanlayici(db, (m) => s.log.error(m));
 zamanla('Zamanlanmış İş Denetimi', 'zamanlanmış iş gecikme ve çakışma uyarıları', 300_000, () => [zamanlanmisIsDenetimi(db)]);
 zamanla('Hizmet Hesabı Denetimi', 'kullanılmayan hizmet hesaplarının askıya alınması', 3_600_000, () => [hizmetHesabiIsle(db)]); // YG-1000
+zamanla('Entegrasyon Anahtarı Süresi', 'süresi dolacak entegrasyon anahtarlarının yenileme görevi', 3_600_000, () => [import('./api_surum.js').then((m) => m.anahtarSureIsle(db))]); // YG-1303
 zamanla('Bildirim Kuyruğu', 'giden e-posta, SMS ve WhatsApp bildirimleri', 30_000, () => [kuyrukIsle(baglam)]);
 zamanla('Onay Hatırlatmaları', 'bekleyen onay hatırlatmaları', 300_000, () => [onayHatirlat(db), import('./ihbar.js').then((m) => m.doganGorevIsle(db)), import('./zorluk.js').then((m) => m.zorlukGoreviIsle(db))]); // YG-1588: zorluk katsayısı görevi // YG-1465: doğan görev yarı süre ve dolum uyarısı
 zamanla('Sistem Ölçümleri', 'sistem izleme ölçümleri ve kapasite uyarıları', 60_000, () => [olcumYaz(db)]);

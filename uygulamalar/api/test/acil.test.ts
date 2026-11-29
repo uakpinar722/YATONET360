@@ -125,6 +125,17 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     const r = await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: (await o.ist('GET', '/api/nobet/devir', c)).json().liste });
     expect((await o.ist('POST', `/api/nobet/devir/${r.json().kimlik}/onayla`, c)).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/nobet/devir/${r.json().kimlik}/onayla`, await o.gir('oy'))).statusCode).toBe(200);
+    { // T-YG245: zimmetteki nöbet cihazı devralan onaylayınca devralanın zimmetine geçer
+      const v = (await o.sup.query(`INSERT INTO varlik (varlik_no, tur, ad, durum, kaydeden_ref) VALUES ('LGM-VR-90245','Cihaz','Nöbet Telefonu','Zimmette',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO personel_zimmet (personel_ref, ekipman, teslim_tarihi, varlik_ref) VALUES ($1,'Nöbet Telefonu',current_date,$2)`, [o.K.ds, v]);
+      const g = (await o.ist('GET', '/api/nobet/devir', c)).json(); expect(g.cihazlarim.map((x: { kimlik: string }) => x.kimlik)).toContain(v);
+      expect((await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: g.liste, cihazlar: ['11111111-1111-4111-8111-111111111111'] })).statusCode).toBe(400);
+      const dv = (await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: g.liste, cihazlar: [v] })).json().kimlik;
+      const oy = await o.gir('oy'); expect((await o.ist('GET', '/api/nobet/devir', oy)).json().bekleyen.find((x: { kimlik: string }) => x.kimlik === dv).cihazlar).toEqual(['LGM-VR-90245 Nöbet Telefonu']);
+      expect((await o.ist('POST', `/api/nobet/devir/${dv}/onayla`, oy)).statusCode).toBe(200);
+      expect((await o.sup.query(`SELECT personel_ref FROM personel_zimmet WHERE varlik_ref = $1 AND iade_zamani IS NULL`, [v])).rows).toEqual([{ personel_ref: o.K.oy }]);
+      expect((await o.sup.query(`SELECT tur FROM varlik_hareketi WHERE varlik_ref = $1 ORDER BY kimlik`, [v])).rows.map((x) => x.tur)).toEqual(['İade', 'Teslim']);
+    }
     { // YG-246: devirde gelen ihbarlar süreli aktarım görevine dönüşür
       const liste = (await o.ist('GET', '/api/nobet/devir', c)).json().liste;
       expect((await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste, ihbarlar: [{ ozet: 'X', oncelik: 'Acil', kanal: 'Telefon' }] })).statusCode).toBe(400);

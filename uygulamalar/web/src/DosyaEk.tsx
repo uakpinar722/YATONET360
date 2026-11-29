@@ -11,7 +11,7 @@ import { RaporAltbilgisi } from './RaporAltbilgisi';
 import { ZorunluFormlar } from './ZorunluFormlar';
 import { TeknikCizim } from './TeknikCizim';
 import { BelgeOnceligi } from './BelgeOnceligi';
-import { KurtarmaSonucKontrol } from './KurtarmaSonuc';
+import { KurtarmaEk1, KurtarmaSonucKontrol } from './KurtarmaSonuc';
 import { OnDegerlendirme } from './OnDegerlendirme';
 import { IlkKapsam } from './IlkKapsam';
 import { KritikBulgular } from './KritikBulgu';
@@ -256,6 +256,7 @@ function TeslimIslemleri({ id, yap }: { id: string; yap: Yap }) {
     <TeknikCizim dosya={id} />
     <BelgeOnceligi dosya={id} />
     <GenelForm dosya={id} />
+    <KurtarmaEk1 dosya={id} />
     <KurtarmaSonucKontrol dosya={id} />
     <DosyaPerformans dosya={id} />
     <DurumOzeti id={id} />

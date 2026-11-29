@@ -317,4 +317,18 @@ describe('mükerrer personel hesabı birleştirme (YG-1244)', () => {
     expect(await rol(ana)).toEqual(['Teknik Uzman']); expect(await rol(eski)).toEqual(['Teknik Uzman', 'Teknik Yönetici']);
     expect((await o.sup.query(`SELECT hesap_durumu FROM kullanici_hesabi WHERE kimlik = $1`, [eski])).rows[0].hesap_durumu).toBe('Aktif');
   });
+  it('iç hesap İK işe giriş kaydından rolsüz açılır; görev rolü onaylı Erişim Talebiyle atanır (T-YG1003)', async () => {
+    const rol = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Dosya Sorumlusu'`)).rows[0].kimlik; const ikm = await o.gir('ikm');
+    const G = { adSoyad: 'Yeni Personel', eposta: 'yeni.personel@lgm.test', rol, iseGiris: '2030-02-01' };
+    expect((await o.ist('POST', '/api/ik/ise-giris', await o.gir('ds'), G)).statusCode).toBe(403);
+    expect((await o.ist('POST', '/api/ik/ise-giris', ikm, { ...G, rol: undefined })).statusCode).toBe(400);
+    const r = await o.ist('POST', '/api/ik/ise-giris', ikm, G); expect(r.statusCode, r.body).toBe(200);
+    const k = r.json().kimlik;
+    expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi WHERE kullanici_ref = $1`, [k])).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT ise_giris_tarihi::text t FROM personel_karti WHERE kullanici_ref = $1`, [k])).rows[0].t).toBe('2030-02-01');
+    expect((await o.sup.query(`SELECT talep_eden_ref, rol_ref, sure_sonu::text s, talep_asamasi FROM erisim_talebi WHERE kimlik = $1`, [r.json().erisimTalebi])).rows[0]).toMatchObject({ talep_eden_ref: o.K.ikm, rol_ref: rol, s: '2031-02-01' });
+    expect((await o.kart('Erişim Talebi', r.json().erisimTalebi)).durum).toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1`, [`ise-giris-davet:${k}`])).rows[0].metin).toContain('#davet=');
+    expect((await o.ist('POST', '/api/ik/ise-giris', ikm, G)).statusCode).toBe(409);
+  });
 });

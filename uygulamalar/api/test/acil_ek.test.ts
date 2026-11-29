@@ -143,6 +143,23 @@ describe('kurtarma (YG-210, YG-276, YG-486, YG-1515)', () => {
     const bl = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Dalış','K','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
     expect((await o.ist('POST', u, ds, { limanIzni: bl, dalisPlani: bl, enerjiIzolasyonu: bl })).statusCode).toBe(200);
   });
+  it('Ek-1 operasyonel iş emri: Dosya Sorumlusu hazırlar, Operasyon Yöneticisi onaylar, sağlayıcı kabul eder; değişiklik yeni sürüm, Ek-2 sürümü buradan (T-YG645-EK1)', async () => {
+    const k = await YENI(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const ds = await o.gir('ds'); const u = `/api/kurtarma/${k}/ek1`;
+    const v = (await o.ist('GET', u, ds)).json(); expect(v.satirlar).toHaveLength(16); expect(v.oneri['Operasyon / Dosya No / Sürüm']).toBe(`${d.dosyaNo} / Rev.1`); expect(v.oneri['Hizmet Türü']).toBe('Dalgıçlık');
+    expect((await o.ist('POST', u, ds, { degerler: { 'Hizmet Türü': 'Dalgıçlık' } })).statusCode).toBe(400);
+    const D = Object.fromEntries((v.satirlar as string[]).map((x) => [x, v.oneri[x] || 'Uygulanmaz']));
+    const r1 = await o.ist('POST', u, ds, { degerler: D }); expect(r1.statusCode, r1.body).toBe(200); expect(r1.json().surum).toBe(1);
+    expect((await o.ist('POST', `/api/firma-portal/kurtarma/${k}/ek1/kabul`, frm.c, {})).statusCode).toBe(409);
+    await o.karar((await o.kart('Kurtarma Ek-1 Onayı', r1.json().kimlik)).kimlik, 'oy', 'Onayla');
+    expect((await o.ist('GET', `/api/firma-portal/kurtarma/${k}/ek1`, frm.c)).json()).toMatchObject({ surum: 1, durum: 'Onaylandı' });
+    expect((await o.ist('POST', `/api/firma-portal/kurtarma/${k}/ek1/kabul`, frm.c, {})).json()).toEqual({ surum: 1 });
+    const r2 = await o.ist('POST', u, ds, { degerler: { ...D, 'İş Kapsamı / Hariç Tutulanlar': 'Ek dalış' } }); expect(r2.json().surum).toBe(2);
+    expect((await o.sup.query(`SELECT surum, durum FROM kurtarma_ek1 WHERE operasyon_ref = $1 ORDER BY surum`, [k])).rows).toEqual([{ surum: 1, durum: 'Yerine Geçti' }, { surum: 2, durum: 'Onayda' }]);
+    await o.karar((await o.kart('Kurtarma Ek-1 Onayı', r2.json().kimlik)).kimlik, 'oy', 'Onayla');
+    const { ek1Surumu } = await import('../src/kurtarma_ek1.js'); expect(await ek1Surumu(o.db, k)).toBe(2);
+    expect((await o.ist('GET', u, await o.gir('sc'))).statusCode).toBe(404);
+  });
   it('acilde iş onay beklemez; yine de dalış belgesi aranır', async () => {
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kurtarma`, await o.gir('ds'), { hizmet: 'Çekme / Refakat', saglayici: firma, acil: true }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.ist('POST', `/api/kurtarma/${r.json().kimlik}/baslat`, await o.gir('ds'), {})).statusCode).toBe(200);

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu', bas: 'CEO' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test91', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -21,8 +21,15 @@ describe('birleşik durum sözlüğü (YG-1365)', () => {
     expect((await o.ist('POST', '/api/durum-sozlugu', bim, { ...tem, izinliGecisler: ['Yok'] })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/durum-sozlugu', bim, { ...tem, yetkiliRol: 'Uydurma Rol' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/durum-sozlugu', bim, { ...tem, isAnlami: 'Başka bir anlam' })).statusCode).toBe(409);
-    expect((await o.ist('POST', '/api/durum-sozlugu', bim, tem)).statusCode).toBe(200);
-    expect((await o.ist('POST', '/api/durum-sozlugu', bim, { ...tem, yetkiliRol: 'Sistem' })).statusCode).toBe(200);
+    // T-YG634: yetkili rolün değişikliği CEO onayına gider; onaylanınca uygulanır ve öneren kişiye belge uyarlama görevi doğar. CEO'nun kaydı doğrudan işlenir.
+    const on = await o.ist('POST', '/api/durum-sozlugu', bim, { ...tem, cikisKosulu: 'Kök neden, kalıcı çözüm ve doğrulama' }); expect(on.statusCode, on.body).toBe(200);
+    const anlik = async () => (await o.sup.query(`SELECT cikis_kosulu, yetkili_rol FROM durum_sozlugu WHERE kayit_turu = 'problem_kaydi' AND durum = 'Açık'`)).rows[0];
+    expect((await anlik()).cikis_kosulu).not.toBe('Kök neden, kalıcı çözüm ve doğrulama');
+    await o.karar((await o.kart('Durum Sözlüğü Önerisi', on.json().oneri)).kimlik, 'bas', 'Onayla');
+    expect((await anlik()).cikis_kosulu).toBe('Kök neden, kalıcı çözüm ve doğrulama');
+    expect((await o.sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE tur = 'Sözlük Belge Uyarlaması' AND nesne_kimligi = 'problem_kaydi:Açık'`)).rows[0].sahip_kullanici_ref).toBe(o.K.bim);
+    expect((await o.ist('POST', '/api/durum-sozlugu', await o.gir('bas'), { ...tem, yetkiliRol: 'Sistem' })).json()).toEqual({ tamam: true });
+    expect((await anlik()).yetkili_rol).toBe('Sistem');
   });
   it('T-YG060: sözlükte izinli olmayan geçiş ihlal olarak kaydedilir ve listelenir; izinli geçiş kaydedilmez', async () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu) VALUES ($1, 'Geçiş Denemesi', 'Çözüm Ortağı') RETURNING kimlik`, [`S-GD${Date.now()}`])).rows[0].kimlik;

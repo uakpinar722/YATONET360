@@ -1,7 +1,25 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
+import { rolId } from './ihbar.js';
+import { kartAc } from './is_motoru.js';
+import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+
+type Tanim = { kayitTuru: string; durum: string; isAnlami: string; girisKosulu: string; cikisKosulu: string; yetkiliRol: string; izinliGecisler: string[]; zorunluAciklama: boolean; sureDurur: boolean; otomatikBildirim: string | null; musteriAdi: string | null };
+/** YG-634: onaylı tanım sözlüğe işlenir; belgelerin uyarlanması öneren kişiye görev olur. */
+async function sozlugeIsle(c: Pool | PoolClient, t: Tanim, yapan: string, oneren: string) {
+  await c.query(`INSERT INTO durum_sozlugu (kayit_turu, durum, is_anlami, giris_kosulu, cikis_kosulu, yetkili_rol, izinli_gecisler, zorunlu_aciklama, sure_durur, otomatik_bildirim, musteri_adi, guncelleyen_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+    ON CONFLICT (kayit_turu, durum) DO UPDATE SET is_anlami = EXCLUDED.is_anlami, giris_kosulu = EXCLUDED.giris_kosulu, cikis_kosulu = EXCLUDED.cikis_kosulu, yetkili_rol = EXCLUDED.yetkili_rol, izinli_gecisler = EXCLUDED.izinli_gecisler, zorunlu_aciklama = EXCLUDED.zorunlu_aciklama, sure_durur = EXCLUDED.sure_durur, otomatik_bildirim = EXCLUDED.otomatik_bildirim, musteri_adi = EXCLUDED.musteri_adi, guncelleyen_ref = EXCLUDED.guncelleyen_ref`,
+    [t.kayitTuru, t.durum, t.isAnlami, t.girisKosulu, t.cikisKosulu, t.yetkiliRol, t.izinliGecisler, t.zorunluAciklama, t.sureDurur, t.otomatikBildirim, t.musteriAdi, yapan]);
+  await kartAc(c, { tur: 'Sözlük Belge Uyarlaması', kategori: 'gorev', baslik: `Durum Sözlüğü · ${t.kayitTuru} · ${t.durum}`, ozet: `Onaylı tanım: ${t.isAnlami}. Bu durumu anlatan belge ve formları uyarlayınız.`.slice(0, 300), sahipKullanici: oneren, nesneTuru: 'Durum Sözlüğü', nesneKimligi: `${t.kayitTuru}:${t.durum}` });
+}
+const ONERI = 'Durum Sözlüğü Önerisi';
+kapanisKaydet(ONERI, async (c, k, karar, yapan) => {
+  if (karar !== 'Onayla' && karar !== 'Reddet') return;
+  const o = (await c.query(`UPDATE durum_sozlugu_onerisi SET durum = $2, karar_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onayda' RETURNING veriler, oneren_ref`, [k.nesne_kimligi, karar === 'Onayla' ? 'Uygulandı' : 'Reddedildi'])).rows[0];
+  if (o && karar === 'Onayla') await sozlugeIsle(c, o.veriler as Tanim, yapan, o.oneren_ref);
+});
 
 const ROLLER = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Genel Müdür Yardımcısı', 'Hukuk ve Uyum Direktörü', 'CEO'];
 const dolu = (x?: string) => typeof x === 'string' && x.trim().length > 0;
@@ -48,9 +66,21 @@ export function durumSozluguYollari(s: FastifyInstance, b: Baglam) {
     if (g.yetkiliRol!.trim() !== 'Sistem' && !(await b.db.query(`SELECT 1 FROM rol WHERE rol_adi = $1`, [g.yetkiliRol!.trim()])).rowCount) return y.code(400).send({ hata: 'Yetkili rol, Rol Kataloğundaki bir rol veya otomatik geçişlerde "Sistem" olmalıdır.' });
     const baska = (await b.db.query(`SELECT kayit_turu, is_anlami FROM durum_sozlugu WHERE durum = $1 AND kayit_turu <> $2 AND lower(trim(is_anlami)) <> lower(trim($3)) LIMIT 1`, [g.durum, g.kayitTuru, g.isAnlami])).rows[0];
     if (baska) return y.code(409).send({ hata: `"${g.durum}" durumu ${baska.kayit_turu} kaydında "${baska.is_anlami}" anlamıyla tanımlıdır; aynı ad farklı anlam taşıyamaz.` });
-    await b.db.query(`INSERT INTO durum_sozlugu (kayit_turu, durum, is_anlami, giris_kosulu, cikis_kosulu, yetkili_rol, izinli_gecisler, zorunlu_aciklama, sure_durur, otomatik_bildirim, musteri_adi, guncelleyen_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-      ON CONFLICT (kayit_turu, durum) DO UPDATE SET is_anlami = EXCLUDED.is_anlami, giris_kosulu = EXCLUDED.giris_kosulu, cikis_kosulu = EXCLUDED.cikis_kosulu, yetkili_rol = EXCLUDED.yetkili_rol, izinli_gecisler = EXCLUDED.izinli_gecisler, zorunlu_aciklama = EXCLUDED.zorunlu_aciklama, sure_durur = EXCLUDED.sure_durur, otomatik_bildirim = EXCLUDED.otomatik_bildirim, musteri_adi = EXCLUDED.musteri_adi, guncelleyen_ref = EXCLUDED.guncelleyen_ref, zaman = now()`,
-      [g.kayitTuru, g.durum, g.isAnlami!.trim(), g.girisKosulu!.trim(), g.cikisKosulu!.trim(), g.yetkiliRol!.trim(), gecis, g.zorunluAciklama === true, g.sureDurur === true, g.otomatikBildirim?.trim() || null, g.musteriAdi?.trim() || null, o.kullanici]);
+    // YG-634: değişiklik CEO onayıyla uygulanır; CEO'nun kendi kaydı doğrudan işlenir. Her iki yolda belgelerin uyarlanması görevi doğar.
+    const t: Tanim = { kayitTuru: g.kayitTuru!, durum: g.durum!, isAnlami: g.isAnlami!.trim(), girisKosulu: g.girisKosulu!.trim(), cikisKosulu: g.cikisKosulu!.trim(), yetkiliRol: g.yetkiliRol!.trim(), izinliGecisler: gecis, zorunluAciklama: g.zorunluAciklama === true, sureDurur: g.sureDurur === true, otomatikBildirim: g.otomatikBildirim?.trim() || null, musteriAdi: g.musteriAdi?.trim() || null };
+    const ceo = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO'`, [o.kullanici])).rowCount;
+    if (!ceo) {
+      const c = await b.db.connect();
+      try {
+        await c.query('BEGIN');
+        const r = (await c.query(`INSERT INTO durum_sozlugu_onerisi (kayit_turu, hedef_durum, veriler, oneren_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [t.kayitTuru, t.durum, JSON.stringify(t), o.kullanici])).rows[0];
+        await kartAc(c, { tur: ONERI, baslik: `Durum Sözlüğü Önerisi · ${t.kayitTuru} · ${t.durum}`, ozet: `${t.isAnlami} · Giriş: ${t.girisKosulu} · Çıkış: ${t.cikisKosulu} · Yetkili: ${t.yetkiliRol}`.slice(0, 300), hazirlayan: o.kullanici, zincir: [await rolId(c, 'CEO')], nesneTuru: 'Durum Sözlüğü Önerisi', nesneKimligi: r.kimlik });
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Durum Sözlüğü Önerisi', nesneTuru: 'Durum Sözlüğü', nesneKimligi: `${t.kayitTuru}:${t.durum}`, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+        await c.query('COMMIT');
+        return { oneri: r.kimlik };
+      } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
+    }
+    await sozlugeIsle(b.db, t, o.kullanici, o.kullanici);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Durum Sözlüğü Güncellendi', nesneTuru: 'Durum Sözlüğü', nesneKimligi: `${g.kayitTuru}:${g.durum}`, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

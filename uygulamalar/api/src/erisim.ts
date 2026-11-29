@@ -39,6 +39,16 @@ export async function hesapAyrimEngeli(db: Pool | PoolClient, kullanici: string,
   return null;
 }
 
+/** Erişim talebi kaydı ve onay kartı (rol makamı; kişisel veride veri sahibi birim). Erişimi kullanacak kişi kendi talebini onaylayamaz. */
+export async function erisimTalebiAc(c: PoolClient, g: { talepEden: string; kullanici: string; rol: string; gerekce: string; kapsam: string; sureSonu: string; kisisel?: boolean; veriSahibi?: string | null; kullaniciAdi: string; rolAdi: string }): Promise<string> {
+  const id = await kayitNo(c, 'ERS'); const kisisel = Boolean(g.kisisel);
+  await c.query(`INSERT INTO erisim_talebi (kimlik, talep_eden_ref, kullanici_ref, rol_ref, is_gerekcesi, kapsam, sure_sonu, kisisel_veri, veri_sahibi_rol_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, g.talepEden, g.kullanici, g.rol, g.gerekce, g.kapsam, g.sureSonu, kisisel, kisisel ? g.veriSahibi : null]);
+  const zincir = [await onayMakami(c, g.rol)]; if (kisisel && g.veriSahibi && !zincir.includes(g.veriSahibi)) zincir.push(g.veriSahibi);
+  const kart = await kartAc(c, { tur: 'Erişim Talebi', baslik: `Erişim Talebi · ${id}`, ozet: `${g.kullaniciAdi} · ${g.rolAdi} · Bitiş: ${g.sureSonu.split('-').reverse().join('.')}${kisisel ? ' · Kişisel veri içerir' : ''} · ${g.gerekce}`, hazirlayan: g.talepEden, zincir, ayrik: [g.kullanici], nesneTuru: 'erisim_talebi', nesneKimligi: id });
+  await c.query(`UPDATE erisim_talebi SET is_karti_ref = $2 WHERE kimlik = $1`, [id, kart]);
+  return id;
+}
+
 export function erisimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const uygulayici = { preHandler: izinGerekli(b, 'erisim.uygula') };
@@ -65,12 +75,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
       const ku = await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1 AND kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif'`, [kullanici]);
       const ro = await c.query(`SELECT rol_adi FROM rol WHERE kimlik = $1 AND kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif'`, [rol]);
       if (!ku.rowCount || !ro.rowCount) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Kullanıcı veya rol geçersizdir.' }); }
-      const id = await kayitNo(c, 'ERS');
-      await c.query(`INSERT INTO erisim_talebi (kimlik, talep_eden_ref, kullanici_ref, rol_ref, is_gerekcesi, kapsam, sure_sonu, kisisel_veri, veri_sahibi_rol_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, o.kullanici, kullanici, rol, gerekce.trim(), kapsam.trim(), sureSonu, kisisel, kisisel ? veriSahibi : null]);
-      const zincir = [await onayMakami(c, rol)]; if (kisisel && !zincir.includes(veriSahibi!)) zincir.push(veriSahibi!);
-      // Erişimi kullanacak kişi, vekâleten de olsa, kendi erişimini onaylayamaz; tek makam sahibiyse onay bir üst makama gider.
-      const kart = await kartAc(c, { tur: 'Erişim Talebi', baslik: `Erişim Talebi · ${id}`, ozet: `${ku.rows[0].ad_soyad} · ${ro.rows[0].rol_adi} · Bitiş: ${sureSonu.split('-').reverse().join('.')}${kisisel ? ' · Kişisel veri içerir' : ''} · ${gerekce.trim()}`, hazirlayan: o.kullanici, zincir, ayrik: [kullanici], nesneTuru: 'erisim_talebi', nesneKimligi: id });
-      await c.query(`UPDATE erisim_talebi SET is_karti_ref = $2 WHERE kimlik = $1`, [id, kart]);
+      const id = await erisimTalebiAc(c, { talepEden: o.kullanici, kullanici, rol, gerekce: gerekce.trim(), kapsam: kapsam.trim(), sureSonu, kisisel, veriSahibi, kullaniciAdi: ku.rows[0].ad_soyad, rolAdi: ro.rows[0].rol_adi });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Erişim Talebi Açıldı', nesneTuru: 'erisim_talebi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: id };
