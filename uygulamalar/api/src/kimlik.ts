@@ -115,6 +115,10 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kimlik/giris', async (i, y) => {
     const { kimlik, parola } = (i.body ?? {}) as { kimlik?: string; parola?: string };
     if (!kimlik || !parola) return y.code(400).send({ hata: 'Lütfen iki alanı da doldurunuz.' });
+    if (await (await import('./guvenlik_izleme.js')).adresSinirli(b.db, i.ip)) { // YG-1193
+      await izYaz(b.db, { eylem: 'Sınırlanmış Adresten Giriş', sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
+      return y.code(403).send({ hata: 'Bu bağlantıdan giriş geçici olarak sınırlandırılmıştır; Destek Hattını arayınız.' });
+    }
     // YG-1157: aynı adresten hızlı deneme. Tek hesabı kilitlemeden yayılan denemeleri de keser.
     const hiz = await b.db.query(
       `SELECT count(*)::int n FROM denetim_izi WHERE kaynak_adres = $1 AND sonuc = 'Başarısız' AND eylem IN ('Giriş Denemesi', 'Doğrulama Kodu Denemesi') AND olay_zamani > now() - make_interval(mins => $2)`, [i.ip, KURAL.adresDenemePenceresiDk]);

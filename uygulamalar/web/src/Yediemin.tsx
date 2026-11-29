@@ -7,7 +7,8 @@ import { tarih } from './bicim';
 export function Yediemin({ id }: { id: string }) {
   const [l, setL] = useState<{ kimlik: string; yediemin: string; ticari_unvan: string | null; dayanak: string; durum: string; olusturma_zamani: string }[] | null>(null); const [firmalar, setFirmalar] = useState<{ kimlik: string; ticari_unvan: string }[]>([]);
   const [f, setF] = useState({ yediemin: 'LGM', kurulus: '', dayanak: '' }); const [m, setM] = useState('');
-  const yk = () => istek<{ talepler: NonNullable<typeof l>; firmalar: typeof firmalar }>(`/dosya/${id}/yediemin`).then((r) => { setL(r.talepler); setFirmalar(r.firmalar); }).catch(() => setL(null));
+  const [mi, setMi] = useState<{ kimlik: string; makam: string; islem: string; islem_tarihi: string; aciklama: string | null; kaydeden: string }[]>([]); const [mf, setMf] = useState({ makam: '', islem: '', tarih: '', aciklama: '' });
+  const yk = () => istek<{ talepler: NonNullable<typeof l>; firmalar: typeof firmalar; makamIslemleri: typeof mi }>(`/dosya/${id}/yediemin`).then((r) => { setL(r.talepler); setFirmalar(r.firmalar); setMi(r.makamIslemleri ?? []); }).catch(() => setL(null));
   useEffect(() => { void yk(); }, [id]);
   if (!l) return null;
   return <details><summary>Yediemin ({l.length})</summary>{m && <div className="not" role="status">{m}</div>}
@@ -17,6 +18,16 @@ export function Yediemin({ id }: { id: string }) {
       {f.yediemin === 'Çözüm Ortağı' && <><label htmlFor="ye-k">Yediemin Çözüm Ortağı</label><select id="ye-k" value={f.kurulus} onChange={(e) => setF({ ...f, kurulus: e.target.value })}><option value="">Seçiniz</option>{firmalar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan}</option>)}</select></>}
       <label htmlFor="ye-d">Yediemin Dayanağı (mahkeme veya icra kararı)</label><input id="ye-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} />
       <OnayaGonder rol="Hukuk ve Uyum Direktörü" className="btn2 kucuk" disabled={!f.dayanak.trim() || (f.yediemin === 'Çözüm Ortağı' && !f.kurulus)} onClick={() => void istek(`/dosya/${id}/yediemin`, { ...f, kurulus: f.kurulus || undefined }).then(() => { setM('Talep Hukuk ve Uyum Direktörü onayına gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder>
+    </div>
+    {/* YG-1446, YG-1505: yetkili makam işlemi; açık iş emrinin firmasına BLD-83 gider, Hukuk ve Uyum Direktörü değerlendirir. */}
+    <div className="bolum">Yetkili Makam İşlemleri ({mi.length})</div>
+    {mi.map((x) => <div key={x.kimlik} className="soru"><span>{x.islem_tarihi.split('-').reverse().join('.')} · {x.makam} · {x.islem}{x.aciklama ? ` · ${x.aciklama}` : ''} · {x.kaydeden}</span></div>)}
+    <div className="ozet">
+      <label htmlFor="ym-m">Makam</label><input id="ym-m" value={mf.makam} onChange={(e) => setMf({ ...mf, makam: e.target.value })} />
+      <label htmlFor="ym-i">İşlem</label><input id="ym-i" value={mf.islem} onChange={(e) => setMf({ ...mf, islem: e.target.value })} />
+      <label htmlFor="ym-t">İşlem Tarihi</label><input id="ym-t" type="date" value={mf.tarih} onChange={(e) => setMf({ ...mf, tarih: e.target.value })} />
+      <label htmlFor="ym-a">Açıklama</label><input id="ym-a" value={mf.aciklama} onChange={(e) => setMf({ ...mf, aciklama: e.target.value })} />
+      <button className="btn2 kucuk" disabled={!mf.makam.trim() || !mf.islem.trim() || !mf.tarih} onClick={() => void istek<{ bildirilenFirma: number }>(`/dosya/${id}/yetkili-makam-islemi`, { ...mf, aciklama: mf.aciklama || undefined }).then((r) => { setM(`Yetkili makam işlemi kaydedildi; ${r.bildirilenFirma ? `${r.bildirilenFirma} iş emrinin firmasına bildirildi, ` : ''}Hukuk ve Uyum Direktörüne değerlendirme görevi açıldı.`); setMf({ makam: '', islem: '', tarih: '', aciklama: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
     </div>
   </details>;
 }

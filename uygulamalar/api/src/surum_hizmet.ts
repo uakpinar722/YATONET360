@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
@@ -41,6 +41,14 @@ export async function disHizmetIsle(db: Pool, simdi = new Date()): Promise<numbe
     await kartAc(db, { tur: 'Dış Hizmet Çıkışı', kategori: 'gorev', baslik: `${h.saglayici} · ${h.hesap_adi} · Sözleşme Bitişi ${h.bitis.split('-').reverse().join('.')}`, ozet: 'Çıkış kontrol listesini başlatınız.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi İşlem Müdürü'), nesneTuru: 'Hizmet Hesabı', nesneKimligi: h.kimlik }); n++;
   }
   return n;
+}
+
+/** YG-1193: güvenlik tedbiri olarak hizmet hesabının erişim anahtarı iptal edilir: açık dış erişim izinleri iptal olur, hesap yeniden dört göz onayına düşer. */
+export async function hizmetAnahtariIptal(c: Pool | PoolClient, hesapAdi: string): Promise<string | null> {
+  const h = (await c.query(`UPDATE hizmet_hesabi SET durum = 'Onayda', onaylayan_ref = NULL WHERE hesap_adi = $1 AND durum IN ('Aktif', 'Onayda', 'Çıkışta') RETURNING kimlik`, [hesapAdi])).rows[0];
+  if (!h) return null;
+  await c.query(`UPDATE dis_erisim_izni SET durum = 'İptal' WHERE hesap_ref = $1 AND durum IN ('Onayda', 'Aktif')`, [h.kimlik]);
+  return h.kimlik as string;
 }
 
 export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {

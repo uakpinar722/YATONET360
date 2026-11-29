@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
-import { bildir, birKez } from './bildirim.js';
+import { bildir, birKez, mesaiIcinde } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { kayitNo } from './erisim.js';
@@ -84,6 +84,14 @@ export async function cihazKontrolGorevi(db: Pool, simdi = new Date()): Promise<
   return true;
 }
 
+/** YG-279: mesai dışında D1 uygulama hatası nöbetçi BT'ye görev olarak düşer; nöbetçi yoksa BT ve Firma Yönetimi Direktörüne. */
+export async function btNobetGorevi(c: Pool | PoolClient, talep: string, no: string, belirti: string, simdi = new Date()): Promise<boolean> {
+  if (mesaiIcinde(simdi)) return false;
+  const n = await (await import('./acil.js')).nobetci(c, 'BT', simdi);
+  await kartAc(c, { tur: 'BT Nöbet Çağrısı', kategori: 'islem', baslik: `${no} · D1 Uygulama Hatası · BT Nöbeti`, ozet: belirti.slice(0, 200), oncelik: 'Kritik', ...(n ? { sahipKullanici: n } : { sahipRol: await rolId(c, BT[0]!) }), nesneTuru: 'Destek Talebi', nesneKimligi: talep });
+  return true;
+}
+
 export async function destekSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
   for (const t of (await db.query(`SELECT kimlik, talep_no, seviye, yanit_son, yanit_zamani, cozum_son, gecici_cozum_son, gecici_cozum_zamani, durum, guvenlik, kritik_surec, hizmet FROM destek_talebi WHERE durum IN ('Açık', 'Yanıtlandı')`)).rows) {
@@ -142,6 +150,8 @@ export function destekYollari(s: FastifyInstance, b: Baglam) {
       if (atanan) await kartAc(c, { tur: 'Destek Talebi', kategori: 'gorev', baslik, ozet: g.belirti.trim().slice(0, 200), oncelik: seviye === 'D1' ? 'Kritik' : 'Yüksek', sahipKullanici: atanan, nesneTuru: 'Destek Talebi', nesneKimligi: t.kimlik });
       else await kartAc(c, { tur: 'Destek Talebi', kategori: 'gorev', baslik, ozet: g.belirti.trim().slice(0, 200), oncelik: seviye === 'D1' ? 'Kritik' : seviye === 'D2' ? 'Yüksek' : 'Normal', sahipRol: await rolId(c, BT[0]!), nesneTuru: 'Destek Talebi', nesneKimligi: t.kimlik });
       if (seviye === 'D1') { const al: string[] = []; for (const r of BT) al.push(...await rolSahipleri(c, await rolId(c, r))); await bildir(c, { olay: `destek-d1:${t.kimlik}`, kullanicilar: [...new Set(al)], baslik: `D1 Destek Talebi: ${no}`, ozet: g.belirti.trim().slice(0, 200), oncelik: 'Kritik', sms: true, acil: true }); }
+      // YG-279: mesai dışında D1 uygulama hatası nöbetçi BT'ye görev olarak düşer; nöbetçi yoksa BT ve Firma Yönetimi Direktörüne.
+      if (seviye === 'D1' && tur === 'Hata') await btNobetGorevi(c, t.kimlik, no, g.belirti.trim(), simdi);
       await c.query('COMMIT');
       return { kimlik: t.kimlik, talepNo: no, seviye };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }

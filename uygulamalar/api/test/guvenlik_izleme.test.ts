@@ -51,4 +51,26 @@ describe('acil erişim ve destek kaydı (YG-1190, YG-1188)', () => {
     expect((await o.ist('POST', '/api/guvenlik/destek-erisim', await o.gir('oy'), { tur: 'Ekran Paylaşımı', kullanici: o.K.ds, kapsam: 'K' })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/guvenlik/destek-erisim', bds, { tur: 'Ekran Paylaşımı', kullanici: o.K.ds, kapsam: 'Hata inceleme' })).statusCode).toBe(200);
   });
+  it('anahtar iptali, süreli bağlantı sınırlaması ve kayıt dondurma uygulanır, karar veren ve gerekçe kaydedilir (T-YG1193)', async () => {
+    const al = (await o.sup.query(`INSERT INTO guvenlik_alarmi (alarm_no, kural_kod, onem, etkilenen, olay_sayisi, beklenen_eylem, anahtar) VALUES ('GA-T-1193','YETKISIZ_ERISIM','Yüksek','x',5,'İnceleyiniz','t-1193') RETURNING kimlik`)).rows[0].kimlik;
+    const btm = await o.gir('btm'); const u = `/api/guvenlik/alarm/${al}/tedbir`;
+    const h = (await o.sup.query(`INSERT INTO hizmet_hesabi (hesap_adi, saglayici, kisi, kapsam, cok_faktorlu, destek_yontemi, sozlesme_bitis, kaydeden_ref, durum) VALUES ('T-1193 Hesap','Sağlayıcı','Destek',ARRAY['Uygulama'],true,'Yerinde','2031-01-01',$1,'Aktif') RETURNING kimlik`, [o.K.btd])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO dis_erisim_izni (talep_eden_ref, hesap_ref, olay_turu, olay_ref, gerekce, veri, baslangic, bitis, durum) VALUES ($1,$2,'Problem',gen_random_uuid(),'G','Test Verisi',now(),now() + interval '1 day','Aktif')`, [o.K.btm, h]);
+    expect((await o.ist('POST', u, btm, { tur: 'Anahtar İptali', hedef: 'Yok', gerekce: 'G' })).statusCode).toBe(400);
+    expect((await o.ist('POST', u, btm, { tur: 'Anahtar İptali', hedef: 'T-1193 Hesap', gerekce: 'Sızma şüphesi' })).json()).toEqual({ uygulandi: true });
+    expect((await o.sup.query(`SELECT h.durum, (SELECT durum FROM dis_erisim_izni WHERE hesap_ref = h.kimlik) izin FROM hizmet_hesabi h WHERE kimlik = $1`, [h])).rows[0]).toEqual({ durum: 'Onayda', izin: 'İptal' });
+    expect((await o.ist('POST', u, btm, { tur: 'Bağlantı Sınırlama', hedef: 'adres', gerekce: 'G' })).statusCode).toBe(400);
+    expect((await o.ist('POST', u, btm, { tur: 'Bağlantı Sınırlama', hedef: '127.0.0.1', sure: 2, gerekce: 'G' })).statusCode).toBe(400);
+    expect((await o.ist('POST', u, btm, { tur: 'Bağlantı Sınırlama', hedef: '10.9.9.9', sure: 2, gerekce: 'Hızlı deneme' })).statusCode).toBe(200);
+    const giris = () => o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: { 'x-yatonet': '1' }, remoteAddress: '10.9.9.9', payload: { kimlik: 'x@y.z', parola: 'p' } });
+    expect((await giris()).json().hata).toMatch(/sınırlandırılmıştır/);
+    await o.sup.query(`UPDATE guvenlik_tedbiri SET bitis = now() - interval '1 minute' WHERE tur = 'Bağlantı Sınırlama'`);
+    expect((await giris()).json().hata ?? '').not.toMatch(/sınırlandırılmıştır/);
+    expect((await o.ist('POST', u, btm, { tur: 'Kayıt Dondurma', hedef: 'YOK-1', gerekce: 'G' })).statusCode).toBe(400);
+    expect((await o.ist('POST', u, btm, { tur: 'Kayıt Dondurma', hedef: o.K.oy, gerekce: 'Delil koruma' })).statusCode).toBe(200);
+    const k = (await o.sup.query(`SELECT kimlik, gerekce_turu, kapsam_konu, karar_sahibi_ref FROM hukuki_koruma WHERE kullanici_ref = $1`, [o.K.oy])).rows[0];
+    expect(k).toMatchObject({ gerekce_turu: 'Soruşturma', kapsam_konu: 'Güvenlik alarmı GA-T-1193: Delil koruma', karar_sahibi_ref: o.K.btm });
+    expect((await o.kart('Güvenlik Kaynaklı Hukuki Koruma', k.kimlik)).durum).toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT tur, karar_veren_ref, uygulandi FROM guvenlik_tedbiri WHERE alarm_ref = $1 ORDER BY zaman`, [al])).rows.map((x) => [x.tur, x.karar_veren_ref === o.K.btm, x.uygulandi])).toEqual([['Anahtar İptali', true, true], ['Bağlantı Sınırlama', true, true], ['Kayıt Dondurma', true, true]]);
+  });
 });

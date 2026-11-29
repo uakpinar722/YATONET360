@@ -59,6 +59,14 @@ export async function imhaHazirlikGorevi(db: Pool, simdi = new Date()): Promise<
   return true;
 }
 
+/** YG-1193: güvenlik tedbiri olarak kayıt dondurma; kayıt hukuki korumaya alınır (imha listesinden çıkar), Hukuk ve Uyum Direktörü 30 gün içinde gözden geçirir. */
+export async function kayitDondur(c: Db, g: { dosya?: string | null; kullanici?: string | null; konu: string; karar: string }): Promise<string> {
+  const r = (await c.query(`INSERT INTO hukuki_koruma (gerekce_turu, kapsam_konu, dosya_ref, kullanici_ref, karar_sahibi_ref, gozden_gecirme_tarihi, kaldirma_kosulu) VALUES ('Soruşturma',$1,$2,$3,$4,(now() AT TIME ZONE 'Europe/Istanbul')::date + 30,'Güvenlik incelemesinin kapanması') RETURNING kimlik`, [g.konu, g.dosya ?? null, g.kullanici ?? null, g.karar])).rows[0].kimlik as string;
+  await c.query(`UPDATE imha_kalemi k SET durum = 'Çıkarıldı', cikarma_gerekcesi = 'Hukuki koruma' FROM imha_listesi l WHERE l.kimlik = k.liste_ref AND l.durum <> 'Uygulandı' AND k.durum = 'Listede' AND k.nesne_kimligi IN ($1, $2)`, [g.dosya ?? '', g.kullanici ?? '']);
+  await kartAc(c, { tur: 'Güvenlik Kaynaklı Hukuki Koruma', kategori: 'gorev', baslik: 'Kayıt Dondurma · Gözden Geçirme', ozet: g.konu.slice(0, 300), sahipRol: await rolId(c, HUD), sonZaman: new Date(Date.now() + 30 * 86_400_000), nesneTuru: 'Hukuki Koruma', nesneKimligi: r });
+  return r;
+}
+
 export async function imhaListesiUret(db: Pool, simdi = new Date()): Promise<string | null> {
   const ay = simdi.getUTCMonth(); if (ay !== 0 && ay !== 6) return null;
   const yil = simdi.getUTCFullYear(); const donem = ay === 0 ? 'Ocak' : 'Temmuz';

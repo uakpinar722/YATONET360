@@ -46,7 +46,10 @@ export async function nobetKapsamaBosluklari(db: Db, donem: string, vardiyalar: 
   return bos;
 }
 
-export async function nobetci(db: Db, katman: 'Dosya Sorumlusu' | 'Teknik Uzman' | 'Yönetici', zaman = new Date(), brans: string | null = null): Promise<string | null> {
+/** YG-279: BT katmanı D1 uygulama hataları içindir; nöbet saatleri kapsama zorunluluğu (YG-240) üç operasyon katmanında aranır. */
+export const NOBET_KATMANLARI = ['Dosya Sorumlusu', 'Teknik Uzman', 'Yönetici', 'BT'];
+
+export async function nobetci(db: Db, katman: 'Dosya Sorumlusu' | 'Teknik Uzman' | 'Yönetici' | 'BT', zaman = new Date(), brans: string | null = null): Promise<string | null> {
   // YG-241: branş verilirse o branşta nöbet tutan öne alınır; yoksa yürürlükteki nöbetçi.
   return (await db.query(`SELECT v.kullanici_ref FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = $1 AND v.baslangic <= $2 AND v.bitis > $2 ORDER BY (v.brans = $3::text) IS TRUE DESC, v.baslangic DESC LIMIT 1`, [katman, zaman, brans])).rows[0]?.kullanici_ref ?? null;
 }
@@ -210,7 +213,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-244: çizelgeyi Operasyon Müdür Yardımcısı hazırlar, Operasyon Müdürü onaylar; en az 10 gün önce yayımlanır, ay başına tek yürürlükte.
   // YG-241: adaylar katmanın rol sahipleridir; Yönetici katmanı Operasyon ve Teknik müdürlüklerinin müdür yardımcıları ve yöneticileridir.
-  const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'Yönetici': ['Operasyon Müdür Yardımcısı', 'Teknik Müdür Yardımcısı', 'Operasyon Yöneticisi', 'Teknik Yönetici'] };
+  const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'Yönetici': ['Operasyon Müdür Yardımcısı', 'Teknik Müdür Yardımcısı', 'Operasyon Yöneticisi', 'Teknik Yönetici'], 'BT': ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü'] }; // YG-279
   const katmanAdaylari = async () => (await b.db.query(`SELECT u.kimlik, u.ad_soyad, array_agg(DISTINCT k.katman) katmanlar FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref JOIN jsonb_each($1::jsonb) k(katman, roller) ON r.rol_adi IN (SELECT jsonb_array_elements_text(k.roller)) WHERE u.kullanici_grubu = 'LGM İç Rolü' GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad`, [JSON.stringify(KATMAN_ROL)])).rows as { kimlik: string; ad_soyad: string; katmanlar: string[] }[];
   s.get('/nobet/adaylar', { preHandler: izinGerekli(b, 'nobet.hazirla') }, async () => katmanAdaylari());
   // YG-244, YG-1587: teknik taraf (branş nöbeti Teknik Uzman, teknik yönetici nöbeti Teknik Yönetici/Teknik Müdür Yardımcısı) Teknik Müdür Yardımcısınca (veya Teknik Müdürce) hazırlanır;
@@ -271,7 +274,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const hafta = (d: Date) => { const t = new Date(d.getTime() + 3 * 3_600_000); return Math.floor((Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) / 86_400_000 + 3) / 7); };
     const havuz = new Map<string, number>(); for (const a of await katmanAdaylari()) for (const kt of a.katmanlar as string[]) havuz.set(kt, (havuz.get(kt) ?? 0) + 1);
     const tekrar: string[] = [];
-    for (const kt of ['Dosya Sorumlusu', 'Teknik Uzman', 'Yönetici']) {
+    for (const kt of NOBET_KATMANLARI) {
       if ((havuz.get(kt) ?? 0) < 2) continue;
       const hk = new Map<number, Set<string>>(); for (const x of v.filter((z) => z.katman === kt)) { const w = hafta(new Date(x.baslangic)); hk.set(w, (hk.get(w) ?? new Set()).add(x.ad_soyad)); }
       for (const [w, s] of hk) { const s2 = hk.get(w + 1); if (s.size === 1 && s2?.size === 1 && [...s][0] === [...s2][0]) tekrar.push(`${kt}: ${[...s][0]}`); }
@@ -290,7 +293,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const ilkGun = new Date(`${g.donem}-01T00:00:00+03:00`);
     if (!g.degisiklik && ilkGun.getTime() - Date.now() < 10 * 86_400_000) return y.code(409).send({ hata: 'Çizelge dönem başından en az 10 gün önce yayımlanır; değişiklik olarak gönderiniz.' });
     for (const v of g.vardiyalar) {
-      if (!['Dosya Sorumlusu', 'Teknik Uzman', 'Yönetici'].includes(v.katman ?? '') || !v.kullanici || !v.baslangic || !v.bitis || new Date(v.bitis) <= new Date(v.baslangic)) return y.code(400).send({ hata: 'Vardiya katman, kişi ve zaman içermelidir.' });
+      if (!NOBET_KATMANLARI.includes(v.katman ?? '') || !v.kullanici || !v.baslangic || !v.bitis || new Date(v.bitis) <= new Date(v.baslangic)) return y.code(400).send({ hata: 'Vardiya katman, kişi ve zaman içermelidir.' });
     }
     { const ad = new Map((await katmanAdaylari()).map((x) => [x.kimlik, x.katmanlar])); const u = g.vardiyalar.find((v) => !ad.get(v.kullanici!)?.includes(v.katman!)); if (u) return y.code(400).send({ hata: `${u.katman} katmanına bu katmanın rolünü taşıyan personel yazılır.` }); }
     { const e3 = await (await import('./ik.js')).ek3Engeli(b.db, g.vardiyalar.map((v) => v.kullanici!), Number(g.donem!.slice(0, 4))); if (e3) return y.code(409).send({ hata: e3 }); } // Yönetmelik 4.1

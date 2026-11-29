@@ -210,6 +210,20 @@ describe('yediemin onayı (YG-104)', () => {
     expect(await yedieminMi(o.db, d.kimlik)).toEqual({ yediemin: 'LGM', kurulus: null });
     expect((await o.ist('GET', u, ds)).json().talepler[0].durum).toBe('Onaylandı');
   });
+  it('yetkili makam işlemi kaydedilir; açık iş emrinin firmasına BLD-83, Hukuk ve Uyum Direktörüne değerlendirme görevi (T-BLD83)', async () => {
+    const d = await o.dosyaAc(); const opm = await o.gir('opm'); const u = `/api/dosya/${d.kimlik}/yetkili-makam-islemi`;
+    await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    await o.sup.query(`UPDATE kullanici_hesabi SET cep_telefonu = '+905550000083' WHERE kimlik = $1`, [o.K.ds]);
+    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-B83','Firma B83','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO kurulus_kullanici (kurulus_ref, kullanici_ref) VALUES ($1,$2)`, [f, o.K.bim]);
+    await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'M','K','Aktif',$4)`, [`${d.dosyaNo}-ON83`, d.kimlik, f, o.K.ds]);
+    expect((await o.ist('POST', u, opm, { makam: 'İcra Dairesi', tarih: '2030-01-02' })).statusCode).toBe(400);
+    const r = await o.ist('POST', u, opm, { makam: 'İcra Dairesi', islem: 'Haciz', tarih: '2030-01-02' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().bildirilenFirma).toBe(1);
+    const bl = (await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE 'bld83:%'`, [o.K.bim])).rows;
+    expect(bl).toHaveLength(1); expect(bl[0].ozet).toContain(d.dosyaNo); expect(bl[0].ozet).toContain('+905550000083'); expect(bl[0].ozet).toContain('Yedieminlik');
+    expect((await o.kart('Yetkili Makam İşlemi Değerlendirme', r.json().kimlik)).durum).toBe('Bekliyor');
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/yediemin`, opm)).json().makamIslemleri[0]).toMatchObject({ makam: 'İcra Dairesi', islem: 'Haciz', islem_tarihi: '2030-01-02' });
+  });
 });
 
 describe('mirasçıya ilk mesajda KVKK-01 bağlantısı (YG-1477, K-241)', () => {

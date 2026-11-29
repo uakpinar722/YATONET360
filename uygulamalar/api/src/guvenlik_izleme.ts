@@ -1,7 +1,10 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { isIP } from 'node:net';
 import type { Pool } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
+import { kayitDondur } from './kvkk.js';
+import { hizmetAnahtariIptal } from './surum_hizmet.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -13,6 +16,8 @@ const BTM = 'Bilgi İşlem Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma
 const GOREN = [BTM, BTD, 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi İşlem Destek Sorumlusu']; const KARAR = [BTM, BTD];
 const ONEM = ['Düşük', 'Orta', 'Yüksek', 'Kritik'];
 /** YG-1192: ayrıcalıklı hesapta önem bir kademe yükselir. */
+/** YG-1193: süreli bağlantı sınırlaması altındaki adres. */
+export const adresSinirli = async (db: Pool, adres: string) => Boolean((await db.query(`SELECT 1 FROM guvenlik_tedbiri WHERE tur = 'Bağlantı Sınırlama' AND hedef = $1 AND bitis > now() LIMIT 1`, [adres])).rowCount);
 export const onemHesapla = (taban: string, ayricalikli: boolean) => ONEM[Math.min(ONEM.indexOf(taban) + (ayricalikli ? 1 : 0), ONEM.length - 1)]!;
 
 type Bulgu = { etken: string; n: number; ayricalikli: boolean };
@@ -81,22 +86,32 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
   // YG-1193: oturum sonlandırma ve erişim askısı uygulanır; altyapı tedbirleri karar kaydı olarak tutulur.
   const TEDBIR = ['Oturum Sonlandırma', 'Erişim Askıya Alma', 'Anahtar İptali', 'Bağlantı Sınırlama', 'Kayıt Dondurma'];
   s.post('/guvenlik/alarm/:id/tedbir', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; hedef?: string; gerekce?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; hedef?: string; gerekce?: string; sure?: number };
     if (!UUID.test(id) || !(await var_(o.kullanici, KARAR))) return yok(y);
     if (!TEDBIR.includes(g.tur ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Tedbir türü ve gerekçe zorunludur.' });
-    const hesapli = TEDBIR.indexOf(g.tur!) < 2;
-    if (hesapli && (!g.hedef || g.hedef === o.kullanici || !(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1`, [g.hedef])).rowCount)) return y.code(400).send({ hata: 'Hedef kullanıcı geçersizdir.' });
-    if (!(await b.db.query(`SELECT 1 FROM guvenlik_alarmi WHERE kimlik = $1`, [id])).rowCount) return yok(y);
+    const hesapli = TEDBIR.indexOf(g.tur!) < 2; const hedef = g.hedef?.trim() ?? '';
+    if (hesapli && (!hedef || hedef === o.kullanici || !(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1`, [hedef])).rowCount)) return y.code(400).send({ hata: 'Hedef kullanıcı geçersizdir.' });
+    // YG-1193: anahtar iptalinde hedef hizmet hesabı adı, bağlantı sınırlamada adres ve süre (saat), kayıt dondurmada dosya numarası veya kullanıcı kimliği.
+    const saat = Number(g.sure ?? 24);
+    if (g.tur === 'Anahtar İptali' && !(await b.db.query(`SELECT 1 FROM hizmet_hesabi WHERE hesap_adi = $1`, [hedef])).rowCount) return y.code(400).send({ hata: 'Hizmet hesabı bulunamadı.' });
+    if (g.tur === 'Bağlantı Sınırlama' && (!isIP(hedef) || !Number.isInteger(saat) || saat < 1 || saat > 720)) return y.code(400).send({ hata: 'Geçerli bir adres ve 1–720 saat arası süre giriniz.' });
+    if (g.tur === 'Bağlantı Sınırlama' && hedef === i.ip) return y.code(400).send({ hata: 'Kendi bağlantınızı sınırlayamazsınız.' });
+    const dondur = g.tur === 'Kayıt Dondurma' ? (await b.db.query(`SELECT d.kimlik::text dosya, NULL kullanici FROM dosya d WHERE d.dosya_no = $1 UNION ALL SELECT NULL, h.kimlik FROM kullanici_hesabi h WHERE h.kimlik = $1 LIMIT 1`, [hedef])).rows[0] as { dosya: string | null; kullanici: string | null } | undefined : undefined;
+    if (g.tur === 'Kayıt Dondurma' && !dondur) return y.code(400).send({ hata: 'Dondurulacak dosya numarasını veya kullanıcı kimliğini giriniz.' });
+    const alarm = (await b.db.query(`SELECT alarm_no FROM guvenlik_alarmi WHERE kimlik = $1`, [id])).rows[0]; if (!alarm) return yok(y);
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      if (g.tur === 'Erişim Askıya Alma') await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Askıda' WHERE kimlik = $1`, [g.hedef]);
-      if (hesapli) await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [g.hedef]);
-      await c.query(`INSERT INTO guvenlik_tedbiri (alarm_ref, tur, hedef, gerekce, karar_veren_ref, uygulandi) VALUES ($1,$2,$3,$4,$5,$6)`, [id, g.tur, g.hedef ?? null, g.gerekce.trim(), o.kullanici, hesapli]);
+      if (g.tur === 'Erişim Askıya Alma') await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Askıda' WHERE kimlik = $1`, [hedef]);
+      if (hesapli) await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [hedef]);
+      if (g.tur === 'Anahtar İptali') await hizmetAnahtariIptal(c, hedef);
+      if (g.tur === 'Bağlantı Sınırlama') await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kaynak_adres = $1 AND bitis_zamani IS NULL`, [hedef]);
+      if (dondur) await kayitDondur(c, { ...dondur, konu: `Güvenlik alarmı ${alarm.alarm_no}: ${g.gerekce.trim()}`, karar: o.kullanici });
+      await c.query(`INSERT INTO guvenlik_tedbiri (alarm_ref, tur, hedef, gerekce, karar_veren_ref, uygulandi, bitis) VALUES ($1,$2,$3,$4,$5,true,$6)`, [id, g.tur, hedef || null, g.gerekce.trim(), o.kullanici, g.tur === 'Bağlantı Sınırlama' ? new Date(Date.now() + saat * 3_600_000) : null]);
       await c.query(`UPDATE guvenlik_alarmi SET durum = 'Sınırlandı', sinirlama_zamani = coalesce(sinirlama_zamani, now()) WHERE kimlik = $1 AND durum <> 'Kapalı'`, [id]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Güvenlik Tedbiri', nesneTuru: 'Güvenlik Alarmı', nesneKimligi: id, yeni: { tur: g.tur, hedef: g.hedef }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      return { uygulandi: hesapli };
+      return { uygulandi: true };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 
