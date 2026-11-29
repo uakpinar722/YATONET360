@@ -110,6 +110,19 @@ function YanHaklar({ l }: { l: Pers[] }) {
   </details>;
 }
 
+/** YG-936: dış sertifika kaydı (geçerlilik süresiyle). */
+function DisSertifika({ l }: { l: Pers[] }) {
+  const [f, setF] = useState({ personel: '', ad: '', veren: '', tarih: '', gecerlilik: '' }); const [m, setM] = useState('');
+  return <details><summary>Dış Sertifika Kaydı</summary>{m && <div className="not" role="status">{m}</div>}<div className="ozet">
+    <label htmlFor="ds-p">Personel</label><select id="ds-p" value={f.personel} onChange={(e) => setF({ ...f, personel: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
+    <label htmlFor="ds-a">Sertifika Adı</label><input id="ds-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
+    <label htmlFor="ds-v">Veren Kurum</label><input id="ds-v" value={f.veren} onChange={(e) => setF({ ...f, veren: e.target.value })} />
+    <label htmlFor="ds-t">Tarih</label><input id="ds-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
+    <label htmlFor="ds-g">Geçerlilik Sonu</label><input id="ds-g" type="date" value={f.gecerlilik} onChange={(e) => setF({ ...f, gecerlilik: e.target.value })} />
+    <button className="btn2" disabled={!f.personel || !f.ad.trim() || !f.veren.trim() || !f.tarih} onClick={() => void istek('/akademi/sertifika', { ...f, gecerlilik: f.gecerlilik || undefined }).then(() => { setM('Sertifika kaydedildi.'); setF({ personel: '', ad: '', veren: '', tarih: '', gecerlilik: '' }); }).catch((e) => setM(e.message))}>Kaydet</button>
+  </div></details>;
+}
+
 /** YG-1003: iç hesap İK işe giriş kaydından açılır; görev rolü Erişim Talebiyle onaya gider. */
 function IseGiris() {
   const [roller, setRoller] = useState<{ kimlik: string; rol_adi: string }[]>([]); const [f, setF] = useState({ adSoyad: '', eposta: '', telefon: '', rol: '', iseGiris: '' }); const [m, setM] = useState('');
@@ -140,6 +153,7 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
     {yt.tid && <><div className="bolum">Günlük Harcırah</div><label htmlFor="hr-t">Günlük Tutar (EUR)</label><input required id="hr-t" inputMode="decimal" value={par} onChange={(e) => setPar(e.target.value)} /><button className="btn2" disabled={!par} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'harcirah_gunluk_eur', deger: Number(par.replace(',', '.')) }).then(() => ({ uyari: 'Tutar kaydedildi.' })))}>Kaydet</button></>}
     {yt.ik && <>
       <IseGiris />
+      <DisSertifika l={l} />
       <IzinKontrol />
       <PersonelAkademi />
       <EgitimPlani />

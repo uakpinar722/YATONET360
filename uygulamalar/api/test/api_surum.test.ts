@@ -41,3 +41,12 @@ describe('sürümlü API ve entegrasyon anahtarı (YG-1301, YG-1302, YG-1303)', 
     expect(v.surumler[0]).toMatchObject({ surum: 1, kapanis_tarihi: uzak, hazirlik_suresi_gun: 90 });
   });
 });
+
+describe('sistem alanları (YG-1380)', () => {
+  it('her tablo birincil anahtar ve zaman damgası taşır; yeni tablo bu kurala uymalıdır (T-YG1380)', async () => {
+    const eksik = (await o.sup.query(`SELECT t.table_name FROM information_schema.tables t WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE'
+      AND (NOT EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = t.table_name AND c.data_type LIKE 'timestamp%')
+        OR NOT EXISTS (SELECT 1 FROM information_schema.table_constraints k WHERE k.table_schema = 'public' AND k.table_name = t.table_name AND k.constraint_type = 'PRIMARY KEY'))`)).rows.map((r) => r.table_name);
+    expect(eksik).toEqual([]);
+  });
+});

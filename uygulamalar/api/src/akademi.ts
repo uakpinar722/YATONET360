@@ -57,6 +57,25 @@ kapanisKaydet(KARAR, async (c, k, karar) => {
   }
 });
 
+/** YG-936: kişinin sertifika kayıtları — Akademi ders tamamlamaları, simülasyon (eğitim senaryosu) başarıları ve İK'nın girdiği dış sertifikalar. */
+export async function sertifikalar(db: Pool | PoolClient, kisi: string) {
+  return (await db.query(`SELECT 'LGM Akademi' veren, 'Ders' tur, d.ad, b.beyan_zamani::date::text tarih, NULL::text gecerlilik_bitis FROM akademi_beyan b JOIN akademi_ders d ON d.kimlik = b.ders_ref WHERE b.personel_ref = $1
+      UNION ALL SELECT 'LGM Akademi', 'Simülasyon', 'Simülasyon: ' || e.senaryo_kod || ' (' || e.puan || '/' || e.azami || ')', e.zaman::date::text, NULL FROM egitim_basarisi e JOIN kullanici_hesabi h ON lower(h.e_posta) = lower(e.eposta) WHERE h.kimlik = $1
+      UNION ALL SELECT s.veren, 'Dış Sertifika', s.ad, s.tarih::text, s.gecerlilik_bitis::text FROM personel_sertifikasi s WHERE s.personel_ref = $1
+      ORDER BY 4 DESC`, [kisi])).rows as { veren: string; tur: string; ad: string; tarih: string; gecerlilik_bitis: string | null }[];
+}
+
+/** YG-936: dış sertifikanın geçerliliği bitmeden 30 gün önce kişiye ve İnsan Kaynaklarına bir kez hatırlatma. */
+export async function sertifikaSureIsle(db: Pool, simdi = new Date()): Promise<number> {
+  const bugun = new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(0, 10); let n = 0;
+  for (const s of (await db.query(`SELECT s.kimlik, s.personel_ref, s.ad, s.gecerlilik_bitis::text bitis, h.ad_soyad FROM personel_sertifikasi s JOIN kullanici_hesabi h ON h.kimlik = s.personel_ref WHERE s.gecerlilik_bitis BETWEEN $1::date AND $1::date + 30 AND h.hesap_durumu = 'Aktif'`, [bugun])).rows) {
+    if (!(await birKez(db, 'sertifika_sure', s.kimlik))) continue;
+    const ik: string[] = []; for (const r of IK) ik.push(...await rolSahipleri(db, await rolId(db, r)));
+    await bildir(db, { olay: `sertifika-sure:${s.kimlik}`, kullanicilar: [...new Set([s.personel_ref, ...ik])], baslik: `Sertifika Süresi Doluyor: ${s.ad}`, ozet: `${s.ad_soyad} · ${s.ad} · ${s.bitis.split('-').reverse().join('.')}`, oncelik: 'Yüksek' }); n++;
+  }
+  return n;
+}
+
 export function akademiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -64,6 +83,24 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
   const ikMi = async (k: string) => (await roller(k)).some((r) => IK.includes(r));
 
   // YG-937, YG-938, YG-943: ders listesi kişinin rolüne göre; katılım personel beyanıyla, imza alınmaz.
+  // YG-936: sertifika kayıtları; kişi kendisininkini, İnsan Kaynakları herkesinkini görür ve dış sertifika girer.
+  s.get('/akademi/sertifikalar', oturumlu, async (i, y) => {
+    const o = i.oturum!; const kisi = String((i.query as { personel?: string }).personel ?? o.kullanici);
+    if (o.grup !== 'LGM İç Rolü' || (kisi !== o.kullanici && !(await ikMi(o.kullanici)))) return yok(y);
+    return sertifikalar(b.db, kisi);
+  });
+  s.post('/akademi/sertifika', oturumlu, async (i, y) => {
+    const o = i.oturum!; const g = (i.body ?? {}) as { personel?: string; ad?: string; veren?: string; tarih?: string; gecerlilik?: string; belge?: string };
+    if (!(await ikMi(o.kullanici))) return yok(y);
+    const tarihMi = (x?: string) => /^\d{4}-\d{2}-\d{2}$/.test(x ?? '');
+    if (!g.personel || !g.ad?.trim() || !g.veren?.trim() || !tarihMi(g.tarih) || (g.gecerlilik && (!tarihMi(g.gecerlilik) || g.gecerlilik < g.tarih!))) return y.code(400).send({ hata: 'Personel, sertifika adı, veren kurum ve tarih zorunludur; geçerlilik sonu tarihten önce olamaz.' });
+    if (!(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND kullanici_grubu = 'LGM İç Rolü'`, [g.personel])).rowCount) return y.code(400).send({ hata: 'Personel bulunamadı.' });
+    if (g.belge && !UUID.test(g.belge)) return y.code(400).send({ hata: 'Belge geçersizdir.' });
+    const r = (await b.db.query(`INSERT INTO personel_sertifikasi (personel_ref, ad, veren, tarih, gecerlilik_bitis, belge_ref, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.personel, g.ad.trim(), g.veren.trim(), g.tarih, g.gecerlilik || null, g.belge || null, o.kullanici])).rows[0];
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Personel Sertifikası', nesneTuru: 'Personel', nesneKimligi: g.personel, yeni: { ad: g.ad.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { kimlik: r.kimlik };
+  });
+
   s.get('/akademi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const r = await roller(o.kullanici); const ik = r.some((x) => IK.includes(x));

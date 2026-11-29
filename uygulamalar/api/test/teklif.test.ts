@@ -527,7 +527,7 @@ describe('görsel kanıtın iş kalemi bağı (YG-381)', () => {
     const k1 = (await o.sup.query(`SELECT kimlik FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no LIMIT 1`, [t.kimlik])).rows[0].kimlik;
     const k2 = (await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi SELECT (jsonb_populate_record(NULL::fiyat_teklifi_kalemi, to_jsonb(k) || jsonb_build_object('kimlik', gen_random_uuid(), 'sira_no', k.sira_no + 100))).* FROM fiyat_teklifi_kalemi k WHERE kimlik = $1 RETURNING kimlik`, [k1])).rows[0].kimlik;
     const liste = (await o.ist('GET', `/api/dosya/${d.kimlik}/is-kalemleri`, c)).json(); expect(liste.map((x: { kimlik: string }) => x.kimlik)).toEqual(expect.arrayContaining([k1, k2]));
-    const bel = await o.belge(d.kimlik, 'ds', `Foto ${Math.random()}`);
+    const bel = await o.belge(d.kimlik, 'ds', `Foto ${Math.random()}`, 'jpg');
     const g = (x: object) => o.ist('POST', `/api/dosya/${d.kimlik}/gorsel`, c, { asama: 'Keşif', kalem: 'Genel – Baş', belge: bel, ...x });
     expect((await g({ isKalemi: '00000000-0000-0000-0000-000000000000' })).statusCode).toBe(400);
     const r = await g({ isKalemi: k1 }); expect(r.statusCode, r.body).toBe(200);
@@ -763,6 +763,9 @@ describe('bildirilen onarım süresi (YG-1457)', () => {
     await o.sup.query(`UPDATE fiyat_teklifi SET hazirlayan_ref = $2 WHERE kimlik = $1`, [t.kimlik, o.K.ts]);
     const rv = await o.ist('POST', `/api/teklif/${t.kimlik}/revizyon`, await o.gir('ts'), { neden: 'Kapsam düzeltmesi' }); expect(rv.statusCode, rv.body).toBe(200);
     expect((await o.sup.query(`SELECT bildirilen_sure_gun FROM fiyat_teklifi WHERE kimlik = $1`, [rv.json().kimlik])).rows[0].bildirilen_sure_gun).toBe(9);
+    // T-YG431: teklifin esası olan firma servis raporu ve katalog iş emri teklifte ve revizyonunda kayıtlıdır.
+    const es = async (k: string) => (await o.sup.query(`SELECT esas_is_emri_ref, r.dosya_ref = f.dosya_ref ayni FROM fiyat_teklifi f JOIN firma_teknik_raporu r ON r.kimlik = f.esas_firma_raporu_ref WHERE f.kimlik = $1`, [k])).rows[0];
+    expect(await es(t.kimlik)).toEqual({ esas_is_emri_ref: e.kimlik, ayni: true }); expect(await es(rv.json().kimlik)).toEqual({ esas_is_emri_ref: e.kimlik, ayni: true });
   });
 });
 

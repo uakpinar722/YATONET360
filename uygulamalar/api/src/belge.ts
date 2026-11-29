@@ -221,8 +221,11 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
           [ad.trim(), tur.trim(), sinif ?? 'Gizli', bagTuru, bagKimligi, kaynak, kaynakKisi?.trim() || null, belgeTarihi || null, o.kullanici])).rows[0];
       }
       const anahtar = sinif === 'Kritik' ? depo.yerlestirKritik(al.yol, al.ozet) : depo.yerlestir(al.yol, al.ozet); // DEP-1a
-      const r = (await c.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, degisiklik_gerekcesi, yukleyen_ref, durum) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, $11) RETURNING kimlik`,
-        [e.kimlik, no, dosya.trim(), uzanti, al.boyut, al.ozet, anahtar, karantina ? 'Bekliyor' : tarayici.ad, gerekce?.trim() || null, o.kullanici, karantina ? 'Karantina' : 'Taslak'])).rows[0];
+      // YG-1271: uygulama içi kamerayla çekilen fotoğrafta çekim zamanı sunucu saatiyle, konum cihazdan yazılır; sonradan değiştirilemez.
+      const kamera = q.kamera === '1' && ['jpg', 'jpeg', 'png', 'heic'].includes(uzanti);
+      const enlem = kamera && q.enlem !== undefined && Math.abs(Number(q.enlem)) <= 90 ? Number(q.enlem) : null; const boylam = kamera && q.boylam !== undefined && Math.abs(Number(q.boylam)) <= 180 ? Number(q.boylam) : null;
+      const r = (await c.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, degisiklik_gerekcesi, yukleyen_ref, durum, kamera_cekimi, cekim_zamani, cekim_enlem, cekim_boylam) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, $11, $12, CASE WHEN $12 THEN now() END, $13, $14) RETURNING kimlik`,
+        [e.kimlik, no, dosya.trim(), uzanti, al.boyut, al.ozet, anahtar, karantina ? 'Bekliyor' : tarayici.ad, gerekce?.trim() || null, o.kullanici, karantina ? 'Karantina' : 'Taslak', kamera, enlem, boylam])).rows[0];
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge Yüklendi', nesneTuru: 'belge', nesneKimligi: e.kimlik, yeni: { surum: no, ozet: al.ozet, boyut: al.boyut }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       // YG-156: onaydaki önceki sürümün onayı yeni içeriğe taşınmaz; düşer ve makama bildirilir. Yeni sürüm ayrıca onaya gönderilir.
       let onayDustu = false;

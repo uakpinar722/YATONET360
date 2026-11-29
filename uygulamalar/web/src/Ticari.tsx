@@ -29,7 +29,7 @@ import { PersonelEk } from './PersonelEk';
 import { PoliceListesi } from './FirmaPolice';
 import { PersonelKarne } from './PersonelKarne';
 import { GorevTanimim, MemnuniyetGorusme } from './Memnuniyet';
-import { Akademi, DenemeDegerlendirme, PeriyodikTakvimim } from './Akademi';
+import { Akademi, DenemeDegerlendirme, PeriyodikTakvimim, Sertifikalarim } from './Akademi';
 import { MusteriAnaKaydi } from './MusteriAnaKaydi';
 import { FaturaTakipFormu } from './FaturaTakipFormu';
 import { Guvenlik } from './Guvenlik';
@@ -1121,6 +1121,7 @@ export function IdariIslemler() {
       <MemnuniyetGorusme />
       <Akademi />
       <PeriyodikTakvimim />
+      <Sertifikalarim />
       <EgitimSenaryolari />
       <MusteriAnaKaydi />
       <DenemeDegerlendirme />

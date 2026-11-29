@@ -80,7 +80,7 @@ export async function ortamKur(vt: string, kadro: Record<string, string>): Promi
     },
     belge: async (id, k, ad = `B${Math.random()}`, uzanti = 'pdf') => {
       const icerik = uzanti === 'png' ? Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4ISeHFTEMLQkAkL9BAbKfPiIAAAAASUVORK5CYII=', 'base64'), Buffer.from(String(Math.random()))]) : uzanti === 'pdf' ? Buffer.from(`%PDF-1.4 ${Math.random()}`) : ['mp4', 'mov'].includes(uzanti) ? Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from(`ftypmp42${Math.random()}`)]) : Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(String(Math.random()))]);
-      const r = await s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=Foto&bagTuru=Dosya&bagKimligi=${id}&kaynak=${encodeURIComponent('Sistem')}&dosya=k.${uzanti}`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: await gir(k) }, payload: icerik });
+      const r = await s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=Foto&bagTuru=Dosya&bagKimligi=${id}&kaynak=${encodeURIComponent('Sistem')}&dosya=k.${uzanti}${['jpg', 'png', 'heic'].includes(uzanti) ? '&kamera=1' : ''}`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: await gir(k) }, payload: icerik });
       expect(r.statusCode, r.body).toBe(200);
       return r.json().belge as string;
     },

@@ -331,4 +331,19 @@ describe('mükerrer personel hesabı birleştirme (YG-1244)', () => {
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1`, [`ise-giris-davet:${k}`])).rows[0].metin).toContain('#davet=');
     expect((await o.ist('POST', '/api/ik/ise-giris', ikm, G)).statusCode).toBe(409);
   });
+  it('sertifika kayıtları: ders, simülasyon ve İK girişli dış sertifika; süre hatırlatması bir kez (T-YG936)', async () => {
+    const { sertifikaSureIsle } = await import('../src/akademi.js');
+    const ikm = await o.gir('ikm'); const ds = await o.gir('ds');
+    const bitis = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    expect((await o.ist('POST', '/api/akademi/sertifika', ds, { personel: o.K.ds, ad: 'X', veren: 'Y', tarih: '2030-01-01' })).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/akademi/sertifika', ikm, { personel: o.K.ds, ad: 'Temel İSG', veren: 'OSGB', tarih: '2030-01-01', gecerlilik: '2029-01-01' })).statusCode).toBe(400);
+    expect((await o.ist('POST', '/api/akademi/sertifika', ikm, { personel: o.K.ds, ad: 'Temel İSG', veren: 'OSGB', tarih: '2026-01-01', gecerlilik: bitis })).statusCode).toBe(200);
+    const em = (await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.ds])).rows[0].e_posta;
+    await o.sup.query(`INSERT INTO egitim_basarisi (eposta, senaryo_kod, puan, azami, sure_sn) VALUES ($1,'SNR-T',8,10,120) ON CONFLICT DO NOTHING`, [em]);
+    const l = (await o.ist('GET', '/api/akademi/sertifikalar', ds)).json() as { tur: string; ad: string }[];
+    expect(l.map((x) => x.tur)).toEqual(expect.arrayContaining(['Dış Sertifika', 'Simülasyon']));
+    expect((await o.ist('GET', `/api/akademi/sertifikalar?personel=${o.K.ikm}`, ds)).statusCode).toBe(404);
+    expect((await o.ist('GET', `/api/akademi/sertifikalar?personel=${o.K.ds}`, ikm)).statusCode).toBe(200);
+    expect(await sertifikaSureIsle(o.db)).toBe(1); expect(await sertifikaSureIsle(o.db)).toBe(0);
+  });
 });

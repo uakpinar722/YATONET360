@@ -1,0 +1,1 @@
+SELECT count(*) = 3 AS tamam, 'teklif esası alanları' AS ad FROM information_schema.columns WHERE table_name = 'fiyat_teklifi' AND column_name IN ('esas_is_emri_ref', 'esas_firma_raporu_ref', 'esas_teknik_rapor_ref');

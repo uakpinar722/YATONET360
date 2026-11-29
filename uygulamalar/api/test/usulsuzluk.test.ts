@@ -245,3 +245,21 @@ describe('iç usulsüzlük uyarıları (YG-768)', () => {
     expect(new Set(l.map((x) => x.sahip_rol_ref)).size).toBe(1);
   });
 });
+
+describe('ya olursa analizi (YG-940)', () => {
+  it('tahsilat gecikmesi ve oranı, hacim ve gider değişimi nakde; hacim kapasiteye yansır; kayıt değişmez (T-YG940)', async () => {
+    const { nakitSenaryosu, kapasiteSenaryosu } = await import('../src/nakit_karlilik.js');
+    const H = (g: number, f: number, gd: number) => ({ baslangic: '2030-01-07', giris: g, cikis: f + gd, firma: f, tedarik: 0, gider: gd, net: g - f - gd, kumulatif: 0 });
+    const temel = [H(1000, 300, 100), H(1000, 300, 100), H(0, 0, 100)];
+    const s = nakitSenaryosu(temel, { tahsilatGecikmeGun: 7, tahsilatOrani: 50, hacimDegisimi: 0, giderDegisimi: 100 });
+    expect(s.haftalar.map((x) => x.giris)).toEqual([0, 500, 500]); expect(s.haftalar.map((x) => x.gider)).toEqual([200, 200, 200]);
+    expect(s.haftalar.map((x) => x.kumulatif)).toEqual([-500, -500, -200]); expect(s.eksiHaftaSayisi).toBe(3); expect(s.enDusukKumulatif).toBe(-500);
+    const k = kapasiteSenaryosu({ ufukGun: 14, personel: [{ ad: 'A', rol: 'Dosya Sorumlusu', doluluk: 80 } as never], firmalar: [{ firma: 'Firma 1', doluluk: 60 } as never] }, 50);
+    expect(k.asanPersonel.map((x) => x.senaryoDoluluk)).toEqual([120]); expect(k.asanFirma).toEqual([]);
+    expect((await o.ist('POST', '/api/ya-olursa', await o.gir('ds'), {})).statusCode).toBe(404);
+    const tid = await o.gir('tid');
+    expect((await o.ist('POST', '/api/ya-olursa', tid, { tahsilatOrani: 150 })).statusCode).toBe(400);
+    const r = await o.ist('POST', '/api/ya-olursa', tid, { tahsilatGecikmeGun: 30, hacimDegisimi: 20 }); expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().nakit.haftalar).toHaveLength(13); expect(r.json().senaryo).toEqual({ tahsilatGecikmeGun: 30, tahsilatOrani: 100, hacimDegisimi: 20, giderDegisimi: 0 });
+  });
+});

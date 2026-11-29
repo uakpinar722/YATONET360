@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { parametre } from './teklif.js';
+import { kapasiteAnalizi } from './kapasite.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı'];
@@ -38,6 +39,28 @@ export async function nakitTahmini(db: Db, simdi = new Date()) {
   return haftalar;
 }
 
+export type Senaryo = { tahsilatGecikmeGun: number; tahsilatOrani: number; hacimDegisimi: number; giderDegisimi: number };
+type Hafta = Awaited<ReturnType<typeof nakitTahmini>>[number];
+/**
+ * YG-940: nakit akışı ve kapasite için "ya olursa" analizi. Temel 13 haftalık tahmine senaryo uygulanır: müşteri tahsilatı gecikme gününe göre kayar ve oranla azalır,
+ * iş hacmi değişimi tahsilat ile firma/tedarikçi ödemelerine, gider değişimi genel giderlere yansır; kapasitede personel ve firma doluluğu hacimle ölçeklenir.
+ * Analiz kayıt değiştirmez; sonuçlar yalnız ekranda gösterilir.
+ */
+export function nakitSenaryosu(haftalar: Hafta[], s: Senaryo) {
+  const kay = Math.round(s.tahsilatGecikmeGun / 7); const h = 1 + s.hacimDegisimi / 100; const g = 1 + s.giderDegisimi / 100; const o = s.tahsilatOrani / 100;
+  const yeni = haftalar.map((x) => ({ ...x, giris: 0, firma: R2(x.firma * h), tedarik: R2(x.tedarik * h), gider: R2(x.gider * g), cikis: 0, net: 0, kumulatif: 0 }));
+  haftalar.forEach((x, n) => { const m = n + kay; if (m < yeni.length) yeni[m]!.giris = R2(yeni[m]!.giris + x.giris * o * h); });
+  let k = 0; for (const x of yeni) { x.cikis = R2(x.firma + x.tedarik + x.gider); x.net = R2(x.giris - x.cikis); k = R2(k + x.net); x.kumulatif = k; }
+  const enDusuk = yeni.reduce((a, x) => (x.kumulatif < a.kumulatif ? x : a), yeni[0]!);
+  return { haftalar: yeni, enDusukHafta: enDusuk.baslangic, enDusukKumulatif: enDusuk.kumulatif, eksiHaftaSayisi: yeni.filter((x) => x.kumulatif < 0).length, temelSonKumulatif: haftalar.at(-1)?.kumulatif ?? 0, senaryoSonKumulatif: yeni.at(-1)?.kumulatif ?? 0 };
+}
+export function kapasiteSenaryosu(k: Awaited<ReturnType<typeof kapasiteAnalizi>>, hacimDegisimi: number) {
+  const h = 1 + hacimDegisimi / 100;
+  const personel = k.personel.map((p) => ({ ad: p.ad, rol: p.rol, doluluk: p.doluluk, senaryoDoluluk: p.doluluk === null ? null : Math.round(p.doluluk * h) }));
+  const firmalar = k.firmalar.map((f) => ({ firma: f.firma, doluluk: f.doluluk, senaryoDoluluk: f.doluluk === null ? null : Math.round(f.doluluk * h) }));
+  return { asanPersonel: personel.filter((p) => (p.senaryoDoluluk ?? 0) > 100), asanFirma: firmalar.filter((f) => (f.senaryoDoluluk ?? 0) > 100), personelSayisi: personel.length, firmaSayisi: firmalar.length };
+}
+
 /** YG-762: sigortacı bazında kârlılık; onaylı kalemlerin satışı ve maliyetiyle, son 12 ayda karara bağlanan teklifler. */
 export async function sigortaciKarlilik(db: Db, simdi = new Date()) {
   return (await db.query(
@@ -55,6 +78,14 @@ export function nakitKarlilikYollari(s: FastifyInstance, b: Baglam) {
   s.get('/nakit-tahmini', oturumlu, async (i, y) => ((await gorur(i.oturum!.kullanici)) ? { haftalar: await nakitTahmini(b.db), karlilik: await sigortaciKarlilik(b.db), giderPlani: (await b.db.query(`SELECT kimlik, kalem, tutar_eur, tekrar, ayin_gunu, tarih::text, baslangic::text, bitis::text FROM nakit_gider_plani WHERE aktif ORDER BY kalem`)).rows } : yok(y)));
   // Genel gider planını (kira, ücret, vergi, abonelik gibi) Muhasebe ve Finans Müdürü veya TİD girer; tutar EUR karşılığıdır.
   const planci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ['Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü']])).rowCount);
+  // YG-940: "ya olursa" analizi; kayıt değiştirmez. Tahsilat oranı %0–100, gecikme 0–180 gün, hacim ve gider değişimi %-90…+300.
+  s.post('/ya-olursa', oturumlu, async (i, y) => {
+    if (!(await gorur(i.oturum!.kullanici))) return yok(y);
+    const g = (i.body ?? {}) as Partial<Record<keyof Senaryo, number>>;
+    const s2: Senaryo = { tahsilatGecikmeGun: Number(g.tahsilatGecikmeGun ?? 0), tahsilatOrani: Number(g.tahsilatOrani ?? 100), hacimDegisimi: Number(g.hacimDegisimi ?? 0), giderDegisimi: Number(g.giderDegisimi ?? 0) };
+    if (!(s2.tahsilatGecikmeGun >= 0 && s2.tahsilatGecikmeGun <= 180 && s2.tahsilatOrani >= 0 && s2.tahsilatOrani <= 100 && s2.hacimDegisimi >= -90 && s2.hacimDegisimi <= 300 && s2.giderDegisimi >= -90 && s2.giderDegisimi <= 300)) return y.code(400).send({ hata: 'Senaryo değerleri izin verilen aralıkta olmalıdır.' });
+    return { senaryo: s2, nakit: nakitSenaryosu(await nakitTahmini(b.db), s2), kapasite: kapasiteSenaryosu(await kapasiteAnalizi(b.db, false), s2.hacimDegisimi) };
+  });
   s.post('/nakit-gider-plani', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await planci(o.kullanici))) return yok(y);
     const g = (i.body ?? {}) as { kalem?: string; tutar?: number; tekrar?: string; ayinGunu?: number; tarih?: string; baslangic?: string; bitis?: string };

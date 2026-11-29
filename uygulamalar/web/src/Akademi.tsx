@@ -29,6 +29,15 @@ export function Akademi() {
 }
 
 /** YG-936: personelin rolüne düşen periyodik iş takvimi; tarihli işler tarih sırasıyla, olaya bağlı işler ayrıca. */
+/** YG-936: sertifika kayıtları (Akademi dersleri, simülasyon başarıları, dış sertifikalar); İK dış sertifika girer. */
+export function Sertifikalarim() {
+  const [l, setL] = useState<{ veren: string; tur: string; ad: string; tarih: string; gecerlilik_bitis: string | null }[] | null>(null);
+  useEffect(() => { void istek<NonNullable<typeof l>>('/akademi/sertifikalar').then(setL).catch(() => setL(null)); }, []);
+  if (!l) return null;
+  const t = (x: string) => x.split('-').reverse().join('.');
+  return <details><summary>Sertifikalarım ({l.length})</summary>{l.length ? l.map((x, n) => <div className="soru" key={n}><span>{x.ad} · {x.tur} · {x.veren} · {t(x.tarih)}{x.gecerlilik_bitis ? ` · Geçerlilik: ${t(x.gecerlilik_bitis)}` : ''}</span></div>) : <div className="ozet bos">Kayıt bulunmamaktadır.</div>}</details>;
+}
+
 export function PeriyodikTakvimim() {
   const [l, setL] = useState<{ kimlik: string; ad: string; sahip_rol: string; periyot_turu: string; sonraki_tarih: string | null; aktif: boolean; sahibim: boolean }[] | null>(null);
   useEffect(() => { void istek<{ isler: NonNullable<typeof l> }>('/periyodik-isler').then((r) => setL(r.isler.filter((x) => x.sahibim && x.aktif))).catch(() => setL(null)); }, []);

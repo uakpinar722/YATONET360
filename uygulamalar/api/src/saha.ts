@@ -305,6 +305,10 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     }
     if (g.kalem === 'Bölge – Yakın Plan (Ölçekli)' && !g.olcek?.trim()) return y.code(400).send({ hata: 'Yakın planda ölçek referansı zorunludur.' });
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, id])).rowCount) return y.code(400).send({ hata: 'Fotoğrafı dosyaya yükleyip seçiniz.' });
+    // YG-1271: saha fotoğrafı yalnız uygulama içi kamerayla çekilmiş olur; galeriden yüklenen dosya kabul edilmez. Konum çekimden gelir.
+    const ck = (await b.db.query(`SELECT kamera_cekimi, cekim_enlem, cekim_boylam FROM belge_surum WHERE belge_ref = $1 ORDER BY surum_no DESC LIMIT 1`, [g.belge])).rows[0];
+    if (!ck?.kamera_cekimi) return y.code(409).send({ hata: 'Saha fotoğrafı uygulama içinden "Fotoğraf Çek" ile çekilmelidir; galeriden yüklenen dosya kabul edilmez.', islem: 'Fotoğraf Çek', hedef: 'gr-c' });
+    if (!g.konum && ck.cekim_enlem !== null) g.konum = `${Number(ck.cekim_enlem)}, ${Number(ck.cekim_boylam)}`;
     // YG-381: iş kalemi dosyanın teklifinden seçilir; aynı görsel başka iş kaleminin kanıtı olamaz.
     if (g.isKalemi) {
       if (!UUID.test(g.isKalemi) || !(await b.db.query(`SELECT 1 FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref WHERE k.kimlik = $1 AND f.dosya_ref = $2`, [g.isKalemi, id])).rowCount) return y.code(400).send({ hata: 'İş kalemi bu dosyanın teklifinden seçilir.' });

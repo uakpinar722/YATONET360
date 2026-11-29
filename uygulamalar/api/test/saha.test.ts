@@ -145,6 +145,12 @@ describe('görsel kanıt (YG-503, YG-1452)', () => {
     expect(r.statusCode).toBe(409); expect(r.json().eksik).toEqual(['Bölge – Geniş Plan · S1', 'Bölge – Yakın Plan (Ölçekli) · S1']);
     const bel = await o.belge(d.kimlik, 'tu', 'f2', 'jpg'); const g = (x: object) => o.ist('POST', `/api/dosya/${d.kimlik}/gorsel`, c, { asama: 'Keşif', belge: bel, bolge: 'S1', ...x });
     await g({ kalem: 'Bölge – Geniş Plan' }); await g({ kalem: 'Bölge – Yakın Plan (Ölçekli)', olcek: 'Cetvel' });
+    { // T-YG1271: galeriden yüklenen (kamera işareti olmayan) fotoğraf kabul edilmez; kamera çekiminin zamanı ve konumu değiştirilemez
+      const gal = await o.belge(d.kimlik, 'tu', 'galeri', 'pdf');
+      const r2 = await g({ kalem: 'Bölge – Geniş Plan', belge: gal }); expect(r2.statusCode).toBe(409); expect(r2.json().islem).toBe('Fotoğraf Çek');
+      expect((await o.sup.query(`SELECT kamera_cekimi, cekim_zamani IS NOT NULL z FROM belge_surum WHERE belge_ref = $1`, [bel])).rows[0]).toEqual({ kamera_cekimi: true, z: true });
+      await expect(o.sup.query(`UPDATE belge_surum SET cekim_zamani = now() - interval '1 day' WHERE belge_ref = $1`, [bel])).rejects.toThrow(/değiştirilemez/);
+    }
     expect((await o.ist('POST', `/api/kesif/${k}/tamamla`, c, TAMAM)).statusCode).toBe(200);
   });
 });
