@@ -148,6 +148,7 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
   for (const r of tsv('bildirim_katalog.tsv')) {
     await metin(r[0]!, 'tr', 'Bildirim', `${r[1]} · ${r[2]}`, r[4]); await metin(r[0]!, 'en', 'Bildirim', `${r[1]} · ${r[2]}`, r[5]);
     const dg = r[7]?.trim(); await c.query(`UPDATE sablon_metni SET dogan_gorev = $2 WHERE kod = $1 AND dil = 'tr'`, [r[0], dg && !/^[—-]$/.test(dg) ? dg : null]); // YG-1465: katalogdaki doğan görev
+    await c.query(`UPDATE sablon_metni SET yerlesim = $2 WHERE kod = $1`, [r[0], r[6]?.trim() || null]); // YG-692: matbu yerleşim
   }
   // YG-1545: Mevzuat Uyum Matrisi kuralları. YG-1551: dosyadan yalnız ilk kurulumda alınır; sonrası program içinden yönetilir, mevcut kural değiştirilmez.
   const OLAY: [RegExp, string][] = [[/İşe alım/, 'personel_kaydi'], [/Dalış/, 'is_emri_dalis'], [/Sıcak iş/, 'is_emri_sicak'], [/Liman sahasında/, 'is_emri_sicak'], [/ağa kabul/, 'firma_kabulu'], [/Sözleşme/, 'sozlesme'], [/[Ff]atura/, 'fatura'], [/Hizmet tamamlanması/, 'teslim']];

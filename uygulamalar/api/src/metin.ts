@@ -25,6 +25,23 @@ export function doldur(metin: string, alanlar: Record<string, string | string[]>
   });
 }
 
+/**
+ * YG-692, YG-1443, YG-1446: e-postada kapanış matbu blokları katalogdaki yerleşime göre ("sonda M6, M8, M9I") eklenir; M9 türevi (M9, M9I, M9A, M9F) duruma göre
+ * katalogdan gelir (D-070), "gövdede" yazan blok ve gövdede zaten teşekkür cümlesi varsa M9 tekrarlanmaz (B-073). Alanı doldurulamayan blok eksik gönderilmez, atlanır.
+ */
+export async function epostaKapanisi(db: Pool | PoolClient, kod: string, dil: Dil, govde: string, alanlar: Record<string, string>, haric: string[] = []): Promise<string> {
+  const y = (await db.query(`SELECT yerlesim FROM sablon_metni WHERE kod = $1 AND yerlesim IS NOT NULL ORDER BY surum DESC LIMIT 1`, [kod])).rows[0]?.yerlesim as string | undefined;
+  const son = y?.match(/sonda\s+([^.(;]*)/)?.[1] ?? '';
+  if (!son || /gövdede/.test(son)) return '';
+  const tesekkur = /teşekkür ederiz|thank you/i.test(govde);
+  const bloklar: string[] = [];
+  for (const m of son.match(/M\d+[A-Z]*/g) ?? []) {
+    if (haric.includes(m) || (m.startsWith('M9') && tesekkur)) continue;
+    try { bloklar.push(await metinGetir(db, m, dil, alanlar)); } catch { /* alanı eksik veya metni olmayan blok atlanır */ }
+  }
+  return bloklar.length ? `\n\n${bloklar.join('\n')}` : '';
+}
+
 /** YG-626: sabit metin onaylı kütüphaneden gelir; en güncel yürürlükteki sürüm kullanılır. */
 export async function metinGetir(db: Pool | PoolClient, kod: string, dil: Dil, alanlar: Record<string, string | string[]> = {}): Promise<string> {
   const { rows } = await db.query(`SELECT metin FROM sablon_metni WHERE kod = $1 AND dil = $2 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [kod, dil]);

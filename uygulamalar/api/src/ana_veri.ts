@@ -59,6 +59,45 @@ export function testKaydiSuphesi(g: { ad?: string | null; telefon?: string | nul
   return false;
 }
 
+/**
+ * YG-1288: ilk yüklemenin kaynak sütun → hedef alan eşlemesi (alan sözlüğündeki teknik adlarla). Yükleyicinin okuduğu her kaynak sütun bu tabloda olmalıdır;
+ * hedefi null olan sütun yalnız denetimde kullanılır (kayda yazılmaz).
+ */
+export const ALAN_ESLEMESI: { kaynak: 'Firmalar' | 'Bağlama Noktaları'; sutun: string; hedef: string | null; not?: string }[] = [
+  { kaynak: 'Firmalar', sutun: 'Sıra', hedef: 'kurulus.ana_veri_no' },
+  { kaynak: 'Firmalar', sutun: 'Firma Adı', hedef: 'kurulus.ticari_unvan' },
+  { kaynak: 'Firmalar', sutun: 'Kayıt Rolü', hedef: null, not: 'Yalnız "İB Firması adayı" alınır; paydaşlar alınmaz' },
+  { kaynak: 'Firmalar', sutun: 'Mükerrer Grubu', hedef: 'kurulus.mukerrer_grubu' },
+  { kaynak: 'Firmalar', sutun: 'Telefon', hedef: 'kurulus.kurumsal_telefon', not: 'Biçim uymazsa telefon_kontrol işaretlenir' },
+  { kaynak: 'Firmalar', sutun: 'Konum İl', hedef: 'kurulus.il' },
+  { kaynak: 'Firmalar', sutun: 'Konum İlçe', hedef: 'kurulus.ilce' },
+  { kaynak: 'Firmalar', sutun: 'Adres', hedef: 'kurulus.adres' },
+  { kaynak: 'Firmalar', sutun: 'Web', hedef: 'kurulus.web' },
+  { kaynak: 'Firmalar', sutun: 'Bölge', hedef: 'kurulus.bolge' },
+  { kaynak: 'Firmalar', sutun: 'Hizmet Kümesi', hedef: 'kurulus.hizmet_kumesi' },
+  { kaynak: 'Firmalar', sutun: 'Eski Liste: Bağlama Eşleşmesi', hedef: 'kurulus.eski_liste_eslesme' },
+  { kaynak: 'Firmalar', sutun: 'Eski Liste Notu', hedef: 'kurulus.eski_liste_notu' },
+  { kaynak: 'Firmalar', sutun: 'Veri Notu', hedef: 'kurulus.veri_notu' },
+  { kaynak: 'Firmalar', sutun: 'Vergi No', hedef: null, not: 'Test kaydı şüphesi denetimi (kaynakta çoğunlukla boş)' },
+  { kaynak: 'Firmalar', sutun: 'E-Posta', hedef: null, not: 'Test kaydı şüphesi denetimi' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Nokta No', hedef: 'baglama_noktasi.nokta_no' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Tesis / Nitelik', hedef: 'baglama_noktasi.ad' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Belde / Yerleşim', hedef: 'baglama_noktasi.belde', not: 'Tesis adı yoksa ad olarak da kullanılır' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Tür', hedef: 'baglama_noktasi.tur' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'İl', hedef: 'baglama_noktasi.il' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'İlçe', hedef: 'baglama_noktasi.ilce' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Bölge', hedef: 'baglama_noktasi.bolge' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Hizmet Kümesi', hedef: 'baglama_noktasi.hizmet_kumesi' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Teyit Durumu', hedef: 'baglama_noktasi.teyit_durumu' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Enlem', hedef: 'baglama_noktasi.enlem' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Boylam', hedef: 'baglama_noktasi.boylam' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Olası Mükerrer Grubu', hedef: 'baglama_noktasi.mukerrer_grubu' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Mükerrer Kararı', hedef: 'baglama_noktasi.mukerrer_karari' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Telefon', hedef: null, not: 'Test kaydı şüphesi denetimi' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Uyarı', hedef: 'baglama_noktasi.uyari' },
+  { kaynak: 'Bağlama Noktaları', sutun: 'Son Teyit Tarihi', hedef: 'baglama_noktasi.son_teyit_tarihi' },
+];
+
 /** ANV-1, YG-367: adaylar sicile Aday ve Pasif girer, paydaşlar alınmaz; yeniden çalıştırmak mevcut kaydı değiştirmez. */
 export async function anaVeriYukle(c: PoolClient, g: { firmalar: Satir[]; noktalar: Satir[] }): Promise<{ firma: number; atlanan: number; paydas: number; nokta: number; mukerrerFirma: number; mukerrerNokta: number }> {
   let firma = 0; let atlanan = 0; let paydas = 0; let nokta = 0; let mukerrerFirma = 0; let mukerrerNokta = 0;
@@ -92,6 +131,8 @@ export function anaVeriYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const sicilci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SICIL])).rowCount);
+
+  s.get('/ana-veri/alan-eslemesi', oturumlu, async (i, y) => (await sicilci(i.oturum!.kullanici)) ? ALAN_ESLEMESI : yok(y)); // YG-1288
 
   s.get('/ana-veri/mukerrer', oturumlu, async (i, y) => {
     if (!(await sicilci(i.oturum!.kullanici))) return yok(y);

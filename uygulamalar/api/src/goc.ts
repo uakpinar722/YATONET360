@@ -21,7 +21,7 @@ kapanisKaydet(DEGISIKLIK, async (c, k, karar) => { await c.query(`UPDATE goc_deg
 
 /**
  * YG-1289: yüklemeden sonra aynı işlemde kaynak-hedef sayı, kimlik, ilişki ve kritik değer doğrulanır.
- * YG-1288: unvan ve telefon benzerliğinden mükerrer aday listesi çıkarılır (kaynak sütun → hedef alan eşlemesi ana_veri.ts yükleyicisindedir).
+ * YG-1288: unvan, telefon ve vergi numarası benzerliğinden mükerrer ve tutarsız aday listesi çıkarılır (kaynak sütun → hedef alan eşlemesi ana_veri.ts ALAN_ESLEMESI).
  */
 export async function gocDogrula(c: PoolClient, g: { firmalar: Satir[]; noktalar: Satir[] }) {
   const fNo = g.firmalar.filter((f) => sayi(f['Sıra']) !== null && f['Firma Adı']?.trim() && f['Kayıt Rolü']?.trim() === 'İB Firması adayı').map((f) => sayi(f['Sıra'])!);
@@ -39,7 +39,17 @@ export async function gocDogrula(c: PoolClient, g: { firmalar: Satir[]; noktalar
   for (const r of (await c.query(`SELECT ticari_unvan, kurumsal_telefon FROM kurulus WHERE ana_veri_no = ANY($1::int[])`, [fNo])).rows) {
     for (const k of [`u:${anahtar(r.ticari_unvan)}`, r.kurumsal_telefon ? `t:${String(r.kurumsal_telefon).replace(/\D/g, '')}` : null]) if (k && k.length > 3) adaylar.set(k, [...(adaylar.get(k) ?? []), r.ticari_unvan]);
   }
-  const mukerrerAdaylari = [...adaylar.entries()].filter(([, l]) => l.length > 1).map(([k, l]) => ({ olcut: k.startsWith('u:') ? 'Unvan' : 'Telefon', kayitlar: [...new Set(l)] }));
+  // YG-1288: kaynaktaki vergi numarası da ölçüttür (sicilde vergi numarası benzersizdir); kaynak satırlar kendi aralarında ve sicildeki kayıtla karşılaştırılır.
+  // Aynı vergi numarasında farklı unvan tutarsız kayıt adayıdır.
+  const vergi = new Map<string, string[]>();
+  for (const f of g.firmalar) { const vn = String(f['Vergi No'] ?? '').replace(/\D/g, ''); const ad = f['Firma Adı']?.trim(); if (vn.length >= 10 && ad) vergi.set(vn, [...(vergi.get(vn) ?? []), ad]); }
+  if (vergi.size) for (const r of (await c.query(`SELECT vergi_no, ticari_unvan FROM kurulus WHERE vergi_no = ANY($1::text[]) AND (ana_veri_no IS NULL OR NOT ana_veri_no = ANY($2::int[]))`, [[...vergi.keys()], fNo])).rows) vergi.get(r.vergi_no)!.push(r.ticari_unvan);
+  for (const [vn, l] of vergi) adaylar.set(`v:${vn}`, l);
+  const OLCUT: Record<string, string> = { u: 'Unvan', t: 'Telefon', v: 'Vergi No' };
+  const mukerrerAdaylari = [...adaylar.entries()].filter(([, l]) => l.length > 1).map(([k, l]) => {
+    const tutarsiz = k.startsWith('v:') && new Set(l.map(anahtar)).size > 1;
+    return { olcut: tutarsiz ? 'Vergi No (unvan tutarsız)' : OLCUT[k[0]!]!, kayitlar: [...new Set(l)] };
+  });
   const eksikFirma = fNo.filter((n) => !fVar.has(n)); const eksikNokta = nNo.filter((n) => !nVar.has(n));
   return { sayi: { kaynakFirma: fNo.length, hedefFirma: fVar.size, kaynakNokta: nNo.length, hedefNokta: nVar.size }, eksikFirma, eksikNokta, iliskiHatasi: iliski, kritikHata: kritik, mukerrerAdaylari, mutabik: !eksikFirma.length && !eksikNokta.length && !iliski && !kritik };
 }

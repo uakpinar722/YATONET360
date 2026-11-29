@@ -8,13 +8,31 @@ beforeAll(async () => { o = await ortamKur('yatonet360_test87', KADRO); }, 120_0
 afterAll(async () => { await o.kapat(); });
 
 describe('veri göçü (YG-1288–YG-1291)', () => {
+  it('kaynak sütun → hedef alan eşlemesi yükleyicinin okuduğu tüm sütunları kapsar, hedefler şemada vardır (T-YG1288-ESLEME)', async () => {
+    const { ALAN_ESLEMESI } = await import('../src/ana_veri.js');
+    const { readFileSync } = await import('node:fs');
+    const kod = readFileSync(new URL('../src/ana_veri.ts', import.meta.url), 'utf8'); const yukle = kod.slice(kod.indexOf('export async function anaVeriYukle'), kod.indexOf('export function anaVeriYollari'));
+    for (const [, d, sut] of yukle.matchAll(/\b([fn])\['([^']+)'\]/g)) expect(ALAN_ESLEMESI.some((x) => x.kaynak === (d === 'f' ? 'Firmalar' : 'Bağlama Noktaları') && x.sutun === sut), `${d}:${sut}`).toBe(true);
+    for (const x of ALAN_ESLEMESI.filter((z) => z.hedef)) {
+      const [tb, al] = x.hedef!.split('.');
+      expect((await o.sup.query(`SELECT 1 FROM information_schema.columns WHERE table_name = $1 AND column_name = $2`, [tb, al])).rowCount, x.hedef!).toBe(1);
+    }
+    expect((await o.ist('GET', '/api/ana-veri/alan-eslemesi', await o.gir('ds'))).statusCode).toBe(404);
+  });
   it('doğrulama sayı/kimlik/kritik değeri karşılaştırır; iki mutabık deneme olmadan gerçek göç yok; değişiklik GMY uygun görünce uygulanır', async () => {
     const g = await import('../src/goc.js'); const { anaVeriYukle } = await import('../src/ana_veri.js');
     const firmalar = [{ 'Sıra': '9001', 'Firma Adı': 'Göç Yat Ltd. Şti.', 'Kayıt Rolü': 'İB Firması adayı', 'Telefon': '0252 412 00 00' }, { 'Sıra': '9002', 'Firma Adı': 'Göç Yat Ltd Şti', 'Kayıt Rolü': 'İB Firması adayı', 'Telefon': '' }];
     const noktalar = [{ 'Nokta No': '9101', 'Tesis / Nitelik': 'Göç Marina', 'Tür': 'Marina / Yat Limanı', 'Enlem': '36,85', 'Boylam': '28,27' }];
     const c = await o.db.connect();
     try {
-      await c.query('BEGIN'); await anaVeriYukle(c, { firmalar, noktalar }); const d = await g.gocDogrula(c, { firmalar, noktalar }); await c.query('ROLLBACK');
+      await c.query('BEGIN'); await anaVeriYukle(c, { firmalar, noktalar });
+      { // T-YG1288: kaynaktaki vergi numarası sicildeki kayıtla karşılaştırılır; aynı vergi numarasında farklı unvan tutarsız aday
+        await c.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, vergi_no, olusturan_ref) VALUES ('LGM-SC-T1288','Başka Denizcilik','Çözüm Ortağı','1234500001',$1)`, [o.K.ds]);
+        const fv = firmalar.map((f, n) => (n === 0 ? { ...f, 'Vergi No': '123 450 0001' } : f));
+        const v = (await g.gocDogrula(c, { firmalar: fv, noktalar })).mukerrerAdaylari.find((x) => x.olcut.startsWith('Vergi No'));
+        expect(v).toEqual({ olcut: 'Vergi No (unvan tutarsız)', kayitlar: expect.arrayContaining(['Göç Yat Ltd. Şti.', 'Başka Denizcilik']) });
+      }
+      const d = await g.gocDogrula(c, { firmalar, noktalar }); await c.query('ROLLBACK');
       expect(d.sayi).toEqual({ kaynakFirma: 2, hedefFirma: 2, kaynakNokta: 1, hedefNokta: 1 }); expect(d.mutabik).toBe(true); expect(d.mukerrerAdaylari.some((x) => x.olcut === 'Unvan')).toBe(true);
       expect(await g.gercekGocEngeli(c, 'x', new Date('2026-11-20'))).toContain('iki deneme');
       await g.gocKaydet(c, { tur: 'Deneme', ozet: 'x', sonuc: d }); await g.gocKaydet(c, { tur: 'Deneme', ozet: 'x', sonuc: { ...d, mutabik: false } });

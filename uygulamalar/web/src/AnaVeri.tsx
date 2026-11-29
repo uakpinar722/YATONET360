@@ -17,6 +17,14 @@ export function AnaVeriMukerrer() {
   return <><div className="bolum">Ana Veri Mükerrer Kararları</div>{m && <div className="not" role="status">{m}</div>}{liste('firma', v.firmalar)}{liste('nokta', v.noktalar)}</>;
 }
 
+/** YG-1288: ilk yüklemenin kaynak sütun → hedef alan eşlemesi (Sicil yetkililerine). */
+export function AnaVeriEslemesi() {
+  const [l, setL] = useState<{ kaynak: string; sutun: string; hedef: string | null; not?: string }[] | null>(null);
+  useEffect(() => { void istek<NonNullable<typeof l>>('/ana-veri/alan-eslemesi').then(setL).catch(() => setL(null)); }, []);
+  if (!l) return null;
+  return <details><summary>İlk Yükleme Alan Eşlemesi ({l.length})</summary><div className="ozet">{l.map((x) => <div key={`${x.kaynak}-${x.sutun}`}>{x.kaynak} · {x.sutun} → {x.hedef ?? 'Kayda yazılmaz'}{x.not ? ` · ${x.not}` : ''}</div>)}</div></details>;
+}
+
 type Aday = { kimlik: string; etiket: string };
 type Gecmis = { kimlik: string; tur: string; durum: string; gerekce: string; zaman: string; ana: string; eski: string; tasinan_sayisi: number | null };
 

@@ -5,7 +5,7 @@ import { izYaz } from './denetim.js';
 import { kartAc } from './is_motoru.js';
 import type { Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { metinGetir, type Dil } from './metin.js';
+import { epostaKapanisi, metinGetir, type Dil } from './metin.js';
 import { sureBaslat, sureBitir, talepNumarasi } from './sure.js';
 import { UUID, tarafNo, yatBulVeyaAc, type YatGirdisi } from './yat.js';
 import { izinGerekli } from './yetki.js';
@@ -40,7 +40,17 @@ export async function oncelikOner(db: Db, cevaplar: Record<string, string>, acil
 export async function yatTarafinaYaz(c: Db, g: { olay: string; kod: string; dil: Dil; alanlar: Record<string, string | string[]>; telefon?: string | null; eposta?: string | null; konu: string; oncelik?: string; acil?: boolean; ekler?: string[] }) {
   const no = g.alanlar['Dosya No'] ?? g.alanlar['File No'];
   const ek = typeof no === 'string' && no ? await (await import('./aydinlatma_acik.js')).mirasciAydinlatmaEki(c, no, g.dil === 'en' ? 'en' : 'tr') : ''; // YG-1477
-  const r = await disGonder(c, { olay: g.olay, telefon: g.telefon, eposta: g.eposta, konu: g.konu, metin: (await metinGetir(c, g.kod, g.dil, g.alanlar)) + ek, oncelik: g.oncelik, acil: g.acil, ekler: g.ekler });
+  const govde = await metinGetir(c, g.kod, g.dil, g.alanlar);
+  // YG-692: e-postada katalog yerleşimine göre M6 (aydınlatma bağlantısı), M8 (Dosya Sorumlusu ve 7/24 Destek Hattı), M9 türevi kapanış.
+  let epostaEki = '';
+  if (g.eposta) {
+    const ds = typeof no === 'string' && no ? (await c.query(`SELECT h.cep_telefonu, h.e_posta FROM dosya d JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.dosya_no = $1`, [no])).rows[0] : undefined;
+    const iletisim = [ds?.cep_telefonu, ds?.e_posta].filter(Boolean).join(' / '); const hat = await (await import('./acil_ek.js')).destekHatti(c);
+    const bag = (await import('./aydinlatma_acik.js')).aydinlatmaBaglantisi();
+    const a: Record<string, string> = {}; if (bag) Object.assign(a, { bağlantı: bag, link: bag }); if (iletisim && hat) Object.assign(a, { 'telefon / e-posta': iletisim, 'phone / e-mail': iletisim, telefon: hat, phone: hat });
+    epostaEki = await epostaKapanisi(c, g.kod, g.dil, govde, a, ek ? ['M6'] : []);
+  }
+  const r = await disGonder(c, { olay: g.olay, telefon: g.telefon, eposta: g.eposta, konu: g.konu, metin: govde + ek, epostaEki, oncelik: g.oncelik, acil: g.acil, ekler: g.ekler });
   if (typeof no === 'string' && no) await doganGorevAc(c, g.kod, no, g.olay);
   return r;
 }

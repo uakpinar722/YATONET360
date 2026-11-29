@@ -13,6 +13,9 @@ let webAdresi = '';
  * YG-1477 (K-241): vefat işaretli dosyada temsilci atandıktan sonra yat tarafına giden ilk mesaja KVKK-01 aydınlatma bağlantısı onaylı M6 cümlesiyle eklenir; yeni onay istenmez.
  * Dosya başına bir kez; diğer mesajlar değişmez.
  */
+/** YG-692: M6 için aydınlatma metni bağlantısı; web adresi tanımlı değilse yoktur. */
+export const aydinlatmaBaglantisi = (): string | null => (webAdresi ? `${webAdresi}/#aydinlatma=KVKK-01` : null);
+
 export async function mirasciAydinlatmaEki(db: Db, dosyaNo: string, dil: 'tr' | 'en'): Promise<string> {
   const d = (await db.query(`SELECT vefat_temsilci FROM dosya WHERE dosya_no = $1`, [dosyaNo])).rows[0];
   if (!d?.vefat_temsilci || !webAdresi || !(await birKez(db, 'kvkk01_mirasci', dosyaNo))) return '';
