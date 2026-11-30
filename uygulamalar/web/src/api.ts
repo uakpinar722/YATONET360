@@ -1,4 +1,5 @@
 import { parcaliYukle, type Ag } from './parcali';
+import { alanBul } from './takilan_alan';
 export class ApiHatasi extends Error {
   constructor(public kod: number, mesaj: string) { super(mesaj); }
 }
@@ -28,6 +29,7 @@ async function gonder<T>(yol: string, govde?: object, anahtar?: string): Promise
     // YG-1402: sunucu hatasında destek için kısa ilişki kodu gösterilir (teknik ayrıntı gösterilmez; olay sunucu günlüğünde kodla kayıtlıdır).
     if (!y.ok && y.status === 409 && j.cakisma) window.dispatchEvent(new CustomEvent('kayit-cakismasi', { detail: j.hata })); // YG-1382
     if (!y.ok && j.islem && j.hedef) window.dispatchEvent(new CustomEvent('takilan-adim', { detail: { hata: j.hata, islem: j.islem, hedef: j.hedef } })); // YG-1386
+    else if (!y.ok && y.status === 400 && typeof j.hata === 'string') { const a = alanBul(j.hata); if (a) window.dispatchEvent(new CustomEvent('takilan-adim', { detail: { hata: '', ...a } })); } // YG-1386: zorunlu alan hatası; cümle hata kutusunda zaten görünür, yalnız düğme
     if (!y.ok) throw new ApiHatasi(y.status, `${j.hata ?? 'İşlem tamamlanamadı; yeniden deneyiniz.'}${y.status >= 500 && j.iliski ? ` Destek kodu: ${String(j.iliski).slice(-8)}` : ''}`);
     return j as T;
   } finally { bekleyen--; bildir(); }

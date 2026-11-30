@@ -231,6 +231,7 @@ export async function sunucuKur(b: Baglam) {
   (await import('./ortak_hizmet.js')).ortakHizmetKancasi(s); // YG-1142
   (await import('./mobil.js')).konumIziKancasi(s, b.db); // YG-1022
   (await import('./anlamsiz_metin.js')).anlamsizMetinKancasi(s); // YG-1375
+  (await import('./belge_ilgi.js')).belgeIlgiKancasi(s, b.db); // YG-1375: ilgisiz belge
   (await import('./serbest_metin.js')).serbestMetinKancasi(s); // YG-1179
   olcumKur(s); // YG-778
   // Çerez SameSite=Strict; ek olarak durum değiştiren istek bu üst bilgiyi taşımalıdır.

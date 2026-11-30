@@ -30,6 +30,7 @@ export function GenelForm({ dosya, isEmri }: { dosya?: string; isEmri?: string }
   };
   return <details><summary>Sözlükten Üretilen Formlar · {l.length} kayıt</summary>{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className={x.durum === 'Onaylı' ? 'soru' : 'soru hata'} key={x.kimlik}><span>{x.kayit_no} · {x.ad} · R{x.form_surumu} · {x.durum}{x.iade_nedeni ? ` · İade: ${x.iade_nedeni}` : ''}</span>
+      <a className="lnk" href={`/api/form-kaydi/${x.kimlik}/pdf`} download>PDF</a>{/* YG-665 */}
       {x.durum === 'Açık' && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => ac(x.form_kodu, x)}>Düzelt</button><button className="btn2 kucuk" onClick={() => gonder(x.kimlik)}>Kontrole Gönder</button></div>}</div>)}
     <label htmlFor="gf-kod">Yeni Form</label><select id="gf-kod" value={duzelt ? '' : kod} onChange={(e) => ac(e.target.value)}><option value="">Seçiniz</option>{araclar.map((a) => <option key={a.kod} value={a.kod}>{a.kod} · {a.ad}</option>)}</select>
     {t && <div className="izgara"><b>{t.kod} · {t.ad} · R{t.surum}</b>{t.alanlar.map(alan)}

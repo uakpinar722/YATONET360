@@ -79,6 +79,38 @@ export function formDogrula(alanlar: FormAlani[], v: Record<string, unknown>): {
   return { veri };
 }
 
+/**
+ * YG-665, YG-667: sözlükten üretilen form kaydı ortak kurumsal A4 şablonla (antet, kimlik bandı, Sayfa X / Y) kutu düzeninde PDF olur.
+ * Form kayıtları iç kayıttır (K-163: yalnız "İç kayıttır"); onaylı kayıtta onay satırı rolle yazılır. Liste ve başvuru değerleri etiketleriyle basılır.
+ */
+export async function formPdfTanimi(db: Db, id: string): Promise<import('./pdf.js').BelgeTanim | null> {
+  const f = (await db.query(`SELECT f.*, k.ad, k.onaylayan, d.dosya_no, y.yat_adi FROM form_kaydi f JOIN form_katalogu k ON k.kod = f.form_kodu LEFT JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN yat y ON y.kimlik = d.yat_ref WHERE f.kimlik = $1`, [id])).rows[0];
+  if (!f) return null;
+  const { gunAy } = await import('./metin.js');
+  const alanlar = await formTanimi(db, f.form_kodu, f.ad, f.dosya_ref);
+  const v = (f.veriler ?? {}) as Record<string, unknown>;
+  const yaz = (a: FormAlani, d: unknown): string | null => {
+    if (d === undefined || d === null || d === '' || (Array.isArray(d) && !d.length)) return null;
+    const et = (x: unknown) => a.secenekler?.find((s) => s.id === String(x))?.etiket ?? String(x);
+    if (Array.isArray(d)) return d.map(et).join(', ');
+    if (a.tip === 'Tarih' && /^\d{4}-\d{2}-\d{2}$/.test(String(d))) return gunAy(String(d));
+    if (['Para', 'Ondalık'].includes(a.tip)) return Number(d).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (a.tip === 'Yüzde') return `%${Number(d).toLocaleString('tr-TR')}`;
+    return et(d);
+  };
+  let onay: { rol: string; zaman: string; kanal: string } | undefined;
+  if (f.durum === 'Onaylı' && f.onay_zamani) {
+    const rol = (await db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1`, [f.onaylayan_ref])).rows.map((r) => r.rol_adi as string).find((r) => rolGecer(f.onaylayan, r));
+    onay = { rol: rol ?? (f.onaylayan_ref === f.hazirlayan_ref ? 'Hazırlayan' : 'Onaylayan'), zaman: `${gunAy(f.onay_zamani)} ${new Date(f.onay_zamani).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}`, kanal: 'YATONET 360' };
+  }
+  return {
+    ad: f.ad, kod: f.form_kodu, no: f.kayit_no, dosyaNo: f.dosya_no ?? undefined, tarih: gunAy(f.onay_zamani ?? f.olusturma_zamani), surum: `R${f.form_surumu}`, dil: 'tr', yat: f.yat_adi ?? undefined, icKayit: true,
+    bolumler: [{ baslik: f.ad, tur: 'alanlar', alanlar: alanlar.map((a) => { const d = yaz(a, v[a.teknik]); return { et: a.alan, deger: d ?? '---', genis: a.tip === 'Uzun metin' || (d?.length ?? 0) > 60 }; }) },
+      { baslik: 'Kayıt Durumu', tur: 'alanlar', alanlar: [{ et: 'Durum', deger: f.durum }, ...(f.iade_nedeni ? [{ et: 'İade Nedeni', deger: f.iade_nedeni as string }] : [])] }],
+    onay,
+  };
+}
+
 /** YG-599: FR-KLT-013 onaylanınca her eylem satırı (Eylem | gg.aa.yyyy) sorumlusuna görev olur; sonraki gözden geçirme tarihi takvimin sıklığından kurulur ve görev açılır. */
 const SIKLIK: [RegExp, number][] = [[/aylık/i, 1], [/3 ayda bir/i, 3], [/6 ayda bir/i, 6], [/yılda bir|yıllık|her yıl/i, 12]];
 export async function gozdenGecirmeIsle(c: Db, id: string) {
@@ -179,6 +211,16 @@ export function genelFormYollari(s: FastifyInstance, b: Baglam) {
     const d = formDogrula(await formTanimi(b.db, f.form_kodu, f.ad, f.dosya_ref), ((i.body ?? {}) as { veriler?: Record<string, unknown> }).veriler ?? {}); if ('hata' in d) return y.code(400).send(d);
     await b.db.query(`UPDATE form_kaydi SET veriler = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [f.kimlik, JSON.stringify(d.veri)]);
     return { tamam: true };
+  });
+  // YG-665: form kaydının PDF'i; kaydı listede görebilen indirir.
+  s.get('/form-kaydi/:id/pdf', oturumlu, async (i, y) => {
+    const o = i.oturum!; const f = await kayit((i.params as { id: string }).id); if (!f) return yok(y);
+    if (f.dosya_ref || f.is_emri_ref) { if (!(await baglam(o, f, f.dosya_ref, f.is_emri_ref))) return yok(y); }
+    else if (o.grup !== 'LGM İç Rolü' || !(await rollerim(o.kullanici)).some((z) => rolGecer(f.dolduran, z) || rolGecer(f.onaylayan, z))) return yok(y);
+    const t = await formPdfTanimi(b.db, f.kimlik); if (!t) return yok(y);
+    const pdf = await (await import('./pdf.js')).pdfUret(t);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Form PDF İndirildi', nesneTuru: f.form_kodu, nesneKimligi: f.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return y.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(`${f.kayit_no}.pdf`)}`).header('x-content-type-options', 'nosniff').send(pdf);
   });
   // Kontrole gönderim: onaylayan katalogdan; onaylayan tanımlı değilse kayıt doğrudan onaylı olur.
   s.post('/form-kaydi/:id/gonder', oturumlu, async (i, y) => {

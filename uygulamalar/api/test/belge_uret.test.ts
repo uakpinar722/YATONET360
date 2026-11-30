@@ -370,3 +370,20 @@ describe('Hasar Konum Şeması (YG-704, YG-132)', () => {
     expect(semaSvg(S1, false, { tur: 'Motor Yat', boy: 12 })).toContain('Tam boy 12 m'); expect(semaSvg(S1, false, { tur: 'Motor Yat', boy: null })).toContain('ölçeksiz');
   });
 });
+
+describe('matbu bloklar kütüphaneden ve K-163 yerleşimi (YG-692, YG-1443)', () => {
+  it('blok metni yürürlükteki onaylı sürümden gelir; olmayan blok üretimi durdurur; yerleşim farkı bildirilir', async () => {
+    const { matbu, matbuYukle, yerlesimFarki, YERLESIM } = await import('../src/matbu.js');
+    await matbuYukle(o.db);
+    const m5 = (await o.sup.query(`SELECT metin FROM sablon_metni WHERE kod = 'M5' AND dil = 'tr' AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`)).rows[0].metin;
+    expect(matbu('M5', 'tr')).toBe(m5);
+    expect(matbu('M7', 'tr', { adres: 'http://x/dogrula', 'doğrulama kodu': 'AB12-CD34' })).toContain('AB12-CD34 ile http://x/dogrula');
+    expect(matbu('M10', 'tr')).toContain('Çözüm Ortağı Çerçeve Sözleşmesi');
+    expect(() => matbu('M99', 'tr')).toThrow('Onaylı matbu metin bulunamadı');
+    expect(() => matbu('M7', 'tr')).toThrow('Şablon alanı eksik');
+    expect(YERLESIM.Rapor).toEqual({ bas: ['M1', 'M2'], son: ['M4', 'M5', 'M7', 'M8', 'M9'] });
+    expect(yerlesimFarki('Rapor', { bas: ['M1', 'M2'], son: ['M4', 'M5', 'M7', 'M9'] }, ['M8'])).toEqual([]);
+    expect(yerlesimFarki('Rapor', { bas: ['M1', 'M2'], son: ['M4', 'M5', 'M7', 'M9'] })).toHaveLength(1);
+    expect(yerlesimFarki('Firma', { bas: [], son: ['M5', 'M10', 'M11', 'M7', 'M9F'] })).toEqual([]);
+  });
+});

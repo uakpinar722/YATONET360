@@ -34,6 +34,16 @@ describe('Ek II tamamlama (YG-632, YG-633, YG-666, YG-709)', () => {
       expect(formDogrula(al as any, { sonuc: 'Uygun' })).toEqual({ veri: { sonuc: 'Uygun' } });
     }
     expect((await o.ist('POST', `/api/form-kaydi/${r.kimlik}`, ds, { veriler: V })).statusCode).toBe(409);
+    { // YG-665, YG-667: form kaydı ortak A4 şablonla, kutu düzeninde, iç kayıt olarak PDF
+      const { formPdfTanimi } = await import('../src/genel_form.js');
+      const tn = (await formPdfTanimi(o.db, r.kimlik))!;
+      expect(tn).toMatchObject({ kod: 'FR-MLZ-005', no: r.kayit_no, dosyaNo: d.dosyaNo, icKayit: true, surum: 'R1' }); expect(tn.onay?.kanal).toBe('YATONET 360');
+      const al = (tn.bolumler[0] as { alanlar: { et: string; deger: string }[] }).alanlar;
+      expect(al.find((x) => x.deger === 'Depo A')).toBeTruthy(); expect(al.find((x) => x.deger === ht.secenekler[0].etiket)).toBeTruthy();
+      const pdf = await o.ist('GET', `/api/form-kaydi/${r.kimlik}/pdf`, ds); expect(pdf.statusCode, pdf.body.slice(0, 200)).toBe(200);
+      expect(pdf.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+      expect((await o.ist('GET', `/api/form-kaydi/00000000-0000-0000-0000-000000000000/pdf`, ds)).statusCode).toBe(404);
+    }
   });
   it('onaylayanlı form kontrole gider; taslak araç seçilemez; boş şablon üretilir', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);

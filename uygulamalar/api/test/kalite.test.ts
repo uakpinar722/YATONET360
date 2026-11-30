@@ -537,3 +537,18 @@ describe('iş paketi fotoğraf kabul kapısı (YG-1452; PKT-1)', () => {
     expect((await kabulEngeli(o.db, { kimlik: e, dosya_ref: d.kimlik }, 'Kabul')) ?? '').not.toContain('Sonrası');
   });
 });
+
+describe('ilgisiz belge denetimi (YG-1375)', () => {
+  it('başka dosyanın belgesi, iptal veya karantinadaki belge kanıt olarak kabul edilmez; dosyanın kendi belgesi geçer', async () => {
+    const d2 = await dosya(); const yabanci = await o.belge(d2.kimlik, 'ds'); const d = await dosya(); const ds = await o.gir('ds');
+    const B = (kanitBelge: string) => o.ist('POST', `/api/dosya/${d.kimlik}/beklemede`, ds, { neden: 'Hava', sorumlu: o.K.ds, hedefTarih: '2099-01-01', kanitBelge });
+    const r1 = await B(yabanci); expect(r1.statusCode).toBe(400); expect(r1.json().hata).toContain('bu dosyaya ait değildir');
+    const iptal = await o.belge(d.kimlik, 'ds'); await o.sup.query(`UPDATE belge_surum SET durum = 'İptal' WHERE belge_ref = $1`, [iptal]);
+    expect((await B(iptal)).json().hata).toContain('kullanılamaz');
+    const r = await B(await o.belge(d.kimlik, 'ds')); expect(r.statusCode, r.body).toBe(200);
+    const { belgeIlgiHatasi } = await import('../src/belge_ilgi.js');
+    const e = await isEmri(d);
+    expect(await belgeIlgiHatasi(o.db, `/api/is-emri/${e}/kapat`, [yabanci])).toContain('bu dosyaya ait değildir'); // iş emri üzerinden de
+    expect(await belgeIlgiHatasi(o.db, `/api/yat/x`, [yabanci])).toBeNull(); // dosya dışı istekte bağ sınanmaz
+  });
+});

@@ -11,6 +11,7 @@ import { Depo } from './depo.js';
 import { kartAc } from './is_motoru.js';
 import type { Baglam } from './kimlik.js';
 import { gunAy, metinGetir, tutar, type Dil } from './metin.js';
+import { matbu, matbuYukle } from './matbu.js';
 import { pdfUret, type BelgeTanim, type Bolum, type Renk } from './pdf.js';
 import { altNumara } from './sure.js';
 
@@ -77,11 +78,15 @@ const ekipBolumu = (b: Awaited<ReturnType<typeof dosyaBilgi>>): Bolum => { const
 /** YG-019: beş rol sabit sırayla; atanmamış rol "—" görünür, atama yapıldıkça dolar. */
 const EKIP_SIRA = ['Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Teknik Uzman', 'Saha Sorumlusu', 'Teknik Yönetici'];
 const atananEkip = (b: Awaited<ReturnType<typeof dosyaBilgi>>): Bolum => { const e = E[b.dil]; return { baslik: e.ekip, tur: 'tablo', sutunlar: [{ ad: e.gorev }, { ad: e.zaman }], satirlar: [...EKIP_SIRA.map((r) => { const x = b.ekip.find((k) => k.rol === r); return [b.dil === 'en' ? ROL_EN[r] ?? r : r, x ? anSaat(x.atama_zamani) : '—']; }), ...b.ekip.filter((x) => !EKIP_SIRA.includes(x.rol)).map((x) => [b.dil === 'en' ? ROL_EN[x.rol] ?? x.rol : x.rol, anSaat(x.atama_zamani)])] }; }; // YG-689
-const hitap = (b: Awaited<ReturnType<typeof dosyaBilgi>>, belge: string) => { const { d, sahip, dil } = b; const kim = d.musteri_turu === 'Sigorta Şirketi' ? d.sigortaci_adi : sahip; const t = gunAy(d.bildirim_tarihi); return dil === 'en' ? `Dear ${kim ?? 'Sir/Madam'}, the ${belge} prepared under your request dated ${t} and file no. ${d.dosya_no} is submitted for your information.` : `Sayın ${kim ?? 'Yetkili'}${d.musteri_turu === 'Sigorta Şirketi' ? ' Yetkilisi' : ''}, ${t} tarihli talebiniz ve ${d.dosya_no} numaralı dosya kapsamında hazırlanan ${belge} bilginize sunulur.`; };
-const sozlesme = (d: { musteri_turu: string }, dil: Dil) => (d.musteri_turu === 'Sigorta Şirketi' ? (dil === 'en' ? 'This document is subject to, and shall be read together with, the Insurance Company Framework Service Agreement and Insurance Assignment between the parties.' : 'Bu belge, taraflar arasındaki Sigorta Şirketi Çerçeve Hizmet Sözleşmesi ve Sigorta Görevlendirmesi hükümlerine tabidir ve onunla birlikte değerlendirilir.') : (dil === 'en' ? 'This document is subject to, and shall be read together with, the Yacht Repair and Technical Services Agreement between the parties.' : 'Bu belge, taraflar arasındaki Yat Onarım ve Teknik Hizmet Sözleşmesi hükümlerine tabidir ve onunla birlikte değerlendirilir.'));
-const gizli = (dil: Dil) => (dil === 'en' ? 'This document has been prepared solely for the proceedings of the named file. Except where required by law, its contents may not be shared with third parties without the written consent of LİMİT GLOBAL MARINE.' : 'Bu belge, yalnız adı geçen dosyanın işlemleri için hazırlanmıştır. İçeriği, yasal zorunluluklar dışında LİMİT GLOBAL MARINE’ın yazılı onayı olmadan üçüncü kişilerle paylaşılamaz.');
-const dogrula = (dil: Dil, kod: string, web: string) => (dil === 'en' ? `This document was generated and electronically approved on YATONET 360 and does not require a wet signature. Its authenticity can be verified at ${web}/dogrula with code ${kod}.` : `Bu belge YATONET 360 tarafından üretilmiş ve elektronik olarak onaylanmıştır; ıslak imza gerektirmez. Doğruluğunu ${kod} ile ${web}/dogrula üzerinden doğrulayabilirsiniz.`);
-const tesekkur = (dil: Dil) => (dil === 'en' ? 'Thank you for choosing LİMİT GLOBAL MARINE.' : 'LİMİT GLOBAL MARINE’ı tercih ettiğiniz için teşekkür ederiz.');
+// YG-692, YG-1443: matbu bloklar onaylı metin kütüphanesinden gelir (M1 hitap, M2 kapsam, M4 sözleşmeye tabiiyet, M5 gizlilik, M7 doğrulama, M9 nezaket, M10 firma); kodda metin tutulmaz.
+const hitap = (b: Awaited<ReturnType<typeof dosyaBilgi>>, belge: string) => { const { d, sahip, dil } = b; const kim = d.musteri_turu === 'Sigorta Şirketi' ? d.sigortaci_adi : sahip; const t = gunAy(d.bildirim_tarihi);
+  return dil === 'en' ? matbu('M1', 'en', { 'Yacht Owner/Authorised Person / Institution': kim ?? 'Sir/Madam', date: t, 'File No': d.dosya_no, 'document name': belge })
+    : matbu('M1', 'tr', { 'Yat Sahibi/Yetkilisi / Kurum': `${kim ?? 'Yetkili'}${d.musteri_turu === 'Sigorta Şirketi' ? ' Yetkilisi' : ''}`, tarih: t, 'Dosya No': d.dosya_no, 'belge adı': belge }); };
+const SOZLESME_ADI = { sigorta: { tr: 'Sigorta Şirketi Çerçeve Hizmet Sözleşmesi ve Sigorta Görevlendirmesi', en: 'Insurance Company Framework Service Agreement and Insurance Assignment' }, diger: { tr: 'Yat Onarım ve Teknik Hizmet Sözleşmesi', en: 'Yacht Repair and Technical Services Agreement' } };
+const sozlesme = (d: { musteri_turu: string }, dil: Dil) => { const ad = SOZLESME_ADI[d.musteri_turu === 'Sigorta Şirketi' ? 'sigorta' : 'diger'][dil]; return dil === 'en' ? matbu('M4', 'en', { 'contract name': ad }) : matbu('M4', 'tr', { 'sözleşme adı': ad }); };
+const gizli = (dil: Dil) => matbu('M5', dil);
+const dogrula = (dil: Dil, kod: string, web: string) => (dil === 'en' ? matbu('M7', 'en', { address: `${web}/dogrula`, 'verification code': kod }) : matbu('M7', 'tr', { adres: `${web}/dogrula`, 'doğrulama kodu': kod }));
+const tesekkur = (dil: Dil) => matbu('M9', dil);
 
 /** SRE-1, SRE-2: teklifte yalnız iş günü yazılır, tarih onay sonrası bildirilir; avans alınmayan işte avans ifadesi yazılmaz. */
 async function teslimSatiri(db: Db, f: Record<string, any>, d: Record<string, any>, dil: Dil) {
@@ -94,6 +99,7 @@ async function teslimSatiri(db: Db, f: Record<string, any>, d: Record<string, an
 }
 
 export async function teklifTanim(db: Db, id: string, kod: string, web: string): Promise<{ t: BelgeTanim; dosyaAdi: string; sinif: string }> {
+  await matbuYukle(db); // YG-692
   const f = (await db.query(`SELECT * FROM fiyat_teklifi WHERE kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, f.dosya_ref, f.hazirlayan_ref); const dil = b.dil; const e = E[dil];
   const kl = (await db.query(`SELECT sira_no, kartela_kodu, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, olculemez FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [id])).rows;
@@ -162,6 +168,7 @@ async function kaynakBolumleri(db: Db, dosya: string, dil: Dil, bildirim: Date |
 }
 
 async function raporTanim(db: Db, id: string, kod: string, web: string) {
+  await matbuYukle(db); // YG-692
   const r = (await db.query(`SELECT * FROM teknik_rapor WHERE kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, r.dosya_ref, r.hazirlayan_ref); const dil = b.dil; const e = E[dil];
   const bl = (await db.query(`SELECT bulgu_no, konum_referansi, bolge_kodu, aciklama, bulgu_etiketi, hasar_onem_derecesi FROM bulgu WHERE dosya_ref = $1 ORDER BY bulgu_no`, [r.dosya_ref])).rows;
@@ -196,11 +203,12 @@ async function raporTanim(db: Db, id: string, kod: string, web: string) {
   bolumler.push({ baslik: dil === 'en' ? 'Records Used' : 'Kullanılan Kayıtlar', tur: 'alanlar', alanlar: [{ et: dil === 'en' ? 'File No' : 'Dosya No', deger: b.d.dosya_no }, { et: dil === 'en' ? 'Report Version' : 'Rapor Sürümü', deger: `Rev.${r.surum}` }, { et: dil === 'en' ? 'Surveys' : 'Keşif Kaydı', deger: String(ky.kesif) }, { et: dil === 'en' ? 'Scope Schedule Version' : 'Kapsam Cetveli Sürümü', deger: ky.cetvel ? `Rev.${ky.cetvel}` : null }, { et: dil === 'en' ? 'Findings' : 'Bulgu Sayısı', deger: String(bl.length) }, { et: dil === 'en' ? 'Visual Evidence' : 'Görsel Kanıt Sayısı', deger: String(gr.length) }] });
   return {
     dosyaAdi: `${r.rapor_no}.pdf`, sinif: 'Kritik',
-    t: { bandEk: [{ et: dil === 'en' ? 'Inspection Date' : 'İnceleme Tarihi', deger: ky.kesifT ? gunAy(ky.kesifT) : '---' }, { et: dil === 'en' ? 'Report Type' : 'Rapor Türü', deger: r.rapor_turu ?? '---' }], ad: e.Rapor, kod: 'RP-RAP-002', no: r.rapor_no, dosyaNo: b.d.dosya_no, tarih: gunAy(new Date()), surum: `Rev.${r.surum}`, dil, yat: b.d.yat_adi, rapor: true, matbuBas: [hitap(b, e.Rapor), dil === 'en' ? 'This report is based on the on-site inspection, measurements and records made on the stated date and under the stated conditions. No opinion is given on parts that were not dismantled, accessible or inspected. The report may be revised if new information or findings arise.' : 'Bu rapor, belirtilen tarihte ve koşullarda yerinde yapılan inceleme, ölçüm ve kayıtlara dayanır. Söküm yapılmayan, erişilemeyen veya incelenmeyen bölümler için görüş verilmemiştir. Yeni bilgi veya bulgu ortaya çıkarsa rapor revize edilebilir.'], bolumler, matbuSon: [sozlesme(b.d, dil), gizli(dil), dogrula(dil, kod, web), tesekkur(dil)], onay: kapanis ? { rol: kapanis.rol_adi ?? '', zaman: anSaat(kapanis.zaman), kanal: 'YATONET 360', kod } : undefined } as BelgeTanim,
+    t: { bandEk: [{ et: dil === 'en' ? 'Inspection Date' : 'İnceleme Tarihi', deger: ky.kesifT ? gunAy(ky.kesifT) : '---' }, { et: dil === 'en' ? 'Report Type' : 'Rapor Türü', deger: r.rapor_turu ?? '---' }], ad: e.Rapor, kod: 'RP-RAP-002', no: r.rapor_no, dosyaNo: b.d.dosya_no, tarih: gunAy(new Date()), surum: `Rev.${r.surum}`, dil, yat: b.d.yat_adi, rapor: true, matbuBas: [hitap(b, e.Rapor), matbu('M2', dil)], bolumler, matbuSon: [sozlesme(b.d, dil), gizli(dil), dogrula(dil, kod, web), tesekkur(dil)], onay: kapanis ? { rol: kapanis.rol_adi ?? '', zaman: anSaat(kapanis.zaman), kanal: 'YATONET 360', kod } : undefined } as BelgeTanim,
   };
 }
 
 async function onayTanim(db: Db, id: string, kod: string, web: string) {
+  await matbuYukle(db); // YG-692
   const t = (await db.query(`SELECT o.*, k.onay_kodu, k.onay_zamani, k.onaylayan_ad, d.dosya_no, (SELECT surum_no FROM belge_surum s WHERE s.kimlik = o.belge_surum_ref) AS belge_surum_no FROM onay_talebi o JOIN yatonet_onay_kaydi k ON k.onay_talebi_ref = o.kimlik JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.kimlik = $1 ORDER BY k.onay_zamani DESC LIMIT 1`, [id])).rows[0];
   const b = await dosyaBilgi(db, t.dosya_ref, t.hazirlayan_ref); const dil = t.dil as Dil; const e = E[dil];
   const no = await altNumara(db, t.dosya_no, 'YO');
@@ -220,6 +228,7 @@ async function onayTanim(db: Db, id: string, kod: string, web: string) {
 }
 
 export async function odemeTanim(db: Db, tur: 'Proforma' | 'Ödeme Talebi', id: string, kod: string, web: string) {
+  await matbuYukle(db); // YG-692
   const f = tur === 'Proforma' ? (await db.query(`SELECT m.proforma_no AS no, m.dosya_ref, m.teklif_ref, m.kdv_haric_eur, m.kdv_eur, m.toplam_eur, m.vade, m.kur, to_char(m.kur_tarihi, 'DD.MM.YYYY') kur_t, 'Nihai' AS talep_turu, t.teklif_no, t.kdv_orani, t.kesif_mahsubu_eur, t.indirim_orani FROM musteri_faturasi m LEFT JOIN fiyat_teklifi t ON t.kimlik = m.teklif_ref WHERE m.kimlik = $1`, [id])).rows[0]
     : (await db.query(`SELECT NULL AS no, o.dosya_ref, o.teklif_ref, o.tutar_eur AS toplam_eur, o.son_tarih AS vade, o.tur AS talep_turu, t.teklif_no, t.kdv_orani FROM odeme_talebi o LEFT JOIN fiyat_teklifi t ON t.kimlik = o.teklif_ref WHERE o.kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, f.dosya_ref, ''); const dil = b.dil; const e = E[dil];
@@ -237,7 +246,7 @@ export async function odemeTanim(db: Db, tur: 'Proforma' | 'Ödeme Talebi', id: 
   if (kl.length) bolumler.push({ baslik: e.talep, tur: 'tablo', sutunlar: [{ ad: e.sira, hiza: 'ort' }, { ad: e.kod }, { ad: e.aciklama }, { ad: e.nitelik }, { ad: e.bedel }, { ad: e.miktar, hiza: 'sag' }, { ad: e.fiyat, hiza: 'sag' }, { ad: e.tutar, hiza: 'sag' }], satirlar: kl.map((k) => [k.sira_no, k.kartela_kodu, k.aciklama, k.isin_niteligi, k.bedel_turu, miktarYaz(k, dil), para(k.birim_satis_fiyati_eur, dil), para(k.tutar_eur, dil)]), toplamlar: [...(indVar ? [{ et: e.ara, deger: para(brut, dil) }, { et: `${e.indirim} %${oran(f.indirim_orani)}`, deger: `-${para(ind, dil)}` }] : []), ...(Number(f.kesif_mahsubu_eur) > 0 ? [{ et: e.kesifM, deger: `− ${para(f.kesif_mahsubu_eur, dil)}` }] : []), ...(indVar ? [] : [{ et: e.ara, deger: para(f.kdv_haric_eur, dil) }]), { et: `${e.kdv} %${oran(f.kdv_orani)}`, deger: para(f.kdv_eur, dil) }, { et: e.genel, deger: para(f.toplam_eur, dil) }, { et: e.onceki, deger: para(onceki, dil) }, { et: e.odenecek, deger: para(Number(f.toplam_eur) - onceki, dil), ana: true }, ...tl] });
   else bolumler.push({ baslik: e.talep, tur: 'alanlar', alanlar: [{ et: e.aciklama, deger: f.talep_turu }, { et: e.genel, deger: para(f.toplam_eur, dil) }] });
   bolumler.push(ekipBolumu({ ...b, ekip: b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu') }));
-  return { dosyaAdi: `${no}.pdf`, sinif: 'Kritik', t: { ad: e.Odeme, kod: 'FR-TIC-010', no, dosyaNo: b.d.dosya_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil, yat: b.d.yat_adi, matbuBas: [hitap(b, e.Odeme), ...(f.talep_turu === 'Nihai' ? [dil === 'en' ? `The final payment request for the work completed and accepted with your approval under file no. ${b.d.dosya_no} is set out below for your information. This document is a pro forma and is not an invoice.` : `${b.d.dosya_no} numaralı dosyanızda tamamlanan ve onayınızla kabul edilen işlere ilişkin nihai ödeme talebi aşağıda bilgilerinize sunulmuştur. Bu belge proforma niteliğindedir ve fatura yerine geçmez.`] : [e.proforma])], bolumler, matbuSon: [dil === 'en' ? 'Amounts are in EUR; VAT is shown separately. This document is a pro forma and does not replace an invoice; your invoice will be sent separately by our Accounting Department in TRY at the CBRT foreign exchange selling rate of the business day preceding the invoice date.' : 'Tutarlar EUR cinsindendir; KDV ayrıca gösterilmiştir. Bu belge proforma niteliğindedir, fatura yerine geçmez; faturanız Muhasebe Birimimizce, fatura tarihinden önceki iş gününe ait TCMB döviz satış kuruyla TL olarak ayrıca iletilecektir.', dogrula(dil, kod, web), tesekkur(dil)], onay: kapanis ? { rol: kapanis.rol_adi ?? '', zaman: anSaat(kapanis.zaman), kanal: 'YATONET 360', kod } : undefined } as BelgeTanim };
+  return { dosyaAdi: `${no}.pdf`, sinif: 'Kritik', t: { ad: e.Odeme, kod: 'FR-TIC-010', no, dosyaNo: b.d.dosya_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil, yat: b.d.yat_adi, matbuBas: [hitap(b, e.Odeme), ...(f.talep_turu === 'Nihai' ? [dil === 'en' ? `The final payment request for the work completed and accepted with your approval under file no. ${b.d.dosya_no} is set out below for your information. This document is a pro forma and is not an invoice.` : `${b.d.dosya_no} numaralı dosyanızda tamamlanan ve onayınızla kabul edilen işlere ilişkin nihai ödeme talebi aşağıda bilgilerinize sunulmuştur. Bu belge proforma niteliğindedir ve fatura yerine geçmez.`] : [e.proforma])], bolumler, matbuSon: [matbu('M3P', dil), dogrula(dil, kod, web), tesekkur(dil)], onay: kapanis ? { rol: kapanis.rol_adi ?? '', zaman: anSaat(kapanis.zaman), kanal: 'YATONET 360', kod } : undefined } as BelgeTanim };
 }
 
 /** YG-896, FR-TIC-013: kalem, tutar ve son tarih; gerekçe yorumu yok, gövde onaylı BLD-30 metnidir. */
@@ -298,6 +307,7 @@ export async function yontemBilgiTanim(db: Db, id: string) {
 }
 
 async function isEmriTanim(db: Db, id: string, kod: string, web: string) {
+  await matbuYukle(db); // YG-692
   const e = (await db.query(`SELECT e.*, k.ticari_unvan, d.oncelik, d.kesin_teslim_tarihi, d.gecikme_bedeli_eur, d.kesin_teslim_durumu, f.teklif_no, f.surum_no AS teklif_surum FROM is_emri e JOIN kurulus k ON k.kimlik = e.kurulus_ref JOIN dosya d ON d.kimlik = e.dosya_ref LEFT JOIN fiyat_teklifi f ON f.kimlik = e.teklif_ref WHERE e.kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, e.dosya_ref, ''); const dil: Dil = 'tr'; const bt = { ...b, dil };
   const kl = (await db.query(`SELECT aciklama, miktar, birim, teknik_pay, olculemez FROM is_emri_kalemi WHERE is_emri_ref = $1 ORDER BY aciklama`, [id])).rows;
@@ -338,12 +348,13 @@ async function isEmriTanim(db: Db, id: string, kod: string, web: string) {
   return {
     dosyaAdi: `${e.is_emri_no}.pdf`, sinif: 'Kritik',
     t: { ad: e.is_emri_turu === 'EK' ? 'Ek İş Emri' : 'İş Emri', kod: 'FR-OPS-008', no: e.is_emri_no, /* YG-656 */ dosyaNo: b.d.dosya_no, tarih: gunAy(e.yayim_zamani ?? new Date()), surum: `Rev.${e.surum}`, dil, yat: b.d.yat_adi, bolumler,
-      matbuSon: [gizli(dil), 'Bu iş emri kapsamındaki işler; İş Birliği Firması Çerçeve Sözleşmesi, iş güvenliği kuralları, kalite ve kayıt yükümlülükleri ile gizlilik hükümlerine uygun olarak yürütülür. Kapsam dışı işler YATONET 360 onayı olmadan yapılmaz.', ...(m11 ? [m11] : []), dogrula(dil, kod, web), 'İş birliğiniz için teşekkür ederiz.'],
+      matbuSon: [gizli(dil), matbu('M10', 'tr'), ...(m11 ? [m11] : []), dogrula(dil, kod, web), matbu('M9F', 'tr')],
       onay: e.firma_yaniti === 'Kabul' ? { rol: 'Firma Yetkilisi', zaman: anSaat(e.firma_kabul_zamani), kanal: 'YATONET 360', kod } : undefined } as BelgeTanim,
   };
 }
 
 export async function tutanakTanim(db: Db, id: string, kod: string, web: string) {
+  await matbuYukle(db); // YG-692
   const k = (await db.query(`SELECT * FROM teslim_kaydi WHERE kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, k.dosya_ref, ''); const dil = b.dil; const en = dil === 'en'; const e = E[dil];
   const no = await altNumara(db, b.d.dosya_no, 'TT');
@@ -477,6 +488,7 @@ export async function ihbarAlindiTanim(db: Db, dosya: string) {
 
 /** YG-621, YG-1514: FR-MLZ-002 Tedarik Siparişi; tutar yazılmaz, kabul edilen tedarikçi teklifine atıf yapılır; dosya kimliği tedarikçiye görünmez (YG-298); imza bloğu yerine YATONET 360 Onay Kaydı. */
 export async function siparisTanim(db: Db, id: string, kod: string, web: string) {
+  await matbuYukle(db); // YG-692
   const s = (await db.query(`SELECT s.*, k.ticari_unvan FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.kimlik = $1`, [id])).rows[0];
   const kl = (await db.query(`SELECT satir_no, urun_tanimi, uretici_parca_no, miktar, birim FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1 ORDER BY satir_no`, [id])).rows;
   const lgm = (await db.query(`SELECT r.rol_adi, a.zaman FROM is_karti k JOIN is_karti_adim a ON a.is_ref = k.kimlik LEFT JOIN rol r ON r.kimlik = a.rol_ref WHERE k.tur = 'Tedarik Siparişi' AND k.nesne_kimligi = $1 AND a.karar = 'Onayla' ORDER BY a.zaman DESC LIMIT 1`, [id])).rows[0];
@@ -572,6 +584,7 @@ export async function kapanisOzetiTanim(db: Db, dosya: string) {
 
 /** YG-1569, K-237: FR-TIC-009 dış nüshası Sigorta Onay Belgesi; onaylanan ve onaylanmayan kalemler teklif sıra numarasıyla ayrı tablolarda. */
 export async function sigortaOnayTanim(db: Db, id: string, kod: string, web: string) {
+  await matbuYukle(db); // YG-692
   const s = (await db.query(`SELECT s.*, f.teklif_no, f.surum_no, f.kdv_orani, f.genel_toplam_eur, f.dosya_ref FROM sigorta_onayi s JOIN fiyat_teklifi f ON f.kimlik = s.teklif_ref WHERE s.kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, s.dosya_ref, ''); const dil = b.dil; const en = dil === 'en'; const e = E[dil];
   const kl = (await db.query(`SELECT sira_no, kartela_kodu, aciklama, isin_niteligi, tutar_eur, onay_durumu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [s.teklif_ref])).rows;
