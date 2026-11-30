@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { PdfBag } from './PdfBag';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -97,7 +98,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         {v.uygunsuzluklar.length === 0 && <div className="not">Uygunsuzluk bulunmamaktadır.</div>}
         {v.uygunsuzluklar.map((u) => { const a = ks[u.kimlik] ?? { karar: 'Düzeltme', kanit: '' }; const bt = Boolean((ks[u.kimlik] as { bt?: boolean } | undefined)?.bt); return (
           <div className="soru" key={u.kimlik}>
-            <span>{u.uygunsuzluk_no} · {u.sinif}{u.emniyet_isareti ? ' · Emniyet' : ''} · {u.statu}{u.tasarruf_karari ? ` · ${u.tasarruf_karari}` : ''}{(u as { tasarruf_vekaleten?: boolean }).tasarruf_vekaleten ? ' · Vekâleten' : ''}</span>
+            <PdfBag kod="FR-KLT-008" id={u.kimlik} /><span>{u.uygunsuzluk_no} · {u.sinif}{u.emniyet_isareti ? ' · Emniyet' : ''} · {u.statu}{u.tasarruf_karari ? ` · ${u.tasarruf_karari}` : ''}{(u as { tasarruf_vekaleten?: boolean }).tasarruf_vekaleten ? ' · Vekâleten' : ''}</span>
             <div>{u.gercek_durum}</div>{u.firma_yaniti && <AD et="Firma Yanıtı">{u.firma_yaniti}</AD>}
             {kalite && u.statu !== 'Kapalı' && <>
               <label htmlFor={`t-${u.kimlik}`}>Teknik Tasarruf</label><select id={`t-${u.kimlik}`} value={a.karar} onChange={(e) => setKs({ ...ks, [u.kimlik]: { ...a, karar: e.target.value } })}>{TASARRUF.filter((x) => u.sinif !== 'Kritik' || x !== 'Olduğu Gibi Kabul').map((x) => <option key={x}>{x}</option>)}</select>
@@ -123,7 +124,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
       </Blok>
       <Blok baslik="Kontrol Noktaları">
         {v.kontrolNoktalari.length === 0 && <div className="not">Kontrol noktası bulunmamaktadır.</div>}
-        {v.kontrolNoktalari.map((k) => { const a = kpk[k.kimlik] ?? ''; return <div className="soru" key={k.kimlik}><span>{k.kontrol_noktasi_no} · {noktaAdi(k.nokta_turu)} · {k.kontrol_ozelligi} · {k.serbest_birakma_zamani ? 'Serbest Bırakıldı' : k.onaya_gonderme_zamani ? 'Onayda (Teknik Yönetici ve Kalite Müdürü)' : k.sonuc ?? 'Bekliyor'}</span>{k.iade_gerekcesi && !k.onaya_gonderme_zamani && !k.serbest_birakma_zamani && <span className="not">İade gerekçesi: {k.iade_gerekcesi}</span>}{!k.serbest_birakma_zamani && !k.onaya_gonderme_zamani && <>
+        {v.kontrolNoktalari.map((k) => { const a = kpk[k.kimlik] ?? ''; return <div className="soru" key={k.kimlik}><PdfBag kod="FR-KLT-001" id={k.kimlik} /><span>{k.kontrol_noktasi_no} · {noktaAdi(k.nokta_turu)} · {k.kontrol_ozelligi} · {k.serbest_birakma_zamani ? 'Serbest Bırakıldı' : k.onaya_gonderme_zamani ? 'Onayda (Teknik Yönetici ve Kalite Müdürü)' : k.sonuc ?? 'Bekliyor'}</span>{k.iade_gerekcesi && !k.onaya_gonderme_zamani && !k.serbest_birakma_zamani && <span className="not">İade gerekçesi: {k.iade_gerekcesi}</span>}{!k.serbest_birakma_zamani && !k.onaya_gonderme_zamani && <>
           <BelgeSec ad="Kontrol Kanıtı" bagTuru="Dosya" bagKimligi={id} deger={a} sec={(x) => setKpk({ ...kpk, [k.kimlik]: x })} />
           <div className="dugmeler">{/* YG-1686: A sınıfında olumlu sonuç Kalite Uzmanınca Teknik Yönetici ve Kalite Müdürüne onaya gönderilir */}{k.sinif === 'A' && roller.includes(KK) && <OnayaGonder rol="Teknik Yönetici ve Kalite Müdürü" className="btn2 kucuk" disabled={!a} onClick={() => void yap(() => istek(`/kontrol-noktasi/${k.kimlik}/onaya-gonder`, { sonuc: 'Uygun', kanit: a }), 'Serbest bırakma onaya gönderildi.')} />}{(k.sinif === 'A' ? ['Düzeltme gerekli', 'Reddedildi'] : ['Uygun', 'Düzeltme gerekli', 'Reddedildi']).map((s) => <button key={s} className="btn2 kucuk" disabled={!a} onClick={() => void yap(() => istek(`/kontrol-noktasi/${k.kimlik}/sonuc`, { sonuc: s, kanit: a }))}>{s}</button>)}</div></>}</div>; })}
         {teknik && ie.length > 0 && <>
@@ -153,7 +154,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
       <Blok baslik="Testler">
         {v.testler.map((x) => { const a = ts[x.kimlik] ?? { sonuc: 'Başarılı', gerekce: '', ham: '', dis: '' }; const ekA = TEST_EK[x.test_grubu] ?? []; const ekD = a.ek ?? {}; return (
           <div className="soru" key={x.kimlik}>
-            <span>{x.test_no} · {x.test_grubu} · Ölçüt: {x.kabul_olcutu} · {x.durum}{x.sonuc ? ` · ${x.sonuc}` : ''}</span>
+            <PdfBag kod="FR-KLT-004" id={x.kimlik} /><span>{x.test_no} · {x.test_grubu} · Ölçüt: {x.kabul_olcutu} · {x.durum}{x.sonuc ? ` · ${x.sonuc}` : ''}</span>
             {x.sonuc && <a className="btn2 kucuk" href={`/api/test/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Test Kaydı PDF (Sigorta İsterse)</a>}
             {x.durum === 'Planlandı' && <>
               <label htmlFor={`ts-${x.kimlik}`}>Sonuç</label><select id={`ts-${x.kimlik}`} value={a.sonuc} onChange={(e) => setTs({ ...ts, [x.kimlik]: { ...a, sonuc: e.target.value } })}>{SONUC.map((s) => <option key={s}>{s}</option>)}</select>

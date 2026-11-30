@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { PdfBag } from './PdfBag';
 import { BolgeGorunumu } from './HasarBolgesi';
 import { NedenMetinleri } from './Neden';
 import { ImzaBeyani } from './ImzaBeyani';
@@ -428,7 +429,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         <AlacakBolumu dosya={id} m={m} ticari={ticari} yap={yap} />
         {ticari && <MahsupAvans dosya={id} isEmirleri={m.isEmirleri} yap={yap} />}
         {(ticari || m.sigortali) && <KesifVeAyriKalem dosya={id} ticari={ticari} sigortali={m.sigortali} kalemler={m.ayriKalemler} yap={yap} />}
-        {m.hakedisler.map((h) => <div key={h.kimlik} className="soru"><span>{h.hakedis_no} · Brüt {eur(h.bu_donem_brut)} · Kesinti {eur(h.kesinti)} · Net {eur(h.net)} · {h.statu}</span><div className="dugmeler">{h.statu === 'Doğrulama Bekliyor' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/dogrula`, {}))}>Doğrula</button>}{h.statu === 'Doğrulandı' && ticari && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/odeme-talimati`, {}), 'Talimat onaya gönderildi.')}>Ödeme Talimatı</button>}{ticari && h.firma_fatura_no && h.talimatsiz && <button className="btn2 kucuk" onClick={() => { const gr = window.prompt('İade gerekçesi'); if (gr?.trim()) void yap(() => istek(`/hakedis/${h.kimlik}/fatura-iade`, { gerekce: gr }), 'Fatura iade edildi.'); }}>Faturayı İade Et</button>}</div></div>)}
+        {m.hakedisler.map((h) => <div key={h.kimlik} className="soru"><PdfBag kod="FR-TIC-003" id={h.kimlik} /><span>{h.hakedis_no} · Brüt {eur(h.bu_donem_brut)} · Kesinti {eur(h.kesinti)} · Net {eur(h.net)} · {h.statu}</span><div className="dugmeler">{h.statu === 'Doğrulama Bekliyor' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/dogrula`, {}))}>Doğrula</button>}{h.statu === 'Doğrulandı' && ticari && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/odeme-talimati`, {}), 'Talimat onaya gönderildi.')}>Ödeme Talimatı</button>}{ticari && h.firma_fatura_no && h.talimatsiz && <button className="btn2 kucuk" onClick={() => { const gr = window.prompt('İade gerekçesi'); if (gr?.trim()) void yap(() => istek(`/hakedis/${h.kimlik}/fatura-iade`, { gerekce: gr }), 'Fatura iade edildi.'); }}>Faturayı İade Et</button>}</div></div>)}
         {asama === 'Teslim' && rollerim.includes('Dosya Sorumlusu') && <><label htmlFor="tk-ee">Envantere Göre Eksik (yoksa boş bırakınız)</label><input id="tk-ee" value={envEksik} onChange={(e) => setEnvEksik(e.target.value)} />
           <TeslimEdenSec dosya={id} deger={tEden} degisti={setTEden} />
           <button className="btn2" disabled={Boolean(m.teslimEngeli)} onClick={() => void yap(() => istek(`/dosya/${id}/teslim`, { envanterEksik: envEksik || undefined, teslimEden: tEden || undefined }), 'Teslim onayı yat sahibine gönderildi.')}>Teslimi Başlat</button></>}

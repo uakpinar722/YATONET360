@@ -140,3 +140,20 @@ describe('YG-1588: Teknik Müdür ekranında yöntem raporu ve muadil parça bö
     expect((await o.ist('GET', '/api/teknik-pano', await o.gir('ty'))).json().yontem).toEqual([]);
   });
 });
+
+describe('YG-665, YG-667: kendi kayıt tablosu olan Ek II formlarının PDF çıktısı', () => {
+  it('kayıt tablosu katalogdan bulunur; dosya erişimi olan LGM personeli kutu düzeninde PDF indirir; sistem alanları basılmaz', async () => {
+    const { formTablosu, kayitPdfTanimi } = await import('../src/kayit_pdf.js');
+    expect((await formTablosu(o.db, 'FR-UYG-007'))?.tablo).toBe('acik_konu'); expect((await formTablosu(o.db, 'KL-TEK-002'))?.tablo).toBe('kontrol_listesi_kaydi');
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    const k = (await o.sup.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Pervane balans kontrolü',$3,'2026-12-15',$3) RETURNING kimlik`, [`AK-${Date.now()}`, d.kimlik, o.K.ds])).rows[0].kimlik as string;
+    const t = (await kayitPdfTanimi(o.db, 'FR-UYG-007', k))!.t;
+    expect(t.dosyaNo).toBe(d.dosyaNo); expect(t.icKayit).toBe(true);
+    const al = (t.bolumler[0] as { alanlar: { et: string; deger: string }[] }).alanlar;
+    expect(al.some((a) => a.deger === 'Pervane balans kontrolü')).toBe(true); expect(al.some((a) => a.deger === '15.12.2026')).toBe(true);
+    expect(al.some((a) => a.deger === k || a.deger === d.kimlik || a.deger === o.K.ds)).toBe(false);
+    const r = await o.ist('GET', `/api/form-pdf/FR-UYG-007/${k}`, await o.gir('ds')); expect(r.statusCode).toBe(200); expect(r.headers['content-type']).toContain('application/pdf');
+    expect((await o.ist('GET', `/api/form-pdf/FR-UYG-007/${k}`, await o.gir('bim'))).statusCode).toBe(404); // dosyaya erişimi yok
+    expect((await o.ist('GET', `/api/form-pdf/YOK/${k}`, await o.gir('ds'))).statusCode).toBe(404);
+  });
+});
