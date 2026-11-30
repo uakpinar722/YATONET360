@@ -13,6 +13,7 @@ describe('yönetim raporu ekleri (YG-764, 769, 770, 779, 781, 808, 1462, 1536)',
   });
   it('yoğunlaşma payları, kademe atlama, marka/model ve yetki', async () => {
     const d = await o.dosyaAc();
+    await o.sup.query(`UPDATE dosya SET acilis_tarihi = '2026-11-15' WHERE kimlik = $1`, [d.kimlik]); // sabit dönem (2026-11) içinde kalsın; test çalıştığı güne bağlı olmasın
     for (const [m, t] of [['A Sigorta', 700], ['B Sigorta', 200], ['C', 50], ['D', 50]] as const)
       await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_tarihi, hazirlayan_ref) VALUES ($1,$2,$3,$4,0,$4,'Faturalandı','2026-10-15',$5)`, [`PF-${m}`, d.kimlik, m, t, o.K.ds]).catch(async (e) => { throw e; });
     const r = (await o.ist('GET', '/api/yonetim-ekleri?donem=2026-11', await o.gir('tid'))).json();

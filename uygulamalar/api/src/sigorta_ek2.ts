@@ -33,10 +33,28 @@ export async function ek2Engeli(db: Db, dosya: string, gonderen: string | undefi
   return null;
 }
 
+/**
+ * YG-1379: sigorta onayında "Onaylayan Yetkili" serbest metin değil, dosyanın Ek-3 onay yetkilisi veya sigortacının yürürlükteki Ek-2 listesindeki
+ * süresi dolmamış onay yetkililerinden seçilir. Liste yoksa (Ek-2 kayıtlı değil) ad yazılır; listede olmayan kişi "Diğer" ile açıklamalı girilir.
+ */
+export async function onayYetkilileri(db: Db, dosya: string): Promise<{ ad: string; gorev: string | null; eposta: string }[]> {
+  const k = (await db.query(`SELECT sigortaci_adi, onay_yetkilisi_eposta FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [dosya])).rows[0];
+  if (!k) return [];
+  if (k.onay_yetkilisi_eposta) return [{ ad: k.onay_yetkilisi_eposta, gorev: 'Ek-3 dosya onay yetkilisi', eposta: k.onay_yetkilisi_eposta }];
+  return (await db.query(`SELECT a.ad_soyad ad, a.gorev, a.eposta FROM sigorta_ek2_surum s JOIN sigorta_ek2_adres a ON a.surum_ref = s.kimlik
+     WHERE lower(s.sigortaci_adi COLLATE "C") = lower($1::text COLLATE "C") AND s.durum = 'Yürürlükte' AND a.onay_yetkisi AND (a.gecerlilik_bitis IS NULL OR a.gecerlilik_bitis >= (now() AT TIME ZONE 'Europe/Istanbul')::date) ORDER BY a.ad_soyad`, [k.sigortaci_adi])).rows;
+}
+
 export function sigortaEk2Yollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SAHIP])).rowCount);
 
+  s.get('/dosya/:id/sigorta-onay-yetkilileri', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    const { dosyaErisimi } = await import('./dosya.js'); const { UUID } = await import('./yat.js');
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    return onayYetkilileri(b.db, id);
+  });
   s.get('/sigorta-ek2', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     const { rows } = await b.db.query(`SELECT s.kimlik, s.sigortaci_adi, s.surum, s.durum, s.bildiren_eposta, s.bildirim_referansi, s.zaman, coalesce((SELECT json_agg(json_build_object('eposta', a.eposta, 'ad', a.ad_soyad, 'gorev', a.gorev, 'onay', a.onay_yetkisi, 'temsilci', a.temsilci, 'limit', a.tek_islem_limit_eur, 'bitis', a.gecerlilik_bitis) ORDER BY a.eposta) FROM sigorta_ek2_adres a WHERE a.surum_ref = s.kimlik), '[]') AS adresler FROM sigorta_ek2_surum s ORDER BY s.sigortaci_adi, s.surum DESC`);

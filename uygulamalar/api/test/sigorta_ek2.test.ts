@@ -11,7 +11,7 @@ const teklif = async (d: { kimlik: string; dosyaNo: string }, tut = 500) => {
   return t;
 };
 const belge = async (d: string) => (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($3,'Onay','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d, o.K.ds, `Onay E-postası ${Math.random()}`])).rows[0].kimlik as string;
-const karar = async (t: string, d: string, gonderen?: string) => o.ist('POST', `/api/teklif/${t}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'Sözleşmede Tanımlı Kurumsal E-posta', yetkili: 'Y', belge: await belge(d), gonderen });
+const karar = async (t: string, d: string, gonderen?: string) => o.ist('POST', `/api/teklif/${t}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'Sözleşmede Tanımlı Kurumsal E-posta', yetkili: 'Diğer: Hasar Departmanı Yetkilisi', belge: await belge(d), gonderen });
 
 beforeAll(async () => { o = await ortamKur('yatonet360_test25', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -38,7 +38,7 @@ describe('Sigorta Ek-2 onay adresi (YG-219, YG-1522)', () => {
   it('kanal KEP ise Ek-2 aranmaz; Ek-2 yoksa e-posta kanalı kabul edilmez; süresi dolan yetki geçmez', async () => {
     const d = await dosya('Listesiz Sigorta'); const t = await teklif(d);
     expect((await karar(t, d.kimlik, ONAY)).json().hata).toContain('Ek-2 listesi kayıtlı değildir');
-    expect((await o.ist('POST', `/api/teklif/${t}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', 'KEP Onayı'), yetkili: 'Y' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/teklif/${t}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', 'KEP Onayı'), yetkili: 'Diğer: Hasar Departmanı Yetkilisi' })).statusCode).toBe(200);
     await o.sup.query(`UPDATE sigorta_ek2_adres SET gecerlilik_bitis = current_date - 1 WHERE eposta = $1`, [ONAY]);
     const d2 = await dosya(); const t2 = await teklif(d2);
     expect((await karar(t2, d2.kimlik, ONAY)).json().hata).toContain('süresi dolmuştur');
@@ -68,8 +68,19 @@ describe('Sigorta Ek-2 onay adresi (YG-219, YG-1522)', () => {
     const t = await teklif(d); await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Ret' WHERE kimlik = $1`, [t]); await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylanmadı' WHERE teklif_ref = $1`, [t]);
     const c = await o.gir('ds'); const r = await o.ist('POST', `/api/teklif/${t}/yeniden-degerlendirme`, c, { siralar: [1], gerekce: 'Ölçüm' }); expect(r.statusCode, r.body).toBe(200);
     await o.ist('POST', `/api/sigorta-gonderim/${r.json().gonderim}/teyit`, c, { adim: 1 }); await o.ist('POST', `/api/sigorta-gonderim/${r.json().gonderim}/teyit`, c, { adim: 2 });
-    const s = `/api/yeniden-degerlendirme/${r.json().talep}/sonuc`; const g = { onaylananSiralar: [1], kanal: 'Sözleşmede Tanımlı Kurumsal E-posta', yetkili: 'Y', belge: await belge(d.kimlik) };
+    const s = `/api/yeniden-degerlendirme/${r.json().talep}/sonuc`; const g = { onaylananSiralar: [1], kanal: 'Sözleşmede Tanımlı Kurumsal E-posta', yetkili: 'Diğer: Hasar Departmanı Yetkilisi', belge: await belge(d.kimlik) };
     expect((await o.ist('POST', s, c, { ...g, gonderen: 'yabanci@x.local' })).json().hata).toContain('Ek-2 onay listesinde');
     expect((await o.ist('POST', s, c, { ...g, gonderen: 'yeni@eksigorta.local' })).statusCode).toBe(200);
+  });
+});
+
+describe('T-YG1379: onaylayan yetkili listeden', () => {
+  it('Ek-2 listesi varken onaylayan yetkili listeden seçilir; listede olmayan ad reddedilir; Diğer açıklamasız geçmez', async () => {
+    const d = await dosya(); const t = await teklif(d);
+    const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/sigorta-onay-yetkilileri`, await o.gir('ds'))).json() as { ad: string }[]; expect(l.length).toBeGreaterThan(0);
+    const k = async (yetkili: string) => o.ist('POST', `/api/teklif/${t}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await belge(d.kimlik), yetkili });
+    expect((await k('Listede Olmayan Kişi')).json().hata).toContain('listesinden seçiniz');
+    expect((await k('Diğer: X')).statusCode).toBe(400);
+    expect((await k(l[0]!.ad)).statusCode).toBe(200);
   });
 });

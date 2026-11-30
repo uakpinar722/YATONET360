@@ -830,6 +830,12 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!['YATONET 360', 'KEP', 'E-imza', 'Sözleşmede Tanımlı Kurumsal E-posta'].includes(g.kanal ?? '')) return y.code(400).send({ hata: 'Telefon ve WhatsApp onay kanalı sayılmaz; tanımlı kanalı seçiniz.' }); // YG-218, YG-221
     if (g.kanal === 'YATONET 360') return y.code(400).send({ hata: 'YATONET 360 onayını sigorta kullanıcısı portaldan verir; burada yazılı onay belgesi girilir.' }); // YG-449
     if (!g.yetkili?.trim()) return y.code(400).send({ hata: 'Onaylayan yetkiliyi yazınız.' });
+    { // YG-1379: yetkili Ek-3 / Ek-2 listesinden seçilir; listede yoksa "Diğer" ve açıklama zorunludur.
+      const l = await (await import('./sigorta_ek2.js')).onayYetkilileri(b.db, t.dosya_ref);
+      if (l.length && g.yetkili.trim() === 'Diğer') { if (!(g as { yetkiliAciklama?: string }).yetkiliAciklama?.trim()) return y.code(400).send({ hata: 'Diğer seçildiğinde onaylayan yetkilinin adını ve görevini açıklama alanına yazınız.' }); g.yetkili = `Diğer: ${(g as { yetkiliAciklama?: string }).yetkiliAciklama!.trim()}`; }
+      else if (l.length && /^Diğer:/.test(g.yetkili.trim())) { if (g.yetkili.trim().replace(/^Diğer:\s*/, '').length < 3) return y.code(400).send({ hata: 'Diğer seçildiğinde onaylayan yetkilinin adını ve görevini yazınız.' }); }
+      else if (l.length && !l.some((x) => x.ad === g.yetkili!.trim())) return y.code(400).send({ hata: 'Onaylayan yetkiliyi Ek-2 / Ek-3 listesinden seçiniz; listede yoksa Diğer seçip açıklama yazınız.' });
+    }
     if (!g.belge) return y.code(400).send({ hata: 'Onay belgesini dosyaya yükleyip seçiniz.' });
     if (g.karar === 'Kısmi Onay' && !g.onaylananSiralar?.length) return y.code(400).send({ hata: 'Onaylanan kalemleri seçiniz.' });
     const dil = dilKod(t.yazisma_dili);

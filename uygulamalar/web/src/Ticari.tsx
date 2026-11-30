@@ -109,6 +109,16 @@ function TeslimEdenSec({ dosya, deger, degisti }: { dosya: string; deger: string
     {a.rol === 'Çözüm Ortağı Ekip Lideri' && <div className="not">Teslimi ekip lideri LGM adına yapar; teslimi Dosya Sorumlusu başlatır.</div>}</>;
 }
 
+/** YG-1379: onaylayan yetkili Ek-3 / Ek-2 listesinden seçilir; listede yoksa "Diğer" ve açıklama; liste yoksa ad yazılır. */
+function YetkiliSec({ no, dosya, yetkili, setYetkili }: { no: string; dosya: string; yetkili: string; setYetkili: (x: string) => void }) {
+  const [l, setL] = useState<{ ad: string; gorev: string | null }[] | null>(null); const [diger, setDiger] = useState(false);
+  useEffect(() => { void istek<{ ad: string; gorev: string | null }[]>(`/dosya/${dosya}/sigorta-onay-yetkilileri`).then(setL).catch(() => setL([])); }, [dosya]);
+  if (!l) return null;
+  if (!l.length) return <><label htmlFor={`y-${no}`}>Onaylayan Yetkili</label><input id={`y-${no}`} value={yetkili} onChange={(e) => setYetkili(e.target.value)} /></>;
+  return <><label htmlFor={`y-${no}`}>Onaylayan Yetkili (Ek-2 / Ek-3)</label><select id={`y-${no}`} value={diger ? 'Diğer' : yetkili} onChange={(e) => { setDiger(e.target.value === 'Diğer'); setYetkili(e.target.value === 'Diğer' ? '' : e.target.value); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.ad} value={x.ad}>{x.ad}{x.gorev ? ` · ${x.gorev}` : ''}</option>)}<option>Diğer</option></select>
+    {diger && <><label htmlFor={`ya-${no}`}>Diğer Yetkili (Ad, Görev ve Dayanak)</label><input required id={`ya-${no}`} value={yetkili.replace(/^Diğer: /, '')} onChange={(e) => setYetkili(e.target.value.trim() ? `Diğer: ${e.target.value}` : '')} /></>}</>;
+}
+
 const KURUMSAL = 'Sözleşmede Tanımlı Kurumsal E-posta';
 /** YG-218, YG-219, YG-221: telefon ve WhatsApp kanal sayılmaz; e-posta onayında gönderen adres Ek-2 listesiyle denetlenir. */
 function OnayKanali({ no, id, kanal: kanal0, setKanal, yetkili, setYetkili, gonderen, setGonderen, belge, setBelge, belgeli }: { belgeli?: boolean; no: string; id: string; kanal: string; setKanal: (x: string) => void; yetkili: string; setYetkili: (x: string) => void; gonderen: string; setGonderen: (x: string) => void; belge: string; setBelge: (x: string) => void }) {
@@ -116,7 +126,7 @@ function OnayKanali({ no, id, kanal: kanal0, setKanal, yetkili, setYetkili, gond
   return (
     <>
       <label htmlFor={`k-${no}`}>Onay Kanalı</label><select id={`k-${no}`} value={kanal} onChange={(e) => setKanal(e.target.value)}>{(belgeli ? ['KEP', 'E-imza', KURUMSAL] : ['YATONET 360', 'KEP', 'E-imza', KURUMSAL]).map((x) => <option key={x}>{x}</option>)}</select>
-      <label htmlFor={`y-${no}`}>Onaylayan Yetkili</label><input id={`y-${no}`} value={yetkili} onChange={(e) => setYetkili(e.target.value)} />
+      <YetkiliSec no={no} dosya={id} yetkili={yetkili} setYetkili={setYetkili} />
       {kanal === KURUMSAL && <><label htmlFor={`g-${no}`}>Onayın Geldiği E-posta Adresi</label><input id={`g-${no}`} type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} /></>}
       {kanal !== 'YATONET 360' && <BelgeSec ad={`Onay Belgesi ${no}`} bagTuru="Dosya" bagKimligi={id} deger={belge} sec={setBelge} />}
       {belgeli && <GelisAlani no={no} />}
