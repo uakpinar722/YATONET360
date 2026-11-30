@@ -31,3 +31,13 @@ export function PersonelKarne() {
       {k.ikYetkili && k.durum === 'Açık' && donem < buAy() && <button className="btn2 kucuk" onClick={() => is(istek('/personel-karne/donem-kapat', { donem }), 'Karne dönemi kapatılır ve kapanış kayda geçer.')}>Dönemi Kapat</button>}</>}
     {bek.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad_soyad} · {x.donem} · {x.konu}</span><div className="tam"><label htmlFor={`pk-g-${x.kimlik}`}>Gerekçe</label><input required id={`pk-g-${x.kimlik}`} value={ger[x.kimlik] ?? ''} onChange={(e) => setGer({ ...ger, [x.kimlik]: e.target.value })} />{['Kabul', 'Kısmi Kabul', 'Ret'].map((d) => <button key={d} className="btn2 kucuk" disabled={!ger[x.kimlik]?.trim()} onClick={() => void istek(`/personel-karne/itiraz/${x.kimlik}/karar`, { karar: d, gerekce: ger[x.kimlik] }).then(() => { setM('Karne itirazı kararınız gerekçesiyle kayda geçer; sonuç personele bildirilir.'); setBek(bek.filter((z) => z.kimlik !== x.kimlik)); }).catch((e) => setM(e.message))}>{d}</button>)}</div></div>)}</>;
 }
+
+/** TN-18, YG-960, YG-961: kayıtlardan henüz ölçülemeyen göstergeler (canlı liste; yeni ölçüm kodlandıkça kısalır). */
+export function OlcumKapsami() {
+  const [v, setV] = useState<{ toplam: number; olculen: number; olculemeyen: { rol_adi: string; gosterge: string; hesap: string; hedef: string }[] } | null>(null);
+  useEffect(() => { void istek<NonNullable<typeof v>>('/personel-karne/olcum-kapsami').then(setV).catch(() => setV(null)); }, []);
+  if (!v) return null;
+  return <details className="blok"><summary>Gösterge Ölçüm Kapsamı · {v.olculen} / {v.toplam} ölçülüyor · {v.olculemeyen.length} ölçülemiyor</summary>
+    <div className="tablo"><table className="kartli"><thead><tr><th>Rol</th><th>Gösterge</th><th>Hesap</th><th>Hedef</th></tr></thead>
+      <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${x.gosterge}`}><td data-ad="Rol">{x.rol_adi}</td><td data-ad="Gösterge">{x.gosterge}</td><td data-ad="Hesap">{x.hesap}</td><td data-ad="Hedef">{x.hedef}</td></tr>)}</tbody></table></div></details>;
+}

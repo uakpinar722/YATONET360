@@ -27,7 +27,7 @@ import { SurumHizmet } from './SurumHizmet';
 import { DurumSozlugu } from './DurumSozlugu';
 import { PersonelEk } from './PersonelEk';
 import { PoliceListesi } from './FirmaPolice';
-import { PersonelKarne } from './PersonelKarne';
+import { OlcumKapsami, PersonelKarne } from './PersonelKarne';
 import { GorevTanimim, MemnuniyetGorusme } from './Memnuniyet';
 import { Akademi, DenemeDegerlendirme, PeriyodikTakvimim, Sertifikalarim } from './Akademi';
 import { MusteriAnaKaydi } from './MusteriAnaKaydi';
@@ -1127,6 +1127,7 @@ export function IdariIslemler() {
       <ImzaBeyani />
       <PoliceListesi />
       <PersonelKarne />
+      <OlcumKapsami />{/* TN-18 */}
       <GorevTanimim />
       <MemnuniyetGorusme />
       <Akademi />

@@ -119,6 +119,10 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
     const by = readFileSync(join(KOK, 'veri', 'kartela_birlikte_yazilmaz.tsv'), 'utf8').split('\n').slice(1).filter(Boolean).map((l) => l.split('\t'));
     for (const r of by) await c.query(`INSERT INTO kartela_birlikte_yazilmaz VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [r[0], r[1]!.split(" ").filter(Boolean), r[2]]);
   }
+  // TN-20, YG-1414 (CEO 30.11.2026): LGM-2026-013 tam işlem kataloğu (63 ana, 351 alt, 1.297 tali, 5.018 işlem; KURTARMA-01.06 dahil) veri/islem_katalogu.tsv'den
+  // tek sorguyla yüklenir; var olan veya program içinden kaldırılmış koda dokunulmaz (kod birincil anahtar).
+  { const ik = readFileSync(join(KOK, 'veri', 'islem_katalogu.tsv'), 'utf8').split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split('\t'));
+    await c.query(`INSERT INTO brans_kodu (kod, duzey, ad, ust_kod) SELECT a, b, d, nullif(e, '') FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) t(a, b, d, e) ON CONFLICT (kod) DO NOTHING`, [ik.map((r) => r[0]), ik.map((r) => r[1]), ik.map((r) => r[2]), ik.map((r) => r[3] ?? '')]); }
   // KLS-1: ilk resmî / klas onayı etiket seti bir kez uygulanır; sonrasını Teknik Müdür yönetir.
   if (!(await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = 'kls1_resmi_onay_etiketi'`)).rowCount) {
     const br = readFileSync(join(KOK, 'veri', 'kartela_resmi_onay_branslari.tsv'), 'utf8').split(/\r?\n/).slice(1).filter(Boolean);

@@ -75,3 +75,36 @@ describe('TN-27 ve KS-1', () => {
     expect((await o.sup.query(`SELECT deger->>'kosullu_kabul' k FROM karne_parametresi WHERE durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`)).rows[0].k).toBe('80');
   });
 });
+
+describe('CEO 30.11.2026 ikinci parti: tam işlem kataloğu, ölçüm kapsamı, şirket bilgileri', () => {
+  it('TN-20: LGM-2026-013 tam katalog yüklüdür (63 / 351 / 1.297 / 5.018), dalgıçlık alt branşı dahil; işlem araması üst branşları döner', async () => {
+    const s = Object.fromEntries((await o.sup.query(`SELECT duzey, count(*)::int n FROM brans_kodu GROUP BY duzey`)).rows.map((r) => [r.duzey, r.n]));
+    expect(s).toEqual({ 'Ana Branş': 63, 'Alt Branş': 351, 'Tali Branş': 1297, İşlem: 5018 });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM brans_kodu WHERE kod LIKE 'KURTARMA-01.06.%' AND duzey = 'İşlem'`)).rows[0].n).toBe(12);
+    const ds = await o.gir('ds');
+    const l = (await o.ist('GET', `/api/islem-katalogu/secim?q=${encodeURIComponent('sualtı')}`, ds)).json() as { kod: string; ana_kod: string; alt_kod: string; tali_kod: string }[];
+    const d = l.find((x) => x.kod.startsWith('KURTARMA-01.06')); expect(d).toBeDefined(); expect(d).toMatchObject({ ana_kod: 'KURTARMA-01', alt_kod: 'KURTARMA-01.06' });
+    expect((await o.ist('GET', `/api/islem-katalogu/secim?ust=KURTARMA-01.06.01`, ds)).json().map((x: { kod: string }) => x.kod)).toEqual(['KURTARMA-01.06.01-I01', 'KURTARMA-01.06.01-I02', 'KURTARMA-01.06.01-I03']);
+    expect((await o.ist('GET', `/api/islem-katalogu/cocuk`, ds)).json()).toHaveLength(63);
+  });
+  it('TN-18: ölçülemeyen göstergeler canlı listelenir; yetkisize kapalı', async () => {
+    expect((await o.ist('GET', '/api/personel-karne/olcum-kapsami', await o.gir('ds'))).statusCode).toBe(404);
+    const v = (await o.ist('GET', '/api/personel-karne/olcum-kapsami', await o.gir('cg'))).json();
+    expect(v.toplam).toBeGreaterThan(200); expect(v.olculen + v.olculemeyen.length).toBe(v.toplam); expect(v.olculemeyen.length).toBeGreaterThan(0);
+  });
+  it('TN-23, YG-1567: Destek Hattı yalnız CEO girer; girilmeden M8 ve düğme çıkmaz, girilince çıkar', async () => {
+    await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar = 'destek_hatti'`);
+    expect((await o.ist('GET', '/api/destek-hatti')).json()).toEqual({ telefon: null });
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    const { dosyaBilgi, iletisim } = await import('../src/belge_uret.js'); const { matbuYukle } = await import('../src/matbu.js'); await matbuYukle(o.db);
+    expect(await iletisim(o.db, await dosyaBilgi(o.db, d.kimlik, ''), 'tr')).toEqual([]);
+    expect((await o.ist('POST', '/api/sirket-bilgisi', await o.gir('ds'), { anahtar: 'destek_hatti', deger: '+90 555 000 00 00' })).statusCode).toBe(404);
+    const cg = await o.gir('cg');
+    expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'destek_hatti', deger: 'abc' })).statusCode).toBe(400);
+    expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'yok', deger: '1' })).statusCode).toBe(400);
+    expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'destek_hatti', deger: '+90 555 000 00 00' })).statusCode).toBe(200);
+    expect((await o.ist('GET', '/api/destek-hatti')).json()).toEqual({ telefon: '+90 555 000 00 00' });
+    const m8 = await iletisim(o.db, await dosyaBilgi(o.db, d.kimlik, ''), 'tr'); expect(m8[0]).toContain('7/24 Destek Hattımıza +90 555 000 00 00');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Şirket Bilgisi Güncellendi'`)).rows[0].n).toBeGreaterThan(0);
+  });
+});

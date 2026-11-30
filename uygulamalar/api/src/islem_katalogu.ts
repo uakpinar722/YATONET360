@@ -29,6 +29,26 @@ export function islemKataloguYollari(s: FastifyInstance, b: Baglam) {
     const sonuc = q.length < 2 ? [] : (await b.db.query(`SELECT kod, duzey, ad, ust_kod, durum FROM brans_kodu WHERE kod ILIKE $1 || '%' OR tr_norm(ad) LIKE '%' || tr_norm($1) || '%' ORDER BY kod LIMIT 100`, [q])).rows;
     return { ozet, kartelaBaglanmayan: kopuk, sonuc };
   });
+  // YG-1340, YG-1371, TN-20: 5.018 işlemde yazdıkça arama; ana, alt ve tali branş kutuları isteğe bağlıdır (seçilen kutu aramayı daraltır).
+  // Sonuçta işlemin üst branşları ad ve koduyla döner; işlem doğrudan seçilince kutular bu bilgiyle kendiliğinden dolar.
+  s.get('/islem-katalogu/secim', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
+    const g = i.query as { q?: string; ust?: string };
+    const q = String(g.q ?? '').trim(); const ust = String(g.ust ?? '').trim();
+    if (q.length < 2 && !ust) return [];
+    return (await b.db.query(`SELECT i.kod, i.ad, t.kod tali_kod, t.ad tali_ad, a.kod alt_kod, a.ad alt_ad, n.kod ana_kod, n.ad ana_ad
+        FROM brans_kodu i JOIN brans_kodu t ON t.kod = i.ust_kod JOIN brans_kodu a ON a.kod = t.ust_kod JOIN brans_kodu n ON n.kod = a.ust_kod
+       WHERE i.duzey = 'İşlem' AND i.durum = 'Yürürlükte' AND ($2 = '' OR i.kod LIKE $2 || '%')
+         AND ($1 = '' OR i.kod ILIKE $1 || '%' OR tr_norm(i.ad) LIKE '%' || tr_norm($1) || '%' OR tr_norm(t.ad) LIKE '%' || tr_norm($1) || '%'
+              OR EXISTS (SELECT 1 FROM islem_es_anlami e WHERE tr_norm(e.terim) = tr_norm($1) AND tr_norm(i.ad) LIKE '%' || tr_norm(e.karsilik) || '%'))
+       ORDER BY i.kod LIMIT 40`, [q.length >= 2 ? q : '', ust])).rows;
+  });
+  // Branş kutuları: üst kodun alt düzeydeki yürürlükteki kodları (üst kod yoksa ana branşlar).
+  s.get('/islem-katalogu/cocuk', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
+    const ust = String((i.query as { ust?: string }).ust ?? '').trim();
+    return (await b.db.query(`SELECT kod, ad FROM brans_kodu WHERE durum = 'Yürürlükte' AND duzey <> 'İşlem' AND (CASE WHEN $1 = '' THEN ust_kod IS NULL ELSE ust_kod = $1 END) ORDER BY kod`, [ust])).rows;
+  });
   // YG-858: kartela kaleminin kapsadığı işlemler, ortak tali branş kodu üzerinden.
   s.get('/kartela/:kod/islemler', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);

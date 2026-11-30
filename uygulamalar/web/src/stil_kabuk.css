@@ -37,6 +37,11 @@
 .ust2 b { color: var(--lac); font-size: 16px; }
 .not.son { font-size: 12.5px; margin-top: 2px; }
 .koyu { color: var(--lac); }
+.oneri-listesi { display: flex; flex-direction: column; border: 1px solid var(--ciz); border-radius: 8px; max-height: 280px; overflow-y: auto; background: #fff; } /* YG-1371 */
+.oneri { text-align: left; background: none; border: 0; border-bottom: 1px solid #eef0f2; padding: 8px 10px; cursor: pointer; color: var(--met); }
+.oneri:hover, .oneri:focus { background: var(--abz); }
+.gizli-etiket { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.destek-dugme { display: inline-flex; align-items: center; gap: 6px; background: var(--lac); color: #fff; text-decoration: none; } /* YG-1567 */
 .ilk-adim { margin-top: 8px; font-size: 14px; color: var(--lac); } /* YG-1401 */
 .rozet { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; display: inline-block; }
 .rozet.kirmizi { background: #FBE3E0; color: var(--hata); }

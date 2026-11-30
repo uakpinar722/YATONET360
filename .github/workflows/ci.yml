@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
+      - name: Mobil bağımlılıkları (mobil kuyruk testi mobil/src'yi derler)
+        run: npm ci --prefix mobil --ignore-scripts
       - name: Geçici gizli değerler (yalnız bu çalışma için üretilir)
         run: |
           P=$(openssl rand -hex 16); A=$(openssl rand -hex 32)

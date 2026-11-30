@@ -1,3 +1,4 @@
+import { DestekHattiDugmesi } from './DestekHatti';
 import { DurumSayilari } from './DurumSayilari';
 import { eur as eurB, tarih } from './bicim';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -99,7 +100,7 @@ export function YetkilerimSayfasi({ ben }: { ben: Ben }) {
 export function AcilDurumBolumu() {
   return <><PortalToplantilar /><div className="bolum">Acil Durum</div>
     <div className="uyari">Yat su alıyor, sürükleniyor, yangın sonrası durum varsa veya bağlama emniyeti tehlikedeyse hemen arayınız. Acil durumlarda lütfen önce 112&apos;yi arayınız.</div>
-    <AcilDugmesi /></>;
+    <AcilDugmesi /><DestekHattiDugmesi /></>;
 }
 
 function AcilDugmesi() {

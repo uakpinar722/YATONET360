@@ -66,7 +66,7 @@ describe('cayma (YG-1450, YG-1493)', () => {
 });
 
 describe('yat sahibi cayma düğmesi (YG-1450)', () => {
-  it('yalnız yat sahibi açar; ONY-18 onayı cayma ve iade görevi doğurur', async () => {
+  it('yalnız yat sahibi açar; ONY-18 onayı cayma ve iade görevi doğurur', { timeout: 90_000 }, async () => { // ilk PDF üretimi yavaş ortamda (CI) uzun sürer
     const d = await o.dosyaAc({}, {}); await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, o.K.iks]);
     await o.sup.query(`UPDATE kullanici_hesabi SET kullanici_grubu = 'Kurumsal Müşteri', izin_adimi_zamani = now() WHERE kimlik = $1`, [o.K.iks]);
     await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-04','R00','Türkçe','Web')`, [o.K.iks]);
@@ -601,7 +601,7 @@ describe('sağlayıcı matrisi, parametreler, dışa aktarım, kalıcı hata (YG
   });
   it('kalıcı gönderim hatası yeniden denenmez, geçici hata yeniden denenir', async () => {
     const { kuyrukIsle } = await import('../src/bildirim.js');
-    await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, plan_zamani) VALUES ('kh:1','SMS','+905550009901','K','M',now() - interval '1 minute'), ('kh:2','SMS','+905550009902','K','M',now() - interval '1 minute')`);
+    await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, plan_zamani) VALUES ('kh:1','SMS','+905550009901','K','M',TIMESTAMPTZ '2000-01-01'), ('kh:2','SMS','+905550009902','K','M',TIMESTAMPTZ '2000-01-01')`);
     const asil = o.sms.gonder; o.sms.gonder = async (tel: string) => { throw Object.assign(new Error(tel.endsWith('01') ? 'Geçersiz numara' : 'Zaman aşımı'), {}); };
     try { await kuyrukIsle({ db: o.db, sms: o.sms, eposta: o.posta } as never); } finally { o.sms.gonder = asil; }
     const r = (await o.sup.query(`SELECT olay_anahtari, durum, deneme FROM gonderim WHERE olay_anahtari IN ('kh:1','kh:2') ORDER BY olay_anahtari`)).rows;
@@ -1058,7 +1058,9 @@ describe('denetim izi: dosya okuma ve entegrasyon çağrısı (YG-1184)', () => 
     const { kuyrukIsle } = await import('../src/bildirim.js');
     const d = await o.dosyaAc({}, {});
     await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('mpm'));
-    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Veri Görüntüleme' AND nesne_kimligi = $1`, [`/api/dosya/${d.kimlik}`])).rowCount).toBe(1);
+    // Görüntüleme izi yanıttan sonra yazılır; yavaş ortamda (CI) kısa süre beklenir.
+    let n = 0; for (let k = 0; k < 40 && !n; k++) { n = (await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Veri Görüntüleme' AND nesne_kimligi = $1`, [`/api/dosya/${d.kimlik}`])).rowCount ?? 0; if (!n) await new Promise((r) => setTimeout(r, 100)); }
+    expect(n).toBe(1);
     const g = (await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin) VALUES ($1,'E-posta','iz@ornek.local','K','M') RETURNING kimlik`, [`iz:${d.kimlik}`])).rows[0].kimlik;
     await kuyrukIsle({ db: o.db, webAdresi: 'http://x', eposta: o.posta, sms: o.sms } as never, new Date(Date.now() + 86_400_000), 10_000);
     expect((await o.sup.query(`SELECT sonuc FROM denetim_izi WHERE eylem = 'Entegrasyon Çağrısı' AND nesne_kimligi = $1`, [g])).rows[0]?.sonuc).toBe('Başarılı');

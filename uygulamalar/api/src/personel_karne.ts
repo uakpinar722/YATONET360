@@ -71,6 +71,9 @@ async function olc(db: Db, g: Gosterge, kullanici: string, rol: string, rolAdi: 
   return payda ? { pay: Number(r.pay), payda, kapsam: q.kapsam, olcek: q.olcek } : null;
 }
 
+/** TN-18 (CEO 30.11.2026): göstergenin kayıtlardan ölçülüp ölçülemediği; olc ile aynı dağıtım kuralı. */
+export const olculebilir = (rolAdi: string, gosterge: string) => ONAY_GOSTERGE.has(gosterge) || (rolAdi === 'Dosya Sorumlusu' && gosterge === MALI) || Boolean(ROL_SORGU[rolAdi]?.[gosterge]);
+
 /** Hedefi "≥ %N" olan göstergede hedefe ulaşan 100 alır; "≤ %N" olanda hedefin altı 100, üstünde hedef/değer oranı; diğerlerinde oran doğrudan puandır. */
 export function gostergePuani(deger: number, hedef: string): number {
   const u = /≤\s*%\s*(\d+(?:[.,]\d+)?)/.exec(hedef);
@@ -160,6 +163,14 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
   const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
   const donemKaydi = async (k: string, d: string) => (await b.db.query(`SELECT * FROM personel_karne_donem WHERE personel_ref = $1 AND donem = $2`, [k, d])).rows[0];
 
+  // TN-18, YG-960, YG-961: ölçülemeyen göstergeler listesi sistemde canlı üretilir; yeni ölçüm kodlandıkça kendiliğinden kısalır. İnsan Kaynakları ve üst yönetim görür.
+  s.get('/personel-karne/olcum-kapsami', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['İnsan Kaynakları Sorumlusu', 'Genel Müdür Yardımcısı', 'CEO', 'Risk ve Kalite Direktörü']])).rowCount) return yok(y);
+    const g = (await b.db.query(`SELECT rol_adi, gosterge, hesap, hedef FROM karne_gosterge ORDER BY rol_adi, sira`)).rows as { rol_adi: string; gosterge: string; hesap: string; hedef: string }[];
+    const olculemeyen = g.filter((x) => !olculebilir(x.rol_adi, x.gosterge));
+    return { toplam: g.length, olculen: g.length - olculemeyen.length, olculemeyen };
+  });
   s.get('/personel-karne', oturumlu, async (i, y) => {
     const o = i.oturum!; const q = i.query as { kullanici?: string; donem?: string }; const kisi = q.kullanici || o.kullanici; const donem = q.donem || istanbulAy();
     if (o.grup !== 'LGM İç Rolü' || !DONEM.test(donem)) return yok(y);
