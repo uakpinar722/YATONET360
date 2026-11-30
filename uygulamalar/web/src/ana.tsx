@@ -9,7 +9,9 @@ import './stil_ilk.css';
 import './stil_kabuk.css';
 import { Bekleme } from './Bekleme';
 import { EgitimSeridi, Uygulama } from './Uygulama';
+import { dugmeRengiBaslat } from './dugme_renk';
 import { oneriBaslat } from './oneri';
 
 oneriBaslat(); // YG-1370: birleşik seçim alanı
 createRoot(document.getElementById('kok')!).render(<><EgitimSeridi /><Uygulama /><Bekleme /></>);
+dugmeRengiBaslat(); // YG-1567: onay yeşil, ret kırmızı

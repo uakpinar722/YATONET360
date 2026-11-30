@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek, kuyrukSayisi } from './api';
 
-type Secenek = { kimlik: string; is_emri_no: string; statu: string; firma: string };
+type Secenek = { kimlik: string; is_emri_no: string; statu: string; firma: string; kurulus: string };
 
 /** YG-384 (PKT-1: iş paketi = iş emri): kaydın bağlanacağı iş emri; boş bırakılırsa kayıt dosya düzeyinde kalır. */
 export function IsEmriSec({ dosya, deger, degisti, kimlik }: { dosya: string; deger: string; degisti: (v: string) => void; kimlik: string }) {
@@ -14,8 +14,19 @@ export function IsEmriSec({ dosya, deger, degisti, kimlik }: { dosya: string; de
 }
 
 type Satir = { kimlik: string; no?: string; ad?: string; durum?: string | null; sonuc?: string | null; sinir_disi?: boolean };
-type Iz = Record<'kontrolNoktalari' | 'olcumler' | 'testler' | 'parcalar' | 'sokulenParcalar' | 'siparisler' | 'uygunsuzluklar' | 'sapmalar' | 'kabuller', Satir[]>;
-const BASLIK: [keyof Iz, string][] = [['kontrolNoktalari', 'Kontrol Noktaları'], ['olcumler', 'Ölçümler'], ['testler', 'Testler'], ['parcalar', 'Parça Girişleri'], ['sokulenParcalar', 'Sökülen Parçalar'], ['siparisler', 'Tedarik Siparişleri'], ['uygunsuzluklar', 'Uygunsuzluklar'], ['sapmalar', 'Sapmalar'], ['kabuller', 'Kabul Kayıtları']];
+type Iz = Record<'kontrolNoktalari' | 'olcumler' | 'testler' | 'parcalar' | 'sokulenParcalar' | 'siparisler' | 'uygunsuzluklar' | 'sapmalar' | 'kabuller' | 'belgeler', Satir[]>;
+const BASLIK: [keyof Iz, string][] = [['kontrolNoktalari', 'Kontrol Noktaları'], ['olcumler', 'Ölçümler'], ['testler', 'Testler'], ['parcalar', 'Parça Girişleri'], ['sokulenParcalar', 'Sökülen Parçalar'], ['siparisler', 'Tedarik Siparişleri'], ['uygunsuzluklar', 'Uygunsuzluklar'], ['sapmalar', 'Sapmalar'], ['kabuller', 'Kabul Kayıtları'], ['belgeler', 'Belgeler']];
+
+/** YG-606: belgeyi üreten kuruluş; boş bırakılırsa LGM. Seçenekler dosyadaki iş emri firmalarıdır. */
+export function UretenSec({ dosya, deger, degisti, kimlik }: { dosya: string; deger: string; degisti: (v: string) => void; kimlik: string }) {
+  const [l, setL] = useState<Secenek[]>([]);
+  useEffect(() => { void istek<Secenek[]>(`/dosya/${dosya}/is-emri-secenekleri`).then(setL).catch(() => setL([])); }, [dosya]);
+  const firmalar = [...new Map(l.map((x) => [x.kurulus, x.firma])).entries()];
+  if (!firmalar.length) return null;
+  return <><label htmlFor={kimlik}>Üreten Kuruluş</label><select id={kimlik} value={deger} onChange={(e) => degisti(e.target.value)}>
+    <option value="">LGM</option>{firmalar.map(([k, f]) => <option key={k} value={k}>{f}</option>)}
+  </select></>;
+}
 
 /** YG-004, YG-384: iş emrine bağlı kayıtların tek görünümü. */
 export function Izlenebilirlik({ isEmri }: { isEmri: string }) {

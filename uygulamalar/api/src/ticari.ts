@@ -736,12 +736,18 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     return { durum: 'Onaya Gönderildi' };
   });
   s.post('/dosya/:id/teslim', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const { envanterEksik } = (i.body ?? {}) as { envanterEksik?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { envanterEksik, teslimEden } = (i.body ?? {}) as { envanterEksik?: string; teslimEden?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT d.*, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
     if (d.asama !== 'Teslim') return y.code(409).send({ hata: 'Dosya Teslim aşamasında değildir.' });
     const engel = await teslimEngeli(b.db, id) ?? await (await import('./teslim_ek.js')).teslimYetkiEngeli(b.db, id);
     if (engel) return y.code(409).send({ hata: engel });
+    // YG-1434: teslim eden sıradaki ilk dolu gruptan seçilir; seçilmezse başlatan o gruptaysa kendisi, değilse grubun ilk atananı. Ekip lideri teslimini Dosya Sorumlusu başlatır.
+    const ad = await (await import('./teslim_ek.js')).teslimEdenAdaylari(b.db, id);
+    if (!ad) return y.code(409).send({ hata: 'Teslim edecek Teknik Uzman, Saha Sorumlusu veya Çözüm Ortağı ekip lideri bulunmamaktadır; ekip ataması bekleniyor.', islem: 'Ekip Ata', hedef: 'e-r' });
+    const secilen = teslimEden ?? (ad.kisiler.some((x) => x.kullanici === o.kullanici) ? o.kullanici : ad.kisiler[0]!.kullanici);
+    if (!ad.kisiler.some((x) => x.kullanici === secilen)) return y.code(400).send({ hata: `Teslimi bu dosyada ${ad.rol} yapar; listeden seçiniz.` });
+    if (ad.rol === 'Çözüm Ortağı Ekip Lideri' && d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Ekip liderinin LGM adına teslimini Dosya Sorumlusu başlatır.' });
     const sah = (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
     if (!sah) return y.code(409).send({ hata: 'Yat sahibi kaydı yoktur.' });
     return islem(async (c) => {
@@ -750,11 +756,16 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const zaman = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
       const alan = { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'bağlantı': b.webAdresi, link: b.webAdresi, Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zaman, 'date time': zaman };
       const kut = kutuAyikla(s0.metin).kutular.map((k) => ({ ad: k.replace(/\[([^\]]+)\]/g, (_t, a: string) => (alan as Record<string, string>)[a] ?? a), zorunlu: true }));
-      await c.query(`INSERT INTO teslim_kaydi (dosya_ref, teslim_eden_ref, envanter_eksik) VALUES ($1,$2,$3)`, [id, o.kullanici, envanterEksik?.trim() || null]); // YG-724
+      await c.query(`INSERT INTO teslim_kaydi (dosya_ref, teslim_eden_ref, envanter_eksik, teslim_eden_rolu, baslatan_ref) VALUES ($1,$2,$3,$4,$5)`, [id, secilen, envanterEksik?.trim() || null, ad.rol, o.kullanici]); // YG-724, YG-1434
       await (await import('./uyum.js')).uyumOlay(c, 'teslim', 'Dosya', id); // YG-1546
       await onayTalebiAc(c, { dosya: id, ony: 'ONY-27', dil, alanlar: alan, baslikAlanlari: alan, kutular: kut, formTuru: 'Teslim Kararı', taraf: sah.kimlik, kullanici: sah.kullanici_ref, aliciAd: sah.kisi_adi_soyadi, telefon: sah.telefon, eposta: sah.eposta, belgeAdi: 'Teslim Tutanağı', hazirlayan: o.kullanici, gun: 7, webAdresi: b.webAdresi });
-      return { durum: 'Teslim Onayı Bekleniyor' };
+      return { durum: 'Teslim Onayı Bekleniyor', teslimEden: secilen, teslimEdenRolu: ad.rol };
     });
+  });
+  s.get('/dosya/:id/teslim-eden-adaylari', oturumlu, async (i, y) => { // YG-1434
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    return (await (await import('./teslim_ek.js')).teslimEdenAdaylari(b.db, id)) ?? { rol: null, kisiler: [] };
   });
 
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;

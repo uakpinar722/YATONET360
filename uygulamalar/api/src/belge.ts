@@ -184,6 +184,20 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     if (durum === 'yok') return red(400, 'Bağlanacak kayıt bulunamadı.');
     if (durum === 'yetkisiz') return red(403, 'Bu kayda belge ekleme yetkiniz yok.');
     { const ke = await kuralEksigi(b.db, tur.trim(), { belge_tarihi: belgeTarihi, kaynak_kisi: kaynakKisi }); if (ke) return red(400, ke); } // YG-603, YG-605
+    // YG-606 (PKT-1): belge iş paketine (iş emri) ve üreten kuruluşa bağlanır. İş emrine yüklenen belge o iş emrine; dosyaya yüklenende iş emri isteğe bağlıdır.
+    // Dış kullanıcının yüklediği belgenin üreteni kendi kuruluşudur; LGM personeli dosyadaki iş emri firmalarından birini üreten olarak seçebilir, seçmezse üreten LGM'dir.
+    let isEmriRef: string | null = bagTuru === 'İş Emri' && UUID.test(bagKimligi) ? bagKimligi : null;
+    if (q.isEmri) {
+      if (bagTuru !== 'Dosya' || !UUID.test(q.isEmri) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref::text = $2 AND statu NOT IN ('İptal', 'Yerine Geçti')`, [q.isEmri, bagKimligi])).rowCount) return red(400, 'İş emri bu dosyada bulunamadı veya geçerli değildir.');
+      isEmriRef = q.isEmri;
+    }
+    let uretenRef: string | null = null;
+    if (o.grup !== 'LGM İç Rolü') uretenRef = (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 ORDER BY kurulus_ref LIMIT 1`, [o.kullanici])).rows[0]?.kurulus_ref ?? null;
+    else if (q.ureten) {
+      const dosyaKimligi = bagTuru === 'Dosya' ? bagKimligi : isEmriRef ? (await b.db.query(`SELECT dosya_ref::text FROM is_emri WHERE kimlik = $1`, [isEmriRef])).rows[0]?.dosya_ref : null;
+      if (!UUID.test(q.ureten) || !dosyaKimligi || !(await b.db.query(`SELECT 1 FROM is_emri WHERE kurulus_ref = $1 AND dosya_ref::text = $2`, [q.ureten, dosyaKimligi])).rowCount) return red(400, 'Üreten kuruluş bu dosyanın iş emri firmalarından seçilmelidir.');
+      uretenRef = q.ureten;
+    }
     const uzanti = dosya.includes('.') ? dosya.split('.').pop()!.toLowerCase() : '';
     const sinir = (await b.db.query(`SELECT azami_bayt FROM dosya_siniri WHERE $1 = ANY(uzantilar)`, [uzanti])).rows[0];
     if (!sinir) return red(400, 'Bu dosya türü yüklenemez.');
@@ -217,8 +231,8 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
         if (!gerekce?.trim()) { await c.query('ROLLBACK'); depo.vazgec(al.yol); return y.code(400).send({ hata: 'Yeni sürüm için değişiklik gerekçesi zorunludur.' }); }
         no = onceki[0].surum_no + 1;
       } else {
-        e = (await c.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, kaynak_kisi, belge_tarihi, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`,
-          [ad.trim(), tur.trim(), sinif ?? 'Gizli', bagTuru, bagKimligi, kaynak, kaynakKisi?.trim() || null, belgeTarihi || null, o.kullanici])).rows[0];
+        e = (await c.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, kaynak_kisi, belge_tarihi, olusturan_ref, is_emri_ref, ureten_kurulus_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
+          [ad.trim(), tur.trim(), sinif ?? 'Gizli', bagTuru, bagKimligi, kaynak, kaynakKisi?.trim() || null, belgeTarihi || null, o.kullanici, isEmriRef, uretenRef])).rows[0];
       }
       const anahtar = sinif === 'Kritik' ? depo.yerlestirKritik(al.yol, al.ozet) : depo.yerlestir(al.yol, al.ozet); // DEP-1a
       // YG-1271: uygulama içi kamerayla çekilen fotoğrafta çekim zamanı sunucu saatiyle, konum cihazdan yazılır; sonradan değiştirilemez.
@@ -258,6 +272,8 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const lgm = o.grup === 'LGM İç Rolü';
     const { rows } = await b.db.query(
       `SELECT e.kimlik, e.ad, e.belge_turu, e.bilgi_sinifi, e.kaynak_kanali, e.belge_tarihi, e.olusturan_ref = $3 AS benim, e.hassas_icerik, e.maskeli_kaynak_ref,
+              (SELECT is_emri_no FROM is_emri WHERE kimlik = e.is_emri_ref) AS is_emri_no, coalesce((SELECT ticari_unvan FROM kurulus WHERE kimlik = e.ureten_kurulus_ref), 'LGM') AS ureten,
+              CASE e.bilgi_sinifi WHEN 'Kritik' THEN 'Erişim Grubu' WHEN 'Kurumsal' THEN 'Yalnız LGM' WHEN 'Kamuya Açık' THEN 'Herkese Açık' ELSE 'Dosya Tarafları' END AS paylasim,
               coalesce(json_agg(json_build_object('no', s.surum_no, 'kapsam', s.yururluk_kapsami, 'gecis', s.gecis_kurali, 'dosya', s.dosya_adi, 'boyut', s.boyut, 'durum', s.durum, 'yukleme', s.yukleme_zamani, 'yururluk', s.yururluk_tarihi, 'gerekce', CASE WHEN $4 THEN s.degisiklik_gerekcesi END) ORDER BY s.surum_no DESC), '[]') AS surumler
          FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik
         WHERE e.bag_turu = $1 AND e.bag_kimligi = $2 AND (e.bilgi_sinifi <> 'Kritik' OR e.olusturan_ref = $3) AND ($4 OR e.olusturan_ref = $3 OR s.durum = 'Yürürlükte')

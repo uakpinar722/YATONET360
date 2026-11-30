@@ -97,6 +97,15 @@ function TedarikSuresi({ id }: { id: string }) {
   );
 }
 
+/** YG-1434: teslim eden sırası (Teknik Uzman → Saha Sorumlusu → Çözüm Ortağı ekip lideri); seçenekler sıradaki ilk dolu gruptan gelir. */
+function TeslimEdenSec({ dosya, deger, degisti }: { dosya: string; deger: string; degisti: (v: string) => void }) {
+  const [a, setA] = useState<{ rol: string | null; kisiler: { kullanici: string; ad: string }[] } | null>(null);
+  useEffect(() => { void istek<typeof a>(`/dosya/${dosya}/teslim-eden-adaylari`).then(setA).catch(() => setA(null)); }, [dosya]);
+  if (!a?.rol) return null;
+  return <><label htmlFor="tk-te">Teslim Eden ({a.rol})</label><select id="tk-te" value={deger} onChange={(e) => degisti(e.target.value)}><option value="">{a.kisiler[0]?.ad ?? 'Seçiniz'}</option>{a.kisiler.slice(1).map((x) => <option key={x.kullanici} value={x.kullanici}>{x.ad}</option>)}</select>
+    {a.rol === 'Çözüm Ortağı Ekip Lideri' && <div className="not">Teslimi ekip lideri LGM adına yapar; teslimi Dosya Sorumlusu başlatır.</div>}</>;
+}
+
 const KURUMSAL = 'Sözleşmede Tanımlı Kurumsal E-posta';
 /** YG-218, YG-219, YG-221: telefon ve WhatsApp kanal sayılmaz; e-posta onayında gönderen adres Ek-2 listesiyle denetlenir. */
 function OnayKanali({ no, id, kanal: kanal0, setKanal, yetkili, setYetkili, gonderen, setGonderen, belge, setBelge, belgeli }: { belgeli?: boolean; no: string; id: string; kanal: string; setKanal: (x: string) => void; yetkili: string; setYetkili: (x: string) => void; gonderen: string; setGonderen: (x: string) => void; belge: string; setBelge: (x: string) => void }) {
@@ -269,7 +278,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   const [ie, setIe] = useState({ bas: '', bit: '', onceki: '', ts: '', yo: '', bag: '', secim: '', tur: 'KN', firma: '', tesis: '', yer: '', kapsam: '', bedel: '', teklif: '', ana: '', sapma: '', ta: false, as: '' }); const [atikOneri, setAtikOneri] = useState<{ oneri: boolean; toplam: number; tehlikeli: number } | null>(null);
   useEffect(() => { setAtikOneri(null); if (ie.teklif) void istek<NonNullable<typeof atikOneri>>(`/dosya/${id}/atik-onerisi?teklif=${ie.teklif}`).then(setAtikOneri).catch(() => setAtikOneri(null)); }, [id, ie.teklif]); /* YG-330 */ const [tesisler, setTesisler] = useState<{ kimlik: string; ad: string; il: string | null; ilce: string | null }[]>([]);
   useEffect(() => { setTesisler([]); if (ie.firma) void istek<typeof tesisler>(`/firma/${ie.firma}/tesis`).then(setTesisler).catch(() => setTesisler([])); }, [ie.firma]); /* YG-309 */ const [gKay, setGKay] = useState<Record<string, string>>({}); const [ft, setFt] = useState(''); const [ek, setEk] = useState(''); const [ov, setOv] = useState(''); const [fb, setFb] = useState(''); // YG-1552
-  const [envEksik, setEnvEksik] = useState(''); const [kanal, setKanal] = useState('YATONET 360'); const [yetkili, setYetkili] = useState(''); const [gonderen, setGonderen] = useState(''); const [onayBelge, setOnayBelge] = useState(''); const [sonTarih, setSonTarih] = useState(''); const [fNo, setFNo] = useState(''); const [fTarih, setFTarih] = useState(''); const [fKur, setFKur] = useState(''); const [fKurT, setFKurT] = useState(''); const [fPdf, setFPdf] = useState<Record<string, string>>({}); const [fGelis, setFGelis] = useState(''); const [thTutar, setThTutar] = useState(''); const [thTarih, setThTarih] = useState('');
+  const [envEksik, setEnvEksik] = useState(''); const [tEden, setTEden] = useState(''); const [kanal, setKanal] = useState('YATONET 360'); const [yetkili, setYetkili] = useState(''); const [gonderen, setGonderen] = useState(''); const [onayBelge, setOnayBelge] = useState(''); const [sonTarih, setSonTarih] = useState(''); const [fNo, setFNo] = useState(''); const [fTarih, setFTarih] = useState(''); const [fKur, setFKur] = useState(''); const [fKurT, setFKurT] = useState(''); const [fPdf, setFPdf] = useState<Record<string, string>>({}); const [fGelis, setFGelis] = useState(''); const [thTutar, setThTutar] = useState(''); const [thTarih, setThTarih] = useState('');
   if (!v) return null;
   const ticari = roller.includes('Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)');
   const tu = rollerim.includes('Teknik Uzman') || rollerim.includes('Sorumlu Teknik Uzman (Koordinatör)');
@@ -409,7 +418,8 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         {(ticari || m.sigortali) && <KesifVeAyriKalem dosya={id} ticari={ticari} sigortali={m.sigortali} kalemler={m.ayriKalemler} yap={yap} />}
         {m.hakedisler.map((h) => <div key={h.kimlik} className="soru"><span>{h.hakedis_no} · Brüt {eur(h.bu_donem_brut)} · Kesinti {eur(h.kesinti)} · Net {eur(h.net)} · {h.statu}</span><div className="dugmeler">{h.statu === 'Doğrulama Bekliyor' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/dogrula`, {}))}>Doğrula</button>}{h.statu === 'Doğrulandı' && ticari && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/odeme-talimati`, {}), 'Talimat onaya gönderildi.')}>Ödeme Talimatı</button>}{ticari && h.firma_fatura_no && h.talimatsiz && <button className="btn2 kucuk" onClick={() => { const gr = window.prompt('İade gerekçesi'); if (gr?.trim()) void yap(() => istek(`/hakedis/${h.kimlik}/fatura-iade`, { gerekce: gr }), 'Fatura iade edildi.'); }}>Faturayı İade Et</button>}</div></div>)}
         {asama === 'Teslim' && rollerim.includes('Dosya Sorumlusu') && <><label htmlFor="tk-ee">Envantere Göre Eksik (yoksa boş bırakınız)</label><input id="tk-ee" value={envEksik} onChange={(e) => setEnvEksik(e.target.value)} />
-          <button className="btn2" disabled={Boolean(m.teslimEngeli)} onClick={() => void yap(() => istek(`/dosya/${id}/teslim`, { envanterEksik: envEksik || undefined }), 'Teslim onayı yat sahibine gönderildi.')}>Teslimi Başlat</button></>}
+          <TeslimEdenSec dosya={id} deger={tEden} degisti={setTEden} />
+          <button className="btn2" disabled={Boolean(m.teslimEngeli)} onClick={() => void yap(() => istek(`/dosya/${id}/teslim`, { envanterEksik: envEksik || undefined, teslimEden: tEden || undefined }), 'Teslim onayı yat sahibine gönderildi.')}>Teslimi Başlat</button></>}
       </Blok>}
       {v && m && <DosyaEkIslemler id={id} firmaTeklifleri={v.firma} teklifler={v.teklifler} sigortali={m.sigortali} ticari={ticari} ds={rollerim.includes('Dosya Sorumlusu')} firmalar={[...new Map(m.isEmirleri.map((x) => [x.kurulus_ref, x])).values()]} />}
     </>

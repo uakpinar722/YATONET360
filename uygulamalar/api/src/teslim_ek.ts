@@ -39,6 +39,20 @@ export async function teslimYetkiEngeli(db: Db, dosya: string): Promise<string |
   return null;
 }
 
+/**
+ * YG-1434, FR-OPS-010: yatı teslim eden sırası Teknik Uzman, yoksa Saha Sorumlusu, o da yoksa Çözüm Ortağı ekip lideri (LGM adına görevli; teslimi
+ * Dosya Sorumlusu uzaktan başlatır ve onaylar). "Yoksa" dosyada atanmış olmamaktır. Adaylar yalnız sıradaki ilk dolu gruptan gelir.
+ */
+export async function teslimEdenAdaylari(db: Db, dosya: string): Promise<{ rol: 'Teknik Uzman' | 'Saha Sorumlusu' | 'Çözüm Ortağı Ekip Lideri'; kisiler: { kullanici: string; ad: string }[] } | null> {
+  const ekip = async (roller: string[]) => (await db.query(`SELECT DISTINCT ON (a.kullanici_ref) a.kullanici_ref kullanici, h.ad_soyad ad, a.olusturma_zamani FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
+      WHERE a.dosya_ref = $1 AND a.rol = ANY($2) AND a.bitis_zamani IS NULL ORDER BY a.kullanici_ref, a.olusturma_zamani`, [dosya, roller])).rows.sort((x, y) => +x.olusturma_zamani - +y.olusturma_zamani).map(({ kullanici, ad }) => ({ kullanici, ad }));
+  const tu = await ekip(['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']); if (tu.length) return { rol: 'Teknik Uzman', kisiler: tu };
+  const ss = await ekip(['Saha Sorumlusu']); if (ss.length) return { rol: 'Saha Sorumlusu', kisiler: ss };
+  const fr = (await db.query(`SELECT DISTINCT h.kimlik kullanici, h.ad_soyad ad FROM is_emri e JOIN kurulus_kullanici k ON k.kurulus_ref = e.kurulus_ref JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref
+      WHERE e.dosya_ref = $1 AND e.is_emri_turu IN ('ON', 'EK', 'GR', 'AC') AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak', 'İç Onayda') ORDER BY h.ad_soyad`, [dosya])).rows;
+  return fr.length ? { rol: 'Çözüm Ortağı Ekip Lideri', kisiler: fr } : null;
+}
+
 /** YG-473: yetkisi doğrulanmamış ihbar edenin (kaptan) sözlü onayıyla ilave iş başlamaz; dosya yetki belgesi gelene kadar bekler. */
 export async function ilaveIsYetkiEngeli(db: Db, dosya: string, tur: string): Promise<string | null> {
   if (tur !== 'EK' && tur !== 'ON') return null; // YG-1086: kapsam, ilave iş ve iş emrinde yeniden kontrol

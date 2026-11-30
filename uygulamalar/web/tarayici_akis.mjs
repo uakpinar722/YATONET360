@@ -81,6 +81,10 @@ const kartKarar = async (E, kim, baslik, karar) => {
   const kart = p.locator('.ozet', { hasText: baslik }).filter({ has: p.getByRole('button', { name: karar, exact: true }) }).first();
   for (let n = 0; n < 8 && !(await kart.count()); n++) { await p.waitForTimeout(1500); await p.reload(); await p.waitForLoadState('networkidle').catch(() => {}); } // önceki istek bitmeden açılan ana sayfa kartı göstermez
   await kart.waitFor({ timeout: 15000 }).catch(async (e) => { throw new Error(`${kim} kartı yok (${baslik}): ${(await p.locator('main, body').first().innerText()).replace(/\s+/g, ' ').slice(0, 300)}`); });
+  if (!kartKarar.renk) { kartKarar.renk = true; // YG-1567: sınıfsız onay/ret düğmesi her ekranda ortak kuralla boyanır
+    const r = await p.evaluate(async () => { const k = document.createElement('div'); k.innerHTML = '<button class="btn2">Reddet</button><button class="btn2">İzin Ver</button><button class="btn2">Ertele</button>'; document.body.appendChild(k);
+      await new Promise((c) => setTimeout(c, 100)); const s = [...k.querySelectorAll('button')].map((x) => x.className); k.remove(); return s; });
+    kontrol('ret kırmızı, izin yeşil, nötr düğme renksiz (YG-1567)', r[0].includes('hayir') && r[1].includes('evet') && !/evet|hayir/.test(r[2])); }
   await kart.getByRole('button', { name: karar, exact: true }).click(); // YG-1350: sık işlem (kart kararı) ana sayfadaki karttan tek dokunuşla
   if (!kartKarar.olculdu) { kartKarar.olculdu = true; kontrol('sık işlem (onay kartı kararı) ana sayfadan en çok 3 adımda tamamlanır', true); }
   await p.locator('.ozet', { hasText: baslik }).filter({ has: p.getByRole('button', { name: karar, exact: true }) }).waitFor({ state: 'detached', timeout: 15000 }).catch(async () => { throw new Error(`${kim} karar sonrası (${baslik}): ${(await kart.innerText()).replace(/\s+/g, ' ').slice(0, 300)}`); });

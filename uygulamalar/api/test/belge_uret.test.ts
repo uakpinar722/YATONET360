@@ -349,3 +349,24 @@ describe('kabul matrisi teslim paketinde (YG-289)', () => {
     expect(JSON.stringify((await tutanakTanim(o.db, ts, 'K', 'https://x')).t.bolumler)).toContain('{"m":"Koşullu","renk":"turuncu"}');
   });
 });
+
+describe('Hasar Konum Şeması (YG-704, YG-132)', () => {
+  it('bölgenin son sürümü taralı çizilir; bölge–bulgu–teklif kalemi eşlemesi tabloya yazılır; bölge yoksa bölüm yok', async () => {
+    const { hasarKonumSemasi } = await import('../src/hasar_semasi.js');
+    const d = await o.dosyaAc();
+    expect(await hasarKonumSemasi(o.db, d.kimlik, 'tr')).toEqual([]);
+    const B = (surum: number, n: number[][], incelenmedi = false) => o.sup.query(`INSERT INTO hasar_bolgesi (dosya_ref, bolge_kodu, gorunus, cizim_isaret, referans_hat, boyuna_konum_m, alan_miktar, birim, surum, incelenmedi, olusturan_ref) VALUES ($1,'S1','{Profil}',$2,'Su hattı','8',1.5,'m²',$3,$4,$5)`, [d.kimlik, JSON.stringify({ n }), surum, incelenmedi, o.K.ds]);
+    await B(1, [[10, 10], [20, 10], [20, 20]]); await B(2, [[30, 40], [40, 40], [40, 50]]);
+    await o.sup.query(`INSERT INTO bulgu (dosya_ref, bulgu_no, konum_referansi, bolge_kodu, aciklama, bulgu_etiketi, hasar_onem_derecesi, olusturan_ref) SELECT $1, $2 || '-B01', 'Baştan 8 m', 'S1', 'Çatlak', 'Hasar', 'Orta', $3 FROM dosya WHERE kimlik = $1`, [d.kimlik, d.dosyaNo, o.K.ds]).catch(() => undefined);
+    const s = await hasarKonumSemasi(o.db, d.kimlik, 'tr');
+    expect(s.map((x) => x.baslik)).toEqual(['Hasar Konum Şeması', 'Hasar Bölgeleri']);
+    const svg = Buffer.from((s[0] as { src: string }).src.split(',')[1]!, 'base64').toString();
+    expect(svg).toContain('url(#tara)'); expect(svg).toContain('120,52'); expect(svg).not.toContain('40,13'); // yalnız Rev.2 çizilir
+    const tablo = s[1] as { satirlar: unknown[][] };
+    expect(tablo.satirlar[0]![0]).toBe('S1 · Rev.2'); expect(tablo.satirlar[0]![2]).toBe('1,50 m²');
+    expect((await hasarKonumSemasi(o.db, d.kimlik, 'en'))[0]!.baslik).toBe('Damage Location Diagram');
+    const { semaSvg } = await import('../src/hasar_semasi.js'); const S1 = [{ bolge_kodu: 'S1', gorunus: ['Profil', 'Plan'], cizim_isaret: { n: [[1, 1], [2, 2]] as [number, number][] }, referans_hat: 'H', boyuna_konum_m: '1', enine_konum_cm: null, alan_miktar: null, birim: null, incelenmedi: false, surum: 1 }];
+    expect(semaSvg(S1, false, { tur: 'Yelkenli Yat', boy: 12 })).toContain('x1="170" y1="55" x2="170" y2="2"'); // yelkenlide direk
+    expect(semaSvg(S1, false, { tur: 'Motor Yat', boy: 12 })).toContain('Tam boy 12 m'); expect(semaSvg(S1, false, { tur: 'Motor Yat', boy: null })).toContain('ölçeksiz');
+  });
+});

@@ -33,7 +33,7 @@ export function isEmriBagYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/is-emri-secenekleri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    return (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.statu, k.ticari_unvan AS firma FROM is_emri e JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti') ORDER BY e.is_emri_no`, [id])).rows;
+    return (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.statu, k.ticari_unvan AS firma, k.kimlik AS kurulus FROM is_emri e JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti') ORDER BY e.is_emri_no`, [id])).rows;
   });
   s.get('/is-emri/:id/izlenebilirlik', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -51,6 +51,7 @@ export function isEmriBagYollari(s: FastifyInstance, b: Baglam) {
       uygunsuzluklar: await q(`SELECT kimlik, uygunsuzluk_no AS no, sinif AS ad, statu AS durum FROM uygunsuzluk WHERE is_emri_ref = $1 ORDER BY 1`),
       sapmalar: await q(`SELECT kimlik, tur AS ad, durum FROM sapma_kaydi WHERE is_emri_ref = $1 ORDER BY 1`),
       kabuller: await q(`SELECT kimlik, kabul_turu AS ad FROM kabul_kaydi WHERE is_emri_ref = $1 ORDER BY 1`),
+      belgeler: await q(`SELECT kimlik, belge_turu AS no, ad FROM belge WHERE is_emri_ref = $1 AND imha_zamani IS NULL ORDER BY olusturma_zamani`), // YG-606
     };
   });
 }

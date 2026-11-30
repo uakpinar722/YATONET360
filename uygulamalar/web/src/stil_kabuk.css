@@ -32,6 +32,7 @@
 .ozet.bos { color: var(--gri); font-size: 14.5px; box-shadow: none; background: #fff; }
 .ozet.okundu { box-shadow: none; background: #fff; }
 .kart-sol { border-left: 4px solid var(--brz); }
+.kart-sol.acil-kart { border-left-color: var(--hata); } /* YG-1567: acil kart kırmızı zemin ve kenar */
 .ust2 { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .ust2 b { color: var(--lac); font-size: 16px; }
 .not.son { font-size: 12.5px; margin-top: 2px; }

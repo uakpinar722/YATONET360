@@ -1,7 +1,7 @@
 import { YatEkipmani, type Ekipman } from './YatEkipmani';
 import { HasarBolgesi } from './HasarBolgesi';
 import { Olcum } from './Olcum';
-import { IsEmriSec } from './IsEmriBag';
+import { IsEmriSec, UretenSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
 import { GarantiYanit } from './GarantiYanit';
 import { KontrolListeleri } from './KontrolListeleri';
@@ -27,6 +27,7 @@ import { Yediemin } from './Yediemin';
 import { BulunduguTesis } from './BulunduguTesis';
 import { DosyaEksperi } from './Eksper';
 import { tarih as gunBicim } from './bicim';
+import { FotoYonu } from './FotoYonu';
 
 interface Secenek { kanallar: string[]; turler: string[]; yetki: string[]; sorular: string[]; tekneTuru: string[]; govde: string[]; klas: string[]; sifat: string[]; oncelikler: string[] }
 interface IhbarSatir { kimlik: string; talep_no: string; statu: string; ilk_siniflandirma?: string | null; eksik_bilgiler?: string[]; oncelik: string; ihtiyac_tanimi: string; iletisim_kisileri?: string | null; yat_mevcut_konumu: string; bildirim_alinma_zamani: string; ilk_yanit_zamani: string | null; talep_sahibi_adi: string; yat_adi: string; ilk_yanit_son: string | null }
@@ -35,7 +36,7 @@ interface Sure { tur: string; baslangic: string; bitis: string; kaydirma_notu: s
 interface Ekip { kimlik: string; rol: string; ad_soyad: string; kullanici: string }
 interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_durur: boolean; uzatma_sayisi: number; olusturma_zamani: string; kaldirilma_zamani: string | null; sorumlu: string }
 interface Konu { kimlik: string; surum?: number; konu_no: string; baslik: string; statu: string; hedef_tarih: string; sahip: string; gecikmis: boolean; asama?: string | null; kabul_olcutu?: string | null; gerekli_belge?: string | null; konu_turu?: string }
-interface Belge { kimlik: string; ad: string; belge_turu: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
+interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: string | null; ureten?: string; paylasim?: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
 interface DosyaAyrinti extends DosyaSatir {
   musteri_turu: string; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; izinler: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
   kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; finansal: number | null }; yat: { yat_adi: string; kayit_surumu?: number; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
@@ -256,7 +257,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const [yd, setYd] = useState<Record<string, string> | null>(null); const [tBit, setTBit] = useState<Record<string, string>>({}); const [alt, setAlt] = useState({ tanim: '', gerekce: '' }); const [birA, setBirA] = useState(''); const [birG, setBirG] = useState(''); const [rol, setRol] = useState(''); const [adaylar, setAdaylar] = useState<{ kimlik: string; ad_soyad: string; oran: number | null }[]>([]); const [kisi, setKisi] = useState(''); const [devir, setDevir] = useState('');
   const [belgeler, setBelgeler] = useState<Belge[]>([]); const [bNeden, setBNeden] = useState(BEKLEME[0]!); const [bSorumlu, setBSorumlu] = useState(''); const [bTarih, setBTarih] = useState(''); const [bIe, setBIe] = useState(''); const [bKanit, setBKanit] = useState('');
   const [oYeni, setOYeni] = useState(''); const [oGerekce, setOGerekce] = useState(''); const [aGerekce, setAGerekce] = useState('');
-  const [gnsl, setGnsl] = useState(''); const [drn, setDrn] = useState('');
+  const [gnsl, setGnsl] = useState(''); const [drn, setDrn] = useState(''); const [yIe, setYIe] = useState(''); const [yUr, setYUr] = useState('');
   const [kTur, setKTur] = useState('İş'); const [kBaslik, setKBaslik] = useState(''); const [kOlcut, setKOlcut] = useState(''); const [kBelge, setKBelge] = useState(''); const [kSahip, setKSahip] = useState(''); const [kTarih, setKTarih] = useState(''); const [boy, setBoy] = useState(''); const [govde, setGovde] = useState(''); const [tahrik, setTahrik] = useState(''); const [kaynak, setKaynak] = useState('Ruhsat');
   const yukle = () => Promise.all([istek<DosyaAyrinti>(`/dosya/${id}`).then(setD), istek<Belge[]>(`/belge?bagTuru=Dosya&bagKimligi=${id}`).then(setBelgeler).catch(() => setBelgeler([]))]).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, [id]);
@@ -266,6 +267,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const yap = async (f: () => Promise<any>) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); await yukle(); setSonrakiForm(true); } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); } };
   const yukleBelge = async (f: File) => {
     const q = new URLSearchParams({ ad: f.name, tur: 'Dosya Belgesi', bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Elden', dosya: f.name });
+    if (yIe) q.set('isEmri', yIe); if (yUr) q.set('ureten', yUr); // YG-606
     const r = await belgeGonder(q, f);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
@@ -348,9 +350,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       </Blok>}
       <Blok baslik="Belgeler">
         {belgeler.length === 0 && <div className="not">Belge bulunmamaktadır.</div>}
-        {belgeler.map((b) => { const gecerli = b.surumler.find((s) => s.durum === 'Yürürlükte') ?? b.surumler[0]; return <div key={b.kimlik}>{b.ad} · {b.belge_turu} · Rev.{gecerli?.no} {gecerli?.durum}{gecerli?.yururluk ? ` · Yürürlük: ${String(gecerli.yururluk).slice(0, 10).split('-').reverse().join('.')}` : ''} · <a href={`/api/belge/${b.kimlik}/surum/${gecerli?.no}/indir`}>İndir</a> <Paylas belge={b.kimlik} no={gecerli?.no} />
+        {belgeler.map((b) => { const gecerli = b.surumler.find((s) => s.durum === 'Yürürlükte') ?? b.surumler[0]; return <div key={b.kimlik}>{b.ad} · {b.belge_turu}{b.is_emri_no ? ` · ${b.is_emri_no}` : ''}{b.ureten ? ` · Üreten: ${b.ureten}` : ''}{b.paylasim ? ` · Paylaşım: ${b.paylasim}` : ''} · Rev.{gecerli?.no} {gecerli?.durum}{gecerli?.yururluk ? ` · Yürürlük: ${String(gecerli.yururluk).slice(0, 10).split('-').reverse().join('.')}` : ''} · <a href={`/api/belge/${b.kimlik}/surum/${gecerli?.no}/indir`}>İndir</a> <Paylas belge={b.kimlik} no={gecerli?.no} />
           {/* YG-593: yerine geçilen sürümler kullanım dışı olarak gösterilir */}
           {b.surumler.filter((s) => s !== gecerli).map((s) => <div className="not" key={s.no}>Rev.{s.no} · {s.durum === 'Yerine Geçti' || s.durum === 'Arşiv' ? `Kullanım dışı (${s.durum})` : s.durum} · <a href={`/api/belge/${b.kimlik}/surum/${s.no}/indir`}>İndir</a></div>)}</div>; })}
+        <IsEmriSec dosya={id} deger={yIe} degisti={setYIe} kimlik="b-yie" /><UretenSec dosya={id} deger={yUr} degisti={setYUr} kimlik="b-yur" />
         <label htmlFor="b-y">Belge Yükle</label><input id="b-y" type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yap(() => yukleBelge(f)); }} />
       </Blok>
       {d.statu !== 'Kapalı' && <Blok baslik="Beklemede İşareti">
@@ -428,6 +431,7 @@ interface Saha {
   garantiKayitlari: { kimlik: string; kayit_no: string; kayit_turu: string[]; statu: string; oncelik: string; yanit_son: string | null; karar: string | null; sikayet_sonucu: string | null }[];
 }
 const KALEMLER = ['Genel – Baş', 'Genel – Kıç', 'Genel – Sancak', 'Genel – İskele', 'Genel – Güverte', 'Bölge – Geniş Plan', 'Bölge – Yakın Plan (Ölçekli)', 'Kimlik – Yat Adı', 'Kimlik – Sicil', 'Kimlik – HIN'];
+const FOTO_ASAMA = ['Keşif', 'İş Öncesi', 'Ara', 'Sonrası', 'Teslim']; // LST_FOTO_ASAMA
 const CEKILEMEDI = ['Denize bakıyor / bağlı taraf', 'Yat suda, su altı görülemiyor', 'Erişim yok', 'Güvenlik riski', 'Diğer'];
 const KAPANMA = ['Tamamlandı', 'Sigortaca Onaylanmayan', 'Müşteri Vazgeçti', 'Müşteri Vazgeçti – Yanıt Alınamadı', 'Hükmi Tam Ziya', 'Tam Ziya', 'Birleştirildi', 'Hatalı Açılış', 'Devredildi'];
 
@@ -463,7 +467,7 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
   const [bKonum, setBKonum] = useState(''); const [bBolge, setBBolge] = useState(''); const [bAcik, setBAcik] = useState(''); const [bOnem, setBOnem] = useState('Orta'); const [bHedef, setBHedef] = useState('');
   const [gIs, setGIs] = useState(''); const [isKalemleri, setIsKalemleri] = useState<{ kimlik: string; teklif_no: string; sira_no: number; aciklama: string }[]>([]); // YG-381
   useEffect(() => { void istek<typeof isKalemleri>(`/dosya/${id}/is-kalemleri`).then(setIsKalemleri).catch(() => setIsKalemleri([])); }, [id]);
-  const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelge, setGBelge] = useState(''); const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState('');
+  const [gAsama, setGAsama] = useState('Keşif'); const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelge, setGBelge] = useState(''); const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState('');
   const [lmBelge, setLmBelge] = useState(''); const [iTur, setITur] = useState('Askı'); const [iNeden, setINeden] = useState(''); const [iGer, setIGer] = useState(''); const [iYapilan, setIYapilan] = useState(''); const [iAcik, setIAcik] = useState(''); const [iTeslim, setITeslim] = useState(''); const [iDev, setIDev] = useState('');
   const [kNeden, setKNeden] = useState(''); const [beyan, setBeyan] = useState(false);
   const [gsTur, setGsTur] = useState('Garanti bildirimi'); const [gsYd, setGsYd] = useState(false); const [gsYer, setGsYer] = useState(false); const [gsAcik, setGsAcik] = useState('');
@@ -520,8 +524,11 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
         <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/bulgu`, { konum: bKonum, bolge: bBolge || undefined, aciklama: bAcik, etiket: 'Hasar', bilgiTuru: bTur, onem: bOnem, yonlendirme: 'Onarım', sorumlu: d.ekip.find((e) => e.rol.includes('Teknik Uzman'))?.kullanici, hedefTarih: bHedef, ekipman: bEk || undefined }))}>Bulgu Ekle</button>
       </Blok>
       <Blok baslik="Yönlendirmeli Fotoğraf">
-        {KALEMLER.map((k) => { const y = v.gorseller.find((g) => g.cekim_kalemi === k); return <div key={k}>{y ? '✔' : '○'} {k}{y?.gorsel_no ? ` · ${y.gorsel_no}` : ''}{y?.cekilemedi_nedeni ? ` · ${y.cekilemedi_nedeni}` : ''}</div>; })}
+        {/* YG-1452: çekim listesi seçilen aşamaya göre; çekilen satır yeşil, çekilemeyen sarı rozetle görünür. */}
+        <label htmlFor="gr-a">Aşama</label><select id="gr-a" value={gAsama} onChange={(e) => setGAsama(e.target.value)}>{FOTO_ASAMA.map((x) => <option key={x}>{x}</option>)}</select>
+        {KALEMLER.map((k) => { const l = v.gorseller.filter((g) => g.cekim_kalemi === k && g.asama === gAsama); const y = l.find((g) => g.gorsel_no) ?? l[0]; return <div key={k}>{y?.gorsel_no ? <i className="rozet yesil">Çekildi</i> : y?.cekilemedi_nedeni ? <i className="rozet sari">Çekilemedi</i> : <i className="rozet gri">Bekliyor</i>} {k}{l.filter((g) => g.gorsel_no).map((g) => ` · ${g.gorsel_no}${g.bolge_kodu ? ` (${g.bolge_kodu})` : ''}`).join('')}{y?.cekilemedi_nedeni ? ` · ${y.cekilemedi_nedeni}` : ''}</div>; })}
         <label htmlFor="gr-k">Kalem</label><select id="gr-k" value={gKalem} onChange={(e) => setGKalem(e.target.value)}>{KALEMLER.map((k) => <option key={k}>{k}</option>)}</select>
+        <FotoYonu kalem={gKalem} bolge={gBolge} />
         {gKalem.startsWith('Bölge') && <><label htmlFor="gr-b">Bölge Kodu</label><input id="gr-b" value={gBolge} onChange={(e) => setGBolge(e.target.value)} /></>}
         {gKalem.includes('Yakın') && <><label htmlFor="gr-o">Ölçek Referansı</label><input id="gr-o" value={gOlcek} onChange={(e) => setGOlcek(e.target.value)} /></>}
         {/* YG-1271: saha fotoğrafı uygulama içi kamerayla çekilir; çekim zamanı sunucu saatiyle, konum cihazdan kilitlenir; galeriden yüklenen dosya kabul edilmez. */}
@@ -531,8 +538,8 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
           if (navigator.geolocation) navigator.geolocation.getCurrentPosition((k) => gonder(k), () => gonder(), { timeout: 5000, maximumAge: 60000 }); else gonder(); }} />
         <label htmlFor="gr-f">Yüklenmiş Fotoğraf</label><select id="gr-f" value={gBelge} onChange={(e) => setGBelge(e.target.value)}><option value="">Seçiniz</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select>
         {isKalemleri.length > 0 && <><label htmlFor="gr-i">İş Kalemi</label><select id="gr-i" value={gIs} onChange={(e) => setGIs(e.target.value)}><option value="">Bağlama</option>{isKalemleri.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.teklif_no} · {x.sira_no}. {x.aciklama}</option>)}</select></>}
-        <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/gorsel`, { asama: 'Keşif', kalem: gKalem, belge: gBelge, bolge: gBolge || undefined, olcek: gOlcek || undefined, isKalemi: gIs || undefined }))}>Fotoğrafı Kaydet</button>
-        {!gKalem.startsWith('Bölge') && <><label htmlFor="gr-n">Çekilemedi Nedeni</label><select required id="gr-n" value={gNeden} onChange={(e) => setGNeden(e.target.value)}><option value="">Seçiniz</option>{CEKILEMEDI.map((x) => <option key={x}>{x}</option>)}</select><button className="btn2" disabled={!gNeden} onClick={() => void yap(() => istek(`/dosya/${id}/gorsel`, { asama: 'Keşif', kalem: gKalem, cekilemedi: gNeden }))}>Çekilemedi</button></>}
+        <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, belge: gBelge, bolge: gBolge || undefined, olcek: gOlcek || undefined, isKalemi: gIs || undefined }))}>Fotoğrafı Kaydet</button>
+        {!gKalem.startsWith('Bölge') && <><label htmlFor="gr-n">Çekilemedi Nedeni</label><select required id="gr-n" value={gNeden} onChange={(e) => setGNeden(e.target.value)}><option value="">Seçiniz</option>{CEKILEMEDI.map((x) => <option key={x}>{x}</option>)}</select><button className="btn2" disabled={!gNeden} onClick={() => void yap(() => istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, cekilemedi: gNeden }))}>Çekilemedi</button></>}
       </Blok>
       {d.statu === 'Kapalı' && <YenidenAc id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <BelgeTalebi id={id} yap={yap} />}

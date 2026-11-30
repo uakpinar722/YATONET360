@@ -114,6 +114,7 @@ async function yayimla(c: PoolClient, e: { kimlik: string; is_emri_no: string; d
   const { bitisKaydir, tatilGunleri } = await import('./sure.js');
   const son = bitisKaydir(new Date(simdi.getTime() + (YANIT_SAAT[d.oncelik] ?? 24) * 3_600_000), d.oncelik, await tatilGunleri(c), await tatilGunleri(c, true)).bitis;
   await c.query(`UPDATE is_emri SET statu = 'Kabul Bekliyor', yayim_zamani = $2, yanit_son = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, simdi, son]);
+  await (await import('./portallar.js')).isProgramiTesisSatirlari(c, e); // YG-1447
   const kisiler = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
   // YG-1518: kabul son zamanı ve kabulden sonraki Teknik Rapor / Fiyat Teklifi süresi bildirimde yazılır.
   const rs = Math.round(((await raporSonZamani(c, d.oncelik, simdi)).getTime() - simdi.getTime()) / 3_600_000);

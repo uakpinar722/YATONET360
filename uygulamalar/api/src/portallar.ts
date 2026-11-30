@@ -14,6 +14,22 @@ import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
 const TALEP = ['Saha Girişi', 'Çalışma İzni', 'Çekek Randevusu', 'Kalış Uzatma'];
+
+/**
+ * YG-1447: iş emri yayımlanınca (onay) iş programından tesis işlemleri satırları açılır: başlangıç tarihinde saha girişi, çalışma izni
+ * gerekiyorsa çalışma izni. Yat dosyada kayıtlı bulunduğu tesisteyse satır o tesise açılır; tesis veya başlangıç tarihi yoksa satır açılmaz.
+ * Satırlar Dosya Sorumlusunun takip listesidir; tesise bildirim gitmez (talep firmanın kendi adına ve kanalından yapılır). Aynı satır ikinci kez açılmaz.
+ */
+export async function isProgramiTesisSatirlari(c: PoolClient, e: { kimlik: string; is_emri_no: string; dosya_ref: string }): Promise<number> {
+  const x = (await c.query(`SELECT ie.baslangic_tarihi::text bas, ie.calisma_izni_gerekli izin, ie.hazirlayan_ref, t.kurulus_ref tesis FROM is_emri ie JOIN dosya d ON d.kimlik = ie.dosya_ref
+      JOIN firma_tesisi t ON t.kimlik = d.bulundugu_tesis_ref JOIN kurulus k ON k.kimlik = t.kurulus_ref AND k.kayit_rolu = 'Tesis' WHERE ie.kimlik = $1`, [e.kimlik])).rows[0];
+  if (!x?.bas) return 0;
+  let n = 0;
+  for (const tur of ['Saha Girişi', ...(x.izin ? ['Çalışma İzni'] : [])])
+    n += (await c.query(`INSERT INTO tesis_talebi (dosya_ref, kurulus_ref, tur, hedef_tarih, aciklama, olusturan_ref) SELECT $1,$2,$3,$4,$5,$6
+      WHERE NOT EXISTS (SELECT 1 FROM tesis_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 AND tur = $3 AND hedef_tarih = $4)`, [e.dosya_ref, x.tesis, tur, x.bas, `${e.is_emri_no} iş programı`, x.hazirlayan_ref])).rowCount ?? 0;
+  return n;
+}
 const kurulusum = async (db: Db, k: string) => (await db.query(`SELECT k.kurulus_ref, u.kayit_rolu FROM kurulus_kullanici k JOIN kurulus u ON u.kimlik = k.kurulus_ref WHERE k.kullanici_ref = $1 LIMIT 1`, [k])).rows[0] as { kurulus_ref: string; kayit_rolu: string } | undefined;
 
 // Portal belgesi kullanıcının kendi kuruluşuna bağlanır; LGM kullanıcısı için kayıt sahibi modül erişimi ayrıca denetler.

@@ -410,8 +410,19 @@ describe('teslim kilidi (YG-087, YG-910, YG-216)', () => {
       expect(await teslimEngeli(o.db, d.kimlik)).toContain('teknik kabulü'); await o.sup.query(`UPDATE is_emri SET teknik_kabul_sonucu = 'Kabul' WHERE kimlik = $1`, [ie]);
       expect(await teslimEngeli(o.db, d.kimlik)).toBeNull();
     }
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, await o.gir('ds'), { teslimEden: o.K.ds })).json().hata).toContain('Teknik Uzman'); // YG-1434: DS teslim eden olamaz
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, await o.gir('ds'));
     expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT teslim_eden_ref, teslim_eden_rolu, baslatan_ref FROM teslim_kaydi WHERE dosya_ref = $1`, [d.kimlik])).rows[0]).toEqual({ teslim_eden_ref: o.K.tu, teslim_eden_rolu: 'Teknik Uzman', baslatan_ref: o.K.ds });
+    { // YG-1434: Teknik Uzman ve Saha Sorumlusu yoksa sıra Çözüm Ortağı ekip liderine geçer
+      const { teslimEdenAdaylari } = await import('../src/teslim_ek.js');
+      expect((await teslimEdenAdaylari(o.db, d.kimlik))!.rol).toBe('Teknik Uzman');
+      await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol IN ('Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL`, [d.kimlik]);
+      const fu = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) SELECT 'Dış Kullanıcı', 'İş Birliği Firması', 'Ekip Lideri', 'el1434@deneme.yatonet.local', 'el1434@deneme.yatonet.local', parola_ozeti, dogrulama_yontemi FROM kullanici_hesabi WHERE kimlik = $1 RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO kurulus_kullanici (kurulus_ref, kullanici_ref) SELECT kurulus_ref, $2 FROM is_emri WHERE dosya_ref = $1 LIMIT 1`, [d.kimlik, fu]);
+      const a = await teslimEdenAdaylari(o.db, d.kimlik);
+      expect(a!.rol).toBe('Çözüm Ortağı Ekip Lideri'); expect(a!.kisiler.map((x) => x.kullanici)).toContain(fu);
+    }
     const e = (await o.sup.query(`SELECT baslik, metin, kutular FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27'`, [d.kimlik])).rows[0];
     expect(e.baslik).toContain(d.dosyaNo); expect(e.metin).not.toContain('Kutu'); expect(e.kutular[0].ad).toContain('teslim aldım'); expect(e.kutular[0].ad).not.toContain('[');
     const s = await dosya('Sigorta Şirketi'); const ts = await teklifVer(s, 'Sigorta Şirketi');

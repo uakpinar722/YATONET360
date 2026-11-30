@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { COOKIE_ADI } from '../src/ayarlar.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
+import { isProgramiTesisSatirlari } from '../src/portallar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Tedarik Sorumlusu', tym: 'Tedarik Yönetimi Müdürü', to: 'Teknik ve Operasyon Direktörü', tid: 'Ticari İşler Direktörü', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü' };
@@ -126,5 +127,25 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
     const tb = (await o.ist('GET', '/api/tedarikci-portal/ana', tedC)).body;
     for (const x of ['HSR-99117', 'Gizli Sigorta AŞ', 'Gizli Onarım Ltd', d.dosyaNo]) expect(tb, x).not.toContain(x);
     expect((await o.ist('POST', `/api/tedarikci-portal/talep/${t.json().kimlik}/yanit`, tesisC, {})).statusCode).toBe(404);
+  });
+});
+
+describe('iş programından tesis işlemleri (YG-1447)', () => {
+  it('iş emri yayımında yatın bulunduğu tesise saha girişi ve gerekiyorsa çalışma izni satırı açılır; ikinci kez açılmaz; tesis yoksa açılmaz', async () => {
+    const d2 = await o.dosyaAc();
+    const firma = (await o.sup.query(`SELECT kimlik FROM kurulus WHERE kayit_rolu = 'Çözüm Ortağı' LIMIT 1`)).rows[0]?.kimlik ?? ted;
+    const ie = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref, baslangic_tarihi, calisma_izni_gerekli) VALUES ($1,'ON',$2,$3,'Y','K','İç Onayda',$4,'2026-12-10',true) RETURNING kimlik, is_emri_no, dosya_ref`, [`${d2.dosyaNo}-IE-ON01`, d2.kimlik, firma, o.K.ds])).rows[0];
+    const c = await o.db.connect();
+    try {
+      expect(await isProgramiTesisSatirlari(c, ie)).toBe(0); // bulunduğu tesis kayıtlı değil
+      const ft = (await o.sup.query(`SELECT kimlik FROM firma_tesisi WHERE kurulus_ref = $1 ORDER BY sira LIMIT 1`, [tesis])).rows[0]?.kimlik
+        ?? (await o.sup.query(`INSERT INTO firma_tesisi (kurulus_ref, sira, tesis_kodu, ad) SELECT kimlik, 1, sicil_no || '-T01', ticari_unvan FROM kurulus WHERE kimlik = $1 RETURNING kimlik`, [tesis])).rows[0].kimlik;
+      await o.sup.query(`UPDATE dosya SET bulundugu_tesis_ref = $2 WHERE kimlik = $1`, [d2.kimlik, ft]);
+      expect(await isProgramiTesisSatirlari(c, ie)).toBe(2);
+      expect(await isProgramiTesisSatirlari(c, ie)).toBe(0);
+    } finally { c.release(); }
+    const l = (await o.sup.query(`SELECT tur, hedef_tarih::text, durum FROM tesis_talebi WHERE dosya_ref = $1`, [d2.kimlik])).rows;
+    expect(l.every((x: any) => x.durum === 'Yanıt Bekliyor')).toBe(true);
+    expect(l.map((x: any) => `${x.tur} ${x.hedef_tarih}`).sort()).toEqual(['Saha Girişi 2026-12-10', 'Çalışma İzni 2026-12-10']);
   });
 });

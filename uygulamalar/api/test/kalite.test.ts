@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cihazGecerli, gazUygun, kabulEngeli, kaliteSureIsle, ncrHedefi, sinifEngeli, uygunsuzlukHaftalikRapor } from '../src/kalite.js';
+import { cihazGecerli, gazUygun, isBolgesiFotoEksigi, kabulEngeli, kaliteSureIsle, ncrHedefi, sinifEngeli, uygunsuzlukHaftalikRapor } from '../src/kalite.js';
 import { eslestir } from '../src/tedarik.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
@@ -497,5 +497,43 @@ describe('kabul sınıfı asgarisi (YG-281)', () => {
     expect(r.statusCode).toBe(400); expect(r.json().hata).toContain('en az A');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kalite-plani`, tu, { sinif: 'C', ozet: 'Ö', risk: 'Yüksek', teknikKaynak: 'ISO 12215', gereklilikler: G })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kalite-plani`, tu, { sinif: 'B', ozet: 'Ö', risk: 'Yüksek', teknikKaynak: 'ISO 12215', gereklilikler: G })).statusCode).toBe(200);
+  });
+});
+
+describe('belgenin iş paketi ve üreteni (YG-606; PKT-1)', () => {
+  it('dosya belgesi iş emrine ve iş emri firmasına bağlanır; başka dosyanın iş emri ve ilgisiz kuruluş reddedilir; izlenebilirlikte görünür', async () => {
+    const d2 = await dosya(); const d = await dosya(); const ds = await o.gir('ds');
+    const e = await isEmri(d); const yabanci = await isEmri(d2);
+    const firma = (await o.sup.query(`SELECT kurulus_ref FROM is_emri WHERE kimlik = $1`, [e])).rows[0].kurulus_ref;
+    const Y = (x: string) => o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=R${Math.random()}&tur=Foto&bagTuru=Dosya&bagKimligi=${d.kimlik}&kaynak=Sistem&dosya=k.pdf${x}`, headers: { 'x-yatonet': '1', 'content-type': 'application/octet-stream' }, cookies: { yatonet_oturum: ds }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) });
+    expect((await Y(`&isEmri=${yabanci}`)).statusCode).toBe(400);
+    expect((await Y(`&isEmri=${e}&ureten=${(await o.sup.query(`SELECT gen_random_uuid() g`)).rows[0].g}`)).statusCode).toBe(400);
+    const r = await Y(`&isEmri=${e}&ureten=${firma}`); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT is_emri_ref, ureten_kurulus_ref FROM belge WHERE kimlik = $1`, [r.json().belge])).rows[0]).toEqual({ is_emri_ref: e, ureten_kurulus_ref: firma });
+    const l = (await o.ist('GET', `/api/belge?bagTuru=Dosya&bagKimligi=${d.kimlik}`, ds)).json(); const b = l.find((x: any) => x.kimlik === r.json().belge);
+    expect(b.is_emri_no).toBeTruthy(); expect(b.ureten).not.toBe('LGM'); expect(b.paylasim).toBe('Dosya Tarafları');
+    expect((await o.ist('GET', `/api/is-emri/${e}/izlenebilirlik`, ds)).json().belgeler).toHaveLength(1);
+  });
+});
+
+describe('iş paketi fotoğraf kabul kapısı (YG-1452; PKT-1)', () => {
+  it('teklif kalemindeki bölgenin "Sonrası" geniş ve yakın plan fotoğrafı yoksa iş emri teknik kabule alınmaz', async () => {
+    const d = await dosya(); const e = await isEmri(d);
+    const cv = (await o.sup.query(`INSERT INTO kapsam_cetveli (dosya_ref, surum, hazirlayan_ref) VALUES ($1,1,$2) RETURNING kimlik`, [d.kimlik, o.K.tu])).rows[0].kimlik;
+    const sat = (await o.sup.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, bolge_kodu, aciklama, isin_niteligi, bedel_turu, miktar, birim) VALUES ($1,'S1','B3','Onarım','Onarım','Sabit',1,'adet') RETURNING kimlik`, [cv])).rows[0].kimlik;
+    const tk = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, cetvel_ref, teklif_muhatabi, kdv_orani, hazirlayan_ref) VALUES ($1,$2,$3,'Yat Sahibi',20,$4) RETURNING kimlik`, [`${d.dosyaNo}-TKF`, d.kimlik, cv, o.K.tu])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, satir_ref, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur) VALUES ($1,1,$2,'Onarım','Onarım','Sabit',1,'adet',100,100)`, [tk, sat]);
+    await o.sup.query(`UPDATE is_emri SET teklif_ref = $2 WHERE kimlik = $1`, [e, tk]);
+    expect(await isBolgesiFotoEksigi(o.db, e)).toEqual(['B3 Geniş Plan', 'B3 Yakın Plan (Ölçekli)']);
+    expect(await kabulEngeli(o.db, { kimlik: e, dosya_ref: d.kimlik }, 'Kabul')).toContain('Sonrası');
+    expect(await kabulEngeli(o.db, { kimlik: e, dosya_ref: d.kimlik }, 'Ret')).toBeNull();
+    const ds = await o.gir('ds');
+    for (const [kalem, olcek] of [['Bölge – Geniş Plan', undefined], ['Bölge – Yakın Plan (Ölçekli)', 'Cetvel']] as const) {
+      expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gorsel`, ds, { asama: 'Sonrası', kalem, bolge: 'B3', cekilemedi: 'Erişim yok' })).statusCode).toBe(400); // bölge karesi geçilemez
+      const r = await o.ist('POST', `/api/dosya/${d.kimlik}/gorsel`, ds, { asama: 'Sonrası', kalem, bolge: 'B3', olcek, belge: await o.belge(d.kimlik, 'ds', `F${Math.random()}`, 'png') });
+      expect(r.statusCode, r.body).toBe(200);
+    }
+    expect(await isBolgesiFotoEksigi(o.db, e)).toEqual([]);
+    expect((await kabulEngeli(o.db, { kimlik: e, dosya_ref: d.kimlik }, 'Kabul')) ?? '').not.toContain('Sonrası');
   });
 });

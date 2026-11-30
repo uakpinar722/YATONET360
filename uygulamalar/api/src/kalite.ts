@@ -97,7 +97,20 @@ export async function kabulEngeli(db: Db, e: { kimlik: string; dosya_ref: string
   // Yenilenmemiş son testler bakılır; yeniden test başarılıysa önceki başarısız kayıt kalır ama kapıyı tutmaz.
   if ((await db.query(`SELECT 1 FROM test_kaydi t WHERE t.dosya_ref = $1 AND (t.is_emri_ref IS NULL OR t.is_emri_ref = $2) AND (t.sonuc = 'Başarısız' OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik) LIMIT 1`, [e.dosya_ref, e.kimlik])).rowCount) return 'Kabul için Başarısız veya tamamlanmamış testin sonuçlanması bekleniyor.';
   if (sonuc === 'Kabul' && (await db.query(`SELECT 1 FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum = 'Açık' LIMIT 1`, [e.dosya_ref])).rowCount) return 'Teknik kabul için kanıta bağlanmamış gerekliliğin tamamlanması bekleniyor.';
+  const eksik = await isBolgesiFotoEksigi(db, e.kimlik); if (eksik.length) return `Kabul için iş bölgesinin "Sonrası" fotoğrafı bekleniyor: ${eksik.join(', ')}.`;
   return null;
+}
+
+/**
+ * YG-1452 (PKT-1: iş paketi = iş emri): onarım iş emrinin teklif kalemlerindeki her bölge için "Sonrası" aşamasında geniş ve ölçekli yakın plan
+ * fotoğrafı çekilmeden iş emri teknik kabule alınmaz. Bölge karesi "Çekilemedi" ile geçilemez. Teklife bağlı olmayan iş emrinde bölge yoktur.
+ */
+export async function isBolgesiFotoEksigi(db: Db, isEmri: string): Promise<string[]> {
+  const { rows } = await db.query(`SELECT b.bolge_kodu, k.kalem FROM (SELECT DISTINCT s.bolge_kodu, e.dosya_ref FROM is_emri e JOIN fiyat_teklifi_kalemi t ON t.teklif_ref = e.teklif_ref JOIN kapsam_satiri s ON s.kimlik = t.satir_ref
+      WHERE e.kimlik = $1 AND e.is_emri_turu IN ('ON', 'EK', 'GR') AND s.bolge_kodu IS NOT NULL) b CROSS JOIN unnest($2::text[]) k(kalem)
+    WHERE NOT EXISTS (SELECT 1 FROM gorsel_kanit g WHERE g.dosya_ref = b.dosya_ref AND g.asama = 'Sonrası' AND g.cekim_kalemi = k.kalem AND g.bolge_kodu = b.bolge_kodu AND g.belge_ref IS NOT NULL)
+    ORDER BY 1, 2`, [isEmri, ['Bölge – Geniş Plan', 'Bölge – Yakın Plan (Ölçekli)']]);
+  return rows.map((r) => `${r.bolge_kodu} ${r.kalem.replace('Bölge – ', '')}`);
 }
 
 /** YG-287, YG-290, YG-395: süre işleyici. */
