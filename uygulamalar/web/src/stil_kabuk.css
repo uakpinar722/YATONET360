@@ -42,6 +42,9 @@
 .oneri:hover, .oneri:focus { background: var(--abz); }
 .gizli-etiket { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .destek-dugme { display: inline-flex; align-items: center; gap: 6px; background: var(--lac); color: #fff; text-decoration: none; } /* YG-1567 */
+.ad { display: grid; grid-template-columns: minmax(8em, 13em) 0.9em 1fr; align-items: baseline; text-align: left; } /* YG-1567: ":" aynı hizada */
+.ad-et { color: var(--gri); } .ad-ay { color: var(--gri); }
+@media (max-width: 480px) { .ad { grid-template-columns: minmax(6em, 9em) 0.9em 1fr; } }
 .ilk-adim { margin-top: 8px; font-size: 14px; color: var(--lac); } /* YG-1401 */
 .rozet { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; display: inline-block; }
 .rozet.kirmizi { background: #FBE3E0; color: var(--hata); }

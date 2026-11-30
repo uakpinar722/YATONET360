@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { tarih } from './bicim';
@@ -27,7 +28,7 @@ export function PersonelIslemlerim({ yap }: { yap: Yap }) {
       {x.karar && !x.itiraz && x.kademe !== 'Sözlü Uyarı' && <><label htmlFor={`it-${x.kimlik}`}>İtiraz (5 iş günü)</label><input required id={`it-${x.kimlik}`} value={m[x.kimlik] ?? ''} onChange={(e) => setM({ ...m, [x.kimlik]: e.target.value })} /><button className="btn2" disabled={!m[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/disiplin/${x.kimlik}/itiraz`, { metin: m[x.kimlik] }).then(() => { yk(); return { uyari: 'İtirazınız alındı.' }; }))}>İtiraz Et</button></>}
     </div>)}
 
-    {a.map((x) => <div className="ozet" key={x.kimlik}><div>Ayrılış · Son İş Günü: {x.son_is_gunu}</div>
+    {a.map((x) => <div className="ozet" key={x.kimlik}><AD et="Ayrılış · Son İş Günü">{x.son_is_gunu}</AD>
       {!x.gizlilik_okundu_zamani && <button className="btn2" onClick={() => void yap(() => istek(`/ayrilis/${x.kimlik}/beyan`, { gizlilik: true }).then(() => { yk(); return { uyari: 'Okundu onayınız kaydedildi.' }; }))}>Gizlilik Yükümlülüğünü Okudum</button>}
       {!x.cihaz_beyan_zamani && <><label htmlFor="cb-b">Cihaz İadesi Beyanı</label><input required id="cb-b" value={cb} onChange={(e) => setCb(e.target.value)} /><button className="btn2" disabled={!cb.trim()} onClick={() => void yap(() => istek(`/ayrilis/${x.kimlik}/beyan`, { cihaz: cb }).then(() => { yk(); return { uyari: 'Beyanınız kaydedildi.' }; }))}>Beyan Et</button></>}
     </div>)}

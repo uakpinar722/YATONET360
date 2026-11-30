@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartDevret } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
@@ -89,7 +89,7 @@ kapanisKaydet('Devir Kabulü', async (c, k, karar, yapan) => {
   const d = (await c.query(`SELECT * FROM ayrilis_devri WHERE kimlik = $1 AND durum = 'Devralan Kabulünde' AND devralan_ref = $2 FOR UPDATE`, [k.nesne_kimligi, yapan])).rows[0];
   if (!d) return;
   if (d.tur === 'Dosya') await dosyaDevret(c, d.nesne, yapan, yapan);
-  else if (d.tur === 'Görev') await c.query(`UPDATE is_karti SET sahip_kullanici_ref = $2 WHERE kimlik::text = $1 AND durum = 'Bekliyor'`, [d.nesne, yapan]);
+  else if (d.tur === 'Görev') await kartDevret(c, { kart: d.nesne, yeniSahip: yapan, sureYeniden: true }); // YG-045
   await c.query(`UPDATE ayrilis_devri SET durum = 'Devredildi', kabul_zamani = now() WHERE kimlik = $1`, [d.kimlik]);
 });
 
@@ -100,7 +100,7 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
     await db.query(`UPDATE personel_karti SET personel_durumu = $2 WHERE kullanici_ref = $1 AND personel_durumu = 'Görevde'`, [t.personel_ref, t.izin_turu === 'Rapor' ? 'Raporlu' : 'İzinli']);
     if (t.vekil_ref) {
       for (const a of (await db.query(`SELECT kimlik FROM dosya_ekibi_atamasi WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [t.personel_ref])).rows) { const y = await dosyaDevret(db, a.kimlik, t.vekil_ref, t.personel_ref); if (y) await db.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Dosya',$2)`, [t.kimlik, y]); }
-      for (const k of (await db.query(`UPDATE is_karti SET sahip_kullanici_ref = $2 WHERE sahip_kullanici_ref = $1 AND durum = 'Bekliyor' RETURNING kimlik`, [t.personel_ref, t.vekil_ref])).rows) await db.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Görev',$2)`, [t.kimlik, k.kimlik]);
+      for (const k of await kartDevret(db, { eskiSahip: t.personel_ref, yeniSahip: t.vekil_ref, sureYeniden: true })) await db.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Görev',$2)`, [t.kimlik, k]); // YG-045
     }
     await db.query(`UPDATE izin_talebi SET devir_zamani = now() WHERE kimlik = $1`, [t.kimlik]); n++;
   }
@@ -108,7 +108,7 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
     await db.query(`UPDATE personel_karti SET personel_durumu = 'Görevde' WHERE kullanici_ref = $1 AND personel_durumu IN ('İzinli', 'Raporlu')`, [t.personel_ref]);
     for (const d of (await db.query(`SELECT tur, nesne FROM izin_devri WHERE izin_ref = $1`, [t.kimlik])).rows) {
       if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, t.personel_ref, t.personel_ref);
-      else await db.query(`UPDATE is_karti SET sahip_kullanici_ref = $2 WHERE kimlik::text = $1 AND durum = 'Bekliyor'`, [d.nesne, t.personel_ref]);
+      else await kartDevret(db, { kart: d.nesne, yeniSahip: t.personel_ref, sureYeniden: true });
     }
     await db.query(`UPDATE izin_talebi SET geri_zamani = now() WHERE kimlik = $1`, [t.kimlik]); n++;
   }
@@ -118,8 +118,8 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
   for (const a of (await db.query(`SELECT * FROM personel_ayrilisi WHERE durum = 'Açık' AND son_is_gunu < $1`, [bugun])).rows) {
     const amir = await birimAmiri(db, a.personel_ref);
     for (const d of (await db.query(`SELECT * FROM ayrilis_devri WHERE ayrilis_ref = $1 AND durum IN ('Bekliyor', 'Devralan Kabulünde')`, [a.kimlik])).rows) {
-      await db.query(`UPDATE is_karti SET durum = 'İptal', kapanma_zamani = now() WHERE tur = 'Devir Kabulü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d.kimlik]); // YG-986
-      if (amir) { if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, amir, a.kaydeden_ref); else if (d.tur === 'Görev') await db.query(`UPDATE is_karti SET sahip_kullanici_ref = $2 WHERE kimlik::text = $1 AND durum = 'Bekliyor'`, [d.nesne, amir]); }
+      await kartKapat(db, 'Devir Kabulü', d.kimlik, 'İptal'); // YG-986
+      if (amir) { if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, amir, a.kaydeden_ref); else if (d.tur === 'Görev') await kartDevret(db, { kart: d.nesne, yeniSahip: amir, sureYeniden: true }); }
       await db.query(`UPDATE ayrilis_devri SET durum = 'Birim Amirine Atandı', devralan_ref = $2, zaman = now() WHERE kimlik = $1`, [d.kimlik, amir]);
     }
     await db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [a.personel_ref]);

@@ -8,7 +8,7 @@ import { BasvuruSihirbazi, KurumTalebiFormu } from './KurumTalebi';
 // Metinler onaylı G-1 ekranından (G1_giris_B) alınmıştır.
 const T = {
   tr: {
-    kim: 'E-Posta veya Cep Telefonu', par: 'Parola', gir: 'Giriş', unut: 'Parolamı Unuttum', yeni: 'Hesap Oluştur', veya: 'veya', motto: 'Maviye Güç Verir',
+    kim: 'E-posta veya Cep Telefonu', par: 'Parola', gir: 'Giriş', unut: 'Parolamı Unuttum', yeni: 'Hesap Oluştur', veya: 'veya', motto: 'Maviye Güç Verir',
     kodb: 'Doğrulama Kodu', kodApp: 'Doğrulama uygulamanızdaki 6 haneli kodu giriniz.', kodAppSms: 'Doğrulama uygulamanızdaki 6 haneli kodu giriniz. Uygulamayı kullanamıyorsanız SMS ile kod isteyiniz.', kodSms: 'Telefonunuza gönderilen 6 haneli kodu giriniz.',
     unutN: 'Kayıtlı e-postanıza veya cep telefonunuza parola yenileme bağlantısı gönderilecektir.', unutD: 'Bağlantı Gönder', bosTek: 'Lütfen e-posta veya cep telefonunuzu giriniz.',
     kodd: 'Doğrula', sms: 'Kodu SMS ile Gönder', smsTekrar: 'Kodu Yeniden Gönder', smsGitti: 'Kod telefonunuza gönderilmiştir.', epostaGitti: 'SMS gönderilemediği için kod e-posta adresinize gönderilmiştir.', geri: '← Geri', bos: 'Lütfen iki alanı da doldurunuz.',

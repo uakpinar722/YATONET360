@@ -108,3 +108,22 @@ describe('CEO 30.11.2026 ikinci parti: tam işlem kataloğu, ölçüm kapsamı, 
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Şirket Bilgisi Güncellendi'`)).rows[0].n).toBeGreaterThan(0);
   });
 });
+
+describe('YG-045: hedef süre atama anından', () => {
+  it('devirde süre yeni kişinin atama anından aynı uzunlukla başlar; Kritikte kaymaz; kimlik birleştirmede değişmez', async () => {
+    const { kartAc, kartDevret } = await import('../src/is_motoru.js');
+    const once = new Date(Date.now() - 3 * 3_600_000);
+    const k = await kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: 'Devir', sahipKullanici: o.K.ds, sonZaman: new Date(once.getTime() + 2 * 3_600_000), simdi: once });
+    const kr = await kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: 'Kritik', oncelik: 'Kritik', sahipKullanici: o.K.ds, sonZaman: new Date(once.getTime() + 2 * 3_600_000), simdi: once });
+    const s0 = (await o.sup.query(`SELECT son_zaman, atama_zamani FROM is_karti WHERE kimlik = $1`, [kr])).rows[0];
+    expect(await kartDevret(o.db, { kartlar: [k, kr], yeniSahip: o.K.tid!, sureYeniden: true })).toHaveLength(2);
+    const r = (await o.sup.query(`SELECT son_zaman, atama_zamani, sahip_kullanici_ref FROM is_karti WHERE kimlik = $1`, [k])).rows[0];
+    expect(r.sahip_kullanici_ref).toBe(o.K.tid);
+    expect(Math.abs(new Date(r.son_zaman).getTime() - new Date(r.atama_zamani).getTime() - 2 * 3_600_000)).toBeLessThan(1000);
+    expect(new Date(r.son_zaman).getTime()).toBeGreaterThan(Date.now() + 3_600_000);
+    expect(new Date((await o.sup.query(`SELECT son_zaman FROM is_karti WHERE kimlik = $1`, [kr])).rows[0].son_zaman).getTime()).toBe(new Date(s0.son_zaman).getTime());
+    const s1 = (await o.sup.query(`SELECT son_zaman FROM is_karti WHERE kimlik = $1`, [k])).rows[0].son_zaman;
+    await kartDevret(o.db, { eskiSahip: o.K.tid!, yeniSahip: o.K.gmy!, sureYeniden: false });
+    expect(new Date((await o.sup.query(`SELECT son_zaman FROM is_karti WHERE kimlik = $1`, [k])).rows[0].son_zaman).getTime()).toBe(new Date(s1).getTime());
+  });
+});

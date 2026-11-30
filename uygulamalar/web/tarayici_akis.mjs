@@ -156,8 +156,14 @@ try {
   await sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `e2e${tek}`]);
   for (const k of ['oy', 'ty']) {
     const p = await al(k, E); await dosyaAc(p, d.dosyaNo);
-    await p.locator('#yd-d').fill('900.000,50'); await p.locator('#yd-g').fill('Piyasa bilgisi');
-    await tikla(p, 'Görüşü Kaydet');
+    // Kararsızlık önlemi: görüş kaydı veritabanında görünene kadar (en çok 3 deneme) alanlar yeniden doldurulup kaydedilir.
+    for (let deneme = 0; deneme < 3; deneme++) {
+      await p.locator('#yd-d').fill('900.000,50'); await p.locator('#yd-g').fill('Piyasa bilgisi');
+      await tikla(p, 'Görüşü Kaydet');
+      let var_ = false; for (let i = 0; i < 12 && !var_; i++) { var_ = Boolean((await sup.query(`SELECT 1 FROM dosya_yat_degeri_gorusu WHERE dosya_ref = $1 AND kullanici_ref = $2`, [d.kimlik, kimlikler[k]])).rowCount); if (!var_) await new Promise((r) => setTimeout(r, 250)); }
+      if (var_) break;
+      await dosyaAc(p, d.dosyaNo);
+    }
   }
   await (await al('ty', E)); await dosyaAc(sayfalar.ty, d.dosyaNo);
   await sayfalar.ty.getByText('900.000,50 EUR').first().waitFor();

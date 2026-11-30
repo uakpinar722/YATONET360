@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { BilgiSinifiPolitikasi } from './Nitelik';
 import { useEffect, useState } from 'react';
 import { damga, tarih, tarihSaat } from './bicim';
@@ -141,7 +142,7 @@ function ZamanlanmisIsler() {
   if (!l) return null;
   return <><div className="bolum">Zamanlanmış İşler</div>{l.length === 0 && <div className="ozet bos">Çalışma kaydı bulunmamaktadır.</div>}
     {l.map((x) => <div className={x.gecikti || x.son_hata ? 'hata' : 'ozet'} key={x.ad}>{x.ad} · Son Bitiş: {x.son_bitis ? tarihSaat(x.son_bitis) : '—'}{x.son_sure_ms !== null ? ` · ${(x.son_sure_ms / 1000).toLocaleString('tr-TR')} sn` : ''}{x.gecikti ? ' · Gecikti' : ''}{x.cakisma_sayisi ? ` · Çakışma: ${x.cakisma_sayisi}` : ''}{x.son_hata ? ` · Hata: ${x.son_hata}` : ''}
-      {(x.gecikti || x.son_hata) && <div>Etkilenen çıktılar: {x.etki}</div>}</div>)}</>;
+      {(x.gecikti || x.son_hata) && <AD et="Etkilenen çıktılar">{x.etki}</AD>}</div>)}</>;
 }
 
 /** YG-1354: arka plan işleri; sürenler önce, etkilenen kayıt ve hata özetiyle. */

@@ -30,8 +30,21 @@ export { rolSahipleri };
  * YG-1143, YAP-1 (modül arayüzü v1): bekleyen iş kartını kapatma görev motorunun işlevidir; diğer modüller is_karti tablosuna doğrudan yazmaz.
  * Aynı tür ve nesnedeki bekleyen bütün kartlar Tamamlandı olur; kapanan kart sayısı döner.
  */
-export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string): Promise<number> {
-  return (await db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne])).rowCount ?? 0;
+/**
+ * YG-045, YAP-1: bekleyen kartın başka bir LGM personeline devri görev motorunun işlevidir. sureYeniden ise hedef süre yeni kişinin atama anından, kartın kalan
+ * değil toplam süre uzunluğuyla yeniden başlar (bildirimi görmemek başlangıcı geriye taşımaz); Kritik öncelikli kartın süresi kaydırılmaz (acil iş beklemez).
+ * Hesap birleştirmesi gibi aynı kişinin kimlik değişikliğinde sureYeniden false verilir. Devredilen kart kimlikleri döner.
+ */
+export async function kartDevret(db: Pool | PoolClient, g: { kart?: string; eskiSahip?: string; yeniSahip: string; sureYeniden: boolean; kartlar?: string[] }): Promise<string[]> {
+  if (!g.kart && !g.eskiSahip && !g.kartlar?.length) return [];
+  return (await db.query(`UPDATE is_karti SET sahip_kullanici_ref = $1,
+      son_zaman = CASE WHEN $2 AND son_zaman IS NOT NULL AND oncelik IS DISTINCT FROM 'Kritik' THEN now() + greatest(son_zaman - atama_zamani, interval '0') ELSE son_zaman END,
+      atama_zamani = CASE WHEN $2 THEN now() ELSE atama_zamani END
+    WHERE durum = 'Bekliyor' AND (kimlik::text = $3 OR sahip_kullanici_ref = $4 OR kimlik = ANY($5::uuid[])) RETURNING kimlik`, [g.yeniSahip, g.sureYeniden, g.kart ?? null, g.eskiSahip ?? null, g.kartlar ?? []])).rows.map((r) => r.kimlik as string);
+}
+
+export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string, durum: 'Tamamlandı' | 'İptal' | 'Süresi Doldu' = 'Tamamlandı'): Promise<number> {
+  return (await db.query(`UPDATE is_karti SET durum = $3, kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne, durum])).rowCount ?? 0;
 }
 
 export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<string> {
@@ -49,9 +62,9 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
   let sonZaman = g.sonZaman ?? null; let sureNotu: string | null = null;
   if (sonZaman) { const { gunSuresiBitis, tatilGunleri } = await import('./sure.js'); const s = gunSuresiBitis(sonZaman, g.simdi ?? new Date(), g.oncelik ?? 'Normal', await tatilGunleri(db)); sonZaman = s.bitis; sureNotu = s.not; }
   const { rows } = await db.query(
-    `INSERT INTO is_karti (tur, kategori, baslik, ozet, oncelik, hazirlayan_ref, zincir, sahip_kullanici_ref, sahip_rol_ref, son_zaman, nesne_turu, nesne_kimligi, kademe, ayrik_kullanicilar, tutar_eur, belge_surumu, sure_notu)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING kimlik`,
-    [g.tur, kategori, g.baslik, g.ozet ?? null, g.oncelik ?? 'Normal', g.hazirlayan ?? null, g.zincir ?? [], g.sahipKullanici ?? null, g.sahipRol ?? null, sonZaman, g.nesneTuru ?? null, g.nesneKimligi ?? null, ilkKademe, g.ayrik ?? [], g.tutar ?? null, g.belgeSurumu ?? null, sureNotu]);
+    `INSERT INTO is_karti (tur, kategori, baslik, ozet, oncelik, hazirlayan_ref, zincir, sahip_kullanici_ref, sahip_rol_ref, son_zaman, nesne_turu, nesne_kimligi, kademe, ayrik_kullanicilar, tutar_eur, belge_surumu, sure_notu, atama_zamani)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING kimlik`,
+    [g.tur, kategori, g.baslik, g.ozet ?? null, g.oncelik ?? 'Normal', g.hazirlayan ?? null, g.zincir ?? [], g.sahipKullanici ?? null, g.sahipRol ?? null, sonZaman, g.nesneTuru ?? null, g.nesneKimligi ?? null, ilkKademe, g.ayrik ?? [], g.tutar ?? null, g.belgeSurumu ?? null, sureNotu, g.simdi ?? new Date()]); // YG-045: süre atama anından
   const id = rows[0].kimlik as string;
   if (atlanan.length) await izYaz(db, { aktor: g.hazirlayan ?? null, eylem: 'Görev Ayrılığı Kademe Atlaması', nesneTuru: g.tur, nesneKimligi: id, eski: { zincir: ilkZincir }, yeni: { zincir: g.zincir, atlanan }, gerekce: 'Makamın sahipleri görev ayrılığına takıldığı için onay bir üst makama geçti.', sonuc: 'Başarılı' });
   if (ilkKademe) { const ara: string[] = []; for (const r of g.zincir!.slice(0, ilkKademe)) ara.push(...await rolSahipleri(db, r)); await bildir(db, { olay: `kart-ara:${id}`, kullanicilar: ara, baslik: `Bilgi: Doğrudan Son Makama Gitti: ${g.baslik}`, oncelik: g.oncelik, isRef: id }); }

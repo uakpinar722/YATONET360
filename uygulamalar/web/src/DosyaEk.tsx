@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
 import { GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
@@ -468,7 +469,7 @@ export function ButceDonemi() {
   const toplam = v.kategoriToplam.reduce((a, x) => a + x.tutarEur, 0);
   return <><div className="bolum">Bütçe Dönemi</div>{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="bd-y">Bütçe Yılı</label><input id="bd-y" type="number" value={yil} onChange={(e) => setYil(Number(e.target.value))} />
-    <div className="ozet"><div>Durum: {v.durum}</div>{v.kategoriToplam.map((x) => <div key={x.ad}>{x.ad}: {para(x.tutarEur)} EUR</div>)}<div><b>Toplam: {para(toplam)} EUR</b></div></div>
+    <div className="ozet"><AD et="Durum">{v.durum}</AD>{v.kategoriToplam.map((x) => <div key={x.ad}>{x.ad}: {para(x.tutarEur)} EUR</div>)}<div><b>Toplam: {para(toplam)} EUR</b></div></div>
     <div className="ozet">{v.talepler.map((x) => <div key={x.kimlik}>{x.birim} · {x.kategori} · {x.aciklama} · {para(Number(x.tutar_eur))} EUR · {x.gerekce}</div>)}</div>
     {v.durum === 'Hazırlık' && v.birimlerim.length > 0 && <>
       {v.birimlerim.length > 1 && <><label htmlFor="bd-b">Birim</label><select id="bd-b" value={f.birim} onChange={(e) => setF({ ...f, birim: e.target.value })}><option value="">Seçiniz</option>{v.birimlerim.map((x) => <option key={x}>{x}</option>)}</select></>}

@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { eur } from './bicim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -14,7 +15,7 @@ export function RiskRezervi({ dosya }: { dosya: string }) {
   const b = v.butce;
   const gonder = () => void istek(`/dosya/${dosya}/risk-rezervi`, { tur: f.tur, gerekce: f.gerekce, tutar: f.tur === 'Kullanım' ? f.tutar.replace(',', '.') : undefined, oran: f.tur === 'Kullanım' ? undefined : Number(f.oran.replace(',', '.')) / 100 }).then(() => { setM('Talep onaya gönderildi.'); setF({ ...f, tutar: '', oran: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message));
   return <><div className="bolum">İç Bütçe ve Risk Rezervi</div>{m && <div className="not" role="status">{m}</div>}
-    {b && <div className="ozet"><div>Temel Çizgi: {eur(b.temelCizgi)}</div><div>Güncel Bütçe: {eur(b.guncelButce)}</div><div>Gerçekleşen: {eur(b.gerceklesen)}</div><div>Açık Taahhüt: {eur(b.acikTaahhut)}</div><div>Bitiş Tahmini: {eur(b.bitisTahmini)}</div><div>Bekleyen Değişiklik (kesinleşmedi): {eur(b.bekleyenDegisiklik)}</div><div>Risk Rezervi (%{(b.rezervOrani * 100).toLocaleString('tr-TR')}): {eur(b.rezerv)} · Kullanılan: {eur(b.rezervKullanilan)} · Kalan: {eur(b.rezervKalan)}</div></div>}
+    {b && <div className="ozet"><AD et="Temel Çizgi">{eur(b.temelCizgi)}</AD><AD et="Güncel Bütçe">{eur(b.guncelButce)}</AD><AD et="Gerçekleşen">{eur(b.gerceklesen)}</AD><AD et="Açık Taahhüt">{eur(b.acikTaahhut)}</AD><AD et="Bitiş Tahmini">{eur(b.bitisTahmini)}</AD><AD et="Bekleyen Değişiklik (kesinleşmedi)">{eur(b.bekleyenDegisiklik)}</AD><div>Risk Rezervi (%{(b.rezervOrani * 100).toLocaleString('tr-TR')}): {eur(b.rezerv)} · Kullanılan: {eur(b.rezervKullanilan)} · Kalan: {eur(b.rezervKalan)}</div></div>}
     <div className="ozet">{v.talepler.map((x) => <div key={x.kimlik}>{x.tur}{b && x.tutar_eur ? ` · ${eur(Number(x.tutar_eur))}` : ''}{x.yeni_oran ? ` · %${(Number(x.yeni_oran) * 100).toLocaleString('tr-TR')}` : ''} · {x.durum}</div>)}</div>
     {v.talepAcabilir && <>
       <label htmlFor="rr-t">Talep Türü</label><select id="rr-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option>Kullanım</option><option>Oran Değişikliği</option></select>

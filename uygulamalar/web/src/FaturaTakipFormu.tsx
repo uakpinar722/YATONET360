@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { useState } from 'react';
 import { istek } from './api';
 import { eur, tarih, tarihSaat } from './bicim';
@@ -17,7 +18,7 @@ export function FaturaTakipFormu({ id }: { id: string }) {
     <div>KDV Hariç: {eur(p.kdvHaricEur as string)} · KDV ({S(p.kdvDurumu)}{p.kdvOrani ? ` %${S(p.kdvOrani)}` : ''}): {eur(p.kdvEur as string)}{p.tevkifatEur ? ` · Tevkifat: ${eur(p.tevkifatEur as string)}` : ''} · Toplam: {eur(p.toplamEur as string)}</div>
     <div className="bolum">Muhatap</div>
     <div>{S(p.muhatapTuru)}{m ? ` · ${S(m.unvan)}${m.vergi_no ? ` · ${S(m.vergi_dairesi)} ${S(m.vergi_no)}` : ''}${m.hasar_no ? ` · Hasar Dosya No: ${S(m.hasar_no)}` : ''}${m.adres ? ` · ${S(m.adres)}` : ''}` : ''}</div>
-    <div>Teknik Kabul: {v.teknikKabulZamani ? tarihSaat(v.teknikKabulZamani) : '---'}</div>
+    <AD et="Teknik Kabul">{v.teknikKabulZamani ? tarihSaat(v.teknikKabulZamani) : '---'}</AD>
     <div className="bolum">Fatura</div>
     <div>{S(f.durum)} · No: {S(f.faturaNo)} · Tarih: {tarih(f.faturaTarihi as string | null)} · Kur: {S(f.kur)} ({tarih(f.kurTarihi as string | null)}{f.kurKaynagi ? `, ${S(f.kurKaynagi)}` : ''}) · Toplam TL: {S(f.toplamTl)} · PDF: {f.pdf ? 'Var' : 'Yok'}</div>
     <div>Muhasebeye İletim: {f.muhasebeyeIletim ? tarihSaat(f.muhasebeyeIletim as string) : '---'}{f.gecIslendi ? ' · 8 saati aşarak işlendi' : ''}</div>

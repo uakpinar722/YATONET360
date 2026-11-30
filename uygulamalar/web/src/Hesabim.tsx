@@ -79,7 +79,7 @@ export function Profilim() {
       {not && <div className="basari">{not}</div>}
       <div className="ozet"><dl>
         <dt>Ad Soyad</dt><dd>{p.adSoyad}</dd>
-        <dt>E-Posta</dt><dd>{p.ePosta ?? '—'}</dd>
+        <dt>E-posta</dt><dd>{p.ePosta ?? '—'}</dd>
         <dt>Cep Telefonu</dt><dd>{p.telefon ?? '—'}</dd>
       </dl></div>
       {p.iletisimGecmisi.length > 0 && <>
@@ -124,8 +124,8 @@ export function Profilim() {
         <label className="kutu"><input type="checkbox" checked={kapat} onChange={(e) => setKapat(e.target.checked)} /><span>Hesabımın kapatılacağını anladım.</span></label>
         <button className="btn hayir" disabled={!kapat} onClick={() => void yap(() => istek('/hesabim/kapatma-talebi', { onay: true }).then(() => { window.location.reload(); }), 'Hesabınız kapatıldı.')}>Hesabımı Kapat</button>
       </>}
-      <h2 className="ara">E-Posta Değiştir</h2>
-      <label htmlFor="ep-y">Yeni E-Posta</label><input required id="ep-y" type="email" value={ep.yeni} onChange={(e) => setEp({ ...ep, yeni: e.target.value })} />
+      <h2 className="ara">E-posta Değiştir</h2>
+      <label htmlFor="ep-y">Yeni E-posta</label><input required id="ep-y" type="email" value={ep.yeni} onChange={(e) => setEp({ ...ep, yeni: e.target.value })} />
       <label htmlFor="ep-p">Parolanız</label><input id="ep-p" type="password" value={ep.parola} onChange={(e) => setEp({ ...ep, parola: e.target.value })} />
       <button className="btn2" disabled={!ep.yeni} onClick={() => void yap(() => istek('/profil/eposta-talep', { yeni: ep.yeni, parola: ep.parola }), 'Doğrulama kodu yeni adresinize gönderildi.')}>Kod Gönder</button>
       <label htmlFor="ep-k">Doğrulama Kodu</label><input id="ep-k" inputMode="numeric" value={ep.kod} onChange={(e) => setEp({ ...ep, kod: e.target.value })} />

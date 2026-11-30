@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { YatEkipmani, type Ekipman } from './YatEkipmani';
 import { IzinKapisi, SahaKonumu } from './Izinler';
 import { HasarBolgesi } from './HasarBolgesi';
@@ -216,15 +217,15 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
       <div className="ozet">
         <div><Oncelik o={t.oncelik} /> · {t.statu} · Sistemin Önerdiği: {t.onerilen_oncelik}</div>
         <div>İhbar Eden: {t.talep_sahibi_adi} ({t.talep_sahibi_turu}) · {t.bildirim_kanali}</div>
-        <div>Yetki Durumu: {t.ihbar_yetki_durumu}</div>
+        <AD et="Yetki Durumu">{t.ihbar_yetki_durumu}</AD>
         <div>Konum: {t.yat_mevcut_konumu} · Durum: {t.yat_mevcut_durumu}</div>
-        <div>Olay Özeti: {t.ihtiyac_tanimi}</div>
-        {t.iletisim_kisileri && <div>İletişim Kişileri: {t.iletisim_kisileri}</div>}
+        <AD et="Olay Özeti">{t.ihtiyac_tanimi}</AD>
+        {t.iletisim_kisileri && <AD et="İletişim Kişileri">{t.iletisim_kisileri}</AD>}
         <div>Marka/Model: {t.marka ?? '—'} {t.model ?? ''} · Boy: {t.tam_boy_m ?? '—'} m · Gövde: {t.govde_malzemesi ?? '—'}</div>
         {t.ilk_yanit_son && !t.ilk_yanit_zamani && <div>İlk Yanıt Son: {saat(t.ilk_yanit_son)} <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/ihbar/${id}/ilk-yanit`, {}))}>İlk Yanıt Verildi</button></div>}
       </div>
       <Blok baslik="1. Mükerrerlik Kontrolü">
-        {t.mukerrerlik_sonucu ? <div>Sonuç: {t.mukerrerlik_sonucu}</div> : <>
+        {t.mukerrerlik_sonucu ? <AD et="Sonuç">{t.mukerrerlik_sonucu}</AD> : <>
           {t.adaylar.length === 0 && <div className="not">Olası mükerrer dosya bulunamadı.</div>}
           {t.adaylar.map((a: any) => <div key={a.kimlik} className="uyari"><b>{a.dosya_no}</b> · {a.yat_adi} · {a.neden} · {a.statu} <button type="button" className="btn2 kucuk" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mevcut dosyaya bağlandı', dosya: a.kimlik })).then(() => geri())}>Bu Dosyaya Bağla</button></div>)}
           <button className="btn2" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mükerrer değil' }))}>Mükerrer Değil</button>
@@ -300,7 +301,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''} <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {}))}>Kaldır</button></div>)}
         <div>{d.musteri_turu} · {d.dosya_niteligi}{d.bireysel6502 ? ' · 6502 Kapsamında' : ''}</div>
         <div>{d.kisa_teknik_tanim}</div>
-        <div>Konum: {d.konum}</div>
+        <AD et="Konum">{d.konum}</AD>
         {d.sigorta && <div>Sigorta: {d.sigorta.sigortaci_adi ?? '—'} · Hasar Dosya No: {d.sigorta.sigorta_hasar_dosya_no ?? '—'}</div>}
         {d.sigorta && <SigortaEposta id={id} eposta={d.sigorta.eposta} ek3={d.sigorta.onay_yetkilisi_eposta} yenile={yukle} />}
       </div>
@@ -635,7 +636,7 @@ export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) 
 function Paylas({ belge, no }: { belge: string; no?: number }) {
   const [ac, setAc] = useState(false); const [f, setF] = useState({ alici: '', gun: 7 }); const [m, setM] = useState('');
   if (!ac) return <button className="lnk" onClick={() => setAc(true)}>Paylaş</button>;
-  return <span className="ozet"><label htmlFor={`p-a-${belge}`}>Alıcı E-Posta</label><input required id={`p-a-${belge}`} value={f.alici} onChange={(e) => setF({ ...f, alici: e.target.value })} /><label htmlFor={`p-g-${belge}`}>Süre (Gün, En Çok 30)</label><input id={`p-g-${belge}`} type="number" min={1} max={30} value={f.gun} onChange={(e) => setF({ ...f, gun: Number(e.target.value) })} /><button className="btn2 kucuk" disabled={!f.alici.trim()} onClick={() => void istek<{ baglanti?: string }>(`/belge/${belge}/surum/${no}/paylas`, f).then((r) => setM(r.baglanti ? `Bağlantı: ${r.baglanti}` : 'Paylaşım sigorta teyidine gönderildi.')).catch((e) => setM(e.message))}>Bağlantı Oluştur</button>{m && <span className="not" role="status">{m}</span>}</span>;
+  return <span className="ozet"><label htmlFor={`p-a-${belge}`}>Alıcı E-posta</label><input required id={`p-a-${belge}`} value={f.alici} onChange={(e) => setF({ ...f, alici: e.target.value })} /><label htmlFor={`p-g-${belge}`}>Süre (Gün, En Çok 30)</label><input id={`p-g-${belge}`} type="number" min={1} max={30} value={f.gun} onChange={(e) => setF({ ...f, gun: Number(e.target.value) })} /><button className="btn2 kucuk" disabled={!f.alici.trim()} onClick={() => void istek<{ baglanti?: string }>(`/belge/${belge}/surum/${no}/paylas`, f).then((r) => setM(r.baglanti ? `Bağlantı: ${r.baglanti}` : 'Paylaşım sigorta teyidine gönderildi.')).catch((e) => setM(e.message))}>Bağlantı Oluştur</button>{m && <span className="not" role="status">{m}</span>}</span>;
 }
 
 /** YG-1439: istenecek belgeler sistemce listelenir; eksik zorunlu belge sarı görünür. */

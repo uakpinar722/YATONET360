@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
 import { eur } from './bicim';
 import { ProsesLgm } from './Proses';
@@ -127,7 +128,7 @@ export function GunlukSayfasi() {
       {v && <>
         {v.acik.length > 0 && <Blok baslik="Kapatılmamış Günlük Kayıtlar">{v.acik.map((x) => <div key={x.kimlik} className="uyari">⚠ {x.is_emri_no} · {tarih(x.tarih)}</div>)}</Blok>}
         <Blok baslik="Aktif İş Emirleri">
-          {v.aktif.length === 0 && <div className="not">Aktif iş emri bulunmamaktadır.</div>}
+          {v.aktif.length === 0 && <div className="not">Aktif iş emri bulunmamaktadır.<div className="ilk-adim">İlk adım: size gönderilen iş emirleri "Yanıt Bekleyenler" bölümünde görünür; kabul ettiğiniz iş emri burada listelenir.</div></div>}
           {v.aktif.map((x) => <div className="soru" key={x.kimlik}><span>{x.is_emri_no} · Bugün: {x.bugun ?? 'Kayıt yok'}</span><button className="btn2 kucuk" onClick={() => setSec(x.kimlik)}>Kayıt Gir</button></div>)}
         </Blok>
         {sec && <GunlukKayit key={sec} isEmri={sec} yap={yap} />}
@@ -246,7 +247,7 @@ export function EkipKartiDogrula({ kod }: { kod: string }) {
   const [v, setV] = useState<{ ifade: string; ad: string; gorev: string; gecerlilik: string; dosyaNo: string; gecerli: boolean } | null | false>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/ekip-karti/${encodeURIComponent(kod)}`).then(setV).catch(() => setV(false)); }, [kod]);
   if (v === null) return null;
-  return <main className="kart"><h1>Görevli Ekip Kartı Doğrulama</h1>{v === false ? <div className="not" role="alert">Kart bulunamadı.</div> : <div className="ozet"><div>{v.ifade}</div><div>{v.ad} · {v.gorev}</div><div>Dosya No: {v.dosyaNo}</div><div>Geçerlilik: {v.gecerlilik.split('-').reverse().join('.')}</div><div role="status">{v.gecerli ? 'Kart geçerlidir.' : 'Kart geçerli değildir.'}</div></div>}</main>;
+  return <main className="kart"><h1>Görevli Ekip Kartı Doğrulama</h1>{v === false ? <div className="not" role="alert">Kart bulunamadı.</div> : <div className="ozet"><div>{v.ifade}</div><div>{v.ad} · {v.gorev}</div><AD et="Dosya No">{v.dosyaNo}</AD><AD et="Geçerlilik">{v.gecerlilik.split('-').reverse().join('.')}</AD><div role="status">{v.gecerli ? 'Kart geçerlidir.' : 'Kart geçerli değildir.'}</div></div>}</main>;
 }
 
 export function Kullanicilarim() {
@@ -321,14 +322,14 @@ export function KurumHesap({ baslik }: { baslik: string }) {
         <button className="btn2" disabled={!bi.yeni.trim()} onClick={() => void yap(() => istek('/kurum/bilgi-degisikligi', bi).then(() => { setBi({ ...bi, yeni: '' }); return { uyari: 'Talebiniz LGM teyidine gönderildi.' }; }))}>Değişiklik Talep Et</button>
       </Blok>
       <Blok baslik="Banka Hesabı">
-        {v.bankalar.length === 0 && <div className="not">Kayıtlı banka hesabı bulunmamaktadır.</div>}
+        {v.bankalar.length === 0 && <div className="not">Kayıtlı banka hesabı bulunmamaktadır.<div className="ilk-adim">İlk adım: hakediş ödemesi için banka hesabınızı bu bölümden ekleyiniz; hesap teyit edildikten sonra kullanılır.</div></div>}
         {v.bankalar.map((x) => <div key={x.kimlik}>{x.iban} · {x.durum === 'Karantina' ? 'Teyit Bekleniyor' : x.durum}</div>)}
         <label htmlFor="ib-n">Yeni IBAN</label><input required id="ib-n" value={iban} onChange={(e) => setIban(e.target.value)} />
         <div className="not">Yeni hesap, sicilde kayıtlı numaranızdan geri aranarak teyit edilince geçerli olur.</div>
         <button className="btn2" disabled={!iban.trim()} onClick={() => void yap(() => istek('/kurum/banka', { iban }).then(() => { setIban(''); return { uyari: 'IBAN teyide gönderildi.' }; }))}>IBAN Bildir</button>
       </Blok>
       {cari && <Blok baslik="Cari Ekstre">
-        <div>Açık Net Tutar: {eur(cari.acikNet)}</div>
+        <AD et="Açık Net Tutar">{eur(cari.acikNet)}</AD>
         {cari.satirlar.length === 0 && <div className="not">Hakediş bulunmamaktadır.</div>}
         {cari.satirlar.map((x) => <div key={x.hakedis_no}>{x.hakedis_no} · {x.is_emri_no} · {x.tur} Hakediş · Brüt: {eur(x.bu_donem_brut)} · Kesinti: {eur(x.kesinti)} · Net: {eur(x.net)} · {x.statu}{x.firma_fatura_no ? ` · Fatura: ${x.firma_fatura_no}` : ''}{x.tahsilat_tarihi ? ` · Tahsilat: ${tarih(x.tahsilat_tarihi)}` : ''}{x.planlanan_tarih ? ` · Ödeme Günü: ${tarih(x.planlanan_tarih)}` : ''}</div>)}
       </Blok>}
@@ -336,7 +337,7 @@ export function KurumHesap({ baslik }: { baslik: string }) {
       {k.kayit_rolu === 'Çözüm Ortağı' && <FirmaPersoneli />}
       <FirmaKullaniciIslevleri />
       {(v.itirazEdilebilir || v.itiraz) && <Blok baslik="Kabul Kararı İtirazı">
-        {v.itiraz && <div>İtiraz Durumu: {v.itiraz.durum}</div>}
+        {v.itiraz && <AD et="İtiraz Durumu">{v.itiraz.durum}</AD>}
         {v.itirazEdilebilir && <><label htmlFor="it-g">İtiraz Gerekçesi</label><input required id="it-g" value={itz} onChange={(e) => setItz(e.target.value)} /><button className="btn2" disabled={!itz.trim()} onClick={() => void yap(() => istek('/kurum/kabul-itiraz', { gerekce: itz }))}>İtiraz Et</button></>}
       </Blok>}
       {k.kayit_rolu === 'Tedarikçi' && <Blok baslik="Faturalar ve Ödeme Durumu">

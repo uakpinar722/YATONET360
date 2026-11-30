@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { DestekHattiDugmesi } from './DestekHatti';
 import { DurumSayilari } from './DurumSayilari';
 import { eur as eurB, tarih } from './bicim';
@@ -43,7 +44,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
         {v.onaylar.filter((o) => o.ony_kod !== 'ONY-30').map((o) => <div className="ozet" key={o.kimlik}><b>{o.belge_adi}</b>{o.dosya_no ? ` · ${o.dosya_no}` : ''}<button className="btn" onClick={() => void istek<{ belirtec: string }>(`/portal/onay/${o.kimlik}/ac`, {}).then((r) => setOnay(r.belirtec)).catch((e) => setHata(e.message))}>İncele ve Onayla</button></div>)}
       </>}
       <div className="bolum">Dosyalarım</div>
-      {v && v.dosyalar.length + v.talepler.length === 0 && <div className="ozet bos">Dosyanız bulunmamaktadır.</div>}
+      {v && v.dosyalar.length + v.talepler.length === 0 && <div className="ozet bos">Dosyanız bulunmamaktadır.<div className="ilk-adim">İlk adım: hasar veya bakım ihtiyacınızı aşağıdaki "Hasar Bildir" ya da "Yeni Talep" düğmesiyle iletebilirsiniz; acil durumda Acil Durum bölümünü kullanınız.</div></div>}
       {v?.talepler.map((k) => <div className="ozet" key={k.kimlik}><b>{k.yat}</b> · {k.dosyaNo}<div><Durum k={k} /></div></div>)}
       {v?.dosyalar.map((k) => (
         <div className="ozet" key={k.kimlik}>
@@ -80,7 +81,7 @@ export function PortalToplantilar() {
 export function Belgelerim() {
   const [l, setL] = useState<{ kimlik: string; ad: string; surum_no: number; dosya_no: string; yat_adi: string }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/portal/belgelerim').then(setL).catch(() => setL([])); }, []);
-  return <><h1>Belgelerim</h1>{l === null ? null : l.length === 0 ? <div className="ozet bos">Belge bulunmamaktadır.</div> : l.map((b) => <div className="ozet" key={`${b.kimlik}-${b.surum_no}`}><a href={`/api/belge/${b.kimlik}/surum/${b.surum_no}/indir`}>{b.ad}</a><div className="not">{b.yat_adi} · {b.dosya_no}</div></div>)}</>;
+  return <><h1>Belgelerim</h1>{l === null ? null : l.length === 0 ? <div className="ozet bos">Belge bulunmamaktadır.<div className="ilk-adim">İlk adım: dosyanıza yüklenen ve size gönderilen belgeler burada listelenir; belge göndermek için dosyanızın ayrıntısını açınız.</div></div> : l.map((b) => <div className="ozet" key={`${b.kimlik}-${b.surum_no}`}><a href={`/api/belge/${b.kimlik}/surum/${b.surum_no}/indir`}>{b.ad}</a><div className="not">{b.yat_adi} · {b.dosya_no}</div></div>)}</>;
 }
 
 /** YG-1566, YG-1565: Yeni Talep; ana ekrandaki talep formuyla aynı (yetkili, yat sahibi adına gönderir). */
@@ -191,7 +192,7 @@ function DosyaOzeti({ id, geri }: { id: string; geri: () => void }) {
       {d.cayma && !bilgi && <button className="btn2 kucuk" onClick={() => void istek<{ kimlik: string }>(`/portal/dosya/${id}/cayma`, {}).then(() => setBilgi('Cayma bildirimi Onayınızı Bekleyenler bölümüne eklendi; onayınız bekleniyor.')).catch((e) => setHata(e.message))}>Cayma Hakkımı Kullanmak İstiyorum</button>}
       {bilgi && <div className="not" role="status">{bilgi}</div>}
       <h1>{d.yat} · {d.dosyaNo}</h1>
-      <div className="ozet"><div><Durum k={d} /></div>{d.dosyaSorumlusu && <div>Dosya Sorumlunuz: {d.dosyaSorumlusu}</div>}</div>
+      <div className="ozet"><div><Durum k={d} /></div>{d.dosyaSorumlusu && <AD et="Dosya Sorumlunuz">{d.dosyaSorumlusu}</AD>}</div>
       {d.tahmini_teslim_tarihi && <div className="ozet">Tahmini Teslim Tarihi: {d.tahmini_teslim_tarihi.split('-').reverse().join('.')}</div>}
       {(d.kapsamOzeti?.length ?? 0) > 0 && <><div className="bolum">Onaylı Kapsam Özeti</div><div className="ozet">{d.kapsamOzeti!.map((s) => <div key={s.satir_kodu}>{s.aciklama} · {Number(s.miktar).toLocaleString('tr-TR')} {s.birim}</div>)}</div></>}{/* YG-055 */}
       {d.muvafakat && <><div className="bolum">{d.muvafakat.baslik}</div><div className="ozet"><div className="not" role="note">{d.muvafakat.metin}</div></div></>}{/* YG-1449 */}
@@ -379,14 +380,14 @@ export function YatSahibiKayit({ bitti, geri, yetkili }: { bitti: () => void; ge
         <form onSubmit={(e) => void tamam(e)}>
           <label htmlFor="y-k">Doğrulama Kodu</label><input id="y-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
           <label htmlFor="y-a">Ad Soyad</label><input required id="y-a" value={ad} onChange={(e) => setAd(e.target.value)} />
-          <label htmlFor="y-e">E-Posta</label><input id="y-e" type="email" value={ep} onChange={(e) => setEp(e.target.value)} />
+          <label htmlFor="y-e">E-posta</label><input id="y-e" type="email" value={ep} onChange={(e) => setEp(e.target.value)} />
           <div className="not">Teklif ve belgeleriniz PDF olarak bu adrese de gönderilecektir.</div>
           {yetkili && <>
             <label htmlFor="yy-r">Yat Sahibine Göre Rolünüz</label><select required id="yy-r" value={yt.rol} onChange={(e) => setYt({ ...yt, rol: e.target.value })}><option value="">Seçiniz</option>{['Yatın Kaptanı', 'Yat Sahibinin Yetkili Temsilcisi', 'Yat Yönetim Şirketi / İşletmeci', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Yat Brokeri', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
             <div className="not">Adına işlem yaptığınız yat sahibinin bilgilerini giriniz. Yat sahibine bilgilendirme mesajı gönderilecektir.</div>
             <label htmlFor="yy-a">Yat Sahibinin Adı Soyadı / Unvanı</label><input required id="yy-a" value={yt.sahipAd} onChange={(e) => setYt({ ...yt, sahipAd: e.target.value })} />
             <label htmlFor="yy-t">Yat Sahibinin Cep Telefonu</label><input id="yy-t" inputMode="tel" value={yt.sahipTelefon} onChange={(e) => setYt({ ...yt, sahipTelefon: e.target.value })} />
-            <label htmlFor="yy-e">Yat Sahibinin E-Postası</label><input id="yy-e" type="email" value={yt.sahipEposta} onChange={(e) => setYt({ ...yt, sahipEposta: e.target.value })} />
+            <label htmlFor="yy-e">Yat Sahibinin E-postası</label><input id="yy-e" type="email" value={yt.sahipEposta} onChange={(e) => setYt({ ...yt, sahipEposta: e.target.value })} />
             <div className="not">Yetki belgesi olmadan talep açabilir ve dosyayı izleyebilirsiniz. Teklif onayı gibi işlemler yalnız yetki belgesinde yazılı kapsam, tutar ve süre içinde yapılabilir.</div>
           </>}
           <button className="btn" disabled={kod.length !== 6 || !ad.trim() || (yetkili && (!yt.rol || !yt.sahipAd.trim()))}>Hesabımı Oluştur</button>

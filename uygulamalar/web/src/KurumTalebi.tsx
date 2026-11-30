@@ -5,7 +5,7 @@ const TURLER = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kuru
 const EN: Record<string, string> = { 'Sigorta Şirketi': 'Insurance Company', 'Sigorta Brokeri': 'Insurance Broker', 'Sigorta Acentesi': 'Insurance Agency', 'Kurumsal Müşteri': 'Corporate Client', 'Marina / Tersane / Çekek Sahası': 'Marina / Shipyard / Haul-out Yard', 'Tedarikçi': 'Supplier' };
 // Teşekkür metni onaylı G-1 s3a seçeneğinden türetilmiştir (V-388).
 const T = {
-  tr: { b: 'Kurumsal İletişim Talebi', tur: 'Kurum Türü', kurum: 'Kurum Adı', ad: 'Ad Soyad', ep: 'E-Posta', tel: 'Telefon', mesaj: 'Mesajınız', gonder: 'Gönder', geri: '← Geri', tamam: 'Talebiniz alınmıştır; ekibimiz sizinle iletişime geçecek ve hesabınızı açacaktır.' },
+  tr: { b: 'Kurumsal İletişim Talebi', tur: 'Kurum Türü', kurum: 'Kurum Adı', ad: 'Ad Soyad', ep: 'E-posta', tel: 'Telefon', mesaj: 'Mesajınız', gonder: 'Gönder', geri: '← Geri', tamam: 'Talebiniz alınmıştır; ekibimiz sizinle iletişime geçecek ve hesabınızı açacaktır.' },
   en: { b: 'Corporate Contact Request', tur: 'Organization Type', kurum: 'Organization Name', ad: 'Full Name', ep: 'E-mail', tel: 'Telephone', mesaj: 'Your Message', gonder: 'Send', geri: '← Back', tamam: 'Your request has been received; our team will contact you and open your account.' },
 };
 
@@ -26,7 +26,7 @@ export function KurumTalebiFormu({ dil, geri, basvuru = false }: { dil: 'tr' | '
 
 /** YG-1648 (A36): C-1 Çözüm Ortağı Başvurusu sihirbazı; beş adım, açıldığında sicil numarası alır ve Firma Yönetimi Yöneticisinin dağıtımına düşer. */
 const SH = {
-  tr: { adim: 'Adım', ileri: 'İleri', onceki: 'Önceki', gonder: 'Başvuruyu Gönder', a: ['Firma', 'Adres', 'Firma Yetkilisi', 'Hizmet', 'Özet'], rol: 'Başvuru Türü', roller: { 'Çözüm Ortağı': 'Çözüm Ortağı', 'Tedarikçi': 'Tedarikçi' } as Record<string, string>, unvan: 'Ticari Unvan', vkn: 'Vergi Numarası', vd: 'Vergi Dairesi', mersis: 'MERSİS No (varsa)', il: 'İl', ilce: 'İlçe', adres: 'Adres', konum: 'Konum Türü', yetkili: 'Ad Soyad', ep: 'E-Posta', tel: 'Telefon', brans: 'Ana Branş', bolge: 'Hizmet Bölgeleri (virgülle)', calisan: 'Çalışan Sayısı', sec: 'Seçiniz' },
+  tr: { adim: 'Adım', ileri: 'İleri', onceki: 'Önceki', gonder: 'Başvuruyu Gönder', a: ['Firma', 'Adres', 'Firma Yetkilisi', 'Hizmet', 'Özet'], rol: 'Başvuru Türü', roller: { 'Çözüm Ortağı': 'Çözüm Ortağı', 'Tedarikçi': 'Tedarikçi' } as Record<string, string>, unvan: 'Ticari Unvan', vkn: 'Vergi Numarası', vd: 'Vergi Dairesi', mersis: 'MERSİS No (varsa)', il: 'İl', ilce: 'İlçe', adres: 'Adres', konum: 'Konum Türü', yetkili: 'Ad Soyad', ep: 'E-posta', tel: 'Telefon', brans: 'Ana Branş', bolge: 'Hizmet Bölgeleri (virgülle)', calisan: 'Çalışan Sayısı', sec: 'Seçiniz' },
   en: { adim: 'Step', ileri: 'Next', onceki: 'Previous', gonder: 'Submit Application', a: ['Company', 'Address', 'Company Representative', 'Services', 'Summary'], rol: 'Application Type', roller: { 'Çözüm Ortağı': 'Solution Partner', 'Tedarikçi': 'Supplier' } as Record<string, string>, unvan: 'Company Name', vkn: 'Tax Number', vd: 'Tax Office', mersis: 'MERSIS No (if any)', il: 'Province', ilce: 'District', adres: 'Address', konum: 'Location Type', yetkili: 'Full Name', ep: 'E-mail', tel: 'Telephone', brans: 'Main Discipline', bolge: 'Service Regions (comma separated)', calisan: 'Number of Employees', sec: 'Select' },
 };
 export function BasvuruSihirbazi({ dil, geri }: { dil: 'tr' | 'en'; geri: () => void }) {

@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
@@ -19,7 +20,7 @@ function YatTakvimi({ yatlar }: { yatlar: K[] }) {
     <label htmlFor="yt-y">Yat</label><select id="yt-y" value={yat} onChange={(e) => setYat(e.target.value)}>{yatlar.map((x) => <option key={String(x.kimlik)} value={String(x.kimlik)}>{String(x.yat_adi)}</option>)}</select>
     {v && <>
       {v.uyarilar.map((x, n) => <div key={n} className="uyari">{x}</div>)}
-      {v.kislamaYeri && <div>Kışlama yeri: {v.kislamaYeri}</div>}
+      {v.kislamaYeri && <AD et="Kışlama yeri">{v.kislamaYeri}</AD>}
       {[...v.sistem.map((x) => ({ ...x, el: false })), ...v.donemler.map((x) => ({ tur: x.tur, baslangic: x.baslangic, bitis: x.bitis, aciklama: [x.konum, x.aciklama, x.giren].filter(Boolean).join(' · '), el: true }))]
         .sort((a, b) => (a.baslangic ?? a.bitis).localeCompare(b.baslangic ?? b.bitis)).map((x, n) => <div key={n} className="soru"><span>{ar(x.baslangic, x.bitis)} · {x.tur}{x.aciklama ? ` · ${x.aciklama}` : ''}{x.el ? '' : ' · Sistem'}</span></div>)}
       <div className="ozet">

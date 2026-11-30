@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -97,7 +98,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         {v.uygunsuzluklar.map((u) => { const a = ks[u.kimlik] ?? { karar: 'Düzeltme', kanit: '' }; const bt = Boolean((ks[u.kimlik] as { bt?: boolean } | undefined)?.bt); return (
           <div className="soru" key={u.kimlik}>
             <span>{u.uygunsuzluk_no} · {u.sinif}{u.emniyet_isareti ? ' · Emniyet' : ''} · {u.statu}{u.tasarruf_karari ? ` · ${u.tasarruf_karari}` : ''}{(u as { tasarruf_vekaleten?: boolean }).tasarruf_vekaleten ? ' · Vekâleten' : ''}</span>
-            <div>{u.gercek_durum}</div>{u.firma_yaniti && <div>Firma Yanıtı: {u.firma_yaniti}</div>}
+            <div>{u.gercek_durum}</div>{u.firma_yaniti && <AD et="Firma Yanıtı">{u.firma_yaniti}</AD>}
             {kalite && u.statu !== 'Kapalı' && <>
               <label htmlFor={`t-${u.kimlik}`}>Teknik Tasarruf</label><select id={`t-${u.kimlik}`} value={a.karar} onChange={(e) => setKs({ ...ks, [u.kimlik]: { ...a, karar: e.target.value } })}>{TASARRUF.filter((x) => u.sinif !== 'Kritik' || x !== 'Olduğu Gibi Kabul').map((x) => <option key={x}>{x}</option>)}</select>
               <label className="kutu"><input type="checkbox" checked={bt} onChange={(e) => setKs({ ...ks, [u.kimlik]: { ...a, bt: e.target.checked } as typeof a })} /><span>Bağımsızlık teyidi: bu işte hazırlayan veya uygulayan değilim (kontrol Kalite Uzmanı yokken size düştüyse, Vekâleten)</span></label>{/* YG-1688 */}
@@ -299,8 +300,8 @@ export function SigortaGonderimBolumu({ id }: { id: string }) {
       {l.map((g) => (
         <div className="soru" key={g.kimlik}>
           <span><b className="koyu">{g.tur}</b> · {g.konu}</span>
-          <div>Alıcı: {g.alici}</div>
-          {g.ekler.length > 0 && <div>Ekler: {g.ekler.join(' · ')}</div>}
+          <AD et="Alıcı">{g.alici}</AD>
+          {g.ekler.length > 0 && <AD et="Ekler">{g.ekler.join(' · ')}</AD>}
           {g.onizleme && <div><a href={`/api/sigorta-gonderim/${g.kimlik}/onizleme`} target="_blank" rel="noreferrer">Teklif PDF Önizleme</a></div>}
           {g.durum === 'Teyit Bekliyor' && <button className="btn2 kucuk" onClick={() => teyit(g, 1)}>Birinci Teyit: İçeriği Gördüm</button>}
           {g.durum === 'Birinci Teyit' && <>

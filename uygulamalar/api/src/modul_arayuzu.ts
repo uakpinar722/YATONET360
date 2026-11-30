@@ -8,7 +8,7 @@ export const ARAYUZ_SURUMU = '1.0';
 export interface ArayuzIslevi { tablo: string; sahibi: string; dosya: string; islevler: string[]; aciklama: string }
 
 export const MODUL_ARAYUZU: ArayuzIslevi[] = [
-  { tablo: 'is_karti', sahibi: 'is', dosya: 'is_motoru.ts', islevler: ['kartAc', 'kartKapat'], aciklama: 'İş kartı açma ve bekleyen kartı tür ve nesneyle kapatma.' },
+  { tablo: 'is_karti', sahibi: 'is', dosya: 'is_motoru.ts', islevler: ['kartAc', 'kartKapat', 'kartDevret'], aciklama: 'İş kartı açma ve bekleyen kartı tür ve nesneyle kapatma.' },
   { tablo: 'denetim_izi', sahibi: 'denetim', dosya: 'denetim.ts', islevler: ['izYaz'], aciklama: 'Değiştirilemez işlem izi.' },
   { tablo: 'bildirim', sahibi: 'bildirim', dosya: 'bildirim.ts', islevler: ['bildir', 'birKez', 'disGonder'], aciklama: 'Sistem bildirimi, tek seferlik olay anahtarı ve dış ileti (SMS, e-posta).' },
   { tablo: 'uyum_gorevi', sahibi: 'uyum', dosya: 'uyum.ts', islevler: ['uyumOlay', 'uyumEngeli'], aciklama: 'Mevzuat uyum görevi açma ve engelleyici kural denetimi.' },

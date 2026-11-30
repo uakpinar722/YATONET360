@@ -82,7 +82,7 @@ try {
   await erisilebilirlik(p, 'G-1');
   await p.getByRole('button', { name: 'Giriş' }).click();
   kontrol('boş alan uyarısı', await p.getByRole('alert').textContent() === 'Lütfen iki alanı da doldurunuz.');
-  await p.getByLabel('E-Posta veya Cep Telefonu', { exact: true }).fill(ep);
+  await p.getByLabel('E-posta veya Cep Telefonu', { exact: true }).fill(ep);
   await p.getByLabel('Parola', { exact: true }).fill('yanlis-parola-12345');
   await p.getByRole('button', { name: 'Giriş' }).click();
   await p.getByText('5 hatalı denemede').waitFor();
@@ -271,7 +271,7 @@ try {
   // Yat sahibi: SMS, koşullar, KVKK-01, rıza
   p = await sayfa();
   await p.goto('http://127.0.0.1:5173/');
-  await p.getByLabel('E-Posta veya Cep Telefonu', { exact: true }).fill(epYat);
+  await p.getByLabel('E-posta veya Cep Telefonu', { exact: true }).fill(epYat);
   await p.getByLabel('Parola', { exact: true }).fill(parolaYat);
   await p.getByRole('button', { name: 'Giriş' }).click();
   await p.getByText('Kod telefonunuza gönderilmiştir.').waitFor();
@@ -324,7 +324,7 @@ try {
   pp = await sayfa();
   await pp.goto('http://127.0.0.1:5173/');
   await pp.getByRole('button', { name: 'Parolamı Unuttum' }).click();
-  await pp.getByLabel('E-Posta veya Cep Telefonu', { exact: true }).fill(eP);
+  await pp.getByLabel('E-posta veya Cep Telefonu', { exact: true }).fill(eP);
   await pp.getByRole('button', { name: 'Bağlantı Gönder' }).click();
   await pp.getByText('parola yenileme bağlantısı gönderilmiştir').waitFor();
   kontrol('Parolamı Unuttum genel yanıt verir', true);
@@ -338,7 +338,7 @@ try {
   await pp.getByRole('heading', { name: 'Parolanız Yenilenmiştir' }).waitFor();
   kontrol('adres çubuğunda parola bağlantısı kalmaz', !pp.url().includes('parola='));
   await pp.getByRole('button', { name: 'Giriş Ekranına Dön' }).click();
-  await pp.getByLabel('E-Posta veya Cep Telefonu', { exact: true }).fill(eP);
+  await pp.getByLabel('E-posta veya Cep Telefonu', { exact: true }).fill(eP);
   await pp.getByLabel('Parola', { exact: true }).fill('Yeni parola uzun deneme 2026');
   await pp.getByRole('button', { name: 'Giriş' }).click();
   await pp.getByText('Doğrulama Kodu', { exact: true }).waitFor();

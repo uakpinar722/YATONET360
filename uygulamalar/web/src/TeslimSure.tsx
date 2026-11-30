@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 
@@ -13,7 +14,7 @@ export function TeslimSure({ dosya }: { dosya: string }) {
   const uz = f.sonuc === 'Uzama Var';
   const kaydet = () => void istek<{ yeniTarih: string | null; gecBildirim: boolean }>(`/dosya/${dosya}/teslim-sure`, { sonuc: f.sonuc, ekGun: uz ? Number(f.ekGun) : undefined, gerekce: uz ? f.gerekce : undefined }).then((r) => { setM(r.yeniTarih ? `Yeni teslim tarihi ${tr(r.yeniTarih)}; taraflara iletildi.${r.gecBildirim ? ' 3 iş gününden az kala bildirildi.' : ''}` : 'Değerlendirme kaydedildi.'); setF({ sonuc: 'Uzama Yok', ekGun: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message));
   return <><div className="bolum">Teslim Süresi</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet"><div>Tahmini Teslim Tarihi: {tr(v.tahmini)} · Kalan: {v.kalan?.toLocaleString('tr-TR')} iş günü</div>{v.ilk && v.ilk !== v.tahmini && <div>İlk Bildirilen Tarih: {tr(v.ilk)}</div>}
+    <div className="ozet"><div>Tahmini Teslim Tarihi: {tr(v.tahmini)} · Kalan: {v.kalan?.toLocaleString('tr-TR')} iş günü</div>{v.ilk && v.ilk !== v.tahmini && <AD et="İlk Bildirilen Tarih">{tr(v.ilk)}</AD>}
       {v.gecmis.map((x) => <div key={x.hedef_tarih}>{tr(x.hedef_tarih)} · {x.sonuc}{x.yeni_tarih ? ` · Yeni: ${tr(x.yeni_tarih)} · +${x.ek_is_gunu} iş günü · ${x.gerekce}` : ''}{x.gec_bildirim ? ' · Geç Bildirim' : ''}</div>)}</div>
     {v.karar && <>
       <label htmlFor="ts-s">Değerlendirme</label><select id="ts-s" value={f.sonuc} onChange={(e) => setF({ ...f, sonuc: e.target.value })}><option>Uzama Yok</option><option>Uzama Var</option></select>

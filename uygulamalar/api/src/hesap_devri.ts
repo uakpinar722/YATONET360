@@ -1,3 +1,4 @@
+import { kartDevret } from './is_motoru.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { onayMakami, rolSahipleri } from './makam.js';
@@ -25,7 +26,7 @@ export async function hesapKapanisDevri(db: Db, kullanici: string): Promise<numb
     const ds = k.nesne_turu === 'Dosya' ? await dosyaSorumlusu(k.nesne_kimligi) : undefined;
     const yeni = ds && ds !== kullanici ? ds : varsayilan;
     if (!yeni) { await yaz('Görev', k.kimlik, null, `${k.baslik}: devralacak kişi bulunamadı`); continue; }
-    await db.query(`UPDATE is_karti SET sahip_kullanici_ref = $2 WHERE kimlik = $1`, [k.kimlik, yeni]);
+    await kartDevret(db, { kart: k.kimlik, yeniSahip: yeni, sureYeniden: true }); // YG-045
     await yaz('Görev', k.kimlik, yeni, k.baslik); n++;
   }
   // 2) Makamı yalnız bu kişide olan bekleyen onaylar: makamın üst makamı bilgilendirilir ve karar vermesi istenir (onay zinciri kendiliğinden değiştirilmez).

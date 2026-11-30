@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
@@ -14,7 +15,7 @@ export function TeklifPerformans() {
     {v && <><div className="bolum">Özet</div><div className="ozet">
       <div>Oluşturulan teklif: {v.ozet.olusturulan} · Gönderilen: {v.ozet.gonderilen} · Revizyon: {v.ozet.revizyon}</div>
       <div>Ortalama hazırlık süresi: {saat(v.ozet.hazirlik_saat)} · Ortalama karar süresi: {saat(v.ozet.karar_saat)}</div>
-      <div>Gönderilen teklif tutarı: {eur(v.ozet.gonderilen_tutar)}</div></div>
+      <AD et="Gönderilen teklif tutarı">{eur(v.ozet.gonderilen_tutar)}</AD></div>
       <div className="bolum">Durum Dağılımı</div><div className="ozet">{v.durumlar.length ? v.durumlar.map((x) => <div key={x.statu}>{x.statu}: {x.n}</div>) : <div className="not">Kayıt bulunmamaktadır.</div>}</div>
       <div className="bolum">Karar Dağılımı</div><div className="ozet">{v.kararlar.length ? v.kararlar.map((x) => <div key={x.karar}>{x.karar}: {x.n}</div>) : <div className="not">Kayıt bulunmamaktadır.</div>}</div>
       <div className="bolum">Muhataba Göre</div><div className="ozet">{v.muhataplar.length ? v.muhataplar.map((x) => <div key={x.teklif_muhatabi}>{x.teklif_muhatabi}: {x.n} teklif · {eur(x.tutar)}</div>) : <div className="not">Kayıt bulunmamaktadır.</div>}</div></>}</>;

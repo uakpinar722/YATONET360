@@ -1,3 +1,4 @@
+import { AD } from './AlanDeger';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -38,5 +39,5 @@ export function YontemRaporuFirma({ isEmri }: { isEmri: string }) {
   useEffect(() => { void istek<FirmaRapor | null>(`/firma-portal/is-emri/${isEmri}/yontem-raporu`).then(setR).catch(() => setR(null)); }, [isEmri]);
   if (!r) return null;
   return <div className="blok"><div className="bolum">Onarım Yöntem Raporu · {r.rapor_no}</div>
-    <div className="ozet"><div>Kapsam: {r.kapsam}</div><div>Malzeme Tablosu: {r.malzeme_tablosu}</div><div>Uygulama Sırası: {r.uygulama_sirasi}</div>{r.eszamanli_yapilamaz && <div>Eş Zamanlı Yapılamayacak İşler: {r.eszamanli_yapilamaz}</div>}<div className="not">Bu rapor iş emrinin bağlayıcı ekidir; sapma LGM onayıyla yapılır.</div></div></div>;
+    <div className="ozet"><AD et="Kapsam">{r.kapsam}</AD><AD et="Malzeme Tablosu">{r.malzeme_tablosu}</AD><AD et="Uygulama Sırası">{r.uygulama_sirasi}</AD>{r.eszamanli_yapilamaz && <AD et="Eş Zamanlı Yapılamayacak İşler">{r.eszamanli_yapilamaz}</AD>}<div className="not">Bu rapor iş emrinin bağlayıcı ekidir; sapma LGM onayıyla yapılır.</div></div></div>;
 }
