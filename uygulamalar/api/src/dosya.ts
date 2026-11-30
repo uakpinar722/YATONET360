@@ -51,8 +51,15 @@ export async function dosyaBransiYaz(db: Db, dosya: string, branslar: string[]):
   await db.query(`UPDATE dosya SET ana_teknik_brans = $2, destek_branslari = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [dosya, branslar[0], branslar.slice(1)]);
 }
 
+/** YG-1161: dosya içi erişim düzeyleri; bilgi sınıfının dosyaya uygulanmasıdır (Gizli: dosya ekibi ve tüm dosya yetkisi; Kritik: erişim grubu). */
+export const ERISIM_SEVIYESI = ['Gizli (dosya ekibi)', 'Kritik (erişim grubu)'] as const;
+const KRITIK_GOREN = ['CEO', 'Genel Müdür Yardımcısı'];
 export async function dosyaErisimi(db: Db, kullanici: string, id: string): Promise<boolean> {
-  if ((await kullaniciIzinleri(db as Pool, kullanici)).includes('dosya.tum')) return true;
+  if ((await kullaniciIzinleri(db as Pool, kullanici)).includes('dosya.tum')) {
+    // YG-1161: Kritik düzeydeki dosyayı tüm dosya yetkisi tek başına açmaz; yalnız CEO ve GMY ile dosyanın erişim grubu (ekip, ek yetki, vekil) görür.
+    const k = (await db.query(`SELECT erisim_seviyesi = 'Kritik (erişim grubu)' k FROM dosya WHERE kimlik::text = $1`, [id])).rows[0]?.k;
+    if (!k || (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [kullanici, KRITIK_GOREN])).rowCount) return true;
+  }
   // YG-995: onaylı, süresi dolmamış dosya bazlı ek erişim.
   if ((await db.query(`SELECT 1 FROM dosya_ek_yetki WHERE dosya_ref::text = $1 AND kullanici_ref = $2 AND durum = 'Aktif' AND bitis > now()`, [id, kullanici])).rowCount) return true;
   // YG-1056: vekil, vekâlet süresince asılın atandığı dosyalara erişir; vekâlet bitince erişim kendiliğinden kapanır.
@@ -361,6 +368,23 @@ export async function acikKonuGecikmeIsle(db: Pool, simdi = new Date()): Promise
 }
 
 export function dosyaYollari(s: FastifyInstance, b: Baglam) {
+  // YG-1161: dosyanın erişim düzeyini Operasyon Müdürü, GMY veya CEO gerekçeyle değiştirir; değişiklik izlenir. Kritik düzeyde dosya erişim grubuna kapanır.
+  s.get('/dosya/:id/erisim-seviyesi', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    const duzenler = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['Operasyon Müdürü', 'Genel Müdür Yardımcısı', 'CEO']])).rowCount);
+    return { seviye: (await b.db.query(`SELECT erisim_seviyesi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.erisim_seviyesi, secenekler: ERISIM_SEVIYESI, duzenler };
+  });
+  s.post('/dosya/:id/erisim-seviyesi', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { seviye?: string; gerekce?: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['Operasyon Müdürü', 'Genel Müdür Yardımcısı', 'CEO']])).rowCount) return y.code(403).send({ hata: 'Erişim düzeyini Operasyon Müdürü, Genel Müdür Yardımcısı veya CEO değiştirir.' });
+    if (!(ERISIM_SEVIYESI as readonly string[]).includes(g.seviye ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Erişim düzeyini ve gerekçeyi giriniz.' });
+    const eski = (await b.db.query(`SELECT erisim_seviyesi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.erisim_seviyesi;
+    await b.db.query(`UPDATE dosya SET erisim_seviyesi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.seviye]);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Erişim Düzeyi', nesneTuru: 'Dosya', nesneKimligi: id, eski: { seviye: eski }, yeni: { seviye: g.seviye }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const ihbarci = { preHandler: izinGerekli(b, 'ihbar.kaydet') };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Dosya bulunamadı veya erişim yetkiniz yok.' });
@@ -491,7 +515,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
               (SELECT neden FROM beklemede_isareti k WHERE k.dosya_ref = d.kimlik AND k.kaldirilma_zamani IS NULL ORDER BY k.olusturma_zamani DESC LIMIT 1) AS beklemede,
               (SELECT min(s.bitis) FROM dosya_sure s WHERE s.dosya_ref = d.kimlik AND s.tamamlanma IS NULL) AS sonraki_son
          FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
-        WHERE d.birlestirilen_ana_dosya_ref IS NULL AND (d.arsiv_zamani IS NOT NULL) = $3 AND ($4::text IS NULL OR d.dosya_no ILIKE '%' || $4 || '%' OR y.yat_adi ILIKE '%' || $4 || '%') AND ($1 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL))
+        WHERE d.birlestirilen_ana_dosya_ref IS NULL AND (d.arsiv_zamani IS NOT NULL) = $3 AND ($4::text IS NULL OR d.dosya_no ILIKE '%' || $4 || '%' OR y.yat_adi ILIKE '%' || $4 || '%') AND (($1 AND (d.erisim_seviyesi <> 'Kritik (erişim grubu)' OR EXISTS (SELECT 1 FROM rol_atamasi ra JOIN rol rx ON rx.kimlik = ra.rol_ref WHERE ra.kullanici_ref = $2 AND ra.atama_durumu = 'Aktif' AND rx.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')))) OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL))
         ORDER BY d.statu = 'Kapalı', array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], d.oncelik), sonraki_son NULLS LAST, d.acilis_tarihi ASC LIMIT 300` /* YG-039: öncelik, sözleşme süre taahhüdü (en yakın süre), geliş sırası; müşteri kayırılmaz */, [tum, o.kullanici, arsiv === '1', ara?.trim() || null])).rows;
   });
 

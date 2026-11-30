@@ -53,3 +53,15 @@ export function GumrukTalimati({ dosya }: { dosya: string }) {
     <div className="ozet tam-metin">{on}</div>
     <button className="btn2" disabled={!f.ad || !f.eposta} onClick={() => void istek(`/dosya/${dosya}/gumruk-musaviri`, f).then(() => { setM('Talimat gümrük müşavirine gönderildi.'); return yk(); }).catch((e: Error) => setM(e.message))}>Talimatı Gönder</button></div>;
 }
+
+/** YG-1161: dosyanın erişim düzeyi (bilgi sınıfı); Kritik düzeyde dosyayı yalnız erişim grubu ile CEO ve GMY görür. */
+export function ErisimSeviyesi({ dosya }: { dosya: string }) {
+  const [v, setV] = useState<{ seviye: string; secenekler: string[]; duzenler: boolean } | null>(null); const [f, setF] = useState({ seviye: '', gerekce: '' }); const [m, setM] = useState('');
+  const yk = () => istek<NonNullable<typeof v>>(`/dosya/${dosya}/erisim-seviyesi`).then(setV).catch(() => setV(null));
+  useEffect(() => { void yk(); }, [dosya]);
+  if (!v) return null;
+  return <div className="blok"><div className="bolum">Erişim Düzeyi: {v.seviye}</div>{m && <div className="not" role="status">{m}</div>}
+    {v.duzenler && <><label htmlFor="es-s">Yeni Erişim Düzeyi</label><select id="es-s" value={f.seviye} onChange={(e) => setF({ ...f, seviye: e.target.value })}><option value="">Seçiniz</option>{v.secenekler.filter((x) => x !== v.seviye).map((x) => <option key={x}>{x}</option>)}</select>
+      <label htmlFor="es-g">Gerekçe</label><input id="es-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
+      <button className="btn2 kucuk" disabled={!f.seviye || !f.gerekce.trim()} onClick={() => void istek(`/dosya/${dosya}/erisim-seviyesi`, f).then(() => { setM('Erişim düzeyi değiştirildi.'); setF({ seviye: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></>}</div>;
+}

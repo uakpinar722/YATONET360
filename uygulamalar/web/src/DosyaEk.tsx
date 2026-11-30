@@ -1,6 +1,6 @@
 import { AD } from './AlanDeger';
 import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
-import { GumrukTalimati } from './Nitelik';
+import { ErisimSeviyesi, GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
 import { eur as eurB } from './bicim';
@@ -244,6 +244,7 @@ function TeslimIslemleri({ id, yap }: { id: string; yap: Yap }) {
     <OnerilenTesisler dosya={id} />
     <ZorlukKatsayisi dosya={id} />
     <GumrukTalimati dosya={id} />
+    <ErisimSeviyesi dosya={id} />
     <OnDegerlendirme dosya={id} />
     <KritikBulgular dosya={id} />
     <Randevular dosya={id} />

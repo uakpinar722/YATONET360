@@ -157,3 +157,18 @@ describe('YG-665, YG-667: kendi kayıt tablosu olan Ek II formlarının PDF çı
     expect((await o.ist('GET', `/api/form-pdf/YOK/${k}`, await o.gir('ds'))).statusCode).toBe(404);
   });
 });
+
+describe('YG-1161: dosya içi erişim düzeyi', () => {
+  it('Kritik düzeyde tüm dosya yetkisi tek başına açmaz; ekip, CEO ve GMY görür; düzeyi yalnız Operasyon Müdürü, GMY veya CEO gerekçeyle değiştirir', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const tid = await o.gir('tid'); const opm = await o.gir('opm');
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, tid)).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/erisim-seviyesi`, tid, { seviye: 'Kritik (erişim grubu)', gerekce: 'Hassas dosya' })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/erisim-seviyesi`, opm, { seviye: 'Kritik (erişim grubu)' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/erisim-seviyesi`, opm, { seviye: 'Kritik (erişim grubu)', gerekce: 'Hassas dosya' })).statusCode).toBe(200);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, tid)).statusCode).toBe(404);
+    expect((await o.ist('GET', '/api/dosya?kapsam=tum', tid)).json().some((x: { kimlik: string }) => x.kimlik === d.kimlik)).toBe(false);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('gmy'))).statusCode).toBe(200);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('ds'))).statusCode).toBe(200);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/erisim-seviyesi`, await o.gir('cg'))).json()).toMatchObject({ seviye: 'Kritik (erişim grubu)', duzenler: true });
+  });
+});
