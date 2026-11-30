@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek, wifiBekleAyarla, wifiBekleSecili } from './api';
+import { IzinYonetimi } from './Izinler';
+import { OnayYetkisi } from './Nitelik';
 import { GorevTanimim } from './Memnuniyet';
 
 /** Parola yenileme bağlantısından açılan ekran (YG-1156). Metinler G-2 parola adımıyla aynıdır. */
@@ -137,6 +139,8 @@ export function Profilim() {
         <button className="btn" disabled={!eski || [...yeni].length < 12}>Parolamı Değiştir</button>
       </form>
       <GorevTanimim />{/* YG-1627: LGM personelinde Görev Tanımım */}
+      <IzinYonetimi />{/* MB-2: kamera ve konum izni */}
+      <OnayYetkisi />{/* YAP-2 */}
     </>
   );
 }

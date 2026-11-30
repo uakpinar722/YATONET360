@@ -6,7 +6,7 @@ import { belgeUret } from './belge_uret.js';
 import { gunAy, metinGetir } from './metin.js';
 import { gonderimIsleyici, sigortayaHazirla } from './sigorta_gonderim.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { kurumsalMuhatap } from './memnuniyet.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -157,7 +157,7 @@ export function kapanisEkYollari(s: FastifyInstance, b: Baglam) {
       if (!d || !['Teknik Kapalı', 'Kapalı'].includes(d.statu)) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Değerlendirme dosya kapanışında yapılır.' }); }
       const r = await c.query(`INSERT INTO dosya_performans (dosya_ref, sapma_nedeni, denetim_sinifi, denetim_bulgulari, firma_karne_etkisi, degerlendiren_ref) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (dosya_ref) DO UPDATE SET sapma_nedeni = $2, denetim_sinifi = $3, denetim_bulgulari = $4, firma_karne_etkisi = $5, degerlendiren_ref = $6, durum = 'Onayda' WHERE dosya_performans.durum = 'İade' RETURNING dosya_ref`, [id, g.sapma.trim(), g.sinif?.trim() || null, g.bulgular.trim(), g.etki.trim(), o.kullanici]);
       if (!r.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu dosya için değerlendirme yapılmıştır.' }); }
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [GOREV, id]);
+      await kartKapat(c, GOREV, id);
       await kartAc(c, { tur: ONAY, baslik: `${d.dosya_no} · Dosya Performans Değerlendirmesi`, hazirlayan: o.kullanici, zincir: [await rolId(c, KM)], sonZaman: await isGunuSonu(c, new Date(), 2), nesneTuru: 'Dosya', nesneKimligi: id });
       await c.query('COMMIT');
       return { tamam: true };

@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { raporCalistir } from './rapor_katalogu.js';
@@ -122,7 +122,7 @@ export function yonetimEkYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`UPDATE ic_denetim_orneklemi o SET denetci_ref = $3, atama_zamani = now() FROM dosya d WHERE d.kimlik = o.dosya_ref AND o.donem = $1 AND o.dosya_ref = $2 RETURNING d.dosya_no`, [g.donem, g.dosya, g.denetci])).rows[0];
     if (!r) return yok(y);
     await kartAc(b.db, { tur: 'Örneklem Denetimi', kategori: 'gorev', baslik: `${g.donem} · ${r.dosya_no} · Örneklem Denetimi`, ozet: 'Kapanan dosyayı iç denetim örneklemi kapsamında inceleyiniz.', sahipKullanici: g.denetci, nesneTuru: 'Dosya', nesneKimligi: g.dosya });
-    if (!(await b.db.query(`SELECT 1 FROM ic_denetim_orneklemi WHERE donem = $1 AND denetci_ref IS NULL`, [g.donem])).rowCount) await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İç Denetim Örneklemi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [g.donem]);
+    if (!(await b.db.query(`SELECT 1 FROM ic_denetim_orneklemi WHERE donem = $1 AND denetci_ref IS NULL`, [g.donem])).rowCount) await kartKapat(b.db, 'İç Denetim Örneklemi', g.donem!);
     return { tamam: true };
   });
 }

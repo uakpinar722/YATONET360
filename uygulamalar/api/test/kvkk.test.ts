@@ -182,7 +182,7 @@ describe('saklama planı iş amacı ve bilgi sınıfı (YG-1224)', () => {
     expect(g('musteri_faturasi').grup).toBe('MAL-10'); expect(g('is_emri').grup).toBe('OPS-5'); expect(g('personel_karti').grup).toBe('OZL-10'); expect(g('fiyat_teklifi').grup).toBe('TIC-10');
     expect(g('belge').dayanak).toBe('Belge Türüne Göre'); expect(g('deger_listesi').dayanak).toBe('Tanım Verisi');
     expect(v.kayitlar.filter((x: any) => x.grup).every((x: any) => plan.has(x.grup))).toBe(true);
-    expect(v.ozet['Karar Bekliyor'] ?? 0).toBeLessThanOrEqual(41); // yeni tablo eklenince saklama grubu belirlenir
+    expect(v.ozet['Karar Bekliyor'] ?? 0).toBe(0); // TN-28: tüm kayıt türleri bir saklama grubuna bağlı; yeni tablo eklenince grubu belirlenir
   });
 });
 

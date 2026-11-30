@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -52,7 +52,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     if (!g.sonuc?.trim() || (KARARLI.includes(e.kategori) && !['Bildirilsin', 'Bildirilmesin'].includes(g.yatSahibi ?? ''))) return y.code(400).send({ hata: 'Sonuç zorunludur; etik bildirimde yat sahibine bildirim kararı da verilir.' });
     const r = await b.db.query(`UPDATE etik_bildirim SET durum = 'Kapalı', sonuc = $2, yat_sahibi_karari = $3, karar_ref = $4, karar_zamani = now() WHERE kimlik = $1 AND durum = 'Açık'`, [id, g.sonuc.trim(), g.yatSahibi ?? null, o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu kayıt kapanmıştır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Etik Bildirim' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Etik Bildirim', id);
     return { tamam: true };
   });
 

@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -73,7 +73,7 @@ export async function kaldirmaDogrula(c: Db, atama: string) {
 async function kapanisKontrol(c: Db, inceleme: string) {
   if (Number((await c.query(`SELECT count(*) n FROM erisim_inceleme_kalemi WHERE inceleme_ref = $1 AND karar IS NULL`, [inceleme])).rows[0].n)) return;
   await c.query(`UPDATE erisim_inceleme SET durum = 'Tamamlandı' WHERE kimlik = $1`, [inceleme]);
-  await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KART, inceleme]);
+  await kartKapat(c, KART, inceleme);
 }
 
 /** YG-1645: paket onaylanınca öneriler karar olarak uygulanır; iade veya retle paket Müdür Yardımcısına döner. */
@@ -176,7 +176,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       await c.query(`UPDATE erisim_inceleme SET durum = 'Onayda', hazirlayan_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KART, id]);
+      await kartKapat(c, KART, id);
       // Paketteki kişi kendi erişimini onaylayamaz (ayrik): makam bir üste çıkar.
       await kartAc(c, { tur: PAKET, baslik: `${e.donem} · ${PAKET}`, ozet: `${l.length} ayrıcalıklı erişim · ${ist} istisna`, hazirlayan: o.kullanici, ayrik: l.map((x) => x.kullanici_ref as string), zincir: [await rolId(c, BTM)], nesneTuru: 'Erişim İncelemesi', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Erişim İnceleme Paketi Onaya Gönderildi', nesneTuru: 'Erişim İncelemesi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -190,7 +190,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await yetkiliMi(o.kullanici, ['Sistem Yöneticisi']))) return yok(y);
     const r = (await b.db.query(`UPDATE erisim_inceleme_kalemi SET uygulandi = true WHERE kimlik = $1 AND karar = 'Daralt' AND NOT uygulandi RETURNING karar_ref`, [id])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Uygulanacak daraltma bulunmamaktadır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Erişim Daraltma' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Erişim Daraltma', id);
     await bildir(b.db, { olay: `erisim-uygulandi:${id}`, kullanicilar: [r.karar_ref], baslik: 'Uygulandı: Erişim Kararı (Daralt)' });
     return { tamam: true };
   });

@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
@@ -52,7 +52,7 @@ export function kislikYollari(s: FastifyInstance, b: Baglam) {
     if (g.taraf && (!UUID.test(g.taraf) || !(await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE kimlik = $1 AND dosya_ref = $2 AND aktif`, [g.taraf, id])).rowCount)) return y.code(400).send({ hata: 'Seçilen taraf bu dosyaya ait değildir.' });
     if (g.kullanici && !(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, g.kullanici])).rowCount) return y.code(400).send({ hata: 'Seçilen personel dosya ekibinde değildir.' });
     await b.db.query(`UPDATE dosya SET kislik_sorumlu_kullanici_ref = $2, kislik_sorumlu_taraf_ref = $3 WHERE kimlik = $1`, [id, g.kullanici ?? null, g.taraf ?? null]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Kışlık Hazırlık Sorumlusu' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Kışlık Hazırlık Sorumlusu', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kışlık Hazırlık Sorumlusu Belirlendi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kullanici: g.kullanici ?? null, taraf: g.taraf ?? null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
@@ -161,7 +161,7 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       await c.query(`UPDATE deneme_degerlendirme SET oneri = $2, notlar = $3, hazirlayan_ref = $4, durum = $5, karar_zamani = CASE WHEN $5 = 'Sonuçlandı' THEN now() END WHERE personel_ref = $1`, [personel, g.oneri, g.notlar.trim(), o.kullanici, kalan.length ? 'Onayda' : 'Sonuçlandı']);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [HAZIRLIK, personel]);
+      await kartKapat(c, HAZIRLIK, personel);
       if (kalan.length) await kartAc(c, { tur: KARAR, baslik: `${d.ad_soyad} · Deneme Süresi Değerlendirmesi`, ozet: `Öneri: ${g.oneri}`, hazirlayan: o.kullanici, zincir: kalan, nesneTuru: 'Personel', nesneKimligi: personel });
       await c.query('COMMIT');
       return { tamam: true };

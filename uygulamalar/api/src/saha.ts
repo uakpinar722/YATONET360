@@ -5,7 +5,7 @@ import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi, kapiKaydet, statuYaz } from './dosya.js';
 import { dilKod, rolId, ONCELIK_SIRA, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { garantiKarneIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -698,7 +698,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!['Doğrulandı', 'Doğrulanmadı'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     if (g.sonuc === 'Doğrulanmadı' && !g.aciklama?.trim()) return y.code(400).send({ hata: 'Doğrulanmadı sonucunda açıklama zorunludur.' });
     await b.db.query(`UPDATE garanti_sikayet SET yeniden_dogrulama_sonucu = $2, yeniden_dogrulama_notu = $3, yeniden_dogrulayan_ref = $4, yeniden_dogrulama_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, g.aciklama?.trim() || null, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Garanti Yeniden Doğrulama' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Garanti Yeniden Doğrulama', id);
     if (k.dosya_sorumlusu_ref) await bildir(b.db, { olay: `garanti-dogrulama:${id}:${Date.now()}`, kullanicilar: [k.dosya_sorumlusu_ref], baslik: `${k.kayit_no} · Garanti Yeniden Doğrulama: ${g.sonuc}`, ozet: g.aciklama?.trim() || undefined, oncelik: g.sonuc === 'Doğrulanmadı' ? 'Yüksek' : 'Normal' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Garanti Yeniden Doğrulama', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, yeni: { sonuc: g.sonuc }, gerekce: g.aciklama?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { sonuc: g.sonuc };

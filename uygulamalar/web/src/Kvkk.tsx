@@ -1,3 +1,4 @@
+import { BilgiSinifiPolitikasi } from './Nitelik';
 import { useEffect, useState } from 'react';
 import { damga, tarih, tarihSaat } from './bicim';
 import { istek } from './api';
@@ -218,6 +219,7 @@ export function KvkkEkrani() {
     <h1>KVKK ve Uyum</h1><Mesaj />
     <SaklamaPlani />
     <SaklamaKapsami />
+    <BilgiSinifiPolitikasi />
     <Yedekler />
     <ZamanlanmisIsler /><ArkaPlanIsleri />
     <BasarisizGonderimler />

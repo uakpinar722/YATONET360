@@ -4,7 +4,7 @@ import { belgeBagiKaydet } from './belge.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -170,7 +170,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Kanıt Yüklendi') return y.code(409).send({ hata: 'Görevi kapatmak için kanıt belgesini yüklemenizi rica ederiz.' });
     if (t.yukleyen_ref === o.kullanici && t.sorumlu_rol !== t.dogrulayan_rol) return y.code(403).send({ hata: 'Kanıtın, yükleyen dışında bir kişi tarafından doğrulanmasını rica ederiz.' });
     await b.db.query(`UPDATE uyum_gorevi SET durum = 'Kapalı', dogrulayan_ref = $2, kapanis_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Uyum Görevi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Uyum Görevi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Uyum Görevi Kapandı', nesneTuru: 'Uyum Görevi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Kapalı' };
   });

@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -60,7 +60,7 @@ export function icDenetimEkYollari(s: FastifyInstance, b: Baglam) {
         ? (await c.query(`UPDATE ic_denetim_plani SET surecler = $2, aciklama = $3, durum = 'CEO Onayında', hazirlayan_ref = $4 WHERE kimlik = $1 RETURNING kimlik`, [var_.kimlik, surecler, g.aciklama?.trim() || null, o.kullanici])).rows[0].kimlik
         : (await c.query(`INSERT INTO ic_denetim_plani (yil, surecler, aciklama, hazirlayan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [g.yil, surecler, g.aciklama?.trim() || null, o.kullanici])).rows[0].kimlik;
       await kartAc(c, { tur: PLAN, baslik: `${g.yil} ${PLAN}`, ozet: surecler.join(', ').slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, CEO)], nesneTuru: 'İç Denetim Planı', nesneKimligi: p });
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İç Denetim Planı Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [String(g.yil)]);
+      await kartKapat(c, 'İç Denetim Planı Hazırla', String(g.yil));
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: PLAN, nesneTuru: 'İç Denetim Planı', nesneKimligi: p, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: p };

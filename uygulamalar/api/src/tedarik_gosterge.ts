@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { birKez, bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 const TMY = 'Tedarik Müdür Yardımcısı'; const TYM = 'Tedarik Yönetimi Müdürü';
@@ -145,7 +145,7 @@ export function tedarikGostergeYollari(s: FastifyInstance, b: Baglam) {
     if (!aciklama) return y.code(400).send({ hata: 'Gözden geçirme sonucunu yazmanızı rica ederiz.' });
     const r = await b.db.query(`INSERT INTO muadil_gozden_gecirme (donem, aciklama, yapan_ref) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [donem, aciklama, o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dönemin gözden geçirmesi kayıtlıdır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Muadil Liste Gözden Geçirmesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [donem]);
+    await kartKapat(b.db, 'Muadil Liste Gözden Geçirmesi', donem);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Muadil Liste Gözden Geçirmesi', nesneTuru: 'Muadil Liste', nesneKimligi: donem, gerekce: aciklama, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

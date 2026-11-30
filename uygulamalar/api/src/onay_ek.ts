@@ -5,7 +5,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, metinGetir, tutar } from './metin.js';
@@ -70,7 +70,7 @@ gonderimIsleyici('Mutabakat Raporu', async (c, g) => {
   const gun = await parametre(c, 'mutabakat_itiraz_gun');
   const r = (await c.query(`UPDATE sigorta_mutabakat_raporu SET durum = 'Gönderildi', gonderim_zamani = now(), itiraz_son = (now() AT TIME ZONE 'Europe/Istanbul')::date + $2::int WHERE kimlik = $1 AND durum = 'Hazır' RETURNING sigortaci_adi, donem, itiraz_son`, [g.nesne_kimligi, gun])).rows[0];
   if (!r) throw Object.assign(new Error('Rapor gönderilmiştir.'), { statusCode: 409 });
-  await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Sigorta Mutabakat Raporu' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [g.nesne_kimligi]);
+  await kartKapat(c, 'Sigorta Mutabakat Raporu', g.nesne_kimligi);
   const metin = await metinGetir(c, 'BLD-87', 'tr', { Kurum: r.sigortaci_adi, dönem: r.donem, 'itiraz son tarihi': gunAy(r.itiraz_son) });
   const dosya = (await c.query(`SELECT dosya_ref FROM sigorta_mutabakat_satiri WHERE rapor_ref = $1 LIMIT 1`, [g.nesne_kimligi])).rows[0]?.dosya_ref;
   if (g.alici && dosya) await belgeUret(c, { tur: 'Mutabakat Raporu', nesne: g.nesne_kimligi!, dosya, gonder: { olay: `sigorta:${g.kimlik}`, eposta: g.alici, konu: g.konu, metin, sigortaTeyitli: true } });
@@ -189,7 +189,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (k.durum !== 'Açık') return y.code(409).send({ hata: 'Koşul kapanmıştır.' });
     if (!(await dosyaBelgesi(g.belge, k.dosya_ref))) return y.code(400).send({ hata: 'Kanıt belgesini eklemenizi rica ederiz.' });
     await b.db.query(`UPDATE teklif_kosulu SET durum = 'Kapalı', kanit_belge_ref = $2 WHERE kimlik = $1`, [id, g.belge]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Koşul Takibi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Koşul Takibi', id);
     return { durum: 'Kapalı' };
   });
   s.post('/teklif-kosulu/:id/risk-kabulu', oturumlu, async (i, y) => {
@@ -270,7 +270,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (g.sonuc === 'Uygun Değil' && !g.aciklama?.trim()) return y.code(400).send({ hata: 'Uygun Değil sonucunda açıklama zorunludur.' });
     await b.db.query(`INSERT INTO yurt_disi_uygunluk (dosya_ref, liman_marina_izni, calisma_giris_izni, gumruk_gecici_kabul, aciklama, sonuc, karar_veren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7)
       ON CONFLICT (dosya_ref) DO UPDATE SET liman_marina_izni = EXCLUDED.liman_marina_izni, calisma_giris_izni = EXCLUDED.calisma_giris_izni, gumruk_gecici_kabul = EXCLUDED.gumruk_gecici_kabul, aciklama = EXCLUDED.aciklama, sonuc = EXCLUDED.sonuc, karar_veren_ref = EXCLUDED.karar_veren_ref, zaman = now()`, [id, Boolean(g.liman), Boolean(g.calisma), Boolean(g.gumruk), g.aciklama?.trim() || null, g.sonuc, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Yurt Dışı İzin Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Yurt Dışı İzin Kontrolü', id);
     const d = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (d?.dosya_sorumlusu_ref) await bildir(b.db, { olay: `yurt-disi-uygunluk:${id}:${Date.now()}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Yurt Dışı Uygunluk: ${g.sonuc}`, ozet: g.sonuc === 'Uygun' ? 'Teklif onaya gönderilebilir.' : g.aciklama!.trim().slice(0, 200), oncelik: 'Yüksek' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yurt Dışı Uygunluk Kontrolü', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { sonuc: g.sonuc }, gerekce: g.aciklama?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

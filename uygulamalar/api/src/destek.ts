@@ -5,7 +5,7 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { kayitNo } from './erisim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { tatilGunleri } from './sure.js';
@@ -212,7 +212,7 @@ export function destekYollari(s: FastifyInstance, b: Baglam) {
     if (a.t.durum === 'Kapalı') return y.code(409).send({ hata: 'Talep kapalıdır.' });
     if (!g.yapilan?.trim() || !g.degisen?.trim() || !g.dogrulama?.trim() || !g.sonuc?.trim()) return y.code(400).send({ hata: 'Yapılan işlem, değişen kayıt veya sürüm, doğrulama yöntemi ve kullanıcıya bildirilen sonuç zorunludur.' });
     await b.db.query(`UPDATE destek_talebi SET durum = 'Çözüldü', yapilan_islem = $2, degisen_kayit = $3, dogrulama_yontemi = $4, kullaniciya_sonuc = $5, cozum_zamani = now(), cozen_ref = $6, yanit_zamani = coalesce(yanit_zamani, now()), kullanici_dogrulama = NULL WHERE kimlik = $1`, [a.t.kimlik, g.yapilan.trim(), g.degisen.trim(), g.dogrulama.trim(), g.sonuc.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Destek Eskalasyonu' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [a.t.kimlik]); // YG-1645
+    await kartKapat(b.db, 'Destek Eskalasyonu', a.t.kimlik); // YG-1645
     await bildir(b.db, { olay: `destek-cozum:${a.t.kimlik}:${Date.now()}`, kullanicilar: [a.t.acan_ref], baslik: `${a.t.talep_no} · Çözüm Bildirildi`, ozet: `${g.sonuc.trim().slice(0, 180)} Sonucu doğrulamanızı rica ederiz.`, eposta: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Destek Çözümü', nesneTuru: 'Destek Talebi', nesneKimligi: a.t.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Çözüldü' };

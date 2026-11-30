@@ -6,7 +6,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { gorevFormlari } from './form_katalogu.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -82,7 +82,7 @@ export function memnuniyetYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const u = await c.query(`UPDATE memnuniyet_anketi SET gorusme_sonucu = $2, gorusen_ref = $3 WHERE kimlik = $1 AND gorusme_sonucu IS NULL AND least(genel, iletisim, is_kalitesi) <= 2`, [id, g.sonuc.trim(), o.kullanici]);
       if (!u.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu görüşme kaydedilmiştir.' }); }
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [GORUSME, id]);
+      await kartKapat(c, GORUSME, id);
       await c.query('COMMIT');
       return { tamam: true };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }

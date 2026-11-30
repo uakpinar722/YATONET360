@@ -6,7 +6,7 @@ import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar } from './metin.js';
 import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
@@ -166,12 +166,60 @@ async function ilerlemeOzetiPdf(b: Baglam, yapan: string, id: string, d: { dosya
   return (await b.db.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum, onay_zamani) VALUES ($1,1,$2,'pdf',$3,$4,$5,'Sistem',$6,'Yürürlükte',now()) RETURNING kimlik`, [be, `${tanim.no}.pdf`, pdf.length, al.ozet, anahtar, yapan])).rows[0].kimlik as string;
 }
 
+/**
+ * YG-099 (CEO 30.11.2026, öneri kabul): gümrük müşaviri görevlendirme talimatı (BLD-109) onaylı metin kütüphanesinden üretilir; alanlar dosyadan doldurulur
+ * (yat, bayrak, belge türü ve son tarihi, Türkiye'de kalış sonu, yatın bulunduğu yer, iş emirlerinin planlanan başlangıç ve bitişi, Dosya Sorumlusunun iletişimi).
+ */
+export async function gumrukTalimati(db: Db, dosya: string, musavir: string, dil: 'tr' | 'en'): Promise<{ metin: string; alanlar: Record<string, string>; dosyaNo: string } | null> {
+  const d = (await db.query(`SELECT d.dosya_no, y.yat_adi, y.bayrak, y.yabanci_yat_belge_gecerlilik g, y.gecici_ithalat_bitis i, y.turkiye_kalis_bitis k, h.cep_telefonu, h.e_posta,
+      coalesce(ft.ad || coalesce(', ' || ft.il, ''), t.yat_mevcut_konumu) yer,
+      (SELECT min(e.baslangic_tarihi) FROM is_emri e WHERE e.dosya_ref = d.kimlik) bas, (SELECT max(e.hedef_bitis_tarihi) FROM is_emri e WHERE e.dosya_ref = d.kimlik) bit
+    FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN talep t ON t.kimlik = d.talep_ref LEFT JOIN firma_tesisi ft ON ft.kimlik = d.bulundugu_tesis_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (!d?.bayrak || /^(türk|turk|tr$)/i.test(d.bayrak)) return null;
+  const t = (v: unknown) => (v ? gunAy(v as string) : '—');
+  const belgeTr = d.g ? 'Yabancı Yat Belgesi' : d.i ? 'Geçici İthalat İzni' : 'Yat belgesi'; const belgeEn = d.g ? 'foreign yacht certificate' : d.i ? 'temporary import permit' : 'yacht document';
+  const iletisim = [d.cep_telefonu, d.e_posta].filter(Boolean).join(' / ') || '—';
+  const alanlar: Record<string, string> = dil === 'en'
+    ? { 'Customs Broker': musavir, 'File No': d.dosya_no, Flag: d.bayrak, Yacht: d.yat_adi, 'Document type': belgeEn, 'document end': t(d.g ?? d.i), 'stay end': t(d.k), location: d.yer ?? '—', 'planned start': t(d.bas), 'planned end': t(d.bit), contact: iletisim }
+    : { 'Gümrük Müşaviri': musavir, 'Dosya No': d.dosya_no, Bayrak: d.bayrak, Yat: d.yat_adi, 'Belge türü': belgeTr, 'belge sonu': t(d.g ?? d.i), 'kalış sonu': t(d.k), 'bulunduğu yer': d.yer ?? '—', 'planlanan başlangıç': t(d.bas), 'planlanan bitiş': t(d.bit), iletişim: iletisim };
+  const { metinGetir } = await import('./metin.js');
+  return { metin: await metinGetir(db, 'BLD-109', dil, alanlar), alanlar, dosyaNo: d.dosya_no };
+}
+
 export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const dosyaBelgesi = async (belge: string | undefined, dosya: string) => Boolean(belge && UUID.test(belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi::text = $2`, [belge, dosya])).rowCount);
   const dosya = async (id: string) => (await b.db.query(`SELECT d.*, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
+
+  // YG-099: talimatın önizlemesi ve gönderimi; Dosya Sorumlusu (veya dosya ekibinde yetkili LGM personeli) gönderir; dosya başına kayıt tutulur, görev kapanır.
+  s.post('/dosya/:id/gumruk-musaviri/onizleme', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; dil?: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const t = await gumrukTalimati(b.db, id, g.ad?.trim() || (g.dil === 'en' ? '[Customs Broker]' : '[Gümrük Müşaviri]'), g.dil === 'en' ? 'en' : 'tr');
+    return t ? { metin: t.metin } : y.code(409).send({ hata: 'Gümrük müşaviri talimatı yalnız yabancı bayraklı yatta hazırlanır.' });
+  });
+  s.post('/dosya/:id/gumruk-musaviri', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; eposta?: string; dil?: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!g.ad?.trim() || !g.eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.eposta.trim())) return y.code(400).send({ hata: 'Gümrük müşavirinin adını ve e-posta adresini giriniz.' });
+    const dil = g.dil === 'en' ? 'en' : 'tr';
+    const t = await gumrukTalimati(b.db, id, g.ad.trim(), dil); if (!t) return y.code(409).send({ hata: 'Gümrük müşaviri talimatı yalnız yabancı bayraklı yatta hazırlanır.' });
+    return islem(async (c) => {
+      const r = (await c.query(`INSERT INTO gumruk_musaviri_talimati (dosya_ref, musavir_adi, eposta, dil, metin, gonderen_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [id, g.ad!.trim(), g.eposta!.trim().toLowerCase(), dil, t.metin, o.kullanici])).rows[0];
+      const { disGonder } = await import('./bildirim.js'); const { epostaKapanisi } = await import('./metin.js');
+      await disGonder(c, { olay: `bld109:${r.kimlik}`, eposta: g.eposta!.trim(), konu: dil === 'en' ? `${t.dosyaNo} Customs Brokerage Appointment` : `${t.dosyaNo} Gümrük Müşavirliği Görevlendirmesi`, metin: t.metin, epostaEki: await epostaKapanisi(c, 'BLD-109', dil, t.metin, {}) });
+      await kartKapat(c, 'Gümrük Müşaviri Görevlendirme', id);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gümrük Müşaviri Talimatı Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { musavir: g.ad!.trim(), dil }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { kimlik: r.kimlik };
+    });
+  });
+  s.get('/dosya/:id/gumruk-musaviri', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    return (await b.db.query(`SELECT t.kimlik, t.musavir_adi, t.eposta, t.dil, t.zaman, h.ad_soyad gonderen FROM gumruk_musaviri_talimati t JOIN kullanici_hesabi h ON h.kimlik = t.gonderen_ref WHERE t.dosya_ref = $1 ORDER BY t.zaman DESC`, [id])).rows;
+  });
   const sahip = async (id: string) => (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
   const musteriMi = async (dosyaRef: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = $1 AND t.kullanici_ref = $2 AND t.aktif LIMIT 1`, [dosyaRef, k])).rowCount);
 
@@ -241,7 +289,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!(Number(g.tutar) >= 0) || g.tutar === undefined || g.tutar === null) return y.code(400).send({ hata: 'Barınma gideri tutarını giriniz.' });
     if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND teslim_son_tarihi IS NOT NULL AND teslim_son_tarihi < current_date`, [id])).rowCount) return y.code(409).send({ hata: 'Barınma gideri, teslim için verilen sürenin dolmasından sonra girilir.' });
     await b.db.query(`UPDATE dosya SET barinma_gideri_eur = $2, barinma_gideri_giren_ref = $3, barinma_gideri_zamani = now() WHERE kimlik = $1`, [id, Number(g.tutar), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Barınma Gideri' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Barınma Gideri', id);
     return { tamam: true };
   });
   // YG-551: Bilgi ve Belge Talebi (BLD-17) ve Ulaşılamama (BLD-18); Dosya Sorumlusu gönderir. Belge adresi operasyon kutusudur (CEO 18.11.2026); BLD-18 telefonu kurumsal hat bildirilene kadar Dosya Sorumlusunun telefonudur.
@@ -287,7 +335,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const ek = await ilerlemeOzetiPdf(b, o.kullanici, id, d, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), fotolar }); // YG-555: RP-RAP-006
     await yatTarafinaYaz(b.db, { olay: `bld93:${id}:${new Date().toISOString().slice(0, 10)}`, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
       alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, oran, rate: oran, 'sonraki adım': g.sonrakiAdim.trim(), 'next step': g.sonrakiAdim.trim(), 'teslim tarihi': tes, 'delivery date': tes, 'bağlantı': b.webAdresi, link: b.webAdresi } });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İlerleme Özetini Gönder' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'İlerleme Özetini Gönder', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true, belgeSurumu: ek };
   });

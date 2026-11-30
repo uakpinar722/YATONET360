@@ -1,4 +1,5 @@
 import { kuralEksigi, tanimliKapali } from './belge_kural.js';
+import { paylasimHatasi } from './bilgi_sinifi.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { appendFileSync, createReadStream, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -290,7 +291,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`SELECT dosya_adi, depo_anahtari, boyut, durum FROM belge_surum WHERE belge_ref = $1 AND surum_no = $2`, [id, Number(no) || 0])).rows[0];
     if (!r || (!a.tum && r.durum !== 'Yürürlükte') || ['Karantina', 'İptal'].includes(r.durum)) return yok(y); // YG-602
     if ((await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND imha_zamani IS NOT NULL`, [id])).rowCount) return yok(y); // YG-1233
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge İndirildi', nesneTuru: 'belge', nesneKimligi: id, yeni: { surum: Number(no) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge İndirildi', nesneTuru: 'belge', nesneKimligi: id, yeni: { surum: Number(no), bilgiSinifi: a.e.bilgi_sinifi /* YG-1176: indirme izi sınıfıyla */ }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return y.header('content-type', 'application/octet-stream').header('content-disposition', `attachment; ${dosyaAdi(r.dosya_adi)}`).header('x-content-type-options', 'nosniff').send(depo.bagla(r.depo_anahtari));
   });
 
@@ -335,12 +336,13 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     const a = await erisim(o.kullanici, o.grup, id);
     if (!a) return yok(y);
-    if (a.e.bilgi_sinifi === 'Kritik') return y.code(403).send({ hata: 'Güvenliğiniz için Kritik belgeler bağlantıyla paylaşılmıyor.' });
+    if (a.e.bilgi_sinifi === 'Kritik') return y.code(403).send({ hata: paylasimHatasi('Kritik', 1, 'Görüntüle')! }); // YG-1176: POLITIKA
     if (a.e.bag_turu === 'Dosya' && (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik::text = $1 AND arsiv_zamani IS NOT NULL`, [a.e.bag_kimligi])).rowCount) return y.code(403).send({ hata: 'Arşivdeki dosyanın belgesi güvenliğiniz için dışarıyla paylaşılmamaktadır.' }); // YG-1236
     const { alici, gun = 7, izin = 'Görüntüle' } = (i.body ?? {}) as { alici?: string; gun?: number; izin?: string };
     if (!alici || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(alici)) return y.code(400).send({ hata: 'Alıcı e-posta adresi zorunludur.' });
     if (!Number.isInteger(gun) || gun < 1 || gun > 30) return y.code(400).send({ hata: 'Bağlantı süresi 1 ile 30 gün arasında olmalıdır.' });
     if (izin !== 'Görüntüle' && izin !== 'İndir') return y.code(400).send({ hata: 'Geçersiz izin.' });
+    const ph = paylasimHatasi(a.e.bilgi_sinifi, gun, izin); if (ph) return y.code(400).send({ hata: ph }); // YG-1176: sınıfın paylaşım süresi ve izni
     const s2 = (await b.db.query(`SELECT kimlik FROM belge_surum WHERE belge_ref = $1 AND surum_no = $2`, [id, Number(no) || 0])).rows[0];
     if (!s2) return yok(y);
     // K-241: sigorta adresine bağlantı ancak son gönderenin ikili teyidinden sonra üretilir.

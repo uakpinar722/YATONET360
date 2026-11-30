@@ -8,7 +8,7 @@ import { belgeBagiKaydet } from './belge.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { dosyaErisimi } from './dosya.js';
 import { gorevlendirmeKontrolu } from './firma_ek.js';
 import { kapanisKaydet } from './kapanis.js';
@@ -533,7 +533,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     if (!(t >= 0)) return y.code(400).send({ hata: 'İade tutarını girmenizi rica ederiz.' });
     const k = (await b.db.query(`UPDATE on_bilgilendirme_cayma_kaydi k SET iade_tutar_eur = $2, iade_durumu = 'Onayda' FROM dosya d WHERE k.kimlik = $1 AND d.kimlik = k.dosya_ref AND k.iade_durumu = 'Hesap Bekliyor' RETURNING d.dosya_no`, [id, t])).rows[0];
     if (!k) return y.code(409).send({ hata: 'Hesap bekleyen iade bulunmamaktadır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Cayma İade Hesabı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Cayma İade Hesabı', id);
     await kartAc(b.db, { tur: 'Cayma İadesi', baslik: `${k.dosya_no} · Cayma İadesi`, ozet: `${tutar(t)} EUR`, oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, TID)], nesneTuru: 'Cayma', nesneKimligi: id });
     return { durum: 'Onayda' };
   });
@@ -543,7 +543,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, [MFM]))) return y.code(403).send({ hata: 'İade ödemesini Muhasebe ve Finans Müdürü kaydeder.' });
     const r = await b.db.query(`UPDATE on_bilgilendirme_cayma_kaydi SET iade_durumu = 'Ödendi', iade_odeme_zamani = now() WHERE kimlik = $1 AND iade_durumu = 'Ödeme Bekliyor'`, [id]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Ödeme bekleyen iade bulunmamaktadır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Cayma İade Ödemesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Cayma İade Ödemesi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Cayma İadesi Ödendi', nesneTuru: 'Cayma', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

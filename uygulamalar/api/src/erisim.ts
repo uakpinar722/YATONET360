@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { kapanisKaydet } from './kapanis.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { onayMakami } from './makam.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
@@ -124,7 +124,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
         [t.kullanici_ref, t.rol_ref, t.sure_sonu, o.kullanici, t.is_onayi_veren, id]);
       // Yeni yetki, açık oturumda değil yeniden doğrulanmış oturumda geçerli olsun (YG-1154).
       await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Yetki değişikliği' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [t.kullanici_ref]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Erişim Talebi Uygulama' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, 'Erişim Talebi Uygulama', id);
       await c.query(`UPDATE erisim_talebi SET talep_asamasi = 'Bildirim', teknik_atama_zamani = now(), teknik_atayan = $2, kullanici_bildirim_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
       const rolAdi = (await c.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [t.rol_ref])).rows[0].rol_adi;
       // YG-565: erişimin amacı, kapsamı, bitiş tarihi ve paylaşım kuralı kullanıcıya bildirilir.

@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tcknGecerli, UUID, vergiNoGecerli } from './yat.js';
 
@@ -98,7 +98,7 @@ export function entegrasyonEnvanterYollari(s: FastifyInstance, b: Baglam) {
     if (!dolu(g.gerekce)) return y.code(400).send({ hata: 'Doğrulama veya kapatma gerekçesi zorunludur.' });
     const r = await b.db.query(`UPDATE entegrasyon_tanimi SET son_dogrulama = current_date, dogrulayan_ref = $2, durum = CASE WHEN $3 THEN 'Kapalı' WHEN durum = 'İncelemede' THEN 'Üretimde' ELSE durum END WHERE kimlik = $1 AND durum <> 'Kapalı' RETURNING durum`, [id, o.kullanici, g.kapat === true]);
     if (!r.rowCount) return yok(y);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Entegrasyon İncelemesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Entegrasyon İncelemesi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.kapat ? 'Entegrasyon Kapatıldı' : 'Entegrasyon Sahip ve Amaç Doğrulandı', nesneTuru: 'Entegrasyon', nesneKimligi: id, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: r.rows[0].durum };
   });

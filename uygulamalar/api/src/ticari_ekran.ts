@@ -29,9 +29,20 @@ export async function ticariGostergeler(db: Pool, donem: string) {
   const m = (await db.query(`SELECT count(*)::int toplam, count(*) FILTER (WHERE gonderim_zamani IS NOT NULL)::int gonderilen, count(*) FILTER (WHERE gonderim_zamani IS NULL AND gonderim_son < now())::int geciken FROM sigorta_mutabakat_raporu WHERE donem = $1`, [donem])).rows[0];
   const r = (await db.query(`SELECT count(*) FILTER (WHERE statu = 'Reddedildi')::int reddedilen, count(*) FILTER (WHERE statu = 'Süresi Doldu')::int suresi_dolan FROM fiyat_teklifi WHERE karar_zamani >= $1 AND karar_zamani < $2 AND gonderim_zamani IS NOT NULL`, [bas, son])).rows[0];
   const mr = await yonetimRaporu(db, donem);
+  // TN-27 (CEO 30.11.2026, öneri kabul): teknik ret = sigorta şirketinin teklifi onaylamaması (Ret) veya kısmen onaylaması (Kısmi Onay); ticari kayıp = yat sahibi
+  // veya kurumsal müşterinin teklifi reddetmesi ya da yanıtsız süresinin dolması. Tutarlar KDV hariç onay limiti tutarıdır (EUR).
+  const tk = (await db.query(`SELECT count(*) FILTER (WHERE teklif_muhatabi = 'Sigorta Şirketi' AND karar = 'Ret')::int teknik_ret, count(*) FILTER (WHERE teklif_muhatabi = 'Sigorta Şirketi' AND karar = 'Kısmi Onay')::int teknik_kismi,
+      coalesce(sum(onay_limit_tutari_eur) FILTER (WHERE teklif_muhatabi = 'Sigorta Şirketi' AND karar = 'Ret'), 0)::float8 teknik_eur,
+      count(*) FILTER (WHERE teklif_muhatabi <> 'Sigorta Şirketi' AND (karar = 'Ret' OR statu IN ('Reddedildi', 'Süresi Doldu')))::int ticari,
+      coalesce(sum(onay_limit_tutari_eur) FILTER (WHERE teklif_muhatabi <> 'Sigorta Şirketi' AND (karar = 'Ret' OR statu IN ('Reddedildi', 'Süresi Doldu'))), 0)::float8 ticari_eur
+    FROM fiyat_teklifi WHERE karar_zamani >= $1 AND karar_zamani < $2 AND gonderim_zamani IS NOT NULL`, [bas, son])).rows[0];
+  // TN-27: ücret bandı toplantısı göstergesi: bütçe döneminde (yılda bir) ücret bantlarının gözden geçirilip geçirilmediği; tutar gösterilmez (ücret gizliliği).
+  const ub = (await db.query(`SELECT max(zaman) son, count(*)::int bant FROM ucret_bandi`)).rows[0];
+  const ucretBandi = { sonGozdenGecirme: ub.son, bantSayisi: ub.bant, buYilYapildi: Boolean(ub.son && new Date(ub.son).getUTCFullYear() === yil), durum: !ub.son ? 'Bant Tanımlı Değil' : new Date(ub.son).getUTCFullYear() === yil ? 'Yapıldı' : 'Bu Yıl Yapılmadı' };
   return {
     donem, teklif: ek.teklif, butce, sigortaTahsilat, mutabakat: m,
     teklifKaybi: { reddedilen: r.reddedilen, suresiDolan: r.suresi_dolan },
+    teknikRet: { adet: tk.teknik_ret, kismiOnay: tk.teknik_kismi, tutarEur: R2(tk.teknik_eur) }, ticariKayip: { adet: tk.ticari, tutarEur: R2(tk.ticari_eur) }, ucretBandi,
     maliSonuc: { kesim: mr.kesim, faturalanmamisIs: mr.toplam.wip, tahsilEdilmemis: mr.toplam.tahsil, firmayaOdenmemis: mr.toplam.firma },
   };
 }

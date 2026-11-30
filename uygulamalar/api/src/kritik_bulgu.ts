@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -36,7 +36,7 @@ export function kritikBulguYollari(s: FastifyInstance, b: Baglam) {
     if (k.karar) return y.code(409).send({ hata: 'Karar kaydedilmiştir.' });
     if (!g.karar?.trim()) return y.code(400).send({ hata: 'Kararı yazınız.' });
     await b.db.query(`UPDATE kritik_bulgu_bildirimi SET karar = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1`, [k.kimlik, g.karar.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TUR, id]);
+    await kartKapat(b.db, TUR, id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: TUR, nesneTuru: 'Bulgu', nesneKimligi: id, yeni: { karar: g.karar.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

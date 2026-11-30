@@ -10,7 +10,7 @@ import pg from 'pg';
 import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { izYaz } from './denetim.js';
 import { sayac } from './sure.js';
@@ -192,7 +192,7 @@ export function yedekYollari(s: FastifyInstance, b: Baglam) {
       const yil = new Date().getFullYear(); const no = `OLY-${yil}-${String(await sayac(c, `veri_ihlali:${yil}`)).padStart(4, '0')}`;
       const ol = (await c.query(`INSERT INTO olay_kaydi (olay_turu, ozet, acan_ref, olay_no, onem) VALUES ('BT Kesintisi veya Veri İhlali', $1, $2, $3, 'Yüksek') RETURNING kimlik`, [`Başarısız yedek işi (${k.tur}, ${new Date(k.baslangic).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })})${k.hata ? `: ${k.hata}` : ''}`.slice(0, 300), o.kullanici, no])).rows[0].kimlik;
       await c.query(`UPDATE yedek_kaydi SET olay_ref = $2 WHERE kimlik = $1`, [k.kimlik, ol]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Başarısız Yedek İşi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [k.kimlik]);
+      await kartKapat(c, 'Başarısız Yedek İşi', k.kimlik);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Başarısız Yedek Olaya Bağlandı', nesneTuru: 'Yedek', nesneKimligi: k.kimlik, yeni: { olay: no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { olayNo: no, olay: ol };

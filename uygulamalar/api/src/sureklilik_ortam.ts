@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -71,7 +71,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
       // Yeniden sınamada tutan ölçütlerin önceki sapmaları kapanır.
       if (t.yeniden_sinanan_ref) for (const x of OLCUTLER.filter((z) => !sapma.includes(z))) {
         const k = (await c.query(`UPDATE sureklilik_sapmasi SET durum = 'Kapalı', kapatan_test_ref = $3 WHERE test_ref = $1 AND olcut = $2 AND durum = 'Açık' RETURNING kimlik`, [t.yeniden_sinanan_ref, x.kod, id])).rows;
-        for (const r of k) await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Süreklilik Sapması' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [r.kimlik]);
+        for (const r of k) await kartKapat(c, 'Süreklilik Sapması', r.kimlik);
       }
       await c.query('COMMIT');
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
@@ -102,7 +102,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     if (!alan) return yok(y);
     if (!g.onay) { if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Ret gerekçesi zorunludur.' }); await b.db.query(`UPDATE alt_ortam_kopyasi SET durum = 'Reddedildi' WHERE kimlik = $1`, [id]); await iz(i, 'Alt Ortam Veri Kopyası Reddedildi', 'Alt Ortam Kopyası', id, g.gerekce); return { durum: 'Reddedildi' }; }
     const u = (await b.db.query(`UPDATE alt_ortam_kopyasi SET ${alan} = $2, durum = CASE WHEN ${alan === 'veri_sahibi_onay_ref' ? 'guvenlik_onay_ref' : 'veri_sahibi_onay_ref'} IS NOT NULL THEN 'Aktif' ELSE durum END WHERE kimlik = $1 RETURNING durum`, [id, o.kullanici])).rows[0];
-    if (u.durum === 'Aktif') await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Alt Ortam Veri Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    if (u.durum === 'Aktif') await kartKapat(b.db, 'Alt Ortam Veri Onayı', id);
     await iz(i, 'Alt Ortam Veri Kopyası Onayı', 'Alt Ortam Kopyası', id); return { durum: u.durum };
   });
   s.post('/alt-ortam-kopyasi/:id/imha', oturumlu, async (i, y) => {
@@ -110,7 +110,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { kanit?: string }; if (!g.kanit?.trim()) return y.code(400).send({ hata: 'İmha kanıtı zorunludur.' });
     const r = await b.db.query(`UPDATE alt_ortam_kopyasi SET durum = 'İmha Edildi', imha_zamani = now(), imha_kaniti = $2 WHERE kimlik = $1 AND durum = 'Aktif' RETURNING veri_sahibi_rol`, [id, g.kanit.trim()]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Yalnız aktif kopya imha edilir.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Alt Ortam Verisi İmhası' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Alt Ortam Verisi İmhası', id);
     const sahip = (await b.db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE x.rol_adi = $1 AND a.atama_durumu = 'Aktif'`, [r.rows[0].veri_sahibi_rol])).rows.map((x) => x.kullanici_ref as string);
     if (sahip.length) await bildir(b.db, { olay: `alt-ortam-imha:${id}`, kullanicilar: sahip, baslik: 'Alt ortamdaki verinin imhası tamamlandı', ozet: g.kanit.trim().slice(0, 150) });
     await iz(i, 'Alt Ortam Verisi İmha Edildi', 'Alt Ortam Kopyası', id, g.kanit); return { tamam: true };

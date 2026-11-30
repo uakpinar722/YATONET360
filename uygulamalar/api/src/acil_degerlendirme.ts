@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { saatBul } from './sure.js';
 
@@ -51,7 +51,7 @@ export function acilDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const k = (await c.query(`INSERT INTO acil_degerlendirme (dosya_ref, yontem, firma_ref, firma_on_kesif_ozeti, gorusme_zamani, sonuc, acil_tedbir, degerlendiren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`,
         [id, g.yontem, uzak ? g.firma : null, uzak ? g.firmaOzeti!.trim() : null, uzak ? new Date(g.gorusmeZamani!) : null, g.sonuc.trim(), g.tedbir.trim(), o.kullanici])).rows[0].kimlik as string;
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Acil Tedbir Değerlendirmesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, 'Acil Tedbir Değerlendirmesi', id);
       if (uzak && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Yerinde Keşif' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) {
         const saat = (await saatBul(c, 'Keşif', 'Yüksek')) ?? 48;
         await kartAc(c, { tur: 'Yerinde Keşif', kategori: 'gorev', baslik: `${d.dosya_no} · Yerinde Keşif`, ozet: 'Uzaktan acil tedbir değerlendirmesi yapıldı; acil durum giderildikten sonra yerinde keşif Yüksek öncelik süresiyle tamamlanır.', oncelik: 'Yüksek', sahipKullanici: o.kullanici, sonZaman: new Date(Date.now() + saat * 3_600_000), nesneTuru: 'Dosya', nesneKimligi: id });

@@ -6,7 +6,7 @@ import { bildir, mesaiIcinde } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -146,18 +146,28 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
       if (r.statusCode >= 300) { let h = 'Cihaz kaydı uygulanamadı.'; try { h = JSON.parse(r.body).hata ?? h; } catch { /* düz metin */ } return y.code(409).send({ hata: h }); }
     }
     await b.db.query(`UPDATE mobil_esitleme SET cozum = $2, cozum_gerekcesi = $3, cozen_ref = $4, cozum_zamani = now() WHERE istemci_kimlik = $1`, [id, g.karar === 'Platform Kaydı Esas' ? 'Platform Kaydı Esas' : 'Cihaz Kaydı Uygulandı', g.gerekce.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Çevrim Dışı Çakışma' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Çevrim Dışı Çakışma', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Çevrim Dışı Çakışma Kararı', nesneTuru: 'Mobil Eşitleme', nesneKimligi: id, yeni: { karar: g.karar }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
 
+  // MB-2 (CEO 30.11.2026): kamera ve konum izni aydınlatma metinleri onaylı metin kütüphanesinden (AYD-KAMERA, AYD-KONUM); kişinin izin durumu ile birlikte.
+  const IZIN_METNI: Record<string, string> = { Konum: 'AYD-KONUM', Kamera: 'AYD-KAMERA' };
+  const izinMetni = async (tur: string, dil: string) => (await b.db.query(`SELECT kod, surum, baslik, metin FROM sablon_metni WHERE kod = $1 AND dil = $2 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [IZIN_METNI[tur], dil])).rows[0] as { kod: string; surum: string; baslik: string; metin: string } | undefined;
+  s.get('/mobil/izin', oturumlu, async (i) => {
+    const o = i.oturum!; const dil = (i.query as { dil?: string }).dil === 'en' ? 'en' : 'tr';
+    const var_ = new Map((await b.db.query(`SELECT tur, zaman FROM mobil_izin WHERE kullanici_ref = $1 AND geri_alma_zamani IS NULL`, [o.kullanici])).rows.map((r) => [r.tur as string, r.zaman]));
+    const turler = o.grup === 'LGM İç Rolü' ? ['Kamera', 'Konum'] : ['Kamera']; // saha konumu yalnız LGM personelinden alınır
+    return { izinler: await Promise.all(turler.map(async (t) => ({ tur: t, verildi: var_.has(t), zaman: var_.get(t) ?? null, aydinlatma: (await izinMetni(t, dil)) ?? null }))) };
+  });
   // YG-500: izin aydınlatmayla istenir; yalnız iş amaçlı; izin olmadan konum alınmaz.
   s.post('/mobil/izin', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; aydinlatmaGosterildi?: boolean; ver?: boolean };
     if (!['Konum', 'Kamera'].includes(g.tur ?? '')) return y.code(400).send({ hata: 'İzin türü geçersiz.' });
     if (g.ver === false) { await b.db.query(`UPDATE mobil_izin SET geri_alma_zamani = now() WHERE kullanici_ref = $1 AND tur = $2`, [o.kullanici, g.tur]); return { tamam: true }; }
     if (!g.aydinlatmaGosterildi) return y.code(400).send({ hata: 'İzin için aydınlatmanın gösterilmesi gerekir.' });
-    await b.db.query(`INSERT INTO mobil_izin (kullanici_ref, tur, metin_surumu) VALUES ($1,$2,'KVKK-07') ON CONFLICT (kullanici_ref, tur) DO UPDATE SET zaman = now(), geri_alma_zamani = NULL`, [o.kullanici, g.tur]);
+    const m = await izinMetni(g.tur!, 'tr'); // MB-2: gösterilen aydınlatmanın kodu ve sürümü izinle birlikte saklanır
+    await b.db.query(`INSERT INTO mobil_izin (kullanici_ref, tur, metin_surumu) VALUES ($1,$2,$3) ON CONFLICT (kullanici_ref, tur) DO UPDATE SET zaman = now(), geri_alma_zamani = NULL, metin_surumu = EXCLUDED.metin_surumu`, [o.kullanici, g.tur, m ? `${m.kod} ${m.surum}` : 'KVKK-07']);
     return { tamam: true };
   });
   s.post('/mobil/saha-konum', oturumlu, async (i, y) => {
@@ -218,7 +228,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     if (!g.islemler?.length || !g.bitis || g.limit === undefined || !(Number(g.limit) >= 0) || !g.islemler.every((x) => /^ONY-\d{2}$/.test(x))) return y.code(400).send({ hata: 'Belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihini girmenizi rica ederiz; yetki yalnız belgede yazılı kapsamla tanımlanır.' }); // YG-1072
     const r = await b.db.query(`UPDATE yat_yetkilisi_kaydi SET belge_durumu = 'Geçerli', islem_turleri = $2, ust_limit_eur = $3, bitis_tarihi = $4, odeme_yetkisi = $5, bilgi_paylasim_izni = $6, dogrulayan_ref = $7 WHERE kullanici_ref = $1 AND belge_durumu = 'Kontrolde'`, [id, g.islemler, g.limit ?? null, g.bitis, Boolean(g.odeme), Boolean(g.bilgi), o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Kontrol bekleyen belge bulunmamaktadır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Yetki Belgesi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Yetki Belgesi Kontrolü', id);
     await bildir(b.db, { olay: `yetki-belgesi:${id}:${Date.now()}`, kullanicilar: [id], baslik: 'Yetki Belgeniz Kaydedildi', ozet: 'Yetkilerinizi Yetkilerim sayfasından görebilirsiniz.' });
     return { tamam: true };
   });

@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -101,7 +101,7 @@ export function uyumTaramaYollari(s: FastifyInstance, b: Baglam) {
         const sahip = k.sorumlu_rol ? (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [k.sorumlu_rol])).rows[0]?.kimlik : null;
         await kartAc(c, { tur: GOZDEN, kategori: 'gorev', baslik: `${k.mum_no} · ${String(k.yukumluluk).slice(0, 80)}`, ozet: `${g.aciklama!.trim().slice(0, 120)}${liste ? ` · Gözden geçirilecekler: ${liste}` : ''}`.slice(0, 1500), sahipRol: sahip ?? (await rolId(c, HUD)), sonZaman: new Date(Date.now() + 14 * 86_400_000), nesneTuru: GOZDEN, nesneKimligi: `${id}:${k.mum_no}` });
       }
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TARAMA, id]);
+      await kartKapat(c, TARAMA, id);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: TARAMA, nesneTuru: TARAMA, nesneKimligi: id, yeni: { sonuc: g.sonuc, mumlar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { tamam: true, gorev: kurallar.length };

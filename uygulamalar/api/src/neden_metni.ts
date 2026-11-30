@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kapanisKaydet } from './kapanis.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 /**
@@ -61,7 +61,7 @@ export function nedenMetniYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM neden_metni WHERE kart_turu = $1 AND durum IN ('Onayda', 'Taslak')`, [g.tur.trim()])).rowCount) return y.code(409).send({ hata: 'Bu iş türünün sonuçlanmamış bir metni vardır.' });
     const surum = Number((await b.db.query(`SELECT coalesce(max(surum), 0) + 1 n FROM neden_metni WHERE kart_turu = $1`, [g.tur.trim()])).rows[0].n);
     await b.db.query(`INSERT INTO neden_metni (kart_turu, surum, metin, belge_bolumu, durum, hazirlayan_ref) VALUES ($1,$2,$3,$4,'Onayda',$5)`, [g.tur.trim(), surum, g.metin.trim(), g.belgeBolumu?.trim() || null, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Neden? Metni Hazırlığı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [g.tur.trim()]);
+    await kartKapat(b.db, 'Neden? Metni Hazırlığı', g.tur.trim());
     await kartAc(b.db, { tur: KART, baslik: `Neden? Metni · ${g.tur.trim()} · Sürüm ${surum}`, ozet: g.metin.trim().slice(0, 300), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'CEO')], nesneTuru: 'Neden Metni', nesneKimligi: `${g.tur.trim()}|${surum}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Neden Metni Onaya Gönderildi', nesneTuru: 'Neden Metni', nesneKimligi: `${g.tur.trim()}|${surum}`, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { surum, durum: 'Onayda' };

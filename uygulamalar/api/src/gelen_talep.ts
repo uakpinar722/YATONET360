@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, mesaiIcinde } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -81,7 +81,7 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`SELECT kimlik, talep_no, konu, mesaj, yonlenen_rol FROM gelen_talep WHERE kimlik = $1`, [id])).rows[0]; if (!t) return yok(y);
     if (!HASAR.includes(t.konu)) return y.code(409).send({ hata: 'Operasyona Aktar yalnız hasar içerikli talepte kullanılır.' });
     if (t.yonlenen_rol === 'Operasyon Müdürü') return y.code(409).send({ hata: 'Talep Operasyon Müdürüne aktarılmıştır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TUR, id]);
+    await kartKapat(b.db, TUR, id);
     await hedefeGorevAc(b.db, { kimlik: id, talep_no: t.talep_no, konu: t.konu, ozet: t.mesaj }, 'Operasyon Müdürü');
     await b.db.query(`UPDATE gelen_talep SET durum = 'Yönlendirildi', yonlendiren_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gelen Talep Operasyona Aktarıldı', nesneTuru: TUR, nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -95,7 +95,7 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
     if (!YONLENDIRILEBILIR.includes(rol ?? '')) return y.code(400).send({ hata: 'Yönlendirilecek birimi seçiniz.' });
     const t = (await b.db.query(`SELECT kimlik, talep_no, konu, mesaj FROM gelen_talep WHERE kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TUR, id]);
+    await kartKapat(b.db, TUR, id);
     await hedefeGorevAc(b.db, { kimlik: id, talep_no: t.talep_no, konu: t.konu, ozet: t.mesaj }, rol!);
     await b.db.query(`UPDATE gelen_talep SET durum = 'Yönlendirildi', yonlendiren_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
     await bildir(b.db, { olay: `gelen-talep-yon:${id}:${rol}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, rol!)), baslik: `Gelen Talep Yönlendirildi: ${t.talep_no}`, ozet: t.konu });

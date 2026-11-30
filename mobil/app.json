@@ -4,8 +4,37 @@
     "slug": "yatonet360",
     "version": "0.1.0",
     "orientation": "default",
-    "android": { "package": "com.limitglobalmarine.yatonet360", "permissions": ["ACCESS_FINE_LOCATION", "CAMERA"] },
-    "ios": { "bundleIdentifier": "com.limitglobalmarine.yatonet360", "supportsTablet": true },
-    "plugins": [["expo-sqlite", { "useSQLCipher": true }], "expo-secure-store", "expo-notifications", "expo-location"]
+    "android": {
+      "package": "com.limitglobalmarine.yatonet360",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "CAMERA"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.limitglobalmarine.yatonet360",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Dosyaya ait hasar, iş ve teslim fotoğraflarını çekmek için; yalnız siz \"Fotoğraf Çek\" düğmesine dokunduğunuzda kullanılır. Ayrıntılar uygulamadaki Kamera İzni bilgilendirmesindedir.",
+        "NSLocationWhenInUseUsageDescription": "Saha görevlerinde, yalnız siz \"Konumumu Kaydet\" düğmesine dokunduğunuzda yatın bulunduğu yere ulaşıldığını belgelemek için. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir."
+      }
+    },
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Saha görevlerinde, yalnız siz \"Konumumu Kaydet\" düğmesine dokunduğunuzda yatın bulunduğu yere ulaşıldığını belgelemek için. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
+    ]
   }
 }

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli } from './yetki.js';
 import { UUID } from './yat.js';
@@ -55,7 +55,7 @@ export function sahaDogrulamaYollari(s: FastifyInstance, b: Baglam) {
       const r = (await c.query(`UPDATE brans_yetkinligi x SET saha_dogrulama_durumu = $2, saha_dogrulama_yontemi = $3, saha_dogrulama_notu = $4, saha_dogrulayan_ref = $5, saha_dogrulama_zamani = now() FROM kurulus k
         WHERE x.kimlik = $1 AND k.kimlik = x.kurulus_ref AND x.saha_dogrulama_durumu = 'Bekliyor' RETURNING x.kurulus_ref, x.ana_brans, x.saha_dogrulama_isteyen_ref isteyen, k.sicil_no, k.ticari_unvan`, [id, g.sonuc, g.yontem, g.not.trim().slice(0, 2000), o.kullanici])).rows[0];
       if (!r) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu branş için bekleyen saha doğrulaması bulunmamaktadır.' }); }
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TUR, id]);
+      await kartKapat(c, TUR, id);
       if (r.isteyen) await bildir(c, { olay: `saha-dogrulama:${id}:${Date.now()}`, kullanicilar: [r.isteyen], baslik: `${r.sicil_no} · ${r.ana_brans} Saha Doğrulaması: ${g.sonuc}`, ozet: `${g.yontem} doğrulama · ${g.not.trim().slice(0, 200)}` });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Saha Doğrulaması Kaydedildi', nesneTuru: 'Kuruluş', nesneKimligi: r.kurulus_ref, yeni: { brans: r.ana_brans, yontem: g.yontem, sonuc: g.sonuc }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

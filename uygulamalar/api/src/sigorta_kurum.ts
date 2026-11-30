@@ -5,7 +5,7 @@ import { Depo } from './depo.js';
 import { zip } from './docx.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -80,7 +80,7 @@ export function sigortaKurumYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 AND dosya_ref = $2`, [g.teklif, id])).rowCount) return yok(y);
     const r = await b.db.query(`INSERT INTO sigorta_portal_yukleme (teklif_ref, referans, yukleyen_ref) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING teklif_ref`, [g.teklif, g.referans.trim(), o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Yükleme kaydedilmiştir.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KART, g.teklif]);
+    await kartKapat(b.db, KART, g.teklif);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Portalına Yükleme', nesneTuru: 'Teklif', nesneKimligi: g.teklif, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

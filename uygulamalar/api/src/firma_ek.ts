@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { rolSahipleri } from './makam.js';
 import { dogrulamaKodu } from './belge.js';
@@ -437,7 +437,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!m) return y.code(409).send({ hata: 'Karar bekleyen itiraz bulunmamaktadır.' });
     const dusulen = Math.round((Number(m.tutar_eur) - Number(m.kalan_eur)) * 100) / 100;
     await b.db.query(`UPDATE hakedis_mahsubu SET itiraz_sonucu = $2, itiraz_gerekcesi = $3, itiraz_karar_veren_ref = $4, itiraz_karar_zamani = now(), statu = CASE WHEN $2 = 'Kabul' THEN 'Reddedildi' ELSE statu END, kalan_eur = CASE WHEN $2 = 'Kabul' THEN 0 ELSE kalan_eur END WHERE kimlik = $1`, [id, g.karar, g.gerekce.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Mahsup İtirazı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Mahsup İtirazı', id);
     if (g.karar === 'Kabul' && dusulen > 0) await kartAc(b.db, { tur: 'Mahsup İadesi', kategori: 'islem', baslik: `${m.dosya_no} · Mahsup İadesi`, ozet: `İtiraz kabul edildi; ödemeden düşülen ${dusulen.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR firmaya iade edilecektir.`, oncelik: 'Yüksek', sahipRol: await rolId(b.db, TIC), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: id });
     const ku = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [m.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
     if (ku.length) await bildir(b.db, { olay: `mahsup-itiraz:${id}`, kullanicilar: ku, baslik: `${m.tur} · İtiraz Sonucu: ${g.karar === 'Kabul' ? 'Kabul Edildi' : 'Reddedildi'}`, ozet: g.gerekce.trim() });
@@ -687,7 +687,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!sonuc?.trim()) return y.code(400).send({ hata: 'Denetim sonucunu yazınız.' });
     const r = await b.db.query(`UPDATE firma_denetim_plani SET durum = 'Tamamlandı', sonuc = $3, tamamlanma_zamani = now() WHERE kimlik = $1 AND denetci_ref = $2 AND durum = 'Planlandı' RETURNING kimlik`, [id, o.kullanici, sonuc.trim()]);
     if (!r.rowCount) return yok(y);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Firma Denetimi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Firma Denetimi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Denetimi Tamamlandı', nesneTuru: 'Firma Denetimi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -698,7 +698,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const f = (await b.db.query(`SELECT ticari_unvan, sicil_no, kayit_asamasi, atanan_sicil_ref FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     if (f.kayit_asamasi !== 'Başvuru') return y.code(409).send({ hata: 'Yalnız Başvuru aşamasındaki kayıt ön incelemeye gönderilir.' });
     if (f.atanan_sicil_ref && f.atanan_sicil_ref !== o.kullanici) return y.code(409).send({ hata: 'Başvuru başka bir Sicil Sorumlusuna atanmıştır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [BELGE_KONTROL, id]);
+    await kartKapat(b.db, BELGE_KONTROL, id);
     const son = await isGunuSonu(b.db, new Date(), 15);
     await b.db.query(`UPDATE kurulus SET kayit_asamasi = 'İncelemede', on_inceleme_son = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, son]);
     await kartAc(b.db, { tur: 'Başvuru Ön İnceleme', kategori: 'gorev', baslik: `${f.sicil_no} · ${f.ticari_unvan} · Ön İnceleme`, ozet: 'Dosya tamlığını, görüşleri ve puanlamayı tamamlayıp karar önerisini 15 iş günü içinde Onaya Gönder ile sununuz.', sahipRol: await rolId(b.db, FYY), sonZaman: son, nesneTuru: 'Kuruluş', nesneKimligi: id });
@@ -737,7 +737,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const r = (await c.query(`INSERT INTO firma_karar_onerisi (kurulus_ref, oneri, kapsama, puanlar, gerekce, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [id, g.oneri, kabul ? g.kapsama : null, JSON.stringify(puanlar), g.gerekce.trim(), o.kullanici])).rows[0].kimlik;
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Başvuru Ön İnceleme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, 'Başvuru Ön İnceleme', id);
       const ort = puanlar.length ? ` · Ortalama Puan ${(puanlar.reduce((a, x) => a + x.puan, 0) / puanlar.length).toFixed(1).replace('.', ',')}` : '';
       await kartAc(c, { tur: KARAR_ONERI, baslik: `${f.sicil_no} · ${f.ticari_unvan} · Karar Önerisi: ${g.oneri}`, ozet: `${kabul ? `Kapsama: ${g.kapsama}` : g.oneri}${ort} · ${g.gerekce.trim()}`.slice(0, 1500), hazirlayan: o.kullanici, zincir: [await rolId(c, FYMY), await rolId(c, FYM)], sonZaman: await (await import('./teklif.js')).isGunuSonu(c, new Date(), 5) /* TZ-8 (CEO 26.11.2026): aktivasyon kararı 5 iş günü; aşılınca üst kademeye bildirim (onayHatirlat) */, nesneTuru: 'Firma Karar Önerisi', nesneKimligi: r });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Karar Önerisi Onaya Gönderildi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { oneri: g.oneri, kapsama: g.kapsama }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

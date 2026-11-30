@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -63,7 +63,7 @@ export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
     if (!yanit?.trim()) return y.code(400).send({ hata: 'Yanıtınızı yazınız; belgeyi ilgili kayda yükleyip yerini belirtiniz.' });
     await b.db.query(`UPDATE ic_denetim_kanit_talebi SET yanit = $2, yanit_zamani = now() WHERE kimlik = $1`, [id, yanit.trim()]);
     await b.db.query(`INSERT INTO ic_denetim_kanit (denetim_ref, tur, aciklama, kaydeden_ref) VALUES ($1,'Belge',$2,$3)`, [t.denetim_ref, `Kanıt talebi yanıtı: ${yanit.trim()}`.slice(0, 2000), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İç Denetim Kanıt Talebi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'İç Denetim Kanıt Talebi', id);
     await bildir(b.db, { olay: `kanit-yanit:${id}`, kullanicilar: [t.isteyen_ref], baslik: `${t.denetim_no} · Kanıt Talebi Yanıtlandı`, ozet: yanit.trim().slice(0, 200) });
     return { tamam: true };
   });

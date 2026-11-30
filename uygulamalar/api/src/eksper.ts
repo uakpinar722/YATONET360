@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { davetOlustur } from './ilk_giris.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -147,7 +147,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await c.query(`UPDATE eksper_inceleme_randevusu SET durum = 'Planlandı', planlanan_zaman = $2, planlayan_ref = $3 WHERE kimlik = $1`, [id, zaman, o.kullanici]);
       if (!(await c.query(`SELECT 1 FROM eksper_inceleme_randevusu WHERE dosya_ref = $1 AND durum = 'Talep Edildi'`, [r.dosya_ref])).rowCount)
-        await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [RANDEVU_KARTI, r.dosya_ref]);
+        await kartKapat(c, RANDEVU_KARTI, r.dosya_ref);
       await bildir(c, { olay: `eksper-randevu:${id}`, kullanicilar: [r.kullanici_ref], baslik: `${r.dosya_no} · Parça İncelemesi Randevunuz`, ozet: tarihSaat(zaman), eposta: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper İnceleme Randevusu Planlandı', nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref, yeni: { zaman }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

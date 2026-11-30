@@ -44,6 +44,10 @@ describe('sürüm, test ve üretim izleme (YG-1125, YG-1134, YG-1137, YG-1138, Y
     await o.sup.query(`INSERT INTO oz_denetim_calismasi (calisma_no, tur, yayin_ref, sonuc) VALUES ('ODN-T-1','Sürüm Öncesi',$1,'Başarısız')`, [t]);
     expect((await o.ist('POST', `/api/yayin-seti/${u}/uretime-al`, bim)).json().hata).toContain('yayına alınmamıştır');
     await o.sup.query(`INSERT INTO oz_denetim_calismasi (calisma_no, tur, yayin_ref, sonuc, baslangic) VALUES ('ODN-T-2','Sürüm Öncesi',$1,'Başarılı', now() + interval '1 second')`, [t]);
+    // T-TN4: ETBİS kayıt belgesi kanıtı (MUM-031) kapanmadan site ve portal üretime yayımlanmaz; görev açılır.
+    expect((await o.ist('POST', `/api/yayin-seti/${u}/uretime-al`, bim)).json().hata).toContain('ETBİS');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM uyum_gorevi WHERE mum_no = 'MUM-031' AND nesne_turu = 'Kurum' AND nesne = 'LGM'`)).rows[0].n).toBe(1);
+    await o.sup.query(`UPDATE uyum_gorevi SET durum = 'Kapalı' WHERE mum_no = 'MUM-031' AND nesne_turu = 'Kurum' AND nesne = 'LGM'`);
     expect((await o.ist('POST', `/api/yayin-seti/${u}/uretime-al`, bim)).statusCode).toBe(200);
     expect((await o.ist('GET', '/api/yayin-seti/izle?bilet=DB-T1', sy)).json().map((x: { ortam: string }) => x.ortam)).toEqual(['Test', 'Üretim']);
     expect((await o.kart('Üretim Sonrası İzleme', u)).durum).toBe('Bekliyor');

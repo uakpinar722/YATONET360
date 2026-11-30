@@ -22,10 +22,23 @@ export function yazmalar(): Record<string, string[]> {
   return Object.fromEntries(Object.entries(m).filter(([, s]) => s.size > 1).map(([t, s]) => [t, [...s].sort()] as const).sort((x, y) => x[0].localeCompare(y[0])));
 }
 
+const donukSayisi = () => JSON.parse(readFileSync(DONUK, 'utf8')) as Record<string, string[]>;
+
 describe('modül sınırı (YG-1143)', () => {
   it('dondurulmuş liste dışında yeni çapraz modül yazması yok', () => {
     const donuk = JSON.parse(readFileSync(DONUK, 'utf8')) as Record<string, string[]>;
     const yeni = Object.entries(yazmalar()).flatMap(([t, l]) => l.filter((m) => !(donuk[t] ?? []).includes(m)).map((m) => `${m} → ${t}`));
     expect(yeni, 'Başka modülün tablosuna doğrudan yazma eklendi; sahibi modülün işlevini kullanınız').toEqual([]);
+  });
+  it('YAP-1: dondurulmuş liste yalnız küçülür; taşınan yazma listeden çıkarılmadıkça test kırılır', () => {
+    const donuk = JSON.parse(readFileSync(DONUK, 'utf8')) as Record<string, string[]>; const simdi = yazmalar();
+    const eskimis = Object.entries(donuk).flatMap(([t, l]) => l.filter((m) => !(simdi[t] ?? []).includes(m)).map((m) => `${m} → ${t}`));
+    expect(eskimis, 'Çapraz yazma sahibi modüle taşındı; modul_siniri.json listesinden çıkarınız').toEqual([]);
+  });
+  it('YAP-1: sürümlü arayüz sözleşmesindeki işlevler sahibi modülden dışa açılır', async () => {
+    const { ARAYUZ_SURUMU, MODUL_ARAYUZU } = await import('../src/modul_arayuzu.js');
+    expect(ARAYUZ_SURUMU).toMatch(/^\d+\.\d+$/);
+    for (const a of MODUL_ARAYUZU) { const k = readFileSync(join(KAYNAK, a.dosya), 'utf8'); for (const f of a.islevler) expect(k, `${a.dosya} ${f}`).toMatch(new RegExp(`export (async )?function ${f}\\b`)); }
+    expect((donukSayisi()['is_karti'] ?? []).length).toBeLessThanOrEqual(38); // YAP-1 ilk adım: 65 → 38 modül
   });
 });

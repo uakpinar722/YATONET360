@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
@@ -107,9 +107,11 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     // YG-1652: sürüm öncesi öz denetim başarılı olmadan sürüm üretime alınmaz.
     const ts = (await b.db.query(`SELECT test_edilen_ref FROM yayin_seti WHERE kimlik = $1`, [id])).rows[0]?.test_edilen_ref as string | null;
     const oz = await (await import('./oz_denetim.js')).surumOzDenetimEngeli(b.db, [id, ts ?? '']); if (oz) return y.code(409).send({ hata: oz });
+    // YG-1548, TN-4 (CEO 30.11.2026): ETBİS kuralı (MUM-031, engelleyici) site ve portalın üretime yayımını durdurur; kayıt belgesi kanıtı kapanmadan sürüm üretime alınmaz.
+    const ue = await (await import('./uyum.js')).uyumEngeli(b.db, 'yayin', 'Kurum', 'LGM'); if (ue) return y.code(409).send({ hata: ue });
     const r = (await b.db.query(`UPDATE yayin_seti SET durum = 'Üretimde', onaylayan_ref = $2, uretim_zamani = now() WHERE kimlik = $1 AND ortam = 'Üretim' AND durum = 'Onayda' AND hazirlayan_ref <> $2 RETURNING surum`, [id, o.kullanici])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Set onayda değildir veya seti hazırlayan sizsiniz; onayın başka bir yetkili tarafından verilmesini rica ederiz.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Üretime Alma Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Üretime Alma Onayı', id);
     await kartAc(b.db, { tur: 'Üretim Sonrası İzleme', kategori: 'gorev', baslik: `${r.surum} · Üretim Sonrası İzleme`, ozet: `${IZLEME_ALANI.join(', ')} sonuçlarını kaydediniz.`, sahipRol: await rolId(b.db, 'Sistem Yöneticisi'), sonZaman: new Date(Date.now() + 2 * 86_400_000), nesneTuru: 'Yayın Seti', nesneKimligi: id });
     await iz(i, 'Üretime Alındı', 'Yayın Seti', id); return { tamam: true };
   });
@@ -134,7 +136,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
         await kartAc(c, { tur: 'Problem Kaydı', kategori: 'gorev', baslik: `${no} · ${ys.surum} · ${g.alan}`, sahipKullanici: o.kullanici, sonZaman: new Date(Date.now() + 7 * 86_400_000), nesneTuru: 'Problem', nesneKimligi: p! });
       }
       await c.query(`INSERT INTO uretim_izleme (yayin_ref, alan, sonuc, aciklama, problem_ref, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [id, g.alan, g.sonuc, g.aciklama!.trim(), p, o.kullanici]);
-      if ((await c.query(`SELECT count(DISTINCT alan)::int n FROM uretim_izleme WHERE yayin_ref = $1`, [id])).rows[0].n === IZLEME_ALANI.length) await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Üretim Sonrası İzleme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      if ((await c.query(`SELECT count(DISTINCT alan)::int n FROM uretim_izleme WHERE yayin_ref = $1`, [id])).rows[0].n === IZLEME_ALANI.length) await kartKapat(c, 'Üretim Sonrası İzleme', id);
       await c.query('COMMIT'); return { problem: p };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
@@ -200,7 +202,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
   s.post('/hizmet-hesabi/:id/onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await rolde(o.kullanici, ONAY))) return yok(y);
     if (!(await b.db.query(`UPDATE hizmet_hesabi SET durum = 'Aktif', onaylayan_ref = $2 WHERE kimlik = $1 AND durum = 'Onayda' AND kaydeden_ref <> $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Hesap onayda değildir veya kaydı kendiniz girdiniz; onayın başka bir yetkili tarafından verilmesini rica ederiz.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Hizmet Hesabı Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Hizmet Hesabı Onayı', id);
     await iz(i, 'Hizmet Hesabı Onaylandı', 'Hizmet Hesabı', id); return { tamam: true };
   });
   s.post('/hizmet-hesabi/:id/olcum', oturumlu, async (i, y) => {
@@ -231,7 +233,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { onay?: boolean };
     if (!UUID.test(id) || !(await rolde(o.kullanici, ONAY))) return yok(y);
     if (!(await b.db.query(`UPDATE dis_erisim_izni SET durum = $3, onaylayan_ref = $2 WHERE kimlik = $1 AND durum = 'Onayda' AND talep_eden_ref <> $2 AND bitis > now()`, [id, o.kullanici, g.onay ? 'Aktif' : 'Reddedildi'])).rowCount) return y.code(409).send({ hata: 'Talep onayda değildir, süresi geçmiştir veya talebi kendiniz açtınız; onayın başka bir yetkili tarafından verilmesini rica ederiz.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Dış Erişim Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Dış Erişim Onayı', id);
     await iz(i, g.onay ? 'Dış Erişim Onaylandı' : 'Dış Erişim Reddedildi', 'Dış Erişim', id); return { tamam: true };
   });
   s.post('/dis-erisim/:id/kapat', oturumlu, async (i, y) => {
@@ -256,7 +258,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
       await b.db.query(`UPDATE hizmet_cikisi SET durum = 'Tamamlandı', tamamlayan_ref = $2, kapanis_zamani = now() WHERE hesap_ref = $1 AND durum = 'Açık'`, [id, o.kullanici]);
       await b.db.query(`UPDATE hizmet_hesabi SET durum = 'Kapalı' WHERE kimlik = $1`, [id]);
       await b.db.query(`UPDATE dis_erisim_izni SET durum = 'İptal' WHERE hesap_ref = $1 AND durum IN ('Onayda', 'Aktif')`, [id]);
-      await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Dış Hizmet Çıkışı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(b.db, 'Dış Hizmet Çıkışı', id);
       await iz(i, 'Dış Hizmet Çıkışı Tamamlandı', 'Hizmet Hesabı', id);
     }
     return { eksik };

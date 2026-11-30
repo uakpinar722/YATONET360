@@ -198,6 +198,16 @@ describe('haciz ve tarama (YG-915, YG-916)', () => {
     expect((await o.sup.query(`SELECT cari_bloke FROM kurulus WHERE kimlik = $1`, [fr])).rows[0].cari_bloke).toBe(false);
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Haciz İhbarı Cevabı' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0].durum).toBe('Tamamlandı');
   });
+  it('TN-5: acil kartın 8 saati tebliğ anından başlar; ileri tarihli tebliğ girilmez; cevapla kapanır', async () => {
+    const fr = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-H8','Hacizli8','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+    const hud = await o.gir('hud'); const teblig = new Date(Date.now() - 3 * 3_600_000);
+    expect((await o.ist('POST', `/api/firma/${fr}/haciz-ihbari`, hud, { no: 'H8x', teblig: new Date(Date.now() + 86_400_000).toISOString(), cevapSon: '2099-01-01' })).statusCode).toBe(400);
+    const r = await o.ist('POST', `/api/firma/${fr}/haciz-ihbari`, hud, { no: 'H8', teblig: teblig.toISOString(), cevapSon: '2099-01-01' }); expect(r.statusCode, r.body).toBe(200);
+    const k = (await o.sup.query(`SELECT durum, oncelik, son_zaman FROM is_karti WHERE tur = 'Haciz İhbarnamesi' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0];
+    expect(k.oncelik).toBe('Kritik'); expect(new Date(k.son_zaman).getTime()).toBe(teblig.getTime() + 8 * 3_600_000);
+    await o.ist('POST', `/api/haciz-ihbari/${r.json().kimlik}/cevap`, hud, { cevap: 'Borç yok', blokeKaldir: true });
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Haciz İhbarnamesi' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0].durum).toBe('Tamamlandı');
+  });
   it('tarama sonucu yazılır; üçüncü kişi tahsilatı onaysız girilmez, onay tek kullanımlık', async () => {
     const { d, no } = await kurumsal(); const hud = await o.gir('hud');
     expect((await o.ist('POST', '/api/taraf-tarama', hud, { tarafNo: no, sonuc: 'Şüpheli' })).statusCode).toBe(400);

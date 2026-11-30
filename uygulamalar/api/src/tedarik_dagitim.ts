@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -82,7 +82,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = 'Karantina', onay_zamani = now() WHERE kimlik = $1`, [id]);
       await c.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = greatest(teslim_alinan - $3, 0) WHERE siparis_ref = $1 AND satir_no = $2`, [m.siparis_ref, m.satir_no, m.miktar]);
       if (m.statu === 'Teslim Alındı') await c.query(`UPDATE tedarik_siparisi SET statu = 'Kısmi Teslim' WHERE kimlik = $1`, [m.siparis_ref]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Şüpheli Ürün' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, 'Şüpheli Ürün', id);
       await kartAc(c, { tur: 'Karantina Kararı', kategori: 'gorev', baslik: `${m.siparis_no} · Karantinadaki Ürün Kararı`, ozet: 'Kullanımı durdurulan ürün için 10 gün içinde kabul, ret veya iade kararı veriniz.', oncelik: 'Yüksek', sahipRol: await rolId(c, TMY), sonZaman: new Date(Date.now() + 10 * 86_400_000), nesneTuru: 'Malzeme Giriş', nesneKimligi: id });
       const ekip = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [m.dosya_ref])).rows.map((x) => x.kullanici_ref as string);
       if (ekip.length) await bildir(c, { olay: `supheli-durdur:${id}`, kullanicilar: ekip, baslik: `${m.siparis_no} · Lot ${m.lot_no} · Kullanım Durduruldu`, ozet: 'Ürün karantinaya alınmıştır; kullanmayınız.', acil: true });
@@ -118,7 +118,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     if (!aciklama) return y.code(400).send({ hata: 'Çıkar çatışmasını kısaca açıklamanızı rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM tedarik_siparisi s JOIN form_kaydi f ON f.dosya_ref = s.dosya_ref WHERE f.kimlik = $1 AND s.hazirlayan_ref = $2 AND s.statu <> 'İptal'`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu dosyada hazırladığınız sipariş vardır; çıkar çatışmasını birim amirinize bildiriniz.' });
     await b.db.query(`UPDATE tedarik_dagitim SET cikar_beyani = $2, beyan_zamani = now() WHERE form_ref = $1`, [id, aciklama]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Malzeme Talebi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Malzeme Talebi', id);
     const saat = t.oncelik === 'Kritik' ? 2 : 8;
     await kartAc(b.db, { tur: 'Talep Dağıtımı', kategori: 'gorev', baslik: `${t.kayit_no} · Malzeme Talebini Yeniden Dağıt`, ozet: 'Atanan Tedarik Sorumlusu çıkar çatışması bildirdi; talebi başka bir Tedarik Sorumlusuna atayınız.', oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipRol: await rolId(b.db, TY), sonZaman: new Date(Date.now() + saat * 3_600_000), nesneTuru: 'Form Kaydı', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Çıkar Çatışması Bildirildi', nesneTuru: 'Form Kaydı', nesneKimligi: id, gerekce: aciklama, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -43,7 +43,7 @@ export function gorselGizlilikYollari(s: FastifyInstance, b: Baglam) {
     if (!e.hassas_icerik) return y.code(409).send({ hata: 'Özgün belge hassas olarak işaretli değildir.' });
     if (k.hassas_icerik) return y.code(409).send({ hata: 'Kopya hassas işaretlidir; maskelenmiş olmalıdır.' });
     await b.db.query(`UPDATE belge SET maskeli_kaynak_ref = $2 WHERE kimlik = $1`, [g.kopya, id]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Hassas Görsel Erişim Gözden Geçirmesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Hassas Görsel Erişim Gözden Geçirmesi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Maskeli Kopya Bağlandı', nesneTuru: 'Belge', nesneKimligi: id, yeni: { kopya: g.kopya }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

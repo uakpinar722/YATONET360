@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -40,7 +40,7 @@ export function riskKaliteYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM kapsamli_kok_neden WHERE uygunsuzluk_ref = $1 AND durum IN ('Onayda', 'İade Edildi')`, [id])).rowCount) return y.code(409).send({ hata: 'Bu uygunsuzlukta karar bekleyen kapsamlı kök neden önerisi vardır.' });
     const r = (await b.db.query(`INSERT INTO kapsamli_kok_neden (uygunsuzluk_ref, sistem_etkisi, oneri, sorumlu_birim, hedef_tarih, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [id, se, g.oneri.trim(), g.birim.trim(), g.hedef, o.kullanici])).rows[0];
     await kartAc(b.db, { tur: KARAR_TURU, baslik: `${u.uygunsuzluk_no} · Kapsamlı Kök Neden Kararı`, ozet: `Sistem etkisi: ${se.join(', ')} · ${g.oneri.trim()} · Sorumlu: ${g.birim.trim()} · Hedef: ${g.hedef.split('-').reverse().join('.')}`.slice(0, 400), hazirlayan: o.kullanici, zincir: [await rolId(b.db, RKD)], nesneTuru: 'Kapsamlı Kök Neden', nesneKimligi: r.kimlik });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Kapsamlı Kök Neden Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Kapsamlı Kök Neden Önerisi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kapsamlı Kök Neden Önerisi', nesneTuru: 'Uygunsuzluk', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
   });

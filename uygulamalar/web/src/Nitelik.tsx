@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react';
+import { istek } from './api';
+import { eur } from './bicim';
+
+type Nitelik = { rol: string; kademe: number | null; birim: string | null; limitEur: number | null; kaynak: string };
+type OY = { duzenler: boolean; satirlar: { kullanici: string; ad: string | null; nitelik: Nitelik[] }[]; makamlar: { rol: string; limitEur: number | null }[] };
+
+/** YG-164, YAP-2: onay makamı kullanıcı niteliğidir (kademe + birim + limit). Kişi kendi niteliğini görür; CEO kişiye özel limiti gerekçeyle tanımlar. */
+export function OnayYetkisi() {
+  const [v, setV] = useState<OY | null>(null); const [f, setF] = useState({ kullanici: '', rol: 'Ticari İşler Direktörü', limit: '', gerekce: '' }); const [m, setM] = useState('');
+  const yk = () => istek<OY>('/onay-yetkisi').then(setV).catch(() => setV(null));
+  useEffect(() => { void yk(); }, []);
+  if (!v || !v.satirlar.some((s) => s.nitelik.length)) return null;
+  const sinir = (n: Nitelik) => (n.kaynak === 'Limitsiz' ? 'Limitsiz' : n.kaynak === 'Parasal Yetki Yok' ? 'Parasal son onay yetkisi yok' : `${eur(n.limitEur)} (${n.kaynak})`);
+  return <div className="blok"><div className="bolum">Onay Yetkisi</div>
+    {v.satirlar.map((s) => <div key={s.kullanici} className="ozet">{s.ad && <b>{s.ad}</b>}{s.nitelik.map((n) => <div key={n.rol}>{n.rol} · Kademe {n.kademe ?? '—'} · {n.birim ?? '—'} · {sinir(n)}</div>)}</div>)}
+    {v.duzenler && <>
+      <div className="not">Makam limitleri: {v.makamlar.map((x) => `${x.rol} ${x.limitEur === null ? 'limitsiz' : eur(x.limitEur)}`).join(' · ')}</div>
+      {m && <div className="not" role="status">{m}</div>}
+      <label htmlFor="oy-k">Kişi</label><select id="oy-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{v.satirlar.map((s) => <option key={s.kullanici} value={s.kullanici}>{s.ad}</option>)}</select>
+      <label htmlFor="oy-r">Makam</label><select id="oy-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option>Ticari İşler Direktörü</option><option>Genel Müdür Yardımcısı</option></select>
+      <label htmlFor="oy-l">Limit (EUR, KDV hariç)</label><input id="oy-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} />
+      <label htmlFor="oy-g">Gerekçe</label><input id="oy-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
+      <button className="btn2" disabled={!f.kullanici || !f.limit} onClick={() => void istek('/onay-yetkisi', { kullanici: f.kullanici, rol: f.rol, limitEur: Number(f.limit.replace(/\./g, '').replace(',', '.')), gerekce: f.gerekce }).then(() => { setM('Onay yetkisi kaydedildi.'); setF({ ...f, limit: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button>
+    </>}</div>;
+}
+
+type Pol = { sinif: string; gosterim: string; indirme: string; paylasimGun: number; paylasimIzni: string[]; gunluk: string; sifreleme: string; yedek: string; imha: string };
+/** YG-1176, TN-29: bilgi sınıfının gösterim, indirme, paylaşım, günlükleme, şifreleme, yedek ve imha davranışı ile kayıt türlerinin sınıf dağılımı. */
+export function BilgiSinifiPolitikasi() {
+  const [v, setV] = useState<{ politika: Pol[]; sayim: Record<string, number> } | null>(null);
+  useEffect(() => { void istek<NonNullable<typeof v>>('/bilgi-sinifi/politika').then(setV).catch(() => setV(null)); }, []);
+  if (!v) return null;
+  return <div className="blok"><div className="bolum">Bilgi Sınıfı Politikası</div>
+    <div className="tablo"><table className="kartli"><thead><tr><th>Sınıf</th><th>Gösterim</th><th>İndirme</th><th>Bağlantıyla Paylaşım</th><th>Günlükleme</th><th>Şifreleme</th><th>Yedek</th><th>İmha</th><th>Kayıt Türü</th></tr></thead>
+      <tbody>{v.politika.map((p) => <tr key={p.sinif}><td data-ad="Sınıf">{p.sinif}</td><td data-ad="Gösterim">{p.gosterim}</td><td data-ad="İndirme">{p.indirme}</td><td data-ad="Bağlantıyla Paylaşım">{p.paylasimGun ? `En çok ${p.paylasimGun} gün · ${p.paylasimIzni.join(', ')}` : 'Paylaşılmaz'}</td>
+        <td data-ad="Günlükleme">{p.gunluk}</td><td data-ad="Şifreleme">{p.sifreleme}</td><td data-ad="Yedek">{p.yedek}</td><td data-ad="İmha">{p.imha}</td><td data-ad="Kayıt Türü">{v.sayim[p.sinif] ?? 0}</td></tr>)}</tbody></table></div></div>;
+}
+
+/** YG-099: yabancı bayraklı yatta gümrük müşaviri görevlendirme talimatı (BLD-109); önizleme, gönderim ve gönderim geçmişi. */
+export function GumrukTalimati({ dosya }: { dosya: string }) {
+  const [on, setOn] = useState<string | null | undefined>(undefined); const [f, setF] = useState({ ad: '', eposta: '', dil: 'tr' }); const [m, setM] = useState('');
+  const [l, setL] = useState<{ kimlik: string; musavir_adi: string; eposta: string; zaman: string; gonderen: string }[]>([]);
+  const onizle = (g = f) => istek<{ metin: string }>(`/dosya/${dosya}/gumruk-musaviri/onizleme`, { ad: g.ad, dil: g.dil }).then((r) => setOn(r.metin)).catch(() => setOn(null));
+  const yk = () => istek<typeof l>(`/dosya/${dosya}/gumruk-musaviri`).then(setL).catch(() => setL([]));
+  useEffect(() => { void onizle(); void yk(); }, [dosya]);
+  if (!on) return null; // yalnız yabancı bayraklı yatta
+  return <div className="blok"><div className="bolum">Gümrük Müşaviri Talimatı</div>{m && <div className="not" role="status">{m}</div>}
+    {l.map((x) => <div key={x.kimlik} className="not">{new Date(x.zaman).toLocaleString('tr-TR')} · {x.musavir_adi} ({x.eposta}) · Gönderen: {x.gonderen}</div>)}
+    <label htmlFor="gm-a">Gümrük Müşaviri</label><input id="gm-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} onBlur={() => void onizle()} />
+    <label htmlFor="gm-e">E-posta</label><input id="gm-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
+    <label htmlFor="gm-d">Dil</label><select id="gm-d" value={f.dil} onChange={(e) => { const g = { ...f, dil: e.target.value }; setF(g); void onizle(g); }}><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>
+    <div className="ozet tam-metin">{on}</div>
+    <button className="btn2" disabled={!f.ad || !f.eposta} onClick={() => void istek(`/dosya/${dosya}/gumruk-musaviri`, f).then(() => { setM('Talimat gümrük müşavirine gönderildi.'); return yk(); }).catch((e: Error) => setM(e.message))}>Talimatı Gönder</button></div>;
+}

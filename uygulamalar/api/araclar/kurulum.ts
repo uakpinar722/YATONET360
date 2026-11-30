@@ -1,7 +1,7 @@
 // Geliştirme ortamını kurar: gizli değerler, veritabanı, göçler, başlangıç verisi, deneme hesapları. Tekrar çalıştırılabilir.
-import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import pg from 'pg';
 import { ENV_YOLU, KOK, ortamOku } from '../src/ayarlar.js';
 import { parolaOzetle } from '../src/parola.js';
@@ -145,13 +145,15 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
     await c.query(`INSERT INTO sablon_metni (kod, dil, surum, tur, baslik, metin, onay_dayanagi, degisiklik_gerekcesi, yayim_zamani) VALUES ($1,$2,$3,$4,$5,$6,'CEO onaylı metin kütüphanesi (kurulum)','Katalog güncellemesi',now())`, [kod, dil, `R${String(Number(String(son.surum).replace(/\D/g, '')) + 1).padStart(2, '0')}`, tur, baslik, m]);
   };
   for (const [kod, tr, en] of tsv('matbu_M1_M10.tsv')) { await metin(kod!, 'tr', 'Matbu', null, tr); await metin(kod!, 'en', 'Matbu', null, en); }
+  // MB-2 (CEO 30.11.2026, öneri kabul): kamera ve konum izni aydınlatma metinleri; izin istenmeden önce gösterilir.
+  for (const [kod, bt, mt, be, me] of tsv('izin_aydinlatma.tsv')) { await metin(kod!, 'tr', 'Aydınlatma', bt ?? null, mt); await metin(kod!, 'en', 'Aydınlatma', be ?? null, me); }
   for (const r of tsv('bildirim_katalog.tsv')) {
     await metin(r[0]!, 'tr', 'Bildirim', `${r[1]} · ${r[2]}`, r[4]); await metin(r[0]!, 'en', 'Bildirim', `${r[1]} · ${r[2]}`, r[5]);
     const dg = r[7]?.trim(); await c.query(`UPDATE sablon_metni SET dogan_gorev = $2 WHERE kod = $1 AND dil = 'tr'`, [r[0], dg && !/^[—-]$/.test(dg) ? dg : null]); // YG-1465: katalogdaki doğan görev
     await c.query(`UPDATE sablon_metni SET yerlesim = $2 WHERE kod = $1`, [r[0], r[6]?.trim() || null]); // YG-692: matbu yerleşim
   }
   // YG-1545: Mevzuat Uyum Matrisi kuralları. YG-1551: dosyadan yalnız ilk kurulumda alınır; sonrası program içinden yönetilir, mevcut kural değiştirilmez.
-  const OLAY: [RegExp, string][] = [[/İşe alım/, 'personel_kaydi'], [/Dalış/, 'is_emri_dalis'], [/Sıcak iş/, 'is_emri_sicak'], [/Liman sahasında/, 'is_emri_sicak'], [/ağa kabul/, 'firma_kabulu'], [/Sözleşme/, 'sozlesme'], [/[Ff]atura/, 'fatura'], [/Hizmet tamamlanması/, 'teslim']];
+  const OLAY: [RegExp, string][] = [[/İşe alım/, 'personel_kaydi'], [/Dalış/, 'is_emri_dalis'], [/Sıcak iş/, 'is_emri_sicak'], [/Liman sahasında/, 'is_emri_sicak'], [/ağa kabul/, 'firma_kabulu'], [/Sözleşme/, 'sozlesme'], [/[Ff]atura/, 'fatura'], [/Hizmet tamamlanması/, 'teslim'], [/Site\/portal yayını/, 'yayin']];
   for (const l of readFileSync(join(KOK, 'veri', 'uyum_kurallari.tsv'), 'utf8').split(/\r?\n/).filter(Boolean)) {
     const r = l.split('\t'); const olay = OLAY.find(([x]) => x.test(r[5] ?? ''))?.[1] ?? null; const g = /(\d+)\s*(?:iş\s*)?gün/.exec(r[7] ?? ''); const on = /öncesi/.test(r[7] ?? '') ? 1 : g ? Number(g[1]) : 30;
     await c.query(`INSERT INTO uyum_kurali (mum_no, alan, mevzuat, madde, yukumluluk, tetikleyici, sorumlu_rol, sure_metni, gerekli_kanit, dogrulayan_rol, kayit, belge, dogrulama, not_metni, engelleyici, olay_kodu, sure_gun) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT (mum_no) DO NOTHING`, [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], (r[14] ?? '').startsWith('E'), olay, on]);
@@ -203,6 +205,8 @@ export async function denemeHesaplari(c: pg.Client, dosya: string | null) {
     await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [rows[0].kimlik, rol]);
     satirlar.push(`${rol}\t${ep}\t${parola}`);
   }
+  // CI-1: temiz ortamda (GitHub Actions) .araclar klasörü yoktur; yazmadan önce açılır.
+  if (dosya && satirlar.length) mkdirSync(dirname(dosya), { recursive: true });
   if (dosya && satirlar.length) { appendFileSync(dosya, satirlar.join('\n') + '\n', 'utf8'); console.log('deneme hesapları yazıldı:', dosya); }
   return satirlar;
 }

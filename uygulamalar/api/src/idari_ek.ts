@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -87,7 +87,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`DELETE FROM idari_fiyat_karti WHERE talep_ref = $1`, [id]);
       for (const [n, k] of kartlar.entries()) await c.query(`INSERT INTO idari_fiyat_karti (talep_ref, sira, tedarikci_ref, tutar_eur, gecerlilik) VALUES ($1,$2,$3,$4,$5)`, [id, n + 1, k.tedarikci, Number(k.tutar), k.gecerlilik]);
       await c.query(`UPDATE idari_talep SET durum = 'Müdürde', kategori = $2, teknik_sart = $3, miktar = $4, hazirlayan_ref = $5, satin_alma_zamani = now() WHERE kimlik = $1`, [id, g.kategori === 'Bilgi Teknolojisi' ? 'Bilgi Teknolojisi' : 'Genel', g.teknikSart.trim(), Number(g.miktar), o.kullanici]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İdari Talep Hazırlığı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, 'İdari Talep Hazırlığı', id);
       await kartAc(c, { tur: 'İdari Sipariş Hazırlama', kategori: 'gorev', baslik: `${t.talep_no} · ${t.konu}`, ozet: `${kartlar.length} fiyat kartı`, sahipRol: await rolId(c, MUD), nesneTuru: 'İdari Talep', nesneKimligi: id });
       if (g.kategori === 'Bilgi Teknolojisi') await kartAc(c, { tur: 'BT Teknik Şartnamesi', kategori: 'gorev', baslik: `${t.talep_no} · Teknik Şartname`, ozet: g.teknikSart.trim().slice(0, 200), sahipRol: await rolId(c, 'Bilgi İşlem Müdürü'), nesneTuru: 'İdari Talep', nesneKimligi: id });
       await c.query('COMMIT');
@@ -99,7 +99,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, ['Bilgi İşlem Müdürü']))) return yok(y);
     if (!g.sartname?.trim()) return y.code(400).send({ hata: 'Şartnameyi yazınız.' });
     await b.db.query(`UPDATE idari_talep SET bt_sartname = $2 WHERE kimlik = $1`, [id, g.sartname.trim()]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'BT Teknik Şartnamesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'BT Teknik Şartnamesi', id);
     return { tamam: true };
   });
   s.post('/idari-talep/:id/mudur-iade', oturumlu, async (i, y) => {
@@ -108,7 +108,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
     const r = await b.db.query(`UPDATE idari_talep SET durum = 'İdari İşlerde' WHERE kimlik = $1 AND durum = 'Müdürde' RETURNING talep_no, konu`, [id]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Talep Müdürde değildir.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İdari Sipariş Hazırlama' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'İdari Sipariş Hazırlama', id);
     await kartAc(b.db, { tur: 'İdari Talep Hazırlığı', kategori: 'gorev', baslik: `${r.rows[0].talep_no} · İade: ${r.rows[0].konu}`, ozet: g.gerekce.trim().slice(0, 200), sahipRol: await rolId(b.db, SOR), nesneTuru: 'İdari Talep', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İdari Talep İadesi', nesneTuru: 'İdari Talep', nesneKimligi: id, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -142,7 +142,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/idari-tedarikci/:id/iban-onay', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, ['Muhasebe ve Finans Müdürü']))) return yok(y);
     await b.db.query(`UPDATE idari_tedarikci SET iban_onayli = true WHERE kimlik = $1`, [id]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Tedarikçi Banka Hesabı Teyidi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Tedarikçi Banka Hesabı Teyidi', id);
     return { tamam: true };
   });
   // Kayıp cihaz: 1 saat içinde Bilgi İşlem Müdürü ve Hukuk ve Uyum Direktörüne veri ihlali değerlendirmesi düşer.
@@ -170,7 +170,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     if (!/^\d{4}-Q[1-4]$/.test(g.donem ?? '')) return y.code(400).send({ hata: 'Dönemi seçiniz.' });
     for (const v of g.varliklar ?? []) if (UUID.test(v.kimlik) && ['Bulundu', 'Bulunamadı', 'Hasarlı'].includes(v.sonuc)) await b.db.query(`INSERT INTO varlik_sayim (donem, varlik_ref, sonuc, sayan_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (donem, varlik_ref) DO UPDATE SET sonuc = EXCLUDED.sonuc, sayan_ref = EXCLUDED.sayan_ref, zaman = now()`, [g.donem, v.kimlik, v.sonuc, o.kullanici]);
     for (const m of g.sarf ?? []) { if (!UUID.test(m.kimlik) || !(Number(m.miktar) >= 0)) continue; const r = (await b.db.query(`SELECT miktar FROM sarf_malzeme WHERE kimlik = $1`, [m.kimlik])).rows[0]; if (!r) continue; const fark = Number(m.miktar) - Number(r.miktar); if (fark) { await b.db.query(`UPDATE sarf_malzeme SET miktar = $2 WHERE kimlik = $1`, [m.kimlik, Number(m.miktar)]); await b.db.query(`INSERT INTO sarf_hareket (malzeme_ref, tur, miktar, aciklama, yapan_ref) VALUES ($1,'Sayım Düzeltmesi',$2,$3,$4)`, [m.kimlik, fark, g.donem, o.kullanici]); } }
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İdari Uyarı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [`sayim:${g.donem}`]);
+    await kartKapat(b.db, 'İdari Uyarı', `sayim:${g.donem}`);
     const kayip = Number((await b.db.query(`SELECT count(*) n FROM varlik_sayim WHERE donem = $1 AND sonuc = 'Bulunamadı'`, [g.donem])).rows[0].n);
     if (kayip) await bildir(b.db, { olay: `sayim-fark:${g.donem}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, MUD)), baslik: `${g.donem} Sayımında Bulunamayan Varlık: ${kayip}`, oncelik: 'Yüksek' });
     return { tamam: true, bulunamayan: kayip };

@@ -5,7 +5,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -90,6 +90,7 @@ export async function sozlesmeEngeli(db: Db, kurulus: string): Promise<string | 
   if ((await parametre(db, 'sozlesme_kapisi')) !== 1) return null;
   return (await db.query(`SELECT 1 FROM sozlesme_kaydi WHERE kurulus_ref = $1 AND durum = 'Yürürlükte' AND yururluk <= current_date AND (bitis IS NULL OR bitis >= current_date) LIMIT 1`, [kurulus])).rowCount ? null : 'Yürürlükte sözleşme bulunmamaktadır; imzalı nüshanın yüklenmesi bekleniyor.';
 }
+export const HACIZ_ACIL = 'Haciz İhbarnamesi';
 /** YG-915: haciz ihbarı açıkken firma carisi blokedir. */
 export const blokeEngeli = async (db: Db, kurulus: string) => ((await db.query(`SELECT cari_bloke FROM kurulus WHERE kimlik = $1`, [kurulus])).rows[0]?.cari_bloke ? 'Firma carisi haciz ihbarnamesi nedeniyle blokedir; Hukuk ve Uyum Direktörü kararı bekleniyor.' : null);
 
@@ -186,7 +187,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!['Kabul', 'Ret'].includes(g.karar ?? '') || !g.yanit?.trim()) return y.code(400).send({ hata: 'Karar ve yanıtı girmenizi rica ederiz.' });
     return islem(async (c) => {
       await c.query(`UPDATE fatura_itirazi SET durum = $2, yanit = $3, yanitlayan_ref = $4 WHERE kimlik = $1`, [id, g.karar, g.yanit!.trim(), o.kullanici]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Fatura İtirazı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, 'Fatura İtirazı', id);
       if (t.muhatap === 'Sigorta Şirketi') {
         const sg = (await c.query(`SELECT t.eposta, s.sigortaci_adi FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [t.dosya_ref])).rows[0];
         if (sg?.eposta) await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'BLD-76', nesne: id, alici: sg.eposta, konu: `${t.dosya_no} Fatura İtirazı Yanıtı`, metin: await metinGetir(c, 'BLD-76', 'tr', { Kurum: sg.sigortaci_adi ?? '', 'fatura no / dönem': t.fatura_no, sonuç: g.yanit!.trim() }) });
@@ -201,12 +202,16 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Haciz ihbarnamesini Hukuk ve Uyum Direktörü girer.' });
     if (!g.no?.trim() || !g.teblig || !g.cevapSon) return y.code(400).send({ hata: 'İhbarname no, tebliğ zamanı ve cevap son gününü girmenizi rica ederiz.' });
+    const teblig = new Date(g.teblig); // TN-5 (CEO 30.11.2026): 8 saat tebliğ anından başlar; giriş anı değil.
+    if (Number.isNaN(teblig.getTime()) || teblig.getTime() > Date.now() + 5 * 60_000) return y.code(400).send({ hata: 'Tebliğ zamanı ileri bir tarih olamaz; tebliğ belgesindeki zamanı giriniz.' });
     const k = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
     if (!k) return yok(y);
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO haciz_ihbari (kurulus_ref, ihbar_no, teblig_zamani, cevap_son, giren_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, g.no!.trim(), g.teblig, g.cevapSon, o.kullanici])).rows[0];
       await c.query(`UPDATE kurulus SET cari_bloke = true WHERE kimlik = $1`, [id]);
       await bildir(c, { olay: `haciz:${r.kimlik}`, kullanicilar: await rolSahipleri(c, await rolId(c, TID)), baslik: `${k.ticari_unvan} · Cari Bloke`, ozet: `Haciz ihbarnamesi ${g.no!.trim()}` });
+      // YG-1696, TN-5: Hukuk ve Uyum Direktörü ekranında Acil kart; 8 saat tebliğ anından sayılır, cevap girilince kapanır.
+      await kartAc(c, { tur: HACIZ_ACIL, kategori: 'islem', baslik: `${k.ticari_unvan} · Haciz İhbarnamesi`, ozet: `${g.no!.trim()} · tebliğden itibaren 8 saat içinde ele alınması rica olunur.`, oncelik: 'Kritik', sahipRol: await rolId(c, HUD), sonZaman: new Date(teblig.getTime() + 8 * 3_600_000), nesneTuru: 'Haciz İhbarı', nesneKimligi: r.kimlik });
       await kartAc(c, { tur: 'Haciz İhbarı Cevabı', kategori: 'islem', baslik: `${k.ticari_unvan} · Haciz İhbarı Cevabı`, ozet: g.no!.trim(), oncelik: 'Yüksek', sahipRol: await rolId(c, HUD), sonZaman: new Date(`${g.cevapSon}T18:00:00+03:00`), nesneTuru: 'Haciz İhbarı', nesneKimligi: r.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Cari Bloke', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { no: g.no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { kimlik: r.kimlik };
@@ -222,7 +227,8 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!g.cevap?.trim()) return y.code(400).send({ hata: 'Cevabı yazmanızı rica ederiz.' });
     return islem(async (c) => {
       await c.query(`UPDATE haciz_ihbari SET durum = 'Cevaplandı', cevap = $2 WHERE kimlik = $1`, [id, g.cevap!.trim()]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Haciz İhbarı Cevabı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, HACIZ_ACIL, id);
+      await kartKapat(c, 'Haciz İhbarı Cevabı', id);
       if (g.blokeKaldir) await c.query(`UPDATE kurulus k SET cari_bloke = false WHERE k.kimlik = $1 AND NOT EXISTS (SELECT 1 FROM haciz_ihbari x WHERE x.kurulus_ref = k.kimlik AND x.durum = 'Açık')`, [h.kurulus_ref]);
       return { durum: 'Cevaplandı' };
     });

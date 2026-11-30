@@ -15,6 +15,19 @@ const ACIK: Record<string, string> = {
   yatonet_onay_kaydi: 'OPS-5', dosya_taraf_gorevi: 'OPS-5', sigorta_gorevlendirme: 'OPS-5', sigorta_kullanici: 'HSP', iletisim_bilgisi: 'ILS-5', ana_iletisim_gecmisi: 'ILS-5', dis_ayrilis_bildirimi: 'OZL-10', osgb_yazisma: 'OZL-10',
   idari_talep: 'MAL-10', idari_tedarikci: 'ILS-5', sigorta_vergi_profili: 'MAL-10', sigorta_kesif_bedeli: 'MAL-10', sigorta_mutabakat_raporu: 'MAL-10', talimat: 'OPS-5',
 };
+/**
+ * TN-28 (CEO 30.11.2026, öneri kabul): kurumsal yönetim, kalite, iç denetim, yetki ve varlık kayıtları mevcut saklama gruplarına bağlanır; yeni süre tanımlanmaz.
+ * Kalite ve iç denetim, kök neden, düzeltici faaliyet, risk kabulü, gözden geçirme, değişiklik ve test kayıtları DST-5; yetki ve rol talepleri ERS-2;
+ * demirbaş, BT varlığı, sayım ve sarf hareketleri MAL-10; bölge katsayısı talebi TIC-10; ağ geliştirme ve ikinci kaynak planı ILS-5; muadil parça gözden geçirmesi OPS-5.
+ */
+const KURUMSAL: Record<string, string> = Object.fromEntries([
+  ...['ic_denetim', 'ic_denetim_bulgu', 'ic_denetim_bulgu_takip', 'ic_denetim_kanit', 'ic_denetim_kanit_talebi', 'ic_denetim_plani', 'duzeltici_faaliyet', 'kok_neden_analizi', 'kapsamli_kok_neden', 'risk_kabulu',
+    'kalite_yonetim_gozden_gecirme', 'kritik_bulgu_bildirimi', 'sistem_bulgusu', 'oz_denetim_calismasi', 'resmi_gazete_tarama', 'periyodik_sonuc', 'olaganustu_donem', 'olaganustu_onerisi', 'rapor_yayini',
+    'karne_donem_kapanis', 'karne_agirlik_onerisi', 'durum_sozlugu_onerisi', 'degisiklik_bileti', 'test_hatasi', 'test_kosusu', 'toplu_aktarim', 'ozel_arac_onayi', 'uyum_gorevi'].map((x) => [x, 'DST-5']),
+  ...['kilit_rol_talebi', 'rol_tanimi_talebi', 'yetki_matrisi_talebi', 'yetki_yenileme'].map((x) => [x, 'ERS-2']),
+  ...['bt_varligi', 'varlik', 'varlik_hareketi', 'varlik_sayim', 'sarf_hareket', 'tedarik_dagitim'].map((x) => [x, 'MAL-10']),
+  ['bolge_katsayisi_talebi', 'TIC-10'], ['onay_yetkisi', 'ERS-2'], ['ag_gelistirme_onerisi', 'ILS-5'], ['ikinci_kaynak_plani', 'ILS-5'], ['muadil_gozden_gecirme', 'OPS-5'],
+]);
 /** Tanım ve yapılandırma tabloları: kişiye bağ yalnız düzenleyen/onaylayan izidir; kayıt yürürlükte kaldıkça tutulur, saklama süresine tabi değildir. */
 const TANIM = new Set(['akademi_ders', 'api_surumu', 'alternatif_form_blogu', 'arayuz_metni', 'baglama_noktasi', 'belge_turu_kurali', 'brans_kodu', 'doviz_kuru', 'durum_sozlugu', 'duyuru', 'faiz_orani', 'form_katalogu', 'gorev_turu_esigi', 'gosterge_hedefi',
   'gozden_gecirme_sorusu', 'hukuki_metin', 'islem_es_anlami', 'kalite_kurali', 'karne_parametresi', 'kartela_surumu', 'katalog_ad_farki', 'kayit_kodu', 'kisisel_veri_envanteri', 'kontrol_listesi_maddesi', 'marka_model_aktarimi', 'modul_sahipligi',
@@ -49,7 +62,7 @@ export async function saklamaKapsami(db: Pool): Promise<Kapsam[]> {
   return r.map(({ tablo, sutunlar }): Kapsam => {
     if (BELGE.has(tablo)) return { tablo, grup: null, dayanak: 'Belge Türüne Göre' };
     if (TANIM.has(tablo)) return { tablo, grup: null, dayanak: 'Tanım Verisi' };
-    if (ACIK[tablo]) return { tablo, grup: ACIK[tablo]!, dayanak: 'Açık Eşleme' };
+    if (ACIK[tablo] || KURUMSAL[tablo]) return { tablo, grup: ACIK[tablo] ?? KURUMSAL[tablo]!, dayanak: 'Açık Eşleme' };
     const o = ORUNTU.find(([re]) => re.test(tablo)); if (o) return { tablo, grup: o[1], dayanak: 'Ad Örüntüsü' };
     if (sutunlar.some((s) => ['dosya_ref', 'is_emri_ref', 'yat_ref'].includes(s))) return { tablo, grup: 'OPS-5', dayanak: 'Dosyaya Bağlı' };
     if (sutunlar.some((s) => ['kurulus_ref', 'kurum_ref'].includes(s))) return { tablo, grup: 'ILS-5', dayanak: 'Kuruluşa Bağlı' };

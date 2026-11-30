@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
@@ -131,7 +131,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.degerlendirme?.trim() || !SONUC.includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Değerlendirme ve sonuç zorunludur.' });
     const r = await b.db.query(`UPDATE sosyal_medya_kaydi SET degerlendirme = $2, sonuc = $3, degerlendiren_ref = $4, degerlendirme_zamani = now() WHERE kimlik = $1 AND degerlendirme_zamani IS NULL`, [id, g.degerlendirme.trim(), g.sonuc, o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Kayıt değerlendirilmiştir veya bulunamadı.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [DEG, id]);
+    await kartKapat(b.db, DEG, id);
     if (g.sonuc === 'Sözcüye İletildi') await bildir(b.db, { olay: `sosyal-sozcu:${id}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'CEO')), baslik: 'Sosyal Medya Paylaşımı Sözcü Değerlendirmesinde', ozet: g.degerlendirme.trim().slice(0, 120), oncelik: 'Yüksek' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sosyal Medya Değerlendirmesi', nesneTuru: 'Sosyal Medya Kaydı', nesneKimligi: id, yeni: { sonuc: g.sonuc }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

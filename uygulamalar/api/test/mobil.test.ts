@@ -54,6 +54,11 @@ describe('konum izni (YG-500)', () => {
     expect((await o.ist('POST', '/api/mobil/saha-konum', c, P)).json().hata).toContain('izni');
     expect((await o.ist('POST', '/api/mobil/izin', c, { tur: 'Konum' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/mobil/izin', c, { tur: 'Konum', aydinlatmaGosterildi: true })).statusCode).toBe(200);
+    // MB-2: aydınlatma metni onaylı kütüphaneden gelir; verilen izinde gösterilen metnin kodu ve sürümü saklanır.
+    const iz = (await o.ist('GET', '/api/mobil/izin', c)).json().izinler as { tur: string; verildi: boolean; aydinlatma: { kod: string; metin: string } | null }[];
+    expect(iz.find((x) => x.tur === 'Konum')).toMatchObject({ verildi: true, aydinlatma: { kod: 'AYD-KONUM' } }); expect(iz.find((x) => x.tur === 'Kamera')!.aydinlatma!.metin).toContain('Fotoğraf Çek');
+    expect((await o.sup.query(`SELECT metin_surumu FROM mobil_izin WHERE tur = 'Konum' ORDER BY zaman DESC LIMIT 1`)).rows[0].metin_surumu).toMatch(/^AYD-KONUM /);
+    expect((await o.ist('GET', '/api/mobil/izin?dil=en', c)).json().izinler[0].aydinlatma.metin).toContain('Take Photo');
     await o.sup.query(`INSERT INTO saha_konum_kaydi (kullanici_ref, dosya_ref, enlem, boylam) VALUES ($1,$2,1,1)`, [o.K.ds, d.kimlik]); // mesai kuralı guvenlik.test.ts içinde
     await o.sup.query(`INSERT INTO saha_konum_kaydi (kullanici_ref, dosya_ref, enlem, boylam, zaman) VALUES ($1,$2,1,1, now() - interval '366 days')`, [o.K.ds, d.kimlik]);
     expect(await konumTemizle(o.db)).toBe(1);

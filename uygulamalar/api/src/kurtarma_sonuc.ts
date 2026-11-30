@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { belgeUret } from './belge_uret.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -75,7 +75,7 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const r = await c.query(`UPDATE kurtarma_sonuc SET durum = $2, iade_gerekcesi = $3, kontrol_eden_ref = $4, kontrol_zamani = now() WHERE operasyon_ref = $1 AND durum = 'Kontrolde' RETURNING operasyon_ref`, [id, g.karar === 'Onayla' ? 'Onaylandı' : 'İade', g.gerekce?.trim() || null, o.kullanici]);
       if (!r.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu tutanak kontrol aşamasında değildir.' }); }
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KART, id]);
+      await kartKapat(c, KART, id);
       if (g.karar === 'Onayla') await belgeUret(c, { tur: 'Kurtarma Sonuç Tutanağı', nesne: id, dosya: k.dosya_ref });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurtarma Sonuç Kontrolü', nesneTuru: 'Kurtarma', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

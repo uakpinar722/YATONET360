@@ -112,19 +112,20 @@ describe('firma karnesi (YG-351, YG-789–795)', () => {
     expect((await o.sup.query(`SELECT neden FROM performans_olay_gecmisi WHERE olay_ref = $1`, [id])).rows[0].neden).toContain('itirazı');
   });
   it('parametre: T&O önerir, GMY ve CEO onaylar, ertesi gün yürürlüğe girer; eski kayıt sürümünü korur', async () => {
-    const m = (await o.ist('GET', '/api/karne-parametre', await o.gir('tod'))).json(); expect(m.yururlukte.surum).toBe(1);
+    const m = (await o.ist('GET', '/api/karne-parametre', await o.gir('tod'))).json(); const ilk = m.yururlukte.surum as number; expect(ilk).toBe(2); // KS-1 (0537): Koşullu Kabul 80 sürümü
+    expect(m.yururlukte.deger.kosullu_kabul).toBe(80);
     expect((await o.ist('GET', '/api/karne-parametre', await o.gir('ds'))).statusCode).toBe(404);
     const yeni = { ...m.yururlukte.deger, minoer: 7 };
     expect((await o.ist('POST', '/api/karne-parametre', await o.gir('ds'), { deger: yeni, gerekce: 'G' })).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/karne-parametre', await o.gir('tod'), { deger: { ...yeni, minoer: -1 }, gerekce: 'G' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/karne-parametre', await o.gir('tod'), { deger: { ...yeni, sahte: 1 }, gerekce: 'G' })).statusCode).toBe(400);
-    const r = await o.ist('POST', '/api/karne-parametre', await o.gir('tod'), { deger: yeni, gerekce: 'Deneyim' }); expect(r.json().surum, r.body).toBe(2);
+    const r = await o.ist('POST', '/api/karne-parametre', await o.gir('tod'), { deger: yeni, gerekce: 'Deneyim' }); expect(r.json().surum, r.body).toBe(ilk + 1);
     expect((await o.ist('POST', '/api/karne-parametre', await o.gir('tod'), { deger: yeni, gerekce: 'Yine' })).statusCode).toBe(409);
-    const k = await o.kart('Karne Parametresi', '2'); await o.karar(k.kimlik, 'gmy', 'Onaya Gönder');
-    expect((await o.sup.query(`SELECT durum FROM karne_parametresi WHERE surum = 2`)).rows[0].durum).toBe('Onayda');
+    const k = await o.kart('Karne Parametresi', String(ilk + 1)); await o.karar(k.kimlik, 'gmy', 'Onaya Gönder');
+    expect((await o.sup.query(`SELECT durum FROM karne_parametresi WHERE surum = $1`, [ilk + 1])).rows[0].durum).toBe('Onayda');
     const cc = await ceoGir(); expect((await o.ist('POST', `/api/is/${k.kimlik}/karar`, cc, { karar: 'Onayla' })).statusCode).toBe(200);
-    const s = (await o.sup.query(`SELECT durum, yururluk_baslangic > current_date AS ileri FROM karne_parametresi WHERE surum = 2`)).rows[0]; expect(s).toMatchObject({ durum: 'Yürürlükte', ileri: true });
-    expect((await o.ist('GET', '/api/karne-parametre', await o.gir('tod'))).json().yururlukte.surum).toBe(1);
+    const s = (await o.sup.query(`SELECT durum, yururluk_baslangic > current_date AS ileri FROM karne_parametresi WHERE surum = $1`, [ilk + 1])).rows[0]; expect(s).toMatchObject({ durum: 'Yürürlükte', ileri: true });
+    expect((await o.ist('GET', '/api/karne-parametre', await o.gir('tod'))).json().yururlukte.surum).toBe(ilk);
   });
 });
 

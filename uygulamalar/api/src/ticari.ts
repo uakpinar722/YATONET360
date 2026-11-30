@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, onayMakami } from './makam.js';
@@ -715,9 +715,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const nesne = g.fatura ?? g.odemeTalebi!; const kalanEur = Number((sonuc as { kalan?: number }).kalan ?? 0);
     if (kalanEur > 0) {
       const d = (await b.db.query(`SELECT d.dosya_no FROM dosya d WHERE d.kimlik = (SELECT dosya_ref FROM musteri_faturasi WHERE kimlik::text = $1 UNION ALL SELECT dosya_ref FROM odeme_talebi WHERE kimlik::text = $1 LIMIT 1)`, [nesne])).rows[0];
-      await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Eksik Tahsilatı İste' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [nesne]);
+      await kartKapat(b.db, 'Eksik Tahsilatı İste', nesne);
       await kartAc(b.db, { tur: 'Eksik Tahsilatı İste', kategori: 'gorev', baslik: `${d?.dosya_no ?? ''} · Eksik Tahsilatı İste`, ozet: `Ödeme eksik geldi; kalan ${tutar(kalanEur)} EUR müşteriden ayrıca istenmelidir.`, sahipKullanici: o.kullanici, nesneTuru: g.fatura ? 'Fatura' : 'Ödeme Talebi', nesneKimligi: nesne });
-    } else await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Eksik Tahsilatı İste' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [nesne]);
+    } else await kartKapat(b.db, 'Eksik Tahsilatı İste', nesne);
     return sonuc;
   });
 

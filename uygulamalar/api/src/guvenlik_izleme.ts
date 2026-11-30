@@ -6,7 +6,7 @@ import { izYaz } from './denetim.js';
 import { kayitDondur } from './kvkk.js';
 import { hizmetAnahtariIptal } from './surum_hizmet.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
@@ -78,7 +78,7 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
     const a = ADIM[g.adim ?? '']; if (!a || (g.adim === 'Kapanış' && !g.not?.trim())) return y.code(400).send({ hata: 'Adım geçersizdir; kapanışta not zorunludur.' });
     const r = await b.db.query(`UPDATE guvenlik_alarmi SET durum = $2, ${a.alan} = coalesce(${a.alan}, now()), kapanis_notu = coalesce($3, kapanis_notu) WHERE kimlik = $1 AND durum <> 'Kapalı' RETURNING kimlik`, [id, a.durum, g.not?.trim() || null]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Alarm kapanmıştır.' });
-    if (g.adim === 'Kapanış') await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Güvenlik Alarmı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    if (g.adim === 'Kapanış') await kartKapat(b.db, 'Güvenlik Alarmı', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Güvenlik Alarmı ${g.adim}`, nesneTuru: 'Güvenlik Alarmı', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -84,7 +84,7 @@ export function sigortaPanelYollari(s: FastifyInstance, b: Baglam) {
       if (!(await rolde(o.kullanici, [HUD]))) return yok(y);
       if (!g.metin?.trim()) return y.code(400).send({ hata: 'Görüşünüzü yazınız.' });
       await b.db.query(`UPDATE sigorta_denetim_talebi SET hukuk_gorusu = $2, durum = 'Açık' WHERE kimlik = $1`, [id, g.metin.trim()]);
-      await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Sigorta Denetim Hukuk Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(b.db, 'Sigorta Denetim Hukuk Görüşü', id);
       await bildir(b.db, { olay: `sigorta-denetim-gorus:${id}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, SKGD)), baslik: `${t.tam_unvan} · Denetim Talebi: Hukuk ve Uyum Görüşü Geldi`, ozet: g.metin.trim().slice(0, 200) });
     } else if (g.islem === 'Yanıtı Gönder') {
       if (!(await rolde(o.kullanici, [SKGD]))) return yok(y);
@@ -112,7 +112,7 @@ export function sigortaPanelYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolde(o.kullanici, [SKGD]))) return yok(y);
     const r = (await b.db.query(`UPDATE kurumsal_itibar_riski SET durum = 'CEO''ya İletildi', iletim_notu = $2, ileten_ref = $3, iletim_zamani = now() WHERE kimlik = $1 AND durum = 'Açık' RETURNING konu`, [id, not?.trim() || null, o.kullanici])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Kayıt iletilmiştir veya bulunamadı.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Kurumsal İtibar Riski' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Kurumsal İtibar Riski', id);
     await bildir(b.db, { olay: `itibar-ceo:${id}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'CEO')), baslik: 'Kurumsal İtibar Riski · Müşteri Uyuşmazlığı', ozet: `${r.konu}${not?.trim() ? ` · ${not.trim()}` : ''}`.slice(0, 300), oncelik: 'Kritik', acil: true, sms: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: "İtibar Riski CEO'ya İletildi", nesneTuru: 'Kurumsal İtibar Riski', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

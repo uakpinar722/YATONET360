@@ -1,4 +1,5 @@
 import { YatEkipmani, type Ekipman } from './YatEkipmani';
+import { IzinKapisi, SahaKonumu } from './Izinler';
 import { HasarBolgesi } from './HasarBolgesi';
 import { Olcum } from './Olcum';
 import { IsEmriSec, UretenSec } from './IsEmriBag';
@@ -89,7 +90,8 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
       <div className="bolum">{kapsam === 'tum' ? 'Tüm Dosyalar' : 'Dosyalarım'}</div>
       {tumu && <div className="dugmeler"><button className={kapsam === 'tum' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('tum')}>Tümü</button><button className={kapsam === 'benim' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('benim')}>Dosyalarım</button></div>}
       <label htmlFor="dl-ara">Dosya Ara (Dosya No veya Yat Adı)</label><input id="dl-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
-      {dosyalar.length === 0 ? <div className="ozet bos">Dosya bulunmamaktadır.</div> : (
+      {dosyalar.length === 0 ? <div className="ozet bos">Dosya bulunmamaktadır.{/* YG-1401: boş ekranda ilk adım */}
+        <div className="ilk-adim">İlk adım: {ihbarci ? 'yukarıdaki "Yeni İhbar" düğmesiyle ihbarı kaydederek dosyayı başlatınız.' : ara ? 'aramayı temizleyerek tüm dosyalarınızı görebilirsiniz.' : 'size bir dosya atandığında burada listelenir ve Bugün sayfanıza bildirim düşer.'}</div></div> : (
         <div className="tablo"><table className="kartli"><thead><tr><th>Dosya No</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>Dosya Sorumlusu</th><th /></tr></thead>
           <tbody>{dosyaSayfasi.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={d.oncelik} /></td><td data-ad="Durum">{d.statu}{d.asama ? ` · ${d.asama}` : ''}{d.beklemede ? ` · Beklemede: ${d.beklemede}` : ''}</td><td data-ad="Dosya Sorumlusu">{d.dosya_sorumlusu ?? '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setDosyaId(d.kimlik)}>Aç</button></td></tr>)}</tbody>
         </table>{dosyaGezgini}</div>
@@ -532,10 +534,11 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
         {gKalem.startsWith('Bölge') && <><label htmlFor="gr-b">Bölge Kodu</label><input id="gr-b" value={gBolge} onChange={(e) => setGBolge(e.target.value)} /></>}
         {gKalem.includes('Yakın') && <><label htmlFor="gr-o">Ölçek Referansı</label><input id="gr-o" value={gOlcek} onChange={(e) => setGOlcek(e.target.value)} /></>}
         {/* YG-1271: saha fotoğrafı uygulama içi kamerayla çekilir; çekim zamanı sunucu saatiyle, konum cihazdan kilitlenir; galeriden yüklenen dosya kabul edilmez. */}
-        <label htmlFor="gr-c">Fotoğraf Çek</label><input id="gr-c" type="file" accept="image/*" capture="environment" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+        <IzinKapisi tur="Kamera">{/* MB-2: kamera izni aydınlatmayla istenir */}<label htmlFor="gr-c">Fotoğraf Çek</label><input id="gr-c" type="file" accept="image/*" capture="environment" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
           const gonder = (k?: GeolocationPosition) => void yap(async () => { const q = new URLSearchParams({ ad: `Saha Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Sistem', dosya: f.name || 'foto.jpg', kamera: '1', ...(k ? { enlem: String(k.coords.latitude), boylam: String(k.coords.longitude) } : {}) });
             const r = await belgeGonder(q, f); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata ?? 'Fotoğraf yüklenemedi.'); setGBelge(j.belge); return { uyari: 'Fotoğraf çekildi; kalemi seçip "Fotoğrafı Kaydet" ile kaydediniz.' }; });
-          if (navigator.geolocation) navigator.geolocation.getCurrentPosition((k) => gonder(k), () => gonder(), { timeout: 5000, maximumAge: 60000 }); else gonder(); }} />
+          if (navigator.geolocation) navigator.geolocation.getCurrentPosition((k) => gonder(k), () => gonder(), { timeout: 5000, maximumAge: 60000 }); else gonder(); }} /></IzinKapisi>
+        <SahaKonumu dosya={id} />
         <label htmlFor="gr-f">Yüklenmiş Fotoğraf</label><select id="gr-f" value={gBelge} onChange={(e) => setGBelge(e.target.value)}><option value="">Seçiniz</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select>
         {isKalemleri.length > 0 && <><label htmlFor="gr-i">İş Kalemi</label><select id="gr-i" value={gIs} onChange={(e) => setGIs(e.target.value)}><option value="">Bağlama</option>{isKalemleri.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.teklif_no} · {x.sira_no}. {x.aciklama}</option>)}</select></>}
         <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, belge: gBelge, bolge: gBolge || undefined, olcek: gOlcek || undefined, isKalemi: gIs || undefined }))}>Fotoğrafı Kaydet</button>

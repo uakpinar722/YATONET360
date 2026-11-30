@@ -1,0 +1,77 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ortamKur, type Ortam } from './yardimci.js';
+
+// CEO 30.11.2026 kararları: YAP-2 (onay yetkisi kullanıcı niteliği), TN-29 (bilgi sınıfı politikası), YG-099 (gümrük müşaviri talimatı), TN-27 (teknik ret / ticari kayıp), KS-1.
+const KADRO = { cg: 'CEO', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', ds: 'Dosya Sorumlusu', bim: 'Bilgi İşlem Müdürü', opm: 'Operasyon Müdürü', oy: 'Operasyon Yöneticisi', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+let o: Ortam;
+beforeAll(async () => { o = await ortamKur('yatonet360_test_karar_1130', KADRO); });
+afterAll(async () => { await o.kapat(); });
+
+describe('YAP-2: onay makamı kullanıcı niteliği (YG-164)', () => {
+  it('limit kişi kaydından okunur; kayıt yoksa rol parametresi; yalnız CEO gerekçeyle tanımlar', async () => {
+    const { sonMakam } = await import('../src/teklif.js');
+    expect(await sonMakam(o.db, 6000)).toBe('Genel Müdür Yardımcısı'); // TİD parametresi 5.000,00 EUR
+    const tid = await o.gir('tid'); const ceo = await o.gir('cg');
+    const kendi = (await o.ist('GET', '/api/onay-yetkisi', tid)).json(); expect(kendi.duzenler).toBe(false);
+    expect(kendi.satirlar[0].nitelik.find((n: { rol: string }) => n.rol === 'Ticari İşler Direktörü')).toMatchObject({ limitEur: 5000, kaynak: 'Rol Parametresi' });
+    expect((await o.ist('POST', '/api/onay-yetkisi', tid, { kullanici: o.K.tid, rol: 'Ticari İşler Direktörü', limitEur: 7000, gerekce: 'Görev dağılımı kararı gereği' })).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/onay-yetkisi', ceo, { kullanici: o.K.tid, rol: 'Ticari İşler Direktörü', limitEur: 7000 })).statusCode).toBe(400);
+    expect((await o.ist('POST', '/api/onay-yetkisi', ceo, { kullanici: o.K.ds, rol: 'Ticari İşler Direktörü', limitEur: 7000, gerekce: 'Görev dağılımı kararı gereği' })).statusCode).toBe(400);
+    expect((await o.ist('POST', '/api/onay-yetkisi', ceo, { kullanici: o.K.tid, rol: 'Ticari İşler Direktörü', limitEur: 999999, gerekce: 'Görev dağılımı kararı gereği' })).json().hata).toContain('aşamaz');
+    expect((await o.ist('POST', '/api/onay-yetkisi', ceo, { kullanici: o.K.tid, rol: 'Ticari İşler Direktörü', limitEur: 7000, gerekce: 'Yetki devri kararı' })).statusCode).toBe(200);
+    expect(await sonMakam(o.db, 6000)).toBe('Ticari İşler Direktörü');
+    expect((await o.ist('POST', '/api/onay-yetkisi', ceo, { kullanici: o.K.tid, rol: 'Ticari İşler Direktörü', limitEur: 5500, gerekce: 'Yeniden düzenleme' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT durum, count(*)::int n FROM onay_yetkisi WHERE kullanici_ref = $1 GROUP BY durum ORDER BY durum`, [o.K.tid])).rows).toEqual([{ durum: 'Geçmiş', n: 1 }, { durum: 'Yürürlükte', n: 1 }]);
+    expect(await sonMakam(o.db, 6000)).toBe('Genel Müdür Yardımcısı');
+    const ceoGor = (await o.ist('GET', '/api/onay-yetkisi', ceo)).json(); expect(ceoGor.duzenler).toBe(true);
+    expect(ceoGor.makamlar.find((m: { rol: string }) => m.rol === 'CEO').limitEur).toBeNull();
+    const dsN = (await o.ist('GET', '/api/onay-yetkisi', await o.gir('ds'))).json().satirlar[0].nitelik[0]; expect(dsN.kaynak).toBe('Parasal Yetki Yok');
+  });
+});
+
+describe('TN-29: bilgi sınıfı politikası (YG-1176)', () => {
+  it('dört sınıfın davranışı tek tablodan; kayıt türleri sınıflanır; Kritik bağlantıyla paylaşılmaz', async () => {
+    const { paylasimHatasi, kayitSinifi } = await import('../src/bilgi_sinifi.js');
+    expect(paylasimHatasi('Kritik', 1, 'Görüntüle')).toContain('Kritik');
+    expect(paylasimHatasi('Gizli', 31, 'İndir')).toContain('30 gün'); expect(paylasimHatasi('Gizli', 7, 'İndir')).toBeNull();
+    expect(kayitSinifi('veri_ihlali', 'IHL-10', 'Açık Eşleme')).toBe('Kritik'); expect(kayitSinifi('dosya', 'OPS-5', 'Açık Eşleme')).toBe('Gizli'); expect(kayitSinifi('resmi_tatil', null, 'Tanım Verisi')).toBe('Kurumsal');
+    expect((await o.ist('GET', '/api/bilgi-sinifi/politika')).statusCode).toBeGreaterThanOrEqual(400);
+    const r = (await o.ist('GET', '/api/bilgi-sinifi/politika', await o.gir('bim'))).json();
+    expect(r.politika.map((p: { sinif: string }) => p.sinif)).toEqual(['Kamuya Açık', 'Kurumsal', 'Gizli', 'Kritik']);
+    expect(r.politika.find((p: { sinif: string }) => p.sinif === 'Kritik').sifreleme).toContain('AES-256-GCM');
+    expect(r.sayim['Kamuya Açık']).toBe(0); expect(r.sayim.Gizli).toBeGreaterThan(0); expect(r.kayitlar.some((k: { sinif: string }) => k.sinif === 'Kritik')).toBe(true);
+  });
+});
+
+describe('YG-099: gümrük müşaviri talimatı (BLD-109)', () => {
+  it('yalnız yabancı bayrakta; önizleme dosyadan doldurulur; gönderim kaydı tutulur ve görev kapanır', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const ds = await o.gir('ds');
+    const yt = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
+    await o.sup.query(`UPDATE yat SET bayrak = 'Türkiye' WHERE kimlik = $1`, [yt]);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri/onizleme`, ds, {})).statusCode).toBe(409);
+    await o.sup.query(`UPDATE yat SET bayrak = 'Malta', yabanci_yat_belge_gecerlilik = '2099-01-01', turkiye_kalis_bitis = '2030-06-30' WHERE kimlik = $1`, [yt]);
+    const on = (await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri/onizleme`, ds, { ad: 'Müşavir Deneme' })).json().metin as string;
+    expect(on).toContain('Malta'); expect(on).toContain('Yabancı Yat Belgesi'); expect(on).toContain('30.06.2030'); expect(on).toContain(d.dosyaNo); expect(on).not.toMatch(/\[[^\]]+\]/);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri/onizleme`, ds, { dil: 'en' })).json().metin).toContain('customs brokerage');
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri`, ds, { ad: 'Müşavir Deneme' })).statusCode).toBe(400);
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, durum, nesne_turu, nesne_kimligi) VALUES ('Gümrük Müşaviri Görevlendirme', 'gorev', 'Deneme', 'Bekliyor', 'Dosya', $1)`, [d.kimlik]).catch(() => undefined);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri`, ds, { ad: 'Müşavir Deneme', eposta: 'musavir@ornek.com' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld109:${r.json().kimlik}%`])).rows[0].n).toBeGreaterThan(0);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/gumruk-musaviri`, ds)).json()[0]).toMatchObject({ musavir_adi: 'Müşavir Deneme', eposta: 'musavir@ornek.com' });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Gümrük Müşaviri Görevlendirme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d.kimlik])).rows[0].n).toBe(0);
+  });
+});
+
+describe('TN-27 ve KS-1', () => {
+  it('teknik ret ve ticari kayıp ayrı sayılır; ücret bandı toplantısı tutarsız gösterilir', async () => {
+    const d = await o.dosyaAc();
+    const ekle = (muhatap: string, karar: string | null, statu: string) => o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, hazirlayan_ref, statu, gonderim_zamani, karar, karar_zamani, onay_limit_tutari_eur) VALUES ($1,$2,$3,20,$4,$5,'2026-10-02',$6,'2026-10-10',1000)`, [`T-TN27-${Math.random()}`, d.kimlik, muhatap, o.K.ds, statu, karar]);
+    await ekle('Sigorta Şirketi', 'Ret', 'Karar'); await ekle('Sigorta Şirketi', 'Kısmi Onay', 'Karar'); await ekle('Yat Sahibi', 'Ret', 'Karar'); await ekle('Kurumsal Müşteri', null, 'Süresi Doldu');
+    const v = (await o.ist('GET', '/api/ticari/gostergeler?donem=2026-10', await o.gir('tid'))).json();
+    expect(v.teknikRet).toEqual({ adet: 1, kismiOnay: 1, tutarEur: 1000 }); expect(v.ticariKayip).toEqual({ adet: 2, tutarEur: 2000 });
+    expect(Object.keys(v.ucretBandi)).toEqual(['sonGozdenGecirme', 'bantSayisi', 'buYilYapildi', 'durum']); expect(JSON.stringify(v.ucretBandi)).not.toMatch(/alt_tl|ust_tl/);
+  });
+  it('KS-1: yürürlükteki karne parametresinde Koşullu Kabul 80', async () => {
+    expect((await o.sup.query(`SELECT deger->>'kosullu_kabul' k FROM karne_parametresi WHERE durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`)).rows[0].k).toBe('80');
+  });
+});

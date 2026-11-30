@@ -11,6 +11,8 @@ type Gosterge = {
   sigortaTahsilat: { tahsilEur: number; tahsilatAdedi: number; ortalamaGun: number | null; acikEur: number; vadeyiGecen: number; vadeGun: number };
   mutabakat: { toplam: number; gonderilen: number; geciken: number };
   teklifKaybi: { reddedilen: number; suresiDolan: number };
+  teknikRet: { adet: number; kismiOnay: number; tutarEur: number }; ticariKayip: { adet: number; tutarEur: number }; // TN-27
+  ucretBandi: { sonGozdenGecirme: string | null; bantSayisi: number; buYilYapildi: boolean; durum: string };
   maliSonuc: { kesim: string; faturalanmamisIs: number; tahsilEdilmemis: number; firmayaOdenmemis: number };
 };
 type Kapanis = { donem: string; hedef: number; uyari: number; bekleyen: { kimlik: string; dosyaNo: string; isGunu: number; durum: string }[]; kapanan: { adet: number; ortalamaIsGunu: number | null } };
@@ -32,6 +34,9 @@ export function GostergelerButce() {
       <div className="bolum">Teklif Dönüşümü</div>
       <Satir et="Dönem Dönüşümü" deger={`${yuzde(v.teklif.oran)} · Gönderilen ${v.teklif.gonderilen}, onaylanan ${v.teklif.onaylanan} · Üç aylık ortalama ${yuzde(v.teklif.ucAylik)} · Hedef %${v.teklif.hedef}`} uyari={v.teklif.uyari ? '%60 Altı' : null} />
       <Satir et="Reddedilen ve Süresi Dolan Teklifler" deger={`Reddedilen ${v.teklifKaybi.reddedilen} · Süresi dolan ${v.teklifKaybi.suresiDolan}`} />
+      <Satir et="Teknik Ret (Sigorta Onaylamadı)" deger={`${v.teknikRet.adet} teklif · ${eur(v.teknikRet.tutarEur)} · Kısmi onay ${v.teknikRet.kismiOnay}`} />
+      <Satir et="Ticari Kayıp (Müşteri Reddi veya Süre Dolumu)" deger={`${v.ticariKayip.adet} teklif · ${eur(v.ticariKayip.tutarEur)}`} />
+      <Satir et="Ücret Bandı Toplantısı" deger={`${v.ucretBandi.durum}${v.ucretBandi.sonGozdenGecirme ? ` · Son gözden geçirme ${new Date(v.ucretBandi.sonGozdenGecirme).toLocaleDateString('tr-TR')}` : ''}`} />
       <div className="bolum">Bütçe · {v.butce.yil}{v.butce.durum ? ` · ${v.butce.durum}` : ''}</div>
       {v.butce.satir.length === 0 ? <Bos m="Bu yıl için bütçe kaydı bulunmamaktadır." /> : <div className="tablo"><table className="kartli"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Oran</th></tr></thead>
         <tbody>{v.butce.satir.map((x) => <tr key={x.birim} className={x.asim ? 'hata' : undefined}><td data-ad="Birim">{x.birim}{x.asim ? ' · %10 Aşım' : ''}</td><td data-ad="Yıllık Bütçe">{eur(x.butce)}</td><td data-ad="Dönem Bütçesi">{eur(x.donemButcesi)}</td><td data-ad="Gerçekleşen">{eur(x.gerceklesen)}</td><td data-ad="Oran">{yuzde(x.oran)}</td></tr>)}</tbody></table></div>}

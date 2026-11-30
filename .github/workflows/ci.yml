@@ -41,8 +41,10 @@ jobs:
       - run: npm ci
       - name: Geçici gizli değerler (yalnız bu çalışma için üretilir)
         run: |
-          echo "YATONET_DB_PAROLA=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-          echo "YATONET_SIFRELEME_ANAHTARI=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          P=$(openssl rand -hex 16); A=$(openssl rand -hex 32)
+          echo "::add-mask::$P"; echo "::add-mask::$A"
+          echo "YATONET_DB_PAROLA=$P" >> "$GITHUB_ENV"
+          echo "YATONET_SIFRELEME_ANAHTARI=$A" >> "$GITHUB_ENV"
       - run: npm run kurulum
       - run: npm test
   yayin:

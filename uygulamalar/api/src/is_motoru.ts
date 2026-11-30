@@ -26,6 +26,14 @@ export interface KartGirdisi {
 export { rolSahipleri };
 
 /** Modüllerin ortak giriş noktası (YG-1143): iş kartı açar ve sıradaki makama bildirir. */
+/**
+ * YG-1143, YAP-1 (modül arayüzü v1): bekleyen iş kartını kapatma görev motorunun işlevidir; diğer modüller is_karti tablosuna doğrudan yazmaz.
+ * Aynı tür ve nesnedeki bekleyen bütün kartlar Tamamlandı olur; kapanan kart sayısı döner.
+ */
+export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string): Promise<number> {
+  return (await db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne])).rowCount ?? 0;
+}
+
 export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<string> {
   const kategori = g.kategori ?? (g.zincir?.length ? 'onay' : 'islem');
   const ilkZincir = g.zincir ?? [];

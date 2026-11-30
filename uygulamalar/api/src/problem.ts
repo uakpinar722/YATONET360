@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
@@ -56,7 +56,7 @@ export function problemYollari(s: FastifyInstance, b: Baglam) {
     if (!g.kokNeden?.trim() || !g.cozum?.trim()) return y.code(400).send({ hata: 'Kök neden ve kalıcı çözüm zorunludur.' });
     const r = await b.db.query(`UPDATE problem_kaydi SET durum = 'Kapalı', kok_neden = $2, kalici_cozum = $3, kapanis_zamani = now() WHERE kimlik = $1 AND durum = 'Açık'`, [id, g.kokNeden.trim(), g.cozum.trim()]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu kayıt kapanmıştır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Problem Kaydı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Problem Kaydı', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Problem Kapatıldı', nesneTuru: 'Problem', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -92,7 +92,7 @@ export function problemYollari(s: FastifyInstance, b: Baglam) {
     if (k.sorumlu_ref === o.kullanici) return y.code(403).send({ hata: 'Doğrulamanın bağımsız olması için kapanışı düzeltmeyi yapan dışında bir kişinin yapmasını rica ederiz.' });
     const r = await b.db.query(`UPDATE sistem_bulgusu SET durum = 'Kapalı', dogrulama_kaniti = $2, dogrulayan_ref = $3, kapanis_zamani = now() WHERE kimlik = $1 AND durum IN ('Açık', 'İstisna')`, [id, g.dogrulama.trim(), o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu kayıt kapanmıştır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Sistem Bulgusu' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Sistem Bulgusu', id);
     return { tamam: true };
   });
 }

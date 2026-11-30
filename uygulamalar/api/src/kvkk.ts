@@ -5,7 +5,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -254,7 +254,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.zaman) return y.code(400).send({ hata: 'Bildirim zamanını girmenizi rica ederiz.' });
     if (new Date(g.zaman).getTime() > new Date(v.ogrenme_zamani).getTime() + KURUL_SAAT * SAAT && !g.gecikme?.trim()) return y.code(409).send({ hata: '72 saat aşıldı; gecikme gerekçesi zorunludur.' });
     await b.db.query(`UPDATE veri_ihlali SET kurul_bildirim_zamani = $2, gecikme_gerekcesi = $3, bildirim_karari = 'Bildirilecek', bildirim_karari_veren_ref = $4 WHERE kimlik = $1`, [v.kimlik, g.zaman, g.gecikme?.trim() || null, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Veri İhlali Şüphesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [v.kimlik]);
+    await kartKapat(b.db, 'Veri İhlali Şüphesi', v.kimlik);
     return { tamam: true };
   });
   s.post('/veri-ihlali/:id/ilgili-kisi-bildirimi', oturumlu, async (i, y) => {
@@ -273,7 +273,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     if (!v.bildirim_karari) return y.code(409).send({ hata: 'Bildirim kararı bekleniyor.' });
     if (v.bildirim_karari === 'Bildirilecek' && !v.kurul_bildirim_zamani) return y.code(409).send({ hata: 'Kurul bildirimi bekleniyor.' });
     await b.db.query(`UPDATE veri_ihlali SET kok_neden_faaliyet = $2, kapanis_kaniti_ref = $3, kapanis_zamani = now(), durum = 'Kapalı' WHERE kimlik = $1`, [v.kimlik, g.kokNeden.trim(), g.kanit]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Veri İhlali Şüphesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [v.kimlik]);
+    await kartKapat(b.db, 'Veri İhlali Şüphesi', v.kimlik);
     return { tamam: true };
   });
 
@@ -329,7 +329,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     if (!['Kabul', 'Kısmi Kabul', 'Ret'].includes(g.karar ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar ve gerekçe zorunludur.' });
     if (a.durum !== 'İncelemede') return y.code(409).send({ hata: 'Karar onaya gönderilmiştir.' });
     await b.db.query(`UPDATE ilgili_kisi_basvurusu SET karar = $2, karar_gerekcesi = $3, durum = 'Onayda' WHERE kimlik = $1`, [a.kimlik, g.karar, g.gerekce.trim()]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'KVKK Karar Taslağı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [String(a.kimlik)]); // YG-1695
+    await kartKapat(b.db, 'KVKK Karar Taslağı', String(a.kimlik)); // YG-1695
     await kartAc(b.db, { tur: 'KVKK Başvuru Kararı', baslik: `${a.basvuru_no} · ${g.karar}`, ozet: `Son yanıt: ${a.son_yanit_tarihi.toISOString?.().slice(0, 10) ?? a.son_yanit_tarihi}`, oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, HUD)], nesneTuru: 'KVKK Başvurusu', nesneKimligi: a.kimlik });
     return { durum: 'Onayda' };
   });

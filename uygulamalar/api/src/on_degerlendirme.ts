@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { belgeUret } from './belge_uret.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
@@ -58,7 +58,7 @@ export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`INSERT INTO beklemede_isareti (dosya_ref, kayit_turu, kayit_referansi, neden, sorumlu_ref, hedef_tarih, durum_mesaji, sayac_durur, olusturan_ref) VALUES ($1,'Ön Değerlendirme',$2,$3,$4,$5,$6,$7,$8)`, [id, r.kimlik, bekleme, bk.sorumlu, bk.hedefTarih, String(g.sonuc), durur, o.kullanici]);
       }
       // YG-038: yeni sürüm kalite kontrolüne gider; önceki sürümün bekleyen kontrol görevi kapanır.
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KONTROL_KARTI, id]);
+      await kartKapat(c, KONTROL_KARTI, id);
       const oy = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = $2 AND bitis_zamani IS NULL AND kullanici_ref <> $3 LIMIT 1`, [id, KONTROLCU, o.kullanici])).rows[0]?.kullanici_ref;
       if (oy) await kartAc(c, { tur: KONTROL_KARTI, kategori: 'islem', baslik: `Ön Değerlendirme Raporu Rev.${n} · Kalite Kontrolü`, ozet: 'Raporu kontrol edip Uygun veya Uygun Değil olarak işaretleyiniz.', sahipKullanici: oy, nesneTuru: 'Dosya', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ön Değerlendirme Raporu', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -79,7 +79,7 @@ export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
     if (!['Uygun', 'Uygun Değil'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Kontrol sonucunu seçiniz.' });
     if (g.sonuc === 'Uygun Değil' && !g.not?.trim()) return y.code(400).send({ hata: 'Uygun bulunmama gerekçesini yazınız.' });
     await b.db.query(`UPDATE on_degerlendirme SET kalite_kontrol_sonucu = $2, kalite_kontrol_notu = $3, kalite_kontrol_ref = $4, kalite_kontrol_zamani = now(), onayli = $5 WHERE kimlik = $1`, [r.kimlik, g.sonuc, g.not?.trim() || null, o.kullanici, g.sonuc === 'Uygun']);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KONTROL_KARTI, id]);
+    await kartKapat(b.db, KONTROL_KARTI, id);
     if (g.sonuc === 'Uygun Değil') await kartAc(b.db, { tur: 'Ön Değerlendirme Düzeltmesi', kategori: 'islem', baslik: `Ön Değerlendirme Raporu Rev.${surum} · Düzeltme`, ozet: g.not!.trim().slice(0, 300), sahipKullanici: r.hazirlayan_ref, nesneTuru: 'Dosya', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ön Değerlendirme Kalite Kontrolü', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { surum: Number(surum), sonuc: g.sonuc }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { onayli: g.sonuc === 'Uygun' };

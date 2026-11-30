@@ -68,7 +68,8 @@ describe('kişisel karne (YG-960–968)', () => {
 });
 
 describe('Dosya Sorumlusu göstergeleri ve zorluk katsayısı (YG-964, YG-965)', () => {
-  const O = { oncelik: 'A', brans: 'B', kabulSinifi: 'C', tutarBandi: 'D', erisim: 'E', gizliHasar: 'F' };
+  const O = { oncelik: 'Orta', brans: 'Orta', kabulSinifi: 'Orta', tutarBandi: 'Orta', erisim: 'Orta', gizliHasar: 'Orta' };
+  const OY = { oncelik: 'Yüksek', brans: 'Yüksek', kabulSinifi: 'Yüksek', tutarBandi: 'Yüksek', erisim: 'Yüksek', gizliHasar: 'Yüksek' };
   const dosya = async () => { const d = await o.dosyaAc({}, {}); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]); return d.kimlik as string; };
   it('katsayıyı Teknik Müdür girer; ölçütler zorunlu; gerekçeyle yalnız bir kez revize edilir', async () => {
     const d = await dosya(); const tm = await o.gir('tm'); const u = `/api/dosya/${d}/zorluk`;
@@ -81,7 +82,12 @@ describe('Dosya Sorumlusu göstergeleri ve zorluk katsayısı (YG-964, YG-965)',
     expect((await o.ist('POST', u, await o.gir('ds'), { katsayi: 1.5, olcutler: O })).statusCode).toBe(404);
     expect((await o.ist('POST', u, tm, { katsayi: 2.5, olcutler: O })).statusCode).toBe(400);
     expect((await o.ist('POST', u, tm, { katsayi: 1.5, olcutler: { ...O, erisim: '' } })).statusCode).toBe(400);
-    expect((await o.ist('POST', u, tm, { katsayi: 1.5, olcutler: O })).statusCode).toBe(200);
+    // TN-3: düzey Düşük / Orta / Yüksek; katsayı = 0,8 + 0,1 × puan; formülden farklı katsayı gerekçe ister.
+    expect((await o.ist('POST', u, tm, { katsayi: 1.4, olcutler: { ...O, erisim: 'Zor' } })).statusCode).toBe(400);
+    expect((await o.ist('POST', u, tm, { katsayi: 1.5, olcutler: O })).json().hata).toContain('1,40');
+    const on = (await o.ist('GET', u, tm)).json().oneri; expect(on.olcutler.oncelik).toBeDefined(); expect(on.olcutler.erisim).toBe('Düşük');
+    const { zorlukKatsayisi } = await import('../src/zorluk.js'); expect(zorlukKatsayisi(OY)).toBe(2); expect(zorlukKatsayisi({})).toBe(0.8); expect(on.katsayi).toBe(zorlukKatsayisi(on.olcutler));
+    expect((await o.ist('POST', u, tm, { katsayi: 1.4, olcutler: O })).statusCode).toBe(200);
     expect((await o.ist('POST', u, tm, { katsayi: 1.6, olcutler: O })).statusCode).toBe(400);
     expect((await o.ist('POST', u, tm, { katsayi: 1.6, olcutler: O, gerekce: 'Gizli hasar çıktı' })).statusCode).toBe(200);
     expect((await o.ist('POST', u, tm, { katsayi: 1.7, olcutler: O, gerekce: 'Tekrar' })).statusCode).toBe(409);
@@ -90,7 +96,7 @@ describe('Dosya Sorumlusu göstergeleri ve zorluk katsayısı (YG-964, YG-965)',
   });
   it('süre uyumu ve kayıt bütünlüğü zorluk katsayısıyla ağırlıklı ölçülür; kapsam notu görünür', async () => {
     const [a, b] = [await dosya(), await dosya()]; const tm = await o.gir('tm'); const D2 = '2026-09';
-    expect((await o.ist('POST', `/api/dosya/${a}/zorluk`, tm, { katsayi: 2, olcutler: O })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${a}/zorluk`, tm, { katsayi: 2, olcutler: OY })).statusCode).toBe(200);
     await o.sup.query(`INSERT INTO dosya_sure (dosya_ref, tur, baslangic, bitis, tamamlanma) VALUES ($1,'Keşif','2026-09-01T09:00:00Z','2026-09-02T09:00:00Z','2026-09-01T12:00:00Z'), ($2,'Keşif','2026-09-01T09:00:00Z','2026-09-02T09:00:00Z','2026-09-05T12:00:00Z')`, [a, b]);
     const r = (await o.ist('GET', `/api/personel-karne?donem=${D2}`, await o.gir('ds'))).json();
     const s = r.satirlar.find((x: { gosterge: string }) => x.gosterge === 'Süre uyumu'); expect(s).toMatchObject({ pay: 2, payda: 3, deger: 66.67, puan: 74.08 }); expect(s.kapsam).toContain('İlerleme raporu');

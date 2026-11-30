@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
@@ -392,7 +392,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!m) return y.code(400).send({ hata: 'Sonucu yazmanızı rica ederiz.' });
     const r = await b.db.query(`UPDATE disiplin_kaydi SET itiraz_sonucu = $2 WHERE kimlik = $1 AND itiraz IS NOT NULL AND itiraz_sonucu IS NULL RETURNING personel_ref`, [id, m]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Karar bekleyen itiraz bulunmamaktadır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Disiplin İtirazı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Disiplin İtirazı', id);
     await bildir(b.db, { olay: `disiplin-itiraz:${id}`, kullanicilar: [r.rows[0].personel_ref], baslik: 'Disiplin İtirazı Sonucu', ozet: 'Sonuç kaydınıza işlendi.' });
     return { tamam: true };
   });
@@ -547,7 +547,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return y.code(400).send({ hata: 'Bildirim tarihini girmenizi rica ederiz.' });
     const r = await b.db.query(`UPDATE is_kazasi SET sgk_bildirim_tarihi = $2 WHERE olay_ref = $1 AND isveren = 'LGM'`, [id, t]);
     if (!r.rowCount) return yok(y);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İş Kazası SGK Bildirimi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'İş Kazası SGK Bildirimi', id);
     return { tamam: true };
   });
   s.post('/is-kazasi/:id/belge-iste', oturumlu, async (i, y) => {
@@ -566,7 +566,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !belge || !UUID.test(belge)) return yok(y);
     const r = await b.db.query(`UPDATE is_kazasi k SET bildirim_belge = $2 FROM kurulus_kullanici u WHERE k.olay_ref = $1 AND u.kurulus_ref = k.kurulus_ref AND u.kullanici_ref = $3`, [id, belge, o.kullanici]);
     if (!r.rowCount) return yok(y);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Bildirim Belgesi Bekleniyor' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Bildirim Belgesi Bekleniyor', id);
     return { tamam: true };
   });
 

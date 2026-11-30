@@ -384,7 +384,7 @@ try {
   kontrol('kullanılmış davet çalışmaz', (await iki.getByRole('alert').textContent()).includes('geçersiz'));
   kontrol('sayfa hatası yok', hatalar.length === 0);
 } catch (e) {
-  sonuc.push('KALDI  beklenmeyen: ' + e.message.split('\n')[0]);
+  sonuc.push('KALDI  beklenmeyen: ' + e.message.split('\n').slice(0, 8).join(' | '));
 } finally {
   await tarayici.close();
   await sifirla(ep); await sifirla(epYat);

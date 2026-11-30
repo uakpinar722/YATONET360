@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kapanisKaydet } from './kapanis.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { etkinRoller, kullaniciRolleri } from './yetki.js';
@@ -345,7 +345,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`INSERT INTO periyodik_sonuc (periyodik_ref, donem_tarihi, karar, kontroller, aciklama, kosul, yeni_periyot_ay, karar_veren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [id, p.sonraki_tarih, g.karar, JSON.stringify(g.kontroller), g.aciklama.trim(), g.kosul?.trim() || null, g.karar === 'Değiştir' ? Number(g.yeniPeriyotAy) : null, o.kullanici]);
       if (g.karar === 'Askıya Al') await c.query(`UPDATE periyodik_is SET aktif = false WHERE kimlik = $1`, [id]);
       else await c.query(`UPDATE periyodik_is SET periyot_ay = coalesce($2, periyot_ay), sonraki_tarih = periyodik_sonraki(sonraki_tarih, periyot_turu, coalesce($2, periyot_ay)) WHERE kimlik = $1`, [id, g.karar === 'Değiştir' ? Number(g.yeniPeriyotAy) : null]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Periyodik Gözden Geçirme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartKapat(c, 'Periyodik Gözden Geçirme', id);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Periyodik Gözden Geçirme Sonucu', nesneTuru: 'Periyodik İş', nesneKimligi: id, yeni: { karar: g.karar, kosul: g.kosul }, gerekce: g.aciklama.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }

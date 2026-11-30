@@ -45,9 +45,11 @@ export const parametre = async (db: Db, kod: string) => Number((await db.query(`
 export const yururlukSurumu = async (db: Db) => (await db.query(`SELECT surum FROM kartela_surumu ORDER BY durum = 'Yürürlükte' DESC, surum DESC LIMIT 1`)).rows[0]?.surum as string | undefined;
 
 /** YG-173, YG-230: son onay makamı KDV hariç EUR tutara göre; aynı dosyadaki taahhütler toplamıyla (parçalama engeli). */
+/** YG-164, YAP-2: limit makamdaki kişinin onay yetkisi kaydından (yoksa rol parametresinden) okunur. */
 export async function sonMakam(db: Db, tutarEur: number): Promise<string> {
-  if (tutarEur <= await parametre(db, 'limit_tid_eur')) return 'Ticari İşler Direktörü';
-  if (tutarEur <= await parametre(db, 'limit_gmy_eur')) return 'Genel Müdür Yardımcısı';
+  const { makamLimiti } = await import('./onay_yetkisi.js');
+  if (tutarEur <= (await makamLimiti(db, 'Ticari İşler Direktörü'))!) return 'Ticari İşler Direktörü';
+  if (tutarEur <= (await makamLimiti(db, 'Genel Müdür Yardımcısı'))!) return 'Genel Müdür Yardımcısı';
   return 'CEO';
 }
 

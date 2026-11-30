@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { EK_SORGU } from './karne_olcumler.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -210,7 +210,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
         const id = (await c.query(`INSERT INTO personel_karne_donem (personel_ref, donem, rol_adi, sistem_puani, nihai_puan, durum, kapanis_zamani) VALUES ($1,$2,$3,$4,$5,'Kapalı',now()) ON CONFLICT (personel_ref, donem) DO UPDATE SET rol_adi = $3, sistem_puani = $4, nihai_puan = $5, durum = 'Kapalı', kapanis_zamani = now() RETURNING kimlik`, [p.kimlik, g.donem, rol.ad, h.sistem, nihaiPuan(h.sistem, num(v?.yonetici_puani))])).rows[0].kimlik;
         await satirYaz(c, id, h.satirlar);
       }
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KAPANIS, g.donem]);
+      await kartKapat(c, KAPANIS, g.donem!);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Karne Dönemi Kapatıldı', nesneTuru: 'Karne Dönemi', nesneKimligi: g.donem!, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kisi: kisiler.length };
@@ -269,7 +269,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE personel_karne_donem SET sistem_puani = $2, nihai_puan = $3 WHERE kimlik = $1`, [t.donem_ref, h.sistem, nihaiPuan(h.sistem, num(v.yonetici_puani))]);
         await satirYaz(c, t.donem_ref, h.satirlar);
       }
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [ITIRAZ, id]);
+      await kartKapat(c, ITIRAZ, id);
       await bildir(c, { olay: `personel-karne-itiraz:${id}`, kullanicilar: [t.itiraz_eden_ref], baslik: `Karne İtirazınız: ${g.karar}` });
       await c.query('COMMIT');
       return { durum: g.karar };

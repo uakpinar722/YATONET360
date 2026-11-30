@@ -52,7 +52,9 @@ function kalanYazi(ms: number, bitis?: Date, simdi = Date.now()): { yazi: string
 
 const ONCELIK: Record<string, string> = { Kritik: 'kirmizi', 'Yüksek': 'sari', Normal: 'gri', 'Planlı': 'gri' };
 export const Rozet = ({ s, c, y }: { s: string; c: string; y?: string }) => <em className={`rozet ${s}${y ? ` ${y}` : ''}`}>{c}</em>;
-export const Bos = ({ m }: { m: string }) => <div className="ozet bos">{m}</div>;
+/** YG-1401: boş ekran kullanıcıya ilk adımı gösterir; sayfa verilirse düğme o sayfayı açar. */
+export const Bos = ({ m, adim, sayfa, etiket }: { m: string; adim?: string; sayfa?: string; etiket?: string }) => <div className="ozet bos">{m}
+  {adim && <div className="ilk-adim">İlk adım: {adim}{sayfa && <> <button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }))}>{etiket ?? 'Aç'}</button></>}</div>}</div>;
 
 function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
   const kl = k.son_zaman ? kalan(k.son_zaman, Date.now(), k.olusturma_zamani) : null;
@@ -352,7 +354,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {veri.onay.length === 0 ? <Bos m="Onayınızı bekleyen kayıt bulunmamaktadır." /> : veri.onay.map((k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />)}
 
       <div className="bolum">İşleminizi Bekleyenler</div>
-      {veri.islem.length === 0 ? <Bos m="İşleminizi bekleyen kayıt bulunmamaktadır." /> : veri.islem.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
+      {veri.islem.length === 0 ? <Bos m="İşleminizi bekleyen kayıt bulunmamaktadır." adim="Dosyalarınızı açıp sıradaki adımı başlatabilirsiniz." sayfa="dosya" etiket="Dosyalarım" /> : veri.islem.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
 
       <div className="bolum">İade Edilenler</div>{veri.iade.length === 0 && <Bos m="İade edilen kaydınız bulunmamaktadır." />}
       {veri.iade.length > 0 && (<>
@@ -380,7 +382,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       </>)}
 
       <div className="bolum">Görevler ve Periyodik İşler</div>
-      {veri.gorev.length === 0 ? <Bos m="Bugün için görev bulunmamaktadır." /> : veri.gorev.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
+      {veri.gorev.length === 0 ? <Bos m="Bugün için görev bulunmamaktadır." adim="Size atanan işler burada listelenir; bildirim tercihlerinizi Hesabım sayfasından ayarlayabilirsiniz." sayfa="profil" etiket="Hesabım" /> : veri.gorev.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
       {ben.roller.some((r) => ['Operasyon Yöneticisi', 'Operasyon Müdürü', 'Operasyon Müdür Yardımcısı'].includes(r.rol_adi)) && <OperasyonPano />}
       {ben.roller.some((r) => ['Teknik Yönetici', 'Kalite Müdürü'].includes(r.rol_adi)) && <SerbestBirakmaOnaylari />}
       {ben.roller.some((r) => r.rol_adi === 'Teknik Uzman') && <SahaDogrulamalari />}

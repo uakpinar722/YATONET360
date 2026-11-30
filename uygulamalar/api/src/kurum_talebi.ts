@@ -3,7 +3,7 @@ import { bildir, disGonder } from './bildirim.js';
 import { davetOlustur } from './ilk_giris.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { silsileBildir } from './silsile.js';
@@ -58,8 +58,8 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Yeni' && t.durum !== 'Yönlendirildi') return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' });
     if (!g.rol || !(await b.db.query(`SELECT 1 FROM rol WHERE kimlik = $1 AND kullanici_gruplari = 'LGM İç Rolü'`, [g.rol])).rowCount) return y.code(400).send({ hata: 'Yönlendirilecek birimi seçiniz.' });
     await b.db.query(`UPDATE kurum_talebi SET durum = 'Yönlendirildi', yonlenen_birim = $2, not_metni = coalesce($3, not_metni), isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1`, [id, g.rol, g.not?.trim() || null, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TUR, id]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [YON, id]);
+    await kartKapat(b.db, TUR, id);
+    await kartKapat(b.db, YON, id);
     await kartAc(b.db, { tur: YON, kategori: 'gorev', baslik: `${t.talep_no} · ${t.kurum_turu}: ${t.kurum_adi}`, ozet: 'Kurumla görüşünüz; uygunsa hesabı davetle açınız ve sonucu kaydediniz.', sahipRol: g.rol, sonZaman: await isGunuSonu(b.db, new Date(), 2), nesneTuru: YON, nesneKimligi: id });
     await silsileBildir(b.db, g.rol, { olay: `kurum-talebi-silsile:${id}:${g.rol}`, baslik: `Birime Yönlendirilen Talep: ${t.talep_no}`, ozet: `${t.kurum_turu} · ${t.kurum_adi}` }, [o.kullanici]); // YG-1555
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal Talep Yönlendirildi', nesneTuru: TUR, nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

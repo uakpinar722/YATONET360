@@ -7,7 +7,7 @@ import { belgeUret } from './belge_uret.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { bildir, birKez } from './bildirim.js';
 import { rolSahipleri } from './makam.js';
 import { kapanisKaydet } from './kapanis.js';
@@ -218,7 +218,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(t.atanan_ref ? t.atanan_ref === o.kullanici : await rolVar(o.kullanici, ['Teknik Yönetici']))) return yok(y);
     if (!gorus?.trim()) return y.code(400).send({ hata: 'Görüşünüzü yazınız.' });
     await b.db.query(`UPDATE sikayet_teknik_gorus SET gorus = $2, veren_ref = $3, gorus_zamani = now() WHERE kimlik = $1`, [id, gorus.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Şikâyet Teknik Görüş Talebi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    await kartKapat(b.db, 'Şikâyet Teknik Görüş Talebi', id);
     await bildir(b.db, { olay: `sikayet-gorus:${id}`, kullanicilar: [t.isteyen_ref], baslik: `${t.kayit_no} · Teknik Görüş Geldi`, ozet: gorus.trim().slice(0, 200) });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Şikâyet Teknik Görüşü Gönderildi', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
