@@ -515,6 +515,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       if (!BEDEL.includes(x.bedel ?? '')) return y.code(400).send({ hata: `${n + 1}. satırda bedel türünü seçiniz.` });
       if (x.teknikPay !== undefined && !(Number(x.teknikPay) >= 0)) return y.code(400).send({ hata: `${n + 1}. satırda teknik pay sıfır veya pozitif olmalıdır.` }); // YG-196
       if (x.kartela && !(await b.db.query(`SELECT 1 FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela, sur])).rowCount) return y.code(400).send({ hata: `${n + 1}. satırdaki kartela kodu bulunamadı: ${x.kartela}` });
+      // YG-132: bölge kodu hasar haritasındaki veya bulgudaki kodla aynı olmalıdır (S1, P1…); kod büyük harfe çevrilir.
+      if (x.bolge?.trim()) { x.bolge = x.bolge.trim().toUpperCase(); if (!(await b.db.query(`SELECT 1 FROM hasar_bolgesi WHERE dosya_ref = $1 AND upper(bolge_kodu) = $2 UNION ALL SELECT 1 FROM bulgu WHERE dosya_ref = $1 AND upper(bolge_kodu) = $2 LIMIT 1`, [id, x.bolge])).rowCount) return y.code(400).send({ hata: `${n + 1}. satırdaki bölge kodu (${x.bolge}) dosyanın hasar haritasında veya bulgularında yoktur.` }); } else x.bolge = undefined;
     }
     return islem(async (c) => {
       const surum = (await c.query(`SELECT coalesce(max(surum), 0) + 1 n FROM kapsam_cetveli WHERE dosya_ref = $1`, [id])).rows[0].n;

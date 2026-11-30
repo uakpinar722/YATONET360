@@ -620,7 +620,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const kalemler = (await b.db.query(`SELECT k.aciklama, k.miktar, k.birim, k.gerceklesen_miktar, s.kabul_olcutu, k.teknik_pay, k.olculemez FROM is_emri_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.is_emri_ref = $1 ORDER BY k.aciklama`, [e.kimlik])).rows;
     const kesif = e.is_emri_turu === 'KN' ? (await b.db.query(`SELECT guvenlik_hazirligi, erisim_kisitlari FROM kesif WHERE dosya_ref = $1 ORDER BY planlanan_baslangic DESC LIMIT 1`, [e.dosya_ref])).rows[0] : undefined;
     const guvenlik = [e.calisma_izni_gerekli ? 'Tesis çalışma izni gereklidir (belge YATONET 360\'a yüklenir; en fazla 12 saat geçerli).' : null, e.tehlikeli_atik ? `Tehlikeli atık çıkar; atık kayıtla bertaraf edilir.${e.atik_sorumlusu ? ` Atık Sorumlusu: ${e.atik_sorumlusu}.` : ''}` : null, kesif?.guvenlik_hazirligi ? `Güvenlik hazırlığı: ${kesif.guvenlik_hazirligi}` : null, kesif?.erisim_kisitlari ? `Erişim kısıtı: ${kesif.erisim_kisitlari}` : null].filter(Boolean);
-    return { ...firmaGorunum(e), kalemler, guvenlik };
+    // YG-132: firma işaretlemesi kendiliğinden gelir: iş emri kalemlerindeki bölge kodlarının hasar haritası çizimi (son sürüm) salt okunur verilir.
+    const bolgeler = (await b.db.query(`SELECT DISTINCT ON (h.bolge_kodu) h.bolge_kodu, h.gorunus, h.referans_hat, h.boyuna_konum_m, h.enine_konum_cm, h.cizim_isaret FROM hasar_bolgesi h
+        WHERE h.dosya_ref = $1 AND upper(h.bolge_kodu) IN (SELECT upper(s.bolge_kodu) FROM is_emri_kalemi k JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.is_emri_ref = $2 AND s.bolge_kodu IS NOT NULL)
+        ORDER BY h.bolge_kodu, h.surum DESC`, [e.dosya_ref, e.kimlik])).rows;
+    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler };
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.

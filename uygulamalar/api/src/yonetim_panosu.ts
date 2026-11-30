@@ -55,6 +55,10 @@ export async function panoGostergeleri(db: Pool, tum: boolean, birimler: Set<str
     await ekle('yeniden', 'Yeniden İşleme (Son 90 Gün Başarısız Test)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM test_kaydi WHERE sonuc = 'Başarısız' AND olusturma_zamani > now() - interval '90 days'`));
     await ekle('firma', 'Yakın İzlemedeki Firma', 'Firma Yönetimi Müdürlüğü', () => n(`SELECT count(*) n FROM kurulus WHERE risk_derecesi = 'Yakın İzleme'`));
     await ekle('tahsilat', 'Vadesi Geçmiş Alacak', 'Muhasebe ve Finans Müdürlüğü', () => n(`SELECT coalesce(sum(toplam_eur - tahsil_edilen_eur), 0) n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date`), 'EUR');
+    // YG-1358: elle doldurulan belge en aza indirilir; son 30 günde sistemin ürettiği ve elle yüklenen belge sayısı ile elle yükleme oranı izlenir (hedef tanımlı olmadığından uyarı vermez).
+    await ekle('sistem_belge', 'Sistemce Üretilen Belge (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali = 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
+    await ekle('elle_belge', 'Elle Yüklenen Belge (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali <> 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
+    await ekle('elle_oran', 'Elle Yükleme Oranı (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT round(100.0 * count(*) FILTER (WHERE kaynak_kanali <> 'Sistem') / nullif(count(*), 0), 1) n FROM belge WHERE olusturma_zamani > now() - interval '30 days'`), '%', Number.MAX_SAFE_INTEGER);
     await ekle('garanti', 'Garanti Geri Dönüşü (Son 90 Gün)', 'Teknik Müdürlük', () => n(`SELECT count(*) n FROM garanti_sikayet WHERE olusturma_zamani > now() - interval '90 days'`));
     return l;
 }

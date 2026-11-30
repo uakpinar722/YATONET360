@@ -128,6 +128,13 @@ describe('kartela ve cetvel (YG-195, YG-198, YG-1706)', () => {
     expect((await c({ bedel: 'Yanlış' })).statusCode).toBe(400);
     expect((await c({ miktar: 0 })).statusCode).toBe(400);
         expect((await c({ kartela: 'YOK-01' })).statusCode).toBe(400);
+    // T-YG132: bölge kodu hasar haritası veya bulgudaki kodla aynı olmalı; küçük harf büyüğe çevrilir; metraj satırına aynı kodla yazılır.
+    expect((await c({ bolge: 'Z9' })).json().hata).toContain('Z9');
+    await o.sup.query(`INSERT INTO hasar_bolgesi (dosya_ref, bolge_kodu, gorunus, cizim_isaret, referans_hat, boyuna_konum_m, olusturan_ref) VALUES ($1,'S1',ARRAY['Profil'],'{}'::jsonb,'Su hattı',4,$2)`, [d.kimlik, o.K.tu]);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/bolge-kodlari`, tu)).json().kodlar).toEqual([{ kod: 'S1', kaynak: 'Hasar Haritası' }]);
+    expect((await c({ bolge: 's1' })).statusCode).toBe(200);
+    { const al = (await o.ist('GET', `/api/dosya/${d.kimlik}/hasar-altligi`, tu)).json(); expect(al.ga).toBeNull(); expect(Object.keys(al)).toEqual(['tur', 'boy', 'ga']); } // T-YG132: GA yoksa siluet
+    expect((await o.sup.query(`SELECT s.bolge_kodu FROM kapsam_satiri s JOIN kapsam_cetveli c ON c.kimlik = s.cetvel_ref WHERE c.dosya_ref = $1 ORDER BY c.surum DESC LIMIT 1`, [d.kimlik])).rows[0].bolge_kodu).toBe('S1');
     expect((await c({})).statusCode).toBe(200);
   });
 });
@@ -640,7 +647,7 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
   it('tam akış: onay, yayın, firma görünümünde müşteri yok, kod ile kabul, başlangıç, ilerleme, teknik kabul, kapanış', async () => {
     const { d, e } = await onarim();
     const j = (await o.ist('GET', `/api/firma-portal/is-emri/${e.kimlik}`, firmaC)).json();
-    expect(j.statu).toBe('Kabul Bekliyor'); expect(Number(j.bedel)).toBe(510); expect(j.kalemler).toHaveLength(1);
+    expect(j.statu).toBe('Kabul Bekliyor'); expect(Number(j.bedel)).toBe(510); expect(j.kalemler).toHaveLength(1); expect(Array.isArray(j.bolgeler)).toBe(true); // YG-132: firma işaretlemesi
     expect(j.kalemler[0].kabul_olcutu).toBe('Ölçüt'); expect(j.teknikSonuc).toBe('S'); expect(j.sorumluRol).toBeTruthy(); // YG-320 expect(Array.isArray(j.guvenlik)).toBe(true); // YG-311
     const metin = JSON.stringify(j);
     expect(metin).not.toContain('Sahip'); expect(metin).not.toContain('SG'); expect(metin).not.toMatch(/(?<![0-9a-f])795(?![0-9a-f])/); expect(metin).not.toMatch(/(?<![0-9a-f])663(?![0-9a-f])/); // tutar; rastgele kimlik içindeki rakamlar sayılmaz

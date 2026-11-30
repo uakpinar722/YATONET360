@@ -127,3 +127,16 @@ describe('YG-045: hedef süre atama anından', () => {
     expect(new Date((await o.sup.query(`SELECT son_zaman FROM is_karti WHERE kimlik = $1`, [k])).rows[0].son_zaman).getTime()).toBe(new Date(s1).getTime());
   });
 });
+
+describe('YG-1588: Teknik Müdür ekranında yöntem raporu ve muadil parça bölümleri', () => {
+  it('onay bekleyen rapor ve listede olmayan muadil parça ayrı bölümde döner; yalnız Teknik Müdür görür', async () => {
+    const d = await o.dosyaAc();
+    await o.sup.query(`INSERT INTO yontem_raporu (rapor_no, dosya_ref, kapsam, malzeme_tablosu, uygulama_sirasi, durum, hazirlayan_ref, muadil_parcalar) VALUES ($1,$2,'Kapsam','Malzeme','Sıra','Onayda',$3,ARRAY['MP-1130-X'])`, [`YR-${Date.now()}`, d.kimlik, o.K.tu]);
+    const v = (await o.ist('GET', '/api/teknik-pano', await o.gir('tm'))).json();
+    expect(v.yontem.some((r: { dosya_no: string }) => r.dosya_no === d.dosyaNo)).toBe(true);
+    expect(v.muadil.find((x: { muadil: string }) => x.muadil === 'MP-1130-X')).toMatchObject({ listede: false });
+    expect((await o.ist('POST', '/api/onayli-parca', await o.gir('tm'), { orijinal: 'OP-1130', muadil: 'MP-1130-X', dayanak: 'Klas Onayı' })).statusCode).toBe(200);
+    expect((await o.ist('GET', '/api/teknik-pano', await o.gir('tm'))).json().muadil.find((x: { muadil: string }) => x.muadil === 'MP-1130-X').listede).toBe(true);
+    expect((await o.ist('GET', '/api/teknik-pano', await o.gir('ty'))).json().yontem).toEqual([]);
+  });
+});

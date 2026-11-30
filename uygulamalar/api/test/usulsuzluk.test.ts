@@ -195,6 +195,8 @@ describe('yönetim panosu (YG-758, YG-759)', () => {
     expect(op.gostergeler.find((x: { kod: string }) => x.kod === 'acik').deger).toBeGreaterThan(0); expect(op.gostergeler.some((x: { kod: string }) => x.kod === 'tahsilat')).toBe(false);
     const ti = (await o.ist('GET', '/api/yonetim-panosu', await o.gir('tid'))).json(); expect(ti.gostergeler.map((x: { kod: string }) => x.kod)).toEqual(['tahsilat']);
     const ca = (await o.ist('GET', '/api/yonetim-panosu', await o.gir('ceoa'))).json(); expect(ca.kapsam).toBe('Tümü'); expect(ca.hedefGirer).toBe(false); // YG-1029
+    // T-YG1358: sistemce üretilen ve elle yüklenen belge sayısı ile elle yükleme oranı panoda
+    expect(['sistem_belge', 'elle_belge', 'elle_oran'].every((k) => ca.gostergeler.some((x: { kod: string }) => x.kod === k))).toBe(true);
   });
 });
 

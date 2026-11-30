@@ -114,7 +114,13 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     await notEkle(dosyalar, 'Teknik Yönetici');
     // YG-1588: zorluk katsayısı bekleyen dosyalar (teklif onayından 8 saat) Teknik Müdür panosunda ayrı bölümde.
     const zorluk = !tm ? [] : (await b.db.query(`SELECT k.nesne_kimligi kimlik, d.dosya_no, y.yat_adi, k.son_zaman son FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi JOIN yat y ON y.kimlik = d.yat_ref WHERE k.tur = 'Zorluk Katsayısı Girişi' AND k.durum = 'Bekliyor' ORDER BY k.son_zaman NULLS LAST LIMIT 50`)).rows;
-    return { dosyalar, uyarilar, mudur, durdurulan, kuyruk, zorluk };
+    // YG-1588: Onarım Yöntem Raporu onayı ve muadil parça eşdeğerliği Teknik Müdür ekranında ayrı bölümlerde; onay kartı Onayınızı Bekleyenler'de kalır.
+    const yontem = !tm ? [] : (await b.db.query(`SELECT r.kimlik, r.rapor_no, r.dosya_ref, d.dosya_no, y.yat_adi, r.muadil_parcalar, r.olusturma_zamani, k.kimlik kart, k.son_zaman son
+        FROM yontem_raporu r JOIN dosya d ON d.kimlik = r.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN is_karti k ON k.nesne_kimligi = r.kimlik::text AND k.nesne_turu = 'Onarım Yöntem Raporu' AND k.durum = 'Bekliyor'
+       WHERE r.durum = 'Onayda' ORDER BY r.olusturma_zamani LIMIT 100`)).rows;
+    const muadil = !tm ? [] : (await b.db.query(`SELECT DISTINCT d.dosya_no, r.rapor_no, p muadil, EXISTS (SELECT 1 FROM onayli_parca o WHERE o.muadil_parca_no = p) listede
+        FROM yontem_raporu r JOIN dosya d ON d.kimlik = r.dosya_ref, unnest(r.muadil_parcalar) p WHERE r.durum IN ('Onayda', 'Onaylı') AND d.statu NOT IN ('Kapalı') ORDER BY listede, d.dosya_no LIMIT 200`)).rows;
+    return { dosyalar, uyarilar, mudur, durdurulan, kuyruk, zorluk, yontem, muadil };
   });
   // YG-1690: aktif iş emri olan dosyada eksik kalite planı (onaylı), kabul matrisi (gereklilik satırı) veya muayene ve test planı (kontrol noktası).
   const KALITE_MD = ['Kalite Müdür Yardımcısı', 'Kalite Müdürü'];

@@ -109,6 +109,23 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-200, YG-280, YG-427: firma girdisi rapora kendiliğinden gelir; LGM yalnız düzeltir, düzeltme kayda geçer. Firma raporu dışa giden rapora yazılmaz.
   // YG-280: firma raporundan aktarılıp LGM'ce düzeltilen öneriler cetvel satırı taslağı olarak döner (firma raporu dışa gitmez).
+  // YG-132: dosyanın bölge kodları (hasar haritası ve bulgular) ve bölgeli bulgular; metraj satırı ve teklif kalemi aynı kodla bağlanır.
+  s.get('/dosya/:id/bolge-kodlari', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const kodlar = (await b.db.query(`SELECT kod, string_agg(DISTINCT kaynak, ', ') kaynak FROM (SELECT upper(bolge_kodu) kod, 'Hasar Haritası' kaynak FROM hasar_bolgesi WHERE dosya_ref = $1 UNION ALL SELECT upper(bolge_kodu), 'Bulgu' FROM bulgu WHERE dosya_ref = $1 AND bolge_kodu IS NOT NULL) x GROUP BY kod ORDER BY kod`, [id])).rows;
+    const bulgular = (await b.db.query(`SELECT bulgu_no, upper(bolge_kodu) bolge_kodu, aciklama FROM bulgu WHERE dosya_ref = $1 AND bolge_kodu IS NOT NULL ORDER BY bulgu_no`, [id])).rows;
+    return { kodlar, bulgular };
+  });
+  // YG-132: hasar haritası altlığı: dosyada görüntü olarak yüklü Genel Yerleşim (GA) çizimi varsa o, yoksa yat tipi ve tam boyuna göre YATONET silueti.
+  s.get('/dosya/:id/hasar-altligi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const yt = (await b.db.query(`SELECT y.tur, y.tam_boy_m FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
+    const ga = (await b.db.query(`SELECT c.ad, c.belge_ref belge, s.surum_no surum FROM teknik_cizim c JOIN belge_surum s ON s.belge_ref = c.belge_ref AND s.durum NOT IN ('Karantina', 'İptal')
+       WHERE c.dosya_ref = $1 AND (c.ad ~* 'genel yerleşim' OR c.ad ~* '(^|[^a-z])ga([^a-z]|$)') AND s.dosya_adi ~* '\\.(png|jpe?g|webp)$' ORDER BY c.olusturma_zamani DESC, s.surum_no DESC LIMIT 1`, [id])).rows[0] ?? null;
+    return { tur: yt?.tur ?? null, boy: yt?.tam_boy_m === null || yt?.tam_boy_m === undefined ? null : Number(yt.tam_boy_m), ga };
+  });
   s.get('/dosya/:id/rapor-onerileri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
