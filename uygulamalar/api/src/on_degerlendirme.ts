@@ -1,5 +1,4 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { belgeUret } from './belge_uret.js';
 import { izYaz } from './denetim.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { dosyaErisimi } from './dosya.js';
@@ -53,7 +52,7 @@ export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id]);
       const n = Number((await c.query(`SELECT coalesce(max(surum), 0) + 1 n FROM on_degerlendirme WHERE dosya_ref = $1`, [id])).rows[0].n);
       const r = (await c.query(`INSERT INTO on_degerlendirme (dosya_ref, surum, veriler, risk, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, n, JSON.stringify(veriler), JSON.stringify(risk), o.kullanici])).rows[0];
-      await belgeUret(c, { tur: 'Ön Değerlendirme Raporu', nesne: r.kimlik, dosya: id });
+      // YG-1364: RP-OPS-001 iç rapordur; dosya ekranındaki İç Kayıtlar bölümünde durur, A4 yalnız istenince veya arşiv devrinde üretilir.
       if (bekleme && !(await c.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND neden = $2 AND kaldirilma_zamani IS NULL`, [id, bekleme])).rowCount) {
         const durur = !(await c.query(`SELECT aciklama FROM deger_listesi WHERE liste_kodu = 'LST_BEKLEME_NEDENI' AND deger = $1`, [bekleme])).rows[0]?.aciklama?.includes('sayaç işler');
         await beklemedeIsaretiKayitEkle(c, { dosya_ref: id, kayit_turu: 'Ön Değerlendirme', kayit_referansi: r.kimlik, neden: bekleme, sorumlu_ref: bk.sorumlu, hedef_tarih: bk.hedefTarih, durum_mesaji: String(g.sonuc), sayac_durur: durur, olusturan_ref: o.kullanici }, []);

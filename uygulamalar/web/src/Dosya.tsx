@@ -31,6 +31,7 @@ import { BulunduguTesis } from './BulunduguTesis';
 import { DosyaEksperi } from './Eksper';
 import { tarih as gunBicim } from './bicim';
 import { FotoYonu } from './FotoYonu';
+import { IcKayitlar } from './IcKayitlar';
 
 interface Secenek { kanallar: string[]; turler: string[]; yetki: string[]; sorular: string[]; tekneTuru: string[]; govde: string[]; klas: string[]; sifat: string[]; oncelikler: string[] }
 interface IhbarSatir { kimlik: string; talep_no: string; statu: string; ilk_siniflandirma?: string | null; eksik_bilgiler?: string[]; oncelik: string; ihtiyac_tanimi: string; iletisim_kisileri?: string | null; yat_mevcut_konumu: string; bildirim_alinma_zamani: string; ilk_yanit_zamani: string | null; talep_sahibi_adi: string; yat_adi: string; ilk_yanit_son: string | null }
@@ -332,6 +333,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <label htmlFor="br-g">Gerekçe</label><input required id="br-g" value={birG} onChange={(e) => setBirG(e.target.value)} />
         <button className="btn2" disabled={!birA.trim() || !birG.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/birlestir`, { anaNo: birA, gerekce: birG }))}>Dosyayı Birleştir</button>
       </Blok>}
+      <IcKayitlar dosya={id} />{/* YG-1364 */}
       <Blok baslik="Dosya Ekibi">
         {d.ekip.length === 0 && <div className="not">Henüz atama yapılmadı.</div>}
         {d.ekip.map((e) => <div key={e.kimlik}>{e.rol}: {e.ad_soyad}</div>)}

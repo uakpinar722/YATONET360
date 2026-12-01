@@ -37,6 +37,7 @@ export function arsivFirmaYollari(s: FastifyInstance, b: Baglam) {
       const garanti = d.teslim_tarihi ? new Date(d.teslim_tarihi) : null; garanti?.setUTCFullYear(garanti.getUTCFullYear() + 1);
       await c.query(`INSERT INTO dosya_arsiv_devri (dosya_ref, kapanma_nedeni, bilgi_sinifi, saklama_grubu, saklama_bitis, imha_donemi, garanti_bitis, devreden_ref, bilgi_iadesi, bilgi_iadesi_aciklama) VALUES ($1,$2,$3,'OPS-5',$4,$5,$6,$7,$8,$9)`, [id, d.kapanma_nedeni, kritik ? 'Kritik' : 'Gizli', bitis, imhaDonemi(bitis), garanti, o.kullanici, g.bilgiIadesi, g.aciklama?.trim() || null]);
       await dosyaAlanYaz(c, id, { arsiv_zamani: SIMDI });
+      await (await import('./ic_kayit.js')).arsivIcKayitlari(c, id); // YG-1364: iç kayıtların A4 sürümü arşivde dosyaya bağlanır
       await dosyaPaylasimlariniIptalEt(c, id);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Arşiv Devri', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

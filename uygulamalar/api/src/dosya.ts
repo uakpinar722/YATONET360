@@ -484,7 +484,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
           if (s?.eposta) await sg.sigortayaHazirla(c, { dosya: d.kimlik, tur: 'BLD-69', nesne: d.kimlik, alici: s.eposta, konu: `${d.dosya_no} Eksik Bilgi`, metin: await metinGetir(c, 'BLD-69', 'tr', { Kurum: k, Institution: k, 'Hasar Dosya No': hn, 'Claim File No': hn, 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'eksik bilgi/belge': eb, 'missing information/document': eb }) });
           else await sg.sigortaAdresiBekleniyor(c, d.kimlik);
         } }
-      await (await import('./belge_uret.js')).belgeUret(c, { tur: 'Hasar İhbar ve İlk Kayıt', nesne: d.kimlik, dosya: d.kimlik }); // YG-715
+      // YG-715, YG-1364: Hasar İhbar ve İlk Kayıt iç kayıttır; dosya ekranındaki İç Kayıtlar bölümünde durur, A4 yalnız istenince veya arşiv devrinde üretilir.
       // YG-866: atık alımını tesis veya lisanslı firma yapar; LGM koordine eder ve faturalar.
       if (g.hizmetTuru === 'Yat atık alım hizmeti') await kartAc(c, { tur: 'Atık Alım Koordinasyonu', kategori: 'gorev', baslik: `${d.dosya_no} · Yat Atık Alım Hizmeti`, ozet: 'Atık alımını tesis veya lisanslı firmayla planlayınız; hizmet bedeli fiyat teklifiyle faturalanır.', oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipRol: await rolId(c, 'Operasyon Müdürü'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       // Açılışı yapan görevli yeni dosya sorumlusu olmaz; atamayı Operasyon Müdürü yapar (YG-047).

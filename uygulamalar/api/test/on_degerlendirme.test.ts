@@ -16,6 +16,17 @@ describe('RP-OPS-001 Ön Değerlendirme Raporu (YG-651)', () => {
     expect((await o.ist('POST', u, ds, { ...G, sonuc: '' })).statusCode).toBe(400); expect((await o.ist('POST', u, ds, { ...G, risk: {} })).statusCode).toBe(400);
     expect((await o.ist('POST', u, ds, G)).json().surum).toBe(1); expect((await o.ist('POST', u, ds, { ...G, sonuc: 'Uzaktan İnceleme Yeterli' })).json().surum).toBe(2);
     const rows = (await o.sup.query(`SELECT kimlik, surum, veriler->>'sonuc' s FROM on_degerlendirme WHERE dosya_ref = $1 ORDER BY surum`, [d])).rows; expect(rows.map((x) => x.s)).toEqual(['Yerinde Keşif Gerekli', 'Uzaktan İnceleme Yeterli']);
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$2) ON CONFLICT DO NOTHING`, [d, o.K.ds]);
+    // YG-1364: iç rapor ayrı belge olarak açılmaz; İç Kayıtlar bölümünde listelenir, A4 yalnız istenince üretilir.
+    expect((await o.sup.query(`SELECT count(*)::int n FROM belge_uretim WHERE tur = 'Ön Değerlendirme Raporu' AND dosya_ref = $1`, [d])).rows[0].n).toBe(0);
+    const ikc = await o.ist('GET', `/api/dosya/${d}/ic-kayitlar`, ds); expect(ikc.statusCode, ikc.body).toBe(200); const ik = ikc.json() as { kod: string; nesne: string; etiket: string }[];
+    expect(ik.filter((x) => x.kod === 'RP-OPS-001').map((x) => x.etiket)).toEqual(['Sürüm 1', 'Sürüm 2']);
+    const pdf = await o.ist('GET', `/api/dosya/${d}/ic-kayit/RP-OPS-001/${rows[0].kimlik}`, ds);
+    expect(pdf.statusCode).toBe(200); expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect((await o.ist('GET', `/api/dosya/${d}/ic-kayit/RP-OPS-001/${rows[0].kimlik}`, await o.gir('ds2'))).statusCode).toBe(404);
+    expect((await o.ist('GET', `/api/dosya/${d}/ic-kayit/FR-UYG-003/${rows[0].kimlik}`, ds)).statusCode).toBe(404);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM belge WHERE bag_turu = 'Dosya' AND bag_kimligi = $1::text AND ad LIKE 'Ön Değerlendirme%'`, [d])).rows[0].n).toBe(0);
+    const { arsivIcKayitlari } = await import('../src/ic_kayit.js'); await arsivIcKayitlari(o.db, d);
     expect((await o.sup.query(`SELECT count(*)::int n FROM belge_uretim WHERE tur = 'Ön Değerlendirme Raporu' AND dosya_ref = $1`, [d])).rows[0].n).toBe(2);
     const { onDegerlendirmeTanim } = await import('../src/belge_uret.js'); const v = await onDegerlendirmeTanim(o.db, rows[0].kimlik);
     expect(v.t).toMatchObject({ kod: 'RP-OPS-001', icKayit: true, surum: 'Rev.1' });
