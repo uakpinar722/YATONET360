@@ -102,3 +102,64 @@ const EK_SORGU_2: Record<string, Record<string, Sorgu>> = {
   'Kalite Müdürü': { 'Uygunsuzluk süre uyumu': uygunsuzlukSure },
 };
 for (const [r, m] of Object.entries(EK_SORGU_2)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+// YG-960, YG-961 (CEO 01.12.2026 devam, 3. parti): yeni kayıtlarla ölçülebilen göstergeler (banka ekstresi, teknik kabul zamanı, toplantı, iç denetim örneklemi,
+// kalibrasyon, varlık sayımı, kontrol noktası). Hedef ve eşik tanımlanmadı; hedefler katalogdan gelir.
+const IST = (z: string) => `(${z} AT TIME ZONE 'Europe/Istanbul')::date`;
+const bankaEslestirme: Sorgu = { kapsam: 'Alacak hareketleri sayılıyor; karar (onay veya kapsam dışı) ertesi iş günü sonuna kadar.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE h.eslesme_durumu IN ('Onaylandı', 'Kapsam Dışı') AND h.karar_zamani IS NOT NULL AND ${IST('h.karar_zamani')} <= is_gunu_ekle(h.tarih, 1)) pay
+  FROM banka_hareketi h WHERE ${GENEL} AND h.tutar > 0 AND to_char(h.tarih, 'YYYY-MM') = $2 AND (h.karar_zamani IS NOT NULL OR is_gunu_ekle(h.tarih, 1) < current_date)` };
+const alacak30: Sorgu = { kapsam: 'Dönem sonu yerine güncel açık alacak ölçülüyor (EUR).', sql: `SELECT coalesce(sum(f.toplam_eur - f.tahsil_edilen_eur), 0) payda, coalesce(sum(f.toplam_eur - f.tahsil_edilen_eur) FILTER (WHERE f.vade < current_date - 30), 0) pay
+  FROM musteri_faturasi f WHERE ${GENEL} AND $2::text IS NOT NULL AND f.durum IN ('Faturalandı', 'Kısmi Tahsil')` };
+const kalibrasyon: Sorgu = { kapsam: 'Güncel durum; ara doğrulama aralığı tanımlı olmadığından yalnız kalibrasyon geçerliliği sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE c.kalibrasyon_tarihi IS NOT NULL AND (c.kalibrasyon_tarihi + make_interval(months => c.aralik_ay))::date >= current_date) pay
+  FROM olcum_cihazi c WHERE ${GENEL} AND $2::text IS NOT NULL AND c.durum = 'Kullanımda'` };
+const proforma = (k: string): Sorgu => ({ kapsam: 'Dosyadaki ilk teknik kabulden (garanti işi hariç) itibaren 2 iş günü içinde açılan proforma sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM musteri_faturasi f WHERE f.dosya_ref = x.kimlik AND ${IST('f.olusturma_zamani')} <= is_gunu_ekle(x.kabul, 2))) pay
+  FROM (SELECT d.kimlik, min(${IST('e.teknik_kabul_zamani')}) kabul FROM dosya d JOIN is_emri e ON e.dosya_ref = d.kimlik WHERE ${k} AND e.teknik_kabul_zamani IS NOT NULL AND e.is_emri_turu <> 'GR' GROUP BY d.kimlik) x
+  WHERE to_char(x.kabul, 'YYYY-MM') = $2 AND (is_gunu_ekle(x.kabul, 2) < current_date OR EXISTS (SELECT 1 FROM musteri_faturasi f WHERE f.dosya_ref = x.kimlik))` });
+const YONETIM_TPL = `t.tpl_kod IN ('TPL-03', 'TPL-04', 'TPL-05', 'TPL-10') AND t.durum <> 'İptal'`;
+const tutanak: Sorgu = { kapsam: 'Kapanış (tutanak) kaydı toplantı gününden sonraki 1 iş günü içinde sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE t.kapanis_zamani IS NOT NULL AND ${IST('t.kapanis_zamani')} <= is_gunu_ekle(${IST('t.baslangic')}, 1)) pay
+  FROM toplanti t WHERE ${GENEL} AND ${YONETIM_TPL} AND ${ay('t.baslangic')} AND (t.kapanis_zamani IS NOT NULL OR is_gunu_ekle(${IST('t.baslangic')}, 1) < current_date)` };
+const toplantiDuzen: Sorgu = { kapsam: 'Davet, gündemle birlikte toplantıdan en az 24 saat önce sistemde açılmış sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE t.olusturma_zamani <= t.baslangic - interval '24 hours' AND length(trim(coalesce(t.gundem, ''))) > 0) pay
+  FROM toplanti t WHERE ${GENEL} AND ${YONETIM_TPL} AND ${ay('t.baslangic')} AND t.baslangic < now()` };
+const orneklem: Sorgu = { kapsam: 'Dönemin örneklemi kapanan dosyaların %10\'u (en az 1) olarak seçilir; incelenen örnek sayılıyor.', sql: `SELECT CASE WHEN count(*) = 0 THEN 0 ELSE greatest(1, ceil(max(o.havuz) * 0.1))::int END payda, count(*) FILTER (WHERE o.inceleme_zamani IS NOT NULL) pay
+  FROM ic_denetim_orneklemi o WHERE ${GENEL} AND o.donem = $2` };
+const sayim = (k: string): Sorgu => ({ kapsam: 'Sayımda Bulundu sonucu kayıtla eşleşme sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE s.sonuc = 'Bulundu') pay FROM varlik_sayim s WHERE ${k} AND ${ay('s.zaman')}` });
+const kontrolZamani = (k: string): Sorgu => ({ kapsam: 'Yapılma anı serbest bırakma veya onaya gönderme zamanı; planlanan gün içinde sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE coalesce(k.serbest_birakma_zamani, k.onaya_gonderme_zamani) IS NOT NULL AND ${IST('coalesce(k.serbest_birakma_zamani, k.onaya_gonderme_zamani)')} <= ${IST('k.planlanan_zaman')}) pay
+  FROM kontrol_noktasi k WHERE ${k} AND k.planlanan_zaman IS NOT NULL AND ${ay('k.planlanan_zaman')} AND k.planlanan_zaman < now()` });
+
+const EK_SORGU_3: Record<string, Record<string, Sorgu>> = {
+  'Muhasebe ve Finans Müdür Yardımcısı': { 'Banka eşleştirme oranı': bankaEslestirme },
+  'Genel Müdür Yardımcısı': { 'Vadesi 30 günü geçen alacak oranı': alacak30 },
+  'Kalite Müdürü': { 'Kalibrasyon güncelliği': kalibrasyon },
+  'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)': { 'Proforma süre uyumu': proforma('d.ticari_sorumlu_ref = $1') },
+  'Muhasebe ve Finans Yöneticisi': { 'Proforma süre uyumu (ekip)': { ...proforma(GENEL), kapsam: 'Müdürlükteki tüm dosyalar sayılıyor; ilk teknik kabulden itibaren 2 iş günü içinde açılan proforma.' } },
+  'CEO Asistanı': { 'Tutanak kayıt süresi': tutanak, 'Toplantı düzenleme uyumu': toplantiDuzen },
+  'İç Denetim Müdürü': { 'Aylık dosya örneklemi gerçekleşmesi': orneklem },
+  'İdari İşler Müdürü': { 'Zimmet kayıt tamlığı': sayim(GENEL) },
+  'İdari İşler Sorumlusu': { 'Zimmet kayıt doğruluğu': sayim('s.sayan_ref = $1') },
+  'Kalite Müdür Yardımcısı': { 'Kontrol noktası zamanlılığı': kontrolZamani(GENEL) },
+  'Kalite Uzmanı (Kalite Kontrolör)': { 'Kontrol zamanlılığı': kontrolZamani('$1 = ANY(k.dogrulayanlar)') },
+};
+for (const [r, m] of Object.entries(EK_SORGU_3)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+// YG-960, YG-961 (4. parti): tedarik teslim ve giriş kabulü, tekrarlayan şikâyet, erişim talebi uygulama ve TPL-06 kayıtlarından.
+const girisUygunluk: Sorgu = { kapsam: 'Giriş kabul kararı Kabul olan teslimler sayılıyor; Koşullu Kabul, karantina, ret ve iade uygun sayılmıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE m.kabul_karari = 'Kabul') pay
+  FROM malzeme_giris_kabulu m WHERE ${GENEL} AND m.kabul_karari IS NOT NULL AND ${ay('coalesce(m.onay_zamani, m.olusturma_zamani)')}` };
+const zamanindaTeslim = (k: string): Sorgu => ({ kapsam: 'Sipariş bazında: tüm kalemler ihtiyaç (teslim) tarihine kadar kabul edilmişse zamanında sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM tedarik_siparisi_kalemi x WHERE x.siparis_ref = s.kimlik AND x.teslim_alinan < x.miktar)
+    AND (SELECT max(${IST('coalesce(m.onay_zamani, m.olusturma_zamani)')}) FROM malzeme_giris_kabulu m WHERE m.siparis_ref = s.kimlik AND m.kabul_karari IN ('Kabul', 'Koşullu Kabul')) <= s.teslim_tarihi) pay
+  FROM tedarik_siparisi s WHERE ${k} AND s.statu NOT IN ('Taslak', 'Onay Bekliyor', 'İptal') AND s.teslim_tarihi IS NOT NULL AND to_char(s.teslim_tarihi, 'YYYY-MM') = $2 AND s.teslim_tarihi < current_date` });
+const tekrarlayanSikayet: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE g.tekrarlayan) pay FROM garanti_sikayet g WHERE ${GENEL} AND 'Şikâyet' = ANY(g.kayit_turu) AND ${ay('g.bildirim_zamani')}` };
+const erisimUygulama: Sorgu = { kapsam: 'İş onayından teknik atamaya 1 iş günü içinde geçen talep sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE e.teknik_atama_zamani IS NOT NULL AND ${IST('e.teknik_atama_zamani')} <= is_gunu_ekle(${IST('e.is_onayi_zamani')}, 1)) pay
+  FROM erisim_talebi e WHERE ${GENEL} AND e.is_onayi_zamani IS NOT NULL AND ${ay('e.is_onayi_zamani')} AND (e.teknik_atama_zamani IS NOT NULL OR is_gunu_ekle(${IST('e.is_onayi_zamani')}, 1) < current_date)` };
+const tpl06: Sorgu = { kapsam: 'Teklifi dönemde ilk kez gönderilen gözetim dosyalarında, gönderimden önce yapılmış TPL-06 toplantısı aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM toplanti t WHERE t.dosya_ref = x.kimlik AND t.tpl_kod = 'TPL-06' AND t.durum <> 'İptal' AND t.baslangic < x.ilk)) pay
+  FROM (SELECT d.kimlik, min(f.gonderim_zamani) ilk FROM dosya d JOIN fiyat_teklifi f ON f.dosya_ref = d.kimlik WHERE ${TY} AND f.gonderim_zamani IS NOT NULL GROUP BY d.kimlik) x WHERE to_char(x.ilk AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') = $2` };
+
+const EK_SORGU_4: Record<string, Record<string, Sorgu>> = {
+  'Tedarik Yönetimi Müdürü': { 'Giriş kabulünde ilk seferde uygunluk': girisUygunluk, 'Zamanında teslim oranı': zamanindaTeslim(GENEL) },
+  'Tedarik Müdür Yardımcısı': { 'Zamanında teslim oranı (müdürlük)': zamanindaTeslim(GENEL) },
+  'Tedarik Yöneticisi': { 'Ekip zamanında teslim oranı': zamanindaTeslim(GENEL) },
+  'Tedarik Sorumlusu': { 'Zamanında teslim oranı': zamanindaTeslim('s.hazirlayan_ref = $1') },
+  'Strateji ve Kurumsal Gelişim Direktörü': { 'Tekrarlayan şikâyet oranı': tekrarlayanSikayet },
+  'Sistem Yöneticisi': { 'Erişim talebi uygulama süresi': erisimUygulama },
+  'Teknik Yönetici': { 'TPL-06 uygulama oranı': tpl06 },
+};
+for (const [r, m] of Object.entries(EK_SORGU_4)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };

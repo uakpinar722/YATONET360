@@ -257,3 +257,18 @@ describe('YG-1482: müşteri faturası doğmayan iş ve bireysel TL ödeme (CEO 
     expect((await tahsil(f2, 100)).statusCode).toBe(400);
   });
 });
+
+describe('YG-960, YG-961: üçüncü parti karne göstergeleri', () => {
+  it('tüm ölçüm sorguları çalışır; banka eşleştirme ve kalibrasyon güncelliği kayıtlardan hesaplanır', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
+    for (const [r, g] of [['Muhasebe ve Finans Müdür Yardımcısı', 'Banka eşleştirme oranı'], ['Kalite Müdürü', 'Kalibrasyon güncelliği'], ['CEO Asistanı', 'Tutanak kayıt süresi'], ['İç Denetim Müdürü', 'Aylık dosya örneklemi gerçekleşmesi'],
+      ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Proforma süre uyumu'], ['Kalite Uzmanı (Kalite Kontrolör)', 'Kontrol zamanlılığı'], ['Genel Müdür Yardımcısı', 'Vadesi 30 günü geçen alacak oranı']] as const) expect(olculebilir(r, g), `${r} · ${g}`).toBe(true);
+    for (const [rol, m] of Object.entries(E)) for (const [g, q] of Object.entries(m)) await expect(o.db.query(q.sql, [o.K.cg!, '2026-12']), `${rol} · ${g}`).resolves.toBeTruthy();
+    const kal = async () => (await o.db.query(E['Kalite Müdürü']!['Kalibrasyon güncelliği']!.sql, [o.K.cg!, '2026-12'])).rows[0];
+    const once = await kal();
+    await o.sup.query(`INSERT INTO olcum_cihazi (ad, seri_no, kalibrasyon_tarihi, aralik_ay, kabul, kaydeden_ref, durum) VALUES ('Kumpas', $1, current_date - 30, 12, true, $3, 'Kullanımda'), ('Mikrometre', $2, current_date - 400, 12, true, $3, 'Kullanımda')`, [`K-${Date.now()}`, `M-${Date.now()}`, o.K.cg]);
+    const sonra = await kal(); expect([Number(sonra.payda) - Number(once.payda), Number(sonra.pay) - Number(once.pay)]).toEqual([2, 1]);
+    const be = (await o.db.query(E['Muhasebe ve Finans Müdür Yardımcısı']!['Banka eşleştirme oranı']!.sql, [o.K.cg!, '2026-12'])).rows[0];
+    expect(Number(be.payda)).toBeGreaterThanOrEqual(Number(be.pay));
+  });
+});
