@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { belgeBagiKaydet } from './belge.js';
@@ -20,6 +21,14 @@ const GENEL_HEDEF = ['Tüm Kullanıcılar', 'LGM Personeli', 'Çözüm Ortağı'
 const GRUP_HEDEFI: Record<string, string> = { 'İş Birliği Firması': 'Çözüm Ortağı', 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)': 'Yat Sahibi', 'Kurumsal Müşteri': 'Yat Sahibi' };
 const SIGORTA_GRUBU = 'Sigorta Şirketi / Eksper';
 const ICERIK_TURU: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', pdf: 'application/pdf' };
+
+/**
+ * YG-628, YG-1397 (CEO 29.10.2026 'Yardım 2 ok'): rol kılavuzu ve hızlı başvuru kartı onaylı ana ekranların (A1–A54) sekme listesinden üretilir:
+ * her sekmenin ne işe yaradığı ("Bu sayfada…"), düğmelerin basınca ne olduğu ve ilk kullanım turu. Metinler onaylı ekranlardan aynen alınır (veri/sablon/ekran_yardim.json).
+ */
+export type EkranYardimi = { ekran: string; ad: string; roller: string[]; sekmeler: { kod: string; ad: string; aciklama: string }[]; dugmeler: Record<string, string | { g: string; d: string }>; tur: { hedef: string; baslik: string; metin: string }[] };
+let ekranYardimi: EkranYardimi[] | undefined;
+export const ekranYardimlari = () => (ekranYardimi ??= JSON.parse(readFileSync(new URL('../../../veri/sablon/ekran_yardim.json', import.meta.url), 'utf-8')) as EkranYardimi[]);
 
 async function roller(db: Db, k: string) { return (await kullaniciRolleri(db as Pool, k)).map((r) => r.rol_adi); }
 async function yetkim(db: Db, k: string): Promise<'Tam' | 'SSS' | null> {
@@ -105,6 +114,14 @@ export function yardimYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // Video veya kılavuz dosyası tarayıcıda oynatılır/açılır (indirme zorunlu değil).
+  // Hızlı başvuru kartı: kullanıcının rollerinin onaylı ekranları; içerik yöneticisi tüm ekranları seçebilir. Yazdırılabilir (A4 yalnız istenince).
+  s.get('/yardim/rol-karti', oturumlu, async (i) => {
+    const o = i.oturum!; const e = String((i.query as { ekran?: string }).ekran ?? '');
+    const r = await roller(b.db, o.kullanici); const yt = await yetkim(b.db, o.kullanici);
+    const kartlar = yt === 'Tam' && e ? ekranYardimlari().filter((x) => x.ekran === e) : ekranYardimlari().filter((x) => x.roller.some((y) => r.includes(y)));
+    return { kartlar, ekranlar: yt === 'Tam' ? ekranYardimlari().map((x) => ({ ekran: x.ekran, ad: x.ad })) : [], rolsuz: r.filter((x) => !ekranYardimlari().some((k) => k.roller.includes(x))) };
+  });
+
   s.get('/yardim-icerigi/:id/dosya', serbest, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await gorunurMu(b.db, o.kullanici, o.grup, id))) return yok(y);

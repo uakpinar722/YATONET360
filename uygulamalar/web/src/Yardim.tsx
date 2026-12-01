@@ -45,3 +45,33 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
     </details>}
   </>;
 }
+
+type Kart = { ekran: string; ad: string; sekmeler: { kod: string; ad: string; aciklama: string }[]; dugmeler: Record<string, string | { g: string; d: string }>; tur: { baslik: string; metin: string }[] };
+const kacis = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const dugmeMetni = (v: string | { g: string; d: string }) => (typeof v === 'string' ? [v] : [v.g, `Gönderen kişiye iade edilirken: ${v.d}`]);
+
+/** A4 çıktı yalnız istenince (YG-1364): kart yeni pencerede yazdırılır. */
+function kartYazdir(k: Kart) {
+  const w = window.open('', '_blank'); if (!w) return;
+  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kacis(`${k.ad} Hızlı Başvuru Kartı`)}</title><style>body{font:11pt Arial,sans-serif;margin:16mm}h1{font-size:15pt}h2{font-size:12pt;margin:12px 0 4px}li{margin:2px 0}</style></head><body>
+    <h1>YATONET 360 · ${kacis(k.ad)} · Hızlı Başvuru Kartı</h1><h2>Sayfalar</h2><ul>${k.sekmeler.map((s) => `<li><b>${kacis(s.ad)}</b>: ${kacis(s.aciklama)}</li>`).join('')}</ul>
+    <h2>Düğmeler: Basınca Ne Olur</h2><ul>${Object.entries(k.dugmeler).map(([d, v]) => `<li><b>${kacis(d)}</b>: ${dugmeMetni(v).map(kacis).join('<br>')}</li>`).join('')}</ul></body></html>`);
+  w.document.close(); w.focus(); w.print();
+}
+
+/** YG-628, YG-1397: rol kılavuzu ve hızlı başvuru kartı; onaylı ana ekranın sekme listesi, sekme açıklamaları, düğme sonuçları ve ilk kullanım turu adımları. */
+export function RolKarti() {
+  const [v, setV] = useState<{ kartlar: Kart[]; ekranlar: { ekran: string; ad: string }[]; rolsuz: string[] } | null>(null); const [e, setE] = useState('');
+  useEffect(() => { void istek<NonNullable<typeof v>>(`/yardim/rol-karti?${new URLSearchParams(e ? { ekran: e } : {})}`).then(setV).catch(() => setV(null)); }, [e]);
+  if (!v) return null;
+  return <><div className="bolum">Rol Kılavuzu ve Hızlı Başvuru Kartı</div>
+    {v.ekranlar.length > 0 && <><label htmlFor="rk-e">Ekran (içerik yöneticisi görünümü)</label><select id="rk-e" value={e} onChange={(x) => setE(x.target.value)}><option value="">Kendi rollerim</option>{v.ekranlar.map((x) => <option key={x.ekran} value={x.ekran}>{x.ekran} {x.ad}</option>)}</select></>}
+    {v.kartlar.length === 0 && <Bos m="Rolünüz için onaylı ekran kartı bulunmamaktadır." adim="Sayfa başlıklarının yanındaki ? simgesiyle her sayfanın kısa açıklamasını açabilirsiniz." />}
+    {v.kartlar.map((k) => <details className="ozet" key={k.ekran}><summary>{k.ekran} {k.ad}</summary>
+      <div className="bolum">Sayfalar</div>{k.sekmeler.map((s) => <div className="not" key={s.kod}><b>{s.ad}</b>: {s.aciklama}</div>)}
+      <div className="bolum">Düğmeler: Basınca Ne Olur</div>{Object.entries(k.dugmeler).map(([d, x]) => <div className="not" key={d}><b>{d}</b>: {dugmeMetni(x).map((t, n) => <span key={n}>{n > 0 && <br />}{t}</span>)}</div>)}
+      {k.tur.length > 0 && <><div className="bolum">İlk Kullanım Turu</div><ol>{k.tur.map((t, n) => <li key={n}><b>{t.baslik}</b>: {t.metin}</li>)}</ol></>}
+      <div className="dugmeler"><button className="btn2 kucuk" onClick={() => kartYazdir(k)}>Kartı Yazdır</button></div>
+    </details>)}
+  </>;
+}

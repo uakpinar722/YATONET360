@@ -2,7 +2,7 @@ import { turYenidenBaslat } from './Yonlendirme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
-import { YardimIcerigi } from './Yardim';
+import { RolKarti, YardimIcerigi } from './Yardim';
 
 type Talep = { kimlik: string; talep_no: string; tur: string; seviye: string; durum: string; belirti: string; yanit_son: string; cozum_son: string | null; kullaniciya_sonuc: string | null; dosya_no: string | null };
 const zaman = (s: string | null) => (s ? new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-');
@@ -27,6 +27,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
   const c = (id: string) => cz[id] ?? { yapilan: '', degisen: '', dogrulama: '', sonuc: '' };
   return <><h1>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</h1>{lgm && <button className="btn2 kucuk" onClick={turYenidenBaslat}>İlk Kullanım Turunu Yeniden Başlat</button>}{m && <div className="not" role="status">{m}</div>}
     <YardimIcerigi />{/* YG-1502, YG-1503, YG-1581 */}
+    <RolKarti />{/* YG-628, YG-1397 */}
     <div className="bolum">Yeni Talep</div>
     <label htmlFor="ds-t">Talep Türü</label><select id="ds-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Hata', 'Öneri', 'Soru'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="ds-b">Kısa Açıklama</label><input required id="ds-b" value={f.belirti} onChange={(e) => setF({ ...f, belirti: e.target.value })} />

@@ -290,3 +290,24 @@ describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
     expect(e.filter((x) => x.karsilik === 'Karşılanmadı').length).toBeLessThanOrEqual(52);
   });
 });
+
+describe('YG-628, YG-1397: rol kılavuzu ve hızlı başvuru kartı', () => {
+  it('onaylı ekran verisi tam; kullanıcı kendi rolünün kartını alır; içerik yöneticisi tüm ekranları seçebilir; ekranı olmayan rol bildirilir', async () => {
+    const { ekranYardimlari } = await import('../src/yardim.js');
+    const e = ekranYardimlari(); expect(e.length).toBe(54);
+    const roller = new Set((await o.sup.query(`SELECT rol_adi FROM rol`)).rows.map((r) => r.rol_adi));
+    for (const x of e) {
+      for (const r of x.roller) expect(roller.has(r), `${x.ekran} → ${r}`).toBe(true);
+      expect(x.sekmeler.length, x.ekran).toBeGreaterThan(0);
+      for (const s of x.sekmeler) { expect(s.ad, `${x.ekran} ${s.kod}`).toBeTruthy(); expect(s.aciklama, `${x.ekran} ${s.kod}`).toMatch(/^Bu sayfada/); }
+    }
+    const ts = (await o.ist('GET', '/api/yardim/rol-karti', await o.gir('ts'))).json();
+    expect(ts.kartlar.map((k: { ekran: string }) => k.ekran)).toEqual(['A22']); expect(ts.ekranlar).toEqual([]);
+    expect(Object.keys(ts.kartlar[0].dugmeler).length).toBeGreaterThan(0);
+    const cg = (await o.ist('GET', '/api/yardim/rol-karti', await o.gir('cg'))).json();
+    expect(cg.kartlar).toEqual([]); expect(cg.rolsuz).toContain('CEO');
+    const bim = await o.gir('bim');
+    expect((await o.ist('GET', '/api/yardim/rol-karti', bim)).json().ekranlar.length).toBe(54);
+    expect((await o.ist('GET', '/api/yardim/rol-karti?ekran=A37', bim)).json().kartlar[0].ad).toBe('Firma Yönetimi Yöneticisi');
+  });
+});
