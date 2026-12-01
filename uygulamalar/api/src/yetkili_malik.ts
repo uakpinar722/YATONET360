@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { UUID } from './yat.js';
 import { SIMDI, dosyaTarafiEkle, dosyaTarafiGuncelle } from './dosya_arayuz.js';
+import { onayTalebiGuncelle } from './onay_arayuz.js';
 
 /**
  * YG-1463, YG-478, V-1128: paylı yatta malikler SMS kodlu ONY-11M ekranında tek yetkili maliki seçer (metin CEO onaylı, 27.11.2026).
@@ -74,7 +75,7 @@ export function yetkiliMalikYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE yetkili_malik_oyu SET gecerli = false WHERE yat_ref = $1 AND gecerli`, [d.yat_ref]); // yeni tur: önceki oylar geçersiz sayılır, silinmez
       for (const x of m) {
         const r = await onayTalebiAc(c, { dosya: id, ony: ONY, dil, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi }, formTuru: FORM, nesneTuru: 'Yat Maliki', nesneKimligi: x.kimlik, kullanici: x.kullanici_ref, aliciAd: x.ad, telefon: x.telefon, eposta: x.eposta, hazirlayan: o.kullanici, webAdresi: b.webAdresi });
-        await c.query(`UPDATE onay_talebi SET secenekler = $2 WHERE kimlik = $1`, [r.kimlik, JSON.stringify(secenekler)]);
+        await onayTalebiGuncelle(c, { kimlik: r.kimlik }, { secenekler: JSON.stringify(secenekler) });
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkili Malik Beyanı Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { malik: m.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

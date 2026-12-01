@@ -17,6 +17,7 @@ import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
 import { kurtarmaBelgeEngeli } from './firma_ek.js';
 import { SIMDI, kurulusGuncelle } from './firma_arayuz.js';
+import { hesapGuncelle } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const OPM = 'Operasyon Müdürü'; const GMY = 'Genel Müdür Yardımcısı'; const TOD = 'Teknik ve Operasyon Direktörü';
@@ -145,7 +146,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   const kodDogru = async (k: string, kod?: string) => {
     const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0];
     const adim = h?.totp_gizli_sifreli && /^\d{6}$/.test(kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), kod!, Number(h.totp_son_adim)) : null;
-    if (adim) await b.db.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1`, [k, adim]);
+    if (adim) await hesapGuncelle(b.db, { kimlik: k }, { totp_son_adim: adim });
     return Boolean(adim);
   };
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;

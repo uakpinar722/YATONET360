@@ -14,6 +14,8 @@ import { UUID } from './yat.js';
 import { hizaEngeli } from './firma_ek.js';
 import { Depo } from './depo.js';
 import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { sistemBelgesiKaydet } from './belge_arayuz.js';
+import { onayTalebiGuncelle } from './onay_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -163,8 +165,7 @@ async function ilerlemeOzetiPdf(b: Baglam, yapan: string, id: string, d: { dosya
   }
   const tanim = { ad: en ? 'Customer Progress Summary' : 'Müşteri İlerleme Özeti', kod: 'RP-RAP-006', no: `${d.dosya_no}-RAP006-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`, dosyaNo: d.dosya_no, yat: d.yat_adi, tarih: v.tarih, surum: 'Rev.1', dil, kase: true, bolumler } as import('./pdf.js').BelgeTanim;
   const pdf = await pdfUret(tanim); const al = await depo.al(Readable.from(pdf), pdf.length + 1); const anahtar = depo.yerlestir(al.yol, al.ozet);
-  const be = (await b.db.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'Müşteri İlerleme Özeti','Gizli','Dosya',$2,'Sistem',(now() AT TIME ZONE 'Europe/Istanbul')::date,$3) RETURNING kimlik`, [`${tanim.ad} ${tanim.no}`, id, yapan])).rows[0].kimlik;
-  return (await b.db.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum, onay_zamani) VALUES ($1,1,$2,'pdf',$3,$4,$5,'Sistem',$6,'Yürürlükte',now()) RETURNING kimlik`, [be, `${tanim.no}.pdf`, pdf.length, al.ozet, anahtar, yapan])).rows[0].kimlik as string;
+  return (await sistemBelgesiKaydet(b.db, { ad: `${tanim.ad} ${tanim.no}`, tur: 'Müşteri İlerleme Özeti', bagTuru: 'Dosya', bagKimligi: id, olusturan: yapan, dosyaAdi: `${tanim.no}.pdf`, uzanti: 'pdf', boyut: pdf.length, ozet: al.ozet, anahtar })).surum;
 }
 
 /**
@@ -384,7 +385,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!k) return y.code(409).send({ hata: 'Onay bekleyen teslim kaydı yoktur.' });
     return islem(async (c) => {
       await c.query(`UPDATE teslim_kaydi SET durum = 'Teslim Edildi', teslim_alan = $2, alici_turu = $3, islak_imzali_belge_ref = $4, teslim_zamani = now() WHERE kimlik = $1`, [k.kimlik, g.alici!.trim(), g.aliciTuru, g.belge]);
-      await c.query(`UPDATE onay_talebi SET durum = 'İptal' WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' AND durum = 'Bekliyor'`, [id]);
+      await onayTalebiGuncelle(c, { dosya_ref: id, ony_kod: 'ONY-27', durum: 'Bekliyor' }, { durum: 'İptal' });
       const { belgeUret } = await import('./belge_uret.js');
       await belgeUret(c, { tur: 'Teslim Tutanağı', nesne: k.kimlik, dosya: id });
       await belgeUret(c, { tur: 'Garanti Belgesi', nesne: k.kimlik, dosya: id });

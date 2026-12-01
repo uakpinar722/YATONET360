@@ -13,6 +13,8 @@ import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 import { SIMDI, dosyaAlanYaz, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
+import { belgeGuncelle, belgeleriImhaEt } from './belge_arayuz.js';
+import { hesapImhaEt } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü'; const HUU = 'Hukuk ve Uyum Uzmanı'; const BIM = 'Bilgi İşlem Müdürü'; const GMY = 'Genel Müdür Yardımcısı';
@@ -111,7 +113,7 @@ export async function imhaListesiUret(db: Pool, simdi = new Date()): Promise<str
 /** YG-1233: imha kullanıcılar için erişilemez kılma ve kalıcı silmedir; mali kayıtlar kendi süresinde kalır. */
 async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nesne_kimligi: string }, depoKok?: string) {
   const belgeIptal = async (bag: string, id: string, tek = false) => {
-    for (const e of (await c.query(tek ? `UPDATE belge SET imha_zamani = now() WHERE $1::text IS NOT NULL AND kimlik = $2::uuid AND imha_zamani IS NULL RETURNING kimlik` : `UPDATE belge SET imha_zamani = now() WHERE bag_turu = $1 AND bag_kimligi = $2 AND imha_zamani IS NULL AND (saklama_grubu IS NULL OR saklama_grubu NOT IN ('MAL-10', 'SOZ-10', 'TIC-10')) RETURNING kimlik`, [bag, id])).rows) {
+    for (const e of await belgeleriImhaEt(c, tek, bag, id)) {
       await c.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum u WHERE u.belge_ref = $1 AND p.surum_ref = u.kimlik AND p.iptal_zamani IS NULL`, [e.kimlik]);
       // İçerik adresli depo: aynı dosyayı kullanan başka etkin belge yoksa fiziksel olarak silinir.
       for (const s of (await c.query(`SELECT depo_anahtari FROM belge_surum WHERE belge_ref = $1`, [e.kimlik])).rows) if (depoKok && !(await c.query(`SELECT 1 FROM belge_surum u JOIN belge b ON b.kimlik = u.belge_ref WHERE u.depo_anahtari = $1 AND b.imha_zamani IS NULL LIMIT 1`, [s.depo_anahtari])).rowCount) rmSync(join(depoKok, s.depo_anahtari), { force: true });
@@ -129,7 +131,7 @@ async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nes
   } else if (k.nesne_turu === 'Kuruluş') {
     await kurulusGuncelle(c, { kimlik: id }, { ticari_unvan: IMHA_METNI, vergi_no: null, kurumsal_eposta: null, kurumsal_telefon: null, il: null, ilce: null, imha_zamani: SIMDI });
   } else if (k.nesne_turu === 'Kullanıcı') {
-    await c.query(`UPDATE kullanici_hesabi SET ad_soyad = $2, kullanici_adi = 'imha-' || kimlik, e_posta = NULL, cep_telefonu = NULL, imha_zamani = now() WHERE kimlik = $1`, [id, IMHA_METNI]);
+    await hesapImhaEt(c, id, IMHA_METNI);
   } else if (k.nesne_turu === 'Belge') {
     await belgeIptal('Belge', id, true);
   } else if (k.nesne_turu === 'Personel') {
@@ -184,7 +186,7 @@ export async function kvkkIsle(db: Pool, simdi = new Date()): Promise<number> {
     const tur = saklamaGrubu(g.belge_turu);
     const grup = (g.saklama_grubu as string | null) ?? (g.varsayilan && tur === 'OPS-5' ? g.varsayilan : tur); const k = new Date(g.bas);
     const ay = grup === 'OPS-5' || grup === 'ILS-5' ? 60 : 120;
-    await db.query(`UPDATE belge SET saklama_grubu = $3, saklama_bitis = $2 WHERE kimlik = $1`, [g.kimlik, ayEkle(grup === 'MAL-10' ? new Date(Date.UTC(k.getUTCFullYear(), 11, 31)) : k, ay), grup]);
+    await belgeGuncelle(db, { kimlik: g.kimlik }, { saklama_grubu: grup, saklama_bitis: ayEkle(grup === 'MAL-10' ? new Date(Date.UTC(k.getUTCFullYear(), 11, 31)) : k, ay) });
   }
   if (await imhaListesiUret(db, simdi)) n++;
   if (await imhaHazirlikGorevi(db, simdi)) n++;

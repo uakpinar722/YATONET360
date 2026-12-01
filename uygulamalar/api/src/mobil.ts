@@ -10,6 +10,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 /** YG-1022: dosya veya iş emri üzerindeki başarılı işlemde cihaz konumu gönderildiyse işlem zamanıyla konum izi yazılır. */
 /** YG-490: 1.2.3 biçimindeki sürümleri karşılaştırır (a < b → negatif). */
@@ -90,7 +91,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const r = await b.db.query(`UPDATE mobil_cihaz SET durum = 'Kayıp', iptal_nedeni = 'Cihaz Kaybı', iptal_zamani = now() WHERE kimlik = $1 AND kullanici_ref = $2 AND durum <> 'Kayıp' RETURNING kimlik`, [id, o.kullanici]);
     if (!r.rowCount) return yok(y);
-    await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL AND kimlik <> $2`, [o.kullanici, o.oturum]);
+    await oturumlariSonlandir(b.db, { kullanici: o.kullanici, haric: o.oturum }, 'Güvenlik sınırlaması');
     const ol = await (await import('./kvkk.js')).ihlalAc(b.db, { ozet: 'Mobil cihaz kaybı veya çalınması', olayTuru: 'Cihaz kaybı veya çalınması', farkEden: o.kullanici });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Cihaz Kaybı', nesneTuru: 'Mobil Cihaz', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { olay: ol.kimlik };
@@ -190,8 +191,8 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`INSERT INTO hesap_kapatma_talebi (kullanici_ref, acik_dosya_sayisi) VALUES ($1,$2)`, [o.kullanici, ds.length]);
     for (const d of ds) if (d.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Portal Hesabı Kapatıldı', kategori: 'islem', baslik: `${d.dosya_no} · Müşteri Portal Hesabını Kapattı`, ozet: 'Dosya işlemleri için müşteriyle iletişim yolunu kontrol etmeniz rica olunur.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     await cihazIptal(b.db, o.kullanici, 'Hesap Kapatma');
-    await b.db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [o.kullanici]);
-    await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [o.kullanici]);
+    await hesapGuncelle(b.db, { kimlik: o.kullanici }, { hesap_durumu: 'Kapalı' });
+    await oturumlariSonlandir(b.db, { kullanici: o.kullanici }, 'Güvenlik sınırlaması');
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hesap Kapatma Talebi', nesneTuru: 'Kullanıcı', nesneKimligi: o.kullanici, yeni: { acikDosya: ds.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Kapatıldı', acikDosya: ds.length };
   });

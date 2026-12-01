@@ -21,6 +21,7 @@ import { UUID } from './yat.js';
 import { BILGI_HATA, bilgiBelgesiMi } from './belge_kural.js';
 import { sigortaBildirimEngeli, yurtDisiMi } from './onay_ek.js';
 import { bildir, birKez, disGonder } from './bildirim.js';
+import { onayTalebiGuncelle } from './onay_arayuz.js';
 
 type Db = Pool | PoolClient;
 /** İkili kayan nokta hatasından arınmış kuruş yuvarlaması: 56,355 → 56,36 (kartela bandıyla aynı). */
@@ -898,7 +899,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!(await dosyaBelgesi(g.belge, t.dosya_ref))) return y.code(400).send({ hata: 'Islak imzalı taranmış teklifi dosyaya yükleyip seçiniz.' });
     if (await bilgiBelgesiMi(b.db, g.belge!)) return y.code(409).send({ hata: BILGI_HATA });
     return islem(async (c) => {
-      await c.query(`UPDATE onay_talebi SET durum = 'İptal' WHERE kimlik = $1`, [on.kimlik]);
+      await onayTalebiGuncelle(c, { kimlik: on.kimlik }, { durum: 'İptal' });
       await c.query(`UPDATE fiyat_teklifi SET onay_kanali = 'Islak İmza', islak_imza_belge_ref = $2, islak_imza_gerekcesi = $3, islak_imza_kaydeden_ref = $4 WHERE kimlik = $1`, [t.kimlik, g.belge, g.gerekce!.trim(), o.kullanici]);
       await yatSahibiTeklifKarari(c, t.kimlik, g.karar === 'Onaylandı', { zaman, erken: g.erkenIfa === true, gosterim: on.gosterim_zamani ?? zaman, yapan: o.kullanici, kanal: 'Islak İmza' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teklif Kararı – Islak İmza', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { karar: g.karar, belge: g.belge, gerekce: g.gerekce, imzaTarihi: g.imzaTarihi, erkenIfa: g.erkenIfa === true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -1038,7 +1039,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`INSERT INTO teklif_maddesi (teklif_ref, madde, tur, giren_ref) SELECT $1, madde, tur, giren_ref FROM teklif_maddesi WHERE teklif_ref = $2`, [yeni.kimlik, t.kimlik]); // YG-709
       await (await import('./resmi_onay.js')).resmiOnayKontrol(c, yeni.kimlik); // YG-1441
       await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, durum: ['Bekliyor'] }, 'Geri Çekildi'); // revizyonla önceki sürümün onay kartı geri çekilir (YG-156)
-      await c.query(`UPDATE onay_talebi SET durum = 'İptal' WHERE nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik]); // YG-156: içerik değişince önceki onay düşer.
+      await onayTalebiGuncelle(c, { nesne_kimligi: t.kimlik, durum: 'Bekliyor' }, { durum: 'İptal' }); // YG-156: içerik değişince önceki onay düşer.
       return { kimlik: yeni.kimlik, surum: yeni.surum_no };
     });
   });

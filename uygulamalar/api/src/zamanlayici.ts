@@ -7,6 +7,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 /** Gecikme eşiği: son başarılı bitişten bu yana periyodun üç katı geçtiyse iş gecikmiş sayılır. */
 const GECIKME_KAT = 3;
@@ -71,8 +72,8 @@ export async function hizmetHesabiIsle(db: Pool, simdi = new Date()): Promise<nu
     WHERE v.kullanici_ref = x.kullanici_ref AND v.durum = 'Aktif' AND (e.durum IN ('Askıda', 'Kapalı') OR coalesce(x.son_kullanim, x.olusturma_zamani) < $1::timestamptz - interval '90 days')
     RETURNING v.kullanici_ref, v.sahip_rol_ref, v.askiya_alma_nedeni`, [simdi]);
   for (const r of rows) {
-    await db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Askıda' WHERE kimlik = $1 AND hesap_durumu = 'Aktif'`, [r.kullanici_ref]);
-    await db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [r.kullanici_ref]);
+    await hesapGuncelle(db, { kimlik: r.kullanici_ref, hesap_durumu: 'Aktif' }, { hesap_durumu: 'Askıda' });
+    await oturumlariSonlandir(db, { kullanici: r.kullanici_ref }, 'Güvenlik sınırlaması');
     await kartAc(db, { tur: 'Hizmet Hesabı Askıya Alındı', kategori: 'gorev', baslik: `Hizmet Hesabı Askıda · ${r.kullanici_ref}`, ozet: `${r.askiya_alma_nedeni}. Hesap gerekli değilse kapanış yöntemiyle kapatınız; gerekliyse çağıran sistemi doğrulayıp yeniden etkinleştiriniz.`, sahipRol: r.sahip_rol_ref, nesneTuru: 'Hizmet Hesabı', nesneKimligi: r.kullanici_ref });
   }
   return rows.length;

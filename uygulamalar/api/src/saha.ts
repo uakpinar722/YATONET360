@@ -18,6 +18,7 @@ import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js
 import { metinGetir, tutar } from './metin.js';
 import { rolSahipleri } from './makam.js';
 import { SIMDI, dosyaAlanYaz, dosyaOlustur, dosyaTeslimTarihiYaz, dosyaYenidenAcildi, dosyaTaraflariniKopyala, statuGecmisiEkle } from './dosya_arayuz.js';
+import { onayTalebiGuncelle } from './onay_arayuz.js';
 
 const ONEM_ONCELIK: Record<string, string> = { Kritik: 'Kritik', Yüksek: 'Yüksek', Orta: 'Normal', Düşük: 'Planlı', Gözlem: 'Planlı' };
 const BAGLAMSIZ = /^(sağ|sol|ön|arka|sancak|iskele|baş|kıç|üst|alt)(\s+taraf(ı|ta)?)?$/i;
@@ -591,7 +592,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       await statuYaz(c, d, { statu: 'Kapalı', asama: d.asama }, `Birleştirildi: ${a.dosya_no}. ${g.gerekce!.trim()}`, o.kullanici);
       await c.query(`INSERT INTO dosya_iliskisi (kaynak_ref, hedef_ref, tur, gerekce, olusturan_ref) VALUES ($1,$2,'Birleştirildi',$3,$4)`, [id, g.ana, g.gerekce!.trim(), o.kullanici]);
       await kartGuncelle(c, { nesne: id, durum: ['Bekliyor'] }, { nesneKimligi: g.ana });
-      await c.query(`UPDATE onay_talebi SET dosya_ref = $2 WHERE dosya_ref = $1 AND durum = 'Bekliyor'`, [id, g.ana]);
+      await onayTalebiGuncelle(c, { dosya_ref: id, durum: 'Bekliyor' }, { dosya_ref: g.ana });
       // YG-024: açık süre sayaçları ana dosyaya taşınır; aynı türde açık sayaç ana dosyada varsa birleştirilen dosyanınki kapanır.
       await sureleriBirlestir(c, id, g.ana!, d.dosya_no);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Birleştirildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { ana: a.dosya_no }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -609,7 +610,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (d.vefat_isareti) return y.code(409).send({ hata: 'İşaret girilmiştir.' });
     return islem(async (c) => {
       await dosyaAlanYaz(c, id, { vefat_isareti: true, vefat_tarihi: g.tarih || null, guncelleme_zamani: SIMDI });
-      await c.query(`UPDATE onay_talebi SET durum = 'Durduruldu' WHERE dosya_ref = $1 AND durum = 'Bekliyor'`, [id]);
+      await onayTalebiGuncelle(c, { dosya_ref: id, durum: 'Bekliyor' }, { durum: 'Durduruldu' });
       await c.query(`UPDATE gonderim SET durum = 'Başarısız', son_hata = 'Vefat işareti' WHERE durum = 'Bekliyor' AND (olay_anahtari LIKE '%' || $1 || '%')`, [id]);
       const enErken = g.tarih ? new Date(new Date(g.tarih).getTime() + 96 * 3_600_000) : null;
       await kartAc(c, { tur: 'Vefat Görevi', kategori: 'gorev', baslik: `${d.dosya_no} · Aileyi Ara`, ozet: enErken ? `En erken arama tarihi: ${enErken.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}` : 'Ailenin yas sürecine saygı gösteriniz.', sonZaman: enErken, sahipKullanici: o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });

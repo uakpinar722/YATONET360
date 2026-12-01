@@ -16,6 +16,8 @@ import { onayEngeli, talepEngeli } from './kurumsal.js';
 import { metinGetir } from './metin.js';
 import { beklemeNotu } from './bekleme_muhafaza.js';
 import { dosyaTarafiGuncelle } from './dosya_arayuz.js';
+import { onayTalebiGuncelle } from './onay_arayuz.js';
+import { hesapOlustur, oturumAc } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const GRUP_YAT = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)';
@@ -196,18 +198,16 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       if (ozet(n.telefon + String(g.kod ?? '')) !== r.kod_ozeti) { await c.query(`UPDATE kayit_kodu SET deneme = deneme + 1 WHERE telefon = $1`, [n.telefon]); await c.query('COMMIT'); return y.code(401).send({ hata: 'Doğrulama kodu hatalı veya süresi dolmuş.' }); }
       if ((await c.query(`SELECT 1 FROM kullanici_hesabi WHERE cep_telefonu = $1`, [n.telefon])).rowCount) return dur(409, 'Bu numarayla hesabınız vardır; giriş yapınız.');
       if (g.eposta && (await c.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1 COLLATE "C")`, [g.eposta])).rowCount) return dur(409, 'Bu e-postayla hesap vardır; giriş yapınız.');
-      const h = (await c.query(
-        `INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, cep_telefonu, dogrulama_yontemi, tercih_dili) VALUES ('Müşteri/Kurum',$1,$2,$3,$4,$3,'SMS kodu',$5) RETURNING kimlik`,
-        [GRUP_YAT, g.ad.trim(), n.telefon, g.eposta?.trim() || null, g.dil === 'en' ? 'İngilizce' : 'Türkçe'])).rows[0];
+      const h = { kimlik: await hesapOlustur(c, { hesap_turu: 'Müşteri/Kurum', kullanici_grubu: GRUP_YAT, ad_soyad: g.ad.trim(), kullanici_adi: n.telefon, e_posta: g.eposta?.trim() || null, cep_telefonu: n.telefon, dogrulama_yontemi: 'SMS kodu', tercih_dili: g.dil === 'en' ? 'İngilizce' : 'Türkçe' }) };
       await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [h.kimlik, await rolId(c, 'Müşteri Portal Kullanıcısı')]);
       await c.query(`DELETE FROM kayit_kodu WHERE telefon = $1`, [n.telefon]);
       if (g.yetkili) await c.query(`INSERT INTO yat_yetkilisi_kaydi (kullanici_ref, rol, sahip_ad, sahip_telefon, sahip_eposta) VALUES ($1,$2,$3,$4,$5)`, [h.kimlik, g.yetkili.rol, g.yetkili.sahipAd!.trim(), st!.telefon, g.yetkili.sahipEposta?.trim() || null]);
       // YG-463: ihbarda girilen numara hesabı açınca dosya kendiliğinden görünür.
       await c.query(`UPDATE taraf SET kullanici_ref = $2 WHERE telefon = $1 AND kullanici_ref IS NULL`, [n.telefon, h.kimlik]);
       await dosyaTarafiGuncelle(c, { telefon: n.telefon, kullanici_ref: null, taraf_rolu: 'Yat Sahibi' }, { kullanici_ref: h.kimlik });
-      await c.query(`UPDATE onay_talebi SET alici_kullanici_ref = $2 WHERE telefon = $1 AND alici_kullanici_ref IS NULL AND durum = 'Bekliyor'`, [n.telefon, h.kimlik]);
+      await onayTalebiGuncelle(c, { telefon: n.telefon, alici_kullanici_ref: null, durum: 'Bekliyor' }, { alici_kullanici_ref: h.kimlik });
       const bel = rastgeleBelirtec();
-      await c.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, son_islem_zamani, kaynak_adres) VALUES ($1,$2,'Tamam', now() + make_interval(hours => $3), now(), $4)`, [h.kimlik, ozet(bel), KURAL.azamiOturumSaat, i.ip.slice(0, 100)]);
+      await oturumAc(c, { kullanici: h.kimlik, belirtecOzeti: ozet(bel), asama: 'Tamam', saat: KURAL.azamiOturumSaat, adres: i.ip.slice(0, 100) });
       await izYaz(c, { aktor: h.kimlik, eylem: 'Yat Sahibi Hesabı Açıldı', nesneTuru: 'Kullanıcı', nesneKimligi: h.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       if (g.yetkili) { // YG-1561, YY-M1: gönderim kaydı engellemez, gitmezse zaman boş kalır.
@@ -230,7 +230,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const h = (await b.db.query(`SELECT * FROM kullanici_hesabi WHERE cep_telefonu = $1 AND parola_ozeti IS NULL AND kullanici_grubu = $2 AND hesap_durumu = 'Aktif'`, [n.telefon, GRUP_YAT])).rows[0];
     if (!h) return { asama: 'kod', yontem: 'sms', kurulumGerekli: false, smsAcik: false };
     const bel = rastgeleBelirtec();
-    const o = (await b.db.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1,$2,'Kod Bekliyor', now() + make_interval(mins => $3), $4) RETURNING kimlik`, [h.kimlik, ozet(bel), KURAL.kodAsamasiDk, i.ip.slice(0, 100)])).rows[0];
+    const o = { kimlik: await oturumAc(b.db, { kullanici: h.kimlik, belirtecOzeti: ozet(bel), asama: 'Kod Bekliyor', dakika: KURAL.kodAsamasiDk, adres: i.ip.slice(0, 100) }) };
     cerezYaz(y, b, bel);
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await b.db.query(`INSERT INTO sms_kodu (oturum_ref, kod_ozeti, son_gecerlilik) VALUES ($1,$2, now() + make_interval(mins => $3))`, [o.kimlik, ozet(o.kimlik + kod), KURAL.smsKodGecerlilikDk]);
@@ -328,7 +328,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const ot = (await b.db.query(`SELECT tutar_eur FROM onay_talebi WHERE kimlik = $1 AND alici_kullanici_ref = $2`, [id, o.kullanici])).rows[0];
     if (ot) { const oe = await onayEngeli(b.db, o.kullanici, ot.tutar_eur === null ? null : Number(ot.tutar_eur)); if (oe) { if (ot.tutar_eur !== null && /sınırınızın üzerinde/.test(oe)) return y.code(403).send({ hata: await (await import('./kalan.js')).limitYonlendir(b.db, id, o.kullanici, Number(ot.tutar_eur)) }); return y.code(403).send({ hata: oe }); } }
     const bel = rastgeleBelirtec();
-    const r = await b.db.query(`UPDATE onay_talebi SET portal_belirtec_ozeti = $3 WHERE kimlik = $1 AND alici_kullanici_ref = $2 AND durum = 'Bekliyor' RETURNING kimlik`, [id, o.kullanici, ozet(bel)]);
+    const r = await onayTalebiGuncelle(b.db, { kimlik: id, alici_kullanici_ref: o.kullanici, durum: 'Bekliyor' }, { portal_belirtec_ozeti: ozet(bel) }, ['kimlik']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Onay kaydı bulunamadı; bağlantıyı kontrol etmenizi rica ederiz.' });
     return { belirtec: bel };
   });

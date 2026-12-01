@@ -11,6 +11,7 @@ import { coz, totpDogrula } from './kripto.js';
 import { metinGetir } from './metin.js';
 import { disNumara } from './sure.js';
 import { UUID } from './yat.js';
+import { hesapGuncelle } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const TALEP = ['Saha Girişi', 'Çalışma İzni', 'Çekek Randevusu', 'Kalış Uzatma'];
@@ -279,7 +280,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
       const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       const adim = h.totp_gizli_sifreli && /^\d{6}$/.test(g.kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), g.kod!, Number(h.totp_son_adim)) : null;
       if (!adim) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
-      await b.db.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1`, [o.kullanici, adim]);
+      await hesapGuncelle(b.db, { kimlik: o.kullanici }, { totp_son_adim: adim });
     } else if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
     return islem(async (c) => {
       await c.query(`UPDATE tedarik_siparisi SET tedarikci_kabul = $2, tedarikci_teslim_tarihi = $3, tedarikci_red_gerekcesi = $4 WHERE kimlik = $1`, [id, g.kabul ? 'Kabul' : 'Ret', g.kabul ? g.teslim : null, g.gerekce?.trim() ?? null]);

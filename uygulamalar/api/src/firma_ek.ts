@@ -14,6 +14,7 @@ import { UUID, vergiNoGecerli } from './yat.js';
 import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Firma Yönetimi Müdürü'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -520,7 +521,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const p = (await b.db.query(`UPDATE firma_personeli SET aktif = false, ayrilis_zamani = now() WHERE kimlik = $1 AND kurulus_ref = $2 AND aktif RETURNING kullanici_ref`, [id, f])).rows[0];
     if (!p) return yok(y);
     await b.db.query(`UPDATE ekip_karti SET iptal_zamani = now() WHERE personel_ref = $1 AND iptal_zamani IS NULL`, [id]);
-    if (p.kullanici_ref) { await b.db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [p.kullanici_ref]); await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [p.kullanici_ref]); }
+    if (p.kullanici_ref) { await hesapGuncelle(b.db, { kimlik: p.kullanici_ref }, { hesap_durumu: 'Kapalı' }); await oturumlariSonlandir(b.db, { kullanici: p.kullanici_ref }, 'Güvenlik sınırlaması'); }
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Personeli Ayrıldı', nesneTuru: 'Kuruluş', nesneKimligi: f, yeni: { personel: id }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
     return { tamam: true };
   });

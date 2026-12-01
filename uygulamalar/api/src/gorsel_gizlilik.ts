@@ -5,6 +5,7 @@ import { dosyaErisimi } from './dosya.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { belgeGuncelle, belgeHassasIsaretle } from './belge_arayuz.js';
 
 type Db = Pool | PoolClient;
 /** YG-1165: hassas işaretli belgenin özgün sürümü dışarı gönderilmez; maskeli kopyası gönderilir. */
@@ -28,7 +29,7 @@ export function gorselGizlilikYollari(s: FastifyInstance, b: Baglam) {
     const e = await dosyaBelgesi(o.kullanici, id); if (!e) return yok(y);
     if (!g.neden?.trim()) return y.code(400).send({ hata: 'Hassasiyet nedeni zorunludur (ör. kişi yüzü, plaka, kimlik belgesi).' });
     if (e.hassas_icerik) return y.code(409).send({ hata: 'Belge hassas olarak işaretlidir.' });
-    await b.db.query(`UPDATE belge SET hassas_icerik = true, hassasiyet_nedeni = $2, bilgi_sinifi = CASE WHEN bilgi_sinifi = 'Kritik' THEN 'Kritik' ELSE 'Gizli' END WHERE kimlik = $1`, [id, g.neden.trim()]);
+    await belgeHassasIsaretle(b.db, id, g.neden.trim());
     const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref, dosya_no FROM dosya WHERE kimlik = $1`, [e.bag_kimligi])).rows[0];
     if (ds?.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Hassas Görsel Erişim Gözden Geçirmesi', kategori: 'gorev', baslik: `${ds.dosya_no} · ${e.ad} · Erişim seviyesi gözden geçirmesi`, ozet: `Neden: ${g.neden.trim()}. Belgeyi kimlerin görebileceğini gözden geçiriniz; dış paylaşım için maskeli kopya yükleyiniz.`, sahipKullanici: ds.dosya_sorumlusu_ref, nesneTuru: 'Belge', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hassas Görsel İşaretlendi', nesneTuru: 'Belge', nesneKimligi: id, gerekce: g.neden, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -42,7 +43,7 @@ export function gorselGizlilikYollari(s: FastifyInstance, b: Baglam) {
     if (!e || !k || k.bag_kimligi !== e.bag_kimligi) return y.code(400).send({ hata: 'Maskeli kopya aynı dosyaya yüklenmiş ayrı bir belge olmalıdır.' });
     if (!e.hassas_icerik) return y.code(409).send({ hata: 'Özgün belge hassas olarak işaretli değildir.' });
     if (k.hassas_icerik) return y.code(409).send({ hata: 'Kopya hassas işaretlidir; maskelenmiş olmalıdır.' });
-    await b.db.query(`UPDATE belge SET maskeli_kaynak_ref = $2 WHERE kimlik = $1`, [g.kopya, id]);
+    await belgeGuncelle(b.db, { kimlik: g.kopya }, { maskeli_kaynak_ref: id });
     await kartKapat(b.db, 'Hassas Görsel Erişim Gözden Geçirmesi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Maskeli Kopya Bağlandı', nesneTuru: 'Belge', nesneKimligi: id, yeni: { kopya: g.kopya }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
+import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const BTM = 'Bilgi İşlem Müdürü'; const BIMY = 'Bilgi İşlem Müdür Yardımcısı'; const PAKET = 'Erişim İnceleme Paketi'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const KART = 'Erişim İncelemesi';
@@ -45,7 +46,7 @@ async function kararUygula(c: Db, k: { atama_ref: string; kullanici_ref: string 
   if (karar === 'Süre Uzat') await c.query(`UPDATE rol_atamasi SET bitis_tarihi = $2 WHERE kimlik = $1`, [k.atama_ref, yeniBitis]);
   if (karar === 'Askıya Al' || karar === 'Kapat') {
     await c.query(`UPDATE rol_atamasi SET atama_durumu = $2 WHERE kimlik = $1`, [k.atama_ref, karar === 'Kapat' ? 'Kapalı' : 'Askıda']);
-    await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Yetki değişikliği' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [k.kullanici_ref]); // YG-1048
+    await oturumlariSonlandir(c, { kullanici: k.kullanici_ref }, 'Yetki değişikliği'); // YG-1048
     await kaldirmaDogrula(c, k.atama_ref);
   }
 }
@@ -111,12 +112,10 @@ export async function erisimEskalasyon(db: Pool, simdi = new Date()): Promise<nu
 
 /** YG-1049: kullanılmayan dış hesap 90. günde askıya alınır, 180. günde kapatılır. */
 export async function disHesapPasifIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const K = `kullanici_grubu NOT IN ('LGM İç Rolü', 'Sistem/Hizmet Hesabı') AND coalesce(son_giris_zamani, olusturma_zamani) <`;
-  const a = await db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı', kapanma_zamani = $1 WHERE hesap_durumu <> 'Kapalı' AND ${K} $1::timestamptz - interval '180 days' RETURNING kimlik`, [simdi]);
-  const b = await db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Askıda' WHERE hesap_durumu = 'Aktif' AND ${K} $1::timestamptz - interval '90 days' RETURNING kimlik`, [simdi]);
-  const l = [...a.rows, ...b.rows].map((r) => r.kimlik as string);
-  if (l.length) await db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = ANY($1::text[]) AND bitis_zamani IS NULL`, [l]);
-  for (const r of a.rows) await (await import('./hesap_devri.js')).hesapKapanisDevri(db, r.kimlik as string); // YG-1054: kapanan dış hesabın görev ve belge sorumluluğu
+  const { kapanan, askiya } = await disHesaplariPasifYap(db, simdi);
+  const l = [...kapanan, ...askiya];
+  if (l.length) await oturumlariSonlandir(db, { kullanici: l }, 'Güvenlik sınırlaması');
+  for (const r of kapanan) await (await import('./hesap_devri.js')).hesapKapanisDevri(db, r); // YG-1054: kapanan dış hesabın görev ve belge sorumluluğu
   return l.length;
 }
 
@@ -202,9 +201,9 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
       if (!(await yetkiliMi(o.kullanici, YONETICI))) return yok(y);
       if (id === o.kullanici) return y.code(403).send({ hata: 'Kendi hesabınızla ilgili işlemin başka bir yetkili tarafından yapılmasını rica ederiz.' });
       if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
-      const u = await b.db.query(`UPDATE kullanici_hesabi SET hesap_durumu = $2, kapanma_zamani = CASE WHEN $2 = 'Kapalı' THEN now() ELSE kapanma_zamani END WHERE kimlik = $1 AND hesap_durumu <> 'Kapalı' RETURNING kimlik`, [id, durum]);
+      const u = await hesapDurumuYaz(b.db, id, durum);
       if (!u.rowCount) return y.code(409).send({ hata: 'Hesap kapalıdır veya bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
-      if (durum !== 'Aktif') await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [id]);
+      if (durum !== 'Aktif') await oturumlariSonlandir(b.db, { kullanici: id }, 'Güvenlik sınırlaması');
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem, nesneTuru: 'Kullanıcı', nesneKimligi: id, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { tamam: true };
     });

@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { onayMakami } from './makam.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
+import { oturumlariSonlandir } from './kimlik_arayuz.js';
 
 const UYGULAMA_SAAT = 24; // A33-1
 
@@ -124,7 +125,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
          ON CONFLICT (kullanici_ref, rol_ref, baslangic_tarihi) DO UPDATE SET bitis_tarihi = EXCLUDED.bitis_tarihi, atayan_ref = EXCLUDED.atayan_ref, onaylayan_ref = EXCLUDED.onaylayan_ref, erisim_talebi_ref = EXCLUDED.erisim_talebi_ref, atama_durumu = 'Aktif'`,
         [t.kullanici_ref, t.rol_ref, t.sure_sonu, o.kullanici, t.is_onayi_veren, id]);
       // Yeni yetki, açık oturumda değil yeniden doğrulanmış oturumda geçerli olsun (YG-1154).
-      await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Yetki değişikliği' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [t.kullanici_ref]);
+      await oturumlariSonlandir(c, { kullanici: t.kullanici_ref }, 'Yetki değişikliği');
       await kartKapat(c, 'Erişim Talebi Uygulama', id);
       await c.query(`UPDATE erisim_talebi SET talep_asamasi = 'Bildirim', teknik_atama_zamani = now(), teknik_atayan = $2, kullanici_bildirim_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
       const rolAdi = (await c.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [t.rol_ref])).rows[0].rol_adi;

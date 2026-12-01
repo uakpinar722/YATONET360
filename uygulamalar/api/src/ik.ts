@@ -10,6 +10,7 @@ import { onayMakami, rolSahipleri } from './makam.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz, SIMDI, ekipAtamasiEkle, ekipAtamasiGuncelle } from './dosya_arayuz.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const IK = [IKM, IKS]; const ISG = 'İSG Sorumlusu'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü'; const TID = 'Ticari İşler Direktörü';
@@ -123,7 +124,7 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
       if (amir) { if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, amir, a.kaydeden_ref); else if (d.tur === 'Görev') await kartDevret(db, { kart: d.nesne, yeniSahip: amir, sureYeniden: true }); }
       await db.query(`UPDATE ayrilis_devri SET durum = 'Birim Amirine Atandı', devralan_ref = $2, zaman = now() WHERE kimlik = $1`, [d.kimlik, amir]);
     }
-    await db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [a.personel_ref]);
+    await hesapGuncelle(db, { kimlik: a.personel_ref }, { hesap_durumu: 'Kapalı' });
     await (await import('./hesap_devri.js')).hesapKapanisDevri(db, a.personel_ref); // YG-1054: kalan görev, boşalan onay makamı ve belge sorumluluğu
     await (await import('./mobil.js')).cihazIptal(db, a.personel_ref, 'Ayrılış'); // YG-498
     await hesapKapanisGorevi(db, a.kimlik); // YG-1050
@@ -491,8 +492,8 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!a) return yok(y);
     if (!(await rolVar(o.kullanici, [IKM, HUD]))) return y.code(403).send({ hata: 'Derhal kapatmayı İnsan Kaynakları Müdürü veya Hukuk ve Uyum Direktörü yapar.' });
     if (!g) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
-    await b.db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [a.personel_ref]);
-    await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [a.personel_ref]);
+    await hesapGuncelle(b.db, { kimlik: a.personel_ref }, { hesap_durumu: 'Kapalı' });
+    await oturumlariSonlandir(b.db, { kullanici: a.personel_ref }, 'Güvenlik sınırlaması');
     await (await import('./mobil.js')).cihazIptal(b.db, a.personel_ref, 'Riskli Ayrılış');
     await hesapKapanisGorevi(b.db, a.kimlik);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Riskli Ayrılışta Hesap Kapatma', nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik, gerekce: g, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

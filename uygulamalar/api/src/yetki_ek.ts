@@ -10,6 +10,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { onayAlicisiniDevret } from './onay_arayuz.js';
 
 type Db = Pool | PoolClient;
 // YG-1646: değişiklik biletinin öncesi/sonrası kanıtı bilete bağlanır; yalnız hazırlayan ve Bilgi İşlem Müdürü erişir.
@@ -96,7 +97,7 @@ export const yetkiliLimitAsanlar = async (db: Db, kullanici: string) => (await d
 export async function yetkiliyeDevret(db: Db, id: string, kullanici: string): Promise<boolean> {
   if (!(await yetkiliOnaylari(db, kullanici)).some((x) => x.kimlik === id)) return false;
   const h = (await db.query(`SELECT ad_soyad, cep_telefonu FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0];
-  const r = await db.query(`UPDATE onay_talebi SET adina_onay_sahibi = coalesce(adina_onay_sahibi, alici_ad), alici_kullanici_ref = $2, alici_ad = $3, telefon = $4 WHERE kimlik = $1 AND durum = 'Bekliyor'`, [id, kullanici, h.ad_soyad, h.cep_telefonu]);
+  const r = await onayAlicisiniDevret(db, id, { kullanici, ad: h.ad_soyad, telefon: h.cep_telefonu });
   return Boolean(r.rowCount);
 }
 

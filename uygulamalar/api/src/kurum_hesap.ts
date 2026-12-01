@@ -11,6 +11,7 @@ import { listeEngeli, listeTamamla } from './odeme.js';
 import { dosyaErisimi } from './dosya.js';
 import { UUID } from './yat.js';
 import { SIMDI, kurulusGuncelle } from './firma_arayuz.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GRUPLAR: Record<string, { grup: string; rol: string }> = {
@@ -217,8 +218,8 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await c.query(`INSERT INTO dis_ayrilis_bildirimi (kullanici_ref, tur, kanal, bildirim_zamani, aciklama, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [id, g.tur, g.kanal, new Date(g.bildirimZamani), g.aciklama?.trim() || null, o.kullanici]);
       if (h.hesap_durumu !== 'Kapalı') {
-        await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [id]);
-        await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [id]);
+        await hesapGuncelle(c, { kimlik: id }, { hesap_durumu: 'Kapalı' });
+        await oturumlariSonlandir(c, { kullanici: id }, 'Güvenlik sınırlaması');
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dış Kullanıcı Ayrılış Bildirimi', nesneTuru: 'Kullanıcı', nesneKimligi: id, yeni: { tur: g.tur, kanal: g.kanal, bildirim: g.bildirimZamani }, gerekce: g.aciklama, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
@@ -238,8 +239,8 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [id]);
-      await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [id]);
+      await hesapGuncelle(c, { kimlik: id }, { hesap_durumu: 'Kapalı' });
+      await oturumlariSonlandir(c, { kullanici: id }, 'Güvenlik sınırlaması');
       const sicil = await rolId(c, 'Sicil Sorumlusu');
       await kartAc(c, { tur: 'Çalışan Ayrıldı Bildirimi', kategori: 'gorev', baslik: `${u.ticari_unvan} · Çalışan Ayrıldı Bildirimi`, ozet: `${h.ad_soyad} · ${gerekce}`.slice(0, 200), sahipRol: sicil, sonZaman: new Date(Date.now() + 24 * 3_600_000), nesneTuru: 'Kullanıcı', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Kullanıcısı Kapatıldı', nesneTuru: 'Kullanıcı', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });

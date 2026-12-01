@@ -307,7 +307,10 @@ describe('mükerrer personel hesabı birleştirme (YG-1244)', () => {
     expect((await o.ist('POST', '/api/hesap-birlestirme', await o.gir('iks'), { ana, eski, gerekce: 'X' })).statusCode).toBe(404);
     const on = (await o.ist('GET', `/api/hesap-birlestirme/onizleme?ana=${ana}&eski=${eski}`, ikm)).json();
     expect(on.eski.roller).toEqual(['Teknik Uzman', 'Teknik Yönetici']); expect(on.celisenAlanlar.map((x: any) => x.alan)).toEqual(['e_posta']);
+    // YG-1143 ile bulunan: eski hesabın açık oturumu birleştirmeyi kırmaz; kısıtta tanımlı nedenle sonlanır.
+    const ot = (await o.sup.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1, $2, 'Tamam', now() + interval '1 hour', '127.0.0.1') RETURNING kimlik`, [eski, `yg1143-${Date.now()}`])).rows[0].kimlik;
     const r = await o.ist('POST', '/api/hesap-birlestirme', ikm, { ana, eski, gerekce: 'Aynı kişiye iki hesap açılmış' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT bitis_nedeni FROM oturum WHERE kimlik = $1`, [ot])).rows[0].bitis_nedeni).toBe('Yetki değişikliği');
     expect(r.json().tasinan.rol.length).toBe(1); expect(r.json().tasinan.rolKapatilan.length).toBe(1);
     const rol = async (k: string) => (await o.sup.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY 1`, [k])).rows.map((x) => x.rol_adi);
     expect(await rol(ana)).toEqual(['Teknik Uzman', 'Teknik Yönetici']); expect(await rol(eski)).toEqual([]);

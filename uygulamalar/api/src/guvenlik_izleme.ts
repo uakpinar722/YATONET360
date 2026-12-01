@@ -11,6 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 const BTM = 'Bilgi İşlem Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
 const GOREN = [BTM, BTD, 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi İşlem Destek Sorumlusu']; const KARAR = [BTM, BTD];
@@ -102,10 +103,10 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      if (g.tur === 'Erişim Askıya Alma') await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Askıda' WHERE kimlik = $1`, [hedef]);
-      if (hesapli) await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [hedef]);
+      if (g.tur === 'Erişim Askıya Alma') await hesapGuncelle(c, { kimlik: hedef }, { hesap_durumu: 'Askıda' });
+      if (hesapli) await oturumlariSonlandir(c, { kullanici: hedef }, 'Güvenlik sınırlaması');
       if (g.tur === 'Anahtar İptali') await hizmetAnahtariIptal(c, hedef);
-      if (g.tur === 'Bağlantı Sınırlama') await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kaynak_adres = $1 AND bitis_zamani IS NULL`, [hedef]);
+      if (g.tur === 'Bağlantı Sınırlama') await oturumlariSonlandir(c, { adres: hedef }, 'Güvenlik sınırlaması');
       if (dondur) await kayitDondur(c, { ...dondur, konu: `Güvenlik alarmı ${alarm.alarm_no}: ${g.gerekce.trim()}`, karar: o.kullanici });
       await c.query(`INSERT INTO guvenlik_tedbiri (alarm_ref, tur, hedef, gerekce, karar_veren_ref, uygulandi, bitis) VALUES ($1,$2,$3,$4,$5,true,$6)`, [id, g.tur, hedef || null, g.gerekce.trim(), o.kullanici, g.tur === 'Bağlantı Sınırlama' ? new Date(Date.now() + saat * 3_600_000) : null]);
       await c.query(`UPDATE guvenlik_alarmi SET durum = 'Sınırlandı', sinirlama_zamani = coalesce(sinirlama_zamani, now()) WHERE kimlik = $1 AND durum <> 'Kapalı'`, [id]);

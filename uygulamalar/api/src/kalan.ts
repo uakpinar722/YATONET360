@@ -20,6 +20,7 @@ import type { BelgeTanim, Bolum } from './pdf.js';
 import { UUID } from './yat.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { koru, kurulusGuncelle } from './firma_arayuz.js';
+import { onayTalebiGuncelle } from './onay_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(x * 100) / 100;
@@ -105,7 +106,7 @@ export async function limitYonlendir(db: Db, onay: string, kullanici: string, tu
   const yer = /\[0[.,]000[.,]00\]/; const metin = String(s.metin).replace(yer, tutar(tutarEur, dil)).replace(yer, tutar(limit, dil));
   const ad = (await db.query(`SELECT h.kimlik, h.ad_soyad, h.cep_telefonu, h.e_posta FROM kurumsal_kullanici k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.kurum_ref = $1 AND k.rol = 'Onaylayan' AND k.kullanici_ref <> $2 AND h.hesap_durumu = 'Aktif' AND least(coalesce(k.onay_siniri, 0), $3::numeric) >= $4 ORDER BY k.onay_siniri LIMIT 1`, [u?.kurum_ref, kullanici, Number(u?.ek2_onay_siniri ?? 0), tutarEur])).rows[0];
   if (!ad) return metin;
-  const r = await db.query(`UPDATE onay_talebi SET alici_kullanici_ref = $2, alici_ad = $3, telefon = $4, eposta = $5 WHERE kimlik = $1 AND durum = 'Bekliyor' AND alici_kullanici_ref = $6`, [onay, ad.kimlik, ad.ad_soyad, ad.cep_telefonu, ad.e_posta, kullanici]);
+  const r = await onayTalebiGuncelle(db, { kimlik: onay, durum: 'Bekliyor', alici_kullanici_ref: kullanici }, { alici_kullanici_ref: ad.kimlik, alici_ad: ad.ad_soyad, telefon: ad.cep_telefonu, eposta: ad.e_posta });
   if (r.rowCount) await bildir(db, { olay: `limit-yon:${onay}`, kullanicilar: [ad.kimlik], baslik: 'Onayınız Bekleniyor', ozet: 'Limit nedeniyle bir onay size yönlendirildi; Onayınızı Bekleyenler bölümünden görebilirsiniz.', oncelik: 'Yüksek', sms: true }, simdi);
   return `${metin} ${dil === 'en' ? 'The approval has been forwarded to your authorised colleague.' : 'Onay, kurumunuzun yetkili kişisine iletilmiştir.'}`;
 }

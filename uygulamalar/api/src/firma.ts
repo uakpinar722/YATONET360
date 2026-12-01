@@ -30,6 +30,7 @@ import { rolSahipleri } from './makam.js';
 import { gunAy, metinGetir, tutar } from './metin.js';
 import { raporSonZamani } from './rapor.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
+import { hesapGuncelle } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const GRUP = 'İş Birliği Firması';
@@ -639,7 +640,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       const adim = h.totp_gizli_sifreli && /^\d{6}$/.test(g.kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), g.kod!, Number(h.totp_son_adim)) : null;
       if (!adim) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
-      await b.db.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1`, [o.kullanici, adim]);
+      await hesapGuncelle(b.db, { kimlik: o.kullanici }, { totp_son_adim: adim });
     }
     return islem(async (c) => {
       const statu = g.yanit === 'Kabul' ? 'Başlangıç Kontrolünde' : g.yanit === 'Ret' ? 'İptal' : 'Çekinceli';

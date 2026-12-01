@@ -8,6 +8,7 @@ import { ozet, rastgeleBelirtec } from './kripto.js';
 import { metinGetir } from './metin.js';
 import { randomInt } from 'node:crypto';
 import { parolaDogrula, parolaKuraliHatasi, parolaOzetle } from './parola.js';
+import { SIMDI, hesapGuncelle, oturumlariSonlandir, parolaYaz } from './kimlik_arayuz.js';
 
 const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları'];
 const KANALLAR = ['SMS', 'E-posta', 'Telefon', 'WhatsApp'];
@@ -55,9 +56,8 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
         `UPDATE parola_sifirlama SET kullanilma_zamani = now() WHERE belirtec_ozeti = $1 AND kullanilma_zamani IS NULL AND son_gecerlilik > now() RETURNING kullanici_ref`, [ozet(String(belirtec ?? ''))]);
       if (!t.rowCount) { await c.query('ROLLBACK'); return y.code(410).send({ hata: 'Bu bağlantı geçersiz veya süresi dolmuştur; yeniden talep ediniz.' }); }
       const k = t.rows[0].kullanici_ref as string;
-      const h = await c.query(
-        `UPDATE kullanici_hesabi SET parola_ozeti = $2, basarisiz_giris_sayisi = 0, kilit_bitis_zamani = NULL, guncelleme_zamani = now(), surum = surum + 1 WHERE kimlik = $1 RETURNING e_posta, cep_telefonu`, [k, await parolaOzetle(parola!)]);
-      await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [k]);
+      const h = await parolaYaz(c, k, await parolaOzetle(parola!), { basarisiz_giris_sayisi: 0, kilit_bitis_zamani: null, guncelleme_zamani: SIMDI }, ['e_posta', 'cep_telefonu']);
+      await oturumlariSonlandir(c, { kullanici: k }, 'Güvenlik sınırlaması');
       await izYaz(c, { aktor: k, eylem: 'Parola Yenilendi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       const bildirim = 'YATONET 360 parolanız değiştirilmiştir. Bu işlemi siz yapmadıysanız destek hattına başvurunuz.';
@@ -83,7 +83,7 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
   s.post('/profil/dil', oturumlu, async (i, y) => {
     const { dil } = (i.body ?? {}) as { dil?: string };
     if (dil !== 'tr' && dil !== 'en') return y.code(400).send({ hata: 'Geçersiz dil.' });
-    await b.db.query(`UPDATE kullanici_hesabi SET tercih_dili = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [i.oturum!.kullanici, dil === 'en' ? 'İngilizce' : 'Türkçe']);
+    await hesapGuncelle(b.db, { kimlik: i.oturum!.kullanici }, { tercih_dili: dil === 'en' ? 'İngilizce' : 'Türkçe', guncelleme_zamani: SIMDI });
     return { tamam: true };
   });
 
@@ -107,7 +107,7 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`SELECT yeni_eposta, kod_ozeti, deneme FROM eposta_degisikligi WHERE kullanici_ref = $1 AND son_gecerlilik > now()`, [o.kullanici])).rows[0];
     if (!r || r.deneme >= 5) return y.code(400).send({ hata: 'Kod hatalı veya süresi dolmuş.' });
     if (ozet(`${o.kullanici}${kod}`) !== r.kod_ozeti) { await b.db.query(`UPDATE eposta_degisikligi SET deneme = deneme + 1 WHERE kullanici_ref = $1`, [o.kullanici]); return y.code(400).send({ hata: 'Kod hatalı veya süresi dolmuş.' }); }
-    await b.db.query(`UPDATE kullanici_hesabi SET e_posta = $2 WHERE kimlik = $1`, [o.kullanici, r.yeni_eposta]);
+    await hesapGuncelle(b.db, { kimlik: o.kullanici }, { e_posta: r.yeni_eposta });
     await b.db.query(`DELETE FROM eposta_degisikligi WHERE kullanici_ref = $1`, [o.kullanici]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'E-posta Değiştirildi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

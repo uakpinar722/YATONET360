@@ -5,6 +5,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
 import { parolaKuraliHatasi, parolaOzetle } from './parola.js';
+import { SIMDI, hesapGuncelle, hesapOlustur, oturumAc, parolaYaz } from './kimlik_arayuz.js';
 
 const DAVET_GUN = 7; // G2-1
 const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları'];
@@ -30,11 +31,7 @@ export async function davetOlustur(db: { query: Baglam['db']['query'] }, d: Dave
   if (eksik) throw Object.assign(new Error(eksik), { statusCode: 400 });
   const belirtec = rastgeleBelirtec();
   const yontem = d.yontem ?? 'Doğrulama uygulaması (6 haneli kod)';
-  const { rows } = await db.query(
-    `INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, cep_telefonu, dogrulama_yontemi)
-     VALUES ($1,$2,$3,$4,$4,$5,$6) RETURNING kimlik`,
-    [d.grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Müşteri/Kurum', d.grup, d.adSoyad, d.eposta, d.telefon ?? null, yontem]);
-  const kimlik = rows[0].kimlik as string;
+  const kimlik = await hesapOlustur(db, { hesap_turu: d.grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Müşteri/Kurum', kullanici_grubu: d.grup, ad_soyad: d.adSoyad, kullanici_adi: d.eposta, e_posta: d.eposta, cep_telefonu: d.telefon ?? null, dogrulama_yontemi: yontem });
   // YG-1003: İK işe giriş kaydından açılan iç hesapta görev rolü Erişim Talebi onayıyla atanır (unvan rolü kendiliğinden doğurmaz).
   if (!d.rolsuz) { const r = await db.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [kimlik, d.rol]); if (!r.rowCount) throw new Error(`Rol bulunamadı: ${d.rol}`); }
   await db.query(`INSERT INTO davet (kullanici_ref, belirtec_ozeti, son_gecerlilik, olusturan) VALUES ($1,$2, now() + make_interval(days => $3), $4)`, [kimlik, ozet(belirtec), DAVET_GUN, d.olusturan ?? null]);
@@ -71,8 +68,8 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const t = await c.query(`UPDATE davet SET kullanilma_zamani = now() WHERE kimlik = $1 AND kullanilma_zamani IS NULL`, [d.davet]);
       if (!t.rowCount) throw Object.assign(new Error('davet kullanıldı'), { statusCode: 410 });
-      await c.query(`UPDATE kullanici_hesabi SET parola_ozeti = $2, tercih_dili = $3, guncelleme_zamani = now(), surum = surum + 1 WHERE kimlik = $1`, [d.kimlik, await parolaOzetle(parola!), dil === 'en' ? 'İngilizce' : 'Türkçe']);
-      await c.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1,$2,'Kod Bekliyor', now() + make_interval(mins => $3), $4)`, [d.kimlik, ozet(yeni), KURAL.kodAsamasiDk, i.ip.slice(0, 100)]);
+      await parolaYaz(c, d.kimlik, await parolaOzetle(parola!), { tercih_dili: dil === 'en' ? 'İngilizce' : 'Türkçe', guncelleme_zamani: SIMDI });
+      await oturumAc(c, { kullanici: d.kimlik, belirtecOzeti: ozet(yeni), asama: 'Kod Bekliyor', dakika: KURAL.kodAsamasiDk, adres: i.ip.slice(0, 100) });
       await izYaz(c, { aktor: d.kimlik, eylem: 'Davetle Parola Belirlendi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
@@ -111,7 +108,7 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const h = await grubuAl(o.kullanici);
     if (!rehberAdimiVar(h.kullanici_grubu)) return y.code(409).send({ hata: 'Bu adım hesabınız için gerekli değildir.' });
     if ((i.body as { okudum?: boolean } | undefined)?.okudum !== true) return y.code(400).send({ hata: 'Devam etmek için "Okudum, anladım." kutusunu işaretleyiniz.' });
-    await b.db.query(`UPDATE kullanici_hesabi SET portal_rehberi_beyani = now() WHERE kimlik = $1 AND portal_rehberi_beyani IS NULL`, [o.kullanici]);
+    await hesapGuncelle(b.db, { kimlik: o.kullanici, portal_rehberi_beyani: null }, { portal_rehberi_beyani: SIMDI });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Portal Rehberi Beyanı', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { eksik: await eksikAdimlar(b.db, o.kullanici) };
   });
@@ -152,7 +149,7 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       for (const [tur, amac, kanal] of kayitlar) await c.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, amac, kanal, kaynak, metin_surumu, onay_adimi) VALUES ($1,$2,$3,$4,'İlk Giriş Ekranı','R00','İlk Giriş')`, [o.kullanici, tur, amac, kanal]);
-      await c.query(`UPDATE kullanici_hesabi SET izin_adimi_zamani = now() WHERE kimlik = $1`, [o.kullanici]);
+      await hesapGuncelle(c, { kimlik: o.kullanici }, { izin_adimi_zamani: SIMDI });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İsteğe Bağlı İzinler', yeni: { adet: kayitlar.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }

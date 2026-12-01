@@ -17,6 +17,7 @@ import { DenemeKutusu } from './sms.js';
 import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
+import { SIMDI, hesapGuncelle, hesapOlustur } from './kimlik_arayuz.js';
 
 /**
  * YG-1652: Sistem Öz Denetimi. Her çalışma ayrı ve sentetik bir veritabanı kurar, beş farklı süreçten beş senaryo dener
@@ -135,10 +136,10 @@ async function ortamKur(vt: string): Promise<Ortam & { kapat: () => Promise<void
   await denemeHesaplari(sup, null);
   const parola = randomBytes(18).toString('base64url') + 'aA1!'; const oz = await parolaOzetle(parola); const K: Record<string, string> = {}; const D = '@ozdenetim.yatonet.local';
   for (const [k, rol] of Object.entries(KADRO)) {
-    K[k] = (await sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) VALUES ('İç Kullanıcı','LGM İç Rolü',$1,$2,$2,$3,'Doğrulama uygulaması (6 haneli kod)') RETURNING kimlik`, [`Öz Denetim ${rol}`, k + D, oz])).rows[0].kimlik;
+    K[k] = await hesapOlustur(sup, { hesap_turu: 'İç Kullanıcı', kullanici_grubu: 'LGM İç Rolü', ad_soyad: `Öz Denetim ${rol}`, kullanici_adi: k + D, e_posta: k + D, parola_ozeti: oz, dogrulama_yontemi: 'Doğrulama uygulaması (6 haneli kod)' });
     await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [K[k], rol]);
   }
-  await sup.query(`UPDATE kullanici_hesabi SET izin_adimi_zamani = now() WHERE e_posta LIKE $1`, [`%${D}`]);
+  await hesapGuncelle(sup, { kimlik: (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`])).rows.map((r) => r.kimlik as string) }, { izin_adimi_zamani: SIMDI });
   await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', 'KVKK-05', 'R00', 'Türkçe', 'Web' FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`]);
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`]);
   const db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: vt });

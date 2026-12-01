@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { metinGetir, type Dil } from './metin.js';
 import { gonderimIsleyici, sigortayaHazirla } from './sigorta_gonderim.js';
 import { UUID } from './yat.js';
+import { sistemBelgesiKaydet } from './belge_arayuz.js';
 
 export const RANDEVU: Record<string, string> = { 'Keşif': 'BLD-19', 'Garanti Keşfi': 'BLD-20', 'Tanıklık': 'BLD-21', 'Deniz Denemesi': 'BLD-22' };
 const SURE_DK: Record<string, number> = { 'Keşif': 120, 'Garanti Keşfi': 120, 'Tanıklık': 60, 'Deniz Denemesi': 180 };
@@ -52,8 +53,7 @@ export async function randevuBildir(c: PoolClient, b: Pick<Baglam, 'webAdresi' |
   const k = (await c.query(`INSERT INTO randevu_bildirimi (dosya_ref, tur, bld_kodu, randevu_zamani, yer, is_test, olusturan_ref, teyit_belirteci) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.dosya, g.tur, kod, g.zaman, g.yer, g.isTest ?? null, g.yapan, belirtec])).rows[0].kimlik as string;
   const ics = Buffer.from(takvimDaveti({ uid: k, baslik: `${en ? TUR_EN[g.tur] : g.tur} · ${d.yat_adi}`, aciklama: metin, yer: g.yer, baslangic: g.zaman, dakika: SURE_DK[g.tur]! }), 'utf8');
   const depo = b.depo ?? new Depo(); const al = await depo.al(Readable.from(ics), ics.length + 1); const anahtar = depo.yerlestir(al.yol, al.ozet);
-  const be = (await c.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'Takvim Daveti','Gizli','Dosya',$2,'Sistem',(now() AT TIME ZONE 'Europe/Istanbul')::date,$3) RETURNING kimlik`, [`${d.dosya_no} ${g.tur} Takvim Daveti ${anSaat(g.zaman)}`, g.dosya, g.yapan])).rows[0].kimlik;
-  const sv = (await c.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum, onay_zamani) VALUES ($1,1,$2,'ics',$3,$4,$5,'Sistem',$6,'Yürürlükte',now()) RETURNING kimlik`, [be, `${d.dosya_no}-randevu.ics`, al.boyut, al.ozet, anahtar, g.yapan])).rows[0].kimlik as string;
+  const sv = (await sistemBelgesiKaydet(c, { ad: `${d.dosya_no} ${g.tur} Takvim Daveti ${anSaat(g.zaman)}`, tur: 'Takvim Daveti', bagTuru: 'Dosya', bagKimligi: g.dosya, olusturan: g.yapan, dosyaAdi: `${d.dosya_no}-randevu.ics`, uzanti: 'ics', boyut: al.boyut, ozet: al.ozet, anahtar })).surum;
   let n = 0; const konu = `${d.dosya_no} ${en ? TUR_EN[g.tur] : g.tur}`;
   const sahip = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [g.dosya])).rows[0];
   if (sahip && (sahip.telefon || sahip.eposta) && (await disGonder(c, { olay: `randevu:${k}`, telefon: sahip.telefon, eposta: sahip.eposta, konu, metin, oncelik: d.oncelik, ekler: sahip.eposta ? [sv] : undefined }))) n++;

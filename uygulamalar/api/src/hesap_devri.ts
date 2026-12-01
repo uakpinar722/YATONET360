@@ -2,6 +2,7 @@ import { kartDevret } from './is_motoru.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { onayMakami, rolSahipleri } from './makam.js';
+import { belgeGuncelle } from './belge_arayuz.js';
 
 type Db = Pool | PoolClient;
 
@@ -41,7 +42,7 @@ export async function hesapKapanisDevri(db: Db, kullanici: string): Promise<numb
     const ds = b.bag_turu === 'Dosya' ? await dosyaSorumlusu(b.bag_kimligi) : undefined;
     const yeni = ds && ds !== kullanici ? ds : varsayilan;
     if (!yeni) continue;
-    await db.query(`UPDATE belge SET sorumlu_ref = $2 WHERE kimlik = $1`, [b.kimlik, yeni]);
+    await belgeGuncelle(db, { kimlik: b.kimlik }, { sorumlu_ref: yeni });
     if (b.bilgi_sinifi === 'Kritik') await db.query(`INSERT INTO belge_erisim_grubu (belge_ref, kullanici_ref, ekleyen_ref) SELECT $1, $2, $2 WHERE NOT EXISTS (SELECT 1 FROM belge_erisim_grubu WHERE belge_ref = $1 AND kullanici_ref = $2)`, [b.kimlik, yeni]);
     await yaz('Belge', b.kimlik, yeni, b.ad); n++;
   }

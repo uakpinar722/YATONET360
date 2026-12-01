@@ -14,6 +14,8 @@ import { surumCakismasi } from './surum.js';
 import { UUID, maskeTckn } from './yat.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { DOSYA_TABLOSU } from './karar_kontrol.js';
+import { belgeGuncelle, belgeIncelemeYaz } from './belge_arayuz.js';
+import { hesapOlustur } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const AKTIF_STATU = ['Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda'];
@@ -145,8 +147,7 @@ export async function yatSahibiHesabi(c: PoolClient, dosya: string): Promise<str
   let h = var_?.kimlik as string | undefined;
   if (!h) {
     const ep = t.eposta && !(await c.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1 COLLATE "C")`, [t.eposta])).rowCount ? t.eposta : null;
-    h = (await c.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, cep_telefonu, dogrulama_yontemi, tercih_dili) VALUES ('Müşteri/Kurum',$1,$2,$3,$4,$3,'SMS kodu',$5) RETURNING kimlik`,
-      [GRUP_YAT, (t.kisi_adi_soyadi ?? 'Yat Sahibi').trim(), tel, ep, t.yazisma_dili === 'İngilizce' ? 'İngilizce' : 'Türkçe'])).rows[0].kimlik as string;
+    h = await hesapOlustur(c, { hesap_turu: 'Müşteri/Kurum', kullanici_grubu: GRUP_YAT, ad_soyad: (t.kisi_adi_soyadi ?? 'Yat Sahibi').trim(), kullanici_adi: tel, e_posta: ep, cep_telefonu: tel, dogrulama_yontemi: 'SMS kodu', tercih_dili: t.yazisma_dili === 'İngilizce' ? 'İngilizce' : 'Türkçe' });
     await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [h, await rolId(c, 'Müşteri Portal Kullanıcısı')]);
     await izYaz(c, { eylem: 'Yat Sahibi Hesabı Açıldı (Dosya Açılışı)', nesneTuru: 'Kullanıcı', nesneKimligi: h, sonuc: 'Başarılı' });
   }
@@ -228,7 +229,7 @@ export async function belgeSuresiIsle(db: Pool, simdi = new Date()): Promise<num
   for (const b of rows) {
     const dosyalar = (await db.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref FROM dosya WHERE yat_ref::text = $1 AND statu NOT IN ('Kapalı', 'İptal') AND dosya_sorumlusu_ref IS NOT NULL`, [b.yat])).rows;
     for (const d of dosyalar) { await kartAc(db, { tur: 'Süresi Dolan Yat Belgesi', kategori: 'gorev', baslik: `${d.dosya_no} · Süresi Dolan Belge: ${b.ad}`, ozet: `Geçerlilik bitişi ${b.bitis.split('-').reverse().join('.')}. Güncel belgeyi yat sahibinden veya yetkilisinden isteyerek yat kaydına yükleyiniz.`, sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: new Date(simdi.getTime() + 3 * 86_400_000), nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++; }
-    await db.query(`UPDATE belge SET yenileme_istendi = $2 WHERE kimlik = $1`, [b.kimlik, simdi]);
+    await belgeGuncelle(db, { kimlik: b.kimlik }, { yenileme_istendi: simdi });
   }
   return n;
 }
@@ -1026,7 +1027,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, TEKNIK])).rowCount) return y.code(403).send({ hata: 'Belge incelemesini teknik personel yapar.' });
     if (!['Uygun', 'Eksik'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Uygun veya Eksik seçiniz.' });
     if (g.sonuc === 'Eksik' && !g.not?.trim()) return y.code(400).send({ hata: 'Eksik olan hususu yazınız.' });
-    const r = await b.db.query(`UPDATE belge SET inceleme_sonucu = $3, inceleme_notu = $4, inceleyen_ref = $5, inceleme_zamani = now(), gecerlilik_bitis = coalesce($7::date, gecerlilik_bitis), yenileme_istendi = CASE WHEN $7::date IS NOT NULL THEN NULL ELSE yenileme_istendi END WHERE kimlik = $1 AND ((bag_turu = 'Dosya' AND bag_kimligi = $2::text) OR (bag_turu = 'Yat' AND bag_kimligi = $6::text)) RETURNING ad`, [belge, d.kimlik, g.sonuc, g.not?.trim() || null, o.kullanici, d.yat_ref, g.gecerlilikBitis || null]);
+    const r = await belgeIncelemeYaz(b.db, { belge, dosya: d.kimlik, yat: d.yat_ref, sonuc: g.sonuc!, not: g.not?.trim() || null, inceleyen: o.kullanici, gecerlilikBitis: g.gecerlilikBitis || null });
     if (!r.rowCount) return yok(y);
     if (g.sonuc === 'Eksik' && d.dosya_sorumlusu_ref) await bildir(b.db, { olay: `belge-eksik:${belge}:${Date.now()}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Belge Eksik: ${r.rows[0].ad}`, ozet: g.not!.trim() });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge İncelemesi', nesneTuru: 'Belge', nesneKimligi: belge, yeni: { sonuc: g.sonuc }, gerekce: g.not?.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

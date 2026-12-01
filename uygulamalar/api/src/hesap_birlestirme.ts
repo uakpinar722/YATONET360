@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ekipAtamasiGuncelle } from './dosya_arayuz.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 /**
  * YG-1244, V-1134: mükerrer personel (aynı kişiye ait iki LGM kullanıcı hesabı) kendiliğinden birleştirilmez. Veri sahibi İnsan Kaynakları Müdürü ana hesabı seçer.
@@ -53,8 +54,8 @@ export function hesapBirlestirmeYollari(s: FastifyInstance, b: Baglam) {
       t.ekip = (await ekipAtamasiGuncelle(c, { kullanici_ref: g.eski, bitis_zamani: null }, { kullanici_ref: g.ana }, ['kimlik'])).rows.map((x) => x.kimlik as string);
       t.kart = await kartDevret(c, { eskiSahip: g.eski, yeniSahip: g.ana, sureYeniden: false }); // aynı kişi: süre değişmez
       if (!(await c.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [g.ana])).rowCount) t.personelKarti = Boolean((await c.query(`UPDATE personel_karti SET kullanici_ref = $2 WHERE kullanici_ref = $1`, [g.eski, g.ana])).rowCount);
-      await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı', birlestirilen_ana_ref = $2 WHERE kimlik = $1`, [g.eski, g.ana]);
-      await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Hesap birleştirildi' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [g.eski]);
+      await hesapGuncelle(c, { kimlik: g.eski }, { hesap_durumu: 'Kapalı', birlestirilen_ana_ref: g.ana });
+      await oturumlariSonlandir(c, { kullanici: g.eski }, 'Yetki değişikliği'); // birleştirilen hesabın erişimi ana hesaba geçti
       const r = (await c.query(`INSERT INTO hesap_birlestirme (ana_ref, eski_ref, gerekce, tasinan, yapan_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [g.ana, g.eski, g.gerekce.trim(), JSON.stringify(t), o.kullanici])).rows[0];
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Personel Hesabı Birleştirme', nesneTuru: 'Kullanıcı', nesneKimligi: g.eski, yeni: { ana: g.ana, tasinan: t }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
@@ -77,7 +78,7 @@ export function hesapBirlestirmeYollari(s: FastifyInstance, b: Baglam) {
       if (t.ekip.length) await ekipAtamasiGuncelle(c, { kimlik: t.ekip, bitis_zamani: null }, { kullanici_ref: k.eski_ref });
       if (t.kart.length) await kartDevret(c, { kartlar: t.kart, yeniSahip: k.eski_ref, sureYeniden: false });
       if (t.personelKarti) await c.query(`UPDATE personel_karti SET kullanici_ref = $2 WHERE kullanici_ref = $1`, [k.ana_ref, k.eski_ref]);
-      await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Aktif', birlestirilen_ana_ref = NULL WHERE kimlik = $1`, [k.eski_ref]);
+      await hesapGuncelle(c, { kimlik: k.eski_ref }, { hesap_durumu: 'Aktif', birlestirilen_ana_ref: null });
       await c.query(`UPDATE hesap_birlestirme SET durum = 'Geri Alındı', geri_alan_ref = $2, geri_alma_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Personel Hesabı Birleştirme Geri Alma', nesneTuru: 'Kullanıcı', nesneKimligi: k.eski_ref, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

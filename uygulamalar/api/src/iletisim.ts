@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { bildir } from './bildirim.js';
 import { kullaniciRolleri } from './yetki.js';
+import { SIMDI, hesapGuncelle } from './kimlik_arayuz.js';
 
 const UST_KADEME = new Set(['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müdür']);
 const KAPSAM = ['LGM', 'Dış', 'Tümü'];
@@ -165,7 +166,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { kanal } = (i.body ?? {}) as { kanal?: string };
     if (o.grup === 'LGM İç Rolü') return y.code(403).send({ hata: 'Kanal tercihi dış kullanıcılar içindir.' });
     if (!kanal || !['E-posta', 'SMS', 'WhatsApp'].includes(kanal)) return y.code(400).send({ hata: 'Geçersiz kanal.' });
-    await b.db.query(`UPDATE kullanici_hesabi SET bildirim_kanali = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [o.kullanici, kanal]);
+    await hesapGuncelle(b.db, { kimlik: o.kullanici }, { bildirim_kanali: kanal, guncelleme_zamani: SIMDI });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bildirim Kanalı Değişti', yeni: { kanal }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

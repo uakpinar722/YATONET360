@@ -30,25 +30,9 @@
   "on",
   "ticari"
  ],
- "belge": [
-  "belge",
-  "dosya",
-  "gorsel",
-  "hesap",
-  "kurumsal",
-  "kvkk",
-  "randevu",
-  "teslim"
- ],
  "belge_erisim_grubu": [
   "hesap",
   "yetki"
- ],
- "belge_surum": [
-  "belge",
-  "kurumsal",
-  "randevu",
-  "teslim"
  ],
  "brans_yetkinligi": [
   "firma",
@@ -173,28 +157,6 @@
   "acil",
   "kvkk"
  ],
- "kullanici_hesabi": [
-  "acil",
-  "dosya",
-  "erisim",
-  "firma",
-  "guvenlik",
-  "hesabim",
-  "hesap",
-  "ik",
-  "iletisim",
-  "ilk",
-  "is",
-  "kimlik",
-  "kurum",
-  "kurumsal",
-  "kvkk",
-  "mobil",
-  "oz",
-  "portal",
-  "portallar",
-  "zamanlayici"
- ],
  "kullanim_kosullari_kabulu": [
   "ilk",
   "oz"
@@ -247,31 +209,6 @@
  "on_bilgilendirme_cayma_kaydi": [
   "kalan",
   "teklif"
- ],
- "onay_talebi": [
-  "kalan",
-  "onay",
-  "portal",
-  "saha",
-  "teklif",
-  "teslim",
-  "yetki",
-  "yetkili"
- ],
- "oturum": [
-  "erisim",
-  "firma",
-  "guvenlik",
-  "hesabim",
-  "hesap",
-  "ik",
-  "ilk",
-  "kimlik",
-  "kurum",
-  "kurumsal",
-  "mobil",
-  "portal",
-  "zamanlayici"
  ],
  "paylasim_baglantisi": [
   "arsiv",

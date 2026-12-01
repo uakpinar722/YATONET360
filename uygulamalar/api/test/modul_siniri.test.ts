@@ -44,7 +44,7 @@ describe('modül sınırı (YG-1143)', () => {
     expect(ARAYUZ_SURUMU).toMatch(/^\d+\.\d+$/);
     for (const a of MODUL_ARAYUZU) { const k = readFileSync(join(KAYNAK, a.dosya), 'utf8'); for (const f of a.islevler) expect(k, `${a.dosya} ${f}`).toMatch(new RegExp(`export (async )?function ${f}\\b`)); }
     // YAP-1: iş kartı (65 → 38 → 0 yabancı modül), dosya ve dosya alt tabloları artık yalnız sahibi modülden yazılır.
-    for (const t of ['is_karti', 'dosya', 'dosya_tarafi', 'dosya_ekibi_atamasi', 'dosya_statu_gecmisi', 'dosya_sigorta_kaydi', 'dosya_sure', 'kurulus']) expect(donukSayisi()[t], t).toBeUndefined();
-    expect(Object.values(donukSayisi()).flat().length).toBeLessThanOrEqual(276);
+    for (const t of ['is_karti', 'dosya', 'dosya_tarafi', 'dosya_ekibi_atamasi', 'dosya_statu_gecmisi', 'dosya_sigorta_kaydi', 'dosya_sure', 'kurulus', 'belge', 'belge_surum', 'onay_talebi', 'kullanici_hesabi', 'oturum']) expect(donukSayisi()[t], t).toBeUndefined();
+    expect(Object.values(donukSayisi()).flat().length).toBeLessThanOrEqual(223);
   });
 });

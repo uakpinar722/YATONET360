@@ -9,6 +9,7 @@ import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
 import { MESLEKI } from './onay_sure.js';
+import { hesapGuncelle } from './kimlik_arayuz.js';
 
 /** Buton standardı YG-1637: ara kademede Onaya Gönder, son makamda Onayla / Reddet, her kademede Gerekçeyle İade Et. */
 export type Karar = 'Onaya Gönder' | 'Onayla' | 'Reddet' | 'Gerekçeyle İade Et' | 'Yeniden Gönder' | 'Tamamlandı' | 'Geri Çek' | 'Kademe Atla' | 'İncelendi';
@@ -320,7 +321,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
             const h = (await c.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
             const adim = h?.totp_gizli_sifreli && /^\d{6}$/.test(kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), kod!, Number(h.totp_son_adim)) : null;
             if (!adim) { await c.query('ROLLBACK'); return y.code(401).send({ hata: 'Bu onay için doğrulama kodunu girmenizi rica ederiz.', kodGerekli: true }); }
-            await c.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1`, [o.kullanici, adim]); kodDogrulandi = true;
+            await hesapGuncelle(c, { kimlik: o.kullanici }, { totp_son_adim: adim }); kodDogrulandi = true;
           }
           yeni = { durum: karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi', kademe: birlesikSon, kapanir: true };
           hedef = k.hazirlayan_ref ? [k.hazirlayan_ref] : []; baslik = `${yeni.durum}: ${k.baslik}`;

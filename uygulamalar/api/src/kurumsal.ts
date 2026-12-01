@@ -7,6 +7,7 @@ import { davetOlustur } from './ilk_giris.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -114,8 +115,8 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
     if (id === o.kullanici) return y.code(409).send({ hata: 'Kendi hesabınızı kapatmak için Müşteri ve Paydaş İlişkileri Müdürü ile görüşmenizi rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM kurumsal_kullanici WHERE kullanici_ref = $1 AND kurum_ref = $2`, [id, u.kurum_ref])).rowCount) return yok(y);
     if (!gerekce) return y.code(400).send({ hata: 'Kapatma nedenini yazmanızı rica ederiz.' });
-    await b.db.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE kimlik = $1`, [id]);
-    await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [id]);
+    await hesapGuncelle(b.db, { kimlik: id }, { hesap_durumu: 'Kapalı' });
+    await oturumlariSonlandir(b.db, { kullanici: id }, 'Güvenlik sınırlaması');
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal Kullanıcı Kapatıldı', nesneTuru: 'Kullanıcı', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
     return { durum: 'Kapalı' };
   });
