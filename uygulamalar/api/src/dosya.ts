@@ -1,3 +1,4 @@
+import { beklemedeSayacDurur, gecisZorla } from './is_kurali.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { belgeBagiKaydet } from './belge.js';
@@ -72,6 +73,8 @@ belgeBagiKaydet('Dosya', async (db, k, id) => {
 });
 
 export async function statuYaz(c: Db, d: { kimlik: string; statu: string; asama: string | null }, yeni: { statu: string; asama: string | null }, gerekce: string, yapan: string | null, sonrakiRol?: string) {
+  // YG-1366: statü geçişi Durum Sözlüğü'nden denetlenir; izinli olmayan geçiş veya eksik zorunlu açıklama işlemi geri alır.
+  if (d.statu !== yeni.statu) await gecisZorla(c, { kayitTuru: 'dosya', eski: d.statu, yeni: yeni.statu, aciklama: gerekce });
   await c.query(`UPDATE dosya SET statu = $2, asama = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [d.kimlik, yeni.statu, yeni.asama]);
   if (yeni.statu === 'Kapalı' && d.statu !== 'Kapalı') await (await import('./firma_ek.js')).dosyaKapanisIsleri(c, d.kimlik); // YG-312, YG-416
   await c.query(`INSERT INTO dosya_statu_gecmisi (dosya_ref, onceki_statu, onceki_asama, yeni_statu, yeni_asama, gerekce, sonraki_sorumlu_rol, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [d.kimlik, d.statu, d.asama, yeni.statu, yeni.asama, gerekce, sonrakiRol ?? null, yapan]);
@@ -873,7 +876,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (g.mesaj && /firma|çözüm ortağı/i.test(g.mesaj)) return y.code(400).send({ hata: 'Durum mesajında firma bilgisine yer vermemenizi rica ederiz.' });
     // YG-068 (PKT-1): işaret iş emrine (paket) de konabilir; dosya statüsü ve dosya sayaçları değişmez, yat tarafına ileti gitmez.
     if (g.isEmri && !(await (await import('./is_emri_bag.js')).isEmriGecerli(b.db, id, g.isEmri))) return y.code(400).send({ hata: 'İş emri bu dosyada bulunamadı veya geçerli değildir.' });
-    const durur = g.isEmri ? false : n.aciklama.includes('sayaç işler') ? false : g.neden === 'Parça' ? Boolean(g.tedarikciKaynakli) : true;
+    const durur = beklemedeSayacDurur({ neden: g.neden!, nedenAciklamasi: n.aciklama, isEmri: Boolean(g.isEmri), tedarikciKaynakli: g.tedarikciKaynakli }); // YG-1366: kural katmanından
     if ((await b.db.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND neden = $2 AND kaldirilma_zamani IS NULL AND kayit_referansi IS NOT DISTINCT FROM $3`, [id, g.neden, g.isEmri || null])).rowCount) return y.code(409).send({ hata: 'Bu nedenle açık işaret vardır.' });
     // YG-046: süreyi durduran işaret yalnız Dosya Sorumlusu, dosyanın Operasyon Yöneticisi veya Operasyon Müdürünce konur.
     if (durur && !(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2 UNION ALL SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Yöneticisi' AND bitis_zamani IS NULL UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Süreyi durduran Beklemede işaretini Dosya Sorumlusu, Operasyon Yöneticisi veya Operasyon Müdürü koyar.' });

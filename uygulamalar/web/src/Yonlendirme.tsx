@@ -14,6 +14,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   vekalet: 'Bu sayfada izin ve yokluklarınız için vekil tanımlarsınız; vekil süre içinde işlerinizi görür.',
   duyuru: 'Bu sayfada LGM içi veya dış kapsamlı duyuru hazırlanır ve yayımlanır.',
   toplanti: 'Bu sayfada toplantılar planlanır, gündem ve kararlar kayda geçer.',
+  moduller: 'Bu sayfada YATONET 360 modülleri ve her birinin bulunduğu sayfa ile bölüm yer alır; düğme sizi doğrudan o bölüme götürür.',
   idari: 'Bu sayfada idari talepler, raporlar, göstergeler ve yönetim ekranları yer alır.',
   kvkk: 'Bu sayfada kişisel veri başvuruları, saklama ve ihlal kayıtları yönetilir.',
   bildirim: 'Bu sayfada size gelen bildirimler listelenir; okunanlar işaretlenir.',

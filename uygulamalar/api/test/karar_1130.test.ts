@@ -172,3 +172,89 @@ describe('YG-1161: dosya içi erişim düzeyi', () => {
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/erisim-seviyesi`, await o.gir('cg'))).json()).toMatchObject({ seviye: 'Kritik (erişim grubu)', duzenler: true });
   });
 });
+
+describe('YG-1349: Cilt VIII §2.8 modül kataloğu', () => {
+  it('on altı modül sırayla; hedef sayfa ve bölümler ekranda gerçekten var; rol ve izinle süzülür', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs'); const { join } = await import('node:path');
+    const { MODUL_KATALOGU, kullaniciKatalogu } = await import('../src/modul_katalogu.js');
+    expect(MODUL_KATALOGU.map((m) => m.ad)).toEqual(['Ana Sayfa', 'İhbar ve Dosya', 'Keşif', 'Fiyat Teklifi', 'Onay', 'İş Emri ve Firma Portalı', 'Mobil Saha', 'Kalite Test ve Kabul', 'Fatura ve Tahsilat', 'Firma Sicili ve Harita', 'Toplantılar', 'Akademi ve Karne', 'Masraf', 'İzin', 'Duyurular', 'Raporlar ve Yönetim']);
+    const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
+    const kaynak = readdirSync(WEB).filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(join(WEB, f), 'utf8')).join('\n');
+    const panel = readFileSync(join(WEB, 'Panel.tsx'), 'utf8');
+    for (const m of MODUL_KATALOGU) {
+      for (const h of m.hedefler) {
+        expect(panel, `${m.ad} → ${h.sayfa}`).toMatch(new RegExp(`\n    ${h.sayfa}: `));
+        if (h.bolum) expect(kaynak.includes(`className="bolum">${h.bolum}`) || kaynak.includes(`<summary>${h.bolum}`) || kaynak.includes(`baslik="${h.bolum}"`), `${m.ad} → ${h.bolum}`).toBe(true);
+      }
+      for (const d of m.dosyaIci ?? []) expect(kaynak.includes(`className="bolum">${d}`) || kaynak.includes(`baslik="${d}"`), `${m.ad} → dosya içi ${d}`).toBe(true);
+    }
+    const ds = kullaniciKatalogu(['Dosya Sorumlusu'], ['firma.kayit']);
+    expect(ds.find((m) => m.kod === 'M09')!.hedefler.map((h) => h.sayfa)).toEqual(['dosya']);
+    expect(ds.find((m) => m.kod === 'M10')!.hedefler.map((h) => h.sayfa)).toEqual(['sicil', 'idari']);
+    expect(kullaniciKatalogu(['Dosya Sorumlusu'], []).find((m) => m.kod === 'M10')!.hedefler.map((h) => h.sayfa)).toEqual(['idari']);
+    expect(ds.find((m) => m.kod === 'M07')).toMatchObject({ mobil: true, erisim: true, hedefler: [] });
+    const ceo = (await o.ist('GET', '/api/modul-katalogu', await o.gir('cg'))).json();
+    expect(ceo.kaynak).toBe('Cilt VIII §2.8'); expect(ceo.moduller).toHaveLength(16); expect(ceo.moduller.every((m: { erisim: boolean }) => m.erisim)).toBe(true);
+    expect(ceo.moduller.find((m: { kod: string }) => m.kod === 'M16').hedefler[0]).toEqual({ sayfa: 'ticgosterge', ad: 'Göstergeler ve Bütçe', bolum: null });
+    const dsK = (await o.ist('GET', '/api/modul-katalogu', await o.gir('ds'))).json();
+    expect(dsK.moduller.find((m: { kod: string }) => m.kod === 'M16').hedefler.some((h: { sayfa: string }) => h.sayfa === 'ticgosterge')).toBe(false);
+    expect((await o.ist('GET', '/api/modul-katalogu')).statusCode).toBeGreaterThanOrEqual(400);
+  });
+});
+
+describe('YG-1366: iş kuralları katmanı', () => {
+  it('durum geçişi, Beklemede sayacı, onay limiti ve eskalasyon tek katmandan; dosya statüsü sözlük dışına geçemez', async () => {
+    const k = await import('../src/is_kurali.js');
+    expect((await k.gecisDenetle(o.db, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Onaylandı' })).izinli).toBe(false);
+    const kap = await k.gecisDenetle(o.db, { kayitTuru: 'dosya', eski: 'Kapalı', yeni: 'Aktif' });
+    expect(kap.izinli).toBe(true);
+    expect((await k.gecisDenetle(o.db, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Kontrollü Askıda' })).hatalar[0]).toContain('açıklama zorunludur');
+    const uy = await k.gecisDenetle(o.db, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Kontrollü Askıda', aciklama: 'Müşteri talebi', kullanici: o.K.ds! });
+    expect(uy).toMatchObject({ izinli: true, yetkiliRol: 'Operasyon Müdürü' }); expect(uy.uyarilar[0]).toContain('Operasyon Müdürü');
+    expect((await k.gecisDenetle(o.db, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Aktif' })).izinli).toBe(true);
+    expect((await k.gecisDenetle(o.db, { kayitTuru: 'olmayan_tur', eski: 'A', yeni: 'B' })).uyarilar[0]).toContain('tanımlı değildir');
+    await expect(k.gecisZorla(o.db, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Onaylandı' })).rejects.toMatchObject({ statusCode: 409, name: 'KuralHatasi' });
+    const d = await o.dosyaAc(); const { statuYaz } = await import('../src/dosya.js');
+    const once = (await o.sup.query(`SELECT statu, asama FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0];
+    await expect(statuYaz(o.db, { kimlik: d.kimlik, statu: once.statu, asama: once.asama }, { statu: 'Teknik Kapalı', asama: once.asama }, 'Deneme', o.K.opm!)).rejects.toThrow('izinli değildir');
+    expect((await o.sup.query(`SELECT statu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].statu).toBe(once.statu);
+    expect(k.beklemedeSayacDurur({ neden: 'Bilgi', nedenAciklamasi: 'sayaç işler' })).toBe(false);
+    expect(k.beklemedeSayacDurur({ neden: 'Eksper', nedenAciklamasi: 'sayaç durur' })).toBe(true);
+    expect(k.beklemedeSayacDurur({ neden: 'Eksper', nedenAciklamasi: 'sayaç durur', isEmri: true })).toBe(false);
+    expect(k.beklemedeSayacDurur({ neden: 'Parça', nedenAciklamasi: 'sayaç yalnız tedarikçi kaynaklı gecikmede durur' })).toBe(false);
+    expect(k.beklemedeSayacDurur({ neden: 'Parça', nedenAciklamasi: 'sayaç yalnız tedarikçi kaynaklı gecikmede durur', tedarikciKaynakli: true })).toBe(true);
+    expect(await k.limitDenetle(o.db, o.K.tid!, 3000)).toMatchObject({ yeterli: true, rol: 'Ticari İşler Direktörü' });
+    expect(await k.limitDenetle(o.db, o.K.tid!, 50_000_000)).toMatchObject({ yeterli: false, makam: 'CEO' });
+    expect(await k.limitDenetle(o.db, o.K.cg!, 50_000_000)).toMatchObject({ yeterli: true, limitEur: null });
+    expect(await k.limitDenetle(o.db, o.K.ds!, 10)).toMatchObject({ yeterli: false, makam: 'Ticari İşler Direktörü' });
+    const normal = (await k.eskalasyonPlani(o.db)).find((x) => x.oncelik === 'Normal')!;
+    expect(normal.adimlar).toEqual([{ adim: 'Uyarı', dakika: normal.onaySuresiDk - 30 }, { adim: 'Süre Doldu', dakika: normal.onaySuresiDk }, { adim: 'Üst Kademeye Geçti', dakika: normal.onaySuresiDk + 60 }]);
+    const ds = await o.gir('ds');
+    const r = (await o.ist('GET', '/api/is-kurali/dosya', ds)).json();
+    expect(r.durumlar.find((x: { durum: string }) => x.durum === 'Aktif').izinliGecisler).toContain('Kontrollü Askıda');
+    expect(r.beklemede.find((x: { neden: string }) => x.neden === 'Bilgi').sayac).toBe('İşler');
+    expect(r.limitler.map((x: { makam: string }) => x.makam)).toEqual(['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO']);
+    expect((await o.ist('GET', '/api/is-kurali/olmayan_tur', ds)).statusCode).toBe(404);
+    const dn = (await o.ist('POST', '/api/is-kurali/denetle', ds, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Onaylandı', tutarEur: 100 })).json();
+    expect(dn.izinli).toBe(false); expect(dn.limit).toMatchObject({ yeterli: false });
+    expect((await o.ist('POST', '/api/is-kurali/denetle', ds, { kayitTuru: 'dosya' })).statusCode).toBe(400);
+  });
+});
+
+describe('YG-537: hedef süre, duraklama, uyarı, eskalasyon ve vekâlet tek kuralda', () => {
+  it('türe özgü eşik yoksa öncelik parametresi; eşik girilince tür kuralı; mesleki karar üst kademeye geçmez', async () => {
+    const { isTuruKurali } = await import('../src/is_kurali.js');
+    const n = await isTuruKurali(o.db, 'Fiyat Teklifi Onayı', 'Yüksek');
+    expect(n.kaynak).toBe('Öncelik Parametresi'); expect(n.onay.hedefSureDk).toBe(120);
+    expect(n.onay.adimlar.map((a) => [a.adim, a.dakika])).toEqual([['Uyarı', 90], ['Süre Doldu', 120], ['Üst Kademeye Geçti', 180]]);
+    expect(n.gorev.eskalasyonSaat).toBe(24); expect(n.duraklama.nedenler.length).toBeGreaterThan(0); expect(n.vekalet).toContain('vekile');
+    expect((await isTuruKurali(o.db, 'Kalite Planı', 'Kritik')).onay.adimlar.map((a) => [a.adim, a.dakika])).toEqual([['Uyarı', 20], ['Süre Doldu', 30], ['Yeniden Uyarı', 90]]);
+    await o.sup.query(`INSERT INTO gorev_turu_esigi (tur, onay_sure_dk, uyari_once_dk, eskalasyon_saat, gerekce, guncelleyen_ref) VALUES ('YG537 Deneme', 600, 60, 48, 'Deneme eşiği', $1) ON CONFLICT (tur) DO NOTHING`, [o.K.cg!]);
+    const e = await isTuruKurali(o.db, 'YG537 Deneme');
+    expect(e).toMatchObject({ kaynak: 'Görev Türü Eşiği', esikGerekcesi: 'Deneme eşiği', onay: { hedefSureDk: 600, uyariOnceDk: 60 }, gorev: { eskalasyonSaat: 48 } });
+    const ds = await o.gir('ds');
+    expect((await o.ist('GET', '/api/is-kurali/is-turu/YG537%20Deneme?oncelik=Kritik', ds)).json().onay.hedefSureDk).toBe(600);
+    expect((await o.ist('GET', '/api/is-kurali/is-turu/Deneme?oncelik=Acil', ds)).statusCode).toBe(400);
+    expect((await o.ist('GET', '/api/is-kurali/dosya', ds)).statusCode).toBe(200);
+  });
+});

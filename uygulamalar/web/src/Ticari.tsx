@@ -1,3 +1,4 @@
+import { IsKurallari } from './IsKurallari';
 import { AD } from './AlanDeger';
 import { PdfBag } from './PdfBag';
 import { BolgeGorunumu } from './HasarBolgesi';
@@ -1223,6 +1224,7 @@ export function IdariIslemler() {
       <SablonMetinleri />
       <SozlesmeTakip />
       <DurumSozlugu />
+      <IsKurallari />{/* YG-1366 */}
       <FisAsliTeslim />
       <MenfaatListesi />
       <TatilTakvimi />
