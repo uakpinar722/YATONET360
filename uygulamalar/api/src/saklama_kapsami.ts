@@ -55,10 +55,11 @@ const KISISEL = /(^|_)(ad_soyad|adi_soyadi|telefon|eposta|e_posta|tckn|kimlik_no
 export type Kapsam = { tablo: string; grup: string | null; dayanak: 'Açık Eşleme' | 'Belge Türüne Göre' | 'Ad Örüntüsü' | 'Dosyaya Bağlı' | 'Kuruluşa Bağlı' | 'Tanım Verisi' | 'Karar Bekliyor' };
 
 export async function saklamaKapsami(db: Pool): Promise<Kapsam[]> {
-  const r = (await db.query(`SELECT t.table_name tablo, array_agg(c.column_name::text) sutunlar FROM information_schema.tables t JOIN information_schema.columns c ON c.table_schema = t.table_schema AND c.table_name = t.table_name
-    WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE' AND t.table_name NOT IN ('sema_gocu') GROUP BY t.table_name ORDER BY t.table_name`)).rows as { tablo: string; sutunlar: string[] }[];
-  const kisiBagi = new Set((await db.query(`SELECT DISTINCT tc.table_name t FROM information_schema.table_constraints tc JOIN information_schema.constraint_column_usage u ON u.constraint_name = tc.constraint_name AND u.table_schema = tc.table_schema
-    WHERE tc.table_schema = 'public' AND tc.constraint_type = 'FOREIGN KEY' AND u.table_name IN ('kullanici_hesabi', 'taraf', 'dosya_tarafi')`)).rows.map((x) => x.t as string));
+  // Katalog doğrudan okunur (information_schema görünümleri çok tablolu şemada yavaştır); sonuç aynıdır: şemadaki temel tablolar ve sütunları.
+  const r = (await db.query(`SELECT c.relname::text tablo, array_agg(a.attname::text ORDER BY a.attnum) sutunlar FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname <> 'sema_gocu' GROUP BY c.relname ORDER BY c.relname`)).rows as { tablo: string; sutunlar: string[] }[];
+  const kisiBagi = new Set((await db.query(`SELECT DISTINCT k.conrelid::regclass::text t FROM pg_constraint k WHERE k.contype = 'f' AND k.connamespace = 'public'::regnamespace
+    AND k.confrelid IN ('kullanici_hesabi'::regclass, 'taraf'::regclass, 'dosya_tarafi'::regclass)`)).rows.map((x) => x.t as string));
   return r.map(({ tablo, sutunlar }): Kapsam => {
     if (BELGE.has(tablo)) return { tablo, grup: null, dayanak: 'Belge Türüne Göre' };
     if (TANIM.has(tablo)) return { tablo, grup: null, dayanak: 'Tanım Verisi' };

@@ -4,6 +4,7 @@ import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
+import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tutar } from './metin.js';
 import { altNumara, disNumara } from './sure.js';
@@ -70,6 +71,19 @@ kapanisKaydet('Tedarik Siparişi', async (c, k, karar) => {
 });
 
 export function tedarikYollari(s: FastifyInstance, b: Baglam) {
+  // YG-1482 (A): iade edilemeyen ve müşteriye yansıtılmayacak parça kararı Ticari İşler Direktöründedir; karar sonrası tedarikçiye fatura düzenleme bildirimi teslim tarihine göre gider.
+  s.post('/tedarik/siparis/:id/musteriye-yansitilmaz', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { gerekce?: string };
+    if (!/^[0-9a-f-]{36}$/.test(id) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Ticari İşler Direktörü' LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Parçanın iade edilemeyip müşteriye yansıtılmama gerekçesini yazınız.' });
+    if ((await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = (SELECT dosya_ref FROM tedarik_siparisi WHERE kimlik = $1) AND baslik ILIKE '%iadesiz parça%' AND durum = 'Onaylandı' LIMIT 1`, [id])).rowCount)
+      return y.code(409).send({ hata: 'Müşteri iadesiz parça onayı vermiştir; parça müşteri faturasına girer.' });
+    const r = await b.db.query(`UPDATE tedarik_siparisi SET musteriye_yansitilmaz = true, yansitmama_gerekcesi = $2, yansitmama_karar_ref = $3, yansitmama_zamani = now() WHERE kimlik = $1 AND NOT musteriye_yansitilmaz AND statu <> 'İptal' RETURNING siparis_no`, [id, g.gerekce.trim(), o.kullanici]);
+    if (!r.rowCount) return y.code(409).send({ hata: 'Sipariş bulunamadı veya karar daha önce verilmiştir.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İadesiz Parça Müşteriye Yansıtılmaz', nesneTuru: 'Tedarik Siparişi', nesneKimligi: id, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    const n = await (await import('./faturasiz.js')).faturasizIsIsle(b.db, { siparis: id });
+    return { tamam: true, bildirim: n > 0 };
+  });
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
@@ -204,6 +218,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = teslim_alinan + $3 WHERE siparis_ref = $1 AND satir_no = $2`, [m.siparis_ref, m.satir_no, m.miktar]);
         const kalan = (await c.query(`SELECT 1 FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1 AND teslim_alinan < miktar LIMIT 1`, [m.siparis_ref])).rowCount;
         await c.query(`UPDATE tedarik_siparisi SET statu = $2 WHERE kimlik = $1`, [m.siparis_ref, kalan ? 'Kısmi Teslim' : 'Teslim Alındı']);
+        if (!kalan) await (await import('./faturasiz.js')).faturasizIsIsle(c, { siparis: m.siparis_ref }); // YG-1482: iadesiz veya iptal dosyada parça teslim günü
       }
       return { karar, uygunsuzlukGerekli: karar === 'Karantina' || karar === 'Ret' };
     });

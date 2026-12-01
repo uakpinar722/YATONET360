@@ -626,7 +626,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       // YG-289: onaylı plandaki açık veya koşullu gereklilik satırları koşul bitişine hedefli eksik iş olarak taşınır.
       for (const m of (await c.query(`SELECT g.km_no, g.gereklilik, g.durum FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum IN ('Açık', 'Koşullu')`, [e.dosya_ref])).rows)
         await c.query(`INSERT INTO acik_is_kalemi (kabul_ref, is_emri_ref, tanim, etki, hedef_tarih, bedel_eur) VALUES ($1,$2,$3,$4,$5,0)`, [r.kimlik, id, `${m.km_no ?? 'KM'} · ${m.gereklilik}`, `Gereklilik ${m.durum.toLocaleLowerCase('tr-TR')}; doğrulama kanıtı bekleniyor`, g.bitis]);
-      await isEmriGuncelle(c, { kimlik: id }, { teknik_kabul_sonucu: 'Koşullu Kabul', teknik_kabul_eden_ref: o.kullanici, guncelleme_zamani: SIMDI });
+      await isEmriGuncelle(c, { kimlik: id }, { teknik_kabul_sonucu: 'Koşullu Kabul', teknik_kabul_zamani: SIMDI, teknik_kabul_eden_ref: o.kullanici, guncelleme_zamani: SIMDI });
+      await (await import('./faturasiz.js')).faturasizIsIsle(c, { isEmri: id }); // YG-1482
       return { kimlik: r.kimlik };
     });
   });

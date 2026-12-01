@@ -7,6 +7,7 @@ import { BelgeDogrula, PaylasimAc } from './Genel';
 import { Giris } from './Giris';
 import { ParolaYenile } from './Hesabim';
 import { Davet, IlkAdimlar } from './IlkGiris';
+import { PaylasimAl } from './PaylasimAl';
 import { Panel } from './Panel';
 import { OnayEkrani } from './Portal';
 import { EkipKartiDogrula } from './Portallar';
@@ -56,5 +57,5 @@ export function Uygulama() {
   if (parola) return <ParolaYenile belirtec={parola} bitti={() => { history.replaceState(null, '', location.pathname); setParola(null); setBen(null); }} />;
   if (!ben) return <Giris girdi={yenile} />;
   if (adimda) return <IlkAdimlar ben={ben} bitti={() => { setAdimda(false); void yenile(); }} />;
-  return <Panel ben={ben} cikti={() => setBen(null)} />;
+  return <><PaylasimAl ben={ben} /><Panel ben={ben} cikti={() => setBen(null)} /></>; // YG-501: paylaş menüsünden gelen
 }

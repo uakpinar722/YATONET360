@@ -849,7 +849,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const sonuclanmamis = (await b.db.query(`SELECT count(*)::int n FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND NOT dogrulandi`, [e.kimlik])).rows[0].n;
     if (sonuc === 'Kabul' && sonuclanmamis) return y.code(409).send({ hata: 'Kabul için Doğrulanmamış ilerlemenin doğrulanması bekleniyor.' });
     await garantiBaslat(); // YG-082
-    await b.db.query(`UPDATE is_emri SET teknik_kabul_sonucu = $2, teknik_kabul_eden_ref = $3, statu = CASE WHEN $2 = 'Ret' THEN 'Aktif' ELSE statu END, teknik_ret_sayisi = teknik_ret_sayisi + CASE WHEN $2 = 'Ret' THEN 1 ELSE 0 END, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sonuc, o.kullanici]);
+    await b.db.query(`UPDATE is_emri SET teknik_kabul_sonucu = $2, teknik_kabul_eden_ref = $3, statu = CASE WHEN $2 = 'Ret' THEN 'Aktif' ELSE statu END, teknik_ret_sayisi = teknik_ret_sayisi + CASE WHEN $2 = 'Ret' THEN 1 ELSE 0 END, teknik_kabul_zamani = CASE WHEN $2 IN ('Kabul', 'Paket Kabulü') THEN now() ELSE teknik_kabul_zamani END, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sonuc, o.kullanici]);
+    if (sonuc !== 'Ret') await (await import('./faturasiz.js')).faturasizIsIsle(b.db, { isEmri: e.kimlik }); // YG-1482: faturasız işte bildirim teknik kabul günü
     return { tamam: true };
   });
   s.post('/is-emri/:id/kapat', oturumlu, async (i, y) => {

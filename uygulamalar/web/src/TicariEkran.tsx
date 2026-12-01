@@ -58,6 +58,7 @@ export function TahsilatKapanis() {
     <h1>Tahsilat ve Kapanış</h1>
     <MaliErkenUyarilar />
     <TahsilatIzleme />
+    <FaturasizIsler />
     <div className="bolum">Mali Kapanış Bekleyen Dosyalar</div>
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>
@@ -69,4 +70,17 @@ export function TahsilatKapanis() {
       <Satir et="Mali Kapanış Süresi" deger={`${v.kapanan.adet} dosya · Ortalama ${v.kapanan.ortalamaIsGunu === null ? '—' : `${v.kapanan.ortalamaIsGunu.toLocaleString('tr-TR')} iş günü`} · Hedef ${v.hedef} iş günü`} uyari={v.kapanan.ortalamaIsGunu !== null && v.kapanan.ortalamaIsGunu > v.hedef ? 'Hedef Aşıldı' : null} />
     </>}
   </>;
+}
+
+interface Faturasiz { kaynak_turu: string; no: string; dosya_no: string; neden: string; esas_tarih: string; kur: number; kur_tarihi: string; tutar_eur: number; zaman: string }
+const tr = (x: string) => x.split('-').reverse().join('.');
+/** YG-1482: müşteri faturası doğmayan işte firma ve tedarikçiye giden fatura düzenleme bildirimleri (esas tarih ve önceki iş günü kuru). */
+function FaturasizIsler() {
+  const [l, setL] = useState<Faturasiz[] | null>(null);
+  useEffect(() => { void istek<Faturasiz[]>('/faturasiz-is').then(setL).catch(() => setL(null)); }, []);
+  if (!l) return null;
+  return <details><summary>Faturasız İş Bildirimleri ({l.length})</summary>
+    {l.length === 0 ? <Bos m="Faturasız iş bildirimi bulunmamaktadır." adim="Garanti işi veya müşteri faturası kesilmeden kapanan dosyada teknik kabul (teslim) olduğunda burada görünür." />
+      : l.map((x) => <div key={`${x.kaynak_turu}-${x.no}`} className="ozet">{x.no} · {x.dosya_no} · {x.neden} · Esas tarih {tr(x.esas_tarih)} · Kur {String(x.kur).replace('.', ',')} ({tr(x.kur_tarihi)}) · {eur(x.tutar_eur)}</div>)}
+  </details>;
 }

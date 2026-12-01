@@ -34,7 +34,27 @@
           "locationWhenInUsePermission": "Saha görevlerinde, yalnız siz \"Konumumu Kaydet\" düğmesine dokunduğunuzda yatın bulunduğu yere ulaşıldığını belgelemek için. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir.",
           "isAndroidBackgroundLocationEnabled": false
         }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsImageWithMaxCount": 10,
+            "NSExtensionActivationSupportsFileWithMaxCount": 10,
+            "NSExtensionActivationSupportsText": true
+          },
+          "androidIntentFilters": [
+            "image/*",
+            "application/pdf",
+            "text/*"
+          ],
+          "androidMultiIntentFilters": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
       ]
-    ]
+    ],
+    "scheme": "yatonet360"
   }
 }

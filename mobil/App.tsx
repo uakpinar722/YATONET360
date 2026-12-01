@@ -1,5 +1,7 @@
 // YG-487: tek kod tabanı (iOS, Android). Ekranlar web uygulamasından gelir; çevrimdışı kuyruk, güvenli saklama, bildirim ve izinler yereldedir.
 import * as Crypto from 'expo-crypto';
+import * as FileSystem from 'expo-file-system';
+import { useShareIntent } from 'expo-share-intent';
 import * as Location from 'expo-location';
 import * as Network from 'expo-network';
 import * as Notifications from 'expo-notifications';
@@ -11,12 +13,29 @@ import { sifreliDepoAc } from './src/depo';
 import { Kilit, SurumKontrolu } from './src/koruma';
 
 const WEB = process.env.EXPO_PUBLIC_YATONET_WEB ?? '';
+/** YG-501: telefonun paylaş menüsünden gelen fotoğraf, belge ve WhatsApp sohbet dökümü (.txt) web ekranına verilir; kullanıcı yalnız dosyayı seçer (iki dokunuş). */
+const PAYLASIM_AZAMI = 25 * 1024 * 1024;
 /** Web sayfası oturum çereziyle eşitleme ister; sonuç React Native'e döner. */
 const gonderJs = (id: string, g: unknown) => `fetch('/api/mobil/esitle',{method:'POST',credentials:'include',headers:{'content-type':'application/json','x-yatonet':'1'},body:${JSON.stringify(JSON.stringify({ kayitlar: g }))}}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(s=>window.ReactNativeWebView.postMessage(JSON.stringify({tur:'esitleme',id,...s}))).catch(()=>window.ReactNativeWebView.postMessage(JSON.stringify({tur:'esitleme',id,ok:false})));true;`.replace(/\bid\b(?=,\.\.\.s|,ok)/g, `id:'${id}'`);
 
 export default function App() {
   const web = useRef<WebView>(null); const kuyruk = useRef<CevrimdisiKuyruk | null>(null); const bekleyen = useRef(new Map<string, (x: { ok: boolean; j?: { sonuc?: never } }) => void>());
-  const [cevrimici, setCevrimici] = useState(true); const [sayi, setSayi] = useState(0);
+  const [cevrimici, setCevrimici] = useState(true); const [sayi, setSayi] = useState(0); const [yuklendi, setYuklendi] = useState(false);
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent({ resetOnBackground: true });
+
+  useEffect(() => {
+    if (!hasShareIntent || !yuklendi || !shareIntent.files?.length) return;
+    void (async () => {
+      const dosyalar: { ad: string; tur: string; veri: string }[] = []; let toplam = 0;
+      for (const f of shareIntent.files!) {
+        toplam += f.size ?? 0;
+        if (toplam > PAYLASIM_AZAMI) { Alert.alert('Paylaşım', 'Paylaşılan dosyalar 25 MB sınırını aşıyor; daha az dosya seçiniz.'); break; }
+        dosyalar.push({ ad: f.fileName, tur: f.mimeType, veri: await FileSystem.readAsStringAsync(f.path, { encoding: FileSystem.EncodingType.Base64 }) });
+      }
+      if (dosyalar.length) web.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('yatonet-paylasim',{detail:${JSON.stringify(dosyalar)}}));true;`);
+      resetShareIntent();
+    })();
+  }, [hasShareIntent, yuklendi]);
 
   useEffect(() => {
     void (async () => {
@@ -61,7 +80,7 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       {(!cevrimici || sayi > 0) && <View style={{ padding: 8, backgroundColor: '#fff3cd' }}><Text style={{ textAlign: 'center' }}>{cevrimici ? `Eşitleniyor: ${sayi} kayıt` : `Çevrimdışı: ${sayi} kayıt bekliyor`}</Text></View>}
       <SurumKontrolu web={WEB}><Kilit>
-        <WebView ref={web} source={{ uri: WEB }} sharedCookiesEnabled domStorageEnabled onMessage={(e) => void mesaj(e)} />
+        <WebView ref={web} source={{ uri: WEB }} sharedCookiesEnabled domStorageEnabled onLoadEnd={() => setYuklendi(true)} onMessage={(e) => void mesaj(e)} />
       </Kilit></SurumKontrolu>
     </SafeAreaView>
   );

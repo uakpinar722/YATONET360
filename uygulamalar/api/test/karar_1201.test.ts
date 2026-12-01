@@ -3,7 +3,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 
 // CEO 01.12.2026 partisi: YG-1314 webhook, YG-524 test ortamı koruması, YG-905/YG-1322 banka ekstresi, YG-521 toplu ileti, YG-512 teknik bulgu süzgeci.
-const KADRO = { hud: 'Hukuk ve Uyum Direktörü', opm: 'Operasyon Müdürü', cg: 'CEO', mfm: 'Muhasebe ve Finans Müdürü', bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu', tid: 'Ticari İşler Direktörü' };
+const KADRO = { ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', hud: 'Hukuk ve Uyum Direktörü', opm: 'Operasyon Müdürü', cg: 'CEO', mfm: 'Muhasebe ve Finans Müdürü', bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu', tid: 'Ticari İşler Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_karar_1201', KADRO); });
 afterAll(async () => { await o.kapat(); });
@@ -211,5 +211,49 @@ describe('YG-825: EUR dışı tutarın onay limitinde TCMB satış kuruyla çevr
     const yok = await o.ist('POST', '/api/is-kurali/denetle', ds, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Onaylandı', tutar: 10, paraBirimi: 'USD', tarih: '2020-01-01' });
     expect(yok.statusCode).toBe(409);
     expect((await o.ist('POST', '/api/is-kurali/denetle', ds, { kayitTuru: 'dosya', eski: 'Aktif', yeni: 'Onaylandı', tutar: 10, paraBirimi: 'JPY' })).statusCode).toBe(400);
+  });
+});
+
+describe('YG-1482: müşteri faturası doğmayan iş ve bireysel TL ödeme (CEO 01.12.2026 A, B, C1)', () => {
+  it('garanti ve faturasız kapanan dosyada firma bildirimi teknik kabul tarihi ve önceki iş günü kuruyla bir kez gider; müşteri faturası olan dosyada gitmez', async () => {
+    const { faturasizIsIsle } = await import('../src/faturasiz.js');
+    await o.sup.query(`INSERT INTO doviz_kuru (tarih, para_birimi, satis, kaynak) VALUES ('2026-12-01','EUR',40.5,'TCMB') ON CONFLICT (tarih, para_birimi) DO UPDATE SET satis = EXCLUDED.satis`);
+    const fk = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = 'firma@deneme.yatonet.local'`)).rows[0].kimlik;
+    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu) VALUES ($1, 'YG1482 Servis', 'Çözüm Ortağı') RETURNING kimlik`, [`S-1482-${Date.now()}`])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO kurulus_kullanici (kurulus_ref, kullanici_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [f, fk]);
+    const ie = async (d: { kimlik: string; dosyaNo: string }, tur: string, ek: string) => (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, firma_bedeli_eur, teknik_kabul_sonucu, teknik_kabul_zamani, hazirlayan_ref)
+      VALUES ($1,$2,$3,$4,'Marina','İş','Tamamlandı',500,'Kabul','2026-12-02T10:00:00+03:00',$5) RETURNING kimlik`, [`${d.dosyaNo}-${ek}`, tur, d.kimlik, f, o.K.ds])).rows[0].kimlik as string;
+    const d1 = await o.dosyaAc(); const gr = await ie(d1, 'GR', 'GR01');
+    const d2 = await o.dosyaAc(); const ip = await ie(d2, 'KN', 'KN01'); await o.sup.query(`UPDATE dosya SET statu = 'Kapalı', kapanma_nedeni = 'Müşteri Vazgeçti' WHERE kimlik = $1`, [d2.kimlik]);
+    const d3 = await o.dosyaAc(); const fat = await ie(d3, 'KN', 'KN01'); await o.sup.query(`UPDATE dosya SET statu = 'Kapalı', kapanma_nedeni = 'Müşteri Vazgeçti' WHERE kimlik = $1`, [d3.kimlik]);
+    await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',100,20,120,'Proforma',$3)`, [`PF-1482-${Date.now()}`, d3.kimlik, o.K.ds]);
+    const d4 = await o.dosyaAc(); const acik = await ie(d4, 'KN', 'KN01'); // dosya açık, garanti değil: kapsam dışı
+    await faturasizIsIsle(o.db);
+    const r = (await o.sup.query(`SELECT kaynak_ref, neden, esas_tarih::text, kur::float8, kur_tarihi::text FROM faturasiz_is_bildirimi WHERE kaynak_ref = ANY($1::uuid[]) ORDER BY neden`, [[gr, ip, fat, acik]])).rows;
+    expect(r).toEqual([{ kaynak_ref: gr, neden: 'Garanti', esas_tarih: '2026-12-02', kur: 40.5, kur_tarihi: '2026-12-01' }, { kaynak_ref: ip, neden: 'İptal', esas_tarih: '2026-12-02', kur: 40.5, kur_tarihi: '2026-12-01' }]);
+    const b = (await o.sup.query(`SELECT ozet FROM bildirim WHERE olay_anahtari = $1`, [`bld80:faturasiz:${gr}`])).rows[0];
+    expect(b.ozet).toMatch(/20\.250,00/); // 500,00 EUR x 40,5
+    expect(await faturasizIsIsle(o.db)).toBe(0); // her iş emri için bir kez
+    const tid = await o.gir('tid'); const ds = await o.gir('ds');
+    expect((await o.ist('POST', `/api/tedarik/siparis/${gr}/musteriye-yansitilmaz`, ds, { gerekce: 'x' })).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/tedarik/siparis/${gr}/musteriye-yansitilmaz`, tid, {})).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/tedarik/siparis/${gr}/musteriye-yansitilmaz`, tid, { gerekce: 'İade edilemiyor' })).statusCode).toBe(409);
+  });
+  it('bireysel TL ödemede önceki iş günü kuru kullanılır; 1,00 EUR karşılığına kadar eksik istenmez; fazla ödeme reddedilir; bireysel olmayan dosyada TL tutar kullanılmaz', async () => {
+    await o.sup.query(`INSERT INTO doviz_kuru (tarih, para_birimi, satis, kaynak) VALUES ('2026-12-01','EUR',40,'TCMB') ON CONFLICT (tarih, para_birimi) DO UPDATE SET satis = EXCLUDED.satis`);
+    const d = await o.dosyaAc(); const ts = await o.gir('ts');
+    const fatura = async (toplam: number) => (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, fatura_no, fatura_tarihi, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, hazirlayan_ref) VALUES ($1,$2,current_date,$3,'Yat Sahibi',$4,0,$4,'Faturalandı',$5) RETURNING kimlik`, [`PF-C1-${Date.now()}-${toplam}`, `F-C1-${Date.now()}-${toplam}`, d.kimlik, toplam, o.K.ds])).rows[0].kimlik as string;
+    const pro = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',50,0,50,'Proforma',$3) RETURNING kimlik`, [`PF-C1P-${Date.now()}`, d.kimlik, o.K.ds])).rows[0].kimlik;
+    const tahsil = (f: string, tl: number) => o.ist('POST', '/api/tahsilat', ts, { fatura: f, paraBirimi: 'TL', tutarTl: tl, tarih: '2026-12-02', kanal: 'Havale', referans: 'EFT' });
+    const f1 = await fatura(1000);
+    const r1 = await tahsil(f1, 39975); expect(r1.statusCode, r1.body).toBe(200); // kalan 40.000,00 TL; eksik 25,00 TL ≤ 40,00 TL
+    expect(r1.json()).toMatchObject({ durum: 'Tahsil Edildi', odenenTl: 39975, kur: 40, kurTarihi: '2026-12-01', farkEur: 0.63 });
+    expect((await o.sup.query(`SELECT tutar_eur::float8 t, odenen_tl::float8 tl, fark_eur::float8 fark FROM tahsilat WHERE fatura_ref = $1`, [f1])).rows[0]).toEqual({ t: 1000, tl: 39975, fark: 0.63 });
+    expect((await o.sup.query(`SELECT kur::float8 kur, toplam_tl::float8 tl FROM musteri_faturasi WHERE kimlik = $1`, [pro])).rows[0]).toEqual({ kur: 40, tl: 2000 }); // proforma TL aynı kurla
+    const f2 = await fatura(1000);
+    expect((await tahsil(f2, 39900)).json()).toMatchObject({ durum: 'Kısmi Tahsil', farkEur: 0 }); // eksik 100,00 TL > 1,00 EUR karşılığı
+    expect((await tahsil(f2, 200)).statusCode).toBe(409); // kalan 100,00 TL; fazla ödeme iade akışında
+    await o.sup.query(`UPDATE dosya SET musteri_turu = 'Sigorta Şirketi' WHERE kimlik = $1`, [d.kimlik]);
+    expect((await tahsil(f2, 100)).statusCode).toBe(400);
   });
 });
