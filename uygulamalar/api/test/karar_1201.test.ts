@@ -272,3 +272,21 @@ describe('YG-960, YG-961: üçüncü parti karne göstergeleri', () => {
     expect(Number(be.payda)).toBeGreaterThanOrEqual(Number(be.pay));
   });
 });
+
+describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
+  it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
+    const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');
+    const kok = new URL('../../../veri/', import.meta.url);
+    const sozluk = new Set((JSON.parse(readFileSync(new URL('sablon/alan_sozlugu.json', kok), 'utf-8')) as { varlik: string }[]).map((x) => x.varlik));
+    const e = readFileSync(new URL('sozluk_sema_eslemesi.tsv', kok), 'utf-8').trim().split('\n').slice(1).map((l) => { const [varlik, teknik, karsilik, tablo, not] = l.split('\t'); return { varlik, teknik, karsilik, tablo, not }; });
+    expect(new Set(e.map((x) => x.varlik))).toEqual(sozluk);
+    const tablolar = new Set((await o.sup.query(`SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')`)).rows.map((r) => r.relname));
+    for (const x of e) {
+      if (x.karsilik === 'Aynı adlı tablo') expect(x.tablo, x.varlik).toBe(x.teknik);
+      if (x.tablo) expect(tablolar.has(x.tablo), `${x.varlik} → ${x.tablo}`).toBe(true);
+      if (x.karsilik === 'Genel form kaydı') expect(GENEL_FORMLAR, x.varlik).toContain(x.not);
+    }
+    // Karşılanmayan varlık sayısı yalnız azalabilir (01.12.2026: 52); yeni tablo eklendikçe eşleme güncellenir.
+    expect(e.filter((x) => x.karsilik === 'Karşılanmadı').length).toBeLessThanOrEqual(52);
+  });
+});
