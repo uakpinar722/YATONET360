@@ -58,60 +58,6 @@
   "onay",
   "saha"
  ],
- "dosya": [
-  "acil",
-  "arsiv",
-  "baglama",
-  "dosya",
-  "firma",
-  "hatirlatma",
-  "ik",
-  "kalan",
-  "kalite",
-  "kislik",
-  "kvkk",
-  "onay",
-  "risk",
-  "saha",
-  "teslim",
-  "ticari",
-  "yat",
-  "zorluk"
- ],
- "dosya_ekibi_atamasi": [
-  "acil",
-  "dosya",
-  "firma",
-  "hesap",
-  "ik",
-  "kalan"
- ],
- "dosya_sigorta_kaydi": [
-  "acil",
-  "dosya",
-  "onay",
-  "sigorta"
- ],
- "dosya_statu_gecmisi": [
-  "acil",
-  "dosya",
-  "saha"
- ],
- "dosya_sure": [
-  "saha",
-  "sure"
- ],
- "dosya_tarafi": [
-  "acil",
-  "dosya",
-  "eksper",
-  "iletisim",
-  "kvkk",
-  "portal",
-  "saha",
-  "sigorta",
-  "yetkili"
- ],
  "duyuru": [
   "geri",
   "iletisim",
@@ -193,32 +139,6 @@
   "saha",
   "ticari"
  ],
- "is_karti": [
-  "acil",
-  "ana",
-  "belge",
-  "dosya",
-  "firma",
-  "garanti",
-  "gorev",
-  "ic",
-  "idari",
-  "ihbar",
-  "is",
-  "kalan",
-  "kesinti",
-  "kvkk",
-  "onay",
-  "portallar",
-  "saha",
-  "sahiplik",
-  "sigorta",
-  "teklif",
-  "ticari",
-  "toplanti",
-  "yat",
-  "yetkili"
- ],
  "is_karti_adim": [
   "is",
   "onay"
@@ -278,17 +198,6 @@
  "kullanim_kosullari_kabulu": [
   "ilk",
   "oz"
- ],
- "kurulus": [
-  "acil",
-  "alacak",
-  "ana",
-  "arsiv",
-  "firma",
-  "kalan",
-  "kurum",
-  "kvkk",
-  "saha"
  ],
  "kurulus_kullanici": [
   "firma",

@@ -6,6 +6,7 @@ import { davetOlustur } from './ilk_giris.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { dosyaTarafiEkle } from './dosya_arayuz.js';
 
 /**
  * YG-1570 (V-1148): Sigorta Eksperi sigorta şirketinin personeli değil, bağımsız gerçek/tüzel kişidir; ayrı hesapla yalnız görevlendirildiği
@@ -58,8 +59,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
         kullanici = r.kimlik; davet = true;
         await disGonder(c, { olay: `eksper-davet:${kullanici}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: Sigorta Eksperi olarak YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${b.webAdresi}/#davet=${r.belirtec}`, acil: true });
       }
-      const t = (await c.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kurulus_unvani, kisi_adi_soyadi, telefon, eposta, kullanici_ref, olusturan_ref) VALUES ($1,'Eksper',$2,$3,$4,$5,$6,$7) RETURNING kimlik`,
-        [id, g.unvan?.trim() || null, g.ad.trim(), g.telefon?.trim() || null, eposta, kullanici, o.kullanici])).rows[0];
+      const t = await dosyaTarafiEkle(c, { dosya_ref: id, taraf_rolu: 'Eksper', kurulus_unvani: g.unvan?.trim() || null, kisi_adi_soyadi: g.ad.trim(), telefon: g.telefon?.trim() || null, eposta, kullanici_ref: kullanici, olusturan_ref: o.kullanici });
       if (!davet) await bildir(c, { olay: `eksper-gorev:${t.kimlik}`, kullanicilar: [kullanici], baslik: `${d.dosya_no} · Yeni Dosya Görevlendirmesi`, ozet: 'Dosya Sigorta Eksperi ekranınıza eklenmiştir.', eposta: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Eksperi Eklendi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { eposta, davet }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

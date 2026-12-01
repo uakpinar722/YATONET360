@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import type { Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { epostaKapanisi, metinGetir, type Dil } from './metin.js';
@@ -357,7 +357,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE talep SET mukerrerlik_sonucu = $2, mukerrer_dosya_ref = $3, ayrim_gerekcesi = $4, statu = CASE WHEN $3::uuid IS NOT NULL THEN 'Birleştirildi' ELSE statu END, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, hedef?.kimlik ?? null, g.gerekce?.trim() || null]);
       if (hedef) {
         await sureBitir(c, { tur: 'İlk Yanıt', talep: id });
-        await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+        await kartlariKapat(c, { nesne: id, durum: ['Bekliyor'] });
         await disGonder(c, { olay: `birlesti:${id}`, telefon: t.talep_sahibi_telefon, eposta: t.talep_sahibi_eposta, konu: `${hedef.dosya_no} Dosya Bilgisi`, metin: `LİMİT GLOBAL MARINE: Bildiriminiz ${hedef.dosya_no} numaralı mevcut dosyanızla birleştirilmiştir. Bundan sonraki işlemlerde bu numarayı kullanınız.` });
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Mükerrerlik Kontrolü', nesneTuru: 'Talep', nesneKimligi: id, yeni: { sonuc: g.sonuc, dosya: hedef?.dosya_no }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

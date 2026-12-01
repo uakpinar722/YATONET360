@@ -6,6 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 const OLCUTLER = ['oncelik', 'brans', 'kabulSinifi', 'tutarBandi', 'erisim', 'gizliHasar'] as const;
 export const ZORLUK_KARTI = 'Zorluk Katsayısı Girişi';
@@ -87,7 +88,7 @@ export function zorlukYollari(s: FastifyInstance, b: Baglam) {
       if (onceki && d.r) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Zorluk katsayısı yalnız bir kez revize edilebilir.' }); }
       if (onceki && !g.gerekce?.trim()) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Revize için gerekçe zorunludur.' }); }
       await c.query(`INSERT INTO dosya_zorluk_kaydi (dosya_ref, katsayi, olcutler, gerekce, giren_ref) VALUES ($1,$2,$3,$4,$5)`, [id, k, JSON.stringify(g.olcutler), g.gerekce?.trim() || null, o.kullanici]);
-      await c.query(`UPDATE dosya SET zorluk_katsayisi = $2, zorluk_revize_edildi = $3 WHERE kimlik = $1`, [id, k, onceki > 0]);
+      await dosyaAlanYaz(c, id, { zorluk_katsayisi: k, zorluk_revize_edildi: onceki > 0 });
       await kartKapat(c, ZORLUK_KARTI, id);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: onceki ? 'Zorluk Katsayısı Revize' : 'Zorluk Katsayısı', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

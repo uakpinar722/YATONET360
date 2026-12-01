@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -73,7 +73,7 @@ export function sigortaFarkYollari(s: FastifyInstance, b: Baglam) {
       if (kap.length) await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylanmadı', fark_karari = 'Kapsamdan Çıkarıldı' WHERE teklif_ref = $1 AND sira_no = ANY($2::int[])`, [t.kimlik, kap]);
       if (ayri.length) await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylanmadı', fark_karari = 'Yat Sahibine Ayrı Teklif' WHERE teklif_ref = $1 AND sira_no = ANY($2::int[])`, [t.kimlik, ayri]);
       await c.query(`UPDATE fiyat_teklifi SET odeme_farki_durum = 'Kapandı', odeme_farki_nedeni = $2, odeme_farki_kalan_eur = $3, odeme_farki_ayri = $4 WHERE kimlik = $1`, [t.kimlik, g.neden, kalan, ayriVar]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $2 AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik, KART]);
+      await kartlariKapat(c, { tur: KART, nesne: t.kimlik, durum: ['Bekliyor'] });
       if (ayriVar) await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${t.dosya_no} · Yat Sahibine Ayrı Teklif`, ozet: `${ayri.length} kalem${kalan > 0 ? ' ve bakiye' : ''}`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Ödeme Farkı Kararı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { neden: g.neden, kapsamdan: kap, ayri, kalan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

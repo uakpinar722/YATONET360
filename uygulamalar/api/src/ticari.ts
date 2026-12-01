@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, onayMakami } from './makam.js';
@@ -25,6 +25,7 @@ import { yurtDisiAvans, yurtDisiMi } from './onay_ek.js';
 import { disGonder } from './bildirim.js';
 import { metinGetir } from './metin.js';
 import { belgeBagiKaydet } from './belge.js';
+import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -286,7 +287,7 @@ kapanisKaydet('Firma Ödeme Talimatı', async (c, k, karar) => {
 });
 
 kapanisKaydet('Teslim İstisnası', async (c, k, karar) => {
-  if (karar === 'Onayla') await c.query(`UPDATE dosya SET teslim_istisnasi = true WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
+  if (karar === 'Onayla') await dosyaAlanYaz(c, k.nesne_kimligi!, { teslim_istisnasi: true });
 });
 
 kapanisKaydet('İzin Talebi', async (c, k, karar) => {
@@ -364,7 +365,7 @@ kapanisKaydet('Banka Hesabı Onayı', async (c, k, karar, yapan) => {
     await c.query(`UPDATE banka_hesabi SET durum = 'Geçerli', onaylayan_ref = $2 WHERE kimlik = $1`, [h.kimlik, yapan]);
   } else {
     await c.query(`UPDATE banka_hesabi SET durum = 'İptal' WHERE kimlik = $1`, [h.kimlik]);
-    await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Banka Geri Arama Teyidi' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [h.kimlik]);
+    await kartlariKapat(c, { tur: 'Banka Geri Arama Teyidi', nesne: h.kimlik, durumDisi: ['Tamamlandı'] });
   }
   const kisiler = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [h.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
   await bildir(c, { olay: `banka-sonuc:${h.kimlik}`, kullanicilar: kisiler, baslik: 'Banka Hesabı', ozet: karar === 'Onayla' ? 'Bildirdiğiniz banka hesabı teyit edildi.' : 'Bildirdiğiniz banka hesabı kabul edilmedi; Sicil Sorumlusu ile görüşmenizi rica ederiz.' });
@@ -547,7 +548,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT dosya_no, musteri_turu, dosya_niteligi, odeme_yat_sahibine_zamani, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (d.musteri_turu !== 'Sigorta Şirketi' && d.dosya_niteligi !== 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Bu kayıt sigorta bağlantılı dosyada yapılır.' });
     if (d.odeme_yat_sahibine_zamani) return y.code(409).send({ hata: 'Bu bildirim dosyaya kaydedilmiştir.' });
-    await b.db.query(`UPDATE dosya SET odeme_yat_sahibine_zamani = now(), odeme_yat_sahibine_dayanak = $2 WHERE kimlik = $1`, [id, g.dayanak.trim()]);
+    await dosyaAlanYaz(b.db, id, { odeme_yat_sahibine_zamani: SIMDI, odeme_yat_sahibine_dayanak: g.dayanak.trim() });
     if (d.dosya_sorumlusu_ref && d.dosya_sorumlusu_ref !== o.kullanici) await bildir(b.db, { olay: `odeme-yat-sahibine:${id}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Sigorta Ödemeyi Yat Sahibine Yapacak`, ozet: 'Teklif, proforma ve ödeme talepleri yat sahibine düzenlenir.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Ödemesi Yat Sahibine', nesneTuru: 'Dosya', nesneKimligi: id, gerekce: g.dayanak.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -910,7 +911,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!h) return yok(y);
     if (h.giren_ref === o.kullanici) return y.code(403).send({ hata: 'Teyidin giren kişi dışında bir yetkili tarafından yapılmasını rica ederiz.' });
     await b.db.query(`UPDATE banka_hesabi SET teyit_eden_ref = $2, teyit_kanali = $3 WHERE kimlik = $1 AND durum = 'Karantina'`, [id, o.kullanici, kanal.trim()]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Banka Geri Arama Teyidi' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+    await kartlariKapat(b.db, { tur: 'Banka Geri Arama Teyidi', nesne: id, durumDisi: ['Tamamlandı'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Banka Hesabı Geri Arama Teyidi', nesneTuru: 'Banka Hesabı', nesneKimligi: id, yeni: { kanal: kanal.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Karantina', teyit: true };
   });

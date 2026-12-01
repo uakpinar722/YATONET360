@@ -10,6 +10,7 @@ import { bankaHesabiAc, ibanGecerli } from './ticari.js';
 import { listeEngeli, listeTamamla } from './odeme.js';
 import { dosyaErisimi } from './dosya.js';
 import { UUID } from './yat.js';
+import { SIMDI, kurulusGuncelle } from './firma_arayuz.js';
 
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GRUPLAR: Record<string, { grup: string; rol: string }> = {
@@ -42,7 +43,7 @@ kapanisKaydet('Kurum Bilgi Değişikliği', async (c, k, karar) => {
   if (!t) return;
   if (karar === 'Onayla') {
     const sutun = ({ kurumsal_eposta: 'kurumsal_eposta', kurumsal_telefon: 'kurumsal_telefon', il: 'il', ilce: 'ilce' } as Record<string, string>)[t.alan]!;
-    await c.query(`UPDATE kurulus SET ${sutun} = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kurulus_ref, t.yeni_deger]);
+    await kurulusGuncelle(c, { kimlik: t.kurulus_ref }, { [sutun]: t.yeni_deger, guncelleme_zamani: SIMDI });
   }
   await c.query(`UPDATE kurum_bilgi_talebi SET durum = $2, karar_zamani = now() WHERE kimlik = $1`, [t.kimlik, karar === 'Onayla' ? 'İşlendi' : 'Reddedildi']);
   await bildir(c, { olay: `kurum-bilgi:${t.kimlik}`, kullanicilar: [t.talep_eden_ref], baslik: 'Bilgi Değişikliği Talebi', ozet: karar === 'Onayla' ? 'Talebiniz işlendi.' : 'Talebiniz kabul edilmedi.' });
@@ -53,7 +54,7 @@ kapanisKaydet('Firma Kabul İtirazı', async (c, k, karar) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return; // ara kademe geçişi kaydı değiştirmez
   const t = (await c.query(`SELECT * FROM kurum_kabul_itirazi WHERE kimlik = $1 AND durum = 'İncelemede'`, [k.nesne_kimligi])).rows[0];
   if (!t) return;
-  if (karar === 'Onayla') await c.query(`UPDATE kurulus SET kayit_asamasi = 'İncelemede', kabul_karar_zamani = NULL, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kurulus_ref]);
+  if (karar === 'Onayla') await kurulusGuncelle(c, { kimlik: t.kurulus_ref }, { kayit_asamasi: 'İncelemede', kabul_karar_zamani: null, guncelleme_zamani: SIMDI });
   await c.query(`UPDATE kurum_kabul_itirazi SET durum = $2, karar_zamani = now(), itiraz_karari = coalesce(itiraz_karari, $3) WHERE kimlik = $1`, [t.kimlik, karar === 'Onayla' ? 'Kabul Edildi' : 'Reddedildi', karar === 'Onayla' ? 'Kabul' : 'Ret']);
   await bildir(c, { olay: `kurum-itiraz:${t.kimlik}`, kullanicilar: [t.itiraz_eden_ref], baslik: 'Kabul Kararı İtirazı', ozet: karar === 'Onayla' ? 'İtirazınız kabul edildi; başvurunuz yeniden incelenecektir.' : 'İtirazınız kabul edilmedi.' });
 });
@@ -156,7 +157,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
       const kabul = g.karar !== 'Ret';
       await c.query(`UPDATE kurum_kabul_itirazi SET durum = $2, itiraz_karari = $3, kabul_edilen_kisim = $4, karar_gerekcesi = $5, karar_veren_ref = $6, karar_zamani = now() WHERE kimlik = $1`, [id, kabul ? 'Kabul Edildi' : 'Reddedildi', g.karar, g.kabulEdilen?.trim() || null, g.gerekce.trim(), o.kullanici]);
       if (kabul) {
-        await c.query(`UPDATE kurulus SET kayit_asamasi = 'İncelemede', kabul_karar_zamani = NULL, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kurulus_ref]);
+        await kurulusGuncelle(c, { kimlik: t.kurulus_ref }, { kayit_asamasi: 'İncelemede', kabul_karar_zamani: null, guncelleme_zamani: SIMDI });
         await kartAc(c, { tur: 'İtiraz Sonrası Yeniden İnceleme', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${t.ticari_unvan} · İtiraz Sonrası Yeniden İnceleme`, ozet: `${g.karar}${g.kabulEdilen?.trim() ? ` · Kabul edilen kısım: ${g.kabulEdilen.trim()}` : ''} · ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: await rolId(c, 'Firma Yönetimi Müdürü'), nesneTuru: 'Kuruluş', nesneKimligi: t.kurulus_ref });
       }
       await kartKapat(c, 'Firma Kabul İtirazı', id, kabul ? 'Onaylandı' : 'Reddedildi');

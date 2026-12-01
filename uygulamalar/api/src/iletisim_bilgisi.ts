@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { dosyaTarafiGuncelle } from './dosya_arayuz.js';
 
 const KAYNAK = ['Telefon Görüşmesi', 'E-posta', 'Portal', 'Belge', 'SMS Kodu', 'Sistem Kaydı'];
 const AMAC = ['Dosya İletişimi', 'Bildirim', 'Fatura ve Ödeme', 'Kanıt'];
@@ -38,7 +39,7 @@ export function iletisimBilgisiYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await c.query(`UPDATE iletisim_bilgisi SET bildirim_hedefi = false, gecerli = false, gecersiz_zamani = now() WHERE taraf_ref = $1 AND tur = $2 AND bildirim_hedefi`, [k.taraf_ref, k.tur]);
       await c.query(`UPDATE iletisim_bilgisi SET bildirim_hedefi = true, gecerli = true, gecersiz_zamani = NULL WHERE kimlik = $1`, [id]);
-      await c.query(`UPDATE dosya_tarafi SET ${k.tur === 'Telefon' ? 'telefon' : 'eposta'} = $2 WHERE kimlik = $1`, [k.taraf_ref, k.deger]);
+      await dosyaTarafiGuncelle(c, { kimlik: k.taraf_ref }, { [k.tur === 'Telefon' ? 'telefon' : 'eposta']: k.deger });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bildirim Hedefi Seçildi', nesneTuru: 'İletişim Bilgisi', nesneKimligi: id, yeni: { tur: k.tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { tamam: true };

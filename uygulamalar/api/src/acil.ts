@@ -5,7 +5,7 @@ import { bildir, birKez, mesaiIcinde } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, ihbarAlindiGonder, ihbarKaydet, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -21,6 +21,7 @@ type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const ACIL_ALICILAR = ['Operasyon Müdürü', 'Teknik Müdür', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 import { acilEkipBildirimi, omAramaGorevi, tedbirSonrasiGorevler } from './acil_ek.js';
+import { dosyaAlanYaz, dosyaOlustur, dosyaTarafiEkle, ekipAtamasiEkle, sigortaKaydiEkle, statuGecmisiEkle } from './dosya_arayuz.js';
 const ACIL_TURLER = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürüklenme veya Bağlama Tehlikesi', 'Kirlilik', 'Diğer'];
 const CAN_CEVRE = ['Can Güvenliği', 'Kirlilik'];
 // YG-245: kurumsal dizüstü bilgisayarda ekran kilidi ve disk şifrelemesi; kişisel hesap ve kişisel bulut yedeği kullanılmaz (beyan).
@@ -173,20 +174,20 @@ export async function acilIsle(db: Pool, simdi = new Date()): Promise<number> {
 async function acilDosyaAc(c: PoolClient, talep: string, g: { konum: string; olay: string; olayTuru: string; yatAdi: string; musteri: string; sigortaci?: string; hatirlatma112?: boolean; brans?: string | null }, ds: string, yapan: string, simdi: Date, taraf: { rol: string; kullanici?: string }) {
   const t = (await c.query(`SELECT * FROM talep WHERE kimlik = $1`, [talep])).rows[0];
   const sigortali = g.musteri === 'Sigorta Şirketi';
-  const d = (await c.query(`INSERT INTO dosya (dosya_no, talep_ref, yat_ref, bildirim_tarihi, konum, kisa_teknik_tanim, musteri_turu, dosya_niteligi, odeme_sorumlusu, oncelik, onerilen_oncelik, acil_gecici_acilis, eksik_alan_gerekcesi, tamamlama_hedef_tarihi, yazisma_dili, dosya_sorumlusu_ref, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Kritik','Kritik',true,'Acil kısa kayıt',$10,$11,$12,$13) RETURNING kimlik, dosya_no`,
-    [t.talep_no, t.kimlik, t.yat_ref, t.bildirim_alinma_zamani, g.konum, g.olay, g.musteri, sigortali ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', sigortali ? ['Sigorta'] : ['Yat sahibi'], ilkIsGunu12(simdi).toISOString().slice(0, 10), t.yazisma_dili, ds, yapan])).rows[0];
+  const d = await dosyaOlustur(c, { dosya_no: t.talep_no, talep_ref: t.kimlik, yat_ref: t.yat_ref, bildirim_tarihi: t.bildirim_alinma_zamani, konum: g.konum, kisa_teknik_tanim: g.olay, musteri_turu: g.musteri, dosya_niteligi: sigortali ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', odeme_sorumlusu: sigortali ? ['Sigorta'] : ['Yat sahibi'],
+    oncelik: 'Kritik', onerilen_oncelik: 'Kritik', acil_gecici_acilis: true, eksik_alan_gerekcesi: 'Acil kısa kayıt', tamamlama_hedef_tarihi: ilkIsGunu12(simdi).toISOString().slice(0, 10), yazisma_dili: t.yazisma_dili, dosya_sorumlusu_ref: ds, olusturan_ref: yapan });
   await c.query(`UPDATE talep SET statu = 'Dosyaya Dönüştü', dosya_ref = $2 WHERE kimlik = $1`, [t.kimlik, d.kimlik]);
-  await c.query(`INSERT INTO dosya_statu_gecmisi (dosya_ref, yeni_statu, yeni_asama, gerekce, sonraki_sorumlu_rol, olusturan_ref) VALUES ($1,'Aktif','Keşif','Acil geçici açılış','Dosya Sorumlusu',$2)`, [d.kimlik, yapan]);
-  await c.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif' WHERE kimlik = $1`, [d.kimlik]);
-  await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE nesne_kimligi = $1 AND tur = 'İhbar Açılış Kontrolü'`, [t.kimlik]);
-  await c.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$3)`, [d.kimlik, ds, yapan]);
-  await c.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, talep_sahibi_mi, olusturan_ref, kullanici_ref) VALUES ($1,$2,$3,$4,true,$5,$6)`, [d.kimlik, taraf.rol, t.talep_sahibi_adi, t.talep_sahibi_telefon, yapan, taraf.kullanici ?? null]);
-  if (sigortali) await c.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigortaci_adi, olusturan_ref) VALUES ($1,$2,$3)`, [d.kimlik, g.sigortaci ?? null, yapan]);
+  await statuGecmisiEkle(c, { dosya_ref: d.kimlik, yeni_statu: 'Aktif', yeni_asama: 'Keşif', gerekce: 'Acil geçici açılış', sonraki_sorumlu_rol: 'Dosya Sorumlusu', olusturan_ref: yapan });
+  await dosyaAlanYaz(c, d.kimlik, { statu: 'Aktif', asama: 'Keşif' });
+  await kartlariKapat(c, { nesne: t.kimlik, tur: 'İhbar Açılış Kontrolü' });
+  await ekipAtamasiEkle(c, { dosya_ref: d.kimlik, kullanici_ref: ds, rol: 'Dosya Sorumlusu', olusturan_ref: yapan });
+  await dosyaTarafiEkle(c, { dosya_ref: d.kimlik, taraf_rolu: taraf.rol, kisi_adi_soyadi: t.talep_sahibi_adi, telefon: t.talep_sahibi_telefon, talep_sahibi_mi: true, olusturan_ref: yapan, kullanici_ref: taraf.kullanici ?? null });
+  if (sigortali) await sigortaKaydiEkle(c, { dosya_ref: d.kimlik, sigortaci_adi: g.sigortaci ?? null, olusturan_ref: yapan });
   await sureBaslat(c, { tur: 'Sahaya Ulaşma', oncelik: 'Kritik', baslangic: simdi, dosya: d.kimlik });
   // YG-250, YG-251, YG-252: mesai dışında nöbetçi Uzman atanır; Teknik Müdür ilk iş günü 12:00'ye kadar teyit eder; olağan DS'ye devir aynı süre.
   const tu = await nobetci(c, 'Teknik Uzman', simdi, g.brans ?? null);
   const mesaiDisi = !mesaiIcinde(simdi);
-  if (tu) await c.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Teknik Uzman',$3)`, [d.kimlik, tu, yapan]);
+  if (tu) await ekipAtamasiEkle(c, { dosya_ref: d.kimlik, kullanici_ref: tu, rol: 'Teknik Uzman', olusturan_ref: yapan });
   const son12 = ilkIsGunu12(simdi);
   if (mesaiDisi && tu) await kartAc(c, { tur: 'Nöbetçi Uzman Teyidi', kategori: 'islem', baslik: `${d.dosya_no} · Nöbetçi Uzman Teyidi`, ozet: 'Onaylayınız veya değiştiriniz.', sonZaman: son12, sahipRol: await rolId(c, 'Teknik Müdür'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
   if (mesaiDisi) await kartAc(c, { tur: 'Acil Dosya Devri', kategori: 'islem', baslik: `${d.dosya_no} · Olağan Dosya Sorumlusuna Devir`, ozet: 'İlk iş günü 12:00', sonZaman: son12, sahipRol: await rolId(c, 'Operasyon Müdürü'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
@@ -243,7 +244,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO nobet_teknik_taraf (donem, vardiyalar, gec, hazirlayan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [g.donem, JSON.stringify(vardiyalar), gec, o.kullanici])).rows[0];
       const omy = await rolId(c, 'Operasyon Müdür Yardımcısı'); const hedef = (await rolSahipleri(c, omy)).length ? omy : await rolId(c, 'Operasyon Müdürü');
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Nöbet Çizelgesi Teknik Taraf' AND baslik LIKE $1 AND durum = 'Bekliyor'`, [`${g.donem} %`]);
+      await kartlariKapat(c, { tur: 'Nöbet Çizelgesi Teknik Taraf', baslikBenzer: `${g.donem} %`, durum: ['Bekliyor'] });
       await kartAc(c, { tur: 'Nöbet Çizelgesi Teknik Taraf', kategori: 'gorev', baslik: `${g.donem} · Nöbet Çizelgesi Teknik Taraf`, ozet: `${vardiyalar.length} vardiya${gec ? ' · süresinden sonra iletildi' : ''}. Nöbet Çizelgesi bölümünde "Teknik Tarafı Ekle" ile çizelgeye alınız.`, sahipRol: hedef, sonZaman: new Date(new Date(`${g.donem}-01T00:00:00+03:00`).getTime() - 10 * 86_400_000), nesneTuru: 'Nöbet Teknik Taraf', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, gec };
     });
@@ -549,7 +550,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !((await dosyaErisimi(b.db, o.kullanici, id)) || ((await isgMi(o.kullanici)) && (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1`, [id])).rowCount))) return yok(y);
     if (!neden?.trim()) return y.code(400).send({ hata: 'Neden zorunludur.' });
     return islem(async (c) => {
-      await c.query(`UPDATE dosya SET calisma_durduruldu = true WHERE kimlik = $1`, [id]);
+      await dosyaAlanYaz(c, id, { calisma_durduruldu: true });
       await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = $2 WHERE dosya_ref = $1 AND statu = 'Aktif'`, [id, neden!.trim()]);
       const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
       const al: string[] = [d.dosya_sorumlusu_ref].filter(Boolean); for (const r of EMNIYET_ALICILAR) al.push(...await rolSahipleri(c, await rolId(c, r)));
@@ -563,7 +564,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Güvenli koşul doğrulaması zorunludur.' });
     if ((await b.db.query(`SELECT 1 FROM uygunsuzluk u JOIN is_emri e ON e.kimlik = u.is_emri_ref WHERE e.dosya_ref = $1 AND e.statu = 'Durduruldu' AND u.is_durduruldu AND u.statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'İşi durduran uygunsuzluk açıktır; kapanması bekleniyor.' }); // V-123
-    await b.db.query(`UPDATE dosya SET calisma_durduruldu = false WHERE kimlik = $1`, [id]);
+    await dosyaAlanYaz(b.db, id, { calisma_durduruldu: false });
     await b.db.query(`UPDATE is_emri SET statu = 'Aktif', durdurma_nedeni = NULL WHERE dosya_ref = $1 AND statu = 'Durduruldu'`, [id]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Yeniden Başlatıldı', nesneTuru: 'Dosya', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

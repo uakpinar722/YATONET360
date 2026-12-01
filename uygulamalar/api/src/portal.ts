@@ -15,6 +15,7 @@ import { tarafNo, UUID } from './yat.js';
 import { onayEngeli, talepEngeli } from './kurumsal.js';
 import { metinGetir } from './metin.js';
 import { beklemeNotu } from './bekleme_muhafaza.js';
+import { dosyaTarafiGuncelle } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const GRUP_YAT = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)';
@@ -203,7 +204,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       if (g.yetkili) await c.query(`INSERT INTO yat_yetkilisi_kaydi (kullanici_ref, rol, sahip_ad, sahip_telefon, sahip_eposta) VALUES ($1,$2,$3,$4,$5)`, [h.kimlik, g.yetkili.rol, g.yetkili.sahipAd!.trim(), st!.telefon, g.yetkili.sahipEposta?.trim() || null]);
       // YG-463: ihbarda girilen numara hesabı açınca dosya kendiliğinden görünür.
       await c.query(`UPDATE taraf SET kullanici_ref = $2 WHERE telefon = $1 AND kullanici_ref IS NULL`, [n.telefon, h.kimlik]);
-      await c.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE telefon = $1 AND kullanici_ref IS NULL AND taraf_rolu = 'Yat Sahibi'`, [n.telefon, h.kimlik]);
+      await dosyaTarafiGuncelle(c, { telefon: n.telefon, kullanici_ref: null, taraf_rolu: 'Yat Sahibi' }, { kullanici_ref: h.kimlik });
       await c.query(`UPDATE onay_talebi SET alici_kullanici_ref = $2 WHERE telefon = $1 AND alici_kullanici_ref IS NULL AND durum = 'Bekliyor'`, [n.telefon, h.kimlik]);
       const bel = rastgeleBelirtec();
       await c.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, son_islem_zamani, kaynak_adres) VALUES ($1,$2,'Tamam', now() + make_interval(hours => $3), now(), $4)`, [h.kimlik, ozet(bel), KURAL.azamiOturumSaat, i.ip.slice(0, 100)]);

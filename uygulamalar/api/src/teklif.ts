@@ -8,7 +8,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi, kapiKaydet, statuYaz } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { E_IMZA_HUKMU } from './sozlesme_takip.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -916,7 +916,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       await c.query(`UPDATE sigorta_onayi SET sart_dogrulama_zamani = now(), sart_dogrulayan_ref = $2, sart_dogrulama_belgesi_ref = $3 WHERE kimlik = $1`, [so.kimlik, o.kullanici, g.belge]);
       if (t.dosya_statu === 'Aktif' && t.dosya_asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.dosya_asama }, { statu: 'Aktif', asama: 'Uygulama' }, 'Sigorta koşullu onayının şartı doğrulandı', o.kullanici, 'Operasyon Yöneticisi');
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Koşullu Onay Şartı' AND nesne_kimligi = $1 AND durum NOT IN ('Tamamlandı', 'İptal')`, [t.kimlik]);
+      await kartlariKapat(c, { tur: 'Koşullu Onay Şartı', nesne: t.kimlik, durumDisi: ['Tamamlandı', 'İptal'] });
       const sahip = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [t.dosya_ref])).rows[0];
       if (sahip) await yatTarafinaYaz(c, { olay: `bld38:${t.kimlik}`, kod: 'BLD-38', dil: dilKod(t.yazisma_dili), konu: `${t.dosya_no} Bilgilendirme`, telefon: sahip.telefon, eposta: sahip.eposta, alanlar: { ...SIFIRLA_YAT(t), 'bağlantı': b.webAdresi, link: b.webAdresi } });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Koşullu Onay Şartı Doğrulandı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { belge: g.belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -1014,7 +1014,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE fiyat_teklifi SET karar = $2, karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik, karar]);
       if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
       await c.query(`UPDATE yeniden_degerlendirme SET durum = 'Sonuçlandı', sonuc_zamani = now(), sonuc_kanali = $2, sonuc_yetkili = $3, sonuc_belge_ref = $4 WHERE kimlik = $1`, [id, g.kanal, g.yetkili!.trim(), g.belge ?? null]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Yeniden Değerlendirme Yanıtı' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+      await kartlariKapat(c, { tur: 'Yeniden Değerlendirme Yanıtı', nesne: id, durumDisi: ['Tamamlandı'] });
       if (karar !== 'Ret' && t.dosya_statu === 'Aktif' && t.dosya_asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.dosya_asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Yeniden değerlendirme: ${karar}`, o.kullanici, 'Operasyon Yöneticisi');
       const sahip = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [t.dosya_ref])).rows[0];
       if (sahip && karar === 'Tam Onay') await yatTarafinaYaz(c, { olay: `bld38:${t.kimlik}`, kod: 'BLD-38', dil: dilKod(t.yazisma_dili), konu: `${t.dosya_no} Bilgilendirme`, telefon: sahip.telefon, eposta: sahip.eposta, alanlar: { ...SIFIRLA_YAT(t), 'bağlantı': b.webAdresi, link: b.webAdresi } });
@@ -1037,7 +1037,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE fiyat_teklifi SET statu = 'Yerine Geçti', guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
       await c.query(`INSERT INTO teklif_maddesi (teklif_ref, madde, tur, giren_ref) SELECT $1, madde, tur, giren_ref FROM teklif_maddesi WHERE teklif_ref = $2`, [yeni.kimlik, t.kimlik]); // YG-709
       await (await import('./resmi_onay.js')).resmiOnayKontrol(c, yeni.kimlik); // YG-1441
-      await c.query(`UPDATE is_karti SET durum = 'Geçersiz', kapanma_zamani = now() WHERE tur = 'Fiyat Teklifi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik]);
+      await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, durum: ['Bekliyor'] }, 'Geri Çekildi'); // revizyonla önceki sürümün onay kartı geri çekilir (YG-156)
       await c.query(`UPDATE onay_talebi SET durum = 'İptal' WHERE nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik]); // YG-156: içerik değişince önceki onay düşer.
       return { kimlik: yeni.kimlik, surum: yeni.surum_no };
     });

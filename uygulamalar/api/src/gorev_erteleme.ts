@@ -6,6 +6,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { etkinRoller } from './yetki.js';
 import { UUID } from './yat.js';
+import { kartGuncelle } from './is_motoru.js';
 
 /** V-388: bir iş en çok iki kez ertelenir; sonrası üst kademeyle konuşulur. */
 export const AZAMI_ERTELEME = 2;
@@ -27,7 +28,7 @@ export function gorevErtelemeYollari(s: FastifyInstance, b: Baglam) {
     if (!yeni || Number.isNaN(+yeni) || +yeni <= Date.now() || (k.son_zaman && +yeni <= +new Date(k.son_zaman))) return y.code(400).send({ hata: 'Yeni tarih bugünden ve mevcut süreden sonra olmalıdır.' });
     if (k.n >= AZAMI_ERTELEME) return y.code(409).send({ hata: `Bu iş ${AZAMI_ERTELEME} kez ertelenmiştir; yeni erteleme için bağlı olduğunuz yöneticiyle görüşünüz.` });
     await b.db.query(`INSERT INTO is_karti_erteleme (is_ref, eski_son, yeni_son, gerekce, yapan_ref) VALUES ($1,$2,$3,$4,$5)`, [id, k.son_zaman, yeni, gerekce, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET son_zaman = $2 WHERE kimlik = $1`, [id, yeni]);
+    await kartGuncelle(b.db, { kimlik: id }, { sonZaman: yeni });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Ertelendi', nesneTuru: 'İş Kartı', nesneKimligi: id, eski: { son_zaman: k.son_zaman }, yeni: { son_zaman: yeni }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -48,11 +49,11 @@ export async function gorevUstKademe(db: Pool, simdi = new Date()): Promise<numb
        FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem', 'gorev') AND k.son_zaman < $1 AND k.ust_kademe_zamani IS NULL`, [simdi]);
   let n = 0;
   for (const k of rows) {
-    if (!k.rol || (await db.query(`SELECT kullanici_gruplari FROM rol WHERE kimlik = $1`, [k.rol])).rows[0]?.kullanici_gruplari !== 'LGM İç Rolü') { await db.query(`UPDATE is_karti SET ust_kademe_zamani = $2 WHERE kimlik = $1`, [k.kimlik, simdi]); continue; }
+    if (!k.rol || (await db.query(`SELECT kullanici_gruplari FROM rol WHERE kimlik = $1`, [k.rol])).rows[0]?.kullanici_gruplari !== 'LGM İç Rolü') { await kartGuncelle(db, { kimlik: k.kimlik }, { ustKademeZamani: simdi }); continue; }
     let ust: string | null = null;
     try { ust = await onayMakami(db, k.rol); } catch { ust = null; }
     if (!(await birKez(db, 'gorev-ust-kademe', k.kimlik))) continue;
-    await db.query(`UPDATE is_karti SET ust_rol_ref = $2, ust_kademe_zamani = $3 WHERE kimlik = $1`, [k.kimlik, ust && ust !== k.rol ? ust : null, simdi]);
+    await kartGuncelle(db, { kimlik: k.kimlik }, { ustRol: ust && ust !== k.rol ? ust : null, ustKademeZamani: simdi });
     if (!ust || ust === k.rol) continue;
     const sahip = k.sahip_kullanici_ref ? [k.sahip_kullanici_ref] : await rolSahipleri(db, k.rol);
     await bildir(db, { olay: `gorev-ust:${k.kimlik}`, kullanicilar: [...await rolSahipleri(db, ust), ...sahip], baslik: `Süresi Aşıldı, Üst Kademeye Çıktı: ${k.baslik}`, oncelik: k.oncelik, isRef: k.kimlik }, simdi);

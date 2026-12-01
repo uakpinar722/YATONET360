@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, metinGetir } from './metin.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = PoolClient | Pool;
 const KART = 'Teslim Süresi Değerlendirmesi'; const GEC = 'Teslim Süresi Değerlendirmesi Gecikti';
@@ -30,7 +31,7 @@ export async function teslimTarihiKur(c: Db, e: { is_emri_turu: string; dosya_re
   const n = (await c.query(`SELECT bildirilen_sure_gun n FROM fiyat_teklifi WHERE kimlik = $1`, [e.teklif_ref])).rows[0]?.n as number | null;
   if (!n) return null;
   const t = gunMetni(await isGunuSonu(c, simdi, n));
-  await c.query(`UPDATE dosya SET tahmini_teslim_tarihi = $2, ilk_tahmini_teslim_tarihi = $2 WHERE kimlik = $1`, [e.dosya_ref, t]);
+  await dosyaAlanYaz(c, e.dosya_ref, { tahmini_teslim_tarihi: t, ilk_tahmini_teslim_tarihi: t });
   return t;
 }
 
@@ -86,7 +87,7 @@ export function teslimSureYollari(s: FastifyInstance, b: Baglam) {
       const r = (await c.query(`INSERT INTO teslim_sure_degerlendirmesi (dosya_ref, hedef_tarih, sonuc, ek_is_gunu, yeni_tarih, gerekce, gec_bildirim, karar_veren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [id, d.t, g.sonuc, uz ? ek : null, yeni, g.gerekce?.trim() || null, gec, o.kullanici])).rows[0];
       await kartKapat(c, KART, id); await kartKapat(c, GEC, id);
       if (uz) {
-        await c.query(`UPDATE dosya SET tahmini_teslim_tarihi = $2 WHERE kimlik = $1`, [id, yeni]);
+        await dosyaAlanYaz(c, id, { tahmini_teslim_tarihi: yeni });
         const alan = { Yat: d.yat_adi, Yacht: d.yat_adi, neden: g.gerekce!.trim(), reason: g.gerekce!.trim(), 'eski tarih': gunAy(d.t), 'old date': gunAy(d.t), 'yeni tarih': gunAy(yeni!), 'new date': gunAy(yeni!), 'bağlantı': b.webAdresi, link: b.webAdresi };
         if (!d.vefat_isareti) {
           const t = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];

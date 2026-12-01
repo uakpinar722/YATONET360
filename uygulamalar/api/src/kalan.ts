@@ -8,7 +8,7 @@ import { belgeBagiKaydet } from './belge.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { dosyaErisimi } from './dosya.js';
 import { gorevlendirmeKontrolu } from './firma_ek.js';
 import { kapanisKaydet } from './kapanis.js';
@@ -18,6 +18,8 @@ import { gunAy, tutar } from './metin.js';
 import { onayTalebiAc, onaySonucKaydet } from './onay.js';
 import type { BelgeTanim, Bolum } from './pdf.js';
 import { UUID } from './yat.js';
+import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
+import { koru, kurulusGuncelle } from './firma_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(x * 100) / 100;
@@ -202,7 +204,7 @@ async function sahaTalepKarari(c: Db, dosya: string, makam: string, karar: strin
   await c.query(`UPDATE saha_sorumlusu_talebi SET durum = $2, karar_makami = $3 WHERE kimlik = $1`, [t.kimlik, karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi', makam]);
   if (karar !== 'Onayla') return;
   if (t.tur === 'Atama') { const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0].dosya_no; await kartAc(c, { tur: 'Saha Sorumlusu Ataması', kategori: 'islem', baslik: `${no} · Saha Sorumlusunu Ata (Talep Onaylandı)`, ozet: t.gerekce, sahipRol: await rolId(c, 'Teknik Müdür'), nesneTuru: 'Dosya', nesneKimligi: dosya }); }
-  else await c.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now(), devir_notu = $2 WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL`, [dosya, t.gerekce]);
+  else await ekipAtamasiGuncelle(c, { dosya_ref: dosya, rol: 'Saha Sorumlusu', bitis_zamani: null }, { bitis_zamani: SIMDI, devir_notu: t.gerekce });
 }
 kapanisKaydet('Saha Sorumlusu Talebi', async (c, k, karar) => sahaTalepKarari(c, k.nesne_kimligi!, 'Teknik Müdür', karar));
 kapanisKaydet('Saha Sorumlusu Anlaşmazlığı', async (c, k, karar) => sahaTalepKarari(c, k.nesne_kimligi!, 'Teknik ve Operasyon Direktörü', karar));
@@ -381,7 +383,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE yat_malik SET yetkili = false WHERE yat_ref = $1 AND yetkili`, [d.yat_ref]);
       await c.query(`UPDATE yat_malik SET yetkili = true WHERE kimlik = $1`, [malik]);
       if (m.taraf_ref) await c.query(`UPDATE yat SET yetkili_malik_ref = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [d.yat_ref, m.taraf_ref]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE nesne_kimligi = $1 AND durum = 'Bekliyor' AND baslik LIKE '%Yetkili Malik Atanacak'`, [id]);
+      await kartlariKapat(c, { nesne: id, durum: ['Bekliyor'], baslikBenzer: '%Yetkili Malik Atanacak' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkili Malik Belirlendi', nesneTuru: 'Yat', nesneKimligi: d.yat_ref, yeni: { malik: m.ad }, gerekce: g.dayanak.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
@@ -553,9 +555,9 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { temsilci?: string; belge?: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Temsilciyi Hukuk ve Uyum Direktörü kaydeder.' });
     if (!g.temsilci?.trim() || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Temsilci ve mirasçılık belgesi zorunludur.' });
-    const r = await b.db.query(`UPDATE dosya SET vefat_isareti = false, vefat_temsilci = $2, vefat_temsilci_belge = $3, guncelleme_zamani = now() WHERE kimlik = $1 AND vefat_isareti`, [id, g.temsilci.trim(), g.belge]);
+    const r = await dosyaAlanYaz(b.db, id, { vefat_isareti: false, vefat_temsilci: g.temsilci.trim(), vefat_temsilci_belge: g.belge, guncelleme_zamani: SIMDI }, { kosul: { vefat_isareti: true } });
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada vefat askısı bulunmamaktadır.' });
-    await b.db.query(`UPDATE is_karti k SET durum = 'Tamamlandı', kapanma_zamani = now() FROM musteri_faturasi f WHERE k.tur = 'Vefat Alacak Askısı' AND k.durum = 'Bekliyor' AND k.nesne_kimligi = f.kimlik::text AND f.dosya_ref = $1`, [id]);
+    await kartlariKapat(b.db, { tur: 'Vefat Alacak Askısı', durum: ['Bekliyor'], nesne: (await b.db.query(`SELECT kimlik::text FROM musteri_faturasi WHERE dosya_ref = $1`, [id])).rows.map((r) => r.kimlik as string) });
     { // YG-1477 (K-208, K-216): işlemlere yeniden başlandığı sigortaya BLD-84, açık iş emrinin firmasına BLD-85 bildirilir; vefat bilgisi verilmez.
       const { metinGetir } = await import('./metin.js');
       const s = (await b.db.query(`SELECT d.dosya_no, s.sigortaci_adi, t.eposta FROM dosya d JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [id])).rows[0];
@@ -924,7 +926,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const dosya = (await c.query(`SELECT dosya_ref FROM onay_talebi WHERE kimlik = $1`, [k.nesne_kimligi])).rows[0]?.dosya_ref ?? null;
       await c.query(`INSERT INTO kalici_saklayici_iletimi (kart_ref, onay_ref, dosya_ref, saklayici_turu, teslim_alan, teslim_zamani, aciklama, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [k.kimlik, k.nesne_kimligi, dosya, g.saklayici, g.teslimAlan!.trim(), tz, g.aciklama?.trim() || null, o.kullanici]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
+      await kartlariKapat(c, { kimlik: k.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kalıcı Saklayıcıyla İletim', nesneTuru: 'Onay Talebi', nesneKimligi: k.nesne_kimligi, yeni: { saklayici: g.saklayici, teslimAlan: g.teslimAlan!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
@@ -987,8 +989,8 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     // YG-347: bağlama noktasındaki firma o noktaya bağlanır; değilse konum türü listeden seçilir.
     if (g.konumTuru && !KONUM_TURLERI.includes(g.konumTuru)) return y.code(400).send({ hata: `Konum türünü seçiniz: ${KONUM_TURLERI.join(', ')}.` });
     if (g.konumTuru === 'Bağlama Noktası' && !(g.baglamaNoktasi && UUID.test(g.baglamaNoktasi) && (await b.db.query(`SELECT 1 FROM baglama_noktasi WHERE kimlik = $1`, [g.baglamaNoktasi])).rowCount)) return y.code(400).send({ hata: 'Firmanın bulunduğu bağlama noktasını seçiniz.' });
-    if (g.konumTuru) await b.db.query(`UPDATE kurulus SET baglama_noktasi_ref = $2 WHERE kimlik = $1`, [id, g.konumTuru === 'Bağlama Noktası' ? g.baglamaNoktasi : null]);
-    await b.db.query(`UPDATE kurulus SET mersis_no = coalesce($2, mersis_no), mahalle = coalesce($3, mahalle), konum_turu = coalesce($4, konum_turu), yetkili_kisi = coalesce($5, yetkili_kisi), tali_branslar = coalesce($6, tali_branslar), hizmet_bolgeleri = coalesce($7, hizmet_bolgeleri), calisan_sayisi = coalesce($8, calisan_sayisi), referanslar = coalesce($9, referanslar) WHERE kimlik = $1`, [id, g.mersis ?? null, g.mahalle ?? null, g.konumTuru ?? null, g.yetkili ?? null, g.taliBranslar ?? null, g.bolgeler ?? null, g.calisan ?? null, g.referanslar ?? null]);
+    if (g.konumTuru) await kurulusGuncelle(b.db, { kimlik: id }, { baglama_noktasi_ref: g.konumTuru === 'Bağlama Noktası' ? g.baglamaNoktasi : null });
+    await kurulusGuncelle(b.db, { kimlik: id }, { mersis_no: koru(g.mersis ?? null), mahalle: koru(g.mahalle ?? null), konum_turu: koru(g.konumTuru ?? null), yetkili_kisi: koru(g.yetkili ?? null), tali_branslar: koru(g.taliBranslar ?? null), hizmet_bolgeleri: koru(g.bolgeler ?? null), calisan_sayisi: koru(g.calisan ?? null), referanslar: koru(g.referanslar ?? null) });
     return { tamam: true };
   });
 }

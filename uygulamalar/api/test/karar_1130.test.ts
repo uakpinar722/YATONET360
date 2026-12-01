@@ -289,3 +289,29 @@ describe('YG-1241: tek müşteri ana kaydı', () => {
     expect(r.taraflar.find((t: { kisi_adi_soyadi: string }) => t.kisi_adi_soyadi === 'KAPTAN YG BİN').diger_dosya).toBe(1);
   });
 });
+
+describe('YG-1143: iş kartı ve dosya yazmaları sahibi modülün arayüzünden', () => {
+  it('kart seçimi boşsa reddedilir; seçimle kapatma ve güncelleme yalnız seçilen kartlara dokunur', async () => {
+    const db = o.sup as never;
+    const { kartAc, kartlariKapat, kartGuncelle, kartSecimKosulu } = await import('../src/is_motoru.js');
+    expect(() => kartSecimKosulu({}, [])).toThrow(/boş/);
+    const nesne = `yg1143-${Date.now()}`; const rol = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0].kimlik;
+    const a = await kartAc(db, { tur: 'YG1143 Deneme', kategori: 'islem', baslik: 'A', sahipRol: rol, nesneTuru: 'Deneme', nesneKimligi: nesne });
+    const b = await kartAc(db, { tur: 'YG1143 Deneme', kategori: 'islem', baslik: 'B', sahipRol: rol, nesneTuru: 'Deneme', nesneKimligi: `${nesne}-2` });
+    expect(await kartGuncelle(db, { tur: 'YG1143 Deneme', nesne, durum: ['Bekliyor'] }, { oncelik: 'Yüksek', ozetEk: ' ek' })).toBe(1);
+    expect(await kartlariKapat(db, { tur: 'YG1143 Deneme', nesneBenzer: `${nesne}%`, baslikBenzer: 'A' }, 'Geri Çekildi')).toBe(1);
+    const r = (await o.sup.query(`SELECT kimlik, durum, oncelik, ozet, kapanma_zamani IS NOT NULL kapali FROM is_karti WHERE kimlik = ANY($1::uuid[]) ORDER BY baslik`, [[a, b]])).rows;
+    expect(r).toMatchObject([{ durum: 'Geri Çekildi', oncelik: 'Yüksek', ozet: ' ek', kapali: true }, { durum: 'Bekliyor', oncelik: 'Normal', kapali: false }]);
+  });
+  it('dosya alanı arayüzle yazılır; korunan alan ve koşulsuz alt kayıt güncellemesi reddedilir; koşul sağlanmazsa yazılmaz', async () => {
+    const db = o.sup as never;
+    const { dosyaAlanYaz, ekipAtamasiGuncelle, SIMDI } = await import('../src/dosya_arayuz.js');
+    const d = await o.dosyaAc();
+    await expect(dosyaAlanYaz(db, d.kimlik, { dosya_no: 'X' })).rejects.toThrow(/yazılamaz/);
+    await expect(dosyaAlanYaz(db, d.kimlik, { 'yat_karada = true; --': true })).rejects.toThrow(/yazılamaz/);
+    await expect(ekipAtamasiGuncelle(db, {}, { bitis_zamani: SIMDI })).rejects.toThrow(/zorunludur/);
+    expect((await dosyaAlanYaz(db, d.kimlik, { vefat_temsilci: 'Deneme' }, { kosul: { vefat_isareti: true } })).rowCount).toBe(0);
+    const r = await dosyaAlanYaz(db, d.kimlik, { yat_karada: true, guncelleme_zamani: SIMDI }, { donus: ['dosya_no', 'yat_karada'] });
+    expect(r.rows[0]).toMatchObject({ dosya_no: d.dosyaNo, yat_karada: true });
+  });
+});

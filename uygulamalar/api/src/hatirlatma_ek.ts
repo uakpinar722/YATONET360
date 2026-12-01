@@ -5,6 +5,7 @@ import { izYaz } from './denetim.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 /** YG-1640, YG-555: öncelik başına İlerleme Özeti günleri (0 = Pazar); Kritik onarım evresinde yoktur (CEO 28.10.2026). */
 export const OZET_GUNLERI: Record<string, number[]> = { 'Yüksek': [1, 3, 5], Normal: [2], 'Planlı': [3] };
@@ -51,7 +52,7 @@ export function hatirlatmaEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/yat-karada', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rowCount) return yok(y);
-    await b.db.query(`UPDATE dosya SET yat_karada = true WHERE kimlik = $1`, [id]);
+    await dosyaAlanYaz(b.db, id, { yat_karada: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Karada İşaretlendi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     const n = await karadaHatirlatIsle(b.db);
     return { hatirlatma: n, cekilemeyen: (await cekilemeyenler(b.db, id)).length };

@@ -5,12 +5,14 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez, eskiBildirimSil } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { SIMDI, dosyaAlanYaz, dosyaTarafiGuncelle } from './dosya_arayuz.js';
+import { kurulusGuncelle } from './firma_arayuz.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü'; const HUU = 'Hukuk ve Uyum Uzmanı'; const BIM = 'Bilgi İşlem Müdürü'; const GMY = 'Genel Müdür Yardımcısı';
@@ -117,15 +119,15 @@ async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nes
   };
   const id = k.nesne_kimligi;
   if (k.nesne_turu === 'Dosya') {
-    await c.query(`UPDATE dosya_tarafi SET kisi_adi_soyadi = $2, telefon = NULL, eposta = NULL, kurulus_unvani = NULL, gorevi = NULL WHERE dosya_ref = $1::uuid`, [id, IMHA_METNI]);
+    await dosyaTarafiGuncelle(c, { dosya_ref: id }, { kisi_adi_soyadi: IMHA_METNI, telefon: null, eposta: null, kurulus_unvani: null, gorevi: null });
     await c.query(`UPDATE taraf t SET unvan_ad_soyad = $2, telefon = NULL, eposta = NULL, adres = NULL, tckn = NULL WHERE t.kisi_turu = 'Gerçek kişi' AND t.kimlik IN (SELECT taraf_ref FROM dosya_tarafi WHERE dosya_ref = $1::uuid) AND NOT EXISTS (SELECT 1 FROM dosya_tarafi x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.taraf_ref = t.kimlik AND d.kimlik <> $1::uuid AND d.imha_zamani IS NULL)`, [id, IMHA_METNI]);
     await belgeIptal('Dosya', id);
-    await c.query(`UPDATE dosya SET imha_zamani = now() WHERE kimlik = $1::uuid`, [id]);
+    await dosyaAlanYaz(c, id, { imha_zamani: SIMDI });
   } else if (k.nesne_turu === 'Kuruluş' && k.grup_kod === 'ILS-5') {
-    await c.query(`UPDATE kurulus SET kurumsal_eposta = NULL, kurumsal_telefon = NULL WHERE kimlik = $1::uuid`, [id]);
+    await kurulusGuncelle(c, { kimlik: id }, { kurumsal_eposta: null, kurumsal_telefon: null });
     await belgeIptal('Kuruluş', id);
   } else if (k.nesne_turu === 'Kuruluş') {
-    await c.query(`UPDATE kurulus SET ticari_unvan = $2, vergi_no = NULL, kurumsal_eposta = NULL, kurumsal_telefon = NULL, il = NULL, ilce = NULL, imha_zamani = now() WHERE kimlik = $1::uuid`, [id, IMHA_METNI]);
+    await kurulusGuncelle(c, { kimlik: id }, { ticari_unvan: IMHA_METNI, vergi_no: null, kurumsal_eposta: null, kurumsal_telefon: null, il: null, ilce: null, imha_zamani: SIMDI });
   } else if (k.nesne_turu === 'Kullanıcı') {
     await c.query(`UPDATE kullanici_hesabi SET ad_soyad = $2, kullanici_adi = 'imha-' || kimlik, e_posta = NULL, cep_telefonu = NULL, imha_zamani = now() WHERE kimlik = $1`, [id, IMHA_METNI]);
   } else if (k.nesne_turu === 'Belge') {
@@ -397,7 +399,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     const rl = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
     const r = await b.db.query(`UPDATE imha_kalemi k SET birim_kontrol_eden_ref = $2 FROM saklama_plani p WHERE k.liste_ref = $1 AND p.kod = k.grup_kod AND k.durum = 'Listede' AND p.sorumlu_unvan = ANY($3::text[])`, [l.kimlik, o.kullanici, rl]);
     if (!r.rowCount) return y.code(403).send({ hata: 'Size ait kalem bulunmamaktadır.' });
-    await b.db.query(`UPDATE is_karti k SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE k.tur = 'İmha Birim Kontrolü' AND k.nesne_kimligi = $1 AND k.durum = 'Bekliyor' AND k.sahip_rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = ANY($2::text[]))`, [l.kimlik, rl]);
+    await kartlariKapat(b.db, { tur: 'İmha Birim Kontrolü', nesne: l.kimlik, durum: ['Bekliyor'], sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = ANY($1::text[])`, [rl])).rows.map((r) => r.kimlik as string) });
     if (!(await b.db.query(`SELECT 1 FROM imha_kalemi WHERE liste_ref = $1 AND durum = 'Listede' AND birim_kontrol_eden_ref IS NULL LIMIT 1`, [l.kimlik])).rowCount) {
       await b.db.query(`UPDATE imha_listesi SET durum = 'Onayda' WHERE kimlik = $1`, [l.kimlik]);
       await kartAc(b.db, { tur: 'İmha Onayı', baslik: `${l.yil} ${l.imha_donemi} · İmha Onayı`, ozet: 'Birim kontrolleri tamamlandı.', oncelik: 'Yüksek', hazirlayan: l.hazirlayan_ref, zincir: [await rolId(b.db, HUD)], nesneTuru: 'İmha Listesi', nesneKimligi: l.kimlik });

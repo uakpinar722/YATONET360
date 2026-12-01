@@ -119,6 +119,12 @@ export async function sureBitir(db: Db, g: { tur: string; dosya?: string; talep?
   await db.query(`UPDATE dosya_sure SET tamamlanma = $1 WHERE tur = $2 AND tamamlanma IS NULL AND (dosya_ref = $3 OR talep_ref = $4)`, [zaman, g.tur, g.dosya ?? null, g.talep ?? null]);
 }
 
+/** YG-024: birleştirmede açık süre sayaçları ana dosyaya taşınır; aynı türde açık sayaç ana dosyada varsa birleştirilen dosyanınki kapanır. */
+export async function sureleriBirlestir(db: Db, kaynak: string, ana: string, kaynakNo: string): Promise<void> {
+  await db.query(`UPDATE dosya_sure s SET tamamlanma = now(), kaydirma_notu = coalesce(kaydirma_notu || ' · ', '') || 'Birleştirmede kapandı' WHERE s.dosya_ref = $1 AND s.tamamlanma IS NULL AND EXISTS (SELECT 1 FROM dosya_sure x WHERE x.dosya_ref = $2 AND x.tur = s.tur AND x.tamamlanma IS NULL)`, [kaynak, ana]);
+  await db.query(`UPDATE dosya_sure SET dosya_ref = $2, kaydirma_notu = coalesce(kaydirma_notu || ' · ', '') || $3 WHERE dosya_ref = $1 AND tamamlanma IS NULL`, [kaynak, ana, `Birleştirilen ${kaynakNo} dosyasından`]);
+}
+
 /** YG-046, YG-1491: sayaç durduran Beklemede süresi kadar bitiş ileri gider. */
 export const DURAK_SN = `coalesce((SELECT sum(extract(epoch FROM (coalesce(k.kaldirilma_zamani, now()) - greatest(k.olusturma_zamani, s.baslangic)))) FROM beklemede_isareti k WHERE k.dosya_ref = s.dosya_ref AND k.sayac_durur), 0)`;
 

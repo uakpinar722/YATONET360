@@ -5,10 +5,11 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { rolSahipleri } from './makam.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { performansOlayIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { gozdenGecirmeTarihleriniKur } from './firma_arayuz.js';
 
 const KABUL = ['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret'];
 const SAPMA_TUR = ['Kapsam', 'Yöntem', 'Süre', 'Maliyet', 'Kalite', 'Güvenlik', 'Belge'];
@@ -65,7 +66,7 @@ export async function sahaSureIsle(db: Pool, simdi = new Date()): Promise<number
     n++;
   }
   // Yeniden değerlendirme tarihi: Koşullu Onaylı 3 ay, diğer onaylı ve aktif firma 12 ay; kabul kararından başlar.
-  await db.query(`UPDATE kurulus SET sonraki_gozden_gecirme_tarihi = (coalesce(son_statu_karar_zamani, kabul_karar_zamani, olusturma_zamani) + CASE WHEN kayit_asamasi = 'Koşullu Onaylı' THEN interval '3 months' ELSE interval '12 months' END)::date WHERE sonraki_gozden_gecirme_tarihi IS NULL AND kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND ag_statusu = 'Aktif'`);
+  await gozdenGecirmeTarihleriniKur(db);
   // YG-535: vadeye 30, 14, 7 gün ve 1 gün (24 saat) kala Firma Yönetimi Müdürüne kademeli hatırlatma; her kademe bir kez.
   for (const f of (await db.query(`SELECT kimlik, ticari_unvan, sonraki_gozden_gecirme_tarihi::text t, to_char(sonraki_gozden_gecirme_tarihi, 'DD.MM.YYYY') g, sonraki_gozden_gecirme_tarihi - ($1::timestamptz AT TIME ZONE 'Europe/Istanbul')::date kalan FROM kurulus
       WHERE sonraki_gozden_gecirme_tarihi - ($1::timestamptz AT TIME ZONE 'Europe/Istanbul')::date BETWEEN 1 AND 30 AND kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND ag_statusu = 'Aktif'`, [simdi])).rows) {
@@ -218,7 +219,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if (!KABUL.includes(karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
     if (p.kabul_karari) return y.code(409).send({ hata: 'Bu parça için karar verilmiştir.' });
     await b.db.query(`UPDATE firma_parca_girisi SET kabul_karari = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1`, [id, karar, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Parça Girişi Kontrolü' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+    await kartlariKapat(b.db, { tur: 'Parça Girişi Kontrolü', nesne: id, durumDisi: ['Tamamlandı'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Parça Girişi Kararı', nesneTuru: 'İş Emri', nesneKimligi: p.is_emri_ref, yeni: { karar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { karar };
   });
@@ -265,7 +266,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if (r.giren_ref === o.kullanici) return y.code(403).send({ hata: 'Sapmayı kaydeden kişi dışında bir yetkilinin kapatmasını rica ederiz.' });
     if (!(await isBelgesi(belge, r.is_emri_ref))) return y.code(400).send({ hata: 'Kapanış kanıtını yüklemenizi rica ederiz.' });
     await b.db.query(`UPDATE sapma_kaydi SET durum = 'Kapalı', kapanis_kaniti_ref = $2, kapatan_ref = $3, kapanis_zamani = now() WHERE kimlik = $1`, [id, belge, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Sapma Kaydı' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+    await kartlariKapat(b.db, { tur: 'Sapma Kaydı', nesne: id, durumDisi: ['Tamamlandı'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sapma Kapatıldı', nesneTuru: 'İş Emri', nesneKimligi: r.is_emri_ref, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Kapalı' };
   });

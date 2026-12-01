@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { rolSahipleri } from './makam.js';
 import { dogrulamaKodu } from './belge.js';
@@ -13,6 +13,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, vergiNoGecerli } from './yat.js';
 import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
+import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Firma Yönetimi Müdürü'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -181,7 +182,7 @@ export async function muadilEngeli(db: Db, dosya: string, orijinal: string, muad
 export async function dosyaKapanisIsleri(c: Db, dosya: string) {
   await c.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum s JOIN belge b ON b.kimlik = s.belge_ref WHERE p.surum_ref = s.kimlik AND b.bag_turu = 'Dosya' AND b.bag_kimligi = $1 AND p.iptal_zamani IS NULL`, [dosya]);
   await c.query(`UPDATE acil_konum a SET aktif = false, durduran = 'Dosya Kapanışı', durma_zamani = now() FROM dosya d WHERE d.kimlik = $1 AND d.talep_ref = a.talep_ref AND a.aktif`, [dosya]);
-  await c.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL`, [dosya]);
+  await ekipAtamasiGuncelle(c, { dosya_ref: dosya, rol: 'Saha Sorumlusu', bitis_zamani: null }, { bitis_zamani: SIMDI });
   await c.query(`UPDATE tesis_talebi SET durum = 'Geri Çekildi' WHERE dosya_ref = $1 AND durum = 'Yanıt Bekliyor'`, [dosya]); // YG-416: tesiste bekleyen saha/çalışma izni talebi kapanır
   const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref, garanti_tanimli, garanti_suresi_ay FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   // YG-416: karantinada veya kararı bekleyen malzeme dosyaya ayrılmış kalır; iade ya da teslim kaydı için görev açılır.
@@ -374,7 +375,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { belge } = (i.body ?? {}) as { belge?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await dosyaBelgesi(belge, id))) return y.code(400).send({ hata: 'Hiza ölçüm kaydını eklemenizi rica ederiz.' });
-    await b.db.query(`UPDATE dosya SET hiza_kontrol_zamani = now(), hiza_kontrol_belge = $2 WHERE kimlik = $1`, [id, belge]);
+    await dosyaAlanYaz(b.db, id, { hiza_kontrol_zamani: SIMDI, hiza_kontrol_belge: belge });
     return { tamam: true };
   });
 
@@ -608,7 +609,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' LIMIT 1`, [KARNE_OZETI, g.donem])).rowCount) return y.code(409).send({ hata: 'Bu dönemin karne özeti onaydadır.' });
     const ort = t.ortalama === null ? '---' : String(t.ortalama).replace('.', ',');
     await kartAc(b.db, { tur: KARNE_OZETI, baslik: `${g.donem!.split('-').reverse().join('.')} · ${KARNE_OZETI}`, ozet: `Firma: ${t.firma} · Ortalama Puan: ${ort} · Yetersiz Veri: ${t.yetersiz} · Yakın İzleme Önerisi: ${t.yakin} · Açık Emniyet Uygunsuzluğu: ${t.emniyet} · ${g.degerlendirme.trim()}`.slice(0, 1500), hazirlayan: o.kullanici, zincir: [await rolId(b.db, FYM)], nesneTuru: 'Karne Dönemi', nesneKimligi: g.donem });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND durum = 'Bekliyor'`, [KARNE_OZETI_GOREV]);
+    await kartlariKapat(b.db, { tur: KARNE_OZETI_GOREV, durum: ['Bekliyor'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Üç Aylık Karne Özeti Onaya Gönderildi', nesneTuru: 'Karne Dönemi', nesneKimligi: g.donem!, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { gonderilecek: FYM, ozet: t };
   });
@@ -677,7 +678,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.gerekce?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.yeniTarih ?? '')) return y.code(400).send({ hata: 'Erteleme gerekçesi ve yeni tarih zorunludur.' });
     const r = await b.db.query(`UPDATE firma_denetim_plani SET planlanan_tarih = $2, son_erteleme_gerekcesi = $3, erteleme_sayisi = erteleme_sayisi + 1 WHERE kimlik = $1 AND durum = 'Planlandı' AND $2::date > planlanan_tarih RETURNING kimlik`, [id, g.yeniTarih, g.gerekce.trim()]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Yeni tarih planlanan tarihten sonra olmalıdır; tamamlanan denetim için erteleme gerekmemektedir.' });
-    await b.db.query(`UPDATE is_karti SET son_zaman = $2 WHERE tur = 'Firma Denetimi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id, new Date(`${g.yeniTarih}T17:00:00+03:00`)]);
+    await kartGuncelle(b.db, { tur: 'Firma Denetimi', nesne: id, durum: ['Bekliyor'] }, { sonZaman: new Date(`${g.yeniTarih}T17:00:00+03:00`) });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Denetimi Ertelendi', nesneTuru: 'Firma Denetimi', nesneKimligi: id, gerekce: g.gerekce.trim(), yeni: { tarih: g.yeniTarih }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -812,7 +813,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!degerlendirme?.trim()) return y.code(400).send({ hata: 'Değerlendirmeyi yazınız.' });
     const x = (await kabulGostergeleri(b.db)).find((r) => r.ay === g.ay);
     const ozet = x ? `Başvuru: ${x.basvuru} · Ön İnceleme: ${x.on_inceleme} · Karar: ${x.karar} (Onaylı ${x.onayli}, Koşullu Onaylı ${x.kosullu}, Reddedildi ${x.reddedildi}) · Ortalama Süre: ${x.ort_gun === null ? '---' : String(x.ort_gun).replace('.', ',')} gün · Süre Aşımı: ${x.sure_asimi}` : 'Gösterge yok';
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kimlik = $1`, [g.kimlik]);
+    await kartlariKapat(b.db, { kimlik: g.kimlik });
     await kartAc(b.db, { tur: KABUL_AYLIK_PAKET, baslik: `${g.ay} · ${KABUL_AYLIK_PAKET}`, ozet: `${ozet} · ${degerlendirme.trim()}`.slice(0, 1500), hazirlayan: o.kullanici, zincir: [await rolId(b.db, FYMY), await rolId(b.db, FYM)], nesneTuru: 'Kabul Sistemi', nesneKimligi: g.ay });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Aylık Kabul Göstergeleri Onaya Gönderildi', nesneTuru: 'Kabul Sistemi', nesneKimligi: g.ay, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { gonderilecek: FYMY };
@@ -824,7 +825,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g) return y.code(409).send({ hata: 'Bekleyen yıllık kabul sistemi gözden geçirmesi yoktur.' });
     if (!oneri?.trim()) return y.code(400).send({ hata: 'İyileştirme önerisini yazınız.' });
     const t = (await b.db.query(`SELECT count(*)::int basvuru, (SELECT count(*)::int FROM firma_karar_onerisi WHERE durum = 'Onaylandı' AND extract(year FROM karar_zamani AT TIME ZONE 'Europe/Istanbul') = $1::int) karar FROM kurulus WHERE kayit_asamasi <> 'Aday' AND extract(year FROM olusturma_zamani AT TIME ZONE 'Europe/Istanbul') = $1::int`, [g.yil])).rows[0];
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kimlik = $1`, [g.kimlik]);
+    await kartlariKapat(b.db, { kimlik: g.kimlik });
     await kartAc(b.db, { tur: KABUL_IYILESTIRME, baslik: `${g.yil} · ${KABUL_IYILESTIRME}`, ozet: `Başvuru: ${t.basvuru} · Karar: ${t.karar} · ${oneri.trim()}`.slice(0, 1500), hazirlayan: o.kullanici, zincir: [await rolId(b.db, FYMY), await rolId(b.db, FYM)], nesneTuru: 'Kabul Sistemi', nesneKimligi: g.yil });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kabul Sistemi İyileştirme Önerisi Onaya Gönderildi', nesneTuru: 'Kabul Sistemi', nesneKimligi: g.yil, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { gonderilecek: FYMY };
@@ -845,7 +846,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!degerlendirme?.trim()) return y.code(400).send({ hata: 'Gözden geçirme değerlendirmesini yazınız.' });
     const p = await yildonumuPaketi(b.db, id);
     const ozet = `Belge: ${p.gecerli_belge} geçerli, ${p.dolan_belge} süresi dolmuş · Personel: ${p.personel} · Tesis: ${p.tesis} · Ekipman: ${p.ekipman} (${p.kullanilamaz_ekipman} kullanılamaz) · ${degerlendirme.trim()}`;
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kimlik = $1`, [g.kimlik]);
+    await kartlariKapat(b.db, { kimlik: g.kimlik });
     const zincir = [await rolId(b.db, 'Firma Yönetimi Yöneticisi'), await rolId(b.db, 'Firma Yönetimi Müdür Yardımcısı'), await rolId(b.db, FYM)];
     await kartAc(b.db, { tur: YILDONUMU_PAKET, baslik: `${g.sicil_no} · ${g.ticari_unvan} · ${YILDONUMU_PAKET}`, ozet: ozet.slice(0, 1500), hazirlayan: o.kullanici, zincir, nesneTuru: 'Firma', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kayıt Yıldönümü Paketi Onaya Gönderildi', nesneTuru: 'Firma', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -872,7 +873,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE aski_is_karari SET karar = $2, gerekce = $3, karar_veren_ref = $4, karar_zamani = now() WHERE kimlik = $1`, [id, karar, g.gerekce?.trim() || null, o.kullanici]);
       if (karar === 'Güvenli Durdurma' && a.statu === 'Aktif') await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = 'Firma geçici askıda: güvenli durdurma', guncelleme_zamani = now() WHERE kimlik = $1`, [a.is_emri_ref]);
       if (karar === 'Devir' && a.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Firma Değiştir', kategori: 'gorev', baslik: `${a.is_emri_no} · Firma Geçici Askıda · Devir`, ozet: g.gerekce?.trim() || 'Geçici askı kararı: Devir', oncelik: 'Yüksek', sahipKullanici: a.dosya_sorumlusu_ref, nesneTuru: 'İş Emri', nesneKimligi: a.is_emri_ref });
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Geçici Askı İş Kararı' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [id]);
+      await kartlariKapat(c, { tur: 'Geçici Askı İş Kararı', nesne: id, acik: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Geçici Askı İş Kararı', nesneTuru: 'İş Emri', nesneKimligi: a.is_emri_ref, yeni: { karar, oneri: a.oneri }, gerekce: g.gerekce?.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { karar };

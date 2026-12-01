@@ -13,6 +13,7 @@ import { altNumara } from './sure.js';
 import { UUID } from './yat.js';
 import { gunAy } from './metin.js';
 import { pdfUret, type Bolum } from './pdf.js';
+import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const KK = 'Kalite Uzmanı (Kalite Kontrolör)';
@@ -679,7 +680,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (typeof g.tanimli !== 'boolean') return y.code(400).send({ hata: 'Garanti tanımlı olup olmadığını seçiniz.' });
     if (g.tanimli && (!Number.isInteger(Number(g.sureAy)) || Number(g.sureAy) < 1 || Number(g.sureAy) > 120 || !g.kapsam?.trim())) return y.code(400).send({ hata: 'Garanti süresini (ay) ve kapsamını yazınız.' });
     if ((await b.db.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Nihai kabulden sonra garanti kararı kilitlidir.' });
-    await b.db.query(`UPDATE dosya SET garanti_tanimli = $2, garanti_suresi_ay = $3, garanti_kapsami = $4, garanti_karar_veren_ref = $5, garanti_karar_zamani = now() WHERE kimlik = $1`, [id, g.tanimli, g.tanimli ? Number(g.sureAy) : null, g.tanimli ? g.kapsam!.trim() : null, o.kullanici]);
+    await dosyaAlanYaz(b.db, id, { garanti_tanimli: g.tanimli, garanti_suresi_ay: g.tanimli ? Number(g.sureAy) : null, garanti_kapsami: g.tanimli ? g.kapsam!.trim() : null, garanti_karar_veren_ref: o.kullanici, garanti_karar_zamani: SIMDI });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.tanimli ? 'Garanti Tanımlandı' : 'Garanti Tanımlanmadı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { sureAy: g.sureAy ?? null, kapsam: g.kapsam ?? null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

@@ -4,12 +4,13 @@ import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { metinGetir } from './metin.js';
 import { ek2Engeli, KURUMSAL_EPOSTA } from './sigorta_ek2.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
+import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const GORUS_ROLLERI = ['Operasyon Yöneticisi', 'Teknik Yönetici'];
@@ -57,7 +58,7 @@ export async function ekonomikIzle(c: PoolClient, dosya: string, tutar: number):
     const t = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [dosya])).rows[0];
     // YG-1458, BLD-57: sigortalı dosyada sigortaya ikili teyitle bildirim; kararına kadar yeni kalem eklenmez.
     if (v.dosya_niteligi === 'Sigorta bağlantılı' && await birKez(c, 'Ekonomik Kilit', dosya)) {
-      await c.query(`UPDATE dosya SET ekonomik_kilit = true WHERE kimlik = $1`, [dosya]);
+      await dosyaAlanYaz(c, dosya, { ekonomik_kilit: true });
       const sg = (await c.query(`SELECT s.sigortaci_adi, s.sigorta_hasar_dosya_no, p.eposta FROM dosya_sigorta_kaydi s LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [dosya])).rows[0];
       if (sg?.eposta) await sigortayaHazirla(c, { dosya, tur: 'BLD-57', nesne: dosya, alici: sg.eposta, konu: `${v.dosya_no} Bilgilendirme`, metin: await metinGetir(c, 'BLD-57', dilKod(v.yazisma_dili), { Kurum: sg.sigortaci_adi ?? '', Institution: sg.sigortaci_adi ?? '', 'Dosya No': v.dosya_no, 'File No': v.dosya_no, 'Hasar Dosya No': sg.sigorta_hasar_dosya_no ?? '---', 'Claim No': sg.sigorta_hasar_dosya_no ?? '---' }), acil: true });
       else await sigortaAdresiBekleniyor(c, dosya);
@@ -87,7 +88,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE dosya SET ekonomik_kilit = $2, ekonomik_karar = $3, ekonomik_karar_zamani = now() WHERE kimlik = $1`, [id, g.karar !== 'Devam', g.karar]);
+      await dosyaAlanYaz(c, id, { ekonomik_kilit: g.karar !== 'Devam', ekonomik_karar: g.karar, ekonomik_karar_zamani: SIMDI });
       if (g.karar !== 'Devam') await kartAc(c, { tur: 'Hükmi Tam Ziya Kapanışı', kategori: 'gorev', baslik: `${d.dosya_no} · Sigorta Onarım Yapılmayacağını Bildirdi`, ozet: 'Dosya kapanışını Hükmi Tam Ziya nedeniyle başlatmanızı rica ederiz.', oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ekonomik Onarım Sigorta Kararı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { karar: g.karar, kanal: g.kanal, yetkili: g.yetkili.trim(), gonderen: g.gonderen?.trim() || null, belge: g.belge ?? null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
@@ -132,7 +133,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
       const limit = (await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'police_olay_basi_limit_eur'`)).rows[0]?.deger;
       const police = k.deger === null ? null : eskiPolice === 'Sağlandı' ? 'Sağlandı' : ekPoliceDurumu(k.deger, limit === undefined ? null : Number(limit));
       await c.query(`INSERT INTO dosya_yat_degeri (dosya_ref, durum, deger_eur, kesinlesme_zamani, ek_police_durumu) VALUES ($1,$2,$3,CASE WHEN $2::text = 'Kesin' THEN now() END,$4) ON CONFLICT (dosya_ref) DO UPDATE SET durum = $2, deger_eur = $3, kesinlesme_zamani = CASE WHEN $2::text = 'Kesin' THEN now() END, ek_police_durumu = $4, guncelleme_zamani = now()`, [id, k.durum, k.deger, police]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı' AND ($2::text = 'Kesin' OR sahip_kullanici_ref = $3)`, [id, k.durum, o.kullanici]);
+      await kartlariKapat(c, { tur: 'Yat Değeri Görüşü', nesne: id, durumDisi: ['Tamamlandı'], ...(k.durum === 'Kesin' ? {} : { sahipKullanici: o.kullanici }) });
       if (k.durum === 'Uyuşmazlık' && await birKez(c, 'yat_degeri_uyusmazlik', id)) await kartAc(c, { tur: 'Yat Değeri Uyuşmazlığı', kategori: 'islem', baslik: `${d.dosya_no} · Yat Değerinde Görüş Ayrılığı`, ozet: 'Teklif ve iş emri kapalıdır; iki yöneticiyi aynı değerde buluşturunuz.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Teknik ve Operasyon Direktörü'), nesneTuru: 'Dosya', nesneKimligi: id });
       if (police === 'Gerekli – bekleniyor' && await birKez(c, 'ek_police_gerekli', id)) await kartAc(c, { tur: 'Ek Poliçe', kategori: 'islem', baslik: `${d.dosya_no} · Dosyaya Özel Ek Poliçe`, oncelik: 'Yüksek', sahipRol: await rolId(c, POLICE), nesneTuru: 'Dosya', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Değeri Görüşü', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol: roller[0], deger: g.deger, durum: k.durum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -149,7 +150,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
     if (!belge || !UUID.test(belge)) return y.code(400).send({ hata: 'Poliçe belgesi zorunludur.' });
     const r = await b.db.query(`UPDATE dosya_yat_degeri SET ek_police_durumu = 'Sağlandı', ek_police_belge_ref = $2, guncelleme_zamani = now() WHERE dosya_ref = $1 AND ek_police_durumu = 'Gerekli – bekleniyor'`, [id, belge]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada bekleyen ek poliçe yoktur.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Ek Poliçe' AND nesne_kimligi = $1`, [id]);
+    await kartlariKapat(b.db, { tur: 'Ek Poliçe', nesne: id });
     return { ekPolice: 'Sağlandı' };
   });
 }

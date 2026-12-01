@@ -3,6 +3,8 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli } from './yetki.js';
 import { UUID } from './yat.js';
+import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { kurulusTemasKaydet } from './firma_arayuz.js';
 
 /** YG-1236: imha dönemleri Ocak ve Temmuz; saklama bitişinden sonraki ilk dönem. */
 export function imhaDonemi(bitis: Date): string {
@@ -33,7 +35,7 @@ export function arsivFirmaYollari(s: FastifyInstance, b: Baglam) {
       const bitis = new Date(d.kapanis_zamani ?? Date.now()); bitis.setUTCFullYear(bitis.getUTCFullYear() + 5);
       const garanti = d.teslim_tarihi ? new Date(d.teslim_tarihi) : null; garanti?.setUTCFullYear(garanti.getUTCFullYear() + 1);
       await c.query(`INSERT INTO dosya_arsiv_devri (dosya_ref, kapanma_nedeni, bilgi_sinifi, saklama_grubu, saklama_bitis, imha_donemi, garanti_bitis, devreden_ref, bilgi_iadesi, bilgi_iadesi_aciklama) VALUES ($1,$2,$3,'OPS-5',$4,$5,$6,$7,$8,$9)`, [id, d.kapanma_nedeni, kritik ? 'Kritik' : 'Gizli', bitis, imhaDonemi(bitis), garanti, o.kullanici, g.bilgiIadesi, g.aciklama?.trim() || null]);
-      await c.query(`UPDATE dosya SET arsiv_zamani = now() WHERE kimlik = $1`, [id]);
+      await dosyaAlanYaz(c, id, { arsiv_zamani: SIMDI });
       await c.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum s JOIN belge e ON e.kimlik = s.belge_ref WHERE p.surum_ref = s.kimlik AND p.iptal_zamani IS NULL AND e.bag_turu = 'Dosya' AND e.bag_kimligi = $1`, [id]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Arşiv Devri', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
@@ -55,7 +57,7 @@ export function arsivFirmaYollari(s: FastifyInstance, b: Baglam) {
     const f = (await b.db.query(`SELECT kayit_asamasi, aydinlatma_zamani FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     if (f.kayit_asamasi !== 'Aday') return y.code(409).send({ hata: 'Yalnız aday firma için temas kaydedilir.' });
     if (!f.aydinlatma_zamani && g.aydinlatma !== true) return y.code(400).send({ hata: 'İlk temasta aydınlatma yapıldığını işaretleyiniz.' });
-    await b.db.query(`UPDATE kurulus SET son_temas_tarihi = current_date, aydinlatma_zamani = coalesce(aydinlatma_zamani, now()) WHERE kimlik = $1`, [id]);
+    await kurulusTemasKaydet(b.db, id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Aday Firma Teması', nesneTuru: 'Kuruluş', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

@@ -4,7 +4,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
@@ -75,7 +75,7 @@ export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
       if (lgm) {
         // LGM yanıtı başlıktaki bekleyen dış mesajları yanıtlanmış sayar; yanıt görevleri kapanır.
         const ac = (await c.query(`UPDATE dosya_yazismasi SET yanitlandi_zamani = now() WHERE dosya_ref = $1 AND dis_taraf_ref = $2 AND NOT lgm AND yanitlandi_zamani IS NULL RETURNING kimlik::text`, [id, taraf])).rows.map((r) => r.kimlik);
-        if (ac.length) await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Mesaj Yanıtı' AND nesne_kimligi = ANY($1) AND kapanma_zamani IS NULL`, [ac]);
+        if (ac.length) await kartlariKapat(c, { tur: 'Mesaj Yanıtı', nesne: ac, acik: true });
       } else {
         const ekip = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string);
         const ds = d.dosya_sorumlusu_ref ?? ekip[0] ?? null;
@@ -94,7 +94,7 @@ export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
     if (!ONCELIK.includes(g.oncelik ?? '') || g.oncelik === m.oncelik) return y.code(400).send({ hata: 'Yeni önceliği seçiniz.' });
     if (ONCELIK.indexOf(g.oncelik!) > ONCELIK.indexOf(m.oncelik)) {
       await b.db.query(`UPDATE dosya_yazismasi SET oncelik = $2 WHERE kimlik = $1`, [id, g.oncelik]);
-      await b.db.query(`UPDATE is_karti SET oncelik = $2 WHERE tur = 'Mesaj Yanıtı' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [id, g.oncelik]);
+      await kartGuncelle(b.db, { tur: 'Mesaj Yanıtı', nesne: id, acik: true }, { oncelik: g.oncelik });
       return { oncelik: g.oncelik };
     }
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Öncelik düşürme gerekçesi zorunludur.' });

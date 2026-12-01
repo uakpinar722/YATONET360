@@ -5,18 +5,19 @@ import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi, kapiKaydet, statuYaz } from './dosya.js';
 import { dilKod, rolId, ONCELIK_SIRA, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { garantiKarneIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayTalebiAc } from './onay.js';
-import { altNumara, saatBul, sureBaslat, sureBitir, sureKur, talepNumarasi } from './sure.js';
+import { altNumara, saatBul, sureBaslat, sureBitir, sureKur, talepNumarasi, sureleriBirlestir } from './sure.js';
 import { UUID } from './yat.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { birKez, bildir, disGonder } from './bildirim.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { metinGetir, tutar } from './metin.js';
 import { rolSahipleri } from './makam.js';
+import { SIMDI, dosyaAlanYaz, dosyaOlustur, dosyaTeslimTarihiYaz, dosyaYenidenAcildi, dosyaTaraflariniKopyala, statuGecmisiEkle } from './dosya_arayuz.js';
 
 const ONEM_ONCELIK: Record<string, string> = { Kritik: 'Kritik', Yüksek: 'Yüksek', Orta: 'Normal', Düşük: 'Planlı', Gözlem: 'Planlı' };
 const BAGLAMSIZ = /^(sağ|sol|ön|arka|sancak|iskele|baş|kıç|üst|alt)(\s+taraf(ı|ta)?)?$/i;
@@ -71,7 +72,7 @@ kapanisKaydet('Dosya İşlemi', async (c, k, karar, yapan) => {
   const d = { kimlik: t.dosya_ref, statu: t.statu, asama: t.asama };
   if (t.islem_turu === 'Askı') await statuYaz(c, d, { statu: 'Kontrollü Askıda', asama: t.asama }, t.gerekce, yapan, 'Operasyon Müdürü');
   else {
-    await c.query(`UPDATE dosya SET kapanma_nedeni = $2, kapanis_zamani = now() WHERE kimlik = $1`, [t.dosya_ref, t.kapanis_nedeni]);
+    await dosyaAlanYaz(c, t.dosya_ref, { kapanma_nedeni: t.kapanis_nedeni, kapanis_zamani: SIMDI });
     await statuYaz(c, d, { statu: 'Kapalı', asama: t.asama }, t.gerekce, yapan);
     await bld42(c, t.dosya_ref, t.kapanis_nedeni); // YG-1501
     if (t.islem_turu === 'İptal' || t.islem_turu === 'Devir') await yatSahibineKapanis(c, t.dosya_ref, 'BLD-11', `bld11:${t.dosya_ref}`, t.islem_turu === 'Devir' ? ['devredilmiştir', 'transferred'] : ['iptal edilmiştir', 'cancelled']); // YG-1446
@@ -102,7 +103,7 @@ kapanisKaydet('Dosya Kapanışı', async (c, k, karar, yapan) => {
   if (karar !== 'Onayla') return;
   await c.query(`UPDATE kapanis_kontrolu SET durum = 'Onaylandı', onaylayan_ref = $2, kapanis_zamani = now() WHERE kimlik = $1`, [t.kimlik, yapan]);
   if (t.cikis_statusu === 'Kapalı') {
-    await c.query(`UPDATE dosya SET kapanma_nedeni = $2, kapanis_zamani = now() WHERE kimlik = $1`, [t.dosya_ref, t.kapanma_nedeni]);
+    await dosyaAlanYaz(c, t.dosya_ref, { kapanma_nedeni: t.kapanma_nedeni, kapanis_zamani: SIMDI });
     await bld42(c, t.dosya_ref, t.kapanma_nedeni); // YG-1501
     // YG-1446: teklif onaylanmadığı için kapanan dosyada (son teklif kararı Ret) yat sahibine BLD-09.
     if (t.kapanma_nedeni === 'Müşteri Vazgeçti' && (await c.query(`SELECT karar FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar' ORDER BY karar_zamani DESC NULLS LAST LIMIT 1`, [t.dosya_ref])).rows[0]?.karar === 'Ret') await yatSahibineKapanis(c, t.dosya_ref, 'BLD-09', `bld09:${t.dosya_ref}`);
@@ -110,7 +111,7 @@ kapanisKaydet('Dosya Kapanışı', async (c, k, karar, yapan) => {
   }
   // YG-086: kanuni sorumluluk bitişi teslim + 24 ay; elle değiştirilmez.
   // YG-086: teslim tarihi teslim kaydından (yoksa teknik kapanış günü); kanuni sorumluluk bitişi teslim + 24 ay, elle değişmez.
-  if (t.cikis_statusu === 'Teknik Kapalı') await c.query(`UPDATE dosya SET teslim_tarihi = x.t, kanuni_sorumluluk_bitis = x.t + interval '24 months' FROM (SELECT coalesce((SELECT max(teslim_zamani AT TIME ZONE 'Europe/Istanbul')::date FROM teslim_kaydi WHERE dosya_ref = $1 AND durum IN ('Teslim Edildi', 'Teslim Edildi - Onay Verilmedi')), current_date) t) x WHERE kimlik = $1`, [t.dosya_ref]);
+  if (t.cikis_statusu === 'Teknik Kapalı') await dosyaTeslimTarihiYaz(c, t.dosya_ref);
   await statuYaz(c, { kimlik: t.dosya_ref, statu: t.statu, asama: t.asama }, { statu: t.cikis_statusu, asama: t.asama }, `Kapanış onayı${t.kapanma_nedeni ? `: ${t.kapanma_nedeni}` : ''}`, yapan);
 });
 
@@ -122,7 +123,7 @@ kapanisKaydet('Dosya Yeniden Açma', async (c, k, karar, yapan) => {
   await c.query(`UPDATE dosya_yeniden_acma SET durum = 'Onaylandı', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
   // YG-080: yeni çevrim; önceki kararlar, teslim ve mali etkiler korunur, kapanış nedeni geçmişte kalır.
   await statuYaz(c, { kimlik: t.dosya_ref, statu: t.statu, asama: t.asama }, { statu: 'Aktif', asama: t.asama ?? 'Keşif' }, `Yeniden açıldı (${t.gerekce_turu}): ${t.gerekce}`, yapan, 'Dosya Sorumlusu');
-  await c.query(`UPDATE dosya SET yeniden_acma_gerekcesi = $2, kapanma_nedeni = NULL, ilk_kapanis_zamani = coalesce(ilk_kapanis_zamani, kapanis_zamani), cevrim = cevrim + 1, kapanis_zamani = NULL WHERE kimlik = $1`, [t.dosya_ref, t.gerekce]); // YG-080: çevrim sayacı
+  await dosyaYenidenAcildi(c, t.dosya_ref, t.gerekce); // YG-080: çevrim sayacı
 });
 
 kapiKaydet('Teklif', async (db, d) => ((await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı' LIMIT 1`, [d.kimlik])).rowCount || d.oncelik === 'Kritik' ? null : 'Keşif tamamlanmadan teklif aşamasına geçilemez.'));
@@ -203,7 +204,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (k.olusturan_ref === o.kullanici) return y.code(403).send({ hata: 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.' });
     if (k.plan_onay_zamani || k.durum !== 'Planlandı') return y.code(409).send({ hata: 'Keşif planı onay beklemiyor.' });
     await b.db.query(`UPDATE kesif SET plan_onaylayan_ref = $2, plan_onay_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = $1 AND durum NOT IN ('Tamamlandı', 'İptal')`, [id]);
+    await kartlariKapat(b.db, { tur: 'Keşif Planı Onayı', nesne: id, durumDisi: ['Tamamlandı', 'İptal'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Planı Onayı', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, yeni: { kesif: id }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -275,7 +276,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       if (g.ekipman) await c.query(`UPDATE bulgu SET ekipman_ref = $2 WHERE bulgu_no = $1 AND dosya_ref = $3`, [no, g.ekipman, id]); // YG-001
       const oneriS = ONEM_ONCELIK[g.onem!]!;
       const mevcut = d.onerilen_oncelik;
-      if (!mevcut || ONCELIK_SIRA.indexOf(oneriS) > ONCELIK_SIRA.indexOf(mevcut)) await c.query(`UPDATE dosya SET onerilen_oncelik = $2 WHERE kimlik = $1`, [id, oneriS]);
+      if (!mevcut || ONCELIK_SIRA.indexOf(oneriS) > ONCELIK_SIRA.indexOf(mevcut)) await dosyaAlanYaz(c, id, { onerilen_oncelik: oneriS });
       // YG-129: beyanla çelişen bulgu tarafsız kaydedilir ve sigortaya bildirilmek üzere Dosya Sorumlusuna düşer. Bulgu Tam Ziya önerisi de sigortacıya gider.
       if ((g.beyanlaCelisen || g.tamZiya) && d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Sigorta Bildirimi', kategori: 'gorev', baslik: `${d.dosya_no} · ${g.tamZiya ? 'Tam Ziya Önerisi' : 'Beyanla Çelişen Bulgu'} Sigortaya Bildirilecek`, ozet: k.bulgu_no, oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Bulgu', nesneKimligi: k.kimlik });
       // YG-128: beyan ile gözlem ayrıştırılamıyorsa (Çelişkili Bilgi) kayıt teyit bekler.
@@ -564,12 +565,12 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const kol = (await c.query(`SELECT string_agg(column_name, ', ' ORDER BY ordinal_position) k FROM information_schema.columns WHERE table_name = 'talep' AND table_schema = 'public' AND is_generated = 'NEVER' AND column_name NOT IN ('kimlik', 'talep_no', 'dosya_ref', 'statu', 'olusturma_zamani', 'guncelleme_zamani')`)).rows[0].k as string;
       const no = await talepNumarasi(c, new Date());
       const t = (await c.query(`INSERT INTO talep (talep_no, statu, ${kol}) SELECT $1, 'Dosyaya Dönüştü', ${kol} FROM talep WHERE kimlik = $2 RETURNING kimlik`, [no, a.talep_ref])).rows[0];
-      const d = (await c.query(`INSERT INTO dosya (dosya_no, talep_ref, yat_ref, bildirim_tarihi, olay_tarihi, konum, kisa_teknik_tanim, hizmet_turu, musteri_turu, dosya_niteligi, odeme_sorumlusu, oncelik, yazisma_dili, ana_dosya_ref, olusturan_ref)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING kimlik, dosya_no`, [no, t.kimlik, a.yat_ref, a.bildirim_tarihi, a.olay_tarihi, a.konum, tanim, a.hizmet_turu, a.musteri_turu, a.dosya_niteligi, a.odeme_sorumlusu, a.oncelik, a.yazisma_dili, id, o.kullanici])).rows[0];
+      const d = await dosyaOlustur(c, { dosya_no: no, talep_ref: t.kimlik, yat_ref: a.yat_ref, bildirim_tarihi: a.bildirim_tarihi, olay_tarihi: a.olay_tarihi, konum: a.konum, kisa_teknik_tanim: tanim, hizmet_turu: a.hizmet_turu,
+        musteri_turu: a.musteri_turu, dosya_niteligi: a.dosya_niteligi, odeme_sorumlusu: a.odeme_sorumlusu, oncelik: a.oncelik, yazisma_dili: a.yazisma_dili, ana_dosya_ref: id, olusturan_ref: o.kullanici });
       await c.query(`UPDATE talep SET dosya_ref = $2 WHERE kimlik = $1`, [t.kimlik, d.kimlik]);
-      await c.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_ref, taraf_rolu, kurulus_unvani, kisi_adi_soyadi, gorevi, sifat, telefon, eposta, kullanici_ref, olusturan_ref) SELECT $2, taraf_ref, taraf_rolu, kurulus_unvani, kisi_adi_soyadi, gorevi, sifat, telefon, eposta, kullanici_ref, $3 FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif`, [id, d.kimlik, o.kullanici]);
+      await dosyaTaraflariniKopyala(c, id, d.kimlik, o.kullanici);
       await c.query(`INSERT INTO dosya_iliskisi (kaynak_ref, hedef_ref, tur, gerekce, olusturan_ref) VALUES ($1,$2,'Ana-Alt',$3,$4)`, [id, d.kimlik, gerekce, o.kullanici]);
-      await c.query(`INSERT INTO dosya_statu_gecmisi (dosya_ref, yeni_statu, gerekce, sonraki_sorumlu_rol, olusturan_ref) VALUES ($1,'Açılış Kontrolünde',$2,'Operasyon Müdürü',$3)`, [d.kimlik, `Alt dosya: ana ${a.dosya_no}. ${gerekce}`, o.kullanici]);
+      await statuGecmisiEkle(c, { dosya_ref: d.kimlik, yeni_statu: 'Açılış Kontrolünde', gerekce: `Alt dosya: ana ${a.dosya_no}. ${gerekce}`, sonraki_sorumlu_rol: 'Operasyon Müdürü', olusturan_ref: o.kullanici });
       await kartAc(c, { tur: 'Dosya Ekibi Ataması', baslik: `${d.dosya_no} · Dosya Sorumlusu ve Operasyon Yöneticisi Ata`, ozet: `Alt dosya (ana ${a.dosya_no}): ${tanim.slice(0, 150)}`, sahipRol: await rolId(c, 'Operasyon Müdürü'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Alt Dosya Açıldı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { alt: d.dosya_no }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { kimlik: d.kimlik, dosyaNo: d.dosya_no };
@@ -586,14 +587,13 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const a = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [g.ana])).rows[0];
       if (!d || !a) throw Object.assign(new Error('Dosya bulunamadı.'), { statusCode: 404 });
       if (d.statu === 'Kapalı' || a.statu === 'Kapalı') throw Object.assign(new Error('Birleştirme açık dosyalarda yapılır.'), { statusCode: 409 });
-      await c.query(`UPDATE dosya SET birlestirilen_ana_dosya_ref = $2, kapanma_nedeni = 'Birleştirildi', kapanis_zamani = now() WHERE kimlik = $1`, [id, g.ana]);
+      await dosyaAlanYaz(c, id, { birlestirilen_ana_dosya_ref: g.ana, kapanma_nedeni: 'Birleştirildi', kapanis_zamani: SIMDI });
       await statuYaz(c, d, { statu: 'Kapalı', asama: d.asama }, `Birleştirildi: ${a.dosya_no}. ${g.gerekce!.trim()}`, o.kullanici);
       await c.query(`INSERT INTO dosya_iliskisi (kaynak_ref, hedef_ref, tur, gerekce, olusturan_ref) VALUES ($1,$2,'Birleştirildi',$3,$4)`, [id, g.ana, g.gerekce!.trim(), o.kullanici]);
-      await c.query(`UPDATE is_karti SET nesne_kimligi = $2 WHERE nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id, g.ana]);
+      await kartGuncelle(c, { nesne: id, durum: ['Bekliyor'] }, { nesneKimligi: g.ana });
       await c.query(`UPDATE onay_talebi SET dosya_ref = $2 WHERE dosya_ref = $1 AND durum = 'Bekliyor'`, [id, g.ana]);
       // YG-024: açık süre sayaçları ana dosyaya taşınır; aynı türde açık sayaç ana dosyada varsa birleştirilen dosyanınki kapanır.
-      await c.query(`UPDATE dosya_sure s SET tamamlanma = now(), kaydirma_notu = coalesce(kaydirma_notu || ' · ', '') || 'Birleştirmede kapandı' WHERE s.dosya_ref = $1 AND s.tamamlanma IS NULL AND EXISTS (SELECT 1 FROM dosya_sure x WHERE x.dosya_ref = $2 AND x.tur = s.tur AND x.tamamlanma IS NULL)`, [id, g.ana]);
-      await c.query(`UPDATE dosya_sure SET dosya_ref = $2, kaydirma_notu = coalesce(kaydirma_notu || ' · ', '') || $3 WHERE dosya_ref = $1 AND tamamlanma IS NULL`, [id, g.ana, `Birleştirilen ${d.dosya_no} dosyasından`]);
+      await sureleriBirlestir(c, id, g.ana!, d.dosya_no);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Birleştirildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { ana: a.dosya_no }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { anaNo: a.dosya_no };
     });
@@ -608,7 +608,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (d.musteri_turu === 'Kurumsal Müşteri') return y.code(409).send({ hata: 'Kurumsal müşteride kurum yeni yetkili atar; vefat akışı bireysel yat sahipleri içindir.' });
     if (d.vefat_isareti) return y.code(409).send({ hata: 'İşaret girilmiştir.' });
     return islem(async (c) => {
-      await c.query(`UPDATE dosya SET vefat_isareti = true, vefat_tarihi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.tarih || null]);
+      await dosyaAlanYaz(c, id, { vefat_isareti: true, vefat_tarihi: g.tarih || null, guncelleme_zamani: SIMDI });
       await c.query(`UPDATE onay_talebi SET durum = 'Durduruldu' WHERE dosya_ref = $1 AND durum = 'Bekliyor'`, [id]);
       await c.query(`UPDATE gonderim SET durum = 'Başarısız', son_hata = 'Vefat işareti' WHERE durum = 'Bekliyor' AND (olay_anahtari LIKE '%' || $1 || '%')`, [id]);
       const enErken = g.tarih ? new Date(new Date(g.tarih).getTime() + 96 * 3_600_000) : null;
@@ -637,7 +637,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!d) return yok(y);
     if (d.dosya_niteligi !== 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Bu kayıt sigortalı dosyada kullanılır.' });
     return islem(async (c) => {
-      await c.query(`UPDATE dosya SET yat_sahibi_itirazi = now(), calisma_durduruldu = true WHERE kimlik = $1`, [id]);
+      await dosyaAlanYaz(c, id, { yat_sahibi_itirazi: SIMDI, calisma_durduruldu: true });
       const t = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
       if (t) await yatTarafinaYaz(c, { olay: `bld40:${id}`, kod: 'BLD-40', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} İtiraz`, telefon: t.telefon, eposta: t.eposta, acil: true, alanlar: { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'bağlantı': b.webAdresi, link: b.webAdresi } });
       if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'İtiraz Araması', kategori: 'gorev', baslik: `${d.dosya_no} · Yat Sahibini Arayınız`, ozet: 'Kılavuz cümle: Dosyanızdaki işler sigorta şirketinizin onayıyla yürütülecektir; teklif ve gelişmeler size ayrıca bildirilecektir.', oncelik: 'Kritik', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });

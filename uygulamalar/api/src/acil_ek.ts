@@ -5,7 +5,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
@@ -16,6 +16,7 @@ import { sigortayaHazirla } from './sigorta_gonderim.js';
 import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
 import { kurtarmaBelgeEngeli } from './firma_ek.js';
+import { SIMDI, kurulusGuncelle } from './firma_arayuz.js';
 
 type Db = Pool | PoolClient;
 const OPM = 'Operasyon Müdürü'; const GMY = 'Genel Müdür Yardımcısı'; const TOD = 'Teknik ve Operasyon Direktörü';
@@ -288,7 +289,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const u = (await c.query(`UPDATE olaganustu_onerisi SET durum = 'İlan Edildi' WHERE kimlik = $1 AND durum = 'Görüşte' RETURNING bolge, olay, oneren_ref`, [id])).rows[0];
       if (!u) throw Object.assign(new Error('Öneri sonuçlanmıştır.'), { statusCode: 409 });
-      await c.query(`UPDATE is_karti SET durum = 'Onaylandı', kapanma_zamani = now() WHERE tur = 'Olağanüstü Dönem İlanı' AND nesne_kimligi = $1`, [id]);
+      await kartlariKapat(c, { tur: 'Olağanüstü Dönem İlanı', nesne: id }, 'Onaylandı');
       const donem = await donemIlan(c, { bolge: u.bolge, olay: u.olay, ilanEden: o.kullanici, oneren: u.oneren_ref }, b.webAdresi);
       await bildir(c, { olay: `ood-gmy:${donem}`, kullanicilar: await sahipleri(c, 'CEO'), baslik: 'Olağanüstü Olay Dönemi GMY Tarafından İlan Edildi', ozet: gerekce, oncelik: 'Kritik', sms: true, acil: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Olağanüstü Dönem İlanı (GMY)', nesneTuru: 'Olağanüstü Dönem', nesneKimligi: donem, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -357,14 +358,14 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
     if (typeof g.hizmetVerir !== 'boolean' || !(Number(g.aramaSirasi) > 0)) return y.code(400).send({ hata: 'Acil hizmet durumu ve arama sırasını girmenizi rica ederiz.' });
-    const r = await b.db.query(`UPDATE kurulus SET acil_hizmet_verir = $2, acil_arama_sirasi = $3 WHERE kimlik = $1`, [id, g.hizmetVerir, g.aramaSirasi]);
+    const r = await kurulusGuncelle(b.db, { kimlik: id }, { acil_hizmet_verir: g.hizmetVerir, acil_arama_sirasi: g.aramaSirasi });
     return r.rowCount ? { tamam: true } : yok(y);
   });
   s.post('/firma-portal/acil-musaitlik', oturumlu, async (i, y) => {
     const f = await firmam(i.oturum!.kullanici); const g = (i.body ?? {}) as { musait?: boolean; yanitDk?: number };
     if (!f) return yok(y);
     if (typeof g.musait !== 'boolean' || !(Number(g.yanitDk) > 0)) return y.code(400).send({ hata: 'Müsaitlik ve yanıt süresini girmenizi rica ederiz.' });
-    await b.db.query(`UPDATE kurulus SET acil_musaitlik = $2, acil_yanit_dk = $3, acil_musaitlik_zamani = now() WHERE kimlik = $1`, [f, g.musait, g.yanitDk]); // YG-327
+    await kurulusGuncelle(b.db, { kimlik: f }, { acil_musaitlik: g.musait, acil_yanit_dk: g.yanitDk, acil_musaitlik_zamani: SIMDI }); // YG-327
     return { tamam: true };
   });
 

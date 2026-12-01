@@ -3,10 +3,11 @@ import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { UUID } from './yat.js';
+import { SIMDI, dosyaTarafiEkle, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 
 /**
  * YG-1463, YG-478, V-1128: paylı yatta malikler SMS kodlu ONY-11M ekranında tek yetkili maliki seçer (metin CEO onaylı, 27.11.2026).
@@ -45,10 +46,10 @@ async function sonuclandir(c: PoolClient, yat: string, dosya: string) {
   for (const x of (await c.query(`SELECT kimlik FROM dosya WHERE yat_ref = $1 AND statu NOT IN ('Kapalı')`, [yat])).rows) {
     const var0 = (await c.query(`SELECT kimlik, taraf_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [x.kimlik])).rows[0];
     if (var0?.taraf_ref === sec.taraf_ref) continue;
-    if (var0) await c.query(`UPDATE dosya_tarafi SET aktif = false, bitis_zamani = now(), bitis_gerekcesi = 'Paylı yatta yetkili malik seçildi' WHERE kimlik = $1`, [var0.kimlik]);
-    await c.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_ref, taraf_rolu, kisi_adi_soyadi, telefon, eposta, kullanici_ref, sifat) VALUES ($1,$2,'Yat Sahibi',$3,$4,$5,$6,'Yetkili Malik')`, [x.kimlik, sec.taraf_ref, tr.unvan_ad_soyad, tr.telefon, tr.eposta, tr.kullanici_ref]);
+    if (var0) await dosyaTarafiGuncelle(c, { kimlik: var0.kimlik }, { aktif: false, bitis_zamani: SIMDI, bitis_gerekcesi: 'Paylı yatta yetkili malik seçildi' });
+    await dosyaTarafiEkle(c, { dosya_ref: x.kimlik, taraf_ref: sec.taraf_ref, taraf_rolu: 'Yat Sahibi', kisi_adi_soyadi: tr.unvan_ad_soyad, telefon: tr.telefon, eposta: tr.eposta, kullanici_ref: tr.kullanici_ref, sifat: 'Yetkili Malik' });
   }
-  await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE nesne_kimligi = $1 AND durum = 'Bekliyor' AND baslik LIKE '%Yetkili Malik Atanacak'`, [dosya]);
+  await kartlariKapat(c, { nesne: dosya, durum: ['Bekliyor'], baslikBenzer: '%Yetkili Malik Atanacak' });
   await izYaz(c, { eylem: 'Yetkili Malik Belirlendi (Malik Beyanı)', nesneTuru: 'Yat', nesneKimligi: yat, yeni: { malik: sec.ad }, sonuc: 'Başarılı' });
 }
 

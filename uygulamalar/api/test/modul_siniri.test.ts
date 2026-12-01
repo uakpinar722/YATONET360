@@ -35,10 +35,16 @@ describe('modül sınırı (YG-1143)', () => {
     const eskimis = Object.entries(donuk).flatMap(([t, l]) => l.filter((m) => !(simdi[t] ?? []).includes(m)).map((m) => `${m} → ${t}`));
     expect(eskimis, 'Çapraz yazma sahibi modüle taşındı; modul_siniri.json listesinden çıkarınız').toEqual([]);
   });
+  it('YAP-1: ortak yazım kurucusunu (yazim.ts) yalnız tablo sahibi modülün arayüz dosyası kullanır', () => {
+    const kullanan = readdirSync(KAYNAK).filter((f) => f.endsWith('.ts') && /from '\.\/yazim\.js'/.test(readFileSync(join(KAYNAK, f), 'utf8')));
+    expect(kullanan.filter((f) => !f.endsWith('_arayuz.ts'))).toEqual([]);
+  });
   it('YAP-1: sürümlü arayüz sözleşmesindeki işlevler sahibi modülden dışa açılır', async () => {
     const { ARAYUZ_SURUMU, MODUL_ARAYUZU } = await import('../src/modul_arayuzu.js');
     expect(ARAYUZ_SURUMU).toMatch(/^\d+\.\d+$/);
     for (const a of MODUL_ARAYUZU) { const k = readFileSync(join(KAYNAK, a.dosya), 'utf8'); for (const f of a.islevler) expect(k, `${a.dosya} ${f}`).toMatch(new RegExp(`export (async )?function ${f}\\b`)); }
-    expect((donukSayisi()['is_karti'] ?? []).length).toBeLessThanOrEqual(38); // YAP-1 ilk adım: 65 → 38 modül
+    // YAP-1: iş kartı (65 → 38 → 0 yabancı modül), dosya ve dosya alt tabloları artık yalnız sahibi modülden yazılır.
+    for (const t of ['is_karti', 'dosya', 'dosya_tarafi', 'dosya_ekibi_atamasi', 'dosya_statu_gecmisi', 'dosya_sigorta_kaydi', 'dosya_sure', 'kurulus']) expect(donukSayisi()[t], t).toBeUndefined();
+    expect(Object.values(donukSayisi()).flat().length).toBeLessThanOrEqual(276);
   });
 });

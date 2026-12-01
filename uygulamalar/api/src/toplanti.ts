@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kapanisKaydet } from './kapanis.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartGuncelle } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { etkinRoller, kullaniciRolleri } from './yetki.js';
@@ -65,8 +65,7 @@ export async function kapsamToplantisiGorevi(db: Db, toplanti: string): Promise<
   const ozet = `Kapsam Hazırlık Toplantısı kararı: ${(kararlar.length ? kararlar.join('; ') : String(t.tutanak ?? '')).slice(0, 250)}`;
   const cetvel = (await db.query(`SELECT kimlik FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum <> 'Yerine Geçti' ORDER BY surum DESC LIMIT 1`, [t.dosya_ref])).rows[0]?.kimlik as string | undefined;
   const nesne = cetvel ?? String(t.dosya_ref);
-  const acik = await db.query(`UPDATE is_karti SET ozet = left(coalesce(ozet, '') || ' ' || $2, 400) WHERE tur = 'Fiyat Teklifi Hazırla' AND nesne_kimligi = ANY($1::text[]) AND durum = 'Bekliyor'`, [[nesne, String(t.dosya_ref)], ozet]);
-  if (acik.rowCount) return true;
+  if (await kartGuncelle(db, { tur: 'Fiyat Teklifi Hazırla', nesne: [nesne, String(t.dosya_ref)], durum: ['Bekliyor'] }, { ozetEk: ` ${ozet}` })) return true;
   if ((await db.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu IN ('Taslak', 'İç Onayda') LIMIT 1`, [t.dosya_ref])).rowCount) return false;
   const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js');
   await kartAc(db, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${t.dosya_no} · Fiyat Teklifi Hazırla`, ozet, ...(t.ticari_sorumlu_ref ? { sahipKullanici: t.ticari_sorumlu_ref } : { sahipRol: await rolId(db, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)') }), nesneTuru: cetvel ? 'Kapsam Cetveli' : 'Dosya', nesneKimligi: nesne });

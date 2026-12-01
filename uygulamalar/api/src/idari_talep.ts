@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
@@ -105,7 +105,7 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
       const otuz = Number((await c.query(`SELECT coalesce(sum(siparis_tutar_eur), 0) n FROM idari_talep WHERE tedarikci_ref = $1 AND kimlik <> $2 AND siparis_no IS NOT NULL AND durum NOT IN ('Reddedildi') AND olusturma_zamani > now() - interval '30 days'`, [f.tedarikci_ref, id])).rows[0].n);
       const sp = `${t.talep_no}-SP${String(await sayac(c, `idari_siparis:${t.talep_no}`)).padStart(2, '0')}`; // YG-1618
       await c.query(`UPDATE idari_talep SET durum = 'Sipariş Onayında', tedarikci = $2, tedarikci_ref = $3, siparis_tutar_eur = $4, siparis_no = $5, secilen_kart = $6, teslim_plan = $7 WHERE kimlik = $1`, [id, f.ad, f.tedarikci_ref, tutar, sp, f.sira, g.teslimPlan]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur IN ('İdari Talep Hazırlığı', 'İdari Sipariş Hazırlama') AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartlariKapat(c, { tur: ['İdari Talep Hazırlığı', 'İdari Sipariş Hazırlama'], nesne: id, durum: ['Bekliyor'] });
       const ozet = `${tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR${otuz > 0 ? ` · Aynı tedarikçiye son 30 günde ${otuz.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR (bölünme kontrolü)` : ''}`;
       await kartAc(c, { tur: SIPARIS, baslik: `${t.talep_no} · ${t.konu}`, ozet, hazirlayan: o.kullanici, zincir: await siparisZinciri(c, tutar + otuz), nesneTuru: 'İdari Talep', nesneKimligi: id });
       await c.query('COMMIT');

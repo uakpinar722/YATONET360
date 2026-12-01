@@ -5,7 +5,7 @@ import { belgeBagiKaydet } from './belge.js';
 import { bildir } from './bildirim.js';
 import { dosyaErisimi } from './dosya.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
 import { metinGetir } from './metin.js';
@@ -109,7 +109,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       await c.query(`UPDATE tesis_talebi SET durum = $2, tesis_izin_no = coalesce($3, tesis_izin_no), red_gerekcesi = CASE WHEN $2 = 'İzin Verilmedi' THEN $4 ELSE red_gerekcesi END, hedef_tarih = coalesce($5::date, hedef_tarih) WHERE kimlik = $1`, [id, durum, g.izinNo?.trim() || null, g.ozet!.trim(), g.yeniHedef || null]);
       await c.query(`INSERT INTO tesis_talebi_yazisma (talep_ref, kaynak, ozet, durum, eski_hedef, yeni_hedef, belge_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [id, g.kaynak, g.ozet!.trim(), durum, g.yeniHedef ? t.hedef_tarih : null, g.yeniHedef || null, g.belge || null, o.kullanici]);
-      if (durum !== 'Yanıt Bekliyor') await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Tesis İşlemi Uyarısı' AND nesne_kimligi = $1 AND durum = 'Bekliyor' AND NOT EXISTS (SELECT 1 FROM tesis_talebi x WHERE x.dosya_ref = $1 AND x.durum = 'Yanıt Bekliyor')`, [t.dosya_ref]);
+      if (durum !== 'Yanıt Bekliyor' && !(await c.query(`SELECT 1 FROM tesis_talebi x WHERE x.dosya_ref = $1 AND x.durum = 'Yanıt Bekliyor' LIMIT 1`, [t.dosya_ref])).rowCount) await kartlariKapat(c, { tur: 'Tesis İşlemi Uyarısı', nesne: String(t.dosya_ref), durum: ['Bekliyor'] });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Tesis Yazışması Girildi', nesneTuru: 'Tesis Talebi', nesneKimligi: id, eski: { durum: t.durum, hedef: t.hedef_tarih }, yeni: { durum, hedef: g.yeniHedef ?? null, kaynak: g.kaynak }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum };
     });

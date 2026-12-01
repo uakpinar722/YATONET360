@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { onayMakami, rolSahipleri } from './makam.js';
+import { kartKademeIlerlet } from './is_motoru.js';
 
 type Db = Pool | PoolClient;
 /** YG-171, YG-172: mesleki kararlar üst kademeye geçmez, kademe atlanmaz. */
@@ -46,7 +47,7 @@ export async function onaySureIsle(db: Pool, simdi = new Date()): Promise<number
       continue;
     }
     if (!(await iz(db, k.kimlik, k.kademe, 'Üst Kademeye Geçti', makam))) continue;
-    await db.query(`UPDATE is_karti SET zincir = CASE WHEN $2::boolean THEN array_append(zincir, $3) ELSE zincir END, kademe = kademe + 1, kademe_zamani = $4 WHERE kimlik = $1`, [k.kimlik, son, ustRol, simdi]);
+    await kartKademeIlerlet(db, k.kimlik, son ? ustRol : null, simdi);
     await db.query(`INSERT INTO is_karti_adim (is_ref, kademe, karar, gerekce, rol_ref) VALUES ($1,$2,'Süre Aşımıyla Geçti','Onay süresi 1 saat aşıldı',$3)`, [k.kimlik, k.kademe, makam]);
     await bildir(db, { olay: `onay-sure:${anahtar}:g`, kullanicilar: await rolSahipleri(db, ustRol), baslik: `Onayınızı Bekliyor: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi);
     await bildir(db, { olay: `onay-sure:${anahtar}:x`, kullanicilar: sahip, baslik: `Süre Aşımı Nedeniyle Üst Kademeye Geçti: ${k.baslik}`, oncelik: k.oncelik }, simdi);

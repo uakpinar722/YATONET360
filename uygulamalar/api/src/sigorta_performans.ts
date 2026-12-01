@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
@@ -54,7 +54,7 @@ export function sigortaPerformansYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
-  const kapat = (tur: string, id: string) => b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, id]);
+  const kapat = (tur: string, id: string) => kartlariKapat(b.db, { tur, nesne: id, durum: ['Bekliyor'] });
   s.get('/sigorta-performans', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolde(o.kullanici, [MY, MUDUR, DIREKTOR, 'Ticari İşler Direktörü', 'CEO', 'Genel Müdür Yardımcısı']))) return yok(y);
     return { raporlar: (await b.db.query(`SELECT kimlik, sigortaci_adi, donem, veri, mudur_notu, durum, veri_son, hazir_son FROM sigorta_performans_raporu ORDER BY donem DESC, sigortaci_adi LIMIT 100`)).rows, my: await rolde(o.kullanici, [MY]), mudur: await rolde(o.kullanici, [MUDUR]) };
@@ -76,7 +76,7 @@ export function sigortaPerformansYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`UPDATE sigorta_performans_raporu SET durum = 'Onayda', mudur_notu = $2, hazirlayan_ref = $3 WHERE kimlik = $1 AND durum = 'Hazırlanıyor' RETURNING sigortaci_adi, donem, hazir_son`, [id, g.not?.trim() || null, o.kullanici])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Rapor onaya gönderilebilecek durumda değildir.' });
     await kapat('Sigorta Performans Raporu', id);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'İade Edildi'`, [ONAY, id]); // iade sonrası yeni onay turu
+    await kartlariKapat(b.db, { tur: ONAY, nesne: id, durum: ['İade Edildi'] }); // iade sonrası yeni onay turu
     await kartAc(b.db, { tur: ONAY, baslik: `${r.sigortaci_adi} · ${r.donem} Performans Raporu Onayı`, hazirlayan: o.kullanici, zincir: [await rolId(b.db, DIREKTOR)], sonZaman: new Date(r.hazir_son), oncelik: 'Yüksek', nesneTuru: 'Sigorta Performans', nesneKimligi: id });
     return { tamam: true };
   });

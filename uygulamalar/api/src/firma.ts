@@ -6,7 +6,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartGuncelle } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
@@ -29,6 +29,7 @@ import { izinGerekli } from './yetki.js';
 import { rolSahipleri } from './makam.js';
 import { gunAy, metinGetir, tutar } from './metin.js';
 import { raporSonZamani } from './rapor.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const GRUP = 'İş Birliği Firması';
@@ -148,7 +149,7 @@ kapanisKaydet('İş Emri', async (c, k, karar) => {
 async function ilerlemeHesapla(c: Db, dosya: string) {
   const r = (await c.query(`SELECT coalesce(sum(k.miktar), 0) m, coalesce(sum(least(k.gerceklesen_miktar, k.miktar)) FILTER (WHERE NOT EXISTS (SELECT 1 FROM kontrol_noktasi n WHERE n.is_emri_ref = e.kimlik AND n.nokta_turu = 'Bekletme' AND n.serbest_birakma_zamani IS NULL AND (n.kalem IS NULL OR n.kalem = k.satir_ref::text OR n.kalem = k.aciklama))), 0) g FROM is_emri_kalemi k JOIN is_emri e ON e.kimlik = k.is_emri_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti') AND e.is_emri_turu <> 'KN'`, [dosya])).rows[0];
   const y = Number(r.m) > 0 ? Math.floor((Number(r.g) / Number(r.m)) * 10000) / 100 : 0;
-  await c.query(`UPDATE dosya SET ilerleme_yuzdesi = $2 WHERE kimlik = $1`, [dosya, y]);
+  await dosyaAlanYaz(c, dosya, { ilerleme_yuzdesi: y });
   return y;
 }
 
@@ -440,7 +441,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Yöneticisi') AND a.bitis_zamani IS NULL))`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Bölgeyi Dosya Sorumlusu seçer.' });
     if (!(await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = 'LST_BOLGE' AND deger = $1`, [bolge ?? ''])).rowCount) return y.code(400).send({ hata: 'Bölgeyi listeden seçiniz.' });
-    await b.db.query(`UPDATE dosya SET secilen_bolge = $2 WHERE kimlik = $1`, [id, bolge]);
+    await dosyaAlanYaz(b.db, id, { secilen_bolge: bolge });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Bölgesi Seçildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { bolge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { bolge };
   });
@@ -673,8 +674,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       await firmaAralikIsaretle(c, t.kimlik); // YG-234: aralık işareti yalnız LGM ekranında görünür.
       await teklifSayaciBaslat(c, id); // YG-199
       // YG-1599: firma fiyatı gelince Ticari Sorumlunun teklif görevi güncellenir; görev yoksa ve taslak teklif yoksa açılır.
-      const ac = await c.query(`UPDATE is_karti SET ozet = left(coalesce(ozet, '') || ' Firma fiyatı geldi: ' || $2 || '.', 400) WHERE tur = 'Fiyat Teklifi Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [String(cetvel.kimlik), no]);
-      if (!ac.rowCount && !(await c.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu IN ('Taslak', 'İç Onayda') LIMIT 1`, [id])).rowCount) {
+      const ac = await kartGuncelle(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(cetvel.kimlik), durum: ['Bekliyor'] }, { ozetEk: ` Firma fiyatı geldi: ${no}.` });
+      if (!ac && !(await c.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu IN ('Taslak', 'İç Onayda') LIMIT 1`, [id])).rowCount) {
         const ts = (await c.query(`SELECT ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.ticari_sorumlu_ref as string | null;
         await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${dosyaNo} · Fiyat Teklifi Hazırla`, ozet: `Firma fiyatı geldi: ${no}.`, ...(ts ? { sahipKullanici: ts } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)') }), nesneTuru: 'Kapsam Cetveli', nesneKimligi: String(cetvel.kimlik) });
       }

@@ -6,6 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const YONETICI = 'Muhasebe ve Finans Yöneticisi';
 const KART = 'Ticari Sorumlu Ataması';
@@ -40,7 +41,7 @@ export function ticariAtamaYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE dosya SET ticari_sorumlu_ref = $2 WHERE kimlik = $1`, [id, g.kullanici]);
+      await dosyaAlanYaz(c, id, { ticari_sorumlu_ref: g.kullanici });
       await kartKapat(c, KART, id);
       await bildir(c, { olay: `ticari-atama:${id}:${g.kullanici}`, kullanicilar: [g.kullanici], baslik: `${d.dosya_no} · Ticari Sorumlu Olarak Atandınız` });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ticari Sorumlu Atandı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kullanici: g.kullanici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

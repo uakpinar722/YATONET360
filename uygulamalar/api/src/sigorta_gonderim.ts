@@ -2,8 +2,9 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { dosyaTarafiEkle, dosyaTarafiGuncelle, sigortaKaydiGuncelle } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // belge.ts bu modülü yükler; yat.ts üzerinden döngü kurulmaz
@@ -89,13 +90,13 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const k = (await c.query(`SELECT sigorta_taraf_ref, sigortaci_adi FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 FOR UPDATE`, [id])).rows[0];
       if (!k) { await c.query('ROLLBACK'); return yok(y); }
-      if (k.sigorta_taraf_ref) await c.query(`UPDATE dosya_tarafi SET eposta = $2 WHERE kimlik = $1`, [k.sigorta_taraf_ref, eposta]);
+      if (k.sigorta_taraf_ref) await dosyaTarafiGuncelle(c, { kimlik: k.sigorta_taraf_ref }, { eposta });
       else {
-        const t = (await c.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, eposta, olusturan_ref) VALUES ($1,'Sigorta Şirketi',$2,$3,$4) RETURNING kimlik`, [id, k.sigortaci_adi ?? 'Sigorta Şirketi', eposta, o.kullanici])).rows[0];
-        await c.query(`UPDATE dosya_sigorta_kaydi SET sigorta_taraf_ref = $2 WHERE dosya_ref = $1`, [id, t.kimlik]);
+        const t = await dosyaTarafiEkle(c, { dosya_ref: id, taraf_rolu: 'Sigorta Şirketi', kisi_adi_soyadi: k.sigortaci_adi ?? 'Sigorta Şirketi', eposta, olusturan_ref: o.kullanici });
+        await sigortaKaydiGuncelle(c, id, { sigorta_taraf_ref: t.kimlik });
       }
       await c.query(`UPDATE sigorta_gonderim SET alici = $2, durum = 'Teyit Bekliyor', birinci_teyit_ref = NULL, birinci_teyit_zamani = NULL WHERE dosya_ref = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND tur <> 'Belge Paylaşımı'`, [id, eposta]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Sigorta Adresi Bekleniyor' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+      await kartlariKapat(c, { tur: 'Sigorta Adresi Bekleniyor', nesne: id, durumDisi: ['Tamamlandı'] });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta E-posta Adresi Girildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { eposta }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { eposta };
@@ -126,7 +127,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
       const metin = is?.metin ?? r.metin;
       if (r.alici && metin && !is?.ekli) await disGonder(c, { olay: `sigorta:${id}`, eposta: r.alici, konu: r.konu, metin, acil: r.acil, sigortaTeyitli: true });
       await c.query(`UPDATE sigorta_gonderim SET durum = 'Gönderildi', metin = $2, ikinci_teyit_zamani = now() WHERE kimlik = $1`, [id, metin]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Sigortaya Gönderim Teyidi' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+      await kartlariKapat(c, { tur: 'Sigortaya Gönderim Teyidi', nesne: id, durumDisi: ['Tamamlandı'] });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi İkinci Teyit', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { alici: r.alici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { durum: 'Gönderildi', ...(is?.sonuc ?? {}) };
@@ -140,7 +141,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
     const u = await b.db.query(`UPDATE sigorta_gonderim SET durum = 'İptal', iptal_gerekcesi = $2 WHERE kimlik = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit')`, [id, gerekce.trim()]);
     if (!u.rowCount) return y.code(409).send({ hata: 'Bu gönderim sonuçlanmıştır.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Sigortaya Gönderim Teyidi' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+    await kartlariKapat(b.db, { tur: 'Sigortaya Gönderim Teyidi', nesne: id, durumDisi: ['Tamamlandı'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi İptal', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { gerekce }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'İptal' };
   });

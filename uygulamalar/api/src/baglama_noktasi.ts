@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
 const KURAL = ['Serbest', 'Kayıt Şartlı', 'Ücretli', 'Kısıtlı', 'Yasak'];
@@ -51,7 +52,7 @@ export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const tesis = String(((i.body ?? {}) as { tesis?: string }).tesis ?? '');
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!UUID.test(tesis) || !(await b.db.query(`SELECT 1 FROM firma_tesisi WHERE kimlik = $1 AND aktif`, [tesis])).rowCount) return y.code(400).send({ hata: 'Yatın bulunduğu tesisi seçiniz.' });
-    await b.db.query(`UPDATE dosya SET bulundugu_tesis_ref = $2 WHERE kimlik = $1`, [id, tesis]);
+    await dosyaAlanYaz(b.db, id, { bulundugu_tesis_ref: tesis });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yatın Bulunduğu Tesis', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { tesis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

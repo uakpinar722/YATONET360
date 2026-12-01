@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -123,7 +123,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     const es = Math.abs(Number(g.faturaTutar) - Number(t.siparis_tutar_eur)) < 0.005 ? 'Eşleşti' : 'Fark Var';
     await b.db.query(`UPDATE idari_talep SET durum = 'Teslim Alındı', teslim_zamani = now(), irsaliye_no = $2, fatura_no = $3, fatura_tutar_eur = $4, eslesme = $5 WHERE kimlik = $1`, [id, g.irsaliye.trim(), g.fatura.trim(), Number(g.faturaTutar), es]);
     if (es === 'Fark Var') await bildir(b.db, { olay: `idari-fark:${id}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, MUD)), baslik: 'İdari Sipariş Fatura Farkı', ozet: `Sipariş ${t.siparis_tutar_eur} EUR, fatura ${Number(g.faturaTutar)} EUR`, oncelik: 'Yüksek' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İdari Uyarı' AND nesne_kimligi LIKE $1 AND durum = 'Bekliyor'`, [`teslim%:${id}`]);
+    await kartlariKapat(b.db, { tur: 'İdari Uyarı', nesneBenzer: `teslim%:${id}`, durum: ['Bekliyor'] });
     return { eslesme: es };
   });
   // İdari tedarikçi listesi; IBAN değişikliği Muhasebe ve Finans onayına gider.

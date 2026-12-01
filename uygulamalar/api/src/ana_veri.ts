@@ -3,10 +3,11 @@ import type { Pool, PoolClient } from 'pg';
 import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { koru, kurulusGuncelle, kurulusOlustur } from './firma_arayuz.js';
 
 export type Satir = Record<string, string | undefined>;
 const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
@@ -107,10 +108,10 @@ export async function anaVeriYukle(c: PoolClient, g: { firmalar: Satir[]; noktal
     if (f['Kayıt Rolü']?.trim() !== 'İB Firması adayı') { paydas++; continue; }
     if ((await c.query(`SELECT 1 FROM kurulus WHERE ana_veri_no = $1`, [no])).rowCount) { atlanan++; continue; }
     const grup = dolu(f['Mükerrer Grubu']); if (grup) mukerrerFirma++;
-    await c.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, kurumsal_telefon, il, ilce, ana_veri_no, adres, web, mukerrer_grubu, mukerrer_karari) VALUES ($1,$2,'Çözüm Ortağı','Aday','Pasif',$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [`LGM-SC-${String(await sayac(c, 'sicil')).padStart(5, '0')}`, ad, dolu(f['Telefon']), ilBaslik(f['Konum İl']), ilBaslik(f['Konum İlçe']), no, dolu(f['Adres']), /^https?:|^www\./i.test(f['Web'] ?? '') ? dolu(f['Web']) : null, grup, grup ? 'Karar bekliyor' : null]);
-    { const tel = telefonBicimi(f['Telefon']); await c.query(`UPDATE kurulus SET bolge = $2, hizmet_kumesi = $3, kurumsal_telefon = coalesce($4, kurumsal_telefon), telefon_kontrol = $5, eski_liste_eslesme = $6, eski_liste_notu = $7, veri_notu = $8 WHERE ana_veri_no = $1`, [no, dolu(f['Bölge']), dolu(f['Hizmet Kümesi']), tel, Boolean(dolu(f['Telefon'])) && !tel, dolu(f['Eski Liste: Bağlama Eşleşmesi']), dolu(f['Eski Liste Notu']), dolu(f['Veri Notu'])]); }
-    if (testKaydiSuphesi({ ad, telefon: f['Telefon'], vergiNo: f['Vergi No'], eposta: f['E-Posta'] })) await c.query(`UPDATE kurulus SET test_suphesi = true WHERE ana_veri_no = $1`, [no]); // TZ-4
+    await kurulusOlustur(c, { sicil_no: `LGM-SC-${String(await sayac(c, 'sicil')).padStart(5, '0')}`, ticari_unvan: ad, kayit_rolu: 'Çözüm Ortağı', kayit_asamasi: 'Aday', ag_statusu: 'Pasif', kurumsal_telefon: dolu(f['Telefon']), il: ilBaslik(f['Konum İl']), ilce: ilBaslik(f['Konum İlçe']),
+      ana_veri_no: no, adres: dolu(f['Adres']), web: /^https?:|^www\./i.test(f['Web'] ?? '') ? dolu(f['Web']) : null, mukerrer_grubu: grup, mukerrer_karari: grup ? 'Karar bekliyor' : null });
+    { const tel = telefonBicimi(f['Telefon']); await kurulusGuncelle(c, { ana_veri_no: no }, { bolge: dolu(f['Bölge']), hizmet_kumesi: dolu(f['Hizmet Kümesi']), kurumsal_telefon: koru(tel), telefon_kontrol: Boolean(dolu(f['Telefon'])) && !tel, eski_liste_eslesme: dolu(f['Eski Liste: Bağlama Eşleşmesi']), eski_liste_notu: dolu(f['Eski Liste Notu']), veri_notu: dolu(f['Veri Notu']) }); }
+    if (testKaydiSuphesi({ ad, telefon: f['Telefon'], vergiNo: f['Vergi No'], eposta: f['E-Posta'] })) await kurulusGuncelle(c, { ana_veri_no: no }, { test_suphesi: true }); // TZ-4
     firma++;
   }
   for (const n of g.noktalar) {
@@ -151,7 +152,7 @@ export function anaVeriYollari(s: FastifyInstance, b: Baglam) {
     if (!k) return yok(y);
     if (g.karar === 'Birleştirildi' && (!g.ana || !UUID.test(g.ana) || g.ana === g.kimlik || !(await b.db.query(`SELECT 1 FROM ${tablo} WHERE kimlik = $1 AND mukerrer_grubu = $2`, [g.ana, k.g])).rowCount)) return y.code(400).send({ hata: 'Birleştirmede aynı gruptan ana kaydı seçiniz.' });
     await b.db.query(`UPDATE ${tablo} SET mukerrer_karari = $2, ${ref} = $3 WHERE kimlik = $1`, [g.kimlik, g.karar, g.karar === 'Birleştirildi' ? g.ana : null]);
-    if (!(await b.db.query(`SELECT 1 FROM kurulus WHERE mukerrer_karari = 'Karar bekliyor' UNION ALL SELECT 1 FROM baglama_noktasi WHERE mukerrer_karari = 'Karar bekliyor' LIMIT 1`)).rowCount) await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Ana Veri Mükerrer Kararı' AND durum = 'Bekliyor'`);
+    if (!(await b.db.query(`SELECT 1 FROM kurulus WHERE mukerrer_karari = 'Karar bekliyor' UNION ALL SELECT 1 FROM baglama_noktasi WHERE mukerrer_karari = 'Karar bekliyor' LIMIT 1`)).rowCount) await kartlariKapat(b.db, { tur: 'Ana Veri Mükerrer Kararı', durum: ['Bekliyor'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ana Veri Mükerrer Kararı', nesneTuru: g.tur!, nesneKimligi: g.kimlik, yeni: { karar: g.karar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

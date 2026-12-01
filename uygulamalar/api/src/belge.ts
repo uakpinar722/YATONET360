@@ -10,7 +10,7 @@ import { izYaz } from './denetim.js';
 import { gonderimIsleyici, sigortaAdresi, sigortayaHazirla } from './sigorta_gonderim.js';
 import { BoyutAsimi, Depo, basiniOku, denemeTarayici, icerikHatasi, type Tarayici } from './depo.js';
 import { kapanisKaydet } from './kapanis.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
 import { onayMakami } from './makam.js';
@@ -246,7 +246,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
       let onayDustu = false;
       if (no > 1) for (const x of (await c.query(`SELECT s.kimlik, s.surum_no, k.kimlik kart, k.zincir[k.kademe + 1] makam FROM belge_surum s JOIN is_karti k ON k.kimlik = s.is_karti_ref WHERE s.belge_ref = $1 AND s.durum = 'İncelemede' AND k.durum IN ('Bekliyor', 'İade Edildi')`, [e.kimlik])).rows) {
         await c.query(`UPDATE belge_surum SET durum = 'İptal' WHERE kimlik = $1`, [x.kimlik]);
-        await c.query(`UPDATE is_karti SET durum = 'Geri Çekildi', kapanma_zamani = now() WHERE kimlik = $1`, [x.kart]);
+        await kartlariKapat(c, { kimlik: x.kart }, 'Geri Çekildi');
         const { rolSahipleri } = await import('./makam.js');
         await (await import('./bildirim.js')).bildir(c, { olay: `onay-dustu:${x.kart}`, kullanicilar: x.makam ? await rolSahipleri(c, x.makam) : [], baslik: `Onay Düştü: ${ad.trim()} ${x.surum_no}. sürüm`, ozet: `Belgenin ${no}. sürümü yüklendi; önceki sürüm için onay gerekmez. Yeni sürüm onaya gönderildiğinde listenize düşer.`, isRef: x.kart });
         onayDustu = true;

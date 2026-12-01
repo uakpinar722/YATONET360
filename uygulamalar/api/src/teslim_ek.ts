@@ -13,6 +13,7 @@ import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { UUID } from './yat.js';
 import { hizaEngeli } from './firma_ek.js';
 import { Depo } from './depo.js';
+import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -137,7 +138,7 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
       if (!(await birKez(db, anahtar, d.kimlik))) continue;
       const hud = await rolId(db, 'Hukuk ve Uyum Direktörü');
       if (gun === 30) {
-        await db.query(`UPDATE dosya SET teslim_risk_gecis_zamani = coalesce(teslim_risk_gecis_zamani, $2) WHERE kimlik = $1`, [d.kimlik, simdi]);
+        await dosyaAlanYaz(db, d.kimlik, { teslim_risk_gecis_zamani: simdi }, { kosul: { teslim_risk_gecis_zamani: null } });
         await kartAc(db, { tur: 'Teslim Alınmayan Yat İhtarı', kategori: 'gorev', baslik: `${d.dosya_no} · 30. Gün Yazılı İhtar`, ozet: `${d.yat_adi} hazır bildiriminden 30 gün sonra teslim alınmadı; yazılı ihtar hazırlanır, risk geçişi kaydedildi.`, oncelik: 'Yüksek', sahipRol: hud, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       } else await kartAc(db, { tur: 'Tevdi veya Satış Değerlendirmesi', kategori: 'gorev', baslik: `${d.dosya_no} · 90. Gün Tevdi veya Satış Değerlendirmesi`, ozet: `${d.yat_adi} hazır bildiriminden 90 gün sonra teslim alınmadı; tevdi veya satış yolu değerlendirilir.`, oncelik: 'Yüksek', sahipRol: hud, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       if (d.dosya_sorumlusu_ref) await (await import('./bildirim.js')).bildir(db, { olay: `${anahtar}:${d.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Teslim Alınmayan Yat (${gun}. gün)`, ozet: gun === 30 ? 'Yazılı ihtar görevi Hukuk ve Uyum Direktörüne açıldı.' : 'Tevdi veya satış değerlendirmesi Hukuk ve Uyum Direktörüne açıldı.' });
@@ -288,7 +289,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Barınma giderini Ticari Sorumlu girer.' });
     if (!(Number(g.tutar) >= 0) || g.tutar === undefined || g.tutar === null) return y.code(400).send({ hata: 'Barınma gideri tutarını giriniz.' });
     if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND teslim_son_tarihi IS NOT NULL AND teslim_son_tarihi < current_date`, [id])).rowCount) return y.code(409).send({ hata: 'Barınma gideri, teslim için verilen sürenin dolmasından sonra girilir.' });
-    await b.db.query(`UPDATE dosya SET barinma_gideri_eur = $2, barinma_gideri_giren_ref = $3, barinma_gideri_zamani = now() WHERE kimlik = $1`, [id, Number(g.tutar), o.kullanici]);
+    await dosyaAlanYaz(b.db, id, { barinma_gideri_eur: Number(g.tutar), barinma_gideri_giren_ref: o.kullanici, barinma_gideri_zamani: SIMDI });
     await kartKapat(b.db, 'Barınma Gideri', id);
     return { tamam: true };
   });
@@ -348,7 +349,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM teslim_alici_dogrulama WHERE dosya_ref = $1`, [id])).rowCount) return y.code(409).send({ hata: 'Teslim bildiriminden önce yetkili alıcıyı doğrulayınız.', islem: 'Alıcıyı Doğrula', hedef: 'ta-a' }); // YG-1386 // YG-415
     const son = new Date(Date.now() + TESLIM_GUN * 86_400_000); const gs = son.toISOString().slice(0, 10); const tr = gunAy(son);
     return islem(async (c) => {
-      await c.query(`UPDATE dosya SET teslime_hazir_zamani = now(), teslim_son_tarihi = $2 WHERE kimlik = $1`, [id, gs]);
+      await dosyaAlanYaz(c, id, { teslime_hazir_zamani: SIMDI, teslim_son_tarihi: gs });
       // YG-480: portal hesabı olan yat sahibi/temsilciye sistem içi bildirim de gider (e-posta/SMS BLD-12 ile).
       const pk = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND kullanici_ref IS NOT NULL AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci')`, [id])).rows.map((r) => r.kullanici_ref as string);
       if (pk.length && !d.vefat_isareti) await (await import('./bildirim.js')).bildir(c, { olay: `teslime-hazir:${id}`, kullanicilar: pk, baslik: `${d.yat_adi} Teslime Hazır`, ozet: `Son teslim tarihi: ${tr}` });

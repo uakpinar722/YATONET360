@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ekipAtamasiGuncelle } from './dosya_arayuz.js';
 
 /**
  * YG-1244, V-1134: mükerrer personel (aynı kişiye ait iki LGM kullanıcı hesabı) kendiliğinden birleştirilmez. Veri sahibi İnsan Kaynakları Müdürü ana hesabı seçer.
@@ -49,7 +50,7 @@ export function hesapBirlestirmeYollari(s: FastifyInstance, b: Baglam) {
         if (r.var0) { await c.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kimlik = $1`, [r.kimlik]); t.rolKapatilan.push(r.kimlik); }
         else { await c.query(`UPDATE rol_atamasi SET kullanici_ref = $2 WHERE kimlik = $1`, [r.kimlik, g.ana]); t.rol.push(r.kimlik); }
       }
-      t.ekip = (await c.query(`UPDATE dosya_ekibi_atamasi SET kullanici_ref = $2 WHERE kullanici_ref = $1 AND bitis_zamani IS NULL RETURNING kimlik`, [g.eski, g.ana])).rows.map((x) => x.kimlik as string);
+      t.ekip = (await ekipAtamasiGuncelle(c, { kullanici_ref: g.eski, bitis_zamani: null }, { kullanici_ref: g.ana }, ['kimlik'])).rows.map((x) => x.kimlik as string);
       t.kart = await kartDevret(c, { eskiSahip: g.eski, yeniSahip: g.ana, sureYeniden: false }); // aynı kişi: süre değişmez
       if (!(await c.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [g.ana])).rowCount) t.personelKarti = Boolean((await c.query(`UPDATE personel_karti SET kullanici_ref = $2 WHERE kullanici_ref = $1`, [g.eski, g.ana])).rowCount);
       await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı', birlestirilen_ana_ref = $2 WHERE kimlik = $1`, [g.eski, g.ana]);
@@ -73,7 +74,7 @@ export function hesapBirlestirmeYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       if (t.rol.length) await c.query(`UPDATE rol_atamasi SET kullanici_ref = $2 WHERE kimlik = ANY($1::uuid[])`, [t.rol, k.eski_ref]);
       if (t.rolKapatilan.length) await c.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kimlik = ANY($1::uuid[])`, [t.rolKapatilan]);
-      if (t.ekip.length) await c.query(`UPDATE dosya_ekibi_atamasi SET kullanici_ref = $2 WHERE kimlik = ANY($1::uuid[]) AND bitis_zamani IS NULL`, [t.ekip, k.eski_ref]);
+      if (t.ekip.length) await ekipAtamasiGuncelle(c, { kimlik: t.ekip, bitis_zamani: null }, { kullanici_ref: k.eski_ref });
       if (t.kart.length) await kartDevret(c, { kartlar: t.kart, yeniSahip: k.eski_ref, sureYeniden: false });
       if (t.personelKarti) await c.query(`UPDATE personel_karti SET kullanici_ref = $2 WHERE kullanici_ref = $1`, [k.ana_ref, k.eski_ref]);
       await c.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Aktif', birlestirilen_ana_ref = NULL WHERE kimlik = $1`, [k.eski_ref]);

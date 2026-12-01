@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -90,7 +90,7 @@ export function sigortaPanelYollari(s: FastifyInstance, b: Baglam) {
       if (!(await rolde(o.kullanici, [SKGD]))) return yok(y);
       if (!g.metin?.trim()) return y.code(400).send({ hata: 'Yanıt özetini yazınız.' });
       await b.db.query(`UPDATE sigorta_denetim_talebi SET yanit_ozeti = $2, yanit_zamani = now(), durum = 'Yanıtlandı', yanitlayan_ref = $3 WHERE kimlik = $1`, [id, g.metin.trim(), o.kullanici]);
-      await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur IN ('Sigorta Denetim Talebi', 'Sigorta Denetim Hukuk Görüşü') AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+      await kartlariKapat(b.db, { tur: ['Sigorta Denetim Talebi', 'Sigorta Denetim Hukuk Görüşü'], nesne: id, durum: ['Bekliyor'] });
     } else return y.code(400).send({ hata: 'İşlemi seçmenizi rica ederiz.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Sigorta Denetim Talebi: ${g.islem}`, nesneTuru: 'Sigorta Denetim Talebi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

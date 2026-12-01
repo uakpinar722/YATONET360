@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -77,7 +77,7 @@ export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
     if (!['Uygun', 'Bulgulu'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'İnceleme sonucunu seçiniz.' });
     if (g.sonuc === 'Bulgulu' && (!BULGU_SINIF.includes(g.sinif ?? '') || !g.kanit?.trim() || !g.sorumlu?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef ?? ''))) return y.code(400).send({ hata: 'Bulguda sınıf, kanıt, sorumlu ve hedef tarih zorunludur.' });
     await b.db.query(`UPDATE ic_denetim_orneklemi SET inceleme_sonucu = $3, bulgu_sinif = $4, bulgu_kanit = $5, bulgu_sorumlu = $6, bulgu_hedef = $7, inceleme_zamani = now() WHERE donem = $1 AND dosya_ref = $2`, [donem, dosya, g.sonuc, g.sonuc === 'Bulgulu' ? g.sinif : null, g.kanit?.trim() || null, g.sorumlu?.trim() || null, g.sonuc === 'Bulgulu' ? g.hedef : null]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Örneklem Denetimi' AND nesne_kimligi = $1 AND durum = 'Bekliyor' AND sahip_kullanici_ref = $2`, [dosya, o.kullanici]);
+    await kartlariKapat(b.db, { tur: 'Örneklem Denetimi', nesne: dosya, durum: ['Bekliyor'], sahipKullanici: o.kullanici });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Örneklem İncelemesi', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { sonuc: g.sonuc, sinif: g.sinif ?? null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

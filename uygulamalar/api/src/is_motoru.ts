@@ -43,8 +43,82 @@ export async function kartDevret(db: Pool | PoolClient, g: { kart?: string; eski
     WHERE durum = 'Bekliyor' AND (kimlik::text = $3 OR sahip_kullanici_ref = $4 OR kimlik = ANY($5::uuid[])) RETURNING kimlik`, [g.yeniSahip, g.sureYeniden, g.kart ?? null, g.eskiSahip ?? null, g.kartlar ?? []])).rows.map((r) => r.kimlik as string);
 }
 
-export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string, durum: 'Tamamlandı' | 'İptal' | 'Süresi Doldu' | 'Onaylandı' | 'Reddedildi' | 'Geri Çekildi' = 'Tamamlandı'): Promise<number> {
+export type KapanisDurumu = 'Tamamlandı' | 'Onaylandı' | 'Reddedildi' | 'Geri Çekildi'; // is_karti_durum_check ile aynı kapanış değerleri
+
+export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string, durum: KapanisDurumu = 'Tamamlandı'): Promise<number> {
   return (await db.query(`UPDATE is_karti SET durum = $3, kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne, durum])).rowCount ?? 0;
+}
+
+/**
+ * YG-1143: diğer modüllerin iş kartı üzerindeki işlemleri bu seçimle sahibi modüle gelir (modüller is_karti tablosuna doğrudan yazmaz).
+ * Verilen her alan VE ile bağlanır; durum süzgeci verilmezse kartın durumuna bakılmaz. Boş seçim reddedilir (tüm kartlara yazılmaz).
+ */
+export interface KartSecimi {
+  kimlik?: string | string[]; tur?: string | string[]; nesne?: string | string[]; nesneBenzer?: string; baslikBenzer?: string;
+  durum?: string[]; durumDisi?: string[]; acik?: boolean; kategori?: string;
+  sahipKullanici?: string; sahipKullaniciDisi?: string[]; sahipRol?: string | string[]; sonZamanSonra?: Date | string;
+}
+
+const dizi = (v: string | string[]) => (Array.isArray(v) ? v : [v]);
+
+export function kartSecimKosulu(s: KartSecimi, p: unknown[]): string {
+  const k: string[] = [];
+  const ekle = (sql: string, v: unknown) => { p.push(v); k.push(sql.replace('?', `$${p.length}`)); };
+  if (s.kimlik !== undefined) ekle('kimlik = ANY(?::uuid[])', dizi(s.kimlik));
+  if (s.tur !== undefined) ekle('tur = ANY(?::text[])', dizi(s.tur));
+  if (s.nesne !== undefined) ekle('nesne_kimligi = ANY(?::text[])', dizi(s.nesne));
+  if (s.nesneBenzer !== undefined) ekle('nesne_kimligi LIKE ?', s.nesneBenzer);
+  if (s.baslikBenzer !== undefined) ekle('baslik LIKE ?', s.baslikBenzer);
+  if (s.durum) ekle('durum = ANY(?::text[])', s.durum);
+  if (s.durumDisi) ekle('durum <> ALL(?::text[])', s.durumDisi);
+  if (s.acik) k.push('kapanma_zamani IS NULL');
+  if (s.kategori !== undefined) ekle('kategori = ?', s.kategori);
+  if (s.sahipKullanici !== undefined) ekle('sahip_kullanici_ref = ?', s.sahipKullanici);
+  if (s.sahipKullaniciDisi) ekle('sahip_kullanici_ref <> ALL(?::text[])', s.sahipKullaniciDisi);
+  if (s.sahipRol !== undefined) ekle('sahip_rol_ref = ANY(?::text[])', dizi(s.sahipRol));
+  if (s.sonZamanSonra !== undefined) ekle('son_zaman IS NOT NULL AND son_zaman > ?::timestamptz', s.sonZamanSonra);
+  if (!k.length) throw new Error('İş kartı seçimi boş olamaz.');
+  return k.join(' AND ');
+}
+
+/** Seçilen kartları verilen durumla kapatır (kapanma zamanı yazılır); kapanan kart sayısını döner. */
+export async function kartlariKapat(db: Pool | PoolClient, s: KartSecimi, durum: KapanisDurumu = 'Tamamlandı'): Promise<number> {
+  const p: unknown[] = [durum];
+  return (await db.query(`UPDATE is_karti SET durum = $1, kapanma_zamani = now() WHERE ${kartSecimKosulu(s, p)}`, p)).rowCount ?? 0;
+}
+
+/** Kartın süresi, önceliği, özeti, bağlı nesnesi veya üst kademe bilgisi değişir; değişen kart sayısını döner. */
+export interface KartAlanlari {
+  sonZaman?: Date; sonZamanEkleSn?: number; oncelik?: string; ozetEk?: string; nesneTuru?: string; nesneKimligi?: string;
+  sahipRol?: string; ustRol?: string | null; ustKademeZamani?: Date;
+}
+
+export async function kartGuncelle(db: Pool | PoolClient, s: KartSecimi, a: KartAlanlari): Promise<number> {
+  const p: unknown[] = []; const set: string[] = [];
+  const ata = (sql: string, v: unknown) => { p.push(v); set.push(sql.replace('?', `$${p.length}`)); };
+  if (a.sonZaman !== undefined) ata('son_zaman = ?', a.sonZaman);
+  if (a.sonZamanEkleSn !== undefined) ata('son_zaman = son_zaman + make_interval(secs => ?::float8)', a.sonZamanEkleSn);
+  if (a.oncelik !== undefined) ata('oncelik = ?', a.oncelik);
+  if (a.ozetEk !== undefined) ata(`ozet = left(coalesce(ozet, '') || ?, 400)`, a.ozetEk);
+  if (a.nesneTuru !== undefined) ata('nesne_turu = ?', a.nesneTuru);
+  if (a.nesneKimligi !== undefined) ata('nesne_kimligi = ?', a.nesneKimligi);
+  if (a.sahipRol !== undefined) ata('sahip_rol_ref = ?', a.sahipRol);
+  if (a.ustRol !== undefined) ata('ust_rol_ref = ?', a.ustRol);
+  if (a.ustKademeZamani !== undefined) ata('ust_kademe_zamani = ?', a.ustKademeZamani);
+  if (!set.length) return 0;
+  return (await db.query(`UPDATE is_karti SET ${set.join(', ')} WHERE ${kartSecimKosulu(s, p)}`, p)).rowCount ?? 0;
+}
+
+/** Süresi aşılan onay kartı bir kademe ilerler; son makam aşıldıysa üst rol zincire eklenir. */
+export async function kartKademeIlerlet(db: Pool | PoolClient, kimlik: string, ekRol: string | null, zaman: Date): Promise<void> {
+  await db.query(`UPDATE is_karti SET zincir = CASE WHEN $2::text IS NOT NULL THEN array_append(zincir, $2::text) ELSE zincir END, kademe = kademe + 1, kademe_zamani = $3 WHERE kimlik = $1`, [kimlik, ekRol, zaman]);
+}
+
+/** Rol devrinde bekleyen görevlerin sahibi ve bekleyen onayların sıradaki makamları yeni role geçer. */
+export async function kartRolDevri(db: Pool | PoolClient, eskiRol: string, yeniRol: string): Promise<{ gorev: number; onay: number }> {
+  const gorev = (await db.query(`UPDATE is_karti SET sahip_rol_ref = $2 WHERE sahip_rol_ref = $1 AND durum = 'Bekliyor'`, [eskiRol, yeniRol])).rowCount ?? 0;
+  const onay = (await db.query(`UPDATE is_karti SET zincir = zincir[1:kademe] || array_replace(zincir[kademe + 1:], $1, $2) WHERE durum = 'Bekliyor' AND kategori = 'onay' AND $1 = ANY (zincir[kademe + 1:])`, [eskiRol, yeniRol])).rowCount ?? 0;
+  return { gorev, onay };
 }
 
 export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<string> {

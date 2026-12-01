@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -46,7 +46,7 @@ export function icIlerlemeYollari(s: FastifyInstance, b: Baglam) {
     if (!g.degerlendirme?.trim()) return y.code(400).send({ hata: 'Değerlendirme zorunludur.' });
     const oz = await ilerlemeOzeti(b.db, id); const tarih = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
     await b.db.query(`INSERT INTO ic_ilerleme_raporu (dosya_ref, tarih, fiziksel, hakedis, faturalama, degerlendirme, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (dosya_ref, tarih) DO UPDATE SET fiziksel = EXCLUDED.fiziksel, hakedis = EXCLUDED.hakedis, faturalama = EXCLUDED.faturalama, degerlendirme = EXCLUDED.degerlendirme, hazirlayan_ref = EXCLUDED.hazirlayan_ref, zaman = now()`, [id, tarih, oz.fiziksel, oz.hakedis, oz.faturalama, g.degerlendirme.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi LIKE $2 AND durum = 'Bekliyor'`, [TUR, `${id}:%`]);
+    await kartlariKapat(b.db, { tur: TUR, nesneBenzer: `${id}:%`, durum: ['Bekliyor'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: TUR, nesneTuru: 'Dosya', nesneKimligi: id, yeni: oz, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true, ...oz };
   });

@@ -9,6 +9,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = PoolClient | Pool;
 const KART = 'Risk Rezervi Talebi'; const TOD = 'Teknik ve Operasyon Direktörü'; const OPM = 'Operasyon Müdürü';
@@ -55,7 +56,7 @@ kapanisKaydet(KART, async (c, k, karar, yapan) => {
   if (karar === 'Onayla') {
     if (t.tur === 'Kullanım' && Number(t.tutar_eur) > (await dosyaButcesi(c, t.dosya_ref)).rezervKalan) throw Object.assign(new Error('Talep tutarı kullanılabilir rezervi aşmaktadır.'), { statusCode: 409 });
     await c.query(`UPDATE risk_rezerv_talebi SET durum = 'Onaylandı', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1`, [t.kimlik, yapan]);
-    if (t.tur === 'Oran Değişikliği') await c.query(`UPDATE dosya SET risk_rezerv_orani = $2 WHERE kimlik = $1`, [t.dosya_ref, t.yeni_oran]);
+    if (t.tur === 'Oran Değişikliği') await dosyaAlanYaz(c, t.dosya_ref, { risk_rezerv_orani: t.yeni_oran });
     await butceUyariKontrol(c, t.dosya_ref, t.dosya_no);
   } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') await c.query(`UPDATE risk_rezerv_talebi SET durum = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1`, [t.kimlik, karar === 'Reddet' ? 'Reddedildi' : 'İade Edildi', yapan]);
 });

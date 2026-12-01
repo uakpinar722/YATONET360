@@ -13,6 +13,7 @@ import { metinGetir, tutar } from './metin.js';
 import { sigortayaHazirla } from './sigorta_gonderim.js';
 import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
+import { kurulusGuncelle } from './firma_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -208,7 +209,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!k) return yok(y);
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO haciz_ihbari (kurulus_ref, ihbar_no, teblig_zamani, cevap_son, giren_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, g.no!.trim(), g.teblig, g.cevapSon, o.kullanici])).rows[0];
-      await c.query(`UPDATE kurulus SET cari_bloke = true WHERE kimlik = $1`, [id]);
+      await kurulusGuncelle(c, { kimlik: id }, { cari_bloke: true });
       await bildir(c, { olay: `haciz:${r.kimlik}`, kullanicilar: await rolSahipleri(c, await rolId(c, TID)), baslik: `${k.ticari_unvan} · Cari Bloke`, ozet: `Haciz ihbarnamesi ${g.no!.trim()}` });
       // YG-1696, TN-5: Hukuk ve Uyum Direktörü ekranında Acil kart; 8 saat tebliğ anından sayılır, cevap girilince kapanır.
       await kartAc(c, { tur: HACIZ_ACIL, kategori: 'islem', baslik: `${k.ticari_unvan} · Haciz İhbarnamesi`, ozet: `${g.no!.trim()} · tebliğden itibaren 8 saat içinde ele alınması rica olunur.`, oncelik: 'Kritik', sahipRol: await rolId(c, HUD), sonZaman: new Date(teblig.getTime() + 8 * 3_600_000), nesneTuru: 'Haciz İhbarı', nesneKimligi: r.kimlik });
@@ -229,7 +230,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE haciz_ihbari SET durum = 'Cevaplandı', cevap = $2 WHERE kimlik = $1`, [id, g.cevap!.trim()]);
       await kartKapat(c, HACIZ_ACIL, id);
       await kartKapat(c, 'Haciz İhbarı Cevabı', id);
-      if (g.blokeKaldir) await c.query(`UPDATE kurulus k SET cari_bloke = false WHERE k.kimlik = $1 AND NOT EXISTS (SELECT 1 FROM haciz_ihbari x WHERE x.kurulus_ref = k.kimlik AND x.durum = 'Açık')`, [h.kurulus_ref]);
+      if (g.blokeKaldir && !(await c.query(`SELECT 1 FROM haciz_ihbari x WHERE x.kurulus_ref = $1 AND x.durum = 'Açık' LIMIT 1`, [h.kurulus_ref])).rowCount) await kurulusGuncelle(c, { kimlik: h.kurulus_ref }, { cari_bloke: false });
       return { durum: 'Cevaplandı' };
     });
   });

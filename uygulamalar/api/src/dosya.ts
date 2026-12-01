@@ -5,7 +5,7 @@ import { belgeBagiKaydet } from './belge.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { ONCELIK_SIRA, dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -296,7 +296,7 @@ kapanisKaydet('Öncelik Düşürme', async (c, k, karar, yapan) => {
     await izYaz(c, { aktor: yapan, eylem: 'Öncelik Düşürüldü', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, eski: { oncelik: t.eski_oncelik }, yeni: { oncelik: t.yeni_oncelik }, gerekce: t.gerekce, sonuc: 'Başarılı' });
   } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') {
     // İade motorda hazırlayana döner; burada görüş ayrılığıdır, üst kademeye taşınır.
-    await c.query(`UPDATE is_karti SET durum = 'Reddedildi', kapanma_zamani = now() WHERE nesne_kimligi = $1 AND tur = 'Öncelik Düşürme' AND durum IN ('Bekliyor', 'İade Edildi')`, [t.kimlik]);
+    await kartlariKapat(c, { nesne: t.kimlik, tur: 'Öncelik Düşürme', durum: ['Bekliyor', 'İade Edildi'] }, 'Reddedildi');
     if (!(await dusurmeKarti(c, t, t.kademe + 1))) await c.query(`UPDATE oncelik_talebi SET durum = 'Reddedildi', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
   }
 });
@@ -420,7 +420,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (g.karar === 'Yönlendirme' || g.karar === 'Ret') {
         await c.query(`UPDATE talep SET statu = 'Kapsam Dışı / Yönlendirme', kapsam_disi_gerekcesi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.gerekce!.trim()]); // YG-007: numara saklanır.
         await sureBitir(c, { tur: 'İlk Yanıt', talep: id });
-        await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+        await kartlariKapat(c, { nesne: id, durum: ['Bekliyor'] });
         // YG-1505 (D-037): sigorta şirketinin görevlendirmesi reddedilirse BLD-70 teyitli e-postayla sigortaya hazırlanır.
         const st = g.karar === 'Ret' ? (await c.query(`SELECT talep_no, talep_sahibi_turu, talep_sahibi_adi, talep_sahibi_eposta, sigortaci_beyan, sigorta_hasar_dosya_no_beyan FROM talep WHERE kimlik = $1`, [id])).rows[0] : null;
         if (st && st.talep_sahibi_turu === 'Sigorta Şirketi') { const kurum = st.sigortaci_beyan ?? st.talep_sahibi_adi; const no = st.sigorta_hasar_dosya_no_beyan ?? '---';
@@ -484,8 +484,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       // YG-866: atık alımını tesis veya lisanslı firma yapar; LGM koordine eder ve faturalar.
       if (g.hizmetTuru === 'Yat atık alım hizmeti') await kartAc(c, { tur: 'Atık Alım Koordinasyonu', kategori: 'gorev', baslik: `${d.dosya_no} · Yat Atık Alım Hizmeti`, ozet: 'Atık alımını tesis veya lisanslı firmayla planlayınız; hizmet bedeli fiyat teklifiyle faturalanır.', oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipRol: await rolId(c, 'Operasyon Müdürü'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       // Açılışı yapan görevli yeni dosya sorumlusu olmaz; atamayı Operasyon Müdürü yapar (YG-047).
-      await c.query(`UPDATE is_karti SET nesne_turu = 'Dosya', nesne_kimligi = $2 WHERE nesne_kimligi = $1 AND tur = 'Kritik Öncelik Teyidi'`, [id, d.kimlik]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE nesne_kimligi = $1 AND tur = 'İhbar Açılış Kontrolü' AND durum = 'Bekliyor'`, [id]);
+      await kartGuncelle(c, { nesne: id, tur: 'Kritik Öncelik Teyidi' }, { nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+      await kartlariKapat(c, { nesne: id, tur: 'İhbar Açılış Kontrolü', durum: ['Bekliyor'] });
       await kartAc(c, { tur: 'Dosya Ekibi Ataması', baslik: `${d.dosya_no} · Dosya Sorumlusu ve Operasyon Yöneticisi Ata`, ozet: t.ihtiyac_tanimi.slice(0, 200), oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipRol: await rolId(c, 'Operasyon Müdürü'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       // YG-250: olağan ihbar yolundan mesai dışında açılan Kritik (acil) dosyaya nöbetçi Teknik Uzman atanır; Teknik Müdür ilk iş günü 12:00'ye kadar teyit eder.
       if (t.oncelik === 'Kritik' && !(await import('./bildirim.js')).mesaiIcinde(new Date())) {
@@ -645,7 +645,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,$3,$4)`, [id, g.kullanici, g.rol, o.kullanici]);
       if (g.rol === 'Kalite Kontrolör') await kartKapat(c, 'Kalite Kontrolör Ataması', id); // YG-1687
       if (g.rol === 'Operasyon Yöneticisi' || g.rol === 'Teknik Yönetici') { // K-240: yat değeri görevi atanan kişiye düşer; devredilenin görevi kapanır.
-        await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı' AND sahip_kullanici_ref NOT IN (SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1::uuid AND bitis_zamani IS NULL)`, [id]);
+        await kartlariKapat(c, { tur: 'Yat Değeri Görüşü', nesne: id, durumDisi: ['Tamamlandı'], sahipKullaniciDisi: (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1::uuid AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string) });
         const dv = (await c.query(`SELECT dosya_no, hizmet_turu FROM dosya WHERE kimlik = $1`, [id])).rows[0];
         if (dv.hizmet_turu === 'Hasar onarımı') await kartAc(c, { tur: 'Yat Değeri Görüşü', kategori: 'islem', baslik: `${dv.dosya_no} · Yat Değeri Ortak Kararı`, sahipKullanici: g.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
       }
@@ -725,7 +725,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       // YG-067, YG-1386: engel mesajında eksiği tamamlatan düğme; yat bilgisi eksikse yat formu, diğerlerinde yapılacaklar listesindeki görev.
       return y.code(409).send({ hata: h, ...(h.startsWith('Teklife geçmek için yat bilgisi eksik') ? { islem: 'Yat Bilgisini Tamamla', hedef: 'y-b' } : h.includes('Lehtar muvafakati') ? { islem: 'Muvafakati Gir', hedef: 'lm-b' } : h.includes('eksik belge:') ? { islem: 'Eksik Belgeleri İste', hedef: 'bt-s' } : { islem: 'Eksiği Tamamla', hedef: 'yapilacaklar' }) });
     }
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND durum NOT IN ('Tamamlandı', 'İptal')`, [id]); // YG-158
+    await kartlariKapat(b.db, { tur: 'Aşama Kapısı Eksiği', nesne: id, durumDisi: ['Tamamlandı', 'İptal'] }); // YG-158
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
@@ -783,7 +783,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await c.query(`UPDATE dosya SET ulasim_plani_zamani = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, z]);
       await (await import('./sure.js')).sureKur(c, { tur: 'Randevu İletişimi', oncelik: d.oncelik, baslangic: z, dosya: id });
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Ulaşım Planı' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [id]);
+      await kartlariKapat(c, { tur: 'Ulaşım Planı', nesne: id, durumDisi: ['Tamamlandı'] });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ulaşım Planı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { ulasim_plani_zamani: z.toISOString() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
@@ -831,7 +831,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (t.kaynak_yetkili || t.kaynak_sonucu) return y.code(409).send({ hata: 'Bu kaydın kaynağı için işlem gerekmez.' });
     if (!['Doğrulandı', 'Dikkate Alınmadı'].includes(g.sonuc ?? '') || !g.not?.trim()) return y.code(400).send({ hata: 'Sonucu seçip yetkili taraftan alınan teyidi veya gerekçeyi yazınız.' });
     await b.db.query(`UPDATE talimat_kaydi SET kaynak_sonucu = $2, kaynak_notu = $3, kaynak_dogrulayan_ref = $4, kaynak_dogrulama_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, g.not.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Yetkisiz Kaynak Talimatı' AND nesne_kimligi = $1 AND durum NOT IN ('Tamamlandı', 'İptal') AND NOT EXISTS (SELECT 1 FROM talimat_kaydi WHERE dosya_ref = $1::uuid AND tur IN ('Talimat', 'Karar') AND NOT kaynak_yetkili AND kaynak_sonucu IS NULL)`, [t.dosya_ref]);
+    if (!(await b.db.query(`SELECT 1 FROM talimat_kaydi WHERE dosya_ref = $1::uuid AND tur IN ('Talimat', 'Karar') AND NOT kaynak_yetkili AND kaynak_sonucu IS NULL LIMIT 1`, [t.dosya_ref])).rowCount) await kartlariKapat(b.db, { tur: 'Yetkisiz Kaynak Talimatı', nesne: t.dosya_ref, durumDisi: ['Tamamlandı', 'İptal'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Talimat Kaynağı', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, yeni: { talimat: id, sonuc: g.sonuc }, gerekce: g.not.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

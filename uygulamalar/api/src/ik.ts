@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz, SIMDI, ekipAtamasiEkle, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const IK = [IKM, IKS]; const ISG = 'İSG Sorumlusu'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü'; const TID = 'Ticari İşler Direktörü';
@@ -76,10 +77,10 @@ async function birimAmiri(c: Db, k: string): Promise<string | null> {
   return (await rolSahipleri(c, await onayMakami(c, r.rol_ref))).find((x) => x !== k) ?? null;
 }
 const dosyaDevret = async (c: Db, atama: string, yeni: string, yapan: string): Promise<string | null> => {
-  const a = (await c.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE kimlik = $1 AND bitis_zamani IS NULL RETURNING dosya_ref, rol`, [atama])).rows[0];
+  const a = (await ekipAtamasiGuncelle(c, { kimlik: atama, bitis_zamani: null }, { bitis_zamani: SIMDI }, ['dosya_ref', 'rol'])).rows[0];
   if (!a) return null;
-  const r = (await c.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref, devir_notu) VALUES ($1,$2,$3,$4,'Personel devri') RETURNING kimlik`, [a.dosya_ref, yeni, a.rol, yapan])).rows[0];
-  if (a.rol === 'Dosya Sorumlusu') await c.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [a.dosya_ref, yeni]);
+  const r = await ekipAtamasiEkle(c, { dosya_ref: a.dosya_ref, kullanici_ref: yeni, rol: a.rol, olusturan_ref: yapan, devir_notu: 'Personel devri' });
+  if (a.rol === 'Dosya Sorumlusu') await dosyaAlanYaz(c, a.dosya_ref, { dosya_sorumlusu_ref: yeni });
   return r.kimlik;
 };
 
@@ -118,7 +119,7 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
   for (const a of (await db.query(`SELECT * FROM personel_ayrilisi WHERE durum = 'Açık' AND son_is_gunu < $1`, [bugun])).rows) {
     const amir = await birimAmiri(db, a.personel_ref);
     for (const d of (await db.query(`SELECT * FROM ayrilis_devri WHERE ayrilis_ref = $1 AND durum IN ('Bekliyor', 'Devralan Kabulünde')`, [a.kimlik])).rows) {
-      await kartKapat(db, 'Devir Kabulü', d.kimlik, 'İptal'); // YG-986
+      await kartKapat(db, 'Devir Kabulü', d.kimlik, 'Geri Çekildi'); // YG-986
       if (amir) { if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, amir, a.kaydeden_ref); else if (d.tur === 'Görev') await kartDevret(db, { kart: d.nesne, yeniSahip: amir, sureYeniden: true }); }
       await db.query(`UPDATE ayrilis_devri SET durum = 'Birim Amirine Atandı', devralan_ref = $2, zaman = now() WHERE kimlik = $1`, [d.kimlik, amir]);
     }

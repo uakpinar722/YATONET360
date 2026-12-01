@@ -15,6 +15,7 @@ import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { altNumara } from './sure.js';
 import { firmaFiyatYansit, parametre, isGunuSonu, teklifKdvUygula } from './teklif.js';
 import { UUID } from './yat.js';
+import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -81,8 +82,8 @@ kapanisKaydet('Koşul Risk Kabulü', async (c, k, karar, yapan) => {
   if (karar === 'Onayla') await c.query(`UPDATE teklif_kosulu SET durum = 'Risk Kabulü', risk_kabul_eden_ref = $2 WHERE kimlik = $1::uuid AND durum = 'Açık'`, [k.nesne_kimligi, yapan]);
 });
 kapanisKaydet('Kesin Teslim Tarihi', async (c, k, karar) => {
-  if (karar === 'Onayla') await c.query(`UPDATE dosya SET kesin_teslim_durumu = 'Onaylandı' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
-  else if (karar === 'Reddet') await c.query(`UPDATE dosya SET kesin_teslim_durumu = 'Reddedildi' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
+  if (karar === 'Onayla') await dosyaAlanYaz(c, k.nesne_kimligi!, { kesin_teslim_durumu: 'Onaylandı' });
+  else if (karar === 'Reddet') await dosyaAlanYaz(c, k.nesne_kimligi!, { kesin_teslim_durumu: 'Reddedildi' });
 });
 kapanisKaydet('Firma Fiyatı Düzeltme', async (c, k, karar) => {
   if (karar === 'Reddet') { await c.query(`UPDATE firma_fiyat_duzeltme SET durum = 'Reddedildi' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]); return; }
@@ -107,7 +108,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const no = ((i.body ?? {}) as { no?: string }).no?.trim();
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!no) return y.code(400).send({ hata: 'Hasar dosya numarasını yazmanızı rica ederiz.' });
-    const r = await b.db.query(`UPDATE dosya_sigorta_kaydi SET sigorta_hasar_dosya_no = $2 WHERE dosya_ref = $1`, [id, no]);
+    const r = await sigortaKaydiGuncelle(b.db, id, { sigorta_hasar_dosya_no: no });
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada sigorta kaydı bulunmamaktadır.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hasar Dosya No', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -209,7 +210,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.tarih || !(Number(g.gecikmeBedeli) >= 0) || g.gecikmeBedeli === undefined) return y.code(400).send({ hata: 'Kesin teslim tarihi ve gecikme bedelini girmenizi rica ederiz.' });
     const no = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no;
     return islem(async (c) => {
-      await c.query(`UPDATE dosya SET kesin_teslim_tarihi = $2, gecikme_bedeli_eur = $3, kesin_teslim_durumu = 'Onayda' WHERE kimlik = $1`, [id, g.tarih, g.gecikmeBedeli]);
+      await dosyaAlanYaz(c, id, { kesin_teslim_tarihi: g.tarih, gecikme_bedeli_eur: g.gecikmeBedeli, kesin_teslim_durumu: 'Onayda' });
       await kartAc(c, { tur: 'Kesin Teslim Tarihi', baslik: `${no} · Kesin Teslim Tarihi`, ozet: `${g.tarih} · Gecikme Bedeli: ${tutar(Number(g.gecikmeBedeli))} EUR`, hazirlayan: o.kullanici, zincir: [await rolId(c, GMY)], nesneTuru: 'Dosya', nesneKimligi: id });
       return { durum: 'Onayda' };
     });
@@ -251,9 +252,9 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/yurt-disi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const no = (await b.db.query(`UPDATE dosya SET yurt_disi = true WHERE kimlik = $1 RETURNING dosya_no`, [id])).rows[0].dosya_no;
+    const no = (await dosyaAlanYaz(b.db, id, { yurt_disi: true }, { donus: ['dosya_no'] })).rows[0].dosya_no;
     // YG-028: Türkiye dışındaki yat talebi kural dışıdır; istisna CEO onayına düşer, onaylanmadan teklif onaya gönderilmez.
-    if (await birKez(b.db, 'yurt_disi_istisna', id)) { await b.db.query(`UPDATE dosya SET yurt_disi_istisna = 'Bekliyor' WHERE kimlik = $1`, [id]); await kartAc(b.db, { tur: 'Yurt Dışı Talep İstisnası', baslik: `${no} · Türkiye Dışındaki Yat Talebi İstisnası`, ozet: 'Türkiye dışındaki yat talebinin kabulü CEO onayındadır.', oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Genel Müdür Yardımcısı'), await rolId(b.db, 'CEO')] /* YG-541, V-1085 (CEO 26.11.2026): GMY üzerinden */, nesneTuru: 'Dosya', nesneKimligi: id }); }
+    if (await birKez(b.db, 'yurt_disi_istisna', id)) { await dosyaAlanYaz(b.db, id, { yurt_disi_istisna: 'Bekliyor' }); await kartAc(b.db, { tur: 'Yurt Dışı Talep İstisnası', baslik: `${no} · Türkiye Dışındaki Yat Talebi İstisnası`, ozet: 'Türkiye dışındaki yat talebinin kabulü CEO onayındadır.', oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Genel Müdür Yardımcısı'), await rolId(b.db, 'CEO')] /* YG-541, V-1085 (CEO 26.11.2026): GMY üzerinden */, nesneTuru: 'Dosya', nesneKimligi: id }); }
     if (await birKez(b.db, 'yurt_disi', id)) await kartAc(b.db, { tur: 'Yurt Dışı İzin Kontrolü', kategori: 'islem', baslik: `${no} · Yurt Dışı Uygunluk Kontrolü`, ozet: 'Liman ve marina izni, çalışma ve giriş izni, gümrük ve geçici kabul kontrolü; sonuç teklif gönderimini açar.', oncelik: 'Yüksek', sahipRol: await rolId(b.db, HUD), sonZaman: new Date(Date.now() + 24 * 3_600_000), nesneTuru: 'Dosya', nesneKimligi: id }); // K-200: 24 saat
     return { uyari: 'Yurt dışı yat: teklif Genel Müdür Yardımcısı onayına gider.' };
   });
@@ -386,5 +387,5 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
 }
 
 kapanisKaydet('Yurt Dışı Talep İstisnası', async (c, k, karar) => {
-  if (karar === 'Onayla' || karar === 'Reddet') await c.query(`UPDATE dosya SET yurt_disi_istisna = $2 WHERE kimlik = $1::uuid`, [k.nesne_kimligi, karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi']);
+  if (karar === 'Onayla' || karar === 'Reddet') await dosyaAlanYaz(c, k.nesne_kimligi!, { yurt_disi_istisna: karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi' });
 });

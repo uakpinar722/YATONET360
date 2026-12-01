@@ -4,6 +4,7 @@ import { tamOturumGerekli } from './kimlik.js';
 import type { Baglam } from './kimlik.js';
 import { izYaz } from './denetim.js';
 import { tutar } from './metin.js';
+import { sigortaKaydiGuncelle } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const KURUMSAL_EPOSTA = 'Sözleşmede Tanımlı Kurumsal E-posta';
@@ -96,7 +97,7 @@ export function sigortaEk2Yollari(s: FastifyInstance, b: Baglam) {
     const d = /^[0-9a-f-]{36}$/i.test(id) ? (await b.db.query(`SELECT dosya_sorumlusu_ref, yedek_sorumlu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0] : null;
     if (!d || (d.dosya_sorumlusu_ref !== o.kullanici && d.yedek_sorumlu_ref !== o.kullanici)) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (eposta && !EPOSTA.test(eposta)) return y.code(400).send({ hata: 'Geçerli bir e-posta adresi girmenizi rica ederiz.' });
-    const r = await b.db.query(`UPDATE dosya_sigorta_kaydi SET onay_yetkilisi_eposta = $2 WHERE dosya_ref = $1`, [id, eposta]);
+    const r = await sigortaKaydiGuncelle(b.db, id, { onay_yetkilisi_eposta: eposta });
     if (!r.rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ek-3 Onay Yetkilisi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { eposta }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { eposta };

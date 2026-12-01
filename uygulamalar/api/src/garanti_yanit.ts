@@ -7,7 +7,7 @@ import { belgeUret } from './belge_uret.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { bildir, birKez } from './bildirim.js';
 import { rolSahipleri } from './makam.js';
 import { kapanisKaydet } from './kapanis.js';
@@ -264,7 +264,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     if (g.karar_veren_ref === o.kullanici || !(await rolVar(o.kullanici, [g.itiraz_makami]))) return y.code(403).send({ hata: `İtirazı ilk kararı vermeyen ${g.itiraz_makami} inceler.` });
     if (!['Kabul', 'Kısmen Kabul', 'Ret'].includes(sonuc ?? '') || !gerekce?.trim()) return y.code(400).send({ hata: 'Sonuç (Kabul, Kısmen Kabul, Ret) ve gerekçe zorunludur.' });
     await b.db.query(`UPDATE garanti_sikayet SET itiraz_sonucu = $2, itiraz_gerekcesi = $3, itiraz_karar_veren_ref = $4, itiraz_karar_zamani = now() WHERE kimlik = $1`, [g.kimlik, sonuc, gerekce.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Şikâyet İtirazı' AND nesne_kimligi = $1 AND durum NOT IN ('Tamamlandı', 'İptal')`, [g.kimlik]);
+    await kartlariKapat(b.db, { tur: 'Şikâyet İtirazı', nesne: g.kimlik, durumDisi: ['Tamamlandı', 'İptal'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Şikâyet İtirazı: ${sonuc}`, nesneTuru: 'Dosya', nesneKimligi: g.dosya_ref, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { sonuc };
   });
