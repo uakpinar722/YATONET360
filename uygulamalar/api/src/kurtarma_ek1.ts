@@ -4,7 +4,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
@@ -63,7 +63,7 @@ export function kurtarmaEk1Yollari(s: FastifyInstance, b: Baglam) {
       const surum = Number((await c.query(`SELECT coalesce(max(surum), 0) + 1 n FROM kurtarma_ek1 WHERE operasyon_ref = $1`, [id])).rows[0].n);
       const veriler = { ...Object.fromEntries(EK1_SATIRLAR.slice(1).map((a) => [a, String(g.degerler![a]).trim()])), [EK1_SATIRLAR[0]!]: `${op.dosya_no} / Rev.${surum}` };
       await c.query(`UPDATE kurtarma_ek1 SET durum = 'Yerine Geçti' WHERE operasyon_ref = $1 AND durum IN ('Onayda', 'Onaylandı', 'Kabul Edildi')`, [id]);
-      await c.query(`UPDATE is_karti SET durum = 'Geri Çekildi', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi IN (SELECT kimlik::text FROM kurtarma_ek1 WHERE operasyon_ref = $2) AND durum = 'Bekliyor'`, [KART, id]);
+      for (const e of (await c.query(`SELECT kimlik::text k FROM kurtarma_ek1 WHERE operasyon_ref = $1`, [id])).rows) await kartKapat(c, KART, e.k, 'Geri Çekildi');
       const r = (await c.query(`INSERT INTO kurtarma_ek1 (operasyon_ref, surum, veriler, hazirlayan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [id, surum, JSON.stringify(veriler), o.kullanici])).rows[0];
       await kartAc(c, { tur: KART, baslik: `${op.dosya_no} · Kurtarma Ek-1 İş Emri Rev.${surum}`, ozet: String(veriler['İş Kapsamı / Hariç Tutulanlar']).slice(0, 300), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(c, 'Operasyon Yöneticisi')], nesneTuru: 'Kurtarma Ek-1', nesneKimligi: r.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurtarma Ek-1 Hazırlandı', nesneTuru: 'Kurtarma', nesneKimligi: id, yeni: { surum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

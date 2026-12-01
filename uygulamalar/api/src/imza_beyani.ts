@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { belgeBagiKaydet } from './belge.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat as isKartiKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -24,7 +24,7 @@ belgeBagiKaydet('İmza Beyanı', async (db, k, id) => {
 export function imzaBeyaniYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const kartKapat = (id: string) => b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [KART, id]);
+  const kartKapat = (id: string) => isKartiKapat(b.db, KART, id); // YG-1143: is_karti yalnız iş modülünün işleviyle
 
   s.post('/imza-beyani', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);

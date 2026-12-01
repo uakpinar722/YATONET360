@@ -3,7 +3,7 @@ import { bildir, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { davetOlustur } from './ilk_giris.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { bankaHesabiAc, ibanGecerli } from './ticari.js';
@@ -159,7 +159,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE kurulus SET kayit_asamasi = 'İncelemede', kabul_karar_zamani = NULL, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kurulus_ref]);
         await kartAc(c, { tur: 'İtiraz Sonrası Yeniden İnceleme', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${t.ticari_unvan} · İtiraz Sonrası Yeniden İnceleme`, ozet: `${g.karar}${g.kabulEdilen?.trim() ? ` · Kabul edilen kısım: ${g.kabulEdilen.trim()}` : ''} · ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: await rolId(c, 'Firma Yönetimi Müdürü'), nesneTuru: 'Kuruluş', nesneKimligi: t.kurulus_ref });
       }
-      await c.query(`UPDATE is_karti SET durum = $2, kapanma_zamani = now() WHERE tur = 'Firma Kabul İtirazı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id, kabul ? 'Onaylandı' : 'Reddedildi']);
+      await kartKapat(c, 'Firma Kabul İtirazı', id, kabul ? 'Onaylandı' : 'Reddedildi');
       await bildir(c, { olay: `kurum-itiraz:${id}`, kullanicilar: [t.itiraz_eden_ref], baslik: 'Kabul Kararı İtirazı', ozet: g.karar === 'Kabul' ? 'İtirazınız kabul edildi; başvurunuz yeniden incelenecektir.' : g.karar === 'Kısmi Kabul' ? `İtirazınız kısmen kabul edildi; başvurunuz kabul edilen kısım yönünden yeniden incelenecektir: ${g.kabulEdilen!.trim()}` : 'İtirazınız kabul edilmedi.' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kabul İtirazı Kararı', nesneTuru: 'Kuruluş', nesneKimligi: t.kurulus_ref, yeni: { karar: g.karar, kabulEdilen: g.kabulEdilen?.trim() }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

@@ -129,7 +129,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await roller(o.kullanici)).includes(TY)) return yok(y);
     const f = (await b.db.query(`SELECT kimlik, kayit_no, hazirlayan_ref FROM form_kaydi WHERE kimlik = $1 AND form_kodu = 'FR-MLZ-001' AND durum = 'Onaylı' AND NOT EXISTS (SELECT 1 FROM tedarik_dagitim t WHERE t.form_ref = form_kaydi.kimlik AND t.cikar_beyani IS NULL)`, [id])).rows[0];
     if (!f) return yok(y);
-    const kapat = () => b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Talep Dağıtımı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id]);
+    const kapat = () => kartKapat(b.db, 'Talep Dağıtımı', id);
     if (g.iadeGerekcesi !== undefined) {
       if (!g.iadeGerekcesi.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazınız.' });
       await b.db.query(`UPDATE form_kaydi SET durum = 'Açık', iade_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.iadeGerekcesi.trim()]);

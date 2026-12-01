@@ -258,3 +258,34 @@ describe('YG-537: hedef süre, duraklama, uyarı, eskalasyon ve vekâlet tek kur
     expect((await o.ist('GET', '/api/is-kurali/dosya', ds)).statusCode).toBe(200);
   });
 });
+
+describe('YG-960, YG-961: kayıtlardan ölçülen ek karne göstergeleri', () => {
+  it('Resmî Gazete haftalık tarama sürekliliği ve idari talep karşılama süresi kayıtlardan hesaplanır', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
+    for (const [r, g] of [['Hukuk ve Uyum Direktörü', 'KVKK başvuru yanıt süresi'], ['Sicil Sorumlusu', 'Belge güncelliği'], ['Teknik Uzman', 'Keşif raporu süresi'], ['Ticari İşler Direktörü', 'Teklif dönüşüm oranı']] as const) expect(olculebilir(r, g), `${r} · ${g}`).toBe(true);
+    await o.sup.query(`INSERT INTO resmi_gazete_tarama (donem, tarama_zamani, tarayan_ref) VALUES ('2025-W10', '2025-03-07 10:00+03', $1), ('2025-W11', NULL, NULL)`, [o.K.cg!]);
+    expect((await o.db.query(E['Hukuk ve Uyum Uzmanı']!['Resmî Gazete tarama sürekliliği']!.sql, [o.K.cg!, '2025-03'])).rows[0]).toMatchObject({ payda: '2', pay: '1' });
+    await o.sup.query(`INSERT INTO idari_talep (talep_no, talep_eden_ref, konu, gerekce, olusturma_zamani, teslim_zamani) VALUES ('IDT-YG960-1', $1, 'Deneme', 'Deneme', '2025-03-03 09:00+03', '2025-03-07 16:00+03'), ('IDT-YG960-2', $1, 'Deneme', 'Deneme', '2025-03-03 09:00+03', '2025-03-14 16:00+03'), ('IDT-YG960-3', $1, 'Deneme', 'Deneme', '2025-03-04 09:00+03', NULL)`, [o.K.ds!]);
+    expect((await o.db.query(E['İdari İşler Müdürü']!['İdari talep karşılama süresi']!.sql, [o.K.cg!, '2025-03'])).rows[0]).toMatchObject({ payda: '3', pay: '1' });
+  });
+});
+
+describe('YG-1241: tek müşteri ana kaydı', () => {
+  it('dosya tarafı ana kayda kendiliğinden bağlanır; aynı kişi tekrar açılmaz; sigorta şirketi tüzel kayıttır; teklif ve fatura muhatabı ana kayda bağlanır', async () => {
+    const d1 = await o.dosyaAc(); const d2 = await o.dosyaAc();
+    expect((await o.sup.query(`SELECT count(*)::int n FROM dosya_tarafi WHERE taraf_ref IS NULL`)).rows[0].n).toBe(0);
+    const ekle = async (d: string, rol: string, ad: string, tel: string | null, unvan: string | null = null) => (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, kurulus_unvani) VALUES ($1,$2,$3,$4,$5) RETURNING taraf_ref`, [d, rol, ad, tel, unvan])).rows[0].taraf_ref as string;
+    const k1 = await ekle(d1.kimlik, 'Kaptan', 'Kaptan Yg Bin', '+90 532 111 22 33'); const k2 = await ekle(d2.kimlik, 'Kaptan', 'KAPTAN YG BİN', '0532 111 22 33');
+    expect(k2).toBe(k1);
+    expect(await ekle(d2.kimlik, 'Kaptan', 'Başka Kaptan', '0532 111 22 33')).not.toBe(k1); // telefon aynı, ad farklı: ayrı kişi
+    const s1 = await ekle(d1.kimlik, 'Sigorta Şirketi', 'Hasar Yetkilisi', null, 'YG1241 Sigorta A.Ş.'); const s2 = await ekle(d2.kimlik, 'Sigorta Şirketi', 'YG1241 SİGORTA A.Ş.', null);
+    expect(s2).toBe(s1);
+    expect((await o.sup.query(`SELECT kisi_turu, musteri_turu, taraf_rolleri, telefon FROM taraf WHERE kimlik = $1`, [s1])).rows[0]).toMatchObject({ kisi_turu: 'Tüzel kişi', musteri_turu: 'Sigorta Şirketi', taraf_rolleri: ['Sigorta Şirketi'], telefon: null });
+    expect((await o.sup.query(`SELECT muhatap_taraf($1, 'Sigorta Şirketi') s, muhatap_taraf($1, 'Yat Sahibi') y, (SELECT y.yat_sahibi_ref FROM dosya x JOIN yat y ON y.kimlik = x.yat_ref WHERE x.kimlik = $1) beklenen`, [d1.kimlik])).rows[0]).toMatchObject({ s: s1 });
+    const ys = (await o.sup.query(`SELECT muhatap_taraf($1, 'Yat Sahibi') y, (SELECT t.taraf_ref FROM dosya_tarafi t WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif LIMIT 1) t, (SELECT y.yat_sahibi_ref FROM dosya x JOIN yat y ON y.kimlik = x.yat_ref WHERE x.kimlik = $1) s`, [d1.kimlik])).rows[0];
+    expect(ys.y).toBe(ys.t ?? ys.s);
+    await expect(o.sup.query(`UPDATE dosya_tarafi SET taraf_ref = NULL WHERE dosya_ref = $1`, [d1.kimlik])).rejects.toThrow();
+    const r = (await o.ist('GET', `/api/dosya/${d2.kimlik}`, await o.gir('cg'))).json();
+    expect(r.taraflar.find((t: { kisi_adi_soyadi: string }) => t.kisi_adi_soyadi === 'KAPTAN YG BİN').diger_dosya).toBe(1);
+  });
+});

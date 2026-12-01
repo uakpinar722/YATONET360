@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { bildir, mesaiIcinde } from './bildirim.js';
+import { bildir, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
 import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
@@ -43,7 +43,7 @@ export async function kartDevret(db: Pool | PoolClient, g: { kart?: string; eski
     WHERE durum = 'Bekliyor' AND (kimlik::text = $3 OR sahip_kullanici_ref = $4 OR kimlik = ANY($5::uuid[])) RETURNING kimlik`, [g.yeniSahip, g.sureYeniden, g.kart ?? null, g.eskiSahip ?? null, g.kartlar ?? []])).rows.map((r) => r.kimlik as string);
 }
 
-export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string, durum: 'Tamamlandı' | 'İptal' | 'Süresi Doldu' = 'Tamamlandı'): Promise<number> {
+export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string, durum: 'Tamamlandı' | 'İptal' | 'Süresi Doldu' | 'Onaylandı' | 'Reddedildi' | 'Geri Çekildi' = 'Tamamlandı'): Promise<number> {
   return (await db.query(`UPDATE is_karti SET durum = $3, kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne, durum])).rowCount ?? 0;
 }
 
@@ -279,12 +279,10 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/bildirim/:id/gizle', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
-    const r = await b.db.query(`UPDATE bildirim SET gizlenme_zamani = now(), okunma_zamani = coalesce(okunma_zamani, now()) WHERE kimlik::text = $1 AND kullanici_ref = $2 AND gizlenme_zamani IS NULL`, [id, i.oturum!.kullanici]);
-    return r.rowCount ? { tamam: true } : y.code(404).send({ hata: 'Bildirim bulunamadı.' });
+    return (await bildirimGizle(b.db, id, i.oturum!.kullanici)) ? { tamam: true } : y.code(404).send({ hata: 'Bildirim bulunamadı.' });
   });
   s.post('/bildirimler/okundu', oturumlu, async (i) => {
-    await b.db.query(`UPDATE bildirim SET okunma_zamani = now() WHERE kullanici_ref = $1 AND okunma_zamani IS NULL`, [i.oturum!.kullanici]);
-    await (await import('./bildirim.js')).gonderimOkundu(b.db, i.oturum!.kullanici); // YG-513
+    await tumBildirimOkundu(b.db, i.oturum!.kullanici); // YG-513
     return { tamam: true };
   });
 

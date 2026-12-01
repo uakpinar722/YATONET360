@@ -1,3 +1,4 @@
+import { bildir } from './bildirim.js';
 import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
@@ -130,7 +131,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
       // YG-565: erişimin amacı, kapsamı, bitiş tarihi ve paylaşım kuralı kullanıcıya bildirilir.
       const et = (await c.query(`SELECT is_gerekcesi, kapsam, to_char(sure_sonu, 'DD.MM.YYYY') bitis FROM erisim_talebi WHERE kimlik = $1`, [id])).rows[0];
       const ozet = `Rol: ${rolAdi} · Amaç: ${et.is_gerekcesi} · Kapsam: ${et.kapsam} · Bitiş: ${et.bitis}. Erişim bilgileriniz kişiseldir; paylaşım kuralları ve yasakları için Portal Kullanım Koşulları geçerlidir.`;
-      for (const k of [t.kullanici_ref, t.talep_eden_ref]) await c.query(`INSERT INTO bildirim (kullanici_ref, baslik, ozet) VALUES ($1,$2,$3)`, [k, `Erişim Tanımlandı · ${id}`, ozet]);
+      await bildir(c, { olay: `erisim-tanimlandi:${id}`, kullanicilar: [t.kullanici_ref, t.talep_eden_ref], baslik: `Erişim Tanımlandı · ${id}`, ozet });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Rol Atandı', nesneTuru: 'erisim_talebi', nesneKimligi: id, yeni: { kullanici: t.kullanici_ref, rol: t.rol_ref, bitis: t.sure_sonu }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }

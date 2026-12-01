@@ -72,3 +72,33 @@ export const EK_SORGU: Record<string, Record<string, Sorgu>> = {
   'Teknik Müdür Yardımcısı': { 'Müdürlük teknik rapor süresi': raporSuresi(GENEL), 'Müdürlük teknik rapor ilk seferde kabul': raporIlkKabul(GENEL) },
   'Tedarik Sorumlusu': { 'Seçim gerekçesi tamlığı': { sql: `SELECT count(*) payda, count(*) FILTER (WHERE s.tedarikci_teklif_ref IS NOT NULL OR length(trim(coalesce(s.secim_gerekcesi, ''))) > 0) pay FROM tedarik_siparisi s WHERE s.hazirlayan_ref = $1 AND ${ay('s.olusturma_zamani')}` } },
 };
+
+// YG-960, YG-961 (CEO 01.12.2026 devam): katalogdaki aynı tanımlı göstergeler başka rollere de mevcut ölçümle bağlanır; yeni ölçümler yalnız kaydı bulunan göstergelerde.
+const nobetYanit: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE n.donus_zamani <= n.son_zaman) pay FROM nobet_cagrisi n WHERE (n.donen_ref = $1 OR n.sorumlu_ref = $1) AND ${ay('n.olusturma_zamani')}` };
+const secimGerekcesi = (k: string): Sorgu => ({ sql: `SELECT count(*) payda, count(*) FILTER (WHERE s.tedarikci_teklif_ref IS NOT NULL OR length(trim(coalesce(s.secim_gerekcesi, ''))) > 0) pay FROM tedarik_siparisi s WHERE ${k} AND ${ay('s.olusturma_zamani')}` });
+const kvkkYanit: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE b.yanit_tarihi <= b.son_yanit_tarihi) pay FROM ilgili_kisi_basvurusu b WHERE ${GENEL} AND b.yanit_tarihi IS NOT NULL AND to_char(b.yanit_tarihi, 'YYYY-MM') = $2` };
+const ihlalBildirim: Sorgu = { kapsam: 'Kurula bildirim kararı verilen ihlaller sayılıyor; süre öğrenme anından başlıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE v.kurul_bildirim_zamani IS NOT NULL AND v.kurul_bildirim_zamani <= v.ogrenme_zamani + interval '72 hours') pay FROM veri_ihlali v WHERE ${GENEL} AND v.bildirim_karari = 'Bildirilecek' AND ${ay('v.ogrenme_zamani')} AND (v.kurul_bildirim_zamani IS NOT NULL OR v.ogrenme_zamani + interval '72 hours' < now())` };
+const hukukiGorus: Sorgu = { kapsam: 'Firma başvurusu hukuki görüş talepleri sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE g.gorus_zamani IS NOT NULL AND (g.gorus_zamani AT TIME ZONE 'Europe/Istanbul')::date <= is_gunu_ekle((g.olusturma_zamani AT TIME ZONE 'Europe/Istanbul')::date, 3)) pay FROM firma_hukuk_gorusu g WHERE ${GENEL} AND ${ay('g.olusturma_zamani')} AND (g.gorus_zamani IS NOT NULL OR is_gunu_ekle((g.olusturma_zamani AT TIME ZONE 'Europe/Istanbul')::date, 3) < current_date)` };
+const gazeteTarama: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE r.tarama_zamani IS NOT NULL) pay FROM resmi_gazete_tarama r WHERE ${GENEL} AND to_char(to_date(r.donem, 'IYYY-"W"IW'), 'YYYY-MM') = $2 AND (r.tarama_zamani IS NOT NULL OR to_date(r.donem, 'IYYY-"W"IW') + 7 <= current_date)` };
+const sozlesmeTamlik: Sorgu = { kapsam: 'Sözleşme kaydında ayrı sürüm alanı olmadığından fesih bildirim son günü ve Sözleşme Sahibi sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE z.fesih_bildirim_son IS NOT NULL AND z.sozlesme_sahibi_ref IS NOT NULL) pay FROM sozlesme_kaydi z WHERE ${GENEL} AND ${ay('z.olusturma_zamani')}` };
+const sozlesmeYenileme: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE z.karar_tarihi IS NOT NULL AND z.karar_tarihi <= z.fesih_bildirim_son - 45) pay FROM sozlesme_kaydi z WHERE ${GENEL} AND z.fesih_bildirim_son IS NOT NULL AND to_char(z.fesih_bildirim_son - 45, 'YYYY-MM') = $2 AND z.fesih_bildirim_son - 45 < current_date` };
+const belgeGuncelligi: Sorgu = { kapsam: 'Dönem sonu yerine güncel durum ölçülüyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM sicil_belgesi s WHERE s.kurulus_ref = k.kimlik AND s.gecerlilik_bitis < current_date AND NOT EXISTS (SELECT 1 FROM sicil_belgesi y WHERE y.kurulus_ref = s.kurulus_ref AND y.tur = s.tur AND y.gecerlilik_bitis >= current_date))) pay FROM kurulus k WHERE ${GENEL} AND $2::text IS NOT NULL AND k.ag_statusu = 'Aktif'` };
+const idariTalep: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE t.teslim_zamani IS NOT NULL AND (t.teslim_zamani AT TIME ZONE 'Europe/Istanbul')::date <= is_gunu_ekle((t.olusturma_zamani AT TIME ZONE 'Europe/Istanbul')::date, 5)) pay FROM idari_talep t WHERE ${GENEL} AND ${ay('t.olusturma_zamani')} AND (t.teslim_zamani IS NOT NULL OR is_gunu_ekle((t.olusturma_zamani AT TIME ZONE 'Europe/Istanbul')::date, 5) < current_date)` };
+const uygunsuzlukSure: Sorgu = { kapsam: 'Minör ve Majör uygunsuzlukta kaydın hedef zamanında kapanması sayılıyor; Majör plan sunma anı ayrı tutulmuyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE u.kapanis_zamani IS NOT NULL AND u.kapanis_zamani <= u.hedef_zamani) pay FROM uygunsuzluk u WHERE ${GENEL} AND u.sinif IN ('Minör', 'Majör') AND u.hedef_zamani IS NOT NULL AND ${ay('u.hedef_zamani')} AND (u.kapanis_zamani IS NOT NULL OR u.hedef_zamani < now())` };
+
+const EK_SORGU_2: Record<string, Record<string, Sorgu>> = {
+  'Ticari İşler Direktörü': { 'Teklif dönüşüm oranı': donusum, 'Sigorta tahsilat süresi uyumu': tahsilat(`${GENEL} AND d.musteri_turu = 'Sigorta Şirketi'`) },
+  'Risk ve Kalite Direktörü': { 'İlk seferde kabul oranı': ilkKabul(GENEL, false) },
+  'Operasyon Müdür Yardımcısı': { 'Müdürlük hizmet süresi uyumu': sure(GENEL, false), 'Yönetici nöbeti yanıt süresi': nobetYanit, 'Kapanış paketi tamlığı': kayit(GENEL) },
+  'Teknik Müdür Yardımcısı': { 'Kritik kontrol tamlığı': kritik(GENEL), 'Yönetici nöbeti yanıt süresi': nobetYanit },
+  'Teknik ve Operasyon Direktörü': { 'Direktörlük hizmet süresi uyumu': sure(GENEL, true), 'Direktörlük ilk seferde kabul oranı': ilkKabul(GENEL, true) },
+  'Teknik Uzman': { 'Keşif raporu süresi': raporSuresi(TU), 'Teknik rapor ilk seferde kabul': raporIlkKabul(TU) },
+  'Tedarik Yöneticisi': { 'Seçim gerekçesi tamlığı': secimGerekcesi(GENEL) },
+  'Hukuk ve Uyum Direktörü': { 'KVKK başvuru yanıt süresi': kvkkYanit, 'Veri ihlali bildirim süresi': ihlalBildirim, 'Hukuki görüş süresi': hukukiGorus, 'Sözleşme yenileme hazırlığı': sozlesmeYenileme },
+  'Hukuk ve Uyum Uzmanı': { 'Resmî Gazete tarama sürekliliği': gazeteTarama, 'Sözleşme kaydı tamlığı': sozlesmeTamlik },
+  'Firma Yönetimi Müdürü': { 'Belge güncelliği': belgeGuncelligi },
+  'Sicil Sorumlusu': { 'Belge güncelliği': belgeGuncelligi },
+  'İdari İşler Müdürü': { 'İdari talep karşılama süresi': idariTalep },
+  'Kalite Müdürü': { 'Uygunsuzluk süre uyumu': uygunsuzlukSure },
+};
+for (const [r, m] of Object.entries(EK_SORGU_2)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };

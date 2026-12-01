@@ -432,7 +432,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     for (const r of (await b.db.query(`SELECT x.kimlik, x.rol_adi FROM rol_atamasi t JOIN rol x ON x.kimlik = t.rol_ref WHERE t.kullanici_ref = $1 AND t.atama_durumu = 'Aktif'`, [g.personel])).rows) await b.db.query(`INSERT INTO ayrilis_devri (ayrilis_ref, tur, nesne, aciklama) VALUES ($1,'Rol',$2,$3)`, [a.kimlik, r.kimlik, r.rol_adi]);
     await b.db.query(`UPDATE personel_karti SET personel_durumu = 'Ayrılıyor' WHERE kullanici_ref = $1`, [g.personel]);
     if (g.tur === 'İstifa') { const ib = (await b.db.query(`UPDATE istifa_bildirimi SET durum = 'Ayrılışa Aktarıldı' WHERE personel_ref = $1 AND durum = 'Açık' RETURNING kimlik`, [g.personel])).rows[0]; // YG-976
-      if (ib) await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İstifa Bildirimi' AND nesne_kimligi = $1 AND durum <> 'Tamamlandı'`, [ib.kimlik]); }
+      if (ib) await kartKapat(b.db, 'İstifa Bildirimi', ib.kimlik); }
     { const ad = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.personel])).rows[0]?.ad_soyad ?? '';
       await bildir(b.db, { olay: `ayrilis-gizlilik:${a.kimlik}`, kullanicilar: [g.personel], baslik: 'Sözleşme Yükümlülükleri Hatırlatması', ozet: await (await import('./metin.js')).metinGetir(b.db, 'BLD-108', 'tr', { 'Ad Soyad': ad, tarih: String(g.son).split('-').reverse().join('.') }) }); } // YG-932, MTN-9 (CEO 26.11.2026)
     const amir = await birimAmiri(b.db, g.personel);

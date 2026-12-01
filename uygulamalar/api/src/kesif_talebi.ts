@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { PoolClient } from 'pg';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -15,7 +15,7 @@ export async function kesifTalebiHazirla(c: PoolClient, dosya: string, dosyaNo: 
 
 /** KN iş emri firmaya hemen gitmez; Dosya Sorumlusuna "Firmaya Gönder" görevi düşer. */
 export async function gonderimeHazirla(c: PoolClient, e: { kimlik: string; is_emri_no: string; dosya_ref: string }): Promise<void> {
-  await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $2 AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [e.dosya_ref, KESIF_HAZIR]);
+  await kartKapat(c, KESIF_HAZIR, e.dosya_ref);
   const ds = (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0]?.r as string | null;
   if (ds) await kartAc(c, { tur: FIRMAYA_GONDER, kategori: 'gorev', baslik: `${e.is_emri_no} · Firmaya Gönder`, ozet: 'Keşif iş emri hazır; gönderimle keşif süresi başlar.', oncelik: 'Yüksek', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
 }

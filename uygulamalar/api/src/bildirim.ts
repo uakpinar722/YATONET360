@@ -96,6 +96,18 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
   }
 }
 
+/** YG-1143: bildirim tablosu yalnız bu modülden yazılır; okuma, gizleme ve saklama süresi sonunda silme buradandır. */
+export async function bildirimGizle(db: Db, kimlik: string, kullanici: string): Promise<boolean> {
+  return Boolean((await db.query(`UPDATE bildirim SET gizlenme_zamani = now(), okunma_zamani = coalesce(okunma_zamani, now()) WHERE kimlik::text = $1 AND kullanici_ref = $2 AND gizlenme_zamani IS NULL`, [kimlik, kullanici])).rowCount);
+}
+export async function tumBildirimOkundu(db: Db, kullanici: string): Promise<void> {
+  await db.query(`UPDATE bildirim SET okunma_zamani = now() WHERE kullanici_ref = $1 AND okunma_zamani IS NULL`, [kullanici]);
+  await gonderimOkundu(db, kullanici); // YG-513
+}
+export async function eskiBildirimSil(db: Db, sinir: Date): Promise<number> {
+  return (await db.query(`DELETE FROM bildirim WHERE zaman < $1`, [sinir])).rowCount ?? 0;
+}
+
 /** YG-513: sistem içi bildirim okununca aynı olaya ait gönderilmiş dış iletiler (alternatif kanal dahil) Okundu olarak işlenir. */
 export async function gonderimOkundu(db: Db, kullanici: string): Promise<void> {
   await db.query(`UPDATE gonderim g SET durum = 'Okundu' FROM bildirim b WHERE b.kullanici_ref = $1 AND b.okunma_zamani IS NOT NULL AND b.olay_anahtari IS NOT NULL AND g.kullanici_ref = $1

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -48,7 +48,7 @@ export function resmiOnayYollari(s: FastifyInstance, b: Baglam) {
     if (!k.e) return y.code(409).send({ hata: 'Bu işlem resmî / klas onayı etiketi taşımıyor.' });
     if (!['Gerekli', 'Gerekmez'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Gerekli veya Gerekmez seçiniz.' });
     await b.db.query(`UPDATE fiyat_teklifi_kalemi SET resmi_onay_karari = $2, resmi_onay_karar_veren_ref = $3, resmi_onay_karar_zamani = now() WHERE kimlik = $1`, [id, g.karar, o.kullanici]);
-    if (!Number((await b.db.query(ACIK, [k.teklif_ref])).rows[0].n)) await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $2 AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [k.teklif_ref, KART]);
+    if (!Number((await b.db.query(ACIK, [k.teklif_ref])).rows[0].n)) await kartKapat(b.db, KART, k.teklif_ref);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Resmî / Klas Onayı Kararı', nesneTuru: 'Teklif Kalemi', nesneKimligi: id, yeni: { karar: g.karar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

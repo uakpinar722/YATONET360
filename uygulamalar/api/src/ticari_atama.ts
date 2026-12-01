@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -41,7 +41,7 @@ export function ticariAtamaYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       await c.query(`UPDATE dosya SET ticari_sorumlu_ref = $2 WHERE kimlik = $1`, [id, g.kullanici]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $2 AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id, KART]);
+      await kartKapat(c, KART, id);
       await bildir(c, { olay: `ticari-atama:${id}:${g.kullanici}`, kullanicilar: [g.kullanici], baslik: `${d.dosya_no} · Ticari Sorumlu Olarak Atandınız` });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ticari Sorumlu Atandı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kullanici: g.kullanici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

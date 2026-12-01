@@ -4,7 +4,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc, rolSahipleri } from './is_motoru.js';
+import { kartAc, kartKapat, rolSahipleri } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 type Db = Pool | PoolClient;
@@ -61,7 +61,7 @@ export function kapasiteIstisnasiYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`UPDATE kapasite_istisnasi x SET secenek = $2, karar_aciklamasi = $3, yeni_hedef_tarih = $4, karar_veren_ref = $5, karar_zamani = now() FROM dosya d
       WHERE x.kimlik = $1 AND x.secenek IS NULL AND d.kimlik = x.dosya_ref RETURNING x.talep_eden_ref, x.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref`, [id, g.secenek, g.aciklama.trim(), g.secenek === SECENEKLER[1] ? g.yeniHedef : null, o.kullanici])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Kayıt bulunamadı veya karar verilmiştir.' });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum <> 'Tamamlandı'`, [KART, id]);
+    await kartKapat(b.db, KART, id);
     await bildir(b.db, { olay: `kapasite-istisna-karar:${id}`, kullanicilar: [r.talep_eden_ref], baslik: `${r.dosya_no} · Kapasite İstisnası: ${g.secenek}`, ozet: g.aciklama.trim() });
     if (g.secenek === SECENEKLER[1] && r.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Süre Uzatımı Bildirimi', kategori: 'gorev', baslik: `${r.dosya_no} · Yat Tarafına Süre Uzatımını Bildiriniz`, ozet: `Yeni hedef tarih: ${g.yeniHedef!.split('-').reverse().join('.')}`, oncelik: 'Yüksek', sonZaman: new Date(Date.now() + 24 * 3_600_000), sahipKullanici: r.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kapasite İstisnası Kararı', nesneTuru: 'Kapasite İstisnası', nesneKimligi: id, yeni: { secenek: g.secenek, aciklama: g.aciklama.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

@@ -1,3 +1,4 @@
+import { bildir } from './bildirim.js';
 import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
@@ -35,7 +36,7 @@ const kapanis = async (c: PoolClient, k: { nesne_kimligi: string | null }, karar
     const u = (await c.query(`UPDATE hesap_kurtarma SET durum = 'Uygulandı', uygulama_zamani = now() WHERE kimlik = $1 RETURNING kullanici_ref`, [id])).rows[0].kullanici_ref as string;
     await c.query(`UPDATE kullanici_hesabi SET totp_gizli_sifreli = NULL, totp_son_adim = 0, basarisiz_giris_sayisi = 0, kilit_bitis_zamani = NULL, guncelleme_zamani = now(), surum = surum + 1 WHERE kimlik = $1`, [u]);
     await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [u]);
-    await c.query(`INSERT INTO bildirim (kullanici_ref, baslik, ozet) VALUES ($1,$2,$3)`, [u, `Hesap Kurtarma · ${id}`, 'Doğrulama uygulamanız sıfırlanmıştır. Sonraki girişte yeniden kurunuz. Bu işlemi siz talep etmediyseniz destek hattına başvurunuz.']);
+    await bildir(c, { olay: `hesap-kurtarma:${id}`, kullanicilar: [u], baslik: `Hesap Kurtarma · ${id}`, ozet: 'Doğrulama uygulamanız sıfırlanmıştır. Sonraki girişte yeniden kurunuz. Bu işlemi siz talep etmediyseniz destek hattına başvurunuz.' });
     await izYaz(c, { aktor: yapan, eylem: 'İkinci Faktör Sıfırlandı', nesneTuru: 'hesap_kurtarma', nesneKimligi: id, yeni: { kullanici: u }, sonuc: 'Başarılı' });
   } else if (karar === 'Reddet') await c.query(`UPDATE hesap_kurtarma SET durum = 'Reddedildi' WHERE kimlik = $1`, [id]);
   else if (karar === 'Gerekçeyle İade Et') await c.query(`UPDATE hesap_kurtarma SET durum = 'İade Edildi' WHERE kimlik = $1`, [id]);

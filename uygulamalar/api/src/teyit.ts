@@ -4,7 +4,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -90,7 +90,7 @@ export function teyitYollari(s: FastifyInstance, b: Baglam) {
     const kayitli = (await b.db.query(`SELECT telefon FROM dosya_tarafi WHERE dosya_ref = $1 AND telefon IS NOT NULL AND aktif`, [t.dosya_ref])).rows.map((r) => String(r.telefon).replace(/\D/g, ''));
     if (!kayitli.some((k) => k.length >= 10 && (k.endsWith(tel.slice(-10)) && tel.length >= 10))) return y.code(409).send({ hata: 'Teyit, dosyada önceden kayıtlı bir numaradan alınır.' });
     await b.db.query(`UPDATE dis_degisiklik_talebi SET durum = $2, teyit_numarasi = $3, teyit_notu = $4, teyit_eden_ref = $5, teyit_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, g.telefon.trim(), g.not.trim(), o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'İkinci Kanal Teyidi' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [id]);
+    await kartKapat(b.db, 'İkinci Kanal Teyidi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İkinci Kanal Teyidi', nesneTuru: 'Dış Değişiklik Talebi', nesneKimligi: id, yeni: { sonuc: g.sonuc }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: g.sonuc };
   });

@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { tutar } from './metin.js';
@@ -143,7 +143,7 @@ export function butceYollari(s: FastifyInstance, b: Baglam) {
     const r = await b.db.query(`UPDATE butce_donemi SET durum = 'Onaylandı', onaylayan_ref = $2, onay_zamani = now(), karar_notu = $3 WHERE yil = $1 AND durum = 'Hazırlık'`, [yil, o.kullanici, g.not?.trim() || null]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bütçe dönemi onaya hazır değildir.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bütçe Onaylandı', nesneTuru: 'Bütçe Dönemi', nesneKimligi: String(yil), yeni: { toplam: tutar(top) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Bütçe Dönemi' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [String(yil)]);
+    await kartKapat(b.db, 'Bütçe Dönemi', String(yil));
     return { tamam: true, toplamEur: top };
   });
 }

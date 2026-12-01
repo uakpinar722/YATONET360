@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { Pool, PoolClient } from 'pg';
 import { bildir, disGonder } from './bildirim.js';
 import { davetOlustur } from './ilk_giris.js';
 import { izYaz } from './denetim.js';
@@ -75,9 +76,9 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum === 'Davet Edildi' || t.durum === 'Kapatıldı') return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' });
     if (!['Hesap Açılsın', 'Hesap Açılmasın'].includes(g.karar ?? '') || !g.gorusme?.trim()) return y.code(400).send({ hata: 'Kararı ve görüşme sonucunu yazınız.' });
     const fym = await rolSahipleri(b.db, await rolId(b.db, FYM));
-    const kapat = async (c: { query: typeof b.db.query }, durum: string) => {
+    const kapat = async (c: Pool | PoolClient, durum: string) => {
       await c.query(`UPDATE kurum_talebi SET durum = $2, not_metni = $3, isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1`, [id, durum, g.gorusme!.trim(), o.kullanici]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = ANY($1) AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [[TUR, YON], id]);
+      await kartKapat(c, TUR, id); await kartKapat(c, YON, id);
     };
     if (g.karar === 'Hesap Açılmasın') {
       await kapat(b.db, 'Kapatıldı');
@@ -127,7 +128,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if (MPM_TURLERI.includes((await b.db.query(`SELECT kurum_turu FROM kurum_talebi WHERE kimlik = $1`, [id])).rows[0]?.kurum_turu)) return y.code(409).send({ hata: 'Bu talepte sonuç Müşteri ve Paydaş İlişkileri Müdürünün "Kararı Kaydet" adımıyla verilir.' });
     if (t.durum === 'Davet Edildi' || t.durum === 'Kapatıldı') return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' });
     await b.db.query(`UPDATE kurum_talebi SET durum = $2, not_metni = coalesce($3, not_metni), isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1`, [id, g.durum, g.not?.trim() || null, o.kullanici]);
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = ANY($1) AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [[TUR, YON], id]);
+    await kartKapat(b.db, TUR, id); await kartKapat(b.db, YON, id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Kurumsal Talep ${g.durum}`, nesneTuru: TUR, nesneKimligi: id, gerekce: g.not?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

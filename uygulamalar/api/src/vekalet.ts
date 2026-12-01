@@ -1,3 +1,4 @@
+import { bildir } from './bildirim.js';
 import type { FastifyInstance } from 'fastify';
 import { izYaz } from './denetim.js';
 import { kayitNo } from './erisim.js';
@@ -125,7 +126,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
       // YG-1058: Hukuk ve Uyum Direktörüne aynı rol dışından vekâlet yalnız hazırlıktır; onaylar GMY'ye gider.
       const hazirlik = a.rol_adi === 'Hukuk ve Uyum Direktörü' && !adaylar.some((k) => k.rol === a.rol);
       await c.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref, yalniz_hazirlik) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [id, asil, vekil, rol, neden, kapsam.trim(), baslangic, bitis, o.kullanici, hazirlik]);
-      for (const k of [asil, vekil]) await c.query(`INSERT INTO bildirim (kullanici_ref, baslik, ozet) VALUES ($1,$2,$3)`, [k, `Vekâlet · ${id}`, `${a.rol_adi} · ${baslangic.split('-').reverse().join('.')} – ${bitis.split('-').reverse().join('.')}`]);
+      await bildir(c, { olay: `vekalet:${id}`, kullanicilar: [asil, vekil], baslik: `Vekâlet · ${id}`, ozet: `${a.rol_adi} · ${baslangic.split('-').reverse().join('.')} – ${bitis.split('-').reverse().join('.')}` });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâlet Atandı', nesneTuru: 'vekalet', nesneKimligi: id, yeni: { asil, vekil, rol, baslangic, bitis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: id };

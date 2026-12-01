@@ -4,7 +4,7 @@ import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, metinGetir } from './metin.js';
 import { isGunuSonu } from './teklif.js';
@@ -84,7 +84,7 @@ export function teslimSureYollari(s: FastifyInstance, b: Baglam) {
       const simdi = new Date(); const gec = uz && (await kalanIsGunu(c, simdi, d.t)) < 3;
       const yeni = uz ? gunMetni(await isGunuSonu(c, new Date(`${d.t}T09:00:00Z`), ek)) : null;
       const r = (await c.query(`INSERT INTO teslim_sure_degerlendirmesi (dosya_ref, hedef_tarih, sonuc, ek_is_gunu, yeni_tarih, gerekce, gec_bildirim, karar_veren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [id, d.t, g.sonuc, uz ? ek : null, yeni, g.gerekce?.trim() || null, gec, o.kullanici])).rows[0];
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = ANY($2::text[]) AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id, [KART, GEC]]);
+      await kartKapat(c, KART, id); await kartKapat(c, GEC, id);
       if (uz) {
         await c.query(`UPDATE dosya SET tahmini_teslim_tarihi = $2 WHERE kimlik = $1`, [id, yeni]);
         const alan = { Yat: d.yat_adi, Yacht: d.yat_adi, neden: g.gerekce!.trim(), reason: g.gerekce!.trim(), 'eski tarih': gunAy(d.t), 'old date': gunAy(d.t), 'yeni tarih': gunAy(yeni!), 'new date': gunAy(yeni!), 'bağlantı': b.webAdresi, link: b.webAdresi };

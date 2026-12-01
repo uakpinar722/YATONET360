@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
-import { bildir, birKez } from './bildirim.js';
+import { bildir, birKez, eskiBildirimSil } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
@@ -161,7 +161,7 @@ export async function kvkkIsle(db: Pool, simdi = new Date()): Promise<number> {
     if (esik && await birKez(db, 'ihlal_kurul', `${v.kimlik}:${esik}`)) { await bildir(db, { olay: `ihlal-kurul:${v.kimlik}:${esik}`, kullanicilar: await rolKisileri(db, HUD), baslik: esik === 'asildi' ? `⚠ ${v.olay_no} · 72 Saat Aşıldı` : `⚠ ${v.olay_no} · Kurul Bildirimine 24 Saatten Az Kaldı`, ozet: esik === 'asildi' ? 'Gecikme gerekçesi zorunludur.' : 'Bildirim kararı bekleniyor.', oncelik: 'Kritik', sms: true, acil: true }); n++; }
   }
   for (const k of (await db.query(`SELECT kimlik, basvuru_no, son_yanit_tarihi, hazirlayan_ref FROM ilgili_kisi_basvurusu WHERE durum <> 'Yanıtlandı' AND son_yanit_tarihi <= ($1::date + 7)`, [simdi.toISOString().slice(0, 10)])).rows) if (await birKez(db, 'basvuru_son', k.kimlik)) { await bildir(db, { olay: `basvuru-son:${k.kimlik}`, kullanicilar: [k.hazirlayan_ref, ...await rolKisileri(db, HUD)], baslik: `⚠ ${k.basvuru_no} · Yanıt Süresi Yaklaşıyor`, ozet: `Son yanıt: ${new Date(k.son_yanit_tarihi).toLocaleDateString('tr-TR')}`, oncelik: 'Yüksek' }); n++; }
-  await db.query(`DELETE FROM bildirim WHERE zaman < $1`, [ayEkle(simdi, -24)]);
+  await eskiBildirimSil(db, ayEkle(simdi, -24));
   { // YG-1225: işlem güvenliği logları LOG-2 süresi (en az 24 ay) dolunca silinir; iş kaydı izi kalır.
     const ay = Math.max(24, Number((await db.query(`SELECT sure_ay FROM saklama_plani WHERE kod = 'LOG-2'`)).rows[0]?.sure_ay ?? 24));
     n += Number((await db.query(`SELECT guvenlik_izi_ayikla($1) n`, [ayEkle(simdi, -ay)])).rows[0].n);

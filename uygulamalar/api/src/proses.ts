@@ -3,7 +3,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isDurduBildir } from './saha_kayit.js';
 import { UUID } from './yat.js';
@@ -96,7 +96,7 @@ export function prosesYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       await c.query(`UPDATE proses_seansi SET durum = 'Girildi', karar = $2, karar_gerekcesi = $3, karar_veren_ref = $4, karar_zamani = now() WHERE kimlik = $1`, [t.kimlik, g.karar, g.gerekce.trim(), o.kullanici]);
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $2 AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik, KART]);
+      await kartKapat(c, KART, t.kimlik);
       if (g.karar === 'Durdur') {
         const e = (await c.query(`SELECT kimlik, is_emri_no, dosya_ref, statu FROM is_emri WHERE kimlik = $1 FOR UPDATE`, [t.is_emri_ref])).rows[0];
         const neden = `Proses sınır dışı (${t.kayit_no}, Seans ${t.seans_no}): ${g.gerekce.trim()}`;

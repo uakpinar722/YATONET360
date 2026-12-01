@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -52,7 +52,7 @@ export function ilkKapsamYollari(s: FastifyInstance, b: Baglam) {
       const n = Number((await c.query(`SELECT coalesce(max(surum), 0) + 1 n FROM ilk_kapsam WHERE dosya_ref = $1`, [id])).rows[0].n);
       await c.query(`UPDATE ilk_kapsam SET durum = 'Yerine Geçti', guncelleme_zamani = now() WHERE dosya_ref = $1 AND durum IN ('Kontrolde', 'Onaylı', 'İade Edildi')`, [id]);
       const k = (await c.query(`INSERT INTO ilk_kapsam (dosya_ref, surum, varlik_sistem, faaliyet, teknik_brans, koordinator_ref, destek_isleri, beklenen_cikti, kabul_olcutu, hariclar, varsayimlar, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING kimlik`, [id, n, ...deger(g), o.kullanici])).rows[0].kimlik as string;
-      await c.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_turu = 'Dosya' AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TUR, id]);
+      await kartKapat(c, TUR, id);
       const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL ORDER BY atama_zamani LIMIT 1`, [id])).rows[0]?.kullanici_ref;
       const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no;
       if (tu) await kartAc(c, { tur: TUR, kategori: 'gorev', baslik: `${no} · FR-OPS-003 İlk Kapsam Rev.${n}`, ozet: 'Kapsamı tamamlayıp kontrol ediniz.', sahipKullanici: tu, nesneTuru: 'Dosya', nesneKimligi: id });
@@ -77,7 +77,7 @@ export function ilkKapsamYollari(s: FastifyInstance, b: Baglam) {
       await b.db.query(`UPDATE ilk_kapsam SET varlik_sistem = $2, faaliyet = $3, teknik_brans = $4, koordinator_ref = $5, destek_isleri = $6, beklenen_cikti = $7, kabul_olcutu = $8, hariclar = $9, varsayimlar = $10, durum = 'Onaylı', kontrol_eden_ref = $11, kontrol_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`, [k.kimlik, vs, fa, br, ko, de, bc, ka, ha, va, o.kullanici]);
     } else return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
     if (g.karar === 'Onayla') { const s2 = (await b.db.query(`SELECT teknik_brans FROM ilk_kapsam WHERE kimlik = $1`, [k.kimlik])).rows[0]; await (await import('./dosya.js')).dosyaBransiYaz(b.db, id, (s2?.teknik_brans ?? []) as string[]); } // YG-664
-    await b.db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_turu = 'Dosya' AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TUR, id]);
+    await kartKapat(b.db, TUR, id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `İlk Kapsam Kontrolü: ${g.karar}`, nesneTuru: 'Dosya', nesneKimligi: id, eski: { surum: k.surum }, gerekce: g.gerekce?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
