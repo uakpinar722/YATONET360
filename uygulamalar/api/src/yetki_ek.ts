@@ -11,6 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 import { onayAlicisiniDevret } from './onay_arayuz.js';
+import { paylasimIptalEt } from './belge_arayuz.js';
 
 type Db = Pool | PoolClient;
 // YG-1646: değişiklik biletinin öncesi/sonrası kanıtı bilete bağlanır; yalnız hazırlayan ve Bilgi İşlem Müdürü erişir.
@@ -108,7 +109,7 @@ export async function yetkiIsle(db: Pool): Promise<number> {
   n += (await db.query(`UPDATE mobil_cihaz SET durum = 'İptal', iptal_nedeni = 'Yeniden Doğrulama', iptal_zamani = now() WHERE durum = 'Aktif' AND son_dogrulama < now() - interval '30 days'`)).rowCount ?? 0;
   for (const p of (await db.query(`SELECT p.kimlik, p.olusturan_ref, b.bag_kimligi FROM paylasim_baglantisi p JOIN belge_surum s ON s.kimlik = p.surum_ref JOIN belge b ON b.kimlik = s.belge_ref WHERE p.iptal_zamani IS NULL AND p.son_gecerlilik > now() AND b.bag_turu = 'Dosya'`)).rows) {
     if (await dosyaErisimi(db, p.olusturan_ref, p.bag_kimligi)) continue;
-    await db.query(`UPDATE paylasim_baglantisi SET iptal_zamani = now() WHERE kimlik = $1`, [p.kimlik]);
+    await paylasimIptalEt(db, p.kimlik);
     if (await birKez(db, 'paylasim_gozden', p.bag_kimligi)) { const d = (await db.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1::uuid`, [p.bag_kimligi])).rows[0]; if (d?.dosya_sorumlusu_ref) await kartAc(db, { tur: 'Paylaşım Gözden Geçirme', kategori: 'islem', baslik: `${d.dosya_no} · Paylaşım Bağlantısı Kapatıldı`, ozet: 'Bağlantıyı oluşturanın dosya erişimi kalktı; gerekiyorsa yeni bağlantı oluşturunuz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: p.bag_kimligi }); }
     n++;
   }

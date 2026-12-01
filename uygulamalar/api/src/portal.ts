@@ -18,6 +18,8 @@ import { beklemeNotu } from './bekleme_muhafaza.js';
 import { dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { hesapOlustur, oturumAc } from './kimlik_arayuz.js';
+import { rolAta } from './erisim_arayuz.js';
+import { tarafGuncelle, tarafOlustur } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const GRUP_YAT = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)';
@@ -199,11 +201,11 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       if ((await c.query(`SELECT 1 FROM kullanici_hesabi WHERE cep_telefonu = $1`, [n.telefon])).rowCount) return dur(409, 'Bu numarayla hesabınız vardır; giriş yapınız.');
       if (g.eposta && (await c.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1 COLLATE "C")`, [g.eposta])).rowCount) return dur(409, 'Bu e-postayla hesap vardır; giriş yapınız.');
       const h = { kimlik: await hesapOlustur(c, { hesap_turu: 'Müşteri/Kurum', kullanici_grubu: GRUP_YAT, ad_soyad: g.ad.trim(), kullanici_adi: n.telefon, e_posta: g.eposta?.trim() || null, cep_telefonu: n.telefon, dogrulama_yontemi: 'SMS kodu', tercih_dili: g.dil === 'en' ? 'İngilizce' : 'Türkçe' }) };
-      await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [h.kimlik, await rolId(c, 'Müşteri Portal Kullanıcısı')]);
+      await rolAta(c, h.kimlik, await rolId(c, 'Müşteri Portal Kullanıcısı'));
       await c.query(`DELETE FROM kayit_kodu WHERE telefon = $1`, [n.telefon]);
       if (g.yetkili) await c.query(`INSERT INTO yat_yetkilisi_kaydi (kullanici_ref, rol, sahip_ad, sahip_telefon, sahip_eposta) VALUES ($1,$2,$3,$4,$5)`, [h.kimlik, g.yetkili.rol, g.yetkili.sahipAd!.trim(), st!.telefon, g.yetkili.sahipEposta?.trim() || null]);
       // YG-463: ihbarda girilen numara hesabı açınca dosya kendiliğinden görünür.
-      await c.query(`UPDATE taraf SET kullanici_ref = $2 WHERE telefon = $1 AND kullanici_ref IS NULL`, [n.telefon, h.kimlik]);
+      await tarafGuncelle(c, { telefon: n.telefon, kullanici_ref: null }, { kullanici_ref: h.kimlik });
       await dosyaTarafiGuncelle(c, { telefon: n.telefon, kullanici_ref: null, taraf_rolu: 'Yat Sahibi' }, { kullanici_ref: h.kimlik });
       await onayTalebiGuncelle(c, { telefon: n.telefon, alici_kullanici_ref: null, durum: 'Bekliyor' }, { alici_kullanici_ref: h.kimlik });
       const bel = rastgeleBelirtec();
@@ -346,7 +348,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const h = (await c.query(`SELECT ad_soyad, cep_telefonu, e_posta, tercih_dili FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       let sahip = (await c.query(`SELECT kimlik FROM taraf WHERE kullanici_ref = $1 LIMIT 1`, [o.kullanici])).rows[0];
-      if (!sahip) sahip = (await c.query(`INSERT INTO taraf (taraf_no, kisi_turu, musteri_turu, unvan_ad_soyad, telefon, eposta, taraf_rolleri, kullanici_ref, olusturan_ref) VALUES ($1,'Gerçek kişi','Bireysel Müşteri',$2,$3,$4,'{Yat Sahibi}',$5,$5) RETURNING kimlik`, [await tarafNo(c), h.ad_soyad, h.cep_telefonu, h.e_posta, o.kullanici])).rows[0];
+      if (!sahip) sahip = await tarafOlustur(c, { taraf_no: await tarafNo(c), kisi_turu: 'Gerçek kişi', musteri_turu: 'Bireysel Müşteri', unvan_ad_soyad: h.ad_soyad, telefon: h.cep_telefonu, eposta: h.e_posta, taraf_rolleri: ['Yat Sahibi'], kullanici_ref: o.kullanici, olusturan_ref: o.kullanici });
       const yat = (await c.query(`SELECT kimlik FROM yat WHERE yat_sahibi_ref = $1 AND lower(yat_adi) = lower($2) LIMIT 1`, [sahip.kimlik, g.yatAdi.trim()])).rows[0];
       // YG-1553: mesai içinde Operasyon Müdürü kuyruğu; mesai dışında nöbetçi Dosya Sorumlusu (nöbetçi yoksa Operasyon Müdürü).
       const mesai = (await import('./bildirim.js')).mesaiIcinde(new Date());

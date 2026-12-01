@@ -13,8 +13,9 @@ import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 import { SIMDI, dosyaAlanYaz, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
-import { belgeGuncelle, belgeleriImhaEt } from './belge_arayuz.js';
+import { belgeGuncelle, belgeleriImhaEt, belgePaylasimlariniIptalEt } from './belge_arayuz.js';
 import { hesapImhaEt } from './kimlik_arayuz.js';
+import { dosyaTaraflariniImhaEt } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü'; const HUU = 'Hukuk ve Uyum Uzmanı'; const BIM = 'Bilgi İşlem Müdürü'; const GMY = 'Genel Müdür Yardımcısı';
@@ -114,7 +115,7 @@ export async function imhaListesiUret(db: Pool, simdi = new Date()): Promise<str
 async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nesne_kimligi: string }, depoKok?: string) {
   const belgeIptal = async (bag: string, id: string, tek = false) => {
     for (const e of await belgeleriImhaEt(c, tek, bag, id)) {
-      await c.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum u WHERE u.belge_ref = $1 AND p.surum_ref = u.kimlik AND p.iptal_zamani IS NULL`, [e.kimlik]);
+      await belgePaylasimlariniIptalEt(c, e.kimlik);
       // İçerik adresli depo: aynı dosyayı kullanan başka etkin belge yoksa fiziksel olarak silinir.
       for (const s of (await c.query(`SELECT depo_anahtari FROM belge_surum WHERE belge_ref = $1`, [e.kimlik])).rows) if (depoKok && !(await c.query(`SELECT 1 FROM belge_surum u JOIN belge b ON b.kimlik = u.belge_ref WHERE u.depo_anahtari = $1 AND b.imha_zamani IS NULL LIMIT 1`, [s.depo_anahtari])).rowCount) rmSync(join(depoKok, s.depo_anahtari), { force: true });
     }
@@ -122,7 +123,7 @@ async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nes
   const id = k.nesne_kimligi;
   if (k.nesne_turu === 'Dosya') {
     await dosyaTarafiGuncelle(c, { dosya_ref: id }, { kisi_adi_soyadi: IMHA_METNI, telefon: null, eposta: null, kurulus_unvani: null, gorevi: null });
-    await c.query(`UPDATE taraf t SET unvan_ad_soyad = $2, telefon = NULL, eposta = NULL, adres = NULL, tckn = NULL WHERE t.kisi_turu = 'Gerçek kişi' AND t.kimlik IN (SELECT taraf_ref FROM dosya_tarafi WHERE dosya_ref = $1::uuid) AND NOT EXISTS (SELECT 1 FROM dosya_tarafi x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.taraf_ref = t.kimlik AND d.kimlik <> $1::uuid AND d.imha_zamani IS NULL)`, [id, IMHA_METNI]);
+    await dosyaTaraflariniImhaEt(c, id, IMHA_METNI);
     await belgeIptal('Dosya', id);
     await dosyaAlanYaz(c, id, { imha_zamani: SIMDI });
   } else if (k.nesne_turu === 'Kuruluş' && k.grup_kod === 'ILS-5') {

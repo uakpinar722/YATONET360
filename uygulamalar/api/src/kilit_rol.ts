@@ -4,6 +4,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { BUGUN, kilitRolAta, rolAtamasiGuncelle, rolAtamasiOnayla } from './erisim_arayuz.js';
 
 const TUR = 'Kilit Rol Ataması';
 /** Onay makamı olan iç roller (CEO hariç) ve sonradan eklenen kilit roller. */
@@ -14,10 +15,10 @@ kapanisKaydet(TUR, async (c, k, karar, yapan) => {
   const t = (await c.query(`SELECT * FROM kilit_rol_talebi WHERE kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0];
   if (!t || t.durum !== 'Onayda') return;
   if (karar === 'Onayla') {
-    if (t.vekil_atama_ref && t.vekil_ref !== t.aday_ref) await c.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı', bitis_tarihi = current_date WHERE kimlik = $1`, [t.vekil_atama_ref]);
+    if (t.vekil_atama_ref && t.vekil_ref !== t.aday_ref) await rolAtamasiGuncelle(c, { kimlik: t.vekil_atama_ref }, { atama_durumu: 'Kapalı', bitis_tarihi: BUGUN });
     const var_ = (await c.query(`SELECT kimlik FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2 AND atama_durumu = 'Aktif' AND (bitis_tarihi IS NULL OR bitis_tarihi >= current_date) LIMIT 1`, [t.aday_ref, t.rol_ref])).rows[0];
-    if (var_) await c.query(`UPDATE rol_atamasi SET onaylayan_ref = $2 WHERE kimlik = $1 AND (atayan_ref IS NULL OR atayan_ref <> $2)`, [var_.kimlik, yapan]);
-    else await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atayan_ref, onaylayan_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (kullanici_ref, rol_ref, baslangic_tarihi) DO UPDATE SET atama_durumu = 'Aktif', bitis_tarihi = NULL, onaylayan_ref = EXCLUDED.onaylayan_ref`, [t.aday_ref, t.rol_ref, t.talep_eden_ref, t.talep_eden_ref === yapan ? null : yapan]);
+    if (var_) await rolAtamasiOnayla(c, var_.kimlik, yapan);
+    else await kilitRolAta(c, { kullanici: t.aday_ref, rol: t.rol_ref, atayan: t.talep_eden_ref, onaylayan: t.talep_eden_ref === yapan ? null : yapan });
     await c.query(`UPDATE kilit_rol_talebi SET durum = 'Onaylandı', sonuc_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
   } else if (karar === 'Reddet') {
     await c.query(`UPDATE kilit_rol_talebi SET durum = 'Reddedildi', sonuc_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
@@ -61,7 +62,7 @@ export function kilitRolYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const no = `KRA-${new Date().getFullYear()}-${String((await c.query(`SELECT nextval('kilit_rol_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
-      const va = g.vekil ? (await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atayan_ref) VALUES ($1,$2,$3) ON CONFLICT (kullanici_ref, rol_ref, baslangic_tarihi) DO UPDATE SET atama_durumu = 'Aktif', bitis_tarihi = NULL RETURNING kimlik`, [g.vekil, g.rol, o.kullanici])).rows[0].kimlik : null;
+      const va = g.vekil ? await kilitRolAta(c, { kullanici: g.vekil, rol: g.rol!, atayan: o.kullanici }) : null;
       const t = (await c.query(`INSERT INTO kilit_rol_talebi (talep_no, rol_ref, aday_ref, vekil_ref, vekil_atama_ref, gerekce, talep_eden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [no, g.rol, g.aday, g.vekil ?? null, va, g.gerekce!.trim(), o.kullanici])).rows[0].kimlik as string;
       const ad = (await c.query(`SELECT r.rol_adi, h.ad_soyad FROM rol r, kullanici_hesabi h WHERE r.kimlik = $1 AND h.kimlik = $2`, [g.rol, g.aday])).rows[0];
       await kartAc(c, { tur: TUR, baslik: `${no} · ${ad.rol_adi}: ${ad.ad_soyad}`, ozet: g.gerekce!.trim().slice(0, 200), oncelik: bos ? 'Yüksek' : 'Normal', hazirlayan: o.kullanici, zincir: [await rolId(c, 'Genel Müdür Yardımcısı'), await rolId(c, 'CEO')], nesneTuru: 'Kilit Rol Talebi', nesneKimligi: t });

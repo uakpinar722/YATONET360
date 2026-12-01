@@ -5,6 +5,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 
 /**
  * YG-224, K-139, V-1118: firma iş emrini ve tedarikçi siparişi portalda onay koduyla tek adımda kabul eder. Firmanın veya tedarikçinin sistem erişimi yoksa
@@ -25,7 +26,7 @@ export function islakKabulYollari(s: FastifyInstance, b: Baglam) {
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Firmanın neden sistemden kabul veremediğini yazınız.' });
     if (!(await dosyaBelgesi(g.belge, e.dosya_ref))) return y.code(400).send({ hata: 'Islak imzalı taranmış kabul belgesini dosyaya yükleyip seçiniz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE is_emri SET statu = 'Başlangıç Kontrolünde', firma_yaniti = 'Kabul', firma_kabul_zamani = now(), islak_imza_belge_ref = $2, islak_imza_gerekcesi = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.belge, g.gerekce!.trim()]);
+      await isEmriGuncelle(c, { kimlik: id }, { statu: 'Başlangıç Kontrolünde', firma_yaniti: 'Kabul', firma_kabul_zamani: SIMDI, islak_imza_belge_ref: g.belge, islak_imza_gerekcesi: g.gerekce!.trim(), guncelleme_zamani: SIMDI });
       await belgeUret(c, { tur: 'İş Emri', nesne: id, dosya: e.dosya_ref });
       await (await import('./firma.js')).bld01Gonder(c, id, b.webAdresi); // YG-1446
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Kabulü (Islak İmza İstisnası)', nesneTuru: 'İş Emri', nesneKimligi: id, yeni: { gerekce: g.gerekce!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

@@ -26,6 +26,7 @@ import { disGonder } from './bildirim.js';
 import { metinGetir } from './metin.js';
 import { belgeBagiKaydet } from './belge.js';
 import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { isEmriGuncelle } from './firma_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -219,7 +220,7 @@ export async function riskUyariIsle(db: Db, simdi = new Date()): Promise<number>
     await bildir(db, { olay: `firma-risk:${f.kimlik}:${ay}`, kullanicilar: [...await rolu('Firma Yönetimi Müdürü'), ...(f.kayit_rolu === 'Tedarikçi' ? await rolu('Tedarik Yönetimi Müdürü') : [])], /* CEO 25.11.2026: sicil kararı Firma Yönetimi Müdüründe; tedarikçide Tedarik Yönetimi Müdürü de bilgilenir */ baslik: `${f.ticari_unvan} · Firma Riski`, ozet: `Son 90 günde ${f.n} Majör veya Kritik uygunsuzluk.`, oncelik: 'Yüksek' }, simdi); n++;
   }
   for (const e of (await db.query(`SELECT e.kimlik, e.is_emri_no, sum(h.kesinti)::float kes, max(h.olusturma_zamani) son FROM is_emri e JOIN hakedis h ON h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi' WHERE e.guvence_iade_zamani IS NULL GROUP BY 1, 2 HAVING sum(h.kesinti) > 0 AND max(h.olusturma_zamani) <= $1::timestamptz - interval '12 months'`, [simdi])).rows) {
-    await db.query(`UPDATE is_emri SET guvence_iade_zamani = $2 WHERE kimlik = $1`, [e.kimlik, simdi]);
+    await isEmriGuncelle(db, { kimlik: e.kimlik }, { guvence_iade_zamani: simdi });
     await kartAc(db, { tur: 'Güvence Kesintisi İadesi', kategori: 'islem', baslik: `${e.is_emri_no} · Güvence Kesintisi İadesi`, ozet: `${tutar(e.kes)} EUR güvence kesintisi 12 ayını doldurdu; firmaya iade ödemesini planlayınız.`, sahipRol: await rolId(db, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik }); n++;
   }
   return n;
@@ -659,7 +660,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const e = (await b.db.query(`SELECT kurulus_ref, dosya_ref FROM is_emri WHERE kimlik = $1`, [id])).rows[0]; if (!e) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND ((bag_turu = 'İş Emri' AND bag_kimligi = $2) OR (bag_turu = 'Kuruluş' AND bag_kimligi = $3::text) OR (bag_turu = 'Dosya' AND bag_kimligi = $4::text))`, [g.belge, id, e.kurulus_ref, e.dosya_ref])).rowCount) return y.code(400).send({ hata: 'Banka mektubu belgesini yükleyip seçiniz.' });
-    await b.db.query(`UPDATE is_emri SET banka_mektubu_ref = $2 WHERE kimlik = $1`, [id, g.belge]);
+    await isEmriGuncelle(b.db, { kimlik: id }, { banka_mektubu_ref: g.belge });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Banka Mektubu Kaydı', nesneTuru: 'İş Emri', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

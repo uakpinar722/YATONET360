@@ -14,8 +14,10 @@ import { surumCakismasi } from './surum.js';
 import { UUID, maskeTckn } from './yat.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { DOSYA_TABLOSU } from './karar_kontrol.js';
-import { belgeGuncelle, belgeIncelemeYaz } from './belge_arayuz.js';
+import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
 import { hesapOlustur } from './kimlik_arayuz.js';
+import { rolAta } from './erisim_arayuz.js';
+import { tarafGuncelle } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 const AKTIF_STATU = ['Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda'];
@@ -148,11 +150,11 @@ export async function yatSahibiHesabi(c: PoolClient, dosya: string): Promise<str
   if (!h) {
     const ep = t.eposta && !(await c.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1 COLLATE "C")`, [t.eposta])).rowCount ? t.eposta : null;
     h = await hesapOlustur(c, { hesap_turu: 'Müşteri/Kurum', kullanici_grubu: GRUP_YAT, ad_soyad: (t.kisi_adi_soyadi ?? 'Yat Sahibi').trim(), kullanici_adi: tel, e_posta: ep, cep_telefonu: tel, dogrulama_yontemi: 'SMS kodu', tercih_dili: t.yazisma_dili === 'İngilizce' ? 'İngilizce' : 'Türkçe' });
-    await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [h, await rolId(c, 'Müşteri Portal Kullanıcısı')]);
+    await rolAta(c, h, await rolId(c, 'Müşteri Portal Kullanıcısı'));
     await izYaz(c, { eylem: 'Yat Sahibi Hesabı Açıldı (Dosya Açılışı)', nesneTuru: 'Kullanıcı', nesneKimligi: h, sonuc: 'Başarılı' });
   }
   await c.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE kimlik = $1`, [t.kimlik, h]);
-  if (t.taraf_ref) await c.query(`UPDATE taraf SET kullanici_ref = $2 WHERE kimlik = $1 AND kullanici_ref IS NULL`, [t.taraf_ref, h]);
+  if (t.taraf_ref) await tarafGuncelle(c, { kimlik: t.taraf_ref, kullanici_ref: null }, { kullanici_ref: h });
   return h;
 }
 
@@ -1059,7 +1061,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
  */
 export async function atamaKapanisKontrolu(c: Pool | PoolClient, dosya: string, kullanici: string): Promise<{ baglanti: number; indirme: number }> {
   if ((await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [dosya, kullanici])).rowCount) return { baglanti: 0, indirme: 0 };
-  const baglanti = (await c.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum s JOIN belge e ON e.kimlik = s.belge_ref WHERE p.surum_ref = s.kimlik AND e.bag_turu = 'Dosya' AND e.bag_kimligi = $1::text AND p.olusturan_ref = $2 AND p.iptal_zamani IS NULL AND p.son_gecerlilik > now()`, [dosya, kullanici])).rowCount ?? 0;
+  const baglanti = await dosyaPaylasimlariniIptalEt(c, dosya, { olusturan: kullanici, gecerli: true });
   const indirme = Number((await c.query(`SELECT count(DISTINCT d.nesne_kimligi) n FROM denetim_izi d JOIN belge e ON e.kimlik::text = d.nesne_kimligi WHERE d.aktor_ref = $1 AND d.eylem = 'Belge İndirildi' AND e.bag_turu = 'Dosya' AND e.bag_kimligi = $2::text`, [kullanici, dosya])).rows[0].n);
   if (indirme > 0) {
     const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.dosya_no;

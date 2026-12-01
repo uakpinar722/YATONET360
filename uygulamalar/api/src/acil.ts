@@ -22,6 +22,7 @@ const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const ACIL_ALICILAR = ['Operasyon Müdürü', 'Teknik Müdür', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 import { acilEkipBildirimi, omAramaGorevi, tedbirSonrasiGorevler } from './acil_ek.js';
 import { dosyaAlanYaz, dosyaOlustur, dosyaTarafiEkle, ekipAtamasiEkle, sigortaKaydiEkle, statuGecmisiEkle } from './dosya_arayuz.js';
+import { acilFirmaBedeliYaz, acilIsEmriAc, isEmriGuncelle } from './firma_arayuz.js';
 const ACIL_TURLER = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürüklenme veya Bağlama Tehlikesi', 'Kirlilik', 'Diğer'];
 const CAN_CEVRE = ['Can Güvenliği', 'Kirlilik'];
 // YG-245: kurumsal dizüstü bilgisayarda ekran kilidi ve disk şifrelemesi; kişisel hesap ve kişisel bulut yedeği kullanılmaz (beyan).
@@ -428,9 +429,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
 
   async function acKabul(c: PoolClient, a: Record<string, any>, firma: string, kim: string, tahmini: number, simdi: Date) {
     const no = await altNumara(c, a.dosya_no, 'AC');
-    const e = (await c.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, firma_yaniti, firma_kabul_eden_ref, firma_kabul_zamani, yayim_zamani, hazirlayan_ref) VALUES ($1,'AC',$2,$3,$4,$5,'Aktif','Kabul',$6,$7,$7,(SELECT talimat_veren_ref FROM acil_mudahale WHERE dosya_ref = $2)) RETURNING kimlik`,
-      [no, a.dosya_ref, firma, a.konum, `Acil ilk tedbir: ${a.kisa_teknik_tanim}`, kim, simdi])).rows[0];
-    await c.query(`UPDATE is_emri SET acil_beyan_dk = (SELECT acil_yanit_dk FROM kurulus WHERE kimlik = $2) WHERE kimlik = $1`, [e.kimlik, firma]); // YG-802: kabul anındaki beyan
+    const e = { kimlik: await acilIsEmriAc(c, { no, dosya: a.dosya_ref, firma, yer: a.konum, kapsam: `Acil ilk tedbir: ${a.kisa_teknik_tanim}`, kabulEden: kim, zaman: simdi }) }; // YG-802: kabul anındaki beyan
     await acilEkipBildirimi(c, a.dosya_ref, b.webAdresi); // D-046, BLD-54
     const t = await tutarIsle(c, a.dosya_ref, tahmini, simdi);
     return { isEmri: e.kimlik, isEmriNo: no, ...t };
@@ -445,7 +444,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const yeni = durumKilitli ? m.sinir_durumu : h.durum;
     await c.query(`UPDATE acil_mudahale SET tahmini_firma_eur = $2, yansiyan_eur = $3, sinir_durumu = $4 WHERE dosya_ref = $1`, [dosya, firmaEur, h.yansiyan, yeni]);
     // YG-323: AC iş emrinin mali limiti acil tahmini firma tutarıdır; değişiklik limit sürümü olarak izlenir.
-    await c.query(`UPDATE is_emri SET firma_bedeli_eur = $2 WHERE dosya_ref = $1 AND is_emri_turu = 'AC' AND statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti') AND firma_bedeli_eur IS DISTINCT FROM $2`, [dosya, firmaEur]);
+    await acilFirmaBedeliYaz(c, dosya, firmaEur);
     const al = [m.dosya_sorumlusu_ref].filter(Boolean);
     if (h.durum === 'Ön Uyarı' && m.sinir_durumu === 'Sınır Altında') { // TZ-9: BLD-82 Çözüm Ortağına (portal + SMS)
       const hat = await (await import('./acil_ek.js')).destekHatti(c);
@@ -492,7 +491,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE acil_gorev_cagrisi SET durum = 'İptal' WHERE dosya_ref = $1 AND durum = 'Gönderildi'`, [dosya]);
       const no = await altNumara(c, d.dosya_no, 'CA');
       const r = await acKabul(c, { ...d, dosya_ref: dosya }, g.firma!, o.kullanici, Number(g.tahmini ?? 0), new Date());
-      await c.query(`UPDATE is_emri SET firma_kabul_zamani = $2 WHERE kimlik = $1`, [r.isEmri, kabul]);
+      await isEmriGuncelle(c, { kimlik: r.isEmri }, { firma_kabul_zamani: kabul });
       await c.query(`INSERT INTO acil_gorev_cagrisi (cagri_no, dosya_ref, kurulus_ref, durum, son_zaman, yanit_zamani, is_emri_ref, elle_kayit) VALUES ($1,$2,$3,'Kabul',now(),$4,$5,$6)`, [no, dosya, g.firma, kabul, r.isEmri, JSON.stringify({ kanal: g.kanal, kisi: g.kisi, talimat: g.talimat, temasSaati: temas?.toISOString() ?? null, kabulSaati: kabul.toISOString(), giren: o.kullanici })]);
       // YG-1456: firmaya iş emri bağlantısı (BLD-25F, portal + SMS); teyit portal girişindeki kodla yapılır, teyitsiz de iş emri geçerlidir.
       const fk = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [g.firma])).rows.map((x) => x.kullanici_ref as string);
@@ -551,7 +550,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!neden?.trim()) return y.code(400).send({ hata: 'Neden zorunludur.' });
     return islem(async (c) => {
       await dosyaAlanYaz(c, id, { calisma_durduruldu: true });
-      await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = $2 WHERE dosya_ref = $1 AND statu = 'Aktif'`, [id, neden!.trim()]);
+      await isEmriGuncelle(c, { dosya_ref: id, statu: 'Aktif' }, { statu: 'Durduruldu', durdurma_nedeni: neden!.trim() });
       const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
       const al: string[] = [d.dosya_sorumlusu_ref].filter(Boolean); for (const r of EMNIYET_ALICILAR) al.push(...await rolSahipleri(c, await rolId(c, r)));
       await bildir(c, { olay: `is-durdu:${id}:${Date.now()}`, kullanicilar: al, baslik: `Emniyet Olayı · İş Durduruldu: ${d.dosya_no}`, ozet: neden!.trim().slice(0, 200), oncelik: 'Kritik', sms: true, acil: true });
@@ -565,7 +564,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Güvenli koşul doğrulaması zorunludur.' });
     if ((await b.db.query(`SELECT 1 FROM uygunsuzluk u JOIN is_emri e ON e.kimlik = u.is_emri_ref WHERE e.dosya_ref = $1 AND e.statu = 'Durduruldu' AND u.is_durduruldu AND u.statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'İşi durduran uygunsuzluk açıktır; kapanması bekleniyor.' }); // V-123
     await dosyaAlanYaz(b.db, id, { calisma_durduruldu: false });
-    await b.db.query(`UPDATE is_emri SET statu = 'Aktif', durdurma_nedeni = NULL WHERE dosya_ref = $1 AND statu = 'Durduruldu'`, [id]);
+    await isEmriGuncelle(b.db, { dosya_ref: id, statu: 'Durduruldu' }, { statu: 'Aktif', durdurma_nedeni: null });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Yeniden Başlatıldı', nesneTuru: 'Dosya', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

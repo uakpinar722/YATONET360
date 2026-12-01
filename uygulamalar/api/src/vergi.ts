@@ -12,6 +12,7 @@ import { altNumara } from './sure.js';
 import { parasalZincir, parametre, sonMakam } from './teklif.js';
 import { UUID } from './yat.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
+import { tarafGuncelle } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -80,7 +81,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; belge?: string; bitis?: string };
     if (!(await mfmMi(b.db, o.kullanici))) return y.code(403).send({ hata: 'İstisna yazısını Muhasebe ve Finans Müdürü kaydeder.' });
     if (!g.tarafNo?.trim() || !g.bitis || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Taraf no, istisna yazısı ve geçerlilik bitişini girmenizi rica ederiz.' });
-    const r = await b.db.query(`UPDATE taraf SET kdv_istisna_belge_ref = $2, kdv_istisna_bitis = $3 WHERE taraf_no = $1 RETURNING kimlik`, [g.tarafNo.trim(), g.belge, g.bitis]);
+    const r = await tarafGuncelle(b.db, { taraf_no: g.tarafNo.trim() }, { kdv_istisna_belge_ref: g.belge, kdv_istisna_bitis: g.bitis }, ['kimlik']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Bu numarada taraf kaydı bulunamadı.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'KDV İstisna Yazısı', nesneTuru: 'Taraf', nesneKimligi: r.rows[0].kimlik, yeni: { bitis: g.bitis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

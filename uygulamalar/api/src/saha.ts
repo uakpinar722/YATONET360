@@ -19,6 +19,7 @@ import { metinGetir, tutar } from './metin.js';
 import { rolSahipleri } from './makam.js';
 import { SIMDI, dosyaAlanYaz, dosyaOlustur, dosyaTeslimTarihiYaz, dosyaYenidenAcildi, dosyaTaraflariniKopyala, statuGecmisiEkle } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
+import { dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
 
 const ONEM_ONCELIK: Record<string, string> = { Kritik: 'Kritik', Yüksek: 'Yüksek', Orta: 'Normal', Düşük: 'Planlı', Gözlem: 'Planlı' };
 const BAGLAMSIZ = /^(sağ|sol|ön|arka|sancak|iskele|baş|kıç|üst|alt)(\s+taraf(ı|ta)?)?$/i;
@@ -108,7 +109,7 @@ kapanisKaydet('Dosya Kapanışı', async (c, k, karar, yapan) => {
     await bld42(c, t.dosya_ref, t.kapanma_nedeni); // YG-1501
     // YG-1446: teklif onaylanmadığı için kapanan dosyada (son teklif kararı Ret) yat sahibine BLD-09.
     if (t.kapanma_nedeni === 'Müşteri Vazgeçti' && (await c.query(`SELECT karar FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar' ORDER BY karar_zamani DESC NULLS LAST LIMIT 1`, [t.dosya_ref])).rows[0]?.karar === 'Ret') await yatSahibineKapanis(c, t.dosya_ref, 'BLD-09', `bld09:${t.dosya_ref}`);
-    await c.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum s JOIN belge e ON e.kimlik = s.belge_ref WHERE p.surum_ref = s.kimlik AND p.iptal_zamani IS NULL AND e.bag_turu = 'Dosya' AND e.bag_kimligi = $1::text`, [t.dosya_ref]); // YG-416
+    await dosyaPaylasimlariniIptalEt(c, t.dosya_ref); // YG-416
   }
   // YG-086: kanuni sorumluluk bitişi teslim + 24 ay; elle değiştirilmez.
   // YG-086: teslim tarihi teslim kaydından (yoksa teknik kapanış günü); kanuni sorumluluk bitişi teslim + 24 ay, elle değişmez.

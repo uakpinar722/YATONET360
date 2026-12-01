@@ -31,3 +31,24 @@ export async function kurulusTemasKaydet(db: Db, kimlik: string): Promise<void> 
 export async function gozdenGecirmeTarihleriniKur(db: Db): Promise<void> {
   await db.query(`UPDATE kurulus SET sonraki_gozden_gecirme_tarihi = (coalesce(son_statu_karar_zamani, kabul_karar_zamani, olusturma_zamani) + CASE WHEN kayit_asamasi = 'Koşullu Onaylı' THEN interval '3 months' ELSE interval '12 months' END)::date WHERE sonraki_gozden_gecirme_tarihi IS NULL AND kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND ag_statusu = 'Aktif'`);
 }
+
+/** İş emrinin (KN, AC vb.) sahibi firma modülüdür; diğer modüller durdurma, yeniden başlatma, kabul ve alan yazmayı bu işlevlerle yapar. */
+const IS_EMRI_KORUNAN = new Set(['kimlik', 'is_emri_no', 'dosya_ref', 'hazirlayan_ref', 'olusturma_zamani', 'teknik_ret_sayisi']);
+
+export async function isEmriGuncelle(db: Db, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> {
+  const q = guncelleSorgusu('is_emri', kosul, alanlar, { donus, korunan: IS_EMRI_KORUNAN });
+  return db.query(q.sql, q.p);
+}
+
+/** Acil müdahalede firma kabulüyle doğrudan aktif AC iş emri açılır; talimatı veren acil müdahale kaydından gelir, kabul anındaki acil yanıt beyanı yazılır. */
+export async function acilIsEmriAc(db: Db, g: { no: string; dosya: string; firma: string; yer: string | null; kapsam: string; kabulEden: string; zaman: Date }): Promise<string> {
+  const e = (await db.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, firma_yaniti, firma_kabul_eden_ref, firma_kabul_zamani, yayim_zamani, hazirlayan_ref) VALUES ($1,'AC',$2,$3,$4,$5,'Aktif','Kabul',$6,$7,$7,(SELECT talimat_veren_ref FROM acil_mudahale WHERE dosya_ref = $2)) RETURNING kimlik`,
+    [g.no, g.dosya, g.firma, g.yer, g.kapsam, g.kabulEden, g.zaman])).rows[0].kimlik as string;
+  await db.query(`UPDATE is_emri SET acil_beyan_dk = (SELECT acil_yanit_dk FROM kurulus WHERE kimlik = $2) WHERE kimlik = $1`, [e, g.firma]); // YG-802: kabul anındaki beyan
+  return e;
+}
+
+/** Açık AC iş emirlerinin firma bedeli güncellenir (değişmediyse yazılmaz). */
+export async function acilFirmaBedeliYaz(db: Db, dosya: string, eur: number | null): Promise<void> {
+  await db.query(`UPDATE is_emri SET firma_bedeli_eur = $2 WHERE dosya_ref = $1 AND is_emri_turu = 'AC' AND statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti') AND firma_bedeli_eur IS DISTINCT FROM $2`, [dosya, eur]);
+}

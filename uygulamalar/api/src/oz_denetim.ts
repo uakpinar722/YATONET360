@@ -18,6 +18,7 @@ import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { SIMDI, hesapGuncelle, hesapOlustur } from './kimlik_arayuz.js';
+import { rolAtaAdla } from './erisim_arayuz.js';
 
 /**
  * YG-1652: Sistem Öz Denetimi. Her çalışma ayrı ve sentetik bir veritabanı kurar, beş farklı süreçten beş senaryo dener
@@ -137,7 +138,7 @@ async function ortamKur(vt: string): Promise<Ortam & { kapat: () => Promise<void
   const parola = randomBytes(18).toString('base64url') + 'aA1!'; const oz = await parolaOzetle(parola); const K: Record<string, string> = {}; const D = '@ozdenetim.yatonet.local';
   for (const [k, rol] of Object.entries(KADRO)) {
     K[k] = await hesapOlustur(sup, { hesap_turu: 'İç Kullanıcı', kullanici_grubu: 'LGM İç Rolü', ad_soyad: `Öz Denetim ${rol}`, kullanici_adi: k + D, e_posta: k + D, parola_ozeti: oz, dogrulama_yontemi: 'Doğrulama uygulaması (6 haneli kod)' });
-    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [K[k], rol]);
+    await rolAtaAdla(sup, K[k]!, rol);
   }
   await hesapGuncelle(sup, { kimlik: (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`])).rows.map((r) => r.kimlik as string) }, { izin_adimi_zamani: SIMDI });
   await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', 'KVKK-05', 'R00', 'Türkçe', 'Web' FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`]);

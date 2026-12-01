@@ -3,7 +3,7 @@
  * modülün burada ilan ettiği işlevi kullanır. Sözleşme sürümlüdür: işlev imzası değişirse sürüm artar ve eski imza bir sürüm boyunca korunur.
  * test/modul_arayuzu.test.ts her işlevin sahibi modülden gerçekten dışa açıldığını, test/modul_siniri.test.ts dondurulmuş çapraz yazmaların yalnız azalabildiğini denetler.
  */
-export const ARAYUZ_SURUMU = '1.1'; // 1.1: iş kartı seçimli kapatma/güncelleme, dosya ve alt tablo yazma işlevleri, kuruluş, belge, onay talebi, hesap ve oturum yazma işlevleri, süre birleştirme (eklemeli; 1.0 imzaları korunur)
+export const ARAYUZ_SURUMU = '1.1'; // 1.1: iş kartı seçimli kapatma/güncelleme, dosya ve alt tablo yazma işlevleri, kuruluş, belge, onay talebi, hesap, oturum, iş emri, paylaşım, ana kayıt ve rol ataması yazma işlevleri, süre birleştirme (eklemeli; 1.0 imzaları korunur)
 
 export interface ArayuzIslevi { tablo: string; sahibi: string; dosya: string; islevler: string[]; aciklama: string }
 
@@ -19,6 +19,10 @@ export const MODUL_ARAYUZU: ArayuzIslevi[] = [
   { tablo: 'onay_talebi', sahibi: 'onay', dosya: 'onay_arayuz.ts', islevler: ['onayTalebiGuncelle', 'onayAlicisiniDevret'], aciklama: 'Dış onay talebinin durum, alıcı ve dosya bağı; vekile devirde asıl alıcı korunur.' },
   { tablo: 'kullanici_hesabi', sahibi: 'kimlik', dosya: 'kimlik_arayuz.ts', islevler: ['hesapOlustur', 'hesapGuncelle', 'parolaYaz', 'hesapGuvenlikSifirla', 'hesapDurumuYaz', 'hesapImhaEt', 'disHesaplariPasifYap'], aciklama: 'Hesap açma ve alan yazma; parola ve sürüm yalnız parolaYaz ile, kurtarma sıfırlaması, yönetici durum kararı, KVKK imhası ve kullanılmayan dış hesap.' },
   { tablo: 'oturum', sahibi: 'kimlik', dosya: 'kimlik_arayuz.ts', islevler: ['oturumAc', 'oturumlariSonlandir'], aciklama: 'Oturum açma ve kullanıcı veya adres bazında oturumları tanımlı nedenle sonlandırma.' },
+  { tablo: 'is_emri', sahibi: 'firma', dosya: 'firma_arayuz.ts', islevler: ['isEmriGuncelle', 'acilIsEmriAc', 'acilFirmaBedeliYaz'], aciklama: 'İş emri durdurma, yeniden başlatma, kabul ve alan yazma; acil müdahalede AC iş emri ve firma bedeli.' },
+  { tablo: 'paylasim_baglantisi', sahibi: 'belge', dosya: 'belge_arayuz.ts', islevler: ['dosyaPaylasimlariniIptalEt', 'belgePaylasimlariniIptalEt', 'paylasimIptalEt'], aciklama: 'Dosya, belge veya tek bağlantı bazında paylaşım bağlantısı iptali.' },
+  { tablo: 'taraf', sahibi: 'yat', dosya: 'yat_arayuz.ts', islevler: ['tarafGuncelle', 'tarafOlustur', 'dosyaTaraflariniImhaEt'], aciklama: 'Müşteri ana kaydı açma, alan yazma ve KVKK imhası.' },
+  { tablo: 'rol_atamasi', sahibi: 'erisim', dosya: 'erisim_arayuz.ts', islevler: ['rolAta', 'rolAtaAdla', 'rolAtamasiGuncelle', 'kilitRolAta', 'rolAtamasiOnayla'], aciklama: 'Rol atama, kapatma, askıya alma, süre uzatma ve kilit rol ataması (görev ayrılığıyla onay).' },
   { tablo: 'dosya_sure', sahibi: 'sure', dosya: 'sure.ts', islevler: ['sureBaslat', 'sureKur', 'sureBitir', 'sureleriBirlestir'], aciklama: 'Dosya süre sayaçları; birleştirmede ana dosyaya taşıma.' },
   { tablo: 'denetim_izi', sahibi: 'denetim', dosya: 'denetim.ts', islevler: ['izYaz'], aciklama: 'Değiştirilemez işlem izi.' },
   { tablo: 'bildirim', sahibi: 'bildirim', dosya: 'bildirim.ts', islevler: ['bildir', 'birKez', 'disGonder', 'bildirimGizle', 'tumBildirimOkundu', 'eskiBildirimSil'], aciklama: 'Sistem bildirimi, tek seferlik olay anahtarı, dış ileti (SMS, e-posta), okuma, gizleme ve saklama süresi sonunda silme.' },

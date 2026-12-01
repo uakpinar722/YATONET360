@@ -6,6 +6,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
 import { parolaKuraliHatasi, parolaOzetle } from './parola.js';
 import { SIMDI, hesapGuncelle, hesapOlustur, oturumAc, parolaYaz } from './kimlik_arayuz.js';
+import { rolAtaAdla } from './erisim_arayuz.js';
 
 const DAVET_GUN = 7; // G2-1
 const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları'];
@@ -33,7 +34,7 @@ export async function davetOlustur(db: { query: Baglam['db']['query'] }, d: Dave
   const yontem = d.yontem ?? 'Doğrulama uygulaması (6 haneli kod)';
   const kimlik = await hesapOlustur(db, { hesap_turu: d.grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Müşteri/Kurum', kullanici_grubu: d.grup, ad_soyad: d.adSoyad, kullanici_adi: d.eposta, e_posta: d.eposta, cep_telefonu: d.telefon ?? null, dogrulama_yontemi: yontem });
   // YG-1003: İK işe giriş kaydından açılan iç hesapta görev rolü Erişim Talebi onayıyla atanır (unvan rolü kendiliğinden doğurmaz).
-  if (!d.rolsuz) { const r = await db.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [kimlik, d.rol]); if (!r.rowCount) throw new Error(`Rol bulunamadı: ${d.rol}`); }
+  if (!d.rolsuz) { if (!(await rolAtaAdla(db, kimlik, d.rol))) throw new Error(`Rol bulunamadı: ${d.rol}`); }
   await db.query(`INSERT INTO davet (kullanici_ref, belirtec_ozeti, son_gecerlilik, olusturan) VALUES ($1,$2, now() + make_interval(days => $3), $4)`, [kimlik, ozet(belirtec), DAVET_GUN, d.olusturan ?? null]);
   return { kimlik, belirtec };
 }

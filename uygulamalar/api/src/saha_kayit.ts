@@ -9,7 +9,7 @@ import { kartAc, kartlariKapat } from './is_motoru.js';
 import { performansOlayIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
-import { gozdenGecirmeTarihleriniKur } from './firma_arayuz.js';
+import { gozdenGecirmeTarihleriniKur, SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 
 const KABUL = ['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret'];
 const SAPMA_TUR = ['Kapsam', 'Yöntem', 'Süre', 'Maliyet', 'Kalite', 'Güvenlik', 'Belge'];
@@ -244,7 +244,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const r = (await c.query(`INSERT INTO sapma_kaydi (is_emri_ref, dosya_ref, tur, aciklama, karar, firma_kaynakli, isg_ihlali, onaysiz_ek_is, giren_ref, hedef_tarih, sorumlu_ref, ek_test_ref, zarf_genisledi, bulgu_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING kimlik`, [e.kimlik, e.dosya_ref, g.tur, g.aciklama.trim(), g.karar, g.firmaKaynakli !== false, Boolean(g.isgIhlali), Boolean(g.onaysizEkIs), o.kullanici, g.hedef || null, (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].r, g.ekTest ?? null, Boolean(g.zarfGenisledi), g.zarfGenisledi ? g.bulgu : null])).rows[0];
-      if (g.karar === 'İşi Durdur' && e.statu === 'Aktif') { await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, g.aciklama.trim()]); await isDurduBildir(c, e, g.aciklama.trim(), g.tur === 'Güvenlik' || Boolean(g.isgIhlali), await rolVar(o.kullanici, ['Kalite Uzmanı (Kalite Kontrolör)'])); if (g.bulgu) await ekBulguBildir(c, e.dosya_ref, e.kimlik); }
+      if (g.karar === 'İşi Durdur' && e.statu === 'Aktif') { await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: g.aciklama.trim(), guncelleme_zamani: SIMDI }); await isDurduBildir(c, e, g.aciklama.trim(), g.tur === 'Güvenlik' || Boolean(g.isgIhlali), await rolVar(o.kullanici, ['Kalite Uzmanı (Kalite Kontrolör)'])); if (g.bulgu) await ekBulguBildir(c, e.dosya_ref, e.kimlik); }
       const ds = (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].r;
       if (ds) await kartAc(c, { tur: 'Sapma Kaydı', kategori: 'gorev', baslik: `${e.is_emri_no} · ${g.tur} Sapması · ${g.karar}`, ozet: g.aciklama.trim().slice(0, 200), oncelik: g.karar === 'İşi Durdur' || g.isgIhlali ? 'Yüksek' : 'Normal', sahipKullanici: ds, sonZaman: g.hedef ? new Date(`${g.hedef}T18:00:00+03:00`) : undefined, nesneTuru: 'Sapma', nesneKimligi: r.kimlik });
       if (g.zarfGenisledi) { const oy = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Yöneticisi' AND bitis_zamani IS NULL LIMIT 1`, [e.dosya_ref])).rows[0]?.kullanici_ref ?? ds; if (oy) await kartAc(c, { tur: 'Ek İş İş Emri Gerekli', kategori: 'gorev', baslik: `${e.is_emri_no} · Onarım Zarfı Genişledi`, ozet: g.aciklama.trim().slice(0, 200), oncelik: 'Yüksek', sahipKullanici: oy, nesneTuru: 'Sapma', nesneKimligi: r.kimlik }); }
@@ -282,7 +282,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE is_emri SET statu = 'Aktif', durdurma_nedeni = NULL, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik]);
+      await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Aktif', durdurma_nedeni: null, guncelleme_zamani: SIMDI });
       const kisiler = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
       const ekip = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi')`, [e.dosya_ref])).rows.map((r) => r.kullanici_ref as string);
       await bildir(c, { olay: `is-emri-basladi:${e.kimlik}:${Date.now()}`, kullanicilar: [...new Set([...kisiler, ...ekip])], baslik: `İş Yeniden Başlatıldı: ${e.is_emri_no}`, oncelik: 'Yüksek', eposta: true, acil: true });
@@ -340,7 +340,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = await lgmIsi((i.params as { id: string }).id, o.kullanici); const { deger } = (i.body ?? {}) as { deger?: boolean };
     if (!e) return yok(y);
     if (!(await rolVar(o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici']))) return y.code(403).send({ hata: 'İşareti Teknik Uzman veya Teknik Yönetici koyar.' });
-    await b.db.query(`UPDATE is_emri SET teshisi_belirsiz = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, Boolean(deger)]);
+    await isEmriGuncelle(b.db, { kimlik: e.kimlik }, { teshisi_belirsiz: Boolean(deger), guncelleme_zamani: SIMDI });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teşhisi Belirsiz İşareti', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { deger: Boolean(deger) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     await performansOlayIsle(b.db, e.kimlik, 'Teşhisi belirsiz işareti');
     return { teshisiBelirsiz: Boolean(deger) };

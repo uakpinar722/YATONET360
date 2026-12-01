@@ -15,6 +15,7 @@ import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Firma Yönetimi Müdürü'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -181,7 +182,7 @@ export async function muadilEngeli(db: Db, dosya: string, orijinal: string, muad
 
 /** YG-312, YG-416: kapanışta paylaşım bağlantıları, konum gönderimi ve bekleyen tesis talepleri kapanır; bekleyen malzeme ve süren yükümlülük göreve dönüşür. */
 export async function dosyaKapanisIsleri(c: Db, dosya: string) {
-  await c.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum s JOIN belge b ON b.kimlik = s.belge_ref WHERE p.surum_ref = s.kimlik AND b.bag_turu = 'Dosya' AND b.bag_kimligi = $1 AND p.iptal_zamani IS NULL`, [dosya]);
+  await dosyaPaylasimlariniIptalEt(c, dosya);
   await c.query(`UPDATE acil_konum a SET aktif = false, durduran = 'Dosya Kapanışı', durma_zamani = now() FROM dosya d WHERE d.kimlik = $1 AND d.talep_ref = a.talep_ref AND a.aktif`, [dosya]);
   await ekipAtamasiGuncelle(c, { dosya_ref: dosya, rol: 'Saha Sorumlusu', bitis_zamani: null }, { bitis_zamani: SIMDI });
   await c.query(`UPDATE tesis_talebi SET durum = 'Geri Çekildi' WHERE dosya_ref = $1 AND durum = 'Yanıt Bekliyor'`, [dosya]); // YG-416: tesiste bekleyen saha/çalışma izni talebi kapanır

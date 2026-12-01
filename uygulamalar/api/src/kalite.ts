@@ -14,6 +14,7 @@ import { UUID } from './yat.js';
 import { gunAy } from './metin.js';
 import { pdfUret, type Bolum } from './pdf.js';
 import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { isEmriGuncelle } from './firma_arayuz.js';
 
 type Db = Pool | PoolClient;
 const KK = 'Kalite Uzmanı (Kalite Kontrolör)';
@@ -234,7 +235,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       // YG-801: kapanmış iş emrine (veya dosyadaki sorumlu firmaya) açılan uygunsuzluk firmanın performans puanını hemen günceller.
       { const sf = e?.kurulus_ref ?? null; const { performansOlayIsle } = await import('./karne.js');
         for (const x of (await c.query(`SELECT is_emri_ref FROM performans_olay_kaydi WHERE ($1::uuid IS NOT NULL AND is_emri_ref = $1) OR ($2::uuid IS NOT NULL AND dosya_ref = $3 AND kurulus_ref = $2)`, [e?.kimlik ?? null, sf, id])).rows) await performansOlayIsle(c, x.is_emri_ref, `Uygunsuzluk ${no}`); }
-      if (dur && e && ['Aktif', 'Başlangıç Kontrolünde'].includes(e.statu)) await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, `Uygunsuzluk ${no}`]);
+      if (dur && e && ['Aktif', 'Başlangıç Kontrolünde'].includes(e.statu)) await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${no}`, guncelleme_zamani: SIMDI });
       // YG-528: Dosya Sorumlusu ve dosyanın Teknik Uzmanları (Kalite Uzmanı da); Kritik veya Emniyet işaretliyse Kalite Müdürü ve Teknik Müdür. Sistem içi + e-posta, Kritikte SMS.
       const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [id])).rows.map((x) => x.kullanici_ref as string);
       const alici = [d.dosya_sorumlusu_ref, ...tu, ...await rolSahipleri(c, await rolId(c, KK)), ...(dur ? [...await rolSahipleri(c, await rolId(c, KM)), ...await rolSahipleri(c, await rolId(c, 'Teknik Müdür'))] : [])].filter(Boolean);
@@ -326,7 +327,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = 'Uygun', kapanis_kaniti_ref = $2, kapanis_yetkilisi_ref = $3, statu = 'Kapalı', kapanis_zamani = now(), kapanis_vekaleten = $4 WHERE kimlik = $1`, [n.kimlik, g.kanit, o.kullanici, yt.vekaleten]);
       if (yt.vekaleten) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâleten Uygunsuzluk Kapanışı', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { bagimsizlikTeyidi: true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id }); // YG-1688
       // YG-262: emniyet işaretli uygunsuzlukla duran işi yalnız Teknik Müdür yeniden başlatır.
-      if (n.is_durduruldu && n.is_emri_ref && !n.emniyet_isareti) await c.query(`UPDATE is_emri SET statu = 'Aktif', durdurma_nedeni = NULL, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Durduruldu' AND durdurma_nedeni = $2`, [n.is_emri_ref, `Uygunsuzluk ${n.uygunsuzluk_no}`]);
+      if (n.is_durduruldu && n.is_emri_ref && !n.emniyet_isareti) await isEmriGuncelle(c, { kimlik: n.is_emri_ref, statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${n.uygunsuzluk_no}` }, { statu: 'Aktif', durdurma_nedeni: null, guncelleme_zamani: SIMDI });
       return { statu: 'Kapalı' };
     });
   });
@@ -624,7 +625,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       // YG-289: onaylı plandaki açık veya koşullu gereklilik satırları koşul bitişine hedefli eksik iş olarak taşınır.
       for (const m of (await c.query(`SELECT g.km_no, g.gereklilik, g.durum FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum IN ('Açık', 'Koşullu')`, [e.dosya_ref])).rows)
         await c.query(`INSERT INTO acik_is_kalemi (kabul_ref, is_emri_ref, tanim, etki, hedef_tarih, bedel_eur) VALUES ($1,$2,$3,$4,$5,0)`, [r.kimlik, id, `${m.km_no ?? 'KM'} · ${m.gereklilik}`, `Gereklilik ${m.durum.toLocaleLowerCase('tr-TR')}; doğrulama kanıtı bekleniyor`, g.bitis]);
-      await c.query(`UPDATE is_emri SET teknik_kabul_sonucu = 'Koşullu Kabul', teknik_kabul_eden_ref = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
+      await isEmriGuncelle(c, { kimlik: id }, { teknik_kabul_sonucu: 'Koşullu Kabul', teknik_kabul_eden_ref: o.kullanici, guncelleme_zamani: SIMDI });
       return { kimlik: r.kimlik };
     });
   });
@@ -708,7 +709,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1`, [id])).rows[0];
     if (!e || !(await erisim(e.dosya_ref, o.kullanici))) return yok(y);
-    await b.db.query(`UPDATE is_emri SET calisma_izni_gerekli = $2 WHERE kimlik = $1`, [id, gerekli !== false]);
+    await isEmriGuncelle(b.db, { kimlik: id }, { calisma_izni_gerekli: gerekli !== false });
     return { tamam: true };
   });
   s.post('/firma-portal/is-emri/:id/calisma-izni', oturumlu, async (i, y) => {

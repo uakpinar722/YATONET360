@@ -3,6 +3,8 @@
  * başka modül bunu doğrudan kullanamaz (test/modul_siniri.test.ts denetler). Alan adları kod içinden gelir; yine de biçim ve korunan alan denetlenir.
  */
 export const SIMDI = Symbol('simdi');
+/** BUGUN değeri sunucu tarihini (current_date) yazar. */
+export const BUGUN = Symbol('bugun');
 /** koru(v): değer boşsa mevcut alan korunur (coalesce). */
 export class Koru { constructor(readonly deger: unknown) {} }
 export const koru = (v: unknown) => new Koru(v);
@@ -19,6 +21,7 @@ function setParcasi(alanlar: Alanlar, p: unknown[], korunan: ReadonlySet<string>
   for (const [a, v] of Object.entries(alanlar)) {
     const ad = alanAdi(a, korunan);
     if (v === SIMDI) set.push(`${ad} = now()`);
+    else if (v === BUGUN) set.push(`${ad} = current_date`);
     else if (v instanceof Koru) { p.push(v.deger); set.push(`${ad} = coalesce($${p.length}, ${ad})`); }
     else { p.push(v); set.push(`${ad} = $${p.length}`); }
   }

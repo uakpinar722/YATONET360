@@ -14,6 +14,7 @@ import { sigortayaHazirla } from './sigorta_gonderim.js';
 import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
+import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -240,7 +241,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; sonuc?: string };
     if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Tarama sonucunu Hukuk ve Uyum Direktörü girer.' });
     if (!g.tarafNo?.trim() || !['Temiz', 'İnceleme', 'Ret'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Taraf no ve sonucu girmenizi rica ederiz.' });
-    const r = await b.db.query(`UPDATE taraf SET tarama_sonucu = $2, tarama_tarihi = current_date WHERE taraf_no = $1 RETURNING kimlik, unvan_ad_soyad`, [g.tarafNo.trim(), g.sonuc]);
+    const r = await tarafGuncelle(b.db, { taraf_no: g.tarafNo.trim() }, { tarama_sonucu: g.sonuc, tarama_tarihi: BUGUN }, ['kimlik', 'unvan_ad_soyad']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Bu numarada taraf kaydı bulunamadı.' });
     if (g.sonuc !== 'Temiz') await bildir(b.db, { olay: `tarama:${r.rows[0].kimlik}:${g.sonuc}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, TID)), baslik: `${r.rows[0].unvan_ad_soyad} · Yaptırım Taraması: ${g.sonuc}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yaptırım Taraması', nesneTuru: 'Taraf', nesneKimligi: r.rows[0].kimlik, yeni: { sonuc: g.sonuc }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -250,7 +251,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; olay?: string };
     if (!(await rolVar(o.kullanici, [HUD, MFM, TID]))) return y.code(403).send({ hata: 'Risk olayını Hukuk ve Uyum Direktörü, Ticari İşler Direktörü veya Muhasebe ve Finans Müdürü işaretler.' });
     if (!g.tarafNo?.trim() || !['İflas', 'Konkordato', 'Tasfiye'].includes(g.olay ?? '')) return y.code(400).send({ hata: 'Taraf no ve risk olayını (İflas, Konkordato, Tasfiye) girmenizi rica ederiz.' }); // YG-105
-    const r = await b.db.query(`UPDATE taraf SET risk_olayi = $2 WHERE taraf_no = $1 RETURNING kimlik, unvan_ad_soyad`, [g.tarafNo.trim(), g.olay]);
+    const r = await tarafGuncelle(b.db, { taraf_no: g.tarafNo.trim() }, { risk_olayi: g.olay }, ['kimlik', 'unvan_ad_soyad']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Bu numarada taraf kaydı bulunamadı.' });
     await bildir(b.db, { olay: `risk:${r.rows[0].kimlik}:${g.olay}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, HUD)), baslik: `${r.rows[0].unvan_ad_soyad} · Risk Olayı: ${g.olay}`, oncelik: 'Yüksek' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Risk Olayı', nesneTuru: 'Taraf', nesneKimligi: r.rows[0].kimlik, yeni: { olay: g.olay }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

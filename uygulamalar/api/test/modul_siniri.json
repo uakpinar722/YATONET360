@@ -114,15 +114,6 @@
   "ic",
   "yonetim"
  ],
- "is_emri": [
-  "acil",
-  "firma",
-  "islak",
-  "kalite",
-  "proses",
-  "saha",
-  "ticari"
- ],
  "is_karti_adim": [
   "is",
   "onay"
@@ -210,15 +201,6 @@
   "kalan",
   "teklif"
  ],
- "paylasim_baglantisi": [
-  "arsiv",
-  "belge",
-  "dosya",
-  "firma",
-  "kvkk",
-  "saha",
-  "yetki"
- ],
  "personel_karti": [
   "hesap",
   "ik",
@@ -241,15 +223,6 @@
  "proses_siniri": [
   "proses",
   "yontem"
- ],
- "rol_atamasi": [
-  "dosya",
-  "erisim",
-  "hesap",
-  "ilk",
-  "kilit",
-  "oz",
-  "portal"
  ],
  "rol_izni": [
   "sahiplik",
@@ -295,15 +268,6 @@
  "talimat_kaydi": [
   "dosya",
   "sigorta"
- ],
- "taraf": [
-  "alacak",
-  "dosya",
-  "ihbar",
-  "kvkk",
-  "portal",
-  "vergi",
-  "yat"
  ],
  "tedarik_siparisi": [
   "islak",

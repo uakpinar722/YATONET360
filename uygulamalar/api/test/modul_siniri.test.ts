@@ -44,7 +44,15 @@ describe('modül sınırı (YG-1143)', () => {
     expect(ARAYUZ_SURUMU).toMatch(/^\d+\.\d+$/);
     for (const a of MODUL_ARAYUZU) { const k = readFileSync(join(KAYNAK, a.dosya), 'utf8'); for (const f of a.islevler) expect(k, `${a.dosya} ${f}`).toMatch(new RegExp(`export (async )?function ${f}\\b`)); }
     // YAP-1: iş kartı (65 → 38 → 0 yabancı modül), dosya ve dosya alt tabloları artık yalnız sahibi modülden yazılır.
-    for (const t of ['is_karti', 'dosya', 'dosya_tarafi', 'dosya_ekibi_atamasi', 'dosya_statu_gecmisi', 'dosya_sigorta_kaydi', 'dosya_sure', 'kurulus', 'belge', 'belge_surum', 'onay_talebi', 'kullanici_hesabi', 'oturum']) expect(donukSayisi()[t], t).toBeUndefined();
-    expect(Object.values(donukSayisi()).flat().length).toBeLessThanOrEqual(223);
+    for (const t of ['is_karti', 'dosya', 'dosya_tarafi', 'dosya_ekibi_atamasi', 'dosya_statu_gecmisi', 'dosya_sigorta_kaydi', 'dosya_sure', 'kurulus', 'belge', 'belge_surum', 'onay_talebi', 'kullanici_hesabi', 'oturum', 'is_emri', 'paylasim_baglantisi', 'taraf', 'rol_atamasi']) expect(donukSayisi()[t], t).toBeUndefined();
+    expect(Object.values(donukSayisi()).flat().length).toBeLessThanOrEqual(195);
+  });
+});
+
+describe('TT-1b: test veri tabanı temizliği', () => {
+  it('yalnız yatonet360_test ile başlayan veri tabanları kaldırılır; geliştirme veri tabanı ve postgres korunur', async () => {
+    const { TEST_VT } = await import('./vt_temizlik.js');
+    for (const ad of ['yatonet360_test', 'yatonet360_test51y', 'yatonet360_test121oz', 'yatonet360_test_goc_sozlesmesi']) expect(TEST_VT.test(ad), ad).toBe(true);
+    for (const ad of ['yatonet360', 'postgres', 'template1', 'yatonet360_canli', 'yatonet360_test; DROP']) expect(TEST_VT.test(ad), ad).toBe(false);
   });
 });

@@ -37,3 +37,21 @@ export async function belgeHassasIsaretle(db: Db, kimlik: string, neden: string)
 export async function belgeleriImhaEt(db: Db, tek: boolean, bag: string | null, id: string): Promise<{ kimlik: string }[]> {
   return (await db.query(tek ? `UPDATE belge SET imha_zamani = now() WHERE $1::text IS NOT NULL AND kimlik = $2::uuid AND imha_zamani IS NULL RETURNING kimlik` : `UPDATE belge SET imha_zamani = now() WHERE bag_turu = $1 AND bag_kimligi = $2 AND imha_zamani IS NULL AND (saklama_grubu IS NULL OR saklama_grubu NOT IN ('MAL-10', 'SOZ-10', 'TIC-10')) RETURNING kimlik`, [bag, id])).rows;
 }
+
+/** Paylaşım bağlantılarının sahibi belge modülüdür. Dosyanın belgelerine verilmiş açık bağlantılar iptal edilir; olusturan verilirse yalnız onun, gecerli ise yalnız süresi dolmamışlar. İptal sayısı döner. */
+export async function dosyaPaylasimlariniIptalEt(db: Db, dosya: string, s: { olusturan?: string; gecerli?: boolean } = {}): Promise<number> {
+  const p: unknown[] = [dosya]; let ek = '';
+  if (s.olusturan !== undefined) { p.push(s.olusturan); ek += ` AND p.olusturan_ref = $${p.length}`; }
+  if (s.gecerli) ek += ' AND p.son_gecerlilik > now()';
+  return (await db.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum s JOIN belge e ON e.kimlik = s.belge_ref WHERE p.surum_ref = s.kimlik AND p.iptal_zamani IS NULL AND e.bag_turu = 'Dosya' AND e.bag_kimligi = $1::text${ek}`, p)).rowCount ?? 0;
+}
+
+/** Belgenin tüm sürümlerine verilmiş açık bağlantılar iptal edilir (imha). */
+export async function belgePaylasimlariniIptalEt(db: Db, belge: string): Promise<void> {
+  await db.query(`UPDATE paylasim_baglantisi p SET iptal_zamani = now() FROM belge_surum u WHERE u.belge_ref = $1 AND p.surum_ref = u.kimlik AND p.iptal_zamani IS NULL`, [belge]);
+}
+
+/** Tek paylaşım bağlantısı iptal edilir. */
+export async function paylasimIptalEt(db: Db, kimlik: string): Promise<void> {
+  await db.query(`UPDATE paylasim_baglantisi SET iptal_zamani = now() WHERE kimlik = $1`, [kimlik]);
+}

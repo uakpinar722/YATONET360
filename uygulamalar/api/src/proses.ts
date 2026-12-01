@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isDurduBildir } from './saha_kayit.js';
 import { UUID } from './yat.js';
+import { SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 
 export const PROSES: Record<string, string> = { 'Kompozit Laminasyon ve Kür': 'FR-ONR-005', 'Yapıştırma, Sızdırmazlık ve Dolgu': 'FR-ONR-006' };
 const TU = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']; const KART = 'Proses Sınır Dışı Değer';
@@ -100,7 +101,7 @@ export function prosesYollari(s: FastifyInstance, b: Baglam) {
       if (g.karar === 'Durdur') {
         const e = (await c.query(`SELECT kimlik, is_emri_no, dosya_ref, statu FROM is_emri WHERE kimlik = $1 FOR UPDATE`, [t.is_emri_ref])).rows[0];
         const neden = `Proses sınır dışı (${t.kayit_no}, Seans ${t.seans_no}): ${g.gerekce.trim()}`;
-        if (e.statu === 'Aktif') { await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, neden]); await isDurduBildir(c, e, neden, false); }
+        if (e.statu === 'Aktif') { await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: neden, guncelleme_zamani: SIMDI }); await isDurduBildir(c, e, neden, false); }
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Proses Sınır Dışı Kararı', nesneTuru: 'Proses Seansı', nesneKimligi: t.kimlik, yeni: { karar: g.karar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

@@ -10,6 +10,7 @@ import { rolSahipleri } from './makam.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { rolAtamasiGuncelle } from './erisim_arayuz.js';
 
 type Db = Pool | PoolClient;
 const BTM = 'Bilgi İşlem Müdürü'; const BIMY = 'Bilgi İşlem Müdür Yardımcısı'; const PAKET = 'Erişim İnceleme Paketi'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const KART = 'Erişim İncelemesi';
@@ -43,9 +44,9 @@ export async function erisimIncelemeAc(db: Pool, simdi = new Date()): Promise<vo
 }
 
 async function kararUygula(c: Db, k: { atama_ref: string; kullanici_ref: string }, karar: string, yeniBitis: string | null) {
-  if (karar === 'Süre Uzat') await c.query(`UPDATE rol_atamasi SET bitis_tarihi = $2 WHERE kimlik = $1`, [k.atama_ref, yeniBitis]);
+  if (karar === 'Süre Uzat') await rolAtamasiGuncelle(c, { kimlik: k.atama_ref }, { bitis_tarihi: yeniBitis });
   if (karar === 'Askıya Al' || karar === 'Kapat') {
-    await c.query(`UPDATE rol_atamasi SET atama_durumu = $2 WHERE kimlik = $1`, [k.atama_ref, karar === 'Kapat' ? 'Kapalı' : 'Askıda']);
+    await rolAtamasiGuncelle(c, { kimlik: k.atama_ref }, { atama_durumu: karar === 'Kapat' ? 'Kapalı' : 'Askıda' });
     await oturumlariSonlandir(c, { kullanici: k.kullanici_ref }, 'Yetki değişikliği'); // YG-1048
     await kaldirmaDogrula(c, k.atama_ref);
   }
