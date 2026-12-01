@@ -6,6 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, icDenetimOrneklemiKayitGuncelle } from './yonetim_arayuz.js';
 
 const ID = 'İç Denetçi'; const IDM = 'İç Denetim Müdürü';
 export const KANIT_TURLERI = ['Belge', 'Kayıt', 'Gözlem', 'Ölçüm', 'Yetkili Görüşme']; // Cilt II §8.12
@@ -76,7 +77,7 @@ export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
     const x = (await b.db.query(`SELECT 1 FROM ic_denetim_orneklemi WHERE donem = $1 AND dosya_ref = $2 AND denetci_ref = $3 AND inceleme_sonucu IS NULL`, [donem, dosya, o.kullanici])).rowCount; if (!x) return yok(y);
     if (!['Uygun', 'Bulgulu'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'İnceleme sonucunu seçiniz.' });
     if (g.sonuc === 'Bulgulu' && (!BULGU_SINIF.includes(g.sinif ?? '') || !g.kanit?.trim() || !g.sorumlu?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef ?? ''))) return y.code(400).send({ hata: 'Bulguda sınıf, kanıt, sorumlu ve hedef tarih zorunludur.' });
-    await b.db.query(`UPDATE ic_denetim_orneklemi SET inceleme_sonucu = $3, bulgu_sinif = $4, bulgu_kanit = $5, bulgu_sorumlu = $6, bulgu_hedef = $7, inceleme_zamani = now() WHERE donem = $1 AND dosya_ref = $2`, [donem, dosya, g.sonuc, g.sonuc === 'Bulgulu' ? g.sinif : null, g.kanit?.trim() || null, g.sorumlu?.trim() || null, g.sonuc === 'Bulgulu' ? g.hedef : null]);
+    await icDenetimOrneklemiKayitGuncelle(b.db, { donem: esit(donem), dosya_ref: esit(dosya) }, { inceleme_sonucu: g.sonuc, bulgu_sinif: g.sonuc === 'Bulgulu' ? g.sinif : null, bulgu_kanit: g.kanit?.trim() || null, bulgu_sorumlu: g.sorumlu?.trim() || null, bulgu_hedef: g.sonuc === 'Bulgulu' ? g.hedef : null, inceleme_zamani: SIMDI });
     await kartlariKapat(b.db, { tur: 'Örneklem Denetimi', nesne: dosya, durum: ['Bekliyor'], sahipKullanici: o.kullanici });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Örneklem İncelemesi', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { sonuc: g.sonuc, sinif: g.sinif ?? null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

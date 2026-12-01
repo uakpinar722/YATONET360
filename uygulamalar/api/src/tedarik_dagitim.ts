@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, formKaydiKayitGuncelle } from './genel_arayuz.js';
 
 type Db = Pool | PoolClient;
 const TY = 'Tedarik Yöneticisi'; const TS = 'Tedarik Sorumlusu';
@@ -132,7 +133,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     const kapat = () => kartKapat(b.db, 'Talep Dağıtımı', id);
     if (g.iadeGerekcesi !== undefined) {
       if (!g.iadeGerekcesi.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazınız.' });
-      await b.db.query(`UPDATE form_kaydi SET durum = 'Açık', iade_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.iadeGerekcesi.trim()]);
+      await formKaydiKayitGuncelle(b.db, { kimlik: esit(id) }, { durum: 'Açık', iade_nedeni: g.iadeGerekcesi.trim(), guncelleme_zamani: SIMDI });
       await kapat();
       await bildir(b.db, { olay: `mlz-iade:${id}:${Date.now()}`, kullanicilar: [f.hazirlayan_ref], baslik: `${f.kayit_no} · Malzeme Talebi İade Edildi`, ozet: g.iadeGerekcesi.trim() });
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Malzeme Talebi İade', nesneTuru: 'Form Kaydı', nesneKimligi: id, gerekce: g.iadeGerekcesi.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

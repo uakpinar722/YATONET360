@@ -38,7 +38,7 @@ export function GostergelerButce() {
       <Satir et="Ticari Kayıp (Müşteri Reddi veya Süre Dolumu)" deger={`${v.ticariKayip.adet} teklif · ${eur(v.ticariKayip.tutarEur)}`} />
       <Satir et="Ücret Bandı Toplantısı" deger={`${v.ucretBandi.durum}${v.ucretBandi.sonGozdenGecirme ? ` · Son gözden geçirme ${new Date(v.ucretBandi.sonGozdenGecirme).toLocaleDateString('tr-TR')}` : ''}`} />
       <div className="bolum">Bütçe · {v.butce.yil}{v.butce.durum ? ` · ${v.butce.durum}` : ''}</div>
-      {v.butce.satir.length === 0 ? <Bos m="Bu yıl için bütçe kaydı bulunmamaktadır." /> : <div className="tablo"><table className="kartli"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Oran</th></tr></thead>
+      {v.butce.satir.length === 0 ? <Bos m="Bu yıl için bütçe kaydı bulunmamaktadır." adim="Yılın bütçesi onaylandığında burada görünür." /> : <div className="tablo"><table className="kartli"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Oran</th></tr></thead>
         <tbody>{v.butce.satir.map((x) => <tr key={x.birim} className={x.asim ? 'hata' : undefined}><td data-ad="Birim">{x.birim}{x.asim ? ' · %10 Aşım' : ''}</td><td data-ad="Yıllık Bütçe">{eur(x.butce)}</td><td data-ad="Dönem Bütçesi">{eur(x.donemButcesi)}</td><td data-ad="Gerçekleşen">{eur(x.gerceklesen)}</td><td data-ad="Oran">{yuzde(x.oran)}</td></tr>)}</tbody></table></div>}
       <Satir et="Toplam" deger={`Bütçe ${eur(v.butce.toplam.butce)} · Gerçekleşen ${eur(v.butce.toplam.gerceklesen)} · Faturalanan gelir ${eur(v.butce.gelir)}`} />
       <div className="bolum">Sigorta Tahsilatı ve Mutabakat</div>
@@ -61,7 +61,7 @@ export function TahsilatKapanis() {
     <div className="bolum">Mali Kapanış Bekleyen Dosyalar</div>
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>
-      {v.bekleyen.length === 0 ? <Bos m="Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır." /> : v.bekleyen.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.durum === 'Uyarı' ? ' hata' : ''}`}>
+      {v.bekleyen.length === 0 ? <Bos m="Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır." adim="Teknik kapanışı yapılan dosya mali kapanışınız için burada görünür." /> : v.bekleyen.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.durum === 'Uyarı' ? ' hata' : ''}`}>
         <div className="ust2"><b>{x.dosyaNo}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
         <div className="not">Teknik kapanıştan bu yana · Hedef {v.hedef}, uyarı {v.uyari} iş günü</div></div>)}
       <div className="bolum">Dönemde Kapanan</div>

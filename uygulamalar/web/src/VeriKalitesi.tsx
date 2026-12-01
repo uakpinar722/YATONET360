@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { tarih } from './bicim';
 import { istek } from './api';
 
@@ -20,7 +21,7 @@ export function VeriKalitesi() {
       {v.yonetir && <div className="tam"><label htmlFor={`vk-e-${k.kod}`}>Eşik</label><input id={`vk-e-${k.kod}`} type="number" value={g[`e${k.kod}`] ?? ''} onChange={(e) => setG({ ...g, [`e${k.kod}`]: e.target.value })} /><label htmlFor={`vk-i-${k.kod}`}>İstisna</label><input id={`vk-i-${k.kod}`} value={g[`i${k.kod}`] ?? ''} onChange={(e) => setG({ ...g, [`i${k.kod}`]: e.target.value })} />
         <button className="btn2 kucuk" onClick={() => is(istek(`/kalite-kurali/${k.kod}`, { esik: g[`e${k.kod}`] ? Number(g[`e${k.kod}`]) : undefined, istisna: g[`i${k.kod}`] }), 'Kuralın yeni sürümü kaydedildi.')}>Yeni Sürüm</button></div>}</div>)}
     <div className="bolum">Açık Veri Hataları</div>{v.hatalar.length ? v.hatalar.map((h) => <div className={h.oncelik === 'Yüksek' ? 'soru hata' : 'soru'} key={h.kimlik}><span>{h.oncelik} · {h.kural_kod} {h.ad} · {h.aciklama} · {h.boyut} · Etki: {h.etki} · {tarih(h.ilk_gorulme)}</span>
-      {v.sahipOldugu.length > 0 && <div className="tam"><label htmlFor={`vh-${h.kimlik}`}>İstisna Gerekçesi</label><input id={`vh-${h.kimlik}`} value={g[h.kimlik] ?? ''} onChange={(e) => setG({ ...g, [h.kimlik]: e.target.value })} /><button className="btn2 kucuk" onClick={() => is(istek(`/veri-hatasi/${h.kimlik}/istisna`, { gerekce: g[h.kimlik] }), 'İstisna kaydedildi.')}>İstisna</button></div>}</div>) : <div className="ozet bos">Açık veri hatası bulunmamaktadır.</div>}</details>;
+      {v.sahipOldugu.length > 0 && <div className="tam"><label htmlFor={`vh-${h.kimlik}`}>İstisna Gerekçesi</label><input id={`vh-${h.kimlik}`} value={g[h.kimlik] ?? ''} onChange={(e) => setG({ ...g, [h.kimlik]: e.target.value })} /><button className="btn2 kucuk" onClick={() => is(istek(`/veri-hatasi/${h.kimlik}/istisna`, { gerekce: g[h.kimlik] }), 'İstisna kaydedildi.')}>İstisna</button></div>}</div>) : <Bos m="Açık veri hatası bulunmamaktadır." adim="Veri kalitesi kuralına uymayan kayıt olduğunda burada görünür." />}</details>;
 }
 
 /** YG-998: modül ve veri kümesi sahipliği rolle tanımlanır; görev değişiminde CEO veya GMY sahipliği, açık işleri ve istenirse izinleri devreder. */
@@ -37,7 +38,7 @@ export function SahiplikDevri() {
       {v.sifatlar.surecSahipleri.map((x) => <div key={`s-${x.surec}`} className="soru"><span>Süreç Sahibi · {x.surec} · {x.sahip}</span></div>)}
       {v.sifatlar.veriSahipleri.map((x) => <div key={`v-${x.veri}`} className="soru"><span>Veri Sahibi · {x.veri} · {x.sahip}</span></div>)}
       {v.sifatlar.nobetciler.map((x) => <div key={`n-${x.katman}`} className="soru"><span>Nöbetçi · {x.katman} · {x.kisi ?? 'Yürürlükte nöbet yok'}</span></div>)}</>}
-    <div className="bolum">Modüller</div>{v.moduller.length === 0 && <div className="ozet bos">Modül sahipliği tanımlanmamıştır.</div>}{v.moduller.map((x) => <div className="ozet" key={x.modul}>{x.modul} · {x.sahip}</div>)}
+    <div className="bolum">Modüller</div>{v.moduller.length === 0 && <Bos m="Modül sahipliği tanımlanmamıştır." adim="Modül sahibini Sahipliği Kaydet ile tanımlayınız." />}{v.moduller.map((x) => <div className="ozet" key={x.modul}>{x.modul} · {x.sahip}</div>)}
     <div className="bolum">Veri Kümeleri</div>{v.veriKumeleri.map((x) => <div className="ozet" key={x.kod}>{x.ad} · {x.sahip}</div>)}
     {v.yonetir && <>
       <label htmlFor="sh-m">Modül</label><input required id="sh-m" value={md.modul} onChange={(e) => setMd({ ...md, modul: e.target.value })} />

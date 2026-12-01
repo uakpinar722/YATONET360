@@ -19,6 +19,8 @@ import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { SIMDI, hesapGuncelle, hesapOlustur } from './kimlik_arayuz.js';
 import { rolAtaAdla } from './erisim_arayuz.js';
+import { sistemBulgusuKayitEkle } from './problem_arayuz.js';
+import { aydinlatmaKaydiEkleOzDenetim, kullanimKosullariKabuluEkleOzDenetim } from './ilk_arayuz.js';
 
 /**
  * YG-1652: Sistem Öz Denetimi. Her çalışma ayrı ve sentetik bir veritabanı kurar, beş farklı süreçten beş senaryo dener
@@ -141,8 +143,8 @@ async function ortamKur(vt: string): Promise<Ortam & { kapat: () => Promise<void
     await rolAtaAdla(sup, K[k]!, rol);
   }
   await hesapGuncelle(sup, { kimlik: (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`])).rows.map((r) => r.kimlik as string) }, { izin_adimi_zamani: SIMDI });
-  await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', 'KVKK-05', 'R00', 'Türkçe', 'Web' FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`]);
-  await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`]);
+  await aydinlatmaKaydiEkleOzDenetim(sup, [`%${D}`]);
+  await kullanimKosullariKabuluEkleOzDenetim(sup, [`%${D}`]);
   const db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: vt });
   const { sunucuKur } = await import('./sunucu.js');
   const s = await sunucuKur({ db, sms: new DenemeKutusu(null), eposta: new DenemeKutusu(null), anahtar: randomBytes(32).toString('hex'), guvenliCerez: false, webAdresi: 'http://ozdenetim' });
@@ -184,8 +186,7 @@ export async function ozDenetimCalistir(db: Pool, kimlik: string, secenek: { vt?
       await db.query(`INSERT INTO oz_denetim_sabit_set (senaryo_kodu, ilk_calisma_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [x.kod, kimlik]);
       if (bimler[0]) {
         const yil = new Date().getFullYear(); const no = `PRB-${yil}-${String(await sayac(db, `sistem_bulgusu:${yil}`)).padStart(4, '0')}`;
-        bulgu = (await db.query(`INSERT INTO sistem_bulgusu (bulgu_no, kosul, olcut, kanit, neden_risk, kapsam, kok_neden, sorumlu_ref, hedef_tarih, acan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$8) RETURNING kimlik`,
-          [no, `${x.ad}: ${x.gerceklesen}`, x.beklenen, `${c.calisma_no} · ${x.kod}`, `${x.bulgu} bulgusu`, x.surec, 'Öz denetim bulgusu; kök neden analizi bekleniyor', bimler[0], hedef.toISOString().slice(0, 10)])).rows[0].kimlik;
+        bulgu = (await sistemBulgusuKayitEkle(db, { bulgu_no: no, kosul: `${x.ad}: ${x.gerceklesen}`, olcut: x.beklenen, kanit: `${c.calisma_no} · ${x.kod}`, neden_risk: `${x.bulgu} bulgusu`, kapsam: x.surec, kok_neden: 'Öz denetim bulgusu; kök neden analizi bekleniyor', sorumlu_ref: bimler[0], hedef_tarih: hedef.toISOString().slice(0, 10), acan_ref: bimler[0] }, ['kimlik'])).rows[0].kimlik;
         await kartAc(db, { tur: 'Sistem Bulgusu', kategori: 'gorev', baslik: `${no} · Öz Denetim Bulgusu · ${x.kod}`, sahipKullanici: bimler[0], sonZaman: hedef, nesneTuru: 'Bulgu', nesneKimligi: bulgu! });
       }
       if (['Yetki', 'Gizlilik'].includes(x.bulgu)) await kartAc(db, { tur: 'Öz Denetim Acil Bulgu', kategori: 'islem', baslik: `${c.calisma_no} · ${x.bulgu} Bulgusu · ${x.kod}`, ozet: `${x.ad}: ${x.gerceklesen}`, oncelik: 'Kritik', sahipRol: await rolId(db, BTD), nesneTuru: 'Öz Denetim', nesneKimligi: kimlik });

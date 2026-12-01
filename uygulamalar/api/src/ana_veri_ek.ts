@@ -3,6 +3,7 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, koru, yatMarkaModelKayitGuncelle } from './marka_arayuz.js';
 
 const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
 const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Teknik Müdür'];
@@ -58,8 +59,7 @@ export function anaVeriEkYollari(s: FastifyInstance, b: Baglam) {
     const m = (await b.db.query(`SELECT m.kimlik, m.fotograf, m.teknik_veri FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref WHERE d.kimlik = $1`, [id])).rows[0];
     if (!m) return y.code(409).send({ hata: 'Yat bir ana veri modeline bağlı değildir.' });
     const foto = Boolean(g.belge) || m.fotograf === 'Var'; const tek = Boolean(g.teknikBilgi?.trim()) || m.teknik_veri === 'Var';
-    await b.db.query(`UPDATE yat_marka_model SET foto_belge_ref = coalesce($2, foto_belge_ref), teknik_bilgi = coalesce($3, teknik_bilgi), fotograf = $4, teknik_veri = $5, durum = $6, bilgi_kaynagi = $7, bilgi_guncelleyen_ref = $8, bilgi_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`,
-      [m.kimlik, g.belge ?? null, g.teknikBilgi?.trim() || null, foto ? 'Var' : 'Yok', tek ? 'Var' : 'Yok', katalogDurumu(foto, tek), g.kaynak, o.kullanici]);
+    await yatMarkaModelKayitGuncelle(b.db, { kimlik: esit(m.kimlik) }, { foto_belge_ref: koru(g.belge ?? null), teknik_bilgi: koru(g.teknikBilgi?.trim() || null), fotograf: foto ? 'Var' : 'Yok', teknik_veri: tek ? 'Var' : 'Yok', durum: katalogDurumu(foto, tek), bilgi_kaynagi: g.kaynak, bilgi_guncelleyen_ref: o.kullanici, bilgi_zamani: SIMDI, guncelleme_zamani: SIMDI });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ana Veri Model Bilgisi İşlendi', nesneTuru: 'Yat Marka-Model', nesneKimligi: m.kimlik, yeni: { kaynak: g.kaynak, foto: Boolean(g.belge), teknik: Boolean(g.teknikBilgi) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: katalogDurumu(foto, tek) };
   });

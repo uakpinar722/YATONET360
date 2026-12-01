@@ -1,0 +1,3 @@
+-- YG-1365 (ortak ad tek anlamlı): banka hareketindeki Onaylandı ve Reddedildi durumları sözlükteki ortak anlamı taşır; işleme özgü sonuç giriş/çıkış koşulunda kalır.
+UPDATE durum_sozlugu SET is_anlami = 'Kayıt son yetkili makam tarafından kabul edildi ve sonuç doğurur.', giris_kosulu = 'Muhasebe ve Finans Müdürü eşleşmeyi onaylayınca; tahsilat faturaya yazılır' WHERE kayit_turu = 'banka_hareketi' AND durum = 'Onaylandı';
+UPDATE durum_sozlugu SET is_anlami = 'Kayıt yetkili makam tarafından kabul edilmedi; kayıt sonuç doğurmaz, gerekçe kayıtlıdır.', giris_kosulu = 'Muhasebe ve Finans Müdürü sistem önerisini gerekçeyle reddedince; hareket eşleşmeyi bekler' WHERE kayit_turu = 'banka_hareketi' AND durum = 'Reddedildi';

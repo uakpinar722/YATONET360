@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
 import { tarih } from './bicim';
@@ -15,11 +16,11 @@ export function IsListeleri() {
   const s = v.tur === 'Sipariş';
   const belirli = v.planli.filter((x) => x.baslangic || x.teslim_tarihi); const belirsiz = v.planli.filter((x) => !x.baslangic && !x.teslim_tarihi);
   return <details><summary>{s ? 'Siparişler' : 'İşler'} · {v.devamEden.length} devam ediyor{v.ortalamaKesifDakika ? ` · Ortalama keşif süresi ${v.ortalamaKesifDakika} dk` : ''}</summary>
-    <div className="bolum">{s ? 'Teslim Edilen Siparişler (Son 72 Saat)' : 'Tamamlanan İşler (Son 72 Saat)'}</div>{v.tamamlanan.length ? v.tamamlanan.map((x) => satir(x, t(x.tamamlanma ?? x.teslim_zamani))) : <div className="ozet bos">Kayıt bulunmamaktadır.</div>}
-    <div className="bolum">{s ? 'Devam Eden Siparişler' : 'Devam Eden İşler'}</div>{v.devamEden.length ? v.devamEden.map((x) => satir(x, t(x.hedef ?? x.teslim_tarihi))) : <div className="ozet bos">Kayıt bulunmamaktadır.</div>}
+    <div className="bolum">{s ? 'Teslim Edilen Siparişler (Son 72 Saat)' : 'Tamamlanan İşler (Son 72 Saat)'}</div>{v.tamamlanan.length ? v.tamamlanan.map((x) => satir(x, t(x.tamamlanma ?? x.teslim_zamani))) : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
+    <div className="bolum">{s ? 'Devam Eden Siparişler' : 'Devam Eden İşler'}</div>{v.devamEden.length ? v.devamEden.map((x) => satir(x, t(x.hedef ?? x.teslim_tarihi))) : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
     <div className="bolum">{s ? 'Planlı Siparişler' : 'Planlı İşler'}</div>{belirli.map((x) => satir(x, t(x.baslangic ?? x.teslim_tarihi)))}
     {belirsiz.length > 0 && <><div className="not">Tarih Belirsiz</div>{belirsiz.map((x) => satir(x, ''))}</>}
-    {!v.planli.length && <div className="ozet bos">Kayıt bulunmamaktadır.</div>}</details>;
+    {!v.planli.length && <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}</details>;
 }
 
 /** YG-812: 7 günlük planlanan konum tablosu. */

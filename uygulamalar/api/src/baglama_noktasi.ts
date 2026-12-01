@@ -8,6 +8,7 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
+import { esit, firmaTesisiKayitGuncelle, koru } from './firma_arayuz.js';
 
 const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
 const KURAL = ['Serbest', 'Kayıt Şartlı', 'Ücretli', 'Kısıtlı', 'Yasak'];
@@ -73,8 +74,7 @@ export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
     const sayilar = ['ucret', 'travelLift', 'vinc', 'azamiBoy', 'karaPark', 'enlem', 'boylam'].map((k) => say(g[k]));
     if (sayilar.some((x) => x !== null && (Number.isNaN(x) || (x < 0 && ![sayilar[5], sayilar[6]].includes(x))))) return y.code(400).send({ hata: 'Sayısal alanlar geçersizdir.' });
     if (g.servis && !UUID.test(String(g.servis))) return y.code(400).send({ hata: 'Servis kaydı geçersizdir.' });
-    const r = await b.db.query(`UPDATE firma_tesisi SET dis_firma_kurali = $2, kayit_sarti = $3, giris_ucreti_eur = $4, servis_kurulus_ref = $5, kural_teyit_tarihi = $6, travel_lift_ton = $7, vinc_ton = $8, azami_boy_m = $9, kara_park_kapasitesi = $10, kapasite_teyit_tarihi = $11, izin_turu = $12, izin_no = $13, izin_gecerlilik = $14, enlem = $15, boylam = $16, tesis_turu = coalesce($17, tesis_turu) WHERE kimlik = $1 RETURNING tesis_kodu`,
-      [id, g.kural || null, String(g.kayitSarti ?? '').trim() || null, sayilar[0], g.servis || null, g.kuralTeyit || null, sayilar[1], sayilar[2], sayilar[3], sayilar[4], g.kapasiteTeyit || null, String(g.izinTuru ?? '').trim() || null, String(g.izinNo ?? '').trim() || null, g.izinGecerlilik || null, sayilar[5], sayilar[6], g.tesisTuru || null]);
+    const r = await firmaTesisiKayitGuncelle(b.db, { kimlik: esit(id) }, { dis_firma_kurali: g.kural || null, kayit_sarti: String(g.kayitSarti ?? '').trim() || null, giris_ucreti_eur: sayilar[0], servis_kurulus_ref: g.servis || null, kural_teyit_tarihi: g.kuralTeyit || null, travel_lift_ton: sayilar[1], vinc_ton: sayilar[2], azami_boy_m: sayilar[3], kara_park_kapasitesi: sayilar[4], kapasite_teyit_tarihi: g.kapasiteTeyit || null, izin_turu: String(g.izinTuru ?? '').trim() || null, izin_no: String(g.izinNo ?? '').trim() || null, izin_gecerlilik: g.izinGecerlilik || null, enlem: sayilar[5], boylam: sayilar[6], tesis_turu: koru(g.tesisTuru || null) }, ['tesis_kodu']);
     if (!r.rowCount) return yok(y);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bağlama Noktası Bilgisi', nesneTuru: 'Tesis', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

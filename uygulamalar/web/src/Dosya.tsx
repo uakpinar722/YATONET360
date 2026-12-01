@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { Bos } from './Bos';
 import { YatEkipmani, type Ekipman } from './YatEkipmani';
 import { IzinKapisi, SahaKonumu } from './Izinler';
 import { HasarBolgesi } from './HasarBolgesi';
@@ -82,7 +83,7 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
       {ihbarci && <button className="btn" onClick={() => setForm(true)}>Yeni İhbar</button>}
       {ihbarci && <>
         <div className="bolum">Açılış Bekleyen İhbarlar</div>
-        {ihbarlar.length === 0 ? <div className="ozet bos">Bekleyen ihbar bulunmamaktadır.</div> : (
+        {ihbarlar.length === 0 ? <Bos m="Bekleyen ihbar bulunmamaktadır." adim="Yeni ihbarı Yeni İhbar düğmesiyle kaydediniz." /> : (
           <div className="tablo"><table className="kartli"><thead><tr><th>Numara</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>İlk Yanıt</th><th /></tr></thead>
             <tbody>{ihbarlar.map((t) => <tr key={t.kimlik}><td data-ad="Numara">{t.talep_no}</td><td data-ad="Yat">{t.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={t.oncelik} /></td><td data-ad="Durum">{t.statu}{t.ilk_siniflandirma ? ` · İlk: ${t.ilk_siniflandirma}` : ''}{t.eksik_bilgiler?.length ? ` (eksik: ${t.eksik_bilgiler.join(', ')})` : ''}</td><td data-ad="İlk Yanıt">{t.ilk_yanit_zamani ? saat(t.ilk_yanit_zamani) : t.ilk_yanit_son ? `Son: ${saat(t.ilk_yanit_son)}` : '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setIhbarId(t.kimlik)}>Aç</button></td></tr>)}</tbody>
           </table></div>
@@ -226,7 +227,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
       </div>
       <Blok baslik="1. Mükerrerlik Kontrolü">
         {t.mukerrerlik_sonucu ? <AD et="Sonuç">{t.mukerrerlik_sonucu}</AD> : <>
-          {t.adaylar.length === 0 && <div className="not">Olası mükerrer dosya bulunamadı.</div>}
+          {t.adaylar.length === 0 && <div className="not">Olası mükerrer dosya bulunamadı.<div className="ilk-adim">İlk adım: Mükerrer olmadığını teyit ederek açılışa devam ediniz.</div></div>}
           {t.adaylar.map((a: any) => <div key={a.kimlik} className="uyari"><b>{a.dosya_no}</b> · {a.yat_adi} · {a.neden} · {a.statu} <button type="button" className="btn2 kucuk" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mevcut dosyaya bağlandı', dosya: a.kimlik })).then(() => geri())}>Bu Dosyaya Bağla</button></div>)}
           <button className="btn2" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mükerrer değil' }))}>Mükerrer Değil</button>
           {t.adaylar.length > 0 && <><label htmlFor="m-g">Ayrı Olay Gerekçesi</label><input id="m-g" value={gerekce} onChange={(e) => setGerekce(e.target.value)} /><button className="btn2" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Ayrı olay (gerekçeli)', gerekce }))}>Ayrı Olay</button></>}
@@ -352,7 +353,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <button className="btn2" disabled={!oYeni} onClick={() => void yap(() => istek(`/dosya/${id}/oncelik`, { oncelik: oYeni, gerekce: oGerekce }))}>Önceliği Değiştir</button>
       </Blok>}
       <Blok baslik="Belgeler">
-        {belgeler.length === 0 && <div className="not">Belge bulunmamaktadır.</div>}
+        {belgeler.length === 0 && <div className="not">Belge bulunmamaktadır.<div className="ilk-adim">İlk adım: Belgeyi dosyanın Belgeler bölümünden yükleyiniz.</div></div>}
         {belgeler.map((b) => { const gecerli = b.surumler.find((s) => s.durum === 'Yürürlükte') ?? b.surumler[0]; return <div key={b.kimlik}>{b.ad} · {b.belge_turu}{b.is_emri_no ? ` · ${b.is_emri_no}` : ''}{b.ureten ? ` · Üreten: ${b.ureten}` : ''}{b.paylasim ? ` · Paylaşım: ${b.paylasim}` : ''} · Rev.{gecerli?.no} {gecerli?.durum}{gecerli?.yururluk ? ` · Yürürlük: ${String(gecerli.yururluk).slice(0, 10).split('-').reverse().join('.')}` : ''} · <a href={`/api/belge/${b.kimlik}/surum/${gecerli?.no}/indir`}>İndir</a> <Paylas belge={b.kimlik} no={gecerli?.no} />
           {/* YG-593: yerine geçilen sürümler kullanım dışı olarak gösterilir */}
           {b.surumler.filter((s) => s !== gecerli).map((s) => <div className="not" key={s.no}>Rev.{s.no} · {s.durum === 'Yerine Geçti' || s.durum === 'Arşiv' ? `Kullanım dışı (${s.durum})` : s.durum} · <a href={`/api/belge/${b.kimlik}/surum/${s.no}/indir`}>İndir</a></div>)}</div>; })}
@@ -368,7 +369,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/beklemede`, { neden: bNeden, sorumlu: bSorumlu, hedefTarih: bTarih, kanitBelge: bKanit, isEmri: bIe || undefined }))}>İşareti Aç</button>
       </Blok>}
       <Blok baslik="Açık Konular">
-        {d.konular.length === 0 && <div className="not">Açık konu bulunmamaktadır.</div>}
+        {d.konular.length === 0 && <div className="not">Açık konu bulunmamaktadır.<div className="ilk-adim">İlk adım: Takip gereken konuyu Konu Aç ile açınız.</div></div>}
         {d.konular.map((k) => <div key={k.kimlik}>{k.konu_no} · {k.konu_turu && k.konu_turu !== 'İş' ? `${k.konu_turu} · ` : ''}{k.baslik} · {k.sahip} · {k.statu} · {gun(k.hedef_tarih)}{k.gecikmis ? ' · Gecikmiş' : ''}{k.asama ? ` · Aşama: ${k.asama}` : ''}{k.kabul_olcutu ? ` · Kabul Ölçütü: ${k.kabul_olcutu}` : ''}{k.gerekli_belge ? ` · Gerekli Belge: ${k.gerekli_belge}` : ''}<KonuIslem kimlik={k.kimlik} surum={k.surum} statu={k.statu} yenile={() => void yukle()} />{d.rollerim.includes('Dosya Sorumlusu') && <KonuHedef kimlik={k.kimlik} surum={k.surum} statu={k.statu} yenile={() => void yukle()} />}</div>)}
         <label htmlFor="n-tr">Konu Türü</label><select id="n-tr" value={kTur} onChange={(e) => setKTur(e.target.value)}>{['İş', 'Belge', 'Eğitim'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="n-b">Yeni Konu</label><input id="n-b" value={kBaslik} onChange={(e) => setKBaslik(e.target.value)} />
@@ -625,7 +626,7 @@ export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) 
     <>
       <h1>Arama: {q}</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
-      {r && r.length === 0 && <div className="ozet bos">Sonuç bulunamadı.</div>}
+      {r && r.length === 0 && <Bos m="Sonuç bulunamadı." adim="Aramayı dosya numarası, yat adı veya kişi adıyla yeniden deneyiniz." />}
       {r && r.length > 0 && <div className="tablo"><table className="kartli"><thead><tr><th>Dosya No</th><th>Yat</th><th>Durum</th><th /></tr></thead><tbody>{r.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}{d.ana_no ? ` → ${d.ana_no}` : ''}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Durum"><Oncelik o={d.oncelik} /> {d.statu}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => ac(d.ana_kimlik ?? d.kimlik)}>Aç</button></td></tr>)}</tbody></table></div>}
       {fl.length > 0 && <><div className="bolum">Firmalar</div><div className="ozet">{fl.map((x) => <div key={x.kimlik}>{x.sicil_no} · {x.ticari_unvan} · {x.kayit_rolu} · {x.ag_statusu}</div>)}</div></>}
     </>

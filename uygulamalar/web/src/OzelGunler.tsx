@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { istek } from './api';
 
 const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -10,7 +11,7 @@ export function OzelGunler() {
   useEffect(() => { void yk(); }, []);
   if (!v || (!v.liste.length && !v.dogumGunuGirebilir)) return null;
   return <><div className="bolum">Özel Günler</div>
-    {v.liste.length ? v.liste.map((x, i) => <div className="soru" key={i}><span>{gunYaz(x.gun)} · {x.ad} · {x.tur}</span></div>) : <div className="ozet bos">Önümüzdeki 7 günde özel gün bulunmamaktadır.</div>}
+    {v.liste.length ? v.liste.map((x, i) => <div className="soru" key={i}><span>{gunYaz(x.gun)} · {x.ad} · {x.tur}</span></div>) : <Bos m="Önümüzdeki 7 günde özel gün bulunmamaktadır." adim="Özel gün kaydı eklendiğinde yaklaşan günler burada görünür." />}
     {v.dogumGunuGirebilir && <details><summary>Doğum Günüm</summary>{m && <div className="not" role="status">{m}</div>}
       <label htmlFor="og-ay">Ay</label><select id="og-ay" value={g.slice(0, 2)} onChange={(e) => setG(`${e.target.value}-${g.slice(3) || '01'}`)}><option value="">Seçiniz</option>{AY.map((a, i) => <option key={a} value={String(i + 1).padStart(2, '0')}>{a}</option>)}</select>
       <label htmlFor="og-gun">Gün</label><select id="og-gun" value={g.slice(3)} onChange={(e) => setG(`${g.slice(0, 2) || '01'}-${e.target.value}`)}><option value="">Seçiniz</option>{Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => <option key={d} value={d}>{Number(d)}</option>)}</select>

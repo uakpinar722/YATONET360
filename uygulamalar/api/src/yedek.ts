@@ -16,6 +16,7 @@ import { izYaz } from './denetim.js';
 import { sayac } from './sure.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
+import { olayKaydiKayitEkle } from './guvenlik_arayuz.js';
 
 export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number }
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
@@ -190,7 +191,7 @@ export function yedekYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const yil = new Date().getFullYear(); const no = `OLY-${yil}-${String(await sayac(c, `veri_ihlali:${yil}`)).padStart(4, '0')}`;
-      const ol = (await c.query(`INSERT INTO olay_kaydi (olay_turu, ozet, acan_ref, olay_no, onem) VALUES ('BT Kesintisi veya Veri İhlali', $1, $2, $3, 'Yüksek') RETURNING kimlik`, [`Başarısız yedek işi (${k.tur}, ${new Date(k.baslangic).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })})${k.hata ? `: ${k.hata}` : ''}`.slice(0, 300), o.kullanici, no])).rows[0].kimlik;
+      const ol = (await olayKaydiKayitEkle(c, { olay_turu: 'BT Kesintisi veya Veri İhlali', ozet: `Başarısız yedek işi (${k.tur}, ${new Date(k.baslangic).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })})${k.hata ? `: ${k.hata}` : ''}`.slice(0, 300), acan_ref: o.kullanici, olay_no: no, onem: 'Yüksek' }, ['kimlik'])).rows[0].kimlik;
       await c.query(`UPDATE yedek_kaydi SET olay_ref = $2 WHERE kimlik = $1`, [k.kimlik, ol]);
       await kartKapat(c, 'Başarısız Yedek İşi', k.kimlik);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Başarısız Yedek Olaya Bağlandı', nesneTuru: 'Yedek', nesneKimligi: k.kimlik, yeni: { olay: no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

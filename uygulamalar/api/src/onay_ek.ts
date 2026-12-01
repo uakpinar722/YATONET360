@@ -16,6 +16,8 @@ import { altNumara } from './sure.js';
 import { firmaFiyatYansit, parametre, isGunuSonu, teklifKdvUygula } from './teklif.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
+import { SIMDI, bulguKayitGuncelle, esit } from './saha_arayuz.js';
+import { fiyatTeklifiKalemiKayitEkle, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitEkle, fiyatTeklifiKayitGuncelle, fiyatTeklifiGuncelleStatu, fiyatTeklifiKalemiGuncelleOnayDurumu } from './teklif_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -123,8 +125,8 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM sigorta_onayi WHERE teklif_ref = $1 AND onay_kanali = 'Çerçeve Sözleşme Süresi'`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklif süre dolumuyla kabul edilmemiştir.' });
     if ((await b.db.query(`SELECT 1 FROM is_emri WHERE teklif_ref = $1 AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklife iş emri açılmıştır; değişiklik için iş emri üzerinden ilerlemenizi rica ederiz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE fiyat_teklifi SET statu = 'Gönderildi', karar = NULL, karar_zamani = NULL, sigorta_karar_son = now() + interval '5 days' WHERE kimlik = $1`, [t.kimlik]);
-      await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Bekliyor' WHERE teklif_ref = $1`, [t.kimlik]);
+      await fiyatTeklifiGuncelleStatu(c, [t.kimlik]);
+      await fiyatTeklifiKalemiKayitGuncelle(c, { teklif_ref: esit(t.kimlik) }, { onay_durumu: 'Bekliyor' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Otomatik Kabul Geri Alındı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, gerekce: g, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum: 'Gönderildi' };
     });
@@ -159,10 +161,10 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     const ara = R2(kl.reduce((a, k) => a + Number(k.tutar_eur), 0) + bakiye); const kdv = R2((ara * Number(t.kdv_orani)) / 100);
     return islem(async (c) => {
       const no = await altNumara(c, t.dosya_no, 'TK');
-      const r = (await c.query(`INSERT INTO fiyat_teklifi (teklif_no, ana_teklif_ref, dosya_ref, cetvel_ref, teklif_muhatabi, teklif_dili, kdv_orani, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,$3,$4,'Yat Sahibi',$5,$6,$7,$8,$9,$7,$10) RETURNING kimlik`, [no, t.kimlik, t.dosya_ref, t.cetvel_ref, t.teklif_dili, t.kdv_orani, ara, kdv, R2(ara + kdv), o.kullanici])).rows[0];
+      const r = (await fiyatTeklifiKayitEkle(c, { teklif_no: no, ana_teklif_ref: t.kimlik, dosya_ref: t.dosya_ref, cetvel_ref: t.cetvel_ref, teklif_muhatabi: 'Yat Sahibi', teklif_dili: t.teklif_dili, kdv_orani: t.kdv_orani, ara_toplam_eur: ara, kdv_tutari_eur: kdv, genel_toplam_eur: R2(ara + kdv), onay_limit_tutari_eur: ara, hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
       let n = 0;
-      for (const k of kl) await c.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, satir_ref, kartela_kodu, kartela_surumu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, firma_kalem_ref, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur, bant_disi, opsiyon, tedarikci_kalem_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`, [r.kimlik, ++n, k.satir_ref, k.kartela_kodu, k.kartela_surumu, k.kartela_disi, k.aciklama, k.isin_niteligi, k.bedel_turu, k.miktar, k.birim, k.firma_kalem_ref, k.birim_maliyet_eur, k.birim_satis_fiyati_eur, k.tutar_eur, false, k.opsiyon, k.tedarikci_kalem_ref]);
-      if (bakiye > 0) await c.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur) VALUES ($1,$2,true,'Onarım Bedeli Bakiyesi','Onarım','Masraf',1,'adet',0,$3,$3)`, [r.kimlik, ++n, bakiye]);
+      for (const k of kl) await fiyatTeklifiKalemiKayitEkle(c, { teklif_ref: r.kimlik, sira_no: ++n, satir_ref: k.satir_ref, kartela_kodu: k.kartela_kodu, kartela_surumu: k.kartela_surumu, kartela_disi: k.kartela_disi, aciklama: k.aciklama, isin_niteligi: k.isin_niteligi, bedel_turu: k.bedel_turu, miktar: k.miktar, birim: k.birim, firma_kalem_ref: k.firma_kalem_ref, birim_maliyet_eur: k.birim_maliyet_eur, birim_satis_fiyati_eur: k.birim_satis_fiyati_eur, tutar_eur: k.tutar_eur, bant_disi: false, opsiyon: k.opsiyon, tedarikci_kalem_ref: k.tedarikci_kalem_ref }, []);
+      if (bakiye > 0) await fiyatTeklifiKalemiKayitEkle(c, { teklif_ref: r.kimlik, sira_no: ++n, kartela_disi: true, aciklama: 'Onarım Bedeli Bakiyesi', isin_niteligi: 'Onarım', bedel_turu: 'Masraf', miktar: 1, birim: 'adet', birim_maliyet_eur: 0, birim_satis_fiyati_eur: bakiye, tutar_eur: bakiye }, []);
       await teklifKdvUygula(c, r.kimlik); // KDV-1
       return { kimlik: r.kimlik, teklifNo: no, tutar: ara };
     });
@@ -284,7 +286,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT dosya_ref FROM bulgu WHERE kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
-    await b.db.query(`UPDATE bulgu SET sigortaciya_bildirim_zamani = now() WHERE kimlik = $1 AND sigortaciya_bildirim_zamani IS NULL`, [id]);
+    await bulguKayitGuncelle(b.db, { kimlik: esit(id), sigortaciya_bildirim_zamani: null }, { sigortaciya_bildirim_zamani: SIMDI });
     return { tamam: true };
   });
 
@@ -377,8 +379,8 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!u) return y.code(409).send({ hata: 'Bu adres kurumun onay yetkilisi olarak tanımlı değildir.' });
     if (Number(t.genel_toplam_eur) > Math.min(Number(u.onay_siniri ?? 0), Number(u.ek2_onay_siniri))) return y.code(409).send({ hata: 'Tutar onay yetkilisinin sınırının üzerindedir.' });
     return islem(async (c) => {
-      await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Tam Onay', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
-      await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [t.kimlik]);
+      await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Karar', karar: 'Tam Onay', karar_zamani: SIMDI });
+      await fiyatTeklifiKalemiGuncelleOnayDurumu(c, [t.kimlik]);
       await (await import('./teklif.js')).kurumsalSozlesmeKur(c, t.kimlik, `Ek-2 Kurumsal E-posta (${g.gonderen!.trim()})`, o.kullanici); // YG-208
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal E-posta Onayı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { gonderen: g.gonderen!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum: 'Tam Onay' };

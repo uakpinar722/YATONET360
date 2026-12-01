@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Bos } from './Bos';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
 
@@ -74,7 +75,7 @@ export function DuyuruYayimla() {
       <h1>Duyuru Yayımla</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {not && <div className="basari">{not}</div>}
-      {yetki && yetki.kapsamlar.length === 0 && <div className="ozet bos">Duyuru yayımlama yetkiniz bulunmamaktadır.</div>}
+      {yetki && yetki.kapsamlar.length === 0 && <Bos m="Duyuru yayımlama yetkiniz bulunmamaktadır." adim="Duyuru yayımlama yetkisi Müdür ve üstü rollerdedir; duyuru isteğinizi bağlı olduğunuz yöneticiye iletiniz." />}
       {yetki && yetki.kapsamlar.length > 0 && (
         <form className="ozet" onSubmit={(e) => void gonder(e)}>
           <label htmlFor="d-b">Başlık</label>
@@ -104,7 +105,7 @@ export function DuyuruYayimla() {
         </form>
       )}
       <div className="bolum">Duyurularım</div>
-      {liste.length === 0 && <div className="ozet bos">Duyuru bulunmamaktadır.</div>}
+      {liste.length === 0 && <Bos m="Duyuru bulunmamaktadır." adim="Yayımlanan duyurular burada görünür; zorunlu okumalar onayınızı bekler." />}
       {liste.length > 0 && (
         <div className="tablo"><table className="kartli">
           <thead><tr><th>Başlık</th><th>Hedef Kitle</th><th>Durum</th><th>Okunma</th></tr></thead>

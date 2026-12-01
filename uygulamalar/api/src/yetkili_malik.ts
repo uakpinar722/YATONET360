@@ -9,6 +9,8 @@ import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { UUID } from './yat.js';
 import { SIMDI, dosyaTarafiEkle, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
+import { esit, yatMalikKayitGuncelle, yatMalikGuncelleYetkili } from './kalan_arayuz.js';
+import { yatKayitGuncelle } from './yat_arayuz.js';
 
 /**
  * YG-1463, YG-478, V-1128: paylı yatta malikler SMS kodlu ONY-11M ekranında tek yetkili maliki seçer (metin CEO onaylı, 27.11.2026).
@@ -38,10 +40,10 @@ async function sonuclandir(c: PoolClient, yat: string, dosya: string) {
   const secimler = new Set(m.map((x) => x.secilen_ref as string));
   if (secimler.size > 1) { await kartAc(c, { tur: 'Eksik Bilgi', kategori: 'gorev', baslik: `${d.dosya_no} · Malikler Farklı Yetkili Malik Seçti`, ozet: 'Maliklerle görüşüp seçimin yenilenmesini sağlayınız.', sahipRol: await rolId(c, 'Dosya Sorumlusu'), nesneTuru: 'Dosya', nesneKimligi: dosya }); return; }
   const sec = m.find((x) => x.kimlik === [...secimler][0])!;
-  await c.query(`UPDATE yat_malik SET yetkili = false WHERE yat_ref = $1 AND yetkili`, [yat]);
-  await c.query(`UPDATE yat_malik SET yetkili = true WHERE kimlik = $1`, [sec.kimlik]);
+  await yatMalikGuncelleYetkili(c, [yat]);
+  await yatMalikKayitGuncelle(c, { kimlik: esit(sec.kimlik) }, { yetkili: true });
   if (!sec.taraf_ref) return;
-  await c.query(`UPDATE yat SET yetkili_malik_ref = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [yat, sec.taraf_ref]);
+  await yatKayitGuncelle(c, { kimlik: esit(yat) }, { yetkili_malik_ref: sec.taraf_ref, guncelleme_zamani: SIMDI });
   // Onay ve fatura muhatabı: açık dosyalarda Yat Sahibi tarafı yetkili malik olur; eski kayıt bitiş gerekçesiyle saklanır.
   const tr = (await c.query(`SELECT unvan_ad_soyad, telefon, eposta, kullanici_ref FROM taraf WHERE kimlik = $1`, [sec.taraf_ref])).rows[0];
   for (const x of (await c.query(`SELECT kimlik FROM dosya WHERE yat_ref = $1 AND statu NOT IN ('Kapalı')`, [yat])).rows) {

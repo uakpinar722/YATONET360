@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { istek } from './api';
 
 const t = (x: number | string) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -30,5 +31,5 @@ export function NakitTahmini() {
     <button className="btn2 kucuk" onClick={() => void istek('/nakit-gider-plani', { kalem: f.kalem, tutar: Number(f.tutar.replace(/\./g, '').replace(',', '.')), tekrar: f.tekrar, ayinGunu: Number(f.ayinGunu), tarih: f.tarih || undefined }).then(() => { setM('Gider eklendi.'); setF({ ...f, kalem: '', tutar: '' }); return yk(); }).catch((e) => setM(e.message))}>Gider Ekle</button>
     <YaOlursa />
     <div className="bolum">Sigortacı Bazında Kârlılık (Son 12 Ay)</div>
-    {v.karlilik.length === 0 ? <div className="ozet bos">Kayıt bulunmamaktadır.</div> : v.karlilik.map((x) => <div className="soru" key={x.sigortaci_adi}><span>{x.sigortaci_adi} · {x.dosya} dosya · Satış {t(x.satis)} · Maliyet {t(x.maliyet)} · Katkı {t(x.katki)} EUR{x.oran ? ` · %${String(x.oran).replace('.', ',')}` : ''}</span></div>)}</details>;
+    {v.karlilik.length === 0 ? <Bos m="Kayıt bulunmamaktadır." adim="Son 12 ayda tahsil edilen sigortalı dosya oluştuğunda kârlılık burada hesaplanır." /> : v.karlilik.map((x) => <div className="soru" key={x.sigortaci_adi}><span>{x.sigortaci_adi} · {x.dosya} dosya · Satış {t(x.satis)} · Maliyet {t(x.maliyet)} · Katkı {t(x.katki)} EUR{x.oran ? ` · %${String(x.oran).replace('.', ',')}` : ''}</span></div>)}</details>;
 }

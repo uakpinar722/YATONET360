@@ -29,7 +29,7 @@ export function OnerilenTesisler({ dosya }: { dosya: string }) {
   return <><div className="bolum">Önerilen Tesisler</div><div className="ozet">
     {v.eksikOlcu && <div className="not">Yatın tonaj veya boy bilgisi eksik; öneri yalnız girilen ölçüye göre yapıldı.</div>}
     {!v.konumVar && <div className="not">Yatın koordinatı kayıtlı değil; sıralama il eşleşmesine göre yapıldı.</div>}
-    {v.tesisler.length === 0 && <div className="not">Uygun tesis bulunmamaktadır.</div>}
+    {v.tesisler.length === 0 && <div className="not">Uygun tesis bulunmamaktadır.<div className="ilk-adim">İlk adım: Bölge veya tekne bilgisini değiştirerek yeniden arayınız.</div></div>}
     {v.tesisler.map((x) => <div key={x.kimlik}>{x.ad}{x.il ? ` · ${x.il}` : ''}{x.mesafeKm !== null ? ` · ${x.mesafeKm} km` : ''} · Lift/Vinç: {x.travel_lift_ton ?? '—'} / {x.vinc_ton ?? '—'} t · Azami Boy: {x.azami_boy_m} m{x.dis_firma_kurali ? ` · Dış Firma: ${x.dis_firma_kurali}` : ''}</div>)}
     {v.kapasitesiGirilmemis > 0 && <div className="not">Kapasitesi girilmemiş {v.kapasitesiGirilmemis} tesis listeye alınmadı.</div>}</div></>;
 }

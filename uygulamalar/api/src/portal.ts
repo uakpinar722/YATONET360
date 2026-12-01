@@ -17,9 +17,10 @@ import { metinGetir } from './metin.js';
 import { beklemeNotu } from './bekleme_muhafaza.js';
 import { dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
-import { hesapOlustur, oturumAc } from './kimlik_arayuz.js';
+import { hesapOlustur, oturumAc, smsKoduEklePortal } from './kimlik_arayuz.js';
 import { rolAta } from './erisim_arayuz.js';
-import { tarafGuncelle, tarafOlustur } from './yat_arayuz.js';
+import { tarafGuncelle, tarafOlustur, yatKayitGuncelle, yatGuncelleLehtarMuvafakatiRef, yatGuncelleYatSahibiRef } from './yat_arayuz.js';
+import { SIMDI, esit, koru, yatMalikKayitEkle, yatYetkilisiKaydiKayitEkle, yatYetkilisiKaydiKayitGuncelle } from './kalan_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const GRUP_YAT = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)';
@@ -98,7 +99,7 @@ onayFormKaydet('Mülkiyet Beyanı', async (_db, _t, f) => {
 onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
   if (karar !== 'Onaylandı') return;
   const f = k.form; const yat = (await c.query(`SELECT d.yat_ref, d.dosya_no FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
-  await c.query(`UPDATE yat SET mulkiyet_turu = $2, takyidat = $3, lehtar_adi = $4, beyan_zamani = $5, beyan_eden_ref = $6, fatura_bilgisi_beyani = coalesce($7, fatura_bilgisi_beyani), guncelleme_zamani = now() WHERE kimlik = $1`, [yat.yat_ref, f.mulkiyet, f.takyidat, f.lehtar?.trim() || null, k.zaman, t.alici_kullanici_ref, String(f.faturaBilgisi ?? '').trim() || null]); // YG-476: fatura bilgileri aynı beyanda
+  await yatKayitGuncelle(c, { kimlik: esit(yat.yat_ref) }, { mulkiyet_turu: f.mulkiyet, takyidat: f.takyidat, lehtar_adi: f.lehtar?.trim() || null, beyan_zamani: k.zaman, beyan_eden_ref: t.alici_kullanici_ref, fatura_bilgisi_beyani: koru(String(f.faturaBilgisi ?? '').trim() || null), guncelleme_zamani: SIMDI }); // YG-476: fatura bilgileri aynı beyanda
   await izYaz(c, { aktor: t.alici_kullanici_ref, eylem: 'Mülkiyet ve Takyidat Beyanı', nesneTuru: 'Yat', nesneKimligi: yat.yat_ref, yeni: { mulkiyet: f.mulkiyet, takyidat: f.takyidat }, sonuc: 'Başarılı' });
   // YG-1446: lehtar beyan edilmiş ve muvafakat yoksa BLD-07 ile muvafakat belgesi istenir.
   if (await muvafakatKilidi(c, t.dosya_ref)) {
@@ -108,9 +109,9 @@ onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
   // YG-103, V-1117: leasingde beyan eden kiracıdır, malik (kiralayan) ayrı malik kaydıdır; malik ile kullanan farklıysa taraf yat belgesindeki malik olmalıdır.
   { const leasing = f.mulkiyet === 'Finansal kiralama (leasing)'; const kullanan = !leasing && Boolean(f.malikDegil);
     const malikAdi = leasing ? f.lehtar?.trim() : kullanan ? String(f.malikAdi).trim() : null;
-    await c.query(`UPDATE yat SET beyan_eden_sifati = $2 WHERE kimlik = $1`, [yat.yat_ref, leasing ? 'Kiracı' : kullanan ? 'Kullanan' : 'Malik']);
+    await yatKayitGuncelle(c, { kimlik: esit(yat.yat_ref) }, { beyan_eden_sifati: leasing ? 'Kiracı' : kullanan ? 'Kullanan' : 'Malik' });
     const ekleyen = t.alici_kullanici_ref ?? (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.r;
-    if (malikAdi && ekleyen && !(await c.query(`SELECT 1 FROM yat_malik WHERE yat_ref = $1 AND lower(ad) = lower($2)`, [yat.yat_ref, malikAdi])).rowCount) await c.query(`INSERT INTO yat_malik (yat_ref, ad, ekleyen_ref) VALUES ($1,$2,$3)`, [yat.yat_ref, malikAdi, ekleyen]);
+    if (malikAdi && ekleyen && !(await c.query(`SELECT 1 FROM yat_malik WHERE yat_ref = $1 AND lower(ad) = lower($2)`, [yat.yat_ref, malikAdi])).rowCount) await yatMalikKayitEkle(c, { yat_ref: yat.yat_ref, ad: malikAdi, ekleyen_ref: ekleyen }, []);
     if (kullanan) await kartAc(c, { tur: 'Eksik Bilgi', kategori: 'gorev', baslik: `${yat.dosya_no} · Taraf Yat Belgesindeki Malik Olmalı`, ozet: `Beyanı veren yatı kullanan kişidir; yat belgesindeki malik (${malikAdi}) dosyada taraf olarak kaydedilmeli ve onaylar ona yöneltilmelidir.`, sahipRol: await rolId(c, 'Dosya Sorumlusu'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref }); }
   // YG-104: hacizli veya tedbirli yat Hukuk ve Uyum Direktörünün onayı olmadan taşınmaz; takyidat değerlendirmesi açılır.
   if (f.takyidat.some((x: string) => x === 'Haciz' || x.startsWith('İhtiyati'))) await kartAc(c, { tur: 'Takyidat Değerlendirmesi', baslik: `${yat.dosya_no} · Takyidat Değerlendirmesi`, ozet: f.takyidat.join(', '), oncelik: 'Yüksek', kategori: 'islem', sahipRol: await rolId(c, 'Hukuk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
@@ -203,7 +204,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       const h = { kimlik: await hesapOlustur(c, { hesap_turu: 'Müşteri/Kurum', kullanici_grubu: GRUP_YAT, ad_soyad: g.ad.trim(), kullanici_adi: n.telefon, e_posta: g.eposta?.trim() || null, cep_telefonu: n.telefon, dogrulama_yontemi: 'SMS kodu', tercih_dili: g.dil === 'en' ? 'İngilizce' : 'Türkçe' }) };
       await rolAta(c, h.kimlik, await rolId(c, 'Müşteri Portal Kullanıcısı'));
       await c.query(`DELETE FROM kayit_kodu WHERE telefon = $1`, [n.telefon]);
-      if (g.yetkili) await c.query(`INSERT INTO yat_yetkilisi_kaydi (kullanici_ref, rol, sahip_ad, sahip_telefon, sahip_eposta) VALUES ($1,$2,$3,$4,$5)`, [h.kimlik, g.yetkili.rol, g.yetkili.sahipAd!.trim(), st!.telefon, g.yetkili.sahipEposta?.trim() || null]);
+      if (g.yetkili) await yatYetkilisiKaydiKayitEkle(c, { kullanici_ref: h.kimlik, rol: g.yetkili.rol, sahip_ad: g.yetkili.sahipAd!.trim(), sahip_telefon: st!.telefon, sahip_eposta: g.yetkili.sahipEposta?.trim() || null }, []);
       // YG-463: ihbarda girilen numara hesabı açınca dosya kendiliğinden görünür.
       await tarafGuncelle(c, { telefon: n.telefon, kullanici_ref: null }, { kullanici_ref: h.kimlik });
       await dosyaTarafiGuncelle(c, { telefon: n.telefon, kullanici_ref: null, taraf_rolu: 'Yat Sahibi' }, { kullanici_ref: h.kimlik });
@@ -217,7 +218,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
           const en = !st!.telefon!.startsWith('+90'); // YG-1896
           const rolEn: Record<string, string> = { 'Yatın Kaptanı': 'Captain of the Yacht', 'Yat Sahibinin Yetkili Temsilcisi': "Owner's Authorized Representative", 'Yat Yönetim Şirketi / İşletmeci': 'Yacht Management Company / Operator', 'Sigorta Brokeri': 'Insurance Broker', 'Sigorta Acentesi': 'Insurance Agent', 'Yat Brokeri': 'Yacht Broker', 'Diğer': 'Authorized Person' };
           await b.sms.gonder(st!.telefon!, await metinGetir(b.db, 'BLD-88', en ? 'en' : 'tr', en ? { 'Full Name': g.ad.trim(), Role: rolEn[g.yetkili.rol!]! } : { 'Ad Soyad': g.ad.trim(), Rol: g.yetkili.rol! }));
-          await b.db.query(`UPDATE yat_yetkilisi_kaydi SET sahip_bilgilendirme_zamani = now() WHERE kullanici_ref = $1`, [h.kimlik]);
+          await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(h.kimlik) }, { sahip_bilgilendirme_zamani: SIMDI });
         } catch (e) { i.log.error(e); }
       }
       cerezYaz(y, b, bel);
@@ -235,7 +236,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const o = { kimlik: await oturumAc(b.db, { kullanici: h.kimlik, belirtecOzeti: ozet(bel), asama: 'Kod Bekliyor', dakika: KURAL.kodAsamasiDk, adres: i.ip.slice(0, 100) }) };
     cerezYaz(y, b, bel);
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
-    await b.db.query(`INSERT INTO sms_kodu (oturum_ref, kod_ozeti, son_gecerlilik) VALUES ($1,$2, now() + make_interval(mins => $3))`, [o.kimlik, ozet(o.kimlik + kod), KURAL.smsKodGecerlilikDk]);
+    await smsKoduEklePortal(b.db, [o.kimlik, ozet(o.kimlik + kod), KURAL.smsKodGecerlilikDk]);
     const kanal = await (await import('./bildirim.js')).girisKoduGonder(b, n.telefon, h.e_posta, `YATONET 360 doğrulama kodunuz: ${kod}. LGM kod sormaz; kodu kimseyle paylaşmayınız.`);
     if (!kanal) return y.code(503).send({ hata: 'SMS şu anda gönderilemiyor. 7/24 Destek Hattımızı aramanızı rica ederiz.' });
     return { asama: 'kod', yontem: 'sms', kurulumGerekli: false, smsAcik: true, kanal };
@@ -249,7 +250,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     if (await (await import('./belge_kural.js')).bilgiBelgesiMi(b.db, belge)) return y.code(409).send({ hata: (await import('./belge_kural.js')).BILGI_HATA }); // YG-622
     // YG-214: muvafakat kilidini yalnız dosyanın Dosya Sorumlusu açar.
     if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Lehtar muvafakatini dosyanın Dosya Sorumlusu girer.' });
-    await b.db.query(`UPDATE yat SET lehtar_muvafakati_ref = $2, guncelleme_zamani = now() WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [id, belge]);
+    await yatGuncelleLehtarMuvafakatiRef(b.db, [id, belge]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Lehtar Muvafakati Girildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -358,7 +359,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
         yat: yat ? { yatId: yat.kimlik } : { adi: g.yatAdi, markaDiger: '', modelDiger: '' }, sigortaci: g.sigorta === 'Türkiye\'de Sigortalı' ? g.sigortaci : undefined, hasarNo: g.hasarNo, dil: h.tercih_dili, oncelik: 'Normal', cevaplar: {},
       }, o.kullanici, { ilkSorumlu: ilk });
       if ('hata' in r) { await c.query('ROLLBACK'); return y.code(400).send({ hata: r.hata }); }
-      if (!yat) await c.query(`UPDATE yat SET yat_sahibi_ref = $1 WHERE kimlik = (SELECT yat_ref FROM talep WHERE kimlik = $2)`, [sahip.kimlik, r.kimlik]);
+      if (!yat) await yatGuncelleYatSahibiRef(c, [sahip.kimlik, r.kimlik]);
       await ihbarAlindiGonder(c, r.kimlik, b.webAdresi);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Portal İhbarı', nesneTuru: 'Talep', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');

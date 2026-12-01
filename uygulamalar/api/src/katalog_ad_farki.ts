@@ -4,6 +4,7 @@ import { katalogDurumu } from './ana_veri_ek.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, yatMarkaModelKayitGuncelle } from './marka_arayuz.js';
 
 type Db = Pool | PoolClient;
 const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
@@ -85,7 +86,7 @@ export function katalogAdFarkiYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE yat_marka_model SET katalog_seri = $2, katalog_no = $3, durum = $4, guncelleme_zamani = now() WHERE kimlik = $1`, [m.kimlik, a.katalog_seri, String(a.katalog_no).padStart(5, '0'), katalogDurumu(m.fotograf === 'Var', m.teknik_veri === 'Var')]);
+      await yatMarkaModelKayitGuncelle(c, { kimlik: esit(m.kimlik) }, { katalog_seri: a.katalog_seri, katalog_no: String(a.katalog_no).padStart(5, '0'), durum: katalogDurumu(m.fotograf === 'Var', m.teknik_veri === 'Var'), guncelleme_zamani: SIMDI });
       await c.query(`UPDATE katalog_ad_farki SET sonuc = 'Eşleştirildi', model_ref = $3, teyit_eden_ref = $4, teyit_zamani = now(), teyit_notu = $5 WHERE katalog_seri = $1 AND katalog_no = $2`, [a.katalog_seri, a.katalog_no, m.kimlik, o.kullanici, g.not.trim()]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Katalog Ad Farkı Eşleştirildi', nesneTuru: 'Yat Marka-Model', nesneKimligi: m.kimlik, yeni: { seri: a.katalog_seri, no: a.katalog_no }, gerekce: g.not.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

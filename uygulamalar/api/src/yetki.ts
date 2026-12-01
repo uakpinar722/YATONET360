@@ -31,7 +31,7 @@ export async function etkinRoller(db: Pool | PoolClient, kullanici: string, onay
 export async function kullaniciIzinleri(db: Pool, kullanici: string) {
   const { rows } = await db.query(
     // YG-942: yüksek riskli (ayrıcalıklı) rolün izni, o role atanmış zorunlu ders beyan edilene kadar açılmaz.
-    `SELECT DISTINCT z.izin FROM rol_izni z JOIN rol r ON r.kimlik = z.rol_ref WHERE z.rol_ref = ANY($1) AND NOT (r.ayricalikli_rol AND EXISTS (SELECT 1 FROM akademi_ders d WHERE d.aktif AND d.tur = 'Zorunlu' AND r.rol_adi = ANY(d.roller) AND NOT EXISTS (SELECT 1 FROM akademi_beyan b WHERE b.ders_ref = d.kimlik AND b.surum = d.surum AND b.personel_ref = $2))) ORDER BY z.izin`, [(await etkinRoller(db, kullanici)).map((r) => r.kimlik), kullanici]);
+    `SELECT DISTINCT z.izin FROM rol_izni z JOIN rol r ON r.kimlik = z.rol_ref WHERE z.rol_ref = ANY($1) AND (z.gecerlilik_bitis IS NULL OR z.gecerlilik_bitis >= current_date) AND NOT (r.ayricalikli_rol AND EXISTS (SELECT 1 FROM akademi_ders d WHERE d.aktif AND d.tur = 'Zorunlu' AND r.rol_adi = ANY(d.roller) AND NOT EXISTS (SELECT 1 FROM akademi_beyan b WHERE b.ders_ref = d.kimlik AND b.surum = d.surum AND b.personel_ref = $2))) ORDER BY z.izin`, [(await etkinRoller(db, kullanici)).map((r) => r.kimlik), kullanici]);
   return rows.map((r) => r.izin as string);
 }
 
@@ -46,7 +46,22 @@ export function izinGerekli(b: Baglam, izin: string) {
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkisiz Erişim Denemesi', nesneTuru: izin, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
       return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
     }
+    // YG-991: dosya izni rol izninde bölge ve dosya durumu ile sınırlanmışsa, işlem yapılan dosya bu sınırın içinde olmalıdır.
+    const id = (i.params as { id?: string } | undefined)?.id;
+    if (izin.startsWith('dosya.') && id && /^[0-9a-f-]{36}$/.test(id) && !(await izinKapsamda(b.db, o.kullanici, izin, id))) {
+      await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkisiz Erişim Denemesi', nesneTuru: izin, nesneKimligi: id, gerekce: 'Bölge veya dosya durumu yetki kapsamı dışında', sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
+      return y.code(403).send({ hata: 'Bu dosya, yetkinizin bölge veya durum kapsamı dışındadır.' });
+    }
   };
+}
+
+/** YG-991: kişinin rollerinden herhangi birinde izin, dosyanın bölgesini ve durumunu kapsıyor mu (boş sınır tümünü kapsar; süresi biten izin sayılmaz). */
+export async function izinKapsamda(db: Pool | PoolClient, kullanici: string, izin: string, dosya: string): Promise<boolean> {
+  const d = (await db.query(`SELECT secilen_bolge, statu FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (!d) return true; // dosya değilse kapsam sınırı uygulanmaz
+  return Boolean((await db.query(`SELECT 1 FROM rol_izni z WHERE z.rol_ref = ANY($1) AND z.izin = $2 AND (z.gecerlilik_bitis IS NULL OR z.gecerlilik_bitis >= current_date)
+    AND (cardinality(z.bolgeler) = 0 OR $3::text = ANY(z.bolgeler)) AND (cardinality(z.dosya_durumlari) = 0 OR $4::text = ANY(z.dosya_durumlari)) LIMIT 1`,
+    [(await etkinRoller(db, kullanici)).map((r) => r.kimlik), izin, d.secilen_bolge, d.statu])).rowCount);
 }
 
 export function yetkiYollari(s: FastifyInstance, b: Baglam) {
@@ -59,6 +74,11 @@ export function yetkiYollari(s: FastifyInstance, b: Baglam) {
     };
   });
 
+  /** YG-991: izinlerin hak türü ve rollerdeki boyutları (bölge, dosya durumu, bitiş). */
+  s.get('/yetki/izin-tanimlari', { preHandler: izinGerekli(b, 'rol_katalogu.goruntule') }, async () => ({
+    izinler: (await b.db.query(`SELECT izin, hak_turu, nesne, aciklama FROM izin_tanimi ORDER BY nesne, hak_turu, izin`)).rows,
+    roller: (await b.db.query(`SELECT r.rol_adi, z.izin, t.hak_turu, z.bolgeler, z.dosya_durumlari, z.gecerlilik_bitis::text FROM rol_izni z JOIN rol r ON r.kimlik = z.rol_ref JOIN izin_tanimi t ON t.izin = z.izin ORDER BY r.rol_adi, z.izin`)).rows,
+  }));
   s.get('/yetki/roller', { preHandler: izinGerekli(b, 'rol_katalogu.goruntule') }, async () => {
     const { rows } = await b.db.query(`SELECT r.kimlik, r.rol_adi, r.rol_sahibi_birim, r.kademe, r.kullanici_gruplari, r.ayricalikli_rol, r.is_amaci, r.sahip_rol_ref, s.rol_adi sahip_rol, r.gozden_gecirme_ay FROM rol r LEFT JOIN rol s ON s.kimlik = r.sahip_rol_ref ORDER BY r.kimlik`);
     return rows;

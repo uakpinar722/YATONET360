@@ -8,6 +8,8 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { esit, firmaEkipmaniKayitGuncelle } from './kalan_arayuz.js';
+import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const MFM = 'Muhasebe ve Finans Müdürü';
@@ -98,7 +100,7 @@ export async function sureUyariIsle(db: Pool, simdi = new Date()): Promise<numbe
   for (const y of (await db.query(`SELECT kullanici_ref, sahip_ad, bitis_tarihi FROM yat_yetkilisi_kaydi WHERE belge_durumu = 'Geçerli' AND bitis_tarihi IS NOT NULL`)).rows) { const e = esik(kalan(y.bitis_tarihi), [60, 30]); if (e) await uyar('yetki_belge', y.kullanici_ref, e, [y.kullanici_ref, ...await rolSahipleri(db, await rolId(db, 'Müşteri ve Paydaş İlişkileri Müdürü'))], `Yetki Belgesi Süresi Doluyor · ${e} Gün`, `${y.sahip_ad} · Bitiş: ${G(y.bitis_tarihi)}`); }
   for (const k of (await db.query(`SELECT kimlik, ad_soyad, least(yeterlilik_bitis, police_bitis) b FROM kaptan_kaydi`)).rows) { const e = esik(kalan(k.b), [60, 30]); if (e) await uyar('kaptan_belge', k.kimlik, e, sc, `Kaptan Belgesi Süresi Doluyor · ${e} Gün`, `${k.ad_soyad} · Bitiş: ${G(k.b)}`); }
   for (const c of (await db.query(`SELECT kimlik, ad, seri_no, (kalibrasyon_tarihi + make_interval(months => aralik_ay))::date b FROM olcum_cihazi WHERE kabul`)).rows) {
-    const k = kalan(c.b); if (k < 0) { await db.query(`UPDATE olcum_cihazi SET kabul = false WHERE kimlik = $1`, [c.kimlik]); n++; continue; } // YG-533: süresi geçen kullanılabilir görünmez
+    const k = kalan(c.b); if (k < 0) { await olcumCihaziKayitGuncelle(db, { kimlik: esit(c.kimlik) }, { kabul: false }); n++; continue; } // YG-533: süresi geçen kullanılabilir görünmez
     const e = esik(k, [60, 30]); if (e) await uyar('kalibrasyon', c.kimlik, e, kk, `Kalibrasyon Süresi Doluyor · ${e} Gün`, `${c.ad} · ${c.seri_no} · Son: ${G(c.b)}`);
   }
   // YG-532: LGM poliçesi ve imza sirküleri 90/45/15 gün (kaydeden, Hukuk ve Uyum, GMY, CEO); broker ve acente yetki belgesi 60/30 gün (kaydeden, Sicil Sorumlusu, Hukuk ve Uyum).
@@ -110,7 +112,7 @@ export async function sureUyariIsle(db: Pool, simdi = new Date()): Promise<numbe
   }
   // YG-533: firma ekipmanı bakım ve kalibrasyon bitişi; süresi geçen kullanılabilir gösterilmez.
   for (const q of (await db.query(`SELECT e.kimlik, e.ad, e.seri_no, e.kurulus_ref, u.ticari_unvan, least(e.bakim_bitis, e.kalibrasyon_bitis) b FROM firma_ekipmani e JOIN kurulus u ON u.kimlik = e.kurulus_ref WHERE e.kullanilabilir AND coalesce(e.bakim_bitis, e.kalibrasyon_bitis) IS NOT NULL`)).rows) {
-    const k = kalan(q.b); if (k < 0) { await db.query(`UPDATE firma_ekipmani SET kullanilabilir = false WHERE kimlik = $1`, [q.kimlik]); n++; continue; }
+    const k = kalan(q.b); if (k < 0) { await firmaEkipmaniKayitGuncelle(db, { kimlik: esit(q.kimlik) }, { kullanilabilir: false }); n++; continue; }
     const e = esik(k, [60, 30]); if (!e) continue;
     const ku = (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [q.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
     await uyar('firma_ekipman', q.kimlik, e, [...sc, ...ku], `Ekipman Bakım/Kalibrasyon Süresi Doluyor · ${e} Gün`, `${q.ticari_unvan} · ${q.ad} · ${q.seri_no} · Son: ${G(q.b)}`);

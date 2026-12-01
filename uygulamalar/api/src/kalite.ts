@@ -13,8 +13,9 @@ import { altNumara } from './sure.js';
 import { UUID } from './yat.js';
 import { gunAy } from './metin.js';
 import { pdfUret, type Bolum } from './pdf.js';
-import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { SIMDI, dosyaAlanYaz, beklemedeIsaretiKayitEkle, esit } from './dosya_arayuz.js';
 import { isEmriGuncelle } from './firma_arayuz.js';
+import { malzemeGirisKabuluKayitGuncelle } from './tedarik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const KK = 'Kalite Uzmanı (Kalite Kontrolör)';
@@ -138,7 +139,7 @@ export async function kaliteSureIsle(db: Pool, simdi = new Date()): Promise<numb
   }
   const bugun = new Date(simdi.getTime() + 180 * 60_000).toISOString().slice(0, 10);
   for (const k of (await db.query(`SELECT a.kimlik, a.dosya_ref, d.dosya_sorumlusu_ref FROM kabul_kaydi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kabul_turu = 'Koşullu Kabul' AND a.kosul_bitis < $1::date AND EXISTS (SELECT 1 FROM acik_is_kalemi p WHERE p.kabul_ref = a.kimlik AND p.kapanis_zamani IS NULL) AND NOT EXISTS (SELECT 1 FROM beklemede_isareti b WHERE b.dosya_ref = a.dosya_ref AND b.neden = 'Koşullu Kabul Süresi Doldu' AND b.kaldirilma_zamani IS NULL)`, [bugun])).rows) {
-    await db.query(`INSERT INTO beklemede_isareti (dosya_ref, neden, sorumlu_ref, hedef_tarih, durum_mesaji, sayac_durur, olusturan_ref) VALUES ($1,'Koşullu Kabul Süresi Doldu',$2,$3,'Açık işler bekleniyor',false,$2)`, [k.dosya_ref, k.dosya_sorumlusu_ref, bugun]);
+    await beklemedeIsaretiKayitEkle(db, { dosya_ref: k.dosya_ref, neden: 'Koşullu Kabul Süresi Doldu', sorumlu_ref: k.dosya_sorumlusu_ref, hedef_tarih: bugun, durum_mesaji: 'Açık işler bekleniyor', sayac_durur: false, olusturan_ref: k.dosya_sorumlusu_ref }, []);
     await db.query(`UPDATE acik_is_kalemi SET gecikti = true WHERE kabul_ref = $1 AND kapanis_zamani IS NULL`, [k.kimlik]); n++;
   }
   return n;
@@ -231,7 +232,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, d.dosya_no, 'NCR');
       const dur = g.sinif === 'Kritik' || Boolean(g.emniyet);
       const r = (await c.query(`INSERT INTO uygunsuzluk (uygunsuzluk_no, dosya_ref, is_emri_ref, tespit_kaynagi, yer_nitelik, dayanak_olcut, gercek_durum, kanit_belge_ref, sinif, yaygin_isareti, emniyet_isareti, hedef_zamani, is_durduruldu, sorumlu_firma_ref, firma_yeni_hasar, acan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING kimlik`, [no, id, e?.kimlik ?? null, g.kaynak, g.yer!.trim(), g.olcut!.trim(), g.durum!.trim(), g.belge, g.sinif, Boolean(g.yaygin), Boolean(g.emniyet), ncrHedefi(g.sinif!), dur && Boolean(e), e?.kurulus_ref ?? tedarikci ?? null, Boolean(g.yeniHasar), o.kullanici])).rows[0];
-      if (gk) await c.query(`UPDATE malzeme_giris_kabulu SET uygunsuzluk_ref = $2 WHERE kimlik = $1`, [gk.kimlik, r.kimlik]); // YG-298
+      if (gk) await malzemeGirisKabuluKayitGuncelle(c, { kimlik: esit(gk.kimlik) }, { uygunsuzluk_ref: r.kimlik }); // YG-298
       // YG-801: kapanmış iş emrine (veya dosyadaki sorumlu firmaya) açılan uygunsuzluk firmanın performans puanını hemen günceller.
       { const sf = e?.kurulus_ref ?? null; const { performansOlayIsle } = await import('./karne.js');
         for (const x of (await c.query(`SELECT is_emri_ref FROM performans_olay_kaydi WHERE ($1::uuid IS NOT NULL AND is_emri_ref = $1) OR ($2::uuid IS NOT NULL AND dosya_ref = $3 AND kurulus_ref = $2)`, [e?.kimlik ?? null, sf, id])).rows) await performansOlayIsle(c, x.is_emri_ref, `Uygunsuzluk ${no}`); }

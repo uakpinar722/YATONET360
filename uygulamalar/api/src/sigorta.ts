@@ -14,6 +14,8 @@ import { musteriDurumu } from './portal.js';
 import { UUID } from './yat.js';
 import { Depo } from './depo.js';
 import { GMO_KALEMLERI, parametre, yururlukSurumu } from './teklif.js';
+import { SIMDI, esit, talimatKaydiKayitEkle } from './dosya_arayuz.js';
+import { fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitGuncelle, sigortaOnayiKayitEkle } from './teklif_arayuz.js';
 
 /** YG-1564: sigorta ve eksper Muvafakat, Yasal Bekleme ve Ödeme Bekleniyor durumlarını Beklemede görür. */
 const GIZLI_DURUM = ['Muvafakat Bekleniyor', 'Yasal Bekleme Süresinde', 'Ödeme Bekleniyor'];
@@ -21,11 +23,11 @@ const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 
 async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira: number[], kanal: string, yetkili: string, kaydeden: string, simdi: Date, sureDolumu = false) {
   const kalemler = (await c.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows;
-  for (const k of kalemler) await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = $2 WHERE kimlik = $1`, [k.kimlik, onaylananSira.includes(k.sira_no) ? 'Onaylandı' : 'Onaylanmadı']);
+  for (const k of kalemler) await fiyatTeklifiKalemiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { onay_durumu: onaylananSira.includes(k.sira_no) ? 'Onaylandı' : 'Onaylanmadı' });
   const tutar = R2(kalemler.filter((k) => onaylananSira.includes(k.sira_no)).reduce((a, k) => a + Number(k.tutar_eur), 0));
   const tam = onaylananSira.length === kalemler.length; const karar = sureDolumu ? 'Süre Dolumu Kabulü' : tam ? 'Tam Onay' : onaylananSira.length ? 'Kısmi Onay' : 'Ret';
-  await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onaylayan_yetkili, kaydi_yapan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [t.dosya_ref, t.kimlik, karar, tutar, kanal, simdi, yetkili, kaydeden]);
-  await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $2, karar_zamani = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik, karar, simdi]);
+  await sigortaOnayiKayitEkle(c, { dosya_ref: t.dosya_ref, teklif_ref: t.kimlik, karar: karar, onaylanan_tutar_eur: tutar, onay_kanali: kanal, onay_tarihi: simdi, onaylayan_yetkili: yetkili, kaydi_yapan_ref: kaydeden }, []);
+  await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Karar', karar: karar, karar_zamani: simdi, guncelleme_zamani: SIMDI });
   if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
   // YG-455: portal kısmi onayında onaylanmayan kalemler için yat sahibine ayrı teklif görevi kendiliğinden açılır (yazılı onay girişindeki gibi).
   if (karar === 'Kısmi Onay' && t.hazirlayan_ref) { const { kartAc } = await import('./is_motoru.js'); const dn = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_no;
@@ -55,7 +57,7 @@ export async function sigortaSureIsle(db: Pool, simdi = new Date()): Promise<num
       const m = await metinGetir(db, 'BLD-72', 'tr', { 'Dosya No': t.dosya_no, 'Fiyat Teklifi / Ek Fiyat Teklifi / Acil Tedbir Fiyat Teklifi': t.teklif_turu, Kurum: t.sigortaci_adi ?? '', 'son tarih saat': son.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) });
       if (t.eposta) await sigortayaHazirla(db, { dosya: t.dosya_ref, tur: 'BLD-72', nesne: t.kimlik, alici: t.eposta, konu: `${t.dosya_no} Hatırlatma`, metin: m, acil: true, sonZaman: son }); // K-241
       else await sigortaAdresiBekleniyor(db, t.dosya_ref);
-      await db.query(`UPDATE fiyat_teklifi SET sigorta_hatirlatma = true WHERE kimlik = $1`, [t.kimlik]);
+      await fiyatTeklifiKayitGuncelle(db, { kimlik: esit(t.kimlik) }, { sigorta_hatirlatma: true });
       n++;
     } else if (son <= simdi && !t.cerceve_sozlesme_yok) {
       const c = await db.connect();
@@ -200,7 +202,7 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     if (!d) return yok(y);
     if (!metin?.trim()) return y.code(400).send({ hata: 'Talimat değişikliğini yazmanızı rica ederiz.' });
     const h = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
-    const r = (await b.db.query(`INSERT INTO talimat_kaydi (dosya_ref, kanal, tur, gonderen, alinma_zamani, ozgun_metin, aktaran_notu, kaydeden_ref, kaynak_taraf_ref, kaynak_yetkili, aktarim_siniri_saat) VALUES ($1,'Diğer','Talimat',$2,now(),$3,'Sigorta portalı talimat değişikliği',$4,$5,true,0) RETURNING kimlik`, [id, `${h.ad_soyad} (${sir})`, metin.trim(), o.kullanici, d.sigorta_taraf_ref ?? null])).rows[0];
+    const r = (await talimatKaydiKayitEkle(b.db, { dosya_ref: id, kanal: 'Diğer', tur: 'Talimat', gonderen: `${h.ad_soyad} (${sir})`, alinma_zamani: SIMDI, ozgun_metin: metin.trim(), aktaran_notu: 'Sigorta portalı talimat değişikliği', kaydeden_ref: o.kullanici, kaynak_taraf_ref: d.sigorta_taraf_ref ?? null, kaynak_yetkili: true, aktarim_siniri_saat: 0 }, ['kimlik'])).rows[0];
     if (d.dosya_sorumlusu_ref) await bildir(b.db, { olay: `sg-talimat:${r.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Sigorta Talimat Değişikliği`, ozet: metin.trim().slice(0, 300), oncelik: 'Yüksek', eposta: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Talimat Değişikliği', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
     return { kimlik: r.kimlik };

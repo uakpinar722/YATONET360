@@ -6,6 +6,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { izinGerekli } from './yetki.js';
+import { yatMarkaModelEkleYat } from './marka_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,7 +94,7 @@ kapanisKaydet('Marka Model Onayı', async (c, k, karar) => {
   if (karar !== 'Onayla') return;
   const mk = (await c.query(`SELECT marka_kodu FROM yat_marka_model WHERE tr_norm(marka) = tr_norm($1) LIMIT 1`, [md])).rows[0]?.marka_kodu
     ?? `MRK-${String(Number((await c.query(`SELECT coalesce(max(substring(marka_kodu from 5)::int), 0) n FROM yat_marka_model WHERE marka_kodu ~ '^MRK-[0-9]+$'`)).rows[0].n) + 1).padStart(4, '0')}`;
-  const id = (await c.query(`INSERT INTO yat_marka_model (marka_kodu, marka, model, kaynak, fotograf, teknik_veri, durum) VALUES ($1,$2,$3,'Geçici kayıt onayı','Yok','Yok','Fotoğraf ve teknik eksik') ON CONFLICT (tr_norm(marka), tr_norm(model)) DO UPDATE SET guncelleme_zamani = now() RETURNING kimlik`, [mk, md, mo])).rows[0].kimlik;
+  const id = (await yatMarkaModelEkleYat(c, [mk, md, mo])).rows[0].kimlik;
   await c.query(`UPDATE yat SET marka_model_ref = $3, diger_onay_durumu = 'Onaylandı' WHERE marka_model_ref IS NULL AND lower(marka_diger) = lower($1) AND lower(model_diger) = lower($2)`, [md, mo, id]);
 });
 

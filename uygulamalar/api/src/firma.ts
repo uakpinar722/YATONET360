@@ -29,8 +29,12 @@ import { izinGerekli } from './yetki.js';
 import { rolSahipleri } from './makam.js';
 import { gunAy, metinGetir, tutar } from './metin.js';
 import { raporSonZamani } from './rapor.js';
-import { dosyaAlanYaz } from './dosya_arayuz.js';
+import { dosyaAlanYaz, SIMDI, beklemedeIsaretiKayitGuncelle, esit, beklemedeIsaretiEkleFirma } from './dosya_arayuz.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
+import { firmaFiyatKalemiKayitEkle } from './onay_arayuz.js';
+import { kabulKaydiEkleFirma } from './kalite_arayuz.js';
+import { sapmaKaydiGuncelleEkIsEmriRef } from './saha_arayuz.js';
+import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
 
 type Db = Pool | PoolClient;
 const GRUP = 'İş Birliği Firması';
@@ -545,7 +549,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE is_emri SET haricler = $2, varsayimlar = $3, bagimliliklar = $4${ik ? `, kapsam = kapsam || $5` : ''} WHERE kimlik = $1`, [e.kimlik, cv?.dahil_haric ?? ik?.hariclar ?? null, cv?.varsayimlar ?? ik?.varsayimlar ?? null, (g as { bagimliliklar?: string }).bagimliliklar?.trim() || null, ...(ik ? [`\n\nİlk Kapsam: ${ik.varlik_sistem} · ${ik.faaliyet} · Beklenen çıktı: ${ik.beklenen_cikti} · Kabul ölçütü: ${ik.kabul_olcutu}`] : [])]); }
       if (g.tur === 'KN') await (await import('./ticari_atama.js')).ticariAtamaAc(c, id); // YG-1600
       if (g.tur === 'ON') await ym.yontemSinirAktar(c, e.kimlik, id); // PRS-1
-      if (g.tur === 'EK' && g.sapma && UUID.test(g.sapma)) { const zs = await c.query(`UPDATE sapma_kaydi SET ek_is_emri_ref = $3 WHERE kimlik = $1 AND dosya_ref = $2 AND zarf_genisledi AND ek_is_emri_ref IS NULL RETURNING kimlik`, [g.sapma, id, e.kimlik]); if (zs.rowCount) await kartKapat(c, 'Ek İş İş Emri Gerekli', g.sapma); } // YG-407
+      if (g.tur === 'EK' && g.sapma && UUID.test(g.sapma)) { const zs = await sapmaKaydiGuncelleEkIsEmriRef(c, [g.sapma, id, e.kimlik]); if (zs.rowCount) await kartKapat(c, 'Ek İş İş Emri Gerekli', g.sapma); } // YG-407
       for (const k of kalemler) await c.query(`INSERT INTO is_emri_kalemi (is_emri_ref, teklif_kalem_ref, satir_ref, aciklama, miktar, birim, teknik_pay, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [e.kimlik, k.kimlik, k.satir_ref, k.aciklama, k.miktar, k.birim, k.teknik_pay ?? 0, k.olculemez === true]);
       // YG-196: onaylanmayan opsiyon, koşullu ve alternatif kalemler uygulanmaz; iş emrinde ayrı ve görünür listelenir.
       if (g.teklif && UUID.test(g.teklif)) { const sm = (await c.query(`SELECT string_agg(k.sira_no || '. ' || k.aciklama || coalesce(' (' || s.satir_turu || ')', ''), '; ' ORDER BY k.sira_no) l FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1 AND k.opsiyon AND k.onay_durumu IS DISTINCT FROM 'Onaylandı'`, [g.teklif])).rows[0].l; if (sm) await c.query(`UPDATE is_emri SET secilmeyen_kalemler = $2 WHERE kimlik = $1`, [e.kimlik, sm]); }
@@ -669,9 +673,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const gun = await parametre(b.db, 'firma_teklif_gecerlilik_gun');
     return islem(async (c) => {
       const no = await altNumara(c, dosyaNo, 'FFT');
-      const t = (await c.query(`INSERT INTO firma_fiyat_teklifi (teklif_no, dosya_ref, kurulus_ref, cetvel_ref, durum, gecerlilik, giren_ref) VALUES ($1,$2,$3,$4,'Gönderildi',(now() AT TIME ZONE 'Europe/Istanbul')::date + $5::int,$6) RETURNING kimlik`, [no, id, f, cetvel.kimlik, gun, o.kullanici])).rows[0];
-      for (const k of g.kalemler!) await c.query(`INSERT INTO firma_fiyat_kalemi (teklif_ref, satir_ref, birim_fiyat_eur) VALUES ($1,$2,$3)`, [t.kimlik, k.satir, k.fiyat]);
-      await c.query(`UPDATE firma_fiyat_teklifi SET toplam_eur = (SELECT sum(k.birim_fiyat_eur * s.miktar) FROM firma_fiyat_kalemi k JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1) WHERE kimlik = $1`, [t.kimlik]);
+      const t = (await firmaFiyatTeklifiEkleFirma(c, [no, id, f, cetvel.kimlik, gun, o.kullanici])).rows[0];
+      for (const k of g.kalemler!) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: t.kimlik, satir_ref: k.satir, birim_fiyat_eur: k.fiyat }, []);
+      await firmaFiyatTeklifiGuncelleToplamEur(c, [t.kimlik]);
       await firmaAralikIsaretle(c, t.kimlik); // YG-234: aralık işareti yalnız LGM ekranında görünür.
       await teklifSayaciBaslat(c, id); // YG-199
       // YG-1599: firma fiyatı gelince Ticari Sorumlunun teklif görevi güncellenir; görev yoksa ve taslak teklif yoksa açılır.
@@ -825,7 +829,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // YG-082: garanti tanımlı dosyada kabul edilen paketin garantisi kabul gününde başlar; kaynağı seçilir.
     const garantili = ['Kabul', 'Paket Kabulü'].includes(sonuc ?? '') && Boolean((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND garanti_tanimli`, [e.dosya_ref])).rowCount);
     if (garantili && !GARANTI_KAYNAKLARI.includes(garantiKaynagi ?? '')) return y.code(400).send({ hata: `Garanti kaynağını seçiniz: ${GARANTI_KAYNAKLARI.join(', ')}.` });
-    const garantiBaslat = async () => { if (garantili) await b.db.query(`INSERT INTO kabul_kaydi (dosya_ref, is_emri_ref, kabul_turu, garanti_baslangic, garanti_kaynagi, kaydeden_ref) VALUES ($1,$2,$3,(now() AT TIME ZONE 'Europe/Istanbul')::date,$4,$5)`, [e.dosya_ref, e.kimlik, sonuc === 'Paket Kabulü' ? 'Paket Kabulü' : 'Teknik Kabul', garantiKaynagi, o.kullanici]); };
+    const garantiBaslat = async () => { if (garantili) await kabulKaydiEkleFirma(b.db, [e.dosya_ref, e.kimlik, sonuc === 'Paket Kabulü' ? 'Paket Kabulü' : 'Teknik Kabul', garantiKaynagi, o.kullanici]); };
     if (sonuc === 'Paket Kabulü' || sonuc === 'Bekletmede') {
       if (!gerekce?.trim()) return y.code(400).send({ hata: sonuc === 'Paket Kabulü' ? 'Kabul edilen paketi yazınız.' : 'Bekletme gerekçesini yazınız.' });
       if (!['Aktif', 'Tamamlandı'].includes(e.statu)) return y.code(409).send({ hata: 'İş emri aktif veya tamamlanmış olmalıdır.' });
@@ -834,11 +838,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Teknik Kabul: ${sonuc}`, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       // YG-399: kabul tamamlanamadıysa dosya Bekletmede işaretiyle izlenir (sayaç durmaz; 7 gün hedef).
       if (sonuc === 'Bekletmede' && !(await b.db.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND kayit_referansi = $2 AND kaldirilma_zamani IS NULL`, [e.dosya_ref, e.kimlik])).rowCount)
-        await b.db.query(`INSERT INTO beklemede_isareti (dosya_ref, kayit_turu, kayit_referansi, neden, sorumlu_ref, hedef_tarih, durum_mesaji, sayac_durur, olusturan_ref) VALUES ($1,'İş Emri',$2,'Kabul Bekletmede',$3,(now() AT TIME ZONE 'Europe/Istanbul')::date + 7,$4,false,$3)`, [e.dosya_ref, e.kimlik, o.kullanici, gerekce.trim().slice(0, 200)]);
+        await beklemedeIsaretiEkleFirma(b.db, [e.dosya_ref, e.kimlik, o.kullanici, gerekce.trim().slice(0, 200)]);
       return { tamam: true };
     }
     if (e.statu !== 'Tamamlandı') return y.code(409).send({ hata: 'Firma işi tamamlandı bildirmemiştir.' });
-    await b.db.query(`UPDATE beklemede_isareti SET kaldirilma_zamani = now() WHERE kayit_referansi = $1 AND neden = 'Kabul Bekletmede' AND kaldirilma_zamani IS NULL`, [e.kimlik]); // YG-399
+    await beklemedeIsaretiKayitGuncelle(b.db, { kayit_referansi: esit(e.kimlik), neden: 'Kabul Bekletmede', kaldirilma_zamani: null }, { kaldirilma_zamani: SIMDI }); // YG-399
     { const ga = await (await import('./yetki_ek.js')).teknikKabulAyrimi(b.db, e, o.kullanici); if (ga) return y.code(403).send({ hata: ga }); } // YG-1036, YG-1037
     const ke = await kabulEngeli(b.db, e, sonuc!); if (ke) return y.code(409).send({ hata: ke });
     if (sonuc === 'Koşullu Kabul') return y.code(400).send({ hata: 'Koşullu kabul açık iş listesiyle ayrı kaydedilir.' });

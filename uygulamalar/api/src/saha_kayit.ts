@@ -10,6 +10,7 @@ import { performansOlayIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { gozdenGecirmeTarihleriniKur, SIMDI, isEmriGuncelle } from './firma_arayuz.js';
+import { acikKonuEkleSahaKayit, acikKonuEkleSahaKayit2 } from './dosya_arayuz.js';
 
 const KABUL = ['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret'];
 const SAPMA_TUR = ['Kapsam', 'Yöntem', 'Süre', 'Maliyet', 'Kalite', 'Güvenlik', 'Belge'];
@@ -135,14 +136,12 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     // YG-504: kapanan gündeki engel açık konu günlüğüne Dosya Sorumlusu sahipliğinde aktarılır.
     if (g.kapat && g.engel?.trim() && !/^(yok|none|-+)$/i.test(g.engel.trim())) {
       const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
-      if (d?.dosya_sorumlusu_ref) await b.db.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Saha Engeli',$3,$4,(now() AT TIME ZONE 'Europe/Istanbul')::date + 2,$5)`,
-        [await (await import('./sure.js')).altNumara(b.db, d.dosya_no, 'AK'), d.kimlik, `${e.is_emri_no}: ${g.engel.trim()}`.slice(0, 500), d.dosya_sorumlusu_ref, o.kullanici]);
+      if (d?.dosya_sorumlusu_ref) await acikKonuEkleSahaKayit(b.db, [await (await import('./sure.js')).altNumara(b.db, d.dosya_no, 'AK'), d.kimlik, `${e.is_emri_no}: ${g.engel.trim()}`.slice(0, 500), d.dosya_sorumlusu_ref, o.kullanici]);
     }
     // YG-053: Dosya Sorumlusu gözetir; uygun olmayan saha düzeni açık konu olarak Dosya Sorumlusuna düşer.
     if (g.kapat && !sahaSorumlusu && !/^(uygun|düzenli|ok)$/i.test(g.sahaDuzeni!.trim())) {
       const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
-      if (d?.dosya_sorumlusu_ref) await b.db.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Saha Düzeni',$3,$4,(now() AT TIME ZONE 'Europe/Istanbul')::date + 1,$5)`,
-        [await (await import('./sure.js')).altNumara(b.db, d.dosya_no, 'AK'), d.kimlik, `${e.is_emri_no}: ${g.sahaDuzeni!.trim()}`.slice(0, 500), d.dosya_sorumlusu_ref, o.kullanici]);
+      if (d?.dosya_sorumlusu_ref) await acikKonuEkleSahaKayit2(b.db, [await (await import('./sure.js')).altNumara(b.db, d.dosya_no, 'AK'), d.kimlik, `${e.is_emri_no}: ${g.sahaDuzeni!.trim()}`.slice(0, 500), d.dosya_sorumlusu_ref, o.kullanici]);
     }
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.kapat ? 'Günü Kapat' : 'Günlük Kayıt', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
     return { durum: r.durum };

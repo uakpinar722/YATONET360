@@ -40,7 +40,7 @@ export function TesisAna({ ben }: { ben: Ben }) {
       {v.yatlar.filter((y) => !y.teslim).map((y) => <div className="ood" role="status" key={y.dosya}>⚠ {y.yat_adi} yatının teslimi veya taşınması için LGM teslim onayını beklemenizi rica ederiz.<div className="dugmeler"><button className="btn2 kucuk" onClick={() => void yap(() => istek(`/tesis-portal/dosya/${y.dosya}/teslim-talebi`, {}), 'Teslim talebiniz iletildi.')}>Teslim Talebi</button></div></div>)}
       {v.yatlar.filter((y) => y.teslim).map((y) => <div className="not" key={y.dosya}>{y.yat_adi}: Teslim onayı verilmiştir. Onay Kodu: {y.serbest_birakma_kodu}</div>)}
       <Blok baslik="Yanıt Bekleyenler">
-        {v.bekleyen.length === 0 && <div className="not">Bekleyen talep bulunmamaktadır.</div>}
+        {v.bekleyen.length === 0 && <div className="not">Bekleyen talep bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM tesisinizden izin talep ettiğinde burada görünür.</div></div>}
         {v.bekleyen.map((t) => (
           <div className="soru" key={t.kimlik}>
             <span><b className="koyu">{t.tur}</b> · {t.yat_adi} · {t.yat_turu ?? '—'}{t.tam_boy_m ? ` · ${Number(t.tam_boy_m).toLocaleString('tr-TR')} m` : ''} · {tarih(t.hedef_tarih)}</span>
@@ -53,7 +53,7 @@ export function TesisAna({ ben }: { ben: Ben }) {
         ))}
       </Blok>
       <Blok baslik="İş Takvimi">
-        {v.takvim.length === 0 && <div className="not">Takvimde iş bulunmamaktadır.</div>}
+        {v.takvim.length === 0 && <div className="not">Takvimde iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Tesisinizde planlanan iş olduğunda burada görünür.</div></div>}
         {v.takvim.map((t) => <div key={t.kimlik}>{tarih(t.hedef_tarih)} · {t.yat_adi} · {t.tur} · Onaylı{t.tesis_izin_no ? ` · İzin No: ${t.tesis_izin_no}` : ''}</div>)}
       </Blok>
       <Blok baslik="Faturalar">
@@ -218,7 +218,7 @@ export function FirmaPersoneli() {
   const eskiKritik = l.find((x) => x.kimlik === yer)?.kritik;
   const tr = (x: string | null) => x ? x.split('-').reverse().join('.') : '-';
   return <><div className="bolum">Personelimiz</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}{l.map((x) => <div key={x.kimlik}>{x.ad_soyad} · {x.gorev}{x.kritik ? ' · Kritik' : ''}{x.esdegerlik_sonucu ? ` · ${x.esdegerlik_sonucu}` : ''} · İSG eğitimi: {tr(x.isg_egitim_bitis)}{x.yetki_belgesi ? ` · ${x.yetki_belgesi}: ${tr(x.yetki_belgesi_bitis)}` : ''}{x.aktif ? <button className="btn2 kucuk" onClick={() => void istek(`/firma-portal/personel/${x.kimlik}/ayrildi`, {}).then(() => { setM('Ayrılış kaydedildi; ekip kartları kapandı.'); return yk(); }).catch((e) => setM(e.message))}>Ayrıldı</button> : ' · Ayrıldı'}</div>)}</div>
+    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Personelinizi bu bölümdeki formla ekleyiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.ad_soyad} · {x.gorev}{x.kritik ? ' · Kritik' : ''}{x.esdegerlik_sonucu ? ` · ${x.esdegerlik_sonucu}` : ''} · İSG eğitimi: {tr(x.isg_egitim_bitis)}{x.yetki_belgesi ? ` · ${x.yetki_belgesi}: ${tr(x.yetki_belgesi_bitis)}` : ''}{x.aktif ? <button className="btn2 kucuk" onClick={() => void istek(`/firma-portal/personel/${x.kimlik}/ayrildi`, {}).then(() => { setM('Ayrılış kaydedildi; ekip kartları kapandı.'); return yk(); }).catch((e) => setM(e.message))}>Ayrıldı</button> : ' · Ayrıldı'}</div>)}</div>
     <label htmlFor="fp-a">Ad Soyad</label><input id="fp-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
     <label htmlFor="fp-g">Görevi</label><input id="fp-g" value={f.gorev} onChange={(e) => setF({ ...f, gorev: e.target.value })} />
     <label htmlFor="fp-t">Telefon</label><input id="fp-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
@@ -290,7 +290,7 @@ function FirmaKarne({ yap }: { yap: (f: () => Promise<any>) => Promise<void> }) 
   const d = v.donem;
   return (
     <Blok baslik="Performans Karnesi">
-      {!d && <div className="not">Henüz kapanan iş emri bulunmamaktadır.</div>}
+      {!d && <div className="not">Henüz kapanan iş emri bulunmamaktadır.<div className="ilk-adim">İlk adım: İş emriniz kapandığında performans karneniz burada oluşur.</div></div>}
       {d && <div className="ozet"><div>Dönem Puanı (son 12 ay): {d.yetersiz_veri ? 'Yetersiz veri' : puan(d.donem_puani)} · Kapanan Dosya: {d.kapanan_dosya_sayisi}{Number(d.uygunsuzluk_kesintisi) > 0 ? ` · Uygunsuzluk Kesintisi: ${puan(d.uygunsuzluk_kesintisi)}` : ''}</div><div>Kalite: {puan(d.kalite)} · Uyum/Güvenlik: {puan(d.uyum)} · Süre: {puan(d.sure)} · Maliyet: {puan(d.maliyet)} · İletişim: {puan(d.iletisim)}</div></div>}
       {v.olaylar.map((x) => (
         <div className="soru" key={x.kimlik}>
@@ -330,7 +330,7 @@ export function KurumHesap({ baslik }: { baslik: string }) {
       </Blok>
       {cari && <Blok baslik="Cari Ekstre">
         <AD et="Açık Net Tutar">{eur(cari.acikNet)}</AD>
-        {cari.satirlar.length === 0 && <div className="not">Hakediş bulunmamaktadır.</div>}
+        {cari.satirlar.length === 0 && <div className="not">Hakediş bulunmamaktadır.<div className="ilk-adim">İlk adım: Hakediş gönderdiğinizde burada görünür.</div></div>}
         {cari.satirlar.map((x) => <div key={x.hakedis_no}>{x.hakedis_no} · {x.is_emri_no} · {x.tur} Hakediş · Brüt: {eur(x.bu_donem_brut)} · Kesinti: {eur(x.kesinti)} · Net: {eur(x.net)} · {x.statu}{x.firma_fatura_no ? ` · Fatura: ${x.firma_fatura_no}` : ''}{x.tahsilat_tarihi ? ` · Tahsilat: ${tarih(x.tahsilat_tarihi)}` : ''}{x.planlanan_tarih ? ` · Ödeme Günü: ${tarih(x.planlanan_tarih)}` : ''}</div>)}
       </Blok>}
       {k.kayit_rolu === 'Çözüm Ortağı' && <FirmaKarne yap={yap} />}
@@ -341,7 +341,7 @@ export function KurumHesap({ baslik }: { baslik: string }) {
         {v.itirazEdilebilir && <><label htmlFor="it-g">İtiraz Gerekçesi</label><input required id="it-g" value={itz} onChange={(e) => setItz(e.target.value)} /><button className="btn2" disabled={!itz.trim()} onClick={() => void yap(() => istek('/kurum/kabul-itiraz', { gerekce: itz }))}>İtiraz Et</button></>}
       </Blok>}
       {k.kayit_rolu === 'Tedarikçi' && <Blok baslik="Faturalar ve Ödeme Durumu">
-        {fat.length === 0 && <div className="not">Fatura bulunmamaktadır.</div>}
+        {fat.length === 0 && <div className="not">Fatura bulunmamaktadır.<div className="ilk-adim">İlk adım: Faturanız işlendiğinde ödeme durumuyla burada görünür.</div></div>}
         {fat.map((x) => <div key={x.kimlik}>{x.fatura_no} · {x.siparis_no} · {eur(x.tutar_eur)} · {x.odeme_durumu} · Vade: {tarih(x.vade)}</div>)}
       </Blok>}
       <Blok baslik="Kullanıcılar">
@@ -395,9 +395,9 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
       {bolum !== 'teklif' && <TedarikciUygunsuzluk yap={yap} />}
       {v && bolum === 'ana' && (() => { /* YG-1577: kabul edilmiş, sevki yapılmamış ve teslimi 7 gün içinde olan siparişler */ const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const sinir = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
         const y = v.siparisler.filter((s) => s.tedarikci_kabul && !s.sevk_var && !['Teslim Alındı', 'Kapandı', 'İptal'].includes(s.statu) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi)! <= sinir).sort((a, c) => String(a.tedarikci_teslim_tarihi ?? a.teslim_tarihi).localeCompare(String(c.tedarikci_teslim_tarihi ?? c.teslim_tarihi)));
-        return <Blok baslik="Yaklaşan Sevkiyatlar">{y.length === 0 ? <div className="not">7 gün içinde sevki gereken sipariş bulunmamaktadır.</div> : y.map((s) => { const tt = String(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi); return <div key={s.kimlik} className={tt < bugun ? 'hata' : undefined}>{s.siparis_no} · Teslim: {tt.split('-').reverse().join('.')}{tt < bugun ? ' · Gecikti' : ''}</div>; })}</Blok>; })()}
+        return <Blok baslik="Yaklaşan Sevkiyatlar">{y.length === 0 ? <div className="not">7 gün içinde sevki gereken sipariş bulunmamaktadır.<div className="ilk-adim">İlk adım: Siparişin sevk tarihi yaklaştığında burada görünür.</div></div> : y.map((s) => { const tt = String(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi); return <div key={s.kimlik} className={tt < bugun ? 'hata' : undefined}>{s.siparis_no} · Teslim: {tt.split('-').reverse().join('.')}{tt < bugun ? ' · Gecikti' : ''}</div>; })}</Blok>; })()}
       {bolum !== 'siparis' && <Blok baslik="Teklif Talepleri">
-        {bekT.length === 0 && <div className="not">Bekleyen teklif talebi bulunmamaktadır.</div>}
+        {bekT.length === 0 && <div className="not">Bekleyen teklif talebi bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM teklif talebi gönderdiğinde burada görünür.</div></div>}
         {bekT.map((t) => (
           <div className="soru" key={t.kimlik}>
             <span><b className="koyu">{t.talep_no}</b> · Son: {new Date(t.son_zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}</span>
@@ -407,7 +407,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
         ))}
       </Blok>}
       {bolum !== 'teklif' && <Blok baslik={bolum === 'ana' ? 'Kabul Bekleyen Siparişler' : 'Siparişler'}>
-        {gorunenS.length === 0 && <div className="not">{bolum === 'ana' ? 'Kabul bekleyen sipariş bulunmamaktadır.' : 'Sipariş bulunmamaktadır.'}</div>}
+        {gorunenS.length === 0 && <div className="not">{bolum === 'ana' ? <>Kabul bekleyen sipariş bulunmamaktadır.<div className="ilk-adim">İlk adım: Teklifiniz kabul edilip sipariş gönderildiğinde burada görünür.</div></> : 'Sipariş bulunmamaktadır.'}</div>}
         {gorunenS.map((s) => {
           const a = ka[s.kimlik] ?? { kod: '', teslim: '', gerekce: '' }; const b = se[s.kimlik] ?? { tarih: '', irsaliye: '', tasiyici: '', lot: '', belge: '' }; const c = fa[s.kimlik] ?? { no: '', tarih: '', tutar: '', belge: '' };
           return (

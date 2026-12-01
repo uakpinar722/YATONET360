@@ -10,8 +10,9 @@ import { bankaHesabiAc, ibanGecerli } from './ticari.js';
 import { listeEngeli, listeTamamla } from './odeme.js';
 import { dosyaErisimi } from './dosya.js';
 import { UUID } from './yat.js';
-import { SIMDI, kurulusGuncelle } from './firma_arayuz.js';
+import { SIMDI, kurulusGuncelle, kurulusKullaniciEkleKurumHesap } from './firma_arayuz.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { esit, tedarikciFaturasiKayitGuncelle } from './odeme_arayuz.js';
 
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GRUPLAR: Record<string, { grup: string; rol: string }> = {
@@ -30,7 +31,7 @@ kapanisKaydet('Kurum Kullanıcı Teyidi', async (c, k, karar) => {
   if (karar === 'Onayla') {
     const g = GRUPLAR[t.kayit_rolu]!;
     const { kimlik, belirtec } = await davetOlustur(c, { adSoyad: t.ad_soyad, eposta: t.eposta, telefon: t.telefon ?? undefined, grup: g.grup, rol: g.rol, olusturan: t.talep_eden_ref });
-    await c.query(`INSERT INTO kurulus_kullanici VALUES ($1,$2)`, [t.kurulus_ref, kimlik]);
+    await kurulusKullaniciEkleKurumHesap(c, [t.kurulus_ref, kimlik]);
     await c.query(`UPDATE kurum_kullanici_talebi SET durum = 'Açıldı', kullanici_ref = $2, karar_zamani = now() WHERE kimlik = $1`, [t.kimlik, kimlik]);
     await disGonder(c, { olay: `kurum-davet:${t.kimlik}`, eposta: t.eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: ${t.ticari_unvan} adına YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${webAdresi}/#davet=${belirtec}`, acil: true });
   } else await c.query(`UPDATE kurum_kullanici_talebi SET durum = 'Reddedildi', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
@@ -272,7 +273,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Geçerli'`, [f.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin teyitli banka hesabı bekleniyor.' }); // YG-928
     if ((await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Karantina'`, [f.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin banka hesabı değişikliği bağımsız kanaldan doğrulanıyor; doğrulama sonuçlanana kadar ödeme durdurulmuştur.' }); // YG-1590
     const le = await listeEngeli(b.db, o.kullanici, f.odeme_listesi_ref); if (le) return y.code(409).send({ hata: le }); // YG-830
-    await b.db.query(`UPDATE tedarikci_faturasi SET odeme_zamani = now(), odeyen_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
+    await tedarikciFaturasiKayitGuncelle(b.db, { kimlik: esit(id) }, { odeme_zamani: SIMDI, odeyen_ref: o.kullanici });
     await listeTamamla(b.db, f.odeme_listesi_ref);
     const kisiler = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [f.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
     await bildir(b.db, { olay: `tedarikci-odeme:${id}`, kullanicilar: kisiler, baslik: `Fatura ${f.fatura_no} Ödendi` });

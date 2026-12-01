@@ -12,6 +12,7 @@ import { kapanisKapisi } from './saha.js';
 import { altNumara, sayac, teklifSayaciBaslat } from './sure.js';
 import { yururlukSurumu } from './teklif.js';
 import { UUID } from './yat.js';
+import { kartelaKalemiEkleRapor } from './teklif_arayuz.js';
 
 type Db = Pool | PoolClient;
 const SAAT: Record<string, string> = { Kritik: 'rapor_sure_saat_kritik', Yüksek: 'rapor_sure_saat_yuksek', Normal: 'rapor_sure_saat_normal', Planlı: 'rapor_sure_saat_planli' };
@@ -49,7 +50,7 @@ kapanisKaydet('Kart Önerisi', async (c, k, karar) => {
   if (on) { const enb = Number((await c.query(`SELECT coalesce(max((regexp_match(kod, '-([0-9]+)$'))[1]::int), 0) n FROM (SELECT kod FROM kartela_kalemi WHERE kod LIKE $1 || '-%' UNION ALL SELECT kod FROM kart_onerisi WHERE kod LIKE $1 || '-%') x`, [on])).rows[0].n); kod = `${on}-${String(enb + 1).padStart(2, '0')}`; }
   else kod = `KO-${String(await sayac(c, 'kart_onerisi')).padStart(5, '0')}`; // tali kodu bulunamayan eski öneriler için
   const sur = await yururlukSurumu(c);
-  await c.query(`INSERT INTO kartela_kalemi (kod, surum, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, maliyet_tarihi, kaynak_norm) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,(now() AT TIME ZONE 'Europe/Istanbul')::date,'Kart önerisi')`, [kod, sur, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim, o.maliyet_eur]);
+  await kartelaKalemiEkleRapor(c, [kod, sur, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim, o.maliyet_eur]);
   await c.query(`UPDATE kart_onerisi SET durum = 'Eklendi', kod = $2 WHERE kimlik = $1`, [o.kimlik, kod]);
   await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kataloğa Eklendi', kartela_kodu = $2, karar_zamani = now() WHERE kart_onerisi_ref = $1`, [o.kimlik, kod]); // YG-662
   await bildir(c, { olay: `kart-oneri:${o.kimlik}`, kullanicilar: [o.hazirlayan_ref], baslik: `Kartela Kodu Hazır: ${kod}` });

@@ -10,7 +10,7 @@ export function FirmaOzet({ id }: { id: string }) {
   useEffect(() => { setV(null); void istek<V>(`/firma/${id}/ozet`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v) return null;
   const k = v.kimlik; const s = v.sayilar; const tr = (x: unknown) => (x ? String(x).split('-').reverse().join('.') : '---');
-  const liste = (b: string, l: R[], f: (x: R) => string) => <><div className="bolum">{b}</div>{l.length ? l.map((x, n) => <div key={n}>{f(x)}</div>) : <div className="not">Kayıt bulunmamaktadır.</div>}</>;
+  const liste = (b: string, l: R[], f: (x: R) => string) => <><div className="bolum">{b}</div>{l.length ? l.map((x, n) => <div key={n}>{f(x)}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: İlgili kayıt oluştuğunda burada görünür.</div></div>}</>;
   return <details className="ozet" open><summary>Firma Ana Kaydı</summary>
     <div>{k.sicil_no} · {k.kayit_rolu} · {k.kayit_asamasi} · Ağ: {k.ag_statusu ?? '---'}{k.risk_derecesi ? ` · Risk: ${k.risk_derecesi}` : ''}</div>
     <div>{k.il ?? '---'}{k.ilce ? `/${k.ilce}` : ''}{k.ilce_teyitli ? ' (ilçe teyitli)' : ''}{k.hizmet_kumesi ? ` · Hizmet kümesi: ${k.hizmet_kumesi}` : ''}{k.acil_hizmet_verir ? ' · Acil hizmet verir' : ''}</div>

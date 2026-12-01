@@ -12,6 +12,9 @@ import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 import { onayAlicisiniDevret } from './onay_arayuz.js';
 import { paylasimIptalEt } from './belge_arayuz.js';
+import { belgeErisimGrubuKayitEkle } from './hesap_arayuz.js';
+import { yatYetkilisiKaydiGuncelleBelgeDurumu } from './kalan_arayuz.js';
+import { mobilCihazGuncelleDurum } from './mobil_arayuz.js';
 
 type Db = Pool | PoolClient;
 // YG-1646: değişiklik biletinin öncesi/sonrası kanıtı bilete bağlanır; yalnız hazırlayan ve Bilgi İşlem Müdürü erişir.
@@ -69,7 +72,10 @@ export async function hasarPaylasimEngeli(db: Db, bagTuru: string, dosya: string
   return 'Bu alıcıyla paylaşım için onaylı hasar bilgisi paylaşım talebi bekleniyor.';
 }
 
-export async function disMetinEngeli(db: Db, g: { telefon?: string | null; eposta?: string | null; metin: string; konu: string }): Promise<string | null> {
+const TEKNIK_BULGU = 'Teknik bulgu serbest metinle gönderilemez; bulguyu teknik rapor veya bulgu belgesiyle paylaşınız.';
+const sade = (x: string) => x.toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
+
+export async function disMetinEngeli(db: Db, g: { telefon?: string | null; eposta?: string | null; metin: string; konu: string; sigortaTeyitli?: boolean }): Promise<string | null> {
   const a = (await db.query(`SELECT kayit_rolu FROM kurulus WHERE ($1::text IS NOT NULL AND lower(kurumsal_eposta COLLATE "C") = lower($1 COLLATE "C")) OR ($2::text IS NOT NULL AND kurumsal_telefon = $2) LIMIT 1`, [g.eposta ?? null, g.telefon ?? null])).rows[0]
     ?? (await db.query(`SELECT u.kayit_rolu FROM kullanici_hesabi h JOIN kurulus_kullanici k ON k.kullanici_ref = h.kimlik JOIN kurulus u ON u.kimlik = k.kurulus_ref WHERE ($1::text IS NOT NULL AND lower(h.e_posta COLLATE "C") = lower($1 COLLATE "C")) OR ($2::text IS NOT NULL AND h.cep_telefonu = $2) LIMIT 1`, [g.eposta ?? null, g.telefon ?? null])).rows[0];
   const t = `${g.konu} ${g.metin}`;
@@ -78,6 +84,13 @@ export async function disMetinEngeli(db: Db, g: { telefon?: string | null; epost
   for (const no of new Set(t.match(/LGM-\d{4}-\d{2}-\d{4}/g) ?? [])) {
     const s = (await db.query(`SELECT bool_or(d.dosya_no = $1) bu, bool_or(d.dosya_no <> $1) baska FROM dosya_tarafi x LEFT JOIN taraf r ON r.kimlik = x.taraf_ref JOIN dosya d ON d.kimlik = x.dosya_ref WHERE ${tarafSart}`, [no, g.eposta ?? null, g.telefon ?? null])).rows[0];
     if (s?.baska && !s.bu && (await db.query(`SELECT 1 FROM dosya WHERE dosya_no = $1`, [no])).rowCount) return 'Başka dosyaya ait bilgi bu alıcıya gönderilemez.';
+  }
+  // YG-512: teknik bulgu serbest metinle dış alıcıya gitmez; bulgu teknik rapor veya bulgu belgesiyle (onaylı ek) paylaşılır. Sigortaya ikili teyitli şablon gönderimi bu süzgecin dışındadır.
+  if (!g.sigortaTeyitli) {
+    if (/LGM-\d{4}-\d{2}-\d{4}-B\d{3}/.test(t)) return TEKNIK_BULGU;
+    const nolar = [...new Set(t.match(/LGM-\d{4}-\d{2}-\d{4}/g) ?? [])]; const nt = sade(t);
+    const bulgular = (await db.query(`SELECT b.aciklama FROM bulgu b JOIN dosya d ON d.kimlik = b.dosya_ref WHERE length(b.aciklama) >= 20 AND (d.dosya_no = ANY($1::text[]) OR d.kimlik IN (SELECT x.dosya_ref FROM dosya_tarafi x LEFT JOIN taraf r ON r.kimlik = x.taraf_ref WHERE ${tarafSart}))`, [nolar, g.eposta ?? null, g.telefon ?? null])).rows;
+    if (bulgular.some((x) => nt.includes(sade(x.aciklama)))) return TEKNIK_BULGU;
   }
   if (a) {
     if (a.kayit_rolu === 'Tesis') return null; // YG-1167: Çözüm Ortağının kimliği marinaya açılabilir.
@@ -105,8 +118,8 @@ export async function yetkiliyeDevret(db: Db, id: string, kullanici: string): Pr
 /** YG-1086: süresi geçen yetki işaretlenir; YG-1153: mobil cihaz kaydı 30 gün sonra yeniden doğrulanır; YG-611: erişimi kalkan paylaşım kapanır. */
 export async function yetkiIsle(db: Pool): Promise<number> {
   let n = 0;
-  for (const y of (await db.query(`UPDATE yat_yetkilisi_kaydi SET belge_durumu = 'Bekleniyor' WHERE belge_durumu = 'Geçerli' AND bitis_tarihi < current_date RETURNING kullanici_ref`)).rows) { await bildir(db, { olay: `yetki-suresi:${y.kullanici_ref}:${new Date().toISOString().slice(0, 10)}`, kullanicilar: [y.kullanici_ref], baslik: 'Yetki Belgenizin Süresi Doldu', ozet: 'Onay işlemleri yat sahibine iletilecektir.', oncelik: 'Yüksek' }); n++; }
-  n += (await db.query(`UPDATE mobil_cihaz SET durum = 'İptal', iptal_nedeni = 'Yeniden Doğrulama', iptal_zamani = now() WHERE durum = 'Aktif' AND son_dogrulama < now() - interval '30 days'`)).rowCount ?? 0;
+  for (const y of (await yatYetkilisiKaydiGuncelleBelgeDurumu(db)).rows) { await bildir(db, { olay: `yetki-suresi:${y.kullanici_ref}:${new Date().toISOString().slice(0, 10)}`, kullanicilar: [y.kullanici_ref], baslik: 'Yetki Belgenizin Süresi Doldu', ozet: 'Onay işlemleri yat sahibine iletilecektir.', oncelik: 'Yüksek' }); n++; }
+  n += (await mobilCihazGuncelleDurum(db)).rowCount ?? 0;
   for (const p of (await db.query(`SELECT p.kimlik, p.olusturan_ref, b.bag_kimligi FROM paylasim_baglantisi p JOIN belge_surum s ON s.kimlik = p.surum_ref JOIN belge b ON b.kimlik = s.belge_ref WHERE p.iptal_zamani IS NULL AND p.son_gecerlilik > now() AND b.bag_turu = 'Dosya'`)).rows) {
     if (await dosyaErisimi(db, p.olusturan_ref, p.bag_kimligi)) continue;
     await paylasimIptalEt(db, p.kimlik);
@@ -160,7 +173,7 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !k) return yok(y);
     const e = (await b.db.query(`SELECT olusturan_ref FROM belge WHERE kimlik = $1 AND bilgi_sinifi = 'Kritik'`, [id])).rows[0];
     if (!e || e.olusturan_ref !== o.kullanici) return yok(y);
-    await b.db.query(`INSERT INTO belge_erisim_grubu (belge_ref, kullanici_ref, ekleyen_ref) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [id, k, o.kullanici]);
+    await belgeErisimGrubuKayitEkle(b.db, { belge_ref: id, kullanici_ref: k, ekleyen_ref: o.kullanici }, [], { catismadaGec: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kritik Erişim Grubu', nesneTuru: 'belge', nesneKimligi: id, yeni: { kullanici: k }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

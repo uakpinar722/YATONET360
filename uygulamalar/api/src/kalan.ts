@@ -21,6 +21,9 @@ import { UUID } from './yat.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { koru, kurulusGuncelle } from './firma_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
+import { esit, kurumsalKurumKayitGuncelle } from './kurumsal_arayuz.js';
+import { fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
+import { yatKayitGuncelle } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(x * 100) / 100;
@@ -93,7 +96,7 @@ onaySonucKaydet('ONY-15', async (c, t, karar) => {
   if (!t.nesne_kimligi) return;
   const e = (await c.query(`UPDATE kurumsal_ek2 SET durum = $2 WHERE kimlik = $1 AND durum = 'Onay Bekliyor' RETURNING kurum_ref, satirlar, surum, kaydeden_ref`, [t.nesne_kimligi, karar === 'Onaylandı' ? 'Yürürlükte' : 'Reddedildi'])).rows[0];
   if (!e) return;
-  if (karar === 'Onaylandı') await c.query(`UPDATE kurumsal_kurum SET ek2_onay_siniri = $2 WHERE kimlik = $1`, [e.kurum_ref, Number(e.satirlar.fiyat.limit)]);
+  if (karar === 'Onaylandı') await kurumsalKurumKayitGuncelle(c, { kimlik: esit(e.kurum_ref) }, { ek2_onay_siniri: Number(e.satirlar.fiyat.limit) });
   await bildir(c, { olay: `ek2-karar:${t.nesne_kimligi}`, kullanicilar: [e.kaydeden_ref], baslik: `Kurumsal Ek-2 Sürüm ${e.surum}: ${karar}` });
 });
 
@@ -383,7 +386,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await c.query(`UPDATE yat_malik SET yetkili = false WHERE yat_ref = $1 AND yetkili`, [d.yat_ref]);
       await c.query(`UPDATE yat_malik SET yetkili = true WHERE kimlik = $1`, [malik]);
-      if (m.taraf_ref) await c.query(`UPDATE yat SET yetkili_malik_ref = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [d.yat_ref, m.taraf_ref]);
+      if (m.taraf_ref) await yatKayitGuncelle(c, { kimlik: esit(d.yat_ref) }, { yetkili_malik_ref: m.taraf_ref, guncelleme_zamani: SIMDI });
       await kartlariKapat(c, { nesne: id, durum: ['Bekliyor'], baslikBenzer: '%Yetkili Malik Atanacak' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkili Malik Belirlendi', nesneTuru: 'Yat', nesneKimligi: d.yat_ref, yeni: { malik: m.ad }, gerekce: g.dayanak.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
@@ -489,7 +492,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     if (!f || !(await dsMi(f.dosya_ref, o.kullanici))) return yok(y);
     if (f.musteri_turu !== 'Bireysel Müşteri') return y.code(409).send({ hata: 'Ön bilgilendirme yalnız bireysel müşteride vardır.' });
     if (!(await dosyaBelgesi(belge, f.dosya_ref))) return y.code(400).send({ hata: 'İmzalı nüshayı dosyaya yükleyip seçiniz.' });
-    await b.db.query(`UPDATE fiyat_teklifi SET imzali_ob_ref = $2 WHERE kimlik = $1`, [id, belge]);
+    await fiyatTeklifiKayitGuncelle(b.db, { kimlik: esit(id) }, { imzali_ob_ref: belge });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İmzalı Ön Bilgilendirme Nüshası Bağlandı', nesneTuru: 'Fiyat Teklifi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

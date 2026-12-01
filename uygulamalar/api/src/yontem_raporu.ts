@@ -10,6 +10,7 @@ import { metinGetir } from './metin.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { PROSES } from './proses.js';
 import { UUID } from './yat.js';
+import { prosesSiniriEkleYontemRaporu } from './proses_arayuz.js';
 
 type Db = PoolClient | Baglam['db'];
 const TU = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']; const KART = 'Onarım Yöntem Raporu';
@@ -36,7 +37,7 @@ export async function yontemEngeli(db: Db, dosya: string): Promise<string | null
 export async function yontemSinirAktar(c: PoolClient, isEmri: string, dosya: string): Promise<void> {
   const r = (await c.query(`SELECT rapor_no, sinirlar, hazirlayan_ref FROM yontem_raporu WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY onay_zamani DESC LIMIT 1`, [dosya])).rows[0];
   if (!r) return;
-  for (const s of r.sinirlar as Sinir[]) await c.query(`INSERT INTO proses_siniri (is_emri_ref, proses_turu, sicaklik_min, sicaklik_max, nem_min, nem_max, dayanak, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (is_emri_ref, proses_turu) DO NOTHING`, [isEmri, s.tur, s.sicaklikMin, s.sicaklikMax, s.nemMin, s.nemMax, `Onarım Yöntem Raporu ${r.rapor_no}`, r.hazirlayan_ref]);
+  for (const s of r.sinirlar as Sinir[]) await prosesSiniriEkleYontemRaporu(c, [isEmri, s.tur, s.sicaklikMin, s.sicaklikMax, s.nemMin, s.nemMax, `Onarım Yöntem Raporu ${r.rapor_no}`, r.hazirlayan_ref]);
 }
 
 /** YNT-2, K-192: onaylanan rapor yat sahibine bilgi PDF'i olarak gider; e-posta yoksa Dosya Sorumlusu iletir; vefat işaretli dosyada gönderilmez. */

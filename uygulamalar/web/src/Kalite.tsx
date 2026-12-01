@@ -95,7 +95,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         </>}
       </Blok>
       <Blok baslik="Uygunsuzluklar">
-        {v.uygunsuzluklar.length === 0 && <div className="not">Uygunsuzluk bulunmamaktadır.</div>}
+        {v.uygunsuzluklar.length === 0 && <div className="not">Uygunsuzluk bulunmamaktadır.<div className="ilk-adim">İlk adım: Kontrolde uygunsuzluk bulunduğunda Uygunsuzluk Aç ile kaydediniz.</div></div>}
         {v.uygunsuzluklar.map((u) => { const a = ks[u.kimlik] ?? { karar: 'Düzeltme', kanit: '' }; const bt = Boolean((ks[u.kimlik] as { bt?: boolean } | undefined)?.bt); return (
           <div className="soru" key={u.kimlik}>
             <PdfBag kod="FR-KLT-008" id={u.kimlik} /><span>{u.uygunsuzluk_no} · {u.sinif}{u.emniyet_isareti ? ' · Emniyet' : ''} · {u.statu}{u.tasarruf_karari ? ` · ${u.tasarruf_karari}` : ''}{(u as { tasarruf_vekaleten?: boolean }).tasarruf_vekaleten ? ' · Vekâleten' : ''}</span>
@@ -123,7 +123,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         <button className="btn2" disabled={!n.belge} onClick={() => void yap(() => istek(`/dosya/${id}/uygunsuzluk`, n), 'Uygunsuzluk açıldı.')}>Uygunsuzluk Aç</button>
       </Blok>
       <Blok baslik="Kontrol Noktaları">
-        {v.kontrolNoktalari.length === 0 && <div className="not">Kontrol noktası bulunmamaktadır.</div>}
+        {v.kontrolNoktalari.length === 0 && <div className="not">Kontrol noktası bulunmamaktadır.<div className="ilk-adim">İlk adım: Kalite planı onaylandığında kontrol noktaları burada görünür.</div></div>}
         {v.kontrolNoktalari.map((k) => { const a = kpk[k.kimlik] ?? ''; return <div className="soru" key={k.kimlik}><PdfBag kod="FR-KLT-001" id={k.kimlik} /><span>{k.kontrol_noktasi_no} · {noktaAdi(k.nokta_turu)} · {k.kontrol_ozelligi} · {k.serbest_birakma_zamani ? 'Serbest Bırakıldı' : k.onaya_gonderme_zamani ? 'Onayda (Teknik Yönetici ve Kalite Müdürü)' : k.sonuc ?? 'Bekliyor'}</span>{k.iade_gerekcesi && !k.onaya_gonderme_zamani && !k.serbest_birakma_zamani && <span className="not">İade gerekçesi: {k.iade_gerekcesi}</span>}{!k.serbest_birakma_zamani && !k.onaya_gonderme_zamani && <>
           <BelgeSec ad="Kontrol Kanıtı" bagTuru="Dosya" bagKimligi={id} deger={a} sec={(x) => setKpk({ ...kpk, [k.kimlik]: x })} />
           <div className="dugmeler">{/* YG-1686: A sınıfında olumlu sonuç Kalite Uzmanınca Teknik Yönetici ve Kalite Müdürüne onaya gönderilir */}{k.sinif === 'A' && roller.includes(KK) && <OnayaGonder rol="Teknik Yönetici ve Kalite Müdürü" className="btn2 kucuk" disabled={!a} onClick={() => void yap(() => istek(`/kontrol-noktasi/${k.kimlik}/onaya-gonder`, { sonuc: 'Uygun', kanit: a }), 'Serbest bırakma onaya gönderildi.')} />}{(k.sinif === 'A' ? ['Düzeltme gerekli', 'Reddedildi'] : ['Uygun', 'Düzeltme gerekli', 'Reddedildi']).map((s) => <button key={s} className="btn2 kucuk" disabled={!a} onClick={() => void yap(() => istek(`/kontrol-noktasi/${k.kimlik}/sonuc`, { sonuc: s, kanit: a }))}>{s}</button>)}</div></>}</div>; })}
@@ -333,7 +333,7 @@ export function RaporBolumu({ id, rollerim }: { id: string; rollerim: string[] }
   return (
     <Blok baslik="Teknik Rapor">
       {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
-      {v.raporlar.length === 0 && <div className="not">Teknik Rapor bulunmamaktadır.</div>}
+      {v.raporlar.length === 0 && <div className="not">Teknik Rapor bulunmamaktadır.<div className="ilk-adim">İlk adım: Teknik rapor hazırlandığında burada görünür.</div></div>}
       {v.raporlar.map((r) => <div key={r.kimlik}>{r.rapor_no} · {r.rapor_turu} · {r.durum}{r.durum === 'Kontrolde' && r.kademe_sayisi ? ` · Kademe ${(r.kademe ?? 0) + 1} / ${r.kademe_sayisi}` : ''}{r.onceki_surum ? ` · Sürüm ${r.surum} (${r.onceki_surum} yerine; ${r.revizyon_nedeni})` : ''}</div>)}
       {tu && v.firmaRaporu && <div className="not">Firma Raporu {v.firmaRaporu.rapor_no} forma aktarıldı; düzeltmeleriniz kayda geçer. Tahmini Süre: {v.firmaRaporu.tahmini_sure_gun} Gün{v.firmaRaporu.malzeme_ihtiyaci ? ` · Malzeme: ${v.firmaRaporu.malzeme_ihtiyaci}` : ''}</div>}
       {tu && (v.oneri as { fotograflar?: { kimlik: string; ad: string }[] } | null)?.fotograflar?.length ? <div className="not">Firma fotoğrafları (rapora ek): {(v.oneri as unknown as { fotograflar: { kimlik: string; ad: string }[] }).fotograflar.map((x) => x.ad).join(', ')}</div> : null}{/* YG-427 */}

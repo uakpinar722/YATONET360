@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, personelZimmetKayitGuncelle, varlikGuncelleDurum, varlikGuncelleDurum2, varlikGuncelleDurum3 } from './varlik_arayuz.js';
 
 const SOR = 'İdari İşler Sorumlusu'; const MUD = 'İdari İşler Müdürü'; const TID = 'Ticari İşler Direktörü';
 const gunEkle = (d: Date, n: number) => new Date(+d + n * 86_400_000);
@@ -150,8 +151,8 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { aciklama?: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [SOR, MUD]))) return yok(y);
     if (!g.aciklama?.trim()) return y.code(400).send({ hata: 'Kayıp açıklaması zorunludur.' });
-    const v = (await b.db.query(`UPDATE varlik SET durum = 'Kayıp' WHERE kimlik = $1 AND durum <> 'Kayıp' RETURNING varlik_no, tur, ad`, [id])).rows[0]; if (!v) return y.code(409).send({ hata: 'Varlık bulunamadı veya kayıp işaretli.' });
-    await b.db.query(`UPDATE personel_zimmet SET iade_zamani = now(), iade_alan_ref = $2 WHERE varlik_ref = $1 AND iade_zamani IS NULL`, [id, o.kullanici]);
+    const v = (await varlikGuncelleDurum(b.db, [id])).rows[0]; if (!v) return y.code(409).send({ hata: 'Varlık bulunamadı veya kayıp işaretli.' });
+    await personelZimmetKayitGuncelle(b.db, { varlik_ref: esit(id), iade_zamani: null }, { iade_zamani: SIMDI, iade_alan_ref: o.kullanici });
     if (v.tur === 'Cihaz') for (const r of ['Bilgi İşlem Müdürü', 'Hukuk ve Uyum Direktörü']) await kartAc(b.db, { tur: 'Kayıp Cihaz Veri İhlali Bildirimi', kategori: 'gorev', baslik: `${v.varlik_no} · Kayıp Cihaz: ${v.ad}`, ozet: g.aciklama.trim().slice(0, 200), oncelik: 'Kritik', sahipRol: await rolId(b.db, r), sonZaman: new Date(Date.now() + 3_600_000), nesneTuru: 'Varlık', nesneKimligi: `${id}:${r}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Varlık Kayıp', nesneTuru: 'Varlık', nesneKimligi: id, gerekce: g.aciklama.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true, ihlalBildirimi: v.tur === 'Cihaz' };
@@ -159,9 +160,9 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/varlik/:id/ariza', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kritik?: string; yedek?: string; giderildi?: boolean };
     if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, [SOR, MUD]))) return yok(y);
-    if (g.giderildi) { await b.db.query(`UPDATE varlik SET durum = CASE WHEN EXISTS (SELECT 1 FROM personel_zimmet z WHERE z.varlik_ref = varlik.kimlik AND z.iade_zamani IS NULL) THEN 'Zimmette' ELSE 'Depoda' END, ariza_zamani = NULL, yedek_ref = NULL WHERE kimlik = $1`, [id]); return { tamam: true }; }
+    if (g.giderildi) { await varlikGuncelleDurum2(b.db, [id]); return { tamam: true }; }
     if (g.yedek && !UUID.test(g.yedek)) return y.code(400).send({ hata: 'Yedek cihazı seçiniz.' });
-    await b.db.query(`UPDATE varlik SET durum = 'Arızalı', ariza_zamani = coalesce(ariza_zamani, now()), kritik_cihaz = coalesce($2, kritik_cihaz), yedek_ref = coalesce($3, yedek_ref) WHERE kimlik = $1`, [id, g.kritik === 'Nöbet Telefonu' || g.kritik === 'İhbar Dizüstü' ? g.kritik : null, g.yedek ?? null]);
+    await varlikGuncelleDurum3(b.db, [id, g.kritik === 'Nöbet Telefonu' || g.kritik === 'İhbar Dizüstü' ? g.kritik : null, g.yedek ?? null]);
     return { tamam: true };
   });
   s.post('/varlik/sayim', oturumlu, async (i, y) => {

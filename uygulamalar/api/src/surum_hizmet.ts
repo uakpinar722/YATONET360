@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { problemKaydiEkleSurumHizmet } from './problem_arayuz.js';
 
 const BT = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
 const ONAY = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
@@ -132,7 +133,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN'); let p: string | null = null;
       if (g.sonuc === 'Beklenmeyen') {
         const no = `PRB-${new Date().getFullYear()}-${String(await sayac(c, 'problem_kaydi')).padStart(4, '0')}`;
-        p = (await c.query(`INSERT INTO problem_kaydi (problem_no, kaynak, baslik, aciklama, sorumlu_ref, hedef_tarih, acan_ref) VALUES ($1,'Üretim Sonrası İzleme',$2,$3,$4,current_date + 7,$4) RETURNING kimlik`, [no, `${ys.surum} · ${g.alan}`, g.aciklama!.trim(), o.kullanici])).rows[0].kimlik;
+        p = (await problemKaydiEkleSurumHizmet(c, [no, `${ys.surum} · ${g.alan}`, g.aciklama!.trim(), o.kullanici])).rows[0].kimlik;
         await kartAc(c, { tur: 'Problem Kaydı', kategori: 'gorev', baslik: `${no} · ${ys.surum} · ${g.alan}`, sahipKullanici: o.kullanici, sonZaman: new Date(Date.now() + 7 * 86_400_000), nesneTuru: 'Problem', nesneKimligi: p! });
       }
       await c.query(`INSERT INTO uretim_izleme (yayin_ref, alan, sonuc, aciklama, problem_ref, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [id, g.alan, g.sonuc, g.aciklama!.trim(), p, o.kullanici]);

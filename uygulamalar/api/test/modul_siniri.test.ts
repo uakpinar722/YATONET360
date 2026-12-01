@@ -35,6 +35,11 @@ describe('modül sınırı (YG-1143)', () => {
     const eskimis = Object.entries(donuk).flatMap(([t, l]) => l.filter((m) => !(simdi[t] ?? []).includes(m)).map((m) => `${m} → ${t}`));
     expect(eskimis, 'Çapraz yazma sahibi modüle taşındı; modul_siniri.json listesinden çıkarınız').toEqual([]);
   });
+  it('YAP-1: arayüz dosyalarının dışa açtığı her işlev sürümlü sözleşmede ilan edilmiştir', async () => {
+    const { MODUL_ARAYUZU } = await import('../src/modul_arayuzu.js'); const ilan = new Set(MODUL_ARAYUZU.flatMap((a) => a.islevler));
+    const eksik = readdirSync(KAYNAK).filter((f) => f.endsWith('_arayuz.ts')).flatMap((f) => [...readFileSync(join(KAYNAK, f), 'utf8').matchAll(/export (?:async )?function (\w+)/g)].map((m) => `${f}: ${m[1]}`).filter((x) => !ilan.has(x.split(': ')[1]!)));
+    expect(eksik).toEqual([]);
+  });
   it('YAP-1: ortak yazım kurucusunu (yazim.ts) yalnız tablo sahibi modülün arayüz dosyası kullanır', () => {
     const kullanan = readdirSync(KAYNAK).filter((f) => f.endsWith('.ts') && /from '\.\/yazim\.js'/.test(readFileSync(join(KAYNAK, f), 'utf8')));
     expect(kullanan.filter((f) => !f.endsWith('_arayuz.ts'))).toEqual([]);
@@ -45,7 +50,8 @@ describe('modül sınırı (YG-1143)', () => {
     for (const a of MODUL_ARAYUZU) { const k = readFileSync(join(KAYNAK, a.dosya), 'utf8'); for (const f of a.islevler) expect(k, `${a.dosya} ${f}`).toMatch(new RegExp(`export (async )?function ${f}\\b`)); }
     // YAP-1: iş kartı (65 → 38 → 0 yabancı modül), dosya ve dosya alt tabloları artık yalnız sahibi modülden yazılır.
     for (const t of ['is_karti', 'dosya', 'dosya_tarafi', 'dosya_ekibi_atamasi', 'dosya_statu_gecmisi', 'dosya_sigorta_kaydi', 'dosya_sure', 'kurulus', 'belge', 'belge_surum', 'onay_talebi', 'kullanici_hesabi', 'oturum', 'is_emri', 'paylasim_baglantisi', 'taraf', 'rol_atamasi']) expect(donukSayisi()[t], t).toBeUndefined();
-    expect(Object.values(donukSayisi()).flat().length).toBeLessThanOrEqual(195);
+    expect(yazmalar(), 'YAP-1 tamam: hiçbir modül başka modülün tablosuna doğrudan yazmaz').toEqual({});
+    expect(donukSayisi()).toEqual({});
   });
 });
 

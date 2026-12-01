@@ -8,6 +8,7 @@ import { dosyaErisimi } from './dosya.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { acikRizaKayitEkle } from './hesabim_arayuz.js';
 
 const YETKILI = ['Müşteri ve Paydaş İlişkileri Müdürü', 'Ticari İşler Direktörü'];
 const KANAL = ['Kendi Portalı', 'E-posta Şablonu', 'YATONET 360 Portalı'];
@@ -115,8 +116,8 @@ export function pazarlamaYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await c.query(`INSERT INTO pazarlama_sorusu (kullanici_ref, adim, cevap) VALUES ($1,$2,$3)`, [o.kullanici, a, g.cevap]);
       if (g.cevap === 'Onay') {
-        for (const x of amaclar) await c.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, amac, kanal, kaynak, metin_surumu, onay_adimi) VALUES ($1,'Pazarlama açık rızası',$2,NULL,'Portal','R00',$3)`, [o.kullanici, x, a]);
-        if (amaclar.length) for (const x of kanallar) await c.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, amac, kanal, kaynak, metin_surumu, onay_adimi) VALUES ($1,'Ticari elektronik ileti onayı',NULL,$2,'Portal','R00',$3)`, [o.kullanici, x, a]);
+        for (const x of amaclar) await acikRizaKayitEkle(c, { ilgili_kisi_ref: o.kullanici, riza_turu: 'Pazarlama açık rızası', amac: x, kanal: null, kaynak: 'Portal', metin_surumu: 'R00', onay_adimi: a }, []);
+        if (amaclar.length) for (const x of kanallar) await acikRizaKayitEkle(c, { ilgili_kisi_ref: o.kullanici, riza_turu: 'Ticari elektronik ileti onayı', amac: null, kanal: x, kaynak: 'Portal', metin_surumu: 'R00', onay_adimi: a }, []);
       }
       await c.query('COMMIT');
       return { tamam: true };

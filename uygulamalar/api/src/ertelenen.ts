@@ -4,6 +4,7 @@ import { ihbarKaydet } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { esit, talepKayitGuncelle } from './ihbar_arayuz.js';
 
 /**
  * YG-076: ertelenen kalemler Planlı öncelikli alt dosya talebi olarak açılır; aynı yat ve yat sahibi taşınır, ana dosyaya bağlanır.
@@ -32,7 +33,7 @@ export function ertelenenYollari(s: FastifyInstance, b: Baglam) {
       }, o.kullanici, { ilkSorumlu: ilk });
       if ('hata' in r) { await c.query('ROLLBACK'); return y.code(400).send({ hata: r.hata }); }
       // Ertelenen kalem tanımı gereği planlıdır (YG-076); öneri de Planlı yazılır.
-      await c.query(`UPDATE talep SET onceki_dosya_ref = $2, oncelik = 'Planlı', onerilen_oncelik = 'Planlı' WHERE kimlik = $1`, [r.kimlik, id]);
+      await talepKayitGuncelle(c, { kimlik: esit(r.kimlik) }, { onceki_dosya_ref: id, oncelik: 'Planlı', onerilen_oncelik: 'Planlı' });
       await kartAc(c, { tur: 'Planlı Alt Dosya', kategori: 'gorev', baslik: `${d.dosya_no} · Ertelenen Kalemler ${r.talepNo}`, ozet: `${kalemler.length} kalem; talebi açılış kontrolüyle Planlı dosyaya çeviriniz.`, sahipKullanici: ilk, nesneTuru: 'Talep', nesneKimligi: r.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ertelenen Kalemler Ayrıldı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { talep: r.talepNo, kalemler }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

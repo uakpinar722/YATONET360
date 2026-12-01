@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { tarih } from './bicim';
@@ -48,7 +49,7 @@ function IzinKontrol() {
   if (!l) return null;
   const tr = (d: string) => d.slice(0, 10).split('-').reverse().join('.');
   return <><div className="bolum">Bakiye Kontrolü Bekleyen İzinler</div>
-    {l.length === 0 ? <div className="ozet bos">Bakiye kontrolü bekleyen izin talebi bulunmamaktadır.</div> : l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.ad_soyad} · {x.izin_turu} · {x.gun} Gün</b><em className={`rozet ${x.kalan_gun <= 2 ? 'kirmizi' : x.kalan_gun <= 7 ? 'sari' : 'gri'}`}>{x.kalan_gun < 0 ? 'Başladı' : `Başlangıca ${x.kalan_gun} Gün`}</em></div>
+    {l.length === 0 ? <Bos m="Bakiye kontrolü bekleyen izin talebi bulunmamaktadır." adim="Personel izin talebi gönderdiğinde bakiye kontrolünüz için burada görünür." /> : l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.ad_soyad} · {x.izin_turu} · {x.gun} Gün</b><em className={`rozet ${x.kalan_gun <= 2 ? 'kirmizi' : x.kalan_gun <= 7 ? 'sari' : 'gri'}`}>{x.kalan_gun < 0 ? 'Başladı' : `Başlangıca ${x.kalan_gun} Gün`}</em></div>
       <div className="not">{tr(x.baslangic)} – {tr(x.bitis)}{x.kalan_bakiye !== null ? ` · Kalan Bakiye: ${x.kalan_bakiye} gün${x.kalan_bakiye >= x.gun ? ' · İzin Bakiyesi Yeterli' : ' · Bakiye Yetersiz'}` : ''}</div></div>)}</>;
 }
 
@@ -60,7 +61,7 @@ function PersonelAkademi() {
   const e = (b: boolean) => (b ? 'Var' : 'Yok');
   return <details><summary>Personel ve Akademi ({v.sertifika.length} sertifika uyarısı)</summary>
     <div className="bolum">Sertifika Takibi (Dolmuş veya 60 Gün İçinde Dolacak)</div>
-    {v.sertifika.length === 0 ? <div className="ozet bos">Süresi dolan veya dolmak üzere olan sertifika bulunmamaktadır.</div> : v.sertifika.map((x, n) => <div key={n} className={x.dolmus ? 'hata' : 'uyari'}>{x.ad_soyad} · {x.tur} · {x.ad} · {x.dolmus ? 'Süresi doldu' : 'Süresi doluyor'} ({tarih(x.bitis)})</div>)}
+    {v.sertifika.length === 0 ? <Bos m="Süresi dolan veya dolmak üzere olan sertifika bulunmamaktadır." adim="Personel sertifikasının süresi 60 gün içinde dolacaksa burada görünür." /> : v.sertifika.map((x, n) => <div key={n} className={x.dolmus ? 'hata' : 'uyari'}>{x.ad_soyad} · {x.tur} · {x.ad} · {x.dolmus ? 'Süresi doldu' : 'Süresi doluyor'} ({tarih(x.bitis)})</div>)}
     <div className="bolum">Akademi ve Özel Gün Rızaları</div>
     {v.personel.map((x, n) => <div key={n} className="soru"><span>{x.ad_soyad} · {x.personel_durumu} · Zorunlu eğitim {x.tamamlanan}/{x.zorunlu} · Doğum günü rızası {e(x.dogum_rizasi)} · İşe giriş yıl dönümü rızası {e(x.ise_giris_rizasi)} · Evlilik yıl dönümü rızası {e(x.evlilik_rizasi)}</span></div>)}
   </details>;
@@ -78,7 +79,7 @@ function EgitimPlani() {
   const ekle = () => void istek('/ik/egitim-plani', { yil, ders: f.ders || undefined, ad: f.ad || undefined, roller: f.roller.split(',').map((x) => x.trim()).filter(Boolean), ay: Number(f.ay), aciklama: f.aciklama || undefined }).then(() => { setM('Plan satırı kaydedildi.'); setF({ ders: '', ad: '', roller: '', ay: '1', aciklama: '' }); return yk(); }).catch((e) => setM(e.message));
   return <details><summary>Yıllık Eğitim Planı · {yil}</summary>{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ep-y">Plan Yılı</label><input id="ep-y" inputMode="numeric" value={yil} onChange={(e) => { const y = Number(e.target.value) || yil; setYil(y); if (String(y).length === 4) void yk(y); }} />
-    {v.planlar.length === 0 ? <div className="ozet bos">Bu yıl için plan satırı bulunmamaktadır.</div> : v.planlar.map((x) => <div key={x.kimlik} className="soru"><span>{AY[x.planlanan_ay - 1]} · {x.egitim_adi}{x.ders ? ' (Akademi)' : ''} · {x.hedef_roller.length ? x.hedef_roller.join(', ') : 'Tüm LGM personeli'} · Gerçekleşme: {x.oran === null ? 'Hedef personel yok' : `%${String(x.oran).replace('.', ',')} (${x.tamamlayan}/${x.hedef})`}</span></div>)}
+    {v.planlar.length === 0 ? <Bos m="Bu yıl için plan satırı bulunmamaktadır." adim="Yıllık eğitim planına satırı Plana Ekle ile ekleyiniz." /> : v.planlar.map((x) => <div key={x.kimlik} className="soru"><span>{AY[x.planlanan_ay - 1]} · {x.egitim_adi}{x.ders ? ' (Akademi)' : ''} · {x.hedef_roller.length ? x.hedef_roller.join(', ') : 'Tüm LGM personeli'} · Gerçekleşme: {x.oran === null ? 'Hedef personel yok' : `%${String(x.oran).replace('.', ',')} (${x.tamamlayan}/${x.hedef})`}</span></div>)}
     {v.duzenler && <div className="ozet">
       <label htmlFor="ep-d">Akademi Dersi</label><select id="ep-d" value={f.ders} onChange={(e) => setF({ ...f, ders: e.target.value })}><option value="">Ders bağı yok</option>{v.dersler.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad}</option>)}</select>
       <label htmlFor="ep-a">Eğitim Adı</label><input id="ep-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />

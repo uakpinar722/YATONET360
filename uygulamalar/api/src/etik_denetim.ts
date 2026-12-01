@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { icDenetimBulguKayitEkle } from './ic_arayuz.js';
 
 const GMY = 'Genel Müdür Yardımcısı'; const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü'; const IDM = 'İç Denetim Müdürü'; const CEO = 'CEO'; const ID = 'İç Denetçi';
 const KATEGORI: Record<string, string> = { 'Yönlendirme Komisyonu': GMY, 'Etik Bildirim': GMY, 'Suistimal Şüphesi': GMY, 'Sosyal Medya': MPM, 'Doğrudan Müşteri Talebi': MPM };
@@ -99,7 +100,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sinif?: string; tanim?: string };
     if (!UUID.test(id) || !(await denetciMi(o.kullanici, id))) return yok(y);
     if (!SINIF.includes(g.sinif ?? '') || !g.tanim?.trim()) return y.code(400).send({ hata: 'Sınıf ve tanım zorunludur.' });
-    await b.db.query(`INSERT INTO ic_denetim_bulgu (denetim_ref, sinif, tanim) VALUES ($1,$2,$3)`, [id, g.sinif, g.tanim.trim()]);
+    await icDenetimBulguKayitEkle(b.db, { denetim_ref: id, sinif: g.sinif, tanim: g.tanim.trim() }, []);
     return { tamam: true };
   });
   // YG-1675, YG-1681, YG-1682: İç Denetçi → Müdür → CEO; Müdür yürüttüyse veya yoksa doğrudan CEO; GMY ve Risk Direktörü zincirde değildir.

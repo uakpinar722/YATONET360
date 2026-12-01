@@ -5,6 +5,7 @@ import { dosyaErisimi } from './dosya.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, fiyatTeklifiKalemiKayitGuncelle, kartelaKalemiKayitGuncelle } from './teklif_arayuz.js';
 
 type Db = PoolClient | Baglam['db'];
 const KART = 'Resmî / Klas Onayı Değerlendirmesi';
@@ -47,7 +48,7 @@ export function resmiOnayYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL`, [k.dosya_ref, o.kullanici])).rowCount) return yok(y);
     if (!k.e) return y.code(409).send({ hata: 'Bu işlem resmî / klas onayı etiketi taşımıyor.' });
     if (!['Gerekli', 'Gerekmez'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Gerekli veya Gerekmez seçiniz.' });
-    await b.db.query(`UPDATE fiyat_teklifi_kalemi SET resmi_onay_karari = $2, resmi_onay_karar_veren_ref = $3, resmi_onay_karar_zamani = now() WHERE kimlik = $1`, [id, g.karar, o.kullanici]);
+    await fiyatTeklifiKalemiKayitGuncelle(b.db, { kimlik: esit(id) }, { resmi_onay_karari: g.karar, resmi_onay_karar_veren_ref: o.kullanici, resmi_onay_karar_zamani: SIMDI });
     if (!Number((await b.db.query(ACIK, [k.teklif_ref])).rows[0].n)) await kartKapat(b.db, KART, k.teklif_ref);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Resmî / Klas Onayı Kararı', nesneTuru: 'Teklif Kalemi', nesneKimligi: id, yeni: { karar: g.karar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -66,7 +67,7 @@ export function resmiOnayYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { kod } = i.params as { kod: string }; const g = (i.body ?? {}) as { etiket?: boolean };
     if (!(await rolVar(o.kullanici, ['Teknik Müdür']))) return yok(y);
     if (typeof g.etiket !== 'boolean') return y.code(400).send({ hata: 'Etiket değeri geçersizdir.' });
-    const r = await b.db.query(`UPDATE kartela_kalemi SET resmi_onay_gerekebilir = $2 WHERE kod = $1`, [kod, g.etiket]);
+    const r = await kartelaKalemiKayitGuncelle(b.db, { kod: esit(kod) }, { resmi_onay_gerekebilir: g.etiket });
     if (!r.rowCount) return yok(y);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Resmî / Klas Onayı Etiketi', nesneTuru: 'Kartela Kalemi', nesneKimligi: kod, yeni: { etiket: g.etiket }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

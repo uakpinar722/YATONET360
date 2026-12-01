@@ -10,6 +10,8 @@ import { rolSahipleri } from './makam.js';
 import { silsileBildir } from './silsile.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
+import { kurumsalKullaniciKayitEkle, kurumsalKurumKayitEkle } from './kurumsal_arayuz.js';
+import { sigortaKullaniciKayitEkle } from './sigorta_arayuz.js';
 
 export const KURUM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Marina / Tersane / Çekek Sahası', 'Tedarikçi', 'Çözüm Ortağı Adayı']; // YG-1560
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -105,10 +107,10 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const [grup, rol] = t.kurum_turu === 'Sigorta Şirketi' ? ['Sigorta Şirketi / Eksper', 'Sigorta Şirketi Kullanıcısı'] : t.kurum_turu === 'Kurumsal Müşteri' ? ['Kurumsal Müşteri', 'Kurumsal Müşteri Kullanıcısı'] : ['Broker, Acente, Yat Brokeri, Kaptan', 'Broker, Acente, Yat Brokeri, Kaptan'];
       const { kimlik, belirtec } = await davetOlustur(c, { adSoyad: t.ad_soyad, eposta: t.e_posta, telefon: t.telefon ?? undefined, grup, rol, olusturan: o.kullanici });
-      if (sg) await c.query(`INSERT INTO sigorta_kullanici (kullanici_ref, sigortaci_adi, tsb_kodu) VALUES ($1,$2,$3)`, [kimlik, sg.tam_unvan, sg.tsb_kodu]);
+      if (sg) await sigortaKullaniciKayitEkle(c, { kullanici_ref: kimlik, sigortaci_adi: sg.tam_unvan, tsb_kodu: sg.tsb_kodu }, []);
       if (taraf) {
-        const k = (await c.query(`INSERT INTO kurumsal_kurum (taraf_ref, unvan, ek2_onay_siniri, kaydeden_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [taraf.kimlik, taraf.unvan_ad_soyad, g.ek2Siniri, o.kullanici])).rows[0];
-        await c.query(`INSERT INTO kurumsal_kullanici (kullanici_ref, kurum_ref, rol, onay_siniri, yetkili, ekleyen_ref) VALUES ($1,$2,'Onaylayan',$3,true,$4)`, [kimlik, k.kimlik, g.ek2Siniri, o.kullanici]);
+        const k = (await kurumsalKurumKayitEkle(c, { taraf_ref: taraf.kimlik, unvan: taraf.unvan_ad_soyad, ek2_onay_siniri: g.ek2Siniri, kaydeden_ref: o.kullanici }, ['kimlik'])).rows[0];
+        await kurumsalKullaniciKayitEkle(c, { kullanici_ref: kimlik, kurum_ref: k.kimlik, rol: 'Onaylayan', onay_siniri: g.ek2Siniri, yetkili: true, ekleyen_ref: o.kullanici }, []);
       }
       await disGonder(c, { olay: `kurum-talebi-davet:${id}`, eposta: t.e_posta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: ${unvan} adına YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${b.webAdresi}/#davet=${belirtec}`, acil: true });
       await kapat(c, 'Davet Edildi');

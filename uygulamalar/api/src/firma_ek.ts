@@ -16,6 +16,10 @@ import { isGunuSonu } from './teklif.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
+import { esit, hakedisMahsubuKayitGuncelle, hakedisMahsubuGuncelleItirazSonucu } from './odeme_arayuz.js';
+import { tesisTalebiKayitGuncelle } from './portallar_arayuz.js';
+import { garantiSikayetKayitGuncelle } from './saha_arayuz.js';
+import { acilKonumGuncelleAktif } from './acil_arayuz.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Firma Yönetimi Müdürü'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -183,9 +187,9 @@ export async function muadilEngeli(db: Db, dosya: string, orijinal: string, muad
 /** YG-312, YG-416: kapanışta paylaşım bağlantıları, konum gönderimi ve bekleyen tesis talepleri kapanır; bekleyen malzeme ve süren yükümlülük göreve dönüşür. */
 export async function dosyaKapanisIsleri(c: Db, dosya: string) {
   await dosyaPaylasimlariniIptalEt(c, dosya);
-  await c.query(`UPDATE acil_konum a SET aktif = false, durduran = 'Dosya Kapanışı', durma_zamani = now() FROM dosya d WHERE d.kimlik = $1 AND d.talep_ref = a.talep_ref AND a.aktif`, [dosya]);
+  await acilKonumGuncelleAktif(c, [dosya]);
   await ekipAtamasiGuncelle(c, { dosya_ref: dosya, rol: 'Saha Sorumlusu', bitis_zamani: null }, { bitis_zamani: SIMDI });
-  await c.query(`UPDATE tesis_talebi SET durum = 'Geri Çekildi' WHERE dosya_ref = $1 AND durum = 'Yanıt Bekliyor'`, [dosya]); // YG-416: tesiste bekleyen saha/çalışma izni talebi kapanır
+  await tesisTalebiKayitGuncelle(c, { dosya_ref: esit(dosya), durum: 'Yanıt Bekliyor' }, { durum: 'Geri Çekildi' }); // YG-416: tesiste bekleyen saha/çalışma izni talebi kapanır
   const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref, garanti_tanimli, garanti_suresi_ay FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   // YG-416: karantinada veya kararı bekleyen malzeme dosyaya ayrılmış kalır; iade ya da teslim kaydı için görev açılır.
   const malzeme = (await c.query(`SELECT count(*)::int AS n FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE s.dosya_ref = $1 AND (m.kabul_karari IS NULL OR m.kabul_karari = 'Karantina')`, [dosya])).rows[0].n;
@@ -409,7 +413,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g) return y.code(400).send({ hata: 'İtiraz gerekçenizi yazmanızı rica ederiz.' });
     if (k.firma_itiraz) return y.code(409).send({ hata: 'İtirazınız alınmıştır.' });
     if (k.karar_zamani && await isGunuGecti(new Date(k.karar_zamani), 2)) return y.code(409).send({ hata: 'İki iş günlük itiraz süresi dolmuştur.' });
-    await b.db.query(`UPDATE garanti_sikayet SET firma_itiraz = $2, firma_itiraz_zamani = now() WHERE kimlik = $1`, [id, g]);
+    await garantiSikayetKayitGuncelle(b.db, { kimlik: esit(id) }, { firma_itiraz: g, firma_itiraz_zamani: SIMDI });
     await kartAc(b.db, { tur: 'Garanti Kararı İtirazı', kategori: 'islem', baslik: `${k.kayit_no} · Firma İtirazı`, ozet: g, oncelik: 'Yüksek', sahipRol: await rolId(b.db, TM), nesneTuru: 'Garanti', nesneKimligi: id });
     return { durum: 'İtiraz Alındı' };
   });
@@ -421,7 +425,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g) return y.code(400).send({ hata: 'İtiraz gerekçenizi yazmanızı rica ederiz.' });
     if (m.firma_itiraz) return y.code(409).send({ hata: 'İtirazınız alınmıştır.' });
     if (m.onay_zamani && await isGunuGecti(new Date(m.onay_zamani), 5)) return y.code(409).send({ hata: 'Beş iş günlük itiraz süresi dolmuştur.' });
-    await b.db.query(`UPDATE hakedis_mahsubu SET firma_itiraz = $2, firma_itiraz_zamani = now() WHERE kimlik = $1`, [id, g]);
+    await hakedisMahsubuKayitGuncelle(b.db, { kimlik: esit(id) }, { firma_itiraz: g, firma_itiraz_zamani: SIMDI });
     await kartAc(b.db, { tur: 'Mahsup İtirazı', kategori: 'islem', baslik: `${m.tur} · Firma İtirazı`, ozet: g, oncelik: 'Yüksek', sahipRol: await rolId(b.db, TID), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: id });
     return { durum: 'İtiraz Alındı' };
   });
@@ -439,7 +443,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const m = (await b.db.query(`SELECT m.kurulus_ref, m.dosya_ref, m.tur, m.tutar_eur, m.kalan_eur, d.dosya_no FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1 AND m.firma_itiraz IS NOT NULL AND m.itiraz_sonucu IS NULL`, [id])).rows[0];
     if (!m) return y.code(409).send({ hata: 'Karar bekleyen itiraz bulunmamaktadır.' });
     const dusulen = Math.round((Number(m.tutar_eur) - Number(m.kalan_eur)) * 100) / 100;
-    await b.db.query(`UPDATE hakedis_mahsubu SET itiraz_sonucu = $2, itiraz_gerekcesi = $3, itiraz_karar_veren_ref = $4, itiraz_karar_zamani = now(), statu = CASE WHEN $2 = 'Kabul' THEN 'Reddedildi' ELSE statu END, kalan_eur = CASE WHEN $2 = 'Kabul' THEN 0 ELSE kalan_eur END WHERE kimlik = $1`, [id, g.karar, g.gerekce.trim(), o.kullanici]);
+    await hakedisMahsubuGuncelleItirazSonucu(b.db, [id, g.karar, g.gerekce.trim(), o.kullanici]);
     await kartKapat(b.db, 'Mahsup İtirazı', id);
     if (g.karar === 'Kabul' && dusulen > 0) await kartAc(b.db, { tur: 'Mahsup İadesi', kategori: 'islem', baslik: `${m.dosya_no} · Mahsup İadesi`, ozet: `İtiraz kabul edildi; ödemeden düşülen ${dusulen.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR firmaya iade edilecektir.`, oncelik: 'Yüksek', sahipRol: await rolId(b.db, TIC), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: id });
     const ku = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [m.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);

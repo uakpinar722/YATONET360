@@ -32,3 +32,15 @@ describe('tasarım sistemi (YG-1401, KK-1)', () => {
     for (const [y, z] of [['var(--met)', 'var(--krem)'], ['var(--lac)', 'var(--krem)'], ['var(--brz-metin)', 'var(--krem)'], ['var(--gri)', 'var(--krem)'], ['var(--hata)', '#FFFFFF'], ['#FFFFFF', 'var(--lac)'], ['#FFFFFF', '#1E6B3A']]) expect(oran(y!, z!)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('YG-1401: boş ekranda ilk adım', () => {
+  it('liste boş metni ("… bulunmamaktadır.") ilk adımla birlikte gösterilir', async () => {
+    const { readdirSync } = await import('node:fs');
+    // Liste dışı bilgi metinleri (yetki, metin bulunamadı) ilk adım istemez.
+    const istisna = [/Metin bulunamadı/, /yetkiniz bulunmamaktadır/, /Kart bulunamadı/, /dosyanız açıldığında burada görünecektir/];
+    const eksik = readdirSync(WEB).filter((f) => f.endsWith('.tsx')).flatMap((f) => { const L = readFileSync(join(WEB, f), 'utf8').split('\n'); return L.map((l, i) => [f, i + 1, l, L[i + 1] ?? ''] as const); })
+      .filter(([, , l, sonraki]) => /className="(ozet bos|not|bos)">[^<{]*bulunmamaktadır\.|<Bos m=/.test(l) && !/ilk-adim|adim=/.test(l + sonraki) && !istisna.some((r) => r.test(l)))
+      .map(([f, n]) => `${f}:${n}`);
+    expect(eksik).toEqual([]);
+  });
+});

@@ -6,6 +6,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { SIMDI, isEmriGuncelle } from './firma_arayuz.js';
+import { esit, tedarikSiparisiKayitGuncelle } from './tedarik_arayuz.js';
 
 /**
  * YG-224, K-139, V-1118: firma iş emrini ve tedarikçi siparişi portalda onay koduyla tek adımda kabul eder. Firmanın veya tedarikçinin sistem erişimi yoksa
@@ -44,7 +45,7 @@ export function islakKabulYollari(s: FastifyInstance, b: Baglam) {
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Tedarikçinin neden sistemden kabul veremediğini yazınız.' });
     if (!t.dosya_ref || !(await dosyaBelgesi(g.belge, t.dosya_ref))) return y.code(400).send({ hata: 'Islak imzalı taranmış sipariş kabul belgesini dosyaya yükleyip seçiniz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE tedarik_siparisi SET tedarikci_kabul = 'Kabul', tedarikci_teslim_tarihi = $2, islak_imza_belge_ref = $3, islak_imza_gerekcesi = $4 WHERE kimlik = $1`, [id, g.teslim, g.belge, g.gerekce!.trim()]);
+      await tedarikSiparisiKayitGuncelle(c, { kimlik: esit(id) }, { tedarikci_kabul: 'Kabul', tedarikci_teslim_tarihi: g.teslim, islak_imza_belge_ref: g.belge, islak_imza_gerekcesi: g.gerekce!.trim() });
       await bildir(c, { olay: `sp-yanit:${id}`, kullanicilar: [t.hazirlayan_ref], baslik: `${t.siparis_no} · Tedarikçi: Kabul (Islak İmza)`, oncelik: 'Normal' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sipariş Kabulü (Islak İmza İstisnası)', nesneTuru: 'Tedarik Siparişi', nesneKimligi: id, yeni: { gerekce: g.gerekce!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { yanit: 'Kabul' };

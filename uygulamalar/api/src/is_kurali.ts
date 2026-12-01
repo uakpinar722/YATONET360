@@ -132,11 +132,20 @@ export function isKuraliYollari(s: FastifyInstance, b: Baglam) {
   });
   // Ekran kaydetmeden önce sorar; aynı denetim kayıtta sunucuda yeniden yapılır.
   s.post('/is-kurali/denetle', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { kayitTuru?: string; eski?: string; yeni?: string; aciklama?: string; tutarEur?: number };
+    const o = i.oturum!; const g = (i.body ?? {}) as { kayitTuru?: string; eski?: string; yeni?: string; aciklama?: string; tutarEur?: number; tutar?: number; paraBirimi?: string; tarih?: string };
     if (o.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (!g.kayitTuru || !g.eski || !g.yeni) return y.code(400).send({ hata: 'Kayıt türü, mevcut durum ve yeni durum zorunludur.' });
     const gecis = await gecisDenetle(b.db, { kayitTuru: g.kayitTuru, eski: g.eski, yeni: g.yeni, aciklama: g.aciklama, kullanici: o.kullanici });
-    const limit = typeof g.tutarEur === 'number' && g.tutarEur > 0 ? await limitDenetle(b.db, o.kullanici, g.tutarEur) : null;
-    return { ...gecis, limit };
+    // YG-825: limitler EUR ve KDV hariçtir; başka para birimindeki tutar işlem tarihindeki TCMB satış kuruyla (TL üzerinden çapraz) EUR'ya çevrilir.
+    let tutarEur = typeof g.tutarEur === 'number' ? g.tutarEur : null; let cevrim: { tutar: number; paraBirimi: string; eur: number; kurTarihi: string } | null = null;
+    if (typeof g.tutar === 'number' && g.tutar > 0 && g.paraBirimi && g.paraBirimi !== 'EUR') {
+      if (!['TL', 'USD', 'GBP'].includes(g.paraBirimi)) return y.code(400).send({ hata: 'Para birimi EUR, TL, USD veya GBP olmalıdır.' });
+      const { eurCevir, kurGetir } = await import('./doviz.js'); const tarih = g.tarih && /^\d{4}-\d{2}-\d{2}$/.test(g.tarih) ? g.tarih : new Date().toISOString().slice(0, 10);
+      const eur = await eurCevir(b.db, g.tutar, g.paraBirimi, tarih);
+      if (eur === null) return y.code(409).send({ hata: 'Bu tarih için TCMB kuru bulunamadı; tutar EUR karşılığına çevrilemedi.' });
+      tutarEur = eur; cevrim = { tutar: g.tutar, paraBirimi: g.paraBirimi, eur, kurTarihi: (await kurGetir(b.db, 'EUR', tarih))!.tarih };
+    } else if (typeof g.tutar === 'number' && g.tutar > 0) tutarEur = g.tutar;
+    const limit = tutarEur !== null && tutarEur > 0 ? await limitDenetle(b.db, o.kullanici, tutarEur) : null;
+    return { ...gecis, limit, cevrim };
   });
 }

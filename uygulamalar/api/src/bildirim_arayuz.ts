@@ -1,0 +1,12 @@
+import type { Pool, PoolClient, QueryResult } from 'pg';
+import { BUGUN, ekleSorgusu, esit, guncelleSorgusu, koru, SIMDI, silSorgusu, type Alanlar } from './yazim.js';
+
+/** YG-1143: bildirim modülünün sahibi olduğu tablolara diğer modüller yalnız bu işlevlerle yazar. */
+export { BUGUN, esit, koru, SIMDI };
+type YazDb = Pick<Pool | PoolClient, 'query'>;
+
+/** gonderim: koşulu sağlayan kayıtların alanlarını yazar (YG-1143). */
+export function gonderimKayitGuncelle(db: YazDb, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> { const q = guncelleSorgusu('gonderim', kosul, alanlar, { donus }); return db.query(q.sql, q.p); }
+
+/** saha modülünün işlemi; SQL sabittir (YG-1143). */
+export function gonderimGuncelleDurum(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE gonderim SET durum = 'Başarısız', son_hata = 'Vefat işareti' WHERE durum = 'Bekliyor' AND (olay_anahtari LIKE '%' || $1 || '%')`, p); }

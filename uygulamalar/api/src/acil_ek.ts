@@ -18,6 +18,7 @@ import { UUID } from './yat.js';
 import { kurtarmaBelgeEngeli } from './firma_ek.js';
 import { SIMDI, kurulusGuncelle, isEmriGuncelle } from './firma_arayuz.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
+import { esit, olayKaydiKayitEkle, olayKaydiKayitGuncelle } from './guvenlik_arayuz.js';
 
 type Db = Pool | PoolClient;
 const OPM = 'Operasyon Müdürü'; const GMY = 'Genel Müdür Yardımcısı'; const TOD = 'Teknik ve Operasyon Direktörü';
@@ -203,7 +204,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     let yetkili = false; for (const r of (KOMUTA[x.olay_turu]?.yonetici ?? []) as string[]) if (((await sahipleri(b.db, r)) as string[]).includes(o.kullanici)) yetkili = true;
     if (!yetkili) return y.code(403).send({ hata: 'Olayı bu olay türünün Olay Yöneticisi rolü devralır.' });
     if (x.olay_yoneticisi_ref === o.kullanici) return y.code(409).send({ hata: 'Olayı zaten yönetiyorsunuz.' });
-    await b.db.query(`UPDATE olay_kaydi SET olay_yoneticisi_ref = $2, devralma_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
+    await olayKaydiKayitGuncelle(b.db, { kimlik: esit(id) }, { olay_yoneticisi_ref: o.kullanici, devralma_zamani: SIMDI });
     const ad = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0]?.ad_soyad ?? '';
     await olayHaber(b.db, x, `devral:${Date.now()}`, `Olay Yöneticisi Devraldı: ${x.olay_no}`, `${x.olay_turu} olayını ${ad} devraldı.`);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Olay Yöneticisi Devraldı', nesneTuru: 'Olay', nesneKimligi: id, eski: { yonetici: x.olay_yoneticisi_ref }, yeni: { yonetici: o.kullanici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -217,7 +218,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     if (x.olay_yoneticisi_ref !== o.kullanici) return y.code(403).send({ hata: 'Süreklilik seviyesini olayı devralan Olay Yöneticisi kaydeder.' });
     if (!(await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = 'LST_SUREKLILIK_SEVIYESI' AND deger = $1`, [seviye ?? ''])).rowCount) return y.code(400).send({ hata: 'Süreklilik seviyesini seçiniz.' });
     if (x.sureklilik_seviyesi === seviye) return { tamam: true };
-    await b.db.query(`UPDATE olay_kaydi SET sureklilik_seviyesi = $2, seviye_zamani = now() WHERE kimlik = $1`, [id, seviye]);
+    await olayKaydiKayitGuncelle(b.db, { kimlik: esit(id) }, { sureklilik_seviyesi: seviye, seviye_zamani: SIMDI });
     await olayHaber(b.db, x, `seviye:${Date.now()}`, `Süreklilik Seviyesi: ${x.olay_no}`, `${x.olay_turu}: süreklilik seviyesi ${x.sureklilik_seviyesi ? `${x.sureklilik_seviyesi} → ` : ''}${seviye}.`);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Süreklilik Seviyesi', nesneTuru: 'Olay', nesneKimligi: id, eski: { seviye: x.sureklilik_seviyesi }, yeni: { seviye }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -229,7 +230,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     const k = KOMUTA[g.tur ?? '']; if (!k || !g.ozet?.trim()) return y.code(400).send({ hata: 'Olay türü ve özeti girmenizi rica ederiz.' });
     if (g.dosya && (!UUID.test(g.dosya) || !(await dosyaErisimi(b.db, o.kullanici, g.dosya)))) return yok(y);
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO olay_kaydi (olay_turu, ozet, dosya_ref, acan_ref, olay_no) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [g.tur, g.ozet!.trim(), g.dosya ?? null, o.kullanici, `LGM-OL-${String(await sayac(c, 'olay-kaydi')).padStart(5, '0')}`])).rows[0];
+      const r = (await olayKaydiKayitEkle(c, { olay_turu: g.tur, ozet: g.ozet!.trim(), dosya_ref: g.dosya ?? null, acan_ref: o.kullanici, olay_no: `LGM-OL-${String(await sayac(c, 'olay-kaydi')).padStart(5, '0')}` }, ['kimlik'])).rows[0];
       // Kurumsal krizde ilk müdahale olayı açan ilgili Direktördür.
       const ilk = k.ilk ? await sahipleri(c, k.ilk) : [o.kullanici]; const yon: string[] = []; for (const x of k.yonetici) yon.push(...await sahipleri(c, x)); const bil: string[] = []; for (const x of k.bilgi) bil.push(...await sahipleri(c, x));
       await bildir(c, { olay: `olay:${r.kimlik}:ilk`, kullanicilar: ilk, baslik: `İlk Müdahale: ${g.tur}`, ozet: g.ozet!.trim(), oncelik: 'Kritik', sms: true, acil: true });
@@ -484,5 +485,46 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     await isEmriGuncelle(b.db, { kimlik: id, acil_varis_zamani: null }, { acil_varis_zamani: SIMDI }); // YG-802
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sahaya Varış', nesneTuru: 'İş Emri', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
     return { tamam: true };
+  });
+
+  // YG-274: sağlayıcı AC iş emrinin sonuç kaydını portaldan girer (işlem, kaynak, risk, devam önerisi, öncesi/sonrası fotoğraf, tanıklı erişim). Kayıt bir kez girilir;
+  // Dosya Sorumlusuna kontrol görevi düşer; devam / kapat kararını nöbetçi acil kapanışta verir.
+  s.post('/firma-portal/is-emri/:id/acil-sonuc', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const f = await firmam(o.kullanici);
+    if (!f || !UUID.test(id)) return yok(y);
+    const e = (await b.db.query(`SELECT e.dosya_ref, e.is_emri_no, e.statu, d.dosya_no, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2 AND e.is_emri_turu = 'AC'`, [id, f])).rows[0];
+    if (!e) return yok(y);
+    const g = (i.body ?? {}) as { yapilanIslem?: string; kaynak?: string; risk?: string; oneri?: string; once?: string[]; sonra?: string[]; erisimSekli?: string; tanikAdi?: string; tanikGorevi?: string; giris?: string; cikis?: string };
+    const bos = [['Yapılan işlem', g.yapilanIslem], ['Kullanılan kaynak', g.kaynak], ['Riskin son durumu', g.risk], ['Tanık adı', g.tanikAdi], ['Tanığın görevi', g.tanikGorevi]].filter(([, v]) => !String(v ?? '').trim()).map(([a]) => a);
+    if (bos.length) return y.code(400).send({ hata: `Eksik alan: ${bos.join(', ')}.` });
+    if (!['Esas Onarıma Devam', 'Kapatılabilir'].includes(g.oneri ?? '')) return y.code(400).send({ hata: 'Devam önerisini seçiniz.' });
+    if (!['Kaptan Gözetiminde', 'Yat Sahibi Gözetiminde', 'Yetkili Temsilci Gözetiminde', 'Marina Refakatinde'].includes(g.erisimSekli ?? '')) return y.code(400).send({ hata: 'Yata erişim şeklini seçiniz; kaptan yoksa marina refakati kaydedilir.' });
+    const giris = new Date(g.giris ?? ''); const cikis = new Date(g.cikis ?? '');
+    if (Number.isNaN(+giris) || Number.isNaN(+cikis) || cikis < giris || +cikis > Date.now() + 300_000) return y.code(400).send({ hata: 'Yata giriş ve çıkış saatini geçerli giriniz; çıkış girişten sonra olmalıdır.' });
+    const once = [...new Set(g.once ?? [])]; const sonra = [...new Set(g.sonra ?? [])];
+    if (!once.length || !sonra.length) return y.code(400).send({ hata: 'Müdahale öncesi ve sonrası en az birer fotoğraf yükleyiniz.' });
+    if ([...once, ...sonra].some((x) => !UUID.test(x)) || (await b.db.query(`SELECT count(*)::int n FROM belge WHERE kimlik = ANY($1::uuid[]) AND bag_turu = 'İş Emri' AND bag_kimligi = $2`, [[...once, ...sonra], id])).rows[0].n !== new Set([...once, ...sonra]).size)
+      return y.code(400).send({ hata: 'Fotoğraflar bu iş emrine yüklenmiş olmalıdır.' });
+    return islem(async (c) => {
+      const r = await c.query(`INSERT INTO acil_saglayici_kaydi (is_emri_ref, dosya_ref, yapilan_islem, kullanilan_kaynak, risk_son_durum, devam_onerisi, once_fotograflar, sonra_fotograflar, erisim_sekli, tanik_adi, tanik_gorevi, giris_zamani, cikis_zamani, giren_ref)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT (is_emri_ref) DO NOTHING RETURNING kimlik`,
+        [id, e.dosya_ref, g.yapilanIslem!.trim(), g.kaynak!.trim(), g.risk!.trim(), g.oneri, once, sonra, g.erisimSekli, g.tanikAdi!.trim(), g.tanikGorevi!.trim(), giris, cikis, o.kullanici]);
+      if (!r.rowCount) throw Object.assign(new Error('Bu iş emri için sonuç kaydı girilmiştir.'), { statusCode: 409 });
+      if (e.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Acil Sonuç Kaydı Kontrolü', kategori: 'gorev', baslik: `${e.dosya_no} · Sağlayıcı Acil Sonuç Kaydı`, ozet: `${e.is_emri_no}: ${g.oneri}. Riskin son durumu: ${g.risk!.trim().slice(0, 150)}. Acil kapanışta devam / kapat kararını veriniz.`, oncelik: 'Yüksek', sahipKullanici: e.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: e.dosya_ref });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Sonuç Kaydı', nesneTuru: 'İş Emri', nesneKimligi: id, yeni: { oneri: g.oneri, erisim: g.erisimSekli, once: once.length, sonra: sonra.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
+      return { kimlik: r.rows[0].kimlik };
+    });
+  });
+  s.get('/firma-portal/is-emri/:id/acil-sonuc', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const f = await firmam(o.kullanici);
+    if (!f || !UUID.test(id) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND kurulus_ref = $2 AND is_emri_turu = 'AC'`, [id, f])).rowCount) return yok(y);
+    return { kayit: (await b.db.query(`SELECT yapilan_islem, kullanilan_kaynak, risk_son_durum, devam_onerisi, cardinality(once_fotograflar) once, cardinality(sonra_fotograflar) sonra, erisim_sekli, tanik_adi, tanik_gorevi, giris_zamani, cikis_zamani, zaman FROM acil_saglayici_kaydi WHERE is_emri_ref = $1`, [id])).rows[0] ?? null };
+  });
+  /** LGM tarafı: dosyanın sağlayıcı acil sonuç kayıtları (acil kapanış kararına girdi). */
+  s.get('/acil/:dosya/saglayici-sonuc', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { dosya } = i.params as { dosya: string };
+    if (!UUID.test(dosya) || !(await dosyaErisimi(b.db, o.kullanici, dosya))) return yok(y);
+    return { kayitlar: (await b.db.query(`SELECT k.kimlik, e.is_emri_no, u.ticari_unvan firma, k.yapilan_islem, k.kullanilan_kaynak, k.risk_son_durum, k.devam_onerisi, k.once_fotograflar, k.sonra_fotograflar, k.erisim_sekli, k.tanik_adi, k.tanik_gorevi, k.giris_zamani, k.cikis_zamani, k.zaman
+      FROM acil_saglayici_kaydi k JOIN is_emri e ON e.kimlik = k.is_emri_ref JOIN kurulus u ON u.kimlik = e.kurulus_ref WHERE k.dosya_ref = $1 ORDER BY k.zaman`, [dosya])).rows };
   });
 }

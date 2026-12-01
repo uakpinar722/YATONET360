@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { tarih } from './bicim';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
@@ -27,8 +28,8 @@ export function YonetimEkleri() {
     <div className="bolum">Teklif Dönüşümü</div><div className={v.teklif.uyari ? 'soru hata' : 'soru'}><span>Dönem: {v.teklif.onaylanan}/{v.teklif.gonderilen}{v.teklif.oran !== null ? ` · %${v.teklif.oran}` : ''} · Üç aylık ortalama: {v.teklif.ucAylik !== null ? `%${v.teklif.ucAylik}` : '—'} · Hedef en az %{v.teklif.hedef}</span></div>
     <div className="bolum">Teknik Bitişten Mali Kapanışa</div><div className="soru"><span>Ortalama {v.mali.ortalamaIsGunu ?? '—'} iş günü · Hedef en çok {v.mali.hedef} iş günü</span></div>
     {v.mali.asan.map((x) => <div className="soru hata" key={x.dosyaNo}><span><DosyaBag no={x.dosyaNo} /> · {x.isGunu} iş günü{x.acik ? ' · Mali kapanış bekliyor' : ''}</span></div>)}
-    <div className="bolum">Kademe Atlamaları</div>{v.kademe.length ? v.kademe.map((x, i) => <div className="soru" key={i}><span>{tarih(x.zaman)} · {x.baslik} · {x.yapan}{x.gerekce ? ` · ${x.gerekce}` : ''}</span></div>) : <div className="ozet bos">Dönemde kademe atlaması bulunmamaktadır.</div>}
-    <div className="bolum">Sisteme Dönmeyen Yatlar</div>{v.kayip.length ? v.kayip.map((x) => <div className="soru" key={x.yat_adi}><span>{x.yat_adi} · Son kapanış {x.son_kapanis.split('-').reverse().join('.')} · {x.dosya} dosya</span></div>) : <div className="ozet bos">Kayıt bulunmamaktadır.</div>}
+    <div className="bolum">Kademe Atlamaları</div>{v.kademe.length ? v.kademe.map((x, i) => <div className="soru" key={i}><span>{tarih(x.zaman)} · {x.baslik} · {x.yapan}{x.gerekce ? ` · ${x.gerekce}` : ''}</span></div>) : <Bos m="Dönemde kademe atlaması bulunmamaktadır." adim="Dönemde onay kademesi atlandığında burada gerekçesiyle görünür." />}
+    <div className="bolum">Sisteme Dönmeyen Yatlar</div>{v.kayip.length ? v.kayip.map((x) => <div className="soru" key={x.yat_adi}><span>{x.yat_adi} · Son kapanış {x.son_kapanis.split('-').reverse().join('.')} · {x.dosya} dosya</span></div>) : <Bos m="Kayıt bulunmamaktadır." adim="Son kapanışından 12 ay geçip yeni dosyası açılmayan yat olduğunda burada görünür." />}
     <div className="bolum">Marka/Model Bazında Hasar</div>{v.markaModel.onayli.map(mm)}
     {v.markaModel.onayBekleyen.length > 0 && <><div className="not">"Diğer" ile girilip onay bekleyen kayıtlar</div>{v.markaModel.onayBekleyen.map(mm)}</>}</details>;
 }
@@ -43,5 +44,5 @@ export function IcDenetimOrneklem() {
   // YG-1672: Denetçiye Ata (yalnız İç Denetim Müdürüne denetçi listesi gelir)
   return <details><summary>İç Denetim Örneklemi</summary>{m && <div className="not" role="status">{m}</div>}{l.length ? l.map((x) => <div className="soru" key={`${x.donem}-${x.kimlik}`}><span>{x.donem} · <DosyaBag no={x.dosya_no} /> · Havuz {x.havuz} dosya{x.denetci ? ` · Denetçi: ${x.denetci}` : ''}</span>
     {!x.denetci && dl.length > 0 && <div className="tam"><label htmlFor={`od-${x.kimlik}`}>Denetçi</label><select required id={`od-${x.kimlik}`} value={sec[x.kimlik] ?? ''} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{dl.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad_soyad}</option>)}</select>
-      <button className="btn2 kucuk" disabled={!sec[x.kimlik]} onClick={() => void istek('/ic-denetim/orneklem/ata', { donem: x.donem, dosya: x.kimlik, denetci: sec[x.kimlik] }).then(() => { setM('Dosya denetçiye atandı.'); return yk(); }).catch((e) => setM(e.message))}>Denetçiye Ata</button></div>}</div>) : <div className="ozet bos">Örneklem bulunmamaktadır.</div>}</details>;
+      <button className="btn2 kucuk" disabled={!sec[x.kimlik]} onClick={() => void istek('/ic-denetim/orneklem/ata', { donem: x.donem, dosya: x.kimlik, denetci: sec[x.kimlik] }).then(() => { setM('Dosya denetçiye atandı.'); return yk(); }).catch((e) => setM(e.message))}>Denetçiye Ata</button></div>}</div>) : <Bos m="Örneklem bulunmamaktadır." adim="Örneklem her dönem kapanan dosyalardan kendiliğinden seçilir; Denetçiye Ata ile dağıtılır." />}</details>;
 }

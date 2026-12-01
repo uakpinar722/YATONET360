@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
 
@@ -33,5 +34,5 @@ export function RaporKatalogu() {
       <button className="btn2 kucuk" onClick={() => is(istek('/rapor-dagitim', { kod: g.dKod, kullanici: g.dKisi, amac: g.dAmac, bitis: g.dBitis }), 'Alıcı eklendi.')}>Ekle</button></div>}
     <div className="bolum">Yayınlar</div>{v.yayinlar.map((x) => <div className={x.durum === 'Geri Çağrıldı' ? 'soru hata' : 'soru'} key={x.kimlik}><span>{x.kod} · Sürüm {x.surum} · {x.donem} · {x.durum}{x.gerekce ? ` · ${x.gerekce}` : ''}{x.etkilenen_kararlar ? ` · Etkilenen kararlar: ${x.etkilenen_kararlar}` : ''}{x.dogru ? ` · Doğru sürüm: ${x.dogru}` : ''}</span>
       {v.duzenler && x.durum === 'Yayımlandı' && <div className="tam">{al(`gg${x.kimlik}`, 'Geri Çağırma Gerekçesi')}{al(`ek${x.kimlik}`, 'Etkilenen Kararlar')}<button className="btn2 kucuk" onClick={() => is(istek(`/rapor-yayini/${x.kimlik}/geri-cagir`, { gerekce: g[`gg${x.kimlik}`], etkilenenKararlar: g[`ek${x.kimlik}`] }), 'Rapor geri çağrıldı; dağıtım listesine bildirildi.')}>Geri Çağır</button></div>}</div>)}
-    <div className="bolum">Hedef ve Eşik Değişiklikleri</div>{v.hedefGecmisi.length ? v.hedefGecmisi.map((x, i) => <div className="soru" key={i}><span>{zt(x.zaman)} · {x.kod} · Hedef {x.hedef ?? '—'} · Uyarı {x.uyari_esigi ?? '—'} · Kritik {x.kritik_esik ?? '—'} · {x.gerekce}{x.ad_soyad ? ` · ${x.ad_soyad}` : ''}</span></div>) : <div className="ozet bos">Değişiklik bulunmamaktadır.</div>}</details>;
+    <div className="bolum">Hedef ve Eşik Değişiklikleri</div>{v.hedefGecmisi.length ? v.hedefGecmisi.map((x, i) => <div className="soru" key={i}><span>{zt(x.zaman)} · {x.kod} · Hedef {x.hedef ?? '—'} · Uyarı {x.uyari_esigi ?? '—'} · Kritik {x.kritik_esik ?? '—'} · {x.gerekce}{x.ad_soyad ? ` · ${x.ad_soyad}` : ''}</span></div>) : <Bos m="Değişiklik bulunmamaktadır." adim="Gösterge hedefi değiştirildiğinde geçmişi burada görünür." />}</details>;
 }

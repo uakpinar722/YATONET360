@@ -2,6 +2,8 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { kartRolDevri } from './is_motoru.js';
+import { kaliteKuraliSahipDevri } from './veri_arayuz.js';
+import { rolIzinleriniKopyala } from './yetki_arayuz.js';
 
 const YONETIM = ['CEO', 'Genel Müdür Yardımcısı'];
 
@@ -53,9 +55,9 @@ export function sahiplikYollari(s: FastifyInstance, b: Baglam) {
       const sayilar = {
         modul: await say(`UPDATE modul_sahipligi SET sahip_rol_ref = $2, guncelleyen_ref = $3, guncelleme_zamani = now() WHERE sahip_rol_ref = $1`, [e.kimlik, n.kimlik, o.kullanici]),
         veriKumesi: await say(`UPDATE veri_kumesi SET sahip_rol = $2, guncelleyen_ref = $3, zaman = now() WHERE sahip_rol = $1`, [e.rol_adi, n.rol_adi, o.kullanici]),
-        kaliteKurali: await say(`UPDATE kalite_kurali SET sahip_rol = $2 WHERE sahip_rol = $1 AND durum = 'Yürürlükte'`, [e.rol_adi, n.rol_adi]),
+        kaliteKurali: (await kaliteKuraliSahipDevri(c, e.rol_adi, n.rol_adi)).rowCount ?? 0,
         ...await kartRolDevri(c, e.kimlik, n.kimlik), // gorev, onay
-        izin: g.izinler ? await say(`INSERT INTO rol_izni (rol_ref, izin) SELECT $2, z.izin FROM rol_izni z WHERE z.rol_ref = $1 AND NOT EXISTS (SELECT 1 FROM rol_izni x WHERE x.rol_ref = $2 AND x.izin = z.izin)`, [e.kimlik, n.kimlik]) : 0,
+        izin: g.izinler ? (await rolIzinleriniKopyala(c, e.kimlik, n.kimlik)).rowCount ?? 0 : 0,
       };
       await c.query(`INSERT INTO sahiplik_devri (eski_rol_ref, yeni_rol_ref, gerekce, izinler_devredildi, sayilar, yapan_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [e.kimlik, n.kimlik, g.gerekce.trim(), Boolean(g.izinler), JSON.stringify(sayilar), o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sahiplik Devri', nesneTuru: 'Rol', nesneKimligi: e.kimlik, yeni: { yeniRol: n.rol_adi, ...sayilar }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

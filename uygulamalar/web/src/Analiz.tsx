@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
@@ -30,7 +31,7 @@ export function Analiz() {
     {v.firma && <><div className="bolum">Firma Karşılaştırması (iş karışımına göre normalize)</div><div className="not">Endeks 1,0 = aynı branş ve öncelikteki dosyaların medyanı. En az {v.asgariGrup} dosyası olmayan firma sıralanmaz.</div>
       {v.firma.map((x) => <div className="soru" key={x.firma}><span>{x.firma} · {x.dosya} dosya · {x.endeks !== null ? `Endeks ${x.endeks.toLocaleString('tr-TR')}` : x.durum}</span></div>)}</>}
     <div className="bolum">Eğilim (son 12 ay)</div>{v.egilim.seri.map((x) => <div className="soru" key={x.ay}><span>{x.ay} · Açılan {x.acilan} · Kapanan {x.kapanan} · Net medyan {x.netMedyan ?? '—'} gün{v.egilim.kirilma.filter((k) => k.ay === x.ay).map((k) => ` · ▲ ${k.aciklama}`).join('')}</span></div>)}
-    <div className="bolum">Maliyet ve Süre Sapması</div>{v.sapma.length ? v.sapma.map((x) => <div className={x.aciklanamayan && Math.abs(x.aciklanamayan) > 0.005 ? 'soru hata' : 'soru'} key={x.dosyaNo}><span><DosyaBag no={x.dosyaNo} /> · İlk plan {e(x.ilkPlan)} EUR · Onaylı değişiklik {e(x.onayliDegisiklik)} EUR{x.degisiklikNedeni ? ` (${x.degisiklikNedeni})` : ''} · Fiilî {e(x.fiili)} EUR · Açıklanamayan {e(x.aciklanamayan)} EUR · Süre sapması {x.sureSapmasiGun ?? '—'} gün (onaylı ek süre {x.onayliEkGun} gün){x.beklenmeyenKosul ? ` · Beklenmeyen koşul: ${x.beklenmeyenKosul}` : ''}</span></div>) : <div className="ozet bos">Dönemde kapanan dosya bulunmamaktadır.</div>}
+    <div className="bolum">Maliyet ve Süre Sapması</div>{v.sapma.length ? v.sapma.map((x) => <div className={x.aciklanamayan && Math.abs(x.aciklanamayan) > 0.005 ? 'soru hata' : 'soru'} key={x.dosyaNo}><span><DosyaBag no={x.dosyaNo} /> · İlk plan {e(x.ilkPlan)} EUR · Onaylı değişiklik {e(x.onayliDegisiklik)} EUR{x.degisiklikNedeni ? ` (${x.degisiklikNedeni})` : ''} · Fiilî {e(x.fiili)} EUR · Açıklanamayan {e(x.aciklanamayan)} EUR · Süre sapması {x.sureSapmasiGun ?? '—'} gün (onaylı ek süre {x.onayliEkGun} gün){x.beklenmeyenKosul ? ` · Beklenmeyen koşul: ${x.beklenmeyenKosul}` : ''}</span></div>) : <Bos m="Dönemde kapanan dosya bulunmamaktadır." adim="Dönem seçimini değiştirerek kapanmış dosyaların sapmasını görüntüleyiniz." />}
     <RaporAltbilgisi donem={`${v.filtre.bas.split('-').reverse().join('.')} – ${v.filtre.son.split('-').reverse().join('.')}`} suzgec={v.filtre.kapsam} zaman={v.uretim} /></details>;
 }
 

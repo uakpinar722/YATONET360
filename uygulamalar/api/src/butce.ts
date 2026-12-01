@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { tutar } from './metin.js';
+import { toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
 
 /**
  * CEO 06.11.2026: her yıl Kasım başında içinde bulunulan yılın bilanço çalışması ile gelecek yılın bütçe çalışması başlar;
@@ -96,8 +97,8 @@ export async function butceDonemiIsle(db: Pool, simdi = new Date()): Promise<num
     const baskan = (await rolSahipleri(db, await rolId(db, a.baskan)))[0] ?? (await rolSahipleri(db, await rolId(db, GMY)))[0] ?? duzenleyen;
     const liste = [...new Set([...kisiler, baskan, duzenleyen])];
     const konu = `${a.kod} · ${yil + 1} Bütçe: ${a.ad}`;
-    const id = (await db.query(`INSERT INTO toplanti (tpl_kod, konu, gundem, baslangic, sure_dk, duzenleyen_ref, baskan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [a.tpl, konu, a.gundem.map((x, i) => `${i + 1}. ${x}`).join('\n'), t[a.kod], a.dk, duzenleyen, baskan])).rows[0].kimlik as string;
-    for (const k of liste) await db.query(`INSERT INTO toplanti_katilimci (toplanti_ref, kullanici_ref, katilim) VALUES ($1,$2,'Zorunlu') ON CONFLICT DO NOTHING`, [id, k]);
+    const id = (await toplantiKayitEkle(db, { tpl_kod: a.tpl, konu: konu, gundem: a.gundem.map((x, i) => `${i + 1}. ${x}`).join('\n'), baslangic: t[a.kod], sure_dk: a.dk, duzenleyen_ref: duzenleyen, baskan_ref: baskan }, ['kimlik'])).rows[0].kimlik as string;
+    for (const k of liste) await toplantiKatilimciKayitEkle(db, { toplanti_ref: id, kullanici_ref: k, katilim: 'Zorunlu' }, [], { catismadaGec: true });
     await bildir(db, { olay: `tpl-davet:${id}`, kullanicilar: liste, baslik: `Toplantı Daveti: ${konu}`, ozet: t[a.kod]!.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }), eposta: true });
     n++;
   }

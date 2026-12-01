@@ -79,7 +79,7 @@ export function GelenTalepler() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   return <details className="ozet"><summary>Gelen Talepler · {v.talepler.filter((x) => x.durum === 'Yönlendirme bekliyor').length} yönlendirme bekliyor</summary>{m && <div className="not" role="status">{m}</div>}
-    {v.talepler.length === 0 && <div className="not">Gelen talep bulunmamaktadır.</div>}
+    {v.talepler.length === 0 && <div className="not">Gelen talep bulunmamaktadır.<div className="ilk-adim">İlk adım: Kurumsal müşteri talep gönderdiğinde burada görünür.</div></div>}
     {v.talepler.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.talep_no}</b> · {x.kanal} · {x.konu} · {x.durum}{x.yonlenen_rol ? ` · ${x.yonlenen_rol}` : ''}<br /><small>{x.ad_soyad} · {x.e_posta ?? ''}{x.telefon ? ` · ${x.telefon}` : ''}{x.dosya_no ? ` · Dosya: ${x.dosya_no}` : ''} · {x.mesaj}</small></span>
       {!v.yonlendirir && v.hasarKonulari?.includes(x.konu) && x.yonlenen_rol !== 'Operasyon Müdürü' && <div className="tam"><button className="btn2 kucuk" onClick={() => void istek(`/gelen-talep/${x.kimlik}/operasyona-aktar`, {}).then(() => { setM('Talep Operasyon Müdürüne aktarıldı.'); return yk(); }).catch((e) => setM(e.message))}>Operasyona Aktar</button></div>}
       {v.yonlendirir && <div className="tam"><label htmlFor={`gt-${x.kimlik}`}>Yönlendirilecek Birim</label><select required id={`gt-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{v.roller.map((r) => <option key={r}>{r}</option>)}</select>

@@ -13,6 +13,7 @@ import { parasalZincir, parametre, sonMakam } from './teklif.js';
 import { UUID } from './yat.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { tarafGuncelle } from './yat_arayuz.js';
+import { musteriFaturasiKayitEkle, odemeTalebiKayitEkle } from './ticari_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -121,7 +122,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur = 'Keşif Ücreti' AND durum <> 'Reddedildi' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Bu dosyada Keşif Ücreti talebi bulunmaktadır.' });
     const tut = R2(await parametre(b.db, 'kesif_ucreti_eur') + (Number(g.bolgeDisi) > 0 ? Number(g.bolgeDisi) : 0));
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO odeme_talebi (dosya_ref, tur, tutar_eur, muhatap, son_tarih, hazirlayan_ref) VALUES ($1,'Keşif Ücreti',$2,'Yat Sahibi',$3,$4) RETURNING kimlik`, [id, tut, g.sonTarih, o.kullanici])).rows[0];
+      const r = (await odemeTalebiKayitEkle(c, { dosya_ref: id, tur: 'Keşif Ücreti', tutar_eur: tut, muhatap: 'Yat Sahibi', son_tarih: g.sonTarih, hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
       await kartAc(c, { tur: 'Ödeme Talebi', baslik: `${d.dosya_no} · Keşif Ücreti`, ozet: `${tutar(tut)} EUR`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, tut)), nesneTuru: 'Ödeme Talebi', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, tutar: tut };
     });
@@ -143,7 +144,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     const oran = await parametre(b.db, 'kdv_orani'); const s0 = await kdvBelirle(b.db, id, 'Sigorta Şirketi'); const h = kdvHesapla(Number(g.tutar), 0, oran, s0);
     return islem(async (c) => {
       const no = await altNumara(c, d.dosya_no, 'OT');
-      const r = (await c.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, kdv_durumu, kdv_orani, kdv_matrahi_eur, tevkifat_orani, tevkifat_eur, aciklama, hazirlayan_ref) VALUES ($1,$2,'Sigorta Şirketi',$3,$4,$5,$6,$7,$8,$9,$10,'Keşif Bedeli',$11) RETURNING kimlik`, [no, id, g.tutar, h.kdv, h.toplam, s0.durum, oran, h.taban, s0.tevkifat ? `${s0.tevkifat.pay}/${s0.tevkifat.payda}` : null, h.tevkifat, o.kullanici])).rows[0];
+      const r = (await musteriFaturasiKayitEkle(c, { proforma_no: no, dosya_ref: id, muhatap: 'Sigorta Şirketi', kdv_haric_eur: g.tutar, kdv_eur: h.kdv, toplam_eur: h.toplam, kdv_durumu: s0.durum, kdv_orani: oran, kdv_matrahi_eur: h.taban, tevkifat_orani: s0.tevkifat ? `${s0.tevkifat.pay}/${s0.tevkifat.payda}` : null, tevkifat_eur: h.tevkifat, aciklama: 'Keşif Bedeli', hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
       await kartAc(c, { tur: 'Proforma', baslik: `${no} · Keşif Bedeli Proforması`, ozet: `${tutar(Number(g.tutar))} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, Number(g.tutar))), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, proformaNo: no };
     });
@@ -168,7 +169,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     if (g.karar !== 'Sigorta Ödemez') return y.code(400).send({ hata: 'Sigorta kararını seçmenizi rica ederiz.' });
     if (!g.sonTarih) return y.code(400).send({ hata: 'Son ödeme tarihini girmenizi rica ederiz.' });
     return islem(async (c) => {
-      const t = (await c.query(`INSERT INTO odeme_talebi (dosya_ref, tur, tutar_eur, muhatap, son_tarih, durum, hazirlayan_ref) VALUES ($1,$2,$3,'Yat Sahibi',$4,'Gönderildi',$5) RETURNING kimlik`, [k.dosya_ref, TALEP_TURU[k.tur], k.tutar_eur, g.sonTarih, o.kullanici])).rows[0];
+      const t = (await odemeTalebiKayitEkle(c, { dosya_ref: k.dosya_ref, tur: TALEP_TURU[k.tur], tutar_eur: k.tutar_eur, muhatap: 'Yat Sahibi', son_tarih: g.sonTarih, durum: 'Gönderildi', hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
       await c.query(`UPDATE odeme_sorumlulugu_kalemi SET durum = 'Yat Sahibine Aktarıldı', odeme_talebi_ref = $2 WHERE kimlik = $1`, [id, t.kimlik]);
       await belgeUret(c, { tur: 'Ödeme Sorumluluğu', nesne: t.kimlik, dosya: k.dosya_ref });
       const yt = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [k.dosya_ref])).rows[0];

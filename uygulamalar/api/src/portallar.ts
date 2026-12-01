@@ -12,6 +12,9 @@ import { metinGetir } from './metin.js';
 import { disNumara } from './sure.js';
 import { UUID } from './yat.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
+import { esit, tedarikciFaturasiKayitEkle } from './odeme_arayuz.js';
+import { tedarikSiparisiKayitGuncelle } from './tedarik_arayuz.js';
+import { teslimKaydiKayitGuncelle } from './teslim_arayuz.js';
 
 type Db = Pool | PoolClient;
 const TALEP = ['Saha Girişi', 'Çalışma İzni', 'Çekek Randevusu', 'Kalış Uzatma'];
@@ -43,7 +46,7 @@ belgeBagiKaydet('Kuruluş', async (db, k, id) => {
 export async function tesisSerbestBirak(c: PoolClient, dosya: string, teslimAlan: string): Promise<void> {
   const d = (await c.query(`SELECT d.dosya_no, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
-  await c.query(`UPDATE teslim_kaydi SET serbest_birakma_kodu = $2 WHERE dosya_ref = $1 AND durum = 'Teslim Edildi'`, [dosya, kod]);
+  await teslimKaydiKayitGuncelle(c, { dosya_ref: esit(dosya), durum: 'Teslim Edildi' }, { serbest_birakma_kodu: kod });
   const alici = (await c.query(`SELECT DISTINCT u.kullanici_ref FROM tesis_talebi t JOIN kurulus_kullanici u ON u.kurulus_ref = t.kurulus_ref WHERE t.dosya_ref = $1`, [dosya])).rows.map((r) => r.kullanici_ref as string);
   if (!alici.length) return;
   await bildir(c, { olay: `bld24:${dosya}`, kullanicilar: alici, baslik: `${d.yat_adi} · Teslim Onayı`, ozet: await metinGetir(c, 'BLD-24', 'tr', { Yat: d.yat_adi, 'Dosya No': d.dosya_no, 'teslim alan': teslimAlan, kod }), eposta: true, sms: true });
@@ -283,7 +286,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
       await hesapGuncelle(b.db, { kimlik: o.kullanici }, { totp_son_adim: adim });
     } else if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE tedarik_siparisi SET tedarikci_kabul = $2, tedarikci_teslim_tarihi = $3, tedarikci_red_gerekcesi = $4 WHERE kimlik = $1`, [id, g.kabul ? 'Kabul' : 'Ret', g.kabul ? g.teslim : null, g.gerekce?.trim() ?? null]);
+      await tedarikSiparisiKayitGuncelle(c, { kimlik: esit(id) }, { tedarikci_kabul: g.kabul ? 'Kabul' : 'Ret', tedarikci_teslim_tarihi: g.kabul ? g.teslim : null, tedarikci_red_gerekcesi: g.gerekce?.trim() ?? null });
       await bildir(c, { olay: `sp-yanit:${id}`, kullanicilar: [t.hazirlayan_ref], baslik: `${t.siparis_no} · Tedarikçi: ${g.kabul ? 'Kabul' : 'Kabul Edilmedi'}`, oncelik: g.kabul ? 'Normal' : 'Yüksek' });
       return { yanit: g.kabul ? 'Kabul' : 'Ret' };
     });
@@ -310,7 +313,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (t.tedarikci_kabul !== 'Kabul') return y.code(409).send({ hata: 'Fatura sipariş kabulünden sonra girilir.' });
     if (!g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0) || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Fatura no, tarih, tutar ve belgeyi eklemenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM tedarikci_faturasi WHERE kurulus_ref = $1 AND fatura_no = $2`, [f, g.no.trim()])).rowCount) return y.code(409).send({ hata: 'Bu fatura numarası kayıtlıdır.' });
-    await b.db.query(`INSERT INTO tedarikci_faturasi (siparis_ref, kurulus_ref, fatura_no, tarih, tutar_eur, belge_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, f, g.no.trim(), g.tarih, g.tutar, g.belge, o.kullanici]);
+    await tedarikciFaturasiKayitEkle(b.db, { siparis_ref: id, kurulus_ref: f, fatura_no: g.no.trim(), tarih: g.tarih, tutar_eur: g.tutar, belge_ref: g.belge, giren_ref: o.kullanici }, []);
     return { tamam: true };
   });
 }

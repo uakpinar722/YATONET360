@@ -68,3 +68,8 @@ export async function oturumAc(db: Db, g: { kullanici: string; belirtecOzeti: st
   return (await db.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1,$2,$5, now() + ${sure}, $4) RETURNING kimlik`, // son işlem zamanı varsayılan now()
     [g.kullanici, g.belirtecOzeti, g.asama === 'Tamam' ? g.saat : g.dakika, g.adres, g.asama])).rows[0].kimlik as string;
 }
+
+type YazDb = Pick<Pool | PoolClient, 'query'>;
+
+/** portal modülünün işlemi; SQL sabittir (YG-1143). */
+export function smsKoduEklePortal(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO sms_kodu (oturum_ref, kod_ozeti, son_gecerlilik) VALUES ($1,$2, now() + make_interval(mins => $3))`, p); }

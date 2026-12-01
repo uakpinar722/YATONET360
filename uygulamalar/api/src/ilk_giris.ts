@@ -7,6 +7,8 @@ import { ozet, rastgeleBelirtec } from './kripto.js';
 import { parolaKuraliHatasi, parolaOzetle } from './parola.js';
 import { SIMDI, hesapGuncelle, hesapOlustur, oturumAc, parolaYaz } from './kimlik_arayuz.js';
 import { rolAtaAdla } from './erisim_arayuz.js';
+import { akademiBeyanKayitEkle } from './akademi_arayuz.js';
+import { acikRizaKayitEkle } from './hesabim_arayuz.js';
 
 const DAVET_GUN = 7; // G2-1
 const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları'];
@@ -100,7 +102,7 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ilk-giris/egitim/:id', serbest, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const d = (await gerekliEgitimler(b.db, o.kullanici)).find((x) => x.kimlik === id); if (!d) return y.code(404).send({ hata: 'Ders bulunamadı.' });
-    await b.db.query(`INSERT INTO akademi_beyan (ders_ref, surum, personel_ref) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [id, d.surum, o.kullanici]);
+    await akademiBeyanKayitEkle(b.db, { ders_ref: id, surum: d.surum, personel_ref: o.kullanici }, [], { catismadaGec: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eğitim Katılım Beyanı', nesneTuru: 'Akademi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { eksik: await eksikAdimlar(b.db, o.kullanici) };
   });
@@ -149,7 +151,7 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      for (const [tur, amac, kanal] of kayitlar) await c.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, amac, kanal, kaynak, metin_surumu, onay_adimi) VALUES ($1,$2,$3,$4,'İlk Giriş Ekranı','R00','İlk Giriş')`, [o.kullanici, tur, amac, kanal]);
+      for (const [tur, amac, kanal] of kayitlar) await acikRizaKayitEkle(c, { ilgili_kisi_ref: o.kullanici, riza_turu: tur, amac: amac, kanal: kanal, kaynak: 'İlk Giriş Ekranı', metin_surumu: 'R00', onay_adimi: 'İlk Giriş' }, []);
       await hesapGuncelle(c, { kimlik: o.kullanici }, { izin_adimi_zamani: SIMDI });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İsteğe Bağlı İzinler', yeni: { adet: kayitlar.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

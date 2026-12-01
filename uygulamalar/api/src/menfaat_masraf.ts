@@ -6,6 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, personelMasrafFisiKayitGuncelle } from './ticari_arayuz.js';
 
 const HUD = 'Hukuk ve Uyum Direktörü'; const MFY = 'Muhasebe ve Finans Yöneticisi';
 
@@ -55,7 +56,7 @@ export function menfaatMasrafYollari(s: FastifyInstance, b: Baglam) {
   s.post('/masraf/:id/asil-teslim', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, MFY))) return yok(y);
-    const r = await b.db.query(`UPDATE personel_masraf_fisi SET asil_teslim_zamani = now(), asil_teslim_alan_ref = $2 WHERE kimlik = $1 AND belge_turu = 'Kağıt Fiş' AND asil_teslim_zamani IS NULL RETURNING kimlik`, [id, o.kullanici]);
+    const r = await personelMasrafFisiKayitGuncelle(b.db, { kimlik: esit(id), belge_turu: 'Kağıt Fiş', asil_teslim_zamani: null }, { asil_teslim_zamani: SIMDI, asil_teslim_alan_ref: o.kullanici }, ['kimlik']);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu fiş teslim kaydına uygun durumda değildir; fişin durumunu kontrol etmenizi rica ederiz.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fiş Aslı Teslim Alındı', nesneTuru: 'Masraf', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

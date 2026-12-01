@@ -9,7 +9,7 @@ import { epostaKapanisi, metinGetir, type Dil } from './metin.js';
 import { sureBaslat, sureBitir, talepNumarasi } from './sure.js';
 import { UUID, tarafNo, yatBulVeyaAc, type YatGirdisi } from './yat.js';
 import { izinGerekli } from './yetki.js';
-import { tarafOlustur } from './yat_arayuz.js';
+import { tarafOlustur, esit, yatKayitGuncelle } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const ONCELIK_SIRA = ['Planlı', 'Normal', 'Yüksek', 'Kritik'];
@@ -150,7 +150,7 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
     const var_ = (await c.query(`SELECT yat_sahibi_ref FROM yat WHERE kimlik = $1`, [yat.kimlik])).rows[0];
     if (!var_.yat_sahibi_ref) {
       const t = await tarafOlustur(c, { taraf_no: await tarafNo(c), kisi_turu: g.yatSahibi.kisiTuru === 'Tüzel kişi' ? 'Tüzel kişi' : 'Gerçek kişi', unvan_ad_soyad: g.yatSahibi.ad.trim(), telefon: g.yatSahibi.telefon ?? null, eposta: g.yatSahibi.eposta ?? null, taraf_rolleri: ['Yat Sahibi'], olusturan_ref: kullanici });
-      await c.query(`UPDATE yat SET yat_sahibi_ref = $2 WHERE kimlik = $1`, [yat.kimlik, t.kimlik]);
+      await yatKayitGuncelle(c, { kimlik: esit(yat.kimlik) }, { yat_sahibi_ref: t.kimlik });
     }
   }
   const no = await talepNumarasi(c, simdi);

@@ -16,6 +16,12 @@ import { kurulusGuncelle } from './firma_arayuz.js';
 import { belgeGuncelle, belgeleriImhaEt, belgePaylasimlariniIptalEt } from './belge_arayuz.js';
 import { hesapImhaEt } from './kimlik_arayuz.js';
 import { dosyaTaraflariniImhaEt } from './yat_arayuz.js';
+import { esit, olayKaydiKayitGuncelle, goruntulemeIziSilZaman } from './guvenlik_arayuz.js';
+import { acikRizaKayitGuncelle } from './hesabim_arayuz.js';
+import { personelKartiKayitGuncelle } from './ik_arayuz.js';
+import { fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
+import { musteriFaturasiKayitGuncelle } from './ticari_arayuz.js';
+import { konumKaydiSilZaman } from './acil_arayuz.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü'; const HUU = 'Hukuk ve Uyum Uzmanı'; const BIM = 'Bilgi İşlem Müdürü'; const GMY = 'Genel Müdür Yardımcısı';
@@ -136,15 +142,15 @@ async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nes
   } else if (k.nesne_turu === 'Belge') {
     await belgeIptal('Belge', id, true);
   } else if (k.nesne_turu === 'Personel') {
-    await c.query(`UPDATE personel_karti SET brut_aylik_tl = NULL WHERE kullanici_ref = $1`, [id]);
+    await personelKartiKayitGuncelle(c, { kullanici_ref: esit(id) }, { brut_aylik_tl: null });
   } else if (k.nesne_turu === 'Rıza') {
-    await c.query(`UPDATE acik_riza SET amac = NULL, kanal = NULL, gonderim_engeli = true, imha_zamani = now() WHERE kimlik = $1::uuid`, [id]);
+    await acikRizaKayitGuncelle(c, { kimlik: esit(id) }, { amac: null, kanal: null, gonderim_engeli: true, imha_zamani: SIMDI });
   } else if (k.nesne_turu === 'Olay') {
-    await c.query(`UPDATE olay_kaydi SET ozet = $2 WHERE kimlik = $1::uuid`, [id, IMHA_METNI]);
+    await olayKaydiKayitGuncelle(c, { kimlik: esit(id) }, { ozet: IMHA_METNI });
   } else if (k.nesne_turu === 'Fatura') {
-    await c.query(`UPDATE musteri_faturasi SET aciklama = $2 WHERE kimlik = $1::uuid`, [id, IMHA_METNI]);
+    await musteriFaturasiKayitGuncelle(c, { kimlik: esit(id) }, { aciklama: IMHA_METNI });
   } else if (k.nesne_turu === 'Teklif') {
-    await c.query(`UPDATE fiyat_teklifi SET fatura_bilgisi = $2 WHERE kimlik = $1::uuid`, [id, IMHA_METNI]);
+    await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(id) }, { fatura_bilgisi: IMHA_METNI });
   } else if (k.nesne_turu === 'Veri İhlali') {
     await c.query(`UPDATE veri_ihlali SET ozet = $2, etkilenen_sistem_alici = NULL, olasi_sonuclar = NULL, sinirlama_tedbirleri = NULL, kok_neden_faaliyet = NULL, durum = 'İmha' WHERE kimlik = $1::uuid`, [id, IMHA_METNI]);
   }
@@ -170,8 +176,8 @@ export async function kvkkIsle(db: Pool, simdi = new Date()): Promise<number> {
   { // YG-1225: işlem güvenliği logları LOG-2 süresi (en az 24 ay) dolunca silinir; iş kaydı izi kalır.
     const ay = Math.max(24, Number((await db.query(`SELECT sure_ay FROM saklama_plani WHERE kod = 'LOG-2'`)).rows[0]?.sure_ay ?? 24));
     n += Number((await db.query(`SELECT guvenlik_izi_ayikla($1) n`, [ayEkle(simdi, -ay)])).rows[0].n);
-    n += (await db.query(`DELETE FROM goruntuleme_izi WHERE zaman < $1`, [ayEkle(simdi, -ay)])).rowCount ?? 0; } // YG-1109
-  n += (await db.query(`DELETE FROM konum_kaydi WHERE zaman < $1`, [ayEkle(simdi, -12)])).rowCount ?? 0; // YG-1658, YG-500: acil konum 1 yıl saklanır
+    n += (await goruntulemeIziSilZaman(db, [ayEkle(simdi, -ay)])).rowCount ?? 0; } // YG-1109
+  n += (await konumKaydiSilZaman(db, [ayEkle(simdi, -12)])).rowCount ?? 0; // YG-1658, YG-500: acil konum 1 yıl saklanır
   // YG-608, YG-1222: belge türüne göre grup; birden çok gruba giriyorsa en uzun süre. Mali kayıt takvim yılı sonundan başlar.
   // YG-608: dosya dışı kayda bağlı belge de hesaplanır. İş emri ve talep belgesi bağlı dosyanın kapanışından; kuruluş belgesi ilişkinin bitişinden (ILS-5);
   // personel ve izin belgesi iş ilişkisinin bitişinden (OZL-10) başlar. Sözleşme, mali ve ticari türler kendi grubunu korur.

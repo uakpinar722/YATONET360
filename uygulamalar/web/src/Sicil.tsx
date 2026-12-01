@@ -1,4 +1,5 @@
 import { TestSuphesi } from './TestSuphesi';
+import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
 import { AdFarki } from './AdFarki';
 import { AdayTemas } from './ArsivFirma';
@@ -45,7 +46,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       <TestSuphesi />
       <div className="bolum">Kayıtlar</div>
       {aday && !arsiv && <div className="not">Aday havuzundaki kayıtlar doğrulanmamıştır ("Doğrulanmadı"); firmayla son temastan 1 yıl sonra imha listesine alınır. Aday bilgisi yalnız sicil işleri için kullanılır, dışarıya verilmez.</div>}
-      {l.length === 0 && <div className="ozet bos">Kayıt bulunmamaktadır.</div>}
+      {l.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Yeni firma kaydını Kayıt Aç ile başlatınız." />}
       {l.length > 0 && <div className="tablo"><table className="kartli"><thead><tr><th>Sicil No</th><th>Unvan</th><th>Rol</th><th>Durum</th><th /></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Sicil No">{f.sicil_no}</td><td data-ad="Unvan">{f.ticari_unvan}</td><td data-ad="Rol">{f.kayit_rolu}</td><td data-ad="Durum">{f.kayit_asamasi === 'Aday' ? 'Aday · Doğrulanmadı' : `${f.kayit_asamasi} · ${f.ag_statusu}`}{f.uzun_sure_guncellenmemis ? ' · ⚠ Uzun Süre Güncellenmemiş' : ''}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setSecili(f.kimlik)}>Seç</button></td></tr>)}</tbody></table></div>}
       {secili && <>
         <div className="bolum">{l.find((f) => f.kimlik === secili)?.ticari_unvan}</div>
@@ -257,7 +258,7 @@ function FirmaTesis({ id, yap, tesisRolu }: { id: string; yap: (f: () => Promise
   const duzenle = (x: TesisSatiri) => { setDuz(x.kimlik); const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
     setF({ ad: x.ad, yerlesim: s(x.yerlesim_turu), konumTuru: s(x.konum_turu), adres: s(x.adres), mahalle: s(x.mahalle), il: s(x.il), ilce: s(x.ilce), kullanimDayanagi: s(x.kullanim_dayanagi), tesisSinifi: s(x.tesis_sinifi), kapaliAlan: s(x.kapali_alan_m2), acikAlan: s(x.acik_alan_m2), enlem: s(x.enlem), boylam: s(x.boylam), konumDogrulugu: s(x.konum_dogrulugu), malikIsletmeci: s(x.malik_isletmeci), azamiBoy: s(x.azami_boy_m), geciciSaha: x.gecici_saha, mobilEkip: x.mobil_ekip_cikis_noktasi, hassasKonum: x.hassas_konum }); };
   const kaydet = () => void yap(() => (duz ? istek(`/firma-tesis/${duz}/yerlesim`, govde) : istek(`/firma/${id}/tesis`, govde)).then(() => { setF(BOS_TESIS); setDuz(''); return yk(); }), duz ? 'Tesis bilgisi güncellendi.' : 'Tesis kaydedildi.');
-  return <><div className="bolum">Tesisler ve Şubeler</div><div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}{l.map((x) => <div key={x.kimlik}>{x.tesis_kodu} · {x.ad}{x.yerlesim_turu ? ` · ${x.yerlesim_turu}` : ' · Yerleşim bilgisi eksik'}{x.il ? ` · ${x.il}${x.ilce ? ` / ${x.ilce}` : ''}` : ''}{x.bolge ? ` · Bölge: ${x.bolge}${x.hizmet_kumesi ? ` (${x.hizmet_kumesi})` : ''}` : ''}{x.hassas_konum ? ' · Hassas Konum' : ''}{x.aktif ? '' : ' · Pasif'} <button className="lnk" onClick={() => duzenle(x)}>Bilgileri Düzenle</button> <TesisBilgi kimlik={x.kimlik} /></div>)}</div>
+  return <><div className="bolum">Tesisler ve Şubeler</div><div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Tesis veya şubeyi Bilgileri Düzenle ile ekleyiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.tesis_kodu} · {x.ad}{x.yerlesim_turu ? ` · ${x.yerlesim_turu}` : ' · Yerleşim bilgisi eksik'}{x.il ? ` · ${x.il}${x.ilce ? ` / ${x.ilce}` : ''}` : ''}{x.bolge ? ` · Bölge: ${x.bolge}${x.hizmet_kumesi ? ` (${x.hizmet_kumesi})` : ''}` : ''}{x.hassas_konum ? ' · Hassas Konum' : ''}{x.aktif ? '' : ' · Pasif'} <button className="lnk" onClick={() => duzenle(x)}>Bilgileri Düzenle</button> <TesisBilgi kimlik={x.kimlik} /></div>)}</div>
     {duz && <div className="not">Seçili tesisin bilgileri düzenleniyor. <button className="lnk" onClick={() => { setDuz(''); setF(BOS_TESIS); }}>Vazgeç</button></div>}
     {!duz && A('ad', 'Tesis Adı')}
     {S('yerlesim', 'Yerleşim Türü', sec.yerlesim)}{S('konumTuru', 'Konum Türü', sec.konum)}

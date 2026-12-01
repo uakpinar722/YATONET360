@@ -9,6 +9,7 @@ import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID } from './yat.js';
+import { garantiSikayetEkleSosyalMedya } from './saha_arayuz.js';
 
 const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü';
 const DEG = 'Sosyal Medya Değerlendirmesi'; const TARAMA = 'Sosyal Medya Haftalık Tarama';
@@ -116,8 +117,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
       const takip = (await rolSahipleri(c, await rolId(c, 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı')))[0] ?? null;
       const sonuc = (await rolSahipleri(c, await rolId(c, MPM)))[0] ?? null;
       const konu = `${k.platform} paylaşımı (${k.kayit_no}): ${String(k.ozet).slice(0, 300)}`;
-      const r = (await c.query(`INSERT INTO garanti_sikayet (kayit_no, dosya_ref, kayit_turu, kanal, bildirim_zamani, konum, oncelik, tekrarlayan, sikayet_konusu, yanit_son, sikayet_takip_ref, sikayet_sonuc_ref, olusturan_ref) VALUES ($1,$2,ARRAY['Şikâyet'],'Sosyal Medya',$3,$4,'Normal',false,$5,$6,$7,$8,$9) RETURNING kimlik`,
-        [no, k.dosya_ref, k.tespit_zamani, k.konum, konu, yanitSon, takip, sonuc, o.kullanici])).rows[0];
+      const r = (await garantiSikayetEkleSosyalMedya(c, [no, k.dosya_ref, k.tespit_zamani, k.konum, konu, yanitSon, takip, sonuc, o.kullanici])).rows[0];
       await c.query(`UPDATE sosyal_medya_kaydi SET sikayet_ref = $2 WHERE kimlik = $1`, [id, r.kimlik]);
       if (takip) await kartAc(c, { tur: 'Şikâyet Takibi', kategori: 'islem', baslik: `${no} · Şikâyet Kaydı ve İlk Teyit`, ozet: konu.slice(0, 200), sahipKullanici: takip, sonZaman: yanitSon, nesneTuru: 'Garanti Şikâyet', nesneKimligi: r.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sosyal Medya Şikâyet Kaydı', nesneTuru: 'Sosyal Medya Kaydı', nesneKimligi: id, yeni: { kayitNo: no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

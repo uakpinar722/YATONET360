@@ -8,6 +8,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { SIMDI, esit, gonderimKayitGuncelle } from './bildirim_arayuz.js';
 
 /** Gecikme eşiği: son başarılı bitişten bu yana periyodun üç katı geçtiyse iş gecikmiş sayılır. */
 const GECIKME_KAT = 3;
@@ -195,7 +196,7 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
       const yeni = g.hedef?.trim() || e.hedef;
       if (e.kanal === 'E-posta' ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(yeni) : !/^\+?[0-9 ()-]{10,20}$/.test(yeni)) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Hedef adresi veya numarası geçersiz.' }); }
       await c.query(`INSERT INTO gonderim_yeniden_calistirma (gonderim_ref, yapan_ref, eski_hedef, yeni_hedef, eski_hata, kok_neden, gerekce) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, o.kullanici, e.hedef, yeni, e.son_hata, g.kokNeden, g.gerekce.trim()]);
-      await c.query(`UPDATE gonderim SET hedef = $2, kok_neden = $3, durum = 'Bekliyor', deneme = 0, son_hata = NULL, plan_zamani = now() WHERE kimlik = $1`, [id, yeni, g.kokNeden]);
+      await gonderimKayitGuncelle(c, { kimlik: esit(id) }, { hedef: yeni, kok_neden: g.kokNeden, durum: 'Bekliyor', deneme: 0, son_hata: null, plan_zamani: SIMDI });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gönderim Yeniden Çalıştırıldı', nesneTuru: 'Gönderim', nesneKimligi: id, eski: { hedef: e.hedef }, yeni: { hedef: yeni }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { tamam: true };

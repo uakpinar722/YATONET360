@@ -3,6 +3,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, personelZimmetKayitEkle, personelZimmetKayitGuncelle } from './varlik_arayuz.js';
 
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const ZIMMET_ROL = ['İdari İşler Sorumlusu', 'İdari İşler Müdürü', 'İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu'];
@@ -34,7 +35,7 @@ export function personelEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { ekipman?: string; seri?: string; tarih?: string };
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     if (!g.ekipman?.trim() || !TARIH.test(g.tarih ?? '')) return y.code(400).send({ hata: 'Ekipman ve teslim tarihi zorunludur.' });
-    const r = await b.db.query(`INSERT INTO personel_zimmet (personel_ref, ekipman, seri_no, teslim_tarihi) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [o.kullanici, g.ekipman.trim(), g.seri?.trim() || null, g.tarih]);
+    const r = await personelZimmetKayitEkle(b.db, { personel_ref: o.kullanici, ekipman: g.ekipman.trim(), seri_no: g.seri?.trim() || null, teslim_tarihi: g.tarih }, ['kimlik']);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Zimmet Beyanı', nesneTuru: 'Zimmet', nesneKimligi: r.rows[0].kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.rows[0].kimlik };
   });
@@ -45,14 +46,14 @@ export function personelEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.personel?.trim() || !g.ekipman?.trim() || !TARIH.test(g.tarih ?? '')) return y.code(400).send({ hata: 'Personel, ekipman ve teslim tarihi zorunludur.' });
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Personel' AND bag_kimligi = $2`, [g.belge, g.personel])).rowCount) return y.code(400).send({ hata: 'Islak imzalı taranmış zimmet belgesini personel kaydına yükleyip seçiniz.' });
     if (!(await b.db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [g.personel])).rowCount) return yok(y);
-    const r = await b.db.query(`INSERT INTO personel_zimmet (personel_ref, ekipman, seri_no, teslim_tarihi, islak_imzali_belge_ref, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [g.personel, g.ekipman.trim(), g.seri?.trim() || null, g.tarih, g.belge, o.kullanici]);
+    const r = await personelZimmetKayitEkle(b.db, { personel_ref: g.personel, ekipman: g.ekipman.trim(), seri_no: g.seri?.trim() || null, teslim_tarihi: g.tarih, islak_imzali_belge_ref: g.belge, kaydeden_ref: o.kullanici }, ['kimlik']);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Zimmet (Islak İmza)', nesneTuru: 'Zimmet', nesneKimligi: r.rows[0].kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.rows[0].kimlik };
   });
   s.post('/zimmet/:id/iade', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, ZIMMET_ROL))) return yok(y);
-    const r = await b.db.query(`UPDATE personel_zimmet SET iade_zamani = now(), iade_alan_ref = $2 WHERE kimlik = $1 AND iade_zamani IS NULL`, [id, o.kullanici]);
+    const r = await personelZimmetKayitGuncelle(b.db, { kimlik: esit(id), iade_zamani: null }, { iade_zamani: SIMDI, iade_alan_ref: o.kullanici });
     return r.rowCount ? { tamam: true } : y.code(409).send({ hata: 'Bu zimmet iade edilmiştir.' });
   });
 

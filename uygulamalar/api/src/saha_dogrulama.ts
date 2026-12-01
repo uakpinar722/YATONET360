@@ -6,6 +6,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli } from './yetki.js';
 import { UUID } from './yat.js';
+import { bransYetkinligiKayitGuncelle, esit, bransYetkinligiGuncelleSahaDogrulamaDurumu } from './firma_arayuz.js';
 
 const TUR = 'Saha Doğrulama';
 const TU = 'Teknik Uzman';
@@ -33,7 +34,7 @@ export function sahaDogrulamaYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE brans_yetkinligi SET saha_dogrulama_durumu = 'Bekliyor', saha_dogrulama_isteyen_ref = $2, saha_dogrulama_yontemi = NULL, saha_dogrulama_notu = NULL, saha_dogrulayan_ref = NULL, saha_dogrulama_zamani = NULL WHERE kimlik = $1`, [bid, o.kullanici]);
+      await bransYetkinligiKayitGuncelle(c, { kimlik: esit(bid) }, { saha_dogrulama_durumu: 'Bekliyor', saha_dogrulama_isteyen_ref: o.kullanici, saha_dogrulama_yontemi: null, saha_dogrulama_notu: null, saha_dogrulayan_ref: null, saha_dogrulama_zamani: null });
       await kartAc(c, { tur: TUR, kategori: 'gorev', baslik: `${r.sicil_no} · ${r.ticari_unvan} · ${r.ana_brans} Saha Doğrulaması`, ozet: [r.bolge, r.ilce && r.il ? `${r.ilce} / ${r.il}` : r.il].filter(Boolean).join(' · ') || undefined, sahipRol: await rolId(c, TU), nesneTuru: 'Branş Yetkinliği', nesneKimligi: bid });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Saha Doğrulaması İstendi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { brans: r.ana_brans }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
@@ -52,8 +53,7 @@ export function sahaDogrulamaYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const r = (await c.query(`UPDATE brans_yetkinligi x SET saha_dogrulama_durumu = $2, saha_dogrulama_yontemi = $3, saha_dogrulama_notu = $4, saha_dogrulayan_ref = $5, saha_dogrulama_zamani = now() FROM kurulus k
-        WHERE x.kimlik = $1 AND k.kimlik = x.kurulus_ref AND x.saha_dogrulama_durumu = 'Bekliyor' RETURNING x.kurulus_ref, x.ana_brans, x.saha_dogrulama_isteyen_ref isteyen, k.sicil_no, k.ticari_unvan`, [id, g.sonuc, g.yontem, g.not.trim().slice(0, 2000), o.kullanici])).rows[0];
+      const r = (await bransYetkinligiGuncelleSahaDogrulamaDurumu(c, [id, g.sonuc, g.yontem, g.not.trim().slice(0, 2000), o.kullanici])).rows[0];
       if (!r) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu branş için bekleyen saha doğrulaması bulunmamaktadır.' }); }
       await kartKapat(c, TUR, id);
       if (r.isteyen) await bildir(c, { olay: `saha-dogrulama:${id}:${Date.now()}`, kullanicilar: [r.isteyen], baslik: `${r.sicil_no} · ${r.ana_brans} Saha Doğrulaması: ${g.sonuc}`, ozet: `${g.yontem} doğrulama · ${g.not.trim().slice(0, 200)}` });

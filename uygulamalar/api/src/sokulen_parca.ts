@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { kartAc } from './is_motoru.js';
+import { SIMDI, esit, sokulenParcaKayitGuncelle } from './teslim_arayuz.js';
 
 const ONCE_GUN = 7;
 
@@ -20,7 +21,7 @@ export async function sokulenParcaIsle(db: Pool, simdi = new Date()): Promise<nu
       n++;
     }
     if (kalan < 0 && await birKez(db, 'sokulen_parca_iade', p.kimlik)) {
-      await db.query(`UPDATE sokulen_parca SET secim = 'İade', secim_zamani = now() WHERE kimlik = $1 AND secim IS NULL`, [p.kimlik]);
+      await sokulenParcaKayitGuncelle(db, { kimlik: esit(p.kimlik), secim: null }, { secim: 'İade', secim_zamani: SIMDI });
       await kartAc(db, { tur: 'Talimatsız Parça İadesi', kategori: 'gorev', baslik: `${p.dosya_no} · ${p.parca_adi} · Yatla İade`, ozet: '30 günlük süre talimatsız doldu; parça yatla birlikte iade edilir. Teslimde iadeyi kaydediniz.', oncelik: 'Yüksek', sahipKullanici: p.dosya_sorumlusu_ref, nesneTuru: 'Sökülen Parça', nesneKimligi: p.kimlik });
       n++;
     }

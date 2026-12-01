@@ -11,6 +11,7 @@ import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz, SIMDI, ekipAtamasiEkle, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { esit, izinTalebiKayitGuncelle } from './ticari_arayuz.js';
 
 type Db = Pool | PoolClient;
 const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const IK = [IKM, IKS]; const ISG = 'İSG Sorumlusu'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü'; const TID = 'Ticari İşler Direktörü';
@@ -104,7 +105,7 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
       for (const a of (await db.query(`SELECT kimlik FROM dosya_ekibi_atamasi WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [t.personel_ref])).rows) { const y = await dosyaDevret(db, a.kimlik, t.vekil_ref, t.personel_ref); if (y) await db.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Dosya',$2)`, [t.kimlik, y]); }
       for (const k of await kartDevret(db, { eskiSahip: t.personel_ref, yeniSahip: t.vekil_ref, sureYeniden: true })) await db.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Görev',$2)`, [t.kimlik, k]); // YG-045
     }
-    await db.query(`UPDATE izin_talebi SET devir_zamani = now() WHERE kimlik = $1`, [t.kimlik]); n++;
+    await izinTalebiKayitGuncelle(db, { kimlik: esit(t.kimlik) }, { devir_zamani: SIMDI }); n++;
   }
   for (const t of (await db.query(`SELECT * FROM izin_talebi WHERE durum = 'Onaylandı' AND devir_zamani IS NOT NULL AND geri_zamani IS NULL AND bitis < $1`, [bugun])).rows) {
     await db.query(`UPDATE personel_karti SET personel_durumu = 'Görevde' WHERE kullanici_ref = $1 AND personel_durumu IN ('İzinli', 'Raporlu')`, [t.personel_ref]);
@@ -112,7 +113,7 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
       if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, t.personel_ref, t.personel_ref);
       else await kartDevret(db, { kart: d.nesne, yeniSahip: t.personel_ref, sureYeniden: true });
     }
-    await db.query(`UPDATE izin_talebi SET geri_zamani = now() WHERE kimlik = $1`, [t.kimlik]); n++;
+    await izinTalebiKayitGuncelle(db, { kimlik: esit(t.kimlik) }, { geri_zamani: SIMDI }); n++;
   }
   // YG-1479: onaylı yurt dışı görevlendirme süresince "Görevlendirmede", bitince "Görevde".
   n += (await db.query(`UPDATE personel_karti k SET personel_durumu = 'Görevlendirmede' FROM yurtdisi_gorev g WHERE g.personel_ref = k.kullanici_ref AND g.durum = 'Onaylandı' AND g.baslangic <= $1 AND g.bitis >= $1 AND k.personel_durumu = 'Görevde'`, [bugun])).rowCount ?? 0;

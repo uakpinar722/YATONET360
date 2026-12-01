@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg';
 import { birKez } from './bildirim.js';
 import { ihbarKaydet } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
+import { esit, talepKayitGuncelle } from './ihbar_arayuz.js';
 
 /**
  * YG-145: kurtarma, çekme veya dalış işi biten dosyada onarım için yeni olay talebi açılır; aynı yat ve yat sahibi taşınır, önceki dosyaya bağlanır.
@@ -18,7 +19,7 @@ export async function kurtarmaSonrasiOnarimTalebi(c: PoolClient, dosya: string, 
     konum: d.konum ?? '-', yatDurumu: 'Kurtarma sonrası', ihtiyac: `Kurtarma, çekme veya dalış sonrası onarım (önceki dosya ${d.dosya_no})`, yat: { yatId: d.yat_ref }, oncelik: 'Normal', cevaplar: {}, dil: d.yazisma_dili,
   }, kullanici, { ilkSorumlu: ilk });
   if ('hata' in r) return null;
-  await c.query(`UPDATE talep SET onceki_dosya_ref = $2 WHERE kimlik = $1`, [r.kimlik, dosya]);
+  await talepKayitGuncelle(c, { kimlik: esit(r.kimlik) }, { onceki_dosya_ref: dosya });
   await kartAc(c, { tur: 'Onarım İçin Yeni Dosya', kategori: 'gorev', baslik: `${d.dosya_no} · Onarım Talebi ${r.talepNo}`, ozet: 'Kurtarma işi tamamlandı; onarım talebini mükerrerlik ve açılış kontrolüyle dosyaya çeviriniz.', oncelik: 'Yüksek', sahipKullanici: ilk, nesneTuru: 'Talep', nesneKimligi: r.kimlik });
   return r.kimlik;
 }

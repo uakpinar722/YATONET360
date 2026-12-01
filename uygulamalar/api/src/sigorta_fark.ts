@@ -5,6 +5,7 @@ import { dosyaErisimi } from './dosya.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { esit, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
 
 const KART = 'Sigorta Ödeme Farkı'; const ONAY = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'];
 const R2 = (x: number) => Math.round(x * 100) / 100;
@@ -45,7 +46,7 @@ export function sigortaFarkYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE fiyat_teklifi SET sigorta_odenecek_eur = $2, odeme_farki_eur = $3, odeme_farki_durum = $4 WHERE kimlik = $1`, [t.kimlik, tutar, fark, fark > 0 ? 'Açık' : null]);
+      await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { sigorta_odenecek_eur: tutar, odeme_farki_eur: fark, odeme_farki_durum: fark > 0 ? 'Açık' : null });
       if (fark > 0 && t.dosya_sorumlusu_ref) await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${t.dosya_no} · Sigorta Ödeme Farkı`, ozet: 'Fark kararı verilmeden onarım iş emri açılamaz.', oncelik: 'Yüksek', sahipKullanici: t.dosya_sorumlusu_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Ödenecek Tutar', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { tutar, fark }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
@@ -70,9 +71,9 @@ export function sigortaFarkYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      if (kap.length) await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylanmadı', fark_karari = 'Kapsamdan Çıkarıldı' WHERE teklif_ref = $1 AND sira_no = ANY($2::int[])`, [t.kimlik, kap]);
-      if (ayri.length) await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylanmadı', fark_karari = 'Yat Sahibine Ayrı Teklif' WHERE teklif_ref = $1 AND sira_no = ANY($2::int[])`, [t.kimlik, ayri]);
-      await c.query(`UPDATE fiyat_teklifi SET odeme_farki_durum = 'Kapandı', odeme_farki_nedeni = $2, odeme_farki_kalan_eur = $3, odeme_farki_ayri = $4 WHERE kimlik = $1`, [t.kimlik, g.neden, kalan, ayriVar]);
+      if (kap.length) await fiyatTeklifiKalemiKayitGuncelle(c, { teklif_ref: esit(t.kimlik), sira_no: kap }, { onay_durumu: 'Onaylanmadı', fark_karari: 'Kapsamdan Çıkarıldı' });
+      if (ayri.length) await fiyatTeklifiKalemiKayitGuncelle(c, { teklif_ref: esit(t.kimlik), sira_no: ayri }, { onay_durumu: 'Onaylanmadı', fark_karari: 'Yat Sahibine Ayrı Teklif' });
+      await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { odeme_farki_durum: 'Kapandı', odeme_farki_nedeni: g.neden, odeme_farki_kalan_eur: kalan, odeme_farki_ayri: ayriVar });
       await kartlariKapat(c, { tur: KART, nesne: t.kimlik, durum: ['Bekliyor'] });
       if (ayriVar) await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${t.dosya_no} · Yat Sahibine Ayrı Teklif`, ozet: `${ayri.length} kalem${kalan > 0 ? ' ve bakiye' : ''}`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Ödeme Farkı Kararı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { neden: g.neden, kapsamdan: kap, ayri, kalan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

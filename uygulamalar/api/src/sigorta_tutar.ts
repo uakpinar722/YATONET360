@@ -5,6 +5,7 @@ import { rolId } from './ihbar.js';
 import { rolSahipleri } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tutar } from './metin.js';
+import { sigortaOnayiGuncelleTutarKontrolSonucu } from './teklif_arayuz.js';
 
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
 const UUID = /^[0-9a-f-]{36}$/;
@@ -31,8 +32,7 @@ export function sigortaTutarYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     if (!['Doğrulandı', 'Gerekçeyle İade Et'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçiniz.' });
     if (g.karar === 'Gerekçeyle İade Et' && !g.gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesi zorunludur.' });
-    const r = (await b.db.query(`UPDATE sigorta_onayi s SET tutar_kontrol_sonucu = $2, tutar_kontrol_gerekcesi = $3, tutar_kontrol_eden_ref = $4, tutar_kontrol_zamani = now()
-      FROM dosya d WHERE s.kimlik = $1 AND d.kimlik = s.dosya_ref AND s.tutar_kontrol_sonucu IS NULL RETURNING s.kaydi_yapan_ref, s.onaylanan_tutar_eur, d.dosya_no`, [id, g.karar === 'Doğrulandı' ? 'Doğrulandı' : 'İade Edildi', g.gerekce?.trim() || null, o.kullanici])).rows[0];
+    const r = (await sigortaOnayiGuncelleTutarKontrolSonucu(b.db, [id, g.karar === 'Doğrulandı' ? 'Doğrulandı' : 'İade Edildi', g.gerekce?.trim() || null, o.kullanici])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Kayıt bulunamadı veya kontrol edilmiştir.' });
     if (g.karar !== 'Doğrulandı' && r.kaydi_yapan_ref) await bildir(b.db, { olay: `sigorta-tutar-iade:${id}`, kullanicilar: [r.kaydi_yapan_ref], baslik: `${r.dosya_no} · Sigorta Onay Tutarı İade Edildi`, ozet: `Onay tutarı ${tutar(Number(r.onaylanan_tutar_eur))} EUR · ${g.gerekce!.trim()}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Onay Tutarı Kontrolü', nesneTuru: 'Sigorta Onayı', nesneKimligi: id, yeni: { karar: g.karar, gerekce: g.gerekce?.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

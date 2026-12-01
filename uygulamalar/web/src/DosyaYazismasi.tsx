@@ -19,7 +19,7 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
       <div className="bolum">Dosya Yazışması{ic && v.yanitBekleyen ? ` · Yanıt Bekleyen: ${v.yanitBekleyen}` : ''}</div>
       {ic && !v.yazabilir && <div className="not">Dosyaya atanmadığınız için yazışmayı salt okunur izlersiniz.</div>}
       {ic && (v.taraflar?.length ?? 0) > 0 && <><label htmlFor={`dy-t-${id}`}>Dış Taraf</label><select required id={`dy-t-${id}`} value={taraf} onChange={(e) => setTaraf(e.target.value)}><option value="">Tümü</option>{v.taraflar!.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.ad_soyad}</option>)}</select></>}
-      <div className="ozet">{liste.length === 0 ? 'Mesaj bulunmamaktadır.' : liste.map((x) => <div key={x.kimlik}>
+      <div className="ozet">{liste.length === 0 ? <>Mesaj bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz.</div></> : liste.map((x) => <div key={x.kimlik}>
         <div className="not">{zaman(x.zaman)} · {x.gonderen}{ic && x.taraf ? ` · ${x.taraf}` : ''}{ic && x.oncelik ? ` · ${x.oncelik}${x.bekleyen_oncelik ? ` (Düşürme onayda: ${x.bekleyen_oncelik})` : ''}` : ''}{ic && !x.lgm && !x.yanitlandi_zamani && x.yanit_son ? ` · Yanıt son: ${zaman(x.yanit_son)}` : ''}</div>
         <div>{x.metin}</div>
         {ic && dosyaSorumlusu && x.oncelik && !x.bekleyen_oncelik && <span><label htmlFor={`dy-o-${x.kimlik}`}>Öncelik</label><select id={`dy-o-${x.kimlik}`} value={onc[x.kimlik]?.oncelik ?? x.oncelik} onChange={(e) => setOnc({ ...onc, [x.kimlik]: { oncelik: e.target.value, gerekce: onc[x.kimlik]?.gerekce ?? '' } })}>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((o) => <option key={o}>{o}</option>)}</select>

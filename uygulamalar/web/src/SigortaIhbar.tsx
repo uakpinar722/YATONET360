@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
 
@@ -27,7 +28,7 @@ export function SigortaMutabakat() {
   if (!l) return null;
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   return <details className="ozet"><summary>Raporlar · Aylık Mutabakat</summary>{m && <div className="not" role="status">{m}</div>}
-    {l.length === 0 ? <div className="not">Gönderilmiş mutabakat raporu bulunmamaktadır.</div> : l.map((r) => <div key={r.kimlik}><b>{r.donem} · {r.durum}{r.itiraz_son ? ` · İtiraz Son: ${r.itiraz_son.split('-').reverse().join('.')}` : ''}</b>
+    {l.length === 0 ? <div className="not">Gönderilmiş mutabakat raporu bulunmamaktadır.<div className="ilk-adim">İlk adım: Aylık mutabakat raporu gönderildiğinde burada görünür.</div></div> : l.map((r) => <div key={r.kimlik}><b>{r.donem} · {r.durum}{r.itiraz_son ? ` · İtiraz Son: ${r.itiraz_son.split('-').reverse().join('.')}` : ''}</b>
       {r.satirlar.map((s) => <div key={s.kimlik} className="soru"><span>{s.dosya_no} · {s.fatura_no} · Açık Bakiye: {Number(s.acik_bakiye).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR{s.itiraz_edildi ? ' · İtiraz Edildi' : ''}{s.mutabik ? ' · Mutabık' : ''}</span>
         {!s.itiraz_edildi && !s.mutabik && r.itiraz_son && r.itiraz_son >= bugun && <div className="tam"><label htmlFor={`sm-${s.kimlik}`}>İtiraz Notu</label><input id={`sm-${s.kimlik}`} value={n[s.kimlik] ?? ''} onChange={(e) => setN({ ...n, [s.kimlik]: e.target.value })} />
           <button className="btn hayir" disabled={!(n[s.kimlik] ?? '').trim()} onClick={() => void istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: n[s.kimlik] }).then(() => { setM('İtirazınız kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>İtiraz Et</button></div>}</div>)}</div>)}</details>;
@@ -55,9 +56,9 @@ export function SigortaDosyaAyrinti({ dosyalar }: { dosyalar: { kimlik: string; 
       <div className="soru"><span>{v.dosyaNo}{v.hasarNo ? ` · Hasar Dosya No: ${v.hasarNo}` : ''}{v.policeNo ? ` · Poliçe No: ${v.policeNo}` : ''} · {v.yat} · {v.durum} · İlerleme %{v.ilerleme}</span></div>
       <div className="tablo"><table className="kartli"><thead><tr><th>Aşama</th><th>Tarih</th></tr></thead><tbody>{v.asamalar.map((a) => <tr key={a.ad}><td data-etiket="Aşama">{a.ad}</td><td data-etiket="Tarih">{a.tarih ? tarih(a.tarih) : '---'}</td></tr>)}</tbody></table></div>
       <div className="bolum">Teklifler</div>
-      {v.teklifler.length === 0 ? <div className="ozet bos">Gönderilmiş teklif bulunmamaktadır.</div> : v.teklifler.map((x) => <div className="soru" key={x.kimlik}><span>{x.teklif_no} Rev.{x.surum_no} · {x.teklif_turu} · {x.statu}{x.karar ? ` · ${x.karar}` : ''} · {eur(x.genel_toplam_eur)}</span></div>)}
+      {v.teklifler.length === 0 ? <Bos m="Gönderilmiş teklif bulunmamaktadır." adim="Dosyanız için teklif gönderildiğinde burada onayınıza sunulur." /> : v.teklifler.map((x) => <div className="soru" key={x.kimlik}><span>{x.teklif_no} Rev.{x.surum_no} · {x.teklif_turu} · {x.statu}{x.karar ? ` · ${x.karar}` : ''} · {eur(x.genel_toplam_eur)}</span></div>)}
       <div className="bolum">Raporlar</div>
-      {v.raporlar.length === 0 ? <div className="ozet bos">Onaylı rapor bulunmamaktadır.</div> : v.raporlar.map((x) => <div className="soru" key={x.kimlik}><span><a href={`/api/sigorta/rapor/${x.kimlik}`} target="_blank" rel="noreferrer">{x.rapor_no} · {x.rapor_turu}</a></span></div>)}
+      {v.raporlar.length === 0 ? <Bos m="Onaylı rapor bulunmamaktadır." adim="Teknik rapor onaylandığında burada görünür; ek rapor için Talep Gönder düğmesini kullanınız." /> : v.raporlar.map((x) => <div className="soru" key={x.kimlik}><span><a href={`/api/sigorta/rapor/${x.kimlik}`} target="_blank" rel="noreferrer">{x.rapor_no} · {x.rapor_turu}</a></span></div>)}
     </>}
   </details>;
 }

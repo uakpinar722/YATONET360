@@ -15,6 +15,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar, type Dil } from './metin.js';
 import type { BelgeTanim, Bolum, Hucre } from './pdf.js';
 import { UUID } from './yat.js';
+import { SIMDI, esit, garantiSikayetKayitGuncelle, garantiSikayetGuncelleYanitZamani } from './saha_arayuz.js';
 
 type Db = Pool | PoolClient;
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -36,11 +37,11 @@ kapanisKaydet('Garanti Şikâyet Yanıtı', async (c, k, karar, yapan) => {
     const y = (await c.query(`UPDATE garanti_sikayet_yazisi SET durum = 'Onaylı', onaylayan_ref = $2, onay_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onayda' RETURNING kimlik, kayit_ref, varyant, yazi_no, duzeltme_tarihi`, [k.nesne_kimligi, yapan])).rows[0];
     if (!y) return;
     const g = (await c.query(`SELECT g.dosya_ref, g.kayit_no, g.sikayet_sonucu, (SELECT eposta FROM dosya_tarafi WHERE dosya_ref = g.dosya_ref AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci') AND eposta IS NOT NULL ORDER BY taraf_rolu = 'Yat Sahibi' DESC LIMIT 1) eposta FROM garanti_sikayet g WHERE g.kimlik = $1`, [y.kayit_ref])).rows[0];
-    if (KARARLI.includes(y.varyant)) await c.query(`UPDATE garanti_sikayet SET yanit_zamani = coalesce(yanit_zamani, now()) WHERE kimlik = $1`, [y.kayit_ref]);
+    if (KARARLI.includes(y.varyant)) await garantiSikayetGuncelleYanitZamani(c, [y.kayit_ref]);
     // YG-728: düzeltilen şikâyette 30 gün sonra Takip Kontrolü görevi.
     if (y.varyant === 'Şikâyet Yanıtı' && g.sikayet_sonucu === 'Haklı – Düzeltildi') {
       const son = new Date(y.duzeltme_tarihi ?? Date.now()); son.setDate(son.getDate() + 30);
-      await c.query(`UPDATE garanti_sikayet SET takip_son = $2 WHERE kimlik = $1`, [y.kayit_ref, son]);
+      await garantiSikayetKayitGuncelle(c, { kimlik: esit(y.kayit_ref) }, { takip_son: son });
       await kartAc(c, { tur: 'Takip Kontrolü', kategori: 'gorev', baslik: `${g.kayit_no} · Takip Kontrolü`, ozet: 'Düzeltmeden 30 gün sonra yat sahibiyle iletişime geçiniz; sonucu Takip Kontrolü yazısıyla bildiriniz.', sahipRol: await rolId(c, HAZIRLAYAN), sonZaman: son, nesneTuru: 'Garanti Şikâyet', nesneKimligi: y.kayit_ref });
     }
     await belgeUret(c, { tur: 'Garanti Şikâyet Yanıtı', nesne: y.kimlik, dosya: g.dosya_ref, gonder: g.eposta ? { olay: `garanti-yanit:${y.kimlik}`, eposta: g.eposta, konu: `${y.yazi_no} ${y.varyant}`, metin: `${y.yazi_no} ${y.varyant}` } : undefined });
@@ -182,7 +183,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     if (Date.now() - new Date(g.yanit_zamani).getTime() > 15 * 86_400_000) return y.code(409).send({ hata: 'İtiraz süresi (yanıttan sonra 15 gün) geçmiştir.' });
     const makam = await ustKademe(g); const son = new Date(Date.now() + 120 * 3_600_000);
     const itirazNo = `${g.kayit_no}-IT`; // YG-1423: itiraz ayrı kayıt numarasıyla
-    await b.db.query(`UPDATE garanti_sikayet SET itiraz_zamani = now(), itiraz_son = $2, itiraz_aciklamasi = $3, itiraz_makami = $4, itiraz_no = $5 WHERE kimlik = $1`, [g.kimlik, son, aciklama.trim(), makam, itirazNo]);
+    await garantiSikayetKayitGuncelle(b.db, { kimlik: esit(g.kimlik) }, { itiraz_zamani: SIMDI, itiraz_son: son, itiraz_aciklamasi: aciklama.trim(), itiraz_makami: makam, itiraz_no: itirazNo });
     // YG-1423: alındı bildirimi onaylı BLD-63-IT metniyle; metin yürürlükte değilse gönderilmez, Dosya Sorumlusuna iletme görevi açılır.
     { const d = (await b.db.query(`SELECT d.yazisma_dili, d.vefat_isareti, t.telefon, t.eposta FROM dosya d LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [g.dosya_ref])).rows[0];
       const dil = (await import('./ihbar.js')).dilKod(d?.yazisma_dili);
@@ -263,7 +264,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     if (!g.itiraz_zamani || g.itiraz_sonucu) return y.code(409).send({ hata: 'Karar bekleyen itiraz yoktur.' });
     if (g.karar_veren_ref === o.kullanici || !(await rolVar(o.kullanici, [g.itiraz_makami]))) return y.code(403).send({ hata: `İtirazı ilk kararı vermeyen ${g.itiraz_makami} inceler.` });
     if (!['Kabul', 'Kısmen Kabul', 'Ret'].includes(sonuc ?? '') || !gerekce?.trim()) return y.code(400).send({ hata: 'Sonuç (Kabul, Kısmen Kabul, Ret) ve gerekçe zorunludur.' });
-    await b.db.query(`UPDATE garanti_sikayet SET itiraz_sonucu = $2, itiraz_gerekcesi = $3, itiraz_karar_veren_ref = $4, itiraz_karar_zamani = now() WHERE kimlik = $1`, [g.kimlik, sonuc, gerekce.trim(), o.kullanici]);
+    await garantiSikayetKayitGuncelle(b.db, { kimlik: esit(g.kimlik) }, { itiraz_sonucu: sonuc, itiraz_gerekcesi: gerekce.trim(), itiraz_karar_veren_ref: o.kullanici, itiraz_karar_zamani: SIMDI });
     await kartlariKapat(b.db, { tur: 'Şikâyet İtirazı', nesne: g.kimlik, durumDisi: ['Tamamlandı', 'İptal'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Şikâyet İtirazı: ${sonuc}`, nesneTuru: 'Dosya', nesneKimligi: g.dosya_ref, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { sonuc };

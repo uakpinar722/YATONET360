@@ -28,7 +28,7 @@ export function EntegrasyonKarantina() {
   if (!l) return null;
   const al = (id: string) => g[id] ?? { karar: '', gerekce: '' };
   return <details><summary>Entegrasyon Karantinası · {l.length}</summary>{m && <div className="not" role="status">{m}</div>}
-    {l.length === 0 && <div className="not">Karantinada kayıt bulunmamaktadır.</div>}
+    {l.length === 0 && <div className="not">Karantinada kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Hatalı entegrasyon kaydı karantinaya alındığında burada uzlaştırılır.</div></div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad}{x.dis_kimlik ? ` · ${x.dis_kimlik}` : ''} · {x.hata ?? '—'}{x.beklenen_sonuc ? ` · Beklenen: ${x.beklenen_sonuc}` : ''}</span>
       <div className="tam"><label htmlFor={`ek-k-${x.kimlik}`}>Karar</label><select id={`ek-k-${x.kimlik}`} value={al(x.kimlik).karar} onChange={(e) => setG({ ...g, [x.kimlik]: { ...al(x.kimlik), karar: e.target.value } })}><option value="">Seçiniz</option>{['Sistem Kaydı Doğru', 'Karşı Kayıt Doğru', 'Elle Düzeltildi', 'Geçersiz'].map((k) => <option key={k}>{k}</option>)}</select>
         <label htmlFor={`ek-g-${x.kimlik}`}>Gerekçe</label><input id={`ek-g-${x.kimlik}`} value={al(x.kimlik).gerekce} onChange={(e) => setG({ ...g, [x.kimlik]: { ...al(x.kimlik), gerekce: e.target.value } })} />

@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { YardimIcerigi } from './Yardim';
@@ -35,7 +36,7 @@ export function Sertifikalarim() {
   useEffect(() => { void istek<NonNullable<typeof l>>('/akademi/sertifikalar').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
   const t = (x: string) => x.split('-').reverse().join('.');
-  return <details><summary>Sertifikalarım ({l.length})</summary>{l.length ? l.map((x, n) => <div className="soru" key={n}><span>{x.ad} · {x.tur} · {x.veren} · {t(x.tarih)}{x.gecerlilik_bitis ? ` · Geçerlilik: ${t(x.gecerlilik_bitis)}` : ''}</span></div>) : <div className="ozet bos">Kayıt bulunmamaktadır.</div>}</details>;
+  return <details><summary>Sertifikalarım ({l.length})</summary>{l.length ? l.map((x, n) => <div className="soru" key={n}><span>{x.ad} · {x.tur} · {x.veren} · {t(x.tarih)}{x.gecerlilik_bitis ? ` · Geçerlilik: ${t(x.gecerlilik_bitis)}` : ''}</span></div>) : <Bos m="Kayıt bulunmamaktadır." adim="Aldığınız eğitimin sertifikasını bu bölümden ekleyiniz; süresi yaklaşınca hatırlatılır." />}</details>;
 }
 
 export function PeriyodikTakvimim() {
@@ -45,7 +46,7 @@ export function PeriyodikTakvimim() {
   const tarihli = l.filter((x) => x.sonraki_tarih).sort((a, c) => a.sonraki_tarih!.localeCompare(c.sonraki_tarih!)); const olay = l.filter((x) => !x.sonraki_tarih);
   const bugun = new Date().toISOString().slice(0, 10);
   return <><div className="bolum">Periyodik İş Takvimim</div>
-    {l.length === 0 ? <div className="ozet bos">Rolünüze tanımlı periyodik iş bulunmamaktadır.</div> : <div className="ozet">
+    {l.length === 0 ? <Bos m="Rolünüze tanımlı periyodik iş bulunmamaktadır." adim="Rolünüze periyodik iş tanımlandığında burada tarihleriyle görünür." /> : <div className="ozet">
       {tarihli.map((x) => <div key={x.kimlik} className={x.sonraki_tarih! < bugun ? 'uyari' : undefined}>{x.sonraki_tarih!.split('-').reverse().join('.')} · {x.ad} · {x.periyot_turu} · {x.sahip_rol}{x.sonraki_tarih! < bugun ? ' · Tarihi geçti' : ''}</div>)}
       {olay.map((x) => <div key={x.kimlik}>Olaya bağlı · {x.ad} · {x.sahip_rol}</div>)}
     </div>}</>;

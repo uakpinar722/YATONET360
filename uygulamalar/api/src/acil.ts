@@ -23,6 +23,7 @@ const ACIL_ALICILAR = ['Operasyon Müdürü', 'Teknik Müdür', 'Teknik ve Opera
 import { acilEkipBildirimi, omAramaGorevi, tedbirSonrasiGorevler } from './acil_ek.js';
 import { dosyaAlanYaz, dosyaOlustur, dosyaTarafiEkle, ekipAtamasiEkle, sigortaKaydiEkle, statuGecmisiEkle } from './dosya_arayuz.js';
 import { acilFirmaBedeliYaz, acilIsEmriAc, isEmriGuncelle } from './firma_arayuz.js';
+import { esit, talepKayitGuncelle } from './ihbar_arayuz.js';
 const ACIL_TURLER = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürüklenme veya Bağlama Tehlikesi', 'Kirlilik', 'Diğer'];
 const CAN_CEVRE = ['Can Güvenliği', 'Kirlilik'];
 // YG-245: kurumsal dizüstü bilgisayarda ekran kilidi ve disk şifrelemesi; kişisel hesap ve kişisel bulut yedeği kullanılmaz (beyan).
@@ -177,7 +178,7 @@ async function acilDosyaAc(c: PoolClient, talep: string, g: { konum: string; ola
   const sigortali = g.musteri === 'Sigorta Şirketi';
   const d = await dosyaOlustur(c, { dosya_no: t.talep_no, talep_ref: t.kimlik, yat_ref: t.yat_ref, bildirim_tarihi: t.bildirim_alinma_zamani, konum: g.konum, kisa_teknik_tanim: g.olay, musteri_turu: g.musteri, dosya_niteligi: sigortali ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', odeme_sorumlusu: sigortali ? ['Sigorta'] : ['Yat sahibi'],
     oncelik: 'Kritik', onerilen_oncelik: 'Kritik', acil_gecici_acilis: true, eksik_alan_gerekcesi: 'Acil kısa kayıt', tamamlama_hedef_tarihi: ilkIsGunu12(simdi).toISOString().slice(0, 10), yazisma_dili: t.yazisma_dili, dosya_sorumlusu_ref: ds, olusturan_ref: yapan });
-  await c.query(`UPDATE talep SET statu = 'Dosyaya Dönüştü', dosya_ref = $2 WHERE kimlik = $1`, [t.kimlik, d.kimlik]);
+  await talepKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Dosyaya Dönüştü', dosya_ref: d.kimlik });
   await statuGecmisiEkle(c, { dosya_ref: d.kimlik, yeni_statu: 'Aktif', yeni_asama: 'Keşif', gerekce: 'Acil geçici açılış', sonraki_sorumlu_rol: 'Dosya Sorumlusu', olusturan_ref: yapan });
   await dosyaAlanYaz(c, d.kimlik, { statu: 'Aktif', asama: 'Keşif' });
   await kartlariKapat(c, { nesne: t.kimlik, tur: 'İhbar Açılış Kontrolü' });
@@ -385,7 +386,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
       const ds = (await nobetci(c, 'Dosya Sorumlusu', simdi)) ?? o.kullanici;
       const r = await ihbarKaydet(c, { kanal: 'Telefon', sahibiAdi: g.ad?.trim() || 'Arayan', sahibiTuru: g.sahibiTuru ?? 'Yatın Kaptanı', telefon: g.telefon!.trim(), konum: g.konum!, yatDurumu: g.olayTuru!, ihtiyac: g.olay!, acil: true, yat: { adi: g.yatAdi, markaDiger: '', modelDiger: '' }, sigortaci: g.sigortaci, cevaplar: {} }, o.kullanici, { ilkSorumlu: ds }, simdi);
       if ('hata' in r) throw Object.assign(new Error(r.hata), { statusCode: 400 });
-      await c.query(`UPDATE talep SET mukerrerlik_sonucu = 'Mükerrer değil' WHERE kimlik = $1`, [r.kimlik]);
+      await talepKayitGuncelle(c, { kimlik: esit(r.kimlik) }, { mukerrerlik_sonucu: 'Mükerrer değil' });
       await ihbarAlindiGonder(c, r.kimlik, b.webAdresi);
       const { d, cagri } = await acilDosyaAc(c, r.kimlik, { konum: g.konum!, olay: g.olay!, olayTuru: g.olayTuru!, yatAdi: g.yatAdi!, musteri, sigortaci: g.sigortaci, hatirlatma112: g.hatirlatma112 , brans: g.brans || null }, ds, o.kullanici, simdi, { rol: 'Kaptan' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Çağrı Açıldı', nesneTuru: 'Dosya', nesneKimligi: d.kimlik, yeni: { tur: g.olayTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -587,7 +588,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
       await bildir(c, { olay: `portal-acil:${r.kimlik}`, kullanicilar: [ilk], baslik: `Acil İhbar: ${r.talepNo}`, ozet: `${g.tur} · ${g.yatAdi} · ${g.konum}`, oncelik: 'Kritik', sms: true, acil: true }, simdi);
       await c.query(`INSERT INTO acil_konum (talep_ref, kullanici_ref) VALUES ($1,$2)`, [r.kimlik, o.kullanici]); // YG-1658
       // YG-259: acil ihbar nöbetçinin açmasını beklemez; Kritik dosya, nöbetçi ekip ve sağlayıcı çağrısı hemen başlar.
-      await c.query(`UPDATE talep SET mukerrerlik_sonucu = 'Mükerrer değil' WHERE kimlik = $1`, [r.kimlik]);
+      await talepKayitGuncelle(c, { kimlik: esit(r.kimlik) }, { mukerrerlik_sonucu: 'Mükerrer değil' });
       await ihbarAlindiGonder(c, r.kimlik, b.webAdresi);
       await acilDosyaAc(c, r.kimlik, { konum: g.konum!, olay: g.aciklama?.trim() || g.tur!, olayTuru: g.tur!, yatAdi: g.yatAdi!, musteri: o.grup === 'Kurumsal Müşteri' ? 'Kurumsal Müşteri' : 'Bireysel Müşteri' }, ilk, ilk, simdi, [GRUP_YAT, 'Kurumsal Müşteri'].includes(o.grup) ? { rol: 'Yat Sahibi', kullanici: o.kullanici } : { rol: 'Kaptan' });
       return { talep: r.kimlik, talepNo: r.talepNo, uyari112: "Acil durumlarda lütfen önce 112'yi arayınız." };

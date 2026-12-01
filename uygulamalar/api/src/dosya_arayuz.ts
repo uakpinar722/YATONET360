@@ -1,5 +1,5 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
-import { ekleSorgusu, guncelleSorgusu, SIMDI, type Alanlar } from './yazim.js';
+import { ekleSorgusu, guncelleSorgusu, SIMDI, type Alanlar, BUGUN, esit, koru, silSorgusu } from './yazim.js';
 
 /**
  * YG-1143: dosya tablosunun ve alt tablolarının sahibi dosya modülüdür. Diğer modüller dosya kaydını açmak, dosya alanlarını ve alt kayıtları
@@ -58,3 +58,28 @@ export function sigortaKaydiGuncelle(db: Db, dosya: string, alanlar: Alanlar) { 
 export async function dosyaTaraflariniKopyala(db: Db, kaynak: string, hedef: string, olusturan: string): Promise<void> {
   await db.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_ref, taraf_rolu, kurulus_unvani, kisi_adi_soyadi, gorevi, sifat, telefon, eposta, kullanici_ref, olusturan_ref) SELECT $2, taraf_ref, taraf_rolu, kurulus_unvani, kisi_adi_soyadi, gorevi, sifat, telefon, eposta, kullanici_ref, $3 FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif`, [kaynak, hedef, olusturan]);
 }
+
+export { BUGUN };
+export { esit };
+export { koru };
+type YazDb = Pick<Pool | PoolClient, 'query'>;
+
+/** acik_konu: yeni kayıt (YG-1143). */
+export function acikKonuKayitEkle(db: YazDb, alanlar: Alanlar, donus: string[] = [], s: { catismadaGec?: boolean } = {}): Promise<QueryResult> { const q = ekleSorgusu('acik_konu', alanlar, donus, { ...s, kimlikVerilebilir: true }); return db.query(q.sql, q.p); }
+/** beklemede_isareti: yeni kayıt (YG-1143). */
+export function beklemedeIsaretiKayitEkle(db: YazDb, alanlar: Alanlar, donus: string[] = [], s: { catismadaGec?: boolean } = {}): Promise<QueryResult> { const q = ekleSorgusu('beklemede_isareti', alanlar, donus, { ...s, kimlikVerilebilir: true }); return db.query(q.sql, q.p); }
+/** beklemede_isareti: koşulu sağlayan kayıtların alanlarını yazar (YG-1143). */
+export function beklemedeIsaretiKayitGuncelle(db: YazDb, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> { const q = guncelleSorgusu('beklemede_isareti', kosul, alanlar, { donus }); return db.query(q.sql, q.p); }
+/** talimat_kaydi: yeni kayıt (YG-1143). */
+export function talimatKaydiKayitEkle(db: YazDb, alanlar: Alanlar, donus: string[] = [], s: { catismadaGec?: boolean } = {}): Promise<QueryResult> { const q = ekleSorgusu('talimat_kaydi', alanlar, donus, { ...s, kimlikVerilebilir: true }); return db.query(q.sql, q.p); }
+
+/** firma modülünün işlemi; SQL sabittir (YG-1143). */
+export function beklemedeIsaretiEkleFirma(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO beklemede_isareti (dosya_ref, kayit_turu, kayit_referansi, neden, sorumlu_ref, hedef_tarih, durum_mesaji, sayac_durur, olusturan_ref) VALUES ($1,'İş Emri',$2,'Kabul Bekletmede',$3,(now() AT TIME ZONE 'Europe/Istanbul')::date + 7,$4,false,$3)`, p); }
+/** saha modülünün işlemi; SQL sabittir (YG-1143). */
+export function acikKonuEkleSaha(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, kaynak, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Asbest / Eski TBT Boyası Şüphesi',$3,'Keşif',$4,current_date + 7,$4)`, p); }
+/** saha modülünün işlemi; SQL sabittir (YG-1143). */
+export function acikKonuEkleSahaKayit(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Saha Engeli',$3,$4,(now() AT TIME ZONE 'Europe/Istanbul')::date + 2,$5)`, p); }
+/** saha modülünün işlemi; SQL sabittir (YG-1143). */
+export function acikKonuEkleSahaKayit2(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Saha Düzeni',$3,$4,(now() AT TIME ZONE 'Europe/Istanbul')::date + 1,$5)`, p); }
+/** teklif modülünün işlemi; SQL sabittir (YG-1143). */
+export function acikKonuEkleTeklif(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Ek İş Yapılmadı',$3,$4,($5::timestamptz AT TIME ZONE 'Europe/Istanbul')::date + 7,$4)`, p); }

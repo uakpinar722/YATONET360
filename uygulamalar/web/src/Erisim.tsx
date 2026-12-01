@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Bos } from './Bos';
 import { istek } from './api';
 
 interface Secenekler { kullanicilar: { kimlik: string; ad_soyad: string }[]; roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; ayricalikli_rol: boolean; veri_sahibi: boolean }[] }
@@ -50,7 +51,7 @@ export function ErisimTalebi() {
         </form>
       )}
       <div className="bolum">Taleplerim</div>
-      {l.length === 0 ? <div className="ozet bos">Erişim talebiniz bulunmamaktadır.</div> : (
+      {l.length === 0 ? <Bos m="Erişim talebiniz bulunmamaktadır." adim="Yeni erişim için talep formunu doldurup Talebi Gönder düğmesine basınız." /> : (
         <div className="tablo"><table className="kartli">
           <thead><tr><th>Talep No</th><th>Kullanıcı</th><th>Rol</th><th>Bitiş</th><th>Durum</th></tr></thead>
           <tbody>{l.map((t) => <tr key={t.kimlik}><td data-ad="Talep No">{t.kimlik}</td><td data-ad="Kullanıcı">{t.kullanici}</td><td data-ad="Rol">{t.rol}</td><td data-ad="Bitiş">{gun(t.sure_sonu)}</td><td data-ad="Durum">{ASAMA[t.talep_asamasi] ?? t.talep_asamasi}</td></tr>)}</tbody>
@@ -80,7 +81,7 @@ export function ErisimVeRol() {
       {hata && <div className="hata" role="alert">{hata}</div>}
       {not && <div className="basari">{not}</div>}
       <div className="bolum">Uygulanacak Onaylı Talepler</div>
-      {l?.length === 0 && <div className="ozet bos">Uygulanacak onaylı talep bulunmamaktadır.</div>}
+      {l?.length === 0 && <Bos m="Uygulanacak onaylı talep bulunmamaktadır." adim="Erişim talebi onaylandığında uygulamanız için burada görünür." />}
       {l?.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>{t.kimlik}</b></div>

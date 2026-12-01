@@ -21,7 +21,11 @@ import { UUID } from './yat.js';
 import { BILGI_HATA, bilgiBelgesiMi } from './belge_kural.js';
 import { sigortaBildirimEngeli, yurtDisiMi } from './onay_ek.js';
 import { bildir, birKez, disGonder } from './bildirim.js';
-import { onayTalebiGuncelle } from './onay_arayuz.js';
+import { onayTalebiGuncelle, esit, firmaFiyatKalemiKayitGuncelle } from './onay_arayuz.js';
+import { acikKonuEkleTeklif } from './dosya_arayuz.js';
+import { onBilgilendirmeCaymaKaydiEkleTeklif } from './kalan_arayuz.js';
+import { katalogGelistirmeKaydiEkleTeklif } from './rapor_arayuz.js';
+import { sozlesmeKaydiEkleTeklif } from './sozlesme_arayuz.js';
 
 type Db = Pool | PoolClient;
 /** İkili kayan nokta hatasından arınmış kuruş yuvarlaması: 56,355 → 56,36 (kartela bandıyla aynı). */
@@ -110,7 +114,7 @@ export async function firmaAralikIsaretle(c: Db, teklif: string): Promise<number
       const f = Number(k.birim_fiyat_eur); disi = f < R2(mal * (1 - bant)) || f > R2(mal * (1 + bant));
     }
     if (disi) n++;
-    await c.query(`UPDATE firma_fiyat_kalemi SET aralik_disi = $2 WHERE kimlik = $1`, [k.kimlik, disi]);
+    await firmaFiyatKalemiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { aralik_disi: disi });
   }
   return n;
 }
@@ -254,8 +258,7 @@ export async function kurumsalSozlesmeKur(c: Db, teklif: string, kanal: string, 
   if (!f || f.teklif_muhatabi !== 'Kurumsal Müşteri' || !f.yat_sahibi_ref) return;
   // Ek-2'de güvenli elektronik imza özel hükmü varsa sözleşme imzalı nüsha yüklenene kadar taslakta kalır ve sözleşme sahibine görev açılır.
   const eImza = Boolean((await c.query(`SELECT e_imza_sarti FROM kurumsal_kurum WHERE taraf_ref = $1`, [f.yat_sahibi_ref])).rows[0]?.e_imza_sarti);
-  const s = (await c.query(`INSERT INTO sozlesme_kaydi (taraf_ref, sozlesme_turu, sozlesme_sahibi_rolu, yururluk, durum, kurumsal_kanal, teklif_ref, kaydeden_ref, ozel_hukum) VALUES ($1,'Yat Onarım','Operasyon Müdürü',(now() AT TIME ZONE 'Europe/Istanbul')::date,$5,$2,$3,$4,$6) ON CONFLICT (teklif_ref) WHERE teklif_ref IS NOT NULL DO NOTHING RETURNING kimlik, sozlesme_no`,
-    [f.yat_sahibi_ref, kanal, teklif, kaydeden, eImza ? 'Taslak' : 'Yürürlükte', eImza ? E_IMZA_HUKMU : null])).rows[0];
+  const s = (await sozlesmeKaydiEkleTeklif(c, [f.yat_sahibi_ref, kanal, teklif, kaydeden, eImza ? 'Taslak' : 'Yürürlükte', eImza ? E_IMZA_HUKMU : null])).rows[0];
   if (s && eImza) await kartAc(c, { tur: 'Sözleşme E-İmzası', kategori: 'gorev', baslik: `${s.sozlesme_no ?? 'Kurumsal Sözleşme'} · Güvenli Elektronik İmzalı Nüshayı Yükleyiniz`, ozet: 'Kurumun Ek-2 özel hükmü gereği sözleşme güvenli elektronik imzalı nüsha yüklenince yürürlüğe girer.', sahipRol: await rolId(c, 'Operasyon Müdürü'), nesneTuru: 'Sözleşme', nesneKimligi: s.kimlik });
 }
 
@@ -269,7 +272,7 @@ async function yatSahibiTeklifKarari(c: Db, teklif: string, onay: boolean, g: { 
   if (ft.d_statu === 'Aktif' && ft.asama !== 'Uygulama') await statuYaz(c, { kimlik: ft.dosya_ref, statu: 'Aktif', asama: ft.asama }, { statu: 'Aktif', asama: 'Uygulama' }, g.kanal === 'Islak İmza' ? 'Fiyat teklifi yat sahibince ıslak imzayla onaylandı' : 'Fiyat teklifi yat sahibince onaylandı', g.yapan, 'Operasyon Yöneticisi');
   const gun = await parametre(c, 'cayma_gun');
   const bitis = new Date(g.zaman.getTime() + gun * 86_400_000);
-  if (ft.musteri_turu === 'Bireysel Müşteri') await c.query(`INSERT INTO on_bilgilendirme_cayma_kaydi (teklif_ref, dosya_ref, on_bilgilendirme_zamani, sozlesme_zamani, cayma_bitis, erken_ifa_onayi) VALUES ($1,$2,$6,$3,$4,$5) ON CONFLICT (teklif_ref) DO NOTHING`, [ft.kimlik, ft.dosya_ref, g.zaman, bitis, g.erken, g.gosterim]); // YG-467: ön bilgilendirme anı = gösterim anı
+  if (ft.musteri_turu === 'Bireysel Müşteri') await onBilgilendirmeCaymaKaydiEkleTeklif(c, [ft.kimlik, ft.dosya_ref, g.zaman, bitis, g.erken, g.gosterim]); // YG-467: ön bilgilendirme anı = gösterim anı
 }
 
 for (const ony of ['ONY-23', 'ONY-25']) onaySonucKaydet(ony, async (c, t, karar, k) => { // ONY-25: ek teklif aynı sonuçla işlenir
@@ -325,7 +328,7 @@ export async function teklifSureIsle(db: Pool, simdi = new Date()): Promise<numb
     if (t.teklif_turu !== 'Ek Fiyat Teklifi') continue;
     // YG-212, BLD-52: yanıtsız ek teklif düşer, Açık İş ve kısa bildirim oluşur.
     const d = (await db.query(`SELECT dosya_no, yazisma_dili, dosya_sorumlusu_ref, vefat_isareti FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
-    await db.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Ek İş Yapılmadı',$3,$4,($5::timestamptz AT TIME ZONE 'Europe/Istanbul')::date + 7,$4)`, [await altNumara(db, d.dosya_no, 'AK'), t.dosya_ref, t.teklif_no, d.dosya_sorumlusu_ref, simdi]);
+    await acikKonuEkleTeklif(db, [await altNumara(db, d.dosya_no, 'AK'), t.dosya_ref, t.teklif_no, d.dosya_sorumlusu_ref, simdi]);
     const sah = t.teklif_muhatabi === 'Sigorta Şirketi' || d.vefat_isareti ? undefined : (await db.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [t.dosya_ref])).rows[0];
     if (sah) await yatTarafinaYaz(db, { olay: `bld52:${t.kimlik}`, kod: 'BLD-52', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Açık İş`, telefon: sah.telefon, eposta: sah.eposta, alanlar: { 'Dosya No': d.dosya_no, 'File No': d.dosya_no } });
   }
@@ -528,7 +531,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
         const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, bolge_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, kabul_sinifi, gecici_onarim, kabul_olcutu, satir_turu, teknik_pay, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING kimlik`,
         [t.kimlik, x.kod?.trim() || `S${String(n + 1).padStart(3, '0')}`, x.bolge ?? null, x.kartela ?? null, !x.kartela, x.aciklama!.trim(), x.nitelik, x.bedel, x.miktar, x.birim!.trim(), x.kabul ?? null, Boolean(x.gecici), x.olcut!.trim(), x.tur ?? 'Ana Kapsam', Number(x.teknikPay) || 0, x.olculemez === true])).rows[0];
         // YG-662: katalogda bulunmayan geçici kalem katalog geliştirme kuyruğuna düşer; aynı dosyada aynı açıklama tek kayıttır.
-        if (!x.kartela) await c.query(`INSERT INTO katalog_gelistirme_kaydi (dosya_ref, kapsam_satiri_ref, anahtar, aciklama, birim) VALUES ($1,$2,lower(btrim($3)),btrim($3),$4) ON CONFLICT (dosya_ref, anahtar) DO NOTHING`, [id, sr.kimlik, x.aciklama!, x.birim!.trim()]);
+        if (!x.kartela) await katalogGelistirmeKaydiEkleTeklif(c, [id, sr.kimlik, x.aciklama!, x.birim!.trim()]);
       }
       await kartAc(c, { tur: 'Kapsam Cetveli', baslik: `${d.dosya_no}-MT01 · Kapsam ve Metraj Cetveli Rev.${surum}`, ozet: `${g.satirlar!.length} satır`, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Teknik Yönetici')], nesneTuru: 'Kapsam Cetveli', nesneKimligi: t.kimlik });
       return { kimlik: t.kimlik, surum };

@@ -17,9 +17,14 @@ import { birKez, bildir, disGonder } from './bildirim.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { metinGetir, tutar } from './metin.js';
 import { rolSahipleri } from './makam.js';
-import { SIMDI, dosyaAlanYaz, dosyaOlustur, dosyaTeslimTarihiYaz, dosyaYenidenAcildi, dosyaTaraflariniKopyala, statuGecmisiEkle } from './dosya_arayuz.js';
+import { SIMDI, dosyaAlanYaz, dosyaOlustur, dosyaTeslimTarihiYaz, dosyaYenidenAcildi, dosyaTaraflariniKopyala, statuGecmisiEkle, acikKonuKayitEkle, esit, acikKonuEkleSaha } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
+import { talepKayitGuncelle } from './ihbar_arayuz.js';
+import { kokNedenAnaliziKayitEkle } from './kalite_arayuz.js';
+import { hakedisMahsubuKayitEkle } from './odeme_arayuz.js';
+import { gonderimGuncelleDurum } from './bildirim_arayuz.js';
+import { talepKopyala } from './ihbar_arayuz.js';
 
 const ONEM_ONCELIK: Record<string, string> = { Kritik: 'Kritik', Yüksek: 'Yüksek', Orta: 'Normal', Düşük: 'Planlı', Gözlem: 'Planlı' };
 const BAGLAMSIZ = /^(sağ|sol|ön|arka|sancak|iskele|baş|kıç|üst|alt)(\s+taraf(ı|ta)?)?$/i;
@@ -238,8 +243,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE kesif SET durum = $2, kesif_tarihi = $3, katilimcilar = $4, baslangic_durumu = $5, incelenen_alanlar = $6, erisilemeyen_alanlar = $7, cikis_durumu = $8, supheli_malzeme = $9, kanit_sayimi = true, saha_cikis_zamani = now(), durdurma_kaydi = $10, guncelleme_zamani = now() WHERE kimlik = $1`,
         [id, durdu ? 'Durduruldu' : 'Tamamlandı', g.tarih, g.katilimcilar?.trim() || null, g.baslangicDurumu?.trim() || null, g.incelenen!.trim(), g.erisilemeyen?.trim() || null, g.cikis, g.supheli, durdu ? 'Asbest veya eski TBT boyası şüphesi; numune ve analiz yönlendirmesi' : null]);
       if (!durdu) await sureBitir(c, { tur: 'Keşif', dosya: k.dosya_ref });
-      if (g.erisilemeyen?.trim()) await c.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, kaynak, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Erişilemeyen Alan',$3,'Keşif',$4,$5,$4)`, [await altNumara(c, k.dosya_no, 'AK'), k.dosya_ref, g.erisilemeyen.trim(), o.kullanici, g.hedefTarih]);
-      if (durdu) await c.query(`INSERT INTO acik_konu (konu_no, dosya_ref, baslik, aciklama, kaynak, sahip_ref, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Asbest / Eski TBT Boyası Şüphesi',$3,'Keşif',$4,current_date + 7,$4)`, [await altNumara(c, k.dosya_no, 'AK'), k.dosya_ref, `Cevap: ${g.supheli}. İş durduruldu; numune ve analiz yapılacak.`, o.kullanici]);
+      if (g.erisilemeyen?.trim()) await acikKonuKayitEkle(c, { konu_no: await altNumara(c, k.dosya_no, 'AK'), dosya_ref: k.dosya_ref, baslik: 'Erişilemeyen Alan', aciklama: g.erisilemeyen.trim(), kaynak: 'Keşif', sahip_ref: o.kullanici, hedef_tarih: g.hedefTarih, olusturan_ref: o.kullanici }, []);
+      if (durdu) await acikKonuEkleSaha(c, [await altNumara(c, k.dosya_no, 'AK'), k.dosya_ref, `Cevap: ${g.supheli}. İş durduruldu; numune ve analiz yapılacak.`, o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: durdu ? 'Keşif Durduruldu' : 'Keşif Tamamlandı', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, yeni: { cikis: g.cikis, supheli: g.supheli }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     });
     return { durum: durdu ? 'Durduruldu' : 'Tamamlandı' };
@@ -564,12 +569,11 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       if (!a) throw Object.assign(new Error('Dosya bulunamadı.'), { statusCode: 404 });
       if (['Kapalı', 'Teknik Kapalı'].includes(a.statu)) throw Object.assign(new Error('Kapalı dosyaya alt dosya açılmaz.'), { statusCode: 409 });
       if (a.ana_dosya_ref) throw Object.assign(new Error('Alt dosyaya ayrıca alt dosya açılmaz; ana dosyadan açınız.'), { statusCode: 409 });
-      const kol = (await c.query(`SELECT string_agg(column_name, ', ' ORDER BY ordinal_position) k FROM information_schema.columns WHERE table_name = 'talep' AND table_schema = 'public' AND is_generated = 'NEVER' AND column_name NOT IN ('kimlik', 'talep_no', 'dosya_ref', 'statu', 'olusturma_zamani', 'guncelleme_zamani')`)).rows[0].k as string;
       const no = await talepNumarasi(c, new Date());
-      const t = (await c.query(`INSERT INTO talep (talep_no, statu, ${kol}) SELECT $1, 'Dosyaya Dönüştü', ${kol} FROM talep WHERE kimlik = $2 RETURNING kimlik`, [no, a.talep_ref])).rows[0];
+      const t = { kimlik: await talepKopyala(c, no, a.talep_ref) };
       const d = await dosyaOlustur(c, { dosya_no: no, talep_ref: t.kimlik, yat_ref: a.yat_ref, bildirim_tarihi: a.bildirim_tarihi, olay_tarihi: a.olay_tarihi, konum: a.konum, kisa_teknik_tanim: tanim, hizmet_turu: a.hizmet_turu,
         musteri_turu: a.musteri_turu, dosya_niteligi: a.dosya_niteligi, odeme_sorumlusu: a.odeme_sorumlusu, oncelik: a.oncelik, yazisma_dili: a.yazisma_dili, ana_dosya_ref: id, olusturan_ref: o.kullanici });
-      await c.query(`UPDATE talep SET dosya_ref = $2 WHERE kimlik = $1`, [t.kimlik, d.kimlik]);
+      await talepKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { dosya_ref: d.kimlik });
       await dosyaTaraflariniKopyala(c, id, d.kimlik, o.kullanici);
       await c.query(`INSERT INTO dosya_iliskisi (kaynak_ref, hedef_ref, tur, gerekce, olusturan_ref) VALUES ($1,$2,'Ana-Alt',$3,$4)`, [id, d.kimlik, gerekce, o.kullanici]);
       await statuGecmisiEkle(c, { dosya_ref: d.kimlik, yeni_statu: 'Açılış Kontrolünde', gerekce: `Alt dosya: ana ${a.dosya_no}. ${gerekce}`, sonraki_sorumlu_rol: 'Operasyon Müdürü', olusturan_ref: o.kullanici });
@@ -612,7 +616,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       await dosyaAlanYaz(c, id, { vefat_isareti: true, vefat_tarihi: g.tarih || null, guncelleme_zamani: SIMDI });
       await onayTalebiGuncelle(c, { dosya_ref: id, durum: 'Bekliyor' }, { durum: 'Durduruldu' });
-      await c.query(`UPDATE gonderim SET durum = 'Başarısız', son_hata = 'Vefat işareti' WHERE durum = 'Bekliyor' AND (olay_anahtari LIKE '%' || $1 || '%')`, [id]);
+      await gonderimGuncelleDurum(c, [id]);
       const enErken = g.tarih ? new Date(new Date(g.tarih).getTime() + 96 * 3_600_000) : null;
       await kartAc(c, { tur: 'Vefat Görevi', kategori: 'gorev', baslik: `${d.dosya_no} · Aileyi Ara`, ozet: enErken ? `En erken arama tarihi: ${enErken.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}` : 'Ailenin yas sürecine saygı gösteriniz.', sonZaman: enErken, sahipKullanici: o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
       await kartAc(c, { tur: 'Vefat Görevi', kategori: 'gorev', baslik: `${d.dosya_no} · Mirasçılık Belgesi ve Tek Temsilci`, ozet: 'Mirasçılık belgesini ve tek temsilciyi kaydediniz.', sahipKullanici: o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
@@ -718,8 +722,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const alanlar = seviye === 'Kısa' ? ['problem', 'dogrudan', 'kokNeden'] : ['problem', 'dogrudan', 'katki', 'bariyer', 'kokNeden', 'tekrar'];
     if (alanlar.some((a) => !g[a]?.trim())) return y.code(400).send({ hata: seviye === 'Kısa' ? 'Problem, doğrudan neden ve kök neden zorunludur.' : 'Tekrarlayan olayda ayrıntılı analizin tüm alanları zorunludur.' });
     if (/^\s*(dikkatsizlik|ihmal|personel hatası|kişi hatası)\s*\.?\s*$/i.test(g.kokNeden!)) return y.code(400).send({ hata: 'Kök nedeni kişi yerine süreç ve sistem etkenleriyle yazmanızı rica ederiz.' });
-    const r = (await b.db.query(`INSERT INTO kok_neden_analizi (garanti_ref, seviye, problem_tanimi, dogrudan_neden, katki_faktorleri, bariyer_analizi, kok_neden, tekrar_olasiligi, analist_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`,
-      [id, seviye, g.problem!.trim(), g.dogrudan!.trim(), g.katki?.trim() || null, g.bariyer?.trim() || null, g.kokNeden!.trim(), g.tekrar?.trim() || null, o.kullanici])).rows[0];
+    const r = (await kokNedenAnaliziKayitEkle(b.db, { garanti_ref: id, seviye: seviye, problem_tanimi: g.problem!.trim(), dogrudan_neden: g.dogrudan!.trim(), katki_faktorleri: g.katki?.trim() || null, bariyer_analizi: g.bariyer?.trim() || null, kok_neden: g.kokNeden!.trim(), tekrar_olasiligi: g.tekrar?.trim() || null, analist_ref: o.kullanici }, ['kimlik'])).rows[0];
     await b.db.query(`UPDATE garanti_sikayet SET kok_neden_ref = $2, kok_neden_tamam = true WHERE kimlik = $1`, [id, r.kimlik]);
     return { kimlik: r.kimlik, seviye };
   });
@@ -794,7 +797,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const firma = k.kurulus_ref ?? (await b.db.query(`SELECT DISTINCT kurulus_ref FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK')`, [k.dosya_ref])).rows.map((r) => r.kurulus_ref as string).find((_, n, l) => l.length === 1);
       if (gm > 0 && firma && await birKez(b.db, 'garanti_mahsup', id)) {
         const { parasalZincir, sonMakam } = await import('./teklif.js'); // döngüsel içe aktarmayı önler
-        const m = (await b.db.query(`INSERT INTO hakedis_mahsubu (kurulus_ref, dosya_ref, tur, tutar_eur, aciklama, hazirlayan_ref) VALUES ($1,$2,'Garanti Masrafı',$3,$4,$5) RETURNING kimlik`, [firma, k.dosya_ref, gm, `${k.kayit_no} garanti kararı: LGM'nin ödediği çekek masrafı`, o.kullanici])).rows[0];
+        const m = (await hakedisMahsubuKayitEkle(b.db, { kurulus_ref: firma, dosya_ref: k.dosya_ref, tur: 'Garanti Masrafı', tutar_eur: gm, aciklama: `${k.kayit_no} garanti kararı: LGM'nin ödediği çekek masrafı`, hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
         await kartAc(b.db, { tur: 'Hakediş Mahsubu', baslik: 'Garanti Masrafı · Hakediş Mahsubu', ozet: `${tutar(gm)} EUR · ${k.kayit_no} garanti kararı`, hazirlayan: o.kullanici, zincir: await parasalZincir(b.db, ['Muhasebe ve Finans Müdürü'], await sonMakam(b.db, gm)), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: m.kimlik });
       }
       if (await birKez(b.db, 'garanti_masraf', id)) await kartAc(b.db, { tur: 'Garanti Masrafı', kategori: 'islem', baslik: `${k.kayit_no} · Garanti Yan Masrafı`, ozet: `Karaya alma, çekek ve ulaşım masrafını LGM ödediyse firma hakedişinden mahsup önermenizi rica ederiz.${gm > 0 ? ` Kayıtlı çekek faturaları: ${gm.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR.` : ''}`, sahipRol: await rolId(b.db, 'Muhasebe ve Finans Müdürü'), nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref }); // YG-1418

@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { Bos } from './Bos';
 import { BilgiSinifiPolitikasi } from './Nitelik';
 import { useEffect, useState } from 'react';
 import { damga, tarih, tarihSaat } from './bicim';
@@ -124,7 +125,7 @@ function BasarisizGonderimler() {
   const yk = () => istek<NonNullable<typeof v>>('/gonderim/basarisiz').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  return <><div className="bolum">Başarısız Gönderimler</div>{m && <div className="not" role="status">{m}</div>}{v.satirlar.length === 0 && <div className="ozet bos">Başarısız gönderim bulunmamaktadır.</div>}
+  return <><div className="bolum">Başarısız Gönderimler</div>{m && <div className="not" role="status">{m}</div>}{v.satirlar.length === 0 && <Bos m="Başarısız gönderim bulunmamaktadır." adim="Dış ileti gönderilemediğinde burada görünür; düzeltip yeniden çalıştırırsınız." />}
     {v.satirlar.map((x) => <div className="hata" key={x.kimlik}>{x.kanal} · {x.konu} · {x.hedef}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.kok_neden ?? 'Kök neden belirlenmedi'}{x.son_hata ? ` · ${x.son_hata}` : ''}{x.yeniden ? ` · ${x.yeniden} kez yeniden çalıştırıldı` : ''}
       {s === x.kimlik ? <div>
         <label htmlFor="bg-h">Hedef (değişmeyecekse boş bırakınız)</label><input id="bg-h" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })} />
@@ -140,7 +141,7 @@ function ZamanlanmisIsler() {
   const [l, setL] = useState<Z[] | null>(null);
   useEffect(() => { void istek<Z[]>('/zamanlanmis-isler').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
-  return <><div className="bolum">Zamanlanmış İşler</div>{l.length === 0 && <div className="ozet bos">Çalışma kaydı bulunmamaktadır.</div>}
+  return <><div className="bolum">Zamanlanmış İşler</div>{l.length === 0 && <Bos m="Çalışma kaydı bulunmamaktadır." adim="Zamanlanmış işler çalıştıkça çalışma kayıtları burada görünür." />}
     {l.map((x) => <div className={x.gecikti || x.son_hata ? 'hata' : 'ozet'} key={x.ad}>{x.ad} · Son Bitiş: {x.son_bitis ? tarihSaat(x.son_bitis) : '—'}{x.son_sure_ms !== null ? ` · ${(x.son_sure_ms / 1000).toLocaleString('tr-TR')} sn` : ''}{x.gecikti ? ' · Gecikti' : ''}{x.cakisma_sayisi ? ` · Çakışma: ${x.cakisma_sayisi}` : ''}{x.son_hata ? ` · Hata: ${x.son_hata}` : ''}
       {(x.gecikti || x.son_hata) && <AD et="Etkilenen çıktılar">{x.etki}</AD>}</div>)}</>;
 }
@@ -151,7 +152,7 @@ function ArkaPlanIsleri() {
   const [l, setL] = useState<A[] | null>(null);
   useEffect(() => { void istek<A[]>('/arka-plan-isleri').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
-  return <><div className="bolum">Arka Plan İşleri</div>{l.length === 0 && <div className="ozet bos">İş kaydı bulunmamaktadır.</div>}
+  return <><div className="bolum">Arka Plan İşleri</div>{l.length === 0 && <Bos m="İş kaydı bulunmamaktadır." adim="Arka planda çalışan işler burada sonucuyla görünür." />}
     {l.slice(0, 30).map((x) => <div className={x.sonuc === 'Hata' ? 'hata' : 'ozet'} key={x.kimlik}>{x.tur} · {x.sonuc === 'Sürüyor' ? 'İşlem sürüyor' : x.sonuc} · {tarihSaat(x.baslangic)}{x.bitis ? ` → ${tarihSaat(x.bitis)}` : ''}{x.etkilenen_kayit !== null ? ` · ${x.etkilenen_kayit} kayıt` : ''}{x.baslatan ? ` · ${x.baslatan}` : ''}{x.hata ? <div>{x.hata}</div> : null}</div>)}</>;
 }
 
@@ -164,7 +165,7 @@ function Yedekler() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const is = (yol: string, g: object, t: (r: any) => string) => void istek(yol, g).then((r) => { setM(t(r)); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Yedekler</div>{m && <div className="not" role="status">{m}</div>}{v.yedekler.length === 0 && <div className="ozet bos">Yedek kaydı bulunmamaktadır.</div>}
+  return <><div className="bolum">Yedekler</div>{m && <div className="not" role="status">{m}</div>}{v.yedekler.length === 0 && <Bos m="Yedek kaydı bulunmamaktadır." adim="Otomatik yedek alındığında burada kaydı görünür." />}
     {v.yedekler.slice(0, 20).map((x) => { const sorun = x.durum === 'Başarısız' || x.durum === 'Eksik Set'; return <div className={sorun ? 'hata' : 'ozet'} key={x.kimlik}>{tarihSaat(x.baslangic)} · {x.tur} · {x.durum}{x.hata ? ` · ${x.hata}` : ''}{x.olay_no ? ` · Olay: ${x.olay_no}` : ''}
       {sorun && !x.olay_no && <> <button className="btn2 kucuk" onClick={() => is(`/yedek/${x.kimlik}/olay-bagla`, {}, (r) => `Olay kaydı açıldı: ${r.olayNo}`)}>Olay Kaydına Bağla</button></>}</div>; })}
     <div className="bolum">Geri Yükleme Testleri</div>
@@ -231,7 +232,7 @@ export function KvkkEkrani() {
     <SaglayiciMatrisi />
     <OlayKayitlari />
     {y.ihlal && <><div className="bolum">Veri İhlali Kayıtları</div>
-      {iv.length === 0 && <div className="ozet bos">Kayıt bulunmamaktadır.</div>}
+      {iv.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Veri ihlali şüphesi bildirildiğinde burada değerlendirmeye açılır." />}
       {iv.map((v) => <div className="soru" key={v.kimlik}><span><b className="koyu">{v.olay_no}</b> · {v.olay_turu} · {v.ozet} · {v.durum}{v.durum === 'Açık' && !v.kurul_bildirim_zamani && v.bildirim_karari !== 'Bildirim Gerekmez' ? <b className="hata"> ⚠ {kalan(v.ogrenme_zamani)}</b> : ''}</span>
         {v.durum === 'Açık' && y.hud && <div className="tam">
           {!v.ust_yonetim_bilgi_zamani && <button className="btn2 kucuk" onClick={() => is(`/veri-ihlali/${v.kimlik}/degerlendir`, {}, 'Üst yönetim bilgilendirildi.')}>Değerlendirmeyi Başlat</button>}
@@ -265,7 +266,7 @@ export function KvkkEkrani() {
       </div>)}
       <RizaKayitlari />
       <div className="bolum">İmha Listeleri</div>
-      {il.length === 0 && <div className="ozet bos">İmha listesi bulunmamaktadır; listeler Ocak ve Temmuz aylarında oluşur.</div>}
+      {il.length === 0 && <Bos m="İmha listesi bulunmamaktadır; listeler Ocak ve Temmuz aylarında oluşur." adim="İmha listeleri Ocak ve Temmuz aylarında kendiliğinden oluşur; başvuru üzerine imha için Başvuruyu Kaydet bölümünü kullanınız." />}
       {il.map((l) => <div className="soru" key={l.kimlik}><span><b className="koyu">{l.yil} {l.imha_donemi}</b> · {l.durum} · {l.kalemler.filter((x) => x.durum === 'Listede').length} kayıt</span><div className="tam">
         {l.kalemler.map((x) => <div key={x.kimlik}>{x.grup} · {x.ozet} · {x.durum}{x.durum === 'Listede' && l.durum !== 'Onayda' && l.durum !== 'Uygulandı' && <><input aria-label="Çıkarma Gerekçesi" value={sec(`c${x.kimlik}`)} onChange={(e) => yz(`c${x.kimlik}`, e.target.value)} /><button className="btn2 kucuk" disabled={!sec(`c${x.kimlik}`).trim()} onClick={() => is(`/imha-kalemi/${x.kimlik}/cikar`, { gerekce: sec(`c${x.kimlik}`) }, 'Listeden çıkarıldı.')}>Listeden Çıkar</button></>}</div>)}
         {y.uzman && l.durum === 'Hazırlanıyor' && <button className="btn2 kucuk" onClick={() => is(`/imha-listesi/${l.kimlik}/birime-gonder`, {}, 'Birim kontrolüne gönderildi.')}>Birim Kontrolüne Gönder</button>}

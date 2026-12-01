@@ -5,6 +5,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { beklemedeIsaretiKayitEkle } from './dosya_arayuz.js';
 
 /** Cilt III §5.5 ilk risk taraması. */
 export const RISKLER = ['Can Güvenliği ve Güvenli Erişim', 'Çevre Kirliliği veya Sızıntı', 'Batma, Devrilme, Yangın veya İkincil Hasar', 'Kanıtı Değiştirebilecek İşlem', 'Acil Müdahale İçin Görev, Yetki ve Koruyucu Donanım'];
@@ -55,7 +56,7 @@ export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
       await belgeUret(c, { tur: 'Ön Değerlendirme Raporu', nesne: r.kimlik, dosya: id });
       if (bekleme && !(await c.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND neden = $2 AND kaldirilma_zamani IS NULL`, [id, bekleme])).rowCount) {
         const durur = !(await c.query(`SELECT aciklama FROM deger_listesi WHERE liste_kodu = 'LST_BEKLEME_NEDENI' AND deger = $1`, [bekleme])).rows[0]?.aciklama?.includes('sayaç işler');
-        await c.query(`INSERT INTO beklemede_isareti (dosya_ref, kayit_turu, kayit_referansi, neden, sorumlu_ref, hedef_tarih, durum_mesaji, sayac_durur, olusturan_ref) VALUES ($1,'Ön Değerlendirme',$2,$3,$4,$5,$6,$7,$8)`, [id, r.kimlik, bekleme, bk.sorumlu, bk.hedefTarih, String(g.sonuc), durur, o.kullanici]);
+        await beklemedeIsaretiKayitEkle(c, { dosya_ref: id, kayit_turu: 'Ön Değerlendirme', kayit_referansi: r.kimlik, neden: bekleme, sorumlu_ref: bk.sorumlu, hedef_tarih: bk.hedefTarih, durum_mesaji: String(g.sonuc), sayac_durur: durur, olusturan_ref: o.kullanici }, []);
       }
       // YG-038: yeni sürüm kalite kontrolüne gider; önceki sürümün bekleyen kontrol görevi kapanır.
       await kartKapat(c, KONTROL_KARTI, id);

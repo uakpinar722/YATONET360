@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Bos } from './Bos';
 import { belgeYukle } from './Kalite';
 import { tarih } from './bicim';
 import { useEffect, useState } from 'react';
@@ -53,7 +54,7 @@ function DenetciAtama({ d, v }: { d: D; v: { atayabilir?: boolean; denetciler?: 
       <button className="btn2 kucuk" disabled={!f.denetci || !f.bitis || !f.amac.trim()} onClick={() => void istek(`/ic-denetim/${d.kimlik}/ata`, f).then(() => setM('Denetçi atandı; erişim açıldı.')).catch((e) => setM(e.message))}>Denetçi Ata</button></>}
     {d.denetci_ref === v.ben && <button className="btn2 kucuk" onClick={() => void istek<NonNullable<typeof iz>>(`/ic-denetim/${d.kimlik}/izler`).then(setIz).catch((e) => setM(e.message))}>İşlem İzlerini Gör</button>}
     {d.denetci_ref === v.ben && <DenetimKanit id={d.kimlik} />}
-    {iz && <div className="ozet">{iz.length === 0 ? <div className="not">Kayıt bulunmamaktadır.</div> : iz.map((x, n) => <div key={n}>{new Date(x.olay_zamani).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {x.eylem} · {x.sonuc}{x.aktor ? ` · ${x.aktor}` : ''}</div>)}</div>}</div>;
+    {iz && <div className="ozet">{iz.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: İç denetim örneklemi atandığında burada görünür.</div></div> : iz.map((x, n) => <div key={n}>{new Date(x.olay_zamani).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {x.eylem} · {x.sonuc}{x.aktor ? ` · ${x.aktor}` : ''}</div>)}</div>}</div>;
 }
 
 /** YG-1642, YG-1646: değişiklik bileti (DGS) açma, izleme ve öncesi/sonrası kanıtıyla kapatma. */
@@ -89,7 +90,7 @@ export function OzDenetim() {
   if (!v) return null;
   const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
   return <details><summary>Sistem Öz Denetimi · Havuz {v.havuz} senaryo{v.sabit.length ? ` · Sabit set ${v.sabit.length}` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
-    {v.calismalar.length === 0 && <div className="not">Öz denetim çalışması bulunmamaktadır.</div>}
+    {v.calismalar.length === 0 && <div className="not">Öz denetim çalışması bulunmamaktadır.<div className="ilk-adim">İlk adım: Öz denetimi Öz Denetimi Başlat ile başlatınız.</div></div>}
     {v.calismalar.map((c) => <div className="ozet" key={c.kimlik}><div><b>{c.calisma_no}</b> · {c.tur}{c.surum ? ` · ${c.surum}` : ''} · {zaman(c.baslangic)} · <span className={c.sonuc === 'Başarılı' ? 'rozet yesil' : c.sonuc === 'Sürüyor' ? 'rozet gri' : 'rozet kirmizi'}>{c.sonuc}</span>{c.aciklama ? ` · ${c.aciklama}` : ''}</div>
       {c.sonuclar.map((s) => <div key={s.senaryo_kodu} className="not">{s.basarili ? '✓' : '✗'} {s.senaryo_kodu} · {s.surec} · {s.ad} · Beklenen: {s.beklenen} · Gerçekleşen: {s.gerceklesen}{s.bulgu_no ? ` · Bulgu: ${s.bulgu_no}` : ''}</div>)}</div>)}
     <div className="bolum">Öz Denetim Başlat</div>
@@ -105,7 +106,7 @@ export function ErisimKapatma() {
   if (!l) return null;
   const tamam = (x: (typeof l)[number]) => x.hesap_durumu === 'Kapalı' && x.acik_oturum === 0 && x.aktif_cihaz === 0 && x.sistem_disi === 'Tamamlandı';
   return <details><summary>Erişim Kapatma{l.some((x) => !tamam(x)) ? ` · ${l.filter((x) => !tamam(x)).length} bekleyen` : ''}</summary>
-    {l.length === 0 ? <div className="ozet bos">Son 90 günde ayrılan personel bulunmamaktadır.</div> : <div className="tablo"><table className="kartli"><thead><tr><th>Personel</th><th>Son İş Günü</th><th>Hesap</th><th>Açık Oturum</th><th>Aktif Rol</th><th>Mobil Cihaz</th><th>Sistem Dışı Erişim</th></tr></thead>
+    {l.length === 0 ? <Bos m="Son 90 günde ayrılan personel bulunmamaktadır." adim="Personel ayrıldığında erişim kapatma kontrolü burada görünür." /> : <div className="tablo"><table className="kartli"><thead><tr><th>Personel</th><th>Son İş Günü</th><th>Hesap</th><th>Açık Oturum</th><th>Aktif Rol</th><th>Mobil Cihaz</th><th>Sistem Dışı Erişim</th></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Personel">{x.ad_soyad}{tamam(x) ? ' ✓' : ''}</td><td data-ad="Son İş Günü">{x.son_is_gunu.split('-').reverse().join('.')}</td><td data-ad="Hesap">{x.hesap_durumu}</td><td data-ad="Açık Oturum">{x.acik_oturum}</td><td data-ad="Aktif Rol">{x.aktif_rol}</td><td data-ad="Mobil Cihaz">{x.aktif_cihaz}</td><td data-ad="Sistem Dışı Erişim">{x.sistem_disi === 'Tamamlandı' ? 'Kapatıldı' : x.sistem_disi ? 'Hesap Kapanış Kontrolü bekliyor' : 'Son iş gününde açılır'}</td></tr>)}</tbody></table></div>}
   </details>;
 }

@@ -11,6 +11,8 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { SIMDI, acikRizaKayitGuncelle, esit } from './hesabim_arayuz.js';
+import { yatYetkilisiKaydiKayitGuncelle } from './kalan_arayuz.js';
 
 /** YG-1022: dosya veya iş emri üzerindeki başarılı işlemde cihaz konumu gönderildiyse işlem zamanıyla konum izi yazılır. */
 /** YG-490: 1.2.3 biçimindeki sürümleri karşılaştırır (a < b → negatif). */
@@ -50,7 +52,7 @@ export const konumTemizle = async (db: Db) => (await db.query(`DELETE FROM saha_
 /** YG-484: iletideki ret bağlantısı. */
 export const retImzasi = (anahtar: string, kisi: string, kanal: string) => createHmac('sha256', anahtar).update(`ret:${kisi}:${kanal}`).digest('hex').slice(0, 32);
 export const retBaglantisi = (web: string, anahtar: string, kisi: string, kanal: string) => `${web}/api/iletisim/ret?k=${encodeURIComponent(kisi)}&m=${encodeURIComponent(kanal)}&i=${retImzasi(anahtar, kisi, kanal)}`;
-const pazarlamaGeriAl = (db: Db, kisi: string, kanal: string, nereden: string) => db.query(`UPDATE acik_riza SET durum = 'Geri Alındı', geri_alma_zamani = now(), geri_alma_kanali = $3, gonderim_engeli = true WHERE ilgili_kisi_ref = $1 AND kanal = $2 AND durum = 'Verildi'`, [kisi, kanal, nereden]);
+const pazarlamaGeriAl = (db: Db, kisi: string, kanal: string, nereden: string) => acikRizaKayitGuncelle(db, { ilgili_kisi_ref: esit(kisi), kanal: esit(kanal), durum: 'Verildi' }, { durum: 'Geri Alındı', geri_alma_zamani: SIMDI, geri_alma_kanali: nereden, gonderim_engeli: true });
 
 // YG-1561: yat sahibi adına işlem yapan kullanıcı belgesini kendi kaydına yükler.
 belgeBagiKaydet('Yat Yetkilisi', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return k === id ? 'tamam' : 'yetkisiz'; });
@@ -218,7 +220,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   s.post('/yetkilerim/belge', oturumlu, async (i, y) => {
     const o = i.oturum!; const belge = ((i.body ?? {}) as { belge?: string }).belge;
     if (!belge || !UUID.test(belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Yat Yetkilisi' AND bag_kimligi = $2`, [belge, o.kullanici])).rowCount) return y.code(400).send({ hata: 'Yetki belgesini yüklemenizi rica ederiz.' });
-    const r = await b.db.query(`UPDATE yat_yetkilisi_kaydi SET belge_ref = $2, belge_durumu = 'Kontrolde' WHERE kullanici_ref = $1 RETURNING sahip_ad`, [o.kullanici, belge]);
+    const r = await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(o.kullanici) }, { belge_ref: belge, belge_durumu: 'Kontrolde' }, ['sahip_ad']);
     if (!r.rowCount) return yok(y);
     await kartAc(b.db, { tur: 'Yetki Belgesi Kontrolü', kategori: 'islem', baslik: `Yetki Belgesi Kontrolü · ${r.rows[0].sahip_ad}`, sahipRol: await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'), nesneTuru: 'Yat Yetkilisi', nesneKimligi: o.kullanici });
     return { durum: 'Kontrolde' };
@@ -227,7 +229,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { islemler?: string[]; limit?: number; bitis?: string; odeme?: boolean; bilgi?: boolean };
     if (!(await rolSahipleri(b.db, await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Kontrolü Müşteri ve Paydaş İlişkileri Müdürü yapar.' });
     if (!g.islemler?.length || !g.bitis || g.limit === undefined || !(Number(g.limit) >= 0) || !g.islemler.every((x) => /^ONY-\d{2}$/.test(x))) return y.code(400).send({ hata: 'Belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihini girmenizi rica ederiz; yetki yalnız belgede yazılı kapsamla tanımlanır.' }); // YG-1072
-    const r = await b.db.query(`UPDATE yat_yetkilisi_kaydi SET belge_durumu = 'Geçerli', islem_turleri = $2, ust_limit_eur = $3, bitis_tarihi = $4, odeme_yetkisi = $5, bilgi_paylasim_izni = $6, dogrulayan_ref = $7 WHERE kullanici_ref = $1 AND belge_durumu = 'Kontrolde'`, [id, g.islemler, g.limit ?? null, g.bitis, Boolean(g.odeme), Boolean(g.bilgi), o.kullanici]);
+    const r = await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(id), belge_durumu: 'Kontrolde' }, { belge_durumu: 'Geçerli', islem_turleri: g.islemler, ust_limit_eur: g.limit ?? null, bitis_tarihi: g.bitis, odeme_yetkisi: Boolean(g.odeme), bilgi_paylasim_izni: Boolean(g.bilgi), dogrulayan_ref: o.kullanici });
     if (!r.rowCount) return y.code(409).send({ hata: 'Kontrol bekleyen belge bulunmamaktadır.' });
     await kartKapat(b.db, 'Yetki Belgesi Kontrolü', id);
     await bildir(b.db, { olay: `yetki-belgesi:${id}:${Date.now()}`, kullanicilar: [id], baslik: 'Yetki Belgeniz Kaydedildi', ozet: 'Yetkilerinizi Yetkilerim sayfasından görebilirsiniz.' });

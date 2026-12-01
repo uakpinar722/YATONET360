@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { esit, personelKartiKayitGuncelle } from './ik_arayuz.js';
+import { duyuruEkleOzelGun } from './iletisim_arayuz.js';
 
 const DOGUM = 'Özel gün – Doğum günü paylaşımı'; const ISE_GIRIS = 'Özel gün – İşe giriş yıl dönümü paylaşımı';
 const rizaVar = `EXISTS (SELECT 1 FROM acik_riza r WHERE r.ilgili_kisi_ref = h.kimlik AND r.riza_turu = $1 AND r.geri_alma_zamani IS NULL)`;
@@ -33,7 +35,7 @@ export function ozelGunYollari(s: FastifyInstance, b: Baglam) {
     if ((g.aciklama ?? '').length > 500) return y.code(400).send({ hata: 'Açıklama en çok 500 karakter olabilir.' });
     if ((await b.db.query(`SELECT 1 FROM duyuru WHERE yayimlayan_ref = $1 AND baslik LIKE $2 AND yayim_zamani > now() - interval '1 day'`, [o.kullanici, `%${TUR[g.tur!]}`])).rowCount) return y.code(409).send({ hata: 'Bu haber için duyurunuz yayımlanmıştır.' });
     const ad = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0].ad_soyad;
-    const r = (await b.db.query(`INSERT INTO duyuru (baslik, govde, zorunlu, kapsam, yayimlayan_ref, bitis_zamani, durum) VALUES ($1,$2,false,'LGM',$3, now() + interval '7 days','Yayında') RETURNING kimlik`, [`${ad} · ${TUR[g.tur!]}`, g.aciklama?.trim() || null, o.kullanici])).rows[0];
+    const r = (await duyuruEkleOzelGun(b.db, [`${ad} · ${TUR[g.tur!]}`, g.aciklama?.trim() || null, o.kullanici])).rows[0];
     return { kimlik: r.kimlik };
   });
   // Doğum günü yalnız gün ve ay olarak, yalnız rıza veren personelin kendisince girilir.
@@ -42,7 +44,7 @@ export function ozelGunYollari(s: FastifyInstance, b: Baglam) {
     const g = String(((i.body ?? {}) as { gun?: string }).gun ?? '');
     if (g && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(g)) return y.code(400).send({ hata: 'Gün ve ayı seçiniz.' });
     if (g && !(await b.db.query(`SELECT 1 FROM acik_riza WHERE ilgili_kisi_ref = $1 AND riza_turu = $2 AND geri_alma_zamani IS NULL`, [o.kullanici, DOGUM])).rowCount) return y.code(409).send({ hata: 'Doğum günü paylaşımı için izniniz bulunmamaktadır; Profilim sayfasından izin verebilirsiniz.' });
-    const r = await b.db.query(`UPDATE personel_karti SET dogum_gunu = $2 WHERE kullanici_ref = $1`, [o.kullanici, g || null]);
+    const r = await personelKartiKayitGuncelle(b.db, { kullanici_ref: esit(o.kullanici) }, { dogum_gunu: g || null });
     return r.rowCount ? { tamam: true } : yok(y);
   });
 }

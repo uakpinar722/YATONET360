@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { esit, kartelaKalemiKayitGuncelle, koru } from './teklif_arayuz.js';
 
 /**
  * YG-860: işçilik normu (birim başına saat) ve fire oranı kartela ana verisinde, taslak sürümde tutulur; yalnız kartela yetkilisi ve maliyet görebilen
@@ -23,7 +24,7 @@ export function kartelaNormYollari(s: FastifyInstance, b: Baglam) {
     const sur = await taslak(); if (!sur) return y.code(409).send({ hata: 'Önce taslak sürüm açınız.' });
     const norm = g.norm === null || g.norm === undefined ? null : Number(g.norm); const fire = g.fire === null || g.fire === undefined ? null : Number(g.fire);
     if (!g.kod || (norm !== null && !(norm > 0)) || (fire !== null && !(fire >= 0 && fire < 100)) || (norm === null && fire === null) || !g.kaynak?.trim()) return y.code(400).send({ hata: 'Pozitif işçilik normu veya 0–100 arası fire oranı ile kaynak giriniz.' });
-    const r = await b.db.query(`UPDATE kartela_kalemi SET iscilik_normu_saat = coalesce($3, iscilik_normu_saat), fire_orani = coalesce($4, fire_orani), norm_kaynagi = $5 WHERE kod = $1 AND surum = $2 RETURNING kod`, [g.kod, sur, norm, fire, g.kaynak.trim()]);
+    const r = await kartelaKalemiKayitGuncelle(b.db, { kod: esit(g.kod), surum: esit(sur) }, { iscilik_normu_saat: koru(norm), fire_orani: koru(fire), norm_kaynagi: g.kaynak.trim() }, ['kod']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Kalem taslak sürümde bulunamadı.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kartela Normu', nesneTuru: 'Kartela', nesneKimligi: `${g.kod}@${sur}`, yeni: { norm, fire, kaynak: g.kaynak.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

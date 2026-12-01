@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { AcilSonucListesi } from './AcilSonuc';
 import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
 import { ErisimSeviyesi, GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
@@ -149,6 +150,7 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, firmalar
       {['Sahil Güvenlik', 'Liman Başkanlığı', 'İl Çevre Müdürlüğü'].includes(te.tur) && <ResmiBildirimSuresi muhatap={te.tur} />}
       <label htmlFor="de-to">Temas Özeti</label><input required id="de-to" value={te.ozet} onChange={(e) => setTe({ ...te, ozet: e.target.value })} />
       <button className="btn2 kucuk" disabled={!te.ozet.trim()} onClick={() => void yap(() => istek(`/acil/${id}/temas`, te), 'Temas kaydedildi.')}>Temas Kaydet</button>
+      <AcilSonucListesi dosya={id} />{/* YG-274 */}
       <div className="bolum">Acil Tedbiri Kapat</div>
       <div className="not">Onay beklenmeden yapılan acil müdahalenin kapanış kaydıdır; normal akışa dönüş zamanı kayda geçer.</div>
       <label htmlFor="ak-s">Yapılan İşlem ve Sonuç</label><input required id="ak-s" value={ak.sonuc} onChange={(e) => setAk({ ...ak, sonuc: e.target.value })} />
@@ -378,7 +380,7 @@ export function MutabakatRaporlari() {
   if (!l) return null;
   return (
     <Blok baslik="Sigorta Mutabakat Raporları"><Mesaj />
-      {l.length === 0 && <div className="not">Rapor bulunmamaktadır.</div>}
+      {l.length === 0 && <div className="not">Rapor bulunmamaktadır.<div className="ilk-adim">İlk adım: Aylık mutabakat raporu ay sonunda hazırlanınca burada görünür.</div></div>}
       {l.map((r) => <div className="soru" key={r.kimlik}><span><b className="koyu">{r.sigortaci_adi}</b> · {r.donem} · {r.durum}{r.itiraz_son ? ` · İtiraz Son: ${gun(r.itiraz_son)}` : ''}</span>
         <div className="tam">
           {r.satirlar.map((s) => <div key={s.kimlik}>{s.dosya_no} · {s.fatura_no} · Açık: {s.acik_bakiye} EUR{s.itiraz_edildi ? ' · İtiraz' : ''}{s.mutabik ? ' · Mutabık' : ''}{r.durum === 'Gönderildi' && !s.itiraz_edildi && <><label htmlFor={`mu-${s.kimlik}`}>İtiraz Notu</label><input required id={`mu-${s.kimlik}`} value={not[s.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [s.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!not[s.kimlik]?.trim()} onClick={() => void yap(() => istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: not[s.kimlik] }), 'İtiraz kaydedildi.')}>İtirazı Kaydet</button></>}</div>)}
@@ -409,7 +411,7 @@ export function YasalAyipRaporu() {
   const [v, setV] = useState<{ ayip: { kayit_no: string; dosya_no: string; statu: string; karar: string | null; tarih: string }[]; rucu: { dosya_no: string; ticari_unvan: string; tur: string; tutar_eur: string; kalan_eur: string; statu: string; tarih: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/rapor/yasal-ayip').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
-  return <><div className="bolum">Yasal Ayıp ve Rücu Kayıtları</div><div className="dugmeler"><a href="/api/rapor/yasal-ayip.csv">Dışa Aktar (CSV)</a></div><div className="ozet">{v.ayip.length === 0 && v.rucu.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}{v.ayip.map((a) => <div key={a.kayit_no}>{a.dosya_no} · {a.kayit_no} · {a.statu}{a.karar ? ` · ${a.karar}` : ''} · {a.tarih}</div>)}{v.rucu.map((r, n) => <div key={n}>{r.dosya_no} · {r.ticari_unvan} · {r.tur} · {eurB(r.tutar_eur)} · Kalan: {eurB(r.kalan_eur)} · {r.statu}</div>)}</div>
+  return <><div className="bolum">Yasal Ayıp ve Rücu Kayıtları</div><div className="dugmeler"><a href="/api/rapor/yasal-ayip.csv">Dışa Aktar (CSV)</a></div><div className="ozet">{v.ayip.length === 0 && v.rucu.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Yasal ayıp veya rücu kaydı açıldığında burada izlenir.</div></div>}{v.ayip.map((a) => <div key={a.kayit_no}>{a.dosya_no} · {a.kayit_no} · {a.statu}{a.karar ? ` · ${a.karar}` : ''} · {a.tarih}</div>)}{v.rucu.map((r, n) => <div key={n}>{r.dosya_no} · {r.ticari_unvan} · {r.tur} · {eurB(r.tutar_eur)} · Kalan: {eurB(r.kalan_eur)} · {r.statu}</div>)}</div>
     <RaporAltbilgisi donem="Tüm kayıtlar" suzgec="Yok" veri={v} /></>;
 }
 
@@ -421,7 +423,7 @@ export function SaglayiciMatrisi() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const A = (k: keyof typeof bos, et: string) => <><label htmlFor={`sm-${k}`}>{et}</label><input id={`sm-${k}`} value={String(f[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  return <><div className="bolum">Sağlayıcı ve Sözleşme Matrisi</div>{m && <div className="not" role="status">{m}</div>}<div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}{l.map((x) => <div key={x.kimlik}>{x.baglanti} · {x.saglayici} · {x.veri_yeri}{x.ulke ? ` (${x.ulke})` : ''} · KVKK sözleşmesi: {x.kvkk_sozlesmesi ? 'Var' : '⚠ Yok'}{x.m9_dayanak ? ` · m.9: ${x.m9_dayanak}` : ''}{x.yedek_saglayici ? ` · Yedek: ${x.yedek_saglayici}` : ''}</div>)}</div>
+  return <><div className="bolum">Sağlayıcı ve Sözleşme Matrisi</div>{m && <div className="not" role="status">{m}</div>}<div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sağlayıcıyı Matrise Ekle ile tanımlayınız.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.baglanti} · {x.saglayici} · {x.veri_yeri}{x.ulke ? ` (${x.ulke})` : ''} · KVKK sözleşmesi: {x.kvkk_sozlesmesi ? 'Var' : '⚠ Yok'}{x.m9_dayanak ? ` · m.9: ${x.m9_dayanak}` : ''}{x.yedek_saglayici ? ` · Yedek: ${x.yedek_saglayici}` : ''}</div>)}</div>
     <div className="ozet">{A('baglanti', 'Bağlantı (ör. SMS, WhatsApp, E-posta)')}{A('saglayici', 'Sağlayıcı')}<label htmlFor="sm-v">Veri Yeri</label><select id="sm-v" value={f.veriYeri} onChange={(e) => setF({ ...f, veriYeri: e.target.value })}><option>Türkiye</option><option>Yurt Dışı</option></select>{f.veriYeri === 'Yurt Dışı' && <>{A('ulke', 'Ülke')}{A('m9', 'KVKK m.9 Dayanağı')}{A('maskeleme', 'Maskeleme Kuralı')}{A('kurulBildirim', 'Kurula Bildirim Tarihi (YYYY-AA-GG)')}</>}{A('erisim', 'Erişim Yöntemi')}{A('ucret', 'Ücret')}{A('seviye', 'Hizmet Seviyesi')}{A('yedek', 'Yedek Sağlayıcı')}<label className="kutu"><input type="checkbox" checked={f.kvkk} onChange={(e) => setF({ ...f, kvkk: e.target.checked })} /><span>KVKK Veri İşleyen Sözleşmesi İmzalandı</span></label>
       <button className="btn2" onClick={() => void istek('/saglayici-matrisi', { ...f, kurulBildirim: f.kurulBildirim || undefined }).then(() => { setF(bos); setM('Kayıt eklendi.'); return yk(); }).catch((e) => setM(e.message))}>Matrise Ekle</button></div></>;
 }
@@ -533,7 +535,7 @@ function DisTalepler({ id }: { id: string }) {
   useEffect(() => { void yk(); }, [id]);
   const teyit = (k: string, sonuc: string) => void istek(`/dis-talep/${k}/teyit`, { ...ty, sonuc }).then(() => { setM('Teyit kaydedildi.'); setTy({ telefon: '', not: '' }); return yk(); }).catch((e) => setM(e.message));
   return <><div className="bolum">Dışarıdan Gelen Değişiklik Talepleri</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}{l.map((x) => <div key={x.kimlik}>{x.tur} · {x.gelis_kanali} · {x.gonderen} · {x.ozet} · {x.durum}{x.guvenlik_uyarisi ? ` · ${x.guvenlik_uyarisi}` : ''}
+    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Dışarıdan gelen değişiklik talebini Talebi Kaydet ile kaydediniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.tur} · {x.gelis_kanali} · {x.gonderen} · {x.ozet} · {x.durum}{x.guvenlik_uyarisi ? ` · ${x.guvenlik_uyarisi}` : ''}
       {x.durum === 'Teyit Bekliyor' && <><button className="btn2 kucuk" disabled={!ty.telefon.trim() || !ty.not.trim()} onClick={() => teyit(x.kimlik, 'Teyit Edildi')}>Teyit Edildi</button><button className="btn2 kucuk" disabled={!ty.telefon.trim() || !ty.not.trim()} onClick={() => teyit(x.kimlik, 'Teyit Edilmedi')}>Teyit Edilmedi</button></>}</div>)}</div>
     {l.some((x) => x.durum === 'Teyit Bekliyor') && <><label htmlFor="dt-tel">Aranan Kayıtlı Numara</label><input required id="dt-tel" value={ty.telefon} onChange={(e) => setTy({ ...ty, telefon: e.target.value })} /><label htmlFor="dt-not">Görüşme Notu</label><input required id="dt-not" value={ty.not} onChange={(e) => setTy({ ...ty, not: e.target.value })} /></>}
     <label htmlFor="dt-t">Talep Türü</label><select id="dt-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Banka', 'Fiyat', 'Kapsam', 'Teslim'].map((x) => <option key={x}>{x}</option>)}</select>
@@ -581,7 +583,7 @@ export function FirmaKapsamaRaporu() {
   if (!l) return null;
   return <><div className="bolum">{aday ? 'Aday Firma Kapsama Raporu' : 'Firma Kapsama Raporu'}</div>
     <label className="kutu"><input type="checkbox" checked={aday} onChange={(e) => setAday(e.target.checked)} /><span>Aday firmalar</span></label>
-    {l.length === 0 ? <div className="ozet"><div className="not">Kayıt bulunmamaktadır.</div></div> : <KapsamaTablosu l={l} />}
+    {l.length === 0 ? <div className="ozet"><div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Excel dosyasını yükleyerek toplu güncellemeyi başlatınız.</div></div></div> : <KapsamaTablosu l={l} />}
     <div className="not">Kırmızı: firma yok · Sarı: tek firma · Yeşil: iki ve üzeri firma</div>
     <RaporAltbilgisi donem="Güncel" suzgec={aday ? 'Aday firmalar' : 'Kayıtlı firmalar'} veri={l} />
     {!aday && <AgGelistirme l={l} />}</>;
@@ -621,7 +623,7 @@ export function YurtDisiFirmaTalebi() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   return <><div className="bolum">Yurt Dışı Yerel Firma Talepleri</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}{l.map((x) => <div key={x.kimlik}>{x.ulke} / {x.sehir} · {x.ana_brans} · Firma Yönetimi: {x.fym_karari ?? 'Bekliyor'} · Hukuk: {x.hud_karari ?? 'Bekliyor'} · {x.durum}</div>)}</div>
+    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Yurt dışında yerel firma gerektiğinde Talep Aç ile talep açınız.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.ulke} / {x.sehir} · {x.ana_brans} · Firma Yönetimi: {x.fym_karari ?? 'Bekliyor'} · Hukuk: {x.hud_karari ?? 'Bekliyor'} · {x.durum}</div>)}</div>
     <label htmlFor="yd-u">Ülke</label><input id="yd-u" value={f.ulke} onChange={(e) => setF({ ...f, ulke: e.target.value })} />
     <label htmlFor="yd-s">Şehir</label><input id="yd-s" value={f.sehir} onChange={(e) => setF({ ...f, sehir: e.target.value })} />
     <label htmlFor="yd-b">Branş</label><input id="yd-b" value={f.brans} onChange={(e) => setF({ ...f, brans: e.target.value })} />
@@ -636,7 +638,7 @@ export function KurumBelgeleri() {
   const yk = () => istek<NonNullable<typeof l>>('/kurum-belgesi').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
-  return <><div className="bolum">Kurumsal Belgeler</div>{m && <div className="not" role="status">{m}</div>}<div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}{l.map((x) => <div key={x.kimlik}>{x.tur} · {x.ad}{x.karsi_taraf ? ` · ${x.karsi_taraf}` : ''} · Bitiş: {x.bitis.split('-').reverse().join('.')} · {x.durum}</div>)}</div>
+  return <><div className="bolum">Kurumsal Belgeler</div>{m && <div className="not" role="status">{m}</div>}<div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Kurumsal belgeyi Belge Kaydet ile ekleyiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.tur} · {x.ad}{x.karsi_taraf ? ` · ${x.karsi_taraf}` : ''} · Bitiş: {x.bitis.split('-').reverse().join('.')} · {x.durum}</div>)}</div>
     <label htmlFor="kb-t">Belge Türü</label><select id="kb-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option value="">Seçiniz</option>{T.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="kb-a">Belge Adı / No</label><input id="kb-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
     <label htmlFor="kb-k">Karşı Taraf (Sigorta Şirketi, Broker, Acente)</label><input id="kb-k" value={f.karsiTaraf} onChange={(e) => setF({ ...f, karsiTaraf: e.target.value })} />
@@ -656,7 +658,7 @@ export function OlayKayitlari() {
   const al = (id: string) => f[id] ?? { hizmet: '', kullanici: '', surec: '', veri: '', kisiselVeri: false, kapanis: '', belirti: '', isSonucu: '', onem: '', adimTur: 'Müdahale', adim: '', kanit: '', ana: '' };
   const yaz = (id: string, k: string, v: string | boolean) => setF({ ...f, [id]: { ...al(id), [k]: v } });
   const is = (yol: string, g: object, t: string) => void istek(yol, g).then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Kesinti ve Olay Kayıtları</div>{m && <div className="not" role="status">{m}</div>}{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.</div>}
+  return <><div className="bolum">Kesinti ve Olay Kayıtları</div>{m && <div className="not" role="status">{m}</div>}{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sistem kesintisi veya olay kaydedildiğinde burada görünür.</div></div>}
     {l.map((x) => { const v = al(x.kimlik); return <div className="ozet" key={x.kimlik}>
       <div><b>{x.olay_turu}</b> · {x.ozet} · {x.durum} · Sürüm {x.surum}{x.onem ? ` · Önem: ${x.onem}` : ''}{x.ihlal_bagli ? ' · Veri ihlali kaydı bağlı' : ''}{x.ana_olay_ref ? ' · Ana olaya bağlı' : ''}{x.bagli_sayisi ? ` · ${x.bagli_sayisi} bağlı kayıt` : ''}</div>
       <OlayCizelgesi olay={x.kimlik} />

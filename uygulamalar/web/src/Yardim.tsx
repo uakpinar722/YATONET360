@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
 
 type Icerik = { kimlik: string; tur: string; baslik: string; metin: string | null; dil: string; hedef: string; sira: number; durum: string; dosya: { uzanti: string; surum: number } | null };
@@ -33,7 +34,7 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
     {grup('Video', videoBasligi)}
     {!yalnizVideo && grup('Sıkça Sorulan Soru', 'Sıkça Sorulan Sorular')}
     {!yalnizVideo && grup('Kılavuz', 'Kılavuzlar')}
-    {!yalnizVideo && v.icerik.length === 0 && <div className="ozet bos">{q ? 'Aramanıza uyan içerik bulunamadı.' : 'Henüz yardım içeriği eklenmemiştir.'}</div>}
+    {!yalnizVideo && v.icerik.length === 0 && <Bos m={q ? 'Aramanıza uyan içerik bulunamadı.' : 'Henüz yardım içeriği eklenmemiştir.'} adim={q ? 'Aramayı farklı bir sözcükle yeniden deneyiniz.' : 'Yardım içerikleri yayımlandığında burada konu başlıklarıyla görünür.'} />}
     {!yalnizVideo && v.yonetici && <details><summary>Yardım İçeriği Ekle</summary>
       <label htmlFor="yd-t">İçerik Türü</label><select id="yd-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{(v.yonetici === 'Tam' ? ['Video', 'Sıkça Sorulan Soru', 'Kılavuz'] : ['Sıkça Sorulan Soru']).map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="yd-b">{f.tur === 'Sıkça Sorulan Soru' ? 'Soru' : 'Başlık'}</label><input id="yd-b" value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} />

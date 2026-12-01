@@ -5,6 +5,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { kullaniciIzinleri } from './yetki.js';
 import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID } from './yat.js';
+import { uygunsuzlukGuncelleDirektorSorumluBirim } from './kalite_arayuz.js';
 
 type Rol = { rol_adi: string; kademe: string; birim: string };
 const TEDARIK = ['Tedarik Sorumlusu', 'Tedarik Yöneticisi', 'Tedarik Müdür Yardımcısı', 'Tedarik Yönetimi Müdürü'];
@@ -76,8 +77,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { birim?: string; hedef?: string; not?: string };
     if (!/^[0-9a-f-]{36}$/i.test(id) || !(await roller(b.db, o.kullanici)).some((r) => r.rol_adi === 'Risk ve Kalite Direktörü')) return yok(y);
     if (!g.birim?.trim() || !g.hedef || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef)) return y.code(400).send({ hata: 'Sorumlu birimi ve hedef tarihi giriniz.' });
-    const u = (await b.db.query(`UPDATE uygunsuzluk SET direktor_sorumlu_birim = $2, direktor_hedef_tarihi = $3, direktor_karar_notu = $4, direktor_karar_ref = $5, direktor_karar_zamani = now(), hedef_zamani = ($3::date + time '18:00') AT TIME ZONE 'Europe/Istanbul'
-      WHERE kimlik = $1 AND (sinif = 'Kritik' OR emniyet_isareti) AND statu NOT IN ('Kapalı', 'Geçersiz') RETURNING uygunsuzluk_no, dosya_ref`, [id, g.birim.trim(), g.hedef, g.not?.trim() || null, o.kullanici])).rows[0];
+    const u = (await uygunsuzlukGuncelleDirektorSorumluBirim(b.db, [id, g.birim.trim(), g.hedef, g.not?.trim() || null, o.kullanici])).rows[0];
     if (!u) return y.code(409).send({ hata: 'Karar yalnız açık Kritik veya emniyet işaretli uygunsuzlukta kaydedilir.' });
     const { bildir } = await import('./bildirim.js'); const { rolSahipleri } = await import('./makam.js');
     const km = (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = ANY($1::text[])`, [['Kalite Müdürü', 'Teknik Müdür']])).rows.map((r) => r.kimlik as string);

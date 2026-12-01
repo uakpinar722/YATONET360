@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
+import { esit, toplantiKararKayitEkle, toplantiKararKayitGuncelle, toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -90,7 +91,7 @@ export async function kapsamKararlariniAktar(db: Db, toplanti: string): Promise<
   let n = 0;
   for (const k of (await db.query(`SELECT kimlik, metin, sorumlu_ref, hedef_tarih::text h, aktarim_hedefi FROM toplanti_karar WHERE toplanti_ref = $1 AND aktarim_hedefi IN ('Teknik Rapor', 'Metraj') AND is_karti_ref IS NULL ORDER BY zaman`, [toplanti])).rows) {
     const kart = await kartAc(db, { tur: 'Kapsam Toplantısı Kararı', kategori: 'gorev', baslik: `${t.dosya_no} · ${k.aktarim_hedefi} Kararı`, ozet: String(k.metin).slice(0, 400), sahipKullanici: k.sorumlu_ref, sonZaman: new Date(`${k.h}T20:59:59Z`), nesneTuru: 'toplanti', nesneKimligi: toplanti });
-    await db.query(`UPDATE toplanti_karar SET is_karti_ref = $2 WHERE kimlik = $1`, [k.kimlik, kart]); n++;
+    await toplantiKararKayitGuncelle(db, { kimlik: esit(k.kimlik) }, { is_karti_ref: kart }); n++;
   }
   const tum = (await db.query(`SELECT aktarim_hedefi, metin FROM toplanti_karar WHERE toplanti_ref = $1 ORDER BY zaman`, [toplanti])).rows;
   if (tum.length && await birKez(db, 'kapsam_toplantisi_bilgi', toplanti)) {
@@ -139,10 +140,9 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const t = (await c.query(`INSERT INTO toplanti (tpl_kod, konu, gundem, baslangic, sure_dk, oncelik, duzenleyen_ref, baskan_ref, gorusme_baglantisi, dosya_ref, kontrol_listesi) VALUES ('TPL-06',$1,$2,$3,$4,'Normal',$5,$5,$6,$7,$8) RETURNING kimlik`,
-        [`${d.dosya_no} · Kapsam Hazırlık`, gundem, bas, SURE_DK, o.kullanici, g.baglanti?.trim() || null, id, JSON.stringify(kl)])).rows[0].kimlik as string;
-      for (const k of katilimcilar) await c.query(`INSERT INTO toplanti_katilimci (toplanti_ref, kullanici_ref, katilim) VALUES ($1,$2,'Zorunlu') ON CONFLICT DO NOTHING`, [t, k.kullanici]);
-      if (!katilimcilar.some((k) => k.kullanici === o.kullanici)) await c.query(`INSERT INTO toplanti_katilimci (toplanti_ref, kullanici_ref, katilim) VALUES ($1,$2,'Zorunlu') ON CONFLICT DO NOTHING`, [t, o.kullanici]);
+      const t = (await toplantiKayitEkle(c, { tpl_kod: 'TPL-06', konu: `${d.dosya_no} · Kapsam Hazırlık`, gundem: gundem, baslangic: bas, sure_dk: SURE_DK, oncelik: 'Normal', duzenleyen_ref: o.kullanici, baskan_ref: o.kullanici, gorusme_baglantisi: g.baglanti?.trim() || null, dosya_ref: id, kontrol_listesi: JSON.stringify(kl) }, ['kimlik'])).rows[0].kimlik as string;
+      for (const k of katilimcilar) await toplantiKatilimciKayitEkle(c, { toplanti_ref: t, kullanici_ref: k.kullanici, katilim: 'Zorunlu' }, [], { catismadaGec: true });
+      if (!katilimcilar.some((k) => k.kullanici === o.kullanici)) await toplantiKatilimciKayitEkle(c, { toplanti_ref: t, kullanici_ref: o.kullanici, katilim: 'Zorunlu' }, [], { catismadaGec: true });
       const saat = bas.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
       const digerleri = katilimcilar.filter((k) => k.kullanici !== o.kullanici);
       if (digerleri.length) await bildir(c, { olay: `tpl-davet:${t}`, kullanicilar: digerleri.map((k) => k.kullanici), baslik: `Toplantı Daveti: ${d.dosya_no} · Kapsam Hazırlık`, ozet: `TPL-06 · ${saat}${g.baglanti?.trim() ? ' · görüntülü bağlantı davette' : ''}`, eposta: true });
@@ -164,7 +164,7 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     if (g.aktarim === 'Teknik Rapor' || g.aktarim === 'Metraj') sorumlu = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol = ANY($2) ORDER BY rol DESC LIMIT 1`, [t.dosya_ref, TU_ROLLER])).rows[0]?.kullanici_ref ?? null;
     if (g.aktarim === 'Fiyat Teklifi') sorumlu = t.ticari_sorumlu_ref ?? (await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)')))[0] ?? null;
     if (!sorumlu) return y.code(409).send({ hata: g.aktarim === 'Fiyat Teklifi' ? 'Dosyada Ticari Sorumlu yoktur.' : 'Dosyada Teknik Uzman yoktur.' });
-    const k = (await b.db.query(`INSERT INTO toplanti_karar (toplanti_ref, metin, sorumlu_ref, hedef_tarih, yazan_ref, dosya_ref, aktarim_hedefi) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [id, g.metin.trim(), sorumlu, g.hedef, o.kullanici, t.dosya_ref, g.aktarim])).rows[0].kimlik as string;
+    const k = (await toplantiKararKayitEkle(b.db, { toplanti_ref: id, metin: g.metin.trim(), sorumlu_ref: sorumlu, hedef_tarih: g.hedef, yazan_ref: o.kullanici, dosya_ref: t.dosya_ref, aktarim_hedefi: g.aktarim }, ['kimlik'])).rows[0].kimlik as string;
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplantı Kararı Yazıldı', nesneTuru: 'toplanti', nesneKimligi: id, yeni: { aktarim: g.aktarim }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: k };
   });

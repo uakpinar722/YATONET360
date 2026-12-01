@@ -33,7 +33,7 @@ export function yetkiMatrisiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/yetki-matrisi', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [...HAZIRLAR, BTD]))) return yok(y);
     const rol = String(((i.query ?? {}) as { rol?: string }).rol ?? '').trim();
-    const izinler = (await b.db.query(`SELECT DISTINCT izin FROM rol_izni UNION SELECT izin FROM rol_izni_kaldirilan ORDER BY 1`)).rows.map((x) => x.izin as string);
+    const izinler = (await b.db.query(`SELECT izin FROM izin_tanimi ORDER BY 1`)).rows.map((x) => x.izin as string); // YG-991: yalnız hak türü tanımlı izin
     const roller = (await b.db.query(`SELECT rol_adi FROM rol WHERE katalog_rolu ORDER BY rol_adi`)).rows.map((x) => x.rol_adi as string);
     const rolIzinleri = rol ? (await b.db.query(`SELECT z.izin FROM rol_izni z JOIN rol r ON r.kimlik = z.rol_ref WHERE r.rol_adi = $1 ORDER BY 1`, [rol])).rows.map((x) => x.izin as string) : [];
     const talepler = (await b.db.query(`SELECT t.kimlik, r.rol_adi, t.izin, t.islem, t.risk, t.gerekce, t.durum, t.olusturma_zamani, h.ad_soyad hazirlayan FROM yetki_matrisi_talebi t JOIN rol r ON r.kimlik = t.rol_ref JOIN kullanici_hesabi h ON h.kimlik = t.hazirlayan_ref ORDER BY t.olusturma_zamani DESC LIMIT 50`)).rows;

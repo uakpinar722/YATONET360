@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
 
 const saat = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -27,14 +28,14 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
     <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>
     {m && <div className="not" role="status">{m}</div>}
     <div className="bolum">Yanıt Bekleyen Davetler</div>
-    {!v.davetler?.length && <div className="ozet bos">Yanıt bekleyen davet bulunmamaktadır.</div>}
+    {!v.davetler?.length && <Bos m="Yanıt bekleyen davet bulunmamaktadır." adim="Sigorta şirketi sizi bir dosyaya görevlendirdiğinde davet burada görünür." />}
     {v.davetler?.map((x) => <div className="ozet" key={x.kimlik}><b>{x.nokta_turu} Noktası Daveti · {saat(x.planlanan_zaman)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no} · İş: {x.kontrol_ozelligi}</div>
       <div className="not">Katılmamanız hâlinde bu aşama fotoğraf ve video kaydıyla belgelenerek ilerleyecektir.{x.yanit ? ` · Yanıtınız: ${x.yanit}` : ''}</div>
       <div className="dugmeler"><button className="btn2 kucuk" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılacağım</button>
         <button className="btn2 kucuk" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılmayacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılmayacağım</button></div></div>)}
     <div className="bolum">Parça İncelemesi</div>
-    {!v.parcalar?.length && <div className="ozet bos">İncelemeniz için bekletilen parça bulunmamaktadır.</div>}
+    {!v.parcalar?.length && <Bos m="İncelemeniz için bekletilen parça bulunmamaktadır." adim="İncelemeniz için parça bekletildiğinde burada görünür; randevu talep edebilirsiniz." />}
     {v.parcalar?.map((x) => <div className="ozet" key={x.dosya}><b>{x.parca} parça · Son: {gun(x.son_tarih)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no}</div>
       <div className="not">Sökülen parçalar incelemeniz için bekletilmektedir.</div>

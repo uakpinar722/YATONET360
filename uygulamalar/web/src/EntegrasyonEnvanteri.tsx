@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
 
@@ -25,5 +26,5 @@ export function EntegrasyonEnvanteri() {
         {g.ac === x.kimlik && <>{al('teknikSahip', 'Teknik Sahip')}{al('hizmetHesabi', 'Hizmet Hesabı')}{al('ucNokta', 'Uç Nokta')}{al('surum', 'Sürüm / Şema')}{al('destekYolu', 'Destek Yolu')}
           <div className="not">Veri sözleşmesi satırı (isteğe bağlı)</div>{al('ka', 'Kaynak Alan')}{al('ha', 'Hedef Alan')}{al('do', 'Dönüşüm')}{al('es', 'Eşleştirme')}{al('va', 'Varsayılan Değer')}{al('gu', 'Güncellenme Zamanı')}
           <button className="btn2 kucuk" onClick={() => is(istek(`/entegrasyon-envanteri/${x.kimlik}`, { teknikSahip: g.teknikSahip, hizmetHesabi: g.hizmetHesabi, ucNokta: g.ucNokta, surum: g.surum, destekYolu: g.destekYolu, ...(g.ka ? { veriSozlesmesi: [...x.veri_sozlesmesi, { kaynakAlan: g.ka, hedefAlan: g.ha, donusum: g.do, eslestirme: g.es, varsayilan: g.va, guncellenme: g.gu }] } : {}) }), 'Envanter güncellendi.')}>Kaydet</button></>}</div></div>)}
-    <div className="bolum">Toplu Dosya Aktarımları</div>{v.aktarimlar.length ? v.aktarimlar.map((x) => <div className={x.sonuc === 'Karantina' ? 'soru hata' : 'soru'} key={x.kimlik}><span>{z(x.zaman)} · {x.ad} · {x.donem} · {x.kaynak} · {x.gercek_sayi} kayıt · {x.sonuc}{x.karantina_nedeni ? ` · ${x.karantina_nedeni}` : ''}{x.sonuc !== 'Karantina' ? ` · Kabul ${x.kabul_sayisi} · Red ${x.red_sayisi}` : ''}{x.red_raporu.length ? ` · Reddedilen satırlar: ${x.red_raporu.map((r) => `${r.sira} (${r.neden})`).join(', ')}` : ''}</span></div>) : <div className="ozet bos">Toplu aktarım bulunmamaktadır.</div>}</details>;
+    <div className="bolum">Toplu Dosya Aktarımları</div>{v.aktarimlar.length ? v.aktarimlar.map((x) => <div className={x.sonuc === 'Karantina' ? 'soru hata' : 'soru'} key={x.kimlik}><span>{z(x.zaman)} · {x.ad} · {x.donem} · {x.kaynak} · {x.gercek_sayi} kayıt · {x.sonuc}{x.karantina_nedeni ? ` · ${x.karantina_nedeni}` : ''}{x.sonuc !== 'Karantina' ? ` · Kabul ${x.kabul_sayisi} · Red ${x.red_sayisi}` : ''}{x.red_raporu.length ? ` · Reddedilen satırlar: ${x.red_raporu.map((r) => `${r.sira} (${r.neden})`).join(', ')}` : ''}</span></div>) : <Bos m="Toplu aktarım bulunmamaktadır." adim="Toplu dosya aktarımı tanımlandığında burada sahip ve amacıyla izlenir." />}</details>;
 }

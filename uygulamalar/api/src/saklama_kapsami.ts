@@ -13,7 +13,7 @@ const ACIK: Record<string, string> = {
   erisim_inceleme: 'ERS-2', erisim_inceleme_kalemi: 'ERS-2', destek_talebi: 'DST-5', nobet_cizelgesi: 'DST-5', toplanti: 'DST-5', personel_karti: 'OZL-10', denetim_izi: 'LOG-2', konum_kaydi: 'KON-1', acil_konum: 'KON-1',
   goruntuleme_izi: 'LOG-2', imha_listesi: 'IMH-3', imha_kalemi: 'IMH-3', bildirim: 'ERS-2', talimat_mahsubu: 'MAL-10', tedarik_siparisi_kalemi: 'OPS-5', tedarik_sevki: 'OPS-5', malzeme_giris_kabulu: 'OPS-5', gelen_talep: 'OPS-5',
   yatonet_onay_kaydi: 'OPS-5', dosya_taraf_gorevi: 'OPS-5', sigorta_gorevlendirme: 'OPS-5', sigorta_kullanici: 'HSP', iletisim_bilgisi: 'ILS-5', ana_iletisim_gecmisi: 'ILS-5', dis_ayrilis_bildirimi: 'OZL-10', osgb_yazisma: 'OZL-10',
-  idari_talep: 'MAL-10', idari_tedarikci: 'ILS-5', sigorta_vergi_profili: 'MAL-10', sigorta_kesif_bedeli: 'MAL-10', sigorta_mutabakat_raporu: 'MAL-10', talimat: 'OPS-5',
+  idari_talep: 'MAL-10', idari_tedarikci: 'ILS-5', banka_ekstresi: 'MAL-10', banka_hareketi: 'MAL-10', yaptirim_taramasi: 'OPS-5', sigorta_vergi_profili: 'MAL-10', sigorta_kesif_bedeli: 'MAL-10', sigorta_mutabakat_raporu: 'MAL-10', talimat: 'OPS-5',
 };
 /**
  * TN-28 (CEO 30.11.2026, öneri kabul): kurumsal yönetim, kalite, iç denetim, yetki ve varlık kayıtları mevcut saklama gruplarına bağlanır; yeni süre tanımlanmaz.
@@ -32,7 +32,7 @@ const KURUMSAL: Record<string, string> = Object.fromEntries([
 const TANIM = new Set(['akademi_ders', 'api_surumu', 'alternatif_form_blogu', 'arayuz_metni', 'baglama_noktasi', 'belge_turu_kurali', 'brans_kodu', 'doviz_kuru', 'durum_sozlugu', 'duyuru', 'faiz_orani', 'form_katalogu', 'gorev_turu_esigi', 'gosterge_hedefi',
   'gozden_gecirme_sorusu', 'hukuki_metin', 'islem_es_anlami', 'kalite_kurali', 'karne_parametresi', 'kartela_surumu', 'katalog_ad_farki', 'kayit_kodu', 'kisisel_veri_envanteri', 'kontrol_listesi_maddesi', 'marka_model_aktarimi', 'modul_sahipligi',
   'neden_metni', 'olcum_cihazi', 'onayli_parca', 'rapor_tanimi', 'resmi_bildirim_suresi', 'resmi_tatil', 'sablon_metni', 'saglayici_matrisi', 'test_senaryosu', 'uyum_kurali_bagi', 'veri_kumesi', 'yardim_icerigi', 'yat_marka_model', 'yazilim_surumu',
-  'hizmet_cikisi', 'master_plan_karti', 'dosya_iliskisi', 'dosya_siniri_onerisi']);
+  'hizmet_cikisi', 'master_plan_karti', 'dosya_iliskisi', 'dosya_siniri_onerisi', 'izin_tanimi', 'yaptirim_listesi_yukleme', 'yaptirim_listesi_kaydi']);
 /** Belge, belge sürümü ve erişim grubu belge türünün saklama grubunu taşır (kvkk.ts saklamaGrubu). */
 const BELGE = new Set(['belge', 'belge_surum', 'belge_erisim_grubu', 'paylasim_baglantisi']);
 const ORUNTU: [RegExp, string][] = [

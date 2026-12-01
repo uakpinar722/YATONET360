@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
 
@@ -28,7 +29,7 @@ export function Toplantilar() {
       {!plan && <button className="btn" onClick={() => setPlan(true)}>Toplantı Planla</button>}
       {plan && sec && <PlanFormu sec={sec} bitti={(id) => { setPlan(false); void yukle(); if (id) setAcik(id); }} />}
       <div className="bolum">Toplantılarım</div>
-      {liste.length === 0 && <div className="ozet bos">Toplantı bulunmamaktadır.</div>}
+      {liste.length === 0 && <Bos m="Toplantı bulunmamaktadır." adim="Yeni toplantıyı Toplantı Planla ile oluşturunuz." />}
       {liste.length > 0 && (
         <div className="tablo"><table className="kartli">
           <thead><tr><th>Toplantı</th><th>Konu</th><th>Zaman</th><th>Durum</th><th /></tr></thead>
@@ -130,7 +131,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
         </form>
       )}
       <div className="bolum">Kararlar</div>
-      {t.kararlar.length === 0 && <div className="ozet bos">Karar bulunmamaktadır.</div>}
+      {t.kararlar.length === 0 && <Bos m="Karar bulunmamaktadır." adim="Toplantıda alınan kararları bu bölümden ekleyip onaya gönderiniz." />}
       {t.kararlar.map((a) => <div key={a.kimlik} className="ozet"><b>{a.metin}</b><div className="not">{a.karar_turu} · {a.sorumlu} · Hedef: {gun(a.hedef)}{a.basari_olcutu ? ` · Başarı Ölçütü: ${a.basari_olcutu}` : ''}{a.izleme_donemi ? ` · İzleme: ${a.izleme_donemi}` : ''}</div></div>)}
       {acik && yonetir && (
         <form className="ozet" onSubmit={(e) => { e.preventDefault(); void yap(async () => { await istek(`/toplanti/${id}/karar`, { metin, sorumlu, hedef, tur: kTur, olcut: kOlcut || undefined, izleme: kIzleme || undefined }); setMetin(''); setSorumlu(''); setHedef(''); setKOlcut(''); setKIzleme(''); }); }}>
@@ -174,7 +175,7 @@ function PeriyodikIsler() {
   if (!v) return null;
   const tr = (x: string) => x.split('-').reverse().join('.');
   return <><div className="bolum">Periyodik İşler</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{v.isler.length === 0 ? <div className="not">Tanımlı periyodik iş bulunmamaktadır.</div> : v.isler.map((x) => <div key={x.kimlik}>{x.ad} · {x.sahip_rol} · {x.periyot_turu === 'Aylık' && x.periyot_ay > 1 ? `${x.periyot_ay} ayda bir` : x.periyot_turu}{x.sonraki_tarih ? ` · Sonraki: ${tr(x.sonraki_tarih)}` : ''}{x.son_karar ? ` · Son karar: ${x.son_karar}` : ''}{x.aktif ? '' : ' · Pasif'}
+    <div className="ozet">{v.isler.length === 0 ? <div className="not">Tanımlı periyodik iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.</div></div> : v.isler.map((x) => <div key={x.kimlik}>{x.ad} · {x.sahip_rol} · {x.periyot_turu === 'Aylık' && x.periyot_ay > 1 ? `${x.periyot_ay} ayda bir` : x.periyot_turu}{x.sonraki_tarih ? ` · Sonraki: ${tr(x.sonraki_tarih)}` : ''}{x.son_karar ? ` · Son karar: ${x.son_karar}` : ''}{x.aktif ? '' : ' · Pasif'}
       {x.aktif && (x.sahibim || v.tanimlar) && x.periyot_turu === 'Olaya Bağlı' && <><label htmlFor={`pi-o-${x.kimlik}`}>Olay</label><input required id={`pi-o-${x.kimlik}`} value={ol[x.kimlik] ?? ''} onChange={(e) => setOl({ ...ol, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!ol[x.kimlik]?.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/olay`, { olay: ol[x.kimlik] }).then(() => { setOl({}); setM('Görev açıldı.'); }).catch((e) => setM(e.message))}>Olayı Kaydet</button></>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <button className="btn2 kucuk" onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Gözden Geçirme Sonucu</button>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <GozdenGecirmePaketi id={x.kimlik} />}{/* YG-534, YG-804 */}

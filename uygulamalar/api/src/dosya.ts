@@ -17,7 +17,8 @@ import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
 import { hesapOlustur } from './kimlik_arayuz.js';
 import { rolAta } from './erisim_arayuz.js';
-import { tarafGuncelle } from './yat_arayuz.js';
+import { tarafGuncelle, yatKayitGuncelle, yatGuncelleTamBoyM } from './yat_arayuz.js';
+import { SIMDI, esit, koru, talepKayitGuncelle } from './ihbar_arayuz.js';
 
 type Db = Pool | PoolClient;
 const AKTIF_STATU = ['Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda'];
@@ -416,12 +417,12 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       const karar = (dosya: string | null) => c.query(`INSERT INTO dosya_acilis_karari (talep_ref, dosya_ref, acilis_ozeti, karar, kosullar_yasaklar, yeniden_degerlendirme, gerekce, karar_veren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [id, dosya, g.ozet!.trim(), g.karar, g.kosullar?.trim() || null, g.yenidenTarih || null, g.gerekce?.trim() || null, o.kullanici]);
       const iz = (eylem: string, dosya?: string) => izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem, nesneTuru: dosya ? 'Dosya' : 'Talep', nesneKimligi: dosya ?? id, yeni: { karar: g.karar }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       if (g.karar === 'Bekletme') {
-        await c.query(`UPDATE talep SET statu = 'Bekletme', guncelleme_zamani = now() WHERE kimlik = $1`, [id]);
+        await talepKayitGuncelle(c, { kimlik: esit(id) }, { statu: 'Bekletme', guncelleme_zamani: SIMDI });
         await karar(null); await iz('Açılış Kararı: Bekletme'); await c.query('COMMIT');
         return { durum: 'Bekletme' };
       }
       if (g.karar === 'Yönlendirme' || g.karar === 'Ret') {
-        await c.query(`UPDATE talep SET statu = 'Kapsam Dışı / Yönlendirme', kapsam_disi_gerekcesi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.gerekce!.trim()]); // YG-007: numara saklanır.
+        await talepKayitGuncelle(c, { kimlik: esit(id) }, { statu: 'Kapsam Dışı / Yönlendirme', kapsam_disi_gerekcesi: g.gerekce!.trim(), guncelleme_zamani: SIMDI }); // YG-007: numara saklanır.
         await sureBitir(c, { tur: 'İlk Yanıt', talep: id });
         await kartlariKapat(c, { nesne: id, durum: ['Bekliyor'] });
         // YG-1505 (D-037): sigorta şirketinin görevlendirmesi reddedilirse BLD-70 teyitli e-postayla sigortaya hazırlanır.
@@ -464,7 +465,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       { const k6 = (await c.query(`SELECT x.kisi_turu, y.kullanim_amaci FROM yat y LEFT JOIN taraf x ON x.kimlik = y.yat_sahibi_ref WHERE y.kimlik = $1`, [t.yat_ref])).rows[0]; await c.query(`UPDATE dosya SET kapsam_6502 = $2 WHERE kimlik = $1`, [d.kimlik, (await import('./onay_ek.js')).kapsam6502(musteri, k6?.kisi_turu ?? null, k6?.kullanim_amaci ?? null)]); } // YG-027
       if (g.garantiModel?.trim()) await c.query(`UPDATE dosya SET garantili_ekipman_model = $2 WHERE kimlik = $1`, [d.kimlik, g.garantiModel.trim()]); // YG-109
       await c.query(`INSERT INTO dosya_statu_gecmisi (dosya_ref, yeni_statu, gerekce, sonraki_sorumlu_rol, olusturan_ref) VALUES ($1,'Açılış Kontrolünde',$2,'Operasyon Müdürü',$3)`, [d.kimlik, `Açılış kararı: ${g.karar}`, o.kullanici]);
-      await c.query(`UPDATE talep SET statu = 'Dosyaya Dönüştü', dosya_ref = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, d.kimlik]);
+      await talepKayitGuncelle(c, { kimlik: esit(id) }, { statu: 'Dosyaya Dönüştü', dosya_ref: d.kimlik, guncelleme_zamani: SIMDI });
       await karar(d.kimlik);
       // Talep sahibi ve yat sahibi ayrı kişi kayıtlarıdır; aynı kişi birden çok sıfatla ayrı kayıt olur (dosya_tarafi.taraf_rolu).
       const rol: Record<string, string> = { 'Sigorta Şirketi': 'Sigorta Şirketi', 'Sigorta Brokeri / Acentesi': 'Sigorta Brokeri', 'Yat Sahibi': 'Yat Sahibi', 'Yat Sahibinin Yetkili Temsilcisi': 'Yetkili Temsilci', 'Yatın Kaptanı': 'Kaptan', 'Yat Yönetim Şirketi / İşletmeci': 'Yat Yönetim Şirketi', 'Marina / Tesis': 'Marina / Tesis İrtibat Kişisi', 'Yabancı Sigortacı / Sörveyör': 'Yabancı Sigortacı', 'Diğer': 'Diğer' };
@@ -689,7 +690,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // YG-1707: kalıp genişliği ve derinliği GMO tarifeli kalemler için.
     if (g.genislik !== undefined || g.derinlik !== undefined) {
       if ((g.genislik !== undefined && !(g.genislik > 0)) || (g.derinlik !== undefined && !(g.derinlik > 0))) return y.code(400).send({ hata: 'Genişlik veya derinlik geçersiz.' });
-      await b.db.query(`UPDATE yat SET genislik_m = coalesce($2, genislik_m), derinlik_m = coalesce($3, derinlik_m) WHERE kimlik = $1`, [d.yat_ref, g.genislik ?? null, g.derinlik ?? null]);
+      await yatKayitGuncelle(b.db, { kimlik: esit(d.yat_ref) }, { genislik_m: koru(g.genislik ?? null), derinlik_m: koru(g.derinlik ?? null) });
       if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return { tamam: true };
     }
     const eski = (await b.db.query(`SELECT tam_boy_m, govde_malzemesi, tahrik_turu, katalog_teyit FROM yat WHERE kimlik = $1`, [d.yat_ref])).rows[0];
@@ -699,8 +700,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (g.govde && !['Fiber', 'Ahşap', 'Çelik', 'Alüminyum', 'Bilinmiyor'].includes(g.govde)) return y.code(400).send({ hata: 'Gövde malzemesi geçersiz.' });
     // YG-1529: katalog değerini Teknik Uzman teyit eder veya düzeltir; düzeltme denetim izine yazılır.
     if (g.teyit && !['Teyit edildi', 'Düzeltildi'].includes(g.teyit)) return y.code(400).send({ hata: 'Teyit değeri geçersiz.' });
-    await b.db.query(`UPDATE yat SET tam_boy_m = coalesce($2, tam_boy_m), boy_kaynagi = CASE WHEN $2::numeric IS NOT NULL THEN $5 ELSE boy_kaynagi END, govde_malzemesi = coalesce($3, govde_malzemesi), govde_kaynagi = CASE WHEN $3::text IS NOT NULL THEN $5 ELSE govde_kaynagi END, tahrik_turu = coalesce($4, tahrik_turu), katalog_teyit = coalesce($6, katalog_teyit), guncelleme_zamani = now() WHERE kimlik = $1`,
-      [d.yat_ref, g.boy ?? null, g.govde ?? null, g.tahrik?.trim() || null, kaynak, g.teyit ?? null]);
+    await yatGuncelleTamBoyM(b.db, [d.yat_ref, g.boy ?? null, g.govde ?? null, g.tahrik?.trim() || null, kaynak, g.teyit ?? null]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Bilgisi Tamamlandı', nesneTuru: 'Yat', nesneKimligi: d.yat_ref, eski, yeni: g, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     if (!(await boyGovdeEksik(b.db, id))) {
       await kartKapat(b.db, 'Eksik Bilgi', id);

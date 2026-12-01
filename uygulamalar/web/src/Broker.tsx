@@ -1,4 +1,5 @@
 import { DurumSayilari } from './DurumSayilari';
+import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
@@ -19,9 +20,9 @@ export function BrokerAna() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/broker/ana').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const sat = (x: D) => <div className={x.yetki === 'Geçerli' ? 'soru' : 'soru hata'} key={x.kimlik}><span>{x.dosya_no} · {x.yat_adi}{x.yat_sahibi ? ` · ${x.yat_sahibi}` : ''} · {x.statu} · Yetki: {x.yetki}{x.bitis ? ` (${tarih(x.bitis)})` : ''}</span>{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) && <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} />}</div>;
-  return <section><DurumSayilari ogeler={[['Yetkili Dosya', v.dosyalar.length], ['Yetki Belgesi Bekleyen', v.bekleyen.length], ['Süresi Dolan Yetki', v.dolan.length]]} /><div className="bolum">Yetki Belgesi Bekleyen Dosyalar</div>{v.bekleyen.length ? v.bekleyen.map(sat) : <div className="ozet bos">Yetki belgesi bekleyen dosya bulunmamaktadır.</div>}
-    <div className="bolum">Süresi Dolmak Üzere Olan Yetki Belgeleri</div>{v.dolan.length ? v.dolan.map(sat) : <div className="ozet bos">Süresi dolmak üzere olan yetki belgesi bulunmamaktadır.</div>}
-    <div className="bolum">Dosyalarım</div>{v.dosyalar.length ? v.dosyalar.map(sat) : <div className="ozet bos">Dosya bulunmamaktadır.</div>}</section>;
+  return <section><DurumSayilari ogeler={[['Yetkili Dosya', v.dosyalar.length], ['Yetki Belgesi Bekleyen', v.bekleyen.length], ['Süresi Dolan Yetki', v.dolan.length]]} /><div className="bolum">Yetki Belgesi Bekleyen Dosyalar</div>{v.bekleyen.length ? v.bekleyen.map(sat) : <Bos m="Yetki belgesi bekleyen dosya bulunmamaktadır." adim="Yetki belgesi istenen dosya olduğunda burada görünür; belgeyi buradan yüklersiniz." />}
+    <div className="bolum">Süresi Dolmak Üzere Olan Yetki Belgeleri</div>{v.dolan.length ? v.dolan.map(sat) : <Bos m="Süresi dolmak üzere olan yetki belgesi bulunmamaktadır." adim="Yetki belgesinin süresi 30 gün içinde dolacaksa burada uyarı görünür." />}
+    <div className="bolum">Dosyalarım</div>{v.dosyalar.length ? v.dosyalar.map(sat) : <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir; arıza bildirimi için Arıza Bildir düğmesini kullanınız." />}</section>;
 }
 
 type Y = { kimlik: string; dosya: string; dosya_no: string; yat_adi: string; kapsam: string[]; parasal_sinir: string | null; bitis: string | null; yetki_durumu: string; yenileme: string | null };
@@ -31,7 +32,7 @@ export function YetkiBelgeleri() {
   const yk = () => istek<Y[]>('/broker/yetki-belgeleri').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   return <><h1>Yetki Belgeleri</h1>{m && <div className="not" role="status">{m}</div>}
-    {l.length === 0 ? <div className="ozet bos">Yetki belgesi bulunmamaktadır.</div> : l.map((x) => <div className="soru" key={x.kimlik}><span>{x.dosya_no} · {x.yat_adi} · Kapsam: {x.kapsam.join(', ')} · Tek İşlem Üst Limiti: {x.parasal_sinir ? `${Number(x.parasal_sinir).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR` : '—'} · Bitiş: {tarih(x.bitis)} · {x.yetki_durumu}{x.yenileme ? ` · Yenileme: ${x.yenileme}` : ''}</span>
+    {l.length === 0 ? <Bos m="Yetki belgesi bulunmamaktadır." adim="Yetki belgenizi Yenilenmiş Belgeyi Yükle ile ekleyiniz." /> : l.map((x) => <div className="soru" key={x.kimlik}><span>{x.dosya_no} · {x.yat_adi} · Kapsam: {x.kapsam.join(', ')} · Tek İşlem Üst Limiti: {x.parasal_sinir ? `${Number(x.parasal_sinir).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR` : '—'} · Bitiş: {tarih(x.bitis)} · {x.yetki_durumu}{x.yenileme ? ` · Yenileme: ${x.yenileme}` : ''}</span>
       <div className="tam"><BelgeSec ad="Yenilenmiş Yetki Belgesi" bagTuru="Dosya" bagKimligi={x.dosya} deger={g[x.kimlik] ?? ''} sec={(b) => setG({ ...g, [x.kimlik]: b })} /><label htmlFor={`yt-${x.kimlik}`}>Yeni Bitiş</label><input id={`yt-${x.kimlik}`} type="date" value={g[`t${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`t${x.kimlik}`]: e.target.value })} />
         <button className="btn2 kucuk" onClick={() => void istek(`/broker/yetki/${x.kimlik}/yenile`, { belge: g[x.kimlik], bitis: g[`t${x.kimlik}`] || undefined }).then(() => { setM('Belge kontrole gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Yenilenmiş Belgeyi Yükle</button></div></div>)}</>;
 }

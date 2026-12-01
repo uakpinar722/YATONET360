@@ -20,10 +20,10 @@ export function AtamaSayfasi() {
   return <>
     <h1>Atama</h1>
     {m && <div className="not" role="status">{m}</div>}
-    {bolumler.length === 0 && <Bos m="Atama sayfası Müdür vekâletinde açılır; şu an yürüttüğünüz bir vekâlet bulunmamaktadır." />}
+    {bolumler.length === 0 && <Bos m="Atama sayfası Müdür vekâletinde açılır; şu an yürüttüğünüz bir vekâlet bulunmamaktadır." adim="Müdürünüz sizi vekil tanımladığında atama işlemleri bu sayfada açılır." />}
     {bolumler.map((b) => <div key={b.vekaletRolu}>
       <div className="bolum">{b.vekaletRolu} Vekâleten · Atama Bekleyenler</div>
-      {b.kuyruk.length === 0 ? <Bos m="Atama bekleyen dosya bulunmamaktadır." /> : b.kuyruk.map((k) => { const kl = k.son ? kalan(k.son) : null; return <div key={k.kimlik} className={`ozet kart-sol${k.oncelik === 'Kritik' ? ' hata' : ''}`}>
+      {b.kuyruk.length === 0 ? <Bos m="Atama bekleyen dosya bulunmamaktadır." adim="Yeni dosya açıldığında atama bekleyen dosya burada listelenir ve size bildirim gider." /> : b.kuyruk.map((k) => { const kl = k.son ? kalan(k.son) : null; return <div key={k.kimlik} className={`ozet kart-sol${k.oncelik === 'Kritik' ? ' hata' : ''}`}>
         <div className="ust2"><b>{k.dosya_no} · {k.yat_adi}</b>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</div>
         <div className="not">{k.oncelik} · Atanacak: {k.eksik.join(', ')}</div>
         {k.eksik.map((rol) => { const a = `${k.kimlik}:${rol}`; const l = b.ekip[rol] ?? []; const on = k.oneri[rol]; const deger = sec[a] ?? on ?? '';
@@ -35,7 +35,7 @@ export function AtamaSayfasi() {
           </div>; })}
       </div>; })}
       <div className="bolum">Ekip Yükü</div>
-      {Object.entries(b.ekip).map(([rol, l]) => <div key={rol} className="ozet"><b>{rol}</b>{l.length === 0 ? <div className="not">Bu rolde aktif personel bulunmamaktadır.</div> : l.map((x) => <div key={x.kimlik} className="not">{yukYazi(x)}</div>)}</div>)}
+      {Object.entries(b.ekip).map(([rol, l]) => <div key={rol} className="ozet"><b>{rol}</b>{l.length === 0 ? <div className="not">Bu rolde aktif personel bulunmamaktadır.<div className="ilk-adim">İlk adım: İnsan Kaynakları bu role personel atadığında burada yüküyle görünür.</div></div> : l.map((x) => <div key={x.kimlik} className="not">{yukYazi(x)}</div>)}</div>)}
     </div>)}
   </>;
 }

@@ -25,8 +25,12 @@ import { yurtDisiAvans, yurtDisiMi } from './onay_ek.js';
 import { disGonder } from './bildirim.js';
 import { metinGetir } from './metin.js';
 import { belgeBagiKaydet } from './belge.js';
-import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { SIMDI, dosyaAlanYaz, beklemedeIsaretiKayitEkle, esit } from './dosya_arayuz.js';
 import { isEmriGuncelle } from './firma_arayuz.js';
+import { hesapHareketiKayitEkle } from './mali_arayuz.js';
+import { odemeTalimatiKayitEkle, odemeTalimatiKayitGuncelle, hakedisMahsubuGuncelleKalanEur, hakedisMahsubuGuncelleKalanEur2 } from './odeme_arayuz.js';
+import { teslimKaydiKayitEkle, teslimKaydiKayitGuncelle } from './teslim_arayuz.js';
+import { ucuncuKisiOdemeGuncelleDurum } from './alacak_arayuz.js';
 
 type Db = Pool | PoolClient;
 const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
@@ -283,8 +287,8 @@ kapanisKaydet('Proforma', async (c, k, karar) => {
 kapanisKaydet('Firma Ödeme Talimatı', async (c, k, karar) => {
   const t = (await c.query(`SELECT kimlik, hakedis_ref FROM odeme_talimati WHERE kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0];
   if (!t) return;
-  if (karar === 'Onayla') await c.query(`UPDATE odeme_talimati SET durum = 'Onaylandı' WHERE kimlik = $1`, [t.kimlik]);
-  else if (karar === 'Reddet') { await c.query(`UPDATE odeme_talimati SET durum = 'Reddedildi' WHERE kimlik = $1`, [t.kimlik]); await c.query(`UPDATE hakedis SET statu = 'Doğrulandı' WHERE kimlik = $1`, [t.hakedis_ref]); await c.query(`UPDATE hakedis_mahsubu m SET kalan_eur = m.kalan_eur + x.tutar_eur FROM talimat_mahsubu x WHERE x.mahsup_ref = m.kimlik AND x.talimat_ref = $1`, [t.kimlik]); }
+  if (karar === 'Onayla') await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Onaylandı' });
+  else if (karar === 'Reddet') { await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Reddedildi' }); await c.query(`UPDATE hakedis SET statu = 'Doğrulandı' WHERE kimlik = $1`, [t.hakedis_ref]); await hakedisMahsubuGuncelleKalanEur(c, [t.kimlik]); }
 });
 
 kapanisKaydet('Teslim İstisnası', async (c, k, karar) => {
@@ -331,7 +335,7 @@ kapanisKapisi(async (db, d, cikis) => {
 onaySonucKaydet('ONY-27', async (c, t, karar, k) => {
   if (karar !== 'Onaylandı') return;
   // YG-475, YG-414: Kabul veya Koşullu Kabul (çekinceli); çekince kayda geçer.
-  const ts = (await c.query(`UPDATE teslim_kaydi SET durum = 'Teslim Edildi', teslim_alan = $2, teslim_zamani = $3, alici_turu = 'Yat Sahibi', karar = $4, cekince = $5 WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor' RETURNING kimlik`, [t.dosya_ref, t.alici_ad, k.zaman, k.form?.teslimKarar === 'Koşullu Kabul' ? 'Koşullu Kabul' : 'Kabul', k.form?.cekince?.trim() || null])).rows[0];
+  const ts = (await teslimKaydiKayitGuncelle(c, { dosya_ref: esit(t.dosya_ref), durum: 'Onay Bekliyor' }, { durum: 'Teslim Edildi', teslim_alan: t.alici_ad, teslim_zamani: k.zaman, alici_turu: 'Yat Sahibi', karar: k.form?.teslimKarar === 'Koşullu Kabul' ? 'Koşullu Kabul' : 'Kabul', cekince: k.form?.cekince?.trim() || null }, ['kimlik'])).rows[0];
   if (ts) {
     // YG-1451: tutanak (FR-OPS-010) ve eki Garanti Belgesi (FR-KLT-010) yat sahibine aynı e-postayla gider; garanti tutanaktan sonra üretilir.
     const dn = (await c.query(`SELECT d.dosya_no, (SELECT eposta FROM dosya_tarafi WHERE dosya_ref = d.kimlik AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci') AND eposta IS NOT NULL ORDER BY taraf_rolu = 'Yat Sahibi' DESC LIMIT 1) eposta FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
@@ -480,7 +484,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!TICARI_NEDEN.includes(g.neden ?? '')) return y.code(400).send({ hata: 'Bekleme nedenini listeden seçiniz.' });
     if (!g.hedefTarih || g.hedefTarih <= new Date().toISOString().slice(0, 10)) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' });
     if ((await b.db.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND kayit_turu = 'Ticari Serbest Bırakma' AND neden = $2 AND kaldirilma_zamani IS NULL`, [id, g.neden])).rowCount) return y.code(409).send({ hata: 'Bu nedenle açık işaret vardır.' });
-    const r = (await b.db.query(`INSERT INTO beklemede_isareti (dosya_ref, kayit_turu, neden, sorumlu_ref, hedef_tarih, durum_mesaji, sayac_durur, olusturan_ref) VALUES ($1,'Ticari Serbest Bırakma',$2,$3,$4,$5,false,$3) RETURNING kimlik`, [id, g.neden, o.kullanici, g.hedefTarih, g.mesaj?.trim() || null])).rows[0];
+    const r = (await beklemedeIsaretiKayitEkle(b.db, { dosya_ref: id, kayit_turu: 'Ticari Serbest Bırakma', neden: g.neden, sorumlu_ref: o.kullanici, hedef_tarih: g.hedefTarih, durum_mesaji: g.mesaj?.trim() || null, sayac_durur: false, olusturan_ref: o.kullanici }, ['kimlik'])).rows[0];
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ticari Serbest Bırakma Beklemede', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { neden: g.neden, hedef: g.hedefTarih }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
   });
@@ -696,7 +700,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const th = g.taahhut ? (UUID.test(g.taahhut) ? (await b.db.query(`SELECT t.kimlik, t.dosya_ref, t.durum FROM odeme_taahhudu t WHERE t.kimlik = $1 AND t.dosya_ref = (SELECT dosya_ref FROM musteri_faturasi WHERE kimlik::text = $2 UNION ALL SELECT dosya_ref FROM odeme_talebi WHERE kimlik::text = $2 LIMIT 1)`, [g.taahhut, g.fatura ?? g.odemeTalebi ?? ''])).rows[0] : undefined) : null;
     if (th === undefined || (th && ['Ödendi', 'İptal'].includes(th.durum))) return y.code(409).send({ hata: 'Ödeme taahhüdü bu dosyada açık değildir.' });
     if (g.ucuncuKisi) { // YG-916: üçüncü kişi ödemesi onaylı kayda bağlıdır
-      const u = UUID.test(g.ucuncuKisi) ? (await b.db.query(`UPDATE ucuncu_kisi_odeme SET durum = 'Kullanıldı' WHERE kimlik = $1 AND durum = 'Onaylandı' AND tutar_eur >= $2 RETURNING kimlik`, [g.ucuncuKisi, g.tutar])).rows[0] : undefined;
+      const u = UUID.test(g.ucuncuKisi) ? (await ucuncuKisiOdemeGuncelleDurum(b.db, [g.ucuncuKisi, g.tutar])).rows[0] : undefined;
       if (!u) return y.code(409).send({ hata: 'Üçüncü kişi ödemesi için onay bekleniyor.' });
     }
     const sonuc = await islem(async (c) => {
@@ -758,7 +762,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const zaman = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
       const alan = { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'bağlantı': b.webAdresi, link: b.webAdresi, Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zaman, 'date time': zaman };
       const kut = kutuAyikla(s0.metin).kutular.map((k) => ({ ad: k.replace(/\[([^\]]+)\]/g, (_t, a: string) => (alan as Record<string, string>)[a] ?? a), zorunlu: true }));
-      await c.query(`INSERT INTO teslim_kaydi (dosya_ref, teslim_eden_ref, envanter_eksik, teslim_eden_rolu, baslatan_ref) VALUES ($1,$2,$3,$4,$5)`, [id, secilen, envanterEksik?.trim() || null, ad.rol, o.kullanici]); // YG-724, YG-1434
+      await teslimKaydiKayitEkle(c, { dosya_ref: id, teslim_eden_ref: secilen, envanter_eksik: envanterEksik?.trim() || null, teslim_eden_rolu: ad.rol, baslatan_ref: o.kullanici }, []); // YG-724, YG-1434
       await (await import('./uyum.js')).uyumOlay(c, 'teslim', 'Dosya', id); // YG-1546
       await onayTalebiAc(c, { dosya: id, ony: 'ONY-27', dil, alanlar: alan, baslikAlanlari: alan, kutular: kut, formTuru: 'Teslim Kararı', taraf: sah.kimlik, kullanici: sah.kullanici_ref, aliciAd: sah.kisi_adi_soyadi, telefon: sah.telefon, eposta: sah.eposta, belgeAdi: 'Teslim Tutanağı', hazirlayan: o.kullanici, gun: 7, webAdresi: b.webAdresi });
       return { durum: 'Teslim Onayı Bekleniyor', teslimEden: secilen, teslimEdenRolu: ad.rol };
@@ -882,8 +886,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       let mahsup = 0; const dusum: { kimlik: string; t: number }[] = [];
       for (const m of ml) { const t = R2(Math.min(Number(m.kalan_eur), R2(odenebilir - mahsup))); if (t <= 0) break; dusum.push({ kimlik: m.kimlik, t }); mahsup = R2(mahsup + t); }
       const tut = R2(odenebilir - mahsup);
-      const r = (await c.query(`INSERT INTO odeme_talimati (hakedis_ref, kurulus_ref, tutar_eur, mahsup_eur, tutulan_eur, planlanan_tarih, tahsilata_bagli, hazirlayan_ref, durum, odeme_zamani) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [id, h.kurulus_ref, tut, mahsup, tutulan, gun(plan.tarih), plan.tahsilataBagli, o.kullanici, tut > 0 ? 'İç Onayda' : 'Ödendi', tut > 0 ? null : new Date()])).rows[0];
-      for (const m of dusum) { await c.query(`UPDATE hakedis_mahsubu SET kalan_eur = kalan_eur - $2 WHERE kimlik = $1`, [m.kimlik, m.t]); await c.query(`INSERT INTO talimat_mahsubu (talimat_ref, mahsup_ref, tutar_eur) VALUES ($1,$2,$3)`, [r.kimlik, m.kimlik, m.t]); }
+      const r = (await odemeTalimatiKayitEkle(c, { hakedis_ref: id, kurulus_ref: h.kurulus_ref, tutar_eur: tut, mahsup_eur: mahsup, tutulan_eur: tutulan, planlanan_tarih: gun(plan.tarih), tahsilata_bagli: plan.tahsilataBagli, hazirlayan_ref: o.kullanici, durum: tut > 0 ? 'İç Onayda' : 'Ödendi', odeme_zamani: tut > 0 ? null : new Date() }, ['kimlik'])).rows[0];
+      for (const m of dusum) { await hakedisMahsubuGuncelleKalanEur2(c, [m.kimlik, m.t]); await c.query(`INSERT INTO talimat_mahsubu (talimat_ref, mahsup_ref, tutar_eur) VALUES ($1,$2,$3)`, [r.kimlik, m.kimlik, m.t]); }
       if (tut > 0) {
         await c.query(`UPDATE hakedis SET statu = 'Ödeme Talimatında' WHERE kimlik = $1`, [id]);
         await kartAc(c, { tur: 'Firma Ödeme Talimatı', baslik: `${h.hakedis_no} · Ödeme Talimatı`, ozet: `${tutar(tut)} EUR${mahsup ? ` · Mahsup: ${tutar(mahsup)} EUR` : ''}${tutulan ? ` · Tutulan: ${tutar(tutulan)} EUR` : ''}`, tutar: tut, hazirlayan: o.kullanici, zincir: [await rolId(c, MFM), await rolId(c, 'Ticari İşler Direktörü')], ayrik: h.teknik_kabul_eden_ref ? [h.teknik_kabul_eden_ref] : [], nesneTuru: 'Ödeme Talimatı', nesneKimligi: r.kimlik });
@@ -981,7 +985,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!(await onMuhasebeci(o.kullanici))) return y.code(403).send({ hata: ON_MUHASEBE_HATA });
     if (!['Banka', 'Kasa'].includes(g.hesapTuru ?? '') || !g.hesapAdi?.trim() || !TARIH_OK(g.tarih) || !['Giriş', 'Çıkış'].includes(g.yon ?? '') || !(Number(g.tutar) > 0) || !g.aciklama?.trim()) return y.code(400).send({ hata: 'Hesap türü ve adı, tarih, yön, pozitif tutar ve açıklama zorunludur.' });
     if (Boolean(g.cariTuru) !== Boolean(g.cari) || (g.cariTuru && !['Müşteri', 'Sigorta Şirketi', 'Çözüm Ortağı', 'Tedarikçi'].includes(g.cariTuru))) return y.code(400).send({ hata: 'Cari türünü ve cariyi birlikte seçiniz.' });
-    const r = (await b.db.query(`INSERT INTO hesap_hareketi (hesap_turu, hesap_adi, tarih, yon, tutar_eur, aciklama, cari_turu, cari_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [g.hesapTuru, g.hesapAdi.trim(), g.tarih, g.yon, R2(Number(g.tutar)), g.aciklama.trim(), g.cariTuru ?? null, g.cari ?? null, o.kullanici])).rows[0];
+    const r = (await hesapHareketiKayitEkle(b.db, { hesap_turu: g.hesapTuru, hesap_adi: g.hesapAdi.trim(), tarih: g.tarih, yon: g.yon, tutar_eur: R2(Number(g.tutar)), aciklama: g.aciklama.trim(), cari_turu: g.cariTuru ?? null, cari_ref: g.cari ?? null, giren_ref: o.kullanici }, ['kimlik'])).rows[0];
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Banka/Kasa Hareketi', nesneTuru: 'Hesap Hareketi', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
   });

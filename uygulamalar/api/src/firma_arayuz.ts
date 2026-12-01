@@ -1,5 +1,5 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
-import { ekleSorgusu, guncelleSorgusu, koru, SIMDI, type Alanlar } from './yazim.js';
+import { ekleSorgusu, guncelleSorgusu, koru, SIMDI, type Alanlar, BUGUN, esit, silSorgusu } from './yazim.js';
 
 /**
  * YG-1143: kuruluş (iş birliği firması, tedarikçi, kurum) kaydının sahibi firma modülüdür. Diğer modüller kuruluş kaydını açmak ve alanlarını
@@ -52,3 +52,18 @@ export async function acilIsEmriAc(db: Db, g: { no: string; dosya: string; firma
 export async function acilFirmaBedeliYaz(db: Db, dosya: string, eur: number | null): Promise<void> {
   await db.query(`UPDATE is_emri SET firma_bedeli_eur = $2 WHERE dosya_ref = $1 AND is_emri_turu = 'AC' AND statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti') AND firma_bedeli_eur IS DISTINCT FROM $2`, [dosya, eur]);
 }
+
+export { BUGUN };
+export { esit };
+type YazDb = Pick<Pool | PoolClient, 'query'>;
+
+/** brans_yetkinligi: koşulu sağlayan kayıtların alanlarını yazar (YG-1143). */
+export function bransYetkinligiKayitGuncelle(db: YazDb, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> { const q = guncelleSorgusu('brans_yetkinligi', kosul, alanlar, { donus }); return db.query(q.sql, q.p); }
+/** firma_tesisi: koşulu sağlayan kayıtların alanlarını yazar (YG-1143). */
+export function firmaTesisiKayitGuncelle(db: YazDb, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> { const q = guncelleSorgusu('firma_tesisi', kosul, alanlar, { donus }); return db.query(q.sql, q.p); }
+
+/** kurum modülünün işlemi; SQL sabittir (YG-1143). */
+export function kurulusKullaniciEkleKurumHesap(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO kurulus_kullanici VALUES ($1,$2)`, p); }
+/** saha modülünün işlemi; SQL sabittir (YG-1143). */
+export function bransYetkinligiGuncelleSahaDogrulamaDurumu(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE brans_yetkinligi x SET saha_dogrulama_durumu = $2, saha_dogrulama_yontemi = $3, saha_dogrulama_notu = $4, saha_dogrulayan_ref = $5, saha_dogrulama_zamani = now() FROM kurulus k
+        WHERE x.kimlik = $1 AND k.kimlik = x.kurulus_ref AND x.saha_dogrulama_durumu = 'Bekliyor' RETURNING x.kurulus_ref, x.ana_brans, x.saha_dogrulama_isteyen_ref isteyen, k.sicil_no, k.ticari_unvan`, p); }
