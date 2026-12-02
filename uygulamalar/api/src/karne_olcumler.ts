@@ -189,3 +189,23 @@ const EK_SORGU_5: Record<string, Record<string, Sorgu>> = {
   'Risk ve Kalite Direktörü': { 'Düzeltici faaliyet etkinliği': dfEtkinlik, 'Majör uygunsuzluk plan süresi': majorPlan },
 };
 for (const [r, m] of Object.entries(EK_SORGU_5)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-960, YG-961: altıncı parti. */
+const geriBildirimTalebi: Sorgu = { kapsam: 'Dönemde kapanan tüm dosyalar sayılıyor; memnuniyet anketinin kapanıştan sonraki 3 iş günü içinde gönderilmesi aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM memnuniyet_anketi a WHERE a.dosya_ref = d.kimlik AND a.gonderim_zamani IS NOT NULL AND ${IST('a.gonderim_zamani')} <= is_gunu_ekle(${IST('d.kapanis_zamani')}, 3))) pay
+  FROM dosya d WHERE ${GENEL} AND d.kapanis_zamani IS NOT NULL AND ${ay('d.kapanis_zamani')} AND (EXISTS (SELECT 1 FROM memnuniyet_anketi a WHERE a.dosya_ref = d.kimlik AND a.gonderim_zamani IS NOT NULL) OR is_gunu_ekle(${IST('d.kapanis_zamani')}, 3) < current_date)` };
+const IMHA_BAS = `to_date($2, 'YYYY-MM')`;
+const imhaListesi: Sorgu = { kapsam: 'Ocak ve Temmuz dönemlerinde, dönem başlamadan oluşturulmuş imha listesi aranıyor.', sql: `SELECT CASE WHEN right($2, 2) IN ('01', '07') AND ${IMHA_BAS} <= current_date THEN 1 ELSE 0 END payda,
+  CASE WHEN EXISTS (SELECT 1 FROM imha_listesi l WHERE ${GENEL} AND l.yil = extract(year FROM ${IMHA_BAS})::int AND l.imha_donemi = CASE right($2, 2) WHEN '01' THEN 'Ocak' ELSE 'Temmuz' END AND ${IST('l.liste_olusturma_zamani')} < ${IMHA_BAS}) THEN 1 ELSE 0 END pay` };
+const talepDagitim: Sorgu = { kapsam: 'Onaylanan teknik malzeme talebinin ilk Tedarik Sorumlusu atamasına kadar geçen süre; Kritik öncelikli dosyada 2 saat, diğerlerinde aynı iş günü.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE x.atama IS NOT NULL AND CASE WHEN x.oncelik = 'Kritik' THEN x.atama <= x.onay_zamani + interval '2 hours' ELSE ${IST('x.atama')} = ${IST('x.onay_zamani')} END) pay FROM (
+  SELECT f.onay_zamani, d.oncelik, (SELECT min(t.zaman) FROM tedarik_dagitim t WHERE t.form_ref = f.kimlik) atama FROM form_kaydi f JOIN dosya d ON d.kimlik = f.dosya_ref
+  WHERE ${GENEL} AND f.form_kodu = 'FR-MLZ-001' AND f.durum = 'Onaylı' AND f.onay_zamani IS NOT NULL AND ${ay('f.onay_zamani')}) x` };
+const tpl01 = (k: string): Sorgu => ({ kapsam: 'Saha günü, firmanın günlük saha kaydı girdiği gündür; o gün dosyada açılmış TPL-01 toplantısı aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM toplanti t WHERE t.dosya_ref = g.dosya_ref AND t.tpl_kod = 'TPL-01' AND t.durum <> 'İptal' AND ${IST('t.baslangic')} = g.tarih)) pay
+  FROM (SELECT DISTINCT e.dosya_ref, k.tarih FROM firma_gunluk_kaydi k JOIN is_emri e ON e.kimlik = k.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE ${k} AND to_char(k.tarih, 'YYYY-MM') = $2 AND k.tarih < current_date) g` });
+
+const EK_SORGU_6: Record<string, Record<string, Sorgu>> = {
+  'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı': { 'Geri bildirim talebi zamanlılığı': geriBildirimTalebi },
+  'Hukuk ve Uyum Uzmanı': { 'İmha listesi zamanlılığı': imhaListesi },
+  'Tedarik Yöneticisi': { 'Talep dağıtım süresi': talepDagitim },
+  'Saha Sorumlusu': { 'TPL-01 kayıt düzenliliği': tpl01(SS) },
+};
+for (const [r, m] of Object.entries(EK_SORGU_6)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };

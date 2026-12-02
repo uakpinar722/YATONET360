@@ -277,7 +277,8 @@ describe('YG-960, YG-961: beşinci parti karne göstergeleri', () => {
   it('göstergeler katalogdaki adlarla ölçülür; direktörlük ortalaması ve ayrılışta erişim kapatma kayıtlardan hesaplanır', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
     const yeni = [['CEO', 'Kritik dosya ilk yanıt uyumu'], ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Sigorta onayı kayıt süresi'], ['Sistem Yöneticisi', 'Ayrılışta erişim kapatma'],
-      ['Genel Müdür Yardımcısı', 'Direktörlük karne ortalaması'], ['Kalite Müdür Yardımcısı', 'Kalite planı tamlığı'], ['Risk ve Kalite Direktörü', 'Düzeltici faaliyet etkinliği'], ['Risk ve Kalite Direktörü', 'Majör uygunsuzluk plan süresi']] as const;
+      ['Genel Müdür Yardımcısı', 'Direktörlük karne ortalaması'], ['Kalite Müdür Yardımcısı', 'Kalite planı tamlığı'], ['Risk ve Kalite Direktörü', 'Düzeltici faaliyet etkinliği'], ['Risk ve Kalite Direktörü', 'Majör uygunsuzluk plan süresi'],
+      ['Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', 'Geri bildirim talebi zamanlılığı'], ['Hukuk ve Uyum Uzmanı', 'İmha listesi zamanlılığı'], ['Tedarik Yöneticisi', 'Talep dağıtım süresi'], ['Saha Sorumlusu', 'TPL-01 kayıt düzenliliği']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
     for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
     const D = '2031-01';
@@ -290,7 +291,13 @@ describe('YG-960, YG-961: beşinci parti karne göstergeleri', () => {
     expect((await o.db.query(er, [o.K.cg!, ay])).rows[0]).toMatchObject({ payda: '1', pay: '1' });
     await o.sup.query(`UPDATE kullanici_hesabi SET kapanma_zamani = '2031-02-11 09:00+03' WHERE kimlik = $1`, [o.K.hud]);
     expect((await o.db.query(er, [o.K.cg!, ay])).rows[0]).toMatchObject({ payda: '1', pay: '0' });
-    await o.sup.query(`UPDATE kullanici_hesabi SET kapanma_zamani = NULL WHERE kimlik = $1`, [o.K.hud]); await o.sup.query(`UPDATE personel_karti SET ayrilis_tarihi = NULL WHERE kullanici_ref = $1`, [o.K.hud]);
+    await o.sup.query(`UPDATE kullanici_hesabi SET kapanma_zamani = NULL WHERE kimlik = $1`, [o.K.hud]);
+    // İmha listesi: dönem (Ocak/Temmuz) başlamadan oluşturulmuş liste; diğer aylarda ölçüm yok.
+    const im = E['Hukuk ve Uyum Uzmanı']!['İmha listesi zamanlılığı']!.sql;
+    expect((await o.db.query(im, [o.K.cg!, '2026-03'])).rows[0]).toMatchObject({ payda: 0 });
+    await o.sup.query(`INSERT INTO imha_listesi (yil, imha_donemi, liste_olusturma_zamani) VALUES (2026, 'Temmuz', '2026-06-20 10:00+03'), (2026, 'Ocak', '2026-01-05 10:00+03')`);
+    expect((await o.db.query(im, [o.K.cg!, '2026-07'])).rows[0]).toMatchObject({ payda: 1, pay: 1 });
+    expect((await o.db.query(im, [o.K.cg!, '2026-01'])).rows[0]).toMatchObject({ payda: 1, pay: 0 }); await o.sup.query(`UPDATE personel_karti SET ayrilis_tarihi = NULL WHERE kullanici_ref = $1`, [o.K.hud]);
   });
 });
 
