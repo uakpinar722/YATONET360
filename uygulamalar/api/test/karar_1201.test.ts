@@ -301,6 +301,38 @@ describe('YG-960, YG-961: beşinci parti karne göstergeleri', () => {
   });
 });
 
+describe('YG-960, YG-961: yedinci parti ve olay zamanları (0551)', () => {
+  it('olay zamanları tetikleyiciyle yazılır; tedarikçi kabulü, aktivasyon ve erken kısıtlama ölçülür', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
+    const yeni = [['Tedarik Sorumlusu', 'Tedarikçi sipariş kabul takibi'], ['Tedarik Yönetimi Müdürü', 'Tedarikçi sipariş kabul süresi'], ['Saha Sorumlusu', 'Hakediş doğrulama süresi'],
+      ['Firma Yönetimi Müdürü', 'Aktivasyon süresi'], ['Firma Yönetimi Yöneticisi', 'Erken statü değişikliği oranı'], ['Operasyon Müdürü', 'Teknik bitişten mali kapanışa süre'], ['Ticari İşler Direktörü', 'Mali kapanış süresi']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    // Firma: ilk aktivasyon bir kez damgalanır; aktivasyondan sonraki ilk kısıtlama ayrıca damgalanır.
+    const k = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ($1, 'Olay Zamanı A.Ş.', 'Çözüm Ortağı', 'Onaylı', 'Pasif', $2) RETURNING kimlik`, [`S-OZ${Date.now()}`, o.K.ts])).rows[0].kimlik;
+    const z = async () => (await o.sup.query(`SELECT aktivasyon_zamani a, ilk_kisitlama_zamani k FROM kurulus WHERE kimlik = $1`, [k])).rows[0];
+    expect(await z()).toEqual({ a: null, k: null });
+    await o.sup.query(`UPDATE kurulus SET ag_statusu = 'Aktif' WHERE kimlik = $1`, [k]); const a1 = (await z()).a; expect(a1).not.toBeNull();
+    await o.sup.query(`UPDATE kurulus SET ag_statusu = 'Kısıtlı' WHERE kimlik = $1`, [k]); expect((await z()).k).not.toBeNull();
+    await o.sup.query(`UPDATE kurulus SET ag_statusu = 'Aktif' WHERE kimlik = $1`, [k]); expect((await z()).a).toEqual(a1);
+    // Erken statü değişikliği: 90 günlük süresi dönemde dolan ve bu sürede kısıtlanan firma oranlanır; süresi dolmayan sayılmaz.
+    const es = E['Firma Yönetimi Yöneticisi']!['Erken statü değişikliği oranı']!.sql;
+    await o.sup.query(`UPDATE kurulus SET aktivasyon_zamani = '2031-01-10 10:00+03', ilk_kisitlama_zamani = '2031-02-01 10:00+03' WHERE kimlik = $1`, [k]);
+    expect((await o.db.query(es, [o.K.cg!, '2031-04'])).rows[0]).toMatchObject({ payda: '0' });
+    await o.sup.query(`UPDATE kurulus SET aktivasyon_zamani = '2026-01-10 10:00+03', ilk_kisitlama_zamani = '2026-02-01 10:00+03', kabul_karar_zamani = '2025-12-31 10:00+03' WHERE kimlik = $1`, [k]);
+    const e2 = (await o.db.query(es, [o.K.cg!, '2026-04'])).rows[0]; expect(Number(e2.payda)).toBeGreaterThanOrEqual(1); expect(Number(e2.pay)).toBeGreaterThanOrEqual(1);
+    const ak = (await o.db.query(E['Firma Yönetimi Müdürü']!['Aktivasyon süresi']!.sql, [o.K.cg!, '2026-01'])).rows[0];
+    expect(Number(ak.payda)).toBeGreaterThanOrEqual(1); expect(Number(ak.pay)).toBeGreaterThanOrEqual(1);
+    // Tedarikçi yanıtı damgalanır ve kabul ölçülür.
+    const d = await o.dosyaAc();
+    const s = (await o.sup.query(`INSERT INTO tedarik_siparisi (siparis_no, dosya_ref, kurulus_ref, tedarikci_teklif_ref, nihai_kullanim_yeri, kdv_haric_eur, kdv_eur, toplam_eur, teslim_tarihi, teslim_yeri, kabul_olcutu, secim_gerekcesi, hazirlayan_ref, statu, verilme_zamani) VALUES ($1,$2,$3,'T','Y',10,2,12,'2099-01-01','Y','K','G',$4,'Verildi', now()) RETURNING kimlik`, [`${d.dosyaNo}-TS-OZ`, d.kimlik, k, o.K.ts])).rows[0].kimlik;
+    await o.sup.query(`UPDATE tedarik_siparisi SET tedarikci_kabul = 'Kabul' WHERE kimlik = $1`, [s]);
+    expect((await o.sup.query(`SELECT tedarikci_yanit_zamani IS NOT NULL v FROM tedarik_siparisi WHERE kimlik = $1`, [s])).rows[0].v).toBe(true);
+    const buAy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date()).slice(0, 7);
+    expect(Number((await o.db.query(E['Tedarik Sorumlusu']!['Tedarikçi sipariş kabul takibi']!.sql, [o.K.ts!, buAy])).rows[0].pay)).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

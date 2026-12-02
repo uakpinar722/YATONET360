@@ -1,0 +1,2 @@
+SELECT count(*) = 4 AS tamam, 'olay zamanı sütunları' AS ad FROM information_schema.columns WHERE (table_name, column_name) IN (('tedarik_siparisi', 'tedarikci_yanit_zamani'), ('hakedis', 'dogrulama_zamani'), ('kurulus', 'aktivasyon_zamani'), ('kurulus', 'ilk_kisitlama_zamani'));
+SELECT count(*) = 3 AS tamam, 'olay zamanı tetikleyicileri' AS ad FROM pg_trigger WHERE tgname IN ('tedarik_siparisi_olay_zamani', 'hakedis_olay_zamani', 'kurulus_olay_zamani');

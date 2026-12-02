@@ -209,3 +209,28 @@ const EK_SORGU_6: Record<string, Record<string, Sorgu>> = {
   'Saha Sorumlusu': { 'TPL-01 kayıt düzenliliği': tpl01(SS) },
 };
 for (const [r, m] of Object.entries(EK_SORGU_6)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-960, YG-961: yedinci parti; 0551 olay zamanları (tedarikçi yanıtı, hakediş doğrulaması, firma aktivasyonu) ve teknik/mali kapanış. */
+const siparisKabul = (k: string): Sorgu => ({ kapsam: 'Siparişin verilmesinden tedarikçinin kabulüne 2 iş günü; ret ve yanıtsız kalan sipariş uygun sayılmıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE s.tedarikci_kabul = 'Kabul' AND ${IST('s.tedarikci_yanit_zamani')} <= is_gunu_ekle(${IST('s.verilme_zamani')}, 2)) pay
+  FROM tedarik_siparisi s WHERE ${k} AND s.verilme_zamani IS NOT NULL AND ${ay('s.verilme_zamani')} AND (s.tedarikci_yanit_zamani IS NOT NULL OR is_gunu_ekle(${IST('s.verilme_zamani')}, 2) < current_date)` });
+const hakedisDogrulama = (k: string): Sorgu => ({ kapsam: 'Firma ilerleme bildirimi hakedişin açıldığı andır; doğrulama veya ret kararının 2 iş günü içinde verilmesi aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE h.dogrulama_zamani IS NOT NULL AND ${IST('h.dogrulama_zamani')} <= is_gunu_ekle(${IST('h.olusturma_zamani')}, 2)) pay
+  FROM hakedis h JOIN dosya d ON d.kimlik = h.dosya_ref WHERE ${k} AND ${ay('h.olusturma_zamani')} AND (h.dogrulama_zamani IS NOT NULL OR is_gunu_ekle(${IST('h.olusturma_zamani')}, 2) < current_date)` });
+const aktivasyon: Sorgu = { kapsam: 'Dönemde ilk kez aktive edilen firmalarda kabul kararından aktivasyona 10 iş günü sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE k.kabul_karar_zamani IS NOT NULL AND ${IST('k.aktivasyon_zamani')} <= is_gunu_ekle(${IST('k.kabul_karar_zamani')}, 10)) pay
+  FROM kurulus k WHERE ${GENEL} AND k.aktivasyon_zamani IS NOT NULL AND ${ay('k.aktivasyon_zamani')}` };
+const IZLEME_SONU = `(k.aktivasyon_zamani + interval '90 days')`;
+const erkenStatu: Sorgu = { kapsam: '90 günlük izleme süresi dönemde dolan firmalar sayılıyor; bu sürede ilk kez kısıtlanan veya askıya alınanlar oranlanıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE k.ilk_kisitlama_zamani IS NOT NULL AND k.ilk_kisitlama_zamani <= ${IZLEME_SONU}) pay
+  FROM kurulus k WHERE ${GENEL} AND k.aktivasyon_zamani IS NOT NULL AND ${ay(IZLEME_SONU)} AND ${IZLEME_SONU} < now()` };
+const maliKapanisSure: Sorgu = { kapsam: 'Teknik bitiş onaylı kapanış kontrolünün (Teknik Kapalı) zamanı, mali kapanış dosyanın Kapalı olduğu andır.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE ${IST('d.kapanis_zamani')} <= is_gunu_ekle(${IST('t.teknik')}, 10)) pay FROM dosya d
+  JOIN LATERAL (SELECT min(c.kapanis_zamani) teknik FROM kapanis_kontrolu c WHERE c.dosya_ref = d.kimlik AND c.cikis_statusu = 'Teknik Kapalı' AND c.durum = 'Onaylandı' AND c.kapanis_zamani IS NOT NULL) t ON t.teknik IS NOT NULL
+  WHERE ${GENEL} AND d.statu = 'Kapalı' AND d.kapanis_zamani IS NOT NULL AND ${ay('d.kapanis_zamani')}` };
+
+const EK_SORGU_7: Record<string, Record<string, Sorgu>> = {
+  'Tedarik Sorumlusu': { 'Tedarikçi sipariş kabul takibi': siparisKabul('s.hazirlayan_ref = $1') },
+  'Tedarik Yönetimi Müdürü': { 'Tedarikçi sipariş kabul süresi': siparisKabul(GENEL) },
+  'Saha Sorumlusu': { 'Hakediş doğrulama süresi': hakedisDogrulama(SS) },
+  'Firma Yönetimi Müdürü': { 'Aktivasyon süresi': aktivasyon },
+  'Firma Yönetimi Yöneticisi': { 'Erken statü değişikliği oranı': erkenStatu },
+  'Operasyon Müdürü': { 'Teknik bitişten mali kapanışa süre': maliKapanisSure },
+  'Ticari İşler Direktörü': { 'Mali kapanış süresi': maliKapanisSure },
+};
+for (const [r, m] of Object.entries(EK_SORGU_7)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
