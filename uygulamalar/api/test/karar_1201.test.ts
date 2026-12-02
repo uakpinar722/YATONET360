@@ -416,6 +416,24 @@ describe('YG-961: on birinci parti ve mutlak değerli gösterge puanı', () => {
   });
 });
 
+describe('YG-961: on ikinci parti', () => {
+  it('sekiz gösterge katalogdaki adlarla ölçülür; uygunsuzluk olay zamanları tetikleyiciyle yazılır', async () => {
+    const { olculebilir } = await import('../src/personel_karne.js'); const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
+    const yeni = [['İSG Sorumlusu', 'İş durdurma kapanış uyumu'], ['Risk ve Kalite Direktörü', 'İş durdurma kapanış uyumu'], ['Saha Sorumlusu', 'Güvenli yeniden başlatma'], ['Hukuk ve Uyum Uzmanı', 'KVKK başvuru hazırlık süresi'],
+      ['Müşteri ve Paydaş İlişkileri Müdürü', 'Duyuru onay uyumu'], ['İdari İşler Müdürü', 'İdari bütçe uyumu'], ['İdari İşler Sorumlusu', 'Sipariş teslim takibi'], ['Kalite Uzmanı (Kalite Kontrolör)', 'Uygunsuzluk yeniden kontrol süresi']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
+    const d = await o.dosyaAc();
+    const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('K','K','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
+    const n = (await o.sup.query(`INSERT INTO uygunsuzluk (uygunsuzluk_no, dosya_ref, tespit_kaynagi, yer_nitelik, dayanak_olcut, gercek_durum, kanit_belge_ref, sinif, acan_ref) VALUES ($1,$2,'K','Y','D','G',$3,'Majör',$4) RETURNING kimlik, duzeltme_bildirim_zamani b, yeniden_kontrol_zamani k`, [`NCR-Z${Date.now()}`, d.kimlik, be, o.K.ds])).rows[0];
+    expect([n.b, n.k]).toEqual([null, null]);
+    await o.sup.query(`UPDATE uygunsuzluk SET firma_yaniti = 'Düzeltildi', statu = 'İşlemde' WHERE kimlik = $1`, [n.kimlik]);
+    await o.sup.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = 'Ek düzeltme' WHERE kimlik = $1`, [n.kimlik]);
+    const z = (await o.sup.query(`SELECT duzeltme_bildirim_zamani b, yeniden_kontrol_zamani k FROM uygunsuzluk WHERE kimlik = $1`, [n.kimlik])).rows[0];
+    expect(z.b).toBeTruthy(); expect(z.k.getTime()).toBeGreaterThanOrEqual(z.b.getTime());
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

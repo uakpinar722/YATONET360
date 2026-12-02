@@ -376,3 +376,33 @@ const EK_SORGU_11: Record<string, Record<string, Sorgu>> = {
   'Muhasebe ve Finans Yöneticisi': { 'Teklif iade oranı': teklifIadeKademe },
 };
 for (const [r, m] of Object.entries(EK_SORGU_11)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-961: on ikinci parti (V-1287). */
+const durdurmaKapanis = (k: string, j = ''): Sorgu => ({ kapsam: 'İşi durduran ve dönemde kapanan uygunsuzluklarda kapanış kanıtı (doğrulanmış tedbir) ve kapanış yetkilisinin yeniden başlatma onayı aranıyor; kayıtsız kapanış uygun sayılmaz.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE u.kapanis_kaniti_ref IS NOT NULL AND u.kapanis_yetkilisi_ref IS NOT NULL) pay FROM uygunsuzluk u ${j} WHERE ${k} AND u.is_durduruldu AND u.statu = 'Kapalı' AND ${ay('u.kapanis_zamani')}` });
+const kvkkHazirlik: Sorgu = { kapsam: 'Başvurunun alınmasından itibaren 20 gün içinde karar taslağının Hukuk ve Uyum Direktörü onayına sunulması aranıyor; süresi dolan ve sunulmayan başvuru uygun sayılmaz.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE x.sunum IS NOT NULL AND ${IST('x.sunum')} <= x.alinma_tarihi + 20) pay
+  FROM (SELECT b.*, (SELECT min(k.olusturma_zamani) FROM is_karti k WHERE k.tur = 'KVKK Başvuru Kararı' AND k.nesne_kimligi = b.kimlik::text) sunum FROM ilgili_kisi_basvurusu b) x
+  WHERE (x.hazirlayan_ref = $1 OR x.hazirlayan_ref IS NULL) AND to_char(x.alinma_tarihi + 20, 'YYYY-MM') = $2 AND (x.sunum IS NOT NULL OR x.alinma_tarihi + 20 < current_date)` };
+const duyuruOnay: Sorgu = { kapsam: 'Dönemde dış kullanıcılara (Dış veya Tümü kapsamı) yayımlanan duyurular; üst kademe onay kartıyla yayımlanan veya CEO tarafından yayımlanan uygun sayılıyor. Değişiklik biletine bağlı sürüm notları hariç.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE d.is_karti_ref IS NOT NULL OR EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = d.yayimlayan_ref AND r.rol_adi = 'CEO')) pay
+  FROM duyuru d WHERE ${GENEL} AND d.kapsam <> 'LGM' AND d.durum = 'Yayında' AND d.yayim_zamani IS NOT NULL AND ${ay('d.yayim_zamani')} AND NOT EXISTS (SELECT 1 FROM yazilim_surumu s WHERE s.duyuru_ref = d.kimlik)` };
+const idariButce: Sorgu = { kapsam: 'Yılbaşından dönem sonuna kadar teslim alınan idari siparişlerin fatura tutarı (fatura yoksa sipariş tutarı), onaylı yıllık idari bütçenin geçen aylara düşen payına oranlanıyor.', sql: `SELECT coalesce((SELECT sum(b.tutar_eur) FROM idari_butce b WHERE b.yil = substr($2, 1, 4)::int AND b.durum = 'Onaylandı'), 0) * substr($2, 6, 2)::int / 12.0 payda,
+  coalesce((SELECT sum(coalesce(t.fatura_tutar_eur, t.siparis_tutar_eur)) FROM idari_talep t WHERE ${GENEL} AND t.teslim_zamani >= date_trunc('year', to_date($2, 'YYYY-MM')) AND t.teslim_zamani < ${YIL_SONU}), 0) pay` };
+const siparisTeslim: Sorgu = { kapsam: 'Planlanan teslim tarihi dönemde olan idari siparişlerde teslimin plan tarihine kadar kaydedilmesi aranıyor; plan tarihi geçip teslim kaydı olmayan sipariş uygun sayılmaz.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE t.teslim_zamani IS NOT NULL AND ${IST('t.teslim_zamani')} <= t.teslim_plan) pay
+  FROM idari_talep t WHERE ${GENEL} AND t.siparis_no IS NOT NULL AND t.teslim_plan IS NOT NULL AND to_char(t.teslim_plan, 'YYYY-MM') = $2 AND (t.teslim_zamani IS NOT NULL OR t.teslim_plan < current_date)` };
+const yenidenKontrol: Sorgu = { kapsam: 'Dosyasında Kalite Kontrolör olduğu uygunsuzluklarda düzeltme bildiriminden itibaren 2 iş günü içinde yeniden kontrol sonucunun girilmesi aranıyor (olay zamanları 0558 ile tutulmaya başladı).', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE u.yeniden_kontrol_zamani >= u.duzeltme_bildirim_zamani AND ${IST('u.yeniden_kontrol_zamani')} <= is_gunu_ekle(${IST('u.duzeltme_bildirim_zamani')}, 2)) pay
+  FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE ${ekip('Kalite Kontrolör')} AND u.duzeltme_bildirim_zamani IS NOT NULL AND ${ay('u.duzeltme_bildirim_zamani')}
+  AND (u.yeniden_kontrol_zamani >= u.duzeltme_bildirim_zamani OR is_gunu_ekle(${IST('u.duzeltme_bildirim_zamani')}, 2) < current_date)` };
+
+const EK_SORGU_12: Record<string, Record<string, Sorgu>> = {
+  'İSG Sorumlusu': { 'İş durdurma kapanış uyumu': durdurmaKapanis(GENEL) },
+  'Risk ve Kalite Direktörü': { 'İş durdurma kapanış uyumu': durdurmaKapanis(GENEL) },
+  'Saha Sorumlusu': { 'Güvenli yeniden başlatma': durdurmaKapanis(SS, 'JOIN dosya d ON d.kimlik = u.dosya_ref') },
+  'Hukuk ve Uyum Uzmanı': { 'KVKK başvuru hazırlık süresi': kvkkHazirlik },
+  'Müşteri ve Paydaş İlişkileri Müdürü': { 'Duyuru onay uyumu': duyuruOnay },
+  'İdari İşler Müdürü': { 'İdari bütçe uyumu': idariButce },
+  'İdari İşler Sorumlusu': { 'Sipariş teslim takibi': siparisTeslim },
+  'Kalite Uzmanı (Kalite Kontrolör)': { 'Uygunsuzluk yeniden kontrol süresi': yenidenKontrol },
+};
+for (const [r, m] of Object.entries(EK_SORGU_12)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
