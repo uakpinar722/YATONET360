@@ -378,6 +378,28 @@ describe('YG-960, YG-961: dokuzuncu parti karne göstergeleri', () => {
   });
 });
 
+describe('YG-961: onuncu parti karne göstergeleri', () => {
+  it('göstergeler katalogdaki adlarla ölçülür; sorgular çalışır; gecikmiş görevde süresinde gerekçeli erteleme sayılır', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
+    const yeni = [['CEO', 'Yönetim kararı kapanış oranı'], ['Tedarik Sorumlusu', 'Üçlü eşleştirme doğruluğu'], ['Tedarik Yönetimi Müdürü', 'Üçlü eşleştirme doğruluğu'], ['Teknik Müdür Yardımcısı', 'Teknik personel yetkinlik güncelliği'],
+      ['İSG Sorumlusu', 'İSG eğitim güncelliği'], ['İnsan Kaynakları Müdürü', 'Ayrılışta erişim kapatma süresi'], ['İdari İşler Müdürü', 'Sözleşme yenileme hazırlığı'], ['Muhasebe ve Finans Müdürü', 'Firma ödeme takvimi uyumu'],
+      ['Operasyon Müdür Yardımcısı', 'Gecikmiş görev çözüm hızı'], ['Operasyon Yöneticisi', 'Gecikme müdahale hızı'], ['Genel Müdür Yardımcısı', 'Eskalasyon kapanış süresi'],
+      ['Teknik ve Operasyon Direktörü', 'Kendi kademesinde onay süresi uyumu'], ['Teknik Yönetici', 'Keşif ve kapsam onay süresi'],
+      ['Kalite Uzmanı (Kalite Kontrolör)', 'Kontrol kaydı tamlığı'], ['Kalite Yöneticisi', 'Kalite kayıt tamlığı (ekip)'], ['Kalite Yöneticisi', 'Kontrolör atama süresi'], ['Teknik Müdür', 'Saha Sorumlusu zorunlu atama uyumu']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) if (E[r]?.[g]) await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-12']), `${r} · ${g}`).resolves.toBeTruthy();
+    const sql = E['Operasyon Müdür Yardımcısı']!['Gecikmiş görev çözüm hızı']!.sql; const D = '2031-05';
+    const once = (await o.db.query(sql, [o.K.cg!, D])).rows[0];
+    const k1 = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, son_zaman, durum, sahip_kullanici_ref) VALUES ('Deneme Görevi','gorev','G1','2031-05-05 18:00+03','Bekliyor',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+    const k2 = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, son_zaman, durum, sahip_kullanici_ref) VALUES ('Deneme Görevi','gorev','G2','2031-05-06 18:00+03','Bekliyor',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO is_karti_erteleme (is_ref, eski_son, yeni_son, gerekce, yapan_ref, zaman) VALUES ($1,'2031-05-05 18:00+03','2031-05-12 18:00+03','Malzeme gecikti',$3,'2031-05-06 10:00+03'), ($2,'2031-05-06 18:00+03','2031-05-20 18:00+03','Geç',$3,'2031-05-14 10:00+03')`, [k1, k2, o.K.ds]);
+    await o.sup.query(`UPDATE is_karti SET son_zaman = '2031-05-12 18:00+03' WHERE kimlik = $1`, [k1]); await o.sup.query(`UPDATE is_karti SET son_zaman = '2031-05-20 18:00+03' WHERE kimlik = $1`, [k2]);
+    const sonra = (await o.db.query(sql, [o.K.cg!, D])).rows[0];
+    expect([Number(sonra.payda) - Number(once.payda), Number(sonra.pay) - Number(once.pay)]).toEqual([2, 1]);
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

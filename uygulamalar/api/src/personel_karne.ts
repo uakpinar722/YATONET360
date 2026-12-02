@@ -23,7 +23,7 @@ type Gosterge = { kimlik: string; gosterge: string; hesap: string; hedef: string
 export type Satir = { kimlik: string; gosterge: string; hesap: string; hedef: string; agirlik: number; pay: number | null; payda: number | null; deger: number | null; puan: number | null; kapsam: string | null; olcek?: number | null };
 
 /** Kayıt taramasıyla hesaplanan göstergeler; listede olmayan gösterge "Ölçüm Yok" kalır ve puana girmez. */
-const ONAY_GOSTERGE = new Set(['Onay süresi uyumu', 'Silsile işlem süresi', 'Kademe onay süresi uyumu']);
+const ONAY_GOSTERGE = new Set(['Onay süresi uyumu', 'Silsile işlem süresi', 'Kademe onay süresi uyumu', 'Kendi kademesinde onay süresi uyumu', 'Keşif ve kapsam onay süresi']); // YG-961: son ikisi aynı kademe bekleme ölçümüyle
 async function onaySureOlc(db: Db, kullanici: string, rol: string, donem: string, siparis: boolean): Promise<Olcum | null> {
   const r = (await db.query(
     `WITH s AS (SELECT a.yapan_ref, a.rol_ref, a.zaman, k.tur, coalesce(lag(a.zaman) OVER (PARTITION BY a.is_ref ORDER BY a.zaman), k.olusturma_zamani) gelis,
