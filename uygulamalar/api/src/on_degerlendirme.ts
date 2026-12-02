@@ -16,6 +16,22 @@ const BEKLEME: Record<string, string> = { 'Uzman Görüşü Gerekli': 'Uzman Gö
 /** YG-038, V-1116: raporun kalite kontrolünü dosyanın Operasyon Yöneticisi yapar (hazırlayan kendi raporunu kontrol edemez). */
 const KONTROLCU = 'Operasyon Yöneticisi'; const KONTROL_KARTI = 'Ön Değerlendirme Kalite Kontrolü';
 
+/**
+ * YG-1358: rapor formu önceden doldurulur. Önceki sürüm varsa yeni sürüm onun alanları ve risk taramasıyla açılır;
+ * ilk sürümde kronoloji ve incelenen kaynaklar ihbar kaydı ve dosya belgelerinden kurulur. Esas alınan son bilgi tarihi bugündür.
+ */
+export async function onDegerlendirmeOnDegerleri(db: import('pg').Pool, dosya: string): Promise<{ kaynak: string; veriler: Record<string, string>; risk: Record<string, string> }> {
+  const bugun = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date());
+  const son = (await db.query(`SELECT veriler, risk FROM on_degerlendirme WHERE dosya_ref = $1 ORDER BY surum DESC LIMIT 1`, [dosya])).rows[0];
+  if (son) return { kaynak: 'Önceki sürüm', veriler: { ...(son.veriler as Record<string, string>), sonBilgi: bugun }, risk: (son.risk ?? {}) as Record<string, string> };
+  const t = (await db.query(`SELECT t.olay_tarihi, t.olay_yeri, t.yat_mevcut_konumu, t.yat_mevcut_durumu, t.ihtiyac_tanimi FROM talep t JOIN dosya d ON d.talep_ref = t.kimlik WHERE d.kimlik = $1`, [dosya])).rows[0];
+  const { gunAy } = await import('./metin.js');
+  const kronoloji = t ? [t.olay_tarihi && `Olay tarihi: ${gunAy(t.olay_tarihi)}`, t.olay_yeri && `Olay yeri: ${t.olay_yeri}`, t.yat_mevcut_konumu && `Yatın mevcut konumu: ${t.yat_mevcut_konumu}`, t.yat_mevcut_durumu && `Yatın durumu: ${t.yat_mevcut_durumu}`, t.ihtiyac_tanimi && `İhtiyaç: ${t.ihtiyac_tanimi}`].filter(Boolean).join('\n') : '';
+  const belgeler = (await db.query(`SELECT ad FROM belge WHERE bag_turu = 'Dosya' AND bag_kimligi = $1::text ORDER BY olusturma_zamani`, [dosya])).rows.map((r) => r.ad as string);
+  const kaynaklar = [...(t ? ['Hasar İhbar ve İlk Kayıt (FR-OPS-009)'] : []), ...belgeler].join('\n');
+  return { kaynak: 'İhbar ve dosya kaydı', veriler: Object.fromEntries(Object.entries({ sonBilgi: bugun, kronoloji, kaynaklar }).filter(([, v]) => v)), risk: {} };
+}
+
 /** YG-651: iç rapor; yeni bilgi önceki sürümü değiştirmez, yeni sürüm açılır (Cilt III §5.11). */
 export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -27,7 +43,7 @@ export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
     const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.r === o.kullanici;
     const liste = async (k: string) => (await b.db.query(`SELECT deger, aciklama FROM deger_listesi WHERE liste_kodu = $1 ORDER BY sira`, [k])).rows;
     const ekip = ds ? (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.bitis_zamani IS NULL ORDER BY h.ad_soyad`, [id])).rows : [];
-    return { sonuclar: await liste('LST_ON_DEG_SONUCU'), oncelikler: (await liste('LST_ONCELIK')).map((x) => x.deger), mevcutOncelik: (await b.db.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.oncelik, ekip, riskler: RISKLER, duzenleyebilir: ds, surumler: (await b.db.query(`SELECT surum, veriler, risk, olusturma_zamani, kalite_kontrol_sonucu, kalite_kontrol_notu, onayli FROM on_degerlendirme WHERE dosya_ref = $1 ORDER BY surum DESC`, [id])).rows,
+    return { sonuclar: await liste('LST_ON_DEG_SONUCU'), oncelikler: (await liste('LST_ONCELIK')).map((x) => x.deger), mevcutOncelik: (await b.db.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.oncelik, ekip, riskler: RISKLER, duzenleyebilir: ds, ...(ds ? { onceden: await onDegerlendirmeOnDegerleri(b.db, id) } : {}), surumler: (await b.db.query(`SELECT surum, veriler, risk, olusturma_zamani, kalite_kontrol_sonucu, kalite_kontrol_notu, onayli FROM on_degerlendirme WHERE dosya_ref = $1 ORDER BY surum DESC`, [id])).rows,
       kontrolEdebilir: Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN on_degerlendirme r ON r.dosya_ref = a.dosya_ref WHERE a.dosya_ref = $1 AND a.kullanici_ref = $2 AND a.rol = $3 AND a.bitis_zamani IS NULL AND r.hazirlayan_ref <> $2 AND r.kalite_kontrol_sonucu IS NULL AND r.surum = (SELECT max(surum) FROM on_degerlendirme WHERE dosya_ref = $1)`, [id, o.kullanici, KONTROLCU])).rowCount) };
   });
 

@@ -53,6 +53,32 @@ export async function formTanimi(db: Db, kod: string, ad: string, dosya: string 
   return l;
 }
 
+/**
+ * YG-1358: yeni form önceden doldurulmuş gelir; personel yalnız kontrol edip tamamlar. Kaynaklar:
+ * aynı bağlamdaki (iş emri, dosya ya da dosyasız) son kaydın kimlik alanları, dosyada tek seçeneği olan başvurular ve dosya kaydı (teslim yeri, zamanı).
+ * Sonuç, uygunsuzluk, karar ve kanıt alanları taşınmaz; taşınan seçim artık listede yoksa bırakılır.
+ */
+const TASINIR = new Set(['is_paketi', 'uygulayan', 'calisma_izni', 'ekipman', 'saglayici', 'teslim_yeri', 'teslim_eden', 'teslim_alan', 'tedarik_siparisi', 'gozden_gecirme_turu', 'konu_turu', 'konu_ref', 'sahip_ref']);
+const TEK_SECENEK_DISI = new Set(['uygunsuzluk', 'ekler', 'kaynak_kayitlar', 'eylemler']);
+export type OnDeger = { deger: unknown; kaynak: 'Önceki kayıt' | 'Dosya kaydı' | 'Tek seçenek' };
+export async function formOnDegerleri(db: Db, kod: string, alanlar: FormAlani[], bg: { dosya: string | null; isEmri: string | null }): Promise<Record<string, OnDeger>> {
+  const o: Record<string, OnDeger> = {};
+  const gecerli = (a: FormAlani, d: unknown) => !a.secenekler || (a.tip === 'Referans' && !a.secenekler.length) || a.secenekler.some((s) => s.id === String(d));
+  const son = (await db.query(`SELECT veriler FROM form_kaydi WHERE form_kodu = $1 AND ($2::uuid IS NULL AND is_emri_ref IS NULL OR is_emri_ref = $2) AND coalesce(dosya_ref::text, '') = coalesce($3::text, '') ORDER BY olusturma_zamani DESC LIMIT 1`, [kod, bg.isEmri, bg.dosya])).rows[0]?.veriler as Record<string, unknown> | undefined;
+  for (const a of alanlar) {
+    const d = son?.[a.teknik];
+    if (TASINIR.has(a.teknik) && d !== undefined && d !== null && d !== '' && gecerli(a, d)) o[a.teknik] = { deger: d, kaynak: 'Önceki kayıt' };
+    else if (a.tip === 'Referans' && a.secenekler?.length === 1 && !TEK_SECENEK_DISI.has(a.teknik)) o[a.teknik] = { deger: a.secenekler[0]!.id, kaynak: 'Tek seçenek' };
+  }
+  if (kod === 'FR-MLZ-008' && bg.dosya) {
+    const r = (await db.query(`SELECT d.dosya_no, y.yat_adi FROM dosya d LEFT JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [bg.dosya])).rows[0];
+    if (r && !o.teslim_yeri) o.teslim_yeri = { deger: [r.yat_adi, r.dosya_no].filter(Boolean).join(' · '), kaynak: 'Dosya kaydı' };
+    const z = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date()).replace(' ', 'T');
+    if (alanlar.some((a) => a.teknik === 'teslim_zamani')) o.teslim_zamani = { deger: z, kaynak: 'Dosya kaydı' };
+  }
+  return o;
+}
+
 /** Sözlük kurallarıyla doğrulama; hata metni ya da temizlenmiş veri döner. */
 export function formDogrula(alanlar: FormAlani[], v: Record<string, unknown>): { hata: string } | { veri: Record<string, unknown> } {
   const veri: Record<string, unknown> = {};
@@ -171,7 +197,8 @@ export function genelFormYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { kod } = i.params as { kod: string }; const q = i.query as { dosya?: string; isEmri?: string };
     const k = GENEL_FORMLAR.includes(kod) ? await katalog(kod) : undefined; if (!k) return yok(y);
     const bg = await baglam(o, k, q.dosya, q.isEmri); if (!bg) return yok(y);
-    return { kod: k.kod, ad: k.ad, surum: k.surum, secilebilir: k.durum === 'Yürürlükte', dolduran: k.dolduran, onaylayan: k.onaylayan, alanlar: await formTanimi(b.db, kod, k.ad, bg.dosya) };
+    const alanlar = await formTanimi(b.db, kod, k.ad, bg.dosya);
+    return { kod: k.kod, ad: k.ad, surum: k.surum, secilebilir: k.durum === 'Yürürlükte', dolduran: k.dolduran, onaylayan: k.onaylayan, alanlar, onceden: await formOnDegerleri(b.db, kod, alanlar, bg) };
   });
   s.get('/form-kaydi', oturumlu, async (i, y) => {
     const o = i.oturum!; const q = i.query as { dosya?: string; isEmri?: string };

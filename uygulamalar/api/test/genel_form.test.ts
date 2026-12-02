@@ -66,6 +66,35 @@ describe('Ek II tamamlama (YG-632, YG-633, YG-666, YG-709)', () => {
   });
 });
 
+describe('önceden doldurma (YG-1358)', () => {
+  it('yeni form dosya kaydı ve aynı bağlamdaki son kayıttan dolu gelir; sonuç ve kanıt alanları taşınmaz', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    const ds = await o.gir('ds');
+    const yat = (await o.sup.query(`SELECT y.yat_adi FROM dosya x JOIN yat y ON y.kimlik = x.yat_ref WHERE x.kimlik = $1`, [d.kimlik])).rows[0]?.yat_adi;
+    const t1 = (await o.ist('GET', `/api/form/FR-MLZ-008/tanim?dosya=${d.kimlik}`, ds)).json();
+    expect(t1.onceden.teslim_yeri).toEqual({ deger: [yat, d.dosyaNo].filter(Boolean).join(' · '), kaynak: 'Dosya kaydı' });
+    expect(t1.onceden.teslim_zamani.deger).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    expect(t1.onceden.ekipman).toBeUndefined();
+    const v = Object.fromEntries(t1.alanlar.filter((a: { zorunlu: boolean }) => a.zorunlu).map((a: { teknik: string; secenekler?: { id: string }[] }) => [a.teknik, a.secenekler?.[0]?.id ?? 'Yazıldı']));
+    v.ekipman = 'Jeneratör G-12'; v.teslim_yeri = 'Marina A iskele 4'; v.fiziksel_durum = 'Çizik yok';
+    expect((await o.ist('POST', '/api/form-kaydi', ds, { kod: 'FR-MLZ-008', dosya: d.kimlik, veriler: v })).statusCode).toBe(200);
+    const t2 = (await o.ist('GET', `/api/form/FR-MLZ-008/tanim?dosya=${d.kimlik}`, ds)).json();
+    expect(t2.onceden.ekipman).toEqual({ deger: 'Jeneratör G-12', kaynak: 'Önceki kayıt' });
+    expect(t2.onceden.teslim_yeri).toEqual({ deger: 'Marina A iskele 4', kaynak: 'Önceki kayıt' });
+    expect(t2.onceden.fiziksel_durum).toBeUndefined(); expect(t2.onceden.imzalar).toBeUndefined();
+    // Başka dosyadaki kayıt taşınmaz.
+    const d2 = await o.dosyaAc(); await o.ekipKur(d2.kimlik);
+    expect((await o.ist('GET', `/api/form/FR-MLZ-008/tanim?dosya=${d2.kimlik}`, ds)).json().onceden.ekipman).toBeUndefined();
+    // Dosyada tek seçeneği olan başvuru seçili gelir; uygunsuzluk ve ekler seçilmez; listede olmayan önceki seçim bırakılır.
+    const { formOnDegerleri } = await import('../src/genel_form.js');
+    const al = [{ teknik: 'tedarik_siparisi', alan: 'S', tip: 'Referans', zorunlu: false, kosul: null, aciklama: '', secenekler: [{ id: 'x1', etiket: 'S-1' }] },
+      { teknik: 'uygunsuzluk', alan: 'U', tip: 'Referans', zorunlu: false, kosul: null, aciklama: '', secenekler: [{ id: 'u1', etiket: 'U-1' }] }];
+    expect(await formOnDegerleri(o.db, 'FR-MLZ-001', al as any, { dosya: d2.kimlik, isEmri: null })).toEqual({ tedarik_siparisi: { deger: 'x1', kaynak: 'Tek seçenek' } });
+    await o.sup.query(`INSERT INTO form_kaydi (kayit_no, form_kodu, form_surumu, dosya_ref, veriler, hazirlayan_ref) VALUES ($1,'FR-MLZ-001',1,$2,$3,$4)`, [`${d2.dosyaNo}-FR-MLZ-001-01`, d2.kimlik, JSON.stringify({ tedarik_siparisi: 'eski' }), o.K.ds]);
+    expect((await formOnDegerleri(o.db, 'FR-MLZ-001', al as any, { dosya: d2.kimlik, isEmri: null })).tedarik_siparisi).toEqual({ deger: 'x1', kaynak: 'Tek seçenek' });
+  });
+});
+
 describe('Ek II kod uyumu (YG-631, YG-646)', () => {
   it('üretilen belgelerdeki her form kodu katalogda yürürlükte ve adı katalogdaki adla başlar', async () => {
     const { readFileSync } = await import('node:fs');

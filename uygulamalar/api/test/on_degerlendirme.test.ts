@@ -13,9 +13,12 @@ describe('RP-OPS-001 Ön Değerlendirme Raporu (YG-651)', () => {
     const ds = await o.gir('ds'); const u = `/api/dosya/${d}/on-degerlendirme`;
     const G: Record<string, unknown> = { sonBilgi: '2026-11-01', kaynaklar: 'K', yeterlilik: 'Kısmen Yeterli', yeterlilikGerekcesi: 'G', uzmanliklar: 'U', sonuc: 'Yerinde Keşif Gerekli', yontem: 'Keşif', oncelikTeyidi: 'Normal', oncelikGerekcesi: 'G', kapsam: 'K', kronoloji: 'K', olgular: 'O', beyanlar: 'B', sonrakiAdim: 'A', acikKonular: 'A', risk: Object.fromEntries(RISKLER.map((r, n) => [r, n === 0 ? 'Evet' : 'Hayır'])) };
     expect((await o.ist('POST', u, await o.gir('ds2'), G)).statusCode).toBe(404);
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$2) ON CONFLICT DO NOTHING`, [d, o.K.ds]);
+    { const on = (await o.ist('GET', u, ds)).json().onceden; expect(on.kaynak).toBe('İhbar ve dosya kaydı'); expect(on.veriler.sonBilgi).toBe(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date())); expect(on.risk).toEqual({}); } // YG-1358
     expect((await o.ist('POST', u, ds, { ...G, sonuc: '' })).statusCode).toBe(400); expect((await o.ist('POST', u, ds, { ...G, risk: {} })).statusCode).toBe(400);
     expect((await o.ist('POST', u, ds, G)).json().surum).toBe(1); expect((await o.ist('POST', u, ds, { ...G, sonuc: 'Uzaktan İnceleme Yeterli' })).json().surum).toBe(2);
     const rows = (await o.sup.query(`SELECT kimlik, surum, veriler->>'sonuc' s FROM on_degerlendirme WHERE dosya_ref = $1 ORDER BY surum`, [d])).rows; expect(rows.map((x) => x.s)).toEqual(['Yerinde Keşif Gerekli', 'Uzaktan İnceleme Yeterli']);
+    { const on = (await o.ist('GET', u, ds)).json().onceden; expect(on).toMatchObject({ kaynak: 'Önceki sürüm', risk: G.risk }); expect(on.veriler).toMatchObject({ sonuc: 'Uzaktan İnceleme Yeterli', kronoloji: 'K', sonBilgi: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date()) }); } // YG-1358: yeni sürüm önceki sürümle dolu açılır
     await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$2) ON CONFLICT DO NOTHING`, [d, o.K.ds]);
     // YG-1364: iç rapor ayrı belge olarak açılmaz; İç Kayıtlar bölümünde listelenir, A4 yalnız istenince üretilir.
     expect((await o.sup.query(`SELECT count(*)::int n FROM belge_uretim WHERE tur = 'Ön Değerlendirme Raporu' AND dosya_ref = $1`, [d])).rows[0].n).toBe(0);
