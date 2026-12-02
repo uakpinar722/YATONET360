@@ -333,6 +333,33 @@ describe('YG-960, YG-961: yedinci parti ve olay zamanları (0551)', () => {
   });
 });
 
+describe('YG-960, YG-961: sekizinci parti karne göstergeleri', () => {
+  it('göstergeler katalogdaki adlarla ölçülür; yeniden iş ve ilave iş oranı kayıtlardan hesaplanır', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
+    const yeni = [['Ticari İşler Direktörü', 'RP-TIC-001 gönderim zamanlılığı'], ['Müşteri ve Paydaş İlişkileri Müdürü', 'Sigorta performans raporu zamanlılığı'], ['Strateji ve Kurumsal Gelişim Direktörü', 'Aylık sigorta performans raporu zamanlılığı'],
+      ['Risk ve Kalite Direktörü', 'Yeniden iş oranı'], ['Teknik Uzman', 'Onay sonrası ilave iş oranı'], ['Kalite Uzmanı (Kalite Kontrolör)', 'Garanti dönüşü (kontrol ettiği işler)'],
+      ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Teklif hazırlama süresi uyumu'], ['İSG Sorumlusu', 'Çalışma izni uyumu'],
+      ['Kalite Müdürü', 'FR-KLT-011 onay süresi'], ['Teknik Müdür', 'Kalite planı zamanında onayı']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-12']), `${r} · ${g}`).resolves.toBeTruthy();
+    // İlave iş oranı: onaylı teklif 1.000,00 EUR, onaylı ilave iş 80,00 EUR, reddedilen ilave iş sayılmaz.
+    const d = await o.dosyaAc(); const D = '2031-03';
+    await o.sup.query(`UPDATE dosya SET teslim_tarihi = '2031-03-15' WHERE kimlik = $1`, [d.kimlik]);
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Teknik Uzman',$2) ON CONFLICT DO NOTHING`, [d.kimlik, o.K.ts]);
+    await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Karar','Tam Onay',1000,0,1000,1000,$3)`, [`${d.dosyaNo}-TK31`, d.kimlik, o.K.ts]);
+    await o.sup.query(`INSERT INTO degisiklik_protokolu (degisiklik_no, dosya_ref, tur, mevcut, onerilen, bedel_farki_eur, kanal, durum, hazirlayan_ref) VALUES ($1,$2,'İlave İş','M','O',80,'YATONET 360','Onaylandı',$4), ($3,$2,'İlave İş','M','O',500,'YATONET 360','Reddedildi',$4)`, [`${d.dosyaNo}-DG01`, d.kimlik, `${d.dosyaNo}-DG02`, o.K.ts]);
+    const il = (await o.db.query(E['Teknik Uzman']!['Onay sonrası ilave iş oranı']!.sql, [o.K.ts!, D])).rows[0];
+    expect([Number(il.payda), Number(il.pay)]).toEqual([1000, 80]);
+    // 0552: kalite planı Onaylı olunca onay anı bir kez yazılır.
+    const q = (await o.sup.query(`INSERT INTO kalite_plani (dosya_ref, surum, kabul_sinifi, ozet, hazirlayan_ref) VALUES ($1, 1, 'C', 'Ö', $2) RETURNING kimlik`, [d.kimlik, o.K.ts])).rows[0].kimlik;
+    const oz = async () => (await o.sup.query(`SELECT onay_zamani FROM kalite_plani WHERE kimlik = $1`, [q])).rows[0].onay_zamani;
+    expect(await oz()).toBeNull();
+    await o.sup.query(`UPDATE kalite_plani SET durum = 'Onaylı' WHERE kimlik = $1`, [q]); const z1 = await oz(); expect(z1).not.toBeNull();
+    await o.sup.query(`UPDATE kalite_plani SET ozet = 'Ö2' WHERE kimlik = $1`, [q]); expect(await oz()).toEqual(z1);
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

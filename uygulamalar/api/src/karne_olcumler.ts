@@ -234,3 +234,42 @@ const EK_SORGU_7: Record<string, Record<string, Sorgu>> = {
   'Ticari İşler Direktörü': { 'Mali kapanış süresi': maliKapanisSure },
 };
 for (const [r, m] of Object.entries(EK_SORGU_7)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-960, YG-961: sekizinci parti. */
+const mutabakatGonderim: Sorgu = { kapsam: 'Son gönderim tarihi dönemde olan RP-TIC-001 mutabakat raporları sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE m.gonderim_zamani IS NOT NULL AND m.gonderim_zamani <= m.gonderim_son) pay
+  FROM sigorta_mutabakat_raporu m WHERE ${GENEL} AND ${ay('m.gonderim_son')} AND (m.gonderim_zamani IS NOT NULL OR m.gonderim_son < now())` };
+const performansHazir: Sorgu = { kapsam: 'Hazırlık son zamanı dönemde olan sigorta performans raporları; onayın bu zamana kadar verilmesi aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE p.onay_zamani IS NOT NULL AND p.onay_zamani <= p.hazir_son) pay
+  FROM sigorta_performans_raporu p WHERE ${GENEL} AND ${ay('p.hazir_son')} AND (p.onay_zamani IS NOT NULL OR p.hazir_son < now())` };
+const performansGonderim: Sorgu = { kapsam: 'Son gönderim tarihi dönemde olan mutabakat raporlarında, gönderimden önce onaylanmış performans raporuyla süresinde gönderim aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE m.gonderim_zamani IS NOT NULL AND m.gonderim_zamani <= m.gonderim_son AND EXISTS (SELECT 1 FROM sigorta_performans_raporu p WHERE lower(p.sigortaci_adi) = lower(m.sigortaci_adi) AND p.donem = m.donem AND p.durum = 'Onaylandı' AND p.onay_zamani <= m.gonderim_zamani)) pay
+  FROM sigorta_mutabakat_raporu m WHERE ${GENEL} AND ${ay('m.gonderim_son')} AND (m.gonderim_zamani IS NOT NULL OR m.gonderim_son < now())` };
+const yenidenIs: Sorgu = { kapsam: 'Teknik kabulü dönemde verilen iş emirlerinden en az bir kez teknik retle tekrarlananlar sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE e.teknik_ret_sayisi > 0) pay FROM is_emri e WHERE ${GENEL} AND e.teknik_kabul_zamani IS NOT NULL AND ${ay('e.teknik_kabul_zamani')}` };
+const ilaveIs = (k: string): Sorgu => ({ kapsam: 'Dönemde teslim edilen dosyalarda onaylı İlave İş protokollerinin bedeli onaylı teklif bedeline oranlanıyor; müşteri tercihi ve önceden işaretlenmiş risk kaynağı ayrı kaydedilmediğinden ayıklanmıyor.', sql: `SELECT coalesce(sum(x.teklif), 0) payda, coalesce(sum(x.ilave), 0) pay FROM (
+  SELECT (SELECT sum(f.genel_toplam_eur) FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.karar IN ${ONAY} AND f.statu <> 'Yerine Geçti') teklif,
+    (SELECT coalesce(sum(p.bedel_farki_eur), 0) FROM degisiklik_protokolu p WHERE p.dosya_ref = d.kimlik AND p.tur = 'İlave İş' AND p.durum = 'Onaylandı') ilave
+  FROM dosya d WHERE ${k} AND d.teslim_tarihi IS NOT NULL AND to_char(d.teslim_tarihi, 'YYYY-MM') = $2) x WHERE x.teklif > 0` });
+const garantiDonusu: Sorgu = { kapsam: 'Kabul ayına göre: kişinin kaydettiği kabullerden, kabulden sonra geçerli (Garanti) kararı verilen bildirim alanlar sayılıyor; izleme süresince oran güncellenir.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM garanti_sikayet g WHERE g.dosya_ref = k.dosya_ref AND g.karar = 'Garanti' AND g.bildirim_zamani > k.olusturma_zamani)) pay
+  FROM kabul_kaydi k WHERE k.kaydeden_ref = $1 AND ${ay('k.olusturma_zamani')}` };
+const TEKLIF_GUN = `CASE d.oncelik WHEN 'Kritik' THEN 1 WHEN 'Yüksek' THEN 2 WHEN 'Normal' THEN 5 ELSE 7 END`;
+const teklifSuresi = (k: string): Sorgu => ({ kapsam: 'Teklifin ilk sürümünün açılmasından gönderimine öncelik sınıfı süresi (Kritik 1, Yüksek 2, Normal 5, Planlı 7 iş günü) sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE ${IST('f.gonderim_zamani')} <= is_gunu_ekle(${IST('f.olusturma_zamani')}, ${TEKLIF_GUN})) pay
+  FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE ${k} AND f.onceki_surum_ref IS NULL AND f.gonderim_zamani IS NOT NULL AND ${ay('f.gonderim_zamani')}` });
+const calismaIzni: Sorgu = { kapsam: 'Çalışma izni gerektiren ve dönemde yayımlanan iş emirlerinde, planlanan başlangıç gününe kadar yüklenmiş FR-ISG-001 izin belgesi aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM calisma_izni_belgesi c WHERE c.is_emri_ref = e.kimlik AND ${IST('c.olusturma_zamani')} <= coalesce(e.baslangic_tarihi, ${IST('e.yayim_zamani')}))) pay
+  FROM is_emri e WHERE ${GENEL} AND e.calisma_izni_gerekli AND e.yayim_zamani IS NOT NULL AND ${ay('e.yayim_zamani')} AND coalesce(e.baslangic_tarihi, ${IST('e.yayim_zamani')}) <= current_date` };
+const performansOnay: Sorgu = { kapsam: 'Teknik kapanışı (Teknik Kapalı) dönemde onaylanan dosyalarda Dosya Performans Değerlendirmesinin (FR-KLT-011) 2 iş günü içinde onaylanması aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE p.onay_zamani IS NOT NULL AND ${IST('p.onay_zamani')} <= is_gunu_ekle(${IST('x.teknik')}, 2)) pay FROM (
+  SELECT c.dosya_ref, min(c.kapanis_zamani) teknik FROM kapanis_kontrolu c WHERE c.cikis_statusu = 'Teknik Kapalı' AND c.durum = 'Onaylandı' AND c.kapanis_zamani IS NOT NULL GROUP BY c.dosya_ref) x
+  LEFT JOIN dosya_performans p ON p.dosya_ref = x.dosya_ref WHERE ${GENEL} AND ${ay('x.teknik')} AND (p.onay_zamani IS NOT NULL OR is_gunu_ekle(${IST('x.teknik')}, 2) < current_date)` };
+const kalitePlaniOnay: Sorgu = { kapsam: 'Dönemde ilk iş emri yayımlanan dosyalarda, yayımdan önce onaylanmış FR-KLT-014 kalite planı aranıyor (onay anı 0552 ile kaydedilir).', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM kalite_plani q WHERE q.dosya_ref = x.dosya_ref AND q.onay_zamani IS NOT NULL AND q.onay_zamani <= x.ilk)) pay
+  FROM (SELECT e.dosya_ref, min(e.yayim_zamani) ilk FROM is_emri e WHERE e.yayim_zamani IS NOT NULL GROUP BY e.dosya_ref) x WHERE ${GENEL} AND ${ay('x.ilk')}` };
+
+const EK_SORGU_8: Record<string, Record<string, Sorgu>> = {
+  'Ticari İşler Direktörü': { 'RP-TIC-001 gönderim zamanlılığı': mutabakatGonderim },
+  'Müşteri ve Paydaş İlişkileri Müdürü': { 'Sigorta performans raporu zamanlılığı': performansHazir },
+  'Strateji ve Kurumsal Gelişim Direktörü': { 'Aylık sigorta performans raporu zamanlılığı': performansGonderim },
+  'Risk ve Kalite Direktörü': { 'Yeniden iş oranı': yenidenIs },
+  'Teknik Uzman': { 'Onay sonrası ilave iş oranı': ilaveIs(TU) },
+  'Kalite Uzmanı (Kalite Kontrolör)': { 'Garanti dönüşü (kontrol ettiği işler)': garantiDonusu },
+  'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)': { 'Teklif hazırlama süresi uyumu': teklifSuresi('f.hazirlayan_ref = $1') },
+  'İSG Sorumlusu': { 'Çalışma izni uyumu': calismaIzni },
+  'Kalite Müdürü': { 'FR-KLT-011 onay süresi': performansOnay },
+  'Teknik Müdür': { 'Kalite planı zamanında onayı': kalitePlaniOnay },
+};
+for (const [r, m] of Object.entries(EK_SORGU_8)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
