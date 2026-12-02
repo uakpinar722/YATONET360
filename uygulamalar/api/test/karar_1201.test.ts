@@ -360,6 +360,24 @@ describe('YG-960, YG-961: sekizinci parti karne göstergeleri', () => {
   });
 });
 
+describe('YG-960, YG-961: dokuzuncu parti karne göstergeleri', () => {
+  it('göstergeler katalogdaki adlarla ölçülür; haftalık gözetim notu ve denetim planı kayıtlardan hesaplanır', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
+    const yeni = [['Firma Yönetimi Müdür Yardımcısı', 'Denetim planı gerçekleşmesi'], ['İç Denetim Müdürü', 'Firma saha denetim kapsamı'], ['Operasyon Yöneticisi', 'Gözetim kaydı düzenliliği'], ['Sistem Yöneticisi', 'Yedek hatası çözüm süresi'],
+      ['Firma Yönetimi Müdürü', 'Firma ilk seferde kabul ortalaması'], ['Teknik Müdür', 'Periyodik teknik gözden geçirmeler'], ['Tedarik Yönetimi Müdürü', 'Periyodik tedarik gözden geçirmeleri']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-12']), `${r} · ${g}`).resolves.toBeTruthy();
+    // Gözetim notu: Mart 2026'da başlayan beş hafta (Pazartesi 2, 9, 16, 23 ve 30 Mart) boyunca açık dosya; yalnız 2026-W11 notlu.
+    const d = await o.dosyaAc();
+    await o.sup.query(`UPDATE dosya SET olusturma_zamani = '2026-02-20 10:00+03', kapanis_zamani = NULL WHERE kimlik = $1`, [d.kimlik]);
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Operasyon Yöneticisi',$2) ON CONFLICT DO NOTHING`, [d.kimlik, o.K.opm]);
+    await o.sup.query(`INSERT INTO gozetim_notu (dosya_ref, rol, hafta, notu, yazan_ref) VALUES ($1, 'Operasyon Yöneticisi', '2026-W11', 'Not', $2)`, [d.kimlik, o.K.opm]);
+    const g = (await o.db.query(E['Operasyon Yöneticisi']!['Gözetim kaydı düzenliliği']!.sql, [o.K.opm!, '2026-03'])).rows[0];
+    expect([Number(g.payda), Number(g.pay)]).toEqual([5, 1]);
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

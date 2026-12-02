@@ -273,3 +273,28 @@ const EK_SORGU_8: Record<string, Record<string, Sorgu>> = {
   'Teknik Müdür': { 'Kalite planı zamanında onayı': kalitePlaniOnay },
 };
 for (const [r, m] of Object.entries(EK_SORGU_8)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-960, YG-961: dokuzuncu parti. */
+const denetimPlani: Sorgu = { kapsam: 'Planlanan tarihi dönemde olan firma denetimlerinde planlanan gün içinde tamamlanma sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE p.tamamlanma_zamani IS NOT NULL AND ${IST('p.tamamlanma_zamani')} <= p.planlanan_tarih) pay
+  FROM firma_denetim_plani p WHERE ${GENEL} AND to_char(p.planlanan_tarih, 'YYYY-MM') = $2 AND (p.tamamlanma_zamani IS NOT NULL OR p.planlanan_tarih < current_date)` };
+const YIL_SONU = `(to_date($2, 'YYYY-MM') + interval '1 month')`;
+const sahaDenetimKapsam: Sorgu = { kapsam: 'Yıl başından dönem sonuna kadar Saha ve Tesis denetimi tamamlanmış aktif İş Birliği Firması (Çözüm Ortağı) sayılıyor; oran yıl içinde birikir.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM firma_denetim_plani p WHERE p.kurulus_ref = k.kimlik AND p.tur = 'Saha ve Tesis' AND p.durum = 'Tamamlandı'
+  AND p.tamamlanma_zamani >= date_trunc('year', to_date($2, 'YYYY-MM')) AND p.tamamlanma_zamani < ${YIL_SONU})) pay FROM kurulus k WHERE ${GENEL} AND k.kayit_rolu = 'Çözüm Ortağı' AND k.ag_statusu = 'Aktif'` };
+const gozetimNotu = (rol: string, k: string): Sorgu => ({ kapsam: 'Dönemde başlayan ve tamamlanmış her haftada, o hafta açık olan gözetim dosyasının haftalık gözetim notu aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM gozetim_notu n WHERE n.dosya_ref = x.kimlik AND n.rol = '${rol}' AND n.hafta = to_char(x.pzt, 'IYYY-"W"IW'))) pay FROM (
+  SELECT d.kimlik, h.pzt FROM dosya d CROSS JOIN LATERAL (SELECT g::date pzt FROM generate_series(date_trunc('week', to_date($2, 'YYYY-MM')), to_date($2, 'YYYY-MM') + interval '1 month' - interval '1 day', interval '7 days') g) h
+  WHERE ${k} AND to_char(h.pzt, 'YYYY-MM') = $2 AND h.pzt + 7 <= current_date AND ${IST('d.olusturma_zamani')} < h.pzt + 7 AND (d.kapanis_zamani IS NULL OR ${IST('d.kapanis_zamani')} >= h.pzt)) x` });
+const yedekHatasi: Sorgu = { kapsam: 'Başarısız, eksik set veya döngüden çıkan yedek işinin başladığı gün içinde olay kaydına bağlanması aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM olay_kaydi o WHERE o.kimlik = y.olay_ref AND ${IST('o.olusturma_zamani')} = ${IST('y.baslangic')})) pay
+  FROM yedek_kaydi y WHERE ${GENEL} AND y.durum IN ('Başarısız', 'Eksik Set', 'Döngüden Çıktı') AND ${ay('y.baslangic')}` };
+const periyodikKart: Sorgu = { kapsam: 'Kişiye açılan Periyodik Gözden Geçirme görevlerinden son zamanı dönemde olanların zamanında kapanması sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE k.kapanma_zamani IS NOT NULL AND k.kapanma_zamani <= k.son_zaman) pay
+  FROM is_karti k WHERE k.tur = 'Periyodik Gözden Geçirme' AND k.sahip_kullanici_ref = $1 AND k.son_zaman IS NOT NULL AND ${ay('k.son_zaman')} AND (k.kapanma_zamani IS NOT NULL OR k.son_zaman < now())` };
+
+const EK_SORGU_9: Record<string, Record<string, Sorgu>> = {
+  'Firma Yönetimi Müdür Yardımcısı': { 'Denetim planı gerçekleşmesi': denetimPlani },
+  'İç Denetim Müdürü': { 'Firma saha denetim kapsamı': sahaDenetimKapsam },
+  'Operasyon Yöneticisi': { 'Gözetim kaydı düzenliliği': gozetimNotu('Operasyon Yöneticisi', OY) },
+  'Sistem Yöneticisi': { 'Yedek hatası çözüm süresi': yedekHatasi },
+  'Firma Yönetimi Müdürü': { 'Firma ilk seferde kabul ortalaması': ilkKabul(GENEL, false) },
+  'Teknik Müdür': { 'Periyodik teknik gözden geçirmeler': periyodikKart },
+  'Tedarik Yönetimi Müdürü': { 'Periyodik tedarik gözden geçirmeleri': periyodikKart },
+};
+for (const [r, m] of Object.entries(EK_SORGU_9)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
