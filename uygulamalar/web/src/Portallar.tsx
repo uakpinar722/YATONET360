@@ -45,7 +45,7 @@ export function TesisAna({ ben }: { ben: Ben }) {
           <div className="soru" key={t.kimlik}>
             <span><b className="koyu">{t.tur}</b> · {t.yat_adi} · {t.yat_turu ?? '—'}{t.tam_boy_m ? ` · ${Number(t.tam_boy_m).toLocaleString('tr-TR')} m` : ''} · {tarih(t.hedef_tarih)}</span>
             {t.aciklama && <div>{t.aciklama}</div>}
-            <label htmlFor={`ti-${t.kimlik}`}>Tesis İzin Numarası</label><input id={`ti-${t.kimlik}`} value={iz[t.kimlik] ?? ''} onChange={(e) => setIz({ ...iz, [t.kimlik]: e.target.value })} />
+            {t.tur === 'Çalışma İzni' && <><label htmlFor={`ti-${t.kimlik}`}>Verdiğiniz İznin Numarası</label><input id={`ti-${t.kimlik}`} value={iz[t.kimlik] ?? ''} onChange={(e) => setIz({ ...iz, [t.kimlik]: e.target.value })} /></>}{/* YG-1339 */}
             <button className="btn evet" onClick={() => void yap(() => istek(`/tesis-portal/talep/${t.kimlik}/yanit`, { izin: true, izinNo: iz[t.kimlik] }), 'Yanıtınız iletildi.')}>İzin Ver</button>
             <label htmlFor={`tg-${t.kimlik}`}>Gerekçe</label><input id={`tg-${t.kimlik}`} value={g[t.kimlik] ?? ''} onChange={(e) => setG({ ...g, [t.kimlik]: e.target.value })} />
             <button className="btn hayir" onClick={() => void yap(() => istek(`/tesis-portal/talep/${t.kimlik}/yanit`, { izin: false, gerekce: g[t.kimlik] }), 'Yanıtınız iletildi.')}>İzin Verme</button>

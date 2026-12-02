@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react';
+import { istek } from './api';
+
+type Oneri = { kimlik: string; oneri_konusu: string; oneri_icerigi: string; duzeltilmis_icerik: string | null; karar: string | null; karar_gerekcesi: string | null; karar_veren: string | null; duzeltme_sayisi: number; denetim: string[] };
+
+/**
+ * YG-1092, YG-1099, YG-1100: yapay zekâ önerileri iç kayıttır. Öneri düzeltilir (her düzeltme kayda geçer), gerekçeyle kabul veya reddedilir;
+ * kaynakta olmayan sayı ya da teminat/sorumluluk yorumu varken kabul edilemez. Kabul edilen rapor taslağı rapor formunda seçilir.
+ */
+export function YzOneriler({ dosya, sec }: { dosya: string; sec?: (id: string) => void }) {
+  const [l, setL] = useState<Oneri[]>([]); const [m, setM] = useState(''); const [d, setD] = useState<Record<string, string>>({}); const [g, setG] = useState<Record<string, string>>({});
+  const yk = () => void istek<Oneri[]>(`/dosya/${dosya}/yz-oneriler`).then(setL).catch(() => setL([]));
+  useEffect(yk, [dosya]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!l.length) return null;
+  const yap = (p: Promise<unknown>, tamam: string) => void p.then(() => { setM(tamam); yk(); }).catch((e) => setM((e as Error).message));
+  return <details><summary>Yapay Zekâ Önerileri (İç Kayıt) · {l.length}</summary>{m && <div className="not" role="status">{m}</div>}
+    {l.map((x) => <div className="kart" key={x.kimlik}><b>{x.oneri_konusu}</b>{x.karar ? ` · ${x.karar} (${x.karar_veren ?? ''}: ${x.karar_gerekcesi ?? ''})` : ' · Karar Bekliyor'}{x.duzeltme_sayisi ? ` · ${x.duzeltme_sayisi} düzeltme` : ''}
+      {x.denetim.map((u) => <div className="uyari" key={u}>{u}</div>)}
+      {x.karar ? <div className="not">{x.duzeltilmis_icerik ?? x.oneri_icerigi}</div> : <>
+        <label htmlFor={`yz-d-${x.kimlik}`}>Öneri Metni</label><textarea id={`yz-d-${x.kimlik}`} rows={6} value={d[x.kimlik] ?? x.duzeltilmis_icerik ?? x.oneri_icerigi} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} />
+        <button className="btn2 kucuk" disabled={d[x.kimlik] === undefined} onClick={() => yap(istek(`/yz-oneri/${x.kimlik}/duzelt`, { icerik: d[x.kimlik] }), 'Düzeltme kaydedildi.')}>Düzeltmeyi Kaydet</button>
+        <label htmlFor={`yz-g-${x.kimlik}`}>Karar Gerekçesi</label><input id={`yz-g-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
+        <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!g[x.kimlik]?.trim() || x.denetim.length > 0} onClick={() => yap(istek(`/yz-oneri/${x.kimlik}/karar`, { karar: 'Kabul', gerekce: g[x.kimlik] }), 'Öneri kabul edildi.')}>Kabul Et</button>
+          <button className="btn2 kucuk hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => yap(istek(`/yz-oneri/${x.kimlik}/karar`, { karar: 'Ret', gerekce: g[x.kimlik] }), 'Öneri reddedildi.')}>Reddet</button></div></>}
+      {x.karar === 'Kabul' && sec && <button className="btn2 kucuk" onClick={() => { sec(x.kimlik); setM('Taslak rapora bağlanacak.'); }}>Rapora Taslak Olarak Bağla</button>}
+    </div>)}</details>;
+}

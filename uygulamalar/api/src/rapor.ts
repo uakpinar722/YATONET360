@@ -70,6 +70,11 @@ kapanisKapisi(async (db, d) => {
   return (await db.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar' AND karar <> 'Ret' LIMIT 1`, [d.kimlik])).rowCount ? null : 'Fiyat Teklifi Bekliyor';
 });
 
+/** YG-1226: dosya imhasında teknik rapordaki yapay zekâ taslağı silinir (yapay_zeka.ts dosyaOnerileriniImhaEt çağırır). */
+export async function raporTaslaginiImhaEt(c: { query: (s: string, p?: unknown[]) => Promise<unknown> }, dosya: string): Promise<void> {
+  await c.query(`UPDATE teknik_rapor SET yz_taslagi = NULL WHERE dosya_ref = $1`, [dosya]);
+}
+
 export function raporYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -181,8 +186,13 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE teknik_rapor SET surum = $2, onceki_surum_ref = $3, revizyon_nedeni = $4, revizyon_aciklamasi = $5 WHERE kimlik = $1`, [r.kimlik, Number(oncekiSurum.surum) + 1, oncekiSurum.kimlik, g.revizyonNedeni, g.revizyonAciklamasi!.trim()]);
         await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teknik Rapor Revizyonu', nesneTuru: 'Teknik Rapor', nesneKimligi: r.kimlik, eski: { rapor: oncekiSurum.rapor_no, bulgular: oncekiSurum.bulgular, oneriler: oncekiSurum.oneriler }, yeni: { neden: g.revizyonNedeni, aciklama: g.revizyonAciklamasi!.trim(), bulgular: g.bulgular, oneriler: g.oneriler }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       }
-      // YG-732: yapay zekâ taslağı iç kayıt olarak tutulur; giden raporda ve rapor yanıtlarında gösterilmez.
-      const yz = (i.body as { yzTaslak?: unknown })?.yzTaslak; if (typeof yz === 'string' && yz.trim()) await c.query(`UPDATE teknik_rapor SET yz_taslagi = $2 WHERE kimlik = $1`, [r.kimlik, yz.trim().slice(0, 50_000)]);
+      // YG-732, YG-1099, YG-1101: yapay zekâ taslağı iç kayıttır; giden raporda ve rapor yanıtlarında gösterilmez. Yalnız Teknik Uzmanın kendi adıyla kabul ettiği öneri bağlanır; ardından rapor TY, TMY ve TM zincirinden geçer.
+      const yzOneri = (i.body as { yzOneri?: unknown })?.yzOneri;
+      if (typeof yzOneri === 'string' && yzOneri) {
+        const metin = await (await import('./yapay_zeka.js')).kabulEdilenTaslak(c, yzOneri, o.kullanici, id);
+        if (metin === null) throw Object.assign(new Error('Yapay zekâ taslağı yalnız sizin kabul ettiğiniz, bu dosyaya ait öneriden alınır.'), { statusCode: 409 });
+        await c.query(`UPDATE teknik_rapor SET yz_taslagi = $2, yz_oneri_ref = $3 WHERE kimlik = $1`, [r.kimlik, metin.slice(0, 50_000), yzOneri]);
+      }
       await c.query(`UPDATE teknik_rapor SET ek_inceleme_gerekir = $2, ek_inceleme_alani = $3 WHERE kimlik = $1`, [r.kimlik, g.ekInceleme === 'Evet', g.ekInceleme === 'Evet' ? g.ekIncelemeAlani!.trim() : null]); // YG-714
       await c.query(`UPDATE teknik_rapor SET beyan_bulgu_uyumu = $2, uyum_aciklamasi = $3 WHERE kimlik = $1`, [r.kimlik, g.beyanUyum, g.beyanUyum === 'Uyumlu' ? null : g.uyumAciklamasi!.trim()]); // YG-712
       if (g.beyanUyum === 'Uyumsuz') await kartAc(c, { tur: 'Beyan Bulgu Uyumsuzluğu', kategori: 'gorev', baslik: `${no} · Beyan ile Bulgu Uyumsuz`, ozet: g.uyumAciklamasi!.trim().slice(0, 200), oncelik: 'Yüksek', sahipRol: await rolId(c, 'Hukuk ve Uyum Uzmanı'), nesneTuru: 'Teknik Rapor', nesneKimligi: r.kimlik });

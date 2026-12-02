@@ -131,3 +131,19 @@ describe('adres bazlı sınır (YG-1157)', () => {
     expect((await sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari LIKE 'guvenlik-adres:%'`)).rows[0].n).toBe(ekip); // YG-1157
   });
 });
+
+describe('olağan dışı ağ (YG-1157)', () => {
+  it('ağ anahtarı /24 ve /48; geçmişi olan kişi yeni ağdan girince iz, güvenlik ekibi ve kişi bildirimi; bilinen ağda bildirim yok', async () => {
+    const { agAnahtari, olaganDisiAgDenetle } = await import('../src/kimlik.js'); const { izYaz } = await import('../src/denetim.js');
+    expect(agAnahtari('::ffff:10.1.2.3')).toBe('10.1.2.0/24'); expect(agAnahtari('2a02:1:2:3::9')).toBe('2a02:1:2::/48');
+    const k = (await sup.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_adi = $1 OR e_posta = $1 LIMIT 1`, [CEO])).rows[0];
+    expect(await olaganDisiAgDenetle(db, k.kimlik, k.ad_soyad, '198.51.100.7')).toBe(false); // geçmiş yok: bildirim yok
+    await izYaz(db, { aktor: k.kimlik, eylem: 'Giriş', sonuc: 'Başarılı', adres: '192.0.2.10' });
+    await new Promise((r) => setTimeout(r, 1100));
+    expect(await olaganDisiAgDenetle(db, k.kimlik, k.ad_soyad, '192.0.2.99')).toBe(false); // aynı /24
+    expect(await olaganDisiAgDenetle(db, k.kimlik, k.ad_soyad, '203.0.113.5')).toBe(true);
+    expect((await sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE aktor_ref = $1 AND eylem = 'Olağan Dışı Ağdan Giriş'`, [k.kimlik])).rows[0].n).toBe(1);
+    expect((await sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari LIKE $1`, [`guvenlik-ag:${k.kimlik}:%`])).rows[0].n).toBeGreaterThanOrEqual(1);
+    expect((await sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE 'kendi-ag:%'`, [k.kimlik])).rows[0].n).toBe(1);
+  });
+});

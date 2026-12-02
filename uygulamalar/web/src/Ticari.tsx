@@ -78,6 +78,7 @@ import { KartelaNorm } from './KartelaNorm';
 import { TopluDuzeltme } from './TopluDuzeltme';
 import { Kesinti } from './Kesinti';
 import { FirmaHaritasi } from './FirmaHaritasi';
+import { OperasyonHaritasi } from './OperasyonHaritasi';
 import { KurtarmaEk1Firma, KurtarmaSonucFirma } from './KurtarmaSonuc';
 import { ProblemBulgu, VeriEnvanteri, VeriSozlugu } from './VeriUyum';
 import { FisAsliTeslim, MenfaatBildir, MenfaatListesi } from './MenfaatMasraf';
@@ -1203,6 +1204,7 @@ export function IdariIslemler() {
       <TopluDuzeltme />
       <Kesinti />
       <FirmaHaritasi />
+      <OperasyonHaritasi />
       <SurumHizmet />
       <YonetimEkleri />
       <IcDenetimOrneklem />

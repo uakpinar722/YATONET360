@@ -131,6 +131,7 @@ async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nes
     await dosyaTarafiGuncelle(c, { dosya_ref: id }, { kisi_adi_soyadi: IMHA_METNI, telefon: null, eposta: null, kurulus_unvani: null, gorevi: null });
     await dosyaTaraflariniImhaEt(c, id, IMHA_METNI);
     await belgeIptal('Dosya', id);
+    await (await import('./yapay_zeka.js')).dosyaOnerileriniImhaEt(c, id, IMHA_METNI); // YG-1226
     await dosyaAlanYaz(c, id, { imha_zamani: SIMDI });
   } else if (k.nesne_turu === 'Kuruluş' && k.grup_kod === 'ILS-5') {
     await kurulusGuncelle(c, { kimlik: id }, { kurumsal_eposta: null, kurumsal_telefon: null });

@@ -265,3 +265,28 @@ describe('ya olursa analizi (YG-940)', () => {
     expect(r.json().nakit.haftalar).toHaveLength(13); expect(r.json().senaryo).toEqual({ tahsilatGecikmeGun: 30, tahsilatOrani: 100, hacimDegisimi: 20, giderDegisimi: 0 });
   });
 });
+
+describe('Operasyon haritası (YG-809, YG-1336)', () => {
+  it('altlık sunucudan gelir; katmanlar role ve mesai saatine göre açılır; açık ve Beklemede dosya tesis konumuyla görünür', async () => {
+    const { readFileSync } = await import('node:fs'); const { operasyonKatmanlari } = await import('../src/operasyon_haritasi.js');
+    const ds = await o.gir('ds'); const a = await o.ist('GET', '/api/harita/altlik', ds);
+    expect(a.statusCode).toBe(200); const al = a.json(); expect(al.halkalar.length).toBeGreaterThan(10); expect(al.halkalar.some((h: { tr: boolean }) => h.tr)).toBe(true);
+    // Tarayıcı dış harita servisine bağlanmaz.
+    const web = readFileSync(new URL('../../web/src/OperasyonHaritasi.tsx', import.meta.url), 'utf-8'); expect(web).not.toMatch(/https?:\/\//);
+    const k = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, kapasite_is, olusturan_ref) VALUES ($1,'Harita Marina','Çözüm Ortağı','Onaylı','Aktif',2,$2) RETURNING kimlik`, [`S-HR${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    const t = (await o.sup.query(`INSERT INTO firma_tesisi (kurulus_ref, sira, tesis_kodu, ad, il, ilce, enlem, boylam) VALUES ($1, 1, $2, 'Harita Rıhtımı', 'Muğla', 'Bodrum', 37.03, 27.43) RETURNING kimlik`, [k, `T-HR${Date.now()}`])).rows[0].kimlik;
+    const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET bulundugu_tesis_ref = $2, statu = 'Aktif' WHERE kimlik = $1`, [d.kimlik, t]);
+    await o.sup.query(`INSERT INTO beklemede_isareti (dosya_ref, neden, sorumlu_ref, hedef_tarih, sayac_durur, olusturan_ref) VALUES ($1,'Bilgi',$2,current_date + 5,true,$2)`, [d.kimlik, o.K.ds]);
+    const mesai = new Date('2026-12-02T08:00:00Z'), pazar = new Date('2026-12-06T08:00:00Z'); // İstanbul 11:00 Çarşamba / Pazar
+    const op = await operasyonKatmanlari(o.db, o.K.opm!, mesai);
+    expect(op.katmanlar.map((x) => x.katman)).toEqual(['Devam eden işler', 'İş Birliği Firmaları', 'Bağlama noktaları', 'Kapasite doluluğu', 'Süresi aşılan veya Beklemede dosyalar', 'Saha personeli']);
+    expect(op.katmanlar.find((x) => x.katman === 'Saha personeli')!.acik).toBe(true);
+    expect((await operasyonKatmanlari(o.db, o.K.opm!, pazar)).katmanlar.find((x) => x.katman === 'Saha personeli')!.neden).toMatch(/mesai/);
+    expect((await operasyonKatmanlari(o.db, o.K.ds!, mesai)).katmanlar.find((x) => x.katman === 'Saha personeli')!.acik).toBe(false);
+    const dev = op.veri['Devam eden işler'] as { il: string; toplam: number }[]; expect(dev.find((x) => x.il === 'Muğla')!.toplam).toBeGreaterThanOrEqual(1);
+    const kap = op.veri['Kapasite doluluğu'] as { ad: string; renk: string }[]; expect(kap.find((x) => x.ad === 'Harita Marina')?.renk).toBe('Yeşil');
+    expect((op.veri['Süresi aşılan veya Beklemede dosyalar'] as { dosya_no: string; beklemede: boolean }[]).find((x) => x.dosya_no === d.dosyaNo)?.beklemede).toBe(true);
+    expect((op.veri['Devam eden işler'] as { il: string; beklemede: number }[]).find((x) => x.il === 'Muğla')!.beklemede).toBeGreaterThanOrEqual(1);
+    expect((await o.ist('GET', '/api/operasyon-haritasi', ds)).statusCode).toBe(200);
+  });
+});

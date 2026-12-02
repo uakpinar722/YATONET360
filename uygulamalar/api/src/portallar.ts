@@ -93,7 +93,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/tesis-talepleri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    return (await b.db.query(`SELECT t.kimlik, t.tur, t.hedef_tarih::text, t.durum, t.tesis_izin_no, t.red_gerekcesi, k.ticari_unvan, CASE WHEN t.durum = 'Onaylı' THEN 'Yeşil' WHEN t.durum = 'İzin Verilmedi' OR (t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih < (now() AT TIME ZONE 'Europe/Istanbul')::date) THEN 'Kırmızı' WHEN t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih <= (now() AT TIME ZONE 'Europe/Istanbul' + interval '48 hours')::date THEN 'Sarı' END renk FROM tesis_talebi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.dosya_ref = $1 ORDER BY t.olusturma_zamani`, [id])).rows;
+    return (await b.db.query(`SELECT t.kimlik, t.tur, t.hedef_tarih::text, t.durum, t.tesis_izin_no, t.red_gerekcesi, k.ticari_unvan, (SELECT concat_ws(' · ', ft.izin_turu, ft.izin_no, to_char(ft.izin_gecerlilik, 'DD.MM.YYYY')) FROM firma_tesisi ft WHERE ft.kurulus_ref = t.kurulus_ref AND ft.izin_turu IS NOT NULL ORDER BY (ft.kimlik = (SELECT bulundugu_tesis_ref FROM dosya WHERE kimlik = t.dosya_ref)) DESC LIMIT 1) isletme_izni, CASE WHEN t.durum = 'Onaylı' THEN 'Yeşil' WHEN t.durum = 'İzin Verilmedi' OR (t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih < (now() AT TIME ZONE 'Europe/Istanbul')::date) THEN 'Kırmızı' WHEN t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih <= (now() AT TIME ZONE 'Europe/Istanbul' + interval '48 hours')::date THEN 'Sarı' END renk FROM tesis_talebi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.dosya_ref = $1 ORDER BY t.olusturma_zamani`, [id])).rows;
   });
   // YG-1447: firmadan veya tesisten gelen yazışmanın hızlı girişi; durum ve hedef tarih değişir, yazışma kaydı tutulur.
   s.post('/tesis-talebi/:id/yazisma', oturumlu, async (i, y) => {
@@ -107,7 +107,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!['Firma', 'Tesis'].includes(g.kaynak ?? '') || !g.ozet?.trim()) return y.code(400).send({ hata: 'Yazışmanın kaynağını ve özetini yazınız.' });
     const durum = g.durum ?? t.durum;
     if (!['Yanıt Bekliyor', 'Onaylı', 'İzin Verilmedi'].includes(durum)) return y.code(400).send({ hata: 'Durumu seçiniz: Yanıt Bekliyor, Onaylı veya İzin Verilmedi.' });
-    if (durum === 'Onaylı' && !(g.izinNo?.trim() || t.tesis_izin_no)) return y.code(400).send({ hata: 'Onaylı işlemde tesis izin numarasını yazmanızı rica ederiz.' });
+    if (durum === 'Onaylı' && t.tur === 'Çalışma İzni' && !(g.izinNo?.trim() || t.tesis_izin_no)) return y.code(400).send({ hata: 'Onaylı çalışma izninde izin numarasını yazmanızı rica ederiz.' }); // YG-1339
     if (g.yeniHedef && !/^\d{4}-\d{2}-\d{2}$/.test(g.yeniHedef)) return y.code(400).send({ hata: 'Yeni hedef tarihi geçerli değildir.' });
     if (g.belge && (!UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, t.dosya_ref])).rowCount)) return y.code(400).send({ hata: 'Ek, dosyaya yüklenmiş bir belge olmalıdır.' });
     return islem(async (c) => {
@@ -166,8 +166,10 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
   s.post('/tesis-portal/talep/:id/yanit', oturumlu, async (i, y) => {
     const o = i.oturum!; const f = await tesis(o.kullanici); const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { izin?: boolean; izinNo?: string; gerekce?: string };
     if (!f || !UUID.test(id)) return yok(y);
-    if (g.izin && !g.izinNo?.trim()) return y.code(400).send({ hata: 'Tesis izin numarasını yazmanızı rica ederiz.' });
     if (!g.izin && !g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
+    // YG-1339: tesisin işletme izni LGM'nin elle girdiği tesis kaydından gelir (firma-tesis/bilgi); tesisten ayrıca beyan istenmez. İzin numarası yalnız Çalışma İzni talebinde, tesisin verdiği iznin numarasıdır.
+    const tur = (await b.db.query(`SELECT tur FROM tesis_talebi WHERE kimlik = $1 AND kurulus_ref = $2`, [id, f])).rows[0]?.tur as string | undefined;
+    if (g.izin && tur === 'Çalışma İzni' && !g.izinNo?.trim()) return y.code(400).send({ hata: 'Verdiğiniz çalışma izninin numarasını yazmanızı rica ederiz.' });
     return islem(async (c) => {
       const r = (await c.query(`UPDATE tesis_talebi SET durum = $3, tesis_izin_no = $4, red_gerekcesi = $5, yanit_veren_ref = $6, yanit_zamani = now() WHERE kimlik = $1 AND kurulus_ref = $2 AND durum = 'Yanıt Bekliyor' RETURNING dosya_ref, tur`, [id, f, g.izin ? 'Onaylı' : 'İzin Verilmedi', g.izinNo?.trim() ?? null, g.gerekce?.trim() ?? null, o.kullanici])).rows[0];
       if (!r) throw Object.assign(new Error('Bu talep yanıtlanmıştır.'), { statusCode: 409 });

@@ -56,7 +56,7 @@ describe('A8 Tesis (YG-297, YG-1575, YG-417, YG-554)', () => {
         const yu = `/api/tesis-talebi/${r.json().kimlik}/yazisma`;
         expect((await o.ist('POST', yu, await o.gir('tu'), { kaynak: 'Firma', ozet: 'X' })).statusCode).not.toBe(200);
         expect((await o.ist('POST', yu, c, { kaynak: 'Firma' })).statusCode).toBe(400);
-        expect((await o.ist('POST', yu, c, { kaynak: 'Firma', ozet: 'Tesis onayladı', durum: 'Onaylı' })).json().hata).toContain('izin numarasını');
+        // YG-1339: Çekek Randevusu yazışmasında izin numarası istenmez (Çalışma İzni kuralı aşağıdaki blokta).
         const w = await o.ist('POST', yu, c, { kaynak: 'Firma', ozet: 'Tesis randevuyu iki gün öteledi', yeniHedef: '2026-12-03' }); expect(w.statusCode, w.body).toBe(200);
         expect((await o.ist('GET', `/api/dosya/${d.kimlik}/tesis-talepleri`, c)).json().find((x: { kimlik: string }) => x.kimlik === r.json().kimlik).hedef_tarih).toBe('2026-12-03');
         const yl = (await o.ist('GET', `/api/tesis-talebi/${r.json().kimlik}/yazismalar`, c)).json(); expect(yl[0]).toMatchObject({ kaynak: 'Firma', eski_hedef: '2026-12-01', yeni_hedef: '2026-12-03', durum: 'Yanıt Bekliyor' });
@@ -69,7 +69,17 @@ describe('A8 Tesis (YG-297, YG-1575, YG-417, YG-554)', () => {
     for (const y of ['firma_bedeli', 'genel_toplam', 'dosya_no', 'kisa_teknik']) expect(a.body).not.toContain(y);
     expect((await o.ist('GET', '/api/tesis-portal/ana', tesis2C)).json().bekleyen).toHaveLength(0);
     expect((await o.ist('POST', `/api/tesis-portal/talep/${r.json().kimlik}/yanit`, tesis2C, { izin: true, izinNo: 'X' })).json().hata).toBeDefined();
-    expect((await o.ist('POST', `/api/tesis-portal/talep/${r.json().kimlik}/yanit`, tesisC, { izin: true })).statusCode).toBe(400);
+    { // YG-1339: izin numarası yalnız Çalışma İzni talebinde istenir; işletme izni tesisten beyan edilmez, LGM'nin tesis kaydından gelir.
+      const ci = (await o.sup.query(`INSERT INTO tesis_talebi (dosya_ref, kurulus_ref, tur, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Çalışma İzni','2026-12-20',$3) RETURNING kimlik`, [d.kimlik, tesis, o.K.ds])).rows[0].kimlik;
+      expect((await o.ist('POST', `/api/tesis-portal/talep/${ci}/yanit`, tesisC, { izin: true })).statusCode).toBe(400);
+      const ci2 = (await o.sup.query(`INSERT INTO tesis_talebi (dosya_ref, kurulus_ref, tur, hedef_tarih, olusturan_ref) VALUES ($1,$2,'Çalışma İzni','2026-12-21',$3) RETURNING kimlik`, [d.kimlik, tesis, o.K.ds])).rows[0].kimlik;
+      expect((await o.ist('POST', `/api/tesis-talebi/${ci2}/yazisma`, await o.gir('ds'), { kaynak: 'Tesis', ozet: 'Tesis onayladı', durum: 'Onaylı' })).json().hata).toContain('izin numarasını');
+      await o.sup.query(`UPDATE tesis_talebi SET durum = 'Geri Çekildi' WHERE kimlik = $1`, [ci2]);
+      expect((await o.ist('POST', `/api/tesis-portal/talep/${ci}/yanit`, tesisC, { izin: true, izinNo: 'CI-7' })).json().durum).toBe('Onaylı');
+      await o.sup.query(`INSERT INTO firma_tesisi (kurulus_ref, sira, tesis_kodu, ad, il, ilce, izin_turu, izin_no, izin_gecerlilik) VALUES ($1, 9, $2, 'Marina A Rıhtım', 'Muğla', 'Bodrum', 'Turizm İşletme Belgesi', 'TİB-1', '2027-12-31')`, [tesis, `T-${Date.now()}`]);
+      const ds = await o.gir('ds'); const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/tesis-talepleri`, ds)).json() as { kimlik: string; isletme_izni: string }[];
+      expect(l.find((x) => x.kimlik === ci)?.isletme_izni).toBe('Turizm İşletme Belgesi · TİB-1 · 31.12.2027');
+    }
     expect((await o.ist('POST', `/api/tesis-portal/talep/${r.json().kimlik}/yanit`, tesisC, { izin: true, izinNo: 'M-1' })).json().durum).toBe('Onaylı');
     const b = (await o.ist('GET', '/api/tesis-portal/ana', tesisC)).json();
     expect(b.takvim[0]).toMatchObject({ tesis_izin_no: 'M-1' }); expect(b.yatlar[0].teslim).toBeNull();

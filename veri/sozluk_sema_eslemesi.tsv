@@ -4,7 +4,7 @@ Dosya (Teknik Dosya)	dosya	Aynı adlı tablo	dosya
 Dosya İlişkisi	dosya_iliskisi	Aynı adlı tablo	dosya_iliskisi	
 Dosya Statü Geçmişi	dosya_statu_gecmisi	Aynı adlı tablo	dosya_statu_gecmisi	
 Dosya Ekibi Ataması	dosya_ekibi_atamasi	Aynı adlı tablo	dosya_ekibi_atamasi	
-Gizlilik, Çıkar Çatışması ve Erişim Ön Kontrolü	gizlilik_on_kontrolu	Karşılanmadı		
+Gizlilik, Çıkar Çatışması ve Erişim Ön Kontrolü	gizlilik_on_kontrolu	Farklı adlı tablo	cikar_beyani	FR-HUK-001; açılış kararı dosya_acilis_karari
 Beklemede İşareti	beklemede_isareti	Aynı adlı tablo	beklemede_isareti	
 Dosya Tarafı	dosya_tarafi	Aynı adlı tablo	dosya_tarafi	
 Yetki Kaydı	yetki_kaydi	Aynı adlı tablo	yetki_kaydi	
@@ -23,10 +23,10 @@ Numune	numune	Farklı adlı tablo	numune_devri	Devir zinciri satırları
 Numune Devir Kaydı	numune_devri	Aynı adlı tablo	numune_devri	
 Firma Teknik Raporu	firma_teknik_raporu	Aynı adlı tablo	firma_teknik_raporu	
 Teknik Rapor	teknik_rapor	Aynı adlı tablo	teknik_rapor	
-Yat Çizimi	yat_cizimi	Karşılanmadı		
+Yat Çizimi	yat_cizimi	Farklı adlı tablo	teknik_cizim	
 Hasar Bölgesi	hasar_bolgesi	Aynı adlı tablo	hasar_bolgesi	
 Kapsam ve Metraj Cetveli	kapsam_cetveli	Aynı adlı tablo	kapsam_cetveli	
-İş Paketi	is_paketi	Karşılanmadı		
+İş Paketi	is_paketi	Farklı adlı tablo	kapsam_satiri	İş paketi kapsam cetveli satırı
 Onarım Yöntem Raporu	onarim_yontem_raporu	Farklı adlı tablo	yontem_raporu	
 Kapsam Satırı	kapsam_satiri	Aynı adlı tablo	kapsam_satiri	
 Onay Talebi	onay_talebi	Aynı adlı tablo	onay_talebi	
@@ -36,8 +36,8 @@ Acil Müdahale Kaydı	acil_mudahale	Aynı adlı tablo	acil_mudahale
 Geçici Onarım	gecici_onarim	Aynı adlı tablo	gecici_onarim	
 İş Emri	is_emri	Aynı adlı tablo	is_emri	
 Acil Görev Çağrısı	acil_gorev_cagrisi	Aynı adlı tablo	acil_gorev_cagrisi	
-Tesis İşlemi	tesis_islemi	Karşılanmadı		
-Alt Görev	alt_gorev	Karşılanmadı		
+Tesis İşlemi	tesis_islemi	Farklı adlı tablo	tesis_talebi	
+Alt Görev	alt_gorev	Başka kayıtta alan olarak	is_emri	Alt iş emri (ana_is_emri_ref)
 Kontrol Noktası	kontrol_noktasi	Aynı adlı tablo	kontrol_noktasi	
 Kalite Planı	kalite_plani	Aynı adlı tablo	kalite_plani	
 Kabul Matrisi Satırı	kabul_matrisi_satiri	Farklı adlı tablo	gereklilik_satiri	
@@ -53,24 +53,24 @@ Borulama ve Basınçlı Bağlantı Montaj Kaydı	borulama_montaj_kaydi	Genel for
 Firma İşi Teknik Kabul Kaydı	onarim_tamamlanma	Başka kayıtta alan olarak	is_emri	Teknik kabul sonucu ve zamanı
 Teknik Malzeme Talebi	malzeme_talebi	Genel form kaydı	form_kaydi	FR-MLZ-001
 Malzeme Giriş Kabulü	malzeme_giris_kabulu	Aynı adlı tablo	malzeme_giris_kabulu	
-Malzeme Belge Kontrolü	malzeme_belge_kontrolu	Karşılanmadı		
+Malzeme Belge Kontrolü	malzeme_belge_kontrolu	Başka kayıtta alan olarak	malzeme_giris_kabulu	FR-MLZ-004
 Depo ve Stok Hareketi	stok_hareketi	Genel form kaydı	form_kaydi	FR-MLZ-005
-Muadil Malzeme Onayı	muadil_malzeme_onayi	Karşılanmadı		
-Malzeme Tüketim ve Bölüm Kapanışı	malzeme_tuketim_kaydi	Karşılanmadı		
+Muadil Malzeme Onayı	muadil_malzeme_onayi	Farklı adlı tablo	onayli_parca	FR-MLZ-006
+Malzeme Tüketim ve Bölüm Kapanışı	malzeme_tuketim_kaydi	Farklı adlı tablo	sokulen_parca	FR-MLZ-007; sarf hareketi sarf_hareket
 Ekipman Teslim, Durum, Bakım ve İade Tutanağı	ekipman_tutanagi	Genel form kaydı	form_kaydi	FR-MLZ-008
 İzin Belgesi Kaydı	calisma_izni	Farklı adlı tablo	calisma_izni_belgesi	
 Günlük Saha Kaydı	gunluk_saha_kaydi	Farklı adlı tablo	firma_gunluk_kaydi	
 İlerleme Raporu	ilerleme_raporu	Farklı adlı tablo	is_emri_ilerleme	İç rapor ayrıca ic_ilerleme_raporu
 Kilometre Taşı	kilometre_tasi	Aynı adlı tablo	kilometre_tasi	
-Olay Bildirimi	olay_bildirimi	Karşılanmadı		
+Olay Bildirimi	olay_bildirimi	Farklı adlı tablo	olay_kaydi	FR-UYG-001; ramak kala ramak_kala, iş kazası is_kazasi
 Uygunsuzluk	uygunsuzluk	Aynı adlı tablo	uygunsuzluk	
 Kök Neden Analizi	kok_neden_analizi	Aynı adlı tablo	kok_neden_analizi	
 Düzeltici Faaliyet	duzeltici_faaliyet	Aynı adlı tablo	duzeltici_faaliyet	
 Öğrenilen Ders ve Bölüm Kapanışı	ogrenilen_ders	Genel form kaydı	form_kaydi	FR-UYG-006
 Test Kaydı	test_kaydi	Aynı adlı tablo	test_kaydi	
 Kabul Kaydı	kabul_kaydi	Aynı adlı tablo	kabul_kaydi	
-Punch List Kalemi	punch_kalemi	Karşılanmadı		
-Nihai Teslim ve Doküman Paketi	teslim_dokuman_paketi	Karşılanmadı		
+Punch List Kalemi	punch_kalemi	Farklı adlı tablo	acik_is_kalemi	
+Nihai Teslim ve Doküman Paketi	teslim_dokuman_paketi	Başka kayıtta alan olarak	teslim_kaydi	FR-KLT-010; belgeler belge_uretim
 Yat Teslim Tutanağı	yat_teslim_tutanagi	Farklı adlı tablo	teslim_kaydi	
 Kapanış Kontrolü	kapanis_kontrolu	Aynı adlı tablo	kapanis_kontrolu	
 Nihai Kapanış Raporu	nihai_kapanis_raporu	Farklı adlı tablo	nihai_kapanis_ozeti	
@@ -85,73 +85,73 @@ Fiyat Teklifi	fiyat_teklifi	Aynı adlı tablo	fiyat_teklifi
 Fiyat Teklifi Kalemi	fiyat_teklifi_kalemi	Aynı adlı tablo	fiyat_teklifi_kalemi	
 Fiyat Kartelası Sürümü	fiyat_kartelasi_surumu	Farklı adlı tablo	kartela_surumu	
 Kartela Kalemi	kartela_kalemi	Aynı adlı tablo	kartela_kalemi	
-Fiyat Kuralı	fiyat_kurali	Karşılanmadı		
+Fiyat Kuralı	fiyat_kurali	Başka kayıtta alan olarak	sistem_parametresi	Fiyat kuralları sürümlü parametre olarak
 Kartela Kart Önerisi	kartela_kart_onerisi	Farklı adlı tablo	kart_onerisi	
 İş Birliği Firması Fiyat Teklifi	firma_fiyat_teklifi	Aynı adlı tablo	firma_fiyat_teklifi	
 İş Birliği Firması Fiyat Teklifi Kalemi	firma_fiyat_teklifi_kalemi	Farklı adlı tablo	firma_fiyat_kalemi	
 Sigorta Onayı	sigorta_onayi	Aynı adlı tablo	sigorta_onayi	
 Sigorta Onayı Kalemi	sigorta_onayi_kalemi	Başka kayıtta alan olarak	sigorta_onayi	Kalemler onay kaydında
 Müşteri Faturası (Proforma ve Fatura)	musteri_faturasi	Aynı adlı tablo	musteri_faturasi	
-Müşteri Faturası Kalemi	musteri_faturasi_kalemi	Karşılanmadı		
+Müşteri Faturası Kalemi	musteri_faturasi_kalemi	Aynı adlı tablo	musteri_faturasi_kalemi	
 Tahsilat	tahsilat	Aynı adlı tablo	tahsilat	
 Alacak Takip Adımı	alacak_takip_adimi	Aynı adlı tablo	alacak_takip_adimi	
-Müşteri Kredi ve Cari Profili	musteri_kredi_profili	Karşılanmadı		
+Müşteri Kredi ve Cari Profili	musteri_kredi_profili	Aynı adlı tablo	musteri_kredi_profili	
 Avans	avans	Farklı adlı tablo	firma_malzeme_avansi	
-Ara Ödeme Dilimi	ara_odeme_dilimi	Karşılanmadı		
+Ara Ödeme Dilimi	ara_odeme_dilimi	Farklı adlı tablo	odeme_takvimi_kalemi	
 Hakediş	hakedis	Aynı adlı tablo	hakedis	
 Hakediş Kalemi	hakedis_kalemi	Başka kayıtta alan olarak	hakedis	Dönem tutarları hakediş kaydında
 Teminat ve Garanti Kesintisi	teminat_kesintisi	Başka kayıtta alan olarak	hakedis_mahsubu	
-Kur, Vergi ve Ödeme Kontrolü	mali_kontrol_kaydi	Karşılanmadı		
+Kur, Vergi ve Ödeme Kontrolü	mali_kontrol_kaydi	Kullanım dışı form		FR-TIC-005 İptal; kontrol mali_kontrol.ts ekranında işlem bazında
 Ticari Talep ve Uyuşmazlık Bildirimi	ticari_talep	Farklı adlı tablo	uyusmazlik_kaydi	
-Nihai Hesap ve Ticari Mutabakat	nihai_hesap	Karşılanmadı		
+Nihai Hesap ve Ticari Mutabakat	nihai_hesap	Başka kayıtta alan olarak	hakedis	FR-TIC-007; kabul kabul_kaydi
 Tedarik Siparişi	tedarik_siparisi	Aynı adlı tablo	tedarik_siparisi	
 Tedarik Siparişi Kalemi	tedarik_siparisi_kalemi	Aynı adlı tablo	tedarik_siparisi_kalemi	
 Üçlü Eşleştirme	uclu_eslestirme	Aynı adlı tablo	uclu_eslestirme	
-Tedarikçi ve Firma Ödemesi	tedarikci_odemesi	Karşılanmadı		
+Tedarikçi ve Firma Ödemesi	tedarikci_odemesi	Farklı adlı tablo	odeme_talimati	Ödeme listesi odeme_listesi
 Ödeme Listesi ve Talimatı	odeme_listesi	Aynı adlı tablo	odeme_listesi	
 Personel Masraf Fişi	personel_masraf_fisi	Aynı adlı tablo	personel_masraf_fisi	
-Masraf Limit Parametresi	masraf_limit_parametresi	Karşılanmadı		
+Masraf Limit Parametresi	masraf_limit_parametresi	Başka kayıtta alan olarak	ik_parametresi	
 Aylık Sigorta Mutabakat Raporu	sigorta_mutabakat_raporu	Aynı adlı tablo	sigorta_mutabakat_raporu	
 Sigorta Mutabakat Satırı	sigorta_mutabakat_satiri	Aynı adlı tablo	sigorta_mutabakat_satiri	
 Aylık Fatura, Tahsilat ve Firma Ödeme Raporu	aylik_ticari_rapor	Üretilen rapor		RP-TIC-002 aylık yönetim raporu kayıtlardan üretilir
-Dosya Bütçesi	dosya_butcesi	Karşılanmadı		
-Bütçe Satırı	butce_satiri	Karşılanmadı		
+Dosya Bütçesi	dosya_butcesi	Aynı adlı tablo	dosya_butcesi	
+Bütçe Satırı	butce_satiri	Aynı adlı tablo	butce_satiri	
 Risk Rezervi	risk_rezervi	Farklı adlı tablo	risk_rezerv_talebi	
 KPI Göstergesi	kpi_gostergesi	Farklı adlı tablo	karne_gosterge	
 KPI Ölçümü	kpi_olcumu	Farklı adlı tablo	personel_karne_satir	
-Erken Uyarı	erken_uyari	Karşılanmadı		
+Erken Uyarı	erken_uyari	Aynı adlı tablo	erken_uyari	
 Döviz Kuru	doviz_kuru	Aynı adlı tablo	doviz_kuru	
-Ticari Yetki Limiti	ticari_yetki_limiti	Karşılanmadı		
-Ticari Onay Kaydı	ticari_onay_kaydi	Karşılanmadı		
-İyi Niyet Kararı	iyi_niyet_karari	Karşılanmadı		
-Keşif Ücreti	kesif_ucreti	Karşılanmadı		
-Sabit Tarifeli LGM Hizmeti	sabit_tarifeli_hizmet	Karşılanmadı		
+Ticari Yetki Limiti	ticari_yetki_limiti	Farklı adlı tablo	onay_yetkisi	
+Ticari Onay Kaydı	ticari_onay_kaydi	Farklı adlı tablo	onay_talebi	
+İyi Niyet Kararı	iyi_niyet_karari	Başka kayıtta alan olarak	garanti_sikayet	İyi niyet oranı garanti kaydında
+Keşif Ücreti	kesif_ucreti	Başka kayıtta alan olarak	kesif	Mahsup fiyat_teklifi.kesif_mahsubu_eur; sigorta keşif bedeli sigorta_kesif_bedeli
+Sabit Tarifeli LGM Hizmeti	sabit_tarifeli_hizmet	Başka kayıtta alan olarak	kartela_kalemi	Sabit tarifeli hizmet kartela kalemi olarak
 Genel Gider Kaydı	genel_gider	Aynı adlı tablo	genel_gider	
-Banka ve Kasa Hesabı	banka_kasa_hesabi	Karşılanmadı		
+Banka ve Kasa Hesabı	banka_kasa_hesabi	Farklı adlı tablo	banka_hesabi	
 Banka ve Kasa Hareketi	banka_kasa_hareketi	Farklı adlı tablo	banka_hareketi	Kasa hareketi yok
-Cari Hareket	cari_hareket	Karşılanmadı		
+Cari Hareket	cari_hareket	Farklı adlı tablo	hesap_hareketi	
 Ödeme Takvimi Kalemi	odeme_takvimi_kalemi	Aynı adlı tablo	odeme_takvimi_kalemi	
-Bütçe Kalemi	butce_kalemi	Karşılanmadı		
+Bütçe Kalemi	butce_kalemi	Farklı adlı tablo	butce_talebi	İdari bütçe idari_butce
 Kuruluş	kurulus	Aynı adlı tablo	kurulus	
 Kuruluş Rolü	kurulus_rolu	Başka kayıtta alan olarak	kurulus	Kuruluş türü alanı
-Kuruluş Statü Kararı	kurulus_statu_karari	Karşılanmadı		
+Kuruluş Statü Kararı	kurulus_statu_karari	Farklı adlı tablo	firma_karar_onerisi	Son karar kurulus.son_statu_karar_zamani
 Tesis ve Şube	kurulus_tesisi	Farklı adlı tablo	firma_tesisi	
-Temsil ve İmza Yetkisi	temsil_yetkisi	Karşılanmadı		
+Temsil ve İmza Yetkisi	temsil_yetkisi	Başka kayıtta alan olarak	kurulus	Yetkili kişi ve dayanak belge kurum_belgesi
 İrtibat Kişisi	irtibat_kisisi	Farklı adlı tablo	firma_personeli	
-İlişkili Taraf	iliskili_taraf	Karşılanmadı		
+İlişkili Taraf	iliskili_taraf	Aynı adlı tablo	iliskili_taraf	
 Banka Hesabı	banka_hesabi	Aynı adlı tablo	banka_hesabi	
 Branş Yetkinliği	brans_yetkinligi	Aynı adlı tablo	brans_yetkinligi	
 Hizmet Bölgesi Kapsamı	hizmet_bolgesi_kapsami	Başka kayıtta alan olarak	firma_tesisi	Hizmet bölgesi tesis kaydında
-Saha Erişim Kabulü	saha_erisim_kabulu	Karşılanmadı		
-Kapasite Beyanı	kapasite_beyani	Karşılanmadı		
+Saha Erişim Kabulü	saha_erisim_kabulu	Farklı adlı tablo	tesis_talebi	Saha Girişi talebi
+Kapasite Beyanı	kapasite_beyani	Farklı adlı tablo	firma_kapasitesi	
 Firma Personeli	firma_personeli	Aynı adlı tablo	firma_personeli	
 Sicil Belgesi	sicil_belgesi	Aynı adlı tablo	sicil_belgesi	
 Sigorta Poliçesi	sigorta_policesi	Başka kayıtta alan olarak	sicil_belgesi	Poliçe sicil belgesi olarak
 Ekipman ve Ölçüm Cihazı	ekipman	Farklı adlı tablo	firma_ekipmani	
 Kalibrasyon Kaydı	kalibrasyon_kaydi	Başka kayıtta alan olarak	olcum_cihazi	Kalibrasyon tarihi ve aralığı cihaz kaydında
 Üretici / Distribütör Yetkisi	uretici_yetkisi	Farklı adlı tablo	yetkili_servis	
-Tedarikçi Kategori Onayı	tedarikci_kategori_onayi	Karşılanmadı		
-Ürün (Parça)	urun	Karşılanmadı		
+Tedarikçi Kategori Onayı	tedarikci_kategori_onayi	Aynı adlı tablo	tedarikci_kategori_onayi	
+Ürün (Parça)	urun	Farklı adlı tablo	onayli_parca	
 Onaylı Parça ve Muadil	onayli_parca_muadil	Farklı adlı tablo	onayli_parca	
 Performans-Olay Kaydı	performans_olay_kaydi	Aynı adlı tablo	performans_olay_kaydi	
 Performans Dönem Puanı	performans_donem_puani	Aynı adlı tablo	performans_donem_puani	
@@ -159,17 +159,17 @@ Karne Parametresi	karne_parametresi	Aynı adlı tablo	karne_parametresi
 Sicil Form Kaydı	sicil_form_kaydi	Farklı adlı tablo	form_kaydi	
 Görevlendirme Uygunluk Kontrolü	gorevlendirme_kontrolu	Aynı adlı tablo	gorevlendirme_kontrolu	
 Görevli Ekip Kartı	gorevli_ekip_karti	Farklı adlı tablo	ekip_karti	
-Sicil Değişiklik Bildirimi	degisiklik_bildirimi	Karşılanmadı		
-Alan Doğrulama Kaydı	alan_dogrulama_kaydi	Karşılanmadı		
+Sicil Değişiklik Bildirimi	degisiklik_bildirimi	Farklı adlı tablo	dis_degisiklik_talebi	
+Alan Doğrulama Kaydı	alan_dogrulama_kaydi	Başka kayıtta alan olarak	iletisim_bilgisi	Alan teyidi: iletisim_bilgisi.dogrulama_*, kurulus.ilce_teyit_*
 Planlama Bölgesi	bolge	Başka kayıtta alan olarak	bolge_eslesme	
-Hizmet Kümesi	hizmet_kumesi	Karşılanmadı		
+Hizmet Kümesi	hizmet_kumesi	Başka kayıtta alan olarak	bolge_eslesme	Hizmet kümesi ilçe-bölge eşleşmesinde
 İlçe-Bölge Eşleşmesi	ilce_bolge_eslesmesi	Farklı adlı tablo	bolge_eslesme	
 Bağlama Noktası	baglama_noktasi	Aynı adlı tablo	baglama_noktasi	
-Çekek ve Tekne İmal Yeri	cekek_imal_yeri	Karşılanmadı		
+Çekek ve Tekne İmal Yeri	cekek_imal_yeri	Farklı adlı tablo	baglama_noktasi	Çekek ve imal yerleri bağlama noktası türü olarak
 Yat Markası	yat_markasi	Farklı adlı tablo	yat_marka_model	
 Yat Modeli	yat_modeli	Farklı adlı tablo	yat_marka_model	
 Yat	yat	Aynı adlı tablo	yat	
-Muadil İlan	muadil_ilan	Karşılanmadı		
+Muadil İlan	muadil_ilan	Aynı adlı tablo	muadil_ilan	
 Teknik Branş (Katalog Kalemi)	teknik_brans	Farklı adlı tablo	brans_kodu	
 Kullanıcı Hesabı	kullanici_hesabi	Aynı adlı tablo	kullanici_hesabi	
 Rol (Rol Kataloğu)	rol	Aynı adlı tablo	rol	
@@ -182,24 +182,24 @@ Ayrıcalıklı ve Acil Erişim Kaydı	ayricalikli_erisim	Farklı adlı tablo	kir
 Vekâlet	vekalet	Aynı adlı tablo	vekalet	
 LGM Personeli (Çalışan Kartı)	personel	Farklı adlı tablo	personel_karti	
 Ücret Bandı	ucret_bandi	Aynı adlı tablo	ucret_bandi	
-Aday Başvurusu	aday_basvurusu	Karşılanmadı		
+Aday Başvurusu	aday_basvurusu	Aynı adlı tablo	aday_basvurusu	
 İzin Talebi (FR-OPS-014)	izin_talebi	Aynı adlı tablo	izin_talebi	
 Yıllık İzin Bakiyesi	izin_bakiyesi	Aynı adlı tablo	izin_bakiyesi	
 Duyuru (FR-OPS-015)	duyuru	Aynı adlı tablo	duyuru	
 Duyuru Okunma Kaydı	duyuru_okuma	Aynı adlı tablo	duyuru_okuma	
-Bildirim Şablonu	bildirim_sablonu	Karşılanmadı		
+Bildirim Şablonu	bildirim_sablonu	Farklı adlı tablo	sablon_metni	Kural bildirim_kurali
 Bildirim	bildirim	Aynı adlı tablo	bildirim	
-Görev / Yapılacak	gorev	Karşılanmadı		
+Görev / Yapılacak	gorev	Farklı adlı tablo	is_karti	
 Belge (Doküman Meta Verisi)	belge	Aynı adlı tablo	belge	
 Paylaşım Bağlantısı	paylasim_baglantisi	Aynı adlı tablo	paylasim_baglantisi	
 Dışa Aktarım Kaydı	disa_aktarim	Aynı adlı tablo	disa_aktarim	
 Denetim İzi (İşlem Logu)	denetim_izi	Aynı adlı tablo	denetim_izi	
-Yapay Zekâ Öneri Kaydı	yz_oneri_kaydi	Karşılanmadı		
+Yapay Zekâ Öneri Kaydı	yz_oneri_kaydi	Aynı adlı tablo	yz_oneri_kaydi	
 Saklama Planı	saklama_plani	Aynı adlı tablo	saklama_plani	
 Hukuki Koruma Kaydı	hukuki_koruma	Aynı adlı tablo	hukuki_koruma	
 İmha Listesi ve Tutanağı	imha_kaydi	Farklı adlı tablo	imha_listesi	
 Sözleşme Kaydı	sozlesme	Farklı adlı tablo	sozlesme_kaydi	
-Sözleşme ve Belge Geçerlilik Uyarısı	gecerlilik_uyarisi	Karşılanmadı		
+Sözleşme ve Belge Geçerlilik Uyarısı	gecerlilik_uyarisi	Başka kayıtta alan olarak	is_karti	Geçerlilik uyarıları görev kartı ve bildirim olarak
 Periyodik Gözden Geçirme (FR-KLT-013)	periyodik_gozden_gecirme	Genel form kaydı	form_kaydi	FR-KLT-013
 Form Kataloğu Kalemi	form_katalogu	Aynı adlı tablo	form_katalogu	
 Toplantı (TPL)	toplanti	Aynı adlı tablo	toplanti	
@@ -210,8 +210,8 @@ Nöbet Vardiyası	nobet_vardiyasi	Aynı adlı tablo	nobet_vardiyasi
 Nöbet Devri	nobet_devri	Aynı adlı tablo	nobet_devri	
 Olay ve Kesinti Kaydı (Olay Komutası)	olay_kaydi	Aynı adlı tablo	olay_kaydi	
 Destek Talebi	destek_talebi	Aynı adlı tablo	destek_talebi	
-Platform Değişikliği	platform_degisikligi	Karşılanmadı		
-Sürüm	surum	Karşılanmadı		
+Platform Değişikliği	platform_degisikligi	Farklı adlı tablo	degisiklik_bileti	
+Sürüm	surum	Farklı adlı tablo	yazilim_surumu	
 Problem	problem	Farklı adlı tablo	problem_kaydi	
 Entegrasyon	entegrasyon	Farklı adlı tablo	entegrasyon_tanimi	
 BT Varlığı ve Lisans	bt_varligi	Aynı adlı tablo	bt_varligi	
@@ -224,10 +224,10 @@ Açık Rıza ve Ticari İleti Onayı	acik_riza	Aynı adlı tablo	acik_riza
 Kullanım Koşulları Kabulü	kullanim_kosullari_kabulu	Aynı adlı tablo	kullanim_kosullari_kabulu	
 İlgili Kişi Başvurusu	ilgili_kisi_basvurusu	Aynı adlı tablo	ilgili_kisi_basvurusu	
 Veri İhlali ve Bilgi Güvenliği Olayı (FR-HUK-002)	veri_ihlali	Aynı adlı tablo	veri_ihlali	
-Yedekleme Kaydı	yedekleme_kaydi	Karşılanmadı		
+Yedekleme Kaydı	yedekleme_kaydi	Farklı adlı tablo	yedek_kaydi	
 Geri Yükleme Testi ve Felaket Tatbikatı	geri_yukleme_testi	Aynı adlı tablo	geri_yukleme_testi	
 Kurtarma Hedefi (Süreç Sınıfı)	kurtarma_hedefi	Aynı adlı tablo	kurtarma_hedefi	
-Harita Katmanı	harita_katmani	Karşılanmadı		
+Harita Katmanı	harita_katmani	Aynı adlı tablo	harita_katmani	
 Saha Personeli Konum Kaydı	saha_konum_kaydi	Aynı adlı tablo	saha_konum_kaydi	
 Akademi Eğitim Kaydı	egitim_kaydi	Aynı adlı tablo	egitim_kaydi	
 Kişisel Karne	kisisel_karne	Farklı adlı tablo	personel_karne_donem	
@@ -240,7 +240,7 @@ Puantaj Kaydı	puantaj_kaydi	Aynı adlı tablo	puantaj_kaydi
 Disiplin Kaydı	disiplin_kaydi	Aynı adlı tablo	disiplin_kaydi	
 Yardım İçeriği	yardim_icerigi	Aynı adlı tablo	yardim_icerigi	
 Yardım Talebi	yardim_talebi	Farklı adlı tablo	destek_talebi	
-Görüşme Ses Kaydı	gorusme_ses_kaydi	Karşılanmadı		
+Görüşme Ses Kaydı	gorusme_ses_kaydi	Aynı adlı tablo	gorusme_ses_kaydi	
 YATONET 360 Onay Kaydı	yatonet_onay_kaydi	Aynı adlı tablo	yatonet_onay_kaydi	
 Gelen Talep	gelen_talep	Aynı adlı tablo	gelen_talep	
 Yat Marka-Model Ana Verisi	yat_marka_model_ana_verisi	Farklı adlı tablo	yat_marka_model	

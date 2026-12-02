@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import pg from 'pg';
 import { ENV_YOLU, KOK, ortamOku } from '../src/ayarlar.js';
 import { parolaOzetle } from '../src/parola.js';
+import { dagitimKaydet, dagitimOnKontrol } from '../src/ortam_ayrimi.js';
 
 export const AYRICALIKLI = new Set(['Sistem Yöneticisi']);
 
@@ -60,7 +61,7 @@ export async function gocDogrula(c: pg.Client, klasor: string, f: string) {
   }
 }
 
-export async function kurVeritabani(ad: string, ayar: { superParola: string; uygulamaParola: string; denemeHesap: boolean }) {
+export async function kurVeritabani(ad: string, ayar: { superParola: string; uygulamaParola: string; denemeHesap: boolean; dagitim?: { ortam: string | undefined; anahtar: string; bilet?: string } }) {
   const bag = (database: string) => new pg.Client({ host: 'localhost', port: 5432, user: 'postgres', password: ayar.superParola, database });
   const a = bag('postgres'); await a.connect();
   const rol = await a.query(`SELECT 1 FROM pg_roles WHERE rolname = 'yatonet_uygulama'`);
@@ -71,12 +72,15 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
   const c = bag(ad); await c.connect();
   await c.query(`CREATE TABLE IF NOT EXISTS sema_gocu (dosya text PRIMARY KEY, uygulama_zamani timestamptz NOT NULL DEFAULT now())`);
   const klasor = join(KOK, 'veritabani', 'gocler');
-  for (const f of readdirSync(klasor).filter((x) => x.endsWith('.sql')).sort()) {
-    if ((await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = $1`, [f])).rowCount) continue;
+  const bekleyen = []; for (const f of readdirSync(klasor).filter((x) => x.endsWith('.sql')).sort()) if (!(await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = $1`, [f])).rowCount) bekleyen.push(f);
+  // YG-1118: ortam etiketi, anahtar ve üretimde onaylı değişiklik bileti denetimi göçlerden önce yapılır.
+  const dagitim = ayar.dagitim ? await dagitimOnKontrol(c, { ...ayar.dagitim, bekleyenGoc: bekleyen.length, denemeHesap: ayar.denemeHesap }) : null;
+  for (const f of bekleyen) {
     await c.query('BEGIN');
     try { await c.query(readFileSync(join(klasor, f), 'utf8')); await gocDogrula(c, klasor, f); await c.query(`INSERT INTO sema_gocu (dosya) VALUES ($1)`, [f]); await c.query('COMMIT'); console.log('göç uygulandı:', f); }
     catch (e) { await c.query('ROLLBACK'); throw e; }
   }
+  if (dagitim) await dagitimKaydet(c, dagitim, ayar.dagitim!.anahtar, bekleyen.length);
   // Değer listeleri (YG-1124)
   const dl = readFileSync(join(KOK, 'veri', 'deger_listeleri.tsv'), 'utf8').split('\n').filter(Boolean).map((l) => l.split('\t'));
   await c.query('BEGIN');
@@ -223,7 +227,8 @@ if (process.argv[1]?.endsWith('kurulum.ts')) {
   ekle('YATONET_SIFRELEME_ANAHTARI', randomBytes(32).toString('hex'));
   ekle('YATONET_ORTAM', 'gelistirme');
   const egitim = process.argv.includes('--egitim'); // YG-1398, V-1109: eğitim veritabanı (yatonet360_egitim) aynı göçlerle, ayrı deneme hesaplarıyla kurulur
-  const c = await kurVeritabani(egitim ? 'yatonet360_egitim' : 'yatonet360', { superParola: e.POSTGRES_SUPER_PAROLA!, uygulamaParola: e.YATONET_DB_PAROLA!, denemeHesap: true });
-  await denemeHesaplari(c, join(KOK, '.araclar', egitim ? 'deneme_hesaplari_egitim.txt' : 'deneme_hesaplari.txt'));
+  const ortam = egitim ? 'egitim' : e.YATONET_ORTAM; const deneme = ortam !== 'uretim'; // YG-1118: üretimde deneme hesabı kurulmaz
+  const c = await kurVeritabani(egitim ? 'yatonet360_egitim' : 'yatonet360', { superParola: e.POSTGRES_SUPER_PAROLA!, uygulamaParola: e.YATONET_DB_PAROLA!, denemeHesap: deneme, dagitim: { ortam, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, bilet: e.YATONET_DEGISIKLIK_BILETI } });
+  if (deneme) await denemeHesaplari(c, join(KOK, '.araclar', egitim ? 'deneme_hesaplari_egitim.txt' : 'deneme_hesaplari.txt'));
   await c.end();
 }

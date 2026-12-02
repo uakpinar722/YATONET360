@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { YzOneriler } from './YzOneriler';
 import { PdfBag } from './PdfBag';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
@@ -340,7 +341,7 @@ export function RaporBolumu({ id, rollerim }: { id: string; rollerim: string[] }
       {tu && <>
         <label htmlFor="rp-t">Rapor Türü</label><select id="rp-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['İlk Rapor', 'Ek Teknik Rapor', 'Garanti İnceleme Raporu'].map((x) => <option key={x}>{x}</option>)}</select>
         {RAPOR_ALAN.map(([k, ad]) => <div key={k}><label htmlFor={`rp-${k}`}>{ad}</label><textarea id={`rp-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}
-        <label htmlFor="rp-yz">Yapay Zekâ Taslağı (İç Kayıt, Giden Raporda Yer Almaz)</label><textarea id="rp-yz" value={f.yzTaslak ?? ''} onChange={(e) => setF({ ...f, yzTaslak: e.target.value })} />
+        <YzOneriler dosya={id} sec={(x) => setF({ ...f, yzOneri: x })} />{f.yzOneri && <div className="not">Kabul ettiğiniz yapay zekâ taslağı rapora iç kayıt olarak bağlanacak; giden raporda yer almaz.</div>}{/* YG-1099, YG-1101 */}
         <label htmlFor="rp-ek">Ek İnceleme Gerektiren Alan Var mı?</label><select id="rp-ek" value={f.ekInceleme ?? ''} onChange={(e) => setF({ ...f, ekInceleme: e.target.value })}><option value="">Seçiniz</option><option>Evet</option><option>Hayır</option></select>
         <label htmlFor="rp-bu">Beyan ve Bulgu Uyumu</label><select id="rp-bu" value={f.beyanUyum ?? ''} onChange={(e) => setF({ ...f, beyanUyum: e.target.value })}><option value="">Seçiniz</option>{['Uyumlu', 'Kısmen Uyumlu', 'Uyumsuz'].map((x) => <option key={x}>{x}</option>)}</select>
         {f.beyanUyum && f.beyanUyum !== 'Uyumlu' && <><label htmlFor="rp-ua">Uyumsuzluk Açıklaması</label><textarea id="rp-ua" value={f.uyumAciklamasi ?? ''} onChange={(e) => setF({ ...f, uyumAciklamasi: e.target.value })} /></>}

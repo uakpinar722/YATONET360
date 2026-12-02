@@ -1,0 +1,1 @@
+SELECT count(*) = 10 AS tamam, 'sözlükten üretilen kayıt türleri' AS ad FROM pg_class WHERE relkind = 'r' AND relname IN ('aday_basvurusu', 'dosya_butcesi', 'butce_satiri', 'erken_uyari', 'gorusme_ses_kaydi', 'iliskili_taraf', 'musteri_kredi_profili', 'tedarikci_kategori_onayi', 'musteri_faturasi_kalemi', 'muadil_ilan');

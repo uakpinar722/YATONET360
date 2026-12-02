@@ -96,6 +96,27 @@ export async function guvenlikEkibineBildir(db: Pool, olay: string, baslik: stri
   const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Sistem Yöneticisi', 'Bilgi İşlem Müdürü')`)).rows.map((r) => r.kullanici_ref as string);
   if (kisiler.length) await bildir(db, { olay, kullanicilar: kisiler, baslik, ozet, oncelik: 'Yüksek' });
 }
+/**
+ * YG-1157: olağan dışı konum. Konum servisi kullanılmadan, girişin geldiği ağ (IPv4 /24, IPv6 /48) kişinin son 90 gündeki başarılı girişleriyle karşılaştırılır.
+ * Daha önce başarılı girişi olan kişi hiç görülmemiş bir ağdan girince güvenlik ekibi ve kişinin kendisi bilgilendirilir; olay denetim izine yazılır.
+ * Ayrıcalıklı hesapta yeni cihaz zaten onaya bağlıdır (cihaz.ts). Aynı ağ için bildirim günde bir kez gider.
+ */
+export const agAnahtari = (ip: string): string => {
+  const a = ip.replace(/^::ffff:/i, '').trim();
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) return a.split('.').slice(0, 3).join('.') + '.0/24';
+  const p = a.split(':'); return p.length > 2 ? `${p.slice(0, 3).join(':')}::/48` : a;
+};
+export async function olaganDisiAgDenetle(db: Pool, kullanici: string, adSoyad: string, ip: string): Promise<boolean> {
+  const ag = agAnahtari(ip);
+  const onceki = (await db.query(`SELECT DISTINCT kaynak_adres FROM denetim_izi WHERE aktor_ref = $1 AND eylem = 'Giriş' AND sonuc = 'Başarılı' AND kaynak_adres IS NOT NULL AND olusturma_zamani > now() - interval '90 days' AND olusturma_zamani < now() - interval '1 second'`, [kullanici])).rows.map((r) => agAnahtari(r.kaynak_adres as string));
+  if (!onceki.length || onceki.includes(ag)) return false;
+  await izYaz(db, { aktor: kullanici, eylem: 'Olağan Dışı Ağdan Giriş', sonuc: 'Başarılı', adres: ip, gerekce: `Son 90 günde görülmeyen ağ: ${ag}` });
+  const gun = new Date().toISOString().slice(0, 10);
+  await guvenlikEkibineBildir(db, `guvenlik-ag:${kullanici}:${ag}:${gun}`, '⚠ Olağan Dışı Ağdan Giriş', `${adSoyad} son 90 günde görülmeyen bir ağdan (${ag}) giriş yaptı. Kullanıcıyla teyit ediniz.`);
+  const { bildir } = await import('./bildirim.js');
+  await bildir(db, { olay: `kendi-ag:${kullanici}:${ag}:${gun}`, kullanicilar: [kullanici], baslik: 'Hesabınıza yeni bir ağdan giriş yapıldı', ozet: 'Bu giriş size ait değilse parolanızı değiştirip Bilgi İşlem Destek Sorumlusuna bildirmenizi rica ederiz.', oncelik: 'Yüksek' });
+  return true;
+}
 /** Hatalı deneme sayısını artırır; eşikte bekletir. Parola ve kod hataları aynı sayaçtadır (YG-1155). */
 async function hataIsle(b: Baglam, kullanici: string, eylem: string, i: FastifyRequest) {
   const { rows } = await b.db.query(`UPDATE kullanici_hesabi SET basarisiz_giris_sayisi = basarisiz_giris_sayisi + 1 WHERE kimlik = $1 RETURNING basarisiz_giris_sayisi`, [kullanici]);
@@ -233,6 +254,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
       await izYaz(c, { aktor: a.h.kimlik, oturum: a.o.oturum, eylem: 'Giriş', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+    await olaganDisiAgDenetle(b.db, a.h.kimlik, a.h.ad_soyad, i.ip).catch(() => false); // YG-1157
     cerezYaz(y, b, belirtec);
     return { asama: 'tamam' };
   });

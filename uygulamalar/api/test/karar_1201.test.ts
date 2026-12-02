@@ -391,8 +391,9 @@ describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
       if (x.tablo) expect(tablolar.has(x.tablo), `${x.varlik} → ${x.tablo}`).toBe(true);
       if (x.karsilik === 'Genel form kaydı') expect(GENEL_FORMLAR, x.varlik).toContain(x.not);
     }
-    // Karşılanmayan varlık sayısı yalnız azalabilir (01.12.2026: 52); yeni tablo eklendikçe eşleme güncellenir.
-    expect(e.filter((x) => x.karsilik === 'Karşılanmadı').length).toBeLessThanOrEqual(52);
+    // 02.12.2026: tüm sözlük varlıklarının karşılığı var (0553–0555 ile kalan kayıt türleri sözlükten üretildi).
+    expect(e.filter((x) => x.karsilik === 'Karşılanmadı').map((x) => x.varlik)).toEqual([]);
+    for (const x of e) expect(['Aynı adlı tablo', 'Farklı adlı tablo', 'Başka kayıtta alan olarak', 'Genel form kaydı', 'Üretilen rapor', 'Kullanım dışı form'], x.varlik).toContain(x.karsilik);
   });
 });
 

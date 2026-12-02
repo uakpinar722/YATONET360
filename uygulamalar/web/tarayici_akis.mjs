@@ -186,7 +186,9 @@ try {
   await isEmriForm(pOy, 'KN', 'Keşif', '0');
   const kn = `${d.dosyaNo}-KN01`;
   kontrol('Operasyon Yöneticisi keşif iş emrini ekrandan açar', await pOy.getByText(kn).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
-  const pDsKn = await al('ds', E); await dosyaAc(pDsKn, d.dosyaNo); await tikla(pDsKn, 'Firmaya Gönder');
+  const pDsKn = await al('ds', E); await dosyaAc(pDsKn, d.dosyaNo);
+  for (let n = 0; n < 5 && !(await pDsKn.getByRole('button', { name: 'Firmaya Gönder', exact: true }).count()); n++) { await pDsKn.waitForTimeout(1000); await pDsKn.reload(); await dosyaAc(pDsKn, d.dosyaNo); } // KR-13: iş emri ekrana gelmeden tıklanmaz
+  await tikla(pDsKn, 'Firmaya Gönder');
   let knS; for (let n = 0; n < 25 && knS !== 'Kabul Bekliyor'; n++) { knS = (await sup.query(`SELECT statu FROM is_emri WHERE is_emri_no = $1`, [kn])).rows[0]?.statu; if (knS !== 'Kabul Bekliyor') await pDsKn.waitForTimeout(200); }
   kontrol('Dosya Sorumlusu keşif iş emrini firmaya gönderir', knS === 'Kabul Bekliyor');
   await firmaKabul(kn);
@@ -292,14 +294,14 @@ try {
   await ydG.getByRole('button', { name: 'Birinci Teyit: İçeriği Gördüm' }).click();
   const yd2 = ydG.getByRole('button', { name: 'İkinci Teyit: Sigortaya Gönder' }); await yd2.waitFor(); await pDs.waitForTimeout(2300);
   await yd2.click(); await pDs.waitForTimeout(500); await hataVarsa(pDs, 'Yeniden değerlendirme teyidi');
-  kontrol('yeniden değerlendirme ikinci teyitle gider', (await sup.query(`SELECT durum FROM yeniden_degerlendirme WHERE teklif_ref = $1`, [yd])).rows[0].durum === 'Gönderildi');
+  await yokla('yeniden değerlendirme ikinci teyitle gider', async () => (await sup.query(`SELECT durum FROM yeniden_degerlendirme WHERE teklif_ref = $1`, [yd])).rows[0]?.durum === 'Gönderildi'); // KR-13: sabit bekleme yerine yoklama
   await pDs.reload(); await dosyaAc(pDs, d.dosyaNo);
   const ydSon = pDs.locator('.soru', { hasText: `${d.dosyaNo}-TK98` });
   await ydSon.getByLabel('Kalem Seç 2', { exact: true }).check();
   await ydSon.getByLabel('Onaylayan Yetkili', { exact: true }).fill('Hasar Müdürü');
   await ydSon.getByLabel(/Onay Belgesi/).setInputFiles(dosyaYaz('yd')); await pDs.getByText('Dosya yüklendi.').first().waitFor();
   await ydSon.getByRole('button', { name: 'Yeniden Değerlendirme Sonucunu Kaydet' }).click(); await pDs.waitForTimeout(500); await hataVarsa(pDs, 'Yeniden değerlendirme sonucu');
-  kontrol('yeniden değerlendirme sonucu kalemi onaylar', (await sup.query(`SELECT onay_durumu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND sira_no = 2`, [yd])).rows[0].onay_durumu === 'Onaylandı');
+  await yokla('yeniden değerlendirme sonucu kalemi onaylar', async () => (await sup.query(`SELECT onay_durumu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND sira_no = 2`, [yd])).rows[0]?.onay_durumu === 'Onaylandı'); // KR-13
   await sup.query(`UPDATE fiyat_teklifi SET statu = 'Yerine Geçti' WHERE kimlik = $1`, [yd]);
 
   // Ek-3 alanı ve ekonomik kilit ekranı
@@ -571,9 +573,9 @@ try {
   const mGovde = await pMar.locator('body').innerText();
   kontrol('tesise firma unvanı ve fiyat görünmez', !mGovde.includes(`E2E Firma ${tek}`) && !mGovde.includes('Teklif'));
   await tasmaYok(pMar, 'tesis_portali');
-  await pMar.getByLabel('Tesis İzin Numarası', { exact: true }).fill('M-77');
+  kontrol('çekek randevusunda tesisten izin numarası istenmez', !(await pMar.getByLabel('Verdiğiniz İznin Numarası', { exact: true }).count())); // YG-1339
   await tikla(pMar, 'İzin Ver');
-  await pMar.getByText('İzin No: M-77').first().waitFor();
+  await pMar.getByText(/Çekek Randevusu · Onaylı/).first().waitFor();
   kontrol('tesis talebi portaldan onaylar, takvimde Onaylı görünür', (await pMar.locator('body').innerText()).includes('Onaylı'));
   // A9 Tedarikçi
   E.tdc = await hesap('tdc', 'Tedarikçi Kullanıcısı', 'Tedarikçi');
