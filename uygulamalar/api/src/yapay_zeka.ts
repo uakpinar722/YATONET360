@@ -1,3 +1,4 @@
+import Anthropic from '@anthropic-ai/sdk';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
@@ -40,6 +41,55 @@ export function taslakDenetle(taslak: string, kaynak: string): string[] {
   return b;
 }
 
+/**
+ * YG-1089, YG-1091: sağlayıcı bağlantısı (Anthropic Claude API, yurt dışı). Anahtar yalnız .env.local içindeki ANTHROPIC_API_KEY'den okunur; anahtar yoksa
+ * yapay zekâ işlevleri "bağlı değil" yanıtı verir, sistemin geri kalanı etkilenmez. Sağlayıcıya yalnız maskelenmiş metin gider; fotoğraf gönderilmez.
+ * Yanıt öneri olarak kaydedilir ve insan kararı olmadan hiçbir kayda yazılmaz. Sağlayıcının güvenlik sınıflandırıcısı reddederse istek sunucu tarafında
+ * önerilen yedek modelle yeniden denenir (fallbacks: default); yine reddedilirse öneri açılmaz.
+ */
+export const YZ_MODEL = 'claude-opus-5-5';
+export type YzUretici = (sistem: string, metin: string) => Promise<string>;
+let uretici: YzUretici | null | undefined;
+/** Testte sahte üretici bağlamak için; null bağlantıyı kapatır, undefined ortam anahtarına döner. */
+export function yzUreticiAyarla(u: YzUretici | null | undefined): void { uretici = u; }
+function anahtarliUretici(): YzUretici | null {
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  const client = new Anthropic();
+  return async (sistem, metin) => {
+    const r = await client.beta.messages.create({ model: YZ_MODEL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', output_config: { effort: 'medium' }, system: sistem, messages: [{ role: 'user', content: metin }] });
+    if (r.stop_reason === 'refusal') throw Object.assign(new Error('Yapay zekâ sağlayıcısı bu isteği yanıtlamadı; taslağı elle hazırlayınız.'), { statusCode: 409 });
+    const s = r.content.flatMap((x) => (x.type === 'text' ? [x.text] : [])).join('').trim();
+    if (!s) throw Object.assign(new Error('Yapay zekâ sağlayıcısı boş yanıt döndürdü.'), { statusCode: 502 });
+    return s;
+  };
+}
+export const yzUretici = (): YzUretici | null => (uretici !== undefined ? uretici : anahtarliUretici());
+
+/** Dosyadaki kişi, firma ve yat adları maskeleme listesine girer (YG-1089). */
+async function dosyaAdlari(c: Db, dosya: string): Promise<{ adlar: string[]; firmalar: string[] }> {
+  const t = (await c.query(`SELECT kisi_adi_soyadi, kurulus_unvani FROM dosya_tarafi WHERE dosya_ref = $1`, [dosya])).rows;
+  const f = (await c.query(`SELECT k.ticari_unvan FROM kurulus k WHERE k.kimlik IN (SELECT kurulus_ref FROM is_emri WHERE dosya_ref = $1 UNION SELECT kurulus_ref FROM firma_teknik_raporu WHERE dosya_ref = $1)`, [dosya])).rows;
+  const y = (await c.query(`SELECT y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows;
+  return { adlar: [...t.map((x) => x.kisi_adi_soyadi), ...y.map((x) => x.yat_adi)].filter(Boolean), firmalar: [...t.map((x) => x.kurulus_unvani), ...f.map((x) => x.ticari_unvan)].filter(Boolean) };
+}
+
+const ORTAK = 'Maskeli işaretleri ([KİŞİ], [FİRMA], [TUTAR] vb.) olduğu gibi bırak. Kaynakta olmayan ölçüm, sayı, bulgu veya sonuç ekleme. Teminat, muafiyet, sigorta kapsamı, kusur veya sorumluluk yorumu yazma. Yalnız istenen metni döndür; başlık, açıklama veya not ekleme.';
+export const YZ_GOREVLER = {
+  [RAPOR_TASLAGI]: 'Sen bir yat onarım şirketinin teknik rapor yazım yardımcısısın. Verilen firma değerlendirmesini, LGM Teknik Raporunun değerlendirme alanı için teknik dil ve anlatım bakımından genişletilmiş, düzgün Türkçe bir taslağa dönüştür. ' + ORTAK,
+  'Rapor Özeti': 'Verilen teknik rapor metnini Türkçe, en fazla sekiz cümleyle özetle. ' + ORTAK,
+  'Çeviri (EN)': 'Translate the given Turkish text into clear professional English for a yacht repair company. Keep placeholders such as [KİŞİ] and [FİRMA] unchanged. Do not add measurements, findings, coverage or liability comments that are not in the source. Return only the translation.',
+  'Çeviri (TR)': 'Verilen İngilizce metni yat onarım şirketi için açık ve resmî Türkçeye çevir. ' + ORTAK,
+} as const;
+export type YzGorev = keyof typeof YZ_GOREVLER;
+
+/** Maskeli kaynakla sağlayıcıdan öneri ister ve öneri kaydı açar. Sağlayıcı yoksa null döner. */
+export async function yzOneriUret(c: Db, g: { gorev: YzGorev; kaynak: string; dosya: string; bagliTur: string; bagliKayit: string; olusturan: string }): Promise<string | null> {
+  const u = yzUretici(); if (!u) return null;
+  const maskeli = maskele(g.kaynak, await dosyaAdlari(c, g.dosya));
+  const icerik = await u(YZ_GOREVLER[g.gorev], maskeli);
+  return oneriKaydet(c, { olusturan: g.olusturan, bagliTur: g.bagliTur, bagliKayit: g.bagliKayit, dosya: g.dosya, konu: g.gorev, icerik, kaynak: maskeli, saglayici: `anthropic:${YZ_MODEL}` });
+}
+
 export async function oneriKaydet(c: Db, g: { olusturan: string; bagliTur: string; bagliKayit: string; dosya?: string | null; konu: string; icerik: string; kaynak: string; saglayici?: string }): Promise<string> {
   return (await c.query(`INSERT INTO yz_oneri_kaydi (olusturan, bagli_tur, bagli_kayit, dosya_ref, oneri_konusu, oneri_icerigi, kaynak_metni, saglayici) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`,
     [g.olusturan, g.bagliTur, g.bagliKayit, g.dosya ?? null, g.konu, g.icerik, g.kaynak, g.saglayici ?? null])).rows[0].kimlik as string;
@@ -69,6 +119,37 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
     if (x.oneri_konusu !== RAPOR_TASLAGI) return true;
     return Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [x.dosya_ref, o.kullanici])).rowCount);
   };
+
+  const bagliDegil = (y: FastifyReply) => y.code(503).send({ hata: 'Yapay zekâ sağlayıcısı bağlı değildir; taslağı elle hazırlayınız.' });
+  const teknikUzman = async (k: string, dosya: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [dosya, k])).rowCount);
+  s.get('/yz/durum', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : { bagli: yzUretici() !== null, model: YZ_MODEL }));
+  // YG-1098: LGM Teknik Raporunun değerlendirme alanı, firmanın Firma Teknik Raporundaki değerlendirmeden genişletilen taslakla başlar; taslağı dosyanın Teknik Uzmanı ister.
+  s.post('/dosya/:id/yz/rapor-taslagi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await teknikUzman(o.kullanici, id))) return yok(y);
+    const f = (await b.db.query(`SELECT kimlik, bulgular, onerilen_islemler, firma_degerlendirmesi FROM firma_teknik_raporu WHERE dosya_ref = $1 ORDER BY firma_onayi DESC NULLS LAST LIMIT 1`, [id])).rows[0];
+    if (!f) return y.code(409).send({ hata: 'Dosyada firma teknik raporu bulunmamaktadır.' });
+    const kaynak = [f.firma_degerlendirmesi && `Firma değerlendirmesi: ${f.firma_degerlendirmesi}`, f.bulgular && `Bulgular: ${f.bulgular}`, f.onerilen_islemler && `Önerilen işlemler: ${f.onerilen_islemler}`].filter(Boolean).join('\n');
+    const k = await yzOneriUret(b.db, { gorev: RAPOR_TASLAGI, kaynak, dosya: id, bagliTur: 'Firma Teknik Raporu', bagliKayit: f.kimlik, olusturan: o.kullanici });
+    return k ? { kimlik: k } : bagliDegil(y);
+  });
+  // YG-1105: son teknik raporun özeti öneri olarak.
+  s.post('/dosya/:id/yz/rapor-ozeti', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const r = (await b.db.query(`SELECT kimlik, bulgular, analiz_risk, oneriler FROM teknik_rapor WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
+    if (!r) return y.code(409).send({ hata: 'Dosyada teknik rapor bulunmamaktadır.' });
+    const k = await yzOneriUret(b.db, { gorev: 'Rapor Özeti', kaynak: [r.bulgular, r.analiz_risk, r.oneriler].filter(Boolean).join('\n'), dosya: id, bagliTur: 'Teknik Rapor', bagliKayit: r.kimlik, olusturan: o.kullanici });
+    return k ? { kimlik: k } : bagliDegil(y);
+  });
+  // YG-1094: serbest metnin maskeli çevirisi; kişi kontrol edip kabul etmeden kullanılmaz.
+  s.post('/dosya/:id/yz/ceviri', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { metin?: string; hedef?: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!g.metin?.trim() || (g.hedef !== 'EN' && g.hedef !== 'TR')) return y.code(400).send({ hata: 'Çevrilecek metni ve hedef dili (EN veya TR) belirtiniz.' });
+    const k = await yzOneriUret(b.db, { gorev: g.hedef === 'EN' ? 'Çeviri (EN)' : 'Çeviri (TR)', kaynak: g.metin.trim().slice(0, 20_000), dosya: id, bagliTur: 'Serbest Metin', bagliKayit: id, olusturan: o.kullanici });
+    return k ? { kimlik: k } : bagliDegil(y);
+  });
 
   s.get('/dosya/:id/yz-oneriler', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

@@ -9,11 +9,14 @@ type Oneri = { kimlik: string; oneri_konusu: string; oneri_icerigi: string; duze
  */
 export function YzOneriler({ dosya, sec }: { dosya: string; sec?: (id: string) => void }) {
   const [l, setL] = useState<Oneri[]>([]); const [m, setM] = useState(''); const [d, setD] = useState<Record<string, string>>({}); const [g, setG] = useState<Record<string, string>>({});
+  const [bagli, setBagli] = useState(false);
   const yk = () => void istek<Oneri[]>(`/dosya/${dosya}/yz-oneriler`).then(setL).catch(() => setL([]));
   useEffect(yk, [dosya]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!l.length) return null;
+  useEffect(() => { void istek<{ bagli: boolean }>('/yz/durum').then((x) => setBagli(x.bagli)).catch(() => setBagli(false)); }, []);
+  if (!l.length && !bagli) return null;
   const yap = (p: Promise<unknown>, tamam: string) => void p.then(() => { setM(tamam); yk(); }).catch((e) => setM((e as Error).message));
   return <details><summary>Yapay Zekâ Önerileri (İç Kayıt) · {l.length}</summary>{m && <div className="not" role="status">{m}</div>}
+    {bagli && <div className="dugmeler">{/* YG-1098, YG-1105: öneri ister; sonuç aşağıda karar bekler */}<button className="btn2 kucuk" onClick={() => yap(istek(`/dosya/${dosya}/yz/rapor-taslagi`, {}), 'Taslak önerisi hazırlandı; kontrol edip karar veriniz.')}>Rapor Taslağı İste</button><button className="btn2 kucuk" onClick={() => yap(istek(`/dosya/${dosya}/yz/rapor-ozeti`, {}), 'Özet önerisi hazırlandı.')}>Rapor Özeti İste</button></div>}
     {l.map((x) => <div className="kart" key={x.kimlik}><b>{x.oneri_konusu}</b>{x.karar ? ` · ${x.karar} (${x.karar_veren ?? ''}: ${x.karar_gerekcesi ?? ''})` : ' · Karar Bekliyor'}{x.duzeltme_sayisi ? ` · ${x.duzeltme_sayisi} düzeltme` : ''}
       {x.denetim.map((u) => <div className="uyari" key={u}>{u}</div>)}
       {x.karar ? <div className="not">{x.duzeltilmis_icerik ?? x.oneri_icerigi}</div> : <>

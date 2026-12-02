@@ -82,5 +82,35 @@ describe('Ortam ayrımı (YG-1118)', () => {
     const deneme = (await o.sup.query(`SELECT 1 FROM kullanici_hesabi WHERE kullanici_adi LIKE '%@deneme.yatonet.local' LIMIT 1`)).rowCount;
     if (deneme) await expect(ortamDenetle(o.sup, 'uretim', 'U')).rejects.toThrow(/deneme hesabı/); else expect(await ortamDenetle(o.sup, 'uretim', 'U')).toBe('Etiketli');
     await o.sup.query(`DELETE FROM ortam_etiketi`);
+    // Açılışta veritabanı hazır değilse beklenir; gerçek uyumsuzluk beklemeden fırlatılır.
+    const { veritabaniHazirBekle } = await import('../src/ortam_ayrimi.js'); let n = 0;
+    expect(await veritabaniHazirBekle(async () => { if (++n < 3) throw Object.assign(new Error('starting'), { code: '57P03' }); return 'tamam'; }, 10_000)).toBe('tamam');
+    await expect(veritabaniHazirBekle(async () => { throw new Error('Bu veritabanı test ortamına aittir'); })).rejects.toThrow(/aittir/);
+  });
+});
+
+describe('Sağlayıcı bağlantısı (YG-1089, YG-1091, YG-1094, YG-1098, YG-1105)', () => {
+  it('sağlayıcı yoksa bağlı değil; varsa maskeli kaynak gider, yanıt öneri olarak kaydedilir; rapor taslağını yalnız Teknik Uzman ister', async () => {
+    const { yzUreticiAyarla, YZ_MODEL } = await import('../src/yapay_zeka.js');
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    const tu = await o.gir('tu'); const ds = await o.gir('ds');
+    await o.sup.query(`UPDATE dosya_tarafi SET kisi_adi_soyadi = 'Mehmet Deniz' WHERE dosya_ref = $1`, [d.kimlik]);
+    const k = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'Mavi Tersane Ltd.','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-YZ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'KN',$2,$3,'M','K','Aktif',$4) RETURNING kimlik`, [`${d.dosyaNo}-KN09`, d.kimlik, k, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO firma_teknik_raporu (rapor_no, dosya_ref, is_emri_ref, kurulus_ref, inceleme_tarihi, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi, firma_onayi, giren_ref) VALUES ($1,$2,$3,$4,current_date,'Sancak şaft yatağında 0,45 mm boşluk; Mehmet Deniz bildirdi.','Yatak değişimi; Mavi Tersane Ltd. 1.250,00 EUR',3,'Yatak aşınmış.', now(), $5)`, [`${d.dosyaNo}-FR`, d.kimlik, e, k, o.K.tu]);
+    yzUreticiAyarla(null);
+    expect((await o.ist('GET', '/api/yz/durum', tu)).json()).toEqual({ bagli: false, model: YZ_MODEL });
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/rapor-taslagi`, tu, {})).statusCode).toBe(503);
+    const giden: string[] = [];
+    yzUreticiAyarla(async (sistem, metin) => { giden.push(metin); expect(sistem).toMatch(/Teminat|coverage/); return 'Sancak şaft yatağında 0,45 mm boşluk ölçülmüş olup yatak aşınmıştır.'; });
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/rapor-taslagi`, ds, {})).statusCode).toBe(404); // yalnız Teknik Uzman
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yz/rapor-taslagi`, tu, {}); expect(r.statusCode, r.body).toBe(200);
+    expect(giden[0]).not.toMatch(/Mehmet Deniz|Mavi Tersane|1\.250,00/); expect(giden[0]).toContain('[KİŞİ]'); expect(giden[0]).toContain('[FİRMA]'); expect(giden[0]).toContain('[TUTAR]');
+    const x = (await o.sup.query(`SELECT oneri_konusu, karar, saglayici, kaynak_metni FROM yz_oneri_kaydi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
+    expect(x).toMatchObject({ oneri_konusu: 'RP-RAP-002 Değerlendirme Taslağı', karar: null, saglayici: `anthropic:${YZ_MODEL}` }); expect(x.kaynak_metni).toBe(giden[0]);
+    const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/yz-oneriler`, tu)).json(); expect(l.find((z: { kimlik: string }) => z.kimlik === r.json().kimlik).denetim).toEqual([]);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/ceviri`, ds, { metin: 'Yatak değişti.', hedef: 'EN' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/ceviri`, ds, { metin: 'X', hedef: 'DE' })).statusCode).toBe(400);
+    yzUreticiAyarla(undefined);
   });
 });

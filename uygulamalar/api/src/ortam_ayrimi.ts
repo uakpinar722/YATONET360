@@ -51,3 +51,15 @@ export async function dagitimKaydet(c: Sorgu, k: { ortam: Ortam; bilet: string |
   if (k.ilk) await c.query(`INSERT INTO ortam_etiketi (ortam, anahtar_ozeti) VALUES ($1,$2) ON CONFLICT (tek) DO NOTHING`, [k.ortam, anahtarOzeti(anahtar)]);
   if (gocSayisi > 0 || k.ilk) await c.query(`INSERT INTO dagitim_kaydi (ortam, bilet_ref, goc_sayisi) VALUES ($1,$2,$3)`, [k.ortam, k.bilet, gocSayisi]);
 }
+
+/** Açılışta veritabanı henüz hazır değilse (açılıyor, bağlantı reddi) 60 saniyeye kadar bekler; ortam uyumsuzluğu gibi gerçek hatalar beklemeden fırlatılır. */
+export async function veritabaniHazirBekle<T>(f: () => Promise<T>, sure = 60_000): Promise<T> {
+  const son = Date.now() + sure;
+  for (;;) {
+    try { return await f(); } catch (h) {
+      const k = (h as { code?: string }).code;
+      if (!['57P03', 'ECONNREFUSED', 'ECONNRESET', '08006', '08001'].includes(k ?? '') || Date.now() > son) throw h;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
