@@ -273,6 +273,27 @@ describe('YG-960, YG-961: üçüncü parti karne göstergeleri', () => {
   });
 });
 
+describe('YG-960, YG-961: beşinci parti karne göstergeleri', () => {
+  it('göstergeler katalogdaki adlarla ölçülür; direktörlük ortalaması ve ayrılışta erişim kapatma kayıtlardan hesaplanır', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
+    const yeni = [['CEO', 'Kritik dosya ilk yanıt uyumu'], ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Sigorta onayı kayıt süresi'], ['Sistem Yöneticisi', 'Ayrılışta erişim kapatma'],
+      ['Genel Müdür Yardımcısı', 'Direktörlük karne ortalaması'], ['Kalite Müdür Yardımcısı', 'Kalite planı tamlığı'], ['Risk ve Kalite Direktörü', 'Düzeltici faaliyet etkinliği'], ['Risk ve Kalite Direktörü', 'Majör uygunsuzluk plan süresi']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    const D = '2031-01';
+    await o.sup.query(`INSERT INTO personel_karne_donem (personel_ref, donem, rol_adi, nihai_puan) VALUES ($1,$3,'Ticari İşler Direktörü',70), ($2,$3,'Risk ve Kalite Direktörü',90), ($4,$3,'Kalite Müdürü',10)`, [o.K.ts, o.K.cg, D, o.K.opm]);
+    const dr = (await o.db.query(E['Genel Müdür Yardımcısı']!['Direktörlük karne ortalaması']!.sql, [o.K.cg!, D])).rows[0];
+    expect([Number(dr.payda), Number(dr.pay)]).toEqual([2, 160]);
+    const ay = '2031-02'; const er = E['Sistem Yöneticisi']!['Ayrılışta erişim kapatma']!.sql;
+    await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, ayrilis_tarihi, guncelleyen_ref) VALUES ($1, '2026-01-01', '2031-02-10', $1) ON CONFLICT (kullanici_ref) DO UPDATE SET ayrilis_tarihi = '2031-02-10'`, [o.K.hud]);
+    await o.sup.query(`UPDATE kullanici_hesabi SET kapanma_zamani = '2031-02-10 17:00+03' WHERE kimlik = $1`, [o.K.hud]);
+    expect((await o.db.query(er, [o.K.cg!, ay])).rows[0]).toMatchObject({ payda: '1', pay: '1' });
+    await o.sup.query(`UPDATE kullanici_hesabi SET kapanma_zamani = '2031-02-11 09:00+03' WHERE kimlik = $1`, [o.K.hud]);
+    expect((await o.db.query(er, [o.K.cg!, ay])).rows[0]).toMatchObject({ payda: '1', pay: '0' });
+    await o.sup.query(`UPDATE kullanici_hesabi SET kapanma_zamani = NULL WHERE kimlik = $1`, [o.K.hud]); await o.sup.query(`UPDATE personel_karti SET ayrilis_tarihi = NULL WHERE kullanici_ref = $1`, [o.K.hud]);
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

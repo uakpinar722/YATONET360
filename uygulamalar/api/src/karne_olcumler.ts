@@ -163,3 +163,29 @@ const EK_SORGU_4: Record<string, Record<string, Sorgu>> = {
   'Teknik Yönetici': { 'TPL-06 uygulama oranı': tpl06 },
 };
 for (const [r, m] of Object.entries(EK_SORGU_4)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-960, YG-961: beşinci parti; kayıtta zaman damgası bulunan göstergeler. */
+const kritikIlkYanit: Sorgu = { kapsam: 'Kritik öncelikli taleplerde bildirimin alınmasından ilk yanıta 30 dakika sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE t.ilk_yanit_zamani IS NOT NULL AND t.ilk_yanit_zamani <= t.bildirim_alinma_zamani + interval '30 minutes') pay
+  FROM talep t WHERE ${GENEL} AND t.oncelik = 'Kritik' AND t.bildirim_alinma_zamani IS NOT NULL AND ${ay('t.bildirim_alinma_zamani')} AND (t.ilk_yanit_zamani IS NOT NULL OR t.bildirim_alinma_zamani + interval '30 minutes' < now())` };
+const sigortaOnayKayit = (k: string): Sorgu => ({ kapsam: 'Onayın geliş günü ile kayıt günü (İstanbul saati) aynı olan sigorta onayı sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE ${IST('s.olusturma_zamani')} = ${IST('s.gelis_zamani')}) pay FROM sigorta_onayi s WHERE ${k} AND s.gelis_zamani IS NOT NULL AND ${ay('s.gelis_zamani')}` });
+const ayrilisErisim: Sorgu = { kapsam: 'Ayrılış tarihi son iş günü sayılıyor; hesabın o gün sonuna kadar kapanması aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE h.kapanma_zamani IS NOT NULL AND ${IST('h.kapanma_zamani')} <= p.ayrilis_tarihi) pay
+  FROM personel_karti p JOIN kullanici_hesabi h ON h.kimlik = p.kullanici_ref WHERE ${GENEL} AND p.ayrilis_tarihi IS NOT NULL AND to_char(p.ayrilis_tarihi, 'YYYY-MM') = $2 AND (h.kapanma_zamani IS NOT NULL OR p.ayrilis_tarihi < current_date)` };
+const direktorlukOrtalama: Sorgu = { olcek: 100, kapsam: 'Dönemde nihai puanı oluşmuş direktör karneleri sayılıyor.', sql: `SELECT count(*) payda, coalesce(sum(k.nihai_puan), 0) pay FROM personel_karne_donem k WHERE ${GENEL} AND k.donem = $2 AND k.rol_adi LIKE '% Direktörü' AND k.nihai_puan IS NOT NULL` };
+const kalitePlaniTamlik: Sorgu = { kapsam: 'Dönemde ilk iş emri açılan dosyada, iş emrinden önce açılmış FR-KLT-014 kalite planı aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM kalite_plani q WHERE q.dosya_ref = x.dosya_ref AND q.olusturma_zamani <= x.ilk)) pay
+  FROM (SELECT e.dosya_ref, min(e.olusturma_zamani) ilk FROM is_emri e GROUP BY e.dosya_ref) x WHERE ${GENEL} AND ${ay('x.ilk')}` };
+const dfEtkinlik: Sorgu = { kapsam: 'Kapanan düzeltici ve önleyici faaliyetlerde hedef tarihte tamamlanma ve yeniden açılmama sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE f.tamamlanma_tarihi <= f.hedef_tarih AND f.yeniden_acilma = 0 AND f.etkinlik_sonucu IS DISTINCT FROM 'Etkisiz') pay
+  FROM duzeltici_faaliyet f WHERE ${GENEL} AND f.statu = 'Kapalı' AND f.tamamlanma_tarihi IS NOT NULL AND to_char(f.tamamlanma_tarihi, 'YYYY-MM') = $2` };
+const MAJOR_PLAN = `is_gunu_ekle(${IST('u.olusturma_zamani')}, 2)`;
+const majorPlan: Sorgu = { kapsam: 'Plan, uygunsuzluğun kök neden analizine bağlı ilk düzeltici faaliyet kaydıdır.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE x.plan IS NOT NULL AND ${IST('x.plan')} <= x.son) pay FROM (
+  SELECT u.kimlik, ${MAJOR_PLAN} son, (SELECT min(f.olusturma_zamani) FROM duzeltici_faaliyet f JOIN kok_neden_analizi k ON k.kimlik = f.kok_neden_ref WHERE k.uygunsuzluk_ref = u.kimlik) plan
+  FROM uygunsuzluk u WHERE ${GENEL} AND u.sinif = 'Majör' AND u.statu <> 'Geçersiz' AND ${ay('u.olusturma_zamani')}) x WHERE x.plan IS NOT NULL OR x.son < current_date` };
+
+const EK_SORGU_5: Record<string, Record<string, Sorgu>> = {
+  'CEO': { 'Kritik dosya ilk yanıt uyumu': kritikIlkYanit },
+  'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)': { 'Sigorta onayı kayıt süresi': sigortaOnayKayit('s.kaydi_yapan_ref = $1') },
+  'Sistem Yöneticisi': { 'Ayrılışta erişim kapatma': ayrilisErisim },
+  'Genel Müdür Yardımcısı': { 'Direktörlük karne ortalaması': direktorlukOrtalama },
+  'Kalite Müdür Yardımcısı': { 'Kalite planı tamlığı': kalitePlaniTamlik },
+  'Risk ve Kalite Direktörü': { 'Düzeltici faaliyet etkinliği': dfEtkinlik, 'Majör uygunsuzluk plan süresi': majorPlan },
+};
+for (const [r, m] of Object.entries(EK_SORGU_5)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
