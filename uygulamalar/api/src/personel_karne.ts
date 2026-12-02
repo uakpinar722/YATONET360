@@ -18,7 +18,7 @@ const DONEM = /^\d{4}-\d{2}$/; const IKS = 'İnsan Kaynakları Sorumlusu'; const
 const istanbulAy = (d = new Date()) => new Date(d.getTime() + 3 * 3_600_000).toISOString().slice(0, 7);
 const yuvarla = (x: number) => Math.round(x * 100) / 100;
 
-type Olcum = { pay: number; payda: number; kapsam?: string; dogrudan?: boolean; olcek?: number };
+type Olcum = { pay: number; payda: number; kapsam?: string; dogrudan?: boolean; olcek?: number; mutlak?: boolean };
 type Gosterge = { kimlik: string; gosterge: string; hesap: string; hedef: string; agirlik: string };
 export type Satir = { kimlik: string; gosterge: string; hesap: string; hedef: string; agirlik: number; pay: number | null; payda: number | null; deger: number | null; puan: number | null; kapsam: string | null; olcek?: number | null };
 
@@ -58,7 +58,7 @@ async function maliOlc(db: Db, kullanici: string, donem: string): Promise<Olcum 
   if (v === null) return null;
   return { pay: v, payda: 100, dogrudan: true, ...(marj === null ? { kapsam: 'Bu dönemde kapanan faturalı dosya yok; yalnız vadesinde tahsilat sayılıyor.' } : tahsil === null ? { kapsam: 'Bu dönemde vadesi gelen fatura yok; yalnız net marj sayılıyor.' } : {}) };
 }
-const ROL_SORGU: Record<string, Record<string, { sql: string; kapsam?: string; olcek?: number }>> = {
+const ROL_SORGU: Record<string, Record<string, { sql: string; kapsam?: string; olcek?: number; mutlak?: boolean }>> = {
   'Dosya Sorumlusu': DS_SORGU,
   'Kalite Uzmanı (Kalite Kontrolör)': { 'FR-KLT-011 tamamlama': { sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM dosya_performans p WHERE p.dosya_ref = c.dosya_ref AND p.durum IN ('Onayda', 'Onaylandı'))) pay FROM kapanis_kontrolu c JOIN dosya_ekibi_atamasi e ON e.dosya_ref = c.dosya_ref AND e.kullanici_ref = $1 AND e.rol = 'Kalite Kontrolör' WHERE c.durum = 'Onaylandı' AND c.cikis_statusu = 'Teknik Kapalı' AND ${ay('c.kapanis_zamani')}` } },
 };
@@ -68,7 +68,7 @@ async function olc(db: Db, g: Gosterge, kullanici: string, rol: string, rolAdi: 
   if (rolAdi === 'Dosya Sorumlusu' && g.gosterge === MALI) return maliOlc(db, kullanici, donem);
   const q = ROL_SORGU[rolAdi]?.[g.gosterge]; if (!q) return null;
   const r = (await db.query(q.sql, [kullanici, donem])).rows[0]; const payda = Number(r.payda ?? 0);
-  return payda ? { pay: Number(r.pay), payda, kapsam: q.kapsam, olcek: q.olcek } : null;
+  return payda ? { pay: Number(r.pay), payda, kapsam: q.kapsam, olcek: q.olcek, mutlak: q.mutlak } : null;
 }
 
 /** TN-18 (CEO 30.11.2026): göstergenin kayıtlardan ölçülüp ölçülemediği; olc ile aynı dağıtım kuralı. */
@@ -82,6 +82,15 @@ export function gostergePuani(deger: number, hedef: string): number {
   return yuvarla(Math.min(100, (deger / h) * 100));
 }
 /** YG-960 (V-1136): hedefi "≥ 4,3 / 5" gibi puan ölçekli göstergede hedefe ulaşan 100, altında değer/hedef oranı alır. */
+/**
+ * YG-961 (V-1286): adet veya saat gibi mutlak değerli göstergede değer oran değildir. Hedef "%0" veya "0" ise her adet 25 puan düşürür (en az 0);
+ * hedef "≤ N" ise N'ye kadar 100, üstünde N/değer oranı.
+ */
+export function mutlakPuan(deger: number, hedef: string): number {
+  const u = /≤\s*%?\s*(\d+(?:[.,]\d+)?)/.exec(hedef);
+  if (u) { const h = Number(u[1]!.replace(',', '.')); return deger <= h ? 100 : h > 0 ? yuvarla((h / deger) * 100) : Math.max(0, 100 - 25 * deger); }
+  return Math.max(0, 100 - 25 * deger);
+}
 export function olcekPuani(deger: number, hedef: string, olcek: number): number {
   const m = /≥\s*(\d+(?:[.,]\d+)?)\s*\/\s*\d+/.exec(hedef); const h = m ? Number(m[1]!.replace(',', '.')) : olcek;
   return yuvarla(Math.min(100, (deger / h) * 100));
@@ -98,8 +107,8 @@ export async function karneHesapla(db: Db, kullanici: string, rol: { ad: string;
   const gs = (await db.query(`SELECT kimlik, gosterge, hesap, hedef, agirlik FROM karne_gosterge WHERE rol_adi = $1 ORDER BY sira`, [rol.ad])).rows as Gosterge[];
   const satirlar: Satir[] = [];
   for (const g of gs) {
-    const o = await olc(db, g, kullanici, rol.kimlik, rol.ad, donem); const deger = o ? yuvarla((o.pay / o.payda) * (o.olcek ? 1 : 100)) : null;
-    satirlar.push({ kimlik: g.kimlik, gosterge: g.gosterge, hesap: g.hesap, hedef: g.hedef, agirlik: Number(g.agirlik), pay: o?.pay ?? null, payda: o?.payda ?? null, deger, olcek: o?.olcek ?? null, puan: deger === null ? null : o?.dogrudan ? deger : o?.olcek ? olcekPuani(deger, g.hedef, o.olcek) : gostergePuani(deger, g.hedef), kapsam: o?.kapsam ?? null });
+    const o = await olc(db, g, kullanici, rol.kimlik, rol.ad, donem); const deger = o ? yuvarla((o.pay / o.payda) * (o.olcek || o.mutlak ? 1 : 100)) : null;
+    satirlar.push({ kimlik: g.kimlik, gosterge: g.gosterge, hesap: g.hesap, hedef: g.hedef, agirlik: Number(g.agirlik), pay: o?.pay ?? null, payda: o?.payda ?? null, deger, olcek: o?.olcek ?? null, puan: deger === null ? null : o?.dogrudan ? deger : o?.mutlak ? mutlakPuan(deger, g.hedef) : o?.olcek ? olcekPuani(deger, g.hedef, o.olcek) : gostergePuani(deger, g.hedef), kapsam: o?.kapsam ?? null });
   }
   const olcu = satirlar.filter((x) => x.puan !== null); const top = olcu.reduce((t, x) => t + x.agirlik, 0);
   return { satirlar, sistem: top ? yuvarla(olcu.reduce((t, x) => t + x.agirlik * x.puan!, 0) / top) : null };

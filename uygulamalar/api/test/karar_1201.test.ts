@@ -400,6 +400,22 @@ describe('YG-961: onuncu parti karne göstergeleri', () => {
   });
 });
 
+describe('YG-961: on birinci parti ve mutlak değerli gösterge puanı', () => {
+  it('adet ve saat göstergesi hedefe göre puanlanır; göstergeler katalogdaki adlarla ölçülür', async () => {
+    const { mutlakPuan, olculebilir } = await import('../src/personel_karne.js'); const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
+    expect([mutlakPuan(0, '%0'), mutlakPuan(1, '%0'), mutlakPuan(5, '%0')]).toEqual([100, 75, 0]);
+    expect([mutlakPuan(10, '≤ 24 saat (veri kaybı ≤ 4 saat)'), mutlakPuan(48, '≤ 24 saat')]).toEqual([100, 50]);
+    const yeni = [['Sicil Sorumlusu', 'Mükerrer sicil kaydı'], ['Sistem Yöneticisi', 'Onaysız değişiklik sayısı'], ['Bilgi İşlem Müdürü', 'Kritik süreç kesinti süresi'], ['Muhasebe ve Finans Müdürü', 'Tevkifat KDV iade dosyası zamanlılığı'],
+      ['Muhasebe ve Finans Müdür Yardımcısı', 'Açık avans yaşı'], ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Teklif iade oranı'], ['Muhasebe ve Finans Yöneticisi', 'Teklif iade oranı']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
+    const kdv = E['Muhasebe ve Finans Müdürü']!['Tevkifat KDV iade dosyası zamanlılığı']!.sql;
+    expect((await o.db.query(kdv, [o.K.cg!, '2026-10'])).rows[0]).toMatchObject({ payda: 1, pay: 0 });
+    await o.sup.query(`INSERT INTO kdv_iade_dosyasi (donem, iade_tutari_tl, hazirlayan_ref) VALUES ('2026-10', 100, $1)`, [o.K.cg]).catch(async () => { await o.sup.query(`INSERT INTO kdv_iade_dosyasi (donem, iade_tutari_tl, fatura_refler, dayanak_belgeler, hazirlayan_ref) VALUES ('2026-10', 100, '{}', '{}', $1)`, [o.K.cg]); });
+    expect((await o.db.query(kdv, [o.K.cg!, '2026-10'])).rows[0]).toMatchObject({ payda: 1, pay: 1 });
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

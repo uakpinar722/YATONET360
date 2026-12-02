@@ -1,6 +1,6 @@
 import { DURAK_SN } from './sure.js';
 
-type Sorgu = { sql: string; kapsam?: string; olcek?: number };
+type Sorgu = { sql: string; kapsam?: string; olcek?: number; mutlak?: boolean };
 const ONAY = `('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`;
 const ay = (alan: string) => `to_char(${alan} AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') = $2`;
 /** Dosya kapsamı: rolün ekip ataması veya müdürlük geneli. $1 kullanıcı, $2 dönem. */
@@ -349,3 +349,30 @@ const EK_SORGU_10: Record<string, Record<string, Sorgu>> = {
   'Teknik Müdür': { 'Saha Sorumlusu zorunlu atama uyumu': ssZorunluAtama },
 };
 for (const [r, m] of Object.entries(EK_SORGU_10)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-961: on birinci parti; mutlak değerli göstergeler (adet, saat) mutlakPuan ile puanlanır (V-1286). */
+const mukerrerSicil: Sorgu = { mutlak: true, kapsam: 'Dönemde yapılan ve geri alınmayan kuruluş kaydı birleştirmeleri (mükerrer tespit) sayılıyor.', sql: `SELECT 1 payda, count(*) FILTER (WHERE b.geri_alma_zamani IS NULL) pay FROM kayit_birlestirme b WHERE ${GENEL} AND b.tur ILIKE 'Kurulu%' AND ${ay('b.zaman')}` };
+const onaysizDegisiklik: Sorgu = { mutlak: true, kapsam: 'Üretim ortamında ilk kurulumdan sonra değişiklik bileti olmadan uygulanan göç (dağıtım kaydı) sayılıyor (YG-1118).', sql: `SELECT 1 payda, count(*) FILTER (WHERE x.bilet_ref IS NULL AND x.goc_sayisi > 0 AND x.sira > 1) pay
+  FROM (SELECT d.*, row_number() OVER (ORDER BY d.zaman) sira FROM dagitim_kaydi d WHERE d.ortam = 'uretim') x WHERE ${GENEL} AND ${ay('x.zaman')}` };
+const kritikKesinti: Sorgu = { mutlak: true, kapsam: 'Dönemde açılan Kritik önemli olay kayıtlarında açılıştan kapanışa (kapanmamışsa bugüne) en uzun süre, saat.', sql: `SELECT CASE WHEN count(*) > 0 THEN 1 ELSE 0 END payda, coalesce(max(extract(epoch FROM coalesce(o.kapanis_zamani, now()) - o.olusturma_zamani) / 3600), 0)::numeric(10,1) pay
+  FROM olay_kaydi o WHERE ${GENEL} AND o.onem = 'Kritik' AND ${ay('o.olusturma_zamani')}` };
+const kdvIadeDosyasi: Sorgu = { kapsam: 'Her ay için o döneme ait KDV iade dosyasının açılmış olması aranıyor (dönem bitince ölçülür).', sql: `SELECT CASE WHEN (to_date($2, 'YYYY-MM') + interval '1 month')::date <= current_date THEN 1 ELSE 0 END payda,
+  CASE WHEN EXISTS (SELECT 1 FROM kdv_iade_dosyasi k WHERE ${GENEL} AND k.donem = $2) THEN 1 ELSE 0 END pay` };
+const ACIK_AVANS = `(a.tutar_eur - coalesce((SELECT sum(t.mahsup_eur) FROM odeme_talimati t WHERE t.avans_ref = a.kimlik), 0))`;
+const acikAvansYasi: Sorgu = { kapsam: 'Güncel durum, tutar bazında: ödenmiş Çözüm Ortağı malzeme avanslarından hakedişte mahsup edilmeyen kısmın 30 günü aşanı.', sql: `SELECT coalesce(sum(${ACIK_AVANS}), 0) payda, coalesce(sum(${ACIK_AVANS}) FILTER (WHERE a.olusturma_zamani < now() - interval '30 days'), 0) pay
+  FROM firma_malzeme_avansi a WHERE ${GENEL} AND $2::text IS NOT NULL AND a.durum = 'Ödendi' AND ${ACIK_AVANS} > 0` };
+const IADE = `EXISTS (SELECT 1 FROM is_karti_adim x WHERE x.is_ref = k.kimlik AND x.karar = 'Gerekçeyle İade Et')`;
+const teklifIadeHazirlayan: Sorgu = { kapsam: 'Dönemde onaya sunulan Fiyat Teklifi onaylarından silsilede gerekçeyle iade edilenler.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE ${IADE}) pay FROM is_karti k WHERE k.tur = 'Fiyat Teklifi' AND k.kategori = 'onay' AND k.hazirlayan_ref = $1 AND ${ay('k.olusturma_zamani')} AND (k.durum <> 'Bekliyor' OR ${IADE})` };
+const teklifIadeKademe: Sorgu = { kapsam: 'Kişinin dönemde uygun gördüğü (Onayla) Fiyat Teklifi onaylarından sonraki kademede gerekçeyle iade edilenler.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM is_karti_adim x WHERE x.is_ref = a.is_ref AND x.karar = 'Gerekçeyle İade Et' AND x.kademe > a.kademe AND x.zaman > a.zaman)) pay
+  FROM is_karti_adim a JOIN is_karti k ON k.kimlik = a.is_ref WHERE k.tur = 'Fiyat Teklifi' AND a.karar = 'Onayla' AND a.yapan_ref = $1 AND ${ay('a.zaman')}` };
+
+const EK_SORGU_11: Record<string, Record<string, Sorgu>> = {
+  'Sicil Sorumlusu': { 'Mükerrer sicil kaydı': mukerrerSicil },
+  'Sistem Yöneticisi': { 'Onaysız değişiklik sayısı': onaysizDegisiklik },
+  'Bilgi İşlem Müdürü': { 'Kritik süreç kesinti süresi': kritikKesinti },
+  'Muhasebe ve Finans Müdürü': { 'Tevkifat KDV iade dosyası zamanlılığı': kdvIadeDosyasi },
+  'Muhasebe ve Finans Müdür Yardımcısı': { 'Açık avans yaşı': acikAvansYasi },
+  'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)': { 'Teklif iade oranı': teklifIadeHazirlayan },
+  'Muhasebe ve Finans Yöneticisi': { 'Teklif iade oranı': teklifIadeKademe },
+};
+for (const [r, m] of Object.entries(EK_SORGU_11)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
