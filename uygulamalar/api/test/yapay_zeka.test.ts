@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dosyaOnerileriniImhaEt, kabulEdilenTaslak, maskele, oneriKaydet, RAPOR_TASLAGI, taslakDenetle } from '../src/yapay_zeka.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ikm: 'İnsan Kaynakları Müdürü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test127', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -99,7 +99,7 @@ describe('Sağlayıcı bağlantısı (YG-1089, YG-1091, YG-1094, YG-1098, YG-110
     const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'KN',$2,$3,'M','K','Aktif',$4) RETURNING kimlik`, [`${d.dosyaNo}-KN09`, d.kimlik, k, o.K.ds])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO firma_teknik_raporu (rapor_no, dosya_ref, is_emri_ref, kurulus_ref, inceleme_tarihi, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi, firma_onayi, giren_ref) VALUES ($1,$2,$3,$4,current_date,'Sancak şaft yatağında 0,45 mm boşluk; Mehmet Deniz bildirdi.','Yatak değişimi; Mavi Tersane Ltd. 1.250,00 EUR',3,'Yatak aşınmış.', now(), $5)`, [`${d.dosyaNo}-FR`, d.kimlik, e, k, o.K.tu]);
     yzUreticiAyarla(null);
-    expect((await o.ist('GET', '/api/yz/durum', tu)).json()).toEqual({ bagli: false, model: YZ_MODEL });
+    expect((await o.ist('GET', '/api/yz/durum', tu)).json()).toMatchObject({ bagli: false, model: YZ_MODEL });
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/rapor-taslagi`, tu, {})).statusCode).toBe(503);
     const giden: string[] = [];
     yzUreticiAyarla(async (sistem, metin) => { giden.push(metin); expect(sistem).toMatch(/Teminat|coverage/); return 'Sancak şaft yatağında 0,45 mm boşluk ölçülmüş olup yatak aşınmıştır.'; });
@@ -136,6 +136,67 @@ describe('Keşif notundan işlem kodu önerisi (YG-1104)', () => {
     expect(giden).toContain(`${ornek.kod} - ${ornek.ad}`);
     const k = (await o.sup.query(`SELECT oneri_konusu, oneri_icerigi, karar, bagli_tur FROM yz_oneri_kaydi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
     expect(k).toMatchObject({ oneri_konusu: 'İşlem Kodu Önerisi', oneri_icerigi: `${ornek.kod} - ${ornek.ad}`, karar: null, bagli_tur: 'Keşif' });
+    yzUreticiAyarla(undefined);
+  });
+});
+
+describe('Eğitimde kullanmama, sınıflandırma, mükerrer, eksik kontrolü ve sentetik senaryo (YG-1090, YG-1103, YG-1106, YG-1107, YG-1108)', () => {
+  it('sağlayıcı eğitim dışı kullanım teyidi olmadan açılmaz', async () => {
+    const { egitimDisiTeyit, yzUreticiAyarla } = await import('../src/yapay_zeka.js');
+    expect([egitimDisiTeyit({}), egitimDisiTeyit({ YZ_EGITIM_DISI_TEYIT: 'evet' }), egitimDisiTeyit({ YZ_EGITIM_DISI_TEYIT: '2026-12-03' })]).toEqual([null, null, '2026-12-03']);
+    const eski = { k: process.env.ANTHROPIC_API_KEY, t: process.env.YZ_EGITIM_DISI_TEYIT };
+    yzUreticiAyarla(undefined); process.env.ANTHROPIC_API_KEY = 'sk-deneme'; delete process.env.YZ_EGITIM_DISI_TEYIT;
+    const ds = await o.gir('ds');
+    expect((await o.ist('GET', '/api/yz/durum', ds)).json()).toMatchObject({ bagli: false, anahtar: true, egitimDisiTeyit: null });
+    process.env.YZ_EGITIM_DISI_TEYIT = '2026-12-03';
+    expect((await o.ist('GET', '/api/yz/durum', ds)).json()).toMatchObject({ bagli: true, egitimDisiTeyit: '2026-12-03' });
+    if (eski.k === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = eski.k;
+    if (eski.t === undefined) delete process.env.YZ_EGITIM_DISI_TEYIT; else process.env.YZ_EGITIM_DISI_TEYIT = eski.t;
+  });
+
+  it('süzgeçler yalnız listedeki değerleri bırakır; senaryo biçimi denetlenir', async () => {
+    const { siniflandirmaSuz, adaySuz, senaryoDenetle } = await import('../src/yapay_zeka.js');
+    expect(siniflandirmaSuz('Tür: Fatura\nBilgi sınıfı: Gizli', ['Fatura'], ['Gizli', 'Kritik'])).toBe('Tür: Fatura\nBilgi sınıfı: Gizli');
+    expect(siniflandirmaSuz('Tür: Uydurma\nBilgi sınıfı: Çok Gizli', ['Fatura'], ['Gizli'])).toBe('');
+    expect(adaySuz('- T-1 - aynı yat\nT-9 - yok\nT-1 - tekrar\nT-2: aynı konum', ['T-1', 'T-2'])).toBe('T-1 - aynı yat\nT-2: aynı konum');
+    const adim = (n: number) => ({ durum: `D${n}`, soru: `S${n}`, aciklama: `A${n}`, puan: 20, secenekler: [{ metin: 'Doğru', dogru: true }, { metin: 'Yanlış', durdurur: 'Durdu' }] });
+    const iyi = senaryoDenetle(`Açıklama {"ad":"Ad","ozet":"Özet","dosya":{"yat":"Eğitim Yatı","olay":"Olay"},"adimlar":[${[1, 2, 3].map((n) => JSON.stringify(adim(n))).join(',')}]} son`, 'Dosya Sorumlusu');
+    expect(JSON.parse(iyi).adimlar.map((x: { rol: string }) => x.rol)).toEqual(['Dosya Sorumlusu', 'Dosya Sorumlusu', 'Dosya Sorumlusu']);
+    expect(senaryoDenetle(JSON.stringify({ ad: 'A', ozet: 'Ö', adimlar: [adim(1)] }), 'X')).toBe('');
+    expect(senaryoDenetle('geçersiz', 'X')).toBe('');
+  });
+
+  it('belge sınıflandırma, mükerrer aday ve eksik kontrol önerileri insan kararını bekler; senaryo kabulü pasif taslak ekler', async () => {
+    const { yzUreticiAyarla, BELGE_SINIF, MUKERRER, EKSIK_KONTROL } = await import('../src/yapay_zeka.js');
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const ds = await o.gir('ds');
+    const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('fatura_2026.pdf','Fatura','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
+    const giden: string[] = [];
+    yzUreticiAyarla(async (sistem, metin) => {
+      giden.push(metin);
+      if (sistem.includes('belge türünü')) return 'Tür: Fatura\nBilgi sınıfı: Gizli';
+      if (sistem.includes('mükerrer')) return `${metin.match(/\n(T[\w-]+|[A-Z]+-\d{4}-\d{2}-\d{4}) \|/)?.[1] ?? 'YOK'} - aynı telefon\nUYDURMA-1 - x`;
+      if (sistem.includes('kurgusal')) return JSON.stringify({ ad: 'Gece Acil Çağrısı', ozet: 'Kurgusal', dosya: { yat: 'Eğitim Yatı Gece', olay: 'Su alma' }, adimlar: [1, 2, 3].map((n) => ({ durum: `Durum ${n}`, soru: `Soru ${n}`, aciklama: `Açıklama ${n}`, puan: 20, secenekler: [{ metin: 'Doğru', dogru: true }, { metin: 'Yanlış' }] })) });
+      return '- Hasar fotoğrafı yok\n- Keşif ölçümü yok';
+    });
+    const s = await o.ist('POST', `/api/belge/${be}/yz/siniflandir`, ds, {}); expect(s.statusCode, s.body).toBe(200);
+    expect(giden.at(-1)).toContain('Belge adı: fatura_2026.pdf'); expect(giden.at(-1)).not.toContain('%PDF');
+    expect((await o.sup.query(`SELECT oneri_konusu, oneri_icerigi, karar FROM yz_oneri_kaydi WHERE kimlik = $1`, [s.json().kimlik])).rows[0]).toEqual({ oneri_konusu: BELGE_SINIF, oneri_icerigi: 'Tür: Fatura\nBilgi sınıfı: Gizli', karar: null });
+    const e = await o.ist('POST', `/api/dosya/${d.kimlik}/yz/eksik-kontrol`, ds, {}); expect(e.statusCode, e.body).toBe(200);
+    expect((await o.sup.query(`SELECT oneri_konusu FROM yz_oneri_kaydi WHERE kimlik = $1`, [e.json().kimlik])).rows[0].oneri_konusu).toBe(EKSIK_KONTROL);
+    const d2 = await o.dosyaAc();
+    const t2 = (await o.sup.query(`SELECT talep_ref FROM dosya WHERE kimlik = $1`, [d2.kimlik])).rows[0].talep_ref;
+    const m = await o.ist('POST', `/api/ihbar/${t2}/yz/mukerrer`, ds, {}); expect(m.statusCode, m.body).toBe(200);
+    expect(giden.at(-1)).not.toMatch(/Yat \S+ \d+/); expect(giden.at(-1)).toContain('Yat-A');
+    const mk = (await o.sup.query(`SELECT oneri_konusu, oneri_icerigi, dosya_ref FROM yz_oneri_kaydi WHERE kimlik = $1`, [m.json().kimlik])).rows[0];
+    expect(mk.oneri_konusu).toBe(MUKERRER); expect(mk.dosya_ref).toBeNull(); expect(mk.oneri_icerigi).not.toContain('UYDURMA');
+    expect((await o.ist('GET', `/api/ihbar/${t2}/yz-oneriler`, ds)).json().map((x: { kimlik: string }) => x.kimlik)).toContain(m.json().kimlik);
+    expect((await o.ist('POST', `/api/yz-oneri/${m.json().kimlik}/karar`, ds, { karar: 'Ret', gerekce: 'Ayrı olay' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/ihbar/${t2}/yz/mukerrer`, await o.gir('tu'), {})).statusCode).toBe(404);
+    const ik = await o.gir('ikm');
+    expect((await o.ist('POST', '/api/egitim/yz/senaryo', ds, { konu: 'Gece', rol: 'Dosya Sorumlusu' })).statusCode).toBe(404);
+    const sn = await o.ist('POST', '/api/egitim/yz/senaryo', ik, { konu: 'Gece acil çağrısı', rol: 'Dosya Sorumlusu' }); expect(sn.statusCode, sn.body).toBe(200);
+    const k = await o.ist('POST', `/api/egitim/yz/senaryo/${sn.json().kimlik}/karar`, ik, { karar: 'Kabul', gerekce: 'Uygun' }); expect(k.statusCode, k.body).toBe(200);
+    expect((await o.sup.query(`SELECT ad, aktif, jsonb_array_length(adimlar) n FROM egitim_senaryosu WHERE kod = $1`, [k.json().senaryo])).rows[0]).toEqual({ ad: 'Gece Acil Çağrısı', aktif: false, n: 3 });
     yzUreticiAyarla(undefined);
   });
 });

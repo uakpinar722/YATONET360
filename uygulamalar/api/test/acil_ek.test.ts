@@ -10,7 +10,7 @@ let o: Ortam;
 const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
 const giris = async (ep: string) => { const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: ep, parola: PAROLA } })); const g = (await o.ist('GET', '/api/kimlik/kurulum', c)).json().gizli as string; return { c: ck(await o.ist('POST', '/api/kimlik/dogrula', c, { kod: totpKodu(g, suankiAdim()) })), g }; };
 
-beforeAll(async () => { o = await ortamKur('yatonet360_test39', KADRO); await o.sup.query(`INSERT INTO sirket_bilgisi VALUES ('destek_hatti','0000')`); }, 120_000);
+beforeAll(async () => { o = await ortamKur('yatonet360_test39', KADRO); await o.sup.query(`INSERT INTO sirket_bilgisi VALUES ('destek_hatti','0000') ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger`); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
 describe('nöbet çağrısı (YG-243)', () => {

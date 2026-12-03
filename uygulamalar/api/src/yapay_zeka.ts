@@ -16,6 +16,7 @@ import { UUID } from './yat.js';
 type Db = Pool | PoolClient;
 export const RAPOR_TASLAGI = 'RP-RAP-002 Değerlendirme Taslağı';
 export const ISLEM_KODU = 'İşlem Kodu Önerisi'; // YG-1104
+export const BELGE_SINIF = 'Belge Sınıflandırma'; export const MUKERRER = 'Mükerrer Aday Tespiti'; export const EKSIK_KONTROL = 'Eksik Kanıt ve Alan Kontrolü'; export const SENARYO = 'Sentetik Eğitim Senaryosu'; // YG-1103, YG-1106, YG-1107, YG-1108
 
 /** YG-1089: sağlayıcıya gitmeden önce kişisel veri, firma adı, tutar ve kimlik numaraları maskelenir. Bilinen adlar (taraf, firma) ayrıca verilir. */
 export function maskele(metin: string, bilinen: { adlar?: string[]; firmalar?: string[] } = {}): string {
@@ -53,8 +54,16 @@ export type YzUretici = (sistem: string, metin: string) => Promise<string>;
 let uretici: YzUretici | null | undefined;
 /** Testte sahte üretici bağlamak için; null bağlantıyı kapatır, undefined ortam anahtarına döner. */
 export function yzUreticiAyarla(u: YzUretici | null | undefined): void { uretici = u; }
+/**
+ * YG-1090: sağlayıcıya giden veri model eğitiminde kullanılmamalıdır. Bilgi İşlem, sağlayıcı sözleşmesinde ve hesap ayarında bunun teyidini
+ * yapıp teyit tarihini YZ_EGITIM_DISI_TEYIT (YYYY-AA-GG) olarak .env.local dosyasına yazmadıkça sağlayıcı açılmaz. İsteğe kişi veya oturum
+ * kimliği eklenmez; sağlayıcıya yalnız maskelenmiş metin gider.
+ */
+export function egitimDisiTeyit(e: Record<string, string | undefined> = process.env): string | null {
+  const t = e.YZ_EGITIM_DISI_TEYIT?.trim(); return t && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t)) ? t : null;
+}
 function anahtarliUretici(): YzUretici | null {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+  if (!process.env.ANTHROPIC_API_KEY || !egitimDisiTeyit()) return null;
   const client = new Anthropic();
   return async (sistem, metin) => {
     const r = await client.beta.messages.create({ model: YZ_MODEL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', output_config: { effort: 'medium' }, system: sistem, messages: [{ role: 'user', content: metin }] });
@@ -67,7 +76,8 @@ function anahtarliUretici(): YzUretici | null {
 export const yzUretici = (): YzUretici | null => (uretici !== undefined ? uretici : anahtarliUretici());
 
 /** Dosyadaki kişi, firma ve yat adları maskeleme listesine girer (YG-1089). */
-async function dosyaAdlari(c: Db, dosya: string): Promise<{ adlar: string[]; firmalar: string[] }> {
+async function dosyaAdlari(c: Db, dosya: string | null): Promise<{ adlar: string[]; firmalar: string[] }> {
+  if (!dosya) return { adlar: [], firmalar: [] };
   const t = (await c.query(`SELECT kisi_adi_soyadi, kurulus_unvani FROM dosya_tarafi WHERE dosya_ref = $1`, [dosya])).rows;
   const f = (await c.query(`SELECT k.ticari_unvan FROM kurulus k WHERE k.kimlik IN (SELECT kurulus_ref FROM is_emri WHERE dosya_ref = $1 UNION SELECT kurulus_ref FROM firma_teknik_raporu WHERE dosya_ref = $1)`, [dosya])).rows;
   const y = (await c.query(`SELECT y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows;
@@ -80,17 +90,50 @@ export const YZ_GOREVLER = {
   'Rapor Özeti': 'Verilen teknik rapor metnini Türkçe, en fazla sekiz cümleyle özetle. ' + ORTAK,
   'Çeviri (EN)': 'Translate the given Turkish text into clear professional English for a yacht repair company. Keep placeholders such as [KİŞİ] and [FİRMA] unchanged. Do not add measurements, findings, coverage or liability comments that are not in the source. Return only the translation.',
   'Çeviri (TR)': 'Verilen İngilizce metni yat onarım şirketi için açık ve resmî Türkçeye çevir. ' + ORTAK,
+  [BELGE_SINIF]: 'Verilen belge bilgisine (ad, dosya adı, uzantı, bağlı kayıt, açıklama) göre belge türünü ve bilgi sınıfını yalnız verilen listelerden öner. Tam olarak iki satır yaz: "Tür: <listeden>" ve "Bilgi sınıfı: <listeden>". Emin değilsen uygun satırı yazma. ' + ORTAK,
+  [MUKERRER]: 'Yeni ihbar ile aday kayıtları karşılaştır; aynı olayı bildiren olası mükerrer kayıtları seç. Her satıra yalnız bir aday kayıt numarası ve kısa gerekçe yaz ("<kayıt no> - <gerekçe>"); listede olmayan numara yazma; mükerrer aday yoksa boş döndür. ' + ORTAK,
+  [EKSIK_KONTROL]: 'Verilen dosya kayıtlarını incele; eksik kanıtları (fotoğraf, ölçüm, form, imza, belge) ve boş veya tutarsız zorunlu alanları madde madde listele. Yalnız kayıtlarda görülen eksikleri yaz; tahmin veya öneri cümlesi ekleme. ' + ORTAK,
+  [SENARYO]: 'Yat onarım şirketinin personel eğitimi için tamamen kurgusal bir senaryo üret; gerçek kişi, firma, yat veya dosya bilgisi kullanma, tutar yazma. Yanıtı yalnız şu JSON biçiminde ver: {"ad": "...", "ozet": "...", "dosya": {"yat": "Eğitim Yatı ...", "olay": "..."}, "adimlar": [{"rol": "<verilen rol>", "durum": "...", "soru": "...", "puan": 20, "aciklama": "...", "secenekler": [{"metin": "...", "dogru": true}, {"metin": "...", "durdurur": "<sistemin durdurma gerekçesi>"}, {"metin": "..."}]}]}. Üç ile beş adım; her adımda tam bir doğru seçenek. ' + ORTAK,
   [ISLEM_KODU]: 'Sen bir yat onarım şirketinin hizmet kataloğu (013) yardımcısısın. Verilen keşif notuna uygun işlemleri yalnız "Aday işlemler" listesinden seç. Her satıra bir işlem, "KOD - ad" biçiminde, en fazla 15 satır yaz. Listede olmayan kod yazma; uygun işlem yoksa boş döndür. ' + ORTAK,
 } as const;
 export type YzGorev = keyof typeof YZ_GOREVLER;
 
 /** Maskeli kaynakla sağlayıcıdan öneri ister ve öneri kaydı açar. Sağlayıcı yoksa null döner. */
-export async function yzOneriUret(c: Db, g: { gorev: YzGorev; kaynak: string; dosya: string; bagliTur: string; bagliKayit: string; olusturan: string; ekBaglam?: string; sonIsle?: (icerik: string) => string }): Promise<string | null> {
+export async function yzOneriUret(c: Db, g: { gorev: YzGorev; kaynak: string; dosya: string | null; bagliTur: string; bagliKayit: string; olusturan: string; ekBaglam?: string; sonIsle?: (icerik: string) => string }): Promise<string | null> {
   const u = yzUretici(); if (!u) return null;
   // Ek bağlam (ör. katalog listesi) kişisel veri içermez; maskelenmeden kaynağın ardına eklenir.
   const maskeli = maskele(g.kaynak, await dosyaAdlari(c, g.dosya)) + (g.ekBaglam ? `\n\n${g.ekBaglam}` : '');
   const ham = await u(YZ_GOREVLER[g.gorev], maskeli); const icerik = g.sonIsle ? g.sonIsle(ham) : ham;
   return oneriKaydet(c, { olusturan: g.olusturan, bagliTur: g.bagliTur, bagliKayit: g.bagliKayit, dosya: g.dosya, konu: g.gorev, icerik, kaynak: maskeli, saglayici: `anthropic:${YZ_MODEL}` });
+}
+
+/** YG-1103: öneriden yalnız listedeki tür ve bilgi sınıfı kalır. */
+export function siniflandirmaSuz(icerik: string, turler: string[], siniflar: string[]): string {
+  const tur = /T[üu]r\s*:\s*(.+)/i.exec(icerik)?.[1]?.trim(); const sinif = /Bilgi s[ıi]n[ıi]f[ıi]\s*:\s*(.+)/i.exec(icerik)?.[1]?.trim();
+  return [tur && turler.includes(tur) ? `Tür: ${tur}` : '', sinif && siniflar.includes(sinif) ? `Bilgi sınıfı: ${sinif}` : ''].filter(Boolean).join('\n');
+}
+
+/** YG-1106: öneride yalnız aday listesindeki kayıt numaraları kalır. */
+export function adaySuz(icerik: string, adaylar: string[]): string {
+  const k = new Set(adaylar); const g = new Set<string>();
+  return icerik.split(/\r?\n/).map((s) => s.trim().replace(/^[-*•]\s*/, '')).filter((s) => { const no = (s.split(/\s+[-–:]\s+|\s/)[0] ?? '').replace(/[:.,;]+$/, ''); if (!k.has(no) || g.has(no)) return false; g.add(no); return true; }).join('\n');
+}
+
+/** YG-1108: üretilen senaryo JSON'u eğitim senaryosu biçimine uyuyorsa normalleştirilmiş JSON, değilse boş metin döner. */
+export function senaryoDenetle(icerik: string, rol: string): string {
+  try {
+    const bas = icerik.indexOf('{'); const son = icerik.lastIndexOf('}'); if (bas < 0 || son <= bas) return '';
+    const s = JSON.parse(icerik.slice(bas, son + 1)) as { ad?: unknown; ozet?: unknown; dosya?: { yat?: unknown; olay?: unknown }; adimlar?: { rol?: unknown; durum?: unknown; soru?: unknown; puan?: unknown; aciklama?: unknown; secenekler?: { metin?: unknown; dogru?: unknown; durdurur?: unknown }[] }[] };
+    const m = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, 600) : null);
+    if (!m(s.ad) || !m(s.ozet) || !Array.isArray(s.adimlar) || s.adimlar.length < 3 || s.adimlar.length > 5) return '';
+    const adimlar = s.adimlar.map((a) => {
+      const sec = (a.secenekler ?? []).map((x) => ({ metin: m(x.metin), ...(x.dogru === true ? { dogru: true } : {}), ...(m(x.durdurur) ? { durdurur: m(x.durdurur) } : {}) }));
+      if (!m(a.durum) || !m(a.soru) || !m(a.aciklama) || sec.length < 2 || sec.some((x) => !x.metin) || sec.filter((x) => 'dogru' in x).length !== 1) return null;
+      return { rol, durum: m(a.durum), soru: m(a.soru), puan: Math.min(50, Math.max(5, Math.round(Number(a.puan) || 20))), aciklama: m(a.aciklama), secenekler: sec };
+    });
+    if (adimlar.some((x) => !x)) return '';
+    return JSON.stringify({ ad: m(s.ad), ozet: m(s.ozet), dosya: { yat: m(s.dosya?.yat) ?? 'Eğitim Yatı', olay: m(s.dosya?.olay) ?? m(s.ozet) }, adimlar }, null, 2);
+  } catch { return ''; }
 }
 
 /** YG-1104: keşif notundaki sözcüklerle eşleşen yürürlükteki işlem kodları (en çok eşleşen önce, en fazla 60). */
@@ -132,15 +175,18 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const oneri = async (id: string) => (UUID.test(id) ? (await b.db.query(`SELECT * FROM yz_oneri_kaydi WHERE kimlik = $1 AND imha_zamani IS NULL`, [id])).rows[0] : undefined);
   /** Rapor taslağında karar ve düzeltme dosyanın Teknik Uzmanınındır; diğer önerilerde dosyaya erişen LGM personeli. */
+  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [k])).rowCount);
   const yetkili = async (o: { kullanici: string; grup: string }, x: { dosya_ref: string | null; oneri_konusu: string }) => {
-    if (o.grup !== 'LGM İç Rolü' || !x.dosya_ref || !(await dosyaErisimi(b.db, o.kullanici, x.dosya_ref))) return false;
+    if (o.grup !== 'LGM İç Rolü') return false;
+    if (!x.dosya_ref) return x.oneri_konusu === MUKERRER && (await opBirimi(o.kullanici)); // YG-1106: ihbar aşamasında dosya yoktur; karar Operasyon Müdürlüğündedir
+    if (!(await dosyaErisimi(b.db, o.kullanici, x.dosya_ref))) return false;
     if (x.oneri_konusu !== RAPOR_TASLAGI) return true;
     return Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [x.dosya_ref, o.kullanici])).rowCount);
   };
 
   const bagliDegil = (y: FastifyReply) => y.code(503).send({ hata: 'Yapay zekâ sağlayıcısı bağlı değildir; taslağı elle hazırlayınız.' });
   const teknikUzman = async (k: string, dosya: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [dosya, k])).rowCount);
-  s.get('/yz/durum', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : { bagli: yzUretici() !== null, model: YZ_MODEL }));
+  s.get('/yz/durum', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : { bagli: yzUretici() !== null, model: YZ_MODEL, egitimDisiTeyit: egitimDisiTeyit(), anahtar: Boolean(process.env.ANTHROPIC_API_KEY) }));
   // YG-1098: LGM Teknik Raporunun değerlendirme alanı, firmanın Firma Teknik Raporundaki değerlendirmeden genişletilen taslakla başlar; taslağı dosyanın Teknik Uzmanı ister.
   s.post('/dosya/:id/yz/rapor-taslagi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -181,6 +227,92 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
     if (!adaylar.length) return y.code(409).send({ hata: 'Keşif notuyla eşleşen katalog işlemi bulunamadı; kodu katalogdan elle seçiniz.' });
     const r = await yzOneriUret(b.db, { gorev: ISLEM_KODU, kaynak: `Keşif notu:\n${not}`, ekBaglam: `Aday işlemler:\n${adaylar.map((x) => `${x.kod} - ${x.ad}`).join('\n')}`, sonIsle: (ham) => islemKoduSuz(ham, adaylar), dosya: id, bagliTur: 'Keşif', bagliKayit: k.kimlik, olusturan: o.kullanici });
     return r ? { kimlik: r, aday: adaylar.length } : bagliDegil(y);
+  });
+
+  // YG-1103: belge için tür ve bilgi sınıfı önerisi; sağlayıcıya yalnız belge bilgisi (ad, dosya adı, uzantı, açıklama) gider, içerik ve fotoğraf gönderilmez.
+  s.post('/belge/:id/yz/siniflandir', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
+    const e = (await b.db.query(`SELECT e.kimlik, e.ad, e.belge_turu, e.bag_turu, e.bag_kimligi, s.dosya_adi, s.uzanti FROM belge e LEFT JOIN LATERAL (SELECT dosya_adi, uzanti FROM belge_surum WHERE belge_ref = e.kimlik ORDER BY surum_no DESC LIMIT 1) s ON true WHERE e.kimlik = $1 AND e.imha_zamani IS NULL`, [id])).rows[0];
+    if (!e || e.bag_turu !== 'Dosya' || !(await dosyaErisimi(b.db, o.kullanici, e.bag_kimligi))) return yok(y);
+    const turler = (await b.db.query(`SELECT DISTINCT belge_turu FROM belge_turu_kurali WHERE belge_turu IS NOT NULL UNION SELECT DISTINCT belge_turu FROM belge WHERE belge_turu IS NOT NULL ORDER BY 1 LIMIT 300`)).rows.map((r) => r.belge_turu as string);
+    const siniflar = ['Kamuya Açık', 'Kurumsal', 'Gizli', 'Kritik'];
+    const r = await yzOneriUret(b.db, { gorev: BELGE_SINIF, kaynak: `Belge adı: ${e.ad}\nDosya adı: ${e.dosya_adi ?? ''}\nUzantı: ${e.uzanti ?? ''}\nMevcut tür: ${e.belge_turu ?? ''}`, ekBaglam: `Belge türleri:\n${turler.join('\n')}\n\nBilgi sınıfları:\n${siniflar.join('\n')}`, sonIsle: (h) => siniflandirmaSuz(h, turler, siniflar), dosya: e.bag_kimligi, bagliTur: 'Belge', bagliKayit: e.kimlik, olusturan: o.kullanici });
+    return r ? { kimlik: r } : bagliDegil(y);
+  });
+  s.get('/dosya/:id/yz/belgeler', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    return (await b.db.query(`SELECT kimlik, ad, belge_turu FROM belge WHERE bag_turu = 'Dosya' AND bag_kimligi = $1 AND imha_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 100`, [id])).rows;
+  });
+  // YG-1106: kural tabanlı adaylara ek olarak yapay zekâ olası mükerrer kayıtları gerekçesiyle önerir; karar mükerrerlik kontrolündedir.
+  s.post('/ihbar/:id/yz/mukerrer', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
+    const t = (await b.db.query(`SELECT t.kimlik, t.talep_no, t.yat_ref, t.ihtiyac_tanimi, t.yat_mevcut_konumu, t.bildirim_alinma_zamani, t.talep_sahibi_telefon, y.yat_adi FROM talep t JOIN yat y ON y.kimlik = t.yat_ref WHERE t.kimlik = $1`, [id])).rows[0];
+    if (!t) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [o.kullanici])).rowCount) return yok(y);
+    const ad = (await b.db.query(`SELECT x.talep_no, x.ihtiyac_tanimi, x.yat_mevcut_konumu, x.bildirim_alinma_zamani, z.yat_adi FROM talep x JOIN yat z ON z.kimlik = x.yat_ref WHERE x.kimlik <> $1 AND x.bildirim_alinma_zamani > $2::timestamptz - interval '60 days'
+        AND (x.yat_ref = $3 OR tr_norm(z.yat_adi) = tr_norm($4) OR (x.talep_sahibi_telefon IS NOT NULL AND right(regexp_replace(x.talep_sahibi_telefon, '\\D', '', 'g'), 10) = right(regexp_replace(coalesce($5, ''), '\\D', '', 'g'), 10)) OR tr_norm(coalesce(x.yat_mevcut_konumu, '')) = tr_norm(coalesce($6, '-')))
+        ORDER BY x.bildirim_alinma_zamani DESC LIMIT 30`, [id, t.bildirim_alinma_zamani, t.yat_ref, t.yat_adi, t.talep_sahibi_telefon, t.yat_mevcut_konumu])).rows;
+    if (!ad.length) return y.code(409).send({ hata: 'Karşılaştırılacak aday kayıt bulunmamaktadır.' });
+    // Yat adı sağlayıcıya gitmez; aynı ad aynı takma adı alır (Yat-A, Yat-B …).
+    const takma = new Map<string, string>(); const yatTakma = (a: string) => { const k = a.toLocaleLowerCase('tr-TR').trim(); if (!takma.has(k)) takma.set(k, `Yat-${String.fromCharCode(65 + (takma.size % 26))}${takma.size >= 26 ? Math.floor(takma.size / 26) : ''}`); return takma.get(k)!; };
+    const satir = (x: { talep_no: string; yat_adi: string; yat_mevcut_konumu: string | null; bildirim_alinma_zamani: Date; ihtiyac_tanimi: string | null }) => `${x.talep_no} | ${yatTakma(x.yat_adi)} | ${x.yat_mevcut_konumu ?? ''} | ${new Date(x.bildirim_alinma_zamani).toISOString().slice(0, 10)} | ${(x.ihtiyac_tanimi ?? '').slice(0, 300)}`;
+    const r = await yzOneriUret(b.db, { gorev: MUKERRER, kaynak: `Yeni ihbar: ${satir(t)}\n\nAday kayıtlar:\n${ad.map(satir).join('\n')}`, sonIsle: (h) => adaySuz(h, ad.map((x) => x.talep_no as string)), dosya: null, bagliTur: 'İhbar', bagliKayit: t.kimlik, olusturan: o.kullanici });
+    return r ? { kimlik: r, aday: ad.length } : bagliDegil(y);
+  });
+  // YG-1107: kural tabanlı yapılacaklar listesine ek olarak dosya kayıtlarından eksik kanıt ve alan önerisi.
+  s.post('/dosya/:id/yz/eksik-kontrol', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const d = (await b.db.query(`SELECT kimlik, statu, asama, oncelik, dosya_niteligi FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    const kural = await (await import('./dosya.js')).yapilacaklar(b.db, d);
+    const r = (await b.db.query(`SELECT bulgular, analiz_risk, oneriler FROM teknik_rapor WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT incelenen_alanlar, yapilan_islemler, kanit_sayimi FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
+    const belgeler = (await b.db.query(`SELECT belge_turu, count(*)::int n FROM belge WHERE bag_turu = 'Dosya' AND bag_kimligi = $1 AND imha_zamani IS NULL GROUP BY 1 ORDER BY 1`, [id])).rows;
+    const metin = (x: unknown) => (x == null ? '' : typeof x === 'string' ? x : JSON.stringify(x));
+    const kaynak = [`Dosya: ${d.statu} / ${d.asama ?? ''} / ${d.oncelik} / ${d.dosya_niteligi}`, `Kural tabanlı yapılacaklar: ${metin(kural)}`, `Dosyadaki belge türleri: ${belgeler.map((x) => `${x.belge_turu} (${x.n})`).join(', ') || 'yok'}`,
+      r && `Teknik rapor bulguları: ${metin(r.bulgular)}\nAnaliz: ${metin(r.analiz_risk)}\nÖneriler: ${metin(r.oneriler)}`, k && `Keşif: incelenen ${metin(k.incelenen_alanlar)}; yapılan ${metin(k.yapilan_islemler)}; kanıt sayımı ${metin(k.kanit_sayimi)}`].filter(Boolean).join('\n').slice(0, 20_000);
+    const x = await yzOneriUret(b.db, { gorev: EKSIK_KONTROL, kaynak, dosya: id, bagliTur: 'Dosya', bagliKayit: id, olusturan: o.kullanici });
+    return x ? { kimlik: x } : bagliDegil(y);
+  });
+  // YG-1108: eğitim için kurgusal senaryo; İnsan Kaynakları Müdürü ister, kabul edilen öneri pasif senaryo taslağı olarak eklenir.
+  const ikMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Müdürü' LIMIT 1`, [k])).rowCount);
+  s.post('/egitim/yz/senaryo', oturumlu, async (i, y) => {
+    const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; rol?: string };
+    if (o.grup !== 'LGM İç Rolü' || !(await ikMuduru(o.kullanici))) return yok(y);
+    if (!g.konu?.trim() || !g.rol || !(await b.db.query(`SELECT 1 FROM rol WHERE rol_adi = $1 AND rol_sahibi_birim <> 'Dış Kullanıcı'`, [g.rol])).rowCount) return y.code(400).send({ hata: 'Senaryo konusunu ve personel rolünü seçiniz.' });
+    const r = await yzOneriUret(b.db, { gorev: SENARYO, kaynak: `Konu: ${g.konu.trim().slice(0, 500)}\nRol: ${g.rol}`, sonIsle: (h) => senaryoDenetle(h, g.rol!), dosya: null, bagliTur: 'Eğitim Senaryosu', bagliKayit: o.kullanici, olusturan: o.kullanici });
+    return r ? { kimlik: r } : bagliDegil(y);
+  });
+  s.get('/egitim/yz/senaryolar', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü' || !(await ikMuduru(i.oturum!.kullanici))) return yok(y);
+    return (await b.db.query(`SELECT kimlik, oneri_icerigi, karar, olusturma_zamani FROM yz_oneri_kaydi WHERE oneri_konusu = $1 AND imha_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 50`, [SENARYO])).rows;
+  });
+  s.post('/egitim/yz/senaryo/:id/karar', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await ikMuduru(o.kullanici))) return yok(y);
+    const x = (await b.db.query(`SELECT * FROM yz_oneri_kaydi WHERE kimlik = $1 AND oneri_konusu = $2 AND karar IS NULL AND imha_zamani IS NULL`, [id, SENARYO])).rows[0];
+    if (!x) return yok(y);
+    if (!['Kabul', 'Ret'].includes(g.karar ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Kararı ve gerekçeyi yazınız.' });
+    if (g.karar === 'Kabul' && !x.oneri_icerigi.trim()) return y.code(409).send({ hata: 'Öneri senaryo biçimine uymuyor; kabul edilemez.' });
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      await c.query(`UPDATE yz_oneri_kaydi SET karar = $2, karar_gerekcesi = $3, karar_veren_ref = $4, karar_zamani = now() WHERE kimlik = $1`, [id, g.karar, g.gerekce.trim(), o.kullanici]);
+      const kod = g.karar === 'Kabul' ? await (await import('./egitim.js')).senaryoTaslagiEkle(c, JSON.parse(x.oneri_icerigi)) : null;
+      await c.query('COMMIT');
+      return { karar: g.karar, senaryo: kod };
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  });
+
+  // YG-1106: ihbara bağlı mükerrer aday önerileri (dosya açılmadan).
+  s.get('/ihbar/:id/yz-oneriler', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await opBirimi(o.kullanici))) return yok(y);
+    return (await b.db.query(`SELECT x.kimlik, x.oneri_konusu, x.oneri_icerigi, x.duzeltilmis_icerik, x.karar, x.karar_gerekcesi, x.karar_zamani, h.ad_soyad karar_veren, x.olusturma_zamani FROM yz_oneri_kaydi x LEFT JOIN kullanici_hesabi h ON h.kimlik = x.karar_veren_ref
+      WHERE x.bagli_tur = 'İhbar' AND x.bagli_kayit = $1 AND x.imha_zamani IS NULL ORDER BY x.olusturma_zamani DESC`, [id])).rows.map((x) => ({ ...x, denetim: [] }));
   });
 
   s.get('/dosya/:id/yz-oneriler', oturumlu, async (i, y) => {

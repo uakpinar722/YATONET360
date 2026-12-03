@@ -10,6 +10,9 @@ const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 's
 export function PostaSatiri({ x, yenile, mesaj }: { x: GelenPosta; yenile: () => void; mesaj: (m: string) => void }) {
   const [no, setNo] = useState(''); const [gerekce, setGerekce] = useState('');
   const aktar = (g: { dosya?: string; dosyaNo?: string }) => void istek<{ sureAsimi: boolean }>(`/gelen-eposta/${x.kimlik}/aktar`, g).then((r) => { mesaj(r.sureAsimi ? 'E-posta dosyaya aktarıldı (aktarım süresi geçmişti).' : 'E-posta ve ekleri dosyaya aktarıldı.'); yenile(); }).catch((e) => mesaj(e.message));
+  const talimat = (dosya: string) => void istek<{ dosya: string }>(`/gelen-eposta/${x.kimlik}/aktar`, { dosya }) // YG-108
+    .then((r) => istek(`/dosya/${r.dosya}/talimat`, { kanal: 'E-posta', tur: 'Talimat', gonderen: x.gonderen, zaman: x.alinma_zamani, metin: `${x.konu ?? ''}\n${x.metin ?? ''}`.trim() || '[içerik]' }))
+    .then(() => { mesaj('E-posta dosyaya aktarıldı ve talimat olarak kaydedildi.'); yenile(); }).catch((e) => mesaj(e.message));
   const kapat = () => void istek(`/gelen-eposta/${x.kimlik}/kapat`, { gerekce }).then(() => { mesaj('E-posta kapatıldı.'); yenile(); }).catch((e) => mesaj(e.message));
   return (
     <div className={`kart${x.oncelik === 'Kritik' || x.guvenlik_olayi ? ' kritik' : ''}`}>
@@ -18,7 +21,7 @@ export function PostaSatiri({ x, yenile, mesaj }: { x: GelenPosta; yenile: () =>
       {x.metin && <div className="ozet">{x.metin.slice(0, 600)}</div>}
       {x.ekler.length > 0 && <div className="not">Ekler: {x.ekler.map((e) => (e.red ? `${e.ad} (alınmadı: ${e.red})` : e.ad)).join(', ')}</div>}
       {x.durum === 'Bekliyor' && <>
-        {x.oneriler.map((d) => <button key={d.kimlik} type="button" onClick={() => aktar({ dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button>)}
+        {x.oneriler.map((d) => <span key={d.kimlik}><button type="button" onClick={() => aktar({ dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk" onClick={() => talimat(d.kimlik)}>{d.dosyaNo} · Talimat Olarak Kaydet</button></span>)}
         <label htmlFor={`ep-no-${x.kimlik}`}>Dosya No</label><input id={`ep-no-${x.kimlik}`} value={no} onChange={(e) => setNo(e.target.value)} />
         <button type="button" disabled={!no.trim()} onClick={() => aktar({ dosyaNo: no })}>Aktar</button>
         <label htmlFor={`ep-g-${x.kimlik}`}>Kapatma Gerekçesi</label><input id={`ep-g-${x.kimlik}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} />

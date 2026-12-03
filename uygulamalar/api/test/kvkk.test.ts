@@ -232,7 +232,7 @@ describe('e-postada matbu kapanış (YG-692)', () => {
     const d = await o.dosyaAc();
     await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     await o.sup.query(`UPDATE kullanici_hesabi SET cep_telefonu = '+905550000692' WHERE kimlik = $1`, [o.K.ds]);
-    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti','0850 000 00 00') ON CONFLICT (anahtar) DO NOTHING`);
+    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti','0850 000 00 00') ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger`);
     const yaz = (olay: string, kod: string, alanlar: Record<string, string>) => yatTarafinaYaz(o.db, { olay, kod, dil: 'tr', alanlar: { 'Dosya No': d.dosyaNo, ...alanlar }, telefon: '+905551110692', eposta: 'yatsahibi692@ornek.com.tr', konu: 'K' });
     const metin = async (olay: string, kanal: string) => (await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 AND kanal = $2`, [olay, kanal])).rows[0]?.metin as string;
     await yaz('t692-14', 'BLD-14', { Yat: 'Deneme', tarih: '01.01.2030', bağlantı: 'http://x/t' });

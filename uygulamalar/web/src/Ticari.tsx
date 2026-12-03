@@ -7,6 +7,8 @@ import { BolgeGorunumu } from './HasarBolgesi';
 import { NedenMetinleri } from './Neden';
 import { ImzaBeyani } from './ImzaBeyani';
 import { EgitimSenaryolari } from './EgitimSenaryolari';
+import { YzSenaryo } from './YzSenaryo';
+import { Paydaslar } from './Paydaslar';
 import { KapasiteIstisnaIste } from './KapasiteIstisnasi';
 import { Izlenebilirlik, TicariBekletme } from './IsEmriBag';
 import { ArayuzMetni } from './ArayuzMetni';
@@ -1163,6 +1165,7 @@ export function IdariIslemler() {
       <PeriyodikTakvimim />
       <Sertifikalarim />
       <EgitimSenaryolari />
+      <YzSenaryo />
       <MusteriAnaKaydi />
       <DenemeDegerlendirme />
       <Guvenlik />
@@ -1182,6 +1185,7 @@ export function IdariIslemler() {
       <IcDenetim />
       <KurumTalepleri />
       <GelenTalepler />
+      <Paydaslar />
       <UcretBandi />
       <KilitRoller />
       <DenetimPlani />

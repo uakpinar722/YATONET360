@@ -28,6 +28,9 @@ const DOSYA_NO = /\bLGM-\d{4}-\d{2}-\d{4}\b/g;
 const IZINLI_EK: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg' };
 const EK_AZAMI = 16 * 1024 * 1024;
 const BT = 'Bilgi İşlem Müdürlüğü';
+/** YG-1466 (V-1292): sosyal medya platformlarının bildirim gönderdiği adresler. */
+export const PLATFORMLAR: [RegExp, string][] = [[/@(.+\.)?facebookmail\.com$/, 'Facebook'], [/@(.+\.)?instagram\.com$/, 'Instagram'], [/@(.+\.)?linkedin\.com$/, 'LinkedIn'], [/@(.+\.)?(x|twitter)\.com$/, 'X'], [/@(.+\.)?youtube\.com$/, 'YouTube'], [/@(.+\.)?tiktok\.com$/, 'TikTok'], [/^businessprofile-noreply@google\.com$/, 'Google İşletme Profili']];
+export const platformBul = (adres: string) => PLATFORMLAR.find(([d]) => d.test(adres.trim().toLowerCase()))?.[1] ?? null;
 
 export interface GelenEposta { kutu: KutuKodu; uid?: number | null; mesajKimligi: string; gonderen: string; gonderenAdi?: string | null; konu?: string | null; metin?: string | null; zaman: Date; ekler?: { ad: string; tur: string; icerik: Buffer }[] }
 
@@ -86,10 +89,19 @@ export async function gelenEpostaIsle(c: PoolClient, g: GelenEposta, simdi = new
       yeniTalep = true;
     }
   }
+  // YG-1466: platform bildirimi Sosyal Medya Kutusuna aktarılır; e-posta kapatılmış olarak kaydedilir.
+  const platform = platformBul(gonderen); let kapanis: string | null = null;
+  if (platform) {
+    const s = await (await import('./sosyal_medya.js')).platformBildirimiKaydet(c, { platform, baglanti: (g.metin ?? '').match(/https?:\/\/\S+/)?.[0] ?? null, ozet: ozet, tespit: g.zaman });
+    durum = 'Kapatıldı'; kapanis = `Sosyal Medya Kutusuna aktarıldı: ${s.no}`;
+  }
   const ekler = await ekleriAl(g.ekler, depoKok);
-  const id = (await c.query(`INSERT INTO gelen_eposta (kutu, uid, mesaj_kimligi, gonderen, gonderen_adi, gonderen_turu, konu, metin, ekler, alinma_zamani, oncelik, kritik_sozcuk, guvenlik_olayi, onerilen_dosyalar, aktarim_son_zamani, durum, gelen_talep_ref)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING kimlik`,
-    [g.kutu, g.uid ?? null, g.mesajKimligi.slice(0, 500), gonderen, g.gonderenAdi?.slice(0, 200) ?? null, k.tur, g.konu?.slice(0, 500) ?? null, g.metin?.slice(0, 20_000) ?? null, JSON.stringify(ekler), g.zaman, oncelik, sozcuk, guvenlik, oneri, aktarimSonZamani(g.zaman, oncelik), durum, talep])).rows[0].kimlik as string;
+  const id = (await c.query(`INSERT INTO gelen_eposta (kutu, uid, mesaj_kimligi, gonderen, gonderen_adi, gonderen_turu, konu, metin, ekler, alinma_zamani, oncelik, kritik_sozcuk, guvenlik_olayi, onerilen_dosyalar, aktarim_son_zamani, durum, gelen_talep_ref, kapanis_gerekcesi)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING kimlik`,
+    [g.kutu, g.uid ?? null, g.mesajKimligi.slice(0, 500), gonderen, g.gonderenAdi?.slice(0, 200) ?? null, k.tur, g.konu?.slice(0, 500) ?? null, g.metin?.slice(0, 20_000) ?? null, JSON.stringify(ekler), g.zaman, oncelik, sozcuk, guvenlik, oneri, aktarimSonZamani(g.zaman, oncelik), durum, talep, kapanis])).rows[0].kimlik as string;
+  if (platform) return { kimlik: id, durum, gonderenTuru: k.tur };
+  // YG-1326: sözleşmede tanımlı kurumsal e-postadan (Ek-2/Ek-3 onay yetkilisi) gelen e-posta onay olarak işaretlenir; kararın 8 saat içinde kaydı için Dosya Sorumlusuna görev açılır.
+  await ek2OnayGorevi(c, id, gonderen, oneri, g.zaman, ozet);
   if (yeniTalep) {
     const hat = await (await import('./acil_ek.js')).destekHatti(c);
     if (hat) { // BLD-66 metni 7/24 Destek Hattı numarasını içerir; numara girilmeden karşılama gönderilmez
@@ -104,6 +116,17 @@ export async function gelenEpostaIsle(c: PoolClient, g: GelenEposta, simdi = new
   if (sozcuk) for (const x of await birimKullanicilari(c, [], ['Operasyon Müdürü'])) alicilar.add(x);
   if (alicilar.size) await bildir(c, { olay: `eposta-gelen:${id}`, kullanicilar: [...alicilar], baslik: `${guvenlik ? '⚠ Güvenlik Olayı · ' : sozcuk ? '⚠ Kritik · ' : ''}${g.kutu}@ · ${ozet}`, ozet: gonderen, oncelik: sozcuk || guvenlik ? 'Kritik' : 'Yüksek', acil: Boolean(sozcuk) }, simdi);
   return { kimlik: id, durum, gonderenTuru: k.tur };
+}
+
+async function ek2OnayGorevi(c: PoolClient, id: string, gonderen: string, dosyalar: string[], gelis: Date, ozet: string) {
+  const { onayYetkilileri } = await import('./sigorta_ek2.js'); const { kartAc } = await import('./is_motoru.js');
+  for (const d of dosyalar) {
+    const y = (await onayYetkilileri(c as unknown as Pool, d)).find((x) => x.eposta?.trim().toLowerCase() === gonderen);
+    if (!y) continue;
+    const r = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [d])).rows[0];
+    if (!r?.dosya_sorumlusu_ref) continue;
+    await kartAc(c, { tur: 'Kurumsal E-posta Onayı', kategori: 'gorev', baslik: `${r.dosya_no} · Kurumsal E-postadan Onay: ${y.ad}`, ozet: `${ozet} · E-postayı dosyaya aktarıp sigorta kararını "Sözleşmede Tanımlı Kurumsal E-posta" kanalıyla ve e-posta belgesiyle kaydediniz (geliş: ${gelis.toISOString()})`.slice(0, 1500), oncelik: 'Yüksek', sahipKullanici: r.dosya_sorumlusu_ref, sonZaman: new Date(gelis.getTime() + 8 * 3_600_000), nesneTuru: 'gelen_eposta', nesneKimligi: id });
+  }
 }
 
 async function birimKullanicilari(c: Db, birimler: string[], roller: string[] = []): Promise<string[]> {
@@ -248,6 +271,11 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const { sistemBelgesiKaydet } = await import('./belge_arayuz.js'); const belgeler: string[] = [];
+      { // YG-1326, YG-443: e-postanın kendisi (gönderen, zaman, konu, metin) dosyaya belge olarak kaydedilir; onay belgesi olarak seçilebilir.
+        const { Depo } = await import('./depo.js'); const depo = new Depo(); const v = Buffer.from(`Gönderen: ${e.gonderen_adi ? `${e.gonderen_adi} <${e.gonderen}>` : e.gonderen}\nKutu: ${e.kutu}@\nAlınma: ${new Date(e.alinma_zamani).toISOString()}\nKonu: ${e.konu ?? ''}\n\n${e.metin ?? ''}`, 'utf8');
+        const al = await depo.al(Readable.from(v), v.length + 1); const anahtar = depo.yerlestir(al.yol, al.ozet);
+        belgeler.push((await sistemBelgesiKaydet(c, { ad: `E-posta: ${(e.konu ?? '(konusuz)').slice(0, 120)}`, tur: 'Gelen E-posta', bagTuru: 'Dosya', bagKimligi: dosya, olusturan: o.kullanici, dosyaAdi: 'eposta.txt', uzanti: 'txt', boyut: al.boyut, ozet: al.ozet, anahtar })).belge);
+      }
       for (const x of e.ekler as { ad: string; boyut: number; anahtar?: string; ozet?: string; red?: string }[]) {
         if (!x.anahtar || x.red) continue;
         const uz = x.ad.includes('.') ? x.ad.split('.').pop()!.toLowerCase().slice(0, 8) : 'bin';
@@ -257,7 +285,7 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
       if (!r.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'E-posta dosyaya aktarılmış veya kapatılmıştır.' }); }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'E-posta Dosyaya Aktarıldı', nesneTuru: 'gelen_eposta', nesneKimligi: id, yeni: { dosya, belgeler }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      return { durum: 'Dosyaya Aktarıldı', belgeler, sureAsimi: new Date(e.aktarim_son_zamani) < new Date() };
+      return { durum: 'Dosyaya Aktarıldı', dosya, belgeler, sureAsimi: new Date(e.aktarim_son_zamani) < new Date() };
     } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
   });
 

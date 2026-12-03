@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { aktarilmamisEpostaUyar, epostaEsitle, gelenEpostaIsle, guvenlikOlayi, type GelenEposta, type ImapIstemci } from '../src/gelen_eposta.js';
 import { smtpGondericisi } from '../src/sms.js';
 import { ortamKur, type Ortam } from './yardimci.js';
@@ -44,8 +44,9 @@ describe('Kurumsal e-posta kutuları (YG-1538, YG-568, YG-1508, YG-1668, YG-1579
     const l = (await o.ist('GET', '/api/eposta-kutusu/operasyon', ds)).json() as { kimlik: string; ekler: { ad: string }[] }[];
     expect(l.find((x) => x.kimlik === r.kimlik)?.ekler.map((x) => x.ad)).toEqual(['rapor.pdf', 'kur.exe']);
     const a = await o.ist('POST', `/api/gelen-eposta/${r.kimlik}/aktar`, ds, { dosya: d.kimlik }); expect(a.statusCode, a.body).toBe(200);
-    expect(a.json().belgeler).toHaveLength(1);
-    expect((await o.sup.query(`SELECT ad, belge_turu FROM belge WHERE kimlik = $1`, [a.json().belgeler[0]])).rows[0]).toEqual({ ad: 'rapor.pdf', belge_turu: 'E-posta Eki' });
+    expect(a.json().belgeler).toHaveLength(2); // e-postanın kendisi ve izinli ek
+    expect((await o.sup.query(`SELECT belge_turu FROM belge WHERE kimlik = $1`, [a.json().belgeler[0]])).rows[0].belge_turu).toBe('Gelen E-posta');
+    expect((await o.sup.query(`SELECT ad, belge_turu FROM belge WHERE kimlik = $1`, [a.json().belgeler[1]])).rows[0]).toEqual({ ad: 'rapor.pdf', belge_turu: 'E-posta Eki' });
     expect((await o.ist('POST', `/api/gelen-eposta/${r.kimlik}/aktar`, ds, { dosya: d.kimlik })).statusCode).toBe(409);
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/epostalar`, ds)).json()[0].aktarim_zamani).toBeTruthy();
   });
@@ -117,5 +118,48 @@ describe('Kurumsal e-posta kutuları (YG-1538, YG-568, YG-1508, YG-1668, YG-1579
     expect((g as unknown as { gercekSaglayici: boolean }).gercekSaglayici).toBe(true);
     await g.gonder('alici@ornek.local', 'Metin', [], 'Konu');
     expect(giden[0]).toMatchObject({ from: { name: 'LİMİT GLOBAL MARINE', address: 'operasyon@ornek.local' }, replyTo: 'operasyon@ornek.local', to: 'alici@ornek.local', subject: 'Konu', text: 'Metin' });
+  });
+});
+
+describe('Platform bildirimi, Ek-2 e-posta onayı, talimat kaydı ve CRM paydaş kayıtları (YG-1466, YG-1326, YG-108, YG-1698)', () => {
+  it('platform bildirim e-postası Sosyal Medya Kutusuna kayıt açar ve e-posta kapatılır', async () => {
+    const r = await isle(ep({ kutu: 'info', gonderen: 'notification@facebookmail.com', konu: 'Sayfanıza yeni yorum', metin: 'Yorum: https://facebook.com/p/1 kötü hizmet' }), new Date());
+    const e = (await o.sup.query(`SELECT durum, kapanis_gerekcesi FROM gelen_eposta WHERE kimlik = $1`, [r.kimlik])).rows[0];
+    expect(e.durum).toBe('Kapatıldı'); expect(e.kapanis_gerekcesi).toMatch(/^Sosyal Medya Kutusuna aktarıldı: SMK-/);
+    const s = (await o.sup.query(`SELECT kaynak, platform, baglanti, giren_ref FROM sosyal_medya_kaydi WHERE kayit_no = $1`, [e.kapanis_gerekcesi.split(': ')[1]])).rows[0];
+    expect(s).toEqual({ kaynak: 'Platform Bildirimi', platform: 'Facebook', baglanti: 'https://facebook.com/p/1', giren_ref: null });
+  });
+
+  it('Ek-2 onay yetkilisinin e-postası 8 saatlik kayıt görevi açar; aktarımda e-postanın kendisi belge olur ve talimat olarak kaydedilir', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const sahte = vi.spyOn(await import('../src/sigorta_ek2.js'), 'onayYetkilileri').mockResolvedValue([{ ad: 'Hasar Müdürü', gorev: 'Müdür', eposta: 'onay@sigorta.local' }]);
+    const r = await isle(ep({ gonderen: 'onay@sigorta.local', konu: `${d.dosyaNo} teklif onayı`, metin: 'Teklifi onaylıyoruz.' }), new Date());
+    sahte.mockRestore();
+    const g = (await o.sup.query(`SELECT tur, sahip_kullanici_ref, son_zaman - $2::timestamptz fark FROM is_karti WHERE tur = 'Kurumsal E-posta Onayı' AND nesne_kimligi = $1`, [r.kimlik, MESAI])).rows[0];
+    expect(g.sahip_kullanici_ref).toBe(o.K.ds);
+    const ds = await o.gir('ds');
+    const a = await o.ist('POST', `/api/gelen-eposta/${r.kimlik}/aktar`, ds, { dosya: d.kimlik }); expect(a.statusCode, a.body).toBe(200);
+    expect(a.json().dosya).toBe(d.kimlik);
+    expect((await o.sup.query(`SELECT belge_turu FROM belge WHERE kimlik = $1`, [a.json().belgeler[0]])).rows[0].belge_turu).toBe('Gelen E-posta');
+    const t = await o.ist('POST', `/api/dosya/${d.kimlik}/talimat`, ds, { kanal: 'E-posta', tur: 'Talimat', gonderen: 'onay@sigorta.local', zaman: MESAI.toISOString(), metin: 'Teklifi onaylıyoruz.' }); expect(t.statusCode, t.body).toBe(200);
+  });
+
+  it('CRM paydaş kaydı türüyle açılır, sigorta şirketinde tam unvan listeden gelir, zorunlu alan eksikleri gösterilir ve karnede ölçülür', async () => {
+    const { paydasEksikleri } = await import('../src/paydas.js');
+    expect(paydasEksikleri({ tur: 'Kurumsal Müşteri', unvan: 'A Ltd.', kisi_turu: 'Tüzel kişi', telefon: '+90 555', il: 'Muğla' })).toEqual(['Vergi numarası', 'Yetkili kişi']);
+    expect(paydasEksikleri({ tur: 'Yat Sahibi', unvan: 'Ad Soyad', kisi_turu: 'Gerçek kişi', eposta: 'a@b.local', il: 'Muğla' })).toEqual([]);
+    const mpm = await o.gir('mpm');
+    expect((await o.ist('GET', '/api/paydaslar', await o.gir('ds'))).statusCode).toBe(404);
+    const sg = (await o.sup.query(`SELECT tsb_kodu, tam_unvan FROM sigorta_sirketi ORDER BY tsb_kodu LIMIT 1`)).rows[0];
+    if (sg) {
+      const s = await o.ist('POST', '/api/paydas', mpm, { tur: 'Sigorta Şirketi', sigorta_tsb_kodu: sg.tsb_kodu, unvan: 'Kısa Ad', kisi_turu: 'Gerçek kişi', vergi_no: '1', yetkili_ad: 'Yetkili', telefon: '+90 212', il: 'İstanbul' }); expect(s.statusCode, s.body).toBe(200);
+      expect((await o.sup.query(`SELECT unvan, kisi_turu FROM paydas_kaydi WHERE kimlik = $1`, [s.json().kimlik])).rows[0]).toEqual({ unvan: sg.tam_unvan, kisi_turu: 'Tüzel kişi' });
+    }
+    const k = await o.ist('POST', '/api/paydas', mpm, { tur: 'Kurumsal Müşteri', unvan: 'Deniz A.Ş.', kisi_turu: 'Tüzel kişi', telefon: '+90 252', il: 'Muğla' }); expect(k.json().eksikler).toEqual(['Vergi numarası', 'Yetkili kişi']);
+    const l = (await o.ist('GET', '/api/paydaslar', mpm)).json(); expect(l.kayitlar.find((x: { kimlik: string }) => x.kimlik === k.json().kimlik).eksikler).toHaveLength(2); expect(l.tamlik).toBeLessThan(100);
+    const { EK_SORGU } = await import('../src/karne_olcumler.js');
+    const r = (await o.db.query(EK_SORGU['Müşteri ve Paydaş İlişkileri Müdür Yardımcısı']!['CRM kayıt tamlığı']!.sql, [o.K.mpm!, '2026-12'])).rows[0];
+    expect(Number(r.payda)).toBeGreaterThan(Number(r.pay));
+    expect((await o.ist('POST', '/api/paydas', mpm, { tur: 'Uydurma', unvan: 'x', kisi_turu: 'Tüzel kişi' })).statusCode).toBe(400);
   });
 });

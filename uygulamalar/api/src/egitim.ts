@@ -33,6 +33,14 @@ export async function egitimKapisi(db: Db, kullanici: string): Promise<string | 
   return n >= Number(p.deger) ? null : `Kişi ilk gerçek dosyasından önce ${Number(p.deger)} eğitim senaryosunu başarıyla tamamlamalıdır (tamamlanan: ${n}).`;
 }
 
+/** YG-1108: kabul edilen yapay zekâ senaryosu pasif taslak olarak eklenir; etkinleştirme ayrı karardır. Kod EGT-Y-<sıra>; süre 15 dakika, geçme oranı mevcut senaryolardaki gibi 0,8 (V-1292). */
+export async function senaryoTaslagiEkle(c: Pool | PoolClient, s: { ad: string; ozet: string; dosya: Record<string, string>; adimlar: unknown[] }): Promise<string> {
+  const sira = Number((await c.query(`SELECT coalesce(max(sira), 0) + 1 n FROM egitim_senaryosu`)).rows[0].n);
+  const kod = `EGT-Y-${String(sira).padStart(3, '0')}`;
+  await c.query(`INSERT INTO egitim_senaryosu (kod, ad, ozet, sira, sure_dk, gecme_orani, dosya, adimlar, aktif) VALUES ($1,$2,$3,$4,15,0.8,$5,$6,false)`, [kod, s.ad, s.ozet, sira, JSON.stringify({ no: kod, ...s.dosya }), JSON.stringify(s.adimlar)]);
+  return kod;
+}
+
 export function egitimYollari(s: FastifyInstance, b: Baglam) {
   // Oturum gerektirmez: giriş ekranı da EĞİTİM işaretini gösterir.
   s.get('/ortam', async () => ({ ortam: egitimOrtami() ? 'egitim' : uretim() ? 'uretim' : 'gelistirme' }));

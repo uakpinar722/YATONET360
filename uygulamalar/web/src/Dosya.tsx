@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { YzOneriler } from './YzOneriler';
 import { Bos } from './Bos';
 import { YatEkipmani, type Ekipman } from './YatEkipmani';
 import { IzinKapisi, SahaKonumu } from './Izinler';
@@ -226,7 +227,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         <div>Marka/Model: {t.marka ?? '—'} {t.model ?? ''} · Boy: {t.tam_boy_m ?? '—'} m · Gövde: {t.govde_malzemesi ?? '—'}</div>
         {t.ilk_yanit_son && !t.ilk_yanit_zamani && <div>İlk Yanıt Son: {saat(t.ilk_yanit_son)} <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/ihbar/${id}/ilk-yanit`, {}))}>İlk Yanıt Verildi</button></div>}
       </div>
-      <Blok baslik="1. Mükerrerlik Kontrolü">
+      <Blok baslik="1. Mükerrerlik Kontrolü">{!t.mukerrerlik_sonucu && <YzOneriler ihbar={id} />}{/* YG-1106 */}
         {t.mukerrerlik_sonucu ? <AD et="Sonuç">{t.mukerrerlik_sonucu}</AD> : <>
           {t.adaylar.length === 0 && <div className="not">Olası mükerrer dosya bulunamadı.<div className="ilk-adim">İlk adım: Mükerrer olmadığını teyit ederek açılışa devam ediniz.</div></div>}
           {t.adaylar.map((a: any) => <div key={a.kimlik} className="uyari"><b>{a.dosya_no}</b> · {a.yat_adi} · {a.neden} · {a.statu} <button type="button" className="btn2 kucuk" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mevcut dosyaya bağlandı', dosya: a.kimlik })).then(() => geri())}>Bu Dosyaya Bağla</button></div>)}

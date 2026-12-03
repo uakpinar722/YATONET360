@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
@@ -16,6 +16,17 @@ const DEG = 'Sosyal Medya Değerlendirmesi'; const TARAMA = 'Sosyal Medya Haftal
 const SONUC = ['İşlem Gerekmez', 'Sözcüye İletildi', 'Hukuka İletildi', 'Kapatıldı'];
 const SOZCU = 'CEO'; // YG-586: sözcü yetkisi CEO'da
 const VARYANT: Record<string, string> = { Genel: 'FR-KLT-017-1', Dosyalı: 'FR-KLT-017-2', Olumlu: 'FR-KLT-017-3' };
+
+/**
+ * YG-1466: platform bildirim e-postası (kurumsal kutudan) Sosyal Medya Kutusuna kayıt açar; olumlu/olumsuz değerlendirmeyi Müşteri ve
+ * Paydaş İlişkileri Müdürü yapar, bunun için 2 saatlik değerlendirme görevi açılır. Giren sistemdir.
+ */
+export async function platformBildirimiKaydet(c: Pool | PoolClient, g: { platform: string; baglanti: string | null; ozet: string; tespit: Date }): Promise<{ kimlik: string; no: string }> {
+  const no = `SMK-${g.tespit.getFullYear()}-${String(await sayac(c as Pool, 'sosyal_medya')).padStart(4, '0')}`;
+  const k = (await c.query(`INSERT INTO sosyal_medya_kaydi (kayit_no, kaynak, platform, baglanti, ozet, tespit_zamani, olumsuz, giren_ref) VALUES ($1,'Platform Bildirimi',$2,$3,$4,$5,false,NULL) RETURNING kimlik`, [no, g.platform.slice(0, 60), g.baglanti?.slice(0, 500) ?? null, g.ozet.slice(0, 2000), g.tespit])).rows[0].kimlik as string;
+  await kartAc(c, { tur: DEG, kategori: 'gorev', baslik: `${no} · ${g.platform} · Platform Bildirimi`, ozet: g.ozet.slice(0, 200), oncelik: 'Yüksek', sahipRol: await rolId(c, MPM), sonZaman: new Date(+g.tespit + 2 * 3_600_000), nesneTuru: DEG, nesneKimligi: k });
+  return { kimlik: k, no };
+}
 
 /** YG-586: haftalık tarama görevi; olumsuz paylaşımda 2 saatlik iç değerlendirme süresi aşılırsa Müdür ve bağlı Direktörü uyarılır. */
 export async function sosyalMedyaIsle(db: Pool, simdi = new Date()): Promise<number> {

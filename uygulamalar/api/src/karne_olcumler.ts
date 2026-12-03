@@ -1,3 +1,4 @@
+import { PAYDAS_TAM_SQL } from './paydas.js';
 import { DURAK_SN } from './sure.js';
 
 type Sorgu = { sql: string; kapsam?: string; olcek?: number; mutlak?: boolean };
@@ -436,3 +437,9 @@ const EK_SORGU_13: Record<string, Record<string, Sorgu>> = {
   'Firma Yönetimi Müdürü': { 'Periyodik sicil gözden geçirme zamanlılığı': kartSuresi(['Kayıt Yıldönümü Gözden Geçirme', 'Koşullu Kuruluş Koşul Belgeleri', 'Üç Aylık Karne Özeti Hazırlığı'], 'Takvimdeki yıllık kayıt yıldönümü, üç aylık koşullu kuruluş ve üç aylık karne özeti gözden geçirme görevlerinin süresinde kapanması aranıyor.') },
 };
 for (const [r, m] of Object.entries(EK_SORGU_13)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-961: on dördüncü parti; CRM paydaş kayıtları (YG-1698) güncel durumda zorunlu alan tamlığıyla ölçülür (V-1292). */
+const EK_SORGU_14: Record<string, Record<string, Sorgu>> = {
+  'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı': { 'CRM kayıt tamlığı': { kapsam: 'Güncel durum: aktif paydaş kayıtlarından zorunlu alanları (unvan, telefon veya e-posta, il; tüzel kişide vergi no ve yetkili; sigorta şirketinde TSB kodu) eksiksiz olanlar.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE ${PAYDAS_TAM_SQL('p')}) pay FROM paydas_kaydi p WHERE ${GENEL} AND $2::text IS NOT NULL AND p.durum = 'Aktif'` } },
+};
+for (const [r, m] of Object.entries(EK_SORGU_14)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };

@@ -110,7 +110,10 @@ async function yanitKuyrugaAl(c: Db, ileti: string, numara: string, kod: string,
 }
 
 /** Gelen iletiyi kaydeder ve yönlendirir. Aynı sağlayıcı kimliği ikinci kez gelirse yeni iş üretilmez. */
-export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new Date()): Promise<{ kimlik: string; durum: string; gonderenTuru: string; yanit: string | null; tekrar?: boolean }> {
+/** YG-573: "Evet" yanıtı (büyük/küçük harf, noktalama ve TR/EN fark etmez). */
+export const evetMi = (m: string | null | undefined) => /^(evet|yes)$/i.test((m ?? '').trim().replace(/[.!\s]+$/u, '').toLocaleLowerCase('tr-TR'));
+
+export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new Date(), webAdresi = ''): Promise<{ kimlik: string; durum: string; gonderenTuru: string; yanit: string | null; tekrar?: boolean }> {
   const numara = telefonNormal(g.gonderen);
   if (numara.length < 10) throw new Error('Gönderen numarası geçersiz');
   const var_ = (await c.query(`SELECT kimlik, durum, gonderen_turu FROM gelen_ileti WHERE kanal = $1 AND saglayici_kimligi = $2`, [KANAL, g.saglayiciKimligi])).rows[0];
@@ -142,6 +145,11 @@ export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new D
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING kimlik`,
     [KANAL, g.saglayiciKimligi.slice(0, 200), numara, k.tur, k.kullanici, g.tur, g.metin?.slice(0, 4000) ?? null, g.medyaKimligi ?? null, g.medyaAdi?.slice(0, 200) ?? null, g.konum ?? null, g.zaman, oncelik, sozcuk, oneri, aktarimSonZamani(g.zaman, oncelik), durum, dosya, dosya ? simdi : null, talep])).rows[0].kimlik as string;
   const acil = oncelik === 'Kritik';
+  // YG-573: "Evet" yazan kişiye bekleyen onay talebinin bağlantısı yeniden gider.
+  if (k.tur !== 'Personel' && evetMi(g.metin) && webAdresi && (await (await import('./onay.js')).onayBaglantisiYenile(c, numara, webAdresi))) {
+    await c.query(`UPDATE gelen_ileti SET otomatik_yanit = 'Onay Bağlantısı' WHERE kimlik = $1`, [id]);
+    return { kimlik: id, durum, gonderenTuru: k.tur, yanit: 'Onay Bağlantısı' };
+  }
   if (k.tur === 'Personel') {
     if (durum === 'Dosya Sorusu') await bildir(c, { olay: `wa-hangi-dosya:${id}`, kullanicilar: [k.kullanici!], baslik: 'Hangi dosya?', ozet: `WhatsApp iletiniz için dosyayı seçiniz: ${k.dosyalar.map((d) => d.dosya_no).join(', ')}`, oncelik: acil ? 'Kritik' : 'Yüksek' }, simdi);
   } else if (k.tur === 'Dosya Tarafı') {
@@ -218,7 +226,7 @@ export function gelenIletiYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const isle = async (g: GelenIleti) => {
     const c = await b.db.connect();
-    try { await c.query('BEGIN'); const r = await gelenIletiIsle(c, g); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+    try { await c.query('BEGIN'); const r = await gelenIletiIsle(c, g, new Date(), b.webAdresi); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   };
 
   // Sağlayıcı aracı (kendi imzalı webhook'umuz) üzerinden gelen ileti: olay türü "ileti", veri GelenIleti alanları.
@@ -275,7 +283,7 @@ export function gelenIletiYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE gelen_ileti SET durum = 'Dosyaya Aktarıldı', dosya_ref = $2, aktarim_zamani = now(), aktaran_ref = $3 WHERE kimlik = $1`, [id, dosya, o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'WhatsApp İletisi Dosyaya Aktarıldı', nesneTuru: 'gelen_ileti', nesneKimligi: id, yeni: { dosya, belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      return { durum: 'Dosyaya Aktarıldı', belge, sureAsimi: new Date(t.aktarim_son_zamani) < new Date() };
+      return { durum: 'Dosyaya Aktarıldı', dosya, belge, sureAsimi: new Date(t.aktarim_son_zamani) < new Date() };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 

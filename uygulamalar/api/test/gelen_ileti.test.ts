@@ -176,3 +176,18 @@ describe('Görüşme ses kaydı erişimi (YG-1511)', () => {
     expect((await o.sup.query(`SELECT gorusme_ozeti, erisim_logu FROM gorusme_ses_kaydi WHERE kimlik = $1`, [sk])).rows[0]).toEqual({ gorusme_ozeti: 'İmha edildi', erisim_logu: [] });
   });
 });
+
+describe('WhatsApp "Evet" yanıtında onay bağlantısı (YG-573)', () => {
+  it('bekleyen onay talebi olan numaraya bağlantı yenilenip onaylı metinle gider; eski bağlantı geçersiz olur', async () => {
+    const { evetMi } = await import('../src/gelen_ileti.js');
+    expect([evetMi('Evet'), evetMi(' EVET! '), evetMi('yes.'), evetMi('evet ama'), evetMi('Hayır')]).toEqual([true, true, true, false, false]);
+    const d = await o.dosyaAc();
+    const t = (await o.sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, dil, alici_ad, telefon, belirtec_ozeti, son_gecerlilik, belge_adi) VALUES ($1,'ONY-01','Fiyat Teklifi','Metin','Onaylıyorum','tr','Sahip','+905390006601','eski-ozet', now() + interval '2 days','Fiyat Teklifi') RETURNING kimlik`, [d.kimlik])).rows[0].kimlik;
+    const c = await o.db.connect(); let r;
+    try { await c.query('BEGIN'); const { gelenIletiIsle } = await import('../src/gelen_ileti.js'); r = await gelenIletiIsle(c, { saglayiciKimligi: `wamid.E${Date.now()}`, gonderen: '905390006601', tur: 'Metin', metin: 'Evet', zaman: new Date() }, new Date(), 'http://web'); await c.query('COMMIT'); } finally { c.release(); }
+    expect(r!.yanit).toBe('Onay Bağlantısı');
+    expect((await o.sup.query(`SELECT belirtec_ozeti FROM onay_talebi WHERE kimlik = $1`, [t])).rows[0].belirtec_ozeti).not.toBe('eski-ozet');
+    const q = (await o.sup.query(`SELECT kanal, hedef, metin FROM gonderim WHERE olay_anahtari LIKE $1`, [`onay-evet:${t}:%`])).rows[0];
+    expect(q).toMatchObject({ kanal: 'WhatsApp', hedef: '+905390006601' }); expect(q.metin).toContain('http://web/#onay=');
+  });
+});

@@ -28,6 +28,10 @@ export function GelenIletiler() {
   const waGoster = wa.filter((x) => f === 'Tümü' || f === 'WhatsApp' || (f === 'Kritik' && kritik(x)) || (f === 'Süresi Geçen' && x.gecikti));
   const epGoster = ep.filter((x) => f === 'Tümü' || f === 'E-posta' || (f === 'Kritik' && kritik(x)) || (f === 'Süresi Geçen' && x.gecikti));
   const aktar = (id: string, g: { dosya?: string; dosyaNo?: string }) => void istek<{ sureAsimi: boolean }>(`/gelen-ileti/${id}/aktar`, g).then((r) => { setM(r.sureAsimi ? 'İleti dosyaya aktarıldı (aktarım süresi geçmişti).' : 'İleti dosyaya aktarıldı.'); yk(); }).catch((e) => setM(e.message));
+  // YG-108: Talimat Kaydı gelen kutusundan; ileti dosyaya aktarılır ve özgün metniyle talimat kaydı açılır.
+  const talimat = (x: Ileti, dosya: string) => void istek<{ dosya: string }>(`/gelen-ileti/${x.kimlik}/aktar`, { dosya })
+    .then((r) => istek(`/dosya/${r.dosya}/talimat`, { kanal: 'WhatsApp', tur: 'Talimat', gonderen: `+${x.gonderen}`, zaman: x.alinma_zamani, metin: icerik(x) || '[içerik]' }))
+    .then(() => { setM('İleti dosyaya aktarıldı ve talimat olarak kaydedildi.'); yk(); }).catch((e) => setM(e.message));
   return (
     <div>
       <div className="bolum">Gelen Kutusu · {sayi['Tümü']}</div>
@@ -38,7 +42,7 @@ export function GelenIletiler() {
           <div className="not">WhatsApp · {zaman(x.alinma_zamani)} · +{x.gonderen} · {x.gonderen_turu} · {x.oncelik}{x.kritik_sozcuk ? ` · "${x.kritik_sozcuk}"` : ''} · {x.durum} · Aktarım son: {zaman(x.aktarim_son_zamani)}{x.gecikti ? ' · Süre geçti' : ''}</div>
           {x.durum === 'Dosya Sorusu' && <div><strong>Hangi dosya?</strong></div>}
           <div>{icerik(x)}</div>
-          {x.oneriler.map((d) => <button key={d.kimlik} type="button" onClick={() => aktar(x.kimlik, { dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button>)}
+          {x.oneriler.map((d) => <span key={d.kimlik}><button type="button" onClick={() => aktar(x.kimlik, { dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk" onClick={() => talimat(x, d.kimlik)}>{d.dosyaNo} · Talimat Olarak Kaydet</button></span>)}
           <label htmlFor={`gi-${x.kimlik}`}>Dosya No</label>
           <input id={`gi-${x.kimlik}`} value={no[x.kimlik] ?? ''} onChange={(e) => setNo({ ...no, [x.kimlik]: e.target.value })} />
           <button type="button" disabled={!no[x.kimlik]?.trim()} onClick={() => aktar(x.kimlik, { dosyaNo: no[x.kimlik] })}>Aktar</button>

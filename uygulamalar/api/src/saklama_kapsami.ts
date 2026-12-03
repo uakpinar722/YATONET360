@@ -9,7 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
  * Hiçbir kurala uymayan ve kişisel veri taşıyan tablo "Karar Bekliyor" olarak listelenir.
  */
 const ACIK: Record<string, string> = {
-  aday_basvurusu: 'ADY-6A', erken_uyari: 'OPS-5', musteri_kredi_profili: 'MAL-10', yz_oneri_duzeltme: 'OPS-5', gelen_ileti: 'OPS-5', gelen_eposta: 'OPS-5', akilli_baglanti: 'HSP', // 0553, 0555: Alan Sözlüğü saklama sütunu; 0559 gelen ileti dosya kaydıyla, akıllı bağlantı hesapla
+  aday_basvurusu: 'ADY-6A', erken_uyari: 'OPS-5', musteri_kredi_profili: 'MAL-10', yz_oneri_duzeltme: 'OPS-5', gelen_ileti: 'OPS-5', gelen_eposta: 'OPS-5', paydas_kaydi: 'ILS-5', numara_dogrulama: 'OPS-5', akilli_baglanti: 'HSP', // 0553, 0555: Alan Sözlüğü saklama sütunu; 0559 gelen ileti dosya kaydıyla, akıllı bağlantı hesapla
   dosya: 'OPS-5', yat: 'OPS-5', taraf: 'OPS-5', kurulus: 'ILS-5', kullanici_hesabi: 'HSP', acik_riza: 'RIZA', olay_kaydi: 'DST-5', veri_ihlali: 'IHL-10', veri_ihlali_surumu: 'IHL-10',
   erisim_inceleme: 'ERS-2', erisim_inceleme_kalemi: 'ERS-2', destek_talebi: 'DST-5', nobet_cizelgesi: 'DST-5', toplanti: 'DST-5', personel_karti: 'OZL-10', denetim_izi: 'LOG-2', konum_kaydi: 'KON-1', acil_konum: 'KON-1',
   goruntuleme_izi: 'LOG-2', imha_listesi: 'IMH-3', imha_kalemi: 'IMH-3', bildirim: 'ERS-2', talimat_mahsubu: 'MAL-10', tedarik_siparisi_kalemi: 'OPS-5', tedarik_sevki: 'OPS-5', malzeme_giris_kabulu: 'OPS-5', gelen_talep: 'OPS-5',

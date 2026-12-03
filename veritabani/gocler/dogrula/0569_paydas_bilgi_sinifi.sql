@@ -1,0 +1,1 @@
+SELECT count(*) = 2 AS tamam, 'paydaş ve numara doğrulama bilgi sınıfı' AS ad FROM information_schema.columns WHERE column_name = 'bilgi_sinifi' AND table_name IN ('paydas_kaydi', 'numara_dogrulama');

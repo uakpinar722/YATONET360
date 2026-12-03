@@ -67,6 +67,22 @@ export async function onayTalebiAc(c: Db, g: OnayGirdisi): Promise<{ kimlik: str
   return { kimlik: id, baglanti };
 }
 
+/**
+ * YG-573: kurumsal WhatsApp hattına "Evet" yazan kişinin numarasına kayıtlı, süresi dolmamış bekleyen onay talebi varsa
+ * bağlantı yenilenir (eski bağlantı geçersiz olur) ve aynı onaylı metinle (BLD-05 / BLD-05T / BLD-41) WhatsApp'tan gönderilir.
+ */
+export async function onayBaglantisiYenile(c: Db, numara: string, webAdresi: string): Promise<string | null> {
+  const t = (await c.query(`SELECT t.kimlik, t.ony_kod, t.dil, t.belge_adi, t.baslik, t.telefon, d.dosya_no FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref
+    WHERE t.durum = 'Bekliyor' AND t.son_gecerlilik > now() AND right(regexp_replace(coalesce(t.telefon, ''), '\\D', '', 'g'), 10) = $1 AND NOT coalesce(d.vefat_isareti, false) ORDER BY t.olusturma_zamani DESC LIMIT 1`, [numara.slice(-10)])).rows[0];
+  if (!t) return null;
+  const belirtec = rastgeleBelirtec();
+  await c.query(`UPDATE onay_talebi SET belirtec_ozeti = $2 WHERE kimlik = $1`, [t.kimlik, ozet(belirtec)]);
+  const baglanti = `${webAdresi}/#onay=${belirtec}`; const ad = t.belge_adi ?? t.baslik; const dosyaNo = t.dosya_no ?? '';
+  const ileti = await metinGetir(c, t.ony_kod === 'ONY-23' ? 'BLD-05T' : t.ony_kod === 'ONY-26' ? 'BLD-41' : 'BLD-05', t.dil, { 'Dosya No': dosyaNo, 'File No': dosyaNo, 'belge adı': ad, 'document name': ad, 'bağlantı': baglanti, link: baglanti });
+  await (await import('./bildirim.js')).whatsappKuyrugaAl(c, { olay: `onay-evet:${t.kimlik}:${Date.now()}`, telefon: t.telefon, konu: ad, metin: ileti, oncelik: 'Yüksek' });
+  return t.kimlik as string;
+}
+
 export function onayYollari(s: FastifyInstance, b: Baglam) {
   const bul = async (db: Db, belirtec: string) => {
     if (!/^[A-Za-z0-9_-]{20,}$/.test(belirtec)) return undefined;
