@@ -288,6 +288,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id, no } = i.params as { id: string; no: string };
     const a = await erisim(o.kullanici, o.grup, id);
     if (!a) return yok(y);
+    if (await (await import('./ses_kaydi.js')).sesKaydiBelgesi(b.db, id)) return yok(y); // YG-1511: ses kaydı yalnız yetkili dinleme yolundan açılır
     const r = (await b.db.query(`SELECT dosya_adi, depo_anahtari, boyut, durum FROM belge_surum WHERE belge_ref = $1 AND surum_no = $2`, [id, Number(no) || 0])).rows[0];
     if (!r || (!a.tum && r.durum !== 'Yürürlükte') || ['Karantina', 'İptal'].includes(r.durum)) return yok(y); // YG-602
     if ((await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND imha_zamani IS NOT NULL`, [id])).rowCount) return yok(y); // YG-1233

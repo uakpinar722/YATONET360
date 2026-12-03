@@ -15,6 +15,7 @@ import { UUID } from './yat.js';
  */
 type Db = Pool | PoolClient;
 export const RAPOR_TASLAGI = 'RP-RAP-002 Değerlendirme Taslağı';
+export const ISLEM_KODU = 'İşlem Kodu Önerisi'; // YG-1104
 
 /** YG-1089: sağlayıcıya gitmeden önce kişisel veri, firma adı, tutar ve kimlik numaraları maskelenir. Bilinen adlar (taraf, firma) ayrıca verilir. */
 export function maskele(metin: string, bilinen: { adlar?: string[]; firmalar?: string[] } = {}): string {
@@ -79,15 +80,32 @@ export const YZ_GOREVLER = {
   'Rapor Özeti': 'Verilen teknik rapor metnini Türkçe, en fazla sekiz cümleyle özetle. ' + ORTAK,
   'Çeviri (EN)': 'Translate the given Turkish text into clear professional English for a yacht repair company. Keep placeholders such as [KİŞİ] and [FİRMA] unchanged. Do not add measurements, findings, coverage or liability comments that are not in the source. Return only the translation.',
   'Çeviri (TR)': 'Verilen İngilizce metni yat onarım şirketi için açık ve resmî Türkçeye çevir. ' + ORTAK,
+  [ISLEM_KODU]: 'Sen bir yat onarım şirketinin hizmet kataloğu (013) yardımcısısın. Verilen keşif notuna uygun işlemleri yalnız "Aday işlemler" listesinden seç. Her satıra bir işlem, "KOD - ad" biçiminde, en fazla 15 satır yaz. Listede olmayan kod yazma; uygun işlem yoksa boş döndür. ' + ORTAK,
 } as const;
 export type YzGorev = keyof typeof YZ_GOREVLER;
 
 /** Maskeli kaynakla sağlayıcıdan öneri ister ve öneri kaydı açar. Sağlayıcı yoksa null döner. */
-export async function yzOneriUret(c: Db, g: { gorev: YzGorev; kaynak: string; dosya: string; bagliTur: string; bagliKayit: string; olusturan: string }): Promise<string | null> {
+export async function yzOneriUret(c: Db, g: { gorev: YzGorev; kaynak: string; dosya: string; bagliTur: string; bagliKayit: string; olusturan: string; ekBaglam?: string; sonIsle?: (icerik: string) => string }): Promise<string | null> {
   const u = yzUretici(); if (!u) return null;
-  const maskeli = maskele(g.kaynak, await dosyaAdlari(c, g.dosya));
-  const icerik = await u(YZ_GOREVLER[g.gorev], maskeli);
+  // Ek bağlam (ör. katalog listesi) kişisel veri içermez; maskelenmeden kaynağın ardına eklenir.
+  const maskeli = maskele(g.kaynak, await dosyaAdlari(c, g.dosya)) + (g.ekBaglam ? `\n\n${g.ekBaglam}` : '');
+  const ham = await u(YZ_GOREVLER[g.gorev], maskeli); const icerik = g.sonIsle ? g.sonIsle(ham) : ham;
   return oneriKaydet(c, { olusturan: g.olusturan, bagliTur: g.bagliTur, bagliKayit: g.bagliKayit, dosya: g.dosya, konu: g.gorev, icerik, kaynak: maskeli, saglayici: `anthropic:${YZ_MODEL}` });
+}
+
+/** YG-1104: keşif notundaki sözcüklerle eşleşen yürürlükteki işlem kodları (en çok eşleşen önce, en fazla 60). */
+export async function islemAdaylari(c: Db, not: string): Promise<{ kod: string; ad: string }[]> {
+  const sozcukler = [...new Set((not.toLocaleLowerCase('tr-TR').match(/\p{L}{4,}/gu) ?? []).map((x) => x.slice(0, 6)))].slice(0, 40);
+  if (!sozcukler.length) return [];
+  return (await c.query(`SELECT b.kod, b.ad FROM brans_kodu b CROSS JOIN LATERAL (SELECT count(*) n FROM unnest($1::text[]) s WHERE tr_norm(b.ad) LIKE '%' || tr_norm(s) || '%') m
+    WHERE b.duzey = 'İşlem' AND b.durum = 'Yürürlükte' AND m.n > 0 ORDER BY m.n DESC, b.kod LIMIT 60`, [sozcukler])).rows;
+}
+
+/** YG-1104: öneride yalnız aday listesindeki kodlar kalır; sağlayıcının uydurduğu kod öneriye girmez. */
+export function islemKoduSuz(icerik: string, adaylar: { kod: string; ad: string }[]): string {
+  const ad = new Map(adaylar.map((x) => [x.kod, x.ad]));
+  const kodlar = [...new Set(icerik.split(/\r?\n/).map((s) => s.trim().split(/\s+[-–]\s+|\s/)[0]!.replace(/[^\w.-]/g, '')).filter((k) => ad.has(k)))];
+  return kodlar.map((k) => `${k} - ${ad.get(k)}`).join('\n');
 }
 
 export async function oneriKaydet(c: Db, g: { olusturan: string; bagliTur: string; bagliKayit: string; dosya?: string | null; konu: string; icerik: string; kaynak: string; saglayici?: string }): Promise<string> {
@@ -149,6 +167,20 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.metin?.trim() || (g.hedef !== 'EN' && g.hedef !== 'TR')) return y.code(400).send({ hata: 'Çevrilecek metni ve hedef dili (EN veya TR) belirtiniz.' });
     const k = await yzOneriUret(b.db, { gorev: g.hedef === 'EN' ? 'Çeviri (EN)' : 'Çeviri (TR)', kaynak: g.metin.trim().slice(0, 20_000), dosya: id, bagliTur: 'Serbest Metin', bagliKayit: id, olusturan: o.kullanici });
     return k ? { kimlik: k } : bagliDegil(y);
+  });
+
+  // YG-1104: keşif notundan hizmet kataloğu (013) işlem kodu önerisi; öneri kişi kabul etmeden kullanılmaz.
+  s.post('/dosya/:id/yz/islem-kodu', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const k = (await b.db.query(`SELECT kimlik, incelenen_alanlar, yapilan_islemler, supheli_malzeme, teknik_sorular FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
+    const metin = (x: unknown) => (Array.isArray(x) ? x.join(', ') : typeof x === 'string' ? x : x ? JSON.stringify(x) : '');
+    const not = k ? [k.incelenen_alanlar && `İncelenen alanlar: ${metin(k.incelenen_alanlar)}`, k.yapilan_islemler && `Yapılan işlemler: ${metin(k.yapilan_islemler)}`, k.supheli_malzeme && `Şüpheli malzeme: ${metin(k.supheli_malzeme)}`, k.teknik_sorular && `Teknik sorular: ${metin(k.teknik_sorular)}`].filter(Boolean).join('\n') : '';
+    if (!not.trim()) return y.code(409).send({ hata: 'Dosyada keşif notu bulunmamaktadır.' });
+    const adaylar = await islemAdaylari(b.db, not);
+    if (!adaylar.length) return y.code(409).send({ hata: 'Keşif notuyla eşleşen katalog işlemi bulunamadı; kodu katalogdan elle seçiniz.' });
+    const r = await yzOneriUret(b.db, { gorev: ISLEM_KODU, kaynak: `Keşif notu:\n${not}`, ekBaglam: `Aday işlemler:\n${adaylar.map((x) => `${x.kod} - ${x.ad}`).join('\n')}`, sonIsle: (ham) => islemKoduSuz(ham, adaylar), dosya: id, bagliTur: 'Keşif', bagliKayit: k.kimlik, olusturan: o.kullanici });
+    return r ? { kimlik: r, aday: adaylar.length } : bagliDegil(y);
   });
 
   s.get('/dosya/:id/yz-oneriler', oturumlu, async (i, y) => {

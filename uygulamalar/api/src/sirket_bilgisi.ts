@@ -13,6 +13,8 @@ export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek:
   web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....' },
   mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane' },
   ticaret_sicil_no: { ad: 'Ticaret Sicil No', desen: /^[0-9A-Za-z/-]{3,30}$/, ornek: '' },
+  mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...' }, // YG-489
+  mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk' }, // YG-489
 };
 
 export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {

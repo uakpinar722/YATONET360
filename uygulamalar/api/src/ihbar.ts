@@ -173,6 +173,11 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   const ilkDurum = statu === 'Acil Eskalasyon' ? 'Acil' : eksik.length ? 'Eksik' : durum !== 'Doğrulandı' ? 'İncelemede' : 'Yeni';
   await c.query(`UPDATE talep SET ilk_siniflandirma = $2, eksik_bilgiler = $3 WHERE kimlik = $1`, [id, ilkDurum, eksik]);
   await sureBaslat(c, { tur: 'İlk Yanıt', oncelik, baslangic: bildirimZamani, talep: id });
+  // YG-012: e-posta veya telefonla gelen ihbar Kritik ve Yüksek öncelikte ilk yanıt süresinde, Normal ve Planlı öncelikte 24 saatte kayda aktarılır; aşım Operasyon Müdürüne bildirilir.
+  if (['E-posta', 'Telefon'].includes(g.kanal ?? '') && (await import('./gelen_ileti.js')).aktarimSonZamani(bildirimZamani, oncelik) < simdi) {
+    const om = (await c.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Operasyon Müdürü' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
+    if (om.length) await bildir(c, { olay: `ihbar-aktarim-gecikti:${id}`, kullanicilar: om, baslik: `İhbar Geç Kayda Alındı: ${no}`, ozet: `${g.kanal} · ${oncelik} · alındığı saat ile kayda aktarıldığı saat arasındaki süre aktarım süresini aştı`, oncelik: 'Yüksek' }, simdi);
+  }
   // YG-1558: liste dışı girilen sigorta şirketi ana veri güncelleme görevi açar.
   if (g.sigortaci?.trim() && !(await c.query(`SELECT 1 FROM sigorta_sirketi WHERE lower(tam_unvan) = lower($1) OR lower(kisa_ad) = lower($1)`, [g.sigortaci.trim()])).rowCount)
     await kartAc(c, { tur: 'Ana Veri Güncelleme', kategori: 'gorev', baslik: `${no} · Liste Dışı Sigorta Şirketi`, ozet: `"${g.sigortaci.trim()}" sigorta şirketi listesinde yoktur; ana veriye eklenmesi veya listedeki kayıtla eşleştirilmesi rica olunur.`.slice(0, 200), sahipRol: await rolId(c, 'Sicil Sorumlusu'), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Talep', nesneKimligi: id });

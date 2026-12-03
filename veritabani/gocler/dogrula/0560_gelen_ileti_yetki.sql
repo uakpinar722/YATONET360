@@ -1,0 +1,1 @@
+SELECT has_table_privilege('yatonet_uygulama', 'gelen_ileti', 'INSERT') AND has_table_privilege('yatonet_uygulama', 'akilli_baglanti', 'UPDATE') AND NOT has_table_privilege('yatonet_uygulama', 'gelen_ileti', 'DELETE') AS tamam, 'gelen ileti yetkileri' AS ad;

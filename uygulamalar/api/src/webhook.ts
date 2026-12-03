@@ -30,6 +30,11 @@ export function imzaDogrula(sir: string, zaman: string | undefined, imza: string
   return beklenen.length === gelen.length && timingSafeEqual(beklenen, gelen) ? null : 'İmza geçersiz';
 }
 
+/** Reddedilen teslim kaydı (imza, süre); sağlayıcıya özgü alıcılar da (ör. WhatsApp Meta) bu kaydı kullanır. */
+export async function webhookReddiYaz(db: Pick<PoolClient, 'query'>, kaynak: string, neden: string, adres: string): Promise<void> {
+  await db.query(`INSERT INTO entegrasyon_olayi_reddi (kaynak, neden, kaynak_adres) VALUES ($1,$2,$3)`, [kaynak, neden, adres.slice(0, 100)]);
+}
+
 export function webhookYollari(s: FastifyInstance, b: Baglam) {
   s.register(async (w) => {
     w.addContentTypeParser('application/json', { parseAs: 'string' }, (_i, govde, bitti) => bitti(null, govde));

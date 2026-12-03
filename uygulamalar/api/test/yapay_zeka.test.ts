@@ -114,3 +114,28 @@ describe('Sağlayıcı bağlantısı (YG-1089, YG-1091, YG-1094, YG-1098, YG-110
     yzUreticiAyarla(undefined);
   });
 });
+
+describe('Keşif notundan işlem kodu önerisi (YG-1104)', () => {
+  it('aday işlemler katalogdan süzülür, öneride yalnız aday listesindeki kodlar kalır ve öneri insan kararını bekler', async () => {
+    const { yzUreticiAyarla, islemKoduSuz, islemAdaylari } = await import('../src/yapay_zeka.js');
+    expect(islemKoduSuz('A-1 - x\nUYDURMA-9 - y\n  B-2 - z\nA-1 - tekrar', [{ kod: 'A-1', ad: 'Bir' }, { kod: 'B-2', ad: 'İki' }])).toBe('A-1 - Bir\nB-2 - İki');
+    const ornek = (await o.sup.query(`SELECT kod, ad FROM brans_kodu WHERE duzey = 'İşlem' AND durum = 'Yürürlükte' AND ad ILIKE '%şaft%' ORDER BY kod LIMIT 1`)).rows[0] as { kod: string; ad: string } | undefined;
+    expect(ornek, 'işlem kataloğu kurulumda yüklenir').toBeTruthy(); if (!ornek) return;
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    await o.sup.query(`INSERT INTO kesif (dosya_ref, amac_kapsam, planlanan_baslangic, planlanan_bitis, sorumlu_ref, durum, olusturan_ref, yapilan_islemler) VALUES ($1,'Sınama',now(),now() + interval '1 hour',$2,'Tamamlandı',$2,$3)`, [d.kimlik, o.K.tu, `Şaft yatağında boşluk ölçüldü; ${ornek.ad}`]).catch(async () => {
+      await o.sup.query(`INSERT INTO kesif (dosya_ref, amac_kapsam, planlanan_baslangic, planlanan_bitis, sorumlu_ref, durum, olusturan_ref, yapilan_islemler) VALUES ($1,'Sınama',now(),now() + interval '1 hour',$2,'Tamamlandı',$2,ARRAY[$3])`, [d.kimlik, o.K.tu, `Şaft yatağında boşluk ölçüldü; ${ornek.ad}`]);
+    });
+    const adaylar = await islemAdaylari(o.db, ornek.ad);
+    expect(adaylar.map((x) => x.kod)).toContain(ornek.kod);
+    const tu = await o.gir('tu');
+    yzUreticiAyarla(null);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/islem-kodu`, tu)).statusCode).toBe(503);
+    let giden = '';
+    yzUreticiAyarla(async (sistem, metin) => { giden = metin; expect(sistem).toMatch(/Aday işlemler/); return `${ornek.kod} - uygun\nYOK-00.00-I99 - uydurma`; });
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yz/islem-kodu`, tu); expect(r.statusCode, r.body).toBe(200);
+    expect(giden).toContain(`${ornek.kod} - ${ornek.ad}`);
+    const k = (await o.sup.query(`SELECT oneri_konusu, oneri_icerigi, karar, bagli_tur FROM yz_oneri_kaydi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
+    expect(k).toMatchObject({ oneri_konusu: 'İşlem Kodu Önerisi', oneri_icerigi: `${ornek.kod} - ${ornek.ad}`, karar: null, bagli_tur: 'Keşif' });
+    yzUreticiAyarla(undefined);
+  });
+});

@@ -186,6 +186,7 @@ export async function muadilEngeli(db: Db, dosya: string, orijinal: string, muad
 
 /** YG-312, YG-416: kapanışta paylaşım bağlantıları, konum gönderimi ve bekleyen tesis talepleri kapanır; bekleyen malzeme ve süren yükümlülük göreve dönüşür. */
 export async function dosyaKapanisIsleri(c: Db, dosya: string) {
+  await (await import('./ses_kaydi.js')).sesKaydiSaklamaYaz(c, dosya, new Date()); // YG-1511: ses kaydı dosya kayıtlarıyla aynı sürede saklanır
   await dosyaPaylasimlariniIptalEt(c, dosya);
   await acilKonumGuncelleAktif(c, [dosya]);
   await ekipAtamasiGuncelle(c, { dosya_ref: dosya, rol: 'Saha Sorumlusu', bitis_zamani: null }, { bitis_zamani: SIMDI });

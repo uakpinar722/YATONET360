@@ -136,6 +136,11 @@ async function kuyruk(db: Db, olay: string, k: string | null, kanal: string, hed
     [olay, k, kanal, hedef, konu, metin, oncelik ?? 'Normal', plan]);
 }
 
+/** YG-260, YG-1508, YG-489: WhatsApp kanalı iletisi dış kuyruğa girer (sağlayıcı bağlanana kadar deneme kutusu); aynı olay aynı numaraya iki kez gitmez. */
+export async function whatsappKuyrugaAl(db: Db, g: { olay: string; telefon: string; konu: string; metin: string; oncelik?: string }, simdi = new Date()): Promise<void> {
+  await kuyruk(db, g.olay, null, 'WhatsApp', g.telefon, g.konu, g.metin, g.oncelik, simdi);
+}
+
 /** Portal hesabı olmayan alıcı (yat sahibi, kaptan, sigorta): kayıttaki iletişim bilgisine kuyruktan gider. Aynı olay aynı adrese iki kez gitmez. */
 export async function disGonder(db: Db, g: { olay: string; telefon?: string | null; eposta?: string | null; konu: string; metin: string; epostaEki?: string; oncelik?: string; acil?: boolean; sigortaTeyitli?: boolean; ekler?: string[] }, simdi = new Date()): Promise<boolean> {
   if ((await import('./egitim.js')).egitimOrtami()) return true; // YG-1398: eğitim ortamında dış ileti teknik olarak üretilmez

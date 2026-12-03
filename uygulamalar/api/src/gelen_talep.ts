@@ -30,7 +30,7 @@ export const KONU_ROL: Record<string, string> = {
 const YONLENDIRILEBILIR = [...new Set(Object.values(KONU_ROL)), 'Teknik Müdür', 'Ticari İşler Direktörü', 'Bilgi İşlem Müdürü'];
 
 /** Hedef rolde görev açar; kişisel veri başvurusunda 30 gün, diğerlerinde mesai içi 1 saat, mesai dışı ertesi mesai başlangıcından 1 saat. */
-async function hedefeGorevAc(c: Db, t: { kimlik: string; talep_no: string; konu: string; ozet: string }, rol: string, simdi = new Date()) {
+export async function hedefeGorevAc(c: Db, t: { kimlik: string; talep_no: string; konu: string; ozet: string }, rol: string, simdi = new Date()) {
   let son: Date;
   if (t.konu === 'Kişisel veri başvurusu') son = new Date(simdi.getTime() + 30 * 86_400_000);
   else if (mesaiIcinde(simdi)) son = new Date(simdi.getTime() + 3_600_000);
