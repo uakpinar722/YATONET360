@@ -434,6 +434,21 @@ describe('YG-961: on ikinci parti', () => {
   });
 });
 
+describe('YG-961: on üçüncü parti', () => {
+  it('yedi gösterge görev kartı süreleriyle ölçülür; süresinde kapanan kart uygun sayılır', async () => {
+    const { olculebilir } = await import('../src/personel_karne.js'); const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
+    const yeni = [['Tedarik Müdür Yardımcısı', 'Tedarikçi uygunsuzluk yanıt takibi'], ['Tedarik Müdür Yardımcısı', 'Karantina ve iade kapanış süresi'], ['Sicil Sorumlusu', 'Sicil veri kalitesi'],
+      ['İç Denetim Müdürü', 'Rapor zamanlılığı'], ['Hukuk ve Uyum Direktörü', 'Periyodik gözden geçirme zamanlılığı'], ['Firma Yönetimi Yöneticisi', 'Başvuru değerlendirme süresi'], ['Firma Yönetimi Müdürü', 'Periyodik sicil gözden geçirme zamanlılığı']] as const;
+    const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
+    const kq = E['Tedarik Müdür Yardımcısı']!['Karantina ve iade kapanış süresi']!.sql;
+    const once = (await o.db.query(kq, [o.K.cg!, '2031-03'])).rows[0];
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, son_zaman, durum, kapanma_zamani, sahip_rol_ref) SELECT 'Karantina Kararı', 'gorev', x.b, x.s::timestamptz, 'Tamamlandı', x.k::timestamptz, (SELECT kimlik FROM rol WHERE rol_adi = 'Tedarik Müdür Yardımcısı') FROM (VALUES ('T1', '2031-03-10T12:00:00Z', '2031-03-05T12:00:00Z'), ('T2', '2031-03-12T12:00:00Z', '2031-03-20T12:00:00Z')) x(b, s, k)`);
+    const sonra = (await o.db.query(kq, [o.K.cg!, '2031-03'])).rows[0];
+    expect([Number(sonra.payda) - Number(once.payda), Number(sonra.pay) - Number(once.pay)]).toEqual([2, 1]);
+  });
+});
+
 describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
   it('sözlükteki her varlığın karşılığı kayıtlıdır; eşlenen tablolar şemada vardır; genel form kodları tanımlıdır; karşılanmayan sayısı artmaz', async () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');

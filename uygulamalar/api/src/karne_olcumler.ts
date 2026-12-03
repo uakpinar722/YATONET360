@@ -406,3 +406,33 @@ const EK_SORGU_12: Record<string, Record<string, Sorgu>> = {
   'Kalite Uzmanı (Kalite Kontrolör)': { 'Uygunsuzluk yeniden kontrol süresi': yenidenKontrol },
 };
 for (const [r, m] of Object.entries(EK_SORGU_12)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-961: on üçüncü parti (V-1288); sistemin açtığı görev kartlarının son zamanları kullanılır. */
+const kartSuresi = (turler: string[], kapsam: string): Sorgu => ({ kapsam, sql: `SELECT count(*) payda, count(*) FILTER (WHERE k.kapanma_zamani IS NOT NULL AND k.kapanma_zamani <= k.son_zaman) pay
+  FROM is_karti k WHERE ${GENEL} AND k.tur IN (${turler.map((x) => `'${x}'`).join(', ')}) AND k.son_zaman IS NOT NULL AND ${ay('k.son_zaman')} AND (k.kapanma_zamani IS NOT NULL OR k.son_zaman < now())` });
+const TEDARIKCI_NCR = `EXISTS (SELECT 1 FROM kurulus f WHERE f.kimlik = u.sorumlu_firma_ref AND f.kayit_rolu = 'Tedarikçi')`;
+const tedarikciNcrYanit: Sorgu = { kapsam: 'Dönemde açılan tedarikçi uygunsuzluklarında ilk yanıt ve düzeltici plan için sistemin gecikme görevi açmamış olması aranıyor (süreler sistem parametresi: ilk yanıt 48 saat, plan 10 gün); plan süresi dolmamış kayıt beklenir.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur IN ('Tedarikçi Uygunsuzluk Yanıtı Gecikti', 'Tedarikçi Düzeltici Plan Gecikti') AND k.nesne_kimligi = u.kimlik::text)) pay
+  FROM uygunsuzluk u WHERE ${GENEL} AND ${TEDARIKCI_NCR} AND ${ay('u.olusturma_zamani')} AND (u.statu IN ('Kapalı', 'Geçersiz') OR u.olusturma_zamani < now() - interval '10 days')` };
+const sicilVeriKalitesi: Sorgu = { kapsam: 'Güncel durum: aday olmayan kuruluş kayıtlarından yürürlükteki firma veri kalitesi kurallarında açık hatası bulunmayanlar.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM veri_hatasi h JOIN kalite_kurali r ON r.kod = h.kural_kod AND r.durum = 'Yürürlükte' WHERE r.kume_ref = 'FIRMA' AND h.durum = 'Açık' AND h.kayit_kimligi = f.kimlik::text)) pay
+  FROM kurulus f WHERE ${GENEL} AND $2::text IS NOT NULL AND f.kayit_asamasi <> 'Aday'` };
+const icDenetimRapor: Sorgu = { kapsam: 'Denetim bitimi raporun sunulduğu an sayılıyor (YG-1672); raporun 120 saat içinde CEO kademesine ulaşması veya karara bağlanması aranıyor.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE (k.kapanma_zamani IS NOT NULL AND k.kapanma_zamani <= k.son_zaman) OR (k.kademe + 1 >= array_length(k.zincir, 1) AND coalesce(k.kademe_zamani, k.olusturma_zamani) <= k.son_zaman)) pay
+  FROM is_karti k WHERE ${GENEL} AND k.tur = 'İç Denetim Raporu' AND ${ay('k.olusturma_zamani')} AND (k.kapanma_zamani IS NOT NULL OR k.kademe + 1 >= array_length(k.zincir, 1) OR k.son_zaman < now())` };
+const basvuruDegerlendirme: Sorgu = { kapsam: 'Tam dosya, Başvuru Ön İnceleme görevinin açıldığı an sayılıyor; görevin son zamanına kadar karar önerisinin onaya sunulması aranıyor.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE EXISTS (SELECT 1 FROM firma_karar_onerisi o WHERE o.kurulus_ref::text = k.nesne_kimligi AND o.olusturma_zamani >= k.olusturma_zamani AND o.olusturma_zamani <= k.son_zaman)) pay
+  FROM is_karti k WHERE ${GENEL} AND k.tur = 'Başvuru Ön İnceleme' AND k.son_zaman IS NOT NULL AND ${ay('k.son_zaman')} AND (k.kapanma_zamani IS NOT NULL OR k.son_zaman < now())` };
+
+const EK_SORGU_13: Record<string, Record<string, Sorgu>> = {
+  'Tedarik Müdür Yardımcısı': {
+    'Tedarikçi uygunsuzluk yanıt takibi': tedarikciNcrYanit,
+    'Karantina ve iade kapanış süresi': kartSuresi(['Karantina Kararı'], 'Karantinaya alınan ürün için açılan 10 günlük karar görevinin süresinde kapanması (kabul, ret veya iade kararı) aranıyor.'),
+  },
+  'Sicil Sorumlusu': { 'Sicil veri kalitesi': sicilVeriKalitesi },
+  'İç Denetim Müdürü': { 'Rapor zamanlılığı': icDenetimRapor },
+  'Hukuk ve Uyum Direktörü': { 'Periyodik gözden geçirme zamanlılığı': kartSuresi(['Resmî Gazete Taraması', 'Uyum Matrisi Gözden Geçirme', 'İmha Dönemi Hazırlığı'], 'Son zamanı dönemde olan Resmî Gazete taraması, uyum matrisi gözden geçirmesi ve imha dönemi hazırlığı görevlerinin zamanında kapanması aranıyor.') },
+  'Firma Yönetimi Yöneticisi': { 'Başvuru değerlendirme süresi': basvuruDegerlendirme },
+  'Firma Yönetimi Müdürü': { 'Periyodik sicil gözden geçirme zamanlılığı': kartSuresi(['Kayıt Yıldönümü Gözden Geçirme', 'Koşullu Kuruluş Koşul Belgeleri', 'Üç Aylık Karne Özeti Hazırlığı'], 'Takvimdeki yıllık kayıt yıldönümü, üç aylık koşullu kuruluş ve üç aylık karne özeti gözden geçirme görevlerinin süresinde kapanması aranıyor.') },
+};
+for (const [r, m] of Object.entries(EK_SORGU_13)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
