@@ -134,6 +134,7 @@ async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nes
     await (await import('./yapay_zeka.js')).dosyaOnerileriniImhaEt(c, id, IMHA_METNI); // YG-1226
     for (const s of await (await import('./ses_kaydi.js')).sesKayitlariniImhaEt(c, id, IMHA_METNI)) await belgeIptal('', s, true); // YG-1511
     await (await import('./gelen_ileti.js')).dosyaIletileriniImhaEt(c, id, IMHA_METNI); // YG-566
+    await (await import('./gelen_eposta.js')).dosyaEpostalariniImhaEt(c, id, IMHA_METNI); // YG-568
     await dosyaAlanYaz(c, id, { imha_zamani: SIMDI });
   } else if (k.nesne_turu === 'Kuruluş' && k.grup_kod === 'ILS-5') {
     await kurulusGuncelle(c, { kimlik: id }, { kurumsal_eposta: null, kurumsal_telefon: null });

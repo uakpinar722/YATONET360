@@ -24,7 +24,7 @@ export function smsKoru(g: SmsGonderici, kutu: SmsGonderici = new DenemeKutusu()
 }
 export function epostaKoru(g: EpostaGonderici, kutu: EpostaGonderici = denemeEpostaKutusu()): EpostaGonderici {
   if (uretimOrtami() || !gercekSaglayiciMi(g)) return g;
-  return { gonder: (adres: string, metin: string, ekler?: EpostaEki[]) => (testAlicisiMi(adres) ? g.gonder(adres, metin, ekler) : kutu.gonder(adres, metin, ekler)) };
+  return { gonder: (adres: string, metin: string, ekler?: EpostaEki[], konu?: string) => (testAlicisiMi(adres) ? g.gonder(adres, metin, ekler, konu) : kutu.gonder(adres, metin, ekler, konu)) };
 }
 
 export type DisIslem = 'Ödeme' | 'Dış Sistem Kaydı' | 'İleti';

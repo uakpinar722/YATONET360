@@ -204,7 +204,7 @@ export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Pro
       try {
         if (g.kanal === 'E-posta') {
           const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
-          await b.eposta.gonder(g.hedef, g.metin, ek);
+          await b.eposta.gonder(g.hedef, g.metin, ek, g.konu);
         }
         else if (g.kanal === 'SMS') { // YG-1446
           await b.sms.gonder(g.hedef, smsMetni(g.metin));

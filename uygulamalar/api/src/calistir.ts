@@ -3,7 +3,7 @@ import pg from 'pg';
 import { ortamOku } from './ayarlar.js';
 import { belgeYururlukIsle } from './belge.js';
 import { kuyrukIsle, onayHatirlat } from './bildirim.js';
-import { DenemeKutusu, denemeEpostaKutusu } from './sms.js';
+import { DenemeKutusu, denemeEpostaKutusu, smtpGondericisi } from './sms.js';
 import { beklemedeIsle, sureIsle } from './dosya.js';
 import { acilIsle } from './acil.js';
 import { geciciIthalatHatirlat, musaitlikHatirlat, nobetCagriIsle } from './acil_ek.js';
@@ -96,10 +96,11 @@ if (e.YATONET_ORTAM === 'egitim') (await import('./egitim.js')).egitimCanliBagla
 const db = new pg.Pool({ host: 'localhost', port: 5432, user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: e.YATONET_ORTAM === 'egitim' ? 'yatonet360_egitim' : 'yatonet360' }); // YG-1398: eğitim ortamı ayrı veritabanında
 // YG-1118: başka ortamın veritabanına, başka anahtarla veya üretimde deneme hesabıyla açılmaz.
 if ((await (await import('./ortam_ayrimi.js')).veritabaniHazirBekle(() => import('./ortam_ayrimi.js').then((m) => m.ortamDenetle(db, process.env.YATONET_ORTAM, e.YATONET_SIFRELEME_ANAHTARI!)))) === 'Etiketsiz') console.warn('Uyarı: veritabanında ortam etiketi yok; kurulumu çalıştırınız (npm run kurulum).');
-const s = await sunucuKur({ db, sms: new DenemeKutusu(), eposta: denemeEpostaKutusu(), anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: e.YATONET_ORTAM === 'uretim', webAdresi: 'http://127.0.0.1:5173' });
+const epostaGonderici = smtpGondericisi(e) ?? denemeEpostaKutusu(); // YG-1538: SMTP tanımlıysa operasyon@ adresinden gerçek gönderim
+const s = await sunucuKur({ db, sms: new DenemeKutusu(), eposta: epostaGonderici, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: e.YATONET_ORTAM === 'uretim', webAdresi: 'http://127.0.0.1:5173' });
 await s.listen({ host: '127.0.0.1', port: 3001 });
 // YG-523: zamanlanmış işler; hata bir sonraki turu durdurmaz.
-const baglam = { db, sms: new DenemeKutusu(), eposta: denemeEpostaKutusu(), anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: false, webAdresi: 'http://127.0.0.1:5173' };
+const baglam = { db, sms: new DenemeKutusu(), eposta: (await import('./dis_koruma.js')).epostaKoru(epostaGonderici), anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: false, webAdresi: 'http://127.0.0.1:5173' };
 import { sicilKaliteAylik } from './firma_ek.js';
 import { beklemeMuhafazaIsle } from './bekleme_muhafaza.js';
 import { tesisTalepIsle } from './portallar.js';
@@ -129,6 +130,7 @@ zamanla('Teklif ve Sözleşme Süreleri', 'teklif geçerlilik ve sözleşme sür
 tcmbKurIsle(db).catch((h) => s.log.error(h.message)); zamanla('Kur ve Ödeme Takvimi', 'TCMB kuru, ödeme takvimi uyarıları, haftalık şikâyet raporu, saha sorumlusu ihtiyacı ve açık konu gecikmesi', 3_600_000, () => [tcmbKurIsle(db), odemeTakvimiUyariIsle(db), sikayetHaftalikIsle(db), sahaSorumlusuIhtiyacIsle(db), acikKonuGecikmeIsle(db)]); // YG-1356: TCMB günlük kur; YG-918 ödeme takvimi uyarısı
 zamanla('Alacak, Kalite ve Tedarik Süreleri', 'alacak adımları, kalite ve tedarik süre uyarıları', 3_600_000, () => [alacakIsle(db), kaliteSureIsle(db), tedarikSureIsle(db)]);
 zamanla('Onay ve Görev Süreleri', 'onay ve görev süre uyarıları, belge üretim kuyruğu ve karantina', 60_000, () => [onaySureIsle(db), gorevSureIsle(db), belgeKuyruguIsle(baglam), karantinaIsle(baglam)]);
+zamanla('Kurumsal E-posta', 'kurumsal kutuların eşitlenmesi ve aktarılmamış e-posta uyarısı', 60_000, () => [import('./gelen_eposta.js').then((m) => m.epostaEsitle(db)), import('./gelen_eposta.js').then((m) => m.aktarilmamisEpostaUyar(db))]); // YG-1538, YG-568
 zamanla('WhatsApp Aktarım Süresi', 'dosyaya aktarılmamış WhatsApp iletisi uyarısı', 60_000, () => [import('./gelen_ileti.js').then((m) => m.aktarilmamisIletiUyar(db))]); // YG-012
 zamanla('Dönemsel Görevler', 'sigorta, karne, kışlık, bütçe, teslim, anket, güvenlik taraması, erişim incelemesi, rapor ve diğer dönemsel görevler', 3_600_000, () => [sigortaSureIsle(db), karneAylikIsle(db), sokulenParcaIsle(db), kilometreIsle(db), kislikIsle(db), butceIzle(db), teslimSureIsle(db), tesisTeyitIsle(db), fisAsliHatirlat(db), ceoMasrafRaporIsle(db), policeGozdenGecirIsle(db), karneKapanisGorevi(db), puantajGorevi(db), anketGonder(db, baglam.webAdresi), kapanisSonrasiIsle(db, baglam.webAdresi), denemeIsle(db), guvenlikTara(db), bulguIstisnaIsle(db), sigortaPortalGorevi(db), erisimIncelemeAc(db), erisimEskalasyon(db), disHesapPasifIsle(db), gorevUstKademe(db), denetimPlaniGorevi(db), uyumTaramaGorevi(db), sosyalMedyaIsle(db), sigortaListesiGorevi(db), katkiIzle(db), usulsuzlukTara(db), yonetimRaporuIsle(db), idariUyariIsle(db), yetkiSureUyari(db), disHizmetIsle(db), yonetimEkIsle(db), raporKatalogIsle(db), sigortaPerformansIsle(db), envanterIsle(db), kaliteKontrolIsle(db), altOrtamIsle(db), tavanDegerlendirmeIsle(db), ilerlemeOzetiIsle(db), karadaHatirlatIsle(db), sozlesmeYenilemeIsle(db), icIlerlemeGorevi(db), kurumsalRaporIsle(db), bolgeTuret(db), kapsamaRaporIsle(db), sahaSureIsle(db), butceSapmaIsle(db), proformaSureIsle(db), sicilBelgeSureIsle(db), riskUyariIsle(db), kartelaEksperRaporuIsle(db), import('./banka.js').then((m) => m.bankaAySonuIsle(db)), import('./yaptirim.js').then((m) => m.yaptirimTaramaIsle(db)), import('./faturasiz.js').then((m) => m.faturasizIsIsle(db))]); // YG-1482 // YG-905: ay sonu eşleşmeyen banka hareketleri
 zamanla('Kalite ve Destek Raporları', 'acil müdahale, sicil kalitesi, kurtarma, destek, kalite raporları, tedarikçi performansı ve nöbet çağrıları', 60_000, () => [acilIsle(db), sicilKaliteAylik(db), kurtarmaOnayHatirlat(db), destekSureIsle(db), destekAylikIstatistik(db), eksikKontrolKayitlari(db), kaliteKontrolorAylikRapor(db), sahaGeriBildirimiYillik(db), teknikOrneklemAylik(db), kaliteVeriDogrulamaAylik(db), kritikCihazAraDogrulamaTakvimi(db), aylikKaliteGostergeleri(db), tedarikciAylikPerformans(db), tedarikAylikYonetimRaporu(db), tedarikciKarneUyarisi(db), muadilGozdenGecirmeGorevi(db), ucAylikMaliKontrol(db), cihazKontrolGorevi(db), firmaRaporSureIsle(db), nobetCagriIsle(db)]);

@@ -97,6 +97,7 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     await kartKapat(b.db, TUR, id);
     await hedefeGorevAc(b.db, { kimlik: id, talep_no: t.talep_no, konu: t.konu, ozet: t.mesaj }, rol!);
+    if (rol === 'İnsan Kaynakları Müdürü') await (await import('./gelen_eposta.js')).ikBasvurusuKutudanCikar(b.db, id); // YG-1508: başvuru info@ kutusundan silinir, kayıt İK'da kalır
     await b.db.query(`UPDATE gelen_talep SET durum = 'Yönlendirildi', yonlendiren_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
     await bildir(b.db, { olay: `gelen-talep-yon:${id}:${rol}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, rol!)), baslik: `Gelen Talep Yönlendirildi: ${t.talep_no}`, ozet: t.konu });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gelen Talep Yönlendirildi', nesneTuru: TUR, nesneKimligi: id, yeni: { rol }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

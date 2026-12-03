@@ -17,6 +17,9 @@
     "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.12.7",
     "fxa-common-password-list": "0.0.4",
+    "imapflow": "2.11.0",
+    "mailparser": "3.14.3",
+    "nodemailer": "10.5.0",
     "pg": "^8.23.1",
     "playwright-core": "^1.64.1",
     "qrcode": "^1.5.4"
