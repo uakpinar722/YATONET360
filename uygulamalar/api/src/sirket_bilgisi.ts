@@ -10,6 +10,7 @@ export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek:
   destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },
   genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },
   genel_eposta: { ad: 'Genel E-posta', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'info@...' },
+  portal_eposta: { ad: 'Portal E-posta (giriş ve kullanım soruları)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'portal@...' }, // YG-1581, K-228 B1
   web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....' },
   mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane' },
   ticaret_sicil_no: { ad: 'Ticaret Sicil No', desen: /^[0-9A-Za-z/-]{3,30}$/, ornek: '' },
@@ -25,6 +26,11 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   // Giriş ekranı ve portallar için: yalnız Destek Hattı numarası, oturumsuz; girilmemişse null.
   s.get('/destek-hatti', async () => ({ telefon: ((await b.db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = 'destek_hatti'`)).rows[0]?.deger as string | undefined) ?? null }));
 
+  // YG-1581: Yardım sayfası iletişim bloğu; oturumsuz, yalnız kamuya açık iletişim bilgileri (girilmemiş alan null).
+  s.get('/iletisim-bilgileri', async () => {
+    const m = new Map((await b.db.query(`SELECT anahtar, deger FROM sirket_bilgisi WHERE anahtar IN ('genel_telefon', 'destek_hatti', 'genel_eposta', 'portal_eposta', 'web_adresi')`)).rows.map((r) => [r.anahtar as string, r.deger as string]));
+    return { genelTelefon: m.get('genel_telefon') ?? null, destekHatti: m.get('destek_hatti') ?? null, genelEposta: m.get('genel_eposta') ?? null, portalEposta: m.get('portal_eposta') ?? null, webAdresi: m.get('web_adresi') ?? null };
+  });
   s.get('/sirket-bilgisi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const m = new Map((await b.db.query(`SELECT anahtar, deger FROM sirket_bilgisi`)).rows.map((r) => [r.anahtar as string, r.deger as string]));

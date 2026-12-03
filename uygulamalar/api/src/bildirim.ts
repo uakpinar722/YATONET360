@@ -137,6 +137,33 @@ async function kuyruk(db: Db, olay: string, k: string | null, kanal: string, hed
 }
 
 /** YG-260, YG-1508, YG-489: WhatsApp kanalı iletisi dış kuyruğa girer (sağlayıcı bağlanana kadar deneme kutusu); aynı olay aynı numaraya iki kez gitmez. */
+/** YG-1171: WhatsApp ile belge yalnız gizlilik kapısından (hassas görsel) ve hasar paylaşım kapısından (dosya tarafı, onaylı paylaşım talebi) geçerse kuyruğa girer. */
+export async function whatsappBelgeKuyrugaAl(db: Db, g: { olay: string; telefon: string; dosya: string; konu: string; metin: string; ekler: string[] }, simdi = new Date()): Promise<string | null> {
+  const h = await (await import('./gorsel_gizlilik.js')).hassasEkEngeli(db, g.ekler); if (h) { await bildirGizlilikDurdurma(db, g.olay, h); return h; }
+  const p = await (await import('./yetki_ek.js')).hasarPaylasimEngeliTelefon(db, g.dosya, g.telefon); if (p) { await bildirGizlilikDurdurma(db, g.olay, p); return p; }
+  await kuyruk(db, g.olay, null, 'WhatsApp', g.telefon, g.konu, g.metin, 'Normal', simdi);
+  await db.query(`UPDATE gonderim SET ek_surumler = $3, dosya_ref = $4 WHERE olay_anahtari = $1 AND hedef = $2 AND kanal = 'WhatsApp'`, [g.olay, g.telefon, g.ekler, g.dosya]);
+  return null;
+}
+
+/** YG-513: Meta durum raporu; teslim edildi ve okundu zamanları yazılır, başarısız teslim kanal doğrulama görevine dönüşür. */
+export async function whatsappDurumIsle(db: Db, durumlar: { kimlik: string; durum: string; zaman: Date; hata?: string | null }[]): Promise<number> {
+  let n = 0;
+  for (const d of durumlar) {
+    // Gönderimin durum yaşam döngüsü: Gönderildi → Teslim Edildi → Okundu (İşlem Yapıldı geri gitmez).
+    if (d.durum === 'delivered') n += (await db.query(`UPDATE gonderim SET durum = 'Teslim Edildi', teslim_zamani = coalesce(teslim_zamani, $2) WHERE saglayici_kimligi = $1 AND durum = 'Gönderildi'`, [d.kimlik, d.zaman])).rowCount ?? 0;
+    else if (d.durum === 'read') n += (await db.query(`UPDATE gonderim SET durum = 'Okundu', teslim_zamani = coalesce(teslim_zamani, $2), okunma_zamani = $2 WHERE saglayici_kimligi = $1 AND durum IN ('Gönderildi', 'Teslim Edildi')`, [d.kimlik, d.zaman])).rowCount ?? 0;
+    else if (d.durum === 'failed') {
+      const g = (await db.query(`UPDATE gonderim SET durum = 'Başarısız', teslim_hatasi = $2 WHERE saglayici_kimligi = $1 AND durum IN ('Gönderildi', 'Teslim Edildi') RETURNING kimlik, hedef, olay_anahtari, dosya_ref, oncelik`, [d.kimlik, (d.hata ?? 'Teslim edilemedi').slice(0, 300)])).rows[0];
+      if (!g) continue; n++;
+      const ds = g.dosya_ref ? (await db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [g.dosya_ref])).rows[0]?.dosya_sorumlusu_ref : null;
+      const al = ds ? [ds] : (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Operasyon Müdürü' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
+      if (al.length) await bildir(db, { olay: `wa-teslim-basarisiz:${g.kimlik}`, kullanicilar: al, baslik: '⚠ WhatsApp İletisi Teslim Edilemedi', ozet: `${g.hedef} · ${g.olay_anahtari} · kanalı doğrulayınız veya alternatif kanaldan bildiriniz`, oncelik: g.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek' });
+    }
+  }
+  return n;
+}
+
 export async function whatsappKuyrugaAl(db: Db, g: { olay: string; telefon: string; konu: string; metin: string; oncelik?: string }, simdi = new Date()): Promise<void> {
   await kuyruk(db, g.olay, null, 'WhatsApp', g.telefon, g.konu, g.metin, g.oncelik, simdi);
 }
@@ -213,7 +240,12 @@ export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Pro
             if (ep) await kuyruk(c, g.olay_anahtari, g.kullanici_ref, 'E-posta', ep, g.konu, g.metin, g.oncelik, simdi);
           }
         }
-        else await b.sms.gonder(g.hedef, g.metin); // WhatsApp sağlayıcısı bağlanana kadar deneme kutusu
+        else if (b.whatsapp && ((await import('./dis_koruma.js')).uretimOrtami() || (await import('./dis_koruma.js')).testAlicisiMi(g.hedef))) { // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı
+          const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
+          const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek });
+          await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, kimlik]); // YG-513: teslim raporu bu kimliğe yazılır
+        }
+        else await b.sms.gonder(g.hedef, g.metin); // WhatsApp sağlayıcısı bağlanmadıysa deneme kutusu
         await c.query(`UPDATE gonderim SET durum = 'Gönderildi', gonderim_zamani = $2, deneme = deneme + 1 WHERE kimlik = $1`, [g.kimlik, simdi]);
         iz.push({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarılı' }); // YG-1184
         n++;

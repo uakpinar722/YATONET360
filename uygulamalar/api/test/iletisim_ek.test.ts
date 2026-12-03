@@ -1,0 +1,106 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { kuyrukIsle, whatsappBelgeKuyrugaAl, whatsappKuyrugaAl } from '../src/bildirim.js';
+import { numaraGuncellikIsle } from '../src/numara_dogrulama.js';
+import { metaWhatsappGondericisi, whatsappDurumIsle } from '../src/whatsapp_gonderici.js';
+import { ortamKur, type Ortam } from './yardimci.js';
+
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', bim: 'Bilgi İşlem Müdürü', btfy: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' };
+let o: Ortam;
+beforeAll(async () => { o = await ortamKur('yatonet360_test130', KADRO); }, 120_000);
+afterAll(async () => { await o.kapat(); });
+
+describe('Numara doğrulama (YG-517)', () => {
+  it('onaylı BLD-110 SMS bağlantısı numarayı doğrular; numara değişince ve 12 ay sonra doğrulama düşer', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const ds = await o.gir('ds');
+    const t = (await o.ist('GET', `/api/dosya/${d.kimlik}/numara-dogrulama`, ds)).json()[0];
+    expect(t.iletisim_dogrulandi).toBe(false);
+    const r = await o.ist('POST', `/api/dosya-tarafi/${t.kimlik}/numara-dogrula`, ds, {}); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.ist('POST', `/api/dosya-tarafi/${t.kimlik}/numara-dogrula`, ds, {})).statusCode).toBe(429);
+    const g = (await o.sup.query(`SELECT kanal, metin FROM gonderim WHERE olay_anahtari LIKE 'numara-dogrula:%' AND hedef = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [t.telefon])).rows[0];
+    expect(g.kanal).toBe('SMS'); expect(g.metin).toContain(d.dosyaNo); expect(g.metin).toContain('48 saat');
+    const jeton = /numara-dogrula\/([\w-]+)/.exec(g.metin)![1]!;
+    expect((await o.s.inject({ method: 'GET', url: '/api/numara-dogrula/yanlis' })).statusCode).toBe(410);
+    const a = await o.s.inject({ method: 'GET', url: `/api/numara-dogrula/${jeton}` }); expect(a.statusCode).toBe(200); expect(a.body).toContain('doğrulandı');
+    expect((await o.s.inject({ method: 'GET', url: `/api/numara-dogrula/${jeton}` })).statusCode).toBe(410);
+    expect((await o.sup.query(`SELECT iletisim_dogrulandi FROM dosya_tarafi WHERE kimlik = $1`, [t.kimlik])).rows[0].iletisim_dogrulandi).toBe(true);
+    await o.sup.query(`UPDATE dosya_tarafi SET iletisim_dogrulama_zamani = now() - interval '13 months' WHERE kimlik = $1`, [t.kimlik]);
+    expect(await numaraGuncellikIsle(o.db)).toBeGreaterThanOrEqual(1);
+    expect((await o.sup.query(`SELECT iletisim_dogrulandi FROM dosya_tarafi WHERE kimlik = $1`, [t.kimlik])).rows[0].iletisim_dogrulandi).toBe(false);
+    await o.sup.query(`UPDATE dosya_tarafi SET iletisim_dogrulandi = true, iletisim_dogrulama_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
+    await o.sup.query(`UPDATE dosya_tarafi SET telefon = '+905390009999' WHERE kimlik = $1`, [t.kimlik]);
+    expect((await o.sup.query(`SELECT iletisim_dogrulandi, iletisim_dogrulama_zamani FROM dosya_tarafi WHERE kimlik = $1`, [t.kimlik])).rows[0]).toEqual({ iletisim_dogrulandi: false, iletisim_dogrulama_zamani: null });
+  });
+});
+
+describe('Şirket iletişim bilgileri (YG-676, YG-722, YG-1581)', () => {
+  it('iletişim uç noktası, PDF alt bilgisi ve FR-OPS-016 destek hattı ile KVKK satırı', async () => {
+    const v = (await o.s.inject({ method: 'GET', url: '/api/iletisim-bilgileri' })).json();
+    expect(v).toEqual({ genelTelefon: '+90 850 303 54 63', destekHatti: '+90 552 446 05 46', genelEposta: 'info@limitglobalmarine.com.tr', portalEposta: 'portal@limitglobalmarine.com.tr', webAdresi: 'www.limitglobalmarine.com.tr' });
+    const { sirketAltBilgisiYukle } = await import('../src/pdf.js');
+    expect(await sirketAltBilgisiYukle(o.db)).toBe('www.limitglobalmarine.com.tr · +90 850 303 54 63 · MERSİS: 0609148305300001 · Ticaret Sicil No: 1165621');
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    const { ihbarAlindiTanim } = await import('../src/belge_uret.js');
+    const tn = await ihbarAlindiTanim(o.db, d.kimlik); const json = JSON.stringify(tn.t.bolumler);
+    expect(json).toContain('LGM 7/24 Destek Hattı'); expect(json).toContain('+90 552 446 05 46'); expect(json).toContain('www.limitglobalmarine.com.tr/kvkk');
+  });
+});
+
+describe('WhatsApp Business Platform (YG-1330, YG-1459, YG-513, YG-1662, YG-1171)', () => {
+  it('şablon önerisini Bilgi İşlem Müdürü gönderir, Direktör onaylar; önceki onaylı şablon pasif olur', async () => {
+    const bim = await o.gir('bim'); const btfy = await o.gir('btfy');
+    expect((await o.ist('POST', '/api/whatsapp-sablonu', btfy, { bldKodu: 'GENEL', dil: 'tr', metaAdi: 'lgm_genel', gerekce: 'x' })).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/whatsapp-sablonu', bim, { bldKodu: 'BLD-YOK', dil: 'tr', metaAdi: 'lgm_genel', gerekce: 'x' })).statusCode).toBe(400);
+    for (const ad of ['lgm_genel_v1', 'lgm_genel_v2']) {
+      const r = await o.ist('POST', '/api/whatsapp-sablonu', bim, { bldKodu: 'GENEL', dil: 'tr', metaAdi: ad, gerekce: 'Meta onaylı genel bildirim şablonu' }); expect(r.statusCode, r.body).toBe(200);
+      const kart = (await o.sup.query(`SELECT is_karti_ref FROM whatsapp_sablonu WHERE kimlik = $1`, [r.json().kimlik])).rows[0].is_karti_ref;
+      const k = await o.ist('POST', `/api/is/${kart}/karar`, btfy, { karar: 'Onayla' }); expect(k.statusCode, k.body).toBe(200);
+    }
+    expect((await o.sup.query(`SELECT meta_adi, durum FROM whatsapp_sablonu WHERE bld_kodu = 'GENEL' ORDER BY olusturma_zamani`)).rows).toEqual([{ meta_adi: 'lgm_genel_v1', durum: 'Pasif' }, { meta_adi: 'lgm_genel_v2', durum: 'Onaylandı' }]);
+  });
+
+  it('oturum penceresinde serbest metin, dışında onaylı şablon gider; ileti kimliği kaydedilir ve teslim, okundu, başarısız raporu işlenir', async () => {
+    const istekler: { yol: string; govde: Record<string, unknown> }[] = []; let n = 0;
+    const getir = (async (url: string, s: { body: string | FormData }) => { const yol = String(url).split('/').slice(-1)[0]!; istekler.push({ yol, govde: typeof s.body === 'string' ? JSON.parse(s.body) : {} }); return { ok: true, json: async () => (yol === 'media' ? { id: 'MEDYA1' } : { messages: [{ id: `wamid.G${++n}` }] }) }; }) as unknown as typeof fetch;
+    const wa = metaWhatsappGondericisi({ WHATSAPP_TELEFON_KIMLIGI: '123', WHATSAPP_ERISIM_JETONU: 'jeton' }, getir)!;
+    expect(metaWhatsappGondericisi({})).toBeNull();
+    process.env.YATONET_TEST_ALICILARI = '+905390007701,+905390007702';
+    await o.sup.query(`INSERT INTO gelen_ileti (saglayici_kimligi, gonderen, gonderen_turu, icerik_turu, metin, alinma_zamani, aktarim_son_zamani) VALUES ('wamid.P1', '905390007701', 'Kayıtsız', 'Metin', 'Merhaba', now(), now())`);
+    await whatsappKuyrugaAl(o.db, { olay: 'wa-deneme-1', telefon: '+905390007701', konu: 'BLD-66', metin: 'Pencere içi metin' });
+    await whatsappKuyrugaAl(o.db, { olay: 'wa-deneme-2', telefon: '+905390007702', konu: 'BLD-12', metin: 'Pencere dışı metin' });
+    const b = { db: o.db, sms: o.sms, eposta: o.posta, whatsapp: wa } as unknown as Parameters<typeof kuyrukIsle>[0];
+    await kuyrukIsle(b);
+    expect(istekler.find((x) => (x.govde as { to?: string }).to === '905390007701')?.govde).toMatchObject({ type: 'text', text: { body: 'Pencere içi metin' } });
+    expect(istekler.find((x) => (x.govde as { to?: string }).to === '905390007702')?.govde).toMatchObject({ type: 'template', template: { name: 'lgm_genel_v2', components: [{ parameters: [{ text: 'Pencere dışı metin' }] }] } });
+    const g = (await o.sup.query(`SELECT olay_anahtari, saglayici_kimligi, durum FROM gonderim WHERE olay_anahtari IN ('wa-deneme-1', 'wa-deneme-2') ORDER BY olay_anahtari`)).rows;
+    expect(g.map((x) => x.durum)).toEqual(['Gönderildi', 'Gönderildi']); expect(g[0].saglayici_kimligi).toMatch(/^wamid\.G/);
+    await whatsappDurumIsle(o.db, [{ kimlik: g[0].saglayici_kimligi, durum: 'delivered', zaman: new Date() }, { kimlik: g[0].saglayici_kimligi, durum: 'read', zaman: new Date() }, { kimlik: g[1].saglayici_kimligi, durum: 'failed', zaman: new Date(), hata: 'Re-engagement message' }]);
+    expect((await o.sup.query(`SELECT olay_anahtari, durum, teslim_hatasi, okunma_zamani IS NOT NULL okundu FROM gonderim WHERE olay_anahtari IN ('wa-deneme-1', 'wa-deneme-2') ORDER BY olay_anahtari`)).rows).toEqual([{ olay_anahtari: 'wa-deneme-1', durum: 'Okundu', teslim_hatasi: null, okundu: true }, { olay_anahtari: 'wa-deneme-2', durum: 'Başarısız', teslim_hatasi: 'Re-engagement message', okundu: false }]);
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari LIKE 'wa-teslim-basarisiz:%' AND kullanici_ref = $1`, [o.K.opm])).rowCount).toBeGreaterThanOrEqual(1);
+    delete process.env.YATONET_TEST_ALICILARI;
+  });
+
+  it('WhatsApp belgesi hasar paylaşım kapısından geçmeden kuyruğa girmez; dosya tarafına gider', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Rapor','Teknik Rapor','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
+    const sv = (await o.sup.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum, onay_zamani) VALUES ($1,1,'rapor.pdf','pdf',10,'x','yok/rapor','Sistem',$2,'Yürürlükte',now()) RETURNING kimlik`, [be, o.K.ds])).rows[0].kimlik;
+    expect(await whatsappBelgeKuyrugaAl(o.db, { olay: 'wa-belge-1', telefon: '+905390008801', dosya: d.kimlik, konu: 'Rapor', metin: 'Rapor', ekler: [sv] })).toMatch(/paylaşım talebi/);
+    const tel = (await o.sup.query(`SELECT telefon FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND telefon IS NOT NULL LIMIT 1`, [d.kimlik])).rows[0].telefon;
+    expect(await whatsappBelgeKuyrugaAl(o.db, { olay: 'wa-belge-2', telefon: tel, dosya: d.kimlik, konu: 'Rapor', metin: 'Rapor', ekler: [sv] })).toBeNull();
+    expect((await o.sup.query(`SELECT kanal, ek_surumler FROM gonderim WHERE olay_anahtari = 'wa-belge-2'`)).rows[0]).toEqual({ kanal: 'WhatsApp', ek_surumler: [sv] });
+  });
+});
+
+describe('Görüşme kaydını durdurma ve özet (YG-1520)', () => {
+  it('Dosya Sorumlusu itirazda kaydı durdurur; özet dosyaya girilir ve karşı tarafa gider', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const rol = (await o.sup.query(`SELECT taraf_rolu FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND (eposta IS NOT NULL OR telefon IS NOT NULL) LIMIT 1`, [d.kimlik])).rows[0].taraf_rolu;
+    const sk = (await o.sup.query(`INSERT INTO gorusme_ses_kaydi (dosya_ref, kayit_dosyasi_ref, yon, karsi_taraf_rolu, gorusme_zamani, anons_yapildi, itiraz_edildi, kayit_durduruldu, olusturan) VALUES ($1,$4,'Gelen',$2,now(),true,false,false,$3) RETURNING kimlik`, [d.kimlik, rol, o.K.ds, (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Ses','Görüşme Ses Kaydı','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik])).rows[0].kimlik;
+    const ds = await o.gir('ds');
+    expect((await o.ist('POST', `/api/ses-kaydi/${sk}/durdur`, await o.gir('tu'), {})).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/ses-kaydi/${sk}/durdur`, ds, {})).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/ses-kaydi/${sk}/durdur`, ds, {})).statusCode).toBe(409);
+    expect((await o.sup.query(`SELECT kayit_durduruldu, itiraz_edildi, durduran_ref FROM gorusme_ses_kaydi WHERE kimlik = $1`, [sk])).rows[0]).toEqual({ kayit_durduruldu: true, itiraz_edildi: true, durduran_ref: o.K.ds });
+    const z = await o.ist('POST', `/api/ses-kaydi/${sk}/ozet`, ds, { ozet: 'Teslim tarihi 10 Aralık olarak teyit edildi.' }); expect(z.statusCode, z.body).toBe(200); expect(z.json().gonderildi).toBe(true);
+    expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1`, [`gorusme-ozeti:${sk}`])).rows[0].metin).toBe('Teslim tarihi 10 Aralık olarak teyit edildi.');
+  });
+});

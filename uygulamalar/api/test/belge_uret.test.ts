@@ -147,11 +147,12 @@ describe('teklif maddeleri (YG-709)', () => {
 describe('gizlilik işareti (YG-610)', () => {
   it('alt bilgiye şirket bilgileri yalnız girilmişse eklenir (YG-1750)', async () => {
     const { sirketAltBilgisiYukle } = await import('../src/pdf.js');
-    const tel = '+90 850 303 54 63'; // CEO 03.12.2026, göç 0564: genel telefon girildi
-    expect(await sirketAltBilgisiYukle(o.db)).toBe(tel);
-    await o.sup.query(`INSERT INTO sirket_bilgisi VALUES ('mersis_no', '0123456789012345') ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger`);
-    expect(await sirketAltBilgisiYukle(o.db)).toBe(`${tel} · MERSİS: 0123456789012345`);
-    await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar = 'mersis_no'`); expect(await sirketAltBilgisiYukle(o.db)).toBe(tel);
+    // CEO 03.12.2026: 0564 genel telefon, 0570 web, MERSİS ve ticaret sicil (kurumsal kimlik belgelerinden)
+    const tam = 'www.limitglobalmarine.com.tr · +90 850 303 54 63 · MERSİS: 0609148305300001 · Ticaret Sicil No: 1165621';
+    expect(await sirketAltBilgisiYukle(o.db)).toBe(tam);
+    await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar = 'mersis_no'`);
+    expect(await sirketAltBilgisiYukle(o.db)).toBe('www.limitglobalmarine.com.tr · +90 850 303 54 63 · Ticaret Sicil No: 1165621');
+    await o.sup.query(`INSERT INTO sirket_bilgisi VALUES ('mersis_no', '0609148305300001') ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger`); expect(await sirketAltBilgisiYukle(o.db)).toBe(tam);
   });
   it('üretilen belgenin alt bilgisinde gizlilik sınıfı ve dosya numarası', () => {
     expect(gizlilikIsareti('Gizli', 'LGM-2026-11-0001', 'tr')).toBe('Gizlilik: Gizli · Dosya No: LGM-2026-11-0001');

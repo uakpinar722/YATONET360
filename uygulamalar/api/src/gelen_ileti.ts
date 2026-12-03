@@ -51,8 +51,8 @@ export function aktarimSonZamani(alinma: Date, oncelik: string): Date {
 }
 
 /** Meta WhatsApp Business Platform (Cloud API) webhook gövdesinden iletileri çıkarır; durum (teslim/okundu) olayları ayrı döner. */
-export function metaIletileri(govde: unknown): { iletiler: GelenIleti[]; durumlar: { kimlik: string; durum: string; zaman: Date }[] } {
-  const iletiler: GelenIleti[] = []; const durumlar: { kimlik: string; durum: string; zaman: Date }[] = [];
+export function metaIletileri(govde: unknown): { iletiler: GelenIleti[]; durumlar: { kimlik: string; durum: string; zaman: Date; hata?: string | null }[] } {
+  const iletiler: GelenIleti[] = []; const durumlar: { kimlik: string; durum: string; zaman: Date; hata?: string | null }[] = [];
   const g = govde as { entry?: { changes?: { value?: { contacts?: { wa_id?: string; profile?: { name?: string } }[]; messages?: Record<string, unknown>[]; statuses?: { id?: string; status?: string; timestamp?: string }[] } }[] }[] };
   for (const e of g?.entry ?? []) for (const ch of e.changes ?? []) {
     const v = ch.value ?? {};
@@ -71,7 +71,7 @@ export function metaIletileri(govde: unknown): { iletiler: GelenIleti[]; durumla
       else if (medya(tip)) { medyaKimligi = medya(tip)!.id ?? null; medyaAdi = medya(tip)!.filename ?? null; metin = medya(tip)!.caption ?? null; }
       iletiler.push({ saglayiciKimligi: id, gonderen: from, ad: adlar.get(from) ?? null, tur, metin, medyaKimligi, medyaAdi, konum, zaman });
     }
-    for (const s of v.statuses ?? []) if (s.id && s.status) durumlar.push({ kimlik: s.id, durum: s.status, zaman: new Date(Number(s.timestamp ?? 0) * 1000 || Date.now()) });
+    for (const s of v.statuses ?? []) if (s.id && s.status) durumlar.push({ kimlik: s.id, durum: s.status, zaman: new Date(Number(s.timestamp ?? 0) * 1000 || Date.now()), hata: (s as { errors?: { title?: string }[] }).errors?.[0]?.title ?? null });
   }
   return { iletiler, durumlar };
 }
@@ -251,9 +251,10 @@ export function gelenIletiYollari(s: FastifyInstance, b: Baglam) {
         await webhookReddiYaz(b.db, 'whatsapp', 'İmza geçersiz', i.ip); return y.code(401).send({ hata: 'İmza geçersiz' });
       }
       let veri: unknown; try { veri = JSON.parse(govde); } catch { return y.code(400).send({ hata: 'Gövde JSON değil.' }); }
-      const { iletiler } = metaIletileri(veri); let n = 0;
+      const { iletiler, durumlar } = metaIletileri(veri); let n = 0;
       for (const g of iletiler) { await isle(g); n++; }
-      return { alinan: n };
+      const durum = durumlar.length ? await (await import('./whatsapp_gonderici.js')).whatsappDurumIsle(b.db, durumlar) : 0; // YG-513
+      return { alinan: n, durum };
     });
   });
 

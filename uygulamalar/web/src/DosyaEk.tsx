@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { NumaraDogrulama, SesKayitlari } from './IletisimKutusu';
 import { DosyaWhatsappIletileri } from './GelenIletiler';
 import { DosyaPostalari } from './PostaKutulari';
 import { AcilSonucListesi } from './AcilSonuc';
@@ -274,6 +275,8 @@ function TeslimIslemleri({ id, yap }: { id: string; yap: Yap }) {
     <DosyaYazismasi id={id} ic dosyaSorumlusu />
     <DosyaWhatsappIletileri id={id} />
     <DosyaPostalari id={id} />
+    <NumaraDogrulama id={id} />
+    <SesKayitlari id={id} />
     <WhatsappSohbet dosya={id} />
     <GonderimDurumu id={id} />
     <PortalaAc dosya={id} />

@@ -51,6 +51,35 @@ export function sesKaydiYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT kimlik, yon, karsi_taraf_rolu, gorusme_zamani, anons_yapildi, itiraz_edildi, kayit_durduruldu, gorusme_ozeti, saklama_bitis, jsonb_array_length(coalesce(erisim_logu, '[]'::jsonb)) dinlenme FROM gorusme_ses_kaydi WHERE dosya_ref = $1 ORDER BY gorusme_zamani DESC`, [id])).rows;
   });
 
+  /**
+   * YG-1520: karşı taraf kayda itiraz ederse Dosya Sorumlusu veya nöbetçi Dosya Sorumlusu kaydı durdurur; görüşme sürer, durdurma anı
+   * "Kayıt durduruldu (itiraz)" olarak işlenir. Santral bağlantısında (YG-1509) bu kayıt santrale iletilir.
+   */
+  const durdurabilir = async (k: string, dosya: string) => (await sesKaydiErisimi(b.db, k, dosya)) === 'Dosya Sorumlusu' || (await (await import('./acil.js')).nobetci(b.db, 'Dosya Sorumlusu')) === k;
+  s.post('/ses-kaydi/:id/durdur', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
+    const k = (await b.db.query(`SELECT kimlik, dosya_ref, kayit_durduruldu FROM gorusme_ses_kaydi WHERE kimlik = $1`, [id])).rows[0];
+    if (!k || !(await durdurabilir(o.kullanici, k.dosya_ref))) return yok(y);
+    if (k.kayit_durduruldu) return y.code(409).send({ hata: 'Kayıt zaten durdurulmuştur.' });
+    await b.db.query(`UPDATE gorusme_ses_kaydi SET kayit_durduruldu = true, itiraz_edildi = true, kayit_durdurma_zamani = now(), durduran_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kayıt durduruldu (itiraz)', nesneTuru: 'gorusme_ses_kaydi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { durum: 'Kayıt durduruldu (itiraz)' };
+  });
+  // YG-1520: görüşme özeti dosyaya girilir ve karşı tarafa (dosyadaki aynı roldeki tarafın e-postasına, yoksa telefonuna) gönderilir; metni Dosya Sorumlusu yazar.
+  s.post('/ses-kaydi/:id/ozet', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { ozet } = (i.body ?? {}) as { ozet?: string };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
+    const k = (await b.db.query(`SELECT s.kimlik, s.dosya_ref, s.karsi_taraf_rolu, d.dosya_no FROM gorusme_ses_kaydi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0];
+    if (!k || !(await durdurabilir(o.kullanici, k.dosya_ref))) return yok(y);
+    if (!ozet?.trim()) return y.code(400).send({ hata: 'Görüşme özetini yazınız.' });
+    const t = (await b.db.query(`SELECT eposta, telefon FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu = $2 ORDER BY (eposta IS NULL) LIMIT 1`, [k.dosya_ref, k.karsi_taraf_rolu])).rows[0];
+    await b.db.query(`UPDATE gorusme_ses_kaydi SET gorusme_ozeti = $2, ozet_gonderim_zamani = CASE WHEN $3 THEN now() ELSE ozet_gonderim_zamani END WHERE kimlik = $1`, [id, ozet.trim().slice(0, 4000), Boolean(t?.eposta || t?.telefon)]);
+    const gitti = t ? await (await import('./bildirim.js')).disGonder(b.db, { olay: `gorusme-ozeti:${id}`, eposta: t.eposta, telefon: t.eposta ? null : t.telefon, konu: `${k.dosya_no} · Görüşme Özeti`, metin: ozet.trim().slice(0, 4000) }) : false;
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Görüşme Özeti Girildi', nesneTuru: 'gorusme_ses_kaydi', nesneKimligi: id, yeni: { gonderildi: gitti }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { gonderildi: gitti };
+  });
+
   s.get('/ses-kaydi/:id/dinle', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);

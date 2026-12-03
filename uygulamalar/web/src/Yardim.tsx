@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IletisimKutusu } from './IletisimKutusu';
 import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
 
@@ -29,7 +30,7 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
       <button className="btn2 kucuk" onClick={() => is(istek(`/yardim-icerigi/${x.kimlik}`, { durum: x.durum === 'Aktif' ? 'Pasif' : 'Aktif' }), x.durum === 'Aktif' ? 'İçerik yayından kaldırıldı.' : 'İçerik yayımlandı.')}>{x.durum === 'Aktif' ? 'Yayından Kaldır' : 'Yayımla'}</button>
       {v.yonetici === 'Tam' && tur !== 'Sıkça Sorulan Soru' && <><label htmlFor={`yd-f-${x.kimlik}`}>{tur === 'Video' ? 'Video Dosyası (MP4)' : 'Kılavuz Dosyası (PDF)'}</label><input id={`yd-f-${x.kimlik}`} type="file" accept={tur === 'Video' ? '.mp4,.mov' : '.pdf'} onChange={(e) => { const d = e.target.files?.[0]; if (d) is(dosyaYukle(d, x.kimlik), 'Dosya yüklendi.'); }} /></>}</div>}
   </div>)}</>; };
-  return <>{m && <div className="not" role="status">{m}</div>}
+  return <><IletisimKutusu />{m && <div className="not" role="status">{m}</div>}
     {!yalnizVideo && <><label htmlFor="yd-q">Yardımda Ara</label><input id="yd-q" type="search" value={q} onChange={(e) => { setQ(e.target.value); void yk(e.target.value); }} /></>}
     {grup('Video', videoBasligi)}
     {!yalnizVideo && grup('Sıkça Sorulan Soru', 'Sıkça Sorulan Sorular')}
