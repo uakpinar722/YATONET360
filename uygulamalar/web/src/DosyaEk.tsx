@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { TeslimKurumsalEposta } from './Mutabakat';
 import { NumaraDogrulama, SesKayitlari } from './IletisimKutusu';
 import { DosyaWhatsappIletileri } from './GelenIletiler';
 import { DosyaPostalari } from './PostaKutulari';
@@ -292,6 +293,7 @@ function TeslimIslemleri({ id, yap }: { id: string; yap: Yap }) {
     <button className="btn2 kucuk" disabled={!tes.alici.trim() || !foto} onClick={() => void yap(() => istek(`/dosya/${id}/teslim-onaysiz`, { ...tes, belge: foto }), 'Teslim edildi, onay verilmedi olarak kaydedildi.')}>Onaysız Teslimi Kaydet</button>
     <BelgeSec ad="Islak İmzalı Teslim Tutanağı (Taranmış)" bagTuru="Dosya" bagKimligi={id} deger={islak} sec={setIslak} />
     <button className="btn2 kucuk" disabled={!tes.alici.trim() || !islak || tes.aliciTuru === 'Marina veya Tersane'} onClick={() => void yap(() => istek(`/dosya/${id}/teslim-islak-imza`, { ...tes, belge: islak }), 'Islak imzalı tutanakla teslim kaydedildi.')}>Islak İmzalı Teslimi Kaydet</button>
+    <TeslimKurumsalEposta id={id} />{/* YG-443 */}
     <button className="btn2 kucuk" disabled={!tes.alici.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/tam-ziya-teslim`, { teslimAlan: `${tes.aliciTuru}: ${tes.alici.trim()}` }), 'Tam ziya teslimi kaydedildi; kapanışı başlatabilirsiniz.')}>Tam Ziya Teslimini Kaydet</button>
 
     <div className="bolum">Yat Teslim Alma ve Envanter Tutanağı (Yat Onarım Sözleşmesi Ek-2)</div>

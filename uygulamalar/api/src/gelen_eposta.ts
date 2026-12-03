@@ -100,6 +100,7 @@ export async function gelenEpostaIsle(c: PoolClient, g: GelenEposta, simdi = new
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING kimlik`,
     [g.kutu, g.uid ?? null, g.mesajKimligi.slice(0, 500), gonderen, g.gonderenAdi?.slice(0, 200) ?? null, k.tur, g.konu?.slice(0, 500) ?? null, g.metin?.slice(0, 20_000) ?? null, JSON.stringify(ekler), g.zaman, oncelik, sozcuk, guvenlik, oneri, aktarimSonZamani(g.zaman, oncelik), durum, talep, kapanis])).rows[0].kimlik as string;
   if (platform) return { kimlik: id, durum, gonderenTuru: k.tur };
+  if (g.kutu === 'operasyon' && !guvenlik) await ihbarTaslagiUret(c, id, gonderen, g.konu ?? null, g.metin ?? null); // YG-013
   // YG-1326: sözleşmede tanımlı kurumsal e-postadan (Ek-2/Ek-3 onay yetkilisi) gelen e-posta onay olarak işaretlenir; kararın 8 saat içinde kaydı için Dosya Sorumlusuna görev açılır.
   await ek2OnayGorevi(c, id, gonderen, oneri, g.zaman, ozet);
   if (yeniTalep) {
@@ -127,6 +128,32 @@ async function ek2OnayGorevi(c: PoolClient, id: string, gonderen: string, dosyal
     if (!r?.dosya_sorumlusu_ref) continue;
     await kartAc(c, { tur: 'Kurumsal E-posta Onayı', kategori: 'gorev', baslik: `${r.dosya_no} · Kurumsal E-postadan Onay: ${y.ad}`, ozet: `${ozet} · E-postayı dosyaya aktarıp sigorta kararını "Sözleşmede Tanımlı Kurumsal E-posta" kanalıyla ve e-posta belgesiyle kaydediniz (geliş: ${gelis.toISOString()})`.slice(0, 1500), oncelik: 'Yüksek', sahipKullanici: r.dosya_sorumlusu_ref, sonZaman: new Date(gelis.getTime() + 8 * 3_600_000), nesneTuru: 'gelen_eposta', nesneKimligi: id });
   }
+}
+
+/**
+ * YG-013: sigorta bildirim e-postası şablon kurallarıyla (gönderen alan adı + alan başına düzenli ifade) ayrıştırılır ve dosya açılış taslağı olur.
+ * Yapay zekâya gönderilmez. Zorunlu alanlar: Hasar Dosya No, Yat Adı, Olay Tarihi; bulunamayanlar taslakta eksik olarak görünür.
+ */
+export const TASLAK_ALANLARI = ['Hasar Dosya No', 'Yat Adı', 'Olay Tarihi', 'Olay Yeri', 'Sigortalı', 'Telefon', 'E-posta', 'Olay Açıklaması', 'Poliçe No'];
+export const TASLAK_ZORUNLU = ['Hasar Dosya No', 'Yat Adı', 'Olay Tarihi'];
+export function sablonlaAyristir(metin: string, kurallar: { alan: string; desen: string }[]): { alanlar: Record<string, string>; eksik: string[] } {
+  const m = metin.slice(0, 20_000); const alanlar: Record<string, string> = {};
+  for (const k of kurallar) {
+    let r: RegExpExecArray | null = null; try { r = new RegExp(k.desen, 'iu').exec(m); } catch { r = null; }
+    const v = (r?.[1] ?? r?.[0] ?? '').trim(); if (v) alanlar[k.alan] = v.slice(0, 500);
+  }
+  return { alanlar, eksik: TASLAK_ZORUNLU.filter((a) => !alanlar[a]) };
+}
+async function ihbarTaslagiUret(c: PoolClient, eposta: string, gonderen: string, konu: string | null, metin: string | null): Promise<string | null> {
+  const alan = gonderen.split('@')[1]?.toLowerCase() ?? '';
+  const kurallar = (await c.query(`SELECT alan, desen FROM eposta_sablon_kurali WHERE aktif AND ($1 = gonderen_alan_adi OR $1 LIKE '%.' || gonderen_alan_adi)`, [alan])).rows as { alan: string; desen: string }[];
+  if (!kurallar.length) return null;
+  const { alanlar, eksik } = sablonlaAyristir(`${konu ?? ''}\n${metin ?? ''}`, kurallar);
+  if (!Object.keys(alanlar).length) return null;
+  const id = (await c.query(`INSERT INTO ihbar_taslagi (gelen_eposta_ref, gonderen_alan_adi, alanlar, eksik_alanlar) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [eposta, alan, JSON.stringify(alanlar), eksik])).rows[0].kimlik as string;
+  const al = await birimKullanicilari(c, [], ['Operasyon Müdürü']);
+  if (al.length) await bildir(c, { olay: `ihbar-taslagi:${id}`, kullanicilar: al, baslik: `Sigorta Bildiriminden Dosya Açılış Taslağı${alanlar['Yat Adı'] ? `: ${alanlar['Yat Adı']}` : ''}`, ozet: eksik.length ? `Eksik: ${eksik.join(', ')}` : 'Zorunlu alanlar tam', oncelik: 'Yüksek' });
+  return id;
 }
 
 async function birimKullanicilari(c: Db, birimler: string[], roller: string[] = []): Promise<string[]> {
@@ -298,6 +325,40 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
     if (!r.rowCount) return y.code(409).send({ hata: 'E-posta dosyaya aktarılmış veya kapatılmıştır.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'E-posta Kapatıldı', nesneTuru: 'gelen_eposta', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Kapatıldı' };
+  });
+
+  // YG-013: şablon kurallarını Operasyon Müdürü tanımlar; Operasyon Müdürlüğü görür.
+  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [k])).rowCount);
+  const opMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [k])).rowCount);
+  s.get('/eposta-sablon-kurallari', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await opBirimi(o.kullanici))) return yok(y);
+    return { alanlar: TASLAK_ALANLARI, duzenler: await opMuduru(o.kullanici), kurallar: (await b.db.query(`SELECT kimlik, gonderen_alan_adi, alan, desen, aktif FROM eposta_sablon_kurali ORDER BY gonderen_alan_adi, alan`)).rows };
+  });
+  s.post('/eposta-sablon-kurali', oturumlu, async (i, y) => {
+    const o = i.oturum!; const g = (i.body ?? {}) as { gonderenAlanAdi?: string; alan?: string; desen?: string; aktif?: boolean };
+    if (o.grup !== 'LGM İç Rolü' || !(await opMuduru(o.kullanici))) return yok(y);
+    const alan = g.gonderenAlanAdi?.trim().toLowerCase() ?? '';
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(alan) || !TASLAK_ALANLARI.includes(g.alan ?? '') || !g.desen?.trim() || g.desen.length > 300) return y.code(400).send({ hata: 'Gönderen alan adı, alan ve en çok 300 karakterlik desen zorunludur.' });
+    try { new RegExp(g.desen, 'iu'); } catch { return y.code(400).send({ hata: 'Desen geçerli bir düzenli ifade değildir.' }); }
+    await b.db.query(`INSERT INTO eposta_sablon_kurali (gonderen_alan_adi, alan, desen, aktif, tanimlayan_ref) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (gonderen_alan_adi, alan) DO UPDATE SET desen = EXCLUDED.desen, aktif = EXCLUDED.aktif, tanimlayan_ref = EXCLUDED.tanimlayan_ref`, [alan, g.alan, g.desen, g.aktif !== false, o.kullanici]);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'E-posta Şablon Kuralı', nesneTuru: 'eposta_sablon_kurali', nesneKimligi: `${alan}|${g.alan}`, yeni: { desen: g.desen }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+  s.get('/ihbar-taslaklari', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await opBirimi(o.kullanici))) return yok(y);
+    return (await b.db.query(`SELECT t.kimlik, t.gonderen_alan_adi, t.alanlar, t.eksik_alanlar, t.olusturma_zamani, e.konu, e.gonderen, e.alinma_zamani FROM ihbar_taslagi t JOIN gelen_eposta e ON e.kimlik = t.gelen_eposta_ref WHERE t.durum = 'Taslak' ORDER BY t.olusturma_zamani`)).rows;
+  });
+  // Taslaktan açılan ihbar bağlanır (talep no) veya taslak gerekçeyle kapatılır.
+  s.post('/ihbar-taslagi/:id/sonuc', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { talepNo?: string; gerekce?: string };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await opBirimi(o.kullanici))) return yok(y);
+    const talep = g.talepNo?.trim() ? (await b.db.query(`SELECT kimlik FROM talep WHERE talep_no = $1`, [g.talepNo.trim()])).rows[0]?.kimlik as string | undefined : undefined;
+    if (g.talepNo?.trim() && !talep) return y.code(400).send({ hata: 'Talep numarası bulunamadı.' });
+    if (!talep && !g.gerekce?.trim()) return y.code(400).send({ hata: 'Açılan ihbarın talep numarasını veya kapatma gerekçesini yazınız.' });
+    const r = await b.db.query(`UPDATE ihbar_taslagi SET durum = $2, talep_ref = $3, isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1 AND durum = 'Taslak'`, [id, talep ? 'İhbara Dönüştü' : 'Kapatıldı', talep ?? null, o.kullanici]);
+    if (!r.rowCount) return y.code(409).send({ hata: 'Taslak işlenmiştir.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: talep ? 'İhbar Taslağı İhbara Dönüştü' : 'İhbar Taslağı Kapatıldı', nesneTuru: 'ihbar_taslagi', nesneKimligi: id, yeni: { talep, gerekce: g.gerekce?.trim() || null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { durum: talep ? 'İhbara Dönüştü' : 'Kapatıldı' };
   });
 
   s.get('/dosya/:id/epostalar', oturumlu, async (i, y) => {

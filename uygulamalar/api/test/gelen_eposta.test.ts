@@ -163,3 +163,25 @@ describe('Platform bildirimi, Ek-2 e-posta onayı, talimat kaydı ve CRM paydaş
     expect((await o.ist('POST', '/api/paydas', mpm, { tur: 'Uydurma', unvan: 'x', kisi_turu: 'Tüzel kişi' })).statusCode).toBe(400);
   });
 });
+
+describe('Sigorta bildirim e-postasından dosya açılış taslağı (YG-013)', () => {
+  it('Operasyon Müdürünün şablon kurallarıyla alanlar ayrıştırılır, eksik zorunlu alan gösterilir; taslak ihbara bağlanır', async () => {
+    const { sablonlaAyristir } = await import('../src/gelen_eposta.js');
+    expect(sablonlaAyristir('Hasar Dosya No: H-2026-77\nYat: Deniz Yıldızı', [{ alan: 'Hasar Dosya No', desen: 'Hasar Dosya No:\\s*(\\S+)' }, { alan: 'Yat Adı', desen: 'Yat:\\s*([^\\n]+)' }, { alan: 'Olay Yeri', desen: '([' }])).toEqual({ alanlar: { 'Hasar Dosya No': 'H-2026-77', 'Yat Adı': 'Deniz Yıldızı' }, eksik: ['Olay Tarihi'] });
+    const opm = await o.gir('opm'); const ds = await o.gir('ds');
+    expect((await o.ist('POST', '/api/eposta-sablon-kurali', ds, { gonderenAlanAdi: 'sigorta-t.local', alan: 'Yat Adı', desen: 'x' })).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/eposta-sablon-kurali', opm, { gonderenAlanAdi: 'sigorta-t.local', alan: 'Yat Adı', desen: '([' })).statusCode).toBe(400);
+    for (const [alan, desen] of [['Hasar Dosya No', 'Hasar Dosya No:\\s*(\\S+)'], ['Yat Adı', 'Yat Adı:\\s*([^\\n]+)'], ['Olay Tarihi', 'Olay Tarihi:\\s*([\\d.]+)']])
+      expect((await o.ist('POST', '/api/eposta-sablon-kurali', opm, { gonderenAlanAdi: 'sigorta-t.local', alan, desen })).statusCode).toBe(200);
+    const r = await isle(ep({ gonderen: 'hasar@sigorta-t.local', konu: 'Yeni hasar ihbarı', metin: 'Hasar Dosya No: SG-99812\nYat Adı: Mavi Rüzgar\nOlay Tarihi: 28.11.2026' }), new Date());
+    const tsl = (await o.ist('GET', '/api/ihbar-taslaklari', ds)).json() as { kimlik: string; alanlar: Record<string, string>; eksik_alanlar: string[] }[];
+    const x = tsl.find((y) => y.alanlar['Hasar Dosya No'] === 'SG-99812')!;
+    expect(x.alanlar).toEqual({ 'Hasar Dosya No': 'SG-99812', 'Yat Adı': 'Mavi Rüzgar', 'Olay Tarihi': '28.11.2026' }); expect(x.eksik_alanlar).toEqual([]);
+    expect((await o.sup.query(`SELECT gelen_eposta_ref FROM ihbar_taslagi WHERE kimlik = $1`, [x.kimlik])).rows[0].gelen_eposta_ref).toBe(r.kimlik);
+    const d = await o.dosyaAc(); const tno = (await o.sup.query(`SELECT t.talep_no FROM talep t JOIN dosya d ON d.talep_ref = t.kimlik WHERE d.kimlik = $1`, [d.kimlik])).rows[0].talep_no;
+    expect((await o.ist('POST', `/api/ihbar-taslagi/${x.kimlik}/sonuc`, ds, { talepNo: 'YOK-1' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/ihbar-taslagi/${x.kimlik}/sonuc`, ds, { talepNo: tno })).json().durum).toBe('İhbara Dönüştü');
+    expect((await o.ist('POST', `/api/ihbar-taslagi/${x.kimlik}/sonuc`, ds, { gerekce: 'x' })).statusCode).toBe(409);
+    expect((await o.sup.query(`SELECT 1 FROM ihbar_taslagi t JOIN gelen_eposta e ON e.kimlik = t.gelen_eposta_ref WHERE e.gonderen = 'yabanci@baska.local'`)).rowCount).toBe(0);
+  });
+});

@@ -1,4 +1,5 @@
 import { IsKurallari } from './IsKurallari';
+import { AylikMutabakat } from './Mutabakat';
 import { Bos } from './Bos';
 import { AcilSonucFirma } from './AcilSonuc';
 import { AD } from './AlanDeger';
@@ -1145,6 +1146,7 @@ export function IdariIslemler() {
       <MutabakatRaporlari />
       <MaliHareketler />{/* YG-850 */}
       <OnMuhasebe />{/* YG-1080, YG-917 */}
+      <AylikMutabakat />
       <KurumsalEk2 yap={yap} />
       <MaliParametreler />
       <KartelaMaliyet />

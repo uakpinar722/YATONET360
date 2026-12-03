@@ -76,3 +76,34 @@ export function DosyaPostalari({ id }: { id: string }) {
     </div>
   );
 }
+
+type Taslak = { kimlik: string; gonderen_alan_adi: string; alanlar: Record<string, string>; eksik_alanlar: string[]; konu: string | null; gonderen: string; alinma_zamani: string };
+/** YG-013: sigorta bildirim e-postasından ayrıştırılan dosya açılış taslakları; Operasyon Müdürü şablon kurallarını tanımlar. */
+export function IhbarTaslaklari() {
+  const [l, setL] = useState<Taslak[] | null>(null); const [k, setK] = useState<{ alanlar: string[]; duzenler: boolean; kurallar: { kimlik: string; gonderen_alan_adi: string; alan: string; desen: string; aktif: boolean }[] } | null>(null);
+  const [f, setF] = useState({ gonderenAlanAdi: '', alan: '', desen: '' }); const [s, setS] = useState<Record<string, { talepNo: string; gerekce: string }>>({}); const [m, setM] = useState('');
+  const yk = () => { void istek<Taslak[]>('/ihbar-taslaklari').then(setL).catch(() => setL(null)); void istek<NonNullable<typeof k>>('/eposta-sablon-kurallari').then(setK).catch(() => setK(null)); };
+  useEffect(yk, []);
+  if (!l || !k) return null;
+  const sonuc = (id: string) => void istek(`/ihbar-taslagi/${id}/sonuc`, s[id] ?? {}).then(() => { setM('Taslak işlendi.'); yk(); }).catch((e) => setM(e.message));
+  return (
+    <details><summary>Sigorta Bildirimi Dosya Açılış Taslakları · {l.length}</summary>
+      {m && <div className="not" role="status">{m}</div>}
+      {l.length === 0 ? <div className="not">Taslak bulunmamaktadır.<div className="ilk-adim">İlk adım: Sigorta şirketinin bildirim e-postası için gönderen alan adı ve alan desenlerini Şablon Kurallarına tanımlayınız.</div></div> : l.map((x) => {
+        const v = s[x.kimlik] ?? { talepNo: '', gerekce: '' };
+        return <div key={x.kimlik} className="kart"><div className="not">{zaman(x.alinma_zamani)} · {x.gonderen} · {x.konu ?? '(konusuz)'}{x.eksik_alanlar.length ? ` · Eksik: ${x.eksik_alanlar.join(', ')}` : ''}</div>
+          {Object.entries(x.alanlar).map(([a, d]) => <div key={a}>{a}: <strong>{d}</strong></div>)}
+          <label htmlFor={`it-t-${x.kimlik}`}>Açılan İhbarın Talep No</label><input id={`it-t-${x.kimlik}`} value={v.talepNo} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, talepNo: e.target.value } })} />
+          <label htmlFor={`it-g-${x.kimlik}`}>veya Kapatma Gerekçesi</label><input id={`it-g-${x.kimlik}`} value={v.gerekce} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, gerekce: e.target.value } })} />
+          <button type="button" className="btn2 kucuk" disabled={!v.talepNo.trim() && !v.gerekce.trim()} onClick={() => sonuc(x.kimlik)}>Kaydet</button></div>; })}
+      <div className="bolum">Şablon Kuralları</div>
+      <div className="ozet">{k.kurallar.map((x) => <div key={x.kimlik}>{x.gonderen_alan_adi} · {x.alan} · <code>{x.desen}</code>{x.aktif ? '' : ' · Pasif'}</div>)}</div>
+      {k.duzenler && <>
+        <label htmlFor="sk-a">Gönderen Alan Adı</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
+        <label htmlFor="sk-l">Alan</label><select id="sk-l" value={f.alan} onChange={(e) => setF({ ...f, alan: e.target.value })}><option value="">Seçiniz</option>{k.alanlar.map((a) => <option key={a}>{a}</option>)}</select>
+        <label htmlFor="sk-d">Desen (düzenli ifade; ilk grup değerdir)</label><input id="sk-d" value={f.desen} onChange={(e) => setF({ ...f, desen: e.target.value })} placeholder="Hasar Dosya No:\s*(\S+)" />
+        <button type="button" className="btn2 kucuk" disabled={!f.gonderenAlanAdi.trim() || !f.alan || !f.desen.trim()} onClick={() => void istek('/eposta-sablon-kurali', f).then(() => { setM('Kural kaydedildi.'); setF({ gonderenAlanAdi: '', alan: '', desen: '' }); yk(); }).catch((e) => setM(e.message))}>Kuralı Kaydet</button>
+      </>}
+    </details>
+  );
+}

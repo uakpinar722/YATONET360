@@ -443,3 +443,15 @@ const EK_SORGU_14: Record<string, Record<string, Sorgu>> = {
   'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı': { 'CRM kayıt tamlığı': { kapsam: 'Güncel durum: aktif paydaş kayıtlarından zorunlu alanları (unvan, telefon veya e-posta, il; tüzel kişide vergi no ve yetkili; sigorta şirketinde TSB kodu) eksiksiz olanlar.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE ${PAYDAS_TAM_SQL('p')}) pay FROM paydas_kaydi p WHERE ${GENEL} AND $2::text IS NOT NULL AND p.durum = 'Aktif'` } },
 };
 for (const [r, m] of Object.entries(EK_SORGU_14)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-961: on beşinci parti (V-1294); YG-917 aylık mutabakat kaydı: ay kapanışından itibaren 5 iş günü içinde (fark varsa sınıflandırılmış) mutabakat. */
+const CARI_HESAP = `SELECT DISTINCT 'Cari' tur, cari_turu || ':' || cari_ref anahtar FROM hesap_hareketi WHERE cari_ref IS NOT NULL AND tarih <= ${AY_SONU}`;
+const MUTABAKAT_HESAP = (cari: boolean) => `(${cari ? CARI_HESAP : `SELECT DISTINCT hesap_turu tur, hesap_adi anahtar FROM hesap_hareketi WHERE hesap_turu IN ('Banka', 'Kasa') AND tarih <= ${AY_SONU} UNION ${CARI_HESAP}`})`;
+const mutabakatSorgu = (cari: boolean): Sorgu => ({ kapsam: `Dönem sonuna kadar hareket görmüş ${cari ? 'cari hesaplar' : 'banka, kasa ve cari hesaplar'}; ay kapanışından itibaren 5 iş günü içinde mutabakatı kaydedilen (fark varsa sınıflandırılmış) hesap uygun sayılıyor.`, sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE EXISTS (SELECT 1 FROM aylik_mutabakat m WHERE m.donem = $2 AND m.hesap_turu = h.tur AND m.hesap_anahtari = h.anahtar AND (m.tamamlanma_zamani AT TIME ZONE 'Europe/Istanbul')::date <= is_gunu_ekle(${AY_SONU}, 5))) pay
+  FROM ${MUTABAKAT_HESAP(cari)} h WHERE ${GENEL} AND is_gunu_ekle(${AY_SONU}, 5) < current_date` });
+const EK_SORGU_15: Record<string, Record<string, Sorgu>> = {
+  'Muhasebe ve Finans Müdürü': { 'Aylık mutabakat tamamlama': mutabakatSorgu(false) },
+  'Muhasebe ve Finans Müdür Yardımcısı': { 'Cari mutabakat zamanlılığı': mutabakatSorgu(true) },
+};
+for (const [r, m] of Object.entries(EK_SORGU_15)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };

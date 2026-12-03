@@ -374,6 +374,31 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   // YG-1433: teslim alan YATONET 360 onayı veremiyorsa (sistem erişimi yok) ıslak imzalı tutanak taranıp yüklenir; teslim onaylı sayılır, kayıt belge sürümüyle tutulur.
+  /**
+   * YG-443: sigortalı dosyada teslim onayı sigorta şirketinin Ek-2/Ek-3 onay yetkilisinin kurumsal e-postasıyla verilebilir.
+   * E-posta önce dosyaya aktarılmış olmalı (gelen e-posta belgesi kanıttır); gönderen adres onay yetkilileri listesinde aranır.
+   */
+  s.post('/dosya/:id/teslim-kurumsal-eposta', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { eposta?: string };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Kurumsal e-postayla teslim onayı yalnız sigortalı dosyada verilir.' });
+    const e = g.eposta && UUID.test(g.eposta) ? (await b.db.query(`SELECT kimlik, gonderen, alinma_zamani FROM gelen_eposta WHERE kimlik = $1 AND dosya_ref = $2 AND durum = 'Dosyaya Aktarıldı'`, [g.eposta, id])).rows[0] : null;
+    if (!e) return y.code(400).send({ hata: 'Önce kurumsal e-postayı bu dosyaya aktarıp seçiniz.' });
+    const yetkili = (await (await import('./sigorta_ek2.js')).onayYetkilileri(b.db, id)).find((x) => x.eposta?.trim().toLowerCase() === String(e.gonderen).toLowerCase());
+    if (!yetkili) return y.code(409).send({ hata: 'Gönderen adres Ek-2/Ek-3 onay yetkilileri listesinde değildir.' });
+    const k = (await b.db.query(`SELECT kimlik FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor' LIMIT 1`, [id])).rows[0];
+    if (!k) return y.code(409).send({ hata: 'Onay bekleyen teslim kaydı yoktur.' });
+    return islem(async (c) => {
+      await c.query(`UPDATE teslim_kaydi SET durum = 'Teslim Edildi', teslim_alan = $2, alici_turu = 'Sigorta Şirketi', kurumsal_eposta_ref = $3, teslim_zamani = now() WHERE kimlik = $1`, [k.kimlik, `${yetkili.ad}${yetkili.gorev ? ` (${yetkili.gorev})` : ''}`.slice(0, 200), e.kimlik]);
+      await onayTalebiGuncelle(c, { dosya_ref: id, ony_kod: 'ONY-27', durum: 'Bekliyor' }, { durum: 'İptal' });
+      const { belgeUret } = await import('./belge_uret.js');
+      await belgeUret(c, { tur: 'Teslim Tutanağı', nesne: k.kimlik, dosya: id });
+      await belgeUret(c, { tur: 'Garanti Belgesi', nesne: k.kimlik, dosya: id });
+      await (await import('./portallar.js')).tesisSerbestBirak(c, id, yetkili.ad);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teslim – Kurumsal E-posta Onayı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { yetkili: yetkili.ad, eposta: e.kimlik }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { durum: 'Teslim Edildi' };
+    });
+  });
   s.post('/dosya/:id/teslim-islak-imza', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { aliciTuru?: string; alici?: string; belge?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
