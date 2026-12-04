@@ -455,3 +455,36 @@ const EK_SORGU_15: Record<string, Record<string, Sorgu>> = {
   'Muhasebe ve Finans Müdür Yardımcısı': { 'Cari mutabakat zamanlılığı': mutabakatSorgu(true) },
 };
 for (const [r, m] of Object.entries(EK_SORGU_15)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-961: on altıncı parti (V-1295); izin, firma statü önerisi, dönem kartı kaydı, firma düzeltici faaliyeti ve ramak kala kayıtlarından. */
+const IST_GUN = (a: string) => `(${a} AT TIME ZONE 'Europe/Istanbul')::date`;
+const izinKontrol: Sorgu = { kapsam: 'Başlangıcı dönemde olan izin talepleri (iptal edilenler hariç); onay kartının (birim amiri ve İK bakiye kontrolü) izin başlamadan kapanması aranıyor.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'İzin Talebi' AND k.nesne_kimligi = t.kimlik::text AND k.kapanma_zamani IS NOT NULL AND ${IST_GUN('k.kapanma_zamani')} < t.baslangic)) pay
+  FROM izin_talebi t WHERE ${GENEL} AND to_char(t.baslangic, 'YYYY-MM') = $2 AND t.durum <> 'İptal'
+  AND (t.baslangic <= current_date OR EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'İzin Talebi' AND k.nesne_kimligi = t.kimlik::text AND k.kapanma_zamani IS NOT NULL))` };
+const firmaStatuKarar: Sorgu = { kapsam: 'Dönemde açılan firma statü (askı veya çıkarma) önerileri; öneriden itibaren 5 iş günü içinde karara bağlanması aranıyor.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE k.kapanma_zamani IS NOT NULL AND ${IST_GUN('k.kapanma_zamani')} <= is_gunu_ekle(${IST_GUN('k.olusturma_zamani')}, 5)) pay
+  FROM is_karti k WHERE ${GENEL} AND k.tur = 'Firma Statü Önerisi' AND ${ay('k.olusturma_zamani')} AND (k.kapanma_zamani IS NOT NULL OR is_gunu_ekle(${IST_GUN('k.olusturma_zamani')}, 5) < current_date)` };
+const donemKarti: Sorgu = { kapsam: 'Dönem sonu bu ayda olan firma dönem puanları; dönem kartlarının dönem sonundan itibaren 10 iş günü içinde kaydedilmesi aranıyor.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE EXISTS (SELECT 1 FROM firma_donem_karti_kaydi r WHERE r.donem_sonu = p.donem_sonu AND ${IST_GUN('r.zaman')} <= is_gunu_ekle(p.donem_sonu, 10))) pay
+  FROM performans_donem_puani p WHERE ${GENEL} AND to_char(p.donem_sonu, 'YYYY-MM') = $2
+  AND (is_gunu_ekle(p.donem_sonu, 10) < current_date OR EXISTS (SELECT 1 FROM firma_donem_karti_kaydi r WHERE r.donem_sonu = p.donem_sonu))` };
+const firmaFaaliyet: Sorgu = { kapsam: 'Hedef tarihi dönemde olan ve sorumlu firması bulunan uygunsuzluklardan doğan düzeltici faaliyetler; hedef tarihe kadar tamamlanması aranıyor.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE f.tamamlanma_tarihi IS NOT NULL AND f.tamamlanma_tarihi <= f.hedef_tarih) pay
+  FROM duzeltici_faaliyet f JOIN kok_neden_analizi a ON a.kimlik = f.kok_neden_ref JOIN uygunsuzluk u ON u.kimlik = a.uygunsuzluk_ref
+  WHERE ${GENEL} AND u.sorumlu_firma_ref IS NOT NULL AND to_char(f.hedef_tarih, 'YYYY-MM') = $2 AND (f.tamamlanma_tarihi IS NOT NULL OR f.hedef_tarih < current_date)` };
+const ramakKala: Sorgu = { kapsam: 'Dönemde kaydedilen ramak kala bildirimleri; faaliyet bildirim kaydında zorunlu alan olduğundan kayıt anında atanmış sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE length(trim(r.faaliyet)) > 0) pay FROM ramak_kala r WHERE ${GENEL} AND ${ay('r.zaman')}` };
+const ilkIsGunu = (g: string) => `is_gunu_ekle(${g} - 1, 1)`;
+const tahsilatBasamagi: Sorgu = { kapsam: 'Dönemde açılan alacak takip basamakları (vade +1, 15, 30, 60 gün); basamağın Alacak Takibi görevinin aynı iş günü (tatilde izleyen ilk iş günü) kapanması aranıyor.', sql: `SELECT count(*) payda,
+  count(*) FILTER (WHERE x.kapanis IS NOT NULL AND x.kapanis <= ${ilkIsGunu('x.gun')}) pay
+  FROM (SELECT ${IST_GUN('a.zaman')} gun, (SELECT min(${IST_GUN('k.kapanma_zamani')}) FROM is_karti k WHERE k.tur = 'Alacak Takibi' AND k.nesne_kimligi = a.fatura_ref::text AND k.baslik LIKE '%: ' || a.basamak) kapanis
+    FROM alacak_takip_adimi a WHERE ${GENEL} AND ${ay('a.zaman')}) x WHERE x.kapanis IS NOT NULL OR ${ilkIsGunu('x.gun')} < current_date` };
+const personelKaydi: Sorgu = { kapsam: 'Güncel durum: ayrılmamış personelin kartında işe giriş tarihi, doğum tarihi ve brüt ücretin dolu olması aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE p.dogum_tarihi IS NOT NULL AND p.brut_aylik_tl IS NOT NULL) pay FROM personel_karti p WHERE ${GENEL} AND $2::text IS NOT NULL AND p.personel_durumu <> 'Ayrıldı'` };
+const EK_SORGU_16: Record<string, Record<string, Sorgu>> = {
+  'İnsan Kaynakları Sorumlusu': { 'İzin kontrol zamanlılığı': izinKontrol, 'Personel kayıt tamlığı': personelKaydi },
+  'Muhasebe ve Finans Yöneticisi': { 'Tahsilat basamağı uyumu': tahsilatBasamagi },
+  'Bilgi Teknolojileri ve Firma Yönetimi Direktörü': { 'Firma statü kararı süresi': firmaStatuKarar },
+  'Firma Yönetimi Müdür Yardımcısı': { 'Dönem kartı zamanlılığı': donemKarti, 'Firma faaliyeti kapanış süresi': firmaFaaliyet },
+  'İSG Sorumlusu': { 'Ramak kala faaliyet süresi': ramakKala },
+};
+for (const [r, m] of Object.entries(EK_SORGU_16)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };

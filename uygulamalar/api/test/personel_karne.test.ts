@@ -182,6 +182,19 @@ describe('rol göstergeleri (Karne Gösterge Kataloğu)', () => {
     const dz = await o.dosyaAc(); await o.sup.query(`INSERT INTO memnuniyet_anketi (dosya_ref, belirtec_ozet, dil, gonderim_zamani, cevap_zamani, genel, iletisim, is_kalitesi, ortalama) VALUES ($1,'x','Türkçe','2026-08-03T08:00:00Z','2026-08-04T08:00:00Z',4,4,5,4.33)`, [dz.kimlik]);
     const r = (await o.db.query(E['Müşteri ve Paydaş İlişkileri Müdürü']!['Müşteri memnuniyet puanı']!.sql, [o.K.ds, '2026-08'])).rows[0]; expect(Number(r.pay) / Number(r.payda)).toBeCloseTo(4.33);
   });
+  it('izin kontrolü ve firma statü kararı onay kartlarından ölçülür (YG-961, V-1295)', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const D = '2026-07';
+    const r = async (rol: string, g: string) => { const x = (await o.db.query(E[rol]![g]!.sql, [o.K.ds, D])).rows[0]; return [Number(x.pay), Number(x.payda)]; };
+    const kart = (tur: string, nesne: string, acilis: string, kapanis: string | null) => o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, oncelik, zincir, durum, nesne_kimligi, olusturma_zamani, kapanma_zamani) VALUES ($1,'onay','D','Normal',ARRAY['x'],$2,$3,$4,$5)`, [tur, kapanis ? 'Onaylandı' : 'Bekliyor', nesne, acilis, kapanis]);
+    for (const [bas, kapanis] of [['2026-07-10', '2026-07-08T10:00:00Z'], ['2026-07-14', '2026-07-14T10:00:00Z'], ['2026-07-20', null]] as const) {
+      const id = (await o.sup.query(`INSERT INTO izin_talebi (personel_ref, izin_turu, baslangic, bitis, gun, durum) VALUES ($1,'Mazeret',$2,$2,1,$3) RETURNING kimlik`, [o.K.ds, bas, kapanis ? 'Onaylandı' : 'Birim Amirinde'])).rows[0].kimlik;
+      await kart('İzin Talebi', id, '2026-07-01T08:00:00Z', kapanis);
+    }
+    expect(await r('İnsan Kaynakları Sorumlusu', 'İzin kontrol zamanlılığı')).toEqual([1, 3]);
+    await kart('Firma Statü Önerisi', '00000000-0000-0000-0000-0000000000a1', '2026-07-06T08:00:00Z', '2026-07-10T08:00:00Z');
+    await kart('Firma Statü Önerisi', '00000000-0000-0000-0000-0000000000a2', '2026-07-06T08:00:00Z', '2026-07-20T08:00:00Z');
+    expect(await r('Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Firma statü kararı süresi')).toEqual([1, 2]);
+  });
   it('tedarik seçim gerekçesi kayıttan ölçülür', async () => {
     const q = (await import('../src/karne_olcumler.js')).EK_SORGU['Tedarik Sorumlusu']!['Seçim gerekçesi tamlığı']!;
     const r = (await o.db.query(q.sql, [o.K.ds, '2026-10'])).rows[0]; expect(Number(r.payda)).toBe(0);
