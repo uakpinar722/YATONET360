@@ -23,3 +23,16 @@ export function RiskRezervi({ dosya }: { dosya: string }) {
       <label htmlFor="rr-g">Gerekçe</label><input required id="rr-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <button className="btn2 kucuk" disabled={!f.gerekce.trim()} onClick={gonder}>Risk Rezervi Talebi Aç</button></>}</>;
 }
+
+type Kapanis = { dosya_no: string; butce: number; bitis: number; sapma: number; oran: number; teknik: string | null; mali: string | null; kilitli: boolean };
+/** KR-16, YG-961: kapanan dosyaların bütçe görüntüsü; ±%5 dışı sapmalar önce. */
+export function ButceKapanislari() {
+  const [l, setL] = useState<Kapanis[] | null>(null);
+  useEffect(() => { void istek<Kapanis[]>('/dosya-butce-kapanislari').then(setL).catch(() => setL(null)); }, []);
+  if (!l) return null;
+  const t = (x: string | null) => (x ? x.split('-').reverse().join('.') : '—');
+  return <details><summary>Kapanan Dosya Bütçeleri · ±%5 Dışı {l.filter((x) => Math.abs(x.oran) > 5).length}</summary>
+    {l.length === 0 ? <div className="not">Kapanış bütçesi bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya teknik kapanınca bütçe görüntüsü kendiliğinden yazılır.</div></div>
+      : l.map((x) => <div key={x.dosya_no} className={Math.abs(x.oran) > 5 ? 'uyari' : 'not'}>{x.dosya_no} · Bütçe {eur(x.butce)} · Bitiş {eur(x.bitis)} · Sapma {eur(x.sapma)} (%{String(x.oran).replace('.', ',')}) · Teknik {t(x.teknik)} · Mali {t(x.mali)}{x.kilitli ? ' · Kilitli' : ''}</div>)}
+  </details>;
+}

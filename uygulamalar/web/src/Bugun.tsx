@@ -15,6 +15,7 @@ import { RamakKala } from './RamakKala';
 import { SantralGorusmelerim } from './Santral';
 import { DuyuruSeritleri } from './Serit';
 import { PazarlamaIletileri } from './Pazarlama';
+import { ButceKapanislari } from './RiskRezervi';
 import { Bos } from './Bos';
 export { Bos };
 
@@ -407,7 +408,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {ben.roller.some((r) => ['Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü'].includes(r.rol_adi)) && <EkipSureleri />}
       {ben.roller.some((r) => ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü'].includes(r.rol_adi)) && <TahsilatIzleme />}
       {lgm && <HaftaVeGecmis veri={veri} />}
-      {lgm && <><GelenIletiler /><PostaKutulari haric={['operasyon']} /><WhatsappSablonlari /><IhbarTaslaklari /><SantralGorusmelerim /><DuyuruSeritleri /><PazarlamaIletileri /><RamakKala /><OzelGunler /><GozdenGecirmeler /><IsListeleri /><KonumPlani /><DosyaHaritasi /></>}
+      {lgm && <><GelenIletiler /><PostaKutulari haric={['operasyon']} /><WhatsappSablonlari /><IhbarTaslaklari /><SantralGorusmelerim /><DuyuruSeritleri /><PazarlamaIletileri /><ButceKapanislari /><RamakKala /><OzelGunler /><GozdenGecirmeler /><IsListeleri /><KonumPlani /><DosyaHaritasi /></>}
     </>
   );
 }

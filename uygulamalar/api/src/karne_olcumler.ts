@@ -488,3 +488,14 @@ const EK_SORGU_16: Record<string, Record<string, Sorgu>> = {
   'İSG Sorumlusu': { 'Ramak kala faaliyet süresi': ramakKala },
 };
 for (const [r, m] of Object.entries(EK_SORGU_16)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };
+
+/** YG-961: on yedinci parti (V-1299); dosya kapanış bütçe görüntüsü (dosya_butcesi, KR-16) ile bütçe sapması ±%5. */
+const butceUyum = (kapanis: 'mali' | 'teknik', agirlik: boolean): Sorgu => { const a = agirlik ? 'd.zorluk_katsayisi' : '1'; const z = kapanis === 'mali' ? 'b.mali_kapanis_tarihi' : 'b.teknik_bitis_tarihi';
+  return { kapsam: `${kapanis === 'mali' ? 'Dönemde mali kapanışı yapılan' : 'Dönemde teknik kapanan'} dosyaların kapanış bütçe görüntüsünde bitiş maliyetinin güncel bütçeye göre ±%5 içinde kalması aranıyor${agirlik ? ' (zorluk katsayısıyla ağırlıklı)' : ''}.`,
+    sql: `SELECT coalesce(sum(${a}), 0) payda, coalesce(sum(${a}) FILTER (WHERE abs(b.sapma_orani) <= 5), 0) pay FROM dosya_butcesi b JOIN dosya d ON d.kimlik = b.dosya_ref WHERE ${GENEL} AND b.butce_turu = 'Kapanış' AND to_char(${z}, 'YYYY-MM') = $2` }; };
+const EK_SORGU_17: Record<string, Record<string, Sorgu>> = {
+  'Genel Müdür Yardımcısı': { 'Bütçe sapması uyumu': butceUyum('mali', false) },
+  'Ticari İşler Direktörü': { 'Bütçe sapması uyumu': butceUyum('mali', false) },
+  'Teknik ve Operasyon Direktörü': { 'Dosya bütçe uyumu': butceUyum('teknik', true) },
+};
+for (const [r, m] of Object.entries(EK_SORGU_17)) EK_SORGU[r] = { ...EK_SORGU[r], ...m };

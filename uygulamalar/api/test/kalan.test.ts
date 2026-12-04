@@ -1288,6 +1288,22 @@ describe('iç bütçe ve risk rezervi (YG-862, YG-863, YG-780)', () => {
     await tk('T1', 'Yerine Geçti', 'Tam Onay', 900, '2026-11-01'); await tk('T2', 'Karar', 'Tam Onay', 1000, '2026-11-02'); await tk('T3', 'Gönderildi', null, 300, '2026-11-03');
     return d;
   };
+  it('kapanan dosyanın bütçe görüntüsü dosya_butcesi tablosuna yazılır, mali kapanışta kilitlenir; karne bütçe sapmasını buradan ölçer (KR-16, V-1299)', async () => {
+    const { butceKapanisIsle } = await import('../src/risk_rezervi.js');
+    const d = await kur(); const ay = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7);
+    const st = async (s: string) => { await o.sup.query(`UPDATE dosya SET statu = $2, kapanma_nedeni = CASE WHEN $2 = 'Kapalı' THEN 'Tamamlandı' ELSE kapanma_nedeni END WHERE kimlik = $1`, [d.kimlik, s]); await o.sup.query(`INSERT INTO dosya_statu_gecmisi (dosya_ref, yeni_statu, gerekce, olusturan_ref) VALUES ($1,$2,'Deneme',$3)`, [d.kimlik, s, o.K.ds]); };
+    await st('Teknik Kapalı'); expect(await butceKapanisIsle(o.db)).toBeGreaterThanOrEqual(1);
+    const b1 = (await o.sup.query(`SELECT dogrudan_maliyet::float m, bitis_tahmini::float b, sapma_orani::float s, kilitli, teknik_bitis_tarihi IS NOT NULL t, mali_kapanis_tarihi FROM dosya_butcesi WHERE dosya_ref = $1 AND butce_turu = 'Kapanış'`, [d.kimlik])).rows[0];
+    expect(b1).toEqual({ m: 1000, b: 0, s: -100, kilitli: false, t: true, mali_kapanis_tarihi: null });
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
+    const tod = (await o.db.query(E['Teknik ve Operasyon Direktörü']!['Dosya bütçe uyumu']!.sql, [o.K.ds, ay])).rows[0]; expect(Number(tod.payda)).toBeGreaterThan(0); expect(Number(tod.pay)).toBe(0);
+    await st('Kapalı'); await butceKapanisIsle(o.db);
+    expect((await o.sup.query(`SELECT kilitli, mali_kapanis_tarihi IS NOT NULL m FROM dosya_butcesi WHERE dosya_ref = $1`, [d.kimlik])).rows).toEqual([{ kilitli: true, m: true }]);
+    const gmy = (await o.db.query(E['Genel Müdür Yardımcısı']!['Bütçe sapması uyumu']!.sql, [o.K.ds, ay])).rows[0]; expect([Number(gmy.pay), Number(gmy.payda)]).toEqual([0, 1]);
+    expect(await butceKapanisIsle(o.db)).toBe(0);
+    const l = (await o.ist('GET', '/api/dosya-butce-kapanislari', await o.gir('ts'))).json() as { dosya_no: string; oran: number }[]; expect(l.find((x) => x.dosya_no === d.dosyaNo)!.oran).toBe(-100);
+    expect((await o.ist('GET', '/api/dosya-butce-kapanislari', await o.gir('tu'))).statusCode).toBe(404);
+  });
   it('bütçe bileşenleri ayrı; rezerv yalnız maliyet görene; talep OPM ve Direktör onayıyla; %80 uyarısı bir kez; aşım reddedilir', async () => {
     const { dosyaButcesi } = await import('../src/risk_rezervi.js');
     const d = await kur(); const v = await dosyaButcesi(o.db, d.kimlik);

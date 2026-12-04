@@ -116,6 +116,7 @@ zamanla('Entegrasyon Anahtarı Süresi', 'süresi dolacak entegrasyon anahtarlar
 zamanla('Bildirim Kuyruğu', 'giden e-posta, SMS ve WhatsApp bildirimleri', 30_000, () => [kuyrukIsle(baglam)]);
 zamanla('WhatsApp Şablon İncelemesi', 'iç onaylı WhatsApp şablonlarının Meta incelemesine gönderimi ve sonucu', 900_000, () => [import('./whatsapp_gonderici.js').then((m) => m.metaSablonIsle(db, e))]); // YG-571
 zamanla('Nesne Depolama Eşitleme', 'belgelerin nesne depolamaya eşitlenmesi', 3_600_000, () => [import('./nesne_depo.js').then(async (m) => m.depoEsitle(db, e, new (await import('./depo.js')).Depo().kok))]); // YG-1270
+zamanla('Bütçe Kapanış Görüntüsü', 'kapanan dosyaların bütçe görüntüsünün yazılması', 3_600_000, () => [import('./risk_rezervi.js').then((m) => m.butceKapanisIsle(db))]); // KR-16, YG-961
 zamanla('Piyasa Bilgi Kuru', 'piyasa bilgi kurunun (EUR, USD, GBP) alınması', 900_000, () => [import('./doviz.js').then((m) => m.piyasaKurIsle(db, e))]); // YG-1324
 const anlik = (await import('./mobil.js')).anlikGondericisi(e); // YG-508: FCM_* veya APNS_* tanımlıysa
 zamanla('Mobil Anlık Bildirim', 'sistem içi bildirimlerin etkin mobil cihazlara anlık bildirimi', 30_000, () => [import('./mobil.js').then((m) => m.anlikBildirimIsle(db, anlik))]);
