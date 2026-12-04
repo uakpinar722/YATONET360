@@ -132,6 +132,9 @@ export async function beyanIste(c: Db, dosya: string, web: string, hazirlayan: s
 acilisKancasi(async (c, dosya, web, yapan) => {
   const r = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, t.telefon, t.eposta FROM dosya d JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
   if (r?.telefon || r?.eposta) await yatTarafinaYaz(c, { olay: `bld25:${dosya}`, kod: 'BLD-25', dil: dilKod(r.yazisma_dili), konu: `${r.dosya_no} YATONET 360`, telefon: r.telefon, eposta: r.eposta, alanlar: { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, 'bağlantı': web, link: web } });
+  // YG-575: uygulama bağlantısı kurumsal WhatsApp hattından da aynı sabit şablonla (BLD-25, "kod sormaz" uyarısı) gider; gönderim kaydedilir.
+  if (r?.telefon) { const { metinGetir } = await import('./metin.js'); const { whatsappKuyrugaAl } = await import('./bildirim.js');
+    await whatsappKuyrugaAl(c, { olay: `bld25:${dosya}`, telefon: r.telefon, konu: 'BLD-25', metin: await metinGetir(c, 'BLD-25', dilKod(r.yazisma_dili), { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, 'bağlantı': web, link: web }) }); }
   await beyanIste(c, dosya, web, yapan);
 });
 

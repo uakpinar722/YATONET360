@@ -99,7 +99,7 @@ export function IhbarTaslaklari() {
       <div className="bolum">Şablon Kuralları</div>
       <div className="ozet">{k.kurallar.map((x) => <div key={x.kimlik}>{x.gonderen_alan_adi} · {x.alan} · <code>{x.desen}</code>{x.aktif ? '' : ' · Pasif'}</div>)}</div>
       {k.duzenler && <>
-        <label htmlFor="sk-a">Gönderen Alan Adı</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
+        <label htmlFor="sk-a">Gönderen Alan Adı (* = bilinen tüm sigorta şirketleri)</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
         <label htmlFor="sk-l">Alan</label><select id="sk-l" value={f.alan} onChange={(e) => setF({ ...f, alan: e.target.value })}><option value="">Seçiniz</option>{k.alanlar.map((a) => <option key={a}>{a}</option>)}</select>
         <label htmlFor="sk-d">Desen (düzenli ifade; ilk grup değerdir)</label><input id="sk-d" value={f.desen} onChange={(e) => setF({ ...f, desen: e.target.value })} placeholder="Hasar Dosya No:\s*(\S+)" />
         <button type="button" className="btn2 kucuk" disabled={!f.gonderenAlanAdi.trim() || !f.alan || !f.desen.trim()} onClick={() => void istek('/eposta-sablon-kurali', f).then(() => { setM('Kural kaydedildi.'); setF({ gonderenAlanAdi: '', alan: '', desen: '' }); yk(); }).catch((e) => setM(e.message))}>Kuralı Kaydet</button>

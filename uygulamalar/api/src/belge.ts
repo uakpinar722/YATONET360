@@ -296,6 +296,24 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     return y.header('content-type', 'application/octet-stream').header('content-disposition', `attachment; ${dosyaAdi(r.dosya_adi)}`).header('x-content-type-options', 'nosniff').send(depo.bagla(r.depo_anahtari));
   });
 
+  /**
+   * YG-602, YG-1270: ön izleme. Görsel ve PDF tarayıcıda açılır; ön izleme özgün dosyanın kendisinden akar, ayrı ve dönüştürülmüş kopya üretilmez,
+   * özgün içerik bütünlük değeriyle (SHA-256) saklı kalır ve yanıtta bildirilir. Karantinadaki dosya açılmaz.
+   */
+  const ONIZLEME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', txt: 'text/plain; charset=utf-8' };
+  s.get('/belge/:id/surum/:no/onizleme', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id, no } = i.params as { id: string; no: string };
+    const a = await erisim(o.kullanici, o.grup, id);
+    if (!a || await (await import('./ses_kaydi.js')).sesKaydiBelgesi(b.db, id)) return yok(y);
+    const r = (await b.db.query(`SELECT dosya_adi, uzanti, depo_anahtari, ozet_sha256, durum FROM belge_surum WHERE belge_ref = $1 AND surum_no = $2`, [id, Number(no) || 0])).rows[0];
+    if (!r || (!a.tum && r.durum !== 'Yürürlükte') || ['Karantina', 'İptal'].includes(r.durum)) return yok(y);
+    if ((await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND imha_zamani IS NOT NULL`, [id])).rowCount) return yok(y);
+    const tip = ONIZLEME[String(r.uzanti).toLowerCase()]; if (!tip) return y.code(415).send({ hata: 'Bu dosya türü ön izlenemez; indirerek açınız.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge Ön İzlendi', nesneTuru: 'belge', nesneKimligi: id, yeni: { surum: Number(no), bilgiSinifi: a.e.bilgi_sinifi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return y.header('content-type', tip).header('content-disposition', `inline; ${dosyaAdi(r.dosya_adi)}`).header('x-content-type-options', 'nosniff').header('content-security-policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
+      .header('x-yatonet-ozet', r.ozet_sha256).send(depo.bagla(r.depo_anahtari));
+  });
+
   // YG-594, YG-597: Taslak → İncelemede; onay kart motorundan geçer.
   s.post('/belge/:id/surum/:no/onaya-gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id, no } = i.params as { id: string; no: string };

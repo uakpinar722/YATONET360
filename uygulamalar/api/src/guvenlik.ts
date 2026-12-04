@@ -23,6 +23,9 @@ export async function olayIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
   for (const o of (await db.query(`SELECT kimlik, ozet, olusturma_zamani, yanit_zamani, gecici_cozum_zamani FROM olay_kaydi WHERE olay_turu = 'BT Kesintisi veya Veri İhlali' AND durum = 'Açık'`)).rows) {
     const dk = (simdi.getTime() - new Date(o.olusturma_zamani).getTime()) / 60_000;
+    // YG-1283: kesinti veya olay açılınca BT nöbetçisinin kurumsal telefonuna SMS ve sistem içi uyarı (bir kez).
+    const bt = await (await import('./acil.js')).nobetci(db, 'BT', simdi);
+    if (bt && await birKez(db, 'bt_nobetci_uyari', o.kimlik)) { await bildir(db, { olay: `bt-nobetci:${o.kimlik}`, kullanicilar: [bt], baslik: 'BT Kesintisi veya Veri İhlali: nöbetçi müdahalesi gerekiyor', ozet: String(o.ozet ?? '').slice(0, 200), oncelik: 'Kritik', acil: true, sms: true }); n++; }
     const a = !o.yanit_zamani && dk > ANLIK_YANIT_DK ? 'yanit' : !o.gecici_cozum_zamani && dk > GECICI_COZUM_DK ? 'cozum' : null;
     if (a && await birKez(db, 'bt_olay_sure', `${o.kimlik}:${a}`)) { await bildir(db, { olay: `bt-olay:${o.kimlik}:${a}`, kullanicilar: [...await rolSahipleri(db, await rolId(db, 'Bilgi İşlem Müdürü')), ...await rolSahipleri(db, await rolId(db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'))], baslik: a === 'yanit' ? '⚠ BT Olayı · 30 Dakika Yanıt Süresi Aşıldı' : '⚠ BT Olayı · 4 Saat Geçici Çözüm Süresi Aşıldı', ozet: o.ozet, oncelik: 'Kritik', sms: true, acil: true }); n++; }
   }

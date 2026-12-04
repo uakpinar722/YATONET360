@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { usulsuzlukTara } from '../src/usulsuzluk.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ceoa: 'CEO Asistanı', ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', idm: 'İç Denetim Müdürü', sy: 'Sistem Yöneticisi', tid: 'Ticari İşler Direktörü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { isg: 'İSG Sorumlusu', ceoa: 'CEO Asistanı', ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', idm: 'İç Denetim Müdürü', sy: 'Sistem Yöneticisi', tid: 'Ticari İşler Direktörü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test87', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -181,6 +181,17 @@ describe('rapor PDF ve Word, Cilt I göstergeleri, gider planı (YG-761, YG-762,
     expect((await o.ist('POST', '/api/gosterge/hedef', tid, { kod: 'G-9.10-5', hedef: 10, gerekce: 'G' })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ramak-kala', await o.gir('ds'), { faaliyet: 'Sıcak iş', aciklama: 'Yangın söndürücü yoktu' })).statusCode).toBe(200);
     expect((await gostergeleriHesapla(o.db, () => true)).find((x) => x.kod === 'G-9.7-2')!.deger).toBe(1);
+    // Ramak kala önlemi: İSG Sorumlusu 120 saat içinde sorumlu ve hedef tarihle atar; görev kartı kapanır, karne ölçer.
+    const isg = await o.gir('isg'); const rk = (await o.ist('GET', '/api/ramak-kala', isg)).json() as { bildirimler: { kimlik: string; onlem: string | null }[] };
+    const rid = rk.bildirimler.find((x) => !x.onlem)!.kimlik; expect((await o.ist('GET', '/api/ramak-kala', tid)).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/ramak-kala/${rid}/onlem`, isg, { onlem: 'Söndürücü kontrol listesi', sorumlu: o.K.ds })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/ramak-kala/${rid}/onlem`, isg, { onlem: 'Söndürücü kontrol listesi', sorumlu: o.K.ds, hedefTarih: '2026-12-20' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/ramak-kala/${rid}/onlem`, isg, { onlem: 'x', sorumlu: o.K.ds, hedefTarih: '2026-12-20' })).statusCode).toBe(409);
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Ramak Kala Önlemi' AND nesne_kimligi = $1`, [rid])).rows[0].durum).toBe('Tamamlandı');
+    expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Ramak Kala Önlem Faaliyeti' AND nesne_kimligi = $1 AND sahip_kullanici_ref = $2`, [rid, o.K.ds])).rowCount).toBe(1);
+    const ay = (await o.sup.query(`SELECT to_char(zaman AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') d FROM ramak_kala WHERE kimlik = $1`, [rid])).rows[0].d;
+    const kq = (await import('../src/karne_olcumler.js')).EK_SORGU['İSG Sorumlusu']!['Ramak kala faaliyet süresi']!; const kr = (await o.db.query(kq.sql, [o.K.ds, ay])).rows[0];
+    expect([Number(kr.pay), Number(kr.payda)]).toEqual([1, 1]);
     const t1 = (await o.ist('POST', '/api/nakit-gider-plani', tid, { kalem: 'Ofis kirası', tutar: 1000, tekrar: 'Aylık', ayinGunu: 5 })).statusCode; expect(t1).toBe(200);
     const { nakitTahmini } = await import('../src/nakit_karlilik.js'); const h = await nakitTahmini(o.db, new Date('2026-11-10T09:00:00Z'));
     expect(h.reduce((a, x) => a + x.gider, 0)).toBeGreaterThanOrEqual(2000);

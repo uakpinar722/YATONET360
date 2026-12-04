@@ -6,6 +6,7 @@ import { zorunluFormlar } from './zorunlu_form.js';
 import { ASGARI_GRUP } from './analiz.js';
 
 type Db = Pool | PoolClient;
+const ISG = 'İSG Sorumlusu'; const RAMAK_KART = 'Ramak Kala Önlemi';
 type Tanim = { kod: string; ad: string; tablo: string; birim: string; yon: 'dusuk' | 'yuksek'; birimAdi: string; sql?: string; hesap?: (db: Db) => Promise<number | null> };
 const OP = 'Operasyon Müdürlüğü'; const TK = 'Teknik Müdürlük'; const KL = 'Kalite Müdürlüğü'; const FY = 'Firma Yönetimi Müdürlüğü'; const MF = 'Muhasebe ve Finans Müdürlüğü';
 const ONAY = `('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`;
@@ -95,7 +96,32 @@ export function gostergeYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' && o.grup !== 'İş Birliği Firması') return yok(y);
     const g = (i.body ?? {}) as { aciklama?: string; faaliyet?: string; dosya?: string };
     if (!g.aciklama?.trim() || !g.faaliyet?.trim()) return y.code(400).send({ hata: 'Faaliyet ve açıklama zorunludur.' });
-    await b.db.query(`INSERT INTO ramak_kala (faaliyet, aciklama, dosya_ref, bildiren_ref) VALUES ($1,$2,$3,$4)`, [g.faaliyet.trim(), g.aciklama.trim(), g.dosya && /^[0-9a-f-]{36}$/.test(g.dosya) ? g.dosya : null, o.kullanici]);
+    const id = (await b.db.query(`INSERT INTO ramak_kala (faaliyet, aciklama, dosya_ref, bildiren_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [g.faaliyet.trim(), g.aciklama.trim(), g.dosya && /^[0-9a-f-]{36}$/.test(g.dosya) ? g.dosya : null, o.kullanici])).rows[0].kimlik as string;
+    // İSG Sorumlusu 120 saat içinde önlem faaliyeti atar (karne: Ramak kala faaliyet süresi).
+    const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js');
+    await kartAc(b.db, { tur: RAMAK_KART, kategori: 'gorev', baslik: `Ramak Kala Önlemi · ${g.faaliyet.trim().slice(0, 60)}`, ozet: g.aciklama.trim().slice(0, 200), sahipRol: await rolId(b.db, ISG), sonZaman: new Date(Date.now() + 120 * 3_600_000), nesneTuru: 'ramak_kala', nesneKimligi: String(id) });
+    return { tamam: true };
+  });
+  const isgMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, ISG])).rowCount);
+  s.get('/ramak-kala', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await isgMi(o.kullanici))) return yok(y);
+    return {
+      bildirimler: (await b.db.query(`SELECT r.kimlik::text, r.faaliyet, r.aciklama, r.zaman, h.ad_soyad bildiren, d.dosya_no, r.onlem, s.ad_soyad sorumlu, r.onlem_hedef_tarihi::text, r.onlem_atama_zamani,
+        r.zaman + interval '120 hours' son FROM ramak_kala r JOIN kullanici_hesabi h ON h.kimlik = r.bildiren_ref LEFT JOIN dosya d ON d.kimlik = r.dosya_ref LEFT JOIN kullanici_hesabi s ON s.kimlik = r.onlem_sorumlu_ref
+        WHERE r.onlem IS NULL OR r.zaman > now() - interval '90 days' ORDER BY (r.onlem IS NULL) DESC, r.zaman DESC LIMIT 200`)).rows,
+      kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref WHERE r.kullanici_gruplari = 'LGM İç Rolü' ORDER BY h.ad_soyad`)).rows,
+    };
+  });
+  s.post('/ramak-kala/:id/onlem', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { onlem?: string; sorumlu?: string; hedefTarih?: string };
+    if (!/^\d{1,18}$/.test(id) || o.grup !== 'LGM İç Rolü' || !(await isgMi(o.kullanici))) return yok(y);
+    if (!g.onlem?.trim() || !g.sorumlu || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedefTarih ?? '')) return y.code(400).send({ hata: 'Önlem, sorumlu ve hedef tarih zorunludur.' });
+    if (!(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1`, [g.sorumlu])).rowCount) return y.code(400).send({ hata: 'Sorumlu bulunamadı.' });
+    const r = await b.db.query(`UPDATE ramak_kala SET onlem = $2, onlem_sorumlu_ref = $3, onlem_hedef_tarihi = $4, onlem_atama_zamani = now(), onlem_atayan_ref = $5 WHERE kimlik = $1 AND onlem IS NULL`, [id, g.onlem.trim().slice(0, 2000), g.sorumlu, g.hedefTarih, o.kullanici]);
+    if (!r.rowCount) return y.code(409).send({ hata: 'Önlem atanmıştır veya kayıt bulunamadı.' });
+    const { kartKapat, kartAc } = await import('./is_motoru.js'); await kartKapat(b.db, RAMAK_KART, id);
+    await kartAc(b.db, { tur: 'Ramak Kala Önlem Faaliyeti', kategori: 'gorev', baslik: `Ramak Kala Önlemi: ${g.onlem.trim().slice(0, 60)}`, ozet: `Hedef tarih ${g.hedefTarih!.split('-').reverse().join('.')}`, sahipKullanici: g.sorumlu, sonZaman: new Date(`${g.hedefTarih}T18:00:00+03:00`), nesneTuru: 'ramak_kala', nesneKimligi: id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ramak Kala Önlemi Atandı', nesneTuru: 'ramak_kala', nesneKimligi: id, yeni: { onlem: g.onlem.trim(), sorumlu: g.sorumlu, hedef: g.hedefTarih }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
 }

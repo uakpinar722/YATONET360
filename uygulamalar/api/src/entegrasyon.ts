@@ -30,6 +30,25 @@ export async function entegrasyonAcik(db: Db, ad: string): Promise<boolean> {
  * paylaşım amacı BT ve Firma Yönetimi Direktörü ile Hukuk ve Uyum Direktörü onaylamadan bağlantı üretime açılmaz.
  * YG-1306: güvenlik olayı veya ciddi veri uyuşmazlığında bağlantı gerekçe, etkilenen işler, geçici yöntem, kullanıcı bildirimi ve yeniden açma ölçütüyle askıya alınır.
  */
+/** Sağlayıcı bağlantıları: kod hazırdır, ortam dosyasına hesap bilgisi girilince çalışır (V-1290). */
+export const SAGLAYICILAR: { ad: string; gerekce: string; anahtarlar: string[] }[] = [
+  { ad: 'SMS (NetGSM)', gerekce: 'YG-1006 doğrulama kodu (OTP), YG-1283', anahtarlar: ['NETGSM_KULLANICI', 'NETGSM_SIFRE', 'SMS_BASLIK'] },
+  { ad: 'SMS Teslim Raporu (NetGSM)', gerekce: 'YG-513', anahtarlar: ['NETGSM_RAPOR_ANAHTARI'] },
+  { ad: 'Kurumsal E-posta (SMTP)', gerekce: 'YG-1538, YG-1327', anahtarlar: ['EPOSTA_SMTP_SUNUCU', 'EPOSTA_ALAN_ADI', 'EPOSTA_OPERASYON_KULLANICI', 'EPOSTA_OPERASYON_PAROLA'] },
+  { ad: 'WhatsApp Business (Meta)', gerekce: 'YG-1330, YG-571', anahtarlar: ['WHATSAPP_TELEFON_KIMLIGI', 'WHATSAPP_ERISIM_JETONU', 'WHATSAPP_ISLETME_HESABI_KIMLIGI', 'WHATSAPP_UYGULAMA_SIRRI'] },
+  { ad: 'Android Anlık Bildirim (FCM)', gerekce: 'YG-508', anahtarlar: ['FCM_PROJE_KIMLIGI', 'FCM_HIZMET_HESABI', 'FCM_OZEL_ANAHTAR'] },
+  { ad: 'iOS Anlık Bildirim (APNs)', gerekce: 'YG-508', anahtarlar: ['APNS_ANAHTAR_KIMLIGI', 'APNS_TAKIM_KIMLIGI', 'APNS_OZEL_ANAHTAR', 'APNS_KONU'] },
+  { ad: 'İleti Yönetim Sistemi (İYS, NetGSM üzerinden)', gerekce: 'YG-1208, YG-1211, YG-1329', anahtarlar: ['NETGSM_KULLANICI', 'NETGSM_SIFRE', 'IYS_MARKA_KODU'] },
+  { ad: 'Netsantral Karşılama (Custom API)', gerekce: 'YG-1509, YG-1510, YG-263', anahtarlar: ['NETSANTRAL_IVR_ANAHTARI'] },
+  { ad: 'Netsantral Arama ve Kayıt API', gerekce: 'YG-1665, YG-1509 (NetGSM yanıtı bekleniyor)', anahtarlar: ['SANTRAL_WEBHOOK_SIRRI', 'SANTRAL_ARAMA_ADRESI'] },
+  { ad: 'Virüs Tarayıcısı (ClamAV)', gerekce: 'YG-602, YG-1270', anahtarlar: ['CLAMAV_ADRESI'] },
+  { ad: 'Nesne Depolama', gerekce: 'YG-1270', anahtarlar: ['NESNE_DEPO_ADRESI', 'NESNE_DEPO_ERISIM_ANAHTARI', 'NESNE_DEPO_GIZLI_ANAHTAR', 'NESNE_DEPO_KOVA'] },
+  { ad: 'Silinemez Yedek Kovası', gerekce: 'YG-1274', anahtarlar: ['NESNE_DEPO_ADRESI', 'YEDEK_KOVA'] },
+  { ad: 'Piyasa Bilgi Kuru', gerekce: 'YG-1324', anahtarlar: ['PIYASA_KUR_ADRESI'] },
+  { ad: 'Görüntülü Toplantı', gerekce: 'YG-588', anahtarlar: ['TOPLANTI_ADRESI'] },
+  { ad: 'Yapay Zekâ', gerekce: 'Yapay zekâ görevleri', anahtarlar: ['ANTHROPIC_API_KEY', 'YZ_EGITIM_DISI_TEYIT'] },
+];
+
 export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -38,6 +57,26 @@ export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {
   s.get('/entegrasyon', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, GORUR))) return yok(y);
     return { hazirlar: await rolVar(i.oturum!.kullanici, HAZIRLAR), siniflar: SINIF, kayitlar: (await b.db.query(`SELECT e.*, (SELECT json_agg(json_build_object('neden', a.neden, 'zaman', a.askiya_alma_zamani, 'acilis', a.acilis_zamani) ORDER BY a.askiya_alma_zamani DESC) FROM entegrasyon_askisi a WHERE a.entegrasyon_ref = e.kimlik) askilar FROM entegrasyon_tanimi e ORDER BY e.ad`)).rows };
+  });
+  // YG-1327 ve sağlayıcı bağlantıları: ortam dosyasında hangi sağlayıcının tanımlı olduğu (yalnız var/yok; değer gösterilmez) ve gönderim alan adının SPF/DKIM/DMARC denetimi.
+  s.get('/entegrasyon/saglayicilar', oturumlu, async (i, y) => {
+    if (!(await rolVar(i.oturum!.kullanici, GORUR))) return yok(y);
+    const e = process.env; const var_ = (...k: string[]) => k.every((x) => Boolean(e[x]?.trim()));
+    return { saglayicilar: SAGLAYICILAR.map((x) => ({ ad: x.ad, gerekce: x.gerekce, anahtarlar: x.anahtarlar, tanimli: var_(...x.anahtarlar) })), epostaAlanAdi: await (await import('./sms.js')).epostaAlanAdiDenetle(e) };
+  });
+  // NetGSM SMS teslim raporu webhook'u (imzasız; kayıtta verilen başlık doğrulanır) ve kaydı (Bilgi İşlem).
+  s.post('/webhook/netgsm-sms-rapor', async (i, y) => {
+    const k = (await import('./ayarlar.js')).ortamOku().NETGSM_RAPOR_ANAHTARI; const h = i.headers['x-yatonet-rapor'];
+    if (!k || (Array.isArray(h) ? h[0] : h) !== k) { await (await import('./webhook.js')).webhookReddiYaz(b.db, 'netgsm-sms', 'Başlık geçersiz', i.ip); return y.code(401).send({ hata: 'Yetkisiz' }); }
+    const g = (i.body ?? {}) as { numbers?: { jobid?: string; number?: string; status?: number; deliveredDate?: string; errorCode?: number }[] };
+    return { islenen: await (await import('./bildirim.js')).smsRaporIsle(b.db, (g.numbers ?? []).slice(0, 5000)) };
+  });
+  s.post('/entegrasyon/netgsm-rapor-webhook', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!(await rolVar(o.kullanici, HAZIRLAR))) return yok(y);
+    const { adres } = (i.body ?? {}) as { adres?: string }; if (!adres || !/^https:\/\//.test(adres)) return y.code(400).send({ hata: 'Sistemin dışarıdan erişilen HTTPS adresini yazınız (…/api/webhook/netgsm-sms-rapor).' });
+    const r = await (await import('./sms.js')).netgsmRaporWebhookKaydet((await import('./ayarlar.js')).ortamOku(), adres);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'NetGSM Rapor Webhook Kaydı', nesneTuru: 'Entegrasyon', nesneKimligi: 'netgsm-sms-rapor', yeni: { adres, durum: r.status }, sonuc: r.status < 300 ? 'Başarılı' : 'Başarısız', adres: i.ip, iliski: i.id });
+    return r.status < 300 ? { tamam: true } : y.code(409).send({ hata: r.status === 409 ? 'NetGSM hesabında kayıtlı rapor adresi var.' : `NetGSM ${r.status} döndü.` });
   });
   s.post('/entegrasyon', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, HAZIRLAR))) return yok(y);

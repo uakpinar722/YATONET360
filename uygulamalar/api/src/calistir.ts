@@ -3,7 +3,7 @@ import pg from 'pg';
 import { ortamOku } from './ayarlar.js';
 import { belgeYururlukIsle } from './belge.js';
 import { kuyrukIsle, onayHatirlat } from './bildirim.js';
-import { DenemeKutusu, denemeEpostaKutusu, smtpGondericisi } from './sms.js';
+import { DenemeKutusu, denemeEpostaKutusu, httpSmsGondericisi, netgsmSmsGondericisi, smtpGondericisi } from './sms.js';
 import { beklemedeIsle, sureIsle } from './dosya.js';
 import { acilIsle } from './acil.js';
 import { geciciIthalatHatirlat, musaitlikHatirlat, nobetCagriIsle } from './acil_ek.js';
@@ -97,11 +97,12 @@ const db = new pg.Pool({ host: 'localhost', port: 5432, user: 'yatonet_uygulama'
 // YG-1118: başka ortamın veritabanına, başka anahtarla veya üretimde deneme hesabıyla açılmaz.
 if ((await (await import('./ortam_ayrimi.js')).veritabaniHazirBekle(() => import('./ortam_ayrimi.js').then((m) => m.ortamDenetle(db, process.env.YATONET_ORTAM, e.YATONET_SIFRELEME_ANAHTARI!)))) === 'Etiketsiz') console.warn('Uyarı: veritabanında ortam etiketi yok; kurulumu çalıştırınız (npm run kurulum).');
 const epostaGonderici = smtpGondericisi(e) ?? denemeEpostaKutusu();
+const smsGonderici = (await import('./dis_koruma.js')).smsKoru(netgsmSmsGondericisi(e) ?? httpSmsGondericisi(e) ?? new DenemeKutusu()); // YG-1006: NetGSM (NETGSM_KULLANICI, NETGSM_SIFRE, SMS_BASLIK), yoksa genel HTTP operatörü
 const whatsappGonderici = (await import('./whatsapp_gonderici.js')).metaWhatsappGondericisi(e); // YG-1330: WHATSAPP_TELEFON_KIMLIGI ve WHATSAPP_ERISIM_JETONU tanımlıysa Meta resmî API // YG-1538: SMTP tanımlıysa operasyon@ adresinden gerçek gönderim
-const s = await sunucuKur({ db, sms: new DenemeKutusu(), eposta: epostaGonderici, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: e.YATONET_ORTAM === 'uretim', webAdresi: 'http://127.0.0.1:5173' });
+const s = await sunucuKur({ db, sms: smsGonderici, eposta: epostaGonderici, tarayici: (await import('./nesne_depo.js')).clamavTarayicisi(e) ?? undefined /* YG-602: CLAMAV_ADRESI */, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: e.YATONET_ORTAM === 'uretim', webAdresi: 'http://127.0.0.1:5173' });
 await s.listen({ host: '127.0.0.1', port: 3001 });
 // YG-523: zamanlanmış işler; hata bir sonraki turu durdurmaz.
-const baglam = { db, whatsapp: whatsappGonderici, sms: new DenemeKutusu(), eposta: (await import('./dis_koruma.js')).epostaKoru(epostaGonderici), anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: false, webAdresi: 'http://127.0.0.1:5173' };
+const baglam = { db, whatsapp: whatsappGonderici, sms: smsGonderici, eposta: (await import('./dis_koruma.js')).epostaKoru(epostaGonderici), anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: false, webAdresi: 'http://127.0.0.1:5173' };
 import { sicilKaliteAylik } from './firma_ek.js';
 import { beklemeMuhafazaIsle } from './bekleme_muhafaza.js';
 import { tesisTalepIsle } from './portallar.js';
@@ -113,6 +114,12 @@ zamanla('Hizmet Hesabı Denetimi', 'kullanılmayan hizmet hesaplarının askıya
 zamanla('Sertifika Süresi', 'süresi dolacak dış sertifika hatırlatması', 3_600_000, () => [import('./akademi.js').then((m) => m.sertifikaSureIsle(db))]); // YG-936
 zamanla('Entegrasyon Anahtarı Süresi', 'süresi dolacak entegrasyon anahtarlarının yenileme görevi', 3_600_000, () => [import('./api_surum.js').then((m) => m.anahtarSureIsle(db))]); // YG-1303
 zamanla('Bildirim Kuyruğu', 'giden e-posta, SMS ve WhatsApp bildirimleri', 30_000, () => [kuyrukIsle(baglam)]);
+zamanla('WhatsApp Şablon İncelemesi', 'iç onaylı WhatsApp şablonlarının Meta incelemesine gönderimi ve sonucu', 900_000, () => [import('./whatsapp_gonderici.js').then((m) => m.metaSablonIsle(db, e))]); // YG-571
+zamanla('Nesne Depolama Eşitleme', 'belgelerin nesne depolamaya eşitlenmesi', 3_600_000, () => [import('./nesne_depo.js').then(async (m) => m.depoEsitle(db, e, new (await import('./depo.js')).Depo().kok))]); // YG-1270
+zamanla('Piyasa Bilgi Kuru', 'piyasa bilgi kurunun (EUR, USD, GBP) alınması', 900_000, () => [import('./doviz.js').then((m) => m.piyasaKurIsle(db, e))]); // YG-1324
+const anlik = (await import('./mobil.js')).anlikGondericisi(e); // YG-508: FCM_* veya APNS_* tanımlıysa
+zamanla('Mobil Anlık Bildirim', 'sistem içi bildirimlerin etkin mobil cihazlara anlık bildirimi', 30_000, () => [import('./mobil.js').then((m) => m.anlikBildirimIsle(db, anlik))]);
+zamanla('İYS Bildirimi', 'ticari elektronik ileti onay ve geri almalarının İYS bildirimi', 600_000, () => [import('./hesabim.js').then((m) => m.iysBildirimIsle(db, e))]); // YG-1208, YG-1211, YG-1329
 zamanla('Onay Hatırlatmaları', 'bekleyen onay hatırlatmaları', 300_000, () => [onayHatirlat(db), import('./ihbar.js').then((m) => m.doganGorevIsle(db)), import('./zorluk.js').then((m) => m.zorlukGoreviIsle(db))]); // YG-1588: zorluk katsayısı görevi // YG-1465: doğan görev yarı süre ve dolum uyarısı
 zamanla('Sistem Ölçümleri', 'sistem izleme ölçümleri ve kapasite uyarıları', 60_000, () => [olcumYaz(db)]);
 zamanla('Toplantı Hatırlatmaları', 'toplantı hatırlatmaları', 60_000, () => [toplantiHatirlat(db)]);

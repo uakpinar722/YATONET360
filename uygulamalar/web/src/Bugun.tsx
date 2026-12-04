@@ -11,6 +11,10 @@ import { GozdenGecirmeler } from './YonetimTakip';
 import { OzelGunler } from './OzelGunler';
 import { GelenIletiler } from './GelenIletiler';
 import { PostaKutulari, IhbarTaslaklari } from './PostaKutulari';
+import { RamakKala } from './RamakKala';
+import { SantralGorusmelerim } from './Santral';
+import { DuyuruSeritleri } from './Serit';
+import { PazarlamaIletileri } from './Pazarlama';
 import { Bos } from './Bos';
 export { Bos };
 
@@ -403,7 +407,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {ben.roller.some((r) => ['Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü'].includes(r.rol_adi)) && <EkipSureleri />}
       {ben.roller.some((r) => ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü'].includes(r.rol_adi)) && <TahsilatIzleme />}
       {lgm && <HaftaVeGecmis veri={veri} />}
-      {lgm && <><GelenIletiler /><PostaKutulari haric={['operasyon']} /><WhatsappSablonlari /><IhbarTaslaklari /><OzelGunler /><GozdenGecirmeler /><IsListeleri /><KonumPlani /><DosyaHaritasi /></>}
+      {lgm && <><GelenIletiler /><PostaKutulari haric={['operasyon']} /><WhatsappSablonlari /><IhbarTaslaklari /><SantralGorusmelerim /><DuyuruSeritleri /><PazarlamaIletileri /><RamakKala /><OzelGunler /><GozdenGecirmeler /><IsListeleri /><KonumPlani /><DosyaHaritasi /></>}
     </>
   );
 }
@@ -1083,8 +1087,12 @@ interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string
 function KurSeridi() {
   const [l, setL] = useState<{ pb: string; kur: number; tarih: string }[]>([]);
   useEffect(() => { istek<{ pb: string; kur: number; tarih: string }[]>('/doviz-kurlari').then(setL).catch(() => setL([])); }, []);
+  const [p, setP] = useState<{ pb: string; kur: number; zaman: string }[]>([]);
+  useEffect(() => { istek<{ pb: string; kur: number; zaman: string }[]>('/piyasa-kurlari').then(setP).catch(() => setP([])); }, []); // YG-1324: hesaplarda kullanılmaz
   const k = (pb: string) => { const x = l.find((z) => z.pb === pb); return x ? x.kur.toLocaleString('tr-TR', { minimumFractionDigits: 4 }) : '—'; };
-  return <div className="ozet kur" data-t="kur-seridi"><b>TCMB Döviz Satış Kuru · Bilgi Amaçlıdır</b><div>EUR {k('EUR')} · USD {k('USD')} · GBP {k('GBP')}</div>{l[0] && <div className="not">{l[0].tarih.split('-').reverse().join('.')}</div>}</div>;
+  const pk = (pb: string) => { const x = p.find((z) => z.pb === pb); return x ? x.kur.toLocaleString('tr-TR', { minimumFractionDigits: 4 }) : '—'; };
+  return <div className="ozet kur" data-t="kur-seridi"><b>TCMB Döviz Satış Kuru · Bilgi Amaçlıdır</b><div>EUR {k('EUR')} · USD {k('USD')} · GBP {k('GBP')}</div>{l[0] && <div className="not">{l[0].tarih.split('-').reverse().join('.')}</div>}
+    {p.length > 0 && <div className="not">Piyasa (bilgi, hesaplarda kullanılmaz): EUR {pk('EUR')} · USD {pk('USD')} · GBP {pk('GBP')} · {new Date(p[0]!.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</div>}</div>;
 }
 
 export function Bildirimler({ yenile }: { yenile: () => void }) {

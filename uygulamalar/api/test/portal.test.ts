@@ -121,7 +121,7 @@ describe('yat sahibi kaydı ve SMS girişi (Y1, YG-463)', () => {
 describe('onay ekranı (YG-466, YG-476, YG-1433)', () => {
   it('dosya açılınca BLD-25 ve beyan bağlantısı gider; bağlantı girişsiz açılır', async () => {
     const d = await dosyaAc();
-    expect((await sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1`, [`bld25:${d.kimlik}`])).rows[0].n).toBe(2);
+    expect((await sup.query(`SELECT kanal FROM gonderim WHERE olay_anahtari = $1 ORDER BY kanal`, [`bld25:${d.kimlik}`])).rows.map((x) => x.kanal)).toEqual(['E-posta', 'SMS', 'WhatsApp']); // YG-575
     const j = (await ist('GET', `/api/onay/${await beyanLinki(d.kimlik)}`)).json();
     expect(j.baslik).toBe('Mülkiyet ve Takyidat Beyanı'); expect(j.dugme).toBe('Beyanımı onaylıyorum'); expect(j.durum).toBe('Bekliyor');
     expect((await ist('GET', '/api/onay/gecersizbelirtecgecersizbelirtec')).statusCode).toBe(404);

@@ -46,7 +46,15 @@ export class Depo {
     return anahtar;
   }
   bagla(anahtar: string): Readable {
-    if (!anahtar.startsWith('kritik/')) return createReadStream(join(this.kok, anahtar));
+    if (!anahtar.startsWith('kritik/')) {
+      const yol = join(this.kok, anahtar);
+      // YG-1270: yerelde olmayan içerik nesne depolamadan okunur (aynı anahtar).
+      if (!existsSync(yol)) return Readable.from((async function* () {
+        const e = (await import('./ayarlar.js')).ortamOku(); const nd = (await import('./nesne_depo.js')).nesneDeposu(e);
+        const b = nd && e.NESNE_DEPO_KOVA ? await nd.al(e.NESNE_DEPO_KOVA, anahtar) : null; if (!b) throw new Error('Belge içeriği bulunamadı'); yield b;
+      })());
+      return createReadStream(yol);
+    }
     if (!KRITIK_ANAHTAR) throw new Error('Kritik belge anahtarı tanımsız');
     const v = readFileSync(join(this.kok, anahtar)); const d = createDecipheriv('aes-256-gcm', KRITIK_ANAHTAR, v.subarray(0, 12)); d.setAuthTag(v.subarray(12, 28));
     return Readable.from((function* () { yield Buffer.concat([d.update(v.subarray(28)), d.final()]); })());

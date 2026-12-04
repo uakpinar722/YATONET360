@@ -1,0 +1,1 @@
+SELECT count(*) = 5 AS tamam, 'WhatsApp şablonu Meta incelemesi' AS ad FROM information_schema.columns WHERE table_name = 'whatsapp_sablonu' AND column_name IN ('govde', 'meta_inceleme', 'meta_kimligi', 'meta_red_nedeni', 'meta_gonderim_zamani');

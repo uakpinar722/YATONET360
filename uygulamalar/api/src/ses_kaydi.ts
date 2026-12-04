@@ -41,6 +41,12 @@ export async function sesKayitlariniImhaEt(db: Db, dosya: string, imhaMetni: str
   return (await db.query(`UPDATE gorusme_ses_kaydi SET gorusme_ozeti = CASE WHEN gorusme_ozeti IS NULL THEN NULL ELSE $2 END, erisim_logu = '[]'::jsonb WHERE dosya_ref = $1 RETURNING kayit_dosyasi_ref`, [dosya, imhaMetni])).rows.map((r) => r.kayit_dosyasi_ref as string).filter(Boolean);
 }
 
+/** YG-1509: santralden gelen görüşme kaydı dosyaya Görüşme Ses Kaydı olarak eklenir (santral modülü çağırır). */
+export async function sesKaydiEkle(db: Db, g: { dosya: string; belge: string; yon: 'Gelen' | 'Giden'; karsiTarafRolu: string; zaman: Date; anons: boolean; durduruldu: boolean; durdurmaZamani: Date | null; durduran: string | null; olusturan: string }): Promise<string> {
+  return (await db.query(`INSERT INTO gorusme_ses_kaydi (dosya_ref, kayit_dosyasi_ref, yon, karsi_taraf_rolu, gorusme_zamani, anons_yapildi, itiraz_edildi, kayit_durduruldu, kayit_durdurma_zamani, durduran_ref, olusturan) VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10) RETURNING kimlik`,
+    [g.dosya, g.belge, g.yon, g.karsiTarafRolu, g.zaman, g.anons, g.durduruldu, g.durdurmaZamani, g.durduran, g.olusturan])).rows[0].kimlik as string;
+}
+
 export function sesKaydiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

@@ -70,23 +70,29 @@ export function SesKayitlari({ id }: { id: string }) {
 
 type Sablon = { kimlik: string; bld_kodu: string; dil: string; meta_adi: string; parametreler: string[]; durum: string; gerekce: string; oneren: string; onay_zamani: string | null };
 /** YG-1330, YG-1662: WhatsApp onaylı şablon kütüphanesi; Bilgi İşlem Müdürü önerir ("Onaya Gönder"), Bilgi Teknolojileri ve Firma Yönetimi Direktörü onaylar. */
+type Aday = { kod: string; dil: string; baslik: string; govde: string; parametreler: string[]; uygun: boolean; engel: string[]; sablon: string | null };
+/**
+ * YG-1662, YG-571: WhatsApp şablonları onaylı BLD metninden üretilir; Bilgi İşlem Müdürü önerir, Direktör onaylar, sistem Meta'ya gönderir ve
+ * Meta inceleme sonucunu izler. Kod, tutar, teknik bulgu veya kişisel veri taşıyan metin WhatsApp'a uygun değildir.
+ */
 export function WhatsappSablonlari() {
-  const [v, setV] = useState<{ oneriYetkisi: boolean; sablonlar: Sablon[] } | null>(null); const [f, setF] = useState({ bldKodu: '', dil: 'tr', metaAdi: '', parametreler: '', gerekce: '' }); const [m, setM] = useState('');
-  const yk = () => void istek<NonNullable<typeof v>>('/whatsapp-sablonlari').then(setV).catch(() => setV(null));
+  const [v, setV] = useState<{ oneriYetkisi: boolean; sablonlar: (Sablon & { meta_inceleme?: string | null; meta_red_nedeni?: string | null })[] } | null>(null);
+  const [a, setA] = useState<Aday[]>([]); const [m, setM] = useState(''); const [sadeceEksik, setSadeceEksik] = useState(true);
+  const yk = () => { void istek<NonNullable<typeof v>>('/whatsapp-sablonlari').then(setV).catch(() => setV(null)); void istek<Aday[]>('/whatsapp-sablonu-adaylari').then(setA).catch(() => setA([])); };
   useEffect(yk, []);
   if (!v) return null;
-  const gonder = () => void istek('/whatsapp-sablonu', { ...f, parametreler: f.parametreler.split(',').map((x) => x.trim()).filter(Boolean) }).then(() => { setM('Şablon önerisi onaya gönderildi.'); setF({ bldKodu: '', dil: 'tr', metaAdi: '', parametreler: '', gerekce: '' }); yk(); }).catch((e) => setM(e.message));
+  const oner = (x: { kod: string; dil: string }) => void istek('/whatsapp-sablonu', { bldKodu: x.kod, dil: x.dil, gerekce: 'Onaylı bildirim metninden WhatsApp şablonu' }).then(() => { setM(`${x.kod} (${x.dil}) onaya gönderildi.`); yk(); }).catch((e) => setM(e.message));
+  const liste = a.filter((x) => !sadeceEksik || !x.sablon);
   return (
     <details><summary>WhatsApp Onaylı Şablonları · {v.sablonlar.filter((x) => x.durum === 'Onaylandı').length}</summary>
       {m && <div className="not" role="status">{m}</div>}
-      <div className="ozet">{v.sablonlar.length === 0 ? <>Şablon bulunmamaktadır.<div className="ilk-adim">İlk adım: Meta'da onaylanan şablonu BLD koduyla eşleyip onaya gönderiniz (GENEL şablonu oturum penceresi dışındaki tüm iletiler içindir).</div></> : v.sablonlar.map((x) => <div key={x.kimlik}>{x.bld_kodu} · {x.dil} · {x.meta_adi}{x.parametreler.length ? ` (${x.parametreler.join(', ')})` : ''} · {x.durum} · {x.oneren}</div>)}</div>
+      <div className="ozet">{v.sablonlar.length === 0 ? <>Şablon bulunmamaktadır.<div className="ilk-adim">İlk adım: Aşağıdaki onaylı metinlerden WhatsApp şablonu önerip onaya gönderiniz; GENEL şablonu oturum penceresi dışındaki diğer iletiler içindir.</div></> : v.sablonlar.map((x) => <div key={x.kimlik}>{x.bld_kodu} ({x.dil}) · {x.meta_adi} · {x.durum}{x.meta_inceleme ? ` · ${x.meta_inceleme}` : ''}{x.meta_red_nedeni ? ` · ${x.meta_red_nedeni}` : ''}</div>)}</div>
       {v.oneriYetkisi && <>
-        <label htmlFor="ws-b">BLD Kodu (veya GENEL)</label><input id="ws-b" value={f.bldKodu} onChange={(e) => setF({ ...f, bldKodu: e.target.value })} />
-        <label htmlFor="ws-d">Dil</label><select id="ws-d" value={f.dil} onChange={(e) => setF({ ...f, dil: e.target.value })}><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>
-        <label htmlFor="ws-m">Meta Şablon Adı</label><input id="ws-m" value={f.metaAdi} onChange={(e) => setF({ ...f, metaAdi: e.target.value })} />
-        <label htmlFor="ws-p">Parametreler (virgülle, sırayla)</label><input id="ws-p" value={f.parametreler} onChange={(e) => setF({ ...f, parametreler: e.target.value })} />
-        <label htmlFor="ws-g">Gerekçe</label><input id="ws-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-        <button type="button" className="btn2" disabled={!f.bldKodu.trim() || !f.metaAdi.trim() || !f.gerekce.trim()} onClick={gonder}>Onaya Gönder</button>
+        <div className="bolum">Onaylı Metinlerden Şablon Önerisi</div>
+        <label className="kutu"><input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /><span>Yalnız şablonu olmayanlar</span></label>
+        <button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'tr' })}>GENEL (tr) Öner</button><button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'en' })}>GENEL (en) Öner</button>
+        {liste.map((x) => <div key={`${x.kod}-${x.dil}`} className="soru"><span><b>{x.kod} ({x.dil})</b> · {x.baslik}{x.sablon ? ` · ${x.sablon}` : ''}<br /><small>{x.govde}</small>{!x.uygun && <div className="uyari">WhatsApp'a uygun değil: {x.engel.join(', ')}</div>}</span>
+          {x.uygun && !x.sablon && <button type="button" className="btn2 kucuk" onClick={() => oner(x)}>Onaya Gönder</button>}</div>)}
       </>}
     </details>
   );

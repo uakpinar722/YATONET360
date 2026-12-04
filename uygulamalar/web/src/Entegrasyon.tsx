@@ -34,3 +34,18 @@ export function EntegrasyonKarantina() {
         <label htmlFor={`ek-g-${x.kimlik}`}>Gerekçe</label><input id={`ek-g-${x.kimlik}`} value={al(x.kimlik).gerekce} onChange={(e) => setG({ ...g, [x.kimlik]: { ...al(x.kimlik), gerekce: e.target.value } })} />
         <button className="btn2 kucuk" disabled={!al(x.kimlik).karar || !al(x.kimlik).gerekce.trim()} onClick={() => void istek(`/entegrasyon/kayit/${x.kimlik}/uzlastir`, al(x.kimlik)).then(() => { setM('Kayıt uzlaştırıldı.'); return yk(); }).catch((e) => setM(e.message))}>Uzlaştırmayı Kaydet</button></div></div>)}</details>;
 }
+
+type Denetim = { alanAdi: string; gonderen: string; gondericiAdi: string; spf: { var: boolean; kayit: string | null; saglayici: boolean | null }; dkim: { secici: string | null; var: boolean }; dmarc: { var: boolean; politika: string | null }; tamam: boolean };
+/** Sağlayıcı bağlantıları (kod hazır; hesap bilgisi ortam dosyasına girilince çalışır) ve gönderim alan adı SPF/DKIM/DMARC denetimi (YG-1327). */
+export function SaglayiciBaglantilari() {
+  const [v, setV] = useState<{ saglayicilar: { ad: string; gerekce: string; anahtarlar: string[]; tanimli: boolean }[]; epostaAlanAdi: Denetim | null } | null>(null);
+  useEffect(() => { void istek<NonNullable<typeof v>>('/entegrasyon/saglayicilar').then(setV).catch(() => setV(null)); }, []);
+  if (!v) return null;
+  const d = v.epostaAlanAdi; const isaret = (x: boolean) => (x ? '✓' : '✗');
+  return <details><summary>Sağlayıcı Bağlantıları · Tanımsız {v.saglayicilar.filter((x) => !x.tanimli).length}</summary>
+    {v.saglayicilar.map((x) => <div key={x.ad} className={x.tanimli ? 'not' : 'uyari'}>{isaret(x.tanimli)} <b>{x.ad}</b> · {x.gerekce}{!x.tanimli && <> · Ortam dosyasına girilecek: {x.anahtarlar.join(', ')}</>}</div>)}
+    <div className="bolum">Gönderim Alan Adı</div>
+    {!d ? <div className="not">Alan adı tanımlı değil.<div className="ilk-adim">İlk adım: Kurumsal e-posta sağlayıcı hesabı açılınca EPOSTA_ALAN_ADI ve DKIM seçicisini ortam dosyasına giriniz.</div></div> : <div className={d.tamam ? 'not' : 'uyari'}>
+      {d.gondericiAdi} &lt;{d.gonderen}&gt;<br />{isaret(d.spf.var)} SPF{d.spf.saglayici === false ? ' (sağlayıcı içermiyor)' : ''} · {isaret(d.dkim.var)} DKIM{d.dkim.secici ? ` (${d.dkim.secici})` : ' (seçici tanımsız)'} · {isaret(Boolean(d.dmarc.politika && d.dmarc.politika !== 'none'))} DMARC{d.dmarc.politika ? ` (p=${d.dmarc.politika})` : ''}</div>}
+  </details>;
+}

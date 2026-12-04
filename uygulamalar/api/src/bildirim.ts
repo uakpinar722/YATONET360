@@ -147,6 +147,18 @@ export async function whatsappBelgeKuyrugaAl(db: Db, g: { olay: string; telefon:
 }
 
 /** YG-513: Meta durum raporu; teslim edildi ve okundu zamanları yazılır, başarısız teslim kanal doğrulama görevine dönüşür. */
+/** NetGSM SMS teslim raporu: iş kimliği ve numarayla gönderim kaydına yazılır (status 1 iletildi, 2 iletilmedi). */
+export async function smsRaporIsle(db: Db, satirlar: { jobid?: string; number?: string; status?: number; deliveredDate?: string; errorCode?: number }[]): Promise<number> {
+  let n = 0;
+  for (const s of satirlar) {
+    if (!s.jobid) continue;
+    const z = s.deliveredDate ? new Date(`${s.deliveredDate.replace(' ', 'T')}+03:00`) : new Date();
+    if (s.status === 1) n += (await db.query(`UPDATE gonderim SET durum = 'Teslim Edildi', teslim_zamani = coalesce(teslim_zamani, $2) WHERE saglayici_kimligi = $1 AND kanal = 'SMS' AND durum = 'Gönderildi' AND right(regexp_replace(hedef, '\D', '', 'g'), 10) = right($3, 10)`, [s.jobid, isNaN(z.getTime()) ? new Date() : z, String(s.number ?? '')])).rowCount ?? 0;
+    else if (s.status === 2) n += (await db.query(`UPDATE gonderim SET durum = 'Başarısız', teslim_hatasi = $2 WHERE saglayici_kimligi = $1 AND kanal = 'SMS' AND durum = 'Gönderildi' AND right(regexp_replace(hedef, '\D', '', 'g'), 10) = right($3, 10)`, [s.jobid, `NetGSM hata ${s.errorCode ?? ''}`.trim(), String(s.number ?? '')])).rowCount ?? 0;
+  }
+  return n;
+}
+
 export async function whatsappDurumIsle(db: Db, durumlar: { kimlik: string; durum: string; zaman: Date; hata?: string | null }[]): Promise<number> {
   let n = 0;
   for (const d of durumlar) {
@@ -207,7 +219,7 @@ export async function smsKesintisiBildir(db: Db): Promise<void> {
 
 /** V-258: giriş kodu SMS'le gider; SMS hata verirse kayıtlı e-postaya gider. İkisi de yoksa null. */
 export async function girisKoduGonder(b: Pick<Baglam, 'db' | 'sms' | 'eposta'>, telefon: string, eposta: string | null | undefined, metin: string): Promise<'SMS' | 'E-posta' | null> {
-  try { await b.sms.gonder(telefon, metin); return 'SMS'; } catch {
+  try { await b.sms.gonder(telefon, metin, 'Doğrulama Kodu'); return 'SMS'; } catch {
     await smsKesintisiBildir(b.db);
     if (!eposta) return null;
     await b.eposta.gonder(eposta, metin); return 'E-posta';
@@ -234,7 +246,8 @@ export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Pro
           await b.eposta.gonder(g.hedef, g.metin, ek, g.konu);
         }
         else if (g.kanal === 'SMS') { // YG-1446
-          await b.sms.gonder(g.hedef, smsMetni(g.metin));
+          const isk = await b.sms.gonder(g.hedef, smsMetni(g.metin));
+          if (typeof isk === 'string' && isk) await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, isk]); // NetGSM teslim raporu bu kimliğe yazılır
           if (g.metin.length > 300 && g.kullanici_ref && !(await c.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1 AND kanal = 'E-posta'`, [g.olay_anahtari])).rowCount) {
             const ep = (await c.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.e_posta as string | undefined;
             if (ep) await kuyruk(c, g.olay_anahtari, g.kullanici_ref, 'E-posta', ep, g.konu, g.metin, g.oncelik, simdi);

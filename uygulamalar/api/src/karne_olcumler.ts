@@ -473,7 +473,7 @@ const firmaFaaliyet: Sorgu = { kapsam: 'Hedef tarihi dönemde olan ve sorumlu fi
   count(*) FILTER (WHERE f.tamamlanma_tarihi IS NOT NULL AND f.tamamlanma_tarihi <= f.hedef_tarih) pay
   FROM duzeltici_faaliyet f JOIN kok_neden_analizi a ON a.kimlik = f.kok_neden_ref JOIN uygunsuzluk u ON u.kimlik = a.uygunsuzluk_ref
   WHERE ${GENEL} AND u.sorumlu_firma_ref IS NOT NULL AND to_char(f.hedef_tarih, 'YYYY-MM') = $2 AND (f.tamamlanma_tarihi IS NOT NULL OR f.hedef_tarih < current_date)` };
-const ramakKala: Sorgu = { kapsam: 'Dönemde kaydedilen ramak kala bildirimleri; faaliyet bildirim kaydında zorunlu alan olduğundan kayıt anında atanmış sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE length(trim(r.faaliyet)) > 0) pay FROM ramak_kala r WHERE ${GENEL} AND ${ay('r.zaman')}` };
+const ramakKala: Sorgu = { kapsam: 'Dönemde kaydedilen ramak kala bildirimleri; İSG Sorumlusunun bildirimden itibaren 120 saat içinde önlem faaliyetini (sorumlu ve hedef tarihle) ataması aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE r.onlem_atama_zamani IS NOT NULL AND r.onlem_atama_zamani <= r.zaman + interval '120 hours') pay FROM ramak_kala r WHERE ${GENEL} AND ${ay('r.zaman')} AND (r.onlem_atama_zamani IS NOT NULL OR r.zaman + interval '120 hours' < now())` };
 const ilkIsGunu = (g: string) => `is_gunu_ekle(${g} - 1, 1)`;
 const tahsilatBasamagi: Sorgu = { kapsam: 'Dönemde açılan alacak takip basamakları (vade +1, 15, 30, 60 gün); basamağın Alacak Takibi görevinin aynı iş günü (tatilde izleyen ilk iş günü) kapanması aranıyor.', sql: `SELECT count(*) payda,
   count(*) FILTER (WHERE x.kapanis IS NOT NULL AND x.kapanis <= ${ilkIsGunu('x.gun')}) pay

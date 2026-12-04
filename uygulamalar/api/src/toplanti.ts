@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
@@ -99,6 +100,15 @@ export async function toplantiHatirlat(db: Pool, simdi = new Date()): Promise<nu
   return n;
 }
 
+/**
+ * YG-588: görüntülü toplantı bağlantısı her toplantıya kendiliğinden üretilir. TOPLANTI_ADRESI kurumun görüntülü görüşme sunucusunun oda kökü
+ * (ör. kurum sunucusundaki toplantı adresi); oda adı tahmin edilemez rastgele belirteçtir. Tanımlı değilse bağlantı elle girilir.
+ */
+export function gorusmeBaglantisiUret(e: Record<string, string | undefined>): string | null {
+  const kok = e.TOPLANTI_ADRESI?.trim().replace(/\/$/, ''); if (!kok || !/^https:\/\//.test(kok)) return null;
+  return `${kok}/LGM-${randomBytes(12).toString('base64url')}`;
+}
+
 export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const lgmDegil = (grup: string, y: FastifyReply) => (grup === 'LGM İç Rolü' ? null : y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' }));
@@ -179,13 +189,14 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     const otomatik = await gundemUret(b.db, c.kod);
     const gundem = [g.gundem?.trim(), otomatik].filter(Boolean).join('\n') || null;
     const oncelik = g.kritik ? 'Kritik' : 'Normal';
+    const baglanti = g.baglanti?.trim() || gorusmeBaglantisiUret(process.env); // YG-588
     const d = await b.db.connect();
     try {
       await d.query('BEGIN');
-      const id = (await d.query(`INSERT INTO toplanti (tpl_kod, konu, gundem, baslangic, sure_dk, oncelik, duzenleyen_ref, baskan_ref, gorusme_baglantisi, dosya_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [c.kod, g.konu.trim(), gundem, bas, dk, oncelik, o.kullanici, baskan, g.baglanti?.trim() || null, g.dosya ?? null])).rows[0].kimlik as string;
+      const id = (await d.query(`INSERT INTO toplanti (tpl_kod, konu, gundem, baslangic, sure_dk, oncelik, duzenleyen_ref, baskan_ref, gorusme_baglantisi, dosya_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [c.kod, g.konu.trim(), gundem, bas, dk, oncelik, o.kullanici, baskan, baglanti, g.dosya ?? null])).rows[0].kimlik as string;
       for (const [k, t] of liste) await d.query(`INSERT INTO toplanti_katilimci (toplanti_ref, kullanici_ref, katilim) VALUES ($1,$2,$3)`, [id, k, t]);
       // YG-582: davette kişinin katılım durumu (Zorunlu, İsteğe Bağlı, Yalnız Bilgi) yazılır.
-      for (const kt of new Set([...liste].filter(([k]) => k !== o.kullanici).map(([, t]) => t))) await bildir(d, { olay: `tpl-davet:${id}`, kullanicilar: [...liste].filter(([k, t]) => k !== o.kullanici && t === kt).map(([k]) => k), baslik: `Toplantı Daveti: ${g.konu.trim()}`, ozet: `${c.kod} ${c.ad} · ${saatYaz(bas)} · Katılımınız: ${kt}`, oncelik, acil: true, eposta: true, sms: Boolean(g.kritik) });
+      for (const kt of new Set([...liste].filter(([k]) => k !== o.kullanici).map(([, t]) => t))) await bildir(d, { olay: `tpl-davet:${id}`, kullanicilar: [...liste].filter(([k, t]) => k !== o.kullanici && t === kt).map(([k]) => k), baslik: `Toplantı Daveti: ${g.konu.trim()}`, ozet: `${c.kod} ${c.ad} · ${saatYaz(bas)} · Katılımınız: ${kt}${baglanti ? ` · Görüntülü görüşme: ${baglanti}` : ''}`, oncelik, acil: true, eposta: true, sms: Boolean(g.kritik) });
       await izYaz(d, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplantı Planlandı', nesneTuru: 'toplanti', nesneKimligi: id, yeni: { kod: c.kod }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await d.query('COMMIT');
       return { kimlik: id, cakisanlar: cakisma };

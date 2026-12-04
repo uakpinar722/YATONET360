@@ -22,8 +22,64 @@ const numara = (t: string) => t.replace(/\D/g, '').replace(/^00/, '');
 
 /** Gönderimin şablonu: aynı BLD kodu ve dilde onaylı şablon, yoksa GENEL; parametreler metinden doldurulamıyorsa GENEL tek parametreyle metnin tamamını taşır. */
 export async function sablonSec(db: Db, konu: string, dil: 'tr' | 'en'): Promise<{ meta_adi: string; parametreler: string[]; genel: boolean } | null> {
-  const r = (await db.query(`SELECT meta_adi, parametreler, bld_kodu FROM whatsapp_sablonu WHERE durum = 'Onaylandı' AND dil = $2 AND bld_kodu IN ($1, 'GENEL') ORDER BY (bld_kodu = 'GENEL')`, [konu, dil])).rows[0];
+  const r = (await db.query(`SELECT meta_adi, parametreler, bld_kodu FROM whatsapp_sablonu WHERE durum = 'Onaylandı' AND dil = $2 AND bld_kodu IN ($1, 'GENEL')
+    AND coalesce(meta_inceleme, 'Meta Onayladı') IN ('Meta Onayladı', 'Gönderilmedi') ORDER BY (bld_kodu = 'GENEL')`, [konu, dil])).rows[0];
   return r ? { meta_adi: r.meta_adi, parametreler: r.parametreler, genel: r.bld_kodu === 'GENEL' } : null;
+}
+
+/**
+ * YG-571: Meta şablon gövdesi onaylı BLD metninden üretilir; [Alan] yer tutucuları sırayla {{1}}, {{2}}… olur.
+ * Gönderimde değerler, işlenmiş metnin onaylı metinle ters eşleştirilmesinden çıkarılır (metin değişmeden şablona taşınır).
+ */
+export function metaGovdesi(metin: string): { govde: string; parametreler: string[] } {
+  const parametreler: string[] = [];
+  const govde = metin.replace(/\[([^\]]{1,60})\]/g, (_, a: string) => { parametreler.push(a.trim()); return `{{${parametreler.length}}}`; });
+  return { govde, parametreler };
+}
+export function parametreCikar(onayli: string, islenmis: string): string[] | null {
+  const kalip = onayli.split(/\[[^\]]{1,60}\]/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const m = new RegExp(`^${kalip.join('([\\s\\S]*?)')}$`).exec(islenmis.trim());
+  return m ? m.slice(1).map((x) => x.trim()) : null;
+}
+
+/**
+ * YG-571: WhatsApp iletisi doğrulama kodu, fiyat, teknik bulgu ve kişisel veri taşımaz. Değişken değerinden tutar, 6 haneli kod, e-posta,
+ * T.C. kimlik no, IBAN ve telefon ayıklanır; teknik bulgu içeren değer (bulgu, hasar tespiti, arıza, ölçüm) "ayrıntılar YATONET 360'ta" ile değiştirilir.
+ */
+export const WA_YASAK_PARAMETRE = /(tutar|fiyat|bedel|ücret|kod|şifre|parola|bulgu|tespit|arıza|ölçüm|teşhis|kimlik|iban|adres|doğum|sağlık)/i;
+export function whatsappDegeri(v: string, dil: 'tr' | 'en'): string {
+  if (/\b(bulgu|tespit edil|arıza|ölçüm|korozyon|çatlak|finding|defect|corrosion|crack)/i.test(v)) return dil === 'tr' ? "ayrıntılar YATONET 360'ta" : 'details on YATONET 360';
+  return v.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '').replace(/\bTR\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/gi, '').replace(/(?<!\d)\d{11}(?!\d)/g, '').replace(/(?:\+?90|0)?\s?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}/g, '')
+    .replace(/\d[\d.]*(,\d+)?\s*(EUR|TL|€|₺)/gi, '').replace(/(EUR|TL|€|₺)\s*\d[\d.,]*/gi, '').replace(/(?<![\w-])\d{6}(?![\w-])/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
+ * YG-571: iç onaylı şablon Meta'ya gönderilir ve inceleme sonucu izlenir (WhatsApp Business hesap kimliği WHATSAPP_ISLETME_HESABI_KIMLIGI).
+ * Kategori UTILITY (işlem bildirimi; pazarlama değildir). Meta reddederse gerekçe kaydedilir ve Bilgi İşlem Müdürüne bildirilir.
+ */
+export async function metaSablonIsle(db: Pool, e: Record<string, string | undefined>, getir: typeof fetch = fetch): Promise<{ gonderilen: number; sonuclanan: number }> {
+  const s = { gonderilen: 0, sonuclanan: 0 }; const waba = e.WHATSAPP_ISLETME_HESABI_KIMLIGI; const jeton = e.WHATSAPP_ERISIM_JETONU;
+  if (!waba || !jeton) return s;
+  const kok = `https://graph.facebook.com/${META_SURUM}/${waba}/message_templates`; const h = { authorization: `Bearer ${jeton}`, 'content-type': 'application/json' };
+  for (const r of (await db.query(`SELECT kimlik, meta_adi, dil, govde FROM whatsapp_sablonu WHERE durum = 'Onaylandı' AND meta_inceleme = 'Gönderilmedi' AND govde IS NOT NULL LIMIT 20`)).rows) {
+    const n = (r.govde.match(/\{\{\d+\}\}/g) ?? []).length;
+    const y = await getir(kok, { method: 'POST', headers: h, body: JSON.stringify({ name: r.meta_adi, language: r.dil, category: 'UTILITY', components: [{ type: 'BODY', text: r.govde, ...(n ? { example: { body_text: [Array.from({ length: n }, (_, i) => `ornek${i + 1}`)] } } : {}) }] }) });
+    const j = await y.json() as { id?: string; status?: string; error?: { message?: string } };
+    if (!y.ok || !j.id) { await db.query(`UPDATE whatsapp_sablonu SET meta_inceleme = 'Meta Reddetti', meta_red_nedeni = $2, meta_gonderim_zamani = now() WHERE kimlik = $1`, [r.kimlik, (j.error?.message ?? String(y.status)).slice(0, 500)]); s.sonuclanan++; continue; }
+    await db.query(`UPDATE whatsapp_sablonu SET meta_inceleme = $2, meta_kimligi = $3, meta_gonderim_zamani = now() WHERE kimlik = $1`, [r.kimlik, j.status === 'APPROVED' ? 'Meta Onayladı' : 'Meta İncelemesinde', j.id]); s.gonderilen++;
+  }
+  const bekleyen = (await db.query(`SELECT kimlik, meta_adi, dil FROM whatsapp_sablonu WHERE meta_inceleme = 'Meta İncelemesinde'`)).rows;
+  if (bekleyen.length) {
+    const y = await getir(`${kok}?fields=name,language,status,rejected_reason&limit=200`, { headers: h });
+    const l = ((await y.json()) as { data?: { name: string; language: string; status: string; rejected_reason?: string }[] }).data ?? [];
+    for (const r of bekleyen) {
+      const m = l.find((x) => x.name === r.meta_adi && x.language.startsWith(r.dil)); if (!m || !['APPROVED', 'REJECTED'].includes(m.status)) continue;
+      await db.query(`UPDATE whatsapp_sablonu SET meta_inceleme = $2, meta_red_nedeni = $3 WHERE kimlik = $1`, [r.kimlik, m.status === 'APPROVED' ? 'Meta Onayladı' : 'Meta Reddetti', m.status === 'REJECTED' ? (m.rejected_reason ?? 'Gerekçe bildirilmedi') : null]); s.sonuclanan++;
+      if (m.status === 'REJECTED') { const { bildir } = await import('./bildirim.js'); const { rolSahipleri } = await import('./makam.js'); const { rolId } = await import('./ihbar.js');
+        await bildir(db, { olay: `meta-red:${r.kimlik}`, kullanicilar: await rolSahipleri(db, await rolId(db, BIM)), baslik: `Meta WhatsApp şablonunu reddetti: ${r.meta_adi}`, ozet: m.rejected_reason ?? undefined }); }
+    }
+  }
+  return s;
 }
 
 export async function oturumPenceresiAcik(db: Db, telefon: string, simdi = new Date()): Promise<boolean> {
@@ -48,7 +104,10 @@ export function metaWhatsappGondericisi(e: Record<string, string | undefined>, g
       else {
         const dil = to.startsWith('90') ? 'tr' : 'en'; const s = await sablonSec(db, i.konu, dil);
         if (!s) throw new Error('Oturum penceresi kapalı ve onaylı WhatsApp şablonu yok');
-        const parametreler = s.genel ? [i.metin.slice(0, 1024)] : s.parametreler.map((p) => (i.metin.match(new RegExp(`${p}:\\s*([^\\n]+)`))?.[1] ?? '').slice(0, 1024));
+        const onayli = s.genel ? null : (await db.query(`SELECT metin FROM sablon_metni WHERE kod = $1 AND dil = $2 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [i.konu, dil])).rows[0]?.metin as string | undefined;
+        const cikan = onayli ? parametreCikar(onayli, i.metin) : null;
+        const parametreler = (s.genel || !cikan ? [whatsappDegeri(i.metin, dil)] : cikan.map((x) => whatsappDegeri(x, dil))).map((x) => x.slice(0, 1024) || '-');
+        if (!s.genel && !cikan) throw new Error('İleti onaylı metinle eşleşmedi; WhatsApp şablonuyla gönderilemez');
         id = (await api('messages', { messaging_product: 'whatsapp', to, type: 'template', template: { name: s.meta_adi, language: { code: dil === 'tr' ? 'tr' : 'en' }, components: [{ type: 'body', parameters: parametreler.map((text) => ({ type: 'text', text })) }] } })).messages?.[0]?.id;
       }
       // YG-1171: belge eki; kapıdan (gizlilik, hasar paylaşımı) kuyruğa alınırken geçmiştir.
@@ -86,7 +145,7 @@ export function whatsappSablonYollari(s: FastifyInstance, b: Baglam) {
   s.get('/whatsapp-sablonlari', oturumlu, async (i, y) => {
     const o = i.oturum!; const r = await roller(o.kullanici);
     if (o.grup !== 'LGM İç Rolü' || !r.some((x) => [BIM, BTFY].includes(x))) return yok(y);
-    return { oneriYetkisi: r.includes(BIM), sablonlar: (await b.db.query(`SELECT w.kimlik, w.bld_kodu, w.dil, w.meta_adi, w.parametreler, w.durum, w.gerekce, w.onay_zamani, w.olusturma_zamani, h.ad_soyad oneren FROM whatsapp_sablonu w JOIN kullanici_hesabi h ON h.kimlik = w.oneren_ref ORDER BY w.bld_kodu, w.dil, w.olusturma_zamani DESC`)).rows };
+    return { oneriYetkisi: r.includes(BIM), sablonlar: (await b.db.query(`SELECT w.kimlik, w.bld_kodu, w.dil, w.meta_adi, w.parametreler, w.durum, w.gerekce, w.onay_zamani, w.olusturma_zamani, w.meta_inceleme, w.meta_red_nedeni, h.ad_soyad oneren FROM whatsapp_sablonu w JOIN kullanici_hesabi h ON h.kimlik = w.oneren_ref ORDER BY w.bld_kodu, w.dil, w.olusturma_zamani DESC`)).rows };
   });
 
   // YG-1662: Bilgi İşlem Müdürü "Onaya Gönder" ile önerir; Direktör onaylar.
@@ -95,11 +154,17 @@ export function whatsappSablonYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü' || !(await roller(o.kullanici)).includes(BIM)) return yok(y);
     const bld = g.bldKodu?.trim() ?? '';
     if (bld !== 'GENEL' && !(await b.db.query(`SELECT 1 FROM sablon_metni WHERE kod = $1 AND durum = 'Yürürlükte' LIMIT 1`, [bld])).rowCount) return y.code(400).send({ hata: 'Onaylı metin kütüphanesindeki bir BLD kodunu (veya GENEL) seçiniz.' });
+    if (!g.metaAdi && bld && ['tr', 'en'].includes(g.dil ?? '')) g.metaAdi = `lgm_${bld.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${g.dil}`;
     if (!['tr', 'en'].includes(g.dil ?? '') || !/^[a-z0-9_]{1,512}$/.test(g.metaAdi ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Dil, Meta şablon adı (küçük harf, rakam, alt çizgi) ve gerekçe zorunludur.' });
+    const kaynak = bld === 'GENEL' ? null : (await b.db.query(`SELECT metin FROM sablon_metni WHERE kod = $1 AND dil = $2 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [bld, g.dil])).rows[0]?.metin as string | undefined;
+    if (bld !== 'GENEL' && !kaynak) return y.code(400).send({ hata: 'Bu BLD kodunun seçilen dilde onaylı metni yoktur.' });
+    const mg = kaynak ? metaGovdesi(kaynak) : { govde: g.dil === 'tr' ? 'LİMİT GLOBAL MARINE: {{1}}' : 'LİMİT GLOBAL MARINE: {{1}}', parametreler: ['Metin'] };
+    g.parametreler = mg.parametreler;
+    if (mg.parametreler.some((x) => WA_YASAK_PARAMETRE.test(x))) return y.code(400).send({ hata: `Bu metin WhatsApp'a uygun değildir; değişkenlerden biri kod, tutar, teknik bulgu veya kişisel veri taşıyor: ${mg.parametreler.filter((x) => WA_YASAK_PARAMETRE.test(x)).join(', ')}` });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const id = (await c.query(`INSERT INTO whatsapp_sablonu (bld_kodu, dil, meta_adi, parametreler, gerekce, oneren_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [bld, g.dil, g.metaAdi, (g.parametreler ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 20), g.gerekce.trim(), o.kullanici])).rows[0].kimlik as string;
+      const id = (await c.query(`INSERT INTO whatsapp_sablonu (bld_kodu, dil, meta_adi, parametreler, gerekce, oneren_ref, govde, meta_inceleme) VALUES ($1,$2,$3,$4,$5,$6,$7,'Gönderilmedi') RETURNING kimlik`, [bld, g.dil, g.metaAdi, (g.parametreler ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 20), g.gerekce.trim(), o.kullanici, mg.govde])).rows[0].kimlik as string;
       const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js');
       const kart = await kartAc(c, { tur: TUR, baslik: `WhatsApp Şablonu · ${bld} (${g.dil}) · ${g.metaAdi}`, ozet: g.gerekce.trim().slice(0, 500), hazirlayan: o.kullanici, zincir: [await rolId(c, BTFY)], nesneTuru: 'whatsapp_sablonu', nesneKimligi: id });
       await c.query(`UPDATE whatsapp_sablonu SET is_karti_ref = $2 WHERE kimlik = $1`, [id, kart]);
@@ -107,6 +172,13 @@ export function whatsappSablonYollari(s: FastifyInstance, b: Baglam) {
       await c.query('COMMIT');
       return { kimlik: id, durum: 'Onay Bekliyor' };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  });
+
+  s.get('/whatsapp-sablonu-adaylari', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await roller(o.kullanici)).some((x) => [BIM, BTFY].includes(x))) return yok(y);
+    const l = (await b.db.query(`SELECT DISTINCT ON (m.kod, m.dil) m.kod, m.dil, m.baslik, m.metin, (SELECT w.durum || coalesce(' · ' || w.meta_inceleme, '') FROM whatsapp_sablonu w WHERE w.bld_kodu = m.kod AND w.dil = m.dil AND w.durum IN ('Onay Bekliyor', 'Onaylandı') ORDER BY w.olusturma_zamani DESC LIMIT 1) sablon
+      FROM sablon_metni m WHERE m.kod LIKE 'BLD-%' AND m.durum = 'Yürürlükte' AND m.dil IN ('tr', 'en') ORDER BY m.kod, m.dil, m.surum DESC`)).rows as { kod: string; dil: string; baslik: string; metin: string; sablon: string | null }[];
+    return l.map((x) => { const mg = metaGovdesi(x.metin); const yasak = mg.parametreler.filter((p) => WA_YASAK_PARAMETRE.test(p)); return { kod: x.kod, dil: x.dil, baslik: x.baslik, govde: mg.govde, parametreler: mg.parametreler, uygun: !yasak.length, engel: yasak, sablon: x.sablon }; });
   });
 
   s.get('/whatsapp-sablonu/:id', oturumlu, async (i, y) => {

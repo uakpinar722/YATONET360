@@ -18,7 +18,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { olayKaydiKayitEkle } from './guvenlik_arayuz.js';
 
-export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number }
+export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number; nesneDepo?: import('./nesne_depo.js').NesneDepo | null }
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
 const SY = 'Sistem Yöneticisi'; const BIM = 'Bilgi İşlem Müdürü';
 
@@ -86,6 +86,9 @@ export async function yedekAl(db: Pool, tur: 'Dört Saatlik' | 'Gece Tam', a: Ye
     }
     let ikinci = false;
     if (a.ikinciKlasor && tur === 'Gece Tam') { mkdirSync(a.ikinciKlasor, { recursive: true }); copyFileSync(yol, join(a.ikinciKlasor, ad)); ikinci = true; }
+    // YG-1274: gece yedeğinin şifreli kopyası Türkiye'de farklı konumdaki nesne kilitli (silinemez, COMPLIANCE) kovaya; kilit süresi YEDEK_KILIT_GUN.
+    const ne = (await import('./ayarlar.js')).ortamOku(); const nd = a.nesneDepo !== undefined ? a.nesneDepo : (await import('./nesne_depo.js')).nesneDeposu(ne);
+    if (tur === 'Gece Tam' && nd && ne.YEDEK_KOVA) { await nd.koy(ne.YEDEK_KOVA, `yatonet360/${ad}`, readFileSync(yol), new Date(simdi.getTime() + (Number(ne.YEDEK_KILIT_GUN) || 35) * 86_400_000)); ikinci = true; }
     const eksik = tur === 'Gece Tam' && !ikinci;
     await db.query(`UPDATE yedek_kaydi SET bitis = now(), dosya = $2, boyut = $3, ozet_sha256 = $4, tablo_sayisi = $5, satir_sayisi = $6, belge_sayisi = $7, ikinci_konum = $8, durum = $9, hata = $10 WHERE kimlik = $1`, [k, ad, paket.length, ozet, tablolar.length, satir, belge, ikinci, eksik ? 'Eksik Set' : 'Başarılı', eksik ? 'Gece yedeğinin ikinci konum kopyası alınamadı.' : null]);
     if (eksik && await birKez(db, 'yedek_ikinci', simdi.toISOString().slice(0, 10))) await kartAc(db, { tur: 'Başarısız Yedek İşi', kategori: 'islem', baslik: 'Eksik Yedek Seti · İkinci Konum', ozet: 'Gece yedeğinin farklı konumdaki kopyası alınamadı.', oncelik: 'Kritik', sonZaman: new Date(simdi.getTime() + 8 * 3_600_000), sahipRol: await rolId(db, SY), nesneTuru: 'Yedek', nesneKimligi: k });

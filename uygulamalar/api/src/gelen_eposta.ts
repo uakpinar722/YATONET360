@@ -146,7 +146,11 @@ export function sablonlaAyristir(metin: string, kurallar: { alan: string; desen:
 }
 async function ihbarTaslagiUret(c: PoolClient, eposta: string, gonderen: string, konu: string | null, metin: string | null): Promise<string | null> {
   const alan = gonderen.split('@')[1]?.toLowerCase() ?? '';
-  const kurallar = (await c.query(`SELECT alan, desen FROM eposta_sablon_kurali WHERE aktif AND ($1 = gonderen_alan_adi OR $1 LIKE '%.' || gonderen_alan_adi)`, [alan])).rows as { alan: string; desen: string }[];
+  // V-1297: alan adına özgü kural önce; yoksa alan adı bilinen bir sigorta şirketine aitse genel ("*") kurallar.
+  const sigorta = Boolean((await c.query(`SELECT 1 FROM sigorta_ek2_adres WHERE split_part(lower(eposta), '@', 2) = $1 UNION ALL SELECT 1 FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref WHERE split_part(lower(h.e_posta), '@', 2) = $1
+    UNION ALL SELECT 1 FROM dosya_tarafi WHERE taraf_rolu = 'Sigorta Şirketi' AND split_part(lower(eposta), '@', 2) = $1 LIMIT 1`, [alan])).rowCount);
+  const kurallar = (await c.query(`SELECT DISTINCT ON (alan) alan, desen FROM eposta_sablon_kurali WHERE aktif AND ($1 = gonderen_alan_adi OR $1 LIKE '%.' || gonderen_alan_adi OR (gonderen_alan_adi = '*' AND $2))
+    ORDER BY alan, (gonderen_alan_adi = '*')`, [alan, sigorta])).rows as { alan: string; desen: string }[];
   if (!kurallar.length) return null;
   const { alanlar, eksik } = sablonlaAyristir(`${konu ?? ''}\n${metin ?? ''}`, kurallar);
   if (!Object.keys(alanlar).length) return null;
@@ -338,7 +342,7 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { gonderenAlanAdi?: string; alan?: string; desen?: string; aktif?: boolean };
     if (o.grup !== 'LGM İç Rolü' || !(await opMuduru(o.kullanici))) return yok(y);
     const alan = g.gonderenAlanAdi?.trim().toLowerCase() ?? '';
-    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(alan) || !TASLAK_ALANLARI.includes(g.alan ?? '') || !g.desen?.trim() || g.desen.length > 300) return y.code(400).send({ hata: 'Gönderen alan adı, alan ve en çok 300 karakterlik desen zorunludur.' });
+    if ((alan !== '*' && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(alan)) || !TASLAK_ALANLARI.includes(g.alan ?? '') || !g.desen?.trim() || g.desen.length > 300) return y.code(400).send({ hata: 'Gönderen alan adı, alan ve en çok 300 karakterlik desen zorunludur.' });
     try { new RegExp(g.desen, 'iu'); } catch { return y.code(400).send({ hata: 'Desen geçerli bir düzenli ifade değildir.' }); }
     await b.db.query(`INSERT INTO eposta_sablon_kurali (gonderen_alan_adi, alan, desen, aktif, tanimlayan_ref) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (gonderen_alan_adi, alan) DO UPDATE SET desen = EXCLUDED.desen, aktif = EXCLUDED.aktif, tanimlayan_ref = EXCLUDED.tanimlayan_ref`, [alan, g.alan, g.desen, g.aktif !== false, o.kullanici]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'E-posta Şablon Kuralı', nesneTuru: 'eposta_sablon_kurali', nesneKimligi: `${alan}|${g.alan}`, yeni: { desen: g.desen }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

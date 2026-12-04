@@ -1,3 +1,4 @@
+import type { Pool } from 'pg';
 import type { FastifyInstance } from 'fastify';
 import { KURAL } from './ayarlar.js';
 import { rizaBicimi } from './adimlar.js';
@@ -130,4 +131,69 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: ver ? 'İzin Verildi' : 'İzin Geri Alındı', nesneKimligi: [sec.tur, sec.amac, sec.kanal].filter(Boolean).join(' · '), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
+}
+
+/**
+ * YG-1208, YG-1211, YG-1329: ticari elektronik ileti onayları ve geri almaları İYS'ye bildirilir (İYS hizmet sağlayıcı API'si).
+ * SMS ve WhatsApp MESAJ, E-posta EPOSTA, Telefon ARAMA türüne gider; geri alma RET olarak bildirilir. İYS'den gelen geri alma geri bildirilmez.
+ * Ortam: IYS_KULLANICI, IYS_PAROLA, IYS_KODU, IYS_MARKA_KODU, isteğe bağlı IYS_API_ADRESI (varsayılan https://api.iys.org.tr); eksikse çalışmaz.
+ */
+export const IYS_TURU: Record<string, string> = { SMS: 'MESAJ', WhatsApp: 'MESAJ', 'E-posta': 'EPOSTA', Telefon: 'ARAMA' };
+type IysGetir = (adres: string, s: { method: string; headers: Record<string, string>; body: string }) => Promise<{ status: number; text(): Promise<string> }>;
+const iysZaman = (z: Date) => new Date(z.getTime() + 3 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+export function iysTelefon(t: string | null): string | null {
+  const r = (t ?? '').replace(/\D/g, ''); const n = r.startsWith('90') ? r.slice(2) : r.startsWith('0') ? r.slice(1) : r;
+  return /^5\d{9}$/.test(n) ? `+90${n}` : null;
+}
+export async function iysBildirimIsle(db: Pool, e: Record<string, string | undefined>, getir: IysGetir = fetch as unknown as IysGetir): Promise<{ gonderilen: number; atlanan: number; hata: number }> {
+  const s = { gonderilen: 0, atlanan: 0, hata: 0 };
+  // NetGSM üzerinden (LGM'nin İYS yolu, CEO 04.12.2026): NETGSM_KULLANICI, NETGSM_SIFRE ve IYS_MARKA_KODU yeterlidir.
+  if (e.NETGSM_KULLANICI && e.NETGSM_SIFRE && e.IYS_MARKA_KODU) return iysNetgsmIsle(db, e, getir as never);
+  if (!e.IYS_KULLANICI || !e.IYS_PAROLA || !e.IYS_KODU || !e.IYS_MARKA_KODU) return s;
+  const kok = (e.IYS_API_ADRESI || 'https://api.iys.org.tr').replace(/\/$/, '');
+  const { rows } = await db.query(`SELECT r.kimlik, r.kanal, r.durum, r.onay_zamani, r.geri_alma_zamani, r.geri_alma_kanali, h.e_posta, h.cep_telefonu FROM acik_riza r JOIN kullanici_hesabi h ON h.kimlik = r.ilgili_kisi_ref
+    WHERE r.riza_turu = 'Ticari elektronik ileti onayı' AND r.imha_zamani IS NULL AND (r.iys_bildirim_zamani IS NULL OR (r.durum = 'Geri Alındı' AND r.geri_alma_zamani > r.iys_bildirim_zamani)) ORDER BY coalesce(r.geri_alma_zamani, r.onay_zamani) LIMIT 200`);
+  if (!rows.length) return s;
+  let jeton: string | null = null;
+  for (const r of rows) {
+    const tur = IYS_TURU[r.kanal as string]; const alici = tur === 'EPOSTA' ? (r.e_posta as string | null)?.trim().toLowerCase() || null : iysTelefon(r.cep_telefonu);
+    if (!tur || !alici || (r.durum === 'Geri Alındı' && r.geri_alma_kanali === 'İYS')) { await db.query(`UPDATE acik_riza SET iys_bildirim_zamani = now() WHERE kimlik = $1`, [r.kimlik]); s.atlanan++; continue; }
+    try {
+      if (!jeton) {
+        const t = await getir(`${kok}/oauth2/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: e.IYS_KULLANICI, password: e.IYS_PAROLA, grant_type: 'password' }) });
+        if (t.status !== 200) throw new Error(`İYS yetkilendirme ${t.status}`);
+        jeton = (JSON.parse(await t.text()) as { access_token: string }).access_token;
+      }
+      const ret = r.durum === 'Geri Alındı';
+      const y = await getir(`${kok}/sps/${encodeURIComponent(e.IYS_KODU)}/brands/${encodeURIComponent(e.IYS_MARKA_KODU)}/consents`, { method: 'POST', headers: { authorization: `Bearer ${jeton}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ consentDate: iysZaman(new Date(ret ? r.geri_alma_zamani : r.onay_zamani)), source: 'HS_WEB', recipient: alici, recipientType: 'BIREYSEL', status: ret ? 'RET' : 'ONAY', type: tur }) });
+      if (y.status < 200 || y.status >= 300) throw new Error(`İYS ${y.status}: ${(await y.text()).slice(0, 200)}`);
+      await db.query(`UPDATE acik_riza SET iys_bildirim_zamani = now() WHERE kimlik = $1`, [r.kimlik]); s.gonderilen++;
+    } catch { s.hata++; }
+  }
+  return s;
+}
+
+/** NetGSM İYS API'si (/iys/v1/consents; en çok 500 izin; path SMSAPI, source HS_WEB). İYS'nin reddettiği kayıt (erroritem) bildirilmemiş kalır. */
+async function iysNetgsmIsle(db: Pool, e: Record<string, string | undefined>, getir: import('./sms.js').Getirici): Promise<{ gonderilen: number; atlanan: number; hata: number }> {
+  const s = { gonderilen: 0, atlanan: 0, hata: 0 };
+  const { rows } = await db.query(`SELECT r.kimlik, r.kanal, r.durum, r.onay_zamani, r.geri_alma_zamani, r.geri_alma_kanali, h.e_posta, h.cep_telefonu FROM acik_riza r JOIN kullanici_hesabi h ON h.kimlik = r.ilgili_kisi_ref
+    WHERE r.riza_turu = 'Ticari elektronik ileti onayı' AND r.imha_zamani IS NULL AND (r.iys_bildirim_zamani IS NULL OR (r.durum = 'Geri Alındı' AND r.geri_alma_zamani > r.iys_bildirim_zamani)) ORDER BY coalesce(r.geri_alma_zamani, r.onay_zamani) LIMIT 500`);
+  const gidecek: { kimlik: string; izin: object }[] = [];
+  for (const r of rows) {
+    const tur = IYS_TURU[r.kanal as string]; const alici = tur === 'EPOSTA' ? (r.e_posta as string | null)?.trim().toLowerCase() || null : iysTelefon(r.cep_telefonu);
+    if (!tur || !alici || (r.durum === 'Geri Alındı' && r.geri_alma_kanali === 'İYS')) { await db.query(`UPDATE acik_riza SET iys_bildirim_zamani = now() WHERE kimlik = $1`, [r.kimlik]); s.atlanan++; continue; }
+    const ret = r.durum === 'Geri Alındı';
+    gidecek.push({ kimlik: r.kimlik, izin: { recipient: alici, recipientType: 'BIREYSEL', type: tur, source: 'HS_WEB', status: ret ? 'RET' : 'ONAY', consentDate: iysZaman(new Date(ret ? r.geri_alma_zamani : r.onay_zamani)) } });
+  }
+  if (!gidecek.length) return s;
+  try {
+    const { netgsmIstek } = await import('./sms.js'); const { randomUUID } = await import('node:crypto');
+    const y = await netgsmIstek(e, getir, '/iys/v1/consents', { brandCode: Number(e.IYS_MARKA_KODU), path: 'SMSAPI', refId: randomUUID(), permissions: gidecek.map((x) => x.izin) });
+    const j = y.json as { success?: boolean; data?: { erroritem?: { index: number }[] } };
+    if (y.status < 200 || y.status >= 300 || j.success === false) { s.hata += gidecek.length; return s; }
+    const red = new Set((j.data?.erroritem ?? []).map((x) => x.index));
+    for (const [i, x] of gidecek.entries()) { if (red.has(i)) { s.hata++; continue; } await db.query(`UPDATE acik_riza SET iys_bildirim_zamani = now() WHERE kimlik = $1`, [x.kimlik]); s.gonderilen++; }
+  } catch { s.hata += gidecek.length; }
+  return s;
 }

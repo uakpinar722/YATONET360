@@ -20,7 +20,7 @@ export function testAlicisiMi(adres: string | null | undefined): boolean {
 /** Sağlayıcıyı ortama göre sarar: üretimde ve deneme kutusunda olduğu gibi kalır; üretim dışında gerçek sağlayıcı yalnız test alıcısına gönderir. */
 export function smsKoru(g: SmsGonderici, kutu: SmsGonderici = new DenemeKutusu()): SmsGonderici {
   if (uretimOrtami() || !gercekSaglayiciMi(g)) return g;
-  return { gonder: (telefon: string, metin: string) => (testAlicisiMi(telefon) ? g.gonder(telefon, metin) : kutu.gonder(telefon, metin)) };
+  return { gonder: (telefon: string, metin: string, tur?: 'Doğrulama Kodu') => (testAlicisiMi(telefon) ? g.gonder(telefon, metin, tur) : kutu.gonder(telefon, metin, tur)) };
 }
 export function epostaKoru(g: EpostaGonderici, kutu: EpostaGonderici = denemeEpostaKutusu()): EpostaGonderici {
   if (uretimOrtami() || !gercekSaglayiciMi(g)) return g;

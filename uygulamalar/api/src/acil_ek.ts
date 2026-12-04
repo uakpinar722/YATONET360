@@ -90,7 +90,7 @@ async function donemIlan(c: Db, g: { bolge: string; olay: string; ilanEden: stri
   await donemBildir(c, d.kimlik, g.bolge, { olay: g.olay, tarih: gunAy(d.baslangic) }, 'bas', g.oneren, webAdresi);
   // YG-1542: web sitesi duyuru şeridi GMY onayıyla BT ve Firma Yönetimince yayımlanır.
   const serit = await metinGetir(c, 'BLD-98', 'tr', { 'Bölge': g.bolge, Region: g.bolge, telefon: (await destekHatti(c)) ?? '[telefon]', phone: (await destekHatti(c)) ?? '[phone]' }); // MTN-2, CEO 18.11.2026
-  await kartAc(c, { tur: 'Duyuru Şeridi', kategori: 'gorev', baslik: `Web Sitesi Duyuru Şeridi · ${g.bolge} Olağanüstü Olay Dönemi`, ozet: `Onaylı şerit metnini kontrol edip Bilgi Teknolojileri ve Firma Yönetimine yayımlatınız: ${serit}`.slice(0, 1000), oncelik: 'Kritik', sahipRol: await rolId(c, 'Genel Müdür Yardımcısı'), nesneTuru: 'Olağanüstü Dönem', nesneKimligi: d.kimlik });
+  await (await import('./serit.js')).seritTalebiAc(c, { tur: 'Olağanüstü Olay', metinTr: serit, baslangic: d.baslangic, talepEden: g.oneren, olaganustu: d.kimlik }); // YG-1542: GMY onayı ve yayın kaydı
   return d.kimlik as string;
 }
 async function donemBildir(c: Db, donem: string, bolge: string, a: { olay?: string; tarih?: string; bas?: string; bit?: string }, tur: 'bas' | 'son', sorumlu: string, _web: string) {
@@ -306,6 +306,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
       if (!d) throw Object.assign(new Error('Açık Olağanüstü Olay Dönemi bulunmamaktadır.'), { statusCode: 409 });
       await donemBildir(c, d.kimlik, d.bolge ?? '', { bas: gunAy(d.baslangic), bit: gunAy(d.bitis) }, 'son', o.kullanici, b.webAdresi);
       await kartAc(c, { tur: 'Duyuru Şeridi', kategori: 'gorev', baslik: `Web Sitesi Duyuru Şeridini Kaldır · ${d.bolge ?? ''}`, ozet: 'Olağanüstü Olay Dönemi sona erdi; şeridin kaldırılmasını Bilgi Teknolojileri ve Firma Yönetimine yaptırınız.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Genel Müdür Yardımcısı'), nesneTuru: 'Olağanüstü Dönem', nesneKimligi: d.kimlik }); // YG-1542
+      await (await import('./serit.js')).donemSeridiniKaldirt(c, d.kimlik);
       return { tamam: true };
     });
   });

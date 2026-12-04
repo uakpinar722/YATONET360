@@ -55,6 +55,25 @@ export async function tcmbKurIsle(db: Pool, getir: () => Promise<string> = async
   return n;
 }
 
+/**
+ * YG-1324: piyasa bilgi kuru ayrı servisten (PIYASA_KUR_ADRESI, isteğe bağlı PIYASA_KUR_ANAHTARI Authorization başlığı) alınır.
+ * PIYASA_KUR_ALANLARI yanıttaki TL karşılığı alanlarını noktalı yolla verir (varsayılan "EUR=EUR;USD=USD;GBP=GBP"). Yalnız bilgi amaçlıdır; 30 günden eski kayıt silinir.
+ */
+export function yolDegeri(v: unknown, yol: string): number | null {
+  const x = yol.split('.').reduce<unknown>((a, k) => (a && typeof a === 'object' ? (a as Record<string, unknown>)[k] : undefined), v);
+  const n = typeof x === 'string' ? Number(x.replace(',', '.')) : typeof x === 'number' ? x : NaN; return Number.isFinite(n) && n > 0 ? n : null;
+}
+export async function piyasaKurIsle(db: Pool, e: Record<string, string | undefined>, getir: (adres: string, s: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }> = fetch as never): Promise<number> {
+  if (!e.PIYASA_KUR_ADRESI) return 0;
+  let v: unknown;
+  try { const r = await getir(e.PIYASA_KUR_ADRESI, { headers: e.PIYASA_KUR_ANAHTARI ? { authorization: e.PIYASA_KUR_ANAHTARI } : {}, signal: AbortSignal.timeout(15_000) }); if (!r.ok) return 0; v = await r.json(); } catch { return 0; }
+  const alanlar = Object.fromEntries((e.PIYASA_KUR_ALANLARI || 'EUR=EUR;USD=USD;GBP=GBP').split(';').map((x) => x.split('=').map((y) => y.trim()) as [string, string]));
+  const kaynak = new URL(e.PIYASA_KUR_ADRESI).host; let n = 0;
+  for (const pb of PARA_BIRIMLERI) { const k = alanlar[pb] ? yolDegeri(v, alanlar[pb]) : null; if (k) n += (await db.query(`INSERT INTO piyasa_kuru (para_birimi, kur, kaynak) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [pb, k, kaynak])).rowCount ?? 0; }
+  await db.query(`DELETE FROM piyasa_kuru WHERE zaman < now() - interval '30 days'`);
+  return n;
+}
+
 export function dovizYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   // YG-1356: ana sayfa kur şeridi (bilgi amaçlı); son yayın tarihi ile.
@@ -63,6 +82,8 @@ export function dovizYollari(s: FastifyInstance, b: Baglam) {
     for (const pb of PARA_BIRIMLERI) { const k = await kurGetir(b.db, pb); if (k) l.push({ pb, ...k }); }
     return l;
   });
+  // YG-1324: piyasa bilgi kuru (son değer); hesaplarda kullanılmaz.
+  s.get('/piyasa-kurlari', oturumlu, async () => (await b.db.query(`SELECT DISTINCT ON (para_birimi) para_birimi pb, kur::float kur, zaman, kaynak FROM piyasa_kuru ORDER BY para_birimi, zaman DESC`)).rows);
   // TCMB yayınına erişilemediğinde Muhasebe ve Finans rolü günün satış kurunu elle girer; TCMB kaydı varsa değiştirilemez.
   s.post('/doviz-kuru', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; pb?: string; satis?: number };

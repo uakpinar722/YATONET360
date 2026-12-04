@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, createSign, sign, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { belgeBagiKaydet } from './belge.js';
@@ -235,4 +235,84 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     await bildir(b.db, { olay: `yetki-belgesi:${id}:${Date.now()}`, kullanicilar: [id], baslik: 'Yetki Belgeniz Kaydedildi', ozet: 'Yetkilerinizi Yetkilerim sayfasından görebilirsiniz.' });
     return { tamam: true };
   });
+}
+
+/**
+ * YG-508, YG-498: anlık bildirim. Android FCM HTTP v1 (hizmet hesabıyla OAuth), iOS APNs (belirteç tabanlı JWT, HTTP/2).
+ * Kilit ekranında yalnız KILIT_EKRANI_METNI görünür; bildirim içeriği uygulama açılınca oturumla okunur (veri: bildirim kimliği).
+ * Ortam: FCM_PROJE_KIMLIGI, FCM_HIZMET_HESABI, FCM_OZEL_ANAHTAR; APNS_ANAHTAR_KIMLIGI, APNS_TAKIM_KIMLIGI, APNS_OZEL_ANAHTAR, APNS_KONU, APNS_ORTAM (sandbox/production).
+ */
+export type AnlikSonuc = 'Gönderildi' | 'Geçersiz Belirteç';
+export interface AnlikGonderici { gonder(platform: string, belirtec: string, baslik: string, veri: Record<string, string>): Promise<AnlikSonuc> }
+export type Tasima = (adres: string, istek: { method: string; headers: Record<string, string>; body: string }) => Promise<{ status: number; metin: string }>;
+const b64u = (x: Buffer | string) => Buffer.from(x).toString('base64url');
+const pem = (x: string) => x.replace(/\\n/g, '\n');
+const varsayilanTasima: Tasima = async (adres, istek) => {
+  if (/^https:\/\/api\.(sandbox\.)?push\.apple\.com\//.test(adres)) {
+    const { connect } = await import('node:http2'); const u = new URL(adres);
+    return await new Promise((ok, red) => {
+      const c = connect(u.origin); c.on('error', red);
+      const r = c.request({ ':method': istek.method, ':path': u.pathname, ...istek.headers }); let st = 0; let m = '';
+      r.on('response', (h) => { st = Number(h[':status']); }); r.setEncoding('utf8'); r.on('data', (d) => { m += d; });
+      r.on('end', () => { c.close(); ok({ status: st, metin: m }); }); r.on('error', (x) => { c.close(); red(x); }); r.end(istek.body);
+    });
+  }
+  const r = await fetch(adres, { ...istek, signal: AbortSignal.timeout(15_000) }); return { status: r.status, metin: await r.text() };
+};
+export function anlikGondericisi(e: Record<string, string | undefined>, tasima: Tasima = varsayilanTasima): AnlikGonderici | null {
+  const fcm = Boolean(e.FCM_PROJE_KIMLIGI && e.FCM_HIZMET_HESABI && e.FCM_OZEL_ANAHTAR);
+  const apns = Boolean(e.APNS_ANAHTAR_KIMLIGI && e.APNS_TAKIM_KIMLIGI && e.APNS_OZEL_ANAHTAR && e.APNS_KONU);
+  if (!fcm && !apns) return null;
+  let fcmJeton: { deger: string; bitis: number } | null = null; let apnsJeton: { deger: string; zaman: number } | null = null;
+  const fcmErisim = async () => {
+    if (fcmJeton && fcmJeton.bitis > Date.now() + 60_000) return fcmJeton.deger;
+    const t = Math.floor(Date.now() / 1000);
+    const govde = `${b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64u(JSON.stringify({ iss: e.FCM_HIZMET_HESABI, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3600 }))}`;
+    const imza = createSign('RSA-SHA256').update(govde).sign(pem(e.FCM_OZEL_ANAHTAR!));
+    const r = await tasima('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${govde}.${b64u(imza)}` });
+    if (r.status !== 200) throw new Error(`FCM yetkilendirme ${r.status}`);
+    const j = JSON.parse(r.metin) as { access_token: string; expires_in?: number };
+    fcmJeton = { deger: j.access_token, bitis: Date.now() + (j.expires_in ?? 3600) * 1000 }; return j.access_token;
+  };
+  const apnsYetki = () => {
+    if (apnsJeton && apnsJeton.zaman > Date.now() - 50 * 60_000) return apnsJeton.deger;
+    const govde = `${b64u(JSON.stringify({ alg: 'ES256', kid: e.APNS_ANAHTAR_KIMLIGI }))}.${b64u(JSON.stringify({ iss: e.APNS_TAKIM_KIMLIGI, iat: Math.floor(Date.now() / 1000) }))}`;
+    apnsJeton = { deger: `${govde}.${b64u(sign('sha256', Buffer.from(govde), { key: pem(e.APNS_OZEL_ANAHTAR!), dsaEncoding: 'ieee-p1363' }))}`, zaman: Date.now() }; return apnsJeton.deger;
+  };
+  return {
+    async gonder(platform, belirtec, baslik, veri) {
+      if (platform === 'Android') {
+        if (!fcm) throw new Error('FCM tanımlı değil');
+        const r = await tasima(`https://fcm.googleapis.com/v1/projects/${e.FCM_PROJE_KIMLIGI}/messages:send`, { method: 'POST', headers: { authorization: `Bearer ${await fcmErisim()}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ message: { token: belirtec, notification: { title: 'YATONET 360', body: baslik }, data: veri, android: { priority: 'HIGH', notification: { visibility: 'PRIVATE' } } } }) });
+        if (r.status === 200) return 'Gönderildi';
+        if (r.status === 404 || /UNREGISTERED|registration-token-not-registered/.test(r.metin)) return 'Geçersiz Belirteç';
+        throw new Error(`FCM ${r.status}: ${r.metin.slice(0, 200)}`);
+      }
+      if (!apns) throw new Error('APNs tanımlı değil');
+      const kok = e.APNS_ORTAM === 'sandbox' ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com';
+      const r = await tasima(`${kok}/3/device/${encodeURIComponent(belirtec)}`, { method: 'POST', headers: { authorization: `bearer ${apnsYetki()}`, 'apns-topic': e.APNS_KONU!, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' },
+        body: JSON.stringify({ aps: { alert: { title: 'YATONET 360', body: baslik }, sound: 'default' }, ...veri }) });
+      if (r.status === 200) return 'Gönderildi';
+      if (r.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(r.metin)) return 'Geçersiz Belirteç';
+      throw new Error(`APNs ${r.status}: ${r.metin.slice(0, 200)}`);
+    },
+  };
+}
+
+/** Son bir saatte oluşan, okunmamış ve henüz gönderilmemiş sistem içi bildirimler etkin cihazlara gider; geçersiz belirteçli cihaz iptal edilir. */
+export async function anlikBildirimIsle(db: Pool, g: AnlikGonderici | null): Promise<number> {
+  if (!g) return 0;
+  const { rows } = await db.query(`SELECT b.kimlik bildirim, c.kimlik cihaz, c.platform, c.bildirim_belirteci, h.tercih_dili FROM bildirim b JOIN mobil_cihaz c ON c.kullanici_ref = b.kullanici_ref AND c.durum = 'Aktif'
+    JOIN kullanici_hesabi h ON h.kimlik = b.kullanici_ref WHERE b.zaman > now() - interval '1 hour' AND b.okunma_zamani IS NULL AND b.gizlenme_zamani IS NULL
+    AND NOT EXISTS (SELECT 1 FROM mobil_anlik_bildirim m WHERE m.bildirim_ref = b.kimlik AND m.cihaz_ref = c.kimlik) ORDER BY b.zaman LIMIT 500`);
+  let n = 0;
+  for (const r of rows) {
+    let durum: AnlikSonuc | 'Hata'; let hata: string | null = null;
+    try { durum = await g.gonder(r.platform, r.bildirim_belirteci, r.tercih_dili === 'İngilizce' ? KILIT_EKRANI_METNI.en : KILIT_EKRANI_METNI.tr, { bildirim: String(r.bildirim) }); } catch (x) { durum = 'Hata'; hata = (x as Error).message.slice(0, 300); }
+    await db.query(`INSERT INTO mobil_anlik_bildirim (bildirim_ref, cihaz_ref, durum, hata) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, [r.bildirim, r.cihaz, durum, hata]);
+    if (durum === 'Geçersiz Belirteç') await db.query(`UPDATE mobil_cihaz SET durum = 'İptal', iptal_nedeni = 'Geçersiz Belirteç', iptal_zamani = now() WHERE kimlik = $1 AND durum = 'Aktif'`, [r.cihaz]);
+    if (durum === 'Gönderildi') n++;
+  }
+  return n;
 }

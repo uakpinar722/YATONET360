@@ -76,7 +76,8 @@ import { SablonMetinleri } from './SablonMetinleri';
 import { SozlesmeTakip } from './SozlesmeTakip';
 import { NakitTahmini } from './NakitTahmini';
 import { GorevEsikleri, YonetimPanosu } from './YonetimPanosu';
-import { EntegrasyonKarantina, Entegrasyonlar } from './Entegrasyon';
+import { EntegrasyonKarantina, Entegrasyonlar, SaglayiciBaglantilari } from './Entegrasyon';
+import { SantralDahilileri, SonGelenAramalar } from './Santral';
 import { KartelaNorm } from './KartelaNorm';
 import { TopluDuzeltme } from './TopluDuzeltme';
 import { Kesinti } from './Kesinti';
@@ -790,6 +791,7 @@ export function NobetAcil({ dosyaAc, izinli, cizelge }: { dosyaAc: (id: string) 
         <div className="ozet">
           <div className="uyari">Can tehlikesi yoksa da kaptana 112&apos;yi hatırlatınız. Kaptan yoksa 112&apos;yi nöbetçi arar.</div>
           <label className="kutu"><input type="checkbox" checked={h112} onChange={(e) => setH112(e.target.checked)} /><span>112 Hatırlatıldı</span></label>
+          <SonGelenAramalar sec={(numara) => setF({ ...f, telefon: numara })} />
           <label htmlFor="ac-t">Arayan Numara</label><input id="ac-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
           <label htmlFor="ac-y">Yat</label><input id="ac-y" value={f.yatAdi} onChange={(e) => setF({ ...f, yatAdi: e.target.value })} />
           <label htmlFor="ac-k">Konum</label><input id="ac-k" value={f.konum} onChange={(e) => setF({ ...f, konum: e.target.value })} />
@@ -1204,7 +1206,7 @@ export function IdariIslemler() {
       <GorevEsikleri />
       <YonetimRaporu />
       <NakitTahmini />
-      <Entegrasyonlar />
+      <Entegrasyonlar /><SaglayiciBaglantilari /><SantralDahilileri />
       <EntegrasyonKarantina />
       <KartelaNorm />
       <TopluDuzeltme />
