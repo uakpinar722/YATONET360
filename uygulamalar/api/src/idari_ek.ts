@@ -65,7 +65,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
       mudurde: await q(`SELECT t.kimlik, t.talep_no, t.konu, t.kategori, t.teknik_sart, t.miktar, t.bt_sartname, h.ad_soyad hazirlayan, (SELECT json_agg(json_build_object('sira', f.sira, 'tedarikci', d.ad, 'tutar', f.tutar_eur, 'gecerlilik', f.gecerlilik) ORDER BY f.sira) FROM idari_fiyat_karti f JOIN idari_tedarikci d ON d.kimlik = f.tedarikci_ref WHERE f.talep_ref = t.kimlik) kartlar FROM idari_talep t LEFT JOIN kullanici_hesabi h ON h.kimlik = t.hazirlayan_ref WHERE t.durum = 'Müdürde'`),
       siparisler: await q(`SELECT t.kimlik, t.siparis_no, t.konu, t.durum, t.siparis_tutar_eur, t.teslim_plan::text, t.irsaliye_no, t.fatura_no, t.eslesme, d.ad tedarikci FROM idari_talep t LEFT JOIN idari_tedarikci d ON d.kimlik = t.tedarikci_ref WHERE t.siparis_no IS NOT NULL ORDER BY t.olusturma_zamani DESC LIMIT 50`),
       tedarikciler: await q(`SELECT kimlik, ad, vergi_no, iletisim, iban, iban_onayli, durum FROM idari_tedarikci ORDER BY ad`),
-      varliklar: await q(`SELECT v.kimlik, v.varlik_no, v.tur, v.ad, v.durum, v.kritik_cihaz, v.ariza_zamani, y.varlik_no yedek, h.ad_soyad zimmetli FROM varlik v LEFT JOIN varlik y ON y.kimlik = v.yedek_ref LEFT JOIN personel_zimmet z ON z.varlik_ref = v.kimlik AND z.iade_zamani IS NULL LEFT JOIN kullanici_hesabi h ON h.kimlik = z.personel_ref ORDER BY v.varlik_no`),
+      varliklar: await q(`SELECT v.kimlik, v.varlik_no, v.tur, v.ad, v.durum, v.kritik_cihaz, v.ariza_zamani, v.mdm_kimligi, y.varlik_no yedek, h.ad_soyad zimmetli FROM varlik v LEFT JOIN varlik y ON y.kimlik = v.yedek_ref LEFT JOIN personel_zimmet z ON z.varlik_ref = v.kimlik AND z.iade_zamani IS NULL LEFT JOIN kullanici_hesabi h ON h.kimlik = z.personel_ref ORDER BY v.varlik_no`),
       sarf: await q(`SELECT kimlik, ad, birim, miktar, kritik_seviye, miktar <= kritik_seviye kritik FROM sarf_malzeme ORDER BY ad`),
       sozlesmeler: mud ? await q(`SELECT kimlik, sozlesme_no, karsi_taraf, konu, baslangic::text, bitis::text, yillik_tutar_eur, durum, (bitis - current_date) kalan FROM ofis_sozlesmesi ORDER BY bitis`) : [],
       butce: mud ? await q(`SELECT kimlik, yil, kalem, tutar_eur, durum FROM idari_butce ORDER BY yil DESC, kalem`) : [],
@@ -155,7 +155,9 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     await personelZimmetKayitGuncelle(b.db, { varlik_ref: esit(id), iade_zamani: null }, { iade_zamani: SIMDI, iade_alan_ref: o.kullanici });
     if (v.tur === 'Cihaz') for (const r of ['Bilgi İşlem Müdürü', 'Hukuk ve Uyum Direktörü']) await kartAc(b.db, { tur: 'Kayıp Cihaz Veri İhlali Bildirimi', kategori: 'gorev', baslik: `${v.varlik_no} · Kayıp Cihaz: ${v.ad}`, ozet: g.aciklama.trim().slice(0, 200), oncelik: 'Kritik', sahipRol: await rolId(b.db, r), sonZaman: new Date(Date.now() + 3_600_000), nesneTuru: 'Varlık', nesneKimligi: `${id}:${r}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Varlık Kayıp', nesneTuru: 'Varlık', nesneKimligi: id, gerekce: g.aciklama.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { tamam: true, ihlalBildirimi: v.tur === 'Cihaz' };
+    let mdm: string | null = null; // YG-1200: MDM'ye kayıtlı kayıp cihaz kendiliğinden kilitlenir; silme kararı Bilgi İşlem Müdüründedir
+    if (v.tur === 'Cihaz') mdm = await (await import('./varlik.js')).mdmKomutGonder(b.db, id, 'Kilitle', `Kayıp: ${g.aciklama.trim()}`.slice(0, 300), o.kullanici).catch(() => null);
+    return { tamam: true, ihlalBildirimi: v.tur === 'Cihaz', mdm };
   });
   s.post('/varlik/:id/ariza', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kritik?: string; yedek?: string; giderildi?: boolean };

@@ -50,6 +50,12 @@ export const SAGLAYICILAR: { ad: string; gerekce: string; anahtarlar: string[] }
   { ad: 'Piyasa Bilgi Kuru', gerekce: 'YG-1324', anahtarlar: ['PIYASA_KUR_ADRESI'] },
   { ad: 'Görüntülü Toplantı', gerekce: 'YG-588', anahtarlar: ['TOPLANTI_ADRESI'] },
   { ad: 'Yapay Zekâ', gerekce: 'Yapay zekâ görevleri', anahtarlar: ['ANTHROPIC_API_KEY', 'YZ_EGITIM_DISI_TEYIT'] },
+  { ad: 'Muhasebe Programı (proforma aktarımı, fatura dönüşü)', gerekce: 'YG-1318, YG-1320, YG-884', anahtarlar: ['MUHASEBE_AKTARIM_ADRESI', 'WEBHOOK_SIRRI_MUHASEBE'] },
+  { ad: 'Muhasebe Programı (bordro aktarımı)', gerekce: 'YG-1492', anahtarlar: ['MUHASEBE_BORDRO_ADRESI'] },
+  { ad: 'e-Fatura / e-Arşiv Entegratörü', gerekce: 'YG-1321', anahtarlar: ['WEBHOOK_SIRRI_EFATURA'] },
+  { ad: 'Ödeme Bağlantısı (Sanal POS, 3D Secure)', gerekce: 'YG-903, YG-1323', anahtarlar: ['ODEME_BAGLANTI_ADRESI', 'ODEME_ANAHTARI', 'WEBHOOK_SIRRI_ODEME'] },
+  { ad: 'Banka Hesap Hareketleri', gerekce: 'YG-1307, YG-905', anahtarlar: ['WEBHOOK_SIRRI_BANKA'] },
+  { ad: 'Mobil Cihaz Yönetimi (MDM)', gerekce: 'YG-499, YG-1200', anahtarlar: ['MDM_KOMUT_ADRESI', 'MDM_ANAHTARI'] },
 ];
 
 export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {

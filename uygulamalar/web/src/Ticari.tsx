@@ -46,7 +46,8 @@ import { YetkiMatrisi } from './YetkiMatrisi';
 import { BolgeKatsayisi } from './BolgeKatsayisi';
 import { KdvIade } from './GarantiMali';
 import { ArsivListesi } from './ArsivFirma';
-import { DegisiklikBiletleri, EtikBildirim, ErisimInceleme, ErisimKapatma, IcDenetim, OzDenetim } from './ErisimEtik';
+import { MuhasebeGelenFatura, OdemeBaglantisi } from './TicariBaglanti';
+import { DegisiklikBiletleri, EtikBildirim, ErisimEnvanteri, ErisimInceleme, ErisimKapatma, IcDenetim, OzDenetim } from './ErisimEtik';
 import { KurumTalepleri, GelenTalepler } from './KurumTalebi';
 import { UcretBandi } from './UcretBandi';
 import { KilitRoller } from './KilitRol';
@@ -433,9 +434,10 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
             <FaturaTakipFormu id={f.kimlik} />{/* YG-640 */}
             {ticari && <div className="dugmeler">
               {f.durum === 'Proforma' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/muhasebeye`, {}))}>Muhasebeye Gönder</button>}
-              {f.durum === 'Muhasebeye İletildi' && <><label htmlFor={`f-p-${f.kimlik}`}>Fatura PDF</label><input id={`f-p-${f.kimlik}`} type="file" accept=".pdf" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Müşteri Faturası', f.kimlik).then((b) => setFPdf({ ...fPdf, [f.kimlik]: b })).catch(() => {}); }} />{/* YG-884 */}
+              {f.durum === 'Muhasebeye İletildi' && <><MuhasebeGelenFatura fatura={f.kimlik} yap={yap} /><label htmlFor={`f-p-${f.kimlik}`}>Fatura PDF</label><input id={`f-p-${f.kimlik}`} type="file" accept=".pdf" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Müşteri Faturası', f.kimlik).then((b) => setFPdf({ ...fPdf, [f.kimlik]: b })).catch(() => {}); }} />{/* YG-884 */}
                 <button className="btn2 kucuk" disabled={!fNo || !fTarih || !fPdf[f.kimlik]} onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/bilgi`, { no: fNo, tarih: fTarih, kur: fKur ? Number(fKur.replace(',', '.')) : undefined, kurTarihi: fKurT || undefined, pdf: fPdf[f.kimlik], gelis: fGelis ? new Date(fGelis).toISOString() : undefined }))}>Fatura Bilgisini Kaydet</button></>}
               {['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <button className="btn2 kucuk" disabled={!thTutar || !thTarih} onClick={() => void yap(() => istek('/tahsilat', { fatura: f.kimlik, tutar: Number(thTutar.replace(',', '.')), tarih: thTarih, kanal: 'Havale' }))}>Havale Tahsilatı</button>}
+              {['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <OdemeBaglantisi fatura={f.kimlik} yap={yap} />}
             </div>}
           </div>
         ))}
@@ -1184,6 +1186,7 @@ export function IdariIslemler() {
       <VeriSozlugu />
       <ArsivListesi />
       <ErisimInceleme />
+      <ErisimEnvanteri />
       <DegisiklikBiletleri />
       <OzDenetim />
       <ErisimKapatma />

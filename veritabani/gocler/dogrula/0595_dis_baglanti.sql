@@ -1,0 +1,1 @@
+SELECT count(*) = 4 AS tamam, 'dış bağlantı tabloları' AS ad FROM information_schema.tables WHERE table_name IN ('muhasebe_aktarimi', 'muhasebe_gelen_fatura', 'odeme_baglantisi', 'varlik_mdm_komutu');

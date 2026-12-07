@@ -561,7 +561,12 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Bu işlem Ticari Sorumluya aittir.' });
     if (f.durum !== 'Proforma') return y.code(409).send({ hata: 'Önce proforma onaylanmalıdır.' });
     await b.db.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi', muhasebe_iletim_zamani = now() WHERE kimlik = $1`, [f.kimlik]); // YG-885
-    return { durum: 'Muhasebeye İletildi' };
+    return { durum: 'Muhasebeye İletildi', aktarim: await (await import('./ticari_baglanti.js')).proformaAktar(b.db, f.kimlik, o.kullanici) }; // YG-1318
+  });
+  // YG-1318, YG-1321: muhasebe programından veya e-fatura entegratöründen gelen, işlenmeyi bekleyen fatura bilgisi (no, tarih, ETTN, PDF).
+  s.get('/fatura/:id/gelen-bilgi', oturumlu, async (i, y) => {
+    const f = await fatura((i.params as { id: string }).id, i.oturum!.kullanici); if (!f) return yok(y);
+    return { gelen: await (await import('./ticari_baglanti.js')).gelenFaturaBilgisi(b.db, f.kimlik) };
   });
   // YG-875, YG-884, YG-900, K-193: fatura no, tarih ve kuru muhasebeden gelince Ticari Sorumlu girer; kur önceki iş günü TCMB satış; TL tutar nihai; vade sigortada 30 gün.
   // YG-1025: Muhasebe Hizmeti muhasebeye iletilen proformaları ve faturalandırdıklarını görür (maliyet ve firma bilgisi yok).
@@ -661,6 +666,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const tl = R2(matrahTl + kdvTl - tevTl);
     await (await import('./uyum.js')).uyumOlay(b.db, 'fatura', 'Fatura No', g.no.trim()); // YG-1546
     await b.db.query(`UPDATE musteri_faturasi SET durum = 'Faturalandı', fatura_no = $2, fatura_tarihi = $3, kur = $4, kur_tarihi = $5, toplam_tl = $6, vade = $7, kdv_tl = $8, fatura_pdf_ref = $9, fatura_giren_ref = $10, kur_kaynagi = $11, muhasebe_gelis_zamani = $12, gec_islendi = $13 WHERE kimlik = $1`, [f.kimlik, g.no.trim(), g.tarih, g.kur, g.kurTarihi, tl, vade.toISOString().slice(0, 10), kdvTl, g.pdf ?? null, o.kullanici, fk.kaynak, gelis, gec]);
+    await (await import('./ticari_baglanti.js')).gelenFaturaIslendi(b.db, f.kimlik); // YG-1318
     if (gec) await bildir(b.db, { olay: `fatura-gec:${f.kimlik}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Müdürü')), baslik: `${f.proforma_no} · Fatura 8 Saatten Geç İşlendi`, ozet: `Fatura ${g.no.trim()} muhasebeden ${gelis.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} tarihinde gelmiş, dosyaya 8 saatten geç işlenmiştir.` });
     { // YG-530, BLD-101: yat sahibine fatura düzenlendi bildirimi (PDF ekli); sigortaya ve vefat işaretli dosyaya gitmez.
       const yt = (await b.db.query(`SELECT t.telefon, t.eposta, d.dosya_no, d.yazisma_dili, d.musteri_turu, d.vefat_isareti FROM dosya d JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [f.dosya_ref])).rows[0];
@@ -711,8 +717,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/tahsilat', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { fatura?: string; odemeTalebi?: string; tutar?: number; tarih?: string; kanal?: string; referans?: string; ucuncuKisi?: string; taksit?: number; taahhut?: string; paraBirimi?: string; tutarTl?: number };
+    const o = i.oturum!; const g = (i.body ?? {}) as { fatura?: string; odemeTalebi?: string; tutar?: number; tarih?: string; kanal?: string; referans?: string; ucuncuKisi?: string; taksit?: number; taahhut?: string; paraBirimi?: string; tutarTl?: number; odemeBaglantisi?: string; kartKomisyonu?: number };
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Tahsilatı Ticari Sorumlu kaydeder.' });
+    if (g.odemeBaglantisi) { // YG-903: ödeme bağlantısıyla alınan ödeme; tutar, işlem no ve kart komisyonu bağlantıdan gelir (komisyon müşteriye yansıtılmaz)
+      if (g.paraBirimi === 'TL') return y.code(400).send({ hata: 'Ödeme bağlantısı EUR tahsilattır.' });
+      const ob = await (await import('./ticari_baglanti.js')).odemeBaglantisiTahsilati(b.db, g.odemeBaglantisi, String(g.fatura ?? g.odemeTalebi ?? ''));
+      g.kanal = 'Ödeme Bağlantısı'; g.tutar = ob.tutar; g.referans = g.referans?.trim() || ob.islemNo || undefined; g.kartKomisyonu = undefined;
+    }
+    if (g.kartKomisyonu !== undefined && (g.kanal !== 'POS' || !(Number(g.kartKomisyonu) >= 0))) return y.code(400).send({ hata: 'Kart komisyonu yalnız POS tahsilatında ve sıfır veya pozitif tutar olarak girilir.' });
     if (!['Havale', 'POS', 'Ödeme Bağlantısı'].includes(g.kanal ?? '')) return y.code(400).send({ hata: 'Ödeme kanalını havale, POS veya ödeme bağlantısı olarak seçmenizi rica ederiz.' });
     // YG-1482 (C1, CEO 01.12.2026): bireysel müşterinin TL ödemesi ödeme gününden önceki iş gününün TCMB satış kuruyla EUR'ya çevrilir; kalan bakiyeye göre
     // eksik 1,00 EUR karşılığı TL ve altındaysa bakiye kapanır, fark yuvarlama/banka farkı olarak kaydedilir ve müşteriden istenmez; fazla ödeme iade akışındadır.
@@ -749,6 +761,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE tahsilat SET odenen_tl = $2, odeme_kuru = $3, odeme_kur_tarihi = $4, fark_eur = $5 WHERE kimlik = (SELECT kimlik FROM tahsilat WHERE fatura_ref = $1 OR odeme_talebi_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1)`, [g.fatura ?? g.odemeTalebi, tl.odenen, tl.kur, tl.kurTarihi, tl.fark]);
         await c.query(`UPDATE musteri_faturasi SET kur = $2, kur_tarihi = $3, toplam_tl = round(toplam_eur * $2, 2) WHERE dosya_ref = (SELECT dosya_ref FROM tahsilat WHERE fatura_ref = $1 OR odeme_talebi_ref = $1 LIMIT 1) AND durum IN ('İç Onayda', 'Proforma', 'Muhasebeye İletildi')`, [g.fatura ?? g.odemeTalebi, tl.kur, tl.kurTarihi]);
       }
+      if (g.odemeBaglantisi) await (await import('./ticari_baglanti.js')).odemeBaglantisiIslendi(c, g.odemeBaglantisi, String(g.fatura ?? g.odemeTalebi)); // YG-903
+      else if (g.kartKomisyonu !== undefined) await c.query(`UPDATE tahsilat SET kart_komisyonu_eur = $2 WHERE kimlik = (SELECT kimlik FROM tahsilat WHERE fatura_ref::text = $1 OR odeme_talebi_ref::text = $1 ORDER BY olusturma_zamani DESC LIMIT 1)`, [String(g.fatura ?? g.odemeTalebi), R2(Number(g.kartKomisyonu))]);
       return { ...r, ...(tl ? { odenenTl: tl.odenen, kur: tl.kur, kurTarihi: tl.kurTarihi, farkEur: tl.fark } : {}) };
     });
     async function tahsilatKaydi(c: PoolClient) {

@@ -100,3 +100,21 @@ describe('iç denetim (YG-1673–1675, YG-1681, YG-1682)', () => {
     expect((await o.sup.query(`SELECT durum FROM ic_denetim WHERE kimlik = $1`, [a])).rows[0].durum).toBe('Sonuçlandı');
   });
 });
+
+describe('ortak erişim envanteri (YG-1044)', () => {
+  it('API anahtarı, veritabanı hesabı, grup ve acil erişim tek envanterde; inceleme notuyla kapanır', async () => {
+    const { erisimIncelemeAc } = await import('../src/erisim_inceleme.js');
+    expect((await o.ist('GET', '/api/erisim-inceleme/envanter', await o.gir('ds'))).statusCode).toBe(404);
+    await erisimIncelemeAc(o.db, new Date('2099-04-02T09:00:00Z'));
+    const v = (await o.ist('GET', '/api/erisim-inceleme/envanter', await o.gir('btm'))).json();
+    expect(v.bekleyen).toMatch(/^\d{4}-Q[1-4]$/);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Erişim Envanteri İncelemesi' AND nesne_kimligi = '2099-Q2' AND durum = 'Bekliyor'`)).rows[0].n).toBe(1);
+    expect(v.veritabaniHesaplari.length).toBeGreaterThan(0); expect(v.gruplar.some((x: { grup: string }) => x.grup === 'LGM İç Rolü')).toBe(true);
+    expect(v.saglayicilar.some((x: { ad: string }) => x.ad.startsWith('Muhasebe Programı'))).toBe(true); expect(Array.isArray(v.apiAnahtarlari)).toBe(true); expect(Array.isArray(v.acilErisimler)).toBe(true);
+    expect(JSON.stringify(v)).not.toMatch(/anahtar_ozeti|PAROLA/);
+    expect((await o.ist('POST', '/api/erisim-inceleme/envanter/incelendi', await o.gir('btm'), { donem: '2099-Q2' })).statusCode).toBe(400);
+    for (let b = v.bekleyen as string | null; b; b = (await o.ist('GET', '/api/erisim-inceleme/envanter', await o.gir('btm'))).json().bekleyen)
+      expect((await o.ist('POST', '/api/erisim-inceleme/envanter/incelendi', await o.gir('btm'), { donem: b, not: 'Aykırılık yok' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Erişim Envanteri İncelemesi' AND durum = 'Bekliyor'`)).rows[0].n).toBe(0);
+  });
+});

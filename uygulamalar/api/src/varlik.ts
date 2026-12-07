@@ -6,6 +6,29 @@ import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 
 const YETKILI = ['İdari İşler Sorumlusu', 'İdari İşler Müdürü'];
+const BTM = 'Bilgi İşlem Müdürü';
+
+/**
+ * YG-499, YG-1200: kurumsal cihaz zimmeti varlık kaydındadır; cihaz MDM'ye kaydedilince MDM kimliği varlığa yazılır. Uzaktan kilitleme ve silme komutu
+ * MDM_KOMUT_ADRESI'ne (MDM_ANAHTARI Authorization başlığı; MDM_KOMUT_SABLONU {{cihaz}}, {{komut}}, {{referans}}; komut adları MDM_KOMUT_KILITLE / MDM_KOMUT_SIL,
+ * varsayılan lock / wipe) gider ve her komut kaydedilir. Kilitlemeyi Bilgi İşlem Müdürü veya İdari İşler Müdürü, silmeyi yalnız Bilgi İşlem Müdürü verir.
+ */
+export const MDM_VARSAYILAN = '{"cihaz":"{{cihaz}}","komut":"{{komut}}","referans":"{{referans}}"}';
+export async function mdmKomutGonder(db: Pool | PoolClient, varlik: string, komut: 'Kilitle' | 'Sil', gerekce: string, aktor: string, getir?: import('./sms.js').Getirici): Promise<'Gönderildi' | 'Hata'> {
+  const e = (await import('./ayarlar.js')).ortamOku();
+  if (!e.MDM_KOMUT_ADRESI) throw Object.assign(new Error('MDM bağlantısı tanımlı değildir.'), { statusCode: 409 });
+  const v = (await db.query(`SELECT mdm_kimligi FROM varlik WHERE kimlik = $1 AND tur = 'Cihaz'`, [varlik])).rows[0];
+  if (!v?.mdm_kimligi) throw Object.assign(new Error('Cihazın MDM kimliği kayıtlı değildir.'), { statusCode: 409 });
+  const { jsonSablonDoldur, saglayiciyaGonder } = await import('./sms.js');
+  let sonuc: 'Gönderildi' | 'Hata' = 'Gönderildi'; let hata: string | null = null;
+  const k = (await db.query(`SELECT gen_random_uuid() k`)).rows[0].k as string;
+  try {
+    if (!/^https:\/\//.test(e.MDM_KOMUT_ADRESI) && process.env.YATONET_ORTAM === 'uretim') throw new Error('MDM_KOMUT_ADRESI HTTPS olmalıdır.');
+    await saglayiciyaGonder(getir ?? (fetch as unknown as import('./sms.js').Getirici), e.MDM_KOMUT_ADRESI, e.MDM_ANAHTARI, jsonSablonDoldur(e.MDM_KOMUT_SABLONU || MDM_VARSAYILAN, { cihaz: v.mdm_kimligi, komut: komut === 'Kilitle' ? e.MDM_KOMUT_KILITLE || 'lock' : e.MDM_KOMUT_SIL || 'wipe', referans: k }), 'MDM');
+  } catch (x) { sonuc = 'Hata'; hata = String((x as Error).message ?? x).slice(0, 300); }
+  await db.query(`INSERT INTO varlik_mdm_komutu (kimlik, varlik_ref, komut, gerekce, sonuc, hata, veren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [k, varlik, komut, gerekce, sonuc, hata, aktor]);
+  return sonuc;
+}
 
 /** YG-1618: varlık (demirbaş ve cihaz) LGM-VR-NNNNN; yıl içermez, boşluksuz ve tekil; zimmet teslim ve iadeleri bu numaraya bağlı hareket olarak tutulur. */
 /** YG-245, YG-1481: nöbet devrinde cihazın zimmeti devredenden devralana geçer (iade + teslim hareketi; devralanın onayı fiziksel teslim alındıdır). */
@@ -27,6 +50,28 @@ export function varlikYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, YETKILI])).rowCount);
 
+  const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  s.post('/varlik/:id/mdm-kimligi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { mdmKimligi?: string };
+    if (!UUID.test(id) || !(await rolde(o.kullanici, [...YETKILI, BTM]))) return yok(y);
+    const m = g.mdmKimligi?.trim() || null; if (m && m.length > 100) return y.code(400).send({ hata: 'MDM kimliği en çok 100 karakterdir.' });
+    if (!(await b.db.query(`UPDATE varlik SET mdm_kimligi = $2 WHERE kimlik = $1 AND tur = 'Cihaz'`, [id, m])).rowCount) return y.code(409).send({ hata: 'MDM kimliği yalnız cihaza yazılır.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'MDM Kimliği', nesneTuru: 'Varlık', nesneKimligi: id, yeni: { mdm: m }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+  s.post('/varlik/:id/mdm', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { komut?: string; gerekce?: string };
+    if (g.komut !== 'Kilitle' && g.komut !== 'Sil') return y.code(400).send({ hata: 'Kilitle veya Sil seçiniz.' });
+    if (!UUID.test(id) || !(await rolde(o.kullanici, g.komut === 'Sil' ? [BTM] : [BTM, 'İdari İşler Müdürü']))) return yok(y);
+    if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
+    const sonuc = await mdmKomutGonder(b.db, id, g.komut, g.gerekce.trim(), o.kullanici);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `MDM ${g.komut}`, nesneTuru: 'Varlık', nesneKimligi: id, gerekce: g.gerekce.trim(), sonuc: sonuc === 'Gönderildi' ? 'Başarılı' : 'Başarısız', adres: i.ip, iliski: i.id });
+    return sonuc === 'Gönderildi' ? { sonuc } : y.code(502).send({ hata: 'MDM komutu iletilemedi; Bilgi İşlem Müdürlüğü MDM panelinden uygulamalıdır.' });
+  });
+  s.get('/varlik/:id/mdm', oturumlu, async (i, y) => {
+    const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await rolde(i.oturum!.kullanici, [...YETKILI, BTM]))) return yok(y);
+    return (await b.db.query(`SELECT m.komut, m.gerekce, m.sonuc, m.zaman, h.ad_soyad veren FROM varlik_mdm_komutu m JOIN kullanici_hesabi h ON h.kimlik = m.veren_ref WHERE m.varlik_ref = $1 ORDER BY m.zaman DESC LIMIT 20`, [id])).rows;
+  });
   s.get('/varlik', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return yok(y);
     return {

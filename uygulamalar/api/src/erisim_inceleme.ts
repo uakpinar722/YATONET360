@@ -33,6 +33,8 @@ export async function erisimIncelemeAc(db: Pool, simdi = new Date()): Promise<vo
   // YG-1645 (A34): Müdür Yardımcısı görevdeyse paketi o hazırlar ve Bilgi İşlem Müdürü onayına gönderir; yoksa Müdür doğrudan karar verir.
   const bimy = await rolId(db, BIMY); const paket = (await rolSahipleri(db, bimy)).length > 0;
   if (await birKez(db, 'erisim_inceleme_ayricalikli', `${y}-Q${c}`)) await incelemeAc(db, paket ? 'Üç Aylık Ayrıcalıklı Hesap Erişim İnceleme Paketi' : 'Ayrıcalıklı Hesap İncelemesi', paket ? bimy : btm, 'Ayrıcalıklı', `${y}-Q${c}`, `${KALEM} AND r.ayricalikli_rol`, [], simdi, paket);
+  // YG-1044: ortak envanter (API anahtarları, veritabanı hesapları, dış portal ve acil erişim) üç ayda bir Bilgi İşlem Müdürünce incelenir.
+  if (await birKez(db, 'erisim_envanteri', `${y}-Q${c}`)) await kartAc(db, { tur: ENVANTER_KART, kategori: 'gorev', baslik: `${y}-Q${c} · Erişim Envanteri İncelemesi`, ozet: 'API anahtarları, veritabanı hesapları, dış portal ve acil erişimleri ortak envanterde inceleyiniz.', sahipRol: btm, sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Erişim Envanteri', nesneKimligi: `${y}-Q${c}` });
   const donem = `${y}-H${simdi.getUTCMonth() < 6 ? 1 : 2}`;
   if (!(await birKez(db, 'erisim_inceleme', donem))) return;
   const birimler: string[] = [];
@@ -41,6 +43,26 @@ export async function erisimIncelemeAc(db: Pool, simdi = new Date()): Promise<vo
     birimler.push(r.b); await incelemeAc(db, `${m} Erişim İncelemesi`, r.kimlik, 'İç', donem, `${KALEM} AND NOT r.ayricalikli_rol AND r.rol_sahibi_birim = $1`, [r.b], simdi);
   }
   await incelemeAc(db, 'Diğer Birimler, Dış Kullanıcı ve Hizmet Hesapları', btm, 'Dış ve Diğer', donem, `${KALEM} AND NOT r.ayricalikli_rol AND NOT r.rol_sahibi_birim = ANY($1::text[])`, [birimler], simdi);
+}
+
+const ENVANTER_KART = 'Erişim Envanteri İncelemesi';
+/**
+ * YG-1044: dönemsel erişim incelemesinin ortak envanteri. Uygulama rolleri ve grup üyelikleri, rol izinleri, API anahtarları (hizmet hesapları ve
+ * sağlayıcı bağlantılarının tanımlı olup olmadığı; değer gösterilmez), veritabanı oturum açabilen hesapları ve yetkileri, dış portal hesapları ve son 90 günün acil erişimleri.
+ */
+export async function erisimEnvanteri(db: Db) {
+  const q = async (sql: string, p: unknown[] = []) => (await db.query(sql, p)).rows;
+  const { SAGLAYICILAR } = await import('./entegrasyon.js'); const e = (await import('./ayarlar.js')).ortamOku();
+  return {
+    roller: await q(`SELECT r.rol_adi, r.ayricalikli_rol, count(a.kimlik)::int kisi, (SELECT count(*)::int FROM rol_izni z WHERE z.rol_ref = r.kimlik) izin FROM rol r LEFT JOIN rol_atamasi a ON a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' GROUP BY r.kimlik HAVING count(a.kimlik) > 0 ORDER BY r.ayricalikli_rol DESC, r.rol_adi`),
+    gruplar: await q(`SELECT kullanici_grubu grup, count(*) FILTER (WHERE hesap_durumu = 'Aktif')::int aktif, count(*) FILTER (WHERE hesap_durumu <> 'Aktif')::int diger FROM kullanici_hesabi GROUP BY kullanici_grubu ORDER BY kullanici_grubu`),
+    apiAnahtarlari: await q(`SELECT ad, hizmet_hesabi, onek, son_gecerlilik, durum, son_kullanim FROM entegrasyon_anahtari ORDER BY durum, son_gecerlilik`),
+    saglayicilar: SAGLAYICILAR.map((x) => ({ ad: x.ad, tanimli: x.anahtarlar.every((k) => Boolean(e[k]?.trim())) })),
+    veritabaniHesaplari: await q(`SELECT r.rolname hesap, r.rolsuper ustYetkili, r.rolcreaterole rolOlusturur, r.rolcreatedb vtOlusturur, r.rolbypassrls satirGuvenligiAsar, r.rolvaliduntil gecerlilik,
+        coalesce((SELECT string_agg(g.rolname, ', ' ORDER BY g.rolname) FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid WHERE m.member = r.oid), '') uyelikler
+      FROM pg_roles r WHERE r.rolcanlogin ORDER BY r.rolsuper DESC, r.rolname`),
+    acilErisimler: await q(`SELECT k.kapsam, k.durum, k.olusturma_zamani, k.kapanis_zamani, h.ad_soyad kullanan FROM kir_cam_erisim k JOIN kullanici_hesabi h ON h.kimlik = k.kullanan_ref WHERE k.olusturma_zamani > now() - interval '90 days' ORDER BY k.olusturma_zamani DESC`),
+  };
 }
 
 async function kararUygula(c: Db, k: { atama_ref: string; kullanici_ref: string }, karar: string, yeniBitis: string | null) {
@@ -136,6 +158,19 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
       r.push({ kimlik: x.kimlik, donem: x.donem, kapsam: x.kapsam, son: x.son_zaman, paket: x.paket, kalemler });
     }
     return r;
+  });
+  s.get('/erisim-inceleme/envanter', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!(await yetkiliMi(o.kullanici, [BTM, BIMY, BTD]))) return yok(y);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Erişim Envanteri Görüntülendi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { ...(await erisimEnvanteri(b.db)), bekleyen: (await b.db.query(`SELECT nesne_kimligi donem FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' ORDER BY olusturma_zamani LIMIT 1`, [ENVANTER_KART])).rows[0]?.donem ?? null };
+  });
+  s.post('/erisim-inceleme/envanter/incelendi', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!(await yetkiliMi(o.kullanici, [BTM]))) return yok(y);
+    const g = (i.body ?? {}) as { donem?: string; not?: string };
+    if (!/^\d{4}-Q[1-4]$/.test(g.donem ?? '') || !g.not?.trim()) return y.code(400).send({ hata: 'Dönem ve inceleme notu zorunludur (bulgu yoksa "Aykırılık yok" yazınız).' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Erişim Envanteri İncelendi', nesneTuru: 'Erişim Envanteri', nesneKimligi: g.donem!, yeni: await erisimEnvanteri(b.db), gerekce: g.not.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    await kartKapat(b.db, ENVANTER_KART, g.donem!);
+    return { tamam: true };
   });
   s.post('/erisim-inceleme/kalem/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string; yeniBitis?: string };

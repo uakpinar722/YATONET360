@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { faturaTahsilatIsle } from './ticari.js';
+import { webhookIsleyicisiEkle } from './webhook.js';
 
 /**
  * YG-905, YG-1322: banka ekstresi içe aktarımı ve tahsilat eşleştirmesi. Bankanın verdiği ekstre dosyası (CSV; noktalı virgül, virgül veya sekme ayraçlı)
@@ -78,14 +79,14 @@ async function adaylar(db: Db): Promise<Aday[]> {
 }
 
 /** Ekstreyi kaydeder, hareketleri yazar ve alacak hareketleri için öneri üretir. */
-export async function ekstreAktar(c: PoolClient, g: { hesap: string; paraBirimi: 'EUR' | 'TRY'; dosyaAdi: string; icerik: string; yukleyen: string }) {
+export async function ekstreAktar(c: PoolClient, g: { hesap: string; paraBirimi: 'EUR' | 'TRY'; dosyaAdi: string; icerik: string; yukleyen: string | null }) {
   const ozet = createHash('sha256').update(g.icerik).digest('hex');
   if ((await c.query(`SELECT 1 FROM banka_ekstresi WHERE ozet_sha256 = $1`, [ozet])).rowCount) throw Object.assign(new Error('Bu ekstre daha önce aktarılmıştır.'), { statusCode: 409 });
   const { satirlar, hatalar } = ekstreAyristir(g.icerik);
   if (!satirlar.length) throw Object.assign(new Error(hatalar[0] ?? 'Ekstrede okunabilir hareket yok.'), { statusCode: 400 });
   const t = satirlar.map((x) => x.tarih).sort();
-  const e = (await c.query(`INSERT INTO banka_ekstresi (banka_hesabi, para_birimi, dosya_adi, ozet_sha256, ilk_tarih, son_tarih, hareket_sayisi, yukleyen_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`,
-    [g.hesap, g.paraBirimi, g.dosyaAdi.slice(0, 200), ozet, t[0], t[t.length - 1], satirlar.length, g.yukleyen])).rows[0].kimlik as string;
+  const e = (await c.query(`INSERT INTO banka_ekstresi (banka_hesabi, para_birimi, dosya_adi, ozet_sha256, ilk_tarih, son_tarih, hareket_sayisi, yukleyen_ref, kaynak) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`,
+    [g.hesap, g.paraBirimi, g.dosyaAdi.slice(0, 200), ozet, t[0], t[t.length - 1], satirlar.length, g.yukleyen, g.yukleyen ? 'Dosya' : 'Banka Bağlantısı'])).rows[0].kimlik as string;
   const aday = await adaylar(c); let onerilen = 0;
   for (const [i, h] of satirlar.entries()) {
     let durum = 'Eşleşmedi'; let fatura: string | null = null; let puan: number | null = null; let gerekce: string | null = null;
@@ -108,6 +109,16 @@ export async function bankaAySonuIsle(db: Pool, simdi = new Date()): Promise<boo
   await kartAc(db, { tur: 'Eşleşmeyen Banka Hareketleri', kategori: 'gorev', baslik: `${donem} · Eşleşmeyen Banka Hareketleri (${r.n})`, ozet: `${donem} döneminde tahsilata eşleşmemiş ${r.n} alacak hareketi var. Banka Ekstresi bölümünde eşleştiriniz veya kapsam dışı işaretleyiniz.`, oncelik: 'Normal', sahipRol: await rolId(db, MFM), nesneTuru: 'Banka Ekstresi', nesneKimligi: `banka:${donem}` });
   return true;
 }
+
+/**
+ * YG-1307, YG-905: banka bağlantısı (webhook kaynağı "banka", olay_turu "ekstre"; veri: hesap, paraBirimi EUR/TRY, dosyaAdi, icerik) hesap hareketlerini
+ * dosya yüklemesiyle aynı biçimde aktarır; eşleşme önerileri üretilir, onayı Muhasebe ve Finans Müdürü verir. Aynı içerik ikinci kez aktarılmaz.
+ */
+webhookIsleyicisiEkle('banka', 'ekstre', async (c, o) => {
+  const v = (o.veri ?? {}) as { hesap?: unknown; paraBirimi?: unknown; dosyaAdi?: unknown; icerik?: unknown };
+  if (typeof v.hesap !== 'string' || !v.hesap.trim() || (v.paraBirimi !== 'EUR' && v.paraBirimi !== 'TRY') || typeof v.icerik !== 'string' || !v.icerik.trim() || v.icerik.length > 5_000_000) throw new Error('hesap, paraBirimi (EUR/TRY) ve icerik zorunludur.');
+  await ekstreAktar(c, { hesap: v.hesap.trim().slice(0, 100), paraBirimi: v.paraBirimi, dosyaAdi: typeof v.dosyaAdi === 'string' && v.dosyaAdi.trim() ? v.dosyaAdi.trim() : `banka-${o.olayKimligi}.csv`, icerik: v.icerik, yukleyen: null });
+});
 
 export function bankaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };

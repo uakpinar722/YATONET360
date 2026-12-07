@@ -38,7 +38,7 @@ export async function webhookReddiYaz(db: Pick<PoolClient, 'query'>, kaynak: str
 export function webhookYollari(s: FastifyInstance, b: Baglam) {
   s.register(async (w) => {
     w.addContentTypeParser('application/json', { parseAs: 'string' }, (_i, govde, bitti) => bitti(null, govde));
-    w.post('/webhook/:kaynak', async (i, y) => {
+    w.post('/webhook/:kaynak', { bodyLimit: 16 * 1024 * 1024 }, async (i, y) => { // fatura PDF'i (base64, en çok 10 MB) ve banka ekstresi taşır
       const { kaynak } = i.params as { kaynak: string }; const govde = typeof i.body === 'string' ? i.body : '';
       const sir = KAYNAK.test(kaynak) ? webhookSirri(kaynak) : null;
       if (!sir) return y.code(404).send({ hata: 'Kaynak tanımlı değil.' });

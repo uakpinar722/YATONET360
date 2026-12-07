@@ -318,8 +318,14 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/puantaj/bordro', oturumlu, async (i, y) => {
     if (!(await ikMi(i.oturum!.kullanici))) return y.code(403).send({ hata: 'Aktarımı İnsan Kaynakları yapar.' });
     const ay = ((i.body ?? {}) as { ay?: string }).ay; if (!/^\d{4}-\d{2}$/.test(ay ?? '')) return y.code(400).send({ hata: 'Ayı YYYY-AA biçiminde girmenizi rica ederiz.' });
+    // YG-1492: fazla çalışma (%50 zamlı ücret veya 1,5 kat serbest zaman) ve onaylı yurt dışı harcırahı muhasebe programına aktarılır; bağlantı tanımlı değilse CSV dosyası kullanılır.
+    const harcirah = (await b.db.query(`SELECT g.personel_ref, h.ad_soyad, g.ulke, g.baslangic::text baslangic, g.bitis::text bitis, g.gun, g.harcirah_eur::float8 harcirah_eur FROM yurtdisi_gorev g JOIN kullanici_hesabi h ON h.kimlik = g.personel_ref WHERE g.durum = 'Onaylandı' AND to_char(g.baslangic, 'YYYY-MM') = $1 ORDER BY h.ad_soyad`, [ay])).rows;
+    const satirlar = [...(await puantajOzeti(ay!)).map((x) => ({ tur: 'Puantaj', personel: x.kimlik, adSoyad: x.ad_soyad, netSaat: R2((x.net ?? 0) / 60), fazlaSaat: R2((x.fazla ?? 0) / 60), serbestZamanSaat: R2((x.serbestDakika ?? 0) / 60), fazlaUcretTl: x.fazlaUcretTl ?? 0, izinGun: x.izin ?? 0, devamsizlikGun: x.devamsizlik ?? 0 })),
+      ...harcirah.map((x) => ({ tur: 'Harcırah', personel: x.personel_ref, adSoyad: x.ad_soyad, ulke: x.ulke, baslangic: x.baslangic, bitis: x.bitis, gun: x.gun, harcirahEur: x.harcirah_eur }))];
+    const aktarim = await (await import('./ticari_baglanti.js')).bordroAktar(b.db, ay!, satirlar, i.oturum!.kullanici);
+    if (aktarim === 'Hata') return y.code(502).send({ hata: 'Muhasebe programına aktarım başarısız oldu; puantaj aktarılmış sayılmadı. Bilgi İşlem Müdürlüğüne bildiriniz veya CSV dosyasını kullanınız.' });
     const r = await b.db.query(`UPDATE puantaj_kaydi SET bordro_aktarim_zamani = now() WHERE to_char(tarih, 'YYYY-MM') = $1 AND bordro_aktarim_zamani IS NULL`, [ay]);
-    return { adet: r.rowCount };
+    return { adet: r.rowCount, aktarim };
   });
 
   // YG-954, Yönetmelik 13–15: sözlü uyarı savunmasız kaydedilir; diğerlerinde en az 2 iş günü savunma süresi; süresinde gelmezse vazgeçilmiş sayılır.

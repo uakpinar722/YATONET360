@@ -18,6 +18,25 @@ export function ErisimInceleme() {
     {l.map((x) => <details key={x.kimlik}><summary>{x.donem} · {x.kapsam} · {x.kalemler.filter((k) => !k.karar && !k.oneri).length} bekleyen</summary>{x.paket && <div className="not">Üç aylık paket: her kalem için öneri yazınız; öneriler Bilgi İşlem Müdürü onayıyla uygulanır. <button className="btn kucuk" disabled={x.kalemler.some((k) => !k.karar && !k.oneri)} onClick={() => void istek(`/erisim-inceleme/${x.kimlik}/onaya-gonder`, {}).then(() => { setM('Paket Bilgi İşlem Müdürü onayına gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</button></div>}{x.kalemler.map((k) => <div className="soru" key={k.kimlik}><span>{k.ad_soyad} · {k.rol_adi} ({k.kademe}){k.ayricalikli_rol ? ' · Ayrıcalıklı' : ''} · Son Giriş: {k.son_giris_zamani ? tarih(k.son_giris_zamani) : 'Yok'}{k.onceki ? ` · Önceki: ${k.onceki}` : ''}{k.izinler ? ` · İzinler: ${k.izinler}` : ''}{k.oneri ? ` · Öneri: ${k.oneri}` : ''}{k.karar ? ` · ${k.karar}` : ''}</span>{!k.karar && <div className="tam"><label htmlFor={`ei-${k.kimlik}`}>Gerekçe</label><input id={`ei-${k.kimlik}`} value={g[k.kimlik] ?? ''} onChange={(e) => setG({ ...g, [k.kimlik]: e.target.value })} /><label htmlFor={`eb-${k.kimlik}`}>Yeni Bitiş</label><input id={`eb-${k.kimlik}`} type="date" value={g[`b${k.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`b${k.kimlik}`]: e.target.value })} />{['Koru', 'Daralt', 'Süre Uzat', 'Askıya Al', 'Kapat'].map((d) => <button key={d} className="btn2 kucuk" onClick={() => is(k.kimlik, d)}>{d}</button>)}</div>}</div>)}</details>)}</>;
 }
 
+type Env = { roller: { rol_adi: string; ayricalikli_rol: boolean; kisi: number; izin: number }[]; gruplar: { grup: string; aktif: number; diger: number }[]; apiAnahtarlari: { ad: string; hizmet_hesabi: string; onek: string; son_gecerlilik: string; durum: string; son_kullanim: string | null }[];
+  saglayicilar: { ad: string; tanimli: boolean }[]; veritabaniHesaplari: { hesap: string; ustyetkili: boolean; roleolusturur?: boolean; uyelikler: string; gecerlilik: string | null }[]; acilErisimler: { kapsam: string; durum: string; olusturma_zamani: string; kullanan: string }[]; bekleyen: string | null };
+/** YG-1044: ortak erişim envanteri; uygulama rolleri, gruplar, API anahtarları, veritabanı hesapları, dış portal ve acil erişimler. */
+export function ErisimEnvanteri() {
+  const [v, setV] = useState<Env | null>(null); const [n, setN] = useState(''); const [m, setM] = useState('');
+  const yk = () => istek<Env>('/erisim-inceleme/envanter').then(setV).catch(() => setV(null));
+  useEffect(() => { void yk(); }, []);
+  if (!v) return null;
+  return <details><summary>Erişim Envanteri{v.bekleyen ? ` · ${v.bekleyen} incelemesi bekliyor` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
+    <div className="bolum">Uygulama Rolleri</div>{v.roller.map((x) => <div className="soru" key={x.rol_adi}><span>{x.rol_adi}{x.ayricalikli_rol ? ' · Ayrıcalıklı' : ''} · {x.kisi} kişi · {x.izin} izin</span></div>)}
+    <div className="bolum">Kullanıcı Grupları</div>{v.gruplar.map((x) => <div className="soru" key={x.grup}><span>{x.grup} · {x.aktif} aktif · {x.diger} pasif</span></div>)}
+    <div className="bolum">API Anahtarları</div>{v.apiAnahtarlari.length ? v.apiAnahtarlari.map((x) => <div className="soru" key={x.onek}><span>{x.ad} · {x.hizmet_hesabi} · {x.onek}… · {x.durum} · Bitiş {tarih(x.son_gecerlilik)}{x.son_kullanim ? ` · Son kullanım ${tarih(x.son_kullanim)}` : ''}</span></div>) : <Bos m="API anahtarı bulunmamaktadır." adim="Entegrasyon anahtarı üretildiğinde burada listelenir." />}
+    {v.saglayicilar.map((x) => <div className="soru" key={x.ad}><span>{x.ad} · {x.tanimli ? 'Tanımlı' : 'Tanımsız'}</span></div>)}
+    <div className="bolum">Veritabanı Hesapları</div>{v.veritabaniHesaplari.map((x) => <div className={x.ustyetkili ? 'soru hata' : 'soru'} key={x.hesap}><span>{x.hesap}{x.ustyetkili ? ' · Üst yetkili' : ''}{x.uyelikler ? ` · ${x.uyelikler}` : ''}{x.gecerlilik ? ` · Geçerlilik ${tarih(x.gecerlilik)}` : ''}</span></div>)}
+    <div className="bolum">Acil Erişimler (Son 90 Gün)</div>{v.acilErisimler.length ? v.acilErisimler.map((x, i) => <div className="soru" key={i}><span>{tarih(x.olusturma_zamani)} · {x.kullanan} · {x.kapsam} · {x.durum}</span></div>) : <Bos m="Acil erişim bulunmamaktadır." adim="Kır-cam erişimi açıldığında burada görünür." />}
+    {v.bekleyen && <><label htmlFor="env-n">İnceleme Notu</label><input id="env-n" value={n} onChange={(e) => setN(e.target.value)} /><button className="btn2 kucuk" onClick={() => void istek('/erisim-inceleme/envanter/incelendi', { donem: v.bekleyen, not: n }).then(() => { setM('Envanter incelemesi kaydedildi.'); setN(''); return yk(); }).catch((e) => setM(e.message))}>İncelendi</button></>}
+  </details>;
+}
+
 const KAT = ['Etik Bildirim', 'Yönlendirme Komisyonu', 'Suistimal Şüphesi', 'Sosyal Medya', 'Doğrudan Müşteri Talebi'];
 type E = { kimlik: string; bildirim_no: string; kategori: string; aciklama: string; durum: string };
 /** YG-585, YG-587, YG-1068. */

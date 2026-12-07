@@ -718,3 +718,87 @@ describe('garanti maliyet, üretici garanti başvurusu ve KDV iade dosyası (YG-
     }
   });
 });
+
+describe('dış bağlantılar (YG-1318, YG-1320, YG-1321, YG-884, YG-903, YG-1323, YG-1307, YG-1492)', () => {
+  const SIR = 'deneme-sirri-dis-baglanti';
+  const wh = async (kaynak: string, olayTuru: string, veri: unknown) => {
+    const { webhookImzasi } = await import('../src/webhook.js');
+    const g = JSON.stringify({ olay_kimligi: `${kaynak}-${Math.random()}`, olay_turu: olayTuru, olusma_zamani: new Date().toISOString(), veri }); const z = String(Math.floor(Date.now() / 1000));
+    const r = await o.s.inject({ method: 'POST', url: `/api/webhook/${kaynak}`, headers: { 'content-type': 'application/json', 'x-yatonet-zaman': z, 'x-yatonet-imza': webhookImzasi(SIR, z, g) }, payload: g });
+    expect(r.statusCode, r.body).toBe(200);
+    return r.json().sonuc as string;
+  };
+  it('proforma muhasebeye aktarılır; muhasebe ve e-fatura dönüşü onaya hazır bekler, tek kayıtla işlenir', async () => {
+    const tb = await import('../src/ticari_baglanti.js'); const giden: { adres: string; govde: string }[] = [];
+    tb.getiriciAyarla(async (adres, s) => { giden.push({ adres, govde: s.body }); return { ok: true, status: 200, text: async () => '{}' }; });
+    process.env.WEBHOOK_SIRRI_MUHASEBE = SIR; process.env.WEBHOOK_SIRRI_EFATURA = SIR;
+    try {
+      const c = await o.gir('ts'); const d = await dosya('Bireysel Müşteri'); const no = `${d.dosyaNo}-PF31`;
+      const id = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, hazirlayan_ref) VALUES ($1,$2,$3,'Yat Sahibi',100,20,120,'Proforma',$4) RETURNING kimlik`, [no, d.kimlik, await teklifVer(d, 'Yat Sahibi'), o.K.ts])).rows[0].kimlik;
+      delete process.env.MUHASEBE_AKTARIM_ADRESI;
+      expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).json().aktarim).toBe('Bağlantı Tanımsız');
+      await o.sup.query(`UPDATE musteri_faturasi SET durum = 'Proforma' WHERE kimlik = $1`, [id]);
+      process.env.MUHASEBE_AKTARIM_ADRESI = 'http://muhasebe.ornek/proforma';
+      expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).json().aktarim).toBe('Gönderildi');
+      expect(giden.at(-1)!.adres).toBe('http://muhasebe.ornek/proforma'); expect(JSON.parse(giden.at(-1)!.govde)).toMatchObject({ proformaNo: no, dosyaNo: d.dosyaNo, muhatap: 'Yat Sahibi', toplamEur: '120.00' });
+      // gelen fatura: geçersiz PDF reddedilir (Hata), geçerli olan Ticari Sorumluya görev açar
+      expect(await wh('muhasebe', 'fatura', { proformaNo: no, faturaNo: 'GIB2026000000031', faturaTarihi: '2026-11-10', pdf: Buffer.from('sahte').toString('base64') })).toBe('Hata');
+      const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF').toString('base64');
+      expect(await wh('muhasebe', 'fatura', { proformaNo: no, faturaNo: 'GIB2026000000031', faturaTarihi: '2026-11-10', pdf })).toBe('İşlendi');
+      expect(await wh('efatura', 'fatura', { proformaNo: no, faturaNo: 'GIB2026000000032', faturaTarihi: '2026-11-10', ettn: '1b2c3d4e-0000-4000-8000-000000000032', pdf })).toBe('İşlendi'); // düzeltilmiş gönderim öncekinin yerine geçer
+      const g = (await o.ist('GET', `/api/fatura/${id}/gelen-bilgi`, c)).json().gelen;
+      expect(g).toMatchObject({ kaynak: 'e-Fatura Entegratörü', no: 'GIB2026000000032', tarih: '2026-11-10', ettn: '1b2c3d4e-0000-4000-8000-000000000032' }); expect(g.pdf).toBeTruthy();
+      expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Muhasebeden Fatura Geldi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rows[0].n).toBe(1);
+      const f = await o.ist('POST', `/api/fatura/${id}/bilgi`, c, { no: g.no, tarih: g.tarih, pdf: g.pdf, gelis: g.gelis, kur: 40.1234, kurTarihi: '2026-11-09' });
+      expect(f.statusCode, f.body).toBe(200);
+      expect((await o.ist('GET', `/api/fatura/${id}/gelen-bilgi`, c)).json().gelen).toBeNull();
+      expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Muhasebeden Fatura Geldi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rows[0].n).toBe(0);
+      expect(await wh('muhasebe', 'fatura', { proformaNo: no, faturaNo: 'GIB2026000000033', faturaTarihi: '2026-11-10' })).toBe('Hata'); // faturalanmış proformaya yeni bilgi gelmez
+      // YG-1492: bordro aktarımı muhasebe programına JSON olarak gider
+      process.env.MUHASEBE_BORDRO_ADRESI = 'http://muhasebe.ornek/bordro';
+      expect(await tb.bordroAktar(o.db, '2026-11', [{ tur: 'Puantaj', fazlaSaat: 2 }], o.K.ik!)).toBe('Gönderildi');
+      expect(JSON.parse(giden.at(-1)!.govde)).toEqual({ ay: '2026-11', satirlar: [{ tur: 'Puantaj', fazlaSaat: 2 }] });
+      expect((await o.ist('GET', '/api/muhasebe/aktarimlar', c)).json().map((x: { tur: string; sonuc: string }) => `${x.tur}:${x.sonuc}`).slice(0, 3)).toEqual(['Bordro:Gönderildi', 'Proforma:Gönderildi', 'Proforma:Bağlantı Tanımsız']);
+    } finally { tb.getiriciAyarla(null); for (const k of ['WEBHOOK_SIRRI_MUHASEBE', 'WEBHOOK_SIRRI_EFATURA', 'MUHASEBE_AKTARIM_ADRESI', 'MUHASEBE_BORDRO_ADRESI']) delete process.env[k]; }
+  });
+  it('ödeme bağlantısı banka seçimine kadar kapalı; 3D Secure sonucu tahsilata komisyonla işlenir; POS komisyonu kaydedilir', async () => {
+    const tb = await import('../src/ticari_baglanti.js'); const giden: { adres: string; govde: string }[] = [];
+    tb.getiriciAyarla(async (adres, s) => { giden.push({ adres, govde: s.body }); return { ok: true, status: 200, text: async () => '{"veri":{"url":"https://odeme.ornek/o/abc"}}' }; });
+    process.env.WEBHOOK_SIRRI_ODEME = SIR;
+    try {
+      const c = await o.gir('ts'); const d = await dosya('Bireysel Müşteri');
+      const id = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, fatura_no, fatura_tarihi, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, vade, hazirlayan_ref) VALUES ($1,$2,current_date,$3,$4,'Yat Sahibi',1000,200,1200,'Faturalandı',current_date + 30,$5) RETURNING kimlik`, [`${d.dosyaNo}-PF32`, `GIB${Date.now()}`, d.kimlik, await teklifVer(d, 'Yat Sahibi'), o.K.ts])).rows[0].kimlik;
+      expect((await o.ist('POST', '/api/odeme-baglantisi', c, { fatura: id })).json().hata).toContain('kapalıdır');
+      expect((await o.ist('GET', '/api/odeme-baglantisi/durum', c)).json().acik).toBe(false);
+      await o.sup.query(`UPDATE sistem_parametresi SET deger = 1 WHERE kod = 'pos_odeme_baglantisi_acik'`);
+      process.env.ODEME_BAGLANTI_ADRESI = 'http://odeme.ornek/baglanti'; process.env.ODEME_BAGLANTI_URL_ALANI = 'veri.url';
+      expect((await o.ist('POST', '/api/odeme-baglantisi', await o.gir('ds'), { fatura: id })).statusCode).toBe(403);
+      const r = await o.ist('POST', '/api/odeme-baglantisi', c, { fatura: id }); expect(r.statusCode, r.body).toBe(200);
+      expect(r.json()).toMatchObject({ baglanti: 'https://odeme.ornek/o/abc', tutar: 1200 });
+      expect(JSON.parse(giden.at(-1)!.govde)).toMatchObject({ tutar: '1200.00', paraBirimi: 'EUR', siparisNo: r.json().kimlik, guvenlik: '3D' });
+      const ob = r.json().kimlik as string;
+      expect((await o.ist('POST', '/api/tahsilat', c, { fatura: id, odemeBaglantisi: ob, tarih: '2026-12-01' })).json().hata).toContain('alınmamıştır');
+      expect(await wh('odeme', 'odeme-sonucu', { referans: ob, durum: 'Başarılı', tutar: 1200, komisyon: 18.5, islemNo: 'P-1', ucDGuvenli: false })).toBe('Hata'); // 3D Secure zorunlu
+      expect(await wh('odeme', 'odeme-sonucu', { referans: ob, durum: 'Başarılı', tutar: 1200, komisyon: 18.5, islemNo: 'P-1', ucDGuvenli: true })).toBe('İşlendi');
+      expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Ödeme Bağlantısı Tahsilatı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [ob])).rows[0].n).toBe(1);
+      const th = await o.ist('POST', '/api/tahsilat', c, { fatura: id, odemeBaglantisi: ob, tarih: '2026-12-01' }); expect(th.statusCode, th.body).toBe(200);
+      expect((await o.sup.query(`SELECT kanal, tutar_eur::float8 t, kart_komisyonu_eur::float8 k, referans FROM tahsilat WHERE fatura_ref = $1`, [id])).rows).toEqual([{ kanal: 'Ödeme Bağlantısı', t: 1200, k: 18.5, referans: 'P-1' }]);
+      expect((await o.ist('POST', '/api/tahsilat', c, { fatura: id, odemeBaglantisi: ob, tarih: '2026-12-01' })).json().hata).toContain('işlenmiştir');
+      expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Ödeme Bağlantısı Tahsilatı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [ob])).rows[0].n).toBe(0);
+      // POS: kart komisyonu kayda geçer, müşteriye yansıtılmaz; komisyon havalede girilmez
+      const id2 = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, fatura_no, fatura_tarihi, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, vade, hazirlayan_ref) VALUES ($1,$2,current_date,$3,$4,'Yat Sahibi',100,20,120,'Faturalandı',current_date + 30,$5) RETURNING kimlik`, [`${d.dosyaNo}-PF33`, `GIB${Date.now()}2`, d.kimlik, await teklifVer(d, 'Yat Sahibi'), o.K.ts])).rows[0].kimlik;
+      expect((await o.ist('POST', '/api/tahsilat', c, { fatura: id2, kanal: 'Havale', tutar: 120, tarih: '2026-12-01', kartKomisyonu: 2 })).statusCode).toBe(400);
+      expect((await o.ist('POST', '/api/tahsilat', c, { fatura: id2, kanal: 'POS', tutar: 120, tarih: '2026-12-01', kartKomisyonu: 2.4 })).statusCode).toBe(200);
+      expect((await o.sup.query(`SELECT tutar_eur::float8 t, kart_komisyonu_eur::float8 k FROM tahsilat WHERE fatura_ref = $1`, [id2])).rows[0]).toEqual({ t: 120, k: 2.4 });
+    } finally { tb.getiriciAyarla(null); await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'pos_odeme_baglantisi_acik'`); for (const k of ['WEBHOOK_SIRRI_ODEME', 'ODEME_BAGLANTI_ADRESI', 'ODEME_BAGLANTI_URL_ALANI']) delete process.env[k]; }
+  });
+  it('banka bağlantısından gelen ekstre dosya yüklemesiyle aynı işlenir; aynı içerik ikinci kez aktarılmaz', async () => {
+    process.env.WEBHOOK_SIRRI_BANKA = SIR;
+    try {
+      const icerik = `Tarih;Açıklama;Tutar;Referans\n05.12.2026;BANKA BAGLANTISI ${Date.now()};250,00;BB1`;
+      expect(await wh('banka', 'ekstre', { hesap: 'TR00 EUR Hesabı', paraBirimi: 'EUR', icerik })).toBe('İşlendi');
+      expect((await o.sup.query(`SELECT kaynak, yukleyen_ref, hareket_sayisi FROM banka_ekstresi ORDER BY zaman DESC LIMIT 1`)).rows[0]).toEqual({ kaynak: 'Banka Bağlantısı', yukleyen_ref: null, hareket_sayisi: 1 });
+      expect(await wh('banka', 'ekstre', { hesap: 'TR00 EUR Hesabı', paraBirimi: 'EUR', icerik })).toBe('Hata');
+    } finally { delete process.env.WEBHOOK_SIRRI_BANKA; }
+  });
+});

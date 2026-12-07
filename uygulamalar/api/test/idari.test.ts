@@ -183,3 +183,26 @@ describe('belge onayı ve ıslak imza istisnası (YG-223, YG-1406)', () => {
     expect((await o.ist('POST', `/api/imza-beyani/${z}/onayla`, await o.gir('opm'), {})).statusCode).toBe(404);
   });
 });
+
+describe('MDM uzaktan kilitleme ve silme (YG-499, YG-1200)', () => {
+  it('MDM kimliği cihaza yazılır; komut kaydedilir; silme yalnız Bilgi İşlem Müdürü; kayıpta kendiliğinden kilitlenir', async () => {
+    const v = (await o.ist('POST', '/api/varlik', await o.gir('idr'), { tur: 'Cihaz', ad: 'Saha Telefonu', seri: `SN-${Date.now()}` })).json().kimlik as string;
+    const dm = (await o.ist('POST', '/api/varlik', await o.gir('idr'), { tur: 'Demirbaş', ad: 'Masa' })).json().kimlik as string;
+    expect((await o.ist('POST', `/api/varlik/${dm}/mdm-kimligi`, await o.gir('idr'), { mdmKimligi: 'X' })).statusCode).toBe(409);
+    expect((await o.ist('POST', `/api/varlik/${v}/mdm-kimligi`, await o.gir('ds'), { mdmKimligi: 'MDM-1' })).statusCode).toBe(404);
+    delete process.env.MDM_KOMUT_ADRESI;
+    expect((await o.ist('POST', `/api/varlik/${v}/mdm`, await o.gir('bim'), { komut: 'Kilitle', gerekce: 'Cihaz kayıp bildirildiği için kilitleme' })).json().hata).toContain('MDM bağlantısı');
+    process.env.MDM_KOMUT_ADRESI = 'http://127.0.0.1:9/mdm';
+    try {
+      expect((await o.ist('POST', `/api/varlik/${v}/mdm`, await o.gir('bim'), { komut: 'Kilitle', gerekce: 'Cihaz kayıp bildirildiği için kilitleme' })).json().hata).toContain('MDM kimliği');
+      expect((await o.ist('POST', `/api/varlik/${v}/mdm-kimligi`, await o.gir('idr'), { mdmKimligi: 'MDM-1' })).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/varlik/${v}/mdm`, await o.gir('imd'), { komut: 'Sil', gerekce: 'Cihaz kayıp bildirildiği için silme' })).statusCode).toBe(404);
+      const { mdmKomutGonder } = await import('../src/varlik.js'); const giden: string[] = [];
+      expect(await mdmKomutGonder(o.db, v, 'Sil', 'Kayıp cihaz', o.K.bim!, async (_a, s) => { giden.push(s.body); return { ok: true, status: 200, text: async () => '{}' }; })).toBe('Gönderildi');
+      expect(JSON.parse(giden[0]!)).toMatchObject({ cihaz: 'MDM-1', komut: 'wipe' });
+      expect((await o.ist('POST', `/api/varlik/${v}/mdm`, await o.gir('imd'), { komut: 'Kilitle', gerekce: 'Cihaz kayıp bildirildiği için kilitleme' })).statusCode).toBe(502); // erişilemeyen adres: Hata kaydı
+      const k = await o.ist('POST', `/api/varlik/${v}/kayip`, await o.gir('idr'), { aciklama: 'Sahada kayboldu' }); expect(k.json()).toMatchObject({ ihlalBildirimi: true, mdm: 'Hata' });
+      expect((await o.ist('GET', `/api/varlik/${v}/mdm`, await o.gir('bim'))).json().map((x: { komut: string; sonuc: string }) => `${x.komut}:${x.sonuc}`)).toEqual(['Kilitle:Hata', 'Kilitle:Hata', 'Sil:Gönderildi']);
+    } finally { delete process.env.MDM_KOMUT_ADRESI; }
+  });
+});
