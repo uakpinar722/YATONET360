@@ -46,6 +46,8 @@ export async function ihlalAc(db: Db, g: { ozet: string; olayTuru: string; ogren
     await kartAc(db, { tur: 'Karşı Tarafa İhlal Bildirimi', kategori: 'gorev', baslik: `${no} · ${g.karsiTaraf.trim()} · İlk Bildirim`, ozet: 'Sözleşme gereği öğrenmeden itibaren en geç 12 saat içinde ilk bildirim yapılması rica olunur.', oncelik: 'Kritik', sonZaman: new Date(ogrenme.getTime() + 12 * SAAT), sahipRol: await rolId(db, HUD), nesneTuru: 'Veri İhlali', nesneKimligi: r.kimlik });
   }
   await bildir(db, { olay: `veri-ihlali:${r.kimlik}`, kullanicilar: [...new Set([...await rolKisileri(db, BIM), ...await rolKisileri(db, HUD), ...await rolKisileri(db, 'Genel Müdür Yardımcısı'), ...await rolKisileri(db, 'CEO')])], baslik: `⚠ Veri İhlali Şüphesi · ${no}`, ozet: 'FR-HUK-002 kaydı açıldı; telefonla da aranmanız bekleniyor.', oncelik: 'Kritik', sms: true, acil: true });
+  // YG-529: veri ihlali şüphesi ilgililere telefonla da iletilir.
+  await (await import('./santral.js')).sesliArama(db, { olay: `veri-ihlali:${r.kimlik}`, kullanicilar: [...new Set([...await rolKisileri(db, BIM), ...await rolKisileri(db, HUD), ...await rolKisileri(db, 'Genel Müdür Yardımcısı'), ...await rolKisileri(db, 'CEO')])], metin: 'LİMİT GLOBAL MARINE YATONET 360: Veri ihlali şüphesi kaydı açıldı. Lütfen sistemi kontrol ediniz.' });
   return { kimlik: r.kimlik as string, olayNo: no };
 }
 

@@ -35,6 +35,7 @@ import { FotoYonu } from './FotoYonu';
 import { IcKayitlar } from './IcKayitlar';
 import { AraDugmesi } from './Santral';
 import { KesintiKayitlari } from './KesintiKaydi';
+import { GoruntuluGorusme } from './Goruntulu';
 
 interface Secenek { kanallar: string[]; turler: string[]; yetki: string[]; sorular: string[]; tekneTuru: string[]; govde: string[]; klas: string[]; sifat: string[]; oncelikler: string[] }
 interface IhbarSatir { kimlik: string; talep_no: string; statu: string; ilk_siniflandirma?: string | null; eksik_bilgiler?: string[]; oncelik: string; ihtiyac_tanimi: string; iletisim_kisileri?: string | null; yat_mevcut_konumu: string; bildirim_alinma_zamani: string; ilk_yanit_zamani: string | null; talep_sahibi_adi: string; yat_adi: string; ilk_yanit_son: string | null }
@@ -50,7 +51,7 @@ interface DosyaAyrinti extends DosyaSatir {
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
   sigorta: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; police_no: string | null; eposta: string | null; onay_yetkilisi_eposta: string | null } | null;
-  ekip: Ekip[]; sureler: Sure[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { is: string; sorumlu: string; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
+  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { is: string; sorumlu: string; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
   gecmis: { yeni_statu: string; yeni_asama: string | null; gerekce: string; olusturma_zamani: string; yapan: string | null; sonraki_sorumlu_rol: string | null; tamamlanan_kosullar?: string[] | null; belgeler?: string[] | null }[];
 }
 const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -312,6 +313,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       </div>
       {d.yapilacaklar.length > 0 && <div id="yapilacaklar" tabIndex={-1}><Blok baslik="Yapılacaklar">{d.yapilacaklar.map((y, n) => <div key={`${y.is}-${n}`} className={y.engel ? 'uyari' : ''}>{y.is} · {y.sorumlu}{y.hedef ? ` · Hedef: ${saat(y.hedef)}` : ''}{y.form && <> <button className="btn2 kucuk" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef); }}>Formu Aç</button></>}</div>)}</Blok></div>}
       {d.sureler.length > 0 && <Blok baslik="Süreler">{d.sureler.map((s) => <div key={s.tur}>{s.tur}: <Sayac s={s} /></div>)}</Blok>}
+      {(d.teklifAdimlari?.length ?? 0) > 0 && <Blok baslik="Teklif Adımları">{d.teklifAdimlari!.map((x, i) => { const kalan = x.son && !x.tamamlandi ? Math.round((new Date(x.son).getTime() - Date.now()) / 3_600_000) : null; return <div key={`${x.adim}-${i}`} className={kalan !== null && kalan < 0 ? 'hata' : 'not'}>{x.adim}: {x.tamamlandi ? `Tamamlandı ${new Date(x.tamamlandi).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}` : kalan === null ? 'Süre tanımsız' : kalan < 0 ? `${-kalan} saat aşıldı` : `${kalan} saat kaldı`}</div>; })}</Blok>}{/* YG-1603 */}
       {d.gerceklesme && (d.gerceklesme.fiziksel !== null || d.gerceklesme.finansal !== null) && <div className="ozet" data-t="gerceklesme">Fiziksel İlerleme: %{String(d.gerceklesme.fiziksel ?? 0).replace('.', ',')} · Finansal Gerçekleşme: {d.gerceklesme.finansal === null ? '—' : `%${String(d.gerceklesme.finansal).replace('.', ',')}`}</div>}
       <Blok baslik="Yat">
         <div>{d.yat.tur ?? '—'} · {d.yat.marka ?? '—'} {d.yat.model ?? ''} · {d.yat.tam_boy_m ?? '—'} m · {d.yat.govde_malzemesi ?? '—'}{d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur}${d.yat.govde_eslemesi.kontrolListesi ? ` · ${d.yat.govde_eslemesi.kontrolListesi}` : ''} · ${d.yat.govde_eslemesi.branslar.join(', ')})` : ''}{d.kapsam_6502 ? ' · 6502 Kapsamı' : ''} · Tahrik: {d.yat.tahrik_turu ?? '—'} · Bayrak: {d.yat.bayrak ?? '—'}</div>
@@ -421,6 +423,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {!['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <><div className="bolum">Çalışmayı Durdurma</div><IsDurdur dosya={id} durdu={!!d.calisma_durduruldu} baslatabilir={d.izinler.includes('dosya.ata.teknik')} /></>}
       <BelgeInceleme dosya={id} />
       <KesintiKayitlari dosya={id} />
+      <GoruntuluGorusme dosya={id} />
       <Malikler dosya={id} />
       {d.yat.kimlik && d.izinler.includes('yat.duzelt') && <SahipDevri yat={d.yat.kimlik} />}
       {d.yat.kimlik && <><VeriDuzeltme nesneTuru="Yat" nesne={d.yat.kimlik} baslik="Yat Kaydında Düzeltme Talebi" /><VeriDuzeltme nesneTuru="Taraf" yat={d.yat.kimlik} baslik="Yat Sahibi Kaydında Düzeltme Talebi" /></>}

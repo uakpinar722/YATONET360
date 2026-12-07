@@ -46,3 +46,19 @@ export async function kuralYukle(db: import('pg').Pool | import('pg').PoolClient
 }
 
 export const COOKIE_ADI = 'yatonet_oturum';
+
+/**
+ * YG-1121: gizli değerler yetkili güvenli kasadan (HashiCorp Vault KV v2 uyumlu; sürümlü, erişim günlüklü) açılışta okunur. Ortam dosyasında yalnız
+ * KASA_ADRESI, KASA_BELIRTECI ve KASA_YOLU (ör. yatonet360/uretim) kalır; kasadaki değer aynı adlı ortam değerinin yerine geçer, sürüm numarası günlüğe yazılır.
+ * KASA_SURUMU verilirse o sürüm okunur (geri dönüş). Kasa tanımlı değilse yerel dosya kullanılır.
+ */
+export async function kasaYukle(e: Record<string, string | undefined> = ortamOku(), getir: (a: string, s: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }> = fetch as never): Promise<{ adet: number; surum: number } | null> {
+  if (!e.KASA_ADRESI || !e.KASA_BELIRTECI || !e.KASA_YOLU) return null;
+  const [bag, ...yol] = e.KASA_YOLU.split('/');
+  const r = await getir(`${e.KASA_ADRESI.replace(/\/$/, '')}/v1/${bag}/data/${yol.join('/')}${e.KASA_SURUMU ? `?version=${encodeURIComponent(e.KASA_SURUMU)}` : ''}`, { headers: { 'X-Vault-Token': e.KASA_BELIRTECI }, signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) throw new Error(`Güvenli kasa okunamadı (${r.status})`);
+  const j = (await r.json()) as { data?: { data?: Record<string, string>; metadata?: { version?: number } } };
+  const v = j.data?.data ?? {};
+  for (const [k, d] of Object.entries(v)) if (/^[A-Z][A-Z0-9_]{1,80}$/.test(k) && typeof d === 'string') process.env[k] = d;
+  return { adet: Object.keys(v).length, surum: j.data?.metadata?.version ?? 0 };
+}

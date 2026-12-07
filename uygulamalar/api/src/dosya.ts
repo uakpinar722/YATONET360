@@ -101,7 +101,8 @@ async function aktifeGecir(c: PoolClient, id: string, yapan: string) {
   // YG-1596: hasar ilerleyebilir işaretli Yüksek dosyada Teknik Uzman ilk yanıtta görüntülü değerlendirme yapar.
   if (d.hasar_ilerleyebilir && d.oncelik === 'Yüksek') {
     const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Teknik Uzman','Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0];
-    await kartAc(c, { tur: 'Görüntülü Değerlendirme', kategori: 'gorev', baslik: `${d.dosya_no} · Görüntülü Değerlendirme`, ozet: 'Hasar ilerleyebilir; keşfi beklemeden değerlendiriniz.', oncelik: 'Yüksek', sahipKullanici: tu.kullanici_ref, nesneTuru: 'Dosya', nesneKimligi: id });
+    const gb = (await import('./toplanti.js')).gorusmeBaglantisiUret(process.env); // YG-1483: görüntülü görüşme bağlantısı karta eklenir
+    await kartAc(c, { tur: 'Görüntülü Değerlendirme', kategori: 'gorev', baslik: `${d.dosya_no} · Görüntülü Değerlendirme`, ozet: `Hasar ilerleyebilir; keşfi beklemeden değerlendiriniz.${gb ? ` Görüntülü görüşme: ${gb}` : ''}`, oncelik: 'Yüksek', sahipKullanici: tu.kullanici_ref, nesneTuru: 'Dosya', nesneKimligi: id });
   }
 }
 
@@ -553,6 +554,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const gecmis = (await b.db.query(`SELECT g.onceki_statu, g.onceki_asama, g.yeni_statu, g.yeni_asama, g.gerekce, g.sonraki_sorumlu_rol, g.olusturma_zamani, h.ad_soyad AS yapan, g.tamamlanan_kosullar,
       (SELECT array_agg(e.ad ORDER BY e.olusturma_zamani) FROM belge e WHERE e.kimlik = ANY (g.belgeler)) belgeler FROM dosya_statu_gecmisi g LEFT JOIN kullanici_hesabi h ON h.kimlik = g.olusturan_ref WHERE g.dosya_ref = $1 ORDER BY g.kimlik`, [id])).rows;
     const bekleme = (await b.db.query(`SELECT k.kimlik, k.neden, k.hedef_tarih::text, k.sayac_durur, k.uzatma_sayisi, k.olusturma_zamani, k.kaldirilma_zamani, k.gun45_karari, h.ad_soyad AS sorumlu FROM beklemede_isareti k JOIN kullanici_hesabi h ON h.kimlik = k.sorumlu_ref WHERE k.dosya_ref = $1 ORDER BY k.olusturma_zamani DESC`, [id])).rows;
+    const teklifAdimlari = await teklifAdimSayaci(b.db, id); // YG-1603
     const sureler = (await b.db.query(`SELECT s.tur, s.baslangic, s.bitis + make_interval(secs => ${DURAK_SN}) AS bitis, s.kaydirma_notu, s.tamamlanma, s.baslangic_olayi, s.sure_birimi FROM dosya_sure s WHERE s.dosya_ref = $1 OR s.talep_ref = $2 ORDER BY s.bitis`, [id, d.talep_ref])).rows.map((r) => ({ ...r, renk: r.tamamlanma ? null : sureRengi(new Date(r.baslangic), new Date(r.bitis)) }));
     { const { sozlesmeHedefi } = await import('./kalan.js'); for (const s of sureler as Record<string, unknown>[]) s.sozlesme = await sozlesmeHedefi(b.db, id, String(s.tur)); } // YG-147
     const konular = (await b.db.query(`SELECT k.kimlik, k.konu_no, k.baslik, k.statu, k.hedef_tarih::text, k.asama, k.kabul_olcutu, k.gerekli_belge, k.konu_turu, k.kayit_surumu::int surum, h.ad_soyad AS sahip, (k.statu NOT IN ('Kapalı','Geçersiz') AND k.hedef_tarih < current_date) AS gecikmis FROM acik_konu k JOIN kullanici_hesabi h ON h.kimlik = k.sahip_ref WHERE k.dosya_ref = $1 ORDER BY k.olusturma_zamani`, [id])).rows;
@@ -565,7 +567,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // YG-378: fiziksel ilerleme ve finansal gerçekleşme ayrı; finansal = reddedilmemiş hakediş brütü ÷ iptal edilmemiş iş emri firma bedeli.
     const fg = (await b.db.query(`SELECT coalesce(sum(e.firma_bedeli_eur), 0)::float b, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.dosya_ref = $1 AND h.statu <> 'Reddedildi'), 0)::float h FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [id])).rows[0];
     const gerceklesme = { fiziksel: d.ilerleme_yuzdesi === null || d.ilerleme_yuzdesi === undefined ? null : Number(d.ilerleme_yuzdesi), finansal: fg.b > 0 ? Math.floor((fg.h / fg.b) * 10000) / 100 : null };
-    return { ...d, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? '') };
+    return { ...d, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? '') };
   });
 
   // YG-047, YG-146, YG-1535: atama önerisi kapasiteye göre sıralanır; %100 kişi seçilemez.
@@ -1068,4 +1070,22 @@ export async function atamaKapanisKontrolu(c: Pool | PoolClient, dosya: string, 
     await kartAc(c, { tur: 'Atama Kapanış Kontrolü', kategori: 'gorev', baslik: `${no} · Atama Kapanış Kontrolü`, ozet: `Bu dosyadan indirdiğiniz ${indirme} belgenin kopyalarını cihazlarınızdan ve paylaşılan klasörlerden silip görevi tamamlamanız rica olunur.`, sahipKullanici: kullanici, nesneTuru: 'Dosya', nesneKimligi: dosya });
   }
   return { baglanti, indirme };
+}
+
+/**
+ * YG-1603: Kapsam Hazırlık Toplantısından teklifin gönderimine kadar her adımın son zamanı ve durumu (sayaç ekranda kalan süreyi gösterir).
+ * Adımlar: Kapsam Hazırlık Toplantısı (TPL-06), firma teknik raporu ve fiyat teklifi süresi, keşiften teklife süresi, LGM fiyat teklifi iç onayı, gönderim.
+ */
+export async function teklifAdimSayaci(db: Pool | PoolClient, dosya: string): Promise<{ adim: string; son: string | null; tamamlandi: string | null }[]> {
+  const z = (x: unknown) => (x ? new Date(x as string).toISOString() : null);
+  const l: { adim: string; son: string | null; tamamlandi: string | null }[] = [];
+  const tpl = (await db.query(`SELECT baslangic, durum, kapanis_zamani FROM toplanti WHERE dosya_ref = $1 AND tpl_kod = 'TPL-06' ORDER BY baslangic DESC LIMIT 1`, [dosya]).catch(() => ({ rows: [] as Record<string, unknown>[] }))).rows[0];
+  if (tpl) l.push({ adim: 'Kapsam Hazırlık Toplantısı', son: z(tpl.baslangic), tamamlandi: tpl.durum === 'Tamamlandı' || tpl.kapanis_zamani ? z(tpl.kapanis_zamani ?? tpl.baslangic) : null });
+  for (const k of (await db.query(`SELECT tur, son_zaman, kapanma_zamani, durum FROM is_karti WHERE nesne_kimligi IN (SELECT kimlik::text FROM is_emri WHERE dosya_ref = $1 UNION SELECT $1::text UNION SELECT kimlik::text FROM fiyat_teklifi WHERE dosya_ref = $1)
+      AND tur IN ('Firma Teknik Raporu', 'Firma Fiyat Teklifi', 'Firma Rapor Süresi', 'Fiyat Teklifi') ORDER BY olusturma_zamani`, [dosya])).rows)
+    l.push({ adim: k.tur === 'Fiyat Teklifi' ? 'Fiyat Teklifi İç Onayı' : k.tur, son: z(k.son_zaman), tamamlandi: k.durum !== 'Bekliyor' ? z(k.kapanma_zamani) : null });
+  const s = (await db.query(`SELECT bitis, tamamlanma FROM dosya_sure WHERE dosya_ref = $1 AND tur IN ('Keşiften Teklife', 'Teklif') ORDER BY bitis DESC LIMIT 1`, [dosya])).rows[0];
+  const g = (await db.query(`SELECT min(gonderim_zamani) g FROM fiyat_teklifi WHERE dosya_ref = $1 AND gonderim_zamani IS NOT NULL`, [dosya])).rows[0]?.g;
+  if (s || g) l.push({ adim: 'Teklifin Gönderimi', son: z(s?.bitis), tamamlandi: z(g ?? s?.tamamlanma) });
+  return l;
 }

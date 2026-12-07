@@ -28,6 +28,9 @@ const durum = (x: Gorusme) => (x.istisna_nedeni ? `Kayıt alınmadı (${x.istisn
 export function SantralGorusmelerim() {
   const [l, setL] = useState<Gorusme[] | null>(null); const [b, setB] = useState<{ kimlik: string; numara: string; baslangic: string }[]>([]);
   const [no, setNo] = useState<Record<string, string>>({}); const [m, setM] = useState('');
+  const [gt, setGt] = useState<Record<string, { ozet: string; hasar: boolean }>>({});
+  // YG-1553: kayıtsız numaradan gelen görüşmeden tek adımda Gelen Talep; hasar içerikliyse Operasyona.
+  const talep = (id: string) => void istek<{ talepNo: string; rol: string }>(`/santral/cagri/${id}/gelen-talep`, gt[id]).then((r) => { setM(`${r.talepNo} açıldı; ${r.rol} görevine düştü.`); yk(); }).catch((e) => setM(e.message));
   const yk = () => { void istek<Gorusme[]>('/santral/gorusmelerim').then(setL).catch(() => setL(null)); void istek<typeof b>('/santral/dosyasiz-gorusmeler').then(setB).catch(() => setB([])); };
   useEffect(yk, []);
   if (!l || (!l.length && !b.length)) return null;
@@ -35,7 +38,10 @@ export function SantralGorusmelerim() {
   const bagla = (id: string) => void istek(`/santral/cagri/${id}/dosya`, { dosyaNo: no[id] }).then(() => { setM('Görüşme dosyaya bağlandı.'); yk(); }).catch((e) => setM(e.message));
   return <details><summary>Santral Görüşmelerim{b.length ? ` · Dosyası Belirsiz ${b.length}` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="soru"><span>{x.yon} · {x.numara} · {zaman(x.baslangic)}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {durum(x)}</span>
-      {!x.bitis && x.kayit_alinir && !x.kayit_durduruldu && <button type="button" className="btn2 kucuk" onClick={() => durdur(x.kimlik)}>Kaydı Durdur (İtiraz)</button>}</div>)}
+      {!x.bitis && x.kayit_alinir && !x.kayit_durduruldu && <button type="button" className="btn2 kucuk" onClick={() => durdur(x.kimlik)}>Kaydı Durdur (İtiraz)</button>}
+      {x.yon === 'Gelen' && !x.dosya_no && <span><label htmlFor={`gt-${x.kimlik}`}>Görüşme Özeti (Gelen Talep)</label><input id={`gt-${x.kimlik}`} value={gt[x.kimlik]?.ozet ?? ''} onChange={(e) => setGt({ ...gt, [x.kimlik]: { ozet: e.target.value, hasar: gt[x.kimlik]?.hasar ?? false } })} />
+        <label className="kutu"><input type="checkbox" checked={gt[x.kimlik]?.hasar ?? false} onChange={(e) => setGt({ ...gt, [x.kimlik]: { ozet: gt[x.kimlik]?.ozet ?? '', hasar: e.target.checked } })} /><span>Hasar, arıza veya acil</span></label>
+        <button type="button" className="btn2 kucuk" disabled={(gt[x.kimlik]?.ozet.trim().length ?? 0) < 5} onClick={() => talep(x.kimlik)}>Gelen Talep Aç</button></span>}</div>)}
     {b.map((x) => <div key={x.kimlik} className="soru"><span>Dosyası belirsiz · {x.numara} · {zaman(x.baslangic)}</span>
       <label htmlFor={`sg-${x.kimlik}`}>Dosya No</label><input id={`sg-${x.kimlik}`} value={no[x.kimlik] ?? ''} onChange={(e) => setNo({ ...no, [x.kimlik]: e.target.value })} />
       <button type="button" className="btn2 kucuk" disabled={!no[x.kimlik]?.trim()} onClick={() => bagla(x.kimlik)}>Dosyaya Bağla</button></div>)}

@@ -99,11 +99,11 @@ async function gonderenBul(c: Db, numara: string) {
 const rolKullanicilari = async (c: Db, rol: string) => (await c.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = $1 AND a.atama_durumu = 'Aktif'`, [rol])).rows.map((r) => r.kullanici_ref as string);
 
 /** Onaylı metin dış kuyruğa WhatsApp kanalıyla girer (sağlayıcı bağlanana kadar deneme kutusu); eğitim ortamında üretilmez. */
-async function yanitKuyrugaAl(c: Db, ileti: string, numara: string, kod: string, simdi: Date): Promise<string | null> {
+async function yanitKuyrugaAl(c: Db, ileti: string, numara: string, kod: string, simdi: Date, alanlar: Record<string, string> = {}): Promise<string | null> {
   if ((await import('./egitim.js')).egitimOrtami()) return null;
   const hat = await (await import('./acil_ek.js')).destekHatti(c);
   if (!hat) return null; // BLD-66 metni 7/24 Destek Hattı numarasını içerir; numara girilmeden karşılama gönderilmez
-  const metin = await (await import('./metin.js')).metinGetir(c, kod, numara.startsWith('90') ? 'tr' : 'en', { telefon: hat });
+  const metin = await (await import('./metin.js')).metinGetir(c, kod, numara.startsWith('90') ? 'tr' : 'en', { telefon: hat, phone: hat, ...alanlar });
   await whatsappKuyrugaAl(c, { olay: `wa-yanit:${ileti}`, telefon: `+${numara}`, konu: kod, metin }, simdi);
   await c.query(`UPDATE gelen_ileti SET otomatik_yanit = $2 WHERE kimlik = $1`, [ileti, kod]);
   return kod;
@@ -128,17 +128,17 @@ export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new D
   else if (k.tur === 'Personel' && k.dosyalar.length > 1) durum = 'Dosya Sorusu';
   const ozet = (g.metin ?? `[${g.tur}]`).slice(0, 200);
   // YG-1508: kayıtsız numaranın ilk iletisi Gelen Talep açar; aynı numaranın son 30 gündeki talebi varsa ileti ona eklenir.
-  let talep: string | null = null; let yeniTalep = false;
+  let talep: string | null = null; let yeniTalep = false; let hasarTalepNo: string | null = null;
   if (k.tur === 'Kayıtsız') {
     durum = 'Gelen Talep';
     talep = (await c.query(`SELECT gelen_talep_ref FROM gelen_ileti WHERE gonderen = $1 AND gelen_talep_ref IS NOT NULL AND alinma_zamani > $2::timestamptz - interval '30 days' ORDER BY alinma_zamani DESC LIMIT 1`, [numara, simdi])).rows[0]?.gelen_talep_ref ?? null;
     if (!talep) {
       const { KONU_ROL, hedefeGorevAc } = await import('./gelen_talep.js');
-      const konu = sozcuk ? 'Yat / hasar / bakım' : 'Diğer';
+      const konu = sozcuk || (await import('./gelen_talep.js')).HASAR_SOZCUK.test(g.metin ?? '') ? 'Yat / hasar / bakım' : 'Diğer'; // YG-1553
       const no = `GT-${simdi.getFullYear()}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
       talep = (await c.query(`INSERT INTO gelen_talep (talep_no, kanal, konu, ad_soyad, telefon, mesaj) VALUES ($1,'WhatsApp',$2,$3,$4,$5) RETURNING kimlik`, [no, konu, (g.ad?.trim() || `+${numara}`).slice(0, 120), `+${numara}`, (g.metin ?? `[${g.tur}]`).slice(0, 4000)])).rows[0].kimlik as string;
       await hedefeGorevAc(c, { kimlik: talep, talep_no: no, konu, ozet }, KONU_ROL[konu]!, simdi);
-      yeniTalep = true;
+      yeniTalep = true; if (konu === 'Yat / hasar / bakım') hasarTalepNo = no;
     }
   }
   const id = (await c.query(`INSERT INTO gelen_ileti (kanal, saglayici_kimligi, gonderen, gonderen_turu, kullanici_ref, icerik_turu, metin, medya_kimligi, medya_adi, konum, alinma_zamani, oncelik, kritik_sozcuk, onerilen_dosyalar, aktarim_son_zamani, durum, dosya_ref, aktarim_zamani, gelen_talep_ref)
@@ -153,16 +153,26 @@ export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new D
   if (k.tur === 'Personel') {
     if (durum === 'Dosya Sorusu') await bildir(c, { olay: `wa-hangi-dosya:${id}`, kullanicilar: [k.kullanici!], baslik: 'Hangi dosya?', ozet: `WhatsApp iletiniz için dosyayı seçiniz: ${k.dosyalar.map((d) => d.dosya_no).join(', ')}`, oncelik: acil ? 'Kritik' : 'Yüksek' }, simdi);
   } else if (k.tur === 'Dosya Tarafı') {
+    if (k.kullanici && k.dosyalar.length === 1) await (await import('./dosya_yazisma.js')).disKanalYanitiYaz(c, { dosya: k.dosyalar[0]!.kimlik, kullanici: k.kullanici, metin: g.metin ?? `[${g.tur}]`, kanal: 'WhatsApp', konum: g.konum ?? null }); // YG-1664
     const ds = [...new Set(k.dosyalar.map((d) => (d as { dosya_sorumlusu_ref?: string }).dosya_sorumlusu_ref).filter((x): x is string => Boolean(x)))];
     if (ds.length) await bildir(c, { olay: `wa-gelen:${id}`, kullanicilar: ds, baslik: `${acil ? '⚠ Kritik ' : ''}WhatsApp İletisi: ${k.dosyalar.map((d) => d.dosya_no).join(', ')}`, ozet, oncelik: acil ? 'Kritik' : 'Yüksek', acil }, simdi);
   } else if (yeniTalep) {
-    const yanit = await yanitKuyrugaAl(c, id, numara, mesaiIcinde(simdi) ? 'BLD-66' : 'BLD-66M', simdi);
+    // YG-1446 (D-051): hasar içerikli dosyasız bildirime BLD-65 (kayıt numarasıyla), diğerine BLD-66/66M.
+    const yanit = hasarTalepNo ? await yanitKuyrugaAl(c, id, numara, 'BLD-65', simdi, { 'Kayıt No': hasarTalepNo, 'Record No': hasarTalepNo }) : await yanitKuyrugaAl(c, id, numara, mesaiIcinde(simdi) ? 'BLD-66' : 'BLD-66M', simdi);
     if (acil) await kritikAlarm(c, id, numara, sozcuk!, simdi);
     else if (!mesaiIcinde(simdi)) await nobetciyeBildir(c, id, numara, ozet, simdi); // YG-1332
     return { kimlik: id, durum, gonderenTuru: k.tur, yanit };
   }
   if (acil) await kritikAlarm(c, id, numara, sozcuk!, simdi);
   else if (k.tur !== 'Personel' && !mesaiIcinde(simdi)) await nobetciyeBildir(c, id, numara, ozet, simdi); // YG-1332: mesai dışında yeni ileti nöbetçiye
+  // YG-1489: Olağanüstü Olay Döneminde yat tarafının WhatsApp iletisine dönem başına bir kez onaylı BLD-60 otomatik yanıtı gider.
+  if (k.tur === 'Dosya Tarafı') {
+    const dn = (await c.query(`SELECT kimlik, bolge FROM olaganustu_donem WHERE bitis IS NULL ORDER BY baslangic DESC LIMIT 1`)).rows[0];
+    if (dn && !(await c.query(`SELECT 1 FROM gelen_ileti WHERE gonderen = $1 AND otomatik_yanit = 'BLD-60' AND alinma_zamani >= (SELECT baslangic FROM olaganustu_donem WHERE kimlik = $2)`, [numara, dn.kimlik])).rowCount) {
+      const y = await yanitKuyrugaAl(c, id, numara, 'BLD-60', simdi, { 'Bölge': dn.bolge ?? '', Region: dn.bolge ?? '' });
+      if (y) return { kimlik: id, durum, gonderenTuru: k.tur, yanit: y };
+    }
+  }
   // YG-260: mesai dışında yazan kişiye (personel hariç) 12 saatte bir onaylı mesai dışı yanıtı gider.
   let yanit: string | null = null;
   if (k.tur !== 'Personel' && !mesaiIcinde(simdi) && !(await c.query(`SELECT 1 FROM gelen_ileti WHERE gonderen = $1 AND otomatik_yanit IS NOT NULL AND alinma_zamani > $2::timestamptz - make_interval(hours => $3) LIMIT 1`, [numara, simdi, OTOMATIK_YANIT_ARALIGI_SAAT])).rowCount)

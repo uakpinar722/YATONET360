@@ -18,14 +18,18 @@ type Db = Pool | PoolClient;
  * başlık x-santral-imza = HMAC-SHA256(SANTRAL_WEBHOOK_SIRRI, ham gövde) onaltılık. 'Başladı' yanıtı santrale anons ve kayıt kararını verir.
  * Dosyadan arama SANTRAL_ARAMA_ADRESI'ne (SANTRAL_ARAMA_SABLONU, SANTRAL_ANAHTARI), itirazla kaydı durdurma SANTRAL_DURDUR_ADRESI'ne gider. Sağlayıcı seçilince yalnız ortam dosyası doldurulur.
  */
-export const ANONS_METNI = 'Hizmet kalitesi ve işlemlerinizin kaydı amacıyla görüşmemiz kayıt altına alınmaktadır.';
+export const ANONS_METNI = 'Hizmet kalitesi ve işlemlerinizin kaydı amacıyla görüşmemiz kayıt altına alınmaktadır.'; // BLD-86 (tr) yedeği; çalışırken onaylı kütüphaneden okunur
+/** YG-1510, YG-1446: kayıt anonsu onaylı BLD-86 metnidir (K-216; TR ve EN kütüphaneden). */
+export async function kayitAnonsu(db: Db, dil: 'tr' | 'en'): Promise<string> {
+  try { return await (await import('./metin.js')).metinGetir(db, 'BLD-86', dil); } catch { return dil === 'tr' ? ANONS_METNI : ANONS_METNI_EN; }
+}
 /**
  * Gelen arama akışı (V-1297, metinler CEO onayına sunuldu): Türkçe karşılama → "For English, please press 9." → 9 tuşlanırsa İngilizce, tuşlanmazsa
  * Türkçe devam; kayıt anonsu seçilen dilde bir kez çalar. Firma ve sigorta numarasında karşılama ve dil seçimi çalar, kayıt anonsu çalmaz.
  */
 export const KARSILAMA = { tr: "LİMİT GLOBAL MARINE'e hoş geldiniz.", en: 'Welcome to LİMİT GLOBAL MARINE.' };
 export const DIL_MENUSU = { metin: 'For English, please press 9.', tus: '9', bekleme_sn: 4 };
-export const ANONS_METNI_EN = 'For quality of service and to keep a record of your transactions, this call is being recorded.';
+export const ANONS_METNI_EN = 'This call is being recorded for service quality purposes and to keep a record of your transactions.'; // BLD-86 (en) yedeği
 export const ARAMA_VARSAYILAN_GOVDE = '{"dahili":"{{dahili}}","numara":"{{numara}}","referans":"{{referans}}","kayit":"{{kayit}}"}';
 export const DURDUR_VARSAYILAN_GOVDE = '{"cagriKimligi":"{{cagriKimligi}}"}';
 const KAPALI = `('Kapalı', 'Teknik Kapalı')`;
@@ -87,7 +91,7 @@ export async function santralOlayIsle(db: Pool, g: Olay, getir?: Getirici, depo?
     await db.query(`INSERT INTO santral_cagri (cagri_kimligi, yon, numara, dahili, kullanici_ref, dosya_ref, karsi_taraf_rolu, kayit_alinir, istisna_nedeni, baslangic) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,coalesce($10::timestamptz, now())) ON CONFLICT (cagri_kimligi) DO NOTHING`,
       [g.cagriKimligi ?? null, yon, numara, g.dahili ?? null, k, es?.dosya ?? null, es?.rol ?? null, !istisna, istisna, g.zaman ?? null]);
     const anons = !istisna && yon === 'Gelen';
-    return { kayit: !istisna, anons, anonsMetni: anons ? ANONS_METNI : null, ...(yon === 'Gelen' ? { karsilama: KARSILAMA, dilMenusu: DIL_MENUSU, anonsMetniEn: anons ? ANONS_METNI_EN : null } : {}) };
+    return { kayit: !istisna, anons, anonsMetni: anons ? await kayitAnonsu(db, 'tr') : null, ...(yon === 'Gelen' ? { karsilama: KARSILAMA, dilMenusu: DIL_MENUSU, anonsMetniEn: anons ? await kayitAnonsu(db, 'en') : null } : {}) };
   }
   if (g.olay === 'Bitti' && g.cagriKimligi) {
     const c = (await db.query(`UPDATE santral_cagri SET bitis = coalesce($2::timestamptz, now()), sure_sn = $3, kayit_adresi = CASE WHEN kayit_alinir AND $4::text ~ '^https://' THEN $4 ELSE NULL END WHERE cagri_kimligi = $1 RETURNING kimlik`,
@@ -95,6 +99,27 @@ export async function santralOlayIsle(db: Pool, g: Olay, getir?: Getirici, depo?
     if (c) await kaydiBagla(db, c.kimlik, getir, depo);
   }
   return { tamam: true };
+}
+
+/**
+ * YG-525, YG-529: Kritik talep ve veri ihlali şüphesinde ilgilinin kurumsal telefonu santralin sesli arama (metin okuma) servisiyle aranır.
+ * SANTRAL_SESLI_ARAMA_ADRESI ve SANTRAL_SESLI_ARAMA_SABLONU ({{numara}}, {{metin}}, {{referans}}) tanımlı değilse arama "Bağlantı Tanımsız" kaydedilir;
+ * SMS ve sistem içi bildirim her durumda ayrıca gider. Aynı olayda aynı kişi bir kez aranır.
+ */
+export const SESLI_ARAMA_VARSAYILAN_GOVDE = '{"numara":"{{numara}}","metin":"{{metin}}","referans":"{{referans}}"}';
+export async function sesliArama(db: Db, g: { olay: string; kullanicilar: string[]; metin: string }, getir: Getirici = fetch as unknown as Getirici): Promise<number> {
+  const e = ortamOku(); let n = 0;
+  for (const k of [...new Set(g.kullanicilar)]) {
+    const h = (await db.query(`SELECT cep_telefonu FROM kullanici_hesabi WHERE kimlik = $1 AND hesap_durumu = 'Aktif'`, [k])).rows[0];
+    if (!h?.cep_telefonu || (await db.query(`SELECT 1 FROM sesli_arama WHERE olay_anahtari = $1 AND kullanici_ref = $2`, [g.olay, k])).rowCount) continue;
+    let sonuc = 'Bağlantı Tanımsız'; let hata: string | null = null;
+    if (e.SANTRAL_SESLI_ARAMA_ADRESI) {
+      try { await saglayiciyaGonder(getir, e.SANTRAL_SESLI_ARAMA_ADRESI, e.SANTRAL_ANAHTARI, jsonSablonDoldur(e.SANTRAL_SESLI_ARAMA_SABLONU || SESLI_ARAMA_VARSAYILAN_GOVDE, { numara: String(h.cep_telefonu).replace(/[^\d+]/g, ''), metin: g.metin.slice(0, 300), referans: g.olay }), 'Santral'); sonuc = 'Arandı'; n++; }
+      catch (x) { sonuc = 'Hata'; hata = (x as Error).message.slice(0, 300); }
+    }
+    await db.query(`INSERT INTO sesli_arama (olay_anahtari, kullanici_ref, numara, metin, sonuc, hata) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, [g.olay, k, h.cep_telefonu, g.metin.slice(0, 300), sonuc, hata]);
+  }
+  return n;
 }
 
 export function santralYollari(s: FastifyInstance, b: Baglam) {
@@ -123,10 +148,10 @@ export function santralYollari(s: FastifyInstance, b: Baglam) {
   const ivr = async (g: Record<string, string | undefined>, ip: string) => {
     const k = ortamOku().NETSANTRAL_IVR_ANAHTARI;
     if (!k || g.anahtar !== k) { await webhookReddiYaz(b.db, 'netsantral', 'Anahtar geçersiz', ip); return null; }
-    const numara = String(g.arayan_no ?? '').replace(/\D/g, ''); if (!numara || !g.arama_id) return { status: 'success', result: '1', data: ANONS_METNI };
+    const numara = String(g.arayan_no ?? '').replace(/\D/g, ''); if (!numara || !g.arama_id) return { status: 'success', result: '1', data: await kayitAnonsu(b.db, 'tr') };
     const y = await santralOlayIsle(b.db, { olay: 'Başladı', cagriKimligi: `netsantral:${g.arama_id}`, yon: 'Gelen', numara: numara.startsWith('0') ? `+90${numara.slice(1)}` : numara }) as SantralYaniti;
     if (!y.kayit) return { status: 'success', result: '2', data: '' };
-    return { status: 'success', result: '1', data: g.tus_bilgisi === '9' ? ANONS_METNI_EN : ANONS_METNI };
+    return { status: 'success', result: '1', data: await kayitAnonsu(b.db, g.tus_bilgisi === '9' ? 'en' : 'tr') };
   };
   s.get('/webhook/netsantral-ivr', async (i, y) => { const r = await ivr(i.query as Record<string, string>, i.ip); return r ?? y.code(401).send({ status: 'error' }); });
   s.post('/webhook/netsantral-ivr', async (i, y) => { const r = await ivr({ ...(i.query as Record<string, string>), ...((i.body ?? {}) as Record<string, string>) }, i.ip); return r ?? y.code(401).send({ status: 'error' }); });
@@ -190,6 +215,18 @@ export function santralYollari(s: FastifyInstance, b: Baglam) {
   s.get('/santral/dosyasiz-gorusmeler', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
     return (await b.db.query(`SELECT kimlik, yon, numara, baslangic, sure_sn FROM santral_cagri WHERE dosya_ref IS NULL AND kayit_alinir AND bitis IS NOT NULL AND baslangic > now() - interval '7 days' AND (kullanici_ref = $1 OR kullanici_ref IS NULL) ORDER BY baslangic DESC LIMIT 50`, [i.oturum!.kullanici])).rows;
+  });
+
+  // YG-1553: kayıtsız numaradan gelen telefon görüşmesinden tek adımda Gelen Talep; hasar içerikliyse doğrudan Operasyona (mesai dışında nöbetçi Dosya Sorumlusuna da).
+  s.post('/santral/cagri/:id/gelen-talep', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { adSoyad?: string; ozet?: string; hasar?: boolean };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
+    const c = (await b.db.query(`SELECT kimlik, numara, dosya_ref, yon FROM santral_cagri WHERE kimlik = $1 AND (kullanici_ref = $2 OR kullanici_ref IS NULL)`, [id, o.kullanici])).rows[0];
+    if (!c || c.dosya_ref || c.yon !== 'Gelen') return yok(y);
+    if ((g.ozet?.trim().length ?? 0) < 5) return y.code(400).send({ hata: 'Görüşmenin özetini yazınız.' });
+    const t = await (await import('./gelen_talep.js')).kanaldanGelenTalep(b.db, { kanal: 'Telefon', telefon: c.numara, adSoyad: g.adSoyad?.trim() || c.numara, mesaj: g.ozet!.trim(), hasar: Boolean(g.hasar) });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Telefon Görüşmesinden Gelen Talep', nesneTuru: 'santral_cagri', nesneKimligi: id, yeni: t, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return t;
   });
 
   // Dahili numaralar Bilgi İşlem rollerince tanımlanır.

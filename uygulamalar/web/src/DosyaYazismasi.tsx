@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 
-type Mesaj = { kimlik: string; zaman: string; metin: string; lgm: boolean; gonderen: string; oncelik?: string; bekleyen_oncelik?: string | null; tehlike?: boolean; yanit_son?: string | null; yanitlandi_zamani?: string | null; dis_taraf_ref?: string; taraf?: string };
+type Mesaj = { kimlik: string; zaman: string; metin: string; lgm: boolean; gonderen: string; oncelik?: string; bekleyen_oncelik?: string | null; tehlike?: boolean; yanit_son?: string | null; yanitlandi_zamani?: string | null; dis_taraf_ref?: string; taraf?: string; ek_belge_ref?: string | null; ek_ad?: string | null; konum?: string | null; kanal?: string };
 type Veri = { yazabilir: boolean; yanitBekleyen?: number; taraflar?: { kimlik: string; ad_soyad: string }[]; mesajlar: Mesaj[] };
 const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
 
@@ -9,11 +9,15 @@ const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 's
 export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: boolean; dosyaSorumlusu?: boolean }) {
   const [v, setV] = useState<Veri | null>(null); const [metin, setMetin] = useState(''); const [taraf, setTaraf] = useState(''); const [m, setM] = useState('');
   const [onc, setOnc] = useState<Record<string, { oncelik: string; gerekce: string }>>({});
+  // YG-1664: ek (dosyaya yüklenmiş fotoğraf, video, ses, belge) ve konum.
+  const [ek, setEk] = useState(''); const [konum, setKonum] = useState(''); const [belgeler, setBelgeler] = useState<{ kimlik: string; ad: string }[]>([]);
+  useEffect(() => { void istek<{ kimlik: string; ad: string }[]>(`/belge?bagTuru=Dosya&bagKimligi=${id}`).then((l) => setBelgeler(Array.isArray(l) ? l : [])).catch(() => setBelgeler([])); }, [id]);
   const yk = () => void istek<Veri>(`/dosya/${id}/yazisma`).then(setV).catch(() => setV(null));
   useEffect(yk, [id]);
   if (!v) return null;
   const liste = ic && taraf ? v.mesajlar.filter((x) => x.dis_taraf_ref === taraf) : v.mesajlar;
-  const gonder = () => void istek(`/dosya/${id}/yazisma`, { metin, taraf: ic ? taraf : undefined }).then(() => { setMetin(''); setM('Mesajınız gönderildi.'); yk(); }).catch((e) => setM(e.message));
+  const gonder = () => void istek(`/dosya/${id}/yazisma`, { metin, taraf: ic ? taraf : undefined, ek: ek || undefined, konum: konum || undefined }).then(() => { setMetin(''); setEk(''); setKonum(''); setM('Mesajınız gönderildi.'); yk(); }).catch((e) => setM(e.message));
+  const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`), () => setM('Konum alınamadı.'));
   return (
     <div>
       <div className="bolum">Dosya Yazışması{ic && v.yanitBekleyen ? ` · Yanıt Bekleyen: ${v.yanitBekleyen}` : ''}</div>
@@ -22,6 +26,7 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
       <div className="ozet">{liste.length === 0 ? <>Mesaj bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz.</div></> : liste.map((x) => <div key={x.kimlik}>
         <div className="not">{zaman(x.zaman)} · {x.gonderen}{ic && x.taraf ? ` · ${x.taraf}` : ''}{ic && x.oncelik ? ` · ${x.oncelik}${x.bekleyen_oncelik ? ` (Düşürme onayda: ${x.bekleyen_oncelik})` : ''}` : ''}{ic && !x.lgm && !x.yanitlandi_zamani && x.yanit_son ? ` · Yanıt son: ${zaman(x.yanit_son)}` : ''}</div>
         <div>{x.metin}</div>
+        {x.ek_belge_ref && <div className="not">Ek: {x.ek_ad ?? 'Belge'}</div>}{x.konum && <div className="not">Konum: <a href={`https://www.openstreetmap.org/?mlat=${x.konum.split(',')[0]}&mlon=${x.konum.split(',')[1]}`} target="_blank" rel="noreferrer">{x.konum}</a></div>}{ic && x.kanal && x.kanal !== 'Program' && <div className="not">Kanal: {x.kanal}</div>}
         {ic && dosyaSorumlusu && x.oncelik && !x.bekleyen_oncelik && <span><label htmlFor={`dy-o-${x.kimlik}`}>Öncelik</label><select id={`dy-o-${x.kimlik}`} value={onc[x.kimlik]?.oncelik ?? x.oncelik} onChange={(e) => setOnc({ ...onc, [x.kimlik]: { oncelik: e.target.value, gerekce: onc[x.kimlik]?.gerekce ?? '' } })}>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((o) => <option key={o}>{o}</option>)}</select>
           <label htmlFor={`dy-g-${x.kimlik}`}>Gerekçe (Düşürmede Zorunlu)</label><input id={`dy-g-${x.kimlik}`} value={onc[x.kimlik]?.gerekce ?? ''} onChange={(e) => setOnc({ ...onc, [x.kimlik]: { oncelik: onc[x.kimlik]?.oncelik ?? x.oncelik!, gerekce: e.target.value } })} />
           <button className="btn2 kucuk" disabled={!onc[x.kimlik] || onc[x.kimlik]!.oncelik === x.oncelik} onClick={() => void istek<{ durum?: string }>(`/dosya-yazismasi/${x.kimlik}/oncelik`, onc[x.kimlik]).then((r) => { setM(r.durum ? 'Öncelik düşürme Operasyon Müdürü onayına gönderildi.' : 'Öncelik yükseltildi.'); yk(); }).catch((e) => setM(e.message))}>Önceliği Kaydet</button></span>}
@@ -29,7 +34,9 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
       {v.yazabilir && <>
         <label htmlFor={`dy-m-${id}`}>Mesaj</label><textarea required id={`dy-m-${id}`} rows={3} maxLength={4000} value={metin} onChange={(e) => setMetin(e.target.value)} />
         <div className="not">Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj silinemez ve düzeltilemez; mesaj onay yerine geçmez.</div>
-        <button className="btn2 kucuk" disabled={!metin.trim() || (ic && !taraf)} onClick={gonder}>Gönder</button>
+        {belgeler.length > 0 && <><label htmlFor={`dy-e-${id}`}>Ek (dosyadaki fotoğraf, video, ses veya belge)</label><select id={`dy-e-${id}`} value={ek} onChange={(e) => setEk(e.target.value)}><option value="">Ek yok</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select></>}
+        <label htmlFor={`dy-k-${id}`}>Konum (enlem,boylam)</label><input id={`dy-k-${id}`} value={konum} onChange={(e) => setKonum(e.target.value)} /><button type="button" className="btn2 kucuk" onClick={konumAl}>Konumumu Ekle</button>
+        <button className="btn2 kucuk" disabled={(!metin.trim() && !ek && !konum) || (ic && !taraf)} onClick={gonder}>Gönder</button>
       </>}
       {m && <div className="not" role="status">{m}</div>}
     </div>

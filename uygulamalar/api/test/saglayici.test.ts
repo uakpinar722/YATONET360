@@ -126,7 +126,7 @@ describe('Bulut santral (YG-1509, YG-1510, YG-1665, YG-263, YG-1686)', () => {
     await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kurumsal_telefon) VALUES ('SNT-1', 'Santral Deneme Firma', 'Çözüm Ortağı', '0 232 444 55 66') ON CONFLICT DO NOTHING`).catch(async () => o.sup.query(`UPDATE kurulus SET kurumsal_telefon = '0 232 444 55 66' WHERE kimlik = (SELECT kimlik FROM kurulus LIMIT 1)`));
     expect((await webhook({ olay: 'Başladı', cagriKimligi: 'c-0', yon: 'Gelen', numara: '+905441112233' }, 'yanlis')).statusCode).toBe(401);
     const r = await webhook({ olay: 'Başladı', cagriKimligi: 'c-1', yon: 'Gelen', numara: '+90 544 111 22 33', dahili: '201' });
-    expect(r.json()).toMatchObject({ kayit: true, anons: true, anonsMetni: 'Hizmet kalitesi ve işlemlerinizin kaydı amacıyla görüşmemiz kayıt altına alınmaktadır.', dilMenusu: { metin: 'For English, please press 9.', tus: '9' }, anonsMetniEn: expect.stringContaining('this call is being recorded') });
+    expect(r.json()).toMatchObject({ kayit: true, anons: true, anonsMetni: 'Hizmet kalitesi ve işlemlerinizin kaydı amacıyla görüşmemiz kayıt altına alınmaktadır.', dilMenusu: { metin: 'For English, please press 9.', tus: '9' }, anonsMetniEn: 'This call is being recorded for service quality purposes and to keep a record of your transactions.' }); // onaylı BLD-86 (en)
     expect((await webhook({ olay: 'Başladı', cagriKimligi: 'c-2', yon: 'Gelen', numara: '02324445566' })).json()).toMatchObject({ kayit: false, anons: false, anonsMetni: null, anonsMetniEn: null, karsilama: { tr: "LİMİT GLOBAL MARINE'e hoş geldiniz." } });
     const son = (await o.ist('GET', '/api/santral/son-gelen-aramalar', await o.gir('ds'))).json() as { numara: string; dosya_no: string | null }[];
     expect(son.find((x) => x.numara === '+905441112233')!.dosya_no).toBe(d.dosyaNo);
@@ -321,9 +321,104 @@ describe('NetGSM: SMS v3, OTP, teslim raporu, İYS ve Netsantral karşılama (V-
     try {
       expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=05441112233&arama_id=a1&tus_bilgisi=-1&anahtar=yanlis' })).statusCode).toBe(401);
       expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=05447770011&santral_no=8503035463&arama_id=a2&tus_bilgisi=-1&anahtar=ivr-anahtari' })).json()).toEqual({ status: 'success', result: '1', data: 'Hizmet kalitesi ve işlemlerinizin kaydı amacıyla görüşmemiz kayıt altına alınmaktadır.' });
-      expect((await o.s.inject({ method: 'POST', url: '/api/webhook/netsantral-ivr', headers: { 'content-type': 'application/json' }, payload: { arayan_no: '05447770012', arama_id: 'a3', tus_bilgisi: '9', anahtar: 'ivr-anahtari' } })).json().data).toContain('this call is being recorded');
+      expect((await o.s.inject({ method: 'POST', url: '/api/webhook/netsantral-ivr', headers: { 'content-type': 'application/json' }, payload: { arayan_no: '05447770012', arama_id: 'a3', tus_bilgisi: '9', anahtar: 'ivr-anahtari' } })).json().data).toContain('call is being recorded');
       expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=02324445566&arama_id=a4&tus_bilgisi=-1&anahtar=ivr-anahtari' })).json()).toEqual({ status: 'success', result: '2', data: '' });
       expect((await o.sup.query(`SELECT numara, kayit_alinir FROM santral_cagri WHERE cagri_kimligi = 'netsantral:a2'`)).rows[0]).toEqual({ numara: '+905447770011', kayit_alinir: true });
     } finally { delete process.env.NETSANTRAL_IVR_ANAHTARI; }
+  });
+});
+
+describe('Sesli arama, Gelen Talep, kanal seçimi, yazışma ekleri, görüntülü görüşme, kasa ve site formu (V-1300)', () => {
+  it('sesli arama: bağlantı tanımsızsa kaydedilir, tanımlıysa santrale gider; aynı olayda bir kez', async () => {
+    const { sesliArama } = await import('../src/santral.js');
+    await o.sup.query(`UPDATE kullanici_hesabi SET cep_telefonu = '+905321110001' WHERE kimlik = $1`, [o.K.opm]);
+    expect(await sesliArama(o.db, { olay: 'deneme-1', kullanicilar: [o.K.opm!], metin: 'Kritik talep' })).toBe(0);
+    expect((await o.sup.query(`SELECT sonuc FROM sesli_arama WHERE olay_anahtari = 'deneme-1'`)).rows[0].sonuc).toBe('Bağlantı Tanımsız');
+    const k: Cagri[] = []; process.env.SANTRAL_SESLI_ARAMA_ADRESI = 'https://santral.ornek/sesli';
+    try {
+      expect(await sesliArama(o.db, { olay: 'deneme-2', kullanicilar: [o.K.opm!, o.K.opm!], metin: 'Kritik talep' }, getirici(() => ({ status: 200, govde: '{}' }), k) as never)).toBe(1);
+      expect(JSON.parse(k[0]!.govde)).toEqual({ numara: '+905321110001', metin: 'Kritik talep', referans: 'deneme-2' });
+      expect(await sesliArama(o.db, { olay: 'deneme-2', kullanicilar: [o.K.opm!], metin: 'x' }, getirici(() => ({ status: 200, govde: '{}' }), k) as never)).toBe(0);
+    } finally { delete process.env.SANTRAL_SESLI_ARAMA_ADRESI; }
+  });
+  it('kayıtsız telefon görüşmesinden Gelen Talep; hasar içerikli talep Operasyona; WhatsApp hasar bildirimine BLD-65, olağanüstü dönemde yat tarafına BLD-60', async () => {
+    const { kanaldanGelenTalep } = await import('../src/gelen_talep.js');
+    const a = await kanaldanGelenTalep(o.db, { kanal: 'Telefon', telefon: '+905449990001', adSoyad: 'Arayan', mesaj: 'Teknemiz karaya oturdu, hasar var' });
+    expect(a).toMatchObject({ konu: 'Yat / hasar / bakım', rol: 'Operasyon Müdürü' });
+    expect((await kanaldanGelenTalep(o.db, { kanal: 'Telefon', telefon: '+905449990002', adSoyad: 'Arayan', mesaj: 'Fiyat bilgisi istiyorum' })).konu).toBe('Diğer');
+    await webhookSantral({ olay: 'Başladı', cagriKimligi: 'gt-1', yon: 'Gelen', numara: '+905449990003' });
+    const cid = (await o.sup.query(`SELECT kimlik FROM santral_cagri WHERE cagri_kimligi = 'gt-1'`)).rows[0].kimlik;
+    const r = await o.ist('POST', `/api/santral/cagri/${cid}/gelen-talep`, await o.gir('ds'), { ozet: 'Motor arızası nedeniyle yardım istiyor', hasar: true }); expect(r.statusCode, r.body).toBe(200); expect(r.json().rol).toBe('Operasyon Müdürü');
+    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger, guncelleyen_ref) VALUES ('destek_hatti', '+90 552 446 05 46', $1) ON CONFLICT (anahtar) DO NOTHING`, [o.K.ds]).catch(() => o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 552 446 05 46') ON CONFLICT (anahtar) DO NOTHING`));
+    const { gelenIletiIsle } = await import('../src/gelen_ileti.js');
+    const c = await o.db.connect();
+    try {
+      await c.query('BEGIN');
+      const y = await gelenIletiIsle(c, { saglayiciKimligi: `wa-h-${Date.now()}`, gonderen: '905449990009', tur: 'Metin', metin: 'Teknemde hasar var, su alıyor değil ama çarpma oldu', zaman: new Date() }, new Date(), 'https://yatonet.ornek');
+      expect(y.yanit).toBe('BLD-65');
+      const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya_tarafi SET telefon = '+905449990010' WHERE dosya_ref = $1 AND taraf_rolu <> 'Sigorta Şirketi'`, [d.kimlik]);
+      await c.query(`INSERT INTO olaganustu_donem (ilan_eden, sebep, bolge, olay) VALUES ($1, 'Deneme', 'Bodrum', 'Fırtına')`, [o.K.ds]);
+      const z = await gelenIletiIsle(c, { saglayiciKimligi: `wa-o-${Date.now()}`, gonderen: '905449990010', tur: 'Metin', metin: 'Durum nedir?', zaman: new Date() }, new Date(), 'https://yatonet.ornek');
+      expect(z.yanit).toBe('BLD-60');
+      expect((await c.query(`SELECT metin FROM gonderim WHERE kanal = 'WhatsApp' AND hedef = '+905449990010' ORDER BY olusturma_zamani DESC LIMIT 1`)).rows[0].metin).toContain('Bodrum');
+    } finally { await c.query('ROLLBACK'); c.release(); }
+  });
+  const webhookSantral = async (g: object) => { process.env.SANTRAL_WEBHOOK_SIRRI = 'santral-sirri'; try { const ham = JSON.stringify(g); return await o.s.inject({ method: 'POST', url: '/api/webhook/santral', headers: { 'content-type': 'application/json', 'x-santral-imza': createHmac('sha256', 'santral-sirri').update(ham).digest('hex') }, payload: ham }); } finally { delete process.env.SANTRAL_WEBHOOK_SIRRI; } };
+
+  it('WhatsApp hattı tanımlıysa yat tarafına SMS yerine WhatsApp (teslime hazırda ayrıca SMS); portal hesabı varsa portal kaydı', async () => {
+    const { yatTarafinaYaz } = await import('../src/ihbar.js');
+    const d = await o.dosyaAc(); const t = (await o.sup.query(`SELECT kimlik, telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [d.kimlik])).rows[0];
+    await o.sup.query(`UPDATE dosya_tarafi SET telefon = '+905449990020', eposta = 'sahip20@ornek.com', kullanici_ref = $2 WHERE kimlik = $1`, [t.kimlik, o.K.ds]);
+    Object.assign(process.env, { WHATSAPP_TELEFON_KIMLIGI: 'tel', WHATSAPP_ERISIM_JETONU: 'jet' });
+    try {
+      await yatTarafinaYaz(o.db, { olay: 'kanal-1', kod: 'BLD-25', dil: 'tr', konu: `${d.dosyaNo} YATONET 360`, telefon: '+905449990020', eposta: 'sahip20@ornek.com', alanlar: { 'Dosya No': d.dosyaNo, 'File No': d.dosyaNo, 'bağlantı': 'https://y.ornek', link: 'https://y.ornek' } });
+      await yatTarafinaYaz(o.db, { olay: 'kanal-2', kod: 'BLD-12', dil: 'tr', konu: `${d.dosyaNo} Teslime Hazır`, telefon: '+905449990020', eposta: 'sahip20@ornek.com', alanlar: { 'Dosya No': d.dosyaNo, 'File No': d.dosyaNo, Yat: 'Deniz', Yacht: 'Deniz', tarih: '10.12.2026', date: '10.12.2026', 'bağlantı': 'https://y.ornek', link: 'https://y.ornek' } });
+    } finally { delete process.env.WHATSAPP_TELEFON_KIMLIGI; delete process.env.WHATSAPP_ERISIM_JETONU; }
+    const k = async (olay: string) => (await o.sup.query(`SELECT kanal, konu FROM gonderim WHERE olay_anahtari = $1 ORDER BY kanal`, [olay])).rows;
+    expect((await k('kanal-1')).map((x) => x.kanal)).toEqual(['E-posta', 'WhatsApp']); expect((await k('kanal-1')).find((x) => x.kanal === 'WhatsApp')!.konu).toBe('BLD-25');
+    expect((await k('kanal-2')).map((x) => x.kanal)).toEqual(['E-posta', 'SMS', 'WhatsApp']);
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = 'portal:kanal-1' AND kullanici_ref = $1`, [o.K.ds])).rowCount).toBe(1);
+  });
+  it('yazışmada ek ve konum; dış tarafın e-posta yanıtı aynı yazışmaya düşer; çalıştırılabilir ek reddedilir', async () => {
+    const { disKanalYanitiYaz, CALISTIRILABILIR } = await import('../src/dosya_yazisma.js');
+    expect(CALISTIRILABILIR.test('kurulum.exe')).toBe(true); expect(CALISTIRILABILIR.test('foto.jpg')).toBe(false);
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const dis = (await o.sup.query(`INSERT INTO kullanici_hesabi (kimlik, kullanici_adi, ad_soyad, e_posta, cep_telefonu, kullanici_grubu, hesap_turu, hesap_durumu, dogrulama_yontemi) SELECT 'yz-dis', 'yzdis', 'Yat Sahibi Y', 'yz@ornek.com', '+905321112200', 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)', 'Müşteri/Kurum', 'Aktif', dogrulama_yontemi FROM kullanici_hesabi WHERE kimlik = $1 RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, dis]);
+    const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Hasar Fotoğrafı','Diğer','Kurumsal','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum, onay_zamani) VALUES ($1,1,'foto.jpg','jpg',1,'x','x','Sistem',$2,'Yürürlükte',now())`, [be, o.K.ds]);
+    const ds = await o.gir('ds');
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yazisma`, ds, { taraf: dis, ek: be, konum: '36.9,27.4' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yazisma`, ds, { taraf: dis, konum: 'bodrum' })).statusCode).toBe(400);
+    const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/yazisma`, ds)).json().mesajlar as { ek_ad: string | null; konum: string | null; kanal: string }[];
+    expect(l.at(-1)).toMatchObject({ ek_ad: 'Hasar Fotoğrafı', konum: '36.9,27.4', kanal: 'Program' });
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [dis, `${d.dosyaNo} · Yeni Mesaj`])).rowCount).toBe(1);
+    expect(await disKanalYanitiYaz(o.db, { dosya: d.kimlik, kullanici: dis, metin: 'Fotoğrafı aldım, teşekkürler', kanal: 'E-posta' })).toBeTruthy();
+    expect((await o.sup.query(`SELECT kanal FROM dosya_yazismasi WHERE dosya_ref = $1 AND NOT lgm`, [d.kimlik])).rows.map((x) => x.kanal)).toEqual(['E-posta']);
+    expect(await disKanalYanitiYaz(o.db, { dosya: d.kimlik, kullanici: o.K.btd!, metin: 'x', kanal: 'E-posta' })).toBeNull();
+  });
+  it('görüntülü görüşme dosyadan başlatılır; adım sayacı dosya ekranında; güvenli kasa ve site formu kökeni', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const ds = await o.gir('ds');
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/goruntulu-gorusme`, ds, { kullanicilar: [o.K.tu] })).statusCode).toBe(409);
+    process.env.TOPLANTI_ADRESI = 'https://toplanti.lgm.ornek';
+    try {
+      const k = (await o.ist('GET', `/api/dosya/${d.kimlik}/goruntulu-katilimcilar`, ds)).json(); expect(k.tanimli).toBe(true);
+      const r = await o.ist('POST', `/api/dosya/${d.kimlik}/goruntulu-gorusme`, ds, { kullanicilar: [o.K.tu, o.K.btd] }); expect(r.statusCode, r.body).toBe(200);
+      expect(r.json()).toMatchObject({ katilimci: 1, baglanti: expect.stringMatching(/^https:\/\/toplanti\.lgm\.ornek\/LGM-/) });
+      expect((await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [o.K.tu, `Görüntülü Görüşme: ${d.dosyaNo}`])).rows[0].ozet).toContain(r.json().baglanti);
+    } finally { delete process.env.TOPLANTI_ADRESI; }
+    expect(Array.isArray((await o.ist('GET', `/api/dosya/${d.kimlik}`, ds)).json().teklifAdimlari)).toBe(true);
+    const { kasaYukle } = await import('../src/ayarlar.js');
+    expect(await kasaYukle({})).toBeNull();
+    let adres = ''; const sonuc = await kasaYukle({ KASA_ADRESI: 'https://kasa.ornek', KASA_BELIRTECI: 'b', KASA_YOLU: 'gizli/yatonet360/uretim' }, (async (a: string, s: { headers: Record<string, string> }) => { adres = a; expect(s.headers['X-Vault-Token']).toBe('b'); return { ok: true, status: 200, json: async () => ({ data: { data: { KASA_DENEME_DEGERI: 'gizli', 'kucuk-harf': 'yok' }, metadata: { version: 7 } } }) }; }) as never);
+    expect(adres).toBe('https://kasa.ornek/v1/gizli/data/yatonet360/uretim'); expect(sonuc).toEqual({ adet: 2, surum: 7 }); expect(process.env.KASA_DENEME_DEGERI).toBe('gizli'); delete process.env.KASA_DENEME_DEGERI;
+    process.env.SITE_KOKENI = 'https://www.site.ornek';
+    try {
+      const on = await o.s.inject({ method: 'OPTIONS', url: '/api/iletisim/gelen-talep', headers: { origin: 'https://www.site.ornek', 'access-control-request-method': 'POST' } });
+      expect([on.statusCode, on.headers['access-control-allow-origin']]).toEqual([204, 'https://www.site.ornek']);
+      const yab = await o.s.inject({ method: 'OPTIONS', url: '/api/iletisim/gelen-talep', headers: { origin: 'https://kotu.ornek' } }); expect(yab.headers['access-control-allow-origin']).toBeUndefined();
+      const p = await o.s.inject({ method: 'POST', url: '/api/iletisim/gelen-talep', headers: { origin: 'https://www.site.ornek', 'content-type': 'application/json', 'x-yatonet': '1' }, payload: { konu: 'Yat / hasar / bakım', adSoyad: 'Site Ziyaretçisi', eposta: 'z@ornek.com', mesaj: 'Hasar bildirimi' } });
+      expect([p.statusCode, p.headers['access-control-allow-origin']]).toEqual([200, 'https://www.site.ornek']); expect(p.json().talepNo).toMatch(/^GT-/);
+    } finally { delete process.env.SITE_KOKENI; }
   });
 });

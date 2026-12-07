@@ -90,6 +90,7 @@ import { sahaSorumlusuIhtiyacIsle } from './dosya.js';
 import { acikKonuGecikmeIsle } from './dosya.js';
 
 const e = ortamOku();
+{ const k = await (await import('./ayarlar.js')).kasaYukle(e); if (k) { Object.assign(e, ortamOku()); console.log(`Güvenli kasadan ${k.adet} değer okundu (sürüm ${k.surum}).`); } } // YG-1121
 process.env.YATONET_ORTAM = e.YATONET_ORTAM ?? 'gelistirme';
 if (e.ANTHROPIC_API_KEY) process.env.ANTHROPIC_API_KEY = e.ANTHROPIC_API_KEY; if (e.YZ_EGITIM_DISI_TEYIT) process.env.YZ_EGITIM_DISI_TEYIT = e.YZ_EGITIM_DISI_TEYIT; /* YG-1090 */ // KR-15: yapay zekâ sağlayıcısı (yapay_zeka.ts); anahtar yalnız .env.local'de // YG-1398: dış ileti engeli .env.local'deki ortam değerini de görür
 if (e.YATONET_ORTAM === 'egitim') (await import('./egitim.js')).egitimCanliBagla(new pg.Pool({ host: 'localhost', port: 5432, user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: 'yatonet360', max: 2 })); // V-1109: yalnız egitim_basarisi yazılır

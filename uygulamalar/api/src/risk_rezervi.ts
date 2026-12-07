@@ -70,8 +70,24 @@ export function riskRezerviYollari(s: FastifyInstance, b: Baglam) {
   // KR-16: kapanan dosyaların bütçe görüntüsü (maliyet görebilen roller); ±%5 dışı sapmalar önce.
   s.get('/dosya-butce-kapanislari', oturumlu, async (i, y) => {
     if (!(await gorur(i.oturum!.kullanici))) return yok(y);
-    return (await b.db.query(`SELECT d.dosya_no, b.dogrudan_maliyet::float butce, b.bitis_tahmini::float bitis, b.sapma::float sapma, b.sapma_orani::float oran, b.teknik_bitis_tarihi::text teknik, b.mali_kapanis_tarihi::text mali, b.kilitli
+    const neden = await nedenGirer(i.oturum!.kullanici);
+    const kapanislar = (await b.db.query(`SELECT d.dosya_no, b.dogrudan_maliyet::float butce, b.bitis_tahmini::float bitis, b.sapma::float sapma, b.sapma_orani::float oran, b.teknik_bitis_tarihi::text teknik, b.mali_kapanis_tarihi::text mali, b.kilitli, b.sapma_nedeni_turu, b.sapma_nedeni
       FROM dosya_butcesi b JOIN dosya d ON d.kimlik = b.dosya_ref WHERE b.butce_turu = 'Kapanış' AND coalesce(b.mali_kapanis_tarihi, b.teknik_bitis_tarihi) > current_date - 365 ORDER BY (abs(b.sapma_orani) > 5) DESC, coalesce(b.mali_kapanis_tarihi, b.teknik_bitis_tarihi) DESC LIMIT 200`)).rows;
+    // Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar ayrıca listelenir.
+    const butcesiz = (await b.db.query(`SELECT d.dosya_no FROM dosya d WHERE d.statu IN ('Teknik Kapalı', 'Kapalı') AND d.olusturma_zamani > now() - interval '365 days' AND NOT EXISTS (SELECT 1 FROM dosya_butcesi x WHERE x.dosya_ref = d.kimlik AND x.butce_turu = 'Kapanış')
+      AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.statu = 'Karar' AND f.karar IN ${ONAY}) ORDER BY d.dosya_no DESC LIMIT 100`)).rows.map((x) => x.dosya_no as string);
+    return { kapanislar, butcesiz, nedenGirer: neden };
+  });
+  // ±%5 dışı sapmaya neden türü (İç Neden / Dış Neden) ve açıklama Teknik ve Operasyon Direktörü veya Teknik Müdür tarafından girilir; dış nedenli sapma karnede ayrı gösterilir.
+  const nedenGirer = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Teknik ve Operasyon Direktörü', 'Teknik Müdür') LIMIT 1`, [k])).rowCount);
+  s.post('/dosya-butce-kapanisi/neden', oturumlu, async (i, y) => {
+    const o = i.oturum!; const g = (i.body ?? {}) as { dosyaNo?: string; tur?: string; aciklama?: string };
+    if (!(await nedenGirer(o.kullanici))) return yok(y);
+    if (!['İç Neden', 'Dış Neden'].includes(g.tur ?? '') || (g.aciklama?.trim().length ?? 0) < 5) return y.code(400).send({ hata: 'Neden türünü seçip açıklamasını yazınız.' });
+    const r = await b.db.query(`UPDATE dosya_butcesi x SET sapma_nedeni_turu = $2, sapma_nedeni = $3, sapma_nedeni_giren_ref = $4 FROM dosya d WHERE d.kimlik = x.dosya_ref AND d.dosya_no = $1 AND x.butce_turu = 'Kapanış' AND abs(x.sapma_orani) > 5 RETURNING x.kimlik`, [g.dosyaNo, g.tur, g.aciklama!.trim().slice(0, 1000), o.kullanici]);
+    if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada ±%5 dışında kapanış bütçesi sapması yoktur.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bütçe Sapma Nedeni', nesneTuru: 'dosya_butcesi', nesneKimligi: r.rows[0].kimlik, yeni: { tur: g.tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
   });
   // Tutarlar yalnız maliyet görebilen rollere; rezerv maliyetin oranı olduğu için Dosya Sorumlusu yalnız kendi talebinin durumunu görür.
   s.get('/dosya/:id/risk-rezervi', oturumlu, async (i, y) => {

@@ -13,6 +13,7 @@ import { belgeUret } from './belge_uret.js';
 import { gonderimIsleyici, sigortayaHazirla } from './sigorta_gonderim.js';
 import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { altNumara } from './sure.js';
+import { sureUzatimiUygula } from './sure_uzatim.js';
 import { firmaFiyatYansit, parametre, isGunuSonu, teklifKdvUygula } from './teklif.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
@@ -94,7 +95,9 @@ kapanisKaydet('Firma Fiyatı Düzeltme', async (c, k, karar) => {
   if (d) { await c.query(`UPDATE firma_fiyat_kalemi SET eski_fiyat_eur = birim_fiyat_eur, birim_fiyat_eur = $2, duzeltme_gerekcesi = $3 WHERE kimlik = $1`, [d.kalem_ref, d.yeni_fiyat_eur, d.gerekce]); await firmaFiyatYansit(c, d.kalem_ref); }
 });
 onaySonucKaydet('ONY-05', async (c, t, karar) => {
-  await c.query(`UPDATE degisiklik_protokolu SET durum = $2 WHERE onay_talebi_ref = $1`, [t.kimlik, karar === 'Onaylandı' ? 'Onaylandı' : 'Reddedildi']);
+  const p = (await c.query(`UPDATE degisiklik_protokolu SET durum = $2 WHERE onay_talebi_ref = $1 RETURNING kimlik, dosya_ref, ek_sure_gun`, [t.kimlik, karar === 'Onaylandı' ? 'Onaylandı' : 'Reddedildi'])).rows[0];
+  // SÜ-1 (V-1301): onaylanan ek süre kesin teslim tarihine ve yürüyen iş emirlerine yansır.
+  if (p && karar === 'Onaylandı') await sureUzatimiUygula(c, { dosya: p.dosya_ref, gun: p.ek_sure_gun, kaynakTuru: 'Değişiklik Protokolü', kaynak: p.kimlik, aktor: t.alici_kullanici_ref ?? null });
 });
 
 export function onayEkYollari(s: FastifyInstance, b: Baglam) {
@@ -235,6 +238,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, d.dosya_no, 'DG');
       const yeni = Number(g.yeniToplam) >= 0 && g.yeniToplam !== undefined ? g.yeniToplam : null;
       const r = (await c.query(`INSERT INTO degisiklik_protokolu (degisiklik_no, dosya_ref, tur, mevcut, onerilen, bedel_farki_eur, yeni_toplam_eur, ek_sure_gun, kanal, belge_ref, sigorta_onayi, sigorta_onay_tarihi, durum, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING kimlik`, [no, id, g.tur, g.mevcut!.trim(), g.onerilen!.trim(), Number(g.bedelFarki) || 0, yeni, Number(g.ekSure) || 0, g.kanal, g.belge ?? null, si, si === 'Alındı' ? g.sigortaTarih : null, g.kanal === 'YATONET 360' ? 'Onay Bekliyor' : 'Onaylandı', o.kullanici])).rows[0];
+      if (g.kanal !== 'YATONET 360') await sureUzatimiUygula(c, { dosya: id, gun: Number(g.ekSure) || 0, kaynakTuru: 'Değişiklik Protokolü', kaynak: r.kimlik, aktor: o.kullanici }); // SÜ-1: imzalı protokol kayıtla onaylıdır
       // YG-656, YG-1364: iç FR-UYG-003 Değişiklik Kaydı ayrı belge olarak açılmaz (İç Kayıtlar bölümü; A4 istenince veya arşivde).
       if (g.kanal === 'YATONET 360') {
         const dl = dilKod(d.yazisma_dili); const ts = tutar(Number(yeni ?? 0), dl);

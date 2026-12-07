@@ -263,6 +263,7 @@ export async function sunucuKur(b: Baglam) {
   olcumKur(s); // YG-778
   // Çerez SameSite=Strict; ek olarak durum değiştiren istek bu üst bilgiyi taşımalıdır.
   s.addHook('onRequest', async (i, y) => {
+    if (i.method === 'OPTIONS' && i.url === '/api/iletisim/gelen-talep') return; // YG-1543: web sitesi formunun ön kontrol isteği (köken gelen_talep.ts'de denetlenir)
     if (i.method !== 'GET' && i.method !== 'HEAD' && i.headers['x-yatonet'] !== '1' && !i.url.startsWith('/api/webhook/')) return y.code(403).send({ hata: 'Geçersiz istek.' }); // YG-1314: webhook imzayla doğrulanır
   });
   s.setErrorHandler((e: Error, i, y) => {

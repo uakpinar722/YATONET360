@@ -16,7 +16,10 @@ export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek:
   ticaret_sicil_no: { ad: 'Ticaret Sicil No', desen: /^[0-9A-Za-z/-]{3,30}$/, ornek: '' },
   mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...' }, // YG-489
   mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk' }, // YG-489
+  lgm_odeme_bilgileri: { ad: 'Ödeme Bilgileri (banka, hesap adı, IBAN; BLD-32)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR..' }, // YG-1446
 };
+/** Şirket bilgisi değeri; girilmemişse null (uydurulmaz). */
+export const sirketBilgisi = async (db: import('pg').Pool | import('pg').PoolClient, anahtar: string) => ((await db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = $1`, [anahtar])).rows[0]?.deger as string | undefined) ?? null;
 
 export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };

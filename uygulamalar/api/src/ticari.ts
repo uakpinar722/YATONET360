@@ -276,6 +276,15 @@ kapanisKaydet('Ödeme Talebi', async (c, k, karar) => {
   await c.query(`UPDATE odeme_talebi SET durum = 'Gönderildi' WHERE kimlik = $1`, [t.kimlik]);
   await belgeUret(c, { tur: 'Ödeme Talebi', nesne: t.kimlik, dosya: t.dosya_ref });
   const y = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [t.dosya_ref])).rows[0];
+  // YG-1446: sigorta muhataplı avans talebi BLD-32 ile sigorta şirketine e-postayla gider (K-241 ikili teyit); ödeme bilgileri şirket bilgisinden.
+  if (t.muhatap === 'Sigorta Şirketi' && t.tur === 'Avans') {
+    const sg = (await c.query(`SELECT tr.eposta, s.sigortaci_adi, f.teklif_no, f.surum_no AS surum FROM dosya_sigorta_kaydi s JOIN dosya_tarafi tr ON tr.kimlik = s.sigorta_taraf_ref LEFT JOIN fiyat_teklifi f ON f.kimlik = $2 WHERE s.dosya_ref = $1`, [t.dosya_ref, t.teklif_ref])).rows[0];
+    if (sg?.eposta) {
+      const odeme = (await (await import('./sirket_bilgisi.js')).sirketBilgisi(c, 'lgm_odeme_bilgileri')) ?? '[ödeme bilgileri]';
+      const dil = dilKod(t.yazisma_dili); const a = { Kurum: sg.sigortaci_adi ?? '', Institution: sg.sigortaci_adi ?? '', 'Dosya No': t.dosya_no, 'File No': t.dosya_no, 'Teklif No / Sürüm': `${sg.teklif_no ?? ''}${sg.surum ? ` / ${sg.surum}` : ''}`, 'Quotation No / Version': `${sg.teklif_no ?? ''}${sg.surum ? ` / ${sg.surum}` : ''}`, tutar: tutar(Number(t.tutar_eur)), amount: tutar(Number(t.tutar_eur)), 'son tarih': gunAy(t.son_tarih), 'due date': gunAy(t.son_tarih), 'ödeme bilgileri': odeme, 'payment details': odeme };
+      await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'BLD-32', nesne: t.kimlik, alici: sg.eposta, konu: `${t.dosya_no} Avans Ödeme Talebi`, metin: await metinGetir(c, 'BLD-32', dil, a) });
+    }
+  }
   if (y && !t.vefat_isareti && t.muhatap !== 'Sigorta Şirketi') await yatTarafinaYaz(c, { olay: `bld26:${t.kimlik}`, kod: 'BLD-26', dil: dilKod(t.yazisma_dili), konu: `${t.dosya_no} Ödeme Talebi`, telefon: y.telefon, eposta: y.eposta, alanlar: { 'Dosya No': t.dosya_no, 'File No': t.dosya_no, 'ödeme türü': t.tur, 'payment type': t.tur, 'son tarih': gunAy(t.son_tarih), 'due date': gunAy(t.son_tarih), 'bağlantı': webAdresi, link: webAdresi } });
 });
 

@@ -110,6 +110,29 @@ export function gorusmeBaglantisiUret(e: Record<string, string | undefined>): st
 }
 
 export function toplantiYollari(s: FastifyInstance, b: Baglam) {
+  /**
+   * YG-1483, YG-1585: dosyadan görüntülü görüşme sistem içinden başlatılır; bağlantı dosya ekibine ve seçilen dosyaya bağlı firma kullanıcılarına sistem içi
+   * bildirimle gider, başlatma kaydedilir. Yat tarafına bağlantı dosya yazışmasından iletilir (dışa giden ayrı metin onaylanınca otomatik gönderim eklenir).
+   */
+  s.post('/dosya/:id/goruntulu-gorusme', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kullanicilar?: string[] };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await (await import('./dosya.js')).dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    const baglanti = gorusmeBaglantisiUret(process.env); if (!baglanti) return y.code(409).send({ hata: 'Görüntülü görüşme sunucusu tanımlı değildir (TOPLANTI_ADRESI).' });
+    const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    const izinli = new Set((await b.db.query(`SELECT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL UNION SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref IS NOT NULL
+      UNION SELECT k.kullanici_ref FROM kurulus_kullanici k JOIN is_emri e ON e.kurulus_ref = k.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('Taslak', 'İptal')`, [id])).rows.map((r) => r.k as string));
+    const al = [...new Set((g.kullanicilar ?? []).filter((x) => izinli.has(x)))].filter((x) => x !== o.kullanici);
+    if (!al.length) return y.code(400).send({ hata: 'Dosya ekibinden veya dosyadaki firmadan en az bir katılımcı seçiniz.' });
+    await bildir(b.db, { olay: `goruntulu:${id}:${Date.now()}`, kullanicilar: al, baslik: `Görüntülü Görüşme: ${d.dosya_no}`, ozet: `Bağlantı: ${baglanti}`, oncelik: 'Yüksek', acil: true });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Görüntülü Görüşme Başlatıldı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { katilimci: al.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { baglanti, katilimci: al.length };
+  });
+  s.get('/dosya/:id/goruntulu-katilimcilar', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await (await import('./dosya.js')).dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    return { tanimli: Boolean(gorusmeBaglantisiUret(process.env)), kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad, x.rol FROM (SELECT kullanici_ref k, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL
+      UNION SELECT k.kullanici_ref, 'Firma' FROM kurulus_kullanici k JOIN is_emri e ON e.kurulus_ref = k.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('Taslak', 'İptal')) x JOIN kullanici_hesabi h ON h.kimlik = x.k WHERE h.kimlik <> $2 ORDER BY h.ad_soyad`, [id, o.kullanici])).rows };
+  });
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const lgmDegil = (grup: string, y: FastifyReply) => (grup === 'LGM İç Rolü' ? null : y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' }));
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Toplantı bulunamadı veya erişim yetkiniz yok.' });

@@ -143,6 +143,9 @@ export async function cagriGonder(c: PoolClient, dosya: string, simdi: Date): Pr
   await c.query(`INSERT INTO acil_gorev_cagrisi (cagri_no, dosya_ref, kurulus_ref, gonderim, son_zaman, katman, genisleme_gerekcesi) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [no, dosya, f.kimlik, simdi, son, f.katman, f.katman === 'Bölge' ? null : 'Bölgede yanıt yok']); // YG-271
   const kisi = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [f.kimlik])).rows.map((r) => r.kullanici_ref as string);
   await bildir(c, { olay: `acil-cagri:${no}`, kullanicilar: kisi, baslik: `Acil Görev Çağrısı: ${no}`, ozet: `Yanıt süresi ${(await parametre(c, 'acil_cagri_dk'))} dakikadır.`, oncelik: 'Kritik', sms: true, acil: true }, simdi);
+  // YG-266: çağrı uygulama bildirimi ve SMS'e ek olarak kurumsal WhatsApp hattından da aynı anda gider (tutar ve teknik bulgu içermez).
+  for (const h of (await c.query(`SELECT DISTINCT cep_telefonu FROM kullanici_hesabi WHERE kimlik = ANY($1) AND hesap_durumu = 'Aktif' AND cep_telefonu IS NOT NULL`, [kisi])).rows)
+    await (await import('./bildirim.js')).whatsappKuyrugaAl(c, { olay: `acil-cagri-wa:${no}`, telefon: h.cep_telefonu, konu: 'GENEL', metin: `Acil Görev Çağrısı: ${no} · YATONET 360`, oncelik: 'Kritik' }, simdi);
   return no;
 }
 

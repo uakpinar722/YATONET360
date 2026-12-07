@@ -51,8 +51,13 @@ export async function yatTarafinaYaz(c: Db, g: { olay: string; kod: string; dil:
     const a: Record<string, string> = {}; if (bag) Object.assign(a, { bağlantı: bag, link: bag }); if (iletisim && hat) Object.assign(a, { 'telefon / e-posta': iletisim, 'phone / e-mail': iletisim, telefon: hat, phone: hat });
     epostaEki = await epostaKapanisi(c, g.kod, g.dil, govde, a, ek ? ['M6'] : []);
   }
-  const r = await disGonder(c, { olay: g.olay, telefon: g.telefon, eposta: g.eposta, konu: g.konu, metin: govde + ek, epostaEki, oncelik: g.oncelik, acil: g.acil, ekler: g.ekler });
-  if (typeof no === 'string' && no) await doganGorevAc(c, g.kod, no, g.olay);
+  const r = await disGonder(c, { olay: g.olay, telefon: g.telefon, eposta: g.eposta, konu: g.konu, metin: govde + ek, epostaEki, whatsappKod: g.kod, smsDe: ['BLD-12', 'BLD-14'].includes(g.kod), oncelik: g.oncelik, acil: g.acil, ekler: g.ekler });
+  if (typeof no === 'string' && no) {
+    await doganGorevAc(c, g.kod, no, g.olay);
+    const pk = (await c.query(`SELECT DISTINCT t.kullanici_ref FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE d.dosya_no = $1 AND t.aktif AND t.kullanici_ref IS NOT NULL AND t.taraf_rolu <> 'Sigorta Şirketi'
+      AND ((t.telefon IS NOT NULL AND t.telefon = $2) OR (t.eposta IS NOT NULL AND lower(t.eposta) = lower($3)))`, [no, g.telefon ?? '', g.eposta ?? ''])).rows.map((x) => x.kullanici_ref as string);
+    if (pk.length) await (await import('./bildirim.js')).bildir(c, { olay: `portal:${g.olay}`, kullanicilar: pk, baslik: g.konu, ozet: govde.slice(0, 400) }); // YG-548: portal kaydı
+  }
   return r;
 }
 
@@ -196,7 +201,10 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
     const om = await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'));
     await bildir(c, { olay: `yeni-talep:${id}`, kullanicilar: om.filter((x) => x !== kullanici), baslik: `Yeni Talep: ${no}`, ozet: `${oncelik} · ${g.ihtiyac.trim().slice(0, 160)}`, oncelik: oncelik === 'Kritik' ? 'Kritik' : 'Normal' }, simdi);
     if (mesaiDisi) { const n = await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi);
-      if (n && n !== kullanici) await bildir(c, { olay: `yeni-talep-nobet:${id}`, kullanicilar: [n], baslik: `Yeni Talep (Mesai Dışı): ${no}`, ozet: `${oncelik} · ${g.ihtiyac.trim().slice(0, 160)}`, oncelik: oncelik === 'Kritik' ? 'Kritik' : 'Normal', sms: oncelik === 'Kritik', acil: oncelik === 'Kritik' }, simdi); } }
+      if (n && n !== kullanici) await bildir(c, { olay: `yeni-talep-nobet:${id}`, kullanicilar: [n], baslik: `Yeni Talep (Mesai Dışı): ${no}`, ozet: `${oncelik} · ${g.ihtiyac.trim().slice(0, 160)}`, oncelik: oncelik === 'Kritik' ? 'Kritik' : 'Normal', sms: oncelik === 'Kritik', acil: oncelik === 'Kritik' }, simdi); }
+    // YG-525: Kritik talepte Operasyon Müdürü (mesai dışında nöbetçi Dosya Sorumlusu da) telefonla aranır.
+    if (oncelik === 'Kritik') { const al = [...om]; if (mesaiDisi) { const n = await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi); if (n) al.push(n); }
+      await (await import('./santral.js')).sesliArama(c, { olay: `kritik-talep:${id}`, kullanicilar: al.filter((x) => x !== kullanici), metin: `LİMİT GLOBAL MARINE YATONET 360: Kritik yeni talep ${no}. Lütfen sistemi kontrol ediniz.` }); } }
   // YG-026: Kritik öncelikte son onay Operasyon Yöneticisindedir.
   if (oncelik === 'Kritik') {
     await kartAc(c, { tur: 'Kritik Öncelik Teyidi', baslik: `${no} · Kritik Öncelik Teyidi`, ozet: g.ihtiyac.trim().slice(0, 200), oncelik: 'Kritik', hazirlayan: kullanici, zincir: [await rolId(c, 'Operasyon Yöneticisi')], nesneTuru: 'Talep', nesneKimligi: id });

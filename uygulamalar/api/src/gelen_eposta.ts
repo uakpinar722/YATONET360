@@ -100,6 +100,9 @@ export async function gelenEpostaIsle(c: PoolClient, g: GelenEposta, simdi = new
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING kimlik`,
     [g.kutu, g.uid ?? null, g.mesajKimligi.slice(0, 500), gonderen, g.gonderenAdi?.slice(0, 200) ?? null, k.tur, g.konu?.slice(0, 500) ?? null, g.metin?.slice(0, 20_000) ?? null, JSON.stringify(ekler), g.zaman, oncelik, sozcuk, guvenlik, oneri, aktarimSonZamani(g.zaman, oncelik), durum, talep, kapanis])).rows[0].kimlik as string;
   if (platform) return { kimlik: id, durum, gonderenTuru: k.tur };
+  // YG-1664: dosya tarafı kullanıcısının e-posta yanıtı, tek açık dosyası varsa dosya yazışmasına düşer.
+  if (k.tur === 'Dosya Tarafı' && k.dosyalar.length === 1) { const u = (await c.query(`SELECT kimlik FROM kullanici_hesabi WHERE lower(e_posta) = $1 LIMIT 1`, [gonderen])).rows[0]?.kimlik as string | undefined;
+    if (u) await (await import('./dosya_yazisma.js')).disKanalYanitiYaz(c, { dosya: k.dosyalar[0]!, kullanici: u, metin: `${g.konu ? `${g.konu}\n` : ''}${g.metin ?? ''}`, kanal: 'E-posta' }); }
   if (g.kutu === 'operasyon' && !guvenlik) await ihbarTaslagiUret(c, id, gonderen, g.konu ?? null, g.metin ?? null); // YG-013
   // YG-1326: sözleşmede tanımlı kurumsal e-postadan (Ek-2/Ek-3 onay yetkilisi) gelen e-posta onay olarak işaretlenir; kararın 8 saat içinde kaydı için Dosya Sorumlusuna görev açılır.
   await ek2OnayGorevi(c, id, gonderen, oneri, g.zaman, ozet);

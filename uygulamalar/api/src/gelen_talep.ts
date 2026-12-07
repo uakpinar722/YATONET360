@@ -41,6 +41,20 @@ export async function hedefeGorevAc(c: Db, t: { kimlik: string; talep_no: string
   await c.query(`UPDATE gelen_talep SET durum = $2, yonlenen_rol = $3 WHERE kimlik = $1`, [t.kimlik, rol === MPM && t.konu === 'Diğer' ? 'Yönlendirme bekliyor' : 'Yönlendirildi', rol]);
 }
 
+/** YG-1553: hasar, arıza veya acil içerik; bu içerikteki talep hangi kanaldan gelirse gelsin Operasyona düşer. */
+export const HASAR_SOZCUK = /(hasar|arıza|ariza|kaza|çarp|carp|batı|bati|batma|su al|yangın|yangin|sürükl|surukl|karaya|motor çalışmıyor|damage|accident|sinking|fire|leak)/i;
+export async function kanaldanGelenTalep(c: Db, g: { kanal: 'Telefon' | 'WhatsApp'; telefon: string; adSoyad: string; mesaj: string; hasar?: boolean }, simdi = new Date()): Promise<{ talepNo: string; konu: string; rol: string }> {
+  const konu = g.hasar || HASAR_SOZCUK.test(g.mesaj) ? 'Yat / hasar / bakım' : 'Diğer';
+  const no = `GT-${simdi.getFullYear()}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
+  const id = (await c.query(`INSERT INTO gelen_talep (talep_no, kanal, konu, ad_soyad, telefon, mesaj) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [no, g.kanal, konu, g.adSoyad.slice(0, 120), g.telefon.slice(0, 30), g.mesaj.slice(0, 4000)])).rows[0].kimlik as string;
+  await hedefeGorevAc(c, { kimlik: id, talep_no: no, konu, ozet: g.mesaj }, KONU_ROL[konu]!, simdi);
+  if (konu === 'Yat / hasar / bakım' && !mesaiIcinde(simdi)) {
+    const n = await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi);
+    if (n) await (await import('./bildirim.js')).bildir(c, { olay: `gelen-talep-nobet:${id}`, kullanicilar: [n], baslik: `Gelen Talep (Mesai Dışı, ${g.kanal}): ${no}`, ozet: g.mesaj.slice(0, 200), oncelik: 'Yüksek', acil: true }, simdi);
+  }
+  return { talepNo: no, konu, rol: KONU_ROL[konu]! };
+}
+
 export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -49,9 +63,19 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
   const yonlendirir = async (k: string) => (await rolSahipleri(b.db, await rolId(b.db, MPM))).includes(k);
   const HASAR = ['Yat / hasar / bakım', 'Garanti veya şikâyet bildirimi', 'Diğer'];
 
-  s.get('/iletisim/gelen-talep-konulari', async () => Object.keys(KONU_ROL));
+  /**
+   * YG-1543: web sitesi formu bu uca doğrudan gönderir; yalnız SITE_KOKENI (ör. https://www.alanadi.com.tr; virgülle birden çok) kökenine izin verilir.
+   * Site, istekte x-yatonet: 1 başlığını gönderir (ön kontrol bu başlığa izin verir). Gönderim kişisel veri içerdiğinden köken dışı istek reddedilmez ama yanıtı okunamaz.
+   */
+  const kokenIzni = (i: { headers: Record<string, string | string[] | undefined> }, y: FastifyReply) => {
+    const k = String(i.headers.origin ?? ''); const izinli = (process.env.SITE_KOKENI ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (k && izinli.includes(k)) y.header('access-control-allow-origin', k).header('vary', 'Origin').header('access-control-allow-methods', 'POST, OPTIONS').header('access-control-allow-headers', 'content-type, x-yatonet').header('access-control-max-age', '600');
+  };
+  s.options('/iletisim/gelen-talep', async (i, y) => { kokenIzni(i, y); return y.code(204).send(); });
+  s.get('/iletisim/gelen-talep-konulari', async (i, y) => { kokenIzni(i, y); return Object.keys(KONU_ROL); });
   // Herkese açık (web sitesi formu); saatte 5'ten fazla talep aynı adresten kabul edilmez.
   s.post('/iletisim/gelen-talep', async (i, y) => {
+    kokenIzni(i, y);
     const g = (i.body ?? {}) as { konu?: string; adSoyad?: string; eposta?: string; telefon?: string; mesaj?: string; dosyaNo?: string };
     const konu = KONU_ROL[g.konu ?? ''] ? g.konu! : 'Diğer';
     const ad = (g.adSoyad ?? '').trim(); const ep = (g.eposta ?? '').trim(); const mesaj = (g.mesaj ?? '').trim();

@@ -160,7 +160,8 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     const rol = NOBET_ZINCIR[g.hat!]![0]!; const son = new Date(Date.now() + (await parametre(b.db, 'nobet_donus_dk')) * 60_000);
     const sorumlu = (await b.db.query(`SELECT v.kullanici_ref FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [rol])).rows[0]?.kullanici_ref as string | undefined;
     const r = (await b.db.query(`INSERT INTO nobet_cagrisi (hat, arayan, telefon, ozet, sorumlu_rol, sorumlu_ref, son_zaman, acan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.hat, g.arayan.trim(), g.telefon?.trim() || null, g.ozet.trim(), rol, sorumlu ?? null, son, o.kullanici])).rows[0];
-    await bildir(b.db, { olay: `nobet-cagri:${r.kimlik}:0`, kullanicilar: sorumlu ? [sorumlu] : await sahipleri(b.db, rol), baslik: `Nöbet Çağrısı: ${g.arayan.trim()}`, ozet: g.ozet.trim(), oncelik: 'Kritik', sms: true, acil: true });
+    const gb = (await import('./toplanti.js')).gorusmeBaglantisiUret(process.env); // YG-1585: branş nöbeti çağrı kartında görüntülü değerlendirme bağlantısı
+    await bildir(b.db, { olay: `nobet-cagri:${r.kimlik}:0`, kullanicilar: sorumlu ? [sorumlu] : await sahipleri(b.db, rol), baslik: `Nöbet Çağrısı: ${g.arayan.trim()}`, ozet: `${g.ozet.trim()}${gb ? ` · Görüntülü değerlendirme: ${gb}` : ''}`, oncelik: 'Kritik', sms: true, acil: true });
     return { kimlik: r.kimlik, sonZaman: son.toISOString() };
   });
   // YG-1582, YG-1586, YG-1587: üst katmana yükselen ve dönülmemiş çağrılar, o katmanın rolündeki kullanıcıya kart olarak görünür.

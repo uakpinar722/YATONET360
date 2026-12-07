@@ -1,4 +1,5 @@
 import { ekonomikIzle, ekonomikKilitEngeli, yatDegeriEngeli } from './yat_degeri.js';
+import { ekTeklifSuresiUygula } from './sure_uzatim.js';
 import { gonderimIsleyici, sigortayaHazirla } from './sigorta_gonderim.js';
 import { ek2Engeli, KURUMSAL_EPOSTA } from './sigorta_ek2.js';
 import { raporEngeli } from './rapor.js';
@@ -268,6 +269,7 @@ async function yatSahibiTeklifKarari(c: Db, teklif: string, onay: boolean, g: { 
   if (!onay) { await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Ret', karar_zamani = $2 WHERE kimlik = $1`, [ft.kimlik, g.zaman]); await vazgecmeGorevi(c, ft); return; }
   await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Tam Onay', karar_zamani = $2 WHERE kimlik = $1`, [ft.kimlik, g.zaman]);
   await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [ft.kimlik]);
+  await ekTeklifSuresiUygula(c, ft.kimlik, g.yapan); // SÜ-2
   await kurumsalSozlesmeKur(c, ft.kimlik, g.kanal === 'Islak İmza' ? 'Islak İmzalı Teklif' : 'YATONET 360 Onayı', ft.hazirlayan_ref); // YG-208
   if (ft.d_statu === 'Aktif' && ft.asama !== 'Uygulama') await statuYaz(c, { kimlik: ft.dosya_ref, statu: 'Aktif', asama: ft.asama }, { statu: 'Aktif', asama: 'Uygulama' }, g.kanal === 'Islak İmza' ? 'Fiyat teklifi yat sahibince ıslak imzayla onaylandı' : 'Fiyat teklifi yat sahibince onaylandı', g.yapan, 'Operasyon Yöneticisi');
   const gun = await parametre(c, 'cayma_gun');
@@ -286,7 +288,7 @@ onaySonucKaydet('ONY-26', async (c, t, karar, k) => {
   if (!t.nesne_kimligi) return;
   if (karar !== 'Onaylandı') await vazgecmeGorevi(c, (await c.query(`SELECT f.dosya_ref, d.dosya_no FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [t.nesne_kimligi])).rows[0]);
   await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $2, karar_zamani = $3 WHERE kimlik = $1`, [t.nesne_kimligi, karar === 'Onaylandı' ? 'Tam Onay' : 'Ret', k.zaman]);
-  if (karar === 'Onaylandı') await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1`, [t.nesne_kimligi]);
+  if (karar === 'Onaylandı') { await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1`, [t.nesne_kimligi]); await ekTeklifSuresiUygula(c, t.nesne_kimligi, t.alici_kullanici_ref ?? null); } // SÜ-2
 });
 
 /** YG-152: cayma süresi içinde erken ifa onayı yoksa iş emri verilemez. Kritik/acil müdahale ayrı onayla işler. */
@@ -540,7 +542,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1599: teklif cetvelden ve firma fiyatlarından oluşur. YG-178: LGM teklifi tek belge.
   s.post('/dosya/:id/teklif', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firmaTeklifi?: string; muhatap?: string; dil?: string; odemeVadesi?: string; faturaBilgisi?: string; ekTeklif?: string; acilTedbir?: boolean };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firmaTeklifi?: string; muhatap?: string; dil?: string; odemeVadesi?: string; faturaBilgisi?: string; ekTeklif?: string; acilTedbir?: boolean; ekSureGun?: number };
     const d = await dosyam(id, o.kullanici);
     if (!d) return yok(y);
     const kilit = await ekonomikKilitEngeli(b.db, id); if (kilit) return y.code(409).send({ hata: kilit });
@@ -581,6 +583,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, d.dosya_no, 'TK');
       const t = (await c.query(`INSERT INTO fiyat_teklifi (teklif_no, teklif_turu, ana_teklif_ref, dosya_ref, cetvel_ref, teklif_muhatabi, teklif_dili, kdv_orani, odeme_vadesi, fatura_bilgisi, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
         [no, g.acilTedbir ? 'Acil Tedbir Fiyat Teklifi' : g.ekTeklif ? 'Ek Fiyat Teklifi' : 'Fiyat Teklifi', g.ekTeklif || null, id, cetvel.kimlik, muhatap, d.yazisma_dili, kdvO, g.odemeVadesi ?? null, g.faturaBilgisi?.trim() || (await c.query(`SELECT y.fatura_bilgisi_beyani FROM dosya x JOIN yat y ON y.kimlik = x.yat_ref WHERE x.kimlik = $1`, [id])).rows[0]?.fatura_bilgisi_beyani || null, o.kullanici])).rows[0]; // YG-476: girilmezse yat sahibinin beyanı
+      // SÜ-2 (V-1301): yeni tespit süreyi de uzatıyorsa Ek Fiyat Teklifi ek süreyi gün olarak taşır; onaylanınca teslim tarihlerine yansır.
+      if (g.ekTeklif && Number(g.ekSureGun) >= 1) await c.query(`UPDATE fiyat_teklifi SET ek_sure_gun = $2 WHERE kimlik = $1`, [t.kimlik, Math.min(365, Math.trunc(Number(g.ekSureGun)))]);
       // YG-431: teklifin esası — firma teknik servis raporu (onaylı olan öne), dayandığı katalog/keşif iş emri ve onaylı LGM teknik raporu.
       await c.query(`UPDATE fiyat_teklifi f SET esas_firma_raporu_ref = r.kimlik, esas_is_emri_ref = r.is_emri_ref FROM (SELECT kimlik, is_emri_ref FROM firma_teknik_raporu WHERE dosya_ref = $2 ORDER BY firma_onayi DESC NULLS LAST, inceleme_tarihi DESC LIMIT 1) r WHERE f.kimlik = $1`, [t.kimlik, id]);
       await c.query(`UPDATE fiyat_teklifi SET esas_teknik_rapor_ref = (SELECT kimlik FROM teknik_rapor WHERE dosya_ref = $2 AND durum = 'Onaylı' ORDER BY surum DESC, olusturma_zamani DESC LIMIT 1) WHERE kimlik = $1`, [t.kimlik, id]);
@@ -863,6 +867,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onay_belgesi_ref, gonderen_eposta, onaylayan_yetkili, kaydi_yapan_ref, sart) VALUES ($1,$2,$3,$4,$5,now(),$6,$9,$7,$8,$10)`, [t.dosya_ref, t.kimlik, g.karar, tutarOnay, g.kanal, g.belge ?? null, g.yetkili!.trim(), o.kullanici, g.gonderen?.trim() || null, g.karar === 'Koşullu Onay' ? g.sart!.trim() : null]);
       if (gelis) await c.query(`UPDATE sigorta_onayi SET gelis_zamani = $2, kayit_gecikme_gerekcesi = $3 WHERE kimlik = (SELECT kimlik FROM sigorta_onayi WHERE teklif_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1)`, [t.kimlik, gelis, g.gecikmeGerekcesi?.trim() || null]); // YG-455
       await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $2, karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik, g.karar]);
+      await ekTeklifSuresiUygula(c, t.kimlik, o.kullanici); // SÜ-2
       if (g.karar === 'Tam Onay' || g.karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
       if (g.karar === 'Tam Onay' || g.karar === 'Kısmi Onay') {
         if (t.dosya_statu === 'Aktif' && t.dosya_asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.dosya_asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Sigorta kararı: ${g.karar}`, o.kullanici, 'Operasyon Yöneticisi');
@@ -1016,6 +1021,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       if (g.kanal === KURUMSAL_EPOSTA) { const h = await ek2Engeli(c, t.dosya_ref, g.gonderen, tutarOnay, o.kullanici); if (h) throw Object.assign(new Error(h), { statusCode: g.gonderen ? 409 : 400 }); } // YG-219
       await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onay_belgesi_ref, gonderen_eposta, onaylayan_yetkili, kaydi_yapan_ref) VALUES ($1,$2,$3,$4,$5,now(),$6,$9,$7,$8)`, [t.dosya_ref, t.kimlik, karar, tutarOnay, g.kanal, g.belge ?? null, g.yetkili!.trim(), o.kullanici, g.gonderen?.trim() || null]);
       await c.query(`UPDATE fiyat_teklifi SET karar = $2, karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik, karar]);
+      await ekTeklifSuresiUygula(c, t.kimlik, o.kullanici); // SÜ-2
       if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
       await c.query(`UPDATE yeniden_degerlendirme SET durum = 'Sonuçlandı', sonuc_zamani = now(), sonuc_kanali = $2, sonuc_yetkili = $3, sonuc_belge_ref = $4 WHERE kimlik = $1`, [id, g.kanal, g.yetkili!.trim(), g.belge ?? null]);
       await kartlariKapat(c, { tur: 'Yeniden Değerlendirme Yanıtı', nesne: id, durumDisi: ['Tamamlandı'] });

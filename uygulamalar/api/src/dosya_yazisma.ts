@@ -28,6 +28,22 @@ kapanisKaydet('Mesaj Önceliği Düşürme', async (c, k, karar) => {
   else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') await c.query(`UPDATE dosya_yazismasi SET bekleyen_oncelik = NULL WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
 });
 
+/** YG-1664: yalnız çalıştırılabilir dosya engellenir (boyut ve tür sınırları yükleme kuralındadır, YG-1269). */
+export const CALISTIRILABILIR = /\.(exe|msi|bat|cmd|com|scr|ps1|vbs|js|jar|apk|sh|dll|app|dmg)$/i;
+/**
+ * YG-1664, YG-516: dış tarafın kurumsal e-postaya veya kurumsal WhatsApp hattına yazdığı yanıt, dosyaya bağlı tek dosyası varsa aynı dosya yazışmasına düşer;
+ * Dosya Sorumlusuna yanıt görevi açılır (gelen e-posta ve WhatsApp modülleri çağırır).
+ */
+export async function disKanalYanitiYaz(c: Db, g: { dosya: string; kullanici: string; metin: string; kanal: 'E-posta' | 'WhatsApp'; konum?: string | null }): Promise<string | null> {
+  if (!(await disDosyaBagi(c, g.kullanici, g.dosya))) return null;
+  const d = (await c.query(`SELECT dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]; if (!d) return null;
+  const metin = g.metin.trim().slice(0, 4000) || '[İçerik]'; const tehlike = TEHLIKE.test(metin);
+  const oncelik = tehlike ? 'Kritik' : ONCELIK.includes(d.oncelik) ? d.oncelik : 'Normal'; const yanitSon = new Date(Date.now() + (['Kritik', 'Yüksek'].includes(oncelik) ? 0 : 24 * 3_600_000));
+  const m = (await c.query(`INSERT INTO dosya_yazismasi (dosya_ref, dis_taraf_ref, gonderen_ref, lgm, metin, oncelik, tehlike, yanit_son, kanal, konum) VALUES ($1,$2,$2,false,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.dosya, g.kullanici, metin, oncelik, tehlike, yanitSon, g.kanal, g.konum ?? null])).rows[0].kimlik as string;
+  if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Mesaj Yanıtı', kategori: 'gorev', baslik: `${d.dosya_no} · Dosya Yazışması Yanıt Bekliyor (${g.kanal})`, ozet: metin.slice(0, 160), oncelik, sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: yanitSon, nesneTuru: 'Dosya Yazışması', nesneKimligi: m });
+  return m;
+}
+
 export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -41,11 +57,11 @@ export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü') {
       if (!(await disDosyaBagi(b.db, o.kullanici, id))) return yok(y);
       await b.db.query(`UPDATE dosya_yazismasi SET okunma_zamani = now() WHERE dosya_ref = $1 AND dis_taraf_ref = $2 AND lgm AND okunma_zamani IS NULL`, [id, o.kullanici]);
-      return { yazabilir: true, mesajlar: (await b.db.query(`SELECT m.kimlik, m.zaman, m.metin, m.lgm, CASE WHEN m.lgm THEN ${rolSql} ELSE 'Siz' END gonderen FROM dosya_yazismasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.dosya_ref = $1 AND m.dis_taraf_ref = $2 ORDER BY m.zaman`, [id, o.kullanici])).rows };
+      return { yazabilir: true, mesajlar: (await b.db.query(`SELECT m.kimlik, m.zaman, m.metin, m.lgm, m.ek_belge_ref, m.konum, m.kanal, (SELECT e.ad FROM belge e WHERE e.kimlik = m.ek_belge_ref) ek_ad, CASE WHEN m.lgm THEN ${rolSql} ELSE 'Siz' END gonderen FROM dosya_yazismasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.dosya_ref = $1 AND m.dis_taraf_ref = $2 ORDER BY m.zaman`, [id, o.kullanici])).rows };
     }
     if (!(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const yazabilir = await atanmis(b.db, o.kullanici, id);
-    const mesajlar = (await b.db.query(`SELECT m.kimlik, m.zaman, m.metin, m.lgm, m.oncelik, m.bekleyen_oncelik, m.tehlike, m.yanit_son, m.yanitlandi_zamani, m.dis_taraf_ref, t.ad_soyad taraf, g.ad_soyad || CASE WHEN m.lgm THEN ' · ' || ${rolSql} ELSE '' END gonderen
+    const mesajlar = (await b.db.query(`SELECT m.kimlik, m.zaman, m.metin, m.lgm, m.ek_belge_ref, m.konum, m.kanal, (SELECT e.ad FROM belge e WHERE e.kimlik = m.ek_belge_ref) ek_ad, m.oncelik, m.bekleyen_oncelik, m.tehlike, m.yanit_son, m.yanitlandi_zamani, m.dis_taraf_ref, t.ad_soyad taraf, g.ad_soyad || CASE WHEN m.lgm THEN ' · ' || ${rolSql} ELSE '' END gonderen
       FROM dosya_yazismasi m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN kullanici_hesabi t ON t.kimlik = m.dis_taraf_ref JOIN kullanici_hesabi g ON g.kimlik = m.gonderen_ref WHERE m.dosya_ref = $1 ORDER BY m.zaman`, [id])).rows;
     // YG-1663: yanıt sayacı yalnız atanmış kişide görünür.
     const yanitBekleyen = yazabilir ? mesajlar.filter((m) => !m.lgm && !m.yanitlandi_zamani).length : undefined;
@@ -56,9 +72,13 @@ export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/dosya/:id/yazisma', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { metin?: string; taraf?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { metin?: string; taraf?: string; ek?: string; konum?: string };
     if (!UUID.test(id)) return yok(y);
-    const metin = g.metin?.trim();
+    // YG-1664: ek dosyaya kayıtlı belge (fotoğraf, video, ses, belge) olmalı; çalıştırılabilir dosya ve karantinadaki belge eklenemez. Konum "enlem,boylam".
+    if (g.ek && (!UUID.test(g.ek) || !(await b.db.query(`SELECT 1 FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik AND s.durum NOT IN ('Karantina', 'İptal') WHERE e.kimlik = $1 AND e.bag_turu = 'Dosya' AND e.bag_kimligi = $2 AND e.imha_zamani IS NULL LIMIT 1`, [g.ek, id])).rowCount)) return y.code(400).send({ hata: 'Ek, bu dosyaya yüklenmiş bir belge olmalıdır.' });
+    if (g.ek && CALISTIRILABILIR.test((await b.db.query(`SELECT dosya_adi FROM belge_surum WHERE belge_ref = $1 ORDER BY surum_no DESC LIMIT 1`, [g.ek])).rows[0]?.dosya_adi ?? '')) return y.code(400).send({ hata: 'Çalıştırılabilir dosya gönderilemez.' });
+    if (g.konum && !/^-?\d{1,2}(\.\d{1,8})?,-?\d{1,3}(\.\d{1,8})?$/.test(g.konum.replace(/\s/g, ''))) return y.code(400).send({ hata: 'Konum enlem,boylam biçiminde olmalıdır.' });
+    const metin = g.metin?.trim() || (g.ek ? '[Ek]' : g.konum ? '[Konum]' : undefined);
     const lgm = o.grup === 'LGM İç Rolü';
     if (lgm ? !(await atanmis(b.db, o.kullanici, id)) : !(await disDosyaBagi(b.db, o.kullanici, id))) return lgm && (await dosyaErisimi(b.db, o.kullanici, id)) ? y.code(403).send({ hata: 'Dosya yazışmasına dosyaya atanmış personel yazar.' }) : yok(y);
     if (!metin) return y.code(400).send({ hata: 'Mesaj zorunludur.' });
@@ -71,11 +91,13 @@ export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
       const tehlike = TEHLIKE.test(metin);
       const oncelik = tehlike ? 'Kritik' : ONCELIK.includes(d.oncelik) ? d.oncelik : 'Normal';
       const yanitSon = lgm ? null : new Date(Date.now() + (['Kritik', 'Yüksek'].includes(oncelik) ? 0 : 24 * 3_600_000));
-      const m = (await c.query(`INSERT INTO dosya_yazismasi (dosya_ref, dis_taraf_ref, gonderen_ref, lgm, metin, oncelik, tehlike, yanit_son) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [id, taraf, o.kullanici, lgm, metin, oncelik, tehlike, yanitSon])).rows[0];
+      const m = (await c.query(`INSERT INTO dosya_yazismasi (dosya_ref, dis_taraf_ref, gonderen_ref, lgm, metin, oncelik, tehlike, yanit_son, ek_belge_ref, konum) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [id, taraf, o.kullanici, lgm, metin, oncelik, tehlike, yanitSon, g.ek || null, g.konum?.replace(/\s/g, '') || null])).rows[0];
       if (lgm) {
         // LGM yanıtı başlıktaki bekleyen dış mesajları yanıtlanmış sayar; yanıt görevleri kapanır.
         const ac = (await c.query(`UPDATE dosya_yazismasi SET yanitlandi_zamani = now() WHERE dosya_ref = $1 AND dis_taraf_ref = $2 AND NOT lgm AND yanitlandi_zamani IS NULL RETURNING kimlik::text`, [id, taraf])).rows.map((r) => r.kimlik);
         if (ac.length) await kartlariKapat(c, { tur: 'Mesaj Yanıtı', nesne: ac, acik: true });
+        // YG-1664, YG-519: dış kullanıcıya yazılan mesaj kullanıcının seçtiği kanaldan da bildirilir (içerik programda okunur).
+        await bildir(c, { olay: `yazisma:${m.kimlik}`, kullanicilar: [taraf], baslik: `${d.dosya_no} · Yeni Mesaj`, eposta: true });
       } else {
         const ekip = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string);
         const ds = d.dosya_sorumlusu_ref ?? ekip[0] ?? null;

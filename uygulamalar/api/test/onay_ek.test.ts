@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kapsam6502, kosulEngeli, mutabakatIsle, otomatikKabulKontrolu, sigortaBildirimEngeli, yurtDisiAvans } from '../src/onay_ek.js';
 import { mutabakatTanim } from '../src/belge_uret.js';
 import { GMO_KALEMLERI, gmoCarpan, gmoMaliyet } from '../src/teklif.js';
+import { ekTeklifSuresiUygula } from '../src/sure_uzatim.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', mfm: 'Muhasebe ve Finans Müdürü', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü' };
@@ -101,6 +102,20 @@ describe('kesin teslim, protokol, yurt dışı, 6502', () => {
     const r = await o.ist('POST', u, ds, { ...P, kanal: 'YATONET 360', sigortaOnayi: 'Alındı', sigortaTarih: '2026-11-01' }); expect(r.statusCode, r.body).toBe(200);
     const on = (await o.sup.query(`SELECT t.ony_kod, t.metin FROM degisiklik_protokolu p JOIN onay_talebi t ON t.kimlik = p.onay_talebi_ref WHERE p.kimlik = $1`, [r.json().kimlik])).rows[0]; expect(on.ony_kod).toBe('ONY-05'); expect(on.metin).toContain('1.200,00');
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/degisiklikler`, ds)).json().map((x: { durum: string }) => x.durum)).toEqual(['Onaylandı', 'Onay Bekliyor']);
+  });
+  it('SÜ-1, SÜ-2: onaylı süre uzatımı ve ek süreli Ek Fiyat Teklifi kesin teslim tarihini bir kez kaydırır', async () => {
+    const d = await dosya(); const ds = await o.gir('ds'); const kt = async () => (await o.sup.query(`SELECT kesin_teslim_tarihi::text t FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].t;
+    await o.sup.query(`UPDATE dosya SET kesin_teslim_tarihi = '2099-01-01', kesin_teslim_durumu = 'Onaylandı' WHERE kimlik = $1`, [d.kimlik]);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/degisiklik`, ds, { tur: 'Süre Uzatımı', mevcut: 'M', onerilen: 'Ö', ekSure: 10, kanal: 'E-imza', belge: await belge(d.kimlik) }); expect(r.statusCode, r.body).toBe(200);
+    expect(await kt()).toBe('2099-01-11');
+    expect((await o.sup.query(`SELECT kesin_teslim_durumu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].kesin_teslim_durumu).toBe('Onayda'); // onaylı tarih yeniden GMY onayına
+    const k = await o.kart('Kesin Teslim Tarihi', d.kimlik); expect(k.ozet).toContain('01.01.2099 → 11.01.2099'); await o.karar(k.kimlik, 'gmy', 'Onayla');
+    expect((await o.sup.query(`SELECT kesin_teslim_durumu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].kesin_teslim_durumu).toBe('Onaylandı');
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Süre Uzatımı Uygulandı' AND nesne_kimligi = $1`, [d.kimlik])).rowCount).toBe(1);
+    const t = await teklif(d, { muhatap: 'Yat Sahibi', karar: 'Tam Onay' });
+    await o.sup.query(`UPDATE fiyat_teklifi SET teklif_turu = 'Ek Fiyat Teklifi', ek_sure_gun = 5 WHERE kimlik = $1`, [t]);
+    await ekTeklifSuresiUygula(o.db, t, null); await ekTeklifSuresiUygula(o.db, t, null);
+    expect(await kt()).toBe('2099-01-16');
   });
   it('YG-1461: işaret Hukuk görevi açar; avans masraf + kalanın yarısı', async () => {
     const d = await dosya(); const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yurt-disi`, await o.gir('ds'), {}); expect(r.json().uyari).toContain('Genel Müdür');

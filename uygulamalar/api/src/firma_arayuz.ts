@@ -40,6 +40,12 @@ export async function isEmriGuncelle(db: Db, kosul: Alanlar, alanlar: Alanlar, d
   return db.query(q.sql, q.p);
 }
 
+/** SÜ-1 (V-1301): onaylanan süre uzatımında dosyanın yürüyen iş emirlerinin hedef bitişi onaylanan gün kadar ileri alınır. */
+export async function isEmriHedefKaydir(db: Db, dosya: string, gun: number): Promise<{ is_emri_no: string; eski: string; yeni: string }[]> {
+  return (await db.query(`UPDATE is_emri e SET hedef_bitis_tarihi = e.hedef_bitis_tarihi + $2::int FROM (SELECT kimlik, hedef_bitis_tarihi::text eski FROM is_emri WHERE dosya_ref = $1 AND hedef_bitis_tarihi IS NOT NULL
+    AND statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')) x WHERE e.kimlik = x.kimlik RETURNING e.is_emri_no, x.eski, e.hedef_bitis_tarihi::text yeni`, [dosya, gun])).rows;
+}
+
 /** Acil müdahalede firma kabulüyle doğrudan aktif AC iş emri açılır; talimatı veren acil müdahale kaydından gelir, kabul anındaki acil yanıt beyanı yazılır. */
 export async function acilIsEmriAc(db: Db, g: { no: string; dosya: string; firma: string; yer: string | null; kapsam: string; kabulEden: string; zaman: Date }): Promise<string> {
   const e = (await db.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, firma_yaniti, firma_kabul_eden_ref, firma_kabul_zamani, yayim_zamani, hazirlayan_ref) VALUES ($1,'AC',$2,$3,$4,$5,'Aktif','Kabul',$6,$7,$7,(SELECT talimat_veren_ref FROM acil_mudahale WHERE dosya_ref = $2)) RETURNING kimlik`,

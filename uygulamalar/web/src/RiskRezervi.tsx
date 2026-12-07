@@ -24,15 +24,23 @@ export function RiskRezervi({ dosya }: { dosya: string }) {
       <button className="btn2 kucuk" disabled={!f.gerekce.trim()} onClick={gonder}>Risk Rezervi Talebi Aç</button></>}</>;
 }
 
-type Kapanis = { dosya_no: string; butce: number; bitis: number; sapma: number; oran: number; teknik: string | null; mali: string | null; kilitli: boolean };
-/** KR-16, YG-961: kapanan dosyaların bütçe görüntüsü; ±%5 dışı sapmalar önce. */
+type Kapanis = { dosya_no: string; butce: number; bitis: number; sapma: number; oran: number; teknik: string | null; mali: string | null; kilitli: boolean; sapma_nedeni_turu: string | null; sapma_nedeni: string | null };
+/** KR-16, YG-961: kapanan dosyaların bütçe görüntüsü; ±%5 dışı sapmalar önce, neden türüyle (dış neden karnede ayrı); onaylı teklifi olmadığı için bütçesi olmayan dosyalar ayrıca. */
 export function ButceKapanislari() {
-  const [l, setL] = useState<Kapanis[] | null>(null);
-  useEffect(() => { void istek<Kapanis[]>('/dosya-butce-kapanislari').then(setL).catch(() => setL(null)); }, []);
-  if (!l) return null;
+  const [v, setV] = useState<{ kapanislar: Kapanis[]; butcesiz: string[]; nedenGirer: boolean } | null>(null);
+  const [f, setF] = useState<Record<string, { tur: string; aciklama: string }>>({}); const [m, setM] = useState('');
+  const yk = () => void istek<NonNullable<typeof v>>('/dosya-butce-kapanislari').then(setV).catch(() => setV(null));
+  useEffect(yk, []);
+  if (!v) return null;
   const t = (x: string | null) => (x ? x.split('-').reverse().join('.') : '—');
-  return <details><summary>Kapanan Dosya Bütçeleri · ±%5 Dışı {l.filter((x) => Math.abs(x.oran) > 5).length}</summary>
-    {l.length === 0 ? <div className="not">Kapanış bütçesi bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya teknik kapanınca bütçe görüntüsü kendiliğinden yazılır.</div></div>
-      : l.map((x) => <div key={x.dosya_no} className={Math.abs(x.oran) > 5 ? 'uyari' : 'not'}>{x.dosya_no} · Bütçe {eur(x.butce)} · Bitiş {eur(x.bitis)} · Sapma {eur(x.sapma)} (%{String(x.oran).replace('.', ',')}) · Teknik {t(x.teknik)} · Mali {t(x.mali)}{x.kilitli ? ' · Kilitli' : ''}</div>)}
+  const kaydet = (no: string) => void istek('/dosya-butce-kapanisi/neden', { dosyaNo: no, ...f[no] }).then(() => { setM('Sapma nedeni kaydedildi.'); yk(); }).catch((e) => setM(e.message));
+  return <details><summary>Kapanan Dosya Bütçeleri · ±%5 Dışı {v.kapanislar.filter((x) => Math.abs(x.oran) > 5).length}</summary>{m && <div className="not" role="status">{m}</div>}
+    {v.kapanislar.length === 0 ? <div className="not">Kapanış bütçesi bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya teknik kapanınca bütçe görüntüsü kendiliğinden yazılır.</div></div>
+      : v.kapanislar.map((x) => { const d = f[x.dosya_no] ?? { tur: '', aciklama: '' }; return <div key={x.dosya_no} className={Math.abs(x.oran) > 5 && x.sapma_nedeni_turu !== 'Dış Neden' ? 'uyari' : 'not'}>
+        {x.dosya_no} · Bütçe {eur(x.butce)} · Bitiş {eur(x.bitis)} · Sapma {eur(x.sapma)} (%{String(x.oran).replace('.', ',')}) · Teknik {t(x.teknik)} · Mali {t(x.mali)}{x.kilitli ? ' · Kilitli' : ''}{x.sapma_nedeni_turu ? ` · ${x.sapma_nedeni_turu}: ${x.sapma_nedeni}` : ''}
+        {v.nedenGirer && Math.abs(x.oran) > 5 && !x.sapma_nedeni_turu && <span><label htmlFor={`bn-t-${x.dosya_no}`}>Neden Türü</label><select id={`bn-t-${x.dosya_no}`} value={d.tur} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, tur: e.target.value } })}><option value="">Seçiniz</option><option>İç Neden</option><option>Dış Neden</option></select>
+          <label htmlFor={`bn-a-${x.dosya_no}`}>Açıklama</label><input id={`bn-a-${x.dosya_no}`} value={d.aciklama} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, aciklama: e.target.value } })} />
+          <button type="button" className="btn2 kucuk" disabled={!d.tur || d.aciklama.trim().length < 5} onClick={() => kaydet(x.dosya_no)}>Kaydet</button></span>}</div>; })}
+    {v.butcesiz.length > 0 && <div className="not">Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar: {v.butcesiz.join(', ')}</div>}
   </details>;
 }

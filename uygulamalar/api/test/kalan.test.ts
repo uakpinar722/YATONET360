@@ -1301,7 +1301,10 @@ describe('iç bütçe ve risk rezervi (YG-862, YG-863, YG-780)', () => {
     expect((await o.sup.query(`SELECT kilitli, mali_kapanis_tarihi IS NOT NULL m FROM dosya_butcesi WHERE dosya_ref = $1`, [d.kimlik])).rows).toEqual([{ kilitli: true, m: true }]);
     const gmy = (await o.db.query(E['Genel Müdür Yardımcısı']!['Bütçe sapması uyumu']!.sql, [o.K.ds, ay])).rows[0]; expect([Number(gmy.pay), Number(gmy.payda)]).toEqual([0, 1]);
     expect(await butceKapanisIsle(o.db)).toBe(0);
-    const l = (await o.ist('GET', '/api/dosya-butce-kapanislari', await o.gir('ts'))).json() as { dosya_no: string; oran: number }[]; expect(l.find((x) => x.dosya_no === d.dosyaNo)!.oran).toBe(-100);
+    const l = (await o.ist('GET', '/api/dosya-butce-kapanislari', await o.gir('ts'))).json().kapanislar as { dosya_no: string; oran: number }[]; expect(l.find((x) => x.dosya_no === d.dosyaNo)!.oran).toBe(-100);
+    expect((await o.ist('POST', '/api/dosya-butce-kapanisi/neden', await o.gir('ts'), { dosyaNo: d.dosyaNo, tur: 'Dış Neden', aciklama: 'Kur artışı' })).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/dosya-butce-kapanisi/neden', await o.gir('tm'), { dosyaNo: d.dosyaNo, tur: 'Dış Neden', aciklama: 'Sigorta kapsam değişikliği' })).statusCode).toBe(200);
+    const gmy2 = (await o.db.query(E['Genel Müdür Yardımcısı']!['Bütçe sapması uyumu']!.sql, [o.K.ds, ay])).rows[0]; expect(Number(gmy2.payda)).toBe(0); // dış nedenli sapma orana katılmaz
     expect((await o.ist('GET', '/api/dosya-butce-kapanislari', await o.gir('tu'))).statusCode).toBe(404);
   });
   it('bütçe bileşenleri ayrı; rezerv yalnız maliyet görene; talep OPM ve Direktör onayıyla; %80 uyarısı bir kez; aşım reddedilir', async () => {
