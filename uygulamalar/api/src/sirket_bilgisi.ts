@@ -10,6 +10,7 @@ export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek:
   destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },
   genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },
   genel_eposta: { ad: 'Genel E-posta', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'info@...' },
+  operasyon_eposta: { ad: 'Operasyon E-posta (İhbar Alındı 7/24 Destek Hattı satırı)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'operasyon@...' }, // CEO 07.12.2026
   portal_eposta: { ad: 'Portal E-posta (giriş ve kullanım soruları)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'portal@...' }, // YG-1581, K-228 B1
   web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....' },
   mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane' },

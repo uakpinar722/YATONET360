@@ -87,6 +87,13 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     const r = await b.db.query(`INSERT INTO mobil_cihaz (kullanici_ref, oturum_ref, platform, bildirim_belirteci) VALUES ($1,$2,$3,$4) ON CONFLICT (bildirim_belirteci) DO UPDATE SET kullanici_ref = EXCLUDED.kullanici_ref, oturum_ref = EXCLUDED.oturum_ref, durum = 'Aktif', iptal_nedeni = NULL, iptal_zamani = NULL, son_dogrulama = now() RETURNING kimlik`, [o.kullanici, o.oturum, g.platform, g.belirtec.trim()]);
     return { kimlik: r.rows[0].kimlik };
   });
+  // YG-1198: uygulama cihazın durumunu sorar; kayıp, iptal (oturum kapanışı, ayrılış) durumunda cihazdaki çevrim dışı kuyruk ve yerel anahtar silinir. Oturum gerekmez: oturum kapanmış cihaz da öğrenir.
+  s.get('/mobil/cihaz-durumu', async (i, y) => {
+    const k = String((i.query as { belirtec?: string }).belirtec ?? '').trim();
+    if (!k || k.length > 4096) return y.code(400).send({ hata: 'Belirteç zorunludur.' });
+    const d = (await b.db.query(`SELECT durum FROM mobil_cihaz WHERE bildirim_belirteci = $1`, [k])).rows[0]?.durum as string | undefined;
+    return { sil: d === 'Kayıp' || d === 'İptal' };
+  });
   s.get('/mobil/cihazlarim', oturumlu, async (i) => (await b.db.query(`SELECT kimlik, platform, durum, olusturma_zamani FROM mobil_cihaz WHERE kullanici_ref = $1 ORDER BY olusturma_zamani DESC`, [i.oturum!.kullanici])).rows);
   s.post('/mobil/cihaz/:id/kayip', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

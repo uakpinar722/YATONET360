@@ -1,3 +1,4 @@
+import { mobilde } from './Izinler';
 import { AD } from './AlanDeger';
 import { Bos } from './Bos';
 import { DestekHattiDugmesi } from './DestekHatti';
@@ -127,10 +128,13 @@ function AcilDugmesi() {
       const yolla = (g: object) => void istek<{ durdu: boolean }>(`/portal/acil/${t}/konum`, g).then((r) => { if (r.durdu) { setT(null); setMsg('Konum gönderimi durduruldu.'); } }).catch(() => {});
       if (navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => yolla({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => yolla({})); else yolla({});
     };
-    gonder(); const z = setInterval(gonder, 600_000); return () => clearInterval(z);
+    gonder(); const z = setInterval(gonder, 600_000);
+    // YG-1658: mobil uygulamada ekran kapalıyken de gönderim sürer (arka plan konumu, imzalı belirteçle).
+    if (mobilde()) void istek<{ belirtec: string }>(`/portal/acil/${t}/konum-belirteci`, {}).then((r) => window.ReactNativeWebView!.postMessage(JSON.stringify({ tur: 'acil-konum-basla', belirtec: r.belirtec }))).catch(() => {});
+    return () => clearInterval(z);
   }, [t]);
   const u112 = <div className="hata" role="alert" data-t="uyari-112"><b>Acil durumlarda lütfen önce 112&apos;yi arayınız.</b> <a className="btn hayir" href="tel:112">112&apos;yi Ara</a></div>; // YG-1657
-  if (t) return <div className="ozet">{u112}<div>{msg}</div><div className="not">Konumunuzun iletilmesi için lütfen bu sayfayı açık tutunuz.</div><button className="btn2" onClick={() => void istek(`/portal/acil/${t}/konum-durdur`, {}).then(() => { setT(null); setMsg('Konum gönderimi durduruldu.'); })}>Konum Göndermeyi Durdur</button></div>;
+  if (t) return <div className="ozet">{u112}<div>{msg}</div>{!mobilde() && <div className="not">Konumunuzun iletilmesi için lütfen bu sayfayı açık tutunuz.</div>}<button className="btn2" onClick={() => void istek(`/portal/acil/${t}/konum-durdur`, {}).then(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'acil-konum-durdur' })); setT(null); setMsg('Konum gönderimi durduruldu.'); })}>Konum Göndermeyi Durdur</button></div>;
   return (
     <div className="ozet">
       {u112}

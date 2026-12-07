@@ -20,6 +20,10 @@ describe('mobil cihaz (YG-498)', () => {
     expect((await o.ist('POST', `/api/mobil/cihaz/${k}/kayip`, await o.gir('tu'), {})).statusCode).toBe(404);
     const ky = await o.ist('POST', `/api/mobil/cihaz/${k}/kayip`, c, {}); expect(ky.statusCode, ky.body).toBe(200);
     expect((await o.kart('Veri İhlali Şüphesi', ky.json().olay)).oncelik).toBe('Kritik');
+    // YG-1198: kayıp ve iptal cihaz yerel verisini siler; aktif cihaz silmez; oturum gerekmez
+    const dr = async (b: string) => (await o.s.inject({ method: 'GET', url: `/api/mobil/cihaz-durumu?belirtec=${b}` })).json().sil;
+    expect([await dr('BLR-2'), await dr('BLR-1'), await dr('YOK-1')]).toEqual([true, true, false]);
+    await o.ist('POST', '/api/mobil/cihaz', c, { platform: 'Android', belirtec: 'BLR-3' }); expect(await dr('BLR-3')).toBe(false);
   });
 });
 

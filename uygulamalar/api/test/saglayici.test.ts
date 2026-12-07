@@ -14,6 +14,16 @@ const getirici = (yanit: (a: string) => { status: number; govde: string }, kayit
   return { ok: y.status >= 200 && y.status < 300, status: y.status, text: async () => y.govde, json: async () => JSON.parse(y.govde), arrayBuffer: async () => new TextEncoder().encode(y.govde).buffer };
 };
 
+describe('Kurulum rehberi yardım satırı (YG-491)', () => {
+  it('program soruları portal@ ve 7/24 Destek Hattı ile; bilgi yoksa satır çıkmaz', async () => {
+    await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar IN ('destek_hatti', 'portal_eposta')`);
+    expect((await o.s.inject({ method: 'GET', url: '/api/kurulum-rehberi?dil=tr' })).json().yardim).toBeNull();
+    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 850 000 00 00'), ('portal_eposta', 'portal@ornek.local')`);
+    expect((await o.s.inject({ method: 'GET', url: '/api/kurulum-rehberi?dil=tr' })).json().yardim).toBe('Yardım için: +90 850 000 00 00 / portal@ornek.local.');
+    expect((await o.s.inject({ method: 'GET', url: '/api/kurulum-rehberi?dil=en' })).json().yardim).toBe('For help: +90 850 000 00 00 / portal@ornek.local.');
+  });
+});
+
 describe('SMS operatörü (YG-1006)', () => {
   it('ortam tanımlıysa şablonla gönderir, değilse deneme kutusu kalır; sağlayıcı hatası iletilir', async () => {
     const { httpSmsGondericisi, jsonSablonDoldur } = await import('../src/sms.js');

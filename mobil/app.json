@@ -8,16 +8,26 @@
       "package": "com.limitglobalmarine.yatonet360",
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "CAMERA"
-      ]
+        "CAMERA",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
+      ],
+      "versionCode": 1
     },
     "ios": {
       "bundleIdentifier": "com.limitglobalmarine.yatonet360",
       "supportsTablet": true,
       "infoPlist": {
         "NSCameraUsageDescription": "Dosyaya ait hasar, iş ve teslim fotoğraflarını çekmek için; yalnız siz \"Fotoğraf Çek\" düğmesine dokunduğunuzda kullanılır. Ayrıntılar uygulamadaki Kamera İzni bilgilendirmesindedir.",
-        "NSLocationWhenInUseUsageDescription": "Saha görevlerinde, yalnız siz \"Konumumu Kaydet\" düğmesine dokunduğunuzda yatın bulunduğu yere ulaşıldığını belgelemek için. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir."
-      }
+        "NSLocationWhenInUseUsageDescription": "Saha görevlerinde, yalnız siz \"Konumumu Kaydet\" düğmesine dokunduğunuzda yatın bulunduğu yere ulaşıldığını belgelemek için. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir.",
+        "UIBackgroundModes": [
+          "location"
+        ],
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Acil durum bildiriminizde, yardım yatınıza ulaşana kadar konumunuzu ekran kapalıyken de iletmek için; gönderimi istediğiniz an durdurabilirsiniz. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir."
+      },
+      "buildNumber": "1"
     },
     "plugins": [
       [
@@ -32,7 +42,9 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Saha görevlerinde, yalnız siz \"Konumumu Kaydet\" düğmesine dokunduğunuzda yatın bulunduğu yere ulaşıldığını belgelemek için. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir.",
-          "isAndroidBackgroundLocationEnabled": false
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "Acil durum bildiriminizde, yardım yatınıza ulaşana kadar konumunuzu ekran kapalıyken de iletmek için; gönderimi istediğiniz an durdurabilirsiniz. Ayrıntılar uygulamadaki Konum İzni bilgilendirmesindedir."
         }
       ],
       [
@@ -55,6 +67,14 @@
         }
       ]
     ],
-    "scheme": "yatonet360"
+    "scheme": "yatonet360",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

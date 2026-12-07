@@ -1,0 +1,42 @@
+{
+  "cli": {
+    "version": ">= 14.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "gelistirme": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "channel": "gelistirme",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "ic-dagitim": {
+      "distribution": "internal",
+      "channel": "ic-dagitim",
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "remote"
+      },
+      "ios": {
+        "credentialsSource": "remote"
+      }
+    },
+    "uretim": {
+      "distribution": "store",
+      "channel": "uretim",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle",
+        "credentialsSource": "remote"
+      },
+      "ios": {
+        "credentialsSource": "remote"
+      }
+    }
+  },
+  "submit": {
+    "uretim": {}
+  }
+}

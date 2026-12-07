@@ -14,6 +14,13 @@ async function anahtarAl(): Promise<string> {
   return y;
 }
 
+/** YG-1198: cihaz kaybı, iptal veya çıkışta çevrim dışı kuyruk ve şifreleme anahtarı cihazdan silinir. */
+export async function yerelVeriyiSil(): Promise<void> {
+  const db = await SQLite.openDatabaseAsync('kuyruk.db'); await db.closeAsync().catch(() => {});
+  await SQLite.deleteDatabaseAsync('kuyruk.db').catch(() => {});
+  await SecureStore.deleteItemAsync(ANAHTAR).catch(() => {});
+}
+
 export async function sifreliDepoAc(): Promise<KuyrukDeposu> {
   const db = await SQLite.openDatabaseAsync('kuyruk.db');
   await db.execAsync(`PRAGMA key = "x'${await anahtarAl()}'"; CREATE TABLE IF NOT EXISTS kuyruk (kimlik TEXT PRIMARY KEY, veri TEXT NOT NULL);`);

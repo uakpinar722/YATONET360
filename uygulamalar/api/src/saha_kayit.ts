@@ -117,9 +117,12 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-1574, YG-381: gün başına bir kayıt; zorunlu alanlar dolmadan gün kapanmaz; aynı görsel başka kayıtta kanıt olmaz.
   s.post('/firma-portal/is-emri/:id/gunluk', oturumlu, async (i, y) => {
-    const o = i.oturum!; const e = await firmaIsi((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { faaliyet?: string; fotograflar?: string[]; olcumler?: string; engel?: string; sonrakiPlan?: string; sorumlu?: string; kapat?: boolean; sahaDuzeni?: string };
+    const o = i.oturum!; const e = await firmaIsi((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { faaliyet?: string; fotograflar?: string[]; olcumler?: string; engel?: string; sonrakiPlan?: string; sorumlu?: string; kapat?: boolean; sahaDuzeni?: string; enlem?: number; boylam?: number };
     if (!e) return yok(y);
     if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'Günlük kayıt aktif iş emrine girilir.' });
+    // YG-493: konum kayda eklenir (cihaz izni varsa); geçersiz koordinat reddedilir.
+    const konum: [number, number] | [null, null] = typeof g.enlem === 'number' && typeof g.boylam === 'number' ? [g.enlem, g.boylam] : [null, null];
+    if (konum[0] !== null && (Math.abs(konum[0]) > 90 || Math.abs(konum[1]) > 180)) return y.code(400).send({ hata: 'Konumu kontrol etmenizi rica ederiz.' });
     const fot = g.fotograflar ?? [];
     for (const x of fot) if (!(await isBelgesi(x, e.kimlik))) return y.code(400).send({ hata: 'Fotoğrafı bu iş emrine yüklemenizi rica ederiz.' });
     const onceki = await b.db.query(`SELECT 1 FROM firma_gunluk_kaydi WHERE fotograflar && $1::uuid[] AND NOT (is_emri_ref = $2 AND tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date) LIMIT 1`, [fot, e.kimlik]);
@@ -133,6 +136,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
       ON CONFLICT (is_emri_ref, tarih) DO UPDATE SET faaliyet = EXCLUDED.faaliyet, fotograflar = EXCLUDED.fotograflar, olcumler = EXCLUDED.olcumler, engel = EXCLUDED.engel, sonraki_plan = EXCLUDED.sonraki_plan, sorumlu = EXCLUDED.sorumlu, durum = EXCLUDED.durum, kapanis_zamani = EXCLUDED.kapanis_zamani, saha_duzeni = EXCLUDED.saha_duzeni WHERE firma_gunluk_kaydi.durum = 'Açık' RETURNING kimlik, durum`,
     [e.kimlik, e.kurulus_ref, g.faaliyet?.trim() || null, fot, g.olcumler?.trim() || null, g.engel?.trim() || null, g.sonrakiPlan?.trim() || null, g.sorumlu?.trim() || null, g.kapat ? 'Kapatıldı' : 'Açık', o.kullanici, g.kapat ? new Date() : null, g.sahaDuzeni?.trim() || null])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Bugünün kaydı kapatılmıştır.' });
+    if (konum[0] !== null) await b.db.query(`UPDATE firma_gunluk_kaydi SET konum_enlem = $2, konum_boylam = $3 WHERE is_emri_ref = $1 AND tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date`, [e.kimlik, konum[0], konum[1]]);
     // YG-504: kapanan gündeki engel açık konu günlüğüne Dosya Sorumlusu sahipliğinde aktarılır.
     if (g.kapat && g.engel?.trim() && !/^(yok|none|-+)$/i.test(g.engel.trim())) {
       const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];

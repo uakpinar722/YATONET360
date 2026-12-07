@@ -1,3 +1,5 @@
+import { IzinKapisi } from './Izinler';
+import { belgeGonder } from './api';
 import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
 import { eur } from './bicim';
@@ -90,11 +92,26 @@ interface Cari { satirlar: { hakedis_no: string; is_emri_no: string; tur: string
 /** YG-1574: gün başına kayıt; zorunlu alanlar dolmadan Günü Kapat çalışmaz. */
 export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
   const [f, setF] = useState({ faaliyet: '', olcumler: '', engel: '', sonrakiPlan: '', sorumlu: '', sahaDuzeni: '' }); const [fot, setFot] = useState<string[]>([]);
-  const kaydet = (kapat: boolean) => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.');
+  const [konum, setKonum] = useState<{ enlem: number; boylam: number } | null>(null); const [fm, setFm] = useState('');
+  // YG-493: konum, cihaz izni varsa kayda eklenir (izin yoksa kayıt konumsuz gider).
+  useEffect(() => { navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setKonum(null), { timeout: 5000, maximumAge: 300_000 }); }, []);
+  const kaydet = (kapat: boolean) => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.');
+  const fotoCek = async (d: File) => {
+    const q = new URLSearchParams({ ad: `Günlük Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'İş Emri', bagKimligi: isEmri, kaynak: 'Sistem', dosya: d.name || 'foto.jpg', kamera: '1', ...(konum ? { enlem: String(konum.enlem), boylam: String(konum.boylam) } : {}) });
+    const rn = window.ReactNativeWebView;
+    if (rn && !navigator.onLine) { // YG-494: çevrim dışında fotoğraf cihazın şifreli kuyruğuna alınır
+      const veri = await new Promise<string>((c) => { const r = new FileReader(); r.onload = () => c(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(d); });
+      rn.postMessage(JSON.stringify({ tur: 'foto-kuyruk', sorgu: q.toString(), tip: d.type || 'image/jpeg', veri })); setFm('Fotoğraf cihazda şifreli olarak saklandı; bağlantı gelince yüklenecek.'); return;
+    }
+    const r = await belgeGonder(q, d); const j = await r.json().catch(() => ({})); if (!r.ok) { setFm(j.hata ?? 'Fotoğraf yüklenemedi.'); return; }
+    setFot([...fot, j.belge]); setFm('Fotoğraf eklendi.');
+  };
   return (
     <Blok baslik="Günlük Kayıt">
       <label htmlFor={`gl-f-${isEmri}`}>Yapılan Faaliyet</label><input id={`gl-f-${isEmri}`} value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
       <BelgeSec ad="Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger={fot[fot.length - 1] ?? ''} sec={(x) => setFot([...fot, x])} />
+      <IzinKapisi tur="Kamera"><label htmlFor={`gl-k-${isEmri}`}>Fotoğraf Çek</label><input id={`gl-k-${isEmri}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const d = e.target.files?.[0]; e.target.value = ''; if (d) void fotoCek(d); }} /></IzinKapisi>
+      {fm && <div className="not" role="status">{fm}</div>}{konum && <div className="not">Konum kayda eklenecek.</div>}
       <label htmlFor={`gl-o-${isEmri}`}>Ölçümler</label><input id={`gl-o-${isEmri}`} value={f.olcumler} onChange={(e) => setF({ ...f, olcumler: e.target.value })} />
       <label htmlFor={`gl-e-${isEmri}`}>Engel</label><input id={`gl-e-${isEmri}`} value={f.engel} onChange={(e) => setF({ ...f, engel: e.target.value })} />
       <label htmlFor={`gl-p-${isEmri}`}>Bir Sonraki Çalışma Günü Planı</label><input id={`gl-p-${isEmri}`} value={f.sonrakiPlan} onChange={(e) => setF({ ...f, sonrakiPlan: e.target.value })} />

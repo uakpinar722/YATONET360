@@ -50,7 +50,12 @@ const KUYRUK = 'yatonet_kuyruk'; const KUYRUK_HATA = 'yatonet_kuyruk_hata';
 type Bekleyen = { yol: string; govde: object; anahtar: string; zaman: string };
 const oku = (k: string): Bekleyen[] => { try { return JSON.parse(localStorage.getItem(k) ?? '[]') as Bekleyen[]; } catch { return []; } };
 const yaz = (k: string, l: unknown[]) => { try { localStorage.setItem(k, JSON.stringify(l)); } catch { /* depolama kapalıysa kuyruk tutulamaz */ } };
+/** YG-494: mobil uygulamada saha kayıtları tarayıcı deposuna değil cihazın şifreli kuyruğuna yazılır; bağlantı gelince sunucu eşitlemesiyle (çakışma denetimli) gönderilir. */
+const MOBIL_KUYRUK = [/^\/firma-portal\/is-emri\/[0-9a-f-]{36}\/(gunluk|parca)$/, /^\/is-emri\/[0-9a-f-]{36}\/(sapma|denetim-bulgusu)$/, /^\/dosya\/[0-9a-f-]{36}\/(uygunsuzluk|gecici-onarim|kaldirma-tasima)$/];
+const sayfaZamani = new Date().toISOString();
 function kuyrugaAl(yol: string, govde: object, anahtar: string): ApiHatasi {
+  const rn = (window as { ReactNativeWebView?: { postMessage: (m: string) => void } }).ReactNativeWebView;
+  if (rn && MOBIL_KUYRUK.some((x) => x.test(yol))) { rn.postMessage(JSON.stringify({ tur: 'kuyruk', yol, govde, temelZaman: sayfaZamani })); return new ApiHatasi(0, 'Kaydınız cihazda şifreli olarak saklandı; bağlantı gelince gönderilecek.'); }
   yaz(KUYRUK, [...oku(KUYRUK), { yol, govde, anahtar, zaman: new Date().toISOString() }]);
   window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: oku(KUYRUK).length }));
   return new ApiHatasi(0, 'Kaydınız alındı, sistem açılınca işlenecek.');

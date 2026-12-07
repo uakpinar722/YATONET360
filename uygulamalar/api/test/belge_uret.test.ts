@@ -262,6 +262,10 @@ describe('İhbar Alındı Bilgilendirmesi (YG-722)', () => {
     expect(j).not.toContain(ad);
     expect((await o.sup.query(`SELECT 1 FROM belge_uretim WHERE tur = 'İhbar Alındı' AND nesne = $1`, [d.kimlik])).rowCount).toBe(1); // V-481: bireysel dosyada da
     expect(JSON.stringify(t.bolumler)).toContain('Teknik Rapor ve Fiyat Teklifi hazırlanarak onayınıza sunulacaktır');
+    { // CEO 07.12.2026: İhbar Alındı formunda 7/24 Destek Hattı satırının e-postası operasyon@
+      await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 850 000 00 00'), ('operasyon_eposta', 'operasyon@ornek.local') ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger`);
+      const j2 = JSON.stringify((await ihbarAlindiTanim(o.db, d.kimlik)).t.bolumler); expect(j2).toContain('"+90 850 000 00 00","operasyon@ornek.local"');
+    }
     await o.sup.query(`UPDATE dosya SET oncelik = 'Planlı' WHERE kimlik = $1`, [d.kimlik]);
     const pl = (await ihbarAlindiTanim(o.db, d.kimlik)).t; expect(pl.ad).toBe('Hizmet Talebi Alındı Bilgilendirmesi'); expect(pl.matbuBas!.join(' ')).not.toContain('geçmiş olsun');
     const s = await o.dosyaAc({}, { musteriTuru: 'Sigorta Şirketi', sigortaci: 'Örnek Sigorta', hasarNo: 'H-1' }); await o.ekipKur(s.kimlik);

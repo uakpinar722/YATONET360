@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sayac } from './sure.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
@@ -460,6 +461,27 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
       if (Math.abs(g.enlem) > 90 || Math.abs(g.boylam) > 180) return y.code(400).send({ hata: 'Konumu kontrol etmenizi rica ederiz.' });
       await b.db.query(`INSERT INTO konum_kaydi (talep_ref, enlem, boylam, kaynak) VALUES ($1,$2,$3,'Cihaz')`, [talep, g.enlem, g.boylam]);
     } else await b.db.query(`INSERT INTO konum_kaydi (talep_ref, kaynak, metin) SELECT t.kimlik, 'Kayıtlı Konum', t.yat_mevcut_konumu FROM talep t WHERE t.kimlik = $1`, [talep]);
+    return { durdu: false };
+  });
+  // YG-1658: ekran kapalıyken mobil uygulama konumu arka planda 10 dakikada bir gönderir. Uygulamaya talebe ve kullanıcıya bağlı, 48 saat geçerli imzalı belirteç verilir;
+  // arka plan gönderimi oturum çerezi taşımaz, belirteçle yazar. Gönderim durdurulmuşsa (nöbetçi, kullanıcı, sahaya varış) yanıt durdu döner ve uygulama gönderimi keser.
+  const konumImzasi = (talep: string, kullanici: string, son: number) => createHmac('sha256', b.anahtar).update(`acil-konum:${talep}:${kullanici}:${son}`).digest('hex').slice(0, 40);
+  s.post('/portal/acil/:talep/konum-belirteci', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { talep } = i.params as { talep: string };
+    if (!UUID.test(talep) || !(await b.db.query(`SELECT 1 FROM acil_konum WHERE talep_ref = $1 AND kullanici_ref = $2 AND aktif`, [talep, o.kullanici])).rowCount) return yok(y);
+    const son = Date.now() + 48 * 3_600_000;
+    return { belirtec: `${talep}.${o.kullanici}.${son}.${konumImzasi(talep, o.kullanici, son)}` };
+  });
+  s.post('/portal/acil-konum-arka', async (i, y) => {
+    const g = (i.body ?? {}) as { belirtec?: string; enlem?: number; boylam?: number };
+    const [talep, kullanici, son, imza] = String(g.belirtec ?? '').split('.');
+    const dogru = Boolean(talep && kullanici && son && imza && UUID.test(talep) && Number(son) > Date.now() && imza.length === 40
+      && timingSafeEqual(Buffer.from(imza), Buffer.from(konumImzasi(talep, kullanici, Number(son)))));
+    if (!dogru) return y.code(401).send({ hata: 'Belirteç geçersiz veya süresi dolmuş.' });
+    const a = (await b.db.query(`SELECT aktif FROM acil_konum WHERE talep_ref = $1 AND kullanici_ref = $2`, [talep, kullanici])).rows[0];
+    if (!a?.aktif) return { durdu: true };
+    if (typeof g.enlem !== 'number' || typeof g.boylam !== 'number' || Math.abs(g.enlem) > 90 || Math.abs(g.boylam) > 180) return y.code(400).send({ hata: 'Konumu kontrol etmenizi rica ederiz.' });
+    await b.db.query(`INSERT INTO konum_kaydi (talep_ref, enlem, boylam, kaynak) VALUES ($1,$2,$3,'Cihaz')`, [talep, g.enlem, g.boylam]);
     return { durdu: false };
   });
   s.post('/portal/acil/:talep/konum-durdur', oturumlu, async (i, y) => {

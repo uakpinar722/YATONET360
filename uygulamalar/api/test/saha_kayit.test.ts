@@ -43,7 +43,9 @@ describe('günlük kayıt (YG-1574, YG-381)', () => {
     const { e } = await isEmri(); const u = `/api/firma-portal/is-emri/${e}/gunluk`; const b1 = await belge(e);
     expect((await o.ist('POST', u, f2C, { faaliyet: 'F' })).statusCode).toBe(404);
     expect((await o.ist('POST', u, fC, { faaliyet: 'Söküm', kapat: true })).statusCode).toBe(400);
-    expect((await o.ist('POST', u, fC, { faaliyet: 'Söküm' })).json().durum).toBe('Açık');
+    expect((await o.ist('POST', u, fC, { faaliyet: 'Söküm', enlem: 95, boylam: 28 })).statusCode).toBe(400); // YG-493
+    expect((await o.ist('POST', u, fC, { faaliyet: 'Söküm', enlem: 36.62, boylam: 29.1 })).json().durum).toBe('Açık');
+    expect((await o.sup.query(`SELECT konum_enlem::float e FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0].e).toBe(36.62);
     expect((await o.ist('GET', '/api/firma-portal/gunluk', fC)).json().acik.some((x: { is_emri: string }) => x.is_emri === e)).toBe(true);
     const tam = { faaliyet: 'Söküm', fotograflar: [b1], sonrakiPlan: 'Montaj', sorumlu: 'Usta', engel: 'Parça gecikti', olcumler: 'Şaft salgısı 0,05 mm' };
     expect((await o.ist('POST', u, fC, { ...tam, olcumler: '', kapat: true })).statusCode).toBe(400); // YG-504

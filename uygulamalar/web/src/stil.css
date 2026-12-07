@@ -68,3 +68,6 @@ tr:last-child td { border-bottom: 0; }
 
 /* YG-735: rapor satırından kayda geçiş */
 .baglanti { background: none; border: 0; padding: 0; color: var(--lac); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* YG-1658: nöbetçi ekranında acil konum haritası */
+.harita { display: block; width: 100%; max-width: 640px; height: 260px; border: 1px solid var(--ciz); border-radius: 8px; margin: 6px 0; }

@@ -473,7 +473,7 @@ export async function ihbarAlindiTanim(db: Db, dosya: string) {
   const bildirim = gunAy(d.bildirim_tarihi);
   const yt = (M.yatTur as Record<string, string>)[d.yat_turu ?? ''] ?? M.yatTur[''];
   const ds = b.ekip.find((x) => x.rol === 'Dosya Sorumlusu');
-  const sb = new Map((await db.query(`SELECT anahtar, deger FROM sirket_bilgisi WHERE anahtar IN ('destek_hatti', 'web_adresi')`)).rows.map((r) => [r.anahtar as string, r.deger as string])); // YG-722
+  const sb = new Map((await db.query(`SELECT anahtar, deger FROM sirket_bilgisi WHERE anahtar IN ('destek_hatti', 'web_adresi', 'operasyon_eposta')`)).rows.map((r) => [r.anahtar as string, r.deger as string])); // YG-722; Destek Hattı satırının e-postası operasyon@ (CEO 07.12.2026)
   // V-481: planlı hizmet/bakım varyantı (geçmiş olsun yok) ve sigortasız hasar varyantı (3. adım onayınıza sunulur).
   const x = (await db.query(`SELECT oncelik, hizmet_turu, musteri_turu, musteri_hedef_tarihi FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   const P = x.oncelik === 'Planlı' || x.hizmet_turu !== 'Hasar onarımı' ? M.planli : null;
@@ -482,7 +482,7 @@ export async function ihbarAlindiTanim(db: Db, dosya: string) {
     P ? { baslik: P.b1, tur: 'alanlar', alanlar: [{ et: M.yat, deger: d.yat_adi }, { et: M.marka, deger: d.marka }, { et: M.model, deger: d.model }, { et: P.hizmet, deger: x.hizmet_turu }, { et: P.hedefT, deger: x.musteri_hedef_tarihi ? gunAy(x.musteri_hedef_tarihi) : null }] }
       : { baslik: M.b1, tur: 'alanlar', alanlar: [{ et: M.yat, deger: d.yat_adi }, { et: M.marka, deger: d.marka }, { et: M.model, deger: d.model }, { et: M.olayT, deger: d.olay_tarihi ? gunAy(d.olay_tarihi) : null }, { et: M.olayTur, deger: null }, { et: M.hasarNo, deger: d.sigorta_hasar_dosya_no }] },
     { baslik: M.b2, tur: 'tablo', sutunlar: [{ ad: M.adim, hiza: 'ort' }, { ad: M.aciklama }, { ad: M.hedef }], satirlar: adimlar.map(([a, h], n) => [n + 1, a, h]) },
-    { baslik: M.b3, tur: 'tablo', sutunlar: [{ ad: M.gorev }, { ad: M.tel }, { ad: M.eposta }], satirlar: [[M.ds, ds?.cep_telefonu, ds?.e_posta], ...(sb.get('destek_hatti') ? [[M.destek, sb.get('destek_hatti'), null]] : [])] },
+    { baslik: M.b3, tur: 'tablo', sutunlar: [{ ad: M.gorev }, { ad: M.tel }, { ad: M.eposta }], satirlar: [[M.ds, ds?.cep_telefonu, ds?.e_posta], ...(sb.get('destek_hatti') ? [[M.destek, sb.get('destek_hatti'), sb.get('operasyon_eposta') ?? null]] : [])] },
     { baslik: M.b3, tur: 'metin', numarasiz: true, metin: [M.ekBilgi, sb.get('web_adresi') ? String(M.kvkk).replace('{web}', sb.get('web_adresi')!) : ''].filter(Boolean).join('\n') },
   ];
   return {
