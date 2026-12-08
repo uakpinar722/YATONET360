@@ -47,6 +47,7 @@ import { BolgeKatsayisi } from './BolgeKatsayisi';
 import { KdvIade } from './GarantiMali';
 import { ArsivListesi } from './ArsivFirma';
 import { KurFarkiFaturasi, MuhasebeGelenFatura, OdemeBaglantisi } from './TicariBaglanti';
+import { CeoYazisma } from './CeoYazisma';
 import { DegisiklikBiletleri, EtikBildirim, ErisimEnvanteri, ErisimInceleme, ErisimKapatma, IcDenetim, OzDenetim } from './ErisimEtik';
 import { KurumTalepleri, GelenTalepler } from './KurumTalebi';
 import { UcretBandi } from './UcretBandi';
@@ -1146,6 +1147,7 @@ export function IdariIslemler() {
   return (
     <>
       <h1>İdari İşlemlerim</h1><Mesaj />
+      <CeoYazisma />{/* YG-961: CEO Asistanı */}
       {/* YG-1628: izin, masraf, akademi ve karne, idari talep bu sayfada; toplantılar ve duyurular buradan açılır. */}
       <div className="soru"><button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Toplantılara Git</button><button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'duyuru' }))}>Duyurulara Git</button></div>
       <PersonelIslemlerim yap={yap} />

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { sc: 'Sicil Sorumlusu', ss: 'Saha Sorumlusu', ts: 'Tedarik Sorumlusu', ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', tm: 'Teknik Müdür', ty: 'Teknik Yönetici', sy: 'Sistem Yöneticisi', btm: 'Bilgi İşlem Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', cg: 'CEO' };
+const KADRO = { ca: 'CEO Asistanı', mfm: 'Muhasebe ve Finans Müdürü', sc: 'Sicil Sorumlusu', ss: 'Saha Sorumlusu', ts: 'Tedarik Sorumlusu', ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', tm: 'Teknik Müdür', ty: 'Teknik Yönetici', sy: 'Sistem Yöneticisi', btm: 'Bilgi İşlem Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', cg: 'CEO' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_altyapi', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -175,5 +175,35 @@ describe('Saha Sorumlusu ana ekranı (YG-1609)', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE '%Hakediş İade Edildi'`, [o.K.ds])).rows[0].n).toBe(1);
     // saha günlüğünü Saha Sorumlusu da tutar
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${e1}/gunluk`, ss, { faaliyet: 'Kaynak hazırlığı yapıldı' })).statusCode).toBe(200);
+  });
+});
+
+describe('gösterge kayıt noktaları (YG-961, GÖS-1)', () => {
+  it('CEO yazışması geliş zamanıyla kaydedilir; geciken yönetim kararı hatırlatılır; maaş ve masraf ödemesi takvimde ölçülür', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const r = async (rol: string, g: string, d: string) => { const x = (await o.db.query(E[rol]![g]!.sql, [o.K.ds, d])).rows[0]; return [Number(x.pay), Number(x.payda)]; };
+    const ca = await o.gir('ca');
+    expect((await o.ist('POST', '/api/ceo-yazisma', await o.gir('ds'), {})).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/ceo-yazisma', ca, { gelisZamani: '2030-01-01T09:00:00Z', kanal: 'Posta', gonderen: 'Bakanlık', konu: 'Bilgi talebi' })).statusCode).toBe(400); // gelecek zaman
+    const simdi = Date.now();
+    expect((await o.ist('POST', '/api/ceo-yazisma', ca, { gelisZamani: new Date(simdi - 2 * 3_600_000).toISOString(), kanal: 'Posta', gonderen: 'Liman Başkanlığı', konu: 'Bilgi talebi yazısı' })).statusCode).toBe(200);
+    expect((await o.ist('POST', '/api/ceo-yazisma', ca, { gelisZamani: new Date(simdi - 30 * 3_600_000).toISOString(), kanal: 'E-posta', gonderen: 'Sigorta şirketi', konu: 'Toplantı daveti' })).statusCode).toBe(200);
+    const liste = (await o.ist('GET', '/api/ceo-yazisma', ca)).json(); expect(liste.map((x: { zamaninda: boolean }) => x.zamaninda).sort()).toEqual([false, true]);
+    const ay = new Date(simdi + 3 * 3_600_000).toISOString().slice(0, 7);
+    const [p, q] = await r('CEO Asistanı', 'Yazışma aktarım süresi', ay); expect(q).toBe(2); expect(p).toBe(1);
+    // geciken TPL-03 kararı: karar sahibine ve CEO'ya bir kez hatırlatma
+    const t = (await o.sup.query(`INSERT INTO toplanti (tpl_kod, konu, baslangic, sure_dk, oncelik, duzenleyen_ref, baskan_ref) VALUES ('TPL-03', 'Yönetim Toplantısı', now() - interval '10 days', 60, 'Normal', $1, $1) RETURNING kimlik`, [o.K.cg])).rows[0].kimlik;
+    const k = (await o.sup.query(`INSERT INTO toplanti_karar (toplanti_ref, metin, sorumlu_ref, hedef_tarih, yazan_ref) VALUES ($1, 'Bütçe revizyonu hazırlanacak', $2, current_date - 2, $3) RETURNING kimlik`, [t, o.K.mfm, o.K.cg])).rows[0].kimlik;
+    const { kararGecikmeHatirlat } = await import('../src/toplanti_takip.js');
+    expect(await kararGecikmeHatirlat(o.db)).toBeGreaterThanOrEqual(1); expect(await kararGecikmeHatirlat(o.db)).toBe(0);
+    expect((await o.sup.query(`SELECT array_agg(DISTINCT kullanici_ref ORDER BY kullanici_ref) k FROM bildirim WHERE olay_anahtari = $1`, [`karar-gecikme:${k}`])).rows[0].k).toEqual(expect.arrayContaining([o.K.cg, o.K.mfm]));
+    // maaş ve masraf satırı ödendi işaretiyle ölçülür
+    const mfm = await o.gir('mfm');
+    const kal = async (tur: string, vade: string) => (await o.ist('POST', '/api/odeme-takvimi/kalem', mfm, { tur, aciklama: `${tur} ödemesi`, vade })).json().kimlik as string;
+    const m1 = await kal('Masraf', '2031-05-07'); const m2 = await kal('Masraf', '2031-05-21'); const ms = await kal('Maaş', '2031-06-02');
+    await o.sup.query(`UPDATE odeme_takvimi_kalemi SET odenme_zamani = '2031-05-07T10:00:00+03:00' WHERE kimlik = $1`, [m1]);
+    await o.sup.query(`UPDATE odeme_takvimi_kalemi SET odenme_zamani = '2031-05-23T10:00:00+03:00' WHERE kimlik = $1`, [m2]);
+    await o.sup.query(`UPDATE odeme_takvimi_kalemi SET odenme_zamani = '2031-06-02T10:00:00+03:00' WHERE kimlik = $1`, [ms]);
+    expect(await r('Muhasebe ve Finans Müdürü', 'Masraf ödeme günü uyumu', '2031-05')).toEqual([1, 2]);
+    expect(await r('Muhasebe ve Finans Müdürü', 'Ücret ödeme zamanlılığı', '2031-05')).toEqual([1, 1]);
   });
 });

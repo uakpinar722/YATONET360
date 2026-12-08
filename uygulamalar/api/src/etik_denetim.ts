@@ -97,10 +97,13 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT d.olay_zamani, d.eylem, d.nesne_turu, d.sonuc, d.gerekce, k.ad_soyad aktor FROM denetim_izi d LEFT JOIN kullanici_hesabi k ON k.kimlik = d.aktor_ref ORDER BY d.kimlik DESC LIMIT 200`)).rows;
   });
   s.post('/ic-denetim/:id/bulgu', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sinif?: string; tanim?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sinif?: string; tanim?: string; kosul?: string; olcut?: string; neden?: string; etki?: string; hedefTarih?: string };
     if (!UUID.test(id) || !(await denetciMi(o.kullanici, id))) return yok(y);
     if (!SINIF.includes(g.sinif ?? '') || !g.tanim?.trim()) return y.code(400).send({ hata: 'Sınıf ve tanım zorunludur.' });
-    await icDenetimBulguKayitEkle(b.db, { denetim_ref: id, sinif: g.sinif, tanim: g.tanim.trim() }, []);
+    if (g.hedefTarih && !/^\d{4}-\d{2}-\d{2}$/.test(g.hedefTarih)) return y.code(400).send({ hata: 'Kapanış hedef tarihi geçersizdir.' });
+    // YG-961 (GÖS-1): FR-UYG-005 bulgu alanları (koşul, ölçüt, neden, etki) ve kapanış hedef tarihi; Bulgu kanıt tamlığı ve Bulgu kapanış takibi göstergeleri bunlardan ölçülür.
+    const t = (x?: string) => x?.trim() || null;
+    await icDenetimBulguKayitEkle(b.db, { denetim_ref: id, sinif: g.sinif, tanim: g.tanim.trim(), kosul: t(g.kosul), olcut: t(g.olcut), neden: t(g.neden), etki: t(g.etki), hedef_tarih: g.hedefTarih || null }, []);
     return { tamam: true };
   });
   // YG-1675, YG-1681, YG-1682: İç Denetçi → Müdür → CEO; Müdür yürüttüyse veya yoksa doğrudan CEO; GMY ve Risk Direktörü zincirde değildir.
@@ -114,7 +117,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const idm = await rolId(c, IDM); const cg = await rolId(c, CEO); const mudurYok = !(await rolSahipleri(c, idm)).some((k) => k !== o.kullanici);
       const zincir = d.vekaleten || mudurYok ? [cg] : [idm, cg];
-      await c.query(`UPDATE ic_denetim SET durum = 'Raporda', rapor_ozeti = $2 WHERE kimlik = $1`, [id, g.ozet.trim()]);
+      await c.query(`UPDATE ic_denetim SET durum = 'Raporda', rapor_ozeti = $2, rapor_zamani = now() WHERE kimlik = $1`, [id, g.ozet.trim()]); // YG-961: Taslak rapor süresi
       // YG-1672: denetim bitimi raporun sunulduğu andır; rapor 120 saat içinde CEO'ya sunulur (Süre Uyarılarında sayaçla görünür).
       await kartAc(c, { tur: 'İç Denetim Raporu', baslik: `${d.denetim_no} · İç Denetim Raporu`, ozet: d.vekaleten ? 'Vekâleten Yürütüldü' : undefined, hazirlayan: o.kullanici, zincir, sonZaman: new Date(Date.now() + 120 * 3_600_000), nesneTuru: 'İç Denetim', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İç Denetim Raporu', nesneTuru: 'İç Denetim', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

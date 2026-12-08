@@ -7,7 +7,7 @@ import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
 const MUHASEBE_SQL = `x.rol_adi IN ('Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdürü')`;
-const TURLER = ['Vergi', 'SGK', 'Diğer'];
+const TURLER = ['Vergi', 'SGK', 'Maaş', 'Masraf', 'Diğer']; // YG-961: maaş satırı Ücret ödeme zamanlılığı göstergesine kaynak
 const gun = (d: Date) => new Date(d.getTime() + 180 * 60_000).toISOString().slice(0, 10);
 
 /** İş günü değilse (Pazar veya resmî tatil) sonraki ilk iş gününe kaydırır; tarih TSİ gün olarak verilir. */

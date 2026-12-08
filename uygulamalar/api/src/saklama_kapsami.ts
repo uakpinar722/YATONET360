@@ -26,7 +26,7 @@ const KURUMSAL: Record<string, string> = Object.fromEntries([
     'kalite_yonetim_gozden_gecirme', 'kritik_bulgu_bildirimi', 'sistem_bulgusu', 'oz_denetim_calismasi', 'resmi_gazete_tarama', 'periyodik_sonuc', 'olaganustu_donem', 'olaganustu_onerisi', 'rapor_yayini',
     'karne_donem_kapanis', 'karne_agirlik_onerisi', 'durum_sozlugu_onerisi', 'degisiklik_bileti', 'test_hatasi', 'test_kosusu', 'toplu_aktarim', 'ozel_arac_onayi', 'uyum_gorevi'].map((x) => [x, 'DST-5']),
   ...['kilit_rol_talebi', 'rol_tanimi_talebi', 'yetki_matrisi_talebi', 'yetki_yenileme'].map((x) => [x, 'ERS-2']),
-  ['belge_imza_talebi', 'SOZ-10'], ['belge_imza_dogrulama', 'SOZ-10'], ['saha_koordinasyon_kaydi', 'OPS-5'],
+  ['belge_imza_talebi', 'SOZ-10'], ['belge_imza_dogrulama', 'SOZ-10'], ['saha_koordinasyon_kaydi', 'OPS-5'], ['ceo_yazisma', 'DST-5'],
   ...['bt_varligi', 'varlik', 'varlik_hareketi', 'varlik_sayim', 'varlik_mdm_komutu', 'sarf_hareket', 'tedarik_dagitim'].map((x) => [x, 'MAL-10']),
   ['bolge_katsayisi_talebi', 'TIC-10'], ['onay_yetkisi', 'ERS-2'], ['ag_gelistirme_onerisi', 'ILS-5'], ['ikinci_kaynak_plani', 'ILS-5'], ['muadil_gozden_gecirme', 'OPS-5'],
 ]);
