@@ -60,7 +60,7 @@ export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/firma-tesis/:id/bilgi', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (i.oturum!.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
-    return (await b.db.query(`SELECT tesis_turu, dis_firma_kurali, kayit_sarti, giris_ucreti_eur, servis_kurulus_ref, kural_teyit_tarihi::text, travel_lift_ton, vinc_ton, azami_boy_m, kara_park_kapasitesi, kapasite_teyit_tarihi::text, izin_turu, izin_no, izin_gecerlilik::text, enlem, boylam FROM firma_tesisi WHERE kimlik = $1`, [id])).rows[0] ?? yok(y);
+    return (await b.db.query(`SELECT tesis_turu, dis_firma_kurali, kayit_sarti, giris_ucreti_eur, servis_kurulus_ref, kural_teyit_tarihi::text, travel_lift_ton, vinc_ton, azami_boy_m, kara_park_kapasitesi, kapasite_teyit_tarihi::text, izin_turu, izin_no, izin_gecerlilik::text, izin_kaynagi, izin_belge_ref, kurulus_ref, enlem, boylam FROM firma_tesisi WHERE kimlik = $1`, [id])).rows[0] ?? yok(y);
   });
 
   s.post('/firma-tesis/:id/bilgi', oturumlu, async (i, y) => {
@@ -74,7 +74,10 @@ export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
     const sayilar = ['ucret', 'travelLift', 'vinc', 'azamiBoy', 'karaPark', 'enlem', 'boylam'].map((k) => say(g[k]));
     if (sayilar.some((x) => x !== null && (Number.isNaN(x) || (x < 0 && ![sayilar[5], sayilar[6]].includes(x))))) return y.code(400).send({ hata: 'Sayısal alanlar geçersizdir.' });
     if (g.servis && !UUID.test(String(g.servis))) return y.code(400).send({ hata: 'Servis kaydı geçersizdir.' });
-    const r = await firmaTesisiKayitGuncelle(b.db, { kimlik: esit(id) }, { dis_firma_kurali: g.kural || null, kayit_sarti: String(g.kayitSarti ?? '').trim() || null, giris_ucreti_eur: sayilar[0], servis_kurulus_ref: g.servis || null, kural_teyit_tarihi: g.kuralTeyit || null, travel_lift_ton: sayilar[1], vinc_ton: sayilar[2], azami_boy_m: sayilar[3], kara_park_kapasitesi: sayilar[4], kapasite_teyit_tarihi: g.kapasiteTeyit || null, izin_turu: String(g.izinTuru ?? '').trim() || null, izin_no: String(g.izinNo ?? '').trim() || null, izin_gecerlilik: g.izinGecerlilik || null, enlem: sayilar[5], boylam: sayilar[6], tesis_turu: koru(g.tesisTuru || null) }, ['tesis_kodu']);
+    // YG-331 (İZN-1): işletme izni kamu kaynağından otomatik çekilmez; kaynak (resmî liste bağlantısı veya yazı) ve izin belgesi Sicil Sorumlusunca girilir.
+    if (g.izinBelge && (!UUID.test(String(g.izinBelge)) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND imha_zamani IS NULL`, [g.izinBelge])).rowCount)) return y.code(400).send({ hata: 'İzin belgesi geçersizdir.' });
+    if (String(g.izinNo ?? '').trim() && !String(g.izinKaynagi ?? '').trim() && !g.izinBelge) return y.code(400).send({ hata: 'İşletme izninin kaynağını (resmî liste bağlantısı veya yazı) ya da izin belgesini giriniz.' });
+    const r = await firmaTesisiKayitGuncelle(b.db, { kimlik: esit(id) }, { dis_firma_kurali: g.kural || null, kayit_sarti: String(g.kayitSarti ?? '').trim() || null, giris_ucreti_eur: sayilar[0], servis_kurulus_ref: g.servis || null, kural_teyit_tarihi: g.kuralTeyit || null, travel_lift_ton: sayilar[1], vinc_ton: sayilar[2], azami_boy_m: sayilar[3], kara_park_kapasitesi: sayilar[4], kapasite_teyit_tarihi: g.kapasiteTeyit || null, izin_turu: String(g.izinTuru ?? '').trim() || null, izin_no: String(g.izinNo ?? '').trim() || null, izin_gecerlilik: g.izinGecerlilik || null, izin_kaynagi: String(g.izinKaynagi ?? '').trim() || null, izin_belge_ref: g.izinBelge || null, enlem: sayilar[5], boylam: sayilar[6], tesis_turu: koru(g.tesisTuru || null) }, ['tesis_kodu']);
     if (!r.rowCount) return yok(y);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bağlama Noktası Bilgisi', nesneTuru: 'Tesis', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

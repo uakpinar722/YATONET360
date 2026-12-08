@@ -1961,6 +1961,12 @@ describe('yatın bulunduğu tesis (YG-331)', () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, ag_statusu, olusturan_ref) VALUES ($1,$2,'Tesis','Aktif',$3) RETURNING kimlik`, [`S-BT${Math.random()}`, ad, o.K.ds])).rows[0].kimlik;
     const t = (await o.ist('POST', `/api/firma/${f}/tesis`, sc, { ad, ...TESIS })).json().kimlik;
     expect((await o.ist('POST', `/api/firma-tesis/${t}/bilgi`, sc, { kural: 'Kısıtlı' })).statusCode).toBe(200);
+    { // YG-331 (İZN-1): işletme izni elle girilir; numara girilince kaynak bağlantısı veya izin belgesi zorunlu
+      expect((await o.ist('POST', `/api/firma-tesis/${t}/bilgi`, sc, { kural: 'Kısıtlı', izinTuru: 'Kıyı Tesisi İşletme İzni', izinNo: 'KT-1' })).json().hata).toContain('kaynağını');
+      expect((await o.ist('POST', `/api/firma-tesis/${t}/bilgi`, sc, { kural: 'Kısıtlı', izinTuru: 'Kıyı Tesisi İşletme İzni', izinNo: 'KT-1', izinKaynagi: 'https://ornek.gov.tr/kiyi-tesisleri' })).statusCode).toBe(200);
+      expect((await o.ist('GET', `/api/firma-tesis/${t}/bilgi`, sc)).json()).toMatchObject({ izin_no: 'KT-1', izin_kaynagi: 'https://ornek.gov.tr/kiyi-tesisleri' });
+      await o.ist('POST', `/api/firma-tesis/${t}/bilgi`, sc, { kural: 'Kısıtlı' }); // sonraki adımlar izinsiz tesisi bekler
+    }
     const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET konum = $2 WHERE kimlik = $1`, [d.kimlik, `${ad} iskele 3`]);
     const opm = await o.gir('opm'); const u = `/api/dosya/${d.kimlik}/bulundugu-tesis`;
     const g = (await o.ist('GET', u, opm)).json(); expect(g.oneri.map((x: any) => x.kimlik)).toContain(t); expect(g.secili).toBeNull();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
 import { IsDurdur } from './IsDurdur';
+import { IzinKapisi } from './Izinler';
 import { belgeYukle } from './Kalite';
 import { GunlukKayit } from './Portallar';
 import { tarih } from './bicim';
@@ -26,7 +27,7 @@ export function SahaSorumlusu() {
   useEffect(() => { void yk(); }, []);
   const yap = (f: () => Promise<unknown>, tamam: string) => { setM(''); setH(''); return f().then(() => { setM(tamam); return yk(); }).catch((e) => setH((e as Error).message)); };
   const al = (k: string, et: string, tip = 'text') => <><label htmlFor={`ss-${k}`}>{et}</label><input id={`ss-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></>;
-  const foto = (k: string, bag: string) => <><label htmlFor={`ss-f-${k}`}>Fotoğraf Çek</label><input id={`ss-f-${k}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Dosya', bag).then((b) => setFot({ ...fot, [k]: [...(fot[k] ?? []), b] })).catch((x) => setH((x as Error).message)); }} />{fot[k]?.length ? <span className="not">{fot[k]!.length} fotoğraf</span> : null}</>;
+  const foto = (k: string, bag: string) => <IzinKapisi tur="Kamera"><label htmlFor={`ss-f-${k}`}>Fotoğraf Çek</label><input id={`ss-f-${k}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Dosya', bag).then((b) => setFot({ ...fot, [k]: [...(fot[k] ?? []), b] })).catch((x) => setH((x as Error).message)); }} />{fot[k]?.length ? <span className="not">{fot[k]!.length} fotoğraf</span> : null}</IzinKapisi>;
   if (!v) return null;
   return <>
     <h1>Saha</h1>

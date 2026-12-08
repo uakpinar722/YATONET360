@@ -46,6 +46,13 @@ describe('günlük kayıt (YG-1574, YG-381)', () => {
     expect((await o.ist('POST', u, fC, { faaliyet: 'Söküm', enlem: 95, boylam: 28 })).statusCode).toBe(400); // YG-493
     expect((await o.ist('POST', u, fC, { faaliyet: 'Söküm', enlem: 36.62, boylam: 29.1 })).json().durum).toBe('Açık');
     expect((await o.sup.query(`SELECT konum_enlem::float e FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0].e).toBe(36.62);
+    { // YG-500: günlük konumu 1 yıl sonra silinir, kayıt kalır
+      const { gunlukKonumTemizle } = await import('../src/saha_kayit.js');
+      await o.sup.query(`UPDATE firma_gunluk_kaydi SET tarih = current_date - 366 WHERE is_emri_ref = $1`, [e]);
+      expect(await gunlukKonumTemizle(o.db)).toBeGreaterThanOrEqual(1);
+      expect((await o.sup.query(`SELECT konum_enlem, faaliyet FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0]).toMatchObject({ konum_enlem: null, faaliyet: 'Söküm' });
+      await o.sup.query(`UPDATE firma_gunluk_kaydi SET tarih = current_date WHERE is_emri_ref = $1`, [e]);
+    }
     expect((await o.ist('GET', '/api/firma-portal/gunluk', fC)).json().acik.some((x: { is_emri: string }) => x.is_emri === e)).toBe(true);
     const tam = { faaliyet: 'Söküm', fotograflar: [b1], sonrakiPlan: 'Montaj', sorumlu: 'Usta', engel: 'Parça gecikti', olcumler: 'Şaft salgısı 0,05 mm' };
     expect((await o.ist('POST', u, fC, { ...tam, olcumler: '', kapat: true })).statusCode).toBe(400); // YG-504

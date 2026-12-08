@@ -96,6 +96,9 @@ export async function sahaSureIsle(db: Pool, simdi = new Date()): Promise<number
   return n;
 }
 
+/** YG-500: saha günlüğündeki konum 1 yıl saklanır; süresi dolan kaydın konumu silinir, günlük kaydın kendisi kalır. */
+export const gunlukKonumTemizle = async (db: Pool | PoolClient) => (await db.query(`UPDATE firma_gunluk_kaydi SET konum_enlem = NULL, konum_boylam = NULL WHERE konum_enlem IS NOT NULL AND tarih < current_date - 365`)).rowCount ?? 0;
+
 export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

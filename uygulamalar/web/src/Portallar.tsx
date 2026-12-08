@@ -93,8 +93,8 @@ interface Cari { satirlar: { hakedis_no: string; is_emri_no: string; tur: string
 export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
   const [f, setF] = useState({ faaliyet: '', olcumler: '', engel: '', sonrakiPlan: '', sorumlu: '', sahaDuzeni: '' }); const [fot, setFot] = useState<string[]>([]);
   const [konum, setKonum] = useState<{ enlem: number; boylam: number } | null>(null); const [fm, setFm] = useState('');
-  // YG-493: konum, cihaz izni varsa kayda eklenir (izin yoksa kayıt konumsuz gider).
-  useEffect(() => { navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setKonum(null), { timeout: 5000, maximumAge: 300_000 }); }, []);
+  // YG-493, YG-500 (KVKK-1): konum yalnız kullanıcı "Konumumu Kaydet"e dokununca ve AYD-KONUM aydınlatmasıyla verilen izinle alınır.
+  const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setFm('Konum alınamadı.'), { timeout: 10000, maximumAge: 60_000 });
   const kaydet = (kapat: boolean) => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.');
   const fotoCek = async (d: File) => {
     const q = new URLSearchParams({ ad: `Günlük Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'İş Emri', bagKimligi: isEmri, kaynak: 'Sistem', dosya: d.name || 'foto.jpg', kamera: '1', ...(konum ? { enlem: String(konum.enlem), boylam: String(konum.boylam) } : {}) });
@@ -111,7 +111,7 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
       <label htmlFor={`gl-f-${isEmri}`}>Yapılan Faaliyet</label><input id={`gl-f-${isEmri}`} value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
       <BelgeSec ad="Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger={fot[fot.length - 1] ?? ''} sec={(x) => setFot([...fot, x])} />
       <IzinKapisi tur="Kamera"><label htmlFor={`gl-k-${isEmri}`}>Fotoğraf Çek</label><input id={`gl-k-${isEmri}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const d = e.target.files?.[0]; e.target.value = ''; if (d) void fotoCek(d); }} /></IzinKapisi>
-      {fm && <div className="not" role="status">{fm}</div>}{konum && <div className="not">Konum kayda eklenecek.</div>}
+      {fm && <div className="not" role="status">{fm}</div>}{konum ? <div className="not">Konum kayda eklenecek.</div> : <IzinKapisi tur="Konum"><button className="btn2 kucuk" onClick={konumAl}>Konumumu Kaydet</button></IzinKapisi>}
       <label htmlFor={`gl-o-${isEmri}`}>Ölçümler</label><input id={`gl-o-${isEmri}`} value={f.olcumler} onChange={(e) => setF({ ...f, olcumler: e.target.value })} />
       <label htmlFor={`gl-e-${isEmri}`}>Engel</label><input id={`gl-e-${isEmri}`} value={f.engel} onChange={(e) => setF({ ...f, engel: e.target.value })} />
       <label htmlFor={`gl-p-${isEmri}`}>Bir Sonraki Çalışma Günü Planı</label><input id={`gl-p-${isEmri}`} value={f.sonrakiPlan} onChange={(e) => setF({ ...f, sonrakiPlan: e.target.value })} />
