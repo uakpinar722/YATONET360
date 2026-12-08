@@ -92,10 +92,10 @@ Kartela Kart Önerisi	kartela_kart_onerisi	Farklı adlı tablo	kart_onerisi
 Sigorta Onayı	sigorta_onayi	Aynı adlı tablo	sigorta_onayi	
 Sigorta Onayı Kalemi	sigorta_onayi_kalemi	Başka kayıtta alan olarak	sigorta_onayi	Kalemler onay kaydında
 Müşteri Faturası (Proforma ve Fatura)	musteri_faturasi	Aynı adlı tablo	musteri_faturasi	
-Müşteri Faturası Kalemi	musteri_faturasi_kalemi	Aynı adlı tablo	musteri_faturasi_kalemi	
+Müşteri Faturası Kalemi	musteri_faturasi_kalemi	Farklı adlı tablo	fiyat_teklifi_kalemi	KR-16: proforma onaylı teklif kalemlerinden (YG-886)
 Tahsilat	tahsilat	Aynı adlı tablo	tahsilat	
 Alacak Takip Adımı	alacak_takip_adimi	Aynı adlı tablo	alacak_takip_adimi	
-Müşteri Kredi ve Cari Profili	musteri_kredi_profili	Aynı adlı tablo	musteri_kredi_profili	
+Müşteri Kredi ve Cari Profili	musteri_kredi_profili	Farklı adlı tablo	sistem_parametresi	KR-16: tek kredi limiti parametresi ve açık alacak hesabı (YG-1839, alacak.ts)
 Avans	avans	Farklı adlı tablo	firma_malzeme_avansi	
 Ara Ödeme Dilimi	ara_odeme_dilimi	Farklı adlı tablo	odeme_takvimi_kalemi	
 Hakediş	hakedis	Aynı adlı tablo	hakedis	
@@ -115,11 +115,11 @@ Aylık Sigorta Mutabakat Raporu	sigorta_mutabakat_raporu	Aynı adlı tablo	sigor
 Sigorta Mutabakat Satırı	sigorta_mutabakat_satiri	Aynı adlı tablo	sigorta_mutabakat_satiri	
 Aylık Fatura, Tahsilat ve Firma Ödeme Raporu	aylik_ticari_rapor	Üretilen rapor		RP-TIC-002 aylık yönetim raporu kayıtlardan üretilir
 Dosya Bütçesi	dosya_butcesi	Aynı adlı tablo	dosya_butcesi	
-Bütçe Satırı	butce_satiri	Aynı adlı tablo	butce_satiri	
+Bütçe Satırı	butce_satiri	Farklı adlı tablo	dosya_butcesi	KR-16: dosya bütçesi ve kapanış görüntüsü (risk_rezervi.ts)
 Risk Rezervi	risk_rezervi	Farklı adlı tablo	risk_rezerv_talebi	
 KPI Göstergesi	kpi_gostergesi	Farklı adlı tablo	karne_gosterge	
 KPI Ölçümü	kpi_olcumu	Farklı adlı tablo	personel_karne_satir	
-Erken Uyarı	erken_uyari	Aynı adlı tablo	erken_uyari	
+Erken Uyarı	erken_uyari	Farklı adlı tablo	is_karti	KR-16: mali ve bütçe erken uyarıları görev kartıyla (YG-1613)
 Döviz Kuru	doviz_kuru	Aynı adlı tablo	doviz_kuru	
 Ticari Yetki Limiti	ticari_yetki_limiti	Farklı adlı tablo	onay_yetkisi	
 Ticari Onay Kaydı	ticari_onay_kaydi	Farklı adlı tablo	onay_talebi	
@@ -138,7 +138,7 @@ Kuruluş Statü Kararı	kurulus_statu_karari	Farklı adlı tablo	firma_karar_one
 Tesis ve Şube	kurulus_tesisi	Farklı adlı tablo	firma_tesisi	
 Temsil ve İmza Yetkisi	temsil_yetkisi	Başka kayıtta alan olarak	kurulus	Yetkili kişi ve dayanak belge kurum_belgesi
 İrtibat Kişisi	irtibat_kisisi	Farklı adlı tablo	firma_personeli	
-İlişkili Taraf	iliskili_taraf	Aynı adlı tablo	iliskili_taraf	
+İlişkili Taraf	iliskili_taraf	Farklı adlı tablo	cikar_beyani	KR-16: firma–taraf ilişkisi çıkar beyanıyla
 Banka Hesabı	banka_hesabi	Aynı adlı tablo	banka_hesabi	
 Branş Yetkinliği	brans_yetkinligi	Aynı adlı tablo	brans_yetkinligi	
 Hizmet Bölgesi Kapsamı	hizmet_bolgesi_kapsami	Başka kayıtta alan olarak	firma_tesisi	Hizmet bölgesi tesis kaydında
@@ -150,7 +150,7 @@ Sigorta Poliçesi	sigorta_policesi	Başka kayıtta alan olarak	sicil_belgesi	Pol
 Ekipman ve Ölçüm Cihazı	ekipman	Farklı adlı tablo	firma_ekipmani	
 Kalibrasyon Kaydı	kalibrasyon_kaydi	Başka kayıtta alan olarak	olcum_cihazi	Kalibrasyon tarihi ve aralığı cihaz kaydında
 Üretici / Distribütör Yetkisi	uretici_yetkisi	Farklı adlı tablo	yetkili_servis	
-Tedarikçi Kategori Onayı	tedarikci_kategori_onayi	Aynı adlı tablo	tedarikci_kategori_onayi	
+Tedarikçi Kategori Onayı	tedarikci_kategori_onayi	Başka kayıtta alan olarak	kurulus	KR-16: kayıt aşaması ve ağ statüsü kuruluş kaydında
 Ürün (Parça)	urun	Farklı adlı tablo	onayli_parca	
 Onaylı Parça ve Muadil	onayli_parca_muadil	Farklı adlı tablo	onayli_parca	
 Performans-Olay Kaydı	performans_olay_kaydi	Aynı adlı tablo	performans_olay_kaydi	
@@ -169,7 +169,7 @@ Bağlama Noktası	baglama_noktasi	Aynı adlı tablo	baglama_noktasi
 Yat Markası	yat_markasi	Farklı adlı tablo	yat_marka_model	
 Yat Modeli	yat_modeli	Farklı adlı tablo	yat_marka_model	
 Yat	yat	Aynı adlı tablo	yat	
-Muadil İlan	muadil_ilan	Aynı adlı tablo	muadil_ilan	
+Muadil İlan	muadil_ilan	Başka kayıtta alan olarak	dosya_yat_degeri	KR-16: yat değeri ilandan hesaplanmaz, ortak kararla girilir (YG-1715)
 Teknik Branş (Katalog Kalemi)	teknik_brans	Farklı adlı tablo	brans_kodu	
 Kullanıcı Hesabı	kullanici_hesabi	Aynı adlı tablo	kullanici_hesabi	
 Rol (Rol Kataloğu)	rol	Aynı adlı tablo	rol	
@@ -182,7 +182,7 @@ Ayrıcalıklı ve Acil Erişim Kaydı	ayricalikli_erisim	Farklı adlı tablo	kir
 Vekâlet	vekalet	Aynı adlı tablo	vekalet	
 LGM Personeli (Çalışan Kartı)	personel	Farklı adlı tablo	personel_karti	
 Ücret Bandı	ucret_bandi	Aynı adlı tablo	ucret_bandi	
-Aday Başvurusu	aday_basvurusu	Aynı adlı tablo	aday_basvurusu	
+Aday Başvurusu	aday_basvurusu	Farklı adlı tablo	gelen_talep	KR-16 (CEO 08.12.2026): başvuru info@ kutusundan Gelen Talep olarak İK'ya yönlendirilir (YG-1508)
 İzin Talebi (FR-OPS-014)	izin_talebi	Aynı adlı tablo	izin_talebi	
 Yıllık İzin Bakiyesi	izin_bakiyesi	Aynı adlı tablo	izin_bakiyesi	
 Duyuru (FR-OPS-015)	duyuru	Aynı adlı tablo	duyuru	

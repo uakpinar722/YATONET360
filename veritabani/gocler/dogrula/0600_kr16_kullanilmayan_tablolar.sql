@@ -1,0 +1,1 @@
+SELECT count(*) = 0 AS tamam, 'KR-16 tabloları kaldırıldı' AS ad FROM information_schema.tables WHERE table_name IN ('aday_basvurusu', 'butce_satiri', 'erken_uyari', 'iliskili_taraf', 'musteri_kredi_profili', 'tedarikci_kategori_onayi', 'musteri_faturasi_kalemi', 'muadil_ilan');
