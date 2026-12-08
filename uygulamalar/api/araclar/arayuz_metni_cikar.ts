@@ -15,6 +15,8 @@ export function metinMi(s: string): boolean {
   const t = s.trim();
   if (t.length < 2 || t.length > 200 || !/[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(t)) return false;
   if (/[$`]|\{(?!\})/.test(t)) return false; // çözülmemiş şablon alanı
+  if (/^[:;,!}]|^\(\/|^\[k,/.test(t) || /[{}]/.test(t.replace(/\{\}/g, '')) || /\w\.\w+\(|=>|\bRecord\b|\.test\(|\bString\(|\)\s*\?|\?\?|\?\s*:/.test(t)) return false; // kod parçası
+  if (/^[a-z]\w*\(|^(void|Promise)\b|^x\.|\\[sSdw]|^Promise$|\.com\.tr$|^M\{\}|^[a-z0-9]+ [a-z0-9-]*\{\}$|^[a-z0-9]+ [a-z]+-\{\}$|\.\w+ \?$|^\w+\.\w+ \?$/.test(t)) return false; // çağrı, sınıf adı şablonu, düzenli ifade, SVG yolu
   if (/^[a-z][A-Za-z0-9]*$/.test(t) || /[<>=&|;]|=>|\(\)|^\.|\/[a-z]|^https?:/.test(t) || /^[A-Z0-9_-]+$/.test(t)) return false; // tanımlayıcı, kod, yol, kod adı
   return true;
 }
@@ -25,7 +27,7 @@ export function cikar(kaynak: string): string[] {
   const l = new Set<string>();
   for (const [, m] of kaynak.matchAll(/>([^<>{}\n]+)</g)) if (metinMi(m!)) l.add(m!.replace(/\s+/g, ' ').trim());
   for (const [, , m] of kaynak.matchAll(/\b(placeholder|aria-label|title|baslik|m|adim)="([^"]+)"/g)) if (metinMi(m!)) l.add(m!.trim());
-  for (const [, m] of kaynak.matchAll(/`([^`]*\$\{[^`]*)`/g)) { const k = kalip(m!); if (metinMi(k.replace(/\{\}/g, '')) && /\s/.test(k) && !/[\\/]/.test(k)) l.add(k); }
+  for (const [, m] of kaynak.matchAll(/`([^`]*\$\{[^`]*)`/g)) { const k = kalip(m!); if (metinMi(k.replace(/\{\}/g, '')) && metinMi(k) && /\s/.test(k) && !/[\\/]/.test(k)) l.add(k); }
   return [...l];
 }
 

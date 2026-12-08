@@ -10,6 +10,8 @@ const KOK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const ekranlar = JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'ekran_yardim.json'), 'utf8')) as EkranYardimi[];
 const enYol = join(KOK, 'veri', 'sablon', 'ekran_yardim_en.json');
 const en: Record<string, string> = existsSync(enYol) ? JSON.parse(readFileSync(enYol, 'utf8')) : {};
+// V-1308: yardım çevirisi olmayan metin, hukuki işaretli olmayan arayüz metni karşılığıyla doldurulur.
+for (const l of readFileSync(join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv'), 'utf8').split(/\r?\n/).slice(1)) { const [tr, e, h] = l.split('\t'); if (tr && e && h !== 'E' && !(tr in en)) en[tr] = e; }
 const CIKTI = join(KOK, 'kilavuz'); mkdirSync(CIKTI, { recursive: true });
 
 const dugme = (d: string | { g: string; d: string }) => (typeof d === 'string' ? d : `${d.g} → ${d.d}`);

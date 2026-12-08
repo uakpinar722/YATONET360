@@ -11,6 +11,8 @@ const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
  * YG-1390, YG-1391: arayüz sabit metinleri onaylı çeviri kütüphanesinden gelir. Kütüphaneyi BT ve Firma Yönetimi Direktörlüğü yönetir:
  * öneriyi Sistem Yöneticisi veya Bilgi İşlem Müdürü yazar, Direktör onaylar; hukuki işaretli metnin İngilizcesini CEO onaylar.
  * Onaylanmamış karşılık kullanılmaz, ekran Türkçe kalır. Öneri değişince eski onaylı karşılık yeni onaya kadar kullanılmaya devam eder.
+ * V-1308 (CEO, 08.12.2026): hukuki işaretli olmayan metnin İngilizcesi Direktör onayı beklemeden, kaydedildiği anda kullanılır;
+ * hukuki işaretli metnin İngilizcesi CEO onayıyla kullanılır (CEO bekleyenlerin tümünü tek düğmeyle onaylayabilir).
  */
 /**
  * YG-1393: terim denetimi. Bireysel müşteri anlamında İngilizcede "Yacht Owner / Authorised Representative" kullanılır; "individual client/customer" ve
@@ -56,8 +58,9 @@ export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
     if (!g.tr?.trim() || !g.en?.trim()) return y.code(400).send({ hata: 'Türkçe metin ve İngilizce karşılığı zorunludur.' });
     { const t = terimBulgusu(g.en, 'en') ?? terimBulgusu(g.tr, 'tr'); if (t) return y.code(400).send({ hata: t }); } // YG-1393
     await b.db.query(`INSERT INTO arayuz_metni (tr, en_oneri, hukuki) VALUES ($1, $2, $3) ON CONFLICT (tr) DO UPDATE SET en_oneri = EXCLUDED.en_oneri, hukuki = EXCLUDED.hukuki, guncelleme_zamani = now()`, [g.tr.trim(), g.en.trim(), Boolean(g.hukuki)]);
+    if (!g.hukuki) await b.db.query(`UPDATE arayuz_metni SET en_onayli = en_oneri, onaylayan_ref = $2, onay_zamani = now() WHERE tr = $1`, [g.tr.trim(), o.kullanici]); // V-1308
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Arayüz Metni Önerisi', nesneTuru: 'Arayüz Metni', nesneKimligi: g.tr.trim(), yeni: { en: g.en.trim(), hukuki: Boolean(g.hukuki) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { tamam: true };
+    return { tamam: true, kullanimda: !g.hukuki };
   });
 
   s.post('/arayuz-metni/onay', oturumlu, async (i, y) => {

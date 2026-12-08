@@ -13,7 +13,7 @@ import { saglikIzle, yedekAl, yedekDongusu, yedekGeriYukle, yedekIsle } from '..
 import { kurVeritabani } from '../araclar/kurulum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sy: 'Sistem Yöneticisi', bim: 'Bilgi İşlem Müdürü', bimy: 'Bilgi İşlem Müdür Yardımcısı', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü', de: 'İç Denetim Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sy: 'Sistem Yöneticisi', bim: 'Bilgi İşlem Müdürü', bimy: 'Bilgi İşlem Müdür Yardımcısı', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü', de: 'İç Denetim Müdürü', cg: 'CEO' };
 let o: Ortam; const e = ortamOku(); const K = 'ab'.repeat(32); const VT = 'yatonet360_test51'; const YD = 'yatonet360_test51y';
 const AY = () => ({ veritabani: VT, superParola: e.POSTGRES_SUPER_PAROLA!, anahtar: K, klasor: mkdtempSync(join(tmpdir(), 'yny-')) });
 
@@ -256,18 +256,21 @@ describe('yetki matrisi değişiklik süreci (YG-996)', () => {
 });
 
 describe('arayüz metni çeviri kütüphanesi (YG-1390, YG-1391)', () => {
-  it('öneri hazırlayanda, onay Direktörde; hukuki metnin İngilizcesi yalnız CEO onayıyla; onaylanmayan karşılık sunulmaz', async () => {
+  it('öneri hazırlayanda; hukuki olmayan karşılık doğrudan kullanılır (V-1308); hukuki metnin İngilizcesi yalnız CEO onayıyla', async () => {
     const sy = await o.gir('sy'); const btd = await o.gir('btd'); const ds = await o.gir('ds');
     expect((await o.ist('POST', '/api/arayuz-metni/oneri', ds, { tr: 'Deneme Etiketi', en: 'Test Label' })).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/arayuz-metni/oneri', sy, { tr: 'Deneme Etiketi', en: 'Test Label' })).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/arayuz-metni/oneri', sy, { tr: 'Deneme Hukuki', en: 'Test Legal', hukuki: true })).statusCode).toBe(200);
-    expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['Deneme Etiketi']).toBeUndefined();
+    expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['Deneme Etiketi']).toBe('Test Label');
     expect((await o.ist('POST', '/api/arayuz-metni/onay', ds, { metinler: ['Deneme Etiketi'] })).statusCode).toBe(403);
     const r = await o.ist('POST', '/api/arayuz-metni/onay', btd, { metinler: ['Deneme Etiketi', 'Deneme Hukuki'] }); expect(r.statusCode, r.body).toBe(200);
-    expect(r.json().onaylanan).toBe(1); expect(r.json().uyari).toContain('CEO');
+    expect(r.json().onaylanan).toBe(1); expect(r.json().uyari).toContain('CEO'); // hukuki olmayan zaten onaylı; hukuki metni Direktör onaylayamaz
     const s = (await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en; expect(s['Deneme Etiketi']).toBe('Test Label'); expect(s['Deneme Hukuki']).toBeUndefined();
     expect((await o.ist('POST', '/api/arayuz-metni/oneri', sy, { tr: 'Deneme Etiketi', en: 'Trial Label' })).statusCode).toBe(200);
-    expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['Deneme Etiketi']).toBe('Test Label'); // yeni öneri onaylanana kadar eski onaylı karşılık
+    expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['Deneme Etiketi']).toBe('Trial Label'); // V-1308: yeni öneri hemen kullanılır
+    const ceo = await o.gir('cg'); const c = await o.ist('POST', '/api/arayuz-metni/onay', ceo, { metinler: ['Deneme Hukuki'] }); expect(c.json().onaylanan, c.body).toBe(1);
+    expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['Deneme Hukuki']).toBe('Test Legal');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM arayuz_metni WHERE NOT hukuki AND en_oneri IS NOT NULL AND en_onayli IS DISTINCT FROM en_oneri`)).rows[0].n).toBe(0);
     expect((await o.sup.query(`SELECT count(*)::int n FROM arayuz_metni WHERE hukuki AND tr = 'Cayma Hakkımı Kullanmak İstiyorum'`)).rows[0].n).toBe(1);
   });
 });
