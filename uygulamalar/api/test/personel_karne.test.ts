@@ -163,6 +163,18 @@ describe('rol göstergeleri (Karne Gösterge Kataloğu)', () => {
     }
     expect(gostergePuani(2, '≤ %3')).toBe(100); expect(gostergePuani(6, '≤ %3')).toBe(50); expect(gostergePuani(0, '≤ %5')).toBe(100); expect(gostergePuani(90, '≥ %90 (başlangıç hedefi)')).toBe(100);
   });
+  it('on sekizinci parti: sigorta paydaşı artışı, beklemede eskalasyonu ve iç denetim planı kayıtlardan ölçülür (YG-961)', async () => {
+    const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const D = '2031-03';
+    const r = async (rol: string, g: string) => { const x = (await o.db.query(E[rol]![g]!.sql, [o.K.ds, D])).rows[0]; return [Number(x.pay), Number(x.payda)]; };
+    for (const [no, z] of [['PS-961-1', '2031-02-10'], ['PS-961-2', '2031-03-05'], ['PS-961-3', '2031-03-20']] as const)
+      await o.sup.query(`INSERT INTO paydas_kaydi (paydas_no, tur, unvan, kisi_turu, durum, kaydeden_ref, olusturma_zamani) VALUES ($1, 'Sigorta Şirketi', $1, 'Tüzel kişi', 'Aktif', $2, $3)`, [no, o.K.ds, `${z}T10:00:00+03:00`]);
+    expect(await r('Strateji ve Kurumsal Gelişim Direktörü', 'Aktif sigorta şirketi sayısı artışı')).toEqual([2, 1]);
+    const d = await o.dosyaAc();
+    for (const [olus, esk] of [['2031-02-25T09:00:00Z', '2031-03-07T09:00:00Z'], ['2031-02-26T09:00:00Z', '2031-03-12T09:00:00Z']] as const)
+      await o.sup.query(`INSERT INTO beklemede_isareti (dosya_ref, kayit_turu, neden, sorumlu_ref, hedef_tarih, sayac_durur, olusturan_ref, olusturma_zamani, eskalasyon_zamani) VALUES ($1, 'Dosya', 'Girdi Bekleniyor', $2, '2031-06-01', false, $2, $3, $4)`, [d.kimlik, o.K.ds, olus, esk]);
+    expect(await r('Operasyon Müdürü', 'Beklemede ve uzatma kuralına uyum')).toEqual([1, 2]);
+    expect(await r('İç Denetim Müdürü', 'Yıllık plan gerçekleşmesi')).toEqual([0, 0]); // plan yoksa ölçüm yok
+  });
   it('Bilgi İşlem destek göstergeleri talep kayıtlarından ölçülür (YG-960)', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const D = '2026-09';
     const ek = async (no: string, yanit: string, yanitSon: string, cozum: string, cozumSon: string, ilgili: string | null = null) => (await o.sup.query(`INSERT INTO destek_talebi (talep_no, acan_ref, tur, belirti, seviye, yanit_son, yanit_zamani, cozum_son, cozum_zamani, atanan_ref, cozen_ref, ilgili_ref, olusturma_zamani, durum) VALUES ($1,$2,'Hata','B','D2',$3,$4,$5,$6,$7,$7,$8,'2026-09-05T08:00:00Z','Kapalı') RETURNING kimlik`, [no, o.K.ds, yanitSon, yanit, cozumSon, cozum, o.K.ds, ilgili])).rows[0].kimlik as string;

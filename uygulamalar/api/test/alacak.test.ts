@@ -382,6 +382,7 @@ describe('yazılı ihtar (YG-546)', () => {
     expect((await o.ist('POST', `/api/fatura/${g}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { kanal: 'E-posta' })).statusCode).toBe(400);
     // YG-897: BLD-29 onaylı metni KEP'i anlattığı sürece e-posta kanalı kapalı (KEP kapsam dışı); PDF elden üretilir
+    await o.sup.query(`UPDATE sablon_metni SET metin = replace(metin, 'yazılı ihtarımız e-posta ile', 'yazılı ihtarımız KEP ve e-posta ile') WHERE kod = 'BLD-29' AND dil = 'tr'`);
     expect((await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' })).json().hata).toContain('KEP');
     const r = await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { son: ileri, kanal: 'PDF (elden)' }); expect(r.statusCode, r.body).toBe(200); expect(r.headers['content-type']).toContain('pdf');
     expect((await o.ist('GET', `/api/fatura/${f}/yazili-ihtarlar`, tid)).json()).toHaveLength(1);
