@@ -315,7 +315,7 @@ describe('NetGSM: SMS v3, OTP, teslim raporu, İYS ve Netsantral karşılama (V-
   });
   it('İYS izinleri NetGSM üzerinden toplu bildirilir; reddedilen kayıt bekler', async () => {
     const { iysBildirimIsle } = await import('../src/hesabim.js');
-    await o.sup.query(`UPDATE acik_riza SET iys_bildirim_zamani = now()`);
+    await o.sup.query(`UPDATE acik_riza SET iys_bildirim_zamani = greatest(now(), coalesce(geri_alma_zamani, now())) + interval '1 second'`);
     const kisi = (await o.sup.query(`INSERT INTO kullanici_hesabi (kimlik, kullanici_adi, ad_soyad, e_posta, cep_telefonu, kullanici_grubu, hesap_turu, hesap_durumu, dogrulama_yontemi) SELECT 'iys-n', 'iysn', 'İYS N', 'iysn@ornek.com', '+905321112299', 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)', 'Müşteri/Kurum', 'Aktif', dogrulama_yontemi FROM kullanici_hesabi WHERE kimlik = $1 RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
     for (const kanal of ['SMS', 'E-posta']) await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu, onay_adimi) VALUES ($1,'Ticari elektronik ileti onayı',$2,'Profil','R00','Profil')`, [kisi, kanal]);
     const k: Cagri[] = [];
