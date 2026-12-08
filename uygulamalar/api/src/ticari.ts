@@ -895,7 +895,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-834: Saha Sorumlusu, atanmamışsa Dosya Sorumlusu doğrular.
   s.post('/hakedis/:id/dogrula', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const { karar } = (i.body ?? {}) as { karar?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { karar, gerekce } = (i.body ?? {}) as { karar?: string; gerekce?: string };
     if (!UUID.test(id)) return yok(y);
     const h = (await b.db.query(`SELECT * FROM hakedis WHERE kimlik = $1`, [id])).rows[0];
     if (!h || !(await dosyaErisimi(b.db, o.kullanici, h.dosya_ref))) return yok(y);
@@ -904,7 +904,11 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (o.kullanici !== (saha?.kullanici_ref ?? ds)) return y.code(403).send({ hata: `Hakedişi ${saha ? 'Saha Sorumlusu' : 'Dosya Sorumlusu'} doğrular.` });
     if (h.statu !== 'Doğrulama Bekliyor') return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' });
     const statu = karar === 'Reddet' ? 'Reddedildi' : 'Doğrulandı';
-    await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3 WHERE kimlik = $1`, [id, statu, o.kullanici]);
+    await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1`, [id, statu, o.kullanici]);
+    if (statu === 'Reddedildi' && gerekce?.trim()) { // YG-1609: Gerekçeyle İade Et; hakediş gerekçesiyle gönderene döner
+      if (h.giren_ref) await bildir(b.db, { olay: `hakedis-iade:${id}`, kullanicilar: [h.giren_ref], baslik: `${h.hakedis_no} · Hakediş İade Edildi`, ozet: gerekce.trim().slice(0, 200), oncelik: 'Yüksek' });
+      await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hakediş Gerekçeyle İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    }
     return { statu };
   });
   // YG-829, YG-831, YG-839, YG-843, YG-1428: Ticari Sorumlu hazırlar; MF Müdürü + TİD onaylar. Üçlü eşleştirme, belge ve IBAN kapısı.

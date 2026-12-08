@@ -231,6 +231,10 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!['Gerekli Değil', 'Alındı'].includes(si) || (si === 'Alındı' && !g.sigortaTarih)) return y.code(400).send({ hata: 'Sigorta şirketi onay tarihini girmenizi rica ederiz.' });
     if (g.kanal !== 'YATONET 360' && !(await dosyaBelgesi(g.belge, id))) return y.code(400).send({ hata: 'İmzalı protokolü dosyaya yükleyip seçmenizi rica ederiz.' });
     if (g.kanal !== 'YATONET 360' && (await bilgiBelgesiMi(b.db, g.belge!))) return y.code(409).send({ hata: BILGI_HATA }); // YG-622
+    if (g.kanal === 'E-imza') { // YG-1334: doğrulama bağlantısı tanımlıysa imza doğrulanmadan protokol kaydedilmez
+      const dg = await (await import('./belge_imza.js')).eImzaDogrula(b.db, g.belge!, o.kullanici);
+      if (dg && dg.sonuc !== 'Geçerli') return y.code(409).send({ hata: `Protokoldeki e-imza doğrulanamadı (${dg.sonuc}).` });
+    }
     const d = (await b.db.query(`SELECT d.dosya_no, d.yazisma_dili FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0];
     const yt = (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
     if (g.kanal === 'YATONET 360' && !yt) return y.code(409).send({ hata: 'Yat sahibi kaydı bulunamadı.' });

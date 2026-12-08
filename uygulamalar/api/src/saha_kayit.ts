@@ -117,7 +117,9 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-1574, YG-381: gün başına bir kayıt; zorunlu alanlar dolmadan gün kapanmaz; aynı görsel başka kayıtta kanıt olmaz.
   s.post('/firma-portal/is-emri/:id/gunluk', oturumlu, async (i, y) => {
-    const o = i.oturum!; const e = await firmaIsi((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { faaliyet?: string; fotograflar?: string[]; olcumler?: string; engel?: string; sonrakiPlan?: string; sorumlu?: string; kapat?: boolean; sahaDuzeni?: string; enlem?: number; boylam?: number };
+    const o = i.oturum!; const id = (i.params as { id: string }).id;
+    // YG-1609: dosyanın Saha Sorumlusu da saha günlüğünü tutar ve günü kapatır.
+    const e = (await firmaIsi(id, o.kullanici)) ?? (UUID.test(id) ? (await b.db.query(`SELECT e.* FROM is_emri e JOIN dosya_ekibi_atamasi a ON a.dosya_ref = e.dosya_ref WHERE e.kimlik = $1 AND a.kullanici_ref = $2 AND a.rol = 'Saha Sorumlusu' AND a.bitis_zamani IS NULL`, [id, o.kullanici])).rows[0] : undefined); const g = (i.body ?? {}) as { faaliyet?: string; fotograflar?: string[]; olcumler?: string; engel?: string; sonrakiPlan?: string; sorumlu?: string; kapat?: boolean; sahaDuzeni?: string; enlem?: number; boylam?: number };
     if (!e) return yok(y);
     if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'Günlük kayıt aktif iş emrine girilir.' });
     // YG-493: konum kayda eklenir (cihaz izni varsa); geçersiz koordinat reddedilir.

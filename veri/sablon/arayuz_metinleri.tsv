@@ -342,3 +342,3350 @@ Not	Note	H
 Belge	Document	H
 Dosya No	File No	H
 Hasar Dosya No	Claim File No	H
+, set: (x: Record		
+: '—'} · Şikâyet {}		
+: ben.grup.startsWith('Broker') ?		
+: ben.grup.startsWith('Sigorta') ?		
+: ben.grup.startsWith('Tesis Yetkilisi') ?		
+: x.kalan_gun		
+: y?.cekilemedi_nedeni ?		
+!x.sonuc) ?		
+· {} · {} Gün		
+· {} → {} kopuk: {}		
+· {} bağlı kayıt		
+· {} bağsız		
+· {} bekleyen		
+· {} boş		
+· {} cm		
+· {} deneme		
+· {} denetim önerilen firma		
+· {} düzeltme		
+· {} Gün		
+· {} gün gecikme		
+· {} gün gecikmede		
+· {} gün gecikti		
+· {} gün kaldı		
+· {} ilişkili bulgu		
+· {} incelemesi bekliyor		
+· {} izinsiz geçiş türü		
+· {} kademeli düşüş		
+· {} karar bekliyor		
+· {} kayıt		
+· {} kez ertelendi: {}		
+· {} kez yeniden çalıştırıldı		
+· {} km		
+· {} Namına		
+· {} özel nitelikli		
+· {} sistem karşılığı bekliyor		
+· {} sn		
+· {} süre uyarısı		
+· {} TL		
+· {} uyarı		
+· {}).mesafeKm} km		
+· {})} EUR		
+· Açık Olaylar: {}		
+· Akış: {}		
+· Alt Sağlayıcılar: {}		
+· Amaç: {}		
+· Ana veri: {} {}		
+· Aşama: {}		
+· Bağlı Olduğu Belge: {}		
+· Bağlı Olduğu İş Emri: {}		
+· Bakım: {}		
+· Başarı Ölçütü: {}		
+· Başlangıç: {}		
+· Başvuru {}		
+· Bedel Türü: {}		
+· Beklemede: {}		
+· Beklenen eylem: {}		
+· Beklenen: {}		
+· Beklenmeyen biçim {}		
+· Beklenmeyen koşul: {}		
+· Beyan: {}		
+· Bildirilen: {}		
+· bitiş {}		
+· Bitiş: {}		
+· BT Şartnamesi: {}		
+· Bulgu: {}		
+· CEO Notu: {}		
+· Çakışma: {}		
+· Çıkar çatışması → yeniden atama: {}		
+· Dahil: {}		
+· Deneme: {}		
+· Denetçi: {}		
+· Dış Firma: {}		
+· Diğer Dosyaları: {}		
+· Doğru sürüm: {}		
+· Doğrulandı {}		
+· Dosya: {}		
+· Dosyası Belirsiz {}		
+· Duraklama: {} saat		
+· Eğitim ve Gelişim İhtiyacı: {}		
+· Ek Poliçe: {}		
+· Eksik: {}		
+· En yakın yanıt: {}		
+· Engel: {}		
+· Eski: {}		
+· Etkilenen kararlar: {}		
+· ETTN {}		
+· Fark: {} · {}		
+· Fatura {}		
+· Fatura: {}		
+· Faturanızı {} tarihli, {} TCMB satış kuru {} ile TL düzenleyiniz		
+· Fazla Ücret: {}		
+· Gecikme: {}		
+· Gecikti {}		
+· Geçerlilik {}		
+· Geçerlilik: {}		
+· Gerçekleşti: {}		
+· Gerekçe: {}		
+· Gerekli Belge: {}		
+· Giden {} · Engellenen {}		
+· Gönderen: {}		
+· Görev: {}		
+· görüntülü {}		
+· Güven: {}		
+· Hariç: {}		
+· Hasar Dosya No: {}		
+· Hata: {}		
+· Hazırlayan: {}		
+· Hedef {}		
+· Hedef {})}		
+· Hedef: {}		
+· Hesap: {}		
+· Hizmet kümesi: {}		
+· Hukuk ve Uyum: {}		
+· İade: {}		
+· İhbar: {} ({} öder)		
+· İlk: {}		
+· İSG eğitimi geçen {}		
+· İstisna: {}		
+· İstisna: {} · {}		
+· İtiraz Son: {}		
+· İtiraz: {}		
+· İzin {} gün		
+· İzin No: {}		
+· İzinler: {}		
+· İzleme: {}		
+· Kabul {} · Red {}		
+· Kabul Ölçütü: {}		
+· Kabul Sınıfı {}		
+· Kalan Bakiye: {} gün{}		
+· Kalan: {} gün		
+· Kalemler: {}		
+· Kalibrasyon: {}		
+· Kanıt: {}		
+· Kapasite %{}		
+· Kaptan: {} {}		
+· Karar {}		
+· Karar: {}		
+· Karşılanan {}		
+· Kayıt {}		
+· Kayıt tamlığı %{}		
+· Kaynak: {}		
+· Kesinti: {}		
+· Keşif: {}		
+· Kıdem: {}		
+· Kod: {}		
+· Komisyon {}		
+· Koordinatör: {}		
+· Mahsup: {}		
+· Maliyet aralığı dışı: {} kalem		
+· Malzeme: {}		
+· Mükerrer aday grup: {}		
+· Nöbet {}		
+· Olay: {}		
+· Onay işlemleri yat sahibine gönderilir.		
+· Onayda {} EUR		
+· Onayda: Sürüm {}		
+· Ortalama keşif süresi {} dk		
+· Ortalama zorluk {}		
+· Ödeme Günü: {}		
+· Ödenen {}		
+· Önceki: {}		
+· Önem: {}		
+· Öneri: {}		
+· Önerilen Dosya Sorumlusu: {}		
+· Önlem Bekleyen {}		
+· Paket: {}		
+· Parça {}		
+· Paylaşım: {}		
+· Plan Teknik Yönetici onayı bekliyor		
+· Poliçe No: {}		
+· Rapor: {} · Sonuç: {}		
+· Raporlar: {}		
+· Rev.{} · {}		
+· Rev.{}{}		
+· Risk: {}		
+· Sabit set {}		
+· Saha düzeni: {}		
+· Saklama sonu: {}		
+· Serbest Zaman: {}		
+· Seri {}		
+· Sınır: {}		
+· Sıradaki: {}		
+· Sistem: {}		
+· Sistemin durdurduğu adım:		
+· Son çalışma başarısız: {}		
+· Son karar: {}		
+· Son kullanım {}		
+· Son Teslim: {} 12:00		
+· Son: {}		
+· Sonraki: {}		
+· Sonuç {}		
+· Sonuç: {}		
+· Sözleşme Taahhüdü: {}		
+· Süre:		
+· Süreklilik Seviyesi: {}		
+· Sürüm {}		
+· Şikâyet {}		
+· Tahmini Onarım Süresi: {} iş günü		
+· Tahsilat: {}		
+· Takip: {}		
+· Talep: {}		
+· Tamamlandı {}		
+· Tarama: {}		
+· Tedarikçi: {}		
+· Teknik Pay: {} {}		
+· Teknik sahip: {}		
+· Teslim {}		
+· Teslim alacağınız cihazlar: {}		
+· Teslim Ölçütü: {}		
+· Tevkifat: {}		
+· Tutulan: {}		
+· Türkiye Tebligat Adresi: {}		
+· Uygunsuzluk Kesintisi: {}		
+· Üreten: {}		
+· Üst Limit: {}		
+· Vade {}		
+· Vade: {}		
+· Verildi {}		
+· Yanıt Bekleyen: {}		
+· Yanıt son: {}		
+· Yanıt Son: {}		
+· Yanıt: {}		
+· Yanıtınız: {}		
+· YATONET önerisi: {}		
+· Yazılı İhtar: {}		
+· Yedek {}		
+· Yedek: {}		
+· Yeni hedef {}		
+· Yeni: {} · +{} iş günü · {}		
+· Yeniden Değerlendirme: {}		
+· Yenileme: {}		
+· yürürlük {}		
+· Yürürlük: {}		
+"Diğer" ile girilip onay bekleyen kayıtlar		
+({} gün)		
+(/^https?:\/\//.test(x) ?		
+(eksik: {})		
+(en eski {} dk)		
+(FR-HUK-002)		
+(süresi dolan {})		
+[●] Alanları (her satır "Alan: Değer")		
+[Gerekçe]		
+[k, String((x as Record		
+{} · {} · {} · {} eş zamanlı iş		
+{} · Düzenle		
+{} · Gönderilen {}, onaylanan {} · Üç aylık ortalama {} · Hedef %{}		
+{} · Planlandı		
+{} · Talep Edildi		
+{} · Yeni Sürüm		
+{} ({} varlık)		
+{} (alınmadı: {})		
+{} (WhatsApp sohbeti)		
+{} {} CEO onayına gönderildi.		
+{} {} gönderilmiştir.		
+{} açıldı.		
+{} aktif iş emri		
+{} ayda bir		
+{} Bilgi İşlem Müdürü onayına gönderildi.		
+{} Dakika Kaldı		
+{} doğrulamaya gönderildi.		
+{} dosya · küçük grup, değer gösterilmez		
+{} dosya · medyan {} gün · %90'lık {} gün · ortalama {} gün		
+{} Dosyada Bekleniyor		
+{} Fatura {} Günü Geçti		
+{} gerekçe		
+{} görünüşü bölgeleri		
+{} görünüşü hasar haritası		
+{} gün		
+{} Gün		
+{} Gün Gecikti		
+{} Gün Geçti		
+{} Gün Kaldı		
+{} için ikinci kaynak planı kaydedildi.		
+{} ileti dosyaya aktarıldı.		
+{} İş Günü		
+{} kalemin maliyeti taslak sürüme işlendi.		
+{} kapatıldı.		
+{} katılım durumu		
+{} kaydedildi.		
+{} kaydedildi.{}		
+{} kayıt bordroya aktarıldı.{}		
+{} Kontrolünde		
+{} Konum Haritası		
+{} kritik eşik		
+{} numaralı talebiniz birim onayına gönderilmiştir.		
+{} okunmamış		
+{} rapor · Gönderilen {}		
+{} Rapor Gecikti		
+{} sa {} dk		
+{} saat {} dakika		
+{} Saat {} Dakika Geçti		
+{} saat aşıldı		
+{} saat gecikti		
+{} saat kaldı		
+{} Saat Kaldı		
+{} seç		
+{} Sürümü		
+{} teklif · {}		
+{} teklif · {} · Kısmi onay {}		
+{} Teknik Müdür onayına gönderildi.		
+{} uyarı eşiği		
+{} Uygunsuzluk		
+{} yeni değer		
+{} yıl		
+{}, LİMİT GLOBAL MARINE personel hesabınız oluşturulmuştur.		
+{}, YATONET 360 hesabınız oluşturulmuştur.		
+{}, your LİMİT GLOBAL MARINE staff account has been created.		
+{}, your YATONET 360 account has been created.		
+{}: {} iş · Kritik {} · Yüksek {} · Beklemede {}		
+{}: {} kaydedildi.		
+{}: hatırlatma gönderildi.		
+{})} EUR		
+{})} TL		
+{}{}).hasarNo ?		
+{}na Gönder		
+} · Açık alacak {}		
+} · Hedef {} iş günü		
+%{} · Kesinti {} dk		
+← Ana Sayfa		
+← Dosyalar		
+← Geri		
+← Giriş Ekranı		
+← İş Emirleri		
+← Toplantılar		
+↳ {} (Ana: {})		
+☺ Profil		
+⚠ Acil		
+⚠ Acil: Yata Erişim İzni		
+⚠ Bu dosyada çalışma durdurulmuştur.		
+⚠ İş durduruldu.		
+⚠ Sigorta şirketinin e-posta adresi bekleniyor.		
+⚠ Takvim boş: iş günü sayaçları yalnız Pazar gününü düşüyor.		
+⚠ Veri İhlali Bildir		
+✉ Mesajlar		
+✔ Yeni parolanızla giriş yapabilirsiniz. Girişte doğrulama kodu yine istenecektir.		
+1. Mükerrerlik Kontrolü		
+1. Tekne Türü		
+10. Garanti		
+10. Gün Yükseltmesi		
+112 Hatırlatıldı		
+12 Aydır Güncellenmeyen Kayıtlar		
+13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı		
+2. Yat Adı		
+2. Yetki Doğrulaması		
+3. Açılış Kararı		
+3. Marka		
+4. Yaklaşık Boy (m)		
+45. Gün		
+5. Gövde Malzemesi		
+6. Bayrak		
+7 gün içinde sevki gereken sipariş bulunmamaktadır.		
+7 Günlük Konum Planı		
+7. Kullanım		
+7/24 Destek Hattı:		
+8. Klas		
+9. İmal Yılı (Bilinmiyorsa Boş)		
+A Sınıfı Serbest Bırakma Onayları		
+A4 Çıktı		
+Acil		
+Acil Arama Sırası		
+Acil Birim Fiyatları		
+Acil Çağrı Aç		
+Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj silinemez ve düzeltilemez.		
+Acil Erişim		
+Acil erişim bulunmamaktadır.		
+Acil Erişim Kapsamı		
+Acil Erişim Talep Et		
+Acil Erişimler (Son 90 Gün)		
+Acil Geçici Açılış		
+Acil Göreve Müsaitim		
+Acil Hizmet Ver		
+Acil İlk Tedbir Talebi		
+Acil İstisna İste		
+Acil Konumlar		
+Acil Müdahale Gerekçesi		
+Acil müdahale için ekibin yata erişmesine izin vermeniz istenmektedir.		
+Acil Müdahale Sonuç Kaydı		
+Acil Ödeme Gerekçesi		
+Acil Risk (haciz veya tedbirli yatta onay beklemeden)		
+Acil Tedbir		
+Acil Tedbir Değerlendirmesi		
+Acil Tedbir Fiyat Teklifi		
+Acil Tedbiri Kapat		
+Acil Temas Kaydı		
+Aç		
+Açık Alacak (sistemce, KDV dahil):		
+Açık Bakiye:		
+Açık Beklemede işareti bulunmamaktadır.		
+Açık Dosya Planı (devir, tamamlatma veya durdurma)		
+Açık dosyanız bulunmamaktadır.		
+Açık fatura bulunmamaktadır.		
+Açık Faturalar		
+Açık İş		
+Açık İş Bedeli (EUR)		
+Açık İşler		
+Açık kontrol noktanız bulunmamaktadır.		
+Açık konu bulunmamaktadır.		
+Açık Konu Hedef Tarihi		
+Açık Konular		
+Açık Olaylar		
+Açık Oturum		
+Açık siparişiniz bulunmamaktadır.		
+Açık Uygunsuzluklar:		
+Açık Veri Hataları		
+Açık veri hatası bulunmamaktadır.		
+Açıklama (İsteğe Bağlı)		
+Açıklama Onayı Var		
+Açıklama zorunlu		
+Açılan İhbarın Talep No		
+Açılış Bekleyen İhbarlar		
+Açılış Özeti		
+Açtığım Kayıtlar		
+Ad		
+Ad Farkı Teyit Notu		
+Ad, Unvan, Vergi No veya TCKN		
+Aday		
+Aday Firma Teması		
+Aday firmalar		
+Aday Havuzunu Göster		
+Adı Soyadı		
+Adı Soyadı veya Unvanı		
+Adım		
+Adım Açıklaması		
+Adım Türü		
+Adımı Kaydet		
+Adına işlem yaptığınız yat sahibinin bilgilerini giriniz. Yat sahibine bilgilendirme mesajı gönderilecektir.		
+Adres (Yatın Mevcut Konumu)		
+Adres Gir		
+Ağ Statüsü		
+Akademi		
+Akademi Dersi		
+Akademi ve Özel Gün Rızaları		
+Akıbet		
+Aktar		
+Aktaranın Notu (İsteğe Bağlı)		
+Aktarılan listede test veya örnek kayıt olabileceği değerlendirilen kayıtlardır. "Ayıklandı" kaydı listelerden çıkarır, kayıt silinmez.		
+Aktarım Hedefi		
+Aktif		
+Aktif Rol		
+Alacak ve Hukuk		
+Alan		
+Alan adı tanımlı değil.		
+Alan Miktarı		
+Alan sözlüğünde bu araca bağlı alan yok.		
+Alan veya Varlık		
+Alanlar		
+Alarm Kuralları		
+Alıcı		
+Alıcı Doğrulama Yöntemi		
+Alıcı E-posta		
+Alıcıyı Doğrula		
+Alındı		
+Alınma Tarihi		
+Alınma Zamanı		
+Alt Branş (isteğe bağlı)		
+Alt Branş (tümü)		
+Alt Dosya		
+Alt Dosya Aç		
+Alt Ortam Veri Kopyaları		
+Alt Sınır (TL)		
+Alternatif Form No		
+Alternatif Kayıt Formu		
+Altlık: {} (Genel Yerleşim çizimi).		
+Amaç		
+Amaç ve Kapsam		
+Amaçlı Denetim Araması		
+Ana Branş		
+Ana Branş (isteğe bağlı)		
+Ana Branş (tümü)		
+Ana Branş (Yetkinlik)		
+Ana Dosya No		
+Ana Hesap		
+Ana İş Emri		
+Ana Kayıt		
+Ana Olaya Bağla		
+Ana veri güncellendi: {}.		
+Ana Veri Markası		
+Ana Veri Modeli Ara		
+Ana Veri Mükerrer Kararları		
+Ana Veriye İşle		
+Anahtar Türü		
+Anahtarlar		
+Analiz Et		
+Analizi Kaydet		
+Annex 2 PDF		
+API Anahtarı		
+API anahtarı bulunmamaktadır.		
+API Anahtarları		
+Ara Doğrulama		
+Ara Kademesiz Dönem:		
+Ara Ver		
+Arama Terimi (ad, telefon, e-posta)		
+Aramak için en az iki harf yazınız.		
+Aramayı dosya numarası, yat adı veya kişi adıyla yeniden deneyiniz.		
+Aramayı farklı bir sözcükle veya kayıt numarasıyla yeniden deneyiniz.		
+Aramayı kalem adı, kodu veya branşla yeniden deneyiniz.		
+Aranan Kayıtlı Numara		
+Arayan		
+Arayan Numara		
+Arayan Telefonu		
+Arayüz Metinleri (İngilizce)		
+Arıza Bildir		
+Arıza Giderildi		
+Arızalı		
+Arızayı Kısaca Yazınız		
+Arife (Yarım Gün)		
+Arka Plan İşleri		
+Arka planda çalışan işler burada sonucuyla görünür.		
+Arşive Devret		
+Arşivi Göster (Çıkarılan, Pasif ve Reddedilen Kayıtlar)		
+Asbest veya Eski TBT Boyası Şüphesi Var mı?		
+Asgari Limit (EUR)		
+Asıl Görevli		
+Asıl Teslim Edildi		
+Askı Nedeni		
+Askıya Al		
+Aşama		
+Ata		
+Atama		
+Atama bekleyen dosya bulunmamaktadır.		
+Atama Bekleyenler		
+Atama Talebi		
+Atamayı Onaya Gönder		
+Atanacak Rol		
+Atık Sorumlusu		
+Atla		
+Avans Talebi		
+Ay		
+Ay (YYYY-AA)		
+Aydınlatma Yapıldı		
+Ayıklandı		
+Ayın Günü		
+Aylık		
+Aylık CEO Raporu PDF		
+Aylık CEO Raporu Word		
+Aylık Göstergeler · Son 12 Ay		
+Aylık Mali Sonuç (RP-TIC-002)		
+Aylık performans raporu, sigortacı verisi kaydedilince burada oluşur.		
+Aynı Kesintinin Ana Olayı		
+Ayrı Dosya Gerekçesi		
+Ayrı Kalem Türü		
+Ayrı Kayıt		
+Ayrı Olay		
+Ayrı Olay Gerekçesi		
+Ayrıcalıklı (yönetim) rolü: yalnız kişinin yönetim hesabına verilir.		
+Ayrılış		
+Ayrılış Türü		
+Ayrılışı Başlat		
+Ayrıştırılan Bilgi Türü		
+Azaltıcı Eylem		
+Bağ Türü		
+Bağı Ekle		
+Bağı Kaldır		
+Bağımlılıklar (Önce Tamamlanacak İş veya Girdi)		
+Bağımsız Sörveyör Adı		
+Bağımsız Sörveyör Kaydı Aç		
+Bağımsızlık teyidi: bu işte hazırlayan veya uygulayan değilim (kontrol Kalite Uzmanı yokken size düştüyse, Vekâleten)		
+Bağla		
+Bağlama Noktası		
+Bağlamadan öner		
+Bağlantı Oluştur		
+Bağlantı: {}		
+Bağlantıyla Paylaşım		
+Bakiye kontrolü bekleyen izin talebi bulunmamaktadır.		
+Bakiye Kontrolü Bekleyen İzinler		
+Bandı Kaydet		
+Banka		
+Banka İşlem Referansı		
+Banka Referansı		
+Bant Dışı Gerekçe		
+Bant Dışı Gerekçesi		
+Bant Dışı Onayı İste		
+Barınma Giderini Kaydet		
+Başarı Ölçütü		
+Başarısız gönderim bulunmamaktadır.		
+Başarısız Gönderimler		
+Başkan		
+Başlanabilir		
+Başlangıca {} Gün		
+Başlangıç		
+Başlangıç Tarihi		
+Baştan 8 m, sancak		
+Başvuran		
+Başvuru		
+Başvuru Aç		
+Başvuru Durumu		
+Başvuru Kanalı		
+Başvuruyu Gönder		
+Başvuruyu Kaydet		
+Batma		
+Baz Tarih		
+Bedel Farkı (EUR)		
+Bedel Türü		
+Bekleme Nedeni		
+Bekleme ve Muhafaza (Tesis Gideri)		
+Bekleme ve tanık noktaları		
+Beklemede Eskalasyonları		
+Beklemede İşareti		
+Beklemede Sorumlusu		
+Beklemeye Al		
+Beklenen Çıktı		
+Beklenen Teknik Sonuç		
+Bekletme Yeri		
+Bekleyen e-posta bulunmamaktadır.		
+Bekleyen ihbar bulunmamaktadır.		
+Bekleyen İletilerle Birleştir		
+Bekleyen işlem bulunmamaktadır.		
+Bekleyen işleminiz bulunmamaktadır.		
+Bekleyen saha doğrulaması bulunmamaktadır.		
+Bekleyenlerin Tümünü Onayla		
+Bekliyor		
+Belge Adı / No		
+Belge bilgisayarınıza indirilmiştir.		
+Belge Doğrulama		
+Belge Eksik		
+Belge Geçerliliği		
+Belge Geçerlilik Tarihi		
+Belge İncelemesi		
+Belge İste		
+Belge Kaydet		
+Belge kontrolü bekleyen masraf fişi bulunmamaktadır.		
+Belge No		
+Belge Onayları		
+Belge Süreleri:		
+Belge Talebi		
+Belge Türü		
+Belge Uygun		
+Belge ve Giriş Kontrolü Şartları (sertifika, uygunluk belgesi, giriş kontrolü)		
+Belge Yükle		
+Belgeler		
+Belgelere Erişiliyor		
+Belgelerin İletilmesi İçin Son Tarih		
+Belgeyi Aç		
+Belgeyi açmak için kayıtlı e-posta adresinize kod gönderilecektir.		
+Belirlenemedi		
+Belirlenmedi		
+Belirsiz		
+Belirti		
+Beyan Ediyorum		
+Beyan Et		
+Beyan ve Bulgu Uyumu		
+Beyanımı Kaydet		
+Biçim		
+Bilanço Toplamı (TL)		
+Bilanço Toplamını Kaydet		
+Bildir		
+Bildir ve Davet Gönder		
+Bildirildi {})}		
+Bildirilmesin		
+Bildirim bulunmamaktadır.		
+Bildirim Gerekmez		
+Bildirim Gerekmez Gerekçesi		
+Bildirim hazırlandı ({} alıcı).		
+Bildirim Hedefi Yap		
+Bildirim Kuralları		
+Bildirim Referansı		
+Bildirim Tarihi		
+Bildirim Türü		
+Bildirim Zamanı		
+Bildirimi Gönderen Temsilci Adresi		
+Bildirimi Kaydet		
+Bildiriminizin zamanı kayda geçer ve İnsan Kaynaklarına iletilir. Ayrılış işlemleri için imzalı istifa dilekçeniz İnsan Kaynaklarınca ayrıca alınır.		
+Bileti Kapat		
+Bilgi İşlem Müdür Yardımcısına Gönder		
+Bilgi Sınıfı		
+Bilgi Sınıfı Politikası		
+Bilgi Teknolojisi		
+Bilgi Türü		
+Bilgi Yeterliliği		
+Bilgilendirmeyi Oku ve İzin Ver		
+Bilgileri Düzenle		
+Bilinmiyor		
+Birim E-posta Kutuları		
+Birim Fiyat		
+Birim Kontrolüne Gönder		
+Birimler satın alma talebi gönderdiğinde burada görünür.		
+Birinci Teyit: İçeriği Gördüm		
+Birleştir		
+Birlikte imza tamamlandı		
+Bitir		
+Bitiş		
+Bitiş (En Çok 12 Saat)		
+Bitiş Tarihi (İsteğe Bağlı)		
+Bitiş: {}		
+Biyometrik Açılış		
+Bordro Dosyasını İndir		
+Bordroya Aktar		
+Boş · Geçici Vekil: {}		
+Boş Şablon		
+Boy (m)		
+Boyuna Konum (m)		
+Boyut		
+Bölge		
+Bölge {} kaydedildi (Rev.{}).		
+Bölge Katsayıları		
+Bölge Kaydı (yeni sürüm)		
+Bölge Kodu		
+Bölge Kodu (Hasar Haritası / Bulgu)		
+Bölge Kodu (ör. S1, P1)		
+Bölgesel Kapasite · Ağ Geliştirme Önerisi		
+Bölgesiz		
+Bölgeyi Kaydet		
+Bölünmüş İzin Talebi		
+Branş		
+Branş (Uygun Firmaları Listelemek İçin)		
+Branş Deneyimi (Yıl)		
+Branş Limiti Kaydet		
+Branş Nöbeti (Teknik Uzman)		
+Branş ve teknik yönetici nöbetleri, dönem başından en az 25 gün önce Operasyon Müdür Yardımcısına iletilir.		
+Branş Yetkinliği ve Saha Doğrulama		
+Brüt (EUR)		
+Brüt Aylık (TL)		
+Brüt Ücret (TL)		
+btn2 kucuk{}		
+Bu ayda tevkifatlı fatura bulunmamaktadır.		
+Bu bölge incelenemedi		
+Bu branş ve katmanda uygun firma bulunmamaktadır.		
+Bu Dosyaya Bağla		
+Bu dosyayla ilgili aktarılmamış yazışma yok		
+Bu dönem için yürürlükte çizelge bulunmamaktadır.		
+Bu dönemde hareket gören hesap bulunmamaktadır.		
+Bu durumda süre durur		
+Bu form acil durumlar için değildir. Acil durumda 7/24 Destek Hattını arayınız.		
+Bu keşifte söküm, numune, çalıştırma veya parça değişimi izni yoktur.		
+Bu kullanıcı grubu için teyit makamı tanımlı değildir.		
+Bu parça için gerçekleşen teslim kaydı bulunmamaktadır.		
+Bu personele Çözüm Ortağı Aydınlatma Metni (KVKK-03) iletilmiştir.		
+Bu rolde aktif personel bulunmamaktadır.		
+Bu role vekâlet edebilecek uygun kişi bulunmamaktadır.		
+Bu sayfa hakkında		
+Bu tercih yalnız bu cihazda geçerlidir. Kesilen yükleme, aynı dosya yeniden seçildiğinde kaldığı yerden sürer.		
+Bu yat için önceki dosya bulunmamaktadır.		
+Bu yıl için bütçe kaydı bulunmamaktadır.		
+Bu yıl için plan satırı bulunmamaktadır.		
+Bugün için görev bulunmamaktadır.		
+Bulgu		
+Bulgu · Parça		
+Bulgu Ekle		
+Bulgu Sınıfı		
+Bulgular		
+Bulguyla Kaydet		
+Bulunamadı		
+Bulundu		
+Bütçe – Gerçekleşme		
+Bütçe {} · Gerçekleşen {} · Faturalanan gelir {}		
+Bütçe Dönemi		
+Bütçe Yılı		
+Bütçeyi Onayla		
+Bütünlük Özeti Uyuşuyor		
+Büyüklük		
+Can		
+Cari Kaydı		
+Cari Türü		
+Cayma Beyanını Kaydet		
+Cayma Beyanının Geldiği Zaman		
+Cayma Formunu Kaydet		
+Cetveli Onaya Gönder		
+Cevap Son Günü		
+Ciddi Veri Uyuşmazlığı		
+Cihaz		
+Cihaz İadesi Beyanı		
+Cihaz Kaydını Uygula		
+Cilt I §9 Performans Göstergeleri		
+Çağrı Özeti		
+Çağrıyı Kaydet		
+Çakışan Rol:		
+Çalışma Belgesi		
+Çalışma İzni Belgesi		
+Çalışma İzni Zorunlu		
+Çalışma kaydı bulunmamaktadır.		
+Çalışma Türü		
+Çalışma ve Giriş İzni		
+Çalışmaya Uygun		
+Çalışmaya Uygun Değil		
+Çalışmayı Durdurma		
+Çekildi		
+Çekilemedi		
+Çekilemedi Nedeni		
+Çekince Bildir		
+Çekince veya Ret Gerekçesi		
+Çelişen alan yoktur.		
+Çelişen Alanları Göster		
+Çelişen Belgeler		
+Çelişki Bildir		
+Çelişkili Tanımları Göster		
+Çerçeve Sözleşme Ek-1 (Sicilden)		
+Çevre		
+Çevrim Süresi		
+Çıkar		
+Çıkar çatışmam yoktur		
+Çıkar Çatışması Bildir		
+Çıkar Çatışması: Taraf No		
+Çıkarma Gerekçesi		
+Çıkış (EUR)		
+Çıkış Durumu		
+Çıkış Maddesini Kaydet		
+Çizelgeyi Onaya Gönder		
+Çizim Adı		
+Çizimi Temizle		
+Çok faktörlü kimlik doğrulama tanımlandı		
+Çözüm Ortağı		
+Çözüm Ortağı Ödemeleri		
+Çözüm Ortakları		
+Dağılım Bildirimi No		
+Dağıtılan Tutar (EUR)		
+Dağıtım Bekleyen Başvurular		
+Dağıtım bekleyen talep bulunmamaktadır.		
+Dağıtım Bekleyen Talepler		
+Dağıtım Listesi		
+Dahili		
+Dahili tanımlı değil.		
+Damga Vergisi Oranı (binde, İnsan Kaynakları Müdürü)		
+Davet Edildi		
+Davet Edilenler (taraf ve kişi)		
+Davet Gönder		
+Davet Yanıtları		
+Dayanak		
+Dayanak Ölçüt		
+Değer		
+Değer (EUR)		
+Değerlendirme		
+Değerlendirme Notu		
+Değerlendirme Sonucu		
+Değerlendirmeyi Başlat		
+Değerlendirmeyi Kaydet		
+Değerler aynı olmadan teklif gönderilemez ve iş emri verilemez.		
+Değişikliği İşle		
+Değişikliği Öner		
+Değişiklik		
+Değişiklik bulunmamaktadır.		
+Değişiklik Geçmişi		
+Değişiklik Gerekçesi		
+Değişiklik Protokolü		
+Değişiklik Türü		
+Değişiklik Yok		
+Değişmez		
+Değiştir		
+Demirbaş		
+Demirbaş ve Cihazlar		
+Deneme Dosyasını Kabul Et		
+Deneme Süresi Değerlendirmeleri		
+Deneme Tarih ve Saati		
+Denetçi		
+Denetçi Ata		
+Denetçiye Ata		
+Denetim Aç		
+Denetim Amacı		
+Denetim Bulguları		
+Denetim Bulgusu		
+Denetim Sonucu		
+Denetim Talebini Kaydet		
+Denetle		
+Denetlenecek Süreçler (virgülle)		
+Deniz Denemesi		
+Deniz Denemesi ve Kaptan		
+Derhal Kapatma Gerekçesi		
+Ders Adı		
+Ders bağı yok		
+Ders Ekle		
+Devam etmeden önce aşağıdaki eğitimleri okuyup her biri için beyanınızı veriniz.		
+Devam Kararı		
+Devam Önerisi		
+Devam Önerisi:		
+Devir Dayanağı (Satış Sözleşmesi, Ruhsat vb.)		
+Devir Notu		
+Devir Tarihi		
+Devralan		
+Devralan Taraf		
+Devraldım		
+Devret		
+Dış bağlantılar kapalı		
+Dış Firma Kuralı		
+Dış Hizmet Erişimi		
+Dış Neden		
+Dış Rapor Sonucu (varsa)		
+Dış Sertifika Kaydı		
+Dış Taraf		
+Dışa Aktar (CSV)		
+Dışarıdan Gelen Değişiklik Talepleri		
+Diğer		
+Diğer Yetkili (Ad, Görev ve Dayanak)		
+Diğer: {}		
+Dikkate Alınmadı		
+Dinle		
+Disiplin		
+Disiplin Kayıtlarım		
+Doğru Değer		
+Doğru Değerin Kaynağı		
+Doğru Fiyat (EUR)		
+Doğrula ve Kapat		
+Doğrulama Açıklaması		
+Doğrulama kodu {}		
+Doğrulama kodu ••{} ile biten telefonunuza gönderilmiştir.		
+Doğrulama Notu		
+Doğrulama Yöntemi		
+Doğrulamanın Dayanağı		
+Doğrulandı		
+Doğrulandı ({}, {})})		
+Doğrulanmadı		
+Doğum Günüm		
+Doğum Tarihi (yıllık izin yaş kuralı için)		
+Dosya		
+Dosya Aç		
+Dosya Ara (Dosya No veya Yat Adı)		
+Dosya Ayrıntısı		
+Dosya Bölgesi		
+Dosya bulunmamaktadır.		
+Dosya Ekibi		
+Dosya geneli (iş emrine bağlı değil)		
+Dosya İşi Değil · Kapat		
+Dosya İşlemleri		
+Dosya Kapatılsın		
+Dosya No, İş Emri No veya Yat Adı		
+Dosya Örneklemi İncelemelerim		
+Dosya Performans Değerlendirmesi		
+Dosya Sorumlumuz sizinle iletişime geçecektir. Durum değişikliklerini bu uygulamadan ve bildirimlerle takip edebilirsiniz.		
+Dosya Sorumlusu		
+Dosya Ticari Özeti		
+Dosya yazışmalarınız, dosyanız açıldığında burada görünecektir.		
+Dosya Yetkilisinin Yetki Sınırı (EUR, Varsa)		
+Dosya yok.		
+Dosya Yükleme		
+Dosya yüklendi.		
+Dosyada bütçe sapması veya tahsilat gecikmesi olduğunda burada uyarı görünür.		
+Dosyada Kayıtlı Değil		
+Dosyada yat sahibi veya yetkili temsilci kaydı bulunmamaktadır.		
+Dosyalara Dağıt		
+Dosyalarınız yükleniyor…		
+Dosyalarınızı açıp sıradaki adımı başlatabilirsiniz.		
+Dosyalı		
+Dosyanız için teklif gönderildiğinde burada onayınıza sunulur.		
+Dosyanıza kontrol noktası planlandığında burada görünür.		
+Dosyaya aktarılmamış e-posta veya telefon ihbarları (Kritik ve Yüksek ilk yanıt süresinde, Normal ve Planlı 24 saatte aktarılır)		
+Dosyaya aktarılmış e-postayı seçiniz		
+Dosyaya atanmadığınız için yazışmayı salt okunur izlersiniz.		
+Dosyaya Bağla		
+Dosyaya İşle		
+Dosyaya Özel Onay Yetkilisi (Ek-3)		
+Dosyayı Aç		
+Dosyayı Birleştir		
+Dosyayla Eşleştir		
+Döndüm		
+Dönem		
+Dönem (YYYY-AA)		
+Dönem Bütçesi		
+Dönem Kartlarını Kaydet		
+Dönem Öner		
+Dönem seçimini değiştirerek kapanmış dosyaların sapmasını görüntüleyiniz.		
+Dönem Türü		
+Dönemde kademe atlaması bulunmamaktadır.		
+Dönemde Kapanan		
+Dönemde kapanan dosya bulunmamaktadır.		
+Dönemde onay kademesi atlandığında burada gerekçesiyle görünür.		
+Dönemi Kapat		
+Dönemi Kaydet		
+Dönüldü		
+Durdur		
+Durdurma Koşulu		
+Durdurma Nedeni (ciddi ve yakın tehlike)		
+Durum Boyutları		
+Durum Dağılımı		
+Durum Değişikliği Gerekçesi		
+Durum Geçmişi		
+Durum Özeti		
+Durum Tablosu		
+Durum:		
+Duyur		
+Duyuru		
+Duyuru bulunmamaktadır.		
+Duyuru Türü		
+Duyuru Yayımla		
+Duyuru yayımlama yetkiniz bulunmamaktadır.		
+Duyurulara Git		
+Duyurularım		
+Düğmeler: Basınca Ne Olur		
+Düzelt		
+Düzelt ve Yeniden Çalıştır		
+Düzeltildi		
+Düzeltme Gerekçesi		
+Düzeltme İste		
+Düzeltme Talebi Gönder		
+Düzeltmenin Tamamlandığı Tarih		
+Düzeltmeyi Kaydet		
+Düzenleyen		
+e-Arşiv		
+e-Fatura		
+E-imzaya Gönder		
+E-posta Değiştir		
+E-postalar		
+Eğilim		
+Eğilim (son 12 ay)		
+Eğitim		
+Eğitim Adı		
+Eğitim Kaydı		
+Eğitim Senaryoları		
+Eğitim ve Gelişim İhtiyacı		
+Eğitimi Kaydet		
+Ek (dosyadaki fotoğraf, video, ses veya belge)		
+Ek (İsteğe Bağlı)		
+Ek Fiyat Teklifi İçin Ana Teklif		
+Ek II Değişiklik Talebi · Onaya Gönder		
+Ek İnceleme Gerektiren Alan		
+Ek İnceleme Gerektiren Alan Var mı?		
+Ek İş Günü		
+Ek Süre (Gün)		
+Ek Teklif Değil		
+Ek yok		
+Ek-1 Keşif Bedeli		
+Ek-1 Operasyonel İş Emri		
+Ek-1 Rev.{} Operasyon Yöneticisi onayına gönderildi.		
+Ek-2 Onay Sınırı (EUR)		
+Ek-2 özel hükmü: sözleşme güvenli elektronik imzalı nüshayla yürürlüğe girer		
+Ek-2 PDF		
+Ek-2 PDF (English)		
+Ek-2 PDF (Türkçe)		
+Ek-2’yi Temsilci Onayına Gönder		
+Ek-3 Onay Yılı		
+Eki İndir		
+Ekibinizde süre aşımı veya eksik kayıt olduğunda burada uyarı görünür.		
+Ekibinizdeki işlerin süresi yaklaşınca burada görünür.		
+Ekibinizden karne itirazı geldiğinde burada karara bağlarsınız.		
+Ekip · Kapasite		
+Ekip · Karne İtirazları		
+Ekip Süre Uyarıları		
+Ekip süre uyarısı bulunmamaktadır.		
+Ekip Uyarıları		
+Ekip uyarısı bulunmamaktadır.		
+Ekip Yükü		
+Ekip-Saat (EUR)		
+Ekip, ekipman, malzeme		
+Ekipman		
+Ekipman (EUR)		
+Ekipman kaydedildi: {}		
+Ekipman Kaydet		
+Ekipman Markası		
+Ekipman Modeli		
+Ekipmana bağlı değil		
+Ekipmanı Kaydet		
+Ekran (içerik yöneticisi görünümü)		
+Eksik Alan Gerekçesi		
+Eksik Belgeleri İste		
+Eksik bilgiyi keşiften veya ruhsattan işleyiniz.		
+Eksik Kalite Belgeleri		
+Eksik Kontrol Kayıtları		
+Eksik Kontrolü İste		
+Eksik:		
+Eksikler		
+Eksikliği Bildir		
+Eksper (EUR)		
+Eksper Notu		
+Eksper Notu {}		
+Eksper Tutarı {}		
+Eksper Tutarlarını Kaydet		
+Eksper veya Klas Katılacak		
+Eksperi Ekle		
+Ekspertiz Raporu		
+Ekspertiz Raporu Yükle		
+Ekspertiz raporunuzu paylaşmak isterseniz yükleyebilirsiniz.		
+El değiştiren kurumsal cihazlar (devralan onaylayınca zimmet devralana geçer)		
+Elle Kontrolleri Kaydet		
+Emniyeti Etkiliyor		
+En çok {} gün · {}		
+En İyi		
+Endeks {}		
+Engelleyen		
+English		
+Enine Konum (cm)		
+Entegrasyon anahtarı üretildiğinde burada listelenir.		
+Entegrasyonlar		
+Entegrasyonlar Çalışıyor		
+Envanter		
+Envantere Göre Eksik (yoksa boş bırakınız)		
+Erişilemeyen Alanlar		
+Erişim Bitişi		
+Erişim İncelemesi		
+Erişim kişisel veri içerir		
+Erişim talebi onaylandığında uygulamanız için burada görünür.		
+Erişim talebiniz bulunmamaktadır.		
+Erişim Verilecek Kullanıcı		
+Erken Denetim		
+Erteleme Gerekçesi		
+Ertelemeyi Kaydet		
+Ertelenen Kalemler		
+Ertelenen Kalemler (her satıra bir kalem)		
+Esas Alınan Son Bilgi Tarihi		
+Esas No		
+Esas Onarıma Devam		
+Eskalasyon (süre dolduktan kaç saat sonra)		
+Eski Rol		
+Eski Rolün İzinlerini de Ekle		
+eslesmeSirasi(x, ara)		
+Eş Zamanlı İş Kapasitesi		
+Eş Zamanlı İş Sayısı		
+Eşdeğer Kontrol		
+Eşdeğerliği Kaydet		
+Eşik		
+Eşleşen kalem bulunmamaktadır.		
+Eşleşme Yok		
+Eşleştir		
+Eşleştirme: {}		
+Etiketle		
+Etiketli işlem bulunmamaktadır.		
+Etki		
+Etkilenen Dosya veya İşlemler		
+Etkilenen Hizmet		
+Etkilenen kayıt bulunmamaktadır.		
+Etkilenen Kullanıcılar		
+Etkilenen Süreç		
+Etkilenen Veri		
+Etkilenmedi		
+Etkin		
+Etkin Değil		
+Etkinleştir		
+Etkiyi Güncelle		
+Evet		
+Evlilik Tarihi (paylaşım rızasıyla)		
+Excel Satırları (Kod, Maliyet, Maliyet Tarihi, Kaynak Norm)		
+Excel'den Toplu Güncelleme		
+Excel'e Aktar		
+Eylem		
+Eylemler		
+Faaliyet		
+Faaliyet (ne yapılırken)		
+Faiz Oranını Kaydet		
+Faiz Türü		
+Fark (EUR)		
+Fark Kararını Kaydet		
+Fark Nedeni		
+Fark Sınıfı		
+Fark yok		
+Fatura		
+Fatura Bilgisi		
+Fatura Bilgisini Kaydet		
+Fatura Kayıtları (virgülle)		
+Fatura No (Muhasebeden)		
+Fatura PDF		
+Faturalanmamış iş {} · Tahsil edilmemiş {} · Firmaya ödenmemiş {}		
+Faturalar İçin Ödeme Listesi Oluştur		
+Faturasız iş bildirimi bulunmamaktadır.		
+Faturayı İade Et		
+Faz		
+Faz Özeti		
+Fazla Çalışma Karşılığı Serbest Zaman		
+Fesih Bildirim Süresi (Gün)		
+Fesih Öner		
+Filo ve Cari Hesap		
+Fire Oranı (%)		
+Firma Ana Kaydı		
+Firma Başvurusu Görüş Talepleri		
+Firma branşı için saha doğrulaması istendiğinde burada görünür.		
+Firma Değerlendirmesi		
+Firma Fiyat Düzeltme		
+Firma Fiyat Teklifi		
+Firma Geçici Askıda · Karar		
+Firma haritası		
+Firma Haritası		
+Firma Hatırlatma		
+Firma İşi Bıraktı		
+Firma Kabulünü Elle Kaydet		
+Firma Karşılaştırması (iş karışımına göre normalize)		
+Firma Kaydında Düzeltme Talebi		
+Firma Kaynaklı		
+Firma onarım yöntem raporu gönderdiğinde onayınız için burada görünür.		
+Firma Ön Keşif Özeti		
+Firma Poliçe Listesi		
+Firma Seçim Gerekçesi		
+Firma Teklif Belgesi {}		
+Firma Teknik Raporu		
+Firma Yönetimi Yöneticisinin önerisi bekleniyor.		
+Firmada Görüşülen Kişi		
+Firmalar		
+Firmanın İşi Bırakma Gerekçesi		
+Firmanın Sistem Erişimi Yok · Islak İmzalı Kabul		
+Firmanın Tahmini Tutarı (EUR)		
+Firmaya Gönder		
+Firmaya İade Et		
+Fiş Tarihi		
+Fiyat (EUR)		
+Fiyat Kartı		
+Fiyat Kartı Ekle		
+Fiyat Teklifi Hazırla		
+Fiyat Teklifi Onayı		
+Fiyat Teklifini Gönder		
+Fiyat Teklifleri		
+Form Adedi		
+Formdaki Bildirim Zamanı		
+Formları Yazdır		
+Formu Aç		
+Fotoğraf Çek		
+Fotoğraf Ekle (en çok 5)		
+Fotoğraf eklenmemiştir.		
+Fotoğraf Yükle		
+Fotoğraf, Video veya PDF		
+Fotoğrafı Kaydet		
+Fotoğrafın Geldiği Kanal		
+FR-HUK-003 Lehtar Muvafakatı		
+FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı		
+Garanti		
+Garanti Bildirim No		
+Garanti bildirimi		
+Garanti Bitiş Tarihi		
+Garanti işi veya müşteri faturası kesilmeden kapanan dosyada teknik kabul (teslim) olduğunda burada görünür.		
+Garanti Kapsamı		
+Garanti Kararını Kaydet		
+Garanti Kaydı		
+Garanti Kayıt No		
+Garanti Kaynağı (garanti tanımlıysa)		
+Garanti Keşfi		
+Garanti Maliyet Kaydı		
+Garanti Süresinde Ekipman Var mı?		
+Garanti tanımlı · {} ay · {}		
+Garanti Tanımlı mı?		
+Garanti ve Şikâyet		
+Garanti Yeniden Doğrulama		
+Garanti yeniden doğrulama: {}.		
+Gecelik sınırı aşan kısım yalnız Ticari İşler Direktörünün istisna onayıyla ödenir.		
+Gecikme Bedeli (EUR)		
+Gecikme Gerekçesi (72 saat aşıldıysa)		
+Geçerlilik Bitişi		
+Geçerlilik Bitişi (Varsa)		
+Geçerlilik Sonu		
+Geçici Çözüm Uygulandı		
+Geçici İşlem		
+Geçici İthalat Bitiş Tarihi		
+Geçici Kalem (Katalog Geliştirme Kuyruğu)		
+Geçici Onarım		
+Geçici Onarım Kaydet		
+Geçici Referans Üret		
+Geçici Vekil (Rol Boşsa)		
+Geçici Yat Kaydı		
+Geçişi Denetle		
+Geçmişi Göster		
+Geçti		
+Geldiği Kanal		
+Gelen Bilgiyle Kaydet		
+Gelen satın alma talebi bulunmamaktadır.		
+Gelen Satın Alma Talepleri		
+Gelen Talep Aç		
+Gelen talep bulunmamaktadır.		
+Geliş Kanalı		
+Gelişim Görüşmesi		
+Geliştirme		
+Genel		
+GENEL (en) Öner		
+GENEL (tr) Öner		
+Genel Duyuru		
+Genel e-posta:		
+Genel Gider Planı		
+Genel Gideri Kaydet		
+Genel Müdür Yardımcısı		
+Genel Notlar		
+Gerçek Durum		
+Gerçek Geri Yükleme Kaydı		
+Gerçek Kayıt		
+Gerçek kişi		
+Gerçek Tutar (EUR)		
+Gerçekleşen		
+Gerçekleşme Tarihi		
+Gerçekleşmezse Sonuç		
+Gerçekleştiği Zaman		
+Gerekçe (Bant Dışıysa)		
+Gerekçe (Düşürmede Zorunlu)		
+Gerekçe Türü		
+Gereken Branş (seçilirse o branşın nöbetçi Teknik Uzmanı çağrılır)		
+Gerekli		
+Gerekli Belge		
+Gerekli Değil		
+Gerekli Eğitimler		
+Gereklilik		
+Gerekmez		
+Geri Al		
+Geri Alma Gerekçesi		
+Geri Çağır		
+Geri çağırma bildirimi için parça veya seri bilgisini girip Tara düğmesine basınız.		
+Geri Çağırma Taraması		
+Geri Çek		
+Geri Çekme		
+Geri Dönülecek Aşama		
+Geri Yükleme Testleri		
+Geri Yüklenen Yedek		
+Getir		
+Giden Yazışmalar		
+Gider Ekle		
+Gider Kalemi		
+Gider Tarihi		
+Girdiler		
+Giriş		
+Giriş Kararı		
+Girişe {} gün kaldı		
+Gizle		
+Gizlilik Yükümlülüğünü Okudum		
+GMY Onayı İste		
+Gönderen		
+Gönderen (adres veya numara)		
+Gönderen Adres		
+Gönderen kişiye iade edilirken: {}		
+Gönderenin Dosyadaki Tarafı		
+Gönderilecek: {}		
+Gönderilecek: Dosya Sorumlusu		
+Gönderilecek: Genel Müdür Yardımcısı		
+Gönderilecek: Kalite Müdürü		
+Gönderilmiş mutabakat raporu bulunmamaktadır.		
+Gönderilmiş teklif bulunmamaktadır.		
+Gönderim Alan Adı		
+Gönderim Durumu		
+Gönderim Kanalı		
+Gönderimleri Göster		
+Görev		
+Görev Değişiminde Devir		
+Görev Rolü		
+Görev Sınıfı		
+Görev Türü Eşikleri		
+Görev ve İş Gerekçesi		
+Görevler ve Periyodik İşler		
+Görevli Firma		
+Görüntülemeler		
+Görüntülü Değerlendirme Zamanı		
+Görüntülü Görüşme		
+Görünüş		
+Görüş		
+Görüş İste		
+Görüşme Notu		
+Görüşme Özeti		
+Görüşme Özeti (Gelen Talep)		
+Görüşme Ses Kayıtları		
+Görüşme Sonucu		
+Görüşme Tarihi		
+Görüşmeye katıl		
+Görüşmeyi Başlat		
+Görüşmeyi Kaydet		
+Görüşü Gönder		
+Görüşü Kaydet		
+Görüşünüz		
+Göster		
+Gösterge		
+Gösterge hedefi değiştirildiğinde geçmişi burada görünür.		
+Göstergeler ve Bütçe		
+Gösterim		
+Gövde		
+Gözden Geçirildi Olarak Kaydet		
+Gözden Geçirme Değerlendirmesi		
+Gözden Geçirme Dönemi (Ay)		
+Gözden Geçirme Paketi		
+Gözden Geçirme Sonucu		
+Gözden Geçirme Soruları		
+Gözden Geçirmeler		
+Gözden Geçirmeyi Kaydet		
+Gözetim Dosyaları		
+Gözetim Notu		
+Gözetim Notunu Kaydet		
+Gözetim uyarısı bulunmamaktadır.		
+Gözetim ve Muhafazadaki Yat Dahil		
+Gözetiminizde dosya bulunmamaktadır.		
+Gözetiminizdeki dosyada süre aşımı olduğunda burada uyarı görünür.		
+Gözetiminize dosya verildiğinde burada listelenir.		
+Gözlem		
+Gümrük Müşaviri		
+Gümrük Müşaviri Talimatı		
+Gümrük ve Geçici Kabul		
+Gün Türü		
+Güncel Kaydı Yükle		
+Güncel Tarih		
+Güncelle		
+Gündem		
+Günlük Fiilî Gider (EUR, tesis tarifesinden)		
+Günlük Fotoğrafı {}		
+Günlük Harcırah		
+Günlük Tutar (EUR)		
+Günlükleme		
+Günü kapatabilmeniz için zorunlu alanları tamamlamanızı rica ederiz.		
+Güvenli Koşul Doğrulaması		
+Güvenli Yanıt Kanalı		
+Güvenlik Alarmları		
+Güvenlik Gereği		
+Güvenlik Olayı		
+Güvenlik, hizmet kesintisi, yat programı, müşteri etkisi veya mali sonuç		
+Güzergâh		
+Güzergâh (Çıkış – Varış)		
+Haber Türü		
+Haberimi Duyur		
+Haberiniz yalnız sizin talebinizle ve yalnız LGM personeline 7 gün süreyle duyurulur.		
+Haciz İhbarını Kaydet		
+Haciz İhbarname No		
+Hakediş		
+Hakediş Gönder		
+Hakedişler		
+Ham Veri (yuvarlanmadan)		
+Hangi dosya?		
+Hareket Tarihi		
+Hareket Tutarı (EUR)		
+Hareket Türü		
+Hareketi Kaydet		
+Hasar Bölgeleri		
+Hasar Bölgesi		
+Hasar Dosya No: {} ·		
+Hasar Dosya No:\s*(\S+)		
+Hasar İhbarı / Görevlendirme		
+Hasar No Kaydet		
+Hasar, arıza veya acil		
+Hasarlı		
+Hassas İşaretle		
+Hassasiyet Nedeni		
+Hat		
+Hatalı Alan		
+Havale Tahsilatı		
+Hayır		
+Hazırlayan (düzeltme için)		
+Hedef		
+Hedef · {}		
+Hedef (değişmeyecekse boş bırakınız)		
+Hedef Bitiş		
+Hedef Kitle		
+Hedef Tarihi Değiştir		
+Hedef ve Eşik Değişiklikleri		
+Hedefi Kaydet		
+Henüz atama yapılmadı.		
+Her ayın {}. günü		
+Hesabı Aç		
+Hesabı Bul		
+Hesap Aç		
+Hesap Açılacak Sigorta Şirketi		
+Hesap Açılmasın		
+Hesap Açılsın		
+Hesap Adı		
+Hesap Sahibi Ad Soyad		
+Hesap Sahibi E-posta		
+Hesap Sahibi Telefon		
+Hesap Türü		
+Hiza Kontrolünü Kaydet		
+Hizmet Hesabı		
+Hizmet Hesapları		
+Hizmet Seviyesi Ölçümü		
+Hizmet Türü		
+Hoş Geldiniz, {}		
+Hukuk Görüşü İste		
+Hukuk Kararı Öner		
+Hukuk Kararı Önerisi		
+Hukuk Kararı Türü		
+Hukuk Onayı Gerekçesi		
+Hukuk ve Uyum Görüşü İste		
+Hukuki Gerekçe		
+Hukuki Görüş Talepleri		
+Hukuki metin		
+Hukuki metin (İngilizcesini CEO onaylar)		
+IBAN Ekle		
+IBAN Teyidi		
+Islak İmzalı Kararı Kaydet		
+Islak İmzalı Teslimi Kaydet		
+Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)		
+İade Al		
+İade Alındı		
+İade edilen kaydınız bulunmamaktadır.		
+İade edilen talep bulunmamaktadır.		
+İade Edilenler		
+İade Et		
+İade Gerekçesi		
+İade Gerekçesi (iade edilecekse)		
+İade Gerekçesi (teknik şart eksikse)		
+İade Gerekçesi:		
+İade Nedeni		
+İade Tutarı (TL)		
+İade veya İmha Edilen Bilgi ve Muhatap		
+İç Bütçe ve Risk Rezervi		
+İç Denetim		
+İç Denetim Örneklemi		
+İç Denetim Planı ve Bulgu Takibi		
+İç Kayıtlar		
+İç kayıttır, dışarıya gönderilmez. A4 çıktı yalnız istenince üretilir.		
+İç Mesaj		
+İç Neden		
+İçerik		
+İçerik Türü		
+İdari Bütçe		
+İdari İşler Müdürüne Gönder		
+İdari Talepler		
+İdari Tedarikçiler		
+İhbar Eden		
+İhbar Edenin Rolü		
+İhbar Ekle		
+İhbar Özeti		
+İhbarı Gönder		
+İhbarı Kaydet		
+İhbarınız {} numarasıyla alındı.		
+İhbarlar		
+İhtarı Üret		
+İkinci Doğrulayan		
+İkinci Kaynak Planı		
+İkinci Teyit: Sigortaya Gönder		
+İkiz Görev · İSG Sorumlusu · Asıl Rolünüz:		
+İlçe Teyit Kaynağı (Vergi Levhası, Ticaret Sicili, Saha Ziyareti vb.)		
+İlerleme		
+İlerleme Fotoğrafını Portala Aç		
+İlerleme Kaydet		
+İlerleme Özetini Gönder		
+İlerlet		
+İleti bulunmamaktadır.		
+İletişim		
+İletişim Bilgisi Geçmişi		
+İletişim Kişileri (Ad, Rol, Telefon)		
+İlgili Belge Bölümü		
+İlgili Belge Bölümü:		
+İlgili Kişi Başvuruları		
+İlgili Kişilere Bildirildi		
+İlgili olmayan satıra "Uygulanmaz" yazınız. Değişiklik yeni sürüm olarak yeniden onaya gider.		
+İlgili Uyum Kuralları		
+İlişkiler Tutarlı		
+İlişkiyi Sonlandır		
+İlk adım: Aramayı kalem adı, kodu veya branşla yeniden deneyiniz.		
+İlk adım: Aylık mutabakat raporu ay sonunda hazırlanınca burada görünür.		
+İlk adım: Aylık mutabakat raporu gönderildiğinde burada görünür.		
+İlk adım: Banka, kasa veya cari hareketlerini Ön Muhasebe'den girdikten sonra ay kapanınca mutabakatı yapınız.		
+İlk adım: Bayram veya planlı bakım duyurusu için şerit metnini talep ediniz.		
+İlk adım: Belgeyi dosyanın Belgeler bölümünden yükleyiniz.		
+İlk adım: Bölge veya tekne bilgisini değiştirerek yeniden arayınız.		
+İlk adım: Bu yat için kapanan dosyalar burada geçmiş olarak görünür.		
+İlk adım: Dışarıdan gelen değişiklik talebini Talebi Kaydet ile kaydediniz.		
+İlk adım: Dosya ekibini atayınız.		
+İlk adım: Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz.		
+İlk adım: Dosya teknik kapanınca bütçe görüntüsü kendiliğinden yazılır.		
+İlk adım: Dosyada Beklemede işareti açıldığında burada izlenir.		
+İlk adım: Dosyada iş emri açıldığında burada görünür.		
+İlk adım: Dosyada teklif hazırlandığında burada görünür.		
+İlk adım: Dosyanız açıldığında paylaştığınız belgeyi buradan gönderebilirsiniz.		
+İlk adım: Dosyanıza belge eklendiğinde burada görünür.		
+İlk adım: Dönemde teklif gönderildiğinde dağılım burada oluşur.		
+İlk adım: Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur.		
+İlk adım: Excel dosyasını yükleyerek toplu güncellemeyi başlatınız.		
+İlk adım: Faturanız işlendiğinde ödeme durumuyla burada görünür.		
+İlk adım: Filonuzdaki yat için dosya açıldığında burada görünür.		
+İlk adım: Firma hakediş gönderdiğinde burada görünür.		
+İlk adım: Fiyat teklifini Satır Ekle ile hazırlamaya başlayınız.		
+İlk adım: Garanti talebi tamamlanan dosyanızın ayrıntısından iletilir.		
+İlk adım: Gelen ramak kala bildirimlerine 120 saat içinde önlem faaliyeti atayınız.		
+İlk adım: Hakediş gönderdiğinizde burada görünür.		
+İlk adım: Hakediş onaylanıp ödeme talimatı verildiğinde burada görünür.		
+İlk adım: Hasar Bildir veya Yeni Talep ile bildirim yaptığınızda yatınız burada görünür.		
+İlk adım: Hatalı entegrasyon kaydı karantinaya alındığında burada uzlaştırılır.		
+İlk adım: İç denetim örneklemi atandığında burada görünür.		
+İlk adım: İlgili kayıt oluştuğunda burada görünür.		
+İlk adım: İnsan Kaynakları bu role personel atadığında burada yüküyle görünür.		
+İlk adım: İş emriniz kapandığında performans karneniz burada oluşur.		
+İlk adım: Kalite planı onaylandığında kontrol noktaları burada görünür.		
+İlk adım: Kapsamda katalogda olmayan kalem kaydedildiğinde burada görünür.		
+İlk adım: Kilometre taşını Ekle ile tanımlayınız.		
+İlk adım: Komşu bölgeleri, mobil veya ulusal ekipleri göstererek aramayı genişletiniz.		
+İlk adım: Kontrolde uygunsuzluk bulunduğunda Uygunsuzluk Aç ile kaydediniz.		
+İlk adım: Kullanıcılar destek talebi gönderdiğinde burada görünür.		
+İlk adım: Kurumsal belgeyi Belge Kaydet ile ekleyiniz.		
+İlk adım: Kurumsal e-posta sağlayıcı hesabı açılınca EPOSTA_ALAN_ADI ve DKIM seçicisini ortam dosyasına giriniz.		
+İlk adım: Kurumsal müşteri talep gönderdiğinde burada görünür.		
+İlk adım: LGM teklif talebi gönderdiğinde burada görünür.		
+İlk adım: LGM tesisinizden izin talep ettiğinde burada görünür.		
+İlk adım: Mükerrer olmadığını teyit ederek açılışa devam ediniz.		
+İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.		
+İlk adım: Ödeme listesi oluşturduğunuzda burada saklanır.		
+İlk adım: Öz denetimi Öz Denetimi Başlat ile başlatınız.		
+İlk adım: Parça teslim alındığında süre burada hesaplanır.		
+İlk adım: Personelinizi bu bölümdeki formla ekleyiniz.		
+İlk adım: Proforma hazırlandığında burada görünür.		
+İlk adım: Resmî veya klas onayı gereken işlemi Etiketle ile işaretleyiniz.		
+İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.		
+İlk adım: Sağlayıcıyı Matrise Ekle ile tanımlayınız.		
+İlk adım: Santral hesabındaki dahili numaraları kişilere tanımlayınız.		
+İlk adım: Sigorta şirketi kullanıcısı hesap açtığında burada görünür.		
+İlk adım: Sigorta şirketinin bildirim e-postası için gönderen alan adı ve alan desenlerini Şablon Kurallarına tanımlayınız.		
+İlk adım: Siparişin sevk tarihi yaklaştığında burada görünür.		
+İlk adım: Sistem kesintisi sırasında telefon veya e-postayla yaptığınız işi gerçekleştiği zamanla işleyiniz.		
+İlk adım: Sistem kesintisi veya olay kaydedildiğinde burada görünür.		
+İlk adım: Sorununuzu Talep Gönder ile iletiniz.		
+İlk adım: Sözleşme taahhüt süresini Süreyi Kaydet ile tanımlayınız.		
+İlk adım: Takip gereken konuyu Konu Aç ile açınız.		
+İlk adım: Tedarikçi faturası işlendiğinde burada görünür.		
+İlk adım: Teklif kararları geldiğinde dağılım burada oluşur.		
+İlk adım: Teklif statüsü değiştiğinde geçiş burada görünür.		
+İlk adım: Teklifiniz kabul edilip sipariş gönderildiğinde burada görünür.		
+İlk adım: Teknik rapor hazırlandığında burada görünür.		
+İlk adım: Teknik rapor onaylandığında burada görünür.		
+İlk adım: Tesis veya şubeyi Bilgileri Düzenle ile ekleyiniz.		
+İlk adım: Tesisinizde planlanan iş olduğunda burada görünür.		
+İlk adım: Tevkifatlı fatura işlendiğinde bu ayın listesinde görünür.		
+İlk adım: Türü seçip zorunlu alanları doldurarak ilk paydaş kaydını açınız.		
+İlk adım: Yasal ayıp veya rücu kaydı açıldığında burada izlenir.		
+İlk adım: Yat sahibini veya yetkili temsilciyi dosyanın Taraflar bölümünden ekleyiniz.		
+İlk adım: Yeni dosya açıldığında ticari atama bekleyen dosya burada görünür.		
+İlk adım: Yeni duyuru yayımlandığında burada görünür.		
+İlk adım: Yurt dışında yerel firma gerektiğinde Talep Aç ile talep açınız.		
+İlk Dönem İzlemesi · Yeni Aktif Firmalar		
+İlk Fotoğraflar		
+İlk kullanım turu		
+İlk Kullanım Turu		
+İlk Tarih		
+İlk Yanıt		
+İlk Yanıt Verildi		
+İmha		
+İmha Edildi		
+İmha Listeleri		
+İmza Tarihi		
+İmzalı belgede cayma süresi içinde işe başlanması onayı var		
+İmzalı Nüsha {}		
+İmzalı Nüshalar		
+İmzayı Doğrula		
+İnceleme		
+İnceleme Notu		
+İnceleme Randevusu Talep Et		
+İnceleme Tarihi		
+İncelemeniz için bekletilen parça bulunmamaktadır.		
+İncelendi		
+İncelendi Olarak Kaydet		
+İncelenen Alanlar		
+İndir		
+İndirim		
+İndirim Gerekçesi		
+İndirim Oranı (%)		
+İndirme		
+İndirme, silme, saklama süresi değişikliği ve geri yükleme Bilgi İşlem Müdürü ve BT ve Firma Yönetimi Direktörü onayından sonra yapılır.		
+İngilizce		
+İngilizce Başlık (Yabancı Kullanıcılar İçin)		
+İngilizce Karşılık		
+İngilizce karşılık onaylanana kadar ekranda Türkçe metin gösterilir. Hukuki işaretli metnin İngilizcesini CEO, diğerlerini Bilgi Teknolojileri ve Firma Yönetimi Direktörü onaylar.		
+İngilizce Metin		
+İngilizce Metin (onaylı çeviri)		
+İngilizce Öneri		
+İptal Et		
+İSG Görüşü İste		
+İSG İhlali		
+İsteğe Bağlı		
+İstenecek Belgeler		
+İstenen Belgeler (virgülle ayırınız)		
+İstenen Son İş Günü		
+İstenen Tarih ve Saat		
+İstifa Bildirimi		
+İstifamı Bildir		
+İstisna		
+İstisna Gerekçesi		
+İstisna Kaydet		
+İstisna Yazısını Kaydet		
+İstisna: {}		
+İş / Test		
+İş Adı		
+İş Amacı		
+İş Emri		
+İş emri açılan dosyada kalite belgesi eksik kalırsa burada görünür.		
+İş emri açılan dosyalarda eksik kalite belgesi bulunmamaktadır.		
+İş emri bulunmamaktadır.		
+İş Emri Oluştur		
+İş emri oluşturuldu. {}		
+İş Hacmi (12 ay):		
+İş Kalemi		
+İş Kapasitesi		
+İş kaydı bulunmamaktadır.		
+İş Kazası Bildirimleri		
+İş Kuralları		
+İş Sonucu		
+İş Tamamlandı		
+İş Türü		
+İş Türü Kuralı		
+İşareti Aç		
+İşçilik Normu (saat)		
+İşe Giriş		
+İşe Giriş Tarihi		
+İşe Giriş ve Hesap Açılışı		
+İşi Durdur		
+İşi Durdur ve Bildir		
+İşi Yeniden Başlat		
+İşin Niteliği		
+İşlem (kod veya ad yazınız)		
+İşlem İzlerini Gör		
+İşlem Kodu		
+İşlem Kodu Öner		
+İşlem önerileri		
+İşlem sürüyor		
+İşlem Tarihi		
+İşlem veya Kod		
+İşlem, Branş veya Kod		
+İşlemden Bul		
+İşleminizi bekleyen kayıt bulunmamaktadır.		
+İşleminizi Bekleyenler		
+İşlev veya Risk Değişikliği Gerekçesi		
+İtiraz		
+İtiraz (5 iş günü)		
+İtiraz Edilen Fatura		
+İtiraz Kalemi		
+İtiraz kararı kaydedildi: {}.		
+İtiraz Kararını Kaydet		
+İtiraz Notu		
+İtiraz Sonucu		
+İtiraz Tutarı (EUR)		
+İtirazı Kabul Et		
+İtirazı Kaydet		
+İtirazı Reddet		
+İyileştirme Önerisi		
+İzin		
+İzin Belgesi		
+İzin Belgesini Kaydet		
+İzin No		
+İzin Talebi		
+İzin talebiniz gönderildi: {} gün.		
+İzin Talep Et		
+İzin Türü		
+İzin Verilen Kullanım		
+İzinler ve Hak Türleri		
+İzinli Geçişler		
+İzinli ve Yasak İşler		
+İzleme Dönemi		
+İzlemeyi Kaydet		
+İzlenebilirlik		
+İzni Geri Al		
+İzni Veren		
+K4 Tek Kaynak Bağımlılığı (Son 24 Ay)		
+Kabul bekleyen sipariş bulunmamaktadır.		
+Kabul Eden Firma		
+Kabul Edilen Kısım (Kısmi Kabulde)		
+Kabul Edilmedi		
+Kabul Ediyorum		
+Kabul Ediyorum, Yola Çıkıyorum		
+Kabul Et		
+Kabul Kararı İtirazları		
+Kabul Ölçütü		
+Kabul Ölçütü (Ölçülebilir)		
+Kabul Ölçütü (Test Sonrası Değişmez)		
+Kabul Saati		
+Kabul Sınıfı		
+Kabulü Kaydet		
+Kaç Ayda Bir		
+Kademe		
+Kademe {}		
+Kademe Atlamaları		
+Kademeyi Atla		
+Kağıt Fiş		
+Kaldı		
+Kaldır		
+Kaldırıldı		
+Kaldırma Gerekçesi		
+Kaldırma Gerekçesi (kalemi kullanımdan kaldırmak için)		
+Kaldırma ve Taşıma		
+Kalem Açıklaması		
+Kalem Ara		
+Kalem Kartı		
+Kalem Kodu		
+Kalem Seç {}		
+Kalem Tutarı (EUR)		
+Kalemi Kaydet		
+Kalemi Kullanımdan Kaldır		
+Kalemler ve Eksper Raporu		
+Kalemleri Göster		
+Kalıcı Askı Gerekçesi		
+Kalıcı Askı Öner		
+Kalıp Derinliği (m)		
+Kalıp Genişliği (m)		
+Kalibrasyon Durumu		
+Kalite Kontrolü Gerekçesi (Uygun Değil ise zorunlu)		
+Kalite Kuralları		
+Kalite Planı		
+Kalite Planını Onaya Gönder		
+Kalite ve İSG Yönetim Gözden Geçirmesi · Yıllık		
+Kalite Verisi Doğrulama		
+Kaliteye Yönlendir		
+Kaliteye Yönlendirme Gerekçesi		
+Kalsın		
+Kanal		
+Kanıt		
+Kanıt Açıklaması		
+Kanıt Belgesi		
+Kanıt İste		
+Kanıt İstenecek Personel (kurumsal e-posta)		
+Kanıt Sayımı Yapıldı		
+Kanıt Talepleri		
+Kanıt Türü		
+Kanıtı Aç		
+Kanıtı Kaydet		
+Kanuni Faiz		
+Kapanış		
+Kapanış Aşamaları		
+Kapanış bekleyen dosya bulunmamaktadır.		
+Kapanış Bekleyenler		
+Kapanış bütçesi bulunmamaktadır.		
+Kapanış Durumunu CEO'ya Raporla		
+Kapanış Hesabı		
+Kapanış Kanıtı		
+Kapanış Kanıtı {}		
+Kapanış Kontrolü		
+Kapanış Özeti (Kök Neden ve Önlem)		
+Kapanma Nedeni		
+Kapanma Nedeni (Kapalı için)		
+Kapasite		
+Kapasite (ton)		
+Kapasite girilmemiştir.		
+Kapasite İstisnası İste		
+Kapasite İstisnası Kararları		
+Kapasite ve Kurallar		
+Kapasiteyi Kaydet		
+Kapatılabilir		
+Kapatma Gerekçesi		
+Kapsam		
+Kapsam Hazırlık Toplantısı (TPL-06)		
+Kapsam Kararı		
+Kapsam ve Metraj Cetveli		
+Kapsama		
+Kapsama Türü		
+Kapsamdan Çıkar		
+Kapsamlı Kök Neden Önerisi (tekrarda veya etkisiz düzeltici faaliyette)		
+Kaptan		
+Kaptan Adı		
+Kaptan Ekle		
+Kaptan Görevlendir		
+Karantinada kayıt bulunmamaktadır.		
+Karar		
+Karar Açıklaması		
+Karar bulunmamaktadır.		
+Karar Dağılımı		
+Karar Ekle		
+Karar Gerekçesi		
+Karar girilmedi.		
+Karar Kontrolleri		
+Karar Önerisi		
+Karar seviyesi: Kalite Müdürü ve Teknik Müdür.		
+Karar Türü		
+Karara bağlanacak karne itirazı bulunmamaktadır.		
+Kararı Ekle		
+Kararı Kaydet		
+Kararı Ver		
+Kararlar		
+Karne:		
+Karnem		
+Karşı Bakiye (EUR)		
+Karşı Taraf		
+Karşı Taraf (Sigorta Şirketi, Broker, Acente)		
+Karşı Taraf (verisi etkilenen firma veya kurum, varsa)		
+Karşı Tarafın Yetkili Kişileri		
+Karşılanan Tutar (EUR)		
+Karşılandı		
+Karşılayan		
+Kart Komisyonu (EUR)		
+Kart Öner		
+Kartela Araması		
+Kartela Kaleminin Kapsadığı İşlemler		
+Kartela Kodu (Varsa)		
+Kartela Kodu: {}		
+Kartela Önerisi		
+Kartı Kaydet		
+Kartı Yazdır		
+Kasa		
+Kataloğa Alma		
+Kataloğa Almama Gerekçesi		
+Kategori		
+Katılacağım		
+Katılım		
+Katılımcı bulunmamaktadır.		
+Katılımcı Ekle		
+Katılımcılar		
+Katılmayacağım		
+Katman		
+Katsayı (0,8–2,0)		
+Kaydet ve Duyur		
+Kaydet ve Onayla		
+Kaydı Aç		
+Kaydı Durdur (İtiraz)		
+Kaydı Gir		
+Kayıt Aç		
+Kayıt Gecikmesinin Gerekçesi		
+Kayıt Kimliği		
+Kayıt Rolü		
+Kayıt Sayıları Tutarlı		
+Kayıt Türü		
+Kayıt Türü veya Durum Ara		
+Kayıt ve Teslim		
+Kayıt yok.		
+Kayıt, gerekçenizle Kademe {} makamına geri döner.		
+Kayıtlar		
+Kayıtlı liste bulunmamaktadır.		
+Kayıtlı Listeler		
+Kayıtlı ölçüm cihazı bulunmamaktadır.		
+Kayıtlı yat yok.		
+Kayıttan sonra teklif, proforma ve ödeme talepleri yat sahibine düzenlenir.		
+Kaynak (Ekip, Firma, Ekipman)		
+Kaynak Norm		
+Kaynaklar		
+KDV İade Dökümünü İndir		
+KDV tevkifatlı		
+KDV Tevkifatlı Faturalar		
+KDV Uygulaması		
+KDV ve Tevkifat Özeti		
+KDV ve Vergi Profili		
+Kendi hesabınıza yetki tanımlayamazsınız.		
+Kendi Karnem		
+Kendi rollerim		
+Kesin Teslim		
+Kesin Teslim Tarihi		
+Kesinti		
+Kesinti (gündelik)		
+Kesinti ve Olay Kayıtları		
+Kesinti ve Platform Dışı İşlem		
+Kesintiyi Kapat		
+Keşfi Tamamla		
+Keşfin Amacı ve Kapsamı		
+Keşif		
+Keşif Bedeli (EUR)		
+Keşif Bedeli Proforması		
+Keşif Bedeli ve Ayrı Kalemler		
+Keşif Bedelini Kaydet		
+Keşif fotoğrafı		
+Keşif Görevi Aç		
+Keşif Teklifini Gönder		
+Keşif Ücreti Talebi		
+Keşifte İzinli İşlemler		
+Keşifte Yapılan İşlemler (yalnız izinli olanlar)		
+Kıdem {} (damga {})		
+Kıdem Tavanı (TL, İnsan Kaynakları Müdürü)		
+Kılavuzu Aç		
+Kır-cam erişimi açıldığında burada görünür.		
+Kırılımlar (net süre)		
+Kırmızı: firma yok · Sarı: tek firma · Yeşil: iki ve üzeri firma		
+Kısa Form (Basit İş)		
+Kısa Teknik Tanım		
+Kısıt / İstisna (Alt veya Tali Branş)		
+Kısmen		
+Kısmen Yeterli		
+Kışlama Yeri		
+Kışlık Hazırlık		
+Kışlık Hazırlık Sorumlusu Seçimi		
+Kilometre Taşı		
+Kilometre Taşları		
+Kim Olduğu		
+Kime		
+Kimliği nasıl doğruladınız?		
+Kimlik Doğrulandı		
+Kimlik karesi: yat adı, sicil veya HIN okunaklı çekilir.		
+Kimlik Teyidi		
+Kişi		
+Kişi Türü		
+Kişisel Veri Etkilendi (veri ihlali kaydı açılır)		
+Kişisel veriye dokunuyor		
+Kişisel Veriye Dokunuyor		
+Klas Kuruluşu		
+Klas Onayı		
+Kod		
+Kod ••{} ile biten telefonunuza gönderilmiştir.		
+Kod veya Ad Ara		
+Kod veya İşlem Ara		
+Komşu Bölgeleri Göster		
+Kontrol bekleyen kaydınız bulunmamaktadır.		
+Kontrol Bekleyenler		
+Kontrol Düzeni		
+Kontrol Edildi, Onayla		
+Kontrol Ettim		
+Kontrol kurallarına uymayan kayıt olduğunda burada uyarı görünür.		
+Kontrol Listeleri		
+Kontrol Listesi		
+Kontrol Listesi Aç		
+Kontrol Listesini Onayla		
+Kontrol Noktaları		
+Kontrol Noktalarım		
+Kontrol noktası bulunmamaktadır.		
+Kontrol Noktası Ekle		
+Kontrol noktası veya toplantı planlandığında burada görünür.		
+Kontrol Özelliği		
+Kontrol Uyarıları		
+Kontrol uyarısı bulunmamaktadır.		
+Kontrolde veya son 30 günde onaylanmış raporunuz bulunmamaktadır.		
+Kontrole Gönder		
+Kontrole gönderdiğiniz rapor burada sonuçlanana kadar izlenir.		
+Kontrole gönderildi: {}		
+Kontrolünüze kayıt gönderildiğinde burada görünür.		
+Konu		
+Konu Aç		
+Konu Türü		
+Konum (enlem,boylam)		
+Konum kayda eklenecek.		
+Konum Referansı		
+Konum Türü		
+Konum:		
+Konum: {}		
+Konumumu Ekle		
+Konumumu Kaydet		
+Koordinatör Onay Kodu		
+Koordinatör Onayı		
+Koordinatör Teknik Uzman		
+Koşul		
+Koşul Bitişi		
+Koşul Ekle		
+Koşul Kanıtı {}		
+Koşul Son Tarihi		
+Koşullu		
+Koşullu Başlanabilir		
+Koşullu Kabul		
+Koşullu Kabul Süresi		
+Koşullu Kabul Ver		
+Koşullu Onay		
+Koşullu Onay Kaydet		
+Koşullu Onaylı		
+Koşulu Kapat		
+Kök Neden		
+Kök Neden Analizi		
+Kök Nedeni Kaydet		
+Kritik		
+Kritik bildirimler bu kurallardan etkilenmez.		
+Kritik Bulgular		
+Kritik dosya: acil tedbir değerlendirmesi sahaya ulaşma süresi içinde yapılır.		
+Kritik görevde (yerine geçecek kişide eşdeğer yeterlilik aranır)		
+Kritik İş Akışları (son 24 saat)		
+Kritik iş akışları çalıştıkça son 24 saatin ölçümleri burada görünür.		
+Kritik Olay (Davet SMS ile de Gider)		
+Kritik Sınıf		
+Kritik Uygunsuzluk · Kontrol Noktası Açık Kalır		
+Kullanıcı		
+Kullanıcı Grupları		
+Kullanıcı Hesabı Kapatma Talebi		
+Kullanıcının E-postası veya Cep Telefonu		
+Kullanılabilirlik		
+Kullanılan Kaynak:		
+Kullanım		
+Kullanımı Durdur ve Karantinaya Al		
+Kur Tarihi		
+Kural Bağları		
+Kural Değişikliği		
+Kuralı Kaydet		
+Kuralları Göster		
+Kurtarma Ek-1 İş Emri		
+Kurtarma Sağlayıcı Ödemesi		
+Kurtarma Süresi (dakika)		
+Kurtarma talebi açtığınızda burada izlenir.		
+Kurtarma, Çekme ve Dalgıçlık		
+Kurula Bildirildi		
+Kurula Bildirilecek		
+Kurum		
+Kurum Yetkilisi		
+Kurumsal Belgeler		
+Kurumsal E-posta		
+Kurumsal E-postayla Teslim Onayı (sigorta, Ek-2)		
+Kurumsal Ek-2		
+Kurumsal İtibar Riski		
+Kurumsal Kanal (KEP, e-posta, adres)		
+Kurumsal Müşteri		
+Kurumsal Müşteri Tanımı		
+Kurumsal Onay {}		
+Kurumsal Telefon		
+Kurumsal Temsilci		
+Kurumu		
+Kurumu Tanımla		
+Kuyruk		
+Kuyrukta kalem bulunmamaktadır.		
+KVKK Veri İşleyen Sözleşmesi İmzalandı		
+LGM Dosya No		
+LGM Düzeltmesi		
+Liman ve Marina İzni		
+Limit (EUR, KDV hariç)		
+Limit Aşım Gerekçesi		
+LİMİT GLOBAL MARINE — {}		
+Liste Kaydet		
+Listede Yok (Diğer)		
+Listeden Çıkar		
+Listeye Al		
+Listeye Ekle		
+Listeyi Kaydet		
+Lot		
+m-durum m-{}		
+M{} {}H{}M{} {}V{}		
+Madde Sorumlusu		
+Mahsup İtirazları		
+Mahsup Öner		
+Mahsup Türü		
+Mahsup ve Malzeme Avansı		
+Makam		
+Mali erken uyarı bulunmamaktadır.		
+Mali Erken Uyarılar		
+Mali Hareketler		
+Mali Kapanış Bekleyen Dosyalar		
+Mali Limit (EUR)		
+Mali Parametreler		
+Malik Adı / Unvanı		
+Malik Ekle		
+Maliklere Yetkili Malik Seçimini Gönder		
+Maliyet (EUR)		
+Maliyet Kalemi		
+Maliyet Tarihi		
+Maliyet ve Süre Sapması		
+Maliyeti Kaydet		
+Malzeme		
+Malzeme Avansı İste		
+Malzeme Ekle		
+Malzeme İhtiyacı		
+Malzeme Veri Föyleri (her malzeme için)		
+Marka		
+Marka/Model Bazında Hasar		
+Maskeleme geri döndürülemez		
+Maskeli Kopya		
+Masraf Açıklaması (Tesis Bedeli)		
+Masraf Ekle		
+Masraf Fişi		
+Masraf Gönder		
+Masraf Türü		
+Master planı Düzenle ile değiştirdiğinizde geçmiş burada görünür.		
+Matrise Ekle		
+MDM Kimliğini Kaydet		
+Memnuniyet Görüşmeleri		
+Menfaat Bildirimleri		
+Menfaat Talebi Bildirimi		
+MERSİS No		
+Mesaj		
+Mesaj bulunmamaktadır.		
+Mesleki Sorumluluk Poliçesi		
+Metin		
+Metin Öner		
+Mevcut Durum		
+Mevcut Yer		
+Mevzuat Dayanağı		
+Mobil Cihaz		
+Mobil Ekipleri Göster		
+Model		
+Modeli Ara		
+Modül		
+Modül sahibini Sahipliği Kaydet ile tanımlayınız.		
+Modül sahipliği tanımlanmamıştır.		
+Modüller		
+Modüller ayrı menü girişi değil, aşağıdaki sayfaların içindeki bölümlerdir. Dosyaya bağlı modüller dosya açıldığında dosya ekranında yer alır.		
+Motor Adedi		
+Motor Gücü (HP, Adet Başına)		
+Motor Marka / Model		
+Muadil Liste Gözden Geçirmesi (Mart / Eylül)		
+Muadil Parça Eşdeğerliği		
+Muadil Parça No		
+Muadil parça: {}		
+Muafiyet		
+Muayene Tarihi		
+Muhasebeye Gönder		
+Muhasebeye iletilen proforma bulunmamaktadır.		
+Muhataba Göre		
+Muhatap		
+Muhatap Özeti		
+Mutabakatı Kaydet		
+Muvafakat Belgesi		
+Muvafakat Yazısı Örneği (EN)		
+Muvafakat Yazısı Örneği (TR)		
+Muvafakati Kaydet		
+Müdahale Gerekenler		
+Müdahale gerektiren konu bulunmamaktadır.		
+Müdahale Kapsamı		
+Müdürlük Göstergeleri		
+Müdürlük Göstergeleri (Son 90 Gün)		
+Müdürünüz sizi vekil tanımladığında atama işlemleri bu sayfada açılır.		
+Mükerrer Değil		
+Mükerrer Dosyayı Birleştir		
+Mükerrer Hesap		
+Mükerrer Kayıt Birleştirme		
+Mükerrer Personel Hesabı Birleştirme		
+Mükerrerlik İnceleme Sonucu		
+Mürettebat		
+Müsait Değilim		
+Müsaitliği Kaydet		
+Müşteri Ana Kaydı		
+Müşteri İlerleme Özeti		
+Müşteri Talimatı		
+Müşteri Türü		
+Ne Değişti		
+Ne Değişti:		
+Ne Oldu		
+Ne Yapıldı		
+Neden		
+Neden Araştırması (Bulunan Neden)		
+Neden Bekliyor:		
+Neden Türü		
+Neden?		
+Neden? Metinleri		
+Nihai Kabul		
+Nihai Kapanış Özeti: {}		
+No		
+Nokta		
+Nokta Türü		
+Not (isteğe bağlı)		
+Not (İsteğe Bağlı)		
+Notlar		
+Nöbet		
+Nöbet Çağrıları		
+Nöbet Çizelgesi		
+Nöbet Çizelgesi · Teknik Taraf		
+Nöbet çizelgesi onaylandığında bu dönemin takvimi burada görünür.		
+Nöbet Devir Kaydı		
+Nöbet Devri		
+Nöbet Takvimi		
+Nöbetçiler		
+Nöbeti Devret		
+Nöbette Fiilî Çalışma (dakika)		
+Numara		
+Numara Bloğu Al		
+Numarayı Doğrula		
+Nüshayı Bağla		
+Ofis Sözleşmeleri		
+Oksijen (%)		
+Okudum		
+Okudum, anladım.		
+Okudum, Katıldım		
+Okudum, Onaylıyorum		
+Okunma		
+Okunması Zorunlu		
+Olağanüstü Dönem Bölgesi		
+Olağanüstü Olay		
+Olası mükerrer dosya bulunamadı.		
+Olay		
+Olay Açıklaması		
+Olay Bazlı Erişimler		
+Olay Bilgisini Gönder		
+Olay kaydı açıldı: {}		
+Olay Kaydına Bağla		
+Olay Komutası		
+Olay Tarihi		
+Olay Türü		
+Olayı Bildir		
+Olayı Devral		
+Olayı Kapat		
+Olayı Kaydet		
+Olumlu		
+Olumsuz Öneri		
+Onarım Alanı Teslimi ve İşe Başlama (FR-ONR-002)		
+Onarım Yöntem Raporu		
+Onarım Yöntem Raporu Onayı		
+Onarım Zarfı Genişledi		
+Onarım Zarfı Sapması		
+Onay		
+Onay Adresi		
+Onay Belgesi {}		
+Onay İste		
+Onay Kanalı		
+Onay Kodu:		
+Onay Limitleri		
+Onay makamınıza bir kayıt geldiğinde burada görünür ve size bildirim gider.		
+Onay Süresi (dakika)		
+Onay Süresi ve Üst Kademeye Geçiş		
+Onay Tarihi		
+Onay Türü		
+Onay Yetkilisini Kaydet		
+Onay Yetkisi		
+Onaya gönderdiğiniz işlemler sonuçlanana kadar burada izlenir.		
+Onaya gönderilmiş işleminiz bulunmamaktadır.		
+Onaya Gönderilmiş İşlemlerim		
+Onayı Kaydet		
+Onayın Geldiği E-posta Adresi		
+Onayın Geliş Zamanı		
+Onayınızı bekleyen kayıt bulunmamaktadır.		
+Onayınızı bekleyen onarım yöntem raporu bulunmamaktadır.		
+Onayla ve Aktif Yap		
+Onayla ve Kapat		
+Onaylanan idari talep dağıtıma hazır olduğunda burada görünür.		
+Onaylandı		
+Onaylanınca kullanıcının doğrulama uygulaması sıfırlanır ve açık oturumları kapanır.		
+Onaylayabileceklerimin Tümünü Seç		
+Onaylayacak Kişi		
+Onaylayan		
+Onaylayan Yetkili		
+Onaylayan Yetkili (Ek-2 / Ek-3)		
+Onaylı		
+Onaylı İngilizce		
+Onaylı İstisna		
+Onaylı iş emri henüz yoktur.		
+Onaylı kalite planı olmadan onarım işi başlatılamaz.		
+Onaylı Metinlerden Şablon Önerisi		
+Onaylı ödeme talimatı bulunmamaktadır.		
+Onaylı rapor bulunmamaktadır.		
+Onaylı Teklif		
+Onaysız Ek İş		
+Onaysız Teslimi Kaydet		
+oncelik o-{}		
+Operasyon		
+Operasyon Aç		
+Operasyon haritası		
+Operasyon Haritası		
+Operasyon Müdür Yardımcısına Gönder		
+Operasyon Sonuç Tutanağı		
+Operasyona Aktar		
+Operasyonu Başlat		
+Oran		
+Oran Dayanağı		
+Oran Değişikliği		
+Oran Yürürlüğü		
+Oranı Kaydet		
+Orijinal Parça No		
+ornek@firma.com / 05xx xxx xx xx		
+Ortalama Süre (Gün)		
+Ortam		
+Oryantasyon		
+OSGB Yazışmaları		
+OSGB'den Gelen		
+OSGB'ye İletilen		
+Otomatik yedek alındığında burada kaydı görünür.		
+Otomatik yenileme hükmü var		
+ozet kart-sol{}		
+Ödeme Açıklaması		
+Ödeme Bağlantısı Oluştur		
+Ödeme Listesi Oluştur		
+Ödeme Son Tarihi		
+Ödeme Taahhütleri		
+Ödeme Takvimi		
+Ödeme Talimatı		
+Ödeme Tarihi		
+Ödeme Türü		
+Ödeme Vadesi		
+Ödeme ve Fatura		
+Ödeme ve Onay Yetkisi: Yok		
+Ödemeyi Üstlenen		
+Ödendi		
+Ödendi Olarak Kaydet		
+Ölçek		
+Ölçek Referansı		
+Ölçülemedi (Tahmini Miktar)		
+Ölçüm bulunmamaktadır.		
+Ölçüm cihazını kalibrasyon belgesiyle kaydettiğinizde burada izlenir.		
+Ölçüm kaydedildi: {}{}		
+Ölçümü Kaydet		
+Ölçüt Karşılandı Gerekçesi		
+Ölçütlere göre önerilen seviye:		
+Ön Değerlendirme Sonucu		
+Ön İnceleme		
+Ön İncelemeye Gönder		
+Ön İzle		
+Ön İzleme		
+Ön Kaydı Kaydet		
+Ön Keşfi Yapan Firma		
+Ön Muhasebe		
+Ön Muhasebe Raporları		
+Önce Bitmesi Gereken İş Emri		
+Önce Tamamlanmalı:		
+Önceki		
+Önceki Kanıtları Göster		
+Önceki Karar:		
+Önceliği Değiştir		
+Önceliği Kaydet		
+Öncelik		
+Öncelik Değişiklik Gerekçesi		
+Öncelik Soruları		
+Öncelik Teyidi		
+Öncelik Yükseltme Gerekçesi		
+Öncesi Kanıtı		
+Önem		
+Öneri		
+Öneri Gerekçesi		
+Öneri Metni		
+Öneri: {}		
+Önerilen Durum		
+Önerilen Firma (varsa)		
+Önerilen İşlemler		
+Önerilen İşlemler İçin Resmî / Klas Onayı Gerekir mi?		
+Önerilen seviye		
+Önerilen Tesisler		
+Öneriyi Karara Bağla		
+Öneriyi Kaydet		
+Öneriyi Risk Derecesi Yap		
+Önlem Faaliyeti		
+Önlemi Ata		
+Önümüzdeki 7 gün için takvim kaydınız bulunmamaktadır.		
+Önümüzdeki 7 günde kontrol noktası veya toplantı bulunmamaktadır.		
+Önümüzdeki 7 günde özel gün bulunmamaktadır.		
+ör. 1:20 veya Ölçeksiz		
+Ör. Dosya Sorumlusu		
+ör. TAHRIK-01.03.02-01		
+Ör. Telefon kayboldu		
+Örnek İş Akışı Başarılı		
+Örneklem bulunmamaktadır.		
+Öz Denetim Başlat		
+Öz denetim çalışması bulunmamaktadır.		
+Öz Denetimi Başlat		
+Özel		
+Özel Araç Kullanımı Ön Onayı		
+Özel gün kaydı eklendiğinde yaklaşan günler burada görünür.		
+Özel Gün Kutlaması		
+Özel Günler		
+Özet		
+Özet Firma Yönetimi Müdürü Kontrolünde		
+Özeti Kaydet ve Gönder		
+Özeti Yeniden Onaya Gönder		
+Özgün İleti (Değiştirmeden)		
+Panel Başvuruları		
+Panel Başvurusu Aç		
+Panele Alındı		
+Para Birimi		
+Parametreleri Kaydet		
+Parça Adı		
+Parça Bedeli (EUR)		
+Parça Ekle		
+Parça İncelemesi		
+Parça İncelemesi Randevuları		
+Parolanız en az 12 karakterden oluşmalıdır. Güvenliğiniz için, sızdırıldığı bilinen parolalar sistem tarafından kabul edilmemektedir.		
+Pasaport Bitişi		
+Pasif		
+Pay Oranı (%)		
+Paydaş kaydı bulunmamaktadır.		
+Paydaş Kaydını Kaydet		
+Paydaş Türü		
+Paylaş		
+Paylaşılan Belge		
+Paylaşılanı Dosyaya Gönder		
+Paylaşım Bağlantısı		
+Paylaşımı Bildir		
+Paylaşmak İstediğiniz Not		
+Periyodik İş		
+Periyodik İş Takvimim		
+Periyodik İş Tanımla		
+Periyodik İşler		
+Periyot		
+Personel		
+Personel ayrıldığında erişim kapatma kontrolü burada görünür.		
+Personel idari talep gönderdiğinde burada görünür.		
+Personel izin talebi gönderdiğinde bakiye kontrolünüz için burada görünür.		
+Personel Kartı		
+Personel Kimliği		
+Personel masraf fişi gönderdiğinde belge kontrolünüz için burada görünür.		
+Personel Rolü		
+Personel sertifikasının süresi 60 gün içinde dolacaksa burada görünür.		
+Plan Özeti		
+Plan Yılı		
+Plana Ekle		
+Planı Onaya Gönder (CEO)		
+Planı Onayla		
+Planla		
+Planlanan Ay		
+Planlanan Başlangıç		
+Planlanan Konumum · 7 Gün		
+Planlanan Zaman		
+Planlı Alt Dosya Aç		
+Planlı alt dosya talebi açıldı: {}		
+Planlı işiniz bulunmamaktadır.		
+Planlı İşler		
+Platform		
+Platform Kaydını Esas Al		
+Poliçe Bitişi		
+Poliçe Limiti (EUR)		
+Portal giriş ve kullanım soruları:		
+Portal Kayıt Referansı		
+Portal Rehberi		
+Portala Aç		
+POS Tahsilatı		
+POS Tutarı (EUR)		
+Problem Aç		
+Problem Kaynağı		
+Problem ve Denetim Bulguları		
+Profili Kaydet		
+Proforma		
+Proforma Hazırla		
+Proforma ve Faturalar		
+Proformalar		
+Proformayı muhasebeye ilettiğinizde fatura bilgisi girişi için burada görünür.		
+Program Yılı		
+Promise		
+Promise.all([istek		
+Proses Kayıtları		
+Proses Türü		
+Proses Türü (Sınır)		
+Protokol Aç		
+Protokol Onay Kanalı		
+Puan:		
+Puan: {}		
+Puantaj		
+Puantaj Kaydet		
+Puantaj Özeti		
+Randevu Tarihi ve Saati		
+Randevuyu Kaydet		
+Rapor bulunmamaktadır.		
+Rapor kaydedildi: Rev.{}		
+Rapor Özeti		
+Rapor Özeti İste		
+Rapor Taslağı İste		
+Rapor Türü		
+Rapora eklenecek fotoğraflar (en çok 6)		
+Rapora Taslak Olarak Bağla		
+Raporlar		
+Raporlar · Aylık Mutabakat		
+Raporlarım		
+Raporu Gönder		
+Raporu Kaydet		
+Raporu Kontrole Gönder		
+Raporu Onayla ve Gönder		
+Reddedildi		
+Reddedilen {} · Süresi dolan {}		
+Reddedilen Talebi Direktöre Taşı		
+Referans Hat		
+Referans Hat · Boyuna		
+Referanslar: {}).referanslar.join(', ')}		
+Resmî / Klas Onayı Etiketi		
+Resmî / Klas Onayı Gerekebilir		
+Resmî Gazete Taraması		
+Resmî Talimat (Sahil Güvenlik, Liman)		
+Resmî Tatil ve Arife Takvimi		
+Rev.{} alanlarıyla		
+Revize Edilecek Ders		
+Revizyon Aç		
+Revizyon Açıklaması		
+Revizyon Gerekçesi		
+Revizyon Nedeni		
+Revizyonu Yayımla		
+Rıza ve Ticari İleti Kayıtları		
+Rıza Veriyorum		
+Rızamı Geri Alıyorum		
+Risk		
+Risk Derecesi		
+Risk Kabulü Gerekçesi		
+Risk Kabulü İste		
+Risk Kabulü Sahibi		
+Risk Kontrol Altına Alındı		
+Risk Rezervi Talebi Aç		
+Risk Seviyesi		
+Risk Taraması		
+Riskin Son Durumu		
+Riskin Son Durumu:		
+Riskli Ayrılış: Hesabı Derhal Kapat		
+Rol Kılavuzu ve Hızlı Başvuru Kartı		
+Rol Müfredatı		
+Rol Tanımı		
+Role izin, yetki matrisi talebi onaylandığında eklenir.		
+Role verilmiş izin bulunmamaktadır.		
+Rollerdeki İzin Sınırları		
+Rolünüz için onaylı ekran kartı bulunmamaktadır.		
+Rolünüze periyodik iş tanımlandığında burada tarihleriyle görünür.		
+Rolünüze tanımlı periyodik iş bulunmamaktadır.		
+RP-TIC-002 PDF		
+RP-TIC-002 Word		
+Ruhsat / plaka		
+s.oncelikler.indexOf(o)		
+s.tamamlanma ?		
+Sabit Hukuki Metinler		
+Sağlayıcı		
+Sağlayıcı Acil Sonuç Kaydı		
+Sağlayıcı Fatura No		
+Sağlayıcı Faturasını Kaydet		
+Sağlayıcı ve Sözleşme Matrisi		
+Sağlık Gözetimi		
+Saha		
+Saha Doğrulama		
+Saha Doğrulaması İste		
+Saha Fotoğrafı {}		
+Saha Sorumlusu Ataması		
+Saha Sorumlusu Talebi		
+Sahada aktif iş başladığında burada İşi Durdur seçeneği açılır.		
+Sahada aktif iş bulunmamaktadır.		
+Sahibi		
+Sahibi Rol		
+Sahip Devrini Kaydet		
+Sahip Rol		
+Sahip ve Amacı Doğrula		
+Sahipliği Kaydet		
+Sahiplik ve Devir		
+Saklama Grubu Karar Bekliyor:		
+Sapma Gerekçesi		
+Sarf Stok ve Sayım		
+Satır Ekle		
+Satır Türü		
+satir(x, t(x.hedef ?? x.teslim_tarihi))) :		
+satir(x, t(x.tamamlanma ?? x.teslim_zamani))) :		
+Savunma Son Günü		
+Savunma Son Tarihi		
+Savunmayı Gönder		
+Sayaçlar		
+Sayfa başlıklarının yanındaki ? simgesiyle her sayfanın kısa açıklamasını açabilirsiniz.		
+Sayfalar		
+Sayım Sonucu		
+Sayımı Kaydet		
+Seansı Kaydet		
+secenek orta{}		
+Seçilen Kalemleri Onayla		
+Seçilenler İçin Yeniden Değerlendirme İste		
+Seçilenlerle Kısmi Onay Kaydet		
+Seçilenlerle Sınırlı Yetki Kaydet		
+Seçili Şirkete Bağla		
+Seçili tesisin bilgileri düzenleniyor.		
+Seçim		
+Seçimi Kaydet		
+Senaryo		
+Senaryo Ekle		
+Senaryo Konusu		
+Senaryo Öner		
+Senaryolara Dön		
+Senaryoyu Sıfırla		
+Serbest Bırak		
+Seri No		
+Sertifika		
+Sertifika Adı		
+Sertifika Takibi (Dolmuş veya 60 Gün İçinde Dolacak)		
+Sessiz Saat Başlangıcı (SS:DD)		
+Sessiz Saat Bitişi (SS:DD)		
+setM((await istek		
+setM((e as CustomEvent		
+setSayfa((e as CustomEvent		
+setT((e as CustomEvent		
+setTs(x.teslimOnayi)), istek		
+Seviyeyi Kaydet		
+Seyahat Mesafesi (km, Seyahat Değilse Boş)		
+Seyir İzin Belgesi (Transit Log)		
+SGK Bildirimi Yapıldı		
+Sıfat Rolleri		
+Sıfırla		
+Sınıf		
+Sınıflandırma Öner		
+Sınır (İsteğe Bağlı)		
+Sınır Aşımı İstisna Gerekçesi (İsteğe Bağlı)		
+Sınırları Kaydet		
+Sır Yenilendi, Kapat		
+Sicil Bilgisini Kaydet		
+Sicil Limanı		
+Sicil No		
+Sicil Sorumlusu		
+Sicil Sorumlusuna Ata		
+Sigorta E-postası		
+Sigorta Ek-2 Listesi		
+Sigorta Eksperi		
+Sigorta Hasar Dosya No		
+Sigorta Mutabakat Raporları		
+Sigorta Onay Tarihi		
+Sigorta Ödeme Tutarı		
+Sigorta Ödemeyi Yat Sahibine Yapacak		
+Sigorta Ödemez		
+Sigorta Öder		
+Sigorta Portalı		
+Sigorta Portalı Hesapları		
+Sigorta Şirketi Denetim Talepleri		
+Sigorta Şirketi Onayı		
+Sigorta şirketi sizi bir dosyaya görevlendirdiğinde davet burada görünür.		
+Sigorta Şirketinin Bildirimi (Tarih / Sayı veya E-posta)		
+Sigorta Tahsilatı ve Mutabakat		
+Sigorta Toplu Ödemesi		
+Sigorta ve Panel		
+sigorta.com.tr		
+Sigortacı Aylık Performans Raporları		
+Sigortacı Bazında Kârlılık (Son 12 Ay)		
+Sigortadan İstenecek Eksik Bilgi veya Belge (sigorta görevlendirmesinde)		
+Sigortalı Dosyada Yat Sahibi İtirazı		
+Sigortanın Bildirdiği Ödeme Tutarı (KDV Hariç)		
+Sigortaya Bildirildi		
+Sigortaya Gönderim Teyidi		
+Silsilenizde bekleyen kayıt bulunmamaktadır.		
+Silsilenizde Bekleyenler		
+Silsilenizdeki ara kademelerde bekleyen onaylar burada görünür.		
+Sipariş		
+Sipariş açtığınızda teslim alınana kadar burada izlenir.		
+Sipariş Dili		
+Siparişi Onaya Gönder		
+Siparişlerim		
+Siparişte gecikme veya eksik belge olduğunda burada uyarı görünür.		
+Sistem		
+Sistem açılınca sırayla gönderilir		
+Sistem Dışı Erişim		
+Sistem durdurdu:		
+Sistem Erişimi Yok · Islak İmza		
+Sistem İzleme		
+Sistem kesintisinde alternatif formla alındı		
+Sisteme Dönmeyen Yatlar		
+Sisteme Erişememe Nedeni		
+Sisteme Gir		
+Sistemin Önerdiği Öncelik:		
+Size atanan işin süresi yaklaşınca burada sayaçla görünür.		
+Size atanmış yeni malzeme talebi bulunmamaktadır.		
+Size bağlanan dosyalar burada listelenir.		
+Size iş atandığında burada görünür.		
+Size iş emri, çağrı veya hakediş işi düştüğünde burada görünür.		
+Size malzeme talebi atandığında burada görünür.		
+Size planlı iş atandığında burada tarihiyle görünür.		
+Size teklif veya onay işi düştüğünde burada görünür.		
+Sohbet Dökümü (.txt)		
+Son 100 kayıt. Bu görüntüleme de kayda geçmiştir.		
+Son 12 ayda bu süreçte görev almadım		
+Son 12 ayda tahsil edilen sigortalı dosya oluştuğunda kârlılık burada hesaplanır.		
+Son 180 günde teslim tarihi gelen sipariş bulunmamaktadır.		
+Son 24 ayda tek tedarikçiden alınan K4 parça olduğunda burada gözden geçirmeniz istenir.		
+Son 72 saatte tamamlanan işiniz bulunmamaktadır.		
+Son 72 Saatte Tamamlananlar		
+Son 90 günde ayrılan personel bulunmamaktadır.		
+Son Alanı Geri Al		
+Son Geçerlilik		
+Son İş Günü		
+Son kapanışından 12 ay geçip yeni dosyası açılmayan yat olduğunda burada görünür.		
+Son Kullanma Tarihi (raf ömrü varsa)		
+Son Onay Makamı (tutara göre):		
+Son Ödeme Tarihi		
+Son: {}		
+Son: {})}		
+Sonlandır		
+Sonlandırma		
+Sonlandırma Gerekçesi		
+Sonradan Tamamlanacak Kayıtlar		
+Sonraki		
+Sonraki Adım		
+Sonraki Etki		
+Sonraki İşlem:		
+Sonraki Muayene		
+Sonrası Kanıtı		
+Sonucu Kaydet		
+Sonuç		
+Sonuç bulunamadı.		
+Sonuç bulunmamaktadır.		
+Sonuç Gerekçesi		
+Sonuç Kaydını Gönder		
+Sonuçlananları da göster		
+Sonuçları Kaydet		
+Soru		
+Soru Ekle		
+Sorumlu Birim		
+Sosyal Medya Bildirimi		
+Sökülen parçalar incelemeniz için bekletilmektedir.		
+Sörveyör Rapor Tarihi		
+Sörveyör Sonucu		
+Sörveyör Sonucunu Kaydet		
+Sözleşme Bitişi		
+Sözleşme kaydı yok.		
+Sözleşme Süre Uyarısı		
+Sözleşme Taahhüt Süreleri		
+Sözleşme Tarafı		
+Sözleşme Taslağı Aç		
+Sözleşme Türü		
+Sözleşmede Tanımlı Kurumsal E-posta		
+Sözleşmeyi Onayla		
+Sözlükte İzinli Olmayan Geçişler · Son 90 Gün		
+Standart KDV		
+Standart, üretici kılavuzu, klas kuralı		
+Statü Gerekçesi		
+Statü Kararını Kaydet		
+Statü Önerisi Gönder		
+Stok, sözleşme veya bakım tarihi yaklaştığında burada uyarı görünür.		
+Su Alma Kontrolü		
+Su Alma Riski		
+Su Alma Var		
+Su Alma Yok		
+sure s-{}		
+Süre		
+Süre (Dakika)		
+Süre (Gün, En Çok 30)		
+Süre (saat)		
+Süre (Saat)		
+Süre Aşımı		
+Süre Türü		
+Süre ve Sapma Analizi		
+Süreç		
+Süreç Sınıfı		
+Süreklilik Seviyesi		
+Süreklilik Testleri		
+Süreklilik Testleri ve Alt Ortam Verisi		
+Süreler		
+Süreli İstisna		
+Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır		
+Süresi aşılan veya iade edilen konu olduğunda burada görünür.		
+Süresi dolan veya dolmak üzere olan sertifika bulunmamaktadır.		
+Süresi Dolmak Üzere Olan Yetki Belgeleri		
+Süresi dolmak üzere olan yetki belgesi bulunmamaktadır.		
+Süresi yaklaşan işiniz bulunmamaktadır.		
+Süreye Etkisi (Ek Gün)		
+Süreyi Göster		
+Süreyi Kaydet		
+Sürüm		
+Sürüm {} kaydedildi.		
+Sürüm Öncesi		
+Sürüm ve Test Kayıtları		
+Şablon bulunmamaktadır.		
+Şablon Kuralları		
+Şart Doğrulandı		
+Şart veya İzin Verilen Ön/Koruyucu İşlem		
+Şehir		
+Şerit kaydı bulunmamaktadır.		
+Şerit Talebi		
+Şifreleme		
+Şikâyet		
+Şikâyet Kaydı Aç		
+Şikâyet Sonucu		
+Şikâyet Teknik Görüş Talepleri		
+Şikâyeti siz takip ettiğiniz için sonuç Strateji ve Kurumsal Gelişim Direktörü onayına gider.		
+Şikâyetler:		
+Şirket Bilgileri		
+Şüpheli Test Kayıtları		
+Şüpheli Ürün Bildir		
+Şüphenin Nedeni		
+Taahhüdü Kaydet		
+Taahhüt Edilen Teslim Tarihi		
+Taahhüt Süresi (Saat)		
+Taahhüt Tahsilatı		
+Taahhüt Tutarı (EUR)		
+Tabi olunan kod: {}		
+Tablo		
+Tahmini Süre (İş Günü)		
+Tahmini Tedarik Süresi: Parça No veya Adı		
+Tahmini Teslim Tarihi		
+Tahmini Tutar (EUR)		
+Tahrik		
+Tahsilat		
+Tahsilat (EUR)		
+Tahsilat Tarihi		
+Tahsilat Vadesi		
+Tahsilat ve Alacak		
+Tahsilat ve Kapanış		
+Tahsilatı Kaydet		
+Tahsilatın Bağlanacağı Taahhüt		
+Takip Notu		
+Takvim · 7 Gün		
+Takvim Çakışması:		
+Takvime Aktar		
+Takvime Ekle		
+Talebi Kaydet		
+Talebi Yapan		
+Talep Edilen Rol		
+Talep Edilen Süre Sonu		
+Talep Ekle		
+Talep Et		
+Talep Et (Ticari Sorumlu)		
+Talep Konusu		
+Talep No		
+Talep Özeti		
+Tali Branş (isteğe bağlı)		
+Talimat (isteğe bağlı)		
+Talimat Değişikliği		
+Talimat Değişikliği Bildir		
+Talimat Metni		
+Talimat ve Karar Kayıtları		
+Talimat Veren / Yetkili Kişi		
+Talimatı Gönder		
+Talimatı Kaydet		
+Tam Onay Kaydet		
+Tam Ziya Teslimini Kaydet		
+Tamamladığınız işler 72 saat boyunca burada görünür.		
+Tamamlanacak Eylem		
+Tamamlandı {})}		
+Tamamlanma		
+Tamamlatma İste		
+Tanıklı Erişim:		
+Tanıklık		
+Tanımladığınız vekâletler burada geçmişiyle görünür.		
+Tanımlanmayan türde önceliğe göre süre ve 24 saat eskalasyon geçerlidir.		
+Tanımlı periyodik iş bulunmamaktadır.		
+Tara		
+Taraf		
+Taraf Görevleri		
+Taraf No		
+Taraf No (KDV İstisna Yazısı)		
+Taraf No (Tarama ve Risk Olayı)		
+Taraf No (Varsa)		
+Taraflar		
+Tarih Belirsiz		
+Tarih ve Saat		
+Tarih-Saat		
+Taslak bulunmamaktadır.		
+Taslak Fişlerim		
+Taslak Olarak Kaydet		
+Taslak Sürüm Aç		
+Taşıma Onayı İste		
+Taşıma Tarih ve Saati		
+Tatil Adı		
+Tavanı Kaydet		
+Tazminat Onayına Gönder		
+TCMB Döviz Satış Kuru · Bilgi Amaçlıdır		
+TCMB Kuru		
+TCMB Satış Kuru		
+TCMB Satış Kuru (yalnız yayın yoksa)		
+Tebliğ Zamanı		
+Tedarik		
+Tedarik Sorumlusu		
+Tedarik Uyarıları		
+Tedarik uyarısı bulunmamaktadır.		
+Tedarikçi Fatura No		
+Tedarikçi Karnesi (Son 180 Gün)		
+Tedarikçinin Sistem Erişimi Yok · Islak İmzalı Kabul		
+Tedbir		
+Tedbir Uygula		
+Tehlikeli Atık Çıkar		
+Tek İşlem Limiti (EUR)		
+Tek İşlem Sınırı (EUR)		
+Tek Kaynak veya Boş Kapasite		
+Tek Sefer		
+Tek tedarikçiden alınan K4 parça bulunmamaktadır.		
+Teklif (EUR)		
+Teklif Adımları		
+Teklif bulunmamaktadır.		
+Teklif Dönüşümü		
+Teklif No		
+Teklif PDF Önizleme		
+Teklif Performansı		
+Teklif Statü Geçişleri		
+Teklif ve belgeleriniz PDF olarak bu adrese de gönderilecektir.		
+Teklifi Kaydet		
+Teklifte		
+Teknik		
+Teknik atama bekleyen dosya bulunmamaktadır.		
+Teknik Bilgi (boy, gövde, tahrik vb.)		
+Teknik Bitişten Mali Kapanışa		
+Teknik Branş		
+Teknik Gerekçe		
+Teknik Görüş İste		
+Teknik Kabul		
+Teknik kapanışı gelen dosya burada kapanış onayınızı bekler.		
+Teknik kapanışı yapılan dosya mali kapanışınız için burada görünür.		
+Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır.		
+Teknik Kaynak		
+Teknik Kontrole Gönder		
+Teknik Müdüre Bildir		
+Teknik Müdüre Gönder		
+Teknik Pay (Metraja Dahil Değil)		
+Teknik Rapor		
+Teknik Rapor bulunmamaktadır.		
+Teknik Rapor Önerilerini Aktar		
+Teknik Raporlar		
+Teknik taraf eklendi ({} vardiya · {}{}).		
+Teknik Tarafı Ekle		
+Teknik Tasarruf		
+Teknik Uzman keşfi		
+Teknik Yönetici Nöbeti		
+Teknik Yöneticiden İstenen Görüş		
+Tekrar		
+Tekrar Süresi (dakika)		
+Tekrarlayan garanti olayında tüm alanlar, diğer olaylarda problem, doğrudan neden ve kök neden doldurulur.		
+Tekrarlayan Olay		
+Telafi Kontrolü		
+Telefon Numarası Doğrulaması		
+Temas Kaydet		
+Temas Özeti		
+Temas Saati		
+Terim bulgusu bulunmamaktadır.		
+Terim Denetimi (Yacht Owner / Authorised Representative)		
+Terk Edilen Akışlar		
+Tesis Türü		
+Tesisler ve Şubeler		
+Teslim Alacak Kişi		
+Teslim Alan		
+Teslim Alan Taraf		
+Teslim Alan Türü		
+Teslim Aldığım Ekipman		
+Teslim Edilecek Fiş Asılları		
+Teslim Edilenler		
+Teslim Miktarı		
+Teslim Onayı Olarak Kaydet		
+Teslim tarihi gelen sipariş oluştuğunda tedarikçi karnesi burada hesaplanır.		
+Teslime Hazır Bildir		
+Teslimi Başlat		
+Tespit Kaynağı		
+Test		
+Test Edildi		
+Test Edilen Set		
+Test Grubu		
+Test Hataları		
+Test kaydedildi: {}{}		
+Test Kaydı PDF (Sigorta İsterse)		
+Test Senaryoları		
+Test Seti		
+Test Türü		
+Testi Kaydet		
+Testi Planla		
+Testler		
+Teşhisi Belirsiz İş		
+Tevkifat Paydası		
+Tevkifat Payı		
+Teyit Edildi		
+Teyit Edilmedi		
+Teyit Et		
+Teyit Gerekçesi		
+Teyit Kanalı		
+Teyit Notu		
+Ticari		
+Ticari İşler Direktörü		
+Ticari İşler Direktörüne Gönder		
+Ticari Serbest Bırakmayı Beklet		
+Ticari Sorumlu		
+Ticari Temerrüt Faizi		
+Ticari Unvan		
+Toplam		
+Toplantı		
+Toplantı Başkanlığı		
+Toplantı bulunmamaktadır.		
+Toplantı Kararları		
+Toplantı Planla		
+Toplantı veya kontrol noktası planlandığında takviminizde görünür.		
+Toplantı Zamanı		
+Toplantıda alınan kararları bu bölümden ekleyip onaya gönderiniz.		
+Toplantıda yalnız ⚠ işaretli maddeler görüşülür.		
+Toplantılara Git		
+Toplantıyı İptal Et		
+Toplantıyı Onayla		
+Toplu aktarım bulunmamaktadır.		
+Toplu Dışa Aktarma		
+Toplu dosya aktarımı tanımlandığında burada sahip ve amacıyla izlenir.		
+Toplu Dosya Aktarımları		
+Toplu İşle		
+Toplu Veri Düzeltme		
+Tutanağı Kaydet		
+Tutanağı Kaydet ve Toplantıyı Kapat		
+Tutanağı Onaya Gönder		
+Tutanak		
+Tutanak (PDF)		
+Tutanak Hatırlat		
+Tutar		
+Tutar (KDV hariç)		
+Tutar (TL)		
+Tutarı Güncelle		
+Tüm sınıflar		
+Tüm yerler		
+Tümü		
+Tümünü Okundu İşaretle		
+Tümünü Seç		
+Türkçe		
+Türkçe Metin		
+Türkçe Metin (ekrandaki gibi)		
+Türkiye		
+Türkiye Tebligat Adresi		
+Türkiye'de Kalış Bitiş Tarihi		
+Tüzel kişi		
+Ulaşılamadı Bildir		
+Ulaşım Planı		
+Ulaşım Planı Tarihi		
+Ulusal Ekipleri Göster		
+Unvan		
+Uyarı		
+Uyarı (süre dolmadan kaç dakika önce)		
+Uyarı bulunmamaktadır.		
+Uyarılar		
+Uygula		
+Uygula (GMY / CEO)		
+Uygula ve Kullanıcıya Bildir		
+Uygulama İzinleri		
+Uygulama Rolleri		
+Uygulama Tarihi		
+Uygulama Yeri		
+Uygulanacak onaylı talep bulunmamaktadır.		
+Uygulanacak Onaylı Talepler		
+Uygulandı		
+Uygun		
+Uygun · Onaylı		
+Uygun Değil		
+Uygun Firmaları Listele		
+Uygun tesis bulunmamaktadır.		
+Uygunsuzluk Aç		
+Uygunsuzluk bulunmamaktadır.		
+Uygunsuzluk Kaydı		
+Uyum Görevleri		
+Uyum Kuralı		
+Uyumsuzluk Açıklaması		
+Uyuşmazlık Kaydı ve Paket		
+Uyuşmazlık Mercii		
+Uzaktan		
+Uzaktan Kilitle		
+Uzama Var		
+Uzama Yok		
+Uzat		
+Uzatma Gerekçesi		
+Uzatma Talep Et		
+Uzlaştırıldı		
+Uzlaştırmayı Kaydet		
+Ücret Bandı ve Teklifleri		
+Ücret Teklifleri		
+Üç Aylık		
+Üçlü Eşleştir		
+Üçüncü Kişi (Ödeyen)		
+Üçüncü Kişi Gerekçesi		
+Üçüncü Kişi Onayı İste		
+Üçüncü Kişi Tutarı (EUR)		
+Üçüncü Taraftan Alınan Bilgi		
+Ülke		
+Üreten Kuruluş		
+Üretici Eşdeğerlik Belgesi		
+Üretici Garanti Başvurusu		
+Üretici Karar Tarihi		
+Üretici Referans No		
+Üretici Sonuç Notu		
+Üreticiye Başvuru Tarihi		
+Üretime Al		
+Ürün Tanımı		
+Üst Sınır (TL)		
+Üstlenenin Adı		
+Vade		
+Vade (Fatura Tarihinden Gün)		
+Vadesi geçen faturanız bulunmamaktadır.		
+Vadeyi Kaydet		
+Vardiya Ekle		
+Varış Yeri		
+Varlık		
+Vazgeçme Gerekçesi		
+Vekâlet kaydı bulunmamaktadır.		
+Vekâlet Kayıtları		
+Vekâlet Nedeni		
+Vekâlet Tablosu		
+Vekâlet Tanımla		
+Vekâleten Yürütülen İşler		
+Vekâletname, yetki yazısı veya yat yönetim sözleşmesi (PDF ya da fotoğraf).		
+Vekil		
+Vekil atayabileceğiniz bağlı personel bulunmamaktadır.		
+Vekil Talep Et		
+Verdiğiniz İznin Numarası		
+Veren Kurum		
+Veri Ara		
+Veri Föyü {}		
+Veri İhlali Kayıtları		
+Veri ihlali şüphesi bildirildiğinde burada değerlendirmeye açılır.		
+Veri kalitesi kuralına uymayan kayıt olduğunda burada görünür.		
+Veri Kaybı Süresi (dakika)		
+Veri Kümeleri		
+Veri Profilleme		
+Veri Sahibi Birim		
+Veri Sahibi Rol		
+Veri Seti		
+Veri sözleşmesi satırı (isteğe bağlı)		
+Veri Sözlüğü		
+Veri Yaşı		
+Veri Yeri		
+Verilecek Seviye		
+Verilen Talimat		
+Veritabanı Hesapları		
+Veriyi Kaydet		
+veya Kapatma Gerekçesi		
+Vize Bitişi		
+void istek		
+Web:		
+WhatsApp İletileri		
+WhatsApp Sohbeti		
+WhatsApp'ta sohbeti açıp "Sohbeti dışa aktar" → "Medya olmadan" ile aldığınız .txt dosyasını seçiniz. Her iletinin yazanı ve saati korunur.		
+Word		
+x.firma		
+Ya Olursa Analizi		
+Yabancı Yat Belgesi		
+Yakıt Seviyesi		
+Yaklaşan Toplantılar		
+Yaklaşan toplantınız bulunmamaktadır.		
+Yalnız belgesi geçerli ve uygun olanlar		
+Yalnız Bilgi		
+Yalnız cevapsız e-postalar		
+Yalnız İngilizcesi yazılmamış metinler		
+Yalnız kapasitesi uygun olanlar		
+Yalnız mobil ekibi olanlar		
+Yalnız şablonu olmayanlar		
+Yalnız yat sahibinin sisteme erişimi yoksa kullanılır. Telefonla verilen onay geçerli değildir.		
+Yalnız yazım düzeltmesi (anlam değişmiyor)		
+Yan Hak Türü		
+Yan Hakkı Kaydet		
+Yanıcı Gaz (%)		
+Yanıt		
+Yanıt bekleyen davet bulunmamaktadır.		
+Yanıt Bekleyen Davetler		
+Yanıt Son Tarihi		
+Yanıt Süresi (Dakika)		
+Yanıt Şablonu		
+Yanıt Verildi		
+Yanıt Yazısı Varyantı		
+Yanıt Yazısını Onaya Gönder		
+Yanıtınız		
+Yanıtla		
+Yanıtlandı Olarak İşaretle		
+Yapay Zekâ ile Mükerrer Tara		
+Yapılacaklar		
+Yapılan İşlem ve Sonuç		
+Yapılan İşlem:		
+Yapılan İşler		
+Yardım İçeriği Ekle		
+Yardımda Ara		
+Yasal Ayıp ve Rücu Kayıtları		
+Yat Ağırlığı (ton)		
+Yat Belgeleri ve Kışlama		
+Yat Belgelerini Düzelt		
+Yat belgesinde malik olarak ben yazılı değilim (yatı kullanıyorum)		
+Yat Belgesindeki Malik		
+Yat Bilgisini Kaydet		
+Yat Değeri Ortak Kararı		
+Yat Karada		
+Yat Kaydında Düzeltme Talebi		
+Yat Kayıt Belgesi		
+Yat Sahibi (Biliniyorsa)		
+Yat Sahibi İtirazını Kaydet		
+Yat Sahibi Kaydında Düzeltme Talebi		
+Yat Sahibi Onayı İste		
+Yat sahibi sigorta onayıyla yürüyen işe itiraz ederse kaydedilir: çalışmalar geçici olarak durdurulur, yat sahibine onaylı itiraz bildirimi gider ve Dosya Sorumlusuna arama görevi açılır.		
+Yat Sahibine Ayrı Teklif		
+Yat Sahibine Bildirilsin		
+Yat Sahibine Gönder		
+Yat Sahibine Teklif Aç		
+Yat Sahibinin E-postası		
+Yat Sahibinin Göreceği Açıklama		
+Yat Sahibinin İtirazı		
+Yat Satışı / Sahip Devri		
+Yat Teslim Alma ve Envanter Tutanağı (Yat Onarım Sözleşmesi Ek-2)		
+Yat yetkilisi olarak tanımlandığınızda yetki kaydınız burada görünür.		
+Yat yok.		
+Yat Yurt Dışında		
+Yata Erişim		
+Yatın Mevcut Durumu		
+Yatın Onarım Geçmişi		
+YATONET 360		
+YATONET 360 mobil uygulamasından kullanılır.		
+Yayımlandı		
+Yayımlanmış Çizelgede Değişiklik		
+Yayın Başlangıcı (İsteğe Bağlı)		
+Yayın Seti		
+Yayın Setleri		
+Yayında duyuru bulunmamaktadır.		
+Yayınlar		
+Yazılı Dayanak		
+Yazılı İhtar Üret		
+Yazışma Dili		
+Yedek		
+Yedek İşlemi Talebi		
+Yedek kaydı bulunmamaktadır.		
+Yedekler		
+Yediemin Çözüm Ortağı		
+Yediemin Dayanağı (mahkeme veya icra kararı)		
+Yediemin Olacak Taraf		
+Yeni		
+Yeni Araç (taslak doğar)		
+Yeni Belge Onayı İste		
+Yeni Bitiş		
+Yeni Çizim		
+Yeni Değişiklik Bileti		
+Yeni dosya açıldığında atama bekleyen dosya burada görünür.		
+Yeni dosya açıldığında atama bekleyen dosya burada listelenir ve size bildirim gider.		
+Yeni Durum		
+Yeni E-posta		
+Yeni Erişim Düzeyi		
+Yeni erişim için talep formunu doldurup Talebi Gönder düğmesine basınız.		
+Yeni firma kaydını Kayıt Aç ile başlatınız.		
+Yeni Form		
+Yeni Hasar Oluştu		
+Yeni Hasarın Tanımı		
+Yeni hesap, sicilde kayıtlı numaranızdan geri aranarak teyit edilince geçerli olur.		
+Yeni İçerik		
+Yeni idari talep bulunmamaktadır.		
+Yeni İdari Talepler		
+Yeni İhbar		
+Yeni ihbarı Yeni İhbar düğmesiyle kaydediniz.		
+Yeni İleti		
+Yeni Katsayı		
+Yeni Kayıt		
+Yeni Konu		
+Yeni Malzeme Talepleri		
+Yeni Metin		
+Yeni Oran (%)		
+Yeni Ölçüm		
+Yeni Öncelik		
+Yeni öneriler kaydedilirken de denetlenir.		
+Yeni Periyot (Ay)		
+Yeni Rol		
+Yeni Sahibin Taraf No		
+Yeni Saklama Süresi (gün)		
+Yeni Son Tarih		
+Yeni Sözleşme Kaydı		
+Yeni Sürüm		
+Yeni sürüm {} onayına gönderildi.		
+Yeni Sürüm Kaydet		
+Yeni talep (geri döndürülemez maskeleme, kapalı dış bağlantı, en çok 30 gün)		
+Yeni Tarih		
+Yeni test (ölçütler testten önce tanımlanır)		
+Yeni Toplam (EUR)		
+Yeni toplantıyı Toplantı Planla ile oluşturunuz.		
+Yeni Yer		
+Yeniden Aç		
+Yeniden Açma Gerekçesi		
+Yeniden Açma Talebi		
+Yeniden Çalıştır		
+Yeniden Değerlendirme Sonucunu Kaydet		
+Yeniden Gönder		
+Yeniden İnceleme		
+Yeniden Testle Kapat		
+Yenileme Öner		
+Yenilenen Belge (varsa)		
+Yenilenmiş Belgeyi Yükle		
+Yer		
+Yer almaz		
+Yer ve Nitelik		
+Yerinde Müdahale İsteniyor (Ayrı Teklif)		
+Yeterli		
+Yetersiz		
+Yetki belgenizi Yenilenmiş Belgeyi Yükle ile ekleyiniz.		
+Yetki belgesi bekleyen dosya bulunmamaktadır.		
+Yetki Belgesi Bekleyen Dosyalar		
+Yetki belgesi bulunmamaktadır.		
+Yetki Belgesi Kontrolü		
+Yetki belgesi olmadan talep açabilir ve dosyayı izleyebilirsiniz. Teklif onayı gibi işlemler yalnız yetki belgesinde yazılı kapsam, tutar ve süre içinde yapılabilir.		
+Yetki belgesi yok.		
+Yetki belgesinin süresi 30 gün içinde dolacaksa burada uyarı görünür.		
+Yetki Bitişi		
+Yetki Dayanağı		
+Yetki Kayıtlarından Doldur		
+Yetki sınırınızı aşan veya yetki belgenizde yer almayan işlemler yat sahibinin onayına iletilir.		
+Yetki Ver		
+Yetkilendirme Yazısı (Tarih / Sayı)		
+Yetkilendirme Yazısı (tarih ve sayı)		
+Yetkiler Tutarlı		
+Yetkili Alıcı Doğrulaması		
+Yetkili E-postası		
+Yetkili Malik Dayanağı (Belge / Beyan)		
+Yetkili malik seçim ekranı {} malike SMS koduyla gönderildi.		
+Yetkili Malik Yap		
+Yetkili Rol		
+Yetkili Servis Markası		
+Yetkili Taraftan Alınan Teyit veya Gerekçe		
+Yetkinliği Kaydet		
+Yetkisiz kaynak: doğrulanmadan aşama geçilemez.		
+Yetkiyi Doğrula		
+Yetkiyi Kaldır		
+Yetkiyi Kaydet		
+Yıl		
+Yılın bütçesi onaylandığında burada görünür.		
+Yıllık		
+Yıllık Bütçe		
+Yıllık eğitim planına satırı Plana Ekle ile ekleyiniz.		
+Yıllık Firma Denetim Programı Taslağı		
+Yıllık Oran (%)		
+Yok / Türk bayraklı		
+Yokluğunuz için vekili Vekâlet Tanımla ile atayınız.		
+Yolculuk Tarihi		
+Yön		
+Yönetici Puanı (0–100)		
+Yönetim Değerlendirmesi Girdi Seti		
+Yönlendir		
+Yönlendirilecek Birim		
+Yönlendirmeli Fotoğraf		
+Yönlendirmeli fotoğraf dosyaya yüklenmelidir.		
+Yöntem		
+Yöntem raporlarında muadil parça bulunmamaktadır.		
+Yöntem raporunda muadil parça önerildiğinde eşdeğerlik incelemesi burada görünür.		
+Yurt Dışı		
+Yurt Dışı Görevlendirme		
+Yurt Dışı Uygunluk Kontrolü		
+Yurt Dışı Yat		
+Yurt Dışı Yerel Firma Talepleri		
+Yurt Dışında Yerleşik / Yabancı Malik		
+Yüklemeyi Kaydet		
+Yükleniyor.		
+Yüklenmiş Fotoğraf		
+Yüksek Etkili Olay		
+Yürürlüğe Al		
+Yürürlüğe Almak İçin Onaya Gönder		
+Yürürlük Tarihi		
+Yürürlükte vekâlet bulunmamaktadır.		
+Zaman		
+Zaman Çizelgesi		
+Zamanlanmış İşler		
+Zamanlanmış işler çalıştıkça çalışma kayıtları burada görünür.		
+Zimmet ve Cihazlar		
+Zimmeti Kaydet		
+Zimmetle		
+Zimmetlerim		
+Zorluk Katsayısı Bekleyenler		
+Zorunlu		
+· {} sa {} dk kaldı		
+Belgeyi Görüntüle		
+Çalışma izni gereken aktif iş bulunmamaktadır.		
+Çözüm Ortağı hakediş gönderdiğinde ilerleme ve kabul kanıtlarıyla burada görünür.		
+Çözüm Ortağı tesisten aldığı izin belgesini firma portalından yüklediğinde burada görünür.		
+Doğrulama bekleyen hakediş bulunmamaktadır.		
+Dosya Sorumlusu ve Teknik Uzmana Gönder		
+Giriş kontrolü bekleyen malzeme bulunmamaktadır.		
+Gizli hasar		
+Günlük Saha Koordinasyonu (TPL-01)		
+Kur Farkı Faturası No		
+Kur Farkı Faturasını Kaydet		
+Sahanızdaki iş emri aktif olduğunda günlük kaydı buradan tutulur.		
+Sorumlu olduğunuz saha bulunmamaktadır.		
+Tedarik Sorumlusu sahaya teslim edilen malzemenin giriş kaydını açtığında kontrol görevi burada görünür.		
+Tedarik Sorumlusuna Gönder		
+Teknik Müdür sizi bir dosyaya Saha Sorumlusu olarak atadığında sahanız burada görünür.		
+Toplantıya Katıl		
+Yeni Görevler		
+Yeni veya Gizli Hasar		

@@ -125,6 +125,27 @@ export async function odemeBaglantisiIslendi(db: Db, kimlik: string, tahsilatNes
   await kartKapat(db, ODEME_KART, kimlik);
 }
 
+/**
+ * YG-766: kur farkı faturası. Muhasebe hizmeti düzenler; muhasebe programından imzalı bildirimle ("muhasebe", olay_turu "kur-farki-faturasi"; veri: faturaNo
+ * (asıl fatura), kurFarkiFaturaNo, faturaTarihi, tutarTl, isteğe bağlı tutarEur ve pdf base64) gelir veya Ticari Sorumlu girer. RP-TIC-001'de satırına yazılır.
+ */
+export async function kurFarkiKaydet(c: Db, g: { fatura: string; no: string; tarih: string; tutarTl: number; tutarEur: number | null; belge: string | null; kaynak: 'Muhasebe Programı' | 'Elle'; giren: string | null }): Promise<string> {
+  if (!g.no.trim() || g.no.length > 40 || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || !Number.isFinite(g.tutarTl) || g.tutarTl === 0 || (g.tutarEur !== null && !Number.isFinite(g.tutarEur))) throw hata('Kur farkı faturası no, tarih ve TL tutarı zorunludur.', 400);
+  if ((await c.query(`SELECT 1 FROM kur_farki_faturasi WHERE fatura_no = $1`, [g.no.trim()])).rowCount) throw hata('Bu kur farkı faturası kayıtlıdır.');
+  return (await c.query(`INSERT INTO kur_farki_faturasi (fatura_ref, fatura_no, fatura_tarihi, tutar_tl, tutar_eur, belge_ref, kaynak, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.fatura, g.no.trim(), g.tarih, R2(g.tutarTl), g.tutarEur === null ? null : R2(g.tutarEur), g.belge, g.kaynak, g.giren])).rows[0].kimlik as string;
+}
+webhookIsleyicisiEkle('muhasebe', 'kur-farki-faturasi', async (c, o) => {
+  const v = (o.veri ?? {}) as { faturaNo?: unknown; kurFarkiFaturaNo?: unknown; faturaTarihi?: unknown; tutarTl?: unknown; tutarEur?: unknown; pdf?: unknown };
+  const f = typeof v.faturaNo === 'string' ? (await c.query(`SELECT kimlik FROM musteri_faturasi WHERE fatura_no = $1`, [v.faturaNo.trim()])).rows[0] : undefined;
+  if (!f) throw new Error('Asıl fatura bulunamadı.');
+  let belge: string | null = null;
+  if (typeof v.pdf === 'string' && v.pdf) {
+    const b = Buffer.from(v.pdf, 'base64'); if (b.length > PDF_AZAMI || b.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('Kur farkı faturası PDF dosyası geçersiz.');
+    const { Depo } = await import('./depo.js'); const depo = new Depo(); const al = await depo.al(Readable.from(b), PDF_AZAMI + 1);
+    belge = (await (await import('./belge_arayuz.js')).sistemBelgesiKaydet(c, { ad: `Kur Farkı Faturası ${String(v.kurFarkiFaturaNo)}`.slice(0, 200), tur: 'Müşteri Faturası', bagTuru: 'Müşteri Faturası', bagKimligi: f.kimlik, olusturan: null, dosyaAdi: 'kur-farki.pdf', uzanti: 'pdf', boyut: al.boyut, ozet: al.ozet, anahtar: depo.yerlestir(al.yol, al.ozet) })).belge;
+  }
+  await kurFarkiKaydet(c, { fatura: f.kimlik, no: String(v.kurFarkiFaturaNo ?? ''), tarih: String(v.faturaTarihi ?? ''), tutarTl: Number(v.tutarTl), tutarEur: v.tutarEur === undefined || v.tutarEur === null ? null : Number(v.tutarEur), belge, kaynak: 'Muhasebe Programı', giren: null });
+});
 webhookIsleyicisiEkle('muhasebe', 'fatura', (c, o) => gelenFatura(c, 'Muhasebe Programı', o.veri));
 webhookIsleyicisiEkle('efatura', 'fatura', (c, o) => gelenFatura(c, 'e-Fatura Entegratörü', o.veri));
 webhookIsleyicisiEkle('odeme', 'odeme-sonucu', (c, o) => odemeSonucu(c, o.veri));
@@ -170,6 +191,19 @@ export function ticariBaglantiYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`UPDATE odeme_baglantisi SET baglanti = $2 WHERE kimlik = $1`, [r, baglanti]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ödeme Bağlantısı Oluşturuldu', nesneTuru: 'Ödeme Bağlantısı', nesneKimligi: r, yeni: { tutar: kalan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r, baglanti, tutar: kalan, alici: t.ad };
+  });
+  s.post('/fatura/:id/kur-farki-faturasi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; tutarTl?: number; tutarEur?: number; pdf?: string };
+    if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Kur farkı faturasını Ticari Sorumlu girer.' });
+    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE kimlik = $1 AND fatura_no IS NOT NULL`, [id])).rowCount) return yok(y);
+    if (g.pdf && (!UUID.test(g.pdf) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Müşteri Faturası' AND bag_kimligi = $2`, [g.pdf, id])).rowCount)) return y.code(400).send({ hata: 'PDF dosyası bu faturaya bağlı olmalıdır.' });
+    const k = await kurFarkiKaydet(b.db, { fatura: id, no: g.no ?? '', tarih: g.tarih ?? '', tutarTl: Number(g.tutarTl), tutarEur: g.tutarEur === undefined ? null : Number(g.tutarEur), belge: g.pdf ?? null, kaynak: 'Elle', giren: o.kullanici });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kur Farkı Faturası', nesneTuru: 'Fatura', nesneKimligi: id, yeni: { no: g.no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { kimlik: k };
+  });
+  s.get('/fatura/:id/kur-farki-faturalari', oturumlu, async (i, y) => {
+    const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await ticariMi(i.oturum!.kullanici))) return yok(y);
+    return (await b.db.query(`SELECT fatura_no, fatura_tarihi::text tarih, tutar_tl, tutar_eur, kaynak, belge_ref FROM kur_farki_faturasi WHERE fatura_ref = $1 ORDER BY fatura_tarihi`, [id])).rows;
   });
   s.get('/muhasebe/aktarimlar', oturumlu, async (i, y) => {
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [i.oturum!.kullanici, [TICARI, 'Muhasebe ve Finans Müdürü', 'İnsan Kaynakları Müdürü']])).rowCount) return yok(y);

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bolgeTuret, ilBaslik, telefonBicimi } from '../src/ana_veri.js';
-import { paketAdi, pazarlamaAdimi, sigortaPortalGorevi } from '../src/sigorta_kurum.js';
+import { paketAdi, pazarlamaAdimi, sigortaPortalFaturaGorevi, sigortaPortalGorevi } from '../src/sigorta_kurum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü' };
@@ -38,6 +38,12 @@ describe('sigorta kurum kartı (YG-441, YG-442)', () => {
     { const kk = (await o.kart('Sigorta Portalına Yükleme', f)).kimlik; expect((await o.ist('GET', `/api/is/${kk}/sigorta-portal`, await o.gir('ds'))).json().teklif).toBe(f); expect((await o.ist("GET", `/api/is/${crypto.randomUUID()}/sigorta-portal`, m)).statusCode).toBe(404); } // YG-442
     const ds = await o.gir('ds'); const u = `/api/dosya/${d}/sigorta-portal-yukleme`; expect((await o.ist('POST', u, ds, { teklif: f })).statusCode).toBe(400); expect((await o.ist('POST', u, ds, { teklif: f, referans: 'R1' })).statusCode).toBe(200); expect((await o.ist('POST', u, ds, { teklif: f, referans: 'R1' })).statusCode).toBe(409);
     expect((await o.kart('Sigorta Portalına Yükleme', f)).durum).toBe('Tamamlandı');
+    { // YG-897: portal kanallı sigortacıya düzenlenen fatura için portala yükleme görevi ve referans kaydı
+      const mf = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, fatura_no, fatura_tarihi, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, vade, hazirlayan_ref) VALUES ('PF-P1','GIB-P1',current_date,$1,$2,'Sigorta Şirketi',100,20,120,'Faturalandı',current_date + 30,$3) RETURNING kimlik`, [d, f, o.K.ds])).rows[0].kimlik as string;
+      expect(await sigortaPortalFaturaGorevi(o.db)).toBe(1); expect(await sigortaPortalFaturaGorevi(o.db)).toBe(0);
+      const fu = `/api/fatura/${mf}/sigorta-portal-yukleme`; expect((await o.ist('POST', fu, m, { referans: 'P-9' })).statusCode).toBe(404); expect((await o.ist('POST', fu, ds, {})).statusCode).toBe(400);
+      expect((await o.ist('POST', fu, ds, { referans: 'P-9' })).statusCode).toBe(200); expect((await o.kart('Sigorta Portalına Fatura Yükleme', mf)).durum).toBe('Tamamlandı');
+    }
     // YG-442: paket şirketin biçimiyle; teklif belgesi üretilmeden hazırlanmaz
     const pu = `/api/dosya/${d}/sigorta-portal-paketi?teklif=${f}`;
     expect((await o.ist('GET', pu, ds)).json().hata).toMatch(/Teklif belgesi/);

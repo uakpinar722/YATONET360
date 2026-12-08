@@ -1,0 +1,39 @@
+// YG-1390: iç ve dış tüm ekranların sabit Türkçe metinleri çeviri kütüphanesine (veri/sablon/arayuz_metinleri.tsv) eklenir.
+// Kaynak: uygulamalar/web/src/*.tsx içindeki JSX metinleri ile etiket, yer tutucu, aria-label ve title değerleri. Şablon metinlerdeki ${…} alanları
+// "{}" yer tutucusu olur (değişken içeren metin; ceviri.ts kalıpla çevirir). Var olan satıra dokunulmaz; yeni satırın İngilizcesi boş kalır ve
+// Bilgi İşlem Müdürlüğünün önerisi, Direktörün (hukuki metinde CEO'nun) onayıyla kullanılır.
+// Kullanım: npx tsx araclar/arayuz_metni_cikar.ts [--yaz]
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const KOK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const WEB = join(KOK, 'uygulamalar', 'web', 'src'); const TSV = join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv');
+
+/** Ekranda görünen metin mi: harf içerir, kod/biçim değildir. */
+export function metinMi(s: string): boolean {
+  const t = s.trim();
+  if (t.length < 2 || t.length > 200 || !/[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(t)) return false;
+  if (/[$`]|\{(?!\})/.test(t)) return false; // çözülmemiş şablon alanı
+  if (/^[a-z][A-Za-z0-9]*$/.test(t) || /[<>=&|;]|=>|\(\)|^\.|\/[a-z]|^https?:/.test(t) || /^[A-Z0-9_-]+$/.test(t)) return false; // tanımlayıcı, kod, yol, kod adı
+  return true;
+}
+/** ${…} alanlarını {} yer tutucusuna çevirir. */
+export const kalip = (s: string) => s.replace(/\$\{[^}]*\}/g, '{}').replace(/\s+/g, ' ').trim();
+
+export function cikar(kaynak: string): string[] {
+  const l = new Set<string>();
+  for (const [, m] of kaynak.matchAll(/>([^<>{}\n]+)</g)) if (metinMi(m!)) l.add(m!.replace(/\s+/g, ' ').trim());
+  for (const [, , m] of kaynak.matchAll(/\b(placeholder|aria-label|title|baslik|m|adim)="([^"]+)"/g)) if (metinMi(m!)) l.add(m!.trim());
+  for (const [, m] of kaynak.matchAll(/`([^`]*\$\{[^`]*)`/g)) { const k = kalip(m!); if (metinMi(k.replace(/\{\}/g, '')) && /\s/.test(k) && !/[\\/]/.test(k)) l.add(k); }
+  return [...l];
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const satirlar = readFileSync(TSV, 'utf8').split(/\r?\n/).filter(Boolean);
+  const var_ = new Set(satirlar.slice(1).map((s) => s.split('\t')[0]));
+  const yeni = new Set<string>();
+  for (const f of readdirSync(WEB).filter((x) => x.endsWith('.tsx')).sort()) for (const m of cikar(readFileSync(join(WEB, f), 'utf8'))) if (!var_.has(m)) yeni.add(m);
+  console.log(`Kütüphanede ${var_.size} metin; eklenecek ${yeni.size} metin.`);
+  if (process.argv.includes('--yaz')) writeFileSync(TSV, [...satirlar, ...[...yeni].sort((a, b) => a.localeCompare(b, 'tr')).map((m) => `${m}\t\t`)].join('\n') + '\n');
+}

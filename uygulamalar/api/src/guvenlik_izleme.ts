@@ -67,7 +67,7 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
       karar: await var_(o.kullanici, KARAR),
       alarmlar: (await b.db.query(`SELECT a.kimlik, a.alarm_no, k.ad, a.onem, a.etkilenen, a.olay_sayisi, a.beklenen_eylem, a.durum, a.olusturma_zamani, a.kabul_zamani, a.inceleme_zamani, a.sinirlama_zamani, a.kapanis_zamani FROM guvenlik_alarmi a JOIN guvenlik_kural k ON k.kod = a.kural_kod ORDER BY a.durum = 'Kapalı', a.olusturma_zamani DESC LIMIT 200`)).rows,
       kurallar: (await b.db.query(`SELECT kod, ad, esik, pencere_dk, onem, istisna_bitis, istisna_gerekce FROM guvenlik_kural ORDER BY ad`)).rows,
-      kirCam: (await b.db.query(`SELECT e.kimlik, e.kapsam, e.gerekce, e.durum, e.kisisel_veri, e.sir_yenilendi, h.ad_soyad FROM kir_cam_erisim e JOIN kullanici_hesabi h ON h.kimlik = e.kullanan_ref ORDER BY e.durum = 'Kapatıldı', e.olusturma_zamani DESC LIMIT 100`)).rows,
+      kirCam: (await b.db.query(`SELECT e.kimlik, e.kapsam, e.gerekce, e.durum, e.kisisel_veri, e.sir_yenilendi, e.sunucu_sonucu, h.ad_soyad FROM kir_cam_erisim e JOIN kullanici_hesabi h ON h.kimlik = e.kullanan_ref ORDER BY e.durum = 'Kapatıldı', e.olusturma_zamani DESC LIMIT 100`)).rows,
     };
   });
 

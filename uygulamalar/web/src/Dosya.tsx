@@ -1,3 +1,4 @@
+import { EImza } from './EImza';
 import { AD } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
 import { Bos } from './Bos';
@@ -363,7 +364,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {belgeler.length === 0 && <div className="not">Belge bulunmamaktadır.<div className="ilk-adim">İlk adım: Belgeyi dosyanın Belgeler bölümünden yükleyiniz.</div></div>}
         {belgeler.map((b) => { const gecerli = b.surumler.find((s) => s.durum === 'Yürürlükte') ?? b.surumler[0]; return <div key={b.kimlik}>{b.ad} · {b.belge_turu}{b.is_emri_no ? ` · ${b.is_emri_no}` : ''}{b.ureten ? ` · Üreten: ${b.ureten}` : ''}{b.paylasim ? ` · Paylaşım: ${b.paylasim}` : ''} · Rev.{gecerli?.no} {gecerli?.durum}{gecerli?.yururluk ? ` · Yürürlük: ${String(gecerli.yururluk).slice(0, 10).split('-').reverse().join('.')}` : ''} · <a href={`/api/belge/${b.kimlik}/surum/${gecerli?.no}/indir`}>İndir</a>{gecerli && <> · <a href={`/api/belge/${b.kimlik}/surum/${gecerli.no}/onizleme`} target="_blank" rel="noreferrer">Ön İzle</a></>} <Paylas belge={b.kimlik} no={gecerli?.no} />
           {/* YG-593: yerine geçilen sürümler kullanım dışı olarak gösterilir */}
-          {b.surumler.filter((s) => s !== gecerli).map((s) => <div className="not" key={s.no}>Rev.{s.no} · {s.durum === 'Yerine Geçti' || s.durum === 'Arşiv' ? `Kullanım dışı (${s.durum})` : s.durum} · <a href={`/api/belge/${b.kimlik}/surum/${s.no}/indir`}>İndir</a></div>)}</div>; })}
+          {b.surumler.filter((s) => s !== gecerli).map((s) => <div className="not" key={s.no}>Rev.{s.no} · {s.durum === 'Yerine Geçti' || s.durum === 'Arşiv' ? `Kullanım dışı (${s.durum})` : s.durum} · <a href={`/api/belge/${b.kimlik}/surum/${s.no}/indir`}>İndir</a></div>)}<EImza belge={b.kimlik} /></div>; })}
         <IsEmriSec dosya={id} deger={yIe} degisti={setYIe} kimlik="b-yie" /><UretenSec dosya={id} deger={yUr} degisti={setYUr} kimlik="b-yur" />
         <label htmlFor="b-y">Belge Yükle</label><input id="b-y" type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yap(() => yukleBelge(f)); }} />
       </Blok>

@@ -5,24 +5,33 @@
  */
 const NITELIK = ['placeholder', 'aria-label', 'title'];
 let sozluk: Record<string, string> = {};
+// YG-1390: değişken içeren metin "{}" yer tutucusuyla kütüphanededir (ör. "{} gün kaldı" → "{} days left"); yakalanan değerler aynen taşınır.
+let kaliplar: { r: RegExp; en: string }[] = [];
+const kacir = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function karsilik(k: string): string | undefined {
+  const e = sozluk[k]; if (e) return e;
+  for (const x of kaliplar) { const m = x.r.exec(k); if (m) { let i = 1; return x.en.replace(/\{\}/g, () => m[i++] ?? ''); } }
+  return undefined;
+}
 let gozcu: MutationObserver | null = null;
 
 const atla = (e: Element | null) => !e || Boolean(e.closest('select, option, textarea, [contenteditable], [data-cevirme]'));
 
 function cevir(n: Node) {
   if (n.nodeType === Node.TEXT_NODE) {
-    const v = n.nodeValue ?? ''; const k = v.trim(); const e = k && sozluk[k];
+    const v = n.nodeValue ?? ''; const k = v.trim(); const e = k && karsilik(k);
     if (e && e !== k && !atla(n.parentElement)) n.nodeValue = v.replace(k, e);
     return;
   }
   if (n.nodeType !== Node.ELEMENT_NODE) return;
   const el = n as Element; if (atla(el)) return;
-  for (const a of NITELIK) { const v = el.getAttribute(a)?.trim(); if (v && sozluk[v] && sozluk[v] !== v) el.setAttribute(a, sozluk[v]!); }
+  for (const a of NITELIK) { const v = el.getAttribute(a)?.trim(); const e = v && karsilik(v); if (v && e && e !== v) el.setAttribute(a, e); }
   for (const c of Array.from(el.childNodes)) cevir(c);
 }
 
 export function ceviriBaslat(s: Record<string, string>) {
   sozluk = s; document.documentElement.lang = 'en';
+  kaliplar = Object.entries(s).filter(([k]) => k.includes('{}')).map(([k, en]) => ({ r: new RegExp(`^${k.split('{}').map(kacir).join('(.+?)')}$`), en }));
   if (!Object.keys(s).length) return;
   cevir(document.body);
   gozcu?.disconnect();
@@ -30,4 +39,4 @@ export function ceviriBaslat(s: Record<string, string>) {
   gozcu.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: NITELIK });
 }
 
-export function ceviriDurdur() { gozcu?.disconnect(); gozcu = null; sozluk = {}; document.documentElement.lang = 'tr'; }
+export function ceviriDurdur() { gozcu?.disconnect(); gozcu = null; sozluk = {}; kaliplar = []; document.documentElement.lang = 'tr'; }

@@ -792,6 +792,27 @@ describe('dış bağlantılar (YG-1318, YG-1320, YG-1321, YG-884, YG-903, YG-132
       expect((await o.sup.query(`SELECT tutar_eur::float8 t, kart_komisyonu_eur::float8 k FROM tahsilat WHERE fatura_ref = $1`, [id2])).rows[0]).toEqual({ t: 120, k: 2.4 });
     } finally { tb.getiriciAyarla(null); await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'pos_odeme_baglantisi_acik'`); for (const k of ['WEBHOOK_SIRRI_ODEME', 'ODEME_BAGLANTI_ADRESI', 'ODEME_BAGLANTI_URL_ALANI']) delete process.env[k]; }
   });
+  it('kur farkı faturası muhasebeden döner veya elle girilir; RP-TIC-001 satırında ve itirazlı kalemler ayrı bölümde (YG-766)', async () => {
+    process.env.WEBHOOK_SIRRI_MUHASEBE = SIR;
+    try {
+      const c = await o.gir('ts'); const d = await dosya('Sigorta Şirketi'); const fno = `GIB${Date.now()}K`;
+      const f = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, fatura_no, fatura_tarihi, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, vade, hazirlayan_ref) VALUES ($1,$2,'2026-10-05',$3,$4,'Sigorta Şirketi',1000,200,1200,'Faturalandı','2026-11-04',$5) RETURNING kimlik`, [`${d.dosyaNo}-PF41`, fno, d.kimlik, await teklifVer(d, 'Sigorta Şirketi'), o.K.ts])).rows[0].kimlik;
+      expect(await wh('muhasebe', 'kur-farki-faturasi', { faturaNo: fno, kurFarkiFaturaNo: `${fno}KF1`, faturaTarihi: '2026-10-20', tutarTl: 1520.75 })).toBe('İşlendi');
+      expect(await wh('muhasebe', 'kur-farki-faturasi', { faturaNo: fno, kurFarkiFaturaNo: `${fno}KF1`, faturaTarihi: '2026-10-20', tutarTl: 1520.75 })).toBe('Hata');
+      expect((await o.ist('POST', `/api/fatura/${f}/kur-farki-faturasi`, await o.gir('ds'), { no: 'X', tarih: '2026-10-21', tutarTl: 10 })).statusCode).toBe(403);
+      expect((await o.ist('POST', `/api/fatura/${f}/kur-farki-faturasi`, c, { no: `${fno}KF2`, tarih: '2026-11-02', tutarTl: -210.5 })).statusCode).toBe(200);
+      expect((await o.ist('GET', `/api/fatura/${f}/kur-farki-faturalari`, c)).json().map((x: { kaynak: string }) => x.kaynak)).toEqual(['Muhasebe Programı', 'Elle']);
+      const sg = `Sigortacı ${Date.now()}`;
+      const once = (await o.sup.query(`INSERT INTO sigorta_mutabakat_raporu (sigortaci_adi, donem, kesim_tarihi, gonderim_son, durum) VALUES ($1,'2026-09','2026-09-30',now(),'Sonuçlandı') RETURNING kimlik`, [sg])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO sigorta_mutabakat_satiri (rapor_ref, dosya_ref, fatura_ref, onayli_tutar, odenen_tutar, acik_bakiye, itiraz_edildi, itiraz_notu, mutabik) VALUES ($1,$2,$3,1200,0,1200,true,'Tutar itirazı',false)`, [once, d.kimlik, f]);
+      const r = (await o.sup.query(`INSERT INTO sigorta_mutabakat_raporu (sigortaci_adi, donem, kesim_tarihi, gonderim_son) VALUES ($1,'2026-10','2026-10-31',now()) RETURNING kimlik`, [sg])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO sigorta_mutabakat_satiri (rapor_ref, dosya_ref, fatura_ref, onayli_tutar, odenen_tutar, acik_bakiye) VALUES ($1,$2,$3,1200,0,1200)`, [r, d.kimlik, f]);
+      const t = (await (await import('../src/belge_uret.js')).mutabakatTanim(o.db, r)).t;
+      const satir = JSON.stringify(t.bolumler);
+      expect(satir).toContain('Kur Farkı Faturası'); expect(satir).toContain(`${fno}KF1 · 20.10.2026 · 1.520,75 TL`); expect(satir).not.toContain(`${fno}KF2`); // kesimden sonraki kur farkı sonraki döneme
+      expect(satir).toContain('İtirazlı Kalemler'); expect(satir).toContain('Tutar itirazı');
+    } finally { delete process.env.WEBHOOK_SIRRI_MUHASEBE; }
+  });
   it('banka bağlantısından gelen ekstre dosya yüklemesiyle aynı işlenir; aynı içerik ikinci kez aktarılmaz', async () => {
     process.env.WEBHOOK_SIRRI_BANKA = SIR;
     try {

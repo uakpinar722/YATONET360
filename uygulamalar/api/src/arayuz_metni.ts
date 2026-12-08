@@ -12,6 +12,21 @@ const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
  * öneriyi Sistem Yöneticisi veya Bilgi İşlem Müdürü yazar, Direktör onaylar; hukuki işaretli metnin İngilizcesini CEO onaylar.
  * Onaylanmamış karşılık kullanılmaz, ekran Türkçe kalır. Öneri değişince eski onaylı karşılık yeni onaya kadar kullanılmaya devam eder.
  */
+/**
+ * YG-1393: terim denetimi. Bireysel müşteri anlamında İngilizcede "Yacht Owner / Authorised Representative" kullanılır; "individual client/customer" ve
+ * "consumer" (kanun ve kurum adları hariç) yazılmaz. Türkçede "tüketici" yalnız kanun ve kurum adında geçer. Yeni öneri bu kurala uymazsa kaydedilmez;
+ * onaylı metinlerdeki bulgular yönetim ekranında listelenir.
+ */
+const KURUM = /(Protection of Consumers|Consumer Protection|Consumer Arbitration|Consumer Court|Tüketicinin Korunması|Tüketici Hakem Heyeti|Tüketici Mahkemesi)/gi;
+export function terimBulgusu(metin: string, dil: 'tr' | 'en'): string | null {
+  const t = metin.replace(KURUM, '');
+  if (dil === 'en') {
+    const m = /\bindividual (client|customer)s?\b|\bconsumers?\b/i.exec(t);
+    return m ? `"${m[0]}" yerine Yacht Owner / Authorised Representative kullanılmalıdır.` : null;
+  }
+  return /tüketici/i.test(t) ? '"Tüketici" yalnız kanun ve kurum adında geçer; Yat Sahibi/Yetkilisi kullanılmalıdır.' : null;
+}
+
 export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const sahip = async (k: string, roller: string[]) => { for (const r of roller) if ((await rolSahipleri(b.db, await rolId(b.db, r))).includes(k)) return true; return false; };
@@ -28,10 +43,18 @@ export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
     return { hazirlar: hazir, onaylar: btd, ceo, metinler: l };
   });
 
+  s.get('/arayuz-metni/terim-denetimi', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!(await sahip(o.kullanici, [...HAZIRLAR, BTD, 'CEO']))) return y.code(403).send({ hata: 'Terim denetimi Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğüne açıktır.' });
+    const l: { kaynak: string; kod: string; bulgu: string }[] = [];
+    for (const r of (await b.db.query(`SELECT tr, en_oneri, en_onayli FROM arayuz_metni`)).rows) for (const [en, ad] of [[r.en_oneri, 'Arayüz Metni (öneri)'], [r.en_onayli, 'Arayüz Metni (onaylı)']] as const) { const t = en && terimBulgusu(en, 'en'); if (t) l.push({ kaynak: ad, kod: r.tr, bulgu: t }); }
+    for (const r of (await b.db.query(`SELECT kod, dil, metin FROM sablon_metni WHERE durum = 'Yürürlükte' OR durum IS NULL`)).rows) { const t = terimBulgusu(r.metin ?? '', r.dil === 'en' ? 'en' : 'tr'); if (t) l.push({ kaynak: `Şablon Metni (${r.dil})`, kod: r.kod, bulgu: t }); }
+    return { bulgular: l };
+  });
   s.post('/arayuz-metni/oneri', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tr?: string; en?: string; hukuki?: boolean };
     if (!(await sahip(o.kullanici, HAZIRLAR))) return y.code(403).send({ hata: 'Öneriyi Sistem Yöneticisi veya Bilgi İşlem Müdürü yazar.' });
     if (!g.tr?.trim() || !g.en?.trim()) return y.code(400).send({ hata: 'Türkçe metin ve İngilizce karşılığı zorunludur.' });
+    { const t = terimBulgusu(g.en, 'en') ?? terimBulgusu(g.tr, 'tr'); if (t) return y.code(400).send({ hata: t }); } // YG-1393
     await b.db.query(`INSERT INTO arayuz_metni (tr, en_oneri, hukuki) VALUES ($1, $2, $3) ON CONFLICT (tr) DO UPDATE SET en_oneri = EXCLUDED.en_oneri, hukuki = EXCLUDED.hukuki, guncelleme_zamani = now()`, [g.tr.trim(), g.en.trim(), Boolean(g.hukuki)]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Arayüz Metni Önerisi', nesneTuru: 'Arayüz Metni', nesneKimligi: g.tr.trim(), yeni: { en: g.en.trim(), hukuki: Boolean(g.hukuki) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

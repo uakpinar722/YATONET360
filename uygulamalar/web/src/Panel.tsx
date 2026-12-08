@@ -1,3 +1,4 @@
+import { SahaSorumlusu } from './SahaSorumlusu';
 import { KuyrukGostergesi } from './IsEmriBag';
 import { KayitCakismasi } from './KayitCakismasi';
 import { TakilanAdim } from './TakilanAdim';
@@ -34,7 +35,7 @@ import { GostergelerButce, TahsilatKapanis } from './TicariEkran';
 import { Moduller } from './Moduller';
 import { IzinTanimlari } from './IzinTanimlari';
 
-type Sayfa = 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil';
+type Sayfa = 'saha' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil';
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
 
@@ -75,6 +76,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   useEffect(() => { const f = (e: Event) => setSayfa((e as CustomEvent<Sayfa>).detail); window.addEventListener('sayfa-git', f); return () => window.removeEventListener('sayfa-git', f); }, []); // YG-1628
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
     { s: 'ana', ad: lgm ? 'Bugün' : 'Ana Sayfa', ik: '☀' },
+    ...(ben.roller.some((r) => r.rol_adi === 'Saha Sorumlusu') ? [{ s: 'saha' as Sayfa, ad: 'Saha', ik: '⚓' }] : []), // YG-1609 (A23)
     ...(lgm ? [{ s: 'moduller' as Sayfa, ad: 'Modüller', ik: '▦' }, { s: 'dosya' as Sayfa, ad: 'Dosyalar', ik: '▣' }, { s: 'nobet' as Sayfa, ad: 'Nöbet ve Acil', ik: '✚' }] : []),
     ...(veri?.vekaletler.some((v) => ['Operasyon Müdürü', 'Teknik Müdür'].includes(v.rol)) ? [{ s: 'atama' as Sayfa, ad: 'Atama', ik: '⇢' }] : []), // YG-1583, YG-1587: yalnız vekâlette
     ...(ben.roller.some((r) => ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'].includes(r.rol_adi)) ? [{ s: 'ticgosterge' as Sayfa, ad: 'Göstergeler ve Bütçe', ik: '▤' }, { s: 'tickapanis' as Sayfa, ad: 'Tahsilat ve Kapanış', ik: '₺' }] : []), // YG-1613
@@ -113,6 +115,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     kurtarma: <HesapKurtarma />,
     vekalet: <VekaletSayfasi />,
     atama: <AtamaSayfasi />,
+    saha: <SahaSorumlusu />,
     moduller: <Moduller />, // YG-1349
     ticgosterge: <GostergelerButce />,
     tickapanis: <TahsilatKapanis />,

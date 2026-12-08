@@ -46,7 +46,7 @@ import { YetkiMatrisi } from './YetkiMatrisi';
 import { BolgeKatsayisi } from './BolgeKatsayisi';
 import { KdvIade } from './GarantiMali';
 import { ArsivListesi } from './ArsivFirma';
-import { MuhasebeGelenFatura, OdemeBaglantisi } from './TicariBaglanti';
+import { KurFarkiFaturasi, MuhasebeGelenFatura, OdemeBaglantisi } from './TicariBaglanti';
 import { DegisiklikBiletleri, EtikBildirim, ErisimEnvanteri, ErisimInceleme, ErisimKapatma, IcDenetim, OzDenetim } from './ErisimEtik';
 import { KurumTalepleri, GelenTalepler } from './KurumTalebi';
 import { UcretBandi } from './UcretBandi';
@@ -438,6 +438,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
                 <button className="btn2 kucuk" disabled={!fNo || !fTarih || !fPdf[f.kimlik]} onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/bilgi`, { no: fNo, tarih: fTarih, kur: fKur ? Number(fKur.replace(',', '.')) : undefined, kurTarihi: fKurT || undefined, pdf: fPdf[f.kimlik], gelis: fGelis ? new Date(fGelis).toISOString() : undefined }))}>Fatura Bilgisini Kaydet</button></>}
               {['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <button className="btn2 kucuk" disabled={!thTutar || !thTarih} onClick={() => void yap(() => istek('/tahsilat', { fatura: f.kimlik, tutar: Number(thTutar.replace(',', '.')), tarih: thTarih, kanal: 'Havale' }))}>Havale Tahsilatı</button>}
               {['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <OdemeBaglantisi fatura={f.kimlik} yap={yap} />}
+              {f.fatura_no && <KurFarkiFaturasi fatura={f.kimlik} yap={yap} />}
             </div>}
           </div>
         ))}

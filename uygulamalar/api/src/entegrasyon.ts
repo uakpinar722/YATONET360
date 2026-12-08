@@ -56,6 +56,7 @@ export const SAGLAYICILAR: { ad: string; gerekce: string; anahtarlar: string[] }
   { ad: 'Ödeme Bağlantısı (Sanal POS, 3D Secure)', gerekce: 'YG-903, YG-1323', anahtarlar: ['ODEME_BAGLANTI_ADRESI', 'ODEME_ANAHTARI', 'WEBHOOK_SIRRI_ODEME'] },
   { ad: 'Banka Hesap Hareketleri', gerekce: 'YG-1307, YG-905', anahtarlar: ['WEBHOOK_SIRRI_BANKA'] },
   { ad: 'Mobil Cihaz Yönetimi (MDM)', gerekce: 'YG-499, YG-1200', anahtarlar: ['MDM_KOMUT_ADRESI', 'MDM_ANAHTARI'] },
+  { ad: 'E-imza (yurt içi e-imza/mobil imza sağlayıcısı)', gerekce: 'YG-1334, YG-1335', anahtarlar: ['E_IMZA_IMZALAMA_ADRESI', 'E_IMZA_DOGRULAMA_ADRESI', 'E_IMZA_ANAHTARI', 'WEBHOOK_SIRRI_EIMZA'] },
 ];
 
 export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {

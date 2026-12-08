@@ -33,3 +33,18 @@ export function OdemeBaglantisi({ fatura, yap }: { fatura: string; yap: Yap }) {
     <button className="btn2 kucuk" disabled={!p.tutar || !p.tarih} onClick={() => void yap(() => istek('/tahsilat', { fatura, kanal: 'POS', tutar: sayi(p.tutar), tarih: p.tarih, kartKomisyonu: p.komisyon ? sayi(p.komisyon) : undefined }), 'POS tahsilatı kaydedildi.')}>POS Tahsilatı</button>
   </>;
 }
+
+/** YG-766: sigorta faturasının kur farkı faturası; muhasebe programından gelir veya Ticari Sorumlu girer; RP-TIC-001'de gösterilir. */
+export function KurFarkiFaturasi({ fatura, yap }: { fatura: string; yap: Yap }) {
+  const [l, setL] = useState<{ fatura_no: string; tarih: string; tutar_tl: string; kaynak: string }[]>([]); const [f, setF] = useState({ no: '', tarih: '', tl: '' });
+  const yk = () => istek<typeof l>(`/fatura/${fatura}/kur-farki-faturalari`).then(setL).catch(() => setL([]));
+  useEffect(() => { void yk(); }, [fatura]);
+  const sayi = (x: string) => Number(x.replace(/\./g, '').replace(',', '.'));
+  return <details><summary>Kur Farkı Faturası{l.length ? ` (${l.length})` : ''}</summary>
+    {l.map((x) => <div className="soru" key={x.fatura_no}><span>{x.fatura_no} · {tarih(x.tarih)} · {Number(x.tutar_tl).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL · {x.kaynak}</span></div>)}
+    <label htmlFor={`kf-n-${fatura}`}>Kur Farkı Faturası No</label><input id={`kf-n-${fatura}`} value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} />
+    <label htmlFor={`kf-t-${fatura}`}>Fatura Tarihi</label><input id={`kf-t-${fatura}`} type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
+    <label htmlFor={`kf-tl-${fatura}`}>Tutar (TL)</label><input id={`kf-tl-${fatura}`} inputMode="decimal" value={f.tl} onChange={(e) => setF({ ...f, tl: e.target.value })} />
+    <button className="btn2 kucuk" disabled={!f.no || !f.tarih || !f.tl} onClick={() => void yap(() => istek(`/fatura/${fatura}/kur-farki-faturasi`, { no: f.no, tarih: f.tarih, tutarTl: sayi(f.tl) }).then(() => { setF({ no: '', tarih: '', tl: '' }); return yk(); }), 'Kur farkı faturası kaydedildi.')}>Kur Farkı Faturasını Kaydet</button>
+  </details>;
+}

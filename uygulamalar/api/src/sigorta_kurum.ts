@@ -34,11 +34,33 @@ export async function sigortaPortalGorevi(db: Pool, simdi = new Date()): Promise
   return n;
 }
 
+/** YG-897: kendi portalını kullanan sigortacıya düzenlenen faturanın portala bildirimi için proformayı hazırlayan Ticari Sorumluya 8 saatlik görev. */
+const FATURA_KART = 'Sigorta Portalına Fatura Yükleme';
+export async function sigortaPortalFaturaGorevi(db: Pool, simdi = new Date()): Promise<number> {
+  const { rows } = await db.query(
+    `SELECT m.kimlik, m.fatura_no, m.hazirlayan_ref, d.dosya_no, c.portal_adresi FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik JOIN sigorta_kurum_karti c ON lower(c.sigortaci_adi) = lower(s.sigortaci_adi)
+      WHERE c.kanal = 'Kendi Portalı' AND m.muhatap = 'Sigorta Şirketi' AND m.fatura_no IS NOT NULL AND m.fatura_tarihi > ($1::timestamptz - interval '30 days')::date`, [simdi]);
+  let n = 0;
+  for (const r of rows) {
+    if (!(await birKez(db, 'sigorta_portal_fatura', r.kimlik))) continue;
+    await kartAc(db, { tur: FATURA_KART, kategori: 'gorev', baslik: `${r.dosya_no} · Faturayı Sigorta Portalına Yükle`, ozet: `${r.fatura_no}${r.portal_adresi ? ` · ${r.portal_adresi}` : ''}`, sahipKullanici: r.hazirlayan_ref, sonZaman: new Date(simdi.getTime() + 8 * 3_600_000), nesneTuru: 'Fatura', nesneKimligi: r.kimlik }); n++;
+  }
+  return n;
+}
+
 export function sigortaKurumYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, YETKILI])).rowCount);
 
+  s.post('/fatura/:id/sigorta-portal-yukleme', oturumlu, async (i, y) => { // YG-897: portala yüklenen faturanın portal referansı kayda geçer, görev kapanır
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { referans?: string };
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND sahip_kullanici_ref = $3`, [FATURA_KART, id, o.kullanici])).rowCount) return yok(y);
+    if (!g.referans?.trim()) return y.code(400).send({ hata: 'Portaldaki yükleme referansını yazınız.' });
+    await kartKapat(b.db, FATURA_KART, id);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fatura Sigorta Portalına Yüklendi', nesneTuru: 'Fatura', nesneKimligi: id, yeni: { referans: g.referans.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
   // YG-441: sigorta şirketi kartında kanal, portal adresi ve paket biçimi.
   s.get('/sigorta-kurum', oturumlu, async (i, y) => (await yetkili(i.oturum!.kullanici)) ? (await b.db.query(`SELECT sigortaci_adi, kanal, portal_adresi, paket_bicimi FROM sigorta_kurum_karti ORDER BY sigortaci_adi LIMIT 500`)).rows : yok(y));
   s.post('/sigorta-kurum', oturumlu, async (i, y) => {

@@ -381,7 +381,14 @@ describe('yazılı ihtar (YG-546)', () => {
     expect((await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, await o.gir('ds'), { son: ileri, kanal: 'E-posta' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/fatura/${g}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { kanal: 'E-posta' })).statusCode).toBe(400);
-    const r = await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' }); expect(r.statusCode, r.body).toBe(200); expect(r.headers['content-type']).toContain('pdf');
+    // YG-897: BLD-29 onaylı metni KEP'i anlattığı sürece e-posta kanalı kapalı (KEP kapsam dışı); PDF elden üretilir
+    expect((await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' })).json().hata).toContain('KEP');
+    const r = await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { son: ileri, kanal: 'PDF (elden)' }); expect(r.statusCode, r.body).toBe(200); expect(r.headers['content-type']).toContain('pdf');
+    expect((await o.ist('GET', `/api/fatura/${f}/yazili-ihtarlar`, tid)).json()).toHaveLength(1);
+    // metin KEP ifadesi çıkarılarak güncellenince ihtar PDF'i BLD-29 ile e-postayla gider
+    await o.sup.query(`UPDATE sablon_metni SET metin = replace(metin, 'KEP ve e-posta ile', 'e-posta ile') WHERE kod = 'BLD-29' AND dil = 'tr'`);
+    const e = await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' }); expect(e.statusCode, e.body).toBe(200);
     expect((await o.ist('GET', `/api/fatura/${f}/yazili-ihtarlar`, tid)).json()[0]).toMatchObject({ son: ileri, kanal: 'E-posta', kalan_eur: '1234.56' });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld29:${f}%`])).rows[0].n).toBeGreaterThan(0);
   });
 });
