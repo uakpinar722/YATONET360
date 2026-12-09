@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+import { istek } from './api';
+import { BelgeSec } from './Kalite';
+
+/** SEY-1: personel seyahat talebi; birim amiri (yurt dışında GMY) onayı; İdari İşler rezervasyonu ve belgesi; masraf bağlama ve tamamlama. */
+type T = { kimlik: string; talep_no: string; cikis: string; varis: string; gidis: string; donus: string; yurt_disi: boolean; ulasim_turu: string; konaklama_gece: number; tahmini_eur: string; gerceklesen_eur: string | null; durum: string; personel: string; benim: boolean; rezervasyon: number };
+type L = { idari: boolean; ulasimTurleri: string[]; rezervasyonTurleri: string[]; talepler: T[] };
+type R = { kimlik: string; tur: string; saglayici: string; rezervasyon_no: string; baslangic: string; bitis: string | null; tutar_eur: string; belge_ref: string | null; durum: string; degisiklik_gerekcesi: string | null };
+type M = { kimlik: string; masraf_turu: string; fis_tarihi: string; odenecek_eur: string; durum?: string };
+type D = { talep: T; rezervasyonlar: R[]; masraflar: M[]; adayMasraflar: M[]; benim: boolean; idari: boolean };
+const BOS = { cikis: '', varis: '', gidis: '', donus: '', mesafeKm: '', ulasim: '', konaklamaGece: '0', ulasimTahminiEur: '', yurtDisi: false, gerekce: '' };
+const REZ = { tur: 'Ulaşım', saglayici: '', rezervasyonNo: '', baslangic: '', bitis: '', tutar: '', belge: '', degistirilen: '', gerekce: '' };
+const t = (d: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('.') : '---');
+const eur = (x: string | number | null) => (x === null ? '---' : `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`);
+
+function Ayrinti({ id, bitti }: { id: string; bitti: (m: string) => void }) {
+  const [d, setD] = useState<D | null>(null); const [r, setR] = useState(REZ); const [g, setG] = useState<Record<string, string>>({});
+  const yk = () => void istek<D>(`/seyahat/${id}`).then(setD).catch(() => setD(null));
+  useEffect(yk, [id]);
+  if (!d) return null;
+  const x = d.talep; const is = (p: Promise<unknown>, m: string) => void p.then(() => { bitti(m); setR(REZ); setG({}); yk(); }).catch((e) => bitti((e as Error).message));
+  const gecerli = d.rezervasyonlar.filter((z) => z.durum === 'Geçerli');
+  return (<div className="tam">
+    {d.rezervasyonlar.map((z) => <div className="soru" key={z.kimlik}><span>{z.tur} · {z.saglayici} · {z.rezervasyon_no} · {new Date(z.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}{z.bitis ? ` – ${new Date(z.bitis).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}` : ''} · {eur(z.tutar_eur)} · {z.durum}{z.degisiklik_gerekcesi ? ` (${z.degisiklik_gerekcesi})` : ''}{z.belge_ref ? ' · Belge var' : ''}</span>
+      {d.idari && z.durum === 'Geçerli' && <span><label htmlFor={`sr-ig-${z.kimlik}`}>İptal Gerekçesi</label><input id={`sr-ig-${z.kimlik}`} value={g[z.kimlik] ?? ''} onChange={(e) => setG({ ...g, [z.kimlik]: e.target.value })} />
+        <button className="btn hayir kucuk" disabled={!g[z.kimlik]?.trim()} onClick={() => is(istek(`/seyahat-rezervasyon/${z.kimlik}/iptal`, { gerekce: g[z.kimlik] }), 'Rezervasyon iptal edildi.')}>Rezervasyonu İptal Et</button></span>}</div>)}
+    {d.masraflar.length > 0 && <div className="not">Bağlı masraflar: {d.masraflar.map((m) => `${m.masraf_turu} ${t(m.fis_tarihi)} ${eur(m.odenecek_eur)}`).join(' · ')}</div>}
+    {d.idari && ['Rezervasyonda', 'Rezerve Edildi'].includes(x.durum) && <div className="izgara"><b>Rezervasyon Kaydı</b>
+      <label htmlFor="sr-t">Rezervasyon Türü</label><select id="sr-t" value={r.tur} onChange={(e) => setR({ ...r, tur: e.target.value })}>{['Ulaşım', 'Konaklama', 'Araç Kiralama'].map((k) => <option key={k}>{k}</option>)}</select>
+      <label htmlFor="sr-s">Sağlayıcı (havayolu, otel vb.)</label><input id="sr-s" value={r.saglayici} onChange={(e) => setR({ ...r, saglayici: e.target.value })} />
+      <label htmlFor="sr-n">Rezervasyon Numarası</label><input id="sr-n" value={r.rezervasyonNo} onChange={(e) => setR({ ...r, rezervasyonNo: e.target.value })} />
+      <label htmlFor="sr-b">Başlangıç (Kalkış / Giriş)</label><input id="sr-b" type="datetime-local" value={r.baslangic} onChange={(e) => setR({ ...r, baslangic: e.target.value })} />
+      <label htmlFor="sr-bt">Bitiş (Varış / Çıkış, İsteğe Bağlı)</label><input id="sr-bt" type="datetime-local" value={r.bitis} onChange={(e) => setR({ ...r, bitis: e.target.value })} />
+      <label htmlFor="sr-u">Tutar (EUR)</label><input id="sr-u" inputMode="decimal" value={r.tutar} onChange={(e) => setR({ ...r, tutar: e.target.value })} />
+      <BelgeSec ad="Rezervasyon Belgesi (Bilet, Otel Onayı)" bagTuru="Seyahat" bagKimligi={x.kimlik} deger={r.belge} sec={(k) => setR({ ...r, belge: k })} kabul=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+      {gecerli.length > 0 && <><label htmlFor="sr-d">Değiştirilen Rezervasyon (Varsa)</label><select id="sr-d" value={r.degistirilen} onChange={(e) => setR({ ...r, degistirilen: e.target.value })}><option value="">Yok (yeni rezervasyon)</option>{gecerli.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.tur} · {z.rezervasyon_no}</option>)}</select>
+        {r.degistirilen && <><label htmlFor="sr-g">Değişiklik Gerekçesi</label><input id="sr-g" value={r.gerekce} onChange={(e) => setR({ ...r, gerekce: e.target.value })} /></>}</>}
+      <button className="btn2 kucuk" disabled={!r.saglayici.trim() || !r.rezervasyonNo.trim() || !r.baslangic || r.tutar === ''} onClick={() => is(istek(`/seyahat/${x.kimlik}/rezervasyon`, { ...r, baslangic: new Date(r.baslangic).toISOString(), bitis: r.bitis ? new Date(r.bitis).toISOString() : undefined, tutar: Number(r.tutar.replace(',', '.')), belge: r.belge || undefined, degistirilen: r.degistirilen || undefined, gerekce: r.gerekce || undefined }), 'Rezervasyon kaydedildi.')}>Rezervasyonu Kaydet</button>
+      {x.durum === 'Rezervasyonda' && <button className="btn evet kucuk" onClick={() => is(istek(`/seyahat/${x.kimlik}/rezervasyon-tamam`), 'Rezervasyonlar tamamlandı; personele bildirildi.')}>Rezervasyonu Tamamla ve Bildir</button>}</div>}
+    {d.benim && x.durum === 'Rezerve Edildi' && <div className="izgara">
+      {d.adayMasraflar.length > 0 && <><label htmlFor="sm-m">Bağlanacak Masraf Fişi</label><select id="sm-m" value={g.masraf ?? ''} onChange={(e) => setG({ ...g, masraf: e.target.value })}><option value="">Seçiniz</option>{d.adayMasraflar.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.masraf_turu} · {t(m.fis_tarihi)} · {eur(m.odenecek_eur)}</option>)}</select>
+        <button className="btn2 kucuk" disabled={!g.masraf} onClick={() => is(istek(`/seyahat/${x.kimlik}/masraf`, { masraf: g.masraf }), 'Masraf seyahate bağlandı.')}>Masrafı Bağla</button></>}
+      <button className="btn evet kucuk" onClick={() => void istek<{ tahmini: number; gerceklesen: number; fark: number }>(`/seyahat/${x.kimlik}/tamamla`).then((s) => { bitti(`Seyahat tamamlandı. Tahmini ${eur(s.tahmini)}, gerçekleşen ${eur(s.gerceklesen)}, fark ${eur(s.fark)}.`); yk(); }).catch((e) => bitti((e as Error).message))}>Seyahati Tamamla</button></div>}
+    {(d.benim || d.idari) && ['Onayda', 'Rezervasyonda', 'Rezerve Edildi'].includes(x.durum) && <div className="izgara">
+      <label htmlFor="si-g">Vazgeçme Gerekçesi</label><input id="si-g" value={g.iptal ?? ''} onChange={(e) => setG({ ...g, iptal: e.target.value })} />
+      <button className="btn hayir kucuk" disabled={!g.iptal?.trim()} onClick={() => is(istek(`/seyahat/${x.kimlik}/iptal`, { gerekce: g.iptal }), 'Seyahat iptal edildi; varsa rezervasyon iptali İdari İşlere iletildi.')}>Seyahati İptal Et</button></div>}
+  </div>);
+}
+
+export function Seyahat() {
+  const [v, setV] = useState<L | null>(null); const [f, setF] = useState(BOS); const [m, setM] = useState(''); const [ac, setAc] = useState('');
+  const yk = () => void istek<L>('/seyahat').then(setV).catch(() => setV(null));
+  useEffect(yk, []);
+  if (!v) return null;
+  const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, mesafeKm: Number(f.mesafeKm) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: Number(f.ulasimTahminiEur.replace(',', '.')) || 0 })
+    .then((r) => { setM(`${r.talepNo} onaya gönderildi. Tahmini tutar ${eur(r.tahmini)}.${r.uyari ? ` ${r.uyari}` : ''}`); setF(BOS); yk(); }).catch((e) => setM((e as Error).message));
+  return (<details><summary>Seyahat Talepleri · {v.talepler.filter((x) => !['Tamamlandı', 'Reddedildi', 'İptal'].includes(x.durum)).length} açık</summary>
+    <div className="not">Ulaşım ve konaklama ihtiyacınızı yolculuktan önce bildiriniz. Talep birim amirinizin (yurt dışında ayrıca Genel Müdür Yardımcısının) onayından sonra İdari İşlerce rezerve edilir. 500 km üzerinde uçak (ekonomi), altında karayolu kullanılır.</div>
+    {m && <div className="not" role="status">{m}</div>}
+    {v.talepler.map((x) => <div className="soru" key={x.kimlik}><span>{x.talep_no} · {x.cikis} → {x.varis} · {t(x.gidis)}–{t(x.donus)}{x.yurt_disi ? ' · Yurt Dışı' : ''} · {x.ulasim_turu}{x.konaklama_gece ? ` · ${x.konaklama_gece} gece` : ''} · {x.durum}{x.benim ? '' : ` · ${x.personel}`}<br />
+      <small>Tahmini {eur(x.tahmini_eur)}{x.gerceklesen_eur !== null ? ` · Gerçekleşen ${eur(x.gerceklesen_eur)}` : ''} · Geçerli rezervasyon: {x.rezervasyon}</small></span>
+      <button className="btn2 kucuk" onClick={() => setAc(ac === x.kimlik ? '' : x.kimlik)}>{ac === x.kimlik ? 'Gizle' : 'Ayrıntı'}</button>
+      {ac === x.kimlik && <Ayrinti id={x.kimlik} bitti={(s) => { setM(s); yk(); }} />}</div>)}
+    <div className="izgara"><b>Yeni Seyahat Talebi</b>
+      <label htmlFor="sy-c">Çıkış Yeri</label><input id="sy-c" value={f.cikis} onChange={(e) => setF({ ...f, cikis: e.target.value })} />
+      <label htmlFor="sy-v">Varış Yeri</label><input id="sy-v" value={f.varis} onChange={(e) => setF({ ...f, varis: e.target.value })} />
+      <label htmlFor="sy-g">Gidiş Tarihi</label><input id="sy-g" type="date" value={f.gidis} onChange={(e) => setF({ ...f, gidis: e.target.value })} />
+      <label htmlFor="sy-d">Dönüş Tarihi</label><input id="sy-d" type="date" value={f.donus} onChange={(e) => setF({ ...f, donus: e.target.value })} />
+      <label htmlFor="sy-k">Mesafe (km, Biliniyorsa)</label><input id="sy-k" inputMode="numeric" value={f.mesafeKm} onChange={(e) => setF({ ...f, mesafeKm: e.target.value })} />
+      <label htmlFor="sy-u">Ulaşım Türü</label><select id="sy-u" value={f.ulasim} onChange={(e) => setF({ ...f, ulasim: e.target.value })}><option value="">Seçiniz</option>{v.ulasimTurleri.map((k) => <option key={k}>{k}</option>)}</select>
+      <label htmlFor="sy-ut">Tahmini Ulaşım Tutarı (EUR)</label><input id="sy-ut" inputMode="decimal" value={f.ulasimTahminiEur} onChange={(e) => setF({ ...f, ulasimTahminiEur: e.target.value })} />
+      <label htmlFor="sy-n">Konaklama (Gece)</label><input id="sy-n" inputMode="numeric" value={f.konaklamaGece} onChange={(e) => setF({ ...f, konaklamaGece: e.target.value })} />
+      <label className="kutu"><input type="checkbox" checked={f.yurtDisi} onChange={(e) => setF({ ...f, yurtDisi: e.target.checked })} /><span>Yurt Dışı</span></label>
+      <label htmlFor="sy-r">Gerekçe (Dosya, Görev)</label><textarea id="sy-r" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
+      <button className="btn evet kucuk" disabled={!f.cikis.trim() || !f.varis.trim() || !f.gidis || !f.donus || !f.ulasim || !f.gerekce.trim()} onClick={gonder}>Talebi Onaya Gönder</button></div>
+  </details>);
+}

@@ -1,0 +1,1 @@
+SELECT (SELECT count(*) FROM information_schema.tables WHERE table_name IN ('seyahat_talebi', 'seyahat_rezervasyonu', 'seyahat_masrafi')) = 3 AND (SELECT count(*) FROM durum_sozlugu WHERE kayit_turu = 'seyahat_talebi') = 6 AS tamam, 'Seyahat talebi ve rezervasyon tabloları' AS ad;

@@ -1,4 +1,4 @@
-TR	EN (hukuki işaretli satırda CEO onayıyla, diğerlerinde doğrudan kullanılır)	Hukuki
+TR	EN (hukuki işaretli satırda CEO onayıyla, diğerlerinde doğrudan kullanılır)	Hukuki	CEO Onaylı İngilizce (hukuki satırda; EN ile aynıysa kullanılır)
 Acil Durum	Emergency	H
 Acil Durum Türü	Emergency Type	H
 Ad Soyad	Full Name	H
@@ -26,7 +26,7 @@ Bildirim Kanalı	Notification Channel	H
 Bildirimi Gönder	Send Notification	H
 Bildiriminiz Alındı	Your Notification Has Been Received	H
 Bildirimler	Notifications	H
-Bilgi Paylaşım İzni	Information Sharing Permission	E
+Bilgi Paylaşım İzni	Information Sharing Permission	E	Information Sharing Permission
 Bir Sonraki Çalışma Günü Planı	Plan for the Next Working Day	H
 Birim	Unit	H
 Birim Fiyat (EUR)	Unit Price (EUR)	H
@@ -35,13 +35,13 @@ Bu Dosya İçin Destek Talebi	Support Request for This File	H
 Bulgu Açıklaması	Finding Description	H
 Bulguyu Kaydet	Save Finding	H
 Cari Ekstre	Account Statement	H
-Cayma Hakkımı Kullanmak İstiyorum	I Wish to Exercise My Right of Withdrawal	E
+Cayma Hakkımı Kullanmak İstiyorum	I Wish to Exercise My Right of Withdrawal	E	I Wish to Exercise My Right of Withdrawal
 Cep Telefonu	Mobile Phone	H
 Denetim Bulgusu Sınıfı	Audit Finding Class	H
 Denetim Kanıtı	Audit Evidence	H
 Destek Talebi Açıklaması	Support Request Description	H
 Devir	Transfer	H
-Devralacak Taraf	Transferee	E
+Devralacak Taraf	Transferee	E	Transferee
 Değerli onayınız için teşekkür ederiz.	Thank you for your approval.	H
 Değişiklik Talep Et	Request a Change	H
 Değiştirilecek Bilgi	Information to Be Changed	H
@@ -113,10 +113,10 @@ Hızlı İşlemler	Quick Actions	H
 IBAN Bildir	Submit IBAN	H
 KDV Hariç Toplam	Total Excluding VAT	H
 KDV Hariç Tutar (EUR)	Amount Excluding VAT (EUR)	H
-KVKK ve Uyum	KVKK and Compliance	E
+KVKK ve Uyum	KVKK and Compliance	E	KVKK and Compliance
 Kabul	Accept	H
-Kabul Etmiyorum	I Do Not Accept	E
-Kabul Kararı İtirazı	Objection to Acceptance Decision	E
+Kabul Etmiyorum	I Do Not Accept	E	I Do Not Accept
+Kabul Kararı İtirazı	Objection to Acceptance Decision	E	Objection to Acceptance Decision
 Kalem	Item	H
 Kapatma Nedeni	Reason for Closing	H
 Kapatılmamış Günlük Kayıtlar	Unclosed Daily Logs	H
@@ -137,7 +137,7 @@ Konum	Location	H
 Konum Göndermeyi Durdur	Stop Sharing Location	H
 Konumunuzun iletilmesi için lütfen bu sayfayı açık tutunuz.	Please keep this page open so that your location can be shared.	H
 Konuşulanlar	Topics Discussed	H
-Koşullu Kabul (çekinceli)	Conditional Acceptance (with reservation)	E
+Koşullu Kabul (çekinceli)	Conditional Acceptance (with reservation)	E	Conditional Acceptance (with reservation)
 Kullanıcı Ekle	Add User	H
 Kullanıcı İşlevleri	User Functions	H
 Kullanıcılar	Users	H
@@ -194,15 +194,15 @@ Seç	Select	H
 Seçiniz	Please Select	H
 Sigorta Durumu	Insurance Status	H
 Sigorta Şirketi	Insurance Company	H
-Siparişi Kabul Ediyorum	I Accept the Order	E
+Siparişi Kabul Ediyorum	I Accept the Order	E	I Accept the Order
 Siparişler	Orders	H
 Sorumlu	Responsible	H
 Sorun Sürüyor	Problem Persists	H
 Sorunu Kısaca Yazınız	Briefly Describe the Problem	H
 Sökülen Parçalar	Removed Parts	H
-Sözleşme Süreleri	Contract Periods	E
+Sözleşme Süreleri	Contract Periods	E	Contract Periods
 Takvimde iş bulunmamaktadır.	There are no jobs in the calendar.	H
-Takyidat	Encumbrances	E
+Takyidat	Encumbrances	E	Encumbrances
 Talebi Gönder	Send Request	H
 Talep Aç	Open Request	H
 Talep Gönder	Send Request	H
@@ -232,7 +232,7 @@ Teslim Süresi	Delivery Time	H
 Teslim Süresi (Gün)	Delivery Time (Days)	H
 Teslim Talebi	Delivery Request	H
 Teslim Tarihi	Delivery Date	H
-Ticari İleti Kanalları	Commercial Message Channels	E
+Ticari İleti Kanalları	Commercial Message Channels	E	Commercial Message Channels
 Toplantı Katılımcıları	Meeting Participants	H
 Toplantılar	Meetings	H
 Toplantılarım	My Meetings	H
@@ -283,7 +283,7 @@ Yetkilerim	My Authorisations	H
 Yetkililerim	My Authorised Representatives	H
 Yok	None	H
 Yükle	Upload	H
-Çekince	Reservation	E
+Çekince	Reservation	E	Reservation
 Çözüldü	Resolved	H
 Çözümü Kaydet	Save Resolution	H
 Çıkış	Sign Out	H
@@ -301,24 +301,24 @@ Yükle	Upload	H
 İncele	Review	H
 İncele ve Onayla	Review and Approve	H
 İptal	Cancel	H
-İptal veya Devir Talebi	Cancellation or Transfer Request	E
+İptal veya Devir Talebi	Cancellation or Transfer Request	E	Cancellation or Transfer Request
 İrsaliye	Delivery Note	H
 İrsaliye No	Delivery Note No	H
 İrsaliye veya Sertifika	Delivery Note or Certificate	H
-İtiraz Edilen Kalem	Disputed Item	E
-İtiraz Et	Object	E
-İtiraz Gerekçesi	Grounds for Objection	E
-İtiraz Konusu	Subject of Objection	E
-İtirazı Gönder	Send Objection	E
-İzin Ver	Allow	E
-İzin Verme	Do Not Allow	E
-İzinlerim	My Permissions	E
+İtiraz Edilen Kalem	Disputed Item	E	Disputed Item
+İtiraz Et	Object	E	Object
+İtiraz Gerekçesi	Grounds for Objection	E	Grounds for Objection
+İtiraz Konusu	Subject of Objection	E	Subject of Objection
+İtirazı Gönder	Send Objection	E	Send Objection
+İzin Ver	Allow	E	Allow
+İzin Verme	Do Not Allow	E	Do Not Allow
+İzinlerim	My Permissions	E	My Permissions
 İş	Job	H
 İş Emirleri	Work Orders	H
 İş Takvimi	Work Calendar	H
 İşlem	Operation	H
 İşlem İzi	Audit Trail	H
-İşleme Amaçları	Processing Purposes	E
+İşleme Amaçları	Processing Purposes	E	Processing Purposes
 Onaya Gönder	Submit for Approval	H
 Onayla	Approve	H
 Reddet	Reject	H
@@ -692,7 +692,7 @@ Acil İlk Tedbir Talebi	Emergency First Measure Request
 Acil İstisna İste	Request Emergency Exception	
 Acil Konumlar	Emergency Locations	
 Acil Müdahale Gerekçesi	Emergency Response Justification	
-Acil müdahale için ekibin yata erişmesine izin vermeniz istenmektedir.	You are requested to allow the team to access the yacht for emergency response.	E
+Acil müdahale için ekibin yata erişmesine izin vermeniz istenmektedir.	You are requested to allow the team to access the yacht for emergency response.	E	You are requested to allow the team to access the yacht for emergency response.
 Acil Müdahale Sonuç Kaydı	Emergency Response Outcome Record	
 Acil Ödeme Gerekçesi	Urgent Payment Justification	
 Acil Risk (haciz veya tedbirli yatta onay beklemeden)	Urgent Risk (on a seized or attached yacht, without waiting for approval)	
@@ -954,7 +954,7 @@ Belirlenemedi	Could Not Be Determined
 Belirlenmedi	Not Determined	
 Belirsiz	Uncertain	
 Belirti	Symptom	
-Beyan Ediyorum	I Declare	E
+Beyan Ediyorum	I Declare	E	I Declare
 Beyan Et	Declare	
 Beyan ve Bulgu Uyumu	Declaration and Finding Consistency	
 Beyanımı Kaydet	Save My Declaration	
@@ -984,7 +984,7 @@ Bilgi Sınıfı Politikası	Information Class Policy
 Bilgi Teknolojisi	Information Technology	
 Bilgi Türü	Information Type	
 Bilgi Yeterliliği	Information Sufficiency	
-Bilgilendirmeyi Oku ve İzin Ver	Read the Notice and Grant Permission	E
+Bilgilendirmeyi Oku ve İzin Ver	Read the Notice and Grant Permission	E	Read the Notice and Grant Permission
 Bilgileri Düzenle	Edit Details	
 Bilinmiyor	Unknown	
 Birim E-posta Kutuları	Unit Mailboxes	
@@ -1323,7 +1323,7 @@ Ek-1 Keşif Bedeli	Annex 1 Survey Fee
 Ek-1 Operasyonel İş Emri	Annex 1 Operational Work Order	
 Ek-1 Rev.{} Operasyon Yöneticisi onayına gönderildi.	Annex 1 Rev.{} sent for Operations Supervisor approval.	
 Ek-2 Onay Sınırı (EUR)	Annex 2 Approval Limit (EUR)	
-Ek-2 özel hükmü: sözleşme güvenli elektronik imzalı nüshayla yürürlüğe girer	Annex 2 special provision: the contract enters into force with the copy signed by qualified electronic signature	E
+Ek-2 özel hükmü: sözleşme güvenli elektronik imzalı nüshayla yürürlüğe girer	Annex 2 special provision: the contract enters into force with the copy signed by qualified electronic signature	E	Annex 2 special provision: the contract enters into force with the copy signed by qualified electronic signature
 Ek-2 PDF	Annex 2 PDF	
 Ek-2 PDF (English)	Annex 2 PDF (English)	
 Ek-2 PDF (Türkçe)	Annex 2 PDF (Turkish)	
@@ -1903,7 +1903,7 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İmha Edildi	Destroyed	
 İmha Listeleri	Destruction Lists	
 İmza Tarihi	Signature Date	
-İmzalı belgede cayma süresi içinde işe başlanması onayı var	The signed document contains approval to start work within the withdrawal period	E
+İmzalı belgede cayma süresi içinde işe başlanması onayı var	The signed document contains approval to start work within the withdrawal period	E	The signed document contains approval to start work within the withdrawal period
 İmzalı Nüsha {}	Signed Copy {}	
 İmzalı Nüshalar	Signed Copies	
 İmzayı Doğrula	Verify Signature	
@@ -2018,7 +2018,7 @@ Kabul bekleyen sipariş bulunmamaktadır.	There are no orders awaiting acceptanc
 Kabul Eden Firma	Accepting Firm	
 Kabul Edilen Kısım (Kısmi Kabulde)	Accepted Portion (for Partial Acceptance)	
 Kabul Edilmedi	Not Accepted	
-Kabul Ediyorum	I Accept	E
+Kabul Ediyorum	I Accept	E	I Accept
 Kabul Ediyorum, Yola Çıkıyorum	I Accept, I Am on My Way	
 Kabul Et	Accept	
 Kabul Kararı İtirazları	Acceptance Decision Objections	
@@ -2492,8 +2492,8 @@ Ofis Sözleşmeleri	Office Contracts
 Oksijen (%)	Oxygen (%)	
 Okudum	I Have Read	
 Okudum, anladım.	I have read and understood.	
-Okudum, Katıldım	I Have Read, I Agree	E
-Okudum, Onaylıyorum	I Have Read, I Approve	E
+Okudum, Katıldım	I Have Read, I Agree	E	I Have Read, I Agree
+Okudum, Onaylıyorum	I Have Read, I Approve	E	I Have Read, I Approve
 Okunma	Reading	
 Okunması Zorunlu	Mandatory Reading	
 Olağanüstü Dönem Bölgesi	Extraordinary Period Region	
@@ -2784,8 +2784,8 @@ Revizyon Gerekçesi	Revision Justification
 Revizyon Nedeni	Revision Reason	
 Revizyonu Yayımla	Publish Revision	
 Rıza ve Ticari İleti Kayıtları	Consent and Commercial Message Records	
-Rıza Veriyorum	I Give Consent	E
-Rızamı Geri Alıyorum	I Withdraw My Consent	E
+Rıza Veriyorum	I Give Consent	E	I Give Consent
+Rızamı Geri Alıyorum	I Withdraw My Consent	E	I Withdraw My Consent
 Risk	Risk	
 Risk Derecesi	Risk Rating	
 Risk Kabulü Gerekçesi	Risk Acceptance Justification	
@@ -3396,7 +3396,7 @@ Yalnız İngilizcesi yazılmamış metinler	Only texts without English
 Yalnız kapasitesi uygun olanlar	Only those with suitable capacity	
 Yalnız mobil ekibi olanlar	Only those with a mobile team	
 Yalnız şablonu olmayanlar	Only those without a template	
-Yalnız yat sahibinin sisteme erişimi yoksa kullanılır. Telefonla verilen onay geçerli değildir.	Used only if the Yacht Owner has no access to the system. Approval given by phone is not valid.	E
+Yalnız yat sahibinin sisteme erişimi yoksa kullanılır. Telefonla verilen onay geçerli değildir.	Used only if the Yacht Owner has no access to the system. Approval given by phone is not valid.	E	Used only if the Yacht Owner has no access to the system. Approval given by phone is not valid.
 Yalnız yazım düzeltmesi (anlam değişmiyor)	Spelling correction only (meaning unchanged)	
 Yan Hak Türü	Fringe Benefit Type	
 Yan Hakkı Kaydet	Save Fringe Benefit	
@@ -3651,3 +3651,32 @@ Hukuki işaretli olmayan metnin İngilizcesi kaydedildiği anda kullanılır. Hu
 Hukuki metin (İngilizcesi CEO onayıyla kullanılır)	Legal text (English used with CEO approval)	
 Eki Kaydet	Save Attachment	
 İmza Türü	Signature Type	
+· {} gece	· {} nights	
+· Gerçekleşen {}	· Actual {}	
+Bağlanacak Masraf Fişi	Expense Slip to Link	
+Başlangıç (Kalkış / Giriş)	Start (Departure / Check-in)	
+Bitiş (Varış / Çıkış, İsteğe Bağlı)	End (Arrival / Check-out, Optional)	
+Çıkış Yeri	Departure Location	
+Değiştirilen Rezervasyon (Varsa)	Reservation Being Changed (If Any)	
+Dönüş Tarihi	Return Date	
+Gerekçe (Dosya, Görev)	Justification (File, Task)	
+Gidiş Tarihi	Departure Date	
+İptal Gerekçesi	Cancellation Reason	
+Konaklama (Gece)	Accommodation (Nights)	
+Masrafı Bağla	Link Expense	
+Mesafe (km, Biliniyorsa)	Distance (km, If Known)	
+Rezervasyon Kaydı	Reservation Record	
+Rezervasyon Numarası	Reservation Number	
+Rezervasyon Türü	Reservation Type	
+Rezervasyonu İptal Et	Cancel Reservation	
+Rezervasyonu Kaydet	Save Reservation	
+Rezervasyonu Tamamla ve Bildir	Complete and Notify Reservations	
+Sağlayıcı (havayolu, otel vb.)	Provider (airline, hotel etc.)	
+Seyahat tamamlandı. Tahmini {}, gerçekleşen {}, fark {}.	Trip completed. Estimated {}, actual {}, difference {}.	
+Seyahati İptal Et	Cancel Trip	
+Seyahati Tamamla	Complete Trip	
+Tahmini Ulaşım Tutarı (EUR)	Estimated Transport Amount (EUR)	
+Talebi Onaya Gönder	Send Request for Approval	
+Ulaşım Türü	Transport Type	
+Yeni Seyahat Talebi	New Travel Request	
+Yok (yeni rezervasyon)	None (new reservation)	
