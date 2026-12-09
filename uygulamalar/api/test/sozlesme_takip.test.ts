@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sahipOnerisi, sozlesmeYenilemeIsle } from '../src/sozlesme_takip.js';
-import { ortamKur, type Ortam } from './yardimci.js';
+import { ana, ortamKur, type Ortam } from './yardimci.js';
+import { COOKIE_ADI } from '../src/ayarlar.js';
 
 const KADRO = { hud: 'Hukuk ve Uyum Direktörü', mp: 'Müşteri ve Paydaş İlişkileri Müdürü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
+const ok200 = (x: { statusCode: number; body: string }) => expect(x.statusCode, x.body).toBe(200);
 beforeAll(async () => { o = await ortamKur('yatonet360_test117', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
@@ -25,7 +27,14 @@ describe('sözleşme takip (YG-614)', () => {
       expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/parametre`, mp, P)).statusCode).toBe(200);
       expect((await o.ist('GET', '/api/sozlesme-takip', mp)).json().kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).parametreler).toEqual(P);
     }
-    const nusha = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('İmzalı','Sözleşme','Kuruluş',gen_random_uuid()::text,'Sistem',current_date,$1) RETURNING kimlik`, [o.K.mp])).rows[0].kimlik;
+    // BLG-1: imzalı nüsha ve ekler (PDF, Word) ekrandaki yükleme yolundan sözleşme kaydına bağlanır; sözleşmeyi görmeyen rol yükleyemez.
+    const yukle = async (c: string, ad: string, uzanti: string) => o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=${encodeURIComponent('Sözleşme')}&bagTuru=${encodeURIComponent('Sözleşme')}&bagKimligi=${r.kimlik}&kaynak=Elden&belgeTarihi=2026-01-01&dosya=s.${uzanti}`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: c }, payload: uzanti === 'pdf' ? Buffer.from(`%PDF-1.4 ${Math.random()}`) : Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from(String(Math.random()))]) });
+    expect((await yukle(await o.gir('ds'), 'İmzalı', 'pdf')).statusCode).toBe(403);
+    const ny = await yukle(mp, 'İmzalı Nüsha', 'pdf'); expect(ny.statusCode, ny.body).toBe(200); const nusha = ny.json().belge as string;
+    const ey = await yukle(mp, 'Ek Protokol', 'docx'); expect(ey.statusCode, ey.body).toBe(200);
+    expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: '00000000-0000-0000-0000-000000000000' })).statusCode).toBe(400);
+    ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: ey.json().belge })); ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: ey.json().belge }));
+    expect((await o.ist('GET', '/api/sozlesme-takip', mp)).json().kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).ek_sayisi).toBe(1);
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha, imzaTuru: 'Güvenli Elektronik İmza' })).json().durum).toBe('Yürürlükte');
     expect(await sozlesmeYenilemeIsle(o.db, new Date('2026-01-05T09:00:00Z'))).toBeGreaterThan(0);

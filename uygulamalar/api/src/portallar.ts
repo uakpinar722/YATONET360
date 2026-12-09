@@ -39,7 +39,10 @@ const kurulusum = async (db: Db, k: string) => (await db.query(`SELECT k.kurulus
 // Portal belgesi kullanıcının kendi kuruluşuna bağlanır; LGM kullanıcısı için kayıt sahibi modül erişimi ayrıca denetler.
 belgeBagiKaydet('Kuruluş', async (db, k, id) => {
   if (!UUID.test(id)) return 'yok';
-  return (await db.query(`SELECT 1 FROM kurulus_kullanici WHERE kullanici_ref = $1 AND kurulus_ref = $2`, [k, id])).rowCount ? 'tamam' : 'yetkisiz';
+  if ((await db.query(`SELECT 1 FROM kurulus_kullanici WHERE kullanici_ref = $1 AND kurulus_ref = $2`, [k, id])).rowCount) return 'tamam';
+  if (!(await db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1`, [id])).rowCount) return 'yok';
+  // BLG-1: imzalı sözleşme ve firma belgelerini firma sicili yetkisi olan LGM personeli de yükler ve görür.
+  return (await (await import('./yetki.js')).kullaniciIzinleri(db as import('pg').Pool, k)).includes('firma.kayit') ? 'tamam' : 'yetkisiz';
 });
 
 /** YG-554, BLD-24: teslim onayıyla serbest bırakma bildirimi tesise kendiliğinden gider; firma unvanı yazılmaz. */

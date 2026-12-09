@@ -7,8 +7,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { belgeGonder, istek } from './api';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
 
-export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string): Promise<string> {
-  const q = new URLSearchParams({ ad: f.name, tur: bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi', bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name });
+export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, ek: { tur?: string; belgeTarihi?: string } = {}): Promise<string> {
+  const q = new URLSearchParams({ ad: f.name, tur: ek.tur ?? (bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi'), bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name, ...(ek.belgeTarihi ? { belgeTarihi: ek.belgeTarihi } : {}) });
   const r = await belgeGonder(q, f);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
@@ -20,13 +20,13 @@ export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string): 
 const NOKTA_KODU: Record<string, string> = { Bekletme: 'H', Tanıklık: 'W', 'Belge İnceleme': 'R' };
 export const noktaAdi = (t: string) => NOKTA_KODU[t] ? `${t} (${NOKTA_KODU[t]})` : t;
 
-export function BelgeSec({ ad, bagTuru, bagKimligi, deger, sec }: { ad: string; bagTuru: string; bagKimligi: string; deger: string; sec: (x: string) => void }) {
+export function BelgeSec({ ad, bagTuru, bagKimligi, deger, sec, kabul = '.pdf,.jpg,.jpeg,.png', tur, belgeTarihi }: { ad: string; bagTuru: string; bagKimligi: string; deger: string; sec: (x: string) => void; kabul?: string; tur?: string; belgeTarihi?: string }) {
   const [h, setH] = useState('');
   const kimlik = `b-${ad.replace(/\s/g, '')}-${bagKimligi.slice(0, 6)}`;
   return (
     <>
       <label htmlFor={kimlik}>{ad}</label>
-      <input id={kimlik} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setH(''); void belgeYukle(f, bagTuru, bagKimligi).then(sec).catch((x) => setH((x as Error).message)); } }} />
+      <input id={kimlik} type="file" accept={kabul} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setH(''); void belgeYukle(f, bagTuru, bagKimligi, { tur, belgeTarihi }).then(sec).catch((x) => setH((x as Error).message)); } }} />
       {deger && <div className="not">Dosya yüklendi.</div>}
       {h && <div className="hata" role="alert">{h}</div>}
     </>

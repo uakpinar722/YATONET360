@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
+import { belgeBagiKaydet } from './belge.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { kartTamamla } from './is_motoru.js';
@@ -14,6 +15,15 @@ export const E_IMZA_HUKMU = 'Güvenli elektronik imza (Ek-2 özel hükmü)';
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü';
 const IMZA = ['Güvenli Elektronik İmza', 'Islak İmza'];
+
+/** BLG-1: imzalı nüsha ve sözleşme ekleri (PDF, Word, Excel, görsel) sözleşme kaydına bağlanır; sözleşmeyi gören rol (sahip rol, HUD, CEO) yükler ve görür. */
+belgeBagiKaydet('Sözleşme', async (db, k, id) => {
+  if (!UUID.test(id)) return 'yok';
+  const s = (await db.query(`SELECT sozlesme_sahibi_rolu FROM sozlesme_kaydi WHERE kimlik = $1`, [id])).rows[0];
+  if (!s) return 'yok';
+  const r = (await db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
+  return r.includes(HUD) || r.includes('CEO') || (s.sozlesme_sahibi_rolu && r.includes(s.sozlesme_sahibi_rolu)) ? 'tamam' : 'yetkisiz';
+});
 const KARAR = ['Yenileme', 'Fesih', 'Yeniden Görüşme'];
 
 /** YG-614: Sözleşme Sahibi rolü sözleşme türünden önerilir (LST_SOZLESME_TURU açıklaması). */
@@ -116,6 +126,19 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { imza: g.imzaTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Yürürlükte' };
   });
+  // BLG-1: sözleşmeye ek belge (ek protokol, teklif, şartname vb.) bağlanır; ekler listesine eklenir.
+  s.post('/sozlesme-takip/:id/ek', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string };
+    if (!UUID.test(id)) return yok(y);
+    const s = (await b.db.query(`SELECT sozlesme_sahibi_rolu, durum FROM sozlesme_kaydi WHERE kimlik = $1`, [id])).rows[0];
+    if (!s || !(await gorur(o.kullanici, s.sozlesme_sahibi_rolu))) return yok(y);
+    if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Sözleşme' AND bag_kimligi = $2`, [g.belge, id])).rowCount) return y.code(400).send({ hata: 'Eki bu sözleşmeye yükleyiniz.' });
+    if (s.durum === 'Sona Erdi') return y.code(409).send({ hata: 'Sona eren sözleşmeye ek eklenmez.' });
+    await b.db.query(`UPDATE sozlesme_kaydi SET ekler = array_append(coalesce(ekler, '{}'), $2::uuid) WHERE kimlik = $1 AND NOT ($2::uuid = ANY(coalesce(ekler, '{}')))`, [id, g.belge]);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Eki Eklendi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { belge: g.belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+
   s.post('/sozlesme-takip/:id/karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string; devamEden?: string };
     if (!UUID.test(id)) return yok(y);

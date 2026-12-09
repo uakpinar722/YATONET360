@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { BelgeSec } from './Kalite';
 
 type P = { alanlar: { ad: string; deger: string }[]; tablolar: { ad: string; sutunlar: string[]; satirlar: string[][] }[] };
 /** YG-733: [●] alanları satır satır "Alan: Değer"; tablolar "Tablo Adı" satırı, ardından "Sütun1 | Sütun2" ve veri satırları; tablolar boş satırla ayrılır. */
@@ -37,6 +38,12 @@ export function SozlesmeTakip() {
     {v.kayitlar.map((x) => <div className={x.durum === 'Yürürlükte' ? 'soru' : 'soru bos'} key={x.kimlik}><span>{x.sozlesme_no ? `${x.sozlesme_no} · ` : ''}{x.sozlesme_turu} · {x.taraf ?? '---'} · Sahip: {x.sozlesme_sahibi_rolu ?? '---'} · {x.durum}<br />
       <small>Yürürlük {t(x.yururluk)} · Bitiş {t(x.bitis)}{x.otomatik_yenileme ? ' · Otomatik yenileme' : ''} · Fesih bildirimi son gün {t(x.fesih_bildirim_son)} · {x.imzali ? `İmzalı (${x.imza_turu ?? '---'})` : 'İmzalı nüsha yok'} · Ek: {x.ek_sayisi}{x.yenileme_karari ? ` · Karar: ${x.yenileme_karari}` : ''}{x.kendiliginden_yenilendi ? ' · Karar olmadan yenilendi' : ''}</small></span>
       <Parametreler s={x} bitti={(s) => { setM(s); yk(); }} />{/* YG-733 */}
+      {x.durum === 'Taslak' && <div className="tam">{/* BLG-1: imzalı nüsha yüklenince sözleşme yürürlüğe girer */}
+        <BelgeSec ad="İmzalı Nüsha" bagTuru="Sözleşme" bagKimligi={x.kimlik} tur="Sözleşme" belgeTarihi={x.yururluk} deger={g[`n${x.kimlik}`] ?? ''} sec={(b) => setG({ ...g, [`n${x.kimlik}`]: b })} kabul=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" />
+        <label htmlFor={`st-i-${x.kimlik}`}>İmza Türü</label><select id={`st-i-${x.kimlik}`} value={g[`i${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`i${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{['Güvenli Elektronik İmza', 'Islak İmza'].map((k) => <option key={k}>{k}</option>)}</select>
+        <button className="btn evet kucuk" disabled={!g[`n${x.kimlik}`] || !g[`i${x.kimlik}`]} onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/yururluk`, { belge: g[`n${x.kimlik}`], imzaTuru: g[`i${x.kimlik}`] }), 'Sözleşme yürürlüğe alındı.')}>Yürürlüğe Al</button></div>}
+      {x.durum !== 'Sona Erdi' && <div className="tam"><BelgeSec ad="Sözleşme Eki" bagTuru="Sözleşme" bagKimligi={x.kimlik} tur="Sözleşme" belgeTarihi={x.yururluk} deger={g[`e${x.kimlik}`] ?? ''} sec={(b) => setG({ ...g, [`e${x.kimlik}`]: b })} kabul=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" />
+        <button className="btn2 kucuk" disabled={!g[`e${x.kimlik}`]} onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/ek`, { belge: g[`e${x.kimlik}`] }), 'Ek kaydedildi.')}>Eki Kaydet</button></div>}
       {x.durum === 'Yürürlükte' && <div className="tam"><label htmlFor={`st-k-${x.kimlik}`}>Karar</label><select id={`st-k-${x.kimlik}`} value={g[`k${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{['Yenileme', 'Fesih', 'Yeniden Görüşme'].map((k) => <option key={k}>{k}</option>)}</select>
         <label htmlFor={`st-g-${x.kimlik}`}>Gerekçe</label><input id={`st-g-${x.kimlik}`} value={g[`g${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`g${x.kimlik}`]: e.target.value })} />
         <button className="btn2 kucuk" onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`], gerekce: g[`g${x.kimlik}`] }), 'Karar kaydedildi.')}>Kararı Kaydet</button></div>}</div>)}
