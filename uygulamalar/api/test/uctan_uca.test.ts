@@ -33,10 +33,19 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await pdfKapat(); await o.kapat(); });
 
-describe('uçtan uca: sigortalı onarım dosyası ihbardan kapanışa (TST-1)', () => {
-  it('ihbar → açılış → keşif → teklif → sigorta onayı → iş emri → teknik kabul → proforma → fatura → tahsilat → Kapalı', async () => {
+/** Yat sahibine giden onay bağlantısını (ONY) SMS koduyla, ekrandaki tüm kutular işaretlenerek onaylar. */
+const bagliOnay = async (sorgu: string, deger: string) => {
+  const ony = (await o.sup.query(`SELECT kimlik FROM onay_talebi WHERE ${sorgu} ORDER BY olusturma_zamani DESC LIMIT 1`, [deger])).rows[0].kimlik;
+  const bag = ((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`onay-bag:${ony}`])).rows[0].metin as string).match(/#onay=([\w-]+)/)![1];
+  ok(await o.ist('POST', `/api/onay/${bag}/kod`, undefined, { kanal: 'SMS' })); const kod = o.sms.gidenler.at(-1)!.metin.match(/\d{6}/)![0];
+  const kt = Object.fromEntries(((await o.ist('GET', `/api/onay/${bag}`)).json().kutular as { ad: string }[]).map((x) => [x.ad, true]));
+  ok(await o.ist('POST', `/api/onay/${bag}/karar`, undefined, { kod, kutular: kt }));
+};
+let faturaSira = 0;
+
+async function akis(sigortali: boolean) {
     // 1. İhbar, mükerrerlik ve açılış; ekip
-    const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-UU-1' }, { musteriTuru: 'Sigorta Şirketi' });
+    const d = sigortali ? await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-UU-1' }, { musteriTuru: 'Sigorta Şirketi' }) : await o.dosyaAc({}, {});
     expect((await statu(d.kimlik)).statu).toBe('Açılış Kontrolünde');
     await o.ekipKur(d.kimlik);
     ok(await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { tahrik: 'Dizel' }));
@@ -69,11 +78,20 @@ describe('uçtan uca: sigortalı onarım dosyası ihbardan kapanışa (TST-1)', 
     if (tk.zincir.length > 1) ok(await o.karar(tk.kimlik, 'mfm', 'Onaya Gönder'));
     ok(await o.karar(tk.kimlik, son === 'Genel Müdür Yardımcısı' ? 'gmy' : 'tid', 'Onayla'));
 
-    // 4. Sigortaya ikili teyitle gönderim ve sigorta kararı; dosya Uygulama aşamasına geçer
+    // 4. Sigortalıda ikili teyitle sigortaya gönderim ve sigorta kararı; bireyselde yat sahibinin bağlantıdan onayı (ONY-23, erken ifa dahil)
     const gn = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'))).gonderim;
-    ok(await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }));
-    ok(await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 }));
-    ok(await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'E-imza', belge: await o.belge(d.kimlik, 'ds', 'Sigorta Onayı'), yetkili: 'Hasar Yetkilisi' }));
+    if (sigortali) {
+      ok(await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }));
+      ok(await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 }));
+      ok(await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'E-imza', belge: await o.belge(d.kimlik, 'ds', 'Sigorta Onayı'), yetkili: 'Hasar Yetkilisi' }));
+    } else {
+      await bagliOnay(`nesne_kimligi = $1 AND ony_kod = 'ONY-23'`, t.kimlik);
+      // 4b. Bireyselde iş başı avansı: ödeme talebi, iç onay, tahsilat (YG-906, YG-908)
+      const av = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-31' }));
+      await onayVer('Ödeme Talebi', av.kimlik, 'mfm', 'tid');
+      ok(await o.ist('POST', '/api/tahsilat', await o.gir('ts'), { odemeTalebi: av.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: av.tutar }));
+      expect((await o.sup.query(`SELECT durum FROM odeme_talebi WHERE kimlik = $1`, [av.kimlik])).rows[0].durum).toBe('Ödendi');
+    }
     expect((await statu(d.kimlik)).asama).toBe('Uygulama');
 
     // 5. Onarım iş emri, iç onay, firma kabulü (kodla), başlangıç kontrolü
@@ -94,36 +112,36 @@ describe('uçtan uca: sigortalı onarım dosyası ihbardan kapanışa (TST-1)', 
     ok(await o.ist('POST', `/api/is-emri/${e.kimlik}/teknik-kabul`, await o.gir('tu'), { sonuc: 'Kabul' }));
     expect(ok(await o.ist('POST', `/api/is-emri/${e.kimlik}/kapat`, await o.gir('ds'), { atikBelgesi: bel })).statu).toBe('Kapalı');
 
-    // 6b. Kontrol ve Teslim aşaması; alıcı doğrulaması, Teslime Hazır bildirimi, teslim ve yat sahibinin bağlantıdan SMS koduyla onayı (ONY-27)
+    // 7. Proforma, iç onay (bireyselde bakiye ödenmeden teslim yapılmaz, bu yüzden teslimden önce), muhasebeye iletim, fatura bilgisi (muhasebeci keser; LGM numara üretmez) ve tahsilat
+    const ts = await o.gir('ts');
+    const p = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/proforma`, ts));
+    expect(p.proformaNo).toBe(`${d.dosyaNo}-OT01`);
+    // V-1309: bireyselde tahsil edilen avans faturaya mahsup edilir; sigortalıda (eşik altı) avans yoktur
+    const avans = Number((await o.sup.query(`SELECT coalesce(sum(x.tutar_eur), 0) s FROM tahsilat x JOIN odeme_talebi y ON y.kimlik = x.odeme_talebi_ref WHERE y.teklif_ref = $1`, [t.kimlik])).rows[0].s);
+    expect(avans > 0).toBe(!sigortali); expect(p.mahsup).toBeCloseTo(avans, 2); expect(p.kalan).toBeCloseTo(p.toplam - avans, 2);
+    await onayVer('Proforma', p.kimlik, 'mfm', 'tid');
+    ok(await o.ist('POST', `/api/fatura/${p.kimlik}/muhasebeye`, ts));
+    const pdf = await o.belge(d.kimlik, 'ts', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, p.kimlik]);
+    ok(await o.ist('POST', `/api/fatura/${p.kimlik}/bilgi`, ts, { no: `UUA20260000000${++faturaSira}0`, tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09', pdf }));
+    const kalan = Number((await o.sup.query(`SELECT toplam_eur - tahsil_edilen_eur k FROM musteri_faturasi WHERE kimlik = $1`, [p.kimlik])).rows[0].k); // bireyselde avans mahsup edilmiş olabilir
+    expect(ok(await o.ist('POST', '/api/tahsilat', ts, { fatura: p.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: kalan }))).toEqual({ durum: 'Tahsil Edildi', kalan: 0 });
+
+    // 8. Kontrol ve Teslim aşaması; alıcı doğrulaması, Teslime Hazır bildirimi, teslim ve yat sahibinin bağlantıdan SMS koduyla onayı (ONY-27)
     const dsC = await o.gir('ds');
     for (const a of ['Kontrol', 'Teslim']) ok(await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, dsC, { asama: a, gerekce: 'İş tamamlandı' }));
     const sahibi = (await o.sup.query(`SELECT kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [d.kimlik])).rows[0].kimlik;
     ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-alici-dogrula`, dsC, { alici: sahibi, yontem: 'Kayıtlı Telefonla Geri Arama' }));
     ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, dsC));
     ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, dsC));
-    const ony = (await o.sup.query(`SELECT kimlik FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' ORDER BY olusturma_zamani DESC LIMIT 1`, [d.kimlik])).rows[0].kimlik;
-    const bag = ((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`onay-bag:${ony}`])).rows[0].metin as string).match(/#onay=([\w-]+)/)![1];
-    ok(await o.ist('POST', `/api/onay/${bag}/kod`, undefined, { kanal: 'SMS' })); const kod = o.sms.gidenler.at(-1)!.metin.match(/\d{6}/)![0];
-    const kt = Object.fromEntries(((await o.ist('GET', `/api/onay/${bag}`)).json().kutular as { ad: string }[]).map((x) => [x.ad, true]));
-    ok(await o.ist('POST', `/api/onay/${bag}/karar`, undefined, { kod, kutular: kt }));
+    await bagliOnay(`dosya_ref = $1 AND ony_kod = 'ONY-27'`, d.kimlik);
     expect((await o.sup.query(`SELECT durum FROM teslim_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [d.kimlik])).rows[0].durum).toBe('Teslim Edildi');
 
-    // 7. Proforma, iç onay, muhasebeye iletim, fatura bilgisi (muhasebeci keser; LGM numara üretmez) ve tahsilat
-    const ts = await o.gir('ts');
-    const p = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/proforma`, ts));
-    expect(p.proformaNo).toBe(`${d.dosyaNo}-OT01`);
-    await onayVer('Proforma', p.kimlik, 'mfm', 'tid');
-    ok(await o.ist('POST', `/api/fatura/${p.kimlik}/muhasebeye`, ts));
-    const pdf = await o.belge(d.kimlik, 'ts', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, p.kimlik]);
-    ok(await o.ist('POST', `/api/fatura/${p.kimlik}/bilgi`, ts, { no: 'UUA2026000000001', tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09', pdf }));
-    expect(ok(await o.ist('POST', '/api/tahsilat', ts, { fatura: p.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: p.toplam }))).toEqual({ durum: 'Tahsil Edildi', kalan: 0 });
-
-    // 8. Bildirimlerden doğan görevler sahiplerince tamamlanır (açık doğan görevle dosya kapanmaz, YG-1465)
+    // 9. Bildirimlerden doğan görevler sahiplerince tamamlanır (açık doğan görevle dosya kapanmaz, YG-1465)
     const dg = (await o.sup.query(`SELECT k.kimlik, coalesce(k.sahip_kullanici_ref, (SELECT a.kullanici_ref FROM rol_atamasi a WHERE a.rol_ref = k.sahip_rol_ref AND a.atama_durumu = 'Aktif' LIMIT 1)) sahip FROM is_karti k WHERE k.tur = 'Doğan Görev' AND k.nesne_kimligi = $1 AND k.durum = 'Bekliyor'`, [d.kimlik])).rows;
     expect(dg.length).toBeGreaterThan(0);
     for (const g of dg) { const kim = Object.entries(o.K).find(([, v]) => v === g.sahip)?.[0]; expect(kim, `görev sahibi kadroda yok: ${g.kimlik}`).toBeTruthy(); ok(await o.karar(g.kimlik, kim!, 'Tamamlandı')); }
 
-    // 9. Teknik Kapalı ve Kapalı; her biri Operasyon Müdürü onayıyla
+    // 10. Teknik Kapalı ve Kapalı; her biri Operasyon Müdürü onayıyla
     const ds = await o.gir('ds'); const kontrol = { yetkiKapsam: true, uygulama: true, testKabul: true, acikKonu: true, garanti: true, arsiv: true, yazismaBeyani: true };
     const tk1 = await o.ist('POST', `/api/dosya/${d.kimlik}/kapanis`, ds, { ...kontrol, cikis: 'Teknik Kapalı' });
     ok(tk1); ok(await o.karar((await o.kart('Dosya Kapanışı', tk1.json().kimlik)).kimlik, 'opm', 'Onayla'));
@@ -132,9 +150,15 @@ describe('uçtan uca: sigortalı onarım dosyası ihbardan kapanışa (TST-1)', 
     ok(tk2); ok(await o.karar((await o.kart('Dosya Kapanışı', tk2.json().kimlik)).kimlik, 'opm', 'Onayla'));
     expect(await statu(d.kimlik)).toMatchObject({ statu: 'Kapalı', kapanma_nedeni: 'Tamamlandı' });
 
-    // 10. Sonuç tutarlılığı: açık görev kalmaz, tahsilat tam, karne kaydı tek
+    // 11. Sonuç tutarlılığı: açık görev kalmaz, tahsilat tam, karne kaydı tek
     expect((await o.sup.query(`SELECT tahsil_edilen_eur::float8 t, toplam_eur::float8 top FROM musteri_faturasi WHERE kimlik = $1`, [p.kimlik])).rows[0]).toEqual({ t: p.toplam, top: p.toplam });
     expect((await o.sup.query(`SELECT count(*)::int n FROM performans_olay_kaydi WHERE is_emri_ref = $1`, [e.kimlik])).rows[0].n).toBe(1);
+    // Müşteri toplamda teklif tutarından fazla ödemez: avans ve fatura tahsilatlarının toplamı faturanın toplamına eşittir (avans mahsubu)
+    expect(Number((await o.sup.query(`SELECT sum(tutar_eur) s FROM tahsilat WHERE dosya_ref = $1`, [d.kimlik])).rows[0].s)).toBeCloseTo(p.toplam, 2);
     expect((await o.sup.query(`SELECT tur FROM is_karti WHERE nesne_kimligi IN ($1, $2, $3) AND durum = 'Bekliyor' AND tur IN ('İş Emri', 'Fiyat Teklifi', 'Proforma', 'Dosya Kapanışı')`, [e.kimlik, t.kimlik, p.kimlik])).rows).toEqual([]);
-  }, 180_000);
+}
+
+describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
+  it('sigortalı: ihbar → keşif → teklif → sigorta onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis(true), 180_000);
+  it('sigortasız (bireysel): ihbar → keşif → teklif → yat sahibi onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis(false), 180_000);
 });

@@ -413,6 +413,20 @@ export async function bld97Gonder(db: Db, s: { kimlik: string; siparis_no: strin
 }
 
 /** Faturaya tahsilat yazar; tek tek ve sigorta toplu ödemesinde aynı kural işler (YG-902). */
+/**
+ * V-1309 (TST-1 bulgusu): aynı teklife bağlı ödeme taleplerinden (avans, ara ödeme, parça, nihai) tahsil edilen tutar o teklifin faturasına mahsup edilir;
+ * fatura işin tamamı için düzenlenir, müşteriden yalnız kalan istenir. Proforma oluşturulurken ve ödeme talebi tahsilatında yeniden hesaplanır.
+ */
+export async function avansMahsubu(c: Db, teklif: string): Promise<void> {
+  const f = (await c.query(`SELECT kimlik, toplam_eur, durum FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi' ORDER BY olusturma_zamani DESC LIMIT 1 FOR UPDATE`, [teklif])).rows[0];
+  if (!f) return;
+  const t = Number((await c.query(`SELECT (SELECT coalesce(sum(x.tutar_eur), 0) FROM tahsilat x JOIN odeme_talebi o ON o.kimlik = x.odeme_talebi_ref WHERE o.teklif_ref = $1 AND o.tur <> 'Acil Tedbir Bedeli')
+    + (SELECT coalesce(sum(x.tutar_eur), 0) FROM tahsilat x WHERE x.fatura_ref = $2) t`, [teklif, f.kimlik])).rows[0].t);
+  const yeni = R2(Math.min(t, Number(f.toplam_eur)));
+  const durum = ['Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'].includes(f.durum) ? (yeni >= Number(f.toplam_eur) ? 'Tahsil Edildi' : yeni > 0 ? 'Kısmi Tahsil' : 'Faturalandı') : f.durum;
+  await c.query(`UPDATE musteri_faturasi SET tahsil_edilen_eur = $2, durum = $3 WHERE kimlik = $1`, [f.kimlik, yeni, durum]);
+}
+
 export async function faturaTahsilatIsle(c: Db, g: { fatura: string; tutar: number; tarih: string; kanal: string; referans: string | null; giren: string; ucuncuKisi?: string | null; topluOdeme?: string | null }) {
   const f = (await c.query(`SELECT * FROM musteri_faturasi WHERE kimlik = $1 FOR UPDATE`, [g.fatura])).rows[0];
   if (!f || !['Faturalandı', 'Kısmi Tahsil'].includes(f.durum)) throw Object.assign(new Error('Tahsilat faturalanmış kayda girilir.'), { statusCode: 409 });
@@ -545,7 +559,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, t.dosya_no, 'OT');
       const r = (await c.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, kdv_durumu, kdv_orani, kdv_matrahi_eur, tevkifat_orani, tevkifat_eur, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, t.dosya_ref, t.kimlik, t.teklif_muhatabi, matrah, kdv, kh.toplam, ks.durum, t.kdv_orani, kh.taban, ks.tevkifat ? `${ks.tevkifat.pay}/${ks.tevkifat.payda}` : null, kh.tevkifat, o.kullanici])).rows[0];
       await kartAc(c, { tur: 'Proforma', baslik: `${no} · Proforma Onayı`, ozet: `${tutar(matrah)} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, matrah)), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
-      return { kimlik: r.kimlik, proformaNo: no, kdvHaric: matrah, kdv, toplam: kh.toplam, kdvDurumu: ks.durum };
+      await avansMahsubu(c, t.kimlik); // V-1309
+      const mahsup = Number((await c.query(`SELECT tahsil_edilen_eur FROM musteri_faturasi WHERE kimlik = $1`, [r.kimlik])).rows[0].tahsil_edilen_eur);
+      return { kimlik: r.kimlik, proformaNo: no, kdvHaric: matrah, kdv, toplam: kh.toplam, kdvDurumu: ks.durum, mahsup, kalan: R2(kh.toplam - mahsup) };
     });
   });
 
@@ -666,6 +682,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const tl = R2(matrahTl + kdvTl - tevTl);
     await (await import('./uyum.js')).uyumOlay(b.db, 'fatura', 'Fatura No', g.no.trim()); // YG-1546
     await b.db.query(`UPDATE musteri_faturasi SET durum = 'Faturalandı', fatura_no = $2, fatura_tarihi = $3, kur = $4, kur_tarihi = $5, toplam_tl = $6, vade = $7, kdv_tl = $8, fatura_pdf_ref = $9, fatura_giren_ref = $10, kur_kaynagi = $11, muhasebe_gelis_zamani = $12, gec_islendi = $13 WHERE kimlik = $1`, [f.kimlik, g.no.trim(), g.tarih, g.kur, g.kurTarihi, tl, vade.toISOString().slice(0, 10), kdvTl, g.pdf ?? null, o.kullanici, fk.kaynak, gelis, gec]);
+    await avansMahsubu(b.db, f.teklif_ref); // V-1309: mahsup varsa fatura Kısmi Tahsil (veya Tahsil Edildi) olur
     await (await import('./ticari_baglanti.js')).gelenFaturaIslendi(b.db, f.kimlik); // YG-1318
     if (gec) await bildir(b.db, { olay: `fatura-gec:${f.kimlik}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Müdürü')), baslik: `${f.proforma_no} · Fatura 8 Saatten Geç İşlendi`, ozet: `Fatura ${g.no.trim()} muhasebeden ${gelis.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} tarihinde gelmiş, dosyaya 8 saatten geç işlenmiştir.` });
     { // YG-530, BLD-101: yat sahibine fatura düzenlendi bildirimi (PDF ekli); sigortaya ve vefat işaretli dosyaya gitmez.
@@ -772,6 +789,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`INSERT INTO tahsilat (odeme_talebi_ref, dosya_ref, tutar_eur, tarih, kanal, referans, giren_ref, ucuncu_kisi_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [t.kimlik, t.dosya_ref, g.tutar, g.tarih, g.kanal, g.referans ?? null, o.kullanici, g.ucuncuKisi ?? null]);
       const top = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM tahsilat WHERE odeme_talebi_ref = $1`, [t.kimlik])).rows[0].t);
       if (top >= Number(t.tutar_eur)) await c.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.kimlik]);
+      if (t.teklif_ref && t.tur !== 'Acil Tedbir Bedeli') await avansMahsubu(c, t.teklif_ref); // V-1309: proforma önce açılmışsa mahsup güncellenir
       await odemeAlindi(c, t.dosya_ref, t.muhatap, g.tarih!);
       return { durum: top >= Number(t.tutar_eur) ? 'Ödendi' : 'Kısmi', kalan: R2(Math.max(0, Number(t.tutar_eur) - top)) };
     }
