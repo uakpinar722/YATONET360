@@ -130,8 +130,8 @@ describe('çeviri kütüphanesi, terim denetimi ve kılavuz (YG-1390, YG-1393, Y
     const { hizliKartlar, kilavuzUret } = await import('../araclar/kilavuz.js');
     const tr = kilavuzUret('tr'); expect(tr.eksik).toEqual([]); expect(tr.metin).toContain('## A23 Saha Sorumlusu'); expect(tr.metin).toContain('### Hakediş Doğrulama');
     expect(hizliKartlar()).toContain('## Saha Sorumlusu');
-    expect(kilavuzUret('en').eksik.length).toBeGreaterThan(0); // İngilizce kaynak metin bekleniyor
-    for (const f of ['KULLANICI_KILAVUZU_TR.md', 'HIZLI_BASVURU_KARTLARI_TR.md', 'YONETICI_VE_ISLETIM_EL_KITABI.md', 'GERI_YUKLEME_PROSEDURU.md']) expect(existsSync(join(KOK, 'kilavuz', f)), f).toBe(true);
+    { const en = kilavuzUret('en'); expect(en.eksik).toEqual([]); expect(en.metin).toContain('# YATONET 360 User Guide'); expect(en.metin).not.toMatch(/\|/); } // ÇEV-2: İngilizce kılavuz tam; düğmelerde ekran öneki yok
+    for (const f of ['KULLANICI_KILAVUZU_TR.md', 'KULLANICI_KILAVUZU_EN.md', 'HIZLI_BASVURU_KARTLARI_TR.md', 'YONETICI_VE_ISLETIM_EL_KITABI.md', 'GERI_YUKLEME_PROSEDURU.md']) expect(existsSync(join(KOK, 'kilavuz', f)), f).toBe(true);
   });
 });
 
