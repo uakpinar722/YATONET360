@@ -560,6 +560,7 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <BelgeTalebi id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <DosyaEksperi id={id} />}{/* YG-1570 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && d.rollerim.includes('Dosya Sorumlusu') && <UlasimPlani id={id} yap={yap} mevcut={d.ulasim_plani_zamani ?? null} />}{/* YG-1486 */}
+      {d.statu !== 'Kapalı' && d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Yöneticisi')) && <FiyatTalebi id={id} yap={yap} />}{/* V-1316 */}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <>
         <Blok baslik="Kapanış Kontrolü">
           <label htmlFor="kp-n">Kapanma Nedeni (Kapalı için)</label><select id="kp-n" value={kNeden} onChange={(e) => setKNeden(e.target.value)}><option value="">Seçiniz</option>{KAPANMA.map((x) => <option key={x}>{x}</option>)}</select>
@@ -598,6 +599,17 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
 /** Üst arama: eski numara ana dosyaya yönlendirir (YG-024). */
 /** YG-080: kapalı dosya yeni bilgi/olgu, hata veya müşteri bildirimi gerekçesiyle Operasyon Müdürü onayına gönderilerek yeniden açılır. */
 /** YG-1486: yurt dışı dosyada randevu sayacı ulaşım planı tarihinden başlar. */
+/** V-1316: yurt dışı dosyada keşif LGM Teknik Uzmanınca yapılır; onaylı kapsam fiyatlandırma için seçilen Çözüm Ortağına fiyat talebiyle gider. */
+function FiyatTalebi({ id, yap }: { id: string; yap: (f: () => Promise<any>, tamam?: string) => Promise<void> }) {
+  const [l, setL] = useState<{ kimlik: string; ticari_unvan: string; engel: string | null }[]>([]); const [f, setF] = useState('');
+  useEffect(() => { void istek<typeof l>('/firma/uygunluk').then(setL).catch(() => setL([])); }, []);
+  return <Blok baslik="Fiyat Talebi (Yurt Dışı)">
+    <p>Yurt dışındaki yatta keşfi Teknik Uzmanımız yapar. Onaylı kapsamın fiyatı, seçtiğiniz Çözüm Ortağından fiyat talebiyle alınır.</p>
+    <label htmlFor="ft-f">Çözüm Ortağı</label><select id="ft-f" value={f} onChange={(e) => setF(e.target.value)}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik} disabled={Boolean(x.engel)}>{x.ticari_unvan}{x.engel ? ` (${x.engel})` : ''}</option>)}</select>
+    <div className="dugmeler"><button className="btn2" disabled={!f} onClick={() => void yap(() => istek(`/dosya/${id}/fiyat-talebi`, { firma: f }).then(() => setF('')), 'Fiyat talebi firmaya gönderildi.')}>Fiyat Talebi Gönder</button></div>
+  </Blok>;
+}
+
 function UlasimPlani({ id, yap, mevcut }: { id: string; yap: (f: () => Promise<any>, tamam?: string) => Promise<void>; mevcut: string | null }) {
   const [z, setZ] = useState('');
   return <Blok baslik="Ulaşım Planı">

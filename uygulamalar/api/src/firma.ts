@@ -658,12 +658,31 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
+  // V-1316 (TST-4 bulgusu): yurt dışı dosyada keşif LGM Teknik Uzmanınca yapılır, firmaya keşif iş emri açılmaz (YG-1486). Onaylı kapsamın
+  // fiyatlandırılması için Dosya Sorumlusu veya Operasyon Yöneticisi uygun Çözüm Ortağına fiyat talebi gönderir; firma kapsamı görür ve fiyat girer.
+  s.post('/dosya/:id/fiyat-talebi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firma?: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Dosya Sorumlusu', 'Operasyon Yöneticisi') AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Fiyat talebini Dosya Sorumlusu veya Operasyon Yöneticisi gönderir.' });
+    const d = (await b.db.query(`SELECT dosya_no, yurt_disi FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    if (!d.yurt_disi) return y.code(409).send({ hata: 'Yurt içinde fiyat, keşif iş emri verilen firmadan alınır.' });
+    if (!g.firma || !UUID.test(g.firma)) return y.code(400).send({ hata: 'Firmayı seçiniz.' });
+    const uy = await firmaUygunlugu(b.db, g.firma); if (uy) return y.code(409).send({ hata: uy });
+    if (!(await b.db.query(`SELECT 1 FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı'`, [id])).rowCount) return y.code(409).send({ hata: 'Fiyat talebi için onaylı kapsam cetveli bekleniyor.' });
+    const r = await b.db.query(`INSERT INTO firma_fiyat_talebi (dosya_ref, kurulus_ref, talep_eden_ref) VALUES ($1,$2,$3) ON CONFLICT (dosya_ref, kurulus_ref) DO NOTHING RETURNING kimlik`, [id, g.firma, o.kullanici]);
+    if (!r.rowCount) return y.code(409).send({ hata: 'Bu firmaya fiyat talebi gönderilmiştir.' });
+    const k = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [g.firma])).rows.map((x) => x.kullanici_ref as string);
+    if (k.length) await bildir(b.db, { olay: `fiyat-talebi:${r.rows[0].kimlik}`, kullanicilar: k, baslik: `${d.dosya_no} Fiyat Talebi`, ozet: 'Onaylı kapsam için birim fiyatlarınızı firma ekranından girmenizi rica ederiz.', eposta: true });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fiyat Talebi Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { firma: g.firma }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { kimlik: r.rows[0].kimlik };
+  });
+
   // YG-426, YG-1540: firma fiyatı yalnız firma ekranından girilir; geçerlilik 30 gün, kısaltılamaz.
   s.post('/firma-portal/dosya/:id/fiyat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kalemler?: { satir?: string; fiyat?: number }[] };
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND is_emri_turu = 'KN' AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') LIMIT 1`, [id, f])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND is_emri_turu = 'KN' AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') UNION ALL SELECT 1 FROM firma_fiyat_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, f])).rowCount) return yok(y); // V-1316
     const cetvel = (await b.db.query(`SELECT kimlik FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [id])).rows[0];
     if (!cetvel) return y.code(409).send({ hata: 'Onaylı kapsam henüz hazır değildir.' });
     if (!g.kalemler?.length || g.kalemler.some((k) => !k.satir || !(Number(k.fiyat) >= 0))) return y.code(400).send({ hata: 'Her kalem için birim fiyat giriniz.' });
@@ -690,7 +709,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   // Firma kapsamı fiyatsız görür (YG-293).
   s.get('/firma-portal/dosya/:id/kapsam', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const f = await firmam(o.kullanici);
-    if (!f || !UUID.test(id) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') LIMIT 1`, [id, f])).rowCount) return yok(y);
+    if (!f || !UUID.test(id) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') UNION ALL SELECT 1 FROM firma_fiyat_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, f])).rowCount) return yok(y); // V-1316: yurt dışında fiyat talebi
     return (await b.db.query(`SELECT s.kimlik, s.satir_kodu, s.bolge_kodu, s.kartela_kodu, s.aciklama, s.miktar, s.birim FROM kapsam_satiri s JOIN kapsam_cetveli c ON c.kimlik = s.cetvel_ref WHERE c.dosya_ref = $1 AND c.durum = 'Onaylı' AND NOT EXISTS (SELECT 1 FROM tedarikci_teklif_kalemi x JOIN tedarikci_teklif_talebi t ON t.kimlik = x.talep_ref WHERE x.satir_ref = s.kimlik AND t.durum <> 'Süresi Doldu') ORDER BY s.satir_kodu`, [id])).rows; // YG-1427: tedarikçiye bağlı satırı firma fiyatlamaz
   });
 
