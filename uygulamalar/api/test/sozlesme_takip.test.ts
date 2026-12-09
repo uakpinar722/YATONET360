@@ -37,14 +37,16 @@ describe('sözleşme takip (YG-614)', () => {
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: '00000000-0000-0000-0000-000000000000' })).statusCode).toBe(400);
     ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: ey.json().belge })); ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: ey.json().belge }));
     expect((await o.ist('GET', '/api/sozlesme-takip', mp)).json().kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).ek_sayisi).toBe(1);
-    { // CEO 09.12.2026: GMY tüm sözleşmeleri ve belgelerini görür; belge yükleyemez, karar ve yürürlük işlemi yapamaz
+    { // CEO 09.12.2026: GMY tüm sözleşmeleri görür, belge yükler ve karar verir; her kararın bilgisi CEO'ya gider
       const g = await o.gir('gmy');
-      { const v = (await o.ist('GET', '/api/sozlesme-takip', g)).json(); expect(v.kayitAcar).toBe(false); expect(v.kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).duzenler).toBe(false); }
-      expect((await o.ist('GET', '/api/sozlesme-takip', mp)).json().kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).duzenler).toBe(true);
+      { const v = (await o.ist('GET', '/api/sozlesme-takip', g)).json(); expect(v.kayitAcar).toBe(true); expect(v.kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).duzenler).toBe(true); }
       expect(((await o.ist('GET', `/api/belge?bagTuru=${encodeURIComponent('Sözleşme')}&bagKimligi=${r.kimlik}`, g)).json() as { kimlik: string }[]).map((x) => x.kimlik)).toContain(nusha);
-      expect((await yukle(g, 'GMY Eki', 'pdf')).statusCode).toBe(403);
-      expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, g, { belge: nusha, imzaTuru: 'Islak İmza' })).statusCode).toBe(404);
-      expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, g, { belge: ey.json().belge })).statusCode).toBe(404);
+      const gy = await yukle(g, 'GMY Eki', 'pdf'); expect(gy.statusCode, gy.body).toBe(200);
+      ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, g, { belge: gy.json().belge }));
+      const ceo = (await o.sup.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif'`)).rows.map((x) => x.kullanici_ref);
+      expect(ceo.length).toBeGreaterThan(0);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = ANY($1) AND baslik = 'GMY Sözleşme Kararı: Ek Eklendi'`, [ceo])).rows[0].n).toBe(ceo.length);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE baslik LIKE 'GMY Sözleşme Kararı:%' AND olay_anahtari LIKE $1`, [`gmy-sozlesme:${r.kimlik}:Kayıt%`])).rows[0].n).toBe(0); // sahip rolün kararı bildirim üretmez
     }
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha, imzaTuru: 'Güvenli Elektronik İmza' })).json().durum).toBe('Yürürlükte');

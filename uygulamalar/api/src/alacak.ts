@@ -303,24 +303,26 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma/:id/sozlesme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; yururluk?: string; bitis?: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Sözleşme kaydını Sicil Sorumlusu veya Firma Yönetimi açar.' });
+    if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', 'Genel Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Sözleşme kaydını Sicil Sorumlusu, Firma Yönetimi veya Genel Müdür Yardımcısı açar.' });
     const turler = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_SOZLESME_TURU'`)).rows.map((r) => r.deger as string);
     if (!turler.includes(g.tur ?? '') || !g.yururluk) return y.code(400).send({ hata: 'Sözleşme türü ve yürürlük tarihini girmenizi rica ederiz.' });
     if (g.bitis && g.bitis < g.yururluk) return y.code(400).send({ hata: 'Bitiş tarihini yürürlük tarihinden sonra seçmenizi rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1`, [id])).rowCount) return yok(y);
     await (await import('./uyum.js')).uyumOlay(b.db, 'sozlesme', 'Kuruluş', id); // YG-1546
     const r = await sozlesmeKaydiKayitEkle(b.db, { kurulus_ref: id, sozlesme_turu: g.tur, yururluk: g.yururluk, bitis: g.bitis || null, kaydeden_ref: o.kullanici }, ['kimlik']);
+    await (await import('./sozlesme_takip.js')).gmyKarariBildir(b.db, o.kullanici, r.rows[0].kimlik, 'Kayıt Açıldı'); // CEO 09.12.2026
     return { kimlik: r.rows[0].kimlik };
   });
   s.post('/sozlesme/:id/yururluk', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string; birlikteImza?: boolean };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
+    if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', 'Genel Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
     if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'İmzalı nüshayı yüklemenizi rica ederiz.' });
     if (!g.birlikteImza) return y.code(409).send({ hata: 'Birlikte imza tamamlandığında sözleşme yürürlüğe girecektir.' });
     const r = await sozlesmeKaydiKayitGuncelle(b.db, { kimlik: esit(id), durum: 'Taslak' }, { imzali_nusha_ref: g.belge, birlikte_imza: true, durum: 'Yürürlükte' }, ['kurulus_ref']);
     if (!r.rowCount) return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    await (await import('./sozlesme_takip.js')).gmyKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı'); // CEO 09.12.2026
     return { durum: 'Yürürlükte' };
   });
 }
