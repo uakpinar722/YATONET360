@@ -77,7 +77,7 @@ export function icerikHatasi(uzanti: string, b: Buffer): string | null {
   const zip = bas(0x50, 0x4b, 0x03, 0x04) || bas(0x50, 0x4b, 0x05, 0x06);
   const uygun: Record<string, boolean> = {
     jpg: bas(0xff, 0xd8, 0xff), jpeg: bas(0xff, 0xd8, 0xff), png: bas(0x89, 0x50, 0x4e, 0x47), heic: ftyp, mp4: ftyp, mov: ftyp || b.subarray(4, 8).toString('latin1') === 'moov',
-    dng: bas(0x49, 0x49, 0x2a, 0x00) || bas(0x4d, 0x4d, 0x00, 0x2a), pdf: b.subarray(0, 5).toString('latin1') === '%PDF-', docx: zip, xlsx: zip, zip,
+    dng: bas(0x49, 0x49, 0x2a, 0x00) || bas(0x4d, 0x4d, 0x00, 0x2a), pdf: b.subarray(0, 5).toString('latin1') === '%PDF-', docx: zip, xlsx: zip, zip, doc: bas(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1), // BLG-1: eski Word (OLE)
     dwg: b.subarray(0, 2).toString('latin1') === 'AC', dxf: !b.includes(0), txt: !b.includes(0),
   };
   return uygun[uzanti] ? null : 'Dosyanın içeriği uzantısıyla uyuşmamaktadır.';

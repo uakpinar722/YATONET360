@@ -42,6 +42,7 @@ belgeBagiKaydet('Kuruluş', async (db, k, id) => {
   if ((await db.query(`SELECT 1 FROM kurulus_kullanici WHERE kullanici_ref = $1 AND kurulus_ref = $2`, [k, id])).rowCount) return 'tamam';
   if (!(await db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1`, [id])).rowCount) return 'yok';
   // BLG-1: imzalı sözleşme ve firma belgelerini firma sicili yetkisi olan LGM personeli de yükler ve görür.
+  if ((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Firma Yönetimi Müdür Yardımcısı', 'Hukuk ve Uyum Direktörü') LIMIT 1`, [k])).rowCount) return 'tamam'; // firma sözleşmesini açabilen / gören roller
   return (await (await import('./yetki.js')).kullaniciIzinleri(db as import('pg').Pool, k)).includes('firma.kayit') ? 'tamam' : 'yetkisiz';
 });
 
