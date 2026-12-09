@@ -43,9 +43,10 @@ const bagliOnay = async (sorgu: string, deger: string) => {
 };
 let faturaSira = 0;
 
-async function akis(sigortali: boolean) {
+async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal') {
+    const sigortali = tur === 'Sigorta';
     // 1. İhbar, mükerrerlik ve açılış; ekip
-    const d = sigortali ? await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-UU-1' }, { musteriTuru: 'Sigorta Şirketi' }) : await o.dosyaAc({}, {});
+    const d = sigortali ? await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-UU-1' }, { musteriTuru: 'Sigorta Şirketi' }) : await o.dosyaAc({}, tur === 'Kurumsal' ? { musteriTuru: 'Kurumsal Müşteri' } : {});
     expect((await statu(d.kimlik)).statu).toBe('Açılış Kontrolünde');
     await o.ekipKur(d.kimlik);
     ok(await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { tahrik: 'Dizel' }));
@@ -159,8 +160,9 @@ async function akis(sigortali: boolean) {
 }
 
 describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
-  it('sigortalı: ihbar → keşif → teklif → sigorta onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis(true), 180_000);
-  it('sigortasız (bireysel): ihbar → keşif → teklif → yat sahibi onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis(false), 180_000);
+  it('sigortalı: ihbar → keşif → teklif → sigorta onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis('Sigorta'), 180_000);
+  it('sigortasız (bireysel): ihbar → keşif → teklif → yat sahibi onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis('Bireysel'), 180_000);
+  it('kurumsal: ihbar → keşif → teklif → onay → başta avans → iş emri → teknik kabul → fatura (avans mahsuplu) → tahsilat → teslim → Kapalı', () => akis('Kurumsal'), 180_000);
   it('acil: çağrı → Kritik dosya → sıradaki sağlayıcı → firma kabulü → AC iş emri → teknik kabul → acil kapanış → esas onarıma devam', async () => {
     await o.sup.query(`UPDATE kurulus SET acil_hizmet_verir = true, acil_arama_sirasi = 1, acil_musaitlik = true WHERE kimlik = $1`, [firma]);
     const r = ok(await o.ist('POST', '/api/acil/cagri', await o.gir('ds'), { telefon: '+905550007777', yatAdi: 'Uçtan Uca Acil Yat', konum: 'Göcek', olay: 'Su alıyor', olayTuru: 'Su Alma veya Batma' }));
