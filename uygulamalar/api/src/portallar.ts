@@ -37,11 +37,12 @@ export async function isProgramiTesisSatirlari(c: PoolClient, e: { kimlik: strin
 const kurulusum = async (db: Db, k: string) => (await db.query(`SELECT k.kurulus_ref, u.kayit_rolu FROM kurulus_kullanici k JOIN kurulus u ON u.kimlik = k.kurulus_ref WHERE k.kullanici_ref = $1 LIMIT 1`, [k])).rows[0] as { kurulus_ref: string; kayit_rolu: string } | undefined;
 
 // Portal belgesi kullanıcının kendi kuruluşuna bağlanır; LGM kullanıcısı için kayıt sahibi modül erişimi ayrıca denetler.
-belgeBagiKaydet('Kuruluş', async (db, k, id) => {
+belgeBagiKaydet('Kuruluş', async (db, k, id, amac) => {
   if (!UUID.test(id)) return 'yok';
   if ((await db.query(`SELECT 1 FROM kurulus_kullanici WHERE kullanici_ref = $1 AND kurulus_ref = $2`, [k, id])).rowCount) return 'tamam';
   if (!(await db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1`, [id])).rowCount) return 'yok';
-  // BLG-1: imzalı sözleşme ve firma belgelerini firma sicili yetkisi olan LGM personeli de yükler ve görür.
+  // BLG-1: imzalı sözleşme ve firma belgelerini firma sicili yetkisi olan LGM personeli de yükler ve görür; GMY yalnız görür (CEO 09.12.2026).
+  if (amac !== 'yukle' && (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Genel Müdür Yardımcısı' LIMIT 1`, [k])).rowCount) return 'tamam';
   if ((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Firma Yönetimi Müdür Yardımcısı', 'Hukuk ve Uyum Direktörü') LIMIT 1`, [k])).rowCount) return 'tamam'; // firma sözleşmesini açabilen / gören roller
   return (await (await import('./yetki.js')).kullaniciIzinleri(db as import('pg').Pool, k)).includes('firma.kayit') ? 'tamam' : 'yetkisiz';
 });

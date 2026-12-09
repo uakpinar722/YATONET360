@@ -314,6 +314,9 @@ describe('sözleşme kapısı (YG-923)', () => {
       expect((await yukle(await o.gir('ds'), 'pdf')).statusCode).toBe(403);
       const yw = await yukle(sc, 'docx'); expect(yw.statusCode, yw.body).toBe(200);
       const yp = await yukle(sc, 'pdf'); expect(yp.statusCode, yp.body).toBe(200); const bl = yp.json().belge as string;
+      { const g = await o.gir('gmy'); expect((await yukle(g, 'pdf')).statusCode).toBe(403); // CEO 09.12.2026: GMY görür, yüklemez
+        expect(((await o.ist('GET', `/api/firma/${fr}/sozlesme`, g)).json() as { kimlik: string }[]).map((x) => x.kimlik)).toContain(s.json().kimlik);
+        expect(((await o.ist('GET', `/api/belge?bagTuru=${encodeURIComponent('Kuruluş')}&bagKimligi=${fr}`, g)).json() as { kimlik: string }[]).map((x) => x.kimlik)).toContain(bl); }
       expect(((await o.ist('GET', `/api/belge?bagTuru=${encodeURIComponent('Kuruluş')}&bagKimligi=${fr}`, sc)).json() as { kimlik: string }[]).map((x) => x.kimlik)).toEqual(expect.arrayContaining([bl, yw.json().belge]));
       expect((await o.ist('POST', `/api/sozlesme/${s.json().kimlik}/yururluk`, sc, { birlikteImza: true })).statusCode).toBe(400);
       expect((await o.ist('POST', `/api/sozlesme/${s.json().kimlik}/yururluk`, sc, { belge: bl })).json().hata).toContain('Birlikte imza');

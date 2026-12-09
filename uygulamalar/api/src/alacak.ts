@@ -297,7 +297,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   // YG-923: sözleşme taslağı imzalı nüsha ve birlikte imzayla yürürlüğe girer; eski sözleşme silinmez.
   s.get('/firma/:id/sozlesme', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', HUD]))) return yok(y);
+    if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', HUD, 'Genel Müdür Yardımcısı']))) return yok(y);
     return (await b.db.query(`SELECT kimlik, sozlesme_turu, yururluk::text, bitis::text, durum, imzali_nusha_ref IS NOT NULL AS imzali FROM sozlesme_kaydi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
   });
   s.post('/firma/:id/sozlesme', oturumlu, async (i, y) => {

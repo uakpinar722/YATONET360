@@ -3,7 +3,7 @@ import { sahipOnerisi, sozlesmeYenilemeIsle } from '../src/sozlesme_takip.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 import { COOKIE_ADI } from '../src/ayarlar.js';
 
-const KADRO = { hud: 'Hukuk ve Uyum Direktörü', mp: 'Müşteri ve Paydaş İlişkileri Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { hud: 'Hukuk ve Uyum Direktörü', mp: 'Müşteri ve Paydaş İlişkileri Müdürü', ds: 'Dosya Sorumlusu', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam;
 const ok200 = (x: { statusCode: number; body: string }) => expect(x.statusCode, x.body).toBe(200);
 beforeAll(async () => { o = await ortamKur('yatonet360_test117', KADRO); }, 120_000);
@@ -37,6 +37,15 @@ describe('sözleşme takip (YG-614)', () => {
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: '00000000-0000-0000-0000-000000000000' })).statusCode).toBe(400);
     ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: ey.json().belge })); ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, mp, { belge: ey.json().belge }));
     expect((await o.ist('GET', '/api/sozlesme-takip', mp)).json().kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).ek_sayisi).toBe(1);
+    { // CEO 09.12.2026: GMY tüm sözleşmeleri ve belgelerini görür; belge yükleyemez, karar ve yürürlük işlemi yapamaz
+      const g = await o.gir('gmy');
+      { const v = (await o.ist('GET', '/api/sozlesme-takip', g)).json(); expect(v.kayitAcar).toBe(false); expect(v.kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).duzenler).toBe(false); }
+      expect((await o.ist('GET', '/api/sozlesme-takip', mp)).json().kayitlar.find((x: { kimlik: string }) => x.kimlik === r.kimlik).duzenler).toBe(true);
+      expect(((await o.ist('GET', `/api/belge?bagTuru=${encodeURIComponent('Sözleşme')}&bagKimligi=${r.kimlik}`, g)).json() as { kimlik: string }[]).map((x) => x.kimlik)).toContain(nusha);
+      expect((await yukle(g, 'GMY Eki', 'pdf')).statusCode).toBe(403);
+      expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, g, { belge: nusha, imzaTuru: 'Islak İmza' })).statusCode).toBe(404);
+      expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, g, { belge: ey.json().belge })).statusCode).toBe(404);
+    }
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha, imzaTuru: 'Güvenli Elektronik İmza' })).json().durum).toBe('Yürürlükte');
     expect(await sozlesmeYenilemeIsle(o.db, new Date('2026-01-05T09:00:00Z'))).toBeGreaterThan(0);

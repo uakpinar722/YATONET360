@@ -17,12 +17,12 @@ function Parametreler({ s, bitti }: { s: { kimlik: string; parametreler?: P; dur
       {s.durum !== 'Sona Erdi' && <button className="btn2 kucuk" onClick={() => void istek(`/sozlesme-takip/${s.kimlik}/parametre`, pOku(a, tb)).then(() => bitti('Parametreler kaydedildi.')).catch((e) => bitti((e as Error).message))}>Parametreleri Kaydet</button>}</>}</div>;
 }
 
-type S = { parametreler?: P; kimlik: string; sozlesme_no: string | null; sozlesme_turu: string; taraf: string | null; sozlesme_sahibi_rolu: string | null; yururluk: string; bitis: string | null; otomatik_yenileme: boolean; fesih_bildirim_son: string | null; durum: string; imzali: boolean; imza_turu: string | null; kurumsal_kanal: string | null; yenileme_karari: string | null; kendiliginden_yenilendi: boolean; ek_sayisi: number };
+type S = { parametreler?: P; duzenler?: boolean; kimlik: string; sozlesme_no: string | null; sozlesme_turu: string; taraf: string | null; sozlesme_sahibi_rolu: string | null; yururluk: string; bitis: string | null; otomatik_yenileme: boolean; fesih_bildirim_son: string | null; durum: string; imzali: boolean; imza_turu: string | null; kurumsal_kanal: string | null; yenileme_karari: string | null; kendiliginden_yenilendi: boolean; ek_sayisi: number };
 const t = (x: string | null) => (x ? x.slice(0, 10).split('-').reverse().join('.') : '---');
 const BOS = { tur: '', tarafAdi: '', sahipRol: '', yururluk: '', bitis: '', otomatikYenileme: false, yenilemeAy: '12', fesihGun: '', kanal: '', yetkililer: '' };
 /** YG-614: sözleşme takip; Sözleşme Sahibi türden önerilir, imzalı nüsha olmadan yürürlüğe girmez. */
 export function SozlesmeTakip() {
-  const [v, setV] = useState<{ tum: boolean; kayitlar: S[] } | null>(null); const [turler, setTurler] = useState<{ tur: string; sahip: string | null }[]>([]);
+  const [v, setV] = useState<{ tum: boolean; kayitAcar?: boolean; kayitlar: S[] } | null>(null); const [turler, setTurler] = useState<{ tur: string; sahip: string | null }[]>([]);
   const [f, setF] = useState(BOS); const [m, setM] = useState(''); const [g, setG] = useState<Record<string, string>>({});
   const yk = () => void istek<NonNullable<typeof v>>('/sozlesme-takip').then(setV).catch(() => setV(null));
   useEffect(() => { yk(); void istek<typeof turler>('/sozlesme-turleri').then(setTurler).catch(() => setTurler([])); }, []);
@@ -37,17 +37,17 @@ export function SozlesmeTakip() {
     {uyari.length > 0 && <div className="ozet"><b>Sözleşme Süre Uyarısı</b>{uyari.map((u) => <div key={`${u.x.kimlik}-${u.ad}`}><em className={`rozet ${u.g! < 0 || u.g! <= 15 ? 'kirmizi' : u.g! <= 45 ? 'sari' : 'gri'}`}>{u.g! < 0 ? `${-u.g!} Gün Geçti` : `${u.g} Gün`}</em> {u.x.sozlesme_turu} · {u.x.taraf ?? '---'} · {u.ad}: {t(u.d ?? null)} · Sahip: {u.x.sozlesme_sahibi_rolu ?? '---'}</div>)}</div>}
     {v.kayitlar.map((x) => <div className={x.durum === 'Yürürlükte' ? 'soru' : 'soru bos'} key={x.kimlik}><span>{x.sozlesme_no ? `${x.sozlesme_no} · ` : ''}{x.sozlesme_turu} · {x.taraf ?? '---'} · Sahip: {x.sozlesme_sahibi_rolu ?? '---'} · {x.durum}<br />
       <small>Yürürlük {t(x.yururluk)} · Bitiş {t(x.bitis)}{x.otomatik_yenileme ? ' · Otomatik yenileme' : ''} · Fesih bildirimi son gün {t(x.fesih_bildirim_son)} · {x.imzali ? `İmzalı (${x.imza_turu ?? '---'})` : 'İmzalı nüsha yok'} · Ek: {x.ek_sayisi}{x.yenileme_karari ? ` · Karar: ${x.yenileme_karari}` : ''}{x.kendiliginden_yenilendi ? ' · Karar olmadan yenilendi' : ''}</small></span>
-      <Parametreler s={x} bitti={(s) => { setM(s); yk(); }} />{/* YG-733 */}
-      {x.durum === 'Taslak' && <div className="tam">{/* BLG-1: imzalı nüsha yüklenince sözleşme yürürlüğe girer */}
+      {x.duzenler !== false && <Parametreler s={x} bitti={(s) => { setM(s); yk(); }} />}{/* YG-733; GMY yalnız görür */}
+      {x.duzenler !== false && x.durum === 'Taslak' && <div className="tam">{/* BLG-1: imzalı nüsha yüklenince sözleşme yürürlüğe girer */}
         <BelgeSec ad="İmzalı Nüsha" bagTuru="Sözleşme" bagKimligi={x.kimlik} tur="Sözleşme" belgeTarihi={x.yururluk} deger={g[`n${x.kimlik}`] ?? ''} sec={(b) => setG({ ...g, [`n${x.kimlik}`]: b })} kabul=".pdf,.doc,.docx,.xlsx,.jpg,.jpeg,.png" />
         <label htmlFor={`st-i-${x.kimlik}`}>İmza Türü</label><select id={`st-i-${x.kimlik}`} value={g[`i${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`i${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{['Güvenli Elektronik İmza', 'Islak İmza'].map((k) => <option key={k}>{k}</option>)}</select>
         <button className="btn evet kucuk" disabled={!g[`n${x.kimlik}`] || !g[`i${x.kimlik}`]} onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/yururluk`, { belge: g[`n${x.kimlik}`], imzaTuru: g[`i${x.kimlik}`] }), 'Sözleşme yürürlüğe alındı.')}>Yürürlüğe Al</button></div>}
-      {x.durum !== 'Sona Erdi' && <div className="tam"><BelgeSec ad="Sözleşme Eki" bagTuru="Sözleşme" bagKimligi={x.kimlik} tur="Sözleşme" belgeTarihi={x.yururluk} deger={g[`e${x.kimlik}`] ?? ''} sec={(b) => setG({ ...g, [`e${x.kimlik}`]: b })} kabul=".pdf,.doc,.docx,.xlsx,.jpg,.jpeg,.png" />
+      {x.duzenler !== false && x.durum !== 'Sona Erdi' && <div className="tam"><BelgeSec ad="Sözleşme Eki" bagTuru="Sözleşme" bagKimligi={x.kimlik} tur="Sözleşme" belgeTarihi={x.yururluk} deger={g[`e${x.kimlik}`] ?? ''} sec={(b) => setG({ ...g, [`e${x.kimlik}`]: b })} kabul=".pdf,.doc,.docx,.xlsx,.jpg,.jpeg,.png" />
         <button className="btn2 kucuk" disabled={!g[`e${x.kimlik}`]} onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/ek`, { belge: g[`e${x.kimlik}`] }), 'Ek kaydedildi.')}>Eki Kaydet</button></div>}
-      {x.durum === 'Yürürlükte' && <div className="tam"><label htmlFor={`st-k-${x.kimlik}`}>Karar</label><select id={`st-k-${x.kimlik}`} value={g[`k${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{['Yenileme', 'Fesih', 'Yeniden Görüşme'].map((k) => <option key={k}>{k}</option>)}</select>
+      {x.duzenler !== false && x.durum === 'Yürürlükte' && <div className="tam"><label htmlFor={`st-k-${x.kimlik}`}>Karar</label><select id={`st-k-${x.kimlik}`} value={g[`k${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{['Yenileme', 'Fesih', 'Yeniden Görüşme'].map((k) => <option key={k}>{k}</option>)}</select>
         <label htmlFor={`st-g-${x.kimlik}`}>Gerekçe</label><input id={`st-g-${x.kimlik}`} value={g[`g${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`g${x.kimlik}`]: e.target.value })} />
         <button className="btn2 kucuk" onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`], gerekce: g[`g${x.kimlik}`] }), 'Karar kaydedildi.')}>Kararı Kaydet</button></div>}</div>)}
-    <div className="izgara"><b>Yeni Sözleşme Kaydı</b>
+    {v.kayitAcar !== false && <div className="izgara"><b>Yeni Sözleşme Kaydı</b>
       <label htmlFor="st-tur">Sözleşme Türü</label><select id="st-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value, sahipRol: '' })}><option value="">Seçiniz</option>{turler.map((x) => <option key={x.tur}>{x.tur}</option>)}</select>
       {oneri && <div className="not">Önerilen Sözleşme Sahibi: {oneri}</div>}
       <label htmlFor="st-taraf">Karşı Taraf</label><input id="st-taraf" value={f.tarafAdi} onChange={(e) => setF({ ...f, tarafAdi: e.target.value })} />
@@ -57,5 +57,5 @@ export function SozlesmeTakip() {
       <label htmlFor="st-f">Fesih Bildirim Süresi (Gün)</label><input id="st-f" type="number" value={f.fesihGun} onChange={(e) => setF({ ...f, fesihGun: e.target.value })} />
       <label htmlFor="st-kanal">Kurumsal Kanal (KEP, e-posta, adres)</label><input id="st-kanal" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })} />
       <label htmlFor="st-yet">Karşı Tarafın Yetkili Kişileri</label><textarea id="st-yet" value={f.yetkililer} onChange={(e) => setF({ ...f, yetkililer: e.target.value })} />
-      <button className="btn kucuk" onClick={() => is(istek('/sozlesme-takip', { ...f, fesihGun: Number(f.fesihGun) || undefined, yenilemeAy: Number(f.yenilemeAy) }).then(() => setF(BOS)), 'Sözleşme taslak olarak kaydedildi; imzalı nüsha yüklenince yürürlüğe girer.')}>Kaydet</button></div></details>;
+      <button className="btn kucuk" onClick={() => is(istek('/sozlesme-takip', { ...f, fesihGun: Number(f.fesihGun) || undefined, yenilemeAy: Number(f.yenilemeAy) }).then(() => setF(BOS)), 'Sözleşme taslak olarak kaydedildi; imzalı nüsha yüklenince yürürlüğe girer.')}>Kaydet</button></div>}</details>;
 }

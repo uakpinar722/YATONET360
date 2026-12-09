@@ -14,15 +14,17 @@ export const E_IMZA_HUKMU = 'Güvenli elektronik imza (Ek-2 özel hükmü)';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü';
+const GMY = 'Genel Müdür Yardımcısı'; // CEO 09.12.2026: GMY tüm sözleşmeleri ve belgelerini görür (değiştirmez)
 const IMZA = ['Güvenli Elektronik İmza', 'Islak İmza'];
 
 /** BLG-1: imzalı nüsha ve sözleşme ekleri (PDF, Word, Excel, görsel) sözleşme kaydına bağlanır; sözleşmeyi gören rol (sahip rol, HUD, CEO) yükler ve görür. */
-belgeBagiKaydet('Sözleşme', async (db, k, id) => {
+belgeBagiKaydet('Sözleşme', async (db, k, id, amac) => {
   if (!UUID.test(id)) return 'yok';
   const s = (await db.query(`SELECT sozlesme_sahibi_rolu FROM sozlesme_kaydi WHERE kimlik = $1`, [id])).rows[0];
   if (!s) return 'yok';
   const r = (await db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
-  return r.includes(HUD) || r.includes('CEO') || (s.sozlesme_sahibi_rolu && r.includes(s.sozlesme_sahibi_rolu)) ? 'tamam' : 'yetkisiz';
+  if (r.includes(HUD) || r.includes('CEO') || (s.sozlesme_sahibi_rolu && r.includes(s.sozlesme_sahibi_rolu))) return 'tamam';
+  return amac !== 'yukle' && r.includes(GMY) ? 'tamam' : 'yetkisiz';
 });
 const KARAR = ['Yenileme', 'Fesih', 'Yeniden Görüşme'];
 
@@ -64,13 +66,15 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/sozlesme-takip', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
-    const r = await roller(o.kullanici); const tum = r.includes(HUD) || r.includes('CEO');
+    const r = await roller(o.kullanici); const tum = r.includes(HUD) || r.includes('CEO') || r.includes(GMY);
     if (!tum && !(await sahipRolleri()).some((x) => r.includes(x))) return yok(y);
     const { rows } = await b.db.query(`SELECT s.kimlik, s.sozlesme_no, s.sozlesme_turu, coalesce(k.ticari_unvan, t.unvan_ad_soyad, s.taraf_adi) taraf, s.sozlesme_sahibi_rolu, s.yururluk::text, s.bitis::text, s.otomatik_yenileme, s.fesih_bildirim_son::text,
         s.durum, s.imzali_nusha_ref IS NOT NULL imzali, s.imza_turu, s.kurumsal_kanal, s.yetkili_kisiler, s.yenileme_karari, s.kendiliginden_yenilendi, cardinality(s.ekler) ek_sayisi, s.parametreler
       FROM sozlesme_kaydi s LEFT JOIN kurulus k ON k.kimlik = s.kurulus_ref LEFT JOIN taraf t ON t.kimlik = s.taraf_ref
       WHERE $1 OR s.sozlesme_sahibi_rolu = ANY($2::text[]) ORDER BY s.durum DESC, s.bitis NULLS LAST`, [tum, r]);
-    return { tum, kayitlar: rows };
+    const yonetir = r.includes(HUD) || r.includes('CEO'); // GMY yalnız görür
+    const kayitAcar = yonetir || (await sahipRolleri()).some((x) => r.includes(x));
+    return { tum, kayitAcar, kayitlar: rows.map((x) => ({ ...x, duzenler: yonetir || r.includes(x.sozlesme_sahibi_rolu) })) };
   });
   s.post('/sozlesme-takip', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; kurulus?: string; taraf?: string; tarafAdi?: string; sahipRol?: string; yururluk?: string; bitis?: string; otomatikYenileme?: boolean; yenilemeAy?: number; fesihGun?: number; kanal?: string; yetkililer?: string; ekler?: string[] };

@@ -41,7 +41,8 @@ const KOD_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const PAYLASIM_KOD_DK = 10; const PAYLASIM_HATA = 5;
 
 /** YG-606: belge bir kayda bağlanmadan resmî sayılmaz. Modüller kendi kayıt türünü burada tanıtır (Yat, Taraf, Dosya, İş Emri, Ödeme). */
-type Bag = (db: Db, kullanici: string, kimlik: string) => Promise<'yok' | 'yetkisiz' | 'tamam'>;
+/** amac: 'yukle' belge eklerken, 'gor' okurken; yalnız görme yetkisi olan rol (ör. GMY sözleşmelerde) yükleyemez. */
+type Bag = (db: Db, kullanici: string, kimlik: string, amac?: 'yukle' | 'gor') => Promise<'yok' | 'yetkisiz' | 'tamam'>;
 const BAGLAR = new Map<string, Bag>();
 export function belgeBagiKaydet(tur: string, f: Bag) { BAGLAR.set(tur, f); }
 
@@ -181,7 +182,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     if (!kaynak || !KANAL.includes(kaynak)) return red(400, 'Kaynak kanalı seçilmelidir.');
     if (sinif && !SINIF.includes(sinif)) return red(400, 'Geçersiz bilgi sınıfı.');
     const bag = BAGLAR.get(bagTuru);
-    const durum = eksperRaporu ? 'tamam' : bag ? await bag(b.db, o.kullanici, bagKimligi) : 'yok';
+    const durum = eksperRaporu ? 'tamam' : bag ? await bag(b.db, o.kullanici, bagKimligi, 'yukle') : 'yok';
     if (durum === 'yok') return red(400, 'Bağlanacak kayıt bulunamadı.');
     if (durum === 'yetkisiz') return red(403, 'Bu kayda belge ekleme yetkiniz yok.');
     { const ke = await kuralEksigi(b.db, tur.trim(), { belge_tarihi: belgeTarihi, kaynak_kisi: kaynakKisi }); if (ke) return red(400, ke); } // YG-603, YG-605
