@@ -14,14 +14,18 @@ export const E_IMZA_HUKMU = 'Güvenli elektronik imza (Ek-2 özel hükmü)';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk ve Uyum Direktörü';
-const GMY = 'Genel Müdür Yardımcısı'; // CEO 09.12.2026: GMY tüm sözleşmeleri görür, belge yükler ve karar verir; kararın bilgisi CEO'ya gider
+const GMY = 'Genel Müdür Yardımcısı'; // CEO 09.12.2026: GMY tüm sözleşmeleri görür, belge yükler ve karar verir
 
-/** CEO 09.12.2026: GMY'nin sözleşmede verdiği her kararın (kayıt, yürürlük, ek, yenileme/fesih, parametre) bilgisi CEO'ya bildirim olarak gider; onay beklenmez. */
-export async function gmyKarariBildir(db: Db, kullanici: string, sozlesme: string, eylem: string): Promise<void> {
-  if (!(await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [kullanici, GMY])).rowCount) return;
+/**
+ * CEO 09.12.2026: sözleşmede verilen her kararın (kayıt, yürürlük, ek, yenileme/fesih, parametre) bilgisi kim verirse versin
+ * (sözleşme sahibi rol, Hukuk ve Uyum Direktörü, GMY, CEO) hem GMY'ye hem CEO'ya bildirim olarak gider; kararı veren kendisine bildirim almaz. Onay beklenmez.
+ */
+export async function sozlesmeKarariBildir(db: Db, kullanici: string, sozlesme: string, eylem: string): Promise<void> {
+  const kime = [...new Set([...(await rolSahipleri(db, await rolId(db, 'CEO'))), ...(await rolSahipleri(db, await rolId(db, GMY)))])].filter((x) => x !== kullanici);
+  if (!kime.length) return;
   const s = (await db.query(`SELECT s.sozlesme_turu, coalesce(k.ticari_unvan, t.unvan_ad_soyad, s.taraf_adi) taraf FROM sozlesme_kaydi s LEFT JOIN kurulus k ON k.kimlik = s.kurulus_ref LEFT JOIN taraf t ON t.kimlik = s.taraf_ref WHERE s.kimlik = $1`, [sozlesme])).rows[0];
-  const ceo = await rolSahipleri(db, await rolId(db, 'CEO'));
-  if (ceo.length) await bildir(db, { olay: `gmy-sozlesme:${sozlesme}:${eylem}:${Date.now()}`, kullanicilar: ceo, baslik: `GMY Sözleşme Kararı: ${eylem}`, ozet: `${s?.sozlesme_turu ?? 'Sözleşme'} · ${s?.taraf ?? '---'}` });
+  const rol = (await db.query(`SELECT string_agg(r.rol_adi, ', ' ORDER BY r.rol_adi) r FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows[0]?.r ?? '---';
+  await bildir(db, { olay: `sozlesme-karar:${sozlesme}:${eylem}:${Date.now()}`, kullanicilar: kime, baslik: `Sözleşme Kararı: ${eylem}`, ozet: `${s?.sozlesme_turu ?? 'Sözleşme'} · ${s?.taraf ?? '---'} · Karar veren: ${rol}` });
 }
 const IMZA = ['Güvenli Elektronik İmza', 'Islak İmza'];
 
@@ -104,7 +108,7 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, CASE WHEN $7::date IS NULL OR $10::int IS NULL THEN NULL ELSE $7::date - $10::int END, $11,$12,$13,$14) RETURNING kimlik`,
       [g.kurulus ?? null, g.taraf ?? null, g.tarafAdi?.trim() || null, g.tur, sahip, g.yururluk, g.bitis || null, Boolean(g.otomatikYenileme), g.otomatikYenileme ? Number(g.yenilemeAy) || 12 : null, Number(g.fesihGun) || null, g.kanal.trim(), g.yetkililer.trim(), ekler, o.kullanici])).rows[0];
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Kaydı Açıldı', nesneTuru: 'Sözleşme', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    await gmyKarariBildir(b.db, o.kullanici, r.kimlik, 'Kayıt Açıldı');
+    await sozlesmeKarariBildir(b.db, o.kullanici, r.kimlik, 'Kayıt Açıldı');
     return { kimlik: r.kimlik, sahipRol: sahip };
   });
   // İmzalı nüsha (güvenli elektronik veya ıslak imzalı) yüklenmeden sözleşme Yürürlükte olmaz.
@@ -121,7 +125,7 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     if (alanlar.some((a) => !a.ad || !a.deger) || tablolar.some((t) => !t.ad || !t.sutunlar.length || !t.satirlar.length) || alanlar.length > 100 || tablolar.length > 20) return y.code(400).send({ hata: 'Her alanın adı ve değeri, her tablonun adı, sütunları ve en az bir satırı olmalıdır.' });
     if (new Set(alanlar.map((a) => a.ad.toLocaleLowerCase('tr'))).size !== alanlar.length) return y.code(400).send({ hata: 'Aynı adla iki alan girilemez.' });
     await b.db.query(`UPDATE sozlesme_kaydi SET parametreler = $2 WHERE kimlik = $1`, [id, JSON.stringify({ alanlar, tablolar })]);
-    await gmyKarariBildir(b.db, o.kullanici, id, 'Parametreler Güncellendi');
+    await sozlesmeKarariBildir(b.db, o.kullanici, id, 'Parametreler Güncellendi');
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Parametreleri', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { alan: alanlar.length, tablo: tablolar.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -138,7 +142,7 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`UPDATE sozlesme_kaydi SET imzali_nusha_ref = $2, imza_turu = $3, birlikte_imza = true, durum = 'Yürürlükte' WHERE kimlik = $1`, [id, g.belge, g.imzaTuru]);
     await kartTamamla(b.db, 'Sözleşme E-İmzası', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { imza: g.imzaTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    await gmyKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı');
+    await sozlesmeKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı');
     return { durum: 'Yürürlükte' };
   });
   // BLG-1: sözleşmeye ek belge (ek protokol, teklif, şartname vb.) bağlanır; ekler listesine eklenir.
@@ -149,9 +153,9 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     if (!s || !(await gorur(o.kullanici, s.sozlesme_sahibi_rolu))) return yok(y);
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Sözleşme' AND bag_kimligi = $2`, [g.belge, id])).rowCount) return y.code(400).send({ hata: 'Eki bu sözleşmeye yükleyiniz.' });
     if (s.durum === 'Sona Erdi') return y.code(409).send({ hata: 'Sona eren sözleşmeye ek eklenmez.' });
-    await b.db.query(`UPDATE sozlesme_kaydi SET ekler = array_append(coalesce(ekler, '{}'), $2::uuid) WHERE kimlik = $1 AND NOT ($2::uuid = ANY(coalesce(ekler, '{}')))`, [id, g.belge]);
+    if (!(await b.db.query(`UPDATE sozlesme_kaydi SET ekler = array_append(coalesce(ekler, '{}'), $2::uuid) WHERE kimlik = $1 AND NOT ($2::uuid = ANY(coalesce(ekler, '{}')))`, [id, g.belge])).rowCount) return { tamam: true }; // aynı ek ikinci kez kayda ve bildirime girmez
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Eki Eklendi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { belge: g.belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    await gmyKarariBildir(b.db, o.kullanici, id, 'Ek Eklendi');
+    await sozlesmeKarariBildir(b.db, o.kullanici, id, 'Ek Eklendi');
     return { tamam: true };
   });
 
@@ -164,7 +168,7 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     if (!KARAR.includes(g.karar ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar (Yenileme, Fesih, Yeniden Görüşme) ve gerekçe zorunludur.' });
     await b.db.query(`UPDATE sozlesme_kaydi SET yenileme_karari = $2, karar_tarihi = current_date, karar_gerekcesi = $3, devam_eden_yukumlulukler = coalesce($4, devam_eden_yukumlulukler) WHERE kimlik = $1`, [id, g.karar, g.gerekce.trim(), g.devamEden?.trim() || null]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Sözleşme Kararı: ${g.karar}`, nesneTuru: 'Sözleşme', nesneKimligi: id, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    await gmyKarariBildir(b.db, o.kullanici, id, `Karar: ${g.karar}`);
+    await sozlesmeKarariBildir(b.db, o.kullanici, id, `Karar: ${g.karar}`);
     return { tamam: true };
   });
 }

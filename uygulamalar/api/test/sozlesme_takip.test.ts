@@ -45,11 +45,14 @@ describe('sözleşme takip (YG-614)', () => {
       ok200(await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/ek`, g, { belge: gy.json().belge }));
       const ceo = (await o.sup.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif'`)).rows.map((x) => x.kullanici_ref);
       expect(ceo.length).toBeGreaterThan(0);
-      expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = ANY($1) AND baslik = 'GMY Sözleşme Kararı: Ek Eklendi'`, [ceo])).rows[0].n).toBe(ceo.length);
-      expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE baslik LIKE 'GMY Sözleşme Kararı:%' AND olay_anahtari LIKE $1`, [`gmy-sozlesme:${r.kimlik}:Kayıt%`])).rows[0].n).toBe(0); // sahip rolün kararı bildirim üretmez
+      const say = async (kim: string[], baslik: string) => (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = ANY($1) AND baslik = $2 AND olay_anahtari LIKE $3`, [kim, baslik, `sozlesme-karar:${r.kimlik}:%`])).rows[0].n as number;
+      expect(await say(ceo, 'Sözleşme Kararı: Ek Eklendi')).toBe(ceo.length * 2); // sahip rolün ve GMY'nin ek kararı CEO'ya gider
+      expect(await say([o.K.gmy!], 'Sözleşme Kararı: Ek Eklendi')).toBe(1); // GMY sahip rolün kararını alır, kendi kararını almaz
+      expect(await say([o.K.mp!], 'Sözleşme Kararı: Ek Eklendi')).toBe(0); // bildirimi yalnız GMY ve CEO alır
     }
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/yururluk`, mp, { belge: nusha, imzaTuru: 'Güvenli Elektronik İmza' })).json().durum).toBe('Yürürlükte');
+    { const kime = (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE baslik = 'Sözleşme Kararı: Yürürlüğe Alındı' AND olay_anahtari LIKE $1 AND kullanici_ref IN (SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı') AND a.atama_durumu = 'Aktif')`, [`sozlesme-karar:${r.kimlik}:%`])).rows[0].n; expect(kime).toBeGreaterThanOrEqual(2); } // sahip rolün yürürlük kararı hem GMY'ye hem CEO'ya
     expect(await sozlesmeYenilemeIsle(o.db, new Date('2026-01-05T09:00:00Z'))).toBeGreaterThan(0);
     expect((await o.sup.query(`SELECT bitis::text b, kendiliginden_yenilendi k, durum FROM sozlesme_kaydi WHERE kimlik = $1`, [r.kimlik])).rows[0]).toEqual({ b: '2026-12-31', k: true, durum: 'Yürürlükte' });
     expect((await o.ist('POST', `/api/sozlesme-takip/${r.kimlik}/karar`, mp, { karar: 'Fesih', gerekce: 'Yeniden yapılandırma' })).statusCode).toBe(200);

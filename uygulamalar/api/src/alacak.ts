@@ -310,7 +310,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1`, [id])).rowCount) return yok(y);
     await (await import('./uyum.js')).uyumOlay(b.db, 'sozlesme', 'Kuruluş', id); // YG-1546
     const r = await sozlesmeKaydiKayitEkle(b.db, { kurulus_ref: id, sozlesme_turu: g.tur, yururluk: g.yururluk, bitis: g.bitis || null, kaydeden_ref: o.kullanici }, ['kimlik']);
-    await (await import('./sozlesme_takip.js')).gmyKarariBildir(b.db, o.kullanici, r.rows[0].kimlik, 'Kayıt Açıldı'); // CEO 09.12.2026
+    await (await import('./sozlesme_takip.js')).sozlesmeKarariBildir(b.db, o.kullanici, r.rows[0].kimlik, 'Kayıt Açıldı'); // CEO 09.12.2026
     return { kimlik: r.rows[0].kimlik };
   });
   s.post('/sozlesme/:id/yururluk', oturumlu, async (i, y) => {
@@ -322,7 +322,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     const r = await sozlesmeKaydiKayitGuncelle(b.db, { kimlik: esit(id), durum: 'Taslak' }, { imzali_nusha_ref: g.belge, birlikte_imza: true, durum: 'Yürürlükte' }, ['kurulus_ref']);
     if (!r.rowCount) return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    await (await import('./sozlesme_takip.js')).gmyKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı'); // CEO 09.12.2026
+    await (await import('./sozlesme_takip.js')).sozlesmeKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı'); // CEO 09.12.2026
     return { durum: 'Yürürlükte' };
   });
 }
