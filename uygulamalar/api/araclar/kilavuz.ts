@@ -25,7 +25,7 @@ export function kilavuzUret(dil: 'tr' | 'en'): { metin: string; eksik: string[] 
     s.push(`## ${e.ekran} ${c(e.ad)}`, '', `${dil === 'tr' ? 'Roller' : 'Roles'}: ${e.roller.map(c).join(', ')}`, '');
     for (const x of e.sekmeler) s.push(`### ${c(x.ad)}`, '', c(x.aciklama), '');
     const d = Object.entries(e.dugmeler);
-    if (d.length) { s.push(`### ${dil === 'tr' ? 'Düğmeler' : 'Buttons'}`, ''); for (const [ad, ne] of d) s.push(`- **${c(ad)}**: ${c(dugme(ne))}`); s.push(''); }
+    if (d.length) { s.push(`### ${dil === 'tr' ? 'Düğmeler' : 'Buttons'}`, ''); for (const [ad, ne] of d) s.push(`- **${c(ad.replace(/^[^|]+\|/, ''))}**: ${c(dugme(ne))}`); s.push(''); }
     if (e.tur.length) { s.push(`### ${dil === 'tr' ? 'İlk Kullanım' : 'First Use'}`, ''); e.tur.forEach((t, i) => s.push(`${i + 1}. **${c(t.baslik)}**: ${c(t.metin)}`)); s.push(''); }
   }
   return { metin: s.join('\n'), eksik: [...new Set(eksik)] };
@@ -47,6 +47,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(join(CIKTI, 'HIZLI_BASVURU_KARTLARI_TR.md'), hizliKartlar());
   const e = kilavuzUret('en'); // İngilizce kılavuz yalnız tüm metinlerin onaylı karşılığı varsa yazılır; eksikler listelenir
   if (!e.eksik.length) writeFileSync(join(CIKTI, 'KULLANICI_KILAVUZU_EN.md'), e.metin);
-  else writeFileSync(join(CIKTI, 'INGILIZCE_KARSILIK_BEKLEYEN.txt'), `${e.eksik.join('\n')}\n`);
+  writeFileSync(join(CIKTI, 'INGILIZCE_KARSILIK_BEKLEYEN.txt'), e.eksik.length ? `${e.eksik.join('\n')}\n` : 'İngilizce karşılığı bekleyen metin yoktur.\n');
   console.log(`Kılavuz üretildi: ${ekranlar.length} ekran. İngilizce karşılığı bekleyen metin: ${e.eksik.length}.`);
 }

@@ -35,7 +35,10 @@ export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/arayuz-metinleri', oturumlu, async () => {
     const l = (await b.db.query(`SELECT tr, en_onayli FROM arayuz_metni WHERE en_onayli IS NOT NULL`)).rows;
-    return { en: Object.fromEntries(l.map((r) => [r.tr, r.en_onayli])) };
+    // ÇEV-2: ekran yardım (rol kartı, sayfa açıklaması) İngilizcesi de sunulur; onaylı arayüz metni önceliklidir.
+    const hukuki = new Set((await b.db.query(`SELECT tr FROM arayuz_metni WHERE hukuki`)).rows.map((r) => r.tr as string)); // hukuki metnin İngilizcesi yalnız CEO onayıyla
+    const yardim = Object.fromEntries(Object.entries((await import('./yardim.js')).ekranYardimlariEn()).filter(([tr]) => !hukuki.has(tr)));
+    return { en: { ...yardim, ...Object.fromEntries(l.map((r) => [r.tr, r.en_onayli])) } };
   });
 
   s.get('/arayuz-metni/yonetim', oturumlu, async (i, y) => {

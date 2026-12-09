@@ -93,6 +93,7 @@ describe('YG-521: mesai dışı iletiler sonraki iş günü 09:00 toplu', () => 
     await bildir(o.db, { olay: 'yg521-b', kullanicilar: [o.K.ds!], baslik: 'İkinci', ozet: 'iki', eposta: true }, gece);
     await bildir(o.db, { olay: 'yg521-k', kullanicilar: [o.K.ds!], baslik: 'Kritik', oncelik: 'Kritik', eposta: true }, gece);
     const r = (await o.sup.query(`SELECT konu, metin, oncelik, to_char(plan_zamani AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') plan FROM gonderim WHERE olay_anahtari LIKE 'yg521-%' ORDER BY olay_anahtari`)).rows;
+    if (r.length !== 2) console.log('TST-2 teşhis', new Date().toISOString(), JSON.stringify({ gonderim: r, bildirim: (await o.sup.query(`SELECT olay_anahtari, baslik, zaman FROM bildirim WHERE kullanici_ref = $1 ORDER BY zaman`, [o.K.ds])).rows, hesap: (await o.sup.query(`SELECT hesap_durumu, kullanici_grubu, e_posta IS NOT NULL ep FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.ds])).rows, kural: (await o.sup.query(`SELECT k.* FROM bildirim_kurali k JOIN rol_atamasi a ON a.rol_ref = k.rol_ref WHERE a.kullanici_ref = $1`, [o.K.ds])).rows, tumGonderim: (await o.sup.query(`SELECT olay_anahtari, durum, plan_zamani FROM gonderim WHERE kullanici_ref = $1`, [o.K.ds])).rows })); // TST-2: aralıklı hatanın nedeni için
     expect(r).toHaveLength(2);
     expect(r[0]).toMatchObject({ konu: 'Birinci (toplu)', plan: '2026-12-09 09:00' }); expect(r[0].metin).toMatch(/Birinci: bir\nİkinci: iki/);
     expect(r[1]).toMatchObject({ konu: 'Kritik', oncelik: 'Kritik', plan: '2026-12-08 23:00' });

@@ -270,6 +270,9 @@ describe('arayüz metni çeviri kütüphanesi (YG-1390, YG-1391)', () => {
     expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['Deneme Etiketi']).toBe('Trial Label'); // V-1308: yeni öneri hemen kullanılır
     const ceo = await o.gir('cg'); const c = await o.ist('POST', '/api/arayuz-metni/onay', ceo, { metinler: ['Deneme Hukuki'] }); expect(c.json().onaylanan, c.body).toBe(1);
     expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['Deneme Hukuki']).toBe('Test Legal');
+    { // ÇEV-2: ekran yardım İngilizcesi de gelir; hukuki işaretli metin onayı yoksa yardım dosyasından da gelmez
+      const en = (await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en; expect(en['Oturumu Kapat']).toBe('Sign Out');
+      await o.sup.query(`UPDATE arayuz_metni SET en_onayli = NULL WHERE tr = 'İzin Ver'`); expect((await o.ist('GET', '/api/arayuz-metinleri', ds)).json().en['İzin Ver']).toBeUndefined(); }
     expect((await o.sup.query(`SELECT count(*)::int n FROM arayuz_metni WHERE NOT hukuki AND en_oneri IS NOT NULL AND en_onayli IS DISTINCT FROM en_oneri`)).rows[0].n).toBe(0);
     expect((await o.sup.query(`SELECT count(*)::int n FROM arayuz_metni WHERE hukuki AND tr = 'Cayma Hakkımı Kullanmak İstiyorum'`)).rows[0].n).toBe(1);
   });

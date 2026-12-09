@@ -144,7 +144,7 @@ Bu sayfada kişisel bilgilerinizi görür ve dil tercihinizi düzenlersiniz.
 - **Görevlendirmeyi Gönder**: Görevlendirmeniz LİMİT GLOBAL MARINE'a iletilir; dosya açıldığında Hasar Yetkilisine bildirim gelir.
 - **Raporu Görüntüle (PDF)**: Aylık mutabakat raporu PDF olarak açılır.
 - **İtiraz Et**: Mutabakat raporuna itirazınız kayda geçer; süresinde itiraz edilmeyen kalemler mutabık sayılır.
-- **A4-7|Kaydet**: Dil tercihiniz kaydedilir.
+- **Kaydet**: Dil tercihiniz kaydedilir.
 
 ## A5 Sigorta Eksperi
 
@@ -177,7 +177,7 @@ Bu sayfada kişisel bilgilerinizi görür ve tercih dilinizi seçersiniz.
 - **Katılacağım**: Davete katılacağınız kayda geçer ve LİMİT GLOBAL MARINE’a bildirilir.
 - **Katılmayacağım**: Katılmayacağınız kayda geçer; bu aşama fotoğraf ve video kaydıyla belgelenerek ilerler.
 - **İnceleme Randevusu Talep Et**: Sökülen parçaları incelemek için randevu talebiniz LİMİT GLOBAL MARINE’a iletilir.
-- **Profil|Kaydet**: Tercih diliniz kaydedilir.
+- **Kaydet**: Tercih diliniz kaydedilir.
 
 ### İlk Kullanım
 
@@ -370,21 +370,21 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 - **Risk Kontrol Altına Alındı**: Kaydınız girilir; öncelik kendiliğinden Yüksek olur ve sonraki adımlar Yüksek sürelerle yürür.
 - **Firmaya Sor**: Çözüm Ortağı yazışması hazır soru metniyle açılır; gönderdiğiniz mesaj dosyaya kaydedilir.
 - **Firma Değiştir**: Firma seçimi açılır; iş emrini kabul etmeyen firmanın yerine başka bir firma seçersiniz.
-- **A10-1|Yanıtla**: Yardım talebine yanıt yazacağınız alan açılır.
+- **Yanıtla**: Yardım talebine yanıt yazacağınız alan açılır.
 - **Yeni Tarih ve Gerekçe Gir**: Gecikmiş görevin yeni hedef tarihini ve gerekçesini gireceğiniz alan açılır; girişiniz kayda geçer.
-- **A10-2|Onaya Gönder**: Talebiniz gerekçesiyle Hukuk ve Uyum Direktörünün onay listesine düşer; karar size bildirilir.
+- **Onaya Gönder**: Talebiniz gerekçesiyle Hukuk ve Uyum Direktörünün onay listesine düşer; karar size bildirilir.
 - **Dosya Bilgisini Gönder**: Dosya bilgisi ve kanıtlar, şikâyet kaydına bağlanarak yukarıda belirtilen role iletilir.
 - **Vefat İşaretini Kaydet**: Vefat işareti dosyaya işlenir; otomatik mesajlar, ödeme hatırlatması ve Yazılı İhtar durur, açık alacak Hukuk ve Uyum Direktörünün görevine bağlanır.
 - **Öncelik Düşürme Talebi**: Dosyanın önceliğini gerekçeyle düşürme talebi formu açılır.
 - **Uzatma Talep Et**: Uzatma talebiniz gerekçesiyle yukarıda belirtilen rolün onay listesine düşer; karar verilene kadar mevcut koşul bitiş tarihi geçerlidir.
 - **Yeni Dosya Aç**: Mesaj için yeni dosya açılır ve mesaj bu dosyaya bağlanır.
 - **Dosyaya Bağla**: Mesaj, seçeceğiniz mevcut dosyaya bağlanır.
-- **A10-3|Yanıtla**: Mesajı yanıtlayacağınız alan açılır.
+- **Yanıtla**: Mesajı yanıtlayacağınız alan açılır.
 - **Dosyayı Aç**: Mesajın bağlı olduğu dosya açılır.
-- **A10-5|Onayla**: Önerilen toplantı zamanı onaylanır; katılımcılara görüntülü bağlantılı davet gönderilir.
+- **Onayla**: Önerilen toplantı zamanı onaylanır; katılımcılara görüntülü bağlantılı davet gönderilir.
 - **Kararı Ekle**: Yazdığınız karar, seçtiğiniz aktarım hedefiyle karar listesine eklenir.
-- **A10-5|Kaydet**: Kararlar kaydedilir; aktarım hedeflerine görevler açılır, Teknik Yönetici ve Muhasebe ve Finans Yöneticisine bilgi gider.
-- **A10-6|Onaya Gönder**: Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir.
+- **Kaydet**: Kararlar kaydedilir; aktarım hedeflerine görevler açılır, Teknik Yönetici ve Muhasebe ve Finans Yöneticisine bilgi gider.
+- **Onaya Gönder**: Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir.
 
 ### İlk Kullanım
 
@@ -423,7 +423,7 @@ Bu sayfada gözetiminizdeki Dosya Sorumlularının kapasite yükünü ve ekibin 
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **A11-1|Onayla**: Onayınız kayda geçer; Teknik Yönetici de onaylarsa öncelik düşer.
+- **Onayla**: Onayınız kayda geçer; Teknik Yönetici de onaylarsa öncelik düşer.
 - **Gözetim Notu Ekle**: Dosyaya gözetim notunuzu yazacağınız alan açılır; not dosyaya kaydedilir.
 - **Operasyon Müdürüne Gönder**: Kapasite dengeleme öneriniz Operasyon Müdürüne iletilir; atamayı Operasyon Müdürü yapar.
 
@@ -468,11 +468,11 @@ Bu sayfada Operasyon Müdürü vekili olarak dosyalara YATONET önerisiyle Dosya
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **A12-1|Onayla**: Onayınız kayda geçer; Teknik Müdür Yardımcısı da onaylarsa öncelik düşer.
-- **A12-3|Onayla**: Özet onaylanır ve kapanış e-postasına eklenir.
+- **Onayla**: Onayınız kayda geçer; Teknik Müdür Yardımcısı da onaylarsa öncelik düşer.
+- **Onayla**: Özet onaylanır ve kapanış e-postasına eklenir.
 - **Çizelgeyi Düzenle**: Nöbet çizelgesi düzenlenmek üzere açılır; çizelge haftalık 45 saat sınırı ve art arda nöbet kuralına göre sistemce denetlenir.
-- **A12-4|Onaya Gönder**: Hazırladığınız nöbet çizelgesi yukarıda belirtilen rolün onay listesine düşer; onayla birlikte yayımlanır.
-- **A12-5|Onayla**: Atama talimat olarak kayda geçer; atanan kişiye bildirim gönderilir.
+- **Onaya Gönder**: Hazırladığınız nöbet çizelgesi yukarıda belirtilen rolün onay listesine düşer; onayla birlikte yayımlanır.
+- **Onayla**: Atama talimat olarak kayda geçer; atanan kişiye bildirim gönderilir.
 
 ### İlk Kullanım
 
@@ -511,15 +511,15 @@ Bu sayfada müdürlüğün dosya özetini, süreyi aşan ve sahipsiz görevleri,
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **A13-1|Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
+- **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **A13-2|Onayla**: Atama talimat olarak kayda geçer; atanan kişilere bildirim gönderilir.
+- **Onayla**: Atama talimat olarak kayda geçer; atanan kişilere bildirim gönderilir.
 - **Devam Et (15 Gün Uzat)**: Hedef tarih 15 gün uzatılır ve gerekçeniz kayda geçer; dördüncü ve sonraki uzatma bir üst makamın onayına gider.
 - **Kontrollü Askıya Al**: Dosya, gerekçenizle Kontrollü Askıda statüsüne alınır.
 - **Dosyayı Kapat**: Dosyanın kapanış kararı gerekçenizle kayda geçer.
 - **Müdürlük Dosyalarını Aç**: Müdürlükteki bütün açık dosyaların listesi açılır.
-- **A13-4|Onayla**: Seçiminiz kayda geçer: görevde seçtiğiniz sorumlu ve yeni tarih-saat işlenir, nöbet çizelgesi onayla birlikte yayımlanır.
-- **A13-4|Onaya Gönder**: Talep yukarıda belirtilen iki role aynı anda iletilir; iki onay birbirini beklemeden verilir ve yerel firma yalnız bu dosya için görevlendirilir.
+- **Onayla**: Seçiminiz kayda geçer: görevde seçtiğiniz sorumlu ve yeni tarih-saat işlenir, nöbet çizelgesi onayla birlikte yayımlanır.
+- **Onaya Gönder**: Talep yukarıda belirtilen iki role aynı anda iletilir; iki onay birbirini beklemeden verilir ve yerel firma yalnız bu dosya için görevlendirilir.
 - **Dengeleme Kararı Ver**: Kapasite yükü yüksek kişilerin işlerini yeniden dağıtacağınız dengeleme kararı açılır.
 - **Çizelgeyi Görüntüle**: Operasyon Müdür Yardımcısının hazırladığı nöbet çizelgesi açılır.
 
@@ -565,8 +565,8 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini te
 - **Görüntülü Değerlendirme Başlat**: Nöbet çağrısındaki yat için görüntülü değerlendirme bağlantısı başlatılır.
 - **Öncelik Düşürme Talebi**: Dosyanın önceliğini gerekçeyle düşürme talebi formu açılır.
 - **Satır Ekle**: Cetvele yeni bir kalem satırı eklenir; eklediğiniz satır kayda geçer.
-- **A14-5|Onaya Gönder**: Cetvel yukarıda belirtilen rolün onay listesine düşer; durumu Raporlarım sayfasında izlenir.
-- **A14-6|Onaya Gönder**: Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir.
+- **Onaya Gönder**: Cetvel yukarıda belirtilen rolün onay listesine düşer; durumu Raporlarım sayfasında izlenir.
+- **Onaya Gönder**: Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir.
 
 ### İlk Kullanım
 
@@ -609,14 +609,14 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **A15-1|Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
+- **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **A15-2|Kaydet**: Seçtiğiniz dosyaya gözetim notunuz kaydedilir.
-- **A15-3|Onaya Gönder**: Rapor yukarıda belirtilen rolün kontrolüne geçer; son onay Teknik Müdürdedir.
-- **A15-3|Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana geri döner.
-- **A15-4|Onayla**: Cetvel “Onaylandı” durumuna geçer ve teklif hazırlığında kullanılır.
+- **Kaydet**: Seçtiğiniz dosyaya gözetim notunuz kaydedilir.
+- **Onaya Gönder**: Rapor yukarıda belirtilen rolün kontrolüne geçer; son onay Teknik Müdürdedir.
+- **Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana geri döner.
+- **Onayla**: Cetvel “Onaylandı” durumuna geçer ve teklif hazırlığında kullanılır.
 - **Görüşü Gönder**: Teknik görüşünüz şikâyet kaydına bağlanarak yukarıda belirtilen role iletilir.
-- **A15-1|Serbest Bırak**: Onayınız kayda geçer; Kalite Müdürünün onayıyla birlikte kontrol noktası serbest bırakılır ve sonraki iş adımı açılır.
+- **Serbest Bırak**: Onayınız kayda geçer; Kalite Müdürünün onayıyla birlikte kontrol noktası serbest bırakılır ve sonraki iş adımı açılır.
 
 ### İlk Kullanım
 
@@ -659,13 +659,13 @@ Bu sayfada Teknik Müdür vekili olarak Teknik Uzman, Teknik Yönetici ve Saha S
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **A16-1|Onayla**: Onayınız kayda geçer; Operasyon Müdür Yardımcısı da onaylarsa öncelik düşer.
-- **A16-3|Onaya Gönder**: Rapor yukarıda belirtilen rolün son onayına geçer.
-- **A16-3|Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana ve Teknik Yöneticiye geri döner.
+- **Onayla**: Onayınız kayda geçer; Operasyon Müdür Yardımcısı da onaylarsa öncelik düşer.
+- **Onaya Gönder**: Rapor yukarıda belirtilen rolün son onayına geçer.
+- **Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana ve Teknik Yöneticiye geri döner.
 - **Teknik Nöbetleri Düzenle**: Branş ve teknik yönetici nöbetlerini düzenleyeceğiniz çizelge açılır.
 - **Operasyon Müdür Yardımcısına Gönder**: Nöbet çizelgesinin teknik tarafı Operasyon Müdür Yardımcısına iletilir; birleştirilen çizelge Operasyon Müdürünün onayıyla yayımlanır.
 - **Örneklemi Aç**: Aylık öz kontrol için seçilen dosyaların listesi açılır.
-- **A16-5|Onayla**: Atama talimat olarak kayda geçer; atanan kişiye bildirim gönderilir.
+- **Onayla**: Atama talimat olarak kayda geçer; atanan kişiye bildirim gönderilir.
 - **Değiştir**: Otomatik atanan nöbetçi Uzmanın yerine başka bir Teknik Uzman seçeceğiniz alan açılır.
 
 ### İlk Kullanım
@@ -709,13 +709,13 @@ Bu sayfada Teknik Uzman ve Saha Sorumlusu kapasitesini, müdürlük göstergeler
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **A17-1|Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
+- **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **A17-2|Onayla**: Atama talimat olarak kayda geçer; atanan kişiye bildirim gönderilir.
+- **Onayla**: Atama talimat olarak kayda geçer; atanan kişiye bildirim gönderilir.
 - **Değiştir**: Otomatik atanan nöbetçi Uzmanın yerine başka bir Teknik Uzman seçeceğiniz alan açılır.
-- **A17-3|Onayla**: Rapor “Onaylandı” durumuna geçer ve yayımlanır.
-- **A17-3|Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle hazırlayana ve kontrol edenlere geri döner.
-- **A17-4|Kaydet**: Katsayı ve gerekçeniz kayda geçer; katsayı gerekçesiyle yalnız bir kez revize edilebilir.
+- **Onayla**: Rapor “Onaylandı” durumuna geçer ve yayımlanır.
+- **Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle hazırlayana ve kontrol edenlere geri döner.
+- **Kaydet**: Katsayı ve gerekçeniz kayda geçer; katsayı gerekçesiyle yalnız bir kez revize edilebilir.
 
 ### İlk Kullanım
 
@@ -754,7 +754,7 @@ Bu sayfada teslim edilen malzemenin giriş kontrollerini kaydeder, teknik kontro
 
 - **Teklif İste**: Seçtiğiniz onaylı tedarikçilerden teklif istenir; teklifler Teklif Karşılaştırma sayfasında toplanır.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A18-3|Onaya Gönder**: Seçiminiz gerekçesiyle yukarıda belirtilen rolün kontrolüne geçer; son onay makamı tutara göre sistemce belirlenir.
+- **Onaya Gönder**: Seçiminiz gerekçesiyle yukarıda belirtilen rolün kontrolüne geçer; son onay makamı tutara göre sistemce belirlenir.
 - **Belge Yükle**: Sertifika ve uygunluk belgesini yükleyeceğiniz dosya seçimi açılır.
 - **Saha Sorumlusuna Gönder**: Giriş kaydı teknik kontrol için Saha Sorumlusunun listesine düşer; sonuç Siparişlerim sayfasına kendiliğinden işlenir.
 - **Karantinaya Al**: Ürün karantinaya alınır; sipariş durumu Karantina olarak işlenir.
@@ -792,9 +792,9 @@ Bu sayfada Tedarik Sorumlularının açık sipariş, geciken teslim ve eksik bel
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A19-2|Onayla**: Talep, seçtiğiniz Tedarik Sorumlusunun listesine düşer.
-- **A19-2|Gerekçeyle İade Et**: Teknik şartı eksik talep, yazacağınız gerekçeyle tamamlanmak üzere Teknik Uzmana geri döner.
-- **A19-3|Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
+- **Onayla**: Talep, seçtiğiniz Tedarik Sorumlusunun listesine düşer.
+- **Gerekçeyle İade Et**: Teknik şartı eksik talep, yazacağınız gerekçeyle tamamlanmak üzere Teknik Uzmana geri döner.
+- **Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
 
 ### İlk Kullanım
 
@@ -829,8 +829,8 @@ Bu sayfada müdürlük göstergelerini ve raf ömrü yaklaşan kalemleri izler, 
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A20-2|Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
-- **A20-3|Onayla**: Kayıt, seçtiğiniz Tedarik Sorumlusunun listesine düşer.
+- **Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
+- **Onayla**: Kayıt, seçtiğiniz Tedarik Sorumlusunun listesine düşer.
 - **Veriyi Aç**: Aylık tedarikçi performans verisinin ayrıntısı açılır.
 - **Tedarik Yönetimi Müdürüne Gönder**: Aylık tedarikçi performans verisi Tedarik Yönetimi Müdürüne iletilir.
 
@@ -867,7 +867,7 @@ Bu sayfada tedarik panosundaki konulara sorumlu atar, müdürlük göstergelerin
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A21-2|Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
+- **Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
 - **Kullanımı Durdur ve Karantinaya Al**: Parçanın kullanımı durdurulur ve karantinaya alınır; kayıt Kaynak ve Risk sayfasında izlenir.
 - **Gözden Geçirmeyi Aç**: Onaylı parça ve muadil listesinin dönem gözden geçirmesi açılır.
 - **Raporu Aç**: Aylık yönetim gözden geçirmesi raporu açılır.
@@ -906,7 +906,7 @@ Bu sayfada aylık sigorta mutabakatını ve kurumsal aylık filo ve cari hesap r
 
 - **Onaya Gönder**: Kayıt, yukarıda belirtilen rolün onay listesine düşer; durumunu Onaya Gönderilmiş İşlemlerim bölümünde izlersiniz.
 - **Fatura PDF'ini Yükle**: Muhasebe hizmetinin düzenlediği fatura PDF dosyasını seçip kayda eklersiniz.
-- **A22-3|Kaydet**: Fatura numarası, tarihi, kuru ve PDF dosyası dosyaya kaydedilir.
+- **Kaydet**: Fatura numarası, tarihi, kuru ve PDF dosyası dosyaya kaydedilir.
 - **Ödeme Sözü Kaydet**: Müşterinin verdiği ödeme sözü ve tarihi tahsilat kaydına işlenir.
 - **Raporu Aç**: Kurumsal müşterinin aylık filo ve cari hesap raporu açılır.
 
@@ -950,15 +950,15 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 ### Düğmeler
 
 - **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı, CEO, İSG Sorumlusu ve Risk ve Kalite Direktörüne anlık bildirim gider.
-- **A23-2|Kaydet**: Günlük Saha Koordinasyonu (TPL-01) kaydı dosyaya işlenir.
-- **A23-2|Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf hasar bildirimine eklenir.
-- **A23-5|Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf giriş kontrolü kaydına eklenir.
+- **Kaydet**: Günlük Saha Koordinasyonu (TPL-01) kaydı dosyaya işlenir.
+- **Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf hasar bildirimine eklenir.
+- **Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf giriş kontrolü kaydına eklenir.
 - **Dosya Sorumlusu ve Teknik Uzmana Gönder**: Hasar bildirimi, fotoğraflarıyla birlikte yukarıda belirtilen rollere iletilir.
 - **Yönlendirmeli Fotoğraf Çek**: Kamera, çekilecek açıyı gösteren yönlendirmeyle açılır; fotoğraf günlük kaydına eklenir.
 - **Günü Kapat**: Günlük kaydı kapatılır; engeller açık konu günlüğüne aktarılır.
 - **Tedarik Sorumlusuna Gönder**: Giriş kontrolü sonucu ve fotoğraflar yukarıda belirtilen kişiye iletilir.
-- **A23-6|Onayla**: Hakedişteki kanıtlı kalemleri doğruladığınız kayda geçer.
-- **A23-6|Gerekçeyle İade Et**: Hakediş, yazacağınız gerekçeyle size gönderen kişiye geri döner.
+- **Onayla**: Hakedişteki kanıtlı kalemleri doğruladığınız kayda geçer.
+- **Gerekçeyle İade Et**: Hakediş, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 
 ### İlk Kullanım
 
@@ -993,14 +993,14 @@ Bu sayfada tahsilat basamaklarını izler, geçerliliği dolan teklifleri kapatt
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A24-1|Onayla**: Dosya, seçtiğiniz Ticari Sorumlunun listesine düşer.
-- **A24-2|Gerekçeyle İade Et**: Teklif, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
-- **A24-3|Onayla**: Dosya, seçtiğiniz yeni Ticari Sorumluya aktarılır.
+- **Onayla**: Dosya, seçtiğiniz Ticari Sorumlunun listesine düşer.
+- **Gerekçeyle İade Et**: Teklif, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
+- **Onayla**: Dosya, seçtiğiniz yeni Ticari Sorumluya aktarılır.
 - **Ticari Sorumluya Gönder**: Süresi dolan teklif, kapatılmak üzere yukarıda belirtilen kişinin listesine düşer.
 - **Taslağı Aç**: RP-TIC-001 mutabakat raporu taslağı açılır.
-- **A24-4|Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
-- **A24-4|Gerekçeyle İade Et**: Taslak, yazacağınız gerekçeyle düzeltilmek üzere hazırlayan Ticari Sorumluya geri döner.
-- **A24-4|Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
+- **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
+- **Gerekçeyle İade Et**: Taslak, yazacağınız gerekçeyle düzeltilmek üzere hazırlayan Ticari Sorumluya geri döner.
+- **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 - **Listeyi Aç**: RP-TIC-002 listesinin ayrıntısı açılır.
 
 ### İlk Kullanım
@@ -1036,9 +1036,9 @@ Bu sayfada aylık cari mutabakatı, açık avansları ve ödeme takvimini izler,
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A25-2|Gerekçeyle İade Et**: Kayıt, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
+- **Gerekçeyle İade Et**: Kayıt, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
 - **Eşleştir**: Seçtiğiniz banka hareketi ilgili kayıtla eşleştirilir.
-- **A25-3|Kaydet**: Teyit notunuz değişiklik günlüğüne kaydedilir; teyit edilmeyen hesaba ödeme yapılmaz.
+- **Kaydet**: Teyit notunuz değişiklik günlüğüne kaydedilir; teyit edilmeyen hesaba ödeme yapılmaz.
 
 ### İlk Kullanım
 
@@ -1073,10 +1073,10 @@ Bu sayfada ön muhasebe aylık mutabakatını ve tevkifat KDV iade dosyasını i
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A26-1|Onayla**: Hesap kurtarma onayınız kayda geçer; işlem Bilgi İşlem Destek Sorumlusunca tamamlanır.
-- **A26-1|Reddet**: Hesap kurtarma talebini reddettiğiniz kayda geçer; sonuç Bilgi İşlem Destek Sorumlusuna bildirilir.
-- **A26-2|Onayla**: Onayınız kayda geçer; Ticari İşler Direktörü de onaylayınca talimat bankaya çift imzayla gönderilir.
-- **A26-2|Gerekçeyle İade Et**: Ödeme talimatı, yukarıya yazdığınız gerekçeyle hazırlayan Ticari Sorumluya geri döner.
+- **Onayla**: Hesap kurtarma onayınız kayda geçer; işlem Bilgi İşlem Destek Sorumlusunca tamamlanır.
+- **Reddet**: Hesap kurtarma talebini reddettiğiniz kayda geçer; sonuç Bilgi İşlem Destek Sorumlusuna bildirilir.
+- **Onayla**: Onayınız kayda geçer; Ticari İşler Direktörü de onaylayınca talimat bankaya çift imzayla gönderilir.
+- **Gerekçeyle İade Et**: Ödeme talimatı, yukarıya yazdığınız gerekçeyle hazırlayan Ticari Sorumluya geri döner.
 - **Ticari İşler Direktörüne Gönder**: Aylık mali sonuçlar yukarıda belirtilen role iletilir.
 - **Görüş İste**: Talep, hukuki görüş için yukarıda belirtilen rolün listesine düşer; görüş geldiğinde size bildirilir.
 
@@ -1113,11 +1113,11 @@ Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, ayl�
 
 - **Onayla**: Son onayınız kayda geçer; sonuç talebi hazırlayan kişiye bildirilir.
 - **Reddet**: Ret kararınız kayda geçer; sonuç talebi hazırlayan kişiye bildirilir.
-- **A27-1|Onayla**: Deneme süresi değerlendirmesindeki son kararınız kayda geçer; Genel Müdür Yardımcısı bilgilendirilir.
-- **A27-1|Reddet**: Deneme süresi değerlendirmesini reddettiğiniz kayda geçer; Genel Müdür Yardımcısı bilgilendirilir.
-- **A27-2|Gerekçeyle İade Et**: Talep, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
-- **A27-4|Onayla**: Raporu onayladığınız kayda geçer; rapor izleyen ayın 5. iş günü 12:00’ye kadar gönderilir.
-- **A27-4|Reddet**: Raporu reddettiğiniz kayda geçer; sonuç raporu hazırlayan kişiye bildirilir.
+- **Onayla**: Deneme süresi değerlendirmesindeki son kararınız kayda geçer; Genel Müdür Yardımcısı bilgilendirilir.
+- **Reddet**: Deneme süresi değerlendirmesini reddettiğiniz kayda geçer; Genel Müdür Yardımcısı bilgilendirilir.
+- **Gerekçeyle İade Et**: Talep, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
+- **Onayla**: Raporu onayladığınız kayda geçer; rapor izleyen ayın 5. iş günü 12:00’ye kadar gönderilir.
+- **Reddet**: Raporu reddettiğiniz kayda geçer; sonuç raporu hazırlayan kişiye bildirilir.
 - **Onaya Gönder**: Kayıt, uygun görüşünüzle yukarıda belirtilen rolün onay listesine düşer.
 - **Görüşmeyi Kaydet**: Sigorta şirketi muhatabıyla yaptığınız görüşme alacak kaydına işlenir.
 - **Raporu Aç**: İlgili raporun ayrıntısı açılır.
@@ -1159,7 +1159,7 @@ Bu sayfada ay sonu puantajını onaya gönderir, karne dönemini kapatır, karne
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 - **Bilgi İşleme Gönder**: İşe giriş veya ayrılış için erişim talebi yukarıda belirtilen birimin listesine düşer.
 - **Hatırlatma Görevi Aç**: Geçerliliği yaklaşan sertifikalar için hatırlatma görevi oluşturulur.
-- **A28-4|Onaya Gönder**: Puantaj yukarıda belirtilen rolün onay listesine düşer; onaydan sonra muhasebe hizmetine aktarılır.
+- **Onaya Gönder**: Puantaj yukarıda belirtilen rolün onay listesine düşer; onaydan sonra muhasebe hizmetine aktarılır.
 - **Dönemi Kapat**: Karne dönemi kapatılır ve kapanış kayda geçer.
 - **Üst Makama Gönder**: Karne itirazı, karar için üst makamın listesine düşer; puan bu ekranda değiştirilmez.
 
@@ -1196,14 +1196,14 @@ Bu sayfada LGM personeline iç duyuru yayımlar, karne itirazlarını karara ba�
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A29-1|Onayla**: Onayınız kayda geçer; hesap kurtarma işlemi için talep Bilgi İşlem Destek Sorumlusuna döner.
-- **A29-1|Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **A29-2|Onayla**: Personelin rol yetkisi açılır; düğme zorunlu eğitimler, oryantasyon ve üç simülasyon tamamlandığında etkinleşir.
+- **Onayla**: Onayınız kayda geçer; hesap kurtarma işlemi için talep Bilgi İşlem Destek Sorumlusuna döner.
+- **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
+- **Onayla**: Personelin rol yetkisi açılır; düğme zorunlu eğitimler, oryantasyon ve üç simülasyon tamamlandığında etkinleşir.
 - **Planı Aç**: Yıllık eğitim planı açılır.
 - **Bilgi İşleme Gönder**: Ayrılan personelin erişim kapatma talebi yukarıda belirtilen birimin listesine düşer.
 - **Adayları Aç**: Pozisyonun adayları ve deneyim doğrulama durumları açılır.
 - **Yayımla**: Duyuru yalnız LGM personeline yayımlanır.
-- **A29-4|Kaydet**: Karne itirazı kararınız gerekçesiyle kayda geçer; sonuç personele bildirilir.
+- **Kaydet**: Karne itirazı kararınız gerekçesiyle kayda geçer; sonuç personele bildirilir.
 
 ### İlk Kullanım
 
@@ -1238,10 +1238,13 @@ Bu sayfada zimmet teslim ve iadelerini kaydeder, cihaz kaybında veri ihlali bil
 
 - **Fiyat Kartı Ekle**: Satın alma talebine yeni bir fiyat kartı satırı eklenir.
 - **İdari İşler Müdürüne Gönder**: Satın alma talebi, siparişe dönüştürülmek üzere yukarıda belirtilen rolün listesine düşer.
-- **A30-3|Kaydet**: Teslim alınan malzemenin irsaliye ve fatura eşleşmesi kayda geçer.
+- **Kaydet**: Teslim alınan malzemenin irsaliye ve fatura eşleşmesi kayda geçer.
 - **Listeyi Aç**: İdari tedarikçi listesi açılır.
-- **A30-4|Kaydet**: Zimmet teslim veya iade hareketi varlık numarasına bağlı olarak kayda geçer.
+- **Kaydet**: Zimmet teslim veya iade hareketi varlık numarasına bağlı olarak kayda geçer.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Rezervasyonu Kaydet**: Onaylı seyahat talebinin ulaşım, konaklama veya araç kiralama rezervasyonu belgesiyle kayda geçer; değiştirilen rezervasyon seçilirse eski kayıt Değiştirildi olur.
+- **Rezervasyonu Tamamla ve Bildir**: Seyahat Rezerve Edildi olur; rezervasyon özeti personele e-posta ve sistem bildirimiyle gider, rezervasyon görevi kapanır.
+- **Rezervasyonu İptal Et**: Rezervasyon gerekçesiyle İptal olarak işaretlenir; iptal edilen seyahatin tüm rezervasyonları kapanınca iptal görevi tamamlanır.
 
 ### İlk Kullanım
 
@@ -1276,9 +1279,12 @@ Bu sayfada ofis hizmet sözleşmelerini izler, yenileme veya fesih önerisini ve
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A31-3|Kaydet**: Arızalı cihazın yerine verilen yedek cihaz kayda geçer.
+- **Kaydet**: Arızalı cihazın yerine verilen yedek cihaz kayda geçer.
 - **Sayımı Başlat**: Üç aylık zimmet ve demirbaş sayımı başlatılır; sayılan ve kayıtla eşleşen varlıklar izlenir.
 - **Ticari İşler Direktörüne Gönder**: Hazırladığınız kayıt yukarıda belirtilen rolün listesine düşer.
+- **Rezervasyonu Kaydet**: Onaylı seyahat talebinin ulaşım, konaklama veya araç kiralama rezervasyonu belgesiyle kayda geçer; değiştirilen rezervasyon seçilirse eski kayıt Değiştirildi olur.
+- **Rezervasyonu Tamamla ve Bildir**: Seyahat Rezerve Edildi olur; rezervasyon özeti personele e-posta ve sistem bildirimiyle gider, rezervasyon görevi kapanır.
+- **Rezervasyonu İptal Et**: Rezervasyon gerekçesiyle İptal olarak işaretlenir; iptal edilen seyahatin tüm rezervasyonları kapanınca iptal görevi tamamlanır.
 
 ### İlk Kullanım
 
@@ -1311,14 +1317,14 @@ Bu sayfada üç aylık kurumsal cihaz kontrolünü kaydeder, aylık destek istat
 
 ### Düğmeler
 
-- **A32-2|Kaydet**: Seçtiğiniz seviye ve yaptığınız işlem talep kaydına işlenir.
-- **A32-2|Bilgi İşlem Müdür Yardımcısına Gönder**: Talep, eskalasyon için yukarıda belirtilen rolün listesine düşer.
+- **Kaydet**: Seçtiğiniz seviye ve yaptığınız işlem talep kaydına işlenir.
+- **Bilgi İşlem Müdür Yardımcısına Gönder**: Talep, eskalasyon için yukarıda belirtilen rolün listesine düşer.
 - **Kapat**: Talep kapanır; düğme kullanıcı çözümü doğruladığında etkinleşir.
 - **Birim Müdürüne Gönder**: Kimlik teyidi tamamlanan hesap kurtarma talebi, onay için yukarıda belirtilen rolün listesine düşer.
 - **Sicil Sorumlusuna Gönder**: Kurum yetkilisinin hesap kurtarma talebi, teyit için yukarıda belirtilen rolün listesine düşer.
 - **Müşteri ve Paydaş İlişkileri Müdürlüğüne Gönder**: Kurum yetkilisinin hesap kurtarma talebi, teyit için yukarıda belirtilen rolün listesine düşer.
-- **A32-4|Kaydet**: Cihazların ekran kilidi ve şifreleme kontrol sonuçları kayda geçer.
-- **A32-4|Bilgi İşlem Müdür Yardımcısına Gönder**: Aylık destek istatistiği yukarıda belirtilen rolün listesine düşer.
+- **Kaydet**: Cihazların ekran kilidi ve şifreleme kontrol sonuçları kayda geçer.
+- **Bilgi İşlem Müdür Yardımcısına Gönder**: Aylık destek istatistiği yukarıda belirtilen rolün listesine düşer.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
 
 ### İlk Kullanım
@@ -1409,7 +1415,7 @@ Bu sayfada Bilgi İşlem Müdürü vekâletinde Müdüre gelen onayları görev 
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **A34-3|Gerekçeyle İade Et**: Test sonucu, yazdığınız gerekçeyle yeniden test için Sistem Yöneticisine döner.
+- **Gerekçeyle İade Et**: Test sonucu, yazdığınız gerekçeyle yeniden test için Sistem Yöneticisine döner.
 - **Uygundur**: Teyidiniz kayda geçer; fiş belge kontrolü için yukarıda belirtilen rolün listesine düşer.
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
@@ -1419,10 +1425,10 @@ Bu sayfada Bilgi İşlem Müdürü vekâletinde Müdüre gelen onayları görev 
 - **Problem Kaydına Bağla**: Tekrarlayan talepler bir problem kaydına bağlanır; sorumlu, hedef tarih ve geçici çözüm problem kaydında izlenir.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
-- **A34-4|Kontrolü Kaydet**: Ek yetki kontrolünüz kayda geçer; uyarılı satır ilgili birim Müdürüne bildirilir.
+- **Kontrolü Kaydet**: Ek yetki kontrolünüz kayda geçer; uyarılı satır ilgili birim Müdürüne bildirilir.
 - **Denetimi Kaydet**: Kullanılmayan dış hesapların askıya alma ve kapatma denetimi kayda geçer.
-- **A34-6|Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
-- **A34-6|Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
+- **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
+- **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 
 ### İlk Kullanım
 
@@ -1643,8 +1649,8 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Sicil Sorumlusuna Ata**: İş Sicil Sorumlusunun listesine düşer; size bilgi gelir.
 - **Ön İncelemeyi Aç**: Başvurunun ön inceleme ayrıntısı açılır; tamlık kontrolünü vekâleten yaparsınız.
-- **A38-6|Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
-- **A38-6|Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
+- **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
+- **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 - **Geçici Askıyı Uygula**: Seçtiğiniz firmaya geçici askı derhâl uygulanır; kalıcı karar Bilgi Teknolojileri ve Firma Yönetimi Direktörünün onay listesine 120 saat sayacıyla düşer.
 
 ### İlk Kullanım
@@ -1751,19 +1757,19 @@ Bu sayfada vekâleten yürüttüğünüz Müdürlük işlerini görev ayrılığ
 
 - **Onayla**: Onayınız kayda geçer; kayıt yukarıda belirtilen rolün onay listesine düşer. → Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **A40-3|Onayla**: Son kabulünüz kayda geçer; sonuç Bilgi İşlem Müdürüne bildirilir.
-- **A40-3|Reddet**: Talep reddedilir; gerekçeniz Bilgi İşlem Müdürüne bildirilir.
-- **A40-4|Onayla**: Kararınız kayda geçer; sonuç talebi açan kişiye bildirilir. Kalıcı askı ve ağdan çıkarma kararı CEO ve Genel Müdür Yardımcısına da bildirilir.
-- **A40-6|Onayla**: Kayıt “Vekâleten” etiketiyle onaylanır; 2. onay için yukarıda belirtilen rolün onay listesine düşer. → Kayıt “Vekâleten” etiketiyle onaylanır; sonuç talebi açan kişiye bildirilir.
-- **A40-6|Reddet**: Talep “Vekâleten” etiketiyle reddedilir; gerekçeniz talebi açan kişiye bildirilir.
+- **Onayla**: Son kabulünüz kayda geçer; sonuç Bilgi İşlem Müdürüne bildirilir.
+- **Reddet**: Talep reddedilir; gerekçeniz Bilgi İşlem Müdürüne bildirilir.
+- **Onayla**: Kararınız kayda geçer; sonuç talebi açan kişiye bildirilir. Kalıcı askı ve ağdan çıkarma kararı CEO ve Genel Müdür Yardımcısına da bildirilir.
+- **Onayla**: Kayıt “Vekâleten” etiketiyle onaylanır; 2. onay için yukarıda belirtilen rolün onay listesine düşer. → Kayıt “Vekâleten” etiketiyle onaylanır; sonuç talebi açan kişiye bildirilir.
+- **Reddet**: Talep “Vekâleten” etiketiyle reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **A40-4|Kabul**: İtirazı kabul ettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
-- **A40-4|Kısmi Kabul**: İtirazı kısmen kabul ettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
-- **A40-4|Ret**: İtirazı reddettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
+- **Kabul**: İtirazı kabul ettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
+- **Kısmi Kabul**: İtirazı kısmen kabul ettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
+- **Ret**: İtirazı reddettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Görevi Ata**: Görev, seçtiğiniz kişinin listesine düşer.
 - **Hatırlatmaları Gönder**: Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.
@@ -1812,8 +1818,8 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 - **Onayla**: Onayınız kayda geçer; kayıt yukarıda belirtilen rolün onay listesine düşer. → Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **A41-6|Onayla**: Kayıt “Vekâleten” etiketiyle onaylanır; yukarıda belirtilen rolün onay listesine düşer. → Kayıt “Vekâleten” etiketiyle onaylanır; sonuç talebi açan kişiye bildirilir.
-- **A41-6|Reddet**: Talep “Vekâleten” etiketiyle reddedilir; gerekçeniz talebi açan kişiye bildirilir.
+- **Onayla**: Kayıt “Vekâleten” etiketiyle onaylanır; yukarıda belirtilen rolün onay listesine düşer. → Kayıt “Vekâleten” etiketiyle onaylanır; sonuç talebi açan kişiye bildirilir.
+- **Reddet**: Talep “Vekâleten” etiketiyle reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
@@ -1825,12 +1831,12 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Kontrollü Askıya Al**: Dosya, gerekçenizle Kontrollü Askıda statüsüne alınır.
 - **Dosyayı Kapat**: Dosyanın kapanış kararı gerekçenizle kayda geçer.
 - **Kullanımı Durdur ve Karantinaya Al**: Parçanın kullanımı durdurulur ve karantinaya alınır; kayıt Kaynak ve Risk sayfasında izlenir.
-- **A41-6|Kaydet**: Katsayı ve gerekçeniz kayda geçer; katsayı gerekçesiyle yalnız bir kez revize edilebilir.
+- **Kaydet**: Katsayı ve gerekçeniz kayda geçer; katsayı gerekçesiyle yalnız bir kez revize edilebilir.
 - **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sonuç ilgili Müdüre ve atanan kişilere bildirilir.
 - **Oranı Güncelle**: Dosyanın risk rezervi oranı gerekçenizle güncellenir; değişiklik dosya iç bütçesine işlenir.
 - **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Genel Müdür Yardımcısı, CEO, İSG Sorumlusu ve Risk ve Kalite Direktörüne anlık bildirim gider.
 - **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.
-- **A41-4|Kaydet**: Sezon kadro ve kapasite planı taslağınız FR-KLT-013 kaydı olarak saklanır.
+- **Kaydet**: Sezon kadro ve kapasite planı taslağınız FR-KLT-013 kaydı olarak saklanır.
 
 ### İlk Kullanım
 
@@ -2153,8 +2159,8 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Raporu Sun**: Rapor, yukarıda belirtilen rollere doğrudan iletilir.
 - **Denetçiye Ata**: Denetim görevi seçtiğiniz denetçinin listesine düşer.
-- **A47-6|Onayla**: Onayınız “Vekâleten” etiketiyle kayda geçer; sonuç talebi açan kişiye bildirilir.
-- **A47-6|Reddet**: Talep “Vekâleten” etiketiyle reddedilir; gerekçeniz talebi açan kişiye bildirilir.
+- **Onayla**: Onayınız “Vekâleten” etiketiyle kayda geçer; sonuç talebi açan kişiye bildirilir.
+- **Reddet**: Talep “Vekâleten” etiketiyle reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 
 ### İlk Kullanım
 
@@ -2254,7 +2260,7 @@ Bu sayfada Kalite Müdürü adına yürüttüğünüz işleri görev ayrılığ�
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sorumlu birime görev olarak atanır ve Kalite Müdürüne bildirilir.
-- **A49-6|Kararı Kaydet**: Tasarruf kararınız “Vekâleten” etiketiyle uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
+- **Kararı Kaydet**: Tasarruf kararınız “Vekâleten” etiketiyle uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
 - **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.
 - **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-UYG-006 ile kaydedilir; eylemler sorumlularına görev olarak düşer.
 - **Serbest Bırak**: Kontrol noktası Teknik Yöneticinin onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
@@ -2301,15 +2307,15 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Özeti Gönder**: Tarama özetiniz Hukuk ve Uyum Direktörünün incelemesine gönderilir.
 - **Sırayı Kaydet**: Görüş taleplerinin sırası kayda geçer; Hukuk ve Uyum Direktörünün listesinde bu sırayla görünür.
-- **A50-3|Kaydet**: Sözleşme kaydı kaydedilir; fesih bildirim son günü sistemce hesaplanır ve hatırlatma görevleri kurulur.
+- **Kaydet**: Sözleşme kaydı kaydedilir; fesih bildirim son günü sistemce hesaplanır ve hatırlatma görevleri kurulur.
 - **Yeni Sürüm Kaydet**: Revizyon yeni sürüm olarak kaydedilir; önceki sürüm geçmişte korunur.
 - **Yürürlüğe Al**: İmzalı nüsha yüklendiğinde etkinleşir; sözleşme Yürürlükte durumuna geçer.
 - **Listeden Çıkar**: Kayıt, yazdığınız gerekçeyle imha listesinden çıkarılır.
-- **A50-5|Kaydet**: FR-HUK-002 alanları olay kaydına işlenir; 72 saat sayacı öğrenme anından işlemeye devam eder.
+- **Kaydet**: FR-HUK-002 alanları olay kaydına işlenir; 72 saat sayacı öğrenme anından işlemeye devam eder.
 - **Dosyayı Gönder**: Hukuki değerlendirme dosyası Hukuk ve Uyum Direktörünün listesine düşer.
 - **İncelemeyi Kaydet**: Ön kontrol sonucunuz dosyanın Açılış Kontrolü adımına işlenir; talep eden role bilgi gider.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
-- **A50-6|Onaya Gönder**: Vekâleten hazırladığınız kayıt yukarıda belirtilen rolün onay listesine düşer; hukuki onayı vekâleten veremezsiniz.
+- **Onaya Gönder**: Vekâleten hazırladığınız kayıt yukarıda belirtilen rolün onay listesine düşer; hukuki onayı vekâleten veremezsiniz.
 
 ### İlk Kullanım
 
@@ -2360,7 +2366,7 @@ Bu sayfada Hukuk ve Uyum Uzmanı adına yürüttüğünüz işleri görev ayrıl
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Görüşü Gönder**: Hukuki görüşünüz ilgili kayda ayrı satırda bağlanır ve yukarıda belirtilen role iletilir; görüş onay kademesi sayılmaz.
 - **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sonuç ilgili rollere bildirilir.
-- **A51-4|Kararı Kaydet**: Kurula bildirim kararınız gerekçesiyle olay kaydına işlenir; Genel Müdür Yardımcısı ve CEO bilgilendirilir.
+- **Kararı Kaydet**: Kurula bildirim kararınız gerekçesiyle olay kaydına işlenir; Genel Müdür Yardımcısı ve CEO bilgilendirilir.
 - **Kontrolü Sonuçlandır**: Yurt dışı uygunluk kontrolünün sonucu kayda geçer; uygun sonuçta teklif gönderimi açılır.
 - **Cevabı Kaydet**: İhbarnameye verdiğiniz cevap tarihiyle kayda geçer; süre sayacı kapanır.
 - **Görevi Üstlen**: Vefat işaretli dosyadaki açık alacak ve temsilci görevleri listenize bağlanır.
@@ -2369,7 +2375,7 @@ Bu sayfada Hukuk ve Uyum Uzmanı adına yürüttüğünüz işleri görev ayrıl
 - **Değerlendirmeyi Kaydet**: Değerlendirmeniz ve kararınız uyum kaydına işlenir; sonuç ilgili rollere bildirilir.
 - **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-KLT-013 ile kaydedilir; eylemler sorumlularına görev olarak düşer.
 - **Süreç Sahiplerine Bildir**: Şirketi etkileyen düzenlemelerin özeti ilgili süreç sahiplerine bildirilir.
-- **A51-6|Onaya Gönder**: Vekâleten hazırladığınız kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer.
+- **Onaya Gönder**: Vekâleten hazırladığınız kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer.
 
 ### İlk Kullanım
 
@@ -2423,7 +2429,7 @@ Bu sayfada Müşteri ve Paydaş İlişkileri Müdürü adına yürüttüğünüz
 - **Kararı Kaydet**: Şikâyet sonucu gerekçesiyle kayda geçer; yanıt yazısı onaya hazırlanır.
 - **İç Değerlendirmeyi Kaydet**: İç değerlendirmeniz sosyal medya kaydına işlenir ve sözcüye iletilir.
 - **Görüşme Sonucunu Kaydet**: Yat sahibiyle görüşmenizin sonucu dosyaya ve memnuniyet kaydına işlenir.
-- **A52-5|Onaya Gönder**: Vekâleten hazırladığınız kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer.
+- **Onaya Gönder**: Vekâleten hazırladığınız kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer.
 
 ### İlk Kullanım
 
@@ -2491,7 +2497,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Şikâyeti Kaydet**: Şikâyet kaydı açılır; yat sahibine alındı bildirimi kendiliğinden gider ve 10 iş günü nihai yanıt sayacı başlar.
 - **Rıza Kaydını Güncelle**: Geri alma rıza ve İYS kayıtlarına işlenir ve İYS’ye bildirilir; ticari ileti gönderimi durur.
 - **Hukuk ve Uyum Görüşü İste**: Denetim talebi, birlikte yanıtlanmak üzere yukarıda belirtilen rolün görüşüne düşer.
-- **A53-7|Onaya Gönder**: Vekâleten hazırladığınız veya sonucunu verdiğiniz kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer.
+- **Onaya Gönder**: Vekâleten hazırladığınız veya sonucunu verdiğiniz kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer.
 
 ### İlk Kullanım
 

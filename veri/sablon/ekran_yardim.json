@@ -2165,7 +2165,10 @@
    "A30-3|Kaydet": "Teslim alınan malzemenin irsaliye ve fatura eşleşmesi kayda geçer.",
    "Listeyi Aç": "İdari tedarikçi listesi açılır.",
    "A30-4|Kaydet": "Zimmet teslim veya iade hareketi varlık numarasına bağlı olarak kayda geçer.",
-   "Veri İhlali Bildirimini Gönder": "FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir."
+   "Veri İhlali Bildirimini Gönder": "FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.",
+   "Rezervasyonu Kaydet": "Onaylı seyahat talebinin ulaşım, konaklama veya araç kiralama rezervasyonu belgesiyle kayda geçer; değiştirilen rezervasyon seçilirse eski kayıt Değiştirildi olur.",
+   "Rezervasyonu Tamamla ve Bildir": "Seyahat Rezerve Edildi olur; rezervasyon özeti personele e-posta ve sistem bildirimiyle gider, rezervasyon görevi kapanır.",
+   "Rezervasyonu İptal Et": "Rezervasyon gerekçesiyle İptal olarak işaretlenir; iptal edilen seyahatin tüm rezervasyonları kapanınca iptal görevi tamamlanır."
   },
   "tur": [
    {
@@ -2236,7 +2239,10 @@
    },
    "A31-3|Kaydet": "Arızalı cihazın yerine verilen yedek cihaz kayda geçer.",
    "Sayımı Başlat": "Üç aylık zimmet ve demirbaş sayımı başlatılır; sayılan ve kayıtla eşleşen varlıklar izlenir.",
-   "Ticari İşler Direktörüne Gönder": "Hazırladığınız kayıt yukarıda belirtilen rolün listesine düşer."
+   "Ticari İşler Direktörüne Gönder": "Hazırladığınız kayıt yukarıda belirtilen rolün listesine düşer.",
+   "Rezervasyonu Kaydet": "Onaylı seyahat talebinin ulaşım, konaklama veya araç kiralama rezervasyonu belgesiyle kayda geçer; değiştirilen rezervasyon seçilirse eski kayıt Değiştirildi olur.",
+   "Rezervasyonu Tamamla ve Bildir": "Seyahat Rezerve Edildi olur; rezervasyon özeti personele e-posta ve sistem bildirimiyle gider, rezervasyon görevi kapanır.",
+   "Rezervasyonu İptal Et": "Rezervasyon gerekçesiyle İptal olarak işaretlenir; iptal edilen seyahatin tüm rezervasyonları kapanınca iptal görevi tamamlanır."
   },
   "tur": [
    {

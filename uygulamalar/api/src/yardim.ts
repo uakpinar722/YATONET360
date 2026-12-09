@@ -29,6 +29,9 @@ const ICERIK_TURU: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quic
 export type EkranYardimi = { ekran: string; ad: string; roller: string[]; sekmeler: { kod: string; ad: string; aciklama: string }[]; dugmeler: Record<string, string | { g: string; d: string }>; tur: { hedef: string; baslik: string; metin: string }[] };
 let ekranYardimi: EkranYardimi[] | undefined;
 export const ekranYardimlari = () => (ekranYardimi ??= JSON.parse(readFileSync(new URL('../../../veri/sablon/ekran_yardim.json', import.meta.url), 'utf-8')) as EkranYardimi[]);
+/** ÇEV-2 (V-1308): ekran yardım metinlerinin İngilizcesi (veri/sablon/ekran_yardim_en.json); hukuki metin içermez, tercih dili İngilizce olana arayüz çevirisiyle sunulur. */
+let ekranYardimiEn: Record<string, string> | undefined;
+export const ekranYardimlariEn = () => (ekranYardimiEn ??= ((): Record<string, string> => { try { return JSON.parse(readFileSync(new URL('../../../veri/sablon/ekran_yardim_en.json', import.meta.url), 'utf-8')) as Record<string, string>; } catch { return {}; } })());
 
 async function roller(db: Db, k: string) { return (await kullaniciRolleri(db as Pool, k)).map((r) => r.rol_adi); }
 async function yetkim(db: Db, k: string): Promise<'Tam' | 'SSS' | null> {
