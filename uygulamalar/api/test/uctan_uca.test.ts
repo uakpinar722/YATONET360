@@ -161,4 +161,29 @@ async function akis(sigortali: boolean) {
 describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
   it('sigortalı: ihbar → keşif → teklif → sigorta onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis(true), 180_000);
   it('sigortasız (bireysel): ihbar → keşif → teklif → yat sahibi onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis(false), 180_000);
+  it('acil: çağrı → Kritik dosya → sıradaki sağlayıcı → firma kabulü → AC iş emri → teknik kabul → acil kapanış → esas onarıma devam', async () => {
+    await o.sup.query(`UPDATE kurulus SET acil_hizmet_verir = true, acil_arama_sirasi = 1, acil_musaitlik = true WHERE kimlik = $1`, [firma]);
+    const r = ok(await o.ist('POST', '/api/acil/cagri', await o.gir('ds'), { telefon: '+905550007777', yatAdi: 'Uçtan Uca Acil Yat', konum: 'Göcek', olay: 'Su alıyor', olayTuru: 'Su Alma veya Batma' }));
+    expect(await statu(r.kimlik)).toMatchObject({ statu: 'Aktif' });
+    expect((await o.sup.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [r.kimlik])).rows[0].oncelik).toBe('Kritik');
+    await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, olusturan_ref) VALUES ($1,'Yat Sahibi','Sahip','+905550003333',$2)`, [r.kimlik, o.K.ds]);
+    if (!(await o.sup.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [r.kimlik])).rowCount) ok(await o.ata(r.kimlik, 'tu', 'Teknik Uzman', 'tm')); // nöbet çizelgesi yoksa Teknik Müdür atar
+    // Sıralı aramada çağrı firmaya düşer; firma kabulü AC iş emrini açar
+    const cg = (await o.ist('GET', '/api/firma-portal/acil-cagrilar', firmaC)).json().find((x: { dosya_no?: string; dosyaNo?: string }) => (x.dosya_no ?? x.dosyaNo) === r.dosyaNo) ?? (await o.ist('GET', '/api/firma-portal/acil-cagrilar', firmaC)).json()[0];
+    const y = ok(await o.ist('POST', `/api/firma-portal/acil-cagri/${cg.kimlik}/yanit`, firmaC, { yanit: 'Kabul', tahmini: 1000 }));
+    expect(y).toMatchObject({ durum: 'Kabul', isEmriNo: `${r.dosyaNo}-AC01`, sinirDurumu: 'Sınır Altında' });
+    // AC iş emri: tamamlanma, teknik kabul ve kapanış
+    const ac = y.isEmri as string;
+    const st = (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [ac])).rows[0].statu;
+    if (st !== 'Aktif') ok(await o.ist('POST', `/api/is-emri/${ac}/baslangic`, await o.gir('tu'), { sonuc: 'Başlanabilir', onKosul: ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'] }));
+    ok(await o.ist('POST', `/api/firma-portal/is-emri/${ac}/tamamlandi`, firmaC));
+    ok(await o.ist('POST', `/api/is-emri/${ac}/teknik-kabul`, await o.gir('tu'), { sonuc: 'Kabul' }));
+    expect(ok(await o.ist('POST', `/api/is-emri/${ac}/kapat`, await o.gir('ds'), {})).statu).toBe('Kapalı');
+    // Acil müdahale kapanışı; esas onarıma devam kararıyla dosya normal akışta kalır, yat sahibine BLD-55 gider (tutarsız)
+    ok(await o.ist('POST', `/api/acil/${r.kimlik}/kapat`, await o.gir('ds'), { sonuc: 'Sızıntı kesildi', risk: 'Kontrol altında', devam: 'Esas Onarıma Devam' }));
+    expect((await o.sup.query(`SELECT durum, devam_karari FROM acil_mudahale WHERE dosya_ref = $1`, [r.kimlik])).rows[0]).toEqual({ durum: 'Kapalı', devam_karari: 'Esas Onarıma Devam' });
+    expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`bld55:${r.kimlik}`])).rows[0].metin).not.toContain('EUR');
+    expect((await statu(r.kimlik)).statu).toBe('Aktif');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM acil_gorev_cagrisi WHERE dosya_ref = $1 AND durum = 'Gönderildi'`, [r.kimlik])).rows[0].n).toBe(0);
+  }, 120_000);
 });
