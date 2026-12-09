@@ -43,7 +43,7 @@ const bagliOnay = async (sorgu: string, deger: string) => {
 };
 let faturaSira = 0;
 
-async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal') {
+async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal'): Promise<{ kimlik: string; dosyaNo: string }> {
     const sigortali = tur === 'Sigorta';
     // 1. İhbar, mükerrerlik ve açılış; ekip
     const d = sigortali ? await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-UU-1' }, { musteriTuru: 'Sigorta Şirketi' }) : await o.dosyaAc({}, tur === 'Kurumsal' ? { musteriTuru: 'Kurumsal Müşteri' } : {});
@@ -157,11 +157,25 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal') {
     // Müşteri toplamda teklif tutarından fazla ödemez: avans ve fatura tahsilatlarının toplamı faturanın toplamına eşittir (avans mahsubu)
     expect(Number((await o.sup.query(`SELECT sum(tutar_eur) s FROM tahsilat WHERE dosya_ref = $1`, [d.kimlik])).rows[0].s)).toBeCloseTo(p.toplam, 2);
     expect((await o.sup.query(`SELECT tur FROM is_karti WHERE nesne_kimligi IN ($1, $2, $3) AND durum = 'Bekliyor' AND tur IN ('İş Emri', 'Fiyat Teklifi', 'Proforma', 'Dosya Kapanışı')`, [e.kimlik, t.kimlik, p.kimlik])).rows).toEqual([]);
+    return { kimlik: d.kimlik, dosyaNo: d.dosyaNo };
 }
 
 describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
   it('sigortalı: ihbar → keşif → teklif → sigorta onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis('Sigorta'), 180_000);
   it('sigortasız (bireysel): ihbar → keşif → teklif → yat sahibi onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis('Bireysel'), 180_000);
+  it('garanti: kapanmış dosyada garanti bildirimi → alındı bildirimi → keşif görevi → kök neden → Teknik Yönetici kararı → kayıt kapanır, dosya yeniden açılmaz', async () => {
+    const d = await akis('Bireysel'); const ds = await o.gir('ds');
+    const g = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/garanti-sikayet`, ds, { turler: ['Garanti bildirimi'], kanal: 'Telefon', oncelik: 'Normal', belirti: 'Pervane şaftında titreşim' }));
+    expect(g.kayitNo).toBe(`${d.dosyaNo}-GK01`);
+    expect((await o.kart('Garanti Keşfi', g.kimlik)).durum).toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT 1 FROM gonderim WHERE olay_anahtari LIKE $1`, [`alindi:${g.kimlik}%`])).rowCount).toBeGreaterThan(0); // BLD-62
+    expect((await o.ist('POST', `/api/garanti-sikayet/${g.kimlik}/karar`, await o.gir('ty'), { gerekce: 'Montaj kaynaklı', karar: 'Garanti', maliyet: 300, nedenArastirmasi: 'Şaft hizası', kapat: true })).statusCode).toBe(409); // kök neden olmadan kapanmaz
+    ok(await o.ist('POST', `/api/garanti-sikayet/${g.kimlik}/kok-neden`, ds, { problem: 'Titreşim', dogrudan: 'Hiza kaçıklığı', kokNeden: 'Hiza kontrol talimatı eksik' }));
+    ok(await o.ist('POST', `/api/garanti-sikayet/${g.kimlik}/karar`, await o.gir('ty'), { gerekce: 'Montaj kaynaklı', karar: 'Garanti', maliyet: 300, nedenArastirmasi: 'Şaft hizası', kapat: true }));
+    expect((await o.sup.query(`SELECT statu FROM garanti_sikayet WHERE kimlik = $1`, [g.kimlik])).rows[0].statu).toBe('Kapalı');
+    expect((await statu(d.kimlik)).statu).toBe('Kapalı'); // YG-081: garanti dosyayı yeniden açmaz
+    expect((await o.sup.query(`SELECT count(*)::int n FROM musteri_faturasi WHERE dosya_ref = $1`, [d.kimlik])).rows[0].n).toBe(1); // garanti işi yat sahibine faturalanmaz
+  }, 240_000);
   it('kurumsal: ihbar → keşif → teklif → onay → başta avans → iş emri → teknik kabul → fatura (avans mahsuplu) → tahsilat → teslim → Kapalı', () => akis('Kurumsal'), 180_000);
   it('acil: çağrı → Kritik dosya → sıradaki sağlayıcı → firma kabulü → AC iş emri → teknik kabul → acil kapanış → esas onarıma devam', async () => {
     await o.sup.query(`UPDATE kurulus SET acil_hizmet_verir = true, acil_arama_sirasi = 1, acil_musaitlik = true WHERE kimlik = $1`, [firma]);
