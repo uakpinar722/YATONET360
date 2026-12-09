@@ -10,10 +10,10 @@ import { kapanisKaydet } from './kapanis.js';
 import { garantiKarneIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayTalebiAc } from './onay.js';
-import { altNumara, saatBul, sureBaslat, sureBitir, sureKur, talepNumarasi, sureleriBirlestir } from './sure.js';
+import { altNumara, saatBul, sureBitir, sureKur, talepNumarasi, sureleriBirlestir } from './sure.js';
 import { UUID } from './yat.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
-import { birKez, bildir, disGonder } from './bildirim.js';
+import { birKez, bildir } from './bildirim.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { metinGetir, tutar } from './metin.js';
 import { rolSahipleri } from './makam.js';
@@ -794,7 +794,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
         await kartAc(b.db, { tur: 'Garanti Yeniden Doğrulama', kategori: 'gorev', baslik: `${k.kayit_no} · Garanti Yeniden Doğrulama`, ozet: 'Garanti düzeltmesi tamamlandığında yerinde doğrulayıp sonucu garanti kaydına işleyiniz.', ...(kk ? { sahipKullanici: kk } : { sahipRol: await rolId(b.db, 'Kalite Uzmanı (Kalite Kontrolör)') }), nesneTuru: 'Garanti Şikâyet', nesneKimligi: id }); }
       const gm = Number((await b.db.query(`SELECT coalesce(sum(f.tutar_eur), 0) t FROM tesis_faturasi f JOIN tesis_talebi s ON s.kimlik = f.talep_ref WHERE s.dosya_ref = $1 AND f.kalem = 'Çekek'`, [k.dosya_ref])).rows[0].t);
       // YG-1418: LGM'nin ödediği çekek tutarı firma hakedişinden mahsup önerisi olarak kendiliğinden açılır; onay zinciri elle açılan mahsupla aynıdır.
-      const firma = k.kurulus_ref ?? (await b.db.query(`SELECT DISTINCT kurulus_ref FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK')`, [k.dosya_ref])).rows.map((r) => r.kurulus_ref as string).find((_, n, l) => l.length === 1);
+      const firma = k.kurulus_ref ?? (await b.db.query(`SELECT DISTINCT kurulus_ref FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK')`, [k.dosya_ref])).rows.map((r) => r.kurulus_ref as string).find((_, _n, l) => l.length === 1);
       if (gm > 0 && firma && await birKez(b.db, 'garanti_mahsup', id)) {
         const { parasalZincir, sonMakam } = await import('./teklif.js'); // döngüsel içe aktarmayı önler
         const m = (await hakedisMahsubuKayitEkle(b.db, { kurulus_ref: firma, dosya_ref: k.dosya_ref, tur: 'Garanti Masrafı', tutar_eur: gm, aciklama: `${k.kayit_no} garanti kararı: LGM'nin ödediği çekek masrafı`, hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];

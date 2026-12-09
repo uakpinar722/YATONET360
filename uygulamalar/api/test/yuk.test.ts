@@ -22,11 +22,11 @@ describe.skipIf(!ACIK)('yük testi (TST-1)', () => {
   it(`${ISTEK} istek, ${ES} eş zamanlı: hata yok, p95 sınır içinde`, async () => {
     const oturum = { ds: await o.gir('ds'), opm: await o.gir('opm'), tu: await o.gir('tu') };
     const uclar = [
-      (i: number) => ['/api/bugun', oturum.ds] as const,
-      (i: number) => ['/api/dosya', oturum.opm] as const,
+      (_i: number) => ['/api/bugun', oturum.ds] as const,
+      (_i: number) => ['/api/dosya', oturum.opm] as const,
       (i: number) => [`/api/dosya/${dosyalar[i % dosyalar.length]}`, oturum.opm] as const,
-      (i: number) => [`/api/ara?q=${encodeURIComponent('Yat')}`, oturum.opm] as const,
-      (i: number) => ['/api/bildirimler', oturum.tu] as const,
+      (_i: number) => [`/api/ara?q=${encodeURIComponent('Yat')}`, oturum.opm] as const,
+      (_i: number) => ['/api/bildirimler', oturum.tu] as const,
     ];
     const sure: Record<string, number[]> = {}; let hata = 0; let sira = 0;
     const isci = async () => {

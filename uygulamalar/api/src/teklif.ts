@@ -21,7 +21,7 @@ import { altNumara, sureBitir } from './sure.js';
 import { UUID } from './yat.js';
 import { BILGI_HATA, bilgiBelgesiMi } from './belge_kural.js';
 import { sigortaBildirimEngeli, yurtDisiMi } from './onay_ek.js';
-import { bildir, birKez, disGonder } from './bildirim.js';
+import { bildir, birKez } from './bildirim.js';
 import { onayTalebiGuncelle, esit, firmaFiyatKalemiKayitGuncelle } from './onay_arayuz.js';
 import { acikKonuEkleTeklif } from './dosya_arayuz.js';
 import { onBilgilendirmeCaymaKaydiEkleTeklif } from './kalan_arayuz.js';

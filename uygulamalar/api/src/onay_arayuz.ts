@@ -1,5 +1,5 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
-import { guncelleSorgusu, type Alanlar, BUGUN, ekleSorgusu, esit, koru, SIMDI, silSorgusu } from './yazim.js';
+import { guncelleSorgusu, type Alanlar, BUGUN, ekleSorgusu, esit, koru, SIMDI } from './yazim.js';
 
 /** YG-1143: onay talebinin (dış onay, ONY) sahibi onay modülüdür; diğer modüller onay talebini yalnız bu işlevlerle değiştirir. */
 type Db = Pool | PoolClient;

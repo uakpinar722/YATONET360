@@ -1,7 +1,7 @@
 import { otomatikKabulKontrolu } from './onay_ek.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
-import { bildir, disGonder } from './bildirim.js';
+import { bildir } from './bildirim.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { izYaz } from './denetim.js';
 import { kartAc } from './is_motoru.js';

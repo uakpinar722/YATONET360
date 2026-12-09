@@ -12,7 +12,6 @@ import { tatilGunleri } from './sure.js';
 import { UUID } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
 
-type Db = Pool | PoolClient;
 const SAAT = 3_600_000; const TZ = 3 * SAAT;
 const BT = ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi İşlem Destek Sorumlusu']; // YG-1641: Destek Sorumlusu kuyruğu yürütür
 /** YG-1410: yanıt ve çözüm hedefleri (saat). D4 çözümü sürüm planına alınır, son zaman tutulmaz. */

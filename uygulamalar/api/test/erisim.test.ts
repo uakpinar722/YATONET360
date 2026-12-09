@@ -16,7 +16,7 @@ const H = { 'x-yatonet': '1' };
 const cerez = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
 const ist = (m: 'GET' | 'POST', url: string, c: string, payload?: object) => s.inject({ method: m, url, headers: H, cookies: { [COOKIE_ADI]: c }, payload });
 const K: Record<string, string> = {};
-let RD = '', RS = '';
+let RD = '';
 const gelecek = '2030-01-15';
 
 async function gir(ep: string) {
@@ -41,7 +41,6 @@ beforeAll(async () => {
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi`);
   for (const ep of [CEO, SIS, DEN, YAT, BIM]) K[ep] = (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].kimlik;
   RD = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Destek Sorumlusu'`)).rows[0].kimlik;
-  RS = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Sistem Yöneticisi'`)).rows[0].kimlik;
   db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: VT });
   s = await sunucuKur({ db, sms, eposta: new DenemeKutusu(null), anahtar: 'bb'.repeat(32), guvenliCerez: false, webAdresi: 'http://x' });
 });

@@ -116,7 +116,7 @@ describe('kendi kaydı bir sonraki yetkiliye düşer (YG-1034)', () => {
 });
 
 describe('kayıtlı cihaz (YG-1006, YG-1150)', () => {
-  const giris = async (cihaz?: string) => {
+  const giris = async (_cihaz?: string) => {
     const g = await s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: H, payload: { kimlik: SIS, parola: PAROLA } });
     return ckr(g);
   };

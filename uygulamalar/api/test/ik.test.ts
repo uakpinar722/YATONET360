@@ -200,7 +200,7 @@ describe('iş kazası ve yurt dışı (YG-981, YG-1669, YG-1492, YG-972)', () =>
   });
   it('harcırah TİD tutarından; onay birim amiri ve GMY', async () => {
     const oy = await o.gir('oy'); const G = { ulke: 'Yunanistan', baslangic: '2027-05-01', bitis: '2027-05-03' };
-    expect((await o.ist('POST', '/api/yurtdisi-gorev', oy, G)).json().hata).toContain('harcırah');
+    { const v = await o.ist('POST', '/api/yurtdisi-gorev', oy, G); expect(v.json()).toMatchObject({ gun: 3, harcirah: 180 }); } // HRC-1: varsayılan 60,00 EUR
     expect((await o.ist('POST', '/api/ik/parametre', oy, { kod: 'harcirah_gunluk_eur', deger: 50 })).statusCode).toBe(403);
     await o.ist('POST', '/api/ik/parametre', await o.gir('tid'), { kod: 'harcirah_gunluk_eur', deger: 50 });
     const r = await o.ist('POST', '/api/yurtdisi-gorev', oy, G); expect(r.json()).toMatchObject({ gun: 3, harcirah: 150 });

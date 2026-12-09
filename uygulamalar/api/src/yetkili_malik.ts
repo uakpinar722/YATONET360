@@ -19,7 +19,7 @@ import { yatKayitGuncelle } from './yat_arayuz.js';
  */
 const ONY = 'ONY-11M'; const FORM = 'Yetkili Malik Seçimi';
 
-onayFormKaydet(FORM, async (db, t, f) => {
+onayFormKaydet(FORM, async (_db, t, f) => {
   const s = (t.secenekler ?? []) as { kimlik: string }[];
   return f?.malik && s.some((x) => x.kimlik === f.malik) ? null : 'Yetkili maliki listeden seçiniz.';
 });

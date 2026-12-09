@@ -44,7 +44,7 @@ const sahipleri = async (db: Db, ad: string) => { const r = await rolVarsa(db, a
 export const destekHatti = async (db: Db) => (await db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = 'destek_hatti'`)).rows[0]?.deger as string | undefined;
 
 /** D-046, YG-258: BLD-54; hat tanımlı değilse Dosya Sorumlusuna görev düşer. */
-export async function acilEkipBildirimi(c: Db, dosya: string, webAdresi: string) {
+export async function acilEkipBildirimi(c: Db, dosya: string, _webAdresi: string) {
   const d = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, d.dosya_sorumlusu_ref, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (!d || d.vefat_isareti) return;
   const t = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu IN ('Yat Sahibi', 'Kaptan') AND aktif ORDER BY taraf_rolu = 'Yat Sahibi' DESC LIMIT 1`, [dosya])).rows[0];

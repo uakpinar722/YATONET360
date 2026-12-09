@@ -41,7 +41,6 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     if (aday.birim === asil.birim && cift.has(aday.kademe) && cift.has(asil.kademe)) return 3;
     return (await onayMakami(b.db, asil.rol)) === aday.rol ? 4 : null;
   }
-  async function uygunMu(asil: Satir, aday: Satir) { return (await seviye(asil, aday)) !== null; }
   /** YG-1744: izinli, raporlu ya da bugün aktif vekâleti olan kişi öncelik hesabında aday sayılmaz. */
   async function kisiYok(k: string): Promise<boolean> {
     return Boolean((await b.db.query(`SELECT 1 FROM kullanici_hesabi h LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik WHERE h.kimlik = $1 AND (p.personel_durumu IN ('İzinli', 'Raporlu', 'Görevlendirmede') OR EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date))`, [k])).rowCount);

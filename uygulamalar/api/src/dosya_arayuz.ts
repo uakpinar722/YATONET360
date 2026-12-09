@@ -1,5 +1,5 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
-import { ekleSorgusu, guncelleSorgusu, SIMDI, type Alanlar, BUGUN, esit, koru, silSorgusu } from './yazim.js';
+import { ekleSorgusu, guncelleSorgusu, SIMDI, type Alanlar, BUGUN, esit, koru } from './yazim.js';
 
 /**
  * YG-1143: dosya tablosunun ve alt tablolarının sahibi dosya modülüdür. Diğer modüller dosya kaydını açmak, dosya alanlarını ve alt kayıtları

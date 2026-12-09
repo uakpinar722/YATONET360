@@ -13,7 +13,6 @@ import { SIMDI, esit, personelZimmetKayitGuncelle, varlikGuncelleDurum, varlikGu
 
 const SOR = 'İdari İşler Sorumlusu'; const MUD = 'İdari İşler Müdürü'; const TID = 'Ticari İşler Direktörü';
 const gunEkle = (d: Date, n: number) => new Date(+d + n * 86_400_000);
-const bugun = () => new Date().toISOString().slice(0, 10);
 
 kapanisKaydet('Ofis Sözleşmesi Önerisi', async (c, k, karar) => {
   const s = (await c.query(`SELECT durum FROM ofis_sozlesmesi WHERE kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0]; if (!s) return;

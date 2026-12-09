@@ -6,7 +6,6 @@ import { rolId } from './ihbar.js';
 import { davetOlustur } from './ilk_giris.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { UUID } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 type Db = Pool | PoolClient;

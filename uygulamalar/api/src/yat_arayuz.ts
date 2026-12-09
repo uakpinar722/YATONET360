@@ -1,5 +1,5 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
-import { BUGUN, ekleSorgusu, guncelleSorgusu, SIMDI, type Alanlar, esit, koru, silSorgusu } from './yazim.js';
+import { BUGUN, ekleSorgusu, guncelleSorgusu, SIMDI, type Alanlar, esit, koru } from './yazim.js';
 
 /**
  * YG-1143: müşteri ana kaydının (taraf) sahibi yat modülüdür. Diğer modüller ana kayıt açmak, alanlarını yazmak ve KVKK imhası için

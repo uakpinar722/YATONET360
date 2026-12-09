@@ -1,5 +1,5 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
-import { BUGUN, ekleSorgusu, esit, guncelleSorgusu, koru, SIMDI, silSorgusu, type Alanlar } from './yazim.js';
+import { BUGUN, esit, guncelleSorgusu, koru, SIMDI, type Alanlar } from './yazim.js';
 
 /** YG-1143: portallar modülünün sahibi olduğu tablolara diğer modüller yalnız bu işlevlerle yazar. */
 export { BUGUN, esit, koru, SIMDI };

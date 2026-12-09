@@ -1,5 +1,5 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
-import { ekleSorgusu, guncelleSorgusu, koru, SIMDI, type Alanlar, BUGUN, esit, silSorgusu } from './yazim.js';
+import { ekleSorgusu, guncelleSorgusu, koru, SIMDI, type Alanlar, BUGUN, esit } from './yazim.js';
 
 /**
  * YG-1143: kuruluş (iş birliği firması, tedarikçi, kurum) kaydının sahibi firma modülüdür. Diğer modüller kuruluş kaydını açmak ve alanlarını

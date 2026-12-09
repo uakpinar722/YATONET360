@@ -82,7 +82,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
     return { dosyaNo: d.dosya_no };
   });
   // YG-731, YG-1466: yalnız sözcü onaylı FR-KLT-017 şablonunu kullanır; olay açıklama şablonu yoktur.
-  const yanitMetni = async (k: Record<string, any>, varyant: string, dil: 'tr' | 'en') => {
+  const yanitMetni = async (_k: Record<string, any>, varyant: string, dil: 'tr' | 'en') => {
     const { metinGetir } = await import('./metin.js');
     if (varyant !== 'Genel') return metinGetir(b.db, VARYANT[varyant]!, dil);
     const sb = Object.fromEntries((await b.db.query(`SELECT anahtar, deger FROM sirket_bilgisi WHERE anahtar IN ('genel_telefon', 'genel_eposta')`)).rows.map((r) => [r.anahtar, r.deger]));

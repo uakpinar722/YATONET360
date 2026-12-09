@@ -57,7 +57,6 @@ function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir
   );
 }
 
-const Yakinda = ({ ad, adim }: { ad: string; adim: string }) => <><h1>{ad}</h1><div className="ozet"><div className="not">Bu bölüm {adim} kapsamında açılacaktır.</div></div></>;
 
 // Menüde yalnız yetkili sayfalar görünür; asıl denetim sunucudadır (YG-988, YG-1113).
 export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
