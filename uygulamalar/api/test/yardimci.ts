@@ -45,7 +45,7 @@ export async function ortamKur(vt: string, kadro: Record<string, string>): Promi
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi`);
   await sup.query(`UPDATE kullanici_hesabi SET portal_rehberi_beyani = now() WHERE kullanici_grubu = 'İş Birliği Firması'`);
   await sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'sigorta_teyit_bekleme_sn'`); // Bekleme sigorta_gonderim.test.ts içinde sınanır
-  const db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: vt });
+  const db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: vt, max: Number(process.env.YATONET_DB_HAVUZ) > 0 ? Number(process.env.YATONET_DB_HAVUZ) : 10 });
   const sms = new DenemeKutusu(null), posta = new DenemeKutusu(null);
   const s = await sunucuKur({ db, sms, eposta: posta, anahtar: 'ab'.repeat(32), guvenliCerez: false, webAdresi: 'http://x' });
   const oturum: Record<string, string> = {};
