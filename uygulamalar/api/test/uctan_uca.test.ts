@@ -43,7 +43,7 @@ const bagliOnay = async (sorgu: string, deger: string) => {
 };
 let faturaSira = 0;
 
-async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal'): Promise<{ kimlik: string; dosyaNo: string }> {
+async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boolean; teklifteDur?: boolean } = {}): Promise<{ kimlik: string; dosyaNo: string; teklif?: string }> {
     const sigortali = tur === 'Sigorta';
     // 1. İhbar, mükerrerlik ve açılış; ekip
     const d = sigortali ? await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-UU-1' }, { musteriTuru: 'Sigorta Şirketi' }) : await o.dosyaAc({}, tur === 'Kurumsal' ? { musteriTuru: 'Kurumsal Müşteri' } : {});
@@ -56,7 +56,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal'): Promise<{ kimlik:
     await o.sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `uu${Math.random()}`]);
     const kn = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 0 }));
     ok(await o.ist('POST', `/api/is-emri/${kn.kimlik}/firmaya-gonder`, await o.gir('ds'), {}));
-    const cv = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/cetvel`, await o.gir('tu'), { satirlar: [{ aciklama: 'İnceleme', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 10, birim: 'saat', kartela: 'KESIF-01.01.03-01', olcut: 'Ölçüt' }] }));
+    const cv = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/cetvel`, await o.gir('tu'), { satirlar: [{ aciklama: 'İnceleme', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 10, birim: 'saat', kartela: 'KESIF-01.01.03-01', olcut: 'Ölçüt' }, ...(sec.kismi ? [{ aciklama: 'Ek İnceleme', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 4, birim: 'saat', kartela: 'KESIF-01.01.03-01', olcut: 'Ölçüt' }] : [])] }));
     ok(await o.karar((await o.kart('Kapsam Cetveli', cv.kimlik)).kimlik, 'ty', 'Onayla'));
     const ks = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/kesif`, await o.gir('tu'), { amac: 'Hasar tespiti', baslangic: '2026-11-20T09:00:00Z', bitis: '2026-11-20T12:00:00Z' }));
     ok(await o.ist('POST', `/api/kesif/${ks.kimlik}/plan-onay`, await o.gir('ty'), {}));
@@ -78,13 +78,14 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal'): Promise<{ kimlik:
     const tk = await o.kart('Fiyat Teklifi', t.kimlik);
     if (tk.zincir.length > 1) ok(await o.karar(tk.kimlik, 'mfm', 'Onaya Gönder'));
     ok(await o.karar(tk.kimlik, son === 'Genel Müdür Yardımcısı' ? 'gmy' : 'tid', 'Onayla'));
+    if (sec.teklifteDur) return { kimlik: d.kimlik, dosyaNo: d.dosyaNo, teklif: t.kimlik };
 
     // 4. Sigortalıda ikili teyitle sigortaya gönderim ve sigorta kararı; bireyselde yat sahibinin bağlantıdan onayı (ONY-23, erken ifa dahil)
     const gn = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'))).gonderim;
     if (sigortali) {
       ok(await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }));
       ok(await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 }));
-      ok(await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'E-imza', belge: await o.belge(d.kimlik, 'ds', 'Sigorta Onayı'), yetkili: 'Hasar Yetkilisi' }));
+      ok(await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: sec.kismi ? 'Kısmi Onay' : 'Tam Onay', kanal: 'E-imza', belge: await o.belge(d.kimlik, 'ds', 'Sigorta Onayı'), yetkili: 'Hasar Yetkilisi', ...(sec.kismi ? { onaylananSiralar: [1] } : {}) }));
     } else {
       await bagliOnay(`nesne_kimligi = $1 AND ony_kod = 'ONY-23'`, t.kimlik);
       // 4b. Bireyselde iş başı avansı: ödeme talebi, iç onay, tahsilat (YG-906, YG-908)
@@ -176,6 +177,31 @@ describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
     expect((await statu(d.kimlik)).statu).toBe('Kapalı'); // YG-081: garanti dosyayı yeniden açmaz
     expect((await o.sup.query(`SELECT count(*)::int n FROM musteri_faturasi WHERE dosya_ref = $1`, [d.kimlik])).rows[0].n).toBe(1); // garanti işi yat sahibine faturalanmaz
   }, 240_000);
+  it('sigorta kısmi onay: onaylanmayan kalem iş emrine ve faturaya girmez, yeniden teklif görevi açılır; dosya kapanır', async () => {
+    const d = await akis('Sigorta', { kismi: true });
+    const t = (await o.sup.query(`SELECT kimlik FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar'`, [d.kimlik])).rows[0].kimlik;
+    const k = (await o.sup.query(`SELECT onay_durumu, tutar_eur::float8 t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t])).rows;
+    expect(k.map((x) => x.onay_durumu)).toEqual(['Onaylandı', 'Onaylanmadı']);
+    expect(Number((await o.sup.query(`SELECT kdv_haric_eur FROM musteri_faturasi WHERE teklif_ref = $1`, [t])).rows[0].kdv_haric_eur)).toBeCloseTo(k[0].t, 2); // faturada yalnız onaylanan kalem
+    expect((await o.sup.query(`SELECT aciklama FROM is_emri_kalemi i JOIN is_emri e ON e.kimlik = i.is_emri_ref WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'ON'`, [d.kimlik])).rows.map((x) => x.aciklama)).toEqual(['İnceleme']);
+    expect(await o.kart('Fiyat Teklifi Hazırla', t)).toBeDefined(); // onaylanmayan kalem için yeniden teklif görevi
+  }, 180_000);
+  it('cayma: bireysel yat sahibi erken başlama onayı vermezse iş emri yasal bekleme süresince açılmaz; cayma kaydedilince engel kalıcıdır', async () => {
+    const d = await akis('Bireysel', { teklifteDur: true }); const t = d.teklif!;
+    ok(await o.ist('POST', `/api/teklif/${t}/gonder`, await o.gir('ts')));
+    const ony = (await o.sup.query(`SELECT kimlik FROM onay_talebi WHERE nesne_kimligi = $1 AND ony_kod = 'ONY-23' ORDER BY olusturma_zamani DESC LIMIT 1`, [t])).rows[0].kimlik;
+    const bag = ((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`onay-bag:${ony}`])).rows[0].metin as string).match(/#onay=([\w-]+)/)![1];
+    const kutular = (await o.ist('GET', `/api/onay/${bag}`)).json().kutular as { ad: string; zorunlu?: boolean }[];
+    ok(await o.ist('POST', `/api/onay/${bag}/kod`, undefined, { kanal: 'SMS' })); const kod = o.sms.gidenler.at(-1)!.metin.match(/\d{6}/)![0];
+    ok(await o.ist('POST', `/api/onay/${bag}/karar`, undefined, { kod, kutular: Object.fromEntries(kutular.filter((x) => x.zorunlu).map((x) => [x.ad, true])) })); // erken ifa kutusu işaretlenmedi
+    const c = (await o.sup.query(`SELECT erken_ifa_onayi, (cayma_bitis - sozlesme_zamani) > interval '13 days' ondort FROM on_bilgilendirme_cayma_kaydi WHERE teklif_ref = $1`, [t])).rows[0];
+    expect(c).toEqual({ erken_ifa_onayi: false, ondort: true });
+    const ie = () => o.gir('oy').then((k) => o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, k, { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t, bedel: 510 }));
+    expect((await ie()).json().hata).toContain('yasal bekleme');
+    ok(await o.ist('POST', `/api/teklif/${t}/cayma`, await o.gir('ds')));
+    await o.sup.query(`UPDATE on_bilgilendirme_cayma_kaydi SET cayma_bitis = now() - interval '1 minute' WHERE teklif_ref = $1`, [t]); // süre dolsa da cayma kaydı engeller
+    expect((await ie()).statusCode).toBe(409);
+  }, 180_000);
   it('kurumsal: ihbar → keşif → teklif → onay → başta avans → iş emri → teknik kabul → fatura (avans mahsuplu) → tahsilat → teslim → Kapalı', () => akis('Kurumsal'), 180_000);
   it('acil: çağrı → Kritik dosya → sıradaki sağlayıcı → firma kabulü → AC iş emri → teknik kabul → acil kapanış → esas onarıma devam', async () => {
     await o.sup.query(`UPDATE kurulus SET acil_hizmet_verir = true, acil_arama_sirasi = 1, acil_musaitlik = true WHERE kimlik = $1`, [firma]);
