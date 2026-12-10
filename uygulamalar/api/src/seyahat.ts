@@ -213,7 +213,7 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
     const rez = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM seyahat_rezervasyonu WHERE talep_ref = $1 AND durum = 'Geçerli'`, [t.kimlik])).rows[0].t);
     const msr = Number((await b.db.query(`SELECT coalesce(sum(f.odenecek_eur), 0) t FROM seyahat_masrafi m JOIN personel_masraf_fisi f ON f.kimlik = m.masraf_ref WHERE m.talep_ref = $1 AND f.durum <> 'Reddedildi'`, [t.kimlik])).rows[0].t);
     const gercek = R2(rez + msr);
-    await b.db.query(`UPDATE seyahat_talebi SET durum = 'Tamamlandı', gerceklesen_eur = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik, gercek]);
+    if (!((await b.db.query(`UPDATE seyahat_talebi SET durum = 'Tamamlandı', gerceklesen_eur = $2, guncelleme_zamani = now() WHERE kimlik = $1 AND durum = 'Rezerve Edildi'`, [t.kimlik, gercek]))).rowCount) return y.code(409).send({ hata: 'Seyahat kapatılmıştır.' }); /* DNT-30 */
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Seyahat Tamamlandı', nesneTuru: 'Seyahat Talebi', nesneKimligi: t.kimlik, yeni: { tahmini: Number(t.tahmini_eur), gerceklesen: gercek }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Tamamlandı', tahmini: Number(t.tahmini_eur), rezervasyon: R2(rez), masraf: R2(msr), gerceklesen: gercek, fark: R2(gercek - Number(t.tahmini_eur)) };
   });

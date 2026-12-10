@@ -122,7 +122,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Sipariş Onaylandı') return y.code(409).send({ hata: 'Onaylı sipariş değildir.' });
     if (!g.irsaliye?.trim() || !g.fatura?.trim() || !(Number(g.faturaTutar) > 0)) return y.code(400).send({ hata: 'İrsaliye no, fatura no ve fatura tutarı zorunludur.' });
     const es = Math.abs(Number(g.faturaTutar) - Number(t.siparis_tutar_eur)) < 0.005 ? 'Eşleşti' : 'Fark Var';
-    await b.db.query(`UPDATE idari_talep SET durum = 'Teslim Alındı', teslim_zamani = now(), irsaliye_no = $2, fatura_no = $3, fatura_tutar_eur = $4, eslesme = $5 WHERE kimlik = $1`, [id, g.irsaliye.trim(), g.fatura.trim(), Number(g.faturaTutar), es]);
+    if (!((await b.db.query(`UPDATE idari_talep SET durum = 'Teslim Alındı', teslim_zamani = now(), irsaliye_no = $2, fatura_no = $3, fatura_tutar_eur = $4, eslesme = $5 WHERE kimlik = $1 AND durum = 'Sipariş Onaylandı'`, [id, g.irsaliye.trim(), g.fatura.trim(), Number(g.faturaTutar), es]))).rowCount) return y.code(409).send({ hata: 'Onaylı sipariş değildir.' }); /* DNT-30 */
     if (es === 'Fark Var') await bildir(b.db, { olay: `idari-fark:${id}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, MUD)), baslik: 'İdari Sipariş Fatura Farkı', ozet: `Sipariş ${t.siparis_tutar_eur} EUR, fatura ${Number(g.faturaTutar)} EUR`, oncelik: 'Yüksek' });
     await kartlariKapat(b.db, { tur: 'İdari Uyarı', nesneBenzer: `teslim%:${id}`, durum: ['Bekliyor'] });
     return { eslesme: es };

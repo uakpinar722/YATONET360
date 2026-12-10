@@ -160,7 +160,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     if (!(await rolleri(o.kullanici)).includes(t.sorumlu_rol)) return y.code(403).send({ hata: `Kanıtı ${t.sorumlu_rol} yükler.` });
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1`, [g.belge])).rowCount) return y.code(400).send({ hata: 'Kanıt belgesini yüklemenizi rica ederiz.' });
-    await b.db.query(`UPDATE uyum_gorevi SET kanit_belge_ref = $2, kanit_bitis = $3, yukleyen_ref = $4, durum = 'Kanıt Yüklendi' WHERE kimlik = $1`, [id, g.belge, g.bitis || null, o.kullanici]);
+    if (!((await b.db.query(`UPDATE uyum_gorevi SET kanit_belge_ref = $2, kanit_bitis = $3, yukleyen_ref = $4, durum = 'Kanıt Yüklendi' WHERE kimlik = $1 AND durum <> 'Kapalı'`, [id, g.belge, g.bitis || null, o.kullanici]))).rowCount) return y.code(409).send({ hata: 'Görev kapalıdır; kanıt yüklenemez.' }); /* DNT-30 */
     return { durum: 'Kanıt Yüklendi' };
   });
   s.post('/uyum-gorevi/:id/dogrula', oturumlu, async (i, y) => {
@@ -171,7 +171,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolleri(o.kullanici)).includes(t.dogrulayan_rol)) return y.code(403).send({ hata: `Doğrulamayı ${t.dogrulayan_rol} yapar.` });
     if (t.durum !== 'Kanıt Yüklendi') return y.code(409).send({ hata: 'Görevi kapatmak için kanıt belgesini yüklemenizi rica ederiz.' });
     if (t.yukleyen_ref === o.kullanici && t.sorumlu_rol !== t.dogrulayan_rol) return y.code(403).send({ hata: 'Kanıtın, yükleyen dışında bir kişi tarafından doğrulanmasını rica ederiz.' });
-    await b.db.query(`UPDATE uyum_gorevi SET durum = 'Kapalı', dogrulayan_ref = $2, kapanis_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
+    if (!(await b.db.query(`UPDATE uyum_gorevi SET durum = 'Kapalı', dogrulayan_ref = $2, kapanis_zamani = now() WHERE kimlik = $1 AND durum = 'Kanıt Yüklendi' AND yukleyen_ref IS NOT DISTINCT FROM $3`, [id, o.kullanici, t.yukleyen_ref])).rowCount) return y.code(409).send({ hata: 'Kanıt değişti veya görev kapandı; yeniden kontrol ediniz.' }); // DNT-30
     await kartKapat(b.db, 'Uyum Görevi', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Uyum Görevi Kapandı', nesneTuru: 'Uyum Görevi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Kapalı' };

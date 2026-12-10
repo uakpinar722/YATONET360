@@ -353,7 +353,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     if (eksik.length) return y.code(409).send({ hata: `Elle kontrolü kaydedilmemiş kaynak var: ${eksik.join(', ')}.`, eksik });
     if (!['Kabul', 'Kısmi Kabul', 'Ret'].includes(g.karar ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar ve gerekçe zorunludur.' });
     if (a.durum !== 'İncelemede') return y.code(409).send({ hata: 'Karar onaya gönderilmiştir.' });
-    await b.db.query(`UPDATE ilgili_kisi_basvurusu SET karar = $2, karar_gerekcesi = $3, durum = 'Onayda' WHERE kimlik = $1`, [a.kimlik, g.karar, g.gerekce.trim()]);
+    if (!((await b.db.query(`UPDATE ilgili_kisi_basvurusu SET karar = $2, karar_gerekcesi = $3, durum = 'Onayda' WHERE kimlik = $1 AND durum = 'İncelemede'`, [a.kimlik, g.karar, g.gerekce.trim()]))).rowCount) return y.code(409).send({ hata: 'Karar onaya gönderilmiştir.' }); /* DNT-30 */
     await kartKapat(b.db, 'KVKK Karar Taslağı', String(a.kimlik)); // YG-1695
     await kartAc(b.db, { tur: 'KVKK Başvuru Kararı', baslik: `${a.basvuru_no} · ${g.karar}`, ozet: `Son yanıt: ${a.son_yanit_tarihi.toISOString?.().slice(0, 10) ?? a.son_yanit_tarihi}`, oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, HUD)], nesneTuru: 'KVKK Başvurusu', nesneKimligi: a.kimlik });
     return { durum: 'Onayda' };
@@ -364,7 +364,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, [HUU]))) return y.code(403).send({ hata: 'Yanıt kaydını Hukuk ve Uyum Uzmanı girer.' });
     if (a.durum !== 'Onaylandı') return y.code(409).send({ hata: 'Yanıt için onaylı karar bekleniyor.' });
     if (!g.tarih || !g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Yanıt tarihi ve teslim kanıtı zorunludur.' });
-    await b.db.query(`UPDATE ilgili_kisi_basvurusu SET yanit_tarihi = $2, teslim_kaniti_ref = $3, durum = 'Yanıtlandı' WHERE kimlik = $1`, [a.kimlik, g.tarih, g.kanit]);
+    if (!((await b.db.query(`UPDATE ilgili_kisi_basvurusu SET yanit_tarihi = $2, teslim_kaniti_ref = $3, durum = 'Yanıtlandı' WHERE kimlik = $1 AND durum = 'Onaylandı'`, [a.kimlik, g.tarih, g.kanit]))).rowCount) return y.code(409).send({ hata: 'Başvuru yanıtlanmıştır.' }); /* DNT-30 */
     return { tamam: true };
   });
 

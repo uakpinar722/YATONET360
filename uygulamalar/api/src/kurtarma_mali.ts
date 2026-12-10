@@ -44,7 +44,7 @@ export function kurtarmaMaliYollari(s: FastifyInstance, b: Baglam) {
     if (f.durum !== 'Kontrolde') return y.code(409).send({ hata: 'Bu fatura için ödeme kaydı yapılmıştır.' });
     if (!g.referans?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '')) return y.code(400).send({ hata: 'Banka referansı ve ödeme tarihi zorunludur.' });
     const lgm = Number((await b.db.query(`SELECT coalesce(sum(k.tutar_eur), 0) t FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu = ANY($2::text[])`, [f.dosya_ref, KURTARMA_BEDEL])).rows[0].t);
-    await b.db.query(`UPDATE kurtarma_saglayici_faturasi SET durum = 'Ödendi', odeme_referansi = $2, odeme_tarihi = $3, odeyen_ref = $4, mahsup_lgm_fiyati_eur = $5 WHERE kimlik = $1`, [id, g.referans.trim(), g.tarih, o.kullanici, R2(lgm)]);
+    if (!((await b.db.query(`UPDATE kurtarma_saglayici_faturasi SET durum = 'Ödendi', odeme_referansi = $2, odeme_tarihi = $3, odeyen_ref = $4, mahsup_lgm_fiyati_eur = $5 WHERE kimlik = $1 AND durum = 'Kontrolde'`, [id, g.referans.trim(), g.tarih, o.kullanici, R2(lgm)]))).rowCount) return y.code(409).send({ hata: 'Bu fatura için ödeme kaydı yapılmıştır.' }); /* DNT-30 */
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurtarma Sağlayıcı Ödemesi', nesneTuru: 'Dosya', nesneKimligi: f.dosya_ref, yeni: { fatura: f.fatura_no, tutar: Number(f.tutar_eur) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Ödendi' };
   });

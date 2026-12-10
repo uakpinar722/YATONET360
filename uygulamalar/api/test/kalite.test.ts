@@ -330,6 +330,9 @@ describe('kabul (YG-281, YG-287, YG-289, YG-400, YG-401)', () => {
     }
     expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Kabul', garantiKaynagi: 'İşçilik' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT garanti_kaynagi, garanti_baslangic IS NOT NULL b FROM kabul_kaydi WHERE is_emri_ref = $1 AND kabul_turu = 'Teknik Kabul'`, [e])).rows[0]).toEqual({ garanti_kaynagi: 'İşçilik', b: true });
+    // DNT-30: ikinci kabul reddedilir; garanti kabul kaydı tek kalır.
+    expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Kabul', garantiKaynagi: 'İşçilik' })).statusCode).toBe(409);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM kabul_kaydi WHERE is_emri_ref = $1 AND kabul_turu = 'Teknik Kabul'`, [e])).rows[0].n).toBe(1);
   });
 });
 describe('kontrol noktası (YG-383, YG-389)', () => {
