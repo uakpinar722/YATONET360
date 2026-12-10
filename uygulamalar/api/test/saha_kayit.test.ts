@@ -51,7 +51,7 @@ describe('günlük kayıt (YG-1574, YG-381)', () => {
       await o.sup.query(`UPDATE firma_gunluk_kaydi SET tarih = current_date - 366 WHERE is_emri_ref = $1`, [e]);
       expect(await gunlukKonumTemizle(o.db)).toBeGreaterThanOrEqual(1);
       expect((await o.sup.query(`SELECT konum_enlem, faaliyet FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0]).toMatchObject({ konum_enlem: null, faaliyet: 'Söküm' });
-      await o.sup.query(`UPDATE firma_gunluk_kaydi SET tarih = current_date WHERE is_emri_ref = $1`, [e]);
+      await o.sup.query(`UPDATE firma_gunluk_kaydi SET tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date WHERE is_emri_ref = $1`, [e]); // program günü İstanbul tarihiyle tutar; UTC gece yarısı farkında ikinci kayıt açılmasın
     }
     expect((await o.ist('GET', '/api/firma-portal/gunluk', fC)).json().acik.some((x: { is_emri: string }) => x.is_emri === e)).toBe(true);
     const tam = { faaliyet: 'Söküm', fotograflar: [b1], sonrakiPlan: 'Montaj', sorumlu: 'Usta', engel: 'Parça gecikti', olcumler: 'Şaft salgısı 0,05 mm' };
