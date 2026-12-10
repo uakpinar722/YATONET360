@@ -73,8 +73,10 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     expect((await o.ist('POST', u, await o.gir('ds'), { tur: 'Avans', sonTarih: '2026-12-01' })).statusCode).toBe(403);
     const r = await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().tutar).toBe(600);
+    expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).statusCode).toBe(409); // DNT-26: ikinci avans talebi açılmaz
     await onayVer('Ödeme Talebi', r.json().kimlik, 'mfm', 'tid');
     expect((await o.sup.query(`SELECT durum FROM odeme_talebi WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('Gönderildi');
+    expect((await o.ist('POST', '/api/tahsilat', await o.gir('ts'), { odemeTalebi: r.json().kimlik, tutar: 600.01, tarih: '2026-11-20', kanal: 'Havale' })).statusCode).toBe(409); // DNT-27: talep tutarını aşan tahsilat
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`bld26:${r.json().kimlik}`])).rows[0].metin).toContain('Avans');
   });
   it('sigortada eşik altı avans alınmaz; cayma süresinde erken ifa yoksa avans yok', async () => {
@@ -123,7 +125,8 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     const th = (x: object) => o.ist('POST', '/api/tahsilat', c, { fatura: id, tarih: '2026-11-20', kanal: 'Havale', ...x });
     expect((await th({ tutar: 100, kanal: 'Çek' })).statusCode).toBe(400);
     expect((await th({ tutar: 1300 })).statusCode).toBe(409);
-    expect((await th({ tutar: 700 })).json()).toEqual({ durum: 'Kısmi Tahsil', kalan: 500 });
+    expect((await th({ tutar: 700, referans: 'EFT-2026-1' })).json()).toEqual({ durum: 'Kısmi Tahsil', kalan: 500 });
+    expect((await th({ tutar: 100, referans: ' eft-2026-1 ' })).statusCode).toBe(409); // DNT-27: aynı banka referansı ikinci kez kaydedilmez
     { // YG-640: FR-TIC-010 tek form
       const fm = (await o.ist('GET', `/api/fatura/${id}/takip-formu`, c)).json();
       expect(fm).toMatchObject({ formKodu: 'FR-TIC-010', kalanEur: 500, proforma: { proformaNo: `${d.dosyaNo}-OT01`, muhatapTuru: 'Sigorta Şirketi' }, fatura: { faturaNo: 'ABC2026000000001', pdf: true, gecIslendi: true } });
@@ -505,7 +508,10 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     expect((await o.sup.query(`SELECT firma_fatura_no, fatura_iade_gerekcesi FROM hakedis WHERE kimlik = $1`, [h])).rows[0]).toEqual({ firma_fatura_no: null, fatura_iade_gerekcesi: 'Unvan hatalı' });
     expect((await o.ist('POST', iu, ts, { gerekce: 'G' })).statusCode).toBe(409);
     expect((await o.ist('POST', fu, firmaC, { no: fn, tarih: '2026-11-02', kur: 40.5 })).statusCode).toBe(200);
-    const r = await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts);
+    // DNT-28: aynı anda iki talimat isteği firmaya çift ödeme açmaz; biri kabul, diğeri 409
+    const [r1, r2] = await Promise.all([o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts), o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)]);
+    expect([r1.statusCode, r2.statusCode].sort()).toEqual([200, 409]); const r = r1.statusCode === 200 ? r1 : r2;
+    expect((await o.sup.query(`SELECT count(*)::int n FROM odeme_talimati WHERE hakedis_ref = $1`, [h])).rows[0].n).toBe(1);
     expect(r.statusCode, r.body).toBe(200); expect(r.json().tahsilataBagli).toBe(false);
     const k = await o.kart('Firma Ödeme Talimatı', r.json().kimlik);
     expect(k.zincir).toHaveLength(2);

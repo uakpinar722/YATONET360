@@ -26,7 +26,7 @@ async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira:
   for (const k of kalemler) await fiyatTeklifiKalemiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { onay_durumu: onaylananSira.includes(k.sira_no) ? 'Onaylandı' : 'Onaylanmadı' });
   const onayli = kalemler.filter((k) => onaylananSira.includes(k.sira_no)); // DNT-21: karar gerçekten onaylanan kalemlerden; teklifte olmayan numara sayılmaz
   const tutar = R2(onayli.reduce((a, k) => a + Number(k.tutar_eur), 0));
-  const tam = onayli.length === kalemler.length; const karar = sureDolumu ? 'Süre Dolumu Kabulü' : tam ? 'Tam Onay' : onayli.length ? 'Kısmi Onay' : 'Ret';
+  const tam = kalemler.filter((k) => !k.opsiyon).every((k) => onaylananSira.includes(k.sira_no)); /* DNT-26: tam onay ana kapsama göre; opsiyon ayrıca seçilir */ const karar = sureDolumu ? 'Süre Dolumu Kabulü' : tam ? 'Tam Onay' : onayli.length ? 'Kısmi Onay' : 'Ret';
   await sigortaOnayiKayitEkle(c, { dosya_ref: t.dosya_ref, teklif_ref: t.kimlik, karar: karar, onaylanan_tutar_eur: tutar, onay_kanali: kanal, onay_tarihi: simdi, onaylayan_yetkili: yetkili, kaydi_yapan_ref: kaydeden }, []);
   await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Karar', karar: karar, karar_zamani: simdi, guncelleme_zamani: SIMDI });
   if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
@@ -64,7 +64,7 @@ export async function sigortaSureIsle(db: Pool, simdi = new Date()): Promise<num
       const c = await db.connect();
       try {
         await c.query('BEGIN');
-        const hepsi = (await c.query(`SELECT sira_no FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t.kimlik])).rows.map((r) => r.sira_no as number);
+        const hepsi = (await c.query(`SELECT sira_no FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND NOT opsiyon`, [t.kimlik])).rows.map((r) => r.sira_no as number); // DNT-26: süre dolumu opsiyonu onaylamaz
         await kararUygula(c, t, hepsi, 'Çerçeve Sözleşme Süresi', 'Süre dolumu (5 iş günü)', t.hazirlayan_ref, simdi, true); // SGT-1
         await otomatikKabulKontrolu(c, { kimlik: t.kimlik, teklif_no: t.teklif_no, dosya_ref: t.dosya_ref }, t.dosya_sorumlusu_ref); // YG-062
         // YG-1505 (D-038): sigortaya "süre dolmuş" denmez; onarım planlamasına başlandığı BLD-73 ile bildirilir.

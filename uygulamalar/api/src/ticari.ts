@@ -280,7 +280,7 @@ kapanisKaydet('Ödeme Talebi', async (c, k, karar) => {
   if (t.muhatap === 'Sigorta Şirketi' && t.tur === 'Avans') {
     const sg = (await c.query(`SELECT tr.eposta, s.sigortaci_adi, f.teklif_no, f.surum_no AS surum FROM dosya_sigorta_kaydi s JOIN dosya_tarafi tr ON tr.kimlik = s.sigorta_taraf_ref LEFT JOIN fiyat_teklifi f ON f.kimlik = $2 WHERE s.dosya_ref = $1`, [t.dosya_ref, t.teklif_ref])).rows[0];
     if (sg?.eposta) {
-      const odeme = (await (await import('./sirket_bilgisi.js')).sirketBilgisi(c, 'lgm_odeme_bilgileri')) ?? '[ödeme bilgileri]';
+      const sb = await import('./sirket_bilgisi.js'); const odeme = (await sb.sirketBilgisi(c, 'lgm_odeme_bilgileri')) ?? (await sb.lgmHesapMetni(c, dilKod(t.yazisma_dili))) ?? '[ödeme bilgileri]'; // HSP-1
       const dil = dilKod(t.yazisma_dili); const a = { Kurum: sg.sigortaci_adi ?? '', Institution: sg.sigortaci_adi ?? '', 'Dosya No': t.dosya_no, 'File No': t.dosya_no, 'Teklif No / Sürüm': `${sg.teklif_no ?? ''}${sg.surum ? ` / ${sg.surum}` : ''}`, 'Quotation No / Version': `${sg.teklif_no ?? ''}${sg.surum ? ` / ${sg.surum}` : ''}`, tutar: tutar(Number(t.tutar_eur)), amount: tutar(Number(t.tutar_eur)), 'son tarih': gunAy(t.son_tarih), 'due date': gunAy(t.son_tarih), 'ödeme bilgileri': odeme, 'payment details': odeme };
       await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'BLD-32', nesne: t.kimlik, alici: sg.eposta, konu: `${t.dosya_no} Avans Ödeme Talebi`, metin: await metinGetir(c, 'BLD-32', dil, a) });
     }
@@ -516,6 +516,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (!(tut > 0)) return y.code(409).send({ hata: 'Kalan bakiye bulunmamaktadır.' });
     } else if (!(tut > 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
     return islem(async (c) => {
+      await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 FOR UPDATE`, [t.kimlik]); // DNT-26: aynı teklife eşzamanlı talep sırayla işlenir
+      if (g.tur === 'Avans' && (await c.query(`SELECT 1 FROM odeme_talebi WHERE teklif_ref = $1 AND tur = 'Avans' AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Bu teklif için avans talebi vardır.'), { statusCode: 409 }); // DNT-26: çift avans
       if ((await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND odeme_yat_sahibine_zamani IS NOT NULL`, [t.dosya_ref])).rowCount) t.teklif_muhatabi = 'Yat Sahibi'; // YG-892
       const r = (await c.query(`INSERT INTO odeme_talebi (dosya_ref, teklif_ref, tur, tutar_eur, muhatap, son_tarih, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [t.dosya_ref, t.kimlik, g.tur, tut, t.teklif_muhatabi, g.sonTarih, o.kullanici])).rows[0];
       await kartAc(c, { tur: 'Ödeme Talebi', baslik: `${t.dosya_no} · ${g.tur} Ödeme Talebi`, ozet: `${tutar(tut)} EUR`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, tut)), nesneTuru: 'Ödeme Talebi', nesneKimligi: r.kimlik });
@@ -555,6 +557,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const malzNet = hk > 0 ? R2(malz - (malz * indirim) / hk) : 0;
     const ks = await kdvBelirle(b.db, t.dosya_ref, t.teklif_muhatabi); const kh = kdvHesapla(matrah, malzNet, Number(t.kdv_orani), ks); const kdv = kh.kdv;
     return islem(async (c) => {
+      await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 FOR UPDATE`, [t.kimlik]); // DNT-26: çift proforma
+      if ((await c.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.'), { statusCode: 409 });
       if ((await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND odeme_yat_sahibine_zamani IS NOT NULL`, [t.dosya_ref])).rowCount) t.teklif_muhatabi = 'Yat Sahibi'; // YG-892
       const no = await altNumara(c, t.dosya_no, 'OT');
       const r = (await c.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, kdv_durumu, kdv_orani, kdv_matrahi_eur, tevkifat_orani, tevkifat_eur, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, t.dosya_ref, t.kimlik, t.teklif_muhatabi, matrah, kdv, kh.toplam, ks.durum, t.kdv_orani, kh.taban, ks.tevkifat ? `${ks.tevkifat.pay}/${ks.tevkifat.payda}` : null, kh.tevkifat, o.kullanici])).rows[0];
@@ -576,7 +580,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!f) return yok(y);
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Bu işlem Ticari Sorumluya aittir.' });
     if (f.durum !== 'Proforma') return y.code(409).send({ hata: 'Önce proforma onaylanmalıdır.' });
-    await b.db.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi', muhasebe_iletim_zamani = now() WHERE kimlik = $1`, [f.kimlik]); // YG-885
+    if (!(await b.db.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi', muhasebe_iletim_zamani = now() WHERE kimlik = $1 AND durum = 'Proforma'`, [f.kimlik])).rowCount) return y.code(409).send({ hata: 'Proforma muhasebeye iletilmiştir.' }); // YG-885, DNT-26: çift aktarım
     return { durum: 'Muhasebeye İletildi', aktarim: await (await import('./ticari_baglanti.js')).proformaAktar(b.db, f.kimlik, o.kullanici) }; // YG-1318
   });
   // YG-1318, YG-1321: muhasebe programından veya e-fatura entegratöründen gelen, işlenmeyi bekleyen fatura bilgisi (no, tarih, ETTN, PDF).
@@ -773,7 +777,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (!u) return y.code(409).send({ hata: 'Üçüncü kişi ödemesi için onay bekleniyor.' });
     }
     const sonuc = await islem(async (c) => {
+      // DNT-27: aynı fatura veya talebe aynı banka referansıyla ikinci tahsilat kaydedilmez (çift kayıt bakiyeyi yanlış kapatırdı).
+      if (g.fatura) await c.query(`SELECT 1 FROM musteri_faturasi WHERE kimlik = $1 FOR UPDATE`, [g.fatura]);
+      if (g.referans?.trim() && (await c.query(`SELECT 1 FROM tahsilat WHERE (fatura_ref::text = $1 OR odeme_talebi_ref::text = $1) AND lower(trim(referans)) = lower(trim($2)) LIMIT 1`, [String(g.fatura ?? g.odemeTalebi ?? ''), g.referans])).rowCount) throw Object.assign(new Error('Bu banka referansıyla tahsilat kayıtlıdır.'), { statusCode: 409 });
       const r = await tahsilatKaydi(c);
+      if (th) { // YG-851: son tahsilat taahhüde bağlanır; kısmi ödeme ve kalan yükümlülük taahhüt üzerinden izlenir (DNT-27: aynı işlemde)
+        await c.query(`UPDATE tahsilat SET taahhut_ref = $1 WHERE kimlik = (SELECT kimlik FROM tahsilat WHERE dosya_ref = $2 AND giren_ref = $3 AND taahhut_ref IS NULL ORDER BY olusturma_zamani DESC LIMIT 1)`, [th.kimlik, th.dosya_ref, o.kullanici]);
+        await c.query(`UPDATE odeme_taahhudu t SET durum = CASE WHEN (SELECT sum(x.tutar_eur) FROM tahsilat x WHERE x.taahhut_ref = t.kimlik) >= t.tutar_eur THEN 'Ödendi' ELSE 'Kısmi Ödendi' END WHERE t.kimlik = $1 AND t.durum <> CASE WHEN (SELECT sum(x.tutar_eur) FROM tahsilat x WHERE x.taahhut_ref = t.kimlik) >= t.tutar_eur THEN 'Ödendi' ELSE 'Kısmi Ödendi' END`, [th.kimlik]);
+      }
       if (tl) { // YG-1482 (C1): TL ödeme bilgisi tahsilata, aynı kur proforma TL tutarına yazılır
         await c.query(`UPDATE tahsilat SET odenen_tl = $2, odeme_kuru = $3, odeme_kur_tarihi = $4, fark_eur = $5 WHERE kimlik = (SELECT kimlik FROM tahsilat WHERE fatura_ref = $1 OR odeme_talebi_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1)`, [g.fatura ?? g.odemeTalebi, tl.odenen, tl.kur, tl.kurTarihi, tl.fark]);
         await c.query(`UPDATE musteri_faturasi SET kur = $2, kur_tarihi = $3, toplam_tl = round(toplam_eur * $2, 2) WHERE dosya_ref = (SELECT dosya_ref FROM tahsilat WHERE fatura_ref = $1 OR odeme_talebi_ref = $1 LIMIT 1) AND durum IN ('İç Onayda', 'Proforma', 'Muhasebeye İletildi')`, [g.fatura ?? g.odemeTalebi, tl.kur, tl.kurTarihi]);
@@ -786,16 +797,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (g.fatura) return faturaTahsilatIsle(c, { fatura: g.fatura, tutar: Number(g.tutar), tarih: g.tarih!, kanal: g.kanal!, referans: g.referans ?? null, giren: o.kullanici, ucuncuKisi: g.ucuncuKisi ?? null });
       const t = g.odemeTalebi ? (await c.query(`SELECT * FROM odeme_talebi WHERE kimlik = $1 FOR UPDATE`, [g.odemeTalebi])).rows[0] : undefined;
       if (!t || t.durum !== 'Gönderildi') throw Object.assign(new Error('Ödeme talebi bulunamadı.'), { statusCode: 404 });
+      { const once = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM tahsilat WHERE odeme_talebi_ref = $1`, [t.kimlik])).rows[0].t); // DNT-27: fatura yolundaki kuralla aynı
+        if (R2(once + Number(g.tutar)) > Number(t.tutar_eur)) throw Object.assign(new Error('Tahsilat ödeme talebi tutarının üzerindedir; fazla ödeme iade akışından yürütülür.'), { statusCode: 409 }); }
       await c.query(`INSERT INTO tahsilat (odeme_talebi_ref, dosya_ref, tutar_eur, tarih, kanal, referans, giren_ref, ucuncu_kisi_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [t.kimlik, t.dosya_ref, g.tutar, g.tarih, g.kanal, g.referans ?? null, o.kullanici, g.ucuncuKisi ?? null]);
       const top = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM tahsilat WHERE odeme_talebi_ref = $1`, [t.kimlik])).rows[0].t);
       if (top >= Number(t.tutar_eur)) await c.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.kimlik]);
       if (t.teklif_ref && t.tur !== 'Acil Tedbir Bedeli') await avansMahsubu(c, t.teklif_ref); // V-1309: proforma önce açılmışsa mahsup güncellenir
       await odemeAlindi(c, t.dosya_ref, t.muhatap, g.tarih!);
       return { durum: top >= Number(t.tutar_eur) ? 'Ödendi' : 'Kısmi', kalan: R2(Math.max(0, Number(t.tutar_eur) - top)) };
-    }
-    if (th) { // YG-851: son tahsilat taahhüde bağlanır; kısmi ödeme ve kalan yükümlülük taahhüt üzerinden izlenir
-      await b.db.query(`UPDATE tahsilat SET taahhut_ref = $1 WHERE kimlik = (SELECT kimlik FROM tahsilat WHERE dosya_ref = $2 AND giren_ref = $3 AND taahhut_ref IS NULL ORDER BY olusturma_zamani DESC LIMIT 1)`, [th.kimlik, th.dosya_ref, o.kullanici]);
-      await b.db.query(`UPDATE odeme_taahhudu t SET durum = CASE WHEN (SELECT sum(x.tutar_eur) FROM tahsilat x WHERE x.taahhut_ref = t.kimlik) >= t.tutar_eur THEN 'Ödendi' ELSE 'Kısmi Ödendi' END WHERE t.kimlik = $1 AND t.durum <> CASE WHEN (SELECT sum(x.tutar_eur) FROM tahsilat x WHERE x.taahhut_ref = t.kimlik) >= t.tutar_eur THEN 'Ödendi' ELSE 'Kısmi Ödendi' END`, [th.kimlik]);
     }
     // YG-904: eksik gelen ödemede kalan kısım müşteriden ayrıca istenir; tamamı gelince görev kapanır.
     const nesne = g.fatura ?? g.odemeTalebi!; const kalanEur = Number((sonuc as { kalan?: number }).kalan ?? 0);
@@ -837,6 +846,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const sah = (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
     if (!sah) return y.code(409).send({ hata: 'Yat sahibi kaydı yoktur.' });
     return islem(async (c) => {
+      await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id]); // DNT-27: çift teslim başlatma ve iki ONY-27 SMS'i engellenir
+      if ((await c.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor'`, [id])).rowCount) throw Object.assign(new Error('Bu dosyada yat sahibinin onayını bekleyen teslim vardır.'), { statusCode: 409 });
       const dil = dilKod(d.yazisma_dili);
       const s0 = (await c.query(`SELECT metin FROM sablon_metni WHERE kod = 'ONY-27' AND dil = $1 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [dil])).rows[0];
       const zaman = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -868,6 +879,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) return y.code(409).send({ hata: 'İş emrinin firma bedeli tanımlı değildir; boş bedel sıfır sayılmaz. Bedeli değişiklik onayıyla tanımlayınız.' }); // YG-852
     if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1`, [g.belge])).rowCount) return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
     return islem(async (c) => {
+      await c.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 FOR UPDATE`, [id]); // DNT-28: eşzamanlı iki hakediş birlikte bedeli aşamaz
       const kum = Number((await c.query(`SELECT coalesce(sum(bu_donem_brut), 0) t FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [id])).rows[0].t);
       const bedel = Number(e.firma_bedeli_eur);
       if (R2(kum + Number(g.brut)) > bedel) throw Object.assign(new Error('Kümülatif tutar iş emri bedelini aşıyor; değişiklik onayı gereklidir.'), { statusCode: 409 });
@@ -922,7 +934,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (o.kullanici !== (saha?.kullanici_ref ?? ds)) return y.code(403).send({ hata: `Hakedişi ${saha ? 'Saha Sorumlusu' : 'Dosya Sorumlusu'} doğrular.` });
     if (h.statu !== 'Doğrulama Bekliyor') return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' });
     const statu = karar === 'Reddet' ? 'Reddedildi' : 'Doğrulandı';
-    await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1`, [id, statu, o.kullanici]);
+    if (!(await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1 AND statu = 'Doğrulama Bekliyor'`, [id, statu, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' }); // DNT-28
     if (statu === 'Reddedildi' && gerekce?.trim()) { // YG-1609: Gerekçeyle İade Et; hakediş gerekçesiyle gönderene döner
       if (h.giren_ref) await bildir(b.db, { olay: `hakedis-iade:${id}`, kullanicilar: [h.giren_ref], baslik: `${h.hakedis_no} · Hakediş İade Edildi`, ozet: gerekce.trim().slice(0, 200), oncelik: 'Yüksek' });
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hakediş Gerekçeyle İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -966,6 +978,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (plan.tahsilataBagli) odenebilir = R2(Math.min(odenebilir, Math.max(0, R2(Number(h.net) * await tahsilatOrani(b.db, h.dosya_ref)) - once)));
     if (odenebilir <= 0) return y.code(409).send({ hata: 'Açık iş bedeli veya tahsilat nedeniyle ödenecek tutar bulunmamaktadır; kapanması bekleniyor.' });
     return islem(async (c) => {
+      // DNT-28: aynı hakedişe eşzamanlı iki talimat açılmaz (ikisi de önceki ödemeyi sıfır görüp firmaya çift ödeme çıkarırdı).
+      if ((await c.query(`SELECT statu FROM hakedis WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0]?.statu !== 'Doğrulandı') throw Object.assign(new Error('Hakedişin ödeme talimatı bu arada açılmıştır; sayfayı yenileyiniz.'), { statusCode: 409 });
+      if (R2(Number((await c.query(`SELECT coalesce(sum(tutar_eur + mahsup_eur), 0) t FROM odeme_talimati WHERE hakedis_ref = $1 AND durum <> 'Reddedildi'`, [id])).rows[0].t)) !== R2(once)) throw Object.assign(new Error('Hakedişin ödeme talimatı bu arada açılmıştır; sayfayı yenileyiniz.'), { statusCode: 409 });
       const ml = (await c.query(`SELECT kimlik, kalan_eur FROM hakedis_mahsubu WHERE kurulus_ref = $1 AND statu = 'Onaylandı' AND kalan_eur > 0 AND (firma_itiraz IS NULL OR itiraz_sonucu = 'Ret') ORDER BY olusturma_zamani FOR UPDATE`, [h.kurulus_ref])).rows;
       let mahsup = 0; const dusum: { kimlik: string; t: number }[] = [];
       for (const m of ml) { const t = R2(Math.min(Number(m.kalan_eur), R2(odenebilir - mahsup))); if (t <= 0) break; dusum.push({ kimlik: m.kimlik, t }); mahsup = R2(mahsup + t); }

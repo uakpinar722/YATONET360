@@ -289,7 +289,7 @@ onaySonucKaydet('ONY-26', async (c, t, karar, k) => {
   if (!t.nesne_kimligi) return;
   if (karar !== 'Onaylandı') await vazgecmeGorevi(c, (await c.query(`SELECT f.dosya_ref, d.dosya_no FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [t.nesne_kimligi])).rows[0]);
   await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $2, karar_zamani = $3 WHERE kimlik = $1`, [t.nesne_kimligi, karar === 'Onaylandı' ? 'Tam Onay' : 'Ret', k.zaman]);
-  if (karar === 'Onaylandı') { await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1`, [t.nesne_kimligi]); await ekTeklifSuresiUygula(c, t.nesne_kimligi, t.alici_kullanici_ref ?? null); } // SÜ-2
+  if (karar === 'Onaylandı') { await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [t.nesne_kimligi]); /* DNT-26 */ await ekTeklifSuresiUygula(c, t.nesne_kimligi, t.alici_kullanici_ref ?? null); } // SÜ-2
 });
 
 /** YG-152: cayma süresi içinde erken ifa onayı yoksa iş emri verilemez. Kritik/acil müdahale ayrı onayla işler. */
@@ -871,7 +871,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await kilitle(c);
       const kalemler = (await c.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows;
       if (g.karar === 'Kısmi Onay' && g.onaylananSiralar!.some((n) => !kalemler.some((k) => k.sira_no === n))) throw Object.assign(new Error('Onaylanan kalem teklifte bulunamadı.'), { statusCode: 400 }); // DNT-19
-      const onayli = g.karar === 'Tam Onay' || g.karar === 'Koşullu Onay' ? kalemler.map((k) => k.sira_no as number) : g.karar === 'Kısmi Onay' ? g.onaylananSiralar! : [];
+      // DNT-26: tam ve koşullu onay ana kapsamı onaylar; opsiyon, koşullu ve alternatif satır yalnız açıkça seçilirse onaylanır (aksi halde proforma onaylı toplamı aşardı).
+      const onayli = g.karar === 'Tam Onay' || g.karar === 'Koşullu Onay' ? kalemler.filter((k) => !k.opsiyon).map((k) => k.sira_no as number) : g.karar === 'Kısmi Onay' ? g.onaylananSiralar! : [];
       for (const k of kalemler) await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = $2 WHERE kimlik = $1`, [k.kimlik, onayli.includes(k.sira_no) ? 'Onaylandı' : 'Onaylanmadı']);
       const tutarOnay = R2(kalemler.filter((k) => onayli.includes(k.sira_no)).reduce((a, k) => a + Number(k.tutar_eur), 0));
       if (g.kanal === KURUMSAL_EPOSTA) { const h = await ek2Engeli(c, t.dosya_ref, g.gonderen, tutarOnay, o.kullanici); if (h) throw Object.assign(new Error(h), { statusCode: g.gonderen ? 409 : 400 }); } // YG-219
@@ -1025,9 +1026,9 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE yeniden_degerlendirme_kalemi SET sonuc = $3 WHERE talep_ref = $1 AND kalem_ref = $2`, [id, k.kimlik, sonuc]);
         await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = $2 WHERE kimlik = $1`, [k.kimlik, sonuc]);
       }
-      const hepsi = (await c.query(`SELECT onay_durumu, tutar_eur FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t.kimlik])).rows;
+      const hepsi = (await c.query(`SELECT onay_durumu, tutar_eur, opsiyon FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t.kimlik])).rows;
       const onayli = hepsi.filter((k) => k.onay_durumu === 'Onaylandı');
-      const karar = onayli.length === hepsi.length ? 'Tam Onay' : onayli.length ? 'Kısmi Onay' : 'Ret';
+      const karar = hepsi.filter((k) => !k.opsiyon).every((k) => k.onay_durumu === 'Onaylandı') ? 'Tam Onay' : onayli.length ? 'Kısmi Onay' : 'Ret'; // DNT-26: tam onay ana kapsama göre
       const tutarOnay = R2(onayli.reduce((a, k) => a + Number(k.tutar_eur), 0));
       if (g.kanal === KURUMSAL_EPOSTA) { const h = await ek2Engeli(c, t.dosya_ref, g.gonderen, tutarOnay, o.kullanici); if (h) throw Object.assign(new Error(h), { statusCode: g.gonderen ? 409 : 400 }); } // YG-219
       await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onay_belgesi_ref, gonderen_eposta, onaylayan_yetkili, kaydi_yapan_ref) VALUES ($1,$2,$3,$4,$5,now(),$6,$9,$7,$8)`, [t.dosya_ref, t.kimlik, karar, tutarOnay, g.kanal, g.belge ?? null, g.yetkili!.trim(), o.kullanici, g.gonderen?.trim() || null]);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { DestekNumarasi } from './DestekHatti';
 
 type B = { genelTelefon: string | null; destekHatti: string | null; genelEposta: string | null; portalEposta: string | null; webAdresi: string | null };
 
@@ -13,7 +14,7 @@ export function IletisimKutusu() {
     <div>
       <div className="bolum">İletişim</div>
       <div className="ozet">
-        {v.destekHatti && <div><strong>7/24 Destek Hattı:</strong> {tel(v.destekHatti)}</div>}
+        {v.destekHatti && <div><strong>7/24 Destek Hattı:</strong> <a href={`tel:${v.destekHatti.replace(/[^\d+]/g, '')}`}><DestekNumarasi t={v.destekHatti} /></a></div>}
         {v.genelTelefon && <div>Kurumsal hat: {tel(v.genelTelefon)}</div>}
         {v.portalEposta && <div>Portal giriş ve kullanım soruları: <a href={`mailto:${v.portalEposta}`}>{v.portalEposta}</a></div>}
         {v.genelEposta && <div>Genel e-posta: <a href={`mailto:${v.genelEposta}`}>{v.genelEposta}</a></div>}

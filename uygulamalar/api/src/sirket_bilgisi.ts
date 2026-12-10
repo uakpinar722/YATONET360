@@ -18,8 +18,18 @@ export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek:
   mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...' }, // YG-489
   mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk' }, // YG-489
   lgm_odeme_bilgileri: { ad: 'Ödeme Bilgileri (banka, hesap adı, IBAN; BLD-32)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR..' }, // YG-1446
-  lgm_hesap_gbp: { ad: 'Sterlin (GBP) Hesabı (banka, hesap adı, IBAN, SWIFT)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR.. · SWIFT' }, // CEO 10.12.2026; EUR ödeme bilgisi (BLD-32) ayrıdır
 };
+/** HSP-1 (CEO 10.12.2026): LGM banka hesapları; teklif EUR bazındadır, ödeme TL, EUR, USD veya GBP hesabından herhangi birine yapılabilir. */
+export type LgmHesap = { kimlik: string; banka: string; para_birimi: string; iban: string; swift: string | null; hesap_adi: string; sira: number; aktif: boolean };
+export const ibanBicim = (i: string) => i.replace(/\s/g, '').replace(/(.{4})/g, '$1 ').trim();
+export async function lgmBankaHesaplari(db: import('pg').Pool | import('pg').PoolClient, hepsi = false): Promise<LgmHesap[]> {
+  return (await db.query(`SELECT kimlik, banka, para_birimi, iban, swift, hesap_adi, sira, aktif FROM lgm_banka_hesabi ${hepsi ? '' : 'WHERE aktif'} ORDER BY sira, banka, para_birimi`)).rows;
+}
+/** Ödeme bilgisi metni (BLD-32 vb.): hesap adı bir kez, ardından her hesap; hesap yoksa null. */
+export async function lgmHesapMetni(db: import('pg').Pool | import('pg').PoolClient, dil: 'tr' | 'en' = 'tr'): Promise<string | null> {
+  const l = await lgmBankaHesaplari(db); if (!l.length) return null;
+  return [`${dil === 'en' ? 'Account name' : 'Hesap adı'}: ${l[0]!.hesap_adi}`, ...l.map((h) => `${h.banka} ${h.para_birimi}: ${ibanBicim(h.iban)}${h.swift ? ` (SWIFT ${h.swift})` : ''}`)].join('\n');
+}
 /** Şirket bilgisi değeri; girilmemişse null (uydurulmaz). */
 export const sirketBilgisi = async (db: import('pg').Pool | import('pg').PoolClient, anahtar: string) => ((await db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = $1`, [anahtar])).rows[0]?.deger as string | undefined) ?? null;
 
@@ -28,6 +38,25 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const ceo = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
 
+  // HSP-1: banka hesapları LGM personeline görünür; ekleme, SWIFT ve etkinlik değişikliğini CEO yapar; her değişiklik denetim izine yazılır.
+  s.get('/lgm-banka-hesaplari', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : { duzenler: await ceo(i.oturum!.kullanici), hesaplar: await lgmBankaHesaplari(b.db, true) }));
+  s.post('/lgm-banka-hesabi', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!(await ceo(o.kullanici))) return y.code(403).send({ hata: 'Banka hesaplarını CEO düzenler.' });
+    const g = (i.body ?? {}) as { kimlik?: string; banka?: string; paraBirimi?: string; iban?: string; swift?: string; aktif?: boolean };
+    const sw = g.swift === undefined ? undefined : g.swift.trim().toUpperCase() || null;
+    if (sw && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(sw)) return y.code(400).send({ hata: 'SWIFT kodu 8 veya 11 karakter olmalıdır.' });
+    if (g.kimlik) {
+      const r = await b.db.query(`UPDATE lgm_banka_hesabi SET swift = CASE WHEN $2::boolean THEN $3 ELSE swift END, aktif = coalesce($4, aktif), guncelleyen_ref = $5, guncelleme_zamani = now() WHERE kimlik = $1 RETURNING kimlik`, [g.kimlik, sw !== undefined, sw ?? null, typeof g.aktif === 'boolean' ? g.aktif : null, o.kullanici]);
+      if (!r.rowCount) return yok(y);
+    } else {
+      const iban = (g.iban ?? '').replace(/\s/g, '').toUpperCase();
+      if (!g.banka?.trim() || !['EUR', 'USD', 'GBP', 'TL'].includes(g.paraBirimi ?? '') || !(await import('./ticari.js')).ibanGecerli(iban)) return y.code(400).send({ hata: 'Banka, para birimi ve geçerli bir TR IBAN giriniz.' });
+      const ad = (await lgmBankaHesaplari(b.db, true))[0]?.hesap_adi ?? 'LİMİT GLOBAL MARINE DENİZCİLİK ONARIM VE TEKNİK HİZMETLER SANAYİ VE TİCARET LİMİTED ŞİRKETİ';
+      await b.db.query(`INSERT INTO lgm_banka_hesabi (banka, para_birimi, iban, swift, hesap_adi, sira, guncelleyen_ref) VALUES ($1,$2,$3,$4,$5,(SELECT coalesce(max(sira), 0) + 10 FROM lgm_banka_hesabi),$6)`, [g.banka.trim(), g.paraBirimi, iban, sw ?? null, ad, o.kullanici]);
+    }
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'LGM Banka Hesabı', nesneTuru: 'Banka Hesabı', nesneKimligi: g.kimlik ?? g.iban ?? '', yeni: { swift: sw, aktif: g.aktif, banka: g.banka, paraBirimi: g.paraBirimi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { hesaplar: await lgmBankaHesaplari(b.db, true) };
+  });
   // Giriş ekranı ve portallar için: yalnız Destek Hattı numarası, oturumsuz; girilmemişse null.
   s.get('/destek-hatti', async () => ({ telefon: ((await b.db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = 'destek_hatti'`)).rows[0]?.deger as string | undefined) ?? null }));
 

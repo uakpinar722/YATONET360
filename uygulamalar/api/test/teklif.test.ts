@@ -460,6 +460,13 @@ describe('sigorta kararı (YG-205, YG-218, YG-1464)', () => {
     expect((await o.sup.query(`SELECT asama FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].asama).toBe('Uygulama');
     expect((await o.sup.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1`, [`bld38:${t.kimlik}`])).rowCount).toBeGreaterThan(0);
   });
+  it('tam onay opsiyon kalemi onaylamaz; proforma onaylı ana kapsamdan (DNT-26)', async () => {
+    const { d, t } = await gonder(); await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET opsiyon = true WHERE teklif_ref = $1 AND sira_no = 2`, [t.kimlik]);
+    const ob = await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`);
+    const r = await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: ob, yetkili: 'Y' });
+    expect(r.json()).toMatchObject({ durum: 'Tam Onay', onaylananTutar: 130 });
+    expect((await o.sup.query(`SELECT sira_no, onay_durumu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows).toEqual([{ sira_no: 1, onay_durumu: 'Onaylandı' }, { sira_no: 2, onay_durumu: 'Onaylanmadı' }]);
+  });
   it('karar sözlükten; Sınırlı Yetki teklifi bekletir; Koşullu Onay şart doğrulanınca Uygulama ve BLD-38 (YG-154)', async () => {
     const { d, t } = await gonder(); const c = await o.gir('ds'); const u = `/api/teklif/${t.kimlik}/sigorta-karar`;
     const ob = await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`);

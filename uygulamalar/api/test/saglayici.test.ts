@@ -360,7 +360,7 @@ describe('Sesli arama, Gelen Talep, kanal seçimi, yazışma ekleri, görüntül
     await webhookSantral({ olay: 'Başladı', cagriKimligi: 'gt-1', yon: 'Gelen', numara: '+905449990003' });
     const cid = (await o.sup.query(`SELECT kimlik FROM santral_cagri WHERE cagri_kimligi = 'gt-1'`)).rows[0].kimlik;
     const r = await o.ist('POST', `/api/santral/cagri/${cid}/gelen-talep`, await o.gir('ds'), { ozet: 'Motor arızası nedeniyle yardım istiyor', hasar: true }); expect(r.statusCode, r.body).toBe(200); expect(r.json().rol).toBe('Operasyon Müdürü');
-    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger, guncelleyen_ref) VALUES ('destek_hatti', '+90 552 446 05 46', $1) ON CONFLICT (anahtar) DO NOTHING`, [o.K.ds]).catch(() => o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 552 446 05 46') ON CONFLICT (anahtar) DO NOTHING`));
+    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger, guncelleyen_ref) VALUES ('destek_hatti', '+90 552 446 0 546', $1) ON CONFLICT (anahtar) DO NOTHING`, [o.K.ds]).catch(() => o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 552 446 05 46') ON CONFLICT (anahtar) DO NOTHING`));
     const { gelenIletiIsle } = await import('../src/gelen_ileti.js');
     const c = await o.db.connect();
     try {

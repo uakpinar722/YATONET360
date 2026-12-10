@@ -1,0 +1,1 @@
+SELECT (SELECT count(*) FROM lgm_banka_hesabi WHERE aktif) = 8 AND (SELECT deger FROM sirket_bilgisi WHERE anahtar = 'destek_hatti') = '+90 552 446 0 546' AS tamam, 'LGM banka hesapları ve Destek Hattı yazımı' AS ad;

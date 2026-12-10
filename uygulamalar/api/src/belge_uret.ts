@@ -123,6 +123,12 @@ export async function teklifTanim(db: Db, id: string, kod: string, web: string):
     ekipBolumu(b),
     atananEkip(b),
   ];
+  { // HSP-1 (CEO 10.12.2026): teklif EUR bazındadır; ödeme TL, EUR, USD veya GBP hesabına yapılabilir. Hesaplar formun altında.
+    const { lgmBankaHesaplari, ibanBicim } = await import('./sirket_bilgisi.js'); const hs = await lgmBankaHesaplari(db);
+    if (hs.length) bolumler.push({ baslik: dil === 'en' ? `Bank Account Details · Account Name: ${hs[0]!.hesap_adi}` : `Banka Hesap Bilgileri · Hesap Adı: ${hs[0]!.hesap_adi}`, tur: 'tablo', numarasiz: true,
+      sutunlar: [{ ad: dil === 'en' ? 'Bank' : 'Banka' }, { ad: dil === 'en' ? 'Currency' : 'Para Birimi', hiza: 'ort' }, { ad: 'IBAN' }, { ad: 'SWIFT' }],
+      satirlar: hs.map((h) => [h.banka, h.para_birimi, ibanBicim(h.iban), h.swift ?? '---']) });
+  }
   // YG-709: seçilen 013 maddeleri (Türkçe ve İngilizce metin).
   const mad = await (await import('./teklif_madde.js')).teklifMaddeleri(db, f.kimlik, dil);
   // YG-139: kapsam cetvelindeki kapsam dışı kalanlar ve varsayımlar teklife kendiliğinden aktarılır.

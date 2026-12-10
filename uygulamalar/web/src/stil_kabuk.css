@@ -171,3 +171,12 @@ main .bolum::before { content: counter(bolum) ". "; color: var(--abz); }
 main .bolum.numarali::before { content: none; }
 main .bolum:has(+ .ozet) { border-radius: 8px 8px 0 0; }
 main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+/* DH-1: Destek Hattı numarasının son grubu ile "LGM" dönüşümlü görünür (her biri yaklaşık 2,5 sn). */
+.lgm-numara { white-space: nowrap; }
+.lgm-don { display: inline-grid; vertical-align: baseline; }
+.lgm-don > span { grid-area: 1 / 1; text-align: left; }
+.lgm-don-sayi { animation: lgm-sayi 5s ease-in-out infinite; }
+.lgm-don-yazi { animation: lgm-yazi 5s ease-in-out infinite; font-weight: 700; letter-spacing: .04em; }
+@keyframes lgm-sayi { 0%, 42% { opacity: 1; transform: none; } 50%, 92% { opacity: 0; transform: translateY(-.35em); } 100% { opacity: 1; transform: none; } }
+@keyframes lgm-yazi { 0%, 42% { opacity: 0; transform: translateY(.35em); } 50%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(.35em); } }
+@media (prefers-reduced-motion: reduce) { .lgm-don-sayi { animation: none; } .lgm-don-yazi { animation: none; opacity: 0; } }

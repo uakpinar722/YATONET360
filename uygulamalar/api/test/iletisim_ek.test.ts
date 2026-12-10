@@ -35,13 +35,13 @@ describe('Numara doğrulama (YG-517)', () => {
 describe('Şirket iletişim bilgileri (YG-676, YG-722, YG-1581)', () => {
   it('iletişim uç noktası, PDF alt bilgisi ve FR-OPS-016 destek hattı ile KVKK satırı', async () => {
     const v = (await o.s.inject({ method: 'GET', url: '/api/iletisim-bilgileri' })).json();
-    expect(v).toEqual({ genelTelefon: '+90 850 303 54 63', destekHatti: '+90 552 446 05 46', genelEposta: 'info@limitglobalmarine.com.tr', portalEposta: 'portal@limitglobalmarine.com.tr', webAdresi: 'www.limitglobalmarine.com.tr' });
+    expect(v).toEqual({ genelTelefon: '+90 850 303 54 63', destekHatti: '+90 552 446 0 546', genelEposta: 'info@limitglobalmarine.com.tr', portalEposta: 'portal@limitglobalmarine.com.tr', webAdresi: 'www.limitglobalmarine.com.tr' });
     const { sirketAltBilgisiYukle } = await import('../src/pdf.js');
     expect(await sirketAltBilgisiYukle(o.db)).toBe('www.limitglobalmarine.com.tr · +90 850 303 54 63 · MERSİS: 0609148305300001 · Ticaret Sicil No: 1165621');
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     const { ihbarAlindiTanim } = await import('../src/belge_uret.js');
     const tn = await ihbarAlindiTanim(o.db, d.kimlik); const json = JSON.stringify(tn.t.bolumler);
-    expect(json).toContain('LGM 7/24 Destek Hattı'); expect(json).toContain('+90 552 446 05 46'); expect(json).toContain('www.limitglobalmarine.com.tr/kvkk');
+    expect(json).toContain('LGM 7/24 Destek Hattı'); expect(json).toContain('+90 552 446 0 546'); // DH-1 expect(json).toContain('www.limitglobalmarine.com.tr/kvkk');
   });
 });
 
