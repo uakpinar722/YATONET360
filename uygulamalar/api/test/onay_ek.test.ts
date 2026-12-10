@@ -35,12 +35,17 @@ describe('sigorta (YG-450, YG-449, YG-062, YG-454)', () => {
   it('süre dolumuyla kabul geri alınır; iş emri varsa alınmaz; kontrol görevi açılır', async () => {
     const d = await sigortali(); const t = await teklif(d, { karar: 'Tam Onay' }); const u = `/api/teklif/${t}/otomatik-kabul-geri`;
     expect((await o.ist('POST', u, await o.gir('tid'), { gerekce: 'G' })).json().hata).toContain('süre dolumuyla');
-    await o.sup.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onaylayan_yetkili, kaydi_yapan_ref) VALUES ($1,$2,'Tam Onay',1000,'Çerçeve Sözleşme Süresi',now(),'S',$3)`, [d.kimlik, t, o.K.ts]);
+    await o.sup.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onaylayan_yetkili, kaydi_yapan_ref) VALUES ($1,$2,'Süre Dolumu Kabulü',1000,'Çerçeve Sözleşme Süresi',now(),'S',$3)`, [d.kimlik, t, o.K.ts]);
+    await o.sup.query(`UPDATE fiyat_teklifi SET karar = 'Süre Dolumu Kabulü' WHERE kimlik = $1`, [t]);
     await otomatikKabulKontrolu(o.db, { kimlik: t, teklif_no: 'T', dosya_ref: d.kimlik }, o.K.ds!);
     expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Otomatik Kabul Kontrolü' AND nesne_kimligi = $1`, [t])).rowCount).toBe(1);
     expect((await o.ist('POST', u, await o.gir('ds'), { gerekce: 'G' })).statusCode).toBe(403);
     expect((await o.ist('POST', u, await o.gir('tid'), { gerekce: 'Yanlış tarih' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT statu, karar FROM fiyat_teklifi WHERE kimlik = $1`, [t])).rows[0]).toEqual({ statu: 'Gönderildi', karar: null });
+    // DNT-33: geri alındıktan sonra sigortanın verdiği gerçek karar ikinci istekle silinmez.
+    await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Tam Onay' WHERE kimlik = $1`, [t]);
+    expect((await o.ist('POST', u, await o.gir('tid'), { gerekce: 'Tekrar' })).statusCode).toBe(409);
+    expect((await o.sup.query(`SELECT karar FROM fiyat_teklifi WHERE kimlik = $1`, [t])).rows[0].karar).toBe('Tam Onay');
   });
   it('çelişen bulgu sigortaya bildirilmeden kapı kapalı', async () => {
     const d = await sigortali(); expect(await sigortaBildirimEngeli(o.db, d.kimlik)).toBeNull();
@@ -60,6 +65,12 @@ describe('ret ve onaylanmayan kalemler (YG-150, YG-206)', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t])).rows[0].n).toBe(2);
     expect((await o.ist('POST', `/api/teklif/${t}/onaylanmayan-teklif`, ts)).statusCode).toBe(409);
   });
+  it('DNT-33: aynı anda iki istek tek ayrı teklif açar', async () => {
+    const d = await sigortali(); const t = await teklif(d, { kalem: [['Malzeme', 700, 'Onaylandı'], ['İşçilik', 300, 'Onaylanmadı']] }); const ts = await o.gir('ts');
+    const r = await Promise.all([1, 2].map(() => o.ist('POST', `/api/teklif/${t}/onaylanmayan-teklif`, ts)));
+    expect(r.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM fiyat_teklifi WHERE ana_teklif_ref = $1`, [t])).rows[0].n).toBe(1);
+  });
   it('sigorta reddinde üç seçenek', async () => {
     const d = await sigortali(); const t = await teklif(d, { karar: 'Ret', kalem: [['Malzeme', 100, 'Onaylanmadı']] }); const ds = await o.gir('ds');
     expect((await o.ist('POST', `/api/teklif/${t}/ret-secenegi`, ds, { secim: 'Bilmem' })).statusCode).toBe(400);
@@ -73,6 +84,8 @@ describe('koşullu onay (YG-157)', () => {
     const d = await dosya(); const t = await teklif(d, { muhatap: 'Yat Sahibi', karar: 'Koşullu Onay' }); const ds = await o.gir('ds');
     expect((await o.ist('POST', `/api/teklif/${t}/kosul`, ds, { eylem: 'E' })).statusCode).toBe(400);
     const P = { eylem: 'Klas onayı', sorumlu: o.K.ds, son: '2099-01-01', gerceklesmezse: 'İş başlamaz' };
+    expect((await o.ist('POST', `/api/teklif/${t}/kosul`, ds, { ...P, son: '01.01.2099' })).statusCode).toBe(400); // DNT-33
+    expect((await o.ist('POST', `/api/teklif/${t}/kosul`, ds, { ...P, sorumlu: 'yok-boyle-kisi' })).statusCode).toBe(400);
     const a = await o.ist('POST', `/api/teklif/${t}/kosul`, ds, P); expect(a.statusCode, a.body).toBe(200);
     expect(await kosulEngeli(o.db, d.kimlik, 'ON')).toContain('Koşullu'); expect(await kosulEngeli(o.db, d.kimlik, 'KN')).toBeNull();
     expect((await o.ist('POST', `/api/teklif-kosulu/${a.json().kimlik}/kapat`, ds, {})).statusCode).toBe(400);
@@ -80,6 +93,8 @@ describe('koşullu onay (YG-157)', () => {
     expect(await kosulEngeli(o.db, d.kimlik, 'ON')).toBeNull();
     const b = await o.ist('POST', `/api/teklif/${t}/kosul`, ds, P);
     expect((await o.ist('POST', `/api/teklif-kosulu/${b.json().kimlik}/risk-kabulu`, ds, { gerekce: 'Acil' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/teklif-kosulu/${b.json().kimlik}/risk-kabulu`, ds, { gerekce: 'Acil' })).statusCode).toBe(409); // DNT-33: ikinci onay kartı açılmaz
+    expect((await o.ist('POST', `/api/teklif-kosulu/${a.json().kimlik}/risk-kabulu`, ds, { gerekce: 'Acil' })).statusCode).toBe(409); // kapanmış koşul
     const k = await o.kart('Koşul Risk Kabulü', b.json().kimlik); expect((await o.karar(k.kimlik, 'gmy', 'Onayla')).statusCode).toBe(200);
     expect(await kosulEngeli(o.db, d.kimlik, 'ON')).toBeNull();
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kosullar`, ds)).json()).toHaveLength(2);
@@ -90,13 +105,16 @@ describe('kesin teslim, protokol, yurt dışı, 6502', () => {
   it('YG-215: kesin tarih GMY onayına gider', async () => {
     const d = await dosya(); const ds = await o.gir('ds');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesin-teslim`, ds, { tarih: '2099-01-01' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesin-teslim`, ds, { tarih: '2099-13-45', gecikmeBedeli: 100 })).statusCode).toBe(400); // DNT-33
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesin-teslim`, ds, { tarih: '2099-01-01', gecikmeBedeli: 100 })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesin-teslim`, ds, { tarih: '2099-02-01', gecikmeBedeli: 100 })).statusCode).toBe(409); // DNT-33: onaydaki öneri ezilmez
     const k = await o.kart('Kesin Teslim Tarihi', d.kimlik); await o.karar(k.kimlik, 'gmy', 'Onayla');
     expect((await o.sup.query(`SELECT kesin_teslim_durumu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].kesin_teslim_durumu).toBe('Onaylandı');
   });
   it('YG-225: e-imzada belge zorunlu; sigorta alındı tarihli; YATONET kanalı ONY-05 açar', async () => {
     const d = await dosya(); const ds = await o.gir('ds'); await o.sup.query(`UPDATE dosya_tarafi SET eposta = 'd@p.local' WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik]); const u = `/api/dosya/${d.kimlik}/degisiklik`; const P = { tur: 'İlave İş', mevcut: 'M', onerilen: 'Ö', bedelFarki: 200, yeniToplam: 1200 };
     expect((await o.ist('POST', u, ds, { ...P, kanal: 'E-imza' })).json().hata).toContain('İmzalı');
+    expect((await o.ist('POST', u, ds, { ...P, kanal: 'YATONET 360', ekSure: -5 })).statusCode).toBe(400); // DNT-33
     expect((await o.ist('POST', u, ds, { ...P, kanal: 'YATONET 360', sigortaOnayi: 'Alındı' })).json().hata).toContain('tarihini');
     const e = await o.ist('POST', u, ds, { ...P, kanal: 'E-imza', belge: await belge(d.kimlik) }); expect(e.statusCode).toBe(200);
     const r = await o.ist('POST', u, ds, { ...P, kanal: 'YATONET 360', sigortaOnayi: 'Alındı', sigortaTarih: '2026-11-01' }); expect(r.statusCode, r.body).toBe(200);

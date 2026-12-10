@@ -105,7 +105,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
   s.get('/onay/:belirtec', async (i, y) => {
     const t = await bul(b.db, (i.params as { belirtec: string }).belirtec);
     if (!t) return y.code(404).send({ hata: GECERSIZ });
-    if (t.durum === 'Bekliyor' && new Date(t.son_gecerlilik) <= new Date()) await b.db.query(`UPDATE onay_talebi SET durum = 'Süresi Doldu' WHERE kimlik = $1`, [t.kimlik]);
+    if (t.durum === 'Bekliyor' && new Date(t.son_gecerlilik) <= new Date()) await b.db.query(`UPDATE onay_talebi SET durum = 'Süresi Doldu' WHERE kimlik = $1 AND durum = 'Bekliyor'`, [t.kimlik]); // DNT-33: o anda verilen karar ezilmez
     // YG-467: ekranın (ön bilgilendirme formunun) ilk gösterildiği an kaydedilir.
     else if (t.durum === 'Bekliyor') await b.db.query(`UPDATE onay_talebi SET gosterim_zamani = now() WHERE kimlik = $1 AND gosterim_zamani IS NULL`, [t.kimlik]);
     return { ...ekran(t), durum: t.durum === 'Bekliyor' && !gecerli(t) ? 'Süresi Doldu' : t.durum };

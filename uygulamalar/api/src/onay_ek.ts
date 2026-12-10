@@ -89,9 +89,9 @@ kapanisKaydet('Kesin Teslim Tarihi', async (c, k, karar) => {
   else if (karar === 'Reddet') await dosyaAlanYaz(c, k.nesne_kimligi!, { kesin_teslim_durumu: 'Reddedildi' });
 });
 kapanisKaydet('Firma Fiyatı Düzeltme', async (c, k, karar) => {
-  if (karar === 'Reddet') { await c.query(`UPDATE firma_fiyat_duzeltme SET durum = 'Reddedildi' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]); return; }
+  if (karar === 'Reddet') { await c.query(`UPDATE firma_fiyat_duzeltme SET durum = 'Reddedildi' WHERE kimlik = $1::uuid AND durum = 'Onayda'`, [k.nesne_kimligi]); return; }
   if (karar !== 'Onayla') return;
-  const d = (await c.query(`UPDATE firma_fiyat_duzeltme SET durum = 'Onaylandı' WHERE kimlik = $1::uuid RETURNING kalem_ref, yeni_fiyat_eur, gerekce`, [k.nesne_kimligi])).rows[0];
+  const d = (await c.query(`UPDATE firma_fiyat_duzeltme SET durum = 'Onaylandı' WHERE kimlik = $1::uuid AND durum = 'Onayda' RETURNING kalem_ref, yeni_fiyat_eur, gerekce`, [k.nesne_kimligi])).rows[0];
   if (d) { await c.query(`UPDATE firma_fiyat_kalemi SET eski_fiyat_eur = birim_fiyat_eur, birim_fiyat_eur = $2, duzeltme_gerekcesi = $3 WHERE kimlik = $1`, [d.kalem_ref, d.yeni_fiyat_eur, d.gerekce]); await firmaFiyatYansit(c, d.kalem_ref); }
 });
 onaySonucKaydet('ONY-05', async (c, t, karar) => {
@@ -125,9 +125,11 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     if (!(await rolVar(o.kullanici, [TID]))) return y.code(403).send({ hata: 'Geri almayı Ticari İşler Direktörü yapar.' });
     if (!g) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
-    if (!(await b.db.query(`SELECT 1 FROM sigorta_onayi WHERE teklif_ref = $1 AND onay_kanali = 'Çerçeve Sözleşme Süresi'`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklif süre dolumuyla kabul edilmemiştir.' });
+    // DNT-33: yalnız yürürlükteki karar süre dolumu kabulüyse geri alınır; geri alındıktan sonra verilen gerçek sigorta kararı silinmez.
+    if (t.statu !== 'Karar' || t.karar !== 'Süre Dolumu Kabulü') return y.code(409).send({ hata: 'Bu teklif süre dolumuyla kabul edilmemiştir.' });
     if ((await b.db.query(`SELECT 1 FROM is_emri WHERE teklif_ref = $1 AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklife iş emri açılmıştır; değişiklik için iş emri üzerinden ilerlemenizi rica ederiz.' });
     return islem(async (c) => {
+      if (!(await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 AND statu = 'Karar' AND karar = 'Süre Dolumu Kabulü' FOR UPDATE`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklif süre dolumuyla kabul edilmemiştir.' });
       await fiyatTeklifiGuncelleStatu(c, [t.kimlik]);
       await fiyatTeklifiKalemiKayitGuncelle(c, { teklif_ref: esit(t.kimlik) }, { onay_durumu: 'Bekliyor' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Otomatik Kabul Geri Alındı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, gerekce: g, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -156,13 +158,17 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     if (!(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Teklifi Ticari Sorumlu hazırlar.' });
     if (t.teklif_muhatabi !== 'Sigorta Şirketi' || (!['Kısmi Onay', 'Ret'].includes(t.karar ?? '') && !t.odeme_farki_ayri)) return y.code(409).send({ hata: 'Ayrı teklif, sigortanın onaylamadığı kalemler için açılır.' });
-    if ((await b.db.query(`SELECT 1 FROM fiyat_teklifi WHERE ana_teklif_ref = $1 AND teklif_muhatabi = 'Yat Sahibi' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu kalemler için teklif bulunmaktadır.' });
+    const ayriVar = async (db: Db) => Boolean((await db.query(`SELECT 1 FROM fiyat_teklifi WHERE ana_teklif_ref = $1 AND teklif_muhatabi = 'Yat Sahibi' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t.kimlik])).rowCount);
+    if (await ayriVar(b.db)) return y.code(409).send({ hata: 'Bu kalemler için teklif bulunmaktadır.' });
     // YG-891: kapsamdan çıkarılan kalem teklife girmez; kalan bakiye ayrı kalem olur.
     const kl = (await b.db.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylanmadı' AND fark_karari IS DISTINCT FROM 'Kapsamdan Çıkarıldı' ORDER BY sira_no`, [t.kimlik])).rows;
     const bakiye = Number(t.odeme_farki_kalan_eur ?? 0);
     if (!kl.length && !(bakiye > 0)) return y.code(409).send({ hata: 'Onaylanmayan kalem bulunmamaktadır.' });
     const ara = R2(kl.reduce((a, k) => a + Number(k.tutar_eur), 0) + bakiye); const kdv = R2((ara * Number(t.kdv_orani)) / 100);
     return islem(async (c) => {
+      // DNT-33: aynı anda iki istek iki ayrı teklif açmasın; ana teklif kilitlenip yeniden bakılır.
+      await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 FOR UPDATE`, [t.kimlik]);
+      if (await ayriVar(c)) return y.code(409).send({ hata: 'Bu kalemler için teklif bulunmaktadır.' });
       const no = await altNumara(c, t.dosya_no, 'TK');
       const r = (await fiyatTeklifiKayitEkle(c, { teklif_no: no, ana_teklif_ref: t.kimlik, dosya_ref: t.dosya_ref, cetvel_ref: t.cetvel_ref, teklif_muhatabi: 'Yat Sahibi', teklif_dili: t.teklif_dili, kdv_orani: t.kdv_orani, ara_toplam_eur: ara, kdv_tutari_eur: kdv, genel_toplam_eur: R2(ara + kdv), onay_limit_tutari_eur: ara, hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
       let n = 0;
@@ -178,9 +184,14 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const t = await teklif((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { eylem?: string; sorumlu?: string; son?: string; gerceklesmezse?: string };
     if (!t) return yok(y);
     if (!g.eylem?.trim() || !g.sorumlu || !g.son || !g.gerceklesmezse?.trim()) return y.code(400).send({ hata: 'Eylem, sorumlu, son tarih ve gerçekleşmezse sonucu girmenizi rica ederiz.' });
-    const r = await b.db.query(`INSERT INTO teklif_kosulu (teklif_ref, dosya_ref, eylem, sorumlu_ref, son_tarih, gerceklesmezse, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [t.kimlik, t.dosya_ref, g.eylem.trim(), g.sorumlu, g.son, g.gerceklesmezse.trim(), o.kullanici]);
-    await kartAc(b.db, { tur: 'Koşul Takibi', kategori: 'islem', baslik: `${t.dosya_no} · Koşul: ${g.eylem.trim()}`, ozet: g.gerceklesmezse.trim(), sahipKullanici: g.sorumlu, sonZaman: new Date(`${g.son}T18:00:00+03:00`), oncelik: 'Yüksek', nesneTuru: 'Teklif Koşulu', nesneKimligi: r.rows[0].kimlik });
-    return { kimlik: r.rows[0].kimlik };
+    // DNT-33: geçersiz tarih veya kayıtlı olmayan sorumlu sunucu hatası yerine anlaşılır uyarı verir.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(g.son) || Number.isNaN(new Date(`${g.son}T18:00:00+03:00`).getTime())) return y.code(400).send({ hata: 'Son tarihi geçerli bir tarih olarak girmenizi rica ederiz.' });
+    if (!(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND hesap_durumu = 'Aktif'`, [g.sorumlu])).rowCount) return y.code(400).send({ hata: 'Sorumlu kişi bulunamadı.' });
+    return islem(async (c) => {
+      const r = await c.query(`INSERT INTO teklif_kosulu (teklif_ref, dosya_ref, eylem, sorumlu_ref, son_tarih, gerceklesmezse, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [t.kimlik, t.dosya_ref, g.eylem!.trim(), g.sorumlu, g.son, g.gerceklesmezse!.trim(), o.kullanici]);
+      await kartAc(c, { tur: 'Koşul Takibi', kategori: 'islem', baslik: `${t.dosya_no} · Koşul: ${g.eylem!.trim()}`, ozet: g.gerceklesmezse!.trim(), sahipKullanici: g.sorumlu, sonZaman: new Date(`${g.son}T18:00:00+03:00`), oncelik: 'Yüksek', nesneTuru: 'Teklif Koşulu', nesneKimligi: r.rows[0].kimlik });
+      return { kimlik: r.rows[0].kimlik };
+    });
   });
   s.get('/dosya/:id/kosullar', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
@@ -194,7 +205,8 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (k.durum !== 'Açık') return y.code(409).send({ hata: 'Koşul kapanmıştır.' });
     if (!(await dosyaBelgesi(g.belge, k.dosya_ref))) return y.code(400).send({ hata: 'Kanıt belgesini eklemenizi rica ederiz.' });
-    await b.db.query(`UPDATE teklif_kosulu SET durum = 'Kapalı', kanit_belge_ref = $2 WHERE kimlik = $1`, [id, g.belge]);
+    // DNT-33: koşul aynı anda risk kabulüyle veya ikinci kez kapanmaz.
+    if (!(await b.db.query(`UPDATE teklif_kosulu SET durum = 'Kapalı', kanit_belge_ref = $2 WHERE kimlik = $1 AND durum = 'Açık'`, [id, g.belge])).rowCount) return y.code(409).send({ hata: 'Koşul kapanmıştır.' });
     await kartKapat(b.db, 'Koşul Takibi', id);
     return { durum: 'Kapalı' };
   });
@@ -204,6 +216,9 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     const k = (await b.db.query(`SELECT k.*, d.dosya_no FROM teklif_kosulu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (!g) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
+    // DNT-33: kapanmış koşula veya onayı süren koşula ikinci risk kabulü istenmez.
+    if (k.durum !== 'Açık') return y.code(409).send({ hata: 'Koşul kapanmıştır.' });
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Koşul Risk Kabulü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu koşul için risk kabulü onayda.' });
     await kartAc(b.db, { tur: 'Koşul Risk Kabulü', baslik: `${k.dosya_no} · Koşul Risk Kabulü`, ozet: `${k.eylem} · ${g}`, hazirlayan: o.kullanici, zincir: [await rolId(b.db, GMY)], nesneTuru: 'Teklif Koşulu', nesneKimligi: id });
     return { durum: 'Onayda' };
   });
@@ -213,8 +228,11 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tarih?: string; gecikmeBedeli?: number };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!g.tarih || !(Number(g.gecikmeBedeli) >= 0) || g.gecikmeBedeli === undefined) return y.code(400).send({ hata: 'Kesin teslim tarihi ve gecikme bedelini girmenizi rica ederiz.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || Number.isNaN(new Date(g.tarih).getTime())) return y.code(400).send({ hata: 'Kesin teslim tarihini geçerli bir tarih olarak girmenizi rica ederiz.' });
     const no = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no;
     return islem(async (c) => {
+      // DNT-33: onayı süren öneri ezilmez; aksi hâlde GMY'nin önündeki kart başka tarihi onaylatır.
+      if ((await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND kesin_teslim_durumu = 'Onayda' FOR UPDATE`, [id])).rowCount) return y.code(409).send({ hata: 'Kesin teslim tarihi önerisi onayda; sonuçlanmasını bekleyiniz.' });
       await dosyaAlanYaz(c, id, { kesin_teslim_tarihi: g.tarih, gecikme_bedeli_eur: g.gecikmeBedeli, kesin_teslim_durumu: 'Onayda' });
       await kartAc(c, { tur: 'Kesin Teslim Tarihi', baslik: `${no} · Kesin Teslim Tarihi`, ozet: `${g.tarih} · Gecikme Bedeli: ${tutar(Number(g.gecikmeBedeli))} EUR`, hazirlayan: o.kullanici, zincir: [await rolId(c, GMY)], nesneTuru: 'Dosya', nesneKimligi: id });
       return { durum: 'Onayda' };
@@ -227,6 +245,8 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!['Değişiklik', 'İlave İş', 'Süre Uzatımı'].includes(g.tur ?? '') || !g.mevcut?.trim() || !g.onerilen?.trim()) return y.code(400).send({ hata: 'Tür, mevcut ve önerilen durumu girmenizi rica ederiz.' });
     if (!['YATONET 360', 'E-imza', 'Islak İmza'].includes(g.kanal ?? '')) return y.code(400).send({ hata: 'Onay kanalını seçmenizi rica ederiz.' });
+    // DNT-33: ek süre eksi veya kesirli olamaz; eksi değer kesin teslim tarihini geriye çekerdi.
+    if (g.ekSure !== undefined && g.ekSure !== null && !(Number.isInteger(Number(g.ekSure)) && Number(g.ekSure) >= 0)) return y.code(400).send({ hata: 'Ek süreyi gün olarak, sıfır veya üzeri tam sayı girmenizi rica ederiz.' });
     const si = g.sigortaOnayi ?? 'Gerekli Değil';
     if (!['Gerekli Değil', 'Alındı'].includes(si) || (si === 'Alındı' && !g.sigortaTarih)) return y.code(400).send({ hata: 'Sigorta şirketi onay tarihini girmenizi rica ederiz.' });
     if (g.kanal !== 'YATONET 360' && !(await dosyaBelgesi(g.belge, id))) return y.code(400).send({ hata: 'İmzalı protokolü dosyaya yükleyip seçmenizi rica ederiz.' });
@@ -387,7 +407,8 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!u) return y.code(409).send({ hata: 'Bu adres kurumun onay yetkilisi olarak tanımlı değildir.' });
     if (Number(t.genel_toplam_eur) > Math.min(Number(u.onay_siniri ?? 0), Number(u.ek2_onay_siniri))) return y.code(409).send({ hata: 'Tutar onay yetkilisinin sınırının üzerindedir.' });
     return islem(async (c) => {
-      await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Karar', karar: 'Tam Onay', karar_zamani: SIMDI });
+      // DNT-33: aynı onay iki kez işlenirse ikinci kurumsal sözleşme kurulmaz.
+      if (!(await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik), statu: esit('Gönderildi') }, { statu: 'Karar', karar: 'Tam Onay', karar_zamani: SIMDI })).rowCount) return y.code(409).send({ hata: 'Bu işlem gönderilmiş kurumsal teklifte yapılır.' });
       await fiyatTeklifiKalemiGuncelleOnayDurumu(c, [t.kimlik]);
       await (await import('./teklif.js')).kurumsalSozlesmeKur(c, t.kimlik, `Ek-2 Kurumsal E-posta (${g.gonderen!.trim()})`, o.kullanici); // YG-208
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal E-posta Onayı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { gonderen: g.gonderen!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
