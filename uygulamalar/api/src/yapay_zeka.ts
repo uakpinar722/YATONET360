@@ -49,7 +49,7 @@ export function taslakDenetle(taslak: string, kaynak: string): string[] {
  * Yanıt öneri olarak kaydedilir ve insan kararı olmadan hiçbir kayda yazılmaz. Sağlayıcının güvenlik sınıflandırıcısı reddederse istek sunucu tarafında
  * önerilen yedek modelle yeniden denenir (fallbacks: default); yine reddedilirse öneri açılmaz.
  */
-export const YZ_MODEL = 'claude-opus-5-5';
+export const YZ_MODEL = 'claude-sonnet-5-5'; // YZ-3a (CEO 10.12.2026): maliyet için Sonnet
 export type YzUretici = (sistem: string, metin: string) => Promise<string>;
 let uretici: YzUretici | null | undefined;
 /** Testte sahte üretici bağlamak için; null bağlantıyı kapatır, undefined ortam anahtarına döner. */
