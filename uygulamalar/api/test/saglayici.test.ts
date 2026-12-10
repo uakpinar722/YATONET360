@@ -362,12 +362,13 @@ describe('Sesli arama, Gelen Talep, kanal seçimi, yazışma ekleri, görüntül
     const r = await o.ist('POST', `/api/santral/cagri/${cid}/gelen-talep`, await o.gir('ds'), { ozet: 'Motor arızası nedeniyle yardım istiyor', hasar: true }); expect(r.statusCode, r.body).toBe(200); expect(r.json().rol).toBe('Operasyon Müdürü');
     await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger, guncelleyen_ref) VALUES ('destek_hatti', '+90 552 446 0 546', $1) ON CONFLICT (anahtar) DO NOTHING`, [o.K.ds]).catch(() => o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 552 446 05 46') ON CONFLICT (anahtar) DO NOTHING`));
     const { gelenIletiIsle } = await import('../src/gelen_ileti.js');
+    // Dosya işlem açılmadan önce açılır: açık işlem gönderim satırını kilitlerken ayrı bağlantıdaki dosya açılışı mesai dışında bildirim birleştirmesinde aynı satırı bekler (CI 10.12.2026).
+    const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya_tarafi SET telefon = '+905449990010' WHERE dosya_ref = $1 AND taraf_rolu <> 'Sigorta Şirketi'`, [d.kimlik]);
     const c = await o.db.connect();
     try {
       await c.query('BEGIN');
       const y = await gelenIletiIsle(c, { saglayiciKimligi: `wa-h-${Date.now()}`, gonderen: '905449990009', tur: 'Metin', metin: 'Teknemde hasar var, su alıyor değil ama çarpma oldu', zaman: new Date() }, new Date(), 'https://yatonet.ornek');
       expect(y.yanit).toBe('BLD-65');
-      const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya_tarafi SET telefon = '+905449990010' WHERE dosya_ref = $1 AND taraf_rolu <> 'Sigorta Şirketi'`, [d.kimlik]);
       await c.query(`INSERT INTO olaganustu_donem (ilan_eden, sebep, bolge, olay) VALUES ($1, 'Deneme', 'Bodrum', 'Fırtına')`, [o.K.ds]);
       const z = await gelenIletiIsle(c, { saglayiciKimligi: `wa-o-${Date.now()}`, gonderen: '905449990010', tur: 'Metin', metin: 'Durum nedir?', zaman: new Date() }, new Date(), 'https://yatonet.ornek');
       expect(z.yanit).toBe('BLD-60');
