@@ -18,6 +18,7 @@ export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek:
   mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...' }, // YG-489
   mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk' }, // YG-489
   lgm_odeme_bilgileri: { ad: 'Ödeme Bilgileri (banka, hesap adı, IBAN; BLD-32)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR..' }, // YG-1446
+  lgm_hesap_gbp: { ad: 'Sterlin (GBP) Hesabı (banka, hesap adı, IBAN, SWIFT)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR.. · SWIFT' }, // CEO 10.12.2026; EUR ödeme bilgisi (BLD-32) ayrıdır
 };
 /** Şirket bilgisi değeri; girilmemişse null (uydurulmaz). */
 export const sirketBilgisi = async (db: import('pg').Pool | import('pg').PoolClient, anahtar: string) => ((await db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = $1`, [anahtar])).rows[0]?.deger as string | undefined) ?? null;

@@ -147,8 +147,8 @@ export function iysTelefon(t: string | null): string | null {
 }
 export async function iysBildirimIsle(db: Pool, e: Record<string, string | undefined>, getir: IysGetir = fetch as unknown as IysGetir): Promise<{ gonderilen: number; atlanan: number; hata: number }> {
   const s = { gonderilen: 0, atlanan: 0, hata: 0 };
-  // NetGSM üzerinden (LGM'nin İYS yolu, CEO 04.12.2026): NETGSM_KULLANICI, NETGSM_SIFRE ve IYS_MARKA_KODU yeterlidir.
-  if (e.NETGSM_KULLANICI && e.NETGSM_SIFRE && e.IYS_MARKA_KODU) return iysNetgsmIsle(db, e, getir as never);
+  // NetGSM üzerinden (LGM'nin İYS yolu, CEO 04.12.2026): NETGSM_API_ANAHTARI ve IYS_MARKA_KODU yeterlidir. NGS-1: LGM reklam iletisi göndermediğinden İYS alınmadı; marka kodu yoksa çalışmaz.
+  if (e.NETGSM_API_ANAHTARI && e.IYS_MARKA_KODU) return iysNetgsmIsle(db, e, getir as never);
   if (!e.IYS_KULLANICI || !e.IYS_PAROLA || !e.IYS_KODU || !e.IYS_MARKA_KODU) return s;
   const kok = (e.IYS_API_ADRESI || 'https://api.iys.org.tr').replace(/\/$/, '');
   const { rows } = await db.query(`SELECT r.kimlik, r.kanal, r.durum, r.onay_zamani, r.geri_alma_zamani, r.geri_alma_kanali, h.e_posta, h.cep_telefonu FROM acik_riza r JOIN kullanici_hesabi h ON h.kimlik = r.ilgili_kisi_ref

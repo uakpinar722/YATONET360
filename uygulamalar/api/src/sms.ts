@@ -99,19 +99,21 @@ export async function epostaAlanAdiDenetle(e: Record<string, string | undefined>
 export const gondericiAdi = (e: Record<string, string | undefined>) => e.EPOSTA_GONDERICI_ADI?.trim() || 'LİMİT GLOBAL MARINE';
 
 /**
- * NetGSM (LGM'nin SMS ve santral sağlayıcısı, CEO 04.12.2026): kimlik doğrulama /auth/v3/token (kullanıcı adı ve şifre → 24 saatlik Bearer, yenileme anahtarıyla
- * yenilenir; oturum başına tek geçerli jeton). Ortam: NETGSM_KULLANICI, NETGSM_SIFRE; isteğe bağlı NETGSM_API_ADRESI (varsayılan https://ext-api.netgsm.com.tr).
+ * NetGSM (LGM'nin SMS ve santral sağlayıcısı, CEO 04.12.2026): SMS v3 kimlik doğrulaması portaldan alınan API anahtarıyla yapılır (NETGSM_API_ANAHTARI →
+ * POST /auth/v3/token/refresh → 24 saatlik Bearer; her çağrı önceki jetonu geçersiz kılar, dönen anahtar saklanır). NGS-1 (10.12.2026): resmî belgede kullanıcı adı ve
+ * şifreyle jeton yolu yoktur; NETGSM_KULLANICI ve NETGSM_SIFRE yalnız sesli mesaj (eski API) içindir. İsteğe bağlı NETGSM_API_ADRESI (varsayılan https://ext-api.netgsm.com.tr).
  */
 export const NETGSM_VARSAYILAN = 'https://ext-api.netgsm.com.tr';
 type Jeton = { erisim: string; yenileme: string | null; bitis: number };
 const netgsmJetonlari = new Map<string, Jeton>();
 export async function netgsmJeton(e: Record<string, string | undefined>, getir: Getirici, yeniden = false): Promise<string> {
-  const kok = (e.NETGSM_API_ADRESI || NETGSM_VARSAYILAN).replace(/\/$/, ''); const anahtar = `${kok}|${e.NETGSM_KULLANICI}`;
+  const kok = (e.NETGSM_API_ADRESI || NETGSM_VARSAYILAN).replace(/\/$/, ''); const anahtar = `${kok}|${e.NETGSM_API_ANAHTARI ?? e.NETGSM_KULLANICI}`;
   const j = netgsmJetonlari.get(anahtar);
   if (j && !yeniden && j.bitis > Date.now() + 120_000) return j.erisim;
   const al = async (yol: string, govde: object) => { const r = await getir(`${kok}/auth/v3${yol}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(govde), signal: AbortSignal.timeout(15_000) }); return { r, m: await r.text() }; };
   let s = j?.yenileme ? await al('/token/refresh', { refresh_token: j.yenileme }) : null;
-  if (!s || !s.r.ok) s = await al('/token', { username: e.NETGSM_KULLANICI, password: e.NETGSM_SIFRE });
+  if ((!s || !s.r.ok) && e.NETGSM_API_ANAHTARI) s = await al('/token/refresh', { refresh_token: e.NETGSM_API_ANAHTARI });
+  if (!s) throw new Error('NetGSM API anahtarı (NETGSM_API_ANAHTARI) tanımlı değil');
   if (!s.r.ok) throw new Error(`NetGSM yetkilendirme ${s.r.status}`);
   const y = JSON.parse(s.m) as { access_token: string; refresh_token?: string; expires_in?: number };
   netgsmJetonlari.set(anahtar, { erisim: y.access_token, yenileme: y.refresh_token ?? null, bitis: Date.now() + (y.expires_in ?? 86_400) * 1000 });
@@ -136,7 +138,7 @@ export function netgsmAlici(t: string): string { const r = t.replace(/[^\d]/g, '
  * Türkçe karakter Latin harfe çevrilir). OTP hata verirse kod normal SMS'le gider. Kabul edilmeyen alıcıda nedenle hata verilir. İş kimliği (jobId) döner.
  */
 export function netgsmSmsGondericisi(e: Record<string, string | undefined>, getir: Getirici = fetch as unknown as Getirici): (SmsGonderici & { gercekSaglayici: true }) | null {
-  if (!e.NETGSM_KULLANICI || !e.NETGSM_SIFRE || !e.SMS_BASLIK) return null;
+  if (!e.NETGSM_API_ANAHTARI || !e.SMS_BASLIK) return null;
   const gonder = async (alici: string, metin: string) => {
     const r = await netgsmIstek(e, getir, '/sms/v3/send', { sender: e.SMS_BASLIK, messages: [{ text: metin, recipient: alici }], encoding: 'TURKISH' });
     const j = r.json as { jobId?: string; accepted?: number; rejectedItems?: { reason?: string }[]; code?: string; message?: string };

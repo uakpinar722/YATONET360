@@ -100,7 +100,7 @@ const db = new pg.Pool({ host: 'localhost', port: 5432, user: 'yatonet_uygulama'
 // YG-1118: başka ortamın veritabanına, başka anahtarla veya üretimde deneme hesabıyla açılmaz.
 if ((await (await import('./ortam_ayrimi.js')).veritabaniHazirBekle(() => import('./ortam_ayrimi.js').then((m) => m.ortamDenetle(db, process.env.YATONET_ORTAM, e.YATONET_SIFRELEME_ANAHTARI!)))) === 'Etiketsiz') console.warn('Uyarı: veritabanında ortam etiketi yok; kurulumu çalıştırınız (npm run kurulum).');
 const epostaGonderici = smtpGondericisi(e) ?? denemeEpostaKutusu();
-const smsGonderici = (await import('./dis_koruma.js')).smsKoru(netgsmSmsGondericisi(e) ?? httpSmsGondericisi(e) ?? new DenemeKutusu()); // YG-1006: NetGSM (NETGSM_KULLANICI, NETGSM_SIFRE, SMS_BASLIK), yoksa genel HTTP operatörü
+const smsGonderici = (await import('./dis_koruma.js')).smsKoru(netgsmSmsGondericisi(e) ?? httpSmsGondericisi(e) ?? new DenemeKutusu()); // YG-1006: NetGSM (NETGSM_API_ANAHTARI, SMS_BASLIK), yoksa genel HTTP operatörü
 const whatsappGonderici = (await import('./whatsapp_gonderici.js')).metaWhatsappGondericisi(e); // YG-1330: WHATSAPP_TELEFON_KIMLIGI ve WHATSAPP_ERISIM_JETONU tanımlıysa Meta resmî API // YG-1538: SMTP tanımlıysa operasyon@ adresinden gerçek gönderim
 const s = await sunucuKur({ db, sms: smsGonderici, eposta: epostaGonderici, tarayici: (await import('./nesne_depo.js')).clamavTarayicisi(e) ?? undefined /* YG-602: CLAMAV_ADRESI */, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: e.YATONET_ORTAM === 'uretim', webAdresi: 'http://127.0.0.1:5173' });
 await s.listen({ host: '127.0.0.1', port: 3001 });

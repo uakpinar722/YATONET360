@@ -284,24 +284,24 @@ describe('NetGSM: SMS v3, OTP, teslim raporu, İYS ve Netsantral karşılama (V-
   it('jeton alınır ve 401de yenilenir; SMS v3 Türkçe gider, iş kimliği döner; doğrulama kodu OTP servisinden gider', async () => {
     const { netgsmSmsGondericisi, netgsmAlici } = await import('../src/sms.js');
     expect(netgsmAlici('0555 123 45 67')).toBe('+905551234567'); expect(netgsmAlici('905551234567')).toBe('+905551234567');
-    expect(netgsmSmsGondericisi({ NETGSM_KULLANICI: 'u' })).toBeNull();
+    expect(netgsmSmsGondericisi({ NETGSM_KULLANICI: 'u', NETGSM_SIFRE: 'p', SMS_BASLIK: 'X' })).toBeNull(); // NGS-1: SMS v3 yalnız API anahtarıyla
     const k: Cagri[] = []; let red401 = true; let jeton = 0;
     const getir = async (adres: string, s: { headers?: Record<string, string>; body?: string }) => {
       k.push({ adres, govde: s.body ?? '', basliklar: s.headers ?? {} });
-      if (adres.endsWith('/auth/v3/token')) { jeton++; return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: `j${jeton}`, refresh_token: 'r', expires_in: 86400 }) }; }
-      if (adres.endsWith('/auth/v3/token/refresh')) return { ok: false, status: 400, text: async () => '{}' };
+      if (adres.endsWith('/auth/v3/token/refresh')) { jeton++; return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: `j${jeton}`, refresh_token: 'anahtar-test', expires_in: 86400 }) }; }
       if (red401 && s.headers?.authorization === 'Bearer j1') { red401 = false; return { ok: false, status: 401, text: async () => '{"code":"UNAUTHENTICATED"}' }; }
       if (adres.endsWith('/sms/v3/send/otp')) return { ok: true, status: 202, text: async () => '{"jobId":"otp-1"}' };
       return { ok: true, status: 202, text: async () => '{"jobId":"job-1","status":"QUEUED","accepted":1,"rejected":0}' };
     };
-    const g = netgsmSmsGondericisi({ NETGSM_KULLANICI: 'u-test', NETGSM_SIFRE: 'p', SMS_BASLIK: 'LIMITGLOBAL', NETGSM_API_ADRESI: 'https://netgsm.ornek' }, getir as never)!;
+    const g = netgsmSmsGondericisi({ NETGSM_API_ANAHTARI: 'anahtar-test', SMS_BASLIK: 'LIMITGLOBAL', NETGSM_API_ADRESI: 'https://netgsm.ornek' }, getir as never)!;
     expect(await g.gonder('05551234567', 'Dosyanız açıldı: ğüş')).toBe('job-1');
     const sms = k.filter((x) => x.adres === 'https://netgsm.ornek/sms/v3/send').at(-1)!;
     expect(JSON.parse(sms.govde)).toEqual({ sender: 'LIMITGLOBAL', messages: [{ text: 'Dosyanız açıldı: ğüş', recipient: '+905551234567' }], encoding: 'TURKISH' }); expect(sms.basliklar.authorization).toBe('Bearer j2');
-    expect(JSON.parse(k.find((x) => x.adres.endsWith('/auth/v3/token'))!.govde)).toEqual({ username: 'u-test', password: 'p' });
+    expect(JSON.parse(k.find((x) => x.adres.endsWith('/auth/v3/token/refresh'))!.govde)).toEqual({ refresh_token: 'anahtar-test' });
+    expect(k.some((x) => x.adres.endsWith('/auth/v3/token'))).toBe(false); // NGS-1: belgede olmayan kullanıcı adı/şifre jeton yolu kullanılmaz
     expect(await g.gonder('+905551234567', 'Doğrulama kodunuz 123456', 'Doğrulama Kodu')).toBe('otp-1');
     expect(JSON.parse(k.find((x) => x.adres.endsWith('/send/otp'))!.govde)).toEqual({ sender: 'LIMITGLOBAL', text: 'Dogrulama kodunuz 123456', recipient: '+905551234567' });
-    const h = netgsmSmsGondericisi({ NETGSM_KULLANICI: 'u-red', NETGSM_SIFRE: 'p', SMS_BASLIK: 'X', NETGSM_API_ADRESI: 'https://netgsm.ornek' }, (async (adres: string) => adres.includes('/auth/') ? { ok: true, status: 200, text: async () => '{"access_token":"a","expires_in":86400}' } : { ok: true, status: 202, text: async () => '{"jobId":"x","accepted":0,"rejectedItems":[{"reason":"INVALID_RECIPIENT"}]}' }) as never)!;
+    const h = netgsmSmsGondericisi({ NETGSM_API_ANAHTARI: 'anahtar-red', SMS_BASLIK: 'X', NETGSM_API_ADRESI: 'https://netgsm.ornek' }, (async (adres: string) => adres.includes('/auth/') ? { ok: true, status: 200, text: async () => '{"access_token":"a","expires_in":86400}' } : { ok: true, status: 202, text: async () => '{"jobId":"x","accepted":0,"rejectedItems":[{"reason":"INVALID_RECIPIENT"}]}' }) as never)!;
     await expect(h.gonder('05551234567', 'x')).rejects.toThrow(/INVALID_RECIPIENT/);
   });
   it('teslim raporu kayıtlı başlıkla kabul edilir ve gönderime yazılır', async () => {
@@ -323,7 +323,7 @@ describe('NetGSM: SMS v3, OTP, teslim raporu, İYS ve Netsantral karşılama (V-
     const getir = async (adres: string, s: { headers?: Record<string, string>; body?: string }) => { k.push({ adres, govde: s.body ?? '', basliklar: s.headers ?? {} });
       if (adres.includes('/auth/v3/token')) return { ok: true, status: 200, text: async () => '{"access_token":"t","expires_in":86400}' };
       return { ok: true, status: 200, text: async () => JSON.stringify({ success: true, errorCode: 0, data: { uid: 'u1', erroritem: [{ index: 1, field: 'recipient', message: 'geçersiz' }] } }) }; };
-    expect(await iysBildirimIsle(o.db, { NETGSM_KULLANICI: 'iys-u', NETGSM_SIFRE: 'p', IYS_MARKA_KODU: '123456', NETGSM_API_ADRESI: 'https://netgsm.ornek' }, getir as never)).toEqual({ gonderilen: 1, atlanan: 0, hata: 1 });
+    expect(await iysBildirimIsle(o.db, { NETGSM_API_ANAHTARI: 'iys-anahtar', IYS_MARKA_KODU: '123456', NETGSM_API_ADRESI: 'https://netgsm.ornek' }, getir as never)).toEqual({ gonderilen: 1, atlanan: 0, hata: 1 });
     const g = JSON.parse(k.find((x) => x.adres === 'https://netgsm.ornek/iys/v1/consents')!.govde);
     expect(g).toMatchObject({ brandCode: 123456, path: 'SMSAPI' }); expect(g.permissions.map((x: { type: string; status: string; source: string }) => [x.type, x.status, x.source])).toEqual([['MESAJ', 'ONAY', 'HS_WEB'], ['EPOSTA', 'ONAY', 'HS_WEB']]);
   });

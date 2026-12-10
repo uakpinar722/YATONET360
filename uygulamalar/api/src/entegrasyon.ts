@@ -32,13 +32,13 @@ export async function entegrasyonAcik(db: Db, ad: string): Promise<boolean> {
  */
 /** Sağlayıcı bağlantıları: kod hazırdır, ortam dosyasına hesap bilgisi girilince çalışır (V-1290). */
 export const SAGLAYICILAR: { ad: string; gerekce: string; anahtarlar: string[] }[] = [
-  { ad: 'SMS (NetGSM)', gerekce: 'YG-1006 doğrulama kodu (OTP), YG-1283', anahtarlar: ['NETGSM_KULLANICI', 'NETGSM_SIFRE', 'SMS_BASLIK'] },
+  { ad: 'SMS (NetGSM)', gerekce: 'YG-1006 doğrulama kodu (OTP), YG-1283', anahtarlar: ['NETGSM_API_ANAHTARI', 'SMS_BASLIK'] },
   { ad: 'SMS Teslim Raporu (NetGSM)', gerekce: 'YG-513', anahtarlar: ['NETGSM_RAPOR_ANAHTARI'] },
   { ad: 'Kurumsal E-posta (SMTP)', gerekce: 'YG-1538, YG-1327', anahtarlar: ['EPOSTA_SMTP_SUNUCU', 'EPOSTA_ALAN_ADI', 'EPOSTA_OPERASYON_KULLANICI', 'EPOSTA_OPERASYON_PAROLA'] },
   { ad: 'WhatsApp Business (Meta)', gerekce: 'YG-1330, YG-571', anahtarlar: ['WHATSAPP_TELEFON_KIMLIGI', 'WHATSAPP_ERISIM_JETONU', 'WHATSAPP_ISLETME_HESABI_KIMLIGI', 'WHATSAPP_UYGULAMA_SIRRI'] },
   { ad: 'Android Anlık Bildirim (FCM)', gerekce: 'YG-508', anahtarlar: ['FCM_PROJE_KIMLIGI', 'FCM_HIZMET_HESABI', 'FCM_OZEL_ANAHTAR'] },
   { ad: 'iOS Anlık Bildirim (APNs)', gerekce: 'YG-508', anahtarlar: ['APNS_ANAHTAR_KIMLIGI', 'APNS_TAKIM_KIMLIGI', 'APNS_OZEL_ANAHTAR', 'APNS_KONU'] },
-  { ad: 'İleti Yönetim Sistemi (İYS, NetGSM üzerinden)', gerekce: 'YG-1208, YG-1211, YG-1329', anahtarlar: ['NETGSM_KULLANICI', 'NETGSM_SIFRE', 'IYS_MARKA_KODU'] },
+  { ad: 'İleti Yönetim Sistemi (İYS, NetGSM üzerinden)', gerekce: 'YG-1208, YG-1211, YG-1329', anahtarlar: ['NETGSM_API_ANAHTARI', 'IYS_MARKA_KODU'] },
   { ad: 'Netsantral Karşılama (Custom API)', gerekce: 'YG-1509, YG-1510, YG-263', anahtarlar: ['NETSANTRAL_IVR_ANAHTARI'] },
   { ad: 'Netsantral Arama ve Kayıt API', gerekce: 'YG-1665, YG-1509 (NetGSM yanıtı bekleniyor)', anahtarlar: ['SANTRAL_WEBHOOK_SIRRI', 'SANTRAL_ARAMA_ADRESI'] },
   { ad: 'Virüs Tarayıcısı (ClamAV)', gerekce: 'YG-602, YG-1270', anahtarlar: ['CLAMAV_ADRESI'] },
