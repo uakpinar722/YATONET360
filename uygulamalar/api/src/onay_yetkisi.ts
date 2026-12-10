@@ -59,6 +59,8 @@ export function onayYetkisiYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = $2 AND a.atama_durumu = 'Aktif'`, [g.kullanici, g.rol])).rows[0];
     if (!r) return y.code(400).send({ hata: 'Seçilen kişi bu makamda aktif değil.' });
     if (g.rol === 'Ticari İşler Direktörü' && l > (await makamLimiti(b.db, 'Genel Müdür Yardımcısı'))!) return y.code(400).send({ hata: 'Ticari İşler Direktörü limiti Genel Müdür Yardımcısı limitini aşamaz.' });
+    // DNT-34: sıra iki yönden korunur; GMY limiti yürürlükteki TİD limitinin altına indirilemez.
+    if (g.rol === 'Genel Müdür Yardımcısı' && l < (await makamLimiti(b.db, 'Ticari İşler Direktörü'))!) return y.code(400).send({ hata: 'Genel Müdür Yardımcısı limiti Ticari İşler Direktörü limitinin altında olamaz.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

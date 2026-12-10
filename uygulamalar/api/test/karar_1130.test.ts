@@ -23,6 +23,8 @@ describe('YAP-2: onay makamı kullanıcı niteliği (YG-164)', () => {
     expect((await o.ist('POST', '/api/onay-yetkisi', ceo, { kullanici: o.K.tid, rol: 'Ticari İşler Direktörü', limitEur: 5500, gerekce: 'Yeniden düzenleme' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT durum, count(*)::int n FROM onay_yetkisi WHERE kullanici_ref = $1 GROUP BY durum ORDER BY durum`, [o.K.tid])).rows).toEqual([{ durum: 'Geçmiş', n: 1 }, { durum: 'Yürürlükte', n: 1 }]);
     expect(await sonMakam(o.db, 6000)).toBe('Genel Müdür Yardımcısı');
+    // DNT-34: GMY limiti yürürlükteki TİD limitinin (5.500,00) altına indirilemez.
+    expect((await o.ist('POST', '/api/onay-yetkisi', ceo, { kullanici: o.K.gmy, rol: 'Genel Müdür Yardımcısı', limitEur: 5000, gerekce: 'Görev dağılımı kararı gereği' })).json().hata).toContain('altında olamaz');
     const ceoGor = (await o.ist('GET', '/api/onay-yetkisi', ceo)).json(); expect(ceoGor.duzenler).toBe(true);
     expect(ceoGor.makamlar.find((m: { rol: string }) => m.rol === 'CEO').limitEur).toBeNull();
     const dsN = (await o.ist('GET', '/api/onay-yetkisi', await o.gir('ds'))).json().satirlar[0].nitelik[0]; expect(dsN.kaynak).toBe('Parasal Yetki Yok');

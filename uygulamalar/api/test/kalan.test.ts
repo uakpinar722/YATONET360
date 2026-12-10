@@ -1717,11 +1717,18 @@ describe('istenecek belge listesi (YG-1439)', () => {
     const { kartAc } = await import('../src/is_motoru.js'); const { gorevSureIsle } = await import('../src/onay_sure.js');
     const son = new Date(Date.now() - 3_600_000);
     const k = await kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: `Gecikme Deneme ${Date.now()}`, sahipKullanici: o.K.ds, sonZaman: son });
-    await gorevSureIsle(o.db, new Date());
-    expect((await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari = $1`, [`gorev-sure:${k}:u`])).rows.map((r) => r.kullanici_ref)).toEqual([o.K.ds]);
-    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1`, [`gorev-sure:${k}:e`])).rowCount).toBe(0);
-    await gorevSureIsle(o.db, new Date(Date.now() + 25 * 3_600_000));
-    expect((await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari = $1`, [`gorev-sure:${k}:e`])).rows.map((r) => r.kullanici_ref)).toContain(o.K.opm);
+    // DNT-34: ikiz görevli kişide karar mercii olağan / asıl rolünden belirlenir (ikiz rolün makamı Hukuk ve Uyum Direktörü olurdu).
+    const huz = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Hukuk ve Uyum Uzmanı'`)).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_turu) VALUES ($1,$2,'İkiz Görev')`, [o.K.ds, huz]);
+    await o.sup.query(`UPDATE rol_atamasi SET bagli_roller = bagli_roller WHERE kullanici_ref = $1 AND atama_turu = 'Olağan'`, [o.K.ds]); // olağan satır yığında sona geçer
+    try {
+      await gorevSureIsle(o.db, new Date());
+      expect((await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari = $1`, [`gorev-sure:${k}:u`])).rows.map((r) => r.kullanici_ref)).toEqual([o.K.ds]);
+      expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1`, [`gorev-sure:${k}:e`])).rowCount).toBe(0);
+      await gorevSureIsle(o.db, new Date(Date.now() + 25 * 3_600_000));
+      const e = (await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari = $1`, [`gorev-sure:${k}:e`])).rows.map((r) => r.kullanici_ref);
+      expect(e).toContain(o.K.opm); expect(e).not.toContain(o.K.hud);
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı', bitis_tarihi = current_date WHERE kullanici_ref = $1 AND rol_ref = $2`, [o.K.ds, huz]); }
     const d = await o.dosyaAc({}, {}); const c = await o.gir('opm'); const u = `/api/dosya/${d.kimlik}/konu`;
     await o.sup.query(`UPDATE dosya SET oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik]);
     const P = { baslik: 'Acil', sahip: o.K.opm, hedefTarih: '2027-01-10', kabulOlcutu: 'Tamam', oncelik: 'Kritik' };

@@ -75,7 +75,7 @@ export async function gorevSureIsle(db: Pool, simdi = new Date()): Promise<numbe
     }
     if (simdi.getTime() - new Date(k.son_zaman).getTime() < Number(k.eskalasyon_saat) * 3_600_000 || !sorumlu.length) continue; // YG-536: türe özgü eskalasyon
     if (!(await birKez(db, 'gorev-sure-e', k.kimlik))) continue;
-    const rol = (k.sahip_rol_ref as string | null) ?? (await db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' LIMIT 1`, [sorumlu[0]])).rows[0]?.rol_ref;
+    const rol = (k.sahip_rol_ref as string | null) ?? (await db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' ORDER BY (atama_turu <> 'Asıl'), (atama_turu <> 'Olağan'), baslangic_tarihi LIMIT 1`, [sorumlu[0]])).rows[0]?.rol_ref; // DNT-34: ikiz görevli kişide karar mercii asıl rolden
     if (!rol) continue;
     const mercii = (await rolSahipleri(db, await onayMakami(db, rol))).filter((x) => !sorumlu.includes(x));
     if (!mercii.length) continue;
