@@ -22,6 +22,12 @@ describe('parçalı yükleme (YG-496)', () => {
     expect((await ham('ds', '/api/belge/parcali', { dosya: 'a.exe', boyut: 10 })).statusCode).toBe(400);
     const p1 = await ham('ds', `/api/belge/parcali/${id}/parca?ofset=0`, veri.subarray(0, PARCA)); expect(p1.json().alinan).toBe(PARCA);
     const tekrar = await ham('ds', `/api/belge/parcali/${id}/parca?ofset=0`, veri.subarray(0, PARCA)); expect(tekrar.statusCode).toBe(409); expect(tekrar.json().alinan).toBe(PARCA);
+    { // DNT-35: aynı parça eşzamanlı yinelenirse yalnız biri yazılır
+      const b2 = await ham('ds', '/api/belge/parcali', { dosya: 'ikiz.pdf', boyut: 2000 }); const id2 = b2.json().kimlik as string;
+      const r = await Promise.all([1, 2, 3].map(() => ham('ds', `/api/belge/parcali/${id2}/parca?ofset=0`, veri.subarray(0, 1000))));
+      expect(r.map((x) => x.statusCode).sort()).toEqual([200, 409, 409]);
+      expect((await o.ist('GET', `/api/belge/parcali/${id2}`, await o.gir('ds'))).json().alinan).toBe(1000);
+    }
     const q = new URLSearchParams({ ad: 'Büyük Rapor', tur: 'Dosya Belgesi', bagTuru: 'Dosya', bagKimligi: d.kimlik, kaynak: 'Elden', dosya: 'buyuk.pdf', parcali: id });
     expect((await ham('ds', `/api/belge/yukle?${q}`)).statusCode).toBe(409); // tamamı alınmadan belgeye dönüşmez
     const durum = await o.ist('GET', `/api/belge/parcali/${id}`, await o.gir('ds')); expect(durum.json()).toEqual({ alinan: PARCA, toplam: n });

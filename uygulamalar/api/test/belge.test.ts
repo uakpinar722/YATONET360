@@ -232,6 +232,16 @@ describe('paylaşım bağlantısı (YG-611)', () => {
     await kodIste(t2);
     for (let i = 0; i < 5; i++) await ac(t2, '000000');
     expect((await ac(t2, '000000')).statusCode).toBe(410);
+    // DNT-35: eşzamanlı yanlış denemeler sınırı aşamaz; doğru kod sonradan bağlantıyı açmaz.
+    const t4 = (await yeni()).baglanti.split('#paylasim=')[1];
+    await kodIste(t4); const kod4 = posta.gidenler.at(-1)!.metin.match(/\d{6}/)![0];
+    const yanlis = kod4 === '000000' ? '111111' : '000000';
+    await Promise.all(Array.from({ length: 12 }, () => ac(t4, yanlis)));
+    expect((await ac(t4, kod4)).statusCode).toBe(410);
+    // DNT-35: paylaşımdan sonra Kritik sınıfa alınan belge bağlantıyla açılmaz.
+    const t5 = (await yeni()).baglanti.split('#paylasim=')[1];
+    await sup.query(`UPDATE belge SET bilgi_sinifi = 'Kritik' WHERE kimlik = $1`, [id]);
+    try { expect((await kodIste(t5)).statusCode).toBe(410); } finally { await sup.query(`UPDATE belge SET bilgi_sinifi = 'Gizli' WHERE kimlik = $1`, [id]); }
     // Süre dolumu
     const y3 = await yeni();
     await sup.query(`ALTER TABLE paylasim_baglantisi DROP CONSTRAINT IF EXISTS paylasim_baglantisi_check`);

@@ -107,10 +107,10 @@ export async function belgeYururlukIsle(db: Pool): Promise<number> {
 kapanisKaydet('Belge Onayı', async (c, k, karar, yapan) => {
   const id = k.nesne_kimligi!;
   if (karar === 'Onayla') {
-    const s = (await c.query(`UPDATE belge_surum SET durum = 'Onaylı', onaylayan_ref = $2, onay_zamani = now(), dogrulama_kodu = $3 WHERE kimlik = $1 RETURNING belge_ref, yururluk_tarihi, (yururluk_tarihi IS NULL OR yururluk_tarihi <= (now() AT TIME ZONE 'Europe/Istanbul')::date) AS bugun`, [id, yapan, dogrulamaKodu()])).rows[0];
-    if (s.bugun) await yururlugeAl(c, s.belge_ref, id);
-  } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') await c.query(`UPDATE belge_surum SET durum = 'Taslak' WHERE kimlik = $1`, [id]);
-  else if (karar === 'Yeniden Gönder') await c.query(`UPDATE belge_surum SET durum = 'İncelemede' WHERE kimlik = $1`, [id]);
+    const s = (await c.query(`UPDATE belge_surum SET durum = 'Onaylı', onaylayan_ref = $2, onay_zamani = now(), dogrulama_kodu = $3 WHERE kimlik = $1 AND durum = 'İncelemede' RETURNING belge_ref, yururluk_tarihi, (yururluk_tarihi IS NULL OR yururluk_tarihi <= (now() AT TIME ZONE 'Europe/Istanbul')::date) AS bugun`, [id, yapan, dogrulamaKodu()])).rows[0];
+    if (s?.bugun) await yururlugeAl(c, s.belge_ref, id); // DNT-35: yeni sürümle iptal edilmiş sürüm onaylanmaz
+  } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') await c.query(`UPDATE belge_surum SET durum = 'Taslak' WHERE kimlik = $1 AND durum = 'İncelemede'`, [id]);
+  else if (karar === 'Yeniden Gönder') await c.query(`UPDATE belge_surum SET durum = 'İncelemede' WHERE kimlik = $1 AND durum = 'Taslak'`, [id]);
 });
 
 const dosyaAdi = (ad: string) => `filename*=UTF-8''${encodeURIComponent(ad)}`;
@@ -157,8 +157,16 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const parcalar: Buffer[] = []; let n = 0;
     for await (const x of akis as AsyncIterable<Buffer>) { n += x.length; if (n > PARCA || alinan + n > toplam) return y.code(413).send({ hata: 'Parça boyutu sınırı aşıldı.', alinan }); parcalar.push(x); }
     // Önceki kesik denemeden kalan fazlalık kesilir; dosya her zaman alınan bayt kadardır.
-    const yol = parcaliYol(p.kimlik); truncateSync(yol, alinan); appendFileSync(yol, Buffer.concat(parcalar));
-    await b.db.query(`UPDATE parcali_yukleme SET alinan_bayt = $2, son_parca_zamani = now() WHERE kimlik = $1`, [p.kimlik, alinan + n]);
+    // DNT-35: zaman aşımından sonra yinelenen aynı parça, ilki sürerken dosyaya ikinci kez eklenmez; yazım satır kilidi altında ve ofset yeniden denetlenerek yapılır.
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const g = (await c.query(`SELECT alinan_bayt FROM parcali_yukleme WHERE kimlik = $1 AND tamamlanma_zamani IS NULL FOR UPDATE`, [p.kimlik])).rows[0];
+      if (!g || Number(g.alinan_bayt) !== alinan) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Parça sırası uyuşmuyor; alınan bayttan devam ediniz.', alinan: g ? Number(g.alinan_bayt) : alinan }); }
+      const yol = parcaliYol(p.kimlik); truncateSync(yol, alinan); appendFileSync(yol, Buffer.concat(parcalar));
+      await c.query(`UPDATE parcali_yukleme SET alinan_bayt = $2, son_parca_zamani = now() WHERE kimlik = $1`, [p.kimlik, alinan + n]);
+      await c.query('COMMIT');
+    } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
     return { alinan: alinan + n, toplam };
   });
 
@@ -396,7 +404,8 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
   const GECERSIZ = 'Bu bağlantı geçersiz veya süresi dolmuştur.';
   const baglantiBul = async (belirtec: unknown) => (await b.db.query(
     `SELECT p.*, e.ad, e.kimlik AS belge, s.dosya_adi, s.depo_anahtari FROM paylasim_baglantisi p JOIN belge_surum s ON s.kimlik = p.surum_ref JOIN belge e ON e.kimlik = s.belge_ref
-      WHERE p.belirtec_ozeti = $1 AND p.iptal_zamani IS NULL AND p.son_gecerlilik > now()`, [ozet(String(belirtec ?? ''))])).rows[0];
+      WHERE p.belirtec_ozeti = $1 AND p.iptal_zamani IS NULL AND p.son_gecerlilik > now()
+        AND e.imha_zamani IS NULL AND e.bilgi_sinifi <> 'Kritik' AND s.durum NOT IN ('Karantina', 'İptal')`, [ozet(String(belirtec ?? ''))])).rows[0]; // DNT-35: paylaşımdan sonra imha edilen, karantinaya alınan veya Kritik sınıfa geçen belge bağlantıyla açılmaz
   // Bağlantı anonim açılmaz: kayıtlı alıcıya tek kullanımlık kod gider.
   s.post('/paylasim/kod', async (i, y) => {
     const { belirtec } = (i.body ?? {}) as { belirtec?: string };
@@ -412,11 +421,14 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const { belirtec, kod } = (i.body ?? {}) as { belirtec?: string; kod?: string };
     const p = await baglantiBul(belirtec);
     if (!p) return y.code(410).send({ hata: GECERSIZ });
+    // DNT-35: deneme hakkı karşılaştırmadan önce tek sorguyla düşülür; eşzamanlı denemeler beş hata sınırını aşamaz.
+    const hak = (await b.db.query(`UPDATE paylasim_baglantisi SET hatali_deneme = hatali_deneme + 1 WHERE kimlik = $1 AND iptal_zamani IS NULL AND hatali_deneme < $2::int RETURNING hatali_deneme`, [p.kimlik, PAYLASIM_HATA])).rows[0];
+    if (!hak) return y.code(410).send({ hata: GECERSIZ });
     if (!p.kod_ozeti || new Date(p.kod_bitis) < new Date() || p.kod_ozeti !== ozet(String(kod ?? ''))) {
-      const h = p.hatali_deneme + 1;
-      await b.db.query(`UPDATE paylasim_baglantisi SET hatali_deneme = $2::int, iptal_zamani = CASE WHEN $2::int >= $3::int THEN now() END WHERE kimlik = $1`, [p.kimlik, h, PAYLASIM_HATA]);
+      if (hak.hatali_deneme >= PAYLASIM_HATA) await b.db.query(`UPDATE paylasim_baglantisi SET iptal_zamani = now() WHERE kimlik = $1 AND iptal_zamani IS NULL`, [p.kimlik]);
       return y.code(401).send({ hata: 'Kod hatalı veya süresi dolmuş.' });
     }
+    await b.db.query(`UPDATE paylasim_baglantisi SET hatali_deneme = greatest(hatali_deneme - 1, 0) WHERE kimlik = $1`, [p.kimlik]); // doğru kod hata sayılmaz
     await izYaz(b.db, { eylem: 'Paylaşılan Belge Açıldı', nesneTuru: 'belge', nesneKimligi: p.belge, yeni: { alici: p.alici_eposta }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     const tip = p.izin === 'İndir' ? 'attachment' : 'inline';
     return y.header('content-type', 'application/octet-stream').header('content-disposition', `${tip}; ${dosyaAdi(p.dosya_adi)}`).header('x-content-type-options', 'nosniff').header('x-yatonet-izin', encodeURIComponent(p.izin)).send(depo.bagla(p.depo_anahtari));
