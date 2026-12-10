@@ -125,6 +125,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
          ON CONFLICT (kullanici_ref, rol_ref, baslangic_tarihi) DO UPDATE SET bitis_tarihi = EXCLUDED.bitis_tarihi, atayan_ref = EXCLUDED.atayan_ref, onaylayan_ref = EXCLUDED.onaylayan_ref, erisim_talebi_ref = EXCLUDED.erisim_talebi_ref, atama_durumu = 'Aktif'`,
         [t.kullanici_ref, t.rol_ref, t.sure_sonu, o.kullanici, t.is_onayi_veren, id]);
       // Yeni yetki, açık oturumda değil yeniden doğrulanmış oturumda geçerli olsun (YG-1154).
+      await (await import('./ikiz_gorev.js')).rolDevriIsle(c); // ROL-2: rolü ikiz görev / geçici vekille tutan atama kapandıysa devir görevi
       await oturumlariSonlandir(c, { kullanici: t.kullanici_ref }, 'Yetki değişikliği');
       await kartKapat(c, 'Erişim Talebi Uygulama', id);
       await c.query(`UPDATE erisim_talebi SET talep_asamasi = 'Bildirim', teknik_atama_zamani = now(), teknik_atayan = $2, kullanici_bildirim_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);

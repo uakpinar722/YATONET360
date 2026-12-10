@@ -20,6 +20,7 @@ kapanisKaydet(TUR, async (c, k, karar, yapan) => {
     if (var_) await rolAtamasiOnayla(c, var_.kimlik, yapan);
     else await kilitRolAta(c, { kullanici: t.aday_ref, rol: t.rol_ref, atayan: t.talep_eden_ref, onaylayan: t.talep_eden_ref === yapan ? null : yapan });
     await c.query(`UPDATE kilit_rol_talebi SET durum = 'Onaylandı', sonuc_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
+    await (await import('./ikiz_gorev.js')).rolDevriIsle(c); // ROL-2
   } else if (karar === 'Reddet') {
     await c.query(`UPDATE kilit_rol_talebi SET durum = 'Reddedildi', sonuc_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
   }
@@ -42,8 +43,9 @@ export function kilitRolYollari(s: FastifyInstance, b: Baglam) {
     const l = (await b.db.query(
       `SELECT r.kimlik, r.rol_adi, r.rol_sahibi_birim,
               (SELECT string_agg(h.ad_soyad, ', ') FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref LEFT JOIN kilit_rol_talebi t ON t.vekil_atama_ref = a.kimlik AND t.durum = 'Onayda'
-                WHERE a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND t.kimlik IS NULL) AS sahip,
-              (SELECT h.ad_soyad FROM kilit_rol_talebi t JOIN kullanici_hesabi h ON h.kimlik = t.vekil_ref WHERE t.rol_ref = r.kimlik AND t.durum = 'Onayda') AS vekil,
+                WHERE a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND t.kimlik IS NULL AND a.atama_turu IN ('Olağan', 'Asıl')) AS sahip,
+              coalesce((SELECT h.ad_soyad FROM kilit_rol_talebi t JOIN kullanici_hesabi h ON h.kimlik = t.vekil_ref WHERE t.rol_ref = r.kimlik AND t.durum = 'Onayda'),
+                (SELECT string_agg(h.ad_soyad, ', ') FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' AND a.atama_turu IN ('Geçici Vekil', 'İkiz Görev'))) AS vekil, -- ROL-1
               (SELECT t.talep_no || ' · ' || h.ad_soyad FROM kilit_rol_talebi t JOIN kullanici_hesabi h ON h.kimlik = t.aday_ref WHERE t.rol_ref = r.kimlik AND t.durum = 'Onayda') AS talep
          FROM rol r WHERE r.kimlik IN (${KILIT}) ORDER BY r.rol_adi`)).rows;
     const personel = direktor(r) ? (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' ORDER BY ad_soyad`)).rows : [];
@@ -56,8 +58,10 @@ export function kilitRolYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM (${KILIT}) k WHERE k.kimlik = $1`, [g.rol])).rowCount) return y.code(400).send({ hata: 'Bu rol kilit rol değildir.' });
     if (!(await iclMi(g.aday)) || (g.vekil && !(await iclMi(g.vekil)))) return y.code(400).send({ hata: 'Aday ve vekil LGM personeli olmalıdır.' });
     if ((await b.db.query(`SELECT 1 FROM kilit_rol_talebi WHERE rol_ref = $1 AND durum = 'Onayda'`, [g.rol])).rowCount) return y.code(409).send({ hata: 'Bu rol için onayda bekleyen talep vardır.' });
-    const bos = !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif'`, [g.rol])).rowCount;
-    if (g.vekil && !bos) return y.code(400).send({ hata: 'Rol dolu olduğundan geçici vekil atamasına gerek yoktur.' });
+    // ROL-1: ikiz görev / geçici vekille yürüyen rol boş sayılır; zaten geçici görevlisi olduğundan ayrıca vekil atanmaz.
+    const bos = !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND a.atama_turu IN ('Olağan', 'Asıl')`, [g.rol])).rowCount;
+    const geciciVar = (await b.db.query(`SELECT 1 FROM rol_atamasi WHERE rol_ref = $1 AND atama_durumu = 'Aktif' AND atama_turu IN ('Geçici Vekil', 'İkiz Görev')`, [g.rol])).rowCount;
+    if (g.vekil && (!bos || geciciVar)) return y.code(400).send({ hata: geciciVar ? 'Rol geçici vekille yürütülmektedir; ayrıca vekil atanmaz.' : 'Rol dolu olduğundan geçici vekil atamasına gerek yoktur.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

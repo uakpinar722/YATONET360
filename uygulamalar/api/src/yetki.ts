@@ -9,9 +9,9 @@ const GECERLI = `a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date
 
 export async function kullaniciRolleri(db: Pool, kullanici: string) {
   const { rows } = await db.query(
-    `SELECT r.kimlik, r.rol_adi, r.rol_sahibi_birim, r.kademe FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref
-      WHERE a.kullanici_ref = $1 AND ${GECERLI} ORDER BY r.kimlik`, [kullanici]);
-  return rows as { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string }[];
+    `SELECT r.kimlik, r.rol_adi, r.rol_sahibi_birim, r.kademe, a.atama_turu FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref
+      WHERE a.kullanici_ref = $1 AND ${GECERLI} ORDER BY (a.atama_turu <> 'Asıl'), r.kimlik`, [kullanici]); // ROL-1: asıl rol önce; ikiz/vekil türü ekranda gösterilir
+  return rows as { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; atama_turu: string }[];
 }
 
 const GECERLI_VEKALET = `v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date`;

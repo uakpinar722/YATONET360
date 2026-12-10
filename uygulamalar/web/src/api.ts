@@ -38,7 +38,7 @@ async function gonder<T>(yol: string, govde?: object, anahtar?: string): Promise
 export interface Ben {
   kimlik: string; adSoyad: string; grup: string; izinler: string[]; dil: 'tr' | 'en'; rizaBicimi: 'ozel_gun' | 'pazarlama';
   eksik: ('kosullar' | 'aydinlatma' | 'izinler' | 'rehber' | 'egitim')[];
-  roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string }[];
+  roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; atama_turu?: string }[];
 }
 export interface GirisYaniti { asama: 'kod'; yontem: 'uygulama' | 'sms'; kurulumGerekli: boolean; smsAcik: boolean }
 

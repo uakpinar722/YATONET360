@@ -1,0 +1,1 @@
+SELECT (SELECT count(*) FROM ikiz_gorev_plani) = 46 AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'rol_atamasi_ikiz_devri') AS tamam, 'ROL-1 ikiz görev planı (46 satır) ve devir tetikleyicisi' AS ad;

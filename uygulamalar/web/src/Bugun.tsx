@@ -298,7 +298,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       </div>
 
       <h1 className="selam">Hoş Geldiniz, {ben.adSoyad}</h1>
-      <div className="not">{ben.roller.map((r) => <span key={r.kimlik}>{r.rol_adi}</span>)} · {bugun}</div>
+      <div className="not">{ben.roller.map((r) => <span key={r.kimlik}>{r.rol_adi}{r.atama_turu === 'Geçici Vekil' || r.atama_turu === 'İkiz Görev' ? ` (${r.atama_turu})` : ''}</span>)} · {bugun}</div>{/* ROL-1 */}
 
       {veri.vekaletler.map((v) => (
         <div key={v.kimlik} className="ozet kart-sol">

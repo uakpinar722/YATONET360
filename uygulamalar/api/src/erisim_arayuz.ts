@@ -30,6 +30,17 @@ export async function kilitRolAta(db: Db, g: { kullanici: string; rol: string; a
   return (await db.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atayan_ref, onaylayan_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (kullanici_ref, rol_ref, baslangic_tarihi) DO UPDATE SET atama_durumu = 'Aktif', bitis_tarihi = NULL, onaylayan_ref = EXCLUDED.onaylayan_ref RETURNING kimlik`, [g.kullanici, g.rol, g.atayan, g.onaylayan])).rows[0].kimlik;
 }
 
+/** ROL-1: kişinin kendi rolü "Asıl" işaretlenir (asıl rol önce gelir; işaretleme devir başlatmaz). */
+export async function asilRolIsaretle(db: Db, kimlik: string): Promise<void> {
+  await db.query(`UPDATE rol_atamasi SET atama_turu = 'Asıl' WHERE kimlik = $1 AND atama_turu <> 'Asıl'`, [kimlik]);
+}
+
+/** ROL-1: ikiz görev / geçici vekil ataması; rolün asıl sahibi atanınca veritabanı tetikleyicisi kapatır (0611). */
+export async function ikizRolAta(db: Db, g: { kullanici: string; rol: string; atayan: string | null; tur: 'Geçici Vekil' | 'İkiz Görev'; bagli: string[] }): Promise<void> {
+  await db.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atayan_ref, atama_turu, bagli_roller) VALUES ($1,$2,$3,$4,$5)
+      ON CONFLICT (kullanici_ref, rol_ref, baslangic_tarihi) DO UPDATE SET atama_durumu = 'Aktif', bitis_tarihi = NULL, atama_turu = EXCLUDED.atama_turu, bagli_roller = EXCLUDED.bagli_roller`, [g.kullanici, g.rol, g.atayan, g.tur, g.bagli]);
+}
+
 /** Var olan atamaya onaylayan yazılır; atayanla aynı kişi onaylayamaz (görev ayrılığı). */
 export async function rolAtamasiOnayla(db: Db, kimlik: string, onaylayan: string): Promise<void> {
   await db.query(`UPDATE rol_atamasi SET onaylayan_ref = $2 WHERE kimlik = $1 AND (atayan_ref IS NULL OR atayan_ref <> $2)`, [kimlik, onaylayan]);

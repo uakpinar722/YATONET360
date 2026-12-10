@@ -3,6 +3,7 @@ import { istek, wifiBekleAyarla, wifiBekleSecili } from './api';
 import { BiyometrikGiris, IzinYonetimi } from './Izinler';
 import { OnayYetkisi } from './Nitelik';
 import { BankaHesaplari, SirketBilgileri } from './DestekHatti';
+import { IkizGorevler } from './IkizGorev';
 import { GorevTanimim } from './Memnuniyet';
 
 /** Parola yenileme bağlantısından açılan ekran (YG-1156). Metinler G-2 parola adımıyla aynıdır. */
@@ -142,7 +143,7 @@ export function Profilim() {
       <GorevTanimim />{/* YG-1627: LGM personelinde Görev Tanımım */}
       <IzinYonetimi />{/* MB-2: kamera ve konum izni */}<BiyometrikGiris />{/* YG-505 */}
       <OnayYetkisi />{/* YAP-2 */}
-      <SirketBilgileri />{/* TN-23 */}<BankaHesaplari />{/* HSP-1 */}
+      <SirketBilgileri />{/* TN-23 */}<BankaHesaplari />{/* HSP-1 */}<IkizGorevler />{/* ROL-1 */}
     </>
   );
 }
