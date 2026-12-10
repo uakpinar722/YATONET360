@@ -221,6 +221,19 @@ describe('test (YG-286, YG-396, YG-397)', () => {
     await bitir(t2.kimlik, 'Başarılı');
     expect(await kabulEngeli(o.db, E, 'Kabul')).toBeNull();
     const a = await o.ist('POST', `/api/test/${t2.kimlik}/kontrol`, tu); expect(a.statusCode).toBe(409);
+    { // DNT-29: eşzamanlı istekte geçişlerden yalnız biri olur; kontrol eden ezilmez ve karar veremez.
+      const t3 = (await o.ist('POST', u, tu, T)).json(); const x = t3.kimlik;
+      const sn = { sonuc: 'Başarılı', gerekce: 'G', hamVeri: ham, ek: { denemeProfili: 'Liman çıkışı, 30 dk, %75 yük', isletimKisiti: 'Yok' } };
+      const ss = await Promise.all([o.ist('POST', `/api/test/${x}/sonuc`, tu, sn), o.ist('POST', `/api/test/${x}/sonuc`, tu, sn)]);
+      expect(ss.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+      const [cy, cm] = [await o.gir('ty'), await o.gir('tm')];
+      const ks = await Promise.all([o.ist('POST', `/api/test/${x}/kontrol`, cy), o.ist('POST', `/api/test/${x}/kontrol`, cm)]);
+      expect(ks.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+      const kontrolcu = ks[0]!.statusCode === 200 ? cy : cm; const diger = kontrolcu === cy ? cm : cy;
+      expect((await o.ist('POST', `/api/test/${x}/karar`, kontrolcu)).statusCode).toBe(403);
+      expect((await o.ist('POST', `/api/test/${x}/karar`, diger)).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/test/${x}/karar`, diger)).statusCode).toBe(409);
+    }
   });
   it('dış uzman / muayene raporu sonucu test sonucuna eşlenir (YG-398)', async () => {
     const d = await dosya(); const tu = await o.gir('kk'); /* YG-1485: test kaydını Kalite Kontrolör girer */ const T = { grup: 'Makine ve Tahrik', amac: 'A', yontem: 'Y', olcut: '≤ 80 °C', durdurma: 'Alarm' }; const ham = await o.belge(d.kimlik, 'ds');

@@ -269,9 +269,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const yt = await kontrolYetkisi(o.kullanici, son, g.bagimsizlikTeyidi);
     if (yt.kod) return y.code(yt.kod).send({ hata: yt.hata || (son ? 'Son karar Kalite Müdüründedir.' : 'Teknik tasarrufu Kalite Kontrolör verir.') });
     if (!['Olduğu Gibi Kabul', 'Düzeltme', 'Yeniden İşleme', 'Ayırma/Karantina', 'İade/Değişim', 'Ret/Hurda'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
+    if (n.statu === 'Kapalı') return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' }); // DNT-29: kapalı kayıt tasarrufla yeniden açılmaz
     if (g.karar === 'Olduğu Gibi Kabul' && n.sinif === 'Kritik') return y.code(409).send({ hata: 'Kritik sınıfta Olduğu Gibi Kabul dışında bir karar seçmenizi rica ederiz.' });
     if (n.firma_yeni_hasar && (!g.ihbar || !g.mahsup?.trim())) return y.code(400).send({ hata: 'Firma kaynaklı yeni hasarda sorumluluk ihbar tarihi ve mahsup referansı zorunludur.' });
-    await b.db.query(`UPDATE uygunsuzluk SET tasarruf_karari = $2, tasarruf_onaylayan_ref = $3, bedel_sorumlusu = $4, sorumluluk_ihbar_tarihi = $5, mahsup_referansi = $6, statu = 'İşlemde', tasarruf_vekaleten = $7 WHERE kimlik = $1`, [n.kimlik, g.karar, o.kullanici, g.bedel ?? null, g.ihbar ?? null, g.mahsup?.trim() ?? null, yt.vekaleten]);
+    if (!(await b.db.query(`UPDATE uygunsuzluk SET tasarruf_karari = $2, tasarruf_onaylayan_ref = $3, bedel_sorumlusu = $4, sorumluluk_ihbar_tarihi = $5, mahsup_referansi = $6, statu = 'İşlemde', tasarruf_vekaleten = $7 WHERE kimlik = $1 AND statu <> 'Kapalı'`, [n.kimlik, g.karar, o.kullanici, g.bedel ?? null, g.ihbar ?? null, g.mahsup?.trim() ?? null, yt.vekaleten])).rowCount) return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' });
     if (yt.vekaleten) await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâleten Teknik Tasarruf', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { karar: g.karar, bagimsizlikTeyidi: true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { statu: 'İşlemde', vekaleten: yt.vekaleten };
   });
@@ -319,13 +320,13 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (n.statu === 'Kapalı') return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' });
     if (n.sinif !== 'Gözlem' && !n.tasarruf_karari) return y.code(409).send({ hata: 'Teknik tasarruf kararı verilmemiştir.' });
     if (!['Uygun', 'Koşullu uygun', 'Ek düzeltme', 'Ret'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Yeniden kontrol sonucunu seçiniz.' });
-    if (g.sonuc !== 'Uygun') { await b.db.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = $2, statu = 'İşlemde' WHERE kimlik = $1`, [n.kimlik, g.sonuc]); return { statu: 'İşlemde' }; }
+    if (g.sonuc !== 'Uygun') { if (!(await b.db.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = $2, statu = 'İşlemde' WHERE kimlik = $1 AND statu <> 'Kapalı'`, [n.kimlik, g.sonuc])).rowCount) return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' }); return { statu: 'İşlemde' }; } // DNT-29
     if (!g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Kapanış kanıtı zorunludur.' });
     if (g.kanit === n.kanit_belge_ref) return y.code(400).send({ hata: 'Tespit kanıtı kapanış kanıtı yerine geçmemektedir; kapanış kanıtını ayrıca yüklemenizi rica ederiz.' });
     const tekrar = Boolean(n.sorumlu_firma_ref) && Boolean((await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE sorumlu_firma_ref = $1 AND dayanak_olcut = $2 AND kimlik <> $3 LIMIT 1`, [n.sorumlu_firma_ref, n.dayanak_olcut, n.kimlik])).rowCount);
     if ((n.sinif === 'Kritik' || n.sinif === 'Majör' || n.yaygin_isareti || tekrar) && !n.kok_neden_ref) return y.code(409).send({ hata: 'Kapanış için Kök neden analizi bekleniyor.' });
     return islem(async (c) => {
-      await c.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = 'Uygun', kapanis_kaniti_ref = $2, kapanis_yetkilisi_ref = $3, statu = 'Kapalı', kapanis_zamani = now(), kapanis_vekaleten = $4 WHERE kimlik = $1`, [n.kimlik, g.kanit, o.kullanici, yt.vekaleten]);
+      if (!(await c.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = 'Uygun', kapanis_kaniti_ref = $2, kapanis_yetkilisi_ref = $3, statu = 'Kapalı', kapanis_zamani = now(), kapanis_vekaleten = $4 WHERE kimlik = $1 AND statu <> 'Kapalı'`, [n.kimlik, g.kanit, o.kullanici, yt.vekaleten])).rowCount) throw Object.assign(new Error('Uygunsuzluk kapalıdır.'), { statusCode: 409 }); // DNT-29
       if (yt.vekaleten) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâleten Uygunsuzluk Kapanışı', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { bagimsizlikTeyidi: true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id }); // YG-1688
       // YG-262: emniyet işaretli uygunsuzlukla duran işi yalnız Teknik Müdür yeniden başlatır.
       if (n.is_durduruldu && n.is_emri_ref && !n.emniyet_isareti) await isEmriGuncelle(c, { kimlik: n.is_emri_ref, statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${n.uygunsuzluk_no}` }, { statu: 'Aktif', durdurma_nedeni: null, guncelleme_zamani: SIMDI });
@@ -578,7 +579,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const ek = Object.fromEntries((TEST_EK_ALANLARI[t.test_grubu] ?? []).map(([k]) => [k, String(g.ek?.[k] ?? '').trim().slice(0, 2000)]));
     const eksikEk = (TEST_EK_ALANLARI[t.test_grubu] ?? []).filter(([k]) => !ek[k]).map(([, ad]) => ad);
     if (eksikEk.length) return y.code(400).send({ hata: `${eksikEk.join(', ')} zorunludur.` }); // YG-286
-    await b.db.query(`UPDATE test_kaydi SET sonuc = $2, sonuc_gerekcesi = $3, ham_veri_ref = $4, gozlemler = $5, durdurma_olayi = $6, dis_rapor_sonucu = $7, durum = 'Kontrolde', personel_yetkinligi = $8, test_semasi = $9, devre_statusu = $10, deneme_profili = $11, isletim_kisiti = $12 WHERE kimlik = $1`, [id, g.sonuc, g.gerekce.trim(), g.hamVeri, g.gozlem ?? null, g.durdurma ?? null, g.disRapor ?? null, ek.personelYetkinligi || null, ek.testSemasi || null, ek.devreStatusu || null, ek.denemeProfili || null, ek.isletimKisiti || null]);
+    // DNT-29: koşullu geçiş; eşzamanlı ikinci istek önceki sonucu ezmez.
+    if (!(await b.db.query(`UPDATE test_kaydi SET sonuc = $2, sonuc_gerekcesi = $3, ham_veri_ref = $4, gozlemler = $5, durdurma_olayi = $6, dis_rapor_sonucu = $7, durum = 'Kontrolde', personel_yetkinligi = $8, test_semasi = $9, devre_statusu = $10, deneme_profili = $11, isletim_kisiti = $12 WHERE kimlik = $1 AND durum = 'Planlandı'`, [id, g.sonuc, g.gerekce.trim(), g.hamVeri, g.gozlem ?? null, g.durdurma ?? null, g.disRapor ?? null, ek.personelYetkinligi || null, ek.testSemasi || null, ek.devreStatusu || null, ek.denemeProfili || null, ek.isletimKisiti || null])).rowCount) return y.code(409).send({ hata: 'Sonuç girilmiştir; yeniden test yeni numara alır.' });
     return { durum: 'Kontrolde' };
   });
   s.post('/test/:id/kontrol', oturumlu, async (i, y) => {
@@ -588,7 +590,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await erisim(t.dosya_ref, o.kullanici))) return yok(y);
     if (t.durum !== 'Kontrolde') return y.code(409).send({ hata: 'Test kontrol aşamasında değildir.' });
     if (o.kullanici === t.hazirlayan_ref) return y.code(403).send({ hata: 'Kontrolün hazırlayan dışında bir kişi tarafından yapılmasını rica ederiz.' });
-    await b.db.query(`UPDATE test_kaydi SET kontrol_eden_ref = $2, durum = 'Kararda' WHERE kimlik = $1`, [id, o.kullanici]);
+    // DNT-29: aynı anda iki kontrolde ikincisi reddedilir; kontrol eden ezilip sonra karar veremez (görev ayrılığı).
+    if (!(await b.db.query(`UPDATE test_kaydi SET kontrol_eden_ref = $2, durum = 'Kararda' WHERE kimlik = $1 AND durum = 'Kontrolde' AND hazirlayan_ref <> $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test kontrol aşamasında değildir.' });
     return { durum: 'Kararda' };
   });
   s.post('/test/:id/karar', oturumlu, async (i, y) => {
@@ -598,7 +601,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await erisim(t.dosya_ref, o.kullanici))) return yok(y);
     if (t.durum !== 'Kararda') return y.code(409).send({ hata: 'Test karar aşamasında değildir.' });
     if (o.kullanici === t.hazirlayan_ref || o.kullanici === t.kontrol_eden_ref) return y.code(403).send({ hata: 'Hazırlayan, kontrol eden ve karar veren ayrı kişilerdir.' });
-    await b.db.query(`UPDATE test_kaydi SET karar_veren_ref = $2, durum = 'Tamamlandı' WHERE kimlik = $1`, [id, o.kullanici]);
+    if (!(await b.db.query(`UPDATE test_kaydi SET karar_veren_ref = $2, durum = 'Tamamlandı' WHERE kimlik = $1 AND durum = 'Kararda' AND hazirlayan_ref <> $2 AND kontrol_eden_ref IS DISTINCT FROM $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test karar aşamasında değildir.' }); // DNT-29
     return { durum: 'Tamamlandı', sonuc: t.sonuc };
   });
 

@@ -462,7 +462,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     // YG-613: hazırlayan dışındaki onaylayan, kanıtlı maddelerin kanıtını kontrol etmiş olarak kayda geçer.
     if ((await b.db.query(`SELECT 1 FROM kontrol_listesi_maddesi WHERE kayit_ref = $1 AND sonuc = 'Evet' AND (kanit_tanimi IS NOT NULL OR kritik) AND kanit_belge_ref IS NULL LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Kanıtı eksik Evet yanıtlı madde var.' });
     await b.db.query(`UPDATE kontrol_listesi_maddesi SET kanit_kontrol_eden_ref = $2, kanit_kontrol_zamani = now() WHERE kayit_ref = $1 AND kanit_belge_ref IS NOT NULL`, [id, o.kullanici]);
-    await b.db.query(`UPDATE kontrol_listesi_kaydi SET statu = 'Tamamlandı', eksikler = $2, onaylayan_ref = $3, onay_zamani = now() WHERE kimlik = $1`, [id, eksikler?.trim() || null, o.kullanici]);
+    // DNT-29: tamamlanmış liste yeniden onaylanmaz; onaylayan ezilmez.
+    if (!(await b.db.query(`UPDATE kontrol_listesi_kaydi SET statu = 'Tamamlandı', eksikler = $2, onaylayan_ref = $3, onay_zamani = now() WHERE kimlik = $1 AND statu IS DISTINCT FROM 'Tamamlandı'`, [id, eksikler?.trim() || null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Kontrol listesi onaylanmıştır.' });
     return { tamam: true };
   });
 
@@ -748,7 +749,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       if (g.nedenArastirmasi?.trim()) await b.db.query(`UPDATE garanti_sikayet SET neden_arastirmasi = $2 WHERE kimlik = $1`, [id, g.nedenArastirmasi.trim()]);
       if (tmOnayi) {
         if (k.onay_bekleyen_karar) return y.code(409).send({ hata: 'Bu kayıt için Teknik Müdür onayı bekleniyor.' });
-        await b.db.query(`UPDATE garanti_sikayet SET onay_bekleyen_karar = $2, onay_bekleyen_maliyet = $3, karar_gerekcesi = $4, statu = 'İncelemede' WHERE kimlik = $1`, [id, g.karar, g.maliyet, g.gerekce.trim()]);
+        if (!(await b.db.query(`UPDATE garanti_sikayet SET onay_bekleyen_karar = $2, onay_bekleyen_maliyet = $3, karar_gerekcesi = $4, statu = 'İncelemede' WHERE kimlik = $1 AND onay_bekleyen_karar IS NULL`, [id, g.karar, g.maliyet, g.gerekce.trim()])).rowCount) return y.code(409).send({ hata: 'Bu kayıt için Teknik Müdür onayı bekleniyor.' }); // DNT-29: çift onay kartı açılmaz
         await kartAc(b.db, { tur: 'Garanti Kapsam Onayı', baslik: `${k.kayit_no} · Garanti Kapsam Kararı (${g.karar})`, ozet: `Düzeltme maliyeti ${tutar(Number(g.maliyet))} EUR · ${g.gerekce.trim()}`, hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Teknik Müdür')], nesneTuru: 'Garanti Şikâyet', nesneKimligi: id });
         return { durum: 'Onay Bekleniyor', makam: 'Teknik Müdür' };
       }
@@ -778,7 +779,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       // YG-1699 (A52-S3, Cilt II ¶1272): şikâyeti kendisi takip edip sonucu hazırlayan (vekâlette) kendi önerisini karara bağlayamaz; Direktöre gider.
       if (k.sikayet_takip_ref === o.kullanici) {
         const SKGD = 'Strateji ve Kurumsal Gelişim Direktörü';
-        await b.db.query(`UPDATE garanti_sikayet SET onay_bekleyen_karar = $2, karar_gerekcesi = $3, statu = 'İncelemede' WHERE kimlik = $1`, [id, g.sikayetSonucu, g.gerekce.trim()]);
+        if (!(await b.db.query(`UPDATE garanti_sikayet SET onay_bekleyen_karar = $2, karar_gerekcesi = $3, statu = 'İncelemede' WHERE kimlik = $1 AND onay_bekleyen_karar IS NULL`, [id, g.sikayetSonucu, g.gerekce.trim()])).rowCount) return y.code(409).send({ hata: 'Bu kayıt için şikâyet sonucu onayı bekleniyor.' }); // DNT-29
         await kartAc(b.db, { tur: 'Şikâyet Sonuç Kararı', baslik: `${k.kayit_no} · Şikâyet Sonucu (${g.sikayetSonucu})`, ozet: g.gerekce.trim().slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(b.db, SKGD)], nesneTuru: 'Garanti Şikâyet', nesneKimligi: id });
         await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Şikâyet Sonucu Onaya Gönderildi', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
         return { durum: 'Onay Bekleniyor', makam: SKGD };
