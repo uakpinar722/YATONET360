@@ -187,7 +187,9 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (g.sonKullanma && !/^\d{4}-\d{2}-\d{2}$/.test(g.sonKullanma)) return y.code(400).send({ hata: 'Son kullanma tarihi geçersizdir.' }); // YG-1590
     const k = (await b.db.query(`SELECT miktar, teslim_alinan FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1 AND satir_no = $2`, [id, g.satir])).rows[0];
     if (!k) return y.code(400).send({ hata: 'Satır bulunamadı.' });
-    if (Number(k.teslim_alinan) + Number(g.miktar) > Number(k.miktar)) return y.code(409).send({ hata: 'Fazla teslim yetkili değişiklik gerektirir.' });
+    // DNT-32: kararı bekleyen (veya karantinadaki) girişler de sayılır; aksi hâlde iki giriş ayrı ayrı sınırda kalıp birlikte sipariş miktarını aşar.
+    const bekleyen = Number((await b.db.query(`SELECT coalesce(sum(miktar), 0) n FROM malzeme_giris_kabulu WHERE siparis_ref = $1 AND satir_no = $2 AND (kabul_karari IS NULL OR kabul_karari = 'Karantina')`, [id, g.satir])).rows[0].n);
+    if (Number(k.teslim_alinan) + bekleyen + Number(g.miktar) > Number(k.miktar)) return y.code(409).send({ hata: 'Fazla teslim yetkili değişiklik gerektirir.' });
     const saha = (await b.db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Saha Sorumlusu', 'Teknik Uzman') AND bitis_zamani IS NULL ORDER BY CASE rol WHEN 'Saha Sorumlusu' THEN 0 ELSE 1 END LIMIT 1`, [t.dosya_ref])).rows[0];
     if (!saha) return y.code(409).send({ hata: 'Dosyada teknik kontrol sorumlusu yoktur.' });
     return islem(async (c) => {
@@ -210,12 +212,13 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (karantinada && karar === 'Karantina') return y.code(409).send({ hata: 'Ürün zaten karantinadadır; kabul, ret veya iade kararı veriniz.' });
     if (!['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret', 'İade Edildi'].includes(karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = $2, onay_zamani = now() WHERE kimlik = $1`, [id, karar]);
+      // DNT-32: karar yalnız okunan durumdan verilir; eşzamanlı ikinci karar teslim alınan miktarı iki kez artırmaz.
+      if (!(await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = $2, onay_zamani = now() WHERE kimlik = $1 AND kabul_karari IS NOT DISTINCT FROM $3`, [id, karar, m.kabul_karari])).rowCount) throw Object.assign(new Error('Karar verilmiştir.'), { statusCode: 409 });
       if (karar === 'Karantina') { const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js'); const sp = (await c.query(`SELECT siparis_no FROM tedarik_siparisi WHERE kimlik = $1`, [m.siparis_ref])).rows[0]?.siparis_no ?? '';
         await kartAc(c, { tur: 'Karantina Kararı', kategori: 'gorev', baslik: `${sp} · Karantinadaki Ürün Kararı`, ozet: 'Karantinadaki ürün için 10 gün içinde kabul, ret veya iade kararı veriniz.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Tedarik Müdür Yardımcısı'), sonZaman: new Date(Date.now() + 10 * 86_400_000), nesneTuru: 'Malzeme Giriş', nesneKimligi: id }); }
       else if (karantinada) await kartKapat(c, 'Karantina Kararı', id);
       if (karar === 'Kabul' || karar === 'Koşullu Kabul') {
-        await c.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = teslim_alinan + $3 WHERE siparis_ref = $1 AND satir_no = $2`, [m.siparis_ref, m.satir_no, m.miktar]);
+        if (!(await c.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = teslim_alinan + $3 WHERE siparis_ref = $1 AND satir_no = $2 AND teslim_alinan + $3 <= miktar`, [m.siparis_ref, m.satir_no, m.miktar])).rowCount) throw Object.assign(new Error('Fazla teslim yetkili değişiklik gerektirir.'), { statusCode: 409 }); // DNT-32
         const kalan = (await c.query(`SELECT 1 FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1 AND teslim_alinan < miktar LIMIT 1`, [m.siparis_ref])).rowCount;
         await c.query(`UPDATE tedarik_siparisi SET statu = $2 WHERE kimlik = $1`, [m.siparis_ref, kalan ? 'Kısmi Teslim' : 'Teslim Alındı']);
         if (!kalan) await (await import('./faturasiz.js')).faturasizIsIsle(c, { siparis: m.siparis_ref }); // YG-1482: iadesiz veya iptal dosyada parça teslim günü

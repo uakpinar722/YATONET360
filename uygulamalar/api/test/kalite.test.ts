@@ -448,6 +448,7 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
     expect((await o.ist('POST', `/api/siparis/${id}/giris`, c, { ...G, miktar: 3 })).json().hata).toContain('Fazla');
     const g = await o.ist('POST', `/api/siparis/${id}/giris`, c, G);
     expect(g.statusCode, g.body).toBe(200); expect(g.json().gonderilen).toBe('Teknik Uzman');
+    expect((await o.ist('POST', `/api/siparis/${id}/giris`, c, { ...G, miktar: 1, irsaliye: 'İ2' })).json().hata).toContain('Fazla'); // DNT-32: kararı bekleyen giriş de sayılır
     expect((await o.ist('POST', `/api/malzeme-giris/${g.json().kimlik}/karar`, c, { karar: 'Kabul' })).statusCode).toBe(403);
     // YG-1593 (T-YG1593): karantina 10 günlük karar görevi açar; karantinadan nihai kararla görev kapanır
     expect((await o.ist('POST', `/api/malzeme-giris/${g.json().kimlik}/karar`, await o.gir('tu'), { karar: 'Karantina' })).statusCode).toBe(200);
