@@ -32,9 +32,9 @@ describe('deneme süresi değerlendirmesi (YG-970)', () => {
     for (const k of ['ds', 'hu', 'idm', 'opm', 'hd']) await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1,$2,$1)`, [o.K[k], giris]);
     await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1,'2026-01-01',$1)`, [o.K.iks]);
     expect(await denemeIsle(o.db, S)).toBe(5); expect(await denemeIsle(o.db, S)).toBe(0);
-    expect(await rolAdlari(o.K.ds!)).toEqual(['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü']);
+    expect(await rolAdlari(o.K.ds!)).toEqual(['Operasyon Müdürü', 'Genel Müdür Yardımcısı']); // ROL-3: Operasyon Müdürlüğü GMY'ye bağlı
     expect(await rolAdlari(o.K.hu!)).toEqual(['Hukuk ve Uyum Direktörü', 'Genel Müdür Yardımcısı']);
-    expect(await rolAdlari(o.K.opm!)).toEqual(['Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı']);
+    expect(await rolAdlari(o.K.opm!)).toEqual(['Genel Müdür Yardımcısı']);
     expect(await rolAdlari(o.K.hd!)).toEqual(['Genel Müdür Yardımcısı', 'CEO']);
     expect(await rolAdlari(o.K.idm!)).toEqual(['CEO']);
     const opm = await o.gir('opm'); const u = `/api/deneme/${o.K.ds}/hazirla`;
@@ -43,7 +43,7 @@ describe('deneme süresi değerlendirmesi (YG-970)', () => {
     expect((await o.ist('GET', '/api/deneme/bekleyen', opm)).json().map((x: { personel: string }) => x.personel)).toContain(o.K.ds); expect((await o.ist('GET', '/api/deneme/bekleyen', opm)).json().find((x: { personel: string }) => x.personel === o.K.ds)).toHaveProperty('sonraki'); // YG-1591
     expect((await o.ist('POST', u, opm, { oneri: 'Devam', notlar: 'Uygun' })).statusCode).toBe(200);
     expect((await o.kart('Deneme Süresi Değerlendirmesi', o.K.ds!)).durum).toBe('Tamamlandı');
-    expect((await o.karar((await o.kart('Deneme Süresi Kararı', o.K.ds!)).kimlik, 'tod', 'Onayla')).statusCode).toBe(200);
+    expect((await o.karar((await o.kart('Deneme Süresi Kararı', o.K.ds!)).kimlik, 'gmy', 'Onayla')).statusCode).toBe(200); // ROL-3: son karar GMY
     expect((await o.sup.query(`SELECT durum, oneri FROM deneme_degerlendirme WHERE personel_ref = $1`, [o.K.ds])).rows[0]).toEqual({ durum: 'Sonuçlandı', oneri: 'Devam' });
   });
 });

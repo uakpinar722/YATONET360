@@ -1,0 +1,1 @@
+SELECT (SELECT count(*) FROM ikiz_gorev_plani) = 46 AND (SELECT count(*) FROM ikiz_gorev_plani WHERE asil_rol_adi = 'Teknik ve Operasyon Direktörü') = 10 AND NOT EXISTS (SELECT 1 FROM ikiz_gorev_plani WHERE asil_rol_adi = 'Teknik Müdür' OR rol_adi = 'Teknik ve Operasyon Direktörü') AS tamam, 'ROL-1 düzeltmesi: Teknik ve Operasyon Direktörü' AS ad;

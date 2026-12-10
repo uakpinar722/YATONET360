@@ -27,8 +27,8 @@ describe('idari talep (YG-1619, YG-1683)', () => {
     const k = await kart('İdari Sipariş', t); expect((await o.karar(k, 'tid', 'Onaya Gönder')).statusCode).toBe(200); expect(await durum(t)).toBe('Sipariş Onayında');
     expect((await o.karar(k, 'gmy', 'Onayla')).statusCode).toBe(200); expect(await durum(t)).toBe('Sipariş Onaylandı');
   });
-  it('müdürün talebinde son makam Direktör; İç Denetçide İç Denetim Müdürü', async () => {
-    const m = await ac('opm'); expect((await o.karar(await kart('İdari Talep', m), 'tod', 'Onayla')).statusCode).toBe(200); expect(await durum(m)).toBe('İdari İşlerde');
+  it('müdürün talebinde son makam bağlı üst makam (Operasyon Müdürü için GMY, ROL-3); İç Denetçide İç Denetim Müdürü', async () => {
+    const m = await ac('opm'); expect((await o.karar(await kart('İdari Talep', m), 'gmy', 'Onayla')).statusCode).toBe(200); expect(await durum(m)).toBe('İdari İşlerde');
     const d = await ac('ide'); expect((await o.karar(await kart('İdari Talep', d), 'idm', 'Onayla')).statusCode).toBe(200); expect(await durum(d)).toBe('İdari İşlerde');
   });
 });

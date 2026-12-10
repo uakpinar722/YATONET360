@@ -21,7 +21,7 @@ describe('sigorta şirketi tam unvanı (YG-1557)', () => {
 
 describe('silsile bilgisi (YG-1555)', () => {
   it('rolün üstündeki dolu kademeler; boş kademe atlanır', async () => {
-    expect((await silsileUstleri(o.db, await rol('Dosya Sorumlusu'))).sort()).toEqual([o.K.oy, o.K.omy, o.K.opm, o.K.tod].sort());
+    expect((await silsileUstleri(o.db, await rol('Dosya Sorumlusu'))).sort()).toEqual([o.K.oy, o.K.omy, o.K.opm].sort()); // ROL-3: üst makam GMY (kadroda yok, boş kademe atlanır)
     expect((await silsileUstleri(o.db, await rol('Teknik Yönetici'))).sort()).toEqual([o.K.tm, o.K.tod].sort());
   });
   it('yeni dosyada Normal öncelikte yalnız Yöneticilere, Yüksekte iki silsilenin tamamına bilgi', async () => {

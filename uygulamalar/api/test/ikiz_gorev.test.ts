@@ -4,7 +4,7 @@ import { zinciriDuzelt } from '../src/makam.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // ROL-1, ROL-2 (CEO 10.12.2026): fiilen mevcut beş kişi; diğer 43 rol ikiz görev / geçici vekil olarak dağıtılır.
-const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tm: 'Teknik Müdür', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tod: 'Teknik ve Operasyon Direktörü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü' };
 let o: Ortam; let say = 0;
 const rid = async (ad: string) => (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik as string;
 const atama = async (k: string, rol: string) => (await o.sup.query(`SELECT a.atama_turu, a.atama_durumu FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = $2 ORDER BY a.olusturma_zamani DESC LIMIT 1`, [k, rol])).rows[0];
@@ -38,21 +38,25 @@ describe('ikiz görev planı (ROL-1)', () => {
     const ben = (await o.ist('GET', '/api/ben', await o.gir('gmy'))).json();
     expect(ben.roller[0]).toMatchObject({ rol_adi: 'Genel Müdür Yardımcısı', atama_turu: 'Asıl' });
     expect(ben.roller.find((x: { rol_adi: string }) => x.rol_adi === 'Dosya Sorumlusu').atama_turu).toBe('İkiz Görev');
-    const tk = (await o.ist('GET', '/api/ikiz-gorev', await o.gir('tm'))).json();
-    expect(tk.yonetici).toBe(false); expect(tk.atamalar.every((a: { benim: boolean }) => a.benim)).toBe(true); expect(tk.atamalar).toHaveLength(9);
+    const tk = (await o.ist('GET', '/api/ikiz-gorev', await o.gir('tod'))).json();
+    expect(tk.yonetici).toBe(true); expect(tk.atamalar.filter((a: { benim: boolean }) => a.benim)).toHaveLength(10);
     expect((await o.ist('GET', '/api/ikiz-gorev', await o.gir('cg'))).json().atamalar).toHaveLength(46);
   });
 
   it('onay makamları beş kişiyle doğru çözülür; hazırlayan kendi kaydını onaylamaz', async () => {
     expect(await zinciriDuzelt(o.db, [await rid('Operasyon Müdürü')], o.K.gmy)).toEqual([await rid('Operasyon Müdürü')]); // ikinci sahip CEO onaylar
-    expect(await zinciriDuzelt(o.db, [await rid('Firma Yönetimi Müdürü')], o.K.tm)).toEqual([await rid('Bilgi Teknolojileri ve Firma Yönetimi Direktörü')]);
+    expect(await zinciriDuzelt(o.db, [await rid('Firma Yönetimi Müdürü')], o.K.tod)).toEqual([await rid('Bilgi Teknolojileri ve Firma Yönetimi Direktörü')]);
     expect(await zinciriDuzelt(o.db, [await rid('Muhasebe ve Finans Müdürü')], o.K.gmy)).toEqual([await rid('CEO')]); // ticari: GMY hazırlar, CEO onaylar
-    expect(await zinciriDuzelt(o.db, [await rid('Teknik Müdür')], o.K.tm)).toEqual([await rid('Teknik Müdür')]); // ikinci sahip GMY onaylar
+    expect(await zinciriDuzelt(o.db, [await rid('Teknik Müdür')], o.K.tod)).toEqual([await rid('Teknik Müdür')]); // ikinci sahip GMY onaylar
+    // ROL-3: Operasyon Müdürlüğü GMY'ye bağlıdır.
+    expect(await (await import('../src/makam.js')).onayMakami(o.db, await rid('Operasyon Müdürü'))).toBe(await rid('Genel Müdür Yardımcısı'));
+    expect(await (await import('../src/makam.js')).onayMakami(o.db, await rid('Teknik Müdür'))).toBe(await rid('Teknik ve Operasyon Direktörü'));
     expect(await zinciriDuzelt(o.db, [await rid('Kalite Müdürü')], o.K.btd)).toEqual([await rid('Kalite Müdürü')]);
     const kr = (await o.ist('GET', '/api/kilit-rol', await o.gir('cg'))).json().roller as { rol_adi: string; sahip: string | null; vekil: string | null; kirmizi: boolean }[];
     expect(kr.find((x) => x.rol_adi === 'Operasyon Müdürü')).toMatchObject({ sahip: null, kirmizi: true });
     expect(kr.find((x) => x.rol_adi === 'Operasyon Müdürü')!.vekil).toContain('Genel Müdür Yardımcısı');
-    expect(kr.find((x) => x.rol_adi === 'Teknik Müdür')!.kirmizi).toBe(false);
+    expect(kr.find((x) => x.rol_adi === 'Teknik Müdür')!.kirmizi).toBe(true); // geçici vekille yürür
+    expect(kr.find((x) => x.rol_adi === 'Teknik ve Operasyon Direktörü')!.kirmizi).toBe(false);
   });
 });
 
@@ -76,9 +80,9 @@ describe('asıl personel gelince devir (ROL-2)', () => {
   });
 
   it('açık işi olan rolde devir görevi açılır; kalem kalmayınca görev ve devir kapanır', async () => {
-    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, olusturan_ref, atanan_sicil_ref) VALUES ($1,'Başvuru Firma','Çözüm Ortağı','Başvuru',$2,$2) RETURNING kimlik`, [`S-IKZ${Date.now()}`, o.K.tm])).rows[0].kimlik;
+    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, olusturan_ref, atanan_sicil_ref) VALUES ($1,'Başvuru Firma','Çözüm Ortağı','Başvuru',$2,$2) RETURNING kimlik`, [`S-IKZ${Date.now()}`, o.K.tod])).rows[0].kimlik;
     const sc = await yeniKisi('Sicil Sorumlusu');
-    expect(await atama(o.K.tm!, 'Sicil Sorumlusu')).toMatchObject({ atama_durumu: 'Kapalı' });
+    expect(await atama(o.K.tod!, 'Sicil Sorumlusu')).toMatchObject({ atama_durumu: 'Kapalı' });
     await rolDevriIsle(o.db);
     const v = (await o.sup.query(`SELECT v.kimlik, v.durum, v.kalemler FROM rol_devri v JOIN rol r ON r.kimlik = v.rol_ref WHERE r.rol_adi = 'Sicil Sorumlusu'`)).rows[0];
     expect(v.durum).toBe('Devir Görevinde'); expect(v.kalemler).toEqual([expect.objectContaining({ tur: 'Firma Başvurusu', kimlik: f })]);
@@ -106,13 +110,13 @@ describe('asıl personel gelince devir (ROL-2)', () => {
     expect(await zinciriDuzelt(o.db, [await rid('Operasyon Müdürü')], o.K.gmy)).toEqual([await rid('Operasyon Müdürü')]);
   });
 
-  it('GMY\'deki ikinci Teknik Müdür, Teknik Müdürün ikiz dosya rollerinin hepsi asıl sahibine geçince kapanır', async () => {
+  it('GMY\'deki ikinci Teknik Müdür, Teknik ve Operasyon Direktörünün ikiz dosya rollerinin hepsi asıl sahibine geçince kapanır', async () => {
     await yeniKisi('Teknik Uzman'); await yeniKisi('Teknik Yönetici');
     expect(await atama(o.K.gmy!, 'Teknik Müdür')).toMatchObject({ atama_durumu: 'Aktif' });
     await yeniKisi('Saha Sorumlusu');
     expect(await atama(o.K.gmy!, 'Teknik Müdür')).toMatchObject({ atama_durumu: 'Kapalı' });
-    expect(await atama(o.K.tm!, 'Teknik Müdür')).toEqual({ atama_turu: 'Asıl', atama_durumu: 'Aktif' });
-    // Teknik Müdür artık kendi kaydında üst makama (Teknik ve Operasyon Direktörü, GMY'de) çıkar.
-    expect(await zinciriDuzelt(o.db, [await rid('Teknik Müdür')], o.K.tm)).toEqual([await rid('Teknik ve Operasyon Direktörü')]);
+    expect(await atama(o.K.tod!, 'Teknik Müdür')).toEqual({ atama_turu: 'Geçici Vekil', atama_durumu: 'Aktif' });
+    // Teknik Müdür makamının tek sahibi Direktör; kendi kaydı Direktörlüğü (yine kendisi) atlayıp GMY'ye çıkar.
+    expect(await zinciriDuzelt(o.db, [await rid('Teknik Müdür')], o.K.tod)).toEqual([await rid('Genel Müdür Yardımcısı')]);
   });
 });

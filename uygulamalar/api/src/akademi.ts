@@ -20,12 +20,12 @@ export async function denemeZinciri(db: Db, rolKimlik: string): Promise<string[]
   if (r.rol_adi === 'İç Denetim Müdürü') return [await rolId(db, 'CEO')];
   const GMY = await rolId(db, 'Genel Müdür Yardımcısı'); const m = await onayMakami(db, rolKimlik);
   if (r.kademe === 'Direktör') return [GMY, await rolId(db, 'CEO')];
-  if (r.kademe === 'Müdür') return [m, GMY];
+  if (r.kademe === 'Müdür') return m === GMY ? [GMY] : [m, GMY]; // ROL-3: GMY'ye doğrudan bağlı müdürde son karar GMY'dir
   const z: string[] = [];
   if (r.kademe !== 'Müdür Yardımcısı') { const my = (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür Yardımcısı' LIMIT 1`, [r.birim])).rows[0]?.kimlik as string | undefined; if (my && my !== m && (await rolSahipleri(db, my)).length) z.push(my); }
   z.push(m);
   const mk = (await db.query(`SELECT kademe FROM rol WHERE kimlik = $1`, [m])).rows[0].kademe as string;
-  z.push(mk === 'Direktör' ? GMY : await onayMakami(db, m));
+  if (m !== GMY) z.push(mk === 'Direktör' ? GMY : await onayMakami(db, m)); // ROL-3: müdürü GMY'ye bağlı birimde son karar GMY'dir
   return z;
 }
 

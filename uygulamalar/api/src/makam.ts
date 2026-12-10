@@ -4,7 +4,7 @@ type Db = Pool | PoolClient;
 
 /** Cilt I ¶1030: Müdürlüğün bağlı olduğu Direktör. */
 const BAGLI_DIREKTOR: Record<string, string> = {
-  'Operasyon Müdürlüğü': 'Teknik ve Operasyon Direktörü', 'Teknik Müdürlük': 'Teknik ve Operasyon Direktörü', 'Tedarik Yönetimi Müdürlüğü': 'Teknik ve Operasyon Direktörü',
+  'Operasyon Müdürlüğü': 'Genel Müdür Yardımcısı', /* ROL-3 (CEO 10.12.2026): istisna; Operasyon Müdürlüğü GMY'ye bağlıdır */ 'Teknik Müdürlük': 'Teknik ve Operasyon Direktörü', 'Tedarik Yönetimi Müdürlüğü': 'Teknik ve Operasyon Direktörü',
   'Muhasebe ve Finans Müdürlüğü': 'Ticari İşler Direktörü', 'İnsan Kaynakları Müdürlüğü': 'Ticari İşler Direktörü', 'İdari İşler Müdürlüğü': 'Ticari İşler Direktörü',
   'Bilgi İşlem Müdürlüğü': 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Firma Yönetimi Müdürlüğü': 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü',
   'Kalite Müdürlüğü': 'Risk ve Kalite Direktörü', 'İç Denetim Müdürlüğü': 'Risk ve Kalite Direktörü',
