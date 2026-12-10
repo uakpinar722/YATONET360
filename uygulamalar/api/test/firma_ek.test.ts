@@ -363,3 +363,19 @@ describe('saha penceresi ve bağımlılık (YG-310)', () => {
     expect((await gorevlendirmeKontrolu(o.db, { firma: f, dosya: d.kimlik, baslangic: '2027-02-01', bitis: '2027-02-05', onceki: ie })).uyarilar.join(' ')).not.toContain('Planlanan gecikme');
   });
 });
+
+describe('ikiz görevde statü önerisi (ROL-1, CEO 10.12.2026)', () => {
+  it('Sicil Sorumlusu ile Firma Yönetimi Müdürü aynı kişideyse öneri Direktöre düşer; hazırlayan karar veremez', async () => {
+    const f = await firma();
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Sicil Sorumlusu' ON CONFLICT DO NOTHING`, [o.K.fym]);
+    const ikiz = await o.gir('fym');
+    expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, ikiz, { risk: 'Yakın İzleme', gerekce: 'Sicil değerlendirmesi' })).statusCode).toBe(200);
+    const k = (await o.sup.query(`SELECT r.rol_adi FROM is_karti c JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE c.tur = 'Firma Statü Önerisi' AND c.nesne_kimligi = $1 AND c.durum = 'Bekliyor'`, [f])).rows[0];
+    expect(k.rol_adi).toBe('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');
+    const r = await o.ist('POST', `/api/firma/${f}/statu`, ikiz, { risk: 'Yakın İzleme', gerekce: 'Karar' });
+    expect(r.statusCode).toBe(403); expect(r.json().hata).toContain('Görev ayrılığı');
+    expect((await o.ist('POST', `/api/firma/${f}/statu`, await o.gir('btd'), { risk: 'Yakın İzleme', gerekce: 'Karar' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT risk_derecesi FROM kurulus WHERE kimlik = $1`, [f])).rows[0].risk_derecesi).toBe('Yakın İzleme');
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Sicil Sorumlusu')`, [o.K.fym]);
+  });
+});

@@ -26,7 +26,7 @@ import { belgeBagiKaydet } from './belge.js';
 import { ilerlemeEngeli, kabulEngeli, planEngeli } from './kalite.js';
 import { yatDegeriEngeli } from './yat_degeri.js';
 import { izinGerekli } from './yetki.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { gunAy, metinGetir, tutar } from './metin.js';
 import { raporSonZamani } from './rapor.js';
 import { dosyaAlanYaz, SIMDI, beklemedeIsaretiKayitGuncelle, esit, beklemedeIsaretiEkleFirma } from './dosya_arayuz.js';
@@ -303,6 +303,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (fk && ['Onaylı', 'Koşullu Onaylı'].includes(fk.kayit_asamasi) && ((g.ag && g.ag !== mevcut && !['Geçici Askıda', 'Askıda', 'Çıkarıldı'].includes(g.ag)) || (g.risk && g.risk !== fk.risk_derecesi))
       && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
       return y.code(409).send({ hata: 'Ağ statüsü ve risk derecesi değişikliği Sicil Sorumlusunun önerisiyle yapılır; önce önerinin hazırlanmasını rica ederiz.' });
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor' AND hazirlayan_ref = $2`, [id, o.kullanici])).rowCount) // ROL-1: görev ayrılığı
+      return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi hazırladığınız statü önerisini karara bağlayamazsınız; karar başka bir yetkilidedir.' });
     if (g.ag && g.ag !== mevcut) {
       const SIRA = ['Aktif', 'Kısıtlı', 'Geçici Askıda', 'Askıda', 'Çıkarıldı'];
       if (g.ag === 'Pasif') {
@@ -372,7 +374,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu firma için karar bekleyen statü önerisi vardır.' });
     const oneri = [g.asama && `Aşama: ${g.asama}`, g.ag && `Ağ statüsü: ${g.ag}`, g.risk && `Risk derecesi: ${g.risk}`].filter(Boolean).join(' · ');
     const yaptirim = g.ag === 'Askıda' || g.ag === 'Çıkarıldı';
-    await kartAc(b.db, { tur: 'Firma Statü Önerisi', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${f.ticari_unvan} · Statü Önerisi`, ozet: `${oneri} · Gerekçe: ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: await rolId(b.db, yaptirim ? 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' : 'Firma Yönetimi Müdürü'), hazirlayan: o.kullanici, nesneTuru: 'Kuruluş', nesneKimligi: id });
+    // ROL-1 (CEO 10.12.2026): öneriyi hazırlayan karar veremez; karar makamının tek sahibi hazırlayansa (ikiz görev) öneri bir üst makama (Direktör) düşer.
+    const [makam] = await zinciriDuzelt(b.db, [await rolId(b.db, yaptirim ? 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' : 'Firma Yönetimi Müdürü')], o.kullanici);
+    await kartAc(b.db, { tur: 'Firma Statü Önerisi', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${f.ticari_unvan} · Statü Önerisi`, ozet: `${oneri} · Gerekçe: ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: makam, hazirlayan: o.kullanici, nesneTuru: 'Kuruluş', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Statü Önerisi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { asama: g.asama, ag: g.ag, risk: g.risk }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
