@@ -177,6 +177,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     // Müşteri toplamda teklif tutarından fazla ödemez: avans ve fatura tahsilatlarının toplamı faturanın toplamına eşittir (avans mahsubu)
     expect(Number((await o.sup.query(`SELECT sum(tutar_eur) s FROM tahsilat WHERE dosya_ref = $1`, [d.kimlik])).rows[0].s)).toBeCloseTo(p.toplam, 2);
     expect((await o.sup.query(`SELECT tur FROM is_karti WHERE nesne_kimligi IN ($1, $2, $3) AND durum = 'Bekliyor' AND tur IN ('İş Emri', 'Fiyat Teklifi', 'Proforma', 'Dosya Kapanışı')`, [e.kimlik, t.kimlik, p.kimlik])).rows).toEqual([]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM dosya_sure WHERE dosya_ref = $1 AND tur = 'Keşiften Teklife' AND tamamlanma IS NULL`, [d.kimlik])).rows[0].n).toBe(0); // DNT-16: teklif gönderilince keşif sayacı durur
     return { kimlik: d.kimlik, dosyaNo: d.dosyaNo };
 }
 

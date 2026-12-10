@@ -7,7 +7,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { altNumara } from './sure.js';
 import { UUID } from './yat.js';
-import { R2 } from './para.js';
+import { R2, trSayi } from './para.js';
 
 const TS = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const MUH = [TS, 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü'];
 const KDV = ['Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü'];
@@ -43,7 +43,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { garanti?: string; isEmri?: string; kalem?: string; tutar?: number | string; karsilayan?: string; mahsup?: string; belge?: string; aciklama?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await rolVar(o.kullanici, MUH))) return y.code(403).send({ hata: 'Garanti maliyet kaydını Muhasebe ve Finans birimi girer.' });
-    const tutar = Number(String(g.tutar ?? '').replace(',', '.'));
+    const tutar = trSayi(g.tutar);
     if (!KALEM.includes(g.kalem ?? '') || !(tutar > 0) || !KARSILAYAN.includes(g.karsilayan ?? '')) return y.code(400).send({ hata: 'Maliyet kalemini, pozitif tutarı ve karşılayan tarafı giriniz.' });
     if (g.karsilayan !== 'LGM' && !g.mahsup?.trim()) return y.code(400).send({ hata: 'LGM dışında karşılanan maliyette mahsup veya rücu referansı zorunludur.' });
     if (g.garanti && !(UUID.test(g.garanti) && (await b.db.query(`SELECT 1 FROM garanti_sikayet WHERE kimlik = $1 AND dosya_ref = $2`, [g.garanti, id])).rowCount)) return y.code(400).send({ hata: 'Garanti kaydı bu dosyaya ait değildir.' });
@@ -81,7 +81,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     if (!a || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, a.dosya_ref))) return yok(y);
     if (!(UGB_SIRA[a.durum] ?? []).includes(g.durum ?? '')) return y.code(409).send({ hata: `${a.durum} durumundaki başvuru ${(UGB_SIRA[a.durum] ?? []).join(', ') || 'başka bir duruma'} geçebilir.` });
     if (g.durum === 'Gönderildi' && (!TARIH.test(g.basvuruTarihi ?? '') || !['E-posta', 'Üretici Portalı', 'Yetkili Servis', 'Posta', 'Diğer'].includes(g.kanal ?? ''))) return y.code(400).send({ hata: 'Başvuru tarihini ve kanalını giriniz.' });
-    const karar = ['Kabul', 'Kısmen Kabul', 'Ret'].includes(g.durum!); const tutar = g.karsilanan === undefined || g.karsilanan === '' ? null : Number(String(g.karsilanan).replace(',', '.'));
+    const karar = ['Kabul', 'Kısmen Kabul', 'Ret'].includes(g.durum!); const tutar = g.karsilanan === undefined || g.karsilanan === '' ? null : trSayi(g.karsilanan);
     if (karar && !TARIH.test(g.kararTarihi ?? '')) return y.code(400).send({ hata: 'Üreticinin karar tarihini giriniz.' });
     if (g.durum !== 'Ret' && karar && !(tutar !== null && tutar >= 0)) return y.code(400).send({ hata: 'Üreticinin karşıladığı tutarı (EUR) giriniz.' });
     if ((g.durum === 'Kısmen Kabul' || g.durum === 'Ret') && !g.sonucNotu?.trim()) return y.code(400).send({ hata: 'Kısmi kabul ve retle ilgili sonuç notunu yazınız.' });
@@ -99,7 +99,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kdv-iade', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, KDV))) return y.code(403).send({ hata: 'KDV iade dosyasını Muhasebe ve Finans birimi açar.' });
     const g = (i.body ?? {}) as { donem?: string; neden?: string; faturalar?: string[]; tutar?: number | string; belgeler?: string[] };
-    const tutar = Number(String(g.tutar ?? '').replace(',', '.'));
+    const tutar = trSayi(g.tutar);
     if (!/^\d{4}-\d{2}$/.test(g.donem ?? '') || !(tutar > 0)) return y.code(400).send({ hata: 'Dönemi (yıl-ay) ve iade tutarını (TL) giriniz.' });
     const faturalar = (g.faturalar ?? []).filter((x) => UUID.test(x));
     if (!faturalar.length || Number((await b.db.query(`SELECT count(*) n FROM musteri_faturasi WHERE kimlik = ANY($1::uuid[])`, [faturalar])).rows[0].n) !== new Set(faturalar).size) return y.code(400).send({ hata: 'İadeye konu faturaları seçiniz.' });
@@ -113,7 +113,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, KDV))) return yok(y);
     const k = (await b.db.query(`SELECT durum FROM kdv_iade_dosyasi WHERE kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
     const yeni = KDV_SIRA[k.durum]; if (!yeni) return y.code(409).send({ hata: 'Dosya sonuçlanmıştır.' });
-    const sonuc = g.sonucTutari === undefined || g.sonucTutari === '' ? NaN : Number(String(g.sonucTutari).replace(',', '.'));
+    const sonuc = g.sonucTutari === undefined || g.sonucTutari === '' ? NaN : trSayi(g.sonucTutari);
     if (yeni === 'Mali Müşavirde' && !TARIH.test(g.gonderim ?? '')) return y.code(400).send({ hata: 'Mali müşavire gönderim tarihini giriniz.' });
     if (yeni === 'Başvuruldu' && !g.basvuruNo?.trim()) return y.code(400).send({ hata: 'Vergi dairesi başvuru numarasını giriniz.' });
     if (yeni === 'Sonuçlandı' && !(sonuc >= 0)) return y.code(400).send({ hata: 'Sonuç tutarını (TL) giriniz.' });

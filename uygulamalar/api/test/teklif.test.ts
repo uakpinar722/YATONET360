@@ -284,6 +284,7 @@ describe('indirim (YG-174)', () => {
     expect((await o.ist('POST', u, g, { oran: 5 })).statusCode).toBe(400);
     expect((await o.ist('POST', u, g, { oran: 5, gerekce: 'Sadakat' })).json()).toEqual({ indirim: 33.15, genelToplam: 755.82 });
     expect((await o.ist('POST', u, ceo, { oran: 10, gerekce: 'Sadakat' })).json().indirim).toBe(66.3);
+    await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'Gönderildi' WHERE kimlik = $1`, [t.kimlik]); expect((await o.ist('POST', u, ceo, { oran: 3, gerekce: 'Sonradan' })).statusCode).toBe(409); // DNT-18: gönderilmiş teklif
   });
   it('Ticari Sorumlu indirim talebi açar; %5 üzeri GMY görüşüyle CEO onayında uygulanır (T-YG174-TALEP)', async () => {
     const d = await hazir(); const t = await teklifAc(d); const u = `/api/teklif/${t.kimlik}/indirim-talebi`;
@@ -388,8 +389,12 @@ describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
   it('revizyon yeni sürüm açar, önceki Yerine Geçti, bekleyen onay düşer', async () => {
     const g = await gonder(); const c = await o.gir('ts');
     expect((await o.ist('POST', `/api/teklif/${g.t.kimlik}/revizyon`, c, { neden: 'Tutar değişti' })).statusCode).toBe(400);
+    await o.sup.query(`UPDATE fiyat_teklifi SET kesif_mahsubu_eur = 50 WHERE kimlik = $1`, [g.t.kimlik]); // DNT-20
     const r = await o.ist('POST', `/api/teklif/${g.t.kimlik}/revizyon`, c, { neden: 'Kapsam değişti' });
     expect(r.json().surum).toBe(2);
+    const yeni = (await o.sup.query(`SELECT kesif_mahsubu_eur::float k, ara_toplam_eur::float a, kdv_tutari_eur::float v, coalesce(tevkifat_eur, 0)::float t, genel_toplam_eur::float g FROM fiyat_teklifi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
+    expect(yeni.k).toBe(50); expect(yeni.g).toBeCloseTo(yeni.a - 50 + yeni.v - yeni.t, 2); // keşif mahsubu yeni sürümde de düşülür
+    expect((await o.ist('POST', `/api/teklif/${g.t.kimlik}/revizyon`, c, { neden: 'Kapsam değişti' })).statusCode).toBe(409); // yerine geçen sürüm yeniden revize edilmez
     expect((await o.sup.query(`SELECT statu FROM fiyat_teklifi WHERE kimlik = $1`, [g.t.kimlik])).rows[0].statu).toBe('Yerine Geçti');
     expect((await o.ist('GET', `/api/onay/${g.belirtec}`)).json().durum).toBe('İptal');
   });
