@@ -227,11 +227,15 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     });
   });
   // Üçlü eşleştirme: sipariş, teslim, fatura; fark varsa ödeme planlanmaz. Aynı fatura no + tutar + cari mükerrer.
+  const ESLESTIREN = ['Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Tedarik Yöneticisi'];
   s.post('/siparis/:id/eslestirme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; tutar?: number };
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT * FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0];
-    if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
+    if (!t) return yok(y);
+    // TED-1 (CEO 10.12.2026): üçlü eşleştirmeyi Muhasebe ve Finans rolleri ve Tedarik Yöneticisi kaydeder; bu roller dosya ekibinde olmasa da siparişi eşleştirir.
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ESLESTIREN])).rowCount)
+      return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Fatura eşleştirmesini Muhasebe ve Finans veya Tedarik Yöneticisi kaydeder.' }) : yok(y);
     if (!g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Fatura no, tarih ve tutar zorunludur.' });
     if ((await b.db.query(`SELECT 1 FROM uclu_eslestirme WHERE kurulus_ref = $1 AND fatura_no = $2 AND fatura_tutari = $3`, [t.kurulus_ref, g.no.trim(), g.tutar])).rowCount) return y.code(409).send({ hata: 'Bu fatura kayıtlıdır; mükerrer ödeme engellendi.' });
     const m = (await b.db.query(`SELECT sum(miktar) m, sum(teslim_alinan) t FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1`, [id])).rows[0];
