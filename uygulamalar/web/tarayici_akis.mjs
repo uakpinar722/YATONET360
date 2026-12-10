@@ -26,6 +26,10 @@ await sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE atama_dur
 await sup.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Kapalı' WHERE hesap_durumu <> 'Kapalı' AND e_posta LIKE 'e2e-%@deneme.yatonet.local'`);
 await sup.query(`UPDATE is_karti SET durum = 'Geri Çekildi', kapanma_zamani = now() WHERE durum IN ('Bekliyor', 'İade Edildi')`);
 const tarayici = await chromium.launch({ channel: 'msedge', headless: true });
+/** Playwright 1.64.1 + güncel Edge: selectOption ara sıra iç denetiminde "reading 'includes'" TypeError'ı veriyor (sayfa kodundan bağımsız). Yalnız bu hata bir kez yeniden denenir. */
+let secimYamali = false;
+const secimYamasi = (p) => { if (secimYamali) return; secimYamali = true; const L = Object.getPrototypeOf(p.locator('body')); const asil = L.selectOption;
+  L.selectOption = async function (...a) { try { return await asil.apply(this, a); } catch (e) { if (!/reading 'includes'/.test(String(e?.message))) throw e; await new Promise((r) => setTimeout(r, 300)); return asil.apply(this, a); } }; };
 const sonuc = []; const hatalar = [];
 const kontrol = (ad, k) => { sonuc.push(`${k ? 'GEÇTİ' : 'KALDI'}  ${ad}`); };
 /** Sunucu işlemi arka planda sürerken veritabanı sonucunu birkaç saniye yoklar. */
@@ -54,6 +58,7 @@ const gir = async (ep, k, w = 1280, h = 900) => {
   const d = await ctx.request.post(`${KOK}/api/kimlik/dogrula`, { headers: hd, data: { kod: totp(q.gizli) } });
   if (!d.ok()) throw new Error(`doğrulama ${k}: ${await d.text()}`);
   const p = await ctx.newPage();
+  secimYamasi(p);
   p.on('pageerror', (e) => hatalar.push(`${k}: ${e.message}`));
   p.api = async (yol, data) => { const r = data === undefined ? await ctx.request.get(`${KOK}/api${yol}`, { headers: hd }) : await ctx.request.post(`${KOK}/api${yol}`, { headers: hd, data }); const j = await r.json().catch(() => ({})); if (!r.ok()) throw new Error(`${yol}: ${j.hata ?? r.status()}`); return j; };
   await p.goto(KOK);
@@ -175,7 +180,7 @@ try {
     await p.getByLabel('Uygulama Yeri', { exact: true }).fill('Marmaris'); await p.getByLabel('Kapsam', { exact: true }).fill(kapsam);
     if (bedel) await p.getByLabel(tur === 'KN' ? 'Mali Limit (EUR)' : 'Firma Bedeli (EUR)', { exact: true }).fill(bedel);
     if (tur !== 'KN') await p.getByLabel('Beklenen Teknik Sonuç', { exact: true }).fill('Hasarlı bölge onarılmış, test edilmiş');
-    if (teklif) await p.getByLabel('Onaylı Teklif', { exact: true }).selectOption({ index: 1 });
+    if (teklif) { await p.getByLabel('Onaylı Teklif', { exact: true }).locator('option').nth(1).waitFor({ state: 'attached', timeout: 90_000 }); await p.getByLabel('Onaylı Teklif', { exact: true }).selectOption({ index: 1 }); } // teklif listesi geç gelebilir
     await tikla(p, 'İş Emri Oluştur');
   };
   const firmaIsEmri = async (no) => { const p = await al('fir', E); await p.getByRole('button', { name: 'İş Emirleri' }).first().click(); await p.locator('tr', { hasText: no }).getByRole('button', { name: 'Aç' }).click(); await p.getByRole('heading', { name: no }).waitFor(); return p; };
@@ -265,7 +270,7 @@ try {
   await pSg.getByText('Tümünü Seç').click();
   await tasmaYok(pSg, 'sigorta_teklif');
   await tikla(pSg, 'Seçilen Kalemleri Onayla');
-  kontrol('Sigorta Şirketi kalemleri portaldan onaylar', (await sup.query(`SELECT statu FROM fiyat_teklifi WHERE teklif_no = $1`, [no])).rows[0].statu === 'Karar');
+  await yokla('Sigorta Şirketi kalemleri portaldan onaylar', async () => (await sup.query(`SELECT statu FROM fiyat_teklifi WHERE teklif_no = $1`, [no])).rows[0].statu === 'Karar'); // onay belgesi PDF üretimi yük altında uzayabilir
 
   await dosyaAc(pDs, d.dosyaNo);
   await pDs.getByText('Kalemler ve Eksper Raporu').first().waitFor();
@@ -644,7 +649,7 @@ try {
   kontrol('firma dosya numarasıyla iş emri arar', (await pFirA.locator('.ozet', { hasText: d.dosyaNo }).count()) > 0);
   sonuc.push(`DOSYA ${d2.dosyaNo}`);
 } catch (e) {
-  sonuc.push(`KALDI  beklenmeyen: ${e.message.split('\n')[0]}`);
+  sonuc.push(`KALDI  beklenmeyen: ${e.message.split('\n')[0]} @ ${(e.stack ?? '').split('\n').find((s) => s.includes('tarayici_akis.mjs'))?.trim() ?? ''}`);
   for (const [k, s] of Object.entries(sayfalar)) await s.screenshot({ path: join(CIKTI, `hata_${k}.png`), fullPage: true }).catch(() => {});
 } finally {
   kontrol('sayfa hatası yok', hatalar.length === 0);

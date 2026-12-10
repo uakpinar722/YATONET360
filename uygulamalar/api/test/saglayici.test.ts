@@ -271,11 +271,12 @@ describe('Duyuru şeridi, pazarlama iletisi ve kesinti kaydı (YG-1542, YG-559, 
     const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/kesinti-kayitlari`, ds)).json().kayitlar as { gercek_zaman: string; giris_zamani: string }[];
     expect(new Date(l[0]!.gercek_zaman).toISOString()).toBe(z); expect(new Date(l[0]!.giris_zamani).getTime()).toBeGreaterThan(new Date(z).getTime());
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kesinti-kayitlari`, await o.gir('btd'))).statusCode).toBe(404);
-    await o.sup.query(`INSERT INTO nobet_cizelgesi (katman, kullanici_ref, baslangic, bitis) VALUES ('BT', $1, now() - interval '1 hour', now() + interval '1 hour')`, [o.K.sy]).catch(() => null);
+    { const cz = (await o.sup.query(`INSERT INTO nobet_cizelgesi (donem, durum, hazirlayan_ref) VALUES (to_char(now(), 'YYYY-MM'), 'Yürürlükte', $1) RETURNING kimlik`, [o.K.sy])).rows[0].kimlik; // DNT-23: önceki ekleme yanlış tabloya yapılıyordu
+      await o.sup.query(`INSERT INTO nobet_vardiyasi (cizelge_ref, katman, kullanici_ref, baslangic, bitis) VALUES ($1,'BT',$2,now() - interval '1 hour',now() + interval '1 hour')`, [cz, o.K.sy]); }
     const { nobetci } = await import('../src/acil.js'); const bt = await nobetci(o.db, 'BT');
-    await o.sup.query(`INSERT INTO olay_kaydi (olay_turu, ozet, durum) VALUES ('BT Kesintisi veya Veri İhlali', 'Uygulama erişilemiyor', 'Açık')`).catch(() => null);
+    await o.sup.query(`INSERT INTO olay_kaydi (olay_turu, ozet, durum, acan_ref) VALUES ('BT Kesintisi veya Veri İhlali', 'Uygulama erişilemiyor', 'Açık', $1)`, [o.K.sy]);
     const { olayIsle } = await import('../src/guvenlik.js'); await olayIsle(o.db);
-    if (bt) expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE 'bt-nobetci:%'`, [bt])).rowCount).toBe(1);
+    expect(bt).toBe(o.K.sy); expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE 'bt-nobetci:%'`, [bt])).rowCount).toBe(1);
   });
 });
 

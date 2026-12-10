@@ -580,7 +580,7 @@ describe('talimat ve karar kaydı (YG-569, YG-570)', () => {
 describe('taraf ilişkisi tarihleri (YG-092, YG-515)', () => {
   it('ilişki gerekçeyle sonlanır, kimlik silinmez, listeden düşer', async () => {
     const d = await dosyaAc(); await sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, K.ds]);
-    await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$2) ON CONFLICT DO NOTHING`, [d.kimlik, K.ds]).catch(() => undefined);
+    await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$2) ON CONFLICT DO NOTHING`, [d.kimlik, K.ds]);
     const t = (await sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, olusturan_ref) VALUES ($1,'Yetkili Temsilci','Eski Temsilci',$2) RETURNING kimlik`, [d.kimlik, K.ds])).rows[0].kimlik;
     const c = await gir('ds');
     expect((await ist('POST', `/api/dosya-tarafi/${t}/bitir`, c, {})).statusCode).toBe(400);

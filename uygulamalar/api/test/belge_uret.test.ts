@@ -176,8 +176,7 @@ describe('iki dilli belge (YG-625)', () => {
 describe('garanti belgesi (YG-624)', () => {
   it('onaylı şablon metinleriyle üretilir; Ek-1 bakım önerilerini dosyadaki Teknik Uzman teslimden önce girer', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
-    const ts = (await o.sup.query(`INSERT INTO teslim_kaydi (dosya_ref, durum, teslim_eden_ref) VALUES ($1,'Onay Bekliyor',$2) RETURNING kimlik`, [d.kimlik, o.K.ds]).catch(() => ({ rows: [] }))).rows[0]?.kimlik;
-    if (!ts) return;
+    const ts = (await o.sup.query(`INSERT INTO teslim_kaydi (dosya_ref, durum, teslim_eden_ref) VALUES ($1,'Onay Bekliyor',$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik; // DNT-23
     const tu = await o.gir('tu');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/bakim-onerileri`, await o.gir('ds'), { oneriler: [{ oneri: 'X', zaman: 'Y' }] })).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/bakim-onerileri`, tu, { oneriler: [{ oneri: 'Şaft salmastrasında damlama kontrolü' }] })).statusCode).toBe(400);
@@ -363,7 +362,7 @@ describe('Hasar Konum Şeması (YG-704, YG-132)', () => {
     expect(await hasarKonumSemasi(o.db, d.kimlik, 'tr')).toEqual([]);
     const B = (surum: number, n: number[][], incelenmedi = false) => o.sup.query(`INSERT INTO hasar_bolgesi (dosya_ref, bolge_kodu, gorunus, cizim_isaret, referans_hat, boyuna_konum_m, alan_miktar, birim, surum, incelenmedi, olusturan_ref) VALUES ($1,'S1','{Profil}',$2,'Su hattı','8',1.5,'m²',$3,$4,$5)`, [d.kimlik, JSON.stringify({ n }), surum, incelenmedi, o.K.ds]);
     await B(1, [[10, 10], [20, 10], [20, 20]]); await B(2, [[30, 40], [40, 40], [40, 50]]);
-    await o.sup.query(`INSERT INTO bulgu (dosya_ref, bulgu_no, konum_referansi, bolge_kodu, aciklama, bulgu_etiketi, hasar_onem_derecesi, olusturan_ref) SELECT $1, $2 || '-B01', 'Baştan 8 m', 'S1', 'Çatlak', 'Hasar', 'Orta', $3 FROM dosya WHERE kimlik = $1`, [d.kimlik, d.dosyaNo, o.K.ds]).catch(() => undefined);
+    await o.sup.query(`INSERT INTO bulgu (dosya_ref, bulgu_no, konum_referansi, bolge_kodu, aciklama, bulgu_etiketi, bilgi_turu, hasar_onem_derecesi, yonlendirme, yonlendirme_sorumlu_ref, yonlendirme_hedef_tarihi, olusturan_ref) SELECT $1, $2 || '-B01', 'Baştan 8 m', 'S1', 'Çatlak', 'Hasar', 'Beyan', 'Orta', 'Geçici önlem', $3, current_date + 3, $3 FROM dosya WHERE kimlik = $1`, [d.kimlik, d.dosyaNo, o.K.ds]); // DNT-23
     const s = await hasarKonumSemasi(o.db, d.kimlik, 'tr');
     expect(s.map((x) => x.baslik)).toEqual(['Hasar Konum Şeması', 'Hasar Bölgeleri']);
     const svg = Buffer.from((s[0] as { src: string }).src.split(',')[1]!, 'base64').toString();

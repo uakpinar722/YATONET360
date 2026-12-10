@@ -54,7 +54,7 @@ describe('YG-099: gümrük müşaviri talimatı (BLD-109)', () => {
     expect(on).toContain('Malta'); expect(on).toContain('Yabancı Yat Belgesi'); expect(on).toContain('30.06.2030'); expect(on).toContain(d.dosyaNo); expect(on).not.toMatch(/\[[^\]]+\]/);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri/onizleme`, ds, { dil: 'en' })).json().metin).toContain('customs brokerage');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri`, ds, { ad: 'Müşavir Deneme' })).statusCode).toBe(400);
-    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, durum, nesne_turu, nesne_kimligi) VALUES ('Gümrük Müşaviri Görevlendirme', 'gorev', 'Deneme', 'Bekliyor', 'Dosya', $1)`, [d.kimlik]).catch(() => undefined);
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, durum, nesne_turu, nesne_kimligi, sahip_kullanici_ref) VALUES ('Gümrük Müşaviri Görevlendirme', 'gorev', 'Deneme', 'Bekliyor', 'Dosya', $1, $2)`, [d.kimlik, o.K.ds]); // DNT-23: sahipsiz kart eklenemiyordu, kapanış kontrolü boşa geçiyordu
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri`, ds, { ad: 'Müşavir Deneme', eposta: 'musavir@ornek.com' }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld109:${r.json().kimlik}%`])).rows[0].n).toBeGreaterThan(0);
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/gumruk-musaviri`, ds)).json()[0]).toMatchObject({ musavir_adi: 'Müşavir Deneme', eposta: 'musavir@ornek.com' });

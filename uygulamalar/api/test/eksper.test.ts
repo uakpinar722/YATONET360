@@ -75,6 +75,7 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     await o.sup.query(`INSERT INTO sigorta_gorevlendirme (talep_ref, sigortaci_adi, hasar_no, yetki_siniri_eur, kaydeden_ref) SELECT talep_ref, 'Deneme Sigorta', 'H-1', 1, $2 FROM dosya WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     const t = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref, sigorta_karar_son) VALUES ($1,$2,'Sigorta Şirketi',20,'Gönderildi',150,180,150,$3,now() + interval '5 days') RETURNING kimlik`, [`${d.dosyaNo}-FT01`, d.kimlik, o.K.ds])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur) VALUES ($1,1,'Boya','Onarım','İşçilik',1,'saat',115.38,150,150)`, [t]);
+    expect((await o.ist('POST', `/api/sigorta/teklif/${t}/karar`, e, { siralar: [1, 99] })).statusCode).toBe(400); // DNT-21: teklifte olmayan kalem
     const k = await o.ist('POST', `/api/sigorta/teklif/${t}/karar`, e, { siralar: [1] }); expect(k.statusCode, k.body).toBe(200); expect(k.json().karar).toBe('Tam Onay');
   });
 });

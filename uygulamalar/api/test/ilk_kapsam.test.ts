@@ -39,7 +39,7 @@ describe('iletişim bilgisi geçmişi (YG-518)', () => {
 describe('randevu bildirimi ve takvim daveti (YG-552)', () => {
   it('deniz denemesi BLD-22 ile yat sahibine gider; .ics dosyaya kaydedilir ve e-postaya eklenir', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const ds = await o.gir('ds'); const u = `/api/dosya/${d.kimlik}/randevu`;
-    await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, eposta, olusturan_ref) VALUES ($1,'Yat Sahibi','Sahip','+905551112233','sahip@randevu.local',$2)`, [d.kimlik, o.K.ds]).catch(() => undefined);
+    await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, eposta, olusturan_ref) VALUES ($1,'Yat Sahibi','Sahip','+905551112233','sahip@randevu.local',$2)`, [d.kimlik, o.K.ds]);
     const z = new Date(Date.now() + 3 * 86_400_000).toISOString();
     expect((await o.ist('POST', u, ds, { tur: 'Keşif', zaman: z, yer: 'Marina' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, ds, { tur: 'Tanıklık', zaman: z, yer: 'Marina' })).statusCode).toBe(400);

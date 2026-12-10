@@ -245,3 +245,8 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     });
   }
 }
+
+/** DNT-22, YG-1227: ERS-2 süresi (2 yıl) dolan erişim incelemesinin kişi bazlı satırları silinir; dönem ve sonuç başlığı kalır. */
+export async function erisimIncelemesiniImhaEt(c: Db, id: string): Promise<void> {
+  await c.query(`DELETE FROM erisim_inceleme_kalemi WHERE inceleme_ref = $1::uuid`, [id]);
+}

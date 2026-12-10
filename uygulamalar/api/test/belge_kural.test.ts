@@ -50,8 +50,8 @@ describe('belge bağları (YG-606)', () => {
     const yk = async (k: string, bag: string, id: string) => o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=B${Math.random()}&tur=Dosya%20Belgesi&bagTuru=${encodeURIComponent(bag)}&bagKimligi=${id}&kaynak=Sistem&dosya=a.pdf`, headers: { 'x-yatonet': '1', 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: await o.gir(k) }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) });
     expect((await yk('ds', 'Yat', yat)).statusCode).toBe(200);
     expect((await yk('bim', 'Yat', yat)).statusCode).toBe(403);
-    const od = (await o.sup.query(`INSERT INTO odeme_talebi (dosya_ref, tur, tutar_eur, muhatap, hazirlayan_ref) VALUES ($1,'Avans',100,'Yat Sahibi',$2) RETURNING kimlik`, [d.kimlik, o.K.ds]).catch(() => ({ rows: [] }))).rows[0]?.kimlik;
-    if (od) expect((await yk('ds', 'Ödeme', od)).statusCode).toBe(200);
+    const od = (await o.sup.query(`INSERT INTO odeme_talebi (dosya_ref, tur, tutar_eur, muhatap, hazirlayan_ref, son_tarih) VALUES ($1,'Avans',100,'Yat Sahibi',$2,current_date + 7) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik; // DNT-23
+    expect((await yk('ds', 'Ödeme', od)).statusCode).toBe(200);
   });
 });
 

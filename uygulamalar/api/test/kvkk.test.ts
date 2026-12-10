@@ -152,13 +152,23 @@ describe('saklama grubu (YG-1222)', () => {
 });
 
 describe('saklama süresi tanımsız gruplar (YG-1227)', () => {
-  it('eski destek talebi ve toplantı imha listesine girer', async () => {
-    const { imhaListesiUret } = await import('../src/kvkk.js');
+  it('eski destek talebi ve toplantı imha listesine girer, imhada metinleri gerçekten silinir ve bir daha listeye girmez (DNT-22)', async () => {
+    const { imhaListesiUret, kalemUygula } = await import('../src/kvkk.js');
     const ilk = Object.values(o.K)[0];
-    const dt = (await o.sup.query(`INSERT INTO destek_talebi (talep_no, konu, aciklama, kategori, oncelik, durum, acan_ref, olusturma_zamani, kapanis_zamani) VALUES ($1,'Eski','A','Diğer','Düşük','Kapalı',$2,now() - interval '7 years',now() - interval '6 years') RETURNING kimlik`, [`DT-ESKI-${Date.now()}`, ilk]).catch(() => ({ rows: [] }))).rows[0]?.kimlik;
+    // Önceki sürüm var olmayan sütunlarla ekleyip hatayı yuttuğundan hiçbir şey sınamıyordu.
+    const dt = (await o.sup.query(`INSERT INTO destek_talebi (talep_no, tur, belirti, seviye, durum, acan_ref, yanit_son, olusturma_zamani, kapanis_zamani) VALUES ($1,'Hata','Ahmet Bey ekranı açamıyor','D3','Kapalı',$2,now() - interval '7 years',now() - interval '7 years',now() - interval '6 years') RETURNING kimlik`, [`DT-ESKI-${Date.now()}`, ilk])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO destek_mesaji (talep_ref, yazan_ref, metin) VALUES ($1,$2,'Telefonum 0555 000 00 00')`, [dt, ilk]);
+    const tp = (await o.sup.query(`INSERT INTO toplanti (tpl_kod, konu, baslangic, sure_dk, oncelik, duzenleyen_ref, baskan_ref, durum, tutanak, kapanis_zamani) VALUES ('TPL-01','Personel X performansı',now() - interval '7 years',30,'Normal',$1,$1,'Tamamlandı','Kişisel değerlendirme',now() - interval '6 years') RETURNING kimlik`, [ilk])).rows[0].kimlik;
     const l = await imhaListesiUret(o.db, new Date(Date.UTC(2031, 0, 15)));
     expect(l).toBeTruthy();
-    if (dt) expect((await o.sup.query(`SELECT grup_kod FROM imha_kalemi WHERE liste_ref = $1 AND nesne_kimligi = $2`, [l, dt])).rows[0]?.grup_kod).toBe('DST-5');
+    const kalem = async (id: string) => (await o.sup.query(`SELECT kimlik, grup_kod, nesne_turu, nesne_kimligi FROM imha_kalemi WHERE liste_ref = $1 AND nesne_kimligi = $2`, [l, id])).rows[0];
+    expect((await kalem(dt))?.grup_kod).toBe('DST-5'); expect((await kalem(tp))?.grup_kod).toBe('DST-5');
+    for (const id of [dt, tp]) { const k = await kalem(id); await kalemUygula(o.db, k); await o.sup.query(`UPDATE imha_kalemi SET durum = 'İmha Edildi', imha_zamani = now() WHERE kimlik = $1`, [k.kimlik]); }
+    expect((await o.sup.query(`SELECT belirti FROM destek_talebi WHERE kimlik = $1`, [dt])).rows[0].belirti).toBe('İmha Edildi');
+    expect((await o.sup.query(`SELECT metin FROM destek_mesaji WHERE talep_ref = $1`, [dt])).rows[0].metin).toBe('İmha Edildi');
+    expect((await o.sup.query(`SELECT konu, tutanak FROM toplanti WHERE kimlik = $1`, [tp])).rows[0]).toEqual({ konu: 'İmha Edildi', tutanak: null });
+    const l2 = await imhaListesiUret(o.db, new Date(Date.UTC(2031, 6, 15)));
+    expect((await o.sup.query(`SELECT count(*)::int n FROM imha_kalemi WHERE liste_ref = $1 AND nesne_kimligi IN ($2, $3)`, [l2, dt, tp])).rows[0].n).toBe(0);
   });
   it('acil konum kaydı 1 yıldan eskiyse silinir (YG-1658)', async () => {
     const tal = (await o.sup.query(`SELECT kimlik FROM talep LIMIT 1`)).rows[0]?.kimlik ?? (await o.dosyaAc()).talep?.kimlik;

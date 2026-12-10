@@ -24,16 +24,17 @@ const GIZLI_DURUM = ['Muvafakat Bekleniyor', 'Yasal Bekleme Süresinde', 'Ödeme
 async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira: number[], kanal: string, yetkili: string, kaydeden: string, simdi: Date, sureDolumu = false) {
   const kalemler = (await c.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows;
   for (const k of kalemler) await fiyatTeklifiKalemiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { onay_durumu: onaylananSira.includes(k.sira_no) ? 'Onaylandı' : 'Onaylanmadı' });
-  const tutar = R2(kalemler.filter((k) => onaylananSira.includes(k.sira_no)).reduce((a, k) => a + Number(k.tutar_eur), 0));
-  const tam = onaylananSira.length === kalemler.length; const karar = sureDolumu ? 'Süre Dolumu Kabulü' : tam ? 'Tam Onay' : onaylananSira.length ? 'Kısmi Onay' : 'Ret';
+  const onayli = kalemler.filter((k) => onaylananSira.includes(k.sira_no)); // DNT-21: karar gerçekten onaylanan kalemlerden; teklifte olmayan numara sayılmaz
+  const tutar = R2(onayli.reduce((a, k) => a + Number(k.tutar_eur), 0));
+  const tam = onayli.length === kalemler.length; const karar = sureDolumu ? 'Süre Dolumu Kabulü' : tam ? 'Tam Onay' : onayli.length ? 'Kısmi Onay' : 'Ret';
   await sigortaOnayiKayitEkle(c, { dosya_ref: t.dosya_ref, teklif_ref: t.kimlik, karar: karar, onaylanan_tutar_eur: tutar, onay_kanali: kanal, onay_tarihi: simdi, onaylayan_yetkili: yetkili, kaydi_yapan_ref: kaydeden }, []);
   await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Karar', karar: karar, karar_zamani: simdi, guncelleme_zamani: SIMDI });
   if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
   // YG-455: portal kısmi onayında onaylanmayan kalemler için yat sahibine ayrı teklif görevi kendiliğinden açılır (yazılı onay girişindeki gibi).
   if (karar === 'Kısmi Onay' && t.hazirlayan_ref) { const { kartAc } = await import('./is_motoru.js'); const dn = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_no;
-    await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${dn} · Sigortaca Onaylanmayan Kalemler İçin Teklif`, ozet: `${kalemler.length - onaylananSira.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
+    await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${dn} · Sigortaca Onaylanmayan Kalemler İçin Teklif`, ozet: `${kalemler.length - onayli.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
   if (karar !== 'Ret' && t.d_statu === 'Aktif' && t.asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Sigorta kararı: ${karar}`, kaydeden, 'Operasyon Yöneticisi');
-  return { karar, tutar, onaylanmayan: kalemler.length - onaylananSira.length };
+  return { karar, tutar, onaylanmayan: kalemler.length - onayli.length };
 }
 
 /**
@@ -82,7 +83,7 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
   const sirketim = async (k: string) => (await b.db.query(`SELECT sigortaci_adi FROM sigorta_kullanici WHERE kullanici_ref = $1`, [k])).rows[0]?.sigortaci_adi as string | undefined;
-  const dosyaKosul = `(lower(s.sigortaci_adi) = lower($1) OR EXISTS (SELECT 1 FROM dosya_tarafi e WHERE e.dosya_ref = d.kimlik AND e.taraf_rolu = 'Eksper' AND e.kullanici_ref = $2 AND e.aktif))`;
+  const dosyaKosul = `(($1 <> '' AND lower(s.sigortaci_adi) = lower($1)) OR EXISTS (SELECT 1 FROM dosya_tarafi e WHERE e.dosya_ref = d.kimlik AND e.taraf_rolu = 'Eksper' AND e.kullanici_ref = $2 AND e.aktif))`;
   const durum = async (d: Record<string, any>) => {
     const bek = (await b.db.query(`SELECT neden FROM beklemede_isareti WHERE dosya_ref = $1 AND kaldirilma_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.neden as string);
     const m = musteriDurumu(d as never, await (await import('./portal.js')).musteriGostergeleri(b.db, d.kimlik, bek)); // YG-1564
@@ -181,6 +182,8 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
       if (!t) return dur(404, 'Teklif bulunamadı.');
       if (t.statu !== 'Gönderildi') return dur(409, 'Bu teklif karara açık değildir.');
       if (g.surum !== undefined && g.surum !== t.surum_no) return dur(409, 'Teklifin yeni sürümü vardır; güncel sürümü onaylayınız.');
+      { const siralar = (await c.query(`SELECT sira_no FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t.kimlik])).rows.map((r) => r.sira_no as number); // DNT-21
+        if (g.siralar.some((n) => !siralar.includes(n)) || new Set(g.siralar).size !== g.siralar.length) return dur(400, 'Seçilen kalem teklifte bulunamadı; sayfayı yenileyiniz.'); }
       if (sir) { // YG-446: görevlendirmede yazılı yetki sınırı aşılıyorsa karar şirketin yazılı onayıyla girilir. YG-1570: eksperin onayında yazılı yetki veya sınır aranmaz.
         const ys = (await c.query(`SELECT g.yetki_siniri_eur FROM sigorta_gorevlendirme g JOIN dosya d ON d.talep_ref = g.talep_ref WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0]?.yetki_siniri_eur;
         const top = (await c.query(`SELECT coalesce(sum(tutar_eur), 0)::float n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND sira_no = ANY($2)`, [t.kimlik, g.siralar])).rows[0].n;

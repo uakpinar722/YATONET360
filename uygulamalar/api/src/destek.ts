@@ -235,3 +235,10 @@ export function destekYollari(s: FastifyInstance, b: Baglam) {
     return { durum: 'Kapalı' };
   });
 }
+
+/** DNT-22, YG-1227: DST-5 süresi dolan destek talebinde kişisel veri içerebilen metinler imha edilir; numara ve durum kayıt olarak kalır. Ekran görüntüsü belgesi döner (KVKK modülü belgeyi imha eder). */
+export async function destekTalebiniImhaEt(c: Pool | PoolClient, id: string, imhaMetni: string): Promise<string[]> {
+  const t = (await c.query(`UPDATE destek_talebi SET belirti = $2, etki = NULL, beklenen = NULL, ekran = NULL, yapilan_islem = NULL, degisen_kayit = NULL, kullaniciya_sonuc = NULL, kullanici_dogrulama = NULL, kapanis_notu = NULL WHERE kimlik = $1::uuid RETURNING ekran_goruntusu_ref`, [id, imhaMetni])).rows[0];
+  await c.query(`SELECT destek_mesaji_imha($1::uuid, $2)`, [id, imhaMetni]); // mesaj uygulama rolüne değiştirilemez; yalnız imha işleviyle
+  return t?.ekran_goruntusu_ref ? [t.ekran_goruntusu_ref as string] : [];
+}

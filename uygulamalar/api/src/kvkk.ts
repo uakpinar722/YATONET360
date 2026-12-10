@@ -107,10 +107,10 @@ export async function imhaListesiUret(db: Pool, simdi = new Date()): Promise<str
   for (const o of (await db.query(`SELECT o.kimlik FROM olay_kaydi o WHERE o.olusturma_zamani < $1 AND o.ozet <> $2`, [sinir(60), IMHA_METNI])).rows) await ekle('DST-5', 'Olay', o.kimlik, 'Olay kaydı');
   for (const v of (await db.query(`SELECT kimlik, olay_no FROM veri_ihlali WHERE durum = 'Kapalı' AND kapanis_zamani < $1`, [sinir(120)])).rows) await ekle('IHL-10', 'Veri İhlali', v.kimlik, v.olay_no);
   // YG-1227: erişim incelemesi kayıttan 2 yıl; destek talebi, nöbet çizelgesi ve toplantı kapanıştan 5 yıl sonra listeye girer.
-  for (const x of (await db.query(`SELECT kimlik, donem FROM erisim_inceleme WHERE olusturma_zamani < $1`, [sinir(24)])).rows) await ekle('ERS-2', 'Erişim İncelemesi', x.kimlik, `Erişim incelemesi ${x.donem ?? ''}`.trim());
-  for (const x of (await db.query(`SELECT kimlik, talep_no FROM destek_talebi WHERE coalesce(kapanis_zamani, cozum_zamani) < $1`, [sinir(60)])).rows) await ekle('DST-5', 'Destek Talebi', x.kimlik, x.talep_no);
-  for (const x of (await db.query(`SELECT kimlik, donem FROM nobet_cizelgesi WHERE coalesce(yayim_zamani, olusturma_zamani) < $1`, [sinir(60)])).rows) await ekle('DST-5', 'Nöbet Çizelgesi', x.kimlik, `Nöbet çizelgesi ${x.donem ?? ''}`.trim());
-  for (const x of (await db.query(`SELECT kimlik, konu FROM toplanti WHERE kapanis_zamani < $1`, [sinir(60)])).rows) await ekle('DST-5', 'Toplantı', x.kimlik, String(x.konu ?? 'Toplantı').slice(0, 120));
+  for (const x of (await db.query(`SELECT kimlik, donem FROM erisim_inceleme x0 WHERE olusturma_zamani < $1 AND NOT EXISTS (SELECT 1 FROM imha_kalemi z WHERE z.nesne_turu = 'Erişim İncelemesi' AND z.nesne_kimligi = x0.kimlik::text AND z.durum = 'İmha Edildi')`, [sinir(24)])).rows) await ekle('ERS-2', 'Erişim İncelemesi', x.kimlik, `Erişim incelemesi ${x.donem ?? ''}`.trim());
+  for (const x of (await db.query(`SELECT kimlik, talep_no FROM destek_talebi x0 WHERE coalesce(kapanis_zamani, cozum_zamani) < $1 AND NOT EXISTS (SELECT 1 FROM imha_kalemi z WHERE z.nesne_turu = 'Destek Talebi' AND z.nesne_kimligi = x0.kimlik::text AND z.durum = 'İmha Edildi')`, [sinir(60)])).rows) await ekle('DST-5', 'Destek Talebi', x.kimlik, x.talep_no);
+  for (const x of (await db.query(`SELECT kimlik, donem FROM nobet_cizelgesi x0 WHERE coalesce(yayim_zamani, olusturma_zamani) < $1 AND NOT EXISTS (SELECT 1 FROM imha_kalemi z WHERE z.nesne_turu = 'Nöbet Çizelgesi' AND z.nesne_kimligi = x0.kimlik::text AND z.durum = 'İmha Edildi')`, [sinir(60)])).rows) await ekle('DST-5', 'Nöbet Çizelgesi', x.kimlik, `Nöbet çizelgesi ${x.donem ?? ''}`.trim());
+  for (const x of (await db.query(`SELECT kimlik, konu FROM toplanti x0 WHERE kapanis_zamani < $1 AND NOT EXISTS (SELECT 1 FROM imha_kalemi z WHERE z.nesne_turu = 'Toplantı' AND z.nesne_kimligi = x0.kimlik::text AND z.durum = 'İmha Edildi')`, [sinir(60)])).rows) await ekle('DST-5', 'Toplantı', x.kimlik, String(x.konu ?? 'Toplantı').slice(0, 120));
   // YG-1224: belge dışı mali ve ticari kayıtta serbest metin (kişisel veri içerebilir) kendi grubunun süresinde imha edilir; tutar ve numara mali kayıt olarak kalır.
   for (const x of (await db.query(`SELECT kimlik, coalesce(fatura_no, proforma_no) no FROM musteri_faturasi WHERE aciklama IS NOT NULL AND aciklama <> $2 AND coalesce(fatura_tarihi, olusturma_zamani::date) < make_date($1::int - 10, 1, 1)`, [simdi.getUTCFullYear(), IMHA_METNI])).rows) await ekle('MAL-10', 'Fatura', x.kimlik, `Fatura açıklaması ${x.no ?? ''}`.trim());
   for (const x of (await db.query(`SELECT kimlik, teklif_no FROM fiyat_teklifi WHERE fatura_bilgisi IS NOT NULL AND fatura_bilgisi <> $2 AND karar_zamani < $1`, [sinir(120), IMHA_METNI])).rows) await ekle('TIC-10', 'Teklif', x.kimlik, `Teklif fatura bilgisi ${x.teklif_no}`);
@@ -120,7 +120,7 @@ export async function imhaListesiUret(db: Pool, simdi = new Date()): Promise<str
 }
 
 /** YG-1233: imha kullanıcılar için erişilemez kılma ve kalıcı silmedir; mali kayıtlar kendi süresinde kalır. */
-async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nesne_kimligi: string }, depoKok?: string) {
+export async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nesne_kimligi: string }, depoKok?: string) {
   const belgeIptal = async (bag: string, id: string, tek = false) => {
     for (const e of await belgeleriImhaEt(c, tek, bag, id)) {
       await belgePaylasimlariniIptalEt(c, e.kimlik);
@@ -157,6 +157,14 @@ async function kalemUygula(c: Db, k: { grup_kod: string; nesne_turu: string; nes
     await musteriFaturasiKayitGuncelle(c, { kimlik: esit(id) }, { aciklama: IMHA_METNI });
   } else if (k.nesne_turu === 'Teklif') {
     await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(id) }, { fatura_bilgisi: IMHA_METNI });
+  } else if (k.nesne_turu === 'Destek Talebi') { // DNT-22: bu dört türün imhası uygulanmıyordu (kayıt "İmha Edildi" görünüp veri kalıyordu)
+    for (const e of await (await import('./destek.js')).destekTalebiniImhaEt(c, id, IMHA_METNI)) await belgeIptal('', e, true);
+  } else if (k.nesne_turu === 'Toplantı') {
+    await (await import('./toplanti.js')).toplantiyiImhaEt(c, id, IMHA_METNI);
+  } else if (k.nesne_turu === 'Erişim İncelemesi') {
+    await (await import('./erisim_inceleme.js')).erisimIncelemesiniImhaEt(c, id);
+  } else if (k.nesne_turu === 'Nöbet Çizelgesi') {
+    await (await import('./acil.js')).nobetCizelgesiniImhaEt(c, id);
   } else if (k.nesne_turu === 'Veri İhlali') {
     await c.query(`UPDATE veri_ihlali SET ozet = $2, etkilenen_sistem_alici = NULL, olasi_sonuclar = NULL, sinirlama_tedbirleri = NULL, kok_neden_faaliyet = NULL, durum = 'İmha' WHERE kimlik = $1::uuid`, [id, IMHA_METNI]);
   }

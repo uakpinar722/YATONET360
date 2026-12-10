@@ -511,3 +511,9 @@ export async function periyodikIsle(db: Pool, simdi = new Date()): Promise<numbe
   }
   return n;
 }
+
+/** DNT-22, YG-1227: DST-5 süresi dolan toplantıda konu, gündem, tutanak ve karar metinleri imha edilir; tarih, şablon ve katılım kaydı kalır. */
+export async function toplantiyiImhaEt(c: Db, id: string, imhaMetni: string): Promise<void> {
+  await c.query(`UPDATE toplanti SET konu = $2, gundem = NULL, tutanak = NULL, kontrol_listesi = NULL, gorusme_baglantisi = NULL WHERE kimlik = $1::uuid`, [id, imhaMetni]);
+  await c.query(`SELECT toplanti_karar_imha($1::uuid, $2)`, [id, imhaMetni]); // karar uygulama rolüne değiştirilemez; yalnız imha işleviyle
+}

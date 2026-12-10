@@ -598,3 +598,8 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 }
+
+/** DNT-22, YG-1227: DST-5 süresi dolan nöbet çizelgesinin kişi bazlı vardiyaları silinir; dönem ve onay kaydı kalır. */
+export async function nobetCizelgesiniImhaEt(c: Db, id: string): Promise<void> {
+  await c.query(`DELETE FROM nobet_vardiyasi WHERE cizelge_ref = $1::uuid`, [id]);
+}

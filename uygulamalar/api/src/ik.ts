@@ -101,40 +101,46 @@ kapanisKaydet('Devir Kabulü', async (c, k, karar, yapan) => {
 export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const bugun = gunStr(simdi);
   for (const t of (await db.query(`SELECT * FROM izin_talebi WHERE durum = 'Onaylandı' AND devir_zamani IS NULL AND baslangic <= $1 AND bitis >= $1`, [bugun])).rows) {
-    await db.query(`UPDATE personel_karti SET personel_durumu = $2 WHERE kullanici_ref = $1 AND personel_durumu = 'Görevde'`, [t.personel_ref, t.izin_turu === 'Rapor' ? 'Raporlu' : 'İzinli']);
-    if (t.vekil_ref) {
-      for (const a of (await db.query(`SELECT kimlik FROM dosya_ekibi_atamasi WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [t.personel_ref])).rows) { const y = await dosyaDevret(db, a.kimlik, t.vekil_ref, t.personel_ref); if (y) await db.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Dosya',$2)`, [t.kimlik, y]); }
-      for (const k of await kartDevret(db, { eskiSahip: t.personel_ref, yeniSahip: t.vekil_ref, sureYeniden: true })) await db.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Görev',$2)`, [t.kimlik, k]); // YG-045
-    }
-    await izinTalebiKayitGuncelle(db, { kimlik: esit(t.kimlik) }, { devir_zamani: SIMDI }); n++;
+    await islemde(db, async (c) => { // DNT-24: izin devri ve geri dönüş kaydı birlikte; yarım devir kalmaz
+      await c.query(`UPDATE personel_karti SET personel_durumu = $2 WHERE kullanici_ref = $1 AND personel_durumu = 'Görevde'`, [t.personel_ref, t.izin_turu === 'Rapor' ? 'Raporlu' : 'İzinli']);
+      if (t.vekil_ref) {
+        for (const a of (await c.query(`SELECT kimlik FROM dosya_ekibi_atamasi WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [t.personel_ref])).rows) { const y = await dosyaDevret(c, a.kimlik, t.vekil_ref, t.personel_ref); if (y) await c.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Dosya',$2)`, [t.kimlik, y]); }
+        for (const k of await kartDevret(c, { eskiSahip: t.personel_ref, yeniSahip: t.vekil_ref, sureYeniden: true })) await c.query(`INSERT INTO izin_devri (izin_ref, tur, nesne) VALUES ($1,'Görev',$2)`, [t.kimlik, k]); // YG-045
+      }
+      await izinTalebiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { devir_zamani: SIMDI }); n++;
+    });
   }
   for (const t of (await db.query(`SELECT * FROM izin_talebi WHERE durum = 'Onaylandı' AND devir_zamani IS NOT NULL AND geri_zamani IS NULL AND bitis < $1`, [bugun])).rows) {
-    await db.query(`UPDATE personel_karti SET personel_durumu = 'Görevde' WHERE kullanici_ref = $1 AND personel_durumu IN ('İzinli', 'Raporlu')`, [t.personel_ref]);
-    for (const d of (await db.query(`SELECT tur, nesne FROM izin_devri WHERE izin_ref = $1`, [t.kimlik])).rows) {
-      if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, t.personel_ref, t.personel_ref);
-      else await kartDevret(db, { kart: d.nesne, yeniSahip: t.personel_ref, sureYeniden: true });
-    }
-    await izinTalebiKayitGuncelle(db, { kimlik: esit(t.kimlik) }, { geri_zamani: SIMDI }); n++;
+    await islemde(db, async (c) => { // DNT-24
+      await c.query(`UPDATE personel_karti SET personel_durumu = 'Görevde' WHERE kullanici_ref = $1 AND personel_durumu IN ('İzinli', 'Raporlu')`, [t.personel_ref]);
+      for (const d of (await c.query(`SELECT tur, nesne FROM izin_devri WHERE izin_ref = $1`, [t.kimlik])).rows) {
+        if (d.tur === 'Dosya') await dosyaDevret(c, d.nesne, t.personel_ref, t.personel_ref);
+        else await kartDevret(c, { kart: d.nesne, yeniSahip: t.personel_ref, sureYeniden: true });
+      }
+      await izinTalebiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { geri_zamani: SIMDI }); n++;
+    });
   }
   // YG-1479: onaylı yurt dışı görevlendirme süresince "Görevlendirmede", bitince "Görevde".
   n += (await db.query(`UPDATE personel_karti k SET personel_durumu = 'Görevlendirmede' FROM yurtdisi_gorev g WHERE g.personel_ref = k.kullanici_ref AND g.durum = 'Onaylandı' AND g.baslangic <= $1 AND g.bitis >= $1 AND k.personel_durumu = 'Görevde'`, [bugun])).rowCount ?? 0;
   n += (await db.query(`UPDATE personel_karti k SET personel_durumu = 'Görevde' WHERE k.personel_durumu = 'Görevlendirmede' AND NOT EXISTS (SELECT 1 FROM yurtdisi_gorev g WHERE g.personel_ref = k.kullanici_ref AND g.durum = 'Onaylandı' AND g.baslangic <= $1 AND g.bitis >= $1)`, [bugun])).rowCount ?? 0;
   for (const a of (await db.query(`SELECT * FROM personel_ayrilisi WHERE durum = 'Açık' AND son_is_gunu < $1`, [bugun])).rows) {
-    const amir = await birimAmiri(db, a.personel_ref);
-    for (const d of (await db.query(`SELECT * FROM ayrilis_devri WHERE ayrilis_ref = $1 AND durum IN ('Bekliyor', 'Devralan Kabulünde')`, [a.kimlik])).rows) {
-      await kartKapat(db, 'Devir Kabulü', d.kimlik, 'Geri Çekildi'); // YG-986
-      if (amir) { if (d.tur === 'Dosya') await dosyaDevret(db, d.nesne, amir, a.kaydeden_ref); else if (d.tur === 'Görev') await kartDevret(db, { kart: d.nesne, yeniSahip: amir, sureYeniden: true }); }
-      await db.query(`UPDATE ayrilis_devri SET durum = 'Birim Amirine Atandı', devralan_ref = $2, zaman = now() WHERE kimlik = $1`, [d.kimlik, amir]);
-    }
-    await hesapGuncelle(db, { kimlik: a.personel_ref }, { hesap_durumu: 'Kapalı' });
-    await (await import('./hesap_devri.js')).hesapKapanisDevri(db, a.personel_ref); // YG-1054: kalan görev, boşalan onay makamı ve belge sorumluluğu
-    await (await import('./mobil.js')).cihazIptal(db, a.personel_ref, 'Ayrılış'); // YG-498
-    await hesapKapanisGorevi(db, a.kimlik); // YG-1050
-    await db.query(`UPDATE personel_karti SET personel_durumu = 'Ayrıldı', ayrilis_tarihi = $2 WHERE kullanici_ref = $1`, [a.personel_ref, a.son_is_gunu]);
-    await db.query(`UPDATE personel_ayrilisi SET durum = 'Kapandı' WHERE kimlik = $1`, [a.kimlik]);
-    await kartAc(db, { tur: 'SGK İşten Ayrılış Bildirgesi', kategori: 'islem', baslik: 'SGK İşten Ayrılış Bildirgesi', ozet: 'Bildirgenin 10 gün içinde verilmesi rica olunur.', oncelik: 'Yüksek', sonZaman: new Date(new Date(a.son_is_gunu).getTime() + 10 * 86_400_000), sahipRol: await rolId(db, IKS), nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik }); // YG-933
-    await kartAc(db, { tur: 'Çalışma Belgesi', kategori: 'islem', baslik: 'Çalışma Belgesini Veriniz', ozet: 'Çalışma belgesi sistemde üretilmiştir; Ayrılışlar listesinden indirip personele veriniz.', sahipRol: await rolId(db, IKS), nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik }); // YG-934
-    n++;
+    await islemde(db, async (c) => { // DNT-24: ayrılış kapanışı (devir, hesap, cihaz, görevler) birlikte
+      const amir = await birimAmiri(c, a.personel_ref);
+      for (const d of (await c.query(`SELECT * FROM ayrilis_devri WHERE ayrilis_ref = $1 AND durum IN ('Bekliyor', 'Devralan Kabulünde')`, [a.kimlik])).rows) {
+        await kartKapat(c, 'Devir Kabulü', d.kimlik, 'Geri Çekildi'); // YG-986
+        if (amir) { if (d.tur === 'Dosya') await dosyaDevret(c, d.nesne, amir, a.kaydeden_ref); else if (d.tur === 'Görev') await kartDevret(c, { kart: d.nesne, yeniSahip: amir, sureYeniden: true }); }
+        await c.query(`UPDATE ayrilis_devri SET durum = 'Birim Amirine Atandı', devralan_ref = $2, zaman = now() WHERE kimlik = $1`, [d.kimlik, amir]);
+      }
+      await hesapGuncelle(c, { kimlik: a.personel_ref }, { hesap_durumu: 'Kapalı' });
+      await (await import('./hesap_devri.js')).hesapKapanisDevri(c, a.personel_ref); // YG-1054: kalan görev, boşalan onay makamı ve belge sorumluluğu
+      await (await import('./mobil.js')).cihazIptal(c, a.personel_ref, 'Ayrılış'); // YG-498
+      await hesapKapanisGorevi(c, a.kimlik); // YG-1050
+      await c.query(`UPDATE personel_karti SET personel_durumu = 'Ayrıldı', ayrilis_tarihi = $2 WHERE kullanici_ref = $1`, [a.personel_ref, a.son_is_gunu]);
+      await c.query(`UPDATE personel_ayrilisi SET durum = 'Kapandı' WHERE kimlik = $1`, [a.kimlik]);
+      await kartAc(c, { tur: 'SGK İşten Ayrılış Bildirgesi', kategori: 'islem', baslik: 'SGK İşten Ayrılış Bildirgesi', ozet: 'Bildirgenin 10 gün içinde verilmesi rica olunur.', oncelik: 'Yüksek', sonZaman: new Date(new Date(a.son_is_gunu).getTime() + 10 * 86_400_000), sahipRol: await rolId(c, IKS), nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik }); // YG-933
+      await kartAc(c, { tur: 'Çalışma Belgesi', kategori: 'islem', baslik: 'Çalışma Belgesini Veriniz', ozet: 'Çalışma belgesi sistemde üretilmiştir; Ayrılışlar listesinden indirip personele veriniz.', sahipRol: await rolId(c, IKS), nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik }); // YG-934
+      n++;
+    });
   }
   for (const r of (await db.query(`SELECT k.olay_ref, k.isveren, o.ozet FROM is_kazasi k JOIN olay_kaydi o ON o.kimlik = k.olay_ref WHERE k.son_zaman < now() AND k.sgk_bildirim_tarihi IS NULL AND k.bildirim_belge IS NULL`)).rows) {
     if (await birKez(db, 'is_kazasi_sure', r.olay_ref)) { await bildir(db, { olay: `is-kazasi-sure:${r.olay_ref}`, kullanicilar: [...await rolSahipleri(db, await rolId(db, ISG)), ...await rolSahipleri(db, await rolId(db, IKS))], baslik: '⚠ İş Kazası SGK Bildirim Süresi Doldu', ozet: r.isveren === 'LGM' ? 'Bildirim bekleniyor.' : 'Bildirim Belgesi bekleniyor.', oncelik: 'Kritik' }); n++; } // YG-1669
@@ -502,12 +508,14 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!a) return yok(y);
     if (!(await rolVar(o.kullanici, [IKM, HUD]))) return y.code(403).send({ hata: 'Derhal kapatmayı İnsan Kaynakları Müdürü veya Hukuk ve Uyum Direktörü yapar.' });
     if (!g) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
-    await hesapGuncelle(b.db, { kimlik: a.personel_ref }, { hesap_durumu: 'Kapalı' });
-    await oturumlariSonlandir(b.db, { kullanici: a.personel_ref }, 'Güvenlik sınırlaması');
-    await (await import('./mobil.js')).cihazIptal(b.db, a.personel_ref, 'Riskli Ayrılış');
-    await hesapKapanisGorevi(b.db, a.kimlik);
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Riskli Ayrılışta Hesap Kapatma', nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik, gerekce: g, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { tamam: true };
+    return islemde(b.db, async (c) => { // DNT-25: hesap, oturumlar ve cihaz birlikte kapanır; biri kapanıp diğeri açık kalmaz
+      await hesapGuncelle(c, { kimlik: a.personel_ref }, { hesap_durumu: 'Kapalı' });
+      await oturumlariSonlandir(c, { kullanici: a.personel_ref }, 'Güvenlik sınırlaması');
+      await (await import('./mobil.js')).cihazIptal(c, a.personel_ref, 'Riskli Ayrılış');
+      await hesapKapanisGorevi(c, a.kimlik);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Riskli Ayrılışta Hesap Kapatma', nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik, gerekce: g, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { tamam: true };
+    });
   });
   s.post('/ayrilis/:id/tazminat', oturumlu, async (i, y) => { // YG-979
     const o = i.oturum!; const a = await ayrilisGetir((i.params as { id: string }).id);
@@ -519,7 +527,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!brut) return y.code(409).send({ hata: 'Brüt ücret bekleniyor.' });
     if (!tavan) return y.code(409).send({ hata: 'Kıdem tazminatı tavanı bekleniyor.' });
     const son = gunStr(new Date(a.son_is_gunu)); const kd = kidemTazminati({ giris: a.giris, son, brutAylik: brut, tavan, tur: a.tur }); const ih = ihbarTazminati({ giris: a.giris, bildirim: gunStr(new Date(a.bildirim_tarihi)), son, brutAylik: brut, tur: a.tur, mutabakat: a.sure_mutabakati });
-    await b.db.query(`UPDATE personel_ayrilisi SET odeme_durumu = 'Onayda' WHERE kimlik = $1`, [a.kimlik]);
+    if (!(await b.db.query(`UPDATE personel_ayrilisi SET odeme_durumu = 'Onayda' WHERE kimlik = $1 AND odeme_durumu = 'Bekliyor'`, [a.kimlik])).rowCount) return y.code(409).send({ hata: 'Tazminat onayı başlatılmıştır.' }); // DNT-25: çift onay kartı
     await kartAc(b.db, { tur: 'Ayrılış Tazminatı', baslik: 'Ayrılış Tazminatı Onayı', ozet: `Kıdem ${tl(kd)}; ihbar ${tl(ih.tutar)}${ih.odeyen ? ` (${ih.odeyen} öder)` : ''}`, oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, GMY)], nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik });
     return { kidem: kd, ihbar: ih };
   });
@@ -590,9 +598,10 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!g.ulke?.trim() || !g.baslangic || !g.bitis || g.bitis < g.baslangic) return y.code(400).send({ hata: 'Ülke ve geçerli tarih aralığını girmenizi rica ederiz.' });
     const gun = await paramOku('harcirah_gunluk_eur');
     if (!gun) return y.code(409).send({ hata: 'Günlük harcırah tutarı bekleniyor.' });
+    const rl = (await b.db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' LIMIT 1`, [o.kullanici])).rows[0];
+    if (!rl) return y.code(409).send({ hata: 'Görevlendirme onayı için tanımlı göreviniz bulunmamaktadır; İnsan Kaynaklarına başvurunuz.' }); // DNT-25: rolsüz kullanıcıda 500 dönüyordu
     const n = Math.round((new Date(g.bitis).getTime() - new Date(g.baslangic).getTime()) / 86_400_000) + 1; const top = R2(n * gun);
     const r = (await b.db.query(`INSERT INTO yurtdisi_gorev (personel_ref, ulke, baslangic, bitis, gun, gunluk_eur, harcirah_eur) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [o.kullanici, g.ulke.trim(), g.baslangic, g.bitis, n, gun, top])).rows[0];
-    const rl = (await b.db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' LIMIT 1`, [o.kullanici])).rows[0];
     await kartAc(b.db, { tur: 'Yurt Dışı Görevlendirme', baslik: `Yurt Dışı Görevlendirme · ${g.ulke.trim()}`, ozet: `${n} gün · Harcırah ${top.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR`, hazirlayan: o.kullanici, zincir: [await onayMakami(b.db, rl.rol_ref), await rolId(b.db, GMY)], nesneTuru: 'Yurt Dışı Görevi', nesneKimligi: r.kimlik });
     return { kimlik: r.kimlik, gun: n, harcirah: top };
   });

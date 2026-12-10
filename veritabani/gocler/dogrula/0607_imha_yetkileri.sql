@@ -1,0 +1,1 @@
+SELECT has_function_privilege('yatonet_uygulama', 'destek_mesaji_imha(uuid, text)', 'EXECUTE') AND NOT has_column_privilege('yatonet_uygulama', 'destek_mesaji', 'metin', 'UPDATE') AND NOT has_column_privilege('yatonet_uygulama', 'toplanti_karar', 'metin', 'UPDATE') AS tamam, 'İmha işlevleri; karar ve mesaj değiştirilemez kalır' AS ad;
