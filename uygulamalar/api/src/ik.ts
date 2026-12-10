@@ -375,6 +375,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT * FROM disiplin_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!d) return yok(y);
     if (d.kademe === 'Fesih' ? !(await rolVar(o.kullanici, ['CEO'])) : !(await rolVar(o.kullanici, [IKM]))) return y.code(403).send({ hata: d.kademe === 'Fesih' ? 'Fesih kararını CEO verir.' : 'Kurul kararını İnsan Kaynakları Müdürü kaydeder.' });
+    if (d.personel_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi disiplin kaydınıza karar veremezsiniz.' }); // DNT-31 (ikiz görevde İK Müdürü)
     if (d.karar) return y.code(409).send({ hata: 'Karar kaydedilmiştir.' });
     if (!g.karar?.trim()) return y.code(400).send({ hata: 'Kararı yazmanızı rica ederiz.' });
     if (!d.savunma && new Date(d.savunma_son) >= new Date(gunStr(new Date()))) return y.code(409).send({ hata: 'Karar, savunma alındıktan veya savunma süresi dolduktan sonra kaydedilir.' });
@@ -406,6 +407,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     if (!(await rolVar(o.kullanici, [GMY]))) return y.code(403).send({ hata: 'İtirazı Genel Müdür Yardımcısı karara bağlar.' });
     if (!m) return y.code(400).send({ hata: 'Sonucu yazmanızı rica ederiz.' });
+    if ((await b.db.query(`SELECT 1 FROM disiplin_kaydi WHERE kimlik = $1 AND personel_ref = $2`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi itirazınızı karara bağlayamazsınız.' }); // DNT-31
     const r = await b.db.query(`UPDATE disiplin_kaydi SET itiraz_sonucu = $2 WHERE kimlik = $1 AND itiraz IS NOT NULL AND itiraz_sonucu IS NULL RETURNING personel_ref`, [id, m]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Karar bekleyen itiraz bulunmamaktadır.' });
     await kartKapat(b.db, 'Disiplin İtirazı', id);

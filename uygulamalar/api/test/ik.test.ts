@@ -124,6 +124,11 @@ describe('disiplin (YG-954)', () => {
     expect((await o.ist('POST', `/api/disiplin/${f}/karar`, ikm, { karar: 'F' })).json().hata).toContain('CEO');
     const sz = await o.ist('POST', '/api/disiplin', await o.gir('oy'), { personel: o.K.tu, olayTarihi: '2026-11-01', konu: 'S', kademe: 'Sözlü Uyarı' }); expect(sz.statusCode).toBe(403);
     expect((await o.ist('GET', '/api/disiplin', p)).statusCode).toBe(403);
+    { // DNT-31: İK Müdürü kendi disiplin kaydına karar veremez (ikiz görevde rol ve kişi çakışabilir).
+      const kendi = (await o.ist('POST', '/api/disiplin', iks, { personel: o.K.ikm, olayTarihi: '2026-11-01', konu: 'Kendi', kademe: 'Yazılı Uyarı', savunmaSon: ileri(10) })).json().kimlik;
+      await o.ist('POST', `/api/disiplin/${kendi}/savunma`, ikm, { metin: 'S' });
+      const r = await o.ist('POST', `/api/disiplin/${kendi}/karar`, ikm, { karar: 'Uyarı' }); expect(r.statusCode).toBe(403); expect(r.json().hata).toContain('kendi disiplin');
+    }
   });
 });
 
