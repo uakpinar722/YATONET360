@@ -2,7 +2,7 @@ import { AD } from './AlanDeger';
 import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
-import { tarih } from './bicim';
+import { sayiOku, tarih } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 
@@ -152,7 +152,7 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
   const secici = (id: string, v: string, f: (x: string) => void) => <select id={id} value={v} onChange={(e) => f(e.target.value)}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>;
   const ayrilisAc = (id: string) => void istek<(typeof dt)[string]>(`/ayrilis/${id}`).then((r) => setDt({ ...dt, [id]: r }));
   return (<>
-    {yt.tid && <><div className="bolum">Günlük Harcırah</div><label htmlFor="hr-t">Günlük Tutar (EUR)</label><input required id="hr-t" inputMode="decimal" value={par} onChange={(e) => setPar(e.target.value)} /><button className="btn2" disabled={!par} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'harcirah_gunluk_eur', deger: Number(par.replace(',', '.')) }).then(() => ({ uyari: 'Tutar kaydedildi.' })))}>Kaydet</button></>}
+    {yt.tid && <><div className="bolum">Günlük Harcırah</div><label htmlFor="hr-t">Günlük Tutar (EUR)</label><input required id="hr-t" inputMode="decimal" value={par} onChange={(e) => setPar(e.target.value)} /><button className="btn2" disabled={!par} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'harcirah_gunluk_eur', deger: sayiOku(par) }).then(() => ({ uyari: 'Tutar kaydedildi.' })))}>Kaydet</button></>}
     {yt.ik && <>
       <IseGiris />
       <DisSertifika l={l} />
@@ -167,9 +167,9 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
       <label className="kutu"><input type="checkbox" checked={k.ek3Serbest} onChange={(e) => setK({ ...k, ek3Serbest: e.target.checked })} /><span>Fazla Çalışma Karşılığı Serbest Zaman</span></label>
       <div className="iki-tarih"><div><label htmlFor="pk-vz">Vize Bitişi</label><input id="pk-vz" type="date" value={k.vize} onChange={(e) => setK({ ...k, vize: e.target.value })} /></div><div><label htmlFor="pk-ps">Pasaport Bitişi</label><input id="pk-ps" type="date" value={k.pasaport} onChange={(e) => setK({ ...k, pasaport: e.target.value })} /></div></div>
       <label htmlFor="pk-dt">Doğum Tarihi (yıllık izin yaş kuralı için)</label><input id="pk-dt" type="date" value={k.dogum} onChange={(e) => setK({ ...k, dogum: e.target.value })} />
-      <button className="btn2" disabled={!k.kisi || !k.iseGiris} onClick={() => void yap(() => istek(`/ik/personel/${k.kisi}`, { iseGiris: k.iseGiris, dogumTarihi: k.dogum || undefined, vizeBitis: k.vize || undefined, pasaportBitis: k.pasaport || undefined, brut: k.brut ? Number(k.brut.replace(',', '.')) : undefined, ek3Yil: Number(k.ek3Yil) || undefined, ek3Serbest: k.ek3Serbest }).then(() => { yk(yt); return { uyari: 'Personel kartı kaydedildi.' }; }))}>Kartı Kaydet</button>
-      <label htmlFor="kt-d">Damga Vergisi Oranı (binde, İnsan Kaynakları Müdürü)</label><input required id="kt-d" inputMode="decimal" value={dg} onChange={(e) => setDg(e.target.value)} /><button className="btn2" disabled={!dg} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'damga_vergisi_binde', deger: Number(dg.replace(',', '.')) }).then(() => ({ uyari: 'Oran kaydedildi.' })))}>Oranı Kaydet</button>
-      <label htmlFor="kt-t">Kıdem Tavanı (TL, İnsan Kaynakları Müdürü)</label><input required id="kt-t" inputMode="decimal" value={sg} onChange={(e) => setSg(e.target.value)} /><button className="btn2" disabled={!sg} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'kidem_tavani_tl', deger: Number(sg.replace(',', '.')) }).then(() => ({ uyari: 'Tavan kaydedildi.' })))}>Tavanı Kaydet</button>
+      <button className="btn2" disabled={!k.kisi || !k.iseGiris} onClick={() => void yap(() => istek(`/ik/personel/${k.kisi}`, { iseGiris: k.iseGiris, dogumTarihi: k.dogum || undefined, vizeBitis: k.vize || undefined, pasaportBitis: k.pasaport || undefined, brut: k.brut ? sayiOku(k.brut) : undefined, ek3Yil: Number(k.ek3Yil) || undefined, ek3Serbest: k.ek3Serbest }).then(() => { yk(yt); return { uyari: 'Personel kartı kaydedildi.' }; }))}>Kartı Kaydet</button>
+      <label htmlFor="kt-d">Damga Vergisi Oranı (binde, İnsan Kaynakları Müdürü)</label><input required id="kt-d" inputMode="decimal" value={dg} onChange={(e) => setDg(e.target.value)} /><button className="btn2" disabled={!dg} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'damga_vergisi_binde', deger: sayiOku(dg, false) }).then(() => ({ uyari: 'Oran kaydedildi.' })))}>Oranı Kaydet</button>
+      <label htmlFor="kt-t">Kıdem Tavanı (TL, İnsan Kaynakları Müdürü)</label><input required id="kt-t" inputMode="decimal" value={sg} onChange={(e) => setSg(e.target.value)} /><button className="btn2" disabled={!sg} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'kidem_tavani_tl', deger: sayiOku(sg) }).then(() => ({ uyari: 'Tavan kaydedildi.' })))}>Tavanı Kaydet</button>
 
       <div className="bolum">Puantaj Özeti</div>
       <label htmlFor="po-a">Ay (YYYY-AA)</label><input required id="po-a" value={ay} onChange={(e) => setAy(e.target.value)} />

@@ -273,15 +273,30 @@ export async function sunucuKur(b: Baglam) {
     if (i.method === 'OPTIONS' && i.url === '/api/iletisim/gelen-talep') return; // YG-1543: web sitesi formunun ön kontrol isteği (köken gelen_talep.ts'de denetlenir)
     if (i.method !== 'GET' && i.method !== 'HEAD' && i.headers['x-yatonet'] !== '1' && !i.url.startsWith('/api/webhook/')) return y.code(403).send({ hata: 'Geçersiz istek.' }); // YG-1314: webhook imzayla doğrulanır
   });
+  // DNT-12: güvenlik üst bilgileri her yanıtta; modülün koyduğu değer (ör. belge önizlemesindeki CSP) korunur. HSTS yalnız https ortamında.
+  s.addHook('onSend', async (_i, y, govde) => {
+    if (!y.hasHeader('x-content-type-options')) y.header('x-content-type-options', 'nosniff');
+    if (!y.hasHeader('x-frame-options')) y.header('x-frame-options', 'SAMEORIGIN');
+    if (!y.hasHeader('referrer-policy')) y.header('referrer-policy', 'same-origin');
+    if (b.guvenliCerez && !y.hasHeader('strict-transport-security')) y.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
+    return govde;
+  });
   s.setErrorHandler((e: Error, i, y) => {
+    // DNT-2: bozuk kimlik, tarih ya da sayı (22xxx) ve kural ihlali (23xxx) kullanıcı girdisidir; sunucu arızası gibi 500 dönmez.
+    const pg = (e as { code?: string }).code ?? '';
+    if (/^22(P02|007|008|003|001)$/.test(pg)) { i.log.warn({ hata: e.message, iliski: i.id }); return y.code(400).send({ hata: 'Girilen bilgi biçimi geçersizdir; kontrol etmenizi rica ederiz.', iliski: i.id }); }
+    if (pg === '23505') { i.log.warn({ hata: e.message, iliski: i.id }); return y.code(409).send({ hata: 'Bu kayıt zaten vardır.', iliski: i.id }); }
+    if (/^23(503|514|502)$/.test(pg)) { i.log.warn({ hata: e.message, iliski: i.id }); return y.code(400).send({ hata: 'Girilen bilgiler kurala uymuyor; kontrol etmenizi rica ederiz.', iliski: i.id }); }
     i.log.error({ hata: e.message, iliski: i.id });
     if (process.env.HATA_GOSTER) console.error('HATA', e.message);
     const kod = (e as { statusCode?: number }).statusCode;
     // Modüllerin iş kuralı hatası kullanıcıya kendi cümlesiyle gider; çerçeve ve sunucu hatası genel metinle (YG-1147).
     const isKurali = kod && kod < 500 && !(e as { code?: string }).code;
-    y.code(kod && kod < 500 ? kod : 500).send({ hata: isKurali ? e.message : 'İşlem tamamlanamadı; yeniden deneyiniz.', iliski: i.id });
+    return y.code(kod && kod < 500 ? kod : 500).send({ hata: isKurali ? e.message : 'İşlem tamamlanamadı; yeniden deneyiniz.', iliski: i.id });
   });
   s.get('/saglik', async () => ({ durum: 'çalışıyor' }));
+  // DNT-12: hazırlık yoklaması veritabanına ulaşır; izleme ve yük dengeleyici veritabanı kopukken sunucuyu hazır saymaz.
+  s.get('/saglik/hazir', async (_i, y) => { try { await b.db.query('SELECT 1'); return { durum: 'hazır' }; } catch { return y.code(503).send({ durum: 'veritabanına ulaşılamıyor' }); } });
   // YG-491 (RHB-01, CEO 17.11.2026): oturumsuz kurulum rehberi; [web adresi] uygulamanın adresiyle doldurulur. Yardım satırı (CEO 07.12.2026): program soruları portal@, telefon 7/24 Destek Hattı; şirket bilgisi girilmemişse satır çıkmaz.
   s.get('/api/kurulum-rehberi', async (i) => {
     const { readFileSync } = await import('node:fs'); const { join, resolve, dirname } = await import('node:path'); const { fileURLToPath } = await import('node:url'); const KOK_R = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');

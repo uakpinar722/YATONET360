@@ -5,3 +5,17 @@ export const tarih = (x: string | Date | null | undefined) => (x ? new Date(x).t
 export const tarihSaat = (x: string | Date | null | undefined) => (x ? new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : '---');
 /** YG-1383: sistem damgası saniyeli ve TSİ (GG.AA.YYYY SS:DD:SS). */
 export const damga = (x: string | Date | null | undefined) => (x ? new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Istanbul' }) : '---');
+/** DNT-10: veriden gelen bağlantı yalnız http(s) ise tıklanır; javascript: gibi adresler bağlantıya dönüşmez. */
+export const guvenliAdres = (x: string | null | undefined) => (x && /^https?:\/\//i.test(x.trim()) ? x.trim() : undefined);
+/**
+ * DNT-13: elle girilen sayı. Virgül varsa Türkçe biçim (1.234,56 → 1234.56); virgül yoksa üçlü gruplanmış noktalar binlik ayıracıdır
+ * (4.000 → 4000); diğer durumda nokta ondalıktır (12.5 → 12.5). Kur, miktar ve oran gibi alanlarda binlik yorumu kapatılır (binlik: false).
+ */
+export const sayiOku = (x: string | number | null | undefined, binlik = true): number => {
+  if (typeof x === 'number') return x;
+  let s = String(x ?? '').replace(/\s/g, '');
+  if (!s) return NaN;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (binlik && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 0 ile başlayan (0.125) ondalıktır
+  return Number(s);
+};

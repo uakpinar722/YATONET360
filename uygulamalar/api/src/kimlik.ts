@@ -10,6 +10,7 @@ import { istekBaglami, izYaz } from './denetim.js';
 import { coz, ozet, rastgeleBelirtec, sifrele, totpDogrula, totpGizliUret } from './kripto.js';
 import { parolaDogrula, parolaKuraliHatasi, parolaOzetle, sahteDogrula } from './parola.js';
 import type { EpostaGonderici, SmsGonderici } from './sms.js';
+import { islemde } from './vt.js';
 
 export interface Baglam { db: Pool; sms: SmsGonderici; eposta: EpostaGonderici; anahtar: string; guvenliCerez: boolean; webAdresi: string; depo?: Depo; tarayici?: Tarayici; whatsapp?: import('./whatsapp_gonderici.js').WhatsappGonderici | null }
 
@@ -277,8 +278,11 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     }
     const kural = parolaKuraliHatasi(yeni ?? '');
     if (kural) return y.code(400).send({ hata: kural });
-    await b.db.query(`UPDATE kullanici_hesabi SET parola_ozeti = $2, guncelleme_zamani = now(), surum = surum + 1 WHERE kimlik = $1`, [o.kullanici, await parolaOzetle(yeni!)]);
-    await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND kimlik <> $2 AND bitis_zamani IS NULL`, [o.kullanici, o.oturum]);
+    const ozet = await parolaOzetle(yeni!);
+    await islemde(b.db, async (c) => { // DNT-6: yeni parola ve diğer oturumların kapanışı birlikte
+      await c.query(`UPDATE kullanici_hesabi SET parola_ozeti = $2, guncelleme_zamani = now(), surum = surum + 1 WHERE kimlik = $1`, [o.kullanici, ozet]);
+      await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND kimlik <> $2 AND bitis_zamani IS NULL`, [o.kullanici, o.oturum]);
+    });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Parola Değişikliği', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

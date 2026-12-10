@@ -33,6 +33,8 @@ export const KURAL = {
   parolaSifirlamaDk: 60, // YG-1713
   adresDenemeSiniri: 30, // YG-1157, YG-1713
   adresDenemePenceresiDk: 10, // YG-1157, YG-1713
+  smsKodNumaraSaatlik: 5, // DNT-9: oturumsuz SMS kodu, numara başına saatte
+  smsKodAdresSaatlik: 10, // DNT-9: oturumsuz SMS kodu, bağlantı adresi başına saatte
 };
 
 /** YG-1712, YG-1713: SMS, kod aşaması, parola yenileme ve adres deneme değerleri sistem parametresinden yüklenir; parametre yoksa yukarıdaki varsayılan geçerlidir. */

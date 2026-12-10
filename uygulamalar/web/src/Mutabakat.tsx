@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 const eur = (x: number) => `${x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
 type Hesap = { hesap_turu: string; anahtar: string; ad: string; bakiye: number; mutabakat: { karsiBakiye: number; fark: number; farkSinifi: string | null; aciklama: string | null; zaman: string } | null };
@@ -13,7 +14,7 @@ export function AylikMutabakat() {
   useEffect(yk, [donem]);
   if (!v) return null;
   const kaydet = (h: Hesap) => { const x = f[h.anahtar] ?? { karsi: '', sinif: '', aciklama: '' };
-    void istek<{ fark: number }>('/on-muhasebe/mutabakat', { donem, hesapTuru: h.hesap_turu, anahtar: h.anahtar, karsiBakiye: Number(x.karsi.replace(/\./g, '').replace(',', '.')), farkSinifi: x.sinif || undefined, aciklama: x.aciklama || undefined })
+    void istek<{ fark: number }>('/on-muhasebe/mutabakat', { donem, hesapTuru: h.hesap_turu, anahtar: h.anahtar, karsiBakiye: sayiOku(x.karsi), farkSinifi: x.sinif || undefined, aciklama: x.aciklama || undefined })
       .then((r) => { setM(r.fark ? `Mutabakat kaydedildi; fark ${eur(r.fark)} sınıflandırıldı.` : 'Mutabakat kaydedildi; fark yok.'); yk(); }).catch((e) => setM(e.message)); };
   return (
     <details><summary>Aylık Mutabakat · {v.hesaplar.filter((h) => h.mutabakat).length}/{v.hesaplar.length}</summary>

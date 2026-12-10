@@ -2,7 +2,7 @@ import { AD } from './AlanDeger';
 import { Bos } from './Bos';
 import { BilgiSinifiPolitikasi } from './Nitelik';
 import { useEffect, useState } from 'react';
-import { damga, tarih, tarihSaat } from './bicim';
+import { damga, sayiOku, tarih, tarihSaat } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { OlayKayitlari, SaglayiciMatrisi } from './DosyaEk';
@@ -75,7 +75,7 @@ function VerbisEsik() {
   return <><div className="bolum">VERBİS Eşik Kontrolü · {v.yil}</div>{m && <div className="not" role="status">{m}</div>}
     <div className="ozet"><div>Ortalama Çalışan Sayısı: {v.ortalamaCalisan.toLocaleString('tr-TR')} (Eşik: {v.calisanEsigi})</div><div>Yıllık Bilanço Toplamı: {v.bilancoTl === null ? 'Girilmedi' : `${sayi(v.bilancoTl)} TL`} (Eşik: {sayi(v.bilancoEsigi)} TL)</div><div><b>{v.asildi ? 'Eşik aşıldı; VERBİS kaydı görevi açıldı.' : 'Eşik aşılmadı.'}</b></div></div>
     <label htmlFor="vb-tl">Bilanço Toplamı (TL)</label><input required id="vb-tl" inputMode="decimal" value={tl} onChange={(e) => setTl(e.target.value)} />
-    <button className="btn2" disabled={!tl} onClick={() => void istek<NonNullable<typeof v>>('/yillik-bilanco', { yil: v.yil, toplamTl: Number(tl.replace(/\./g, '').replace(',', '.')) }).then((r) => { setV(r); setTl(''); setM('Bilanço toplamı kaydedildi.'); }).catch((e) => setM(e.message))}>Bilanço Toplamını Kaydet</button></>;
+    <button className="btn2" disabled={!tl} onClick={() => void istek<NonNullable<typeof v>>('/yillik-bilanco', { yil: v.yil, toplamTl: sayiOku(tl) }).then((r) => { setV(r); setTl(''); setM('Bilanço toplamı kaydedildi.'); }).catch((e) => setM(e.message))}>Bilanço Toplamını Kaydet</button></>;
 }
 
 /** YG-1000: hizmet hesabı envanteri; envantere girmemiş hizmet hesapları ayrıca listelenir. */

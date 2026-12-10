@@ -1,7 +1,7 @@
 import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { tarih, tarihSaat } from './bicim';
+import { guvenliAdres, tarih, tarihSaat } from './bicim';
 
 interface V {
   onKosul: string[]; ds: boolean; aktarimlar: string[]; oneri: string | null;
@@ -34,7 +34,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
           <button className="btn2" disabled={!p.baslangic || (gorsel && !p.baglanti.trim())} onClick={() => yap(() => istek(`/dosya/${id}/kapsam-toplantisi`, { baslangic: new Date(p.baslangic).toISOString(), baglanti: p.baglanti || undefined }), 'Toplantı planlandı; davetler gönderildi.')}>Toplantıyı Onayla</button>
         </>}
       </>}
-      {t && <div>{tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={t.baglanti} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}
+      {t && <div>{tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={guvenliAdres(t.baglanti)} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}
       <div className="bolum">Kontrol Listesi</div>
       <div className="not">Toplantıda yalnız ⚠ işaretli maddeler görüşülür.</div>
       {v.kontrolListesi.map((x) => <div key={x.madde} className={x.uyari ? 'uyari' : undefined}>{x.uyari ? '⚠' : '✓'} {x.madde}: {x.aciklama}</div>)}

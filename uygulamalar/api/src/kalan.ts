@@ -24,9 +24,9 @@ import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { esit, kurumsalKurumKayitGuncelle } from './kurumsal_arayuz.js';
 import { fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
 import { yatKayitGuncelle } from './yat_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(x * 100) / 100;
 const TIC = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Müdürü'; const HUD = 'Hukuk ve Uyum Direktörü';
 
 /** YG-906: 20.000,00 EUR üzeri işte her dilim için ara ödeme = dilim − avans × dilim / toplam. Yalnız tamamlanan dilimler; ödenen ara ödemeler düşülür. */

@@ -8,7 +8,7 @@ import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
 import { ErisimSeviyesi, GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
-import { eur as eurB } from './bicim';
+import { eur as eurB, sayiOku } from './bicim';
 import { ImzaliNusha } from './ImzaliNusha';
 import { KatalogReferansi } from './KatalogReferansi';
 import { YatKarada } from './YatKarada';
@@ -58,7 +58,7 @@ function useYap(yenile: () => unknown) {
 }
 
 type Yap = (f: () => Promise<unknown>, m?: string) => Promise<void>;
-const sayi = (x: string) => Number(x.replace(',', '.'));
+const sayi = (x: string) => sayiOku(x);
 const gun = (x: string | null) => (x ? x.slice(0, 10).split('-').reverse().join('.') : '—');
 interface TeklifOz { odeme_farki_ayri?: boolean; kimlik: string; teklif_no: string; surum_no: number; statu: string; karar: string | null; teklif_muhatabi: string }
 
@@ -489,7 +489,7 @@ export function ButceDonemi() {
       <label htmlFor="bd-a">Kalem Açıklaması</label><input id="bd-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <label htmlFor="bd-t">Tutar (EUR)</label><input id="bd-t" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
       <label htmlFor="bd-g">Gerekçe</label><input id="bd-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-      <button className="btn2" onClick={() => void istek(`/butce/${yil}/talep`, { ...f, birim: f.birim || undefined, tutar: Number(f.tutar.replace(/\./g, '').replace(',', '.')) }).then(() => { setF({ ...f, aciklama: '', tutar: '', gerekce: '' }); setM('Talep eklendi.'); return yk(); }).catch((e) => setM(e.message))}>Talep Ekle</button></>}
+      <button className="btn2" onClick={() => void istek(`/butce/${yil}/talep`, { ...f, birim: f.birim || undefined, tutar: sayiOku(f.tutar) }).then(() => { setF({ ...f, aciklama: '', tutar: '', gerekce: '' }); setM('Talep eklendi.'); return yk(); }).catch((e) => setM(e.message))}>Talep Ekle</button></>}
     {v.durum === 'Hazırlık' && v.onaylayabilir && <button className="btn2" onClick={() => void istek(`/butce/${yil}/onay`, {}).then(() => { setM('Bütçe onaylandı.'); return yk(); }).catch((e) => setM(e.message))}>Bütçeyi Onayla</button>}</>;
 }
 
@@ -573,7 +573,7 @@ export function KartelaMaliyet() {
       <label htmlFor="km-g">Kaldırma Gerekçesi (kalemi kullanımdan kaldırmak için)</label><input required id="km-g" value={kg} onChange={(e) => setKg(e.target.value)} />
       <button className="btn2 kucuk" disabled={!f.kod.trim() || !kg.trim()} onClick={() => { is('/kartela/taslak/kaldir', { kod: f.kod.trim(), gerekce: kg }, 'Kalem taslak sürümden kaldırıldı; sürüm onaylanınca yürürlükten çıkar.'); setKg(''); }}>Kalemi Kullanımdan Kaldır</button>
       <KartelaToplu yenile={() => void yk()} />
-      <div className="dugmeler"><button className="btn2" onClick={() => is('/kartela/taslak/maliyet', { ...f, maliyet: Number(f.maliyet.replace(/\./g, '').replace(',', '.')) }, 'Maliyet kaydedildi.')}>Maliyeti Kaydet</button><OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2" onClick={() => is('/kartela/taslak/onaya-gonder', {}, 'Sürüm CEO onayına gönderildi.')}>Yürürlüğe Almak İçin Onaya Gönder</OnayaGonder></div></>}</>;
+      <div className="dugmeler"><button className="btn2" onClick={() => is('/kartela/taslak/maliyet', { ...f, maliyet: sayiOku(f.maliyet) }, 'Maliyet kaydedildi.')}>Maliyeti Kaydet</button><OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2" onClick={() => is('/kartela/taslak/onaya-gonder', {}, 'Sürüm CEO onayına gönderildi.')}>Yürürlüğe Almak İçin Onaya Gönder</OnayaGonder></div></>}</>;
 }
 
 /** YG-856: Excel'den toplu maliyet güncellemesi; dört sütun (Kod, Maliyet, Maliyet Tarihi, Kaynak Norm) yapıştırılır. */

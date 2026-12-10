@@ -18,12 +18,12 @@ import { GRUP_YAT } from './portal.js';
 import { izinGerekli } from './yetki.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const ACIL_ALICILAR = ['Operasyon Müdürü', 'Teknik Müdür', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 import { acilEkipBildirimi, omAramaGorevi, tedbirSonrasiGorevler } from './acil_ek.js';
 import { dosyaAlanYaz, dosyaOlustur, dosyaTarafiEkle, ekipAtamasiEkle, sigortaKaydiEkle, statuGecmisiEkle } from './dosya_arayuz.js';
 import { acilFirmaBedeliYaz, acilIsEmriAc, isEmriGuncelle } from './firma_arayuz.js';
 import { esit, talepKayitGuncelle } from './ihbar_arayuz.js';
+import { R2 } from './para.js';
 const ACIL_TURLER = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürüklenme veya Bağlama Tehlikesi', 'Kirlilik', 'Diğer'];
 const CAN_CEVRE = ['Can Güvenliği', 'Kirlilik'];
 // YG-245: kurumsal dizüstü bilgisayarda ekran kilidi ve disk şifrelemesi; kişisel hesap ve kişisel bulut yedeği kullanılmaz (beyan).

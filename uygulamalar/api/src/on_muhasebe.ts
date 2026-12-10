@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 
@@ -13,8 +14,7 @@ type Db = Pool | PoolClient;
 const ROLLER = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü'];
 export const FARK_SINIFLARI = ['Zamanlama Farkı', 'Kayıt Hatası', 'Banka Masrafı', 'Kur Farkı', 'Diğer'];
 const DONEM = /^\d{4}-(0[1-9]|1[0-2])$/;
-const aySonu = (donem: string) => `(to_date('${donem}', 'YYYY-MM') + interval '1 month')::date`;
-const R2 = (x: number) => Math.round(x * 100) / 100;
+const aySonu = (donem: string) => { if (!DONEM.test(donem)) throw new Error('Dönem biçimi geçersiz.'); return `(to_date('${donem}', 'YYYY-MM') + interval '1 month')::date`; };
 
 export async function mutabakatListesi(db: Db, donem: string) {
   const son = aySonu(donem);

@@ -14,6 +14,7 @@ import { gunAy, metinGetir, tutar, type Dil } from './metin.js';
 import { matbu, matbuYukle } from './matbu.js';
 import { pdfUret, type BelgeTanim, type Bolum, type Renk } from './pdf.js';
 import { altNumara } from './sure.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 export type UretimTuru = 'Garanti Şikâyet Yanıtı' | 'İhbar Alındı' | 'Tedarik Siparişi' | 'Değişiklik Kaydı' | 'Garanti Belgesi' | 'Fiyat Teklifi' | 'Teknik Rapor' | 'Onay Belgesi' | 'Proforma' | 'Ödeme Talebi' | 'İş Emri' | 'Teslim Tutanağı' | 'Ödeme Sorumluluğu' | 'Uyuşmazlık Paketi' | 'Mutabakat Raporu' | 'Kurtarma Sözleşmesi' | 'Ön Bilgilendirme Formu' | 'Yöntem Bilgi Nüshası' | 'Nihai Kapanış Özeti' | 'Ön Değerlendirme Raporu' | 'Kurtarma Sonuç Tutanağı' | 'Hasar İhbar ve İlk Kayıt' | 'Sigorta Onay Belgesi';
@@ -603,7 +604,7 @@ export async function sigortaOnayTanim(db: Db, id: string, kod: string, web: str
   const b = await dosyaBilgi(db, s.dosya_ref, ''); const dil = b.dil; const en = dil === 'en'; const e = E[dil];
   const kl = (await db.query(`SELECT sira_no, kartela_kodu, aciklama, isin_niteligi, tutar_eur, onay_durumu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [s.teklif_ref])).rows;
   const no = await altNumara(db, b.d.dosya_no, 'SO'); const oran = Number(s.kdv_orani);
-  const R = (x: number) => Math.round(x * 100) / 100;
+  const R = R2;
   const T = en ? { ad: 'Insurance Approval', bilgi: 'Information', ozet: 'Summary', belge: 'Approved Document', toplam: 'Quotation Total (VAT Incl.)', on: 'Approved (VAT Incl.)', onm: 'Not Approved (VAT Incl.)', onT: 'Approved Items', onmT: 'Items Not Approved', onTop: 'Approved Total (EUR)', onmTop: 'Not Approved Total (EUR)', kayit: 'Approval Record', kim: 'Approved By', yon: 'Method', zam: 'Date-Time', sur: 'Approved Document Version', say: 'Selected Items', ft: 'Quotation' } : { ad: 'Sigorta Onayı', bilgi: 'Bilgilendirme', ozet: 'Özet', belge: 'Onaylanan Belge', toplam: 'Teklif Toplamı (KDV Dahil)', on: 'Onaylanan (KDV Dahil)', onm: 'Onaylanmayan (KDV Dahil)', onT: 'Onaylanan Kalemler', onmT: 'Onaylanmayan Kalemler', onTop: 'Onaylanan Toplam (EUR)', onmTop: 'Onaylanmayan Toplam (EUR)', kayit: 'Onay Kaydı', kim: 'Onaylayan', yon: 'Yöntem', zam: 'Tarih-Saat', sur: 'Onaylanan Belge Sürümü', say: 'Seçilen Kalem Sayısı', ft: 'Fiyat Teklifi' };
   const ytn = s.onay_kanali === 'YATONET 360';
   const bilgi = en

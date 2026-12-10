@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 const t = (x: number | string) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 type V = { haftalar: { baslangic: string; giris: number; cikis: number; firma: number; tedarik: number; gider: number; net: number; kumulatif: number }[]; karlilik: { sigortaci_adi: string; dosya: number; satis: string; maliyet: string; katki: string; oran: string | null }[]; giderPlani: { kimlik: string; kalem: string; tutar_eur: string; tekrar: string; ayin_gunu: number | null; tarih: string | null }[] };
@@ -28,7 +29,7 @@ export function NakitTahmini() {
     <label htmlFor="ng-k">Kalem</label><input id="ng-k" value={f.kalem} onChange={(e) => setF({ ...f, kalem: e.target.value })} /><label htmlFor="ng-t">Tutar (EUR)</label><input id="ng-t" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
     <label htmlFor="ng-r">Tekrar</label><select id="ng-r" value={f.tekrar} onChange={(e) => setF({ ...f, tekrar: e.target.value })}><option>Aylık</option><option>Tek Sefer</option></select>
     {f.tekrar === 'Aylık' ? <><label htmlFor="ng-g">Ayın Günü</label><input id="ng-g" inputMode="numeric" value={f.ayinGunu} onChange={(e) => setF({ ...f, ayinGunu: e.target.value })} /></> : <><label htmlFor="ng-d">Tarih</label><input id="ng-d" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></>}
-    <button className="btn2 kucuk" onClick={() => void istek('/nakit-gider-plani', { kalem: f.kalem, tutar: Number(f.tutar.replace(/\./g, '').replace(',', '.')), tekrar: f.tekrar, ayinGunu: Number(f.ayinGunu), tarih: f.tarih || undefined }).then(() => { setM('Gider eklendi.'); setF({ ...f, kalem: '', tutar: '' }); return yk(); }).catch((e) => setM(e.message))}>Gider Ekle</button>
+    <button className="btn2 kucuk" onClick={() => void istek('/nakit-gider-plani', { kalem: f.kalem, tutar: sayiOku(f.tutar), tekrar: f.tekrar, ayinGunu: Number(f.ayinGunu), tarih: f.tarih || undefined }).then(() => { setM('Gider eklendi.'); setF({ ...f, kalem: '', tutar: '' }); return yk(); }).catch((e) => setM(e.message))}>Gider Ekle</button>
     <YaOlursa />
     <div className="bolum">Sigortacı Bazında Kârlılık (Son 12 Ay)</div>
     {v.karlilik.length === 0 ? <Bos m="Kayıt bulunmamaktadır." adim="Son 12 ayda tahsil edilen sigortalı dosya oluştuğunda kârlılık burada hesaplanır." /> : v.karlilik.map((x) => <div className="soru" key={x.sigortaci_adi}><span>{x.sigortaci_adi} · {x.dosya} dosya · Satış {t(x.satis)} · Maliyet {t(x.maliyet)} · Katkı {t(x.katki)} EUR{x.oran ? ` · %${String(x.oran).replace('.', ',')}` : ''}</span></div>)}</details>;

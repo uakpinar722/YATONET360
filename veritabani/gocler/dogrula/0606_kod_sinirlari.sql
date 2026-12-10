@@ -1,0 +1,1 @@
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onay_talebi' AND column_name = 'toplam_hatali_deneme') AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'toplanti_gorusme_baglantisi_https') AS tamam, 'Kod sınırları ve bağlantı kısıtı' AS ad;

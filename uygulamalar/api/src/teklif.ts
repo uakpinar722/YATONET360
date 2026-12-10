@@ -27,10 +27,10 @@ import { acikKonuEkleTeklif } from './dosya_arayuz.js';
 import { onBilgilendirmeCaymaKaydiEkleTeklif } from './kalan_arayuz.js';
 import { katalogGelistirmeKaydiEkleTeklif } from './rapor_arayuz.js';
 import { sozlesmeKaydiEkleTeklif } from './sozlesme_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 /** İkili kayan nokta hatasından arınmış kuruş yuvarlaması: 56,355 → 56,36 (kartela bandıyla aynı). */
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 export const NITELIK = ['Onarım', 'Yenileme (Değişim)', 'Bakım', 'Keşif ve Test', 'Geçici / Acil Önlem', 'Yat Sahibi Talebi'];
 export const BEDEL = ['Malzeme', 'İşçilik', 'Nakliye', 'Masraf', 'Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Ulaşım', 'Konaklama', 'Harcırah', 'Gümrük ve İzin Giderleri'];
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -461,7 +461,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       else if (!(maliyet > 0)) hatalar.push(`Satır ${n}: maliyet pozitif olmalıdır.`);
       else if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih) || Number.isNaN(Date.parse(tarih))) hatalar.push(`Satır ${n}: maliyet tarihi geçersizdir.`);
       else if (!kaynak) hatalar.push(`Satır ${n}: kaynak norm zorunludur.`);
-      else kayit.push({ kod, maliyet: Math.round(maliyet * 100) / 100, tarih, kaynak });
+      else kayit.push({ kod, maliyet: R2(maliyet), tarih, kaynak });
     }
     if (hatalar.length) return y.code(400).send({ hata: `${hatalar.length} satır hatalı; hiçbir satır işlenmedi. ${hatalar.slice(0, 10).join(' ')}`, hatalar: hatalar.slice(0, 50) });
     return islem(async (c) => {

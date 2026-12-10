@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { denemeHesaplari, kurVeritabani } from '../araclar/kurulum.js';
-import { COOKIE_ADI, ortamOku } from '../src/ayarlar.js';
+import { COOKIE_ADI, KURAL, ortamOku } from '../src/ayarlar.js';
+KURAL.smsKodAdresSaatlik = 1000; // DNT-9: testler tek adresten çok sayıda kayıt açar; adres sınırı denetim testinde (denetim_dnt) sınanır
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { DenemeKutusu } from '../src/sms.js';

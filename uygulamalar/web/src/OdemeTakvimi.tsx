@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
-import { eur } from './bicim';
+import { eur, sayiOku } from './bicim';
 
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
 function useYap(yenile: () => unknown) {
@@ -32,7 +32,7 @@ export function OdemeTakvimi() {
       <label htmlFor="ot-a">Ödeme Açıklaması</label><input required id="ot-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <label htmlFor="ot-u">Tutar (TL)</label><input id="ot-u" inputMode="decimal" value={f.tutarTl} onChange={(e) => setF({ ...f, tutarTl: e.target.value })} />
       <label htmlFor="ot-v">Vade</label><input required id="ot-v" type="date" value={f.vade} onChange={(e) => setF({ ...f, vade: e.target.value })} />
-      <button className="btn2" disabled={!f.aciklama.trim() || !f.vade} onClick={() => void yap(() => istek('/odeme-takvimi/kalem', { tur: f.tur, aciklama: f.aciklama, vade: f.vade, tutarTl: f.tutarTl ? Number(f.tutarTl.replace(/\./g, '').replace(',', '.')) : undefined }).then(() => setF({ tur: f.tur, aciklama: '', tutarTl: '', vade: '' })), 'Ödeme takvime eklendi.')}>Takvime Ekle</button>
+      <button className="btn2" disabled={!f.aciklama.trim() || !f.vade} onClick={() => void yap(() => istek('/odeme-takvimi/kalem', { tur: f.tur, aciklama: f.aciklama, vade: f.vade, tutarTl: f.tutarTl ? sayiOku(f.tutarTl) : undefined }).then(() => setF({ tur: f.tur, aciklama: '', tutarTl: '', vade: '' })), 'Ödeme takvime eklendi.')}>Takvime Ekle</button>
     </Blok>
   );
 }

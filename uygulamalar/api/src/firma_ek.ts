@@ -20,6 +20,7 @@ import { esit, hakedisMahsubuKayitGuncelle, hakedisMahsubuGuncelleItirazSonucu }
 import { tesisTalebiKayitGuncelle } from './portallar_arayuz.js';
 import { garantiSikayetKayitGuncelle } from './saha_arayuz.js';
 import { acilKonumGuncelleAktif } from './acil_arayuz.js';
+import { islemde } from './vt.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Firma Yönetimi Müdürü'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -524,10 +525,14 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma-portal/personel/:id/ayrildi', oturumlu, async (i, y) => {
     const o = i.oturum!; const f = await firmam(o.kullanici); const { id } = i.params as { id: string };
     if (!f || !UUID.test(id)) return yok(y);
-    const p = (await b.db.query(`UPDATE firma_personeli SET aktif = false, ayrilis_zamani = now() WHERE kimlik = $1 AND kurulus_ref = $2 AND aktif RETURNING kullanici_ref`, [id, f])).rows[0];
-    if (!p) return yok(y);
-    await b.db.query(`UPDATE ekip_karti SET iptal_zamani = now() WHERE personel_ref = $1 AND iptal_zamani IS NULL`, [id]);
-    if (p.kullanici_ref) { await hesapGuncelle(b.db, { kimlik: p.kullanici_ref }, { hesap_durumu: 'Kapalı' }); await oturumlariSonlandir(b.db, { kullanici: p.kullanici_ref }, 'Güvenlik sınırlaması'); }
+    const bitti = await islemde(b.db, async (c) => { // DNT-6: personel, ekip kartı ve hesap birlikte kapanır
+      const p = (await c.query(`UPDATE firma_personeli SET aktif = false, ayrilis_zamani = now() WHERE kimlik = $1 AND kurulus_ref = $2 AND aktif RETURNING kullanici_ref`, [id, f])).rows[0];
+      if (!p) return false;
+      await c.query(`UPDATE ekip_karti SET iptal_zamani = now() WHERE personel_ref = $1 AND iptal_zamani IS NULL`, [id]);
+      if (p.kullanici_ref) { await hesapGuncelle(c, { kimlik: p.kullanici_ref }, { hesap_durumu: 'Kapalı' }); await oturumlariSonlandir(c, { kullanici: p.kullanici_ref }, 'Güvenlik sınırlaması'); }
+      return true;
+    });
+    if (!bitti) return yok(y);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Personeli Ayrıldı', nesneTuru: 'Kuruluş', nesneKimligi: f, yeni: { personel: id }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
     return { tamam: true };
   });

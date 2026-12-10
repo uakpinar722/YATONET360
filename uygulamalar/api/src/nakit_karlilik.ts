@@ -3,11 +3,11 @@ import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { parametre } from './teklif.js';
 import { kapasiteAnalizi } from './kapasite.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı'];
 const ONAY = `('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`;
-const R2 = (x: number) => Math.round(x * 100) / 100;
 const gunEkle = (d: Date, n: number) => new Date(+d + n * 86_400_000);
 
 /**

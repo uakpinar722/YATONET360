@@ -6,6 +6,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState, type ReactNode } from 'react';
 import { belgeGonder, istek } from './api';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
+import { sayiOku } from './bicim';
 
 export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, ek: { tur?: string; belgeTarihi?: string } = {}): Promise<string> {
   const q = new URLSearchParams({ ad: f.name, tur: ek.tur ?? (bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi'), bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name, ...(ek.belgeTarihi ? { belgeTarihi: ek.belgeTarihi } : {}) });
@@ -211,7 +212,7 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
   const yap = (p: Promise<unknown>, t: string) => { setHata(''); setNot(''); void p.then(() => { setNot(t); return yukle(); }).catch((x) => setHata((x as Error).message)); };
   if (!v || (!ts && !v.siparisler.length)) return null;
   const yaz = (k: keyof typeof f, ad: string, tur = 'text') => <><label htmlFor={`sp-${k}`}>{ad}</label><input id={`sp-${k}`} type={tur} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  const sayi = (x: string) => Number(x.replace(/\./g, '').replace(',', '.'));
+  const sayi = (x: string) => sayiOku(x);
   return (
     <Blok baslik="Tedarik">
       {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
@@ -265,7 +266,7 @@ export function YatDegeriBolumu({ id }: { id: string }) {
       {v.rollerim.length > 0 && <>
         <label htmlFor="yd-d">Değer (EUR)</label><input id="yd-d" inputMode="decimal" value={deger} onChange={(e) => setDeger(e.target.value)} />
         <label htmlFor="yd-g">Dayanak</label><input id="yd-g" value={dayanak} onChange={(e) => setDayanak(e.target.value)} />
-        <button className="btn2" onClick={() => { setHata(''); void istek(`/dosya/${id}/yat-degeri`, { deger: Number(deger.replace(/\./g, '').replace(',', '.')), dayanak }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Görüşü Kaydet</button>
+        <button className="btn2" onClick={() => { setHata(''); void istek(`/dosya/${id}/yat-degeri`, { deger: sayiOku(deger), dayanak }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Görüşü Kaydet</button>
       </>}
     </Blok>
   );
@@ -354,7 +355,7 @@ export function RaporBolumu({ id, rollerim }: { id: string; rollerim: string[] }
         <div className="bolum">Kartela Önerisi</div>
         {kuyruk.some((x) => x.durum === 'Kuyrukta') && <><label htmlFor="ko-kuyruk">Geçici Kalem (Katalog Geliştirme Kuyruğu)</label><select id="ko-kuyruk" value={ko.kuyruk} onChange={(e) => { const q = kuyruk.find((x) => x.kimlik === e.target.value); setKo({ ...ko, kuyruk: e.target.value, ...(q ? { islem: ko.islem || q.aciklama, birim: q.birim } : {}) }); }}><option value="">Bağlamadan öner</option>{kuyruk.filter((x) => x.durum === 'Kuyrukta').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.aciklama} ({x.birim})</option>)}</select></>}
         {([['ana', 'Ana Branş'], ['alt', 'Alt Branş'], ['tali', 'Tali Branş'], ['islem', 'İşlem'], ['birim', 'Birim'], ['maliyet', 'Maliyet (EUR)'], ['gerekce', 'Gerekçe']] as const).map(([k, ad]) => <div key={k}><label htmlFor={`ko-${k}`}>{ad}</label><input id={`ko-${k}`} value={ko[k]} onChange={(e) => setKo({ ...ko, [k]: e.target.value })} /></div>)}
-        <button className="btn2" onClick={() => yap(istek(`/dosya/${id}/kart-onerisi`, { ...ko, kuyruk: ko.kuyruk || undefined, maliyet: Number(ko.maliyet.replace(/\./g, '').replace(',', '.')) }), 'Öneri Ticari İşler Direktörüne gönderildi.')}>Kart Öner</button>
+        <button className="btn2" onClick={() => yap(istek(`/dosya/${id}/kart-onerisi`, { ...ko, kuyruk: ko.kuyruk || undefined, maliyet: sayiOku(ko.maliyet) }), 'Öneri Ticari İşler Direktörüne gönderildi.')}>Kart Öner</button>
       </>}
     </Blok>
   );

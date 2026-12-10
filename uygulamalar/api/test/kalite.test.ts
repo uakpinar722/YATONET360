@@ -304,6 +304,12 @@ describe('kabul (YG-281, YG-287, YG-289, YG-400, YG-401)', () => {
     expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Bekletmede', gerekce: 'Parça bekleniyor' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/is-emri/${e}/kapat`, tu, {})).statusCode).not.toBe(200);
     expect((await o.sup.query(`SELECT neden FROM beklemede_isareti WHERE kayit_referansi = $1 AND kaldirilma_zamani IS NULL`, [e])).rows[0]?.neden).toBe('Kabul Bekletmede'); // YG-399
+    { // DNT-7: reddedilen kabul isteği bekletme işaretini kaldırmaz
+      const il = (await o.sup.query(`INSERT INTO is_emri_ilerleme (is_emri_ref, aciklama, miktar, giren_ref) VALUES ($1,'Doğrulanmamış','1',$2) RETURNING kimlik`, [e, o.K.tu])).rows[0].kimlik;
+      expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Kabul', garantiKaynagi: 'İşçilik' })).statusCode).toBe(409);
+      expect((await o.sup.query(`SELECT 1 FROM beklemede_isareti WHERE kayit_referansi = $1 AND neden = 'Kabul Bekletmede' AND kaldirilma_zamani IS NULL`, [e])).rowCount).toBe(1);
+      await o.sup.query(`UPDATE is_emri_ilerleme SET dogrulandi = true WHERE kimlik = $1`, [il]);
+    }
     { // YG-082: garanti tanımlı dosyada kaynak zorunlu; garanti paketin kabul gününde başlar
       const dr = (await o.sup.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1`, [e])).rows[0].dosya_ref;
       await o.sup.query(`UPDATE dosya SET garanti_tanimli = true, garanti_suresi_ay = 12, garanti_kapsami = 'İşçilik ve malzeme' WHERE kimlik = $1`, [dr]);

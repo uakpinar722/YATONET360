@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
+import { sayiOku } from './bicim';
 
 /** SEY-1: personel seyahat talebi; birim amiri (yurt dışında GMY) onayı; İdari İşler rezervasyonu ve belgesi; masraf bağlama ve tamamlama. */
 type T = { kimlik: string; talep_no: string; cikis: string; varis: string; gidis: string; donus: string; yurt_disi: boolean; ulasim_turu: string; konaklama_gece: number; tahmini_eur: string; gerceklesen_eur: string | null; durum: string; personel: string; benim: boolean; rezervasyon: number };
@@ -35,7 +36,7 @@ function Ayrinti({ id, bitti }: { id: string; bitti: (m: string) => void }) {
       <BelgeSec ad="Rezervasyon Belgesi (Bilet, Otel Onayı)" bagTuru="Seyahat" bagKimligi={x.kimlik} deger={r.belge} sec={(k) => setR({ ...r, belge: k })} kabul=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
       {gecerli.length > 0 && <><label htmlFor="sr-d">Değiştirilen Rezervasyon (Varsa)</label><select id="sr-d" value={r.degistirilen} onChange={(e) => setR({ ...r, degistirilen: e.target.value })}><option value="">Yok (yeni rezervasyon)</option>{gecerli.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.tur} · {z.rezervasyon_no}</option>)}</select>
         {r.degistirilen && <><label htmlFor="sr-g">Değişiklik Gerekçesi</label><input id="sr-g" value={r.gerekce} onChange={(e) => setR({ ...r, gerekce: e.target.value })} /></>}</>}
-      <button className="btn2 kucuk" disabled={!r.saglayici.trim() || !r.rezervasyonNo.trim() || !r.baslangic || r.tutar === ''} onClick={() => is(istek(`/seyahat/${x.kimlik}/rezervasyon`, { ...r, baslangic: new Date(r.baslangic).toISOString(), bitis: r.bitis ? new Date(r.bitis).toISOString() : undefined, tutar: Number(r.tutar.replace(',', '.')), belge: r.belge || undefined, degistirilen: r.degistirilen || undefined, gerekce: r.gerekce || undefined }), 'Rezervasyon kaydedildi.')}>Rezervasyonu Kaydet</button>
+      <button className="btn2 kucuk" disabled={!r.saglayici.trim() || !r.rezervasyonNo.trim() || !r.baslangic || r.tutar === ''} onClick={() => is(istek(`/seyahat/${x.kimlik}/rezervasyon`, { ...r, baslangic: new Date(r.baslangic).toISOString(), bitis: r.bitis ? new Date(r.bitis).toISOString() : undefined, tutar: sayiOku(r.tutar), belge: r.belge || undefined, degistirilen: r.degistirilen || undefined, gerekce: r.gerekce || undefined }), 'Rezervasyon kaydedildi.')}>Rezervasyonu Kaydet</button>
       {x.durum === 'Rezervasyonda' && <button className="btn evet kucuk" onClick={() => is(istek(`/seyahat/${x.kimlik}/rezervasyon-tamam`), 'Rezervasyonlar tamamlandı; personele bildirildi.')}>Rezervasyonu Tamamla ve Bildir</button>}</div>}
     {d.benim && x.durum === 'Rezerve Edildi' && <div className="izgara">
       {d.adayMasraflar.length > 0 && <><label htmlFor="sm-m">Bağlanacak Masraf Fişi</label><select id="sm-m" value={g.masraf ?? ''} onChange={(e) => setG({ ...g, masraf: e.target.value })}><option value="">Seçiniz</option>{d.adayMasraflar.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.masraf_turu} · {t(m.fis_tarihi)} · {eur(m.odenecek_eur)}</option>)}</select>
@@ -52,7 +53,7 @@ export function Seyahat() {
   const yk = () => void istek<L>('/seyahat').then(setV).catch(() => setV(null));
   useEffect(yk, []);
   if (!v) return null;
-  const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, mesafeKm: Number(f.mesafeKm) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: Number(f.ulasimTahminiEur.replace(',', '.')) || 0 })
+  const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, mesafeKm: Number(f.mesafeKm) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: sayiOku(f.ulasimTahminiEur) || 0 })
     .then((r) => { setM(`${r.talepNo} onaya gönderildi. Tahmini tutar ${eur(r.tahmini)}.${r.uyari ? ` ${r.uyari}` : ''}`); setF(BOS); yk(); }).catch((e) => setM((e as Error).message));
   return (<details><summary>Seyahat Talepleri · {v.talepler.filter((x) => !['Tamamlandı', 'Reddedildi', 'İptal'].includes(x.durum)).length} açık</summary>
     <div className="not">Ulaşım ve konaklama ihtiyacınızı yolculuktan önce bildiriniz. Talep birim amirinizin (yurt dışında ayrıca Genel Müdür Yardımcısının) onayından sonra İdari İşlerce rezerve edilir. 500 km üzerinde uçak (ekonomi), altında karayolu kullanılır.</div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 const e = (x: number | null) => (x ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** YG-930: YATONET 360 aylık işletme giderleri ve tavan. */
@@ -14,5 +15,5 @@ export function IsletmeGideri() {
     {v.aylar.map((a) => <div className={(a.toplam ?? 0) > v.tavan ? 'soru hata' : 'soru'} key={a.ay}><span>{a.ay} · {e(a.toplam)} EUR{a.onayda ? ` · Onayda ${e(a.onayda)} EUR` : ''}</span></div>)}
     {v.kalemler.map((k) => <div className="soru" key={k.kimlik}><span>{k.ay} · {k.kalem} · {k.saglayici} · {e(k.tutar_eur)} EUR · {k.durum}{k.gerekce ? ` · ${k.gerekce}` : ''}</span></div>)}
     {v.giren && <div className="tam">{al('ay', 'Ay', 'month')}{al('kalem', 'Kalem')}{al('saglayici', 'Sağlayıcı')}{al('tutar', 'Tutar (EUR)')}{al('gerekce', 'Gerekçe (tavan aşılırsa)')}
-      <button className="btn2 kucuk" onClick={() => void istek<{ durum: string }>('/yatonet-gideri', { ay: g.ay, kalem: g.kalem, saglayici: g.saglayici, tutar: Number((g.tutar ?? '').replace(/\./g, '').replace(',', '.')), gerekce: g.gerekce }).then((r) => { setM(r.durum === 'Onayda' ? 'Tavan aşıldı; gider CEO onayına gönderildi.' : 'Gider kaydedildi.'); setG({}); return yk(); }).catch((x) => setM(x.message))}>Kaydet</button></div>}</details>;
+      <button className="btn2 kucuk" onClick={() => void istek<{ durum: string }>('/yatonet-gideri', { ay: g.ay, kalem: g.kalem, saglayici: g.saglayici, tutar: sayiOku(g.tutar ?? ''), gerekce: g.gerekce }).then((r) => { setM(r.durum === 'Onayda' ? 'Tavan aşıldı; gider CEO onayına gönderildi.' : 'Gider kaydedildi.'); setG({}); return yk(); }).catch((x) => setM(x.message))}>Kaydet</button></div>}</details>;
 }

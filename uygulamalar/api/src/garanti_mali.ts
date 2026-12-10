@@ -7,6 +7,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { altNumara } from './sure.js';
 import { UUID } from './yat.js';
+import { R2 } from './para.js';
 
 const TS = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const MUH = [TS, 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü'];
 const KDV = ['Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü'];
@@ -51,7 +52,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     const no = await altNumara(b.db, d.dosya_no, 'GM');
     const r = (await b.db.query(`INSERT INTO garanti_maliyet_kaydi (kayit_no, dosya_ref, garanti_ref, is_emri_ref, kalem, tutar_eur, karsilayan, mahsup_referansi, belge_ref, aciklama, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
-      [no, id, g.garanti || null, g.isEmri || null, g.kalem, Math.round(tutar * 100) / 100, g.karsilayan, g.mahsup?.trim() || null, g.belge || null, g.aciklama?.trim() || null, o.kullanici])).rows[0];
+      [no, id, g.garanti || null, g.isEmri || null, g.kalem, R2(tutar), g.karsilayan, g.mahsup?.trim() || null, g.belge || null, g.aciklama?.trim() || null, o.kullanici])).rows[0];
     await kartAc(b.db, { tur: 'Garanti Maliyet Kaydı', baslik: `${no} · Garanti Maliyeti · ${g.kalem}`, ozet: `${tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR · Karşılayan: ${g.karsilayan}`, hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Ticari İşler Direktörü')], tutar, nesneTuru: 'Garanti Maliyet Kaydı', nesneKimligi: r.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Garanti Maliyet Kaydı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { no, kalem: g.kalem, tutar, karsilayan: g.karsilayan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik, kayitNo: no };
@@ -103,7 +104,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     const faturalar = (g.faturalar ?? []).filter((x) => UUID.test(x));
     if (!faturalar.length || Number((await b.db.query(`SELECT count(*) n FROM musteri_faturasi WHERE kimlik = ANY($1::uuid[])`, [faturalar])).rows[0].n) !== new Set(faturalar).size) return y.code(400).send({ hata: 'İadeye konu faturaları seçiniz.' });
     const belgeler = (g.belgeler ?? []).filter((x) => UUID.test(x));
-    const r = (await b.db.query(`INSERT INTO kdv_iade_dosyasi (donem, iade_nedeni, fatura_refler, iade_tutari_tl, dayanak_belgeler, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [g.donem, g.neden?.trim() || null, faturalar, Math.round(tutar * 100) / 100, belgeler, o.kullanici])).rows[0];
+    const r = (await b.db.query(`INSERT INTO kdv_iade_dosyasi (donem, iade_nedeni, fatura_refler, iade_tutari_tl, dayanak_belgeler, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [g.donem, g.neden?.trim() || null, faturalar, R2(tutar), belgeler, o.kullanici])).rows[0];
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'KDV İade Dosyası', nesneTuru: 'KDV İade Dosyası', nesneKimligi: r.kimlik, yeni: { donem: g.donem, tutar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
   });
@@ -117,7 +118,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     if (yeni === 'Başvuruldu' && !g.basvuruNo?.trim()) return y.code(400).send({ hata: 'Vergi dairesi başvuru numarasını giriniz.' });
     if (yeni === 'Sonuçlandı' && !(sonuc >= 0)) return y.code(400).send({ hata: 'Sonuç tutarını (TL) giriniz.' });
     await b.db.query(`UPDATE kdv_iade_dosyasi SET durum = $2, mali_musavire_gonderim = coalesce($3, mali_musavire_gonderim), vergi_dairesi_basvuru_no = coalesce($4, vergi_dairesi_basvuru_no), sonuc_tutari_tl = coalesce($5, sonuc_tutari_tl) WHERE kimlik = $1`,
-      [id, yeni, yeni === 'Mali Müşavirde' ? g.gonderim : null, yeni === 'Başvuruldu' ? g.basvuruNo!.trim() : null, yeni === 'Sonuçlandı' ? Math.round(sonuc * 100) / 100 : null]);
+      [id, yeni, yeni === 'Mali Müşavirde' ? g.gonderim : null, yeni === 'Başvuruldu' ? g.basvuruNo!.trim() : null, yeni === 'Sonuçlandı' ? R2(sonuc) : null]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'KDV İade Dosyası Durumu', nesneTuru: 'KDV İade Dosyası', nesneKimligi: id, eski: { durum: k.durum }, yeni: { durum: yeni }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: yeni };
   });

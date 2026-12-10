@@ -31,9 +31,9 @@ import { hesapHareketiKayitEkle } from './mali_arayuz.js';
 import { odemeTalimatiKayitEkle, odemeTalimatiKayitGuncelle, hakedisMahsubuGuncelleKalanEur, hakedisMahsubuGuncelleKalanEur2 } from './odeme_arayuz.js';
 import { teslimKaydiKayitEkle, teslimKaydiKayitGuncelle } from './teslim_arayuz.js';
 import { ucuncuKisiOdemeGuncelleDurum } from './alacak_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
 const MFM = 'Muhasebe ve Finans Müdürü';
 const MFMY = 'Muhasebe ve Finans Müdür Yardımcısı';
@@ -864,7 +864,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const e = (await b.db.query(`SELECT e.*, d.dosya_no FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
     if (!e) return yok(y);
     if (!(Number(g.brut) > 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
-    if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' });
+    if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' }); // DNT-11
     if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) return y.code(409).send({ hata: 'İş emrinin firma bedeli tanımlı değildir; boş bedel sıfır sayılmaz. Bedeli değişiklik onayıyla tanımlayınız.' }); // YG-852
     if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1`, [g.belge])).rowCount) return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
     return islem(async (c) => {

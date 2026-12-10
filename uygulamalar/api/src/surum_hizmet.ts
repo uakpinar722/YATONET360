@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 import { problemKaydiEkleSurumHizmet } from './problem_arayuz.js';
+import { islemde } from './vt.js';
 
 const BT = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
 const ONAY = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
@@ -248,21 +249,24 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { madde?: string; kanit?: string };
     if (!UUID.test(id) || !(await rolde(o.kullanici, BT))) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM hizmet_hesabi WHERE kimlik = $1 AND durum IN ('Aktif', 'Çıkışta')`, [id])).rowCount) return y.code(409).send({ hata: 'Hesap aktif değildir.' });
-    await b.db.query(`INSERT INTO hizmet_cikisi (hesap_ref, baslatan_ref) VALUES ($1,$2) ON CONFLICT (hesap_ref) DO NOTHING`, [id, o.kullanici]);
-    await b.db.query(`UPDATE hizmet_hesabi SET durum = 'Çıkışta' WHERE kimlik = $1`, [id]);
-    if (g.madde !== undefined) {
-      if (!CIKIS_MADDELERI.includes(g.madde) || !dolu(g.kanit)) return y.code(400).send({ hata: 'Madde ve kanıt zorunludur.' });
-      await b.db.query(`UPDATE hizmet_cikisi SET maddeler = maddeler || jsonb_build_object($2::text, jsonb_build_object('kanit', $3::text, 'yapan', $4::text, 'zaman', now())) WHERE hesap_ref = $1 AND durum = 'Açık'`, [id, g.madde, g.kanit!.trim(), o.kullanici]);
-    }
-    const m = (await b.db.query(`SELECT maddeler FROM hizmet_cikisi WHERE hesap_ref = $1`, [id])).rows[0].maddeler as Record<string, unknown>;
-    const eksik = CIKIS_MADDELERI.filter((x) => !m[x]);
-    if (!eksik.length) {
-      await b.db.query(`UPDATE hizmet_cikisi SET durum = 'Tamamlandı', tamamlayan_ref = $2, kapanis_zamani = now() WHERE hesap_ref = $1 AND durum = 'Açık'`, [id, o.kullanici]);
-      await b.db.query(`UPDATE hizmet_hesabi SET durum = 'Kapalı' WHERE kimlik = $1`, [id]);
-      await b.db.query(`UPDATE dis_erisim_izni SET durum = 'İptal' WHERE hesap_ref = $1 AND durum IN ('Onayda', 'Aktif')`, [id]);
-      await kartKapat(b.db, 'Dış Hizmet Çıkışı', id);
-      await iz(i, 'Dış Hizmet Çıkışı Tamamlandı', 'Hizmet Hesabı', id);
-    }
+    if (g.madde !== undefined && (!CIKIS_MADDELERI.includes(g.madde) || !dolu(g.kanit))) return y.code(400).send({ hata: 'Madde ve kanıt zorunludur.' }); // DNT-6: doğrulama yazmadan önce
+    const eksik = await islemde(b.db, async (c) => { // DNT-6: çıkış kaydı, hesap ve dış erişim iptali birlikte
+      await c.query(`INSERT INTO hizmet_cikisi (hesap_ref, baslatan_ref) VALUES ($1,$2) ON CONFLICT (hesap_ref) DO NOTHING`, [id, o.kullanici]);
+      await c.query(`UPDATE hizmet_hesabi SET durum = 'Çıkışta' WHERE kimlik = $1`, [id]);
+      if (g.madde !== undefined) {
+        await c.query(`UPDATE hizmet_cikisi SET maddeler = maddeler || jsonb_build_object($2::text, jsonb_build_object('kanit', $3::text, 'yapan', $4::text, 'zaman', now())) WHERE hesap_ref = $1 AND durum = 'Açık'`, [id, g.madde, g.kanit!.trim(), o.kullanici]);
+      }
+      const m = (await c.query(`SELECT maddeler FROM hizmet_cikisi WHERE hesap_ref = $1`, [id])).rows[0].maddeler as Record<string, unknown>;
+      const eksik = CIKIS_MADDELERI.filter((x) => !m[x]);
+      if (!eksik.length) {
+        await c.query(`UPDATE hizmet_cikisi SET durum = 'Tamamlandı', tamamlayan_ref = $2, kapanis_zamani = now() WHERE hesap_ref = $1 AND durum = 'Açık'`, [id, o.kullanici]);
+        await c.query(`UPDATE hizmet_hesabi SET durum = 'Kapalı' WHERE kimlik = $1`, [id]);
+        await c.query(`UPDATE dis_erisim_izni SET durum = 'İptal' WHERE hesap_ref = $1 AND durum IN ('Onayda', 'Aktif')`, [id]);
+        await kartKapat(c, 'Dış Hizmet Çıkışı', id);
+      }
+      return eksik;
+    });
+    if (!eksik.length) await iz(i, 'Dış Hizmet Çıkışı Tamamlandı', 'Hizmet Hesabı', id);
     return { eksik };
   });
 }

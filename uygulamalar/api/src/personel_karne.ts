@@ -12,11 +12,12 @@ import { dosyaButcesi } from './risk_rezervi.js';
 import { DURAK_SN } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 const DONEM = /^\d{4}-\d{2}$/; const IKS = 'İnsan Kaynakları Sorumlusu'; const ITIRAZ = 'Personel Karne İtirazı'; const KAPANIS = 'Karne Dönemi Kapanışı'; const AGIRLIK = 'Karne Ağırlık Değişikliği';
 const istanbulAy = (d = new Date()) => new Date(d.getTime() + 3 * 3_600_000).toISOString().slice(0, 7);
-const yuvarla = (x: number) => Math.round(x * 100) / 100;
+const yuvarla = R2;
 
 type Olcum = { pay: number; payda: number; kapsam?: string; dogrudan?: boolean; olcek?: number; mutlak?: boolean };
 type Gosterge = { kimlik: string; gosterge: string; hesap: string; hedef: string; agirlik: string };

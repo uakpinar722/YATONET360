@@ -2,13 +2,13 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi'];
 const SATIS_HEDEF = ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 const SATIS = [...SATIS_HEDEF, 'Müşteri ve Paydaş İlişkileri Müdürü', 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', 'Müşteri ve Paydaş İlişkileri Uzmanı'];
 const YONETIM = ['CEO', 'Genel Müdür Yardımcısı', 'Strateji ve Kurumsal Gelişim Direktörü', 'Risk ve Kalite Direktörü'];
-const R2 = (x: number) => Math.round(x * 100) / 100;
 const ayAraligi = (donem: string) => { const s = new Date(`${donem}-01T00:00:00Z`); s.setUTCMonth(s.getUTCMonth() + 1); return [`${donem}-01`, s.toISOString().slice(0, 10)] as const; };
 
 /** YG-763: KDV ve tevkifat özeti (fatura tarihine göre, KDV oranı ve durumu kırılımlı). */

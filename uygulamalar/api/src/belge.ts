@@ -54,6 +54,24 @@ gonderimIsleyici('Belge Paylaşımı', async (c, r, kim) => {
   return { sonuc: { baglanti: `${webAdresiPaylasim}/#paylasim=${belirtec}` } };
 });
 
+/** YG-609, DNT-4: belgeye erişim kuralının tek kaynağı. Kritik belgeyi yalnız yükleyen ve erişim grubu görür; diğerlerinde bağlı kayda erişim gerekir. */
+export async function belgeErisimi(db: Db, kullanici: string, grup: string, id: string): Promise<{ e: Record<string, any>; tum: boolean } | null> {
+  if (!UUID.test(id)) return null;
+  const e = (await db.query(`SELECT * FROM belge WHERE kimlik = $1`, [id])).rows[0];
+  if (!e) return null;
+  if (e.olusturan_ref === kullanici) return { e, tum: true };
+  if (disTurEngeli(grup, e)) return null;
+  if (e.bilgi_sinifi === 'Kritik' && !(await db.query(`SELECT 1 FROM belge_erisim_grubu WHERE belge_ref = $1 AND kullanici_ref = $2`, [id, kullanici])).rowCount) return null; // YG-1160
+  const bag = BAGLAR.get(e.bag_turu);
+  if (!bag || (await bag(db, kullanici, e.bag_kimligi)) !== 'tamam') return null;
+  return { e, tum: grup === 'LGM İç Rolü' };
+}
+
+/** DNT-11: dış kullanıcının kanıt olarak gösterdiği belge aynı iş emrine veya o iş emrinin dosyasına bağlı olmalıdır; başka işin belgesi kanıt sayılmaz. */
+export async function isEmriBelgesiMi(db: Db, belge: unknown, isEmri: string): Promise<boolean> {
+  return typeof belge === 'string' && UUID.test(belge) && UUID.test(isEmri) && Boolean((await db.query(`SELECT 1 FROM belge x JOIN is_emri e ON e.kimlik = $2 WHERE x.kimlik = $1 AND x.imha_zamani IS NULL AND ((x.bag_turu = 'İş Emri' AND x.bag_kimligi::text = e.kimlik::text) OR (x.bag_turu = 'Dosya' AND x.bag_kimligi::text = e.dosya_ref::text))`, [belge, isEmri])).rowCount);
+}
+
 const kartBagi: Bag = async (db, k, id) => {
   if (!UUID.test(id)) return 'yok';
   const r = (await db.query(`SELECT hazirlayan_ref, sahip_kullanici_ref, sahip_rol_ref, zincir FROM is_karti WHERE kimlik = $1`, [id])).rows[0];
@@ -107,17 +125,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
   s.addContentTypeParser('application/octet-stream', (_i, govde, bitti) => bitti(null, govde));
 
   /** YG-609: Kritik belgeyi yalnız yükleyen görür; diğerlerinde bağlı kayda erişim gerekir. Dış kullanıcı yalnız yürürlükteki sürümü görür (YG-598). */
-  const erisim = async (kullanici: string, grup: string, id: string) => {
-    if (!UUID.test(id)) return null;
-    const e = (await b.db.query(`SELECT * FROM belge WHERE kimlik = $1`, [id])).rows[0];
-    if (!e) return null;
-    if (e.olusturan_ref === kullanici) return { e, tum: true };
-    if (disTurEngeli(grup, e)) return null;
-    if (e.bilgi_sinifi === 'Kritik' && !(await b.db.query(`SELECT 1 FROM belge_erisim_grubu WHERE belge_ref = $1 AND kullanici_ref = $2`, [id, kullanici])).rowCount) return null; // YG-1160
-    const bag = BAGLAR.get(e.bag_turu);
-    if (!bag || (await bag(b.db, kullanici, e.bag_kimligi)) !== 'tamam') return null;
-    return { e, tum: grup === 'LGM İç Rolü' };
-  };
+  const erisim = (kullanici: string, grup: string, id: string) => belgeErisimi(b.db, kullanici, grup, id);
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Belge bulunamadı veya erişim yetkiniz yok.' });
 
   // YG-496: parçalı (sürdürülebilir) yükleme. İstemci parçaları sırayla gönderir; bağlantı kesilirse alınan bayttan devam eder.

@@ -719,7 +719,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!f || !UUID.test(id)) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND kurulus_ref = $2`, [id, f])).rowCount) return yok(y);
     if (!g.tur?.trim() || !g.tesis?.trim() || !g.no?.trim() || !g.veren?.trim() || !g.baslangic || !g.bitis) return y.code(400).send({ hata: 'Tür, tesis, izin no, izni veren ve geçerlilik zorunludur.' });
-    if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'İzin belgesi zorunludur.' });
+    if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, id))) return y.code(400).send({ hata: 'İzin belgesi zorunludur.' }); // DNT-11
     // YG-638: izin türü LST_CALISMA_IZNI_TURU listesinden; kayıtta listedeki biçimiyle tutulur.
     { const l = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_CALISMA_IZNI_TURU'`)).rows.map((r) => r.deger as string); const tr = (x: string) => x.toLocaleLowerCase('tr-TR').trim();
       const eslesen = l.find((x) => tr(x) === tr(g.tur!) || tr(x).startsWith(tr(g.tur!))); if (!eslesen) return y.code(400).send({ hata: `İzin türünü listeden seçiniz: ${l.join(', ')}.` }); g.tur = eslesen; }

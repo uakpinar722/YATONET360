@@ -2,7 +2,7 @@ import { IzinKapisi } from './Izinler';
 import { belgeGonder } from './api';
 import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
-import { eur } from './bicim';
+import { eur, sayiOku } from './bicim';
 import { ProsesLgm } from './Proses';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
@@ -10,7 +10,7 @@ import { BelgeSec } from './Kalite';
 
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
-const sayi = (x: string) => Number(x.replace(/\./g, '').replace(',', '.'));
+const sayi = (x: string) => sayiOku(x);
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
   const yap = async (f: () => Promise<unknown>, t?: string) => { setHata(''); setNot(''); try { await f(); if (t) setNot(t); await yenile(); } catch (x) { setHata((x as Error).message); } };
@@ -168,7 +168,7 @@ export function ParcaVeTeslim({ isEmri, yap }: { isEmri: string; yap: (f: () => 
         <div className="iki-tarih"><div><label htmlFor={`pg-m-${isEmri}`}>Parça Miktarı</label><input id={`pg-m-${isEmri}`} inputMode="decimal" value={p.miktar} onChange={(e) => setP({ ...p, miktar: e.target.value })} /></div><div><label htmlFor={`pg-b-${isEmri}`}>Birim</label><input id={`pg-b-${isEmri}`} value={p.birim} onChange={(e) => setP({ ...p, birim: e.target.value })} /></div></div>
         <label htmlFor={`pg-l-${isEmri}`}>Lot No</label><input id={`pg-l-${isEmri}`} value={p.lot} onChange={(e) => setP({ ...p, lot: e.target.value })} />
         <BelgeSec ad="İrsaliye veya Sertifika" bagTuru="İş Emri" bagKimligi={isEmri} deger={b} sec={setB} />
-        <button className="btn2" disabled={!b} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/parca`, { ...p, miktar: Number(p.miktar.replace(',', '.')), belge: b }).then(() => { setB(''); setP({ urun: '', parcaNo: '', miktar: '', birim: 'adet', lot: '' }); return yukle(); }), 'Parça girişi kontrole gönderildi.')}>Parça Girişini Kaydet</button>
+        <button className="btn2" disabled={!b} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/parca`, { ...p, miktar: sayiOku(p.miktar, false), belge: b }).then(() => { setB(''); setP({ urun: '', parcaNo: '', miktar: '', birim: 'adet', lot: '' }); return yukle(); }), 'Parça girişi kontrole gönderildi.')}>Parça Girişini Kaydet</button>
       </Blok>
       {tpl && <Blok baslik="Başlangıç Toplantısı"><div>{tarih(tpl.tarih)}{tpl.kisa_form ? ' · Kısa Form' : ''} · {tpl.katilimcilar}</div><div>{tpl.konusulanlar}</div></Blok>}
       <Blok baslik="Teslim">
@@ -288,7 +288,7 @@ export function Kullanicilarim() {
           <label htmlFor="kk-t">Telefon</label><input id="kk-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
           <label htmlFor="kk-r">Rol</label><select id="kk-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}>{['İzleyici', 'Talep Açan', 'Onaylayan'].map((x) => <option key={x}>{x}</option>)}</select>
           {f.rol === 'Onaylayan' && <div className="not">Onaylayan kullanıcılar kurumunuzun Ek-2 onay sınırı ({eur(v.ek2Siniri)}) içinde onay verir.</div>}
-          <button className="btn2" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => void yap(() => istek('/kurumsal/kullanici', { ad: f.ad, eposta: f.eposta, telefon: f.telefon, rol: f.rol, sinir: f.sinir ? Number(f.sinir.replace(',', '.')) : undefined }).then(() => { setF({ ad: '', eposta: '', telefon: '', rol: 'İzleyici', sinir: '' }); return { uyari: 'Kullanıcı eklendi, davet gönderildi.' }; }))}>Kullanıcı Ekle</button>
+          <button className="btn2" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => void yap(() => istek('/kurumsal/kullanici', { ad: f.ad, eposta: f.eposta, telefon: f.telefon, rol: f.rol, sinir: f.sinir ? sayiOku(f.sinir) : undefined }).then(() => { setF({ ad: '', eposta: '', telefon: '', rol: 'İzleyici', sinir: '' }); return { uyari: 'Kullanıcı eklendi, davet gönderildi.' }; }))}>Kullanıcı Ekle</button>
         </Blok>}
       </>}
     </>

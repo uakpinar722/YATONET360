@@ -4,10 +4,10 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { butceGerceklesme } from './yonetim_takip.js';
 import { ESIK, maliKapanis, yonetimEkleri } from './yonetim_ek.js';
 import { yonetimRaporu } from './yonetim_raporu.js';
+import { R2 } from './para.js';
 
 const GORUR = ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 const R1 = (x: number) => Math.round(x * 10) / 10;
-const R2 = (x: number) => Math.round(x * 100) / 100;
 /** YG-2105: sigorta tahsilat vadesi 30 gün. */
 const SIGORTA_VADE = 30;
 

@@ -13,9 +13,9 @@ import { parasalZincir, parametre, sonMakam } from './teklif.js';
 import { firmaOdemePlani, hakedisSonuc, tahsilatOrani } from './ticari.js';
 import { UUID } from './yat.js';
 import { blokeEngeli } from './alacak.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const MFM = 'Muhasebe ve Finans Müdürü'; const MFMY = 'Muhasebe ve Finans Müdür Yardımcısı'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
 const MUHASEBE = [TICARI, 'Muhasebe ve Finans Yöneticisi', MFM];

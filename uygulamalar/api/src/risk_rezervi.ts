@@ -10,11 +10,11 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = PoolClient | Pool;
 const KART = 'Risk Rezervi Talebi'; const TOD = 'Teknik ve Operasyon Direktörü'; const OPM = 'Operasyon Müdürü';
 const ONAY = `('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`;
-const R2 = (x: number) => Math.round(x * 100) / 100;
 const GORUR = ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', OPM, TOD];
 
 export interface Butce { temelCizgi: number; guncelButce: number; gerceklesen: number; acikTaahhut: number; bitisTahmini: number; bekleyenDegisiklik: number; rezervOrani: number; rezerv: number; rezervKullanilan: number; rezervKalan: number; rezervKullanimOrani: number; asimOrani: number }

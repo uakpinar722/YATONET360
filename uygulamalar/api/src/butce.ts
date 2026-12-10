@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { tutar } from './metin.js';
 import { toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
+import { R2 } from './para.js';
 
 /**
  * CEO 06.11.2026: her yıl Kasım başında içinde bulunulan yılın bilanço çalışması ile gelecek yılın bütçe çalışması başlar;
@@ -118,7 +119,7 @@ export function butceYollari(s: FastifyInstance, b: Baglam) {
     if (!Number.isInteger(yil) || (!tum && !birimler.length)) return yok(y);
     const d = (await b.db.query(`SELECT yil, durum, onay_zamani, karar_notu FROM butce_donemi WHERE yil = $1`, [yil])).rows[0] ?? { yil, durum: 'Açılmadı' };
     const t = (await b.db.query(`SELECT kimlik, birim, kategori, aciklama, tutar_eur, gerekce FROM butce_talebi WHERE yil = $1 AND ($2 OR birim = ANY($3)) ORDER BY birim, kategori`, [yil, tum, birimler])).rows;
-    const toplam = (k: string) => Object.entries(t.reduce<Record<string, number>>((a, x) => ({ ...a, [x[k]]: (a[x[k]] ?? 0) + Number(x.tutar_eur) }), {})).map(([ad, tutarEur]) => ({ ad, tutarEur: Math.round(tutarEur * 100) / 100 }));
+    const toplam = (k: string) => Object.entries(t.reduce<Record<string, number>>((a, x) => ({ ...a, [x[k]]: (a[x[k]] ?? 0) + Number(x.tutar_eur) }), {})).map(([ad, tutarEur]) => ({ ad, tutarEur: R2(tutarEur) }));
     return { ...d, talepler: t, kategoriToplam: toplam('kategori'), birimToplam: toplam('birim'), birimlerim: birimler, kategoriler: KATEGORILER, onaylayabilir: r.some((x) => x.rol_adi === 'CEO') };
   });
 

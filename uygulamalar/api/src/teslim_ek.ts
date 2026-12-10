@@ -16,9 +16,9 @@ import { Depo } from './depo.js';
 import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
 import { sistemBelgesiKaydet } from './belge_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const SECIMLER = ['İade', 'Montaj', 'Süreli Bekletme', 'Hurda-Bertaraf', 'Sigorta Eksperi İncelemesi İçin Bekletme'];
 const ONAYLAR = ['ONY-03', 'ONY-06', 'ONY-07', 'ONY-08', 'ONY-09', 'ONY-09Y', 'ONY-10']; // YG-1864: ONY-09Y yer değiştirme
 const TESLIM_GUN = 7; const PARCA_GUN = 30;

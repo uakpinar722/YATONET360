@@ -10,6 +10,9 @@ import { doldur, gunAy, metinGetir, type Dil } from './metin.js';
 
 type Db = Pool | PoolClient;
 const KOD_DK = 5; const YENI_KOD_SN = 60; const AZAMI_DENEME = 5;
+/** DNT-9: yeni kod deneme sayacını sıfırlar; bağlantı başına toplam hatalı deneme bu sınırı aşınca onay kodla açılmaz. */
+const TOPLAM_HATALI = 20;
+const KILITLI = 'Çok fazla hatalı kod denendiği için bu onay kodla açılamaz. Dosya Sorumlunuza başvurmanızı rica ederiz.';
 const KOD_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 /** YG-470, Cilt VIII ¶282: onaylı sabit metin; değiştirilmez. */
 const SIGORTA_HATIRLATMA: Record<Dil, string> = {
@@ -112,6 +115,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     const t = await bul(b.db, (i.params as { belirtec: string }).belirtec); const { kanal } = (i.body ?? {}) as { kanal?: string };
     if (!t) return y.code(404).send({ hata: GECERSIZ });
     if (!gecerli(t)) return y.code(409).send({ hata: 'Bu onay artık açık değildir.' });
+    if (t.toplam_hatali_deneme >= TOPLAM_HATALI) return y.code(423).send({ hata: KILITLI });
     if (t.kod_gonderim && Date.now() - new Date(t.kod_gonderim).getTime() < YENI_KOD_SN * 1000) return y.code(429).send({ hata: 'Yeni kod için bir dakika bekleyiniz.' });
     const eposta = kanal === 'E-posta';
     if (eposta && !ekran(t).epostaKodu) return y.code(403).send({ hata: 'E-posta kodu bu onay için açık değildir.' });
@@ -150,11 +154,13 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       if (!gecerli(t)) return dur(409, 'Bu onay artık açık değildir.');
       if (t.ony_kod === 'ONY-23' && !t.gosterim_zamani) return dur(409, 'Ön bilgilendirme formu görüntülenmeden onay verilemez.'); // YG-467
       if (!t.kod_ozeti || new Date(t.kod_son) <= new Date()) return dur(400, 'Önce doğrulama kodu alınız.');
+      if (t.toplam_hatali_deneme >= TOPLAM_HATALI) return dur(423, KILITLI);
       if (t.kod_deneme >= AZAMI_DENEME) return dur(423, 'Çok fazla hatalı deneme; yeni kod alınız.');
       if (ozet(t.kimlik + String(g.kod ?? '')) !== t.kod_ozeti) {
-        await c.query(`UPDATE onay_talebi SET kod_deneme = kod_deneme + 1 WHERE kimlik = $1`, [t.kimlik]);
+        await c.query(`UPDATE onay_talebi SET kod_deneme = kod_deneme + 1, toplam_hatali_deneme = toplam_hatali_deneme + 1 WHERE kimlik = $1`, [t.kimlik]);
         await izYaz(c, { eylem: 'Onay Kodu Denemesi', nesneTuru: 'Onay Talebi', nesneKimligi: t.kimlik, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
         await c.query('COMMIT');
+        if (t.toplam_hatali_deneme + 1 === TOPLAM_HATALI) await (await import('./kimlik.js')).guvenlikEkibineBildir(b.db, `onay-kilit:${t.kimlik}`, '⚠ Onay Bağlantısı Kilitlendi', `${t.dosya_no ?? 'Dosyasız'} onay bağlantısında ${TOPLAM_HATALI} hatalı kod denendi; bağlantı kodla açılmaz.`);
         return y.code(401).send({ hata: 'Kod hatalıdır.' });
       }
       const kutular = g.kutular ?? {};

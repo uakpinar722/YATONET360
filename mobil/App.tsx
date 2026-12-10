@@ -6,7 +6,7 @@ import * as Location from 'expo-location';
 import * as Network from 'expo-network';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, SafeAreaView, StatusBar, Text, View } from 'react-native';
+import { Alert, Linking, Platform, SafeAreaView, StatusBar, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import * as SecureStore from 'expo-secure-store';
 import { acilKonumBaslat, acilKonumDurdur } from './src/arka_konum';
@@ -15,6 +15,9 @@ import { sifreliDepoAc, yerelVeriyiSil } from './src/depo';
 import { biyometrikAyarla, Kilit, SurumKontrolu } from './src/koruma';
 
 const WEB = process.env.EXPO_PUBLIC_YATONET_WEB ?? '';
+/** DNT-10: köprü mesajları ve WebView gezintisi yalnız bu kökene açıktır; sayfadaki dış bağlantı uygulama içinde değil sistem tarayıcısında açılır. */
+const KOKEN = (() => { try { return new URL(WEB).origin; } catch { return ''; } })();
+const bizden = (u: string | undefined) => Boolean(KOKEN && u && (u === KOKEN || u.startsWith(`${KOKEN}/`)));
 /** YG-501: telefonun paylaş menüsünden gelen fotoğraf, belge ve WhatsApp sohbet dökümü (.txt) web ekranına verilir; kullanıcı yalnız dosyayı seçer (iki dokunuş). */
 const PAYLASIM_AZAMI = 25 * 1024 * 1024;
 /** Web sayfası oturum çereziyle eşitleme ister; sonuç React Native'e döner. */
@@ -83,7 +86,9 @@ export default function App() {
     kuyruk.current = new CevrimdisiKuyruk(await sifreliDepoAc(), (k) => Promise.reject(new Error(String(k.length))), () => Crypto.randomUUID()); setSayi(0);
   };
   const mesaj = async (e: WebViewMessageEvent) => {
-    const m = JSON.parse(e.nativeEvent.data) as { tur: string; id?: string; ok?: boolean; j?: never; yol?: string; govde?: unknown; temelZaman?: string; dosya?: string; ac?: boolean; belirtec?: string; sorgu?: string; tip?: string; veri?: string };
+    if (!bizden(e.nativeEvent.url)) return; // DNT-10
+    let ham: unknown; try { ham = JSON.parse(e.nativeEvent.data); } catch { return; }
+    const m = ham as { tur: string; id?: string; ok?: boolean; j?: never; yol?: string; govde?: unknown; temelZaman?: string; dosya?: string; ac?: boolean; belirtec?: string; sorgu?: string; tip?: string; veri?: string };
     if (m.tur === 'cikis') { await sil(); return; }
     if (m.tur === 'biyometrik') { Alert.alert('Biyometrik Açılış', await biyometrikAyarla(Boolean(m.ac))); return; } // YG-505
     if (m.tur === 'acil-konum-basla' && m.belirtec) { await acilKonumBaslat(m.belirtec); return; } // YG-1658
@@ -107,7 +112,8 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       {(!cevrimici || sayi > 0) && <View style={{ padding: 8, backgroundColor: '#fff3cd' }}><Text style={{ textAlign: 'center' }}>{cevrimici ? `Eşitleniyor: ${sayi} kayıt` : `Çevrimdışı: ${sayi} kayıt bekliyor`}</Text></View>}
       <SurumKontrolu web={WEB}><Kilit>
-        <WebView ref={web} source={{ uri: WEB }} sharedCookiesEnabled domStorageEnabled geolocationEnabled onLoadEnd={() => setYuklendi(true)} onMessage={(e) => void mesaj(e)} />
+        <WebView ref={web} source={{ uri: WEB }} sharedCookiesEnabled domStorageEnabled geolocationEnabled onLoadEnd={() => setYuklendi(true)} onMessage={(e) => void mesaj(e)}
+          onShouldStartLoadWithRequest={(r) => { if (!KOKEN || bizden(r.url) || r.url.startsWith('blob:') || r.url === 'about:blank') return true; if (/^(https?|mailto|tel):/i.test(r.url)) void Linking.openURL(r.url); return false; }} />
       </Kilit></SurumKontrolu>
     </SafeAreaView>
   );

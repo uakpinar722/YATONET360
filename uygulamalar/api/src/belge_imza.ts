@@ -68,8 +68,8 @@ export function belgeImzaYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const erisir = async (k: string, grup: string, belge: string) => {
     if (grup !== 'LGM İç Rolü' || !UUID.test(belge)) return false;
-    const r = (await b.db.query(`SELECT bag_turu, bag_kimligi FROM belge WHERE kimlik = $1 AND imha_zamani IS NULL`, [belge])).rows[0]; if (!r) return false;
-    return r.bag_turu !== 'Dosya' || (await (await import('./dosya.js')).dosyaErisimi(b.db, k, r.bag_kimligi));
+    const r = await (await import('./belge.js')).belgeErisimi(b.db, k, grup, belge); // DNT-4: sözleşme, personel ve firma belgeleri de bağlı kaydın yetkisiyle
+    return Boolean(r && !r.e.imha_zamani);
   };
 
   s.get('/e-imza/durum', oturumlu, async (i, y) => { if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y); const e = ortamOku(); return { imzalama: Boolean(e.E_IMZA_IMZALAMA_ADRESI), dogrulama: Boolean(e.E_IMZA_DOGRULAMA_ADRESI) }; });

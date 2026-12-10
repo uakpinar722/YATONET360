@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { istek } from './api';
-import { eur } from './bicim';
+import { eur, sayiOku } from './bicim';
 
 interface Durum { durum: string; anlam: string; izinliGecisler: string[]; zorunluAciklama: boolean; sureDurur: boolean; bildirim: string | null; yetkiliRol: string | null }
 interface Kural { kayitTuru: string; durumlar: Durum[]; beklemede: { neden: string; sayac: string; kosul: string; sayaciDurduran: string }[]; limitler: { makam: string; limitEur: number | null }[]; eskalasyon: { oncelik: string; onaySuresiDk: number; adimlar: { adim: string; dakika: number }[] }[] }
@@ -14,7 +14,7 @@ export function IsKurallari() {
   const [tur, setTur] = useState('dosya'); const [v, setV] = useState<Kural | null>(null); const [h, setH] = useState('');
   const [g, setG] = useState({ eski: '', yeni: '', aciklama: '', tutar: '', pb: 'EUR' }); const [d, setD] = useState<Denetim | null>(null);
   const getir = () => { setD(null); istek<Kural>(`/is-kurali/${encodeURIComponent(tur.trim())}`).then((x) => { setV(x); setH(''); }).catch((e: Error) => { setV(null); setH(e.message); }); };
-  const denetle = () => void istek<Denetim>('/is-kurali/denetle', { kayitTuru: v!.kayitTuru, eski: g.eski, yeni: g.yeni, aciklama: g.aciklama, tutar: g.tutar ? Number(g.tutar.replace(/\./g, '').replace(',', '.')) : undefined, paraBirimi: g.pb }).then(setD).catch((e: Error) => setH(e.message));
+  const denetle = () => void istek<Denetim>('/is-kurali/denetle', { kayitTuru: v!.kayitTuru, eski: g.eski, yeni: g.yeni, aciklama: g.aciklama, tutar: g.tutar ? sayiOku(g.tutar) : undefined, paraBirimi: g.pb }).then(setD).catch((e: Error) => setH(e.message));
   const [it, setIt] = useState({ tur: '', oncelik: 'Normal' }); const [tk, setTk] = useState<TurKurali | null>(null);
   const turGetir = () => void istek<TurKurali>(`/is-kurali/is-turu/${encodeURIComponent(it.tur.trim())}?oncelik=${encodeURIComponent(it.oncelik)}`).then((x) => { setTk(x); setH(''); }).catch((e: Error) => setH(e.message));
   return <details><summary>İş Kuralları</summary>

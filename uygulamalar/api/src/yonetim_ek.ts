@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { raporCalistir } from './rapor_katalogu.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Strateji ve Kurumsal Gelişim Direktörü'];
@@ -46,7 +47,7 @@ export async function yonetimEkleri(db: Db, donem: string) {
   const ciro = (await db.query(`SELECT muhatap, sum(kdv_haric_eur)::float8 t FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi') AND fatura_tarihi >= $1 AND fatura_tarihi < $2 GROUP BY 1 ORDER BY 2 DESC`, [yil, son])).rows;
   const top = ciro.reduce((a, x) => a + x.t, 0);
   const pay = (n: number) => (top ? R1((100 * ciro.slice(0, n).reduce((a, x) => a + x.t, 0)) / top) : 0);
-  const yogunlasma = { donem: `${yil.slice(0, 7)} – ${donem}`, toplamEur: Math.round(top * 100) / 100, ilk1: pay(1), ilk3: pay(3), ilkMusteriler: ciro.slice(0, 3).map((x) => ({ muhatap: x.muhatap, pay: top ? R1((100 * x.t) / top) : 0 })), uyari: [] as string[] };
+  const yogunlasma = { donem: `${yil.slice(0, 7)} – ${donem}`, toplamEur: R2(top), ilk1: pay(1), ilk3: pay(3), ilkMusteriler: ciro.slice(0, 3).map((x) => ({ muhatap: x.muhatap, pay: top ? R1((100 * x.t) / top) : 0 })), uyari: [] as string[] };
   if (yogunlasma.ilk1 > ESIK.ilk1) yogunlasma.uyari.push(`İlk müşterinin payı %${yogunlasma.ilk1} (eşik %${ESIK.ilk1})`);
   if (yogunlasma.ilk3 > ESIK.ilk3) yogunlasma.uyari.push(`İlk üç müşterinin payı %${yogunlasma.ilk3} (eşik %${ESIK.ilk3})`);
   // YG-769: son dosyası kapanalı 12 aydan uzun olan ve yeni dosyası olmayan yatlar.

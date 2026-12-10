@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 type K = { kod: string; islem: string; birim: string; iscilik_normu_saat: string | null; fire_orani: string | null };
 /** YG-860: işçilik normu ve fire oranı yalnız kartela verisindedir; belgelere yazılmaz. */
@@ -8,7 +9,7 @@ export function KartelaNorm() {
   const yk = () => istek<NonNullable<typeof v>>(`/kartela/norm?q=${encodeURIComponent(q)}`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [q]);
   if (!v) return null;
-  const sayi = (x: string | undefined) => (x ? Number(x.replace(',', '.')) : null);
+  const sayi = (x: string | undefined) => (x ? sayiOku(x) : null);
   return <details><summary>Kartela İşçilik Normu ve Fire Oranı · {v.surum}{v.taslak ? ' (Taslak)' : ''}</summary>{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="kn-q">Ara</label><input id="kn-q" value={q} onChange={(e) => setQ(e.target.value)} />
     {v.kalemler.map((x) => <div className="soru" key={x.kod}><span>{x.kod} · {x.islem} · {x.birim} · Norm: {x.iscilik_normu_saat ?? '—'} saat · Fire: {x.fire_orani ? `%${x.fire_orani}` : '—'}</span>

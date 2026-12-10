@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 type B = { bolge_kodu: string; gorunus: string[]; referans_hat: string; boyuna_konum_m: string; enine_konum_cm: string | null; alan_miktar: string | null; birim: string | null; cizim_isaret: { n?: [number, number][] } | null; surum: number; incelenmedi: boolean };
 const GORUNUS = ['Profil', 'Plan'] as const;
@@ -26,7 +27,7 @@ export function HasarBolgesi({ dosya, bolgeler, yenile }: { dosya: string; bolge
   useEffect(() => { void istek<Altlik>(`/dosya/${dosya}/hasar-altligi`).then(setAlt).catch(() => setAlt(null)); }, [dosya]);
   const tp = tipi(alt?.tur ?? null); const boy = alt?.boy ?? null;
   const tikla = (e: React.MouseEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); setP([...p, [Math.round(((e.clientX - r.left) / r.width) * 1000) / 10, Math.round(((e.clientY - r.top) / r.height) * 1000) / 10]]); };
-  const kaydet = () => void istek<{ surum: number }>(`/dosya/${dosya}/bolge`, { kod: f.kod.trim().toUpperCase(), gorunus: [gor], isaret: { n: p }, hat: f.hat, boyuna: f.boyuna, enine: f.enine || undefined, miktar: f.miktar ? Number(f.miktar.replace(',', '.')) : undefined, birim: f.miktar ? f.birim : undefined, incelenmedi: f.incelenmedi })
+  const kaydet = () => void istek<{ surum: number }>(`/dosya/${dosya}/bolge`, { kod: f.kod.trim().toUpperCase(), gorunus: [gor], isaret: { n: p }, hat: f.hat, boyuna: f.boyuna, enine: f.enine || undefined, miktar: f.miktar ? sayiOku(f.miktar, false) : undefined, birim: f.miktar ? f.birim : undefined, incelenmedi: f.incelenmedi })
     .then((r) => { setM(`Bölge ${f.kod.toUpperCase()} kaydedildi (Rev.${r.surum}).`); setP([]); yenile(); }).catch((e) => setM(e.message));
   return <details><summary>Hasar Haritası ({bolgeler.length} bölge)</summary>{m && <div className="not" role="status">{m}</div>}
     <div className="dugmeler">{GORUNUS.map((x) => <button key={x} className={x === gor ? 'btn2 kucuk evet' : 'btn2 kucuk'} onClick={() => { setGor(x); setP([]); }}>{x}</button>)}</div>

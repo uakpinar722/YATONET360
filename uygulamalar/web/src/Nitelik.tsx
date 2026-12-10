@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { eur } from './bicim';
+import { eur, sayiOku } from './bicim';
 
 type Nitelik = { rol: string; kademe: number | null; birim: string | null; limitEur: number | null; kaynak: string };
 type OY = { duzenler: boolean; satirlar: { kullanici: string; ad: string | null; nitelik: Nitelik[] }[]; makamlar: { rol: string; limitEur: number | null }[] };
@@ -21,7 +21,7 @@ export function OnayYetkisi() {
       <label htmlFor="oy-r">Makam</label><select id="oy-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option>Ticari İşler Direktörü</option><option>Genel Müdür Yardımcısı</option></select>
       <label htmlFor="oy-l">Limit (EUR, KDV hariç)</label><input id="oy-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} />
       <label htmlFor="oy-g">Gerekçe</label><input id="oy-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-      <button className="btn2" disabled={!f.kullanici || !f.limit} onClick={() => void istek('/onay-yetkisi', { kullanici: f.kullanici, rol: f.rol, limitEur: Number(f.limit.replace(/\./g, '').replace(',', '.')), gerekce: f.gerekce }).then(() => { setM('Onay yetkisi kaydedildi.'); setF({ ...f, limit: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button>
+      <button className="btn2" disabled={!f.kullanici || !f.limit} onClick={() => void istek('/onay-yetkisi', { kullanici: f.kullanici, rol: f.rol, limitEur: sayiOku(f.limit), gerekce: f.gerekce }).then(() => { setM('Onay yetkisi kaydedildi.'); setF({ ...f, limit: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button>
     </>}</div>;
 }
 

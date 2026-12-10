@@ -8,6 +8,7 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { faturaTahsilatIsle } from './ticari.js';
 import { webhookIsleyicisiEkle } from './webhook.js';
+import { R2 } from './para.js';
 
 /**
  * YG-905, YG-1322: banka ekstresi içe aktarımı ve tahsilat eşleştirmesi. Bankanın verdiği ekstre dosyası (CSV; noktalı virgül, virgül veya sekme ayraçlı)
@@ -17,7 +18,6 @@ import { webhookIsleyicisiEkle } from './webhook.js';
 type Db = Pool | PoolClient;
 const MFM = 'Muhasebe ve Finans Müdürü';
 const GORUR = [MFM, 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
-const R2 = (x: number) => Math.round(x * 100) / 100;
 
 export type EkstreSatiri = { tarih: string; tutar: number; aciklama: string; karsiTaraf: string | null; karsiIban: string | null; referans: string | null };
 

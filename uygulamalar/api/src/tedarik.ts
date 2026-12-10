@@ -14,8 +14,8 @@ import { muadilEngeli } from './firma_ek.js';
 import { avansHesapla } from './ticari.js';
 import { belgeUret } from './belge_uret.js';
 import { UUID } from './yat.js';
+import { R2 } from './para.js';
 
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 
 /** YG-908: iş başı avansı gerekiyorsa tahsil edilmeden onarım iş emri aktif olmaz; hesap parça kuralıyla aynıdır. */
 export async function isBasiAvansEngeli(db: Pool | PoolClient, dosya: string): Promise<string | null> {

@@ -10,6 +10,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
+import { R2 } from './para.js';
 
 /**
  * SEY-1 (CEO 09.12.2026): personel seyahat talebi ve rezervasyon takibi.
@@ -23,7 +24,6 @@ const TUM_GORUR = [...IDARI, 'Genel Müdür Yardımcısı', 'CEO'];
 const GMY = 'Genel Müdür Yardımcısı';
 const ULASIM = ['Uçak (Ekonomi)', 'Karayolu (Otobüs)', 'Tren', 'Araç Kiralama', 'Özel Araç', 'Deniz Yolu', 'Gerekmez'];
 const REZ_TUR = ['Ulaşım', 'Konaklama', 'Araç Kiralama'];
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const bugun = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
 const tr = (d: string) => d.split('-').reverse().join('.');

@@ -10,6 +10,7 @@ import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitGuncelle, varlikGuncelleDurum, varlikGuncelleDurum2, varlikGuncelleDurum3 } from './varlik_arayuz.js';
+import { islemde } from './vt.js';
 
 const SOR = 'İdari İşler Sorumlusu'; const MUD = 'İdari İşler Müdürü'; const TID = 'Ticari İşler Direktörü';
 const gunEkle = (d: Date, n: number) => new Date(+d + n * 86_400_000);
@@ -170,8 +171,10 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, [SOR]))) return yok(y);
     const g = (i.body ?? {}) as { donem?: string; varliklar?: { kimlik: string; sonuc: string }[]; sarf?: { kimlik: string; miktar: number }[] };
     if (!/^\d{4}-Q[1-4]$/.test(g.donem ?? '')) return y.code(400).send({ hata: 'Dönemi seçiniz.' });
-    for (const v of g.varliklar ?? []) if (UUID.test(v.kimlik) && ['Bulundu', 'Bulunamadı', 'Hasarlı'].includes(v.sonuc)) await b.db.query(`INSERT INTO varlik_sayim (donem, varlik_ref, sonuc, sayan_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (donem, varlik_ref) DO UPDATE SET sonuc = EXCLUDED.sonuc, sayan_ref = EXCLUDED.sayan_ref, zaman = now()`, [g.donem, v.kimlik, v.sonuc, o.kullanici]);
-    for (const m of g.sarf ?? []) { if (!UUID.test(m.kimlik) || !(Number(m.miktar) >= 0)) continue; const r = (await b.db.query(`SELECT miktar FROM sarf_malzeme WHERE kimlik = $1`, [m.kimlik])).rows[0]; if (!r) continue; const fark = Number(m.miktar) - Number(r.miktar); if (fark) { await b.db.query(`UPDATE sarf_malzeme SET miktar = $2 WHERE kimlik = $1`, [m.kimlik, Number(m.miktar)]); await b.db.query(`INSERT INTO sarf_hareket (malzeme_ref, tur, miktar, aciklama, yapan_ref) VALUES ($1,'Sayım Düzeltmesi',$2,$3,$4)`, [m.kimlik, fark, g.donem, o.kullanici]); } }
+    await islemde(b.db, async (c) => { // DNT-6: sayım sonuçları ve stok düzeltmeleri birlikte
+      for (const v of g.varliklar ?? []) if (UUID.test(v.kimlik) && ['Bulundu', 'Bulunamadı', 'Hasarlı'].includes(v.sonuc)) await c.query(`INSERT INTO varlik_sayim (donem, varlik_ref, sonuc, sayan_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (donem, varlik_ref) DO UPDATE SET sonuc = EXCLUDED.sonuc, sayan_ref = EXCLUDED.sayan_ref, zaman = now()`, [g.donem, v.kimlik, v.sonuc, o.kullanici]);
+      for (const m of g.sarf ?? []) { if (!UUID.test(m.kimlik) || !(Number(m.miktar) >= 0)) continue; const r = (await c.query(`SELECT miktar FROM sarf_malzeme WHERE kimlik = $1`, [m.kimlik])).rows[0]; if (!r) continue; const fark = Number(m.miktar) - Number(r.miktar); if (fark) { await c.query(`UPDATE sarf_malzeme SET miktar = $2 WHERE kimlik = $1`, [m.kimlik, Number(m.miktar)]); await c.query(`INSERT INTO sarf_hareket (malzeme_ref, tur, miktar, aciklama, yapan_ref) VALUES ($1,'Sayım Düzeltmesi',$2,$3,$4)`, [m.kimlik, fark, g.donem, o.kullanici]); } }
+    });
     await kartKapat(b.db, 'İdari Uyarı', `sayim:${g.donem}`);
     const kayip = Number((await b.db.query(`SELECT count(*) n FROM varlik_sayim WHERE donem = $1 AND sonuc = 'Bulunamadı'`, [g.donem])).rows[0].n);
     if (kayip) await bildir(b.db, { olay: `sayim-fark:${g.donem}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, MUD)), baslik: `${g.donem} Sayımında Bulunamayan Varlık: ${kayip}`, oncelik: 'Yüksek' });
@@ -183,10 +186,12 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     if (g.kimlik) {
       if (!UUID.test(g.kimlik) || (g.tur !== 'Giriş' && g.tur !== 'Çıkış') || !(Number(g.miktar) > 0)) return y.code(400).send({ hata: 'Hareket türü ve pozitif miktar zorunludur.' });
       const d = g.tur === 'Giriş' ? Number(g.miktar) : -Number(g.miktar);
-      const r = await b.db.query(`UPDATE sarf_malzeme SET miktar = miktar + $2 WHERE kimlik = $1 AND miktar + $2 >= 0 RETURNING ad, miktar, kritik_seviye`, [g.kimlik, d]);
-      if (!r.rowCount) return y.code(409).send({ hata: 'Stok yetersiz.' });
-      await b.db.query(`INSERT INTO sarf_hareket (malzeme_ref, tur, miktar, aciklama, yapan_ref) VALUES ($1,$2,$3,$4,$5)`, [g.kimlik, g.tur, d, g.aciklama?.trim() || null, o.kullanici]);
-      return { miktar: Number(r.rows[0].miktar), kritik: Number(r.rows[0].miktar) <= Number(r.rows[0].kritik_seviye) };
+      return islemde(b.db, async (c) => { // DNT-6: stok ve hareket birlikte
+        const r = await c.query(`UPDATE sarf_malzeme SET miktar = miktar + $2 WHERE kimlik = $1 AND miktar + $2 >= 0 RETURNING ad, miktar, kritik_seviye`, [g.kimlik, d]);
+        if (!r.rowCount) return y.code(409).send({ hata: 'Stok yetersiz.' });
+        await c.query(`INSERT INTO sarf_hareket (malzeme_ref, tur, miktar, aciklama, yapan_ref) VALUES ($1,$2,$3,$4,$5)`, [g.kimlik, g.tur, d, g.aciklama?.trim() || null, o.kullanici]);
+        return { miktar: Number(r.rows[0].miktar), kritik: Number(r.rows[0].miktar) <= Number(r.rows[0].kritik_seviye) };
+      });
     }
     if (!g.ad?.trim() || !g.birim?.trim()) return y.code(400).send({ hata: 'Ad ve birim zorunludur.' });
     return { kimlik: (await b.db.query(`INSERT INTO sarf_malzeme (ad, birim, kritik_seviye) VALUES ($1,$2,$3) RETURNING kimlik`, [g.ad.trim(), g.birim.trim(), Number(g.kritik) || 0])).rows[0].kimlik };

@@ -14,9 +14,9 @@ import { UUID } from './yat.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { tarafGuncelle } from './yat_arayuz.js';
 import { musteriFaturasiKayitEkle, odemeTalebiKayitEkle } from './ticari_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const MFM = 'Muhasebe ve Finans Müdürü'; const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
 const AYRI_TURLER = ['Acil Tedbir', 'Keşif Söküm-Montaj', 'Bekleme ve Muhafaza'];
 const TALEP_TURU: Record<string, string> = { 'Acil Tedbir': 'Acil Tedbir Bedeli', 'Keşif Söküm-Montaj': 'Ara Ödeme', 'Bekleme ve Muhafaza': 'Ara Ödeme' };

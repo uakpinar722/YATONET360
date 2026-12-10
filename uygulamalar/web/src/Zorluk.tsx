@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 const OLCUT = [['oncelik', 'Öncelik'], ['brans', 'Branş Sayısı'], ['kabulSinifi', 'Kabul Sınıfı'], ['tutarBandi', 'Tutar Bandı'], ['erisim', 'Erişim ve Lokasyon'], ['gizliHasar', 'Gizli Hasar']] as const;
 type Duzey = 'Düşük' | 'Orta' | 'Yüksek';
@@ -16,12 +17,12 @@ export function ZorlukKatsayisi({ dosya }: { dosya: string }) {
   // TN-3: sistem önerisi ölçüt düzeylerini ve katsayıyı önceden doldurur; Teknik Müdür değiştirebilir.
   useEffect(() => { if (v?.oneri && !Object.keys(o).length) { setO(v.oneri.olcutler); setK(iki(v.oneri.katsayi)); } }, [v]);
   if (!v) return null;
-  const f = formul(o); const farkli = k !== '' && Math.abs(Number(k.replace(',', '.')) - f) > 0.001;
+  const f = formul(o); const farkli = k !== '' && Math.abs(sayiOku(k, false) - f) > 0.001;
   const kapali = v.girildi && v.revize;
   return <div className="blok"><div className="bolum">Zorluk Katsayısı: {Number(v.katsayi).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</div>{m && <div className="not" role="status">{m}</div>}
     {!kapali && <><label htmlFor="zk-k">Katsayı (0,8–2,0)</label><input required id="zk-k" inputMode="decimal" value={k} onChange={(e) => setK(e.target.value)} />
       {OLCUT.map(([a, et]) => <span key={a}><label htmlFor={`zk-${a}`}>{et}</label><select id={`zk-${a}`} value={o[a] ?? ''} onChange={(e) => { const y = { ...o, [a]: e.target.value }; setO(y); setK(iki(formul(y))); }}><option value="">Seçiniz</option>{v.duzeyler.map((d) => <option key={d}>{d}</option>)}</select></span>)}
       <div className="not">Sistem önerisi: {v.oneri ? iki(v.oneri.katsayi) : '—'} · Seçilen düzeylere göre: {iki(f)} (Düşük 0, Orta 1, Yüksek 2 puan; katsayı = 0,80 + 0,10 × puan)</div>
       {(v.girildi || farkli) && <><label htmlFor="zk-g">{v.girildi ? 'Revize Gerekçesi' : 'Farklı Katsayı Gerekçesi'}</label><input id="zk-g" value={g} onChange={(e) => setG(e.target.value)} /></>}
-      <button className="btn2 kucuk" disabled={!k} onClick={() => void istek(`/dosya/${dosya}/zorluk`, { katsayi: Number(k.replace(',', '.')), olcutler: o, gerekce: g || undefined }).then(() => { setM('Zorluk katsayısı kaydedildi.'); setK(''); setG(''); return yk(); }).catch((e) => setM(e.message))}>{v.girildi ? 'Revize Et' : 'Kaydet'}</button></>}</div>;
+      <button className="btn2 kucuk" disabled={!k} onClick={() => void istek(`/dosya/${dosya}/zorluk`, { katsayi: sayiOku(k, false), olcutler: o, gerekce: g || undefined }).then(() => { setM('Zorluk katsayısı kaydedildi.'); setK(''); setG(''); return yk(); }).catch((e) => setM(e.message))}>{v.girildi ? 'Revize Et' : 'Kaydet'}</button></>}</div>;
 }

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { istek } from './api';
 import { IsEmriSec } from './IsEmriBag';
+import { sayiOku } from './bicim';
 
 type O = { olcum_no: string; olcum_noktasi: string; olculen_buyukluk: string; ozet_deger: string; birim: string; gecerlilik: string; sinir_disi: boolean };
 type K = { kullanici: string; ad_soyad: string };
-const sayi = (s: string) => (s.trim() === '' ? undefined : Number(s.replace(',', '.')));
+const sayi = (s: string) => (s.trim() === '' ? undefined : sayiOku(s, false)); // ölçüm
 
 /**
  * YG-134: ölçüm kaydı ekranı. Ham veri yuvarlanmadan saklanır; kalibrasyonu geçmiş cihaz sonucu kesin değer olarak kaydedilemez;

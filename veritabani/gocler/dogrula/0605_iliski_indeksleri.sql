@@ -1,0 +1,1 @@
+SELECT NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.contype = 'f' AND array_length(c.conkey, 1) = 1 AND c.confrelid::regclass::text IN ('dosya', 'is_emri', 'fiyat_teklifi', 'kurulus', 'musteri_faturasi', 'talep', 'yat') AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])) AS tamam, 'Ana kayıt ilişkileri indeksli' AS ad;

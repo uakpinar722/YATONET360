@@ -6,9 +6,9 @@ import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { esit, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
+import { R2 } from './para.js';
 
 const KART = 'Sigorta Ödeme Farkı'; const ONAY = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'];
-const R2 = (x: number) => Math.round(x * 100) / 100;
 export const NEDEN = ['Muafiyet', 'Diğer'];
 
 type Db = PoolClient | Baglam['db'];

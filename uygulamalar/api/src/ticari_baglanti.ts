@@ -9,9 +9,9 @@ import { tutar } from './metin.js';
 import { jsonSablonDoldur, saglayiciyaGonder, type Getirici } from './sms.js';
 import { webhookIsleyicisiEkle } from './webhook.js';
 import { UUID } from './yat.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
 const GELEN_KART = 'Muhasebeden Fatura Geldi';
 const ODEME_KART = 'Ödeme Bağlantısı Tahsilatı';

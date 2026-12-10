@@ -3,9 +3,9 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { faturaTahsilatIsle } from './ticari.js';
 import { UUID } from './yat.js';
+import { R2 } from './para.js';
 
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
-const R2 = (x: number) => Math.round(x * 100) / 100;
 
 /** YG-902: sigortacının toplu ödemesi dağılım bildirimiyle faturalara dağıtılır; her dosyaya ayrı tahsilat yazılır, firma ödeme takvimi dosya bazında işler. */
 export function topluOdemeYollari(s: FastifyInstance, b: Baglam) {

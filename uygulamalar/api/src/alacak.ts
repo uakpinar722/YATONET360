@@ -16,9 +16,9 @@ import { UUID } from './yat.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
 import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
 import { esit, sozlesmeKaydiKayitEkle, sozlesmeKaydiKayitGuncelle } from './sozlesme_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const HUD = 'Hukuk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Müdürü'; const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
 const KARAR_TURLERI = ['Dava', 'İcra Takibi', 'Şüpheli Alacak', 'Alacak Silme', 'İhtiyati Haciz'];
 const AY_FAIZ_GUN = 36500;
@@ -28,7 +28,7 @@ export function alacakYolu(musteriTuru: string, tutarEur: number, sinir?: { kur:
   const t = tutar(tutarEur);
   // YG-913: bireyselde TL karşılığı (fatura kuru) hakem heyeti parasal sınırıyla karşılaştırılır; kur yoksa iki yol birlikte yazılır.
   if (musteriTuru === 'Bireysel Müşteri' && sinir) {
-    const tl = Math.round(tutarEur * sinir.kur * 100) / 100;
+    const tl = R2(tutarEur * sinir.kur);
     return tl <= sinir.sinirTl
       ? `${t} EUR alacak (${tutar(tl)} TL, ${sinir.kurTarihi} kuru) parasal sınırın (${tutar(sinir.sinirTl)} TL) altında: Tüketici Hakem Heyeti.`
       : `${t} EUR alacak (${tutar(tl)} TL, ${sinir.kurTarihi} kuru) parasal sınırın (${tutar(sinir.sinirTl)} TL) üstünde: zorunlu arabuluculuk ve Tüketici Mahkemesi.`;

@@ -212,6 +212,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     const otomatik = await gundemUret(b.db, c.kod);
     const gundem = [g.gundem?.trim(), otomatik].filter(Boolean).join('\n') || null;
     const oncelik = g.kritik ? 'Kritik' : 'Normal';
+    if (g.baglanti?.trim() && !/^https:\/\//i.test(g.baglanti.trim())) return y.code(400).send({ hata: 'Görüşme bağlantısı https:// ile başlamalıdır.' }); // DNT-10
     const baglanti = g.baglanti?.trim() || gorusmeBaglantisiUret(process.env); // YG-588
     const d = await b.db.connect();
     try {
@@ -343,7 +344,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   const KM = 'Kalite Müdürü';
   s.get('/periyodik-is/:id/kontrol-listesi', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
-    const p = UUID.test(id) ? (await b.db.query(`SELECT ad FROM periyodik_is WHERE kimlik = $1`, [id])).rows[0] : undefined; if (!p) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    const p = UUID.test(id) && i.oturum!.grup === 'LGM İç Rolü' ? (await b.db.query(`SELECT ad FROM periyodik_is WHERE kimlik = $1`, [id])).rows[0] : undefined; if (!p) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     return [...KONTROL, ...(await b.db.query(`SELECT soru FROM gozden_gecirme_sorusu WHERE periyodik_ad = $1 AND onayli AND aktif ORDER BY sira`, [p.ad])).rows.map((r) => r.soru as string)];
   });
   s.get('/gozden-gecirme-sorulari', oturumlu, async (i, y) => {

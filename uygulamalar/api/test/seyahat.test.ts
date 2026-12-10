@@ -89,3 +89,14 @@ describe('seyahat akışı (SEY-1)', () => {
     expect((await o.kart('Seyahat Rezervasyon İptali', t.kimlik)).durum).toBe('Tamamlandı');
   });
 });
+
+describe('veritabanı girdi hataları (DNT-2)', () => {
+  it('bozuk kimlik 500 değil 400 döner; iç hata metni kullanıcıya gitmez', async () => {
+    const r = await o.ist('GET', '/api/dosya/bozuk-kimlik', await o.gir('opm'));
+    expect([400, 404]).toContain(r.statusCode); expect(r.body).not.toContain('invalid input syntax');
+    const opm = await o.gir('opm');
+    for (const u of ['/api/destek/bozuk', '/api/garanti-sikayet/bozuk/gecmis', '/api/form-kaydi/bozuk', '/api/is-emri/bozuk/ilerlemeler', '/api/belge/bozuk/surum/x/indir']) {
+      const x = await o.ist('GET', u, opm); expect(x.statusCode, `${u} ${x.body}`).toBeLessThan(500); expect(x.body).not.toContain('invalid input syntax');
+    }
+  });
+});

@@ -13,6 +13,7 @@ import { UUID } from './yat.js';
 import { SIMDI, kurulusGuncelle, kurulusKullaniciEkleKurumHesap } from './firma_arayuz.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { esit, tedarikciFaturasiKayitGuncelle } from './odeme_arayuz.js';
+import { R2 } from './para.js';
 
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GRUPLAR: Record<string, { grup: string; rol: string }> = {
@@ -177,7 +178,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     const satirlar = (await b.db.query(`SELECT h.hakedis_no, e.is_emri_no, CASE WHEN h.kumulatif >= e.firma_bedeli_eur THEN 'Nihai' ELSE 'Ara' END AS tur, h.bu_donem_brut, h.kesinti, h.net, h.statu, h.firma_fatura_no, t.planlanan_tarih::text, t.durum AS talimat, t.mahsup_eur, t.tutulan_eur, (SELECT max(x.tarih)::text FROM tahsilat x WHERE x.dosya_ref = h.dosya_ref) AS tahsilat_tarihi FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref LEFT JOIN LATERAL (SELECT * FROM odeme_talimati x WHERE x.hakedis_ref = h.kimlik ORDER BY x.olusturma_zamani DESC LIMIT 1) t ON true WHERE e.kurulus_ref = $1 ORDER BY h.olusturma_zamani DESC`, [u.kimlik])).rows;
     const mahsuplar = (await b.db.query(`SELECT tur, tutar_eur, kalan_eur, aciklama, olusturma_zamani::date::text AS tarih FROM hakedis_mahsubu WHERE kurulus_ref = $1 AND statu = 'Onaylandı' ORDER BY olusturma_zamani DESC`, [u.kimlik])).rows;
     const acik = satirlar.filter((x) => x.statu !== 'Reddedildi' && x.statu !== 'Ödendi').reduce((a, x) => a + Number(x.net), 0);
-    return { satirlar, mahsuplar, acikNet: Math.round(acik * 100) / 100 };
+    return { satirlar, mahsuplar, acikNet: R2(acik) };
   });
 
   // YG-202: gerçekleşen teslimlerden parça bazında ortalama tedarik süresi; Dosya Sorumlusu teklifte tahmini süre olarak görür.

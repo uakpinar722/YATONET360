@@ -5,7 +5,7 @@ import { IsDurdur } from './IsDurdur';
 import { IzinKapisi } from './Izinler';
 import { belgeYukle } from './Kalite';
 import { GunlukKayit } from './Portallar';
-import { tarih } from './bicim';
+import { guvenliAdres, tarih } from './bicim';
 
 type V = {
   sahalar: { kimlik: string; dosya_no: string; yat_adi: string; durdu: boolean; koordinasyon: boolean }[]; sahaSiniri: number;
@@ -33,7 +33,7 @@ export function SahaSorumlusu() {
     <h1>Saha</h1>
     {m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
     {v.toplantilar.length > 0 && <div className="bolum">Yeni Görevler</div>}
-    {v.toplantilar.map((t) => <div className="soru" key={t.kimlik}><span>{t.konu} · {tarih(t.baslangic)}</span>{t.gorusme_baglantisi && <a className="btn2 kucuk" href={t.gorusme_baglantisi} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</div>)}
+    {v.toplantilar.map((t) => <div className="soru" key={t.kimlik}><span>{t.konu} · {tarih(t.baslangic)}</span>{t.gorusme_baglantisi && <a className="btn2 kucuk" href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</div>)}
     <div className="dugmeler">{SEKMELER.map((s) => <button key={s} className={sekme === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => setSekme(s)}>{s}</button>)}</div>
 
     {sekme === 'Sahalarım' && <>

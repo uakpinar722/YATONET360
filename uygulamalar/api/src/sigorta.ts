@@ -16,10 +16,10 @@ import { Depo } from './depo.js';
 import { GMO_KALEMLERI, parametre, yururlukSurumu } from './teklif.js';
 import { SIMDI, esit, talimatKaydiKayitEkle } from './dosya_arayuz.js';
 import { fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitGuncelle, sigortaOnayiKayitEkle } from './teklif_arayuz.js';
+import { R2 } from './para.js';
 
 /** YG-1564: sigorta ve eksper Muvafakat, Yasal Bekleme ve Ödeme Bekleniyor durumlarını Beklemede görür. */
 const GIZLI_DURUM = ['Muvafakat Bekleniyor', 'Yasal Bekleme Süresinde', 'Ödeme Bekleniyor'];
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 
 async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira: number[], kanal: string, yetkili: string, kaydeden: string, simdi: Date, sureDolumu = false) {
   const kalemler = (await c.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows;

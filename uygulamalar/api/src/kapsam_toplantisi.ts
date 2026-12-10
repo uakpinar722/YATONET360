@@ -133,6 +133,7 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM toplanti WHERE dosya_ref = $1 AND tpl_kod = 'TPL-06' AND durum = 'Planlandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Planlanmış Kapsam Hazırlık Toplantısı vardır.' });
     const katilimcilar = await kapsamKatilimcilari(b.db, id);
     if (katilimcilar.some((x) => x.gorsel) && !g.baglanti?.trim()) return y.code(400).send({ hata: 'Saha Sorumlusu toplantıya görüntülü katılır; görüşme bağlantısını giriniz.' });
+    if (g.baglanti?.trim() && !/^https:\/\//i.test(g.baglanti.trim())) return y.code(400).send({ hata: 'Görüşme bağlantısı https:// ile başlamalıdır.' }); // DNT-10
     const bas = g.baslangic ? new Date(g.baslangic) : await ortakBosluk(b.db, katilimcilar.map((x) => x.kullanici));
     if (!bas || isNaN(bas.getTime()) || bas.getTime() < Date.now() - 60_000) return y.code(400).send({ hata: 'Toplantı için ileri bir zaman seçmenizi rica ederiz.' });
     const kl = await kapsamKontrolListesi(b.db, id);

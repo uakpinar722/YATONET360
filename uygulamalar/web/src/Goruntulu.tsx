@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { guvenliAdres } from './bicim';
 
 /** YG-1483, YG-1585: dosyadan görüntülü görüşme başlatma; bağlantı seçilen dosya ekibi ve firma kullanıcılarına sistem içi bildirimle gider. */
 export function GoruntuluGorusme({ dosya }: { dosya: string }) {
@@ -11,6 +12,6 @@ export function GoruntuluGorusme({ dosya }: { dosya: string }) {
   return <details><summary>Görüntülü Görüşme</summary>{m && <div className="not" role="status">{m}</div>}
     {v.kisiler.length === 0 ? <div className="not">Katılımcı bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya ekibini atayınız.</div></div> : v.kisiler.map((k) => <label key={k.kimlik} className="kutu"><input type="checkbox" checked={sec.includes(k.kimlik)} onChange={(e) => setSec(e.target.checked ? [...sec, k.kimlik] : sec.filter((x) => x !== k.kimlik))} /><span>{k.ad_soyad} · {k.rol}</span></label>)}
     <button type="button" className="btn2 kucuk" disabled={!sec.length} onClick={baslat}>Görüşmeyi Başlat</button>
-    {bag && <div className="not"><a href={bag} target="_blank" rel="noreferrer">Görüşmeye katıl</a></div>}
+    {bag && <div className="not"><a href={guvenliAdres(bag)} target="_blank" rel="noreferrer">Görüşmeye katıl</a></div>}
   </details>;
 }

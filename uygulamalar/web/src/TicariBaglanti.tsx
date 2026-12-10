@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { tarih } from './bicim';
+import { sayiOku, tarih } from './bicim';
 
 type Yap = (f: () => Promise<any>, tamam?: string) => Promise<void> | void;
 const eur = (n: number) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
@@ -22,7 +22,7 @@ export function OdemeBaglantisi({ fatura, yap }: { fatura: string; yap: Yap }) {
   useEffect(() => { void istek<{ acik: boolean }>('/odeme-baglantisi/durum').then((r) => { setAcik(r.acik); if (r.acik) void yk(); }).catch(() => setAcik(false)); }, [fatura]);
   if (!acik) return null;
   const bugun = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
-  const sayi = (x: string) => Number(x.replace(/\./g, '').replace(',', '.'));
+  const sayi = (x: string) => sayiOku(x);
   return <>
     <button className="btn2 kucuk" onClick={() => void yap(() => istek('/odeme-baglantisi', { fatura }).then(yk), 'Ödeme bağlantısı oluşturuldu; müşteriye iletiniz.')}>Ödeme Bağlantısı Oluştur</button>
     {l.map((o) => <div className="soru" key={o.kimlik}><span>{eur(Number(o.tutar_eur))} · {o.alici} · {o.durum}{o.baglanti && o.durum === 'Oluşturuldu' ? ` · ${o.baglanti}` : ''}{o.odenen_eur ? ` · Ödenen ${eur(Number(o.odenen_eur))}` : ''}{o.komisyon_eur ? ` · Komisyon ${eur(Number(o.komisyon_eur))}` : ''}</span>
@@ -39,7 +39,7 @@ export function KurFarkiFaturasi({ fatura, yap }: { fatura: string; yap: Yap }) 
   const [l, setL] = useState<{ fatura_no: string; tarih: string; tutar_tl: string; kaynak: string }[]>([]); const [f, setF] = useState({ no: '', tarih: '', tl: '' });
   const yk = () => istek<typeof l>(`/fatura/${fatura}/kur-farki-faturalari`).then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, [fatura]);
-  const sayi = (x: string) => Number(x.replace(/\./g, '').replace(',', '.'));
+  const sayi = (x: string) => sayiOku(x);
   return <details><summary>Kur Farkı Faturası{l.length ? ` (${l.length})` : ''}</summary>
     {l.map((x) => <div className="soru" key={x.fatura_no}><span>{x.fatura_no} · {tarih(x.tarih)} · {Number(x.tutar_tl).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL · {x.kaynak}</span></div>)}
     <label htmlFor={`kf-n-${fatura}`}>Kur Farkı Faturası No</label><input id={`kf-n-${fatura}`} value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} />

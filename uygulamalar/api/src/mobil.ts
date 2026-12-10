@@ -74,6 +74,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { platform?: string; enAz?: string; guncel?: string; magaza?: string };
     if (!(await rolSahipleri(b.db, await rolId(b.db, 'Sistem Yöneticisi'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Mobil sürüm bilgisini Sistem Yöneticisi girer.' });
     const v = /^\d+\.\d+\.\d+$/; if (!v.test(g.enAz ?? '') || !v.test(g.guncel ?? '')) return y.code(400).send({ hata: 'Sürümleri 1.2.3 biçiminde yazınız.' });
+    if (g.magaza?.trim() && !/^https:\/\//i.test(g.magaza.trim())) return y.code(400).send({ hata: 'Mağaza bağlantısı https:// ile başlamalıdır.' }); // DNT-10
     if (surumKarsilastir(g.enAz!, g.guncel!) > 0) return y.code(400).send({ hata: 'En düşük sürümü güncel sürüme eşit veya ondan küçük girmenizi rica ederiz.' });
     const r = await b.db.query(`UPDATE mobil_surum SET en_az = $2, guncel = $3, magaza_baglantisi = $4, giren_ref = $5, guncelleme_zamani = now() WHERE platform = $1`, [g.platform, g.enAz, g.guncel, g.magaza?.trim() || null, o.kullanici]);
     if (!r.rowCount) return y.code(400).send({ hata: 'Platform geçersizdir.' });

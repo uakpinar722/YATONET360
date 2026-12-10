@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { RaporAltbilgisi } from './RaporAltbilgisi';
+import { sayiOku } from './bicim';
 
 type C = { kod: string; ad: string; tablo: string; deger: number | null; birim: string; birimAdi: string; hedef: number | null; renk: 'yesil' | 'sari' | 'kirmizi' | null; durum: string; guven: string };
 type V = { kapsam: string | string[]; hedefGirer: boolean; gostergeler: { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean }[]; cilt1: C[] };
@@ -12,7 +13,7 @@ export function YonetimPanosu() {
   const yk = () => istek<V>('/yonetim-panosu').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const sayi = (x?: string) => (x ? Number(x.replace(',', '.')) : null);
+  const sayi = (x?: string) => (x ? sayiOku(x) : null);
   return <details open><summary>Yönetim Panosu · {Array.isArray(v.kapsam) ? v.kapsam.join(', ') : 'Tüm Birimler'}</summary>{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{v.gostergeler.map((x) => <div key={x.kod} className={x.uyari ? 'hata' : undefined}>{x.ad}: <b>{d(x.deger, x.birim === 'adet' ? 'adet' : x.birim)}</b> · {x.birimAdi}</div>)}</div>
     <div className="bolum">Cilt I §9 Performans Göstergeleri</div>

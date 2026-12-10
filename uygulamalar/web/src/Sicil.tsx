@@ -3,7 +3,7 @@ import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
 import { AdFarki } from './AdFarki';
 import { AdayTemas } from './ArsivFirma';
-import { tarih } from './bicim';
+import { sayiOku, tarih } from './bicim';
 import { AnaVeriEslemesi, AnaVeriMukerrer, KayitBirlestirme } from './AnaVeri';
 import { TesisBilgi } from './BaglamaNoktasi';
 import { useEffect, useState } from 'react';
@@ -70,7 +70,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
           <OnKayit id={secili} yap={yap} />
           <label htmlFor="fs-t">Geçerlilik Bitişi</label><input id="fs-t" type="date" value={belge.bitis} onChange={(e) => setBelge({ ...belge, bitis: e.target.value })} />
           {/sigorta/i.test(belge.tur) && <><label htmlFor="fs-l">Poliçe Limiti (EUR)</label><input id="fs-l" inputMode="decimal" value={belge.limit} onChange={(e) => setBelge({ ...belge, limit: e.target.value })} /><label><input type="checkbox" checked={belge.gozetim} onChange={(e) => setBelge({ ...belge, gozetim: e.target.checked })} /> Gözetim ve Muhafazadaki Yat Dahil</label></>}
-          <button className="btn2" onClick={() => void yap(() => istek(`/firma/${secili}/belge`, { tur: belge.tur, bitis: belge.bitis || undefined, policeLimit: /sigorta/i.test(belge.tur) && belge.limit ? Number(belge.limit.replace(/\./g, '').replace(',', '.')) : undefined, gozetim: /sigorta/i.test(belge.tur) ? belge.gozetim : undefined }), 'Belge kaydedildi.')}>Belge Kaydet</button>
+          <button className="btn2" onClick={() => void yap(() => istek(`/firma/${secili}/belge`, { tur: belge.tur, bitis: belge.bitis || undefined, policeLimit: /sigorta/i.test(belge.tur) && belge.limit ? sayiOku(belge.limit) : undefined, gozetim: /sigorta/i.test(belge.tur) ? belge.gozetim : undefined }), 'Belge kaydedildi.')}>Belge Kaydet</button>
           <label htmlFor="fs-i">IBAN</label><input id="fs-i" value={iban} onChange={(e) => setIban(e.target.value)} />
           <button className="btn2" onClick={() => void yap(() => istek(`/firma/${secili}/iban`, { iban }), 'IBAN karantinaya alındı; teyit bekliyor.')}>IBAN Ekle</button>
           <FirmaSozlesme id={secili} yap={yap} />
@@ -141,7 +141,7 @@ export function KarneParametreleri() {
         <div>Yürürlükteki Sürüm: {v.yururlukte.surum}{v.onayda ? ` · Onayda: Sürüm ${v.onayda.surum}` : ''}</div>
         {Object.keys(v.yururlukte.deger).map((k) => <div key={k}><label htmlFor={`kp-${k}`}>{PARAMETRE[k] ?? k}</label><input id={`kp-${k}`} inputMode="decimal" value={d[k] ?? ''} onChange={(e) => setD({ ...d, [k]: e.target.value })} /></div>)}
         <label htmlFor="kp-g">Gerekçe</label><input required id="kp-g" value={ger} onChange={(e) => setGer(e.target.value)} />
-        <button className="btn2" disabled={!ger.trim() || Boolean(v.onayda)} onClick={() => { setHata(''); setNot(''); void istek('/karne-parametre', { gerekce: ger, deger: Object.fromEntries(Object.entries(d).map(([k, x]) => [k, Number(x.replace(',', '.'))])) }).then(() => { setNot('Öneri Genel Müdür Yardımcısı görüşüne gönderildi.'); setGer(''); return yukle(); }).catch((x) => setHata((x as Error).message)); }}>Değişikliği Öner</button>
+        <button className="btn2" disabled={!ger.trim() || Boolean(v.onayda)} onClick={() => { setHata(''); setNot(''); void istek('/karne-parametre', { gerekce: ger, deger: Object.fromEntries(Object.entries(d).map(([k, x]) => [k, sayiOku(x, false)])) }).then(() => { setNot('Öneri Genel Müdür Yardımcısı görüşüne gönderildi.'); setGer(''); return yukle(); }).catch((x) => setHata((x as Error).message)); }}>Değişikliği Öner</button>
       </div>}
     </>
   );
@@ -244,7 +244,7 @@ function OnKayit({ id, yap }: { id: string; yap: (f: () => Promise<unknown>, t: 
 /** TSK-1, YG-010: firmaya bağlı tesis/şube; kod sicil numarasına -Tnn eki. YG-348: yerleşim türüne göre alanlar açılır ve zorunlu olur; bölge il-ilçeden türetilir. */
 type TesisSatiri = { kimlik: string; tesis_kodu: string; ad: string; adres: string | null; mahalle: string | null; il: string | null; ilce: string | null; bolge: string | null; hizmet_kumesi: string | null; yerlesim_turu: string | null; konum_turu: string | null; kullanim_dayanagi: string | null; tesis_sinifi: string | null; gecici_saha: boolean; mobil_ekip_cikis_noktasi: boolean; kapali_alan_m2: string | null; acik_alan_m2: string | null; malik_isletmeci: string | null; azami_boy_m: string | null; hassas_konum: boolean; enlem: number | null; boylam: number | null; konum_dogrulugu: string | null; aktif: boolean };
 const BOS_TESIS = { ad: '', yerlesim: '', konumTuru: '', adres: '', mahalle: '', il: '', ilce: '', kullanimDayanagi: '', tesisSinifi: '', kapaliAlan: '', acikAlan: '', enlem: '', boylam: '', konumDogrulugu: '', malikIsletmeci: '', azamiBoy: '', geciciSaha: false, mobilEkip: false, hassasKonum: false };
-const sayiYaz = (x: string) => (x.trim() === '' ? undefined : Number(x.replace(/\./g, '').replace(',', '.')));
+const sayiYaz = (x: string) => (x.trim() === '' ? undefined : sayiOku(x, false)); // ölçü ve koordinat
 function FirmaTesis({ id, yap, tesisRolu }: { id: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void>; tesisRolu?: boolean }) {
   const [l, setL] = useState<TesisSatiri[]>([]); const [f, setF] = useState(BOS_TESIS); const [duz, setDuz] = useState('');
   const [sec, setSec] = useState<{ yerlesim: string[]; konum: string[]; dayanak: string[]; sinif: string[] }>({ yerlesim: [], konum: [], dayanak: [], sinif: [] });
@@ -329,7 +329,7 @@ function AcilBirimFiyat({ id, yap }: { id: string; yap: (f: () => Promise<unknow
   const yk = () => istek<NonNullable<typeof v>>(`/firma/${id}/acil-birim-fiyat`).then((r) => { setV(r); if (r.fiyat) setF({ cikis: r.fiyat.cikis_eur, ekipSaat: r.fiyat.ekip_saat_eur, ekipman: r.fiyat.ekipman_eur, gerekce: '' }); }).catch(() => setV(null));
   useEffect(() => { void yk(); }, [id]);
   if (!v) return null;
-  const n = (x: string) => Number(x.replace(/\./g, '').replace(',', '.'));
+  const n = (x: string) => sayiOku(x);
   return <details><summary>Acil Birim Fiyatları</summary>
     {v.ekipSaatBandi && <div className="not">Ekip-saat kartela bandı: {v.ekipSaatBandi.alt.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}–{v.ekipSaatBandi.ust.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR</div>}
     <label htmlFor="af-c">Çıkış (EUR)</label><input id="af-c" inputMode="decimal" value={f.cikis} onChange={(e) => setF({ ...f, cikis: e.target.value })} />

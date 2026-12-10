@@ -3,11 +3,11 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { R2 } from './para.js';
 
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
 const MFM = 'Muhasebe ve Finans Müdürü';
 const KURTARMA_BEDEL = ['Kurtarma', 'Çekme / Refakat', 'Dalgıçlık'];
-const R2 = (x: number) => Math.round(x * 100) / 100;
 
 /**
  * YG-847, YG-848: kurtarma, çekme ve dalış işinde fiyatı müşteriye LGM verir ve faturalar (teklif bedel türleri);

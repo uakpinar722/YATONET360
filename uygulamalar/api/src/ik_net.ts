@@ -1,4 +1,4 @@
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
+import { R2 } from './para.js';
 
 /**
  * YG-978: kıdem tazminatından yalnız damga vergisi kesilir. İhbar tazminatından damga vergisine ek olarak gelir vergisi kesilir;

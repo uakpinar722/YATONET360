@@ -7,7 +7,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 import { pdfKapat } from '../src/pdf.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', mfm: 'Muhasebe ve Finans Müdürü', hud: 'Hukuk ve Uyum Direktörü', cg: 'CEO' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', mfm: 'Muhasebe ve Finans Müdürü', hud: 'Hukuk ve Uyum Direktörü', cg: 'CEO', idr: 'İdari İşler Sorumlusu' };
 const FIRMA_EP = 'firma@deneme.yatonet.local'; const PAROLA = 'Sinama-Parolasi-2026!';
 let o: Ortam; let firma: string; let firmaC: string; let firmaGizli: string;
 
@@ -248,4 +248,41 @@ describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
     expect((await statu(r.kimlik)).statu).toBe('Aktif');
     expect((await o.sup.query(`SELECT count(*)::int n FROM acil_gorev_cagrisi WHERE dosya_ref = $1 AND durum = 'Gönderildi'`, [r.kimlik])).rows[0].n).toBe(0);
   }, 120_000);
+});
+
+// DNT-3: yetki taraması. Akışların ürettiği gerçek kayıtlar, kimlik alan her GET ucunda dış firma kullanıcısıyla denenir;
+// firma portalına ait olmayan bir uç kayıt döndürürse (200) yetki açığıdır.
+describe('yetki taraması (DNT-3)', () => {
+  it('dış firma kullanıcısı iç kayıtları kimlikle okuyamaz', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs'); const { join } = await import('node:path');
+    const KAYNAK = join(import.meta.dirname, '..', 'src');
+    const rotalar = new Set<string>();
+    for (const f of readdirSync(KAYNAK).filter((x) => x.endsWith('.ts'))) for (const m of readFileSync(join(KAYNAK, f), 'utf8').matchAll(/\bs\.get\('([^']*:[A-Za-z]+[^']*)'/g)) rotalar.add(m[1]!);
+    const tablolar = (await o.sup.query(`SELECT c.table_name t FROM information_schema.columns c JOIN information_schema.tables x ON x.table_name = c.table_name AND x.table_schema = 'public' AND x.table_type = 'BASE TABLE' WHERE c.table_schema = 'public' AND c.column_name = 'kimlik' AND c.data_type = 'uuid'`)).rows.map((r) => r.t as string);
+    const kimlikler = new Map<string, string[]>();
+    for (const t of tablolar) kimlikler.set(t, (await o.sup.query(`SELECT kimlik::text k FROM ${t} ORDER BY random() LIMIT 3`)).rows.map((r) => r.k as string));
+    const CEKIRDEK = ['dosya', 'teklif', 'is_emri', 'kurulus', 'belge', 'musteri_faturasi', 'odeme_talebi', 'yat', 'talep', 'is_karti', 'personel_karti', 'kapsam_cetveli'];
+    const havuz = (yol: string) => {
+      const ilk = (yol.split('/')[1] ?? '').replace(/-/g, '_');
+      const es = tablolar.filter((t) => t === ilk || t.startsWith(ilk) || ilk.startsWith(t));
+      return [...new Set((es.length ? es : CEKIRDEK).flatMap((t) => kimlikler.get(t) ?? []))];
+    };
+    const tara = async (c: string, dis: boolean) => { const acik: string[] = [];
+    for (const r of rotalar) {
+      if (/^\/(firma-portal|portal|kimlik|hesabim|onay|u|anket|randevu-teyit|numara-dogrula|ekip-karti|dogrula|acik|paylasim)\b/.test(r)) continue;
+      if (r === '/dosya/:id/yazisma') continue; // iş emri olan firma dosya yazışmasına bilerek katılır (disDosyaBagi)
+      if (!dis && ['/periyodik-is/:id/kontrol-listesi', '/is-kurali/is-turu/:tur'].includes(r)) continue; // şirket içi ortak kontrol soruları ve iş kuralı parametresi
+      const ad = [...r.matchAll(/:([A-Za-z]+)/g)].map((m) => m[1]!);
+      if (ad.some((p) => ['kod', 'belirtec', 'jeton', 'b'].includes(p))) continue;
+      for (const id of havuz(r)) {
+        const u = '/api' + r.replace(/:([A-Za-z]+)/g, (_, p: string) => (p === ad[0] ? id : p === 'yil' ? '2026' : p === 'tur' ? 'dosya' : '1'));
+        const x = await o.ist('GET', u, c);
+        if (x.statusCode === 200 && x.body.length > 2 && x.body !== '[]' && x.body !== '{}') { acik.push(`${r} → ${x.body.slice(0, 120)}`); break; }
+      }
+    }
+    console.log(`DNT-3 ${dis ? 'dış firma' : 'iç ilgisiz'}: ${rotalar.size} uç; açık aday: ${acik.length}\n${acik.join('\n')}`);
+    return acik; };
+    expect(await tara(firmaC, true)).toEqual([]);
+    expect(await tara(await o.gir('idr'), false)).toEqual([]);
+  }, 600_000);
 });

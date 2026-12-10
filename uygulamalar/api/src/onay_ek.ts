@@ -19,9 +19,9 @@ import { UUID } from './yat.js';
 import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
 import { SIMDI, bulguKayitGuncelle, esit } from './saha_arayuz.js';
 import { fiyatTeklifiKalemiKayitEkle, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitEkle, fiyatTeklifiKayitGuncelle, fiyatTeklifiGuncelleStatu, fiyatTeklifiKalemiGuncelleOnayDurumu } from './teklif_arayuz.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const R2 = (x: number) => Math.round(Number((x * 100).toPrecision(12))) / 100;
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const MFM = 'Muhasebe ve Finans Müdürü'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü';
 
 /** YG-157: açık koşul kapanmadan onarım iş emri açılmaz; GMY risk kabulü tanımlı istisnadır. */

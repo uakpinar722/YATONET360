@@ -52,8 +52,8 @@ export async function dagitimKaydet(c: Sorgu, k: { ortam: Ortam; bilet: string |
   if (gocSayisi > 0 || k.ilk) await c.query(`INSERT INTO dagitim_kaydi (ortam, bilet_ref, goc_sayisi) VALUES ($1,$2,$3)`, [k.ortam, k.bilet, gocSayisi]);
 }
 
-/** Açılışta veritabanı henüz hazır değilse (açılıyor, bağlantı reddi) 60 saniyeye kadar bekler; ortam uyumsuzluğu gibi gerçek hatalar beklemeden fırlatılır. */
-export async function veritabaniHazirBekle<T>(f: () => Promise<T>, sure = 60_000): Promise<T> {
+/** Açılışta veritabanı henüz hazır değilse (açılıyor, bağlantı reddi) 5 dakikaya kadar bekler (DNT-14: düzgün kapanmamış veritabanının kurtarması 3 dakikayı aşabilir); ortam uyumsuzluğu gibi gerçek hatalar beklemeden fırlatılır. */
+export async function veritabaniHazirBekle<T>(f: () => Promise<T>, sure = 300_000): Promise<T> {
   const son = Date.now() + sure;
   for (;;) {
     try { return await f(); } catch (h) {

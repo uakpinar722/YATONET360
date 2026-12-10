@@ -494,6 +494,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (tesis && !(UUID.test(tesis) && (await b.db.query(`SELECT 1 FROM firma_tesisi WHERE kimlik = $1 AND kurulus_ref = $2`, [tesis, g.firma])).rowCount)) return y.code(400).send({ hata: 'Tesis seçilen firmaya ait değildir.' });
     const onceki = (g as { onceki?: string }).onceki || null; // YG-310: önce bitmesi gereken iş emri (aynı dosyada)
     if (onceki && !(UUID.test(onceki) && (await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [onceki, id])).rowCount)) return y.code(400).send({ hata: 'Bağımlı olunan iş emri bu dosyada bulunamadı.' });
+    if ((g.tur === 'EK' || g.tur === 'GR') && (!g.ana || !UUID.test(g.ana) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [g.ana, id])).rowCount)) return y.code(400).send({ hata: 'Ek İş ve Garanti iş emri bir ana iş emrine bağlanır.' }); // YG-316 // DNT-7: ana iş emri, kontrol kaydından önce doğrulanır
+    if (g.tur === 'EK' && (await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND is_emri_turu = 'AC'`, [g.ana])).rowCount) return y.code(409).send({ hata: ACIL_YASAK_HATA }); // YG-253: acil iş emrinin kapsamı genişletilmez
     const gk = await gorevlendirmeKontrolu(b.db, { firma: g.firma, dosya: id, brans: g.brans ?? null, tesis, tutar: g.bedel ?? null, cokBrans: g.cokBrans, anaSistem: g.anaSistem, kritik: g.kritik, baslangic: g.baslangic ?? null, bitis: g.bitis ?? null, onceki });
     // YG-305: aynı branşta uygun olmayan diğer aktif firmalar elenme nedeniyle kaydedilir; seçim gerekçesi karar sahibince yazılır.
     const elenen: { firma: string; neden: string }[] = [];
@@ -502,8 +504,6 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     }
     await b.db.query(`INSERT INTO gorevlendirme_kontrolu (dosya_ref, kurulus_ref, gorev_sinifi, sonuc, engeller, uyarilar, yapan_ref, secim_gerekcesi, elenen_adaylar) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, g.firma, gk.sinif, gk.sonuc, gk.engeller, gk.uyarilar, o.kullanici, (g as { secimGerekcesi?: string }).secimGerekcesi?.trim() || null, JSON.stringify(elenen)]);
     if (gk.sonuc === 'Ret') return y.code(409).send({ hata: gk.engeller[0] });
-    if ((g.tur === 'EK' || g.tur === 'GR') && (!g.ana || !UUID.test(g.ana) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [g.ana, id])).rowCount)) return y.code(400).send({ hata: 'Ek İş ve Garanti iş emri bir ana iş emrine bağlanır.' }); // YG-316
-    if (g.tur === 'EK' && (await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND is_emri_turu = 'AC'`, [g.ana])).rowCount) return y.code(409).send({ hata: ACIL_YASAK_HATA }); // YG-253: acil iş emrinin kapsamı genişletilmez
     const karar = (g.tur === 'ON' || g.tur === 'EK' || g.tur === 'PH');
     let kalemler: { kimlik: string; aciklama: string; miktar: string; birim: string; satir_ref: string | null; teknik_pay?: string; olculemez?: boolean }[] = [];
     if (karar) {
@@ -720,7 +720,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'İlerleme yalnız aktif iş emrinde girilir.' });
     if (!g.kalem || !(Number(g.miktar) > 0)) return y.code(400).send({ hata: 'Kalem ve miktar zorunludur.' });
     if (!(await b.db.query(`SELECT 1 FROM is_emri_kalemi WHERE is_emri_ref = $1 AND aciklama = $2`, [e.kimlik, g.kalem])).rowCount) return y.code(400).send({ hata: 'Kalem bu iş emrinde değildir.' });
-    if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'İlerleme için önce kanıt yüklemenizi rica ederiz.' });
+    if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'İlerleme için önce kanıt yüklemenizi rica ederiz.' }); // DNT-11
     const ie = await ilerlemeEngeli(b.db, e, g.kalem); if (ie) return y.code(409).send({ hata: ie });
     const r = await b.db.query(`INSERT INTO is_emri_ilerleme (is_emri_ref, aciklama, miktar, belge_ref, giren_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [e.kimlik, g.kalem, g.miktar, g.belge, o.kullanici]);
     return { kimlik: r.rows[0].kimlik };
@@ -861,12 +861,12 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       return { tamam: true };
     }
     if (e.statu !== 'Tamamlandı') return y.code(409).send({ hata: 'Firma işi tamamlandı bildirmemiştir.' });
-    await beklemedeIsaretiKayitGuncelle(b.db, { kayit_referansi: esit(e.kimlik), neden: 'Kabul Bekletmede', kaldirilma_zamani: null }, { kaldirilma_zamani: SIMDI }); // YG-399
     { const ga = await (await import('./yetki_ek.js')).teknikKabulAyrimi(b.db, e, o.kullanici); if (ga) return y.code(403).send({ hata: ga }); } // YG-1036, YG-1037
     const ke = await kabulEngeli(b.db, e, sonuc!); if (ke) return y.code(409).send({ hata: ke });
     if (sonuc === 'Koşullu Kabul') return y.code(400).send({ hata: 'Koşullu kabul açık iş listesiyle ayrı kaydedilir.' });
     const sonuclanmamis = (await b.db.query(`SELECT count(*)::int n FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND NOT dogrulandi`, [e.kimlik])).rows[0].n;
     if (sonuc === 'Kabul' && sonuclanmamis) return y.code(409).send({ hata: 'Kabul için Doğrulanmamış ilerlemenin doğrulanması bekleniyor.' });
+    await beklemedeIsaretiKayitGuncelle(b.db, { kayit_referansi: esit(e.kimlik), neden: 'Kabul Bekletmede', kaldirilma_zamani: null }, { kaldirilma_zamani: SIMDI }); // YG-399, DNT-7: işaret yalnız kabul kaydedilirken kalkar; reddedilen istek işareti düşürmez
     await garantiBaslat(); // YG-082
     await b.db.query(`UPDATE is_emri SET teknik_kabul_sonucu = $2, teknik_kabul_eden_ref = $3, statu = CASE WHEN $2 = 'Ret' THEN 'Aktif' ELSE statu END, teknik_ret_sayisi = teknik_ret_sayisi + CASE WHEN $2 = 'Ret' THEN 1 ELSE 0 END, teknik_kabul_zamani = CASE WHEN $2 IN ('Kabul', 'Paket Kabulü') THEN now() ELSE teknik_kabul_zamani END, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sonuc, o.kullanici]);
     if (sonuc !== 'Ret') await (await import('./faturasiz.js')).faturasizIsIsle(b.db, { isEmri: e.kimlik }); // YG-1482: faturasız işte bildirim teknik kabul günü

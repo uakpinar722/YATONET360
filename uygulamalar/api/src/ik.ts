@@ -12,10 +12,11 @@ import { UUID } from './yat.js';
 import { dosyaAlanYaz, SIMDI, ekipAtamasiEkle, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { esit, izinTalebiKayitGuncelle } from './ticari_arayuz.js';
+import { R2 } from './para.js';
+import { islemde } from './vt.js';
 
 type Db = Pool | PoolClient;
 const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const IK = [IKM, IKS]; const ISG = 'İSG Sorumlusu'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü'; const TID = 'Ticari İşler Direktörü';
-const R2 = (x: number) => Math.round(x * 100) / 100;
 const gunStr = (d: Date) => d.toISOString().slice(0, 10);
 const tl = (x: number) => `${x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
 const YILLIK_FAZLA_DK = 270 * 60; const HAFTALIK_DK = 45 * 60; const GUNLUK_DK = 11 * 60;
@@ -435,18 +436,20 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!g.personel || !['İstifa', 'İşveren Feshi', 'Haklı Fesih (25/II)', 'Emeklilik', 'Askerlik', 'Evlilik', 'Ölüm', 'Mutabakat'].includes(g.tur ?? '') || !g.bildirim || !g.son || g.son < g.bildirim) return y.code(400).send({ hata: 'Personel, tür, bildirim tarihi ve son iş gününü girmenizi rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [g.personel])).rowCount) return y.code(409).send({ hata: 'Personel kartı bekleniyor.' });
     if ((await b.db.query(`SELECT 1 FROM personel_ayrilisi WHERE personel_ref = $1 AND durum = 'Açık'`, [g.personel])).rowCount) return y.code(409).send({ hata: 'Açık ayrılış kaydı vardır.' });
-    const a = (await b.db.query(`INSERT INTO personel_ayrilisi (personel_ref, tur, bildirim_tarihi, son_is_gunu, sure_mutabakati, dilekce_belge, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.personel, g.tur, g.bildirim, g.son, Boolean(g.mutabakat), g.dilekce ?? null, o.kullanici])).rows[0];
-    for (const r of (await b.db.query(`SELECT e.kimlik, e.rol, d.dosya_no FROM dosya_ekibi_atamasi e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kullanici_ref = $1 AND e.bitis_zamani IS NULL`, [g.personel])).rows) await b.db.query(`INSERT INTO ayrilis_devri (ayrilis_ref, tur, nesne, aciklama) VALUES ($1,'Dosya',$2,$3)`, [a.kimlik, r.kimlik, `${r.dosya_no} · ${r.rol}`]);
-    for (const r of (await b.db.query(`SELECT kimlik, baslik FROM is_karti WHERE sahip_kullanici_ref = $1 AND durum = 'Bekliyor'`, [g.personel])).rows) await b.db.query(`INSERT INTO ayrilis_devri (ayrilis_ref, tur, nesne, aciklama) VALUES ($1,'Görev',$2,$3)`, [a.kimlik, r.kimlik, r.baslik]);
-    for (const r of (await b.db.query(`SELECT x.kimlik, x.rol_adi FROM rol_atamasi t JOIN rol x ON x.kimlik = t.rol_ref WHERE t.kullanici_ref = $1 AND t.atama_durumu = 'Aktif'`, [g.personel])).rows) await b.db.query(`INSERT INTO ayrilis_devri (ayrilis_ref, tur, nesne, aciklama) VALUES ($1,'Rol',$2,$3)`, [a.kimlik, r.kimlik, r.rol_adi]);
-    await b.db.query(`UPDATE personel_karti SET personel_durumu = 'Ayrılıyor' WHERE kullanici_ref = $1`, [g.personel]);
-    if (g.tur === 'İstifa') { const ib = (await b.db.query(`UPDATE istifa_bildirimi SET durum = 'Ayrılışa Aktarıldı' WHERE personel_ref = $1 AND durum = 'Açık' RETURNING kimlik`, [g.personel])).rows[0]; // YG-976
-      if (ib) await kartKapat(b.db, 'İstifa Bildirimi', ib.kimlik); }
-    { const ad = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.personel])).rows[0]?.ad_soyad ?? '';
-      await bildir(b.db, { olay: `ayrilis-gizlilik:${a.kimlik}`, kullanicilar: [g.personel], baslik: 'Sözleşme Yükümlülükleri Hatırlatması', ozet: await (await import('./metin.js')).metinGetir(b.db, 'BLD-108', 'tr', { 'Ad Soyad': ad, tarih: String(g.son).split('-').reverse().join('.') }) }); } // YG-932, MTN-9 (CEO 26.11.2026)
-    const amir = await birimAmiri(b.db, g.personel);
-    if (amir) await kartAc(b.db, { tur: 'Personel Devir Listesi', kategori: 'islem', baslik: 'Personel Devir Listesi', ozet: `Son iş günü: ${g.son}`, oncelik: 'Yüksek', sonZaman: new Date(g.son), sahipKullanici: amir, nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik });
-    return { kimlik: a.kimlik };
+    return islemde(b.db, async (c) => { // DNT-6: ayrılış, devirler ve durum birlikte
+      const a = (await c.query(`INSERT INTO personel_ayrilisi (personel_ref, tur, bildirim_tarihi, son_is_gunu, sure_mutabakati, dilekce_belge, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.personel, g.tur, g.bildirim, g.son, Boolean(g.mutabakat), g.dilekce ?? null, o.kullanici])).rows[0];
+      for (const r of (await c.query(`SELECT e.kimlik, e.rol, d.dosya_no FROM dosya_ekibi_atamasi e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kullanici_ref = $1 AND e.bitis_zamani IS NULL`, [g.personel])).rows) await c.query(`INSERT INTO ayrilis_devri (ayrilis_ref, tur, nesne, aciklama) VALUES ($1,'Dosya',$2,$3)`, [a.kimlik, r.kimlik, `${r.dosya_no} · ${r.rol}`]);
+      for (const r of (await c.query(`SELECT kimlik, baslik FROM is_karti WHERE sahip_kullanici_ref = $1 AND durum = 'Bekliyor'`, [g.personel])).rows) await c.query(`INSERT INTO ayrilis_devri (ayrilis_ref, tur, nesne, aciklama) VALUES ($1,'Görev',$2,$3)`, [a.kimlik, r.kimlik, r.baslik]);
+      for (const r of (await c.query(`SELECT x.kimlik, x.rol_adi FROM rol_atamasi t JOIN rol x ON x.kimlik = t.rol_ref WHERE t.kullanici_ref = $1 AND t.atama_durumu = 'Aktif'`, [g.personel])).rows) await c.query(`INSERT INTO ayrilis_devri (ayrilis_ref, tur, nesne, aciklama) VALUES ($1,'Rol',$2,$3)`, [a.kimlik, r.kimlik, r.rol_adi]);
+      await c.query(`UPDATE personel_karti SET personel_durumu = 'Ayrılıyor' WHERE kullanici_ref = $1`, [g.personel]);
+      if (g.tur === 'İstifa') { const ib = (await c.query(`UPDATE istifa_bildirimi SET durum = 'Ayrılışa Aktarıldı' WHERE personel_ref = $1 AND durum = 'Açık' RETURNING kimlik`, [g.personel])).rows[0]; // YG-976
+        if (ib) await kartKapat(c, 'İstifa Bildirimi', ib.kimlik); }
+      { const ad = (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.personel])).rows[0]?.ad_soyad ?? '';
+        await bildir(c, { olay: `ayrilis-gizlilik:${a.kimlik}`, kullanicilar: [g.personel!], baslik: 'Sözleşme Yükümlülükleri Hatırlatması', ozet: await (await import('./metin.js')).metinGetir(c, 'BLD-108', 'tr', { 'Ad Soyad': ad, tarih: String(g.son!).split('-').reverse().join('.') }) }); } // YG-932, MTN-9 (CEO 26.11.2026)
+      const amir = await birimAmiri(c, g.personel!);
+      if (amir) await kartAc(c, { tur: 'Personel Devir Listesi', kategori: 'islem', baslik: 'Personel Devir Listesi', ozet: `Son iş günü: ${g.son!}`, oncelik: 'Yüksek', sonZaman: new Date(g.son!), sahipKullanici: amir, nesneTuru: 'Ayrılış', nesneKimligi: a.kimlik });
+      return { kimlik: a.kimlik };
+    });
   });
   const ayrilisGorur = async (k: string, a: { personel_ref: string }) => k === a.personel_ref || await ikMi(k) || await rolVar(k, [GMY]) || (await birimAmiri(b.db, a.personel_ref)) === k;
   s.get('/ayrilis', oturumlu, async (i) => {
@@ -573,6 +576,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma-portal/is-kazasi/:id/belge', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const belge = ((i.body ?? {}) as { belge?: string }).belge;
     if (!UUID.test(id) || !belge || !UUID.test(belge)) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND olusturan_ref = $2`, [belge, o.kullanici])).rowCount) return y.code(400).send({ hata: 'Bildirim belgesini yüklemenizi rica ederiz.' }); // DNT-11: yalnız kendi yüklediği belge
     const r = await b.db.query(`UPDATE is_kazasi k SET bildirim_belge = $2 FROM kurulus_kullanici u WHERE k.olay_ref = $1 AND u.kurulus_ref = k.kurulus_ref AND u.kullanici_ref = $3`, [id, belge, o.kullanici]);
     if (!r.rowCount) return yok(y);
     await kartKapat(b.db, 'Bildirim Belgesi Bekleniyor', id);

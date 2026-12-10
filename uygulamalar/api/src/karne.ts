@@ -8,10 +8,10 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { izinGerekli } from './yetki.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 type P = Record<string, number>;
-const R2 = (x: number) => Math.round(x * 100) / 100;
 const sinirla = (x: number) => Math.max(0, Math.min(100, x));
 const SIRA: Record<string, string> = { Kritik: 'kritik', Yüksek: 'yuksek', Normal: 'normal', Planlı: 'planli' };
 

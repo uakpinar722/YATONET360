@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 type Kart = { sira: number; tedarikci: string; tutar: string; gecerlilik: string };
 type V = {
@@ -18,7 +19,7 @@ type V = {
   uyarilar: { kimlik: string; baslik: string; ozet: string | null }[];
 };
 const t = (x: string | number) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const sayi = (x?: string) => Number((x ?? '').replace(/\./g, '').replace(',', '.'));
+const sayi = (x?: string) => sayiOku(x ?? '');
 const kalanSaat = (s: string | null) => (s ? Math.round((+new Date(s) - Date.now()) / 3_600_000) : null);
 /** YG-1617 (A30 İdari İşler Sorumlusu), YG-1620 (A31 İdari İşler Müdürü) ana ekranı. */
 export function IdariAna() {

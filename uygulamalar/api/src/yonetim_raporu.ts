@@ -4,11 +4,11 @@ import { bildir, birKez } from './bildirim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { raporCalistir } from './rapor_katalogu.js';
+import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi'];
 const ONAY = `('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`;
-const R2 = (x: number) => Math.round(x * 100) / 100;
 
 /**
  * YG-761: RP-TIC-002 aylık yönetim raporu; dönem sonu itibarıyla

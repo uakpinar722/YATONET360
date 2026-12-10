@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 type M = { kimlik: string; ad: string; pay_orani: string | null; yetkili: boolean; taraf_no: string | null; yurt_disi: boolean; tebligat_adresi_tr: string | null };
 
@@ -18,5 +19,5 @@ export function Malikler({ dosya }: { dosya: string }) {
     <label htmlFor="mk-t">Taraf No (Varsa)</label><input id="mk-t" value={f.tarafNo} onChange={(e) => setF({ ...f, tarafNo: e.target.value })} />
     <label className="kutu"><input type="checkbox" checked={f.yurtDisi} onChange={(e) => setF({ ...f, yurtDisi: e.target.checked })} /><span>Yurt Dışında Yerleşik / Yabancı Malik</span></label>
     {f.yurtDisi && <><label htmlFor="mk-tb">Türkiye Tebligat Adresi</label><textarea id="mk-tb" value={f.tebligat} onChange={(e) => setF({ ...f, tebligat: e.target.value })} /></>}
-    <button className="btn2 kucuk" disabled={!f.ad.trim()} onClick={() => void istek(`/dosya/${dosya}/malik`, { ad: f.ad, pay: f.pay ? Number(f.pay.replace(',', '.')) : undefined, tarafNo: f.tarafNo || undefined, yurtDisi: f.yurtDisi, tebligat: f.tebligat || undefined }).then(() => { setF({ ad: '', pay: '', tarafNo: '', yurtDisi: false, tebligat: '' }); return yk(); }).catch((e) => setM(e.message))}>Malik Ekle</button></details>;
+    <button className="btn2 kucuk" disabled={!f.ad.trim()} onClick={() => void istek(`/dosya/${dosya}/malik`, { ad: f.ad, pay: f.pay ? sayiOku(f.pay, false) : undefined, tarafNo: f.tarafNo || undefined, yurtDisi: f.yurtDisi, tebligat: f.tebligat || undefined }).then(() => { setF({ ad: '', pay: '', tarafNo: '', yurtDisi: false, tebligat: '' }); return yk(); }).catch((e) => setM(e.message))}>Malik Ekle</button></details>;
 }
