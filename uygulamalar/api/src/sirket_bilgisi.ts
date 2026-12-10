@@ -39,7 +39,12 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   const ceo = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
 
   // HSP-1: banka hesapları LGM personeline görünür; ekleme, SWIFT ve etkinlik değişikliğini CEO yapar; her değişiklik denetim izine yazılır.
-  s.get('/lgm-banka-hesaplari', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : { duzenler: await ceo(i.oturum!.kullanici), hesaplar: await lgmBankaHesaplari(b.db, true) }));
+  // YG-1159: banka alanı yalnız mali, ticari ve yönetim rollerine görünür (hesaplar teklif belgesinde müşteriye zaten gider; program içi liste sınırlıdır).
+  const HESAP_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'];
+  s.get('/lgm-banka-hesaplari', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, HESAP_GORUR])).rowCount) return yok(y);
+    return { duzenler: await ceo(i.oturum!.kullanici), hesaplar: await lgmBankaHesaplari(b.db, true) };
+  });
   s.post('/lgm-banka-hesabi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await ceo(o.kullanici))) return y.code(403).send({ hata: 'Banka hesaplarını CEO düzenler.' });
     const g = (i.body ?? {}) as { kimlik?: string; banka?: string; paraBirimi?: string; iban?: string; swift?: string; aktif?: boolean };
