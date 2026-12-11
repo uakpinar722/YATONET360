@@ -118,14 +118,30 @@ export async function olaganDisiAgDenetle(db: Pool, kullanici: string, adSoyad: 
   await bildir(db, { olay: `kendi-ag:${kullanici}:${ag}:${gun}`, kullanicilar: [kullanici], baslik: 'Hesabınıza yeni bir ağdan giriş yapıldı', ozet: 'Bu giriş size ait değilse parolanızı değiştirip Bilgi İşlem Destek Sorumlusuna bildirmenizi rica ederiz.', oncelik: 'Yüksek' });
   return true;
 }
-/** Hatalı deneme sayısını artırır; eşikte bekletir. Parola ve kod hataları aynı sayaçtadır (YG-1155). */
-async function hataIsle(b: Baglam, kullanici: string, eylem: string, i: FastifyRequest) {
-  const { rows } = await b.db.query(`UPDATE kullanici_hesabi SET basarisiz_giris_sayisi = basarisiz_giris_sayisi + 1 WHERE kimlik = $1 RETURNING basarisiz_giris_sayisi`, [kullanici]);
-  const dk = beklemeDakikasi(rows[0].basarisiz_giris_sayisi);
-  if (dk) await b.db.query(`UPDATE kullanici_hesabi SET kilit_bitis_zamani = now() + make_interval(mins => $2) WHERE kimlik = $1`, [kullanici, dk]);
-  await izYaz(b.db, { aktor: kullanici, eylem, sonuc: 'Başarısız', adres: i.ip, iliski: i.id, gerekce: dk ? `${dk} dakika bekletildi` : undefined });
-  if (dk) await guvenlikEkibineBildir(b.db, `guvenlik-kilit:${kullanici}:${rows[0].basarisiz_giris_sayisi}`, '⚠ Hesap Bekletildi', `${kullanici} hesabı ${rows[0].basarisiz_giris_sayisi} hatalı denemeden sonra ${dk} dakika bekletildi · Adres: ${i.ip}`);
+/**
+ * DNT-37 (YG-1155): deneme hakkı parola veya kod denetiminden önce tek sorguda alınır; eşiğe gelen denemede bekletme aynı sorguda konur.
+ * Böylece aynı anda gönderilen denemeler beş hata sınırını aşamaz. Parola ve kod denemeleri aynı sayaçtadır. Hesap bekletmedeyse null döner.
+ */
+type Hak = { n: number; dk: number | null };
+async function hakAl(b: Baglam, kullanici: string): Promise<Hak | null> {
+  const r = (await b.db.query(`UPDATE kullanici_hesabi SET basarisiz_giris_sayisi = basarisiz_giris_sayisi + 1,
+      kilit_bitis_zamani = CASE WHEN (basarisiz_giris_sayisi + 1) % $2::int = 0 THEN now() + make_interval(mins => least($3::int * power(2, (basarisiz_giris_sayisi + 1) / $2::int - 1), $4::int)::int) ELSE kilit_bitis_zamani END
+    WHERE kimlik = $1 AND (kilit_bitis_zamani IS NULL OR kilit_bitis_zamani <= now()) RETURNING basarisiz_giris_sayisi n`, [kullanici, KURAL.beklemeDenemeSayisi, KURAL.ilkBeklemeDk, KURAL.azamiBeklemeDk])).rows[0];
+  return r ? { n: Number(r.n), dk: beklemeDakikasi(Number(r.n)) } : null;
 }
+/** Doğru denemede alınan hak iade edilir; bu deneme bekletmeyi başlatmışsa bekletme kalkar. */
+async function hakIade(b: Baglam, kullanici: string, hak: Hak) {
+  await b.db.query(`UPDATE kullanici_hesabi SET basarisiz_giris_sayisi = greatest(basarisiz_giris_sayisi - 1, 0), kilit_bitis_zamani = CASE WHEN $2 THEN NULL ELSE kilit_bitis_zamani END WHERE kimlik = $1`, [kullanici, hak.dk !== null]);
+}
+/** Hatalı denemeyi kayda geçirir; bekletme başladıysa güvenlik ekibine bildirir. */
+async function hataIsle(b: Baglam, kullanici: string, eylem: string, i: FastifyRequest, hak: Hak) {
+  await izYaz(b.db, { aktor: kullanici, eylem, sonuc: 'Başarısız', adres: i.ip, iliski: i.id, gerekce: hak.dk ? `${hak.dk} dakika bekletildi` : undefined });
+  if (hak.dk) await guvenlikEkibineBildir(b.db, `guvenlik-kilit:${kullanici}:${hak.n}`, '⚠ Hesap Bekletildi', `${kullanici} hesabı ${hak.n} hatalı denemeden sonra ${hak.dk} dakika bekletildi · Adres: ${i.ip}`);
+}
+const bekletmeYaniti = async (b: Baglam, y: FastifyReply, kullanici: string) => {
+  const k = (await b.db.query(`SELECT kilit_bitis_zamani FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0]?.kilit_bitis_zamani;
+  return y.code(423).send({ hata: kalanMetni(new Date(k ?? Date.now() + 60_000)) });
+};
 
 function kalanMetni(bitis: Date) {
   const dk = Math.ceil((bitis.getTime() - Date.now()) / 60_000);
@@ -169,10 +185,13 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
       await sahteDogrula(parola);
       return y.code(423).send({ hata: kalanMetni(new Date(h.kilit_bitis_zamani)) });
     }
+    const hak = await hakAl(b, h.kimlik);
+    if (!hak) { await sahteDogrula(parola); return bekletmeYaniti(b, y, h.kimlik); }
     if (!(await parolaDogrula(h.parola_ozeti, parola))) {
-      await hataIsle(b, h.kimlik, 'Giriş Denemesi', i);
+      await hataIsle(b, h.kimlik, 'Giriş Denemesi', i, hak);
       return y.code(401).send({ hata: HATALI });
     }
+    await hakIade(b, h.kimlik, hak);
     // Hesap durumu yalnız doğru paroladan sonra söylenir; başkası hesabın durumunu öğrenemez.
     const bugun = new Date().toISOString().slice(0, 10);
     const bitti = h.erisim_bitis && String(h.erisim_bitis instanceof Date ? h.erisim_bitis.toISOString().slice(0, 10) : h.erisim_bitis) < bugun;
@@ -227,6 +246,8 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     const a = await kodAsamasi(i, y); if (!a) return;
     const kod = String(((i.body ?? {}) as { kod?: string }).kod ?? '');
     if (a.h.kilit_bitis_zamani && new Date(a.h.kilit_bitis_zamani) > new Date()) return y.code(423).send({ hata: kalanMetni(new Date(a.h.kilit_bitis_zamani)) });
+    const hak = await hakAl(b, a.h.kimlik);
+    if (!hak) return bekletmeYaniti(b, y, a.h.kimlik);
     let gecerli = false;
     if (/^\d{6}$/.test(kod)) {
       const sms = await b.db.query(
@@ -234,16 +255,17 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
       gecerli = Boolean(sms.rowCount);
       if (!gecerli && a.h.totp_gizli_sifreli) {
         const adim = totpDogrula(coz(a.h.totp_gizli_sifreli, b.anahtar), kod, Number(a.h.totp_son_adim));
-        if (adim) { await b.db.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1`, [a.h.kimlik, adim]); gecerli = true; }
+        // DNT-37: aynı kod eşzamanlı iki istekte iki kez kabul edilmez; adım yalnız ileri yazılır.
+        if (adim) gecerli = Boolean((await b.db.query(`UPDATE kullanici_hesabi SET totp_son_adim = $2 WHERE kimlik = $1 AND totp_son_adim < $2`, [a.h.kimlik, adim])).rowCount);
       }
     }
     if (!gecerli) {
-      await hataIsle(b, a.h.kimlik, 'Doğrulama Kodu Denemesi', i);
+      await hataIsle(b, a.h.kimlik, 'Doğrulama Kodu Denemesi', i, hak);
       return y.code(401).send({ hata: KOD_HATALI });
     }
     if (a.h.ayricalikli_mi) {
       const engel = await cihazDenetle(b.db, i, y, { kimlik: a.h.kimlik, ad_soyad: a.h.ad_soyad }, Number(a.h.totp_son_adim) === 0, b.guvenliCerez);
-      if (engel) { await oturumKapat(b, a.o.oturum, 'Güvenlik sınırlaması'); return y.code(403).send({ hata: engel }); }
+      if (engel) { await hakIade(b, a.h.kimlik, hak); await oturumKapat(b, a.o.oturum, 'Güvenlik sınırlaması'); return y.code(403).send({ hata: engel }); }
     }
     // YG-1154: oturum belirteci yetki değişiminde yenilenir.
     const belirtec = rastgeleBelirtec();

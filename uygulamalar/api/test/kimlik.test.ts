@@ -120,6 +120,20 @@ describe('giriş', () => {
     for (let i = 0; i < 5; i++) await ist('POST', '/api/kimlik/dogrula', c, { kod: '000000' });
     expect((await giris(DENETCI)).statusCode).toBe(423);
   });
+  it('DNT-37: eşzamanlı yanlış kodlar beş hata sınırını aşamaz; aynı uygulama kodu iki oturumda kabul edilmez', async () => {
+    const c = cerez(await giris(DENETCI)); await ist('GET', '/api/kimlik/kurulum', c);
+    // ayrı adres: dosyadaki diğer testlerin adres bazlı deneme sınırını doldurmasın
+    const dg = (k: string, kod: string) => s.inject({ method: 'POST', url: '/api/kimlik/dogrula', headers: H, cookies: { [COOKIE_ADI]: k }, payload: { kod }, remoteAddress: '10.37.0.1' });
+    const r = await Promise.all(Array.from({ length: 10 }, () => dg(c, '000000')));
+    expect(r.filter((x) => x.statusCode === 401)).toHaveLength(5);
+    expect(r.filter((x) => x.statusCode === 423)).toHaveLength(5);
+    expect((await sup.query(`SELECT basarisiz_giris_sayisi n FROM kullanici_hesabi WHERE e_posta = $1`, [DENETCI])).rows[0].n).toBe(5);
+    await sup.query(`UPDATE kullanici_hesabi SET basarisiz_giris_sayisi = 0, kilit_bitis_zamani = NULL WHERE e_posta = $1`, [DENETCI]);
+    const c1 = cerez(await giris(DENETCI)); const c2 = cerez(await giris(DENETCI));
+    const kod = totpKodu((await ist('GET', '/api/kimlik/kurulum', c1)).json().gizli, suankiAdim());
+    const r2 = await Promise.all([c1, c2].map((x) => dg(x, kod)));
+    expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 401]);
+  });
   it('askıdaki hesap giremez, durum yalnız doğru parolada söylenir (YG-1049)', async () => {
     await sup.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Askıda' WHERE e_posta = $1`, [DENETCI]);
     expect((await giris(DENETCI, 'yanlis-parola-12345')).statusCode).toBe(401);
