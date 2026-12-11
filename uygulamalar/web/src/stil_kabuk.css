@@ -347,7 +347,7 @@ table:not(.kapsama) td { border-bottom-color: #ECE6DC; }
 .kp-oran.kp-bos { color: #2E7D4F; } .kp-oran.kp-yakin { color: #8A5A00; } .kp-oran.kp-dolu { color: var(--hata); }
 @media (max-width: 560px) { .kapasite-tablo { grid-template-columns: minmax(0, 1fr) max-content max-content; } .kp-cubuk { grid-column: 1 / -1; grid-row: 2; } .kp-rozet { grid-column: 1 / -1; } }
 /* CEO 11.12.2026: her kutunun sol kenarı bronz şerit (anlamlı renkli şeridi olanlar hariç: kur, duyuru, acil, hata). */
-.ozet:not(.kur):not(.duyuru):not(.bos):not(.hata):not(.acil-kart) { border-left: 4px solid var(--brz); }
+/* (11.12.2026 ikinci talimatla tüm kutulara genişletildi; bkz. dosya sonu) */
 /* Takvim: saat · tür · başlık hizalı satırlar, sırayla renkli. */
 .takvim-liste { display: grid; grid-template-columns: max-content max-content 1fr; margin-top: 8px; border: 1px solid #ECE6DC; border-radius: 8px; overflow: hidden; background: #fff; }
 .tk-satir { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 12px; padding: 7px 12px; font-size: 14px; }
@@ -370,3 +370,6 @@ details[open] { padding-bottom: 10px; }
 .oz-ek { font-size: 12.5px; font-weight: 700; color: var(--brz-metin); background: #F4EDE1; border-radius: 99px; padding: 2px 10px; }
 details details { box-shadow: none; border-left-width: 3px; }
 details[open] > summary + * { margin-top: 10px; }
+/* CEO 11.12.2026: tüm kutuların (boş durum, kur, duyuru, uyarılı kart, tablo; kaç satırlı olursa olsun) sol kenarı bronz. Yalnız acil kart kırmızı kalır (YG-1567). */
+.ozet:not(.acil-kart), .ozet.bos, .tablo { border-left: 4px solid var(--brz); }
+.ozet.bos { border-left-style: solid; }
