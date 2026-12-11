@@ -160,6 +160,11 @@ describe('teklif maddeleri (YG-709)', () => {
     expect(m).toContain('Hariç ve Ayrıca Fiyatlandırılacak Hususlar'); expect(m).toContain('Sıcak iş öncesi yazılı yöntem');
     await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'İç Onayda' WHERE kimlik = $1`, [t]);
     expect((await o.ist('POST', `/api/teklif/${t}/madde`, ts, { madde: 'DN-1', tur: 'Hariç' })).statusCode).toBe(409);
+    // DNT-49: maddeleri dosyaya erişimi olmayan göremez (Kritik dosyayı tüm dosya yetkisi tek başına açmaz).
+    expect((await o.ist('GET', `/api/teklif/${t}/madde`, ts)).statusCode).toBe(200);
+    await o.sup.query(`UPDATE dosya SET erisim_seviyesi = 'Kritik (erişim grubu)' WHERE kimlik = $1`, [d.kimlik]);
+    try { expect((await o.ist('GET', `/api/teklif/${t}/madde`, await o.gir('tid'))).statusCode).toBe(404); }
+    finally { await o.sup.query(`UPDATE dosya SET erisim_seviyesi = DEFAULT WHERE kimlik = $1`, [d.kimlik]); }
   });
 });
 

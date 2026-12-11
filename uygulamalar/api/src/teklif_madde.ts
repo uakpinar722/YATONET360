@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
+import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -31,22 +32,30 @@ export function teklifMaddeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   // Maddeleri teklifi hazırlayan, teklif taslakken seçer.
-  const taslak = async (id: string) => (await b.db.query(`SELECT t.kimlik, t.statu, t.hazirlayan_ref, d.yazisma_dili FROM fiyat_teklifi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [id])).rows[0] as { statu: string; hazirlayan_ref: string; yazisma_dili: string } | undefined;
+  // DNT-49: okuma da dosya erişimine bağlıdır; yazma, teklif satırı paylaşımlı kilitlenerek yapılır (onaya gönderimle yarışta kilitli teklife madde eklenmez).
+  const taslak = async (db: Db, id: string, kilit = false) => (await db.query(`SELECT t.kimlik, t.statu, t.hazirlayan_ref, t.dosya_ref FROM fiyat_teklifi t WHERE t.kimlik = $1${kilit ? ' FOR SHARE' : ''}`, [id])).rows[0] as { statu: string; hazirlayan_ref: string; dosya_ref: string } | undefined;
   s.get('/teklif/:id/madde', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
+    const t = await taslak(b.db, id); if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
     return { katalog: TEKLIF_MADDELERI, turler: MADDE_TURU, secili: (await b.db.query(`SELECT madde, tur FROM teklif_maddesi WHERE teklif_ref = $1 ORDER BY madde`, [id])).rows };
   });
   s.post('/teklif/:id/madde', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { madde?: string; tur?: string; kaldir?: boolean };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
-    const t = await taslak(id); if (!t) return yok(y);
-    if (t.hazirlayan_ref !== o.kullanici) return y.code(403).send({ hata: 'Maddeleri teklifi hazırlayan seçer.' });
-    if (t.statu !== 'Taslak') return y.code(409).send({ hata: 'Teklif taslak değildir.' });
     if (!TEKLIF_MADDELERI.some((m) => m.kod === g.madde)) return y.code(400).send({ hata: 'Maddeyi seçiniz.' });
-    if (g.kaldir) { await b.db.query(`DELETE FROM teklif_maddesi WHERE teklif_ref = $1 AND madde = $2`, [id, g.madde]); return { tamam: true }; }
-    if (!MADDE_TURU.includes(g.tur as never)) return y.code(400).send({ hata: 'Hariç veya Ayrıca Fiyatlandırılır seçiniz.' });
-    await b.db.query(`INSERT INTO teklif_maddesi (teklif_ref, madde, tur, giren_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (teklif_ref, madde) DO UPDATE SET tur = EXCLUDED.tur, giren_ref = EXCLUDED.giren_ref, zaman = now()`, [id, g.madde, g.tur, o.kullanici]);
-    return { tamam: true };
+    if (!g.kaldir && !MADDE_TURU.includes(g.tur as never)) return y.code(400).send({ hata: 'Hariç veya Ayrıca Fiyatlandırılır seçiniz.' });
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const t = await taslak(c, id, true);
+      if (!t) { await c.query('ROLLBACK'); return yok(y); }
+      if (t.hazirlayan_ref !== o.kullanici) { await c.query('ROLLBACK'); return y.code(403).send({ hata: 'Maddeleri teklifi hazırlayan seçer.' }); }
+      if (t.statu !== 'Taslak') { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Teklif taslak değildir.' }); }
+      if (g.kaldir) await c.query(`DELETE FROM teklif_maddesi WHERE teklif_ref = $1 AND madde = $2`, [id, g.madde]);
+      else await c.query(`INSERT INTO teklif_maddesi (teklif_ref, madde, tur, giren_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (teklif_ref, madde) DO UPDATE SET tur = EXCLUDED.tur, giren_ref = EXCLUDED.giren_ref, zaman = now()`, [id, g.madde, g.tur, o.kullanici]);
+      await c.query('COMMIT');
+      return { tamam: true };
+    } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 }
