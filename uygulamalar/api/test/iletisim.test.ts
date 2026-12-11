@@ -270,6 +270,8 @@ describe('iç mesaj (YG-1663)', () => {
     const y = await gir(CEO);
     expect((await ist('POST', '/api/duyuru', y, { baslik: 'Denizcilik Bayramı', kapsam: 'LGM', tur: 'Kutlama' })).statusCode).toBe(400);
     expect((await ist('POST', '/api/duyuru', y, { baslik: 'Denizcilik Bayramı', kapsam: 'LGM', tur: 'Özel Gün' })).statusCode).toBe(200);
+    expect((await ist('POST', '/api/duyuru', y, { baslik: 'Ofis Taşınması', kapsam: 'LGM', tur: 'Diğer' })).json().hata).toContain('duyuru türünü yazınız'); // CEO 11.12.2026
+    expect((await ist('POST', '/api/duyuru', y, { baslik: 'Ofis Taşınması', kapsam: 'LGM', tur: 'Diğer', turAciklamasi: 'Ofis Bilgilendirmesi' })).statusCode).toBe(200);
     const b = (await ist('GET', '/api/bugun', y)).json();
     expect(b.duyurular.find((x: any) => x.baslik === 'Denizcilik Bayramı').tur).toBe('Özel Gün');
     expect(Array.isArray(b.ozelGunler)).toBe(true);

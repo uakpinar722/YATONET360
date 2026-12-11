@@ -54,7 +54,7 @@ export function DuyuruYayimla() {
   const [yetki, setYetki] = useState<{ kapsamlar: string[]; onaysiz: string[] } | null>(null); const [liste, setListe] = useState<Yayim[]>([]);
   const [baslik, setBaslik] = useState(''); const [govde, setGovde] = useState(''); const [kapsam, setKapsam] = useState(''); const [zorunlu, setZorunlu] = useState(false); const [bitis, setBitis] = useState('');
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
-  const [dTur, setDTur] = useState('Genel'); // YG-563
+  const [dTur, setDTur] = useState('Genel'); const [dTurAciklama, setDTurAciklama] = useState(''); // YG-563
   const [hedef, setHedef] = useState<{ gruplar: string[]; roller: string[]; birimler: string[]; bolgeler: string[] }>({ gruplar: [], roller: [], birimler: [], bolgeler: [] }); // YG-560
   const [yb, setYb] = useState(''); const [bEn, setBEn] = useState(''); const [gEn, setGEn] = useState('');
   const [ek, setEk] = useState<File | null>(null); // YG-560
@@ -64,7 +64,7 @@ export function DuyuruYayimla() {
   const gonder = async (e: FormEvent) => {
     e.preventDefault(); setHata(''); setNot('');
     try {
-      const r = await istek<{ kimlik: string; durum: string }>('/duyuru', { baslik, govde, kapsam, zorunlu, bitis: bitis || undefined, tur: dTur, hedefGruplar: hedef.gruplar, hedefRoller: hedef.roller, hedefBirimler: hedef.birimler, hedefBolgeler: hedef.bolgeler, yayinBaslangic: yb || undefined, baslikEn: bEn || undefined, govdeEn: gEn || undefined });
+      const r = await istek<{ kimlik: string; durum: string }>('/duyuru', { baslik, govde, kapsam, zorunlu, bitis: bitis || undefined, tur: dTur, turAciklamasi: dTur === 'Diğer' ? dTurAciklama : undefined, hedefGruplar: hedef.gruplar, hedefRoller: hedef.roller, hedefBirimler: hedef.birimler, hedefBolgeler: hedef.bolgeler, yayinBaslangic: yb || undefined, baslikEn: bEn || undefined, govdeEn: gEn || undefined });
       if (ek) await istek(`/duyuru/${r.kimlik}/ek`, { belge: await belgeYukle(ek, 'Duyuru', r.kimlik) });
       setNot(r.durum === 'Yayında' ? 'Duyuru yayımlanmıştır.' : 'Duyuru onaya gönderilmiştir.');
       setBaslik(''); setGovde(''); setZorunlu(false); setBitis(''); setDTur('Genel'); setHedef({ gruplar: [], roller: [], birimler: [], bolgeler: [] }); setYb(''); setBEn(''); setGEn(''); await yukle();
@@ -83,13 +83,13 @@ export function DuyuruYayimla() {
           <label htmlFor="d-g">Metin</label>
           <textarea id="d-g" rows={4} value={govde} onChange={(e) => setGovde(e.target.value)} />
           <label htmlFor="d-t">Duyuru Türü</label>
-          <select id="d-t" value={dTur} onChange={(e) => setDTur(e.target.value)}><option value="Genel">Genel Duyuru</option><option value="Özel Gün">Özel Gün Kutlaması</option></select>
+          <select id="d-t" value={dTur} onChange={(e) => setDTur(e.target.value)}><option value="Genel">Genel Duyuru</option><option value="Özel Gün">Özel Gün Kutlaması</option><option value="Diğer">Diğer</option></select>
+          {dTur === 'Diğer' && <><label htmlFor="d-ta">Duyuru Türü Açıklaması</label><input required id="d-ta" maxLength={120} value={dTurAciklama} onChange={(e) => setDTurAciklama(e.target.value)} placeholder="Duyurunun türünü yazınız" /></>}{/* CEO 11.12.2026 */}
           <label htmlFor="d-k">Hedef Kitle</label>
           <select id="d-k" value={kapsam} onChange={(e) => setKapsam(e.target.value)}>{yetki.kapsamlar.map((k) => <option key={k} value={k}>{KAPSAM_AD[k]}</option>)}</select>
           <div className="not">{yetki.onaysiz.includes(kapsam) ? 'Bu duyuru doğrudan yayımlanır.' : 'Bu duyuru bir üst kademenin onayından sonra yayımlanır.'}</div>
           {([['gruplar', 'Kullanıcı Grubu'], ['roller', 'Rol'], ['birimler', 'Birim'], ['bolgeler', 'Bölge (yalnız kuruluş kullanıcıları)']] as const).map(([k, l]) => secenek[k].length > 0 && <div key={k}>
-            <label htmlFor={`d-h-${k}`}>Hedef {l} (Seçilmezse Tümü)</label>
-            <select id={`d-h-${k}`} multiple size={4} value={hedef[k]} onChange={(e) => setHedef({ ...hedef, [k]: [...e.target.selectedOptions].map((o) => o.value) })}>{secenek[k].map((x) => <option key={x}>{x}</option>)}</select></div>)}
+            <CokluSecim kimlik={`d-h-${k}`} baslik={`Hedef ${l} (Seçilmezse Tümü)`} secenekler={secenek[k]} secili={hedef[k]} degis={(l2) => setHedef({ ...hedef, [k]: l2 })} /></div>)}
           <label htmlFor="d-yb">Yayın Başlangıcı (İsteğe Bağlı)</label>
           <input id="d-yb" type="date" value={yb} onChange={(e) => setYb(e.target.value)} />
           <label htmlFor="d-be">İngilizce Başlık (Yabancı Kullanıcılar İçin)</label>
@@ -116,4 +116,16 @@ export function DuyuruYayimla() {
       )}
     </>
   );
+}
+
+/** CEO 11.12.2026: çoklu seçim (Ctrl ile seçilen liste yerine) tıklanınca işaretlenen seçenek ızgarası; uzun listede arama, seçili sayısı ve temizle. */
+function CokluSecim({ kimlik, baslik, secenekler, secili, degis }: { kimlik: string; baslik: string; secenekler: string[]; secili: string[]; degis: (l: string[]) => void }) {
+  const [q, setQ] = useState('');
+  const n = (x: string) => x.toLocaleLowerCase('tr-TR');
+  const gorunen = q ? secenekler.filter((x) => n(x).includes(n(q))) : secenekler;
+  return <fieldset className="coklu-secim" id={kimlik}><legend>{baslik}</legend>
+    <div className="cs-ust">{secenekler.length > 12 && <input aria-label={`${baslik} içinde ara`} placeholder="Ara" value={q} onChange={(e) => setQ(e.target.value)} />}
+      <span className="cs-sayi">{secili.length ? `${secili.length} Seçili` : 'Tümü'}</span>{secili.length > 0 && <button type="button" className="baglanti" onClick={() => degis([])}>Temizle</button>}</div>
+    <div className="cs-izgara">{gorunen.map((x) => { const s = secili.includes(x); return <button type="button" key={x} className={s ? 'cs-oge secili' : 'cs-oge'} aria-pressed={s} onClick={() => degis(s ? secili.filter((y) => y !== x) : [...secili, x])}>{s && <span aria-hidden="true">✓ </span>}{x}</button>; })}</div>
+  </fieldset>;
 }

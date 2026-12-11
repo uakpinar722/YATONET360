@@ -64,7 +64,9 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     if (liste(hedefBirimler).length && (await b.db.query(`SELECT count(DISTINCT rol_sahibi_birim)::int n FROM rol WHERE rol_sahibi_birim = ANY($1::text[])`, [liste(hedefBirimler)])).rows[0].n !== new Set(liste(hedefBirimler)).size) return y.code(400).send({ hata: 'Hedef birimleri listeden seçiniz.' });
     if (yayinBaslangic && Number.isNaN(Date.parse(yayinBaslangic))) return y.code(400).send({ hata: 'Yayın başlangıcını kontrol ediniz.' });
     if (Boolean(baslikEn?.trim()) !== Boolean(govdeEn?.trim()) && govdeEn?.trim()) return y.code(400).send({ hata: 'İngilizce metin için İngilizce başlık da giriniz.' });
-    if (tur !== undefined && !['Genel', 'Özel Gün'].includes(tur)) return y.code(400).send({ hata: 'Duyuru türünü seçiniz.' }); // YG-563
+    if (tur !== undefined && !['Genel', 'Özel Gün', 'Diğer'].includes(tur)) return y.code(400).send({ hata: 'Duyuru türünü seçiniz.' }); // YG-563; CEO 11.12.2026: Diğer
+    const turAciklamasi = (i.body as { turAciklamasi?: string }).turAciklamasi?.trim() || null;
+    if (tur === 'Diğer' && (turAciklamasi?.length ?? 0) < 3) return y.code(400).send({ hata: 'Diğer seçildiğinde duyuru türünü yazınız.' });
     if (!baslik?.trim() || !kapsam || !KAPSAM.includes(kapsam)) return y.code(400).send({ hata: 'Başlık ve kapsam zorunludur.' });
     const roller = await kullaniciRolleri(b.db, o.kullanici);
     const ceo = roller.some((r) => r.rol_adi === 'CEO');
@@ -77,8 +79,8 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const { rows } = await c.query(
-        `INSERT INTO duyuru (baslik, govde, zorunlu, kapsam, yayimlayan_ref, bitis_zamani, durum, tur, hedef_gruplar, hedef_roller, hedef_birimler, yayin_baslangic, baslik_en, govde_en, ek_belge_ref, hedef_bolgeler) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING kimlik`,
-        [baslik.trim(), govde?.trim() || null, Boolean(zorunlu), kapsam, o.kullanici, bitis || null, dogrudan ? 'Yayında' : 'Onay Bekliyor', tur ?? 'Genel', liste(hedefGruplar), hRol, liste(hedefBirimler), yayinBaslangic || null, baslikEn?.trim() || null, govdeEn?.trim() || null, ekBelge && /^[0-9a-f-]{36}$/.test(ekBelge) ? ekBelge : null, liste(hedefBolgeler)]); // YG-560
+        `INSERT INTO duyuru (baslik, govde, zorunlu, kapsam, yayimlayan_ref, bitis_zamani, durum, tur, hedef_gruplar, hedef_roller, hedef_birimler, yayin_baslangic, baslik_en, govde_en, ek_belge_ref, hedef_bolgeler, tur_aciklamasi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING kimlik`,
+        [baslik.trim(), govde?.trim() || null, Boolean(zorunlu), kapsam, o.kullanici, bitis || null, dogrudan ? 'Yayında' : 'Onay Bekliyor', tur ?? 'Genel', liste(hedefGruplar), hRol, liste(hedefBirimler), yayinBaslangic || null, baslikEn?.trim() || null, govdeEn?.trim() || null, ekBelge && /^[0-9a-f-]{36}$/.test(ekBelge) ? ekBelge : null, liste(hedefBolgeler), tur === 'Diğer' ? turAciklamasi : null]); // YG-560
       const id = rows[0].kimlik as string;
       if (!dogrudan) {
         const kart = await kartAc(c, { tur: 'Duyuru Yayımı', baslik: `Dış Duyuru Onayı · ${baslik.trim()}`, ozet: govde?.trim() || undefined, hazirlayan: o.kullanici, zincir: [await onayMakami(c, (ust ?? roller[0]!).kimlik)], nesneTuru: 'duyuru', nesneKimligi: id });

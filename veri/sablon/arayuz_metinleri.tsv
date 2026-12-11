@@ -3925,3 +3925,9 @@ Vade {} Gün	Term {} Days
 Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür.	Approved expense slips, received administrative orders or verified progress payments appear here.	
 Vekâlet Gerekçesi	Delegation Reason	
 Vekâlet nedenini yazınız	Enter the delegation reason	
+{} içinde ara	Search in {}	
+{} Seçili	{} Selected	
+Duyuru Türü Açıklaması	Announcement Type Description	
+Duyurunun türünü yazınız	Enter the announcement type	
+Hedef {} (Seçilmezse Tümü)	Target {} (All If None Selected)	
+Temizle	Clear	

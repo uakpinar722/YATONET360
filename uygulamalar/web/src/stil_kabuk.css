@@ -565,3 +565,13 @@ main .bolum + .tablo { margin-top: 0; }
 .sayfa-gezgin .btn2.kucuk { margin: 0; min-width: 110px; }
 .sayfa-gezgin :is(.btn, .btn2).kucuk + :is(.btn, .btn2).kucuk { margin-left: 0; }
 .sg-bilgi { font-size: 14px; color: #4A4A4A; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* CEO 11.12.2026: çoklu seçim ızgarası. */
+.coklu-secim { margin: 14px 0 0; padding: 10px 12px 12px; border: 1px solid var(--ciz); border-radius: 10px; background: #fff; }
+.coklu-secim legend { padding: 0 6px; font-weight: 600; color: var(--lac); }
+.cs-ust { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.cs-ust input { max-width: 260px; padding: 8px 10px; }
+.cs-sayi { font-size: 13px; font-weight: 700; color: var(--brz-metin); }
+.cs-izgara { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow-y: auto; }
+.cs-oge { padding: 6px 12px; border: 1px solid #DDD5C8; border-radius: 99px; background: #FBF8F3; color: #33302B; font: inherit; font-size: 13.5px; cursor: pointer; }
+.cs-oge:hover { border-color: var(--brz); }
+.cs-oge.secili { background: var(--lac); border-color: var(--lac); color: #fff; font-weight: 700; }
