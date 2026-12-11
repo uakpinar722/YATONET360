@@ -394,3 +394,13 @@ details[open] > summary + * { margin-top: 10px; }
 .st-not::before { content: none; }
 .st-acil .st-not { color: #fff; background: var(--hata); border: 0; border-radius: 99px; padding: 1px 9px; margin-left: 4px; }
 .ust2-rozetler { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; }
+/* CEO 11.12.2026: seçim kutuları giriş kutularıyla aynı biçimde; etiket altındakiler tam genişlik. */
+select { font: inherit; padding: 11px 12px; border: 1px solid var(--ciz); border-radius: 8px; background: #fff; color: #222; min-height: 44px; }
+select:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
+label + select { width: 100%; }
+/* Şablon kuralları tablosu ve form kutusu. */
+.sablon-tablo td { text-align: left; vertical-align: top; }
+.sablon-tablo .sb-alan { font-weight: 700; color: var(--lac); white-space: nowrap; }
+code.desen { display: block; font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: 12.5px; line-height: 1.5; color: #3B2F22; background: #F6F1E8; border: 1px solid #E8DFD0; border-radius: 6px; padding: 5px 8px; white-space: pre-wrap; word-break: break-all; text-align: left; }
+.form-kutu { margin-top: 14px; padding: 4px 16px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; }
+.fk-baslik { margin-top: 12px; font-weight: 800; color: var(--lac); font-size: 15px; }
