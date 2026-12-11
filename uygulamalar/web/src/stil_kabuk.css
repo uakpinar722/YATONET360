@@ -324,3 +324,8 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .ps-rozet { font-size: 13.5px; color: var(--lac); font-weight: 700; }
 .km { font-size: 13.5px; font-weight: 700; color: var(--lac); }
 .km em { font-size: 12.5px; font-weight: 600; color: var(--brz-metin); }
+/* CEO 11.12.2026: "Etiket: değer" bilgi şeridi (Gerekli Kanıt, Beklenen Eylem …); düz, gölgesiz, düğme gibi görünmez. */
+.ps-etiketli { display: flex; align-items: baseline; gap: 10px; padding: 6px 10px; border-left: 3px solid #D9B98C; background: #F8F4EC; border-radius: 0 6px 6px 0; }
+.pe-et { flex: none; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.pe-deger { color: #33302B; font-size: 14px; line-height: 1.45; text-align: left; }
+@media (max-width: 560px) { .ps-etiketli { flex-direction: column; gap: 2px; } }
