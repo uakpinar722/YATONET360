@@ -738,6 +738,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const sonucMakami = Boolean(k && g.sikayetSonucu && k.kayit_turu.includes('Şikâyet') && (await rolSahipleri(b.db, await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'))).includes(o.kullanici));
     if (!k || (!sonucMakami && !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref)))) return yok(y);
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar gerekçesi zorunludur.' });
+    if (k.statu === 'Kapalı') return y.code(409).send({ hata: 'Kayıt kapanmıştır; yeniden karar verilemez.' }); // DNT-58
     const garanti = k.kayit_turu.includes('Garanti bildirimi');
     if (garanti) {
       if (!['Garanti', 'Üretici Garantisi', 'İyi Niyet', 'Ücretli İş', 'Kapsam Dışı'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
@@ -787,7 +788,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
         return { durum: 'Onay Bekleniyor', makam: SKGD };
       }
     }
-    await b.db.query(`UPDATE garanti_sikayet SET karar_zamani = coalesce(karar_zamani, now()) WHERE kimlik = $1`, [id]);
+    // DNT-58: karar yalnız kapanmamış ve onay beklemeyen kayda yazılır (kapalı kayıt yeniden açılmaz, karne işlemi tekrarlanmaz).
+    if (!(await b.db.query(`UPDATE garanti_sikayet SET karar_zamani = coalesce(karar_zamani, now()) WHERE kimlik = $1 AND statu <> 'Kapalı' AND onay_bekleyen_karar IS NULL`, [id])).rowCount) return y.code(409).send({ hata: 'Kayıt kapanmış veya onay beklemektedir.' });
     await b.db.query(`UPDATE garanti_sikayet SET karar = coalesce($2, karar), sikayet_sonucu = coalesce($3, sikayet_sonucu), karar_gerekcesi = $4, karar_veren_ref = $5, duzeltme_maliyeti = coalesce($6, duzeltme_maliyeti), kok_neden_tamam = kok_neden_tamam OR $7, statu = $8, yanit_zamani = coalesce(yanit_zamani, now()) WHERE kimlik = $1`,
       [id, g.karar ?? null, g.sikayetSonucu ?? null, g.gerekce.trim(), o.kullanici, g.maliyet ?? null, Boolean(g.kokNeden), g.kapat ? 'Kapalı' : 'Karar']);
     if (g.karar === 'Garanti') {

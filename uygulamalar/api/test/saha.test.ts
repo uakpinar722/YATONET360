@@ -329,6 +329,9 @@ describe('garanti ve şikâyet (YG-081, YG-085, YG-1416, YG-1423, YG-1424, YG-14
     expect((await o.ist('POST', `/api/garanti-sikayet/${r.json().kimlik}/karar`, c, { gerekce: 'G', sikayetSonucu: 'Yanlış' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/garanti-sikayet/${r.json().kimlik}/karar`, c, { gerekce: 'G', sikayetSonucu: 'Kısmen Haklı' })).statusCode).toBe(403); // YG-1699: sonuç Müdürde
     expect((await o.ist('POST', `/api/garanti-sikayet/${r.json().kimlik}/karar`, await o.gir('mpm'), { gerekce: 'G', sikayetSonucu: 'Kısmen Haklı' })).statusCode).toBe(200);
+    // DNT-58: kapanmış kayda yeniden karar verilemez.
+    await o.sup.query(`UPDATE garanti_sikayet SET statu = 'Kapalı' WHERE kimlik = $1`, [r.json().kimlik]);
+    expect((await o.ist('POST', `/api/garanti-sikayet/${r.json().kimlik}/karar`, await o.gir('mpm'), { gerekce: 'G', sikayetSonucu: 'Haklı Değil' })).statusCode).toBe(409);
     { // T-YG1699-VEKIL: şikâyeti kendisi takip eden sonucu Direktör onayına gönderir
       const r2 = await o.ist('POST', `/api/dosya/${d.kimlik}/garanti-sikayet`, c, { turler: ['Şikâyet'], kanal: 'E-posta', oncelik: 'Normal', konu: 'Ses' });
       await o.sup.query(`UPDATE garanti_sikayet SET sikayet_takip_ref = $2 WHERE kimlik = $1`, [r2.json().kimlik, o.K.mpm]);
