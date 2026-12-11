@@ -43,7 +43,7 @@ export function KonumPlani() {
 }
 
 type H = { bolgeler: { bolge: string; devamEden: number; beklemede: number; oncelik: Record<string, number> }[]; dosyalar: { kimlik: string; dosyaNo: string; statu: string; oncelik: string; sorumlu: string | null; sonIslem: string; hedef: string | null; bolge: string | null; enlem: number; boylam: number }[] };
-const RENK: Record<string, string> = { Kritik: '#d22d2d', Yüksek: '#E8711C', Normal: '#2f6fd6', Planlı: '#8a8f96' };
+const RENK: Record<string, string> = { Kritik: '#d22d2d', Yüksek: '#E8711C', Normal: '#D4A20F', Planlı: '#2E7D4F' };
 type F = { firmalar: { kimlik: string; ad: string | null; enlem: number; boylam: number; renk?: string; etiket?: string }[]; noktalar: { ad: string; tur: string; enlem: number; boylam: number }[] };
 /** YG-810, YG-811: dosya haritası; bölge özeti ve dosya özet kartı. YG-300: LGM personelinde katmanlı operasyon haritası (dosyalar, Çözüm Ortakları, bağlama noktaları). */
 type Altlik = { cerceve: { bati: number; guney: number; dogu: number; kuzey: number }; halkalar: { tr: boolean; n: [number, number][] }[]; kaynak: string };

@@ -658,3 +658,8 @@ code.tablo-adi { font-family: ui-monospace, Consolas, monospace; font-size: 12.5
 .bd-dosya { font-size: 13px; color: #5B6370; }
 .bd-gizle { padding: 4px 12px; border: 1px solid #DDD5C8; border-radius: 99px; background: #fff; color: #5B6370; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .bd-gizle:hover { border-color: var(--brz); color: var(--lac); }
+/* CEO 11.12.2026: K-153 öncelik ölçeği tam; dosya durumu rozeti. */
+.o-n { background: #F2C94C; color: #1a1a1a; }
+.o-p { background: #2E7D4F; color: #fff; }
+.durum-asama { margin: 0 6px; font-size: 12.5px; color: #5B6370; }
+td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }

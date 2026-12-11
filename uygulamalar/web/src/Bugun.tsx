@@ -64,7 +64,7 @@ function kalanYazi(ms: number, bitis?: Date, simdi = Date.now()): { yazi: string
   return { yazi: `${bitis ? takvimGunu(bitis) - takvimGunu(new Date(simdi)) : Math.ceil(saat / 24)} Gün Kaldı`, sinif: 'gri' };
 }
 
-const ONCELIK: Record<string, string> = { Kritik: 'kirmizi', 'Yüksek': 'turuncu', Normal: 'gri', 'Planlı': 'gri' }; // YG-035 (K-153): Yüksek turuncu
+const ONCELIK: Record<string, string> = { Kritik: 'kirmizi', 'Yüksek': 'turuncu', Normal: 'sari', 'Planlı': 'yesil' }; // YG-035 (K-153): Yüksek turuncu
 export const Rozet = ({ s, c, y }: { s: string; c: string; y?: string }) => <em className={`rozet ${s}${y ? ` ${y}` : ''}`}>{c}</em>;
 /** YG-1401: boş ekran kullanıcıya ilk adımı gösterir; sayfa verilirse düğme o sayfayı açar. */
 
