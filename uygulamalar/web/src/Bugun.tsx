@@ -1,4 +1,5 @@
 import { NedenBaglantisi } from './Neden';
+import { useSayfa } from './Sayfalama';
 import { SonTarih } from './SonTarih';
 import { KontrolListesi } from './KontrolListesi';
 import { ParcaliSatir, yz } from './ParcaliSatir';
@@ -1179,11 +1180,18 @@ const bildirimTuru = (b: string) => (/^Süre Aşıldı|Gecik|Aşım/u.test(b) ? 
 const BILDIRIM_SIMGE: Record<string, string> = { sure: 'M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9 2h6', onay: 'M5 12l4 4 10-10', gorev: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5', genel: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4' };
 export function Bildirimler({ yenile }: { yenile: () => void }) {
   const [l, setL] = useState<Bildirim[] | null>(null);
-  const [hata, setHata] = useState(''); const [suz, setSuz] = useState<'tum' | 'yeni' | 'sure' | 'onay'>('tum');
+  const [hata, setHata] = useState(''); const [suz, setSuz] = useState<'tum' | 'yeni' | 'sure' | 'onay'>('tum'); const [sira, setSira] = useState<'yeni' | 'eski' | 'okunmamis' | 'tur'>('yeni');
   useEffect(() => { istek<Bildirim[]>('/bildirimler').then(setL).catch((e) => setHata(e.message)); }, []);
   const hepsi = () => istek('/bildirimler/okundu', {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message));
   const okunmamis = l?.filter((b) => !b.okunma_zamani).length ?? 0;
-  const gorunen = (l ?? []).filter((b) => suz === 'tum' || (suz === 'yeni' ? !b.okunma_zamani : bildirimTuru(b.baslik) === suz));
+  const TUR_SIRA: Record<string, number> = { sure: 0, onay: 1, gorev: 2, genel: 3 };
+  const gorunen = (l ?? []).filter((b) => suz === 'tum' || (suz === 'yeni' ? !b.okunma_zamani : bildirimTuru(b.baslik) === suz)).sort((x, z) => { // CEO 11.12.2026: sıralama seçeneği
+    const zaman = +new Date(z.zaman) - +new Date(x.zaman);
+    if (sira === 'eski') return -zaman;
+    if (sira === 'okunmamis') return (x.okunma_zamani ? 1 : 0) - (z.okunma_zamani ? 1 : 0) || zaman;
+    if (sira === 'tur') return (TUR_SIRA[bildirimTuru(x.baslik)] ?? 9) - (TUR_SIRA[bildirimTuru(z.baslik)] ?? 9) || zaman;
+    return zaman; });
+  const { parca, gezgin } = useSayfa(gorunen, 25);
   const sayi = (k: typeof suz) => (l ?? []).filter((b) => k === 'tum' || (k === 'yeni' ? !b.okunma_zamani : bildirimTuru(b.baslik) === k)).length;
   return (
     <>
@@ -1191,8 +1199,9 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
         {okunmamis > 0 && <button className="btn2 kucuk" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}</div>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {l?.length === 0 && <Bos m="Bildirim bulunmamaktadır." adim="Size bildirim gönderildiğinde burada görünür; bildirim tercihlerinizi Hesabım sayfasından ayarlarsınız." />}
-      {!!l?.length && <div className="bd-suzgec" role="tablist">{([['tum', 'Tümü'], ['yeni', 'Okunmamış'], ['sure', 'Süre Aşımı'], ['onay', 'Onay']] as const).map(([k, et]) => <button type="button" role="tab" key={k} aria-selected={suz === k} className={suz === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => setSuz(k)}>{et} <b>{sayi(k)}</b></button>)}</div>}
-      <div className="bd-liste">{gorunen.map((b) => { const t = bildirimTuru(b.baslik); return (
+      {!!l?.length && <div className="bd-arac"><div className="bd-suzgec" role="tablist">{([['tum', 'Tümü'], ['yeni', 'Okunmamış'], ['sure', 'Süre Aşımı'], ['onay', 'Onay']] as const).map(([k, et]) => <button type="button" role="tab" key={k} aria-selected={suz === k} className={suz === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => setSuz(k)}>{et} <b>{sayi(k)}</b></button>)}</div>
+        <label className="bd-sira"><span>Sırala</span><select value={sira} onChange={(e) => setSira(e.target.value as typeof sira)}><option value="yeni">En Yeni</option><option value="eski">En Eski</option><option value="okunmamis">Önce Okunmamış</option><option value="tur">Türe Göre</option></select></label></div>}
+      <div className="bd-liste">{parca.map((b) => { const t = bildirimTuru(b.baslik); return (
         <div key={b.kimlik} className={`bd-kart bd-${t}${b.okunma_zamani ? ' okundu' : ''}`}>
           <span className="bd-simge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BILDIRIM_SIMGE[t]} /></svg></span>
           <div className="bd-govde">
@@ -1202,7 +1211,7 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
             <div className="bd-alt">{b.dosya_no ? <span className="bd-dosya">Dosya: <DosyaBag no={b.dosya_no} /></span> : <span />}
               <button type="button" className="bd-gizle" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
           </div>
-        </div>); })}</div>
+        </div>); })}</div>{gezgin}
     </>
   );
 }

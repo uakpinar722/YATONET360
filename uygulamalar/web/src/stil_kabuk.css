@@ -673,3 +673,7 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
 .yan-menu .ana-oge:hover { background: #F2E2C9; }
 .yan-menu .ana-oge.secili { background: linear-gradient(90deg, #EFDDBF, #F8EEDD); box-shadow: inset 3px 0 0 var(--brz); }
 @media (min-width: 761px) { .yan-menu .ana-oge { margin-bottom: 14px; } .yan-menu .ana-oge::after { left: 6px; right: 6px; bottom: -9px; border-bottom: 2px solid #D9C4A0; } }
+.bd-arac { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 12px; }
+.bd-arac .bd-suzgec { margin: 0; }
+.bd-sira { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: var(--lac); }
+.bd-sira select { min-height: 38px; padding: 6px 10px; }
