@@ -31,7 +31,7 @@ export function anaVeriEkYollari(s: FastifyInstance, b: Baglam) {
     const en = Number(g.enlem), bo = Number(g.boylam);
     if (g.teyitDurumu === 'Teyit edildi' && !(en >= 35 && en <= 43 && bo >= 25 && bo <= 45.5)) return y.code(400).send({ hata: 'Teyit edilen noktada Türkiye kıyı sınırları içinde enlem ve boylam zorunludur.' });
     if (n.mukerrer_grubu && n.mukerrer_karari === 'Karar bekliyor') return y.code(409).send({ hata: 'Önce olası tekrar (mükerrer) kararını veriniz.' });
-    await b.db.query(`UPDATE baglama_noktasi SET teyit_durumu = $2, son_teyit_tarihi = $3, enlem = coalesce($4, enlem), boylam = coalesce($5, boylam) WHERE kimlik = $1`, [id, g.teyitDurumu, g.sonTeyit, Number.isFinite(en) && g.enlem !== undefined ? en : null, Number.isFinite(bo) && g.boylam !== undefined ? bo : null]);
+    await b.db.query(`UPDATE baglama_noktasi SET teyit_durumu = $2, son_teyit_tarihi = $3, enlem = coalesce($4, enlem), boylam = coalesce($5, boylam), konum_kaynagi = CASE WHEN $4::numeric IS NOT NULL THEN 'Elle (Teyit)' ELSE konum_kaynagi END WHERE kimlik = $1`, [id, g.teyitDurumu, g.sonTeyit, Number.isFinite(en) && g.enlem !== undefined ? en : null, Number.isFinite(bo) && g.boylam !== undefined ? bo : null]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bağlama Noktası Teyidi', nesneTuru: 'Bağlama Noktası', nesneKimligi: id, yeni: { teyit: g.teyitDurumu, tarih: g.sonTeyit }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

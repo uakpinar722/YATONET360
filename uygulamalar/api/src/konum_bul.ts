@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { Pool, PoolClient } from 'pg';
+import { izYaz } from './denetim.js';
+import { tamOturumGerekli, type Baglam } from './kimlik.js';
+
+/**
+ * GEO-1 (CEO 11.12.2026): adres, il, ilçe, belde veya tesis adından konum. Yer adı sözlüğü (veri/harita/yer_adlari.tsv) GeoNames Türkiye dökümünden
+ * (CC BY 4.0, © GeoNames) türetilmiştir; dış servise istek gitmez (YG-1336). Eşleşme sırası: kıyı tesisi adı (marina, liman, iskele…), belde, ilçe merkezi, il merkezi.
+ * GEO-2: elle (haritada tıklayarak) girilen konum "Elle (Harita)" kaynağıyla saklanır ve otomatik doldurmayla değişmez.
+ */
+type Yer = { il: string; ilce: string; ad: string; tur: string; enlem: number; boylam: number; nufus: number; nIl: string; nIlce: string; nAd: string };
+export type KonumSonucu = { enlem: number; boylam: number; kaynak: string; eslesen: string };
+const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+export const norm = (s: string | null | undefined) => (s ?? '').toLocaleLowerCase('tr-TR').replace(/ilçesi$|merkezi?$/u, '').replace(/[çğıöşüâîû]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[h]!).replace(/[^a-z0-9]+/g, ' ').trim();
+const KIYI = new Set(['Marina', 'Liman', 'İskele', 'Tersane', 'Demir Yeri']);
+const GENEL = new Set(['marina', 'marinasi', 'liman', 'limani', 'yat', 've', 'tersane', 'tersanesi', 'iskele', 'iskelesi', 'cekek', 'tesis', 'tesisleri', 'koy', 'koyu', 'yerel', 'baglama', 'club', 'yacht', 'belediye', 'belediyesi', 'balikci', 'barinagi', 'merkez', 'mah', 'mahallesi', 'cad', 'caddesi', 'sok', 'sokak', 'no', 'marin', 'setur', 'port', 'park', 'deniz']); // zincir ve genel adlar ayırt edici sayılmaz
+let yerler: Yer[] | null = null; let ilAdlari: Map<string, string> | null = null;
+function yukle(): Yer[] {
+  if (yerler) return yerler;
+  const [, ...sat] = readFileSync(join(KOK, 'veri/harita/yer_adlari.tsv'), 'utf-8').split('\n').filter(Boolean);
+  yerler = sat.map((l) => { const [il, ilce, ad, tur, en, bo, nf] = l.split('\t') as string[]; return { il: il!, ilce: ilce!, ad: ad!, tur: tur!, enlem: Number(en), boylam: Number(bo), nufus: Number(nf) || 0, nIl: norm(il), nIlce: norm(ilce), nAd: norm(ad) }; });
+  ilAdlari = new Map(yerler.map((y) => [y.nIl, y.il]));
+  return yerler;
+}
+const enBuyuk = (l: Yer[]) => l.sort((a, c) => (c.tur === 'İlçe Merkezi' ? 1 : 0) - (a.tur === 'İlçe Merkezi' ? 1 : 0) || c.nufus - a.nufus)[0];
+const sonuc = (y: Yer | undefined, kaynak: string): KonumSonucu | null => (y ? { enlem: y.enlem, boylam: y.boylam, kaynak, eslesen: [y.ad, y.ilce, y.il].filter(Boolean).join(', ') } : null);
+
+/** Konumu yer adı sözlüğünden bulur; bulamazsa null döner. */
+export function konumBul(g: { il?: string | null; ilce?: string | null; belde?: string | null; ad?: string | null; adres?: string | null }): KonumSonucu | null {
+  const L = yukle();
+  const metin = norm([g.ad, g.adres].filter(Boolean).join(' '));
+  let nIl = norm(g.il); let nIlce = norm(g.ilce);
+  // Yalnız serbest adres verildiyse il ve ilçe adresten çıkarılır.
+  if (!nIl && metin) { for (const k of ilAdlari!.keys()) if (k && new RegExp(`(^| )${k}( |$)`).test(metin)) { nIl = k; break; } }
+  const ilde = nIl ? L.filter((y) => y.nIl === nIl) : L;
+  if (!nIlce && metin && nIl) { const ilceler = [...new Set(ilde.map((y) => y.nIlce).filter(Boolean))].sort((a, c) => c.length - a.length); nIlce = ilceler.find((k) => new RegExp(`(^| )${k}( |$)`).test(metin)) ?? ''; }
+  // 1. Kıyı tesisi: tesis adındaki ayırt edici kelime (ör. "Netsel") adreste/adda geçer.
+  if (metin && nIl) {
+    const kelimeler = new Set(metin.split(' ').filter((w) => w.length >= 4 && !GENEL.has(w)));
+    const t = ilde.filter((y) => KIYI.has(y.tur) && y.nAd.split(' ').some((w) => w.length >= 4 && !GENEL.has(w) && kelimeler.has(w)));
+    const u = t.filter((y) => !nIlce || !y.nIlce || y.nIlce === nIlce); // başka ilçedeki aynı zincir tesisi alınmaz
+    if (u.length) return sonuc(u[0], 'Otomatik: Kıyı Tesisi');
+  }
+  const ilcede = nIlce ? ilde.filter((y) => y.nIlce === nIlce) : ilde;
+  // 2. Belde (birden çok ad "A / B" veya "A-B" biçiminde olabilir).
+  for (const b of (g.belde ?? '').split(/\s*[/,]\s*|\s+-\s+/).map(norm).filter((x) => x && x !== nIlce)) {
+    const y = enBuyuk(ilcede.filter((x) => x.nAd === b && !KIYI.has(x.tur) && x.tur !== 'Koy')) ?? enBuyuk(ilde.filter((x) => x.nAd === b && !KIYI.has(x.tur) && x.tur !== 'Koy'));
+    if (y) return sonuc(y, 'Otomatik: Belde');
+  }
+  // 3. İlçe merkezi.
+  if (nIlce) { const y = enBuyuk(ilde.filter((x) => (x.tur === 'İlçe Merkezi' && x.nIlce === nIlce) || (x.nAd === nIlce && x.tur !== 'Koy' && !KIYI.has(x.tur)))); if (y) return sonuc(y, 'Otomatik: İlçe Merkezi'); }
+  // 4. İl merkezi.
+  if (nIl) { const y = ilde.find((x) => x.tur === 'İl Merkezi' || x.tur === 'Başkent') ?? enBuyuk(ilde.filter((x) => x.tur === 'İlçe Merkezi')); if (y) return sonuc(y, 'Otomatik: İl Merkezi'); }
+  return null;
+}
+
+/** Koordinatı boş veya otomatik doldurulmuş bağlama noktası ve firma tesislerini yeniden konumlar; elle girilen konuma dokunmaz. */
+export async function konumlariDoldur(db: Pool | PoolClient): Promise<{ nokta: number; tesis: number; bulunamayan: number }> {
+  let nokta = 0, tesis = 0, bulunamayan = 0;
+  for (const n of (await db.query(`SELECT kimlik, il, ilce, belde, ad FROM baglama_noktasi WHERE enlem IS NULL OR konum_kaynagi LIKE 'Otomatik:%'`)).rows) {
+    const k = konumBul(n); if (!k) { bulunamayan++; continue; }
+    await db.query(`UPDATE baglama_noktasi SET enlem = $2, boylam = $3, konum_kaynagi = $4 WHERE kimlik = $1 AND (enlem IS NULL OR konum_kaynagi LIKE 'Otomatik:%')`, [n.kimlik, k.enlem, k.boylam, k.kaynak]); nokta++;
+  }
+  for (const t of (await db.query(`SELECT kimlik, il, ilce, mahalle belde, ad, adres FROM firma_tesisi WHERE enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%'`)).rows) {
+    const k = konumBul(t); if (!k) { bulunamayan++; continue; }
+    await db.query(`UPDATE firma_tesisi SET enlem = $2, boylam = $3, konum_dogrulugu = $4 WHERE kimlik = $1 AND (enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%')`, [t.kimlik, k.enlem, k.boylam, k.kaynak]); tesis++;
+  }
+  return { nokta, tesis, bulunamayan };
+}
+
+/** Tek tesisin konumunu (boşsa veya otomatikse) adres, il, ilçe ve mahalleden doldurur. */
+export async function tesisKonumu(db: Pool | PoolClient, kimlik: string): Promise<void> {
+  const t = (await db.query(`SELECT il, ilce, mahalle belde, ad, adres FROM firma_tesisi WHERE kimlik = $1 AND (enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%')`, [kimlik])).rows[0]; if (!t) return;
+  const k = konumBul(t); if (!k) return;
+  await db.query(`UPDATE firma_tesisi SET enlem = $2, boylam = $3, konum_dogrulugu = $4 WHERE kimlik = $1`, [kimlik, k.enlem, k.boylam, k.kaynak]);
+}
+
+export function konumYollari(s: FastifyInstance, b: Baglam) {
+  const oturumlu = { preHandler: tamOturumGerekli(b) };
+  const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  // Önizleme: formda adres yazılınca bulunan konum gösterilir.
+  s.get('/konum/bul', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
+    const q = i.query as { il?: string; ilce?: string; belde?: string; ad?: string; adres?: string };
+    return { konum: konumBul(q) };
+  });
+  // Toplu doldurma: sicil ve ana veri yetkilisi çalıştırır.
+  s.post('/konum/otomatik-doldur', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
+    const { kullaniciIzinleri } = await import('./yetki.js');
+    if (!(await kullaniciIzinleri(b.db, o.kullanici)).includes('firma.kayit')) return y.code(403).send({ hata: 'Konum doldurmayı sicil yetkilisi yapar.' });
+    const r = await konumlariDoldur(b.db);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Konum Otomatik Doldurma', nesneTuru: 'Ana Veri', nesneKimligi: 'konum', yeni: r, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return r;
+  });
+  // GEO-2: haritada tıklanarak bağlama noktası konumu düzeltilir.
+  s.post('/baglama-noktasi/:id/konum', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { enlem?: number; boylam?: number };
+    if (o.grup !== 'LGM İç Rolü' || !/^[0-9a-f-]{36}$/i.test(id)) return yok(y);
+    const { kullaniciIzinleri } = await import('./yetki.js');
+    if (!(await kullaniciIzinleri(b.db, o.kullanici)).includes('firma.kayit')) return y.code(403).send({ hata: 'Konumu sicil yetkilisi düzeltir.' });
+    const en = Number(g.enlem), bo = Number(g.boylam);
+    if (!(en >= 35 && en <= 43 && bo >= 25 && bo <= 45.5)) return y.code(400).send({ hata: 'Konum Türkiye sınırları içinde olmalıdır.' });
+    const r = await b.db.query(`UPDATE baglama_noktasi SET enlem = $2, boylam = $3, konum_kaynagi = 'Elle (Harita)' WHERE kimlik = $1 RETURNING enlem::float8 eski`, [id, en, bo]);
+    if (!r.rowCount) return yok(y);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bağlama Noktası Konumu', nesneTuru: 'Bağlama Noktası', nesneKimligi: id, yeni: { enlem: en, boylam: bo }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+}

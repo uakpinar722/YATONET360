@@ -48,6 +48,7 @@ export async function tesisEkle(c: Db, kurulus: string, g: { ad: string; adres?:
   const kod = `${k.sicil_no}-T${String(sira).padStart(2, '0')}`;
   const r = (await c.query(`INSERT INTO firma_tesisi (kurulus_ref, sira, tesis_kodu, ad, adres, il, ilce, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [kurulus, sira, kod, g.ad.trim(), g.adres ?? null, g.il ?? null, g.ilce ?? null, kaydeden])).rows[0];
   await c.query(BOLGE_SQL, [r.kimlik]);
+  await (await import('./konum_bul.js')).tesisKonumu(c, r.kimlik); // GEO-1
   return { kimlik: r.kimlik as string, tesisKodu: kod };
 }
 
@@ -86,6 +87,7 @@ export function firmaTesisYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`UPDATE firma_tesisi SET yerlesim_turu = $2, konum_turu = $3, mahalle = $4, adres = $5, il = $6, ilce = $7, kullanim_dayanagi = $8, tesis_sinifi = $9, gecici_saha = $10, mobil_ekip_cikis_noktasi = $11,
       kapali_alan_m2 = $12, acik_alan_m2 = $13, enlem = $14, boylam = $15, konum_dogrulugu = $16, malik_isletmeci = $17, azami_boy_m = coalesce($18, azami_boy_m), hassas_konum = $19 WHERE kimlik = $1`, [kimlik, ...tesisDegerleri(g)]);
     await b.db.query(BOLGE_SQL, [kimlik]);
+    await (await import('./konum_bul.js')).tesisKonumu(b.db, kimlik); // GEO-1: koordinat girilmediyse adresten
   };
   // YG-348: sicil başvurusundan veya eski kayıttan gelen eksik tesis bilgisi tamamlanır; eski ve yeni değer işlem izine yazılır.
   s.post('/firma-tesis/:id/yerlesim', oturumlu, async (i, y) => {

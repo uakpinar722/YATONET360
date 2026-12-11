@@ -8,6 +8,24 @@ beforeAll(async () => { o = await ortamKur('yatonet360_test108', KADRO); }, 120_
 afterAll(async () => { await o.kapat(); });
 
 describe('ana veri kalemleri (YG-1266, 1532, 1533, 1535)', () => {
+  it('GEO-1, GEO-2: konum il, ilçe, belde ve tesis adından bulunur; elle düzeltilen konum otomatik doldurmayla değişmez', async () => {
+    const { konumBul } = await import('../src/konum_bul.js');
+    expect(konumBul({ il: 'Muğla', ilce: 'Marmaris', belde: 'Marmaris Merkez', ad: 'Netsel Marmaris Marina ve Albatros Marina' })).toMatchObject({ kaynak: 'Otomatik: Kıyı Tesisi', eslesen: expect.stringContaining('Netsel') });
+    expect(konumBul({ il: 'Muğla', ilce: 'Bodrum', belde: 'Turgutreis', ad: 'D-Marin Turgutreis' })).toMatchObject({ kaynak: 'Otomatik: Belde', eslesen: expect.stringContaining('Turgutreis') }); // zincir adı başka ilçedeki tesise gitmez
+    expect(konumBul({ il: 'Çanakkale', ilce: 'Bozcaada' })?.kaynak).toBe('Otomatik: İlçe Merkezi');
+    expect(konumBul({ adres: 'Kemaliye Mah. Atatürk Cad. Karataş Adana' })).toMatchObject({ eslesen: expect.stringContaining('Karataş') });
+    expect(konumBul({ il: 'Yokil' })).toBeNull();
+    const n = (await o.sup.query(`INSERT INTO baglama_noktasi (nokta_no, tur, il, ilce, belde, ad) VALUES (99050,'Marina','Muğla','Marmaris','Orhaniye','Martı Marina') RETURNING kimlik`)).rows[0].kimlik;
+    const sic = await o.gir('sic');
+    const r = await o.ist('POST', '/api/konum/otomatik-doldur', sic, {}); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT konum_kaynagi, enlem IS NOT NULL dolu FROM baglama_noktasi WHERE kimlik = $1`, [n])).rows[0]).toEqual({ konum_kaynagi: 'Otomatik: Belde', dolu: true });
+    expect((await o.ist('POST', `/api/baglama-noktasi/${n}/konum`, sic, { enlem: 50, boylam: 28 })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/baglama-noktasi/${n}/konum`, sic, { enlem: 36.7601, boylam: 28.1402 })).statusCode).toBe(200);
+    await o.ist('POST', '/api/konum/otomatik-doldur', sic, {});
+    expect((await o.sup.query(`SELECT konum_kaynagi, enlem::float8 enlem FROM baglama_noktasi WHERE kimlik = $1`, [n])).rows[0]).toEqual({ konum_kaynagi: 'Elle (Harita)', enlem: 36.7601 });
+    expect((await o.ist('GET', '/api/konum/bul?il=Muğla&ilce=Bodrum&belde=Yalıkavak', sic)).json().konum.kaynak).toMatch(/^Otomatik:/);
+    expect((await o.ist('POST', '/api/konum/otomatik-doldur', await o.gir('ds'), {})).statusCode).toBe(403);
+  });
   it('katalog durumu kendiliğinden hesaplanır', () => {
     expect(katalogDurumu(true, true)).toBe('Tamam'); expect(katalogDurumu(false, true)).toBe('Fotoğraf eksik'); expect(katalogDurumu(true, false)).toBe('Teknik eksik'); expect(katalogDurumu(false, false)).toBe('Fotoğraf ve teknik eksik');
   });
