@@ -35,7 +35,7 @@ input:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 .secenek { display: block; width: 100%; text-align: left; background: linear-gradient(180deg, #fff, #FBF6EE); border: 1px solid var(--ciz); border-left: 4px solid var(--brz); border-radius: 10px; padding: 14px; margin-top: 10px; color: var(--met); box-shadow: 0 2px 8px rgba(22, 36, 66, .1); }
 .secenek b { display: block; color: var(--lac); font-size: 16px; margin-bottom: 2px; }
 .secenek span { display: block; font-size: 13.5px; color: var(--gri); }
-.secenek b, .secenek span { text-align: justify; hyphens: auto; } /* CEO 11.12.2026: seçenek kutularında metin iki yana yaslı */
+.secenek b, .secenek span { text-align: justify; hyphens: none; } /* CEO 11.12.2026: seçenek kutularında metin iki yana yaslı */
 .satir2 .secenek b, .satir2 .secenek span, .secenek.orta b, .secenek.orta span { text-align: center; }
 .alt { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--ciz); font-size: 14px; color: var(--gri); }
 .alt .destek .destek-dugme { display: flex; width: 100%; justify-content: center; margin: 0; padding: 12px 16px; }
@@ -91,11 +91,11 @@ tr:last-child td { border-bottom: 0; }
 .rehber-adim li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px dashed #E6E1D8; }
 .rehber-adim li:last-child { border-bottom: 0; }
 .rehber-no { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--abz); border: 1px solid var(--brz); color: var(--brz-metin); font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
-.rehber p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--met); text-align: justify; hyphens: auto; overflow-wrap: break-word; }
+.rehber p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--met); text-align: justify; hyphens: none; overflow-wrap: break-word; } /* CEO 11.12.2026: satır sonunda kelime asla tireyle bölünmez */
 .rehber-adim b { color: var(--lac); }
 .rehber-kutu { margin: 8px 16px 0; padding: 11px 14px; background: var(--krem); border: 1px solid #ECE6DC; border-radius: 10px; }
 .rehber-kutu p { font-size: 14.5px; color: #4A4A4A; }
-.rehber-adres { color: var(--brz-metin); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.rehber-adres { color: var(--brz-metin); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .rehber-yardim { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14.5px; }
 .rehber-yardim > b { color: var(--lac); }
 .rehber-iletisim { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -122,3 +122,5 @@ tr:last-child td { border-bottom: 0; }
 .kimlik-ipucu { font-size: 13px; color: var(--gri); line-height: 1.4; }
 .kimlik-ipucu.uyar { color: var(--hata); font-weight: 600; }
 .tel-kalip { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--lac); }
+/* CEO 11.12.2026: programın hiçbir yerinde satır sonunda kelime tireyle bölünmez. */
+html, body, * { hyphens: none; -webkit-hyphens: none; }

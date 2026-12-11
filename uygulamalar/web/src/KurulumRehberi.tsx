@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { heceli } from './hece';
 
 type Rehber = { baslik: string; adimlar: string[]; web: string; guvenlik: string; yardim: string | null };
 
@@ -7,7 +6,7 @@ type Rehber = { baslik: string; adimlar: string[]; web: string; guvenlik: string
 const onekAyir = (a: string): [string | null, string] => { const i = a.indexOf(': '); return i > 0 && i <= 18 ? [a.slice(0, i), a.slice(i + 2)] : [null, a]; };
 const ADRES = /(https?:\/\/\S+?)(?=[\s,;]|$)/;
 
-/** YG-491 (RHB-01): onaylı TR/EN kurulum rehberi. CEO 11.12.2026: sunuş yeniden düzenlendi; metinler iki yana yaslı, adres ve iletişim bilgileri ayrı satırda. */
+/** YG-491 (RHB-01): onaylı TR/EN kurulum rehberi. CEO 11.12.2026: sunuş yeniden düzenlendi; metinler iki yana yaslı, adres ve iletişim bilgileri ayrı satırda; satır sonunda kelime tireyle bölünmez. */
 export function KurulumRehberi({ dil, kapat }: { dil: 'tr' | 'en'; kapat: () => void }) {
   const [v, setV] = useState<Rehber | null>(null);
   useEffect(() => { void fetch(`/api/kurulum-rehberi?dil=${dil}`).then((r) => r.json()).then(setV).catch(() => setV(null)); }, [dil]);
@@ -22,14 +21,14 @@ export function KurulumRehberi({ dil, kapat }: { dil: 'tr' | 'en'; kapat: () => 
       </header>
       <ol className="rehber-adim">
         {v.adimlar.map((a, n) => { const [onek, metin] = onekAyir(a); return (
-          <li key={a}><span className="rehber-no" aria-hidden="true">{n + 1}</span><p>{onek && <b>{onek}: </b>}{heceli(metin, dil)}</p></li>); })}
+          <li key={a}><span className="rehber-no" aria-hidden="true">{n + 1}</span><p>{onek && <b>{onek}: </b>}{metin}</p></li>); })}
       </ol>
-      <div className="rehber-kutu"><p>{heceli(webOnce, dil)}{adres && <a className="rehber-adres" href={adres} target="_blank" rel="noreferrer">{adres.replace(/^https?:\/\//, '')}</a>}{heceli(webSonra, dil)}</p></div>
+      <div className="rehber-kutu"><p>{webOnce}{adres && <a className="rehber-adres" href={adres} target="_blank" rel="noreferrer">{adres.replace(/^https?:\/\//, '')}</a>}{webSonra}</p></div>
       {yardim && <div className="rehber-kutu rehber-yardim"><b>{yardim.et}</b>
         <span className="rehber-iletisim">{yardim.ogeler.map((x) => <a key={x} className="rehber-bag" href={x.includes('@') ? `mailto:${x}` : `tel:${x.replace(/\s/g, '')}`}>{x}</a>)}</span></div>}
       <div className="rehber-guvenlik" role="note">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5zm-1 15-4-4 1.41-1.41L11 13.17l5.59-5.59L18 9z" /></svg>
-        <p>{heceli(v.guvenlik, dil)}</p>
+        <p>{v.guvenlik}</p>
       </div>
       <div className="rehber-son"><button type="button" className="btn2 kucuk" onClick={kapat}>{dil === 'tr' ? 'Kapat' : 'Close'}</button></div>
     </section>
