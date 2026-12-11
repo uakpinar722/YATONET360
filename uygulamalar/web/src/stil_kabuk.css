@@ -697,3 +697,10 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
 .grafik-kart.dikey .gk-degerler b { font-size: 20px; }
 .grafik-kart.dikey .gk-sag { justify-content: center; }
 @media (max-width: 640px) { .grafik-kart.dikey { grid-template-columns: 1fr; } }
+/* CEO 11.12.2026: iki gruplu renk açıklaması; araç satırı (dönem + sıralama); soluk rozet. */
+.renk-aciklama-kutu { display: grid; gap: 6px; margin: 10px 0; padding: 10px 14px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; }
+.renk-aciklama-kutu .renk-aciklama { margin: 0; align-items: center; }
+.renk-aciklama-kutu .renk-aciklama b { min-width: 4.5rem; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.rozet.soluk { background: #fff; color: #6B7280; border: 1px dashed #B9B2A6; }
+.arac-satiri { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.arac-satiri > div { min-width: 200px; }

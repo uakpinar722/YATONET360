@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { useSayfa } from './Sayfalama';
 
 const tarih = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
 
@@ -7,11 +8,20 @@ type G = { zaman: string; teklif_no: string; surum_no: number; teklif_muhatabi: 
 /** YG-227: Teklif Statü Geçişi ekranı. */
 export function TeklifStatuGecisleri() {
   const [d, setD] = useState(() => new Date().toISOString().slice(0, 7)); const [v, setV] = useState<G[] | null>(null); const [m, setM] = useState('');
+  // CEO 11.12.2026: sıralama seçeneği ve sayfalama.
+  const [sira, setSira] = useState<'yeni' | 'eski' | 'dosya' | 'teklif' | 'karar'>('yeni');
+  const KARAR_SIRA: Record<string, number> = { yesil: 0, sari: 1, turuncu: 2, kirmizi: 3, gri: 4 };
+  const sirali = [...(v ?? [])].sort((x, z) => { const zaman = +new Date(z.zaman) - +new Date(x.zaman);
+    if (sira === 'eski') return -zaman; if (sira === 'dosya') return x.dosya_no.localeCompare(z.dosya_no, 'tr') || zaman; if (sira === 'teklif') return x.teklif_no.localeCompare(z.teklif_no, 'tr') || x.surum_no - z.surum_no || zaman;
+    if (sira === 'karar') return (x.karar ? KARAR_SIRA[kararRenk(x.karar)] ?? 4 : 9) - (z.karar ? KARAR_SIRA[kararRenk(z.karar)] ?? 4 : 9) || zaman; return zaman; });
+  const { parca, gezgin } = useSayfa(sirali, 50);
   useEffect(() => { void istek<{ gecisler: G[] }>(`/teklif-statu-gecisleri?donem=${d}`).then((x) => { setV(x.gecisler); setM(''); }).catch((e) => { setV(null); setM(e.message); }); }, [d]);
   return <><h1>Teklif Statü Geçişleri</h1>{m && <div className="not" role="status">{m}</div>}
-    <label htmlFor="tg-d">Dönem</label><input id="tg-d" type="month" value={d} onChange={(e) => setD(e.target.value)} />
-    {v && (v.length ? <><div className="renk-aciklama">{([['yesil', 'Tam Onay'], ['sari', 'Kısmi Onay'], ['kirmizi', 'Ret'], ['turuncu', 'Süre Dolumu']] as const).map(([r, e]) => <span key={e} className={`rozet ${r}`}>{e}</span>)}</div><div className="tablo"><table className="kartli"><thead><tr><th>Tarih</th><th>Dosya No</th><th>Teklif</th><th>Muhatap</th><th>Önceki</th><th>Yeni</th><th>Karar</th></tr></thead>
-      <tbody>{v.map((x, n) => <tr key={n}><td data-ad="Tarih">{tarih(x.zaman)}</td><td data-ad="Dosya No">{x.dosya_no}</td><td data-ad="Teklif">{x.teklif_no} Rev.{x.surum_no}</td><td data-ad="Muhatap">{x.teklif_muhatabi}</td><td data-ad="Önceki">{x.eski_statu ? <span className={`rozet ${statuRenk(x.eski_statu)}`}>{x.eski_statu}</span> : '—'}</td><td data-ad="Yeni"><span className={`rozet ${statuRenk(x.yeni_statu)}`}>{x.yeni_statu}</span></td><td data-ad="Karar">{x.karar ? <span className={`rozet ${kararRenk(x.karar)}`}>{x.karar}</span> : '—'}</td></tr>)}</tbody></table></div></> : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Teklif statüsü değiştiğinde geçiş burada görünür.</div></div>)}</>;
+    <div className="arac-satiri"><div className="donem-secimi"><label htmlFor="tg-d">Dönem</label><input id="tg-d" type="month" value={d} onChange={(e) => setD(e.target.value)} /></div>
+      <div><label htmlFor="tg-s">Sırala</label><select id="tg-s" value={sira} onChange={(e) => setSira(e.target.value as typeof sira)}><option value="yeni">En Yeni</option><option value="eski">En Eski</option><option value="dosya">Dosya No</option><option value="teklif">Teklif No</option><option value="karar">Karara Göre</option></select></div></div>
+    {v && (v.length ? <><div className="renk-aciklama-kutu"><div className="renk-aciklama"><b>Karar</b>{([['yesil', 'Tam Onay'], ['sari', 'Kısmi Onay'], ['kirmizi', 'Ret'], ['turuncu', 'Süre Dolumu']] as const).map(([r, e]) => <span key={e} className={`rozet ${r}`}>{e}</span>)}</div>
+      <div className="renk-aciklama"><b>Statü</b>{['Taslak', 'İç Onayda', 'Onaylı', 'Gönderildi', 'Karar', 'Reddedildi', 'Süresi Doldu', 'Yerine Geçti'].map((e) => <span key={e} className={`rozet ${statuRenk(e)}`}>{e}</span>)}</div></div><div className="tablo"><table className="kartli"><thead><tr><th>Tarih</th><th>Dosya No</th><th>Teklif</th><th>Muhatap</th><th>Önceki</th><th>Yeni</th><th>Karar</th></tr></thead>
+      <tbody>{parca.map((x, n) => <tr key={n}><td data-ad="Tarih">{tarih(x.zaman)}</td><td data-ad="Dosya No">{x.dosya_no}</td><td data-ad="Teklif">{x.teklif_no} Rev.{x.surum_no}</td><td data-ad="Muhatap">{x.teklif_muhatabi}</td><td data-ad="Önceki">{x.eski_statu ? <span className={`rozet ${statuRenk(x.eski_statu)}`}>{x.eski_statu}</span> : '—'}</td><td data-ad="Yeni"><span className={`rozet ${statuRenk(x.yeni_statu)}`}>{x.yeni_statu}</span></td><td data-ad="Karar">{x.karar ? <span className={`rozet ${kararRenk(x.karar)}`}>{x.karar}</span> : '—'}</td></tr>)}</tbody></table>{gezgin}</div></> : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Teklif statüsü değiştiğinde geçiş burada görünür.</div></div>)}</>;
 }
 
 type E = { dosya_no: string; neden: string; olusturma_zamani: string; hedef_tarih: string | null; eskalasyon_zamani: string | null; gun45_karari: string | null; gun: number; sorumlu: string | null };
@@ -27,4 +37,4 @@ export function BeklemedeEskalasyonlari() {
 
 /** CEO 11.12.2026: teklif kararı ve statüsü renk kodlu. */
 const kararRenk = (k: string) => (/Tam Onay/u.test(k) ? 'yesil' : /Kısmi/u.test(k) ? 'sari' : /Ret|Red/u.test(k) ? 'kirmizi' : /Süre/u.test(k) ? 'turuncu' : 'gri');
-const statuRenk = (x: string) => ({ Onaylı: 'yesil', Karar: 'lac', Gönderildi: 'mavi', 'İç Onayda': 'sari', Taslak: 'gri', 'Yerine Geçti': 'gri', Reddedildi: 'kirmizi', 'Süresi Doldu': 'turuncu' } as Record<string, string>)[x] ?? 'gri';
+const statuRenk = (x: string) => ({ Onaylı: 'yesil', Karar: 'lac', Gönderildi: 'mavi', 'İç Onayda': 'sari', Taslak: 'gri', 'Yerine Geçti': 'soluk', Reddedildi: 'kirmizi', 'Süresi Doldu': 'turuncu' } as Record<string, string>)[x] ?? 'gri';
