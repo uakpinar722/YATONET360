@@ -393,3 +393,4 @@ details[open] > summary + * { margin-top: 10px; }
 .st-not { opacity: 1; font-weight: 700; padding-left: 8px; margin-left: 2px; border-left: 1px solid currentColor; }
 .st-not::before { content: none; }
 .st-acil .st-not { color: #fff; background: var(--hata); border: 0; border-radius: 99px; padding: 1px 9px; margin-left: 4px; }
+.ust2-rozetler { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; }
