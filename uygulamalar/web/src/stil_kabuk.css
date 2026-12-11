@@ -224,3 +224,16 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
   .rk-grup:first-child { padding-top: 0; }
   .rk-grup + .rk-grup { border-left: 0; border-top: 1px solid var(--ciz); margin-top: 12px; }
 }
+/* CEO 11.12.2026: gösterge tablosu; iki nokta hizalı, ad normal / değer kalın lacivert, durum rozette, satırlar sırayla renkli. */
+.gosterge-tablo { display: grid; grid-template-columns: fit-content(58%) auto 1fr auto; margin-top: 6px; border: 1px solid #ECE6DC; border-radius: 10px; overflow: hidden; background: #fff; }
+.gt-satir { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 10px; padding: 8px 14px; }
+.gt-satir:nth-child(odd) { background: #F7F3EC; }
+.gt-ad { color: #3F3F3F; font-size: 14.5px; line-height: 1.35; }
+.gt-iki { color: var(--gri); }
+.gt-deger { color: var(--lac); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gt-deger.gt-yok { color: #A5A09A; font-weight: 500; font-style: italic; }
+.gt-durum { justify-self: end; }
+.gt-rozet { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #EEF3F9; color: var(--lac); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.gt-kirmizi .gt-deger { color: var(--hata); }
+.gt-kirmizi .gt-rozet { background: #FBEDEB; color: var(--hata); }
+@media (max-width: 560px) { .gosterge-tablo { grid-template-columns: minmax(0, 1fr) auto auto; } .gt-durum { grid-column: 1 / -1; justify-self: start; } .gt-durum:empty { display: none; } .gt-satir { row-gap: 4px; padding: 8px 10px; } }

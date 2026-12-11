@@ -666,12 +666,25 @@ function YurtDisiUygunluk() {
         <div className="dugmeler"><button className="btn2 kucuk" disabled={!(v.liman && v.calisma && v.gumruk)} onClick={() => gonder('Uygun')}>Uygun</button><button className="btn2 kucuk" disabled={!v.aciklama.trim()} onClick={() => gonder('Uygun Değil')}>Uygun Değil</button></div></div>; })}</>;
 }
 
+/** CEO 11.12.2026: gösterge tablosu; ad, iki nokta, değer ve durum ayrı hizalı sütunlarda, satırlar sırayla renklenir; "Veri yok" bir kez yazılır. */
+/** CEO 11.12.2026: gösterge adlarında her kelimenin baş harfi büyük (Türkçe kurala göre; parantez içi dahil). */
+const basHarfler = (m: string) => m.replace(/(^|[\s(\/-])(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
+function GostergeTablosu({ satirlar }: { satirlar: { ad: string; deger: string | null; durum?: string | null; kirmizi?: boolean }[] }) {
+  return <div className="gosterge-tablo" role="table">
+    {satirlar.map((x) => <div key={x.ad} role="row" className={`gt-satir${x.kirmizi ? ' gt-kirmizi' : ''}`}>
+      <span role="rowheader" className="gt-ad">{basHarfler(x.ad)}</span><span className="gt-iki" aria-hidden="true">:</span>
+      <span role="cell" className={x.deger === null ? 'gt-deger gt-yok' : 'gt-deger'}>{x.deger ?? 'Veri yok'}</span>
+      <span role="cell" className="gt-durum">{x.durum && !(x.deger === null && x.durum === 'Veri yok') && <span className="gt-rozet">{x.durum}</span>}</span>
+    </div>)}
+  </div>;
+}
+
 /** YG-1584: Operasyon Müdürü müdürlük göstergeleri (Cilt I §9; yönetim panosundaki birim göstergeleri). */
 function MudurlukGostergeleri() {
   const [l, setL] = useState<{ kod: string; ad: string; deger: number | null; birim: string; durum: string; renk: string | null }[]>([]);
   useEffect(() => { void istek<{ cilt1: typeof l }>('/yonetim-panosu').then((r) => setL(r.cilt1)).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <><div className="bolum">Müdürlük Göstergeleri</div>{l.map((x) => <div key={x.kod} className={x.renk === 'kirmizi' ? 'soru hata' : 'soru'}><span>{x.ad}: {x.deger === null ? 'Veri yok' : `${String(x.deger).replace('.', ',')} ${x.birim}`} · {x.durum}</span></div>)}</>;
+  return <><div className="bolum">Müdürlük Göstergeleri</div><GostergeTablosu satirlar={l.map((x) => ({ ad: x.ad, deger: x.deger === null ? null : `${String(x.deger).replace('.', ',')} ${x.birim}`, durum: x.durum, kirmizi: x.renk === 'kirmizi' }))} /></>;
 }
 
 /** YG-1671: İç Denetçinin kanıt talepleri (yanıtlayan LGM personeli). */
@@ -707,7 +720,7 @@ function TedarikGostergeleri() {
   const [l, setL] = useState<{ ad: string; deger: number | null; pay: number; payda: number; hedef: string }[]>([]);
   useEffect(() => { void istek<typeof l>('/tedarik/mudurluk-gostergeleri').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <><div className="bolum">Müdürlük Göstergeleri (Son 90 Gün)</div>{l.map((x) => <div key={x.ad} className="soru"><span>{x.ad}: {x.deger === null ? 'Veri yok' : `%${String(x.deger).replace('.', ',')} (${x.pay}/${x.payda})`} · Hedef {x.hedef}</span></div>)}</>;
+  return <><div className="bolum">Müdürlük Göstergeleri (Son 90 Gün)</div><GostergeTablosu satirlar={l.map((x) => ({ ad: x.ad, deger: x.deger === null ? null : `%${String(x.deger).replace('.', ',')} (${x.pay}/${x.payda})`, durum: `Hedef ${x.hedef}` }))} /></>;
 }
 
 /** YG-1611: Kontrol Uyarıları ve Banka Eşleştirme (işlem bazında; hesap bakiyeleri YG-1080 gereği dört role kapalı). */
