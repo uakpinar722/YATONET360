@@ -3711,3 +3711,19 @@ Hazırlayan	Prepared by
 Son Onay Makamı (Tutara Göre)	Final Approval Authority (By Amount)	
 Son Tarih	Deadline	
 son-tarih {}{}	son-tarih {}{}	
+{} · {} · Kabul ölçütü: {}	{} · {} · Acceptance criterion: {}	
+{} · {} Adına	{} · On behalf of {}	
+{} · Bitiş: {}{}	{} · Expiry: {}{}	
+{} · Kontrolör: {}	{} · Inspector: {}	
+{} Açık İş	{} Open Jobs	
+{} Gün {} Saat Geçti	{} Days {} Hours Overdue	
+Atanacak: {}	To be assigned: {}	
+Belge: {} geçerli, {} süresi dolmuş · Personel: {} · Tesis: {} · Ekipman: {} ({} kullanılamaz)	Documents: {} valid, {} expired · Personnel: {} · Facilities: {} · Equipment: {} ({} unusable)	
+Çıkar Çatışması → Yeniden Atama: {}	Conflict of Interest → Reassignment: {}	
+Dönem kartları kaydedildi: {} · {}	Period scorecards saved: {} · {}	
+Dönem Puanı: {} · Dosya Performansı: {} ({} dosya) · Denetim: {} · Açık Düzeltici Faaliyet: {} · Kapasite: {}{} · Risk Derecesi Önerisi: {} (mevcut: {})	Period Score: {} · File Performance: {} ({} files) · Audit: {} · Open Corrective Actions: {} · Capacity: {}{} · Risk Grade Proposal: {} (current: {})	
+İş Emri: {} · Tamamlanan: {} · Açık Uygunsuzluk: {}	Work Orders: {} · Completed: {} · Open Nonconformities: {}	
+Karar: {} · Hedef {}	Decision: {} · Target {}	
+Önerilen Dosya Sorumlusu: {}	Proposed File Manager: {}	
+Teknik Yönetici: {} · Kalite Müdürü: {}	Technical Manager: {} · Quality Manager: {}	
+Üç dönem kademeli düşüş{}	Three-period gradual decline{}	

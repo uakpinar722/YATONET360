@@ -19,3 +19,5 @@ export function ParcaliSatir({ metin, parcalar }: { metin?: string | null; parca
     {etiketli.map((x, n) => { const m = x.match(ETIKETLI)!; return <div key={`e${n}`} className="ps-etiketli"><span className="pe-et">{basHarf(m[1]!.trim())}</span><span className="pe-deger">{ilk(m[2]!.trim())}</span></div>; })}
   </div>;
 }
+/** Bilgi satırında boş (null / undefined) değer yazılmaz. */
+export const yz = (v: unknown) => (v === null || v === undefined ? '' : String(v));
