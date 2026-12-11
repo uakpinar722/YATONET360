@@ -811,7 +811,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE dosya SET oncelik = 'Yüksek', risk_kontrol_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`, [id]);
+      // DNT-42: çift istekte süre kayıtları ikinci kez açılmaz; yalnız hâlâ Kritik olan dosya Yüksek'e iner.
+      if (!(await c.query(`UPDATE dosya SET oncelik = 'Yüksek', risk_kontrol_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND oncelik = 'Kritik'`, [id])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Dosya Kritik öncelikte değildir.' }); }
       await sureBitir(c, { tur: 'Sahaya Ulaşma', dosya: id });
       await sureBaslat(c, { tur: 'Randevu İletişimi', oncelik: 'Yüksek', baslangic: new Date(), dosya: id });
       const ekip = (await c.query(`SELECT DISTINCT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.k as string);
@@ -841,7 +842,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (![t.dosya_sorumlusu_ref, t.yedek_sorumlu_ref].includes(o.kullanici)) return y.code(403).send({ hata: 'Kaynağı Dosya Sorumlusu doğrular.' });
     if (t.kaynak_yetkili || t.kaynak_sonucu) return y.code(409).send({ hata: 'Bu kaydın kaynağı için işlem gerekmez.' });
     if (!['Doğrulandı', 'Dikkate Alınmadı'].includes(g.sonuc ?? '') || !g.not?.trim()) return y.code(400).send({ hata: 'Sonucu seçip yetkili taraftan alınan teyidi veya gerekçeyi yazınız.' });
-    await b.db.query(`UPDATE talimat_kaydi SET kaynak_sonucu = $2, kaynak_notu = $3, kaynak_dogrulayan_ref = $4, kaynak_dogrulama_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, g.not.trim(), o.kullanici]);
+    // DNT-42: eşzamanlı iki doğrulama birbirinin sonucunu ezmez.
+    if (!(await b.db.query(`UPDATE talimat_kaydi SET kaynak_sonucu = $2, kaynak_notu = $3, kaynak_dogrulayan_ref = $4, kaynak_dogrulama_zamani = now() WHERE kimlik = $1 AND kaynak_sonucu IS NULL AND NOT kaynak_yetkili`, [id, g.sonuc, g.not.trim(), o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu kaydın kaynağı için işlem gerekmez.' });
     if (!(await b.db.query(`SELECT 1 FROM talimat_kaydi WHERE dosya_ref = $1::uuid AND tur IN ('Talimat', 'Karar') AND NOT kaynak_yetkili AND kaynak_sonucu IS NULL LIMIT 1`, [t.dosya_ref])).rowCount) await kartlariKapat(b.db, { tur: 'Yetkisiz Kaynak Talimatı', nesne: t.dosya_ref, durumDisi: ['Tamamlandı', 'İptal'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Talimat Kaynağı', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, yeni: { talimat: id, sonuc: g.sonuc }, gerekce: g.not.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -852,7 +854,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     if (!['E-posta', 'Telefon', 'SMS', 'WhatsApp', 'WhatsApp Grubu', 'Yüz Yüze', 'Diğer'].includes(g.kanal ?? '') || !['Talimat', 'Karar', 'Bilgi'].includes(g.tur ?? 'Talimat')) return y.code(400).send({ hata: 'Kanalı ve kayıt türünü seçiniz.' });
     if (!g.gonderen?.trim() || !g.zaman || !g.metin?.trim()) return y.code(400).send({ hata: 'Gönderen, alınma zamanı ve özgün ileti metni zorunludur.' });
-    if (new Date(g.zaman).getTime() > Date.now() + 60_000) return y.code(400).send({ hata: 'Alınma zamanını bugün veya geçmiş bir tarih olarak girmenizi rica ederiz.' });
+    if (Number.isNaN(new Date(g.zaman).getTime()) || new Date(g.zaman).getTime() > Date.now() + 60_000) return y.code(400).send({ hata: 'Alınma zamanını bugün veya geçmiş bir tarih olarak girmenizi rica ederiz.' }); // DNT-42: geçersiz tarih sunucu hatası vermez
     if (g.belge && (!UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, id])).rowCount)) return y.code(400).send({ hata: 'Ekran görüntüsü veya ileti belgesi bu dosyaya yüklenmiş olmalıdır.' });
     // YG-158: kaynak Yat Sahibi ya da geçerli yetki kaydı olan taraf değilse kayıt yetkisiz kaynak sayılır.
     if (g.kaynakTaraf && (!UUID.test(g.kaynakTaraf) || !(await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE kimlik = $1 AND dosya_ref = $2 AND aktif`, [g.kaynakTaraf, id])).rowCount)) return y.code(400).send({ hata: 'Gönderen taraf bu dosyada kayıtlı değildir.' });
@@ -882,7 +884,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!n) return y.code(400).send({ hata: 'Bekleme nedenini listeden seçiniz.' });
     if (!g.sorumlu || !(await dosyaErisimi(b.db, g.sorumlu, id))) return y.code(400).send({ hata: 'Sorumluyu dosya ekibinden seçiniz.' });
     const bugun = new Date().toISOString().slice(0, 10);
-    if (!g.hedefTarih || g.hedefTarih <= bugun) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' });
+    if (!g.hedefTarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedefTarih) || Number.isNaN(Date.parse(g.hedefTarih)) || g.hedefTarih <= bugun) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' }); // DNT-42: biçim denetimi
     if (!g.kanitBelge || !UUID.test(g.kanitBelge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.kanitBelge, id])).rowCount) return y.code(400).send({ hata: 'İşaret için önce kanıt belgesini dosyaya yüklemenizi rica ederiz.' });
     if (g.mesaj && /firma|çözüm ortağı/i.test(g.mesaj)) return y.code(400).send({ hata: 'Durum mesajında firma bilgisine yer vermemenizi rica ederiz.' });
     // YG-068 (PKT-1): işaret iş emrine (paket) de konabilir; dosya statüsü ve dosya sayaçları değişmez, yat tarafına ileti gitmez.
@@ -911,7 +913,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const r = await beklemedeGetir((i.params as { id: string }).id, o.kullanici);
     if (!r) return yok(y);
     if (r.kaldirilma_zamani) return y.code(409).send({ hata: 'İşaret kaldırılmıştır.' });
-    await b.db.query(`UPDATE beklemede_isareti SET kaldirilma_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`, [r.kimlik]);
+    if (!(await b.db.query(`UPDATE beklemede_isareti SET kaldirilma_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND kaldirilma_zamani IS NULL`, [r.kimlik])).rowCount) return y.code(409).send({ hata: 'İşaret kaldırılmıştır.' }); // DNT-42
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Beklemede Kaldırıldı', nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -937,7 +939,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE beklemede_isareti SET gun45_karari = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [r.kimlik, karar]);
+      // DNT-42: karar yalnız açık ve henüz kararı verilmemiş işarete bir kez verilir.
+      if (!(await c.query(`UPDATE beklemede_isareti SET gun45_karari = $2, guncelleme_zamani = now() WHERE kimlik = $1 AND kaldirilma_zamani IS NULL AND gun45_karari IS NULL`, [r.kimlik, karar])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu işaret için karar verilmiş veya işaret kaldırılmıştır.' }); }
       await kartKapat(c, 'Beklemede 45. Gün Kararı', r.kimlik);
       if (karar === 'Kontrollü Askıda' && r.statu === 'Aktif') await statuYaz(c, { kimlik: r.dosya_ref, statu: r.statu, asama: r.asama }, { statu: 'Kontrollü Askıda', asama: r.asama }, '45. gün kararı', o.kullanici, 'Operasyon Müdürü');
       if (karar === 'Kontrollü Askıda' && r.statu === 'Aktif') { // TZ-9: BLD-10 yat sahibine (vefat askısında otomatik ileti durur)
