@@ -81,6 +81,7 @@ type Taslak = { kimlik: string; gonderen_alan_adi: string; alanlar: Record<strin
 /** YG-013: sigorta bildirim e-postasından ayrıştırılan dosya açılış taslakları; Operasyon Müdürü şablon kurallarını tanımlar. */
 export function IhbarTaslaklari() {
   const [l, setL] = useState<Taslak[] | null>(null); const [k, setK] = useState<{ alanlar: string[]; duzenler: boolean; kurallar: { kimlik: string; gonderen_alan_adi: string; alan: string; desen: string; aktif: boolean }[] } | null>(null);
+  const [desenAcik, setDesenAcik] = useState<string[]>([]); // CEO 11.12.2026: teknik desen sistem alanıdır; istenince açılır
   const [f, setF] = useState({ gonderenAlanAdi: '', alan: '', desen: '' }); const [s, setS] = useState<Record<string, { talepNo: string; gerekce: string }>>({}); const [m, setM] = useState('');
   const yk = () => { void istek<Taslak[]>('/ihbar-taslaklari').then(setL).catch(() => setL(null)); void istek<NonNullable<typeof k>>('/eposta-sablon-kurallari').then(setK).catch(() => setK(null)); };
   useEffect(yk, []);
@@ -98,8 +99,9 @@ export function IhbarTaslaklari() {
           <button type="button" className="btn2 kucuk" disabled={!v.talepNo.trim() && !v.gerekce.trim()} onClick={() => sonuc(x.kimlik)}>Kaydet</button></div>; })}
       <div className="bolum">Şablon Kuralları</div>
       {/* CEO 11.12.2026: kurallar tabloda; desen sola yaslı kod yazısıyla, "*" açık adıyla. */}
-      {k.kurallar.length === 0 ? <div className="not">Tanımlı şablon kuralı bulunmamaktadır.</div> : <div className="tablo"><table className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Desen</th><th>Durum</th></tr></thead>
-        <tbody>{k.kurallar.map((x) => <tr key={x.kimlik}><td>{x.gonderen_alan_adi === '*' ? 'Tüm Sigorta Şirketleri' : x.gonderen_alan_adi}</td><td className="sb-alan">{x.alan}</td><td><code className="desen">{x.desen}</code></td><td><span className={`rozet ${x.aktif ? 'yesil' : 'gri'}`}>{x.aktif ? 'Etkin' : 'Pasif'}</span></td></tr>)}</tbody></table></div>}
+      {k.kurallar.length === 0 ? <div className="not">Tanımlı şablon kuralı bulunmamaktadır.</div> : <div className="tablo"><table className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Durum</th><th>Teknik Desen</th></tr></thead>
+        <tbody>{k.kurallar.map((x) => <tr key={x.kimlik}><td>{x.gonderen_alan_adi === '*' ? 'Tüm Sigorta Şirketleri' : x.gonderen_alan_adi}</td><td className="sb-alan">{x.alan}</td><td><span className={`rozet ${x.aktif ? 'yesil' : 'gri'}`}>{x.aktif ? 'Etkin' : 'Pasif'}</span></td>
+          <td className="sb-desen">{desenAcik.includes(x.kimlik) ? <><code className="desen">{x.desen}</code><button type="button" className="baglanti" onClick={() => setDesenAcik(desenAcik.filter((y) => y !== x.kimlik))}>Deseni Gizle</button></> : <button type="button" className="baglanti" onClick={() => setDesenAcik([...desenAcik, x.kimlik])}>Deseni Göster</button>}</td></tr>)}</tbody></table></div>}
       {k.duzenler && <div className="form-kutu"><div className="fk-baslik">Yeni Şablon Kuralı</div>
         <label htmlFor="sk-a">Gönderen Alan Adı (* = Bilinen Tüm Sigorta Şirketleri)</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
         <label htmlFor="sk-l">Alan</label><select id="sk-l" value={f.alan} onChange={(e) => setF({ ...f, alan: e.target.value })}><option value="">Seçiniz</option>{k.alanlar.map((a) => <option key={a}>{a}</option>)}</select>

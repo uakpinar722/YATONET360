@@ -46,20 +46,52 @@ type H = { bolgeler: { bolge: string; devamEden: number; beklemede: number; once
 const RENK: Record<string, string> = { Kritik: '#d22d2d', Yüksek: '#f08a24', Normal: '#2f6fd6', Planlı: '#8a8f96' };
 type F = { firmalar: { kimlik: string; ad: string | null; enlem: number; boylam: number; renk?: string; etiket?: string }[]; noktalar: { ad: string; tur: string; enlem: number; boylam: number }[] };
 /** YG-810, YG-811: dosya haritası; bölge özeti ve dosya özet kartı. YG-300: LGM personelinde katmanlı operasyon haritası (dosyalar, Çözüm Ortakları, bağlama noktaları). */
+type Altlik = { cerceve: { bati: number; guney: number; dogu: number; kuzey: number }; halkalar: { tr: boolean; n: [number, number][] }[]; kaynak: string };
+const ONCELIK_SIRA = ['Kritik', 'Yüksek', 'Normal', 'Planlı'];
+/**
+ * YG-810, YG-811, YG-300: dosya ve operasyon haritası. CEO 11.12.2026: altlık YATONET 360 sunucusundan (YG-1336; dış harita servisi yok),
+ * aynı noktadaki dosyalar sayılı tek daire (en yüksek öncelik rengi), renk açıklaması katman düğmesi olarak, tıklayınca tam ekran, bölge özeti kartlarla.
+ */
 export function DosyaHaritasi() {
-  const [v, setV] = useState<H | null>(null); const [b, setB] = useState<string | null>(null); const [f, setF] = useState<F | null>(null);
-  const [k, setK] = useState({ dosya: true, firma: false, nokta: false });
-  useEffect(() => { void istek<H>('/dosya-haritasi').then(setV).catch(() => setV(null)); void istek<F>('/firma-haritasi').then(setF).catch(() => setF(null)); }, []);
+  const [v, setV] = useState<H | null>(null); const [b, setB] = useState<string | null>(null); const [f, setF] = useState<F | null>(null); const [a, setA] = useState<Altlik | null>(null);
+  const [k, setK] = useState({ dosya: true, firma: true, nokta: true }); const [tam, setTam] = useState(false);
+  useEffect(() => { void istek<H>('/dosya-haritasi').then(setV).catch(() => setV(null)); void istek<F>('/firma-haritasi').then(setF).catch(() => setF(null)); void istek<Altlik>('/harita/altlik').then(setA).catch(() => setA(null)); }, []);
+  useEffect(() => { if (!tam) return; const e = (x: KeyboardEvent) => { if (x.key === 'Escape') setTam(false); }; window.addEventListener('keydown', e); return () => window.removeEventListener('keydown', e); }, [tam]);
   if (!v || !v.bolgeler.length) return null;
-  const E = [35.8, 42.2], B = [25.6, 45]; const W = 600, Hh = 260;
-  const xy = (e: number, bo: number) => [((bo - B[0]!) / (B[1]! - B[0]!)) * W, Hh - ((e - E[0]!) / (E[1]! - E[0]!)) * Hh];
+  const c = a?.cerceve ?? { bati: 25.6, guney: 35.8, dogu: 45, kuzey: 42.2 }; const kc = Math.cos((((c.guney + c.kuzey) / 2) * Math.PI) / 180);
+  const G = 900, Y = Math.round(((c.kuzey - c.guney) / ((c.dogu - c.bati) * kc)) * G); const o = G / ((c.dogu - c.bati) * kc);
+  const px = (bo: number) => (bo - c.bati) * kc * o; const py = (e: number) => (c.kuzey - e) * o;
+  const yol = (n: [number, number][]) => `M${n.map(([bo, e]) => `${px(bo).toFixed(1)},${py(e).toFixed(1)}`).join('L')}Z`;
+  // Aynı noktadaki dosyalar tek dairede toplanır.
+  const kume = new Map<string, { e: number; bo: number; l: H['dosyalar'] }>();
+  for (const d of v.dosyalar) { const key = `${d.enlem.toFixed(3)},${d.boylam.toFixed(3)}`; const x = kume.get(key) ?? { e: d.enlem, bo: d.boylam, l: [] }; x.l.push(d); kume.set(key, x); }
+  const enYuksek = (l: H['dosyalar']) => ONCELIK_SIRA.find((x) => l.some((d) => d.oncelik === x)) ?? 'Normal';
+  const firmaRenkleri = [...new Map((f?.firmalar ?? []).map((x) => [x.renk ?? '#A6743E', x.etiket ?? 'Çözüm Ortağı'])).entries()];
   const sec = v.bolgeler.find((x) => x.bolge === b);
-  return <details><summary>{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</summary>
-    {f && <div className="tam">{([['dosya', 'Dosyalar'], ['firma', 'Çözüm Ortakları'], ['nokta', 'Bağlama Noktaları']] as const).map(([a, et]) => <label className="kutu" key={a}><input type="checkbox" checked={k[a]} onChange={(e) => setK({ ...k, [a]: e.target.checked })} /><span>{et}</span></label>)}</div>}
-    <svg viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', maxWidth: W, background: '#eef4fa' }} role="img" aria-label={f ? 'Operasyon haritası' : 'Dosya haritası'}>
-      {f && k.nokta && f.noktalar.map((n, i) => { const [x, y] = xy(n.enlem, n.boylam) as [number, number]; return <rect key={`n${i}`} x={x - 2} y={y - 2} width={4} height={4} fill="#8a8f96"><title>{`${n.ad} · ${n.tur}`}</title></rect>; })}
-      {f && k.firma && f.firmalar.map((x) => { const [px, py] = xy(x.enlem, x.boylam) as [number, number]; return <polygon key={`f${x.kimlik}`} points={`${px},${py - 6} ${px - 5},${py + 4} ${px + 5},${py + 4}`} fill={x.renk ?? '#A6743E'}><title>{`${x.ad ?? 'Çözüm Ortağı'}${x.etiket ? ` · ${x.etiket}` : ''}`}</title></polygon>; })}
-      {k.dosya && v.dosyalar.map((d) => { const [x, y] = xy(d.enlem, d.boylam); return <circle key={d.kimlik} cx={x} cy={y} r={6} fill={RENK[d.oncelik] ?? '#2f6fd6'} onClick={() => setB(d.bolge)}><title>{`${d.dosyaNo} · ${d.statu} · ${d.oncelik}${d.sorumlu ? ` · ${d.sorumlu}` : ''} · Son işlem ${t(d.sonIslem)}${d.hedef ? ` · Hedef ${t(d.hedef)}` : ''}`}</title></circle>; })}</svg>
-    <div className="tam">{v.bolgeler.map((x) => <button key={x.bolge} className="btn2 kucuk" onClick={() => setB(x.bolge)}>{x.bolge} ({x.devamEden})</button>)}</div>
-    {sec && <div className="ozet"><b>{sec.bolge}</b> · Devam eden: {sec.devamEden} · Beklemede: {sec.beklemede} · {Object.entries(sec.oncelik).map(([k, n]) => `${k}: ${n}`).join(', ')}</div>}</details>;
+  const harita = (buyuk: boolean) => <svg viewBox={`0 0 ${G} ${Y}`} className={buyuk ? 'hrt-svg hrt-buyuk' : 'hrt-svg'} role="img" aria-label={f ? 'Operasyon haritası' : 'Dosya haritası'} onClick={buyuk ? undefined : () => setTam(true)}>
+    <rect width={G} height={Y} fill="#DCE8F2" />
+    {a?.halkalar.map((h, i) => <path key={i} d={yol(h.n)} fill={h.tr ? '#FBF8F2' : '#ECE7DE'} stroke="#A9B4BF" strokeWidth={0.7} />)}
+    {f && k.nokta && f.noktalar.map((n, i) => <rect key={`n${i}`} x={px(n.boylam) - 3.5} y={py(n.enlem) - 3.5} width={7} height={7} fill="#fff" stroke="#1D3557" strokeWidth={1.5}><title>{`${n.ad} · ${n.tur}`}</title></rect>)}
+    {f && k.firma && f.firmalar.map((x) => { const X = px(x.boylam), Yy = py(x.enlem); return <polygon key={`f${x.kimlik}`} points={`${X},${Yy - 7} ${X - 6},${Yy + 5} ${X + 6},${Yy + 5}`} fill={x.renk ?? '#A6743E'} stroke="#fff" strokeWidth={1}><title>{`${x.ad ?? 'Çözüm Ortağı'}${x.etiket ? ` · ${x.etiket}` : ''}`}</title></polygon>; })}
+    {k.dosya && [...kume.values()].map((x, i) => { const X = px(x.bo), Yy = py(x.e); const r = 9 + Math.min(14, Math.sqrt(x.l.length) * 1.6); const on = enYuksek(x.l);
+      return <g key={`d${i}`} className="hrt-kume" onClick={(e) => { e.stopPropagation(); setB(x.l[0]!.bolge); }}><circle cx={X} cy={Yy} r={r} fill={RENK[on]} fillOpacity={0.88} stroke="#fff" strokeWidth={2} />
+        <text x={X} y={Yy} textAnchor="middle" dominantBaseline="central" fontSize={r > 14 ? 12 : 10.5} fontWeight={800} fill="#fff">{x.l.length}</text>
+        <title>{`${x.l.length} dosya · ${ONCELIK_SIRA.map((p) => [p, x.l.filter((d) => d.oncelik === p).length] as const).filter(([, n]) => n).map(([p, n]) => `${p} ${n}`).join(', ')}`}</title></g>; })}
+  </svg>;
+  const aciklama = <div className="hrt-aciklama">
+    <button type="button" className={`hrt-katman${k.dosya ? ' acik' : ''}`} aria-pressed={k.dosya} onClick={() => setK({ ...k, dosya: !k.dosya })}><span className="hk-baslik">Dosyalar</span>{ONCELIK_SIRA.map((p) => <span key={p} className="hk-oge"><i className="hk-daire" style={{ background: RENK[p] }} />{p}</span>)}</button>
+    {f && <button type="button" className={`hrt-katman${k.firma ? ' acik' : ''}`} aria-pressed={k.firma} onClick={() => setK({ ...k, firma: !k.firma })}><span className="hk-baslik">Çözüm Ortakları</span>{(firmaRenkleri.length ? firmaRenkleri : [['#A6743E', 'Çözüm Ortağı']]).map(([r, e]) => <span key={`${r}${e}`} className="hk-oge"><i className="hk-ucgen" style={{ borderBottomColor: r }} />{e}</span>)}</button>}
+    {f && <button type="button" className={`hrt-katman${k.nokta ? ' acik' : ''}`} aria-pressed={k.nokta} onClick={() => setK({ ...k, nokta: !k.nokta })}><span className="hk-baslik">Bağlama Noktaları</span><span className="hk-oge"><i className="hk-kare" />Marina, Liman, Çekek Yeri</span></button>}
+  </div>;
+  return <details><summary><span className="oz-bas">{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</span><span className="oz-ek">{v.dosyalar.length} Dosya Haritada</span></summary>
+    {aciklama}
+    <div className="hrt-kutu" title="Tam ekran için tıklayınız">{harita(false)}<span className="hrt-ipucu">Tam Ekran İçin Tıklayınız</span></div>
+    {tam && <div className="hrt-tam" role="dialog" aria-modal="true" aria-label="Harita tam ekran"><div className="hrt-tam-ust"><b>{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</b><button type="button" className="btn2 kucuk" onClick={() => setTam(false)}>Kapat</button></div>{aciklama}<div className="hrt-tam-harita">{harita(true)}</div></div>}
+    {a && <div className="hrt-kaynak">Altlık: {a.kaynak}. Harita YATONET 360 sunucusunda çizilir.</div>}
+    <div className="alt-baslik">Bölgeler</div>
+    <div className="bolge-kartlari">{v.bolgeler.map((x) => <button type="button" key={x.bolge} className={`bolge-kart${b === x.bolge ? ' secili' : ''}${x.bolge === 'Konumu Eşleşmeyen' ? ' eslesmeyen' : ''}`} aria-pressed={b === x.bolge} onClick={() => setB(b === x.bolge ? null : x.bolge)}>
+      <span className="bk-ad">{x.bolge}</span><span className="bk-sayilar"><span><b>{x.devamEden.toLocaleString('tr-TR')}</b> Devam Eden</span><span><b>{x.beklemede.toLocaleString('tr-TR')}</b> Beklemede</span></span>
+      <span className="bk-oncelik">{ONCELIK_SIRA.filter((p) => x.oncelik[p]).map((p) => <span key={p} className="bk-on" style={{ borderColor: RENK[p], color: RENK[p] }}>{p} {x.oncelik[p]!.toLocaleString('tr-TR')}</span>)}</span></button>)}</div>
+    {sec?.bolge === 'Konumu Eşleşmeyen' && <div className="uyari">Bu dosyaların konumu bağlama noktası kaydıyla eşleşmediği için haritada gösterilemiyor. Bağlama noktalarının koordinatları ana veriye girildikçe haritaya yerleşirler.</div>}
+  </details>;
 }

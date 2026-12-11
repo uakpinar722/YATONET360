@@ -3874,3 +3874,15 @@ Gecikti	Overdue
 İş Emri / Sipariş	Work Order / Purchase Order	
 kn-rozet {}	kn-rozet {}	
 Tarihi Belirsiz İşler	Jobs Without a Date	
+Bağlama Noktaları	Mooring Points	
+Beklemede	On Hold	
+Bölgeler	Regions	
+Bu dosyaların konumu bağlama noktası kaydıyla eşleşmediği için haritada gösterilemiyor. Bağlama noktalarının koordinatları ana veriye girildikçe haritaya yerleşirler.	These files cannot be shown on the map because their location does not match a mooring point record. They will appear on the map as mooring point coordinates are entered in the master data.	
+Deseni Gizle	Hide Pattern	
+Deseni Göster	Show Pattern	
+Devam Eden	In Progress	
+Harita tam ekran	Map full screen	
+Marina, Liman, Çekek Yeri	Marina, Port, Haul-out Yard	
+Tam ekran için tıklayınız	Click for full screen	
+Tam Ekran İçin Tıklayınız	Click for Full Screen	
+Teknik Desen	Technical Pattern	
