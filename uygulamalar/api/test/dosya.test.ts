@@ -613,3 +613,23 @@ describe('görev ayrılığı (YG-054)', () => {
     const r2 = await ata(d.kimlik, 'tu', 'Teknik Uzman', 'tm'); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('uygulayan ve kontrol eden');
   });
 });
+
+describe('DNT-40: durum geçişi bayat durumla yazılmaz', () => {
+  it('aynı geçiş ikinci kez kaydedilmez; arada değişen dosyada geçiş geri alınır', async () => {
+    const { statuYaz } = await import('../src/dosya.js');
+    const d = await dosyaAc();
+    await sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif' WHERE kimlik = $1`, [d.kimlik]);
+    const gecmis = async () => (await sup.query(`SELECT count(*)::int n FROM dosya_statu_gecmisi WHERE dosya_ref = $1 AND yeni_asama = 'Teklif'`, [d.kimlik])).rows[0].n;
+    const yaz = async (eski: { statu: string; asama: string }, yeni: { statu: string; asama: string }) => {
+      const c = await db.connect();
+      try { await c.query('BEGIN'); await statuYaz(c, { kimlik: d.kimlik, ...eski }, yeni, 'Deneme', K.ds!); await c.query('COMMIT'); }
+      catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+    };
+    await yaz({ statu: 'Aktif', asama: 'Keşif' }, { statu: 'Aktif', asama: 'Teklif' });
+    await yaz({ statu: 'Aktif', asama: 'Keşif' }, { statu: 'Aktif', asama: 'Teklif' }); // çift istek
+    expect(await gecmis()).toBe(1);
+    await sup.query(`UPDATE dosya SET statu = 'Kontrollü Askıda' WHERE kimlik = $1`, [d.kimlik]);
+    await expect(yaz({ statu: 'Aktif', asama: 'Teklif' }, { statu: 'Aktif', asama: 'Uygulama' })).rejects.toThrow(/değişti/); // askıya alınmış dosya bayat kararla ilerlemez
+    expect((await sup.query(`SELECT statu, asama FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0]).toEqual({ statu: 'Kontrollü Askıda', asama: 'Teklif' });
+  });
+});

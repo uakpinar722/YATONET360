@@ -79,6 +79,12 @@ belgeBagiKaydet('Dosya', async (db, k, id) => {
 
 export async function statuYaz(c: Db, d: { kimlik: string; statu: string; asama: string | null }, yeni: { statu: string; asama: string | null }, gerekce: string, yapan: string | null, sonrakiRol?: string) {
   // YG-1366: statü geçişi Durum Sözlüğü'nden denetlenir; izinli olmayan geçiş veya eksik zorunlu açıklama işlemi geri alır.
+  // DNT-40: güncel durum kilitle okunur. Dosya zaten hedef durumdaysa (çift istek) geçiş ikinci kez yazılmaz; çağıranın bildiği durum
+  // bayatsa (arada başka işlem değiştirdiyse) geçiş ezilmez, işlem geri alınır (ör. kapanmış dosya gecikmeli kararla yeniden açılmaz).
+  const g = (await c.query(`SELECT statu, asama FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [d.kimlik])).rows[0]; // UPDATE ile aynı kilit; dosyaya bağlı kayıt eklemeyi (yabancı anahtar denetimi) engellemez
+  if (!g) throw Object.assign(new Error('Dosya bulunamadı.'), { statusCode: 404 });
+  if (g.statu === yeni.statu && (g.asama ?? null) === (yeni.asama ?? null)) return;
+  if (g.statu !== d.statu || (g.asama ?? null) !== (d.asama ?? null)) throw Object.assign(new Error('Dosyanın durumu bu arada değişti; sayfayı yenileyip yeniden deneyiniz.'), { statusCode: 409 });
   if (d.statu !== yeni.statu) await gecisZorla(c, { kayitTuru: 'dosya', eski: d.statu, yeni: yeni.statu, aciklama: gerekce });
   await c.query(`UPDATE dosya SET statu = $2, asama = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [d.kimlik, yeni.statu, yeni.asama]);
   if (yeni.statu === 'Kapalı' && d.statu !== 'Kapalı') await (await import('./firma_ek.js')).dosyaKapanisIsleri(c, d.kimlik); // YG-312, YG-416
