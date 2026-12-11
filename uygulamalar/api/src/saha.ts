@@ -766,7 +766,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       try {
         await c.query('BEGIN');
         await c.query(`UPDATE garanti_sikayet SET statu = 'İncelemede', iyi_niyet_orani = $2, duzeltme_maliyeti = $3, karar_gerekcesi = $4, kok_neden_tamam = kok_neden_tamam OR $5 WHERE kimlik = $1`, [id, oran ?? 100, g.maliyet, g.gerekce.trim(), Boolean(g.kokNeden)]);
-        await kartAc(c, { tur: 'İyi Niyet Kararı', baslik: `${k.kayit_no} · İyi Niyet Kararı`, ozet: `${Number(g.maliyet).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR${oran === null ? ' · fatura yok' : ` · fatura tutarının %${String(oran).replace('.', ',')}'i`}`, hazirlayan: o.kullanici, zincir: [await rolId(c, makam)], nesneTuru: 'Garanti Kaydı', nesneKimligi: id });
+        await kartAc(c, { tur: 'İyi Niyet Kararı', baslik: `${k.kayit_no} · İyi Niyet Kararı`, ozet: `${Number(g.maliyet).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR${oran === null ? ' · Fatura yok' : ` · Fatura tutarının %${String(oran).replace('.', ',')}'i`}`, hazirlayan: o.kullanici, zincir: [await rolId(c, makam)], nesneTuru: 'Garanti Kaydı', nesneKimligi: id });
         await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İyi Niyet Kararı Onaya Gönderildi', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
         await c.query('COMMIT');
       } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }

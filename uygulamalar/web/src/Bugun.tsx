@@ -673,7 +673,7 @@ function YurtDisiUygunluk() {
 /** CEO 11.12.2026: gösterge tablosu; ad, iki nokta, değer ve durum ayrı hizalı sütunlarda, satırlar sırayla renklenir; "Veri yok" bir kez yazılır. */
 /** CEO 11.12.2026: iş kartı başlıklarında her kelimenin baş harfi, açıklamalarda ilk harf büyük gösterilir (kayıt değişmez; e-posta gibi tireli kelime bölünmez). */
 export const kartBaslik = (m: string) => m.replace(/(^|[\s(])(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
-export const ilkHarf = (m: string) => m.replace(/^(\s*)(\p{L})/u, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
+export const ilkHarf = (m: string) => m.replace(/(^\s*|·\s+)(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR')); // açıklamanın ve her "·" sonrası parçanın ilk harfi
 /** CEO 11.12.2026: gösterge adlarında her kelimenin baş harfi büyük (Türkçe kurala göre; parantez içi dahil). */
 const basHarfler = (m: string) => m.replace(/(^|[\s(\/-])(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
 function GostergeTablosu({ satirlar }: { satirlar: { ad: string; deger: string | null; durum?: string | null; kirmizi?: boolean }[] }) {
