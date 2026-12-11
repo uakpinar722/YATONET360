@@ -552,7 +552,7 @@ try {
   await tasmaYok(pTd, 'tedarik_bolumu');
   // Nöbet çizelgesi
   const pOp2 = await al('opm', E);
-  await pOp2.getByRole('button', { name: 'Nöbet ve Acil' }).click();
+  await pOp2.getByRole('button', { name: 'Nöbet', exact: true }).click();
   await pOp2.locator('#nb-d').fill('2027-03'); await pOp2.locator('#nb-u').selectOption(kimlikler.ds); await pOp2.locator('#nb-b').fill('2027-03-01T18:00'); await pOp2.locator('#nb-s').fill('2027-03-02T09:00');
   await pOp2.getByRole('button', { name: 'Vardiya Ekle' }).click(); await pOp2.getByRole('button', { name: 'Çizelgeyi Onaya Gönder' }).click();
   await pOp2.getByText('Nöbet saatleri kapsanmıyor').first().waitFor();

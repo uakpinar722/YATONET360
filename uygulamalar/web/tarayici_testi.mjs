@@ -217,7 +217,7 @@ try {
   await p.getByRole('heading', { name: `Arama: ${yatAd}` }).waitFor();
   await p.locator('tbody tr').filter({ hasText: yatAd }).waitFor();
   kontrol('üst arama dosyayı yat adıyla bulur', true);
-  await p.getByRole('button', { name: 'Nöbet ve Acil' }).click();
+  await p.getByRole('button', { name: 'Acil', exact: true }).click();
   await p.getByRole('button', { name: 'Acil Çağrı Aç' }).waitFor();
   await p.getByRole('button', { name: 'Acil Çağrı Aç' }).click();
   await p.getByRole('alert').first().waitFor();

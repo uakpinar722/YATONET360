@@ -15,7 +15,7 @@ const TEKLIF_IZLEME = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Dir
 
 export const MODUL_KATALOGU: Modul[] = [
   { kod: 'M01', ad: 'Ana Sayfa', aciklama: 'Günün işleri, onay bekleyenler, süre uyarıları ve bildirim özeti.', hedefler: [{ sayfa: 'ana', ad: 'Bugün' }] },
-  { kod: 'M02', ad: 'İhbar ve Dosya', aciklama: 'İhbar kaydı, açılış kararı, dosya ekibi, durum geçmişi ve dosya belgeleri.', hedefler: [{ sayfa: 'dosya', ad: 'Dosyalar' }, { sayfa: 'nobet', ad: 'Nöbet ve Acil' }] },
+  { kod: 'M02', ad: 'İhbar ve Dosya', aciklama: 'İhbar kaydı, açılış kararı, dosya ekibi, durum geçmişi ve dosya belgeleri.', hedefler: [{ sayfa: 'dosya', ad: 'Dosyalar' }, { sayfa: 'nobet', ad: 'Nöbet' }, { sayfa: 'acil', ad: 'Acil' }] },
   { kod: 'M03', ad: 'Keşif', aciklama: 'Keşif planı, bulgular, yönlendirmeli fotoğraf ve hasar bölgeleri.', hedefler: [{ sayfa: 'dosya', ad: 'Dosyalar' }], dosyaIci: ['Keşif', 'Bulgular', 'Yönlendirmeli Fotoğraf'] },
   { kod: 'M04', ad: 'Fiyat Teklifi', aciklama: 'Firma fiyat teklifleri, karşılaştırma, kartela kalemleri ve teklif statü geçişleri.', hedefler: [{ sayfa: 'dosya', ad: 'Dosyalar' }, { sayfa: 'teklifperf', ad: 'Teklif Performansı', roller: TEKLIF_IZLEME }, { sayfa: 'teklifgecis', ad: 'Teklif Statü Geçişleri', roller: TEKLIF_IZLEME }], dosyaIci: ['Fiyat Teklifleri', 'Firma Fiyat Teklifi'] },
   { kod: 'M05', ad: 'Onay', aciklama: 'Onay makamına gelen işler, koşullu onay ve onay geçmişi.', hedefler: [{ sayfa: 'ana', ad: 'Bugün', bolum: 'Onayınızı Bekleyenler' }, { sayfa: 'eskalasyon', ad: 'Beklemede Eskalasyonları', roller: ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü'] }], dosyaIci: ['Koşullu Onay'] },

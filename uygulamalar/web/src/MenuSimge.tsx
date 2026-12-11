@@ -34,10 +34,12 @@ const Y: Record<string, string> = {
   yeni: 'M12 5v14M5 12h14',
   bildirim: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4',
   yetki: 'M5 12l4 4 10-10',
+  acil: 'M12 3 2 20h20L12 3zM12 10v4M12 17h.01',
+  nobetay: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   saha: 'M12 21s-7-6.3-7-12a7 7 0 1 1 14 0c0 5.7-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 };
 const ESLE: Record<string, string> = {
-  ana: 'bugun', moduller: 'moduller', dosya: 'dosya', nobet: 'nobet', atama: 'atama', ticgosterge: 'gosterge', tickapanis: 'tahsilat', sicil: 'sicil', roller: 'roller', iz: 'iz',
+  ana: 'bugun', moduller: 'moduller', dosya: 'dosya', nobet: 'nobetay', acil: 'acil', atama: 'atama', ticgosterge: 'gosterge', tickapanis: 'tahsilat', sicil: 'sicil', roller: 'roller', iz: 'iz',
   erisimrol: 'anahtar', kurtarma: 'anahtar', erisim: 'erisim', vekalet: 'vekalet', duyuru: 'duyuru', toplanti: 'toplanti', kvkk: 'kvkk', tedodeme: 'odeme', teklifperf: 'grafik',
   teklifgecis: 'gecis', eskalasyon: 'eskalasyon', sozsure: 'sure', karnepar: 'ayar', firmaisemri: 'isemri', gunluk: 'gunluk', kartela: 'kartela', tedsiparis: 'siparis', tedteklif: 'teklif',
   belgelerim: 'belge', yenitalep: 'yeni', bildirim: 'bildirim', yetkilerim: 'yetki', yetkibelge: 'belge', saha: 'saha',

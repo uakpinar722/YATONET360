@@ -781,24 +781,26 @@ function AlternatifFormBlogu() {
   </div></>;
 }
 
-export function NobetAcil({ dosyaAc, izinli, cizelge }: { dosyaAc: (id: string) => void; izinli: boolean; cizelge: boolean }) {
+/** CEO 11.12.2026: Nöbet ve Acil ayrı menü sayfaları; nöbetçiler kutusu ikisinde de görünür (acil çağrıyı açan kimi arayacağını görür). */
+export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'nobet' }: { dosyaAc: (id: string) => void; izinli: boolean; cizelge: boolean; kisim?: 'nobet' | 'acil' }) {
   const [n, setN] = useState<{ mesaiIcinde: boolean; dosyaSorumlusu: string | null; teknikUzman: string | null; yonetici: string | null; branslar?: string[] } | null>(null);
   const { yap, Mesaj } = useYap(() => istek<NonNullable<typeof n>>('/nobet/simdi').then(setN));
   useEffect(() => { void istek<NonNullable<typeof n>>('/nobet/simdi').then(setN).catch(() => {}); }, []);
   const [f, setF] = useState({ telefon: '', yatAdi: '', konum: '', olay: '', olayTuru: ACIL_TURLER[1]!, musteriTuru: 'Bireysel Müşteri', sigortaci: '', brans: '' }); const [h112, setH112] = useState(false);
   return (
     <>
-      <h1>Nöbet ve Acil</h1><Mesaj />
-      {cizelge && <NobetCizelge />}
+      <h1>{kisim === 'acil' ? 'Acil' : 'Nöbet'}</h1><Mesaj />
+      {kisim === 'nobet' && <>{cizelge && <NobetCizelge />}
       {izinli && <AlternatifFormBlogu />}
       <NobetTeknikTaraf />
-      <NobetTakvimi />
+      <NobetTakvimi /></>}
       {n && <div className="ozet nobetci-kutu">{/* CEO 11.12.2026: mesai rozeti, sırayla renkli nöbetçi satırları; atanmamış gri */}
         <div className="nk-ust"><span className={`rozet ${n.mesaiIcinde ? 'yesil' : 'lac'}`}>{n.mesaiIcinde ? 'Mesai İçi' : 'Mesai Dışı'}</span><b>Nöbetçiler</b></div>
         <div className="nk-liste">{([['Nöbetçi Dosya Sorumlusu', n.dosyaSorumlusu], ['Nöbetçi Teknik Uzman', n.teknikUzman], ['Yönetici Nöbetçisi', n.yonetici]] as const).map(([et, ad]) => <div key={et} className="nk-satir"><span className="nk-et">{et}</span><span className={ad ? 'nk-ad' : 'nk-ad nk-yok'}>{ad ?? 'Atanmamış'}</span></div>)}</div></div>}
-      <NobetCagrilari />
-      <NobetDevri />
-      {izinli && <><div className="bolum">Acil Çağrı Aç</div>
+      {kisim === 'nobet' && <><NobetCagrilari />
+      <NobetDevri /></>}
+      {kisim === 'acil' && !izinli && <div className="uyari">Acil çağrıyı ihbar kaydı yetkisi olan nöbetçi açar; yukarıdaki nöbetçiye ulaşınız.</div>}
+      {kisim === 'acil' && izinli && <><div className="bolum">Acil Çağrı Aç</div>
         <div className="ozet">
           <div className="uyari">Can tehlikesi yoksa da kaptana 112&apos;yi hatırlatınız. Kaptan yoksa 112&apos;yi nöbetçi arar.</div>
           <label className="kutu"><input type="checkbox" checked={h112} onChange={(e) => setH112(e.target.checked)} /><span>112 Hatırlatıldı</span></label>
