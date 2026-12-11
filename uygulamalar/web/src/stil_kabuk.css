@@ -317,3 +317,10 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .konum7 i::before { content: ''; display: block; width: 26px; height: 1px; margin: 3px auto 6px; background: #D6D0C6; }
 .konum7 .k7-tatil i::before { background: #D9B98C; }
 .konum7 .k7-bugun i::before { background: #E2C49A; opacity: .8; }
+/* CEO 11.12.2026: bilgi parçaları düğme gibi görünmez; zeminsiz, çerçevesiz, ince dikey ayraçlı bilgi satırı. */
+.ps-rozetler, .kart-meta { gap: 0; row-gap: 4px; align-items: baseline; }
+.ps-rozet, .km { background: none; border: 0; border-radius: 0; padding: 0 12px; border-left: 1px solid #DDD5C8; box-shadow: none; }
+.ps-rozet:first-child, .km:first-child { padding-left: 0; border-left: 0; }
+.ps-rozet { font-size: 13.5px; color: var(--lac); font-weight: 700; }
+.km { font-size: 13.5px; font-weight: 700; color: var(--lac); }
+.km em { font-size: 12.5px; font-weight: 600; color: var(--brz-metin); }
