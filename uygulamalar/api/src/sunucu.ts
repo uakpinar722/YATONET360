@@ -288,6 +288,8 @@ export async function sunucuKur(b: Baglam) {
     const pg = (e as { code?: string }).code ?? '';
     if (/^22(P02|007|008|003|001)$/.test(pg)) { i.log.warn({ hata: e.message, iliski: i.id }); return y.code(400).send({ hata: 'Girilen bilgi biçimi geçersizdir; kontrol etmenizi rica ederiz.', iliski: i.id }); }
     if (pg === '23505') { i.log.warn({ hata: e.message, iliski: i.id }); return y.code(409).send({ hata: 'Bu kayıt zaten vardır.', iliski: i.id }); }
+    // DNT-51: metin beklenen alana sayı, dizi veya nesne gönderilmesi ("x.trim is not a function") kullanıcı girdisidir; 500 değil 400 döner. Diğer TypeError'lar sunucu hatası kalır.
+    if (e instanceof TypeError && /\.(trim|trimStart|trimEnd|toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|normalize|split|startsWith|endsWith|replace|replaceAll|padStart|match|includes|slice) is not a function$/.test(e.message)) { i.log.warn({ hata: e.message, iliski: i.id }); return y.code(400).send({ hata: 'Girilen bilgi biçimi geçersizdir; kontrol etmenizi rica ederiz.', iliski: i.id }); }
     if (/^23(503|514|502)$/.test(pg)) { i.log.warn({ hata: e.message, iliski: i.id }); return y.code(400).send({ hata: 'Girilen bilgiler kurala uymuyor; kontrol etmenizi rica ederiz.', iliski: i.id }); }
     i.log.error({ hata: e.message, iliski: i.id });
     if (process.env.HATA_GOSTER) console.error('HATA', e.message);

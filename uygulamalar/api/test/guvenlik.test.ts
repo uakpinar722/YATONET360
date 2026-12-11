@@ -292,6 +292,13 @@ describe('mobil sürüm kontrolü (YG-490)', () => {
   });
 });
 
+describe('metin alanına metin dışı girdi (DNT-51)', () => {
+  it('metin beklenen alana sayı gönderilince 500 değil 400 döner', async () => {
+    const r = await o.ist('POST', '/api/vekalet', await o.gir('sy'), { asil: o.K.sy, rol: 'x', vekil: o.K.bim, neden: 'Yıllık İzin', kapsam: 5, baslangic: '2027-01-04', bitis: '2027-01-08' });
+    expect(r.statusCode).toBe(400); expect(r.json().hata).toMatch(/biçimi geçersizdir/);
+  });
+});
+
 describe('sigorta gönderimi hazırlığı (DNT-50)', () => {
   it('aynı nesne için eşzamanlı iki hazırlık tek bekleyen kayıt üretir ve ikisi de aynı kaydı döndürür', async () => {
     const { sigortayaHazirla } = await import('../src/sigorta_gonderim.js'); const { randomUUID } = await import('node:crypto');
