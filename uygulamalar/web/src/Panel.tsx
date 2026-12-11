@@ -158,11 +158,11 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <div className="ara-satir">
         <input aria-label="Ara" placeholder={lgm ? 'Ara: Dosya No, Hasar Dosya No, Yat, Firma, Kişi' : 'Ara: Dosya No, Yat Adı'} onKeyDown={(e) => { const q = e.currentTarget.value.trim(); if (e.key === 'Enter' && q.length >= 2) { setAraQ(q); git('ara'); } }} />
         <div className="ara-bag">
-          <button className="ust-bag" onClick={() => git('mesaj')}>✉ Mesajlar <em className="sayi">{veri?.okunmamisMesaj ?? 0}</em></button>
+          <button className="ust-bag" onClick={() => git('mesaj')}><span className="ub-simge" aria-hidden="true">✉</span> Mesajlar <em className={(veri?.okunmamisMesaj ?? 0) > 0 ? 'sayi dolu' : 'sayi'}>{veri?.okunmamisMesaj ?? 0}</em></button>
           {lgm && <button className="ust-bag" onClick={() => git('idari')}>İdari İşlemlerim</button>}
           <KuyrukGostergesi />
-          <button className="ust-bag" onClick={() => setIhlal(!ihlal)}>⚠ Veri İhlali Bildir</button>
-          <button className="ust-bag" onClick={() => git('profil')}>☺ Profil</button>
+          <button className="ust-bag ub-uyari" onClick={() => setIhlal(!ihlal)}><span className="ub-simge" aria-hidden="true">⚠</span> Veri İhlali Bildir</button>
+          <button className="ust-bag" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span> Profil</button>
         </div>
       </div>
       {veri?.olaganustu && <div className="ood" role="alert">⚠ Olağanüstü Olay Dönemi · Başlangıç: {new Date(veri.olaganustu).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} · Süreler Askıdadır</div>}

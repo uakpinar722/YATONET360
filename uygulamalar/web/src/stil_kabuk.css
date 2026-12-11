@@ -237,3 +237,13 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .gt-kirmizi .gt-deger { color: var(--hata); }
 .gt-kirmizi .gt-rozet { background: #FBEDEB; color: var(--hata); }
 @media (max-width: 560px) { .gosterge-tablo { grid-template-columns: minmax(0, 1fr) auto auto; } .gt-durum { grid-column: 1 / -1; justify-self: start; } .gt-durum:empty { display: none; } .gt-satir { row-gap: 4px; padding: 8px 10px; } }
+/* CEO 11.12.2026: üst menü bağlantıları kutucuk; simge bronz, okunmamış mesaj sayısı lacivert, veri ihlali bildirimi hafif kırmızı. */
+.ara-bag { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ara-bag .ust-bag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; border: 1px solid var(--ciz); border-radius: 8px; color: var(--lac); box-shadow: 0 1px 3px rgba(22, 36, 66, .06); transition: background .15s, border-color .15s; }
+.ara-bag .ust-bag:hover, .ara-bag .ust-bag:focus-visible { background: var(--abz); border-color: var(--brz); }
+.ara-bag .ub-simge { color: var(--brz-metin); font-size: 15px; line-height: 1; }
+.ara-bag .ust-bag .sayi { margin-left: 2px; background: #EDE8DF; color: var(--gri); }
+.ara-bag .ust-bag .sayi.dolu { background: var(--lac); color: #fff; }
+.ara-bag .ub-uyari { color: var(--hata); border-color: #EDC4BF; background: #FFF8F7; }
+.ara-bag .ub-uyari .ub-simge { color: var(--hata); }
+.ara-bag .ub-uyari:hover, .ara-bag .ub-uyari:focus-visible { background: #FBEDEB; border-color: var(--hata); }

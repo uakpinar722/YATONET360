@@ -68,11 +68,11 @@ function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
   const kl = k.son_zaman ? kalan(k.son_zaman, Date.now(), k.olusturma_zamani) : null;
   return (
     <>
-      <div className="ust2"><b>{k.baslik}</b>{sayac && kl && <Rozet s={kl.sinif} c={kl.yazi} y={kl.yanip} />}</div>
+      <div className="ust2"><b>{kartBaslik(k.baslik)}</b>{sayac && kl && <Rozet s={kl.sinif} c={kl.yazi} y={kl.yanip} />}</div>
       {(k.ortak_statu || k.beklemede || k.gecikmis) && <div>{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}</div>}
       {sayac && k.son_zaman && <div className="not son">Son: {sonYazi(k.son_zaman)}{k.sure_notu ? ` · ${k.sure_notu}` : ''}</div>}
       {k.oncelik !== 'Normal' && <div><Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} /></div>}
-      {k.ozet && <div className="not">{k.ozet}</div>}
+      {k.ozet && <div className="not">{ilkHarf(k.ozet)}</div>}
     </>
   );
 }
@@ -383,7 +383,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {veri.gonderilmis.length > 0 && (<>
         {veri.gonderilmis.map((k) => (
           <div key={k.kimlik} className="ozet kart-sol">
-            <div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={`Kademe ${k.kademe + 1} / ${k.kademe_sayisi}`} /></div>
+            <div className="ust2"><b>{kartBaslik(k.baslik)}</b><Rozet s="gri" c={`Kademe ${k.kademe + 1} / ${k.kademe_sayisi}`} /></div>
             <div className="not">{k.makam} Kontrolünde</div>
           </div>
         ))}
@@ -667,6 +667,9 @@ function YurtDisiUygunluk() {
 }
 
 /** CEO 11.12.2026: gösterge tablosu; ad, iki nokta, değer ve durum ayrı hizalı sütunlarda, satırlar sırayla renklenir; "Veri yok" bir kez yazılır. */
+/** CEO 11.12.2026: iş kartı başlıklarında her kelimenin baş harfi, açıklamalarda ilk harf büyük gösterilir (kayıt değişmez; e-posta gibi tireli kelime bölünmez). */
+export const kartBaslik = (m: string) => m.replace(/(^|[\s(])(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
+export const ilkHarf = (m: string) => m.replace(/^(\s*)(\p{L})/u, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
 /** CEO 11.12.2026: gösterge adlarında her kelimenin baş harfi büyük (Türkçe kurala göre; parantez içi dahil). */
 const basHarfler = (m: string) => m.replace(/(^|[\s(\/-])(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
 function GostergeTablosu({ satirlar }: { satirlar: { ad: string; deger: string | null; durum?: string | null; kirmizi?: boolean }[] }) {
@@ -1124,10 +1127,8 @@ function KurSeridi() {
   const pk = (pb: string) => { const x = p.find((z) => z.pb === pb); return x ? x.kur.toLocaleString('tr-TR', { minimumFractionDigits: 4 }) : '—'; };
   // CEO 11.12.2026: döviz kodu ve değer ayrı renkte, kurlar tek satırda; kurun kendi TCMB tarihi altta (TCMB günün kurunu 15:30'da yayımlar).
   const satir = (f: (pb: string) => string) => <div className="kur-satir">{['EUR', 'USD', 'GBP'].map((pb) => <span key={pb} className="kur-kalem"><span className="kur-pb">{pb}</span><span className="kur-deger">{f(pb)}</span></span>)}</div>;
-  const t = l[0];
   return <div className="ozet kur" data-t="kur-seridi">
     <div className="kur-govde"><b>TCMB Döviz Satış Kuru · Bilgi Amaçlıdır</b>{satir(k)}
-      {t && <div className="kur-alt">TCMB kur tarihi: {t.tarih.split('-').reverse().join('.')}</div>}
       {p.length > 0 && <><div className="kur-alt">Piyasa (bilgi, hesaplarda kullanılmaz) · {new Date(p[0]!.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</div>{satir(pk)}</>}</div>
   </div>;
 }
@@ -1156,9 +1157,9 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
       {l?.some((b) => !b.okunma_zamani) && <button className="btn2 kucuk" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}
       {l?.map((b) => (
         <div key={b.kimlik} className={`ozet ${b.okunma_zamani ? 'okundu' : 'kart-sol'}`}>
-          <div className="ust2"><b>{b.baslik}</b>{!b.okunma_zamani && <Rozet s="sari" c="Yeni" />}</div>
+          <div className="ust2"><b>{kartBaslik(b.baslik)}</b>{!b.okunma_zamani && <Rozet s="sari" c="Yeni" />}</div>
           <div className="not son">{sonYazi(b.zaman)}</div>
-          {b.ozet && <div className="not">{b.ozet}</div>}
+          {b.ozet && <div className="not">{ilkHarf(b.ozet)}</div>}
           <div className="dugmeler">{b.dosya_no && <DosyaBag no={b.dosya_no} />}<button className="btn2 kucuk" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
         </div>
       ))}
