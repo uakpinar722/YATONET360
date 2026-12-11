@@ -12,7 +12,7 @@ input:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 .btn2 { display: block; width: 100%; padding: 12px; border: 1px solid var(--brz); border-radius: 8px; background: linear-gradient(180deg, #fff, #F3EBDF); color: var(--lac); font-weight: 700; box-shadow: 0 2px 8px rgba(22, 36, 66, .12); }
 .lnk { background: none; border: 0; padding: 4px 0; color: var(--brz-metin); font-weight: 600; text-decoration: underline; }
 .orta { text-align: center; margin-top: 10px; }
-.hata { margin-top: 12px; padding: 10px 12px; color: var(--hata); background: #FBEDEB; border-radius: 8px; font-size: 14.5px; }
+.hata { margin-top: 12px; padding: 10px 12px; color: var(--hata); background: #FBEDEB; border-radius: 8px; font-size: 14.5px; text-align: center; text-wrap: balance; } /* CEO 11.12.2026: uyarı metni kutuda ortalı */
 .not { color: var(--gri); font-size: 14px; margin-top: 6px; }
 
 /* G-1 Üslup B */

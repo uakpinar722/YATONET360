@@ -185,7 +185,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kayit/kod', async (i, y) => {
     const { telefon } = (i.body ?? {}) as { telefon?: string };
     const n = kimlikNormalle(telefon ?? '');
-    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke koduyla giriniz.' });
+    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke kodu olacak şekilde giriniz.' });
     const son = await b.db.query(`SELECT 1 FROM kayit_kodu WHERE telefon = $1 AND gonderim_zamani > now() - make_interval(secs => $2)`, [n.telefon, KURAL.smsYenidenGonderimSn]);
     if (son.rowCount) return y.code(429).send({ hata: 'Yeni kod için bir dakika bekleyiniz.' });
     { const h = await smsSiniri(n.telefon, i.ip); if (h) return y.code(429).send({ hata: h }); }
@@ -241,7 +241,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   // YG-463: parolası olmayan yat sahibi telefon ve SMS koduyla girer. Yanıt hesabın varlığını açık etmez.
   s.post('/kimlik/telefon', async (i, y) => {
     const n = kimlikNormalle(String(((i.body ?? {}) as { telefon?: string }).telefon ?? ''));
-    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke koduyla giriniz.' });
+    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke kodu olacak şekilde giriniz.' });
     { const s2 = await smsSiniri(n.telefon, i.ip); if (s2) return y.code(429).send({ hata: s2 }); }
     const h = (await b.db.query(`SELECT * FROM kullanici_hesabi WHERE cep_telefonu = $1 AND parola_ozeti IS NULL AND kullanici_grubu = $2 AND hesap_durumu = 'Aktif'`, [n.telefon, GRUP_YAT])).rows[0];
     if (!h) return { asama: 'kod', yontem: 'sms', kurulumGerekli: false, smsAcik: true, kanal: 'SMS' }; // DNT-9: kayıtlı olmayan numara aynı yanıtı alır (numaranın kayıtlı olup olmadığı anlaşılmaz)
