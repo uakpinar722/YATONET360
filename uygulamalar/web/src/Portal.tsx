@@ -32,7 +32,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
   if (acik) return <DosyaOzeti id={acik} geri={() => setAcik(null)} />;
   return (
     <>
-      <h1>Hoş Geldiniz, {ben.adSoyad}</h1>
+      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {v?.onaylar.filter((o) => o.ony_kod === 'ONY-30').map((o) => <AcilErisimKarti key={o.kimlik} o={o} bitti={() => void yukle()} />)}{/* YG-1566: acil kart en üstte */}
       {v && <DurumSayilari ogeler={[['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Onayınızı Bekleyen', v.onaylar.length], ['İşlemdeki Bildirim', v.talepler.length], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]]} />}

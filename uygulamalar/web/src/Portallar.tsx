@@ -37,7 +37,7 @@ export function TesisAna({ ben }: { ben: Ben }) {
   if (!v) return <Mesaj />;
   return (
     <>
-      <h1>Hoş Geldiniz, {ben.adSoyad}</h1><Mesaj />
+      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
       {v && <DurumSayilari ogeler={[['Yanıt Bekleyen Talep', v.bekleyen.length], ['Planlı İşlem', v.takvim.length], ['Tesisteki Yat', v.yatlar.length], ['Açık Fatura', v.faturalar.filter((x) => !['Ödendi', 'Kapandı', 'İptal'].includes(x.durum)).length]]} />}
       {v.yatlar.filter((y) => !y.teslim).map((y) => <div className="ood" role="status" key={y.dosya}>⚠ {y.yat_adi} yatının teslimi veya taşınması için LGM teslim onayını beklemenizi rica ederiz.<div className="dugmeler"><button className="btn2 kucuk" onClick={() => void yap(() => istek(`/tesis-portal/dosya/${y.dosya}/teslim-talebi`, {}), 'Teslim talebiniz iletildi.')}>Teslim Talebi</button></div></div>)}
       {v.yatlar.filter((y) => y.teslim).map((y) => <div className="not" key={y.dosya}>{y.yat_adi}: Teslim onayı verilmiştir. Onay Kodu: {y.serbest_birakma_kodu}</div>)}
@@ -407,7 +407,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   const gorunenS = bolum === 'ana' ? v.siparisler.filter((s) => s.statu === 'Verildi' && !s.tedarikci_kabul) : v.siparisler;
   return (
     <>
-      <h1>{bolum === 'siparis' ? 'Siparişler' : bolum === 'teklif' ? 'Teklifler' : `Hoş Geldiniz, ${ben.adSoyad}`}</h1><Mesaj />
+      <h1 className="selam">{bolum === 'siparis' ? 'Siparişler' : bolum === 'teklif' ? 'Teklifler' : <><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></>}</h1><Mesaj />
       {v && bolum === 'ana' && <DurumSayilari ogeler={[['Teklif Talebi', v.talepler.length], ['Açık Sipariş', v.siparisler.filter((x) => !['Teslim Alındı', 'Kapandı', 'İptal'].includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />}
       {bolum !== 'teklif' && <TedarikciUygunsuzluk yap={yap} />}
       {v && bolum === 'ana' && (() => { /* YG-1577: kabul edilmiş, sevki yapılmamış ve teslimi 7 gün içinde olan siparişler */ const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const sinir = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });

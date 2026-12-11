@@ -604,7 +604,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   );
   return (
     <>
-      <h1>{bolum === 'isemri' ? 'İş Emirleri' : `Hoş Geldiniz, ${ben.adSoyad}`}</h1><Mesaj />
+      <h1 className="selam">{bolum === 'isemri' ? 'İş Emirleri' : <><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></>}</h1><Mesaj />
       {rehber && bolum === 'ana' && <><div className="bolum">{rehber.baslik}</div><div className="ozet"><p>{rehber.metin}</p><button className="btn2" onClick={() => void istek('/firma-portal/rehber-okundu', {}).then(() => setRehber(null))}>{rehber.dugme}</button></div></>}{/* ONY-22, D-067 */}
       <FirmaArama />
       {bolum === 'ana' && <FirmaAcilIslemleri yap={yap} />}
@@ -663,7 +663,7 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   }
   return (
     <>
-      <h1>Hoş Geldiniz, {ben.adSoyad}</h1><Mesaj />
+      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
       {ben.grup.startsWith('Sigorta') && <SigortaIhbar sonra={() => void yukle()} />}
       {ben.grup.startsWith('Sigorta') && <><SigortaTalimat dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: `${d.dosyaNo}${(d as { hasarNo?: string }).hasarNo ? ` · ${(d as { hasarNo?: string }).hasarNo}` : ''}` }))} /><SigortaKullaniciKapatma /></>}{/* YG-446 */}
       <SigortaDosyaAyrinti dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''} · ${d.yat}` }))} />{/* YG-438 */}

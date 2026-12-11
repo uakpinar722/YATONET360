@@ -64,6 +64,19 @@
 .izgara-ust { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 12px; align-items: start; }
 .kur { background: linear-gradient(180deg, #EEF3F9, #E3EBF5); border-left: 4px solid var(--lac); }
 .kur b { color: var(--lac); font-size: 13px; }
+/* CEO 11.12.2026: kur kutusu; döviz kodu bronz, değer lacivert ve büyük; tarih en sağda ayrı kutucukta gün ve saatle. */
+.ozet.kur { display: flex; align-items: center; gap: 14px; }
+.kur-govde { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.kur-satir { display: flex; flex-wrap: wrap; gap: 8px; }
+.kur-kalem { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; background: #fff; border: 1px solid #D5DEEA; border-radius: 8px; }
+.kur-pb { color: var(--brz-metin); font-weight: 700; font-size: 12.5px; letter-spacing: .06em; }
+.kur-deger { color: var(--lac); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.kur-alt { font-size: 12.5px; color: var(--gri); margin-top: 2px; }
+.kur-tarih { flex: none; display: grid; justify-items: center; gap: 1px; padding: 8px 12px; min-width: 104px; background: var(--lac); color: #fff; border-radius: 10px; text-align: center; }
+.kt-gun { font-size: 12.5px; color: #E2C49A; font-weight: 600; }
+.kt-tarih { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kt-saat { font-size: 12.5px; opacity: .85; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .ozet.kur { flex-direction: column; align-items: stretch; } .kur-tarih { grid-auto-flow: column; justify-content: center; gap: 8px; } }
 .duyuru { background: linear-gradient(180deg, #FBF3E6, #F3E4CC); border-left: 4px solid var(--brz); }
 .duyuru > b { color: var(--brz-metin); font-size: 13px; }
 .duyuru-satir { margin-top: 6px; font-size: 14.5px; }
@@ -182,3 +195,6 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 @keyframes lgm-sayi { 0%, 42% { opacity: 1; transform: none; } 50%, 92% { opacity: 0; transform: translateY(-.35em); } 100% { opacity: 1; transform: none; } }
 @keyframes lgm-yazi { 0%, 42% { opacity: 0; transform: translateY(.35em); } 50%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(.35em); } }
 @media (prefers-reduced-motion: reduce) { .lgm-don-sayi { animation: none; } .lgm-don-yazi { animation: none; opacity: 0; } }
+/* CEO 11.12.2026: karşılama başlığında "Hoş Geldiniz," bronz, ad lacivert. */
+.selam .selam-hos { color: var(--brz-metin); }
+.selam .selam-ad { color: var(--lac); font-weight: 600; }

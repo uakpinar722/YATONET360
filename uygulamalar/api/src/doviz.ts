@@ -79,7 +79,8 @@ export function dovizYollari(s: FastifyInstance, b: Baglam) {
   // YG-1356: ana sayfa kur şeridi (bilgi amaçlı); son yayın tarihi ile.
   s.get('/doviz-kurlari', oturumlu, async () => {
     const l = [];
-    for (const pb of PARA_BIRIMLERI) { const k = await kurGetir(b.db, pb); if (k) l.push({ pb, ...k }); }
+    // CEO 11.12.2026: kurun programa kaydedildiği zaman da döner (ekranda gün adı ve saatle gösterilir).
+    for (const pb of PARA_BIRIMLERI) { const k = await kurGetir(b.db, pb); if (k) l.push({ pb, ...k, zaman: (await b.db.query(`SELECT zaman FROM doviz_kuru WHERE para_birimi = $1 AND tarih = $2::date`, [pb, k.tarih])).rows[0]?.zaman ?? null }); }
     return l;
   });
   // YG-1324: piyasa bilgi kuru (son değer); hesaplarda kullanılmaz.
