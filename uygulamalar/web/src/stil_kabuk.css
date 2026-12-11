@@ -254,3 +254,11 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .konum7 .k7-bugun b { color: #fff; } .konum7 .k7-bugun span { color: #E2C49A; font-weight: 600; } .konum7 .k7-bugun i { color: #fff; }
 .konum7 .k7-tatil-ad { font-size: 11px; color: var(--brz-metin); line-height: 1.2; }
 .konum7 .k7-bugun .k7-tatil-ad { color: #E2C49A; }
+/* CEO 11.12.2026: vardiya tablosu; katman kalın lacivert, kişi ve tarih aralığı hizalı sütunlarda, satırlar sırayla renkli. */
+.vardiya-tablo { display: grid; grid-template-columns: max-content max-content 1fr; margin-top: 8px; border: 1px solid #ECE6DC; border-radius: 10px; overflow: hidden; background: #fff; }
+.vt-satir { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 18px; align-items: center; padding: 7px 14px; font-size: 14px; }
+.vt-satir:nth-child(odd) { background: #F7F3EC; }
+.vt-katman { color: var(--lac); font-weight: 700; }
+.vt-kisi { color: #3F3F3F; }
+.vt-aralik { color: var(--lac); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .vardiya-tablo { grid-template-columns: 1fr; } .vt-satir { row-gap: 2px; } }

@@ -1,4 +1,5 @@
 import { NedenBaglantisi } from './Neden';
+import { VardiyaTablosu } from './VardiyaTablosu';
 import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
 import { KapasiteIstisnaKarar } from './KapasiteIstisnasi';
@@ -86,7 +87,7 @@ function NobetCizelgesiAyrinti({ id }: { id: string }) {
   const z = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
   return <div className="tam">{v.kontroller.map((x) => <div key={x.ad} className={x.sonuc ? 'not' : 'hata'}>{x.sonuc ? '✓' : '✗'} {x.ad} · {x.aciklama}</div>)}
     <button className="lnk" onClick={() => setAc(!ac)}>{ac ? 'Vardiyaları Gizle' : `Vardiyaları Göster (${v.vardiyalar.length})`}</button>
-    {ac && v.vardiyalar.map((x, n) => <div key={n} className="not">{x.katman} · {x.ad_soyad} · {z(x.baslangic)} – {z(x.bitis)}</div>)}</div>;
+    {ac && <VardiyaTablosu satirlar={v.vardiyalar.map((x) => ({ katman: x.katman, kisi: x.ad_soyad, aralik: `${z(x.baslangic)} – ${z(x.bitis)}` }))} />}</div>;
 }
 
 function SiparisKontrolleri({ id }: { id: string }) {
