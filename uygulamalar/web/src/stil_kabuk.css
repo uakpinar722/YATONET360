@@ -682,3 +682,10 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
   .yan-menu button.secili:not(.ana-oge) { background: #E6ECF6; box-shadow: inset 4px 0 0 var(--lac); }
   .yan-menu button.secili:not(.ana-oge) span { color: var(--lac); }
 }
+/* CEO 11.12.2026: bildirim bağlantı düğmeleri ve kart vurgusu. */
+.bd-baglar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bd-baglar :is(.btn, .btn2).kucuk { margin: 0; }
+.bd-alt { padding-top: 10px; border-top: 1px dashed #ECE6DC; }
+.bd-ozet { padding: 8px 10px; background: #FBF8F3; border-radius: 8px; }
+.kart-capa { display: block; height: 0; overflow: hidden; }
+.ozet.kart-vurgu { outline: 3px solid var(--brz); outline-offset: 2px; transition: outline-color .3s; }

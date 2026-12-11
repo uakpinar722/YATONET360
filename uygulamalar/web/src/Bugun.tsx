@@ -7,7 +7,6 @@ import { VardiyaTablosu } from './VardiyaTablosu';
 import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
 import { KapasiteIstisnaKarar } from './KapasiteIstisnasi';
-import { DosyaBag } from './DosyaBag';
 import { eur, tarih } from './bicim';
 import { useEffect, useState } from 'react';
 import { istek, type Ben } from './api';
@@ -72,7 +71,7 @@ export const Rozet = ({ s, c, y }: { s: string; c: string; y?: string }) => <em 
 function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
   const kl = k.son_zaman ? kalan(k.son_zaman, Date.now(), k.olusturma_zamani) : null;
   return (
-    <>
+    <><span id={`kart-${k.kimlik}`} className="kart-capa" aria-hidden="true" />
       <div className="ust2"><b>{kartBaslik(k.baslik)}</b>{sayac && kl && <Rozet s={kl.sinif} c={kl.yazi} y={kl.yanip} />}</div>
       {(k.ortak_statu || k.beklemede || k.gecikmis) && <div>{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}</div>}
       {sayac && k.son_zaman && <div><SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} /></div>}{/* CEO 11.12.2026: son tarih uyarı gibi */}
@@ -1145,7 +1144,15 @@ function RollerKutusu({ roller }: { roller: { kimlik: string; rol_adi: string; a
   </div>;
 }
 
-interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null }
+interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; is_ref?: string | null; gorev_durumu?: string | null }
+/** CEO 11.12.2026: bildirimden ilgili iş kartına git; Bugün açılır, kart görünene kadar beklenir, kaydırılır ve kısa süre vurgulanır. */
+function kartaGit(id: string): void {
+  window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); const bas = Date.now();
+  const dene = () => { const el = document.getElementById(`kart-${id}`)?.closest<HTMLElement>('.ozet') ?? null;
+    if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('kart-vurgu'); setTimeout(() => el.classList.remove('kart-vurgu'), 2600); return; }
+    if (Date.now() - bas < 4000) setTimeout(dene, 150); };
+  setTimeout(dene, 120);
+}
 
 /** YG-1626: tarih-saatiyle, okunmamışlar önde. */
 /** YG-1356: TCMB döviz satış kuru (bilgi amaçlı); kayıt yoksa tire. */
@@ -1208,7 +1215,10 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
             <div className="bd-ust"><b>{kartBaslik(b.baslik)}</b>{!b.okunma_zamani && <span className="bd-yeni">Yeni</span>}</div>
             <div className="bd-zaman">{sonYazi(b.zaman)}</div>
             {b.ozet && <div className="bd-ozet">{ilkHarf(b.ozet)}</div>}
-            <div className="bd-alt">{b.dosya_no ? <span className="bd-dosya">Dosya: <DosyaBag no={b.dosya_no} /></span> : <span />}
+            <div className="bd-alt"><span className="bd-baglar">
+              {b.is_ref && !['Tamamlandı', 'İptal', 'Onaylandı', 'Reddedildi'].includes(b.gorev_durumu ?? '') && <button type="button" className="btn2 kucuk btn-olumlu" onClick={() => kartaGit(b.is_ref!)}>{t === 'onay' ? 'Onaya Git' : 'İşe Git'}</button>}
+              {b.is_ref && ['Tamamlandı', 'İptal', 'Onaylandı', 'Reddedildi'].includes(b.gorev_durumu ?? '') && <span className="rozet gri">İş Kapandı</span>}
+              {b.dosya_no && <button type="button" className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: b.dosya_no }))}>Dosyayı Aç · {b.dosya_no}</button>}</span>
               <button type="button" className="bd-gizle" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
           </div>
         </div>); })}</div>{gezgin}
