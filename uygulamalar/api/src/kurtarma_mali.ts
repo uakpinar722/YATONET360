@@ -27,7 +27,8 @@ export function kurtarmaMaliYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (!(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Sağlayıcı faturasını Ticari Sorumlu kaydeder.' });
     if (!g.faturaNo?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Fatura numarası, tarihi ve tutarı zorunludur.' });
-    if (g.belge && !(UUID.test(g.belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1`, [g.belge])).rowCount)) return y.code(400).send({ hata: 'Fatura belgesini dosyaya yükleyip seçiniz.' });
+    // DNT-52: fatura belgesi aynı dosyaya yüklenmiş ve imha edilmemiş olmalıdır; fatura numarası tekrarı tekil dizinle de engellenir (0620).
+    if (g.belge && !(UUID.test(g.belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, k.dosya_ref])).rowCount)) return y.code(400).send({ hata: 'Fatura belgesini dosyaya yükleyip seçiniz.' });
     if ((await b.db.query(`SELECT 1 FROM kurtarma_saglayici_faturasi WHERE saglayici_ref = $1 AND fatura_no = $2 AND durum <> 'Reddedildi'`, [k.saglayici_ref, g.faturaNo.trim()])).rowCount) return y.code(409).send({ hata: 'Bu fatura numarası daha önce kaydedilmiştir.' });
     const r = (await b.db.query(`INSERT INTO kurtarma_saglayici_faturasi (operasyon_ref, dosya_ref, saglayici_ref, fatura_no, fatura_tarihi, tutar_eur, belge_ref, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [id, k.dosya_ref, k.saglayici_ref, g.faturaNo.trim(), g.tarih, R2(Number(g.tutar)), g.belge || null, o.kullanici])).rows[0];
     return { kimlik: r.kimlik };

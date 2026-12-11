@@ -247,6 +247,13 @@ describe('kurtarma sağlayıcı ödemesi (YG848-MAHSUP)', () => {
     expect((await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, mfm, { faturaNo: 'F1', tarih: '2026-11-20', tutar: 1000 })).statusCode).toBe(403);
     const f = await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, ts, { faturaNo: 'F1', tarih: '2026-11-20', tutar: 1000 }); expect(f.statusCode, f.body).toBe(200);
     expect((await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, ts, { faturaNo: 'F1', tarih: '2026-11-20', tutar: 1000 })).statusCode).toBe(409);
+    // DNT-52: başka dosyanın belgesi fatura belgesi olarak bağlanamaz; aynı numaralı eşzamanlı iki kayıttan yalnız biri kabul edilir.
+    const baska = await o.dosyaAc();
+    const bb = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Fatura','Fatura','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [baska.kimlik, o.K.ds])).rows[0].kimlik;
+    expect((await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, ts, { faturaNo: 'F9', tarih: '2026-11-20', tutar: 1000, belge: bb })).statusCode).toBe(400);
+    const ikili = await Promise.all([1, 2].map(() => o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, ts, { faturaNo: 'F2', tarih: '2026-11-20', tutar: 500 })));
+    expect(ikili.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM kurtarma_saglayici_faturasi WHERE operasyon_ref = $1 AND fatura_no = 'F2'`, [op])).rows[0].n).toBe(1);
     expect((await o.ist('POST', `/api/kurtarma-saglayici-faturasi/${f.json().kimlik}/odendi`, mfm, { tarih: '2026-11-21' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/kurtarma-saglayici-faturasi/${f.json().kimlik}/odendi`, mfm, { referans: 'B-1', tarih: '2026-11-21' })).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kurtarma-mali`, ts)).json()).toMatchObject({ lgmFiyat: 1500, saglayiciyaOdenen: 1000, mahsupSonrasi: 500 });
