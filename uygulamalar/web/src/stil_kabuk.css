@@ -575,3 +575,14 @@ main .bolum + .tablo { margin-top: 0; }
 .cs-oge { padding: 6px 12px; border: 1px solid #DDD5C8; border-radius: 99px; background: #FBF8F3; color: #33302B; font: inherit; font-size: 13.5px; cursor: pointer; }
 .cs-oge:hover { border-color: var(--brz); }
 .cs-oge.secili { background: var(--lac); border-color: var(--lac); color: #fff; font-weight: 700; }
+/* CEO 11.12.2026: duyuru dil seçimi ve dil blokları; otomatik çevrilen blok kehribar kenarlı. */
+.dil-secimi { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; padding: 0; border: 0; }
+.dil-secimi legend { font-weight: 600; color: var(--lac); margin-bottom: 6px; padding: 0; }
+.ds-oge { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; border: 1px solid #DDD5C8; border-radius: 99px; background: #FBF8F3; font-weight: 600; cursor: pointer; }
+.ds-oge input { width: auto; margin: 0; }
+.ds-oge.secili { background: var(--lac); border-color: var(--lac); color: #fff; }
+.dil-bloklari { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.dil-bloklari.ters { flex-direction: column-reverse; }
+.dil-blok { padding: 4px 14px 14px; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; background: #fff; }
+.dil-blok.ceviri { border-left-color: #C9861A; background: #FFFBF3; }
+.db-baslik { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 800; color: var(--lac); }

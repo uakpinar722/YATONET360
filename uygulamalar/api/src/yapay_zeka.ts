@@ -206,6 +206,17 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
     const k = await yzOneriUret(b.db, { gorev: 'Rapor Özeti', kaynak: [r.bulgular, r.analiz_risk, r.oneriler].filter(Boolean).join('\n'), dosya: id, bagliTur: 'Teknik Rapor', bagliKayit: r.kimlik, olusturan: o.kullanici });
     return k ? { kimlik: k } : bagliDegil(y);
   });
+  // CEO 11.12.2026: dosyaya bağlı olmayan metin (duyuru) çevirisi; maskeli gider, öneri olarak kaydedilir, çeviri formda kişinin kontrolüne açılır (YG-1094).
+  s.post('/yz/ceviri', oturumlu, async (i, y) => {
+    const o = i.oturum!; const g = (i.body ?? {}) as { metin?: string; hedef?: string; baglam?: string };
+    if (o.grup !== 'LGM İç Rolü') return yok(y);
+    if (!g.metin?.trim() || (g.hedef !== 'EN' && g.hedef !== 'TR')) return y.code(400).send({ hata: 'Çevrilecek metni ve hedef dili (EN veya TR) belirtiniz.' });
+    const u = yzUretici(); if (!u) return bagliDegil(y);
+    const maskeli = maskele(g.metin.trim().slice(0, 5000));
+    const icerik = (await u(YZ_GOREVLER[g.hedef === 'EN' ? 'Çeviri (EN)' : 'Çeviri (TR)'], maskeli)).trim();
+    await oneriKaydet(b.db, { olusturan: o.kullanici, bagliTur: 'Serbest Metin', bagliKayit: (g.baglam ?? 'duyuru').slice(0, 40), konu: g.hedef === 'EN' ? 'Çeviri (EN)' : 'Çeviri (TR)', icerik, kaynak: maskeli, saglayici: `anthropic:${YZ_MODEL}` });
+    return { ceviri: icerik };
+  });
   // YG-1094: serbest metnin maskeli çevirisi; kişi kontrol edip kabul etmeden kullanılmaz.
   s.post('/dosya/:id/yz/ceviri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { metin?: string; hedef?: string };

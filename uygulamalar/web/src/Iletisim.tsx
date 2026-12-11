@@ -57,6 +57,12 @@ export function DuyuruYayimla() {
   const [dTur, setDTur] = useState('Genel'); const [dTurAciklama, setDTurAciklama] = useState(''); // YG-563
   const [hedef, setHedef] = useState<{ gruplar: string[]; roller: string[]; birimler: string[]; bolgeler: string[] }>({ gruplar: [], roller: [], birimler: [], bolgeler: [] }); // YG-560
   const [yb, setYb] = useState(''); const [bEn, setBEn] = useState(''); const [gEn, setGEn] = useState('');
+  // CEO 11.12.2026: dil başta seçilir; tek dilde yazılan metin öbür dile otomatik çevrilir, kişi kontrol edip düzeltir.
+  const [dil, setDil] = useState<'TR' | 'EN' | 'İkisi'>('TR'); const [cevriliyor, setCevriliyor] = useState(''); const [ceviriHata, setCeviriHata] = useState('');
+  const cevir = async (metin: string, hedef: 'TR' | 'EN', yaz: (x: string) => void, alan: string) => {
+    if (!metin.trim()) return; setCevriliyor(alan); setCeviriHata('');
+    try { yaz((await istek<{ ceviri: string }>('/yz/ceviri', { metin, hedef, baglam: 'duyuru' })).ceviri); } catch (e) { setCeviriHata(`Otomatik çeviri yapılamadı: ${(e as Error).message} Çeviriyi elle yazınız.`); } finally { setCevriliyor(''); }
+  };
   const [ek, setEk] = useState<File | null>(null); // YG-560
   const [secenek, setSecenek] = useState<{ gruplar: string[]; roller: string[]; birimler: string[]; bolgeler: string[] }>({ gruplar: [], roller: [], birimler: [], bolgeler: [] });
   const yukle = () => istek<Yayim[]>('/duyuru/yayimlarim').then(setListe).catch((e) => setHata(e.message));
@@ -78,10 +84,27 @@ export function DuyuruYayimla() {
       {yetki && yetki.kapsamlar.length === 0 && <Bos m="Duyuru yayımlama yetkiniz bulunmamaktadır." adim="Duyuru yayımlama yetkisi Müdür ve üstü rollerdedir; duyuru isteğinizi bağlı olduğunuz yöneticiye iletiniz." />}
       {yetki && yetki.kapsamlar.length > 0 && (
         <form className="ozet" onSubmit={(e) => void gonder(e)}>
-          <label htmlFor="d-b">Başlık</label>
-          <input required id="d-b" value={baslik} onChange={(e) => setBaslik(e.target.value)} />
-          <label htmlFor="d-g">Metin</label>
-          <textarea id="d-g" rows={4} value={govde} onChange={(e) => setGovde(e.target.value)} />
+          <fieldset className="dil-secimi"><legend>Duyuru Dili</legend>
+            {([['TR', 'Türkçe'], ['EN', 'İngilizce'], ['İkisi', 'Türkçe ve İngilizce']] as const).map(([d, et]) => <label key={d} className={dil === d ? 'ds-oge secili' : 'ds-oge'}><input type="radio" name="d-dil" checked={dil === d} onChange={() => setDil(d)} />{et}</label>)}
+          </fieldset>
+          {dil !== 'İkisi' && <div className="not">{dil === 'TR' ? 'Türkçe yazdığınız metin İngilizceye' : 'İngilizce yazdığınız metin Türkçeye'} otomatik çevrilir; yayımlamadan önce çeviriyi kontrol ediniz.</div>}
+          <div className={dil === 'EN' ? 'dil-bloklari ters' : 'dil-bloklari'}>
+          <div className={dil === 'EN' ? 'dil-blok ceviri' : 'dil-blok'}>
+            <div className="db-baslik">Türkçe{dil === 'EN' && <span className="rozet sari">Otomatik Çeviri · Kontrol Ediniz</span>}</div>
+            <label htmlFor="d-b">Başlık</label>
+            <input required id="d-b" value={baslik} onChange={(e) => setBaslik(e.target.value)} onBlur={() => { if (dil === 'TR') void cevir(baslik, 'EN', setBEn, 'bEn'); }} />
+            <label htmlFor="d-g">Metin</label>
+            <textarea id="d-g" rows={4} value={govde} onChange={(e) => setGovde(e.target.value)} onBlur={() => { if (dil === 'TR') void cevir(govde, 'EN', setGEn, 'gEn'); }} />
+          </div>
+          <div className={dil === 'TR' ? 'dil-blok ceviri' : 'dil-blok'}>
+            <div className="db-baslik">İngilizce{dil === 'TR' && <span className="rozet sari">Otomatik Çeviri · Kontrol Ediniz</span>}</div>
+            <label htmlFor="d-be">İngilizce Başlık</label>
+            <input id="d-be" value={bEn} onChange={(e) => setBEn(e.target.value)} onBlur={() => { if (dil === 'EN') void cevir(bEn, 'TR', setBaslik, 'baslik'); }} />
+            <label htmlFor="d-ge">İngilizce Metin</label>
+            <textarea id="d-ge" rows={4} value={gEn} onChange={(e) => setGEn(e.target.value)} onBlur={() => { if (dil === 'EN') void cevir(gEn, 'TR', setGovde, 'govde'); }} />
+          </div>
+          </div>
+          {cevriliyor && <div className="not" role="status">Çevriliyor…</div>}{ceviriHata && <div className="uyari" role="alert">{ceviriHata}</div>}
           <label htmlFor="d-t">Duyuru Türü</label>
           <select id="d-t" value={dTur} onChange={(e) => setDTur(e.target.value)}><option value="Genel">Genel Duyuru</option><option value="Özel Gün">Özel Gün Kutlaması</option><option value="Diğer">Diğer</option></select>
           {dTur === 'Diğer' && <><label htmlFor="d-ta">Duyuru Türü Açıklaması</label><input required id="d-ta" maxLength={120} value={dTurAciklama} onChange={(e) => setDTurAciklama(e.target.value)} placeholder="Duyurunun türünü yazınız" /></>}{/* CEO 11.12.2026 */}
@@ -92,10 +115,6 @@ export function DuyuruYayimla() {
             <CokluSecim kimlik={`d-h-${k}`} baslik={`Hedef ${l} (Seçilmezse Tümü)`} secenekler={secenek[k]} secili={hedef[k]} degis={(l2) => setHedef({ ...hedef, [k]: l2 })} /></div>)}
           <label htmlFor="d-yb">Yayın Başlangıcı (İsteğe Bağlı)</label>
           <input id="d-yb" type="date" value={yb} onChange={(e) => setYb(e.target.value)} />
-          <label htmlFor="d-be">İngilizce Başlık (Yabancı Kullanıcılar İçin)</label>
-          <input id="d-be" value={bEn} onChange={(e) => setBEn(e.target.value)} />
-          <label htmlFor="d-ge">İngilizce Metin</label>
-          <textarea id="d-ge" rows={3} value={gEn} onChange={(e) => setGEn(e.target.value)} />
           <label htmlFor="d-s">Bitiş Tarihi (İsteğe Bağlı)</label>
           <input id="d-s" type="date" value={bitis} onChange={(e) => setBitis(e.target.value)} />
           <label htmlFor="d-ek">Ek (İsteğe Bağlı)</label>

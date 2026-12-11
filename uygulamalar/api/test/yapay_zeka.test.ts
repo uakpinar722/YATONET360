@@ -111,6 +111,11 @@ describe('Sağlayıcı bağlantısı (YG-1089, YG-1091, YG-1094, YG-1098, YG-110
     const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/yz-oneriler`, tu)).json(); expect(l.find((z: { kimlik: string }) => z.kimlik === r.json().kimlik).denetim).toEqual([]);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/ceviri`, ds, { metin: 'Yatak değişti.', hedef: 'EN' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yz/ceviri`, ds, { metin: 'X', hedef: 'DE' })).statusCode).toBe(400);
+    { // CEO 11.12.2026: dosyasız duyuru çevirisi; çeviri metni döner ve öneri olarak kaydedilir
+      const c = await o.ist('POST', '/api/yz/ceviri', ds, { metin: 'Ofisimiz pazartesi kapalıdır.', hedef: 'EN' }); expect(c.statusCode, c.body).toBe(200);
+      expect(typeof c.json().ceviri).toBe('string'); expect(c.json().ceviri.length).toBeGreaterThan(0);
+      expect((await o.ist('POST', '/api/yz/ceviri', ds, { metin: 'X', hedef: 'DE' })).statusCode).toBe(400);
+    }
     yzUreticiAyarla(undefined);
   });
 });

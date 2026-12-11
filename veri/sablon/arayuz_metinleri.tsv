@@ -3931,3 +3931,8 @@ Duyuru Türü Açıklaması	Announcement Type Description
 Duyurunun türünü yazınız	Enter the announcement type	
 Hedef {} (Seçilmezse Tümü)	Target {} (All If None Selected)	
 Temizle	Clear	
+Çevriliyor…	Translating…	
+Duyuru Dili	Announcement Language	
+İngilizce Başlık	English Title	
+Otomatik Çeviri · Kontrol Ediniz	Automatic Translation · Please Review	
+Otomatik çeviri yapılamadı: {} Çeviriyi elle yazınız.	Automatic translation failed: {} Please enter the translation manually.	
