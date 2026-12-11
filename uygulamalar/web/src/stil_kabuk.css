@@ -614,3 +614,23 @@ code.tablo-adi { font-family: ui-monospace, Consolas, monospace; font-size: 12.5
 .uk-bilgi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .uk-kanit { margin-top: 10px; padding: 10px 12px; background: #FBF8F3; border: 1px dashed #DDD5C8; border-radius: 8px; }
 .uk-kanit label { margin-top: 0; }
+/* CEO 11.12.2026: veri ihlali kartı ve VERBİS eşik görünümü. */
+.ik-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ik-no { color: var(--lac); font-size: 15px; }
+.ik-ozet { margin-top: 6px; color: #33302B; }
+.ozet.ihlal-kart.ik-kirmizi { border-left-color: #C0392B; }
+.ozet.ihlal-kart.ik-turuncu { border-left-color: #E8711C; }
+.ozet.ihlal-kart.ik-sari { border-left-color: #C9861A; }
+.ozet.ihlal-kart.ik-gri { border-left-color: #9AA3AD; }
+.verbis-sonuc { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; padding: 12px 16px; border-radius: 10px; background: #E8F3EA; border: 1px solid #BFE0C6; color: #1E6B34; }
+.verbis-sonuc.asildi { background: #FBEDEB; border-color: #F2C4BE; color: #A12D21; }
+.verbis-sonuc span { font-size: 13.5px; color: #3F4650; }
+.verbis-olcut { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.vo-kart { padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; }
+.vo-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vo-et { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.vo-deger { margin-top: 6px; font-size: 22px; font-weight: 800; color: var(--lac); font-variant-numeric: tabular-nums; }
+.vo-cubuk { margin-top: 8px; height: 8px; background: #E9E4DA; border-radius: 99px; overflow: hidden; }
+.vo-cubuk span { display: block; height: 100%; background: #2E7D4F; border-radius: 99px; }
+.vo-cubuk span.asti { background: #C0392B; }
+.vo-esik { margin-top: 6px; font-size: 13px; color: #5B6370; }

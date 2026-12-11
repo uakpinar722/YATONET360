@@ -80,9 +80,15 @@ function VerbisEsik() {
   if (!v) return null;
   const sayi = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return <><div className="bolum">VERBİS Eşik Kontrolü · {v.yil}</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet"><div>Ortalama Çalışan Sayısı: {v.ortalamaCalisan.toLocaleString('tr-TR')} (Eşik: {v.calisanEsigi})</div><div>Yıllık Bilanço Toplamı: {v.bilancoTl === null ? 'Girilmedi' : `${sayi(v.bilancoTl)} TL`} (Eşik: {sayi(v.bilancoEsigi)} TL)</div><div><b>{v.asildi ? 'Eşik aşıldı; VERBİS kaydı görevi açıldı.' : 'Eşik aşılmadı.'}</b></div></div>
+    {/* CEO 11.12.2026: değer ve eşik karşılaştırmalı çubuklar, sonuç bandı, bilanço girişi kutuda */}
+    <div className={v.asildi ? 'verbis-sonuc asildi' : 'verbis-sonuc'} role="status"><b>{v.asildi ? 'Eşik Aşıldı · VERBİS Kaydı Zorunlu' : 'Eşik Aşılmadı · VERBİS Kaydı Gerekmiyor'}</b><span>{v.asildi ? 'Ölçütlerden en az biri eşiği geçtiği için VERBİS kaydı görevi açıldı.' : 'İki ölçüt de eşiğin altında.'}</span></div>
+    <div className="verbis-olcut">{[{ et: 'Ortalama Çalışan Sayısı', deger: v.ortalamaCalisan, esik: v.calisanEsigi, yazi: v.ortalamaCalisan.toLocaleString('tr-TR'), esikYazi: v.calisanEsigi.toLocaleString('tr-TR') }, { et: 'Yıllık Bilanço Toplamı', deger: v.bilancoTl, esik: v.bilancoEsigi, yazi: v.bilancoTl === null ? 'Girilmedi' : `${sayi(v.bilancoTl)} TL`, esikYazi: `${sayi(v.bilancoEsigi)} TL` }].map((o) => {
+      const oran = o.deger === null ? null : Math.round((o.deger / o.esik) * 100); const asti = oran !== null && oran >= 100;
+      return <div key={o.et} className="vo-kart"><div className="vo-ust"><span className="vo-et">{o.et}</span><span className={`rozet ${oran === null ? 'gri' : asti ? 'kirmizi' : 'yesil'}`}>{oran === null ? 'Veri Yok' : asti ? 'Eşik Aşıldı' : 'Eşik Altında'}</span></div>
+        <div className="vo-deger">{o.yazi}</div><div className="vo-cubuk"><span style={{ width: `${Math.min(100, oran ?? 0)}%` }} className={asti ? 'asti' : ''} /></div><div className="vo-esik">Eşik: {o.esikYazi}{oran !== null && ` · %${oran.toLocaleString('tr-TR')}`}</div></div>; })}</div>
+    <div className="form-kutu"><div className="fk-baslik">Yıllık Bilanço Toplamı</div>
     <label htmlFor="vb-tl">Bilanço Toplamı (TL)</label><input required id="vb-tl" inputMode="decimal" value={tl} onChange={(e) => setTl(e.target.value)} />
-    <button className="btn2" disabled={!tl} onClick={() => void istek<NonNullable<typeof v>>('/yillik-bilanco', { yil: v.yil, toplamTl: sayiOku(tl) }).then((r) => { setV(r); setTl(''); setM('Bilanço toplamı kaydedildi.'); }).catch((e) => setM(e.message))}>Bilanço Toplamını Kaydet</button></>;
+    <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!tl} onClick={() => void istek<NonNullable<typeof v>>('/yillik-bilanco', { yil: v.yil, toplamTl: sayiOku(tl) }).then((r) => { setV(r); setTl(''); setM('Bilanço toplamı kaydedildi.'); }).catch((e) => setM(e.message))}>Bilanço Toplamını Kaydet</button></div></div></>;
 }
 
 /** YG-1000: hizmet hesabı envanteri; envantere girmemiş hizmet hesapları ayrıca listelenir. */
@@ -246,7 +252,12 @@ export function KvkkEkrani() {
     <OlayKayitlari />
     {y.ihlal && <><div className="bolum">Veri İhlali Kayıtları</div>
       {iv.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Veri ihlali şüphesi bildirildiğinde burada değerlendirmeye açılır." />}
-      {iv.map((v) => <div className="soru" key={v.kimlik}><span><b className="koyu">{v.olay_no}</b> · {v.olay_turu} · {v.ozet} · {v.durum}{v.durum === 'Açık' && !v.kurul_bildirim_zamani && v.bildirim_karari !== 'Bildirim Gerekmez' ? <b className="hata"> ⚠ {kalan(v.ogrenme_zamani)}</b> : ''}</span>
+      {iv.map((v) => { const sureli = v.durum === 'Açık' && !v.kurul_bildirim_zamani && v.bildirim_karari !== 'Bildirim Gerekmez'; const saat = (new Date(v.ogrenme_zamani).getTime() + 72 * 3_600_000 - Date.now()) / 3_600_000;
+        const ton = !sureli ? 'gri' : saat < 0 ? 'kirmizi' : saat < 24 ? 'turuncu' : 'sari'; // CEO 11.12.2026: 72 saatlik bildirim süresine göre renk
+        return <div className={`ozet kart-sol ihlal-kart ik-${ton}`} key={v.kimlik}>
+        <div className="ust2"><span className="ik-ust"><b className="ik-no">{v.olay_no}</b><span className="rozet lac">{v.olay_turu}</span><span className={`rozet ${v.durum === 'Açık' ? 'sari' : 'yesil'}`}>{v.durum}</span>{v.bildirim_karari && <span className="rozet gri">{v.bildirim_karari}</span>}</span>
+          {sureli && <span className={`rozet ${ton === 'sari' ? 'sari' : 'kirmizi'}`}>⚠ {kalan(v.ogrenme_zamani).replace(/^(\d+) saat kaldı$/, '$1 Saat Kaldı').replace('72 saat aşıldı', '72 Saat Aşıldı')}</span>}</div>
+        <div className="ik-ozet">{v.ozet}</div>
         {v.durum === 'Açık' && y.hud && <div className="tam">
           {!v.ust_yonetim_bilgi_zamani && <button className="btn2 kucuk" onClick={() => is(`/veri-ihlali/${v.kimlik}/degerlendir`, {}, 'Üst yönetim bilgilendirildi.')}>Değerlendirmeyi Başlat</button>}
           <label htmlFor={`b-${v.kimlik}`}>Bildirim Gerekmez Gerekçesi</label><input id={`b-${v.kimlik}`} value={sec(`b${v.kimlik}`)} onChange={(e) => yz(`b${v.kimlik}`, e.target.value)} />
@@ -255,7 +266,7 @@ export function KvkkEkrani() {
           <button className="btn2 kucuk" onClick={() => is(`/veri-ihlali/${v.kimlik}/kurul-bildirimi`, { zaman: new Date().toISOString(), gecikme: sec(`g${v.kimlik}`) || undefined }, 'Kurul bildirimi kaydedildi.')}>Kurula Bildirildi</button>
           <button className="btn2 kucuk" onClick={() => is(`/veri-ihlali/${v.kimlik}/ilgili-kisi-bildirimi`, { zaman: new Date().toISOString() }, 'Kaydedildi.')}>İlgili Kişilere Bildirildi</button>
         </div>}
-      </div>)}</>}
+      </div>; })}</>}
     {(y.hud || y.uzman) && <><div className="bolum">İlgili Kişi Başvuruları</div>
       {y.uzman && <>
         <label htmlFor="kb-a">Başvuran</label><input required id="kb-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
