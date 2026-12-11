@@ -24,6 +24,7 @@ describe('belge kuralları (YG-602, YG-603, YG-604, YG-605)', () => {
   it('sınır değişikliğini Bilgi İşlem Müdürü önerir, Direktör onaylar', async () => {
     const r = (await o.ist('POST', '/api/dosya-siniri/oneri', await o.gir('bim'), { grup: 'Çizim', uzantilar: ['dwg', 'dxf', '.step'], azamiMb: 300, gerekce: '3B model' })).json();
     expect(r.gonderilecek).toBe('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');
+    expect((await o.ist('POST', '/api/dosya-siniri/oneri', await o.gir('bim'), { grup: 'Çizim', uzantilar: ['dwg'], azamiMb: 100, gerekce: 'İkinci' })).statusCode).toBe(409); // DNT-46: onaydaki öneri tektir
     expect((await o.ist('POST', '/api/dosya-siniri/oneri', await o.gir('btd'), { grup: 'Video', uzantilar: ['mp4'], azamiMb: 1, gerekce: 'x' })).statusCode).toBe(404);
     const k = await o.kart('Dosya Sınırı Değişikliği', r.kimlik);
     expect((await o.ist('POST', `/api/is/${k.kimlik}/karar`, await o.gir('btd'), { karar: 'Onayla' })).statusCode).toBe(200);
@@ -38,6 +39,7 @@ describe('belge kuralları (YG-602, YG-603, YG-604, YG-605)', () => {
     expect((await o.ist('GET', `/api/belge/${b}/surum/1/indir`, await o.gir('ds'))).statusCode).toBe(404);
     expect(await karantinaIsle({ db: o.db, tarayici: { ad: 'Deneme', temizMi: async () => true } })).toBe(1);
     expect((await o.sup.query(`SELECT durum FROM belge_surum WHERE belge_ref = $1`, [b])).rows[0].durum).toBe('Taslak');
+    expect(await karantinaIsle({ db: o.db, tarayici: { ad: 'Deneme', temizMi: async () => true } })).toBe(0); // DNT-46: işlenen sürüm ikinci kez sayılmaz
   });
 });
 

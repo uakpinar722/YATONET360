@@ -43,7 +43,8 @@ export async function karantinaIsle(b: { db: Pool; depo?: Depo; tarayici?: Taray
     if (String(s.depo_anahtari).startsWith('kritik/')) continue;
     let temiz: boolean;
     try { temiz = await tarayici.temizMi(join(depo.kok, s.depo_anahtari)); } catch { continue; }
-    await b.db.query(`UPDATE belge_surum SET durum = $2, tarama_kaynagi = $3 WHERE kimlik = $1 AND durum = 'Karantina'`, [s.kimlik, temiz ? 'Taslak' : 'İptal', tarayici.ad]);
+    // DNT-46: başka bir tarama bu sürümü bu arada işlediyse iz ikinci kez yazılmaz.
+    if (!(await b.db.query(`UPDATE belge_surum SET durum = $2, tarama_kaynagi = $3 WHERE kimlik = $1 AND durum = 'Karantina'`, [s.kimlik, temiz ? 'Taslak' : 'İptal', tarayici.ad])).rowCount) continue;
     await izYaz(b.db, { aktor: null, eylem: temiz ? 'Karantinadan Çıktı' : 'Zararlı Dosya Engellendi', nesneTuru: 'belge', nesneKimligi: s.belge_ref, sonuc: temiz ? 'Başarılı' : 'Başarısız' });
     n++;
   }
@@ -51,11 +52,11 @@ export async function karantinaIsle(b: { db: Pool; depo?: Depo; tarayici?: Taray
 }
 
 kapanisKaydet('Dosya Sınırı Değişikliği', async (c, k, karar, yapan) => {
-  const o = (await c.query(`SELECT * FROM dosya_siniri_onerisi WHERE kimlik = $1::uuid AND durum = 'Onayda'`, [k.nesne_kimligi])).rows[0]; if (!o) return;
+  // DNT-46: öneri onaydan çıkışta koşullu güncellenir; eşzamanlı ikinci karar sınırı yeniden yazmaz.
   if (karar === 'Onayla') {
+    const o = (await c.query(`UPDATE dosya_siniri_onerisi SET durum = 'Onaylandı', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onayda' RETURNING grup, uzantilar, azami_bayt`, [k.nesne_kimligi, yapan])).rows[0]; if (!o) return;
     await c.query(`INSERT INTO dosya_siniri (grup, uzantilar, azami_bayt) VALUES ($1,$2,$3) ON CONFLICT (grup) DO UPDATE SET uzantilar = EXCLUDED.uzantilar, azami_bayt = EXCLUDED.azami_bayt`, [o.grup, o.uzantilar, o.azami_bayt]);
-    await c.query(`UPDATE dosya_siniri_onerisi SET durum = 'Onaylandı', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1`, [o.kimlik, yapan]);
-  } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') await c.query(`UPDATE dosya_siniri_onerisi SET durum = 'Reddedildi', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1`, [o.kimlik, yapan]);
+  } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') await c.query(`UPDATE dosya_siniri_onerisi SET durum = 'Reddedildi', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onayda'`, [k.nesne_kimligi, yapan]);
 });
 
 export function belgeKuralYollari(s: FastifyInstance, b: Baglam) {
