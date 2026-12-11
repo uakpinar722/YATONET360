@@ -142,7 +142,8 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     }
     if (!g.sorumlu || !(await rolSahipleri(b.db, await rolId(b.db, TS))).includes(g.sorumlu)) return y.code(400).send({ hata: 'Tedarik Sorumlusunu seçiniz.' });
     // YG-1592: çıkar çatışması bildiren sorumluya talep yeniden atanamaz.
-    if ((await b.db.query(`SELECT 1 FROM tedarik_dagitim WHERE form_ref = $1 AND sorumlu_ref = $2 AND cikar_beyani IS NOT NULL`, [id, g.sorumlu])).rowCount) return y.code(409).send({ hata: 'Bu Tedarik Sorumlusu talep için çıkar çatışması bildirmiştir; başka birini seçiniz.' });
+    // DNT-55: dağıtım satırı yeniden atamada beyanı siler; geçmiş beyanlar denetim izinden okunur (aksi hâlde ikinci atamadan sonra ilk beyan sahibine geri atanabiliyordu).
+    if ((await b.db.query(`SELECT 1 FROM tedarik_dagitim WHERE form_ref = $1 AND sorumlu_ref = $2 AND cikar_beyani IS NOT NULL UNION ALL SELECT 1 FROM denetim_izi WHERE eylem = 'Çıkar Çatışması Bildirildi' AND nesne_turu = 'Form Kaydı' AND nesne_kimligi = $3 AND aktor_ref = $2`, [id, g.sorumlu, String(id)])).rowCount) return y.code(409).send({ hata: 'Bu Tedarik Sorumlusu talep için çıkar çatışması bildirmiştir; başka birini seçiniz.' });
     await b.db.query(`INSERT INTO tedarik_dagitim (form_ref, sorumlu_ref, atayan_ref) VALUES ($1,$2,$3) ON CONFLICT (form_ref) DO UPDATE SET onceki_sorumlu_ref = tedarik_dagitim.sorumlu_ref, sorumlu_ref = EXCLUDED.sorumlu_ref, atayan_ref = EXCLUDED.atayan_ref, zaman = now(), cikar_beyani = NULL, beyan_zamani = NULL`, [id, g.sorumlu, o.kullanici]);
     await kapat();
     await kartAc(b.db, { tur: 'Malzeme Talebi', kategori: 'gorev', baslik: `${f.kayit_no} · Malzeme Talebi`, ozet: 'Teklif toplayıp sipariş hazırlayınız.', sahipKullanici: g.sorumlu, nesneTuru: 'Form Kaydı', nesneKimligi: id });

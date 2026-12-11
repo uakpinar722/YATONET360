@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dagitimaAc } from '../src/tedarik_dagitim.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', tu: 'Teknik Uzman', tyo: 'Tedarik Yöneticisi', tso: 'Tedarik Sorumlusu', tmy: 'Tedarik Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', tu: 'Teknik Uzman', tyo: 'Tedarik Yöneticisi', tso: 'Tedarik Sorumlusu', tso2: 'Tedarik Sorumlusu', tmy: 'Tedarik Müdür Yardımcısı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test120', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -32,6 +32,10 @@ describe('Talep Dağıtımı (YG-1592, YG-1593)', () => {
       expect((await o.kart('Malzeme Talebi', f1)).durum).toBe('Tamamlandı');
       const pn = (await o.ist('GET', '/api/tedarik-pano', await o.gir('tyo'))).json();
       expect(pn.bekleyen.find((x: { kimlik: string }) => x.kimlik === f1).cikar).toBe('Tedarikçi akrabam');
+      expect((await o.ist('POST', `/api/tedarik/dagitim/${f1}`, await o.gir('tyo'), { sorumlu: o.K.tso })).statusCode).toBe(409);
+      // DNT-55: ikinci sorumlu da çıkar çatışması bildirince talep ilk beyan sahibine geri atanamaz.
+      expect((await o.ist('POST', `/api/tedarik/dagitim/${f1}`, await o.gir('tyo'), { sorumlu: o.K.tso2 })).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/tedarik/dagitim/${f1}/cikar-catismasi`, await o.gir('tso2'), { aciklama: 'Eski ortağım' })).statusCode).toBe(200);
       expect((await o.ist('POST', `/api/tedarik/dagitim/${f1}`, await o.gir('tyo'), { sorumlu: o.K.tso })).statusCode).toBe(409);
     }
     { // T-YG1590-UYARI: banka hesabı değişikliği, eksik sertifika, raf ömrü
