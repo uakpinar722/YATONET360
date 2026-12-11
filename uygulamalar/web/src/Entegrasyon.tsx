@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { KontrolListesi } from './KontrolListesi';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 
@@ -43,7 +44,7 @@ export function SaglayiciBaglantilari() {
   if (!v) return null;
   const d = v.epostaAlanAdi; const isaret = (x: boolean) => (x ? '✓' : '✗');
   return <details><summary>Sağlayıcı Bağlantıları · Tanımsız {v.saglayicilar.filter((x) => !x.tanimli).length}</summary>
-    {v.saglayicilar.map((x) => <div key={x.ad} className={x.tanimli ? 'not' : 'uyari'}>{isaret(x.tanimli)} <b>{x.ad}</b> · {x.gerekce}{!x.tanimli && <> · Ortam dosyasına girilecek: {x.anahtarlar.join(', ')}</>}</div>)}
+    <KontrolListesi etiket="Sağlayıcı Bağlantıları" olumsuz="uyari" kontroller={v.saglayicilar.map((x) => ({ ad: x.ad, sonuc: x.tanimli, aciklama: x.tanimli ? x.gerekce : `${x.gerekce} · Ortam dosyasına girilecek: ${x.anahtarlar.join(', ')}` }))} />
     <div className="bolum">Gönderim Alan Adı</div>
     {!d ? <div className="not">Alan adı tanımlı değil.<div className="ilk-adim">İlk adım: Kurumsal e-posta sağlayıcı hesabı açılınca EPOSTA_ALAN_ADI ve DKIM seçicisini ortam dosyasına giriniz.</div></div> : <div className={d.tamam ? 'not' : 'uyari'}>
       {d.gondericiAdi} &lt;{d.gonderen}&gt;<br />{isaret(d.spf.var)} SPF{d.spf.saglayici === false ? ' (sağlayıcı içermiyor)' : ''} · {isaret(d.dkim.var)} DKIM{d.dkim.secici ? ` (${d.dkim.secici})` : ' (seçici tanımsız)'} · {isaret(Boolean(d.dmarc.politika && d.dmarc.politika !== 'none'))} DMARC{d.dmarc.politika ? ` (p=${d.dmarc.politika})` : ''}</div>}

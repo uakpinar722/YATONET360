@@ -267,7 +267,7 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .km { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #F3EFE7; border: 1px solid #E6DDCF; color: var(--lac); font-size: 13px; font-weight: 600; }
 .km em { font-style: normal; color: var(--brz-metin); font-size: 12px; font-weight: 600; }
 .kontrol-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
-.kontrol-liste li { display: grid; grid-template-columns: 22px 1fr; gap: 9px; align-items: start; padding: 7px 10px; border-radius: 8px; font-size: 14px; line-height: 1.45; text-align: left; border: 1px solid; }
+.kontrol-liste li { display: grid; grid-template-columns: 22px 15.5rem minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 7px 10px; border-radius: 8px; font-size: 14px; line-height: 1.45; text-align: left; border: 1px solid; }
 .kontrol-liste .kl-tamam { background: #F3F8F4; border-color: #D5E7D9; }
 .kontrol-liste .kl-uyari { background: #FFF7E8; border-color: #F0D9A8; }
 .kontrol-liste .kl-hata { background: #FCEFED; border-color: #EDC4BF; }
@@ -296,3 +296,7 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .ozet .not.son { font-size: 13px; color: #7A7268; }
 .rozet { letter-spacing: .01em; }
 .rozet + .rozet { margin-left: 6px; }
+/* CEO 11.12.2026: kontrol listesinde açıklamalar aynı hizadan başlar (ad sütunu sabit genişlikte; uzun ad alt satıra geçer). */
+@media (max-width: 640px) { .kontrol-liste li { grid-template-columns: 22px minmax(0, 1fr); } .kontrol-liste .kl-aciklama { grid-column: 2; } }
+/* CEO 11.12.2026: "Kalın başlık · açıklama" liste satırlarında açıklamalar aynı hizadan başlar (geniş ekranda başlık sabit genişlikte). */
+@media (min-width: 641px) { .soru > span:first-child > b:first-child { display: inline-block; min-width: 13rem; vertical-align: top; } }

@@ -1,4 +1,5 @@
 import { NedenBaglantisi } from './Neden';
+import { KontrolListesi } from './KontrolListesi';
 import { ParcaliSatir } from './ParcaliSatir';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { WhatsappSablonlari } from './IletisimKutusu';
@@ -95,7 +96,7 @@ function SiparisKontrolleri({ id }: { id: string }) {
   const [v, setV] = useState<{ kdvHaric: number; sonMakam: string | null; kontroller: { ad: string; sonuc: boolean; aciklama: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/is/${id}/siparis-kontrolleri`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v) return null;
-  return <div className="not">{v.kontroller.map((x) => <div key={x.ad}>{x.sonuc ? '✓' : '⚠'} <b>{x.ad}:</b> {x.aciklama}</div>)}{v.sonMakam && <div>Son Onay Makamı (tutara göre): <b className="koyu">{v.sonMakam}</b></div>}</div>;
+  return <><KontrolListesi etiket="Sipariş Kontrolleri" kontroller={v.kontroller} olumsuz="uyari" />{v.sonMakam && <div className="kart-meta"><span className="km"><em>Son Onay Makamı (Tutara Göre)</em>{v.sonMakam}</span></div>}</>;
 }
 
 /** YG-1389: tek karar ekranında risk bazlı kısa kontrol listesi; yalnız ilgili maddeler gösterilir. */
@@ -106,12 +107,7 @@ function KararKontrolleri({ id }: { id: string }) {
   return <KontrolListesi etiket="Karar Kontrolleri" kontroller={v.kontroller} olumsuz="uyari" />;
 }
 
-/** CEO 11.12.2026: kontrol listesi; geçen yeşil ✓, uyarı sarı !, başarısız kırmızı ✗; ad kalın, açıklama normal, satırlar sola hizalı. */
-function KontrolListesi({ kontroller, olumsuz, etiket }: { kontroller: { ad: string; sonuc: boolean; aciklama: string }[]; olumsuz: 'uyari' | 'hata'; etiket: string }) {
-  return <ul className="kontrol-liste" aria-label={etiket}>{kontroller.map((x) => {
-    const t = x.sonuc ? 'tamam' : olumsuz;
-    return <li key={x.ad} className={`kl-${t}`}><span className="kl-simge" aria-hidden="true">{t === 'tamam' ? '✓' : t === 'uyari' ? '!' : '✗'}</span><span><b className="kl-ad">{x.ad}</b>{x.aciklama && <span className="kl-aciklama"> · {x.aciklama}</span>}</span></li>; })}</ul>;
-}
+
 
 /** YG-1637: ara kademe Onaya Gönder, son makam Onayla / Reddet; iade ve ret gerekçelidir. */
 function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
