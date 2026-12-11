@@ -408,3 +408,26 @@ code.desen { display: block; font-family: ui-monospace, Consolas, 'Courier New',
 textarea { width: 100%; max-width: 100%; min-height: 130px; padding: 12px; border: 1px solid var(--ciz); border-radius: 8px; font: inherit; line-height: 1.5; background: #fff; resize: vertical; }
 textarea:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 input, select { max-width: 100%; }
+/* CEO 11.12.2026: iş listesi tablosu. */
+.is-tablo td { vertical-align: middle; }
+.is-tablo .it-no { font-variant-numeric: tabular-nums; color: #4A4A4A; white-space: nowrap; }
+.is-tablo .it-tarih { white-space: nowrap; font-weight: 600; color: var(--lac); }
+.is-tablo .it-tarih .rozet { margin-left: 8px; }
+table:not(.kapsama) tbody tr.gecikti td { background: #FBEDEB; }
+.alt-baslik { margin: 14px 0 6px; font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+/* 7 günlük konum planı. */
+.konum-tablo th, .konum-tablo td { text-align: center; }
+.konum-tablo th:first-child, .konum-tablo td:first-child { text-align: left; }
+.konum-tablo .kn-gun { display: block; font-size: 12.5px; }
+.konum-tablo .kn-tarih { display: block; font-size: 11.5px; font-weight: 600; color: var(--gri); font-variant-numeric: tabular-nums; }
+.konum-tablo th.kn-hs .kn-gun { color: #9A4A00; }
+.konum-tablo th.kn-bugun { background: var(--lac) !important; color: #fff; }
+.konum-tablo th.kn-bugun .kn-tarih, .konum-tablo th.kn-bugun .kn-gun { color: #fff; }
+.konum-tablo td.kn-bugun { box-shadow: inset 2px 0 0 var(--lac), inset -2px 0 0 var(--lac); }
+.konum-tablo .kn-ad { font-weight: 600; color: var(--lac); white-space: nowrap; }
+.konum-tablo .kn-ad .rozet { margin-left: 8px; }
+.kn-rozet { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.kn-ofis { background: #E8EEF7; color: #1F3A66; }
+.kn-tatil { background: #F1ECE3; color: #8A7660; }
+.kn-izin { background: #FDF1DC; color: #8A5A00; }
+.kn-saha { background: #E2F1E5; color: #1E6B34; }

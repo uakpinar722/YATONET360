@@ -7,7 +7,13 @@ import { tarih } from './bicim';
 type Is = { kimlik: string; is_emri_no?: string; siparis_no?: string; dosya_no: string; yat_adi: string; cozum_ortagi?: string | null; tedarikci?: string; brans?: string | null; sorumlu: string | null; baslangic?: string | null; hedef?: string | null; teslim_tarihi?: string; tamamlanma?: string | null; teslim_zamani?: string | null; gecikti?: boolean };
 type L = { tur: string; tamamlanan: Is[]; devamEden: Is[]; planli: Is[]; ortalamaKesifDakika: number | null };
 const t = (s?: string | null) => (s ? tarih(s.length === 10 ? `${s}T12:00:00` : s) : '');
-const satir = (x: Is, tarih: string) => <div className={x.gecikti ? 'soru hata' : 'soru'} key={x.kimlik}><span><DosyaBag no={x.dosya_no} /> · {x.yat_adi}{x.is_emri_no ? ` · ${x.is_emri_no}` : ''}{x.siparis_no ? ` · ${x.siparis_no}` : ''}{x.cozum_ortagi ? ` · ${x.cozum_ortagi}` : ''}{x.tedarikci ? ` · ${x.tedarikci}` : ''}{x.brans ? ` · ${x.brans}` : ''}{x.sorumlu ? ` · ${x.sorumlu}` : ''}{tarih ? ` · ${tarih}` : ''}{x.gecikti ? ' · Hedef tarihi geçti' : ''}</span></div>;
+/** CEO 11.12.2026: iş listeleri sütunlu tablo; sırayla renkli satırlar, geciken satır kırmızı tonlu. Boş sütun gösterilmez. */
+function IsTablo({ l, tarihEt, tarihi }: { l: Is[]; tarihEt: string; tarihi: (x: Is) => string }) {
+  const var_ = (f: (x: Is) => unknown) => l.some((x) => Boolean(f(x)));
+  const isNo = var_((x) => x.is_emri_no || x.siparis_no); const firma = var_((x) => x.cozum_ortagi || x.tedarikci); const brans = var_((x) => x.brans); const sor = var_((x) => x.sorumlu); const tr = l.some((x) => tarihi(x));
+  return <div className="tablo"><table className="is-tablo"><thead><tr><th>Dosya</th><th>Yat</th>{isNo && <th>İş Emri / Sipariş</th>}{firma && <th>Firma</th>}{brans && <th>Branş</th>}{sor && <th>Sorumlu</th>}{tr && <th>{tarihEt}</th>}</tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik} className={x.gecikti ? 'gecikti' : undefined}><td><DosyaBag no={x.dosya_no} /></td><td>{x.yat_adi}</td>{isNo && <td className="it-no">{x.is_emri_no ?? x.siparis_no ?? ''}</td>}{firma && <td>{x.cozum_ortagi ?? x.tedarikci ?? ''}</td>}{brans && <td>{x.brans ?? ''}</td>}{sor && <td>{x.sorumlu ?? ''}</td>}{tr && <td className="it-tarih">{tarihi(x) || '—'}{x.gecikti && <span className="rozet kirmizi">Gecikti</span>}</td>}</tr>)}</tbody></table></div>;
+}
 /** YG-814–818: Tamamlanan, Devam Eden ve Planlı İşler; tedarik kolunda siparişler. */
 export function IsListeleri() {
   const [v, setV] = useState<L | null>(null);
@@ -15,11 +21,11 @@ export function IsListeleri() {
   if (!v) return null;
   const s = v.tur === 'Sipariş';
   const belirli = v.planli.filter((x) => x.baslangic || x.teslim_tarihi); const belirsiz = v.planli.filter((x) => !x.baslangic && !x.teslim_tarihi);
-  return <details><summary>{s ? 'Siparişler' : 'İşler'} · {v.devamEden.length} devam ediyor{v.ortalamaKesifDakika ? ` · Ortalama keşif süresi ${v.ortalamaKesifDakika} dk` : ''}</summary>
-    <div className="bolum">{s ? 'Teslim Edilen Siparişler (Son 72 Saat)' : 'Tamamlanan İşler (Son 72 Saat)'}</div>{v.tamamlanan.length ? v.tamamlanan.map((x) => satir(x, t(x.tamamlanma ?? x.teslim_zamani))) : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
-    <div className="bolum">{s ? 'Devam Eden Siparişler' : 'Devam Eden İşler'}</div>{v.devamEden.length ? v.devamEden.map((x) => satir(x, t(x.hedef ?? x.teslim_tarihi))) : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
-    <div className="bolum">{s ? 'Planlı Siparişler' : 'Planlı İşler'}</div>{belirli.map((x) => satir(x, t(x.baslangic ?? x.teslim_tarihi)))}
-    {belirsiz.length > 0 && <><div className="not">Tarih Belirsiz</div>{belirsiz.map((x) => satir(x, ''))}</>}
+  return <details><summary><span className="oz-bas">{s ? 'Siparişler' : 'İşler'}</span><span className="oz-ek">{v.devamEden.length} Devam Ediyor</span>{v.ortalamaKesifDakika ? <span className="oz-ek">Ortalama Keşif Süresi {v.ortalamaKesifDakika} dk</span> : null}</summary>
+    <div className="bolum">{s ? 'Teslim Edilen Siparişler (Son 72 Saat)' : 'Tamamlanan İşler (Son 72 Saat)'}</div>{v.tamamlanan.length ? <IsTablo l={v.tamamlanan} tarihEt={s ? 'Teslim' : 'Tamamlanma'} tarihi={(x) => t(x.tamamlanma ?? x.teslim_zamani)} /> : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
+    <div className="bolum">{s ? 'Devam Eden Siparişler' : 'Devam Eden İşler'}</div>{v.devamEden.length ? <IsTablo l={v.devamEden} tarihEt="Hedef" tarihi={(x) => t(x.hedef ?? x.teslim_tarihi)} /> : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
+    <div className="bolum">{s ? 'Planlı Siparişler' : 'Planlı İşler'}</div>{belirli.length > 0 && <IsTablo l={belirli} tarihEt="Başlangıç" tarihi={(x) => t(x.baslangic ?? x.teslim_tarihi)} />}
+    {belirsiz.length > 0 && <><div className="alt-baslik">Tarihi Belirsiz İşler</div><IsTablo l={belirsiz} tarihEt="" tarihi={() => ''} /></>}
     {!v.planli.length && <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}</details>;
 }
 
@@ -28,9 +34,12 @@ export function KonumPlani() {
   const [v, setV] = useState<{ kisiler: { kimlik: string; ad: string; ikiz?: boolean; gunler: { tarih: string; konum: string }[] }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/konum-plani').then(setV).catch(() => setV(null)); }, []);
   if (!v?.kisiler.length) return null;
-  const gun = v.kisiler[0]!.gunler.map((g) => new Date(`${g.tarih}T12:00:00`).toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'numeric' }));
-  return <details><summary>7 Günlük Konum Planı</summary><div style={{ overflowX: 'auto' }}><table><thead><tr><th>Personel</th>{gun.map((g) => <th key={g}>{g}</th>)}</tr></thead>
-    <tbody>{v.kisiler.map((k) => <tr key={k.kimlik}><td>{k.ad}{k.ikiz ? ' · İkiz Görev' : ''}</td>{k.gunler.map((g) => <td key={g.tarih}>{g.konum}</td>)}</tr>)}</tbody></table></div></details>;
+  const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  const gunler = v.kisiler[0]!.gunler.map((g) => { const d = new Date(`${g.tarih}T12:00:00`); return { tarih: g.tarih, ad: d.toLocaleDateString('tr-TR', { weekday: 'long' }), gt: d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }), hs: [0, 6].includes(d.getDay()) }; });
+  // CEO 11.12.2026: hücreler türe göre renkli rozet; bugün sütunu vurgulu; hafta sonu başlığı ayrı renk.
+  const tur = (k: string) => (k === 'Merkez Ofis' ? 'kn-ofis' : k === 'Tatil' ? 'kn-tatil' : /izin|rapor/iu.test(k) ? 'kn-izin' : 'kn-saha');
+  return <details><summary><span className="oz-bas">7 Günlük Konum Planı</span></summary><div className="tablo"><table className="konum-tablo"><thead><tr><th>Personel</th>{gunler.map((g) => <th key={g.tarih} className={`${g.tarih === bugun ? 'kn-bugun' : ''}${g.hs ? ' kn-hs' : ''}`}><span className="kn-gun">{g.ad}</span><span className="kn-tarih">{g.gt}</span></th>)}</tr></thead>
+    <tbody>{v.kisiler.map((k) => <tr key={k.kimlik}><td className="kn-ad">{k.ad}{k.ikiz && <span className="rozet gri">İkiz Görev</span>}</td>{k.gunler.map((g) => <td key={g.tarih} className={g.tarih === bugun ? 'kn-bugun' : undefined}><span className={`kn-rozet ${tur(g.konum)}`}>{g.konum}</span></td>)}</tr>)}</tbody></table></div></details>;
 }
 
 type H = { bolgeler: { bolge: string; devamEden: number; beklemede: number; oncelik: Record<string, number> }[]; dosyalar: { kimlik: string; dosyaNo: string; statu: string; oncelik: string; sorumlu: string | null; sonIslem: string; hedef: string | null; bolge: string | null; enlem: number; boylam: number }[] };
