@@ -691,7 +691,7 @@ function AtamaIslem({ dosya, dosyaNo, onerilen, onerilenKimlik }: { dosya: strin
   return <>
     {onerilen ? <ParcaliSatir parcalar={[`Önerilen Dosya Sorumlusu: ${onerilen}`]} /> : <ParcaliSatir parcalar={['Önerilen Dosya Sorumlusu: Kapasitesi uygun başka Dosya Sorumlusu yok']} />}
     {h && <div className="hata" role="alert">{h}</div>}{tamam && <div className="basari" role="status">{tamam}</div>}
-    <div className="dugmeler">{onerilenKimlik && !tamam && <button className="btn kucuk" disabled={mesgul} onClick={() => void ata()}>Önerileni Ata</button>}
+    <div className="dugmeler">{onerilenKimlik && !tamam && <button className="btn2 kucuk btn-olumlu" disabled={mesgul} onClick={() => void ata()}>Önerileni Ata</button>}
       <button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: dosyaNo }))}>Dosyayı Aç</button></div>
   </>;
 }

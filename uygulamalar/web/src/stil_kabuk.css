@@ -381,3 +381,9 @@ details[open] > summary + * { margin-top: 10px; }
 .ps-etiketli.pe-ikaz { background: #FDF1DC; border-left-color: #C9861A; }
 .ps-etiketli.pe-ikaz .pe-et, .ps-etiketli.pe-ikaz .pe-simge { color: #9A4A00; }
 .ps-etiketli.pe-ikaz .pe-deger { font-weight: 700; color: #7A2E0E; }
+/* CEO 11.12.2026: yan yana düğmeler aynı boyutta; olumlu işlem yeşil, olumsuz işlem kırmızı. */
+.dugmeler .btn2.kucuk { min-width: 132px; text-align: center; }
+.btn2.btn-olumlu { background: linear-gradient(180deg, #2E8B57, #237047); border-color: #1E6B34; color: #fff; }
+.btn2.btn-olumlu:hover:not(:disabled) { background: #1E6B34; }
+.btn2.btn-olumsuz { background: linear-gradient(180deg, #C0392B, #A12D21); border-color: #8E241A; color: #fff; }
+.btn2.btn-olumsuz:hover:not(:disabled) { background: #8E241A; }
