@@ -697,10 +697,15 @@ async function uretKaydet(c: PoolClient, depo: Depo, u: any, v: { t: BelgeTanim 
 export async function belgeKuyruguIsle(b: Baglam, limit = 10): Promise<number> {
   const depo = b.depo ?? new Depo(); let n = 0; aktifDepo = depo;
   const { rows } = await b.db.query(`SELECT * FROM belge_uretim WHERE durum = 'Bekliyor' ORDER BY olusturma_zamani LIMIT $1`, [limit]);
-  for (const u of rows) {
-    const c = await b.db.connect();
+  for (const satir of rows) {
+    const c = await b.db.connect(); let u = satir;
     try {
       await c.query('BEGIN');
+      // DNT-36: kayıt işlem içinde kilitlenip yeniden okunur. Okuma ile işleme arasında aynı belge yeni gönderim isteğiyle kuyruğa girdiyse
+      // eski kopyayla "Üretildi" yazılıp yeni istek kaybolmaz; başka işleyicinin tuttuğu kayıt atlanır (çift üretim ve çift gönderim olmaz).
+      const guncel = (await c.query(`SELECT * FROM belge_uretim WHERE kimlik = $1 AND durum = 'Bekliyor' FOR UPDATE SKIP LOCKED`, [satir.kimlik])).rows[0];
+      if (!guncel) { await c.query('ROLLBACK'); continue; }
+      u = guncel;
       const kod = dogrulamaKodu();
       const v = await tanimYap(c, u, kod, b.webAdresi);
       const s = await uretKaydet(c, depo, u, v, kod, false);
@@ -723,7 +728,7 @@ export async function belgeKuyruguIsle(b: Baglam, limit = 10): Promise<number> {
         const ds = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [u.dosya_ref])).rows[0];
         const g = u.gonder as Gonderim | null; const eksiz = g && !g.sigortaTeyitli;
         if (eksiz) await disGonder(b.db, { olay: g.olay, eposta: g.eposta, konu: g.konu, metin: g.metin, acil: g.acil });
-        if (ds.r) {
+        if (ds?.r) {
           await kartAc(b.db, { tur: 'Belge Üretim Hatası', kategori: 'islem', baslik: `${ds.dosya_no} · ${u.tur} Üretilemedi`, ozet: g?.sigortaTeyitli ? 'Belge üretilemedi; sigorta şirketine iletilmedi. Bilgi İşlem ile görüşmenizi rica ederiz.' : eksiz ? 'Belge üretilemedi; ileti PDF eki olmadan gönderildi. Bilgi İşlem ile görüşmenizi rica ederiz.' : 'Belge üretilemedi; Bilgi İşlem ile görüşmenizi rica ederiz.', oncelik: 'Yüksek', sahipKullanici: ds.r, nesneTuru: 'Belge Üretim', nesneKimligi: u.kimlik });
           await bildir(b.db, { olay: `belge-hata:${u.kimlik}`, kullanicilar: [ds.r], baslik: `${ds.dosya_no} · ${u.tur} Üretilemedi`, oncelik: 'Yüksek' });
         }

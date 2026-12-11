@@ -72,6 +72,25 @@ describe('resmî PDF (YG-665, YG-691)', () => {
     expect(await o.kart('Belge Üretim Hatası', (await durum('Fiyat Teklifi', yok)).kimlik)).toBeDefined();
     expect((await o.sup.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1 AND cardinality(ek_surumler) = 0`, [`pdf-hata:${t}`])).rowCount).toBe(1);
   });
+  it('DNT-36: işleme sırasında gönderim isteğiyle yeniden kuyruğa giren belge kaybolmaz', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const t = await teklif(d);
+    await o.sup.query(`UPDATE dosya_tarafi SET eposta = 'alici3@deneme.local' WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik]);
+    await belgeUret(o.db, { tur: 'Fiyat Teklifi', nesne: t, dosya: d.kimlik });
+    const k = await o.db.connect();
+    try { // başka bir işlem (ör. onay kararı) kaydı tutarken işleyici başlar; o işlem belgeyi ekiyle gönderim isteğiyle yeniden kuyruğa alır
+      await k.query('BEGIN');
+      await k.query(`SELECT 1 FROM belge_uretim WHERE tur = 'Fiyat Teklifi' AND nesne = $1 FOR UPDATE`, [t]);
+      const isle = belgeKuyruguIsle(b as never);
+      await new Promise((r) => setTimeout(r, 1500));
+      await belgeUret(k, { tur: 'Fiyat Teklifi', nesne: t, dosya: d.kimlik, gonder: { olay: `pdf-gec:${t}`, eposta: 'alici3@deneme.local', konu: 'K', metin: 'M' } });
+      await k.query('COMMIT');
+      await isle;
+    } catch (e) { await k.query('ROLLBACK').catch(() => {}); throw e; } finally { k.release(); }
+    await belgeKuyruguIsle(b as never);
+    expect((await durum('Fiyat Teklifi', t)).durum).toBe('Üretildi');
+    expect((await o.sup.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1`, [`pdf-gec:${t}`])).rowCount).toBe(1);
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]); // sonraki testlerin kapasitesini doldurmasın
+  });
   it('Yat Sahibi Onay Belgesi YO numaralı üretilir; ONY-23 onayında teklif de eklenir', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const t = await teklif(d);
     await belgeUret(o.db, { tur: 'Fiyat Teklifi', nesne: t, dosya: d.kimlik }); await belgeKuyruguIsle(b as never);
