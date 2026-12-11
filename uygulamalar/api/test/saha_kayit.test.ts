@@ -92,7 +92,10 @@ describe('parça girişi ve teslim talebi (YG-1430, YG-417)', () => {
     expect((await o.ist('POST', k, fC, { karar: 'Kabul' })).statusCode).toBe(404);
     expect((await o.ist('POST', k, await o.gir('ds'), { karar: 'Kabul' })).statusCode).toBe(403);
     expect((await o.ist('POST', k, await o.gir('kk'), { karar: 'Yok' })).statusCode).toBe(400);
-    expect((await o.ist('POST', k, await o.gir('kk'), { karar: 'Karantina' })).statusCode).toBe(200);
+    { // DNT-56: eşzamanlı iki karardan yalnız biri yazılır.
+      const kk = await o.gir('kk'); const r2 = await Promise.all([o.ist('POST', k, kk, { karar: 'Karantina' }), o.ist('POST', k, kk, { karar: 'Kabul' })]);
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+      const yazilan = r2.find((x) => x.statusCode === 200)!.json().karar; await o.sup.query(`UPDATE firma_parca_girisi SET kabul_karari = 'Karantina' WHERE kimlik = $1`, [r.json().kimlik]); expect(['Karantina', 'Kabul']).toContain(yazilan); }
     expect((await o.ist('POST', k, await o.gir('kk'), { karar: 'Kabul' })).statusCode).toBe(409);
     expect((await o.ist('GET', u, fC)).json()[0].kabul_karari).toBe('Karantina');
     expect((await o.kart('Parça Girişi Kontrolü', r.json().kimlik)).durum).toBe('Tamamlandı');

@@ -226,7 +226,8 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, PARCA_ROLLERI))) return y.code(403).send({ hata: 'Parça kabulünü Teknik Uzman, Kalite Kontrolör veya Tedarik Sorumlusu verir.' });
     if (!KABUL.includes(karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
     if (p.kabul_karari) return y.code(409).send({ hata: 'Bu parça için karar verilmiştir.' });
-    await b.db.query(`UPDATE firma_parca_girisi SET kabul_karari = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1`, [id, karar, o.kullanici]);
+    // DNT-56: karar yalnız kararsız kayda yazılır; eşzamanlı ikinci karar ilkinin üzerine yazılmaz.
+    if (!(await b.db.query(`UPDATE firma_parca_girisi SET kabul_karari = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1 AND kabul_karari IS NULL`, [id, karar, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu parça için karar verilmiştir.' });
     await kartlariKapat(b.db, { tur: 'Parça Girişi Kontrolü', nesne: id, durumDisi: ['Tamamlandı'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Parça Girişi Kararı', nesneTuru: 'İş Emri', nesneKimligi: p.is_emri_ref, yeni: { karar }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { karar };
