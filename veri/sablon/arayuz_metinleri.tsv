@@ -3709,3 +3709,5 @@ Hazırlayan	Prepared by
 {} Katılımcı	{} Participants	
 {} · Ortam dosyasına girilecek: {}	{} · To be entered in the environment file: {}	
 Son Onay Makamı (Tutara Göre)	Final Approval Authority (By Amount)	
+Son Tarih	Deadline	
+son-tarih {}{}	son-tarih {}{}	

@@ -1,4 +1,5 @@
 import { NedenBaglantisi } from './Neden';
+import { SonTarih } from './SonTarih';
 import { KontrolListesi } from './KontrolListesi';
 import { ParcaliSatir } from './ParcaliSatir';
 import { VardiyaTablosu } from './VardiyaTablosu';
@@ -73,7 +74,7 @@ function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
     <>
       <div className="ust2"><b>{kartBaslik(k.baslik)}</b>{sayac && kl && <Rozet s={kl.sinif} c={kl.yazi} y={kl.yanip} />}</div>
       {(k.ortak_statu || k.beklemede || k.gecikmis) && <div>{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}</div>}
-      {sayac && k.son_zaman && <div className="not son">Son: {sonYazi(k.son_zaman)}{k.sure_notu ? ` · ${k.sure_notu}` : ''}</div>}
+      {sayac && k.son_zaman && <div><SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} /></div>}{/* CEO 11.12.2026: son tarih uyarı gibi */}
       {k.oncelik !== 'Normal' && <div><Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} /></div>}
       {k.ozet && <ParcaliSatir metin={k.ozet} />}{/* CEO 11.12.2026: kısa parçalar rozet, uzun cümle altta */}
     </>
@@ -667,7 +668,7 @@ function YurtDisiUygunluk() {
   if (!l.length && !m) return null;
   return <><div className="bolum">Yurt Dışı Uygunluk Kontrolü</div>{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => { const v = f[x.kimlik] ?? { liman: false, calisma: false, gumruk: false, aciklama: '' }; const s = (p: Partial<typeof v>) => setF({ ...f, [x.kimlik]: { ...v, ...p } }); const gonder = (sonuc: string) => void istek(`/dosya/${x.kimlik}/yurt-disi-uygunluk`, { ...v, sonuc }).then(() => { setM(`${x.dosya_no}: ${sonuc} kaydedildi; Dosya Sorumlusu bilgilendirildi.`); return yk(); }).catch((e) => setM(e.message));
-      return <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.dosya_no} · {x.yat_adi}</b>{x.son_zaman && <Rozet s="sari" c={`Son: ${new Date(x.son_zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}`} />}</div><div className="not">{x.konum}</div>
+      return <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.dosya_no} · {x.yat_adi}</b>{x.son_zaman && <SonTarih zaman={x.son_zaman} kucuk />}</div><div className="not">{x.konum}</div>
         <label><input type="checkbox" checked={v.liman} onChange={(e) => s({ liman: e.target.checked })} /> Liman ve Marina İzni</label>
         <label><input type="checkbox" checked={v.calisma} onChange={(e) => s({ calisma: e.target.checked })} /> Çalışma ve Giriş İzni</label>
         <label><input type="checkbox" checked={v.gumruk} onChange={(e) => s({ gumruk: e.target.checked })} /> Gümrük ve Geçici Kabul</label>
@@ -706,7 +707,7 @@ function KanitTaleplerim() {
   useEffect(() => { void yk(); }, []);
   if (!l.length && !m) return null;
   return <><div className="bolum">Kanıt Talepleri</div>{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.denetim_no}</b><Rozet s="sari" c={`Son: ${x.son_tarih.split('-').reverse().join('.')}`} /></div><div className="not">{x.konu}</div>
+    {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.denetim_no}</b><SonTarih zaman={x.son_tarih} kucuk /></div><div className="not">{x.konu}</div>
       <label htmlFor={`kt-${x.kimlik}`}>Yanıtınız</label><textarea required id={`kt-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
       <button className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/ic-denetim-kanit-talebi/${x.kimlik}/yanit`, { yanit: g[x.kimlik] }).then(() => { setM('Yanıt İç Denetçiye iletildi.'); return yk(); }).catch((e) => setM(e.message))}>Yanıtla</button></div>)}</>;
 }
@@ -921,7 +922,7 @@ function SicilKalitesi() {
   useEffect(yk, []);
   if (!v || (!v.yildonumu.length && !v.guncellenmeyen.length)) return null;
   return <details><summary>Sicil Kalitesi · {v.yildonumu.length} yıldönümü · {v.guncellenmeyen.length} güncellenmeyen kayıt</summary>{m && <div className="not" role="status">{m}</div>}
-    {v.yildonumu.map((x) => <div key={x.firma} className="ozet kart-sol"><div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan} · Kayıt Yıldönümü</b>{x.son_zaman && <span className="not">Son: {tarih(x.son_zaman)}</span>}</div>
+    {v.yildonumu.map((x) => <div key={x.firma} className="ozet kart-sol"><div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan} · Kayıt Yıldönümü</b>{x.son_zaman && <SonTarih zaman={x.son_zaman} kucuk />}</div>
       <div className="not">Belge: {x.gecerli_belge} geçerli, {x.dolan_belge} süresi dolmuş · Personel: {x.personel} · Tesis: {x.tesis} · Ekipman: {x.ekipman} ({x.kullanilamaz_ekipman} kullanılamaz)</div>
       {v.hazirlar && <><label htmlFor={`yd-${x.firma}`}>Gözden Geçirme Değerlendirmesi</label><textarea required id={`yd-${x.firma}`} rows={2} value={g[x.firma] ?? ''} onChange={(e) => setG({ ...g, [x.firma]: e.target.value })} />
         <div className="dugmeler"><button className="btn2 kucuk" disabled={!g[x.firma]?.trim()} onClick={() => void istek(`/sicil/yildonumu/${x.firma}/onaya-gonder`, { degerlendirme: g[x.firma] }).then(() => { setM('Paket Firma Yönetimi Yöneticisine gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</button></div></>}</div>)}

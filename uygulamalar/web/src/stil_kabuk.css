@@ -300,3 +300,16 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 @media (max-width: 640px) { .kontrol-liste li { grid-template-columns: 22px minmax(0, 1fr); } .kontrol-liste .kl-aciklama { grid-column: 2; } }
 /* CEO 11.12.2026: "Kalın başlık · açıklama" liste satırlarında açıklamalar aynı hizadan başlar (geniş ekranda başlık sabit genişlikte). */
 @media (min-width: 641px) { .soru > span:first-child > b:first-child { display: inline-block; min-width: 13rem; vertical-align: top; } }
+/* CEO 11.12.2026: son tarih uyarı şeridi; geçmiş / 24 saatten az kırmızı, 5 günden az sarı-turuncu, sonrası lacivert ton. */
+.son-tarih { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 11px; border-radius: 8px; border: 1px solid; font-size: 13.5px; line-height: 1.35; }
+.son-tarih svg { flex: none; fill: currentColor; }
+.st-et { font-weight: 600; font-size: 12.5px; letter-spacing: .02em; text-transform: uppercase; }
+.st-deger { font-weight: 800; font-variant-numeric: tabular-nums; }
+.st-not { font-size: 12.5px; opacity: .9; }
+.st-not::before { content: '· '; }
+.st-acil { background: #FCE7E4; border-color: #E9A9A1; color: #9B1C12; }
+.st-yakin { background: #FFF1DA; border-color: #EBC27D; color: #7A4B00; }
+.st-normal { background: #EEF3F9; border-color: #C9D6E6; color: var(--lac); }
+.st-kucuk { padding: 2px 9px; font-size: 12.5px; gap: 5px; }
+.st-kucuk .st-et { font-size: 11.5px; }
+.ust2 .son-tarih { flex: none; }
