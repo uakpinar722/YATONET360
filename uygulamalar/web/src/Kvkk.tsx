@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { useSayfa } from './Sayfalama';
 import { Bos } from './Bos';
 import { BilgiSinifiPolitikasi } from './Nitelik';
 import { useEffect, useState } from 'react';
@@ -193,10 +194,11 @@ function SaklamaKapsami() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/kvkk/saklama-kapsami').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const bekleyen = v.kayitlar.filter((x) => x.dayanak === 'Karar Bekliyor');
-  return <details><summary>Saklama Kapsamı ({v.kayitlar.length} kayıt türü{bekleyen.length ? ` · ${bekleyen.length} karar bekliyor` : ''})</summary>
-    <div className="not">{Object.entries(v.ozet).map(([k, n]) => `${k}: ${n}`).join(' · ')}</div>
-    {bekleyen.length > 0 && <div className="not"><b>Saklama Grubu Karar Bekliyor:</b> {bekleyen.map((x) => x.tablo).join(', ')}</div>}
-    {v.kayitlar.filter((x) => x.grup).map((x) => <div key={x.tablo} className="soru"><span>{x.tablo} · <b>{x.grup}</b> · {x.dayanak}</span></div>)}
+  // CEO 11.12.2026: özet rozetleri, arama ve sayfalı tablo.
+  return <details><summary><span className="oz-bas">Saklama Kapsamı</span><span className="oz-ek">{v.kayitlar.length} Kayıt Türü</span>{bekleyen.length > 0 && <span className="oz-ek">{bekleyen.length} Karar Bekliyor</span>}</summary>
+    <div className="ozet-rozetler">{Object.entries(v.ozet).map(([k, n]) => <span key={k} className="or-oge"><span>{k}</span><b>{n.toLocaleString('tr-TR')}</b></span>)}</div>
+    {bekleyen.length > 0 && <div className="uyari"><b>Saklama Grubu Karar Bekliyor:</b> {bekleyen.map((x) => x.tablo).join(', ')}</div>}
+    <KapsamTablosu l={v.kayitlar.filter((x) => x.grup)} />
   </details>;
 }
 
@@ -206,7 +208,12 @@ function SaklamaPlani() {
   useEffect(() => { void istek<typeof l>('/kvkk/saklama-plani').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
   const sure = (a: number | null) => (a === null ? 'Süre kayıtta' : a % 12 === 0 ? `${a / 12} yıl` : `${a} ay`);
-  return <details><summary>Saklama Planı ({l.length} veri grubu)</summary>{l.map((x) => <div key={x.kod} className="soru"><span><b>{x.kod}</b> · {x.grup} · {sure(x.sure_ay)} · Başlangıç: {x.baslangic_olayi} · {x.bilgi_sinifi ?? 'Sınıf yok'} · {x.imha_yontemi}{x.sorumlu_unvan ? ` · ${x.sorumlu_unvan}` : ''}{x.is_amaci ? <div className="not">Amaç: {x.is_amaci}</div> : null}</span></div>)}</details>;
+  // CEO 11.12.2026: saklama planı sütunlu tablo; amaç veri grubunun altında, bilgi sınıfı renkli rozet.
+  const SINIF: Record<string, string> = { Kritik: 'kirmizi', Gizli: 'turuncu', Kurumsal: 'lac', Genel: 'gri' };
+  return <details><summary><span className="oz-bas">Saklama Planı</span><span className="oz-ek">{l.length} Veri Grubu</span></summary>
+    <div className="tablo"><table className="saklama-tablo"><thead><tr><th className="sut-dar">Kod</th><th>Veri Grubu</th><th className="sut-dar">Süre</th><th>Başlangıç</th><th className="sut-dar">Bilgi Sınıfı</th><th className="sut-dar">İmha</th><th>Sorumlu</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.kod}><td className="sut-dar"><b className="kod">{x.kod}</b></td><td><div>{x.grup}</div>{x.is_amaci && <div className="alt-not">Amaç: {x.is_amaci}</div>}</td><td className="sut-dar"><b>{sure(x.sure_ay)}</b></td><td>{x.baslangic_olayi}</td>
+        <td className="sut-dar">{x.bilgi_sinifi ? <span className={`rozet ${SINIF[x.bilgi_sinifi] ?? 'gri'}`}>{x.bilgi_sinifi}</span> : '—'}</td><td className="sut-dar">{x.imha_yontemi}</td><td>{x.sorumlu_unvan ?? '—'}</td></tr>)}</tbody></table></div></details>;
 }
 
 export function KvkkEkrani() {
@@ -272,4 +279,14 @@ export function KvkkEkrani() {
         {y.uzman && l.durum === 'Hazırlanıyor' && <button className="btn2 kucuk" onClick={() => is(`/imha-listesi/${l.kimlik}/birime-gonder`, {}, 'Birim kontrolüne gönderildi.')}>Birim Kontrolüne Gönder</button>}
       </div></div>)}</>}
   </>);
+}
+
+/** CEO 11.12.2026: saklama kapsamı tablosu; kayıt türü veya grupta arama, sayfalı. */
+function KapsamTablosu({ l }: { l: { tablo: string; grup: string | null; dayanak: string }[] }) {
+  const [q, setQ] = useState(''); const n = (x: string) => x.toLocaleLowerCase('tr-TR');
+  const s = q ? l.filter((x) => n(`${x.tablo} ${x.grup ?? ''} ${x.dayanak}`).includes(n(q))) : l;
+  const { parca, gezgin } = useSayfa(s);
+  return <><input className="tablo-ara" aria-label="Kayıt türü veya saklama grubu ara" placeholder="Kayıt türü, saklama grubu veya dayanak ara" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="tablo"><table><thead><tr><th>Kayıt Türü</th><th className="sut-dar">Saklama Grubu</th><th className="sut-dar">Dayanak</th></tr></thead>
+      <tbody>{parca.map((x) => <tr key={x.tablo}><td><code className="tablo-adi">{x.tablo}</code></td><td className="sut-dar"><b className="kod">{x.grup}</b></td><td className="sut-dar"><span className="rozet gri">{x.dayanak}</span></td></tr>)}</tbody></table>{gezgin}</div></>;
 }

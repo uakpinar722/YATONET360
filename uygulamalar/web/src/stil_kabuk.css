@@ -586,3 +586,27 @@ main .bolum + .tablo { margin-top: 0; }
 .dil-blok { padding: 4px 14px 14px; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; background: #fff; }
 .dil-blok.ceviri { border-left-color: #C9861A; background: #FFFBF3; }
 .db-baslik { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 800; color: var(--lac); }
+/* CEO 11.12.2026: "a · b · c" bilgi satırları sola yaslı (iki yana yaslama kelimeler arasında geniş boşluk açıyordu). */
+.soru > span, .soru > span:first-child { text-align: left; text-align-last: auto; }
+/* KVKK tabloları. */
+.saklama-tablo td { vertical-align: top; }
+.kod { color: var(--lac); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alt-not { margin-top: 3px; font-size: 12.5px; color: #6B6355; }
+.ozet-rozetler { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.or-oge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; background: #F8F4ED; border: 1px solid #E6DFD3; border-radius: 99px; font-size: 13px; color: #4A4A4A; }
+.or-oge b { color: var(--lac); }
+.tablo-ara { max-width: 420px; margin-bottom: 8px; }
+code.tablo-adi { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: #3B2F22; background: #F6F1E8; padding: 2px 6px; border-radius: 4px; }
+/* CEO 11.12.2026: periyodik iş kartları. */
+.pi-gerekce { margin: 10px 0; padding: 10px 14px; background: #FFFBF3; border: 1px solid #F0DDB8; border-radius: 10px; }
+.pi-gerekce label { margin-top: 0; }
+.pi-liste { display: grid; gap: 10px; margin-top: 10px; }
+.pi-kart { padding: 12px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; }
+.pi-kart:nth-child(even) { background: #FDFBF7; }
+.pi-kart.pasif { opacity: .7; border-left-color: #9AA3AD; }
+.pi-ust { display: flex; align-items: center; gap: 10px; }
+.pi-ad { color: var(--lac); font-size: 15px; }
+.pi-bilgi { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; font-size: 13.5px; color: #3F4650; }
+.pi-bilgi i { font-style: normal; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); margin-right: 6px; }
+.pi-bilgi b { color: var(--lac); }
+.pi-kart .dugmeler { margin-top: 8px; }

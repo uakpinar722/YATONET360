@@ -26,7 +26,7 @@ export function Toplantilar() {
     <>
       <h1>Toplantılar</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
-      {!plan && <button className="btn" onClick={() => setPlan(true)}>Toplantı Planla</button>}
+      {!plan && <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" onClick={() => setPlan(true)}><span aria-hidden="true">+ </span>Toplantı Planla</button></div>}
       {plan && sec && <PlanFormu sec={sec} bitti={(id) => { setPlan(false); void yukle(); if (id) setAcik(id); }} />}
       <div className="bolum">Toplantılarım</div>
       {liste.length === 0 && <Bos m="Toplantı bulunmamaktadır." adim="Yeni toplantıyı Toplantı Planla ile oluşturunuz." />}
@@ -175,19 +175,25 @@ function PeriyodikIsler() {
   if (!v) return null;
   const tr = (x: string) => x.split('-').reverse().join('.');
   return <><div className="bolum">Periyodik İşler</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{v.isler.length === 0 ? <div className="not">Tanımlı periyodik iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.</div></div> : v.isler.map((x) => <div key={x.kimlik}>{x.ad} · {x.sahip_rol} · {x.periyot_turu === 'Aylık' && x.periyot_ay > 1 ? `${x.periyot_ay} ayda bir` : x.periyot_turu}{x.sonraki_tarih ? ` · Sonraki: ${tr(x.sonraki_tarih)}` : ''}{x.son_karar ? ` · Son karar: ${x.son_karar}` : ''}{x.aktif ? '' : ' · Pasif'}
+    {v.tanimlar && v.isler.length > 0 && <div className="pi-gerekce"><label htmlFor="pi-g">Durum Değişikliği Gerekçesi</label><input id="pi-g" value={gr} onChange={(e) => setGr(e.target.value)} placeholder="Pasife almak veya etkinleştirmek için önce gerekçe yazınız" /></div>}
+    <div className="pi-liste">{v.isler.length === 0 ? <div className="not">Tanımlı periyodik iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.</div></div> : v.isler.map((x) => <div key={x.kimlik} className={x.aktif ? 'pi-kart' : 'pi-kart pasif'}>{/* CEO 11.12.2026 */}
+      <div className="pi-ust"><b className="pi-ad">{x.ad}</b>{!x.aktif && <span className="rozet gri">Pasif</span>}</div>
+      <div className="pi-bilgi"><span><i>Sahibi</i>{x.sahip_rol}</span><span><i>Periyot</i>{x.periyot_turu === 'Aylık' && x.periyot_ay > 1 ? `${x.periyot_ay} Ayda Bir` : x.periyot_turu}</span>{x.sonraki_tarih && <span><i>Sonraki</i><b>{tr(x.sonraki_tarih)}</b></span>}{x.son_karar && <span><i>Son Karar</i>{x.son_karar}</span>}</div>
+      <div className="dugmeler">
       {x.aktif && (x.sahibim || v.tanimlar) && x.periyot_turu === 'Olaya Bağlı' && <><label htmlFor={`pi-o-${x.kimlik}`}>Olay</label><input required id={`pi-o-${x.kimlik}`} value={ol[x.kimlik] ?? ''} onChange={(e) => setOl({ ...ol, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!ol[x.kimlik]?.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/olay`, { olay: ol[x.kimlik] }).then(() => { setOl({}); setM('Görev açıldı.'); }).catch((e) => setM(e.message))}>Olayı Kaydet</button></>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <button className="btn2 kucuk" onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Gözden Geçirme Sonucu</button>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <GozdenGecirmePaketi id={x.kimlik} />}{/* YG-534, YG-804 */}
       {acik === x.kimlik && <GozdenGecirmeSonucu id={x.kimlik} kontroller={v.kontroller} bitti={() => { setAcik(''); setM('Gözden geçirme sonucu kaydedildi.'); void yk(); }} />}
-      {v.tanimlar && <button className="btn2 kucuk" disabled={!gr.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/durum`, { aktif: !x.aktif, gerekce: gr }).then(() => { setGr(''); return yk(); }).catch((e) => setM(e.message))}>{x.aktif ? 'Pasife Al' : 'Etkinleştir'}</button>}</div>)}</div>
-    {v.tanimlar && <><label htmlFor="pi-g">Durum Değişikliği Gerekçesi</label><input required id="pi-g" value={gr} onChange={(e) => setGr(e.target.value)} />
+      {v.tanimlar && <button className="btn2 kucuk" disabled={!gr.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/durum`, { aktif: !x.aktif, gerekce: gr }).then(() => { setGr(''); return yk(); }).catch((e) => setM(e.message))}>{x.aktif ? 'Pasife Al' : 'Etkinleştir'}</button>}</div></div>)}</div>
+    {v.tanimlar && <div className="form-kutu"><div className="fk-baslik">Yeni Periyodik İş</div>
       <label htmlFor="pi-a">İş Adı</label><input required id="pi-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
-      <label htmlFor="pi-r">Sahibi Rol</label><select required id="pi-r" value={f.sahipRol} onChange={(e) => setF({ ...f, sahipRol: e.target.value })}><option value="">Seçiniz</option>{v.roller.map((x) => <option key={x}>{x}</option>)}</select>
-      <label htmlFor="pi-pt">Periyot</label><select id="pi-pt" value={f.periyotTuru} onChange={(e) => setF({ ...f, periyotTuru: e.target.value })}>{v.periyotTurleri.map((x) => <option key={x}>{x}</option>)}</select>
-      {f.periyotTuru === 'Aylık' && <><label htmlFor="pi-p">Kaç Ayda Bir</label><input id="pi-p" inputMode="numeric" value={f.periyotAy} onChange={(e) => setF({ ...f, periyotAy: e.target.value })} /></>}
-      {f.periyotTuru !== 'Olaya Bağlı' && <><label htmlFor="pi-t">İlk Tarih</label><input required id="pi-t" type="date" value={f.sonrakiTarih} onChange={(e) => setF({ ...f, sonrakiTarih: e.target.value })} /></>}
-      <button className="btn2" disabled={!f.ad.trim() || !f.sahipRol || (f.periyotTuru === 'Aylık' && !(Number(f.periyotAy) > 0)) || (f.periyotTuru !== 'Olaya Bağlı' && !f.sonrakiTarih)} onClick={() => void istek('/periyodik-is', { ...f, periyotAy: Number(f.periyotAy), sonrakiTarih: f.sonrakiTarih || undefined }).then(() => { setF({ ad: '', sahipRol: '', periyotTuru: 'Aylık', periyotAy: '1', sonrakiTarih: '' }); setM('Periyodik iş tanımlandı.'); return yk(); }).catch((e) => setM(e.message))}>Periyodik İş Tanımla</button></>}</>;
+      <div className="form-iki">
+      <div><label htmlFor="pi-r">Sahibi Rol</label><select required id="pi-r" value={f.sahipRol} onChange={(e) => setF({ ...f, sahipRol: e.target.value })}><option value="">Seçiniz</option>{v.roller.map((x) => <option key={x}>{x}</option>)}</select></div>
+      <div><label htmlFor="pi-pt">Periyot</label><select id="pi-pt" value={f.periyotTuru} onChange={(e) => setF({ ...f, periyotTuru: e.target.value })}>{v.periyotTurleri.map((x) => <option key={x}>{x}</option>)}</select></div>
+      {f.periyotTuru === 'Aylık' && <div><label htmlFor="pi-p">Kaç Ayda Bir</label><input id="pi-p" inputMode="numeric" value={f.periyotAy} onChange={(e) => setF({ ...f, periyotAy: e.target.value })} /></div>}
+      {f.periyotTuru !== 'Olaya Bağlı' && <div><label htmlFor="pi-t">İlk Tarih</label><input required id="pi-t" type="date" value={f.sonrakiTarih} onChange={(e) => setF({ ...f, sonrakiTarih: e.target.value })} /></div>}
+      </div>
+      <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!f.ad.trim() || !f.sahipRol || (f.periyotTuru === 'Aylık' && !(Number(f.periyotAy) > 0)) || (f.periyotTuru !== 'Olaya Bağlı' && !f.sonrakiTarih)} onClick={() => void istek('/periyodik-is', { ...f, periyotAy: Number(f.periyotAy), sonrakiTarih: f.sonrakiTarih || undefined }).then(() => { setF({ ad: '', sahipRol: '', periyotTuru: 'Aylık', periyotAy: '1', sonrakiTarih: '' }); setM('Periyodik iş tanımlandı.'); return yk(); }).catch((e) => setM(e.message))}>Periyodik İş Tanımla</button></div></div>}</>;
 }
 
 /** YG-534, YG-804: türüne göre derlenen gözden geçirme paketi ve önceki karar. */
