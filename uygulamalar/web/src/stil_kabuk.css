@@ -494,3 +494,18 @@ table:not(.kapsama) tbody tr.gecikti td { background: #FBEDEB; }
 .mk-dugmeler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .mk-dugmeler .btn2.kucuk { margin: 0; min-width: 0; }
 .mh-giris { text-align: left; }
+/* CEO 11.12.2026: nöbetçi durumu kutusu. */
+.nobetci-kutu .nk-ust { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--lac); font-size: 15px; }
+.nk-liste { border: 1px solid #ECE6DC; border-radius: 8px; overflow: hidden; background: #fff; }
+.nk-satir { display: grid; grid-template-columns: minmax(12rem, 16rem) 1fr; gap: 12px; padding: 8px 12px; align-items: center; }
+.nk-satir:nth-child(even) { background: #F8F4ED; }
+.nk-et { color: var(--brz-metin); font-weight: 700; font-size: 13.5px; }
+.nk-ad { color: var(--lac); font-weight: 700; }
+.nk-yok { color: #8A8F96; font-weight: 600; font-style: italic; }
+.rozet.lac { background: #E8EEF7; color: #1F3A66; }
+/* Formda iki sütun; dar ekranda tek sütun. Düğmeler sağa yaslı. */
+.form-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+@media (max-width: 560px) { .form-iki { grid-template-columns: 1fr; } }
+.dugmeler.sag { justify-content: flex-end; }
+/* Tam genişlik düğme, üstündeki düğmeye değmez. */
+.btn2.devret, .btn2.kucuk + .btn2:not(.kucuk), .dugmeler + .btn2:not(.kucuk) { margin-top: 14px; }

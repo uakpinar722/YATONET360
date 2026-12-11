@@ -696,11 +696,14 @@ function NobetCagrilari() {
     <div className="bolum">Nöbet Çağrıları</div><Mesaj />
     <div className="ozet">
       {l.map((c) => <div className="soru" key={c.kimlik}><span className={c.gecikti ? 'uyari' : ''}>{c.gecikti ? '⚠ ' : ''}{c.arayan} · {c.telefon ?? ''} · {c.ozet} · {c.hat} · {c.sorumlu_rol} · Son: {tarih(c.son_zaman)}</span><div className="tam"><label htmlFor={`nc-${c.kimlik}`}>Görüşme Notu</label><input required id={`nc-${c.kimlik}`} value={n[c.kimlik] ?? ''} onChange={(e) => setN({ ...n, [c.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!n[c.kimlik]?.trim()} onClick={() => void yap(() => istek(`/nobet/cagri/${c.kimlik}/donus`, { not: n[c.kimlik] }))}>Dönüldü</button></div></div>)}
-      <label htmlFor="nc-h">Hat</label><select id="nc-h" value={f.hat} onChange={(e) => setF({ ...f, hat: e.target.value })}><option>Operasyon</option><option>Teknik</option></select>
+      <div className="form-kutu"><div className="fk-baslik">Yeni Çağrı</div>{/* CEO 11.12.2026 */}
+      <div className="form-iki">
+        <div><label htmlFor="nc-h">Hat</label><select id="nc-h" value={f.hat} onChange={(e) => setF({ ...f, hat: e.target.value })}><option>Operasyon</option><option>Teknik</option></select></div>
+        <div><label htmlFor="nc-t">Arayan Telefonu</label><input id="nc-t" inputMode="tel" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} /></div>
+      </div>
       <label htmlFor="nc-a">Arayan</label><input required id="nc-a" value={f.arayan} onChange={(e) => setF({ ...f, arayan: e.target.value })} />
-      <label htmlFor="nc-t">Arayan Telefonu</label><input id="nc-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
-      <label htmlFor="nc-o">Çağrı Özeti</label><input required id="nc-o" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
-      <button className="btn2" disabled={!f.arayan.trim() || !f.ozet.trim()} onClick={() => void yap(() => istek('/nobet/cagri', f).then(() => { setF({ hat: 'Operasyon', arayan: '', telefon: '', ozet: '' }); return { uyari: 'Çağrı kaydedildi; 15 dakika başladı.' }; }))}>Çağrıyı Kaydet</button>
+      <label htmlFor="nc-o">Çağrı Özeti</label><textarea required id="nc-o" rows={3} value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
+      <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!f.arayan.trim() || !f.ozet.trim()} onClick={() => void yap(() => istek('/nobet/cagri', f).then(() => { setF({ hat: 'Operasyon', arayan: '', telefon: '', ozet: '' }); return { uyari: 'Çağrı kaydedildi; 15 dakika başladı.' }; }))}>Çağrıyı Kaydet</button></div></div>
     </div>
     {k.length > 0 && <><div className="bolum">Acil Konumlar</div><div className="ozet">{k.map((x) => <div className="soru" key={x.talep_ref}><span>{x.talep_no} · {x.kaynak ?? 'Bekleniyor'}{x.enlem ? <> · <a href={`https://www.openstreetmap.org/?mlat=${x.enlem}&mlon=${x.boylam}#map=14/${x.enlem}/${x.boylam}`} target="_blank" rel="noreferrer">{x.enlem}, {x.boylam}</a></> : x.metin ? ` · ${x.metin}` : ''}{x.zaman ? ` · ${tarih(x.zaman)}` : ''}</span><button className="btn2 kucuk" onClick={() => void yap(() => istek(`/acil-konum/${x.talep_ref}/durdur`, {}))}>Durdur</button>
       {x.enlem && <iframe className="harita" title={`${x.talep_no} Konum Haritası`} loading="lazy" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(x.boylam) - 0.02},${Number(x.enlem) - 0.012},${Number(x.boylam) + 0.02},${Number(x.enlem) + 0.012}&layer=mapnik&marker=${x.enlem},${x.boylam}`} />}</div>)}</div></>}
@@ -738,8 +741,8 @@ function NobetDevri() {
         <select aria-label="Öncelik" value={x.oncelik} onChange={(e) => setIh(ih.map((z, m) => m === n ? { ...z, oncelik: e.target.value } : z))}><option value="">Öncelik</option>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((p) => <option key={p}>{p}</option>)}</select>
         <select aria-label="Kanal" value={x.kanal} onChange={(e) => setIh(ih.map((z, m) => m === n ? { ...z, kanal: e.target.value } : z))}><option value="">Kanal</option><option>E-posta</option><option>Telefon</option></select>
         <button className="btn2 kucuk" onClick={() => setIh(ih.filter((_, m) => m !== n))}>Çıkar</button></div>)}
-      <button className="btn2 kucuk" onClick={() => setIh([...ih, { ozet: '', oncelik: '', kanal: '' }])}>İhbar Ekle</button>
-      <button className="btn2" disabled={!f.devralan || s.length < v.liste.length} onClick={() => void yap(() => istek('/nobet/devir', { devralan: f.devralan, liste: s, acikOlaylar: f.acikOlaylar || undefined, ihbarlar: ih, cihazlar: cz }).then(() => { setF({ devralan: '', acikOlaylar: '' }); setS([]); setIh([]); setCz([]); return { uyari: 'Devir kaydedildi; devralanın onayı bekleniyor.' }; }))}>Nöbeti Devret</button>
+      <div className="dugmeler"><button className="btn2 kucuk" onClick={() => setIh([...ih, { ozet: '', oncelik: '', kanal: '' }])}>İhbar Ekle</button></div>
+      <button className="btn2 devret" disabled={!f.devralan || s.length < v.liste.length} onClick={() => void yap(() => istek('/nobet/devir', { devralan: f.devralan, liste: s, acikOlaylar: f.acikOlaylar || undefined, ihbarlar: ih, cihazlar: cz }).then(() => { setF({ devralan: '', acikOlaylar: '' }); setS([]); setIh([]); setCz([]); return { uyari: 'Devir kaydedildi; devralanın onayı bekleniyor.' }; }))}>Nöbeti Devret</button>
     </div></>;
 }
 
@@ -790,7 +793,9 @@ export function NobetAcil({ dosyaAc, izinli, cizelge }: { dosyaAc: (id: string) 
       {izinli && <AlternatifFormBlogu />}
       <NobetTeknikTaraf />
       <NobetTakvimi />
-      {n && <div className="ozet"><div>{n.mesaiIcinde ? 'Mesai İçi' : 'Mesai Dışı'}</div><AD et="Nöbetçi Dosya Sorumlusu">{n.dosyaSorumlusu ?? '—'}</AD><AD et="Nöbetçi Teknik Uzman">{n.teknikUzman ?? '—'}</AD><AD et="Yönetici Nöbetçisi">{n.yonetici ?? '—'}</AD></div>}
+      {n && <div className="ozet nobetci-kutu">{/* CEO 11.12.2026: mesai rozeti, sırayla renkli nöbetçi satırları; atanmamış gri */}
+        <div className="nk-ust"><span className={`rozet ${n.mesaiIcinde ? 'yesil' : 'lac'}`}>{n.mesaiIcinde ? 'Mesai İçi' : 'Mesai Dışı'}</span><b>Nöbetçiler</b></div>
+        <div className="nk-liste">{([['Nöbetçi Dosya Sorumlusu', n.dosyaSorumlusu], ['Nöbetçi Teknik Uzman', n.teknikUzman], ['Yönetici Nöbetçisi', n.yonetici]] as const).map(([et, ad]) => <div key={et} className="nk-satir"><span className="nk-et">{et}</span><span className={ad ? 'nk-ad' : 'nk-ad nk-yok'}>{ad ?? 'Atanmamış'}</span></div>)}</div></div>}
       <NobetCagrilari />
       <NobetDevri />
       {izinli && <><div className="bolum">Acil Çağrı Aç</div>
