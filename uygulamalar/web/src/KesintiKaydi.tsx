@@ -11,7 +11,7 @@ export function KesintiKayitlari({ dosya }: { dosya: string }) {
   useEffect(yk, [dosya]);
   if (!v) return null;
   const kaydet = () => void istek(`/dosya/${dosya}/kesinti-kaydi`, { ...f, gercekZaman: new Date(f.gercekZaman).toISOString() }).then(() => { setM('Kayıt dosyaya işlendi.'); setF({ tur: '', gercekZaman: '', aciklama: '' }); yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Kesinti Dönemi Kayıtları · {v.kayitlar.length}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Kesinti Dönemi Kayıtları</span><span className="oz-ek">{v.kayitlar.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {v.kayitlar.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sistem kesintisi sırasında telefon veya e-postayla yaptığınız işi gerçekleştiği zamanla işleyiniz.</div></div>
       : v.kayitlar.map((x) => <div key={x.kimlik} className="not">{zaman(x.gercek_zaman)} · {x.tur} · {x.aciklama} · {x.giren} (giriş {zaman(x.giris_zamani)}){x.olay ? ` · Kesinti: ${x.olay}` : ''}</div>)}
     <label htmlFor="kes-t">Tür</label><select id="kes-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option value="">Seçiniz</option>{v.turler.map((x) => <option key={x}>{x}</option>)}</select>

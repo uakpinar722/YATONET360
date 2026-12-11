@@ -9,7 +9,7 @@ export function YonetimRaporu() {
   const [d, setD] = useState(''); const [r, setR] = useState<R | null>(null);
   useEffect(() => { void istek<R>(`/yonetim-raporu${d ? `?donem=${d}` : ''}`).then(setR).catch(() => setR(null)); }, [d]);
   if (!r) return null;
-  return <details><summary>RP-TIC-002 Aylık Yönetim Raporu · {r.donem}</summary>
+  return <details><summary><span className="oz-bas">RP-TIC-002 Aylık Yönetim Raporu</span><span className="oz-ek">{r.donem}</span></summary>
     <label htmlFor="yr-d">Dönem</label><input id="yr-d" type="month" value={d || r.donem} onChange={(e) => setD(e.target.value)} />
     <div className="dugmeler"><a className="btn2 kucuk" href={`/api/yonetim-raporu/belge?donem=${r.donem}`}>RP-TIC-002 PDF</a><a className="btn2 kucuk" href={`/api/yonetim-raporu/belge?donem=${r.donem}&bicim=docx`}>RP-TIC-002 Word</a><a className="btn2 kucuk" href={`/api/ceo-raporu/belge?donem=${r.donem}`}>Aylık CEO Raporu PDF</a><a className="btn2 kucuk" href={`/api/ceo-raporu/belge?donem=${r.donem}&bicim=docx`}>Aylık CEO Raporu Word</a></div>
     <div className="bolum">Faturalanmamış İş · {t(r.toplam.wip)} EUR</div>{r.wip.map((x) => <div className="soru" key={x.dosya_no}><span>{x.dosya_no} · Onaylı {t(x.satis)} · Faturalanan {t(x.faturalanan)} · Kalan {t(x.wip)} EUR</span></div>)}

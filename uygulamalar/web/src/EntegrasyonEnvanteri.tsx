@@ -15,7 +15,7 @@ export function EntegrasyonEnvanteri() {
   if (!v) return null;
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); setG({}); return yk(); }).catch((e) => setM(e.message));
   const al = (k: string, et: string) => <span key={k}><label htmlFor={`ee-${k}`}>{et}</label><input id={`ee-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
-  return <details><summary>Entegrasyon Envanteri · {v.baglantilar.length} bağlantı</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Entegrasyon Envanteri</span><span className="oz-ek">{v.baglantilar.length} bağlantı</span></summary>{m && <div className="not" role="status">{m}</div>}
     {v.baglantilar.map((x) => <div className={x.durum === 'İncelemede' || x.durum === 'Askıda' ? 'soru hata' : 'soru'} key={x.kimlik}><span><b>{x.ad}</b> · {x.gonderen_sistem} → {x.alan_sistem}{x.yon ? ` (${x.yon})` : ''} · {x.durum} · {x.bilgi_sinifi}
       <br />Amaç: {x.paylasim_amaci}{x.veri_akisi ? ` · Akış: ${x.veri_akisi}` : ''}
       <br />Süreç sahibi: {x.kayit_sahibi}{x.teknik_sahip ? ` · Teknik sahip: ${x.teknik_sahip}` : ''} · Hizmet hesabı: {x.hizmet_hesabi ?? '—'} · Uç nokta: {x.uc_nokta ?? '—'} · Sürüm: {x.surum ?? '—'} · Sıklık: {x.siklik} · Hizmet seviyesi: {x.hizmet_beklentisi} · Destek: {x.destek_yolu ?? '—'}

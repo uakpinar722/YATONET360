@@ -10,7 +10,7 @@ export function HassasGorsel({ dosya }: { dosya: string }) {
   if (!l.length) return null;
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); setG({}); return yk(); }).catch((e) => setM(e.message));
   const kopyalar = l.filter((x) => !x.hassas_icerik);
-  return <details><summary>Hassas Görseller · {l.filter((x) => x.hassas_icerik).length} işaretli</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Hassas Görseller</span><span className="oz-ek">{l.filter((x) => x.hassas_icerik).length} işaretli</span></summary>{m && <div className="not" role="status">{m}</div>}
     <div className="not">Hassas görselin özgünü dışarı gönderilmez; maskeleme özgün üzerinde değil, ayrı yüklenen kopya üzerinde yapılır.</div>
     {l.map((x) => <div className={x.hassas_icerik ? 'soru hata' : 'soru'} key={x.kimlik}><span>{x.ad} · {x.belge_turu}{x.hassas_icerik ? ' · Hassas' : ''}{x.maskeli_kaynak_ref ? ' · Maskeli kopya' : ''}</span>
       <div className="tam">{!x.hassas_icerik && !x.maskeli_kaynak_ref && <><label htmlFor={`hg-n-${x.kimlik}`}>Hassasiyet Nedeni</label><input id={`hg-n-${x.kimlik}`} value={g[`n${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`n${x.kimlik}`]: e.target.value })} /><button className="btn2 kucuk" onClick={() => is(istek(`/belge/${x.kimlik}/hassas`, { neden: g[`n${x.kimlik}`] }), 'Hassas olarak işaretlendi; erişim gözden geçirmesi açıldı.')}>Hassas İşaretle</button></>}

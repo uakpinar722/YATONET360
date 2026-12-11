@@ -28,7 +28,7 @@ export function EntegrasyonKarantina() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const al = (id: string) => g[id] ?? { karar: '', gerekce: '' };
-  return <details><summary>Entegrasyon Karantinası · {l.length}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Entegrasyon Karantinası</span><span className="oz-ek">{l.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 && <div className="not">Karantinada kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Hatalı entegrasyon kaydı karantinaya alındığında burada uzlaştırılır.</div></div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad}{x.dis_kimlik ? ` · ${x.dis_kimlik}` : ''} · {x.hata ?? '—'}{x.beklenen_sonuc ? ` · Beklenen: ${x.beklenen_sonuc}` : ''}</span>
       <div className="tam"><label htmlFor={`ek-k-${x.kimlik}`}>Karar</label><select id={`ek-k-${x.kimlik}`} value={al(x.kimlik).karar} onChange={(e) => setG({ ...g, [x.kimlik]: { ...al(x.kimlik), karar: e.target.value } })}><option value="">Seçiniz</option>{['Sistem Kaydı Doğru', 'Karşı Kayıt Doğru', 'Elle Düzeltildi', 'Geçersiz'].map((k) => <option key={k}>{k}</option>)}</select>
@@ -43,7 +43,7 @@ export function SaglayiciBaglantilari() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/entegrasyon/saglayicilar').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const d = v.epostaAlanAdi; const isaret = (x: boolean) => (x ? '✓' : '✗');
-  return <details><summary>Sağlayıcı Bağlantıları · Tanımsız {v.saglayicilar.filter((x) => !x.tanimli).length}</summary>
+  return <details><summary><span className="oz-bas">Sağlayıcı Bağlantıları</span><span className="oz-ek">Tanımsız {v.saglayicilar.filter((x) => !x.tanimli).length}</span></summary>
     <KontrolListesi etiket="Sağlayıcı Bağlantıları" olumsuz="uyari" kontroller={v.saglayicilar.map((x) => ({ ad: x.ad, sonuc: x.tanimli, aciklama: x.tanimli ? x.gerekce : `${x.gerekce} · Ortam dosyasına girilecek: ${x.anahtarlar.join(', ')}` }))} />
     <div className="bolum">Gönderim Alan Adı</div>
     {!d ? <div className="not">Alan adı tanımlı değil.<div className="ilk-adim">İlk adım: Kurumsal e-posta sağlayıcı hesabı açılınca EPOSTA_ALAN_ADI ve DKIM seçicisini ortam dosyasına giriniz.</div></div> : <div className={d.tamam ? 'not' : 'uyari'}>

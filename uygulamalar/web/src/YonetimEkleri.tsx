@@ -22,7 +22,7 @@ export function YonetimEkleri() {
   useEffect(() => { void istek<V>(`/yonetim-ekleri?donem=${d}`).then(setV).catch(() => setV(null)); }, [d]);
   if (!v) return null;
   const mm = (x: M) => <div className="soru" key={`${x.marka}${x.model}`}><span>{x.marka} {x.model} · {x.dosya} dosya · {dag(x.hizmetTurleri)} · Branş: {dag(x.branslar)}</span></div>;
-  return <details><summary>Yönetim Raporu Ekleri · {v.donem}</summary><label htmlFor="ye-d">Dönem</label><input id="ye-d" type="month" value={d} onChange={(e) => setD(e.target.value)} />
+  return <details><summary><span className="oz-bas">Yönetim Raporu Ekleri</span><span className="oz-ek">{v.donem}</span></summary><label htmlFor="ye-d">Dönem</label><input id="ye-d" type="month" value={d} onChange={(e) => setD(e.target.value)} />
     <div className="bolum">Müşteri Yoğunlaşması ({v.yogunlasma.donem})</div><div className={v.yogunlasma.uyari.length ? 'soru hata' : 'soru'}><span>Ciro {t(v.yogunlasma.toplamEur)} EUR · İlk müşteri %{v.yogunlasma.ilk1} · İlk üç müşteri %{v.yogunlasma.ilk3}{v.yogunlasma.uyari.length ? ` · ${v.yogunlasma.uyari.join('; ')}` : ''}</span></div>
     {v.yogunlasma.ilkMusteriler.map((x) => <div className="soru" key={x.muhatap}><span>{x.muhatap} · %{x.pay}</span></div>)}
     <div className="bolum">Teklif Dönüşümü</div><div className={v.teklif.uyari ? 'soru hata' : 'soru'}><span>Dönem: {v.teklif.onaylanan}/{v.teklif.gonderilen}{v.teklif.oran !== null ? ` · %${v.teklif.oran}` : ''} · Üç aylık ortalama: {v.teklif.ucAylik !== null ? `%${v.teklif.ucAylik}` : '—'} · Hedef en az %{v.teklif.hedef}</span></div>

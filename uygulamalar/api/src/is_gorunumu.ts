@@ -228,14 +228,16 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const oneri = dolu.length && bos.length ? `${dolu.map((e) => e.ad_soyad).join(', ')} kapasitesinin %80'ine ulaştı; yeni dosyalar ${bos.slice(0, 2).map((e) => e.ad_soyad).join(', ')} üzerinden dengelenebilir (öneri Operasyon Müdürüne).` : null;
     // YG-1584: atama kuyruğu (yalnız Müdürlük); öncelik sınıfı, sonra hizmet süresinin dolmasına en az kalan, sonra geliş sırası; önerilen Dosya Sorumlusu en düşük yüklü ve %100 olmayan kişi.
     const kuyruk = l.some((r) => r.rol_adi === 'Operasyon Müdürü') ? (await b.db.query(OP_KUYRUK)).rows : undefined; // YG-1583: Müdür Yardımcısı atamayı yalnız vekâlette Atama sayfasında yapar
-    const onerilen = ekip.filter((e) => e.yuk < ust).sort((a, c) => a.yuk - c.yuk)[0]?.ad_soyad ?? null;
+    // CEO 11.12.2026: atamayı yapan kişi kendini atayamaz (görev ayrılığı); öneri en düşük yüklü başka Dosya Sorumlusudur.
+    const oneriKisi = ekip.filter((e) => e.yuk < ust && e.kimlik !== i.oturum!.kullanici).sort((a, c) => a.yuk - c.yuk)[0];
+    const onerilen = oneriKisi?.ad_soyad ?? null; const onerilenKimlik = oneriKisi?.kimlik ?? null;
     await notEkle(dosyalar, 'Operasyon Yöneticisi');
     // YG-1583: Kapanış Bekleyenler (yalnız Müdürlük); nihai kapanış özeti onayda/iadede veya koşullu kabulde açık iş kalemi bulunan dosyalar, en yakın koşul bitişi önce.
     const kapanis = !mudur ? [] : (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, n.durum ozet_durumu, k.kosul_bitis::text kosul_bitis, (k.kosul_bitis - current_date) kalan_gun, k.acik
       FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN nihai_kapanis_ozeti n ON n.dosya_ref = d.kimlik AND n.durum IN ('Onayda', 'İade')
       LEFT JOIN LATERAL (SELECT a.kosul_bitis, (SELECT count(*)::int FROM acik_is_kalemi p WHERE p.kabul_ref = a.kimlik AND p.kapanis_zamani IS NULL) acik FROM kabul_kaydi a WHERE a.dosya_ref = d.kimlik AND a.kabul_turu = 'Koşullu Kabul' AND EXISTS (SELECT 1 FROM acik_is_kalemi p WHERE p.kabul_ref = a.kimlik AND p.kapanis_zamani IS NULL) ORDER BY a.kosul_bitis LIMIT 1) k ON true
       WHERE d.statu NOT IN ('Kapalı', 'Teknik Kapalı') AND (n.dosya_ref IS NOT NULL OR k.kosul_bitis IS NOT NULL) ORDER BY k.kosul_bitis NULLS LAST, d.dosya_no LIMIT 50`)).rows;
-    return { dosyalar, mudur, kapanis, mudahale, ekip: ekip.map((e) => ({ ad: e.ad_soyad, yuk: e.yuk, ust })), oneri, kuyruk: kuyruk?.map((k) => ({ ...k, onerilen })) };
+    return { dosyalar, mudur, kapanis, mudahale, ekip: ekip.map((e) => ({ ad: e.ad_soyad, yuk: e.yuk, ust })), oneri, kuyruk: kuyruk?.map((k) => ({ ...k, onerilen, onerilenKimlik })) };
   });
   s.get('/is-listeleri', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);

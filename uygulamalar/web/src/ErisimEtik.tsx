@@ -88,7 +88,7 @@ export function DegisiklikBiletleri() {
   if (!l) return null;
   const ALAN: [string, string][] = [['konu', 'Konu (Sorun)'], ['gerekce', 'Gerekçe'], ['mevcut', 'Mevcut Davranış'], ['beklenen', 'Beklenen Sonuç'], ['talepSahibi', 'Talep Sahibi'], ['etkilenen', 'Etkilenen Kullanıcılar'], ['kabulOlcutu', 'Kabul Ölçütü']];
   const kapat = async (x: B) => { const k = kn[x.kimlik]; if (!k?.oncesi || !k.sonrasi) return; try { const oncesi = await belgeYukle(k.oncesi, 'Değişiklik Bileti', x.kimlik); const sonrasi = await belgeYukle(k.sonrasi, 'Değişiklik Bileti', x.kimlik); await istek(`/degisiklik-bileti/${x.kimlik}/kapat`, { oncesi, sonrasi }); setM(`${x.bilet_no} kapatıldı.`); await yk(); } catch (e) { setM((e as Error).message); } };
-  return <details><summary>Değişiklik Biletleri (DGS) · {l.filter((x) => x.durum !== 'Kapalı').length} açık</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Değişiklik Biletleri (DGS)</span><span className="oz-ek">{l.filter((x) => x.durum !== 'Kapalı').length} açık</span></summary>{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.bilet_no}</b> · {x.konu} · {x.durum === 'Onayda' ? 'Bilgi İşlem Müdürü Kontrolünde' : x.durum}{x.kisisel_veri ? ' · Kişisel Veri' : ''}</span>
       {x.benim && x.durum === 'Onaylandı' && <div className="tam"><label htmlFor={`dg-o-${x.kimlik}`}>Öncesi Kanıtı</label><input id={`dg-o-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], oncesi: e.target.files?.[0] } })} />
         <label htmlFor={`dg-s-${x.kimlik}`}>Sonrası Kanıtı</label><input id={`dg-s-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], sonrasi: e.target.files?.[0] } })} />
@@ -110,7 +110,7 @@ export function OzDenetim() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
-  return <details><summary>Sistem Öz Denetimi · Havuz {v.havuz} senaryo{v.sabit.length ? ` · Sabit set ${v.sabit.length}` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Sistem Öz Denetimi</span><span className="oz-ek">Havuz {v.havuz} senaryo{v.sabit.length ? ` · Sabit set ${v.sabit.length}` : ''}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {v.calismalar.length === 0 && <div className="not">Öz denetim çalışması bulunmamaktadır.<div className="ilk-adim">İlk adım: Öz denetimi Öz Denetimi Başlat ile başlatınız.</div></div>}
     {v.calismalar.map((c) => <div className="ozet" key={c.kimlik}><div><b>{c.calisma_no}</b> · {c.tur}{c.surum ? ` · ${c.surum}` : ''} · {zaman(c.baslangic)} · <span className={c.sonuc === 'Başarılı' ? 'rozet yesil' : c.sonuc === 'Sürüyor' ? 'rozet gri' : 'rozet kirmizi'}>{c.sonuc}</span>{c.aciklama ? ` · ${c.aciklama}` : ''}</div>
       {c.sonuclar.map((s) => <div key={s.senaryo_kodu} className="not">{s.basarili ? '✓' : '✗'} {s.senaryo_kodu} · {s.surec} · {s.ad} · Beklenen: {s.beklenen} · Gerçekleşen: {s.gerceklesen}{s.bulgu_no ? ` · Bulgu: ${s.bulgu_no}` : ''}</div>)}</div>)}

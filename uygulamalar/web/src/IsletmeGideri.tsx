@@ -11,7 +11,7 @@ export function IsletmeGideri() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`ig-${k}`}>{et}</label><input id={`ig-${k}`} type={tip} value={g[k] ?? ''} onChange={(x) => setG({ ...g, [k]: x.target.value })} /></span>;
-  return <details><summary>YATONET 360 İşletme Giderleri · Tavan {e(v.tavan)} EUR</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">YATONET 360 İşletme Giderleri</span><span className="oz-ek">Tavan {e(v.tavan)} EUR</span></summary>{m && <div className="not" role="status">{m}</div>}
     {v.aylar.map((a) => <div className={(a.toplam ?? 0) > v.tavan ? 'soru hata' : 'soru'} key={a.ay}><span>{a.ay} · {e(a.toplam)} EUR{a.onayda ? ` · Onayda ${e(a.onayda)} EUR` : ''}</span></div>)}
     {v.kalemler.map((k) => <div className="soru" key={k.kimlik}><span>{k.ay} · {k.kalem} · {k.saglayici} · {e(k.tutar_eur)} EUR · {k.durum}{k.gerekce ? ` · ${k.gerekce}` : ''}</span></div>)}
     {v.giren && <div className="tam">{al('ay', 'Ay', 'month')}{al('kalem', 'Kalem')}{al('saglayici', 'Sağlayıcı')}{al('tutar', 'Tutar (EUR)')}{al('gerekce', 'Gerekçe (tavan aşılırsa)')}

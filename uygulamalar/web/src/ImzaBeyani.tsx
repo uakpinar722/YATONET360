@@ -27,7 +27,7 @@ export function ImzaBeyani() {
     </details>
     {v.kayitlar.some((x) => x.benim) && <table><thead><tr><th>Belge</th><th>Kişi</th><th>Durum</th><th></th></tr></thead><tbody>
       {v.kayitlar.filter((x) => x.benim).map((x) => { const s = isl[x.kimlik] ?? { belge: '', gerekce: '' }; return <tr key={x.kimlik}><td>{x.belge_turu} · {x.konu}</td><td>{x.kisi}</td><td>{x.durum}{x.islak_gerekce ? ` (${x.islak_gerekce})` : ''}</td>
-        <td>{x.durum === 'Onay Bekliyor' && <details><summary>Sistem Erişimi Yok · Islak İmza</summary>
+        <td>{x.durum === 'Onay Bekliyor' && <details><summary><span className="oz-bas">Sistem Erişimi Yok</span><span className="oz-ek">Islak İmza</span></summary>
           <BelgeSec ad="Islak İmzalı Belge" bagTuru="İmza Beyanı" bagKimligi={x.kimlik} deger={s.belge} sec={(b) => setIsl({ ...isl, [x.kimlik]: { ...s, belge: b } })} />
           <label htmlFor={`ib-g-${x.kimlik}`}>Gerekçe</label><input id={`ib-g-${x.kimlik}`} value={s.gerekce} onChange={(e) => setIsl({ ...isl, [x.kimlik]: { ...s, gerekce: e.target.value } })} />
           <button className="btn2 kucuk" disabled={!s.belge || !s.gerekce.trim()} onClick={() => is(istek(`/imza-beyani/${x.kimlik}/islak-imza`, s), 'Islak imzalı belge kaydedildi.')}>Kaydet</button></details>}</td></tr>; })}

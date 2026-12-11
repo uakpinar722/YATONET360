@@ -11,7 +11,7 @@ export function PazarlamaIletileri() {
   useEffect(yk, []);
   if (!l) return null;
   const is = (p: Promise<unknown>, t: (r: unknown) => string) => void p.then((r) => { setM(t(r)); yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Pazarlama İletileri · {l.length}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Pazarlama İletileri</span><span className="oz-ek">{l.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <div className="not">İleti bulunmamaktadır.<div className="ilk-adim">İlk adım: İleti metnini yazıp CEO onayına gönderiniz; onaydan sonra yalnız ticari ileti onayı verenlere gider.</div></div> : l.map((x) => <div key={x.kimlik} className="kart">
       <div className="not">{x.konu} · {x.kanallar.join(', ')} · {x.durum}{x.durum === 'Gönderildi' ? ` · Giden ${x.giden} · Engellenen ${x.engellenen}` : ''}</div><div>{x.metin_tr}</div>
       {x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/pazarlama-iletisi/${x.kimlik}/gonder`, {}), (r) => { const v = r as { kuyruk: number; engel: number }; return `${v.kuyruk} gönderim kuyruğa alındı; ${v.engel} onaysız gönderim engellendi.`; })}>Gönder</button>}</div>)}

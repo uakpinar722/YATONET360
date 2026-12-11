@@ -77,7 +77,7 @@ function EgitimPlani() {
   if (!v) return null;
   const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const ekle = () => void istek('/ik/egitim-plani', { yil, ders: f.ders || undefined, ad: f.ad || undefined, roller: f.roller.split(',').map((x) => x.trim()).filter(Boolean), ay: Number(f.ay), aciklama: f.aciklama || undefined }).then(() => { setM('Plan satırı kaydedildi.'); setF({ ders: '', ad: '', roller: '', ay: '1', aciklama: '' }); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Yıllık Eğitim Planı · {yil}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Yıllık Eğitim Planı</span><span className="oz-ek">{yil}</span></summary>{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ep-y">Plan Yılı</label><input id="ep-y" inputMode="numeric" value={yil} onChange={(e) => { const y = Number(e.target.value) || yil; setYil(y); if (String(y).length === 4) void yk(y); }} />
     {v.planlar.length === 0 ? <Bos m="Bu yıl için plan satırı bulunmamaktadır." adim="Yıllık eğitim planına satırı Plana Ekle ile ekleyiniz." /> : v.planlar.map((x) => <div key={x.kimlik} className="soru"><span>{AY[x.planlanan_ay - 1]} · {x.egitim_adi}{x.ders ? ' (Akademi)' : ''} · {x.hedef_roller.length ? x.hedef_roller.join(', ') : 'Tüm LGM personeli'} · Gerçekleşme: {x.oran === null ? 'Hedef personel yok' : `%${String(x.oran).replace('.', ',')} (${x.tamamlayan}/${x.hedef})`}</span></div>)}
     {v.duzenler && <div className="ozet">

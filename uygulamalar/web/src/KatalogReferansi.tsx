@@ -10,7 +10,7 @@ export function KatalogReferansi({ dosya }: { dosya: string }) {
   useEffect(() => { void yk(); }, [dosya]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v?.model) return null;
   const x = v.model;
-  return <details><summary>Ana Veri Model Referansı (LGM içi) · {x.durum ?? '—'}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Ana Veri Model Referansı (LGM içi)</span><span className="oz-ek">{x.durum ?? '—'}</span></summary>{m && <div className="not" role="status">{m}</div>}
     <div className="not">Bu bilgi yalnız LGM personeline iç referanstır; yat sahibine, firmaya veya sigortaya gösterilmez, dışa giden belgeye konmaz ve yat sahibinden model teyidi istenmez.</div>
     <div className="soru"><span>{x.marka} {x.model}{x.tekne_turu ? ` · ${x.tekne_turu}` : ''}{x.boy_m ? ` · ${Number(x.boy_m).toLocaleString('tr-TR')} m` : ''}{x.govde_malzemesi ? ` · ${x.govde_malzemesi}` : ''}{x.tahrik_turu ? ` · ${x.tahrik_turu}` : ''}{x.katalog_seri ? ` · Katalog ${x.katalog_seri}/${x.katalog_no ?? ''}` : ''} · Fotoğraf: {x.fotograf ?? '—'} · Teknik veri: {x.teknik_veri ?? '—'}</span></div>
     {x.teknik_bilgi && <div className="soru"><span>Teknik bilgi: {x.teknik_bilgi}{x.bilgi_kaynagi ? ` · Kaynak: ${x.bilgi_kaynagi}` : ''}</span></div>}

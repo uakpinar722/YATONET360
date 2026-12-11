@@ -23,7 +23,7 @@ export function VeriEnvanteri() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const sec = l.find((x) => x.varlik === s);
-  return <details><summary>Kişisel Veri Envanteri · {l.filter((x) => x.tamam).length} / {l.length}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Kişisel Veri Envanteri</span><span className="oz-ek">{l.filter((x) => x.tamam).length} / {l.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ve-v">Varlık</label><select id="ve-v" value={s} onChange={(e) => { const x = l.find((z) => z.varlik === e.target.value); setS(e.target.value); setF({ ilgiliKisi: x?.ilgiliKisi ?? '', kategori: x?.kategori ?? '', amac: x?.amac ?? '', hukuki: x?.hukuki ?? '', alici: x?.alici ?? '', tedbir: x?.tedbir ?? '' }); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.varlik} value={x.varlik}>{x.tamam ? '' : '• '}{x.varlik}</option>)}</select>
     {sec && <><div className="ozet"><div>{sec.alanSayisi} kişisel alan{sec.ozelNitelikli ? ` · ${sec.ozelNitelikli} özel nitelikli` : ''}</div><div>{sec.saklama.join(' · ')}</div></div>{ALAN.map(([k, et]) => <span key={k}><label htmlFor={`ve-${k}`}>{et}</label><input id={`ve-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}<button className="btn2 kucuk" onClick={() => void istek('/veri-envanteri', { varlik: s, ...f }).then(() => { setM('Envanter kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></>}</details>;
 }

@@ -14,7 +14,7 @@ export function YonetimPanosu() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const sayi = (x?: string) => (x ? sayiOku(x) : null);
-  return <details open><summary>Yönetim Panosu · {Array.isArray(v.kapsam) ? v.kapsam.join(', ') : 'Tüm Birimler'}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details open><summary><span className="oz-bas">Yönetim Panosu</span><span className="oz-ek">{Array.isArray(v.kapsam) ? v.kapsam.join(', ') : 'Tüm Birimler'}</span></summary>{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{v.gostergeler.map((x) => <div key={x.kod} className={x.uyari ? 'hata' : undefined}>{x.ad}: <b>{d(x.deger, x.birim === 'adet' ? 'adet' : x.birim)}</b> · {x.birimAdi}</div>)}</div>
     <div className="bolum">Cilt I §9 Performans Göstergeleri</div>
     {v.cilt1.map((x) => <div className="soru" key={x.kod}><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, marginRight: 6, background: x.renk ? RENK[x.renk] : '#b8c2cc' }} />{x.tablo} · {x.ad}: <b>{d(x.deger, x.birim)}</b>{x.hedef !== null ? ` · Hedef ${d(x.hedef, x.birim)}` : ''} · {x.durum}{x.guven !== 'Yeterli' && x.guven !== 'Veri yok' ? ` · Güven: ${x.guven}` : ''} · {x.birimAdi}</span>

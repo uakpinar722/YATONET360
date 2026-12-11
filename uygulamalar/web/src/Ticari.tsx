@@ -283,7 +283,7 @@ function FirmaBirakti({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<
 /** YG-224, K-139: firmanın sistem erişimi yoksa ıslak imzalı kabul belgesi gerekçesiyle kaydedilir. */
 function IslakKabul({ kimlik, dosya, yap }: { kimlik: string; dosya: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
   const [g, setG] = useState(''); const [bl, setBl] = useState('');
-  return <details><summary>Firmanın Sistem Erişimi Yok · Islak İmzalı Kabul</summary><BelgeSec ad="Islak İmzalı Kabul" bagTuru="Dosya" bagKimligi={dosya} deger={bl} sec={setBl} />
+  return <details><summary><span className="oz-bas">Firmanın Sistem Erişimi Yok</span><span className="oz-ek">Islak İmzalı Kabul</span></summary><BelgeSec ad="Islak İmzalı Kabul" bagTuru="Dosya" bagKimligi={dosya} deger={bl} sec={setBl} />
     <label htmlFor={`ik-${kimlik}`}>Gerekçe</label><input required id={`ik-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />
     <button className="btn2 kucuk" disabled={!g.trim() || !bl} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/islak-imza-kabul`, { gerekce: g.trim(), belge: bl }), 'Islak imzalı kabul kaydedildi.')}>Kabulü Kaydet</button></details>;
 }

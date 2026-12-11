@@ -37,7 +37,7 @@ export function OlcumKapsami() {
   const [v, setV] = useState<{ toplam: number; olculen: number; olculemeyen: { rol_adi: string; gosterge: string; hesap: string; hedef: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/personel-karne/olcum-kapsami').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
-  return <details className="blok"><summary>Gösterge Ölçüm Kapsamı · {v.olculen} / {v.toplam} ölçülüyor · {v.olculemeyen.length} ölçülemiyor</summary>
+  return <details className="blok"><summary><span className="oz-bas">Gösterge Ölçüm Kapsamı</span><span className="oz-ek">{v.olculen} / {v.toplam} ölçülüyor · {v.olculemeyen.length} ölçülemiyor</span></summary>
     <div className="tablo"><table className="kartli"><thead><tr><th>Rol</th><th>Gösterge</th><th>Hesap</th><th>Hedef</th></tr></thead>
       <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${x.gosterge}`}><td data-ad="Rol">{x.rol_adi}</td><td data-ad="Gösterge">{x.gosterge}</td><td data-ad="Hesap">{x.hesap}</td><td data-ad="Hedef">{x.hedef}</td></tr>)}</tbody></table></div></details>;
 }

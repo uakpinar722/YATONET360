@@ -9,7 +9,7 @@ export function ZorunluFormlar({ dosya }: { dosya: string }) {
   useEffect(yk, [dosya]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!l.length) return null;
   const eksik = l.filter((x) => !x.var).length;
-  return <details><summary>Zorunlu Formlar · {eksik ? `${eksik} eksik` : 'tamam'}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Zorunlu Formlar</span><span className="oz-ek">{eksik ? `${eksik} eksik` : 'tamam'}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => { const v = g[x.kod] ?? { gerekce: '', esdeger: '' }; return <div className={x.var ? 'soru' : 'soru hata'} key={x.kod}><span>{x.kod} · {x.ad} · {x.istisna ? `İstisna: ${x.istisna}` : x.var ? 'Var' : 'Eksik'}</span>
       {!x.var && <div className="tam"><label htmlFor={`zf-g-${x.kod}`}>İstisna Gerekçesi</label><input id={`zf-g-${x.kod}`} value={v.gerekce} onChange={(e) => setG({ ...g, [x.kod]: { ...v, gerekce: e.target.value } })} />
         <label htmlFor={`zf-e-${x.kod}`}>Eşdeğer Kontrol</label><input id={`zf-e-${x.kod}`} value={v.esdeger} onChange={(e) => setG({ ...g, [x.kod]: { ...v, esdeger: e.target.value } })} />

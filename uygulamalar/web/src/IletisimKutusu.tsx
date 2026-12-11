@@ -85,7 +85,7 @@ export function WhatsappSablonlari() {
   const oner = (x: { kod: string; dil: string }) => void istek('/whatsapp-sablonu', { bldKodu: x.kod, dil: x.dil, gerekce: 'Onaylı bildirim metninden WhatsApp şablonu' }).then(() => { setM(`${x.kod} (${x.dil}) onaya gönderildi.`); yk(); }).catch((e) => setM(e.message));
   const liste = a.filter((x) => !sadeceEksik || !x.sablon);
   return (
-    <details><summary>WhatsApp Onaylı Şablonları · {v.sablonlar.filter((x) => x.durum === 'Onaylandı').length}</summary>
+    <details><summary><span className="oz-bas">WhatsApp Onaylı Şablonları</span><span className="oz-ek">{v.sablonlar.filter((x) => x.durum === 'Onaylandı').length}</span></summary>
       {m && <div className="not" role="status">{m}</div>}
       <div className="ozet">{v.sablonlar.length === 0 ? <>Şablon bulunmamaktadır.<div className="ilk-adim">İlk adım: Aşağıdaki onaylı metinlerden WhatsApp şablonu önerip onaya gönderiniz; GENEL şablonu oturum penceresi dışındaki diğer iletiler içindir.</div></> : v.sablonlar.map((x) => <div key={x.kimlik}>{x.bld_kodu} ({x.dil}) · {x.meta_adi} · {x.durum}{x.meta_inceleme ? ` · ${x.meta_inceleme}` : ''}{x.meta_red_nedeni ? ` · ${x.meta_red_nedeni}` : ''}</div>)}</div>
       {v.oneriYetkisi && <>

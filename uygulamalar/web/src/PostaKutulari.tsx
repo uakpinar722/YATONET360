@@ -87,7 +87,7 @@ export function IhbarTaslaklari() {
   if (!l || !k) return null;
   const sonuc = (id: string) => void istek(`/ihbar-taslagi/${id}/sonuc`, s[id] ?? {}).then(() => { setM('Taslak işlendi.'); yk(); }).catch((e) => setM(e.message));
   return (
-    <details><summary>Sigorta Bildirimi Dosya Açılış Taslakları · {l.length}</summary>
+    <details><summary><span className="oz-bas">Sigorta Bildirimi Dosya Açılış Taslakları</span><span className="oz-ek">{l.length}</span></summary>
       {m && <div className="not" role="status">{m}</div>}
       {l.length === 0 ? <div className="not">Taslak bulunmamaktadır.<div className="ilk-adim">İlk adım: Sigorta şirketinin bildirim e-postası için gönderen alan adı ve alan desenlerini Şablon Kurallarına tanımlayınız.</div></div> : l.map((x) => {
         const v = s[x.kimlik] ?? { talepNo: '', gerekce: '' };

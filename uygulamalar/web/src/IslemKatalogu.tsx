@@ -7,7 +7,7 @@ export function IslemKatalogu() {
   const [k, setK] = useState(''); const [ki, setKi] = useState<{ tali: { kod: string; ad: string; alt_ad: string; ana_ad: string }; islemler: { kod: string; ad: string; durum: string }[] } | null>(null); const [h, setH] = useState('');
   useEffect(() => { const t = setTimeout(() => { void istek<NonNullable<typeof v>>(`/islem-katalogu?q=${encodeURIComponent(q)}`).then(setV).catch(() => setV(null)); }, 250); return () => clearTimeout(t); }, [q]);
   if (!v) return null;
-  return <details><summary>Branş ve İşlem Kataloğu · {v.ozet.map((x) => `${x.duzey} ${x.n}`).join(' · ')}</summary>
+  return <details><summary><span className="oz-bas">Branş ve İşlem Kataloğu</span><span className="oz-ek">{v.ozet.map((x) => `${x.duzey} ${x.n}`).join(' · ')}</span></summary>
     {v.kartelaBaglanmayan.length > 0 && <div className="soru hata"><span>Kataloğa bağlanamayan kartela kalemleri: {v.kartelaBaglanmayan.join(', ')}</span></div>}
     <label htmlFor="ik-q">Kod veya İşlem Ara</label><input id="ik-q" value={q} onChange={(e) => setQ(e.target.value)} />
     {v.sonuc.map((x) => <div className={x.durum === 'Yürürlükte' ? 'soru' : 'soru bos'} key={x.kod}><span><b>{x.kod}</b> · {x.duzey} · {x.ad}{x.durum !== 'Yürürlükte' ? ` · ${x.durum}` : ''}</span></div>)}

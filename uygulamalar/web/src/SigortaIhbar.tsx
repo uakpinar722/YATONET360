@@ -27,7 +27,7 @@ export function SigortaMutabakat() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-  return <details className="ozet"><summary>Raporlar · Aylık Mutabakat</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details className="ozet"><summary><span className="oz-bas">Raporlar</span><span className="oz-ek">Aylık Mutabakat</span></summary>{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <div className="not">Gönderilmiş mutabakat raporu bulunmamaktadır.<div className="ilk-adim">İlk adım: Aylık mutabakat raporu gönderildiğinde burada görünür.</div></div> : l.map((r) => <div key={r.kimlik}><b>{r.donem} · {r.durum}{r.itiraz_son ? ` · İtiraz Son: ${r.itiraz_son.split('-').reverse().join('.')}` : ''}</b>
       {r.satirlar.map((s) => <div key={s.kimlik} className="soru"><span>{s.dosya_no} · {s.fatura_no} · Açık Bakiye: {Number(s.acik_bakiye).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR{s.itiraz_edildi ? ' · İtiraz Edildi' : ''}{s.mutabik ? ' · Mutabık' : ''}</span>
         {!s.itiraz_edildi && !s.mutabik && r.itiraz_son && r.itiraz_son >= bugun && <div className="tam"><label htmlFor={`sm-${s.kimlik}`}>İtiraz Notu</label><input id={`sm-${s.kimlik}`} value={n[s.kimlik] ?? ''} onChange={(e) => setN({ ...n, [s.kimlik]: e.target.value })} />

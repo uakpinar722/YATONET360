@@ -9,7 +9,7 @@ export function BelgeOnceligi({ dosya }: { dosya: string }) {
   useEffect(() => { void istek<V>(`/dosya/${dosya}/belge-onceligi`).then(setV).catch(() => setV(null)); }, [dosya]);
   if (!v) return null;
   const liste = (b: string, l: K[]) => <><div className="bolum">{b}</div>{l.map((x) => <div className="soru" key={x.sira}><span>{x.sira}. {x.belge} · {x.islev}{x.kayitlar.length ? ` · ${x.kayitlar.join(', ')}` : ''}</span></div>)}</>;
-  return <details><summary>Belge Önceliği · {v.kural}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Belge Önceliği</span><span className="oz-ek">{v.kural}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {liste('Müşteri tarafı', v.musteri)}{liste('Çözüm Ortağı tarafı', v.firma)}
     <div className="not">{v.celiski}</div>
     <label htmlFor="bo-b">Çelişen Belgeler</label><input id="bo-b" value={g.belgeler} onChange={(e) => setG({ ...g, belgeler: e.target.value })} />

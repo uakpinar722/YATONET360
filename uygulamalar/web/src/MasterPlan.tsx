@@ -16,7 +16,7 @@ export function MasterPlan() {
   const oz = (x: O) => <div className="soru" key={x.ad}><span>{x.ad} · {x.kart} kart · Tamamlandı {x.tamamlandi} · Sürüyor {x.suruyor} · Bekliyor {x.bekliyor} · Verilecek {x.verilecek}{x.gecikti ? ` · Gecikti ${x.gecikti}` : ''} · %{x.oran}</span></div>;
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`mp-${k}`}>{et}</label><input id={`mp-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const liste = v.kartlar.filter((k) => !f || k.faz === f);
-  return <details><summary>Master Plan Takip · {v.kartlar.filter((k) => k.durum === 'Tamamlandı').length}/{v.kartlar.length} tamamlandı</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Master Plan Takip</span><span className="oz-ek">{v.kartlar.filter((k) => k.durum === 'Tamamlandı').length}/{v.kartlar.length} tamamlandı</span></summary>{m && <div className="not" role="status">{m}</div>}
     <div className="bolum">Faz Özeti</div>{v.faz.map(oz)}{v.yonetir && <><div className="bolum">Muhatap Özeti</div>{v.muhatap.map(oz)}</>}
     <label htmlFor="mp-f">Faz</label><select id="mp-f" value={f} onChange={(e) => setF(e.target.value)}><option value="">Tümü</option>{v.faz.map((x) => <option key={x.ad}>{x.ad}</option>)}</select>
     {liste.map((k) => <div className={k.renk === 'kirmizi' ? 'soru hata' : k.renk === 'yesil' ? 'soru basari' : 'soru'} key={k.islem_no}><span><b>{k.islem_no}</b> · {k.yapilacak} · {k.muhatap} · Hedef {tr(k.hedef_tarih)} · {k.durum}{k.verildigi_tarih ? ` · Verildi ${tr(k.verildigi_tarih)}` : ''}{k.tamamlanma_tarihi ? ` · Tamamlandı ${tr(k.tamamlanma_tarihi)}` : ''}{k.kayit_no ? ` · Kayıt ${k.kayit_no}` : ''}{k.ceo_notu ? ` · CEO Notu: ${k.ceo_notu}` : ''}</span>
@@ -35,7 +35,7 @@ export function UyumMatrisi() {
   if (!v) return null;
   const al = (k: string, et: string) => <span key={k}><label htmlFor={`um-${k}`}>{et}</label><input id={`um-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const s = q.trim().toLocaleLowerCase('tr'); const l = v.kurallar.filter((k) => !s || `${k.mum_no} ${k.mevzuat ?? ''} ${k.yukumluluk}`.toLocaleLowerCase('tr').includes(s));
-  return <details><summary>Mevzuat Uyum Matrisi · {v.kurallar.length} kural</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Mevzuat Uyum Matrisi</span><span className="oz-ek">{v.kurallar.length} kural</span></summary>{m && <div className="not" role="status">{m}</div>}
     <a className="btn2 kucuk" href="/api/uyum-matrisi/excel">Excel'e Aktar</a>
     <label htmlFor="um-q">Ara</label><input id="um-q" value={q} onChange={(e) => setQ(e.target.value)} />
     {l.map((k) => <div className="soru" key={k.mum_no}><span><b>{k.mum_no}</b> · {String(k.mevzuat ?? '')} {String(k.madde ?? '')} · {k.yukumluluk} · Sorumlu: {String(k.sorumlu_rol ?? '—')} · Süre: {String(k.sure_metni ?? '—')}{k.engelleyici ? ' · Engelleyici' : ''}</span>

@@ -9,7 +9,7 @@ export function TeklifMadde({ teklif }: { teklif: string }) {
   useEffect(yk, [teklif]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return null;
   const sec = (madde: string, tur: string) => void istek(`/teklif/${teklif}/madde`, tur ? { madde, tur } : { madde, kaldir: true }).then(() => { setM(''); yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Hariç ve Ayrıca Fiyatlandırılacak Hususlar · {v.secili.length} seçili</summary>{m && <div className="hata" role="alert">{m}</div>}
+  return <details><summary><span className="oz-bas">Hariç ve Ayrıca Fiyatlandırılacak Hususlar</span><span className="oz-ek">{v.secili.length} seçili</span></summary>{m && <div className="hata" role="alert">{m}</div>}
     {v.katalog.map((k) => { const s = v.secili.find((x) => x.madde === k.kod); return <div className="soru" key={k.kod}><span>{k.grup} · {k.metin}</span>
       <label htmlFor={`tm-${teklif}-${k.kod}`}>Teklifte</label><select id={`tm-${teklif}-${k.kod}`} value={s?.tur ?? ''} onChange={(e) => sec(k.kod, e.target.value)}><option value="">Yer almaz</option>{v.turler.map((t) => <option key={t}>{t}</option>)}</select></div>; })}</details>;
 }

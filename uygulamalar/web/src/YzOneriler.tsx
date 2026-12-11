@@ -17,7 +17,7 @@ export function YzOneriler({ dosya, ihbar, sec }: { dosya?: string; ihbar?: stri
   useEffect(() => { void istek<{ bagli: boolean }>('/yz/durum').then((x) => setBagli(x.bagli)).catch(() => setBagli(false)); }, []);
   if (!l.length && !bagli) return null;
   const yap = (p: Promise<unknown>, tamam: string) => void p.then(() => { setM(tamam); yk(); }).catch((e) => setM((e as Error).message));
-  return <details><summary>Yapay Zekâ Önerileri (İç Kayıt) · {l.length}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Yapay Zekâ Önerileri (İç Kayıt)</span><span className="oz-ek">{l.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {bagli && ihbar && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => yap(istek(`/ihbar/${ihbar}/yz/mukerrer`, {}), 'Olası mükerrer adaylar önerildi; Mükerrerlik Kontrolünde kararınızı veriniz.')}>Yapay Zekâ ile Mükerrer Tara</button>{/* YG-1106 */}</div>}
     {bagli && dosya && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => yap(istek(`/dosya/${dosya}/yz/eksik-kontrol`, {}), 'Eksik kanıt ve alan önerisi hazırlandı.')}>Eksik Kontrolü İste</button>{/* YG-1107 */}
       {belgeler.length > 0 && <><label htmlFor={`yz-b-${dosya}`}>Belge</label><select id={`yz-b-${dosya}`} value={belge} onChange={(e) => setBelge(e.target.value)}><option value="">Seçiniz</option>{belgeler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}{x.belge_turu ? ` (${x.belge_turu})` : ''}</option>)}</select>

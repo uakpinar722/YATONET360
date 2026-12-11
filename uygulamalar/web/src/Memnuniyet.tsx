@@ -35,5 +35,5 @@ export function GorevTanimim() {
   const [l, setL] = useState<B[]>([]);
   useEffect(() => { void istek<B[]>('/gorev-tanimim').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <>{l.map((r) => <details key={r.rol}><summary>Görev Tanımım · {r.rol}</summary>{r.bloklar.map((x, n) => (x.t === 'b' ? <div className="bolum" key={n}>{x.m}</div> : x.t === 'a' ? <b key={n}>{x.m}</b> : <p key={n}>{x.m}</p>))}</details>)}</>;
+  return <>{l.map((r) => <details key={r.rol}><summary><span className="oz-bas">Görev Tanımım</span><span className="oz-ek">{r.rol}</span></summary>{r.bloklar.map((x, n) => (x.t === 'b' ? <div className="bolum" key={n}>{x.m}</div> : x.t === 'a' ? <b key={n}>{x.m}</b> : <p key={n}>{x.m}</p>))}</details>)}</>;
 }
