@@ -8,8 +8,6 @@ import { PdfBag } from './PdfBag';
 import { BolgeGorunumu } from './HasarBolgesi';
 import { NedenMetinleri } from './Neden';
 import { ImzaBeyani } from './ImzaBeyani';
-import { EgitimSenaryolari } from './EgitimSenaryolari';
-import { YzSenaryo } from './YzSenaryo';
 import { Paydaslar } from './Paydaslar';
 import { KapasiteIstisnaIste } from './KapasiteIstisnasi';
 import { Izlenebilirlik, TicariBekletme } from './IsEmriBag';
@@ -40,7 +38,6 @@ import { PersonelEk } from './PersonelEk';
 import { PoliceListesi } from './FirmaPolice';
 import { OlcumKapsami, PersonelKarne } from './PersonelKarne';
 import { GorevTanimim, MemnuniyetGorusme } from './Memnuniyet';
-import { Akademi, DenemeDegerlendirme, PeriyodikTakvimim, Sertifikalarim } from './Akademi';
 import { MusteriAnaKaydi } from './MusteriAnaKaydi';
 import { FaturaTakipFormu } from './FaturaTakipFormu';
 import { Guvenlik } from './Guvenlik';
@@ -1180,13 +1177,7 @@ export function IdariIslemler() {
       <OlcumKapsami />{/* TN-18 */}
       <GorevTanimim />
       <MemnuniyetGorusme />
-      <Akademi />
-      <PeriyodikTakvimim />
-      <Sertifikalarim />
-      <EgitimSenaryolari />
-      <YzSenaryo />
       <MusteriAnaKaydi />
-      <DenemeDegerlendirme />
       <Guvenlik />
       <YetkiMatrisi />
       <ArayuzMetni />

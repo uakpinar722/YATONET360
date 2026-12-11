@@ -36,10 +36,13 @@ const Y: Record<string, string> = {
   yetki: 'M5 12l4 4 10-10',
   acil: 'M12 3 2 20h20L12 3zM12 10v4M12 17h.01',
   nobetay: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  egitim: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',
+  simulasyon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 8l6 4-6 4z',
+  periyodik: 'M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4',
   saha: 'M12 21s-7-6.3-7-12a7 7 0 1 1 14 0c0 5.7-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 };
 const ESLE: Record<string, string> = {
-  ana: 'bugun', moduller: 'moduller', dosya: 'dosya', nobet: 'nobetay', acil: 'acil', atama: 'atama', ticgosterge: 'gosterge', tickapanis: 'tahsilat', sicil: 'sicil', roller: 'roller', iz: 'iz',
+  ana: 'bugun', moduller: 'moduller', dosya: 'dosya', nobet: 'nobetay', acil: 'acil', egitim: 'egitim', simulasyon: 'simulasyon', periyodik: 'periyodik', atama: 'atama', ticgosterge: 'gosterge', tickapanis: 'tahsilat', sicil: 'sicil', roller: 'roller', iz: 'iz',
   erisimrol: 'anahtar', kurtarma: 'anahtar', erisim: 'erisim', vekalet: 'vekalet', duyuru: 'duyuru', toplanti: 'toplanti', kvkk: 'kvkk', tedodeme: 'odeme', teklifperf: 'grafik',
   teklifgecis: 'gecis', eskalasyon: 'eskalasyon', sozsure: 'sure', karnepar: 'ayar', firmaisemri: 'isemri', gunluk: 'gunluk', kartela: 'kartela', tedsiparis: 'siparis', tedteklif: 'teklif',
   belgelerim: 'belge', yenitalep: 'yeni', bildirim: 'bildirim', yetkilerim: 'yetki', yetkibelge: 'belge', saha: 'saha',

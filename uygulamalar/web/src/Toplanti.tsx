@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { PeriyodikTakvimim } from './Akademi';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -42,10 +43,13 @@ export function Toplantilar() {
           ))}</tbody>
         </STablo></div>
       )}
-      <PeriyodikIsler />
-      <GozdenGecirmeSorulari />
     </>
   );
+}
+
+/** CEO 11.12.2026: Periyodik İşler ayrı menü sayfası (Toplantılar yalnız toplantıları gösterir). */
+export function PeriyodikIslerSayfasi() {
+  return <><h1>Periyodik İşler</h1><PeriyodikTakvimim /><PeriyodikIsler /><GozdenGecirmeSorulari /></>;
 }
 
 function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bitti: (id?: string) => void }) {
