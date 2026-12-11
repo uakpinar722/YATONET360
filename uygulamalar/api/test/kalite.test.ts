@@ -464,6 +464,17 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
     expect((await o.ist('POST', `/api/siparis/${id}/eslestirme`, tyo, { no: 'F1', tarih: ileri(0), tutar: 200 })).json().sonuc).toBe('Eşleşti');
     expect((await o.ist('POST', `/api/siparis/${id}/eslestirme`, tyo, { no: 'F1', tarih: ileri(0), tutar: 200 })).statusCode).toBe(409);
   });
+  it('onay bekleyen siparişler bütçeye sayılır; bütçeye ayrı ayrı sığan iki sipariş birlikte bütçeyi aşamaz (DNT-53)', async () => {
+    const d = await dosya(); const c = await o.gir('ts'); const u = `/api/dosya/${d.kimlik}/siparis`;
+    const tk = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Karar','Tam Onay',1000,200,1200,1000,$3) RETURNING kimlik`, [`${d.dosyaNo}-TK01`, d.kimlik, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur, onay_durumu) VALUES ($1,1,'A','Onarım','İşçilik',1,'saat',800,1000,1000,'Onaylandı')`, [tk]);
+    await o.sup.query(`INSERT INTO odeme_talebi (dosya_ref, tur, tutar_eur, muhatap, son_tarih, durum, hazirlayan_ref) VALUES ($1,'Parça',720,'Yat Sahibi',current_date,'Ödendi',$2)`, [d.kimlik, o.K.ds]);
+    const { dosyaButcesi } = await import('../src/risk_rezervi.js'); const v = await dosyaButcesi(o.db, d.kimlik);
+    expect(v.guncelButce).toBeGreaterThan(0); const sinir = v.guncelButce + v.rezervKalan;
+    const tek = Math.floor(sinir * 0.6); const S2 = () => ({ ...S(), kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 1, birim: 'adet', bedel: tek }] });
+    const r1 = await o.ist('POST', u, c, S2()); expect(r1.statusCode, r1.body).toBe(200);
+    const r2 = await o.ist('POST', u, c, S2()); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('bütçesini aşıyor');
+  });
 });
 
 describe('uzun terminli parça (YG-868)', () => {

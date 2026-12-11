@@ -107,10 +107,17 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (eng) return y.code(409).send({ hata: eng });
     const matrah = R2(kl.reduce((a, k) => a + R2(Number(k.miktar) * Number(k.bedel)), 0)); const kdv = R2((matrah * await parametre(b.db, 'kdv_orani')) / 100);
     // YG-823: onaylı dosya bütçesi varsa sipariş, gerçekleşen ve açık taahhütle birlikte güncel bütçe + kalan risk rezervini aşamaz.
-    { const bt = await (await import('./risk_rezervi.js')).dosyaButcesi(b.db, id);
-      if (bt.guncelButce > 0 && R2(bt.bitisTahmini + matrah) > R2(bt.guncelButce + bt.rezervKalan)) return y.code(409).send({ hata: `Sipariş dosya bütçesini aşıyor (bütçe ${tutar(bt.guncelButce)} EUR, tahmini bitiş ${tutar(R2(bt.bitisTahmini + matrah))} EUR); değişiklik kaydı veya risk rezervi kullanım talebi gerekir.` }); }
+    // DNT-53: onay bekleyen siparişler de taahhüt sayılır; yoksa bütçeye ayrı ayrı sığan siparişler onaylanınca bütçeyi aşar.
+    const butceEngeli = async (db: Pool | PoolClient) => { const bt = await (await import('./risk_rezervi.js')).dosyaButcesi(db, id);
+      const bekleyen = Number((await db.query(`SELECT coalesce(sum(k.toplam_eur), 0) t FROM tedarik_siparisi_kalemi k JOIN tedarik_siparisi s ON s.kimlik = k.siparis_ref WHERE s.dosya_ref = $1 AND s.statu = 'Onay Bekliyor'`, [id])).rows[0].t);
+      const tahmin = R2(bt.bitisTahmini + bekleyen + matrah);
+      if (bt.guncelButce > 0 && tahmin > R2(bt.guncelButce + bt.rezervKalan)) return `Sipariş dosya bütçesini aşıyor (bütçe ${tutar(bt.guncelButce)} EUR, tahmini bitiş ${tutar(tahmin)} EUR); değişiklik kaydı veya risk rezervi kullanım talebi gerekir.`; return null; };
+    { const be = await butceEngeli(b.db); if (be) return y.code(409).send({ hata: be }); }
     if (!(await (await import('./is_emri_bag.js')).isEmriGecerli(b.db, id, ((i.body ?? {}) as { isEmri?: string }).isEmri))) return y.code(400).send({ hata: 'İş emri bu dosyada bulunamadı veya geçerli değildir.' }); // YG-384
     return islem(async (c) => {
+      // DNT-53: aynı dosyaya eşzamanlı siparişler sıraya girer; bütçe ve kümülatif tutar kilit altında yeniden hesaplanır.
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('tedarik-siparis:' || $1))`, [id]);
+      { const be = await butceEngeli(c); if (be) throw Object.assign(new Error(be), { statusCode: 409 }); }
       const no = await disNumara(c, 'SP'); // YG-298: dosya kimliği tedarikçiye görünmez
       const r = (await c.query(`INSERT INTO tedarik_siparisi (siparis_no, dosya_ref, kurulus_ref, tedarikci_teklif_ref, nihai_kullanim_yeri, kdv_haric_eur, kdv_eur, toplam_eur, teslim_tarihi, teslim_yeri, kismi_teslim_izni, kabul_olcutu, secim_gerekcesi, hazirlayan_ref, dil, kritik_sinif, belge_giris_sartlari) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING kimlik`, [no, id, g.tedarikci, g.teklifRef!.trim(), g.kullanim!.trim(), matrah, kdv, R2(matrah + kdv), g.teslimTarihi, g.teslimYeri!.trim(), Boolean(g.kismi), g.olcut!.trim(), g.gerekce!.trim(), o.kullanici, g.dil === 'İngilizce' ? 'İngilizce' : 'Türkçe', ks, bs])).rows[0];
       await (await import('./is_emri_bag.js')).isEmriBagla(c, 'tedarik_siparisi', r.kimlik, id, ((i.body ?? {}) as { isEmri?: string }).isEmri); // YG-384
