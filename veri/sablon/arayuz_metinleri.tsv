@@ -3994,3 +3994,10 @@ rozet karar-rozet {}	rozet karar-rozet {}
 Sistem Durdurdu:	System Stopped:	
 Yeni Çoklu Simülasyon	New Multi-Person Simulation	
 Yeni Oturum Kur	Set Up New Session	
+Başlanmadı	Not Started	
+Rol, durum veya arama süzgecini değiştiriniz ya da Tüm Senaryolar seçeneğine geçiniz.	Change the role, status or search filter, or switch to All Scenarios.	
+Senaryo Ara	Search Scenarios	
+Sürüyor	In Progress	
+Süzgece uyan senaryo bulunmamaktadır.	There are no scenarios matching the filter.	
+Tüm Durumlar	All Statuses	
+Tüm Roller	All Roles	

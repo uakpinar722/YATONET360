@@ -54,13 +54,15 @@ export function egitimYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/egitim/senaryolar', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!izinli(o.grup)) return y.code(404).send({ hata: 'Bulunamadı.' });
-    const l = (await b.db.query(`SELECT s.kod, s.ad, s.ozet, s.sure_dk, jsonb_array_length(s.adimlar) adim,
+    const l = (await b.db.query(`SELECT s.kod, s.ad, s.ozet, s.sure_dk, jsonb_array_length(s.adimlar) adim, ARRAY(SELECT DISTINCT x->>'rol' FROM jsonb_array_elements(s.adimlar) x ORDER BY 1) roller,
         (SELECT max(d.puan * 100 / d.azami) FROM egitim_denemesi d WHERE d.senaryo_kod = s.kod AND d.kullanici_ref = $1 AND d.durum IN ('Geçti', 'Kaldı')) en_iyi,
         EXISTS (SELECT 1 FROM egitim_denemesi d WHERE d.senaryo_kod = s.kod AND d.kullanici_ref = $1 AND d.durum = 'Geçti') basarili,
         (SELECT d.kimlik FROM egitim_denemesi d WHERE d.senaryo_kod = s.kod AND d.kullanici_ref = $1 AND d.durum = 'Sürüyor') suren
       FROM egitim_senaryosu s WHERE s.aktif ORDER BY s.sira`, [o.kullanici])).rows;
     const kapi = Number((await b.db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'egitim_kapisi_senaryo'`)).rows[0]?.deger ?? 0);
-    return { ortam: egitimOrtami() ? 'egitim' : 'gelistirme', kapi, basarili: l.filter((x) => x.basarili).length, senaryolar: l };
+    // SIM-1: "Rolüme Uygun" süzgeci için kişinin etkin rolleri
+    const rollerim = (await b.db.query(`SELECT DISTINCT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((x) => x.rol_adi as string);
+    return { ortam: egitimOrtami() ? 'egitim' : 'gelistirme', kapi, basarili: l.filter((x) => x.basarili).length, rollerim, senaryolar: l };
   });
 
   // Başlat: süren deneme varsa kaldığı adımdan döner; sıfırla ile baştan başlanır (YG-1399).

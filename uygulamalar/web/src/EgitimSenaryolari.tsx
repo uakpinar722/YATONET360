@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
 
-type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; en_iyi: number | null; basarili: boolean; suren: string | null };
-type L = { ortam: string; kapi: number; basarili: number; senaryolar: S[] };
+type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; roller: string[]; en_iyi: number | null; basarili: boolean; suren: string | null };
+type L = { ortam: string; kapi: number; basarili: number; rollerim: string[]; senaryolar: S[] };
 type A = { no: number; toplam: number; rol: string; durum: string; soru: string; puan: number; secenekler: string[] };
 type D = { deneme: string; ad: string; dosya: Record<string, string>; sureDk: number; baslangic: string; puan: number; durdurma: number; adim: A | null };
 type C = { dogru: boolean; durduruldu: boolean; sistemMesaji: string | null; dogruCevap: string | null; aciklama: string; puan: number; durdurma: number; adim: A | null; sonuc: null | { durum: string; puan: number; azami: number; sureSn: number; sureAsildi: boolean } };
@@ -13,6 +13,8 @@ const dk = (sn: number) => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2,
 /** YG-1398, YG-1399, YG-1400: puanlı ve süreli eğitim senaryoları; rol değiştirerek sanal dosyada oynanır, engellenecek işlemde sistem durdurur, senaryo sıfırlanabilir. Canlı ortamda görünmez. */
 export function EgitimSenaryolari() {
   const [l, setL] = useState<L | null>(null); const [d, setD] = useState<D | null>(null); const [c, setC] = useState<C | null>(null); const [m, setM] = useState(''); const [an, setAn] = useState(Date.now());
+  // SIM-1: süzgeçler (Rolüme Uygun varsayılan), arama, durum ve kademeli gösterim
+  const [kapsam, setKapsam] = useState<'benim' | 'tum'>('benim'); const [rolS, setRolS] = useState(''); const [ara, setAra] = useState(''); const [durumS, setDurumS] = useState(''); const [adet, setAdet] = useState(24);
   const yk = () => istek<L>('/egitim/senaryolar').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   useEffect(() => { if (!d) return; const t = setInterval(() => setAn(Date.now()), 1000); return () => clearInterval(t); }, [d]);
@@ -46,12 +48,27 @@ export function EgitimSenaryolari() {
     {/* CEO 11.12.2026: başlangıç hedefi ilerleme çubuğu ve senaryo kartları */}
     {l.kapi > 0 && <div className="sn-hedef"><div className="sn-hedef-ust"><b>Başlangıç Hedefi</b><span>Yeni personel ilk gerçek dosyasından önce {l.kapi} senaryoyu başarıyla tamamlar.</span></div>
       <div className="sn-hedef-cubuk"><span style={{ width: `${Math.min(100, (l.basarili / l.kapi) * 100)}%` }} className={l.basarili >= l.kapi ? 'tamam' : ''} /></div><div className="sn-hedef-sayi"><b>{Math.min(l.basarili, l.kapi)} / {l.kapi}</b> Tamamlandı</div></div>}
-    <div className="sn-kartlar">{l.senaryolar.map((x) => <div key={x.kod} className={`sn-kart${x.basarili ? ' gecti' : x.suren ? ' suruyor' : ''}`}>
+    {(() => { const tumRoller = [...new Set(l.senaryolar.flatMap((x) => x.roller))].sort((a, c) => a.localeCompare(c, 'tr')); const benimVar = l.senaryolar.some((x) => x.roller.some((r) => l.rollerim.includes(r)));
+      return <div className="sn-suzgec">
+        {benimVar && <div className="bd-suzgec" role="tablist">{([['benim', 'Rolüme Uygun'], ['tum', 'Tüm Senaryolar']] as const).map(([k, e]) => <button key={k} type="button" role="tab" aria-selected={kapsam === k} className={kapsam === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => { setKapsam(k); setAdet(24); }}>{e}</button>)}</div>}
+        <select aria-label="Rol" value={rolS} onChange={(e) => { setRolS(e.target.value); setAdet(24); }}><option value="">Tüm Roller</option>{tumRoller.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+        <select aria-label="Durum" value={durumS} onChange={(e) => { setDurumS(e.target.value); setAdet(24); }}><option value="">Tüm Durumlar</option><option>Başlanmadı</option><option>Sürüyor</option><option>Geçti</option></select>
+        <input type="search" placeholder="Senaryo Ara" value={ara} onChange={(e) => { setAra(e.target.value); setAdet(24); }} />
+      </div>; })()}
+    {(() => { const benimVar = l.senaryolar.some((x) => x.roller.some((r) => l.rollerim.includes(r))); const q = ara.trim().toLocaleLowerCase('tr');
+      const g = l.senaryolar.filter((x) => (kapsam === 'tum' || !benimVar || x.roller.some((r) => l.rollerim.includes(r))) && (!rolS || x.roller.includes(rolS))
+        && (!durumS || (durumS === 'Geçti' ? x.basarili : durumS === 'Sürüyor' ? Boolean(x.suren) && !x.basarili : !x.basarili && !x.suren))
+        && (!q || `${x.ad} ${x.ozet}`.toLocaleLowerCase('tr').includes(q)));
+      return <><p className="ince">{g.length} Senaryo</p>
+      {g.length === 0 && <Bos m="Süzgece uyan senaryo bulunmamaktadır." adim="Rol, durum veya arama süzgecini değiştiriniz ya da Tüm Senaryolar seçeneğine geçiniz." />}
+    <div className="sn-kartlar">{g.slice(0, adet).map((x) => <div key={x.kod} className={`sn-kart${x.basarili ? ' gecti' : x.suren ? ' suruyor' : ''}`}>
       <div className="sn-ust"><b>{x.ad}</b><span className={`rozet ${x.basarili ? 'yesil' : x.suren ? 'sari' : 'gri'}`}>{x.basarili ? 'Geçti' : x.suren ? 'Sürüyor' : 'Başlanmadı'}</span></div>
       <div className="sn-ozet">{x.ozet}</div>
       <div className="sn-bilgi"><span><i>Adım</i>{x.adim}</span><span><i>Süre</i>{x.sure_dk} dk</span><span><i>En İyi</i>{x.en_iyi != null ? `%${x.en_iyi}` : '—'}</span></div>
+      <div className="sn-roller">{x.roller.map((r) => <span key={r} className={`rozet ${l.rollerim.includes(r) ? 'lac' : 'gri'}`}>{r}</span>)}</div>
       <div className="dugmeler"><button className="btn2 kucuk btn-olumlu" onClick={() => basla(x.kod)}>{x.suren ? 'Devam Et' : 'Başla'}</button>{x.suren && <button className="btn2 kucuk" onClick={() => sifirla(x.kod)}>Sıfırla</button>}</div>
-    </div>)}</div></>;
+    </div>)}</div>
+      {g.length > adet && <div className="dugmeler orta"><button className="btn2 kucuk" onClick={() => setAdet(adet + 24)}>Daha Fazla Göster ({g.length - adet})</button></div>}</>; })()}</>;
 }
 
 type OtL = { egitmen: boolean; oturumlar: { kimlik: string; ad: string; durum: string; adim: number; toplam: number; baslangic: string; kuran: string; benim: boolean; katilimcilar: string | null }[]; senaryolar: { kod: string; ad: string; roller: string[] }[]; personel: { kimlik: string; ad_soyad: string }[] };
