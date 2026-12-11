@@ -474,7 +474,8 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
     if (!(Number(g.tahmini) >= 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
-    const e = (await b.db.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1 AND kurulus_ref = $2 AND is_emri_turu = 'AC'`, [id, f])).rows[0];
+    // DNT-38: iptal edilen veya yerine yenisi geçen acil iş emri üzerinden dosyanın acil tutarı ve firma bedeli değiştirilemez.
+    const e = (await b.db.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1 AND kurulus_ref = $2 AND is_emri_turu = 'AC' AND statu NOT IN ('İptal', 'Yerine Geçti')`, [id, f])).rows[0];
     if (!e) return yok(y);
     return islem((c) => tutarIsle(c, e.dosya_ref, Number(g.tahmini), new Date()));
   });
@@ -492,6 +493,10 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     { const se = await (await import('./alacak.js')).sozlesmeEngeli(b.db, g.firma); if (se) return y.code(409).send({ hata: se }); }
     return islem(async (c) => {
       const d = (await c.query(`SELECT dosya_no, konum, kisa_teknik_tanim FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+      // DNT-38: elle kabul yalnız açık acil müdahalede; acil kaydı olmayan dosyada sunucu hatası, kapanmış acilde yeni AC iş emri oluşmaz.
+      const am = (await c.query(`SELECT durum FROM acil_mudahale WHERE dosya_ref = $1 FOR UPDATE`, [dosya])).rows[0];
+      if (!am) throw Object.assign(new Error('Bu dosyada acil müdahale kaydı yoktur.'), { statusCode: 409 });
+      if (am.durum === 'Kapalı') throw Object.assign(new Error('Acil kaydı kapalıdır.'), { statusCode: 409 });
       await c.query(`UPDATE acil_gorev_cagrisi SET durum = 'İptal' WHERE dosya_ref = $1 AND durum = 'Gönderildi'`, [dosya]);
       const no = await altNumara(c, d.dosya_no, 'CA');
       const r = await acKabul(c, { ...d, dosya_ref: dosya }, g.firma!, o.kullanici, Number(g.tahmini ?? 0), new Date());

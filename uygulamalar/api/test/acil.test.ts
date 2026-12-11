@@ -242,6 +242,12 @@ describe('acil çağrı (YG-253, YG-255, YG-263, YG-266)', () => {
     expect((await o.ist('POST', `/api/acil/${r.kimlik}/kapat`, c, { sonuc: 'Sızıntı kesildi', risk: 'Kontrol altında' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`bld55:${r.kimlik}`])).rows[0].metin).not.toContain('EUR');
     expect((await o.ist('POST', `/api/acil/${r.kimlik}/kapat`, c, { sonuc: 'x', risk: 'y' })).statusCode).toBe(409);
+    // DNT-38: kapanmış acilde ve acil kaydı olmayan dosyada elle kabul yeni AC iş emri açmaz.
+    const P = { firma: f2, kanal: 'Telefon', kisi: 'Usta', talimat: 'Pompa', tahmini: 100 };
+    const k1 = await o.ist('POST', `/api/acil/${r.kimlik}/elle-kabul`, c, P); expect(k1.statusCode).toBe(409); expect(k1.json().hata).toContain('kapalı');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'AC'`, [r.kimlik])).rows[0].n).toBe(1);
+    const nd = await o.dosyaAc(); await o.ekipKur(nd.kimlik);
+    expect((await o.ist('POST', `/api/acil/${nd.kimlik}/elle-kabul`, c, P)).statusCode).toBe(409);
   });
   it('acil birim fiyatı, kartela bandı ve ön değer (T-YG1473-ONDEGER)', async () => {
     const sc = await o.gir('sc');
