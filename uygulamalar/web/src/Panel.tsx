@@ -1,4 +1,5 @@
 import { SahaSorumlusu } from './SahaSorumlusu';
+import { MenuSimge } from './MenuSimge';
 import { KuyrukGostergesi } from './IsEmriBag';
 import { KayitCakismasi } from './KayitCakismasi';
 import { TakilanAdim } from './TakilanAdim';
@@ -170,7 +171,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         <nav className="yan-menu">
           {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).map((m) => (
             <button key={m.s} className={sayfa === m.s ? 'secili' : ''} onClick={() => git(m.s)}>
-              <i aria-hidden="true">{m.ik}</i><span>{m.ad}</span>{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
+              <i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span>{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
             </button>
           ))}
         </nav>

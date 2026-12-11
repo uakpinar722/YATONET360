@@ -431,3 +431,12 @@ table:not(.kapsama) tbody tr.gecikti td { background: #FBEDEB; }
 .kn-tatil { background: #F1ECE3; color: #8A7660; }
 .kn-izin { background: #FDF1DC; color: #8A5A00; }
 .kn-saha { background: #E2F1E5; color: #1E6B34; }
+/* CEO 11.12.2026: yan menü; tek takım SVG simgeler yuvarlatılmış kutucukta, seçili öğe lacivert kutucuk, üzerine gelince açık bronz zemin. */
+.yan-menu { gap: 3px; padding: 12px 8px; }
+.yan-menu button { border-left: 0; border-radius: 10px; padding: 8px 10px; font-size: 14.5px; transition: background .12s; }
+.yan-menu button:hover { background: #F6F1E8; }
+.yan-menu i.ms-kutu { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: #F3ECE1; color: var(--brz-metin); font-size: 0; }
+.yan-menu .secili { background: var(--abz); box-shadow: inset 3px 0 0 var(--brz); }
+.yan-menu .secili i.ms-kutu { background: var(--lac); color: #fff; }
+.yan-menu .secili span { color: var(--lac); font-weight: 800; }
+@media (max-width: 760px) { .yan-menu { padding: 6px 0 8px; } .yan-menu button { border-radius: 0; padding: 4px 2px; box-shadow: none; } .yan-menu i.ms-kutu { width: 28px; height: 28px; background: none; } .yan-menu .secili i.ms-kutu { background: var(--abz); color: var(--lac); } }
