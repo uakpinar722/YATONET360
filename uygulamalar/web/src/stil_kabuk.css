@@ -313,3 +313,7 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .st-kucuk { padding: 2px 9px; font-size: 12.5px; gap: 5px; }
 .st-kucuk .st-et { font-size: 11.5px; }
 .ust2 .son-tarih { flex: none; }
+/* CEO 11.12.2026: 7 günlük konum kutucuklarında tarih/gün ile konum arasında minik ayraç. */
+.konum7 i::before { content: ''; display: block; width: 26px; height: 1px; margin: 3px auto 6px; background: #D6D0C6; }
+.konum7 .k7-tatil i::before { background: #D9B98C; }
+.konum7 .k7-bugun i::before { background: #E2C49A; opacity: .8; }
