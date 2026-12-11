@@ -1454,6 +1454,9 @@ describe('ana veri aktarımı (ANV-1, YG-367)', () => {
     expect(await yukle()).toMatchObject({ firma: 0, atlanan: 2, nokta: 0 });
     const f = (await o.sup.query(`SELECT kimlik, kayit_asamasi, ag_statusu, web, sicil_no FROM kurulus WHERE ticari_unvan = $1`, [ad('Aday Bir')])).rows[0];
     expect(f).toMatchObject({ kayit_asamasi: 'Aday', ag_statusu: 'Pasif', web: null }); expect(f.sicil_no).toMatch(/^LGM-SC-/);
+    { // FRM-1, GEO-1: ana veri firmasına il ve ilçesinden Merkez tesisi açılır ve konumlanır; yeniden çalıştırmak ikinci tesis açmaz
+      const t = (await o.sup.query(`SELECT ad, il, ilce, enlem IS NOT NULL konumlu, konum_dogrulugu FROM firma_tesisi WHERE kurulus_ref = $1`, [f.kimlik])).rows;
+      expect(t).toHaveLength(1); expect(t[0]).toMatchObject({ ad: 'Merkez', il: 'Muğla', ilce: 'Bodrum', konumlu: true, konum_dogrulugu: 'Otomatik: İlçe Merkezi' }); }
     const sc = await o.gir('sc'); const adlar = (r: { json: () => { ticari_unvan: string }[] }) => r.json().map((z) => z.ticari_unvan);
     expect(adlar(await o.ist('GET', '/api/firma/sicil', sc))).not.toContain(ad('Aday Bir')); expect(adlar(await o.ist('GET', '/api/firma/sicil?aday=1', sc))).toContain(ad('Aday Bir'));
     { const un = `Arşiv Firma ${Date.now()}`; await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı','Onaylı','Çıkarıldı',$3)`, [`S-AR${Date.now()}`, un, o.K.ds]); // YG-356

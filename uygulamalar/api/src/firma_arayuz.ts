@@ -89,3 +89,11 @@ export async function tesisKonumlariniDoldur(db: Pool | PoolClient): Promise<{ t
   }
   return { tesis, bulunamayan };
 }
+/** FRM-1 (CEO 11.12.2026): ana veriden gelen ve tesisi olmayan kuruluşa il, ilçe ve adresinden "Merkez" tesisi açar; konum GEO-1 ile kendiliğinden bulunur. */
+export async function anaVeriTesisleriAc(db: Pool | PoolClient): Promise<number> {
+  const { tesisEkle } = await import('./firma_tesis.js'); let n = 0;
+  for (const k of (await db.query(`SELECT k.kimlik, k.adres, k.il, k.ilce FROM kurulus k WHERE k.ana_veri_no IS NOT NULL AND NOT EXISTS (SELECT 1 FROM firma_tesisi t WHERE t.kurulus_ref = k.kimlik) ORDER BY k.ana_veri_no`)).rows) {
+    if (await tesisEkle(db, k.kimlik, { ad: 'Merkez', adres: k.adres, il: k.il, ilce: k.ilce }, null)) n++;
+  }
+  return n;
+}
