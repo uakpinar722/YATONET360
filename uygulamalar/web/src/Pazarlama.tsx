@@ -18,7 +18,7 @@ export function PazarlamaIletileri() {
     <div className="bolum">Yeni İleti</div>
     <label htmlFor="pz-k">Konu</label><input id="pz-k" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor="pz-t">Türkçe Metin</label><textarea id="pz-t" maxLength={1000} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
-    <label htmlFor="pz-e">İngilizce Metin (onaylı çeviri)</label><textarea id="pz-e" maxLength={1000} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
+    <label htmlFor="pz-e">İngilizce Metin (Onaylı Çeviri)</label><textarea id="pz-e" maxLength={1000} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
     {KANALLAR.map((k) => <label key={k} className="kutu"><input type="checkbox" checked={f.kanallar.includes(k)} onChange={(e) => setF({ ...f, kanallar: e.target.checked ? [...f.kanallar, k] : f.kanallar.filter((x) => x !== k) })} /><span>{k}</span></label>)}
     <button type="button" className="btn2 kucuk" disabled={f.konu.trim().length < 3 || f.metinTr.trim().length < 10 || !f.kanallar.length} onClick={() => is(istek('/pazarlama-iletisi', f), () => { setF({ konu: '', metinTr: '', metinEn: '', kanallar: [] }); return 'İleti CEO onayına gönderildi.'; })}>Onaya Gönder</button>
   </details>;

@@ -24,7 +24,7 @@ export function DuyuruSeritleri() {
     {v.talep && <><div className="bolum">Şerit Talebi</div>
       <label htmlFor="dsr-t">Tür</label><select id="dsr-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{v.turler.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="dsr-m">Türkçe Metin</label><input id="dsr-m" maxLength={400} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
-      <label htmlFor="dsr-e">İngilizce Metin (onaylı çeviri)</label><input id="dsr-e" maxLength={400} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
+      <label htmlFor="dsr-e">İngilizce Metin (Onaylı Çeviri)</label><input id="dsr-e" maxLength={400} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
       <label htmlFor="dsr-b">Başlangıç</label><input id="dsr-b" type="datetime-local" value={f.baslangic} onChange={(e) => setF({ ...f, baslangic: e.target.value })} />
       <label htmlFor="dsr-s">Bitiş</label><input id="dsr-s" type="datetime-local" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
       <button type="button" className="btn2 kucuk" disabled={f.metinTr.trim().length < 5 || !f.baslangic} onClick={() => is(istek('/duyuru-seridi', { ...f, baslangic: new Date(f.baslangic).toISOString(), bitis: f.bitis ? new Date(f.bitis).toISOString() : undefined }), 'Talep Genel Müdür Yardımcısı onayına gönderildi.')}>Onaya Gönder</button></>}
