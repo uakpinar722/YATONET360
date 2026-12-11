@@ -282,3 +282,17 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .ia-et { flex: none; padding: 1px 8px; border-radius: 6px; background: var(--lac); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; }
 .ia-metin { flex: 1 1 220px; }
 .ilk-adim .btn2.kucuk { margin-top: 0; }
+/* CEO 11.12.2026: kart tasarım ilkeleri (tüm ekranlar): başlık kalın lacivert, kısa bilgiler rozette, uzun açıklama altta düz metin; tutarlı aralık ve hafif gölge. */
+.parcali { display: grid; gap: 6px; margin-top: 8px; }
+.ps-rozetler { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-rozet { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #F3EFE7; border: 1px solid #E6DDCF; color: var(--lac); font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.ps-metin { color: #4A4A4A; font-size: 14px; line-height: 1.5; text-align: left; }
+.ozet { padding: 14px 16px; border-top-color: #E4DED3; border-right-color: #E4DED3; border-bottom-color: #E4DED3; box-shadow: 0 1px 2px rgba(22, 36, 66, .05), 0 4px 14px rgba(22, 36, 66, .06); }
+.ozet.kart-sol { padding-left: 16px; }
+.ust2 { align-items: center; }
+.ust2 b { font-size: 16px; line-height: 1.35; letter-spacing: .005em; }
+.ust2 .rozet { flex: none; }
+.ozet > div + div { margin-top: 6px; }
+.ozet .not.son { font-size: 13px; color: #7A7268; }
+.rozet { letter-spacing: .01em; }
+.rozet + .rozet { margin-left: 6px; }

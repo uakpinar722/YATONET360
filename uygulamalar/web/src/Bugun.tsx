@@ -1,4 +1,5 @@
 import { NedenBaglantisi } from './Neden';
+import { ParcaliSatir } from './ParcaliSatir';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
@@ -73,7 +74,7 @@ function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
       {(k.ortak_statu || k.beklemede || k.gecikmis) && <div>{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}</div>}
       {sayac && k.son_zaman && <div className="not son">Son: {sonYazi(k.son_zaman)}{k.sure_notu ? ` · ${k.sure_notu}` : ''}</div>}
       {k.oncelik !== 'Normal' && <div><Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} /></div>}
-      {k.ozet && <div className="not">{ilkHarf(k.ozet)}</div>}
+      {k.ozet && <ParcaliSatir metin={k.ozet} />}{/* CEO 11.12.2026: kısa parçalar rozet, uzun cümle altta */}
     </>
   );
 }
@@ -331,7 +332,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
         <div className="bolum">Toplantı Başkanlığı</div>
         {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <Rozet s="gri" c={new Date(t.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} />}</div>
-          <div className="not">{t.tpl_kod} · {t.katilimci} katılımcı · {t.kapanis_bekliyor ? 'Kararları ve tutanağı Toplantılar sayfasından kaydedip toplantıyı kapatınız.' : 'Başkanı olduğunuz toplantı.'}</div>
+          <ParcaliSatir parcalar={[t.tpl_kod, `${t.katilimci} Katılımcı`, t.kapanis_bekliyor ? 'Kararları ve tutanağı Toplantılar sayfasından kaydedip toplantıyı kapatınız.' : 'Başkanı olduğunuz toplantı.']} />
         </div>)}</>}
 
       {ben.roller.some((r) => ['Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'].includes(r.rol_adi)) && <AskiAcikIsler />}
