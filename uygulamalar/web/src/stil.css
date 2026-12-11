@@ -12,7 +12,7 @@ input:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 .btn2 { display: block; width: 100%; padding: 12px; border: 1px solid var(--brz); border-radius: 8px; background: linear-gradient(180deg, #fff, #F3EBDF); color: var(--lac); font-weight: 700; box-shadow: 0 2px 8px rgba(22, 36, 66, .12); }
 .lnk { background: none; border: 0; padding: 4px 0; color: var(--brz-metin); font-weight: 600; text-decoration: underline; }
 .orta { text-align: center; margin-top: 10px; }
-.hata { margin-top: 12px; padding: 10px 12px; color: var(--hata); background: #FBEDEB; border-radius: 8px; font-size: 14.5px; text-align: center; text-wrap: balance; } /* CEO 11.12.2026: uyarı metni kutuda ortalı */
+.hata { margin-top: 12px; padding: 10px 12px; color: var(--hata); background: #FBEDEB; border-radius: 8px; font-size: 14.5px; text-align: justify; text-align-last: center; } /* CEO 11.12.2026: satırlar dolu (dengeleme yok), son satır ortalı */
 .not { color: var(--gri); font-size: 14px; margin-top: 6px; }
 
 /* G-1 Üslup B */
@@ -116,7 +116,7 @@ tr:last-child td { border-bottom: 0; }
 .tel-kod { flex: none; max-width: 42%; padding: 0 8px; border: 1px solid var(--ciz); border-radius: 8px; background: #fff; font: inherit; color: var(--lac); font-weight: 600; }
 .tel-kutular { display: flex; gap: 6px; flex: 1; min-width: 0; }
 .tel-kutu { min-width: 0; padding: 12px 4px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .12em; font-weight: 600; color: var(--lac); }
-.tel-kutu.h3 { flex: 3; } .tel-kutu.h2 { flex: 2; }
+.tel-kutu.tel-on { flex: 0 0 74px; } .tel-kutu.tel-no { flex: 1; letter-spacing: .08em; } /* CEO 11.12.2026: üç kutu: ülke kodu · 5xx · xxx xx xx */
 .tel-kutu::placeholder { color: #B9B4AA; letter-spacing: .12em; font-weight: 400; }
 .tel-yabanci { flex: 1; min-width: 0; letter-spacing: .06em; }
 .kimlik-ipucu { font-size: 13px; color: var(--gri); line-height: 1.4; }
