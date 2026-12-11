@@ -268,13 +268,13 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
   if (hata) return <div className="hata" role="alert">{hata}</div>;
   if (!veri) return null;
   const okudum = (id: string) => istek(`/duyuru/${id}/okudum`, {}).then(yenile).catch((e) => setDHata(e.message));
-  const bugun = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: TZ });
   return (
     <>
       <div className="izgara-ust">
         {lgm && (
           <KurSeridi />
         )}
+        <BugunKutusu />
         <div className="ozet duyuru">
           <b>Duyuru</b>
           {dHata && <div className="hata" role="alert">{dHata}</div>}
@@ -298,7 +298,6 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       </div>
 
       <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
-      <div className="not selam-tarih">{bugun}</div>
       <RollerKutusu roller={ben.roller} />{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
 
       {veri.vekaletler.map((v) => (
@@ -1110,22 +1109,25 @@ function KurSeridi() {
   useEffect(() => { istek<{ pb: string; kur: number; zaman: string }[]>('/piyasa-kurlari').then(setP).catch(() => setP([])); }, []); // YG-1324: hesaplarda kullanılmaz
   const k = (pb: string) => { const x = l.find((z) => z.pb === pb); return x ? x.kur.toLocaleString('tr-TR', { minimumFractionDigits: 4 }) : '—'; };
   const pk = (pb: string) => { const x = p.find((z) => z.pb === pb); return x ? x.kur.toLocaleString('tr-TR', { minimumFractionDigits: 4 }) : '—'; };
-  // CEO 11.12.2026: döviz kodu ve değer ayrı renkte; en sağdaki kutucukta bugünün gün adı, tarihi ve saati (dakikada bir yenilenir);
-  // kurun kendi TCMB tarihi kurların altında ayrıca yazılır (TCMB günün kurunu 15:30'da yayımlar).
-  const [simdi, setSimdi] = useState(() => new Date());
-  useEffect(() => { const z = setInterval(() => setSimdi(new Date()), 30_000); return () => clearInterval(z); }, []);
+  // CEO 11.12.2026: döviz kodu ve değer ayrı renkte, kurlar tek satırda; kurun kendi TCMB tarihi altta (TCMB günün kurunu 15:30'da yayımlar).
   const satir = (f: (pb: string) => string) => <div className="kur-satir">{['EUR', 'USD', 'GBP'].map((pb) => <span key={pb} className="kur-kalem"><span className="kur-pb">{pb}</span><span className="kur-deger">{f(pb)}</span></span>)}</div>;
-  const IST = { timeZone: 'Europe/Istanbul' } as const;
-  const gun = simdi.toLocaleDateString('tr-TR', { ...IST, weekday: 'long' }).replace(/^./, (h) => h.toLocaleUpperCase('tr-TR'));
-  const tarih = simdi.toLocaleDateString('tr-TR', { ...IST, day: '2-digit', month: '2-digit', year: 'numeric' });
-  const saat = simdi.toLocaleTimeString('tr-TR', { ...IST, hour: '2-digit', minute: '2-digit' });
   const t = l[0];
   return <div className="ozet kur" data-t="kur-seridi">
     <div className="kur-govde"><b>TCMB Döviz Satış Kuru · Bilgi Amaçlıdır</b>{satir(k)}
       {t && <div className="kur-alt">TCMB kur tarihi: {t.tarih.split('-').reverse().join('.')}</div>}
       {p.length > 0 && <><div className="kur-alt">Piyasa (bilgi, hesaplarda kullanılmaz) · {new Date(p[0]!.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</div>{satir(pk)}</>}</div>
-    <div className="kur-tarih" aria-label={`Bugün ${gun} ${tarih} saat ${saat}`}><span className="kt-gun">{gun}</span><span className="kt-tarih">{tarih}</span><span className="kt-saat">{saat}</span></div>
   </div>;
+}
+
+/** CEO 11.12.2026: bugünün gün adı, tarihi ve saniyeli saati ayrı kutucukta, duyurunun solunda (her saniye yenilenir). */
+function BugunKutusu() {
+  const [simdi, setSimdi] = useState(() => new Date());
+  useEffect(() => { const z = setInterval(() => setSimdi(new Date()), 1_000); return () => clearInterval(z); }, []);
+  const IST = { timeZone: 'Europe/Istanbul' } as const;
+  const gun = simdi.toLocaleDateString('tr-TR', { ...IST, weekday: 'long' }).replace(/^./, (h) => h.toLocaleUpperCase('tr-TR'));
+  const tarih = simdi.toLocaleDateString('tr-TR', { ...IST, day: '2-digit', month: '2-digit', year: 'numeric' });
+  const saat = simdi.toLocaleTimeString('tr-TR', { ...IST, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return <div className="kur-tarih bugun-kutu" aria-label={`Bugün ${gun} ${tarih} saat ${saat}`}><span className="kt-gun">{gun}</span><span className="kt-tarih">{tarih}</span><span className="kt-saat">{saat}</span></div>;
 }
 
 export function Bildirimler({ yenile }: { yenile: () => void }) {
