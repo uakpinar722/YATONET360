@@ -14,7 +14,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 type Yer = { il: string; ilce: string; ad: string; tur: string; enlem: number; boylam: number; nufus: number; nIl: string; nIlce: string; nAd: string };
 export type KonumSonucu = { enlem: number; boylam: number; kaynak: string; eslesen: string };
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-export const norm = (s: string | null | undefined) => (s ?? '').toLocaleLowerCase('tr-TR').replace(/ilçesi$|merkezi?$/u, '').replace(/[çğıöşüâîû]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[h]!).replace(/[^a-z0-9]+/g, ' ').trim();
+export const norm = (s: string | null | undefined) => (s ?? '').toLocaleLowerCase('tr-TR').replace(/\s+(province|ili)$|ilçesi$|merkezi?$/u, '').replace(/[çğıöşüâîû]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[h]!).replace(/[^a-z0-9]+/g, ' ').trim();
 const KIYI = new Set(['Marina', 'Liman', 'İskele', 'Tersane', 'Demir Yeri']);
 const GENEL = new Set(['marina', 'marinasi', 'liman', 'limani', 'yat', 've', 'tersane', 'tersanesi', 'iskele', 'iskelesi', 'cekek', 'tesis', 'tesisleri', 'koy', 'koyu', 'yerel', 'baglama', 'club', 'yacht', 'belediye', 'belediyesi', 'balikci', 'barinagi', 'merkez', 'mah', 'mahallesi', 'cad', 'caddesi', 'sok', 'sokak', 'no', 'marin', 'setur', 'port', 'park', 'deniz']); // zincir ve genel adlar ayırt edici sayılmaz
 let yerler: Yer[] | null = null; let ilAdlari: Map<string, string> | null = null;
@@ -26,7 +26,7 @@ function yukle(): Yer[] {
   return yerler;
 }
 const enBuyuk = (l: Yer[]) => l.sort((a, c) => (c.tur === 'İlçe Merkezi' ? 1 : 0) - (a.tur === 'İlçe Merkezi' ? 1 : 0) || c.nufus - a.nufus)[0];
-const sonuc = (y: Yer | undefined, kaynak: string): KonumSonucu | null => (y ? { enlem: y.enlem, boylam: y.boylam, kaynak, eslesen: [y.ad, y.ilce, y.il].filter(Boolean).join(', ') } : null);
+const sonuc = (y: Yer | undefined, kaynak: string): KonumSonucu | null => (y ? { enlem: y.enlem, boylam: y.boylam, kaynak, eslesen: [y.ad, y.ilce.replace(/ İlçesi$/u, ''), y.il.replace(/ Province$/u, '')].filter(Boolean).join(', ') } : null);
 
 /** Konumu yer adı sözlüğünden bulur; bulamazsa null döner. */
 export function konumBul(g: { il?: string | null; ilce?: string | null; belde?: string | null; ad?: string | null; adres?: string | null }): KonumSonucu | null {

@@ -13,6 +13,7 @@ describe('ana veri kalemleri (YG-1266, 1532, 1533, 1535)', () => {
     expect(konumBul({ il: 'Muğla', ilce: 'Marmaris', belde: 'Marmaris Merkez', ad: 'Netsel Marmaris Marina ve Albatros Marina' })).toMatchObject({ kaynak: 'Otomatik: Kıyı Tesisi', eslesen: expect.stringContaining('Netsel') });
     expect(konumBul({ il: 'Muğla', ilce: 'Bodrum', belde: 'Turgutreis', ad: 'D-Marin Turgutreis' })).toMatchObject({ kaynak: 'Otomatik: Belde', eslesen: expect.stringContaining('Turgutreis') }); // zincir adı başka ilçedeki tesise gitmez
     expect(konumBul({ il: 'Çanakkale', ilce: 'Bozcaada' })?.kaynak).toBe('Otomatik: İlçe Merkezi');
+    expect(konumBul({ il: 'İzmir', ilce: 'Dikili', belde: 'Dikili' })).toMatchObject({ eslesen: 'Dikili, Dikili, İzmir' }); // GeoNames il adı 'İzmir Province'
     expect(konumBul({ adres: 'Kemaliye Mah. Atatürk Cad. Karataş Adana' })).toMatchObject({ eslesen: expect.stringContaining('Karataş') });
     expect(konumBul({ il: 'Yokil' })).toBeNull();
     const n = (await o.sup.query(`INSERT INTO baglama_noktasi (nokta_no, tur, il, ilce, belde, ad) VALUES (99050,'Marina','Muğla','Marmaris','Orhaniye','Martı Marina') RETURNING kimlik`)).rows[0].kimlik;

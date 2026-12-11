@@ -34,7 +34,9 @@ export async function gocDogrula(c: PoolClient, g: { firmalar: Satir[]; noktalar
   const kayKo = new Map(g.noktalar.map((n) => [sayi(n['Nokta No']), [n['Enlem']?.trim() || null, n['Boylam']?.trim() || null]]));
   let kritik = 0;
   for (const r of (await c.query(`SELECT ana_veri_no n, ticari_unvan FROM kurulus WHERE ana_veri_no = ANY($1::int[])`, [fNo])).rows) if (kayAd.get(Number(r.n)) !== r.ticari_unvan) kritik++;
-  for (const r of (await c.query(`SELECT nokta_no n, enlem, boylam FROM baglama_noktasi WHERE nokta_no = ANY($1::int[])`, [nNo])).rows) { const k = kayKo.get(Number(r.n)); const es = (a: string | null | undefined, b: unknown) => (a === null || a === undefined ? b === null : b !== null && Math.abs(Number(a.replace(',', '.')) - Number(b)) < 1e-6); if (k && (!es(k[0], r.enlem) || !es(k[1], r.boylam))) kritik++; }
+  for (const r of (await c.query(`SELECT nokta_no n, enlem, boylam, konum_kaynagi FROM baglama_noktasi WHERE nokta_no = ANY($1::int[])`, [nNo])).rows) { const k = kayKo.get(Number(r.n));
+    /* GEO-1: kaynakta koordinat yoksa otomatik bulunan konum fark sayılmaz */ if (k && !k[0] && !k[1] && String(r.konum_kaynagi ?? '').startsWith('Otomatik:')) continue;
+    const es = (a: string | null | undefined, b: unknown) => (a === null || a === undefined ? b === null : b !== null && Math.abs(Number(a.replace(',', '.')) - Number(b)) < 1e-6); if (k && (!es(k[0], r.enlem) || !es(k[1], r.boylam))) kritik++; }
   const adaylar = new Map<string, string[]>();
   for (const r of (await c.query(`SELECT ticari_unvan, kurumsal_telefon FROM kurulus WHERE ana_veri_no = ANY($1::int[])`, [fNo])).rows) {
     for (const k of [`u:${anahtar(r.ticari_unvan)}`, r.kurumsal_telefon ? `t:${String(r.kurumsal_telefon).replace(/\D/g, '')}` : null]) if (k && k.length > 3) adaylar.set(k, [...(adaylar.get(k) ?? []), r.ticari_unvan]);
