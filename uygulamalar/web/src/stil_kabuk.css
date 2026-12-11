@@ -334,3 +334,25 @@ table:not(.kapsama) thead th { background: #F1ECE3; color: var(--lac); font-weig
 table:not(.kapsama) tbody tr:nth-child(even) td { background: #F8F4ED; }
 table:not(.kapsama) tbody tr:hover td { background: #F1E6D4; }
 table:not(.kapsama) td { border-bottom-color: #ECE6DC; }
+/* CEO 11.12.2026: ekip kapasitesi; ad, doluluk çubuğu, yük, yüzde; yeşil / sarı / kırmızı; sırayla renkli satırlar. */
+.kapasite-tablo { display: grid; grid-template-columns: minmax(10rem, max-content) minmax(120px, 1fr) max-content max-content max-content; margin-top: 10px; border: 1px solid #ECE6DC; border-radius: 10px; overflow: hidden; background: #fff; }
+.kp-satir { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 14px; padding: 9px 14px; }
+.kp-satir:nth-child(even) { background: #F8F4ED; }
+.kp-ad { color: var(--lac); font-weight: 600; font-size: 14.5px; }
+.kp-cubuk { display: block; height: 8px; border-radius: 99px; background: #E9E4DA; overflow: hidden; }
+.kp-dolum { display: block; height: 100%; border-radius: 99px; min-width: 2px; }
+.kp-dolum.kp-bos { background: #2E7D4F; } .kp-dolum.kp-yakin { background: #C9861A; } .kp-dolum.kp-dolu { background: var(--hata); }
+.kp-yuk { font-variant-numeric: tabular-nums; color: #4A4A4A; font-size: 14px; }
+.kp-oran { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13.5px; min-width: 3.2em; text-align: right; }
+.kp-oran.kp-bos { color: #2E7D4F; } .kp-oran.kp-yakin { color: #8A5A00; } .kp-oran.kp-dolu { color: var(--hata); }
+@media (max-width: 560px) { .kapasite-tablo { grid-template-columns: minmax(0, 1fr) max-content max-content; } .kp-cubuk { grid-column: 1 / -1; grid-row: 2; } .kp-rozet { grid-column: 1 / -1; } }
+/* CEO 11.12.2026: her kutunun sol kenarı bronz şerit (anlamlı renkli şeridi olanlar hariç: kur, duyuru, acil, hata). */
+.ozet:not(.kur):not(.duyuru):not(.bos):not(.hata):not(.acil-kart) { border-left: 4px solid var(--brz); }
+/* Takvim: saat · tür · başlık hizalı satırlar, sırayla renkli. */
+.takvim-liste { display: grid; grid-template-columns: max-content max-content 1fr; margin-top: 8px; border: 1px solid #ECE6DC; border-radius: 8px; overflow: hidden; background: #fff; }
+.tk-satir { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 12px; padding: 7px 12px; font-size: 14px; }
+.tk-satir:nth-child(even) { background: #F8F4ED; }
+.tk-saat { font-weight: 800; color: var(--lac); font-variant-numeric: tabular-nums; }
+.tk-tur { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.tk-baslik { color: #33302B; }
+@media (max-width: 560px) { .takvim-liste { grid-template-columns: max-content 1fr; } .tk-baslik { grid-column: 1 / -1; } }

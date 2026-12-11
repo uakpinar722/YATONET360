@@ -577,7 +577,13 @@ function OperasyonPano() {
     {v.dosyalar.length === 0 ? <Bos m="Gözetiminizde dosya bulunmamaktadır." adim="Gözetiminize dosya verildiğinde burada listelenir." /> : <div className="tablo"><table className="kartli"><thead><tr><th>Dosya</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>Dosya Sorumlusu</th></tr></thead><tbody>{v.dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Dosya">{d.dosya_no}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Öncelik">{d.oncelik}</td><td data-ad="Durum">{d.statu}{d.asama ? ` · ${d.asama}` : ''}</td><td data-ad="Dosya Sorumlusu">{d.dosya_sorumlusu ?? '—'}</td></tr>)}</tbody></table></div>}
     {!v.mudur && <GozetimNotu dosyalar={v.dosyalar} yenile={() => setGn(gn + 1)} />}
     <div className="bolum">Ekip · Kapasite</div>
-    <div className="ozet">{v.ekip.map((e) => <div key={e.ad}>{e.ad} · {e.yuk.toLocaleString('tr-TR')} / {e.ust}{e.yuk >= e.ust ? <Rozet s="kirmizi" c="Kapasite Dolu" /> : e.yuk >= e.ust * 0.8 ? <Rozet s="sari" c="Kapasite %80" /> : ''}</div>)}{v.oneri && <div className="uyari">{v.oneri}</div>}</div>
+    {/* CEO 11.12.2026: kişi başına doluluk çubuğu, yük ve yüzde; sırayla renkli satırlar */}
+    <div className="kapasite-tablo">{v.ekip.map((e) => { const o = e.ust > 0 ? Math.min(100, Math.round((e.yuk / e.ust) * 100)) : 0; const d = e.yuk >= e.ust ? 'dolu' : e.yuk >= e.ust * 0.8 ? 'yakin' : 'bos';
+      return <div key={e.ad} className="kp-satir"><span className="kp-ad">{e.ad}</span>
+        <span className="kp-cubuk" role="progressbar" aria-valuenow={o} aria-valuemin={0} aria-valuemax={100} aria-label={`${e.ad} kapasite`}><span className={`kp-dolum kp-${d}`} style={{ width: `${o}%` }} /></span>
+        <span className="kp-yuk">{e.yuk.toLocaleString('tr-TR')} / {e.ust}</span><span className={`kp-oran kp-${d}`}>%{o}</span>
+        <span className="kp-rozet">{d === 'dolu' ? <Rozet s="kirmizi" c="Kapasite Dolu" /> : d === 'yakin' ? <Rozet s="sari" c="Kapasite %80" /> : null}</span></div>; })}
+    </div>{v.oneri && <div className="uyari">{v.oneri}</div>}
     <KarneItirazlari />
   </>;
 }
@@ -1102,7 +1108,8 @@ function HaftaVeGecmis({ veri }: { veri: BugunVeri }) {
     {planli.length === 0 ? <Bos m="Planlı işiniz bulunmamaktadır." adim="Size planlı iş atandığında burada tarihiyle görünür." /> : planli.map((k) => <div key={`p-${k.kimlik}`} className="ozet kart-sol"><KartUst k={k} /></div>)}
     <div className="bolum">Takvim · 7 Gün</div>
     {gunler.length === 0 ? <Bos m="Önümüzdeki 7 gün için takvim kaydınız bulunmamaktadır." adim="Toplantı veya kontrol noktası planlandığında takviminizde görünür." /> : gunler.map((g) => <div key={g} className="ozet kart-sol"><b>{etiket(g)}</b>
-      {(veri.takvim ?? []).filter((x) => gun(x.zaman) === g).map((x, i) => <div key={i} className="not">{new Date(x.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })} · {x.tur} · {x.baslik}</div>)}</div>)}
+      <div className="takvim-liste">{(veri.takvim ?? []).filter((x) => gun(x.zaman) === g).map((x, i) => <div key={i} className="tk-satir">{/* CEO 11.12.2026: saat · tür etiketi · başlık */}
+        <span className="tk-saat">{new Date(x.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}</span><span className="tk-tur">{kartBaslik(x.tur)}</span><span className="tk-baslik">{kartBaslik(x.baslik)}</span></div>)}</div></div>)}
     <div className="bolum">Son 72 Saatte Tamamlananlar</div>
     {(veri.tamamlanan ?? []).length === 0 ? <Bos m="Son 72 saatte tamamlanan işiniz bulunmamaktadır." adim="Tamamladığınız işler 72 saat boyunca burada görünür." /> : (veri.tamamlanan ?? []).map((k) => <div key={`t-${k.kimlik}`} className="ozet kart-sol"><div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={k.durum} /></div><ParcaliSatir metin={`${yz(k.tur)} · ${yz(sonYazi(k.kapanma_zamani))}`} /></div>)}
   </>;
