@@ -210,7 +210,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (ty ? ty !== o.kullanici : !rolde) return y.code(403).send({ hata: 'Keşif planını dosyanın Teknik Yöneticisi onaylar.' });
     if (k.olusturan_ref === o.kullanici) return y.code(403).send({ hata: 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.' });
     if (k.plan_onay_zamani || k.durum !== 'Planlandı') return y.code(409).send({ hata: 'Keşif planı onay beklemiyor.' });
-    await b.db.query(`UPDATE kesif SET plan_onaylayan_ref = $2, plan_onay_zamani = now() WHERE kimlik = $1`, [id, o.kullanici]);
+    // DNT-57: onay yalnız onay bekleyen plana yazılır; eşzamanlı ikinci onay onaylayanı değiştirmez.
+    if (!(await b.db.query(`UPDATE kesif SET plan_onaylayan_ref = $2, plan_onay_zamani = now() WHERE kimlik = $1 AND plan_onay_zamani IS NULL AND durum = 'Planlandı'`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Keşif planı onay beklemiyor.' });
     await kartlariKapat(b.db, { tur: 'Keşif Planı Onayı', nesne: id, durumDisi: ['Tamamlandı', 'İptal'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Planı Onayı', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, yeni: { kesif: id }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -258,7 +259,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const bu = (await b.db.query(`SELECT dosya_ref, bilgi_turu FROM bulgu WHERE kimlik = $1 AND teyit_bekliyor`, [id])).rows[0];
     if (!bu || !(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Dosya Sorumlusu', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL`, [bu.dosya_ref, o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (!['Doğrulanmış Olgu', 'Beyan', 'İlk Gözlem', 'Teknik Varsayım'].includes(g.bilgiTuru ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Ayrıştırılan bilgi türünü ve teyit gerekçesini giriniz.' });
-    await b.db.query(`UPDATE bulgu SET bilgi_turu = $2, teyit_bekliyor = false, teyit_eden_ref = $3, teyit_zamani = now() WHERE kimlik = $1`, [id, g.bilgiTuru, o.kullanici]);
+    // DNT-57: teyit yalnız teyit bekleyen bulguya yazılır; eşzamanlı ikinci teyit ilkinin bilgi türünü değiştirmez.
+    if (!(await b.db.query(`UPDATE bulgu SET bilgi_turu = $2, teyit_bekliyor = false, teyit_eden_ref = $3, teyit_zamani = now() WHERE kimlik = $1 AND teyit_bekliyor`, [id, g.bilgiTuru, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bulgu teyit beklemiyor.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bulgu Teyidi', nesneTuru: 'Bulgu', nesneKimligi: id, eski: { bilgiTuru: bu.bilgi_turu }, yeni: { bilgiTuru: g.bilgiTuru }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

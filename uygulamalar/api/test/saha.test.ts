@@ -47,7 +47,9 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     expect(await o.kart('Keşif Planı Onayı', k)).toBeDefined();
     const r = await o.ist('POST', `/api/kesif/${k}/tamamla`, await o.gir('tu'), TAMAM); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Teknik Yönetici');
     expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('tu'), {})).statusCode).toBe(403);
-    expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('ty'), {})).statusCode).toBe(200);
+    { // DNT-57: eşzamanlı iki onaydan yalnız biri yazılır.
+      const ty = await o.gir('ty'); const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/kesif/${k}/plan-onay`, ty, {})));
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); }
     expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('ty'), {})).statusCode).toBe(409);
     expect((await o.kart('Keşif Planı Onayı', k)).durum).toBe('Tamamlandı');
   });
