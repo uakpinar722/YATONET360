@@ -319,7 +319,7 @@ describe('doğan görev (YG-1465)', () => {
     expect(await doganGorevAc(o.db, 'BLD-08', d.dosyaNo, 'deneme-1465', t0)).toBe(1);
     expect(await doganGorevAc(o.db, 'BLD-08', d.dosyaNo, 'deneme-1465', t0)).toBe(0);
     const k = await o.kart('Doğan Görev', d.kimlik);
-    expect(k.ozet).toBe('en kısa sürede arama'); expect(k.sahip_kullanici_ref).toBe(o.K.ds);
+    expect(k.ozet).toBe('En kısa sürede arama') /* CEO 11.12.2026: talimatın ilk harfi büyük */; expect(k.sahip_kullanici_ref).toBe(o.K.ds);
     const oncelik = (await o.sup.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].oncelik as string;
     expect(new Date(k.son_zaman).getTime() - t0.getTime()).toBe(({ Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 } as Record<string, number>)[oncelik]! * 3_600_000);
     expect(await doganGorevAc(o.db, 'BLD-01', d.dosyaNo, 'deneme-1465b', t0)).toBe(0);
