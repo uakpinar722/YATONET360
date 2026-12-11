@@ -38,7 +38,9 @@ export async function konumPlani(db: Pool, kisiler: string[], bugun = new Date()
       const ks = kesif.filter((x) => x.k === p.kimlik && icinde(t, x));
       const parca = ks.map((x) => (x.b < t && t < x.s ? `Yolda · ${x.dosya_no}` : `${x.konum} · ${x.dosya_no}`));
       if (nobet.some((x) => x.k === p.kimlik && icinde(t, x))) parca.push('Nöbetçi');
-      return { tarih: t, konum: parca.length ? parca.join(' / ') : 'Merkez Ofis', tatil: tt };
+      // CEO 11.12.2026: aksine kayıt (keşif, nöbet, izin) yoksa cumartesi, pazar ve resmî tatilde konum Tatil yazar.
+      const haftaSonu = [0, 6].includes(new Date(`${t}T12:00:00Z`).getUTCDay());
+      return { tarih: t, konum: parca.length ? parca.join(' / ') : haftaSonu || tt ? 'Tatil' : 'Merkez Ofis', tatil: tt };
     }),
   }));
 }

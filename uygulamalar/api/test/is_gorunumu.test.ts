@@ -87,7 +87,9 @@ describe('iş listeleri, konum planı ve dosya haritası (YG-810–818)', () => 
     await o.sup.query(`INSERT INTO kesif (dosya_ref, amac_kapsam, planlanan_baslangic, planlanan_bitis, sorumlu_ref, olusturan_ref) VALUES ($1,'Keşif',$2::date + time '10:00', $2::date + time '12:00',$3,$3)`, [d.kimlik, g(1), o.K.ds]);
     const p = (await konumPlani(o.db, [o.K.ds!], bugun))[0]!;
     expect(p.gunler).toHaveLength(7);
-    expect(p.gunler[0]!.konum).toBe('Merkez Ofis');
+    // CEO 11.12.2026: kayıt olmayan gün hafta sonu / resmî tatilse Tatil, değilse Merkez Ofis (0, 3–6. günlerde kayıt yok).
+    const tatiller = new Set((await o.sup.query(`SELECT tarih::text t FROM resmi_tatil`)).rows.map((r) => r.t as string));
+    for (const n of [0, 3, 4, 5, 6]) { const t = g(n); expect(p.gunler[n]!.konum, t).toBe([0, 6].includes(new Date(`${t}T12:00:00Z`).getUTCDay()) || tatiller.has(t) ? 'Tatil' : 'Merkez Ofis'); }
     expect(p.gunler[1]!.konum).toContain(d.dosyaNo);
     expect(p.gunler[2]!.konum).toBe('İzinli');
     const opm = (await o.ist('GET', '/api/konum-plani', await o.gir('opm'))).json().kisiler;
