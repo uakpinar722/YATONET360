@@ -86,6 +86,7 @@ describe('A8 Tesis (YG-297, YG-1575, YG-417, YG-554)', () => {
     const m = (await o.sup.query(`SELECT ozet FROM bildirim WHERE olay_anahtari = $1 LIMIT 1`, [`bld23:${d.kimlik}:${tesis}`])).rows[0].ozet; expect(m).toContain('teslim edilmemesi'); expect(m).not.toContain('[');
     expect((await o.ist('POST', `/api/tesis-portal/dosya/${d.kimlik}/teslim-talebi`, tesis2C)).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/tesis-portal/dosya/${d.kimlik}/teslim-talebi`, tesisC)).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/tesis-portal/dosya/${d.kimlik}/teslim-talebi`, tesisC)).statusCode).toBe(409); // DNT-61: açık talep varken ikinci kart açılmaz
     const be = await yukle(tesis, tesisC);
     expect((await o.ist('POST', '/api/tesis-portal/fatura', tesisC, { talep: r.json().kimlik, no: 'F1', tarih: '2026-12-02', kalem: 'Bekleme ve Muhafaza', tutar: 100, belge: be })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/tesis-portal/fatura', tesisC, { talep: r.json().kimlik, no: 'F1', tarih: '2026-12-02', kalem: 'Bekleme ve Muhafaza', gun: 3, tutar: 100, belge: be })).statusCode).toBe(200);

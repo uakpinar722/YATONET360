@@ -189,6 +189,9 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!f || !UUID.test(id)) return yok(y);
     const d = (await b.db.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1 AND EXISTS (SELECT 1 FROM tesis_talebi t WHERE t.dosya_ref = d.kimlik AND t.kurulus_ref = $2)`, [id, f])).rows[0];
     if (!d) return yok(y);
+    // DNT-61: firma portalındaki gibi; Dosya Sorumlusu yoksa ve açık talep varken yeni kart açılmaz.
+    if (!d.dosya_sorumlusu_ref) return y.code(409).send({ hata: 'Dosya Sorumlusu ataması bekleniyor.' });
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Teslim Talebi' AND nesne_kimligi = $1 AND durum = 'Bekliyor' AND baslik LIKE '%Tesisten%' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Teslim talebiniz iletilmiştir.' });
     await kartAc(b.db, { tur: 'Teslim Talebi', kategori: 'islem', baslik: `${d.dosya_no} · Tesisten Teslim Talebi`, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
     return { tamam: true };
   });
