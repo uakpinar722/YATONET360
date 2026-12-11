@@ -125,7 +125,7 @@ export async function anaVeriYukle(c: PoolClient, g: { firmalar: Satir[]; noktal
     await c.query(`UPDATE baglama_noktasi SET uyari = $2, son_teyit_tarihi = $3 WHERE nokta_no = $1 AND uyari IS NULL`, [no, dolu(n['Uyarı']), /^\d{4}-\d{2}-\d{2}$/.test(n['Son Teyit Tarihi'] ?? '') ? n['Son Teyit Tarihi'] : null]); // YG-1266
   }
   if ((mukerrerFirma || mukerrerNokta) && await birKez(c, 'ana_veri_mukerrer', 'ilk')) await kartAc(c, { tur: 'Ana Veri Mükerrer Kararı', kategori: 'gorev', baslik: 'Ana Veri · Mükerrer Kararları', ozet: `${mukerrerFirma} firma ve ${mukerrerNokta} bağlama noktası karar bekliyor.`, sahipRol: await rolId(c, 'Sicil Sorumlusu'), nesneTuru: 'Ana Veri', nesneKimligi: 'mukerrer' });
-  await (await import('./konum_bul.js')).konumlariDoldur(c); // GEO-1: koordinatsız noktalar il, ilçe, belde ve tesis adından konumlanır
+  await (await import('./ana_konum.js')).konumlariDoldur(c); // GEO-1: koordinatsız noktalar il, ilçe, belde ve tesis adından konumlanır
   return { firma, atlanan, paydas, nokta, mukerrerFirma, mukerrerNokta };
 }
 

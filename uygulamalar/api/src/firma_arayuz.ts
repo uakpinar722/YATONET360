@@ -73,3 +73,19 @@ export function kurulusKullaniciEkleKurumHesap(db: YazDb, p: unknown[]): Promise
 /** saha modülünün işlemi; SQL sabittir (YG-1143). */
 export function bransYetkinligiGuncelleSahaDogrulamaDurumu(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE brans_yetkinligi x SET saha_dogrulama_durumu = $2, saha_dogrulama_yontemi = $3, saha_dogrulama_notu = $4, saha_dogrulayan_ref = $5, saha_dogrulama_zamani = now() FROM kurulus k
         WHERE x.kimlik = $1 AND k.kimlik = x.kurulus_ref AND x.saha_dogrulama_durumu = 'Bekliyor' RETURNING x.kurulus_ref, x.ana_brans, x.saha_dogrulama_isteyen_ref isteyen, k.sicil_no, k.ticari_unvan`, p); }
+
+/** GEO-1 (CEO 11.12.2026): tesisin konumunu (boşsa veya otomatik doldurulmuşsa) adres, il, ilçe ve mahalleden yazar; elle girilen konuma dokunmaz. */
+export async function tesisKonumu(db: Pool | PoolClient, kimlik: string): Promise<void> {
+  const t = (await db.query(`SELECT il, ilce, mahalle belde, ad, adres FROM firma_tesisi WHERE kimlik = $1 AND (enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%')`, [kimlik])).rows[0]; if (!t) return;
+  const k = (await import('./ana_konum.js')).konumBul(t); if (!k) return;
+  await db.query(`UPDATE firma_tesisi SET enlem = $2, boylam = $3, konum_dogrulugu = $4 WHERE kimlik = $1`, [kimlik, k.enlem, k.boylam, k.kaynak]);
+}
+/** GEO-1: koordinatı boş veya otomatik olan tüm tesisleri konumlar. */
+export async function tesisKonumlariniDoldur(db: Pool | PoolClient): Promise<{ tesis: number; bulunamayan: number }> {
+  const { konumBul } = await import('./ana_konum.js'); let tesis = 0, bulunamayan = 0;
+  for (const t of (await db.query(`SELECT kimlik, il, ilce, mahalle belde, ad, adres FROM firma_tesisi WHERE enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%'`)).rows) {
+    const k = konumBul(t); if (!k) { bulunamayan++; continue; }
+    await db.query(`UPDATE firma_tesisi SET enlem = $2, boylam = $3, konum_dogrulugu = $4 WHERE kimlik = $1 AND (enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%')`, [t.kimlik, k.enlem, k.boylam, k.kaynak]); tesis++;
+  }
+  return { tesis, bulunamayan };
+}

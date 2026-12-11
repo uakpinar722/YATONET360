@@ -41,7 +41,7 @@ import { ticariBaglantiYollari } from './ticari_baglanti.js';
 import { guvenlikAjanYollari } from './guvenlik_ajan.js';
 import { yedekAjanYollari } from './yedek_ajan.js';
 import { belgeImzaYollari } from './belge_imza.js';
-import { konumYollari } from './konum_bul.js';
+import { konumYollari } from './ana_konum.js';
 import { sahaSorumlusuYollari } from './saha_sorumlusu.js';
 import { ceoYazismaYollari } from './ceo_yazisma.js';
 import { ticariEkranYollari } from './ticari_ekran.js';

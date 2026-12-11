@@ -327,7 +327,7 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
     // Kapı: bugün işe giren ve hiç dosyada görev almamış kişi üç başarılı senaryo olmadan atanamaz.
     await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1, current_date, $1) ON CONFLICT (kullanici_ref) DO UPDATE SET ise_giris_tarihi = current_date`, [k]);
     const { egitimKapisi } = await import('../src/egitim.js');
-    expect(await egitimKapisi(o.db, k!)).toMatch(/3 eğitim senaryosunu.*tamamlanan: 0/);
+    expect(await egitimKapisi(o.db, k!)).toMatch(/3 eğitim senaryosunu.*Tamamlanan: 0/);
     for (const s of sn.slice(2, 5)) expect((await oyna(s, false)).sonuc.durum).toBe('Geçti');
     expect((await o.ist('GET', '/api/egitim/senaryolar', c)).json().basarili).toBe(3);
     expect((await o.sup.query(`SELECT count(*)::int n FROM egitim_basarisi b JOIN kullanici_hesabi h ON lower(h.e_posta) = lower(b.eposta) WHERE h.kimlik = $1`, [k])).rows[0].n).toBe(3);

@@ -59,23 +59,13 @@ export function konumBul(g: { il?: string | null; ilce?: string | null; belde?: 
 
 /** Koordinatı boş veya otomatik doldurulmuş bağlama noktası ve firma tesislerini yeniden konumlar; elle girilen konuma dokunmaz. */
 export async function konumlariDoldur(db: Pool | PoolClient): Promise<{ nokta: number; tesis: number; bulunamayan: number }> {
-  let nokta = 0, tesis = 0, bulunamayan = 0;
+  let nokta = 0, tesis: number, bulunamayan = 0;
   for (const n of (await db.query(`SELECT kimlik, il, ilce, belde, ad FROM baglama_noktasi WHERE enlem IS NULL OR konum_kaynagi LIKE 'Otomatik:%'`)).rows) {
     const k = konumBul(n); if (!k) { bulunamayan++; continue; }
     await db.query(`UPDATE baglama_noktasi SET enlem = $2, boylam = $3, konum_kaynagi = $4 WHERE kimlik = $1 AND (enlem IS NULL OR konum_kaynagi LIKE 'Otomatik:%')`, [n.kimlik, k.enlem, k.boylam, k.kaynak]); nokta++;
   }
-  for (const t of (await db.query(`SELECT kimlik, il, ilce, mahalle belde, ad, adres FROM firma_tesisi WHERE enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%'`)).rows) {
-    const k = konumBul(t); if (!k) { bulunamayan++; continue; }
-    await db.query(`UPDATE firma_tesisi SET enlem = $2, boylam = $3, konum_dogrulugu = $4 WHERE kimlik = $1 AND (enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%')`, [t.kimlik, k.enlem, k.boylam, k.kaynak]); tesis++;
-  }
+  { const r = await (await import('./firma_arayuz.js')).tesisKonumlariniDoldur(db); tesis = r.tesis; bulunamayan += r.bulunamayan; } // YG-1143: firma_tesisi firma modülünün arayüzüyle
   return { nokta, tesis, bulunamayan };
-}
-
-/** Tek tesisin konumunu (boşsa veya otomatikse) adres, il, ilçe ve mahalleden doldurur. */
-export async function tesisKonumu(db: Pool | PoolClient, kimlik: string): Promise<void> {
-  const t = (await db.query(`SELECT il, ilce, mahalle belde, ad, adres FROM firma_tesisi WHERE kimlik = $1 AND (enlem IS NULL OR konum_dogrulugu LIKE 'Otomatik:%')`, [kimlik])).rows[0]; if (!t) return;
-  const k = konumBul(t); if (!k) return;
-  await db.query(`UPDATE firma_tesisi SET enlem = $2, boylam = $3, konum_dogrulugu = $4 WHERE kimlik = $1`, [kimlik, k.enlem, k.boylam, k.kaynak]);
 }
 
 export function konumYollari(s: FastifyInstance, b: Baglam) {

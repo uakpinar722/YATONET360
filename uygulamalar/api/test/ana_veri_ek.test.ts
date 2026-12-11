@@ -9,7 +9,7 @@ afterAll(async () => { await o.kapat(); });
 
 describe('ana veri kalemleri (YG-1266, 1532, 1533, 1535)', () => {
   it('GEO-1, GEO-2: konum il, ilçe, belde ve tesis adından bulunur; elle düzeltilen konum otomatik doldurmayla değişmez', async () => {
-    const { konumBul } = await import('../src/konum_bul.js');
+    const { konumBul } = await import('../src/ana_konum.js');
     expect(konumBul({ il: 'Muğla', ilce: 'Marmaris', belde: 'Marmaris Merkez', ad: 'Netsel Marmaris Marina ve Albatros Marina' })).toMatchObject({ kaynak: 'Otomatik: Kıyı Tesisi', eslesen: expect.stringContaining('Netsel') });
     expect(konumBul({ il: 'Muğla', ilce: 'Bodrum', belde: 'Turgutreis', ad: 'D-Marin Turgutreis' })).toMatchObject({ kaynak: 'Otomatik: Belde', eslesen: expect.stringContaining('Turgutreis') }); // zincir adı başka ilçedeki tesise gitmez
     expect(konumBul({ il: 'Çanakkale', ilce: 'Bozcaada' })?.kaynak).toBe('Otomatik: İlçe Merkezi');
