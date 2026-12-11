@@ -72,6 +72,7 @@ describe('vekâlet (YG-1056, YG-1478)', () => {
     const t = { asil: K[DES], rol: R['Bilgi İşlem Destek Sorumlusu'], vekil: K[BIM] };
     expect((await ata(bim, { ...t, bitis: tarih(31) })).statusCode).toBe(400);
     expect((await ata(bim, { ...t, bitis: tarih(-1) })).statusCode).toBe(400);
+    expect((await ata(bim, { ...t, neden: 'Diğer' })).json().hata).toContain('gerekçesini yazınız'); // CEO 11.12.2026: Diğer gerekçe ister
     const r = await ata(bim, t);
     expect((await ata(bim, t)).statusCode).toBe(409);
     await sup.query(`UPDATE vekalet SET baslangic_tarihi = current_date - 10, bitis_tarihi = current_date - 1 WHERE kimlik = $1`, [r.json().kimlik]);

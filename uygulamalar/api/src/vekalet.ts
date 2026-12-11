@@ -7,7 +7,7 @@ import { onayMakami } from './makam.js';
 import { kullaniciRolleri } from './yetki.js';
 
 const EN_COK_GUN = 30; // YG-1056
-const NEDEN = ['İzin', 'Hastalık', 'Görev değişikliği', 'Ayrılık', 'Ulaşım veya olağanüstü durum'];
+const NEDEN = ['İzin', 'Hastalık', 'Görev değişikliği', 'Ayrılık', 'Ulaşım veya olağanüstü durum', 'Diğer']; // CEO 11.12.2026: Diğer seçilince gerekçe zorunlu (göç 0616)
 
 interface Satir { kullanici: string; ad_soyad: string; rol: string; rol_adi: string; birim: string; kademe: string }
 
@@ -92,7 +92,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
       secenek.push({ kimlik: a.kullanici, ad: a.ad_soyad, rol: a.rol, rolAdi: a.rol_adi, vekiller });
     }
     const l = await b.db.query(
-      `SELECT v.kimlik, v.baslangic_tarihi::text AS baslangic, v.bitis_tarihi::text AS bitis, v.durum, v.vekalet_nedeni AS neden, a.ad_soyad AS asil, w.ad_soyad AS vekil, r.rol_adi AS rol, v.atayan_ref = $1 AS benim
+      `SELECT v.kimlik, v.baslangic_tarihi::text AS baslangic, v.bitis_tarihi::text AS bitis, v.durum, CASE WHEN v.vekalet_nedeni = 'Diğer' THEN 'Diğer: ' || v.neden_aciklamasi ELSE v.vekalet_nedeni END AS neden, a.ad_soyad AS asil, w.ad_soyad AS vekil, r.rol_adi AS rol, v.atayan_ref = $1 AS benim
          FROM vekalet v JOIN kullanici_hesabi a ON a.kimlik = v.asil_ref JOIN kullanici_hesabi w ON w.kimlik = v.vekil_ref JOIN rol r ON r.kimlik = v.rol_ref
         WHERE $1 IN (v.asil_ref, v.vekil_ref, v.atayan_ref) ORDER BY v.olusturma_zamani DESC LIMIT 50`, [o.kullanici]);
     return { secenek, kayitlar: l.rows };
@@ -101,9 +101,10 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
   s.post('/vekalet', oturumlu, async (i, y) => {
     const o = i.oturum!;
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
-    const { asil, rol, vekil, neden, kapsam, baslangic, bitis } = (i.body ?? {}) as Record<string, string | undefined>;
+    const { asil, rol, vekil, neden, kapsam, baslangic, bitis, nedenAciklamasi } = (i.body ?? {}) as Record<string, string | undefined>;
     if (!asil || !rol || !vekil || !neden || !kapsam?.trim() || !baslangic || !bitis) return y.code(400).send({ hata: 'Asıl görevli, vekil, neden, kapsam ve tarihler zorunludur.' });
     if (!NEDEN.includes(neden)) return y.code(400).send({ hata: 'Geçersiz neden.' });
+    if (neden === 'Diğer' && (nedenAciklamasi?.trim().length ?? 0) < 5) return y.code(400).send({ hata: 'Diğer seçildiğinde vekâlet gerekçesini yazınız.' });
     const d1 = new Date(baslangic), d2 = new Date(bitis);
     const gun = (d2.getTime() - d1.getTime()) / 86_400_000;
     if (!Number.isFinite(gun) || gun < 0) return y.code(400).send({ hata: 'Tarihler geçersizdir.' });
@@ -124,7 +125,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
       const id = await kayitNo(c, 'VKL');
       // YG-1058: Hukuk ve Uyum Direktörüne aynı rol dışından vekâlet yalnız hazırlıktır; onaylar GMY'ye gider.
       const hazirlik = a.rol_adi === 'Hukuk ve Uyum Direktörü' && !adaylar.some((k) => k.rol === a.rol);
-      await c.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref, yalniz_hazirlik) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [id, asil, vekil, rol, neden, kapsam.trim(), baslangic, bitis, o.kullanici, hazirlik]);
+      await c.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref, yalniz_hazirlik, neden_aciklamasi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, asil, vekil, rol, neden, kapsam.trim(), baslangic, bitis, o.kullanici, hazirlik, neden === 'Diğer' ? nedenAciklamasi!.trim() : null]);
       await bildir(c, { olay: `vekalet:${id}`, kullanicilar: [asil, vekil], baslik: `Vekâlet · ${id}`, ozet: `${a.rol_adi} · ${baslangic.split('-').reverse().join('.')} – ${bitis.split('-').reverse().join('.')}` });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâlet Atandı', nesneTuru: 'vekalet', nesneKimligi: id, yeni: { asil, vekil, rol, baslangic, bitis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

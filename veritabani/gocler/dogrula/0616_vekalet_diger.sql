@@ -1,0 +1,1 @@
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'vekalet' AND column_name = 'neden_aciklamasi') AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'vekalet_diger_gerekce') AS tamam, 'Vekâlet nedeni Diğer' AS ad;
