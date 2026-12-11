@@ -242,17 +242,21 @@ function NobetDevirKarti() {
 }
 
 function KonumSeridi() {
-  const [p, setP] = useState<{ tarih: string; konum: string }[]>([]);
-  useEffect(() => { void istek<{ tarih: string; konum: string }[]>('/konum-plani/ben').then(setP).catch(() => setP([])); }, []);
+  const [p, setP] = useState<{ tarih: string; konum: string; tatil?: string | null }[]>([]);
+  useEffect(() => { void istek<{ tarih: string; konum: string; tatil?: string | null }[]>('/konum-plani/ben').then(setP).catch(() => setP([])); }, []);
   const gunler = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86_400_000));
+  // CEO 11.12.2026: bugün, hafta sonu / resmî tatil ve diğer günler ayrı renkte.
   return (
-    <div className="konum7">{gunler.map((g) => (
-      <div key={g.toISOString()}>
+    <div className="konum7">{gunler.map((g, i) => {
+      const x = p.find((z) => z.tarih === g.toLocaleDateString('sv-SE', { timeZone: TZ }));
+      const haftaSonu = ['Sat', 'Sun'].includes(g.toLocaleDateString('en-US', { weekday: 'short', timeZone: TZ }));
+      const sinif = [i === 0 ? 'k7-bugun' : '', haftaSonu || x?.tatil ? 'k7-tatil' : ''].filter(Boolean).join(' ') || undefined;
+      return <div key={g.toISOString()} className={sinif} title={x?.tatil ?? undefined}>
         <b>{g.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', timeZone: TZ })}</b>
         <span>{g.toLocaleDateString('tr-TR', { weekday: 'short', timeZone: TZ })}</span>
-        <i>{p.find((x) => x.tarih === g.toLocaleDateString('sv-SE', { timeZone: TZ }))?.konum || '—'}</i>
-      </div>
-    ))}</div>
+        <i>{x?.konum || '—'}</i>
+        {x?.tatil && <small className="k7-tatil-ad">{x.tatil}</small>}
+      </div>; })}</div>
   );
 }
 

@@ -247,3 +247,10 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 .ara-bag .ub-uyari { color: var(--hata); border-color: #EDC4BF; background: #FFF8F7; }
 .ara-bag .ub-uyari .ub-simge { color: var(--hata); }
 .ara-bag .ub-uyari:hover, .ara-bag .ub-uyari:focus-visible { background: #FBEDEB; border-color: var(--hata); }
+/* CEO 11.12.2026: 7 günlük konum şeridi; bugün lacivert, cumartesi/pazar/resmî tatil açık bronz, diğer günler beyaz. */
+.konum7 .k7-tatil { background: #F6ECDD; border-color: #DDBF97; }
+.konum7 .k7-tatil b, .konum7 .k7-tatil span { color: var(--brz-metin); }
+.konum7 .k7-bugun { background: var(--lac); border-color: var(--lac); color: #fff; box-shadow: 0 2px 8px rgba(22, 36, 66, .25); }
+.konum7 .k7-bugun b { color: #fff; } .konum7 .k7-bugun span { color: #E2C49A; font-weight: 600; } .konum7 .k7-bugun i { color: #fff; }
+.konum7 .k7-tatil-ad { font-size: 11px; color: var(--brz-metin); line-height: 1.2; }
+.konum7 .k7-bugun .k7-tatil-ad { color: #E2C49A; }

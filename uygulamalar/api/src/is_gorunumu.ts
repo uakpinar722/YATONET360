@@ -20,7 +20,7 @@ const tumIsler = (l: Rol[]) => l.some((r) => ['Operasyon Müdürlüğü', 'Tekni
 const tarihStr = (d: Date) => new Date(d.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** YG-812, YG-813: planlanan konum; izin, nöbet ve keşif kayıtlarından kendiliğinden oluşur, elle girilmez. Anlık GPS kullanılmaz. */
-export async function konumPlani(db: Pool, kisiler: string[], bugun = new Date()): Promise<{ kimlik: string; ad: string; gunler: { tarih: string; konum: string }[] }[]> {
+export async function konumPlani(db: Pool, kisiler: string[], bugun = new Date()): Promise<{ kimlik: string; ad: string; gunler: { tarih: string; konum: string; tatil?: string | null }[] }[]> {
   const gunler = Array.from({ length: 7 }, (_, n) => tarihStr(new Date(bugun.getTime() + n * GUN)));
   const ilk = gunler[0]!; const son = gunler[6]!;
   const ad = (await db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1) ORDER BY ad_soyad`, [kisiler])).rows;
@@ -28,14 +28,17 @@ export async function konumPlani(db: Pool, kisiler: string[], bugun = new Date()
   const nobet = (await db.query(`SELECT v.kullanici_ref k, (v.baslangic AT TIME ZONE 'Europe/Istanbul')::date::text b, (v.bitis AT TIME ZONE 'Europe/Istanbul')::date::text s FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.kullanici_ref = ANY($1) AND v.bitis >= $2::date AND v.baslangic < $3::date + 1`, [kisiler, ilk, son])).rows;
   const kesif = (await db.query(`SELECT k.sorumlu_ref k, (k.planlanan_baslangic AT TIME ZONE 'Europe/Istanbul')::date::text b, (k.planlanan_bitis AT TIME ZONE 'Europe/Istanbul')::date::text s, d.dosya_no, d.konum FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.durum <> 'Durduruldu' AND k.sorumlu_ref = ANY($1) AND k.planlanan_bitis >= $2::date AND k.planlanan_baslangic < $3::date + 1 ORDER BY k.planlanan_baslangic`, [kisiler, ilk, son])).rows;
   const icinde = (t: string, x: { b: string; s: string }) => x.b <= t && t <= x.s;
+  // CEO 11.12.2026: resmî tatil günü ekranda ayrı renkte ve adıyla gösterilir.
+  const tatil = new Map((await db.query(`SELECT tarih::text t, ad FROM resmi_tatil WHERE tarih BETWEEN $1::date AND $2::date`, [ilk, son])).rows.map((r) => [r.t as string, r.ad as string]));
   return ad.map((p) => ({
     kimlik: p.kimlik, ad: p.ad_soyad,
     gunler: gunler.map((t) => {
-      if (izin.some((x) => x.k === p.kimlik && icinde(t, x))) return { tarih: t, konum: 'İzinli' }; // yalnız İzinli yazar
+      const tt = tatil.get(t) ?? null;
+      if (izin.some((x) => x.k === p.kimlik && icinde(t, x))) return { tarih: t, konum: 'İzinli', tatil: tt }; // yalnız İzinli yazar
       const ks = kesif.filter((x) => x.k === p.kimlik && icinde(t, x));
       const parca = ks.map((x) => (x.b < t && t < x.s ? `Yolda · ${x.dosya_no}` : `${x.konum} · ${x.dosya_no}`));
       if (nobet.some((x) => x.k === p.kimlik && icinde(t, x))) parca.push('Nöbetçi');
-      return { tarih: t, konum: parca.length ? parca.join(' / ') : 'Merkez Ofis' };
+      return { tarih: t, konum: parca.length ? parca.join(' / ') : 'Merkez Ofis', tatil: tt };
     }),
   }));
 }
