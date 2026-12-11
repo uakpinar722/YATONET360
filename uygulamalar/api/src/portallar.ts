@@ -196,6 +196,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const f = await tesis(o.kullanici); const g = (i.body ?? {}) as { tur?: string; baslik?: string; belge?: string };
     if (!f) return yok(y);
     if (!['Tesis Kuralı', 'Tarife'].includes(g.tur ?? '') || !g.baslik?.trim() || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Tür, başlık ve belgeyi eklemenizi rica ederiz.' });
+    if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, f])).rowCount) return y.code(400).send({ hata: 'Belgeyi yükleyip seçiniz.' }); // DNT-60: yalnız kuruluşun kendi yüklediği belge
     await b.db.query(`INSERT INTO tesis_kaydi (kurulus_ref, tur, baslik, belge_ref, yukleyen_ref) VALUES ($1,$2,$3,$4,$5)`, [f, g.tur, g.baslik.trim(), g.belge, o.kullanici]);
     return { tamam: true };
   });
@@ -203,6 +204,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const f = await tesis(o.kullanici); const g = (i.body ?? {}) as { talep?: string; no?: string; tarih?: string; kalem?: string; gun?: number; tutar?: number; belge?: string };
     if (!f) return yok(y);
     if (!g.talep || !UUID.test(g.talep) || !g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0) || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Talep, fatura no, tarih, tutar ve belgeyi eklemenizi rica ederiz.' });
+    if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, f])).rowCount) return y.code(400).send({ hata: 'Belgeyi yükleyip seçiniz.' }); // DNT-60: yalnız kuruluşun kendi yüklediği belge
     if (!['Çekek', 'Barınma', 'Bekleme ve Muhafaza', 'Diğer'].includes(g.kalem ?? '')) return y.code(400).send({ hata: 'Kalemi seçmenizi rica ederiz.' });
     if (g.kalem === 'Bekleme ve Muhafaza' && !(Number(g.gun) > 0)) return y.code(400).send({ hata: 'Gün sayısını yazmanızı rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM tesis_talebi WHERE kimlik = $1 AND kurulus_ref = $2`, [g.talep, f])).rowCount) return yok(y);
@@ -272,8 +274,10 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     const kl = g.kalemler ?? [];
     if (mevcut.some((m) => { const k = kl.find((x) => x.kimlik === m); return !k || !(Number(k.fiyat) >= 0) || !Number.isInteger(Number(k.sure)) || Number(k.sure) < 0; })) return y.code(400).send({ hata: 'Her kalem için birim fiyat ve teslim süresi yazmanızı rica ederiz.' });
     return islem(async (c) => {
+      // DNT-59: talep önce koşullu kapanır; eşzamanlı ikinci yanıt fiyatların üzerine yazmaz, süre işlem anında yeniden denetlenir.
+      const r = (await c.query(`UPDATE tedarikci_teklif_talebi SET durum = 'Yanıtlandı', gecerlilik = (now() AT TIME ZONE 'Europe/Istanbul')::date + 30 WHERE kimlik = $1 AND durum = 'Yanıt Bekliyor' AND son_zaman >= now() RETURNING olusturan_ref, talep_no, gecerlilik::text`, [id])).rows[0];
+      if (!r) throw Object.assign(new Error('Bu talep yanıtlanmıştır veya yanıt süresi dolmuştur.'), { statusCode: 409 });
       for (const k of kl) if (mevcut.includes(k.kimlik!)) await c.query(`UPDATE tedarikci_teklif_kalemi SET birim_fiyat_eur = $2, teslim_suresi_gun = $3 WHERE kimlik = $1`, [k.kimlik, k.fiyat, k.sure]);
-      const r = (await c.query(`UPDATE tedarikci_teklif_talebi SET durum = 'Yanıtlandı', gecerlilik = (now() AT TIME ZONE 'Europe/Istanbul')::date + 30 WHERE kimlik = $1 RETURNING olusturan_ref, talep_no, gecerlilik::text`, [id])).rows[0];
       await bildir(c, { olay: `tt-yanit:${id}`, kullanicilar: [r.olusturan_ref], baslik: `${r.talep_no} · Teklif Geldi` });
       return { gecerlilik: r.gecerlilik };
     });
@@ -293,7 +297,8 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
       await hesapGuncelle(b.db, { kimlik: o.kullanici }, { totp_son_adim: adim });
     } else if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
     return islem(async (c) => {
-      await tedarikSiparisiKayitGuncelle(c, { kimlik: esit(id) }, { tedarikci_kabul: g.kabul ? 'Kabul' : 'Ret', tedarikci_teslim_tarihi: g.kabul ? g.teslim : null, tedarikci_red_gerekcesi: g.gerekce?.trim() ?? null });
+      // DNT-59: yanıt yalnız yanıtlanmamış verilmiş siparişe yazılır; eşzamanlı Kabul/Ret birbirinin üzerine yazmaz.
+      if (!(await tedarikSiparisiKayitGuncelle(c, { kimlik: esit(id), statu: 'Verildi', tedarikci_kabul: null }, { tedarikci_kabul: g.kabul ? 'Kabul' : 'Ret', tedarikci_teslim_tarihi: g.kabul ? g.teslim : null, tedarikci_red_gerekcesi: g.gerekce?.trim() ?? null })).rowCount) throw Object.assign(new Error('Bu sipariş yanıtlanmıştır.'), { statusCode: 409 });
       await bildir(c, { olay: `sp-yanit:${id}`, kullanicilar: [t.hazirlayan_ref], baslik: `${t.siparis_no} · Tedarikçi: ${g.kabul ? 'Kabul' : 'Kabul Edilmedi'}`, oncelik: g.kabul ? 'Normal' : 'Yüksek' });
       return { yanit: g.kabul ? 'Kabul' : 'Ret' };
     });
@@ -306,6 +311,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     if (t.tedarikci_kabul !== 'Kabul') return y.code(409).send({ hata: 'Sevk bildirimi sipariş kabulünden sonra yapılır.' });
     if (!g.tarih || !g.irsaliye?.trim() || !g.tasiyici?.trim() || !g.lot?.trim() || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Sevk tarihi, irsaliye, taşıyıcı, lot ve belgeyi eklemenizi rica ederiz.' });
+    if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, f])).rowCount) return y.code(400).send({ hata: 'Belgeyi yükleyip seçiniz.' }); // DNT-60: yalnız tedarikçinin kendi yüklediği belge
     return islem(async (c) => {
       await c.query(`INSERT INTO tedarik_sevki (siparis_ref, sevk_tarihi, irsaliye_no, tasiyici, lot_no, belge_ref, giren_ref, sertifika_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [id, g.tarih, g.irsaliye!.trim(), g.tasiyici!.trim(), g.lot!.trim(), g.belge, o.kullanici, g.sertifika || null]);
       await bildir(c, { olay: `sevk:${id}:${g.irsaliye}`, kullanicilar: [t.hazirlayan_ref], baslik: `${t.siparis_no} · Sevk Edildi` });
@@ -319,6 +325,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     if (t.tedarikci_kabul !== 'Kabul') return y.code(409).send({ hata: 'Fatura sipariş kabulünden sonra girilir.' });
     if (!g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0) || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Fatura no, tarih, tutar ve belgeyi eklemenizi rica ederiz.' });
+    if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, f])).rowCount) return y.code(400).send({ hata: 'Fatura belgesini yükleyip seçiniz.' }); // DNT-60
     if ((await b.db.query(`SELECT 1 FROM tedarikci_faturasi WHERE kurulus_ref = $1 AND fatura_no = $2`, [f, g.no.trim()])).rowCount) return y.code(409).send({ hata: 'Bu fatura numarası kayıtlıdır.' });
     await tedarikciFaturasiKayitEkle(b.db, { siparis_ref: id, kurulus_ref: f, fatura_no: g.no.trim(), tarih: g.tarih, tutar_eur: g.tutar, belge_ref: g.belge, giren_ref: o.kullanici }, []);
     return { tamam: true };
