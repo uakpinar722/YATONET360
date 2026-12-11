@@ -1,0 +1,1 @@
+SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'egitim_oturumu') AND EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'egitim_oturum_katilimci') AS tamam, 'SIM-2: çoklu simülasyon tabloları' AS ad;

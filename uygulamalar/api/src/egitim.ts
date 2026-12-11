@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
+import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
@@ -102,6 +103,98 @@ export function egitimYollari(s: FastifyInstance, b: Baglam) {
       await c.query('COMMIT');
       return { dogru, durduruldu, sistemMesaji: durduruldu ? sc.durdurur : null, dogruCevap: a.secenekler.find((x) => x.dogru)?.metin ?? null, aciklama: a.aciklama, puan, durdurma, adim: sonuc ? null : adimGoster(sn, sonraki), sonuc };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
+  });
+
+  // ---- SIM-2 (CEO 11.12.2026): çoklu simülasyon. Eğitmen (Müdür ve üstü veya İK) senaryodaki her rolü bir personele atar;
+  // her adımı yalnız o rolün kişisi yanıtlar, diğerleri izler. Kişi kendi adımlarında geçme oranını tutturursa başarı kaydı yazılır.
+  const EGITMEN_KADEME = ['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müdür'];
+  const egitmenMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (r.kademe = ANY($2::text[]) OR r.rol_adi LIKE 'İnsan Kaynakları%') LIMIT 1`, [k, EGITMEN_KADEME])).rowCount);
+  const senaryoRolleri = (sn: Senaryo) => [...new Set(sn.adimlar.map((a) => a.rol))];
+  const oturumGetir = async (id: string, k: string) => {
+    if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+    const ot = (await b.db.query(`SELECT o.*, h.ad_soyad kuran FROM egitim_oturumu o JOIN kullanici_hesabi h ON h.kimlik = o.kuran_ref WHERE o.kimlik = $1`, [id])).rows[0]; if (!ot) return null;
+    const kat = (await b.db.query(`SELECT k.rol, k.kullanici_ref, k.puan, k.azami, h.ad_soyad FROM egitim_oturum_katilimci k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.oturum_ref = $1 ORDER BY k.rol`, [id])).rows;
+    if (ot.kuran_ref !== k && !kat.some((x) => x.kullanici_ref === k)) return null; // yalnız eğitmen ve katılımcılar görür
+    return { ot, kat };
+  };
+  s.get('/egitim/oturumlar', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!izinli(o.grup)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const egitmen = await egitmenMi(o.kullanici);
+    const oturumlar = (await b.db.query(`SELECT o.kimlik, o.senaryo_kod, s.ad, o.durum, o.adim, jsonb_array_length(s.adimlar) toplam, o.baslangic, h.ad_soyad kuran, o.kuran_ref = $1 benim,
+        (SELECT string_agg(DISTINCT x.ad_soyad, ', ') FROM egitim_oturum_katilimci k JOIN kullanici_hesabi x ON x.kimlik = k.kullanici_ref WHERE k.oturum_ref = o.kimlik) katilimcilar
+      FROM egitim_oturumu o JOIN egitim_senaryosu s ON s.kod = o.senaryo_kod JOIN kullanici_hesabi h ON h.kimlik = o.kuran_ref
+      WHERE o.kuran_ref = $1 OR EXISTS (SELECT 1 FROM egitim_oturum_katilimci k WHERE k.oturum_ref = o.kimlik AND k.kullanici_ref = $1) ORDER BY o.durum = 'Sürüyor' DESC, o.baslangic DESC LIMIT 30`, [o.kullanici])).rows;
+    const senaryolar = egitmen ? (await b.db.query(`SELECT kod, ad, adimlar FROM egitim_senaryosu WHERE aktif ORDER BY sira`)).rows.map((x) => ({ kod: x.kod, ad: x.ad, roller: senaryoRolleri(x as Senaryo) })) : [];
+    const personel = egitmen ? (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref WHERE h.hesap_durumu = 'Aktif' AND r.kullanici_gruplari = 'LGM İç Rolü' ORDER BY h.ad_soyad`)).rows : [];
+    return { egitmen, oturumlar, senaryolar, personel };
+  });
+  s.post('/egitim/oturum', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!izinli(o.grup)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    if (!(await egitmenMi(o.kullanici))) return y.code(403).send({ hata: 'Çoklu simülasyonu Müdür ve üstü kademe veya İnsan Kaynakları kurar.' });
+    const g = (i.body ?? {}) as { senaryo?: string; atamalar?: Record<string, string> };
+    const sn = await senaryo(g.senaryo ?? ''); if (!sn) return y.code(404).send({ hata: 'Senaryo bulunamadı.' });
+    const roller = senaryoRolleri(sn); const at = g.atamalar ?? {};
+    const eksik = roller.filter((r) => !at[r]); if (eksik.length) return y.code(400).send({ hata: `Her role bir kişi atayınız: ${eksik.join(', ')}.` });
+    const kisiler = [...new Set(roller.map((r) => at[r]!))];
+    if ((await b.db.query(`SELECT count(*)::int n FROM kullanici_hesabi WHERE kimlik = ANY($1::text[]) AND hesap_durumu = 'Aktif'`, [kisiler])).rows[0].n !== kisiler.length) return y.code(400).send({ hata: 'Atanan kişileri listeden seçiniz.' });
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const id = (await c.query(`INSERT INTO egitim_oturumu (senaryo_kod, kuran_ref) VALUES ($1,$2) RETURNING kimlik`, [sn.kod, o.kullanici])).rows[0].kimlik as string;
+      for (const r of roller) await c.query(`INSERT INTO egitim_oturum_katilimci (oturum_ref, rol, kullanici_ref, azami) VALUES ($1,$2,$3,$4)`, [id, r, at[r], sn.adimlar.filter((a) => a.rol === r).reduce((t, a) => t + a.puan, 0)]);
+      await bildir(c, { olay: `egitim-oturumu:${id}`, kullanicilar: kisiler.filter((x) => x !== o.kullanici), baslik: `Çoklu Simülasyon: ${sn.ad}`, ozet: 'Simülasyon sayfasından oturuma katılınız; sıra size geldiğinde rolünüzün adımını yanıtlarsınız.' });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Çoklu Simülasyon Kuruldu', nesneTuru: 'Eğitim Senaryosu', nesneKimligi: sn.kod, yeni: { oturum: id, atamalar: at }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+      return { kimlik: id };
+    } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
+  });
+  s.get('/egitim/oturum/:id', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!izinli(o.grup)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const r = await oturumGetir((i.params as { id: string }).id, o.kullanici); if (!r) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const sn = (await b.db.query(`SELECT kod, ad, ozet, sure_dk, gecme_orani::text, dosya, adimlar FROM egitim_senaryosu WHERE kod = $1`, [r.ot.senaryo_kod])).rows[0] as Senaryo;
+    const adim = r.ot.durum === 'Sürüyor' ? adimGoster(sn, r.ot.adim) : null;
+    const sira = adim ? r.kat.find((k) => k.rol === adim.rol) : null;
+    const gecmis = (r.ot.cevaplar as { adim: number; rol: string; ad_soyad: string; secim: number; dogru: boolean; durduruldu: boolean }[]).map((x) => { const a = sn.adimlar[x.adim - 1]!; return { ...x, soru: a.soru, secim: a.secenekler[x.secim]?.metin, dogruCevap: a.secenekler.find((z) => z.dogru)?.metin ?? null, aciklama: a.aciklama, sistemMesaji: x.durduruldu ? a.secenekler[x.secim]?.durdurur ?? null : null }; });
+    return { kimlik: r.ot.kimlik, ad: sn.ad, dosya: sn.dosya, sureDk: sn.sure_dk, durum: r.ot.durum, baslangic: r.ot.baslangic, kuran: r.ot.kuran, benimOturumum: r.ot.kuran_ref === o.kullanici,
+      katilimcilar: r.kat.map((k) => ({ rol: k.rol, ad: k.ad_soyad, ben: k.kullanici_ref === o.kullanici, puan: k.puan, azami: k.azami, gecti: r.ot.durum === 'Tamamlandı' ? k.puan >= Math.ceil(k.azami * Number(sn.gecme_orani)) : null })),
+      adim, siraBende: Boolean(sira && sira.kullanici_ref === o.kullanici), siradaki: sira ? { rol: sira.rol, ad: sira.ad_soyad } : null, gecmis };
+  });
+  s.post('/egitim/oturum/:id/cevap', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!izinli(o.grup)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const { id } = i.params as { id: string }; const { secim } = (i.body ?? {}) as { secim?: number };
+    if (!/^[0-9a-f-]{36}$/.test(id)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const ot = (await c.query(`SELECT * FROM egitim_oturumu WHERE kimlik = $1 AND durum = 'Sürüyor' FOR UPDATE`, [id])).rows[0];
+      if (!ot) { await c.query('ROLLBACK'); return y.code(404).send({ hata: 'Oturum bulunamadı veya sona erdi.' }); }
+      const sn = (await c.query(`SELECT kod, ad, sure_dk, gecme_orani::text, adimlar FROM egitim_senaryosu WHERE kod = $1`, [ot.senaryo_kod])).rows[0] as Senaryo; const a = sn.adimlar[ot.adim]!;
+      const k = (await c.query(`SELECT k.kullanici_ref, h.ad_soyad FROM egitim_oturum_katilimci k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.oturum_ref = $1 AND k.rol = $2`, [id, a.rol])).rows[0];
+      if (!k || k.kullanici_ref !== o.kullanici) { await c.query('ROLLBACK'); return y.code(409).send({ hata: `Bu adımı ${a.rol} rolündeki katılımcı yanıtlar.` }); }
+      if (!Number.isInteger(secim) || secim! < 0 || secim! >= a.secenekler.length) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Bir seçenek seçiniz.' }); }
+      const sc = a.secenekler[secim!]!; const dogru = Boolean(sc.dogru); const durduruldu = !dogru && Boolean(sc.durdurur);
+      if (dogru) await c.query(`UPDATE egitim_oturum_katilimci SET puan = puan + $3 WHERE oturum_ref = $1 AND rol = $2`, [id, a.rol, a.puan]);
+      const cevaplar = [...ot.cevaplar, { adim: ot.adim + 1, rol: a.rol, ad_soyad: k.ad_soyad, secim, dogru, durduruldu }]; const sonraki = ot.adim + 1; const bitti = sonraki >= sn.adimlar.length;
+      await c.query(`UPDATE egitim_oturumu SET adim = $2, cevaplar = $3, durum = CASE WHEN $4 THEN 'Tamamlandı' ELSE durum END, bitis = CASE WHEN $4 THEN now() END WHERE kimlik = $1`, [id, sonraki, JSON.stringify(cevaplar), bitti]);
+      if (bitti) { // kişi kendi adımlarında geçme oranını tutturduysa ve süre aşılmadıysa başarı kaydı (tek kişilik senaryoyla aynı kayıt)
+        const sureSn = Math.round((Date.now() - new Date(ot.baslangic).getTime()) / 1000); const sureAsildi = sureSn > sn.sure_dk * 60;
+        for (const x of (await c.query(`SELECT k.kullanici_ref, sum(k.puan)::int puan, sum(k.azami)::int azami, h.e_posta FROM egitim_oturum_katilimci k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.oturum_ref = $1 GROUP BY k.kullanici_ref, h.e_posta`, [id])).rows) {
+          if (sureAsildi || x.azami === 0 || x.puan < Math.ceil(x.azami * Number(sn.gecme_orani))) continue;
+          const hedef = egitimOrtami() && canliDb ? canliDb : c;
+          await hedef.query(`INSERT INTO egitim_basarisi (eposta, senaryo_kod, puan, azami, sure_sn) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (eposta, senaryo_kod) DO UPDATE SET puan = greatest(egitim_basarisi.puan, EXCLUDED.puan), zaman = now()`, [x.e_posta, sn.kod, x.puan, x.azami, sureSn]);
+        }
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Çoklu Simülasyon Tamamlandı', nesneTuru: 'Eğitim Senaryosu', nesneKimligi: sn.kod, yeni: { oturum: id }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      }
+      await c.query('COMMIT');
+      return { dogru, durduruldu, sistemMesaji: durduruldu ? sc.durdurur : null, aciklama: a.aciklama, bitti };
+    } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
+  });
+  s.post('/egitim/oturum/:id/iptal', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!izinli(o.grup)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const { id } = i.params as { id: string }; if (!/^[0-9a-f-]{36}$/.test(id)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const r = await b.db.query(`UPDATE egitim_oturumu SET durum = 'İptal', bitis = now() WHERE kimlik = $1 AND kuran_ref = $2 AND durum = 'Sürüyor' RETURNING kimlik`, [id, o.kullanici]);
+    if (!r.rowCount) return y.code(404).send({ hata: 'Oturum bulunamadı veya iptal yetkiniz yok.' });
+    return { tamam: true };
   });
 
   // Sıfırla: süren deneme kapanır, senaryo baştan başlar (YG-1399).

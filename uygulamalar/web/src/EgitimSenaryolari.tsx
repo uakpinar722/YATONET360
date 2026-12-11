@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bos } from './Bos';
 
 type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; en_iyi: number | null; basarili: boolean; suren: string | null };
 type L = { ortam: string; kapi: number; basarili: number; senaryolar: S[] };
@@ -51,4 +52,62 @@ export function EgitimSenaryolari() {
       <div className="sn-bilgi"><span><i>Adım</i>{x.adim}</span><span><i>Süre</i>{x.sure_dk} dk</span><span><i>En İyi</i>{x.en_iyi != null ? `%${x.en_iyi}` : '—'}</span></div>
       <div className="dugmeler"><button className="btn2 kucuk btn-olumlu" onClick={() => basla(x.kod)}>{x.suren ? 'Devam Et' : 'Başla'}</button>{x.suren && <button className="btn2 kucuk" onClick={() => sifirla(x.kod)}>Sıfırla</button>}</div>
     </div>)}</div></>;
+}
+
+type OtL = { egitmen: boolean; oturumlar: { kimlik: string; ad: string; durum: string; adim: number; toplam: number; baslangic: string; kuran: string; benim: boolean; katilimcilar: string | null }[]; senaryolar: { kod: string; ad: string; roller: string[] }[]; personel: { kimlik: string; ad_soyad: string }[] };
+type Ot = { kimlik: string; ad: string; dosya: Record<string, string>; sureDk: number; durum: string; baslangic: string; kuran: string; benimOturumum: boolean;
+  katilimcilar: { rol: string; ad: string; ben: boolean; puan: number; azami: number; gecti: boolean | null }[]; adim: A | null; siraBende: boolean; siradaki: { rol: string; ad: string } | null;
+  gecmis: { adim: number; rol: string; ad_soyad: string; soru: string; secim: string; dogru: boolean; durduruldu: boolean; dogruCevap: string | null; aciklama: string; sistemMesaji: string | null }[] };
+const DURUM_RENK: Record<string, string> = { 'Sürüyor': 'sari', 'Tamamlandı': 'yesil', 'İptal': 'gri' };
+
+/** SIM-2 (CEO 11.12.2026): çoklu simülasyon. Eğitmen senaryodaki her rolü bir personele atar; sıra kimdeyse o yanıtlar, diğerleri akışı canlı izler. */
+export function CokluSimulasyon() {
+  const [l, setL] = useState<OtL | null>(null); const [ac, setAc] = useState<string | null>(null); const [ot, setOt] = useState<Ot | null>(null); const [m, setM] = useState('');
+  const [kur, setKur] = useState(false); const [sn, setSn] = useState(''); const [at, setAt] = useState<Record<string, string>>({});
+  const yk = () => istek<OtL>('/egitim/oturumlar').then(setL).catch(() => setL(null));
+  useEffect(() => { void yk(); }, []);
+  useEffect(() => {
+    if (!ac) { setOt(null); return; }
+    const al = () => void istek<Ot>(`/egitim/oturum/${ac}`).then(setOt).catch((e) => setM(e.message));
+    al(); const t = setInterval(al, 3000); return () => clearInterval(t); // canlı izleme
+  }, [ac]);
+  if (!l) return null;
+  const secili = l.senaryolar.find((x) => x.kod === sn);
+  const kurGonder = () => void istek<{ kimlik: string }>('/egitim/oturum', { senaryo: sn, atamalar: at }).then((r) => { setKur(false); setSn(''); setAt({}); setM('Oturum kuruldu; katılımcılara bildirim gönderildi.'); setAc(r.kimlik); void yk(); }).catch((e) => setM(e.message));
+  const cevap = (secim: number) => ot && void istek(`/egitim/oturum/${ot.kimlik}/cevap`, { secim }).then(() => istek<Ot>(`/egitim/oturum/${ot.kimlik}`).then(setOt)).then(() => yk()).catch((e) => setM(e.message));
+  const iptal = (id: string) => void istek(`/egitim/oturum/${id}/iptal`, {}).then(() => { setM('Oturum iptal edildi.'); setAc(null); void yk(); }).catch((e) => setM(e.message));
+
+  if (ot) {
+    const son = ot.gecmis[ot.gecmis.length - 1];
+    return <><div className="bolum">Çoklu Simülasyon · {ot.ad}</div>{m && <div className="not" role="status">{m}</div>}
+      <p className="ince">Dosya {ot.dosya.no} · {ot.dosya.yat} · {ot.dosya.olay} · Eğitmen: {ot.kuran}</p>
+      <div className="cs-katilim">{ot.katilimcilar.map((k) => <div key={k.rol} className={`cs-kisi${ot.siradaki?.rol === k.rol ? ' sira' : ''}${k.ben ? ' ben' : ''}`}>
+        <span className="cs-rol">{k.rol}</span><b>{k.ad}{k.ben ? ' (Siz)' : ''}</b>
+        <span className="cs-puan">{k.puan} / {k.azami} Puan{k.gecti != null && <span className={`rozet ${k.gecti ? 'yesil' : 'kirmizi'}`}>{k.gecti ? 'Geçti' : 'Kaldı'}</span>}</span></div>)}</div>
+      {son && <div className={son.dogru ? 'not' : 'hata'} role="status"><p><b>Adım {son.adim} · {son.rol} ({son.ad_soyad}):</b> {son.secim}</p>
+        {son.sistemMesaji && <p><b>Sistem Durdurdu:</b> {son.sistemMesaji}</p>}<p><b>{son.dogru ? 'Doğru.' : 'Yanlış.'}</b> {son.aciklama}</p>{!son.dogru && son.dogruCevap && <p>Doğru Adım: {son.dogruCevap}</p>}</div>}
+      {ot.durum === 'Sürüyor' && ot.adim && <div className="kart">
+        <p className="ince">Adım {ot.adim.no} / {ot.adim.toplam} · Sıradaki Rol: <b className="koyu">{ot.adim.rol}</b> ({ot.siradaki?.ad})</p>
+        <p>{ot.adim.durum}</p><p><b>{ot.adim.soru}</b></p>
+        {ot.siraBende ? <div className="sn-secenekler">{ot.adim.secenekler.map((x, n) => <button key={n} type="button" className="sn-secenek" onClick={() => cevap(n)}><span className="sn-harf">{String.fromCharCode(65 + n)}</span>{x}</button>)}</div>
+          : <div className="cs-bekle">Sıra {ot.siradaki?.ad} kişisinde; yanıtladığında akış burada kendiliğinden ilerler.</div>}
+      </div>}
+      {ot.durum !== 'Sürüyor' && <div className="kart"><p><b>Oturum {ot.durum}.</b> {ot.durum === 'Tamamlandı' ? 'Kendi adımlarında geçme oranını tutturan katılımcılara başarı kaydı yazıldı.' : ''}</p></div>}
+      <div className="dugmeler"><button className="btn2 kucuk" onClick={() => setAc(null)}>Oturumlara Dön</button>{ot.benimOturumum && ot.durum === 'Sürüyor' && <button className="btn2 hayir kucuk" onClick={() => iptal(ot.kimlik)}>Oturumu İptal Et</button>}</div>
+    </>;
+  }
+  return <><div className="bolum">Çoklu Simülasyon</div>{m && <div className="not" role="status">{m}</div>}
+    <p className="ince">Bir eğitmen senaryodaki her rolü bir personele atar; adımlar sırayla ilerler, her adımı yalnız o rolü üstlenen kişi yanıtlar, diğerleri akışı canlı izler.</p>
+    {l.egitmen && !kur && <div className="dugmeler"><button className="btn kucuk" onClick={() => setKur(true)}>Yeni Oturum Kur</button></div>}
+    {kur && <div className="form-kutu"><div className="alt-baslik">Yeni Çoklu Simülasyon</div>
+      <label>Senaryo <span className="zorunlu">*</span><select value={sn} onChange={(e) => { setSn(e.target.value); setAt({}); }}><option value="">Seçiniz</option>{l.senaryolar.filter((x) => x.roller.length > 1).map((x) => <option key={x.kod} value={x.kod}>{x.ad} ({x.roller.length} Rol)</option>)}</select></label>
+      {secili && <div className="form-iki">{secili.roller.map((r) => <label key={r}>{r} <span className="zorunlu">*</span><select value={at[r] ?? ''} onChange={(e) => setAt({ ...at, [r]: e.target.value })}><option value="">Seçiniz</option>{l.personel.map((p) => <option key={p.kimlik} value={p.kimlik}>{p.ad_soyad}</option>)}</select></label>)}</div>}
+      <div className="dugmeler sag"><button className="btn2 kucuk" onClick={() => setKur(false)}>Vazgeç</button><button className="btn kucuk" disabled={!secili || secili.roller.some((r) => !at[r])} onClick={kurGonder}>Oturumu Kur</button></div></div>}
+    {l.oturumlar.length === 0 ? <Bos m="Katıldığınız çoklu simülasyon oturumu bulunmamaktadır." adim={l.egitmen ? 'Yeni Oturum Kur düğmesiyle senaryo seçip rolleri personele atayınız.' : 'Eğitmeniniz sizi bir oturuma atadığında bildirim alırsınız ve oturum burada görünür.'} />
+      : <div className="sn-kartlar">{l.oturumlar.map((x) => <div key={x.kimlik} className={`sn-kart${x.durum === 'Tamamlandı' ? ' gecti' : x.durum === 'Sürüyor' ? ' suruyor' : ''}`}>
+        <div className="sn-ust"><b>{x.ad}</b><span className={`rozet ${DURUM_RENK[x.durum] ?? 'gri'}`}>{x.durum}</span></div>
+        <div className="sn-ozet">Katılımcılar: {x.katilimcilar ?? '—'}</div>
+        <div className="sn-bilgi"><span><i>Adım</i>{Math.min(x.adim, x.toplam)} / {x.toplam}</span><span><i>Eğitmen</i>{x.kuran}</span><span><i>Başlangıç</i>{new Date(x.baslangic).toLocaleDateString('tr-TR')}</span></div>
+        <div className="dugmeler"><button className="btn2 kucuk btn-olumlu" onClick={() => { setM(''); setAc(x.kimlik); }}>{x.durum === 'Sürüyor' ? 'Oturuma Katıl' : 'Sonucu Gör'}</button></div></div>)}</div>}
+  </>;
 }

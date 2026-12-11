@@ -744,3 +744,12 @@ th.siralanir:hover .sira-ok { opacity: .8; }
 .sn-harf { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--lac); color: #fff; font-weight: 800; font-size: 13px; }
 /* CEO 11.12.2026: karar rozetleri statü rozetlerinden ayrı; renginin koyu tonunda düz çerçeve. */
 .rozet.karar-rozet { border: 1.5px solid currentColor; padding: 1px 9px; }
+/* SIM-2: çoklu simülasyon katılımcı kartları; sıradaki rol bronz, kişinin kendisi lacivert çerçeve. */
+.cs-katilim { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.cs-kisi { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid #C9C2B6; border-radius: 10px; }
+.cs-kisi.sira { border-left-color: var(--brz); background: #FBF6EE; box-shadow: 0 0 0 2px rgba(166,124,82,.25); }
+.cs-kisi.ben { border-color: var(--lac); }
+.cs-rol { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.cs-kisi b { color: var(--lac); }
+.cs-puan { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5B6370; }
+.cs-bekle { margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--brz); border-radius: 10px; background: #FBF8F3; color: #5B4A33; }

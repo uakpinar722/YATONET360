@@ -1,7 +1,7 @@
 import { SahaSorumlusu } from './SahaSorumlusu';
 import { PeriyodikIslerSayfasi } from './Toplanti';
 import { Akademi, DenemeDegerlendirme, Sertifikalarim } from './Akademi';
-import { EgitimSenaryolari } from './EgitimSenaryolari';
+import { CokluSimulasyon, EgitimSenaryolari } from './EgitimSenaryolari';
 import { YzSenaryo } from './YzSenaryo';
 import { STablo, veriSirala, type Sira } from './SiraliTablo';
 import { MenuSimge } from './MenuSimge';
@@ -132,7 +132,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     toplanti: <Toplantilar />,
     periyodik: <PeriyodikIslerSayfasi />, // CEO 11.12.2026
     egitim: <><h1>Eğitim ve Akademi</h1><Akademi /><Sertifikalarim /><DenemeDegerlendirme /></>,
-    simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><YzSenaryo /></>,
+    simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon /><YzSenaryo /></>,
     dosya: <Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} />,
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
     idari: <IdariIslemler />,

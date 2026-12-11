@@ -337,4 +337,43 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
     try { expect((await o.ist('GET', '/api/egitim/senaryolar', c)).statusCode).toBe(404); } finally { if (once === undefined) delete process.env.YATONET_ORTAM; else process.env.YATONET_ORTAM = once; }
     await o.sup.query(`UPDATE personel_karti SET ise_giris_tarihi = '2020-01-01' WHERE kullanici_ref = $1`, [k]);
   });
+  it('çoklu simülasyon: eğitmen rolleri kişilere atar, her adımı yalnız o rolün kişisi yanıtlar, diğerleri izler; geçen kişiye başarı yazılır (SIM-2)', async () => {
+    type Sc = { metin: string; dogru?: boolean; durdurur?: string }; type Ad = { rol: string; secenekler: Sc[] };
+    const sn = (await o.sup.query(`SELECT kod, adimlar FROM egitim_senaryosu WHERE aktif ORDER BY jsonb_array_length(adimlar) DESC, sira LIMIT 1`)).rows[0] as { kod: string; adimlar: Ad[] };
+    const roller = [...new Set(sn.adimlar.map((a) => a.rol))]; expect(roller.length).toBeGreaterThanOrEqual(2);
+    const opm = await o.gir('opm'); const oy = await o.gir('oy'); const ds = await o.gir('ds');
+    // Eğitmen olmayan (Yönetici kademesi) oturum kuramaz; eğitmen her role kişi atamadan kuramaz.
+    expect((await o.ist('GET', '/api/egitim/oturumlar', oy)).json().egitmen).toBe(false);
+    expect((await o.ist('POST', '/api/egitim/oturum', oy, { senaryo: sn.kod, atamalar: {} })).statusCode).toBe(403);
+    expect((await o.ist('POST', '/api/egitim/oturum', opm, { senaryo: sn.kod, atamalar: { [roller[0]!]: o.K.ds } })).statusCode).toBe(400);
+    const l = (await o.ist('GET', '/api/egitim/oturumlar', opm)).json(); expect(l.egitmen).toBe(true);
+    expect(l.senaryolar.find((x: { kod: string }) => x.kod === sn.kod).roller).toEqual(roller);
+    // İlk rol Dosya Sorumlusu kişisine, diğerleri Operasyon Yöneticisi kişisine.
+    const atamalar = Object.fromEntries(roller.map((r, n) => [r, n === 0 ? o.K.ds : o.K.oy]));
+    const id = (await o.ist('POST', '/api/egitim/oturum', opm, { senaryo: sn.kod, atamalar })).json().kimlik as string;
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1`, [`egitim-oturumu:${id}`])).rows[0].n).toBe(2);
+    // Katılımcı olmayan göremez; eğitmen izler.
+    expect((await o.ist('GET', `/api/egitim/oturum/${id}`, await o.gir('tu'))).statusCode).toBe(404);
+    const ogr = (await o.ist('GET', `/api/egitim/oturum/${id}`, opm)).json(); expect(ogr.siraBende).toBe(false); expect(ogr.benimOturumum).toBe(true);
+    expect(JSON.stringify(ogr)).not.toMatch(/"dogru":true|durdurur/);
+    for (const [n, a] of sn.adimlar.entries()) {
+      const sahip = a.rol === roller[0] ? ds : oy; const baska = sahip === ds ? oy : ds;
+      expect((await o.ist('GET', `/api/egitim/oturum/${id}`, sahip)).json().siraBende).toBe(true);
+      expect((await o.ist('POST', `/api/egitim/oturum/${id}/cevap`, baska, { secim: 0 })).statusCode).toBe(409);
+      // Dosya Sorumlusu doğru, diğeri ilk adımda yanlış (durduran) seçenek
+      const yanlis = sahip === oy && n === sn.adimlar.findIndex((x) => x.rol !== roller[0]);
+      const sec = a.secenekler.findIndex((x) => (yanlis ? !x.dogru : Boolean(x.dogru)));
+      const r = (await o.ist('POST', `/api/egitim/oturum/${id}/cevap`, sahip, { secim: sec })).json(); expect(r.dogru).toBe(!yanlis);
+    }
+    const son = (await o.ist('GET', `/api/egitim/oturum/${id}`, ds)).json(); expect(son.durum).toBe('Tamamlandı'); expect(son.gecmis.length).toBe(sn.adimlar.length);
+    const dsK = son.katilimcilar.find((x: { rol: string }) => x.rol === roller[0]); expect(dsK.gecti).toBe(true); expect(dsK.puan).toBe(dsK.azami);
+    const eposta = async (k: string) => (await o.sup.query(`SELECT count(*)::int n FROM egitim_basarisi b JOIN kullanici_hesabi h ON lower(h.e_posta) = lower(b.eposta) WHERE h.kimlik = $1 AND b.senaryo_kod = $2`, [k, sn.kod])).rows[0].n;
+    expect(await eposta(o.K.ds!)).toBe(1);
+    expect((await o.ist('POST', `/api/egitim/oturum/${id}/cevap`, ds, { secim: 0 })).statusCode).toBe(404);
+    // İptal yalnız kuran eğitmende.
+    const id2 = (await o.ist('POST', '/api/egitim/oturum', opm, { senaryo: sn.kod, atamalar })).json().kimlik as string;
+    expect((await o.ist('POST', `/api/egitim/oturum/${id2}/iptal`, ds, {})).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/egitim/oturum/${id2}/iptal`, opm, {})).statusCode).toBe(200);
+    expect((await o.ist('GET', `/api/egitim/oturum/${id2}`, ds)).json().durum).toBe('İptal');
+  });
 });
