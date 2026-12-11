@@ -46,8 +46,8 @@ export function HasarBolgesi({ dosya, bolgeler, yenile }: { dosya: string; bolge
     {bolgeler.length > 0 && <table><thead><tr><th>Bölge</th><th>Görünüş</th><th>Referans Hat · Boyuna</th><th>Alan</th><th>Durum</th></tr></thead><tbody>
       {bolgeler.map((b) => <tr key={b.bolge_kodu}><td>{b.bolge_kodu} · Rev.{b.surum}</td><td>{b.gorunus.join(', ')}</td><td>{b.referans_hat} · {b.boyuna_konum_m} m{b.enine_konum_cm ? ` · ${b.enine_konum_cm} cm` : ''}</td><td>{b.alan_miktar ? `${String(b.alan_miktar).replace('.', ',')} ${b.birim ?? ''}` : '—'}</td><td>{b.incelenmedi ? 'İncelenmedi' : 'İncelendi'}</td></tr>)}
     </tbody></table>}
-    <div className="bolum">Bölge Kaydı (yeni sürüm)</div>
-    <label htmlFor="hb-k">Bölge Kodu (ör. S1, P1)</label><input id="hb-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />
+    <div className="bolum">Bölge Kaydı (Yeni Sürüm)</div>
+    <label htmlFor="hb-k">Bölge Kodu (Ör. S1, P1)</label><input id="hb-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />
     <label htmlFor="hb-h">Referans Hat</label><input id="hb-h" value={f.hat} onChange={(e) => setF({ ...f, hat: e.target.value })} />
     <label htmlFor="hb-b">Boyuna Konum (m)</label><input id="hb-b" value={f.boyuna} onChange={(e) => setF({ ...f, boyuna: e.target.value })} />
     <label htmlFor="hb-e">Enine Konum (cm)</label><input id="hb-e" value={f.enine} onChange={(e) => setF({ ...f, enine: e.target.value })} />

@@ -15,7 +15,7 @@ export function RamakKala() {
   return (
     <details><summary>Ramak Kala{v ? ` · Önlem Bekleyen ${v.bildirimler.filter((x) => !x.onlem).length}` : ''}</summary>
       {m && <div className="not" role="status">{m}</div>}
-      <label htmlFor="rk-f">Faaliyet (ne yapılırken)</label><input id="rk-f" value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
+      <label htmlFor="rk-f">Faaliyet (Ne Yapılırken)</label><input id="rk-f" value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
       <label htmlFor="rk-a">Ne Oldu</label><textarea id="rk-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <button type="button" className="btn2 kucuk" disabled={!f.faaliyet.trim() || !f.aciklama.trim()} onClick={() => void istek('/ramak-kala', f).then(() => { setM('Bildiriminiz alındı; teşekkür ederiz.'); setF({ faaliyet: '', aciklama: '' }); yk(); }).catch((e) => setM(e.message))}>Bildir</button>
       {v && <>

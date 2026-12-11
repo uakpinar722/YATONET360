@@ -26,7 +26,7 @@ export function PersonelEk() {
       <label htmlFor="pi-t">Teslim Tarihi</label><input required id="pi-t" type="date" value={iz.tarih} onChange={(x) => setIz({ ...iz, tarih: x.target.value })} />
       {iz.personel && <BelgeSec ad="Islak İmzalı Zimmet Belgesi" bagTuru="Personel" bagKimligi={iz.personel} deger={iz.belge} sec={(b) => setIz({ ...iz, belge: b })} />}
       <button className="btn2 kucuk" disabled={!iz.personel || !iz.ekipman.trim() || !iz.tarih || !iz.belge} onClick={() => is(istek('/zimmet/islak-imza', iz).then(() => setIz({ personel: '', ekipman: '', seri: '', tarih: '', belge: '' })), 'Zimmet kaydedildi.')}>Zimmeti Kaydet</button></>}
-    <label htmlFor="pe-v">Evlilik Tarihi (paylaşım rızasıyla)</label><input id="pe-v" type="date" value={e || v.ozelGun?.evlilik_tarihi || ''} onChange={(x) => setE(x.target.value)} />
+    <label htmlFor="pe-v">Evlilik Tarihi (Paylaşım Rızasıyla)</label><input id="pe-v" type="date" value={e || v.ozelGun?.evlilik_tarihi || ''} onChange={(x) => setE(x.target.value)} />
     <button className="btn2 kucuk" disabled={!e} onClick={() => is(istek('/personel-ozel-gun', { riza: true, evlilikTarihi: e }).then(() => setE('')), 'Kaydedildi.')}>Rıza Veriyorum</button>
     {v.ozelGun?.paylasim_rizasi && <button className="btn2 kucuk" onClick={() => is(istek('/personel-ozel-gun', { riza: false }), 'Rıza geri alındı, tarih silindi.')}>Rızamı Geri Alıyorum</button>}</>;
 }

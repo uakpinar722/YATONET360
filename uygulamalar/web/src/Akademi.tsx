@@ -20,7 +20,7 @@ export function Akademi() {
     {v.ik && <><div className="ozet">{v.izleme.map((x) => <div key={x.kimlik}>{x.ad} · Sürüm {x.surum} · {x.beyan} / {x.hedef}</div>)}</div>
       <label htmlFor="ak-a">Ders Adı</label><input required id="ak-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
       <label htmlFor="ak-t">Tür</label><select id="ak-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option>Zorunlu</option><option>Oryantasyon</option><option>Rol Müfredatı</option><option>Saha Oryantasyonu</option></select>
-      <label htmlFor="ak-r">Roller (virgülle; boşsa tüm personel)</label><input id="ak-r" value={f.roller} onChange={(e) => setF({ ...f, roller: e.target.value })} />
+      <label htmlFor="ak-r">Roller (Virgülle; Boşsa Tüm Personel)</label><input id="ak-r" value={f.roller} onChange={(e) => setF({ ...f, roller: e.target.value })} />
       <label htmlFor="ak-i">İçerik</label><textarea required id="ak-i" rows={4} value={f.icerik} onChange={(e) => setF({ ...f, icerik: e.target.value })} />
       <button className="btn2 kucuk" disabled={!f.ad.trim() || !f.icerik.trim()} onClick={() => is(istek('/akademi/ders', { ad: f.ad, tur: f.tur, icerik: f.icerik, roller: f.roller.split(',').map((x) => x.trim()).filter(Boolean) }).then(() => setF({ ad: '', tur: 'Zorunlu', icerik: '', roller: '' })), 'Ders eklendi.')}>Ders Ekle</button>
       <label htmlFor="ak-rv">Revize Edilecek Ders</label><select required id="ak-rv" value={rv.ders} onChange={(e) => setRv({ ...rv, ders: e.target.value })}><option value="">Seçiniz</option>{v.izleme.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}</option>)}</select>

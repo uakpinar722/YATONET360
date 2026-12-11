@@ -38,7 +38,7 @@ export function IsKurallari() {
         <span><label htmlFor="ik-eski">Mevcut Durum</label><select id="ik-eski" value={g.eski} onChange={(e) => setG({ ...g, eski: e.target.value })}><option value="">Seçiniz</option>{v.durumlar.map((x) => <option key={x.durum}>{x.durum}</option>)}</select></span>
         <span><label htmlFor="ik-yeni">Yeni Durum</label><select id="ik-yeni" value={g.yeni} onChange={(e) => setG({ ...g, yeni: e.target.value })}><option value="">Seçiniz</option>{v.durumlar.map((x) => <option key={x.durum}>{x.durum}</option>)}</select></span>
         <span><label htmlFor="ik-ack">Açıklama</label><input id="ik-ack" value={g.aciklama} onChange={(e) => setG({ ...g, aciklama: e.target.value })} /></span>
-        <span><label htmlFor="ik-tutar">Tutar (KDV hariç)</label><input id="ik-tutar" inputMode="decimal" placeholder="1.234,56" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} /></span>
+        <span><label htmlFor="ik-tutar">Tutar (KDV Hariç)</label><input id="ik-tutar" inputMode="decimal" placeholder="1.234,56" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} /></span>
         <span><label htmlFor="ik-pb">Para Birimi</label><select id="ik-pb" value={g.pb} onChange={(e) => setG({ ...g, pb: e.target.value })}>{['EUR', 'TL', 'USD', 'GBP'].map((x) => <option key={x}>{x}</option>)}</select></span>
         <button className="btn2 kucuk" disabled={!g.eski || !g.yeni} onClick={denetle}>Denetle</button>
       </div>

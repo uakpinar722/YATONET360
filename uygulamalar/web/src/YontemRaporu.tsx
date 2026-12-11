@@ -23,7 +23,7 @@ export function YontemRaporu({ dosya }: { dosya: string }) {
   return <><div className="bolum">Onarım Yöntem Raporu</div>{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.map((x) => <div key={x.kimlik}>{x.rapor_no} · {x.durum}</div>)}</div>
     {al('kapsam', 'Yöntem Kapsamı', true)}{al('malzeme', 'Malzeme Tablosu', true)}{al('sira', 'Uygulama Sırası', true)}{al('eszamanli', 'Eş Zamanlı Yapılamayacak İşler', true)}{al('muadil', 'Muadil Parçalar (her satıra bir parça)', true)}
-    <div className="bolum">Malzeme Veri Föyleri (her malzeme için)</div>
+    <div className="bolum">Malzeme Veri Föyleri (Her Malzeme için)</div>
     {vf.map((x, n) => <div key={n} className="ozet"><label htmlFor={`vf-m-${n}`}>Malzeme</label><input id={`vf-m-${n}`} value={x.malzeme} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, malzeme: e.target.value } : z)))} />
       <label htmlFor={`vf-b-${n}`}>Hasar Bölgesi</label><input id={`vf-b-${n}`} value={x.bolge} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, bolge: e.target.value } : z)))} />
       <BelgeSec ad={`Veri Föyü ${n + 1}`} bagTuru="Dosya" bagKimligi={dosya} deger={x.belge} sec={(v) => setVf(vf.map((z, k) => (k === n ? { ...z, belge: v } : z)))} /></div>)}

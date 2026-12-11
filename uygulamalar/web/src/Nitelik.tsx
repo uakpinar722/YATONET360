@@ -19,7 +19,7 @@ export function OnayYetkisi() {
       {m && <div className="not" role="status">{m}</div>}
       <label htmlFor="oy-k">Kişi</label><select id="oy-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{v.satirlar.map((s) => <option key={s.kullanici} value={s.kullanici}>{s.ad}</option>)}</select>
       <label htmlFor="oy-r">Makam</label><select id="oy-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option>Ticari İşler Direktörü</option><option>Genel Müdür Yardımcısı</option></select>
-      <label htmlFor="oy-l">Limit (EUR, KDV hariç)</label><input id="oy-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} />
+      <label htmlFor="oy-l">Limit (EUR, KDV Hariç)</label><input id="oy-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} />
       <label htmlFor="oy-g">Gerekçe</label><input id="oy-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <button className="btn2" disabled={!f.kullanici || !f.limit} onClick={() => void istek('/onay-yetkisi', { kullanici: f.kullanici, rol: f.rol, limitEur: sayiOku(f.limit), gerekce: f.gerekce }).then(() => { setM('Onay yetkisi kaydedildi.'); setF({ ...f, limit: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button>
     </>}</div>;

@@ -34,8 +34,8 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
       {v.yazabilir && <>
         <label htmlFor={`dy-m-${id}`}>Mesaj</label><textarea required id={`dy-m-${id}`} rows={3} maxLength={4000} value={metin} onChange={(e) => setMetin(e.target.value)} />
         <div className="not">Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj silinemez ve düzeltilemez; mesaj onay yerine geçmez.</div>
-        {belgeler.length > 0 && <><label htmlFor={`dy-e-${id}`}>Ek (dosyadaki fotoğraf, video, ses veya belge)</label><select id={`dy-e-${id}`} value={ek} onChange={(e) => setEk(e.target.value)}><option value="">Ek yok</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select></>}
-        <label htmlFor={`dy-k-${id}`}>Konum (enlem,boylam)</label><input id={`dy-k-${id}`} value={konum} onChange={(e) => setKonum(e.target.value)} /><button type="button" className="btn2 kucuk" onClick={konumAl}>Konumumu Ekle</button>
+        {belgeler.length > 0 && <><label htmlFor={`dy-e-${id}`}>Ek (Dosyadaki Fotoğraf, Video, Ses veya Belge)</label><select id={`dy-e-${id}`} value={ek} onChange={(e) => setEk(e.target.value)}><option value="">Ek yok</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select></>}
+        <label htmlFor={`dy-k-${id}`}>Konum (Enlem, Boylam)</label><input id={`dy-k-${id}`} value={konum} onChange={(e) => setKonum(e.target.value)} /><button type="button" className="btn2 kucuk" onClick={konumAl}>Konumumu Ekle</button>
         <button className="btn2 kucuk" disabled={(!metin.trim() && !ek && !konum) || (ic && !taraf)} onClick={gonder}>Gönder</button>
       </>}
       {m && <div className="not" role="status">{m}</div>}

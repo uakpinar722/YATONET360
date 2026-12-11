@@ -453,7 +453,7 @@ function TedarikPano() {
     <div className="bolum">Dağıtım Bekleyen Talepler</div>{m && <div className="not" role="status">{m}</div>}
     {v.bekleyen.length === 0 ? <Bos m="Dağıtım bekleyen talep bulunmamaktadır." adim="Onaylanan idari talep dağıtıma hazır olduğunda burada görünür." /> : v.bekleyen.map((x) => { const kl = x.son_zaman ? kalan(x.son_zaman) : null; return <div key={x.kimlik} className={`ozet kart-sol${x.oncelik === 'Kritik' ? ' hata' : ''}`}><div className="ust2"><b>{x.kayit_no}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</b>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</div><div><Rozet s={ONCELIK[x.oncelik] ?? 'gri'} c={x.oncelik} /></div>{x.cikar && <ParcaliSatir parcalar={[`Çıkar Çatışması → Yeniden Atama: ${x.cikar}`]} />}
       {v.dagitir && <><label htmlFor={`td-${x.kimlik}`}>Tedarik Sorumlusu</label><select required id={`td-${x.kimlik}`} value={sec[x.kimlik] ?? ''} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{v.sorumlular.map((s) => <option key={s.kimlik} value={s.kimlik}>{s.ad_soyad}</option>)}</select>
-        <label htmlFor={`ti-${x.kimlik}`}>İade Gerekçesi (teknik şart eksikse)</label><input id={`ti-${x.kimlik}`} value={iade[x.kimlik] ?? ''} onChange={(e) => setIade({ ...iade, [x.kimlik]: e.target.value })} />
+        <label htmlFor={`ti-${x.kimlik}`}>İade Gerekçesi (Teknik Şart Eksikse)</label><input id={`ti-${x.kimlik}`} value={iade[x.kimlik] ?? ''} onChange={(e) => setIade({ ...iade, [x.kimlik]: e.target.value })} />
         <div className="dugmeler"><button className="btn evet" disabled={!sec[x.kimlik]} onClick={() => is(x.kimlik, { sorumlu: sec[x.kimlik] }, 'Talep atandı.')}>Onayla</button><button className="btn hayir" disabled={!(iade[x.kimlik] ?? '').trim()} onClick={() => is(x.kimlik, { iadeGerekcesi: iade[x.kimlik] }, 'Talep iade edildi.')}>Gerekçeyle İade Et</button></div></>}</div>; })}
     {v.supheli && <GeriCagirma />}
     <div className="bolum">Ekip Uyarıları</div>
@@ -768,7 +768,7 @@ function SigortaTutarKontrol() {
     {l.length === 0 ? <Bos m="Kontrol bekleyen kaydınız bulunmamaktadır." adim="Kontrolünüze kayıt gönderildiğinde burada görünür." /> : l.map((x) => <div key={x.kimlik} className="ozet kart-sol">
       <b>{x.dosya_no} · {x.teklif_no} · Sigorta Onay Tutarı</b>
       <div>Onay tutarı {eur(Number(x.onaylanan_tutar_eur))} · Onaylı teklif (KDV hariç) {eur(Number(x.teklif_kdv_haric_eur))} · Onay tarihi {tarih(x.onay_tarihi)}</div>
-      <label htmlFor={`stk-${x.kimlik}`}>İade Gerekçesi (iade edilecekse)</label><input id={`stk-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
+      <label htmlFor={`stk-${x.kimlik}`}>İade Gerekçesi (İade Edilecekse)</label><input id={`stk-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
       <div className="dugmeler"><button className="btn evet" onClick={() => karar(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => karar(x.kimlik, 'Gerekçeyle İade Et')}>Gerekçeyle İade Et</button></div>
     </div>)}</>;
 }
@@ -906,7 +906,7 @@ function IsgIsiDurdur() {
   useEffect(() => { void yk(); }, []);
   return <><div className="bolum">İşi Durdur</div>{m && <div className="not" role="status">{m}</div>}{l.length === 0 && <Bos m="Sahada aktif iş bulunmamaktadır." adim="Sahada aktif iş başladığında burada İşi Durdur seçeneği açılır." />}
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.dosya_no} · {x.yat_adi}</b><Rozet s="gri" c={`${x.aktif} aktif iş emri`} /></div><ParcaliSatir metin={`${yz(x.konum)}${yz(x.firmalar ? ` · ${x.firmalar}` : '')}`} />
-      <label htmlFor={`isd-${x.kimlik}`}>Durdurma Nedeni (ciddi ve yakın tehlike)</label><input required id={`isd-${x.kimlik}`} value={n[x.kimlik] ?? ''} onChange={(e) => setN({ ...n, [x.kimlik]: e.target.value })} />
+      <label htmlFor={`isd-${x.kimlik}`}>Durdurma Nedeni (Ciddi ve Yakın Tehlike)</label><input required id={`isd-${x.kimlik}`} value={n[x.kimlik] ?? ''} onChange={(e) => setN({ ...n, [x.kimlik]: e.target.value })} />
       <button className="btn hayir kucuk" disabled={!n[x.kimlik]?.trim()} onClick={() => void istek(`/dosya/${x.kimlik}/is-durdur`, { neden: n[x.kimlik] }).then(() => { setM(`${x.dosya_no}: iş durduruldu; ilgililere anlık bildirim gönderildi. Yeniden başlatma izni Teknik Müdürdedir.`); return yk(); }).catch((e) => setM(e.message))}>İşi Durdur</button></div>)}</>;
 }
 

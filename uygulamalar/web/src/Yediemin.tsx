@@ -16,7 +16,7 @@ export function Yediemin({ id }: { id: string }) {
     <div className="ozet">
       <label htmlFor="ye-y">Yediemin Olacak Taraf</label><select id="ye-y" value={f.yediemin} onChange={(e) => setF({ ...f, yediemin: e.target.value })}><option>LGM</option><option>Çözüm Ortağı</option></select>
       {f.yediemin === 'Çözüm Ortağı' && <><label htmlFor="ye-k">Yediemin Çözüm Ortağı</label><select id="ye-k" value={f.kurulus} onChange={(e) => setF({ ...f, kurulus: e.target.value })}><option value="">Seçiniz</option>{firmalar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan}</option>)}</select></>}
-      <label htmlFor="ye-d">Yediemin Dayanağı (mahkeme veya icra kararı)</label><input id="ye-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} />
+      <label htmlFor="ye-d">Yediemin Dayanağı (Mahkeme veya İcra Kararı)</label><input id="ye-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} />
       <OnayaGonder rol="Hukuk ve Uyum Direktörü" className="btn2 kucuk" disabled={!f.dayanak.trim() || (f.yediemin === 'Çözüm Ortağı' && !f.kurulus)} onClick={() => void istek(`/dosya/${id}/yediemin`, { ...f, kurulus: f.kurulus || undefined }).then(() => { setM('Talep Hukuk ve Uyum Direktörü onayına gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder>
     </div>
     {/* YG-1446, YG-1505: yetkili makam işlemi; açık iş emrinin firmasına BLD-83 gider, Hukuk ve Uyum Direktörü değerlendirir. */}

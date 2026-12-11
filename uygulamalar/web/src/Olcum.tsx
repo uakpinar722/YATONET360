@@ -27,7 +27,7 @@ export function Olcum({ dosya, olcumler, ekip, yenile }: { dosya: string; olcuml
     {al('nokta', 'Ölçüm Noktası')}{al('buyukluk', 'Ölçülen Büyüklük')}{al('birim', 'Birim')}{al('yontem', 'Yöntem')}{al('cihaz', 'Cihaz')}
     <label htmlFor="ol-kalibrasyon">Kalibrasyon Durumu</label><select id="ol-kalibrasyon" value={f.kalibrasyon} onChange={(e) => setF({ ...f, kalibrasyon: e.target.value, gecerlilik: e.target.value === 'Süresi geçmiş' && f.gecerlilik === 'Geçerli' ? 'Sınırlı' : f.gecerlilik })}>{['Geçerli', 'Saha doğrulaması', 'Süresi geçmiş'].map((x) => <option key={x}>{x}</option>)}</select>
     {f.kalibrasyon === 'Süresi geçmiş' && <div className="uyari">Kalibrasyonu geçmiş cihaz sonucu kesin değer olarak kullanılmaz; bilgi olarak kaydedilir.</div>}
-    <label htmlFor="ol-ham">Ham Veri (yuvarlanmadan)</label><textarea id="ol-ham" rows={2} value={f.ham} onChange={(e) => setF({ ...f, ham: e.target.value })} />
+    <label htmlFor="ol-ham">Ham Veri (Yuvarlanmadan)</label><textarea id="ol-ham" rows={2} value={f.ham} onChange={(e) => setF({ ...f, ham: e.target.value })} />
     {al('deger', 'Özet Değer', { inputMode: 'decimal' })}{al('nominal', 'Nominal Değer', { inputMode: 'decimal' })}{al('tolerans', 'Tolerans (±)', { inputMode: 'decimal' })}
     <label htmlFor="ol-gecerlilik">Geçerlilik</label><select id="ol-gecerlilik" value={f.gecerlilik} onChange={(e) => setF({ ...f, gecerlilik: e.target.value })}>{['Geçerli', 'Sınırlı', 'Geçersiz'].filter((x) => !(x === 'Geçerli' && f.kalibrasyon === 'Süresi geçmiş')).map((x) => <option key={x}>{x}</option>)}</select>
     {f.gecerlilik === 'Geçersiz' && al('gerekce', 'Geçersizlik Gerekçesi')}

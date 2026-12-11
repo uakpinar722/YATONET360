@@ -66,7 +66,7 @@ export function KdvIade() {
     <div className="ozet">
       <label htmlFor="kd-d">Dönem (YYYY-AA)</label><input id="kd-d" value={f.donem} onChange={(e) => setF({ ...f, donem: e.target.value })} />
       <label htmlFor="kd-n">İade Nedeni</label><input id="kd-n" value={f.neden} onChange={(e) => setF({ ...f, neden: e.target.value })} />
-      <label htmlFor="kd-f">Fatura Kayıtları (virgülle)</label><input id="kd-f" value={f.faturalar} onChange={(e) => setF({ ...f, faturalar: e.target.value })} />
+      <label htmlFor="kd-f">Fatura Kayıtları (Virgülle)</label><input id="kd-f" value={f.faturalar} onChange={(e) => setF({ ...f, faturalar: e.target.value })} />
       <label htmlFor="kd-t">İade Tutarı (TL)</label><input id="kd-t" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
       <button className="btn2 kucuk" disabled={!f.donem || !f.faturalar.trim() || !f.tutar} onClick={() => void istek('/kdv-iade', { donem: f.donem, neden: f.neden || undefined, faturalar: f.faturalar.split(',').map((x) => x.trim()).filter(Boolean), tutar: f.tutar }).then(() => { setM('KDV iade dosyası açıldı.'); return yk(); }).catch((e) => setM(e.message))}>Dosya Aç</button>
     </div>

@@ -12,7 +12,7 @@ export function IsDurdur({ dosya, durdu: ilk, baslatabilir }: { dosya: string; d
       {baslatabilir && <><label htmlFor="id-g">Güvenli Koşul Doğrulaması</label><textarea required id="id-g" value={gv} onChange={(e) => setGv(e.target.value)} />
         <button className="btn2" disabled={!gv.trim()} onClick={() => yap('is-baslat', { gerekce: gv }, false, 'Çalışma yeniden başlatıldı.')}>İşi Yeniden Başlat</button></>}
     </> : <>
-      <label htmlFor="id-n">Durdurma Nedeni (ciddi ve yakın tehlike)</label><textarea required id="id-n" value={neden} onChange={(e) => setNeden(e.target.value)} />
+      <label htmlFor="id-n">Durdurma Nedeni (Ciddi ve Yakın Tehlike)</label><textarea required id="id-n" value={neden} onChange={(e) => setNeden(e.target.value)} />
       <button className="btn" disabled={!neden.trim()} onClick={() => yap('is-durdur', { neden }, true, 'İş durduruldu; ilgililere anlık bildirim gönderildi.')}>İşi Durdur</button>
     </>}
   </div>;

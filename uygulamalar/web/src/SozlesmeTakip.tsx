@@ -55,7 +55,7 @@ export function SozlesmeTakip() {
       <label htmlFor="st-b">Bitiş Tarihi</label><input id="st-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
       <label className="kutu"><input type="checkbox" checked={f.otomatikYenileme} onChange={(e) => setF({ ...f, otomatikYenileme: e.target.checked })} /><span>Otomatik yenileme hükmü var</span></label>
       <label htmlFor="st-f">Fesih Bildirim Süresi (Gün)</label><input id="st-f" type="number" value={f.fesihGun} onChange={(e) => setF({ ...f, fesihGun: e.target.value })} />
-      <label htmlFor="st-kanal">Kurumsal Kanal (KEP, e-posta, adres)</label><input id="st-kanal" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })} />
+      <label htmlFor="st-kanal">Kurumsal Kanal (KEP, E-posta, Adres)</label><input id="st-kanal" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })} />
       <label htmlFor="st-yet">Karşı Tarafın Yetkili Kişileri</label><textarea id="st-yet" value={f.yetkililer} onChange={(e) => setF({ ...f, yetkililer: e.target.value })} />
       <button className="btn kucuk" onClick={() => is(istek('/sozlesme-takip', { ...f, fesihGun: Number(f.fesihGun) || undefined, yenilemeAy: Number(f.yenilemeAy) }).then(() => setF(BOS)), 'Sözleşme taslak olarak kaydedildi; imzalı nüsha yüklenince yürürlüğe girer.')}>Kaydet</button></div>}</details>;
 }

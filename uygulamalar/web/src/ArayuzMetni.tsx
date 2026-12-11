@@ -31,7 +31,7 @@ export function ArayuzMetni() {
         <td>{x.tr}</td><td>{x.en_oneri ?? '—'}</td><td>{x.en_onayli ?? '—'}</td><td>{x.hukuki ? 'CEO (hukuki)' : 'Doğrudan'}{x.bekliyor ? ' · Bekliyor' : ''}</td></tr>)}
     </tbody></table></div>
     {v.hazirlar && <details><summary>Metin Öner</summary>
-      <label htmlFor="am-tr">Türkçe Metin (ekrandaki gibi)</label><input id="am-tr" value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} />
+      <label htmlFor="am-tr">Türkçe Metin (Ekrandaki Gibi)</label><input id="am-tr" value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} />
       <label htmlFor="am-en">İngilizce Karşılık</label><input id="am-en" value={f.en} onChange={(e) => setF({ ...f, en: e.target.value })} />
       <label className="kutu"><input type="checkbox" checked={f.hukuki} onChange={(e) => setF({ ...f, hukuki: e.target.checked })} /><span>Hukuki metin (İngilizcesi CEO onayıyla kullanılır)</span></label>
       <button className="btn2 kucuk" disabled={!f.tr.trim() || !f.en.trim()} onClick={() => void istek('/arayuz-metni/oneri', f).then((r) => { setM((r as { kullanimda?: boolean }).kullanimda ? 'Öneri kaydedildi ve kullanıma alındı.' : 'Öneri kaydedildi; CEO onayı bekliyor.'); setF({ tr: '', en: '', hukuki: false }); return yk(); }).catch((e) => setM(e.message))}>Öneriyi Kaydet</button>

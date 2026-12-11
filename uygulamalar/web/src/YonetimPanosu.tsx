@@ -36,9 +36,9 @@ export function GorevEsikleri() {
     <div className="not">Tanımlanmayan türde önceliğe göre süre ve 24 saat eskalasyon geçerlidir.</div>
     {v.esikler.map((x) => <div className="ozet" key={x.tur}>{x.tur} · Onay Süresi: {x.onay_sure_dk ?? '—'} dk · Uyarı: {x.uyari_once_dk ?? '—'} dk önce · Eskalasyon: {x.eskalasyon_saat ?? '—'} saat · {x.gerekce}</div>)}
     <label htmlFor="ge-t">Tür</label><input required id="ge-t" list="ge-turler" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })} /><datalist id="ge-turler">{v.turler.map((x) => <option key={x} value={x} />)}</datalist>
-    <label htmlFor="ge-o">Onay Süresi (dakika)</label><input id="ge-o" inputMode="numeric" value={f.onay} onChange={(e) => setF({ ...f, onay: e.target.value })} />
-    <label htmlFor="ge-u">Uyarı (süre dolmadan kaç dakika önce)</label><input id="ge-u" inputMode="numeric" value={f.uyari} onChange={(e) => setF({ ...f, uyari: e.target.value })} />
-    <label htmlFor="ge-e">Eskalasyon (süre dolduktan kaç saat sonra)</label><input id="ge-e" inputMode="numeric" value={f.esk} onChange={(e) => setF({ ...f, esk: e.target.value })} />
+    <label htmlFor="ge-o">Onay Süresi (Dakika)</label><input id="ge-o" inputMode="numeric" value={f.onay} onChange={(e) => setF({ ...f, onay: e.target.value })} />
+    <label htmlFor="ge-u">Uyarı (Süre Dolmadan Kaç Dakika Önce)</label><input id="ge-u" inputMode="numeric" value={f.uyari} onChange={(e) => setF({ ...f, uyari: e.target.value })} />
+    <label htmlFor="ge-e">Eskalasyon (Süre Dolduktan Kaç Saat Sonra)</label><input id="ge-e" inputMode="numeric" value={f.esk} onChange={(e) => setF({ ...f, esk: e.target.value })} />
     <label htmlFor="ge-g">Gerekçe</label><input required id="ge-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.tur.trim() || !f.gerekce.trim()} onClick={() => void istek('/gorev-esigi', { tur: f.tur, onaySureDk: s(f.onay), uyariOnceDk: s(f.uyari), eskalasyonSaat: s(f.esk), gerekce: f.gerekce }).then(() => { setM('Eşik kaydedildi.'); setF({ tur: '', onay: '', uyari: '', esk: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></details>;
 }

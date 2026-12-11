@@ -15,7 +15,7 @@ export function CeoYazisma() {
     <label htmlFor="cy-k">Kanal</label><select id="cy-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Posta', 'Elden', 'Telefon', 'Diğer'].map((k) => <option key={k}>{k}</option>)}</select>
     <label htmlFor="cy-s">Gönderen</label><input id="cy-s" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} />
     <label htmlFor="cy-u">Konu</label><input id="cy-u" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
-    <label htmlFor="cy-d">Dosya No (varsa)</label><input id="cy-d" value={f.dosyaNo} onChange={(e) => setF({ ...f, dosyaNo: e.target.value })} />
+    <label htmlFor="cy-d">Dosya No (Varsa)</label><input id="cy-d" value={f.dosyaNo} onChange={(e) => setF({ ...f, dosyaNo: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.gelisZamani || !f.gonderen || !f.konu} onClick={() => void istek('/ceo-yazisma', { ...f, gelisZamani: new Date(f.gelisZamani).toISOString(), dosyaNo: f.dosyaNo || undefined }).then(() => { setM('Yazışma kaydedildi.'); setF({ ...f, gonderen: '', konu: '', dosyaNo: '', gelisZamani: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
   </details>;
 }

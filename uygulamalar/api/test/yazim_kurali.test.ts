@@ -2,13 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** YG-1559: cümle olmayan düğme, başlık, bölüm ve etiketlerde her kelimenin baş harfi büyüktür ("ve", "veya", "ile" gibi bağlaçlar küçük); parantez içi açıklama ve birim kurala girmez. */
+/** YG-1559: cümle olmayan düğme, başlık, bölüm ve etiketlerde her kelimenin baş harfi büyüktür ("ve", "veya", "ile" gibi bağlaçlar küçük); birim kurala girmez. CEO 11.12.2026: parantez içi açıklamada da kelime başları büyüktür. */
 const KUCUK = new Set(['ve', 'veya', 'ile', 'ya', 'da', 'de', 'ki', 'mi', 'için', 'or', 'and', 'of', 'the', 'to', 'in', 'a', 'on', 'for', 'by']);
+const BIRIM = new Set(['m', 'cm', 'mm', 'km', 'kg', 'g', 'ml', 'l', 'lt', 'sa', 'dk', 'sn', 'kw', 'hp', 'kb', 'mb', 'gb', 'nm', 'kn', 'x', 'm²', 'm2', 'm³', 'mt']);
 const RX = [/<button[^>]*>([^<{]{2,60})<\/button>/g, /className="bolum[^"]*">([^<{]{2,60})</g, /baslik="([^"{]{2,60})"/g, /<summary>([^<{]{2,60})<\/summary>/g, /className="oz-bas">([^<{]{2,60})</g, /<label[^>]*>([^<{]{2,60})<\/label>/g];
 const kural = (ham: string) => {
-  const s = ham.split('>').pop()!.replace(/\([^)]*\)/g, '').trim();
+  const s = ham.split('>').pop()!.trim();
   if (!s || s.length > 60 || s.endsWith('.') || s.includes('?') || s.includes(':')) return true;
-  return s.split(/[ /(),·]+/).every((w) => !w || !/^\p{L}/u.test(w) || KUCUK.has(w.toLocaleLowerCase('tr')) || w[0] === w[0]!.toLocaleUpperCase('tr'));
+  return s.split(/[ /(),·]+/).every((w) => !w || !/^\p{L}/u.test(w) || KUCUK.has(w.toLocaleLowerCase('tr')) || BIRIM.has(w.toLocaleLowerCase('tr')) || w[0] === w[0]!.toLocaleUpperCase('tr'));
 };
 
 describe('ekran yazım kuralı (YG-1559)', () => {

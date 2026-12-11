@@ -40,7 +40,7 @@ export function TeslimKurumsalEposta({ id, yenile }: { id: string; yenile?: () =
   if (l.length === 0) return null;
   return (
     <div>
-      <label htmlFor={`tke-${id}`}>Kurumsal E-postayla Teslim Onayı (sigorta, Ek-2)</label>
+      <label htmlFor={`tke-${id}`}>Kurumsal E-postayla Teslim Onayı (Sigorta, Ek-2)</label>
       <select id={`tke-${id}`} value={s} onChange={(e) => setS(e.target.value)}><option value="">Dosyaya aktarılmış e-postayı seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.gonderen} · {x.konu ?? '(konusuz)'}</option>)}</select>
       <button type="button" className="btn2 kucuk" disabled={!s} onClick={() => void istek(`/dosya/${id}/teslim-kurumsal-eposta`, { eposta: s }).then(() => { setM('Teslim, sigortanın kurumsal e-posta onayıyla kaydedildi.'); yenile?.(); }).catch((e) => setM(e.message))}>Teslim Onayı Olarak Kaydet</button>
       {m && <div className="not" role="status">{m}</div>}

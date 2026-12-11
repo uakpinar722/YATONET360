@@ -144,7 +144,7 @@ function DenetimKanit({ id }: { id: string }) {
     <label htmlFor={`dk-t-${id}`}>Kanıt Türü</label><select id={`dk-t-${id}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Belge', 'Kayıt', 'Gözlem', 'Ölçüm', 'Yetkili Görüşme'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`dk-a-${id}`}>Kanıt Açıklaması</label><input required id={`dk-a-${id}`} value={f.aciklama ?? ''} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.aciklama?.trim()} onClick={() => is(istek(`/ic-denetim/${id}/kanit`, { tur: f.tur, aciklama: f.aciklama }), 'Kanıt kaydedildi.')}>Kanıtı Kaydet</button>
-    <label htmlFor={`dk-e-${id}`}>Kanıt İstenecek Personel (kurumsal e-posta)</label><input required id={`dk-e-${id}`} value={f.eposta ?? ''} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
+    <label htmlFor={`dk-e-${id}`}>Kanıt İstenecek Personel (Kurumsal E-posta)</label><input required id={`dk-e-${id}`} value={f.eposta ?? ''} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
     <label htmlFor={`dk-k-${id}`}>Talep Konusu</label><input required id={`dk-k-${id}`} value={f.konu ?? ''} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor={`dk-s-${id}`}>Yanıt Son Tarihi</label><input required id={`dk-s-${id}`} type="date" value={f.son ?? ''} onChange={(e) => setF({ ...f, son: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.eposta?.trim() || !f.konu?.trim() || !f.son} onClick={() => is(istek(`/ic-denetim/${id}/kanit-talebi`, { eposta: f.eposta, konu: f.konu, sonTarih: f.son }), 'Kanıt talebi gönderildi.')}>Kanıt İste</button></div>;

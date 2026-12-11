@@ -66,7 +66,7 @@ export function RolKarti() {
   useEffect(() => { void istek<NonNullable<typeof v>>(`/yardim/rol-karti?${new URLSearchParams(e ? { ekran: e } : {})}`).then(setV).catch(() => setV(null)); }, [e]);
   if (!v) return null;
   return <><div className="bolum">Rol Kılavuzu ve Hızlı Başvuru Kartı</div>
-    {v.ekranlar.length > 0 && <><label htmlFor="rk-e">Ekran (içerik yöneticisi görünümü)</label><select id="rk-e" value={e} onChange={(x) => setE(x.target.value)}><option value="">Kendi rollerim</option>{v.ekranlar.map((x) => <option key={x.ekran} value={x.ekran}>{x.ekran} {x.ad}</option>)}</select></>}
+    {v.ekranlar.length > 0 && <><label htmlFor="rk-e">Ekran (İçerik Yöneticisi Görünümü)</label><select id="rk-e" value={e} onChange={(x) => setE(x.target.value)}><option value="">Kendi rollerim</option>{v.ekranlar.map((x) => <option key={x.ekran} value={x.ekran}>{x.ekran} {x.ad}</option>)}</select></>}
     {v.kartlar.length === 0 && <Bos m="Rolünüz için onaylı ekran kartı bulunmamaktadır." adim="Sayfa başlıklarının yanındaki ? simgesiyle her sayfanın kısa açıklamasını açabilirsiniz." />}
     {v.kartlar.map((k) => <details className="ozet" key={k.ekran}><summary>{k.ekran} {k.ad}</summary>
       <div className="bolum">Sayfalar</div>{k.sekmeler.map((s) => <div className="not" key={s.kod}><b>{s.ad}</b>: {s.aciklama}</div>)}

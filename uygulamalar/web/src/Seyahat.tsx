@@ -28,7 +28,7 @@ function Ayrinti({ id, bitti }: { id: string; bitti: (m: string) => void }) {
     {d.masraflar.length > 0 && <div className="not">Bağlı masraflar: {d.masraflar.map((m) => `${m.masraf_turu} ${t(m.fis_tarihi)} ${eur(m.odenecek_eur)}`).join(' · ')}</div>}
     {d.idari && ['Rezervasyonda', 'Rezerve Edildi'].includes(x.durum) && <div className="izgara"><b>Rezervasyon Kaydı</b>
       <label htmlFor="sr-t">Rezervasyon Türü</label><select id="sr-t" value={r.tur} onChange={(e) => setR({ ...r, tur: e.target.value })}>{['Ulaşım', 'Konaklama', 'Araç Kiralama'].map((k) => <option key={k}>{k}</option>)}</select>
-      <label htmlFor="sr-s">Sağlayıcı (havayolu, otel vb.)</label><input id="sr-s" value={r.saglayici} onChange={(e) => setR({ ...r, saglayici: e.target.value })} />
+      <label htmlFor="sr-s">Sağlayıcı (Havayolu, Otel Vb.)</label><input id="sr-s" value={r.saglayici} onChange={(e) => setR({ ...r, saglayici: e.target.value })} />
       <label htmlFor="sr-n">Rezervasyon Numarası</label><input id="sr-n" value={r.rezervasyonNo} onChange={(e) => setR({ ...r, rezervasyonNo: e.target.value })} />
       <label htmlFor="sr-b">Başlangıç (Kalkış / Giriş)</label><input id="sr-b" type="datetime-local" value={r.baslangic} onChange={(e) => setR({ ...r, baslangic: e.target.value })} />
       <label htmlFor="sr-bt">Bitiş (Varış / Çıkış, İsteğe Bağlı)</label><input id="sr-bt" type="datetime-local" value={r.bitis} onChange={(e) => setR({ ...r, bitis: e.target.value })} />

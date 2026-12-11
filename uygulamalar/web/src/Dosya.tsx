@@ -251,7 +251,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         {(karar === 'Kabul' || karar === 'Koşullu Açılış') && <><label htmlFor="a-m">Müşteri Türü</label><select id="a-m" value={musteri} onChange={(e) => setMusteri(e.target.value)}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select>
           <label htmlFor="a-h">Hizmet Türü</label><select id="a-h" value={hizmet} onChange={(e) => setHizmet(e.target.value)}>{['Hasar onarımı', 'Teknik servis', 'Koruyucu müdahale', 'Yat atık alım hizmeti', 'Bakım / Planlı Hizmet'].map((x) => <option key={x}>{x}</option>)}</select></>}
         {karar === 'Koşullu Açılış' && <><label htmlFor="a-ko">İzinli ve Yasak İşler</label><textarea id="a-ko" rows={2} value={kosul} onChange={(e) => setKosul(e.target.value)} /></>}
-        {karar === 'Koşullu Açılış' && <><label htmlFor="a-eb">Sigortadan İstenecek Eksik Bilgi veya Belge (sigorta görevlendirmesinde)</label><input id="a-eb" value={eksikBilgi} onChange={(e) => setEksikBilgi(e.target.value)} /></>}
+        {karar === 'Koşullu Açılış' && <><label htmlFor="a-eb">Sigortadan İstenecek Eksik Bilgi veya Belge (Sigorta Görevlendirmesinde)</label><input id="a-eb" value={eksikBilgi} onChange={(e) => setEksikBilgi(e.target.value)} /></>}
         {(karar === 'Yönlendirme' || karar === 'Ret') && <><label htmlFor="a-g">Gerekçe</label><textarea id="a-g" rows={2} value={gerekce} onChange={(e) => setGerekce(e.target.value)} /></>}
         {t.oncelik === 'Kritik' && karar === 'Kabul' && <label className="kutu"><input type="checkbox" checked={acilGecici} onChange={(e) => setAcilGecici(e.target.checked)} /><span>Acil Geçici Açılış</span></label>}
         {acilGecici && <><label htmlFor="a-e">Eksik Alan Gerekçesi</label><input id="a-e" value={eksik} onChange={(e) => setEksik(e.target.value)} /></>}
@@ -623,7 +623,7 @@ function UlasimPlani({ id, yap, mevcut }: { id: string; yap: (f: () => Promise<a
 function BelgeTalebi({ id, yap }: { id: string; yap: (f: () => Promise<any>, tamam?: string) => Promise<void> }) {
   const [l, setL] = useState(''); const [st, setSt] = useState('');
   return <Blok baslik="Belge Talebi">
-    <label htmlFor="bt-l">İstenen Belgeler (virgülle ayırınız)</label><input required id="bt-l" value={l} onChange={(e) => setL(e.target.value)} />
+    <label htmlFor="bt-l">İstenen Belgeler (Virgülle Ayırınız)</label><input required id="bt-l" value={l} onChange={(e) => setL(e.target.value)} />
     <label htmlFor="bt-s">Belgelerin İletilmesi İçin Son Tarih</label><input required id="bt-s" type="date" value={st} onChange={(e) => setSt(e.target.value)} />
     <div className="dugmeler"><button className="btn2" disabled={!l.trim() || !st} onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { belgeler: l.split(','), sonTarih: st }), 'Belge talebi yat sahibine gönderildi.').then(() => setL(''))}>Yat Sahibine Gönder</button>
       <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { eksikler: true, sonTarih: st }), 'Eksik belgeler yat sahibinden istendi.')}>Eksik Belgeleri İste</button>{/* YG-1439 */}
@@ -708,7 +708,7 @@ function BeklemeMuhafaza({ dosya }: { dosya: string }) {
       {x.haftalar.map((h) => <div key={h.hafta} className="not">Hafta {h.hafta.split('-').reverse().join('.')}: {h.gun} gün · {eur(h.toplam)}</div>)}</div>)}
     {v.girer && v.teklif && !v.kayitlar.some((x) => !x.bitis) && v.tesisler.length > 0 && <>
       <label htmlFor="bm-t">Tesis</label><select required id="bm-t" value={f.tesis} onChange={(e) => setF({ ...f, tesis: e.target.value })}><option value="">Seçiniz</option>{v.tesisler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan}</option>)}</select>
-      <label htmlFor="bm-g">Günlük Fiilî Gider (EUR, tesis tarifesinden)</label><input id="bm-g" inputMode="decimal" value={f.gunlukEur} onChange={(e) => setF({ ...f, gunlukEur: e.target.value })} />
+      <label htmlFor="bm-g">Günlük Fiilî Gider (EUR, Tesis Tarifesinden)</label><input id="bm-g" inputMode="decimal" value={f.gunlukEur} onChange={(e) => setF({ ...f, gunlukEur: e.target.value })} />
       <div className="dugmeler"><button className="btn2 kucuk" disabled={!f.tesis || !(sayiOku(f.gunlukEur) > 0)} onClick={() => void istek(`/dosya/${dosya}/bekleme-muhafaza`, { tesis: f.tesis, gunlukEur: sayiOku(f.gunlukEur, false) }).then(() => { setM('Kayıt açıldı; günlük kalemler teklifin iletildiği günden işlenir.'); setF({ tesis: '', gunlukEur: '' }); yk(); }).catch((e) => setM(e.message))}>Kaydet ({v.teklif.teklif_no}-{v.teklif.surum_no})</button></div></>}
   </Blok>;
 }
@@ -736,5 +736,5 @@ function IhbarFotograflari({ talep }: { talep: string }) {
   return <Blok baslik="İlk Fotoğraflar">{m && <div className="hata" role="alert">{m}</div>}
     {l.length ? l.map((x) => <div key={x.kimlik}>{x.ad}</div>) : <div className="not">Fotoğraf eklenmemiştir.</div>}
     {l.length < 5 && <><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select>
-      <label htmlFor="if-f">Fotoğraf Ekle (en çok 5)</label><input id="if-f" type="file" accept=".jpg,.jpeg,.png,.heic" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yukle(f); e.target.value = ''; }} /></>}</Blok>;
+      <label htmlFor="if-f">Fotoğraf Ekle (En Çok 5)</label><input id="if-f" type="file" accept=".jpg,.jpeg,.png,.heic" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yukle(f); e.target.value = ''; }} /></>}</Blok>;
 }
