@@ -636,3 +636,25 @@ code.tablo-adi { font-family: ui-monospace, Consolas, monospace; font-size: 12.5
 .vo-esik { margin-top: 6px; font-size: 13px; color: #5B6370; }
 .rozet.mavi { background: #E3ECFA; color: #1F4E9E; }
 .renk-aciklama { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+/* CEO 11.12.2026: bildirimler sayfası. */
+.bd-baslik { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.bd-baslik h1 { margin-right: 4px; }
+.bd-baslik .btn2.kucuk { margin: 0 0 0 auto; }
+.bd-suzgec { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.bd-suzgec .cs-oge b { margin-left: 4px; }
+.bd-liste { display: grid; gap: 10px; }
+.bd-kart { display: grid; grid-template-columns: 38px 1fr; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 12px; box-shadow: 0 1px 2px rgba(22, 36, 66, .04); }
+.bd-kart.okundu { background: #FBFAF7; border-left-color: #D6CFC2; opacity: .8; }
+.bd-simge { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: #F3ECE1; color: var(--brz-metin); }
+.bd-sure .bd-simge { background: #FBEDEB; color: #C0392B; } .bd-kart.bd-sure:not(.okundu) { border-left-color: #C0392B; }
+.bd-onay .bd-simge { background: #E8EEF7; color: var(--lac); } .bd-kart.bd-onay:not(.okundu) { border-left-color: var(--lac); }
+.bd-gorev .bd-simge { background: #E2F1E5; color: #1E6B34; }
+.bd-ust { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.bd-ust b { color: var(--lac); font-size: 15px; line-height: 1.35; }
+.bd-yeni { flex: none; padding: 2px 9px; border-radius: 99px; background: #FBF0CF; color: #7A5A00; font-size: 12px; font-weight: 800; }
+.bd-zaman { margin-top: 2px; font-size: 12.5px; color: #6B7280; }
+.bd-ozet { margin-top: 6px; font-size: 14px; color: #33302B; }
+.bd-alt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.bd-dosya { font-size: 13px; color: #5B6370; }
+.bd-gizle { padding: 4px 12px; border: 1px solid #DDD5C8; border-radius: 99px; background: #fff; color: #5B6370; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.bd-gizle:hover { border-color: var(--brz); color: var(--lac); }

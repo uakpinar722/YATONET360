@@ -1174,25 +1174,35 @@ function BugunKutusu() {
   return <div className="kur-tarih bugun-kutu" aria-label={`Bugün ${gun} ${tarih} saat ${saat}`}><span className="kt-gun">{gun}</span><span className="kt-tarih">{tarih}</span><span className="kt-saat">{saat}</span></div>;
 }
 
+/** CEO 11.12.2026: bildirim türü başlıktan; simge ve renk türe göre. */
+const bildirimTuru = (b: string) => (/^Süre Aşıldı|Gecik|Aşım/u.test(b) ? 'sure' : /Onay/u.test(b) ? 'onay' : /Atandınız|Görev/u.test(b) ? 'gorev' : 'genel');
+const BILDIRIM_SIMGE: Record<string, string> = { sure: 'M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9 2h6', onay: 'M5 12l4 4 10-10', gorev: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5', genel: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4' };
 export function Bildirimler({ yenile }: { yenile: () => void }) {
   const [l, setL] = useState<Bildirim[] | null>(null);
-  const [hata, setHata] = useState('');
+  const [hata, setHata] = useState(''); const [suz, setSuz] = useState<'tum' | 'yeni' | 'sure' | 'onay'>('tum');
   useEffect(() => { istek<Bildirim[]>('/bildirimler').then(setL).catch((e) => setHata(e.message)); }, []);
   const hepsi = () => istek('/bildirimler/okundu', {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message));
+  const okunmamis = l?.filter((b) => !b.okunma_zamani).length ?? 0;
+  const gorunen = (l ?? []).filter((b) => suz === 'tum' || (suz === 'yeni' ? !b.okunma_zamani : bildirimTuru(b.baslik) === suz));
+  const sayi = (k: typeof suz) => (l ?? []).filter((b) => k === 'tum' || (k === 'yeni' ? !b.okunma_zamani : bildirimTuru(b.baslik) === k)).length;
   return (
     <>
-      <h1>Bildirimler</h1>
+      <div className="bd-baslik"><h1>Bildirimler</h1>{okunmamis > 0 && <span className="rozet sari">{okunmamis} Okunmamış</span>}
+        {okunmamis > 0 && <button className="btn2 kucuk" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}</div>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {l?.length === 0 && <Bos m="Bildirim bulunmamaktadır." adim="Size bildirim gönderildiğinde burada görünür; bildirim tercihlerinizi Hesabım sayfasından ayarlarsınız." />}
-      {l?.some((b) => !b.okunma_zamani) && <button className="btn2 kucuk" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}
-      {l?.map((b) => (
-        <div key={b.kimlik} className={`ozet ${b.okunma_zamani ? 'okundu' : 'kart-sol'}`}>
-          <div className="ust2"><b>{kartBaslik(b.baslik)}</b>{!b.okunma_zamani && <Rozet s="sari" c="Yeni" />}</div>
-          <div className="not son">{sonYazi(b.zaman)}</div>
-          {b.ozet && <div className="not">{ilkHarf(b.ozet)}</div>}
-          <div className="dugmeler">{b.dosya_no && <DosyaBag no={b.dosya_no} />}<button className="btn2 kucuk" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
-        </div>
-      ))}
+      {!!l?.length && <div className="bd-suzgec" role="tablist">{([['tum', 'Tümü'], ['yeni', 'Okunmamış'], ['sure', 'Süre Aşımı'], ['onay', 'Onay']] as const).map(([k, et]) => <button type="button" role="tab" key={k} aria-selected={suz === k} className={suz === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => setSuz(k)}>{et} <b>{sayi(k)}</b></button>)}</div>}
+      <div className="bd-liste">{gorunen.map((b) => { const t = bildirimTuru(b.baslik); return (
+        <div key={b.kimlik} className={`bd-kart bd-${t}${b.okunma_zamani ? ' okundu' : ''}`}>
+          <span className="bd-simge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BILDIRIM_SIMGE[t]} /></svg></span>
+          <div className="bd-govde">
+            <div className="bd-ust"><b>{kartBaslik(b.baslik)}</b>{!b.okunma_zamani && <span className="bd-yeni">Yeni</span>}</div>
+            <div className="bd-zaman">{sonYazi(b.zaman)}</div>
+            {b.ozet && <div className="bd-ozet">{ilkHarf(b.ozet)}</div>}
+            <div className="bd-alt">{b.dosya_no ? <span className="bd-dosya">Dosya: <DosyaBag no={b.dosya_no} /></span> : <span />}
+              <button type="button" className="bd-gizle" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
+          </div>
+        </div>); })}</div>
     </>
   );
 }
