@@ -119,7 +119,7 @@
 /* Dosya modülü: YG-034 risk renkleri, YG-1579 öncelik rozeti */
 .oncelik { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .8rem; font-weight: 600; }
 .o-k { background: #c62828; color: #fff; }
-.o-y { background: #E8711C; color: #fff; } /* CEO 11.12.2026, YG-035 (K-153): Yüksek turuncu */
+.o-y { background: #E8711C; color: #1a1a1a; } /* CEO 11.12.2026, YG-035 (K-153): Yüksek turuncu */
 .o-g { background: #e0e3e7; color: #333; }
 .sure.s-y { color: #1b6e2c; }
 .sure.s-s { color: #9a6b00; font-weight: 600; }
@@ -485,3 +485,12 @@ table:not(.kapsama) tbody tr.gecikti td { background: #FBEDEB; }
   .yan-menu button span { text-align: left; line-height: 1.25; }
 }
 .rozet.turuncu { background: #FDE7D6; color: #A14A0B; }
+/* MOD-1 (CEO 11.12.2026): modül haritası kartları; başlık, açıklama, sayfaya götüren düğmeler ayrı satırlarda, sola yaslı. */
+.modul-kartlari { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+.modul-kart { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; text-align: left; }
+.mk-ad { font-weight: 800; color: var(--lac); font-size: 15.5px; }
+.mk-aciklama { font-size: 14px; color: #3F4650; line-height: 1.5; text-align: left; }
+.mk-not { font-size: 12.5px; color: var(--brz-metin); }
+.mk-dugmeler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+.mk-dugmeler .btn2.kucuk { margin: 0; min-width: 0; }
+.mh-giris { text-align: left; }

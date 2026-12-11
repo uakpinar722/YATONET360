@@ -1,4 +1,5 @@
 import { turYenidenBaslat } from './Yonlendirme';
+import { Moduller } from './Moduller';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
@@ -25,7 +26,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
   const is = (u: string, g: object, ok: string) => void istek(u, g).then(() => { setM(ok); yk(); }).catch((e) => setM(e.message));
   const K = (k: 'sistemKullanilamiyor' | 'kritikSurec' | 'guvenlik' | 'veriButunlugu' | 'musteriMali', et: string) => <label className="kutu"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /><span>{et}</span></label>;
   const c = (id: string) => cz[id] ?? { yapilan: '', degisen: '', dogrulama: '', sonuc: '' };
-  return <><h1>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</h1>{lgm && <button className="btn2 kucuk" onClick={turYenidenBaslat}>İlk Kullanım Turunu Yeniden Başlat</button>}{m && <div className="not" role="status">{m}</div>}
+  return <><h1>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</h1>{lgm && <button className="btn2 kucuk" onClick={turYenidenBaslat}>İlk Kullanım Turunu Yeniden Başlat</button>}{lgm && <Moduller gomulu />}{m && <div className="not" role="status">{m}</div>}
     <YardimIcerigi />{/* YG-1502, YG-1503, YG-1581 */}
     <RolKarti />{/* YG-628, YG-1397 */}
     <div className="bolum">Yeni Talep</div>

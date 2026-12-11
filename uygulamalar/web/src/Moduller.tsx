@@ -23,7 +23,7 @@ export function bolumeGit(bolum: string, sure = 3000): Promise<boolean> {
 }
 
 /** YG-1349: Cilt VIII §2.8 modül kataloğu; her modülün hangi sayfada ve bölümde olduğunu gösterir, tek tıkla oraya götürür. */
-export function Moduller() {
+export function Moduller({ gomulu = false }: { gomulu?: boolean }) { // MOD-1 (CEO 11.12.2026): menüde değil, Yardım sayfasında Modül Haritası
   const [l, setL] = useState<Modul[] | null>(null); const [h, setH] = useState('');
   useEffect(() => { istek<{ moduller: Modul[] }>('/modul-katalogu').then((r) => setL(r.moduller)).catch((e: Error) => setH(e.message)); }, []);
   const ac = (x: Hedef) => {
@@ -33,15 +33,15 @@ export function Moduller() {
   if (h) return <div className="hata" role="alert">{h}</div>;
   if (!l) return null;
   const acik = l.filter((x) => x.erisim); const kapali = l.filter((x) => !x.erisim);
-  return <>
-    <h1>Modüller</h1>
-    <p className="not">Modüller ayrı menü girişi değil, aşağıdaki sayfaların içindeki bölümlerdir. Dosyaya bağlı modüller dosya açıldığında dosya ekranında yer alır.</p>
-    {acik.map((x) => <div key={x.kod} className="ozet">
-      <div className="soru"><span><b>{x.ad}</b> · {x.aciklama}</span>
-        <span>{x.hedefler.map((g) => <button key={`${g.sayfa}-${g.bolum ?? ''}`} className="btn2 kucuk" onClick={() => ac(g)}>{g.bolum ?? g.ad}</button>)}</span></div>
-      {x.dosyaIci.length > 0 && <div className="not">Dosya ekranında: {x.dosyaIci.join(', ')}</div>}
-      {x.mobil && <div className="not">YATONET 360 mobil uygulamasından kullanılır.</div>}
-    </div>)}
+  const icerik = <>
+    <p className="not mh-giris">Modüller ayrı menü girişi değil, aşağıdaki sayfaların içindeki bölümlerdir. Dosyaya bağlı modüller dosya açıldığında dosya ekranında yer alır.</p>
+    <div className="modul-kartlari">{acik.map((x) => <div key={x.kod} className="modul-kart">
+      <div className="mk-ad">{x.ad}</div><div className="mk-aciklama">{x.aciklama}</div>
+      {x.dosyaIci.length > 0 && <div className="mk-not">Dosya Ekranında: {x.dosyaIci.join(', ')}</div>}
+      {x.mobil && <div className="mk-not">YATONET 360 mobil uygulamasından kullanılır.</div>}
+      {x.hedefler.length > 0 && <div className="mk-dugmeler">{x.hedefler.map((g) => <button key={`${g.sayfa}-${g.bolum ?? ''}`} className="btn2 kucuk" onClick={() => ac(g)}>{g.bolum ?? g.ad}</button>)}</div>}
+    </div>)}</div>
     {kapali.length > 0 && <details><summary>Rolünüzde Açık Olmayan Modüller ({kapali.length})</summary>{kapali.map((x) => <div key={x.kod} className="ozet bos">{x.ad} · {x.aciklama}</div>)}</details>}
   </>;
+  return gomulu ? <details><summary><span className="oz-bas">Modül Haritası</span><span className="oz-ek">{acik.length} Modül</span></summary>{icerik}</details> : <><h1>Modüller</h1>{icerik}</>;
 }

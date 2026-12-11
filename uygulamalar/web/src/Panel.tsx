@@ -77,7 +77,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
     { s: 'ana', ad: lgm ? 'Bugün' : 'Ana Sayfa', ik: '☀' },
     ...(ben.roller.some((r) => r.rol_adi === 'Saha Sorumlusu') ? [{ s: 'saha' as Sayfa, ad: 'Saha', ik: '⚓' }] : []), // YG-1609 (A23)
-    ...(lgm ? [{ s: 'moduller' as Sayfa, ad: 'Modüller', ik: '▦' }, { s: 'dosya' as Sayfa, ad: 'Dosyalar', ik: '▣' }, { s: 'nobet' as Sayfa, ad: 'Nöbet ve Acil', ik: '✚' }] : []),
+    ...(lgm ? [{ s: 'dosya' as Sayfa, ad: 'Dosyalar', ik: '▣' }, { s: 'nobet' as Sayfa, ad: 'Nöbet ve Acil', ik: '✚' }] : []),
     ...(veri?.vekaletler.some((v) => ['Operasyon Müdürü', 'Teknik Müdür'].includes(v.rol)) ? [{ s: 'atama' as Sayfa, ad: 'Atama', ik: '⇢' }] : []), // YG-1583, YG-1587: yalnız vekâlette
     ...(ben.roller.some((r) => ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'].includes(r.rol_adi)) ? [{ s: 'ticgosterge' as Sayfa, ad: 'Göstergeler ve Bütçe', ik: '▤' }, { s: 'tickapanis' as Sayfa, ad: 'Tahsilat ve Kapanış', ik: '₺' }] : []), // YG-1613
     { s: 'sicil', ad: 'Firma Sicili', ik: '▦', izin: 'firma.kayit' },
