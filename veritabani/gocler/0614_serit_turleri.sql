@@ -1,0 +1,3 @@
+-- CEO 11.12.2026 (ŞRT-1–13): web sitesi duyuru şeridi türleri genişletildi; Olağanüstü Olay elle seçilmez, ilanla açılır (YG-1542).
+ALTER TABLE duyuru_seridi DROP CONSTRAINT IF EXISTS duyuru_seridi_tur_check;
+ALTER TABLE duyuru_seridi ADD CONSTRAINT duyuru_seridi_tur_check CHECK (tur IN ('Olağanüstü Olay', 'Resmî Tatil', 'Bayram', 'Yılbaşı ve Yeni Yıl', 'Planlı Bakım', 'Planlanmamış Hizmet Kesintisi', 'Hava ve Deniz Durumu Uyarısı', 'Liman veya Marina Kapanışı', 'Çalışma Saati Değişikliği', 'İletişim Bilgisi Değişikliği', 'Yeni Hizmet Duyurusu', 'Sezon Açılışı ve Kışlama Dönemi', 'Mevzuat Değişikliği Bilgilendirmesi', 'Diğer'));

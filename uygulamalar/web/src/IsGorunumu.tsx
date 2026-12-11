@@ -67,7 +67,6 @@ export function DosyaHaritasi() {
   for (const d of v.dosyalar) { const key = `${d.enlem.toFixed(3)},${d.boylam.toFixed(3)}`; const x = kume.get(key) ?? { e: d.enlem, bo: d.boylam, l: [] }; x.l.push(d); kume.set(key, x); }
   const enYuksek = (l: H['dosyalar']) => ONCELIK_SIRA.find((x) => l.some((d) => d.oncelik === x)) ?? 'Normal';
   const firmaRenkleri = [...new Map((f?.firmalar ?? []).map((x) => [x.renk ?? '#A6743E', x.etiket ?? 'Çözüm Ortağı'])).entries()];
-  const sec = v.bolgeler.find((x) => x.bolge === b);
   const harita = (buyuk: boolean) => <svg viewBox={`0 0 ${G} ${Y}`} className={buyuk ? 'hrt-svg hrt-buyuk' : 'hrt-svg'} role="img" aria-label={f ? 'Operasyon haritası' : 'Dosya haritası'} onClick={buyuk ? undefined : () => setTam(true)}>
     <rect width={G} height={Y} fill="#DCE8F2" />
     {a?.halkalar.map((h, i) => <path key={i} d={yol(h.n)} fill={h.tr ? '#FBF8F2' : '#ECE7DE'} stroke="#A9B4BF" strokeWidth={0.7} />)}
@@ -84,14 +83,18 @@ export function DosyaHaritasi() {
     {f && <button type="button" className={`hrt-katman${k.nokta ? ' acik' : ''}`} aria-pressed={k.nokta} onClick={() => setK({ ...k, nokta: !k.nokta })}><span className="hk-baslik">Bağlama Noktaları</span><span className="hk-oge"><i className="hk-kare" />Marina, Liman, Çekek Yeri</span></button>}
   </div>;
   return <details><summary><span className="oz-bas">{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</span><span className="oz-ek">{v.dosyalar.length} Dosya Haritada</span></summary>
-    {aciklama}
     <div className="hrt-kutu" title="Tam ekran için tıklayınız">{harita(false)}<span className="hrt-ipucu">Tam Ekran İçin Tıklayınız</span></div>
-    {tam && <div className="hrt-tam" role="dialog" aria-modal="true" aria-label="Harita tam ekran"><div className="hrt-tam-ust"><b>{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</b><button type="button" className="btn2 kucuk" onClick={() => setTam(false)}>Kapat</button></div>{aciklama}<div className="hrt-tam-harita">{harita(true)}</div></div>}
-    {a && <div className="hrt-kaynak">Altlık: {a.kaynak}. Harita YATONET 360 sunucusunda çizilir.</div>}
-    <div className="alt-baslik">Bölgeler</div>
-    <div className="bolge-kartlari">{v.bolgeler.map((x) => <button type="button" key={x.bolge} className={`bolge-kart${b === x.bolge ? ' secili' : ''}${x.bolge === 'Konumu Eşleşmeyen' ? ' eslesmeyen' : ''}`} aria-pressed={b === x.bolge} onClick={() => setB(b === x.bolge ? null : x.bolge)}>
-      <span className="bk-ad">{x.bolge}</span><span className="bk-sayilar"><span><b>{x.devamEden.toLocaleString('tr-TR')}</b> Devam Eden</span><span><b>{x.beklemede.toLocaleString('tr-TR')}</b> Beklemede</span></span>
-      <span className="bk-oncelik">{ONCELIK_SIRA.filter((p) => x.oncelik[p]).map((p) => <span key={p} className="bk-on" style={{ borderColor: RENK[p], color: RENK[p] }}>{p} {x.oncelik[p]!.toLocaleString('tr-TR')}</span>)}</span></button>)}</div>
-    {sec?.bolge === 'Konumu Eşleşmeyen' && <div className="uyari">Bu dosyaların konumu bağlama noktası kaydıyla eşleşmediği için haritada gösterilemiyor. Bağlama noktalarının koordinatları ana veriye girildikçe haritaya yerleşirler.</div>}
+    {aciklama}
+    {tam && <div className="hrt-tam" role="dialog" aria-modal="true" aria-label="Harita tam ekran"><div className="hrt-tam-ust"><b>{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</b><button type="button" className="btn2 kucuk" onClick={() => setTam(false)}>Kapat</button></div><div className="hrt-tam-harita">{harita(true)}</div>{aciklama}</div>}
+    {/* CEO 11.12.2026: konumu eşleşmeyen dosyalar bölge değildir; ayrı, tam genişlikte ve açıklamalı gösterilir. */}
+    {(() => { const bolgeler = v.bolgeler.filter((x) => x.bolge !== 'Konumu Eşleşmeyen'); const ky = v.bolgeler.find((x) => x.bolge === 'Konumu Eşleşmeyen'); return <>
+      {bolgeler.length > 0 && <><div className="alt-baslik">Bölgeler</div>
+        <div className="bolge-kartlari">{bolgeler.map((x) => <button type="button" key={x.bolge} className={`bolge-kart${b === x.bolge ? ' secili' : ''}`} aria-pressed={b === x.bolge} onClick={() => setB(b === x.bolge ? null : x.bolge)}>
+          <span className="bk-ad">{x.bolge}</span><span className="bk-sayilar"><span><b>{x.devamEden.toLocaleString('tr-TR')}</b> Devam Eden</span><span><b>{x.beklemede.toLocaleString('tr-TR')}</b> Beklemede</span></span>
+          <span className="bk-oncelik">{ONCELIK_SIRA.filter((p) => x.oncelik[p]).map((p) => <span key={p} className="bk-on" style={{ borderColor: RENK[p], color: RENK[p] }}>{p} {x.oncelik[p]!.toLocaleString('tr-TR')}</span>)}</span></button>)}</div></>}
+      {ky && <div className="hrt-disarida" role="note"><div className="hd-ust"><b>Haritada Gösterilemeyen Dosyalar</b><span className="bk-sayilar"><span><b>{ky.devamEden.toLocaleString('tr-TR')}</b> Devam Eden</span><span><b>{ky.beklemede.toLocaleString('tr-TR')}</b> Beklemede</span></span>
+        <span className="bk-oncelik">{ONCELIK_SIRA.filter((p) => ky.oncelik[p]).map((p) => <span key={p} className="bk-on" style={{ borderColor: RENK[p], color: RENK[p] }}>{p} {ky.oncelik[p]!.toLocaleString('tr-TR')}</span>)}</span></div>
+        <div className="hd-metin">Bu dosyaların bulunduğu yer (ör. Marmaris, Bodrum) ana verideki bir marina, liman veya çekek yeriyle eşleşmiyor ya da o noktanın koordinatı girilmemiş; bu yüzden haritaya yerleştirilemiyor. Bağlama noktalarının enlem ve boylamı ana veriye girildiğinde dosyalar haritada kendiliğinden görünür.</div></div>}
+    </>; })()}
   </details>;
 }

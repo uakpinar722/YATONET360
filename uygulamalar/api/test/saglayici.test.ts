@@ -239,6 +239,7 @@ describe('Duyuru şeridi, pazarlama iletisi ve kesinti kaydı (YG-1542, YG-559, 
     const btd = await o.gir('btd'); const gmy = await o.gir('gmy');
     expect((await o.ist('POST', '/api/duyuru-seridi', await o.gir('ds'), { tur: 'Bayram', metinTr: 'Bayram tatili', baslangic: '2027-03-19T06:00:00Z' })).statusCode).toBe(404);
     const t = await o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Bayram', metinTr: 'Bayram süresince 7/24 Destek Hattımız açıktır.', baslangic: '2027-03-19T06:00:00Z', bitis: '2027-03-22T21:00:00Z' }); expect(t.statusCode, t.body).toBe(200);
+    { const m = await o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Mevzuat Değişikliği Bilgilendirmesi', metinTr: 'Mevzuat değişikliği bilgilendirmesi.', baslangic: '2027-04-01T06:00:00Z' }); expect(m.statusCode, m.body).toBe(200); } // CEO 11.12.2026 ŞRT: yeni tür veri tabanı kuralından geçer
     const id = t.json().kimlik; expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Duyuru Şeridi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount).toBe(1);
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/yayin`, btd, { islem: 'Yayımlandı' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/karar`, gmy, { onay: false })).statusCode).toBe(400);

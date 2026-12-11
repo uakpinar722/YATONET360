@@ -13,7 +13,8 @@ type Db = Pool | PoolClient;
  */
 const GMY = 'Genel Müdür Yardımcısı'; const BTFY = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
 const YAYINCI = [BTFY, 'Bilgi İşlem Müdürü', 'Sistem Yöneticisi'];
-export const SERIT_TURLERI = ['Olağanüstü Olay', 'Bayram', 'Planlı Bakım', 'Diğer'];
+// CEO 11.12.2026 (ŞRT-1–13, göç 0614): şerit türleri; Olağanüstü Olay elle seçilmez.
+export const SERIT_TURLERI = ['Olağanüstü Olay', 'Resmî Tatil', 'Bayram', 'Yılbaşı ve Yeni Yıl', 'Planlı Bakım', 'Planlanmamış Hizmet Kesintisi', 'Hava ve Deniz Durumu Uyarısı', 'Liman veya Marina Kapanışı', 'Çalışma Saati Değişikliği', 'İletişim Bilgisi Değişikliği', 'Yeni Hizmet Duyurusu', 'Sezon Açılışı ve Kışlama Dönemi', 'Mevzuat Değişikliği Bilgilendirmesi', 'Diğer'];
 
 export async function seritTalebiAc(c: Db, g: { tur: string; metinTr: string; metinEn?: string | null; baslangic: Date; bitis?: Date | null; talepEden: string; olaganustu?: string | null }): Promise<string> {
   const id = (await c.query(`INSERT INTO duyuru_seridi (tur, metin_tr, metin_en, baslangic, bitis, talep_eden_ref, olaganustu_donem_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`,

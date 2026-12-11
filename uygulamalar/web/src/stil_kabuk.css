@@ -441,7 +441,7 @@ table:not(.kapsama) tbody tr.gecikti td { background: #FBEDEB; }
 .yan-menu .secili span { color: var(--lac); font-weight: 800; }
 @media (max-width: 760px) { .yan-menu { padding: 6px 0 8px; } .yan-menu button { border-radius: 0; padding: 4px 2px; box-shadow: none; } .yan-menu i.ms-kutu { width: 28px; height: 28px; background: none; } .yan-menu .secili i.ms-kutu { background: var(--abz); color: var(--lac); } }
 /* CEO 11.12.2026: harita; renk açıklaması katman düğmesi, tıklayınca tam ekran, bölge kartları. */
-.hrt-aciklama { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.hrt-aciklama { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; }
 .hrt-katman { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 12px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; font: inherit; font-size: 13px; color: #555; cursor: pointer; opacity: .55; }
 .hrt-katman.acik { opacity: 1; border-color: var(--brz); background: #FBF8F3; }
 .hk-baslik { font-weight: 800; color: var(--lac); font-size: 13.5px; }
@@ -472,3 +472,15 @@ table:not(.kapsama) tbody tr.gecikti td { background: #FBEDEB; }
 .sablon-tablo .sb-desen { width: 100%; }
 .sablon-tablo .sb-desen .baglanti { margin-top: 4px; font-size: 13px; }
 .bolge-kart > span { justify-self: start; text-align: left; }
+/* CEO 11.12.2026: bölge kartları ortalı; haritada gösterilemeyen dosyalar tam genişlikte açıklamalı kutu. */
+.bolge-kartlari { grid-template-columns: repeat(auto-fit, minmax(230px, 280px)); justify-content: center; }
+.hrt-disarida { margin-top: 12px; padding: 14px 16px; background: #F4F6F9; border: 1px solid #DCE2EA; border-left: 4px solid #7D8896; border-radius: 10px; }
+.hd-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.hd-ust > b { color: var(--lac); font-size: 15px; }
+.hd-metin { margin-top: 8px; font-size: 14px; line-height: 1.55; color: #3F4650; }
+/* CEO 11.12.2026: menü ekran yüksekliğini aşarsa kendi içinde kayar; iki satıra taşan ad sola yaslı. */
+@media (min-width: 761px) {
+  .yan-menu { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #D9CBB5 transparent; padding-bottom: 24px; }
+  .yan-menu button { padding: 6px 10px; flex: none; }
+  .yan-menu button span { text-align: left; line-height: 1.25; }
+}
