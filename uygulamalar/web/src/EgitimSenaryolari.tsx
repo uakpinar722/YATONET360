@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { STablo } from './SiraliTablo';
 import { istek } from './api';
 
 type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; en_iyi: number | null; basarili: boolean; suren: string | null };
@@ -37,15 +36,19 @@ export function EgitimSenaryolari() {
         : a && <div className="kart">
           <p className="ince">Adım {a.no} / {a.toplam} · Rolünüz: <b className="koyu">{a.rol}</b></p>
           <p>{a.durum}</p><p><b>{a.soru}</b></p>
-          {a.secenekler.map((x, n) => <p key={n}><button className="btn2" onClick={() => cevap(n)}>{x}</button></p>)}
+          <div className="sn-secenekler">{a.secenekler.map((x, n) => <button key={n} type="button" className="sn-secenek" onClick={() => cevap(n)}><span className="sn-harf">{String.fromCharCode(65 + n)}</span>{x}</button>)}</div>
         </div>}
       {!c?.sonuc && <p><button className="btn2 hayir kucuk" onClick={() => sifirla(kod(d.ad))}>Senaryoyu Sıfırla</button> <button className="btn2 kucuk" onClick={() => { setD(null); setC(null); }}>Ara Ver</button></p>}
     </>;
   }
   return <><div className="bolum">Eğitim Senaryoları</div>{m && <div className="not" role="status">{m}</div>}
-    {l.kapi > 0 && <p>Yeni personel ilk gerçek dosyasından önce {l.kapi} senaryoyu başarıyla tamamlar. Tamamladığınız: <b>{l.basarili}</b></p>}
-    <STablo><thead><tr><th>Senaryo</th><th>Adım</th><th>Süre</th><th>En İyi</th><th>Durum</th><th></th></tr></thead><tbody>
-      {l.senaryolar.map((x) => <tr key={x.kod}><td><b>{x.ad}</b><div className="ince">{x.ozet}</div></td><td>{x.adim}</td><td>{x.sure_dk} dk</td><td>{x.en_iyi != null ? `%${x.en_iyi}` : '—'}</td><td>{x.basarili ? 'Geçti' : x.suren ? 'Sürüyor' : '—'}</td>
-        <td><button className="btn2 kucuk" onClick={() => basla(x.kod)}>{x.suren ? 'Devam Et' : 'Başla'}</button>{x.suren && <> <button className="btn2 hayir kucuk" onClick={() => sifirla(x.kod)}>Sıfırla</button></>}</td></tr>)}
-    </tbody></STablo></>;
+    {/* CEO 11.12.2026: başlangıç hedefi ilerleme çubuğu ve senaryo kartları */}
+    {l.kapi > 0 && <div className="sn-hedef"><div className="sn-hedef-ust"><b>Başlangıç Hedefi</b><span>Yeni personel ilk gerçek dosyasından önce {l.kapi} senaryoyu başarıyla tamamlar.</span></div>
+      <div className="sn-hedef-cubuk"><span style={{ width: `${Math.min(100, (l.basarili / l.kapi) * 100)}%` }} className={l.basarili >= l.kapi ? 'tamam' : ''} /></div><div className="sn-hedef-sayi"><b>{Math.min(l.basarili, l.kapi)} / {l.kapi}</b> Tamamlandı</div></div>}
+    <div className="sn-kartlar">{l.senaryolar.map((x) => <div key={x.kod} className={`sn-kart${x.basarili ? ' gecti' : x.suren ? ' suruyor' : ''}`}>
+      <div className="sn-ust"><b>{x.ad}</b><span className={`rozet ${x.basarili ? 'yesil' : x.suren ? 'sari' : 'gri'}`}>{x.basarili ? 'Geçti' : x.suren ? 'Sürüyor' : 'Başlanmadı'}</span></div>
+      <div className="sn-ozet">{x.ozet}</div>
+      <div className="sn-bilgi"><span><i>Adım</i>{x.adim}</span><span><i>Süre</i>{x.sure_dk} dk</span><span><i>En İyi</i>{x.en_iyi != null ? `%${x.en_iyi}` : '—'}</span></div>
+      <div className="dugmeler"><button className="btn2 kucuk btn-olumlu" onClick={() => basla(x.kod)}>{x.suren ? 'Devam Et' : 'Başla'}</button>{x.suren && <button className="btn2 kucuk" onClick={() => sifirla(x.kod)}>Sıfırla</button>}</div>
+    </div>)}</div></>;
 }
