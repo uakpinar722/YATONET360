@@ -97,7 +97,13 @@ describe('e-imza (YG-1334, YG-1335)', () => {
       expect((await o.ist('POST', `/api/belge/${belge}/e-imza`, ds, {})).statusCode).toBe(409);
       expect(await wh('eimza', 'imza-sonucu', { referans: r.json().kimlik, durum: 'İmzalandı', pdf: Buffer.from('imzasiz').toString('base64') })).toBe('Hata');
       expect(await wh('eimza', 'imza-sonucu', { referans: r.json().kimlik, durum: 'İmzalandı', pdf: Buffer.from('%PDF-1.7 imzali belge').toString('base64') })).toBe('İşlendi');
-      const v = (await o.ist('GET', `/api/belge/${belge}/e-imza`, ds)).json(); expect(v.talepler[0].durum).toBe('İmzalandı'); expect(v.talepler[0].imzali_belge_ref).toBeTruthy();
+      const v = (await o.ist('GET', `/api/belge/${belge}/e-imza`, ds)).json(); expect(v.talepler[0].durum).toBe('İmzalandı');
+      { // DNT-45: imzaya gönderildikten sonra imha edilen belge imzalı kopya olarak geri gelmez
+        const b2 = await o.belge(d.kimlik, 'ds'); const r2 = await o.ist('POST', `/api/belge/${b2}/e-imza`, ds, {}); expect(r2.json().durum, r2.body).toBe('Bekliyor');
+        await o.sup.query(`UPDATE belge SET imha_zamani = now() WHERE kimlik = $1`, [b2]);
+        expect(await wh('eimza', 'imza-sonucu', { referans: r2.json().kimlik, durum: 'İmzalandı', pdf: Buffer.from('%PDF-1.7 imzali belge').toString('base64') })).toBe('İşlendi');
+        expect((await o.sup.query(`SELECT durum, imzali_belge_ref FROM belge_imza_talebi WHERE kimlik = $1`, [r2.json().kimlik])).rows[0]).toEqual({ durum: 'Reddedildi', imzali_belge_ref: null });
+      } expect(v.talepler[0].imzali_belge_ref).toBeTruthy();
       expect((await o.ist('POST', `/api/belge/${belge}/e-imza-dogrula`, ds, {})).json()).toMatchObject({ sonuc: 'Geçerli', imzaci: 'İmzacı Rolü' });
       dogrulama = { gecerli: false };
       const p = await o.ist('POST', `/api/dosya/${d.kimlik}/degisiklik`, ds, { tur: 'Değişiklik', mevcut: 'Mevcut onarım kapsamı korunuyor', onerilen: 'Önerilen ek onarım kapsamı ekleniyor', kanal: 'E-imza', belge });

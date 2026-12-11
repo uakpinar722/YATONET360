@@ -51,10 +51,11 @@ export async function eImzaDogrula(db: Db, belge: string, aktor: string | null):
 async function imzaSonucu(c: PoolClient, veri: unknown): Promise<void> {
   const v = (veri ?? {}) as { referans?: unknown; durum?: unknown; pdf?: unknown };
   if (typeof v.referans !== 'string' || !UUID.test(v.referans) || (v.durum !== 'İmzalandı' && v.durum !== 'Reddedildi')) throw new Error('referans ve durum (İmzalandı/Reddedildi) zorunludur.');
-  const t = (await c.query(`SELECT t.kimlik, t.belge_ref, t.durum, e.ad, e.bag_turu, e.bag_kimligi, t.isteyen_ref FROM belge_imza_talebi t JOIN belge e ON e.kimlik = t.belge_ref WHERE t.kimlik = $1 FOR UPDATE OF t`, [v.referans])).rows[0];
+  const t = (await c.query(`SELECT t.kimlik, t.belge_ref, t.durum, e.ad, e.bag_turu, e.bag_kimligi, e.imha_zamani, t.isteyen_ref FROM belge_imza_talebi t JOIN belge e ON e.kimlik = t.belge_ref WHERE t.kimlik = $1 FOR UPDATE OF t`, [v.referans])).rows[0];
   if (!t) throw new Error('İmza talebi bulunamadı.');
   if (t.durum !== 'Bekliyor') throw new Error(`İmza talebi ${t.durum} durumundadır.`);
-  if (v.durum === 'Reddedildi') { await c.query(`UPDATE belge_imza_talebi SET durum = 'Reddedildi', sonuc_zamani = now() WHERE kimlik = $1`, [t.kimlik]); return; }
+  // DNT-45: talepten sonra imha edilen belgenin içeriği imzalı kopya olarak kayda geri bağlanmaz; talep kapanır.
+  if (v.durum === 'Reddedildi' || t.imha_zamani) { await c.query(`UPDATE belge_imza_talebi SET durum = 'Reddedildi', sonuc_zamani = now() WHERE kimlik = $1`, [t.kimlik]); return; }
   const b = typeof v.pdf === 'string' ? Buffer.from(v.pdf, 'base64') : Buffer.alloc(0);
   if (!b.length || b.length > AZAMI || b.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('İmzalı PDF geçersiz.');
   const { Depo } = await import('./depo.js'); const depo = new Depo(); const al = await depo.al(Readable.from(b), AZAMI + 1); const anahtar = depo.yerlestir(al.yol, al.ozet);
