@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { randomInt } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { KURAL } from './ayarlar.js';
-import { belgeBagiKaydet } from './belge.js';
+import { belgeBagiKaydet, disTurEngeli } from './belge.js';
 import { izYaz } from './denetim.js';
 import { acilisKancasi, dosyaErisimi, kapiKaydet } from './dosya.js';
 import { dilKod, ihbarAlindiGonder, ihbarKaydet, rolId, yatTarafinaYaz } from './ihbar.js';
@@ -304,14 +304,17 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     return y.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${r.dosyaAdi}"`).header('x-content-type-options', 'nosniff').send(r.pdf);
   });
   // YG-1566, YG-1565: Belgelerim; kullanıcının (yetkilide yetki kapsamındaki) dosyalarının yürürlükteki belgeleri, Kritik sınıf hariç.
-  s.get('/portal/belgelerim', oturumlu, async (i) => (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, d.dosya_no, y.yat_adi, e.olusturma_zamani FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi JOIN yat y ON y.kimlik = d.yat_ref
-      WHERE e.bag_turu = 'Dosya' AND s.durum = 'Yürürlükte' AND e.bilgi_sinifi <> 'Kritik' AND d.birlestirilen_ana_dosya_ref IS NULL AND (${benimDosyalarim}) ORDER BY e.olusturma_zamani DESC LIMIT 200`, [i.oturum!.kullanici])).rows);
+  // DNT-39: dış kullanıcıya belge ekranıyla aynı kural (belge.ts disTurEngeli): Kurumsal sınıf, gruba kapalı türler (iş emri, uyuşmazlık paketi), hassas ve imha edilmiş belgeler listelenmez.
+  const disaAcik = <T extends { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null }>(grup: string, k: string, l: T[]) => l.filter((e) => e.olusturan_ref === k || !disTurEngeli(grup, e)).map(({ belge_turu: _t, bilgi_sinifi: _s, olusturan_ref: _o, ...x }) => x);
+  const BELGE_KOSUL = `e.bag_turu = 'Dosya' AND s.durum = 'Yürürlükte' AND e.bilgi_sinifi <> 'Kritik' AND e.imha_zamani IS NULL AND NOT coalesce(e.hassas_icerik, false)`;
+  s.get('/portal/belgelerim', oturumlu, async (i) => disaAcik(i.oturum!.grup, i.oturum!.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, d.dosya_no, y.yat_adi, e.olusturma_zamani, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi JOIN yat y ON y.kimlik = d.yat_ref
+      WHERE ${BELGE_KOSUL} AND d.birlestirilen_ana_dosya_ref IS NULL AND (${benimDosyalarim}) ORDER BY e.olusturma_zamani DESC LIMIT 200`, [i.oturum!.kullanici])).rows));
   s.get('/portal/dosya/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const red = musteri(o.grup, y); if (red) return red;
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
     const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.statu, d.asama, d.ilerleme_yuzdesi, d.acilis_tarihi, d.tahmini_teslim_tarihi::text, y.yat_adi, h.ad_soyad AS dosya_sorumlusu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $2 AND (${benimDosyalarim})`, [o.kullanici, id])).rows[0];
     if (!d) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
-    const belgeler = (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik WHERE e.bag_turu = 'Dosya' AND e.bag_kimligi = $1 AND s.durum = 'Yürürlükte' AND e.bilgi_sinifi <> 'Kritik' ORDER BY e.olusturma_zamani DESC`, [id])).rows;
+    const belgeler = disaAcik(o.grup, o.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik WHERE ${BELGE_KOSUL} AND e.bag_kimligi = $1 ORDER BY e.olusturma_zamani DESC`, [id])).rows); // DNT-39
     const kurtarma = (await b.db.query(`SELECT k.hizmet_turu, k.baslama_zamani, CASE WHEN k.saglayici_aciklama_onayi THEN u.ticari_unvan END AS saglayici FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.dosya_ref = $1`, [d.kimlik])).rows; // YG-486
     // YG-206: teklif yat sahibinden saklanmaz, salt okunur; firma ve maliyet bilgisi yoktur.
     const teklifler = (await b.db.query(`SELECT f.kimlik, f.teklif_no, f.surum_no, f.teklif_turu, f.teklif_muhatabi, f.statu, f.karar, f.genel_toplam_eur, f.bildirilen_sure_gun FROM fiyat_teklifi f WHERE f.dosya_ref = $1 AND f.statu IN ('Gönderildi', 'Karar') ORDER BY f.olusturma_zamani`, [d.kimlik])).rows;

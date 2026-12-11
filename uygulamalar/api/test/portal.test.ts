@@ -276,6 +276,14 @@ describe('portal görünürlüğü (YG-459, YG-1565)', () => {
       await sup.query(`UPDATE yat SET lehtar_adi = NULL FROM dosya x WHERE x.kimlik = $1 AND yat.kimlik = x.yat_ref`, [d.kimlik]);
     }
     expect((await ist('GET', `/api/dosya/${d.kimlik}`, a.c)).statusCode).toBe(404);
+    { // DNT-39: Belgelerim ve dosya ayrıntısı belge ekranının dış kullanıcı kuralını uygular
+      const bel = async (ad: string, tur: string, sinif: string, ek = '') => { const e = (await sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref${ek ? ', hassas_icerik' : ''}) VALUES ($1,$2,$3,'Dosya',$4,'Sistem',current_date,$5${ek ? ', true' : ''}) RETURNING kimlik`, [ad, tur, sinif, d.kimlik, K.ds])).rows[0].kimlik;
+        await sup.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum) VALUES ($1,1,'a.pdf','pdf',1,$2,$2,'Sistem',$3,'Yürürlükte')`, [e, `oz-${ad}`, K.ds]); };
+      await bel('Açık Belge', 'Fiyat Teklifi', 'Gizli'); await bel('İç Yazı', 'Not', 'Kurumsal'); await bel('İş Emri Belgesi', 'İş Emri', 'Gizli'); await bel('Hassas Görsel', 'Fotoğraf', 'Gizli', 'h');
+      const adlar = (l: { ad: string }[]) => l.map((x) => x.ad).sort();
+      expect(adlar((await ist('GET', '/api/portal/belgelerim', a.c)).json())).toEqual(['Açık Belge']);
+      expect(adlar((await ist('GET', `/api/portal/dosya/${d.kimlik}`, a.c)).json().belgeler)).toEqual(['Açık Belge']);
+    }
     // Hesaptan açma: bağlantı kaybolsa da onay açılır.
     const o = await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, a.c, {});
     expect((await ist('GET', `/api/onay/${o.json().belirtec}`)).json().baslik).toBe('Mülkiyet ve Takyidat Beyanı');
