@@ -64,6 +64,12 @@ export function ticariEkranYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
   const donemAl = (q: unknown) => { const d = (q as { donem?: string })?.donem; const n = new Date(); return d && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
+  s.get('/ticari/butce-birim', oturumlu, async (i, y) => { // CEO 11.12.2026: bütçe tablosunda birime tıklayınca ayrıntı
+    if (!(await gorur(i.oturum!.kullanici))) return yok(y);
+    const q = i.query as { yil?: string; birim?: string }; const yil = Number(q.yil);
+    if (!Number.isInteger(yil) || yil < 2020 || yil > 2100 || !q.birim?.trim()) return y.code(400).send({ hata: 'Yıl ve birim zorunludur.' });
+    return (await import('./yonetim_takip.js')).butceBirimAyrinti(b.db, yil, q.birim.trim());
+  });
   s.get('/ticari/gostergeler', oturumlu, async (i, y) => ((await gorur(i.oturum!.kullanici)) ? ticariGostergeler(b.db, donemAl(i.query)) : yok(y)));
   s.get('/ticari/kapanis', oturumlu, async (i, y) => ((await gorur(i.oturum!.kullanici)) ? ticariKapanis(b.db, donemAl(i.query)) : yok(y)));
 }

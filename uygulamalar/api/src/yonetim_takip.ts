@@ -40,6 +40,25 @@ export async function butceGerceklesme(db: Db, yil: number) {
 }
 
 /**
+ * CEO 11.12.2026: bütçe birim ayrıntısı; gerçekleşme butceGerceklesme ile aynı kurallarla kaynağa (masraf fişi, idari sipariş, hakediş) ve aya göre dökülür,
+ * en büyük on kalem listelenir. Masraf fişi personelin birimine, idari sipariş İdari İşler Müdürlüğüne, hakediş Operasyon Müdürlüğüne yazılır.
+ */
+export async function butceBirimAyrinti(db: Db, yil: number, birim: string) {
+  const bas = `${yil}-01-01`, son = `${yil + 1}-01-01`;
+  const kalemler: { kaynak: string; tarih: string; aciklama: string; tutar: number }[] = [];
+  for (const r of (await db.query(`SELECT m.fis_tarihi::text tarih, coalesce(m.masraf_turu, 'Masraf') || coalesce(' · ' || m.belge_ozeti, '') aciklama, m.odenecek_eur::float8 tutar FROM personel_masraf_fisi m
+      WHERE m.fis_tarihi >= $1 AND m.fis_tarihi < $2 AND m.durum IN ('Onaylandı', 'Ödendi') AND coalesce((SELECT r.rol_sahibi_birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = m.personel_ref ORDER BY a.atama_durumu = 'Aktif' DESC LIMIT 1), 'Belirsiz') = $3`, [bas, son, birim])).rows) kalemler.push({ kaynak: 'Masraf Fişi', ...r, tutar: Number(r.tutar) });
+  if (birim === 'İdari İşler Müdürlüğü') for (const r of (await db.query(`SELECT coalesce(teslim_zamani, olusturma_zamani)::date::text tarih, coalesce(talep_no || ' · ', '') || coalesce(konu, '') aciklama, coalesce(fatura_tutar_eur, siparis_tutar_eur, 0)::float8 tutar FROM idari_talep
+      WHERE durum IN ('Teslim Alındı', 'Kapandı', 'Sipariş Onaylandı') AND coalesce(teslim_zamani, olusturma_zamani) >= $1 AND coalesce(teslim_zamani, olusturma_zamani) < $2`, [bas, son])).rows) kalemler.push({ kaynak: 'İdari Sipariş', ...r, tutar: Number(r.tutar) });
+  if (birim === 'Operasyon Müdürlüğü') for (const r of (await db.query(`SELECT h.olusturma_zamani::date::text tarih, h.hakedis_no || coalesce(' · ' || d.dosya_no, '') aciklama, h.net::float8 tutar FROM hakedis h LEFT JOIN dosya d ON d.kimlik = h.dosya_ref
+      WHERE h.statu IN ('Doğrulandı', 'Ödeme Talimatında', 'Ödendi') AND h.olusturma_zamani >= $1 AND h.olusturma_zamani < $2`, [bas, son])).rows) kalemler.push({ kaynak: 'Hakediş', ...r, tutar: Number(r.tutar) });
+  const aylik = Array.from({ length: 12 }, (_, i) => R2(kalemler.filter((k) => Number(k.tarih.slice(5, 7)) === i + 1).reduce((a, k) => a + k.tutar, 0)));
+  const kaynaklar = [...new Set(kalemler.map((k) => k.kaynak))].map((k) => ({ kaynak: k, tutar: R2(kalemler.filter((x) => x.kaynak === k).reduce((a, x) => a + x.tutar, 0)), adet: kalemler.filter((x) => x.kaynak === k).length }));
+  const butce = Number((await db.query(`SELECT coalesce(sum(tutar_eur), 0)::float8 b FROM butce_talebi WHERE yil = $1 AND birim = $2`, [yil, birim])).rows[0].b);
+  return { yil, birim, butce: R2(butce), gerceklesen: R2(kalemler.reduce((a, k) => a + k.tutar, 0)), aylik, kaynaklar, enBuyuk: kalemler.sort((a, c) => c.tutar - a.tutar).slice(0, 10).map((k) => ({ ...k, tutar: R2(k.tutar) })) };
+}
+
+/**
  * YG-919: onaylı bütçede birim gerçekleşmesi, yılın geçen gün oranına göre hesaplanan bütçenin %10'undan fazla aşılırsa Ticari İşler Direktörüne bildirim gider;
  * aynı birim için ayda bir kez. Gelir satırı değerlendirilmez.
  */

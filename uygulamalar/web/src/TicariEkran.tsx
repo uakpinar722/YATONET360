@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
 import { Bos, MaliErkenUyarilar, Rozet, TahsilatIzleme } from './Bugun';
+import { Cubuklar, Doluluk, Halka, KpiKutu, RENK, Sutunlar } from './Grafik';
 
 type Butce = { birim: string; butce: number; gerceklesen: number; donemButcesi: number; oran: number | null; asim: boolean };
 type Gosterge = {
@@ -20,34 +21,87 @@ type Kapanis = { donem: string; hedef: number; uyari: number; bekleyen: { kimlik
 const oncekiAy = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
 const yuzde = (x: number | null) => (x === null ? '—' : `%${x.toLocaleString('tr-TR')}`);
 const Donem = ({ d, set }: { d: string; set: (x: string) => void }) => <><label htmlFor="tic-donem">Dönem</label><input id="tic-donem" type="month" value={d} onChange={(e) => e.target.value && set(e.target.value)} /></>;
-const Satir = ({ et, deger, uyari }: { et: string; deger: string; uyari?: string | null }) => <div className="ozet kart-sol"><div className="ust2"><b>{et}</b>{uyari && <Rozet s="kirmizi" c={uyari} />}</div><div className="not">{deger}</div></div>;
 
 /** YG-1613: Ticari İşler Direktörü "Göstergeler ve Bütçe" ekranı. */
 export function GostergelerButce() {
   const [d, setD] = useState(oncekiAy()); const [v, setV] = useState<Gosterge | null>(null); const [m, setM] = useState('');
   useEffect(() => { setV(null); setM(''); void istek<Gosterge>(`/ticari/gostergeler?donem=${d}`).then(setV).catch((e) => setM(e.message)); }, [d]);
+  const [birim, setBirim] = useState<string | null>(null);
+  const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  // CEO 11.12.2026: özet kutuları, halka ve çubuk grafikler, bütçede doluluk çubuğu ve birim ayrıntısı.
   return <>
     <h1>Göstergeler ve Bütçe</h1>
-    <Donem d={d} set={setD} />
+    <div className="donem-secimi"><Donem d={d} set={setD} /></div>
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>
+      <div className="kpi-satiri">
+        <KpiKutu et="Teklif Dönüşümü" deger={yuzde(v.teklif.oran)} alt={`Hedef %${v.teklif.hedef}`} ton={v.teklif.oran === null ? 'lac' : v.teklif.oran >= v.teklif.hedef ? 'yesil' : v.teklif.uyari ? 'kirmizi' : 'sari'} />
+        <KpiKutu et="Faturalanan Gelir" deger={eur(v.butce.gelir)} alt={`${v.butce.yil} Yılı`} ton="brz" />
+        <KpiKutu et="Tahsil Edilen" deger={eur(v.sigortaTahsilat.tahsilEur)} alt={`${v.sigortaTahsilat.tahsilatAdedi} Sigorta Tahsilatı`} ton="yesil" />
+        <KpiKutu et="Açık Alacak" deger={eur(v.sigortaTahsilat.acikEur)} alt={v.sigortaTahsilat.vadeyiGecen ? `${v.sigortaTahsilat.vadeyiGecen} Vadesi Geçen` : 'Vadesi Geçen Yok'} ton={v.sigortaTahsilat.vadeyiGecen ? 'kirmizi' : 'lac'} />
+      </div>
       <div className="bolum">Teklif Dönüşümü</div>
-      <Satir et="Dönem Dönüşümü" deger={`${yuzde(v.teklif.oran)} · Gönderilen ${v.teklif.gonderilen}, onaylanan ${v.teklif.onaylanan} · Üç aylık ortalama ${yuzde(v.teklif.ucAylik)} · Hedef %${v.teklif.hedef}`} uyari={v.teklif.uyari ? '%60 Altı' : null} />
-      <Satir et="Reddedilen ve Süresi Dolan Teklifler" deger={`Reddedilen ${v.teklifKaybi.reddedilen} · Süresi dolan ${v.teklifKaybi.suresiDolan}`} />
-      <Satir et="Teknik Ret (Sigorta Onaylamadı)" deger={`${v.teknikRet.adet} teklif · ${eur(v.teknikRet.tutarEur)} · Kısmi onay ${v.teknikRet.kismiOnay}`} />
-      <Satir et="Ticari Kayıp (Müşteri Reddi veya Süre Dolumu)" deger={`${v.ticariKayip.adet} teklif · ${eur(v.ticariKayip.tutarEur)}`} />
-      <Satir et="Ücret Bandı Toplantısı" deger={`${v.ucretBandi.durum}${v.ucretBandi.sonGozdenGecirme ? ` · Son gözden geçirme ${new Date(v.ucretBandi.sonGozdenGecirme).toLocaleDateString('tr-TR')}` : ''}`} />
+      <div className="grafik-kart">
+        <div className="gk-sol">
+          <div className="gk-baslik">Dönem Dönüşümü{v.teklif.uyari && <Rozet s="kirmizi" c="%60 Altı" />}</div>
+          <div className="gk-degerler">
+            <div><span>Gönderilen</span><b>{v.teklif.gonderilen.toLocaleString('tr-TR')}</b></div>
+            <div><span>Onaylanan</span><b>{v.teklif.onaylanan.toLocaleString('tr-TR')}</b></div>
+            <div><span>Üç Aylık Ortalama</span><b>{yuzde(v.teklif.ucAylik)}</b></div>
+            <div><span>Hedef</span><b>%{v.teklif.hedef}</b></div>
+          </div>
+          <div className="gk-alt-baslik">Kayıp Nedenleri</div>
+          <Cubuklar veri={[{ et: 'Reddedilen', deger: v.teklifKaybi.reddedilen, renk: RENK.kirmizi }, { et: 'Süresi Dolan', deger: v.teklifKaybi.suresiDolan, renk: RENK.sari }, { et: 'Teknik Ret', deger: v.teknikRet.adet, renk: RENK.turuncu }, { et: 'Ticari Kayıp', deger: v.ticariKayip.adet, renk: RENK.brz }]} />
+          <div className="gk-not">Teknik ret {eur(v.teknikRet.tutarEur)} (kısmi onay {v.teknikRet.kismiOnay}) · Ticari kayıp {eur(v.ticariKayip.tutarEur)}</div>
+        </div>
+        <div className="gk-sag"><Halka oran={v.teklif.oran} hedef={v.teklif.hedef} uyari={60} et="Dönüşüm" boyut={170} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef çizgisi</div></div>
+      </div>
+      <div className="grafik-kart tek"><div className="gk-baslik">Ücret Bandı Toplantısı</div><div className="gk-degerler"><div><span>Durum</span><b>{v.ucretBandi.durum}</b></div><div><span>Bant Sayısı</span><b>{v.ucretBandi.bantSayisi}</b></div><div><span>Son Gözden Geçirme</span><b>{v.ucretBandi.sonGozdenGecirme ? new Date(v.ucretBandi.sonGozdenGecirme).toLocaleDateString('tr-TR') : '—'}</b></div></div></div>
       <div className="bolum">Bütçe · {v.butce.yil}{v.butce.durum ? ` · ${v.butce.durum}` : ''}</div>
-      {v.butce.satir.length === 0 ? <Bos m="Bu yıl için bütçe kaydı bulunmamaktadır." adim="Yılın bütçesi onaylandığında burada görünür." /> : <div className="tablo"><table className="kartli"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Oran</th></tr></thead>
-        <tbody>{v.butce.satir.map((x) => <tr key={x.birim} className={x.asim ? 'hata' : undefined}><td data-ad="Birim">{x.birim}{x.asim ? ' · %10 Aşım' : ''}</td><td data-ad="Yıllık Bütçe">{eur(x.butce)}</td><td data-ad="Dönem Bütçesi">{eur(x.donemButcesi)}</td><td data-ad="Gerçekleşen">{eur(x.gerceklesen)}</td><td data-ad="Oran">{yuzde(x.oran)}</td></tr>)}</tbody></table></div>}
-      <Satir et="Toplam" deger={`Bütçe ${eur(v.butce.toplam.butce)} · Gerçekleşen ${eur(v.butce.toplam.gerceklesen)} · Faturalanan gelir ${eur(v.butce.gelir)}`} />
+      {v.butce.satir.length === 0 ? <Bos m="Bu yıl için bütçe kaydı bulunmamaktadır." adim="Yılın bütçesi onaylandığında burada görünür." /> : <>
+        <div className="kpi-satiri">
+          <KpiKutu et="Yıllık Bütçe" deger={eur(v.butce.toplam.butce)} ton="lac" />
+          <KpiKutu et="Gerçekleşen" deger={eur(v.butce.toplam.gerceklesen)} alt={v.butce.toplam.butce ? `%${Math.round((v.butce.toplam.gerceklesen / v.butce.toplam.butce) * 100)} Kullanıldı` : 'Bütçe Tanımsız'} ton={v.butce.toplam.butce && v.butce.toplam.gerceklesen > v.butce.toplam.butce ? 'kirmizi' : 'brz'} />
+          <KpiKutu et="Faturalanan Gelir" deger={eur(v.butce.gelir)} ton="yesil" />
+        </div>
+        <div className="tablo"><table className="butce-tablo"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Kullanım</th></tr></thead>
+          <tbody>{v.butce.satir.map((x) => <tr key={x.birim} className={`tiklanir${x.asim ? ' gecikti' : ''}${birim === x.birim ? ' secili' : ''}`} tabIndex={0} onClick={() => setBirim(birim === x.birim ? null : x.birim)} onKeyDown={(e) => { if (e.key === 'Enter') setBirim(birim === x.birim ? null : x.birim); }}>
+            <td data-ad="Birim"><span className="bt-birim">{x.birim}</span>{x.asim && <Rozet s="kirmizi" c="%10 Aşım" />}</td><td data-ad="Yıllık Bütçe">{eur(x.butce)}</td><td data-ad="Dönem Bütçesi">{eur(x.donemButcesi)}</td><td data-ad="Gerçekleşen"><b>{eur(x.gerceklesen)}</b></td>
+            <td data-ad="Kullanım" className="bt-kullanim"><Doluluk oran={x.donemButcesi ? Math.round((x.gerceklesen / x.donemButcesi) * 100) : null} /><span>{x.donemButcesi ? `%${Math.round((x.gerceklesen / x.donemButcesi) * 100)}` : 'Bütçe Yok'}</span></td></tr>)}</tbody></table></div>
+        <div className="not">Ayrıntı için birime tıklayınız.</div>
+        {birim && <BirimAyrinti yil={v.butce.yil} birim={birim} ay={AY} kapat={() => setBirim(null)} />}
+      </>}
       <div className="bolum">Sigorta Tahsilatı ve Mutabakat</div>
-      <Satir et="Sigorta Tahsilatı" deger={`Dönemde tahsil edilen ${eur(v.sigortaTahsilat.tahsilEur)} (${v.sigortaTahsilat.tahsilatAdedi} tahsilat) · Ortalama ${v.sigortaTahsilat.ortalamaGun === null ? '—' : `${v.sigortaTahsilat.ortalamaGun.toLocaleString('tr-TR')} gün`} · Açık alacak ${eur(v.sigortaTahsilat.acikEur)}`} uyari={v.sigortaTahsilat.vadeyiGecen ? `${v.sigortaTahsilat.vadeyiGecen} Fatura ${v.sigortaTahsilat.vadeGun} Günü Geçti` : null} />
-      <Satir et="Mutabakat Gönderimi" deger={`${v.mutabakat.toplam} rapor · Gönderilen ${v.mutabakat.gonderilen}`} uyari={v.mutabakat.geciken ? `${v.mutabakat.geciken} Rapor Gecikti` : null} />
+      <div className="kpi-satiri">
+        <KpiKutu et="Dönemde Tahsil Edilen" deger={eur(v.sigortaTahsilat.tahsilEur)} alt={`${v.sigortaTahsilat.tahsilatAdedi} Tahsilat`} ton="yesil" />
+        <KpiKutu et="Ortalama Tahsil Süresi" deger={v.sigortaTahsilat.ortalamaGun === null ? '—' : `${v.sigortaTahsilat.ortalamaGun.toLocaleString('tr-TR')} Gün`} alt={`Vade ${v.sigortaTahsilat.vadeGun} Gün`} ton={v.sigortaTahsilat.ortalamaGun !== null && v.sigortaTahsilat.ortalamaGun > v.sigortaTahsilat.vadeGun ? 'kirmizi' : 'lac'} />
+        <KpiKutu et="Mutabakat Raporu" deger={`${v.mutabakat.gonderilen} / ${v.mutabakat.toplam}`} alt={v.mutabakat.geciken ? `${v.mutabakat.geciken} Rapor Gecikti` : 'Gönderilen / Toplam'} ton={v.mutabakat.geciken ? 'kirmizi' : 'yesil'} />
+      </div>
       <div className="bolum">Aylık Mali Sonuç (RP-TIC-002)</div>
-      <Satir et="Dönem Sonu" deger={`Faturalanmamış iş ${eur(v.maliSonuc.faturalanmamisIs)} · Tahsil edilmemiş ${eur(v.maliSonuc.tahsilEdilmemis)} · Firmaya ödenmemiş ${eur(v.maliSonuc.firmayaOdenmemis)}`} />
+      <div className="grafik-kart tek"><div className="gk-baslik">Dönem Sonu Açık Tutarlar</div>
+        <Cubuklar bicim={eur} veri={[{ et: 'Faturalanmamış İş', deger: v.maliSonuc.faturalanmamisIs, renk: RENK.sari }, { et: 'Tahsil Edilmemiş', deger: v.maliSonuc.tahsilEdilmemis, renk: RENK.kirmizi }, { et: 'Firmaya Ödenmemiş', deger: v.maliSonuc.firmayaOdenmemis, renk: RENK.lac }]} /></div>
     </>}
   </>;
+}
+
+type BirimAyrintisi = { butce: number; gerceklesen: number; aylik: number[]; kaynaklar: { kaynak: string; tutar: number; adet: number }[]; enBuyuk: { kaynak: string; tarih: string; aciklama: string; tutar: number }[] };
+/** CEO 11.12.2026: bütçe birim ayrıntısı; aylık gerçekleşme, kaynak dağılımı ve en büyük on kalem. */
+function BirimAyrinti({ yil, birim, ay, kapat }: { yil: number; birim: string; ay: string[]; kapat: () => void }) {
+  const [v, setV] = useState<BirimAyrintisi | null>(null); const [h, setH] = useState('');
+  useEffect(() => { setV(null); setH(''); void istek<BirimAyrintisi>(`/ticari/butce-birim?yil=${yil}&birim=${encodeURIComponent(birim)}`).then(setV).catch((e) => setH(e.message)); }, [yil, birim]);
+  return <div className="grafik-kart tek birim-ayrinti" role="region" aria-label={`${birim} ayrıntısı`}>
+    <div className="gk-baslik">{birim} · {yil}<button type="button" className="btn2 kucuk" onClick={kapat}>Kapat</button></div>
+    {h && <div className="hata" role="alert">{h}</div>}
+    {v && <>
+      <div className="gk-degerler"><div><span>Yıllık Bütçe</span><b>{eur(v.butce)}</b></div><div><span>Gerçekleşen</span><b>{eur(v.gerceklesen)}</b></div><div><span>Kalan</span><b>{eur(v.butce - v.gerceklesen)}</b></div></div>
+      <div className="gk-alt-baslik">Aylık Gerçekleşme</div>
+      <Sutunlar veri={v.aylik} etiketler={ay} bicim={eur} vurgu={new Date().getMonth()} />
+      {v.kaynaklar.length > 0 && <><div className="gk-alt-baslik">Kaynağa Göre</div><Cubuklar bicim={eur} veri={v.kaynaklar.map((k) => ({ et: `${k.kaynak} (${k.adet})`, deger: k.tutar }))} /></>}
+      <div className="gk-alt-baslik">En Büyük Kalemler</div>
+      {v.enBuyuk.length === 0 ? <Bos m="Bu birimde yıl içinde gerçekleşen kalem bulunmamaktadır." adim="Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür." /> : <div className="tablo"><table><thead><tr><th>Tarih</th><th>Kaynak</th><th>Açıklama</th><th>Tutar</th></tr></thead>
+        <tbody>{v.enBuyuk.map((k, i) => <tr key={i}><td>{k.tarih.split('-').reverse().join('.')}</td><td>{k.kaynak}</td><td>{k.aciklama}</td><td><b>{eur(k.tutar)}</b></td></tr>)}</tbody></table></div>}
+    </>}
+  </div>;
 }
 
 /** YG-1613: Ticari İşler Direktörü "Tahsilat ve Kapanış" ekranı; vadesi geçen faturalar ve yazılı ihtar, mali kapanış süresi (hedef 10, uyarı 15 iş günü). */
@@ -66,8 +120,13 @@ export function TahsilatKapanis() {
         <div className="ust2"><b>{x.dosyaNo}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
         <div className="not">Teknik kapanıştan bu yana · Hedef {v.hedef}, uyarı {v.uyari} iş günü</div></div>)}
       <div className="bolum">Dönemde Kapanan</div>
-      <Donem d={d} set={setD} />
-      <Satir et="Mali Kapanış Süresi" deger={`${v.kapanan.adet} dosya · Ortalama ${v.kapanan.ortalamaIsGunu === null ? '—' : `${v.kapanan.ortalamaIsGunu.toLocaleString('tr-TR')} iş günü`} · Hedef ${v.hedef} iş günü`} uyari={v.kapanan.ortalamaIsGunu !== null && v.kapanan.ortalamaIsGunu > v.hedef ? 'Hedef Aşıldı' : null} />
+      <div className="donem-secimi"><Donem d={d} set={setD} /></div>
+      <div className="grafik-kart">{/* CEO 11.12.2026 */}
+        <div className="gk-sol"><div className="gk-baslik">Mali Kapanış Süresi</div>
+          <div className="gk-degerler"><div><span>Kapanan Dosya</span><b>{v.kapanan.adet.toLocaleString('tr-TR')}</b></div><div><span>Ortalama</span><b>{v.kapanan.ortalamaIsGunu === null ? '—' : `${v.kapanan.ortalamaIsGunu.toLocaleString('tr-TR')} İş Günü`}</b></div><div><span>Hedef</span><b>{v.hedef} İş Günü</b></div><div><span>Uyarı Eşiği</span><b>{v.uyari} İş Günü</b></div><div><span>Bekleyen</span><b>{v.bekleyen.length.toLocaleString('tr-TR')}</b></div></div>
+          {v.bekleyen.length > 0 && <><div className="gk-alt-baslik">Bekleyenlerin Durumu</div><Cubuklar veri={[{ et: 'Süresinde', deger: v.bekleyen.filter((x) => x.durum === 'Süresinde').length, renk: RENK.yesil }, { et: 'Hedef Aşıldı', deger: v.bekleyen.filter((x) => x.durum !== 'Süresinde' && x.durum !== 'Uyarı').length, renk: RENK.sari }, { et: 'Uyarı', deger: v.bekleyen.filter((x) => x.durum === 'Uyarı').length, renk: RENK.kirmizi }]} /></>}</div>
+        <div className="gk-sag"><Halka oran={v.kapanan.ortalamaIsGunu === null ? null : Math.min(100, Math.round((v.kapanan.ortalamaIsGunu / v.uyari) * 100))} hedef={Math.round((v.hedef / v.uyari) * 100)} et="Uyarı Eşiğine Göre" boyut={170} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef ({v.hedef} iş günü)</div></div>
+      </div>
     </>}
   </>;
 }

@@ -12,6 +12,14 @@ describe('Ticari İşler Direktörü ekranları (YG-1613)', () => {
     const ds = await o.gir('ds');
     expect((await o.ist('GET', '/api/ticari/gostergeler', ds)).statusCode).toBe(404);
     expect((await o.ist('GET', '/api/ticari/kapanis', ds)).statusCode).toBe(404);
+    expect((await o.ist('GET', '/api/ticari/butce-birim?yil=2026&birim=Operasyon%20Müdürlüğü', ds)).statusCode).toBe(404);
+  });
+  it('CEO 11.12.2026: bütçe birim ayrıntısı aylık seri, kaynak dağılımı ve en büyük kalemleri verir', async () => {
+    const tid = await o.gir('tid');
+    expect((await o.ist('GET', '/api/ticari/butce-birim?yil=abc&birim=X', tid)).statusCode).toBe(400);
+    const r = await o.ist('GET', `/api/ticari/butce-birim?yil=2026&birim=${encodeURIComponent('Operasyon Müdürlüğü')}`, tid); expect(r.statusCode, r.body).toBe(200);
+    const v = r.json(); expect(v.aylik).toHaveLength(12); expect(Array.isArray(v.kaynaklar)).toBe(true); expect(v.enBuyuk.length).toBeLessThanOrEqual(10);
+    expect(v.gerceklesen).toBeCloseTo(v.aylik.reduce((a: number, x: number) => a + x, 0), 1);
   });
   it('göstergeler dönem verisinden okunur; geciken mutabakat gönderimi uyarı verir', async () => {
     await o.sup.query(`INSERT INTO sigorta_mutabakat_raporu (sigortaci_adi, donem, kesim_tarihi, gonderim_son) VALUES ('Deneme Sigorta', '2026-10', '2026-10-31', '2026-11-05')`);

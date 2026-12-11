@@ -43,6 +43,8 @@ interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string
 const tarih = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'Europe/Istanbul' });
 
 /** YG-1638: telefonda her satır kart olur, her bilginin başında sütun adı yazar. */
+/** CEO 11.12.2026: kısa içerikli sütun (zaman, tarih, sonuç, durum, tutar, no) içeriği kadar dar, açıklama sütunu kalan alanı alır. */
+const sutunSinifi = (b: string) => (/^(Zaman|Tarih|Sonuç|Durum|Tutar|No|Numara|Sıra|Kod|Oran|Adet|Süre)$|Tarihi$|Zamanı$| No$/u.test(b) ? 'sut-dar' : /Açıklama|Ayrıntı|Not|Gerekçe|Konu|Özet/u.test(b) ? 'sut-genis' : undefined);
 function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir: (x: T) => (string | null)[] }) {
   const [d, setD] = useState<T[] | null>(null);
   const [h, setH] = useState('');
@@ -52,8 +54,8 @@ function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir
   if (!d) return null;
   return (
     <div className="tablo"><table className="kartli">
-      <thead><tr>{baslik.map((b) => <th key={b}>{b}</th>)}</tr></thead>
-      <tbody>{parca.map((x, i) => <tr key={i}>{satir(x).map((c, j) => <td key={j} data-ad={baslik[j]}>{c ?? '—'}</td>)}</tr>)}</tbody>
+      <thead><tr>{baslik.map((b) => <th key={b} className={sutunSinifi(b)}>{b}</th>)}</tr></thead>
+      <tbody>{parca.map((x, i) => <tr key={i}>{satir(x).map((c, j) => <td key={j} data-ad={baslik[j]} className={sutunSinifi(baslik[j] ?? '')}>{c ?? '—'}</td>)}</tr>)}</tbody>
     </table>{gezgin}</div>
   );
 }

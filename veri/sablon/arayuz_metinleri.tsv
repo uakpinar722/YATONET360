@@ -3893,3 +3893,33 @@ Sigorta şirketinin e-posta alan adını ve okunacak alanın desenini aşağıda
 Dönem Puanı: {} · Dosya Performansı: {} ({} dosya) · Denetim: {} · Açık Düzeltici Faaliyet: {} · Kapasite: {}{} · Risk Derecesi Önerisi: {} (Mevcut: {})	Period Score: {} · File Performance: {} ({} files) · Audit: {} · Open Corrective Actions: {} · Capacity: {}{} · Risk Grade Proposal: {} (Current: {})	
 Modül Haritası	Module Map	
 Yeni Çağrı	New Call	
+{} ayrıntısı	{} details	
+{} Sigorta Tahsilatı	{} Insurance Collections	
+{} Tahsilat	{} Collections	
+{} Vadesi Geçen	{} Overdue	
+{} Yılı	Year {}	
+%{} Kullanıldı	%{} Used	
+Aylık Gerçekleşme	Monthly Actuals	
+Ayrıntı için birime tıklayınız.	Click a unit for details.	
+Bant Sayısı	Number of Bands	
+Bekleyen	Pending	
+Bekleyenlerin Durumu	Status of Pending Files	
+Bu birimde yıl içinde gerçekleşen kalem bulunmamaktadır.	There are no actual items for this unit in the year.	
+Dönem Sonu Açık Tutarlar	Open Amounts at Period End	
+En Büyük Kalemler	Largest Items	
+Gönderilen	Sent	
+Hedef %{}	Target %{}	
+Hedef çizgisi	Target line	
+Kalan	Remaining	
+Kapanan Dosya	Closed Files	
+Kayıp Nedenleri	Loss Reasons	
+Kaynağa Göre	By Source	
+Mali Kapanış Süresi	Financial Closing Time	
+Onaylanan	Approved	
+Ortalama	Average	
+Son Gözden Geçirme	Last Review	
+Uyarı Eşiği	Warning Threshold	
+Ücret Bandı Toplantısı	Fee Band Meeting	
+Üç Aylık Ortalama	Three-Month Average	
+Vade {} Gün	Term {} Days	
+Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür.	Approved expense slips, received administrative orders or verified progress payments appear here.	
