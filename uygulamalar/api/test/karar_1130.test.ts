@@ -186,7 +186,7 @@ describe('YG-1349: Cilt VIII §2.8 modül kataloğu', () => {
     for (const m of MODUL_KATALOGU) {
       for (const h of m.hedefler) {
         expect(panel, `${m.ad} → ${h.sayfa}`).toMatch(new RegExp(`\n    ${h.sayfa}: `));
-        if (h.bolum) expect(kaynak.includes(`className="bolum">${h.bolum}`) || kaynak.includes(`<summary>${h.bolum}`) || kaynak.includes(`baslik="${h.bolum}"`), `${m.ad} → ${h.bolum}`).toBe(true);
+        if (h.bolum) expect(kaynak.includes(`className="bolum">${h.bolum}`) || kaynak.includes(`<summary>${h.bolum}`) || kaynak.includes(`<span className="oz-bas">${h.bolum}</span>`) || kaynak.includes(`baslik="${h.bolum}"`), `${m.ad} → ${h.bolum}`).toBe(true);
       }
       for (const d of m.dosyaIci ?? []) expect(kaynak.includes(`className="bolum">${d}`) || kaynak.includes(`baslik="${d}"`), `${m.ad} → dosya içi ${d}`).toBe(true);
     }

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /** YG-1559: cümle olmayan düğme, başlık, bölüm ve etiketlerde her kelimenin baş harfi büyüktür ("ve", "veya", "ile" gibi bağlaçlar küçük); parantez içi açıklama ve birim kurala girmez. */
 const KUCUK = new Set(['ve', 'veya', 'ile', 'ya', 'da', 'de', 'ki', 'mi', 'için', 'or', 'and', 'of', 'the', 'to', 'in', 'a', 'on', 'for', 'by']);
-const RX = [/<button[^>]*>([^<{]{2,60})<\/button>/g, /className="bolum[^"]*">([^<{]{2,60})</g, /baslik="([^"{]{2,60})"/g, /<summary>([^<{]{2,60})<\/summary>/g, /<label[^>]*>([^<{]{2,60})<\/label>/g];
+const RX = [/<button[^>]*>([^<{]{2,60})<\/button>/g, /className="bolum[^"]*">([^<{]{2,60})</g, /baslik="([^"{]{2,60})"/g, /<summary>([^<{]{2,60})<\/summary>/g, /className="oz-bas">([^<{]{2,60})</g, /<label[^>]*>([^<{]{2,60})<\/label>/g];
 const kural = (ham: string) => {
   const s = ham.split('>').pop()!.replace(/\([^)]*\)/g, '').trim();
   if (!s || s.length > 60 || s.endsWith('.') || s.includes('?') || s.includes(':')) return true;
