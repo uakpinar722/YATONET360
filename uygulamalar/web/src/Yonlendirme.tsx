@@ -53,7 +53,7 @@ export function IlkKullanimTuru() {
   const a = TUR[adim]!;
   return <div className="ilk-tur" role="dialog" aria-label="İlk kullanım turu"><b>{a.b}</b><p>{a.m}</p><div className="dugmeler">
     <button className="btn2 kucuk" onClick={kapat}>Atla</button>
-    {adim < TUR.length - 1 ? <button className="btn kucuk" onClick={() => setAdim(adim + 1)}>İleri ({adim + 1}/{TUR.length})</button> : <button className="btn kucuk" onClick={kapat}>Bitir</button>}</div></div>;
+    {adim < TUR.length - 1 ? <button className="btn2 kucuk btn-olumlu" onClick={() => setAdim(adim + 1)}>İleri ({adim + 1}/{TUR.length})</button> : <button className="btn2 kucuk btn-olumlu" onClick={kapat}>Bitir</button>}</div></div>;
 }
 
 /** YG-1653 (3): işlem düğmesine basınca ne olacağını anlatan tek satır; fiilden türetilir (web'de üzerine gelince, telefonda düğme altında). */

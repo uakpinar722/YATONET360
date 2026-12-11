@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { istek } from './api';
 
 type Ozet = { kod: string; yeni: number; cevapsiz: number; en_eski: string | null; son_esitleme: string | null; baglanti_hatasi: boolean; tam: boolean; yonetici: boolean };
@@ -99,7 +100,7 @@ export function IhbarTaslaklari() {
           <button type="button" className="btn2 kucuk" disabled={!v.talepNo.trim() && !v.gerekce.trim()} onClick={() => sonuc(x.kimlik)}>Kaydet</button></div>; })}
       <div className="bolum">Şablon Kuralları</div>
       {/* CEO 11.12.2026: kurallar tabloda; desen sola yaslı kod yazısıyla, "*" açık adıyla. */}
-      {k.kurallar.length === 0 ? <div className="not">Tanımlı şablon kuralı bulunmamaktadır.</div> : <div className="tablo"><table className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Durum</th><th>Teknik Desen</th></tr></thead>
+      {k.kurallar.length === 0 ? <Bos m="Tanımlı şablon kuralı bulunmamaktadır." adim="Sigorta şirketinin e-posta alan adını ve okunacak alanın desenini aşağıdaki formdan tanımlayınız." /> : <div className="tablo"><table className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Durum</th><th>Teknik Desen</th></tr></thead>
         <tbody>{k.kurallar.map((x) => <tr key={x.kimlik}><td>{x.gonderen_alan_adi === '*' ? 'Tüm Sigorta Şirketleri' : x.gonderen_alan_adi}</td><td className="sb-alan">{x.alan}</td><td><span className={`rozet ${x.aktif ? 'yesil' : 'gri'}`}>{x.aktif ? 'Etkin' : 'Pasif'}</span></td>
           <td className="sb-desen">{desenAcik.includes(x.kimlik) ? <><code className="desen">{x.desen}</code><button type="button" className="baglanti" onClick={() => setDesenAcik(desenAcik.filter((y) => y !== x.kimlik))}>Deseni Gizle</button></> : <button type="button" className="baglanti" onClick={() => setDesenAcik([...desenAcik, x.kimlik])}>Deseni Göster</button>}</td></tr>)}</tbody></table></div>}
       {k.duzenler && <div className="form-kutu"><div className="fk-baslik">Yeni Şablon Kuralı</div>
