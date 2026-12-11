@@ -115,7 +115,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     let uygun = false; let sv: number | null = null; for (const k of adaylar) { const s = await seviye(a, k); if (s !== null) { uygun = true; sv = sv === null ? s : Math.min(sv, s); } }
     if (!uygun) return y.code(400).send({ hata: 'Bu role vekâlet için başka bir kişi seçmenizi rica ederiz.' });
     if (await kisiYok(vekil)) return y.code(400).send({ hata: 'Seçilen kişi izinli, raporlu, görevlendirmede veya kendisi vekâlete bırakılmış; görevde olan bir kişi seçmenizi rica ederiz.' }); // YG-1478
-    { const en = await enIyiSeviye(a, kadro); if (en !== null && sv! > en) return y.code(400).send({ hata: 'Öncelikli vekil adayı vardır (sıra: aynı rol, aynı birim ve kademe, Müdür–Müdür Yardımcısı, onay makamı); listeden seçiniz.' }); } // YG-1744
+    { const en = await enIyiSeviye(a, kadro); if (en !== null && sv! > en) return y.code(400).send({ hata: 'Öncelikli vekil adayı vardır (Sıra: aynı rol, aynı birim ve kademe, Müdür–Müdür Yardımcısı, onay makamı); listeden seçiniz.' }); } // YG-1744
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

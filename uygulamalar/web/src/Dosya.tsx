@@ -61,7 +61,7 @@ const ASAMALAR = ['Keşif', 'Teklif', 'Onay', 'Uygulama', 'Kontrol', 'Teslim'];
 const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Saha Sorumlusu', 'Kalite Kontrolör', 'Yedek Kalite Kontrolör', 'Tedarik Sorumlusu'];
 const BEKLEME = ['Bilgi', 'Uzman Görüşü', 'Eksper', 'Sigorta Onayı', 'Müşteri Kararı', 'Parça', 'Hava', 'Erişim', 'Ödeme', 'Sigorta Kararı', 'Muvafakat'];
 
-/** YG-034, YG-035: renk risk düzeyine göre. YG-1579: Kritik kırmızı, Yüksek sarı, Normal ve Planlı gri. */
+/** YG-034, YG-035: renk risk düzeyine göre. YG-1579: Kritik kırmızı, Normal ve Planlı gri; Yüksek YG-035 (K-153) ölçeğiyle turuncu (CEO 11.12.2026). */
 export const Oncelik = ({ o }: { o: string }) => <span className={`oncelik o-${o === 'Kritik' ? 'k' : o === 'Yüksek' ? 'y' : 'g'}`}>{o}</span>;
 const Sayac = ({ s }: { s: Sure }) => s.tamamlanma ? <>Tamamlandı · {saat(s.tamamlanma)}</> : <span className={`sure s-${s.renk === 'kırmızı' ? 'k' : s.renk === 'sarı' ? 's' : 'y'}`}>Son: {saat(s.bitis)}{s.kaydirma_notu ? ` · ${s.kaydirma_notu}` : ''}{s.baslangic_olayi ? ` · Başlangıç: ${saat(s.baslangic)} (${s.baslangic_olayi})` : ''}{s.sozlesme ? ` · Sözleşme Taahhüdü: ${s.sozlesme}` : ''}</span>;
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className={/^\d+\. /.test(baslik) ? 'bolum numarali' : 'bolum'}>{baslik}</div><div className="ozet">{children}</div></>;
@@ -91,7 +91,7 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
         <div className="bolum">Açılış Bekleyen İhbarlar</div>
         {ihbarlar.length === 0 ? <Bos m="Bekleyen ihbar bulunmamaktadır." adim="Yeni ihbarı Yeni İhbar düğmesiyle kaydediniz." /> : (
           <div className="tablo"><table className="kartli"><thead><tr><th>Numara</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>İlk Yanıt</th><th /></tr></thead>
-            <tbody>{ihbarlar.map((t) => <tr key={t.kimlik}><td data-ad="Numara">{t.talep_no}</td><td data-ad="Yat">{t.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={t.oncelik} /></td><td data-ad="Durum">{t.statu}{t.ilk_siniflandirma ? ` · İlk: ${t.ilk_siniflandirma}` : ''}{t.eksik_bilgiler?.length ? ` (eksik: ${t.eksik_bilgiler.join(', ')})` : ''}</td><td data-ad="İlk Yanıt">{t.ilk_yanit_zamani ? saat(t.ilk_yanit_zamani) : t.ilk_yanit_son ? `Son: ${saat(t.ilk_yanit_son)}` : '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setIhbarId(t.kimlik)}>Aç</button></td></tr>)}</tbody>
+            <tbody>{ihbarlar.map((t) => <tr key={t.kimlik}><td data-ad="Numara">{t.talep_no}</td><td data-ad="Yat">{t.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={t.oncelik} /></td><td data-ad="Durum">{t.statu}{t.ilk_siniflandirma ? ` · İlk: ${t.ilk_siniflandirma}` : ''}{t.eksik_bilgiler?.length ? ` (Eksik: ${t.eksik_bilgiler.join(', ')})` : ''}</td><td data-ad="İlk Yanıt">{t.ilk_yanit_zamani ? saat(t.ilk_yanit_zamani) : t.ilk_yanit_son ? `Son: ${saat(t.ilk_yanit_son)}` : '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setIhbarId(t.kimlik)}>Aç</button></td></tr>)}</tbody>
           </table></div>
         )}
       </>}

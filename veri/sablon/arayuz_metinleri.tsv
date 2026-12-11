@@ -3888,3 +3888,6 @@ Tam Ekran İçin Tıklayınız	Click for Full Screen
 Teknik Desen	Technical Pattern	
 Haritada Gösterilemeyen Dosyalar	Files That Cannot Be Shown on the Map	
 Sigorta şirketinin e-posta alan adını ve okunacak alanın desenini aşağıdaki formdan tanımlayınız.	Define the insurer's e-mail domain and the pattern of the field to be read using the form below.	
+(Eksik: {})	(Missing: {})	
+{} (Alınmadı: {})	{} (Not Received: {})	
+Dönem Puanı: {} · Dosya Performansı: {} ({} dosya) · Denetim: {} · Açık Düzeltici Faaliyet: {} · Kapasite: {}{} · Risk Derecesi Önerisi: {} (Mevcut: {})	Period Score: {} · File Performance: {} ({} files) · Audit: {} · Open Corrective Actions: {} · Capacity: {}{} · Risk Grade Proposal: {} (Current: {})	

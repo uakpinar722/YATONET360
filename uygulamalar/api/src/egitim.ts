@@ -30,7 +30,7 @@ export async function egitimKapisi(db: Db, kullanici: string): Promise<string | 
   if (!k) return null;
   if ((await db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE kullanici_ref = $1 LIMIT 1`, [kullanici])).rowCount) return null; // yalnız ilk gerçek dosya
   const n = Number((await db.query(`SELECT count(DISTINCT senaryo_kod) n FROM egitim_basarisi WHERE lower(eposta) = lower($1)`, [k.eposta])).rows[0].n);
-  return n >= Number(p.deger) ? null : `Kişi ilk gerçek dosyasından önce ${Number(p.deger)} eğitim senaryosunu başarıyla tamamlamalıdır (tamamlanan: ${n}).`;
+  return n >= Number(p.deger) ? null : `Kişi ilk gerçek dosyasından önce ${Number(p.deger)} eğitim senaryosunu başarıyla tamamlamalıdır (Tamamlanan: ${n}).`;
 }
 
 /** YG-1108: kabul edilen yapay zekâ senaryosu pasif taslak olarak eklenir; etkinleştirme ayrı karardır. Kod EGT-Y-<sıra>; süre 15 dakika, geçme oranı mevcut senaryolardaki gibi 0,8 (V-1292). */

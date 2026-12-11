@@ -13,6 +13,17 @@ const kural = (ham: string) => {
 };
 
 describe('ekran yazım kuralı (YG-1559)', () => {
+  it('CEO 11.12.2026: metinlerdeki etiketli bilgi parantezi büyük harfle başlar (Eksik: …, Sıra: …)', () => {
+    const ETK = /(?<=[\s>`'"])\((?!\$)[a-zçğıöşü][a-zçğıöşü]+(?: [a-zçğıöşü]+){0,2}: /;
+    const DIZE = /`(?:[^`\\]|\\.)*`|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g;
+    const SQL = /\b(SELECT|WHERE|INSERT|UPDATE|DELETE|FROM|JOIN|CASE WHEN|COALESCE|ORDER BY)\b/;
+    const kok = join(import.meta.dirname, '..', '..');
+    const ihlal: string[] = [];
+    for (const [d, uz] of [['web/src', '.tsx'], ['api/src', '.ts']] as const) for (const f of readdirSync(join(kok, d)).filter((x) => x.endsWith(uz) && x !== 'disa_aktarim.ts')) {
+      for (const m of readFileSync(join(kok, d, f), 'utf8').matchAll(DIZE)) if (!SQL.test(m[0]) && ETK.test(m[0])) ihlal.push(`${f}: ${m[0].slice(0, 80)}`);
+    }
+    expect(ihlal).toEqual([]);
+  });
   it('düğme, başlık ve etiketlerde kelime başları büyük harftir', () => {
     const k = join(import.meta.dirname, '..', '..', 'web', 'src');
     const ihlal: string[] = [];

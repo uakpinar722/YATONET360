@@ -20,7 +20,7 @@ export function PostaSatiri({ x, yenile, mesaj }: { x: GelenPosta; yenile: () =>
       <div className="not">E-posta · {zaman(x.alinma_zamani)} · {x.gonderen_adi ? `${x.gonderen_adi} <${x.gonderen}>` : x.gonderen} · {x.gonderen_turu} · {x.oncelik}{x.guvenlik_olayi ? ' · Güvenlik olayı' : ''}{x.yanitlandi ? ' · Yanıtlandı' : ' · Cevapsız'} · {x.durum}{x.gecikti ? ' · Süre geçti' : ''}</div>
       <div><strong>{x.konu || '(konusuz)'}</strong></div>
       {x.metin && <div className="ozet">{x.metin.slice(0, 600)}</div>}
-      {x.ekler.length > 0 && <div className="not">Ekler: {x.ekler.map((e) => (e.red ? `${e.ad} (alınmadı: ${e.red})` : e.ad)).join(', ')}</div>}
+      {x.ekler.length > 0 && <div className="not">Ekler: {x.ekler.map((e) => (e.red ? `${e.ad} (Alınmadı: ${e.red})` : e.ad)).join(', ')}</div>}
       {x.durum === 'Bekliyor' && <>
         {x.oneriler.map((d) => <span key={d.kimlik}><button type="button" onClick={() => aktar({ dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk" onClick={() => talimat(d.kimlik)}>{d.dosyaNo} · Talimat Olarak Kaydet</button></span>)}
         <label htmlFor={`ep-no-${x.kimlik}`}>Dosya No</label><input id={`ep-no-${x.kimlik}`} value={no} onChange={(e) => setNo(e.target.value)} />

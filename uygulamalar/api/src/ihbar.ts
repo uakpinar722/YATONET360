@@ -195,7 +195,7 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
     const { mesaiIcinde } = await import('./bildirim.js');
     if (!mesaiIcinde(simdi)) { const n = await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi); if (n) acilisSahibi = n; }
   }
-  await kartAc(c, { tur: 'İhbar Açılış Kontrolü', kategori: 'gorev', baslik: `${no} · Mükerrerlik ve Açılış Kontrolü`, ozet: `İlk durum: ${ilkDurum}${eksik.length ? ` (eksik: ${eksik.join(', ')})` : ''} · ${g.ihtiyac.trim()}`.slice(0, 300), oncelik: oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: acilisSahibi, hazirlayan: kullanici, nesneTuru: 'Talep', nesneKimligi: id });
+  await kartAc(c, { tur: 'İhbar Açılış Kontrolü', kategori: 'gorev', baslik: `${no} · Mükerrerlik ve Açılış Kontrolü`, ozet: `İlk durum: ${ilkDurum}${eksik.length ? ` (Eksik: ${eksik.join(', ')})` : ''} · ${g.ihtiyac.trim()}`.slice(0, 300), oncelik: oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: acilisSahibi, hazirlayan: kullanici, nesneTuru: 'Talep', nesneKimligi: id });
   // YG-525: yeni talep Operasyon Müdürlüğü talep kuyruğuna sistem içi bildirimle düşer; mesai dışında nöbetçi Dosya Sorumlusu da bilgilendirilir (Kritikte SMS).
   { const { mesaiIcinde } = await import('./bildirim.js'); const mesaiDisi = !mesaiIcinde(simdi);
     const om = await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'));

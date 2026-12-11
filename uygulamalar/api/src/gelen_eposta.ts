@@ -129,7 +129,7 @@ async function ek2OnayGorevi(c: PoolClient, id: string, gonderen: string, dosyal
     if (!y) continue;
     const r = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [d])).rows[0];
     if (!r?.dosya_sorumlusu_ref) continue;
-    await kartAc(c, { tur: 'Kurumsal E-posta Onayı', kategori: 'gorev', baslik: `${r.dosya_no} · Kurumsal E-postadan Onay: ${y.ad}`, ozet: `${ozet} · E-postayı dosyaya aktarıp sigorta kararını "Sözleşmede Tanımlı Kurumsal E-posta" kanalıyla ve e-posta belgesiyle kaydediniz (geliş: ${gelis.toISOString()})`.slice(0, 1500), oncelik: 'Yüksek', sahipKullanici: r.dosya_sorumlusu_ref, sonZaman: new Date(gelis.getTime() + 8 * 3_600_000), nesneTuru: 'gelen_eposta', nesneKimligi: id });
+    await kartAc(c, { tur: 'Kurumsal E-posta Onayı', kategori: 'gorev', baslik: `${r.dosya_no} · Kurumsal E-postadan Onay: ${y.ad}`, ozet: `${ozet} · E-postayı dosyaya aktarıp sigorta kararını "Sözleşmede Tanımlı Kurumsal E-posta" kanalıyla ve e-posta belgesiyle kaydediniz (Geliş: ${gelis.toISOString()})`.slice(0, 1500), oncelik: 'Yüksek', sahipKullanici: r.dosya_sorumlusu_ref, sonZaman: new Date(gelis.getTime() + 8 * 3_600_000), nesneTuru: 'gelen_eposta', nesneKimligi: id });
   }
 }
 

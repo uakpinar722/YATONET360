@@ -90,7 +90,7 @@ export function nakitKarlilikYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (!(await planci(o.kullanici))) return yok(y);
     const g = (i.body ?? {}) as { kalem?: string; tutar?: number; tekrar?: string; ayinGunu?: number; tarih?: string; baslangic?: string; bitis?: string };
     const tarih = (x?: string) => (x && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null);
-    if (!g.kalem?.trim() || !(Number(g.tutar) > 0) || (g.tekrar === 'Aylık' ? !(Number(g.ayinGunu) >= 1 && Number(g.ayinGunu) <= 28) : g.tekrar === 'Tek Sefer' ? !tarih(g.tarih) : true)) return y.code(400).send({ hata: 'Kalem, pozitif tutar ve tekrar (aylık: ayın 1–28. günü; tek sefer: tarih) zorunludur.' });
+    if (!g.kalem?.trim() || !(Number(g.tutar) > 0) || (g.tekrar === 'Aylık' ? !(Number(g.ayinGunu) >= 1 && Number(g.ayinGunu) <= 28) : g.tekrar === 'Tek Sefer' ? !tarih(g.tarih) : true)) return y.code(400).send({ hata: 'Kalem, pozitif tutar ve tekrar (Aylık: ayın 1–28. günü; tek sefer: tarih) zorunludur.' });
     const k = (await b.db.query(`INSERT INTO nakit_gider_plani (kalem, tutar_eur, tekrar, ayin_gunu, tarih, baslangic, bitis, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.kalem.trim(), Number(g.tutar), g.tekrar, g.tekrar === 'Aylık' ? Number(g.ayinGunu) : null, g.tekrar === 'Tek Sefer' ? g.tarih : null, tarih(g.baslangic), tarih(g.bitis), o.kullanici])).rows[0].kimlik;
     return { kimlik: k };
   });

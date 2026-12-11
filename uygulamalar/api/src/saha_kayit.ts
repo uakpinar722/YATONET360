@@ -209,7 +209,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
       teshisiBelirsiz: e.teshisi_belirsiz, statu: e.statu, toplanti: (await b.db.query(`SELECT tarih::text, kisa_form, katilimcilar FROM baslangic_toplantisi WHERE is_emri_ref = $1`, [e.kimlik])).rows[0] ?? null,
       gunlukler: await q(`SELECT kimlik, tarih::text, faaliyet, engel, sonraki_plan, sorumlu, durum, saha_duzeni FROM firma_gunluk_kaydi WHERE is_emri_ref = $1 ORDER BY tarih DESC LIMIT 30`),
       // YG-053: Saha Sorumlusu yoksa saha düzeninden Firma Yetkilisi sorumlu, Dosya Sorumlusu gözetimde.
-      sahaDuzeniSorumlusu: (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL LIMIT 1`, [e.dosya_ref])).rowCount ? 'Saha Sorumlusu' : 'Firma Yetkilisi (gözetim: Dosya Sorumlusu)',
+      sahaDuzeniSorumlusu: (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL LIMIT 1`, [e.dosya_ref])).rowCount ? 'Saha Sorumlusu' : 'Firma Yetkilisi (Gözetim: Dosya Sorumlusu)',
       parcalar: await q(`SELECT kimlik, urun_tanimi, parca_no, miktar, birim, lot_no, belge_ref, kabul_karari FROM firma_parca_girisi WHERE is_emri_ref = $1 ORDER BY olusturma_zamani DESC`),
       sapmalar: await q(`SELECT kimlik, tur, aciklama, karar, durum, hedef_tarih::text, firma_kaynakli, isg_ihlali, onaysiz_ek_is, olusturma_zamani FROM sapma_kaydi WHERE is_emri_ref = $1 ORDER BY olusturma_zamani DESC`),
       bulgular: await q(`SELECT kimlik, sinif, aciklama, hedef_tarih::text FROM firma_denetim_bulgusu WHERE is_emri_ref = $1 ORDER BY olusturma_zamani DESC`),
