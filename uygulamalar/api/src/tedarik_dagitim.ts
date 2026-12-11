@@ -80,9 +80,10 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = 'Karantina', onay_zamani = now() WHERE kimlik = $1`, [id]);
+      // DNT-54: yalnız hâlâ kabul edilmiş kayıt karantinaya alınır; eşzamanlı ikinci durdurma teslim alınan miktarı iki kez düşmez.
+      if (!(await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = 'Karantina', onay_zamani = now() WHERE kimlik = $1 AND kabul_karari IN ('Kabul', 'Koşullu Kabul')`, [id])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Ürün kabul edilmiş durumda değildir.' }); }
       await c.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = greatest(teslim_alinan - $3, 0) WHERE siparis_ref = $1 AND satir_no = $2`, [m.siparis_ref, m.satir_no, m.miktar]);
-      if (m.statu === 'Teslim Alındı') await c.query(`UPDATE tedarik_siparisi SET statu = 'Kısmi Teslim' WHERE kimlik = $1`, [m.siparis_ref]);
+      await c.query(`UPDATE tedarik_siparisi SET statu = 'Kısmi Teslim' WHERE kimlik = $1 AND statu = 'Teslim Alındı'`, [m.siparis_ref]);
       await kartKapat(c, 'Şüpheli Ürün', id);
       await kartAc(c, { tur: 'Karantina Kararı', kategori: 'gorev', baslik: `${m.siparis_no} · Karantinadaki Ürün Kararı`, ozet: 'Kullanımı durdurulan ürün için 10 gün içinde kabul, ret veya iade kararı veriniz.', oncelik: 'Yüksek', sahipRol: await rolId(c, TMY), sonZaman: new Date(Date.now() + 10 * 86_400_000), nesneTuru: 'Malzeme Giriş', nesneKimligi: id });
       const ekip = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [m.dosya_ref])).rows.map((x) => x.kullanici_ref as string);

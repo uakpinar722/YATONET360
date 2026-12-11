@@ -52,7 +52,9 @@ describe('Talep Dağıtımı (YG-1592, YG-1593)', () => {
       expect((await o.kart('Şüpheli Ürün', mg)).oncelik).toBe('Kritik');
       expect((await o.ist('GET', '/api/tedarik-pano', await o.gir('tmy'))).json().supheli.some((x: { kimlik: string }) => x.kimlik === mg)).toBe(true);
       expect((await o.ist('POST', `/api/malzeme-giris/${mg}/kullanimi-durdur`, await o.gir('tyo'), {})).statusCode).toBe(404);
-      expect((await o.ist('POST', `/api/malzeme-giris/${mg}/kullanimi-durdur`, await o.gir('tmy'), {})).statusCode).toBe(200);
+      { // DNT-54: eşzamanlı iki durdurmadan yalnız biri işler; teslim alınan miktar bir kez düşülür.
+        const tmy = await o.gir('tmy'); const r = await Promise.all([1, 2].map(() => o.ist('POST', `/api/malzeme-giris/${mg}/kullanimi-durdur`, tmy, {})));
+        expect(r.map((x) => x.statusCode).sort()).toEqual([200, 409]); }
       expect((await o.sup.query(`SELECT kabul_karari FROM malzeme_giris_kabulu WHERE kimlik = $1`, [mg])).rows[0].kabul_karari).toBe('Karantina');
       expect(await o.kart('Karantina Kararı', mg)).toBeDefined();
       // T-YG1593: geri çağırma taraması lot ile etkilenen sipariş ve dosyayı bulur
