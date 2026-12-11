@@ -742,3 +742,5 @@ th.siralanir:hover .sira-ok { opacity: .8; }
 .sn-secenek { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; background: #fff; border: 1px solid #DDD5C8; border-radius: 10px; font: inherit; color: #33302B; cursor: pointer; }
 .sn-secenek:hover { border-color: var(--brz); background: #FBF8F3; }
 .sn-harf { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--lac); color: #fff; font-weight: 800; font-size: 13px; }
+/* CEO 11.12.2026: karar rozetleri statü rozetlerinden ayrı; renginin koyu tonunda düz çerçeve. */
+.rozet.karar-rozet { border: 1.5px solid currentColor; padding: 1px 9px; }
