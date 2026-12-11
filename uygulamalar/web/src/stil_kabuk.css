@@ -634,3 +634,5 @@ code.tablo-adi { font-family: ui-monospace, Consolas, monospace; font-size: 12.5
 .vo-cubuk span { display: block; height: 100%; background: #2E7D4F; border-radius: 99px; }
 .vo-cubuk span.asti { background: #C0392B; }
 .vo-esik { margin-top: 6px; font-size: 13px; color: #5B6370; }
+.rozet.mavi { background: #E3ECFA; color: #1F4E9E; }
+.renk-aciklama { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
