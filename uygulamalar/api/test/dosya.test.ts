@@ -244,6 +244,17 @@ describe('mükerrerlik ve açılış kararı (YG-007, YG-023, YG-030, YG-100)', 
     expect((await sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`birlesti:${t.kimlik}`])).rows[0].metin).toContain(a.dosyaNo);
     expect((await ist('POST', `/api/ihbar/${t.kimlik}/acilis`, c, { karar: 'Kabul', ozet: 'Ö', musteriTuru: 'Bireysel Müşteri' })).statusCode).toBe(409);
   });
+  it('DNT-48: kapalı dosyaya bağlanmaz; birleştirilmiş dosya yerine ana dosyaya bağlanır', async () => {
+    const c = await gir('ds');
+    const kapali = await dosyaAc(); await sup.query(`UPDATE dosya SET statu = 'Kapalı', kapanma_nedeni = 'Bitti' WHERE kimlik = $1`, [kapali.kimlik]);
+    const t1 = await ihbar();
+    expect((await ist('POST', `/api/ihbar/${t1.kimlik}/mukerrerlik`, c, { sonuc: 'Mevcut dosyaya bağlandı', dosya: kapali.kimlik })).json().hata).toContain('Kapalı dosyaya bağlanamaz');
+    const ana = await dosyaAc(); const alt = await dosyaAc(); await sup.query(`UPDATE dosya SET birlestirilen_ana_dosya_ref = $2 WHERE kimlik = $1`, [alt.kimlik, ana.kimlik]);
+    const t2 = await ihbar();
+    const r = await ist('POST', `/api/ihbar/${t2.kimlik}/mukerrerlik`, c, { sonuc: 'Mevcut dosyaya bağlandı', dosya: alt.kimlik }); expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().dosyaNo).toBe(ana.dosyaNo);
+    expect((await sup.query(`SELECT mukerrer_dosya_ref FROM talep WHERE kimlik = $1`, [t2.kimlik])).rows[0].mukerrer_dosya_ref).toBe(ana.kimlik);
+  });
   it('sicil bilgisi aynı yatta yeni yat kaydı açılmaz (T-YG090-SICIL)', async () => {
     const s = `TCSICIL-${Date.now()}`;
     const a = await dosyaAc({ yat: { adi: 'Sicil Yat A', markaDiger: 'M', modelDiger: 'M', boy: 10, govde: 'Fiber', sicil: s, bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' } });

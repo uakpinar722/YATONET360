@@ -364,8 +364,11 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
       let hedef: { kimlik: string; dosya_no: string } | undefined;
       if (g.sonuc === 'Mevcut dosyaya bağlandı') {
         if (!g.dosya || !UUID.test(g.dosya)) return dur(400, 'Bağlanacak dosyayı seçiniz.');
-        hedef = (await c.query(`SELECT kimlik, dosya_no FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0];
-        if (!hedef) return dur(404, 'Dosya bulunamadı.');
+        // DNT-48: birleştirilmiş dosya yerine ana dosyaya bağlanır; kapalı dosyaya bağlanmaz (aday listesiyle aynı kural).
+        const h = (await c.query(`SELECT d.kimlik, d.dosya_no, d.statu, a.kimlik ana_kimlik, a.dosya_no ana_no, a.statu ana_statu FROM dosya d LEFT JOIN dosya a ON a.kimlik = d.birlestirilen_ana_dosya_ref WHERE d.kimlik = $1`, [g.dosya])).rows[0];
+        if (!h) return dur(404, 'Dosya bulunamadı.');
+        hedef = h.ana_kimlik ? { kimlik: h.ana_kimlik, dosya_no: h.ana_no } : { kimlik: h.kimlik, dosya_no: h.dosya_no };
+        if ((h.ana_kimlik ? h.ana_statu : h.statu) === 'Kapalı') return dur(409, 'Kapalı dosyaya bağlanamaz; yeni dosya açınız veya ayrı olay seçiniz.');
       }
       await c.query(`UPDATE talep SET mukerrerlik_sonucu = $2, mukerrer_dosya_ref = $3, ayrim_gerekcesi = $4, statu = CASE WHEN $3::uuid IS NOT NULL THEN 'Birleştirildi' ELSE statu END, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, hedef?.kimlik ?? null, g.gerekce?.trim() || null]);
       if (hedef) {
