@@ -18,7 +18,7 @@ import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './b
 import { hesapOlustur } from './kimlik_arayuz.js';
 import { rolAta } from './erisim_arayuz.js';
 
-/** DNT-43: YYYY-AA-GG biçiminde ve takvimde var olan tarih (Date.parse 2026-02-31'i kabul eder, veri tabanı reddeder). */
+/** DNT-43: YYYY-AA-GG biçiminde ve takvimde var olan tarih (Date.parse 2026-02-31'i kabul eder; veri tabanı reddeder ve genel biçim uyarısı döner, bu denetim alana özgü ileti verir). */
 export const takvimTarihi = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(`${t}T00:00:00Z`)) && new Date(`${t}T00:00:00Z`).toISOString().slice(0, 10) === t;
 import { tarafGuncelle, yatKayitGuncelle, yatGuncelleTamBoyM } from './yat_arayuz.js';
 import { SIMDI, esit, koru, talepKayitGuncelle } from './ihbar_arayuz.js';
@@ -423,7 +423,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (!t) return dur(404, 'İhbar bulunamadı.');
       if (t.dosya_ref || ['Birleştirildi', 'Kapsam Dışı / Yönlendirme'].includes(t.statu)) return dur(409, 'Bu ihbar sonuçlanmıştır.');
       if (g.karar === 'Koşullu Açılış' && !g.kosullar?.trim()) return dur(400, 'Koşullu açılışta izinli ve yasak işleri yazınız.');
-      if (g.karar === 'Bekletme' && !g.yenidenTarih) return dur(400, 'Yeniden değerlendirme tarihini giriniz.');
+      if (g.karar === 'Bekletme' && !takvimTarihi(g.yenidenTarih)) return dur(400, 'Yeniden değerlendirme tarihini giriniz.'); // DNT-44: geçersiz tarihe genel biçim uyarısı yerine alana özgü ileti
       if ((g.karar === 'Yönlendirme' || g.karar === 'Ret') && !g.gerekce?.trim()) return dur(400, 'Gerekçe zorunludur.');
       const karar = (dosya: string | null) => c.query(`INSERT INTO dosya_acilis_karari (talep_ref, dosya_ref, acilis_ozeti, karar, kosullar_yasaklar, yeniden_degerlendirme, gerekce, karar_veren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [id, dosya, g.ozet!.trim(), g.karar, g.kosullar?.trim() || null, g.yenidenTarih || null, g.gerekce?.trim() || null, o.kullanici]);
       const iz = (eylem: string, dosya?: string) => izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem, nesneTuru: dosya ? 'Dosya' : 'Talep', nesneKimligi: dosya ?? id, yeni: { karar: g.karar }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -448,7 +448,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       const kritik = t.oncelik === 'Kritik';
       const acil = Boolean(g.acilGecici);
       if (acil && !kritik) return dur(400, 'Acil geçici açılış yalnız Kritik öncelikte kullanılır.');
-      if (acil && (!g.eksikGerekce?.trim() || !g.tamamlamaTarih)) return dur(400, 'Acil geçici açılışta eksik alan gerekçesi ve tamamlama tarihi zorunludur.'); // YG-025
+      if (acil && (!g.eksikGerekce?.trim() || !takvimTarihi(g.tamamlamaTarih))) return dur(400, 'Acil geçici açılışta eksik alan gerekçesi ve tamamlama tarihi zorunludur.'); // YG-025
       // YG-021, YG-029: yetki doğrulanmadan iş başlamaz. Koşullu açılış ve acil ilk tedbir (YG-065) bu sırayı beklemez.
       if (g.karar === 'Kabul' && t.ihbar_yetki_durumu !== 'Doğrulandı' && !acil) return dur(409, 'Yetki doğrulanmadan dosya kabul edilemez; yetkiyi doğrulayınız veya Koşullu Açılış seçiniz.');
       if (t.ihbar_yetki_durumu === 'Bilgi Amaçlı' && !acil) return dur(409, 'İhbar edenin işlem yetkisi yoktur; yat sahibi veya yetkilisine ulaşınız.');
@@ -545,10 +545,16 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (t.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Taraf ilişkisini Dosya Sorumlusu sonlandırır.' });
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Sonlandırma gerekçesini yazınız.' });
-    if (t.taraf_rolu === 'Yat Sahibi' && !(await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif AND kimlik <> $2`, [t.dosya_ref, id])).rowCount) return y.code(409).send({ hata: 'Yat sahibi ilişkisini sonlandırmadan önce dosyaya etkin başka bir yat sahibi kaydı eklemenizi rica ederiz.' });
-    await b.db.query(`UPDATE dosya_tarafi SET aktif = false, bitis_zamani = now(), bitis_gerekcesi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, gerekce.trim()]);
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Taraf İlişkisi Sonlandırıldı', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, yeni: { rol: t.taraf_rolu }, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { tamam: true };
+    const c = await b.db.connect(); // DNT-44: iki yat sahibi kaydı aynı anda sonlandırılınca dosya sahipsiz kalmasın; dosya kilidi altında yeniden denetlenir.
+    try {
+      await c.query('BEGIN'); await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [t.dosya_ref]);
+      const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
+      if (t.taraf_rolu === 'Yat Sahibi' && !(await c.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif AND kimlik <> $2`, [t.dosya_ref, id])).rowCount) return dur(409, 'Yat sahibi ilişkisini sonlandırmadan önce dosyaya etkin başka bir yat sahibi kaydı eklemenizi rica ederiz.');
+      if (!(await c.query(`UPDATE dosya_tarafi SET aktif = false, bitis_zamani = now(), bitis_gerekcesi = $2, guncelleme_zamani = now() WHERE kimlik = $1 AND aktif`, [id, gerekce.trim()])).rowCount) return dur(409, 'Taraf ilişkisi bu arada sonlandırıldı.');
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Taraf İlişkisi Sonlandırıldı', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, yeni: { rol: t.taraf_rolu }, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+      return { tamam: true };
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
   s.get('/dosya/:id', oturumlu, async (i, y) => {
@@ -637,6 +643,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (g.rol === 'Teknik Uzman' || g.rol === 'Sorumlu Teknik Uzman (Koordinatör)') if (await boyGovdeEksik(c, id)) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Teknik Uzman ataması için önce boy ve gövde malzemesi bilgisini tamamlamanızı rica ederiz.', islem: 'Yat Bilgisini Tamamla', hedef: 'y-b' }); } // YG-1386
       const sinir = KAPASITE[g.rol!]; let uyari: string | null = null;
       if (sinir) {
+        await c.query(`SELECT pg_advisory_xact_lock(hashtext('kapasite:' || $1))`, [g.kullanici]); // DNT-44: aynı kişinin iki dosyaya eşzamanlı ataması sınırı aşmasın
         const yuk = await kapasiteYuku(c, g.kullanici, g.rol!);
         const ek = g.rol === 'Saha Sorumlusu' ? 1 : Number(d.zorluk_katsayisi);
         const ood = (await c.query(`SELECT 1 FROM olaganustu_donem WHERE bitis IS NULL LIMIT 1`)).rowCount; // YG-1489: dönemde kapasite kilidi uyarıya döner
@@ -765,6 +772,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
+      { const gn = (await c.query(`SELECT oncelik, statu FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [id])).rows[0]; // DNT-44: okunan öncelik bu arada değiştiyse yazılmaz; eşzamanlı ikinci düşürme talebi benzersizlik hatası yerine açık iletiyle 409
+        if (!gn || gn.oncelik !== d.oncelik || gn.statu !== d.statu) return dur(409, 'Dosyanın önceliği bu arada değişti; sayfayı yenileyiniz.'); }
       if (yukselt) {
         if (!DS) return dur(403, 'Önceliği Dosya Sorumlusu yükseltir.');
         await c.query(`UPDATE dosya SET oncelik = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.oncelik]);

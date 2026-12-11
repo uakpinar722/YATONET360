@@ -506,14 +506,14 @@ describe('süre aşımı ve açık konu (YG-040, YG-059)', () => {
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { tahrik: 'Dizel', surum: sy })).statusCode).toBe(200);
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { tahrik: 'Dizel', surum: sy })).json().cakisma).toBe(true);
   });
-  it('DNT-43: takvimde olmayan tarih 400; eşzamanlı iki geçişten yalnız biri yazılır', async () => {
+  it('DNT-43: takvimde olmayan tarih alana özgü iletiyle 400; eşzamanlı iki geçişten yalnız biri yazılır', async () => {
     const { takvimTarihi } = await import('../src/dosya.js');
     expect([takvimTarihi('2026-02-28'), takvimTarihi('2028-02-29'), takvimTarihi('2026-02-31'), takvimTarihi('2026-13-01'), takvimTarihi('2026-1-01'), takvimTarihi(undefined)]).toEqual([true, true, false, false, false, false]);
     await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
     await sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, K.ds]);
-    expect((await ist('POST', `/api/dosya/${d.kimlik}/konu`, c, { baslik: 'K', sahip: K.ds, hedefTarih: '2026-02-31', kabulOlcutu: 'Ö' })).statusCode).toBe(400);
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/konu`, c, { baslik: 'K', sahip: K.ds, hedefTarih: '2026-02-31', kabulOlcutu: 'Ö' })).json().hata).toBe('Hedef tarihi geçerli giriniz.');
     const id = (await ist('POST', `/api/dosya/${d.kimlik}/konu`, c, { baslik: 'K', sahip: K.tu, hedefTarih: '2026-12-01', kabulOlcutu: 'Ö' })).json().kimlik;
-    expect((await ist('POST', `/api/konu/${id}/hedef`, c, { tarih: '2026-04-31', gerekce: 'G' })).statusCode).toBe(400);
+    expect((await ist('POST', `/api/konu/${id}/hedef`, c, { tarih: '2026-04-31', gerekce: 'G' })).json().hata).toBe('Yeni hedef tarih ve gerekçe zorunludur.');
     await ist('POST', `/api/konu/${id}/durum`, c, { statu: 'İşlemde' });
     const [a1, a2] = await Promise.all([ist('POST', `/api/konu/${id}/durum`, c, { statu: 'Doğrulamada', kanit: 'Foto' }), ist('POST', `/api/konu/${id}/durum`, await gir('tu'), { statu: 'Geçersiz' })]);
     expect([a1.statusCode, a2.statusCode].filter((x) => x === 200)).toHaveLength(1);
@@ -600,6 +600,28 @@ describe('taraf ilişkisi tarihleri (YG-092, YG-515)', () => {
     expect((await ist('POST', `/api/dosya-tarafi/${t}/bitir`, c, {})).statusCode).toBe(400);
     expect((await ist('POST', `/api/dosya-tarafi/${t}/bitir`, c, { gerekce: 'Vekâlet sona erdi' })).statusCode).toBe(200);
     expect((await sup.query(`SELECT aktif, bitis_gerekcesi FROM dosya_tarafi WHERE kimlik = $1`, [t])).rows[0]).toEqual({ aktif: false, bitis_gerekcesi: 'Vekâlet sona erdi' });
+  });
+});
+
+describe('DNT-44: eşzamanlı taraf, öncelik ve açılış tarihi', () => {
+  it('iki yat sahibi kaydı aynı anda sonlandırılamaz; dosya sahipsiz kalmaz', async () => {
+    const d = await dosyaAc(); await sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, K.ds]);
+    await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$2) ON CONFLICT DO NOTHING`, [d.kimlik, K.ds]);
+    await sup.query(`UPDATE dosya_tarafi SET aktif = false WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik]);
+    const ys = async (ad: string) => (await sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, olusturan_ref) VALUES ($1,'Yat Sahibi',$2,$3) RETURNING kimlik`, [d.kimlik, ad, K.ds])).rows[0].kimlik as string;
+    const [t1, t2] = [await ys('Sahip Bir'), await ys('Sahip İki')]; const c = await gir('ds');
+    const r = await Promise.all([t1, t2].map((t) => ist('POST', `/api/dosya-tarafi/${t}/bitir`, c, { gerekce: 'Satış' })));
+    expect(r.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+    expect((await sup.query(`SELECT count(*)::int n FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [d.kimlik])).rows[0].n).toBe(1);
+  });
+  it('eşzamanlı iki düşürme talebinden biri kaydolur, öbürü 409 alır', async () => {
+    await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await dosyaAc({ oncelik: 'Yüksek', oncelikGerekcesi: 'G' }); await ekipKur(d.kimlik); const c = await gir('ds');
+    const r = await Promise.all(['Normal', 'Planlı'].map((x) => ist('POST', `/api/dosya/${d.kimlik}/oncelik`, c, { oncelik: x, gerekce: 'Tehlike geçti' })));
+    expect(r.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+  });
+  it('bekletmede takvimde olmayan yeniden değerlendirme tarihi alana özgü iletiyle reddedilir', async () => {
+    const t = await ihbar();
+    expect((await ist('POST', `/api/ihbar/${t.kimlik}/acilis`, await gir('ds'), { karar: 'Bekletme', ozet: 'Ö', yenidenTarih: '2026-02-30' })).json().hata).toBe('Yeniden değerlendirme tarihini giriniz.');
   });
 });
 
