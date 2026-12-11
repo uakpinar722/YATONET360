@@ -3956,3 +3956,9 @@ Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur.	The distr
 Hazırlık · Karar {}	Preparation · Decision {}	
 Oluşturulanın %{}	%{} of Created	
 Teklif kararları geldiğinde dağılım burada oluşur.	The distribution appears here when offer decisions arrive.	
+10 Günden Az	Less Than 10 Days	
+10. Gün Yükseltildi	Escalated on Day 10	
+45. Gün · Karar Bekleniyor	Day 45 · Decision Pending	
+Karar Bekleniyor	Decision Pending	
+Karar Verildi	Decision Made	
+Yükseltilmedi	Not Escalated	
