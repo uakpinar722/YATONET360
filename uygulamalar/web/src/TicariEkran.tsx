@@ -121,11 +121,11 @@ export function TahsilatKapanis() {
         <div className="not">Teknik kapanıştan bu yana · Hedef {v.hedef}, uyarı {v.uyari} iş günü</div></div>)}
       <div className="bolum">Dönemde Kapanan</div>
       <div className="donem-secimi"><Donem d={d} set={setD} /></div>
-      <div className="grafik-kart">{/* CEO 11.12.2026 */}
+      <div className="grafik-kart dikey">{/* CEO 11.12.2026: değerler alt alta, sağda büyük halka */}
         <div className="gk-sol"><div className="gk-baslik">Mali Kapanış Süresi</div>
           <div className="gk-degerler"><div><span>Kapanan Dosya</span><b>{v.kapanan.adet.toLocaleString('tr-TR')}</b></div><div><span>Ortalama</span><b>{v.kapanan.ortalamaIsGunu === null ? '—' : `${v.kapanan.ortalamaIsGunu.toLocaleString('tr-TR')} İş Günü`}</b></div><div><span>Hedef</span><b>{v.hedef} İş Günü</b></div><div><span>Uyarı Eşiği</span><b>{v.uyari} İş Günü</b></div><div><span>Bekleyen</span><b>{v.bekleyen.length.toLocaleString('tr-TR')}</b></div></div>
           {v.bekleyen.length > 0 && <><div className="gk-alt-baslik">Bekleyenlerin Durumu</div><Cubuklar veri={[{ et: 'Süresinde', deger: v.bekleyen.filter((x) => x.durum === 'Süresinde').length, renk: RENK.yesil }, { et: 'Hedef Aşıldı', deger: v.bekleyen.filter((x) => x.durum !== 'Süresinde' && x.durum !== 'Uyarı').length, renk: RENK.sari }, { et: 'Uyarı', deger: v.bekleyen.filter((x) => x.durum === 'Uyarı').length, renk: RENK.kirmizi }]} /></>}</div>
-        <div className="gk-sag"><Halka oran={v.kapanan.ortalamaIsGunu === null ? null : Math.min(100, Math.round((v.kapanan.ortalamaIsGunu / v.uyari) * 100))} hedef={Math.round((v.hedef / v.uyari) * 100)} et="Uyarı Eşiğine Göre" boyut={170} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef ({v.hedef} iş günü)</div></div>
+        <div className="gk-sag"><Halka oran={v.kapanan.ortalamaIsGunu === null ? null : Math.min(100, Math.round((v.kapanan.ortalamaIsGunu / v.uyari) * 100))} hedef={Math.round((v.hedef / v.uyari) * 100)} et="Uyarı Eşiğine Göre" boyut={230} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef ({v.hedef} iş günü)</div></div>
       </div>
     </>}
   </>;

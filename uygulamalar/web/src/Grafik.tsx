@@ -17,10 +17,11 @@ export function Halka({ oran, hedef, uyari, et, boyut = 150 }: { oran: number | 
   const hA = hedef !== undefined ? (hedef / 100) * 2 * Math.PI - Math.PI / 2 : 0;
   return <svg className="halka" width={boyut} height={boyut} viewBox="0 0 140 140" role="img" aria-label={`${et ?? 'Oran'}: ${oran === null ? 'veri yok' : `%${o}`}${hedef !== undefined ? `, hedef %${hedef}` : ''}`}>
     <circle cx="70" cy="70" r={r} fill="none" stroke="#ECE6DC" strokeWidth="14" />
-    <circle cx="70" cy="70" r={r} fill="none" stroke={renk} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(o / 100) * c} ${c}`} transform="rotate(-90 70 70)" />
+    {oran !== null && o > 0 && <circle cx="70" cy="70" r={r} fill="none" stroke={renk} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(o / 100) * c} ${c}`} transform="rotate(-90 70 70)" />}
     {hedef !== undefined && <line x1={70 + 42 * Math.cos(hA)} y1={70 + 42 * Math.sin(hA)} x2={70 + 64 * Math.cos(hA)} y2={70 + 64 * Math.sin(hA)} stroke={RENK.lac} strokeWidth="3" />}
     <text x="70" y={et ? 66 : 72} textAnchor="middle" dominantBaseline="central" fontSize="26" fontWeight="800" fill={RENK.lac}>{oran === null ? '—' : `%${o.toLocaleString('tr-TR')}`}</text>
-    {et && <text x="70" y="92" textAnchor="middle" fontSize="11" fill="#6B7280">{et}</text>}
+    {et && (() => { const k = et.split(' '); const iki = et.length > 14 && k.length > 1; const y1 = k.slice(0, Math.ceil(k.length / 2)).join(' '); const y2 = k.slice(Math.ceil(k.length / 2)).join(' ');
+      return iki ? <text x="70" y="90" textAnchor="middle" fontSize="10" fill="#6B7280"><tspan x="70">{y1}</tspan><tspan x="70" dy="12">{y2}</tspan></text> : <text x="70" y="92" textAnchor="middle" fontSize="11" fill="#6B7280">{et}</text>; })()}
   </svg>;
 }
 

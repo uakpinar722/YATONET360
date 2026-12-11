@@ -689,3 +689,11 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
 .bd-ozet { padding: 8px 10px; background: #FBF8F3; border-radius: 8px; }
 .kart-capa { display: block; height: 0; overflow: hidden; }
 .ozet.kart-vurgu { outline: 3px solid var(--brz); outline-offset: 2px; transition: outline-color .3s; }
+/* CEO 11.12.2026: dikey grafik kartı; değer kutuları alt alta ve büyük, sağda büyük grafik. */
+.grafik-kart.dikey { grid-template-columns: minmax(0, 1fr) minmax(240px, 34%); gap: 24px; }
+.grafik-kart.dikey .gk-degerler { grid-template-columns: 1fr; gap: 8px; }
+.grafik-kart.dikey .gk-degerler > div { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 16px; border-left: 3px solid #D9C4A0; }
+.grafik-kart.dikey .gk-degerler span { font-size: 13.5px; }
+.grafik-kart.dikey .gk-degerler b { font-size: 20px; }
+.grafik-kart.dikey .gk-sag { justify-content: center; }
+@media (max-width: 640px) { .grafik-kart.dikey { grid-template-columns: 1fr; } }
