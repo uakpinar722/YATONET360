@@ -155,9 +155,10 @@ describe('Bugün (YG-1635)', () => {
     await karar(CEO, a, 'Tamamlandı');
     await kartAc(db, { tur: 'Deneme', baslik: 'Haftalık İş', sahipKullanici: K[CEO], sonZaman: new Date(Date.now() + 3 * 86_400_000) });
     await kartAc(db, { tur: 'Deneme', baslik: 'Uzak İş', sahipKullanici: K[CEO], sonZaman: new Date(Date.now() + 10 * 86_400_000) });
+    await kartAc(db, { tur: 'Deneme', baslik: 'Dünkü İş', sahipKullanici: K[CEO], sonZaman: new Date(Date.now() - 2 * 86_400_000) }); // CEO 11.12.2026: takvim bugünden başlar
     const b = await bugun(CEO);
     expect(b.tamamlanan.map((x: any) => x.baslik)).toContain('Biten İş');
-    expect(b.takvim.map((x: any) => x.baslik)).toContain('Haftalık İş'); expect(b.takvim.map((x: any) => x.baslik)).not.toContain('Uzak İş');
+    expect(b.takvim.map((x: any) => x.baslik)).toContain('Haftalık İş'); expect(b.takvim.map((x: any) => x.baslik)).not.toContain('Uzak İş'); expect(b.takvim.map((x: any) => x.baslik)).not.toContain('Dünkü İş');
   });
   it('Olağanüstü Olay Dönemi görünür, bitince kalkar (YG-1629)', async () => {
     expect((await bugun(CEO)).olaganustu).toBeNull();
