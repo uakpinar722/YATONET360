@@ -41,7 +41,9 @@
 .oneri { text-align: left; background: none; border: 0; border-bottom: 1px solid #eef0f2; padding: 8px 10px; cursor: pointer; color: var(--met); }
 .oneri:hover, .oneri:focus { background: var(--abz); }
 .gizli-etiket { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.destek-dugme { display: inline-flex; align-items: center; gap: 6px; background: var(--lac); color: #fff; text-decoration: none; } /* YG-1567 */
+.destek-dugme { display: inline-flex; align-items: center; gap: 10px; background: var(--lac); color: #fff; text-decoration: none; } /* YG-1567 */
+.destek-dugme .dh-et { color: #E2C49A; font-weight: 600; font-size: 14px; white-space: nowrap; } /* CEO 11.12.2026: etiket ve numara ayrı renk */
+.destek-dugme .dh-no { color: #fff; font-weight: 700; font-size: 18px; letter-spacing: .01em; white-space: nowrap; }
 .ad { display: grid; grid-template-columns: minmax(8em, 13em) 0.9em 1fr; align-items: baseline; text-align: left; } /* YG-1567: ":" aynı hizada */
 .ad-et { color: var(--gri); } .ad-ay { color: var(--gri); }
 @media (max-width: 480px) { .ad { grid-template-columns: minmax(6em, 9em) 0.9em 1fr; } }

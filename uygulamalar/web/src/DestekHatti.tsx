@@ -20,7 +20,7 @@ export function DestekHattiDugmesi({ dil = 'tr' }: { dil?: 'tr' | 'en' }) {
   if (!t) return null;
   return <a className="btn destek-dugme" href={`tel:${t.replace(/\s/g, '')}`}>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" /></svg>
-    {dil === 'en' ? '24/7 Support Line' : '7/24 Destek Hattı'} <DestekNumarasi t={t} /></a>;
+    <span className="dh-et">{dil === 'en' ? '24/7 Support Line' : '7/24 Destek Hattı'}</span><span className="dh-no"><DestekNumarasi t={t} /></span></a>;
 }
 
 type Alan = { anahtar: string; ad: string; ornek: string; deger: string | null };

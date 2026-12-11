@@ -111,7 +111,9 @@ export function Giris({ girdi }: { girdi: () => void }) {
             {hata && <div className="hata" role="alert">{hata}</div>}
             <button className="btn" disabled={mesgul}>{t.gir}</button>
             <div className="orta"><button type="button" className="lnk" onClick={() => { setHata(''); setNot(''); setAdim('unuttum'); }}>{t.unut}</button></div>
-            <div className="orta"><button type="button" className="lnk" onClick={() => void calistir(async () => { const y = await istek<GirisYaniti>('/kimlik/telefon', { telefon: kimlik }); setYanit(y); setNot((y as { kanal?: string }).kanal === 'E-posta' ? t.epostaGitti : t.smsGitti); setAdim('kod'); })}>{dil === 'tr' ? 'Yat Sahibiyim: Telefonuma Kod Gönder' : 'I am a Yacht Owner: Send a Code to My Phone'}</button></div>
+            <div className="orta"><button type="button" className="yat-kod" onClick={() => void calistir(async () => { const y = await istek<GirisYaniti>('/kimlik/telefon', { telefon: kimlik }); setYanit(y); setNot((y as { kanal?: string }).kanal === 'E-posta' ? t.epostaGitti : t.smsGitti); setAdim('kod'); })} aria-label={dil === 'tr' ? 'Yat Sahibiyim: Telefonuma Kod Gönder' : 'I am a Yacht Owner: Send a Code to My Phone'}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm0 18H7V5h10z" /></svg>
+              <span className="yk-kim">{dil === 'tr' ? 'Yat Sahibiyim' : 'I am a Yacht Owner'}</span><span className="yk-is">{dil === 'tr' ? 'Telefonuma Kod Gönder' : 'Send a Code to My Phone'}</span></button></div>
             {not && <div className="not orta">{not}</div>}
             <div className="ayir">{t.veya}</div>
             <button type="button" className="btn2" onClick={() => { setNot(''); setAdim('hesap'); }}>{t.yeni}</button>
@@ -170,12 +172,15 @@ export function Giris({ girdi }: { girdi: () => void }) {
         {adim === 'basvuru' && <BasvuruSihirbazi dil={dil} geri={() => setAdim('hesap')} />}
 
         {rehber && <KurulumRehberi dil={dil} kapat={() => setRehber(false)} />}
+        {/* CEO 11.12.2026: Destek Hattı tam genişlikte; altında Kurulum Rehberi ve dil seçimi tek satırda hizalı. */}
         <div className="alt">
-          <button type="button" className="lnk" onClick={() => setRehber(!rehber)}>{dil === 'tr' ? 'Kurulum Rehberi' : 'Installation Guide'}</button>
-          <span className="dil">
-            <button type="button" className={dil === 'tr' ? 'secili' : ''} onClick={() => setDil('tr')}>TR</button> | <button type="button" className={dil === 'en' ? 'secili' : ''} onClick={() => setDil('en')}>EN</button>
-          </span>
           <span className="destek"><DestekHattiDugmesi dil={dil} /></span>{/* YG-1567: numara girilmeden çıkmaz */}
+          <div className="alt-satir">
+            <button type="button" className="lnk" onClick={() => setRehber(!rehber)}>{dil === 'tr' ? 'Kurulum Rehberi' : 'Installation Guide'}</button>
+            <span className="dil" role="group" aria-label={dil === 'tr' ? 'Dil' : 'Language'}>
+              <button type="button" className={dil === 'tr' ? 'secili' : ''} aria-pressed={dil === 'tr'} onClick={() => setDil('tr')}>TR</button><button type="button" className={dil === 'en' ? 'secili' : ''} aria-pressed={dil === 'en'} onClick={() => setDil('en')}>EN</button>
+            </span>
+          </div>
         </div>
       </div></div>
     </div>

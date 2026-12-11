@@ -35,9 +35,18 @@ input:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 .secenek { display: block; width: 100%; text-align: left; background: linear-gradient(180deg, #fff, #FBF6EE); border: 1px solid var(--ciz); border-left: 4px solid var(--brz); border-radius: 10px; padding: 14px; margin-top: 10px; color: var(--met); box-shadow: 0 2px 8px rgba(22, 36, 66, .1); }
 .secenek b { display: block; color: var(--lac); font-size: 16px; margin-bottom: 2px; }
 .secenek span { display: block; font-size: 13.5px; color: var(--gri); }
-.alt { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--ciz); font-size: 13.5px; color: var(--gri); }
-.dil button { background: none; border: 0; padding: 0; color: var(--gri); }
-.dil .secili { font-weight: 700; color: var(--lac); }
+.alt { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--ciz); font-size: 14px; color: var(--gri); }
+.alt .destek .destek-dugme { display: flex; width: 100%; justify-content: center; margin: 0; padding: 12px 16px; }
+.alt-satir { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dil { display: inline-flex; border: 1px solid var(--ciz); border-radius: 999px; overflow: hidden; background: #fff; }
+.dil button { background: none; border: 0; padding: 5px 14px; color: var(--gri); font-weight: 600; font-size: 13px; line-height: 1.2; }
+.dil .secili { background: var(--lac); color: #fff; }
+/* CEO 11.12.2026: yat sahibi kod bağlantısı sade, simgeli ve iki tonlu. */
+.yat-kod { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--lac); font-size: 15px; transition: background .15s, border-color .15s; }
+.yat-kod svg { fill: var(--brz); flex: none; }
+.yat-kod .yk-kim { font-weight: 700; padding-right: 8px; border-right: 1px solid var(--ciz); }
+.yat-kod .yk-is { font-weight: 600; color: var(--brz-metin); }
+.yat-kod:hover, .yat-kod:focus-visible { background: var(--abz); border-color: var(--brz); }
 @media (max-width: 760px) {
   .B { flex-direction: column; }
   .B .foto { flex: none; height: 160px; }
