@@ -198,3 +198,14 @@ main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right
 /* CEO 11.12.2026: karşılama başlığında "Hoş Geldiniz," bronz, ad lacivert. */
 .selam .selam-hos { color: var(--brz-metin); }
 .selam .selam-ad { color: var(--lac); font-weight: 600; }
+/* ROL-1 (CEO 11.12.2026): roller kutusu; asıl lacivert dolgulu, vekil bronz çerçeveli, ikiz açık lacivert. */
+.selam-tarih { margin-top: 0; }
+.ozet.roller-kutu { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; margin-top: 10px; }
+.rk-grup { display: grid; gap: 8px; align-content: start; }
+.rk-baslik { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); padding-bottom: 6px; border-bottom: 1px solid var(--ciz); }
+.rk-sayi { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--abz); color: var(--brz-metin); font-size: 12px; letter-spacing: 0; }
+.rk-liste { display: flex; flex-wrap: wrap; gap: 6px; }
+.rk-rol { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.rk-asil .rk-rol { background: var(--lac); color: #fff; }
+.rk-vekil .rk-rol { background: #fff; color: var(--brz-metin); border: 1px solid var(--brz); }
+.rk-ikiz .rk-rol { background: #EEF3F9; color: var(--lac); border: 1px solid #C9D6E6; }

@@ -298,7 +298,8 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       </div>
 
       <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
-      <div className="not">{ben.roller.map((r) => <span key={r.kimlik}>{r.rol_adi}{r.atama_turu === 'Geçici Vekil' || r.atama_turu === 'İkiz Görev' ? ` (${r.atama_turu})` : ''}</span>)} · {bugun}</div>{/* ROL-1 */}
+      <div className="not selam-tarih">{bugun}</div>
+      <RollerKutusu roller={ben.roller} />{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
 
       {veri.vekaletler.map((v) => (
         <div key={v.kimlik} className="ozet kart-sol">
@@ -1081,6 +1082,23 @@ function HaftaVeGecmis({ veri }: { veri: BugunVeri }) {
   </>;
 }
 
+/** ROL-1 (CEO 11.12.2026): kişinin rolleri tek kutuda Asıl Görev, Geçici Vekil ve İkiz Görev başlıklarıyla; boş başlık gösterilmez. */
+function RollerKutusu({ roller }: { roller: { kimlik: string; rol_adi: string; atama_turu?: string | null }[] }) {
+  const gruplar: [string, string, typeof roller][] = [
+    ['Asıl Görev', 'asil', roller.filter((r) => !r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan')],
+    ['Geçici Vekil', 'vekil', roller.filter((r) => r.atama_turu === 'Geçici Vekil')],
+    ['İkiz Görev', 'ikiz', roller.filter((r) => r.atama_turu === 'İkiz Görev')],
+  ];
+  if (!roller.length) return null;
+  return <div className="ozet roller-kutu" aria-label="Rollerim">
+    {gruplar.filter(([, , l]) => l.length).map(([ad, tur, l]) => (
+      <div key={tur} className={`rk-grup rk-${tur}`}>
+        <div className="rk-baslik">{ad}<span className="rk-sayi">{l.length}</span></div>
+        <div className="rk-liste">{l.map((r) => <span key={r.kimlik} className="rk-rol">{r.rol_adi}</span>)}</div>
+      </div>))}
+  </div>;
+}
+
 interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null }
 
 /** YG-1626: tarih-saatiyle, okunmamışlar önde. */
@@ -1092,14 +1110,21 @@ function KurSeridi() {
   useEffect(() => { istek<{ pb: string; kur: number; zaman: string }[]>('/piyasa-kurlari').then(setP).catch(() => setP([])); }, []); // YG-1324: hesaplarda kullanılmaz
   const k = (pb: string) => { const x = l.find((z) => z.pb === pb); return x ? x.kur.toLocaleString('tr-TR', { minimumFractionDigits: 4 }) : '—'; };
   const pk = (pb: string) => { const x = p.find((z) => z.pb === pb); return x ? x.kur.toLocaleString('tr-TR', { minimumFractionDigits: 4 }) : '—'; };
-  // CEO 11.12.2026: döviz kodu ve değer ayrı renkte; tarih en sağda ayrı kutucukta gün adı ve saatle.
+  // CEO 11.12.2026: döviz kodu ve değer ayrı renkte; en sağdaki kutucukta bugünün gün adı, tarihi ve saati (dakikada bir yenilenir);
+  // kurun kendi TCMB tarihi kurların altında ayrıca yazılır (TCMB günün kurunu 15:30'da yayımlar).
+  const [simdi, setSimdi] = useState(() => new Date());
+  useEffect(() => { const z = setInterval(() => setSimdi(new Date()), 30_000); return () => clearInterval(z); }, []);
   const satir = (f: (pb: string) => string) => <div className="kur-satir">{['EUR', 'USD', 'GBP'].map((pb) => <span key={pb} className="kur-kalem"><span className="kur-pb">{pb}</span><span className="kur-deger">{f(pb)}</span></span>)}</div>;
-  const t = l[0]; const gun = t ? new Date(`${t.tarih}T12:00:00Z`).toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'Europe/Istanbul' }).replace(/^./, (h) => h.toLocaleUpperCase('tr-TR')) : null;
-  const saat = t?.zaman ? new Date(t.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : null;
+  const IST = { timeZone: 'Europe/Istanbul' } as const;
+  const gun = simdi.toLocaleDateString('tr-TR', { ...IST, weekday: 'long' }).replace(/^./, (h) => h.toLocaleUpperCase('tr-TR'));
+  const tarih = simdi.toLocaleDateString('tr-TR', { ...IST, day: '2-digit', month: '2-digit', year: 'numeric' });
+  const saat = simdi.toLocaleTimeString('tr-TR', { ...IST, hour: '2-digit', minute: '2-digit' });
+  const t = l[0];
   return <div className="ozet kur" data-t="kur-seridi">
     <div className="kur-govde"><b>TCMB Döviz Satış Kuru · Bilgi Amaçlıdır</b>{satir(k)}
+      {t && <div className="kur-alt">TCMB kur tarihi: {t.tarih.split('-').reverse().join('.')}</div>}
       {p.length > 0 && <><div className="kur-alt">Piyasa (bilgi, hesaplarda kullanılmaz) · {new Date(p[0]!.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</div>{satir(pk)}</>}</div>
-    {t && <div className="kur-tarih" aria-label={`Kur tarihi ${gun} ${t.tarih.split('-').reverse().join('.')}${saat ? ` saat ${saat}` : ''}`}><span className="kt-gun">{gun}</span><span className="kt-tarih">{t.tarih.split('-').reverse().join('.')}</span>{saat && <span className="kt-saat">{saat}</span>}</div>}
+    <div className="kur-tarih" aria-label={`Bugün ${gun} ${tarih} saat ${saat}`}><span className="kt-gun">{gun}</span><span className="kt-tarih">{tarih}</span><span className="kt-saat">{saat}</span></div>
   </div>;
 }
 
