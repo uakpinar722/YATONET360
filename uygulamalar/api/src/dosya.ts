@@ -17,6 +17,9 @@ import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
 import { hesapOlustur } from './kimlik_arayuz.js';
 import { rolAta } from './erisim_arayuz.js';
+
+/** DNT-43: YYYY-AA-GG biçiminde ve takvimde var olan tarih (Date.parse 2026-02-31'i kabul eder, veri tabanı reddeder). */
+export const takvimTarihi = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(`${t}T00:00:00Z`)) && new Date(`${t}T00:00:00Z`).toISOString().slice(0, 10) === t;
 import { tarafGuncelle, yatKayitGuncelle, yatGuncelleTamBoyM } from './yat_arayuz.js';
 import { SIMDI, esit, koru, talepKayitGuncelle } from './ihbar_arayuz.js';
 
@@ -885,7 +888,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!n) return y.code(400).send({ hata: 'Bekleme nedenini listeden seçiniz.' });
     if (!g.sorumlu || !(await dosyaErisimi(b.db, g.sorumlu, id))) return y.code(400).send({ hata: 'Sorumluyu dosya ekibinden seçiniz.' });
     const bugun = new Date().toISOString().slice(0, 10);
-    if (!g.hedefTarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedefTarih) || Number.isNaN(Date.parse(g.hedefTarih)) || g.hedefTarih <= bugun) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' }); // DNT-42: biçim denetimi
+    if (!takvimTarihi(g.hedefTarih) || g.hedefTarih <= bugun) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' }); // DNT-42: biçim denetimi
     if (!g.kanitBelge || !UUID.test(g.kanitBelge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.kanitBelge, id])).rowCount) return y.code(400).send({ hata: 'İşaret için önce kanıt belgesini dosyaya yüklemenizi rica ederiz.' });
     if (g.mesaj && /firma|çözüm ortağı/i.test(g.mesaj)) return y.code(400).send({ hata: 'Durum mesajında firma bilgisine yer vermemenizi rica ederiz.' });
     // YG-068 (PKT-1): işaret iş emrine (paket) de konabilir; dosya statüsü ve dosya sayaçları değişmez, yat tarafına ileti gitmez.
@@ -964,6 +967,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.kabulOlcutu?.trim()) return y.code(400).send({ hata: 'Kabul ölçütü zorunludur; görevin ne zaman tamamlanmış sayılacağını yazınız.' }); // YG-057
     if (!g.sahip || !(await dosyaErisimi(b.db, g.sahip, id))) return y.code(400).send({ hata: 'Açık konu için sahibi dosya ekibinden seçmenizi rica ederiz.' });
     if (!g.hedefTarih) return y.code(400).send({ hata: 'Hedef tarih zorunludur.' });
+    if (!takvimTarihi(g.hedefTarih)) return y.code(400).send({ hata: 'Hedef tarihi geçerli giriniz.' }); // DNT-43
     // YG-031: belge ve eğitim işleri konu türüdür ve Planlı sınıfındadır.
     const konuTuru = (i.body as { konuTuru?: string }).konuTuru ?? 'İş';
     if (!['İş', 'Belge', 'Eğitim'].includes(konuTuru)) return y.code(400).send({ hata: 'Konu türü İş, Belge veya Eğitim olmalıdır.' });
@@ -996,9 +1000,10 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (k.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Hedef tarihi dosyanın Dosya Sorumlusu değiştirir.' });
     if (await surumCakismasi(b.db, y, 'acik_konu', id, g.surum)) return y; // YG-1382
     if (['Kapalı', 'Geçersiz'].includes(k.statu)) return y.code(409).send({ hata: 'Konu kapandığından hedef tarihi kilitlidir; gerekirse konuyu yeniden açmanızı rica ederiz.' });
-    if (!g.tarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Yeni hedef tarih ve gerekçe zorunludur.' });
+    if (!takvimTarihi(g.tarih) || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Yeni hedef tarih ve gerekçe zorunludur.' });
     const eski = (await b.db.query(`SELECT $1::date::text t`, [k.hedef_tarih])).rows[0].t as string;
-    await b.db.query(`UPDATE acik_konu SET hedef_tarih = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.tarih]);
+    // DNT-43: bu arada kapanan konunun hedefi değişmez.
+    if (!(await b.db.query(`UPDATE acik_konu SET hedef_tarih = $2, guncelleme_zamani = now() WHERE kimlik = $1 AND statu NOT IN ('Kapalı', 'Geçersiz')`, [id, g.tarih])).rowCount) return y.code(409).send({ hata: 'Konu bu arada kapandı; sayfayı yenileyiniz.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Açık Konu Hedef Tarihi Değişti', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, eski: { hedef: eski }, yeni: { hedef: g.tarih }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     if (k.sahip_ref !== o.kullanici) await bildir(b.db, { olay: `konu-hedef:${id}:${g.tarih}`, kullanicilar: [k.sahip_ref], baslik: `Hedef Tarih Değişti: ${k.baslik}`, ozet: `${eski.split('-').reverse().join('.')} → ${g.tarih.split('-').reverse().join('.')} · ${g.gerekce.trim()}` });
     return { tamam: true };
@@ -1013,7 +1018,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // YG-153: kapanmış konu ayrı geçişle ve gerekçeyle yeniden açılır; kapanış bilgisi silinmez, iz kaydında kalır.
     if (k.statu === 'Kapalı' && g.statu === 'İşlemde') {
       if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Yeniden açma gerekçesi zorunludur.' });
-      await b.db.query(`UPDATE acik_konu SET statu = 'İşlemde', kapanis_zamani = NULL, guncelleme_zamani = now() WHERE kimlik = $1`, [id]);
+      if (!(await b.db.query(`UPDATE acik_konu SET statu = 'İşlemde', kapanis_zamani = NULL, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Kapalı'`, [id])).rowCount) return y.code(409).send({ hata: 'Konunun durumu bu arada değişti; sayfayı yenileyiniz.' }); // DNT-43
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Açık Konu Yeniden Açıldı', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, eski: { statu: 'Kapalı', kanit: k.kapanis_kaniti, dogrulayan: k.dogrulayan_ref }, yeni: { statu: 'İşlemde' }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       if (k.sahip_ref !== o.kullanici) await bildir(b.db, { olay: `konu-yeniden:${id}:${Date.now()}`, kullanicilar: [k.sahip_ref], baslik: `Açık Konu Yeniden Açıldı: ${k.baslik}`, ozet: g.gerekce.trim() });
       return { tamam: true };
@@ -1021,7 +1026,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!gecer[k.statu]?.includes(g.statu ?? '')) return y.code(409).send({ hata: 'Bu geçiş mevcut durumda uygun değildir.' });
     if (g.statu === 'Doğrulamada' && !g.kanit?.trim()) return y.code(400).send({ hata: 'Kapanış kanıtı zorunludur.' });
     if (g.statu === 'Kapalı' && k.sahip_ref === o.kullanici) return y.code(403).send({ hata: 'Kapanış bağımsız yeniden kontrolle yapılır; konunun başka bir kişi tarafından kapatılmasını rica ederiz.' });
-    await b.db.query(`UPDATE acik_konu SET statu = $2, kapanis_kaniti = coalesce($3, kapanis_kaniti), dogrulayan_ref = CASE WHEN $2 = 'Kapalı' THEN $4 ELSE dogrulayan_ref END, kapanis_zamani = CASE WHEN $2 = 'Kapalı' THEN now() END, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.statu, g.kanit?.trim() || null, o.kullanici]);
+    if (!(await b.db.query(`UPDATE acik_konu SET statu = $2, kapanis_kaniti = coalesce($3, kapanis_kaniti), dogrulayan_ref = CASE WHEN $2 = 'Kapalı' THEN $4 ELSE dogrulayan_ref END, kapanis_zamani = CASE WHEN $2 = 'Kapalı' THEN now() END, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = $5`, [id, g.statu, g.kanit?.trim() || null, o.kullanici, k.statu])).rowCount) return y.code(409).send({ hata: 'Konunun durumu bu arada değişti; sayfayı yenileyiniz.' }); // DNT-43: okunan durumdan geçiş
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Açık Konu Durumu', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, eski: { statu: k.statu }, yeni: { statu: g.statu }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -1036,7 +1041,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/dosya/:id/belge/:belge/inceleme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id, belge } = i.params as { id: string; belge: string }; const g = (i.body ?? {}) as { sonuc?: string; not?: string; gecerlilikBitis?: string };
-    if (g.gecerlilikBitis && !/^\d{4}-\d{2}-\d{2}$/.test(g.gecerlilikBitis)) return y.code(400).send({ hata: 'Geçerlilik bitiş tarihini geçerli giriniz.' });
+    if (g.gecerlilikBitis && !takvimTarihi(g.gecerlilikBitis)) return y.code(400).send({ hata: 'Geçerlilik bitiş tarihini geçerli giriniz.' });
     const d = await dosyaGetir(id, o.kullanici); if (!d || !UUID.test(belge)) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, TEKNIK])).rowCount) return y.code(403).send({ hata: 'Belge incelemesini teknik personel yapar.' });
     if (!['Uygun', 'Eksik'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Uygun veya Eksik seçiniz.' });

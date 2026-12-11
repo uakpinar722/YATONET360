@@ -506,6 +506,19 @@ describe('süre aşımı ve açık konu (YG-040, YG-059)', () => {
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { tahrik: 'Dizel', surum: sy })).statusCode).toBe(200);
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { tahrik: 'Dizel', surum: sy })).json().cakisma).toBe(true);
   });
+  it('DNT-43: takvimde olmayan tarih 400; eşzamanlı iki geçişten yalnız biri yazılır', async () => {
+    const { takvimTarihi } = await import('../src/dosya.js');
+    expect([takvimTarihi('2026-02-28'), takvimTarihi('2028-02-29'), takvimTarihi('2026-02-31'), takvimTarihi('2026-13-01'), takvimTarihi('2026-1-01'), takvimTarihi(undefined)]).toEqual([true, true, false, false, false, false]);
+    await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
+    await sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, K.ds]);
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/konu`, c, { baslik: 'K', sahip: K.ds, hedefTarih: '2026-02-31', kabulOlcutu: 'Ö' })).statusCode).toBe(400);
+    const id = (await ist('POST', `/api/dosya/${d.kimlik}/konu`, c, { baslik: 'K', sahip: K.tu, hedefTarih: '2026-12-01', kabulOlcutu: 'Ö' })).json().kimlik;
+    expect((await ist('POST', `/api/konu/${id}/hedef`, c, { tarih: '2026-04-31', gerekce: 'G' })).statusCode).toBe(400);
+    await ist('POST', `/api/konu/${id}/durum`, c, { statu: 'İşlemde' });
+    const [a1, a2] = await Promise.all([ist('POST', `/api/konu/${id}/durum`, c, { statu: 'Doğrulamada', kanit: 'Foto' }), ist('POST', `/api/konu/${id}/durum`, await gir('tu'), { statu: 'Geçersiz' })]);
+    expect([a1.statusCode, a2.statusCode].filter((x) => x === 200)).toHaveLength(1);
+    expect([a1.statusCode, a2.statusCode].filter((x) => x === 409)).toHaveLength(1);
+  });
   it('Uygulama, Kontrol ve Teslim aşama kapıları (YG065-KAPI)', async () => {
     await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
     await sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2, statu = 'Aktif', asama = 'Onay' WHERE kimlik = $1`, [d.kimlik, K.ds]);
