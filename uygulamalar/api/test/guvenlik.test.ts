@@ -292,6 +292,16 @@ describe('mobil sürüm kontrolü (YG-490)', () => {
   });
 });
 
+describe('sigorta gönderimi hazırlığı (DNT-50)', () => {
+  it('aynı nesne için eşzamanlı iki hazırlık tek bekleyen kayıt üretir ve ikisi de aynı kaydı döndürür', async () => {
+    const { sigortayaHazirla } = await import('../src/sigorta_gonderim.js'); const { randomUUID } = await import('node:crypto');
+    const nesne = randomUUID(); const g = { tur: 'Deneme Bildirimi', nesne, konu: 'Deneme' };
+    const [a, c] = await Promise.all([sigortayaHazirla(o.db, g), sigortayaHazirla(o.db, g)]);
+    expect(a).toBe(c);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM sigorta_gonderim WHERE nesne_kimligi = $1`, [nesne])).rows[0].n).toBe(1);
+  });
+});
+
 describe('eğitim ortamı (YG-1398, YG-1399)', () => {
   it('ortam bilgisi oturumsuz okunur; eğitim ortamında dış ileti üretilmez', async () => {
     expect((await o.ist('GET', '/api/ortam')).json().ortam).not.toBe('egitim');

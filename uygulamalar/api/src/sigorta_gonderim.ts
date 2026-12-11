@@ -35,7 +35,9 @@ export async function sigortaAdresiBekleniyor(c: Db, dosya: string): Promise<voi
 export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: string; nesne: string; alici?: string | null; konu: string; metin?: string | null; acil?: boolean; veri?: object; sorumlu?: string | null; sonZaman?: Date | null }): Promise<string> {
   const var_ = (await c.query(`SELECT kimlik FROM sigorta_gonderim WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit')`, [g.tur, g.nesne])).rows[0];
   if (var_) return var_.kimlik;
-  const r = (await c.query(`INSERT INTO sigorta_gonderim (dosya_ref, tur, nesne_kimligi, alici, konu, metin, acil, veri, sorumlu_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [g.dosya ?? null, g.tur, g.nesne, g.alici ?? null, g.konu, g.metin ?? null, Boolean(g.acil), JSON.stringify(g.veri ?? {}), g.sorumlu ?? null])).rows[0];
+  // DNT-50: eşzamanlı iki hazırlıkta tekil dizin çakışması isteği düşürmez; bekleyen kayıt döner.
+  const r = (await c.query(`INSERT INTO sigorta_gonderim (dosya_ref, tur, nesne_kimligi, alici, konu, metin, acil, veri, sorumlu_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (tur, nesne_kimligi) WHERE durum IN ('Teyit Bekliyor', 'Birinci Teyit') DO NOTHING RETURNING kimlik`, [g.dosya ?? null, g.tur, g.nesne, g.alici ?? null, g.konu, g.metin ?? null, Boolean(g.acil), JSON.stringify(g.veri ?? {}), g.sorumlu ?? null])).rows[0];
+  if (!r) return (await c.query(`SELECT kimlik FROM sigorta_gonderim WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit')`, [g.tur, g.nesne])).rows[0].kimlik as string;
   const sahip = g.sorumlu ?? (g.dosya ? (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_sorumlusu_ref : null);
   // YG-1465: şablonun tanımlı doğan görevi sigorta kanalında da açılır.
   if (/^BLD-\d/.test(g.tur) && g.dosya) { const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_no; if (no) await (await import('./ihbar.js')).doganGorevAc(c, g.tur, no, `sigorta:${g.tur}:${g.nesne}`); }
