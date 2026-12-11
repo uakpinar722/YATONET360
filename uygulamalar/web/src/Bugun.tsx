@@ -85,7 +85,7 @@ function NobetCizelgesiAyrinti({ id }: { id: string }) {
   useEffect(() => { void istek<NonNullable<typeof v>>(`/is/${id}/nobet-cizelgesi`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v) return null;
   const z = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
-  return <div className="tam">{v.kontroller.map((x) => <div key={x.ad} className={x.sonuc ? 'not' : 'hata'}>{x.sonuc ? '✓' : '✗'} {x.ad} · {x.aciklama}</div>)}
+  return <div className="tam"><KontrolListesi etiket="Nöbet Çizelgesi Kontrolleri" kontroller={v.kontroller} olumsuz="hata" />
     <button className="lnk" onClick={() => setAc(!ac)}>{ac ? 'Vardiyaları Gizle' : `Vardiyaları Göster (${v.vardiyalar.length})`}</button>
     {ac && <VardiyaTablosu satirlar={v.vardiyalar.map((x) => ({ katman: x.katman, kisi: x.ad_soyad, aralik: `${z(x.baslangic)} – ${z(x.bitis)}` }))} />}</div>;
 }
@@ -102,7 +102,14 @@ function KararKontrolleri({ id }: { id: string }) {
   const [v, setV] = useState<{ kontroller: { ad: string; sonuc: boolean; aciklama: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/is/${id}/karar-kontrolleri`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v?.kontroller.length) return null;
-  return <div className="not" aria-label="Karar Kontrolleri">{v.kontroller.map((x) => <div key={x.ad}>{x.sonuc ? '✓' : '⚠'} <b>{x.ad}:</b> {x.aciklama}</div>)}</div>;
+  return <KontrolListesi etiket="Karar Kontrolleri" kontroller={v.kontroller} olumsuz="uyari" />;
+}
+
+/** CEO 11.12.2026: kontrol listesi; geçen yeşil ✓, uyarı sarı !, başarısız kırmızı ✗; ad kalın, açıklama normal, satırlar sola hizalı. */
+function KontrolListesi({ kontroller, olumsuz, etiket }: { kontroller: { ad: string; sonuc: boolean; aciklama: string }[]; olumsuz: 'uyari' | 'hata'; etiket: string }) {
+  return <ul className="kontrol-liste" aria-label={etiket}>{kontroller.map((x) => {
+    const t = x.sonuc ? 'tamam' : olumsuz;
+    return <li key={x.ad} className={`kl-${t}`}><span className="kl-simge" aria-hidden="true">{t === 'tamam' ? '✓' : t === 'uyari' ? '!' : '✗'}</span><span><b className="kl-ad">{x.ad}</b>{x.aciklama && <span className="kl-aciklama"> · {x.aciklama}</span>}</span></li>; })}</ul>;
 }
 
 /** YG-1637: ara kademe Onaya Gönder, son makam Onayla / Reddet; iade ve ret gerekçelidir. */
@@ -122,7 +129,7 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       <KartUst k={k} />
       {k.vekaleten && <div><Rozet s="gri" c="Vekâleten" /></div>}
       <NedenBaglantisi tur={k.tur} />{/* YG-1387 */}
-      <div className="not">Kademe {k.kademe + 1} / {k.kademe_sayisi}{k.hazirlayan_adi ? ` · Hazırlayan: ${k.hazirlayan_adi}` : ''}</div>
+      <div className="kart-meta"><span className="km"><em>Kademe</em>{k.kademe + 1} / {k.kademe_sayisi}</span>{k.hazirlayan_adi && <span className="km"><em>Hazırlayan</em>{k.hazirlayan_adi}</span>}</div>{/* CEO 11.12.2026 */}
       {k.arz_notlari && <div className="not">Önceki Kademe Notları: {k.arz_notlari}</div>}
       {k.tur === 'Tedarik Siparişi' ? <SiparisKontrolleri id={k.kimlik} /> : <KararKontrolleri id={k.kimlik} />}
       {k.tur === 'Nöbet Çizelgesi' && <NobetCizelgesiAyrinti id={k.kimlik} />}
