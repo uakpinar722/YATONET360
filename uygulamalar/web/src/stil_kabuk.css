@@ -677,3 +677,8 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
 .bd-arac .bd-suzgec { margin: 0; }
 .bd-sira { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: var(--lac); }
 .bd-sira select { min-height: 38px; padding: 6px 10px; }
+/* CEO 11.12.2026: seçili menü öğesi lacivert tonda; Bugün bronz tonda kalır, ikisi ayrışır. */
+@media (min-width: 761px) {
+  .yan-menu button.secili:not(.ana-oge) { background: #E6ECF6; box-shadow: inset 4px 0 0 var(--lac); }
+  .yan-menu button.secili:not(.ana-oge) span { color: var(--lac); }
+}
