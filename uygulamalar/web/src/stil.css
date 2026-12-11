@@ -82,3 +82,27 @@ tr:last-child td { border-bottom: 0; }
 
 /* YG-1658: nöbetçi ekranında acil konum haritası */
 .harita { display: block; width: 100%; max-width: 640px; height: 260px; border: 1px solid var(--ciz); border-radius: 8px; margin: 6px 0; }
+/* CEO 11.12.2026: Kurulum Rehberi; lacivert başlık bandı, numaralı adımlar, iki yana yaslı metin, adres ve iletişim ayrı vurgulu, güvenlik notu kalkanla. */
+.rehber { margin-top: 18px; background: #fff; border: 1px solid var(--ciz); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(22, 36, 66, .08); }
+.rehber-bas { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--lac); color: #fff; border-bottom: 3px solid var(--brz); }
+.rehber-bas svg { fill: #E2C49A; flex: none; }
+.rehber-bas h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: .01em; color: #fff; line-height: 1.3; }
+.rehber-adim { list-style: none; margin: 0; padding: 14px 16px 4px; }
+.rehber-adim li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px dashed #E6E1D8; }
+.rehber-adim li:last-child { border-bottom: 0; }
+.rehber-no { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--abz); border: 1px solid var(--brz); color: var(--brz-metin); font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.rehber p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--met); text-align: justify; hyphens: auto; overflow-wrap: break-word; }
+.rehber-adim b { color: var(--lac); }
+.rehber-kutu { margin: 8px 16px 0; padding: 11px 14px; background: var(--krem); border: 1px solid #ECE6DC; border-radius: 10px; }
+.rehber-kutu p { font-size: 14.5px; color: #4A4A4A; }
+.rehber-adres { color: var(--brz-metin); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.rehber-yardim { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14.5px; }
+.rehber-yardim > b { color: var(--lac); }
+.rehber-iletisim { display: flex; flex-wrap: wrap; gap: 8px; }
+.rehber-bag { display: inline-block; padding: 4px 10px; border: 1px solid var(--brz); border-radius: 999px; background: #fff; color: var(--lac); font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.rehber-bag:hover, .rehber-bag:focus-visible { background: var(--abz); }
+.rehber-guvenlik { display: flex; gap: 10px; align-items: flex-start; margin: 10px 16px 0; padding: 12px 14px; background: #F3F5F9; border-left: 4px solid var(--lac); border-radius: 8px; }
+.rehber-guvenlik svg { fill: var(--lac); flex: none; margin-top: 2px; }
+.rehber-guvenlik p { font-weight: 600; color: var(--lac); font-size: 14.5px; }
+.rehber-son { display: flex; justify-content: center; padding: 14px 18px 16px; }
+.rehber-son .btn2.kucuk { margin-top: 0; min-width: 120px; }

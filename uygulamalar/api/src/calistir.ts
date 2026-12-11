@@ -102,10 +102,10 @@ if ((await (await import('./ortam_ayrimi.js')).veritabaniHazirBekle(() => import
 const epostaGonderici = smtpGondericisi(e) ?? denemeEpostaKutusu();
 const smsGonderici = (await import('./dis_koruma.js')).smsKoru(netgsmSmsGondericisi(e) ?? httpSmsGondericisi(e) ?? new DenemeKutusu()); // YG-1006: NetGSM (NETGSM_API_ANAHTARI, SMS_BASLIK), yoksa genel HTTP operatörü
 const whatsappGonderici = (await import('./whatsapp_gonderici.js')).metaWhatsappGondericisi(e); // YG-1330: WHATSAPP_TELEFON_KIMLIGI ve WHATSAPP_ERISIM_JETONU tanımlıysa Meta resmî API // YG-1538: SMTP tanımlıysa operasyon@ adresinden gerçek gönderim
-const s = await sunucuKur({ db, sms: smsGonderici, eposta: epostaGonderici, tarayici: (await import('./nesne_depo.js')).clamavTarayicisi(e) ?? undefined /* YG-602: CLAMAV_ADRESI */, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: e.YATONET_ORTAM === 'uretim', webAdresi: 'http://127.0.0.1:5173' });
+const s = await sunucuKur({ db, sms: smsGonderici, eposta: epostaGonderici, tarayici: (await import('./nesne_depo.js')).clamavTarayicisi(e) ?? undefined /* YG-602: CLAMAV_ADRESI */, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: e.YATONET_ORTAM === 'uretim', webAdresi: e.WEB_ADRESI || 'http://127.0.0.1:5173' /* DNM-2: deneme tüneli veya sunucu alan adı .env.local WEB_ADRESI ile */ });
 await s.listen({ host: '127.0.0.1', port: 3001 });
 // YG-523: zamanlanmış işler; hata bir sonraki turu durdurmaz.
-const baglam = { db, whatsapp: whatsappGonderici, sms: smsGonderici, eposta: (await import('./dis_koruma.js')).epostaKoru(epostaGonderici), anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: false, webAdresi: 'http://127.0.0.1:5173' };
+const baglam = { db, whatsapp: whatsappGonderici, sms: smsGonderici, eposta: (await import('./dis_koruma.js')).epostaKoru(epostaGonderici), anahtar: e.YATONET_SIFRELEME_ANAHTARI!, guvenliCerez: false, webAdresi: e.WEB_ADRESI || 'http://127.0.0.1:5173' /* DNM-2: deneme tüneli veya sunucu alan adı .env.local WEB_ADRESI ile */ };
 import { sicilKaliteAylik } from './firma_ek.js';
 import { beklemeMuhafazaIsle } from './bekleme_muhafaza.js';
 import { tesisTalepIsle } from './portallar.js';
