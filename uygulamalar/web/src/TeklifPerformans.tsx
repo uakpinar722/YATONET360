@@ -1,4 +1,5 @@
-import { AD } from './AlanDeger';
+import { Bos } from './Bos';
+import { Cubuklar, Halka, KpiKutu, RENK } from './Grafik';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
@@ -10,13 +11,25 @@ export function TeklifPerformans() {
   const [d, setD] = useState(() => new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 7)); const [v, setV] = useState<V | null>(null); const [m, setM] = useState('');
   useEffect(() => { void istek<V>(`/teklif-performans?donem=${d}`).then((x) => { setV(x); setM(''); }).catch((e) => { setV(null); setM(e.message); }); }, [d]);
   const saat = (x: string | null) => (x === null ? '---' : `${Number(x).toLocaleString('tr-TR')} saat`);
+  // CEO 11.12.2026: özet kutuları, durum ve karar çubukları, onay halkası, muhatap tutar çubukları.
+  const DURUM_RENK: Record<string, string> = { Onaylı: RENK.yesil, Karar: RENK.lac, Gönderildi: RENK.mavi, 'İç Onayda': RENK.sari, Taslak: RENK.gri, 'Yerine Geçti': '#B9B2A6', Reddedildi: RENK.kirmizi, 'Süresi Doldu': RENK.turuncu };
+  const KARAR_RENK = (k: string) => (/Tam Onay/u.test(k) ? RENK.yesil : /Kısmi/u.test(k) ? RENK.sari : /Ret|Red/u.test(k) ? RENK.kirmizi : /Süre/u.test(k) ? RENK.turuncu : RENK.brz);
+  const toplamKarar = v ? v.kararlar.reduce((a, x) => a + x.n, 0) : 0; const tamOnay = v ? v.kararlar.filter((x) => /Tam Onay/u.test(x.karar)).reduce((a, x) => a + x.n, 0) : 0;
   return <><h1>Teklif Performansı</h1>{m && <div className="not" role="status">{m}</div>}
-    <label htmlFor="tp-d">Dönem</label><input id="tp-d" type="month" value={d} onChange={(e) => setD(e.target.value)} />
-    {v && <><div className="bolum">Özet</div><div className="ozet">
-      <div>Oluşturulan teklif: {v.ozet.olusturulan} · Gönderilen: {v.ozet.gonderilen} · Revizyon: {v.ozet.revizyon}</div>
-      <div>Ortalama hazırlık süresi: {saat(v.ozet.hazirlik_saat)} · Ortalama karar süresi: {saat(v.ozet.karar_saat)}</div>
-      <AD et="Gönderilen teklif tutarı">{eur(v.ozet.gonderilen_tutar)}</AD></div>
-      <div className="bolum">Durum Dağılımı</div><div className="ozet">{v.durumlar.length ? v.durumlar.map((x) => <div key={x.statu}>{x.statu}: {x.n}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Dönemde teklif gönderildiğinde dağılım burada oluşur.</div></div>}</div>
-      <div className="bolum">Karar Dağılımı</div><div className="ozet">{v.kararlar.length ? v.kararlar.map((x) => <div key={x.karar}>{x.karar}: {x.n}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Teklif kararları geldiğinde dağılım burada oluşur.</div></div>}</div>
-      <div className="bolum">Muhataba Göre</div><div className="ozet">{v.muhataplar.length ? v.muhataplar.map((x) => <div key={x.teklif_muhatabi}>{x.teklif_muhatabi}: {x.n} teklif · {eur(x.tutar)}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur.</div></div>}</div></>}</>;
+    <div className="donem-secimi"><label htmlFor="tp-d">Dönem</label><input id="tp-d" type="month" value={d} onChange={(e) => setD(e.target.value)} /></div>
+    {v && <>
+      <div className="kpi-satiri">
+        <KpiKutu et="Oluşturulan Teklif" deger={v.ozet.olusturulan.toLocaleString('tr-TR')} alt={`${v.ozet.revizyon} Revizyon`} />
+        <KpiKutu et="Gönderilen Teklif" deger={v.ozet.gonderilen.toLocaleString('tr-TR')} alt={v.ozet.olusturulan ? `Oluşturulanın %${Math.round((v.ozet.gonderilen / v.ozet.olusturulan) * 100)}` : '—'} ton="brz" />
+        <KpiKutu et="Gönderilen Tutar" deger={eur(v.ozet.gonderilen_tutar)} ton="yesil" />
+        <KpiKutu et="Ortalama Süreler" deger={saat(v.ozet.hazirlik_saat)} alt={`Hazırlık · Karar ${saat(v.ozet.karar_saat)}`} />
+      </div>
+      <div className="bolum">Durum Dağılımı</div>
+      {v.durumlar.length ? <div className="grafik-kart tek"><Cubuklar veri={v.durumlar.map((x) => ({ et: x.statu, deger: x.n, renk: DURUM_RENK[x.statu] ?? RENK.brz }))} /></div> : <Bos m="Kayıt bulunmamaktadır." adim="Dönemde teklif gönderildiğinde dağılım burada oluşur." />}
+      <div className="bolum">Karar Dağılımı</div>
+      {v.kararlar.length ? <div className="grafik-kart"><div className="gk-sol"><Cubuklar veri={v.kararlar.map((x) => ({ et: x.karar, deger: x.n, renk: KARAR_RENK(x.karar) }))} /></div>
+        <div className="gk-sag"><Halka oran={toplamKarar ? Math.round((tamOnay / toplamKarar) * 100) : null} et="Tam Onay" boyut={150} /></div></div> : <Bos m="Kayıt bulunmamaktadır." adim="Teklif kararları geldiğinde dağılım burada oluşur." />}
+      <div className="bolum">Muhataba Göre</div>
+      {v.muhataplar.length ? <div className="grafik-kart tek"><Cubuklar bicim={(x) => eur(x)} veri={v.muhataplar.map((x) => ({ et: `${x.teklif_muhatabi} (${x.n} Teklif)`, deger: Number(x.tutar), renk: RENK.lac }))} /></div> : <Bos m="Kayıt bulunmamaktadır." adim="Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur." />}
+    </>}</>;
 }

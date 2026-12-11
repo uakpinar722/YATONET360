@@ -3949,3 +3949,10 @@ Yeni Periyodik İş	New Periodic Task
 Gerekli Kanıt: {}	Required Evidence: {}	
 ozet kart-sol ihlal-kart ik-{}	ozet kart-sol ihlal-kart ik-{}	
 Yıllık Bilanço Toplamı	Annual Balance Sheet Total	
+{} ({} Teklif)	{} ({} Offers)	
+{} Revizyon	{} Revisions	
+Dönemde teklif gönderildiğinde dağılım burada oluşur.	The distribution appears here when offers are sent in the period.	
+Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur.	The distribution by counterparty appears here when offers are sent in the period.	
+Hazırlık · Karar {}	Preparation · Decision {}	
+Oluşturulanın %{}	%{} of Created	
+Teklif kararları geldiğinde dağılım burada oluşur.	The distribution appears here when offer decisions arrive.	
