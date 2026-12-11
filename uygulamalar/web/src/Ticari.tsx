@@ -786,7 +786,6 @@ export function NobetAcil({ dosyaAc, izinli, cizelge }: { dosyaAc: (id: string) 
   return (
     <>
       <h1>Nöbet ve Acil</h1><Mesaj />
-      <div className="not">Nöbet, çağrı üzerine hazır bekleme niteliğindedir; gece fiilen çalışılırsa ertesi günün çalışma düzenini (geç başlama veya serbest zaman) birim amiri belirler.</div>
       {cizelge && <NobetCizelge />}
       {izinli && <AlternatifFormBlogu />}
       <NobetTeknikTaraf />
