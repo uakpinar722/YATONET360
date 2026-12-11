@@ -708,3 +708,13 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
 .talimat { display: grid; gap: 4px; margin: 10px 0; padding: 10px 14px; background: #EEF2F8; border: 1px solid #D6DFEC; border-left: 4px solid var(--lac); border-radius: 10px; font-size: 13.5px; color: #33302B; }
 .talimat b { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
 .talimat i { font-style: normal; font-weight: 700; color: var(--lac); }
+.pt-ad { color: var(--lac); }
+.olay-liste { display: grid; gap: 6px; padding: 10px 14px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; }
+.olay-liste i { margin-left: 8px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+/* CEO 11.12.2026: düğme talimatı mini kartları; form kutusundaki kaydet düğmesi alt ortada. */
+.talimat-kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0; }
+.tk-kart { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #fff; border: 1px solid #E6DFD3; border-top: 3px solid var(--lac); border-radius: 10px; }
+.tk-dugme { align-self: flex-start; padding: 5px 12px; border: 1px solid var(--brz); border-radius: 8px; background: linear-gradient(180deg, #fff, #F3EBDF); color: var(--lac); font-weight: 700; font-size: 13px; }
+.tk-aciklama { font-size: 13.5px; color: #3F4650; line-height: 1.5; }
+.form-kutu .dugmeler.sag { justify-content: center; margin-top: 16px; }
+.form-kutu .dugmeler.sag :is(.btn, .btn2).kucuk { min-width: 200px; padding: 10px 22px; }

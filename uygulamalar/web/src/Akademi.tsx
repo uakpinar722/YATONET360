@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -16,6 +17,7 @@ export function Akademi() {
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   return <><div className="bolum">Akademi</div>{m && <div className="not" role="status">{m}</div>}
     <YardimIcerigi yalnizVideo videoBasligi="Rol Videoları" />{/* YG-1502: rol videoları Akademide de */}
+    {v.dersler.length === 0 && <Bos m="Rolünüze tanımlı ders bulunmamaktadır." adim="İnsan Kaynakları rolünüze ders tanımladığında burada görünür; dersi okuyup katılım beyanı verirsiniz." />}
     {v.dersler.map((d) => <details key={d.kimlik}><summary>{d.ad} · {d.tur}{d.beyan ? ' · Tamamlandı' : ''}</summary>{d.degisiklik_notu && <p><b>Ne Değişti:</b> {d.degisiklik_notu}</p>}<p>{d.icerik}</p>{!d.beyan && <button className="btn2 kucuk" onClick={() => is(istek(`/akademi/ders/${d.kimlik}/beyan`, {}), 'Beyanınız kaydedildi.')}>Okudum, Katıldım</button>}</details>)}
     {v.ik && <><div className="ozet">{v.izleme.map((x) => <div key={x.kimlik}>{x.ad} · Sürüm {x.surum} · {x.beyan} / {x.hedef}</div>)}</div>
       <label htmlFor="ak-a">Ders Adı</label><input required id="ak-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
@@ -44,12 +46,16 @@ export function PeriyodikTakvimim() {
   useEffect(() => { void istek<{ isler: NonNullable<typeof l> }>('/periyodik-isler').then((r) => setL(r.isler.filter((x) => x.sahibim && x.aktif))).catch(() => setL(null)); }, []);
   if (!l) return null;
   const tarihli = l.filter((x) => x.sonraki_tarih).sort((a, c) => a.sonraki_tarih!.localeCompare(c.sonraki_tarih!)); const olay = l.filter((x) => !x.sonraki_tarih);
-  const bugun = new Date().toISOString().slice(0, 10);
+  // CEO 11.12.2026: sıralanabilir tablo; tarih rozeti yakınlığa göre renkli (geçti kırmızı, 7 gün içinde sarı); olaya bağlı işler ayrı.
+  const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const hafta = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   return <><div className="bolum">Periyodik İş Takvimim</div>
-    {l.length === 0 ? <Bos m="Rolünüze tanımlı periyodik iş bulunmamaktadır." adim="Rolünüze periyodik iş tanımlandığında burada tarihleriyle görünür." /> : <div className="ozet">
-      {tarihli.map((x) => <div key={x.kimlik} className={x.sonraki_tarih! < bugun ? 'uyari' : undefined}>{x.sonraki_tarih!.split('-').reverse().join('.')} · {x.ad} · {x.periyot_turu} · {x.sahip_rol}{x.sonraki_tarih! < bugun ? ' · Tarihi geçti' : ''}</div>)}
-      {olay.map((x) => <div key={x.kimlik}>Olaya bağlı · {x.ad} · {x.sahip_rol}</div>)}
-    </div>}</>;
+    {l.length === 0 ? <Bos m="Rolünüze tanımlı periyodik iş bulunmamaktadır." adim="Rolünüze periyodik iş tanımlandığında burada tarihleriyle görünür." /> : <>
+      {tarihli.length > 0 && <div className="tablo"><STablo><thead><tr><th className="sut-dar">Tarih</th><th>İş</th><th className="sut-dar">Periyot</th><th>Sahibi</th></tr></thead>
+        <tbody>{tarihli.map((x) => { const t = x.sonraki_tarih!; const gecti = t < bugun; return <tr key={x.kimlik} className={gecti ? 'gecikti' : undefined}>
+          <td className="sut-dar"><span className={`rozet ${gecti ? 'kirmizi' : t <= hafta ? 'sari' : 'lac'}`}>{t.split('-').reverse().join('.')}</span>{gecti && <span className="rozet kirmizi">Tarihi Geçti</span>}</td>
+          <td><b className="pt-ad">{x.ad}</b></td><td className="sut-dar"><span className="rozet gri">{x.periyot_turu}</span></td><td>{x.sahip_rol}</td></tr>; })}</tbody></STablo></div>}
+      {olay.length > 0 && <><div className="alt-baslik">Olaya Bağlı İşler</div><div className="pi-bilgi olay-liste">{olay.map((x) => <span key={x.kimlik}><b className="pt-ad">{x.ad}</b> <i>{x.sahip_rol}</i></span>)}</div></>}
+    </>}</>;
 }
 
 type B = { personel: string; bitis: string; ad: string; sonraki: string | null };
