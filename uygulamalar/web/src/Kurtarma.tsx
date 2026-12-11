@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
@@ -50,10 +51,10 @@ export function HesapKurtarma() {
       )}
       <div className="bolum">Açtığım Kayıtlar</div>
       {l.length === 0 ? <Bos m="Kayıt bulunmamaktadır." adim="Kurtarma talebi açtığınızda burada izlenir." /> : (
-        <div className="tablo"><table className="kartli">
+        <div className="tablo"><STablo className="kartli">
           <thead><tr><th>Talep No</th><th>Kullanıcı</th><th>Durum</th></tr></thead>
           <tbody>{l.map((t) => <tr key={t.kimlik}><td data-ad="Talep No">{t.kimlik}</td><td data-ad="Kullanıcı">{t.kullanici}</td><td data-ad="Durum">{t.durum === 'Teyit Bekliyor' && t.makam ? `${t.makam} Kontrolünde` : t.durum}</td></tr>)}</tbody>
-        </table></div>
+        </STablo></div>
       )}
     </>
   );

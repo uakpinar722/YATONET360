@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { STablo } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
@@ -30,6 +31,6 @@ export function YedekIslemTalebi() {
     {sure && <><label htmlFor="yi-s">Yeni Saklama Süresi (Gün)</label><input required id="yi-s" type="number" min={1} value={f.gun} onChange={(e) => setF({ ...f, gun: e.target.value })} /></>}
     <label htmlFor="yi-g">Gerekçe</label><input required id="yi-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <OnayaGonder rol="Bilgi İşlem Müdürü" className="btn2 kucuk" disabled={!f.yedek || !f.gerekce.trim() || (sure && !f.gun)} onClick={() => void istek(`/yedek/${f.yedek}/islem-talebi`, { islem: f.islem, gerekce: f.gerekce, gun: sure ? Number(f.gun) : undefined }).then(() => { setM('Talep onaya gönderildi.'); setF({ ...f, gerekce: '', gun: '' }); yukle(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder>
-    {t.length > 0 && <table className="tablo"><thead><tr><th>Yedek</th><th>İşlem</th><th>Gerekçe</th><th>Durum</th></tr></thead><tbody>{t.map((x) => <tr key={x.kimlik}><td>{tarihSaat(x.baslangic)} · {x.tur}</td><td>{x.islem}{x.yeni_saklama_gun ? ` (${x.yeni_saklama_gun} gün)` : ''}</td><td>{x.gerekce}</td><td>{x.durum}</td></tr>)}</tbody></table>}
+    {t.length > 0 && <STablo className="tablo"><thead><tr><th>Yedek</th><th>İşlem</th><th>Gerekçe</th><th>Durum</th></tr></thead><tbody>{t.map((x) => <tr key={x.kimlik}><td>{tarihSaat(x.baslangic)} · {x.tur}</td><td>{x.islem}{x.yeni_saklama_gun ? ` (${x.yeni_saklama_gun} gün)` : ''}</td><td>{x.gerekce}</td><td>{x.durum}</td></tr>)}</tbody></STablo>}
   </details>;
 }

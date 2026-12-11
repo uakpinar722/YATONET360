@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
@@ -31,15 +32,15 @@ export function Toplantilar() {
       <div className="bolum">Toplantılarım</div>
       {liste.length === 0 && <Bos m="Toplantı bulunmamaktadır." adim="Yeni toplantıyı Toplantı Planla ile oluşturunuz." />}
       {liste.length > 0 && (
-        <div className="tablo"><table className="kartli">
+        <div className="tablo"><STablo className="kartli">
           <thead><tr><th>Toplantı</th><th>Konu</th><th>Zaman</th><th>Durum</th><th /></tr></thead>
-          <tbody>{liste.map((t) => (
+          <tbody>{[...liste].sort((a, c) => +new Date(a.baslangic) - +new Date(c.baslangic)).map((t) => ( /* CEO 11.12.2026: ilk toplantı en üstte */
             <tr key={t.kimlik}>
               <td data-ad="Toplantı">{t.tpl_kod} {t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{saat(t.baslangic)}</td><td data-ad="Durum">{t.durum}</td>
               <td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setAcik(t.kimlik)}>Aç</button></td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </STablo></div>
       )}
       <PeriyodikIsler />
       <GozdenGecirmeSorulari />
@@ -118,10 +119,10 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
         <dt>Gündem</dt><dd style={{ whiteSpace: 'pre-line' }}>{t.gundem ?? '—'}</dd>
       </dl></div>
       <div className="bolum">Katılımcılar</div>
-      <div className="tablo"><table className="kartli">
+      <div className="tablo"><STablo className="kartli">
         <thead><tr><th>Ad Soyad</th><th>Katılım</th><th>Vekil</th></tr></thead>
         <tbody>{t.katilimcilar.map((k) => <tr key={k.kimlik}><td data-ad="Ad Soyad">{k.ad_soyad}</td><td data-ad="Katılım">{k.katilim}</td><td data-ad="Vekil">{k.vekil ? `${k.vekil} · ${k.vekil_durumu}` : k.vekil_durumu ?? '—'}</td></tr>)}</tbody>
-      </table></div>
+      </STablo></div>
       {acik && !t.baskanim && (
         <form className="ozet" onSubmit={(e) => { e.preventDefault(); void yap(() => istek(`/toplanti/${id}/vekil`, { vekil })); }}>
           <label htmlFor="t-v">Vekil Talep Et</label>
@@ -174,7 +175,7 @@ function PeriyodikIsler() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const tr = (x: string) => x.split('-').reverse().join('.');
-  return <><div className="bolum">Periyodik İşler</div>{m && <div className="not" role="status">{m}</div>}
+  return <><div className="bolum">Periyodik İşler</div><div className="talimat">{/* CEO 11.12.2026 */}<b>Düğmeler</b><span><i>Gözden Geçirme Paketi</i> karar için gereken verileri derleyip gösterir.</span><span><i>Gözden Geçirme Sonucu</i> dönemin kararını (Sürdür, Koşullu Sürdür, Değiştir, Askıya Al) kaydeder; Askıya Al dışında sonraki tarih ilerler.</span><span><i>Pasife Al / Etkinleştir</i> işi durdurur veya yeniden başlatır; önce gerekçe yazılır.</span></div>{m && <div className="not" role="status">{m}</div>}
     {v.tanimlar && v.isler.length > 0 && <div className="pi-gerekce"><label htmlFor="pi-g">Durum Değişikliği Gerekçesi</label><input id="pi-g" value={gr} onChange={(e) => setGr(e.target.value)} placeholder="Pasife almak veya etkinleştirmek için önce gerekçe yazınız" /></div>}
     <div className="pi-liste">{v.isler.length === 0 ? <div className="not">Tanımlı periyodik iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.</div></div> : v.isler.map((x) => <div key={x.kimlik} className={x.aktif ? 'pi-kart' : 'pi-kart pasif'}>{/* CEO 11.12.2026 */}
       <div className="pi-ust"><b className="pi-ad">{x.ad}</b>{!x.aktif && <span className="rozet gri">Pasif</span>}</div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 
 type M = { tr: string; en_oneri: string | null; hukuki: boolean; en_onayli: string | null; onay_zamani: string | null; bekliyor: boolean };
@@ -26,10 +27,10 @@ export function ArayuzMetni() {
     {v.ceo && hukukiBekleyen.length > 0 && <div className="dugmeler"><button className="btn evet" onClick={() => onayla(hukukiBekleyen)}>Bekleyen Hukuki Metinlerin Tümünü Onayla ({hukukiBekleyen.length})</button></div>}
     {(v.onaylar || v.ceo) && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => setSec(l.filter(onaylayabilir).map((x) => x.tr))}>Onaylayabileceklerimin Tümünü Seç</button>
       <button className="btn evet kucuk" disabled={!sec.length} onClick={() => onayla(sec)}>Seçilenleri Onayla ({sec.length})</button></div>}
-    <div className="tablo"><table><thead><tr><th></th><th>Türkçe</th><th>İngilizce Öneri</th><th>Onaylı İngilizce</th><th>Onay</th></tr></thead><tbody>
+    <div className="tablo"><STablo><thead><tr><th></th><th>Türkçe</th><th>İngilizce Öneri</th><th>Onaylı İngilizce</th><th>Onay</th></tr></thead><tbody>
       {l.map((x) => <tr key={x.tr}><td>{onaylayabilir(x) && <input type="checkbox" aria-label={`${x.tr} seç`} checked={sec.includes(x.tr)} onChange={(e) => setSec(e.target.checked ? [...sec, x.tr] : sec.filter((y) => y !== x.tr))} />}</td>
         <td>{x.tr}</td><td>{x.en_oneri ?? '—'}</td><td>{x.en_onayli ?? '—'}</td><td>{x.hukuki ? 'CEO (hukuki)' : 'Doğrudan'}{x.bekliyor ? ' · Bekliyor' : ''}</td></tr>)}
-    </tbody></table></div>
+    </tbody></STablo></div>
     {v.hazirlar && <details><summary>Metin Öner</summary>
       <label htmlFor="am-tr">Türkçe Metin (Ekrandaki Gibi)</label><input id="am-tr" value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} />
       <label htmlFor="am-en">İngilizce Karşılık</label><input id="am-en" value={f.en} onChange={(e) => setF({ ...f, en: e.target.value })} />

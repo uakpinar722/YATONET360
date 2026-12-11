@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
 
@@ -31,8 +32,8 @@ export function IsKurallari() {
       {tk.esikGerekcesi && <div className="not">Eşik gerekçesi: {tk.esikGerekcesi}</div>}</div>}
     {v && <>
       <div className="bolum">Durum Geçişleri · {v.kayitTuru}</div>
-      <div className="tablo"><table className="kartli"><thead><tr><th>Durum</th><th>İzinli Geçişler</th><th>Açıklama</th><th>Süre</th><th>Yetkili Rol</th></tr></thead>
-        <tbody>{v.durumlar.map((x) => <tr key={x.durum}><td data-ad="Durum">{x.durum}</td><td data-ad="İzinli Geçişler">{x.izinliGecisler.join(', ') || '---'}</td><td data-ad="Açıklama">{x.zorunluAciklama ? 'Zorunlu' : 'İsteğe Bağlı'}</td><td data-ad="Süre">{x.sureDurur ? 'Durur' : 'İşler'}</td><td data-ad="Yetkili Rol">{x.yetkiliRol ?? '---'}</td></tr>)}</tbody></table></div>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>Durum</th><th>İzinli Geçişler</th><th>Açıklama</th><th>Süre</th><th>Yetkili Rol</th></tr></thead>
+        <tbody>{v.durumlar.map((x) => <tr key={x.durum}><td data-ad="Durum">{x.durum}</td><td data-ad="İzinli Geçişler">{x.izinliGecisler.join(', ') || '---'}</td><td data-ad="Açıklama">{x.zorunluAciklama ? 'Zorunlu' : 'İsteğe Bağlı'}</td><td data-ad="Süre">{x.sureDurur ? 'Durur' : 'İşler'}</td><td data-ad="Yetkili Rol">{x.yetkiliRol ?? '---'}</td></tr>)}</tbody></STablo></div>
       <div className="bolum">Geçişi Denetle</div>
       <div className="soru">
         <span><label htmlFor="ik-eski">Mevcut Durum</label><select id="ik-eski" value={g.eski} onChange={(e) => setG({ ...g, eski: e.target.value })}><option value="">Seçiniz</option>{v.durumlar.map((x) => <option key={x.durum}>{x.durum}</option>)}</select></span>

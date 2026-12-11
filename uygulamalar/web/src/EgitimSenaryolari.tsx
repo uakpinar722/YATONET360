@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 
 type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; en_iyi: number | null; basarili: boolean; suren: string | null };
@@ -43,8 +44,8 @@ export function EgitimSenaryolari() {
   }
   return <><div className="bolum">Eğitim Senaryoları</div>{m && <div className="not" role="status">{m}</div>}
     {l.kapi > 0 && <p>Yeni personel ilk gerçek dosyasından önce {l.kapi} senaryoyu başarıyla tamamlar. Tamamladığınız: <b>{l.basarili}</b></p>}
-    <table><thead><tr><th>Senaryo</th><th>Adım</th><th>Süre</th><th>En İyi</th><th>Durum</th><th></th></tr></thead><tbody>
+    <STablo><thead><tr><th>Senaryo</th><th>Adım</th><th>Süre</th><th>En İyi</th><th>Durum</th><th></th></tr></thead><tbody>
       {l.senaryolar.map((x) => <tr key={x.kod}><td><b>{x.ad}</b><div className="ince">{x.ozet}</div></td><td>{x.adim}</td><td>{x.sure_dk} dk</td><td>{x.en_iyi != null ? `%${x.en_iyi}` : '—'}</td><td>{x.basarili ? 'Geçti' : x.suren ? 'Sürüyor' : '—'}</td>
         <td><button className="btn2 kucuk" onClick={() => basla(x.kod)}>{x.suren ? 'Devam Et' : 'Başla'}</button>{x.suren && <> <button className="btn2 hayir kucuk" onClick={() => sifirla(x.kod)}>Sıfırla</button></>}</td></tr>)}
-    </tbody></table></>;
+    </tbody></STablo></>;
 }

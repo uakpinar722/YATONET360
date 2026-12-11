@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 
@@ -52,10 +53,10 @@ export function ErisimTalebi() {
       )}
       <div className="bolum">Taleplerim</div>
       {l.length === 0 ? <Bos m="Erişim talebiniz bulunmamaktadır." adim="Yeni erişim için talep formunu doldurup Talebi Gönder düğmesine basınız." /> : (
-        <div className="tablo"><table className="kartli">
+        <div className="tablo"><STablo className="kartli">
           <thead><tr><th>Talep No</th><th>Kullanıcı</th><th>Rol</th><th>Bitiş</th><th>Durum</th></tr></thead>
           <tbody>{l.map((t) => <tr key={t.kimlik}><td data-ad="Talep No">{t.kimlik}</td><td data-ad="Kullanıcı">{t.kullanici}</td><td data-ad="Rol">{t.rol}</td><td data-ad="Bitiş">{gun(t.sure_sonu)}</td><td data-ad="Durum">{ASAMA[t.talep_asamasi] ?? t.talep_asamasi}</td></tr>)}</tbody>
-        </table></div>
+        </STablo></div>
       )}
     </>
   );

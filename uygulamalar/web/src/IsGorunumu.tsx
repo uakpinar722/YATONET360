@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
@@ -11,8 +12,8 @@ const t = (s?: string | null) => (s ? tarih(s.length === 10 ? `${s}T12:00:00` : 
 function IsTablo({ l, tarihEt, tarihi }: { l: Is[]; tarihEt: string; tarihi: (x: Is) => string }) {
   const var_ = (f: (x: Is) => unknown) => l.some((x) => Boolean(f(x)));
   const isNo = var_((x) => x.is_emri_no || x.siparis_no); const firma = var_((x) => x.cozum_ortagi || x.tedarikci); const brans = var_((x) => x.brans); const sor = var_((x) => x.sorumlu); const tr = l.some((x) => tarihi(x));
-  return <div className="tablo"><table className="is-tablo"><thead><tr><th>Dosya</th><th>Yat</th>{isNo && <th>İş Emri / Sipariş</th>}{firma && <th>Firma</th>}{brans && <th>Branş</th>}{sor && <th>Sorumlu</th>}{tr && <th>{tarihEt}</th>}</tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik} className={x.gecikti ? 'gecikti' : undefined}><td><DosyaBag no={x.dosya_no} /></td><td>{x.yat_adi}</td>{isNo && <td className="it-no">{x.is_emri_no ?? x.siparis_no ?? ''}</td>}{firma && <td>{x.cozum_ortagi ?? x.tedarikci ?? ''}</td>}{brans && <td>{x.brans ?? ''}</td>}{sor && <td>{x.sorumlu ?? ''}</td>}{tr && <td className="it-tarih">{tarihi(x) || '—'}{x.gecikti && <span className="rozet kirmizi">Gecikti</span>}</td>}</tr>)}</tbody></table></div>;
+  return <div className="tablo"><STablo className="is-tablo"><thead><tr><th>Dosya</th><th>Yat</th>{isNo && <th>İş Emri / Sipariş</th>}{firma && <th>Firma</th>}{brans && <th>Branş</th>}{sor && <th>Sorumlu</th>}{tr && <th>{tarihEt}</th>}</tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik} className={x.gecikti ? 'gecikti' : undefined}><td><DosyaBag no={x.dosya_no} /></td><td>{x.yat_adi}</td>{isNo && <td className="it-no">{x.is_emri_no ?? x.siparis_no ?? ''}</td>}{firma && <td>{x.cozum_ortagi ?? x.tedarikci ?? ''}</td>}{brans && <td>{x.brans ?? ''}</td>}{sor && <td>{x.sorumlu ?? ''}</td>}{tr && <td className="it-tarih">{tarihi(x) || '—'}{x.gecikti && <span className="rozet kirmizi">Gecikti</span>}</td>}</tr>)}</tbody></STablo></div>;
 }
 /** YG-814–818: Tamamlanan, Devam Eden ve Planlı İşler; tedarik kolunda siparişler. */
 export function IsListeleri() {
@@ -38,8 +39,8 @@ export function KonumPlani() {
   const gunler = v.kisiler[0]!.gunler.map((g) => { const d = new Date(`${g.tarih}T12:00:00`); return { tarih: g.tarih, ad: d.toLocaleDateString('tr-TR', { weekday: 'long' }), gt: d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }), hs: [0, 6].includes(d.getDay()) }; });
   // CEO 11.12.2026: hücreler türe göre renkli rozet; bugün sütunu vurgulu; hafta sonu başlığı ayrı renk.
   const tur = (k: string) => (k === 'Merkez Ofis' ? 'kn-ofis' : k === 'Tatil' ? 'kn-tatil' : /izin|rapor/iu.test(k) ? 'kn-izin' : 'kn-saha');
-  return <details><summary><span className="oz-bas">7 Günlük Konum Planı</span></summary><div className="tablo"><table className="konum-tablo"><thead><tr><th>Personel</th>{gunler.map((g) => <th key={g.tarih} className={`${g.tarih === bugun ? 'kn-bugun' : ''}${g.hs ? ' kn-hs' : ''}`}><span className="kn-gun">{g.ad}</span><span className="kn-tarih">{g.gt}</span></th>)}</tr></thead>
-    <tbody>{v.kisiler.map((k) => <tr key={k.kimlik}><td className="kn-ad">{k.ad}{k.ikiz && <span className="rozet gri">İkiz Görev</span>}</td>{k.gunler.map((g) => <td key={g.tarih} className={g.tarih === bugun ? 'kn-bugun' : undefined}><span className={`kn-rozet ${tur(g.konum)}`}>{g.konum}</span></td>)}</tr>)}</tbody></table></div></details>;
+  return <details><summary><span className="oz-bas">7 Günlük Konum Planı</span></summary><div className="tablo"><STablo className="konum-tablo"><thead><tr><th>Personel</th>{gunler.map((g) => <th key={g.tarih} className={`${g.tarih === bugun ? 'kn-bugun' : ''}${g.hs ? ' kn-hs' : ''}`}><span className="kn-gun">{g.ad}</span><span className="kn-tarih">{g.gt}</span></th>)}</tr></thead>
+    <tbody>{v.kisiler.map((k) => <tr key={k.kimlik}><td className="kn-ad">{k.ad}{k.ikiz && <span className="rozet gri">İkiz Görev</span>}</td>{k.gunler.map((g) => <td key={g.tarih} className={g.tarih === bugun ? 'kn-bugun' : undefined}><span className={`kn-rozet ${tur(g.konum)}`}>{g.konum}</span></td>)}</tr>)}</tbody></STablo></div></details>;
 }
 
 type H = { bolgeler: { bolge: string; devamEden: number; beklemede: number; oncelik: Record<string, number> }[]; dosyalar: { kimlik: string; dosyaNo: string; statu: string; oncelik: string; sorumlu: string | null; sonIslem: string; hedef: string | null; bolge: string | null; enlem: number; boylam: number }[] };

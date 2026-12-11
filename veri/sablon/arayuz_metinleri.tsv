@@ -3973,3 +3973,8 @@ Türe Göre	By Type
 İş Kapandı	Task Closed	
 Karara Göre	By Decision	
 Statü	Status	
+{} Rev.{}	{} Rev.{}	
+{} sütununa göre sırala	Sort by {}	
+Düğmeler	Buttons	
+karar için gereken verileri derleyip gösterir.	compiles and shows the data needed for the decision.	
+Pasife Al / Etkinleştir	Deactivate / Activate	

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
 
@@ -32,9 +33,9 @@ export function BilgiSinifiPolitikasi() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/bilgi-sinifi/politika').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   return <div className="blok"><div className="bolum">Bilgi Sınıfı Politikası</div>
-    <div className="tablo"><table className="kartli"><thead><tr><th>Sınıf</th><th>Gösterim</th><th>İndirme</th><th>Bağlantıyla Paylaşım</th><th>Günlükleme</th><th>Şifreleme</th><th>Yedek</th><th>İmha</th><th>Kayıt Türü</th></tr></thead>
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>Sınıf</th><th>Gösterim</th><th>İndirme</th><th>Bağlantıyla Paylaşım</th><th>Günlükleme</th><th>Şifreleme</th><th>Yedek</th><th>İmha</th><th>Kayıt Türü</th></tr></thead>
       <tbody>{v.politika.map((p) => <tr key={p.sinif}><td data-ad="Sınıf">{p.sinif}</td><td data-ad="Gösterim">{p.gosterim}</td><td data-ad="İndirme">{p.indirme}</td><td data-ad="Bağlantıyla Paylaşım">{p.paylasimGun ? `En çok ${p.paylasimGun} gün · ${p.paylasimIzni.join(', ')}` : 'Paylaşılmaz'}</td>
-        <td data-ad="Günlükleme">{p.gunluk}</td><td data-ad="Şifreleme">{p.sifreleme}</td><td data-ad="Yedek">{p.yedek}</td><td data-ad="İmha">{p.imha}</td><td data-ad="Kayıt Türü">{v.sayim[p.sinif] ?? 0}</td></tr>)}</tbody></table></div></div>;
+        <td data-ad="Günlükleme">{p.gunluk}</td><td data-ad="Şifreleme">{p.sifreleme}</td><td data-ad="Yedek">{p.yedek}</td><td data-ad="İmha">{p.imha}</td><td data-ad="Kayıt Türü">{v.sayim[p.sinif] ?? 0}</td></tr>)}</tbody></STablo></div></div>;
 }
 
 /** YG-099: yabancı bayraklı yatta gümrük müşaviri görevlendirme talimatı (BLD-109); önizleme, gönderim ve gönderim geçmişi. */

@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { belgeYukle } from './Kalite';
 import { tarih } from './bicim';
@@ -127,8 +128,8 @@ export function ErisimKapatma() {
   if (!l) return null;
   const tamam = (x: (typeof l)[number]) => x.hesap_durumu === 'Kapalı' && x.acik_oturum === 0 && x.aktif_cihaz === 0 && x.sistem_disi === 'Tamamlandı';
   return <details><summary>Erişim Kapatma{l.some((x) => !tamam(x)) ? ` · ${l.filter((x) => !tamam(x)).length} bekleyen` : ''}</summary>
-    {l.length === 0 ? <Bos m="Son 90 günde ayrılan personel bulunmamaktadır." adim="Personel ayrıldığında erişim kapatma kontrolü burada görünür." /> : <div className="tablo"><table className="kartli"><thead><tr><th>Personel</th><th>Son İş Günü</th><th>Hesap</th><th>Açık Oturum</th><th>Aktif Rol</th><th>Mobil Cihaz</th><th>Sistem Dışı Erişim</th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Personel">{x.ad_soyad}{tamam(x) ? ' ✓' : ''}</td><td data-ad="Son İş Günü">{x.son_is_gunu.split('-').reverse().join('.')}</td><td data-ad="Hesap">{x.hesap_durumu}</td><td data-ad="Açık Oturum">{x.acik_oturum}</td><td data-ad="Aktif Rol">{x.aktif_rol}</td><td data-ad="Mobil Cihaz">{x.aktif_cihaz}</td><td data-ad="Sistem Dışı Erişim">{x.sistem_disi === 'Tamamlandı' ? 'Kapatıldı' : x.sistem_disi ? 'Hesap Kapanış Kontrolü bekliyor' : 'Son iş gününde açılır'}</td></tr>)}</tbody></table></div>}
+    {l.length === 0 ? <Bos m="Son 90 günde ayrılan personel bulunmamaktadır." adim="Personel ayrıldığında erişim kapatma kontrolü burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Personel</th><th>Son İş Günü</th><th>Hesap</th><th>Açık Oturum</th><th>Aktif Rol</th><th>Mobil Cihaz</th><th>Sistem Dışı Erişim</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Personel">{x.ad_soyad}{tamam(x) ? ' ✓' : ''}</td><td data-ad="Son İş Günü">{x.son_is_gunu.split('-').reverse().join('.')}</td><td data-ad="Hesap">{x.hesap_durumu}</td><td data-ad="Açık Oturum">{x.acik_oturum}</td><td data-ad="Aktif Rol">{x.aktif_rol}</td><td data-ad="Mobil Cihaz">{x.aktif_cihaz}</td><td data-ad="Sistem Dışı Erişim">{x.sistem_disi === 'Tamamlandı' ? 'Kapatıldı' : x.sistem_disi ? 'Hesap Kapanış Kontrolü bekliyor' : 'Son iş gününde açılır'}</td></tr>)}</tbody></STablo></div>}
   </details>;
 }
 

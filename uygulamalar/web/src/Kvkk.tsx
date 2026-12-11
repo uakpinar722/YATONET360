@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { STablo, veriSirala, type Sira } from './SiraliTablo';
 import { ParcaliSatir } from './ParcaliSatir';
 import { SonTarih } from './SonTarih';
 import { useSayfa } from './Sayfalama';
@@ -223,9 +224,9 @@ function SaklamaPlani() {
   // CEO 11.12.2026: saklama planı sütunlu tablo; amaç veri grubunun altında, bilgi sınıfı renkli rozet.
   const SINIF: Record<string, string> = { Kritik: 'kirmizi', Gizli: 'turuncu', Kurumsal: 'lac', Genel: 'gri' };
   return <details><summary><span className="oz-bas">Saklama Planı</span><span className="oz-ek">{l.length} Veri Grubu</span></summary>
-    <div className="tablo"><table className="saklama-tablo"><thead><tr><th className="sut-dar">Kod</th><th>Veri Grubu</th><th className="sut-dar">Süre</th><th>Başlangıç</th><th className="sut-dar">Bilgi Sınıfı</th><th className="sut-dar">İmha</th><th>Sorumlu</th></tr></thead>
+    <div className="tablo"><STablo className="saklama-tablo"><thead><tr><th className="sut-dar">Kod</th><th>Veri Grubu</th><th className="sut-dar">Süre</th><th>Başlangıç</th><th className="sut-dar">Bilgi Sınıfı</th><th className="sut-dar">İmha</th><th>Sorumlu</th></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kod}><td className="sut-dar"><b className="kod">{x.kod}</b></td><td><div>{x.grup}</div>{x.is_amaci && <div className="alt-not">Amaç: {x.is_amaci}</div>}</td><td className="sut-dar"><b>{sure(x.sure_ay)}</b></td><td>{x.baslangic_olayi}</td>
-        <td className="sut-dar">{x.bilgi_sinifi ? <span className={`rozet ${SINIF[x.bilgi_sinifi] ?? 'gri'}`}>{x.bilgi_sinifi}</span> : '—'}</td><td className="sut-dar">{x.imha_yontemi}</td><td>{x.sorumlu_unvan ?? '—'}</td></tr>)}</tbody></table></div></details>;
+        <td className="sut-dar">{x.bilgi_sinifi ? <span className={`rozet ${SINIF[x.bilgi_sinifi] ?? 'gri'}`}>{x.bilgi_sinifi}</span> : '—'}</td><td className="sut-dar">{x.imha_yontemi}</td><td>{x.sorumlu_unvan ?? '—'}</td></tr>)}</tbody></STablo></div></details>;
 }
 
 export function KvkkEkrani() {
@@ -302,8 +303,8 @@ export function KvkkEkrani() {
 function KapsamTablosu({ l }: { l: { tablo: string; grup: string | null; dayanak: string }[] }) {
   const [q, setQ] = useState(''); const n = (x: string) => x.toLocaleLowerCase('tr-TR');
   const s = q ? l.filter((x) => n(`${x.tablo} ${x.grup ?? ''} ${x.dayanak}`).includes(n(q))) : l;
-  const { parca, gezgin } = useSayfa(s);
+  const [sira, setSira] = useState<Sira>(null); const { parca, gezgin } = useSayfa(veriSirala(s, sira, (x, i) => [x.tablo, x.grup ?? '', x.dayanak][i] ?? ''));
   return <><input className="tablo-ara" aria-label="Kayıt türü veya saklama grubu ara" placeholder="Kayıt türü, saklama grubu veya dayanak ara" value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="tablo"><table><thead><tr><th>Kayıt Türü</th><th className="sut-dar">Saklama Grubu</th><th className="sut-dar">Dayanak</th></tr></thead>
-      <tbody>{parca.map((x) => <tr key={x.tablo}><td><code className="tablo-adi">{x.tablo}</code></td><td className="sut-dar"><b className="kod">{x.grup}</b></td><td className="sut-dar"><span className="rozet gri">{x.dayanak}</span></td></tr>)}</tbody></table>{gezgin}</div></>;
+    <div className="tablo"><STablo sira={sira} onSirala={setSira}><thead><tr><th>Kayıt Türü</th><th className="sut-dar">Saklama Grubu</th><th className="sut-dar">Dayanak</th></tr></thead>
+      <tbody>{parca.map((x) => <tr key={x.tablo}><td><code className="tablo-adi">{x.tablo}</code></td><td className="sut-dar"><b className="kod">{x.grup}</b></td><td className="sut-dar"><span className="rozet gri">{x.dayanak}</span></td></tr>)}</tbody></STablo>{gezgin}</div></>;
 }

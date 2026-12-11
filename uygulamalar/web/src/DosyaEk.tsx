@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { STablo } from './SiraliTablo';
 import { TeslimKurumsalEposta } from './Mutabakat';
 import { NumaraDogrulama, SesKayitlari } from './IletisimKutusu';
 import { DosyaWhatsappIletileri } from './GelenIletiler';
@@ -619,10 +620,10 @@ function KapsamaTablosu({ l }: { l: { ana_brans: string; kapsama: string; bolge:
   const satirlar = [...new Set(l.map((x) => `${x.ana_brans} · ${x.kapsama}`))];
   const say = new Map(l.map((x) => [`${x.ana_brans} · ${x.kapsama}|${x.bolge}`, x.firma]));
   const sinif = (n: number) => n === 0 ? 'ks-0' : n === 1 ? 'ks-1' : 'ks-2';
-  return <div className="tablo"><table className="kapsama">
+  return <div className="tablo"><STablo className="kapsama">
     <thead><tr><th>Branş</th>{bolgeler.map((b) => <th key={b}>{b}</th>)}</tr></thead>
     <tbody>{satirlar.map((s) => <tr key={s}><th scope="row">{s}</th>{bolgeler.map((b) => { const n = say.get(`${s}|${b}`); return <td key={b} className={n === undefined ? '' : sinif(n)}>{n === undefined ? '' : n}</td>; })}</tr>)}</tbody>
-  </table></div>;
+  </STablo></div>;
 }
 
 /** YG-1660: yurt dışı yerel firma talebi; Operasyon Müdürü açar, iki onay birbirini beklemez. */

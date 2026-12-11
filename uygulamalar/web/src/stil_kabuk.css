@@ -704,3 +704,7 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
 .rozet.soluk { background: #fff; color: #6B7280; border: 1px dashed #B9B2A6; }
 .arac-satiri { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
 .arac-satiri > div { min-width: 200px; }
+/* CEO 11.12.2026: kısa talimat kutusu. */
+.talimat { display: grid; gap: 4px; margin: 10px 0; padding: 10px 14px; background: #EEF2F8; border: 1px solid #D6DFEC; border-left: 4px solid var(--lac); border-radius: 10px; font-size: 13.5px; color: #33302B; }
+.talimat b { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
+.talimat i { font-style: normal; font-weight: 700; color: var(--lac); }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 
 type S = { kimlik: string; gosterge: string; hedef: string; agirlik: string | number; deger: string | number | null; puan: string | number | null; kapsam: string | null; olcek?: number | null };
@@ -38,6 +39,6 @@ export function OlcumKapsami() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/personel-karne/olcum-kapsami').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   return <details className="blok"><summary><span className="oz-bas">Gösterge Ölçüm Kapsamı</span><span className="oz-ek">{v.olculen} / {v.toplam} ölçülüyor · {v.olculemeyen.length} ölçülemiyor</span></summary>
-    <div className="tablo"><table className="kartli"><thead><tr><th>Rol</th><th>Gösterge</th><th>Hesap</th><th>Hedef</th></tr></thead>
-      <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${x.gosterge}`}><td data-ad="Rol">{x.rol_adi}</td><td data-ad="Gösterge">{x.gosterge}</td><td data-ad="Hesap">{x.hesap}</td><td data-ad="Hedef">{x.hedef}</td></tr>)}</tbody></table></div></details>;
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th>Gösterge</th><th>Hesap</th><th>Hedef</th></tr></thead>
+      <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${x.gosterge}`}><td data-ad="Rol">{x.rol_adi}</td><td data-ad="Gösterge">{x.gosterge}</td><td data-ad="Hesap">{x.hesap}</td><td data-ad="Hedef">{x.hedef}</td></tr>)}</tbody></STablo></div></details>;
 }

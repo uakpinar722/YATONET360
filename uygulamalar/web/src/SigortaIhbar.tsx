@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { eur, sayiOku, tarih } from './bicim';
@@ -54,7 +55,7 @@ export function SigortaDosyaAyrinti({ dosyalar }: { dosyalar: { kimlik: string; 
     <label htmlFor="sda-d">Dosya</label><select id="sda-d" value={d} onChange={(e) => setD(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.ad}</option>)}</select>
     {v && <>
       <div className="soru"><span>{v.dosyaNo}{v.hasarNo ? ` · Hasar Dosya No: ${v.hasarNo}` : ''}{v.policeNo ? ` · Poliçe No: ${v.policeNo}` : ''} · {v.yat} · {v.durum} · İlerleme %{v.ilerleme}</span></div>
-      <div className="tablo"><table className="kartli"><thead><tr><th>Aşama</th><th>Tarih</th></tr></thead><tbody>{v.asamalar.map((a) => <tr key={a.ad}><td data-etiket="Aşama">{a.ad}</td><td data-etiket="Tarih">{a.tarih ? tarih(a.tarih) : '---'}</td></tr>)}</tbody></table></div>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>Aşama</th><th>Tarih</th></tr></thead><tbody>{v.asamalar.map((a) => <tr key={a.ad}><td data-etiket="Aşama">{a.ad}</td><td data-etiket="Tarih">{a.tarih ? tarih(a.tarih) : '---'}</td></tr>)}</tbody></STablo></div>
       <div className="bolum">Teklifler</div>
       {v.teklifler.length === 0 ? <Bos m="Gönderilmiş teklif bulunmamaktadır." adim="Dosyanız için teklif gönderildiğinde burada onayınıza sunulur." /> : v.teklifler.map((x) => <div className="soru" key={x.kimlik}><span>{x.teklif_no} Rev.{x.surum_no} · {x.teklif_turu} · {x.statu}{x.karar ? ` · ${x.karar}` : ''} · {eur(x.genel_toplam_eur)}</span></div>)}
       <div className="bolum">Raporlar</div>

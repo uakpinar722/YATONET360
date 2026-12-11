@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur } from './bicim';
 import { Bos, MaliErkenUyarilar, Rozet, TahsilatIzleme } from './Bugun';
@@ -64,10 +65,10 @@ export function GostergelerButce() {
           <KpiKutu et="Gerçekleşen" deger={eur(v.butce.toplam.gerceklesen)} alt={v.butce.toplam.butce ? `%${Math.round((v.butce.toplam.gerceklesen / v.butce.toplam.butce) * 100)} Kullanıldı` : 'Bütçe Tanımsız'} ton={v.butce.toplam.butce && v.butce.toplam.gerceklesen > v.butce.toplam.butce ? 'kirmizi' : 'brz'} />
           <KpiKutu et="Faturalanan Gelir" deger={eur(v.butce.gelir)} ton="yesil" />
         </div>
-        <div className="tablo"><table className="butce-tablo"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Kullanım</th></tr></thead>
+        <div className="tablo"><STablo className="butce-tablo"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Kullanım</th></tr></thead>
           <tbody>{v.butce.satir.map((x) => <tr key={x.birim} className={`tiklanir${x.asim ? ' gecikti' : ''}${birim === x.birim ? ' secili' : ''}`} tabIndex={0} onClick={() => setBirim(birim === x.birim ? null : x.birim)} onKeyDown={(e) => { if (e.key === 'Enter') setBirim(birim === x.birim ? null : x.birim); }}>
             <td data-ad="Birim"><span className="bt-birim">{x.birim}</span>{x.asim && <Rozet s="kirmizi" c="%10 Aşım" />}</td><td data-ad="Yıllık Bütçe">{eur(x.butce)}</td><td data-ad="Dönem Bütçesi">{eur(x.donemButcesi)}</td><td data-ad="Gerçekleşen"><b>{eur(x.gerceklesen)}</b></td>
-            <td data-ad="Kullanım" className="bt-kullanim"><Doluluk oran={x.donemButcesi ? Math.round((x.gerceklesen / x.donemButcesi) * 100) : null} /><span>{x.donemButcesi ? `%${Math.round((x.gerceklesen / x.donemButcesi) * 100)}` : 'Bütçe Yok'}</span></td></tr>)}</tbody></table></div>
+            <td data-ad="Kullanım" className="bt-kullanim"><Doluluk oran={x.donemButcesi ? Math.round((x.gerceklesen / x.donemButcesi) * 100) : null} /><span>{x.donemButcesi ? `%${Math.round((x.gerceklesen / x.donemButcesi) * 100)}` : 'Bütçe Yok'}</span></td></tr>)}</tbody></STablo></div>
         <div className="not">Ayrıntı için birime tıklayınız.</div>
         {birim && <BirimAyrinti yil={v.butce.yil} birim={birim} ay={AY} kapat={() => setBirim(null)} />}
       </>}
@@ -98,8 +99,8 @@ function BirimAyrinti({ yil, birim, ay, kapat }: { yil: number; birim: string; a
       <Sutunlar veri={v.aylik} etiketler={ay} bicim={eur} vurgu={new Date().getMonth()} />
       {v.kaynaklar.length > 0 && <><div className="gk-alt-baslik">Kaynağa Göre</div><Cubuklar bicim={eur} veri={v.kaynaklar.map((k) => ({ et: `${k.kaynak} (${k.adet})`, deger: k.tutar }))} /></>}
       <div className="gk-alt-baslik">En Büyük Kalemler</div>
-      {v.enBuyuk.length === 0 ? <Bos m="Bu birimde yıl içinde gerçekleşen kalem bulunmamaktadır." adim="Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür." /> : <div className="tablo"><table><thead><tr><th>Tarih</th><th>Kaynak</th><th>Açıklama</th><th>Tutar</th></tr></thead>
-        <tbody>{v.enBuyuk.map((k, i) => <tr key={i}><td>{k.tarih.split('-').reverse().join('.')}</td><td>{k.kaynak}</td><td>{k.aciklama}</td><td><b>{eur(k.tutar)}</b></td></tr>)}</tbody></table></div>}
+      {v.enBuyuk.length === 0 ? <Bos m="Bu birimde yıl içinde gerçekleşen kalem bulunmamaktadır." adim="Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür." /> : <div className="tablo"><STablo><thead><tr><th>Tarih</th><th>Kaynak</th><th>Açıklama</th><th>Tutar</th></tr></thead>
+        <tbody>{v.enBuyuk.map((k, i) => <tr key={i}><td>{k.tarih.split('-').reverse().join('.')}</td><td>{k.kaynak}</td><td>{k.aciklama}</td><td><b>{eur(k.tutar)}</b></td></tr>)}</tbody></STablo></div>}
     </>}
   </div>;
 }

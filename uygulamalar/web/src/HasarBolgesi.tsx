@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { sayiOku } from './bicim';
 
@@ -43,9 +44,9 @@ export function HasarBolgesi({ dosya, bolgeler, yenile }: { dosya: string; bolge
       {p.length > 0 && <polyline points={nokta(p)} fill="rgba(30,80,200,0.15)" stroke="#1e50c8" />}
     </svg>
     <div className="not">{alt?.ga ? `Altlık: ${alt.ga.ad} (Genel Yerleşim çizimi).` : `Altlık: YATONET ${tp === 'katamaran' ? 'katamaran' : tp === 'yelken' ? 'yelkenli' : 'motor yat'} silueti${boy ? `, tam boy ${boy.toLocaleString('tr-TR')} m ölçeğiyle` : ' (boy girilmediği için ölçeksiz)'}.`} Bölge sınırını görünüş üzerinde tıklayarak çiziniz. Kırmızı: incelenen hasar bölgesi · Sarı kesik çizgi: incelenmemiş bölge.</div>
-    {bolgeler.length > 0 && <table><thead><tr><th>Bölge</th><th>Görünüş</th><th>Referans Hat · Boyuna</th><th>Alan</th><th>Durum</th></tr></thead><tbody>
+    {bolgeler.length > 0 && <STablo><thead><tr><th>Bölge</th><th>Görünüş</th><th>Referans Hat · Boyuna</th><th>Alan</th><th>Durum</th></tr></thead><tbody>
       {bolgeler.map((b) => <tr key={b.bolge_kodu}><td>{b.bolge_kodu} · Rev.{b.surum}</td><td>{b.gorunus.join(', ')}</td><td>{b.referans_hat} · {b.boyuna_konum_m} m{b.enine_konum_cm ? ` · ${b.enine_konum_cm} cm` : ''}</td><td>{b.alan_miktar ? `${String(b.alan_miktar).replace('.', ',')} ${b.birim ?? ''}` : '—'}</td><td>{b.incelenmedi ? 'İncelenmedi' : 'İncelendi'}</td></tr>)}
-    </tbody></table>}
+    </tbody></STablo>}
     <div className="bolum">Bölge Kaydı (Yeni Sürüm)</div>
     <label htmlFor="hb-k">Bölge Kodu (Ör. S1, P1)</label><input id="hb-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />
     <label htmlFor="hb-h">Referans Hat</label><input id="hb-h" value={f.hat} onChange={(e) => setF({ ...f, hat: e.target.value })} />

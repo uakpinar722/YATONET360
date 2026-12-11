@@ -1,4 +1,5 @@
 import { TestSuphesi } from './TestSuphesi';
+import { STablo } from './SiraliTablo';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
@@ -48,7 +49,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       <div className="bolum">Kayıtlar</div>
       {aday && !arsiv && <div className="not">Aday havuzundaki kayıtlar doğrulanmamıştır ("Doğrulanmadı"); firmayla son temastan 1 yıl sonra imha listesine alınır. Aday bilgisi yalnız sicil işleri için kullanılır, dışarıya verilmez.</div>}
       {l.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Yeni firma kaydını Kayıt Aç ile başlatınız." />}
-      {l.length > 0 && <div className="tablo"><table className="kartli"><thead><tr><th>Sicil No</th><th>Unvan</th><th>Rol</th><th>Durum</th><th /></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Sicil No">{f.sicil_no}</td><td data-ad="Unvan">{f.ticari_unvan}</td><td data-ad="Rol">{f.kayit_rolu}</td><td data-ad="Durum">{f.kayit_asamasi === 'Aday' ? 'Aday · Doğrulanmadı' : `${f.kayit_asamasi} · ${f.ag_statusu}`}{f.uzun_sure_guncellenmemis ? ' · ⚠ Uzun Süre Güncellenmemiş' : ''}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setSecili(f.kimlik)}>Seç</button></td></tr>)}</tbody></table></div>}
+      {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sicil No</th><th>Unvan</th><th>Rol</th><th>Durum</th><th /></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Sicil No">{f.sicil_no}</td><td data-ad="Unvan">{f.ticari_unvan}</td><td data-ad="Rol">{f.kayit_rolu}</td><td data-ad="Durum">{f.kayit_asamasi === 'Aday' ? 'Aday · Doğrulanmadı' : `${f.kayit_asamasi} · ${f.ag_statusu}`}{f.uzun_sure_guncellenmemis ? ' · ⚠ Uzun Süre Güncellenmemiş' : ''}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setSecili(f.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}
       {secili && <>
         <div className="bolum">{l.find((f) => f.kimlik === secili)?.ticari_unvan}</div>
         <FirmaOzet id={secili} />

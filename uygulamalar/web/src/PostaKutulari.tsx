@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 
@@ -100,9 +101,9 @@ export function IhbarTaslaklari() {
           <button type="button" className="btn2 kucuk" disabled={!v.talepNo.trim() && !v.gerekce.trim()} onClick={() => sonuc(x.kimlik)}>Kaydet</button></div>; })}
       <div className="bolum">Şablon Kuralları</div>
       {/* CEO 11.12.2026: kurallar tabloda; desen sola yaslı kod yazısıyla, "*" açık adıyla. */}
-      {k.kurallar.length === 0 ? <Bos m="Tanımlı şablon kuralı bulunmamaktadır." adim="Sigorta şirketinin e-posta alan adını ve okunacak alanın desenini aşağıdaki formdan tanımlayınız." /> : <div className="tablo"><table className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Durum</th><th>Teknik Desen</th></tr></thead>
+      {k.kurallar.length === 0 ? <Bos m="Tanımlı şablon kuralı bulunmamaktadır." adim="Sigorta şirketinin e-posta alan adını ve okunacak alanın desenini aşağıdaki formdan tanımlayınız." /> : <div className="tablo"><STablo className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Durum</th><th>Teknik Desen</th></tr></thead>
         <tbody>{k.kurallar.map((x) => <tr key={x.kimlik}><td>{x.gonderen_alan_adi === '*' ? 'Tüm Sigorta Şirketleri' : x.gonderen_alan_adi}</td><td className="sb-alan">{x.alan}</td><td><span className={`rozet ${x.aktif ? 'yesil' : 'gri'}`}>{x.aktif ? 'Etkin' : 'Pasif'}</span></td>
-          <td className="sb-desen">{desenAcik.includes(x.kimlik) ? <><code className="desen">{x.desen}</code><button type="button" className="baglanti" onClick={() => setDesenAcik(desenAcik.filter((y) => y !== x.kimlik))}>Deseni Gizle</button></> : <button type="button" className="baglanti" onClick={() => setDesenAcik([...desenAcik, x.kimlik])}>Deseni Göster</button>}</td></tr>)}</tbody></table></div>}
+          <td className="sb-desen">{desenAcik.includes(x.kimlik) ? <><code className="desen">{x.desen}</code><button type="button" className="baglanti" onClick={() => setDesenAcik(desenAcik.filter((y) => y !== x.kimlik))}>Deseni Gizle</button></> : <button type="button" className="baglanti" onClick={() => setDesenAcik([...desenAcik, x.kimlik])}>Deseni Göster</button>}</td></tr>)}</tbody></STablo></div>}
       {k.duzenler && <div className="form-kutu"><div className="fk-baslik">Yeni Şablon Kuralı</div>
         <label htmlFor="sk-a">Gönderen Alan Adı (* = Bilinen Tüm Sigorta Şirketleri)</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
         <label htmlFor="sk-l">Alan</label><select id="sk-l" value={f.alan} onChange={(e) => setF({ ...f, alan: e.target.value })}><option value="">Seçiniz</option>{k.alanlar.map((a) => <option key={a}>{a}</option>)}</select>

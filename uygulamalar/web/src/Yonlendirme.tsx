@@ -58,6 +58,10 @@ export function IlkKullanimTuru() {
 
 /** YG-1653 (3): işlem düğmesine basınca ne olacağını anlatan tek satır; fiilden türetilir (web'de üzerine gelince, telefonda düğme altında). */
 const OZEL: Record<string, string> = {
+  'Gözden Geçirme Sonucu': 'Dönemin kararını (Sürdür, Koşullu Sürdür, Değiştir, Askıya Al) ve açıklamasını kaydeder; Askıya Al dışında sonraki tarih kendiliğinden ilerler.',
+  'Gözden Geçirme Paketi': 'Karar için gereken verileri (açık uygunsuzluklar, şikâyetler, önceki karar) tek pakette derleyip gösterir; kayıt değiştirmez.',
+  'Pasife Al': 'Periyodik işi durdurur; yeni dönem görevi açılmaz. Önce yukarıya durum değişikliği gerekçesi yazılır.',
+  'Etkinleştir': 'Pasif periyodik işi yeniden başlatır; sonraki tarihte görev açılır. Önce durum değişikliği gerekçesi yazılır.',
   'Onaya Gönder': 'Kayıt onay zincirindeki makama gider; karar verilene kadar değiştirilemez.',
   'Kontrole Gönder': 'Kayıt kontrol eden role gider; sonuçlanana kadar değiştirilemez.',
   'Gerekçeyle İade Et': 'Kayıt gerekçeyle hazırlayana geri döner.',

@@ -1,4 +1,5 @@
 import { IzinKapisi } from './Izinler';
+import { STablo } from './SiraliTablo';
 import { belgeGonder } from './api';
 import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
@@ -519,8 +520,8 @@ export function TeklifTalebiBolumu({ id, roller }: { id: string; roller: string[
       <Mesaj />
       {/* YG-1590: aynı şartla karşılaştırma; seçim gerekçesi siparişte zorunludur, onay makamı sistemce belirlenir. */}
       {kar.length > 0 && <><div className="bolum">Teklif Karşılaştırma</div>
-        <table className="tablo"><thead><tr><th>Teklif</th><th>Tedarikçi</th><th>KDV Hariç Toplam</th><th>Teslim Süresi</th><th>Geçerlilik</th><th>Onay Makamı</th></tr></thead>
-          <tbody>{kar.map((x) => <tr key={x.kimlik}><td>{x.talepNo}{x.enDusuk ? ' · En Düşük' : ''}</td><td>{x.tedarikci}</td><td>{x.eksikFiyat ? 'Fiyatı eksik kalem var' : eur(x.kdvHaric)}</td><td>{x.teslimGun !== null ? `${x.teslimGun} Gün` : '---'}</td><td>{x.gecerlilik ? tarih(x.gecerlilik) : '---'}</td><td>{x.onayMakami}</td></tr>)}</tbody></table>
+        <STablo className="tablo"><thead><tr><th>Teklif</th><th>Tedarikçi</th><th>KDV Hariç Toplam</th><th>Teslim Süresi</th><th>Geçerlilik</th><th>Onay Makamı</th></tr></thead>
+          <tbody>{kar.map((x) => <tr key={x.kimlik}><td>{x.talepNo}{x.enDusuk ? ' · En Düşük' : ''}</td><td>{x.tedarikci}</td><td>{x.eksikFiyat ? 'Fiyatı eksik kalem var' : eur(x.kdvHaric)}</td><td>{x.teslimGun !== null ? `${x.teslimGun} Gün` : '---'}</td><td>{x.gecerlilik ? tarih(x.gecerlilik) : '---'}</td><td>{x.onayMakami}</td></tr>)}</tbody></STablo>
         <div className="not">En düşük teklif dışındaki seçimde gerekçe siparişte yazılır; onay makamı sistemce belirlenir.</div></>}
       {l.map((t) => <div className="soru" key={t.kimlik}><span>{t.talep_no} · {t.ticari_unvan} · {t.durum}{t.gecerlilik ? ` · Geçerlilik: ${tarih(t.gecerlilik)}` : ''}</span>{t.kalemler.map((k, n) => <div key={n}>{k.urun_tanimi} · {k.miktar} {k.birim}{k.birim_fiyat_eur !== null ? ` · ${eur(k.birim_fiyat_eur)} · ${k.teslim_suresi_gun} Gün` : ''}</div>)}</div>)}
       {ts && <>

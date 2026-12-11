@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
@@ -266,7 +267,7 @@ function HesapBirlestirme({ yap }: { yap: Yap }) {
       {on.celisenAlanlar.length > 0 && <div className="not">Çelişen alanlar (ana hesaptaki değer kalır): {on.celisenAlanlar.map((c) => `${c.alan}: ${c.ana} / ${c.eski}`).join('; ')}</div>}
       <label htmlFor="hb-g">Gerekçe</label><input id="hb-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <button className="btn2 kucuk" disabled={!f.gerekce.trim()} onClick={() => void yap(() => istek('/hesap-birlestirme', f).then(() => { setF({ ana: '', eski: '', gerekce: '' }); setOn(null); return yukle(); }))}>Birleştir</button></>}
-    {v.gecmis.length > 0 && <div className="tablo"><table className="kartli"><thead><tr><th>Ana Hesap</th><th>Mükerrer Hesap</th><th>Gerekçe</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>{v.gecmis.map((g) => <tr key={g.kimlik}><td data-etiket="Ana Hesap">{g.ana}</td><td data-etiket="Mükerrer Hesap">{g.eski}</td><td data-etiket="Gerekçe">{g.gerekce}</td><td data-etiket="Durum">{g.durum}</td><td data-etiket="Tarih">{tarih(g.zaman)}</td>
-      <td>{g.durum === 'Ana Kayda Bağlandı' && <button className="btn2 kucuk" onClick={() => { const n = window.prompt('Geri alma gerekçesi'); if (n?.trim()) void yap(() => istek(`/hesap-birlestirme/${g.kimlik}/geri-al`, { gerekce: n }).then(yukle)); }}>Geri Al</button>}</td></tr>)}</tbody></table></div>}
+    {v.gecmis.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ana Hesap</th><th>Mükerrer Hesap</th><th>Gerekçe</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>{v.gecmis.map((g) => <tr key={g.kimlik}><td data-etiket="Ana Hesap">{g.ana}</td><td data-etiket="Mükerrer Hesap">{g.eski}</td><td data-etiket="Gerekçe">{g.gerekce}</td><td data-etiket="Durum">{g.durum}</td><td data-etiket="Tarih">{tarih(g.zaman)}</td>
+      <td>{g.durum === 'Ana Kayda Bağlandı' && <button className="btn2 kucuk" onClick={() => { const n = window.prompt('Geri alma gerekçesi'); if (n?.trim()) void yap(() => istek(`/hesap-birlestirme/${g.kimlik}/geri-al`, { gerekce: n }).then(yukle)); }}>Geri Al</button>}</td></tr>)}</tbody></STablo></div>}
   </details>;
 }

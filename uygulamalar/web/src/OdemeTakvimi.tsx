@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
 
@@ -24,10 +25,10 @@ export function OdemeTakvimi() {
   return (
     <Blok baslik="Ödeme Takvimi"><Mesaj />
       <div className="not">Önerilen vade · Personel masrafı: {tr(v.oneri.masraf)} · Maaş: {tr(v.oneri.maas)}</div>
-      <div className="tablo" data-t="odeme-takvimi"><table className="kartli"><thead><tr><th>Vade</th><th>Tür</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
+      <div className="tablo" data-t="odeme-takvimi"><STablo className="kartli"><thead><tr><th>Vade</th><th>Tür</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
         <tbody>{v.satirlar.map((s, n) => <tr key={`${s.kaynak}-${s.kimlik ?? n}`}><td data-ad="Vade">{tr(s.vade)}</td><td data-ad="Tür">{s.kaynak}</td><td data-ad="Açıklama">{s.aciklama}</td>
           <td data-ad="Tutar">{s.tutar_eur !== null ? eur(s.tutar_eur) : s.tutar_tl !== null ? `${s.tutar_tl.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL` : '—'}</td>
-          <td>{['Vergi', 'SGK', 'Maaş', 'Masraf', 'Diğer'].includes(s.kaynak) && s.kimlik && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/odeme-takvimi/kalem/${s.kimlik}/odendi`, {}), 'Ödeme kaydedildi.')}>Ödendi</button>}</td></tr>)}</tbody></table></div>
+          <td>{['Vergi', 'SGK', 'Maaş', 'Masraf', 'Diğer'].includes(s.kaynak) && s.kimlik && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/odeme-takvimi/kalem/${s.kimlik}/odendi`, {}), 'Ödeme kaydedildi.')}>Ödendi</button>}</td></tr>)}</tbody></STablo></div>
       <label htmlFor="ot-t">Ödeme Türü</label><select id="ot-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Vergi', 'SGK', 'Maaş', 'Masraf', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="ot-a">Ödeme Açıklaması</label><input required id="ot-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <label htmlFor="ot-u">Tutar (TL)</label><input id="ot-u" inputMode="decimal" value={f.tutarTl} onChange={(e) => setF({ ...f, tutarTl: e.target.value })} />

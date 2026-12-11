@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
@@ -126,12 +127,12 @@ export function DuyuruYayimla() {
       <div className="bolum">Duyurularım</div>
       {liste.length === 0 && <Bos m="Duyuru bulunmamaktadır." adim="Yayımlanan duyurular burada görünür; zorunlu okumalar onayınızı bekler." />}
       {liste.length > 0 && (
-        <div className="tablo"><table className="kartli">
+        <div className="tablo"><STablo className="kartli">
           <thead><tr><th>Başlık</th><th>Hedef Kitle</th><th>Durum</th><th>Okunma</th></tr></thead>
           <tbody>{liste.map((d) => (
             <tr key={d.kimlik}><td data-ad="Başlık">{d.baslik}</td><td data-ad="Hedef Kitle">{KAPSAM_AD[d.kapsam] ?? d.kapsam}</td><td data-ad="Durum">{d.durum}</td><td data-ad="Okunma">{d.okuyan} / {d.hedef}</td></tr>
           ))}</tbody>
-        </table></div>
+        </STablo></div>
       )}
     </>
   );

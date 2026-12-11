@@ -1,4 +1,5 @@
 import { SahaSorumlusu } from './SahaSorumlusu';
+import { STablo, veriSirala, type Sira } from './SiraliTablo';
 import { MenuSimge } from './MenuSimge';
 import { KuyrukGostergesi } from './IsEmriBag';
 import { KayitCakismasi } from './KayitCakismasi';
@@ -49,14 +50,15 @@ function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir
   const [d, setD] = useState<T[] | null>(null);
   const [h, setH] = useState('');
   useEffect(() => { istek<T[]>(yol).then(setD).catch((e) => setH(e.message)); }, [yol]);
-  const { parca, gezgin } = useSayfa(d ?? []); // YG-1367
+  const [sira, setSira] = useState<Sira>(null); // CEO 11.12.2026: sıralama tüm veride, sonra sayfalama
+  const { parca, gezgin } = useSayfa(veriSirala(d ?? [], sira, (x, i) => String(satir(x)[i] ?? ''))); // YG-1367
   if (h) return <div className="hata" role="alert">{h}</div>;
   if (!d) return null;
   return (
-    <div className="tablo"><table className="kartli">
+    <div className="tablo"><STablo className="kartli" sira={sira} onSirala={setSira}>
       <thead><tr>{baslik.map((b) => <th key={b} className={sutunSinifi(b)}>{b}</th>)}</tr></thead>
       <tbody>{parca.map((x, i) => <tr key={i}>{satir(x).map((c, j) => <td key={j} data-ad={baslik[j]} className={sutunSinifi(baslik[j] ?? '')}>{c ?? '—'}</td>)}</tr>)}</tbody>
-    </table>{gezgin}</div>
+    </STablo>{gezgin}</div>
   );
 }
 
