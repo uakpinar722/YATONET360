@@ -1,14 +1,10 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { ARAMA_KODU, ulkeListesi } from './ulkeler';
 
 /**
  * CEO 11.12.2026: giriş ve parola yenilemede kimlik alanı. Kullanıcı önce E-posta veya Cep Telefonu seçer; e-posta düz metindir,
  * telefon üç kutuyla girilir (CEO 11.12.2026): ülke kodu, 5 ile başlayan 3 haneli kod ve 7 haneli numara (yalnız rakam). Değer e-posta veya "+90…" biçiminde döner.
  */
-const ULKELER: [string, string, string][] = [
-  ['+90', 'Türkiye', 'Türkiye'], ['+44', 'Birleşik Krallık', 'United Kingdom'], ['+49', 'Almanya', 'Germany'], ['+33', 'Fransa', 'France'],
-  ['+39', 'İtalya', 'Italy'], ['+31', 'Hollanda', 'Netherlands'], ['+41', 'İsviçre', 'Switzerland'], ['+30', 'Yunanistan', 'Greece'],
-  ['+7', 'Rusya', 'Russia'], ['+380', 'Ukrayna', 'Ukraine'], ['+971', 'Birleşik Arap Emirlikleri', 'United Arab Emirates'], ['+1', 'ABD / Kanada', 'USA / Canada'],
-];
 const TR_GRUP = [3, 7];
 /** 7 haneli numara ekranda xxx xx xx biçiminde gösterilir; değer yalnız rakamdır. */
 const bicimle = (r: string) => [r.slice(0, 3), r.slice(3, 5), r.slice(5, 7)].filter(Boolean).join(' ');
@@ -16,13 +12,14 @@ type Tur = 'eposta' | 'telefon';
 
 export function KimlikAlani({ id, dil, deger, degisti, ilkTur }: { id: string; dil: 'tr' | 'en'; deger: string; degisti: (v: string) => void; ilkTur?: Tur }) {
   const [tur, setTur] = useState<Tur>(ilkTur ?? (deger && !deger.includes('@') && /\d/.test(deger) ? 'telefon' : 'eposta'));
-  const [kod, setKod] = useState('+90');
+  const [ulke, setUlke] = useState('TR'); const kod = ARAMA_KODU[ulke] ?? '+90'; const tr = ulke === 'TR';
+  const ulkeler = useMemo(() => ulkeListesi(dil), [dil]);
   const [parca, setParca] = useState<string[]>(['', '']);
   const [yabanci, setYabanci] = useState('');
   const [dokundu, setDokundu] = useState(false);
   const kutu = useRef<(HTMLInputElement | null)[]>([]);
   const en = dil === 'en';
-  const yayinla = (k: string, p: string[], yb: string) => { const n = k === '+90' ? p.join('') : yb; degisti(n ? k + n : ''); };
+  const yayinla = (k: string, p: string[], yb: string) => { const n = k === '+90' && tr ? p.join('') : yb; degisti(n ? k + n : ''); };
   const turSec = (t: Tur) => { if (t === tur) return; setTur(t); setDokundu(false); setParca(['', '']); setYabanci(''); degisti(''); };
   // Türkiye numarası: kutuya yazılan veya yapıştırılan rakamlar sırayla dağıtılır; başındaki 0 veya 90 atılır.
   const dagit = (i: number, ham: string) => {
@@ -51,10 +48,10 @@ export function KimlikAlani({ id, dil, deger, degisti, ilkTur }: { id: string; d
       </>) : (<>
         <div className="tel-satir">
           <label htmlFor={`${id}-kod`} className="gizli-etiket">{en ? 'Country code' : 'Ülke kodu'}</label>
-          <select id={`${id}-kod`} className="tel-kod" value={kod} onChange={(e) => { setKod(e.target.value); setParca(['', '']); setYabanci(''); degisti(''); }}>
-            {ULKELER.map(([k, tr, ad]) => <option key={k} value={k}>{`${k} ${en ? ad : tr}`}</option>)}
+          <select id={`${id}-kod`} className="tel-kod" value={ulke} onChange={(e) => { setUlke(e.target.value); setParca(['', '']); setYabanci(''); degisti(''); }}>
+            {ulkeler.map((u) => <option key={u.iso} value={u.iso}>{`${u.kod} ${u.ad}`}</option>)}
           </select>
-          {kod === '+90'
+          {tr
             ? <span className="tel-kutular">{TR_GRUP.map((_n, i) => (
                 <input key={i} id={i === 0 ? id : undefined} ref={(e) => { kutu.current[i] = e; }} className={i === 0 ? 'tel-kutu tel-on' : 'tel-kutu tel-no'} inputMode="numeric" autoComplete={i === 0 ? 'tel-national' : 'off'} maxLength={14}
                   aria-label={i === 0 ? (en ? 'Mobile prefix (3 digits, starts with 5)' : 'Operatör kodu (5 ile başlayan 3 hane)') : (en ? 'Phone number (7 digits)' : 'Telefon numarası (7 hane)')} placeholder={i === 0 ? '5xx' : 'xxx xx xx'} value={i === 0 ? parca[0] : bicimle(parca[1]!)}
@@ -63,8 +60,8 @@ export function KimlikAlani({ id, dil, deger, degisti, ilkTur }: { id: string; d
             : <input id={id} className="tel-yabanci" inputMode="numeric" autoComplete="tel-national" placeholder={en ? 'Number without country code' : 'Ülke kodu olmadan numara'} value={yabanci}
                 onChange={(e) => { const v = e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 14); setYabanci(v); yayinla(kod, parca, v); }} onBlur={() => setDokundu(true)} />}
         </div>
-        <div className={`kimlik-ipucu${dokundu && kod === '+90' && (!trBas5 || (parca.join('') && !trTam)) ? ' uyar' : ''}`}>
-          {kod === '+90'
+        <div className={`kimlik-ipucu${dokundu && tr && (!trBas5 || (parca.join('') && !trTam)) ? ' uyar' : ''}`}>
+          {tr
             ? (!trBas5 ? (en ? 'Turkish mobile numbers start with 5.' : 'Türkiye cep telefonu numarası 5 ile başlar.')
               : dokundu && parca.join('') && !trTam ? (en ? 'Please enter all 10 digits.' : 'Numaranın 10 hanesini eksiksiz yazınız.')
               : <>{en ? 'Enter the 10-digit number without the leading 0: ' : 'Numarayı başında 0 olmadan 10 hane olarak yazınız: '}<b className="tel-kalip">5xx · xxx xx xx</b></>)
