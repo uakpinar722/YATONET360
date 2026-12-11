@@ -172,8 +172,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       {veri?.olaganustu && <div className="ood" role="alert">⚠ Olağanüstü Olay Dönemi · Başlangıç: {new Date(veri.olaganustu).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} · Süreler Askıdadır</div>}
       <div className="govde">
         <nav className="yan-menu">
-          {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).map((m) => (
-            <button key={m.s} className={sayfa === m.s ? 'secili' : ''} onClick={() => git(m.s)}>
+          {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.ad.localeCompare(z.ad, 'tr'))).map((m) => ( /* CEO 11.12.2026: Bugün başta ve ayrı renkte, diğerleri harf sırasıyla */
+            <button key={m.s} className={`${sayfa === m.s ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
               <i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span>{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
             </button>
           ))}
