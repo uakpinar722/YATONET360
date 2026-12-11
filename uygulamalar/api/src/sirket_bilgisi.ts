@@ -6,6 +6,19 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
  * TN-23, YG-1567, YG-1523: şirket bilgileri (7/24 Destek Hattı, genel telefon ve e-posta, web adresi, MERSİS ve ticaret sicil numarası) program içinden girilir.
  * Değerler uydurulmaz; girilene kadar ilgili blok (M8, Destek Hattı düğmesi, PDF alt bilgisi) gösterilmez. Girişi CEO yapar; her değişiklik denetim izine yazılır.
  */
+/**
+ * DSH-1 (CEO 11.12.2026): 7/24 Destek Hattı yalnız acil ihbar bildirimlerinde kullanılır; rutin işlerde (giriş ve hesap uyarıları, kurulum rehberi,
+ * yazışma) kurumsal numara (Genel Telefon) kullanılır. Numara girilmemişse ifade numarasız kalır; numara uydurulmaz.
+ */
+export async function kurumsalHat(db: { query: (s: string, p?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> }): Promise<string | null> {
+  return ((await db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = 'genel_telefon'`)).rows[0]?.deger as string | undefined) ?? null;
+}
+/** Rutin uyarılarda "kurumsal hattımızı (+90 …)"; cümle başında cumleBasi ile büyük harfle kullanılır. */
+export async function kurumsalHatMetni(db: Parameters<typeof kurumsalHat>[0]): Promise<string> {
+  const t = await kurumsalHat(db); return t ? `kurumsal hattımızı (${t})` : 'kurumsal hattımızı';
+}
+export const cumleBasi = (s: string) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1);
+
 export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek: string }> = {
   destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },
   genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },

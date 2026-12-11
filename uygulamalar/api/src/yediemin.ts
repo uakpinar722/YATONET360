@@ -47,19 +47,19 @@ export function yedieminYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1446, YG-1505 (BLD-83, D-052): yetkili makam işlemi kaydedilir; açık iş emrinin firmasına BLD-83 (portal + SMS) gider,
-  // Hukuk ve Uyum Direktörüne değerlendirme görevi açılır. Telefon Dosya Sorumlusunun, yoksa 7/24 Destek Hattının numarasıdır.
+  // Hukuk ve Uyum Direktörüne değerlendirme görevi açılır. Telefon Dosya Sorumlusunun, yoksa kurumsal numaradır (DSH-1).
   s.post('/dosya/:id/yetkili-makam-islemi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { makam?: string; islem?: string; tarih?: string; aciklama?: string; belge?: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!g.makam?.trim() || !g.islem?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || Number.isNaN(Date.parse(g.tarih!))) return y.code(400).send({ hata: 'Makamı, işlemi ve işlem tarihini yazınız.' });
     if (g.belge && !(UUID.test(g.belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, id])).rowCount)) return y.code(400).send({ hata: 'Belge bu dosyaya yüklenmiş olmalıdır.' });
-    const { metinGetir } = await import('./metin.js'); const { destekHatti } = await import('./acil_ek.js');
+    const { metinGetir } = await import('./metin.js'); const { kurumsalHat } = await import('./sirket_bilgisi.js');
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       const d = (await c.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref, h.cep_telefonu FROM dosya d LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [id])).rows[0];
       const r = (await c.query(`INSERT INTO yetkili_makam_islemi (dosya_ref, makam, islem, islem_tarihi, aciklama, belge_ref, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [id, g.makam.trim(), g.islem.trim(), g.tarih, g.aciklama?.trim() || null, g.belge || null, o.kullanici])).rows[0];
-      const tel = d.cep_telefonu ?? await destekHatti(c); let firma = 0;
+      const tel = d.cep_telefonu ?? await kurumsalHat(c); let firma = 0;
       const firmalar = (await c.query(`SELECT e.kimlik, e.is_emri_no, array_agg(k.kullanici_ref) kullanicilar FROM is_emri e JOIN kurulus_kullanici k ON k.kurulus_ref = e.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('Taslak', 'İptal', 'Kapalı', 'Yerine Geçti', 'Tamamlandı') GROUP BY e.kimlik, e.is_emri_no`, [id])).rows;
       if (tel) for (const e of firmalar) { await bildir(c, { olay: `bld83:${r.kimlik}:${e.kimlik}`, kullanicilar: e.kullanicilar, baslik: `${d.dosya_no} · Yetkili Makam İşlemi`, ozet: await metinGetir(c, 'BLD-83', 'tr', { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, telefon: tel, phone: tel }), sms: true }); firma++; }
       else if (firmalar.length && d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Yetkili Makam İşlemi Firma Bildirimi', kategori: 'islem', baslik: `${d.dosya_no} · Firmayı Arayınız`, ozet: 'Dönüş telefonu tanımlı olmadığından yetkili makam işlemi bildirimi firmaya gönderilemedi; açık iş emrinin firmasını arayarak bildiriniz.', oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Yetkili Makam İşlemi', nesneKimligi: r.kimlik });

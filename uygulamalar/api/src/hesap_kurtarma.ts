@@ -37,7 +37,7 @@ const kapanis = async (c: PoolClient, k: { nesne_kimligi: string | null }, karar
     const u = (await c.query(`UPDATE hesap_kurtarma SET durum = 'Uygulandı', uygulama_zamani = now() WHERE kimlik = $1 RETURNING kullanici_ref`, [id])).rows[0].kullanici_ref as string;
     await hesapGuvenlikSifirla(c, u);
     await oturumlariSonlandir(c, { kullanici: u }, 'Güvenlik sınırlaması');
-    await bildir(c, { olay: `hesap-kurtarma:${id}`, kullanicilar: [u], baslik: `Hesap Kurtarma · ${id}`, ozet: 'Doğrulama uygulamanız sıfırlanmıştır. Sonraki girişte yeniden kurunuz. Bu işlemi siz talep etmediyseniz destek hattına başvurunuz.' });
+    await bildir(c, { olay: `hesap-kurtarma:${id}`, kullanicilar: [u], baslik: `Hesap Kurtarma · ${id}`, ozet: `Doğrulama uygulamanız sıfırlanmıştır. Sonraki girişte yeniden kurunuz. Bu işlemi siz talep etmediyseniz ${await (await import('./sirket_bilgisi.js')).kurumsalHatMetni(c)} arayınız.` }); // DSH-1
     await izYaz(c, { aktor: yapan, eylem: 'İkinci Faktör Sıfırlandı', nesneTuru: 'hesap_kurtarma', nesneKimligi: id, yeni: { kullanici: u }, sonuc: 'Başarılı' });
   } else if (karar === 'Reddet') await c.query(`UPDATE hesap_kurtarma SET durum = 'Reddedildi' WHERE kimlik = $1`, [id]);
   else if (karar === 'Gerekçeyle İade Et') await c.query(`UPDATE hesap_kurtarma SET durum = 'İade Edildi' WHERE kimlik = $1`, [id]);

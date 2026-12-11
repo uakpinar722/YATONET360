@@ -176,7 +176,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   // Y1: telefon → kod → bilgiler. Var olan numarada yanıt aynıdır; hesap açma son adımda reddedilir.
   /** DNT-9: oturumsuz SMS kodu isteği numara başına saatte 5, bağlantı adresi başına saatte 10 ile sınırlıdır; sınırlanmış adrese kod gönderilmez (SMS maliyeti ve rahatsız etme). */
   const smsSiniri = async (telefon: string, adres: string): Promise<string | null> => {
-    if (await (await import('./guvenlik_izleme.js')).adresSinirli(b.db, adres)) return 'Bu bağlantıdan işlem geçici olarak sınırlandırılmıştır; 7/24 Destek Hattını arayınız.';
+    if (await (await import('./guvenlik_izleme.js')).adresSinirli(b.db, adres)) return `Bu bağlantıdan işlem geçici olarak sınırlandırılmıştır; ${(await (await import('./sirket_bilgisi.js')).kurumsalHatMetni(b.db))} arayınız.`; // DSH-1
     const n = (await b.db.query(`SELECT count(*) FILTER (WHERE nesne_kimligi = $1)::int tel, count(*) FILTER (WHERE kaynak_adres = $2)::int adr FROM denetim_izi WHERE eylem = 'SMS Kodu İsteği' AND olay_zamani > now() - interval '1 hour' AND (nesne_kimligi = $1 OR kaynak_adres = $2)`, [ozet(telefon), adres])).rows[0];
     if (n.tel >= KURAL.smsKodNumaraSaatlik || n.adr >= KURAL.smsKodAdresSaatlik) return 'Çok fazla kod istendi; bir saat sonra yeniden deneyiniz.';
     await izYaz(b.db, { eylem: 'SMS Kodu İsteği', nesneTuru: 'Telefon', nesneKimligi: ozet(telefon), sonuc: 'Başarılı', adres });
@@ -191,8 +191,8 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     { const h = await smsSiniri(n.telefon, i.ip); if (h) return y.code(429).send({ hata: h }); }
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await b.db.query(`INSERT INTO kayit_kodu VALUES ($1,$2, now() + make_interval(mins => $3), now(), 0) ON CONFLICT (telefon) DO UPDATE SET kod_ozeti = EXCLUDED.kod_ozeti, son_gecerlilik = EXCLUDED.son_gecerlilik, gonderim_zamani = now(), deneme = 0`, [n.telefon, ozet(n.telefon + kod), KURAL.smsKodGecerlilikDk]);
-    // Yeni kayıtta e-posta henüz yoktur; SMS kesintisinde destek hattına yönlendirilir (V-258).
-    if (!(await (await import('./bildirim.js')).girisKoduGonder(b, n.telefon, null, `YATONET 360 doğrulama kodunuz: ${kod}. LGM kod sormaz; kodu kimseyle paylaşmayınız.`))) return y.code(503).send({ hata: 'SMS şu anda gönderilemiyor. 7/24 Destek Hattımızı aramanızı rica ederiz.' });
+    // Yeni kayıtta e-posta henüz yoktur; SMS kesintisinde kurumsal hatta yönlendirilir (V-258, DSH-1).
+    if (!(await (await import('./bildirim.js')).girisKoduGonder(b, n.telefon, null, `YATONET 360 doğrulama kodunuz: ${kod}. LGM kod sormaz; kodu kimseyle paylaşmayınız.`))) { const sb = await import('./sirket_bilgisi.js'); return y.code(503).send({ hata: `SMS şu anda gönderilemiyor. ${sb.cumleBasi(await sb.kurumsalHatMetni(b.db))} aramanızı rica ederiz.` }); } // DSH-1
     return { gonderildi: true };
   });
 
@@ -251,7 +251,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await smsKoduEklePortal(b.db, [o.kimlik, ozet(o.kimlik + kod), KURAL.smsKodGecerlilikDk]);
     const kanal = await (await import('./bildirim.js')).girisKoduGonder(b, n.telefon, h.e_posta, `YATONET 360 doğrulama kodunuz: ${kod}. LGM kod sormaz; kodu kimseyle paylaşmayınız.`);
-    if (!kanal) return y.code(503).send({ hata: 'SMS şu anda gönderilemiyor. 7/24 Destek Hattımızı aramanızı rica ederiz.' });
+    if (!kanal) { const sb = await import('./sirket_bilgisi.js'); return y.code(503).send({ hata: `SMS şu anda gönderilemiyor. ${sb.cumleBasi(await sb.kurumsalHatMetni(b.db))} aramanızı rica ederiz.` }); } // DSH-1
     return { asama: 'kod', yontem: 'sms', kurulumGerekli: false, smsAcik: true, kanal };
   });
 

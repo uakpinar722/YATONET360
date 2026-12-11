@@ -155,7 +155,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     if (!kimlik || !parola) return y.code(400).send({ hata: 'Lütfen iki alanı da doldurunuz.' });
     if (await (await import('./guvenlik_izleme.js')).adresSinirli(b.db, i.ip)) { // YG-1193
       await izYaz(b.db, { eylem: 'Sınırlanmış Adresten Giriş', sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
-      return y.code(403).send({ hata: 'Bu bağlantıdan giriş geçici olarak sınırlandırılmıştır; Destek Hattını arayınız.' });
+      return y.code(403).send({ hata: `Bu bağlantıdan giriş geçici olarak sınırlandırılmıştır; ${(await (await import('./sirket_bilgisi.js')).kurumsalHatMetni(b.db))} arayınız.` }); // DSH-1
     }
     // YG-1157: aynı adresten hızlı deneme. Tek hesabı kilitlemeden yayılan denemeleri de keser.
     const hiz = await b.db.query(
@@ -197,7 +197,8 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     const bitti = h.erisim_bitis && String(h.erisim_bitis instanceof Date ? h.erisim_bitis.toISOString().slice(0, 10) : h.erisim_bitis) < bugun;
     if (h.hesap_durumu !== 'Aktif' || bitti) {
       await izYaz(b.db, { aktor: h.kimlik, eylem: 'Giriş Denemesi', sonuc: 'Başarısız', gerekce: `Hesap ${h.hesap_durumu}`, adres: i.ip, iliski: i.id });
-      return y.code(403).send({ hata: h.hesap_durumu === 'Askıda' ? 'Hesabınız askıya alınmıştır; açılması için destek hattına başvurunuz.' : 'Hesabınız kapalıdır; destek hattına başvurunuz.' });
+      const kh = (await (await import('./sirket_bilgisi.js')).kurumsalHatMetni(b.db)); // DSH-1: rutin hesap uyarısında kurumsal numara
+      return y.code(403).send({ hata: h.hesap_durumu === 'Askıda' ? `Hesabınız askıya alınmıştır; açılması için ${kh} arayınız.` : `Hesabınız kapalıdır; ${kh} arayınız.` });
     }
     const belirtec = rastgeleBelirtec();
     await b.db.query(
@@ -237,7 +238,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await b.db.query(`INSERT INTO sms_kodu (oturum_ref, kod_ozeti, son_gecerlilik) VALUES ($1, $2, now() + make_interval(mins => $3))`, [a.o.oturum, ozet(a.o.oturum + kod), KURAL.smsKodGecerlilikDk]);
     const kanal = await (await import('./bildirim.js')).girisKoduGonder(b, a.h.cep_telefonu, a.h.e_posta, `YATONET 360 doğrulama kodunuz: ${kod}. LGM kod sormaz; kodu kimseyle paylaşmayınız.`);
-    if (!kanal) return y.code(503).send({ hata: 'SMS şu anda gönderilemiyor. 7/24 Destek Hattımızı aramanızı rica ederiz.' });
+    if (!kanal) { const sb = await import('./sirket_bilgisi.js'); return y.code(503).send({ hata: `SMS şu anda gönderilemiyor. ${sb.cumleBasi(await sb.kurumsalHatMetni(b.db))} aramanızı rica ederiz.` }); } // DSH-1
     await izYaz(b.db, { aktor: a.h.kimlik, oturum: a.o.oturum, eylem: kanal === 'SMS' ? 'SMS Kodu Gönderildi' : 'Giriş Kodu E-postayla Gönderildi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { gonderildi: true, kanal };
   });

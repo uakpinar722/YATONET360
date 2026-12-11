@@ -15,10 +15,10 @@ const getirici = (yanit: (a: string) => { status: number; govde: string }, kayit
 };
 
 describe('Kurulum rehberi yardım satırı (YG-491)', () => {
-  it('program soruları portal@ ve 7/24 Destek Hattı ile; bilgi yoksa satır çıkmaz', async () => {
-    await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar IN ('destek_hatti', 'portal_eposta')`);
+  it('program soruları portal@ ve kurumsal numarayla (DSH-1); bilgi yoksa satır çıkmaz', async () => {
+    await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar IN ('genel_telefon', 'destek_hatti', 'portal_eposta')`);
     expect((await o.s.inject({ method: 'GET', url: '/api/kurulum-rehberi?dil=tr' })).json().yardim).toBeNull();
-    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 850 000 00 00'), ('portal_eposta', 'portal@ornek.local')`);
+    await o.sup.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ('destek_hatti', '+90 555 111 11 11'), ('genel_telefon', '+90 850 000 00 00'), ('portal_eposta', 'portal@ornek.local')`);
     expect((await o.s.inject({ method: 'GET', url: '/api/kurulum-rehberi?dil=tr' })).json().yardim).toBe('Yardım için: +90 850 000 00 00 / portal@ornek.local.');
     expect((await o.s.inject({ method: 'GET', url: '/api/kurulum-rehberi?dil=en' })).json().yardim).toBe('For help: +90 850 000 00 00 / portal@ornek.local.');
   });

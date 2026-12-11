@@ -61,7 +61,7 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
       await oturumlariSonlandir(c, { kullanici: k }, 'Güvenlik sınırlaması');
       await izYaz(c, { aktor: k, eylem: 'Parola Yenilendi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      const bildirim = 'YATONET 360 parolanız değiştirilmiştir. Bu işlemi siz yapmadıysanız destek hattına başvurunuz.';
+      const bildirim = `YATONET 360 parolanız değiştirilmiştir. Bu işlemi siz yapmadıysanız ${(await (await import('./sirket_bilgisi.js')).kurumsalHatMetni(b.db))} arayınız.`; // DSH-1
       if (h.rows[0].e_posta) await b.eposta.gonder(h.rows[0].e_posta, bildirim); else await b.sms.gonder(h.rows[0].cep_telefonu, bildirim);
       return { tamam: true };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }

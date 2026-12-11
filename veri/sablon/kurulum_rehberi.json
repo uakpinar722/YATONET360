@@ -12,7 +12,7 @@
    "Güncellemeler uygulama içinden kendiliğinden gelir; güncelleme istendiğinde onaylayınız."
   ],
   "web": "Uygulamayı kuramazsanız YATONET 360’ı [web adresi] adresinden telefonunuzun veya bilgisayarınızın tarayıcısıyla kullanabilirsiniz.",
-  "yardim": "Yardım için: [destek telefonu / e-posta].",
+  "yardim": "Yardım için: [kurumsal telefon / e-posta].",
   "guvenlik": "Güvenliğiniz için: Uygulamayı yalnız LİMİT GLOBAL MARINE’ın gönderdiği bağlantıdan kurunuz. LİMİT GLOBAL MARINE kodunuzu veya şifrenizi hiçbir zaman sormaz."
  },
  "en": {
@@ -26,7 +26,7 @@
    "Updates arrive automatically within the app; please confirm when an update is requested."
   ],
   "web": "If you cannot install the app, you can use YATONET 360 in your phone or computer browser at [web address].",
-  "yardim": "For help: [support phone / e-mail].",
+  "yardim": "For help: [corporate phone / e-mail].",
   "guvenlik": "For your security: install the app only from the link sent by LİMİT GLOBAL MARINE. LİMİT GLOBAL MARINE will never ask you for your code or password."
  }
 }
