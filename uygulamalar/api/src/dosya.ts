@@ -83,7 +83,8 @@ export async function statuYaz(c: Db, d: { kimlik: string; statu: string; asama:
   // bayatsa (arada başka işlem değiştirdiyse) geçiş ezilmez, işlem geri alınır (ör. kapanmış dosya gecikmeli kararla yeniden açılmaz).
   const g = (await c.query(`SELECT statu, asama FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [d.kimlik])).rows[0]; // UPDATE ile aynı kilit; dosyaya bağlı kayıt eklemeyi (yabancı anahtar denetimi) engellemez
   if (!g) throw Object.assign(new Error('Dosya bulunamadı.'), { statusCode: 404 });
-  if (g.statu === yeni.statu && (g.asama ?? null) === (yeni.asama ?? null)) return;
+  const degisimIstendi = d.statu !== yeni.statu || (d.asama ?? null) !== (yeni.asama ?? null); // aynı durum bilerek yazılıyorsa (YG-061 ara kayıt) geçmiş kaydı oluşur
+  if (degisimIstendi && g.statu === yeni.statu && (g.asama ?? null) === (yeni.asama ?? null)) return;
   if (g.statu !== d.statu || (g.asama ?? null) !== (d.asama ?? null)) throw Object.assign(new Error('Dosyanın durumu bu arada değişti; sayfayı yenileyip yeniden deneyiniz.'), { statusCode: 409 });
   if (d.statu !== yeni.statu) await gecisZorla(c, { kayitTuru: 'dosya', eski: d.statu, yeni: yeni.statu, aciklama: gerekce });
   await c.query(`UPDATE dosya SET statu = $2, asama = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [d.kimlik, yeni.statu, yeni.asama]);
