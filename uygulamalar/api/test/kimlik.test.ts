@@ -104,6 +104,11 @@ describe('giriş', () => {
     expect(rows[0].t).not.toContain(q.json().gizli);
     expect(coz(rows[0].t, ANAHTAR)).toBe(q.json().gizli);
   });
+  it('DNT-41: kurulum yarıda kaldıysa sonraki girişte karekod yeniden gösterilir', async () => {
+    const c = cerez(await giris(DENETCI)); const q = await ist('GET', '/api/kimlik/kurulum', c); expect(q.statusCode).toBe(200); // anahtar oluştu, ilk kod girilmedi
+    const g2 = await giris(DENETCI); expect(g2.json().kurulumGerekli).toBe(true);
+    expect((await ist('GET', '/api/kimlik/kurulum', cerez(g2))).json().gizli).toBe(q.json().gizli);
+  });
   it('kurulu hesapta kurulum ekranı yeniden açılmaz (YG-1156)', async () => {
     await tamGiris(CEO);
     const g = await giris(CEO);

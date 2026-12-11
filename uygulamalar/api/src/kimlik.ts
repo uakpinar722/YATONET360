@@ -208,7 +208,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     return {
       asama: 'kod',
       yontem: h.dogrulama_yontemi === UYGULAMA ? 'uygulama' : 'sms',
-      kurulumGerekli: h.dogrulama_yontemi === UYGULAMA && !h.totp_gizli_sifreli,
+      kurulumGerekli: h.dogrulama_yontemi === UYGULAMA && (!h.totp_gizli_sifreli || Number(h.totp_son_adim) === 0), // DNT-41: ilk kod girilmeden kurulum tamamlanmış sayılmaz; karekod yeniden gösterilir
       smsAcik: smsAcikMi(h),
     };
   });
