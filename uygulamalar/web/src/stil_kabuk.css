@@ -373,3 +373,11 @@ details[open] > summary + * { margin-top: 10px; }
 /* CEO 11.12.2026: tüm kutuların (boş durum, kur, duyuru, uyarılı kart, tablo; kaç satırlı olursa olsun) sol kenarı bronz. Yalnız acil kart kırmızı kalır (YG-1567). */
 .ozet:not(.acil-kart), .ozet.bos, .tablo { border-left: 4px solid var(--brz); }
 .ozet.bos { border-left-style: solid; }
+/* CEO 11.12.2026: tarih şeridi (lacivert, kalın tarih) ve ikaz şeridi (kehribar zemin, koyu kızıl yazı, uyarı simgesi). */
+.pe-simge { flex: none; align-self: center; }
+.ps-etiketli.pe-tarih { background: #EEF2F8; border-left-color: var(--lac); }
+.ps-etiketli.pe-tarih .pe-et, .ps-etiketli.pe-tarih .pe-simge { color: var(--lac); }
+.ps-etiketli.pe-tarih .pe-deger { font-weight: 800; color: var(--lac); font-variant-numeric: tabular-nums; font-size: 14.5px; }
+.ps-etiketli.pe-ikaz { background: #FDF1DC; border-left-color: #C9861A; }
+.ps-etiketli.pe-ikaz .pe-et, .ps-etiketli.pe-ikaz .pe-simge { color: #9A4A00; }
+.ps-etiketli.pe-ikaz .pe-deger { font-weight: 700; color: #7A2E0E; }
