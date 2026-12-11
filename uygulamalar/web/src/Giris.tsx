@@ -1,5 +1,6 @@
 import { DestekHattiDugmesi } from './DestekHatti';
 import { KurulumRehberi } from './KurulumRehberi';
+import { KimlikAlani } from './KimlikAlani';
 import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { istek, type GirisYaniti } from './api';
 import { YatSahibiKayit } from './Portal';
@@ -105,7 +106,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
         {adim === 'giris' && (
           <form onSubmit={gonder}>
             <label htmlFor="k">{t.kim}</label>
-            <input id="k" autoComplete="username" placeholder="ornek@firma.com / 05xx xxx xx xx" value={kimlik} onChange={(e) => setKimlik(e.target.value)} />
+            <KimlikAlani id="k" dil={dil} deger={kimlik} degisti={setKimlik} />
             <label htmlFor="p">{t.par}</label>
             <input id="p" type="password" autoComplete="current-password" placeholder="••••••••••••" value={parola} onChange={(e) => setParola(e.target.value)} />
             {hata && <div className="hata" role="alert">{hata}</div>}
@@ -146,7 +147,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
             <h2>{t.unut}</h2>
             <div className="not">{t.unutN}</div>
             <label htmlFor="ku">{t.kim}</label>
-            <input id="ku" autoComplete="username" value={kimlik} onChange={(e) => setKimlik(e.target.value)} />
+            <KimlikAlani id="ku" dil={dil} deger={kimlik} degisti={setKimlik} />
             {hata && <div className="hata" role="alert">{hata}</div>}
             {not && <div className="basari">{not}</div>}
             <button className="btn" disabled={mesgul}>{t.unutD}</button>

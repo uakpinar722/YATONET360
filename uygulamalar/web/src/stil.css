@@ -106,3 +106,19 @@ tr:last-child td { border-bottom: 0; }
 .rehber-guvenlik p { font-weight: 600; color: var(--lac); font-size: 14.5px; }
 .rehber-son { display: flex; justify-content: center; padding: 14px 18px 16px; }
 .rehber-son .btn2.kucuk { margin-top: 0; min-width: 120px; }
+/* CEO 11.12.2026: kimlik alanı; önce E-posta / Cep Telefonu seçilir, telefon ülke koduyla ve kutularla (5xx xxx xx xx) girilir. */
+.kimlik-alani { display: grid; gap: 8px; }
+.kimlik-tur { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ciz); border-radius: 8px; overflow: hidden; background: #fff; }
+.kimlik-tur button { background: none; border: 0; padding: 9px 10px; color: var(--gri); font-weight: 600; font-size: 14.5px; }
+.kimlik-tur button + button { border-left: 1px solid var(--ciz); }
+.kimlik-tur .secili { background: var(--lac); color: #fff; }
+.tel-satir { display: flex; gap: 8px; align-items: stretch; }
+.tel-kod { flex: none; max-width: 42%; padding: 0 8px; border: 1px solid var(--ciz); border-radius: 8px; background: #fff; font: inherit; color: var(--lac); font-weight: 600; }
+.tel-kutular { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.tel-kutu { min-width: 0; padding: 12px 4px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .12em; font-weight: 600; color: var(--lac); }
+.tel-kutu.h3 { flex: 3; } .tel-kutu.h2 { flex: 2; }
+.tel-kutu::placeholder { color: #B9B4AA; letter-spacing: .12em; font-weight: 400; }
+.tel-yabanci { flex: 1; min-width: 0; letter-spacing: .06em; }
+.kimlik-ipucu { font-size: 13px; color: var(--gri); line-height: 1.4; }
+.kimlik-ipucu.uyar { color: var(--hata); font-weight: 600; }
+.tel-kalip { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--lac); }
