@@ -1,4 +1,6 @@
 import { AD } from './AlanDeger';
+import { ParcaliSatir } from './ParcaliSatir';
+import { SonTarih } from './SonTarih';
 import { useSayfa } from './Sayfalama';
 import { Bos } from './Bos';
 import { BilgiSinifiPolitikasi } from './Nitelik';
@@ -64,7 +66,11 @@ function UyumGorevleri() {
   const yk = () => istek<typeof l>('/uyum-gorevleri').then(setL);
   useEffect(() => { void yk().catch(() => {}); }, []);
   if (!l.length) return null;
-  return <><div className="bolum">Uyum Görevleri</div><Mesaj />{l.map((x) => <div className="soru" key={x.kimlik}><span><em className={`rozet ${x.renk ?? 'gri'}`}>{x.renk === 'kirmizi' ? 'Gecikti' : x.renk === 'sari' ? 'Süresi Yaklaşıyor' : 'Süresi Var'}</em> {x.ad} · Son: {x.son_tarih} · {x.durum}<br />Kanıt: {x.gerekli_kanit}</span><div className="tam">{x.durum === 'Açık' && <><BelgeSec ad="Uyum Kanıtı" bagTuru="Uyum Görevi" bagKimligi={x.kimlik} deger={b[x.kimlik] ?? ''} sec={(z: string) => setB({ ...b, [x.kimlik]: z })} /><button className="btn2 kucuk" disabled={!b[x.kimlik]} onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/kanit`, { belge: b[x.kimlik] }).then(yk), 'Kanıt yüklendi.')}>Kanıtı Kaydet</button></>}{x.durum === 'Kanıt Yüklendi' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/dogrula`, {}).then(yk), 'Görev kapatıldı.')}>Doğrula ve Kapat</button>}</div></div>)}</>;
+  return <><div className="bolum">Uyum Görevleri</div><Mesaj />{l.map((x) => <div className="ozet kart-sol uyum-kart" key={x.kimlik}>{/* CEO 11.12.2026 */}
+    <div className="ust2"><b>{x.ad}</b><em className={`rozet ${x.renk ?? 'gri'}`}>{x.renk === 'kirmizi' ? 'Gecikti' : x.renk === 'sari' ? 'Süresi Yaklaşıyor' : 'Süresi Var'}</em></div>
+    <div className="uk-bilgi"><SonTarih zaman={x.son_tarih} gecikmis={x.renk === 'kirmizi'} /><span className={`rozet ${x.durum === 'Açık' ? 'lac' : 'yesil'}`}>{x.durum}</span></div>
+    <ParcaliSatir parcalar={[`Gerekli Kanıt: ${x.gerekli_kanit}`]} />
+    <div className="uk-kanit">{x.durum === 'Açık' && <><BelgeSec ad="Uyum Kanıtı" bagTuru="Uyum Görevi" bagKimligi={x.kimlik} deger={b[x.kimlik] ?? ''} sec={(z: string) => setB({ ...b, [x.kimlik]: z })} /><button className="btn2 kucuk" disabled={!b[x.kimlik]} onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/kanit`, { belge: b[x.kimlik] }).then(yk), 'Kanıt yüklendi.')}>Kanıtı Kaydet</button></>}{x.durum === 'Kanıt Yüklendi' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/dogrula`, {}).then(yk), 'Görev kapatıldı.')}>Doğrula ve Kapat</button>}</div></div>)}</>;
 }
 
 /** YG-1544: VERBİS eşik kontrolü; önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle; bilanço Muhasebe ve Finans Müdürünce girilir. */
