@@ -145,7 +145,8 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE eksper_inceleme_randevusu SET durum = 'Planlandı', planlanan_zaman = $2, planlayan_ref = $3 WHERE kimlik = $1`, [id, zaman, o.kullanici]);
+      // DNT-71: yalnız talep durumundaki randevu planlanır; eşzamanlı ikinci planlama saati değiştirip eksperi yanlış saatle bırakmaz.
+      if (!(await c.query(`UPDATE eksper_inceleme_randevusu SET durum = 'Planlandı', planlanan_zaman = $2, planlayan_ref = $3 WHERE kimlik = $1 AND durum = 'Talep Edildi'`, [id, zaman, o.kullanici])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Randevu planlanmıştır.' }); }
       if (!(await c.query(`SELECT 1 FROM eksper_inceleme_randevusu WHERE dosya_ref = $1 AND durum = 'Talep Edildi'`, [r.dosya_ref])).rowCount)
         await kartKapat(c, RANDEVU_KARTI, r.dosya_ref);
       await bildir(c, { olay: `eksper-randevu:${id}`, kullanicilar: [r.kullanici_ref], baslik: `${r.dosya_no} · Parça İncelemesi Randevunuz`, ozet: tarihSaat(zaman), eposta: true });

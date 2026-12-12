@@ -60,7 +60,9 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     expect((await o.ist('POST', ru, e, { zaman: ileri(6) })).statusCode).toBe(409);
     expect((await o.kart('Eksper İnceleme Randevusu', d.kimlik)).sahip_kullanici_ref).toBe(o.K.ds);
     const dv = (await o.ist('GET', u, ds)).json(); expect(dv.eksperler[0]).toMatchObject({ ad: 'Deneme Eksper', unvan: 'Deneme Ekspertiz' }); expect(dv.yanitlar[0].yanit).toBe('Katılmayacağım');
-    expect((await o.ist('POST', `/api/eksper-randevu/${rv.json().kimlik}/planla`, ds, { zaman: ileri(5) })).statusCode).toBe(200);
+    { // DNT-71: eşzamanlı iki planlamadan yalnız biri yazılır.
+      const r2 = await Promise.all([5, 6].map((g) => o.ist('POST', `/api/eksper-randevu/${rv.json().kimlik}/planla`, ds, { zaman: ileri(g) })));
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); }
     expect((await o.kart('Eksper İnceleme Randevusu', d.kimlik)).durum).toBe('Tamamlandı');
     expect((await o.ist('GET', '/api/eksper/ana', e)).json().parcalar[0].randevu.durum).toBe('Planlandı');
 
