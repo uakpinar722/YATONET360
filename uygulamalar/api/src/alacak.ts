@@ -120,6 +120,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await rolVar(o.kullanici, [HUD, TID, MFM]))) return y.code(403).send({ hata: 'Hukuk kararı önerisini Hukuk ve Uyum Direktörü, Ticari İşler Direktörü veya Muhasebe ve Finans Müdürü hazırlar.' });
     if (!KARAR_TURLERI.includes(g.tur ?? '') || !g.oneri?.trim()) return y.code(400).send({ hata: 'Karar türü ve öneriyi girmenizi rica ederiz.' });
+    if (g.fatura && (!UUID.test(g.fatura) || !(await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE kimlik = $1 AND dosya_ref = $2`, [g.fatura, id])).rowCount)) return y.code(400).send({ hata: 'Fatura bu dosyaya ait değildir.' }); // DNT-68
     const no = await dosyaNo(id);
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO hukuk_karari (tur, dosya_ref, fatura_ref, tutar_eur, oneri, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [g.tur, id, g.fatura && UUID.test(g.fatura) ? g.fatura : null, Number(g.tutar) > 0 ? g.tutar : null, g.oneri!.trim(), o.kullanici])).rows[0];
@@ -168,6 +169,8 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     const once = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fatura_itirazi WHERE fatura_ref = $1 AND durum <> 'Ret'`, [id])).rows[0].t);
     if (R2(once + Number(g.tutar)) > R2(Number(f.toplam_eur) - Number(f.tahsil_edilen_eur))) return y.code(409).send({ hata: 'İtiraz tutarını faturanın açık tutarını aşmayacak biçimde girmenizi rica ederiz.' });
     if (f.muhatap === 'Sigorta Şirketi' && (Date.now() - new Date(f.fatura_tarihi).getTime()) / 86_400_000 > 9) return y.code(409).send({ hata: 'Sekiz günlük itiraz süresi dolmuştur.' });
+    // DNT-68: itiraz belgesi bu dosyaya veya bu faturaya yüklenmiş, imha edilmemiş belge olmalıdır.
+    if (g.belge && (!UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND imha_zamani IS NULL AND ((bag_turu = 'Dosya' AND bag_kimligi = $2::text) OR (bag_turu = 'Müşteri Faturası' AND bag_kimligi = $3::text))`, [g.belge, f.dosya_ref, id])).rowCount)) return y.code(400).send({ hata: 'İtiraz belgesini yükleyip seçiniz.' });
     const son = new Date(Date.now() + 48 * 3_600_000);
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO fatura_itirazi (fatura_ref, kalem, tutar_eur, gerekce, belge_ref, yanit_son, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [id, g.kalem!.trim(), g.tutar, g.gerekce!.trim(), g.belge && UUID.test(g.belge) ? g.belge : null, son, o.kullanici])).rows[0];

@@ -33,6 +33,8 @@ describe('hukuk kararı (YG-820, YG-912, YG-914)', () => {
     const { d } = await kurumsal(); const u = `/api/dosya/${d.kimlik}/hukuk-karari`;
     expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Dava', oneri: 'Ö' })).statusCode).toBe(403);
     expect((await o.ist('POST', u, await o.gir('mfm'), { tur: 'Nafaka', oneri: 'Ö' })).statusCode).toBe(400);
+    { const b2 = await kurumsal(); const yf = await fatura(b2.d, { toplam: 100, vade: '2026-01-01' }); // DNT-68: başka dosyanın faturası bağlanamaz
+      expect((await o.ist('POST', u, await o.gir('mfm'), { tur: 'Alacak Silme', oneri: 'Ö', tutar: 50, fatura: yf })).statusCode).toBe(400); }
     const r = await o.ist('POST', u, await o.gir('mfm'), { tur: 'Alacak Silme', oneri: 'Tahsil imkânı yok', tutar: 500 }); expect(r.statusCode, r.body).toBe(200);
     const k = await o.kart('Hukuk Kararı', r.json().kimlik); expect(k.zincir).toHaveLength(3);
     expect((await o.karar(k.kimlik, 'gmy', 'Onayla')).statusCode).toBe(403);
@@ -173,6 +175,8 @@ describe('fatura itirazı (YG-887)', () => {
     const { d } = await kurumsal(); const f = await fatura(d, { toplam: 1000, vade: '2026-01-01' }); const ds = await o.gir('ds'); const u = `/api/fatura/${f}/itiraz`;
     expect((await o.ist('POST', u, ds, { kalem: 'K', gerekce: 'G' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, ds, { kalem: 'K', gerekce: 'G', tutar: 1000.01 })).statusCode).toBe(409);
+    { const yabanci = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Yabancı','Fatura','Gizli','Dosya',gen_random_uuid()::text,'Sistem',current_date,$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+      expect((await o.ist('POST', u, ds, { kalem: 'K', gerekce: 'G', tutar: 10, belge: yabanci })).statusCode).toBe(400); } // DNT-68
     expect(await teslimEngeli(o.db, d.kimlik)).toContain('1.000,00');
     const r = await o.ist('POST', u, ds, { kalem: 'İşçilik', gerekce: 'Fazla', tutar: 400 }); expect(r.statusCode, r.body).toBe(200);
     expect(await teslimEngeli(o.db, d.kimlik)).toContain('600,00');
