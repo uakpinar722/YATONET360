@@ -652,7 +652,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     }
     return islem(async (c) => {
       const statu = g.yanit === 'Kabul' ? 'Başlangıç Kontrolünde' : g.yanit === 'Ret' ? 'İptal' : 'Çekinceli';
-      await c.query(`UPDATE is_emri SET statu = $2, firma_yaniti = $3, firma_kabul_eden_ref = $4, firma_kabul_zamani = now(), cekince_aciklamasi = $5, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, statu, g.yanit, o.kullanici, g.aciklama?.trim() || null]);
+      if (!(await c.query(`UPDATE is_emri SET statu = $2, firma_yaniti = $3, firma_kabul_eden_ref = $4, firma_kabul_zamani = now(), cekince_aciklamasi = $5, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Kabul Bekliyor'`, [e.kimlik, statu, g.yanit, o.kullanici, g.aciklama?.trim() || null])).rowCount) throw Object.assign(new Error('Bu iş emri yanıt beklemiyor.'), { statusCode: 409 }); // DNT-75
       const ds = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].dosya_sorumlusu_ref;
       if (g.yanit === 'Kabul') await belgeUret(c, { tur: 'İş Emri', nesne: e.kimlik, dosya: e.dosya_ref }); // YG-224: kabul kaydı PDF'e basılır
       if (g.yanit === 'Kabul') await bld01Gonder(c, e.kimlik, b.webAdresi); // YG-1446
@@ -735,7 +735,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!neden?.trim()) return y.code(400).send({ hata: 'Neden zorunludur.' });
     if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'İş emri aktif değildir.' });
     return islem(async (c) => {
-      await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, neden!.trim()]);
+      if (!(await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Aktif'`, [e.kimlik, neden!.trim()])).rowCount) throw Object.assign(new Error('İş emri aktif değildir.'), { statusCode: 409 }); // DNT-75
       const ds = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].dosya_sorumlusu_ref;
       await isDurduBildir(c, e, neden!.trim(), false, false, false); // YG-1437; firma kendisi durdurdu, BLD-79 gitmez
       if (ds) await kartAc(c, { tur: 'İş Durduruldu', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma İşi Durdurdu`, ozet: neden!.trim().slice(0, 200), oncelik: 'Yüksek', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
@@ -813,7 +813,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (sonuc !== 'Bekletilir' && altYuklenici?.trim()) { const { altYukleniciEngeli } = await import('./kalan.js'); const ae = await altYukleniciEngeli(b.db, e.kimlik, altYuklenici.split(',')); if (ae) return y.code(409).send({ hata: ae }); } // YG-411
     if (sonuc !== 'Bekletilir') { const pe = await planEngeli(b.db, e.dosya_ref, e.is_emri_turu) ?? await baslangicToplantiEngeli(b.db, e.kimlik, e.is_emri_turu) ?? (e.is_emri_turu === 'ON' ? await isBasiAvansEngeli(b.db, e.dosya_ref) : null); if (pe) return y.code(409).send({ hata: pe }); }
     return islem(async (c) => {
-      await c.query(`UPDATE is_emri SET baslangic_sonucu = $2, statu = CASE WHEN $2 = 'Bekletilir' THEN statu ELSE 'Aktif' END, eksik_on_kosullar = $3, on_kosul_gerekcesi = $4, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sonuc, eksikOn, gerekce?.trim() || null]);
+      if (!(await c.query(`UPDATE is_emri SET baslangic_sonucu = $2, statu = CASE WHEN $2 = 'Bekletilir' THEN statu ELSE 'Aktif' END, eksik_on_kosullar = $3, on_kosul_gerekcesi = $4, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Başlangıç Kontrolünde'`, [e.kimlik, sonuc, eksikOn, gerekce?.trim() || null])).rowCount) throw Object.assign(new Error('İş emri başlangıç kontrolünde değildir.'), { statusCode: 409 }); // DNT-75
       if (sonuc !== 'Bekletilir' && e.is_emri_turu !== 'KN') {
         const teslimT = await (await import('./teslim_sure.js')).teslimTarihiKur(c, e); // SRE-1
         const t = (await c.query(`SELECT t.telefon, t.eposta, y.yat_adi FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif AND NOT d.vefat_isareti LIMIT 1`, [e.dosya_ref])).rows[0];

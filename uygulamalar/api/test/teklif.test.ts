@@ -711,7 +711,9 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     const { e } = await onarim();
     const ikinci = await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = 'yatsahibi@deneme.yatonet.local'`); void ikinci;
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/yanit`, firmaC, { yanit: 'Ret' })).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/yanit`, firmaC, { yanit: 'Ret', aciklama: 'Kapasite yok' })).json().statu).toBe('İptal');
+    { // DNT-75: eşzamanlı iki yanıttan yalnız biri işler.
+      const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/yanit`, firmaC, { yanit: 'Ret', aciklama: 'Kapasite yok' })));
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); expect(r2.find((x) => x.statusCode === 200)!.json().statu).toBe('İptal'); }
     expect((await o.kart('Firma Değiştir', e.kimlik)).sahip_kullanici_ref).toBe(o.K.ds);
     expect((await o.ist('GET', `/api/firma-portal/is-emri/00000000-0000-0000-0000-000000000000`, firmaC)).statusCode).toBe(404);
     expect((await o.ist('GET', `/api/firma-portal/ana`, await o.gir('ds'))).statusCode).toBe(403);
