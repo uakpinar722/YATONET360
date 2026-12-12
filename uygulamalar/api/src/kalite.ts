@@ -205,7 +205,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const r = (await b.db.query(`SELECT p.dosya_ref FROM gereklilik_satiri x JOIN kalite_plani p ON p.kimlik = x.plan_ref WHERE x.kimlik = $1`, [id])).rows[0];
     if (!r || !(await erisim(r.dosya_ref, o.kullanici))) return yok(y);
-    if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Kanıt belgesi zorunludur.' });
+    { const pd = (await b.db.query(`SELECT p.dosya_ref FROM gereklilik_satiri s JOIN kalite_plani p ON p.kimlik = s.plan_ref WHERE s.kimlik = $1`, [id])).rows[0]?.dosya_ref as string | undefined;
+      if (!pd || !(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, pd))) return y.code(400).send({ hata: 'Dosyaya yüklenmiş kanıt belgesi zorunludur.' }); } // DNT-69
     if (!['Koşullu', 'Karşılandı'].includes(g.durum ?? '')) return y.code(400).send({ hata: 'Durumu seçiniz.' });
     await b.db.query(`UPDATE gereklilik_satiri SET kanit_belge_ref = $2, durum = $3 WHERE kimlik = $1`, [id, g.belge, g.durum]);
     return { durum: g.durum };
@@ -220,7 +221,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const gk = g.giris && UUID.test(g.giris) ? (await b.db.query(`SELECT m.kimlik, s.kurulus_ref FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE m.kimlik = $1 AND s.dosya_ref = $2`, [g.giris, id])).rows[0] : undefined;
     if (g.giris && !gk) return y.code(400).send({ hata: 'Malzeme giriş kaydı bu dosyada bulunamadı.' });
     const tedarikci = gk?.kurulus_ref as string | undefined;
-    if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Kanıt zorunludur.' });
+    if (!(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, id))) return y.code(400).send({ hata: 'Dosyaya yüklenmiş kanıt zorunludur.' }); // DNT-69
     if (!['Kritik', 'Majör', 'Minör', 'Gözlem'].includes(g.sinif ?? '')) return y.code(400).send({ hata: 'Sınıfı seçiniz.' });
     const e = g.isEmri && UUID.test(g.isEmri) ? (await b.db.query(`SELECT kimlik, kurulus_ref, statu FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [g.isEmri, id])).rows[0] : undefined;
     if (g.isEmri && !e) return y.code(400).send({ hata: 'İş emri bu dosyada değildir.' });

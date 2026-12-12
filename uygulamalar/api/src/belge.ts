@@ -68,6 +68,14 @@ export async function belgeErisimi(db: Db, kullanici: string, grup: string, id: 
 }
 
 /** DNT-11: dış kullanıcının kanıt olarak gösterdiği belge aynı iş emrine veya o iş emrinin dosyasına bağlı olmalıdır; başka işin belgesi kanıt sayılmaz. */
+/** DNT-69: belge bu dosyaya, dosyanın bir iş emrine veya dosyanın müşteri faturasına yüklenmiş ve imha edilmemiş olmalıdır. */
+export async function dosyaBelgesiMi(db: Db, belge: unknown, dosya: string): Promise<boolean> {
+  return typeof belge === 'string' && UUID.test(belge) && UUID.test(dosya) && Boolean((await db.query(`SELECT 1 FROM belge x WHERE x.kimlik = $1 AND x.imha_zamani IS NULL AND (
+    (x.bag_turu = 'Dosya' AND x.bag_kimligi = $2::text)
+    OR (x.bag_turu = 'İş Emri' AND EXISTS (SELECT 1 FROM is_emri e WHERE e.kimlik::text = x.bag_kimligi AND e.dosya_ref = $2::uuid))
+    OR (x.bag_turu = 'Müşteri Faturası' AND EXISTS (SELECT 1 FROM musteri_faturasi f WHERE f.kimlik::text = x.bag_kimligi AND f.dosya_ref = $2::uuid)))`, [belge, dosya])).rowCount);
+}
+
 export async function isEmriBelgesiMi(db: Db, belge: unknown, isEmri: string): Promise<boolean> {
   return typeof belge === 'string' && UUID.test(belge) && UUID.test(isEmri) && Boolean((await db.query(`SELECT 1 FROM belge x JOIN is_emri e ON e.kimlik = $2 WHERE x.kimlik = $1 AND x.imha_zamani IS NULL AND ((x.bag_turu = 'İş Emri' AND x.bag_kimligi::text = e.kimlik::text) OR (x.bag_turu = 'Dosya' AND x.bag_kimligi::text = e.dosya_ref::text))`, [belge, isEmri])).rowCount);
 }

@@ -71,6 +71,8 @@ describe('acil istisna (YG-833)', () => {
 describe('mahsup, açık iş, avans, oran, kur', () => {
   it('YG-840, YG-353: belgesiz mahsup yok; onaylı mahsup ödemeden düşer; kalanı sonraki ödemeye geçer; ret iade eder', async () => {
     const { d, h } = await kur({ net: 300 }); const u = `/api/dosya/${d.kimlik}/mahsup`; const P = { kurulus: firma, tur: 'Başka Firmaya Verilen Zarar', tutar: 500, aciklama: 'Boya zararı' };
+    { const yb = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Yabancı','Fotoğraf','Gizli','Dosya',gen_random_uuid()::text,'Sistem',current_date,$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+      expect((await o.ist('POST', u, await o.gir('ts'), { ...P, belge: yb })).statusCode).toBe(400); } // DNT-69: başka dosyanın belgesi dayanak olamaz
     const ts = await o.gir('ts');
     expect((await o.ist('POST', u, ts, P)).json().hata).toContain('Devir fotoğrafı');
     expect((await o.ist('POST', u, await o.gir('ds'), { ...P, belge: await belge(d.kimlik) })).statusCode).toBe(403);

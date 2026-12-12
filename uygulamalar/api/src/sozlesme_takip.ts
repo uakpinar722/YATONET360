@@ -135,11 +135,12 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const s = (await b.db.query(`SELECT sozlesme_sahibi_rolu, durum, ozel_hukum FROM sozlesme_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!s || !(await gorur(o.kullanici, s.sozlesme_sahibi_rolu))) return yok(y);
-    if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'İmzalı nüshayı yükleyiniz.' });
+    // DNT-69: imzalı nüsha bu sözleşmeye, sözleşmenin kuruluşuna veya bağlı teklifin dosyasına yüklenmiş, imha edilmemiş belge olmalıdır.
+    if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM sozlesme_kaydi s JOIN belge e ON e.kimlik = $2 AND e.imha_zamani IS NULL AND ((e.bag_turu = 'Sözleşme' AND e.bag_kimligi = s.kimlik::text) OR (e.bag_turu = 'Kuruluş' AND e.bag_kimligi = s.kurulus_ref::text) OR (e.bag_turu = 'Dosya' AND e.bag_kimligi = (SELECT t.dosya_ref::text FROM fiyat_teklifi t WHERE t.kimlik = s.teklif_ref))) WHERE s.kimlik = $1`, [id, g.belge])).rowCount) return y.code(400).send({ hata: 'İmzalı nüshayı yükleyiniz.' });
     if (!IMZA.includes(g.imzaTuru ?? '')) return y.code(400).send({ hata: 'İmza türünü seçiniz: güvenli elektronik imza veya ıslak imza.' });
     if (s.ozel_hukum === E_IMZA_HUKMU && g.imzaTuru !== 'Güvenli Elektronik İmza') return y.code(400).send({ hata: 'Kurumun Ek-2 özel hükmü gereği güvenli elektronik imzalı nüsha gerekir.' }); // YG-208
     if (s.durum !== 'Taslak') return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
-    await b.db.query(`UPDATE sozlesme_kaydi SET imzali_nusha_ref = $2, imza_turu = $3, birlikte_imza = true, durum = 'Yürürlükte' WHERE kimlik = $1`, [id, g.belge, g.imzaTuru]);
+    if (!(await b.db.query(`UPDATE sozlesme_kaydi SET imzali_nusha_ref = $2, imza_turu = $3, birlikte_imza = true, durum = 'Yürürlükte' WHERE kimlik = $1 AND durum = 'Taslak'`, [id, g.belge, g.imzaTuru])).rowCount) return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
     await kartTamamla(b.db, 'Sözleşme E-İmzası', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { imza: g.imzaTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     await sozlesmeKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı');

@@ -212,7 +212,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await rolVar(o.kullanici, MAHSUP_HAZIRLAYAN))) return y.code(403).send({ hata: 'Mahsup önerisini muhasebe kadrosu, Firma Yönetimi Müdürü veya Teknik Uzman hazırlar.' });
     if (!MAHSUP_TURLERI.includes(g.tur ?? '') || !(Number(g.tutar) > 0) || !g.aciklama?.trim()) return y.code(400).send({ hata: 'Tür, tutar ve açıklamayı girmenizi rica ederiz.' });
-    if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: g.tur === 'Başka Firmaya Verilen Zarar' ? 'Devir fotoğrafını eklemenizi rica ederiz.' : 'Dayanak belgeyi eklemenizi rica ederiz.' });
+    if (!(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, id))) return y.code(400).send({ hata: g.tur === 'Başka Firmaya Verilen Zarar' ? 'Devir fotoğrafını eklemenizi rica ederiz.' : 'Dayanak belgeyi eklemenizi rica ederiz.' } /* DNT-69 */);
     if (!g.kurulus || !UUID.test(g.kurulus) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, g.kurulus])).rowCount) return y.code(400).send({ hata: 'Bu dosyada iş emri olan firmayı seçmenizi rica ederiz.' });
     return islem(async (c) => {
       const m = (await c.query(`INSERT INTO hakedis_mahsubu (kurulus_ref, dosya_ref, tur, tutar_eur, belge_ref, aciklama, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.kurulus, id, g.tur, g.tutar, g.belge, g.aciklama!.trim(), o.kullanici])).rows[0];

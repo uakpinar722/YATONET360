@@ -558,7 +558,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/vefat-temsilci', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { temsilci?: string; belge?: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Temsilciyi Hukuk ve Uyum Direktörü kaydeder.' });
-    if (!g.temsilci?.trim() || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Temsilci ve mirasçılık belgesi zorunludur.' });
+    if (!g.temsilci?.trim() || !(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, id))) return y.code(400).send({ hata: 'Temsilci ve dosyaya yüklenmiş mirasçılık belgesi zorunludur.' }); // DNT-69
     const r = await dosyaAlanYaz(b.db, id, { vefat_isareti: false, vefat_temsilci: g.temsilci.trim(), vefat_temsilci_belge: g.belge, guncelleme_zamani: SIMDI }, { kosul: { vefat_isareti: true } });
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada vefat askısı bulunmamaktadır.' });
     await kartlariKapat(b.db, { tur: 'Vefat Alacak Askısı', durum: ['Bekliyor'], nesne: (await b.db.query(`SELECT kimlik::text FROM musteri_faturasi WHERE dosya_ref = $1`, [id])).rows.map((r) => r.kimlik as string) });
