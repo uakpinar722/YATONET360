@@ -121,7 +121,8 @@ describe('mahsup, açık iş, avans, oran, kur', () => {
     await o.sup.query(`INSERT INTO tahsilat (fatura_ref, dosya_ref, tutar_eur, tarih, kanal, giren_ref) SELECT kimlik, $1, 150, current_date, 'Havale', $2 FROM musteri_faturasi WHERE dosya_ref = $1`, [d.kimlik, o.K.ts]);
     expect((await o.ist('POST', u, await o.gir('ds'), { tutar: 100, gerekce: 'G' })).statusCode).toBe(403);
     expect((await o.ist('POST', u, ts, { tutar: 150.01, gerekce: 'G' })).statusCode).toBe(409);
-    const a = await o.ist('POST', u, ts, { tutar: 100, gerekce: 'Pompa' }); expect(a.statusCode, a.body).toBe(200);
+    const ikili = await Promise.all([1, 2].map(() => o.ist('POST', u, ts, { tutar: 100, gerekce: 'Pompa' }))); // DNT-63: birlikte tahsilatı aşan iki avanstan yalnız biri açılır
+    expect(ikili.map((x) => x.statusCode).sort()).toEqual([200, 409]); const a = ikili.find((x) => x.statusCode === 200)!;
     const k = await o.kart('Malzeme Avansı', a.json().kimlik); await o.karar(k.kimlik, 'tid', 'Onayla');
     const t = (await o.sup.query(`SELECT kimlik FROM odeme_talimati WHERE avans_ref = $1`, [a.json().kimlik])).rows[0].kimlik; await listele(t);
     { // DNT-62: eşzamanlı iki ödeme kaydından yalnız biri işler; avans mahsubu bir kez yazılır.

@@ -234,6 +234,10 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     const ver = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM firma_malzeme_avansi WHERE dosya_ref = $1 AND durum <> 'Reddedildi'`, [e.dosya_ref])).rows[0].t);
     if (R2(ver + Number(g.tutar)) > th) return y.code(409).send({ hata: `Malzeme avansı müşteriden tahsil edilen tutarı aşamaz; kullanılabilir tutar ${tutar(R2(Math.max(0, th - ver)))} EUR.` });
     return islem(async (c) => {
+      // DNT-63: aynı dosyanın avans talepleri sıraya girer; tahsilat sınırı kilit altında yeniden denetlenir.
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('malzeme-avansi:' || $1))`, [e.dosya_ref]);
+      const ver2 = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM firma_malzeme_avansi WHERE dosya_ref = $1 AND durum <> 'Reddedildi'`, [e.dosya_ref])).rows[0].t);
+      if (R2(ver2 + Number(g.tutar)) > th) throw Object.assign(new Error(`Malzeme avansı müşteriden tahsil edilen tutarı aşamaz; kullanılabilir tutar ${tutar(R2(Math.max(0, th - ver2)))} EUR.`), { statusCode: 409 });
       const a = (await c.query(`INSERT INTO firma_malzeme_avansi (is_emri_ref, dosya_ref, kurulus_ref, tutar_eur, gerekce, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [id, e.dosya_ref, e.kurulus_ref, g.tutar, g.gerekce!.trim(), o.kullanici])).rows[0];
       await kartAc(c, { tur: 'Malzeme Avansı', baslik: `${e.is_emri_no} · Malzeme Avansı`, ozet: `${tutar(Number(g.tutar))} EUR`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [], TID), nesneTuru: 'Malzeme Avansı', nesneKimligi: a.kimlik });
       return { kimlik: a.kimlik };
