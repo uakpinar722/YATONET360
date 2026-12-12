@@ -183,7 +183,8 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     if (Date.now() - new Date(g.yanit_zamani).getTime() > 15 * 86_400_000) return y.code(409).send({ hata: 'İtiraz süresi (yanıttan sonra 15 gün) geçmiştir.' });
     const makam = await ustKademe(g); const son = new Date(Date.now() + 120 * 3_600_000);
     const itirazNo = `${g.kayit_no}-IT`; // YG-1423: itiraz ayrı kayıt numarasıyla
-    await garantiSikayetKayitGuncelle(b.db, { kimlik: esit(g.kimlik) }, { itiraz_zamani: SIMDI, itiraz_son: son, itiraz_aciklamasi: aciklama.trim(), itiraz_makami: makam, itiraz_no: itirazNo });
+    // DNT-70: itiraz yalnız itirazı olmayan kayda yazılır; eşzamanlı ikinci itiraz ikinci kart ve bildirim açmaz.
+    if (!(await garantiSikayetKayitGuncelle(b.db, { kimlik: esit(g.kimlik), itiraz_zamani: null }, { itiraz_zamani: SIMDI, itiraz_son: son, itiraz_aciklamasi: aciklama.trim(), itiraz_makami: makam, itiraz_no: itirazNo })).rowCount) return y.code(409).send({ hata: 'Bu kayıtta itiraz zaten kaydedilmiştir.' });
     // YG-1423: alındı bildirimi onaylı BLD-63-IT metniyle; metin yürürlükte değilse gönderilmez, Dosya Sorumlusuna iletme görevi açılır.
     { const d = (await b.db.query(`SELECT d.yazisma_dili, d.vefat_isareti, t.telefon, t.eposta FROM dosya d LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [g.dosya_ref])).rows[0];
       const dil = (await import('./ihbar.js')).dilKod(d?.yazisma_dili);
@@ -218,7 +219,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`SELECT t.*, g.kayit_no, g.dosya_ref FROM sikayet_teknik_gorus t JOIN garanti_sikayet g ON g.kimlik = t.kayit_ref WHERE t.kimlik = $1 AND t.gorus IS NULL`, [id])).rows[0];
     if (!t || !(t.atanan_ref ? t.atanan_ref === o.kullanici : await rolVar(o.kullanici, ['Teknik Yönetici']))) return yok(y);
     if (!gorus?.trim()) return y.code(400).send({ hata: 'Görüşünüzü yazınız.' });
-    await b.db.query(`UPDATE sikayet_teknik_gorus SET gorus = $2, veren_ref = $3, gorus_zamani = now() WHERE kimlik = $1`, [id, gorus.trim(), o.kullanici]);
+    if (!(await b.db.query(`UPDATE sikayet_teknik_gorus SET gorus = $2, veren_ref = $3, gorus_zamani = now() WHERE kimlik = $1 AND gorus IS NULL`, [id, gorus.trim(), o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu talebe görüş verilmiştir.' }); // DNT-70
     await kartKapat(b.db, 'Şikâyet Teknik Görüş Talebi', id);
     await bildir(b.db, { olay: `sikayet-gorus:${id}`, kullanicilar: [t.isteyen_ref], baslik: `${t.kayit_no} · Teknik Görüş Geldi`, ozet: gorus.trim().slice(0, 200) });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Şikâyet Teknik Görüşü Gönderildi', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -264,7 +265,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     if (!g.itiraz_zamani || g.itiraz_sonucu) return y.code(409).send({ hata: 'Karar bekleyen itiraz yoktur.' });
     if (g.karar_veren_ref === o.kullanici || !(await rolVar(o.kullanici, [g.itiraz_makami]))) return y.code(403).send({ hata: `İtirazı ilk kararı vermeyen ${g.itiraz_makami} inceler.` });
     if (!['Kabul', 'Kısmen Kabul', 'Ret'].includes(sonuc ?? '') || !gerekce?.trim()) return y.code(400).send({ hata: 'Sonuç (Kabul, Kısmen Kabul, Ret) ve gerekçe zorunludur.' });
-    await garantiSikayetKayitGuncelle(b.db, { kimlik: esit(g.kimlik) }, { itiraz_sonucu: sonuc, itiraz_gerekcesi: gerekce.trim(), itiraz_karar_veren_ref: o.kullanici, itiraz_karar_zamani: SIMDI });
+    if (!(await garantiSikayetKayitGuncelle(b.db, { kimlik: esit(g.kimlik), itiraz_sonucu: null }, { itiraz_sonucu: sonuc, itiraz_gerekcesi: gerekce.trim(), itiraz_karar_veren_ref: o.kullanici, itiraz_karar_zamani: SIMDI })).rowCount) return y.code(409).send({ hata: 'Karar bekleyen itiraz yoktur.' }); // DNT-70
     await kartlariKapat(b.db, { tur: 'Şikâyet İtirazı', nesne: g.kimlik, durumDisi: ['Tamamlandı', 'İptal'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Şikâyet İtirazı: ${sonuc}`, nesneTuru: 'Dosya', nesneKimligi: g.dosya_ref, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { sonuc };

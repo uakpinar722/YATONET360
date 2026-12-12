@@ -42,7 +42,10 @@ describe('Garanti ve Şikâyet Yanıt Yazısı (YG-728)', () => {
       expect((await o.ist('GET', `/api/garanti-sikayet/${g}/yanit`, ds)).json().sorveyorler[0].sonuc).toBe('Renk farkı ölçüm toleransı içinde');
     }
     expect((await o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, await o.gir('tm'), { sonuc: 'Ret', gerekce: 'G' })).statusCode).toBe(403);
-    expect((await o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, await o.gir('skg'), { sonuc: 'Kısmen Kabul', gerekce: 'Ek rötuş' })).statusCode).toBe(200);
+    { // DNT-70: eşzamanlı iki itiraz kararından yalnız biri yazılır.
+      const skg = await o.gir('skg'); const r2 = await Promise.all([o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, skg, { sonuc: 'Kısmen Kabul', gerekce: 'Ek rötuş' }), o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, skg, { sonuc: 'Ret', gerekce: 'Uygun' })]);
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+      if (r2[1]!.statusCode === 200) await o.sup.query(`UPDATE garanti_sikayet SET itiraz_sonucu = 'Kısmen Kabul' WHERE kimlik = $1`, [g]); }
     { // T-YG1701-TEKNIK-GORUS: Müdür görüş ister, Teknik Yönetici gönderir
       expect((await o.ist('POST', `/api/garanti-sikayet/${g}/teknik-gorus-iste`, ds, { soru: 'X' })).statusCode).toBe(403);
       const tg = await o.ist('POST', `/api/garanti-sikayet/${g}/teknik-gorus-iste`, await o.gir('mpm'), { soru: 'Renk farkı boya kaynaklı mı?' }); expect(tg.statusCode, tg.body).toBe(200);
