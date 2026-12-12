@@ -177,7 +177,9 @@ describe('fatura itirazı (YG-887)', () => {
     const r = await o.ist('POST', u, ds, { kalem: 'İşçilik', gerekce: 'Fazla', tutar: 400 }); expect(r.statusCode, r.body).toBe(200);
     expect(await teslimEngeli(o.db, d.kimlik)).toContain('600,00');
     expect((await o.ist('POST', `/api/fatura-itirazi/${r.json().kimlik}/yanit`, ds, { karar: 'Kabul', yanit: 'Y' })).statusCode).toBe(403);
-    expect((await o.ist('POST', `/api/fatura-itirazi/${r.json().kimlik}/yanit`, await o.gir('tid'), { karar: 'Ret', yanit: 'Uygun' })).statusCode).toBe(200);
+    { // DNT-65: eşzamanlı iki yanıttan yalnız biri yazılır.
+      const tid = await o.gir('tid'); const r2 = await Promise.all([o.ist('POST', `/api/fatura-itirazi/${r.json().kimlik}/yanit`, tid, { karar: 'Ret', yanit: 'Uygun' }), o.ist('POST', `/api/fatura-itirazi/${r.json().kimlik}/yanit`, tid, { karar: 'Kabul', yanit: 'Kabul' })]);
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); }
     expect(await teslimEngeli(o.db, d.kimlik)).toContain('1.000,00');
     const s = await o.dosyaAc({}, {}); await o.ekipKur(s.kimlik); const fs = await fatura(s, { toplam: 500, muhatap: 'Sigorta Şirketi', tarih: '2026-01-01' });
     expect((await o.ist('POST', `/api/fatura/${fs}/itiraz`, await o.gir('ds'), { kalem: 'K', gerekce: 'G', tutar: 10 })).json().hata).toContain('Sekiz günlük');
@@ -197,6 +199,10 @@ describe('haciz ve tarama (YG-915, YG-916)', () => {
     await o.ist('POST', `/api/haciz-ihbari/${r2.json().kimlik}/cevap`, await o.gir('hud'), { cevap: 'Borç yok', blokeKaldir: true });
     expect((await o.sup.query(`SELECT cari_bloke FROM kurulus WHERE kimlik = $1`, [fr])).rows[0].cari_bloke).toBe(false);
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Haciz İhbarı Cevabı' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0].durum).toBe('Tamamlandı');
+    { // DNT-66: cevapla bloke kaldırılırken eşzamanlı yeni ihbar girilirse bloke açık kalır.
+      const hud = await o.gir('hud'); const r3 = await o.ist('POST', `/api/firma/${fr}/haciz-ihbari`, hud, { ...P, no: 'H3' });
+      await Promise.all([o.ist('POST', `/api/haciz-ihbari/${r3.json().kimlik}/cevap`, hud, { cevap: 'Borç yok', blokeKaldir: true }), o.ist('POST', `/api/firma/${fr}/haciz-ihbari`, hud, { ...P, no: 'H4' })]);
+      expect((await o.sup.query(`SELECT cari_bloke FROM kurulus WHERE kimlik = $1`, [fr])).rows[0].cari_bloke).toBe(true); }
   });
   it('TN-5: acil kartın 8 saati tebliğ anından başlar; ileri tarihli tebliğ girilmez; cevapla kapanır', async () => {
     const fr = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-H8','Hacizli8','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;

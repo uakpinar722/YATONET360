@@ -189,7 +189,8 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Açık') return y.code(409).send({ hata: 'Bu itiraz yanıtlanmıştır.' });
     if (!['Kabul', 'Ret'].includes(g.karar ?? '') || !g.yanit?.trim()) return y.code(400).send({ hata: 'Karar ve yanıtı girmenizi rica ederiz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE fatura_itirazi SET durum = $2, yanit = $3, yanitlayan_ref = $4 WHERE kimlik = $1`, [id, g.karar, g.yanit!.trim(), o.kullanici]);
+      // DNT-65: yanıt yalnız açık itiraza yazılır; eşzamanlı ikinci yanıt kaydı ve sigortaya giden yazıyı çelişkiye düşürmez.
+      if (!(await c.query(`UPDATE fatura_itirazi SET durum = $2, yanit = $3, yanitlayan_ref = $4 WHERE kimlik = $1 AND durum = 'Açık'`, [id, g.karar, g.yanit!.trim(), o.kullanici])).rowCount) throw Object.assign(new Error('Bu itiraz yanıtlanmıştır.'), { statusCode: 409 });
       await kartKapat(c, 'Fatura İtirazı', id);
       if (t.muhatap === 'Sigorta Şirketi') {
         const sg = (await c.query(`SELECT t.eposta, s.sigortaci_adi FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [t.dosya_ref])).rows[0];
@@ -210,6 +211,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     const k = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
     if (!k) return yok(y);
     return islem(async (c) => {
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('haciz:' || $1))`, [id]); // DNT-66: aynı firmanın ihbar girişi ve bloke kaldırma sıraya girer
       const r = (await c.query(`INSERT INTO haciz_ihbari (kurulus_ref, ihbar_no, teblig_zamani, cevap_son, giren_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, g.no!.trim(), g.teblig, g.cevapSon, o.kullanici])).rows[0];
       await kurulusGuncelle(c, { kimlik: id }, { cari_bloke: true });
       await bildir(c, { olay: `haciz:${r.kimlik}`, kullanicilar: await rolSahipleri(c, await rolId(c, TID)), baslik: `${k.ticari_unvan} · Cari Bloke`, ozet: `Haciz ihbarnamesi ${g.no!.trim()}` });
@@ -229,7 +231,9 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (h.durum !== 'Açık') return y.code(409).send({ hata: 'Bu ihbar cevaplanmıştır.' });
     if (!g.cevap?.trim()) return y.code(400).send({ hata: 'Cevabı yazmanızı rica ederiz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE haciz_ihbari SET durum = 'Cevaplandı', cevap = $2 WHERE kimlik = $1`, [id, g.cevap!.trim()]);
+      // DNT-66: cevap yalnız açık ihbara yazılır; firma kilidi altında, eşzamanlı yeni ihbar varken bloke kaldırılmaz.
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('haciz:' || $1))`, [h.kurulus_ref]);
+      if (!(await c.query(`UPDATE haciz_ihbari SET durum = 'Cevaplandı', cevap = $2 WHERE kimlik = $1 AND durum = 'Açık'`, [id, g.cevap!.trim()])).rowCount) throw Object.assign(new Error('Bu ihbar cevaplanmıştır.'), { statusCode: 409 });
       await kartKapat(c, HACIZ_ACIL, id);
       await kartKapat(c, 'Haciz İhbarı Cevabı', id);
       if (g.blokeKaldir && !(await c.query(`SELECT 1 FROM haciz_ihbari x WHERE x.kurulus_ref = $1 AND x.durum = 'Açık' LIMIT 1`, [h.kurulus_ref])).rowCount) await kurulusGuncelle(c, { kimlik: h.kurulus_ref }, { cari_bloke: false });
