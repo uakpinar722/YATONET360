@@ -124,7 +124,10 @@ describe('mahsup, açık iş, avans, oran, kur', () => {
     const a = await o.ist('POST', u, ts, { tutar: 100, gerekce: 'Pompa' }); expect(a.statusCode, a.body).toBe(200);
     const k = await o.kart('Malzeme Avansı', a.json().kimlik); await o.karar(k.kimlik, 'tid', 'Onayla');
     const t = (await o.sup.query(`SELECT kimlik FROM odeme_talimati WHERE avans_ref = $1`, [a.json().kimlik])).rows[0].kimlik; await listele(t);
-    expect((await o.ist('POST', `/api/firma-odemeleri/${t}/odendi`, await o.gir('my'), { referans: `V-${t}` })).statusCode).toBe(200);
+    { // DNT-62: eşzamanlı iki ödeme kaydından yalnız biri işler; avans mahsubu bir kez yazılır.
+      const my = await o.gir('my'); const r2 = await Promise.all(['V', 'W'].map((x) => o.ist('POST', `/api/firma-odemeleri/${t}/odendi`, my, { referans: `${x}-${t}` })));
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM hakedis_mahsubu WHERE dosya_ref = $1 AND tur = 'Malzeme Avansı'`, [d.kimlik])).rows[0].n).toBe(1); }
     const b = await kur({ net: 1000 }); expect((await talimatYap(b.h)).json()).toMatchObject({ mahsup: 100, tutar: 900 });
   });
   it('YG-843: kısmi tahsilatta talimat tahsilat oranında', async () => {

@@ -186,7 +186,14 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     }
     if ((await b.db.query(`SELECT 1 FROM odeme_talimati WHERE banka_referansi = $1`, [referans])).rowCount) return y.code(409).send({ hata: 'Bu banka referansıyla kayıt vardır; mükerrer ödeme engellendi.' });
     await islem(async (c) => {
-      await c.query(`UPDATE odeme_talimati SET durum = 'Ödendi', odeyen_ref = $2, odeme_zamani = now(), banka_referansi = $3 WHERE kimlik = $1`, [id, o.kullanici, referans]);
+      // DNT-62: aynı hakedişin ödemeleri sıraya girer; tahsilat oranı kilit altında yeniden denetlenir ve talimat yalnız Onaylandı durumundan Ödendi'ye geçer
+      // (eşzamanlı ikinci kayıt avans mahsubunu iki kez yazmaz, iki talimat birlikte tahsilat oranını aşmaz).
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('firma-odeme:' || $1))`, [t.hakedis_ref ?? id]);
+      if (t.dosya_ref && !t.acil_onayli && t.hakedis_ref && (await plan(t.dosya_ref, t.olusturma_zamani)).tahsilataBagli) {
+        const once = Number((await c.query(`SELECT coalesce(sum(tutar_eur + mahsup_eur), 0) t FROM odeme_talimati WHERE hakedis_ref = $1 AND durum = 'Ödendi'`, [t.hakedis_ref])).rows[0].t);
+        if (R2(once + Number(t.tutar_eur) + Number(t.mahsup_eur)) > R2(Number(t.net) * await tahsilatOrani(c, t.dosya_ref))) throw Object.assign(new Error('Ödeme tahsilat oranını aşıyor; kalan tahsilat bekleniyor.'), { statusCode: 409 });
+      }
+      if (!(await c.query(`UPDATE odeme_talimati SET durum = 'Ödendi', odeyen_ref = $2, odeme_zamani = now(), banka_referansi = $3 WHERE kimlik = $1 AND durum = 'Onaylandı'`, [id, o.kullanici, referans])).rowCount) throw Object.assign(new Error('Ödeme talimatı onaylı değildir veya ödenmiştir.'), { statusCode: 409 });
       if (t.hakedis_ref) await hakedisSonuc(c, t.hakedis_ref);
       if (t.avans_ref) { // YG-842: ödenen avans sonraki hakedişten düşülür
         await c.query(`UPDATE firma_malzeme_avansi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.avans_ref]);
