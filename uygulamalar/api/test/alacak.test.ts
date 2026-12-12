@@ -334,6 +334,9 @@ describe('sözleşme kapısı (YG-923)', () => {
       expect((await o.ist('POST', `/api/sozlesme/${s.json().kimlik}/yururluk`, sc, { birlikteImza: true })).statusCode).toBe(400);
       expect((await o.ist('POST', `/api/sozlesme/${s.json().kimlik}/yururluk`, sc, { belge: bl })).json().hata).toContain('Birlikte imza');
       expect(await sozlesmeEngeli(o.db, fr)).not.toBeNull();
+      { // DNT-67: başka kayda bağlı belge imzalı nüsha olamaz.
+        const yabanci = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Yabancı','Sözleşme','Gizli','Kuruluş',gen_random_uuid()::text,'Sistem',current_date,$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+        expect((await o.ist('POST', `/api/sozlesme/${s.json().kimlik}/yururluk`, sc, { belge: yabanci, birlikteImza: true })).statusCode).toBe(400); }
       expect((await o.ist('POST', `/api/sozlesme/${s.json().kimlik}/yururluk`, sc, { belge: bl, birlikteImza: true })).statusCode).toBe(200);
       expect(await sozlesmeEngeli(o.db, fr)).toBeNull();
       await o.sup.query(`UPDATE sozlesme_kaydi SET bitis = '2026-02-01' WHERE kimlik = $1`, [s.json().kimlik]);

@@ -293,7 +293,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Paketi Hukuk ve Uyum Direktörü üretir.' });
     const u = (await b.db.query(`SELECT dosya_ref FROM uyusmazlik_kaydi WHERE kimlik = $1`, [id])).rows[0];
-    if (!u) return yok(y);
+    if (!u || !(await dosyaErisimi(b.db, o.kullanici, u.dosya_ref))) return yok(y); // DNT-67: paket dosya erişimine bağlıdır
     await belgeUret(b.db, { tur: 'Uyuşmazlık Paketi', nesne: id, dosya: u.dosya_ref });
     return { durum: 'Üretiliyor' };
   });
@@ -323,6 +323,8 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', 'Genel Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
     if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'İmzalı nüshayı yüklemenizi rica ederiz.' });
     if (!g.birlikteImza) return y.code(409).send({ hata: 'Birlikte imza tamamlandığında sözleşme yürürlüğe girecektir.' });
+    // DNT-67: imzalı nüsha sözleşmenin kuruluşuna yüklenmiş, imha edilmemiş belge olmalıdır.
+    if (!(await b.db.query(`SELECT 1 FROM sozlesme_kaydi s JOIN belge e ON e.kimlik = $2 AND e.bag_turu = 'Kuruluş' AND e.bag_kimligi = s.kurulus_ref::text AND e.imha_zamani IS NULL WHERE s.kimlik = $1`, [id, g.belge])).rowCount) return y.code(400).send({ hata: 'İmzalı nüshayı firmanın belgelerine yükleyip seçiniz.' });
     const r = await sozlesmeKaydiKayitGuncelle(b.db, { kimlik: esit(id), durum: 'Taslak' }, { imzali_nusha_ref: g.belge, birlikte_imza: true, durum: 'Yürürlükte' }, ['kurulus_ref']);
     if (!r.rowCount) return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
