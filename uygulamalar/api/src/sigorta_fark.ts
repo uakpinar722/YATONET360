@@ -46,7 +46,7 @@ export function sigortaFarkYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { sigorta_odenecek_eur: tutar, odeme_farki_eur: fark, odeme_farki_durum: fark > 0 ? 'Açık' : null });
+      if (!(await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik), sigorta_odenecek_eur: null }, { sigorta_odenecek_eur: tutar, odeme_farki_eur: fark, odeme_farki_durum: fark > 0 ? 'Açık' : null })).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu teklif için tutar girilmiştir.' }); } // DNT-73
       if (fark > 0 && t.dosya_sorumlusu_ref) await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${t.dosya_no} · Sigorta Ödeme Farkı`, ozet: 'Fark kararı verilmeden onarım iş emri açılamaz.', oncelik: 'Yüksek', sahipKullanici: t.dosya_sorumlusu_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Ödenecek Tutar', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { tutar, fark }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

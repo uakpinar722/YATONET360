@@ -274,7 +274,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Geçerli'`, [f.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin teyitli banka hesabı bekleniyor.' }); // YG-928
     if ((await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Karantina'`, [f.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin banka hesabı değişikliği bağımsız kanaldan doğrulanıyor; doğrulama sonuçlanana kadar ödeme durdurulmuştur.' }); // YG-1590
     const le = await listeEngeli(b.db, o.kullanici, f.odeme_listesi_ref); if (le) return y.code(409).send({ hata: le }); // YG-830
-    await tedarikciFaturasiKayitGuncelle(b.db, { kimlik: esit(id) }, { odeme_zamani: SIMDI, odeyen_ref: o.kullanici });
+    if (!(await tedarikciFaturasiKayitGuncelle(b.db, { kimlik: esit(id), odeme_zamani: null }, { odeme_zamani: SIMDI, odeyen_ref: o.kullanici })).rowCount) return y.code(409).send({ hata: 'Bu fatura ödenmiştir.' }); // DNT-72
     await listeTamamla(b.db, f.odeme_listesi_ref);
     const kisiler = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [f.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
     await bildir(b.db, { olay: `tedarikci-odeme:${id}`, kullanicilar: kisiler, baslik: `Fatura ${f.fatura_no} Ödendi` });

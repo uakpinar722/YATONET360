@@ -149,7 +149,10 @@ describe('ödeme sorumluluğu (YG-894, YG-896)', () => {
     expect((await o.ist('POST', `/api/ayri-kalem/${a.json().kimlik}/karar`, ds, { karar: 'Sigorta Ödemez' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/ayri-kalem/${a.json().kimlik}/karar`, await o.gir('ts'), { karar: 'Sigorta Öder' })).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/ayri-kalem/${b.json().kimlik}/karar`, ds, { karar: 'Sigorta Öder' })).json().durum).toBe('Sigorta Öder');
-    const r = await o.ist('POST', `/api/ayri-kalem/${a.json().kimlik}/karar`, ds, { karar: 'Sigorta Ödemez', sonTarih: '2099-01-01' }); expect(r.statusCode, r.body).toBe(200);
+    // DNT-73: eşzamanlı iki 'Sigorta Ödemez' kararından yalnız biri yat sahibine ödeme talebi açar.
+    const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/ayri-kalem/${a.json().kimlik}/karar`, ds, { karar: 'Sigorta Ödemez', sonTarih: '2099-01-01' })));
+    expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); const r = r2.find((x) => x.statusCode === 200)!;
+    expect((await o.sup.query(`SELECT count(*)::int n FROM odeme_talebi t JOIN odeme_sorumlulugu_kalemi k ON k.dosya_ref = t.dosya_ref WHERE k.kimlik = $1 AND t.muhatap = 'Yat Sahibi' AND t.tutar_eur = 300`, [a.json().kimlik])).rows[0].n).toBe(1);
     expect((await o.sup.query(`SELECT durum, muhatap, tutar_eur FROM odeme_talebi WHERE kimlik = $1`, [r.json().odemeTalebi])).rows[0]).toEqual({ durum: 'Gönderildi', muhatap: 'Yat Sahibi', tutar_eur: '300.00' });
     expect((await o.sup.query(`SELECT 1 FROM belge_uretim WHERE tur = 'Ödeme Sorumluluğu' AND nesne = $1`, [r.json().odemeTalebi])).rowCount).toBe(1);
     expect((await o.sup.query(`SELECT 1 FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld30:${r.json().odemeTalebi}%`])).rowCount).toBeGreaterThan(0);

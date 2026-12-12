@@ -165,10 +165,12 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (!(await rolVar(o.kullanici, 'Dosya Sorumlusu'))) return y.code(403).send({ hata: 'Sigorta kararını Dosya Sorumlusu girer.' });
     if (k.durum !== 'Sigorta Kararı Bekleniyor') return y.code(409).send({ hata: 'Bu kalem sonuçlanmıştır.' });
-    if (g.karar === 'Sigorta Öder') { await b.db.query(`UPDATE odeme_sorumlulugu_kalemi SET durum = 'Sigorta Öder' WHERE kimlik = $1`, [id]); return { durum: 'Sigorta Öder' }; }
+    // DNT-73: karar yalnız karar bekleyen kaleme yazılır; eşzamanlı ikinci karar yat sahibine ikinci ödeme talebi açmaz.
+    if (g.karar === 'Sigorta Öder') { if (!(await b.db.query(`UPDATE odeme_sorumlulugu_kalemi SET durum = 'Sigorta Öder' WHERE kimlik = $1 AND durum = 'Sigorta Kararı Bekleniyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu kalem sonuçlanmıştır.' }); return { durum: 'Sigorta Öder' }; }
     if (g.karar !== 'Sigorta Ödemez') return y.code(400).send({ hata: 'Sigorta kararını seçmenizi rica ederiz.' });
     if (!g.sonTarih) return y.code(400).send({ hata: 'Son ödeme tarihini girmenizi rica ederiz.' });
     return islem(async (c) => {
+      if (!(await c.query(`UPDATE odeme_sorumlulugu_kalemi SET durum = 'Yat Sahibine Aktarıldı' WHERE kimlik = $1 AND durum = 'Sigorta Kararı Bekleniyor'`, [id])).rowCount) throw Object.assign(new Error('Bu kalem sonuçlanmıştır.'), { statusCode: 409 });
       const t = (await odemeTalebiKayitEkle(c, { dosya_ref: k.dosya_ref, tur: TALEP_TURU[k.tur], tutar_eur: k.tutar_eur, muhatap: 'Yat Sahibi', son_tarih: g.sonTarih, durum: 'Gönderildi', hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
       await c.query(`UPDATE odeme_sorumlulugu_kalemi SET durum = 'Yat Sahibine Aktarıldı', odeme_talebi_ref = $2 WHERE kimlik = $1`, [id, t.kimlik]);
       await belgeUret(c, { tur: 'Ödeme Sorumluluğu', nesne: t.kimlik, dosya: k.dosya_ref });
