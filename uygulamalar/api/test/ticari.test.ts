@@ -717,7 +717,9 @@ describe('garanti maliyet, üretici garanti başvurusu ve KDV iade dosyası (YG-
       const kd = await o.ist('POST', '/api/kdv-iade', mfm, { donem: '2026-11', faturalar: [f], tutar: 1000 }); expect(kd.statusCode, kd.body).toBe(200);
       const il = `/api/kdv-iade/${kd.json().kimlik}/ilerlet`;
       expect((await o.ist('POST', il, mfm, {})).statusCode).toBe(400);
-      expect((await o.ist('POST', il, mfm, { gonderim: '2026-12-01' })).json().durum).toBe('Mali Müşavirde');
+      { // DNT-64: aynı durumdan eşzamanlı iki ilerletmeden yalnız biri yazılır.
+        const r2 = await Promise.all([1, 2].map(() => o.ist('POST', il, mfm, { gonderim: '2026-12-01' })));
+        expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); expect(r2.find((x) => x.statusCode === 200)!.json().durum).toBe('Mali Müşavirde'); }
       expect((await o.ist('POST', il, mfm, { basvuruNo: 'VD-1' })).json().durum).toBe('Başvuruldu');
       expect((await o.ist('POST', il, mfm, { sonucTutari: 950 })).json().durum).toBe('Sonuçlandı');
       expect((await o.ist('POST', il, mfm, {})).statusCode).toBe(409);

@@ -85,8 +85,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     if (karar && !TARIH.test(g.kararTarihi ?? '')) return y.code(400).send({ hata: 'Üreticinin karar tarihini giriniz.' });
     if (g.durum !== 'Ret' && karar && !(tutar !== null && tutar >= 0)) return y.code(400).send({ hata: 'Üreticinin karşıladığı tutarı (EUR) giriniz.' });
     if ((g.durum === 'Kısmen Kabul' || g.durum === 'Ret') && !g.sonucNotu?.trim()) return y.code(400).send({ hata: 'Kısmi kabul ve retle ilgili sonuç notunu yazınız.' });
-    await b.db.query(`UPDATE uretici_garanti_basvurusu SET durum = $2, basvuru_tarihi = coalesce($3, basvuru_tarihi), kanal = coalesce($4, kanal), uretici_referans_no = coalesce($5, uretici_referans_no), karar_tarihi = coalesce($6, karar_tarihi), karsilanan_eur = coalesce($7, karsilanan_eur), sonuc_notu = coalesce($8, sonuc_notu) WHERE kimlik = $1`,
-      [id, g.durum, g.basvuruTarihi || null, g.kanal || null, g.referansNo?.trim() || null, g.kararTarihi || null, g.durum === 'Ret' ? 0 : tutar, g.sonucNotu?.trim() || null]);
+    if (!(await b.db.query(`UPDATE uretici_garanti_basvurusu SET durum = $2, basvuru_tarihi = coalesce($3, basvuru_tarihi), kanal = coalesce($4, kanal), uretici_referans_no = coalesce($5, uretici_referans_no), karar_tarihi = coalesce($6, karar_tarihi), karsilanan_eur = coalesce($7, karsilanan_eur), sonuc_notu = coalesce($8, sonuc_notu) WHERE kimlik = $1 AND durum = $9`, [id, g.durum, g.basvuruTarihi || null, g.kanal || null, g.referansNo?.trim() || null, g.kararTarihi || null, g.durum === 'Ret' ? 0 : tutar, g.sonucNotu?.trim() || null, a.durum])).rowCount) return y.code(409).send({ hata: 'Kayıt bu arada başka bir işlemle değişti; sayfayı yenileyiniz.' }); // DNT-64
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Üretici Garanti Başvurusu Durumu', nesneTuru: 'Üretici Garanti Başvurusu', nesneKimligi: id, eski: { durum: a.durum }, yeni: { durum: g.durum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: g.durum };
   });
@@ -117,8 +116,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
     if (yeni === 'Mali Müşavirde' && !TARIH.test(g.gonderim ?? '')) return y.code(400).send({ hata: 'Mali müşavire gönderim tarihini giriniz.' });
     if (yeni === 'Başvuruldu' && !g.basvuruNo?.trim()) return y.code(400).send({ hata: 'Vergi dairesi başvuru numarasını giriniz.' });
     if (yeni === 'Sonuçlandı' && !(sonuc >= 0)) return y.code(400).send({ hata: 'Sonuç tutarını (TL) giriniz.' });
-    await b.db.query(`UPDATE kdv_iade_dosyasi SET durum = $2, mali_musavire_gonderim = coalesce($3, mali_musavire_gonderim), vergi_dairesi_basvuru_no = coalesce($4, vergi_dairesi_basvuru_no), sonuc_tutari_tl = coalesce($5, sonuc_tutari_tl) WHERE kimlik = $1`,
-      [id, yeni, yeni === 'Mali Müşavirde' ? g.gonderim : null, yeni === 'Başvuruldu' ? g.basvuruNo!.trim() : null, yeni === 'Sonuçlandı' ? R2(sonuc) : null]);
+    if (!(await b.db.query(`UPDATE kdv_iade_dosyasi SET durum = $2, mali_musavire_gonderim = coalesce($3, mali_musavire_gonderim), vergi_dairesi_basvuru_no = coalesce($4, vergi_dairesi_basvuru_no), sonuc_tutari_tl = coalesce($5, sonuc_tutari_tl) WHERE kimlik = $1 AND durum = $6`, [id, yeni, yeni === 'Mali Müşavirde' ? g.gonderim : null, yeni === 'Başvuruldu' ? g.basvuruNo!.trim() : null, yeni === 'Sonuçlandı' ? R2(sonuc) : null, k.durum])).rowCount) return y.code(409).send({ hata: 'Kayıt bu arada başka bir işlemle değişti; sayfayı yenileyiniz.' }); // DNT-64
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'KDV İade Dosyası Durumu', nesneTuru: 'KDV İade Dosyası', nesneKimligi: id, eski: { durum: k.durum }, yeni: { durum: yeni }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: yeni };
   });
