@@ -11,3 +11,21 @@ export function KartelaGoruntule() {
     <label htmlFor="kg-q">İşlem veya Kod</label><input id="kg-q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
     <div className="ozet">{q.trim().length < 2 ? <div className="not">Aramak için en az iki harf yazınız.</div> : l.length === 0 ? <div className="not">Sonuç bulunmamaktadır.<div className="ilk-adim">İlk adım: Aramayı kalem adı, kodu veya branşla yeniden deneyiniz.</div></div> : l.map((x) => <div key={x.kod}>{x.kod} · {x.ana_brans}{x.tali_brans ? ` / ${x.tali_brans}` : ''} · {x.islem} · {x.birim}</div>)}</div></>;
 }
+
+export type KartelaMiktar = { kod: string; islem: string; birim: string; miktar: string };
+/** KRT-1 (CEO 12.12.2026): iş kalemi kartela aramasıyla seçilir, birim karteladan gelir; kullanıcı yalnız miktarı girer. */
+export function KartelaMiktarSecici({ satirlar, degisti }: { satirlar: KartelaMiktar[]; degisti: (l: KartelaMiktar[]) => void }) {
+  const [q, setQ] = useState(''); const [l, setL] = useState<K[]>([]);
+  useEffect(() => { const s = q.trim(); if (s.length < 2) { setL([]); return; } const t = setTimeout(() => { void istek<K[]>(`/kartela/ara?q=${encodeURIComponent(s)}`).then(setL).catch(() => setL([])); }, 250); return () => clearTimeout(t); }, [q]);
+  const ekle = (x: K) => { if (!satirlar.some((r) => r.kod === x.kod)) degisti([...satirlar, { kod: x.kod, islem: x.islem, birim: x.birim, miktar: '' }]); setQ(''); setL([]); };
+  return <div className="km-secici">
+    <input aria-label="İş Kalemi Ara" placeholder="Kalem Adı veya Kodu ile Arayınız" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+    {l.length > 0 && <div className="km-sonuc" role="listbox">{l.slice(0, 12).map((x) => <button key={x.kod} type="button" role="option" aria-selected={false} className="km-oge" onClick={() => ekle(x)}><b>{x.kod}</b><span>{x.islem}</span><i>{x.birim}</i></button>)}</div>}
+    {satirlar.length > 0 && <div className="km-liste">{satirlar.map((r, n) => <div key={r.kod} className="km-satir">
+      <div className="km-ad"><b>{r.kod}</b><span>{r.islem}</span></div>
+      <input aria-label={`${r.kod} Miktar`} inputMode="decimal" placeholder="Miktar" value={r.miktar} onChange={(e) => degisti(satirlar.map((z, k) => (k === n ? { ...z, miktar: e.target.value } : z)))} />
+      <span className="km-birim">{r.birim}</span>
+      <button type="button" className="btn2 kucuk hayir" aria-label={`${r.kod} Çıkar`} onClick={() => degisti(satirlar.filter((_, k) => k !== n))}>Çıkar</button>
+    </div>)}</div>}
+  </div>;
+}

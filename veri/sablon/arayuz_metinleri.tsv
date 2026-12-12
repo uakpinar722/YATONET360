@@ -4001,3 +4001,8 @@ Sürüyor	In Progress
 Süzgece uyan senaryo bulunmamaktadır.	There are no scenarios matching the filter.	
 Tüm Durumlar	All Statuses	
 Tüm Roller	All Roles	
+{} Çıkar	Remove {}	
+{} Miktar	{} Quantity	
+İş Kalemi Ara	Search Work Item	
+İş Kalemi Miktarları	Work Item Quantities	
+Kalem Adı veya Kodu ile Arayınız	Search by Item Name or Code	
