@@ -411,7 +411,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     if (!l) return yok(y);
     if (!(await rolVar(o.kullanici, [HUU]))) return y.code(403).send({ hata: 'Listeyi Hukuk ve Uyum Uzmanı hazırlar.' });
     if (l.durum !== 'Hazırlanıyor') return y.code(409).send({ hata: 'Liste gönderilmiştir.' });
-    await b.db.query(`UPDATE imha_listesi SET durum = 'Birim Kontrolünde', hazirlayan_ref = $2 WHERE kimlik = $1`, [l.kimlik, o.kullanici]);
+    if (!(await b.db.query(`UPDATE imha_listesi SET durum = 'Birim Kontrolünde', hazirlayan_ref = $2 WHERE kimlik = $1 AND durum = 'Hazırlanıyor'`, [l.kimlik, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Liste gönderilmiştir.' }); // DNT-77
     for (const u of (await b.db.query(`SELECT DISTINCT p.sorumlu_unvan u FROM imha_kalemi k JOIN saklama_plani p ON p.kod = k.grup_kod WHERE k.liste_ref = $1 AND k.durum = 'Listede'`, [l.kimlik])).rows) await kartAc(b.db, { tur: 'İmha Birim Kontrolü', kategori: 'islem', baslik: `${l.yil} ${l.imha_donemi} · İmha Birim Kontrolü`, ozet: 'Biriminize ait kalemleri kontrol etmeniz rica olunur.', sahipRol: await rolId(b.db, u.u), nesneTuru: 'İmha Listesi', nesneKimligi: l.kimlik });
     return { durum: 'Birim Kontrolünde' };
   });
@@ -423,8 +423,9 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     const r = await b.db.query(`UPDATE imha_kalemi k SET birim_kontrol_eden_ref = $2 FROM saklama_plani p WHERE k.liste_ref = $1 AND p.kod = k.grup_kod AND k.durum = 'Listede' AND p.sorumlu_unvan = ANY($3::text[])`, [l.kimlik, o.kullanici, rl]);
     if (!r.rowCount) return y.code(403).send({ hata: 'Size ait kalem bulunmamaktadır.' });
     await kartlariKapat(b.db, { tur: 'İmha Birim Kontrolü', nesne: l.kimlik, durum: ['Bekliyor'], sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = ANY($1::text[])`, [rl])).rows.map((r) => r.kimlik as string) });
-    if (!(await b.db.query(`SELECT 1 FROM imha_kalemi WHERE liste_ref = $1 AND durum = 'Listede' AND birim_kontrol_eden_ref IS NULL LIMIT 1`, [l.kimlik])).rowCount) {
-      await b.db.query(`UPDATE imha_listesi SET durum = 'Onayda' WHERE kimlik = $1`, [l.kimlik]);
+    // DNT-77: son birim kontrolleri eşzamanlı gelse de liste bir kez Onayda olur ve tek İmha Onayı kartı açılır.
+    if (!(await b.db.query(`SELECT 1 FROM imha_kalemi WHERE liste_ref = $1 AND durum = 'Listede' AND birim_kontrol_eden_ref IS NULL LIMIT 1`, [l.kimlik])).rowCount
+      && (await b.db.query(`UPDATE imha_listesi SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'Birim Kontrolünde'`, [l.kimlik])).rowCount) {
       await kartAc(b.db, { tur: 'İmha Onayı', baslik: `${l.yil} ${l.imha_donemi} · İmha Onayı`, ozet: 'Birim kontrolleri tamamlandı.', oncelik: 'Yüksek', hazirlayan: l.hazirlayan_ref, zincir: [await rolId(b.db, HUD)], nesneTuru: 'İmha Listesi', nesneKimligi: l.kimlik });
     }
     return { tamam: true };
