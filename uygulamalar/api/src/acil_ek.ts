@@ -423,7 +423,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     if (!k) return yok(y);
     if (k.firma_onay_zamani) return y.code(409).send({ hata: 'Onay verilmiştir.' });
     if (!(await kodDogru(o.kullanici, kod))) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
-    await b.db.query(`UPDATE kurtarma_operasyonu SET firma_onay_zamani = now(), firma_onaylayan_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
+    if (!(await b.db.query(`UPDATE kurtarma_operasyonu SET firma_onay_zamani = now(), firma_onaylayan_ref = $2 WHERE kimlik = $1 AND firma_onay_zamani IS NULL`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Onay verilmiştir.' }); // DNT-76
     return { tamam: true };
   });
   // YG-276: liman izni, dalış planı ve enerji izolasyonu olmadan dalış başlamaz; acil olmayanda üçlü onay başlamadan tamamlanır.
@@ -438,7 +438,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
       const ok = [g.limanIzni, g.dalisPlani, g.enerjiIzolasyonu].every((x) => x && UUID.test(x));
       if (!ok) return y.code(409).send({ hata: 'Liman izni, dalış planı ve enerji izolasyonu kaydı tamamlandığında güvenliğiniz için dalış görevi başlatılabilir.' });
     }
-    await b.db.query(`UPDATE kurtarma_operasyonu SET baslama_zamani = now(), liman_izni_belge = $2, dalis_plani_belge = $3, enerji_izolasyon_belge = $4 WHERE kimlik = $1`, [id, g.limanIzni ?? null, g.dalisPlani ?? null, g.enerjiIzolasyonu ?? null]);
+    if (!(await b.db.query(`UPDATE kurtarma_operasyonu SET baslama_zamani = now(), liman_izni_belge = $2, dalis_plani_belge = $3, enerji_izolasyon_belge = $4 WHERE kimlik = $1 AND baslama_zamani IS NULL`, [id, g.limanIzni ?? null, g.dalisPlani ?? null, g.enerjiIzolasyonu ?? null])).rowCount) return y.code(409).send({ hata: 'Operasyon başlamıştır.' }); // DNT-76
     return { tamam: true };
   });
   s.post('/kurtarma/:id/saglayici-gorunur', oturumlu, async (i, y) => { // YG-486
