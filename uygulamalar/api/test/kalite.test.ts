@@ -364,10 +364,10 @@ describe('kontrol noktası (YG-383, YG-389)', () => {
       expect((await o.sup.query(`SELECT iade_gerekcesi FROM kontrol_noktasi WHERE kimlik = $1`, [id])).rows[0].iade_gerekcesi).toBe('Ölçüm fotoğrafı okunmuyor');
       expect((await o.ist('POST', `${ou}/serbest-birak`, ty, {})).statusCode).toBe(409);
       expect((await o.ist('POST', `${ou}/onaya-gonder`, kk, { sonuc: 'Uygun', kanit })).statusCode).toBe(200);
-      expect((await o.ist('POST', `${ou}/serbest-birak`, ty, {})).json()).toMatchObject({ serbest: false, bekleyen: ['Kalite Müdürü'] });
+      { // DNT-74: iki makam aynı anda onaylar; onaylar birbirini silmez ve nokta serbest kalır.
+        const r2 = await Promise.all([o.ist('POST', `${ou}/serbest-birak`, ty, {}), o.ist('POST', `${ou}/serbest-birak`, km, {})]);
+        expect(r2.map((x) => x.statusCode)).toEqual([200, 200]); expect(r2.some((x) => x.json().serbest === true)).toBe(true); }
       expect((await o.ist('POST', `${ou}/serbest-birak`, ty, {})).statusCode).toBe(409);
-      expect(await liste(km)).toMatchObject({ teknikYonetici: 'Serbest Bıraktı', kaliteMuduru: 'Bekliyor' });
-      expect((await o.ist('POST', `${ou}/serbest-birak`, km, {})).json()).toMatchObject({ serbest: true, bekleyen: [] });
       expect((await o.sup.query(`SELECT serbest_birakma_zamani IS NOT NULL s FROM kontrol_noktasi WHERE kimlik = $1`, [id])).rows[0].s).toBe(true);
       const yz = await o.ist('POST', `/api/dosya/${d.kimlik}/yazisma`, kk, { metin: 'Kanıt yüklendi.' }); expect(yz.statusCode).toBe(400); expect(yz.json().hata).toContain('dış taraf'); // dosyaya atanmış Kalite Uzmanı yazışmaya yazar (403 değil; yalnız dış taraf seçilmedi)
     }

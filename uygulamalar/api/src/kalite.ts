@@ -465,11 +465,14 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kalite Uzmanının "Onaya Gönder" adımı bekleniyor.' });
     if (n.onaya_gonderen_ref === o.kullanici || n.teknik_kabul_eden_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği onaya gönderen veya teknik kabulü veren kişi serbest bırakma kararı veremez.' });
-    const onay = n.onaylar as string[];
-    const yeni = rol.find((r) => !onay.includes(r));
-    if (!yeni) return y.code(409).send({ hata: 'Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor.' });
-    const tum = [...onay, yeni]; const tam = A_MAKAM.every((r) => tum.includes(r));
+    if (!rol.find((r) => !(n.onaylar as string[]).includes(r))) return y.code(409).send({ hata: 'Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor.' });
     return islem(async (c) => {
+      // DNT-74: onaylar kilit altında yeniden okunur; iki makamın eşzamanlı onayı birbirini silmez, iade edilmiş noktaya onay yazılmaz.
+      const k = (await c.query(`SELECT onaylar, serbest_birakma_zamani, onaya_gonderme_zamani FROM kontrol_noktasi WHERE kimlik = $1 FOR UPDATE`, [n.kimlik])).rows[0];
+      if (!k || k.serbest_birakma_zamani || !k.onaya_gonderme_zamani) throw Object.assign(new Error('Kontrol noktası serbest bırakılmış veya onaya gönderilmemiştir.'), { statusCode: 409 });
+      const onay = k.onaylar as string[]; const yeni = rol.find((r) => !onay.includes(r));
+      if (!yeni) throw Object.assign(new Error('Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor.'), { statusCode: 409 });
+      const tum = [...onay, yeni]; const tam = A_MAKAM.every((r) => tum.includes(r));
       await c.query(`UPDATE kontrol_noktasi SET onaylar = $2, serbest_birakma_zamani = CASE WHEN $3::boolean THEN now() END, dogrulayanlar = CASE WHEN $4 = ANY(dogrulayanlar) THEN dogrulayanlar ELSE array_append(dogrulayanlar, $4) END WHERE kimlik = $1`, [n.kimlik, JSON.stringify(tum), tam, o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'A Sınıfı Serbest Bırak', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { makam: yeni, serbest: tam }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       const al = [n.onaya_gonderen_ref, ...(tam ? await serbestMakamlari(c, n.dosya_ref) : [])].filter((x) => x && x !== o.kullanici);
