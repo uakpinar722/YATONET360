@@ -66,8 +66,9 @@ const KRITIK_GOREN = ['CEO', 'Genel Müdür Yardımcısı'];
 export async function dosyaErisimi(db: Db, kullanici: string, id: string): Promise<boolean> {
   if ((await kullaniciIzinleri(db as Pool, kullanici)).includes('dosya.tum')) {
     // YG-1161: Kritik düzeydeki dosyayı tüm dosya yetkisi tek başına açmaz; yalnız CEO ve GMY ile dosyanın erişim grubu (ekip, ek yetki, vekil) görür.
-    const k = (await db.query(`SELECT erisim_seviyesi = 'Kritik (erişim grubu)' k FROM dosya WHERE kimlik::text = $1`, [id])).rows[0]?.k;
-    if (!k || (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [kullanici, KRITIK_GOREN])).rowCount) return true;
+    const d = (await db.query(`SELECT erisim_seviyesi = 'Kritik (erişim grubu)' k FROM dosya WHERE kimlik::text = $1`, [id])).rows[0];
+    if (!d) return false; // DNT-91: olmayan dosya erişilebilir sayılmaz; uçlar 500 yerine 404 döner
+    if (!d.k || (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [kullanici, KRITIK_GOREN])).rowCount) return true;
   }
   // YG-995: onaylı, süresi dolmamış dosya bazlı ek erişim.
   if ((await db.query(`SELECT 1 FROM dosya_ek_yetki WHERE dosya_ref::text = $1 AND kullanici_ref = $2 AND durum = 'Aktif' AND bitis > now()`, [id, kullanici])).rowCount) return true;

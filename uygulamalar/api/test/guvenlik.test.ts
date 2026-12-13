@@ -395,3 +395,14 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
     expect((await o.ist('GET', `/api/egitim/oturum/${id2}`, ds)).json().durum).toBe('İptal');
   });
 });
+
+describe('olmayan dosya (DNT-91)', () => {
+  it('tüm dosya yetkisi olmayan dosyaya erişim vermez; uç 500 yerine 404 döner', async () => {
+    const { dosyaErisimi } = await import('../src/dosya.js'); const { randomUUID } = await import('node:crypto');
+    const rol = (await o.sup.query(`SELECT r.kimlik FROM rol_izni z JOIN rol r ON r.kimlik = z.rol_ref WHERE z.izin = 'dosya.tum' AND NOT r.ayricalikli_rol LIMIT 1`)).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [o.K.ds, rol]);
+    const yok = randomUUID();
+    expect(await dosyaErisimi(o.db, o.K.ds!, yok)).toBe(false);
+    expect((await o.ist('POST', `/api/dosya/${yok}/teslime-hazir`, await o.gir('ds'), {})).statusCode).toBe(404);
+  });
+});

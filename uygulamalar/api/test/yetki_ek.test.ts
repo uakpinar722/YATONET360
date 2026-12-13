@@ -71,6 +71,9 @@ describe('Kritik erişim, bilet, hasar paylaşımı (YG-1160, YG-1001, YG-1171)'
     const sy = await o.gir('sy');
     expect((await o.ist('POST', '/api/degisiklik-bileti', await o.gir('ds'), { konu: 'K', gerekce: 'G' })).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G', kisiselVeri: true, mevcut: 'M', beklenen: 'B', talepSahibi: 'T', etkilenen: 'E', kabulOlcutu: 'Ö' })).statusCode).toBe(400);
+    { const n = async () => (await o.sup.query('SELECT count(*)::int n FROM degisiklik_bileti')).rows[0].n; const once = await n(); // DNT-91: geçersiz veri sahibi rolü yetim bilet bırakmaz
+      expect((await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G', kisiselVeri: true, veriSahibiRol: 'Olmayan Rol', mevcut: 'M', beklenen: 'B', talepSahibi: 'T', etkilenen: 'E', kabulOlcutu: 'Ö' })).statusCode).toBe(400);
+      expect(await n()).toBe(once); }
     expect((await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G' })).json().hata).toContain('Mevcut davranış'); // YG-1131
     const r = await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G', kisiselVeri: true, veriSahibiRol: 'İnsan Kaynakları Müdürü', mevcut: 'M', beklenen: 'B', talepSahibi: 'İK', etkilenen: 'Personel', kabulOlcutu: 'Ö' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().biletNo).toMatch(/^DGS-/);
     const k = await o.kart('Değişiklik Bileti', r.json().kimlik); expect(k.zincir).toHaveLength(2);

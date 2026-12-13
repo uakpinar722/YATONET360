@@ -61,7 +61,7 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/lgm-banka-hesabi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await ceo(o.kullanici))) return y.code(403).send({ hata: 'Banka hesaplarını CEO düzenler.' });
     const g = (i.body ?? {}) as { kimlik?: string; banka?: string; paraBirimi?: string; iban?: string; swift?: string; aktif?: boolean };
-    const sw = g.swift === undefined ? undefined : g.swift.trim().toUpperCase() || null;
+    const sw = g.swift === undefined ? undefined : (g.swift ?? '').trim().toUpperCase() || null; // DNT-91: null SWIFT'i temizler
     if (sw && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(sw)) return y.code(400).send({ hata: 'SWIFT kodu 8 veya 11 karakter olmalıdır.' });
     if (g.kimlik) {
       const r = await b.db.query(`UPDATE lgm_banka_hesabi SET swift = CASE WHEN $2::boolean THEN $3 ELSE swift END, aktif = coalesce($4, aktif), guncelleyen_ref = $5, guncelleme_zamani = now() WHERE kimlik = $1 RETURNING kimlik`, [g.kimlik, sw !== undefined, sw ?? null, typeof g.aktif === 'boolean' ? g.aktif : null, o.kullanici]);
