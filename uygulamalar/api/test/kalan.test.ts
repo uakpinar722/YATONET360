@@ -201,7 +201,10 @@ describe('ıslak imzalı teklif kararı (YG-220-ISLAK)', () => {
     expect((await o.ist('POST', u, c, { ...G, gerekce: ' ' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, c, { ...G, imzaTarihi: new Date(Date.now() + 86_400_000).toISOString() })).statusCode).toBe(400);
     expect((await o.ist('POST', u, c, { ...G, belge: undefined })).statusCode).toBe(400);
-    const r = await o.ist('POST', u, c, G); expect(r.statusCode, r.body).toBe(200);
+    // DNT-78: Onay ve Ret aynı anda kaydedilirse yalnız biri işler; Ret sonradan Tam Onay'ı değiştirmez.
+    const r2 = await Promise.all([o.ist('POST', u, c, G), o.ist('POST', u, c, { ...G, karar: 'Reddedildi' })]);
+    expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+    if (r2[1]!.statusCode === 200) await o.sup.query(`UPDATE fiyat_teklifi SET karar = 'Tam Onay' WHERE kimlik = $1`, [t]);
     expect((await o.sup.query(`SELECT statu, karar, onay_kanali, islak_imza_belge_ref::text b FROM fiyat_teklifi WHERE kimlik = $1`, [t])).rows[0]).toEqual({ statu: 'Karar', karar: 'Tam Onay', onay_kanali: 'Islak İmza', b: belge });
     expect((await o.sup.query(`SELECT durum FROM onay_talebi WHERE nesne_kimligi = $1::text`, [t])).rows[0].durum).toBe('İptal');
     expect((await o.sup.query(`SELECT erken_ifa_onayi FROM on_bilgilendirme_cayma_kaydi WHERE teklif_ref = $1`, [t])).rows[0].erken_ifa_onayi).toBe(false);

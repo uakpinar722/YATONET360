@@ -267,8 +267,10 @@ export async function kurumsalSozlesmeKur(c: Db, teklif: string, kanal: string, 
 /** ONY-23 kararı; YATONET 360 onayı ve YG-220 ıslak imzalı belge aynı sonucu doğurur. */
 async function yatSahibiTeklifKarari(c: Db, teklif: string, onay: boolean, g: { zaman: Date; erken: boolean; gosterim: Date; yapan: string | null; kanal: 'YATONET 360' | 'Islak İmza' }) {
   const ft = (await c.query(`SELECT f.*, d.statu AS d_statu, d.asama, d.dosya_no, d.musteri_turu, d.yazisma_dili FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
-  if (!onay) { await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Ret', karar_zamani = $2 WHERE kimlik = $1`, [ft.kimlik, g.zaman]); await vazgecmeGorevi(c, ft); return; }
-  await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Tam Onay', karar_zamani = $2 WHERE kimlik = $1`, [ft.kimlik, g.zaman]);
+  // DNT-78: karar yalnız gönderilmiş ve karar bekleyen teklife yazılır; portal onayı ile ıslak imza kaydı aynı anda gelirse ikincisi geri alınır.
+  const kararYaz = async (karar: string) => { if (!(await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $3, karar_zamani = $2 WHERE kimlik = $1 AND statu = 'Gönderildi'`, [ft.kimlik, g.zaman, karar])).rowCount) throw Object.assign(new Error('Teklif karara bağlanmıştır.'), { statusCode: 409 }); };
+  if (!onay) { await kararYaz('Ret'); await vazgecmeGorevi(c, ft); return; }
+  await kararYaz('Tam Onay');
   await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [ft.kimlik]);
   await ekTeklifSuresiUygula(c, ft.kimlik, g.yapan); // SÜ-2
   await kurumsalSozlesmeKur(c, ft.kimlik, g.kanal === 'Islak İmza' ? 'Islak İmzalı Teklif' : 'YATONET 360 Onayı', ft.hazirlayan_ref); // YG-208
@@ -661,7 +663,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!Number.isInteger(g.oran) || g.oran! < 1 || g.oran! > 10) return y.code(400).send({ hata: 'İndirim oranı %1–%10 arasında tam sayı olmalıdır.' });
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'İndirim gerekçesi zorunludur.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'İndirim Talebi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklif için onay bekleyen indirim talebi vardır.' });
-    await b.db.query(`UPDATE fiyat_teklifi SET indirim_talep_orani = $2, indirim_talep_gerekcesi = $3, indirim_talep_eden_ref = $4 WHERE kimlik = $1`, [t.kimlik, g.oran, g.gerekce.trim(), o.kullanici]);
+    if (!(await b.db.query(`UPDATE fiyat_teklifi SET indirim_talep_orani = $2, indirim_talep_gerekcesi = $3, indirim_talep_eden_ref = $4 WHERE kimlik = $1 AND statu = 'Taslak' AND NOT kilitli`, [t.kimlik, g.oran, g.gerekce.trim(), o.kullanici])).rowCount) return y.code(409).send({ hata: 'İndirim talebi taslak teklifte açılır.' }); // DNT-78
     const zincir = [await rolId(b.db, 'Genel Müdür Yardımcısı'), ...(g.oran! > 5 ? [await rolId(b.db, 'CEO')] : [])];
     await kartAc(b.db, { tur: 'İndirim Talebi', baslik: `${t.teklif_no} · %${g.oran} İndirim Talebi`, ozet: g.gerekce.trim(), hazirlayan: o.kullanici, zincir, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
     return { durum: 'Onaya Gönderildi', makam: g.oran! > 5 ? 'CEO' : 'Genel Müdür Yardımcısı' };
@@ -724,6 +726,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2::text`, [g.belge, t.dosya_ref])).rowCount) return y.code(400).send({ hata: 'Belge bu dosyaya yüklenmiş olmalıdır.' });
     return islem(async (c) => {
       const tutarE = R2(trSayi(g.tutar));
+      // DNT-78: teklif satırı kilitlenip taslak olduğu yeniden denetlenir; onaya gönderilen teklife masraf eklenmez.
+      if (!(await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 AND statu = 'Taslak' FOR UPDATE`, [t.kimlik])).rowCount) throw Object.assign(new Error('Masraf kalemi taslak teklife eklenir.'), { statusCode: 409 });
       const sira = (await c.query(`SELECT coalesce(max(sira_no), 0) + 1 n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t.kimlik])).rows[0].n;
       await c.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur, bant_disi) VALUES ($1,$2,$3,$4,'Masraf',1,'adet',$5,$5,$5,false)`, [t.kimlik, sira, g.aciklama!.trim() + seyahatEki, g.nitelik, tutarE]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teklife Masraf Eklendi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { aciklama: g.aciklama, tutar: tutarE, belge: g.belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -919,7 +923,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!(await dosyaBelgesi(g.belge, t.dosya_ref))) return y.code(400).send({ hata: 'Islak imzalı taranmış teklifi dosyaya yükleyip seçiniz.' });
     if (await bilgiBelgesiMi(b.db, g.belge!)) return y.code(409).send({ hata: BILGI_HATA });
     return islem(async (c) => {
-      await onayTalebiGuncelle(c, { kimlik: on.kimlik }, { durum: 'İptal' });
+      await onayTalebiGuncelle(c, { kimlik: on.kimlik, durum: 'Bekliyor' }, { durum: 'İptal' }); // DNT-78: yanıtlanmış portal onayı İptal'e çevrilmez
       await c.query(`UPDATE fiyat_teklifi SET onay_kanali = 'Islak İmza', islak_imza_belge_ref = $2, islak_imza_gerekcesi = $3, islak_imza_kaydeden_ref = $4 WHERE kimlik = $1`, [t.kimlik, g.belge, g.gerekce!.trim(), o.kullanici]);
       await yatSahibiTeklifKarari(c, t.kimlik, g.karar === 'Onaylandı', { zaman, erken: g.erkenIfa === true, gosterim: on.gosterim_zamani ?? zaman, yapan: o.kullanici, kanal: 'Islak İmza' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teklif Kararı – Islak İmza', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { karar: g.karar, belge: g.belge, gerekce: g.gerekce, imzaTarihi: g.imzaTarihi, erkenIfa: g.erkenIfa === true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
