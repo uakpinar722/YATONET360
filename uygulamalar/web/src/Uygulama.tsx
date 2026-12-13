@@ -2,7 +2,7 @@ import { Anket } from './Memnuniyet';
 import { AydinlatmaAcik } from './AydinlatmaAcik';
 import { RandevuTeyit } from './RandevuTeyit';
 import { useEffect, useState } from 'react';
-import { ApiHatasi, istek, type Ben } from './api';
+import { ApiHatasi, istek, kuyrukSahibi, type Ben } from './api';
 import { BelgeDogrula, PaylasimAc } from './Genel';
 import { Giris } from './Giris';
 import { ParolaYenile } from './Hesabim';
@@ -26,6 +26,7 @@ export function EgitimSeridi() {
 export function Uygulama() {
   const [ben, setBen] = useState<Ben | null>(null);
   const [hazir, setHazir] = useState(false);
+  useEffect(() => { kuyrukSahibi(ben?.kimlik ?? null); }, [ben?.kimlik]); // DNT-83
   const [davet, setDavet] = useState(davetBelirteci);
   const [parola, setParola] = useState(() => /^#parola=(.+)$/.exec(location.hash)?.[1] ?? null);
   // Adımlar bu oturumda başladıysa son "Hesabınız Hazır" ekranı da gösterilir.

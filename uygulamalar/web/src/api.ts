@@ -47,7 +47,11 @@ export interface GirisYaniti { asama: 'kod'; yontem: 'uygulama' | 'sms'; kurulum
  * sistem açılınca kuyruk aynı işlem anahtarıyla (YG-1310, sunucu ilk yanıtı döner) sırayla gönderilir. Reddedilen kayıt hata listesine düşer.
  */
 const KUYRUK = 'yatonet_kuyruk'; const KUYRUK_HATA = 'yatonet_kuyruk_hata';
-type Bekleyen = { yol: string; govde: object; anahtar: string; zaman: string };
+type Bekleyen = { yol: string; govde: object; anahtar: string; zaman: string; sahip?: string };
+/** DNT-83: kuyruktaki kayıt onu giren kullanıcıya bağlıdır; aynı tarayıcıda başka kullanıcı oturum açarsa onun adına gönderilmez, sahibi yeniden girince gönderilir. */
+let kuyrukSahip: string | null = null;
+export const kuyrukSahibi = (k: string | null) => { kuyrukSahip = k; window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: kuyrukSayisi() })); if (k) void kuyruguIsle(); };
+const benimkiler = (l: Bekleyen[]) => (kuyrukSahip ? l.filter((x) => x.sahip === kuyrukSahip) : []);
 const oku = (k: string): Bekleyen[] => { try { return JSON.parse(localStorage.getItem(k) ?? '[]') as Bekleyen[]; } catch { return []; } };
 const yaz = (k: string, l: unknown[]) => { try { localStorage.setItem(k, JSON.stringify(l)); } catch { /* depolama kapalıysa kuyruk tutulamaz */ } };
 /** YG-494: mobil uygulamada saha kayıtları tarayıcı deposuna değil cihazın şifreli kuyruğuna yazılır; bağlantı gelince sunucu eşitlemesiyle (çakışma denetimli) gönderilir. */
@@ -56,21 +60,23 @@ const sayfaZamani = new Date().toISOString();
 function kuyrugaAl(yol: string, govde: object, anahtar: string): ApiHatasi {
   const rn = (window as { ReactNativeWebView?: { postMessage: (m: string) => void } }).ReactNativeWebView;
   if (rn && MOBIL_KUYRUK.some((x) => x.test(yol))) { rn.postMessage(JSON.stringify({ tur: 'kuyruk', yol, govde, temelZaman: sayfaZamani })); return new ApiHatasi(0, 'Kaydınız cihazda şifreli olarak saklandı; bağlantı gelince gönderilecek.'); }
-  yaz(KUYRUK, [...oku(KUYRUK), { yol, govde, anahtar, zaman: new Date().toISOString() }]);
-  window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: oku(KUYRUK).length }));
+  if (!kuyrukSahip) return new ApiHatasi(0, 'Sunucuya ulaşılamadı; bağlantı gelince yeniden deneyiniz.');
+  yaz(KUYRUK, [...oku(KUYRUK), { yol, govde, anahtar, zaman: new Date().toISOString(), sahip: kuyrukSahip }]);
+  window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: kuyrukSayisi() }));
   return new ApiHatasi(0, 'Kaydınız alındı, sistem açılınca işlenecek.');
 }
-export const kuyrukSayisi = () => oku(KUYRUK).length;
+export const kuyrukSayisi = () => benimkiler(oku(KUYRUK)).length;
 let isleniyor = false;
 export async function kuyruguIsle(): Promise<void> {
-  if (isleniyor || !oku(KUYRUK).length) return; isleniyor = true;
+  if (isleniyor || !kuyrukSayisi()) return; isleniyor = true; const sahip = kuyrukSahip;
   try {
-    for (const x of oku(KUYRUK)) {
+    for (const x of benimkiler(oku(KUYRUK))) {
+      if (kuyrukSahip !== sahip) break; // işlem sırasında oturum değişti
       try { await gonder(x.yol, x.govde, x.anahtar); }
       catch (e) { if (!(e instanceof ApiHatasi)) break; yaz(KUYRUK_HATA, [...oku(KUYRUK_HATA), { ...x, hata: e.message }]); }
       yaz(KUYRUK, oku(KUYRUK).filter((y) => y.anahtar !== x.anahtar));
     }
-  } finally { isleniyor = false; window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: oku(KUYRUK).length })); }
+  } finally { isleniyor = false; window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: kuyrukSayisi() })); }
 }
 if (typeof window !== 'undefined') { window.addEventListener('online', () => void kuyruguIsle()); setInterval(() => void kuyruguIsle(), 30_000); }
 
