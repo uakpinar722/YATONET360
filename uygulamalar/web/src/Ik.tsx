@@ -151,7 +151,7 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
   useEffect(() => { void istek<NonNullable<typeof yt>>('/ik/yetki').then((r) => { setYt(r); yk(r); }).catch(() => {}); }, []);
   if (!yt || (!yt.ik && !yt.isg && !yt.tid)) return null;
   const secici = (id: string, v: string, f: (x: string) => void) => <select id={id} value={v} onChange={(e) => f(e.target.value)}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>;
-  const ayrilisAc = (id: string) => void istek<(typeof dt)[string]>(`/ayrilis/${id}`).then((r) => setDt({ ...dt, [id]: r }));
+  const ayrilisAc = (id: string) => void istek<(typeof dt)[string]>(`/ayrilis/${id}`).then((r) => setDt({ ...dt, [id]: r })).catch((e) => yap(() => Promise.reject(e)));
   return (<>
     {yt.tid && <><div className="bolum">Günlük Harcırah</div><label htmlFor="hr-t">Günlük Tutar (EUR)</label><input required id="hr-t" inputMode="decimal" value={par} onChange={(e) => setPar(e.target.value)} /><button className="btn2" disabled={!par} onClick={() => void yap(() => istek('/ik/parametre', { kod: 'harcirah_gunluk_eur', deger: sayiOku(par) }).then(() => ({ uyari: 'Tutar kaydedildi.' })))}>Kaydet</button></>}
     {yt.ik && <>

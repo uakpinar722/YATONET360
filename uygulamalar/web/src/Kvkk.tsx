@@ -197,7 +197,7 @@ function Yedekler() {
       <label className="kutu"><input type="checkbox" checked={f.ornekAkis} onChange={(e) => setF({ ...f, ornekAkis: e.target.checked })} /><span>Örnek İş Akışı Başarılı</span></label>
       <label htmlFor="gy-s">Süreç Sınıfı</label><select id="gy-s" value={f.surecSinifi} onChange={(e) => setF({ ...f, surecSinifi: e.target.value })}>{['Kritik', 'Önemli', 'Destek'].map((d) => <option key={d}>{d}</option>)}</select>
       <label htmlFor="gy-n">Not</label><input id="gy-n" value={f.not} onChange={(e) => setF({ ...f, not: e.target.value })} />
-      <button className="btn2 kucuk" disabled={f.kurtarma === '' || f.kayip === ''} onClick={() => is('/geri-yukleme-testi', { ...f, kurtarma: Number(f.kurtarma), kayip: Number(f.kayip) }, (r) => `Test kaydedildi: ${r.sonuc}${f.tur === 'Örnek Kayıt' ? '' : ' · onay kartı açıldı'}`)}>Testi Kaydet</button>
+      <button className="btn2 kucuk" disabled={f.kurtarma === '' || f.kayip === ''} onClick={() => is('/geri-yukleme-testi', { ...f, kurtarma: sayiOku(f.kurtarma, false), kayip: sayiOku(f.kayip, false) }, (r) => `Test kaydedildi: ${r.sonuc}${f.tur === 'Örnek Kayıt' ? '' : ' · onay kartı açıldı'}`)}>Testi Kaydet</button>
     </div></>;
 }
 
@@ -233,7 +233,7 @@ export function KvkkEkrani() {
   const { yap, Mesaj } = useYap(); const [y, setY] = useState<{ ihlal: boolean; hud: boolean; uzman: boolean } | null>(null); const [iv, setIv] = useState<Ihlal[]>([]); const [bs, setBs] = useState<Basvuru[]>([]); const [il, setIl] = useState<Liste[]>([]); const [m, setM] = useState<Record<string, string>>({}); const [f, setF] = useState({ ad: '', iletisim: '', kanal: 'KEP', yanitKanali: '', talep: HAK[0]!, alinma: '' });
   const sec = (k: string) => m[k] ?? ''; const yz = (k: string, v: string) => setM({ ...m, [k]: v });
   const yukle = (r = y) => { if (!r) return; if (r.ihlal) void istek<Ihlal[]>('/veri-ihlali').then(setIv).catch(() => {}); if (r.hud || r.uzman) { void istek<Basvuru[]>('/kvkk-basvuru').then(setBs).catch(() => {}); void istek<Liste[]>('/imha-listesi').then(setIl).catch(() => {}); } };
-  useEffect(() => { void istek<NonNullable<typeof y>>('/kvkk/yetki').then((r) => { setY(r); yukle(r); }); }, []);
+  useEffect(() => { void istek<NonNullable<typeof y>>('/kvkk/yetki').then((r) => { setY(r); yukle(r); }).catch(() => {}); }, []);
   const [elle, setElle] = useState<Record<string, { gerekli: string[]; sec: string[] }>>({}); // YG-1220
   if (!y) return null;
   const is = (yol: string, g: object, t: string) => void yap(() => istek(yol, g).then(() => yukle()), t);

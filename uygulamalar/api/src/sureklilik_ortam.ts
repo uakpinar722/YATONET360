@@ -56,7 +56,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await roller(o.kullanici)).some((x) => BT.includes(x))) return yok(y);
     const g = (i.body ?? {}) as { sonuclar?: Record<string, unknown>; sorumlu?: string; hedefTarih?: string };
     const t = (await b.db.query(`SELECT * FROM sureklilik_testi WHERE kimlik = $1 AND durum = 'Planlandı'`, [id])).rows[0]; if (!t) return y.code(409).send({ hata: 'Test planlı değildir.' });
-    if (!g.sonuclar || OLCUTLER.some((x) => g.sonuclar![x.kod] === undefined)) return y.code(400).send({ hata: 'Her ölçütün sonucu girilmelidir.' });
+    if (!g.sonuclar || OLCUTLER.some((x) => { const v = g.sonuclar![x.kod]; return x.tur === 'evet' ? typeof v !== 'boolean' : typeof v !== 'number' || !Number.isFinite(v) || v < 0; })) return y.code(400).send({ hata: 'Her ölçütün sonucu girilmelidir.' });
     const sapma = OLCUTLER.filter((x) => !tutar(x, t.olcutler[x.kod], g.sonuclar![x.kod]));
     if (sapma.length && !/^\d{4}-\d{2}-\d{2}$/.test(g.hedefTarih ?? '')) return y.code(400).send({ hata: 'Sapma var; hedef tarih zorunludur.' });
     const sorumlu = g.sorumlu || o.kullanici; // sorumlu verilmezse kaydeden

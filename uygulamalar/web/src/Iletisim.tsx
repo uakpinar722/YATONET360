@@ -18,7 +18,7 @@ export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) 
   useEffect(() => { if (lgm) { void istek<Kisi[]>('/mesaj/kisiler').then(setKisiler).catch((e) => setHata(e.message)); void yukle(); } }, [lgm]);
   useEffect(() => {
     if (!secili || !liste.some((m) => m.karsi === secili && !m.benden && !m.okunma_zamani)) return;
-    void istek('/mesaj/ic/okundu', { karsi: secili }).then(() => { yenile(); return yukle(); });
+    void istek('/mesaj/ic/okundu', { karsi: secili }).then(() => { yenile(); return yukle(); }).catch((e) => setHata(e.message));
   }, [secili, liste]);
   const gonder = async (e: FormEvent) => {
     e.preventDefault(); setHata('');

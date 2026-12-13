@@ -1,6 +1,6 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
-import { tarihSaat } from './bicim';
+import { sayiOku, tarihSaat } from './bicim';
 import { istek } from './api';
 
 type V = {
@@ -45,7 +45,7 @@ export function SurumHizmet() {
     <div className="bolum">Dış Hizmet Erişimi</div>
     <details><summary>Hizmet Hesapları</summary>{v.hesaplar.map((x) => <div className={x.durum === 'Kapalı' ? 'soru' : x.durum === 'Aktif' ? 'soru' : 'soru hata'} key={x.kimlik}><span>{x.hesap_adi} · {x.saglayici} · {x.kisi} · Yetki: {x.kapsam.join(', ')}{x.alt_saglayicilar.length ? ` · Alt Sağlayıcılar: ${x.alt_saglayicilar.join(', ')}` : ''} · Bitiş {x.sozlesme_bitis.split('-').reverse().join('.')} · {x.durum} · Bu ay iş etkisi: {x.etki_dakika} dk, {x.etki_kullanici} kullanıcı</span>
       <div className="tam">{v.onayci && x.durum === 'Onayda' && <button className="btn2 kucuk evet" onClick={() => is(istek(`/hizmet-hesabi/${x.kimlik}/onay`, {}), 'Hesap onaylandı.')}>Onayla</button>}
-        {x.durum === 'Aktif' && <>{al(`ob${x.kimlik}`, 'Kesinti Başlangıcı', 'datetime-local')}{al(`os${x.kimlik}`, 'Kesinti Bitişi', 'datetime-local')}{al(`oi${x.kimlik}`, 'Etkilenen İş')}{al(`ok${x.kimlik}`, 'Etkilenen Kullanıcı')}{al(`od${x.kimlik}`, 'Etkilenen Dosya')}<button className="btn2 kucuk" onClick={() => is(istek(`/hizmet-hesabi/${x.kimlik}/olcum`, { baslangic: g[`ob${x.kimlik}`], bitis: g[`os${x.kimlik}`], etkilenenIs: g[`oi${x.kimlik}`], kullanici: Number(g[`ok${x.kimlik}`]), dosya: Number(g[`od${x.kimlik}`]) }), 'Ölçüm kaydedildi.')}>Hizmet Seviyesi Ölçümü</button></>}
+        {x.durum === 'Aktif' && <>{al(`ob${x.kimlik}`, 'Kesinti Başlangıcı', 'datetime-local')}{al(`os${x.kimlik}`, 'Kesinti Bitişi', 'datetime-local')}{al(`oi${x.kimlik}`, 'Etkilenen İş')}{al(`ok${x.kimlik}`, 'Etkilenen Kullanıcı')}{al(`od${x.kimlik}`, 'Etkilenen Dosya')}<button className="btn2 kucuk" onClick={() => is(istek(`/hizmet-hesabi/${x.kimlik}/olcum`, { baslangic: g[`ob${x.kimlik}`], bitis: g[`os${x.kimlik}`], etkilenenIs: g[`oi${x.kimlik}`], kullanici: sayiOku(g[`ok${x.kimlik}`]), dosya: sayiOku(g[`od${x.kimlik}`]) }), 'Ölçüm kaydedildi.')}>Hizmet Seviyesi Ölçümü</button></>}
         {(x.durum === 'Aktif' || x.durum === 'Çıkışta') && <>{sec(`cm${x.kimlik}`, 'Çıkış Maddesi', v.cikisMaddeleri.filter((c) => !x.cikis?.[c]))}{al(`ck${x.kimlik}`, 'Kanıt')}<button className="btn2 kucuk" onClick={() => is(istek(`/hizmet-hesabi/${x.kimlik}/cikis`, { madde: g[`cm${x.kimlik}`], kanit: g[`ck${x.kimlik}`] }), 'Çıkış maddesi kaydedildi.')}>Çıkış Maddesini Kaydet</button></>}</div></div>)}
       {al('hAd', 'Hesap Adı')}{al('hSag', 'Sağlayıcı')}{al('hKisi', 'İsimli Kişi')}{al('hKap', 'Yetki Kapsamı (virgülle)')}{sec('hYon', 'Destek Yöntemi', ['Onaylı Uzak Erişim Aracı', 'LGM Gözetiminde Ekran Paylaşımı', 'Yerinde'])}{al('hAlt', 'Alt Sağlayıcılar (virgülle)')}{al('hBit', 'Sözleşme Bitişi', 'date')}
       <label className="kutu"><input type="checkbox" checked={g.hMfa === '1'} onChange={(e) => setG({ ...g, hMfa: e.target.checked ? '1' : '' })} /><span>Çok faktörlü kimlik doğrulama tanımlandı</span></label>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { sayiOku } from './bicim';
 
 const e = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ay = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
@@ -53,7 +54,7 @@ export function SatisGorusmeleri() {
   const sec = (k: string, et: string, l: string[]) => <span key={k}><label htmlFor={`sg-${k}`}>{et}</label><select id={`sg-${k}`} value={g[k] ?? ''} onChange={(x) => setG({ ...g, [k]: x.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x}>{x}</option>)}</select></span>;
   return <details><summary><span className="oz-bas">Satış Görüşmeleri</span><span className="oz-ek">{d}</span></summary>{m && <div className="not" role="status">{m}</div>}<label htmlFor="sg-d">Dönem</label><input id="sg-d" type="month" value={d} onChange={(x) => setD(x.target.value)} />
     {v.ozet.map((x) => <div className={x.oran !== null && x.oran < 100 ? 'soru hata' : 'soru'} key={x.kimlik}><span>{x.ad} · Hedef {x.hedef} · Gerçekleşen {x.gerceklesen}{x.oran !== null ? ` · %${x.oran}` : ''}</span></div>)}
-    {v.hedefGirer && <div className="tam"><span><label htmlFor="sg-k">Kişi</label><select id="sg-k" value={g.k ?? ''} onChange={(x) => setG({ ...g, k: x.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></span>{al('h', 'Aylık Hedef Görüşme')}<button className="btn2 kucuk" onClick={() => is(istek('/satis-hedefi', { donem: d, kullanici: g.k, hedef: Number(g.h) }), 'Hedef kaydedildi.')}>Hedefi Kaydet</button></div>}
+    {v.hedefGirer && <div className="tam"><span><label htmlFor="sg-k">Kişi</label><select id="sg-k" value={g.k ?? ''} onChange={(x) => setG({ ...g, k: x.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></span>{al('h', 'Aylık Hedef Görüşme')}<button className="btn2 kucuk" onClick={() => is(istek('/satis-hedefi', { donem: d, kullanici: g.k, hedef: sayiOku(g.h) }), 'Hedef kaydedildi.')}>Hedefi Kaydet</button></div>}
     {v.gorusmeler.map((x) => <div className="soru" key={x.kimlik}><span>{x.tarih.split('-').reverse().join('.')} · {x.kurum} ({x.kurum_turu}) · {x.tur} · {x.ad_soyad} · {x.sonuc}{x.sonraki_adim ? ` · Sonraki: ${x.sonraki_adim}` : ''}</span></div>)}
     <div className="tam">{al('t', 'Tarih', 'date')}{al('kr', 'Kurum')}{sec('kt', 'Kurum Türü', ['Sigorta Şirketi', 'Broker / Acente', 'Kurumsal Müşteri', 'Marina / Tesis', 'Diğer'])}{sec('tr', 'Görüşme Türü', ['Yüz Yüze', 'Telefon', 'Video', 'E-posta'])}{al('s', 'Sonuç')}{al('sa', 'Sonraki Adım')}
       <button className="btn2 kucuk" onClick={() => is(istek('/satis-gorusmesi', { tarih: g.t, kurum: g.kr, kurumTuru: g.kt, tur: g.tr, sonuc: g.s, sonrakiAdim: g.sa }), 'Görüşme kaydedildi.')}>Görüşmeyi Kaydet</button></div></details>;

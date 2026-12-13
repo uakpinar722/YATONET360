@@ -99,6 +99,7 @@ describe('toplu veri düzeltme (YG-1247, YG-1248)', () => {
     expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: 40, sonucKontrol: 'Tamam' })).statusCode).toBe(409);
     expect((await o.karar((await o.kart('Toplu Veri Düzeltme Onayı', k)).kimlik, 'btd', 'Onayla')).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: 38, sonucKontrol: 'Tamam' })).statusCode).toBe(409);
+    for (const bos of [null, '', 2.5]) expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: bos, sonucKontrol: 'Tamam', farkAciklamasi: 'x' })).statusCode).toBe(400); // DNT-88
     { // DNT-81: eşzamanlı iki uygulama kaydından yalnız biri işler
       const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: 38, sonucKontrol: 'Tamam', farkAciklamasi: '2 kayıt zaten doğruydu' })));
       expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); }

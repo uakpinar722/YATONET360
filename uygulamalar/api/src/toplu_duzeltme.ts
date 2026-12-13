@@ -46,7 +46,7 @@ export function topluDuzeltmeYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, HAZIRLAR))) return yok(y);
     const k = await kayit(id); if (!k) return yok(y);
     if (k.durum !== 'Onaylandı') return y.code(409).send({ hata: 'Düzeltme, onaylandığında uygulanmış sayılacaktır.' });
-    if (!(Number(g.gerceklesen) >= 0) || !g.sonucKontrol?.trim()) return y.code(400).send({ hata: 'Gerçekleşen kayıt sayısı ve sonuç kontrolü zorunludur.' });
+    if (!Number.isInteger(g.gerceklesen) || g.gerceklesen! < 0 || !g.sonucKontrol?.trim()) return y.code(400).send({ hata: 'Gerçekleşen kayıt sayısı ve sonuç kontrolü zorunludur.' });
     if (Number(g.gerceklesen) !== k.beklenen_kayit && !g.farkAciklamasi?.trim()) return y.code(409).send({ hata: 'Gerçekleşen kayıt sayısı beklenenden farklıdır; fark açıklaması yazınız.' });
     if (!(await b.db.query(`UPDATE toplu_duzeltme SET durum = 'Uygulandı', gerceklesen_kayit = $2, sonuc_kontrolu = $3, fark_aciklamasi = $4, uygulama_zamani = now() WHERE kimlik = $1 AND durum = 'Onaylandı'`, [id, Number(g.gerceklesen), g.sonucKontrol.trim(), g.farkAciklamasi?.trim() || null])).rowCount) return y.code(409).send({ hata: 'Düzeltmenin durumu değişmiştir.' }); // DNT-81
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplu Düzeltme Uygulandı', nesneTuru: 'Toplu Düzeltme', nesneKimligi: id, yeni: { gerceklesen: Number(g.gerceklesen) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

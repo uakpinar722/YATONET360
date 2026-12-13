@@ -19,6 +19,8 @@ describe('süreklilik testi, alt ortam verisi, eskalasyon (YG-1287, 1119, 1280, 
     expect((await o.ist('POST', `/api/sureklilik-testi/${t}/sonuc`, sy, { sonuclar: { ...TUM, kurtarmaDk: 300 } })).statusCode).toBe(400); // hedef tarih yok
     expect((await o.ist('POST', `/api/sureklilik-testi/${t}/sonuc`, sy, { sonuclar: { ...TUM, kurtarmaDk: 300 }, sorumlu: o.K.sy, hedefTarih: gun(7) })).json().sapma).toEqual(['kurtarmaDk']);
     const t2 = (await o.ist('POST', '/api/sureklilik-testi', sy, { ad: 'Yeniden', senaryo: 'Sunucu kaybı', planTarihi: gun(0), olcutler: OL, yenidenSinanan: t })).json().kimlik;
+    for (const bos of [null, '', 'abc', -5]) expect((await o.ist('POST', `/api/sureklilik-testi/${t2}/sonuc`, sy, { sonuclar: { ...TUM, kurtarmaDk: bos } })).statusCode).toBe(400); // DNT-88: boş sonuç 0 sayılıp hedefi tutmuş görünmez
+    expect((await o.ist('POST', `/api/sureklilik-testi/${t2}/sonuc`, sy, { sonuclar: { ...TUM, rolKatilimi: 'Evet' } })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/sureklilik-testi/${t2}/sonuc`, sy, { sonuclar: TUM })).json().sapma).toEqual([]);
     expect((await o.sup.query(`SELECT durum FROM sureklilik_sapmasi WHERE test_ref = $1`, [t])).rows[0].durum).toBe('Kapalı');
   });
