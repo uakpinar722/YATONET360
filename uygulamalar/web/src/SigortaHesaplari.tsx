@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isoZaman } from './bicim';
 import { istek } from './api';
 
 type H = { kimlik: string; ad_soyad: string; e_posta: string; hesap_durumu: string; sigortaci_adi: string; tsb_kodu: string | null };
@@ -10,7 +11,7 @@ export function SigortaHesaplari() {
   const yk = () => istek<H[]>('/sigorta-kullanicilar').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); void istek<typeof s>('/sigorta-sirketleri').then((x) => setS(x.filter((y) => y.durum === 'Aktif'))).catch(() => setS([])); }, []);
   const ac = () => void istek('/sigorta-kullanici', { ...f, telefon: f.telefon || undefined }).then(() => { setM('Hesap açıldı; davet e-postası gönderildi.'); setF({ tsbKodu: '', ad: '', eposta: '', telefon: '', dayanak: '' }); return yk(); }).catch((e) => setM(e.message));
-  const kapat = () => void istek(`/dis-kullanici/${k.id}/ayrilis-bildirimi`, { tur: k.tur, kanal: k.kanal, bildirimZamani: new Date(k.zaman).toISOString() }).then(() => { setM('Hesap kapatıldı.'); setK({ id: '', tur: 'Ayrılış', kanal: 'E-posta', zaman: '' }); return yk(); }).catch((e) => setM(e.message));
+  const kapat = () => void istek(`/dis-kullanici/${k.id}/ayrilis-bildirimi`, { tur: k.tur, kanal: k.kanal, bildirimZamani: isoZaman(k.zaman) }).then(() => { setM('Hesap kapatıldı.'); setK({ id: '', tur: 'Ayrılış', kanal: 'E-posta', zaman: '' }); return yk(); }).catch((e) => setM(e.message));
   return <><div className="bolum">Sigorta Portalı Hesapları</div>{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sigorta şirketi kullanıcısı hesap açtığında burada görünür.</div></div> : l.map((x) => <div key={x.kimlik}>{x.sigortaci_adi}{x.tsb_kodu ? '' : ' (sicile bağlı değil)'} · {x.ad_soyad} · {x.e_posta} · {x.hesap_durumu}{!x.tsb_kodu && f.tsbKodu && <button className="btn2 kucuk" onClick={() => void istek(`/sigorta-kullanici/${x.kimlik}/bagla`, { tsbKodu: f.tsbKodu }).then(() => { setM('Kullanıcı seçili şirket kaydına bağlandı.'); return yk(); }).catch((e) => setM(e.message))}>Seçili Şirkete Bağla</button>}{x.hesap_durumu !== 'Kapalı' && <button className="btn2 kucuk" onClick={() => setK({ ...k, id: x.kimlik })}>Kapat</button>}</div>)}</div>
     {k.id && <div className="ozet"><div>Hesap kapatma: {l.find((x) => x.kimlik === k.id)?.ad_soyad}</div>

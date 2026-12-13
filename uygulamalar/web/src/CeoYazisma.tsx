@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { tarih } from './bicim';
+import { tarih, isoZaman } from './bicim';
 
 type Y = { kimlik: string; gelis_zamani: string; kayit_zamani: string; kanal: string; gonderen: string; konu: string; dosya_no: string | null; zamaninda: boolean };
 /** YG-961: CEO'ya gelen yazışmanın geliş zamanıyla kayda aktarılması (CEO Asistanı); 24 saat içinde aktarılanlar göstergede sayılır. */
@@ -16,6 +16,6 @@ export function CeoYazisma() {
     <label htmlFor="cy-s">Gönderen</label><input id="cy-s" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} />
     <label htmlFor="cy-u">Konu</label><input id="cy-u" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor="cy-d">Dosya No (Varsa)</label><input id="cy-d" value={f.dosyaNo} onChange={(e) => setF({ ...f, dosyaNo: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.gelisZamani || !f.gonderen || !f.konu} onClick={() => void istek('/ceo-yazisma', { ...f, gelisZamani: new Date(f.gelisZamani).toISOString(), dosyaNo: f.dosyaNo || undefined }).then(() => { setM('Yazışma kaydedildi.'); setF({ ...f, gonderen: '', konu: '', dosyaNo: '', gelisZamani: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
+    <button className="btn2 kucuk" disabled={!f.gelisZamani || !f.gonderen || !f.konu} onClick={() => void istek('/ceo-yazisma', { ...f, gelisZamani: isoZaman(f.gelisZamani), dosyaNo: f.dosyaNo || undefined }).then(() => { setM('Yazışma kaydedildi.'); setF({ ...f, gonderen: '', konu: '', dosyaNo: '', gelisZamani: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
   </details>;
 }

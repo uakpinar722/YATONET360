@@ -9,7 +9,7 @@ import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
 import { ErisimSeviyesi, GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
-import { eur as eurB, sayiOku } from './bicim';
+import { eur as eurB, sayiOku, isoZaman } from './bicim';
 import { ImzaliNusha } from './ImzaliNusha';
 import { KatalogReferansi } from './KatalogReferansi';
 import { YatKarada } from './YatKarada';
@@ -378,7 +378,7 @@ export function TalimatKayitlari({ id }: { id: string }) {
     <label htmlFor="tk-m">Özgün İleti (Değiştirmeden)</label><textarea required id="tk-m" value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />
     <BelgeSec ad="Ekran Görüntüsü veya İleti Belgesi (Varsa)" bagTuru="Dosya" bagKimligi={id} deger={bl} sec={setBl} />
     <label htmlFor="tk-n">Aktaranın Notu (İsteğe Bağlı)</label><input id="tk-n" value={f.not} onChange={(e) => setF({ ...f, not: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.gonderen.trim() || !f.zaman || !f.metin.trim()} onClick={() => void istek<{ kaynakYetkili: boolean }>(`/dosya/${id}/talimat`, { ...f, zaman: new Date(f.zaman).toISOString(), belge: bl || undefined, not: f.not || undefined, kaynakTaraf: f.kaynakTaraf || undefined }).then((r) => { setF({ ...f, gonderen: '', zaman: '', metin: '', not: '', kaynakTaraf: '' }); setBl(''); setM(r.kaynakYetkili || f.tur === 'Bilgi' ? 'Kayıt eklendi.' : 'Kayıt eklendi. Kaynak yetkili değildir; doğrulanana kadar aşama geçilemez.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
+    <button className="btn2 kucuk" disabled={!f.gonderen.trim() || !f.zaman || !f.metin.trim()} onClick={() => void istek<{ kaynakYetkili: boolean }>(`/dosya/${id}/talimat`, { ...f, zaman: isoZaman(f.zaman), belge: bl || undefined, not: f.not || undefined, kaynakTaraf: f.kaynakTaraf || undefined }).then((r) => { setF({ ...f, gonderen: '', zaman: '', metin: '', not: '', kaynakTaraf: '' }); setBl(''); setM(r.kaynakYetkili || f.tur === 'Bilgi' ? 'Kayıt eklendi.' : 'Kayıt eklendi. Kaynak yetkili değildir; doğrulanana kadar aşama geçilemez.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
   </Blok>;
 }
 

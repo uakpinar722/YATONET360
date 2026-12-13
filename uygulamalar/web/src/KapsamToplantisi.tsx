@@ -1,7 +1,7 @@
 import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { guvenliAdres, tarih, tarihSaat } from './bicim';
+import { guvenliAdres, tarih, tarihSaat, isoZaman } from './bicim';
 
 interface V {
   onKosul: string[]; ds: boolean; aktarimlar: string[]; oneri: string | null;
@@ -31,7 +31,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
         {v.ds && v.onKosul.length === 0 && <>
           <label htmlFor="kt-b">Toplantı Zamanı</label><input id="kt-b" type="datetime-local" value={p.baslangic} onChange={(e) => setP({ ...p, baslangic: e.target.value })} />
           <label htmlFor="kt-l">Görüntülü Görüşme Bağlantısı{gorsel ? ' (Saha Sorumlusu görüntülü katılır)' : ''}</label><input id="kt-l" value={p.baglanti} onChange={(e) => setP({ ...p, baglanti: e.target.value })} />
-          <button className="btn2" disabled={!p.baslangic || (gorsel && !p.baglanti.trim())} onClick={() => yap(() => istek(`/dosya/${id}/kapsam-toplantisi`, { baslangic: new Date(p.baslangic).toISOString(), baglanti: p.baglanti || undefined }), 'Toplantı planlandı; davetler gönderildi.')}>Toplantıyı Onayla</button>
+          <button className="btn2" disabled={!p.baslangic || (gorsel && !p.baglanti.trim())} onClick={() => yap(() => istek(`/dosya/${id}/kapsam-toplantisi`, { baslangic: isoZaman(p.baslangic), baglanti: p.baglanti || undefined }), 'Toplantı planlandı; davetler gönderildi.')}>Toplantıyı Onayla</button>
         </>}
       </>}
       {t && <div>{tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={guvenliAdres(t.baglanti)} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}

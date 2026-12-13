@@ -19,3 +19,6 @@ export const sayiOku = (x: string | number | null | undefined, binlik = true): n
   else if (binlik && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 0 ile başlayan (0.125) ondalıktır
   return Number(s);
 };
+
+/** DNT-84: tarih alanı boş veya geçersizse undefined döner; tarayıcıda "Invalid time value" hatası yerine sunucunun Türkçe zorunlu alan uyarısı görünür. */
+export const isoZaman = (x: string | null | undefined): string | undefined => { if (!x) return undefined; const d = new Date(x); return Number.isNaN(d.getTime()) ? undefined : d.toISOString(); };

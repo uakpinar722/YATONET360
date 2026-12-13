@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { isoZaman } from './bicim';
 import { PeriyodikTakvimim } from './Akademi';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
@@ -60,12 +61,12 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
   const kisiler = Object.keys(secili);
   useEffect(() => {
     if (!zaman) { setCakisan([]); return; }
-    void istek<{ cakisanlar: string[] }>('/toplanti/cakisma', { kisiler, baslangic: new Date(zaman).toISOString(), sureDk: sure }).then((r) => setCakisan(r.cakisanlar)).catch(() => setCakisan([]));
+    void istek<{ cakisanlar: string[] }>('/toplanti/cakisma', { kisiler, baslangic: isoZaman(zaman), sureDk: sure }).then((r) => setCakisan(r.cakisanlar)).catch(() => setCakisan([]));
   }, [zaman, sure, kisiler.join()]);
   const gonder = async (e: FormEvent) => {
     e.preventDefault(); setHata('');
     try {
-      const r = await istek<{ kimlik: string }>('/toplanti', { kod, konu, gundem, baslangic: new Date(zaman).toISOString(), sureDk: sure, kritik, dosyaNo: dosyaNo.trim() || undefined, katilimcilar: kisiler.map((k) => ({ kullanici: k, katilim: secili[k] })) });
+      const r = await istek<{ kimlik: string }>('/toplanti', { kod, konu, gundem, baslangic: isoZaman(zaman), sureDk: sure, kritik, dosyaNo: dosyaNo.trim() || undefined, katilimcilar: kisiler.map((k) => ({ kullanici: k, katilim: secili[k] })) });
       bitti(r.kimlik);
     } catch (x) { setHata((x as Error).message); }
   };

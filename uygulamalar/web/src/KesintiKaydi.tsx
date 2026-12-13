@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isoZaman } from './bicim';
 import { istek } from './api';
 
 type Kayit = { kimlik: string; tur: string; gercek_zaman: string; giris_zamani: string; aciklama: string; giren: string; olay: string | null };
@@ -10,7 +11,7 @@ export function KesintiKayitlari({ dosya }: { dosya: string }) {
   const yk = () => void istek<NonNullable<typeof v>>(`/dosya/${dosya}/kesinti-kayitlari`).then(setV).catch(() => setV(null));
   useEffect(yk, [dosya]);
   if (!v) return null;
-  const kaydet = () => void istek(`/dosya/${dosya}/kesinti-kaydi`, { ...f, gercekZaman: new Date(f.gercekZaman).toISOString() }).then(() => { setM('Kayıt dosyaya işlendi.'); setF({ tur: '', gercekZaman: '', aciklama: '' }); yk(); }).catch((e) => setM(e.message));
+  const kaydet = () => void istek(`/dosya/${dosya}/kesinti-kaydi`, { ...f, gercekZaman: isoZaman(f.gercekZaman) }).then(() => { setM('Kayıt dosyaya işlendi.'); setF({ tur: '', gercekZaman: '', aciklama: '' }); yk(); }).catch((e) => setM(e.message));
   return <details><summary><span className="oz-bas">Kesinti Dönemi Kayıtları</span><span className="oz-ek">{v.kayitlar.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {v.kayitlar.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sistem kesintisi sırasında telefon veya e-postayla yaptığınız işi gerçekleştiği zamanla işleyiniz.</div></div>
       : v.kayitlar.map((x) => <div key={x.kimlik} className="not">{zaman(x.gercek_zaman)} · {x.tur} · {x.aciklama} · {x.giren} (giriş {zaman(x.giris_zamani)}){x.olay ? ` · Kesinti: ${x.olay}` : ''}</div>)}

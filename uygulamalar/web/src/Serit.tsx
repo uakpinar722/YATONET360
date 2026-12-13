@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isoZaman } from './bicim';
 import { istek } from './api';
 
 type Serit = { kimlik: string; tur: string; metin_tr: string; metin_en: string | null; baslangic: string; bitis: string | null; durum: string; iade_gerekcesi: string | null; talep_eden: string };
@@ -27,6 +28,6 @@ export function DuyuruSeritleri() {
       <label htmlFor="dsr-e">İngilizce Metin (Onaylı Çeviri)</label><input id="dsr-e" maxLength={400} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
       <label htmlFor="dsr-b">Başlangıç</label><input id="dsr-b" type="datetime-local" value={f.baslangic} onChange={(e) => setF({ ...f, baslangic: e.target.value })} />
       <label htmlFor="dsr-s">Bitiş</label><input id="dsr-s" type="datetime-local" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
-      <button type="button" className="btn2 kucuk" disabled={f.metinTr.trim().length < 5 || !f.baslangic} onClick={() => is(istek('/duyuru-seridi', { ...f, baslangic: new Date(f.baslangic).toISOString(), bitis: f.bitis ? new Date(f.bitis).toISOString() : undefined }), 'Talep Genel Müdür Yardımcısı onayına gönderildi.')}>Onaya Gönder</button></>}
+      <button type="button" className="btn2 kucuk" disabled={f.metinTr.trim().length < 5 || !f.baslangic} onClick={() => is(istek('/duyuru-seridi', { ...f, baslangic: isoZaman(f.baslangic), bitis: f.bitis ? new Date(f.bitis).toISOString() : undefined }), 'Talep Genel Müdür Yardımcısı onayına gönderildi.')}>Onaya Gönder</button></>}
   </details>;
 }

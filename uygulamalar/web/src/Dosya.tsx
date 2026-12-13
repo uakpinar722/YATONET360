@@ -32,7 +32,7 @@ import { GarantiMali } from './GarantiMali';
 import { Yediemin } from './Yediemin';
 import { BulunduguTesis } from './BulunduguTesis';
 import { DosyaEksperi } from './Eksper';
-import { sayiOku, tarih as gunBicim } from './bicim';
+import { sayiOku, tarih as gunBicim, isoZaman } from './bicim';
 import { FotoYonu } from './FotoYonu';
 import { IcKayitlar } from './IcKayitlar';
 import { AraDugmesi } from './Santral';
@@ -507,7 +507,7 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
           <label htmlFor="ks-a">Keşfin Amacı ve Kapsamı</label><input id="ks-a" value={amac} onChange={(e) => setAmac(e.target.value)} />
           <div className="iki-tarih"><div><label htmlFor="ks-b">Başlangıç</label><input id="ks-b" type="datetime-local" value={kBas} onChange={(e) => setKBas(e.target.value)} /></div><div><label htmlFor="ks-s">Bitiş</label><input id="ks-s" type="datetime-local" value={kBit} onChange={(e) => setKBit(e.target.value)} /></div></div>
           <fieldset><legend>Keşifte İzinli İşlemler</legend>{izinliSecenek.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={izinli.includes(x)} onChange={(e) => setIzinli(e.target.checked ? [...izinli, x] : izinli.filter((z) => z !== x))} /><span>{x}</span></label>)}</fieldset>
-          <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/kesif`, { amac, baslangic: new Date(kBas).toISOString(), bitis: new Date(kBit).toISOString(), izinli }))}>Keşif Görevi Aç</button>
+          <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/kesif`, { amac, baslangic: isoZaman(kBas), bitis: isoZaman(kBit), izinli }))}>Keşif Görevi Aç</button>
         </>}
         {acikKesif && <>
           {v.fotoEksik.length > 0 && <div className="uyari">Eksik Fotoğraf: {v.fotoEksik.join(', ')}</div>}
@@ -618,7 +618,7 @@ function UlasimPlani({ id, yap, mevcut }: { id: string; yap: (f: () => Promise<a
   return <Blok baslik="Ulaşım Planı">
     {mevcut && <p>Kayıtlı plan: {new Date(mevcut).toLocaleString('tr-TR')}</p>}
     <label htmlFor="up-z">Ulaşım Planı Tarihi</label><input id="up-z" type="datetime-local" value={z} onChange={(e) => setZ(e.target.value)} />
-    <div className="dugmeler"><button className="btn2" disabled={!z} onClick={() => void yap(() => istek(`/dosya/${id}/ulasim-plani`, { zaman: new Date(z).toISOString() }), 'Ulaşım planı kaydedildi; randevu sayacı bu tarihten başladı.')}>Kaydet</button></div>
+    <div className="dugmeler"><button className="btn2" disabled={!z} onClick={() => void yap(() => istek(`/dosya/${id}/ulasim-plani`, { zaman: isoZaman(z) }), 'Ulaşım planı kaydedildi; randevu sayacı bu tarihten başladı.')}>Kaydet</button></div>
   </Blok>;
 }
 

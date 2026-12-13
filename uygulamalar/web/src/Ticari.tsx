@@ -19,7 +19,7 @@ import { SigortaPanel } from './SigortaPanel';
 import { EksperBolumu } from './Eksper';
 import { ArizaBildir } from './Broker';
 import { OdemeTakvimi } from './OdemeTakvimi';
-import { eur, sayiOku, tarih as gunBicim, tarih } from './bicim';
+import { eur, sayiOku, tarih as gunBicim, tarih, isoZaman } from './bicim';
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaKullaniciKapatma, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
@@ -1311,13 +1311,13 @@ function IslakImzaKarari({ dosya, teklif, yap }: { dosya: string; teklif: string
     <label htmlFor={`ii-t-${teklif}`}>İmza Tarihi</label><input required id={`ii-t-${teklif}`} type="datetime-local" value={tarih} onChange={(e) => setTarih(e.target.value)} />
     <BelgeSec ad="Islak İmzalı Taranmış Teklif" bagTuru="Dosya" bagKimligi={dosya} deger={belge} sec={setBelge} />
     {karar === 'Onaylandı' && <label className="kutu"><input type="checkbox" checked={erken} onChange={(e) => setErken(e.target.checked)} /><span>İmzalı belgede cayma süresi içinde işe başlanması onayı var</span></label>}
-    <button className="btn2 kucuk" disabled={!belge || !gerekce.trim() || !tarih} onClick={() => void yap(() => istek(`/teklif/${teklif}/islak-imza`, { karar, belge, gerekce, imzaTarihi: new Date(tarih).toISOString(), erkenIfa: karar === 'Onaylandı' && erken }).then(() => setAc(false)), 'Islak imzalı karar kaydedildi.')}>Kaydet</button>
+    <button className="btn2 kucuk" disabled={!belge || !gerekce.trim() || !tarih} onClick={() => void yap(() => istek(`/teklif/${teklif}/islak-imza`, { karar, belge, gerekce, imzaTarihi: isoZaman(tarih), erkenIfa: karar === 'Onaylandı' && erken }).then(() => setAc(false)), 'Islak imzalı karar kaydedildi.')}>Kaydet</button>
   </div>;
 }
 
 function CaymaKaydi({ teklif, yap }: { teklif: string; yap: (f: () => Promise<any>, tamam?: string) => Promise<void> | void }) {
   const [z, setZ] = useState('');
-  return <><label htmlFor={`ck-${teklif}`}>Cayma Beyanının Geldiği Zaman</label><input required id={`ck-${teklif}`} type="datetime-local" value={z} onChange={(e) => setZ(e.target.value)} /><button className="btn2 kucuk" disabled={!z} onClick={() => void yap(() => istek(`/teklif/${teklif}/cayma`, { beyanZamani: new Date(z).toISOString() }), 'Cayma kaydedildi.')}>Cayma Beyanını Kaydet</button></>;
+  return <><label htmlFor={`ck-${teklif}`}>Cayma Beyanının Geldiği Zaman</label><input required id={`ck-${teklif}`} type="datetime-local" value={z} onChange={(e) => setZ(e.target.value)} /><button className="btn2 kucuk" disabled={!z} onClick={() => void yap(() => istek(`/teklif/${teklif}/cayma`, { beyanZamani: isoZaman(z) }), 'Cayma kaydedildi.')}>Cayma Beyanını Kaydet</button></>;
 }
 
 /** YG-304: kapsamaya göre süzülmüş liste; seçim kişidedir, fiyat ve mesafe sıralamaya girmez. */

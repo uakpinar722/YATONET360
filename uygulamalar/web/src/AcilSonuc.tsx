@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isoZaman } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 
@@ -37,7 +38,7 @@ export function AcilSonucFirma({ isEmri, yap }: { isEmri: string; yap: (f: () =>
       {f.erisimSekli === 'Marina Refakatinde' && <div className="not">Kaptan yokken yata marina görevlisinin refakatinde girilir; refakatçinin adını ve görevini yazınız.</div>}
       {alan('tanikAdi', 'Tanık / Refakatçi Adı')}{alan('tanikGorevi', 'Tanığın Görevi')}
       <div className="iki-tarih"><div>{alan('giris', 'Yata Giriş', 'datetime-local')}</div><div>{alan('cikis', 'Yattan Çıkış', 'datetime-local')}</div></div>
-      <button className="btn2" disabled={!tamam} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/acil-sonuc`, { ...f, giris: new Date(f.giris).toISOString(), cikis: new Date(f.cikis).toISOString(), once, sonra }), 'Sonuç kaydı gönderildi.').then(yukle)}>Sonuç Kaydını Gönder</button>
+      <button className="btn2" disabled={!tamam} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/acil-sonuc`, { ...f, giris: isoZaman(f.giris), cikis: isoZaman(f.cikis), once, sonra }), 'Sonuç kaydı gönderildi.').then(yukle)}>Sonuç Kaydını Gönder</button>
     </div>
   </>;
 }
