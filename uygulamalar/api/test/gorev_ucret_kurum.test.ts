@@ -81,6 +81,16 @@ describe('kurumsal iletişim talebi (YG-1556)', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [o.K.fym, `kurum-karar:${t}`])).rows[0].n).toBe(1);
     expect((await o.ist('POST', `/api/kurum-talebi/${t}/karar`, m, { karar: 'Hesap Açılmasın', gorusme: 'X' })).statusCode).toBe(409);
     expect((await o.kart('Kurumsal Talep Görüşmesi', t)).durum).toBe('Tamamlandı');
+    { // DNT-80: eşzamanlı "Açılsın" ve "Açılmasın" kararlarından yalnız biri işler; reddedilen kararda açılan hesap geri alınır
+      expect((await o.ist('POST', '/api/iletisim/kurum-talebi', undefined, { ...G, eposta: 'dnt80@deneme.local' })).statusCode).toBe(200);
+      const t2 = (await o.sup.query(`SELECT kimlik FROM kurum_talebi WHERE e_posta = 'dnt80@deneme.local'`)).rows[0].kimlik as string;
+      expect((await o.ist('POST', `/api/kurum-talebi/${t2}/yonlendir`, await o.gir('fym'), { rol: mpm })).statusCode).toBe(200);
+      const r2 = await Promise.all([o.ist('POST', `/api/kurum-talebi/${t2}/karar`, m, { karar: 'Hesap Açılmasın', gorusme: 'Gerek görülmedi' }), o.ist('POST', `/api/kurum-talebi/${t2}/karar`, m, { karar: 'Hesap Açılsın', gorusme: 'Portal açılacak' })]);
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+      const durum = (await o.sup.query(`SELECT durum FROM kurum_talebi WHERE kimlik = $1`, [t2])).rows[0].durum;
+      const hesap = (await o.sup.query(`SELECT count(*)::int n FROM kullanici_hesabi WHERE e_posta = 'dnt80@deneme.local'`)).rows[0].n;
+      expect(hesap).toBe(durum === 'Davet Edildi' ? 1 : 0);
+    }
   });
 });
 

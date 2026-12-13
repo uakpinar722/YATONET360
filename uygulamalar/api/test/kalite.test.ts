@@ -380,6 +380,21 @@ describe('kontrol noktası (YG-383, YG-389)', () => {
     }
   });
 });
+describe('kontrol noktası eşzamanlılık (DNT-79)', () => {
+  it('B sınıfında iki makamın eşzamanlı onayı birbirini silmez; eşzamanlı olumsuz sonuç tek uygunsuzluk açar', async () => {
+    const d = await dosya(); const e = await isEmri(d); await o.sup.query(`UPDATE is_emri SET kabul_sinifi = 'B' WHERE kimlik = $1`, [e]); const tu = await o.gir('tu'); const kk = await o.gir('kk');
+    const K = { tur: 'Bekletme', ozellik: 'Ö', olcut: '5 bar', zaman: new Date(Date.now() + 30 * 3_600_000).toISOString(), davetliler: 'Firma ekip lideri' };
+    const kanit = await o.belge(d.kimlik, 'ds');
+    const r = await o.ist('POST', `/api/is-emri/${e}/kontrol-noktasi`, tu, K); expect(r.statusCode, r.body).toBe(200); const su = `/api/kontrol-noktasi/${r.json().kimlik}/sonuc`;
+    const r2 = await Promise.all([o.ist('POST', su, tu, { sonuc: 'Uygun', kanit }), o.ist('POST', su, kk, { sonuc: 'Uygun', kanit })]);
+    expect(r2.map((x) => x.statusCode)).toEqual([200, 200]);
+    expect((await o.sup.query(`SELECT serbest_birakma_zamani IS NOT NULL s FROM kontrol_noktasi WHERE kimlik = $1`, [r.json().kimlik])).rows[0].s).toBe(true);
+    expect((await o.ist('POST', su, tu, { sonuc: 'Reddedildi', kanit })).statusCode).toBe(409);
+    const r3 = await o.ist('POST', `/api/is-emri/${e}/kontrol-noktasi`, tu, K); const su3 = `/api/kontrol-noktasi/${r3.json().kimlik}/sonuc`;
+    await Promise.all([o.ist('POST', su3, tu, { sonuc: 'Reddedildi', kanit }), o.ist('POST', su3, kk, { sonuc: 'Düzeltme gerekli', kanit })]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM uygunsuzluk WHERE is_emri_ref = $1 AND tespit_kaynagi = 'Ara kontrol'`, [e])).rows[0].n).toBe(1);
+  });
+});
 describe('vekâleten kontrol noktası (YG-1688)', () => {
   it('görevde Kalite Uzmanı yokken Kalite Yöneticisi bağımsızlık teyidiyle vekâleten serbest bırakır', async () => {
     const d = await dosya(); const e = await isEmri(d); await o.sup.query(`UPDATE is_emri SET kabul_sinifi = 'C' WHERE kimlik = $1`, [e]); const tu = await o.gir('tu');

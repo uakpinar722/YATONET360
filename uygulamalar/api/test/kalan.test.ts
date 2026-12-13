@@ -1541,7 +1541,10 @@ describe('istenecek belge listesi (YG-1439)', () => {
     { const r = await T({ gerekce: 'Yerinde koordinasyon gerekli' }); expect(r.statusCode, r.body).toBe(200); }
     expect((await T({ gerekce: 'X' })).statusCode).toBe(409);
     expect((await o.karar((await o.kart('Saha Sorumlusu Talebi', d.kimlik)).kimlik, 'tm', 'Reddet', 'Uygun personel yok')).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/saha-sorumlusu-talebi/direktor`, ds, { gerekce: 'Operasyon ısrarlı' })).statusCode).toBe(200);
+    { // DNT-80: eşzamanlı iki taşıma tek anlaşmazlık kartı açar
+      const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/dosya/${d.kimlik}/saha-sorumlusu-talebi/direktor`, ds, { gerekce: 'Operasyon ısrarlı' })));
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Saha Sorumlusu Anlaşmazlığı' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1); }
     expect((await o.karar((await o.kart('Saha Sorumlusu Anlaşmazlığı', d.kimlik)).kimlik, 'tod', 'Onayla')).statusCode).toBe(200);
     expect((await o.kart('Saha Sorumlusu Ataması', d.kimlik)).durum).not.toBe('Tamamlandı');
     expect((await o.ata(d.kimlik, 'ss', 'Saha Sorumlusu', 'tm')).statusCode).toBe(200);

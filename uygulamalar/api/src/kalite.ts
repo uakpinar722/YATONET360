@@ -401,9 +401,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`UPDATE kontrol_noktasi SET kanit_surum_ref = $2, kullanilan_olcut = $3 WHERE kimlik = $1`, [id, ks.kimlik, k.kabul_olcutu]);
     await b.db.query(`UPDATE kontrol_noktasi SET dogrulayanlar = array_append(dogrulayanlar, $2) WHERE kimlik = $1 AND NOT ($2 = ANY(dogrulayanlar))`, [id, o.kullanici]);
     if (g.sonuc !== 'Uygun' && g.sonuc !== 'Koşullu uygun') {
-      await b.db.query(`UPDATE kontrol_noktasi SET sonuc = $2, kanit_belge_ref = $3, katilim_durumu = $4 WHERE kimlik = $1`, [id, g.sonuc, g.kanit, g.katilim ?? null]);
+      if (!(await b.db.query(`UPDATE kontrol_noktasi SET sonuc = $2, kanit_belge_ref = $3, katilim_durumu = $4 WHERE kimlik = $1 AND serbest_birakma_zamani IS NULL`, [id, g.sonuc, g.kanit, g.katilim ?? null])).rowCount) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' }); // DNT-79
       // YG-383: olumsuz sonuçta uygunsuzluk kendiliğinden açılır (Reddedildi Majör; Düzeltme gerekli Minör, A sınıfında Majör); Kalite Kontrolör tasarrufta değerlendirir.
       if (!k.uygunsuzluk_ref) await islem(async (c) => {
+        if ((await c.query(`SELECT uygunsuzluk_ref FROM kontrol_noktasi WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0]?.uygunsuzluk_ref) return; // DNT-79: eşzamanlı ikinci olumsuz sonuç ikinci uygunsuzluk açmaz
         const e = (await c.query(`SELECT e.kurulus_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [k.is_emri_ref])).rows[0];
         const sinif = g.sonuc === 'Reddedildi' || (k.kabul_sinifi ?? p?.kabul_sinifi) === 'A' ? 'Majör' : 'Minör';
         const no = await altNumara(c, e.dosya_no, 'NCR');
@@ -414,9 +415,17 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
         const fk = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((x) => x.kullanici_ref as string);
         await bildir(c, { olay: `ncr-firma:${n.kimlik}`, kullanicilar: fk, baslik: `${no} · Uygunsuzluk Yanıtınız Bekleniyor`, oncelik: 'Normal' });
       }); return { sonuc: g.sonuc, serbest: false, uygunsuzlukGerekli: true }; }
-    const onay = [...new Set([...(k.onaylar as string[]), ...benimRol])];
-    const tam = gereken.every((r) => onay.includes(r));
-    await b.db.query(`UPDATE kontrol_noktasi SET sonuc = $2, kanit_belge_ref = $3, katilim_durumu = $4, onaylar = $5, serbest_birakma_zamani = CASE WHEN $6::boolean THEN now() END WHERE kimlik = $1`, [id, g.sonuc, g.kanit, g.katilim ?? null, JSON.stringify(onay), tam]);
+    // DNT-79: onaylar satır kilidiyle yeniden okunur; eşzamanlı iki makamın onayı birbirini silmez.
+    const kr = await islem(async (c) => {
+      const t = (await c.query(`SELECT onaylar, serbest_birakma_zamani FROM kontrol_noktasi WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0];
+      if (t.serbest_birakma_zamani) return null;
+      const onay = [...new Set([...(t.onaylar as string[]), ...benimRol])];
+      const tam = gereken.every((r) => onay.includes(r));
+      await c.query(`UPDATE kontrol_noktasi SET sonuc = $2, kanit_belge_ref = $3, katilim_durumu = $4, onaylar = $5, serbest_birakma_zamani = CASE WHEN $6::boolean THEN now() END WHERE kimlik = $1`, [id, g.sonuc, g.kanit, g.katilim ?? null, JSON.stringify(onay), tam]);
+      return { onay, tam };
+    });
+    if (!kr) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
+    const { onay, tam } = kr;
     if (vekaleten) { await b.db.query(`UPDATE kontrol_noktasi SET vekaleten = true WHERE kimlik = $1`, [id]); await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kontrol Noktası Serbest Bırakma (Vekâleten)', nesneTuru: 'Kontrol Noktası', nesneKimligi: id, yeni: { sonuc: g.sonuc, bagimsizlikTeyidi: true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id }); }
     return { sonuc: g.sonuc, serbest: tam, bekleyen: gereken.filter((r) => !onay.includes(r)), vekaleten };
   });
@@ -450,9 +459,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const ks = (await b.db.query(`SELECT s.kimlik FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik WHERE e.kimlik = $1 AND e.bag_turu IN ('Dosya', 'İş Emri') AND (e.bag_kimligi = $2::text OR e.bag_kimligi = $3::text) AND s.durum NOT IN ('İptal', 'Karantina', 'Yerine Geçti', 'Arşiv') ORDER BY s.surum_no DESC LIMIT 1`, [g.kanit, n.dosya_ref, n.is_emri_ref])).rows[0];
     if (!ks) return y.code(400).send({ hata: 'Kanıt bu dosyaya veya iş emrine yüklenmiş geçerli bir belge olmalıdır.' });
     return islem(async (c) => {
-      await c.query(`UPDATE kontrol_noktasi SET sonuc = $2, kanit_belge_ref = $3, kanit_surum_ref = $4, kullanilan_olcut = kabul_olcutu, katilim_durumu = $5, onaylar = '[]', onaya_gonderen_ref = $6, onaya_gonderme_zamani = now(),
-        iade_gerekcesi = NULL, iade_eden_ref = NULL, iade_zamani = NULL, vekaleten = vekaleten OR $7, dogrulayanlar = CASE WHEN $6 = ANY(dogrulayanlar) THEN dogrulayanlar ELSE array_append(dogrulayanlar, $6) END WHERE kimlik = $1`,
-        [n.kimlik, g.sonuc, g.kanit, ks.kimlik, g.katilim ?? null, o.kullanici, vekaleten]);
+      if (!(await c.query(`UPDATE kontrol_noktasi SET sonuc = $2, kanit_belge_ref = $3, kanit_surum_ref = $4, kullanilan_olcut = kabul_olcutu, katilim_durumu = $5, onaylar = '[]', onaya_gonderen_ref = $6, onaya_gonderme_zamani = now(),
+        iade_gerekcesi = NULL, iade_eden_ref = NULL, iade_zamani = NULL, vekaleten = vekaleten OR $7, dogrulayanlar = CASE WHEN $6 = ANY(dogrulayanlar) THEN dogrulayanlar ELSE array_append(dogrulayanlar, $6) END
+        WHERE kimlik = $1 AND onaya_gonderme_zamani IS NULL AND serbest_birakma_zamani IS NULL`, // DNT-79: eşzamanlı ikinci gönderim verilmiş onayları sıfırlamaz
+        [n.kimlik, g.sonuc, g.kanit, ks.kimlik, g.katilim ?? null, o.kullanici, vekaleten])).rowCount) throw Object.assign(new Error('Kontrol noktası onaydadır veya serbest bırakılmıştır.'), { statusCode: 409 });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: vekaleten ? 'A Sınıfı Serbest Bırakma Onaya Gönderildi (Vekâleten)' : 'A Sınıfı Serbest Bırakma Onaya Gönderildi', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { sonuc: g.sonuc, kanit: g.kanit }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await bildir(c, { olay: `a-serbest:${n.kimlik}:${Date.now()}`, kullanicilar: (await serbestMakamlari(c, n.dosya_ref)).filter((x) => x !== o.kullanici), baslik: `${n.kontrol_noktasi_no} · A Sınıfı Serbest Bırakma Onayınızı Bekliyor`, ozet: `${n.dosya_no} · ${n.is_emri_no} · ${n.kontrol_ozelligi} · Sonuç: ${g.sonuc}`, eposta: true, oncelik: 'Yüksek' });
       return { tamam: true, bekleyen: A_MAKAM, vekaleten };
@@ -487,7 +497,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Onayda bekleyen bir serbest bırakma bulunmamaktadır.' });
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazmanızı rica ederiz.' });
     return islem(async (c) => {
-      await c.query(`UPDATE kontrol_noktasi SET onaya_gonderme_zamani = NULL, onaylar = '[]', iade_gerekcesi = $2, iade_eden_ref = $3, iade_zamani = now() WHERE kimlik = $1`, [n.kimlik, g.gerekce!.trim().slice(0, 2000), o.kullanici]);
+      if (!(await c.query(`UPDATE kontrol_noktasi SET onaya_gonderme_zamani = NULL, onaylar = '[]', iade_gerekcesi = $2, iade_eden_ref = $3, iade_zamani = now() WHERE kimlik = $1 AND onaya_gonderme_zamani IS NOT NULL AND serbest_birakma_zamani IS NULL`, [n.kimlik, g.gerekce!.trim().slice(0, 2000), o.kullanici])).rowCount)
+        throw Object.assign(new Error('Kontrol noktası serbest bırakılmış veya iade edilmiştir.'), { statusCode: 409 }); // DNT-79
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'A Sınıfı Serbest Bırakma Gerekçeyle İade', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, gerekce: g.gerekce!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       const al = [n.onaya_gonderen_ref, ...await serbestMakamlari(c, n.dosya_ref)].filter((x) => x && x !== o.kullanici);
       await bildir(c, { olay: `a-serbest-iade:${n.kimlik}:${Date.now()}`, kullanicilar: [...new Set(al)], baslik: `${n.kontrol_noktasi_no} · Serbest Bırakma Gerekçeyle İade Edildi`, ozet: `${n.dosya_no} · ${g.gerekce!.trim().slice(0, 200)}`, oncelik: 'Yüksek' });

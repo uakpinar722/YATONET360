@@ -60,7 +60,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`SELECT talep_no, kurum_turu, kurum_adi, durum FROM kurum_talebi WHERE kimlik = $1`, [id])).rows[0]; if (!t) return yok(y);
     if (t.durum !== 'Yeni' && t.durum !== 'Yönlendirildi') return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' });
     if (!g.rol || !(await b.db.query(`SELECT 1 FROM rol WHERE kimlik = $1 AND kullanici_gruplari = 'LGM İç Rolü'`, [g.rol])).rowCount) return y.code(400).send({ hata: 'Yönlendirilecek birimi seçiniz.' });
-    await b.db.query(`UPDATE kurum_talebi SET durum = 'Yönlendirildi', yonlenen_birim = $2, not_metni = coalesce($3, not_metni), isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1`, [id, g.rol, g.not?.trim() || null, o.kullanici]);
+    if (!(await b.db.query(`UPDATE kurum_talebi SET durum = 'Yönlendirildi', yonlenen_birim = $2, not_metni = coalesce($3, not_metni), isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1 AND durum IN ('Yeni', 'Yönlendirildi')`, [id, g.rol, g.not?.trim() || null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' }); // DNT-80
     await kartKapat(b.db, TUR, id);
     await kartKapat(b.db, YON, id);
     await kartAc(b.db, { tur: YON, kategori: 'gorev', baslik: `${t.talep_no} · ${t.kurum_turu}: ${t.kurum_adi}`, ozet: 'Kurumla görüşünüz; uygunsa hesabı davetle açınız ve sonucu kaydediniz.', sahipRol: g.rol, sonZaman: await isGunuSonu(b.db, new Date(), 2), nesneTuru: YON, nesneKimligi: id });
@@ -78,8 +78,10 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum === 'Davet Edildi' || t.durum === 'Kapatıldı') return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' });
     if (!['Hesap Açılsın', 'Hesap Açılmasın'].includes(g.karar ?? '') || !g.gorusme?.trim()) return y.code(400).send({ hata: 'Kararı ve görüşme sonucunu yazınız.' });
     const fym = await rolSahipleri(b.db, await rolId(b.db, FYM));
+    // DNT-80: talep yalnız sonuçlanmamışken kapanır; eşzamanlı "Açılsın" ve "Açılmasın" kararlarından biri 409 alır, açılan hesap geri alınır.
     const kapat = async (c: Pool | PoolClient, durum: string) => {
-      await c.query(`UPDATE kurum_talebi SET durum = $2, not_metni = $3, isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1`, [id, durum, g.gorusme!.trim(), o.kullanici]);
+      if (!(await c.query(`UPDATE kurum_talebi SET durum = $2, not_metni = $3, isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1 AND durum NOT IN ('Davet Edildi', 'Kapatıldı')`, [id, durum, g.gorusme!.trim(), o.kullanici])).rowCount)
+        throw Object.assign(new Error('Bu talep sonuçlanmıştır.'), { statusCode: 409 });
       await kartKapat(c, TUR, id); await kartKapat(c, YON, id);
     };
     if (g.karar === 'Hesap Açılmasın') {
@@ -129,7 +131,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if (g.durum === 'Kapatıldı' && !g.not?.trim()) return y.code(400).send({ hata: 'Kapatma gerekçesi yazınız.' });
     if (MPM_TURLERI.includes((await b.db.query(`SELECT kurum_turu FROM kurum_talebi WHERE kimlik = $1`, [id])).rows[0]?.kurum_turu)) return y.code(409).send({ hata: 'Bu talepte sonuç Müşteri ve Paydaş İlişkileri Müdürünün "Kararı Kaydet" adımıyla verilir.' });
     if (t.durum === 'Davet Edildi' || t.durum === 'Kapatıldı') return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' });
-    await b.db.query(`UPDATE kurum_talebi SET durum = $2, not_metni = coalesce($3, not_metni), isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1`, [id, g.durum, g.not?.trim() || null, o.kullanici]);
+    if (!(await b.db.query(`UPDATE kurum_talebi SET durum = $2, not_metni = coalesce($3, not_metni), isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1 AND durum NOT IN ('Davet Edildi', 'Kapatıldı')`, [id, g.durum, g.not?.trim() || null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' }); // DNT-80
     await kartKapat(b.db, TUR, id); await kartKapat(b.db, YON, id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Kurumsal Talep ${g.durum}`, nesneTuru: TUR, nesneKimligi: id, gerekce: g.not?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

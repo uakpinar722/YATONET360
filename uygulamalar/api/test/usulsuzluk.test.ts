@@ -99,7 +99,9 @@ describe('toplu veri düzeltme (YG-1247, YG-1248)', () => {
     expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: 40, sonucKontrol: 'Tamam' })).statusCode).toBe(409);
     expect((await o.karar((await o.kart('Toplu Veri Düzeltme Onayı', k)).kimlik, 'btd', 'Onayla')).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: 38, sonucKontrol: 'Tamam' })).statusCode).toBe(409);
-    expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: 38, sonucKontrol: 'Tamam', farkAciklamasi: '2 kayıt zaten doğruydu' })).statusCode).toBe(200);
+    { // DNT-81: eşzamanlı iki uygulama kaydından yalnız biri işler
+      const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/toplu-duzeltme/${k}/uygulandi`, sy, { gerceklesen: 38, sonucKontrol: 'Tamam', farkAciklamasi: '2 kayıt zaten doğruydu' })));
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); }
     const E = { rapor: 'Etkilenmedi', bildirim: 'Etkilenmedi', onay: 'Etkilenmedi', fatura: 'Etkilenmedi' };
     expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/kapat`, sy, { etkiler: E })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/toplu-duzeltme/${k}/kapat`, sy, { etkiler: { ...E, disSistem: 'Uzlaştırıldı' } })).statusCode).toBe(200);

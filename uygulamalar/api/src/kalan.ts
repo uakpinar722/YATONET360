@@ -473,7 +473,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`SELECT kimlik, tur FROM saha_sorumlusu_talebi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
     if (!t || (await b.db.query(`SELECT durum FROM saha_sorumlusu_talebi WHERE kimlik = $1`, [t.kimlik])).rows[0].durum !== 'Reddedildi') return y.code(409).send({ hata: 'Direktöre yalnız Teknik Müdürün reddettiği talep taşınır.' });
     const no = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no;
-    await b.db.query(`UPDATE saha_sorumlusu_talebi SET durum = 'Direktörde' WHERE kimlik = $1`, [t.kimlik]);
+    if (!(await b.db.query(`UPDATE saha_sorumlusu_talebi SET durum = 'Direktörde' WHERE kimlik = $1 AND durum = 'Reddedildi'`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Talep Direktöre taşınmıştır.' }); // DNT-80: eşzamanlı ikinci taşıma ikinci kart açmaz
     await kartAc(b.db, { tur: 'Saha Sorumlusu Anlaşmazlığı', baslik: `${no} · Saha Sorumlusu Anlaşmazlığı`, ozet: g.gerekce.trim(), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Teknik ve Operasyon Direktörü')], nesneTuru: 'Dosya', nesneKimligi: id });
     return { tamam: true };
   });

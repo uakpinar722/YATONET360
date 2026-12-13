@@ -48,7 +48,7 @@ export function topluDuzeltmeYollari(s: FastifyInstance, b: Baglam) {
     if (k.durum !== 'Onaylandı') return y.code(409).send({ hata: 'Düzeltme, onaylandığında uygulanmış sayılacaktır.' });
     if (!(Number(g.gerceklesen) >= 0) || !g.sonucKontrol?.trim()) return y.code(400).send({ hata: 'Gerçekleşen kayıt sayısı ve sonuç kontrolü zorunludur.' });
     if (Number(g.gerceklesen) !== k.beklenen_kayit && !g.farkAciklamasi?.trim()) return y.code(409).send({ hata: 'Gerçekleşen kayıt sayısı beklenenden farklıdır; fark açıklaması yazınız.' });
-    await b.db.query(`UPDATE toplu_duzeltme SET durum = 'Uygulandı', gerceklesen_kayit = $2, sonuc_kontrolu = $3, fark_aciklamasi = $4, uygulama_zamani = now() WHERE kimlik = $1`, [id, Number(g.gerceklesen), g.sonucKontrol.trim(), g.farkAciklamasi?.trim() || null]);
+    if (!(await b.db.query(`UPDATE toplu_duzeltme SET durum = 'Uygulandı', gerceklesen_kayit = $2, sonuc_kontrolu = $3, fark_aciklamasi = $4, uygulama_zamani = now() WHERE kimlik = $1 AND durum = 'Onaylandı'`, [id, Number(g.gerceklesen), g.sonucKontrol.trim(), g.farkAciklamasi?.trim() || null])).rowCount) return y.code(409).send({ hata: 'Düzeltmenin durumu değişmiştir.' }); // DNT-81
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplu Düzeltme Uygulandı', nesneTuru: 'Toplu Düzeltme', nesneKimligi: id, yeni: { gerceklesen: Number(g.gerceklesen) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -58,7 +58,7 @@ export function topluDuzeltmeYollari(s: FastifyInstance, b: Baglam) {
     const k = await kayit(id); if (!k) return yok(y);
     if (k.durum !== 'Uygulandı') return y.code(409).send({ hata: 'Önce uygulama sonucunu kaydediniz.' });
     const e = g.etkiler ?? {}; if (ETKI.some((x) => !['Etkilenmedi', 'Uzlaştırıldı'].includes(e[x] ?? ''))) return y.code(400).send({ hata: 'Rapor, bildirim, onay, fatura ve dış sistem etkisinin her biri için Etkilenmedi veya Uzlaştırıldı seçiniz.' });
-    await b.db.query(`UPDATE toplu_duzeltme SET durum = 'Kapandı', etki_uzlastirma = $2, kapanis_zamani = now() WHERE kimlik = $1`, [id, JSON.stringify(Object.fromEntries(ETKI.map((x) => [x, e[x]])))]);
+    if (!(await b.db.query(`UPDATE toplu_duzeltme SET durum = 'Kapandı', etki_uzlastirma = $2, kapanis_zamani = now() WHERE kimlik = $1 AND durum = 'Uygulandı'`, [id, JSON.stringify(Object.fromEntries(ETKI.map((x) => [x, e[x]])))])).rowCount) return y.code(409).send({ hata: 'Düzeltmenin durumu değişmiştir.' }); // DNT-81
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplu Düzeltme Kapandı', nesneTuru: 'Toplu Düzeltme', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
