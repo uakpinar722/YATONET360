@@ -19,13 +19,13 @@ function Aydinlatma({ i, bitti }: { i: Izin; bitti: (verildi: boolean) => void }
 
 /** Hesabım: kamera ve konum izinlerinin durumu; aydınlatmayı okuyup izin verme ve geri alma. */
 export function IzinYonetimi() {
-  const [l, setL] = useState<Izin[] | null>(null); const [ac, setAc] = useState<string | null>(null);
+  const [l, setL] = useState<Izin[] | null>(null); const [ac, setAc] = useState<string | null>(null); const [m, setM] = useState('');
   const yk = () => izinleriAl().then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
-  return <div className="blok"><div className="bolum">Uygulama İzinleri</div>
+  return <div className="blok"><div className="bolum">Uygulama İzinleri</div>{m && <div className="hata" role="alert">{m}</div>}
     {l.map((i) => <div key={i.tur} className="ozet"><b>{i.tur} İzni</b> · {i.verildi ? `Verildi (${new Date(i.zaman!).toLocaleDateString('tr-TR')})` : 'Verilmedi'}
-      <div className="dugmeler">{i.verildi ? <button className="btn2 kucuk" onClick={() => void istek('/mobil/izin', { tur: i.tur, ver: false }).then(yk)}>İzni Geri Al</button>
+      <div className="dugmeler">{i.verildi ? <button className="btn2 kucuk" onClick={() => { setM(''); void istek('/mobil/izin', { tur: i.tur, ver: false }).then(yk).catch((e) => setM(e.message)); }}>İzni Geri Al</button>
         : <button className="btn2 kucuk" onClick={() => setAc(i.tur)}>Bilgilendirmeyi Oku ve İzin Ver</button>}</div>
       {ac === i.tur && <Aydinlatma i={i} bitti={() => { setAc(null); void yk(); }} />}</div>)}</div>;
 }
