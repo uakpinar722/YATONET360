@@ -43,6 +43,7 @@ describe('ilgili kişi başvurusu (YG-1218–1220)', () => {
     const u = await o.gir('huu'); const P = { ad: 'Başvuran B', iletisim: 'b@x.local', kanal: 'KEP', yanitKanali: 'KEP', talepler: ['Düzeltme isteme'], alinma: '2026-11-01' };
     expect((await o.ist('POST', '/api/kvkk-basvuru', await o.gir('ds'), P)).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/kvkk-basvuru', u, { ...P, kanal: 'Telefon' })).statusCode).toBe(400);
+    for (const alinma of ['abc', '2026-13-45']) expect((await o.ist('POST', '/api/kvkk-basvuru', u, { ...P, alinma })).statusCode).toBe(400); // DNT-90: geçersiz tarih 500 vermez
     const r = await o.ist('POST', '/api/kvkk-basvuru', u, P); expect(r.statusCode, r.body).toBe(200); expect(r.json().sonYanit).toBe('2026-12-01'); const a = `/api/kvkk-basvuru/${r.json().kimlik}`;
     expect((await o.ist('POST', `${a}/arama`, u, { terim: 'Başvuran' })).json().hata).toContain('kimliği');
     expect((await o.ist('POST', `${a}/karar`, u, { karar: 'Kabul', gerekce: 'G' })).json().hata).toContain('Kimlik');

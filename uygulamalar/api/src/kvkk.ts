@@ -308,6 +308,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { ad?: string; iletisim?: string; kanal?: string; yanitKanali?: string; talepler?: string[]; kapsam?: string; alinma?: string };
     if (!(await rolVar(o.kullanici, [HUU]))) return y.code(403).send({ hata: 'Başvuruyu Hukuk ve Uyum Uzmanı kaydeder.' });
     if (!g.ad?.trim() || !g.iletisim?.trim() || !g.yanitKanali?.trim() || !g.talepler?.length || !g.alinma || !['Yazılı başvuru (adres)', 'KEP', 'Sistemde kayıtlı e-posta'].includes(g.kanal ?? '')) return y.code(400).send({ hata: 'Başvuran, iletişim, kanal, yanıt kanalı, talep türü ve alınma tarihi zorunludur.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(g.alinma) || Number.isNaN(new Date(g.alinma).getTime())) return y.code(400).send({ hata: 'Başvurunun alınma tarihini kontrol etmenizi rica ederiz.' }); // DNT-90: numara harcanmadan
     const yil = g.alinma.slice(0, 4); const no = `KVB-${yil}-${String(await sayac(b.db, `kvkk_basvuru:${yil}`)).padStart(4, '0')}`;
     const son = new Date(new Date(g.alinma).getTime() + 30 * 86_400_000).toISOString().slice(0, 10);
     const r = await b.db.query(`INSERT INTO ilgili_kisi_basvurusu (basvuru_no, basvuran_ad_soyad, iletisim, basvuru_kanali, yanit_kanali, talep_turleri, kapsam, alinma_tarihi, son_yanit_tarihi, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [no, g.ad.trim(), g.iletisim.trim(), g.kanal, g.yanitKanali.trim(), g.talepler, g.kapsam?.trim() || null, g.alinma, son, o.kullanici]);

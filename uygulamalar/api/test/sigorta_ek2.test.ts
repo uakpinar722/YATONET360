@@ -18,6 +18,7 @@ afterAll(async () => { await o.kapat(); });
 
 describe('Sigorta Ek-2 onay adresi (YG-219, YG-1522)', () => {
   it('listeyi yalnız Müşteri ve Paydaş İlişkileri Müdürü kaydeder; onay ve temsilci zorunlu', async () => {
+    expect((await o.ist('POST', '/api/sigorta-ek2', await o.gir('mpm'), { sigortaci: AD, adresler: 'abc' })).statusCode).toBe(400); // DNT-90: dizi alanına metin 500 vermez
     expect((await o.ist('POST', '/api/sigorta-ek2', await o.gir('ds'), { sigortaci: AD, adresler: [{ eposta: ONAY, ad: 'A', onay: true, temsilci: true }] })).statusCode).toBe(403);
     expect((await o.ist('GET', '/api/sigorta-ek2', await o.gir('ds'))).statusCode).toBe(404);
     expect((await kaydet({ adresler: [{ eposta: ONAY, ad: 'A', temsilci: true }] })).statusCode).toBe(400);

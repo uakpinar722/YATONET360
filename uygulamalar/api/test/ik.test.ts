@@ -38,6 +38,7 @@ const R = (x: number) => Math.round(x * 100) / 100;
 describe('eğitim, ekip engeli ve İSG (YG-941, YG-944)', () => {
   it('çok tehlikelide 16 saat, 1 yıl; süresi dolan belge atamayı engeller', async () => {
     const iks = await o.gir('iks');
+    expect((await o.ist('POST', '/api/ik/egitim', iks, { personel: o.K.ds2, tur: 'İSG', ad: 'Temel İSG', saat: 16, tamamlanma: 'abc' })).statusCode).toBe(400); // DNT-90
     expect((await o.ist('POST', '/api/ik/egitim', iks, { personel: o.K.ds2, tur: 'İSG', ad: 'Temel İSG', saat: 8, tamamlanma: '2026-01-01' })).statusCode).toBe(409);
     expect((await o.ist('POST', '/api/ik/egitim', iks, { personel: o.K.ds2, tur: 'Tesis Oryantasyonu', ad: 'Oryantasyon', tamamlanma: '2026-01-01' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/ik/egitim', iks, { personel: o.K.ds2, tur: 'İSG', ad: 'Temel İSG', saat: 16, tamamlanma: '2026-01-01' })).json().gecerlilikSonu).toBe('2027-01-01');
