@@ -455,7 +455,7 @@ describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
     const { readFileSync } = await import('node:fs'); const { GENEL_FORMLAR } = await import('../src/genel_form.js');
     const kok = new URL('../../../veri/', import.meta.url);
     const sozluk = new Set((JSON.parse(readFileSync(new URL('sablon/alan_sozlugu.json', kok), 'utf-8')) as { varlik: string }[]).map((x) => x.varlik));
-    const e = readFileSync(new URL('sozluk_sema_eslemesi.tsv', kok), 'utf-8').trim().split('\n').slice(1).map((l) => { const [varlik, teknik, karsilik, tablo, not] = l.split('\t'); return { varlik, teknik, karsilik, tablo, not }; });
+    const e = readFileSync(new URL('sozluk_sema_eslemesi.tsv', kok), 'utf-8').trim().split(/\r?\n/).slice(1).map((l) => { const [varlik, teknik, karsilik, tablo, not] = l.split('\t'); return { varlik, teknik, karsilik, tablo, not }; });
     expect(new Set(e.map((x) => x.varlik))).toEqual(sozluk);
     const tablolar = new Set((await o.sup.query(`SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')`)).rows.map((r) => r.relname));
     for (const x of e) {

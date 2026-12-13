@@ -16,6 +16,7 @@ import { sayac } from './sure.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { olayKaydiKayitEkle } from './guvenlik_arayuz.js';
+import { sayiGirdi } from './yat.js';
 
 export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number; nesneDepo?: import('./nesne_depo.js').NesneDepo | null }
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
@@ -177,7 +178,7 @@ export async function saglikIzle(db: Pool, klasor: string, simdi = new Date(), s
 export type GeriYuklemeTesti = { tur?: string; yedek?: string; kurtarma?: number; kayip?: number; kayitTutarli?: boolean; belge?: boolean; yetki?: boolean; not?: string; surecSinifi?: string; iliski?: boolean; butunluk?: boolean; entegrasyon?: boolean; ornekAkis?: boolean };
 /** YG-1279: geri yükleme testi hedeflerle karşılaştırılarak kaydedilir; Sistem Yöneticisi elle veya sunucu ajanı (YG-1273 tatbikatı) kaydeder. */
 export async function geriYuklemeTestiKaydet(db: Pool, g: GeriYuklemeTesti, kim: { kullanici?: string; ajan?: string }): Promise<{ sonuc: string } | { hata: string }> {
-  if (!['Örnek Kayıt', 'Tam Sistem', 'Felaket Tatbikatı'].includes(g.tur ?? '') || !(Number(g.kurtarma) >= 0) || !(Number(g.kayip) >= 0)) return ({ hata: 'Tür, kurtarma süresi ve veri kaybı süresi zorunludur.' });
+  if (!['Örnek Kayıt', 'Tam Sistem', 'Felaket Tatbikatı'].includes(g.tur ?? '') || !(sayiGirdi(g.kurtarma) && Number(g.kurtarma) >= 0) || !(sayiGirdi(g.kayip) && Number(g.kayip) >= 0)) return ({ hata: 'Tür, kurtarma süresi ve veri kaybı süresi zorunludur.' });
   // YG-1279: hedef süreç sınıfına göre; kayıt sayısı, ilişki, bütünlük özeti, belge erişimi, yetki, entegrasyon ve örnek iş akışı birlikte doğrulanır.
   const h = (await db.query(`SELECT rto_dakika, rpo_dakika FROM kurtarma_hedefi WHERE surec_sinifi = $1`, [g.surecSinifi ?? 'Kritik'])).rows[0];
   if (!h) return ({ hata: 'Süreç sınıfını seçiniz.' });

@@ -7,6 +7,7 @@ import { davetOlustur } from './ilk_giris.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { sayiGirdi } from './yat.js';
 
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,7 +53,7 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kurumsal-kurum', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; ek2Siniri?: number; yetkiliAd?: string; yetkiliEposta?: string; yetkiliTelefon?: string; eImzaSarti?: boolean };
     if (!(await mpmMi(o.kullanici))) return y.code(403).send({ hata: 'Kurumu Müşteri ve Paydaş İlişkileri Müdürü tanımlar.' });
-    if (!g.tarafNo?.trim() || !(Number(g.ek2Siniri) >= 0) || !g.yetkiliAd?.trim() || !g.yetkiliEposta || !EPOSTA.test(g.yetkiliEposta.trim())) return y.code(400).send({ hata: 'Taraf no, Ek-2 sınırı, yetkili adı ve e-postasını girmenizi rica ederiz.' });
+    if (!g.tarafNo?.trim() || !(sayiGirdi(g.ek2Siniri) && Number(g.ek2Siniri) >= 0) || !g.yetkiliAd?.trim() || !g.yetkiliEposta || !EPOSTA.test(g.yetkiliEposta.trim())) return y.code(400).send({ hata: 'Taraf no, Ek-2 sınırı, yetkili adı ve e-postasını girmenizi rica ederiz.' });
     const t = (await b.db.query(`SELECT kimlik, unvan_ad_soyad FROM taraf WHERE taraf_no = $1 AND musteri_turu = 'Kurumsal Müşteri'`, [g.tarafNo.trim()])).rows[0];
     if (!t) return y.code(404).send({ hata: 'Bu numarada kurumsal müşteri kaydı bulunamadı.' });
     if ((await b.db.query(`SELECT 1 FROM kurumsal_kurum WHERE taraf_ref = $1`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu kurum tanımlıdır.' });

@@ -8,7 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitGuncelle, varlikGuncelleDurum, varlikGuncelleDurum2, varlikGuncelleDurum3 } from './varlik_arayuz.js';
 import { islemde } from './vt.js';
 
@@ -173,7 +173,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     if (!/^\d{4}-Q[1-4]$/.test(g.donem ?? '')) return y.code(400).send({ hata: 'Dönemi seçiniz.' });
     await islemde(b.db, async (c) => { // DNT-6: sayım sonuçları ve stok düzeltmeleri birlikte
       for (const v of g.varliklar ?? []) if (UUID.test(v.kimlik) && ['Bulundu', 'Bulunamadı', 'Hasarlı'].includes(v.sonuc)) await c.query(`INSERT INTO varlik_sayim (donem, varlik_ref, sonuc, sayan_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (donem, varlik_ref) DO UPDATE SET sonuc = EXCLUDED.sonuc, sayan_ref = EXCLUDED.sayan_ref, zaman = now()`, [g.donem, v.kimlik, v.sonuc, o.kullanici]);
-      for (const m of g.sarf ?? []) { if (!UUID.test(m.kimlik) || !(Number(m.miktar) >= 0)) continue; const r = (await c.query(`SELECT miktar FROM sarf_malzeme WHERE kimlik = $1`, [m.kimlik])).rows[0]; if (!r) continue; const fark = Number(m.miktar) - Number(r.miktar); if (fark) { await c.query(`UPDATE sarf_malzeme SET miktar = $2 WHERE kimlik = $1`, [m.kimlik, Number(m.miktar)]); await c.query(`INSERT INTO sarf_hareket (malzeme_ref, tur, miktar, aciklama, yapan_ref) VALUES ($1,'Sayım Düzeltmesi',$2,$3,$4)`, [m.kimlik, fark, g.donem, o.kullanici]); } }
+      for (const m of g.sarf ?? []) { if (!UUID.test(m.kimlik) || !(sayiGirdi(m.miktar) && Number(m.miktar) >= 0)) continue; const r = (await c.query(`SELECT miktar FROM sarf_malzeme WHERE kimlik = $1`, [m.kimlik])).rows[0]; if (!r) continue; const fark = Number(m.miktar) - Number(r.miktar); if (fark) { await c.query(`UPDATE sarf_malzeme SET miktar = $2 WHERE kimlik = $1`, [m.kimlik, Number(m.miktar)]); await c.query(`INSERT INTO sarf_hareket (malzeme_ref, tur, miktar, aciklama, yapan_ref) VALUES ($1,'Sayım Düzeltmesi',$2,$3,$4)`, [m.kimlik, fark, g.donem, o.kullanici]); } }
     });
     await kartKapat(b.db, 'İdari Uyarı', `sayim:${g.donem}`);
     const kayip = Number((await b.db.query(`SELECT count(*) n FROM varlik_sayim WHERE donem = $1 AND sonuc = 'Bulunamadı'`, [g.donem])).rows[0].n);
@@ -218,7 +218,7 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, [MUD]))) return yok(y);
     const g = (i.body ?? {}) as { yil?: number; kalemler?: { kalem: string; tutar: number }[]; gonder?: boolean };
     const yil = Number(g.yil); if (!(yil >= 2026)) return y.code(400).send({ hata: 'Yılı giriniz.' });
-    for (const k of g.kalemler ?? []) { if (!k.kalem?.trim() || !(Number(k.tutar) >= 0)) return y.code(400).send({ hata: 'Kalem ve tutar zorunludur.' }); await b.db.query(`INSERT INTO idari_butce (yil, kalem, tutar_eur, giren_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (yil, kalem) DO UPDATE SET tutar_eur = EXCLUDED.tutar_eur, durum = CASE WHEN idari_butce.durum = 'Onaylandı' THEN 'Onaylandı' ELSE 'Taslak' END`, [yil, k.kalem.trim(), Number(k.tutar), o.kullanici]); }
+    for (const k of g.kalemler ?? []) { if (!k.kalem?.trim() || !(sayiGirdi(k.tutar) && Number(k.tutar) >= 0)) return y.code(400).send({ hata: 'Kalem ve tutar zorunludur.' }); await b.db.query(`INSERT INTO idari_butce (yil, kalem, tutar_eur, giren_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (yil, kalem) DO UPDATE SET tutar_eur = EXCLUDED.tutar_eur, durum = CASE WHEN idari_butce.durum = 'Onaylandı' THEN 'Onaylandı' ELSE 'Taslak' END`, [yil, k.kalem.trim(), Number(k.tutar), o.kullanici]); }
     if (g.gonder) {
       const t = (await b.db.query(`UPDATE idari_butce SET durum = 'TİD Onayında' WHERE yil = $1 AND durum IN ('Taslak', 'İade Edildi') RETURNING tutar_eur`, [yil])).rows;
       if (!t.length) return y.code(409).send({ hata: 'Gönderilecek bütçe kalemi yoktur.' });

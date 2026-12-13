@@ -10,6 +10,8 @@ import { yatMarkaModelEkleYat } from './marka_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** DNT-89: zorunlu sayı girdisi; boş/null/true Number() ile 0 ya da 1 sayılmaz (web boş alanı null gönderir). */
+export const sayiGirdi = (x: unknown): boolean => (typeof x === 'number' ? Number.isFinite(x) : typeof x === 'string' && x.trim() !== '' && Number.isFinite(Number(x)));
 
 /** Ana verideki tür sütunu LST_TEKNE_TURU ile birebir değil; yalnız kesin eşleşenler yat kaydına geçer. */
 const TUR_ESLE: [RegExp, string][] = [

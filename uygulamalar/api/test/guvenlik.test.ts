@@ -114,6 +114,7 @@ describe('yedek (YG-1274–1279)', () => {
   it('geri yükleme testi hedeflerle karşılaştırılır', async () => {
     const c = await o.gir('sy'); const P = { tur: 'Örnek Kayıt', kurtarma: 60, kayip: 60, kayitTutarli: true, belge: true, yetki: true, iliski: true, butunluk: true, entegrasyon: true, ornekAkis: true };
     expect((await o.ist('POST', '/api/geri-yukleme-testi', await o.gir('ds'), P)).statusCode).toBe(403);
+    for (const bos of [null, '']) expect((await o.ist('POST', '/api/geri-yukleme-testi', c, { ...P, kurtarma: bos })).statusCode).toBe(400); // DNT-89: boş süre 0 sayılıp Başarılı olmaz
     expect((await o.ist('POST', '/api/geri-yukleme-testi', c, P)).json().sonuc).toBe('Başarılı');
     expect((await o.ist('POST', '/api/geri-yukleme-testi', c, { ...P, kayip: 300 })).json().sonuc).toBe('Başarısız');
     expect((await o.ist('POST', '/api/geri-yukleme-testi', c, { ...P, kayip: 300, surecSinifi: 'Önemli' })).json().sonuc).toBe('Başarılı'); // YG1279-HEDEF: Önemli sınıfta 24 saat

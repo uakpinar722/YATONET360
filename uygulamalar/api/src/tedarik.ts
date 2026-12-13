@@ -13,7 +13,7 @@ import { sozlesmeEngeli } from './alacak.js';
 import { muadilEngeli } from './firma_ek.js';
 import { avansHesapla } from './ticari.js';
 import { belgeUret } from './belge_uret.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { R2 } from './para.js';
 
 
@@ -98,7 +98,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const kl = g.kalemler ?? [];
     const ks = (i.body as { kritikSinif?: string; belgeSartlari?: string }).kritikSinif || null; const bs = (i.body as { belgeSartlari?: string }).belgeSartlari?.trim() || null; // YG-1593
     if (ks && !['K1', 'K2', 'K3', 'K4'].includes(ks)) return y.code(400).send({ hata: 'Kritik sınıfı K1–K4 arasından seçiniz.' });
-    if (!kl.length || kl.some((k) => !k.tanim?.trim() || !k.parcaNo?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim() || !(Number(k.bedel) >= 0))) return y.code(400).send({ hata: 'Kalem bilgileri eksiktir.' });
+    if (!kl.length || kl.some((k) => !k.tanim?.trim() || !k.parcaNo?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim() || !(sayiGirdi(k.bedel) && Number(k.bedel) >= 0))) return y.code(400).send({ hata: 'Kalem bilgileri eksiktir.' });
     const f = (await b.db.query(`SELECT kayit_rolu, kayit_asamasi, ag_statusu FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
     if (!f || f.kayit_rolu !== 'Tedarikçi') return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
     if (f.ag_statusu !== 'Aktif' || !['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi)) return y.code(409).send({ hata: 'Sipariş için onaylı ve aktif bir tedarikçi seçmenizi rica ederiz.' });

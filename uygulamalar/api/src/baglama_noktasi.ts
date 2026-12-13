@@ -6,7 +6,7 @@ import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
 import { esit, firmaTesisiKayitGuncelle, koru } from './firma_arayuz.js';
 
@@ -69,7 +69,7 @@ export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
     if (g.kural && !KURAL.includes(String(g.kural))) return y.code(400).send({ hata: 'Dış firma kuralı geçersizdir.' });
     if (g.tesisTuru && !TESIS_TURLERI.includes(String(g.tesisTuru))) return y.code(400).send({ hata: `Tesis türünü seçiniz: ${TESIS_TURLERI.join(', ')}.` }); // YG-112
     if (g.kural === 'Kayıt Şartlı' && !String(g.kayitSarti ?? '').trim()) return y.code(400).send({ hata: 'Kayıt şartını yazınız.' });
-    if (g.kural === 'Ücretli' && !(Number(g.ucret) >= 0 && g.ucret !== '' && g.ucret !== undefined)) return y.code(400).send({ hata: 'Giriş ücretini yazınız.' });
+    if (g.kural === 'Ücretli' && !(sayiGirdi(g.ucret) && Number(g.ucret) >= 0 && g.ucret !== '' && g.ucret !== undefined)) return y.code(400).send({ hata: 'Giriş ücretini yazınız.' });
     for (const k of ['kuralTeyit', 'kapasiteTeyit', 'izinGecerlilik']) if (g[k] && !TARIH.test(String(g[k]))) return y.code(400).send({ hata: 'Tarih geçersizdir.' });
     const sayilar = ['ucret', 'travelLift', 'vinc', 'azamiBoy', 'karaPark', 'enlem', 'boylam'].map((k) => say(g[k]));
     if (sayilar.some((x) => x !== null && (Number.isNaN(x) || (x < 0 && ![sayilar[5], sayilar[6]].includes(x))))) return y.code(400).send({ hata: 'Sayısal alanlar geçersizdir.' });

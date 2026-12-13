@@ -109,6 +109,7 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
     expect(a.statusCode, a.body).toBe(200); expect(a.body).not.toContain('Sahip'); expect(a.body).not.toContain('Yat ');
     const k = a.json().talepler[0].kalemler[0].kimlik;
     expect((await o.ist('POST', `/api/tedarikci-portal/talep/${t.json().kimlik}/yanit`, tedC, { kalemler: [] })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/tedarikci-portal/talep/${t.json().kimlik}/yanit`, tedC, { kalemler: [{ kimlik: k, fiyat: 100, sure: null }] })).statusCode).toBe(400); // DNT-89: boş teslim süresi kabul edilmez
     { // DNT-59: eşzamanlı iki yanıttan yalnız biri işler; ikinci yanıt fiyatın üzerine yazmaz.
       const r2 = await Promise.all([100, 1].map((fiyat) => o.ist('POST', `/api/tedarikci-portal/talep/${t.json().kimlik}/yanit`, tedC, { kalemler: [{ kimlik: k, fiyat, sure: 5 }] })));
       expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); expect(r2.find((x) => x.statusCode === 200)!.json().gecerlilik).toBeDefined();

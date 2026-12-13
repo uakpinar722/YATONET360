@@ -7,7 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { esit, firmaEkipmaniKayitGuncelle } from './kalan_arayuz.js';
 import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
 
@@ -142,7 +142,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
   s.post('/yillik-bilanco', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolleri(o.kullanici)).includes(MFM)) return y.code(403).send({ hata: 'Bilanço toplamını Muhasebe ve Finans Müdürü girer.' });
     const g = (i.body ?? {}) as { yil?: number; toplamTl?: number };
-    if (!Number.isInteger(Number(g.yil)) || !(Number(g.toplamTl) >= 0)) return y.code(400).send({ hata: 'Yıl ve bilanço toplamı (TL) zorunludur.' });
+    if (!sayiGirdi(g.yil) || !Number.isInteger(Number(g.yil)) || !(sayiGirdi(g.toplamTl) && Number(g.toplamTl) >= 0)) return y.code(400).send({ hata: 'Yıl ve bilanço toplamı (TL) zorunludur.' });
     await b.db.query(`INSERT INTO yillik_bilanco (yil, toplam_tl, giren_ref) VALUES ($1,$2,$3) ON CONFLICT (yil) DO UPDATE SET toplam_tl = EXCLUDED.toplam_tl, giren_ref = EXCLUDED.giren_ref, zaman = now()`, [g.yil, g.toplamTl, o.kullanici]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yıllık Bilanço Toplamı', nesneTuru: 'Parametre', nesneKimligi: String(g.yil), yeni: { toplam_tl: g.toplamTl }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return verbisDegerlendir(b.db, Number(g.yil));

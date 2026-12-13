@@ -9,7 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { silsileBildir } from './silsile.js';
 import { isGunuSonu } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { kurumsalKullaniciKayitEkle, kurumsalKurumKayitEkle } from './kurumsal_arayuz.js';
 import { sigortaKullaniciKayitEkle } from './sigorta_arayuz.js';
 
@@ -98,7 +98,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
       unvan = sg.tam_unvan;
     }
     if (t.kurum_turu === 'Kurumsal Müşteri') {
-      if (!g.tarafNo?.trim() || !(Number(g.ek2Siniri) >= 0)) return y.code(400).send({ hata: 'Kurumsal müşterinin taraf numarasını ve Ek-2 onay sınırını giriniz.' });
+      if (!g.tarafNo?.trim() || !(sayiGirdi(g.ek2Siniri) && Number(g.ek2Siniri) >= 0)) return y.code(400).send({ hata: 'Kurumsal müşterinin taraf numarasını ve Ek-2 onay sınırını giriniz.' });
       taraf = (await b.db.query(`SELECT kimlik, unvan_ad_soyad FROM taraf WHERE taraf_no = $1 AND musteri_turu = 'Kurumsal Müşteri'`, [g.tarafNo.trim()])).rows[0];
       if (!taraf) return y.code(404).send({ hata: 'Bu numarada kurumsal müşteri kaydı bulunamadı.' });
       if ((await b.db.query(`SELECT 1 FROM kurumsal_kurum WHERE taraf_ref = $1`, [taraf.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu kurum tanımlıdır; kullanıcıyı kurum yetkilisi ekler.' });

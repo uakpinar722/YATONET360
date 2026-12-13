@@ -10,7 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { kapanisKapisi } from './saha.js';
 import { altNumara } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { gunAy } from './metin.js';
 import { pdfUret, type Bolum } from './pdf.js';
 import { SIMDI, dosyaAlanYaz, beklemedeIsaretiKayitEkle, esit } from './dosya_arayuz.js';
@@ -631,7 +631,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const eng = await kabulEngeli(b.db, e, 'Koşullu Kabul');
     if (eng) return y.code(409).send({ hata: eng });
     const kl = g.kalemler ?? [];
-    if (!kl.length || kl.some((x) => !x.tanim?.trim() || !x.etki?.trim() || !x.hedef || !(Number(x.bedel) >= 0) || x.bedel === undefined)) return y.code(400).send({ hata: 'Her açık iş tanım, etki, hedef tarih ve bedel taşır.' }); // YG-841
+    if (!kl.length || kl.some((x) => !x.tanim?.trim() || !x.etki?.trim() || !x.hedef || !(sayiGirdi(x.bedel) && Number(x.bedel) >= 0) || x.bedel === undefined)) return y.code(400).send({ hata: 'Her açık iş tanım, etki, hedef tarih ve bedel taşır.' }); // YG-841
     if (!g.bitis || (new Date(`${g.bitis}T23:59:59+03:00`).getTime() - Date.now()) / 86_400_000 > 31) return y.code(400).send({ hata: 'Koşul bitişi en geç 30 gündür.' });
     // YG-415: açık maddelerin mali, garanti, güvenlik ve müşteri etkisi ayrıca yazılır ("Yok" dahil) ve Teknik Müdür onayına gider.
     const et = g.etkiler ?? {};

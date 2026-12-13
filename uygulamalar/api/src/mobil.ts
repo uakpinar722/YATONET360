@@ -9,7 +9,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { SIMDI, acikRizaKayitGuncelle, esit } from './hesabim_arayuz.js';
 import { yatYetkilisiKaydiKayitGuncelle } from './kalan_arayuz.js';
@@ -236,7 +236,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   s.post('/yat-yetkilisi/:id/dogrula', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { islemler?: string[]; limit?: number; bitis?: string; odeme?: boolean; bilgi?: boolean };
     if (!(await rolSahipleri(b.db, await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Kontrolü Müşteri ve Paydaş İlişkileri Müdürü yapar.' });
-    if (!g.islemler?.length || !g.bitis || g.limit === undefined || !(Number(g.limit) >= 0) || !g.islemler.every((x) => /^ONY-\d{2}$/.test(x))) return y.code(400).send({ hata: 'Belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihini girmenizi rica ederiz; yetki yalnız belgede yazılı kapsamla tanımlanır.' }); // YG-1072
+    if (!g.islemler?.length || !g.bitis || g.limit === undefined || !(sayiGirdi(g.limit) && Number(g.limit) >= 0) || !g.islemler.every((x) => /^ONY-\d{2}$/.test(x))) return y.code(400).send({ hata: 'Belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihini girmenizi rica ederiz; yetki yalnız belgede yazılı kapsamla tanımlanır.' }); // YG-1072
     const r = await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(id), belge_durumu: 'Kontrolde' }, { belge_durumu: 'Geçerli', islem_turleri: g.islemler, ust_limit_eur: g.limit ?? null, bitis_tarihi: g.bitis, odeme_yetkisi: Boolean(g.odeme), bilgi_paylasim_izni: Boolean(g.bilgi), dogrulayan_ref: o.kullanici });
     if (!r.rowCount) return y.code(409).send({ hata: 'Kontrol bekleyen belge bulunmamaktadır.' });
     await kartKapat(b.db, 'Yetki Belgesi Kontrolü', id);

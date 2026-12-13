@@ -12,7 +12,7 @@ import { rolSahipleri } from './makam.js';
 import { metinGetir, tutar } from './metin.js';
 import { sigortayaHazirla } from './sigorta_gonderim.js';
 import { parametre } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
 import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
 import { esit, sozlesmeKaydiKayitEkle, sozlesmeKaydiKayitGuncelle } from './sozlesme_arayuz.js';
@@ -151,7 +151,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/faiz-orani', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; oran?: number; yururluk?: string; dayanak?: string };
     if (!(await rolVar(o.kullanici, [MFM]))) return y.code(403).send({ hata: 'Faiz oranını Muhasebe ve Finans Müdürü girer.' });
-    if (!['Kanuni Faiz', 'Ticari Temerrüt Faizi'].includes(g.tur ?? '') || !(Number(g.oran) >= 0) || g.oran === undefined || !g.yururluk || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Tür, oran, yürürlük ve dayanağı girmenizi rica ederiz.' });
+    if (!['Kanuni Faiz', 'Ticari Temerrüt Faizi'].includes(g.tur ?? '') || !(sayiGirdi(g.oran) && Number(g.oran) >= 0) || g.oran === undefined || !g.yururluk || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Tür, oran, yürürlük ve dayanağı girmenizi rica ederiz.' });
     const r = await b.db.query(`INSERT INTO faiz_orani (tur, oran, yururluk, dayanak, kaydeden_ref) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [g.tur, g.oran, g.yururluk, g.dayanak.trim(), o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu yürürlük tarihiyle oran kayıtlıdır.' });
     return { tamam: true };

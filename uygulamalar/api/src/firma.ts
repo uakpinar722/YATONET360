@@ -21,7 +21,7 @@ import { isAcmaEngeli as blokeSozlesmeDisi, sozlesmeEngeli } from './alacak.js';
 import { baslangicToplantiEngeli, isDurduBildir } from './saha_kayit.js';
 import { ekonomikKilitEngeli } from './yat_degeri.js';
 import { caymaEngeli, firmaAralikIsaretle, parasalZincir, parametre, sonMakam } from './teklif.js';
-import { UUID, vergiNoGecerli } from './yat.js';
+import { UUID, vergiNoGecerli, sayiGirdi } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
 import { ilerlemeEngeli, kabulEngeli, planEngeli } from './kalite.js';
 import { yatDegeriEngeli } from './yat_degeri.js';
@@ -689,7 +689,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND is_emri_turu = 'KN' AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') UNION ALL SELECT 1 FROM firma_fiyat_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, f])).rowCount) return yok(y); // V-1316
     const cetvel = (await b.db.query(`SELECT kimlik FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [id])).rows[0];
     if (!cetvel) return y.code(409).send({ hata: 'Onaylı kapsam henüz hazır değildir.' });
-    if (!g.kalemler?.length || g.kalemler.some((k) => !k.satir || !(Number(k.fiyat) >= 0))) return y.code(400).send({ hata: 'Her kalem için birim fiyat giriniz.' });
+    if (!g.kalemler?.length || g.kalemler.some((k) => !k.satir || !(sayiGirdi(k.fiyat) && Number(k.fiyat) >= 0))) return y.code(400).send({ hata: 'Her kalem için birim fiyat giriniz.' });
     const satirlar = new Set((await b.db.query(`SELECT kimlik FROM kapsam_satiri WHERE cetvel_ref = $1`, [cetvel.kimlik])).rows.map((r) => r.kimlik as string));
     if (g.kalemler.some((k) => !satirlar.has(k.satir!))) return y.code(400).send({ hata: 'Kalem kapsamda değildir.' });
     const dosyaNo = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no;

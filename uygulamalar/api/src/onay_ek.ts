@@ -15,7 +15,7 @@ import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { altNumara } from './sure.js';
 import { sureUzatimiUygula } from './sure_uzatim.js';
 import { firmaFiyatYansit, parametre, isGunuSonu, teklifKdvUygula } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
 import { SIMDI, bulguKayitGuncelle, esit } from './saha_arayuz.js';
 import { fiyatTeklifiKalemiKayitEkle, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitEkle, fiyatTeklifiKayitGuncelle, fiyatTeklifiGuncelleStatu, fiyatTeklifiKalemiGuncelleOnayDurumu } from './teklif_arayuz.js';
@@ -227,7 +227,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/kesin-teslim', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tarih?: string; gecikmeBedeli?: number };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!g.tarih || !(Number(g.gecikmeBedeli) >= 0) || g.gecikmeBedeli === undefined) return y.code(400).send({ hata: 'Kesin teslim tarihi ve gecikme bedelini girmenizi rica ederiz.' });
+    if (!g.tarih || !(sayiGirdi(g.gecikmeBedeli) && Number(g.gecikmeBedeli) >= 0) || g.gecikmeBedeli === undefined) return y.code(400).send({ hata: 'Kesin teslim tarihi ve gecikme bedelini girmenizi rica ederiz.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || Number.isNaN(new Date(g.tarih).getTime())) return y.code(400).send({ hata: 'Kesin teslim tarihini geçerli bir tarih olarak girmenizi rica ederiz.' });
     const no = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no;
     return islem(async (c) => {
@@ -376,7 +376,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma-portal/fiyat-kalem/:id/duzelt', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const fiyat = ((i.body ?? {}) as { fiyat?: number }).fiyat;
     if (!UUID.test(id)) return yok(y);
-    if (!(Number(fiyat) >= 0) || fiyat === undefined) return y.code(400).send({ hata: 'Fiyatı girmenizi rica ederiz.' });
+    if (!(sayiGirdi(fiyat) && Number(fiyat) >= 0) || fiyat === undefined) return y.code(400).send({ hata: 'Fiyatı girmenizi rica ederiz.' });
     const r = await b.db.query(`UPDATE firma_fiyat_kalemi x SET eski_fiyat_eur = x.birim_fiyat_eur, birim_fiyat_eur = $2, duzeltme_gerekcesi = x.iade_gerekcesi, iade_gerekcesi = NULL FROM firma_fiyat_teklifi t JOIN kurulus_kullanici u ON u.kurulus_ref = t.kurulus_ref WHERE x.kimlik = $1 AND t.kimlik = x.teklif_ref AND u.kullanici_ref = $3 AND x.iade_gerekcesi IS NOT NULL`, [id, fiyat, o.kullanici]);
     if (r.rowCount) await firmaFiyatYansit(b.db, id);
     return r.rowCount ? { tamam: true } : yok(y);
@@ -386,7 +386,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [TICARI]))) return yok(y);
     const k = (await b.db.query(`SELECT x.kimlik, t.dosya_ref, t.teklif_no FROM firma_fiyat_kalemi x JOIN firma_fiyat_teklifi t ON t.kimlik = x.teklif_ref WHERE x.kimlik = $1`, [id])).rows[0];
     if (!k) return yok(y);
-    if (!(Number(g.fiyat) >= 0) || g.fiyat === undefined || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Fiyat ve gerekçeyi girmenizi rica ederiz.' });
+    if (!(sayiGirdi(g.fiyat) && Number(g.fiyat) >= 0) || g.fiyat === undefined || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Fiyat ve gerekçeyi girmenizi rica ederiz.' });
     if (!(await dosyaBelgesi(g.belge, k.dosya_ref))) return y.code(400).send({ hata: 'Firmanın teklif belgesini eklemenizi rica ederiz.' });
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO firma_fiyat_duzeltme (kalem_ref, yeni_fiyat_eur, gerekce, belge_ref, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, g.fiyat, g.gerekce!.trim(), g.belge, o.kullanici])).rows[0];

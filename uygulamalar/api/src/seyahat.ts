@@ -9,7 +9,7 @@ import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { R2 } from './para.js';
 
 /**
@@ -132,7 +132,7 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
     if (!(await idariMi(o.kullanici))) return y.code(403).send({ hata: 'Rezervasyonu İdari İşler kaydeder.' });
     if (!['Rezervasyonda', 'Rezerve Edildi'].includes(t.durum)) return y.code(409).send({ hata: 'Rezervasyon yalnız onaylanmış seyahat talebine kaydedilir.' });
     const g = (i.body ?? {}) as { tur?: string; saglayici?: string; rezervasyonNo?: string; baslangic?: string; bitis?: string; tutar?: number; belge?: string; degistirilen?: string; gerekce?: string };
-    if (!REZ_TUR.includes(g.tur ?? '') || !g.saglayici?.trim() || !g.rezervasyonNo?.trim() || !g.baslangic || Number.isNaN(Date.parse(g.baslangic)) || !(Number(g.tutar) >= 0) || g.tutar === undefined) return y.code(400).send({ hata: 'Tür, sağlayıcı, rezervasyon numarası, başlangıç ve tutar (EUR) zorunludur.' });
+    if (!REZ_TUR.includes(g.tur ?? '') || !g.saglayici?.trim() || !g.rezervasyonNo?.trim() || !g.baslangic || Number.isNaN(Date.parse(g.baslangic)) || !(sayiGirdi(g.tutar) && Number(g.tutar) >= 0) || g.tutar === undefined) return y.code(400).send({ hata: 'Tür, sağlayıcı, rezervasyon numarası, başlangıç ve tutar (EUR) zorunludur.' });
     if (g.belge && !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Seyahat' AND bag_kimligi = $2`, [g.belge, t.kimlik])).rowCount) return y.code(400).send({ hata: 'Rezervasyon belgesini bu seyahat talebine yükleyiniz.' });
     if (g.degistirilen && !g.gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik gerekçesi zorunludur.' });
     return islem(async (c) => {

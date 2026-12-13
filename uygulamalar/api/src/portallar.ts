@@ -10,7 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
 import { metinGetir } from './metin.js';
 import { disNumara } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
 import { esit, tedarikciFaturasiKayitEkle } from './odeme_arayuz.js';
 import { tedarikSiparisiKayitGuncelle } from './tedarik_arayuz.js';
@@ -275,7 +275,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (new Date(t.son_zaman) < new Date()) return y.code(409).send({ hata: 'Yanıt süresi dolmuştur; Tedarik Sorumlusuyla görüşmenizi rica ederiz.' });
     const mevcut = (await b.db.query(`SELECT kimlik FROM tedarikci_teklif_kalemi WHERE talep_ref = $1`, [id])).rows.map((r) => r.kimlik as string);
     const kl = g.kalemler ?? [];
-    if (mevcut.some((m) => { const k = kl.find((x) => x.kimlik === m); return !k || !(Number(k.fiyat) >= 0) || !Number.isInteger(Number(k.sure)) || Number(k.sure) < 0; })) return y.code(400).send({ hata: 'Her kalem için birim fiyat ve teslim süresi yazmanızı rica ederiz.' });
+    if (mevcut.some((m) => { const k = kl.find((x) => x.kimlik === m); return !k || !(sayiGirdi(k.fiyat) && Number(k.fiyat) >= 0) || !sayiGirdi(k.sure) || !Number.isInteger(Number(k.sure)) || Number(k.sure) < 0; })) return y.code(400).send({ hata: 'Her kalem için birim fiyat ve teslim süresi yazmanızı rica ederiz.' });
     return islem(async (c) => {
       // DNT-59: talep önce koşullu kapanır; eşzamanlı ikinci yanıt fiyatların üzerine yazmaz, süre işlem anında yeniden denetlenir.
       const r = (await c.query(`UPDATE tedarikci_teklif_talebi SET durum = 'Yanıtlandı', gecerlilik = (now() AT TIME ZONE 'Europe/Istanbul')::date + 30 WHERE kimlik = $1 AND durum = 'Yanıt Bekliyor' AND son_zaman >= now() RETURNING olusturan_ref, talep_no, gecerlilik::text`, [id])).rows[0];

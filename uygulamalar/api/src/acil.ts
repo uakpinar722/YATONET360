@@ -13,7 +13,7 @@ import { tutar } from './metin.js';
 import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { altNumara, sureBaslat } from './sure.js';
 import { isGunuSonu, parametre } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, sayiGirdi } from './yat.js';
 import { GRUP_YAT } from './portal.js';
 import { izinGerekli } from './yetki.js';
 
@@ -412,7 +412,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
     if (!['Kabul', 'Müsait Değil'].includes(g.yanit ?? '')) return y.code(400).send({ hata: 'Yanıtı seçmenizi rica ederiz.' });
-    if (g.yanit === 'Kabul' && !(Number(g.tahmini) >= 0)) return y.code(400).send({ hata: 'Tahmini tutarı giriniz.' });
+    if (g.yanit === 'Kabul' && !(sayiGirdi(g.tahmini) && Number(g.tahmini) >= 0)) return y.code(400).send({ hata: 'Tahmini tutarı giriniz.' });
     return islem(async (c) => {
       const a = (await c.query(`SELECT a.*, d.dosya_no, d.konum, d.kisa_teknik_tanim FROM acil_gorev_cagrisi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kimlik = $1 AND a.kurulus_ref = $2 FOR UPDATE OF a`, [id, f])).rows[0];
       if (!a) throw Object.assign(new Error('Çağrı bulunamadı.'), { statusCode: 404 });
@@ -473,7 +473,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tahmini?: number };
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
-    if (!(Number(g.tahmini) >= 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
+    if (!(sayiGirdi(g.tahmini) && Number(g.tahmini) >= 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
     // DNT-38: iptal edilen veya yerine yenisi geçen acil iş emri üzerinden dosyanın acil tutarı ve firma bedeli değiştirilemez.
     const e = (await b.db.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1 AND kurulus_ref = $2 AND is_emri_turu = 'AC' AND statu NOT IN ('İptal', 'Yerine Geçti')`, [id, f])).rows[0];
     if (!e) return yok(y);

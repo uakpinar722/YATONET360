@@ -31,6 +31,7 @@ describe('Kullanıcılarım (YG-1563)', () => {
     const g = { tarafNo, ek2Siniri: 5000, yetkiliAd: 'Yetkili', yetkiliEposta: 'yetkili@filo.local' };
     expect((await o.ist('POST', '/api/kurumsal-kurum', await o.gir('ds'), g)).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/kurumsal-kurum', await o.gir('mpm'), { ...g, tarafNo: 'YOK' })).statusCode).toBe(404);
+    for (const bos of [null, '']) expect((await o.ist('POST', '/api/kurumsal-kurum', await o.gir('mpm'), { ...g, ek2Siniri: bos })).statusCode).toBe(400); // DNT-89: boş sınır 0 sayılmaz // DNT-89: boş sınır 0 sayılmaz
     const r = await o.ist('POST', '/api/kurumsal-kurum', await o.gir('mpm'), g); expect(r.statusCode, r.body).toBe(200); kurum = r.json().kimlik;
     expect((await o.ist('POST', '/api/kurumsal-kurum', await o.gir('mpm'), g)).statusCode).toBe(409);
     const m = (await o.sup.query(`SELECT metin FROM gonderim WHERE hedef = 'yetkili@filo.local'`)).rows[0].metin as string; expect(m).toContain('Deniz Filo A.Ş. adına YATONET 360 hesabınız açılmıştır');
