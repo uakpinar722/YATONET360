@@ -1,4 +1,5 @@
 import { turYenidenBaslat } from './Yonlendirme';
+import { sayiOku } from './bicim';
 import { Moduller } from './Moduller';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -38,7 +39,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
     {f.tur === 'Hata' && <>
       <label htmlFor="ds-n">Etkilenen Kullanıcı veya İş Sayısı</label><input id="ds-n" inputMode="numeric" value={f.etkilenen} onChange={(e) => setF({ ...f, etkilenen: e.target.value })} />
       {K('sistemKullanilamiyor', 'Sistem kullanılamıyor')}{K('kritikSurec', 'Kritik süreç durdu')}{K('guvenlik', 'Güvenlik olayı')}{K('veriButunlugu', 'Veri hatalı veya kayıp')}{K('musteriMali', 'Müşteriyi veya ödemeyi etkiliyor')}</>}
-    <button className="btn2" disabled={!f.belirti.trim()} onClick={() => void istek<{ kimlik: string; talepNo: string; seviye: string }>('/destek', { ...f, etkilenen: Number(f.etkilenen) || 1 }).then((r) => { setM(`${r.talepNo} açıldı (${r.seviye}).`); setSon(r.kimlik); setEg(''); setF({ ...f, belirti: '', etki: '', beklenen: '', ekran: '' }); yk(); }).catch((e) => setM(e.message))}>Talep Gönder</button>
+    <button className="btn2" disabled={!f.belirti.trim()} onClick={() => void istek<{ kimlik: string; talepNo: string; seviye: string }>('/destek', { ...f, etkilenen: sayiOku(f.etkilenen) || 1 }).then((r) => { setM(`${r.talepNo} açıldı (${r.seviye}).`); setSon(r.kimlik); setEg(''); setF({ ...f, belirti: '', etki: '', beklenen: '', ekran: '' }); yk(); }).catch((e) => setM(e.message))}>Talep Gönder</button>
     {son && <BelgeSec ad="Ekran Görüntüsü (isteğe bağlı)" bagTuru="Destek Talebi" bagKimligi={son} deger={eg} sec={(x) => { setEg(x); void istek(`/destek/${son}/ekran-goruntusu`, { belge: x }).then(() => setM('Ekran görüntüsü eklendi.')).catch((e) => setM(e.message)); }} />}
     <div className="bolum">Taleplerim</div>
     <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sorununuzu Talep Gönder ile iletiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.talep_no} · {x.seviye} · {x.tur} · {x.durum} · {x.belirti}{x.kullaniciya_sonuc ? ` · Sonuç: ${x.kullaniciya_sonuc}` : ''}
