@@ -11,6 +11,8 @@ import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 
 const BT = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Hukuk ve Uyum Direktörü'];
+/** BT ve kriz olaylarını izleyen roller: olay listesi, zaman çizelgesi ve kurtarma adımları (DNT-92). */
+export const OLAY_IZLEYEN = [...BT, 'CEO', 'Genel Müdür Yardımcısı', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
 const ANLIK_YANIT_DK = 30; const GECICI_COZUM_DK = 240;
 
 /** YG-1184: hassas veriyi ve dosya içeriğini (dosya, portal dosyası, teklif ayrıntısı) okuyan GET istekleri izlenir. */
@@ -89,7 +91,7 @@ export function guvenlikYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/olay/:id/zaman-cizelgesi', oturumlu, async (i, y) => {
     const v = await olay((i.params as { id: string }).id);
-    if (!v || !(await rolVar(i.oturum!.kullanici, IZLEYEN))) return yok(y);
+    if (!v || !(await rolVar(i.oturum!.kullanici, OLAY_IZLEYEN))) return yok(y);
     const l: { zaman: Date; tur: string; metin: string }[] = [{ zaman: v.olusturma_zamani, tur: 'Başlangıç', metin: v.ozet }];
     if (v.yanit_zamani) l.push({ zaman: v.yanit_zamani, tur: 'Yanıt', metin: 'İlk yanıt verildi.' });
     if (v.gecici_cozum_zamani) l.push({ zaman: v.gecici_cozum_zamani, tur: 'Geçici Çözüm', metin: 'Geçici çözüm uygulandı.' });
@@ -135,9 +137,8 @@ export function guvenlikYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   // YG-1281: BT ve kriz olaylarının listesi ve kapanışı; açıklama yetkilisi CEO'ca seçilir.
-  const IZLEYEN = [...BT, 'CEO', 'Genel Müdür Yardımcısı', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
   s.get('/olaylar', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, IZLEYEN))) return yok(y);
+    if (!(await rolVar(i.oturum!.kullanici, OLAY_IZLEYEN))) return yok(y);
     return (await b.db.query(`SELECT o.kimlik, o.olay_turu, o.ozet, o.durum, o.surum, o.etki, o.onem, o.ana_olay_ref, (SELECT count(*)::int FROM olay_kaydi b WHERE b.ana_olay_ref = o.kimlik) bagli_sayisi, o.olusturma_zamani, o.yanit_zamani, o.gecici_cozum_zamani, o.veri_ihlali_ref IS NOT NULL AS ihlal_bagli, a.ad_soyad AS acan, k.ad_soyad AS aciklama_yetkilisi
       FROM olay_kaydi o JOIN kullanici_hesabi a ON a.kimlik = o.acan_ref LEFT JOIN kullanici_hesabi k ON k.kimlik = o.aciklama_yetkilisi_ref
       WHERE o.olay_turu IN ('BT Kesintisi veya Veri İhlali', 'Kurumsal Kriz') ORDER BY o.durum, o.olusturma_zamani DESC LIMIT 100`)).rows;

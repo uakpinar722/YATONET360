@@ -5,6 +5,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
+import { OLAY_IZLEYEN } from './guvenlik.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
@@ -250,7 +251,8 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1282: kurtarma adımları sırayla işlenir; önceki hizmet açılmadan sonraki açılmaz, başarısız adımda geri dönüş kaydedilir. Adımı Teknik Kurtarma Lideri (Bilgi İşlem Müdürü) veya Sistem Yöneticisi girer.
   s.get('/olay/:id/kurtarma', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (i.oturum!.grup !== LGM || !UUID.test(id)) return yok(y);
-    const adimlar = (await b.db.query(`SELECT sira, hizmet, sonuc, aciklama, zaman FROM olay_kurtarma_adimi WHERE olay_ref = $1 ORDER BY zaman`, [id])).rows;
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, OLAY_IZLEYEN])).rowCount) return yok(y); // DNT-92
+    const adimlar =(await b.db.query(`SELECT sira, hizmet, sonuc, aciklama, zaman FROM olay_kurtarma_adimi WHERE olay_ref = $1 ORDER BY zaman`, [id])).rows;
     const acilan = new Set(adimlar.filter((x) => x.sonuc === 'Açıldı').map((x) => x.hizmet as string));
     return { sira: KURTARMA_SIRASI, adimlar, siradaki: KURTARMA_SIRASI.find((h) => !acilan.has(h)) ?? null };
   });

@@ -269,6 +269,7 @@ describe('BT kesintisinde olay komutası ve kurtarma sırası (YG-1282)', () => 
     expect((await o.ist('POST', u, bim, { hizmet: 'Ağ', sonuc: 'Başarısız – Geri Dönüldü' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, bim, { hizmet: 'Ağ', sonuc: 'Başarısız – Geri Dönüldü', aciklama: 'Güvenlik duvarı kuralı geri alındı' })).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/olay/${id}/kurtarma`, bim)).json().siradaki).toBe('Ağ');
+    expect((await o.ist('GET', `/api/olay/${id}/kurtarma`, await o.gir('ds'))).statusCode).toBe(404); // DNT-92: olay listesi ve zaman çizelgesiyle aynı izleyen rolleri
   });
 });
 
