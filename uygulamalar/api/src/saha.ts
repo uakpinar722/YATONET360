@@ -241,8 +241,10 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const durdu = g.supheli !== 'Hayır';
     await islem(async (c) => {
       await c.query(`UPDATE kesif SET yapilan_islemler = $2 WHERE kimlik = $1`, [id, Array.isArray(g.yapilan) ? [...new Set(g.yapilan)] : []]); // YG-056
-      await c.query(`UPDATE kesif SET durum = $2, kesif_tarihi = $3, katilimcilar = $4, baslangic_durumu = $5, incelenen_alanlar = $6, erisilemeyen_alanlar = $7, cikis_durumu = $8, supheli_malzeme = $9, kanit_sayimi = true, saha_cikis_zamani = now(), durdurma_kaydi = $10, guncelleme_zamani = now() WHERE kimlik = $1`,
-        [id, durdu ? 'Durduruldu' : 'Tamamlandı', g.tarih, g.katilimcilar?.trim() || null, g.baslangicDurumu?.trim() || null, g.incelenen!.trim(), g.erisilemeyen?.trim() || null, g.cikis, g.supheli, durdu ? 'Asbest veya eski TBT boyası şüphesi; numune ve analiz yönlendirmesi' : null]);
+      // DNT-82: keşif yalnız Planlandı iken sonuçlanır; eşzamanlı ikinci tamamlama ikinci açık konu açmaz.
+      if (!(await c.query(`UPDATE kesif SET durum = $2, kesif_tarihi = $3, katilimcilar = $4, baslangic_durumu = $5, incelenen_alanlar = $6, erisilemeyen_alanlar = $7, cikis_durumu = $8, supheli_malzeme = $9, kanit_sayimi = true, saha_cikis_zamani = now(), durdurma_kaydi = $10, guncelleme_zamani = now() WHERE kimlik = $1 AND durum = 'Planlandı'`,
+        [id, durdu ? 'Durduruldu' : 'Tamamlandı', g.tarih, g.katilimcilar?.trim() || null, g.baslangicDurumu?.trim() || null, g.incelenen!.trim(), g.erisilemeyen?.trim() || null, g.cikis, g.supheli, durdu ? 'Asbest veya eski TBT boyası şüphesi; numune ve analiz yönlendirmesi' : null])).rowCount)
+        throw Object.assign(new Error('Keşif sonuçlanmıştır.'), { statusCode: 409 });
       if (!durdu) await sureBitir(c, { tur: 'Keşif', dosya: k.dosya_ref });
       if (g.erisilemeyen?.trim()) await acikKonuKayitEkle(c, { konu_no: await altNumara(c, k.dosya_no, 'AK'), dosya_ref: k.dosya_ref, baslik: 'Erişilemeyen Alan', aciklama: g.erisilemeyen.trim(), kaynak: 'Keşif', sahip_ref: o.kullanici, hedef_tarih: g.hedefTarih, olusturan_ref: o.kullanici }, []);
       if (durdu) await acikKonuEkleSaha(c, [await altNumara(c, k.dosya_no, 'AK'), k.dosya_ref, `Cevap: ${g.supheli}. İş durduruldu; numune ve analiz yapılacak.`, o.kullanici]);

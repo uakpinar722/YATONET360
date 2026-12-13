@@ -195,7 +195,7 @@ describe('karar ve tutanak (YG-576, YG-584)', () => {
     await sup.query(`UPDATE toplanti SET baslangic = now() + interval '1 hour' WHERE kimlik = $1`, [id]);
     expect((await ist('POST', `/api/toplanti/${id}/kapat`, b)).statusCode).toBe(400); // başlamadı
     await sup.query(`UPDATE toplanti SET baslangic = now() - interval '1 hour' WHERE kimlik = $1`, [id]);
-    expect((await ist('POST', `/api/toplanti/${id}/kapat`, b)).statusCode).toBe(200);
+    { const r2 = await Promise.all([1, 2].map(() => ist('POST', `/api/toplanti/${id}/kapat`, b))); expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); } // DNT-82
     expect((await yaz(d, {})).statusCode).toBe(409);
     expect((await ist('POST', `/api/toplanti/${id}/kapat`, b)).statusCode).toBe(409);
     await expect(db.query(`DELETE FROM toplanti_karar`)).rejects.toThrow();

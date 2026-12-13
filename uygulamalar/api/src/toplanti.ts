@@ -289,7 +289,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Planlandı') return y.code(409).send({ hata: 'Toplantı zaten kapalıdır.' });
     if (!t.tutanak) return y.code(400).send({ hata: 'Önce tutanak yazılmalıdır.' });
     if (new Date(t.baslangic).getTime() > Date.now()) return y.code(400).send({ hata: 'Kapanış toplantı başladıktan sonra yapılır.' });
-    await b.db.query(`UPDATE toplanti SET durum = 'Tamamlandı', kapanis_zamani = now() WHERE kimlik = $1`, [id]);
+    if (!(await b.db.query(`UPDATE toplanti SET durum = 'Tamamlandı', kapanis_zamani = now() WHERE kimlik = $1 AND durum = 'Planlandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Toplantı zaten kapalıdır.' }); // DNT-82: eşzamanlı ikinci kapanış kararları ikinci kez aktarmaz
     await kapsamToplantisiGorevi(b.db, id); // YG-1599
     await b.db.query(`UPDATE toplanti_katilimci SET vekil_durumu = 'Mazeretli' WHERE toplanti_ref = $1 AND vekil_durumu = 'Onay Bekliyor'`, [id]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplantı Kapandı', nesneTuru: 'toplanti', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

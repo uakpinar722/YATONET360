@@ -61,8 +61,10 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     await genelFoto(d.kimlik);
     expect((await t({ kanitSayimi: false })).statusCode).toBe(400);
     expect((await t({ erisilemeyen: 'Sintine' })).statusCode).toBe(400);
-    const r = await t({ erisilemeyen: 'Sintine', hedefTarih: '2026-12-01' });
-    expect(r.statusCode, r.body).toBe(200);
+    // DNT-82: eşzamanlı iki tamamlama tek açık konu açar
+    const r2 = await Promise.all([1, 2].map(() => t({ erisilemeyen: 'Sintine', hedefTarih: '2026-12-01' })));
+    expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); const r = r2.find((x) => x.statusCode === 200)!;
+    expect((await o.sup.query(`SELECT count(*)::int n FROM acik_konu WHERE dosya_ref = $1`, [d.kimlik])).rows[0].n).toBe(1);
     expect((await o.sup.query(`SELECT baslik, konu_no FROM acik_konu WHERE dosya_ref = $1`, [d.kimlik])).rows[0]).toEqual({ baslik: 'Erişilemeyen Alan', konu_no: `${d.dosyaNo}-AK01` });
     expect((await o.sup.query(`SELECT tamamlanma FROM dosya_sure WHERE dosya_ref = $1 AND tur = 'Keşif'`, [d.kimlik])).rows[0].tamamlanma).not.toBeNull();
     const ds = await o.gir('ds');
