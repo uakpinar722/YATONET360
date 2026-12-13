@@ -10,7 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { kapanisKapisi } from './saha.js';
 import { altNumara } from './sure.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, anahtarla } from './yat.js';
 import { gunAy } from './metin.js';
 import { pdfUret, type Bolum } from './pdf.js';
 import { SIMDI, dosyaAlanYaz, beklemedeIsaretiKayitEkle, esit } from './dosya_arayuz.js';
@@ -179,7 +179,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sinif?: string; ozet?: string; risk?: string; teknikKaynak?: string; kaynaklar?: string; kontrolDuzeni?: string; kayitTeslim?: string; gerekce?: string; gereklilikler?: { gereklilik?: string; dogrulama?: string }[] };
     if (!(await erisim(id, o.kullanici))) return yok(y);
     if (!(await rolVar(o.kullanici, TEKNIK))) return y.code(403).send({ hata: 'Kalite planını teknik birim hazırlar.' });
-    if (!SERBEST_ROLLERI[g.sinif ?? ''] || !g.ozet?.trim()) return y.code(400).send({ hata: 'Kabul sınıfı ve özet zorunludur.' });
+    if (!anahtarla(SERBEST_ROLLERI, g.sinif) || !g.ozet?.trim()) return y.code(400).send({ hata: 'Kabul sınıfı ve özet zorunludur.' });
     // YG-648: kapsam (özet) ve risk seviyesi, teknik kaynak zorunlu; sorumluluklar sistemce yazılır; yeni sürüm gerekçe ister.
     if (!['Düşük', 'Orta', 'Yüksek', 'Kritik'].includes(g.risk ?? '')) return y.code(400).send({ hata: 'Risk seviyesini seçiniz: Düşük, Orta, Yüksek, Kritik.' });
     if (!g.teknikKaynak?.trim()) return y.code(400).send({ hata: 'Teknik kaynağı (standart, üretici kılavuzu, klas kuralı) yazınız.' });
@@ -588,7 +588,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Planlandı') return y.code(409).send({ hata: 'Sonuç girilmiştir; yeniden test yeni numara alır.' });
     // YG-398: dış uzman / muayene raporu sonucu girilirse test sonucu ondan eşlenir; elle farklı sonuç girilemez.
     const ESLE: Record<string, string> = { Uygun: 'Başarılı', 'Uygun Değil': 'Başarısız', Belirlenemedi: 'Geçersiz' };
-    if (g.disRapor !== undefined) { if (!ESLE[g.disRapor]) return y.code(400).send({ hata: 'Dış rapor sonucu geçersizdir.' }); if (g.sonuc && g.sonuc !== ESLE[g.disRapor]) return y.code(400).send({ hata: `Dış rapor sonucu "${g.disRapor}" test sonucunda "${ESLE[g.disRapor]}" olarak işlenir.` }); g.sonuc = ESLE[g.disRapor]; }
+    if (g.disRapor !== undefined) { if (!anahtarla(ESLE, g.disRapor)) return y.code(400).send({ hata: 'Dış rapor sonucu geçersizdir.' }); if (g.sonuc && g.sonuc !== ESLE[g.disRapor]) return y.code(400).send({ hata: `Dış rapor sonucu "${g.disRapor}" test sonucunda "${ESLE[g.disRapor]}" olarak işlenir.` }); g.sonuc = ESLE[g.disRapor]; }
     if (!['Başarılı', 'Koşullu', 'Başarısız', 'Geçersiz', 'Engellendi'].includes(g.sonuc ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Sonuç ve gerekçe zorunludur.' });
     if (!g.hamVeri || !UUID.test(g.hamVeri)) return y.code(400).send({ hata: 'Ham veri zorunludur.' });
     const ek = Object.fromEntries((TEST_EK_ALANLARI[t.test_grubu] ?? []).map(([k]) => [k, String(g.ek?.[k] ?? '').trim().slice(0, 2000)]));

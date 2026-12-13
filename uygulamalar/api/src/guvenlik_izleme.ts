@@ -10,7 +10,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
 const BTM = 'Bilgi İşlem Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
@@ -76,7 +76,7 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
   s.post('/guvenlik/alarm/:id/adim', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { adim?: string; not?: string };
     if (!UUID.test(id) || !(await var_(o.kullanici, GOREN))) return yok(y);
-    const a = ADIM[g.adim ?? '']; if (!a || (g.adim === 'Kapanış' && !g.not?.trim())) return y.code(400).send({ hata: 'Adım geçersizdir; kapanışta not zorunludur.' });
+    const a = anahtarla(ADIM, g.adim); if (!a || (g.adim === 'Kapanış' && !g.not?.trim())) return y.code(400).send({ hata: 'Adım geçersizdir; kapanışta not zorunludur.' });
     const r = await b.db.query(`UPDATE guvenlik_alarmi SET durum = $2, ${a.alan} = coalesce(${a.alan}, now()), kapanis_notu = coalesce($3, kapanis_notu) WHERE kimlik = $1 AND durum <> 'Kapalı' RETURNING kimlik`, [id, a.durum, g.not?.trim() || null]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Alarm kapanmıştır.' });
     if (g.adim === 'Kapanış') await kartKapat(b.db, 'Güvenlik Alarmı', id);

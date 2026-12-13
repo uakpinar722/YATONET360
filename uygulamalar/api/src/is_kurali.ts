@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { MESLEKI, sureAdimi } from './onay_sure.js';
 import { kullaniciNiteligi, makamLimiti, PARASAL_SIRA } from './onay_yetkisi.js';
+import { anahtarla } from './yat.js';
 
 type Db = Pool | PoolClient;
 
@@ -92,7 +93,7 @@ export async function eskalasyonPlani(db: Db) {
  */
 export async function isTuruKurali(db: Db, tur: string, oncelik = 'Normal') {
   const e = (await db.query(`SELECT onay_sure_dk, uyari_once_dk, eskalasyon_saat, gerekce FROM gorev_turu_esigi WHERE tur = $1`, [tur])).rows[0];
-  const par = ONCELIK[oncelik] ? (await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = $1`, [ONCELIK[oncelik]])).rows[0]?.deger : undefined;
+  const par = anahtarla(ONCELIK, oncelik) ? (await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = $1`, [anahtarla(ONCELIK, oncelik)])).rows[0]?.deger : undefined;
   const sureDk = e?.onay_sure_dk ?? (par !== undefined ? Number(par) : null);
   const uyariOnceDk = e?.uyari_once_dk ?? (oncelik === 'Kritik' ? 10 : 30);
   const mesleki = MESLEKI.has(tur);
@@ -118,7 +119,7 @@ export function isKuraliYollari(s: FastifyInstance, b: Baglam) {
   s.get('/is-kurali/is-turu/:tur', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     const { tur } = i.params as { tur: string }; const { oncelik } = i.query as { oncelik?: string };
-    if (oncelik && !ONCELIK[oncelik]) return y.code(400).send({ hata: 'Öncelik Kritik, Yüksek, Normal veya Planlı olmalıdır.' });
+    if (oncelik && !anahtarla(ONCELIK, oncelik)) return y.code(400).send({ hata: 'Öncelik Kritik, Yüksek, Normal veya Planlı olmalıdır.' });
     return isTuruKurali(b.db, tur, oncelik ?? 'Normal');
   });
   s.get('/is-kurali/:kayitTuru', oturumlu, async (i, y) => {

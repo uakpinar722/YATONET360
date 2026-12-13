@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { anahtarla } from './yat.js';
 
 /**
  * TN-23, YG-1567, YG-1523: şirket bilgileri (7/24 Destek Hattı, genel telefon ve e-posta, web adresi, MERSİS ve ticaret sicil numarası) program içinden girilir.
@@ -91,7 +92,7 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/sirket-bilgisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { anahtar?: string; deger?: string };
     if (o.grup !== 'LGM İç Rolü' || !(await ceo(o.kullanici))) return yok(y);
-    const a = SIRKET_ALANLARI[g.anahtar ?? '']; const d = g.deger?.trim() ?? '';
+    const a = anahtarla(SIRKET_ALANLARI, g.anahtar); const d = g.deger?.trim() ?? '';
     if (!a) return y.code(400).send({ hata: 'Şirket bilgisi alanını listeden seçiniz.' });
     if (!a.desen.test(d)) return y.code(400).send({ hata: `${a.ad} biçimi geçersiz.` });
     const eski = (await b.db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = $1`, [g.anahtar])).rows[0]?.deger ?? null;

@@ -17,7 +17,7 @@ import { rolSahipleri } from './makam.js';
 import { gunAy, tutar } from './metin.js';
 import { onayTalebiAc, onaySonucKaydet } from './onay.js';
 import type { BelgeTanim, Bolum } from './pdf.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { koru, kurulusGuncelle } from './firma_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
@@ -254,7 +254,7 @@ const DUZELTME: Record<string, { tablo: string; ad: string; onay: string; alanla
   Kuruluş: { tablo: 'kurulus', ad: 'ticari_unvan', onay: 'Firma Yönetimi Müdürü', alanlar: { 'Ticari Unvan': 'ticari_unvan', 'MERSİS No': 'mersis_no', Adres: 'adres', İl: 'il', İlçe: 'ilce', 'Kurumsal E-posta': 'kurumsal_eposta', 'Kurumsal Telefon': 'kurumsal_telefon', 'Web Adresi': 'web', 'Yetkili Kişi': 'yetkili_kisi' } },
 };
 async function duzeltmeTanimi(t: string) {
-  if (t !== 'Yat') return DUZELTME[t];
+  if (t !== 'Yat') return anahtarla(DUZELTME, t);
   const { DUZELTILEBILIR } = await import('./yat.js');
   return { tablo: 'yat', ad: 'yat_adi', onay: 'Operasyon Müdürü', alanlar: DUZELTILEBILIR, bicim: undefined as Record<string, RegExp> | undefined };
 }
@@ -325,7 +325,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const tn = await duzeltmeTanimi(g.nesneTuru ?? '');
     // Taraf talebi yat üzerinden de açılabilir: yatın kayıtlı sahibi düzeltilir.
     if (g.nesneTuru === 'Taraf' && !g.nesne && g.yat && UUID.test(g.yat)) g.nesne = (await b.db.query(`SELECT yat_sahibi_ref::text r FROM yat WHERE kimlik = $1`, [g.yat])).rows[0]?.r ?? undefined;
-    if (!tn || !g.nesne || !UUID.test(g.nesne) || !tn.alanlar[g.alan ?? '']) return y.code(400).send({ hata: 'Kayıt ve düzeltilecek alanı seçiniz.' });
+    if (!tn || !g.nesne || !UUID.test(g.nesne) || !anahtarla(tn.alanlar, g.alan)) return y.code(400).send({ hata: 'Kayıt ve düzeltilecek alanı seçiniz.' });
     if (!String(g.dogruDeger ?? '').trim() || !g.kaynak?.trim() || !g.etkilenen?.trim()) return y.code(400).send({ hata: 'Doğru değer, doğru değerin kaynağı ve etkilenen dosya veya işlemler zorunludur.' });
     const kol = tn.alanlar[g.alan!]!;
     if (tn.bicim?.[kol] && !tn.bicim[kol]!.test(String(g.dogruDeger).trim())) return y.code(400).send({ hata: `${g.alan} biçimi geçersizdir.` });

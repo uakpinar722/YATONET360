@@ -8,7 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { haftaAnahtari } from './uyum_tarama.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { garantiSikayetEkleSosyalMedya } from './saha_arayuz.js';
 
 const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü';
@@ -93,7 +93,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/sosyal-medya/:id/yanit-metni', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const q = i.query as { varyant?: string; dil?: string };
     if (!UUID.test(id) || !(await sozcuMu(o.kullanici))) return yok(y);
-    if (!VARYANT[q.varyant ?? ''] || !['tr', 'en'].includes(q.dil ?? '')) return y.code(400).send({ hata: 'Şablon varyantını ve dili seçiniz.' });
+    if (!anahtarla(VARYANT, q.varyant) || !['tr', 'en'].includes(q.dil ?? '')) return y.code(400).send({ hata: 'Şablon varyantını ve dili seçiniz.' });
     const k = (await b.db.query(`SELECT * FROM sosyal_medya_kaydi WHERE kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
     if (q.varyant === 'Dosyalı' && !k.dosya_ref) return y.code(409).send({ hata: 'Dosyalı yanıt için önce paylaşımı dosyayla eşleştiriniz.' });
     return { metin: await yanitMetni(k, q.varyant!, q.dil as 'tr' | 'en') };
@@ -101,7 +101,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/sosyal-medya/:id/yanitlandi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { varyant?: string; dil?: string };
     if (!UUID.test(id) || !(await sozcuMu(o.kullanici))) return yok(y);
-    if (!VARYANT[g.varyant ?? ''] || !['tr', 'en'].includes(g.dil ?? '')) return y.code(400).send({ hata: 'Şablon varyantını ve dili seçiniz.' });
+    if (!anahtarla(VARYANT, g.varyant) || !['tr', 'en'].includes(g.dil ?? '')) return y.code(400).send({ hata: 'Şablon varyantını ve dili seçiniz.' });
     const k = (await b.db.query(`SELECT s.*, d.dosya_no, d.dosya_sorumlusu_ref FROM sosyal_medya_kaydi s LEFT JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
     if (k.yanit_zamani) return y.code(409).send({ hata: 'Paylaşım yanıtlanmıştır.' });
     if (g.varyant === 'Dosyalı' && !k.dosya_ref) return y.code(409).send({ hata: 'Dosyalı yanıt için önce paylaşımı dosyayla eşleştiriniz.' });

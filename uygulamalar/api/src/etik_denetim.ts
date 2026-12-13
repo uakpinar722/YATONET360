@@ -7,7 +7,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { icDenetimBulguKayitEkle } from './ic_arayuz.js';
 
 const GMY = 'Genel Müdür Yardımcısı'; const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü'; const IDM = 'İç Denetim Müdürü'; const CEO = 'CEO'; const ID = 'İç Denetçi';
@@ -29,7 +29,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
   s.post('/etik-bildirim', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { kategori?: string; aciklama?: string; dosya?: string };
     if (o.grup !== 'LGM İç Rolü') return yok(y);
-    const makam = KATEGORI[g.kategori ?? '']; if (!makam || !g.aciklama?.trim() || (g.dosya && !UUID.test(g.dosya))) return y.code(400).send({ hata: 'Kategori ve açıklama zorunludur.' });
+    const makam = anahtarla(KATEGORI, g.kategori); if (!makam || !g.aciklama?.trim() || (g.dosya && !UUID.test(g.dosya))) return y.code(400).send({ hata: 'Kategori ve açıklama zorunludur.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

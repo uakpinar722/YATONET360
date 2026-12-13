@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { anahtarla } from './yat.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Kalite Müdürü', 'Risk ve Kalite Direktörü', 'Firma Yönetimi Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü', 'Muhasebe ve Finans Müdürü'];
@@ -89,7 +90,7 @@ const PROFIL: Record<string, { mukerrer?: string; bicim?: Record<string, string>
   musteri_faturasi: { iliski: [['dosya_ref', 'dosya']] },
 };
 export async function veriProfili(db: Db, tablo: string) {
-  const p = PROFIL[tablo]; if (!p) return null;
+  const p = anahtarla(PROFIL, tablo); if (!p) return null;
   const kol = (await db.query(`SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`, [tablo])).rows as { column_name: string; data_type: string }[];
   const n = Number((await db.query(`SELECT count(*) n FROM ${tablo}`)).rows[0].n);
   const alanlar = [];

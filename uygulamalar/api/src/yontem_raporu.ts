@@ -9,7 +9,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { metinGetir } from './metin.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { PROSES } from './proses.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { prosesSiniriEkleYontemRaporu } from './proses_arayuz.js';
 
 type Db = PoolClient | Baglam['db'];
@@ -93,7 +93,7 @@ export function yontemRaporuYollari(s: FastifyInstance, b: Baglam) {
     const sinirlar: Sinir[] = (g.sinirlar ?? []).map((x) => ({ tur: x.tur ?? '', sicaklikMin: n(x.sicaklikMin), sicaklikMax: n(x.sicaklikMax), nemMin: n(x.nemMin), nemMax: n(x.nemMax) }));
     for (const x of sinirlar) {
       const v = [x.sicaklikMin, x.sicaklikMax, x.nemMin, x.nemMax];
-      if (!PROSES[x.tur] || v.every((a) => a === null) || v.some((a) => a !== null && Number.isNaN(a)) || (x.sicaklikMin !== null && x.sicaklikMax !== null && x.sicaklikMin > x.sicaklikMax) || (x.nemMin !== null && x.nemMax !== null && x.nemMin > x.nemMax)) return y.code(400).send({ hata: 'Proses sınırları geçersizdir.' });
+      if (!anahtarla(PROSES, x.tur) || v.every((a) => a === null) || v.some((a) => a !== null && Number.isNaN(a)) || (x.sicaklikMin !== null && x.sicaklikMax !== null && x.sicaklikMin > x.sicaklikMax) || (x.nemMin !== null && x.nemMax !== null && x.nemMin > x.nemMax)) return y.code(400).send({ hata: 'Proses sınırları geçersizdir.' });
     }
     const c = await b.db.connect();
     try {

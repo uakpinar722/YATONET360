@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { esit, personelKartiKayitGuncelle } from './ik_arayuz.js';
 import { duyuruEkleOzelGun } from './iletisim_arayuz.js';
+import { anahtarla } from './yat.js';
 
 const DOGUM = 'Özel gün – Doğum günü paylaşımı'; const ISE_GIRIS = 'Özel gün – İşe giriş yıl dönümü paylaşımı';
 const rizaVar = `EXISTS (SELECT 1 FROM acik_riza r WHERE r.ilgili_kisi_ref = h.kimlik AND r.riza_turu = $1 AND r.geri_alma_zamani IS NULL)`;
@@ -31,7 +32,7 @@ export function ozelGunYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const g = (i.body ?? {}) as { tur?: string; aciklama?: string };
     const TUR: Record<string, string> = { Evlilik: 'Evlilik Haberi', Doğum: 'Doğum Haberi', Vefat: 'Vefat Haberi' };
-    if (!TUR[g.tur ?? '']) return y.code(400).send({ hata: 'Haber türünü seçiniz.' });
+    if (!anahtarla(TUR, g.tur)) return y.code(400).send({ hata: 'Haber türünü seçiniz.' });
     if ((g.aciklama ?? '').length > 500) return y.code(400).send({ hata: 'Açıklama en çok 500 karakter olabilir.' });
     if ((await b.db.query(`SELECT 1 FROM duyuru WHERE yayimlayan_ref = $1 AND baslik LIKE $2 AND yayim_zamani > now() - interval '1 day'`, [o.kullanici, `%${TUR[g.tur!]}`])).rowCount) return y.code(409).send({ hata: 'Bu haber için duyurunuz yayımlanmıştır.' });
     const ad = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0].ad_soyad;

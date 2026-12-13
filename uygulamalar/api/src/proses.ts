@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isDurduBildir } from './saha_kayit.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 
 export const PROSES: Record<string, string> = { 'Kompozit Laminasyon ve Kür': 'FR-ONR-005', 'Yapıştırma, Sızdırmazlık ve Dolgu': 'FR-ONR-006' };
@@ -44,7 +44,7 @@ export function prosesYollari(s: FastifyInstance, b: Baglam) {
     const e = await lgmIsi((i.params as { id: string }).id, o.kullanici); if (!e) return yok(y);
     if (!(await tuMu(e.dosya_ref, o.kullanici))) return y.code(403).send({ hata: 'Proses sınırlarını Teknik Uzman girer.' });
     const v = [sayi(g.sicaklikMin), sayi(g.sicaklikMax), sayi(g.nemMin), sayi(g.nemMax)];
-    if (!PROSES[g.tur ?? ''] || !g.dayanak?.trim() || v.every((x) => x === null) || v.some((x) => x !== null && Number.isNaN(x))) return y.code(400).send({ hata: 'Proses türü, en az bir sınır değeri ve dayanak (üretici verisi veya yöntem belgesi) zorunludur.' });
+    if (!anahtarla(PROSES, g.tur) || !g.dayanak?.trim() || v.every((x) => x === null) || v.some((x) => x !== null && Number.isNaN(x))) return y.code(400).send({ hata: 'Proses türü, en az bir sınır değeri ve dayanak (üretici verisi veya yöntem belgesi) zorunludur.' });
     if ((v[0] !== null && v[1] !== null && v[0]! > v[1]!) || (v[2] !== null && v[3] !== null && v[2]! > v[3]!)) return y.code(400).send({ hata: 'Alt sınırı üst sınıra eşit veya küçük girmenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM proses_seansi s JOIN proses_kaydi k ON k.kimlik = s.kayit_ref WHERE k.is_emri_ref = $1 AND k.proses_turu = $2 LIMIT 1`, [e.kimlik, g.tur])).rowCount) return y.code(409).send({ hata: 'Seans girildikten sonra sınırlar kilitlidir.' });
     await b.db.query(`INSERT INTO proses_siniri (is_emri_ref, proses_turu, sicaklik_min, sicaklik_max, nem_min, nem_max, dayanak, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (is_emri_ref, proses_turu) DO UPDATE SET sicaklik_min = $3, sicaklik_max = $4, nem_min = $5, nem_max = $6, dayanak = $7, giren_ref = $8`, [e.kimlik, g.tur, ...v, g.dayanak.trim(), o.kullanici]);
@@ -59,7 +59,7 @@ export function prosesYollari(s: FastifyInstance, b: Baglam) {
     // YG-317: iş emri türü başka türdeki işe izin vermez. Keşifte yalnız inceleme, ölçüm, fotoğraf ve izinli söküm-montaj; acil iş emrinde kalıcı onarım yapılmaz.
     if (e.is_emri_turu === 'KN') return y.code(409).send({ hata: 'Keşif iş emriyle onarım yapılmaz; yalnız inceleme, ölçüm, fotoğraf ve iş emrinde izin verilen söküm-montaj yapılır. Onarım için onarım iş emri beklenir.' });
     if (e.is_emri_turu === 'AC') return y.code(409).send({ hata: 'Acil iş emriyle kalıcı onarım yapılmaz; yalnız geçici tedbir uygulanır. Kalıcı onarım için onarım iş emri beklenir.' });
-    const kod = PROSES[g.tur ?? '']; const sic = sayi(g.sicaklik); const nem = sayi(g.nem);
+    const kod = anahtarla(PROSES, g.tur); const sic = sayi(g.sicaklik); const nem = sayi(g.nem);
     if (!kod || !g.zaman || Number.isNaN(Date.parse(g.zaman)) || sic === null || Number.isNaN(sic) || nem === null || Number.isNaN(nem) || nem < 0 || nem > 100 || !g.sorumlu?.trim()) return y.code(400).send({ hata: 'Proses türü, seans zamanı, sıcaklık, nem ve sorumlu rolü girmenizi rica ederiz.' });
     const kompozit = kod === 'FR-ONR-005'; const rc = sayi(g.recine); const st = sayi(g.sertlestirici); const vk = sayi(g.vakum); const vs = sayi(g.vakumSure);
     if (kompozit && ([rc, st, vk, vs].some((x) => x === null || Number.isNaN(x)) || !g.katlar?.trim())) return y.code(400).send({ hata: 'Laminasyon seansında reçine ve sertleştirici miktarı, kat sırası, vakum değeri ve süresi zorunludur.' });

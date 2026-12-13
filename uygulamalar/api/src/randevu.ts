@@ -8,7 +8,7 @@ import { Depo } from './depo.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { metinGetir, type Dil } from './metin.js';
 import { gonderimIsleyici, sigortayaHazirla } from './sigorta_gonderim.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { sistemBelgesiKaydet } from './belge_arayuz.js';
 
 export const RANDEVU: Record<string, string> = { 'Keşif': 'BLD-19', 'Garanti Keşfi': 'BLD-20', 'Tanıklık': 'BLD-21', 'Deniz Denemesi': 'BLD-22' };
@@ -44,7 +44,7 @@ gonderimIsleyici(SIGORTA, async (c, r) => {
  * gönderim zamanı öncelikten belirlenir (Kritikte hemen, diğerlerinde mesai içinde); metinde ve davette firma adı bulunmaz.
  */
 export async function randevuBildir(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, g: { dosya: string; tur: string; zaman: Date; yer: string; isTest?: string; kayitNo?: string; yapan: string }): Promise<{ kimlik: string; alicilar: number }> {
-  const kod = RANDEVU[g.tur]; if (!kod) throw Object.assign(new Error('Randevu türü geçersiz.'), { statusCode: 400 });
+  const kod = anahtarla(RANDEVU, g.tur); if (!kod) throw Object.assign(new Error('Randevu türü geçersiz.'), { statusCode: 400 });
   const d = (await c.query(`SELECT d.dosya_no, d.oncelik, d.yazisma_dili, d.dosya_niteligi, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [g.dosya])).rows[0];
   const dil: Dil = d.yazisma_dili === 'İngilizce' ? 'en' : 'tr'; const en = dil === 'en';
   const belirtec = randomBytes(24).toString('hex'); const baglanti = `${b.webAdresi}/#randevu=${belirtec}`; // teyit bağlantısı
@@ -91,7 +91,7 @@ export function randevuYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/randevu', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; zaman?: string; yer?: string; isTest?: string; kayitNo?: string };
     if (!UUID.test(id) || !(await ekipte(id, o.kullanici))) return yok(y);
-    if (!g.tur || g.tur === 'Keşif' || !RANDEVU[g.tur]) return y.code(400).send({ hata: 'Randevu türünü seçiniz.' });
+    if (!g.tur || g.tur === 'Keşif' || !anahtarla(RANDEVU, g.tur)) return y.code(400).send({ hata: 'Randevu türünü seçiniz.' });
     const z = g.zaman ? new Date(g.zaman) : null;
     if (!z || Number.isNaN(+z) || +z <= Date.now() || !g.yer?.trim()) return y.code(400).send({ hata: 'İleri bir tarih-saat ve yer giriniz.' });
     if (g.tur === 'Tanıklık' && !g.isTest?.trim()) return y.code(400).send({ hata: 'Tanıklık edilecek iş veya testi yazınız.' });

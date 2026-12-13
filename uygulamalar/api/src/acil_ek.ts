@@ -16,7 +16,7 @@ import { metinGetir, gunAy } from './metin.js';
 import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { sigortayaHazirla } from './sigorta_gonderim.js';
 import { parametre } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 import { kurtarmaBelgeEngeli } from './firma_ek.js';
 import { SIMDI, kurulusGuncelle, isEmriGuncelle } from './firma_arayuz.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
@@ -158,7 +158,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/nobet/cagri', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { hat?: string; arayan?: string; telefon?: string; ozet?: string };
     if (o.grup !== LGM) return yok(y);
-    if (!NOBET_ZINCIR[g.hat ?? ''] || !g.arayan?.trim() || !g.ozet?.trim()) return y.code(400).send({ hata: 'Hat, arayan ve özeti girmenizi rica ederiz.' });
+    if (!anahtarla(NOBET_ZINCIR, g.hat) || !g.arayan?.trim() || !g.ozet?.trim()) return y.code(400).send({ hata: 'Hat, arayan ve özeti girmenizi rica ederiz.' });
     const rol = NOBET_ZINCIR[g.hat!]![0]!; const son = new Date(Date.now() + (await parametre(b.db, 'nobet_donus_dk')) * 60_000);
     const sorumlu = (await b.db.query(`SELECT v.kullanici_ref FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [rol])).rows[0]?.kullanici_ref as string | undefined;
     const r = (await b.db.query(`INSERT INTO nobet_cagrisi (hat, arayan, telefon, ozet, sorumlu_rol, sorumlu_ref, son_zaman, acan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.hat, g.arayan.trim(), g.telefon?.trim() || null, g.ozet.trim(), rol, sorumlu ?? null, son, o.kullanici])).rows[0];
@@ -230,7 +230,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/olay-komutasi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; ozet?: string; dosya?: string };
     if (o.grup !== LGM) return yok(y);
-    const k = KOMUTA[g.tur ?? '']; if (!k || !g.ozet?.trim()) return y.code(400).send({ hata: 'Olay türü ve özeti girmenizi rica ederiz.' });
+    const k = anahtarla(KOMUTA, g.tur); if (!k || !g.ozet?.trim()) return y.code(400).send({ hata: 'Olay türü ve özeti girmenizi rica ederiz.' });
     if (g.dosya && (!UUID.test(g.dosya) || !(await dosyaErisimi(b.db, o.kullanici, g.dosya)))) return yok(y);
     return islem(async (c) => {
       const r = (await olayKaydiKayitEkle(c, { olay_turu: g.tur, ozet: g.ozet!.trim(), dosya_ref: g.dosya ?? null, acan_ref: o.kullanici, olay_no: `LGM-OL-${String(await sayac(c, 'olay-kaydi')).padStart(5, '0')}` }, ['kimlik'])).rows[0];

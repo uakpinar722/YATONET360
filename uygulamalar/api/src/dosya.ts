@@ -11,7 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { DURAK_SN, altNumara, sureBaslat, sureBitir, sureRengi } from './sure.js';
 import { surumCakismasi } from './surum.js';
-import { UUID, maskeTckn } from './yat.js';
+import { UUID, maskeTckn, anahtarla } from './yat.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -610,7 +610,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   // YG-047: atama talimattır, kabul/ret adımı yoktur; önceki atama silinmez. Tekil rolde devir notu olmadan yeni sorumluya geçilmez.
   s.post('/dosya/:id/ekip', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kullanici?: string; rol?: string; devirNotu?: string; talimat?: string };
-    const t = EKIP[g.rol ?? ''];
+    const t = anahtarla(EKIP, g.rol);
     if (!t || !g.kullanici) return y.code(400).send({ hata: 'Kişi ve rol seçiniz.' });
     const izinler = await kullaniciIzinleri(b.db, o.kullanici);
     if (!izinler.includes(t.izin)) return y.code(403).send({ hata: 'Bu atamayı yapma yetkiniz bulunmamaktadır.' });

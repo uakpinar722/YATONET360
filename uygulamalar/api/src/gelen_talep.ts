@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { UUID } from './yat.js';
+import { UUID, anahtarla } from './yat.js';
 
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -77,7 +77,7 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
   s.post('/iletisim/gelen-talep', async (i, y) => {
     kokenIzni(i, y);
     const g = (i.body ?? {}) as { konu?: string; adSoyad?: string; eposta?: string; telefon?: string; mesaj?: string; dosyaNo?: string };
-    const konu = KONU_ROL[g.konu ?? ''] ? g.konu! : 'Diğer';
+    const konu = anahtarla(KONU_ROL, g.konu) ? g.konu! : 'Diğer';
     const ad = (g.adSoyad ?? '').trim(); const ep = (g.eposta ?? '').trim(); const mesaj = (g.mesaj ?? '').trim();
     if (!ad || !EPOSTA.test(ep) || !mesaj) return y.code(400).send({ hata: 'Ad soyad, e-posta ve mesaj zorunludur.' });
     if (konu === 'Garanti veya şikâyet bildirimi' && !g.dosyaNo?.trim()) return y.code(400).send({ hata: 'Garanti veya şikâyet bildiriminde dosya numarasını yazmanızı rica ederiz.' });
