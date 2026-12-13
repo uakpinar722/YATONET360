@@ -1,3 +1,4 @@
+import './saat_dilimi.js'; // DNT-94: ilk satırda kalmalı
 import { faturasizYollari } from './faturasiz.js';
 import { icKayitYollari } from './ic_kayit.js';
 import { yapayZekaYollari } from './yapay_zeka.js';

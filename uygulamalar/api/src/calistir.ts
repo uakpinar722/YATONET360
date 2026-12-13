@@ -1,3 +1,4 @@
+import './saat_dilimi.js'; // DNT-94: ilk satırda kalmalı
 import { sozlesmeYenilemeIsle } from './sozlesme_takip.js';
 import pg from 'pg';
 import { ortamOku } from './ayarlar.js';
