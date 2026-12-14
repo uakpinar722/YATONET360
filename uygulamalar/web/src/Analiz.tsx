@@ -5,6 +5,7 @@ import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
 import { RaporAltbilgisi } from './RaporAltbilgisi';
 import { Bolum } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type O = { adet: number; medyan: number | null; p90: number | null; ortalama: number | null; gizli?: boolean };
 type K = O & { grup: string };
@@ -42,6 +43,15 @@ export function VeriProfili() {
   useEffect(() => { void istek<NonNullable<typeof v>>(`/veri-profili/${t}`).then(setV).catch(() => setV(null)); }, [t]);
   if (!v) return null;
   return <details><summary>Veri Profilleme</summary><label htmlFor="vp-t">Tablo</label><select id="vp-t" value={t} onChange={(x) => setT(x.target.value)}>{['dosya', 'yat', 'kurulus', 'taraf', 'musteri_faturasi'].map((x) => <option key={x}>{x}</option>)}</select>
-    <div className="not">{v.kayit} kayıt{v.mukerrerAday !== null ? ` · Mükerrer aday grup: ${v.mukerrerAday}` : ''}{v.iliskiKopuklugu.map((k) => ` · ${k.alan} → ${k.hedef} kopuk: ${k.kopuk}`).join('')}</div>
-    {v.alanlar.map((a) => <div className={a.bicimHata ? 'soru hata' : 'soru'} key={a.alan}><span>{a.alan} · Doluluk %{a.doluluk ?? '—'} · Farklı değer {a.farkli}{a.enKucuk ? ` · ${a.enKucuk.slice(0, 10)} – ${a.enBuyuk?.slice(0, 10)}` : ''}{a.bicimHata !== null ? ` · Beklenmeyen biçim ${a.bicimHata}` : ''}</span></div>)}</details>;
+    {/* CEO 14.12.2026: özet kutucuklar ve sıralanabilir alan tablosu; doluluk renkli */}
+    <div className="kpi-satiri"><div className="kpi kpi-brz"><div className="kpi-et">Kayıt</div><div className="kpi-deger">{v.kayit.toLocaleString('tr-TR')}</div><div className="kpi-alt">Tablodaki kayıt sayısı.</div></div>
+      {v.mukerrerAday !== null && <div className={`kpi ${v.mukerrerAday ? 'kpi-sari' : 'kpi-yesil'}`}><div className="kpi-et">Mükerrer Aday Grup</div><div className="kpi-deger">{v.mukerrerAday}</div><div className="kpi-alt">{v.mukerrerAday ? 'Kayıt birleştirme ekranında inceleyiniz.' : 'Mükerrer aday yok.'}</div></div>}
+      {v.iliskiKopuklugu.map((k) => <div key={k.alan} className={`kpi ${k.kopuk ? 'kpi-kirmizi' : 'kpi-yesil'}`}><div className="kpi-et">{k.alan} → {k.hedef}</div><div className="kpi-deger">{k.kopuk}</div><div className="kpi-alt">{k.kopuk ? 'Kopuk bağlantı; veri sahibine bildiriniz.' : 'Kopuk bağlantı yok.'}</div></div>)}</div>
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>Alan</th><th className="sut-dar">Doluluk</th><th className="sut-dar">Farklı Değer</th><th>Aralık</th><th className="sut-dar">Beklenmeyen Biçim</th></tr></thead>
+      <tbody>{v.alanlar.map((a) => <tr key={a.alan}><td data-ad="Alan"><code>{a.alan}</code></td>
+        <td data-ad="Doluluk" className="sut-dar">{a.doluluk === null ? '—' : <em className={`rozet ${a.doluluk === 100 ? 'yesil' : a.doluluk === 0 ? 'gri' : 'sari'}`}>%{a.doluluk}</em>}</td>
+        <td data-ad="Farklı Değer" className="sut-dar tutar">{a.farkli.toLocaleString('tr-TR')}</td>
+        <td data-ad="Aralık">{a.enKucuk ? `${a.enKucuk.slice(0, 10)} – ${a.enBuyuk?.slice(0, 10)}` : '—'}</td>
+        <td data-ad="Beklenmeyen Biçim" className="sut-dar">{a.bicimHata === null ? '—' : a.bicimHata ? <em className="rozet kirmizi">{a.bicimHata}</em> : <em className="rozet yesil">0</em>}</td></tr>)}</tbody></STablo></div>
+    <div className="not">Doluluğu düşük alan, zorunlu olmayan veya henüz kullanılmayan alan olabilir; beklenmeyen biçim sayısı sıfırdan büyükse veri sahibi düzeltir.</div></details>;
 }

@@ -583,6 +583,8 @@ main .bolum + .tablo { margin-top: 0; }
 .ds-oge.secili { background: var(--lac); border-color: var(--lac); color: #fff; }
 .dil-bloklari { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .dil-bloklari.ters { flex-direction: column-reverse; }
+/* CEO 14.12.2026: geniş ekranda iki dil yan yana; yazılan dil solda */
+@media (min-width: 900px) { .dil-bloklari { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } .dil-bloklari.ters > :first-child { order: 2; } }
 .dil-blok { padding: 4px 14px 14px; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; background: #fff; }
 .dil-blok.ceviri { border-left-color: #C9861A; background: #FFFBF3; }
 .db-baslik { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 800; color: var(--lac); }
@@ -831,6 +833,7 @@ td.tutar { color: var(--lac); font-weight: 700; }
 /* CEO 14.12.2026: kısa alanlar yan yana. .yan içinde "etiket + alan" çiftleri sırayla sütun olur (etiket üstte); dar ekranda alt alta. */
 .yan { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 14px; align-items: end; }
 .yan > label { align-self: end; }
+.yan > span { display: contents; } /* etiket + alan çifti span içinde de sütun olur */
 .yan > input, .yan > select { width: 100%; min-width: 0; }
 @media (max-width: 640px) { .yan { display: block; } }
 /* Uzun metin alanı: rahat yazım için çok satırlı */

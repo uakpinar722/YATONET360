@@ -103,6 +103,20 @@ export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {
       return { kimlik: k };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
+  // CEO 14.12.2026: Taslak (hazır tanım veya iade edilen) bağlantı üretime açma onayına buradan gönderilir; zincir yeni tanımla aynıdır.
+  s.post('/entegrasyon/:id/onaya-gonder', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || !(await rolVar(o.kullanici, HAZIRLAR))) return yok(y);
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const e = (await c.query(`UPDATE entegrasyon_tanimi SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'Taslak' RETURNING ad, gonderen_sistem, alan_sistem, bilgi_sinifi, paylasim_amaci`, [id])).rows[0];
+      if (!e) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Yalnız Taslak durumundaki bağlantı onaya gönderilir.' }); }
+      await kartAc(c, { tur: TUR, baslik: `${TUR}: ${e.ad}`, ozet: `${e.gonderen_sistem} → ${e.alan_sistem} · ${e.bilgi_sinifi} · ${e.paylasim_amaci}`.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'), await rolId(c, 'Hukuk ve Uyum Direktörü')], nesneTuru: 'Entegrasyon', nesneKimligi: id });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Entegrasyon Onaya Gönderildi', nesneTuru: 'Entegrasyon', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT'); return { tamam: true };
+    } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
+  });
   s.post('/entegrasyon/:id/askiya-al', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { neden?: string; aciklama?: string; etkilenen?: string; geciciYontem?: string; kullaniciBildirimi?: string; olcut?: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [...HAZIRLAR, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü']))) return yok(y);

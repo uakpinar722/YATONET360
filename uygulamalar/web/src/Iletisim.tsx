@@ -108,20 +108,21 @@ export function DuyuruYayimla() {
           </div>
           </div>
           {cevriliyor && <div className="not" role="status">Çevriliyor…</div>}{ceviriHata && <div className="uyari" role="alert">{ceviriHata}</div>}
-          <label htmlFor="d-t">Duyuru Türü</label>
+          {/* CEO 14.12.2026: kısa alanlar yan yana */}
+          <div className="yan"><label htmlFor="d-t">Duyuru Türü</label>
           <select id="d-t" value={dTur} onChange={(e) => setDTur(e.target.value)}><option value="Genel">Genel Duyuru</option><option value="Özel Gün">Özel Gün Kutlaması</option><option value="Diğer">Diğer</option></select>
-          {dTur === 'Diğer' && <><label htmlFor="d-ta">Duyuru Türü Açıklaması</label><input required id="d-ta" maxLength={120} value={dTurAciklama} onChange={(e) => setDTurAciklama(e.target.value)} placeholder="Duyurunun türünü yazınız" /></>}{/* CEO 11.12.2026 */}
           <label htmlFor="d-k">Hedef Kitle</label>
-          <select id="d-k" value={kapsam} onChange={(e) => setKapsam(e.target.value)}>{yetki.kapsamlar.map((k) => <option key={k} value={k}>{KAPSAM_AD[k]}</option>)}</select>
+          <select id="d-k" value={kapsam} onChange={(e) => setKapsam(e.target.value)}>{yetki.kapsamlar.map((k) => <option key={k} value={k}>{KAPSAM_AD[k]}</option>)}</select></div>
+          {dTur === 'Diğer' && <><label htmlFor="d-ta">Duyuru Türü Açıklaması</label><input required id="d-ta" maxLength={120} value={dTurAciklama} onChange={(e) => setDTurAciklama(e.target.value)} placeholder="Duyurunun türünü yazınız" /></>}{/* CEO 11.12.2026 */}
           <div className="not">{yetki.onaysiz.includes(kapsam) ? 'Bu duyuru doğrudan yayımlanır.' : 'Bu duyuru bir üst kademenin onayından sonra yayımlanır.'}</div>
           {([['gruplar', 'Kullanıcı Grubu'], ['roller', 'Rol'], ['birimler', 'Birim'], ['bolgeler', 'Bölge (yalnız kuruluş kullanıcıları)']] as const).map(([k, l]) => secenek[k].length > 0 && <div key={k}>
             <CokluSecim kimlik={`d-h-${k}`} baslik={`Hedef ${l} (Seçilmezse Tümü)`} secenekler={secenek[k]} secili={hedef[k]} degis={(l2) => setHedef({ ...hedef, [k]: l2 })} /></div>)}
-          <label htmlFor="d-yb">Yayın Başlangıcı (İsteğe Bağlı)</label>
+          <div className="yan"><label htmlFor="d-yb">Yayın Başlangıcı (İsteğe Bağlı)</label>
           <input id="d-yb" type="date" value={yb} onChange={(e) => setYb(e.target.value)} />
           <label htmlFor="d-s">Bitiş Tarihi (İsteğe Bağlı)</label>
           <input id="d-s" type="date" value={bitis} onChange={(e) => setBitis(e.target.value)} />
           <label htmlFor="d-ek">Ek (İsteğe Bağlı)</label>
-          <input id="d-ek" type="file" onChange={(e) => setEk(e.target.files?.[0] ?? null)} />
+          <input id="d-ek" type="file" onChange={(e) => setEk(e.target.files?.[0] ?? null)} /></div>
           <label className="kutu"><input type="checkbox" checked={zorunlu} onChange={(e) => setZorunlu(e.target.checked)} /><span>Okunması Zorunlu</span></label>
           <button className="btn" disabled={!baslik.trim()}>{yetki.onaysiz.includes(kapsam) ? 'Yayımla' : 'Onaya Gönder'}</button>
         </form>
