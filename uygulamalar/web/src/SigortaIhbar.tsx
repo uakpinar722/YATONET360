@@ -15,8 +15,8 @@ export function SigortaIhbar({ sonra }: { sonra: () => void }) {
     {A('hasarNo', 'Hasar Dosya No')}{A('policeNo', 'Poliçe No (Varsa)')}{A('yatAdi', 'Yat Adı')}{A('konum', 'Yatın Bulunduğu Yer')}
     <label htmlFor="si-ozet">Olay Özeti</label><textarea required id="si-ozet" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
     {A('hizmet', 'İstenen Hizmet')}{A('yetkili', 'Dosya Yetkilisi (Ad, Telefon)')}
-    <label htmlFor="si-ys">Dosya Yetkilisinin Yetki Sınırı (EUR, Varsa)</label><input id="si-ys" inputMode="decimal" value={f.yetkiSiniri} onChange={(e) => setF({ ...f, yetkiSiniri: e.target.value })} />
-    <label htmlFor="si-ok">Onay Kanalı</label><select id="si-ok" value={f.onayKanali} onChange={(e) => setF({ ...f, onayKanali: e.target.value })}><option>YATONET 360</option><option>Sözleşmede Tanımlı Kurumsal E-posta</option></select>
+    <div className="yan"><label htmlFor="si-ys">Dosya Yetkilisinin Yetki Sınırı (EUR, Varsa)</label><input id="si-ys" inputMode="decimal" value={f.yetkiSiniri} onChange={(e) => setF({ ...f, yetkiSiniri: e.target.value })} />
+    <label htmlFor="si-ok">Onay Kanalı</label><select id="si-ok" value={f.onayKanali} onChange={(e) => setF({ ...f, onayKanali: e.target.value })}><option>YATONET 360</option><option>Sözleşmede Tanımlı Kurumsal E-posta</option></select></div>
     {A('sahipAd', 'Yat Sahibi Adı (Varsa)')}{A('sahipTel', 'Yat Sahibi Telefonu (Varsa)')}
     <button className="btn2" disabled={!f.hasarNo.trim() || !f.yatAdi.trim() || !f.konum.trim() || !f.ozet.trim()} onClick={() => void istek<{ talepNo: string }>('/sigorta/gorevlendirme', { ...f, yetkiSiniri: f.yetkiSiniri ? sayiOku(f.yetkiSiniri) : undefined }).then((r) => { setM(`İhbarınız ${r.talepNo} numarasıyla alındı.`); setF(BOS); sonra(); }).catch((e) => setM(e.message))}>İhbarı Gönder</button></details>;
 }

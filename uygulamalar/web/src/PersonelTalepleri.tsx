@@ -16,8 +16,8 @@ export function IzinBakiyesi() {
 export function OzelAracOnayi() {
   const [f, setF] = useState({ tarih: '', guzergah: '', gerekce: '' }); const [m, setM] = useState(''); const { adina, ek } = useCeoAdina(); // CEO-1
   return <><Bolum b="Özel Araç Kullanımı Ön Onayı" /><div className="ozet">{m && <div className="not" role="status">{m}</div>}
-    <label htmlFor="oa-t">Yolculuk Tarihi</label><input required id="oa-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
-    <label htmlFor="oa-g">Güzergâh</label><input required id="oa-g" value={f.guzergah} onChange={(e) => setF({ ...f, guzergah: e.target.value })} />
+    <div className="yan"><label htmlFor="oa-t">Yolculuk Tarihi</label><input required id="oa-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
+    <label htmlFor="oa-g">Güzergâh</label><input required id="oa-g" value={f.guzergah} onChange={(e) => setF({ ...f, guzergah: e.target.value })} /></div>
     <label htmlFor="oa-r">Gerekçe</label><input required id="oa-r" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <OnayaGonder rol={adina ? 'CEO' : 'Birim Amiriniz'} className="btn2" disabled={!f.tarih || !f.guzergah.trim() || !f.gerekce.trim()} onClick={() => void istek('/ozel-arac-onayi', { ...f, ...ek }).then(() => { setM(adina ? 'CEO adına talep CEO\'nun onayına gönderildi.' : 'Talebiniz birim amirinizin onayına gönderildi.'); setF({ tarih: '', guzergah: '', gerekce: '' }); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>;
 }

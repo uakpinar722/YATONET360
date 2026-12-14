@@ -14,8 +14,8 @@ export function ResmiBildirimSuresi({ muhatap }: { muhatap: string }) {
   return <>
     {s.sure_saat ? <div className="not">Resmî bildirim süresi: {String(s.sure_saat).replace('.', ',')} saat · Dayanak: {s.dayanak}</div> : <div className="uyari">{muhatap} için resmî bildirim süresi parametresi bekleniyor (Hukuk ve Uyum Direktörü girer). Bildirim kaydını yine tutunuz.</div>}
     {v.duzenler && <details><summary>Süreyi Gir ({muhatap})</summary>
-      <label htmlFor="rbs-s">Süre (Saat)</label><input id="rbs-s" inputMode="decimal" value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} />
-      <label htmlFor="rbs-d">Mevzuat Dayanağı</label><input id="rbs-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} />
+      <div className="yan"><label htmlFor="rbs-s">Süre (Saat)</label><input id="rbs-s" inputMode="decimal" value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} />
+      <label htmlFor="rbs-d">Mevzuat Dayanağı</label><input id="rbs-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} /></div>
       <button className="btn2 kucuk" disabled={!f.saat || !f.dayanak.trim()} onClick={() => void istek('/acil/resmi-bildirim-suresi', { muhatap, saat: sayiOku(f.saat, false), dayanak: f.dayanak }).then(() => { setM('Süre kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
       {m && <div className="not" role="status">{m}</div>}
     </details>}

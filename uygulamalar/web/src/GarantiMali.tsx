@@ -23,8 +23,8 @@ export function GarantiMali({ id }: { id: string }) {
     <Bolum b="Garanti Maliyet Kaydı" />
     {v.maliyetler.map((x) => <div key={x.kimlik} className="soru"><span>{x.kayit_no} · {x.kalem} · {eur(Number(x.tutar_eur))} · {x.karsilayan}{x.mahsup_referansi ? ` · Mahsup: ${x.mahsup_referansi}` : ''}{x.garanti_no ? ` · ${x.garanti_no}` : ''} · {x.durum}</span></div>)}
     <div className="ozet">
-      <label htmlFor="gm-g">Garanti Kaydı</label><select id="gm-g" value={gm.garanti} onChange={(e) => setGm({ ...gm, garanti: e.target.value })}><option value="">Seçiniz</option>{v.garantiKayitlari.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.kayit_no}</option>)}</select>
-      <label htmlFor="gm-k">Maliyet Kalemi</label><select id="gm-k" value={gm.kalem} onChange={(e) => setGm({ ...gm, kalem: e.target.value })}>{['İşçilik', 'Parça', 'Malzeme', 'Ulaşım', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
+      <div className="yan"><label htmlFor="gm-g">Garanti Kaydı</label><select id="gm-g" value={gm.garanti} onChange={(e) => setGm({ ...gm, garanti: e.target.value })}><option value="">Seçiniz</option>{v.garantiKayitlari.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.kayit_no}</option>)}</select>
+      <label htmlFor="gm-k">Maliyet Kalemi</label><select id="gm-k" value={gm.kalem} onChange={(e) => setGm({ ...gm, kalem: e.target.value })}>{['İşçilik', 'Parça', 'Malzeme', 'Ulaşım', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
       {al(gm, (x) => setGm(x as typeof gm), 'tutar', 'Garanti Maliyeti Tutarı (EUR)')}
       <label htmlFor="gm-c">Karşılayan</label><select id="gm-c" value={gm.karsilayan} onChange={(e) => setGm({ ...gm, karsilayan: e.target.value })}>{['Çözüm Ortağı', 'Tedarikçi', 'Üretici', 'LGM'].map((x) => <option key={x}>{x}</option>)}</select>
       {gm.karsilayan !== 'LGM' && al(gm, (x) => setGm(x as typeof gm), 'mahsup', 'Mahsup / Rücu Referansı')}
@@ -65,9 +65,9 @@ export function KdvIade() {
       {x.durum !== 'Sonuçlandı' && <div className="tam"><label htmlFor={`ki-${x.kimlik}`}>{x.durum === 'Hazırlanıyor' ? 'Mali Müşavire Gönderim Tarihi' : x.durum === 'Mali Müşavirde' ? 'Vergi Dairesi Başvuru No' : 'Sonuç Tutarı (TL)'}</label>
         <input id={`ki-${x.kimlik}`} type={x.durum === 'Hazırlanıyor' ? 'date' : 'text'} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!g[x.kimlik]} onClick={() => ilerlet(x)}>İlerlet</button></div>}</div>)}
     <div className="ozet">
-      <label htmlFor="kd-d">Dönem (YYYY-AA)</label><input id="kd-d" value={f.donem} onChange={(e) => setF({ ...f, donem: e.target.value })} />
+      <div className="yan"><label htmlFor="kd-d">Dönem (YYYY-AA)</label><input id="kd-d" value={f.donem} onChange={(e) => setF({ ...f, donem: e.target.value })} />
       <label htmlFor="kd-n">İade Nedeni</label><input id="kd-n" value={f.neden} onChange={(e) => setF({ ...f, neden: e.target.value })} />
-      <label htmlFor="kd-f">Fatura Kayıtları (Virgülle)</label><input id="kd-f" value={f.faturalar} onChange={(e) => setF({ ...f, faturalar: e.target.value })} />
+      <label htmlFor="kd-f">Fatura Kayıtları (Virgülle)</label><input id="kd-f" value={f.faturalar} onChange={(e) => setF({ ...f, faturalar: e.target.value })} /></div>
       <label htmlFor="kd-t">İade Tutarı (TL)</label><input id="kd-t" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
       <button className="btn2 kucuk" disabled={!f.donem || !f.faturalar.trim() || !f.tutar} onClick={() => void istek('/kdv-iade', { donem: f.donem, neden: f.neden || undefined, faturalar: f.faturalar.split(',').map((x) => x.trim()).filter(Boolean), tutar: f.tutar }).then(() => { setM('KDV iade dosyası açıldı.'); return yk(); }).catch((e) => setM(e.message))}>Dosya Aç</button>
     </div>

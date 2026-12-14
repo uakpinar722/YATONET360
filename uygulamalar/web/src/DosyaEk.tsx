@@ -100,11 +100,11 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, firmalar
         {x.durum === 'Açık' && <div className="tam"><BelgeSec ad={`Koşul Kanıtı ${x.kimlik.slice(0, 6)}`} bagTuru="Dosya" bagKimligi={id} deger={kb} sec={setKb} /><button className="btn2 kucuk" disabled={!kb} onClick={() => void yap(() => istek(`/teklif-kosulu/${x.kimlik}/kapat`, { belge: kb }), 'Koşul kapatıldı.')}>Koşulu Kapat</button><label htmlFor={`de-rk-${x.kimlik}`}>Risk Kabulü Gerekçesi</label><input required id={`de-rk-${x.kimlik}`} value={kg} onChange={(e) => setKg(e.target.value)} /><button className="btn2 kucuk" disabled={!kg.trim()} onClick={() => void yap(() => istek(`/teklif-kosulu/${x.kimlik}/risk-kabulu`, { gerekce: kg }), 'Risk kabulü onaya gönderildi.')}>Risk Kabulü İste</button></div>}
       </div>)}
       {teklifler.length > 0 && <>
-        <label htmlFor="de-kt">Teklif</label><select required id="de-kt" value={k.teklif} onChange={(e) => setK({ ...k, teklif: e.target.value })}><option value="">Seçiniz</option>{teklifler.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.teklif_no} Rev.{t.surum_no}</option>)}</select>
+        <div className="yan"><label htmlFor="de-kt">Teklif</label><select required id="de-kt" value={k.teklif} onChange={(e) => setK({ ...k, teklif: e.target.value })}><option value="">Seçiniz</option>{teklifler.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.teklif_no} Rev.{t.surum_no}</option>)}</select>
         <label htmlFor="de-ke">Tamamlanacak Eylem</label><input required id="de-ke" value={k.eylem} onChange={(e) => setK({ ...k, eylem: e.target.value })} />
-        <label htmlFor="de-ks">Sorumlu</label><select required id="de-ks" value={k.sorumlu} onChange={(e) => setK({ ...k, sorumlu: e.target.value })}><option value="">Seçiniz</option>{ekip.map((x) => <option key={`${x.rol}-${x.kullanici}`} value={x.kullanici}>{x.rol} ({x.ad_soyad})</option>)}</select>
-        <label htmlFor="de-kd">Koşul Son Tarihi</label><input required id="de-kd" type="date" value={k.son} onChange={(e) => setK({ ...k, son: e.target.value })} />
-        <label htmlFor="de-kg">Gerçekleşmezse Sonuç</label><input required id="de-kg" value={k.gerceklesmezse} onChange={(e) => setK({ ...k, gerceklesmezse: e.target.value })} />
+        <label htmlFor="de-ks">Sorumlu</label><select required id="de-ks" value={k.sorumlu} onChange={(e) => setK({ ...k, sorumlu: e.target.value })}><option value="">Seçiniz</option>{ekip.map((x) => <option key={`${x.rol}-${x.kullanici}`} value={x.kullanici}>{x.rol} ({x.ad_soyad})</option>)}</select></div>
+        <div className="yan"><label htmlFor="de-kd">Koşul Son Tarihi</label><input required id="de-kd" type="date" value={k.son} onChange={(e) => setK({ ...k, son: e.target.value })} />
+        <label htmlFor="de-kg">Gerçekleşmezse Sonuç</label><input required id="de-kg" value={k.gerceklesmezse} onChange={(e) => setK({ ...k, gerceklesmezse: e.target.value })} /></div>
         <button className="btn2 kucuk" disabled={!k.teklif || !k.sorumlu || !k.eylem.trim() || !k.son || !k.gerceklesmezse.trim()} onClick={() => void yap(() => istek(`/teklif/${k.teklif}/kosul`, k), 'Koşul kaydedildi.')}>Koşul Ekle</button>
       </>}
 
@@ -114,8 +114,8 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, firmalar
 
       <Bolum b="Değişiklik Protokolü" />
       {deg.map((x) => <div key={x.degisiklik_no}>{x.degisiklik_no} · {x.tur} · Eski: {x.mevcut} · Yeni: {x.onerilen} · Fark: {eurB(x.bedel_farki_eur)} · Onaylı Kümülatif: {eurB(x.kumulatif_eur)} · {x.ek_sure_gun} gün · {x.kanal} · Sigorta: {x.sigorta_onayi} · {x.durum}</div>)}
-      <label htmlFor="de-pt">Değişiklik Türü</label><select id="de-pt" value={p.tur} onChange={(e) => setP({ ...p, tur: e.target.value })}>{['Değişiklik', 'İlave İş', 'Süre Uzatımı'].map((x) => <option key={x}>{x}</option>)}</select>
-      <label htmlFor="de-pm">Mevcut Durum</label><input required id="de-pm" value={p.mevcut} onChange={(e) => setP({ ...p, mevcut: e.target.value })} />
+      <div className="yan"><label htmlFor="de-pt">Değişiklik Türü</label><select id="de-pt" value={p.tur} onChange={(e) => setP({ ...p, tur: e.target.value })}>{['Değişiklik', 'İlave İş', 'Süre Uzatımı'].map((x) => <option key={x}>{x}</option>)}</select>
+      <label htmlFor="de-pm">Mevcut Durum</label><input required id="de-pm" value={p.mevcut} onChange={(e) => setP({ ...p, mevcut: e.target.value })} /></div>
       <label htmlFor="de-po">Önerilen Durum</label><input required id="de-po" value={p.onerilen} onChange={(e) => setP({ ...p, onerilen: e.target.value })} />
       <div className="iki-tarih"><div><label htmlFor="de-pf">Bedel Farkı (EUR)</label><input id="de-pf" inputMode="decimal" value={p.fark} onChange={(e) => setP({ ...p, fark: e.target.value })} /></div><div><label htmlFor="de-pn">Yeni Toplam (EUR)</label><input id="de-pn" inputMode="decimal" value={p.toplam} onChange={(e) => setP({ ...p, toplam: e.target.value })} /></div></div>
       <label htmlFor="de-ps">Ek Süre (Gün)</label><input id="de-ps" inputMode="numeric" value={p.sure} onChange={(e) => setP({ ...p, sure: e.target.value })} />
@@ -134,8 +134,8 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, firmalar
           <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/kurtarma/${x.kimlik}/saglayici-gorunur`, {}), 'Sağlayıcı yat sahibine gösterilecek.')}>Açıklama Onayı Var</button>
         </div>}
       </div>)}
-      <label htmlFor="de-kh">Hizmet Türü</label><select id="de-kh" value={ku.hizmet} onChange={(e) => setKu({ ...ku, hizmet: e.target.value })}>{['Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Birden Fazla'].map((x) => <option key={x}>{x}</option>)}</select>
-      <label htmlFor="de-kf">Sağlayıcı</label><select required id="de-kf" value={ku.saglayici} onChange={(e) => setKu({ ...ku, saglayici: e.target.value })}><option value="">Seçiniz</option>{firmalar.map((f) => <option key={f.kurulus_ref} value={f.kurulus_ref}>{f.ticari_unvan}</option>)}</select>
+      <div className="yan"><label htmlFor="de-kh">Hizmet Türü</label><select id="de-kh" value={ku.hizmet} onChange={(e) => setKu({ ...ku, hizmet: e.target.value })}>{['Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Birden Fazla'].map((x) => <option key={x}>{x}</option>)}</select>
+      <label htmlFor="de-kf">Sağlayıcı</label><select required id="de-kf" value={ku.saglayici} onChange={(e) => setKu({ ...ku, saglayici: e.target.value })}><option value="">Seçiniz</option>{firmalar.map((f) => <option key={f.kurulus_ref} value={f.kurulus_ref}>{f.ticari_unvan}</option>)}</select></div>
       <label className="kutu"><input type="checkbox" checked={ku.acil} onChange={(e) => setKu({ ...ku, acil: e.target.checked })} /><span>Acil</span></label>
       <button className="btn2 kucuk" disabled={!ku.saglayici} onClick={() => void yap(() => istek(`/dosya/${id}/kurtarma`, ku), 'Kurtarma operasyonu açıldı; yat sahibi onayı gönderildi.')}>Operasyon Aç</button>
 
@@ -161,23 +161,23 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, firmalar
       <AcilSonucListesi dosya={id} />{/* YG-274 */}
       <Bolum b="Acil Tedbiri Kapat" />
       <div className="not">Onay beklenmeden yapılan acil müdahalenin kapanış kaydıdır; normal akışa dönüş zamanı kayda geçer.</div>
-      <label htmlFor="ak-s">Yapılan İşlem ve Sonuç</label><input required id="ak-s" value={ak.sonuc} onChange={(e) => setAk({ ...ak, sonuc: e.target.value })} />
-      <label htmlFor="ak-r">Riskin Son Durumu</label><input required id="ak-r" value={ak.risk} onChange={(e) => setAk({ ...ak, risk: e.target.value })} />
+      <div className="yan"><label htmlFor="ak-s">Yapılan İşlem ve Sonuç</label><input required id="ak-s" value={ak.sonuc} onChange={(e) => setAk({ ...ak, sonuc: e.target.value })} />
+      <label htmlFor="ak-r">Riskin Son Durumu</label><input required id="ak-r" value={ak.risk} onChange={(e) => setAk({ ...ak, risk: e.target.value })} /></div>
       <label htmlFor="ak-k">Müdahale Kapsamı</label><input id="ak-k" value={ak.kapsam} onChange={(e) => setAk({ ...ak, kapsam: e.target.value })} />
       <label htmlFor="ak-g">Acil Müdahale Gerekçesi</label><input id="ak-g" value={ak.gerekce} onChange={(e) => setAk({ ...ak, gerekce: e.target.value })} />
-      <label htmlFor="ak-y">Talimat Veren / Yetkili Kişi</label><input id="ak-y" value={ak.yetkiliKisi} onChange={(e) => setAk({ ...ak, yetkiliKisi: e.target.value })} />
+      <div className="yan"><label htmlFor="ak-y">Talimat Veren / Yetkili Kişi</label><input id="ak-y" value={ak.yetkiliKisi} onChange={(e) => setAk({ ...ak, yetkiliKisi: e.target.value })} />
       <label htmlFor="ak-ky">Kaynak (Ekip, Firma, Ekipman)</label><input id="ak-ky" value={ak.kaynak} onChange={(e) => setAk({ ...ak, kaynak: e.target.value })} />
-      <label htmlFor="ak-st">Sonradan Tamamlanacak Kayıtlar</label><input id="ak-st" value={ak.sonradan} onChange={(e) => setAk({ ...ak, sonradan: e.target.value })} />
+      <label htmlFor="ak-st">Sonradan Tamamlanacak Kayıtlar</label><input id="ak-st" value={ak.sonradan} onChange={(e) => setAk({ ...ak, sonradan: e.target.value })} /></div>
       <label htmlFor="ak-d">Devam Kararı</label><select required id="ak-d" value={ak.devam} onChange={(e) => setAk({ ...ak, devam: e.target.value })}><option value="">Seçiniz</option><option>Esas Onarıma Devam</option><option>Dosya Kapatılsın</option></select>
       <button className="btn2 kucuk" disabled={!ak.sonuc.trim() || !ak.risk.trim() || !ak.devam} onClick={() => void yap(() => istek(`/acil/${id}/kapat`, { ...ak }), 'Acil tedbir kapatıldı.')}>Acil Tedbiri Kapat</button>
       <Bolum b="Firma Kabulünü Elle Kaydet" />
       <div className="not">Firmanın telefonla veya başka kanaldan verdiği acil iş kabulü buradan kaydedilir; acil iş emri açılır, sıralı çağrı durur.</div>
-      <label htmlFor="de-ef">Kabul Eden Firma</label><select required id="de-ef" value={ek.firma} onChange={(e) => setEk({ ...ek, firma: e.target.value })}><option value="">Seçiniz</option>{firmalar.map((f) => <option key={f.kurulus_ref} value={f.kurulus_ref}>{f.ticari_unvan}</option>)}</select>
-      <label htmlFor="de-ek">Kanal</label><select id="de-ek" value={ek.kanal} onChange={(e) => setEk({ ...ek, kanal: e.target.value })}>{['Telefon', 'WhatsApp', 'E-posta', 'Yüz Yüze'].map((x) => <option key={x}>{x}</option>)}</select>
+      <div className="yan"><label htmlFor="de-ef">Kabul Eden Firma</label><select required id="de-ef" value={ek.firma} onChange={(e) => setEk({ ...ek, firma: e.target.value })}><option value="">Seçiniz</option>{firmalar.map((f) => <option key={f.kurulus_ref} value={f.kurulus_ref}>{f.ticari_unvan}</option>)}</select>
+      <label htmlFor="de-ek">Kanal</label><select id="de-ek" value={ek.kanal} onChange={(e) => setEk({ ...ek, kanal: e.target.value })}>{['Telefon', 'WhatsApp', 'E-posta', 'Yüz Yüze'].map((x) => <option key={x}>{x}</option>)}</select></div>
       <label htmlFor="de-ei">Firmada Görüşülen Kişi</label><input required id="de-ei" value={ek.kisi} onChange={(e) => setEk({ ...ek, kisi: e.target.value })} />
-      <label htmlFor="de-et">Verilen Talimat</label><input required id="de-et" value={ek.talimat} onChange={(e) => setEk({ ...ek, talimat: e.target.value })} />
+      <div className="yan"><label htmlFor="de-et">Verilen Talimat</label><input required id="de-et" value={ek.talimat} onChange={(e) => setEk({ ...ek, talimat: e.target.value })} />
       <label htmlFor="de-eu">Firmanın Tahmini Tutarı (EUR)</label><input id="de-eu" inputMode="decimal" value={ek.tahmini} onChange={(e) => setEk({ ...ek, tahmini: e.target.value })} />
-      <label htmlFor="de-ets">Temas Saati</label><input id="de-ets" type="datetime-local" value={ek.temasSaati} onChange={(e) => setEk({ ...ek, temasSaati: e.target.value })} />
+      <label htmlFor="de-ets">Temas Saati</label><input id="de-ets" type="datetime-local" value={ek.temasSaati} onChange={(e) => setEk({ ...ek, temasSaati: e.target.value })} /></div>
       <label htmlFor="de-eks">Kabul Saati</label><input id="de-eks" type="datetime-local" value={ek.kabulSaati} onChange={(e) => setEk({ ...ek, kabulSaati: e.target.value })} />
       <button className="btn2 kucuk" disabled={!ek.firma || !ek.kisi.trim() || !ek.talimat.trim()} onClick={() => void yap(() => istek(`/acil/${id}/elle-kabul`, { ...ek, tahmini: ek.tahmini ? sayi(ek.tahmini) : 0, temasSaati: ek.temasSaati ? new Date(ek.temasSaati).toISOString() : undefined, kabulSaati: ek.kabulSaati ? new Date(ek.kabulSaati).toISOString() : undefined }), 'Firma kabulü kaydedildi; acil iş emri açıldı.')}>Kabulü Kaydet</button>
     </Blok>
@@ -291,8 +291,8 @@ function TeslimIslemleri({ id, yap }: { id: string; yap: Yap }) {
     <label htmlFor="tb-bg">Barınma Gideri (EUR; Teslim Süresi Dolunca Ticari Sorumlu Girer)</label><input required id="tb-bg" inputMode="decimal" value={bg} onChange={(e) => setBg(e.target.value)} />
     <button className="btn2 kucuk" disabled={!bg.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/barinma-gideri`, { tutar: sayi(bg) }), 'Barınma gideri kaydedildi.')}>Barınma Giderini Kaydet</button>
     {hs && <div>Onaylı: {hs.onayliKdvHaric} · Faturalı: {hs.faturali} · Tahsil: {hs.tahsil} · Açık Alacak: {hs.acikAlacak} · Firma Hakedişi: {hs.firmaHakedis} · Ödenen: {hs.firmayaOdenen} · Firma Borcu: {hs.firmaBorcu} EUR</div>}
-    <label htmlFor="ts-at">Teslim Alan Türü</label><select id="ts-at" value={tes.aliciTuru} onChange={(e) => setTes({ ...tes, aliciTuru: e.target.value })}>{['Yat Sahibi', 'Yetkili Temsilci', 'Marina veya Tersane'].map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor="ts-a">Teslim Alan</label><input required id="ts-a" value={tes.alici} onChange={(e) => setTes({ ...tes, alici: e.target.value })} />
+    <div className="yan"><label htmlFor="ts-at">Teslim Alan Türü</label><select id="ts-at" value={tes.aliciTuru} onChange={(e) => setTes({ ...tes, aliciTuru: e.target.value })}>{['Yat Sahibi', 'Yetkili Temsilci', 'Marina veya Tersane'].map((x) => <option key={x}>{x}</option>)}</select>
+    <label htmlFor="ts-a">Teslim Alan</label><input required id="ts-a" value={tes.alici} onChange={(e) => setTes({ ...tes, alici: e.target.value })} /></div>
     <BelgeSec ad="Teslim Fotoğrafı" bagTuru="Dosya" bagKimligi={id} deger={foto} sec={setFoto} />
     <button className="btn2 kucuk" disabled={!tes.alici.trim() || !foto} onClick={() => void yap(() => istek(`/dosya/${id}/teslim-onaysiz`, { ...tes, belge: foto }), 'Teslim edildi, onay verilmedi olarak kaydedildi.')}>Onaysız Teslimi Kaydet</button>
     <BelgeSec ad="Islak İmzalı Teslim Tutanağı (Taranmış)" bagTuru="Dosya" bagKimligi={id} deger={islak} sec={setIslak} />
@@ -301,11 +301,11 @@ function TeslimIslemleri({ id, yap }: { id: string; yap: Yap }) {
     <button className="btn2 kucuk" disabled={!tes.alici.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/tam-ziya-teslim`, { teslimAlan: `${tes.aliciTuru}: ${tes.alici.trim()}` }), 'Tam ziya teslimi kaydedildi; kapanışı başlatabilirsiniz.')}>Tam Ziya Teslimini Kaydet</button>
 
     <Bolum b="Yat Teslim Alma ve Envanter Tutanağı (Yat Onarım Sözleşmesi Ek-2)" />
-    <label htmlFor="ka-t">Teslim Alan Taraf</label><select id="ka-t" value={ka.teslimAlan} onChange={(e) => setKa({ ...ka, teslimAlan: e.target.value })}><option>LGM</option><option>Görevli Firma</option></select>
+    <div className="yan"><label htmlFor="ka-t">Teslim Alan Taraf</label><select id="ka-t" value={ka.teslimAlan} onChange={(e) => setKa({ ...ka, teslimAlan: e.target.value })}><option>LGM</option><option>Görevli Firma</option></select>
     <label htmlFor="ka-e">Envanter</label><input id="ka-e" value={ka.envanter} onChange={(e) => setKa({ ...ka, envanter: e.target.value })} />
-    <label htmlFor="ka-a">Anahtarlar</label><input id="ka-a" value={ka.anahtarlar} onChange={(e) => setKa({ ...ka, anahtarlar: e.target.value })} />
-    <label htmlFor="ka-s">Sayaçlar</label><input id="ka-s" value={ka.sayaclar} onChange={(e) => setKa({ ...ka, sayaclar: e.target.value })} />
-    <label htmlFor="ka-y">Yakıt Seviyesi</label><input id="ka-y" value={ka.yakit} onChange={(e) => setKa({ ...ka, yakit: e.target.value })} />
+    <label htmlFor="ka-a">Anahtarlar</label><input id="ka-a" value={ka.anahtarlar} onChange={(e) => setKa({ ...ka, anahtarlar: e.target.value })} /></div>
+    <div className="yan"><label htmlFor="ka-s">Sayaçlar</label><input id="ka-s" value={ka.sayaclar} onChange={(e) => setKa({ ...ka, sayaclar: e.target.value })} />
+    <label htmlFor="ka-y">Yakıt Seviyesi</label><input id="ka-y" value={ka.yakit} onChange={(e) => setKa({ ...ka, yakit: e.target.value })} /></div>
     <BelgeSec ad="Yat Kabul Fotoğrafları" bagTuru="Dosya" bagKimligi={id} deger={kaF} sec={setKaF} />
     <button className="btn2 kucuk" disabled={!kaF} onClick={() => void yap(() => istek(`/dosya/${id}/yat-kabul`, { ...ka, belge: kaF }), 'Yat kabul tutanağı kaydedildi.')}>Tutanağı Kaydet</button>
 
@@ -330,24 +330,24 @@ function SahaIslemleri({ id, yap }: { id: string; yap: Yap }) {
   return (<>
     <Bolum b="Geçici Onarım" />
     {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.islem} · Son: {gun(x.son_gecerlilik)} · Uzatma: {x.uzatma_sayisi}/2 · {x.durum}</span>{x.durum === 'Açık' && <div className="tam"><label htmlFor={`gu-${x.kimlik}`}>Yeni Son Tarih</label><input required id={`gu-${x.kimlik}`} type="date" value={uz} onChange={(e) => setUz(e.target.value)} /><div className="dugmeler"><button className="btn2 kucuk" disabled={!uz} onClick={() => void yap(() => istek(`/gecici-onarim/${x.kimlik}/uzat`, { son: uz }).then(yk), 'Süre uzatıldı.')}>Uzat</button><button className="btn2 kucuk" onClick={() => void yap(() => istek(`/gecici-onarim/${x.kimlik}/kapat`, {}).then(yk), 'Geçici onarım kapatıldı.')}>Kapat</button></div></div>}</div>)}
-    <label htmlFor="go-i">Geçici İşlem</label><input required id="go-i" value={g.islem} onChange={(e) => setG({ ...g, islem: e.target.value })} />
-    <label htmlFor="go-k">İzin Verilen Kullanım</label><input required id="go-k" value={g.kullanim} onChange={(e) => setG({ ...g, kullanim: e.target.value })} />
+    <div className="yan"><label htmlFor="go-i">Geçici İşlem</label><input required id="go-i" value={g.islem} onChange={(e) => setG({ ...g, islem: e.target.value })} />
+    <label htmlFor="go-k">İzin Verilen Kullanım</label><input required id="go-k" value={g.kullanim} onChange={(e) => setG({ ...g, kullanim: e.target.value })} /></div>
     <div className="iki-tarih"><div><label htmlFor="go-u">Uygulama Tarihi</label><input required id="go-u" type="date" value={g.uygulama} onChange={(e) => setG({ ...g, uygulama: e.target.value })} /></div><div><label htmlFor="go-s">Son Geçerlilik</label><input required id="go-s" type="date" value={g.son} onChange={(e) => setG({ ...g, son: e.target.value })} /></div></div>
     <label className="kutu"><input type="checkbox" checked={g.suAlma} onChange={(e) => setG({ ...g, suAlma: e.target.checked })} /><span>Su Alma Riski</span></label>
     <button className="btn2 kucuk" disabled={!g.islem.trim() || !g.uygulama || !g.son || !g.kullanim.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/gecici-onarim`, g).then(yk), 'Geçici onarım kaydedildi.')}>Geçici Onarım Kaydet</button>
 
     <Bolum b="Kaldırma ve Taşıma" />
     <KaldirmaTutanaklari dosya={id} />
-    <label htmlFor="kt-t">İşlem</label><select id="kt-t" value={t.tur} onChange={(e) => setT({ ...t, tur: e.target.value })}>{['Kaldırma', 'Taşıma', 'Tesis Değişikliği', 'Kara Taşıması', 'Denize İndirme'].map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor="kt-e">Ekipman</label><input required id="kt-e" value={t.ekipman} onChange={(e) => setT({ ...t, ekipman: e.target.value })} />
+    <div className="yan"><label htmlFor="kt-t">İşlem</label><select id="kt-t" value={t.tur} onChange={(e) => setT({ ...t, tur: e.target.value })}>{['Kaldırma', 'Taşıma', 'Tesis Değişikliği', 'Kara Taşıması', 'Denize İndirme'].map((x) => <option key={x}>{x}</option>)}</select>
+    <label htmlFor="kt-e">Ekipman</label><input required id="kt-e" value={t.ekipman} onChange={(e) => setT({ ...t, ekipman: e.target.value })} /></div>
     <div className="iki-tarih"><div><label htmlFor="kt-k">Kapasite (Ton)</label><input id="kt-k" inputMode="decimal" value={t.kapasite} onChange={(e) => setT({ ...t, kapasite: e.target.value })} /></div><div><label htmlFor="kt-a">Yat Ağırlığı (Ton)</label><input id="kt-a" inputMode="decimal" value={t.agirlik} onChange={(e) => setT({ ...t, agirlik: e.target.value })} /></div></div>
     {t.tur === 'Kara Taşıması' && <><label htmlFor="kt-g">Güzergâh (Çıkış – Varış)</label><input id="kt-g" value={t.guzergah} onChange={(e) => setT({ ...t, guzergah: e.target.value })} /></>}
     {t.tur === 'Denize İndirme' && <><label htmlFor="kt-s">Su Alma Kontrolü</label><select id="kt-s" value={t.suAlma} onChange={(e) => setT({ ...t, suAlma: e.target.value })}><option value="">Seçiniz</option><option>Su Alma Yok</option><option>Su Alma Var</option></select></>}
     <label className="kutu"><input type="checkbox" checked={t.yeniHasar} onChange={(e) => setT({ ...t, yeniHasar: e.target.checked })} /><span>Yeni Hasar Oluştu</span></label>
     <label htmlFor="kt-r">Acil Risk (Haciz veya Tedbirli Yatta Onay Beklemeden)</label><select id="kt-r" value={t.acilRisk} onChange={(e) => setT({ ...t, acilRisk: e.target.value })}><option value="">Yok</option><option>Can</option><option>Çevre</option><option>Batma</option></select>{/* YG-104 */}
     {t.yeniHasar && <><label htmlFor="kt-ha">Yeni Hasarın Tanımı</label><input id="kt-ha" value={t.hasarAciklama} onChange={(e) => setT({ ...t, hasarAciklama: e.target.value })} /></>}
-    <label htmlFor="kt-iz">Gerekli İzin (Varsa; Yat Sahibine Bildirilir)</label><input id="kt-iz" value={t.gerekliIzin} onChange={(e) => setT({ ...t, gerekliIzin: e.target.value })} />
-    <label htmlFor="kt-vy">Varış Yeri</label><input id="kt-vy" value={t.varisYeri} onChange={(e) => setT({ ...t, varisYeri: e.target.value })} />
+    <div className="yan"><label htmlFor="kt-iz">Gerekli İzin (Varsa; Yat Sahibine Bildirilir)</label><input id="kt-iz" value={t.gerekliIzin} onChange={(e) => setT({ ...t, gerekliIzin: e.target.value })} />
+    <label htmlFor="kt-vy">Varış Yeri</label><input id="kt-vy" value={t.varisYeri} onChange={(e) => setT({ ...t, varisYeri: e.target.value })} /></div>
     <button className="btn2 kucuk" disabled={!t.ekipman.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/kaldirma-tasima`, { tur: t.tur, ekipman: t.ekipman, kapasite: t.kapasite ? sayi(t.kapasite) : undefined, agirlik: t.agirlik ? sayi(t.agirlik) : undefined, yeniHasar: t.yeniHasar, guzergah: t.guzergah || undefined, suAlma: t.suAlma || undefined, hasarAciklama: t.hasarAciklama || undefined, acilRisk: t.acilRisk || undefined, gerekliIzin: t.gerekliIzin || undefined, varisYeri: t.varisYeri || undefined }), 'Kaydedildi.')}>Kaydı Gir</button>
     <label htmlFor="kt-h">Hukuk Onayı Gerekçesi</label><input required id="kt-h" value={hg} onChange={(e) => setHg(e.target.value)} /><button className="btn2 kucuk" disabled={!hg.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/tasima-onayi`, { gerekce: hg }), 'Hukuk ve Uyum Direktörü onayına gönderildi.')}>Taşıma Onayı İste</button>
 
@@ -373,11 +373,11 @@ export function TalimatKayitlari({ id }: { id: string }) {
       {x.tur !== 'Bilgi' && !x.kaynak_yetkili && (x.kaynak_sonucu ? <div className="not">Yetkisiz kaynak · {x.kaynak_sonucu}: {x.kaynak_notu}</div> : <><div className="hata">Yetkisiz kaynak: doğrulanmadan aşama geçilemez.</div>
         <label htmlFor={`tk-d-${x.kimlik}`}>Yetkili Taraftan Alınan Teyit veya Gerekçe</label><input required id={`tk-d-${x.kimlik}`} value={kd[x.kimlik] ?? ''} onChange={(e) => setKd({ ...kd, [x.kimlik]: e.target.value })} />
         <div className="dugmeler"><button className="btn2 kucuk" disabled={!kd[x.kimlik]?.trim()} onClick={() => kaynak(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn2 kucuk" disabled={!kd[x.kimlik]?.trim()} onClick={() => kaynak(x.kimlik, 'Dikkate Alınmadı')}>Dikkate Alınmadı</button></div></>)}</span></div>)}
-    <label htmlFor="tk-k">Kanal</label><select id="tk-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Telefon', 'SMS', 'WhatsApp', 'WhatsApp Grubu', 'Yüz Yüze', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
+    <div className="yan"><label htmlFor="tk-k">Kanal</label><select id="tk-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Telefon', 'SMS', 'WhatsApp', 'WhatsApp Grubu', 'Yüz Yüze', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="tk-t">Kayıt Türü</label><select id="tk-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Talimat', 'Karar', 'Bilgi'].map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor="tk-g">Gönderen</label><input required id="tk-g" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} />
-    <label htmlFor="tk-s">Gönderenin Dosyadaki Tarafı</label><select id="tk-s" value={f.kaynakTaraf} onChange={(e) => setF({ ...f, kaynakTaraf: e.target.value })}><option value="">Dosyada Kayıtlı Değil</option>{taraflar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.taraf_rolu} · {x.kisi_adi_soyadi}</option>)}</select>
-    <label htmlFor="tk-z">Alınma Zamanı</label><input required id="tk-z" type="datetime-local" value={f.zaman} onChange={(e) => setF({ ...f, zaman: e.target.value })} />
+    <label htmlFor="tk-g">Gönderen</label><input required id="tk-g" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} /></div>
+    <div className="yan"><label htmlFor="tk-s">Gönderenin Dosyadaki Tarafı</label><select id="tk-s" value={f.kaynakTaraf} onChange={(e) => setF({ ...f, kaynakTaraf: e.target.value })}><option value="">Dosyada Kayıtlı Değil</option>{taraflar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.taraf_rolu} · {x.kisi_adi_soyadi}</option>)}</select>
+    <label htmlFor="tk-z">Alınma Zamanı</label><input required id="tk-z" type="datetime-local" value={f.zaman} onChange={(e) => setF({ ...f, zaman: e.target.value })} /></div>
     <label htmlFor="tk-m">Özgün İleti (Değiştirmeden)</label><textarea required id="tk-m" value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />
     <BelgeSec ad="Ekran Görüntüsü veya İleti Belgesi (Varsa)" bagTuru="Dosya" bagKimligi={id} deger={bl} sec={setBl} />
     <label htmlFor="tk-n">Aktaranın Notu (İsteğe Bağlı)</label><input id="tk-n" value={f.not} onChange={(e) => setF({ ...f, not: e.target.value })} />
@@ -537,9 +537,9 @@ function TarafGorevleri({ id }: { id: string }) {
   return <><Bolum b="Taraf Görevleri" />{m && <div className="not" role="status">{m}</div>}
     {v.kayitlar.map((x) => <div className="ozet" key={x.kimlik}>{x.gorev}: {x.kisi_adi_soyadi} ({x.taraf_rolu}) · Dayanak: {x.dayanak}{x.sinir ? ` · Sınır: ${x.sinir}` : ''}
       <button className="btn2 kucuk" onClick={() => { const g = window.prompt('Sonlandırma gerekçesi'); if (g?.trim()) void istek(`/taraf-gorevi/${x.kimlik}/sonlandir`, { gerekce: g }).then(yk).catch((e) => setM(e.message)); }}>Sonlandır</button></div>)}
-    <label htmlFor="tg-t">Taraf</label><select required id="tg-t" value={f.taraf} onChange={(e) => setF({ ...f, taraf: e.target.value })}><option value="">Seçiniz</option>{v.taraflar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.kisi_adi_soyadi} ({x.taraf_rolu})</option>)}</select>
+    <div className="yan"><label htmlFor="tg-t">Taraf</label><select required id="tg-t" value={f.taraf} onChange={(e) => setF({ ...f, taraf: e.target.value })}><option value="">Seçiniz</option>{v.taraflar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.kisi_adi_soyadi} ({x.taraf_rolu})</option>)}</select>
     <label htmlFor="tg-g">Görev</label><select required id="tg-g" value={f.gorev} onChange={(e) => setF({ ...f, gorev: e.target.value })}><option value="">Seçiniz</option>{v.gorevler.map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor="tg-d">Yetki Dayanağı</label><input required id="tg-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} />
+    <label htmlFor="tg-d">Yetki Dayanağı</label><input required id="tg-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} /></div>
     <label htmlFor="tg-s">Sınır (İsteğe Bağlı)</label><input id="tg-s" value={f.sinir} onChange={(e) => setF({ ...f, sinir: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.taraf || !f.gorev || !f.dayanak.trim()} onClick={() => void istek(`/dosya/${id}/taraf-gorevi`, f).then(() => { setM('Taraf görevi kaydedildi.'); setF({ taraf: '', gorev: '', dayanak: '', sinir: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></>;
 }
@@ -580,8 +580,8 @@ function DisTalepler({ id }: { id: string }) {
     <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Dışarıdan gelen değişiklik talebini Talebi Kaydet ile kaydediniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.tur} · {x.gelis_kanali} · {x.gonderen} · {x.ozet} · {x.durum}{x.guvenlik_uyarisi ? ` · ${x.guvenlik_uyarisi}` : ''}
       {x.durum === 'Teyit Bekliyor' && <><button className="btn2 kucuk" disabled={!ty.telefon.trim() || !ty.not.trim()} onClick={() => teyit(x.kimlik, 'Teyit Edildi')}>Teyit Edildi</button><button className="btn2 kucuk" disabled={!ty.telefon.trim() || !ty.not.trim()} onClick={() => teyit(x.kimlik, 'Teyit Edilmedi')}>Teyit Edilmedi</button></>}</div>)}</div>
     {l.some((x) => x.durum === 'Teyit Bekliyor') && <><label htmlFor="dt-tel">Aranan Kayıtlı Numara</label><input required id="dt-tel" value={ty.telefon} onChange={(e) => setTy({ ...ty, telefon: e.target.value })} /><label htmlFor="dt-not">Görüşme Notu</label><input required id="dt-not" value={ty.not} onChange={(e) => setTy({ ...ty, not: e.target.value })} /></>}
-    <label htmlFor="dt-t">Talep Türü</label><select id="dt-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Banka', 'Fiyat', 'Kapsam', 'Teslim'].map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor="dt-k">Geldiği Kanal</label><select id="dt-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'WhatsApp', 'Telefon', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
+    <div className="yan"><label htmlFor="dt-t">Talep Türü</label><select id="dt-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Banka', 'Fiyat', 'Kapsam', 'Teslim'].map((x) => <option key={x}>{x}</option>)}</select>
+    <label htmlFor="dt-k">Geldiği Kanal</label><select id="dt-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'WhatsApp', 'Telefon', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
     <label htmlFor="dt-g">Gönderen (Adres veya Numara)</label><input required id="dt-g" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} />
     <label htmlFor="dt-o">Talep Özeti</label><input required id="dt-o" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.gonderen.trim() || !f.ozet.trim()} onClick={() => void istek<{ uyari: string | null }>(`/dosya/${id}/dis-talep`, f).then((r) => { setM(r.uyari ?? 'Talep kaydedildi; kayıtlı numaradan teyit bekleniyor.'); setF({ ...f, gonderen: '', ozet: '' }); return yk(); }).catch((e) => setM(e.message))}>Talebi Kaydet</button></>;
@@ -607,9 +607,9 @@ export function KartelaMaliyet() {
         <td data-ad="Kaynak Norm" className="sut-dar">{x.kaynak_norm ?? <em className="rozet sari">Girilmedi</em>}</td></tr>)}</tbody></STablo></div>}
     {!v.taslak && <button className="btn2" onClick={() => is('/kartela/taslak', {}, 'Taslak sürüm açıldı.')}>Taslak Sürüm Aç</button>}
     {v.taslak && <>
-      <label htmlFor="km-k">Kalem Kodu</label><input required id="km-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />
+      <div className="yan"><label htmlFor="km-k">Kalem Kodu</label><input required id="km-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />
       <label htmlFor="km-m">Maliyet (EUR)</label><input id="km-m" inputMode="decimal" value={f.maliyet} onChange={(e) => setF({ ...f, maliyet: e.target.value })} />
-      <label htmlFor="km-t">Maliyet Tarihi</label><input id="km-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
+      <label htmlFor="km-t">Maliyet Tarihi</label><input id="km-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></div>
       <label htmlFor="km-n">Kaynak Norm</label><input id="km-n" value={f.kaynak} onChange={(e) => setF({ ...f, kaynak: e.target.value })} />
       <label htmlFor="km-g">Kaldırma Gerekçesi (Kalemi Kullanımdan Kaldırmak için)</label><input required id="km-g" value={kg} onChange={(e) => setKg(e.target.value)} />
       <button className="btn2 kucuk" disabled={!f.kod.trim() || !kg.trim()} onClick={() => { is('/kartela/taslak/kaldir', { kod: f.kod.trim(), gerekce: kg }, 'Kalem taslak sürümden kaldırıldı; sürüm onaylanınca yürürlükten çıkar.'); setKg(''); }}>Kalemi Kullanımdan Kaldır</button>
@@ -674,9 +674,9 @@ export function YurtDisiFirmaTalebi() {
   if (!l) return null;
   return <><Bolum b="Yurt Dışı Yerel Firma Talepleri" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Yurt dışında yerel firma gerektiğinde Talep Aç ile talep açınız.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.ulke} / {x.sehir} · {x.ana_brans} · Firma Yönetimi: {x.fym_karari ?? 'Bekliyor'} · Hukuk: {x.hud_karari ?? 'Bekliyor'} · {x.durum}</div>)}</div>
-    <label htmlFor="yd-u">Ülke</label><input id="yd-u" value={f.ulke} onChange={(e) => setF({ ...f, ulke: e.target.value })} />
+    <div className="yan"><label htmlFor="yd-u">Ülke</label><input id="yd-u" value={f.ulke} onChange={(e) => setF({ ...f, ulke: e.target.value })} />
     <label htmlFor="yd-s">Şehir</label><input id="yd-s" value={f.sehir} onChange={(e) => setF({ ...f, sehir: e.target.value })} />
-    <label htmlFor="yd-b">Branş</label><input id="yd-b" value={f.brans} onChange={(e) => setF({ ...f, brans: e.target.value })} />
+    <label htmlFor="yd-b">Branş</label><input id="yd-b" value={f.brans} onChange={(e) => setF({ ...f, brans: e.target.value })} /></div>
     <label htmlFor="yd-f">Önerilen Firma (Varsa)</label><input id="yd-f" value={f.firma} onChange={(e) => setF({ ...f, firma: e.target.value })} />
     <label htmlFor="yd-g">Gerekçe</label><input id="yd-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <button className="btn2" onClick={() => void istek('/firma/yurt-disi-talep', { ...f, firma: f.firma || undefined }).then(() => { setF({ ulke: '', sehir: '', brans: '', firma: '', gerekce: '' }); setM('Talep onaya gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Talep Aç</button></>;
@@ -689,11 +689,11 @@ export function KurumBelgeleri() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   return <><Bolum b="Kurumsal Belgeler" />{m && <div className="not" role="status">{m}</div>}<div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Kurumsal belgeyi Belge Kaydet ile ekleyiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.tur} · {x.ad}{x.karsi_taraf ? ` · ${x.karsi_taraf}` : ''} · Bitiş: {x.bitis.split('-').reverse().join('.')} · {x.durum}</div>)}</div>
-    <label htmlFor="kb-t">Belge Türü</label><select id="kb-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option value="">Seçiniz</option>{T.map((x) => <option key={x}>{x}</option>)}</select>
+    <div className="yan"><label htmlFor="kb-t">Belge Türü</label><select id="kb-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option value="">Seçiniz</option>{T.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="kb-a">Belge Adı / No</label><input id="kb-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
-    <label htmlFor="kb-k">Karşı Taraf (Sigorta Şirketi, Broker, Acente)</label><input id="kb-k" value={f.karsiTaraf} onChange={(e) => setF({ ...f, karsiTaraf: e.target.value })} />
-    <label htmlFor="kb-b">Bitiş</label><input id="kb-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
-    <label htmlFor="kb-y">Yenilenen Belge (Varsa)</label><select id="kb-y" value={f.yenilenen} onChange={(e) => setF({ ...f, yenilenen: e.target.value })}><option value="">Yok</option>{l.filter((x) => x.durum === 'Geçerli').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.tur} · {x.ad}</option>)}</select>
+    <label htmlFor="kb-k">Karşı Taraf (Sigorta Şirketi, Broker, Acente)</label><input id="kb-k" value={f.karsiTaraf} onChange={(e) => setF({ ...f, karsiTaraf: e.target.value })} /></div>
+    <div className="yan"><label htmlFor="kb-b">Bitiş</label><input id="kb-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
+    <label htmlFor="kb-y">Yenilenen Belge (Varsa)</label><select id="kb-y" value={f.yenilenen} onChange={(e) => setF({ ...f, yenilenen: e.target.value })}><option value="">Yok</option>{l.filter((x) => x.durum === 'Geçerli').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.tur} · {x.ad}</option>)}</select></div>
     <button className="btn2" onClick={() => void istek('/kurum-belgesi', { ...f, yenilenen: f.yenilenen || undefined }).then(() => { setF({ tur: '', ad: '', karsiTaraf: '', bitis: '', yenilenen: '' }); setM('Belge kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Belge Kaydet</button></>;
 }
 

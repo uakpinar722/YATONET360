@@ -112,8 +112,8 @@ function HizmetHesaplari() {
     {v.kayitlar.map((x) => <div className={x.durum === 'Aktif' ? 'ozet' : 'hata'} key={x.kullanici_ref}>{x.ad_soyad} · {x.sahip} · {x.amac} · {x.anahtar_turu} (bitiş {tarih(x.anahtar_bitis)}) · {x.calisma_zamani}{x.entegrasyon ? ` · ${x.entegrasyon}` : ''} · {x.durum}{x.askiya_alma_nedeni ? ` · ${x.askiya_alma_nedeni}` : ''}</div>)}
     {v.kayitsiz.length > 0 && <div className="hata">Envantere kaydedilmemiş hizmet hesabı: {v.kayitsiz.map((x) => x.ad_soyad).join(', ')}</div>}
     {v.kayitsiz.length > 0 && <div className="ozet">
-      <label htmlFor="hh-h">Hesap</label><select required id="hh-h" value={f.hesap} onChange={(e) => setF({ ...f, hesap: e.target.value })}><option value="">Seçiniz</option>{v.kayitsiz.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
-      <label htmlFor="hh-a">Anahtar Türü</label><select id="hh-a" value={f.anahtarTuru} onChange={(e) => setF({ ...f, anahtarTuru: e.target.value })}><option>API Anahtarı</option><option>Sertifika</option></select>
+      <div className="yan"><label htmlFor="hh-h">Hesap</label><select required id="hh-h" value={f.hesap} onChange={(e) => setF({ ...f, hesap: e.target.value })}><option value="">Seçiniz</option>{v.kayitsiz.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
+      <label htmlFor="hh-a">Anahtar Türü</label><select id="hh-a" value={f.anahtarTuru} onChange={(e) => setF({ ...f, anahtarTuru: e.target.value })}><option>API Anahtarı</option><option>Sertifika</option></select></div>
       {A.map(([k, l]) => <div key={k}><label htmlFor={`hh-${k}`}>{l}</label><input id={`hh-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}
       <button className="btn2 kucuk" disabled={!f.hesap} onClick={() => void istek('/hizmet-hesabi-envanteri', f).then(() => { setM('Hizmet hesabı envantere kaydedildi.'); setF(bos); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div>}</>;
 }
@@ -129,9 +129,9 @@ function BildirimKurallari() {
   return <><Bolum b="Bildirim Kuralları" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Kritik bildirimler bu kurallardan etkilenmez.</div>
     {v.kurallar.map((x) => <div className="ozet" key={x.rol}>{x.rol} · Tekrar: {x.tekrar_dakika ? `${x.tekrar_dakika} dk` : '—'} · Sessiz Saat: {x.sessiz_baslangic ? `${x.sessiz_baslangic}–${x.sessiz_bitis}` : '—'} · Birleştirme: {x.birlestir ? 'Evet' : 'Hayır'}</div>)}
-    <label htmlFor="bk-r">Rol</label><select required id="bk-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option value="">Seçiniz</option>{v.roller.map((r) => <option key={r}>{r}</option>)}</select>
+    <div className="yan"><label htmlFor="bk-r">Rol</label><select required id="bk-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option value="">Seçiniz</option>{v.roller.map((r) => <option key={r}>{r}</option>)}</select>
     <label htmlFor="bk-t">Tekrar Süresi (Dakika)</label><input id="bk-t" inputMode="numeric" value={f.tekrar} onChange={(e) => setF({ ...f, tekrar: e.target.value })} />
-    <label htmlFor="bk-b">Sessiz Saat Başlangıcı (SS:DD)</label><input id="bk-b" value={f.bas} onChange={(e) => setF({ ...f, bas: e.target.value })} />
+    <label htmlFor="bk-b">Sessiz Saat Başlangıcı (SS:DD)</label><input id="bk-b" value={f.bas} onChange={(e) => setF({ ...f, bas: e.target.value })} /></div>
     <label htmlFor="bk-s">Sessiz Saat Bitişi (SS:DD)</label><input id="bk-s" value={f.bit} onChange={(e) => setF({ ...f, bit: e.target.value })} />
     <label className="kutu"><input type="checkbox" checked={f.birlestir} onChange={(e) => setF({ ...f, birlestir: e.target.checked })} /><span>Bekleyen İletilerle Birleştir</span></label>
     <button className="btn2 kucuk" disabled={!f.rol} onClick={() => void istek('/bildirim-kurali', { rol: f.rol, tekrarDakika: f.tekrar ? Number(f.tekrar) : null, sessizBaslangic: f.bas || null, sessizBitis: f.bit || null, birlestir: f.birlestir }).then(() => { setM('Bildirim kuralı kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></>;
@@ -148,8 +148,8 @@ function BasarisizGonderimler() {
   return <><Bolum b="Başarısız Gönderimler" />{m && <div className="not" role="status">{m}</div>}{v.satirlar.length === 0 && <Bos m="Başarısız gönderim bulunmamaktadır." adim="Dış ileti gönderilemediğinde burada görünür; düzeltip yeniden çalıştırırsınız." />}
     {v.satirlar.map((x) => <div className="hata" key={x.kimlik}>{x.kanal} · {x.konu} · {x.hedef}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.kok_neden ?? 'Kök neden belirlenmedi'}{x.son_hata ? ` · ${x.son_hata}` : ''}{x.yeniden ? ` · ${x.yeniden} kez yeniden çalıştırıldı` : ''}
       {s === x.kimlik ? <div>
-        <label htmlFor="bg-h">Hedef (Değişmeyecekse Boş Bırakınız)</label><input id="bg-h" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })} />
-        <label htmlFor="bg-k">Kök Neden</label><select required id="bg-k" value={f.kokNeden} onChange={(e) => setF({ ...f, kokNeden: e.target.value })}><option value="">Seçiniz</option>{v.kokNedenler.map((k) => <option key={k}>{k}</option>)}</select>
+        <div className="yan"><label htmlFor="bg-h">Hedef (Değişmeyecekse Boş Bırakınız)</label><input id="bg-h" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })} />
+        <label htmlFor="bg-k">Kök Neden</label><select required id="bg-k" value={f.kokNeden} onChange={(e) => setF({ ...f, kokNeden: e.target.value })}><option value="">Seçiniz</option>{v.kokNedenler.map((k) => <option key={k}>{k}</option>)}</select></div>
         <label htmlFor="bg-g">Gerekçe</label><input required id="bg-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
         <button className="btn2 kucuk" disabled={!f.kokNeden || !f.gerekce.trim()} onClick={() => void istek(`/gonderim/${x.kimlik}/yeniden`, f).then(() => { setM('Gönderim yeniden kuyruğa alındı.'); setS(''); setF({ hedef: '', kokNeden: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message))}>Yeniden Çalıştır</button></div>
         : <> <button className="btn2 kucuk" onClick={() => { setS(x.kimlik); setF({ hedef: '', kokNeden: x.kok_neden ?? '', gerekce: '' }); }}>Düzelt ve Yeniden Çalıştır</button></>}</div>)}</>;
@@ -191,9 +191,9 @@ function Yedekler() {
     <Bolum b="Geri Yükleme Testleri" />
     {v.testler.map((x, i) => <div className="ozet" key={i}>{x.tur} · {x.sonuc}{x.kabul ? ` · ${x.kabul}` : ''} · {tarih(x.zaman)}</div>)}
     <div className="ozet">
-      <label htmlFor="gy-tur">Test Türü</label><select id="gy-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Örnek Kayıt', 'Tam Sistem', 'Felaket Tatbikatı'].map((d) => <option key={d}>{d}</option>)}</select>
+      <div className="yan"><label htmlFor="gy-tur">Test Türü</label><select id="gy-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Örnek Kayıt', 'Tam Sistem', 'Felaket Tatbikatı'].map((d) => <option key={d}>{d}</option>)}</select>
       <label htmlFor="gy-k">Kurtarma Süresi (Dakika)</label><input id="gy-k" inputMode="numeric" value={f.kurtarma} onChange={(e) => setF({ ...f, kurtarma: e.target.value })} />
-      <label htmlFor="gy-v">Veri Kaybı Süresi (Dakika)</label><input id="gy-v" inputMode="numeric" value={f.kayip} onChange={(e) => setF({ ...f, kayip: e.target.value })} />
+      <label htmlFor="gy-v">Veri Kaybı Süresi (Dakika)</label><input id="gy-v" inputMode="numeric" value={f.kayip} onChange={(e) => setF({ ...f, kayip: e.target.value })} /></div>
       <label className="kutu"><input type="checkbox" checked={f.kayitTutarli} onChange={(e) => setF({ ...f, kayitTutarli: e.target.checked })} /><span>Kayıt Sayıları Tutarlı</span></label>
       <label className="kutu"><input type="checkbox" checked={f.belge} onChange={(e) => setF({ ...f, belge: e.target.checked })} /><span>Belgelere Erişiliyor</span></label>
       <label className="kutu"><input type="checkbox" checked={f.yetki} onChange={(e) => setF({ ...f, yetki: e.target.checked })} /><span>Yetkiler Tutarlı</span></label>
@@ -276,12 +276,12 @@ export function KvkkEkrani() {
       </div>; })}</>}
     {(y.hud || y.uzman) && <><Bolum b="İlgili Kişi Başvuruları" />
       {y.uzman && <>
-        <label htmlFor="kb-a">Başvuran</label><input required id="kb-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
+        <div className="yan"><label htmlFor="kb-a">Başvuran</label><input required id="kb-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
         <label htmlFor="kb-i">İletişim</label><input id="kb-i" value={f.iletisim} onChange={(e) => setF({ ...f, iletisim: e.target.value })} />
-        <label htmlFor="kb-k">Başvuru Kanalı</label><select id="kb-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['KEP', 'Yazılı başvuru (adres)', 'Sistemde kayıtlı e-posta'].map((x) => <option key={x}>{x}</option>)}</select>
-        <label htmlFor="kb-y">Güvenli Yanıt Kanalı</label><input id="kb-y" value={f.yanitKanali} onChange={(e) => setF({ ...f, yanitKanali: e.target.value })} />
+        <label htmlFor="kb-k">Başvuru Kanalı</label><select id="kb-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['KEP', 'Yazılı başvuru (adres)', 'Sistemde kayıtlı e-posta'].map((x) => <option key={x}>{x}</option>)}</select></div>
+        <div className="yan"><label htmlFor="kb-y">Güvenli Yanıt Kanalı</label><input id="kb-y" value={f.yanitKanali} onChange={(e) => setF({ ...f, yanitKanali: e.target.value })} />
         <label htmlFor="kb-t">Talep Türü</label><select id="kb-t" value={f.talep} onChange={(e) => setF({ ...f, talep: e.target.value })}>{HAK.map((x) => <option key={x}>{x}</option>)}</select>
-        <label htmlFor="kb-d">Alınma Tarihi</label><input required id="kb-d" type="date" value={f.alinma} onChange={(e) => setF({ ...f, alinma: e.target.value })} />
+        <label htmlFor="kb-d">Alınma Tarihi</label><input required id="kb-d" type="date" value={f.alinma} onChange={(e) => setF({ ...f, alinma: e.target.value })} /></div>
         <button className="btn2" disabled={!f.ad.trim() || !f.alinma} onClick={() => is('/kvkk-basvuru', { ...f, talepler: [f.talep] }, 'Başvuru kaydedildi.')}>Başvuruyu Kaydet</button></>}
       {bs.map((a) => <div className="soru" key={a.kimlik}><span><b className="koyu">{a.basvuru_no}</b> · {a.basvuran_ad_soyad} · Son Yanıt: {a.son_yanit_tarihi} · {a.durum}{a.karar ? ` · ${a.karar}` : ''}</span>
         {y.uzman && a.durum === 'İncelemede' && <div className="tam">

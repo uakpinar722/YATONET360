@@ -128,8 +128,8 @@ export function Profilim() {
         <button className="btn hayir" disabled={!kapat} onClick={() => void yap(() => istek('/hesabim/kapatma-talebi', { onay: true }).then(() => { window.location.reload(); }), 'Hesabınız kapatıldı.')}>Hesabımı Kapat</button>
       </>}
       <h2 className="ara">E-posta Değiştir</h2>
-      <label htmlFor="ep-y">Yeni E-posta</label><input required id="ep-y" type="email" value={ep.yeni} onChange={(e) => setEp({ ...ep, yeni: e.target.value })} />
-      <label htmlFor="ep-p">Parolanız</label><input id="ep-p" type="password" value={ep.parola} onChange={(e) => setEp({ ...ep, parola: e.target.value })} />
+      <div className="yan"><label htmlFor="ep-y">Yeni E-posta</label><input required id="ep-y" type="email" value={ep.yeni} onChange={(e) => setEp({ ...ep, yeni: e.target.value })} />
+      <label htmlFor="ep-p">Parolanız</label><input id="ep-p" type="password" value={ep.parola} onChange={(e) => setEp({ ...ep, parola: e.target.value })} /></div>
       <button className="btn2" disabled={!ep.yeni} onClick={() => void yap(() => istek('/profil/eposta-talep', { yeni: ep.yeni, parola: ep.parola }), 'Doğrulama kodu yeni adresinize gönderildi.')}>Kod Gönder</button>
       <label htmlFor="ep-k">Doğrulama Kodu</label><input id="ep-k" inputMode="numeric" value={ep.kod} onChange={(e) => setEp({ ...ep, kod: e.target.value })} />
       <button className="btn2" disabled={ep.kod.length !== 6} onClick={() => void yap(() => istek('/profil/eposta-onay', { kod: ep.kod }), 'E-posta adresiniz değiştirildi.')}>Doğrula</button>

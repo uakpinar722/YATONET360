@@ -18,9 +18,9 @@ export function SozlesmeSureleri() {
     <label htmlFor="ss-t">Sözleşme Tarafı</label><select id="ss-t" value={f.taraf} onChange={(e) => setF({ ...f, taraf: e.target.value })}>{['Sigorta Şirketi', 'Kurumsal Müşteri'].map((x) => <option key={x}>{x}</option>)}</select>
     {f.taraf === 'Sigorta Şirketi' ? <><label htmlFor="ss-s">Sigorta Şirketi</label><input id="ss-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} /></>
       : <><label htmlFor="ss-k">Kurumsal Müşteri</label><select id="ss-k" value={f.kurum} onChange={(e) => setF({ ...f, kurum: e.target.value })}><option value="">Seçiniz</option>{k.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.unvan}</option>)}</select></>}
-    <label htmlFor="ss-r">Süre Türü</label><select id="ss-r" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['İlk Yanıt', 'Keşif', 'Teklif'].map((x) => <option key={x}>{x}</option>)}</select>
+    <div className="yan"><label htmlFor="ss-r">Süre Türü</label><select id="ss-r" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['İlk Yanıt', 'Keşif', 'Teklif'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="ss-o">Öncelik</label><select id="ss-o" value={f.oncelik} onChange={(e) => setF({ ...f, oncelik: e.target.value })}>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor="ss-h">Taahhüt Süresi (Saat)</label><input required id="ss-h" inputMode="decimal" value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} />
+    <label htmlFor="ss-h">Taahhüt Süresi (Saat)</label><input required id="ss-h" inputMode="decimal" value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} /></div>
     <button className="btn2" disabled={!f.saat || !(f.taraf === 'Sigorta Şirketi' ? f.sigortaci.trim() : f.kurum)} onClick={kaydet}>Süreyi Kaydet</button>
     <OdemeVadesi kurumlar={k} />
     <KesifBedeli /></>;
@@ -34,9 +34,9 @@ function KesifBedeli() {
   const kaydet = () => void istek('/sigorta-kesif-bedeli', { sigortaci: f.sigortaci, tutar: sayiOku(f.tutar), dayanak: f.dayanak }).then(() => { setM('Ek-1 keşif bedeli kaydedildi.'); setF({ sigortaci: '', tutar: '', dayanak: '' }); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Ek-1 Keşif Bedeli" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 ? <div className="not">Kayıt bulunmamaktadır; keşif bedeli proformada elle girilir.</div> : l.map((x) => <div key={x.sigortaci_adi}>{x.sigortaci_adi} · {x.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR · {x.dayanak}</div>)}</div>
-    <label htmlFor="kb-s">Sigorta Şirketi</label><input id="kb-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} />
+    <div className="yan"><label htmlFor="kb-s">Sigorta Şirketi</label><input id="kb-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} />
     <label htmlFor="kb-t">Keşif Bedeli (EUR)</label><input id="kb-t" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
-    <label htmlFor="kb-d">Dayanak</label><input id="kb-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} />
+    <label htmlFor="kb-d">Dayanak</label><input id="kb-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} /></div>
     <button className="btn2" disabled={!f.sigortaci.trim() || !f.tutar || !f.dayanak.trim()} onClick={kaydet}>Keşif Bedelini Kaydet</button></>;
 }
 
@@ -52,7 +52,7 @@ function OdemeVadesi({ kurumlar }: { kurumlar: { kimlik: string; unvan: string }
     <label htmlFor="ov-t">Sözleşme Tarafı</label><select id="ov-t" value={f.taraf} onChange={(e) => setF({ ...f, taraf: e.target.value })}>{['Sigorta Şirketi', 'Kurumsal Müşteri'].map((x) => <option key={x}>{x}</option>)}</select>
     {f.taraf === 'Sigorta Şirketi' ? <><label htmlFor="ov-s">Sigorta Şirketi</label><input id="ov-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} /></>
       : <><label htmlFor="ov-k">Kurumsal Müşteri</label><select id="ov-k" value={f.kurum} onChange={(e) => setF({ ...f, kurum: e.target.value })}><option value="">Seçiniz</option>{kurumlar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.unvan}</option>)}</select></>}
-    <label htmlFor="ov-g">Vade (Fatura Tarihinden Gün)</label><input required id="ov-g" inputMode="numeric" value={f.gun} onChange={(e) => setF({ ...f, gun: e.target.value })} />
-    <label htmlFor="ov-d">Dayanak</label><input required id="ov-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} />
+    <div className="yan"><label htmlFor="ov-g">Vade (Fatura Tarihinden Gün)</label><input required id="ov-g" inputMode="numeric" value={f.gun} onChange={(e) => setF({ ...f, gun: e.target.value })} />
+    <label htmlFor="ov-d">Dayanak</label><input required id="ov-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} /></div>
     <button className="btn2" disabled={!f.gun || !f.dayanak.trim() || !(f.taraf === 'Sigorta Şirketi' ? f.sigortaci.trim() : f.kurum)} onClick={kaydet}>Vadeyi Kaydet</button></>;
 }

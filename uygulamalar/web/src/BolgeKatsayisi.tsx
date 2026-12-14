@@ -15,8 +15,8 @@ export function BolgeKatsayisi() {
     {v.bolgeler.map((x) => <div key={x.bolge} className="soru"><span>{x.bolge} · {k(x.katsayi)}</span></div>)}
     {v.talepler.map((x) => <div key={x.kimlik} className="not">{x.bolge} · {k(x.yeni_katsayi)} · {x.durum} · {x.gerekce}</div>)}
     {v.hazirlar && <div className="ozet">
-      <label htmlFor="bk-b">Bölge</label><select id="bk-b" value={f.bolge} onChange={(e) => setF({ ...f, bolge: e.target.value })}><option value="">Seçiniz</option>{v.bolgeler.map((x) => <option key={x.bolge}>{x.bolge}</option>)}</select>
-      <label htmlFor="bk-k">Yeni Katsayı</label><input id="bk-k" inputMode="decimal" value={f.katsayi} onChange={(e) => setF({ ...f, katsayi: e.target.value })} />
+      <div className="yan"><label htmlFor="bk-b">Bölge</label><select id="bk-b" value={f.bolge} onChange={(e) => setF({ ...f, bolge: e.target.value })}><option value="">Seçiniz</option>{v.bolgeler.map((x) => <option key={x.bolge}>{x.bolge}</option>)}</select>
+      <label htmlFor="bk-k">Yeni Katsayı</label><input id="bk-k" inputMode="decimal" value={f.katsayi} onChange={(e) => setF({ ...f, katsayi: e.target.value })} /></div>
       <label htmlFor="bk-g">Gerekçe</label><input required id="bk-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2" disabled={!f.bolge || !f.katsayi || !f.gerekce.trim()} onClick={() => void istek('/bolge-katsayisi/talep', f).then(() => { setM('Talep onaya gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder>
     </div>}

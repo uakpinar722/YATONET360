@@ -42,8 +42,8 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
       <label htmlFor="yd-t">İçerik Türü</label><select id="yd-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{(v.yonetici === 'Tam' ? ['Video', 'Sıkça Sorulan Soru', 'Kılavuz'] : ['Sıkça Sorulan Soru']).map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="yd-b">{f.tur === 'Sıkça Sorulan Soru' ? 'Soru' : 'Başlık'}</label><input id="yd-b" value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} />
       <label htmlFor="yd-m">{f.tur === 'Sıkça Sorulan Soru' ? 'Yanıt' : 'Açıklama'}</label><textarea id="yd-m" rows={3} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />
-      <label htmlFor="yd-d">Dil</label><select id="yd-d" value={f.dil} onChange={(e) => setF({ ...f, dil: e.target.value })}><option>Türkçe</option><option>İngilizce</option></select>
-      <label htmlFor="yd-h">Hedef Kitle</label><select id="yd-h" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })}>{v.hedefler.map((x) => <option key={x}>{x}</option>)}</select>
+      <div className="yan"><label htmlFor="yd-d">Dil</label><select id="yd-d" value={f.dil} onChange={(e) => setF({ ...f, dil: e.target.value })}><option>Türkçe</option><option>İngilizce</option></select>
+      <label htmlFor="yd-h">Hedef Kitle</label><select id="yd-h" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })}>{v.hedefler.map((x) => <option key={x}>{x}</option>)}</select></div>
       <button className="btn2 kucuk" disabled={!f.baslik.trim()} onClick={() => is(istek('/yardim-icerigi', f).then((r) => { setF({ ...f, baslik: '', metin: '' }); return r; }), 'İçerik eklendi.')}>Ekle</button>
     </details>}
   </>;

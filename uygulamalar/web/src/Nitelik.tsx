@@ -31,9 +31,9 @@ export function OnayYetkisi({ tum = false }: { tum?: boolean }) {
     {tum && v.duzenler && <>
       <div className="not">Makam limitleri: {v.makamlar.map((x) => `${x.rol} ${x.limitEur === null ? 'limitsiz' : eur(x.limitEur)}`).join(' · ')}</div>
       {m && <div className="not" role="status">{m}</div>}
-      <label htmlFor="oy-k">Kişi</label><select id="oy-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{v.satirlar.map((s) => <option key={s.kullanici} value={s.kullanici}>{s.ad}</option>)}</select>
+      <div className="yan"><label htmlFor="oy-k">Kişi</label><select id="oy-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{v.satirlar.map((s) => <option key={s.kullanici} value={s.kullanici}>{s.ad}</option>)}</select>
       <label htmlFor="oy-r">Makam</label><select id="oy-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option>Ticari İşler Direktörü</option><option>Genel Müdür Yardımcısı</option></select>
-      <label htmlFor="oy-l">Limit (EUR, KDV Hariç)</label><input id="oy-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} />
+      <label htmlFor="oy-l">Limit (EUR, KDV Hariç)</label><input id="oy-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} /></div>
       <label htmlFor="oy-g">Gerekçe</label><input id="oy-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <button className="btn2" disabled={!f.kullanici || !f.limit} onClick={() => void istek('/onay-yetkisi', { kullanici: f.kullanici, rol: f.rol, limitEur: sayiOku(f.limit), gerekce: f.gerekce }).then(() => { setM('Onay yetkisi kaydedildi.'); setF({ ...f, limit: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button>
     </>}</div>;
@@ -61,9 +61,9 @@ export function GumrukTalimati({ dosya }: { dosya: string }) {
   if (!on) return null; // yalnız yabancı bayraklı yatta
   return <div className="blok"><Bolum b="Gümrük Müşaviri Talimatı" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="not">{new Date(x.zaman).toLocaleString('tr-TR')} · {x.musavir_adi} ({x.eposta}) · Gönderen: {x.gonderen}</div>)}
-    <label htmlFor="gm-a">Gümrük Müşaviri</label><input id="gm-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} onBlur={() => void onizle()} />
+    <div className="yan"><label htmlFor="gm-a">Gümrük Müşaviri</label><input id="gm-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} onBlur={() => void onizle()} />
     <label htmlFor="gm-e">E-posta</label><input id="gm-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
-    <label htmlFor="gm-d">Dil</label><select id="gm-d" value={f.dil} onChange={(e) => { const g = { ...f, dil: e.target.value }; setF(g); void onizle(g); }}><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>
+    <label htmlFor="gm-d">Dil</label><select id="gm-d" value={f.dil} onChange={(e) => { const g = { ...f, dil: e.target.value }; setF(g); void onizle(g); }}><option value="tr">Türkçe</option><option value="en">İngilizce</option></select></div>
     <div className="ozet tam-metin">{on}</div>
     <button className="btn2" disabled={!f.ad || !f.eposta} onClick={() => void istek(`/dosya/${dosya}/gumruk-musaviri`, f).then(() => { setM('Talimat gümrük müşavirine gönderildi.'); return yk(); }).catch((e: Error) => setM(e.message))}>Talimatı Gönder</button></div>;
 }

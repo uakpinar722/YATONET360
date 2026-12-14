@@ -20,8 +20,8 @@ export function TeknikCizim({ dosya }: { dosya: string }) {
         {v.hazirlar && c.durum === 'Onaylı' && <><label htmlFor={`cz-r-${c.kimlik}`}>Revizyon Açıklaması</label><input id={`cz-r-${c.kimlik}`} value={rv[c.kimlik] ?? ''} onChange={(e) => setRv({ ...rv, [c.kimlik]: e.target.value })} />
           <button className="btn2 kucuk" onClick={() => is(istek(`/teknik-cizim/${c.kimlik}/revizyon`, { aciklama: rv[c.kimlik] }), 'Yeni revizyon taslak olarak açıldı.')}>Revizyon Aç</button></>}</div></div>)}
     {v.hazirlar && <div className="izgara"><b>Yeni Çizim</b>
-      <label htmlFor="cz-ad">Çizim Adı</label><input id="cz-ad" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
-      <label htmlFor="cz-o">Ölçek</label><input id="cz-o" placeholder="ör. 1:20 veya Ölçeksiz" value={f.olcek} onChange={(e) => setF({ ...f, olcek: e.target.value })} />
+      <div className="yan"><label htmlFor="cz-ad">Çizim Adı</label><input id="cz-ad" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
+      <label htmlFor="cz-o">Ölçek</label><input id="cz-o" placeholder="ör. 1:20 veya Ölçeksiz" value={f.olcek} onChange={(e) => setF({ ...f, olcek: e.target.value })} /></div>
       <BelgeSec ad="Çizim Görseli (PNG/JPG)" bagTuru="Dosya" bagKimligi={dosya} deger={belge} sec={setBelge} />
       <label htmlFor="cz-n">Genel Notlar</label><textarea id="cz-n" value={f.notlar} onChange={(e) => setF({ ...f, notlar: e.target.value })} />
       <button className="btn kucuk" onClick={() => is(istek(`/dosya/${dosya}/teknik-cizim`, { ...f, belge }).then(() => { setF({ ad: '', olcek: '', notlar: '' }); setBelge(''); }), 'Çizim taslak olarak kaydedildi.')}>Kaydet</button></div>}</details>;

@@ -24,9 +24,9 @@ export function Yediemin({ id }: { id: string }) {
     <div className="bolum">Yetkili Makam İşlemleri ({mi.length})</div>
     {mi.map((x) => <div key={x.kimlik} className="soru"><span>{x.islem_tarihi.split('-').reverse().join('.')} · {x.makam} · {x.islem}{x.aciklama ? ` · ${x.aciklama}` : ''} · {x.kaydeden}</span></div>)}
     <div className="ozet">
-      <label htmlFor="ym-m">Makam</label><input id="ym-m" value={mf.makam} onChange={(e) => setMf({ ...mf, makam: e.target.value })} />
+      <div className="yan"><label htmlFor="ym-m">Makam</label><input id="ym-m" value={mf.makam} onChange={(e) => setMf({ ...mf, makam: e.target.value })} />
       <label htmlFor="ym-i">İşlem</label><input id="ym-i" value={mf.islem} onChange={(e) => setMf({ ...mf, islem: e.target.value })} />
-      <label htmlFor="ym-t">İşlem Tarihi</label><input id="ym-t" type="date" value={mf.tarih} onChange={(e) => setMf({ ...mf, tarih: e.target.value })} />
+      <label htmlFor="ym-t">İşlem Tarihi</label><input id="ym-t" type="date" value={mf.tarih} onChange={(e) => setMf({ ...mf, tarih: e.target.value })} /></div>
       <label htmlFor="ym-a">Açıklama</label><input id="ym-a" value={mf.aciklama} onChange={(e) => setMf({ ...mf, aciklama: e.target.value })} />
       <button className="btn2 kucuk" disabled={!mf.makam.trim() || !mf.islem.trim() || !mf.tarih} onClick={() => void istek<{ bildirilenFirma: number }>(`/dosya/${id}/yetkili-makam-islemi`, { ...mf, aciklama: mf.aciklama || undefined }).then((r) => { setM(`Yetkili makam işlemi kaydedildi; ${r.bildirilenFirma ? `${r.bildirilenFirma} iş emrinin firmasına bildirildi, ` : ''}Hukuk ve Uyum Direktörüne değerlendirme görevi açıldı.`); setMf({ makam: '', islem: '', tarih: '', aciklama: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
     </div>

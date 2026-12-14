@@ -111,9 +111,9 @@ export function IhbarTaslaklari() {
         <tbody>{k.kurallar.map((x) => <tr key={x.kimlik}><td>{x.gonderen_alan_adi === '*' ? 'Tüm Sigorta Şirketleri' : x.gonderen_alan_adi}</td><td className="sb-alan">{x.alan}</td><td><span className={`rozet ${x.aktif ? 'yesil' : 'gri'}`}>{x.aktif ? 'Etkin' : 'Pasif'}</span></td>
           <td className="sb-desen">{desenAcik.includes(x.kimlik) ? <><code className="desen">{x.desen}</code><button type="button" className="baglanti" onClick={() => setDesenAcik(desenAcik.filter((y) => y !== x.kimlik))}>Deseni Gizle</button></> : <button type="button" className="baglanti" onClick={() => setDesenAcik([...desenAcik, x.kimlik])}>Deseni Göster</button>}</td></tr>)}</tbody></STablo></div>}
       {k.duzenler && <div className="form-kutu"><div className="fk-baslik">Yeni Şablon Kuralı</div>
-        <label htmlFor="sk-a">Gönderen Alan Adı (* = Bilinen Tüm Sigorta Şirketleri)</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
+        <div className="yan"><label htmlFor="sk-a">Gönderen Alan Adı (* = Bilinen Tüm Sigorta Şirketleri)</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
         <label htmlFor="sk-l">Alan</label><select id="sk-l" value={f.alan} onChange={(e) => setF({ ...f, alan: e.target.value })}><option value="">Seçiniz</option>{k.alanlar.map((a) => <option key={a}>{a}</option>)}</select>
-        <label htmlFor="sk-d">Desen (Düzenli İfade; İlk Grup Değerdir)</label><input id="sk-d" value={f.desen} onChange={(e) => setF({ ...f, desen: e.target.value })} placeholder="Hasar Dosya No:\s*(\S+)" />
+        <label htmlFor="sk-d">Desen (Düzenli İfade; İlk Grup Değerdir)</label><input id="sk-d" value={f.desen} onChange={(e) => setF({ ...f, desen: e.target.value })} placeholder="Hasar Dosya No:\s*(\S+)" /></div>
         <button type="button" className="btn2 kucuk" disabled={!f.gonderenAlanAdi.trim() || !f.alan || !f.desen.trim()} onClick={() => void istek('/eposta-sablon-kurali', f).then(() => { setM('Kural kaydedildi.'); setF({ gonderenAlanAdi: '', alan: '', desen: '' }); yk(); }).catch((e) => setM(e.message))}>Kuralı Kaydet</button>
       </div>}
     </details>

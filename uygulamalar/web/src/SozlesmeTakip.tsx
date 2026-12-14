@@ -51,9 +51,9 @@ export function SozlesmeTakip() {
     {v.kayitAcar !== false && <div className="izgara"><b>Yeni Sözleşme Kaydı</b>
       <label htmlFor="st-tur">Sözleşme Türü</label><select id="st-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value, sahipRol: '' })}><option value="">Seçiniz</option>{turler.map((x) => <option key={x.tur}>{x.tur}</option>)}</select>
       {oneri && <div className="not">Önerilen Sözleşme Sahibi: {oneri}</div>}
-      <label htmlFor="st-taraf">Karşı Taraf</label><input id="st-taraf" value={f.tarafAdi} onChange={(e) => setF({ ...f, tarafAdi: e.target.value })} />
+      <div className="yan"><label htmlFor="st-taraf">Karşı Taraf</label><input id="st-taraf" value={f.tarafAdi} onChange={(e) => setF({ ...f, tarafAdi: e.target.value })} />
       <label htmlFor="st-y">Yürürlük Tarihi</label><input id="st-y" type="date" value={f.yururluk} onChange={(e) => setF({ ...f, yururluk: e.target.value })} />
-      <label htmlFor="st-b">Bitiş Tarihi</label><input id="st-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
+      <label htmlFor="st-b">Bitiş Tarihi</label><input id="st-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div>
       <label className="kutu"><input type="checkbox" checked={f.otomatikYenileme} onChange={(e) => setF({ ...f, otomatikYenileme: e.target.checked })} /><span>Otomatik yenileme hükmü var</span></label>
       <label htmlFor="st-f">Fesih Bildirim Süresi (Gün)</label><input id="st-f" type="number" value={f.fesihGun} onChange={(e) => setF({ ...f, fesihGun: e.target.value })} />
       <label htmlFor="st-kanal">Kurumsal Kanal (KEP, E-posta, Adres)</label><input id="st-kanal" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })} />

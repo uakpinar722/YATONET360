@@ -21,8 +21,8 @@ export function ImzaBeyani() {
     {bekleyen.map((x) => <details key={x.kimlik} open><summary><b>{x.belge_turu}</b> · {x.konu} · Hazırlayan: {x.hazirlayan}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</summary><p style={{ whiteSpace: 'pre-wrap' }}>{x.icerik}</p>
       <button className="btn2 evet kucuk" onClick={() => is(istek(`/imza-beyani/${x.kimlik}/onayla`, {}), 'Onayınız kaydedildi.')}>Okudum, Onaylıyorum</button></details>)}
     <details><summary>Yeni Belge Onayı İste</summary><Talimat b="Yeni Belge Onayı İste" />
-      <label htmlFor="ib-t">Belge Türü</label><select id="ib-t" value={f.belgeTuru} onChange={(e) => setF({ ...f, belgeTuru: e.target.value })}>{TURLER.map((t) => <option key={t}>{t}</option>)}</select>
-      <label htmlFor="ib-k">Onaylayacak Kişi</label><select id="ib-k" value={f.kisi} onChange={(e) => setF({ ...f, kisi: e.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
+      <div className="yan"><label htmlFor="ib-t">Belge Türü</label><select id="ib-t" value={f.belgeTuru} onChange={(e) => setF({ ...f, belgeTuru: e.target.value })}>{TURLER.map((t) => <option key={t}>{t}</option>)}</select>
+      <label htmlFor="ib-k">Onaylayacak Kişi</label><select id="ib-k" value={f.kisi} onChange={(e) => setF({ ...f, kisi: e.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select></div>
       <label htmlFor="ib-o">Konu</label><input id="ib-o" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
       <label htmlFor="ib-i">İçerik</label><textarea id="ib-i" rows={4} value={f.icerik} onChange={(e) => setF({ ...f, icerik: e.target.value })} />
       <button className="btn2" disabled={!f.kisi || !f.konu.trim() || !f.icerik.trim()} onClick={() => is(istek('/imza-beyani', f).then(() => setF({ ...f, konu: '', icerik: '' })), 'Belge onaya gönderildi.')}>Onaya Gönder</button>

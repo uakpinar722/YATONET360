@@ -528,9 +528,9 @@ function MuadilEsdegerlik({ l }: { l: { dosya_no: string; rapor_no: string; muad
   return <><Bolum b="Muadil Parça Eşdeğerliği" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <Bos m="Yöntem raporlarında muadil parça bulunmamaktadır." adim="Yöntem raporunda muadil parça önerildiğinde eşdeğerlik incelemesi burada görünür." /> : l.map((x) => <div key={`${x.rapor_no}-${x.muadil}`} className="ozet kart-sol"><div className="ust2"><b>{x.muadil}</b><Rozet s={x.listede ? 'yesil' : 'sari'} c={x.listede ? 'Onaylı Listede' : 'Eşdeğerlik Bekliyor'} /></div><ParcaliSatir metin={`${yz(x.dosya_no)} · ${yz(x.rapor_no)}`} />
       {!x.listede && <button className="btn2 kucuk" onClick={() => setF({ ...f, muadil: x.muadil })}>Listeye Ekle</button>}</div>)}
-    <label htmlFor="me-o">Orijinal Parça No</label><input id="me-o" value={f.orijinal} onChange={(e) => setF({ ...f, orijinal: e.target.value })} />
+    <div className="yan"><label htmlFor="me-o">Orijinal Parça No</label><input id="me-o" value={f.orijinal} onChange={(e) => setF({ ...f, orijinal: e.target.value })} />
     <label htmlFor="me-m">Muadil Parça No</label><input id="me-m" value={f.muadil} onChange={(e) => setF({ ...f, muadil: e.target.value })} />
-    <label htmlFor="me-d">Dayanak</label><select id="me-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })}><option>Üretici Eşdeğerlik Belgesi</option><option>Klas Onayı</option></select>
+    <label htmlFor="me-d">Dayanak</label><select id="me-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })}><option>Üretici Eşdeğerlik Belgesi</option><option>Klas Onayı</option></select></div>
     <button className="btn2 kucuk" disabled={!f.orijinal || !f.muadil} onClick={() => void istek('/onayli-parca', f).then(() => setM('Muadil parça onaylı listeye eklendi.')).catch((e: Error) => setM(e.message))}>Eşdeğerliği Kaydet</button></>;
 }
 

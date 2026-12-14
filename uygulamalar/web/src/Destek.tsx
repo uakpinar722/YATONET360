@@ -34,9 +34,9 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
     <Bolum b="Yeni Talep" />
     <label htmlFor="ds-t">Talep Türü</label><select id="ds-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Hata', 'Öneri', 'Soru'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="ds-b">Kısa Açıklama</label><input required id="ds-b" value={f.belirti} onChange={(e) => setF({ ...f, belirti: e.target.value })} />
-    <label htmlFor="ds-e">Ekran veya İşlem</label><input id="ds-e" value={f.ekran} onChange={(e) => setF({ ...f, ekran: e.target.value })} />
+    <div className="yan"><label htmlFor="ds-e">Ekran veya İşlem</label><input id="ds-e" value={f.ekran} onChange={(e) => setF({ ...f, ekran: e.target.value })} />
     <label htmlFor="ds-k">Etkisi</label><input id="ds-k" value={f.etki} onChange={(e) => setF({ ...f, etki: e.target.value })} />
-    <label htmlFor="ds-y">Beklenen Sonuç</label><input id="ds-y" value={f.beklenen} onChange={(e) => setF({ ...f, beklenen: e.target.value })} />
+    <label htmlFor="ds-y">Beklenen Sonuç</label><input id="ds-y" value={f.beklenen} onChange={(e) => setF({ ...f, beklenen: e.target.value })} /></div>
     {f.tur === 'Hata' && <>
       <label htmlFor="ds-n">Etkilenen Kullanıcı veya İş Sayısı</label><input id="ds-n" inputMode="numeric" value={f.etkilenen} onChange={(e) => setF({ ...f, etkilenen: e.target.value })} />
       {K('sistemKullanilamiyor', 'Sistem kullanılamıyor')}{K('kritikSurec', 'Kritik süreç durdu')}{K('guvenlik', 'Güvenlik olayı')}{K('veriButunlugu', 'Veri hatalı veya kayıp')}{K('musteriMali', 'Müşteriyi veya ödemeyi etkiliyor')}</>}

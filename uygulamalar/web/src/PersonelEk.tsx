@@ -17,14 +17,14 @@ export function PersonelEk() {
     <div className="ozet">{v.zimmetlerim.map((x) => <div key={x.kimlik}>{x.ekipman}{x.seri_no ? ` · ${x.seri_no}` : ''} · {tr(x.teslim_tarihi)}{x.iade_zamani ? ' · İade Edildi' : ''}</div>)}{v.serbestZamanlarim.map((x) => <div key={x.nobet_tarihi}>Nöbet {tr(x.nobet_tarihi)} · {x.duzen} · {tr(x.uygulama_tarihi)}</div>)}</div>
     {/* ZMT-1 (CEO 14.12.2026): CEO zimmet beyanı girmez; CEO zimmeti İdari İşler tarafından Varlıklar üzerinden kaydedilir. */}
     {v.beyanEder !== false && <><label htmlFor="pe-e">Teslim Aldığım Ekipman</label><input required id="pe-e" value={z.ekipman} onChange={(x) => setZ({ ...z, ekipman: x.target.value })} />
-    <label htmlFor="pe-s">Seri No</label><input id="pe-s" value={z.seri} onChange={(x) => setZ({ ...z, seri: x.target.value })} />
-    <label htmlFor="pe-t">Teslim Tarihi</label><input required id="pe-t" type="date" value={z.tarih} onChange={(x) => setZ({ ...z, tarih: x.target.value })} />
+    <div className="yan"><label htmlFor="pe-s">Seri No</label><input id="pe-s" value={z.seri} onChange={(x) => setZ({ ...z, seri: x.target.value })} />
+    <label htmlFor="pe-t">Teslim Tarihi</label><input required id="pe-t" type="date" value={z.tarih} onChange={(x) => setZ({ ...z, tarih: x.target.value })} /></div>
     <button className="btn2 kucuk" disabled={!z.ekipman.trim() || !z.tarih} onClick={() => is(istek('/zimmet', z).then(() => setZ({ ekipman: '', seri: '', tarih: '' })), 'Zimmet beyanınız kaydedildi.')}>Beyan Ediyorum</button></>}
     {v.zimmetYetkili && v.acikZimmetler.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad_soyad} · {x.ekipman}{x.seri_no ? ` · ${x.seri_no}` : ''}</span><button className="btn2 kucuk" onClick={() => is(istek(`/zimmet/${x.kimlik}/iade`, {}), 'İade alındı.')}>İade Alındı</button></div>)}
     {v.zimmetYetkili && <><Bolum b="Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)" />
-      <label htmlFor="pi-p">Personel</label><select required id="pi-p" value={iz.personel} onChange={(x) => setIz({ ...iz, personel: x.target.value, belge: '' })}><option value="">Seçiniz</option>{(v.personeller ?? []).map((p) => <option key={p.kimlik} value={p.kimlik}>{p.ad_soyad}</option>)}</select>
+      <div className="yan"><label htmlFor="pi-p">Personel</label><select required id="pi-p" value={iz.personel} onChange={(x) => setIz({ ...iz, personel: x.target.value, belge: '' })}><option value="">Seçiniz</option>{(v.personeller ?? []).map((p) => <option key={p.kimlik} value={p.kimlik}>{p.ad_soyad}</option>)}</select>
       <label htmlFor="pi-e">Ekipman</label><input required id="pi-e" value={iz.ekipman} onChange={(x) => setIz({ ...iz, ekipman: x.target.value })} />
-      <label htmlFor="pi-s">Seri No</label><input id="pi-s" value={iz.seri} onChange={(x) => setIz({ ...iz, seri: x.target.value })} />
+      <label htmlFor="pi-s">Seri No</label><input id="pi-s" value={iz.seri} onChange={(x) => setIz({ ...iz, seri: x.target.value })} /></div>
       <label htmlFor="pi-t">Teslim Tarihi</label><input required id="pi-t" type="date" value={iz.tarih} onChange={(x) => setIz({ ...iz, tarih: x.target.value })} />
       {iz.personel && <BelgeSec ad="Islak İmzalı Zimmet Belgesi" bagTuru="Personel" bagKimligi={iz.personel} deger={iz.belge} sec={(b) => setIz({ ...iz, belge: b })} />}
       <button className="btn2 kucuk" disabled={!iz.personel || !iz.ekipman.trim() || !iz.tarih || !iz.belge} onClick={() => is(istek('/zimmet/islak-imza', iz).then(() => setIz({ personel: '', ekipman: '', seri: '', tarih: '', belge: '' })), 'Zimmet kaydedildi.')}>Zimmeti Kaydet</button></>}

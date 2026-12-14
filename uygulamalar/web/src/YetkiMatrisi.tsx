@@ -15,9 +15,9 @@ export function YetkiMatrisi() {
     <label htmlFor="ym-r">Rol</label><select id="ym-r" value={rol} onChange={(e) => { setRol(e.target.value); void yk(e.target.value); }}><option value="">Seçiniz</option>{v.roller.map((x) => <option key={x}>{x}</option>)}</select>
     {rol && <div className="not">İzinler: {v.rolIzinleri.length ? v.rolIzinleri.join(', ') : 'Yok'}</div>}
     {rol && v.hazirlar && <div className="ozet">
-      <label htmlFor="ym-i">İzin</label><select id="ym-i" value={f.izin} onChange={(e) => setF({ ...f, izin: e.target.value })}><option value="">Seçiniz</option>{v.izinler.map((x) => <option key={x}>{x}</option>)}</select>
+      <div className="yan"><label htmlFor="ym-i">İzin</label><select id="ym-i" value={f.izin} onChange={(e) => setF({ ...f, izin: e.target.value })}><option value="">Seçiniz</option>{v.izinler.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="ym-s">İşlem</label><select id="ym-s" value={f.islem} onChange={(e) => setF({ ...f, islem: e.target.value })}><option>Ekle</option><option>Kaldır</option></select>
-      <label htmlFor="ym-k">Risk</label><select id="ym-k" value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}>{['Düşük', 'Orta', 'Yüksek'].map((x) => <option key={x}>{x}</option>)}</select>
+      <label htmlFor="ym-k">Risk</label><select id="ym-k" value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}>{['Düşük', 'Orta', 'Yüksek'].map((x) => <option key={x}>{x}</option>)}</select></div>
       <label htmlFor="ym-g">İşlev veya Risk Değişikliği Gerekçesi</label><input required id="ym-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <OnayaGonder rol="Rolün Bağlı Olduğu Makam" className="btn2" disabled={!f.izin || !f.gerekce.trim()} onClick={gonder}>Onaya Gönder</OnayaGonder>
     </div>}
