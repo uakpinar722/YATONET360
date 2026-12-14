@@ -6,6 +6,19 @@ import { basHarfBuyuk } from './Yazim';
  */
 const ilk = (m: string) => m.replace(/^(\s*)(\p{L})/u, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
 const basHarf = (m: string) => basHarfBuyuk(m); // CEO 14.12.2026: bağlaçlar küçük
+/**
+ * CEO 14.12.2026: birden çok cümleli açıklama tek paragraf değil, zebra satırlı liste olur. Aynı etiketle başlayan cümleler
+ * (ör. art arda "Firma fiyatı geldi: …") tek satırda birleşir. Cümle sonu: nokta + boşluk + büyük harf ("Rev.1" bölünmez).
+ */
+export function cumleler(m: string): { etiket: string | null; degerler: string[] }[] {
+  const l: { etiket: string | null; degerler: string[] }[] = [];
+  for (const c of m.split(/(?<=[.!?])\s+(?=[\p{Lu}0-9])/u).map((x) => x.trim().replace(/\.$/, '')).filter(Boolean)) {
+    const e = /^([^:]{2,40}):\s+(.+)$/su.exec(c); const et = e ? e[1]!.trim() : null; const d = e ? e[2]!.trim() : c;
+    const o = et ? l.find((x) => x.etiket === et) : undefined;
+    if (o) o.degerler.push(d); else l.push({ etiket: et, degerler: [d] });
+  }
+  return l;
+}
 const ETIKETLI = /^([^:·]{2,28}):\s+(.+)$/s;
 /** CEO 11.12.2026: etiketinde "tarih" geçen parça tarih şeridi; gerekçe / uyarı / hatırlatma parçası dikkat çeken ikaz şeridi olur. */
 const IKAZ = /^(gerekçe|uyarı|hatırlatma|dikkat)$/iu;
@@ -20,7 +33,9 @@ export function ParcaliSatir({ metin, parcalar }: { metin?: string | null; parca
   const rozet = digerleri.filter(kisa); const uzun = digerleri.filter((x) => !kisa(x));
   return <div className="parcali">
     {rozet.length > 0 && <div className="ps-rozetler">{rozet.map((x, n) => <span key={n} className="ps-rozet">{x}</span>)}</div>}
-    {uzun.map((x, n) => <div key={`u${n}`} className="ps-metin">{x}</div>)}
+    {uzun.map((x, n) => { const c = cumleler(x); return c.length > 1
+      ? <ul key={`u${n}`} className="ps-liste">{c.map((y, i) => <li key={i}>{y.etiket ? <><b>{y.etiket}</b>{y.degerler.join(', ')}</> : y.degerler[0]}</li>)}</ul>
+      : <div key={`u${n}`} className="ps-metin">{x}</div>; })}
     {etiketli.map((x, n) => { const m = x.match(ETIKETLI)!; const k = etiketSinifi(m[1]!); return <div key={`e${n}`} className={`ps-etiketli${k}`} role={k === ' pe-ikaz' ? 'note' : undefined}>
       {k && <svg className="pe-simge" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d={SIMGE[k]} fill="currentColor" /></svg>}<span className="pe-et">{basHarf(m[1]!.trim())}</span><span className="pe-deger">{ilk(m[2]!.trim())}</span></div>; })}
   </div>;

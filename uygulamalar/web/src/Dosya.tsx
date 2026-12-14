@@ -309,15 +309,24 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {not && <div className="uyari" role="status">{not}</div>}
       {d.musteri_risk_olayi && <div className="uyari" role="status">Müşteri Risk Olayı: {d.musteri_risk_olayi}</div>}
       <div className="ozet">
-        <div><Oncelik o={d.oncelik} /> · {d.statu}{d.asama ? ` · ${d.asama}` : ''}{d.hasar_ilerleyebilir ? ' · Hasar İlerleyebilir' : ''}</div>
+        {/* CEO 14.12.2026: dosya özeti etiket–değer satırları; durumlar rozet */}
+        <div className="dosya-rozetler"><Oncelik o={d.oncelik} /><em className="rozet lac">{d.statu}</em>{d.asama && <em className="rozet gri">{d.asama}</em>}{d.hasar_ilerleyebilir && <em className="rozet kirmizi">Hasar İlerleyebilir</em>}{d.bireysel6502 && <em className="rozet sari">6502 Kapsamında</em>}</div>
         {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''} <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {}))}>Kaldır</button></div>)}
-        <div>{d.musteri_turu} · {d.dosya_niteligi}{d.bireysel6502 ? ' · 6502 Kapsamında' : ''}</div>
-        <div>{d.kisa_teknik_tanim}</div>
+        <AD et="Müşteri Türü">{d.musteri_turu}</AD>
+        <AD et="Dosya Niteliği">{d.dosya_niteligi}</AD>
+        <AD et="Kısa Teknik Tanım">{d.kisa_teknik_tanim}</AD>
         <AD et="Konum">{d.konum}</AD>
-        {d.sigorta && <div>Sigorta: {d.sigorta.sigortaci_adi ?? '—'} · Hasar Dosya No: {d.sigorta.sigorta_hasar_dosya_no ?? '—'}</div>}
+        {d.sigorta && <><AD et="Sigortacı">{d.sigorta.sigortaci_adi ?? '—'}</AD><AD et="Hasar Dosya No">{d.sigorta.sigorta_hasar_dosya_no ?? '—'}</AD></>}
         {d.sigorta && <SigortaEposta id={id} eposta={d.sigorta.eposta} ek3={d.sigorta.onay_yetkilisi_eposta} yenile={yukle} />}
       </div>
-      {d.yapilacaklar.length > 0 && <div id="yapilacaklar" tabIndex={-1}><Blok baslik="Yapılacaklar">{d.yapilacaklar.map((y, n) => <div key={`${y.is}-${n}`} className={y.engel ? 'uyari' : ''}>{y.is} · {y.sorumlu}{y.hedef ? ` · Hedef: ${saat(y.hedef)}` : ''}{y.form && <> <button className="btn2 kucuk" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef); }}>Formu Aç</button></>}</div>)}</Blok></div>}
+      {d.yapilacaklar.length > 0 && <div id="yapilacaklar" tabIndex={-1}><Blok baslik="Yapılacaklar">{/* CEO 14.12.2026: tablo; engelli iş rozetle */}
+        <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Sorumlu Rol</th><th className="sut-dar">Hedef</th><th className="sut-dar" /></tr></thead>
+          <tbody>{d.yapilacaklar.map((y, n) => <tr key={`${y.is}-${n}`}>
+            <td data-ad="İş"><b>{y.is}</b>{y.engel && <> <em className="rozet kirmizi">İlerlemeyi Engelliyor</em></>}</td>
+            <td data-ad="Sorumlu Rol" className="sut-dar">{y.sorumlu}</td>
+            <td data-ad="Hedef" className="sut-dar">{y.hedef ? saat(y.hedef) : '—'}</td>
+            <td className="sut-dar">{y.form && <button className="btn2 kucuk" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef); }}>Formu Aç</button>}</td>
+          </tr>)}</tbody></STablo></div></Blok></div>}
       {d.sureler.length > 0 && <Blok baslik="Süreler">{d.sureler.map((s) => <div key={s.tur}>{s.tur}: <Sayac s={s} /></div>)}</Blok>}
       {(d.teklifAdimlari?.length ?? 0) > 0 && <Blok baslik="Teklif Adımları">{d.teklifAdimlari!.map((x, i) => { const kalan = x.son && !x.tamamlandi ? Math.round((new Date(x.son).getTime() - Date.now()) / 3_600_000) : null; return <div key={`${x.adim}-${i}`} className={kalan !== null && kalan < 0 ? 'hata' : 'not'}>{x.adim}: {x.tamamlandi ? `Tamamlandı ${new Date(x.tamamlandi).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}` : kalan === null ? 'Süre tanımsız' : kalan < 0 ? `${-kalan} saat aşıldı` : `${kalan} saat kaldı`}</div>; })}</Blok>}{/* YG-1603 */}
       {d.gerceklesme && (d.gerceklesme.fiziksel !== null || d.gerceklesme.finansal !== null) && <div className="ozet" data-t="gerceklesme">Fiziksel İlerleme: %{String(d.gerceklesme.fiziksel ?? 0).replace('.', ',')} · Finansal Gerçekleşme: {d.gerceklesme.finansal === null ? '—' : `%${String(d.gerceklesme.finansal).replace('.', ',')}`}</div>}

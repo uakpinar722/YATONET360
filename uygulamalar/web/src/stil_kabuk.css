@@ -819,3 +819,12 @@ td.tutar { color: var(--lac); font-weight: 700; }
 .btn2.git { background: var(--lac); border-color: var(--lac); color: #fff; }
 /* CEO 14.12.2026: dönem ifadeleri (Haftalık, Aylık …) ayrı rozette */
 .rozet.donem { background: #E8EEF7; color: var(--lac); border: 1px solid #C9D6EA; margin-right: 6px; }
+/* CEO 14.12.2026: çok cümleli açıklama zebra satırlı liste; aynı etiketli cümleler tek satırda */
+.ps-liste { list-style: none; margin: 0; padding: 0; border: 1px solid #E6DDCF; border-radius: 8px; overflow: hidden; }
+.ps-liste li { padding: 7px 12px; font-size: 14px; line-height: 1.5; color: #3F3F3F; text-align: left; text-align-last: auto; }
+.ps-liste li:nth-child(even) { background: #F6F1E8; }
+.ps-liste li + li { border-top: 1px solid #EFE8DC; }
+.ps-liste li b { display: inline-block; min-width: 150px; margin-right: 10px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); }
+@media (max-width: 560px) { .ps-liste li b { display: block; min-width: 0; } }
+/* CEO 14.12.2026: dosya özetinin üst satırında öncelik, statü, aşama ve uyarılar rozet */
+.dosya-rozetler { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
