@@ -774,7 +774,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const yetkili = d.dosya_sorumlusu_ref === o.kullanici || (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [o.kullanici])).rowCount;
     if (!yetkili) return y.code(403).send({ hata: 'Müşteri türünü dosyanın Dosya Sorumlusu belirler.' });
     const sig = tur === 'Sigorta Şirketi';
-    await b.db.query(`UPDATE dosya SET musteri_turu = $2, dosya_niteligi = $3, odeme_sorumlusu = $4, guncelleme_zamani = now() WHERE kimlik = $1`, [id, tur, sig ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', sig ? ['Sigorta'] : ['Yat sahibi']]);
+    // DNT-100: koşullu güncelleme; eşzamanlı ikinci seçim ilkini ezmez.
+    const g = await b.db.query(`UPDATE dosya SET musteri_turu = $2, dosya_niteligi = $3, odeme_sorumlusu = $4, guncelleme_zamani = now() WHERE kimlik = $1 AND musteri_turu = 'Belirlenmedi'`, [id, tur, sig ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', sig ? ['Sigorta'] : ['Yat sahibi']]);
+    if (!g.rowCount) return y.code(409).send({ hata: 'Müşteri türü zaten belirlenmiştir.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri Türü Belirlendi', nesneTuru: 'Dosya', nesneKimligi: id, eski: { musteri_turu: 'Belirlenmedi', aciklama: d.musteri_turu_aciklama }, yeni: { musteri_turu: tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

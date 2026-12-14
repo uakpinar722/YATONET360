@@ -160,6 +160,17 @@ describe('acil çağrıda bilinmeyen müşteri türü (MT-3)', () => {
     expect((await o.sup.query(`SELECT musteri_turu, dosya_niteligi, odeme_sorumlusu FROM dosya WHERE kimlik = $1`, [r.kimlik])).rows[0]).toEqual({ musteri_turu: 'Sigorta Şirketi', dosya_niteligi: 'Sigorta bağlantılı', odeme_sorumlusu: ['Sigorta'] });
     expect((await o.ist('POST', `/api/dosya/${r.kimlik}/musteri-turu`, ds, { tur: 'Kurumsal Müşteri' })).statusCode).toBe(409);
   });
+  it('eşzamanlı iki tür seçiminden yalnız biri işler; ikincisi ilkini ezmez', async () => {
+    const ds = await o.gir('ds');
+    for (let tekrar = 0; tekrar < 10; tekrar++) {
+    const r = await cagri({ musteriTuru: 'Diğer', musteriAciklama: 'Eşzamanlılık denemesi' });
+    const [a, b] = await Promise.all([o.ist('POST', `/api/dosya/${r.kimlik}/musteri-turu`, ds, { tur: 'Sigorta Şirketi' }), o.ist('POST', `/api/dosya/${r.kimlik}/musteri-turu`, ds, { tur: 'Kurumsal Müşteri' })]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
+    const kazanan = a.statusCode === 200 ? 'Sigorta Şirketi' : 'Kurumsal Müşteri';
+    expect((await o.sup.query(`SELECT musteri_turu FROM dosya WHERE kimlik = $1`, [r.kimlik])).rows[0].musteri_turu).toBe(kazanan);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Müşteri Türü Belirlendi' AND nesne_kimligi = $1`, [r.kimlik])).rows[0].n).toBe(1);
+    }
+  });
 });
 
 describe('acil çağrı (YG-253, YG-255, YG-263, YG-266)', () => {
