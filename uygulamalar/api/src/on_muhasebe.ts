@@ -3,6 +3,13 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { R2 } from './para.js';
+import { istanbulBugun } from './yat.js';
+import { rolSahipleri } from './makam.js';
+import { rolId } from './ihbar.js';
+
+/** ONM-1 (CEO 14.12.2026): Ön Muhasebe'de kayıt girişini Muhasebe ve Finans Müdürü (veya etkin vekili) yapar; CEO, GMY ve TİD yalnız izler. */
+export const ONM_GIRIS_HATA = 'Ön muhasebe kayıt girişini Muhasebe ve Finans Müdürü yapar; CEO, Genel Müdür Yardımcısı ve Ticari İşler Direktörü kayıtları izler.';
+export const onMuhasebeGirisci = async (db: Pool | PoolClient, k: string) => (await rolSahipleri(db, await rolId(db, 'Muhasebe ve Finans Müdürü'))).includes(k);
 
 type Db = Pool | PoolClient;
 
@@ -39,11 +46,13 @@ export function onMuhasebeYollari(s: FastifyInstance, b: Baglam) {
     return { donem, siniflar: FARK_SINIFLARI, hesaplar: await mutabakatListesi(b.db, donem) };
   });
 
+  s.get('/on-muhasebe/yetki', oturumlu, async (i, y) => ((await yetkili(i.oturum!.kullanici)) ? { giris: await onMuhasebeGirisci(b.db, i.oturum!.kullanici) } : yasak(y)));
   s.post('/on-muhasebe/mutabakat', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await yetkili(o.kullanici))) return yasak(y);
+    if (!(await onMuhasebeGirisci(b.db, o.kullanici))) return y.code(403).send({ hata: ONM_GIRIS_HATA }); // ONM-1
     const g = (i.body ?? {}) as { donem?: string; hesapTuru?: string; anahtar?: string; karsiBakiye?: number; farkSinifi?: string; aciklama?: string };
     if (!DONEM.test(g.donem ?? '') || !['Banka', 'Kasa', 'Cari'].includes(g.hesapTuru ?? '') || !g.anahtar?.trim() || !Number.isFinite(Number(g.karsiBakiye))) return y.code(400).send({ hata: 'Dönem, hesap ve karşı bakiye zorunludur.' });
-    if (new Date(`${g.donem}-01T00:00:00Z`) >= new Date(new Date().toISOString().slice(0, 7) + '-01T00:00:00Z')) return y.code(409).send({ hata: 'Mutabakat ay kapandıktan sonra yapılır.' });
+    if (new Date(`${g.donem}-01T00:00:00Z`) >= new Date(istanbulBugun().slice(0, 7) + '-01T00:00:00Z')) return y.code(409).send({ hata: 'Mutabakat ay kapandıktan sonra yapılır.' });
     const h = (await mutabakatListesi(b.db, g.donem!)).find((x) => x.hesap_turu === g.hesapTuru && x.anahtar === g.anahtar);
     if (!h) return y.code(400).send({ hata: 'Hesap bu dönemde hareket görmemiştir.' });
     const karsi = R2(Number(g.karsiBakiye));

@@ -114,7 +114,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
-  const donemAl = (q: unknown) => { const d = (q as { donem?: string })?.donem; const n = new Date(); return d && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
+  const donemAl = (q: unknown) => { const d = (q as { donem?: string })?.donem; const n = new Date(); return d && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : new Date(Date.UTC(istanbulYil(n), istanbulAy(n) - 1, 1)).toISOString().slice(0, 7); }; // DNT-97: önceki ay İstanbul takvimiyle
   s.get('/on-muhasebe/kdv-ozeti', oturumlu, async (i, y) => ((await rolde(i.oturum!.kullanici, MALI)) ? kdvOzeti(b.db, donemAl(i.query)) : yok(y)));
   s.get('/on-muhasebe/butce-gerceklesme', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, MALI))) return yok(y);
@@ -134,7 +134,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   // YG-771: satış planındaki aylık görüşme hedefleri ve gerçekleşen görüşmeler.
   s.get('/satis-gorusmeleri', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolde(o.kullanici, SATIS))) return yok(y);
-    const donem = donemAl({ donem: (i.query as { donem?: string })?.donem ?? new Date().toISOString().slice(0, 7) }); const [bas, son] = ayAraligi(donem);
+    const donem = donemAl({ donem: (i.query as { donem?: string })?.donem ?? istanbulBugun().slice(0, 7) }); const [bas, son] = ayAraligi(donem);
     const hedef = (await b.db.query(`SELECT h.kullanici_ref, k.ad_soyad, h.hedef FROM satis_hedefi h JOIN kullanici_hesabi k ON k.kimlik = h.kullanici_ref WHERE h.donem = $1`, [donem])).rows;
     const gerc = (await b.db.query(`SELECT gorusen_ref, count(*)::int n FROM satis_gorusmesi WHERE tarih >= $1 AND tarih < $2 GROUP BY 1`, [bas, son])).rows;
     return {

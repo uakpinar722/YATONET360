@@ -48,6 +48,7 @@ import { KdvIade } from './GarantiMali';
 import { ArsivListesi } from './ArsivFirma';
 import { KurFarkiFaturasi, MuhasebeGelenFatura, OdemeBaglantisi } from './TicariBaglanti';
 import { CeoYazisma } from './CeoYazisma';
+import { BankaHesaplari, SirketBilgileri } from './DestekHatti';
 import { DegisiklikBiletleri, EtikBildirim, ErisimEnvanteri, ErisimInceleme, ErisimKapatma, IcDenetim, OzDenetim } from './ErisimEtik';
 import { KurumTalepleri, GelenTalepler } from './KurumTalebi';
 import { UcretBandi } from './UcretBandi';
@@ -95,6 +96,8 @@ import { KatalogKuyrugu } from './KatalogKuyrugu';
 import { DosyaEkIslemler, FirmaAcilIslemleri, ButceDonemi, FirmaKapsamaRaporu, KartelaMaliyet, KurumBelgeleri, YurtDisiFirmaTalebi, MaliParametreler, MutabakatRaporlari, TatilTakvimi, YasalAyipRaporu } from './DosyaEk';
 import { IbanTeyit, NobetCizelge, NobetTeknikTaraf } from './Sicil';
 import { EkipKarti, GunlukKayit, ParcaVeTeslim, SahaKayitlari } from './Portallar';
+import { OnayYetkisi } from './Nitelik';
+import { IkizGorevler } from './IkizGorev';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
 function TedarikSuresi({ id }: { id: string }) {
@@ -1112,14 +1115,17 @@ export function SigortaEk2() {
 function OnMuhasebe() {
   const [h, setH] = useState<{ hesap_turu: string; hesap_adi: string; bakiye: number; hareket: number }[] | null>(null); const [m, setM] = useState('');
   const [g, setG] = useState({ tarih: '', kalem: '', tutar: '' }); const [x, setX] = useState({ hesapTuru: 'Banka', hesapAdi: '', tarih: '', yon: 'Giriş', tutar: '', aciklama: '' });
+  const [giris, setGiris] = useState(false); // ONM-1: kayıt girişi yalnız Muhasebe ve Finans Müdüründe (ve vekilinde)
   const yk = () => istek<NonNullable<typeof h>>('/on-muhasebe/hesaplar').then(setH).catch(() => setH(null));
-  useEffect(() => { void yk(); }, []);
+  useEffect(() => { void yk(); void istek<{ giris: boolean }>('/on-muhasebe/yetki').then((r) => setGiris(r.giris)).catch(() => setGiris(false)); }, []);
   if (!h) return null;
   const sayi = (v: string) => sayiOku(v);
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   return <><div className="bolum">Ön Muhasebe</div><div className="ozet">{m && <div className="not" role="status">{m}</div>}
-    {h.map((r) => <div key={r.hesap_turu + r.hesap_adi}>{r.hesap_turu} · {r.hesap_adi} · Bakiye {eur(r.bakiye)} · {r.hareket} hareket</div>)}
-    <label htmlFor="om-gt">Gider Tarihi</label><input id="om-gt" type="date" value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} />
+    {h.length === 0 ? <Bos m="Kayıtlı banka veya kasa hareketi bulunmamaktadır." adim="Muhasebe ve Finans Müdürü banka veya kasa hareketi girdiğinde hesaplar burada listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hesap Türü</th><th>Hesap</th><th className="sut-dar tutar">Bakiye</th><th className="sut-dar tutar">Hareket</th></tr></thead>
+      <tbody>{h.map((r) => <tr key={r.hesap_turu + r.hesap_adi}><td data-ad="Hesap Türü" className="sut-dar"><em className={`rozet ${r.hesap_turu === 'Banka' ? 'lac' : 'gri'}`}>{r.hesap_turu}</em></td><td data-ad="Hesap">{r.hesap_adi}</td><td data-ad="Bakiye" className="sut-dar tutar">{eur(r.bakiye)}</td><td data-ad="Hareket" className="sut-dar tutar">{r.hareket}</td></tr>)}</tbody></STablo></div>}
+    {!giris && <div className="not">Kayıtları izlersiniz; kayıt girişini Muhasebe ve Finans Müdürü yapar.</div>}
+    {giris && <><label htmlFor="om-gt">Gider Tarihi</label><input id="om-gt" type="date" value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} />
     <label htmlFor="om-gk">Gider Kalemi</label><input id="om-gk" value={g.kalem} onChange={(e) => setG({ ...g, kalem: e.target.value })} />
     <label htmlFor="om-gu">Tutar (EUR)</label><input id="om-gu" inputMode="decimal" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} />
     <button className="btn2 kucuk" disabled={!g.tarih || !g.kalem.trim() || !(sayi(g.tutar) > 0)} onClick={() => is(istek('/on-muhasebe/genel-gider', { ...g, tutar: sayi(g.tutar) }).then(() => setG({ tarih: '', kalem: '', tutar: '' })), 'Genel gider kaydedildi.')}>Genel Gideri Kaydet</button>
@@ -1129,133 +1135,56 @@ function OnMuhasebe() {
     <label htmlFor="om-hy">Yön</label><select id="om-hy" value={x.yon} onChange={(e) => setX({ ...x, yon: e.target.value })}><option>Giriş</option><option>Çıkış</option></select>
     <label htmlFor="om-hu">Hareket Tutarı (EUR)</label><input id="om-hu" inputMode="decimal" value={x.tutar} onChange={(e) => setX({ ...x, tutar: e.target.value })} />
     <label htmlFor="om-hc">Açıklama</label><input id="om-hc" value={x.aciklama} onChange={(e) => setX({ ...x, aciklama: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!x.hesapAdi.trim() || !x.tarih || !(sayi(x.tutar) > 0) || !x.aciklama.trim()} onClick={() => is(istek('/on-muhasebe/hesap-hareketi', { ...x, tutar: sayi(x.tutar) }).then(() => setX({ ...x, tutar: '', aciklama: '' })), 'Hareket kaydedildi.')}>Hareketi Kaydet</button>
+    <button className="btn2 kucuk" disabled={!x.hesapAdi.trim() || !x.tarih || !(sayi(x.tutar) > 0) || !x.aciklama.trim()} onClick={() => is(istek('/on-muhasebe/hesap-hareketi', { ...x, tutar: sayi(x.tutar) }).then(() => setX({ ...x, tutar: '', aciklama: '' })), 'Hareket kaydedildi.')}>Hareketi Kaydet</button></>}
   </div></>;
 }
 
 /** YG-850: gelir, maliyet ve nakit hareketleri ayrı satırlarda (yalnız CEO, GMY, TİD ve MF Müdürü). */
+const MH_RENK: Record<string, string> = { Gelir: 'yesil', Maliyet: 'kirmizi', 'Nakit Giriş': 'mavi', 'Nakit Çıkış': 'sari' };
 function MaliHareketler() {
   const [v, setV] = useState<{ satirlar: { tur: string; kaynak: string; kaynak_ref: string; tarih: string; tutar: number; belge_no: string | null; dosya_no: string | null }[]; toplam: Record<string, number> } | null>(null); const [tur, setTur] = useState('');
   useEffect(() => { void istek<NonNullable<typeof v>>(`/mali-hareket${tur ? `?tur=${encodeURIComponent(tur)}` : ''}`).then(setV).catch(() => setV(null)); }, [tur]);
   if (!v) return null;
   return <><div className="bolum">Mali Hareketler</div><div className="ozet">
     <label htmlFor="mh-t">Hareket Türü</label><select id="mh-t" value={tur} onChange={(e) => setTur(e.target.value)}><option value="">Tümü</option>{['Gelir', 'Maliyet', 'Nakit Giriş', 'Nakit Çıkış'].map((x) => <option key={x}>{x}</option>)}</select>
-    <div className="not">{Object.entries(v.toplam).map(([k, x]) => `${k}: ${eur(x)}`).join(' · ') || 'Hareket bulunmamaktadır.'}</div>
-    {v.satirlar.slice(0, 100).map((x) => <div key={x.kaynak + x.kaynak_ref}>{x.tarih.split('-').reverse().join('.')} · {x.tur} · {x.kaynak}{x.dosya_no ? ` · ${x.dosya_no}` : ''}{x.belge_no ? ` · ${x.belge_no}` : ''} · {eur(x.tutar)}</div>)}
+    {/* CEO 14.12.2026: estetik tablo, renkli satırlar; tür renkli rozette, tutar sağa yaslı. */}
+    {v.satirlar.length === 0 ? <Bos m="Hareket bulunmamaktadır." adim="Gelir, maliyet, tahsilat ve ödeme kayıtları oluştukça burada listelenir." /> : <>
+      <div className="mh-toplam">{Object.entries(v.toplam).map(([k, x]) => <span key={k} className="mh-kutu"><em className={`rozet ${MH_RENK[k] ?? 'gri'}`}>{k}</em><b>{eur(x)}</b></span>)}</div>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Tür</th><th>Kaynak</th><th className="sut-dar">Dosya</th><th className="sut-dar">Belge</th><th className="sut-dar tutar">Tutar</th></tr></thead>
+        <tbody>{v.satirlar.slice(0, 100).map((x) => <tr key={x.kaynak + x.kaynak_ref}>
+          <td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td>
+          <td data-ad="Tür" className="sut-dar"><em className={`rozet ${MH_RENK[x.tur] ?? 'gri'}`}>{x.tur}</em></td>
+          <td data-ad="Kaynak">{x.kaynak}</td>
+          <td data-ad="Dosya" className="sut-dar">{x.dosya_no ?? '—'}</td>
+          <td data-ad="Belge" className="sut-dar">{x.belge_no ?? '—'}</td>
+          <td data-ad="Tutar" className="sut-dar tutar">{eur(x.tutar)}</td></tr>)}</tbody></STablo></div>
+      {v.satirlar.length > 100 && <div className="not">İlk 100 hareket gösterilmektedir; tümü için Dışa Aktarım'ı kullanınız.</div>}</>}
   </div></>;
 }
 
-export function IdariIslemler() {
+export function IdariIslemler({ ben }: { ben: Ben }) {
   const { yap, Mesaj } = useYap(() => undefined);
+  // CEO-1 (CEO 14.12.2026): CEO kişisel/operasyonel giriş formu doldurmaz; kayıtlarını CEO Asistanı "CEO adına" girer.
+  const ceo = ben.roller.some((r) => r.rol_adi === 'CEO');
   const [izId, setIzId] = useState(''); const [izB, setIzB] = useState('');
   const [msId, setMsId] = useState(''); const [msB, setMsB] = useState(''); const [tk, setTk] = useState(0); // YG-920
   const [bl, setBl] = useState(false); const [iz, setIz] = useState({ tur: 'Yıllık', baslangic: '', bitis: '' }); const [m, setM] = useState({ tur: 'Yemek', tarih: '', tutarTl: '', kur: '', miktar: '1', belgeOzeti: '', belgeTuru: 'Kağıt Fiş', istisna: '' });
   return (
     <>
       <h1>İdari İşlemlerim</h1><Mesaj />
-      <CeoYazisma />{/* YG-961: CEO Asistanı */}
-      {/* YG-1628: izin, masraf, akademi ve karne, idari talep bu sayfada; toplantılar ve duyurular buradan açılır. */}
       <div className="soru"><button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Toplantılara Git</button><button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'duyuru' }))}>Duyurulara Git</button></div>
-      <PersonelIslemlerim yap={yap} />
-      <IkYonetimi yap={yap} />
-      <MutabakatRaporlari />
-      <MaliHareketler />{/* YG-850 */}
-      <OnMuhasebe />{/* YG-1080, YG-917 */}
-      <AylikMutabakat />
-      <KurumsalEk2 yap={yap} />
-      <MaliParametreler />
-      <KartelaMaliyet />
-      <KatalogKuyrugu />{/* YG-662 */}
-      <KartelaResmiEtiket />
-      <TicariAtamaBekleyenler />
-      <TopluOdeme />
-      <IdariAna />
+      <PersonelIslemlerim yap={yap} ceo={ceo} asistan={ben.roller.some((r) => r.rol_adi === 'CEO Asistanı')} />
       <IdariTalep />
       <PersonelEk />
       <ImzaBeyani />
-      <PoliceListesi />
       <PersonelKarne />
-      <OlcumKapsami />{/* TN-18 */}
       <GorevTanimim />
-      <MemnuniyetGorusme />
-      <MusteriAnaKaydi />
-      <Guvenlik />
-      <YetkiMatrisi />
-      <ArayuzMetni />
-      <BolgeKatsayisi />
-      <KdvIade />
-      <ProblemBulgu />
-      <VeriEnvanteri />
-      <VeriSozlugu />
-      <ArsivListesi />
       <ErisimInceleme />
-      <ErisimEnvanteri />
-      <DegisiklikBiletleri />
-      <OzDenetim />
-      <ErisimKapatma />
       <EtikBildirim />
-      <IcDenetim />
-      <KurumTalepleri />
-      <GelenTalepler />
-      <Paydaslar />
-      <UcretBandi />
-      <KilitRoller />
-      <DenetimPlani />
-      <ResmiGazete />
       <SosyalMedya />
-      <HukukiMetinler />
-      <NedenMetinleri />
-      <SigortaPanel />
-      <DisaAktarim />
-      <GeriYukleme />
-      <YedekIslemTalebi />
-      <Varliklar />
-      <YonetimPanosu />
-      <GorevEsikleri />
-      <YonetimRaporu />
-      <NakitTahmini />
-      <Entegrasyonlar /><SaglayiciBaglantilari /><SantralDahilileri />
-      <EntegrasyonKarantina />
-      <KartelaNorm />
-      <TopluDuzeltme />
-      <Kesinti />
-      <FirmaHaritasi />
-      <OperasyonHaritasi />
-      <SurumHizmet />
-      <YonetimEkleri />
-      <IcDenetimOrneklem />
-      <RaporKatalogu />
-      <Analiz />
-      <VeriProfili />
       <MasterPlan />
-      <UyumMatrisi />
-      <SigortaPerformans />
-      <OnMuhasebeRaporlari />
-      <SatisGorusmeleri />
-      <YonetimDegerlendirmesi />
-      <SistemIzleme />
-      <Kapasite />
-      <EntegrasyonEnvanteri />
-      <VeriKalitesi />
-      <SahiplikDevri />
-      <SureklilikOrtam />
-      <IsletmeGideri />
-      <IslemKatalogu />
-      <FormKatalogu />
-      <SablonMetinleri />
-      <SozlesmeTakip />
-      <DurumSozlugu />
-      <IsKurallari />{/* YG-1366 */}
-      <FisAsliTeslim />
-      <MenfaatListesi />
-      <TatilTakvimi />
-      <ButceDonemi />
-      <KurumBelgeleri />
-      <FirmaKapsamaRaporu />
-      <YurtDisiFirmaTalebi />
-      <YasalAyipRaporu />
-      <IbanTeyit />
-      <HaberDuyurusu />
+      <Kesinti />{/* MOD-1: kişiye ait geçici referanslar; yönetim tarafı Bilgi Güvenliği ve BT sayfasında */}
+      {!ceo && <><HaberDuyurusu />
       <IstifaBildirimi />
       <Blok baslik="İzin Talebi">
         <IzinBakiyesi />
@@ -1279,7 +1208,168 @@ export function IdariIslemler() {
         {msId && <BelgeSec ad="Fiş Görseli" bagTuru="Masraf" bagKimligi={msId} deger={msB} sec={(k) => { setMsB(k); void yap(() => istek(`/masraf/${msId}/belge`, { belge: k }).then(() => ({ uyari: 'Fiş görseli eklendi.' }))); }} />}
         <button className="btn2" onClick={() => void yap(() => istek<{ kimlik: string }>('/masraf', { ...m, taslak: true, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar) }).then((r) => { setMsId(r.kimlik); setTk(tk + 1); return { uyari: 'Fiş taslak olarak kaydedildi; onaya göndermeyi unutmayınız.' }; }))}>Taslak Olarak Kaydet</button>
         <MasrafTaslaklari yenile={tk} yap={yap} />
-      </Blok>
+      </Blok></>}
+    </>
+  );
+}
+
+// MOD-1 (CEO 14.12.2026): İdari İşlemlerim'den taşınan konu sayfaları. Her bölüm yetkisiz rolde kendini gizler; menü görünürlüğü Panel.tsx KONU_ROLLERI.
+export function MaliBolumler() {
+  return (
+    <>
+      
+      <MutabakatRaporlari />
+      <MaliHareketler />{/* YG-850 */}
+      <OnMuhasebe />{/* YG-1080, YG-917 */}
+      <AylikMutabakat />
+      <TicariAtamaBekleyenler />
+      <TopluOdeme />
+      <KdvIade />
+      <NakitTahmini />
+      <OnMuhasebeRaporlari />
+      <IsletmeGideri />
+      <FisAsliTeslim />
+      <ButceDonemi />
+      <KurumBelgeleri />
+      <IbanTeyit />
+    </>
+  );
+}
+
+export function SistemAyarlari() {
+  return (
+    <>
+      <h1>Sistem Ayarları ve Parametreler</h1>
+      <SirketBilgileri />{/* TN-23: personel görür, CEO girer */}<BankaHesaplari />{/* HSP-1 */}
+      <MaliParametreler />
+      <OnayYetkisi tum />{/* YAP-2: kişiye özel onay limitleri; CEO tanımlar */}
+      <KartelaMaliyet />
+      <KatalogKuyrugu />{/* YG-662 */}
+      <KartelaResmiEtiket />
+      <OlcumKapsami />{/* TN-18 */}
+      <YetkiMatrisi />
+      <ArayuzMetni />
+      <BolgeKatsayisi />
+      <VeriSozlugu />
+      <GorevEsikleri />
+      <KartelaNorm />
+      <IslemKatalogu />
+      <FormKatalogu />
+      <SablonMetinleri />
+      <DurumSozlugu />
+      <IsKurallari />{/* YG-1366 */}
+      <TatilTakvimi />
+    </>
+  );
+}
+
+export function BilgiGuvenligiBT() {
+  return (
+    <>
+      <h1>Bilgi Güvenliği ve BT</h1>
+      <Guvenlik />
+      <ProblemBulgu />
+      <ErisimEnvanteri />
+      <DegisiklikBiletleri />
+      <OzDenetim />
+      <ErisimKapatma />
+      <GeriYukleme />
+      <YedekIslemTalebi />
+      <Entegrasyonlar />
+      <SaglayiciBaglantilari />
+      <SantralDahilileri />
+      <EntegrasyonKarantina />
+      <TopluDuzeltme />
+      <Kesinti />
+      <SurumHizmet />
+      <VeriProfili />
+      <SistemIzleme />
+      <EntegrasyonEnvanteri />
+      <SureklilikOrtam />
+    </>
+  );
+}
+
+export function HukukUyumDenetim() {
+  return (
+    <>
+      <h1>Hukuk, Uyum ve Denetim</h1>
+      <VeriEnvanteri />
+      <IcDenetim />
+      <KilitRoller />
+      <DenetimPlani />
+      <ResmiGazete />
+      <HukukiMetinler />
+      <NedenMetinleri />
+      <IcDenetimOrneklem />
+      <UyumMatrisi />
+      <SozlesmeTakip />
+      <MenfaatListesi />
+      <YasalAyipRaporu />
+    </>
+  );
+}
+
+export function YonetimRaporlar() {
+  return (
+    <>
+      <h1>Yönetim ve Raporlar</h1>
+      <CeoYazisma />{/* YG-961: CEO Asistanı */}
+      <DisaAktarim />
+      <YonetimPanosu />
+      <YonetimRaporu />
+      <FirmaHaritasi />
+      <OperasyonHaritasi />
+      <YonetimEkleri />
+      <RaporKatalogu />
+      <Analiz />
+      <SigortaPerformans />
+      <SatisGorusmeleri />
+      <YonetimDegerlendirmesi />
+      <Kapasite />
+      <VeriKalitesi />
+      <SahiplikDevri />
+      <FirmaKapsamaRaporu />
+    </>
+  );
+}
+
+export function InsanKaynaklariIdari() {
+  const { yap, Mesaj } = useYap(() => undefined);
+  return (
+    <>
+      <h1>İnsan Kaynakları ve İdari İşler</h1><IkizGorevler tum />{/* ROL-1: tüm ikiz görev atamaları */}<Mesaj />
+      <IkYonetimi yap={yap} />
+      <IdariAna />
+      <UcretBandi />
+      <Varliklar />
+    </>
+  );
+}
+
+export function MusteriPaydas() {
+  const { yap, Mesaj } = useYap(() => undefined);
+  return (
+    <>
+      <h1>Müşteri ve Paydaş</h1><Mesaj />
+      <KurumsalEk2 yap={yap} />
+      <PoliceListesi />
+      <MemnuniyetGorusme />
+      <MusteriAnaKaydi />
+      <KurumTalepleri />
+      <GelenTalepler />
+      <Paydaslar />
+      <SigortaPanel />
+      <YurtDisiFirmaTalebi />
+    </>
+  );
+}
+
+export function DosyaArsivi() {
+  return (
+    <>
+      
+      <ArsivListesi />
     </>
   );
 }

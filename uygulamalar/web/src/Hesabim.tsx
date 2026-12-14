@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { istek, wifiBekleAyarla, wifiBekleSecili } from './api';
 import { BiyometrikGiris, IzinYonetimi } from './Izinler';
 import { OnayYetkisi } from './Nitelik';
-import { BankaHesaplari, SirketBilgileri } from './DestekHatti';
 import { IkizGorevler } from './IkizGorev';
 import { GorevTanimim } from './Memnuniyet';
 
@@ -110,13 +109,14 @@ export function Profilim() {
       <label className="kutu"><input type="checkbox" checked={wifi} onChange={(e) => { wifiBekleAyarla(e.target.checked); setWifi(e.target.checked); }} /><span>Büyük dosyaları mobil veride gönderme; Wi-Fi bağlantısını bekle</span></label>
       <div className="not">Bu tercih yalnız bu cihazda geçerlidir. Kesilen yükleme, aynı dosya yeniden seçildiğinde kaldığı yerden sürer.</div>
 
-      {p.izinler.length > 0 && (<>
+      {(p.dis ? p.izinler.length > 0 : ozel.length > 0) && (<>
         <h2 className="ara">İzinlerim</h2>
         <div className="not">Bu izinler isteğe bağlıdır; dilediğiniz an tek adımda geri alabilirsiniz.</div>
         {ozel.map(kutu)}
-        {amac.length > 0 && <label>İşleme Amaçları</label>}{amac.map(kutu)}
-        {kanal.length > 0 && <label>Ticari İleti Kanalları</label>}
-        {kanal.length > 0 && <div className="kanallar">{kanal.map(kutu)}</div>}
+        {/* CEO 14.12.2026: pazarlama amaçları ve ticari ileti kanalları yalnız dış kullanıcılar içindir (YG-1207, YG-1208); personelde özel gün rızaları kalır. */}
+        {p.dis && amac.length > 0 && <label>İşleme Amaçları</label>}{p.dis && amac.map(kutu)}
+        {p.dis && kanal.length > 0 && <label>Ticari İleti Kanalları</label>}
+        {p.dis && kanal.length > 0 && <div className="kanallar">{kanal.map(kutu)}</div>}
       </>)}
 
       {p.dis && <>
@@ -143,7 +143,7 @@ export function Profilim() {
       <GorevTanimim />{/* YG-1627: LGM personelinde Görev Tanımım */}
       <IzinYonetimi />{/* MB-2: kamera ve konum izni */}<BiyometrikGiris />{/* YG-505 */}
       <OnayYetkisi />{/* YAP-2 */}
-      <SirketBilgileri />{/* TN-23 */}<BankaHesaplari />{/* HSP-1 */}<IkizGorevler />{/* ROL-1 */}
+      <IkizGorevler />{/* ROL-1 */}{/* CEO 14.12.2026: Şirket Bilgileri ve LGM Banka Hesapları Sistem Ayarları ve Parametreler sayfasında */}
     </>
   );
 }

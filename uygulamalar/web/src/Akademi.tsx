@@ -1,7 +1,7 @@
 import { OnayaGonder } from './Dugme';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { YardimIcerigi } from './Yardim';
 
@@ -18,7 +18,7 @@ export function Akademi() {
   return <><div className="bolum">Akademi</div>{m && <div className="not" role="status">{m}</div>}
     <YardimIcerigi yalnizVideo videoBasligi="Rol Videoları" />{/* YG-1502: rol videoları Akademide de */}
     {v.dersler.length === 0 && <Bos m="Rolünüze tanımlı ders bulunmamaktadır." adim="İnsan Kaynakları rolünüze ders tanımladığında burada görünür; dersi okuyup katılım beyanı verirsiniz." />}
-    {v.dersler.map((d) => <details key={d.kimlik}><summary>{d.ad} · {d.tur}{d.beyan ? ' · Tamamlandı' : ''}</summary>{d.degisiklik_notu && <p><b>Ne Değişti:</b> {d.degisiklik_notu}</p>}<p>{d.icerik}</p>{!d.beyan && <button className="btn2 kucuk" onClick={() => is(istek(`/akademi/ders/${d.kimlik}/beyan`, {}), 'Beyanınız kaydedildi.')}>Okudum, Katıldım</button>}</details>)}
+    {v.dersler.map((d) => <details key={d.kimlik}><summary>{d.ad} · {d.tur}{d.beyan ? ' · Tamamlandı' : ''}</summary>{d.degisiklik_notu && <p><b>Ne Değişti:</b> {d.degisiklik_notu}</p>}<DersIcerigi metin={d.icerik} />{!d.beyan && <button className="btn2 kucuk" onClick={() => is(istek(`/akademi/ders/${d.kimlik}/beyan`, {}), 'Beyanınız kaydedildi.')}>Okudum, Katıldım</button>}</details>)}
     {v.ik && <><div className="ozet">{v.izleme.map((x) => <div key={x.kimlik}>{x.ad} · Sürüm {x.surum} · {x.beyan} / {x.hedef}</div>)}</div>
       <label htmlFor="ak-a">Ders Adı</label><input required id="ak-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
       <label htmlFor="ak-t">Tür</label><select id="ak-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option>Zorunlu</option><option>Oryantasyon</option><option>Rol Müfredatı</option><option>Saha Oryantasyonu</option></select>
@@ -68,4 +68,17 @@ export function DenemeDegerlendirme() {
   return <><div className="bolum">Deneme Süresi Değerlendirmeleri</div>{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => { const a = f[x.personel] ?? { oneri: 'Devam', notlar: '' }; return <div className="soru" key={x.personel}><span>{x.ad} · Bitiş: {x.bitis.split('-').reverse().join('.')}</span><div className="tam"><label htmlFor={`dn-o-${x.personel}`}>Öneri</label><select id={`dn-o-${x.personel}`} value={a.oneri} onChange={(e) => setF({ ...f, [x.personel]: { ...a, oneri: e.target.value } })}><option>Devam</option><option>Sonlandırma</option></select><label htmlFor={`dn-n-${x.personel}`}>Değerlendirme Notu</label><input required id={`dn-n-${x.personel}`} value={a.notlar} onChange={(e) => setF({ ...f, [x.personel]: { ...a, notlar: e.target.value } })} />{x.sonraki ? <OnayaGonder rol={x.sonraki} className="btn2 kucuk" disabled={!a.notlar.trim()} onClick={() => void istek(`/deneme/${x.personel}/hazirla`, a).then(() => { setM('Değerlendirme silsileye gönderildi.'); return yk(); }).catch((e) => setM(e.message))} />
       : <button className="btn2 kucuk evet" disabled={!a.notlar.trim()} onClick={() => void istek(`/deneme/${x.personel}/hazirla`, a).then(() => { setM('Değerlendirme sonuçlandı.'); return yk(); }).catch((e) => setM(e.message))}>Onayla</button>}</div></div>; })}</>;
+}
+
+/** EGT-1: ders metni "## Başlık", "- madde" ve boş satırla ayrılmış paragraflardan oluşur. */
+function DersIcerigi({ metin }: { metin: string }) {
+  const parca: ReactNode[] = []; let madde: string[] = [];
+  const kapat = () => { if (madde.length) { parca.push(<ul key={parca.length}>{madde.map((x, j) => <li key={j}>{x}</li>)}</ul>); madde = []; } };
+  for (const x of metin.split('\n').map((z) => z.trim()).filter(Boolean)) {
+    if (x.startsWith('- ')) { madde.push(x.slice(2)); continue; }
+    kapat();
+    parca.push(x.startsWith('## ') ? <h4 key={parca.length}>{x.slice(3)}</h4> : <p key={parca.length}>{x}</p>);
+  }
+  kapat();
+  return <div className="ders-icerik">{parca}</div>;
 }

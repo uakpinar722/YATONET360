@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 
 const E = { tr: { b: 'Memnuniyet Anketi', g: 'Genel Memnuniyet', i: 'İletişim', k: 'İş Kalitesi', y: 'Yorum (isteğe bağlı)', d: 'Gönder', t: 'Teşekkür ederiz.' }, en: { b: 'Satisfaction Survey', g: 'Overall Satisfaction', i: 'Communication', k: 'Quality of Work', y: 'Comment (optional)', d: 'Submit', t: 'Thank you.' } };
@@ -35,5 +35,24 @@ export function GorevTanimim() {
   const [l, setL] = useState<B[]>([]);
   useEffect(() => { void istek<B[]>('/gorev-tanimim').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <>{l.map((r) => <details key={r.rol}><summary><span className="oz-bas">Görev Tanımım</span><span className="oz-ek">{r.rol}</span></summary>{r.bloklar.map((x, n) => (x.t === 'b' ? <div className="bolum" key={n}>{x.m}</div> : x.t === 'a' ? <b key={n}>{x.m}</b> : <p key={n}>{x.m}</p>))}</details>)}</>;
+  // CEO 14.12.2026: üst bilgiler etiketli kutularda; alt başlık rozette; sorumluluklar sola yaslı, renkli satırlı liste.
+  // Tüm rollerde ilk bölüm başlığından önceki "Etiket: değer" satırları (Kademe, Bağlı olduğu, İkiz görev, Bağlı roller, Vekili, kurumsal e-posta) tek kutu ızgarasında toplanır.
+  const BILGI = /(Kademe|Bağlı olduğu|İkiz görev|Bağlı roller|Vekili):\s*/g;
+  const basHarf = (k: string) => k.replace(/(^|\s)(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
+  const bilgi = (m: string): [string, string][] => {
+    if (BILGI.test(m)) { BILGI.lastIndex = 0; const p = m.split(BILGI).filter((x) => x.trim()); const o: [string, string][] = []; for (let i = 0; i + 1 < p.length; i += 2) o.push([p[i]!, p[i + 1]!.trim()]); return o; }
+    const i = m.indexOf(':'); return i > 2 && i < 45 ? [[m.slice(0, i), m.slice(i + 1).trim()]] : [['Not', m]];
+  };
+  const parca = (b: B['bloklar']) => { const o: ReactNode[] = []; let liste: string[] = []; let ust: [string, string][] = []; let bolumGecti = false;
+    const kapat = () => { if (liste.length) { o.push(<ul key={`l${o.length}`} className="gt-liste">{liste.map((x, j) => <li key={j}>{x}</li>)}</ul>); liste = []; } };
+    const ustKapat = () => { if (ust.length) { o.push(<dl key={`u${o.length}`} className="gt-bilgi">{ust.map(([k, v], j) => <div key={j}><dt>{basHarf(k)}</dt><dd>{v}</dd></div>)}</dl>); ust = []; } };
+    for (const x of b) {
+      if (x.t === 'a' && !bolumGecti) { ust.push(...bilgi(x.m)); continue; }
+      if (x.t === 'm') { ustKapat(); liste.push(x.m); continue; }
+      ustKapat(); kapat();
+      if (x.t === 'b') { bolumGecti = true; o.push(<div className="bolum" key={o.length}>{x.m}</div>); }
+      else o.push(<div key={o.length} className="gt-alt"><em className="rozet lac">{x.m}</em></div>);
+    }
+    ustKapat(); kapat(); return o; };
+  return <>{l.map((r) => <details key={r.rol} className="gorev-tanimi"><summary><span className="oz-bas">Görev Tanımım</span><span className="oz-ek">{r.rol}</span></summary>{parca(r.bloklar)}</details>)}</>;
 }

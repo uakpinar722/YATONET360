@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
+import { ceoGirisEngeli, ceoMu } from './ceo_kurali.js';
 
 const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Sorumlusu';
 
@@ -25,11 +26,12 @@ export async function ihtiyacZinciri(c: PoolClient, kullanici: string): Promise<
   return z;
 }
 
-/** Parasal onay sipariş aşamasında: 5.000,00 EUR'ya kadar TİD, 10.000,00 EUR'ya kadar GMY, üzeri CEO; Müdür kademesi onaylamaz. */
+/** Parasal onay sipariş aşamasında: TİD limitine kadar TİD, GMY limitine kadar GMY, üzeri CEO; Müdür kademesi onaylamaz. DNT-98: limitler Mali Parametreler'den (makamLimiti). */
 export async function siparisZinciri(c: PoolClient, tutar: number): Promise<string[]> {
+  const { makamLimiti } = await import('./onay_yetkisi.js');
   const z = [await rolId(c, 'Ticari İşler Direktörü')];
-  if (tutar > 5000) z.push(await rolId(c, 'Genel Müdür Yardımcısı'));
-  if (tutar > 10000) z.push(await rolId(c, 'CEO'));
+  if (tutar > (await makamLimiti(c, 'Ticari İşler Direktörü'))!) z.push(await rolId(c, 'Genel Müdür Yardımcısı'));
+  if (tutar > (await makamLimiti(c, 'Genel Müdür Yardımcısı'))!) z.push(await rolId(c, 'CEO'));
   return z;
 }
 
@@ -63,10 +65,13 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
   s.get('/idari-talep', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const sorumlu = await rolVar(o.kullanici, [SORUMLU]);
-    return { sorumlu, talepler: (await b.db.query(`SELECT kimlik, talep_no, siparis_no, konu, durum, tedarikci, siparis_tutar_eur FROM idari_talep WHERE talep_eden_ref = $1 OR ($2 AND durum IN ('İdari İşlerde', 'Müdürde', 'Sipariş Onayında', 'Sipariş Onaylandı', 'Teslim Alındı')) ORDER BY olusturma_zamani DESC LIMIT 100`, [o.kullanici, sorumlu])).rows };
+    const { makamLimiti } = await import('./onay_yetkisi.js'); // DNT-98: ekrandaki limit metni parametreden
+    const limitler = { tid: await makamLimiti(b.db, 'Ticari İşler Direktörü'), gmy: await makamLimiti(b.db, 'Genel Müdür Yardımcısı') };
+    return { sorumlu, acabilir: !(await ceoMu(b.db, o.kullanici)), limitler, talepler: (await b.db.query(`SELECT kimlik, talep_no, siparis_no, konu, durum, tedarikci, siparis_tutar_eur FROM idari_talep WHERE talep_eden_ref = $1 OR ($2 AND durum IN ('İdari İşlerde', 'Müdürde', 'Sipariş Onayında', 'Sipariş Onaylandı', 'Teslim Alındı')) ORDER BY olusturma_zamani DESC LIMIT 100`, [o.kullanici, sorumlu])).rows };
   });
 
   s.post('/idari-talep', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; gerekce?: string };
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     if (!g.konu?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Konu ve gerekçe zorunludur.' });

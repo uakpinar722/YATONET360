@@ -223,7 +223,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
 
   // Doğrulama uygulaması ilk kurulumu. Kurulu hesapta çalışmaz: faktör değişimi hesap kurtarma sürecindedir (YG-1156).
   s.get('/kimlik/kurulum', async (i, y) => {
-    const a = await kodAsamasi(i, y); if (!a) return;
+    const a = await kodAsamasi(i, y); if (!a) return y; // DNT-99
     if (a.h.dogrulama_yontemi !== UYGULAMA || (a.h.totp_gizli_sifreli && a.h.totp_son_adim > 0)) return y.code(409).send({ hata: 'Doğrulama uygulaması zaten kuruludur.' });
     const gizli = a.h.totp_gizli_sifreli ? coz(a.h.totp_gizli_sifreli, b.anahtar) : totpGizliUret();
     if (!a.h.totp_gizli_sifreli) await b.db.query(`UPDATE kullanici_hesabi SET totp_gizli_sifreli = $2 WHERE kimlik = $1`, [a.h.kimlik, sifrele(gizli, b.anahtar)]);
@@ -232,7 +232,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/kimlik/sms', async (i, y) => {
-    const a = await kodAsamasi(i, y); if (!a) return;
+    const a = await kodAsamasi(i, y); if (!a) return y; // DNT-99
     if (!smsAcikMi(a.h) || !a.h.cep_telefonu) return y.code(403).send({ hata: 'Bu hesapta doğrulama uygulamanızdaki kodu girmenizi rica ederiz.' });
     const son = await b.db.query(`SELECT 1 FROM sms_kodu WHERE oturum_ref = $1 AND gonderim_zamani > now() - make_interval(secs => $2)`, [a.o.oturum, KURAL.smsYenidenGonderimSn]);
     if (son.rowCount) return y.code(429).send({ hata: 'Yeni kod için bir dakika bekleyiniz.' });
@@ -245,7 +245,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/kimlik/dogrula', async (i, y) => {
-    const a = await kodAsamasi(i, y); if (!a) return;
+    const a = await kodAsamasi(i, y); if (!a) return y; // DNT-99
     const kod = String(((i.body ?? {}) as { kod?: string }).kod ?? '');
     if (a.h.kilit_bitis_zamani && new Date(a.h.kilit_bitis_zamani) > new Date()) return y.code(423).send({ hata: kalanMetni(new Date(a.h.kilit_bitis_zamani)) });
     const hak = await hakAl(b, a.h.kimlik);

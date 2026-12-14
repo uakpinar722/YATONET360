@@ -132,7 +132,8 @@ export async function sahaSorumlusuGerekceleri(db: Db, dosya: string): Promise<s
   if (d.oncelik === 'Kritik') l.push('Kritik Öncelik');
   if (e.firma >= 2) l.push('Aynı Sahada Birden Fazla Firma');
   if (/karaya al|çekek|cekek/i.test(e.kapsam ?? '')) l.push('Karaya Alma veya Çekek');
-  if (e.bedel > 5000) l.push('5.000,00 EUR Üzerinde İş');
+  const esik = Number((await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'saha_sorumlusu_esik_eur'`)).rows[0]?.deger ?? 5000); // DNT-98: Mali Parametreler
+  if (e.bedel > esik) l.push(`${esik.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR Üzerinde İş`);
   if ((await import('./uyum.js')).isEmriUyumOlaylari(e.kapsam ?? '').length) l.push('Yüksek Riskli Çalışma');
   return l;
 }

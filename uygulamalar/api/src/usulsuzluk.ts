@@ -3,6 +3,7 @@ import { birKez } from './bildirim.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { parametre } from './teklif.js';
+import { istanbulBugun } from './yat.js';
 
 const IDM = 'İç Denetim Müdürü'; const TUR = 'İç Usulsüzlük Uyarısı';
 /** V-394: 90 günlük pencere; eşleşmede en az 5 iş emri ve %60 pay; sapma ve eşik altında en az 3 kayıt; eşik altı limitin %90'ı ve üstü. */
@@ -13,7 +14,7 @@ export const USUL = { gun: 90, eslesmeAdet: 5, eslesmePay: 0.6, sapmaAdet: 3, es
  * kartela birim fiyatından bant dışı sapma, onay limitinin hemen altında kalan tutarlar. Uyarı suçlama değildir; inceleme başlatır.
  */
 export async function usulsuzlukTara(db: Pool, simdi = new Date()): Promise<number> {
-  const bas = new Date(+simdi - USUL.gun * 86_400_000); const donem = simdi.toISOString().slice(0, 7); const idm = await rolId(db, IDM); let n = 0;
+  const bas = new Date(+simdi - USUL.gun * 86_400_000); const donem = istanbulBugun(simdi).slice(0, 7); const idm = await rolId(db, IDM); let n = 0;
   const ac = async (anahtar: string, baslik: string, ozet: string) => {
     if (!(await birKez(db, 'usulsuzluk', `${donem}:${anahtar}`))) return;
     await kartAc(db, { tur: TUR, kategori: 'gorev', baslik, ozet, sahipRol: idm, sonZaman: new Date(+simdi + 10 * 86_400_000), nesneTuru: TUR, nesneKimligi: `${donem}:${anahtar}` }); n++;

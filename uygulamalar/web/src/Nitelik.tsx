@@ -4,18 +4,30 @@ import { istek } from './api';
 import { eur, sayiOku } from './bicim';
 
 type Nitelik = { rol: string; kademe: number | null; birim: string | null; limitEur: number | null; kaynak: string };
-type OY = { duzenler: boolean; satirlar: { kullanici: string; ad: string | null; nitelik: Nitelik[] }[]; makamlar: { rol: string; limitEur: number | null }[] };
+type OY = { duzenler: boolean; ben?: string; satirlar: { kullanici: string; ad: string | null; nitelik: Nitelik[] }[]; makamlar: { rol: string; limitEur: number | null }[] };
 
 /** YG-164, YAP-2: onay makamı kullanıcı niteliğidir (kademe + birim + limit). Kişi kendi niteliğini görür; CEO kişiye özel limiti gerekçeyle tanımlar. */
-export function OnayYetkisi() {
+/** CEO 14.12.2026: Profil'de yalnız kişinin kendi niteliği; herkesin tablosu ve limit tanımı (YAP-2) Sistem Ayarları ve Parametreler sayfasında (tum). */
+export function OnayYetkisi({ tum = false }: { tum?: boolean }) {
   const [v, setV] = useState<OY | null>(null); const [f, setF] = useState({ kullanici: '', rol: 'Ticari İşler Direktörü', limit: '', gerekce: '' }); const [m, setM] = useState('');
   const yk = () => istek<OY>('/onay-yetkisi').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
-  if (!v || !v.satirlar.some((s) => s.nitelik.length)) return null;
+  if (!v) return null;
+  const satirlar = tum ? v.satirlar : v.satirlar.filter((s) => (v.ben ? s.kullanici === v.ben : v.satirlar.length === 1));
+  if (tum && !v.duzenler) return null;
+  if (!satirlar.some((s) => s.nitelik.length)) return null;
   const sinir = (n: Nitelik) => (n.kaynak === 'Limitsiz' ? 'Limitsiz' : n.kaynak === 'Parasal Yetki Yok' ? 'Parasal son onay yetkisi yok' : `${eur(n.limitEur)} (${n.kaynak})`);
   return <div className="blok"><div className="bolum">Onay Yetkisi</div>
-    {v.satirlar.map((s) => <div key={s.kullanici} className="ozet">{s.ad && <b>{s.ad}</b>}{s.nitelik.map((n) => <div key={n.rol}>{n.rol} · Kademe {n.kademe ?? '—'} · {n.birim ?? '—'} · {sinir(n)}</div>)}</div>)}
-    {v.duzenler && <>
+    {/* CEO 14.12.2026: estetik tablo, renkli satırlar; limit rozette (yeşil: limitli, lacivert: limitsiz, gri: parasal yetki yok). */}
+    <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kişi</th><th>Rol</th><th className="sut-dar">Kademe</th><th>Birim</th><th className="sut-dar">Parasal Son Onay</th></tr></thead>
+      <tbody>{satirlar.flatMap((s) => s.nitelik.map((n, j) => <tr key={`${s.kullanici}-${n.rol}`}>
+        <td data-ad="Kişi" className="sut-dar">{j === 0 ? <b>{s.ad ?? '—'}</b> : ''}</td>
+        <td data-ad="Rol">{n.rol}</td>
+        <td data-ad="Kademe" className="sut-dar">{n.kademe ?? '—'}</td>
+        <td data-ad="Birim">{n.birim ?? '—'}</td>
+        <td data-ad="Parasal Son Onay" className="sut-dar"><em className={`rozet ${n.kaynak === 'Limitsiz' ? 'lac' : n.kaynak === 'Parasal Yetki Yok' ? 'gri' : 'yesil'}`}>{n.kaynak === 'Parasal Yetki Yok' ? 'Yetki Yok' : sinir(n)}</em></td>
+      </tr>))}</tbody></STablo></div>
+    {tum && v.duzenler && <>
       <div className="not">Makam limitleri: {v.makamlar.map((x) => `${x.rol} ${x.limitEur === null ? 'limitsiz' : eur(x.limitEur)}`).join(' · ')}</div>
       {m && <div className="not" role="status">{m}</div>}
       <label htmlFor="oy-k">Kişi</label><select id="oy-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{v.satirlar.map((s) => <option key={s.kullanici} value={s.kullanici}>{s.ad}</option>)}</select>

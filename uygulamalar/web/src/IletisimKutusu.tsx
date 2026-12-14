@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { DestekNumarasi } from './DestekHatti';
+import { AD } from './AlanDeger';
 
 type B = { genelTelefon: string | null; destekHatti: string | null; genelEposta: string | null; portalEposta: string | null; webAdresi: string | null };
 
@@ -14,11 +15,12 @@ export function IletisimKutusu() {
     <div>
       <div className="bolum">İletişim</div>
       <div className="ozet">
-        {v.destekHatti && <div><strong>7/24 Destek Hattı:</strong> <a href={`tel:${v.destekHatti.replace(/[^\d+]/g, '')}`}><DestekNumarasi t={v.destekHatti} /></a></div>}
-        {v.genelTelefon && <div>Kurumsal hat: {tel(v.genelTelefon)}</div>}
-        {v.portalEposta && <div>Portal giriş ve kullanım soruları: <a href={`mailto:${v.portalEposta}`}>{v.portalEposta}</a></div>}
-        {v.genelEposta && <div>Genel e-posta: <a href={`mailto:${v.genelEposta}`}>{v.genelEposta}</a></div>}
-        {v.webAdresi && <div>Web: <a href={`https://${v.webAdresi}`} target="_blank" rel="noreferrer">{v.webAdresi}</a></div>}
+        {/* CEO 14.12.2026: iki noktalar aynı hizada (AD bileşeni, YG-1567) */}
+        {v.destekHatti && <AD et="7/24 Destek Hattı"><a href={`tel:${v.destekHatti.replace(/[^\d+]/g, '')}`}><DestekNumarasi t={v.destekHatti} /></a></AD>}
+        {v.genelTelefon && <AD et="Kurumsal Hat">{tel(v.genelTelefon)}</AD>}
+        {v.portalEposta && <AD et="Portal Giriş ve Kullanım"><a href={`mailto:${v.portalEposta}`}>{v.portalEposta}</a></AD>}
+        {v.genelEposta && <AD et="Genel E-posta"><a href={`mailto:${v.genelEposta}`}>{v.genelEposta}</a></AD>}
+        {v.webAdresi && <AD et="Web"><a href={`https://${v.webAdresi}`} target="_blank" rel="noreferrer">{v.webAdresi}</a></AD>}
       </div>
     </div>
   );

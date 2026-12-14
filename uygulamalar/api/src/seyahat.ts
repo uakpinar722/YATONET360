@@ -11,6 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { R2 } from './para.js';
+import { ceoGirisEngeli } from './ceo_kurali.js';
 
 /**
  * SEY-1 (CEO 09.12.2026): personel seyahat talebi ve rezervasyon takibi.
@@ -100,6 +101,7 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/seyahat', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const g = (i.body ?? {}) as { cikis?: string; varis?: string; gidis?: string; donus?: string; mesafeKm?: number; ulasim?: string; konaklamaGece?: number; gerekce?: string; dosya?: string; yurtDisi?: boolean; ulasimTahminiEur?: number };
     if (!g.cikis?.trim() || !g.varis?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Çıkış yeri, varış yeri ve gerekçe zorunludur.' });

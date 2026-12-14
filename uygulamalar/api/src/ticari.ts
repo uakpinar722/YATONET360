@@ -32,6 +32,7 @@ import { odemeTalimatiKayitEkle, odemeTalimatiKayitGuncelle, hakedisMahsubuGunce
 import { teslimKaydiKayitEkle, teslimKaydiKayitGuncelle } from './teslim_arayuz.js';
 import { ucuncuKisiOdemeGuncelleDurum } from './alacak_arayuz.js';
 import { R2 } from './para.js';
+import { ceoGirisEngeli } from './ceo_kurali.js';
 
 type Db = Pool | PoolClient;
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -219,7 +220,7 @@ export async function riskUyariIsle(db: Db, simdi = new Date()): Promise<number>
     await bildir(db, { olay: `siparis-gecikme:${s.kimlik}`, kullanicilar: [s.hazirlayan_ref, ...await rolu('Tedarik Yönetimi Müdürü')], baslik: `${s.siparis_no} · Teslim 7 Günü Aştı`, ozet: `Söz verilen teslim: ${s.t.split('-').reverse().join('.')}`, oncelik: 'Yüksek' }, simdi); n++;
   }
   for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan, k.kayit_rolu, count(*)::int n FROM uygunsuzluk u JOIN kurulus k ON k.kimlik = u.sorumlu_firma_ref WHERE u.sinif IN ('Majör', 'Kritik') AND u.statu <> 'Geçersiz' AND u.olusturma_zamani > $1::timestamptz - interval '90 days' GROUP BY 1, 2, 3 HAVING count(*) >= 2`, [simdi])).rows) {
-    const ay = simdi.toISOString().slice(0, 7);
+    const ay = istanbulBugun(simdi).slice(0, 7);
     if (!(await birKez(db, 'firma-risk-majoer', `${f.kimlik}:${ay}`))) continue;
     await bildir(db, { olay: `firma-risk:${f.kimlik}:${ay}`, kullanicilar: [...await rolu('Firma Yönetimi Müdürü'), ...(f.kayit_rolu === 'Tedarikçi' ? await rolu('Tedarik Yönetimi Müdürü') : [])], /* CEO 25.11.2026: sicil kararı Firma Yönetimi Müdüründe; tedarikçide Tedarik Yönetimi Müdürü de bilgilenir */ baslik: `${f.ticari_unvan} · Firma Riski`, ozet: `Son 90 günde ${f.n} Majör veya Kritik uygunsuzluk.`, oncelik: 'Yüksek' }, simdi); n++;
   }
@@ -1042,6 +1043,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     return bk ? { yil: Number(bugun.slice(0, 4)), hak: bk.hak, kullanilan: bk.kullanilan, kalan: bk.hak - bk.kullanilan } : { yil: Number(bugun.slice(0, 4)), hak: 0, kullanilan: 0, kalan: 0 };
   });
   s.post('/izin', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; baslangic?: string; bitis?: string; vekil?: string; bolunmus?: boolean };
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     if (!g.tur?.trim() || !g.baslangic || !g.bitis || g.bitis < g.baslangic) return y.code(400).send({ hata: 'İzin türü ve geçerli tarih aralığı zorunludur.' });
@@ -1071,6 +1073,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   const onMuhasebeci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ON_MUHASEBE])).rowCount);
   const TARIH_OK = (x?: string) => /^\d{4}-\d{2}-\d{2}$/.test(x ?? '');
   s.post('/on-muhasebe/genel-gider', oturumlu, async (i, y) => {
+    if (!(await (await import('./on_muhasebe.js')).onMuhasebeGirisci(b.db, i.oturum!.kullanici))) return y.code(403).send({ hata: (await import('./on_muhasebe.js')).ONM_GIRIS_HATA }); // ONM-1
     const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; kalem?: string; tutar?: number; belge?: string; aciklama?: string };
     if (!(await onMuhasebeci(o.kullanici))) return y.code(403).send({ hata: ON_MUHASEBE_HATA });
     if (!TARIH_OK(g.tarih) || !g.kalem?.trim() || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Tarih, gider kalemi ve pozitif tutar zorunludur.' });
@@ -1080,6 +1083,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     return { kimlik: r.kimlik };
   });
   s.post('/on-muhasebe/hesap-hareketi', oturumlu, async (i, y) => {
+    if (!(await (await import('./on_muhasebe.js')).onMuhasebeGirisci(b.db, i.oturum!.kullanici))) return y.code(403).send({ hata: (await import('./on_muhasebe.js')).ONM_GIRIS_HATA }); // ONM-1
     const o = i.oturum!; const g = (i.body ?? {}) as { hesapTuru?: string; hesapAdi?: string; tarih?: string; yon?: string; tutar?: number; aciklama?: string; cariTuru?: string; cari?: string };
     if (!(await onMuhasebeci(o.kullanici))) return y.code(403).send({ hata: ON_MUHASEBE_HATA });
     if (!['Banka', 'Kasa'].includes(g.hesapTuru ?? '') || !g.hesapAdi?.trim() || !TARIH_OK(g.tarih) || !['Giriş', 'Çıkış'].includes(g.yon ?? '') || !(Number(g.tutar) > 0) || !g.aciklama?.trim()) return y.code(400).send({ hata: 'Hesap türü ve adı, tarih, yön, pozitif tutar ve açıklama zorunludur.' });
@@ -1126,6 +1130,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-920, YG-921: masraf; limit EUR, form TL; 30 gün sınırı; aşan ödenmez; belgesiz ve mükerrer kabul edilmez; 250 EUR üstü TİD.
   // YG-922: Saha Sorumlusu dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar.
   s.post('/ozel-arac-onayi', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; guzergah?: string; gerekce?: string };
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.guzergah?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Yolculuk tarihi, güzergâh ve gerekçe zorunludur.' });
@@ -1167,6 +1172,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     });
   });
   s.post('/masraf', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; tarih?: string; tutarTl?: number; kur?: number; miktar?: number; belge?: string; belgeOzeti?: string; belgeTuru?: string; istisna?: string; taslak?: boolean };
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     // YG-955: kur girilmezse fiş tarihindeki (veya önceki son yayın) TCMB EUR satış kuru kullanılır.

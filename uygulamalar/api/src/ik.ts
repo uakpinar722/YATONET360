@@ -14,6 +14,7 @@ import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { esit, izinTalebiKayitGuncelle } from './ticari_arayuz.js';
 import { R2 } from './para.js';
 import { islemde } from './vt.js';
+import { ceoGirisEngeli, kayitSahibi } from './ceo_kurali.js';
 
 type Db = Pool | PoolClient;
 const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const IK = [IKM, IKS]; const ISG = 'İSG Sorumlusu'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü'; const TID = 'Ticari İşler Direktörü';
@@ -275,6 +276,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-953, YG-957, YG-1492: puantaj; haftalık 45 saat üstü fazla çalışma; Ek-3 ve 270 saat sınırı; nöbette dinlenme kontrolü yok, fiilî çalışma sayılır.
   s.post('/puantaj', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; const g = (i.body ?? {}) as { personel?: string; tarih?: string; gunTuru?: string; giris?: string; cikis?: string; nobetFiili?: number };
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     const k = g.personel ?? o.kullanici; const ik = await ikMi(o.kullanici);
@@ -427,6 +429,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   };
   // YG-976: personel istifasını kendisi bildirir; bildirim zamanı kayda geçer, İnsan Kaynaklarına görev düşer. Ayrılış kaydı İK'ca imzalı istifa dilekçesiyle açılır.
   s.post('/istifa-bildirimi', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; const g = (i.body ?? {}) as { sonGun?: string; aciklama?: string };
     if (!(await b.db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1 AND coalesce(personel_durumu, '') NOT IN ('Ayrıldı', 'Ayrılıyor')`, [o.kullanici])).rowCount) return y.code(409).send({ hata: 'Aktif personel kaydınız bulunamadı veya ayrılış süreci başlamıştır.' });
     if (g.sonGun && !/^\d{4}-\d{2}-\d{2}$/.test(g.sonGun)) return y.code(400).send({ hata: 'İstenen son iş gününü geçerli giriniz.' });
@@ -594,17 +597,29 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1492: yurt dışı görevlendirme; harcırah TİD sabit günlük tutar, onay birim amiri ve GMY.
+  // YDG-1 (CEO 14.12.2026): onay makamı ASIL rolden (ikiz görevden rastgele rol seçilmez); düğme altında gerçek rol adı yazar.
+  const asilRol = async (k: string) => (await b.db.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu NOT IN ('Asıl', 'Olağan')), a.baslangic_tarihi LIMIT 1`, [k])).rows[0]?.rol_ref as string | undefined;
+  s.get('/yurtdisi-gorev/makam', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
+    const rl = await asilRol(o.kullanici); if (!rl) return { makam: null };
+    return { makam: (await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [await onayMakami(b.db, rl)])).rows[0]?.rol_adi ?? null };
+  });
   s.post('/yurtdisi-gorev', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { ulke?: string; baslangic?: string; bitis?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { ulke?: string; baslangic?: string; bitis?: string; adina?: string };
     if (o.grup !== 'LGM İç Rolü') return yok(y);
+    const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; // CEO-1: CEO girmez; CEO Asistanı "CEO adına" girer
     if (!g.ulke?.trim() || !g.baslangic || !g.bitis || g.bitis < g.baslangic) return y.code(400).send({ hata: 'Ülke ve geçerli tarih aralığını girmenizi rica ederiz.' });
     const gun = await paramOku('harcirah_gunluk_eur');
     if (!gun) return y.code(409).send({ hata: 'Günlük harcırah tutarı bekleniyor.' });
-    const rl = (await b.db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' LIMIT 1`, [o.kullanici])).rows[0];
-    if (!rl) return y.code(409).send({ hata: 'Görevlendirme onayı için tanımlı göreviniz bulunmamaktadır; İnsan Kaynaklarına başvurunuz.' }); // DNT-25: rolsüz kullanıcıda 500 dönüyordu
+    const rl = await asilRol(ks.kisi);
+    if (!rl && !ks.ceoAdina) return y.code(409).send({ hata: 'Görevlendirme onayı için tanımlı göreviniz bulunmamaktadır; İnsan Kaynaklarına başvurunuz.' }); // DNT-25: rolsüz kullanıcıda 500 dönüyordu
     const n = Math.round((new Date(g.bitis).getTime() - new Date(g.baslangic).getTime()) / 86_400_000) + 1; const top = R2(n * gun);
-    const r = (await b.db.query(`INSERT INTO yurtdisi_gorev (personel_ref, ulke, baslangic, bitis, gun, gunluk_eur, harcirah_eur) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [o.kullanici, g.ulke.trim(), g.baslangic, g.bitis, n, gun, top])).rows[0];
-    await kartAc(b.db, { tur: 'Yurt Dışı Görevlendirme', baslik: `Yurt Dışı Görevlendirme · ${g.ulke.trim()}`, ozet: `${n} gün · Harcırah ${top.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR`, hazirlayan: o.kullanici, zincir: [await onayMakami(b.db, rl.rol_ref), await rolId(b.db, GMY)], nesneTuru: 'Yurt Dışı Görevi', nesneKimligi: r.kimlik });
+    const r = (await b.db.query(`INSERT INTO yurtdisi_gorev (personel_ref, ulke, baslangic, bitis, gun, gunluk_eur, harcirah_eur${ks.ceoAdina ? ', durum' : ''}) VALUES ($1,$2,$3,$4,$5,$6,$7${ks.ceoAdina ? ",'Onaylandı'" : ''}) RETURNING kimlik`, [ks.kisi, g.ulke.trim(), g.baslangic, g.bitis, n, gun, top])).rows[0];
+    if (ks.ceoAdina) { // YDG-1: CEO'nun görevlendirmesi onaya gitmez; giren işlem izinde görünür
+      await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'CEO Adına Yurt Dışı Görevlendirme', nesneTuru: 'Yurt Dışı Görevi', nesneKimligi: r.kimlik, yeni: { ulke: g.ulke.trim(), baslangic: g.baslangic, bitis: g.bitis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { kimlik: r.kimlik, gun: n, harcirah: top, onaysiz: true };
+    }
+    await kartAc(b.db, { tur: 'Yurt Dışı Görevlendirme', baslik: `Yurt Dışı Görevlendirme · ${g.ulke.trim()}`, ozet: `${n} gün · Harcırah ${top.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR`, hazirlayan: ks.kisi, zincir: [await onayMakami(b.db, rl!), await rolId(b.db, GMY)], nesneTuru: 'Yurt Dışı Görevi', nesneKimligi: r.kimlik });
     return { kimlik: r.kimlik, gun: n, harcirah: top };
   });
 }

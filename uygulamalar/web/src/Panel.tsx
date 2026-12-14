@@ -19,7 +19,7 @@ import { ErisimTalebi, ErisimVeRol } from './Erisim';
 import { Profilim } from './Hesabim';
 import { AcilDurumBolumu, Belgelerim, YatSahibiAna, YeniTalep, YetkilerimSayfasi } from './Portal';
 import { DenetimArama, IhlalBildir, KvkkEkrani } from './Kvkk';
-import { FirmaAna, IdariIslemler, MuhasebeAna, NobetAcil, SigortaAna, SigortaEk2, TedarikciOdemeleri } from './Ticari';
+import { FirmaAna, IdariIslemler, MuhasebeAna, NobetAcil, SigortaAna, SigortaEk2, TedarikciOdemeleri, MaliBolumler, SistemAyarlari, BilgiGuvenligiBT, HukukUyumDenetim, YonetimRaporlar, InsanKaynaklariIdari, MusteriPaydas, DosyaArsivi } from './Ticari';
 import { KarneParametreleri, FirmaSicil } from './Sicil';
 import { SozlesmeSureleri } from './SozlesmeSureleri';
 import { SigortaHesaplari } from './SigortaHesaplari';
@@ -41,7 +41,19 @@ import { GostergelerButce, TahsilatKapanis } from './TicariEkran';
 import { Moduller } from './Moduller';
 import { IzinTanimlari } from './IzinTanimlari';
 
-type Sayfa = 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil';
+/**
+ * MOD-1 (CEO 14.12.2026): konu menülerinin görünürlüğü. Her liste, o sayfadaki bölümlerin API'de erişime açık olduğu rollerin birleşimidir;
+ * bir bölümün rol kuralı değişirse bu liste de güncellenir (değişiklik yayılımı). Bölümler yetkisiz rolde kendini gizler.
+ */
+const KONU_ROLLERI = {
+  mali: ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü', 'Risk ve Kalite Direktörü', 'Hukuk ve Uyum Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Teknik ve Operasyon Direktörü', 'İnsan Kaynakları Müdürü', 'Sicil Sorumlusu'],
+  bt: ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Bilgi İşlem Destek Sorumlusu', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'CEO', 'Genel Müdür Yardımcısı', 'Hukuk ve Uyum Direktörü', 'Muhasebe ve Finans Müdürü', 'İç Denetim Müdürü', 'İç Denetçi', 'Strateji ve Kurumsal Gelişim Direktörü', 'Risk ve Kalite Direktörü'],
+  hukuk: ['Hukuk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı', 'İç Denetim Müdürü', 'İç Denetçi', 'CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Risk ve Kalite Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Teknik ve Operasyon Direktörü', 'Müşteri ve Paydaş İlişkileri Müdürü', 'Operasyon Müdürü', 'Teknik Müdür', 'Firma Yönetimi Müdürü', 'Tedarik Yönetimi Müdürü', 'İdari İşler Müdürü'],
+  ik: ['İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu', 'İSG Sorumlusu', 'Ticari İşler Direktörü', 'CEO', 'Genel Müdür Yardımcısı', 'İdari İşler Müdürü', 'İdari İşler Sorumlusu',
+    'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Risk ve Kalite Direktörü', 'Hukuk ve Uyum Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Teknik ve Operasyon Direktörü'], // ROL-1: ikiz görev atamalarını direktörler de görür
+  paydas: ['Müşteri ve Paydaş İlişkileri Müdürü', 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', 'Firma Yönetimi Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Strateji ve Kurumsal Gelişim Direktörü', 'Hukuk ve Uyum Direktörü', 'Operasyon Müdürü', 'Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Operasyon Müdür Yardımcısı'],
+} as const;
+type Sayfa = 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil';
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
 
@@ -74,6 +86,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [hata, setHata] = useState('');
   const [araQ, setAraQ] = useState(''); const [acikDosya, setAcikDosya] = useState<string | null>(null);
   const lgm = ben.grup === 'LGM İç Rolü';
+  const rolde = (l: readonly string[]) => ben.roller.some((r) => l.includes(r.rol_adi)); // MOD-1
   const yenile = useCallback(() => istek<BugunVeri>('/bugun').then((v) => { setVeri(v); setHata(''); }).catch((e) => setHata(e.message)), []);
   useEffect(() => { void yenile(); }, [yenile, sayfa]);
   const git = (s: Sayfa) => setSayfa(s);
@@ -87,7 +100,14 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     ...(ben.roller.some((r) => r.rol_adi === 'Saha Sorumlusu') ? [{ s: 'saha' as Sayfa, ad: 'Saha', ik: '⚓' }] : []), // YG-1609 (A23)
     ...(lgm ? [{ s: 'dosya' as Sayfa, ad: 'Dosyalar', ik: '▣' }, { s: 'nobet' as Sayfa, ad: 'Nöbet', ik: '✚' }, { s: 'acil' as Sayfa, ad: 'Acil', ik: '!' }] : []), // CEO 11.12.2026: Nöbet ve Acil ayrı
     ...(veri?.vekaletler.some((v) => ['Operasyon Müdürü', 'Teknik Müdür'].includes(v.rol)) ? [{ s: 'atama' as Sayfa, ad: 'Atama', ik: '⇢' }] : []), // YG-1583, YG-1587: yalnız vekâlette
-    ...(ben.roller.some((r) => ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'].includes(r.rol_adi)) ? [{ s: 'ticgosterge' as Sayfa, ad: 'Göstergeler ve Bütçe', ik: '▤' }, { s: 'tickapanis' as Sayfa, ad: 'Tahsilat ve Kapanış', ik: '₺' }] : []), // YG-1613
+    ...(rolde(KONU_ROLLERI.mali) ? [{ s: 'ticgosterge' as Sayfa, ad: 'Göstergeler ve Bütçe', ik: '▤' }] : []), // YG-1613, MOD-1
+    ...(ben.roller.some((r) => ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'].includes(r.rol_adi)) ? [{ s: 'tickapanis' as Sayfa, ad: 'Tahsilat ve Kapanış', ik: '₺' }] : []), // YG-1613
+    ...(lgm ? [{ s: 'ayarlar' as Sayfa, ad: 'Sistem Ayarları ve Parametreler', ik: '⚙' }] : []), // MOD-1: kataloglar ve sözlükler herkese açık
+    ...(rolde(KONU_ROLLERI.bt) ? [{ s: 'bt' as Sayfa, ad: 'Bilgi Güvenliği ve BT', ik: '⚿' }] : []),
+    ...(rolde(KONU_ROLLERI.hukuk) ? [{ s: 'hukuk' as Sayfa, ad: 'Hukuk, Uyum ve Denetim', ik: '§' }] : []),
+    ...(lgm ? [{ s: 'yonetim' as Sayfa, ad: 'Yönetim ve Raporlar', ik: '▥' }] : []), // MOD-1: haritalar, veri kalitesi ve sahiplik herkese açık
+    ...(rolde(KONU_ROLLERI.ik) ? [{ s: 'ik' as Sayfa, ad: 'İnsan Kaynakları ve İdari İşler', ik: '☺' }] : []),
+    ...(rolde(KONU_ROLLERI.paydas) ? [{ s: 'paydas' as Sayfa, ad: 'Müşteri ve Paydaş', ik: '◎' }] : []),
     { s: 'sicil', ad: 'Firma Sicili', ik: '▦', izin: 'firma.kayit' },
     { s: 'roller', ad: 'Rol Kataloğu', ik: '▤', izin: 'rol_katalogu.goruntule' },
     { s: 'iz', ad: 'İşlem İzi', ik: '☰', izin: 'denetim_izi.goruntule' },
@@ -125,7 +145,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     atama: <AtamaSayfasi />,
     saha: <SahaSorumlusu />,
     moduller: <Moduller />, // YG-1349
-    ticgosterge: <GostergelerButce />,
+    ticgosterge: <><h1>Göstergeler ve Bütçe</h1><GostergelerButce /><MaliBolumler /></>,
+    ayarlar: <SistemAyarlari />, bt: <BilgiGuvenligiBT />, hukuk: <HukukUyumDenetim />, yonetim: <YonetimRaporlar />, ik: <InsanKaynaklariIdari />, paydas: <MusteriPaydas />, // MOD-1
     tickapanis: <TahsilatKapanis />,
     mesaj: <Mesajlar lgm={lgm} yenile={() => void yenile()} />,
     duyuru: <DuyuruYayimla />,
@@ -133,9 +154,9 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     periyodik: <PeriyodikIslerSayfasi />, // CEO 11.12.2026
     egitim: <><h1>Eğitim ve Akademi</h1><Akademi /><Sertifikalarim /><DenemeDegerlendirme /></>,
     simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon /><YzSenaryo /></>,
-    dosya: <Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} />,
+    dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} /><DosyaArsivi /></>,
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
-    idari: <IdariIslemler />,
+    idari: <IdariIslemler ben={ben} />,
     kvkk: <KvkkEkrani />,
     ek2: <><SigortaEk2 /><SigortaHesaplari /></>,
     firmaisemri: <FirmaAna ben={ben} bolum="isemri" />,
@@ -189,7 +210,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         </nav>
         <main>
           {(() => { const isg = ben.roller.some((r) => r.rol_adi === 'İSG Sorumlusu'); const asil = ben.roller.filter((r) => r.rol_adi !== 'İSG Sorumlusu').map((r) => r.rol_adi); return isg && asil.length > 0 && <div className="not" role="note">İkiz Görev · İSG Sorumlusu · Asıl Rolünüz: <b>{[...new Set(asil)].join(', ')}</b></div>; })() /* YG-1670 */}
-          {ihlal && <IhlalBildir kapat={() => setIhlal(false)} />}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} />{icerik[sayfa]}
+          {/* CEO 14.12.2026: Veri İhlali Bildir sayfa içine değil, arkası karartılmış ayrı pencerede açılır (Esc veya dışarı tıklama kapatır). */}
+          {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} />{icerik[sayfa]}
           <footer><span className="ayrac" aria-hidden="true" /><img src="/yatonet.png" alt="YATONET 360" /></footer>
         </main>
       </div>

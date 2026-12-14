@@ -4,6 +4,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitEkle, personelZimmetKayitGuncelle } from './varlik_arayuz.js';
+import { ceoGirisEngeli, ceoMu } from './ceo_kurali.js';
 
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const ZIMMET_ROL = ['İdari İşler Sorumlusu', 'İdari İşler Müdürü', 'İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu'];
@@ -21,7 +22,8 @@ export function personelEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const yetkili = await rolVar(o.kullanici, ZIMMET_ROL);
     return {
-      zimmetYetkili: yetkili,
+      zimmetYetkili: yetkili, beyanEder: !(await ceoMu(b.db, i.oturum!.kullanici)), // ZMT-1: CEO zimmet beyanı girmez
+
       personeller: yetkili ? (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM personel_karti p JOIN kullanici_hesabi h ON h.kimlik = p.kullanici_ref ORDER BY h.ad_soyad LIMIT 500`)).rows : [], // YG-223
       zimmetlerim: (await b.db.query(`SELECT kimlik, ekipman, seri_no, teslim_tarihi::text, iade_zamani FROM personel_zimmet WHERE personel_ref = $1 ORDER BY teslim_tarihi DESC`, [o.kullanici])).rows,
       acikZimmetler: yetkili ? (await b.db.query(`SELECT z.kimlik, z.ekipman, z.seri_no, h.ad_soyad FROM personel_zimmet z JOIN kullanici_hesabi h ON h.kimlik = z.personel_ref WHERE z.iade_zamani IS NULL ORDER BY h.ad_soyad LIMIT 300`)).rows : [],
@@ -32,6 +34,7 @@ export function personelEkYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-974: imza yok; personelin beyanı zimmet kaydıdır.
   s.post('/zimmet', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; const g = (i.body ?? {}) as { ekipman?: string; seri?: string; tarih?: string };
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     if (!g.ekipman?.trim() || !TARIH.test(g.tarih ?? '')) return y.code(400).send({ hata: 'Ekipman ve teslim tarihi zorunludur.' });

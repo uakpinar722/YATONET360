@@ -7,11 +7,13 @@ type Hesap = { hesap_turu: string; anahtar: string; ad: string; bakiye: number; 
 
 /** YG-917: aylık mutabakat (banka, kasa, cari); fark varsa sınıflandırılır. */
 export function AylikMutabakat() {
-  const onceki = new Date(); onceki.setUTCDate(1); onceki.setUTCMonth(onceki.getUTCMonth() - 1);
+  const onceki = new Date(Date.now() + 3 * 3_600_000); onceki.setUTCDate(1); onceki.setUTCMonth(onceki.getUTCMonth() - 1); // DNT-97: önceki ay İstanbul takvimiyle
   const [donem, setDonem] = useState(onceki.toISOString().slice(0, 7));
   const [v, setV] = useState<{ siniflar: string[]; hesaplar: Hesap[] } | null>(null); const [f, setF] = useState<Record<string, { karsi: string; sinif: string; aciklama: string }>>({}); const [m, setM] = useState('');
   const yk = () => void istek<NonNullable<typeof v>>(`/on-muhasebe/mutabakat?donem=${donem}`).then(setV).catch(() => setV(null));
   useEffect(yk, [donem]);
+  const [giris, setGiris] = useState(false); // ONM-1: mutabakatı Muhasebe ve Finans Müdürü girer; diğer roller izler
+  useEffect(() => { void istek<{ giris: boolean }>('/on-muhasebe/yetki').then((r) => setGiris(r.giris)).catch(() => setGiris(false)); }, []);
   if (!v) return null;
   const kaydet = (h: Hesap) => { const x = f[h.anahtar] ?? { karsi: '', sinif: '', aciklama: '' };
     void istek<{ fark: number }>('/on-muhasebe/mutabakat', { donem, hesapTuru: h.hesap_turu, anahtar: h.anahtar, karsiBakiye: sayiOku(x.karsi), farkSinifi: x.sinif || undefined, aciklama: x.aciklama || undefined })
@@ -23,7 +25,7 @@ export function AylikMutabakat() {
       <div className="ozet">{v.hesaplar.length === 0 ? <>Bu dönemde hareket gören hesap bulunmamaktadır.<div className="ilk-adim">İlk adım: Banka, kasa veya cari hareketlerini Ön Muhasebe'den girdikten sonra ay kapanınca mutabakatı yapınız.</div></> : v.hesaplar.map((h) => {
         const x = f[h.anahtar] ?? { karsi: '', sinif: '', aciklama: '' }; const set = (y: Partial<typeof x>) => setF({ ...f, [h.anahtar]: { ...x, ...y } });
         return <div key={`${h.hesap_turu}|${h.anahtar}`}><strong>{h.hesap_turu}</strong> · {h.ad} · Sistem: {eur(h.bakiye)}
-          {h.mutabakat ? ` · Karşı: ${eur(h.mutabakat.karsiBakiye)} · Fark: ${eur(h.mutabakat.fark)}${h.mutabakat.farkSinifi ? ` (${h.mutabakat.farkSinifi})` : ''} · Tamamlandı` : <>
+          {h.mutabakat ? ` · Karşı: ${eur(h.mutabakat.karsiBakiye)} · Fark: ${eur(h.mutabakat.fark)}${h.mutabakat.farkSinifi ? ` (${h.mutabakat.farkSinifi})` : ''} · Tamamlandı` : !giris ? ' · Mutabakat Bekleniyor' : <>
             <label htmlFor={`mt-k-${h.anahtar}`}>Karşı Bakiye (EUR)</label><input id={`mt-k-${h.anahtar}`} value={x.karsi} onChange={(e) => set({ karsi: e.target.value })} />
             <label htmlFor={`mt-s-${h.anahtar}`}>Fark Sınıfı</label><select id={`mt-s-${h.anahtar}`} value={x.sinif} onChange={(e) => set({ sinif: e.target.value })}><option value="">Fark yok</option>{v.siniflar.map((s) => <option key={s}>{s}</option>)}</select>
             <label htmlFor={`mt-a-${h.anahtar}`}>Açıklama</label><input id={`mt-a-${h.anahtar}`} value={x.aciklama} onChange={(e) => set({ aciklama: e.target.value })} />

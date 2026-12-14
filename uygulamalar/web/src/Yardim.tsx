@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { IletisimKutusu } from './IletisimKutusu';
 import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
+import { STablo } from './SiraliTablo';
 
 type Icerik = { kimlik: string; tur: string; baslik: string; metin: string | null; dil: string; hedef: string; sira: number; durum: string; dosya: { uzanti: string; surum: number } | null };
 type V = { yonetici: 'Tam' | 'SSS' | null; hedefler: string[]; icerik: Icerik[] };
@@ -50,13 +51,15 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
 type Kart = { ekran: string; ad: string; sekmeler: { kod: string; ad: string; aciklama: string }[]; dugmeler: Record<string, string | { g: string; d: string }>; tur: { baslik: string; metin: string }[] };
 const kacis = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const dugmeMetni = (v: string | { g: string; d: string }) => (typeof v === 'string' ? [v] : [v.g, `Gönderen kişiye iade edilirken: ${v.d}`]);
+/** CEO 14.12.2026: "A10-5|Onayla" gibi iç anahtar gösterilmez; düğme adı ve bulunduğu sayfanın adı yazılır. */
+const dugmeAdi = (k: Kart, d: string) => { const [kod, ad] = d.includes('|') ? d.split('|') as [string, string] : ['', d]; const sekme = k.sekmeler.find((x) => x.kod === kod)?.ad ?? (kod && !/^A\d/.test(kod) ? kod : ''); return { ad, sekme }; };
 
 /** A4 çıktı yalnız istenince (YG-1364): kart yeni pencerede yazdırılır. */
 function kartYazdir(k: Kart) {
   const w = window.open('', '_blank'); if (!w) return;
   w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kacis(`${k.ad} Hızlı Başvuru Kartı`)}</title><style>body{font:11pt Arial,sans-serif;margin:16mm}h1{font-size:15pt}h2{font-size:12pt;margin:12px 0 4px}li{margin:2px 0}</style></head><body>
     <h1>YATONET 360 · ${kacis(k.ad)} · Hızlı Başvuru Kartı</h1><h2>Sayfalar</h2><ul>${k.sekmeler.map((s) => `<li><b>${kacis(s.ad)}</b>: ${kacis(s.aciklama)}</li>`).join('')}</ul>
-    <h2>Düğmeler: Basınca Ne Olur</h2><ul>${Object.entries(k.dugmeler).map(([d, v]) => `<li><b>${kacis(d)}</b>: ${dugmeMetni(v).map(kacis).join('<br>')}</li>`).join('')}</ul></body></html>`);
+    <h2>Düğmeler: Basınca Ne Olur</h2><ul>${Object.entries(k.dugmeler).map(([d, v]) => { const x = dugmeAdi(k, d); return `<li><b>${kacis(x.ad)}</b>${x.sekme ? ` (${kacis(x.sekme)})` : ''}: ${dugmeMetni(v).map(kacis).join('<br>')}</li>`; }).join('')}</ul></body></html>`);
   w.document.close(); w.focus(); w.print();
 }
 
@@ -66,12 +69,17 @@ export function RolKarti() {
   useEffect(() => { void istek<NonNullable<typeof v>>(`/yardim/rol-karti?${new URLSearchParams(e ? { ekran: e } : {})}`).then(setV).catch(() => setV(null)); }, [e]);
   if (!v) return null;
   return <><div className="bolum">Rol Kılavuzu ve Hızlı Başvuru Kartı</div>
-    {v.ekranlar.length > 0 && <><label htmlFor="rk-e">Ekran (İçerik Yöneticisi Görünümü)</label><select id="rk-e" value={e} onChange={(x) => setE(x.target.value)}><option value="">Kendi rollerim</option>{v.ekranlar.map((x) => <option key={x.ekran} value={x.ekran}>{x.ekran} {x.ad}</option>)}</select></>}
+    {v.ekranlar.length > 0 && <><label htmlFor="rk-e">Ekran (İçerik Yöneticisi Görünümü)</label><select id="rk-e" value={e} onChange={(x) => setE(x.target.value)}><option value="">Kendi rollerim</option>{v.ekranlar.map((x) => <option key={x.ekran} value={x.ekran}>{x.ad}</option>)}</select></>}
     {v.kartlar.length === 0 && <Bos m="Rolünüz için onaylı ekran kartı bulunmamaktadır." adim="Sayfa başlıklarının yanındaki ? simgesiyle her sayfanın kısa açıklamasını açabilirsiniz." />}
-    {v.kartlar.map((k) => <details className="ozet" key={k.ekran}><summary>{k.ekran} {k.ad}</summary>
-      <div className="bolum">Sayfalar</div>{k.sekmeler.map((s) => <div className="not" key={s.kod}><b>{s.ad}</b>: {s.aciklama}</div>)}
-      <div className="bolum">Düğmeler: Basınca Ne Olur</div>{Object.entries(k.dugmeler).map(([d, x]) => <div className="not" key={d}><b>{d}</b>: {dugmeMetni(x).map((t, n) => <span key={n}>{n > 0 && <br />}{t}</span>)}</div>)}
-      {k.tur.length > 0 && <><div className="bolum">İlk Kullanım Turu</div><ol>{k.tur.map((t, n) => <li key={n}><b>{t.baslik}</b>: {t.metin}</li>)}</ol></>}
+    {/* CEO 14.12.2026: ekran kodu gösterilmez; sayfalar ve düğmeler tabloda, renkli satırlı; iç başlıklar ana numaralandırmaya girmez. */}
+    {v.kartlar.map((k) => <details className="ozet rol-karti" key={k.ekran}><summary>{k.ad}</summary>
+      <h3 className="kart-alt">Sayfalar</h3>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sayfa</th><th>Ne Yapılır</th></tr></thead>
+        <tbody>{k.sekmeler.map((x) => <tr key={x.kod}><td data-ad="Sayfa" className="sut-dar"><b>{x.ad}</b></td><td data-ad="Ne Yapılır">{x.aciklama}</td></tr>)}</tbody></STablo></div>
+      <h3 className="kart-alt">Düğmeler: Basınca Ne Olur</h3>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Düğme</th><th className="sut-dar">Sayfa</th><th>Basınca Ne Olur</th></tr></thead>
+        <tbody>{Object.entries(k.dugmeler).map(([d, x]) => { const a = dugmeAdi(k, d); return <tr key={d}><td data-ad="Düğme" className="sut-dar"><em className="rozet lac">{a.ad}</em></td><td data-ad="Sayfa" className="sut-dar">{a.sekme || '—'}</td><td data-ad="Basınca Ne Olur">{dugmeMetni(x).map((t, n) => <span key={n}>{n > 0 && <br />}{t}</span>)}</td></tr>; })}</tbody></STablo></div>
+      {k.tur.length > 0 && <><h3 className="kart-alt">İlk Kullanım Turu</h3><ol className="kart-tur">{k.tur.map((t, n) => <li key={n}><b>{t.baslik}</b>: {t.metin}</li>)}</ol></>}
       <div className="dugmeler"><button className="btn2 kucuk" onClick={() => kartYazdir(k)}>Kartı Yazdır</button></div>
     </details>)}
   </>;

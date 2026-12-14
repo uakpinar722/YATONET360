@@ -219,7 +219,7 @@ export async function firmaKapsamaRaporu(db: Db, aday = false) {
 
 /** YG-1660: her ayın ilk çalışmasında kapsama raporu BT ve Firma Yönetimi Direktörüne, aday firma kapsama raporu GMY'ye bildirilir. */
 export async function kapsamaRaporIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const ay = simdi.toISOString().slice(0, 7);
+  const ay = istanbulBugun(simdi).slice(0, 7);
   if (!(await birKez(db, 'firma_kapsama_raporu', ay))) return 0;
   const r = await firmaKapsamaRaporu(db); const a = await firmaKapsamaRaporu(db, true);
   const bos = r.filter((x) => x.firma === 0).map((x) => `${x.ana_brans} (${x.bolge})`);

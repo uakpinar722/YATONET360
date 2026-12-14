@@ -49,6 +49,7 @@ import { istek } from './api';
 import { tarihSaat } from './bicim';
 import { BelgeSec } from './Kalite';
 import { TeslimAlici } from './TeslimAlici';
+import { Bos } from './Bos';
 
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
 function useYap(yenile: () => unknown) {
@@ -99,7 +100,7 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, firmalar
       {teklifler.length > 0 && <>
         <label htmlFor="de-kt">Teklif</label><select required id="de-kt" value={k.teklif} onChange={(e) => setK({ ...k, teklif: e.target.value })}><option value="">Seçiniz</option>{teklifler.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.teklif_no} Rev.{t.surum_no}</option>)}</select>
         <label htmlFor="de-ke">Tamamlanacak Eylem</label><input required id="de-ke" value={k.eylem} onChange={(e) => setK({ ...k, eylem: e.target.value })} />
-        <label htmlFor="de-ks">Sorumlu</label><select required id="de-ks" value={k.sorumlu} onChange={(e) => setK({ ...k, sorumlu: e.target.value })}><option value="">Seçiniz</option>{ekip.map((x) => <option key={x.kullanici} value={x.kullanici}>{x.ad_soyad} · {x.rol}</option>)}</select>
+        <label htmlFor="de-ks">Sorumlu</label><select required id="de-ks" value={k.sorumlu} onChange={(e) => setK({ ...k, sorumlu: e.target.value })}><option value="">Seçiniz</option>{ekip.map((x) => <option key={`${x.rol}-${x.kullanici}`} value={x.kullanici}>{x.rol} ({x.ad_soyad})</option>)}</select>
         <label htmlFor="de-kd">Koşul Son Tarihi</label><input required id="de-kd" type="date" value={k.son} onChange={(e) => setK({ ...k, son: e.target.value })} />
         <label htmlFor="de-kg">Gerçekleşmezse Sonuç</label><input required id="de-kg" value={k.gerceklesmezse} onChange={(e) => setK({ ...k, gerceklesmezse: e.target.value })} />
         <button className="btn2 kucuk" disabled={!k.teklif || !k.sorumlu || !k.eylem.trim() || !k.son || !k.gerceklesmezse.trim()} onClick={() => void yap(() => istek(`/teklif/${k.teklif}/kosul`, k), 'Koşul kaydedildi.')}>Koşul Ekle</button>
@@ -456,7 +457,21 @@ export function MaliParametreler() {
   const yk = () => istek<NonNullable<typeof l>>('/parametreler').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
-  return <><div className="bolum">Mali Parametreler</div><AraKademesizDonem />{m && <div className="not" role="status">{m}</div>}<label htmlFor="mp-g">Değişiklik Gerekçesi</label><input required id="mp-g" value={g} onChange={(e) => setG(e.target.value)} /><div className="ozet">{l.map((x) => <div key={x.kod}>{x.aciklama}: {x.deger ?? '⚠ Tanımsız (işlem bir üst onaya gider)'}{x.sahip ? ` · Sahip: ${x.sahip} · Onaylayan: ${x.onaylayan}${x.yururluk ? ` · Yürürlük: ${x.yururluk}` : ''}` : ''} <input aria-label={`${x.aciklama} yeni değer`} value={d[x.kod] ?? ''} onChange={(e) => setD({ ...d, [x.kod]: e.target.value })} /> <button className="btn2 kucuk" disabled={!g.trim() || d[x.kod] === undefined} onClick={() => void istek(`/parametre/${x.kod}`, { deger: d[x.kod] === '' ? null : Number(String(d[x.kod]).replace(',', '.')), gerekce: g }).then(() => { setM('Öneri GMY görüşü ve CEO onayına gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div>)}</div></>;
+  // CEO 14.12.2026: parametreler tabloda; değer biçimli, sahibe göre sıralı, satırlar renkli. Öneri GMY görüşü ve CEO onayına gider.
+  const sirali = [...l].sort((a, b) => (a.sahip ?? '').localeCompare(b.sahip ?? '', 'tr') || a.aciklama.localeCompare(b.aciklama, 'tr'));
+  const deger = (v: string | null) => v === null ? null : Number.isFinite(Number(v)) ? Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }) : v;
+  return <><div className="bolum">Mali Parametreler</div><AraKademesizDonem />{m && <div className="not" role="status">{m}</div>}
+    <label htmlFor="mp-g">Değişiklik Gerekçesi</label><input required id="mp-g" value={g} onChange={(e) => setG(e.target.value)} />
+    <div className="not">Yeni değeri ilgili satıra yazıp "Onaya Gönder"e basınız; değişiklik Genel Müdür Yardımcısının görüşü ve CEO onayıyla yürürlüğe girer.</div>
+    <div className="tablo"><STablo className="kartli mp-tablo"><thead><tr><th>Parametre</th><th className="sut-dar tutar">Değer</th><th className="sut-dar">Sahip</th><th className="sut-dar">Yürürlük</th><th>Yeni Değer</th></tr></thead>
+      <tbody>{sirali.map((x) => <tr key={x.kod}>
+        <td data-ad="Parametre"><b className="pt-ad">{x.aciklama}</b>{x.onaylayan && <div className="mp-onay">Onaylayan: {x.onaylayan}</div>}</td>
+        <td data-ad="Değer" className="sut-dar tutar">{deger(x.deger) ?? <em className="rozet sari">Tanımsız · bir üst onaya gider</em>}</td>
+        <td data-ad="Sahip" className="sut-dar">{x.sahip ? <em className="rozet lac">{x.sahip}</em> : '—'}</td>
+        <td data-ad="Yürürlük" className="sut-dar">{x.yururluk ?? '—'}</td>
+        <td data-ad="Yeni Değer"><div className="mp-yeni"><input aria-label={`${x.aciklama} yeni değer`} inputMode="decimal" value={d[x.kod] ?? ''} onChange={(e) => setD({ ...d, [x.kod]: e.target.value })} />
+          <OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2 kucuk" disabled={!g.trim() || d[x.kod] === undefined} onClick={() => void istek(`/parametre/${x.kod}`, { deger: d[x.kod] === '' ? null : Number(String(d[x.kod]).replace(',', '.')), gerekce: g }).then(() => { setM('Öneri GMY görüşü ve CEO onayına gönderildi.'); setD({ ...d, [x.kod]: '' }); return yk(); }).catch((e) => setM(e.message))} /></div></td>
+      </tr>)}</tbody></STablo></div></>;
 }
 
 /** YG-1472: resmî tatil ve arife takvimi (yıllık parametre). Arife yarım iş günü sayılır. */
@@ -465,7 +480,14 @@ export function TatilTakvimi() {
   const yk = () => istek<NonNullable<typeof l>>('/takvim').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
-  return <><div className="bolum">Resmî Tatil ve Arife Takvimi</div>{m && <div className="not" role="status">{m}</div>}<div className="ozet">{l.length === 0 && <div className="not">⚠ Takvim boş: iş günü sayaçları yalnız Pazar gününü düşüyor.</div>}{l.map((x) => <div key={x.tarih}>{x.tarih.split('-').reverse().join('.')} · {x.ad}{x.yarim_gun ? ' (Arife, yarım gün)' : ''} <button className="btn2 kucuk" onClick={() => void istek('/takvim', { tarih: x.tarih, sil: true }).then(() => yk()).catch((e) => setM(e.message))}>Kaldır</button></div>)}</div>
+  return <><div className="bolum">Resmî Tatil ve Arife Takvimi</div>{m && <div className="not" role="status">{m}</div>}{/* CEO 14.12.2026: estetik tablo, renkli satırlar; gün adı ve tür rozette. */}
+    {l.length === 0 ? <div className="not">⚠ Takvim boş: iş günü sayaçları yalnız Pazar gününü düşüyor.</div> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Gün</th><th>Tatil</th><th className="sut-dar">Tür</th><th className="sut-dar" /></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.tarih}>
+        <td data-ad="Tarih" className="sut-dar"><em className="rozet lac">{x.tarih.split('-').reverse().join('.')}</em></td>
+        <td data-ad="Gün" className="sut-dar">{new Date(`${x.tarih}T12:00:00Z`).toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'Europe/Istanbul' })}</td>
+        <td data-ad="Tatil">{x.ad}</td>
+        <td data-ad="Tür" className="sut-dar">{x.yarim_gun ? <em className="rozet sari">Arife · Yarım Gün</em> : <em className="rozet yesil">Tam Gün</em>}</td>
+        <td className="sut-dar"><button className="btn2 kucuk" onClick={() => void istek('/takvim', { tarih: x.tarih, sil: true }).then(() => yk()).catch((e) => setM(e.message))}>Kaldır</button></td></tr>)}</tbody></STablo></div>}
     <label htmlFor="tt-t">Tarih</label><input id="tt-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /><label htmlFor="tt-a">Tatil Adı</label><input id="tt-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} /><label className="kutu"><input type="checkbox" checked={f.arife} onChange={(e) => setF({ ...f, arife: e.target.checked })} /><span>Arife (Yarım Gün)</span></label>
     <button className="btn2" onClick={() => void istek('/takvim', f).then(() => { setF({ tarih: '', ad: '', arife: false }); setM('Takvim güncellendi.'); return yk(); }).catch((e) => setM(e.message))}>Takvime Ekle</button></>;
 }
@@ -564,7 +586,15 @@ export function KartelaMaliyet() {
   const is = (u: string, g: object, ok: string) => void istek(u, g).then(() => { setM(ok); return yk(); }).catch((e) => setM(e.message));
   return <><div className="bolum">Kartela Maliyetleri · {v.surum}{v.taslak ? ' (Taslak)' : ' (Yürürlükte)'}</div>{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="km-q">Kalem Ara</label><input id="km-q" value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="ozet">{v.kalemler.map((x) => <div key={x.kod}>{x.kod} · {x.islem} · {x.birim} · {Number(x.maliyet_eur).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR · {x.maliyet_tarihi ? x.maliyet_tarihi.split('-').reverse().join('.') : 'Tarih yok'} · {x.kaynak_norm ?? 'Kaynak yok'}</div>)}</div>
+    {/* CEO 14.12.2026: estetik tablo, renkli satırlar; maliyet sağa yaslı, eksik tarih/kaynak rozette. */}
+    {v.kalemler.length === 0 ? <Bos m="Aramanıza uyan kalem bulunmamaktadır." adim="Arama sözcüğünü kısaltarak veya kalem koduyla yeniden arayınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>İşlem</th><th className="sut-dar">Birim</th><th className="sut-dar tutar">Maliyet</th><th className="sut-dar">Maliyet Tarihi</th><th className="sut-dar">Kaynak Norm</th></tr></thead>
+      <tbody>{v.kalemler.map((x) => <tr key={x.kod}>
+        <td data-ad="Kod" className="sut-dar"><em className="rozet lac">{x.kod}</em></td>
+        <td data-ad="İşlem">{x.islem}</td>
+        <td data-ad="Birim" className="sut-dar">{x.birim}</td>
+        <td data-ad="Maliyet" className="sut-dar tutar">{Number(x.maliyet_eur).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR</td>
+        <td data-ad="Maliyet Tarihi" className="sut-dar">{x.maliyet_tarihi ? x.maliyet_tarihi.split('-').reverse().join('.') : <em className="rozet sari">Girilmedi</em>}</td>
+        <td data-ad="Kaynak Norm" className="sut-dar">{x.kaynak_norm ?? <em className="rozet sari">Girilmedi</em>}</td></tr>)}</tbody></STablo></div>}
     {!v.taslak && <button className="btn2" onClick={() => is('/kartela/taslak', {}, 'Taslak sürüm açıldı.')}>Taslak Sürüm Aç</button>}
     {v.taslak && <>
       <label htmlFor="km-k">Kalem Kodu</label><input required id="km-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />

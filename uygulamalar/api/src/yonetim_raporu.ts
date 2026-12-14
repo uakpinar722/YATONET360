@@ -51,7 +51,7 @@ export function yonetimRaporuYollari(s: FastifyInstance, b: Baglam) {
   s.get('/yonetim-raporu', oturumlu, async (i, y) => {
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, GORUR])).rowCount) return yok(y);
     const q = (i.query ?? {}) as { donem?: string }; const n = new Date();
-    const donem = q.donem && /^\d{4}-(0[1-9]|1[0-2])$/.test(q.donem) ? q.donem : new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7);
+    const donem = q.donem && /^\d{4}-(0[1-9]|1[0-2])$/.test(q.donem) ? q.donem : new Date(Date.UTC(istanbulYil(n), istanbulAy(n) - 1, 1)).toISOString().slice(0, 7);
     return raporCalistir(b.db, 'RP-TIC-002', { donem }, () => yonetimRaporu(b.db, donem), (r) => r.wip.length + r.tahsil.length + r.firma.length); // YG-737
   });
 }

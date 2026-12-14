@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { STablo } from './SiraliTablo';
 
 type Izin = { tur: 'Kamera' | 'Konum'; verildi: boolean; zaman: string | null; aydinlatma: { kod: string; surum: string; baslik: string; metin: string } | null };
 declare global { interface Window { ReactNativeWebView?: { postMessage: (m: string) => void } } }
@@ -24,10 +25,14 @@ export function IzinYonetimi() {
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
   return <div className="blok"><div className="bolum">Uygulama İzinleri</div>{m && <div className="hata" role="alert">{m}</div>}
-    {l.map((i) => <div key={i.tur} className="ozet"><b>{i.tur} İzni</b> · {i.verildi ? `Verildi (${new Date(i.zaman!).toLocaleDateString('tr-TR')})` : 'Verilmedi'}
-      <div className="dugmeler">{i.verildi ? <button className="btn2 kucuk" onClick={() => { setM(''); void istek('/mobil/izin', { tur: i.tur, ver: false }).then(yk).catch((e) => setM(e.message)); }}>İzni Geri Al</button>
-        : <button className="btn2 kucuk" onClick={() => setAc(i.tur)}>Bilgilendirmeyi Oku ve İzin Ver</button>}</div>
-      {ac === i.tur && <Aydinlatma i={i} bitti={() => { setAc(null); void yk(); }} />}</div>)}</div>;
+    {/* CEO 14.12.2026: estetik tablo, renkli satırlar; durum rozette, işlem sağ sütunda. */}
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>İzin</th><th className="sut-dar">Durum</th><th className="sut-dar" /></tr></thead>
+      <tbody>{l.map((i) => <tr key={i.tur}>
+        <td data-ad="İzin"><b>{i.tur} İzni</b></td>
+        <td data-ad="Durum" className="sut-dar">{i.verildi ? <em className="rozet yesil">Verildi · {new Date(i.zaman!).toLocaleDateString('tr-TR')}</em> : <em className="rozet sari">Verilmedi</em>}</td>
+        <td className="sut-dar">{i.verildi ? <button className="btn2 kucuk" onClick={() => { setM(''); void istek('/mobil/izin', { tur: i.tur, ver: false }).then(yk).catch((e) => setM(e.message)); }}>İzni Geri Al</button>
+          : <button className="btn2 kucuk" onClick={() => setAc(i.tur)}>Bilgilendirmeyi Oku ve İzin Ver</button>}</td></tr>)}</tbody></STablo></div>
+    {l.map((i) => ac === i.tur && <Aydinlatma key={i.tur} i={i} bitti={() => { setAc(null); void yk(); }} />)}</div>;
 }
 
 /** Yönlendirmeli fotoğraf ve saha konumu öncesi izin kapısı: izin yoksa aydınlatma gösterilir, verilince çocuk düğme kullanılabilir. */

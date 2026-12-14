@@ -28,10 +28,10 @@ export function GostergelerButce() {
   const [d, setD] = useState(oncekiAy()); const [v, setV] = useState<Gosterge | null>(null); const [m, setM] = useState('');
   useEffect(() => { setV(null); setM(''); void istek<Gosterge>(`/ticari/gostergeler?donem=${d}`).then(setV).catch((e) => setM(e.message)); }, [d]);
   const [birim, setBirim] = useState<string | null>(null);
+  if (!v && m) return null; // MOD-1: göstergeler yalnız yetkili role; mali bölümler aynı sayfada kendi yetkileriyle görünür
   const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   // CEO 11.12.2026: özet kutuları, halka ve çubuk grafikler, bütçede doluluk çubuğu ve birim ayrıntısı.
   return <>
-    <h1>Göstergeler ve Bütçe</h1>
     <div className="donem-secimi"><Donem d={d} set={setD} /></div>
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>

@@ -4,6 +4,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { esit, personelKartiKayitGuncelle } from './ik_arayuz.js';
 import { duyuruEkleOzelGun } from './iletisim_arayuz.js';
 import { anahtarla, istanbulBugun } from './yat.js';
+import { ceoGirisEngeli } from './ceo_kurali.js';
 
 const DOGUM = 'Özel gün – Doğum günü paylaşımı'; const ISE_GIRIS = 'Özel gün – İşe giriş yıl dönümü paylaşımı';
 const rizaVar = `EXISTS (SELECT 1 FROM acik_riza r WHERE r.ilgili_kisi_ref = h.kimlik AND r.riza_turu = $1 AND r.geri_alma_zamani IS NULL)`;
@@ -29,6 +30,7 @@ export function ozelGunYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-946: evlilik, doğum ve vefat haberi yalnız çalışanın kendi talebiyle, yalnız LGM personeline 7 gün duyurulur; yaş ve özel ayrıntı istenmez.
   s.post('/haber-duyurusu', oturumlu, async (i, y) => {
+    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const g = (i.body ?? {}) as { tur?: string; aciklama?: string };
     const TUR: Record<string, string> = { Evlilik: 'Evlilik Haberi', Doğum: 'Doğum Haberi', Vefat: 'Vefat Haberi' };

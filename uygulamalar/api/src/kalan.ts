@@ -141,7 +141,7 @@ export async function gorevAyriligiTelafi(db: Pool, donem: string): Promise<numb
 
 /** YG-990: ayda bir İç Denetim Müdürüne gözetim görevi; bulgu yoksa görev açılmaz. */
 export async function gorevAyriligiIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const donem = simdi.toISOString().slice(0, 7);
+  const donem = istanbulBugun(simdi).slice(0, 7);
   await gorevAyriligiTelafi(db, donem);
   const r = await gorevAyriligiRaporu(db);
   if (!r.ayniKisiAdimlari.length && !r.cokluRol.length) return 0;

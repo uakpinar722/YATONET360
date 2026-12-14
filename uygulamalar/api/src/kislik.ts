@@ -41,7 +41,7 @@ export function kislikYollari(s: FastifyInstance, b: Baglam) {
     if (i.oturum!.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT d.musteri_hedef_tarihi::text, d.statu, h.ad_soyad kullanici, t.kisi_adi_soyadi taraf, t.taraf_rolu FROM dosya d LEFT JOIN kullanici_hesabi h ON h.kimlik = d.kislik_sorumlu_kullanici_ref LEFT JOIN dosya_tarafi t ON t.kimlik = d.kislik_sorumlu_taraf_ref WHERE d.kimlik = $1`, [id])).rows[0];
     const taraflar = (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, taraf_rolu FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif ORDER BY taraf_rolu`, [id])).rows;
-    const ekip = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.bitis_zamani IS NULL ORDER BY h.ad_soyad`, [id])).rows;
+    const ekip = (await b.db.query(`SELECT h.kimlik, h.ad_soyad, string_agg(DISTINCT a.rol, ', ' ORDER BY a.rol) rol FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.bitis_zamani IS NULL GROUP BY h.kimlik, h.ad_soyad ORDER BY rol, h.ad_soyad`, [id])).rows; // CEO 14.12.2026: seçicide "Rol (Ad Soyad)"
     const kapali = ['Kapalı', 'Teknik Kapalı'].includes(d.statu);
     return { gerekli: !kapali && (await kisaSarkiyor(b.db, d)), sorumlu: d.kullanici ?? (d.taraf ? `${d.taraf} (${d.taraf_rolu})` : null), taraflar, ekip };
   });

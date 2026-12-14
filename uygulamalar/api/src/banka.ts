@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { faturaTahsilatIsle } from './ticari.js';
 import { webhookIsleyicisiEkle } from './webhook.js';
 import { R2 } from './para.js';
+import { istanbulBugun } from './yat.js';
 
 /**
  * YG-905, YG-1322: banka ekstresi içe aktarımı ve tahsilat eşleştirmesi. Bankanın verdiği ekstre dosyası (CSV; noktalı virgül, virgül veya sekme ayraçlı)
@@ -181,7 +182,7 @@ export function bankaYollari(s: FastifyInstance, b: Baglam) {
   /** Ay sonu raporu: dönemde eşleşmeyen alacak hareketleri ve toplamları (para birimine göre). */
   s.get('/banka/eslesmeyen', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await roller(o.kullanici)).some((x) => GORUR.includes(x))) return y.code(404).send(yok);
-    const donem = (i.query as { donem?: string }).donem ?? new Date().toISOString().slice(0, 7);
+    const donem = (i.query as { donem?: string }).donem ?? istanbulBugun().slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(donem)) return y.code(400).send({ hata: 'Dönem YYYY-AA biçiminde olmalıdır.' });
     const hareketler = (await b.db.query(`SELECT h.tarih::text, h.tutar::float8, e.para_birimi, e.banka_hesabi, h.aciklama, h.karsi_taraf, h.referans, h.eslesme_durumu FROM banka_hareketi h JOIN banka_ekstresi e ON e.kimlik = h.ekstre_ref
       WHERE h.tutar > 0 AND h.eslesme_durumu IN ('Eşleşmedi', 'Önerildi', 'Reddedildi') AND to_char(h.tarih, 'YYYY-MM') = $1 ORDER BY h.tarih, h.sira`, [donem])).rows;

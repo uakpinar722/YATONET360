@@ -131,12 +131,28 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     return true;
   };
   s.get('/mesaj/kisiler', oturumlu, async (i, y) => {
-    if (!(await ic(i, y))) return;
-    const { rows } = await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND kimlik <> $1 ORDER BY ad_soyad`, [i.oturum!.kullanici]);
-    return rows;
+    if (!(await ic(i, y))) return y; // DNT-99: yanıt gönderildiyse işleyici yanıtı döndürür
+    // CEO 14.12.2026: alıcı listesi roldür; parantezde rolü o sırada yürüten personel. Sıra: etkin vekâlet > asıl/olağan sahip > geçici vekil/ikiz görev.
+    // Yürüteni olmayan rol en altta (kimlik null; seçilemez). Kendi yürüttüğünüz rol listede yer almaz.
+    const { rows } = await b.db.query(`WITH aday AS (
+        SELECT a.rol_ref rol, a.kullanici_ref k, CASE WHEN a.atama_turu IN ('Olağan', 'Asıl') THEN 2 ELSE 3 END oncelik, a.kullanici_ref asil
+          FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
+         WHERE a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü'
+        UNION ALL
+        SELECT v.rol_ref, v.vekil_ref, 1, v.asil_ref FROM vekalet v JOIN kullanici_hesabi h ON h.kimlik = v.vekil_ref
+         WHERE v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND h.hesap_durumu = 'Aktif'
+      ), yurutme AS (
+        SELECT DISTINCT x.rol, x.k FROM aday x
+         WHERE NOT (x.oncelik > 1 AND EXISTS (SELECT 1 FROM aday v WHERE v.rol = x.rol AND v.oncelik = 1 AND v.asil = x.k))
+           AND NOT (x.oncelik = 3 AND EXISTS (SELECT 1 FROM aday s WHERE s.rol = x.rol AND s.oncelik < 3))
+      )
+      SELECT r.rol_adi rol, h.kimlik, h.ad_soyad FROM rol r LEFT JOIN yurutme y ON y.rol = r.kimlik LEFT JOIN kullanici_hesabi h ON h.kimlik = y.k
+       WHERE r.kullanici_gruplari = 'LGM İç Rolü' AND r.rol_durumu = 'Aktif' AND (h.kimlik IS NULL OR h.kimlik <> $1)`, [i.oturum!.kullanici]);
+    return (rows as { rol: string; kimlik: string | null; ad_soyad: string | null }[])
+      .sort((x, z) => Number(!x.kimlik) - Number(!z.kimlik) || x.rol.localeCompare(z.rol, 'tr') || (x.ad_soyad ?? '').localeCompare(z.ad_soyad ?? '', 'tr'));
   });
   s.get('/mesaj/ic', oturumlu, async (i, y) => {
-    if (!(await ic(i, y))) return;
+    if (!(await ic(i, y))) return y; // DNT-99: yanıt gönderildiyse işleyici yanıtı döndürür
     const k = i.oturum!.kullanici;
     const { rows } = await b.db.query(
       `SELECT m.kimlik, m.zaman, m.metin, m.okunma_zamani, m.gonderen_ref = $1 AS benden, g.ad_soyad AS gonderen, a.ad_soyad AS alici,
@@ -146,7 +162,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     return rows;
   });
   s.post('/mesaj/ic', oturumlu, async (i, y) => {
-    if (!(await ic(i, y))) return;
+    if (!(await ic(i, y))) return y; // DNT-99: yanıt gönderildiyse işleyici yanıtı döndürür
     const o = i.oturum!; const { alici, metin } = (i.body ?? {}) as { alici?: string; metin?: string };
     if (!alici || !metin?.trim()) return y.code(400).send({ hata: 'Alıcı ve mesaj zorunludur.' });
     if (metin.length > 4000) return y.code(400).send({ hata: 'Mesajın 4.000 karakter içinde kalmasını rica ederiz.' });
@@ -157,7 +173,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     return { kimlik: rows[0].kimlik };
   });
   s.post('/mesaj/ic/okundu', oturumlu, async (i, y) => {
-    if (!(await ic(i, y))) return;
+    if (!(await ic(i, y))) return y; // DNT-99: yanıt gönderildiyse işleyici yanıtı döndürür
     const { karsi } = (i.body ?? {}) as { karsi?: string };
     await b.db.query(`UPDATE ic_mesaj SET okunma_zamani = now() WHERE alici_ref = $1 AND gonderen_ref = $2 AND okunma_zamani IS NULL`, [i.oturum!.kullanici, karsi]);
     return { tamam: true };

@@ -13,17 +13,22 @@ const tl = (x: number | string) => `${Number(x).toLocaleString('tr-TR', { minimu
 type Pers = { kimlik: string; ad_soyad: string; ise_giris_tarihi: string | null; personel_durumu: string | null; brut_aylik_tl: string | null; ek3_yil: number | null; ek3_serbest_zaman: boolean | null };
 
 /** Personelin kendi puantaj, disiplin, ayrılış ve yurt dışı işlemleri. */
-export function PersonelIslemlerim({ yap }: { yap: Yap }) {
+export function PersonelIslemlerim({ yap, ceo = false, asistan = false }: { yap: Yap; ceo?: boolean; asistan?: boolean }) {
+  const [adina, setAdina] = useState(false); // CEO-1: CEO Asistanı CEO adına kayıt girer
   const [p, setP] = useState({ tarih: '', gunTuru: 'Çalışma', giris: '', cikis: '', nobetFiili: '' }); const [d, setD] = useState<{ kimlik: string; konu: string; kademe: string; savunma_son: string | null; savunma: string | null; karar: string | null; itiraz: string | null }[]>([]); const [m, setM] = useState<Record<string, string>>({}); const [a, setA] = useState<{ kimlik: string; benim: boolean; son_is_gunu: string; cihaz_beyan_zamani: string | null; gizlilik_okundu_zamani: string | null }[]>([]); const [cb, setCb] = useState(''); const [yd, setYd] = useState({ ulke: '', baslangic: '', bitis: '' });
   const yk = () => { void istek<typeof d>('/disiplin/benim').then(setD).catch(() => {}); void istek<typeof a>('/ayrilis').then((l) => setA(l.filter((x) => x.benim))).catch(() => {}); };
   useEffect(yk, []);
+  const [makam, setMakam] = useState<string | null>(null); // YDG-1: onay makamı asıl rolden; düğme altında gerçek rol adı
+  useEffect(() => { if (!ceo) void istek<{ makam: string | null }>('/yurtdisi-gorev/makam').then((r) => setMakam(r.makam)).catch(() => {}); }, [ceo]);
   return (<>
-    <div className="bolum">Puantaj</div>
+    {/* CEO-1: CEO puantaj ve yurt dışı görevlendirme girmez; kaydını CEO Asistanı CEO adına girer. */}
+    {!ceo && <><div className="bolum">Puantaj</div>
     <div className="iki-tarih"><div><label htmlFor="pu-t">Tarih</label><input required id="pu-t" type="date" value={p.tarih} onChange={(e) => setP({ ...p, tarih: e.target.value })} /></div><div><label htmlFor="pu-g">Gün Türü</label><select id="pu-g" value={p.gunTuru} onChange={(e) => setP({ ...p, gunTuru: e.target.value })}>{['Çalışma', 'Hafta tatili', 'Resmî tatil'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
     <div className="iki-tarih"><div><label htmlFor="pu-i">Giriş</label><input id="pu-i" type="time" value={p.giris} onChange={(e) => setP({ ...p, giris: e.target.value })} /></div><div><label htmlFor="pu-c">Çıkış</label><input id="pu-c" type="time" value={p.cikis} onChange={(e) => setP({ ...p, cikis: e.target.value })} /></div></div>
     <label htmlFor="pu-n">Nöbette Fiilî Çalışma (Dakika)</label><input id="pu-n" inputMode="numeric" value={p.nobetFiili} onChange={(e) => setP({ ...p, nobetFiili: e.target.value })} />
     <button className="btn2" disabled={!p.tarih} onClick={() => void yap(() => istek<{ netDakika: number; fazlaDakika: number }>('/puantaj', { tarih: p.tarih, gunTuru: p.gunTuru, giris: p.giris || undefined, cikis: p.cikis || undefined, nobetFiili: Number(p.nobetFiili) || 0 }).then((r) => ({ uyari: `Kaydedildi: ${saat(r.netDakika)}${r.fazlaDakika ? `, fazla çalışma ${saat(r.fazlaDakika)}` : ''}.` })))}>Puantaj Kaydet</button>
 
+    </>}
     {d.length > 0 && <div className="bolum">Disiplin Kayıtlarım</div>}
     {d.map((x) => <div className="ozet" key={x.kimlik}><div>{x.kademe} · {x.konu}{x.karar ? ` · Karar: ${x.karar}` : ''}</div>
       {!x.karar && !x.savunma && x.savunma_son && <><label htmlFor={`sv-${x.kimlik}`}>Savunmanız (son tarih: {x.savunma_son})</label><textarea required id={`sv-${x.kimlik}`} value={m[x.kimlik] ?? ''} onChange={(e) => setM({ ...m, [x.kimlik]: e.target.value })} /><button className="btn2" disabled={!m[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/disiplin/${x.kimlik}/savunma`, { metin: m[x.kimlik] }).then(() => { yk(); return { uyari: 'Savunmanız alındı.' }; }))}>Savunmayı Gönder</button></>}
@@ -35,10 +40,12 @@ export function PersonelIslemlerim({ yap }: { yap: Yap }) {
       {!x.cihaz_beyan_zamani && <><label htmlFor="cb-b">Cihaz İadesi Beyanı</label><input required id="cb-b" value={cb} onChange={(e) => setCb(e.target.value)} /><button className="btn2" disabled={!cb.trim()} onClick={() => void yap(() => istek(`/ayrilis/${x.kimlik}/beyan`, { cihaz: cb }).then(() => { yk(); return { uyari: 'Beyanınız kaydedildi.' }; }))}>Beyan Et</button></>}
     </div>)}
 
-    <div className="bolum">Yurt Dışı Görevlendirme</div>
+    {!ceo && <><div className="bolum">Yurt Dışı Görevlendirme</div>
     <label htmlFor="yd-u">Ülke</label><input required id="yd-u" value={yd.ulke} onChange={(e) => setYd({ ...yd, ulke: e.target.value })} />
     <div className="iki-tarih"><div><label htmlFor="yd-b">Başlangıç</label><input required id="yd-b" type="date" value={yd.baslangic} onChange={(e) => setYd({ ...yd, baslangic: e.target.value })} /></div><div><label htmlFor="yd-s">Bitiş</label><input required id="yd-s" type="date" value={yd.bitis} onChange={(e) => setYd({ ...yd, bitis: e.target.value })} /></div></div>
-    <OnayaGonder rol="Birim Amiriniz" className="btn2" disabled={!yd.ulke.trim() || !yd.baslangic || !yd.bitis} onClick={() => void yap(() => istek('/yurtdisi-gorev', yd).then(() => ({ uyari: 'Görevlendirme onaya gönderildi.' })))}>Onaya Gönder</OnayaGonder>
+    {asistan && <label className="kutu"><input type="checkbox" checked={adina} onChange={(e) => setAdina(e.target.checked)} /><span>CEO adına (onaya gitmeden kaydedilir)</span></label>}
+    {adina ? <button className="btn2" disabled={!yd.ulke.trim() || !yd.baslangic || !yd.bitis} onClick={() => void yap(() => istek('/yurtdisi-gorev', { ...yd, adina: 'CEO' }).then(() => ({ uyari: 'CEO adına görevlendirme kaydedildi.' })))}>CEO Adına Kaydet</button>
+      : <OnayaGonder rol={makam ? `${makam} → Genel Müdür Yardımcısı` : 'Birim Amiriniz'} className="btn2" disabled={!yd.ulke.trim() || !yd.baslangic || !yd.bitis} onClick={() => void yap(() => istek('/yurtdisi-gorev', yd).then(() => ({ uyari: 'Görevlendirme onaya gönderildi.' })))}>Onaya Gönder</OnayaGonder>}</>}
   </>);
 }
 

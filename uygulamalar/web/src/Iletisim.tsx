@@ -4,7 +4,8 @@ import { Bos } from './Bos';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
 
-interface Kisi { kimlik: string; ad_soyad: string }
+// CEO 14.12.2026: alıcı listesi roldür; parantezde rolü o sırada yürüten personel. Yürüteni olmayan rol en altta, seçilemez.
+interface Kisi { rol: string; kimlik: string | null; ad_soyad: string | null }
 interface Mesaj { kimlik: string; zaman: string; metin: string; okunma_zamani: string | null; benden: boolean; gonderen: string; alici: string; karsi: string }
 interface Yayim { kimlik: string; baslik: string; zorunlu: boolean; kapsam: string; durum: string; yayim_zamani: string; okuyan: number; hedef: number }
 const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -13,7 +14,7 @@ const KAPSAM_AD: Record<string, string> = { LGM: 'LGM Personeli', Dış: 'Dış 
 /** YG-1663: İç Mesaj LGM personeli içindir; mesaj silinmez, düzeltilmez. Dosya Yazışması dosya modülüyle gelir. */
 export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) {
   const [kisiler, setKisiler] = useState<Kisi[]>([]); const [liste, setListe] = useState<Mesaj[]>([]);
-  const [secili, setSecili] = useState(''); const [metin, setMetin] = useState(''); const [hata, setHata] = useState('');
+  const [secili, setSecili] = useState(''); const [satir, setSatir] = useState(''); const [metin, setMetin] = useState(''); const [hata, setHata] = useState('');
   const yukle = () => istek<Mesaj[]>('/mesaj/ic').then(setListe).catch((e) => setHata(e.message));
   useEffect(() => { if (lgm) { void istek<Kisi[]>('/mesaj/kisiler').then(setKisiler).catch((e) => setHata(e.message)); void yukle(); } }, [lgm]);
   useEffect(() => {
@@ -35,11 +36,11 @@ export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) 
       <div className="bolum">İç Mesaj</div>
       {karsilar.map((k) => {
         const n = liste.filter((m) => m.karsi === k && !m.benden && !m.okunma_zamani).length;
-        return <button key={k} type="button" className={`secenek orta${secili === k ? ' secili-kart' : ''}`} onClick={() => setSecili(k)}><b>{ad(k)}</b>{n > 0 && <em className="sayi">{n}</em>}</button>;
+        return <button key={k} type="button" className={`secenek orta${secili === k ? ' secili-kart' : ''}`} onClick={() => { setSecili(k); const x = kisiler.find((z) => z.kimlik === k); setSatir(x ? `${x.rol}|${k}` : ''); }}><b>{ad(k)}</b>{n > 0 && <em className="sayi">{n}</em>}</button>;
       })}
       <form className="ozet" onSubmit={(e) => void gonder(e)}>
         <label htmlFor="m-k">Kime</label>
-        <select required id="m-k" value={secili} onChange={(e) => setSecili(e.target.value)}><option value="">Seçiniz</option>{kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
+        <select required id="m-k" value={satir} onChange={(e) => { setSatir(e.target.value); setSecili(e.target.value.split('|')[1] ?? ''); }}><option value="">Seçiniz</option>{kisiler.map((k) => <option key={`${k.rol}|${k.kimlik ?? ''}`} value={`${k.rol}|${k.kimlik ?? ''}`} disabled={!k.kimlik}>{k.rol} ({k.ad_soyad ?? 'Atanmamış'})</option>)}</select>
         {konusma.map((m) => <div key={m.kimlik} className="not"><b>{m.benden ? 'Siz' : m.gonderen}</b> · {saat(m.zaman)}{m.benden && m.okunma_zamani ? ' · Okundu' : ''}<br />{m.metin}</div>)}
         <label htmlFor="m-m">Mesaj</label>
         <textarea required id="m-m" rows={3} maxLength={4000} value={metin} onChange={(e) => setMetin(e.target.value)} />

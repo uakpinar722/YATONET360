@@ -772,3 +772,35 @@ th.siralanir:hover .sira-ok { opacity: .8; }
 .km-ad { display: grid; } .km-ad b { color: var(--lac); font-size: 13px; } .km-ad span { font-size: 13.5px; color: #3F4650; }
 .km-birim { font-weight: 700; color: var(--brz-metin); }
 @media (max-width: 640px) { .km-satir { grid-template-columns: 1fr 90px 48px; } .km-satir .btn2 { grid-column: 1 / -1; justify-self: end; } .km-oge { grid-template-columns: 1fr auto; } .km-oge span { grid-column: 1 / -1; } }
+/* CEO 14.12.2026: Mali Hareketler toplam kutuları ve tutar sütunu */
+.mh-toplam { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 12px; }
+.mh-kutu { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: #fff; border: 1px solid var(--ciz); border-radius: 10px; }
+.mh-kutu b { color: var(--lac); font-variant-numeric: tabular-nums; }
+th.tutar, td.tutar { text-align: right; font-variant-numeric: tabular-nums; }
+td.tutar { color: var(--lac); font-weight: 700; }
+/* CEO 14.12.2026: Mali Parametreler tablosu */
+.mp-tablo td { text-align: left; vertical-align: middle; }
+.mp-onay { color: var(--gri, #6b6b6b); font-size: 12px; margin-top: 2px; }
+.mp-yeni { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.mp-yeni input { max-width: 160px; margin: 0; }
+/* CEO 14.12.2026: "·" ile dizilen düz bilgi satırları her ekranda sırayla renkli ve iç boşluklu (tüm roller). */
+.ozet > div:not([class]) { padding: 7px 10px; border-radius: 6px; line-height: 1.45; text-align: left; }
+.ozet > div:not([class]):nth-of-type(even) { background: #F3ECE0; }
+.ozet > div:not([class]) + div:not([class]) { margin-top: 2px; }
+/* CEO 14.12.2026: ayrı pencere (Veri İhlali Bildir vb.) */
+.perde { position: fixed; inset: 0; z-index: 1000; background: rgba(22, 36, 66, .55); display: flex; align-items: flex-start; justify-content: center; padding: 8vh 16px 16px; overflow-y: auto; }
+.perde-kutu { width: min(640px, 100%); }
+.perde-kutu > .ozet { margin-top: 0; box-shadow: 0 12px 40px rgba(22, 36, 66, .35); }
+/* CEO 14.12.2026: Görev Tanımım — etiketli üst bilgi kutuları, alt başlık rozeti, sola yaslı renkli satırlı sorumluluk listesi. */
+.gorev-tanimi .gt-bilgi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 10px 0 14px; }
+.gorev-tanimi .gt-bilgi > div { background: #fff; border: 1px solid var(--ciz); border-radius: 8px; padding: 8px 12px; }
+.gorev-tanimi .gt-bilgi dt { color: #9A6B3F; font-size: 12px; font-weight: 700; text-transform: none; }
+.gorev-tanimi .gt-bilgi dd { margin: 2px 0 0; color: var(--lac); font-weight: 700; text-align: left; }
+.gorev-tanimi .gt-alt { margin: 12px 0 6px; }
+.gorev-tanimi .gt-liste { list-style: none; margin: 6px 0 10px; padding: 0; }
+.gorev-tanimi .gt-liste li { padding: 8px 12px; border-radius: 6px; line-height: 1.5; text-align: left; hyphens: none; }
+.gorev-tanimi .gt-liste li:nth-child(even) { background: #F3ECE0; }
+/* CEO 14.12.2026: Rol Kılavuzu kartı iç başlıkları (ana bölüm numaralandırmasına girmez) */
+.rol-karti .kart-alt { font-size: 16px; color: var(--lac); margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--ciz); }
+.rol-karti .kart-tur li { padding: 6px 10px; border-radius: 6px; text-align: left; }
+.rol-karti .kart-tur li:nth-child(even) { background: #F3ECE0; }
