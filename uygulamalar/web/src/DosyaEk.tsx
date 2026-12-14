@@ -51,6 +51,7 @@ import { BelgeSec } from './Kalite';
 import { TeslimAlici } from './TeslimAlici';
 import { Bos } from './Bos';
 import { Bolum } from './BolumAciklama';
+import { DosyaBag } from './DosyaBag';
 
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
 function useYap(yenile: () => unknown) {
@@ -423,7 +424,15 @@ export function YasalAyipRaporu() {
   const [v, setV] = useState<{ ayip: { kayit_no: string; dosya_no: string; statu: string; karar: string | null; tarih: string }[]; rucu: { dosya_no: string; ticari_unvan: string; tur: string; tutar_eur: string; kalan_eur: string; statu: string; tarih: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/rapor/yasal-ayip').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
-  return <><Bolum b="Yasal Ayıp ve Rücu Kayıtları" /><div className="dugmeler"><a href="/api/rapor/yasal-ayip.csv">Dışa Aktar (CSV)</a></div><div className="ozet">{v.ayip.length === 0 && v.rucu.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Yasal ayıp veya rücu kaydı açıldığında burada izlenir.</div></div>}{v.ayip.map((a) => <div key={a.kayit_no}>{a.dosya_no} · {a.kayit_no} · {a.statu}{a.karar ? ` · ${a.karar}` : ''} · {a.tarih}</div>)}{v.rucu.map((r, n) => <div key={n}>{r.dosya_no} · {r.ticari_unvan} · {r.tur} · {eurB(r.tutar_eur)} · Kalan: {eurB(r.kalan_eur)} · {r.statu}</div>)}</div>
+  // CEO 14.12.2026: boşken ilk adım; doluyken iki tablo; dışa aktarma yalnız kayıt varken ve ne yaptığı açık yazılı.
+  const bosMu = v.ayip.length === 0 && v.rucu.length === 0;
+  return <><Bolum b="Yasal Ayıp ve Rücu Kayıtları" />
+    {bosMu ? <Bos m="Yasal ayıp veya rücu kaydı bulunmamaktadır." adim="Yasal ayıp veya rücu kaydı açıldığında burada izlenir." /> : <>
+      <div className="dugmeler"><a className="btn2 kucuk" href="/api/rapor/yasal-ayip.csv" title="Kayıtları Excel'de açılabilen dosya (CSV) olarak indirir">Excel İçin İndir (CSV)</a></div>
+      {v.ayip.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Kayıt No</th><th className="sut-dar">Durum</th><th>Karar</th><th className="sut-dar">Tarih</th></tr></thead>
+        <tbody>{v.ayip.map((x) => <tr key={x.kayit_no}><td data-ad="Dosya"><DosyaBag no={x.dosya_no} /></td><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Durum" className="sut-dar"><em className="rozet lac">{x.statu}</em></td><td data-ad="Karar">{x.karar ?? '—'}</td><td data-ad="Tarih" className="sut-dar">{x.tarih}</td></tr>)}</tbody></STablo></div>}
+      {v.rucu.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Firma</th><th>Tür</th><th className="tutar">Tutar</th><th className="tutar">Kalan</th><th className="sut-dar">Durum</th></tr></thead>
+        <tbody>{v.rucu.map((x, n) => <tr key={n}><td data-ad="Dosya"><DosyaBag no={x.dosya_no} /></td><td data-ad="Firma">{x.ticari_unvan}</td><td data-ad="Tür">{x.tur}</td><td data-ad="Tutar" className="tutar">{eurB(x.tutar_eur)}</td><td data-ad="Kalan" className="tutar">{eurB(x.kalan_eur)}</td><td data-ad="Durum" className="sut-dar"><em className="rozet lac">{x.statu}</em></td></tr>)}</tbody></STablo></div>}</>}
     <RaporAltbilgisi donem="Tüm kayıtlar" suzgec="Yok" veri={v} /></>;
 }
 

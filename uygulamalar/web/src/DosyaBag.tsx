@@ -64,3 +64,13 @@ export const bolumeKaydir = (bolum: string) => [...document.querySelectorAll('.b
 export function BolumeGit({ bolum, children }: { bolum: string; children: React.ReactNode }) {
   return <button type="button" className="btn2 kucuk git" onClick={() => bolumeKaydir(bolum)}>{children} →</button>;
 }
+
+/** CEO 14.12.2026: başka sayfadaki bölüme git (sayfa açılınca bölüm başlığına kaydırır). */
+export function sayfaBolumeGit(sayfa: string, bolum: string) {
+  window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }));
+  let n = 0;
+  const t = window.setInterval(() => {
+    const el = [...document.querySelectorAll('.bolum')].find((e) => (e.textContent ?? '').trim().startsWith(bolum));
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t);
+  }, 150);
+}

@@ -67,7 +67,9 @@ export function masterPlanYollari(s: FastifyInstance, b: Baglam) {
   s.get('/uyum-matrisi', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici); if (!r.some((x) => UYUM_GORUR.includes(x))) return yok(y);
     return {
-      kurallar: (await b.db.query(`SELECT * FROM uyum_kurali ORDER BY mum_no`)).rows, yonetir: r.some((x) => UYUM_YONETIR.includes(x)),
+      // CEO 14.12.2026: matris takip edilebilir; kural başına açık görev, en yakın son tarih (renk uyum görevleriyle aynı: geçti kırmızı, 7 gün sarı), doğrulama bekleyen ve son kapanış.
+      kurallar: (await b.db.query(`SELECT k.*, t.acik, t.dogrulama_bekleyen, t.en_yakin::text en_yakin, t.son_kapanis, CASE WHEN t.en_yakin < current_date THEN 'kirmizi' WHEN t.en_yakin <= current_date + 7 THEN 'sari' WHEN t.acik > 0 THEN 'yesil' END renk
+        FROM uyum_kurali k LEFT JOIN LATERAL (SELECT count(*) FILTER (WHERE g.durum <> 'Kapalı')::int acik, count(*) FILTER (WHERE g.durum = 'Kanıt Yüklendi')::int dogrulama_bekleyen, min(g.son_tarih) FILTER (WHERE g.durum <> 'Kapalı') en_yakin, max(g.kapanis_zamani) son_kapanis FROM uyum_gorevi g WHERE g.mum_no = k.mum_no) t ON true ORDER BY k.mum_no`)).rows, yonetir: r.some((x) => UYUM_YONETIR.includes(x)),
       gecmis: (await b.db.query(`SELECT g.mum_no, g.onceki, g.sonraki, g.gerekce, g.zaman, h.ad_soyad FROM uyum_kurali_gecmisi g LEFT JOIN kullanici_hesabi h ON h.kimlik = g.degistiren_ref ORDER BY g.zaman DESC LIMIT 100`)).rows,
     };
   });
