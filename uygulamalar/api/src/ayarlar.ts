@@ -30,6 +30,7 @@ export const KURAL = {
   parolaAsgari: 12, // YG-1152
   smsKodGecerlilikDk: 5, // YG-1712
   smsYenidenGonderimSn: 60, // YG-1712
+  hatirlananCihazGun: 30, // BH-1 (CEO 14.12.2026), YG-497 ile aynı süre
   parolaSifirlamaDk: 60, // YG-1713
   adresDenemeSiniri: 30, // YG-1157, YG-1713
   adresDenemePenceresiDk: 10, // YG-1157, YG-1713

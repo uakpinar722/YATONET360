@@ -10,6 +10,7 @@ import { BasvuruSihirbazi, KurumTalebiFormu } from './KurumTalebi';
 const T = {
   tr: {
     kim: 'E-posta veya Cep Telefonu', par: 'Parola', gir: 'Giriş', unut: 'Parolamı Unuttum', yeni: 'Hesap Oluştur', veya: 'veya', motto: 'Maviye Güç Verir',
+    hatirla: 'Bu cihazı 30 gün hatırla', hatirlaN: 'Ortak kullanılan cihazda işaretlemeyiniz. Bu cihazda 30 gün yalnız parola sorulur; Profil’den her an unutturabilirsiniz.',
     kodb: 'Doğrulama Kodu', kodApp: 'Doğrulama uygulamanızdaki 6 haneli kodu giriniz.', kodAppSms: 'Doğrulama uygulamanızdaki 6 haneli kodu giriniz. Uygulamayı kullanamıyorsanız SMS ile kod isteyiniz.', kodSms: 'Telefonunuza gönderilen 6 haneli kodu giriniz.',
     unutN: 'Kayıtlı e-postanıza veya cep telefonunuza parola yenileme bağlantısı gönderilecektir.', unutD: 'Bağlantı Gönder', bosTek: 'Lütfen e-posta veya cep telefonunuzu giriniz.',
     kodd: 'Doğrula', sms: 'Kodu SMS ile Gönder', smsTekrar: 'Kodu Yeniden Gönder', smsGitti: 'Kod telefonunuza gönderilmiştir.', epostaGitti: 'SMS gönderilemediği için kod e-posta adresinize gönderilmiştir.', geri: '← Geri', bos: 'Lütfen iki alanı da doldurunuz.',
@@ -23,6 +24,7 @@ const T = {
   },
   en: {
     kim: 'E-mail or Mobile Phone', par: 'Password', gir: 'Sign In', unut: 'Forgot My Password', yeni: 'Create an Account', veya: 'or', motto: 'Powering the Blue',
+    hatirla: 'Remember this device for 30 days', hatirlaN: 'Do not tick this on a shared device. On this device only your password will be asked for 30 days; you can make it forget the device from your Profile at any time.',
     kodb: 'Verification Code', kodApp: 'Enter the 6-digit code from your authenticator app.', kodAppSms: 'Enter the 6-digit code from your authenticator app. If you cannot use the app, request a code by SMS.', kodSms: 'Enter the 6-digit code sent to your phone.',
     unutN: 'A password reset link will be sent to your registered e-mail or mobile phone.', unutD: 'Send Link', bosTek: 'Please enter your e-mail or mobile phone.',
     kodd: 'Verify', sms: 'Send Code by SMS', smsTekrar: 'Resend Code', smsGitti: 'The code has been sent to your phone.', epostaGitti: 'As SMS could not be sent, the code has been sent to your e-mail address.', geri: '← Back', bos: 'Please fill in both fields.',
@@ -65,6 +67,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
   const [kimlik, setKimlik] = useState('');
   const [parola, setParola] = useState('');
   const [kod, setKod] = useState('');
+  const [hatirla, setHatirla] = useState(false); // BH-1
   const [hata, setHata] = useState('');
   const [not, setNot] = useState('');
   const [mesgul, setMesgul] = useState(false);
@@ -81,14 +84,16 @@ export function Giris({ girdi }: { girdi: () => void }) {
     if (!kimlik.trim() || !parola) { setHata(t.bos); return; }
     void calistir(async () => {
       const y = await istek<GirisYaniti>('/kimlik/giris', { kimlik, parola });
-      setParola(''); setKod(''); setYanit(y); setAdim('kod');
+      setParola(''); setKod(''); setHatirla(false);
+      if (y.asama === 'tamam') { girdi(); return; } // BH-1: hatırlanan cihaz
+      setYanit(y); setAdim('kod');
       if (y.kurulumGerekli) setKurulum(await istek('/kimlik/kurulum'));
       if (y.yontem === 'sms') { const r0 = await istek<{ kanal?: string }>('/kimlik/sms', {}); setNot(r0.kanal === 'E-posta' ? t.epostaGitti : t.smsGitti); }
     });
   };
   const dogrula = (e: FormEvent) => {
     e.preventDefault();
-    void calistir(async () => { await istek('/kimlik/dogrula', { kod }); girdi(); });
+    void calistir(async () => { await istek('/kimlik/dogrula', { kod, hatirla }); girdi(); });
   };
   const geri = () => { setAdim('giris'); setHata(''); setNot(''); setKurulum(null); };
   const kodNotu = yanit?.yontem === 'sms' ? t.kodSms : yanit?.smsAcik ? t.kodAppSms : t.kodApp;
@@ -134,6 +139,8 @@ export function Giris({ girdi }: { girdi: () => void }) {
             <label>{t.kodb}</label>
             {!kurulum && <div className="not">{kodNotu}</div>}
             <KodKutulari deger={kod} degisti={setKod} />
+            {yanit?.hatirlanabilir && <><label className="kutu"><input type="checkbox" checked={hatirla} onChange={(e) => setHatirla(e.target.checked)} /><span>{t.hatirla}</span></label>
+              {hatirla && <div className="not">{t.hatirlaN}</div>}</>}
             {hata && <div className="hata" role="alert">{hata}</div>}
             {not && <div className="not orta">{not}</div>}
             <button className="btn" disabled={mesgul || kod.replace(/\s/g, '').length !== 6}>{t.kodd}</button>

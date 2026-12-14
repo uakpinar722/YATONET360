@@ -37,6 +37,9 @@ describe('Akademi dersleri (EGT-1)', () => {
     const bg = dersler.find((d) => d.kod === 'AKD-ZOR-02')!.icerik; const ky = dersler.find((d) => d.kod === 'AKD-ZOR-04')!.icerik;
     for (const t of [bg, ky]) { expect(t).toContain(`${KURAL.hareketsizlikDk} dakika işlem yapılmayan oturum kapanır`); expect(t).toContain(`en fazla ${KURAL.azamiOturumSaat} saat`); }
     expect(bg).toContain(`bu süre ${KURAL.ayricalikliHareketsizlikDk} dakikadır`);
+    // BH-1: hatırlama süresi ve iptal kuralları kodla aynı (hatirlanan_cihaz.test.ts).
+    expect(bg).toContain(`"Bu cihazı ${KURAL.hatirlananCihazGun} gün hatırla"`);
+    expect(bg).toContain('Ayrıcalıklı hesaplarda bu seçenek sunulmaz'); expect(bg).toContain('Parolanız değişince veya hesabınız kurtarılınca');
   });
 
   it('derste sabit yazılan her tutar kodda karşılığı olan bir iş kuralıdır', () => {

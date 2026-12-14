@@ -4,6 +4,8 @@ import { BiyometrikGiris, IzinYonetimi } from './Izinler';
 import { OnayYetkisi } from './Nitelik';
 import { IkizGorevler } from './IkizGorev';
 import { GorevTanimim } from './Memnuniyet';
+import { STablo } from './SiraliTablo';
+import { tarihSaat } from './bicim';
 
 /** Parola yenileme bağlantısından açılan ekran (YG-1156). Metinler G-2 parola adımıyla aynıdır. */
 export function ParolaYenile({ belirtec, bitti }: { belirtec: string; bitti: () => void }) {
@@ -139,11 +141,39 @@ export function Profilim() {
         <input id="py" type="password" autoComplete="new-password" value={yeni} onChange={(e) => setYeni(e.target.value)} />
         <div className="not">{[...yeni].length >= 12 ? '✔' : '○'} En Az 12 Karakter</div>
         <button className="btn" disabled={!eski || [...yeni].length < 12}>Parolamı Değiştir</button>
+        <div className="not">Parola değişince hatırlanan cihazlar da unutulur; bu cihazlarda yeniden doğrulama kodu sorulur.</div>
       </form>
+      <HatirlananCihazlar />{/* BH-1 */}
       <GorevTanimim />{/* YG-1627: LGM personelinde Görev Tanımım */}
       <IzinYonetimi />{/* MB-2: kamera ve konum izni */}<BiyometrikGiris />{/* YG-505 */}
       <OnayYetkisi />{/* YAP-2 */}
       <IkizGorevler />{/* ROL-1 */}{/* CEO 14.12.2026: Şirket Bilgileri ve LGM Banka Hesapları Sistem Ayarları ve Parametreler sayfasında */}
     </>
   );
+}
+
+/** BH-1 (CEO 14.12.2026): "Bu cihazı 30 gün hatırla" ile hatırlanan cihazlar; kullanıcı tek tek veya hepsini unutturur. */
+function HatirlananCihazlar() {
+  const [l, setL] = useState<{ kimlik: string; olusturma_zamani: string; son_kullanim_zamani: string | null; son_gecerlilik: string; kaynak_adres: string | null }[] | null>(null);
+  const [m, setM] = useState('');
+  const yk = () => istek<NonNullable<typeof l>>('/kimlik/hatirlanan-cihazlar').then(setL).catch(() => setL([]));
+  useEffect(() => { void yk(); }, []);
+  const unut = (kimlik?: string) => void istek<{ iptal: number }>('/kimlik/hatirlanan-cihazlar/unut', kimlik ? { kimlik } : {}).then((x) => { setM(x.iptal ? 'Cihaz unutuldu; o cihazda yeniden doğrulama kodu sorulur.' : 'Hatırlanan cihaz yok.'); return yk(); }).catch((e: Error) => setM(e.message));
+  if (!l) return null;
+  return <>
+    <h2 className="ara">Hatırlanan Cihazlar</h2>
+    <div className="not">Girişte “Bu cihazı 30 gün hatırla” işaretlenen cihazlarda yalnız parola sorulur. Tanımadığınız bir cihaz görürseniz unutturunuz ve parolanızı değiştiriniz.</div>
+    {m && <div className="not" role="status">{m}</div>}
+    {l.length === 0 ? <div className="not">Hatırlanan cihaz yok.</div> : <>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>Hatırlama Tarihi</th><th>Son Kullanım</th><th>Geçerlilik Sonu</th><th>Adres</th><th /></tr></thead>
+        <tbody>{l.map((c) => <tr key={c.kimlik}>
+          <td data-ad="Hatırlama Tarihi">{tarihSaat(c.olusturma_zamani)}</td>
+          <td data-ad="Son Kullanım">{c.son_kullanim_zamani ? tarihSaat(c.son_kullanim_zamani) : '—'}</td>
+          <td data-ad="Geçerlilik Sonu">{tarihSaat(c.son_gecerlilik)}</td>
+          <td data-ad="Adres">{c.kaynak_adres ?? '—'}</td>
+          <td><button type="button" className="btn2 kucuk" onClick={() => unut(c.kimlik)}>Unut</button></td>
+        </tr>)}</tbody></STablo></div>
+      <button type="button" className="btn2" onClick={() => unut()}>Tüm Cihazları Unut</button>
+    </>}
+  </>;
 }

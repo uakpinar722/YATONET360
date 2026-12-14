@@ -12,6 +12,8 @@ import { parolaDogrula, parolaKuraliHatasi, parolaOzetle, sahteDogrula } from '.
 import type { EpostaGonderici, SmsGonderici } from './sms.js';
 import { islemde } from './vt.js';
 import { istanbulBugun } from './yat.js';
+import { hatirlananCihazAc, hatirlananCihazGecerli, hatirlananCihazlariIptal } from './kimlik_arayuz.js';
+const UUID_DESEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface Baglam { db: Pool; sms: SmsGonderici; eposta: EpostaGonderici; anahtar: string; guvenliCerez: boolean; webAdresi: string; depo?: Depo; tarayici?: Tarayici; whatsapp?: import('./whatsapp_gonderici.js').WhatsappGonderici | null }
 
@@ -46,6 +48,8 @@ export function kimlikNormalle(k: string): { eposta?: string; telefon?: string }
   return {};
 }
 
+/** BH-1 (CEO 14.12.2026): hatırlanan cihaz çerezi; httpOnly, 30 gün. */
+export const HATIRLA_COOKIE = 'yatonet_hatirla';
 export function cerezYaz(y: FastifyReply, b: Baglam, belirtec: string) {
   y.setCookie(COOKIE_ADI, belirtec, { path: '/', httpOnly: true, sameSite: 'strict', secure: b.guvenliCerez });
 }
@@ -201,13 +205,29 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
       const kh = (await (await import('./sirket_bilgisi.js')).kurumsalHatMetni(b.db)); // DSH-1: rutin hesap uyarısında kurumsal numara
       return y.code(403).send({ hata: h.hesap_durumu === 'Askıda' ? `Hesabınız askıya alınmıştır; açılması için ${kh} arayınız.` : `Hesabınız kapalıdır; ${kh} arayınız.` });
     }
+    // BH-1: hatırlanan cihazda doğrulama kodu sorulmaz (ayrıcalıklı hesap hariç); oturum kuralları (YG-1153) aynen geçerlidir.
+    const hc = i.cookies[HATIRLA_COOKIE];
+    if (!h.ayricalikli_mi && hc && (await hatirlananCihazGecerli(b.db, h.kimlik, ozet(hc)))) {
+      const tam = rastgeleBelirtec();
+      const c = await b.db.connect();
+      try {
+        await c.query('BEGIN');
+        const ot = (await c.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1, $2, 'Tamam', now() + make_interval(hours => $3), $4) RETURNING kimlik`, [h.kimlik, ozet(tam), KURAL.azamiOturumSaat, i.ip.slice(0, 100)])).rows[0].kimlik as string;
+        await c.query(`UPDATE kullanici_hesabi SET basarisiz_giris_sayisi = 0, kilit_bitis_zamani = NULL, son_giris_zamani = now() WHERE kimlik = $1`, [h.kimlik]);
+        await izYaz(c, { aktor: h.kimlik, oturum: ot, eylem: 'Giriş', sonuc: 'Başarılı', gerekce: 'Hatırlanan cihaz (doğrulama kodu sorulmadı)', adres: i.ip, iliski: i.id });
+        await c.query('COMMIT');
+      } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+      await olaganDisiAgDenetle(b.db, h.kimlik, h.ad_soyad, i.ip).catch(() => false); // YG-1157
+      cerezYaz(y, b, tam);
+      return { asama: 'tamam' };
+    }
     const belirtec = rastgeleBelirtec();
     await b.db.query(
       `INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres)
        VALUES ($1, $2, 'Kod Bekliyor', now() + make_interval(mins => $3), $4)`, [h.kimlik, ozet(belirtec), KURAL.kodAsamasiDk, i.ip.slice(0, 100)]);
     cerezYaz(y, b, belirtec);
     return {
-      asama: 'kod',
+      asama: 'kod', hatirlanabilir: !h.ayricalikli_mi, // BH-1
       yontem: h.dogrulama_yontemi === UYGULAMA ? 'uygulama' : 'sms',
       kurulumGerekli: h.dogrulama_yontemi === UYGULAMA && (!h.totp_gizli_sifreli || Number(h.totp_son_adim) === 0), // DNT-41: ilk kod girilmeden kurulum tamamlanmış sayılmaz; karekod yeniden gösterilir
       smsAcik: smsAcikMi(h),
@@ -246,7 +266,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
 
   s.post('/kimlik/dogrula', async (i, y) => {
     const a = await kodAsamasi(i, y); if (!a) return y; // DNT-99
-    const kod = String(((i.body ?? {}) as { kod?: string }).kod ?? '');
+    const kod = String(((i.body ?? {}) as { kod?: string }).kod ?? ''); const hatirla = ((i.body ?? {}) as { hatirla?: boolean }).hatirla === true; // BH-1
     if (a.h.kilit_bitis_zamani && new Date(a.h.kilit_bitis_zamani) > new Date()) return y.code(423).send({ hata: kalanMetni(new Date(a.h.kilit_bitis_zamani)) });
     const hak = await hakAl(b, a.h.kimlik);
     if (!hak) return bekletmeYaniti(b, y, a.h.kimlik);
@@ -281,9 +301,24 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
     await olaganDisiAgDenetle(b.db, a.h.kimlik, a.h.ad_soyad, i.ip).catch(() => false); // YG-1157
     cerezYaz(y, b, belirtec);
+    if (hatirla && !a.h.ayricalikli_mi) { // BH-1: ayrıcalıklı hesapta cihaz hatırlanmaz
+      const hb = rastgeleBelirtec(); await hatirlananCihazAc(b.db, a.h.kimlik, ozet(hb), KURAL.hatirlananCihazGun, i.ip);
+      y.setCookie(HATIRLA_COOKIE, hb, { path: '/', httpOnly: true, sameSite: 'strict', secure: b.guvenliCerez, maxAge: KURAL.hatirlananCihazGun * 86_400 });
+      await izYaz(b.db, { aktor: a.h.kimlik, oturum: a.o.oturum, eylem: 'Cihaz Hatırlandı', sonuc: 'Başarılı', gerekce: `${KURAL.hatirlananCihazGun} gün`, adres: i.ip, iliski: i.id });
+    }
     return { asama: 'tamam' };
   });
 
+  // BH-1: Profil'de hatırlanan cihazlar; kullanıcı her an unutturabilir.
+  s.get('/kimlik/hatirlanan-cihazlar', { preHandler: tamOturumGerekli(b) }, async (i) => (await b.db.query(`SELECT kimlik, olusturma_zamani, son_kullanim_zamani, son_gecerlilik, kaynak_adres FROM guvenilir_cihaz WHERE kullanici_ref = $1 AND durum = 'Aktif' AND son_gecerlilik > now() ORDER BY olusturma_zamani DESC`, [i.oturum!.kullanici])).rows);
+  s.post('/kimlik/hatirlanan-cihazlar/unut', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
+    const o = i.oturum!; const { kimlik } = (i.body ?? {}) as { kimlik?: string };
+    if (kimlik !== undefined && !UUID_DESEN.test(kimlik)) return y.code(400).send({ hata: 'Cihazı listeden seçiniz.' });
+    const n = await hatirlananCihazlariIptal(b.db, o.kullanici, 'Kullanıcı İsteği', kimlik);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hatırlanan Cihaz Unutuldu', sonuc: 'Başarılı', gerekce: `${n} cihaz`, adres: i.ip, iliski: i.id });
+    if (!kimlik) y.clearCookie(HATIRLA_COOKIE, { path: '/' });
+    return { iptal: n };
+  });
   s.post('/kimlik/cikis', { preHandler: tamOturumGerekli(b, true) }, async (i, y) => {
     await oturumKapat(b, i.oturum!.oturum, 'Çıkış');
     await (await import('./mobil.js')).oturumCihazIptal(b.db, i.oturum!.oturum); // YG-498
@@ -305,6 +340,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     const ozet = await parolaOzetle(yeni!);
     await islemde(b.db, async (c) => { // DNT-6: yeni parola ve diğer oturumların kapanışı birlikte
       await c.query(`UPDATE kullanici_hesabi SET parola_ozeti = $2, guncelleme_zamani = now(), surum = surum + 1 WHERE kimlik = $1`, [o.kullanici, ozet]);
+      await hatirlananCihazlariIptal(c, o.kullanici, 'Parola Değişikliği'); // BH-1
       await c.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Güvenlik sınırlaması' WHERE kullanici_ref = $1 AND kimlik <> $2 AND bitis_zamani IS NULL`, [o.kullanici, o.oturum]);
     });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Parola Değişikliği', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

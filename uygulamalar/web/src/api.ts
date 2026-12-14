@@ -40,7 +40,8 @@ export interface Ben {
   eksik: ('kosullar' | 'aydinlatma' | 'izinler' | 'rehber' | 'egitim')[];
   roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; atama_turu?: string }[];
 }
-export interface GirisYaniti { asama: 'kod'; yontem: 'uygulama' | 'sms'; kurulumGerekli: boolean; smsAcik: boolean }
+/** BH-1: hatırlanan cihazda yanıt 'tamam' olur (kod sorulmaz); 'hatirlanabilir' ayrıcalıklı hesapta false. */
+export interface GirisYaniti { asama: 'kod' | 'tamam'; yontem: 'uygulama' | 'sms'; kurulumGerekli: boolean; smsAcik: boolean; hatirlanabilir?: boolean }
 
 /**
  * TZ-1 (CEO 26.11.2026, YG-063): sunucuya ulaşılamadığında kayıt isteği bu tarayıcıda kuyruğa alınır ve kullanıcıya bildirilir;

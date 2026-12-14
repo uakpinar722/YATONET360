@@ -24,12 +24,15 @@ export async function hesapGuncelle(db: Db, kosul: Alanlar, alanlar: Alanlar, do
 /** Yeni parola özeti yazılır ve hesap sürümü artar (açık oturumlar sürümle geçersizleşir); ek alanlar aynı anda yazılır. */
 export async function parolaYaz(db: Db, kimlik: string, ozet: string, ek: Alanlar = {}, donus?: string[]): Promise<QueryResult> {
   const q = guncelleSorgusu('kullanici_hesabi', { kimlik }, { parola_ozeti: ozet, ...ek }, { donus });
-  return db.query(q.sql.replace(' SET ', ' SET surum = surum + 1, '), q.p);
+  const sonuc = await db.query(q.sql.replace(' SET ', ' SET surum = surum + 1, '), q.p);
+  await hatirlananCihazlariIptal(db, kimlik, 'Parola Değişikliği'); // BH-1
+  return sonuc;
 }
 
 /** Hesap kurtarma: doğrulama uygulaması bağı, başarısız giriş sayacı ve kilit sıfırlanır; sürüm artar (açık oturumlar geçersizleşir). */
 export async function hesapGuvenlikSifirla(db: Db, kimlik: string): Promise<void> {
   await db.query(`UPDATE kullanici_hesabi SET totp_gizli_sifreli = NULL, totp_son_adim = 0, basarisiz_giris_sayisi = 0, kilit_bitis_zamani = NULL, guncelleme_zamani = now(), surum = surum + 1 WHERE kimlik = $1`, [kimlik]);
+  await hatirlananCihazlariIptal(db, kimlik, 'Hesap Kurtarma'); // BH-1
 }
 
 /** Hesap durumu yöneticice değişir; kapalı hesap yeniden açılmaz. Kapatılırsa kapanma zamanı yazılır. */
@@ -73,3 +76,18 @@ type YazDb = Pick<Pool | PoolClient, 'query'>;
 
 /** portal modülünün işlemi; SQL sabittir (YG-1143). */
 export function smsKoduEklePortal(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO sms_kodu (oturum_ref, kod_ozeti, son_gecerlilik) VALUES ($1,$2, now() + make_interval(mins => $3))`, p); }
+
+/**
+ * BH-1 (CEO 14.12.2026): "Bu cihazı 30 gün hatırla". Belirtecin yalnız özeti saklanır; ayrıcalıklı hesapta açılmaz (çağıran denetler).
+ * Parola değişince, hesap kurtarılınca veya kullanıcı unutturunca iptal edilir.
+ */
+export async function hatirlananCihazAc(db: Db, kullanici: string, ozetDegeri: string, gun: number, adres: string): Promise<void> {
+  await db.query(`INSERT INTO guvenilir_cihaz (kullanici_ref, belirtec_ozeti, son_gecerlilik, kaynak_adres) VALUES ($1, $2, now() + make_interval(days => $3), $4)`, [kullanici, ozetDegeri, gun, adres.slice(0, 100)]);
+}
+/** Geçerli hatırlanan cihaz ise son kullanım yazılır ve true döner. */
+export async function hatirlananCihazGecerli(db: Db, kullanici: string, ozetDegeri: string): Promise<boolean> {
+  return Boolean((await db.query(`UPDATE guvenilir_cihaz SET son_kullanim_zamani = now() WHERE kullanici_ref = $1 AND belirtec_ozeti = $2 AND durum = 'Aktif' AND son_gecerlilik > now() RETURNING kimlik`, [kullanici, ozetDegeri])).rowCount);
+}
+export async function hatirlananCihazlariIptal(db: Db, kullanici: string, neden: string, kimlik?: string): Promise<number> {
+  return (await db.query(`UPDATE guvenilir_cihaz SET durum = 'İptal', iptal_nedeni = $2, iptal_zamani = now() WHERE kullanici_ref = $1 AND durum = 'Aktif' AND ($3::uuid IS NULL OR kimlik = $3::uuid)`, [kullanici, neden, kimlik ?? null])).rowCount ?? 0;
+}

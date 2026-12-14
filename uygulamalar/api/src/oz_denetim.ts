@@ -21,6 +21,7 @@ import { SIMDI, hesapGuncelle, hesapOlustur } from './kimlik_arayuz.js';
 import { rolAtaAdla } from './erisim_arayuz.js';
 import { sistemBulgusuKayitEkle } from './problem_arayuz.js';
 import { aydinlatmaKaydiEkleOzDenetim, kullanimKosullariKabuluEkleOzDenetim } from './ilk_arayuz.js';
+import { sistemDersBeyaniEkleOzDenetim } from './akademi_arayuz.js';
 
 /**
  * YG-1652: Sistem Öz Denetimi. Her çalışma ayrı ve sentetik bir veritabanı kurar, beş farklı süreçten beş senaryo dener
@@ -145,6 +146,7 @@ async function ortamKur(vt: string): Promise<Ortam & { kapat: () => Promise<void
   await hesapGuncelle(sup, { kimlik: (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta LIKE $1`, [`%${D}`])).rows.map((r) => r.kimlik as string) }, { izin_adimi_zamani: SIMDI });
   await aydinlatmaKaydiEkleOzDenetim(sup, [`%${D}`]);
   await kullanimKosullariKabuluEkleOzDenetim(sup, [`%${D}`]);
+  await sistemDersBeyaniEkleOzDenetim(sup, [`%${D}`]); // EGT-1: ilk giriş eğitim adımı senaryoları durdurmaz
   const db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: vt });
   const { sunucuKur } = await import('./sunucu.js');
   const s = await sunucuKur({ db, sms: new DenemeKutusu(null), eposta: new DenemeKutusu(null), anahtar: randomBytes(32).toString('hex'), guvenliCerez: false, webAdresi: 'http://ozdenetim' });
