@@ -838,3 +838,4 @@ td.tutar { color: var(--lac); font-weight: 700; }
 @media (max-width: 640px) { .yan { display: block; } }
 /* Uzun metin alanı: rahat yazım için çok satırlı */
 textarea.metin-alani { min-height: 96px; resize: vertical; line-height: 1.5; }
+.tutar.eksi, td.eksi { color: var(--hata); font-weight: 700; } /* CEO 14.12.2026: eksi tutar kırmızı */

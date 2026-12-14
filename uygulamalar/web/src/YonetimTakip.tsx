@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku } from './bicim';
 import { Bolum } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 const e = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ay = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
@@ -15,12 +16,20 @@ export function OnMuhasebeRaporlari() {
   useEffect(() => { void istek<NonNullable<typeof b>>(`/on-muhasebe/butce-gerceklesme?yil=${y}`).then(setB).catch(() => setB(null)); }, [y]);
   if (!k && !b) return null;
   return <details><summary>Ön Muhasebe Raporları</summary>
-    {k && <><Bolum b="KDV ve Tevkifat Özeti" /><label htmlFor="om-d">Dönem</label><input id="om-d" type="month" value={d} onChange={(x) => setD(x.target.value)} /><div className="not">Kesim: {k.kesim}</div>
-      {k.satir.map((x, i) => <div className="soru" key={i}><span>{x.durum} · %{x.oran} · {x.fatura} fatura · Matrah {e(x.matrah)} · KDV {e(x.kdv)} · Tevkifat {e(x.tevkifat)} · Beyan {e(x.beyan)} EUR</span></div>)}
-      <div className="soru"><span><b>Toplam</b> · Matrah {e(k.toplam.matrah)} · KDV {e(k.toplam.kdv)} · Tevkifat {e(k.toplam.tevkifat)} · Beyan {e(k.toplam.beyan)} EUR · KDV {e(k.toplam.kdvTl)} TL</span></div></>}
-    {b && <><Bolum b="Bütçe – Gerçekleşme" /><label htmlFor="om-y">Yıl</label><input id="om-y" type="number" value={y} onChange={(x) => setY(Number(x.target.value))} />{b.butceDurumu !== 'Onaylandı' && <div className="not">Bütçe dönemi: {b.butceDurumu ?? 'Açılmadı'}</div>}
-      {b.satir.map((x) => <div className={x.oran !== null && x.oran > 100 ? 'soru hata' : 'soru'} key={x.birim}><span>{x.birim} · Bütçe {e(x.butce)} · Gerçekleşen {e(x.gerceklesen)} · Fark {e(x.fark)} EUR{x.oran !== null ? ` · %${x.oran}` : ''}</span></div>)}
-      <div className="soru"><span><b>Toplam</b> · Bütçe {e(b.toplam.butce)} · Gider {e(b.toplam.gerceklesen)} · Gelir {e(b.gelir)} EUR</span></div></>}</details>;
+    {/* CEO 14.12.2026: KDV ve bütçe tablo; toplam satırı vurgulu, aşım rozetli */}
+    {k && <><Bolum b="KDV ve Tevkifat Özeti" /><div className="yan"><label htmlFor="om-d">Dönem</label><input id="om-d" type="month" value={d} onChange={(x) => setD(x.target.value)} /></div><div className="not">Kesim: {k.kesim}. Tutarlar EUR; beyan edilecek KDV'nin TL karşılığı toplam satırındadır.</div>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>KDV Durumu</th><th className="sut-dar tutar">Oran</th><th className="sut-dar tutar">Fatura</th><th className="tutar">Matrah</th><th className="tutar">KDV</th><th className="tutar">Tevkifat</th><th className="tutar">Beyan</th></tr></thead>
+        <tbody>{k.satir.map((x, i) => <tr key={i}><td data-ad="KDV Durumu"><b>{x.durum}</b></td><td data-ad="Oran" className="sut-dar tutar">%{x.oran}</td><td data-ad="Fatura" className="sut-dar tutar">{x.fatura}</td><td data-ad="Matrah" className="tutar">{e(x.matrah)}</td><td data-ad="KDV" className="tutar">{e(x.kdv)}</td><td data-ad="Tevkifat" className="tutar">{e(x.tevkifat)}</td><td data-ad="Beyan" className="tutar">{e(x.beyan)}</td></tr>)}</tbody></STablo></div>
+      <div className="kpi-satiri"><div className="kpi kpi-brz"><div className="kpi-et">Matrah</div><div className="kpi-deger">{e(k.toplam.matrah)} EUR</div><div className="kpi-alt">Dönem toplamı.</div></div>
+        <div className="kpi kpi-brz"><div className="kpi-et">KDV</div><div className="kpi-deger">{e(k.toplam.kdv)} EUR</div><div className="kpi-alt">Tevkifat {e(k.toplam.tevkifat)} EUR.</div></div>
+        <div className="kpi kpi-sari"><div className="kpi-et">Beyan Edilecek</div><div className="kpi-deger">{e(k.toplam.beyan)} EUR</div><div className="kpi-alt">TL karşılığı {e(k.toplam.kdvTl)} TL.</div></div></div></>}
+    {b && <><Bolum b="Bütçe – Gerçekleşme" /><div className="yan"><label htmlFor="om-y">Yıl</label><input id="om-y" type="number" value={y} onChange={(x) => setY(Number(x.target.value))} /></div>{b.butceDurumu !== 'Onaylandı' && <div className="uyari">Bütçe dönemi: {b.butceDurumu ?? 'Açılmadı'}. Bütçe onaylanmadan birim bütçeleri sıfır görünür; bütçe çalışması Kasım başında açılır.</div>}
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>Birim</th><th className="tutar">Bütçe</th><th className="tutar">Gerçekleşen</th><th className="tutar">Fark</th><th className="sut-dar">Kullanım</th></tr></thead>
+        <tbody>{b.satir.map((x) => <tr key={x.birim}><td data-ad="Birim"><b>{x.birim}</b></td><td data-ad="Bütçe" className="tutar">{e(x.butce)}</td><td data-ad="Gerçekleşen" className="tutar">{e(x.gerceklesen)}</td><td data-ad="Fark" className={`tutar${x.fark < 0 ? ' eksi' : ''}`}>{e(x.fark)}</td>
+          <td data-ad="Kullanım" className="sut-dar">{x.oran === null ? '—' : <em className={`rozet ${x.oran > 100 ? 'kirmizi' : 'yesil'}`}>%{x.oran}</em>}</td></tr>)}</tbody></STablo></div>
+      <div className="kpi-satiri"><div className="kpi kpi-brz"><div className="kpi-et">Toplam Bütçe</div><div className="kpi-deger">{e(b.toplam.butce)} EUR</div><div className="kpi-alt">Onaylı birim bütçeleri.</div></div>
+        <div className="kpi kpi-kirmizi"><div className="kpi-et">Toplam Gider</div><div className="kpi-deger">{e(b.toplam.gerceklesen)} EUR</div><div className="kpi-alt">Gerçekleşen gider.</div></div>
+        <div className="kpi kpi-yesil"><div className="kpi-et">Toplam Gelir</div><div className="kpi-deger">{e(b.gelir)} EUR</div><div className="kpi-alt">Gerçekleşen gelir.</div></div></div></>}</details>;
 }
 
 /** YG-805: yaklaşan ve geciken gözden geçirmeler. */

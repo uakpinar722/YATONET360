@@ -1156,13 +1156,13 @@ function MaliHareketler() {
     {/* CEO 14.12.2026: estetik tablo, renkli satırlar; tür renkli rozette, tutar sağa yaslı. */}
     {v.satirlar.length === 0 ? <Bos m="Hareket bulunmamaktadır." adim="Gelir, maliyet, tahsilat ve ödeme kayıtları oluştukça burada listelenir." /> : <>
       <div className="mh-toplam">{Object.entries(v.toplam).map(([k, x]) => <span key={k} className="mh-kutu"><em className={`rozet ${MH_RENK[k] ?? 'gri'}`}>{k}</em><b>{eur(x)}</b></span>)}</div>
-      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Tür</th><th>Kaynak</th><th className="sut-dar">Dosya</th><th className="sut-dar">Belge</th><th className="sut-dar tutar">Tutar</th></tr></thead>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Tür</th><th>Kaynak</th><th>Dosya</th><th>Belge</th><th className="sut-dar tutar">Tutar</th></tr></thead>
         <tbody>{v.satirlar.slice(0, 100).map((x) => <tr key={x.kaynak + x.kaynak_ref}>
           <td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td>
           <td data-ad="Tür" className="sut-dar"><em className={`rozet ${MH_RENK[x.tur] ?? 'gri'}`}>{x.tur}</em></td>
           <td data-ad="Kaynak">{x.kaynak}</td>
-          <td data-ad="Dosya" className="sut-dar">{x.dosya_no ?? '—'}</td>
-          <td data-ad="Belge" className="sut-dar">{x.belge_no ?? '—'}</td>
+          <td data-ad="Dosya">{x.dosya_no ?? '—'}</td>
+          <td data-ad="Belge">{x.belge_no ?? '—'}</td>
           <td data-ad="Tutar" className="sut-dar tutar">{eur(x.tutar)}</td></tr>)}</tbody></STablo></div>
       {v.satirlar.length > 100 && <div className="not">İlk 100 hareket gösterilmektedir; tümü için Dışa Aktarım'ı kullanınız.</div>}</>}
   </div></>;
