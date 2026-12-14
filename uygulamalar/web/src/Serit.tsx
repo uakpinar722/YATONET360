@@ -24,11 +24,12 @@ export function DuyuruSeritleri() {
       {v.yayin && ['Onaylandı', 'Yayında'].includes(x.durum) && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Kaldırıldı' }), 'Kaldırma kaydedildi.')}>Kaldırıldı</button>}
     </div>)}
     {v.talep && <><Bolum b="Şerit Talebi" />
-      <label htmlFor="dsr-t">Tür</label><select id="dsr-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{v.turler.map((x) => <option key={x}>{x}</option>)}</select>
-      <label htmlFor="dsr-m">Türkçe Metin</label><input id="dsr-m" maxLength={400} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
-      <label htmlFor="dsr-e">İngilizce Metin (Onaylı Çeviri)</label><input id="dsr-e" maxLength={400} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
+      {/* CEO 14.12.2026: tür ve tarihler yan yana; metinler çok satırlı */}
+      <div className="yan"><label htmlFor="dsr-t">Tür</label><select id="dsr-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{v.turler.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="dsr-b">Başlangıç</label><input id="dsr-b" type="datetime-local" value={f.baslangic} onChange={(e) => setF({ ...f, baslangic: e.target.value })} />
-      <label htmlFor="dsr-s">Bitiş</label><input id="dsr-s" type="datetime-local" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
+      <label htmlFor="dsr-s">Bitiş</label><input id="dsr-s" type="datetime-local" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div>
+      <label htmlFor="dsr-m">Türkçe Metin</label><textarea className="metin-alani" id="dsr-m" maxLength={400} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
+      <label htmlFor="dsr-e">İngilizce Metin (Onaylı Çeviri)</label><textarea className="metin-alani" id="dsr-e" maxLength={400} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
       <button type="button" className="btn2 kucuk" disabled={f.metinTr.trim().length < 5 || !f.baslangic} onClick={() => is(istek('/duyuru-seridi', { ...f, baslangic: isoZaman(f.baslangic), bitis: f.bitis ? new Date(f.bitis).toISOString() : undefined }), 'Talep Genel Müdür Yardımcısı onayına gönderildi.')}>Onaya Gönder</button></>}
   </details>;
 }

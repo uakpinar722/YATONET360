@@ -790,7 +790,7 @@ export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'nobet' }: { dosya
   const [n, setN] = useState<{ mesaiIcinde: boolean; dosyaSorumlusu: string | null; teknikUzman: string | null; operasyonYoneticisi: string | null; teknikYonetici: string | null; branslar?: string[] } | null>(null);
   const { yap, Mesaj } = useYap(() => istek<NonNullable<typeof n>>('/nobet/simdi').then(setN));
   useEffect(() => { void istek<NonNullable<typeof n>>('/nobet/simdi').then(setN).catch(() => {}); }, []);
-  const [f, setF] = useState({ telefon: '', yatAdi: '', konum: '', olay: '', olayTuru: ACIL_TURLER[1]!, musteriTuru: 'Bireysel Müşteri', sigortaci: '', brans: '' }); const [h112, setH112] = useState(false);
+  const [f, setF] = useState({ telefon: '', yatAdi: '', konum: '', olay: '', olayTuru: ACIL_TURLER[1]!, musteriTuru: 'Bireysel Müşteri', musteriAciklama: '', sigortaci: '', brans: '' }); const [h112, setH112] = useState(false);
   return (
     <>
       <h1>{kisim === 'acil' ? 'Acil' : 'Nöbet'}</h1><Mesaj />
@@ -809,14 +809,18 @@ export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'nobet' }: { dosya
           <div className="uyari">Can tehlikesi yoksa da kaptana 112&apos;yi hatırlatınız. Kaptan yoksa 112&apos;yi nöbetçi arar.</div>
           <label className="kutu"><input type="checkbox" checked={h112} onChange={(e) => setH112(e.target.checked)} /><span>112 Hatırlatıldı</span></label>
           <SonGelenAramalar sec={(numara) => setF({ ...f, telefon: numara })} />
-          <label htmlFor="ac-t">Arayan Numara</label><input id="ac-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
-          <label htmlFor="ac-y">Yat</label><input id="ac-y" value={f.yatAdi} onChange={(e) => setF({ ...f, yatAdi: e.target.value })} />
-          <label htmlFor="ac-k">Konum</label><input id="ac-k" value={f.konum} onChange={(e) => setF({ ...f, konum: e.target.value })} />
-          <label htmlFor="ac-u">Olay Türü</label><select id="ac-u" value={f.olayTuru} onChange={(e) => setF({ ...f, olayTuru: e.target.value })}>{ACIL_TURLER.map((x) => <option key={x}>{x}</option>)}</select>
-          <label htmlFor="ac-b">Gereken Branş (Seçilirse O Branşın Nöbetçi Teknik Uzmanı Çağrılır)</label><select id="ac-b" value={f.brans} onChange={(e) => setF({ ...f, brans: e.target.value })}><option value="">Belirsiz</option>{(n?.branslar ?? []).map((x) => <option key={x}>{x}</option>)}</select>{/* YG-241 */}
-          <label htmlFor="ac-o">Olay Özeti</label><input id="ac-o" value={f.olay} onChange={(e) => setF({ ...f, olay: e.target.value })} />
-          <label htmlFor="ac-m">Müşteri Türü</label><select id="ac-m" value={f.musteriTuru} onChange={(e) => setF({ ...f, musteriTuru: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select>
+          {/* CEO 14.12.2026: kısa alanlar yan yana; olay özeti çok satırlı; MT-3: müşteri türünde Diğer + açıklama */}
+          <div className="yan"><label htmlFor="ac-t">Arayan Numara</label><input id="ac-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
+            <label htmlFor="ac-y">Yat Adı</label><input id="ac-y" value={f.yatAdi} onChange={(e) => setF({ ...f, yatAdi: e.target.value })} />
+            <label htmlFor="ac-k">Konum</label><input id="ac-k" value={f.konum} onChange={(e) => setF({ ...f, konum: e.target.value })} /></div>
+          <div className="yan"><label htmlFor="ac-u">Olay Türü</label><select id="ac-u" value={f.olayTuru} onChange={(e) => setF({ ...f, olayTuru: e.target.value })}>{ACIL_TURLER.map((x) => <option key={x}>{x}</option>)}</select>
+            <label htmlFor="ac-b">Gereken Branş</label><select id="ac-b" value={f.brans} onChange={(e) => setF({ ...f, brans: e.target.value })}><option value="">Belirsiz</option>{(n?.branslar ?? []).map((x) => <option key={x}>{x}</option>)}</select>{/* YG-241 */}
+            <label htmlFor="ac-m">Müşteri Türü</label><select id="ac-m" value={f.musteriTuru} onChange={(e) => setF({ ...f, musteriTuru: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi', 'Diğer'].map((x) => <option key={x} value={x}>{x === 'Diğer' ? 'Diğer / Bilinmiyor' : x}</option>)}</select></div>
+          <div className="not">Branş seçilirse o branşın nöbetçi Teknik Uzmanı çağrılır.</div>
+          {f.musteriTuru === 'Diğer' && <><label htmlFor="ac-ma">Müşteri Açıklaması</label><input required id="ac-ma" placeholder="Arayanın kim olduğunu ve yatla ilişkisini yazınız" value={f.musteriAciklama} onChange={(e) => setF({ ...f, musteriAciklama: e.target.value })} />
+            <div className="not">Dosya müşteri türü belirlenmeden açılır; Dosya Sorumlusu türü belirleyene kadar fiyat teklifi hazırlanamaz.</div></>}
           {f.musteriTuru === 'Sigorta Şirketi' && <><label htmlFor="ac-s">Sigorta Şirketi</label><input id="ac-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} /></>}
+          <label htmlFor="ac-o">Olay Özeti</label><textarea className="metin-alani" id="ac-o" value={f.olay} onChange={(e) => setF({ ...f, olay: e.target.value })} />
           <button className="btn" onClick={() => void yap(() => istek<{ kimlik: string }>('/acil/cagri', { ...f, hatirlatma112: h112 }).then((r) => dosyaAc(r.kimlik)))}>Acil Çağrı Aç</button>
         </div></>}
     </>

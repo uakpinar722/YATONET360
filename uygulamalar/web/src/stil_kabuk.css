@@ -828,3 +828,10 @@ td.tutar { color: var(--lac); font-weight: 700; }
 @media (max-width: 560px) { .ps-liste li b { display: block; min-width: 0; } }
 /* CEO 14.12.2026: dosya özetinin üst satırında öncelik, statü, aşama ve uyarılar rozet */
 .dosya-rozetler { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+/* CEO 14.12.2026: kısa alanlar yan yana. .yan içinde "etiket + alan" çiftleri sırayla sütun olur (etiket üstte); dar ekranda alt alta. */
+.yan { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 14px; align-items: end; }
+.yan > label { align-self: end; }
+.yan > input, .yan > select { width: 100%; min-width: 0; }
+@media (max-width: 640px) { .yan { display: block; } }
+/* Uzun metin alanı: rahat yazım için çok satırlı */
+textarea.metin-alani { min-height: 96px; resize: vertical; line-height: 1.5; }

@@ -50,7 +50,7 @@ interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_du
 interface Konu { kimlik: string; surum?: number; konu_no: string; baslik: string; statu: string; hedef_tarih: string; sahip: string; gecikmis: boolean; asama?: string | null; kabul_olcutu?: string | null; gerekli_belge?: string | null; konu_turu?: string }
 interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: string | null; ureten?: string; paylasim?: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
 interface DosyaAyrinti extends DosyaSatir {
-  musteri_turu: string; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; izinler: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
+  musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; izinler: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
   kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; finansal: number | null }; yat: { yat_adi: string; kayit_surumu?: number; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
@@ -312,7 +312,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {/* CEO 14.12.2026: dosya özeti etiket–değer satırları; durumlar rozet */}
         <div className="dosya-rozetler"><Oncelik o={d.oncelik} /><em className="rozet lac">{d.statu}</em>{d.asama && <em className="rozet gri">{d.asama}</em>}{d.hasar_ilerleyebilir && <em className="rozet kirmizi">Hasar İlerleyebilir</em>}{d.bireysel6502 && <em className="rozet sari">6502 Kapsamında</em>}</div>
         {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''} <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {}))}>Kaldır</button></div>)}
-        <AD et="Müşteri Türü">{d.musteri_turu}</AD>
+        <AD et="Müşteri Türü">{d.musteri_turu === 'Belirlenmedi' ? <em className="rozet kirmizi">Belirlenmedi</em> : d.musteri_turu}</AD>
+        {d.musteri_turu === 'Belirlenmedi' && <MusteriTuruBelirle id={id} aciklama={d.musteri_turu_aciklama ?? null} yenile={yukle} />}
         <AD et="Dosya Niteliği">{d.dosya_niteligi}</AD>
         <AD et="Kısa Teknik Tanım">{d.kisa_teknik_tanim}</AD>
         <AD et="Konum">{d.konum}</AD>
@@ -751,4 +752,16 @@ function IhbarFotograflari({ talep }: { talep: string }) {
     {l.length ? l.map((x) => <div key={x.kimlik}>{x.ad}</div>) : <div className="not">Fotoğraf eklenmemiştir.</div>}
     {l.length < 5 && <><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="if-f">Fotoğraf Ekle (En Çok 5)</label><input id="if-f" type="file" accept=".jpg,.jpeg,.png,.heic" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yukle(f); e.target.value = ''; }} /></>}</Blok>;
+}
+
+/** MT-3 (CEO 14.12.2026): acil kayıtta "Diğer / Bilinmiyor" seçilen dosyada Dosya Sorumlusu müşteri türünü belirler; belirlenene kadar teklif hazırlanamaz. */
+function MusteriTuruBelirle({ id, aciklama, yenile }: { id: string; aciklama: string | null; yenile: () => unknown }) {
+  const [t, setT] = useState(''); const [m, setM] = useState('');
+  return <div id="mt-b" className="uyari">
+    <b>Müşteri Türünü Belirle</b>{aciklama && <div>Acil kayıttaki açıklama: {aciklama}</div>}
+    <div>Fiyat teklifi müşteri türü belirlenince hazırlanabilir. Sigorta Şirketi seçilirse dosya sigorta bağlantılı olur.</div>
+    <div className="yan"><label htmlFor="mt-s">Müşteri Türü</label><select id="mt-s" value={t} onChange={(e) => setT(e.target.value)}><option value="">Seçiniz</option>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select></div>
+    {m && <div className="hata" role="alert">{m}</div>}
+    <button type="button" className="btn2 kucuk evet" disabled={!t} onClick={() => void istek(`/dosya/${id}/musteri-turu`, { tur: t }).then(() => yenile()).catch((e: Error) => setM(e.message))}>Kaydet</button>
+  </div>;
 }

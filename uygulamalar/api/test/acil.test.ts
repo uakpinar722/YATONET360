@@ -147,6 +147,21 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
   });
 });
 
+describe('acil çağrıda bilinmeyen müşteri türü (MT-3)', () => {
+  it('Diğer açıklamasız reddedilir; açıklamalı dosya Belirlenmedi açılır, teklif kapalı, Dosya Sorumlusu türü bir kez belirler', async () => {
+    const ds = await o.gir('ds');
+    expect((await o.ist('POST', '/api/acil/cagri', ds, { ...CAGRI, musteriTuru: 'Diğer' })).statusCode).toBe(400);
+    const r = await cagri({ musteriTuru: 'Diğer', musteriAciklama: 'Marina görevlisi aradı, sahibi bilinmiyor' });
+    expect((await o.sup.query(`SELECT musteri_turu, musteri_turu_aciklama FROM dosya WHERE kimlik = $1`, [r.kimlik])).rows[0]).toEqual({ musteri_turu: 'Belirlenmedi', musteri_turu_aciklama: 'Marina görevlisi aradı, sahibi bilinmiyor' });
+    expect((await o.ist('GET', `/api/dosya/${r.kimlik}`, ds)).json().yapilacaklar.some((x: { is: string; engel?: boolean }) => x.is === 'Müşteri Türünü Belirle' && x.engel)).toBe(true);
+    const t = await o.ist('POST', `/api/dosya/${r.kimlik}/teklif`, await o.gir('ts'), {}); expect(t.statusCode).toBe(409); expect(t.body).toContain('Müşteri türü belirlenmeden');
+    expect((await o.ist('POST', `/api/dosya/${r.kimlik}/musteri-turu`, ds, { tur: 'Diğer' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${r.kimlik}/musteri-turu`, ds, { tur: 'Sigorta Şirketi' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT musteri_turu, dosya_niteligi, odeme_sorumlusu FROM dosya WHERE kimlik = $1`, [r.kimlik])).rows[0]).toEqual({ musteri_turu: 'Sigorta Şirketi', dosya_niteligi: 'Sigorta bağlantılı', odeme_sorumlusu: ['Sigorta'] });
+    expect((await o.ist('POST', `/api/dosya/${r.kimlik}/musteri-turu`, ds, { tur: 'Kurumsal Müşteri' })).statusCode).toBe(409);
+  });
+});
+
 describe('acil çağrı (YG-253, YG-255, YG-263, YG-266)', () => {
   it('kısa kayıtla dosya açılır, Kritik, tedbir bildirimi silsilesiz gider, sıradaki sağlayıcıya çağrı düşer', async () => {
     const r = await cagri();

@@ -550,6 +550,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!d) return yok(y);
     const kilit = await ekonomikKilitEngeli(b.db, id); if (kilit) return y.code(409).send({ hata: kilit });
     if (!(await roller(o.kullanici)).includes(TICARI)) return y.code(403).send({ hata: 'Müşteri teklifini Ticari Sorumlu hazırlar.' });
+    if ((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND musteri_turu = 'Belirlenmedi'`, [id])).rowCount) return y.code(409).send({ hata: 'Müşteri türü belirlenmeden teklif hazırlanamaz; Dosya Sorumlusunun türü belirlemesini rica ederiz.' }); // MT-3
     if (d.statu !== 'Aktif') return y.code(409).send({ hata: 'Teklif yalnız Aktif dosyada hazırlanır.' });
     const muhatap = g.muhatap ?? (d.odeme_yat_sahibine_zamani ? 'Yat Sahibi' : d.musteri_turu === 'Sigorta Şirketi' ? 'Sigorta Şirketi' : d.musteri_turu === 'Kurumsal Müşteri' ? 'Kurumsal Müşteri' : 'Yat Sahibi'); // YG-892
     if (!['Sigorta Şirketi', 'Yat Sahibi', 'Kurumsal Müşteri'].includes(muhatap)) return y.code(400).send({ hata: 'Muhatap geçersiz.' });

@@ -172,7 +172,7 @@ export async function yatSahibiHesabi(c: PoolClient, dosya: string): Promise<str
   return h;
 }
 
-export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; asama: string | null; oncelik: string; dosya_niteligi: string }) {
+export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; asama: string | null; oncelik: string; dosya_niteligi: string; musteri_turu?: string }) {
   const l: { is: string; sorumlu: string; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[] = [];
   const ekip = new Set((await db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.rol as string));
   if (d.statu === 'Açılış Kontrolünde') {
@@ -181,6 +181,8 @@ export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; a
     if (!ekip.has('Teknik Uzman') && !ekip.has('Sorumlu Teknik Uzman (Koordinatör)')) l.push({ is: (await boyGovdeEksik(db, d.kimlik)) ? 'Boy ve Gövde Malzemesini Tamamla' : 'Teknik Uzmanı Ata', sorumlu: (await boyGovdeEksik(db, d.kimlik)) ? 'Dosya Sorumlusu' : 'Teknik Müdür', engel: true });
     if (!ekip.has('Teknik Yönetici')) l.push({ is: 'Teknik Yöneticiyi Ata', sorumlu: 'Teknik Müdür', engel: true });
   }
+  // MT-3: acil kayıtta müşteri türü bilinmiyorsa Dosya Sorumlusu belirler; belirlenene kadar teklif hazırlanamaz.
+  if (d.musteri_turu === 'Belirlenmedi') l.push({ is: 'Müşteri Türünü Belirle', sorumlu: 'Dosya Sorumlusu', engel: true, form: { hedef: 'mt-b' } });
   // YG-050: zorunlu durumda Saha Sorumlusu uyarısı.
   if (!ekip.has('Saha Sorumlusu')) { const sg = await sahaSorumlusuGerekceleri(db, d.kimlik); if (sg.length) l.push({ is: `Saha Sorumlusunu Ata (Zorunlu: ${sg.join(', ')})`, sorumlu: 'Teknik Müdür' }); }
   if (d.dosya_niteligi === 'Sigorta bağlantılı' && !(await db.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 AND sigorta_hasar_dosya_no IS NOT NULL`, [d.kimlik])).rowCount) l.push({ is: 'Sigorta Hasar Dosya Numarasını Gir (Teklif Gönderilmeden Önce)', sorumlu: 'Dosya Sorumlusu' });
@@ -760,6 +762,20 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await kartKapat(b.db, 'Eksik Bilgi', id);
       if (!(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Teknik Ekip Ataması' AND nesne_kimligi = $1`, [id])).rowCount) await kartAc(b.db, { tur: 'Teknik Ekip Ataması', baslik: `${d.dosya_no} · Teknik Uzman ve Teknik Yönetici Ata`, ozet: d.kisa_teknik_tanim.slice(0, 200), sahipRol: await rolId(b.db, 'Teknik Müdür'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: id });
     }
+    return { tamam: true };
+  });
+
+  // MT-3 (CEO 14.12.2026): "Belirlenmedi" müşteri türünü dosyanın Dosya Sorumlusu (veya Operasyon Müdürü) üç türden birine çevirir; nitelik ve ödeme sorumlusu türe göre yazılır.
+  s.post('/dosya/:id/musteri-turu', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { tur } = (i.body ?? {}) as { tur?: string };
+    const d = await dosyaGetir(id, o.kullanici); if (!d) return yok(y);
+    if (d.musteri_turu !== 'Belirlenmedi') return y.code(409).send({ hata: 'Müşteri türü zaten belirlenmiştir.' });
+    if (!['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].includes(tur ?? '')) return y.code(400).send({ hata: 'Müşteri türünü seçiniz.' });
+    const yetkili = d.dosya_sorumlusu_ref === o.kullanici || (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [o.kullanici])).rowCount;
+    if (!yetkili) return y.code(403).send({ hata: 'Müşteri türünü dosyanın Dosya Sorumlusu belirler.' });
+    const sig = tur === 'Sigorta Şirketi';
+    await b.db.query(`UPDATE dosya SET musteri_turu = $2, dosya_niteligi = $3, odeme_sorumlusu = $4, guncelleme_zamani = now() WHERE kimlik = $1`, [id, tur, sig ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', sig ? ['Sigorta'] : ['Yat sahibi']]);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri Türü Belirlendi', nesneTuru: 'Dosya', nesneKimligi: id, eski: { musteri_turu: 'Belirlenmedi', aciklama: d.musteri_turu_aciklama }, yeni: { musteri_turu: tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
 

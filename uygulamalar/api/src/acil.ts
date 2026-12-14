@@ -177,10 +177,10 @@ export async function acilIsle(db: Pool, simdi = new Date()): Promise<number> {
 }
 
 /** YG-259: acil ihbar (telefon veya portal) beklemeden Kritik dosyaya dönüşür; nöbetçi ekip atanır, sağlayıcı çağrısı ve eskalasyon hemen başlar. */
-async function acilDosyaAc(c: PoolClient, talep: string, g: { konum: string; olay: string; olayTuru: string; yatAdi: string; musteri: string; sigortaci?: string; hatirlatma112?: boolean; brans?: string | null }, ds: string, yapan: string, simdi: Date, taraf: { rol: string; kullanici?: string }) {
+async function acilDosyaAc(c: PoolClient, talep: string, g: { konum: string; olay: string; olayTuru: string; yatAdi: string; musteri: string; musteriAciklama?: string; sigortaci?: string; hatirlatma112?: boolean; brans?: string | null }, ds: string, yapan: string, simdi: Date, taraf: { rol: string; kullanici?: string }) {
   const t = (await c.query(`SELECT * FROM talep WHERE kimlik = $1`, [talep])).rows[0];
   const sigortali = g.musteri === 'Sigorta Şirketi';
-  const d = await dosyaOlustur(c, { dosya_no: t.talep_no, talep_ref: t.kimlik, yat_ref: t.yat_ref, bildirim_tarihi: t.bildirim_alinma_zamani, konum: g.konum, kisa_teknik_tanim: g.olay, musteri_turu: g.musteri, dosya_niteligi: sigortali ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', odeme_sorumlusu: sigortali ? ['Sigorta'] : ['Yat sahibi'],
+  const d = await dosyaOlustur(c, { dosya_no: t.talep_no, talep_ref: t.kimlik, yat_ref: t.yat_ref, bildirim_tarihi: t.bildirim_alinma_zamani, konum: g.konum, kisa_teknik_tanim: g.olay, musteri_turu: g.musteri, ...(g.musteri === 'Belirlenmedi' ? { musteri_turu_aciklama: g.musteriAciklama ?? null } : {}), dosya_niteligi: sigortali ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', odeme_sorumlusu: sigortali ? ['Sigorta'] : ['Yat sahibi'],
     oncelik: 'Kritik', onerilen_oncelik: 'Kritik', acil_gecici_acilis: true, eksik_alan_gerekcesi: 'Acil kısa kayıt', tamamlama_hedef_tarihi: ilkIsGunu12(simdi).toISOString().slice(0, 10), yazisma_dili: t.yazisma_dili, dosya_sorumlusu_ref: ds, olusturan_ref: yapan });
   await talepKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Dosyaya Dönüştü', dosya_ref: d.kimlik });
   await statuGecmisiEkle(c, { dosya_ref: d.kimlik, yeni_statu: 'Aktif', yeni_asama: 'Keşif', gerekce: 'Acil geçici açılış', sonraki_sorumlu_rol: 'Dosya Sorumlusu', olusturan_ref: yapan });
@@ -380,12 +380,14 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-263, YG-253, YG-255: Acil Çağrı; kısa kayıt, dosya geçici açılır, tedbir beklemeden başlar, bildirim anında ve silsilesiz gider.
   s.post('/acil/cagri', { preHandler: izinGerekli(b, 'ihbar.kaydet') }, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { telefon?: string; ad?: string; sahibiTuru?: string; yatAdi?: string; konum?: string; olay?: string; olayTuru?: string; musteriTuru?: string; hatirlatma112?: boolean; sigortaci?: string; brans?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { telefon?: string; ad?: string; sahibiTuru?: string; yatAdi?: string; konum?: string; olay?: string; olayTuru?: string; musteriTuru?: string; musteriAciklama?: string; hatirlatma112?: boolean; sigortaci?: string; brans?: string };
     if (!ACIL_TURLER.includes(g.olayTuru ?? '')) return y.code(400).send({ hata: 'Olay türünü seçiniz.' });
     if (g.brans && !(await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' AND deger = $1`, [g.brans])).rowCount) return y.code(400).send({ hata: 'Branşı listeden seçiniz.' }); // YG-241
     if (!g.telefon?.trim() || !g.yatAdi?.trim() || !g.konum?.trim() || !g.olay?.trim()) return y.code(400).send({ hata: 'Arayan numara, yat, konum ve olay özeti zorunludur.' });
-    const musteri = g.musteriTuru ?? 'Bireysel Müşteri';
-    if (!['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].includes(musteri)) return y.code(400).send({ hata: 'Müşteri türü geçersiz.' });
+    // MT-3 (CEO 14.12.2026): arayan kim olduğunu bilmeyebilir; "Diğer / Bilinmiyor" seçilirse açıklama zorunlu, dosya "Belirlenmedi" türüyle açılır.
+    const musteri = g.musteriTuru === 'Diğer' ? 'Belirlenmedi' : (g.musteriTuru ?? 'Bireysel Müşteri');
+    if (!['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi', 'Belirlenmedi'].includes(musteri)) return y.code(400).send({ hata: 'Müşteri türü geçersiz.' });
+    if (musteri === 'Belirlenmedi' && !g.musteriAciklama?.trim()) return y.code(400).send({ hata: 'Müşteri türü Diğer seçildiğinde açıklama yazmanızı rica ederiz.' });
     const simdi = new Date();
     return islem(async (c) => {
       const ds = (await nobetci(c, 'Dosya Sorumlusu', simdi)) ?? o.kullanici;
@@ -393,7 +395,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
       if ('hata' in r) throw Object.assign(new Error(r.hata), { statusCode: 400 });
       await talepKayitGuncelle(c, { kimlik: esit(r.kimlik) }, { mukerrerlik_sonucu: 'Mükerrer değil' });
       await ihbarAlindiGonder(c, r.kimlik, b.webAdresi);
-      const { d, cagri } = await acilDosyaAc(c, r.kimlik, { konum: g.konum!, olay: g.olay!, olayTuru: g.olayTuru!, yatAdi: g.yatAdi!, musteri, sigortaci: g.sigortaci, hatirlatma112: g.hatirlatma112 , brans: g.brans || null }, ds, o.kullanici, simdi, { rol: 'Kaptan' });
+      const { d, cagri } = await acilDosyaAc(c, r.kimlik, { konum: g.konum!, olay: g.olay!, olayTuru: g.olayTuru!, yatAdi: g.yatAdi!, musteri, musteriAciklama: g.musteriAciklama?.trim() || undefined, sigortaci: g.sigortaci, hatirlatma112: g.hatirlatma112 , brans: g.brans || null }, ds, o.kullanici, simdi, { rol: 'Kaptan' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Çağrı Açıldı', nesneTuru: 'Dosya', nesneKimligi: d.kimlik, yeni: { tur: g.olayTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { kimlik: d.kimlik, dosyaNo: d.dosya_no, cagri, uyari112: "Acil durumlarda lütfen önce 112'yi arayınız." };
     });
