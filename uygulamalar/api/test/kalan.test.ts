@@ -677,6 +677,15 @@ describe('onaysız alt yüklenici (YG-411)', () => {
 });
 
 describe('ekipman ve takvim (YG-533, YG-1472)', () => {
+  it('süre uyarı işi İstanbul gününe göre çalışır: gece 01:00\'de dün biten ekipman kullanılamaz olur (DNT-101)', async () => {
+    const { sureUyariIsle } = await import('../src/uyum.js');
+    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'Firma Gece','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-GC${++n}`, o.K.ds])).rows[0].kimlik;
+    // İstanbul 15. gün 01:00 = UTC 14. gün 22:00; ekipmanın kalibrasyonu İstanbul'a göre dün (14.) bitti.
+    const simdi = new Date('2031-03-15T01:00:00+03:00');
+    const e = (await o.sup.query(`INSERT INTO firma_ekipmani (kurulus_ref, ad, seri_no, kalibrasyon_bitis, kaydeden_ref) VALUES ($1, 'Tork Anahtarı', 'GC1', '2031-03-14', $2) RETURNING kimlik`, [f, o.K.ds])).rows[0].kimlik;
+    await sureUyariIsle(o.db, simdi);
+    expect((await o.sup.query(`SELECT kullanilabilir FROM firma_ekipmani WHERE kimlik = $1`, [e])).rows[0].kullanilabilir).toBe(false);
+  });
   it('ekipman: uyarı 30 günde, süresi geçen kullanılamaz; yetkisiz göremez', async () => {
     const { sureUyariIsle } = await import('../src/uyum.js');
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'Firma EK','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-EK${++n}`, o.K.ds])).rows[0].kimlik;
@@ -1856,7 +1865,7 @@ describe('istenecek belge listesi (YG-1439)', () => {
   it('rızalı evlilik yıl dönümü özel günlerde görünür, rızasız görünmez (YG-946)', async () => {
     const { ozelGunler } = await import('../src/ozel_gun.js'); const bugun = new Date();
     await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1, '2020-01-01', $1) ON CONFLICT DO NOTHING`, [o.K.ds]);
-    await o.sup.query(`INSERT INTO personel_ozel_gun (personel_ref, evlilik_tarihi, paylasim_rizasi) VALUES ($1, $2, true) ON CONFLICT (personel_ref) DO UPDATE SET evlilik_tarihi = $2, paylasim_rizasi = true`, [o.K.ds, `2015-${bugun.toISOString().slice(5, 10)}`]);
+    await o.sup.query(`INSERT INTO personel_ozel_gun (personel_ref, evlilik_tarihi, paylasim_rizasi) VALUES ($1, $2, true) ON CONFLICT (personel_ref) DO UPDATE SET evlilik_tarihi = $2, paylasim_rizasi = true`, [o.K.ds, `2015-${istanbulBugun(bugun).slice(5, 10)}`]);
     expect((await ozelGunler(o.db, bugun)).some((x) => x.tur === 'Evlilik Yıl Dönümü')).toBe(true);
     await o.sup.query(`UPDATE personel_ozel_gun SET paylasim_rizasi = false, evlilik_tarihi = NULL WHERE personel_ref = $1`, [o.K.ds]);
     expect((await ozelGunler(o.db, bugun)).some((x) => x.tur === 'Evlilik Yıl Dönümü')).toBe(false);

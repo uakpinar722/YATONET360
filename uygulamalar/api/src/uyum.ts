@@ -7,7 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
-import { UUID, sayiGirdi, istanbulYil, istanbulAy } from './yat.js';
+import { UUID, sayiGirdi, istanbulYil, istanbulAy, istanbulBugun } from './yat.js';
 import { esit, firmaEkipmaniKayitGuncelle } from './kalan_arayuz.js';
 import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
 
@@ -63,7 +63,7 @@ export async function verbisDegerlendir(db: Db, yil: number, simdi = new Date())
 
 /** YG-1546, YG-1549: hatırlatma, eskalasyon ve takvimden görev. */
 export async function uyumIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = 0; const bugun = G(simdi); const ay = istanbulAy(simdi); const yil = istanbulYil(simdi); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`;
+  let n = 0; const bugun = istanbulBugun(simdi); const ay = istanbulAy(simdi); const yil = istanbulYil(simdi); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`; // DNT-101: UTC günü değil İstanbul günü
   const T = async (ad: string, rol: string, dogrulayan: string, kanit: string, gun: number) => { if (await birKez(db, 'uyum_takvim', `${ad}:${donem}`)) n += await gorevAc(db, { mum: null, ad, nesneTuru: 'Takvim', nesne: donem, son: new Date(Date.UTC(yil, ay, gun)), sorumlu: rol, dogrulayan, kanit }); };
   await T('Aylık muhtasar beyanname', MFM, 'Ticari İşler Direktörü', 'Beyanname ve tahakkuk', 26);
   if (ay === 5 || ay === 9) await T('Oda aidatı', MFM, 'Ticari İşler Direktörü', 'Ödeme belgesi', 28);
@@ -82,7 +82,7 @@ export async function uyumIsle(db: Pool, simdi = new Date()): Promise<number> {
 
 /** YG-531, YG-532, YG-533: her eşik için bir kez; sözleşme 90, 45, 15; belge 60, 30; BT varlığı 30 gün. */
 export async function sureUyariIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = 0; const bugun = G(simdi);
+  let n = 0; const bugun = istanbulBugun(simdi); // DNT-101: UTC günü değil İstanbul günü
   const kalan = (d: Date | string) => Math.round((new Date(G(d)).getTime() - new Date(bugun).getTime()) / 86_400_000);
   const esik = (k: number, l: number[]) => l.filter((e) => k <= e && k >= 0).sort((a, b) => a - b)[0];
   const uyar = async (ad: string, id: string, e: number, kisiler: string[], baslik: string, ozet: string) => { if (kisiler.length && await birKez(db, ad, `${id}:${e}`)) { await bildir(db, { olay: `${ad}:${id}:${e}`, kullanicilar: kisiler, baslik, ozet, oncelik: e <= 15 ? 'Yüksek' : 'Normal', eposta: true }, simdi); n++; } };
