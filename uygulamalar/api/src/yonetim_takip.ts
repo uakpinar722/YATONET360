@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { R2 } from './para.js';
+import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi'];
@@ -87,7 +88,7 @@ export async function gozdenGecirmeler(db: Db, kullanici: string) {
       UNION ALL SELECT 'Risk Kabulü Yeniden İnceleme', sahip_rol || ': ' || left(gerekce, 60), yeniden_inceleme FROM risk_kabulu
       UNION ALL SELECT 'Gözden Geçirme Görevi', baslik, son_zaman::date FROM is_karti WHERE durum = 'Bekliyor' AND son_zaman IS NOT NULL AND (tur ILIKE '%gözden geçirme%' OR baslik ILIKE '%gözden geçirme%')
         AND (sahip_kullanici_ref = $1 OR sahip_rol_ref IN (SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif'))
-    ) x WHERE tarih <= current_date + 30 ORDER BY tarih`, [kullanici])).rows.map((r) => ({ tur: r.tur, konu: r.konu, tarih: new Date(r.tarih).toISOString().slice(0, 10), gecikti: new Date(r.tarih) < new Date(new Date().toISOString().slice(0, 10)) }));
+    ) x WHERE tarih <= current_date + 30 ORDER BY tarih`, [kullanici])).rows.map((r) => ({ tur: r.tur, konu: r.konu, tarih: new Date(r.tarih).toISOString().slice(0, 10), gecikti: new Date(r.tarih) < new Date(istanbulBugun()) }));
 }
 
 /** YG-774: yönetim değerlendirmesi girdi seti; her başlık kaynak kayıt numaralarıyla izlenebilir. */
@@ -156,7 +157,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (!(await rolde(o.kullanici, SATIS))) return yok(y);
     const g = (i.body ?? {}) as { tarih?: string; kurum?: string; kurumTuru?: string; tur?: string; sonuc?: string; sonrakiAdim?: string };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.kurum?.trim() || !['Sigorta Şirketi', 'Broker / Acente', 'Kurumsal Müşteri', 'Marina / Tesis', 'Diğer'].includes(g.kurumTuru ?? '') || !['Yüz Yüze', 'Telefon', 'Video', 'E-posta'].includes(g.tur ?? '') || !g.sonuc?.trim()) return y.code(400).send({ hata: 'Tarih, kurum, kurum türü, görüşme türü ve sonuç zorunludur.' });
-    if (g.tarih! > new Date().toISOString().slice(0, 10)) return y.code(400).send({ hata: 'Görüşme, gerçekleştiği tarihle (bugün veya öncesi) kaydedilir.' });
+    if (g.tarih! > istanbulBugun()) return y.code(400).send({ hata: 'Görüşme, gerçekleştiği tarihle (bugün veya öncesi) kaydedilir.' });
     const r = (await b.db.query(`INSERT INTO satis_gorusmesi (tarih, kurum, kurum_turu, tur, sonuc, sonraki_adim, gorusen_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.tarih, g.kurum.trim(), g.kurumTuru, g.tur, g.sonuc.trim(), g.sonrakiAdim?.trim() || null, o.kullanici])).rows[0].kimlik;
     return { kimlik: r };
   });

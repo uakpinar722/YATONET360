@@ -8,7 +8,7 @@ import { dosyaErisimi } from './dosya.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { performansOlayIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { gozdenGecirmeTarihleriniKur, SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 import { acikKonuEkleSahaKayit, acikKonuEkleSahaKayit2 } from './dosya_arayuz.js';
 
@@ -75,7 +75,7 @@ export async function sahaSureIsle(db: Pool, simdi = new Date()): Promise<number
     if (!(await birKez(db, 'Firma Gözden Geçirme Hatırlatma', `${f.kimlik}:${f.t}:${kademe}`))) continue;
     await bildir(db, { olay: `firma-gg:${f.kimlik}:${f.t}:${kademe}`, kullanicilar: await rolSahipleri(db, await rolId(db, 'Firma Yönetimi Müdürü')), baslik: `${f.ticari_unvan} · Gözden Geçirme ${kademe === 1 ? 'Yarın' : `${kademe} Gün İçinde`}`, ozet: `Firmanın gözden geçirme tarihi ${f.g}.` }, simdi);
   }
-  const vade = (await db.query(`SELECT kimlik, ticari_unvan, sonraki_gozden_gecirme_tarihi::text t FROM kurulus WHERE sonraki_gozden_gecirme_tarihi <= $1::date AND kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND ag_statusu = 'Aktif'`, [simdi])).rows;
+  const vade = (await db.query(`SELECT kimlik, ticari_unvan, sonraki_gozden_gecirme_tarihi::text t FROM kurulus WHERE sonraki_gozden_gecirme_tarihi <= $1::date AND kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND ag_statusu = 'Aktif'`, [istanbulBugun(simdi)])).rows;
   for (const f of vade) {
     if (!(await birKez(db, 'Firma Yeniden Değerlendirme', `${f.kimlik}:${f.t}`))) continue;
     await kartAc(db, { tur: 'Firma Yeniden Değerlendirme', kategori: 'gorev', baslik: `${f.ticari_unvan} · Yeniden Değerlendirme`, ozet: 'Karneyi inceleyip statü kararını vermenizi rica ederiz.', sahipRol: await rolId(db, 'Firma Yönetimi Müdürü'), nesneTuru: 'Kuruluş', nesneKimligi: f.kimlik });

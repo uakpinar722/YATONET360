@@ -9,6 +9,7 @@ import { kartAc, kartKapat, kartGuncelle } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { etkinRoller, kullaniciRolleri } from './yetki.js';
+import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -335,7 +336,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolSahipleri(b.db, p.sahip_rol_ref)).includes(o.kullanici) && !(await tanimlayan(o.kullanici))) return y.code(403).send({ hata: 'Paketi işin sahibi rol veya Direktör kademesi görür.' });
     const v = p.tarih ? (await b.db.query(`SELECT tur, icerik, zaman FROM gozden_gecirme_paketi WHERE periyodik_ref = $1 AND donem_tarihi = $2`, [id, p.tarih])).rows[0] : undefined;
     if (v) return { donem: p.tarih, tur: v.tur, zaman: v.zaman, ...v.icerik };
-    const icerik = await gozdenGecirmePaketi(b.db, p, p.tarih ?? new Date().toISOString().slice(0, 10));
+    const icerik = await gozdenGecirmePaketi(b.db, p, p.tarih ?? istanbulBugun());
     return { donem: p.tarih, tur: /firma|çözüm ortağı/i.test(p.ad) ? 'Firma' : 'Genel', ...icerik };
   });
   // YG-1363: gözden geçirme kontrol listesiyle yürür ve sabit kararla kapanır; sonuç sahibi rol veya tanımlama yetkilisi tarafından girilir.

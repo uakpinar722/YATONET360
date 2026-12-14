@@ -6,7 +6,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar, type Dil } from './metin.js';
 import { pdfUret, type BelgeTanim } from './pdf.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 let metin: Record<Dil, Record<string, string>> | undefined;
@@ -31,8 +31,8 @@ export function yaziliIhtarYollari(s: FastifyInstance, b: Baglam) {
     if (f.musteri_turu === 'Sigorta Şirketi' || f.muhatap === 'Sigorta Şirketi') return y.code(409).send({ hata: 'Sigorta şirketine yazılı ihtar gönderilmez; muhatabı arayınız.' });
     if (f.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada ihtar üretilmez; alacak Hukuk ve Uyum yönetimindedir.' });
     const kalan = Math.round((Number(f.toplam_eur) - Number(f.tahsil_edilen_eur ?? 0)) * 100) / 100;
-    if (!f.fatura_no || !f.vade || new Date(f.vade) >= new Date(new Date().toISOString().slice(0, 10)) || kalan <= 0) return y.code(409).send({ hata: 'Yazılı ihtar yalnız vadesi geçmiş ve ödenmemiş faturada üretilir.' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(g.son ?? '') || g.son! <= new Date().toISOString().slice(0, 10)) return y.code(400).send({ hata: 'İleri bir son ödeme tarihi giriniz.' });
+    if (!f.fatura_no || !f.vade || new Date(f.vade) >= new Date(istanbulBugun()) || kalan <= 0) return y.code(409).send({ hata: 'Yazılı ihtar yalnız vadesi geçmiş ve ödenmemiş faturada üretilir.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(g.son ?? '') || g.son! <= istanbulBugun()) return y.code(400).send({ hata: 'İleri bir son ödeme tarihi giriniz.' });
     if (!['PDF (elden)', 'E-posta', 'Posta', 'Noter'].includes(g.kanal ?? '')) return y.code(400).send({ hata: 'Gönderim kanalını seçiniz.' });
     const dil: Dil = g.dil === 'en' ? 'en' : 'tr';
     metin ??= JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'yazili_ihtar.json'), 'utf8'));

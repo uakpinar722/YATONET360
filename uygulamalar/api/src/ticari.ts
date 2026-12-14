@@ -13,7 +13,7 @@ import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { kapanisKapisi } from './saha.js';
 import { altNumara } from './sure.js';
 import { isGunuSonu, parametre, parasalZincir, sonMakam } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { emniyetEngeli } from './kalite.js';
 import { tesisSerbestBirak } from './portallar.js';
 import { belgeUret } from './belge_uret.js';
@@ -132,7 +132,7 @@ export async function teslimEngeli(db: Db, dosya: string): Promise<string | null
 
 /** YG-904: ödeme teslimden en az 3 iş günü önce hesaba geçmelidir (dekont yeterli değildir); süre gelip bakiye açıksa Ticari Sorumluya bir kez görev. */
 export async function teslimOncesiOdemeIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const esik = (await isGunuSonu(db, simdi, 3)).toISOString().slice(0, 10); let n = 0;
+  const esik = istanbulBugun(await isGunuSonu(db, simdi, 3)); let n = 0;
   const { rows } = await db.query(`SELECT d.kimlik, d.dosya_no, d.tahmini_teslim_tarihi::text teslim,
       coalesce((SELECT sum(f.toplam_eur - f.tahsil_edilen_eur) FROM musteri_faturasi f WHERE f.dosya_ref = d.kimlik AND f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND (d.musteri_turu <> 'Kurumsal Müşteri' OR f.vade IS NULL OR f.vade <= d.tahmini_teslim_tarihi)), 0)
       + coalesce((SELECT sum(t.tutar_eur) FROM odeme_talebi t WHERE t.dosya_ref = d.kimlik AND t.durum = 'Gönderildi'), 0) bakiye
@@ -214,7 +214,7 @@ export async function proformaSureIsle(db: Db, simdi = new Date()): Promise<numb
 export async function riskUyariIsle(db: Db, simdi = new Date()): Promise<number> {
   const rolu = async (r: string) => (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = $1`, [r])).rows.map((z) => z.kullanici_ref as string);
   let n = 0;
-  for (const s of (await db.query(`SELECT s.kimlik, s.siparis_no, s.teslim_tarihi::text t, s.hazirlayan_ref FROM tedarik_siparisi s WHERE s.statu IN ('Verildi', 'Kısmi Teslim') AND s.teslim_tarihi < $1::date - 7`, [simdi.toISOString().slice(0, 10)])).rows) {
+  for (const s of (await db.query(`SELECT s.kimlik, s.siparis_no, s.teslim_tarihi::text t, s.hazirlayan_ref FROM tedarik_siparisi s WHERE s.statu IN ('Verildi', 'Kısmi Teslim') AND s.teslim_tarihi < $1::date - 7`, [istanbulBugun(simdi)])).rows) {
     if (!(await birKez(db, 'siparis-gecikme-7', s.kimlik))) continue;
     await bildir(db, { olay: `siparis-gecikme:${s.kimlik}`, kullanicilar: [s.hazirlayan_ref, ...await rolu('Tedarik Yönetimi Müdürü')], baslik: `${s.siparis_no} · Teslim 7 Günü Aştı`, ozet: `Söz verilen teslim: ${s.t.split('-').reverse().join('.')}`, oncelik: 'Yüksek' }, simdi); n++;
   }
@@ -534,7 +534,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Ticari serbest bırakma işaretini Ticari Sorumlu koyar.' });
     if (!TICARI_NEDEN.includes(g.neden ?? '')) return y.code(400).send({ hata: 'Bekleme nedenini listeden seçiniz.' });
-    if (!g.hedefTarih || g.hedefTarih <= new Date().toISOString().slice(0, 10)) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' });
+    if (!g.hedefTarih || g.hedefTarih <= istanbulBugun()) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' });
     if ((await b.db.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND kayit_turu = 'Ticari Serbest Bırakma' AND neden = $2 AND kaldirilma_zamani IS NULL`, [id, g.neden])).rowCount) return y.code(409).send({ hata: 'Bu nedenle açık işaret vardır.' });
     const r = (await beklemedeIsaretiKayitEkle(b.db, { dosya_ref: id, kayit_turu: 'Ticari Serbest Bırakma', neden: g.neden, sorumlu_ref: o.kullanici, hedef_tarih: g.hedefTarih, durum_mesaji: g.mesaj?.trim() || null, sayac_durur: false, olusturan_ref: o.kullanici }, ['kimlik'])).rows[0];
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ticari Serbest Bırakma Beklemede', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { neden: g.neden, hedef: g.hedefTarih }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -1129,7 +1129,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; guzergah?: string; gerekce?: string };
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.guzergah?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Yolculuk tarihi, güzergâh ve gerekçe zorunludur.' });
-    if (g.tarih! < new Date().toISOString().slice(0, 10)) return y.code(409).send({ hata: 'Özel araç kullanımı yolculuktan önce onaya sunulur.' });
+    if (g.tarih! < istanbulBugun()) return y.code(409).send({ hata: 'Özel araç kullanımı yolculuktan önce onaya sunulur.' });
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO ozel_arac_onayi (personel_ref, tarih, guzergah, gerekce) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [o.kullanici, g.tarih, g.guzergah!.trim(), g.gerekce!.trim()])).rows[0];
       const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [o.kullanici])).rows[0];

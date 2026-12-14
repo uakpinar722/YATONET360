@@ -109,6 +109,9 @@ describe('yedek (YG-1274–1279)', () => {
     const once = Number((await o.sup.query(`SELECT count(*) n FROM yedek_kaydi WHERE tur = 'Dört Saatlik'`)).rows[0].n);
     await yedekIsle(o.db, b, new Date(Date.now() + 3600_000).toISOString().slice(11, 13) >= '21' ? new Date('2027-01-05T10:00:00Z') : new Date()); expect(Number((await o.sup.query(`SELECT count(*) n FROM yedek_kaydi WHERE tur = 'Dört Saatlik'`)).rows[0].n)).toBeGreaterThanOrEqual(once);
     await yedekIsle(o.db, b, new Date('2027-01-05T10:00:00Z'));
+    // DNT-96: İstanbul gece yarısından sonra (UTC 21.00–24.00) gece tam yedeği günde bir kez alınır; her turda yeniden alınmaz.
+    await yedekIsle(o.db, b, new Date('2027-01-06T21:30:00Z')); await yedekIsle(o.db, b, new Date('2027-01-06T21:45:00Z'));
+    expect(Number((await o.sup.query(`SELECT count(*) n FROM yedek_kaydi WHERE tur = 'Gece Tam' AND baslangic >= '2027-01-06T21:00:00Z' AND baslangic < '2027-01-07T00:00:00Z'`)).rows[0].n)).toBe(1);
     expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Felaket Tatbikatı'`)).rowCount).toBeGreaterThan(0);
   }, 120_000);
   it('geri yükleme testi hedeflerle karşılaştırılır', async () => {

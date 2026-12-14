@@ -6,6 +6,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { sonMakam } from '../src/teklif.js';
 import { alacakIsle, teslimEngeli, teslimOncesiOdemeIsle } from '../src/ticari.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', my: 'Muhasebe ve Finans Yöneticisi', mfm: 'Muhasebe ve Finans Müdürü', mfmy: 'Muhasebe ve Finans Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü', sc: 'Sicil Sorumlusu' };
 let o: Ortam; let say = 0;
@@ -17,7 +18,7 @@ const kurumsal = async (eklenen = 0) => {
   return { d, taraf: t.r as string, no: t.taraf_no as string };
 };
 const teklif = async (d: { kimlik: string; dosyaNo: string }, tutar: number, muhatap = 'Kurumsal Müşteri') => (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, hazirlayan_ref) VALUES ($1,$2,$3,20,'Karar','Tam Onay',$4,0,$4,$5) RETURNING kimlik`, [`${d.dosyaNo}-T${++say}`, d.kimlik, muhatap, tutar, o.K.ts])).rows[0].kimlik as string;
-const fatura = async (d: { kimlik: string; dosyaNo: string }, g: { toplam?: number; tarih?: string; vade?: string; muhatap?: string } = {}) => (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_no, fatura_tarihi, kur, kur_tarihi, vade, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,0,$5,'Faturalandı',$6,$7,40,$7,$8,$9) RETURNING kimlik`, [`PF-${d.dosyaNo}-${++say}`, d.kimlik, await teklif(d, g.toplam ?? 1000, g.muhatap ?? 'Kurumsal Müşteri'), g.muhatap ?? 'Kurumsal Müşteri', g.toplam ?? 1000, `MF-${d.dosyaNo}-${say}`, g.tarih ?? new Date().toISOString().slice(0, 10), g.vade ?? '2099-01-01', o.K.ts])).rows[0].kimlik as string;
+const fatura = async (d: { kimlik: string; dosyaNo: string }, g: { toplam?: number; tarih?: string; vade?: string; muhatap?: string } = {}) => (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_no, fatura_tarihi, kur, kur_tarihi, vade, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,0,$5,'Faturalandı',$6,$7,40,$7,$8,$9) RETURNING kimlik`, [`PF-${d.dosyaNo}-${++say}`, d.kimlik, await teklif(d, g.toplam ?? 1000, g.muhatap ?? 'Kurumsal Müşteri'), g.muhatap ?? 'Kurumsal Müşteri', g.toplam ?? 1000, `MF-${d.dosyaNo}-${say}`, g.tarih ?? istanbulBugun(), g.vade ?? '2099-01-01', o.K.ts])).rows[0].kimlik as string;
 const ceoGir = async () => {
   const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
   const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: 'ceo@deneme.yatonet.local', parola: PAROLA } }));
@@ -404,7 +405,7 @@ describe('ekipman, sözleşme ve belge birleştirme (YG-1244, V-1112)', () => {
 
 describe('yazılı ihtar (YG-546)', () => {
   it('Ticari İşler Direktörü vadesi geçmiş faturada son ödeme tarihli ihtar PDF üretir; vadesi gelmemiş faturada üretilmez', async () => {
-    const { d } = await kurumsal(); const tid = await o.gir('tid'); const ileri = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    const { d } = await kurumsal(); const tid = await o.gir('tid'); const ileri = istanbulBugun(new Date(Date.now() + 10 * 86_400_000));
     const f = await fatura(d, { toplam: 1234.56, vade: '2026-01-01' }); const g = await fatura(d, { toplam: 500, vade: '2099-01-01' });
     expect((await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, await o.gir('ds'), { son: ileri, kanal: 'E-posta' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/fatura/${g}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' })).statusCode).toBe(409);

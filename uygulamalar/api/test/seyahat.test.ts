@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { COOKIE_ADI } from '../src/ayarlar.js';
 import { seyahatTahmini, ulasimKurali } from '../src/seyahat.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 // SEY-1 (CEO 09.12.2026): personel seyahat talebi ve rezervasyon takibi.
 const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', idr: 'İdari İşler Sorumlusu', gmy: 'Genel Müdür Yardımcısı', tu: 'Teknik Uzman' };
@@ -9,7 +10,7 @@ let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_seyahat', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
-const ileri = (gun: number) => new Date(Date.now() + gun * 86_400_000).toISOString().slice(0, 10);
+const ileri = (gun: number) => istanbulBugun(new Date(Date.now() + gun * 86_400_000));
 const ok = (r: { statusCode: number; body: string }) => { expect(r.statusCode, r.body).toBe(200); return JSON.parse(r.body || '{}'); };
 const TALEP = { cikis: 'İstanbul', varis: 'Marmaris', mesafeKm: 780, ulasim: 'Uçak (Ekonomi)', konaklamaGece: 2, gerekce: 'Keşif ve teslim', ulasimTahminiEur: 120 };
 const onayla = async (id: string) => { const k = await o.kart('Seyahat Talebi', id); for (let n = 0; n < k.zincir.length; n++) { const rol = (await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [k.zincir[n]])).rows[0].rol_adi; const kim = Object.entries(KADRO).find(([, v]) => v === rol)![0]; ok(await o.karar(k.kimlik, kim, n === k.zincir.length - 1 ? 'Onayla' : 'Onaya Gönder')); } return k; };

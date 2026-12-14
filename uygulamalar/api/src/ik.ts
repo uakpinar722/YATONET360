@@ -8,7 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { isGunuSonu } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { dosyaAlanYaz, SIMDI, ekipAtamasiEkle, ekipAtamasiGuncelle } from './dosya_arayuz.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { esit, izinTalebiKayitGuncelle } from './ticari_arayuz.js';
@@ -99,7 +99,7 @@ kapanisKaydet('Devir Kabulü', async (c, k, karar, yapan) => {
 
 /** YG-1479: izin ve rapor durumu onaylı kayıttan işlenir; açık dosya ve görev vekile geçer, dönüşte geri döner. Ayrılışta son gün hesap kapanır, kalan iş birim amirine düşer. */
 export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = 0; const bugun = gunStr(simdi);
+  let n = 0; const bugun = istanbulBugun(simdi); // DNT-96: İstanbul günü
   for (const t of (await db.query(`SELECT * FROM izin_talebi WHERE durum = 'Onaylandı' AND devir_zamani IS NULL AND baslangic <= $1 AND bitis >= $1`, [bugun])).rows) {
     await islemde(db, async (c) => { // DNT-24: izin devri ve geri dönüş kaydı birlikte; yarım devir kalmaz
       await c.query(`UPDATE personel_karti SET personel_durumu = $2 WHERE kullanici_ref = $1 AND personel_durumu = 'Görevde'`, [t.personel_ref, t.izin_turu === 'Rapor' ? 'Raporlu' : 'İzinli']);
@@ -344,12 +344,12 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     else {
       if (!ik) return y.code(403).send({ hata: 'Disiplin kaydını İnsan Kaynakları açar.' });
       if (!g.savunmaSon) return y.code(400).send({ hata: 'Savunma son tarihini girmenizi rica ederiz.' });
-      const asgari = await isGunuSonu(b.db, new Date(new Date().toISOString().slice(0, 10)), 2);
+      const asgari = await isGunuSonu(b.db, new Date(istanbulBugun()), 2);
       if (new Date(g.savunmaSon) < new Date(gunStr(asgari))) return y.code(409).send({ hata: 'Savunma için en az iki iş günü süre verilir.' });
       if (g.hizli && !g.ogrenme) return y.code(400).send({ hata: 'Fiilin öğrenildiği tarihi girmenizi rica ederiz.' });
     }
     const soz = g.kademe === 'Sözlü Uyarı';
-    const r = (await b.db.query(`INSERT INTO disiplin_kaydi (personel_ref, olay_tarihi, ogrenme_tarihi, hizli_yol, konu, kademe, savunma_son, karar, karar_veren_ref, karar_tarihi, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`, [g.personel, g.olayTarihi, g.ogrenme ?? null, Boolean(g.hizli), g.konu.trim(), g.kademe, g.savunmaSon ?? null, soz ? 'Sözlü Uyarı' : null, soz ? o.kullanici : null, soz ? gunStr(new Date()) : null, o.kullanici])).rows[0];
+    const r = (await b.db.query(`INSERT INTO disiplin_kaydi (personel_ref, olay_tarihi, ogrenme_tarihi, hizli_yol, konu, kademe, savunma_son, karar, karar_veren_ref, karar_tarihi, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`, [g.personel, g.olayTarihi, g.ogrenme ?? null, Boolean(g.hizli), g.konu.trim(), g.kademe, g.savunmaSon ?? null, soz ? 'Sözlü Uyarı' : null, soz ? o.kullanici : null, soz ? istanbulBugun() : null, o.kullanici])).rows[0];
     if (!soz) await bildir(b.db, { olay: `disiplin-savunma:${r.kimlik}`, kullanicilar: [g.personel], baslik: 'Savunmanız Rica Olunur', ozet: `Son tarih: ${g.savunmaSon}`, oncelik: 'Yüksek' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Disiplin Kaydı', nesneTuru: 'Disiplin', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
@@ -378,7 +378,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (d.personel_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi disiplin kaydınıza karar veremezsiniz.' }); // DNT-31 (ikiz görevde İK Müdürü)
     if (d.karar) return y.code(409).send({ hata: 'Karar kaydedilmiştir.' });
     if (!g.karar?.trim()) return y.code(400).send({ hata: 'Kararı yazmanızı rica ederiz.' });
-    if (!d.savunma && new Date(d.savunma_son) >= new Date(gunStr(new Date()))) return y.code(409).send({ hata: 'Karar, savunma alındıktan veya savunma süresi dolduktan sonra kaydedilir.' });
+    if (!d.savunma && new Date(d.savunma_son) >= new Date(istanbulBugun())) return y.code(409).send({ hata: 'Karar, savunma alındıktan veya savunma süresi dolduktan sonra kaydedilir.' });
     if (d.kademe === 'Ücret Kesme' && !(Number(g.gundelik) > 0 && Number(g.gundelik) <= 2)) return y.code(409).send({ hata: 'Ücret kesmeyi bir ayda iki gündeliği aşmayacak biçimde girmenizi rica ederiz.' });
     if (d.hizli_yol) {
       const son = await isGunuSonu(b.db, new Date(d.ogrenme_tarihi), 6);

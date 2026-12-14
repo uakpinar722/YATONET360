@@ -16,7 +16,7 @@ import { sayac } from './sure.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { olayKaydiKayitEkle } from './guvenlik_arayuz.js';
-import { sayiGirdi } from './yat.js';
+import { sayiGirdi, istanbulBugun } from './yat.js';
 
 export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number; nesneDepo?: import('./nesne_depo.js').NesneDepo | null }
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
@@ -91,7 +91,7 @@ export async function yedekAl(db: Pool, tur: 'Dört Saatlik' | 'Gece Tam', a: Ye
     if (tur === 'Gece Tam' && nd && ne.YEDEK_KOVA) { await nd.koy(ne.YEDEK_KOVA, `yatonet360/${ad}`, readFileSync(yol), new Date(simdi.getTime() + (Number(ne.YEDEK_KILIT_GUN) || 35) * 86_400_000)); ikinci = true; }
     const eksik = tur === 'Gece Tam' && !ikinci;
     await db.query(`UPDATE yedek_kaydi SET bitis = now(), dosya = $2, boyut = $3, ozet_sha256 = $4, tablo_sayisi = $5, satir_sayisi = $6, belge_sayisi = $7, ikinci_konum = $8, durum = $9, hata = $10 WHERE kimlik = $1`, [k, ad, paket.length, ozet, tablolar.length, satir, belge, ikinci, eksik ? 'Eksik Set' : 'Başarılı', eksik ? 'Gece yedeğinin ikinci konum kopyası alınamadı.' : null]);
-    if (eksik && await birKez(db, 'yedek_ikinci', simdi.toISOString().slice(0, 10))) await kartAc(db, { tur: 'Başarısız Yedek İşi', kategori: 'islem', baslik: 'Eksik Yedek Seti · İkinci Konum', ozet: 'Gece yedeğinin farklı konumdaki kopyası alınamadı.', oncelik: 'Kritik', sonZaman: new Date(simdi.getTime() + 8 * 3_600_000), sahipRol: await rolId(db, SY), nesneTuru: 'Yedek', nesneKimligi: k });
+    if (eksik && await birKez(db, 'yedek_ikinci', istanbulBugun(simdi))) await kartAc(db, { tur: 'Başarısız Yedek İşi', kategori: 'islem', baslik: 'Eksik Yedek Seti · İkinci Konum', ozet: 'Gece yedeğinin farklı konumdaki kopyası alınamadı.', oncelik: 'Kritik', sonZaman: new Date(simdi.getTime() + 8 * 3_600_000), sahipRol: await rolId(db, SY), nesneTuru: 'Yedek', nesneKimligi: k });
     return { kimlik: k, dosya: ad, tablo: tablolar.length, satir, belge, eksik };
   } catch (e) {
     await c?.query('ROLLBACK').catch(() => {});
@@ -147,7 +147,7 @@ export async function yedekDongusu(db: Pool, klasor: string, simdi = new Date())
 /** YG-523, YG-1274, YG-1278: 4 saatte bir ve gece tam; aylık, altı aylık ve yıllık testler görev olarak açılır. */
 export async function yedekIsle(db: Pool, a: YedekAyari, simdi = new Date()) {
   const son = (await db.query(`SELECT max(baslangic) z FROM yedek_kaydi WHERE durum IN ('Başarılı', 'Eksik Set', 'Sürüyor')`)).rows[0].z as Date | null;
-  const gun = simdi.toISOString().slice(0, 10); const saat = simdi.getUTCHours();
+  const gun = istanbulBugun(simdi); const saat = simdi.getUTCHours();
   const geceTam = saat >= 21 && !(await db.query(`SELECT 1 FROM yedek_kaydi WHERE tur = 'Gece Tam' AND baslangic::date = $1::date AND durum <> 'Başarısız'`, [gun])).rowCount;
   if (geceTam) await yedekAl(db, 'Gece Tam', a, simdi);
   else if (!son || simdi.getTime() - new Date(son).getTime() >= 4 * 3_600_000) await yedekAl(db, 'Dört Saatlik', a, simdi);

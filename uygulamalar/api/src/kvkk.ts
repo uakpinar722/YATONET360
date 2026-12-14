@@ -10,7 +10,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { SIMDI, dosyaAlanYaz, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
 import { belgeGuncelle, belgeleriImhaEt, belgePaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -185,7 +185,7 @@ export async function kvkkIsle(db: Pool, simdi = new Date()): Promise<number> {
     const esik = kalan < 0 ? 'asildi' : kalan <= 24 ? '24' : null;
     if (esik && await birKez(db, 'ihlal_kurul', `${v.kimlik}:${esik}`)) { await bildir(db, { olay: `ihlal-kurul:${v.kimlik}:${esik}`, kullanicilar: await rolKisileri(db, HUD), baslik: esik === 'asildi' ? `⚠ ${v.olay_no} · 72 Saat Aşıldı` : `⚠ ${v.olay_no} · Kurul Bildirimine 24 Saatten Az Kaldı`, ozet: esik === 'asildi' ? 'Gecikme gerekçesi zorunludur.' : 'Bildirim kararı bekleniyor.', oncelik: 'Kritik', sms: true, acil: true }); n++; }
   }
-  for (const k of (await db.query(`SELECT kimlik, basvuru_no, son_yanit_tarihi, hazirlayan_ref FROM ilgili_kisi_basvurusu WHERE durum <> 'Yanıtlandı' AND son_yanit_tarihi <= ($1::date + 7)`, [simdi.toISOString().slice(0, 10)])).rows) if (await birKez(db, 'basvuru_son', k.kimlik)) { await bildir(db, { olay: `basvuru-son:${k.kimlik}`, kullanicilar: [k.hazirlayan_ref, ...await rolKisileri(db, HUD)], baslik: `⚠ ${k.basvuru_no} · Yanıt Süresi Yaklaşıyor`, ozet: `Son yanıt: ${new Date(k.son_yanit_tarihi).toLocaleDateString('tr-TR')}`, oncelik: 'Yüksek' }); n++; }
+  for (const k of (await db.query(`SELECT kimlik, basvuru_no, son_yanit_tarihi, hazirlayan_ref FROM ilgili_kisi_basvurusu WHERE durum <> 'Yanıtlandı' AND son_yanit_tarihi <= ($1::date + 7)`, [istanbulBugun(simdi)])).rows) if (await birKez(db, 'basvuru_son', k.kimlik)) { await bildir(db, { olay: `basvuru-son:${k.kimlik}`, kullanicilar: [k.hazirlayan_ref, ...await rolKisileri(db, HUD)], baslik: `⚠ ${k.basvuru_no} · Yanıt Süresi Yaklaşıyor`, ozet: `Son yanıt: ${new Date(k.son_yanit_tarihi).toLocaleDateString('tr-TR')}`, oncelik: 'Yüksek' }); n++; }
   await eskiBildirimSil(db, ayEkle(simdi, -24));
   { // YG-1225: işlem güvenliği logları LOG-2 süresi (en az 24 ay) dolunca silinir; iş kaydı izi kalır.
     const ay = Math.max(24, Number((await db.query(`SELECT sure_ay FROM saklama_plani WHERE kod = 'LOG-2'`)).rows[0]?.sure_ay ?? 24));
@@ -195,13 +195,14 @@ export async function kvkkIsle(db: Pool, simdi = new Date()): Promise<number> {
   // YG-608, YG-1222: belge türüne göre grup; birden çok gruba giriyorsa en uzun süre. Mali kayıt takvim yılı sonundan başlar.
   // YG-608: dosya dışı kayda bağlı belge de hesaplanır. İş emri ve talep belgesi bağlı dosyanın kapanışından; kuruluş belgesi ilişkinin bitişinden (ILS-5);
   // personel ve izin belgesi iş ilişkisinin bitişinden (OZL-10) başlar. Sözleşme, mali ve ticari türler kendi grubunu korur.
+  // DNT-95: başlangıç İstanbul takvim günüdür; yılbaşı gecesi kapanan dosyanın mali belgesi önceki yıla sayılmaz.
   const BAS = `SELECT b.kimlik, b.belge_turu, b.saklama_grubu, x.bas, x.varsayilan FROM belge b JOIN LATERAL (
-      SELECT d.kapanis_zamani AS bas, NULL::text AS varsayilan FROM dosya d WHERE b.bag_turu = 'Dosya' AND d.kimlik::text = b.bag_kimligi
-      UNION ALL SELECT d.kapanis_zamani, NULL FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE b.bag_turu = 'İş Emri' AND e.kimlik::text = b.bag_kimligi
-      UNION ALL SELECT d.kapanis_zamani, NULL FROM talep q JOIN dosya d ON d.kimlik = q.dosya_ref WHERE b.bag_turu = 'Talep' AND q.kimlik::text = b.bag_kimligi
-      UNION ALL SELECT u.iliski_bitis::timestamptz, 'ILS-5' FROM kurulus u WHERE b.bag_turu = 'Kuruluş' AND u.kimlik::text = b.bag_kimligi
-      UNION ALL SELECT p.ayrilis_tarihi::timestamptz, 'OZL-10' FROM personel_karti p WHERE b.bag_turu = 'Personel' AND p.kullanici_ref = b.bag_kimligi
-      UNION ALL SELECT p.ayrilis_tarihi::timestamptz, 'OZL-10' FROM izin_talebi z JOIN personel_karti p ON p.kullanici_ref = z.personel_ref WHERE b.bag_turu = 'İzin' AND z.kimlik::text = b.bag_kimligi
+      SELECT (d.kapanis_zamani AT TIME ZONE 'Europe/Istanbul')::date AS bas, NULL::text AS varsayilan FROM dosya d WHERE b.bag_turu = 'Dosya' AND d.kimlik::text = b.bag_kimligi
+      UNION ALL SELECT (d.kapanis_zamani AT TIME ZONE 'Europe/Istanbul')::date, NULL FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE b.bag_turu = 'İş Emri' AND e.kimlik::text = b.bag_kimligi
+      UNION ALL SELECT (d.kapanis_zamani AT TIME ZONE 'Europe/Istanbul')::date, NULL FROM talep q JOIN dosya d ON d.kimlik = q.dosya_ref WHERE b.bag_turu = 'Talep' AND q.kimlik::text = b.bag_kimligi
+      UNION ALL SELECT u.iliski_bitis, 'ILS-5' FROM kurulus u WHERE b.bag_turu = 'Kuruluş' AND u.kimlik::text = b.bag_kimligi
+      UNION ALL SELECT p.ayrilis_tarihi, 'OZL-10' FROM personel_karti p WHERE b.bag_turu = 'Personel' AND p.kullanici_ref = b.bag_kimligi
+      UNION ALL SELECT p.ayrilis_tarihi, 'OZL-10' FROM izin_talebi z JOIN personel_karti p ON p.kullanici_ref = z.personel_ref WHERE b.bag_turu = 'İzin' AND z.kimlik::text = b.bag_kimligi
     ) x ON x.bas IS NOT NULL WHERE b.saklama_bitis IS NULL AND b.imha_zamani IS NULL LIMIT 500`;
   for (const g of (await db.query(BAS)).rows) {
     const tur = saklamaGrubu(g.belge_turu);

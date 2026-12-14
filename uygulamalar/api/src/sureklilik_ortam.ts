@@ -5,7 +5,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 
 const BT = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
 const GUVENLIK = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
@@ -46,7 +46,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
   s.post('/sureklilik-testi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await roller(o.kullanici)).some((x) => BT.includes(x))) return yok(y);
     const g = (i.body ?? {}) as { ad?: string; senaryo?: string; planTarihi?: string; olcutler?: Record<string, unknown>; yenidenSinanan?: string };
-    if (!g.ad?.trim() || !g.senaryo?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.planTarihi ?? '') || g.planTarihi! < new Date().toISOString().slice(0, 10)) return y.code(400).send({ hata: 'Test adı, senaryo ve bugün veya sonraki plan tarihi zorunludur.' });
+    if (!g.ad?.trim() || !g.senaryo?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.planTarihi ?? '') || g.planTarihi! < istanbulBugun()) return y.code(400).send({ hata: 'Test adı, senaryo ve bugün veya sonraki plan tarihi zorunludur.' });
     const eksik = OLCUTLER.filter((x) => x.tur !== 'evet' && !(Number(g.olcutler?.[x.kod]) > 0)); if (eksik.length) return y.code(400).send({ hata: `Başarı ölçütleri testten önce tanımlanmalıdır: ${eksik.map((x) => x.ad).join(', ')}` });
     const ol = Object.fromEntries(OLCUTLER.map((x) => [x.kod, x.tur === 'evet' ? true : Number(g.olcutler![x.kod])]));
     const r = (await b.db.query(`INSERT INTO sureklilik_testi (ad, senaryo, plan_tarihi, olcutler, yeniden_sinanan_ref, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [g.ad.trim(), g.senaryo.trim(), g.planTarihi, ol, g.yenidenSinanan && UUID.test(g.yenidenSinanan) ? g.yenidenSinanan : null, o.kullanici])).rows[0].kimlik;
@@ -86,7 +86,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     if (g.geriDondurulemez !== true) return y.code(400).send({ hata: 'Güvenliğiniz için üretim verisi alt ortama yalnız geri döndürülemez maskelemeyle kopyalanmaktadır.' });
     if (g.disBaglantiKapali !== true) return y.code(400).send({ hata: 'Alt ortamın dış bağlantıları (e-posta, SMS, entegrasyonlar) kapalı olmalıdır.' });
     const bitis = g.erisimBitis ?? ''; const azami = new Date(Date.now() + 3 * 3_600_000 + 30 * 86_400_000).toISOString().slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(bitis) || bitis > azami || bitis < new Date().toISOString().slice(0, 10)) return y.code(400).send({ hata: 'Erişim bitişi bugünden itibaren en çok 30 gün olmalıdır.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bitis) || bitis > azami || bitis < istanbulBugun()) return y.code(400).send({ hata: 'Erişim bitişi bugünden itibaren en çok 30 gün olmalıdır.' });
     if (!(await b.db.query(`SELECT 1 FROM veri_kumesi WHERE sahip_rol = $1`, [g.veriSahibiRol.trim()])).rowCount) return y.code(400).send({ hata: 'Veri sahibi, bir veri kümesinin sahibi olan rol olmalıdır.' });
     const r = (await b.db.query(`INSERT INTO alt_ortam_kopyasi (ortam, amac, veri_kapsami, veri_sahibi_rol, maskeleme, maskeleme_yontemi, dis_baglanti_kapali, erisim_bitis, talep_eden_ref) VALUES ($1,$2,$3,$4,'Geri Döndürülemez',$5,true,$6,$7) RETURNING kimlik`, [g.ortam, g.amac.trim(), g.veriKapsami.trim(), g.veriSahibiRol.trim(), g.maskelemeYontemi.trim(), bitis, o.kullanici])).rows[0].kimlik;
     for (const rol of [g.veriSahibiRol.trim(), 'Bilgi İşlem Müdürü']) await kartAc(b.db, { tur: 'Alt Ortam Veri Onayı', kategori: 'gorev', baslik: `${g.ortam} ortamına üretim verisi · ${g.amac.trim()}`, ozet: `${g.veriKapsami.trim()} · ${g.maskelemeYontemi.trim()} · ${bitis} tarihine kadar`, sahipRol: await rolId(b.db, rol), nesneTuru: 'Alt Ortam Kopyası', nesneKimligi: r });

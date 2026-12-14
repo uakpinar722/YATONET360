@@ -3,6 +3,7 @@ import { denetimPlaniGorevi } from '../src/ic_denetim_ek.js';
 import { sosyalMedyaIsle } from '../src/sosyal_medya.js';
 import { uyumTaramaGorevi } from '../src/uyum_tarama.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ide: 'İç Denetçi', idm: 'İç Denetim Müdürü', cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', skd: 'Strateji ve Kurumsal Gelişim Direktörü', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü' };
 let o: Ortam;
@@ -156,7 +157,7 @@ describe('denetçi ataması ve sınırlı erişim (YG-1679)', () => {
     const ide = await o.gir('ide'); const idm = await o.gir('idm');
     const d = (await o.ist('POST', '/api/ic-denetim', idm, { surec: 'Satın Alma', kapsam: 'Sipariş onayları', cikarYok: true, sonOnIkiAyGorevYok: true })).json().kimlik as string;
     expect((await o.ist('GET', `/api/ic-denetim/${d}/izler`, ide)).statusCode).toBe(403);
-    const bitis = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    const bitis = istanbulBugun(new Date(Date.now() + 10 * 86_400_000));
     expect((await o.ist('POST', `/api/ic-denetim/${d}/ata`, ide, { denetci: o.K.ide, bitis, amac: 'Sipariş onay kontrolü' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/ic-denetim/${d}/ata`, idm, { denetci: o.K.ide, bitis: '2030-01-01', amac: 'x' })).statusCode).toBe(400);
     const r = await o.ist('POST', `/api/ic-denetim/${d}/ata`, idm, { denetci: o.K.ide, bitis, amac: 'Sipariş onay kontrolü' }); expect(r.statusCode, r.body).toBe(200);

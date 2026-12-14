@@ -9,7 +9,7 @@ import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { onayAlicisiniDevret } from './onay_arayuz.js';
 import { paylasimIptalEt } from './belge_arayuz.js';
 import { belgeErisimGrubuKayitEkle } from './hesap_arayuz.js';
@@ -129,7 +129,7 @@ export async function yetkiliyeDevret(db: Db, id: string, kullanici: string): Pr
 /** YG-1086: süresi geçen yetki işaretlenir; YG-1153: mobil cihaz kaydı 30 gün sonra yeniden doğrulanır; YG-611: erişimi kalkan paylaşım kapanır. */
 export async function yetkiIsle(db: Pool): Promise<number> {
   let n = 0;
-  for (const y of (await yatYetkilisiKaydiGuncelleBelgeDurumu(db)).rows) { await bildir(db, { olay: `yetki-suresi:${y.kullanici_ref}:${new Date().toISOString().slice(0, 10)}`, kullanicilar: [y.kullanici_ref], baslik: 'Yetki Belgenizin Süresi Doldu', ozet: 'Onay işlemleri yat sahibine iletilecektir.', oncelik: 'Yüksek' }); n++; }
+  for (const y of (await yatYetkilisiKaydiGuncelleBelgeDurumu(db)).rows) { await bildir(db, { olay: `yetki-suresi:${y.kullanici_ref}:${istanbulBugun()}`, kullanicilar: [y.kullanici_ref], baslik: 'Yetki Belgenizin Süresi Doldu', ozet: 'Onay işlemleri yat sahibine iletilecektir.', oncelik: 'Yüksek' }); n++; }
   n += (await mobilCihazGuncelleDurum(db)).rowCount ?? 0;
   for (const p of (await db.query(`SELECT p.kimlik, p.olusturan_ref, b.bag_kimligi FROM paylasim_baglantisi p JOIN belge_surum s ON s.kimlik = p.surum_ref JOIN belge b ON b.kimlik = s.belge_ref WHERE p.iptal_zamani IS NULL AND p.son_gecerlilik > now() AND b.bag_turu = 'Dosya'`)).rows) {
     if (await dosyaErisimi(db, p.olusturan_ref, p.bag_kimligi)) continue;

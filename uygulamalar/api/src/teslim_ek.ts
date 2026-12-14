@@ -10,7 +10,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar } from './metin.js';
 import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { hizaEngeli } from './firma_ek.js';
 import { Depo } from './depo.js';
 import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
@@ -67,7 +67,7 @@ export async function ilaveIsYetkiEngeli(db: Db, dosya: string, tur: string): Pr
 export async function yabanciBayrakEngeli(db: Db, dosya: string, hedefBitis?: string | null): Promise<string | null> {
   const y = (await db.query(`SELECT y.bayrak, y.yabanci_yat_belge_gecerlilik g, y.gecici_ithalat_bitis i, y.turkiye_kalis_bitis k FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (!y?.bayrak || /^(türk|turk|tr$)/i.test(y.bayrak)) return null;
-  const bugun = new Date().toISOString().slice(0, 10); const s = (v: Date | string | null) => (v ? (typeof v === 'string' ? v.slice(0, 10) : v.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })) : null); // tarih alanı İstanbul günüyle (UTC kayması yok)
+  const bugun = istanbulBugun(); const s = (v: Date | string | null) => (v ? (typeof v === 'string' ? v.slice(0, 10) : v.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })) : null); // tarih alanı İstanbul günüyle (UTC kayması yok)
   // MTN-3 (CEO 26.11.2026): belge türü ve son tarihi; süresi dolmuşsa BLD-102S, geçerliyse dosya başına bir kez BLD-102.
   const belge = s(y.g) ? { tr: 'Yabancı Yat Belgesi', en: 'foreign yacht certificate', son: s(y.g)! } : s(y.i) ? { tr: 'Geçici İthalat İzni', en: 'temporary import permit', son: s(y.i)! } : null;
   if ((s(y.g) && s(y.g)! < bugun) || (s(y.i) && s(y.i)! < bugun)) {
@@ -128,7 +128,7 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
     if (r.dosya_sorumlusu_ref) await kartAc(db, { tur: 'Çalışmayı Başlat', kategori: 'islem', baslik: `${r.dosya_no} · Çalışmaları Başlatınız`, ozet: 'Yasal bekleme süresi sona erdi.', sonZaman: simdi, sahipKullanici: r.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref });
     n++;
   }
-  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.yazisma_dili, d.teslime_hazir_zamani, d.teslim_son_tarihi, d.vefat_isareti, y.yat_adi, t.telefon, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.teslim_son_tarihi < $1::date AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%')`, [simdi.toISOString().slice(0, 10)])).rows) {
+  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.yazisma_dili, d.teslime_hazir_zamani, d.teslim_son_tarihi, d.vefat_isareti, y.yat_adi, t.telefon, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.teslim_son_tarihi < $1::date AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%')`, [istanbulBugun(simdi)])).rows) {
     if (!(await birKez(db, 'teslim_alinmadi', d.kimlik))) continue;
     const tr = gunAy(d.teslim_son_tarihi);
     if ((d.telefon || d.eposta) && !d.vefat_isareti) await yatTarafinaYaz(db, { olay: `bld14:${d.kimlik}`, kod: 'BLD-14', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Teslim Daveti`, telefon: d.telefon, eposta: d.eposta, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, 'bağlantı': '', link: '' } });
@@ -163,7 +163,7 @@ async function ilerlemeOzetiPdf(b: Baglam, yapan: string, id: string, d: { dosya
       bolumler.push({ baslik: `${f.gorsel_no} · ${f.cekim_kalemi}${f.bolge_kodu ? ` · ${f.bolge_kodu}` : ''}`, tur: 'gorsel', src: `data:image/${String(f.uzanti).toLowerCase() === 'png' ? 'png' : 'jpeg'};base64,${Buffer.concat(parca).toString('base64')}` });
     } catch { /* depoda bulunmayan görsel PDF'e eklenmez */ }
   }
-  const tanim = { ad: en ? 'Customer Progress Summary' : 'Müşteri İlerleme Özeti', kod: 'RP-RAP-006', no: `${d.dosya_no}-RAP006-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`, dosyaNo: d.dosya_no, yat: d.yat_adi, tarih: v.tarih, surum: 'Rev.1', dil, kase: true, bolumler } as import('./pdf.js').BelgeTanim;
+  const tanim = { ad: en ? 'Customer Progress Summary' : 'Müşteri İlerleme Özeti', kod: 'RP-RAP-006', no: `${d.dosya_no}-RAP006-${istanbulBugun().replace(/-/g, '')}`, dosyaNo: d.dosya_no, yat: d.yat_adi, tarih: v.tarih, surum: 'Rev.1', dil, kase: true, bolumler } as import('./pdf.js').BelgeTanim;
   const pdf = await pdfUret(tanim); const al = await depo.al(Readable.from(pdf), pdf.length + 1); const anahtar = depo.yerlestir(al.yol, al.ozet);
   return (await sistemBelgesiKaydet(b.db, { ad: `${tanim.ad} ${tanim.no}`, tur: 'Müşteri İlerleme Özeti', bagTuru: 'Dosya', bagKimligi: id, olusturan: yapan, dosyaAdi: `${tanim.no}.pdf`, uzanti: 'pdf', boyut: pdf.length, ozet: al.ozet, anahtar })).surum;
 }
@@ -299,7 +299,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/belge-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belgeler?: string[]; ulasilamadi?: boolean; eksikler?: boolean; sonTarih?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!g.ulasilamadi && (!/^\d{4}-\d{2}-\d{2}$/.test(g.sonTarih ?? '') || g.sonTarih! < new Date().toISOString().slice(0, 10))) return y.code(400).send({ hata: 'Belgelerin iletilmesi için son tarihi (bugün veya sonrası) seçiniz.' }); // MTN-5
+    if (!g.ulasilamadi && (!/^\d{4}-\d{2}-\d{2}$/.test(g.sonTarih ?? '') || g.sonTarih! < istanbulBugun())) return y.code(400).send({ hata: 'Belgelerin iletilmesi için son tarihi (bugün veya sonrası) seçiniz.' }); // MTN-5
     const d = (await b.db.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, h.e_posta, h.cep_telefonu FROM dosya d JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1 AND d.dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rows[0];
     if (!d) return y.code(403).send({ hata: 'Belge talebini Dosya Sorumlusu gönderir.' });
     if (d.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada otomatik ileti gönderilmemektedir.' });
@@ -335,7 +335,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (d.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada otomatik ileti gönderilmemektedir.' });
     const tr = gunAy(new Date()); const oran = String(Math.floor(Number(d.ilerleme_yuzdesi ?? 0))); const tes = d.teslim ? gunAy(d.teslim) : '-';
     const ek = await ilerlemeOzetiPdf(b, o.kullanici, id, d, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), fotolar }); // YG-555: RP-RAP-006
-    await yatTarafinaYaz(b.db, { olay: `bld93:${id}:${new Date().toISOString().slice(0, 10)}`, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
+    await yatTarafinaYaz(b.db, { olay: `bld93:${id}:${istanbulBugun()}`, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
       alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, oran, rate: oran, 'sonraki adım': g.sonrakiAdim.trim(), 'next step': g.sonrakiAdim.trim(), 'teslim tarihi': tes, 'delivery date': tes, 'bağlantı': b.webAdresi, link: b.webAdresi } });
     await kartKapat(b.db, 'İlerleme Özetini Gönder', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

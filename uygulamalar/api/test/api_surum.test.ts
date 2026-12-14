@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { anahtarSureIsle, sayfala, surumYolu } from '../src/api_surum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
@@ -34,7 +35,7 @@ describe('sürümlü API ve entegrasyon anahtarı (YG-1301, YG-1302, YG-1303)', 
     expect((await o.sup.query(`SELECT durum FROM entegrasyon_anahtari WHERE kimlik = $1`, [r2.kimlik])).rows[0].durum).toBe('Süresi Doldu');
   });
   it('API sürüm takvimi: kapanış, kullanan sistemin hazırlık süresinden önce olamaz (T-YG1301)', async () => {
-    const bim = await o.gir('bim'); const yakin = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10); const uzak = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
+    const bim = await o.gir('bim'); const yakin = istanbulBugun(new Date(Date.now() + 10 * 86_400_000)); const uzak = istanbulBugun(new Date(Date.now() + 200 * 86_400_000));
     expect((await o.ist('POST', '/api/api-surumu', bim, { surum: 1, aciklama: 'İlk sürüm', kapanis: yakin, hazirlikGun: 90 })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/api-surumu', bim, { surum: 1, aciklama: 'İlk sürüm', kapanis: uzak, hazirlikGun: 90 })).statusCode).toBe(200);
     const v = (await o.ist('GET', '/api/entegrasyon-anahtari', bim)).json();

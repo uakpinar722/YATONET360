@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 
 const GRUP = 'Broker, Acente, Yat Brokeri, Kaptan';
 /** Yetki durumu: kayıt yoksa Bekleniyor; bitişe 90 gün veya daha az kaldıysa Süresi Doluyor; geçmişse Süresi Doldu. */
@@ -14,7 +14,7 @@ const SON_YETKI = `LEFT JOIN LATERAL (SELECT * FROM yetki_kaydi k WHERE k.dosya_
 /** YG-1573: yetki belgesinin bitişine 90, 45 ve 15 gün kala acente/broker kullanıcısına ve Dosya Sorumlusuna bildirim. */
 export async function yetkiSureUyari(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  for (const r of (await db.query(`SELECT y.kimlik, y.gecerlilik_bitisi::text bitis, (y.gecerlilik_bitisi - $1::date) kalan, t.kullanici_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref WHERE t.aktif AND t.kullanici_ref IS NOT NULL AND y.yetki_durumu = 'Geçerli' AND y.gecerlilik_bitisi BETWEEN $1::date AND $1::date + 90 AND d.statu NOT IN ('Kapalı')`, [simdi])).rows) {
+  for (const r of (await db.query(`SELECT y.kimlik, y.gecerlilik_bitisi::text bitis, (y.gecerlilik_bitisi - $1::date) kalan, t.kullanici_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref WHERE t.aktif AND t.kullanici_ref IS NOT NULL AND y.yetki_durumu = 'Geçerli' AND y.gecerlilik_bitisi BETWEEN $1::date AND $1::date + 90 AND d.statu NOT IN ('Kapalı')`, [istanbulBugun(simdi)])).rows) {
     const e = [15, 45, 90].find((x) => r.kalan <= x)!; if (!(await birKez(db, 'yetki-sure', `${r.kimlik}:${e}`))) continue;
     await bildir(db, { olay: `yetki-sure:${r.kimlik}:${e}`, kullanicilar: [r.kullanici_ref, r.dosya_sorumlusu_ref].filter(Boolean), baslik: `${r.dosya_no} · Yetki Belgesinin Süresi ${r.kalan} Gün Sonra Doluyor`, ozet: `Bitiş: ${r.bitis.split('-').reverse().join('.')}`, oncelik: e === 15 ? 'Yüksek' : 'Normal' }, simdi); n++;
   }

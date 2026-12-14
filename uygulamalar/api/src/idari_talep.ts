@@ -8,7 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 
 const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Sorumlusu';
 
@@ -98,7 +98,7 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
       if (!t || t.durum !== 'Müdürde') return dur(409, 'Talep sipariş hazırlama aşamasında değildir.');
       const f = (await c.query(`SELECT f.sira, f.tutar_eur, f.gecerlilik::text, f.tedarikci_ref, d.ad FROM idari_fiyat_karti f JOIN idari_tedarikci d ON d.kimlik = f.tedarikci_ref WHERE f.talep_ref = $1 AND f.sira = $2`, [id, Number(g.kart)])).rows[0];
       if (!f) return dur(400, 'Fiyat kartını seçiniz.');
-      if (f.gecerlilik < new Date().toISOString().slice(0, 10)) return dur(409, 'Seçilen fiyat kartının geçerliliği dolmuştur.');
+      if (f.gecerlilik < istanbulBugun()) return dur(409, 'Seçilen fiyat kartının geçerliliği dolmuştur.');
       if (t.kategori === 'Bilgi Teknolojisi' && !t.bt_sartname) return dur(409, 'Bilgi İşlem teknik şartnamesi bekleniyor.');
       if (!g.teslimPlan || !/^\d{4}-\d{2}-\d{2}$/.test(g.teslimPlan)) return dur(400, 'Planlanan teslim tarihini giriniz.');
       const tutar = Number(f.tutar_eur);

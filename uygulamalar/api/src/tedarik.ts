@@ -13,7 +13,7 @@ import { sozlesmeEngeli } from './alacak.js';
 import { muadilEngeli } from './firma_ek.js';
 import { avansHesapla } from './ticari.js';
 import { belgeUret } from './belge_uret.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
 import { R2 } from './para.js';
 
 
@@ -40,7 +40,7 @@ export function eslestir(siparisMiktar: number, teslim: number, siparisTutar: nu
 /** YG-823: teslim tarihinden 7 gün aşımda erken uyarı. */
 export async function tedarikSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  for (const t of (await db.query(`SELECT kimlik, siparis_no FROM tedarik_siparisi s WHERE s.statu IN ('Verildi', 'Kısmi Teslim') AND s.teslim_tarihi + 7 < $1::date AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Tedarik Gecikmesi' AND k.nesne_kimligi = s.kimlik::text)`, [simdi])).rows) {
+  for (const t of (await db.query(`SELECT kimlik, siparis_no FROM tedarik_siparisi s WHERE s.statu IN ('Verildi', 'Kısmi Teslim') AND s.teslim_tarihi + 7 < $1::date AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Tedarik Gecikmesi' AND k.nesne_kimligi = s.kimlik::text)`, [istanbulBugun(simdi)])).rows) {
     await kartAc(db, { tur: 'Tedarik Gecikmesi', kategori: 'islem', baslik: `${t.siparis_no} · Teslim 7 Gün Aştı`, oncelik: 'Yüksek', sahipRol: await rolId(db, 'Tedarik Yönetimi Müdürü'), nesneTuru: 'Sipariş', nesneKimligi: t.kimlik }); n++;
   }
   // YG-869: sözleşmede süre yoksa varsayılan parametre: sipariş kabulü 48 saat, uygunsuzluğa ilk yanıt 48 saat, düzeltici plan 10 gün.

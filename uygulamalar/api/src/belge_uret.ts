@@ -15,6 +15,7 @@ import { matbu, matbuYukle } from './matbu.js';
 import { pdfUret, type BelgeTanim, type Bolum, type Renk } from './pdf.js';
 import { altNumara } from './sure.js';
 import { R2 } from './para.js';
+import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 export type UretimTuru = 'Garanti Şikâyet Yanıtı' | 'İhbar Alındı' | 'Tedarik Siparişi' | 'Değişiklik Kaydı' | 'Garanti Belgesi' | 'Fiyat Teklifi' | 'Teknik Rapor' | 'Onay Belgesi' | 'Proforma' | 'Ödeme Talebi' | 'İş Emri' | 'Teslim Tutanağı' | 'Ödeme Sorumluluğu' | 'Uyuşmazlık Paketi' | 'Mutabakat Raporu' | 'Kurtarma Sözleşmesi' | 'Ön Bilgilendirme Formu' | 'Yöntem Bilgi Nüshası' | 'Nihai Kapanış Özeti' | 'Ön Değerlendirme Raporu' | 'Kurtarma Sonuç Tutanağı' | 'Hasar İhbar ve İlk Kayıt' | 'Sigorta Onay Belgesi';
@@ -458,7 +459,7 @@ export async function garantiTanim(db: Db, id: string) {
   const oneriler = ((k.bakim_onerileri ?? []) as { oneri: string; zaman: string }[]);
   // YG-697: yetkili servisin kimliği yalnız üretici garantisi süren ekipmanda (yetkili servis zorunlu) garanti belgesinde gösterilir.
   const ys = (await db.query(`SELECT d.garantili_ekipman_marka marka, string_agg(DISTINCT f.ticari_unvan, ', ') unvan FROM dosya d JOIN is_emri i ON i.dosya_ref = d.kimlik AND i.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak') JOIN kurulus f ON f.kimlik = i.kurulus_ref
-    JOIN yetkili_servis s ON s.kurulus_ref = f.kimlik AND lower(s.marka) = lower(d.garantili_ekipman_marka) WHERE d.kimlik = $1 AND d.garantili_ekipman AND d.garanti_bitis >= $2::date GROUP BY d.garantili_ekipman_marka`, [k.dosya_ref, teslim])).rows[0];
+    JOIN yetkili_servis s ON s.kurulus_ref = f.kimlik AND lower(s.marka) = lower(d.garantili_ekipman_marka) WHERE d.kimlik = $1 AND d.garantili_ekipman AND d.garanti_bitis >= $2::date GROUP BY d.garantili_ekipman_marka`, [k.dosya_ref, istanbulBugun(new Date(teslim))])).rows[0];
   const bolumler: Bolum[] = [
     { baslik: G.b1, tur: 'alanlar', alanlar: [{ et: G.yat, deger: b.d.yat_adi }, { et: G.sahip, deger: b.sahip }, { et: G.tutanak, deger: `FR-OPS-010 · ${tutanakNo}` }, { et: G.devir, deger: anSaat(teslim) }, { et: G.sonuc, deger: k.karar },
       ...(ys ? [{ et: dil === 'en' ? 'Manufacturer’s Authorised Service' : 'Üretici Yetkili Servisi', deger: `${ys.unvan} (${ys.marka})` }] : [])] },

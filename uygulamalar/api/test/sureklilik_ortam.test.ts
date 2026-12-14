@@ -2,12 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eskalasyonTuru } from '../src/destek.js';
 import { altOrtamIsle } from '../src/sureklilik_ortam.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { sy: 'Sistem Yöneticisi', bim: 'Bilgi İşlem Müdürü', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test105', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
-const gun = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const gun = (n: number) => istanbulBugun(new Date(Date.now() + n * 86_400_000));
 const OL = { kurtarmaDk: 240, veriKaybiDk: 60, iletisimDk: 30, normallesmeSaat: 24 };
 const TUM = { kurtarmaDk: 200, veriKaybiDk: 30, rolKatilimi: true, iletisimDk: 20, belgeErisimi: true, yetki: true, entegrasyon: true, alternatifKayit: true, normallesmeSaat: 10 };
 

@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isEmriUyumOlaylari, ortalamaCalisan, sureUyariIsle, uyumEngeli, uyumIsle, uyumOlay } from '../src/uyum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', hud: 'Hukuk ve Uyum Direktörü', mfm: 'Muhasebe ve Finans Müdürü', tid: 'Ticari İşler Direktörü', sc: 'Sicil Sorumlusu', sy: 'Sistem Yöneticisi', gmy: 'Genel Müdür Yardımcısı', kmd: 'Kalite Müdürü' };
 let o: Ortam;
 const belge = async (d: string) => (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'K','Gizli','Dosya',$2,'Sistem',current_date,$3) RETURNING kimlik`, [`B-${Math.random()}`, d, o.K.ds])).rows[0].kimlik as string;
-const ileri = (g: number) => new Date(Date.now() + g * 86_400_000).toISOString().slice(0, 10);
+const ileri = (g: number) => istanbulBugun(new Date(Date.now() + g * 86_400_000));
 
 beforeAll(async () => { o = await ortamKur('yatonet360_test53', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

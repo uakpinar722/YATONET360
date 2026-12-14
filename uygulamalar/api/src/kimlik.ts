@@ -11,6 +11,7 @@ import { coz, ozet, rastgeleBelirtec, sifrele, totpDogrula, totpGizliUret } from
 import { parolaDogrula, parolaKuraliHatasi, parolaOzetle, sahteDogrula } from './parola.js';
 import type { EpostaGonderici, SmsGonderici } from './sms.js';
 import { islemde } from './vt.js';
+import { istanbulBugun } from './yat.js';
 
 export interface Baglam { db: Pool; sms: SmsGonderici; eposta: EpostaGonderici; anahtar: string; guvenliCerez: boolean; webAdresi: string; depo?: Depo; tarayici?: Tarayici; whatsapp?: import('./whatsapp_gonderici.js').WhatsappGonderici | null }
 
@@ -112,7 +113,7 @@ export async function olaganDisiAgDenetle(db: Pool, kullanici: string, adSoyad: 
   const onceki = (await db.query(`SELECT DISTINCT kaynak_adres FROM denetim_izi WHERE aktor_ref = $1 AND eylem = 'Giriş' AND sonuc = 'Başarılı' AND kaynak_adres IS NOT NULL AND olusturma_zamani > now() - interval '90 days' AND olusturma_zamani < now() - interval '1 second'`, [kullanici])).rows.map((r) => agAnahtari(r.kaynak_adres as string));
   if (!onceki.length || onceki.includes(ag)) return false;
   await izYaz(db, { aktor: kullanici, eylem: 'Olağan Dışı Ağdan Giriş', sonuc: 'Başarılı', adres: ip, gerekce: `Son 90 günde görülmeyen ağ: ${ag}` });
-  const gun = new Date().toISOString().slice(0, 10);
+  const gun = istanbulBugun();
   await guvenlikEkibineBildir(db, `guvenlik-ag:${kullanici}:${ag}:${gun}`, '⚠ Olağan Dışı Ağdan Giriş', `${adSoyad} son 90 günde görülmeyen bir ağdan (${ag}) giriş yaptı. Kullanıcıyla teyit ediniz.`);
   const { bildir } = await import('./bildirim.js');
   await bildir(db, { olay: `kendi-ag:${kullanici}:${ag}:${gun}`, kullanicilar: [kullanici], baslik: 'Hesabınıza yeni bir ağdan giriş yapıldı', ozet: 'Bu giriş size ait değilse parolanızı değiştirip Bilgi İşlem Destek Sorumlusuna bildirmenizi rica ederiz.', oncelik: 'Yüksek' });
@@ -193,7 +194,7 @@ export function kimlikYollari(s: FastifyInstance, b: Baglam) {
     }
     await hakIade(b, h.kimlik, hak);
     // Hesap durumu yalnız doğru paroladan sonra söylenir; başkası hesabın durumunu öğrenemez.
-    const bugun = new Date().toISOString().slice(0, 10);
+    const bugun = istanbulBugun();
     const bitti = h.erisim_bitis && String(h.erisim_bitis instanceof Date ? h.erisim_bitis.toISOString().slice(0, 10) : h.erisim_bitis) < bugun;
     if (h.hesap_durumu !== 'Aktif' || bitti) {
       await izYaz(b.db, { aktor: h.kimlik, eylem: 'Giriş Denemesi', sonuc: 'Başarısız', gerekce: `Hesap ${h.hesap_durumu}`, adres: i.ip, iliski: i.id });

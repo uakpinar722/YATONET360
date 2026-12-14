@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', idr: 'İdari İşler Sorumlusu', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', cg: 'CEO', mfm: 'Muhasebe ve Finans Müdürü', ide: 'İç Denetçi', idm: 'İç Denetim Müdürü', tod: 'Teknik ve Operasyon Direktörü', imd: 'İdari İşler Müdürü', bim: 'Bilgi İşlem Müdürü', hud: 'Hukuk ve Uyum Direktörü' };
 let o: Ortam;
@@ -138,7 +139,7 @@ describe('İdari İşler ana ekranları A30 ve A31 (YG-1617, YG-1620)', () => {
     await o.ist('POST', '/api/varlik/sayim', idr, { donem: '2026-Q4', varliklar: [], sarf: [{ kimlik: sm, miktar: null }] }); // DNT-89: boş sayım stoku sıfırlamaz
     expect(Number((await o.sup.query(`SELECT miktar FROM sarf_malzeme WHERE kimlik = $1`, [sm])).rows[0].miktar)).toBe(4);
     expect((await o.ist('POST', '/api/varlik/sayim', idr, { donem: '2026-Q4', varliklar: [{ kimlik: v2.kimlik, sonuc: 'Bulunamadı' }], sarf: [{ kimlik: sm, miktar: 3 }] })).json().bulunamayan).toBe(1);
-    const sz = (await o.ist('POST', '/api/ofis-sozlesmesi', imd, { karsiTaraf: 'Temizlik Hizmeti', konu: 'Ofis temizliği', baslangic: '2026-01-01', bitis: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10) })).json(); expect(sz.no).toMatch(/^LGM-SZ-[0-9]{4}$/);
+    const sz = (await o.ist('POST', '/api/ofis-sozlesmesi', imd, { karsiTaraf: 'Temizlik Hizmeti', konu: 'Ofis temizliği', baslangic: '2026-01-01', bitis: istanbulBugun(new Date(Date.now() + 40 * 86_400_000)) })).json(); expect(sz.no).toMatch(/^LGM-SZ-[0-9]{4}$/);
     await idariUyariIsle(o.db); expect((await o.kart('İdari Uyarı', `sozlesme:${sz.kimlik}:45`)).durum).toBe('Bekliyor');
     expect((await o.ist('POST', `/api/ofis-sozlesmesi/${sz.kimlik}/oneri`, imd, { oneri: 'Yenileme', gerekce: 'Hizmet yeterli' })).statusCode).toBe(200);
     expect((await o.karar((await o.kart('Ofis Sözleşmesi Önerisi', sz.kimlik)).kimlik, 'tid', 'Onayla')).statusCode).toBe(200);

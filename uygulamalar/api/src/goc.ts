@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import type { Satir } from './ana_veri.js';
 
 /** YG-1291: kaynak Excel dosyaları bu tarihte dondurulur. */
@@ -66,7 +66,7 @@ export async function gercekGocEngeli(c: PoolClient, ozet: string, simdi = new D
   const d = (await c.query(`SELECT mutabik FROM goc_calismasi WHERE tur = 'Deneme' ORDER BY zaman`)).rows;
   if (d.length < 2) return 'Gerçek göçten önce en az iki deneme göçü yapılmalıdır.';
   if (!d[d.length - 1].mutabik) return 'Son deneme göçü mutabık değildir.';
-  if (simdi.toISOString().slice(0, 10) >= DONDURMA) {
+  if (istanbulBugun(simdi) >= DONDURMA) {
     const taban = (await c.query(`SELECT kaynak_ozeti FROM goc_calismasi WHERE zaman::date >= $1::date ORDER BY zaman LIMIT 1`, [DONDURMA])).rows[0]?.kaynak_ozeti;
     if (taban && taban !== ozet && !(await c.query(`SELECT 1 FROM goc_degisiklik WHERE durum IN ('Uygun', 'Uygulandı')`)).rowCount) return 'Kaynak dosyalar dondurmadan sonra değişmiş; değişiklik GMY uygun görmüş Göç Değişiklik Listesinde değil.';
   }

@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { raporCalistir, raporKatalogIsle } from '../src/rapor_katalogu.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu', mfm: 'Muhasebe ve Finans Müdürü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test94', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
-const bugun = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+const bugun = () => istanbulBugun(new Date(Date.now()));
 describe('rapor ve gösterge kataloğu (YG-734–740, 742, 744, 751–754, 757)', () => {
   it('göstergeler tanımlı gelir; son başarılı çalışma görünür; yalnız yetkili görür', async () => {
     await raporCalistir(o.db, 'RP-TIC-002', { donem: '2026-10' }, async () => [1, 2], (x) => x.length);

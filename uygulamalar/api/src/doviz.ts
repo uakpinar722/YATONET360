@@ -1,14 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 export const PARA_BIRIMLERI = ['EUR', 'USD', 'GBP'] as const;
 
 /** YG-1356, YG-825, YG-955: verilen tarihte veya öncesindeki son TCMB döviz satış kuru (1 birim = x TL); kayıt yoksa null. */
 export async function kurGetir(db: Db, pb: string, tarih: string | Date = new Date()): Promise<{ kur: number; tarih: string; kaynak: string } | null> {
-  if (pb === 'TRY' || pb === 'TL') return { kur: 1, tarih: new Date(tarih).toISOString().slice(0, 10), kaynak: 'Sabit' };
-  const r = (await db.query(`SELECT satis::float kur, to_char(tarih, 'YYYY-MM-DD') tarih, kaynak FROM doviz_kuru WHERE para_birimi = $1 AND tarih <= $2::date ORDER BY tarih DESC LIMIT 1`, [pb, tarih])).rows[0];
+  if (pb === 'TRY' || pb === 'TL') return { kur: 1, tarih: typeof tarih === 'string' ? tarih.slice(0, 10) : istanbulBugun(tarih), kaynak: 'Sabit' };
+  const r = (await db.query(`SELECT satis::float kur, to_char(tarih, 'YYYY-MM-DD') tarih, kaynak FROM doviz_kuru WHERE para_birimi = $1 AND tarih <= $2::date ORDER BY tarih DESC LIMIT 1`, [pb, typeof tarih === 'string' ? tarih : istanbulBugun(tarih)])).rows[0];
   return r ? { kur: Number(r.kur), tarih: r.tarih, kaynak: r.kaynak } : null;
 }
 

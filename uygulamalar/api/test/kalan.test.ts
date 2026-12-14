@@ -5,6 +5,7 @@ import { teslimEngeli } from '../src/ticari.js';
 import { isGunuSonu } from '../src/teklif.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { ozet as hashOzet } from '../src/kripto.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', mfm: 'Muhasebe ve Finans Müdürü', hud: 'Hukuk ve Uyum Direktörü', sc: 'Sicil Sorumlusu', iks: 'İnsan Kaynakları Sorumlusu', sy: 'Sistem Yöneticisi', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', ikm: 'İnsan Kaynakları Müdürü', gmy: 'Genel Müdür Yardımcısı', huu: 'Hukuk ve Uyum Uzmanı', tod: 'Teknik ve Operasyon Direktörü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', bim: 'Bilgi İşlem Müdürü', ss: 'Saha Sorumlusu', ceo1: 'CEO' };
 let o: Ortam; let n = 0;
@@ -441,7 +442,7 @@ describe('karşı taraf bildirimi ve vize (Çerçeve m.13.1, D-025)', () => {
     const d = await o.dosyaAc({}, {}); await o.sup.query(`UPDATE dosya SET yurt_disi = true WHERE kimlik = $1`, [d.kimlik]); await o.ekipKur(d.kimlik);
     const u = `/api/dosya/${d.kimlik}/ekip-oneri?rol=${encodeURIComponent('Teknik Uzman')}`; const c = await o.gir('opm');
     const ilk = await o.ist('GET', u, c); expect(ilk.statusCode, ilk.body).toBe(200); expect(ilk.json()).toEqual([]);
-    const ku = o.K.tu!; const gec = new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10);
+    const ku = o.K.tu!; const gec = istanbulBugun(new Date(Date.now() + 25 * 86_400_000));
     await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1,'2026-01-01',$2) ON CONFLICT (kullanici_ref) DO NOTHING`, [ku, o.K.ds]);
     await o.sup.query(`UPDATE personel_karti SET vize_bitis = '2020-01-01', pasaport_bitis = '2099-01-01' WHERE kullanici_ref = $1`, [ku]);
     expect((await o.ist('GET', u, c)).json().map((x: { kimlik: string }) => x.kimlik)).not.toContain(ku);
@@ -679,7 +680,7 @@ describe('ekipman ve takvim (YG-533, YG-1472)', () => {
   it('ekipman: uyarı 30 günde, süresi geçen kullanılamaz; yetkisiz göremez', async () => {
     const { sureUyariIsle } = await import('../src/uyum.js');
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'Firma EK','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-EK${++n}`, o.K.ds])).rows[0].kimlik;
-    const c = await o.gir('sc'); const u = `/api/firma/${f}/ekipman`; const gun = (x: number) => new Date(Date.now() + x * 86_400_000).toISOString().slice(0, 10);
+    const c = await o.gir('sc'); const u = `/api/firma/${f}/ekipman`; const gun = (x: number) => istanbulBugun(new Date(Date.now() + x * 86_400_000));
     expect((await o.ist('POST', u, await o.gir('ds'), { ad: 'Vinç', seri: 'V1', bakim: gun(30) })).statusCode).toBe(404);
     expect((await o.ist('POST', u, c, { ad: 'Vinç', seri: 'V1' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, c, { ad: 'Vinç', seri: 'V1', bakim: gun(30) })).statusCode).toBe(200);
@@ -739,7 +740,7 @@ describe('mali ve ticari kayıtta serbest metin imhası (YG-1224)', () => {
 describe('kurumsal belge süreleri (YG-532)', () => {
   it('LGM poliçesi 45 günde, acente yetkisi 30 günde uyarır; yenilenen eski belge uyarmaz', async () => {
     const { sureUyariIsle } = await import('../src/uyum.js');
-    const gun = (x: number) => new Date(Date.now() + x * 86_400_000).toISOString().slice(0, 10); const c = await o.gir('hud');
+    const gun = (x: number) => istanbulBugun(new Date(Date.now() + x * 86_400_000)); const c = await o.gir('hud');
     expect((await o.ist('POST', '/api/kurum-belgesi', await o.gir('ds'), { tur: 'İmza Sirküleri', ad: 'X', bitis: gun(10) })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/kurum-belgesi', c, { tur: 'Poliçe', ad: 'X', bitis: gun(10) })).statusCode).toBe(400);
     const p = (await o.ist('POST', '/api/kurum-belgesi', c, { tur: 'LGM Sigorta Poliçesi', ad: 'Mesleki Sorumluluk', karsiTaraf: 'Sigortacı A', bitis: gun(40) })).json().kimlik;
@@ -767,7 +768,7 @@ describe('tür bazlı belge erişimi (YG-609, YG-1075)', () => {
 describe('kritik pozisyon vekilleri (YG-1058)', () => {
   it('Direktöre tablodaki vekil atanır; Hukuk ve Uyum vekili yalnız hazırlık yapar, onay GMY\'ye düşer', async () => {
     const { kartAc } = await import('../src/is_motoru.js'); const { rolId } = await import('../src/ihbar.js');
-    const g = await o.gir('gmy'); const gun = (x: number) => new Date(Date.now() + x * 86_400_000).toISOString().slice(0, 10);
+    const g = await o.gir('gmy'); const gun = (x: number) => istanbulBugun(new Date(Date.now() + x * 86_400_000));
     const rol = async (ad: string) => (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik as string;
     const ata = (asil: string, r: string, vekil: string) => o.ist('POST', '/api/vekalet', g, { asil, rol: r, vekil, neden: 'İzin', kapsam: 'Açık işler', baslangic: gun(0), bitis: gun(5) });
     expect((await ata(o.K.tod!, await rol('Teknik ve Operasyon Direktörü'), o.K.hud!)).statusCode).toBe(400); // tabloda değil

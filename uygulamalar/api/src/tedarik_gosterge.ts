@@ -5,6 +5,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { istanbulBugun } from './yat.js';
 
 const TMY = 'Tedarik Müdür Yardımcısı'; const TYM = 'Tedarik Yönetimi Müdürü';
 const oran = (a: number, b: number) => (b ? Math.round((1000 * a) / b) / 10 : null);
@@ -66,7 +67,7 @@ export async function tedarikciKarnesi(db: Pool, simdi = new Date()) {
       count(DISTINCT s.kimlik) FILTER (WHERE (SELECT min(m.olusturma_zamani) FROM malzeme_giris_kabulu m WHERE m.siparis_ref = s.kimlik)::date <= s.teslim_tarihi)::int zamaninda,
       count(m.kimlik) FILTER (WHERE m.kabul_karari IS NOT NULL)::int giris, count(m.kimlik) FILTER (WHERE m.kabul_karari IN ('Kabul', 'Koşullu Kabul'))::int kabul
     FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref LEFT JOIN malzeme_giris_kabulu m ON m.siparis_ref = s.kimlik
-    WHERE s.statu <> 'İptal' AND s.teslim_tarihi < $1::date AND s.teslim_tarihi >= $1::date - 180 GROUP BY 1, 2 ORDER BY 2`, [simdi.toISOString().slice(0, 10)])).rows;
+    WHERE s.statu <> 'İptal' AND s.teslim_tarihi < $1::date AND s.teslim_tarihi >= $1::date - 180 GROUP BY 1, 2 ORDER BY 2`, [istanbulBugun(simdi)])).rows;
   const esik = Number((await db.query(`SELECT deger->>'esik_standart' e FROM karne_parametresi WHERE durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`)).rows[0]?.e ?? NaN);
   return l.map((x) => {
     const z = oran(x.zamaninda, x.siparis); const kb = oran(x.kabul, x.giris);

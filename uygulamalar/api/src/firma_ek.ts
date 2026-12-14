@@ -10,7 +10,7 @@ import { rolSahipleri } from './makam.js';
 import { dogrulamaKodu } from './belge.js';
 import QRCode from 'qrcode';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID, vergiNoGecerli } from './yat.js';
+import { UUID, vergiNoGecerli, istanbulBugun } from './yat.js';
 import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
@@ -122,7 +122,7 @@ export async function gorevlendirmeKontrolu(db: Db, g: { firma: string; dosya: s
     if (en && en < asgari) engeller.push(`Bu iş ${sinif} sınıfındadır; en az ${asgari} yetkinlik gerekir.`);
   }
   const d = (await db.query(`SELECT d.garantili_ekipman, d.garantili_ekipman_marka, d.garanti_bitis, y.yat_sahibi_ref FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [g.dosya])).rows[0];
-  if (d?.garantili_ekipman && d.garantili_ekipman_marka && d.garanti_bitis && new Date(d.garanti_bitis) >= new Date(new Date().toISOString().slice(0, 10)) && !(await db.query(`SELECT 1 FROM yetkili_servis WHERE kurulus_ref = $1 AND lower(marka) = lower($2)`, [g.firma, d.garantili_ekipman_marka])).rowCount) engeller.push(`Garanti süresindeki ${d.garantili_ekipman_marka} ekipmanında iş yalnız yetkili servise verilir.`);
+  if (d?.garantili_ekipman && d.garantili_ekipman_marka && d.garanti_bitis && new Date(d.garanti_bitis) >= new Date(istanbulBugun()) && !(await db.query(`SELECT 1 FROM yetkili_servis WHERE kurulus_ref = $1 AND lower(marka) = lower($2)`, [g.firma, d.garantili_ekipman_marka])).rowCount) engeller.push(`Garanti süresindeki ${d.garantili_ekipman_marka} ekipmanında iş yalnız yetkili servise verilir.`);
   if (d?.yat_sahibi_ref && (await db.query(`SELECT 1 FROM cikar_beyani WHERE kurulus_ref = $1 AND taraf_ref = $2`, [g.firma, d.yat_sahibi_ref])).rowCount) engeller.push('Firmanın bu yat sahibiyle çıkar çatışması beyanı vardır.');
   if (f?.risk_derecesi === 'Yakın İzleme') { const pu = (await db.query(`SELECT donem_puani FROM performans_donem_puani WHERE kurulus_ref = $1 AND donem_puani IS NOT NULL ORDER BY donem_sonu DESC LIMIT 1`, [g.firma])).rows[0]?.donem_puani; uyarilar.push(`Firma yakın izlemededir${pu != null ? ` (son dönem puanı ${Number(pu).toFixed(2).replace('.', ',')})` : ''}.`); }
   // YG-304, YG-533: süresi geçmiş bakım veya kalibrasyonlu ekipman görevlendirmede uyarı olarak görünür.
@@ -234,7 +234,7 @@ export async function kapsamaRaporIsle(db: Pool, simdi = new Date()): Promise<nu
  * Sicil Sorumlusu ve Firma Yönetimi Müdürü bilgilendirilir, firmanın açık iş emri varsa Operasyon Müdürüne etki değerlendirmesi görevi açılır.
  */
 export async function sicilBelgeSureIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const bugun = simdi.toISOString().slice(0, 10); let n = 0;
+  const bugun = istanbulBugun(simdi); let n = 0;
   const fk = async (k: string) => (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [k])).rows.map((x) => x.kullanici_ref as string);
   const sicil = await rolSahipleri(db, await rolId(db, 'Sicil Sorumlusu'));
   for (const s of (await db.query(`SELECT s.kimlik, s.kurulus_ref, s.tur, s.gecerlilik_bitis::text bitis, k.ticari_unvan FROM sicil_belgesi s JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.gecerlilik_bitis BETWEEN $1::date AND $1::date + 30 AND k.ag_statusu IS DISTINCT FROM 'Çıkarıldı'`, [bugun])).rows) {
@@ -509,7 +509,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
       if (!eski) return y.code(400).send({ hata: 'Yerine geçilen personel bulunamadı.' });
       if (eski.kritik) {
         if (!g.yeterlilikBelgesi || !UUID.test(g.yeterlilikBelgesi) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND olusturan_ref = $2`, [g.yeterlilikBelgesi, o.kullanici])).rowCount) return y.code(400).send({ hata: 'Kritik personel değişikliğinde yeni kişinin yeterlilik belgesini yüklemeniz gerekir.' });
-        if (eski.yetki_belgesi && (String(g.belge ?? '').trim().toLocaleLowerCase('tr') !== String(eski.yetki_belgesi).trim().toLocaleLowerCase('tr') || !g.belgeBitis || g.belgeBitis < new Date().toISOString().slice(0, 10))) return y.code(409).send({ hata: `Yeni kişinin "${eski.yetki_belgesi}" belgesi olmalı ve süresi geçerli olmalıdır; eşdeğer yeterlilik sağlanmadan kritik görev devredilmez.` });
+        if (eski.yetki_belgesi && (String(g.belge ?? '').trim().toLocaleLowerCase('tr') !== String(eski.yetki_belgesi).trim().toLocaleLowerCase('tr') || !g.belgeBitis || g.belgeBitis < istanbulBugun())) return y.code(409).send({ hata: `Yeni kişinin "${eski.yetki_belgesi}" belgesi olmalı ve süresi geçerli olmalıdır; eşdeğer yeterlilik sağlanmadan kritik görev devredilmez.` });
         esdeger = { eski: eski.kimlik, sonuc: 'Eşdeğer (sistem doğruladı)' };
       } else esdeger = { eski: eski.kimlik, sonuc: 'Kritik olmayan görev' };
     }
@@ -778,7 +778,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const sicil = await rolSahipleri(b.db, await rolId(b.db, 'Sicil Sorumlusu'));
     // Mükerrer: aynı VKN veya MERSİS'le kayıt varsa yeni kayıt açılmaz; yanıt aynıdır, Sicil birimi bilgilendirilir.
     const var_ = (await b.db.query(`SELECT sicil_no FROM kurulus WHERE vergi_no = $1 OR ($2::text IS NOT NULL AND mersis_no = $2) LIMIT 1`, [vkn, mersis])).rows[0];
-    if (var_) { await bildir(b.db, { olay: `basvuru-mukerrer:${vkn}:${new Date().toISOString().slice(0, 10)}`, kullanicilar: sicil, baslik: `Mükerrer Başvuru · ${var_.sicil_no}`, ozet: `${unvan.slice(0, 120)} aynı vergi veya MERSİS numarasıyla yeniden başvurdu.` }); return { tamam: true }; }
+    if (var_) { await bildir(b.db, { olay: `basvuru-mukerrer:${vkn}:${istanbulBugun()}`, kullanicilar: sicil, baslik: `Mükerrer Başvuru · ${var_.sicil_no}`, ozet: `${unvan.slice(0, 120)} aynı vergi veya MERSİS numarasıyla yeniden başvurdu.` }); return { tamam: true }; }
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

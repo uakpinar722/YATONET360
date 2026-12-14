@@ -9,6 +9,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { DenemeKutusu } from '../src/sms.js';
 import { sunucuKur } from '../src/sunucu.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const VT = 'yatonet360_test7'; const PAROLA = 'Sinama-Parolasi-2026!'; const D = '@deneme.yatonet.local';
 const BIM = 'bimuduru' + D, SIS = 'sistem' + D, DES = 'destek' + D, CEO = 'ceo' + D, DEN = 'denetci' + D, SIC = 'sicil' + D;
@@ -17,7 +18,7 @@ const H = { 'x-yatonet': '1' };
 const ckr = (r: any, a = COOKIE_ADI) => r.cookies.find((c: any) => c.name === a)?.value as string;
 const ist = (m: 'GET' | 'POST', url: string, c: string, payload?: object) => s.inject({ method: m, url, headers: H, cookies: { [COOKIE_ADI]: c }, payload });
 const K: Record<string, string> = {}; const R: Record<string, string> = {};
-const tarih = (g: number) => new Date(Date.now() + g * 86_400_000).toISOString().slice(0, 10);
+const tarih = (g: number) => istanbulBugun(new Date(Date.now() + g * 86_400_000));
 
 async function gir(ep: string) {
   await sup.query(`UPDATE kullanici_hesabi SET totp_gizli_sifreli = NULL, totp_son_adim = 0 WHERE e_posta = $1`, [ep]);

@@ -10,7 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar } from './metin.js';
 import { altNumara } from './sure.js';
 import { parasalZincir, parametre, sonMakam } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { tarafGuncelle } from './yat_arayuz.js';
 import { musteriFaturasiKayitEkle, odemeTalebiKayitEkle } from './ticari_arayuz.js';
@@ -36,7 +36,7 @@ onaySonucKaydet('ONY-24', async (c, t, karar) => {
 });
 
 export async function kdvBelirle(db: Db, dosya: string, muhatap: string, tarih = new Date()): Promise<KdvSonucu> {
-  const gun = tarih.toISOString().slice(0, 10);
+  const gun = istanbulBugun(tarih); // DNT-96: İstanbul günü
   if (muhatap === 'Sigorta Şirketi') {
     const p = (await db.query(`SELECT p.kdv_uygulamasi, p.tevkifat_pay, p.tevkifat_payda FROM dosya_sigorta_kaydi s JOIN sigorta_vergi_profili p ON p.sigortaci_adi = s.sigortaci_adi WHERE s.dosya_ref = $1 AND p.yururluk <= $2::date ORDER BY p.yururluk DESC LIMIT 1`, [dosya, gun])).rows[0];
     return p?.kdv_uygulamasi === 'KDV tevkifatlı' ? { durum: 'KDV tevkifatlı', tevkifat: { pay: p.tevkifat_pay, payda: p.tevkifat_payda } } : { durum: 'Standart KDV', tevkifat: null };

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { butceSapmaIsle, kdvOzeti } from '../src/yonetim_takip.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { cg: 'CEO', tid: 'Ticari İşler Direktörü', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', mfm: 'Muhasebe ve Finans Müdürü', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', skg: 'Strateji ve Kurumsal Gelişim Direktörü' };
 let o: Ortam;
@@ -36,7 +37,7 @@ describe('ön muhasebe raporları, gözden geçirmeler, yönetim değerlendirmes
     for (const k of ['guvenlikOlaylari', 'surekliliktestleri', 'destekTalepleri', 'denetimBulgulari', 'istisnalar', 'acikDuzelticiEylemler']) expect(y[k]).toHaveProperty('kayitlar');
   });
   it('görüşme hedefi yalnız TİD/GMY/CEO girer; gerçekleşen sayılır; gelecek tarihli görüşme kaydedilmez', async () => {
-    const donem = new Date().toISOString().slice(0, 7); const bugun = new Date().toISOString().slice(0, 10);
+    const donem = new Date().toISOString().slice(0, 7); const bugun = istanbulBugun();
     expect((await o.ist('POST', '/api/satis-hedefi', await o.gir('mpm'), { donem, kullanici: o.K.mpm, hedef: 4 })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/satis-hedefi', await o.gir('tid'), { donem, kullanici: o.K.mpm, hedef: 4 })).statusCode).toBe(200);
     const mpm = await o.gir('mpm');

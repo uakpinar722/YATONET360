@@ -12,7 +12,7 @@ import { rolSahipleri } from './makam.js';
 import { metinGetir, tutar } from './metin.js';
 import { sigortayaHazirla } from './sigorta_gonderim.js';
 import { parametre } from './teklif.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
 import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
 import { esit, sozlesmeKaydiKayitEkle, sozlesmeKaydiKayitGuncelle } from './sozlesme_arayuz.js';
@@ -103,7 +103,7 @@ export async function gecikmeFaizi(db: Db, f: { vade: string | Date | null; kala
   const gun = Math.floor((simdi.getTime() - new Date(f.vade).getTime()) / 86_400_000);
   if (gun <= 0) return null;
   const tur = musteriTuru === 'Bireysel Müşteri' ? 'Kanuni Faiz' : 'Ticari Temerrüt Faizi';
-  const o = (await db.query(`SELECT oran FROM faiz_orani WHERE tur = $1 AND yururluk <= $2::date ORDER BY yururluk DESC LIMIT 1`, [tur, simdi.toISOString().slice(0, 10)])).rows[0];
+  const o = (await db.query(`SELECT oran FROM faiz_orani WHERE tur = $1 AND yururluk <= $2::date ORDER BY yururluk DESC LIMIT 1`, [tur, istanbulBugun(simdi)])).rows[0];
   return { gun, tur, oran: o ? Number(o.oran) : null, faiz: o ? R2((f.kalan * Number(o.oran) * gun) / AY_FAIZ_GUN) : null };
 }
 

@@ -5,7 +5,7 @@ import { izYaz } from './denetim.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 const ROLLER = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'İç Denetim Müdürü', 'İç Denetçi', 'Hukuk ve Uyum Direktörü'];
@@ -14,8 +14,8 @@ const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 
 /** YG-1293: süresi dolan istisna kendiliğinden yenilenmez, bulgu yeniden açılır ve sorumluya bildirilir. */
 export async function bulguIstisnaIsle(db: Db, simdi = new Date()): Promise<number> {
-  const { rows } = await db.query(`UPDATE sistem_bulgusu SET durum = 'Açık' WHERE durum = 'İstisna' AND istisna_bitis <= $1::date RETURNING kimlik, bulgu_no, sorumlu_ref`, [simdi]);
-  for (const r of rows) await bildir(db, { olay: `bulgu-istisna:${r.kimlik}:${simdi.toISOString().slice(0, 10)}`, kullanicilar: [r.sorumlu_ref], baslik: `${r.bulgu_no} · İstisna Süresi Doldu` }, simdi);
+  const { rows } = await db.query(`UPDATE sistem_bulgusu SET durum = 'Açık' WHERE durum = 'İstisna' AND istisna_bitis <= $1::date RETURNING kimlik, bulgu_no, sorumlu_ref`, [istanbulBugun(simdi)]);
+  for (const r of rows) await bildir(db, { olay: `bulgu-istisna:${r.kimlik}:${istanbulBugun(simdi)}`, kullanicilar: [r.sorumlu_ref], baslik: `${r.bulgu_no} · İstisna Süresi Doldu` }, simdi);
   return rows.length;
 }
 

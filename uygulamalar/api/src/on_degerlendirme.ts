@@ -3,7 +3,7 @@ import { izYaz } from './denetim.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { beklemedeIsaretiKayitEkle } from './dosya_arayuz.js';
 
 /** Cilt III §5.5 ilk risk taraması. */
@@ -58,7 +58,7 @@ export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
     if (g.sonuc === 'Acil Müdahale Gerekli' && g.oncelikTeyidi !== 'Kritik') return y.code(400).send({ hata: 'Acil Müdahale Gerekli sonucunda öncelik Kritik olmalıdır.' });
     if (g.oncelikTeyidi && g.oncelikTeyidi !== d.oncelik && !String(g.oncelikGerekcesi ?? '').trim()) return y.code(400).send({ hata: 'Öncelik değişikliğinin gerekçesini yazınız.' });
     const bekleme = BEKLEME[String(g.sonuc ?? '')]; const bk = (g.bekleme ?? {}) as { sorumlu?: string; hedefTarih?: string };
-    if (bekleme && (!bk.sorumlu || !(await dosyaErisimi(b.db, bk.sorumlu, id)) || !bk.hedefTarih || !/^\d{4}-\d{2}-\d{2}$/.test(bk.hedefTarih) || bk.hedefTarih <= new Date().toISOString().slice(0, 10))) return y.code(400).send({ hata: 'Bu sonuçta Beklemede işareti için sorumlu ve ileri bir hedef tarih zorunludur.' });
+    if (bekleme && (!bk.sorumlu || !(await dosyaErisimi(b.db, bk.sorumlu, id)) || !bk.hedefTarih || !/^\d{4}-\d{2}-\d{2}$/.test(bk.hedefTarih) || bk.hedefTarih <= istanbulBugun())) return y.code(400).send({ hata: 'Bu sonuçta Beklemede işareti için sorumlu ve ileri bir hedef tarih zorunludur.' });
     const eksik = ALANLAR.filter((a) => !ISTEGE.has(a) && !String(g[a] ?? '').trim());
     if (eksik.length || RISKLER.some((r) => !CEVAP.includes(risk[r] ?? ''))) return y.code(400).send({ hata: 'Tüm zorunlu alanları ve risk taramasını doldurunuz.', eksik });
     const veriler = Object.fromEntries(ALANLAR.map((a) => [a, String(g[a] ?? '').trim()]));

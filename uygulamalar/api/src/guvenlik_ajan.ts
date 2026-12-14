@@ -5,7 +5,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import type { Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 
 /**
  * Sunucu ajanı uçları (altyapi/yatonet-ajan.sh). Ajan, "altyapi" izinli hizmet hesabı anahtarıyla (X-Yatonet-Anahtar) bağlanır.
@@ -75,7 +75,7 @@ export function guvenlikAjanYollari(s: FastifyInstance, b: Baglam) {
     const e: Envanter = { sunucu: g.sunucu.trim().slice(0, 200), hesaplar: g.hesaplar.filter((h) => h && typeof h.ad === 'string').map((h) => ({ ad: h.ad, gruplar: Array.isArray(h.gruplar) ? h.gruplar.map(String) : [], parolaKilitli: h.parolaKilitli === true, sshAnahtari: h.sshAnahtari === true })), sudo: g.sudo.map(String), rootSsh: g.rootSsh === true, parolaSsh: g.parolaSsh === true };
     const aykirilik = await envanterKarsilastir(b.db, e);
     await b.db.query(`INSERT INTO guvenlik_sunucu_envanteri (sunucu, veri, aykirilik) VALUES ($1,$2,$3)`, [e.sunucu, JSON.stringify(e), aykirilik]);
-    if (aykirilik.length && (await birKez(b.db, 'sunucu-izin-aykiriligi', `${e.sunucu}:${new Date().toISOString().slice(0, 10)}`)))
+    if (aykirilik.length && (await birKez(b.db, 'sunucu-izin-aykiriligi', `${e.sunucu}:${istanbulBugun()}`)))
       await kartAc(b.db, { tur: 'Sunucu İzin Aykırılığı', kategori: 'gorev', baslik: `${e.sunucu} · Sunucu İzin Aykırılığı (${aykirilik.length})`, ozet: aykirilik.join('; ').slice(0, 300), oncelik: 'Yüksek', sahipRol: await rolId(b.db, BTM), nesneTuru: 'Sunucu', nesneKimligi: e.sunucu });
     return { aykirilik };
   });

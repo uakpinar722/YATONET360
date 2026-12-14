@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ihlalAc, imhaHazirlikGorevi, imhaListesiUret, imhaYenidenUygula, kvkkIsle } from '../src/kvkk.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', hud: 'Hukuk ve Uyum Direktörü', huu: 'Hukuk ve Uyum Uzmanı', bim: 'Bilgi İşlem Müdürü', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam;
@@ -64,7 +65,7 @@ describe('ilgili kişi başvurusu (YG-1218–1220)', () => {
     const d = await o.dosyaAc({}, {}); expect((await o.ist('POST', `${a}/yanit`, u, { tarih: '2026-11-10', kanit: await belge(d.kimlik) })).statusCode).toBe(200);
   });
   it('son yanıt yaklaşınca uyarı', async () => {
-    const u = await o.gir('huu'); const bug = new Date(Date.now() - 25 * 86_400_000).toISOString().slice(0, 10);
+    const u = await o.gir('huu'); const bug = istanbulBugun(new Date(Date.now() - 25 * 86_400_000));
     const r = await o.ist('POST', '/api/kvkk-basvuru', u, { ad: 'C', iletisim: 'c', kanal: 'KEP', yanitKanali: 'KEP', talepler: ['Düzeltme isteme'], alinma: bug });
     await kvkkIsle(o.db);
     expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1`, [`basvuru-son:${r.json().kimlik}`])).rowCount).toBeGreaterThan(0);

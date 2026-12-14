@@ -8,6 +8,7 @@ import { parolaOzetle } from '../src/parola.js';
 import { DenemeKutusu } from '../src/sms.js';
 import { sunucuKur } from '../src/sunucu.js';
 import { gundemUret, periyodikIsle, toplantiHatirlat } from '../src/toplanti.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const VT = 'yatonet360_test10'; const PAROLA = 'Sinama-Parolasi-2026!'; const D = '@deneme.yatonet.local';
 const CEO = 'ceo' + D, BIM = 'bimuduru' + D, DES = 'destek' + D, DEN = 'denetci' + D, YAT = 'yatsahibi' + D;
@@ -18,7 +19,7 @@ const ckr = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value
 const ist = (m: 'GET' | 'POST', url: string, c: string, payload?: object) => s.inject({ method: m, url, headers: H, cookies: { [COOKIE_ADI]: c }, payload });
 const K: Record<string, string> = {}; const R: Record<string, string> = {}; const oturum: Record<string, string> = {};
 const ileri = (saat: number) => new Date(Date.now() + saat * 3_600_000).toISOString();
-const gunSonra = (g: number) => new Date(Date.now() + 180 * 60_000 + g * 86_400_000).toISOString().slice(0, 10);
+const gunSonra = (g: number) => istanbulBugun(new Date(Date.now() + g * 86_400_000));
 
 async function gir(ep: string) {
   if (oturum[ep]) return oturum[ep]!;

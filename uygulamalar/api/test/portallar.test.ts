@@ -4,6 +4,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { isProgramiTesisSatirlari } from '../src/portallar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Tedarik Sorumlusu', tym: 'Tedarik Yönetimi Müdürü', to: 'Teknik ve Operasyon Direktörü', tid: 'Ticari İşler Direktörü', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü' };
 const P = 'Sinama-Parolasi-2026!'; const H = { 'x-yatonet': '1' };
@@ -118,7 +119,7 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
       await o.sup.query(`UPDATE tedarikci_teklif_kalemi SET birim_fiyat_eur = 100 WHERE kimlik = $1`, [k]); }
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklif-talepleri`, ts)).json()[0].kalemler[0].teslim_suresi_gun).toBe(5);
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklif-karsilastirma`, ts)).json()[0]).toMatchObject({ kdvHaric: 200, teslimGun: 5, enDusuk: true, eksikFiyat: false, onayMakami: 'Ticari İşler Direktörü' }); // YG1590-KARSILASTIRMA
-    const s = await o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { tedarikci: ted, teklifRef: t.json().talepNo, kullanim: 'K', teslimTarihi: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10) /* YG-868: kısa terminli */, teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }] });
+    const s = await o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { tedarikci: ted, teklifRef: t.json().talepNo, kullanim: 'K', teslimTarihi: istanbulBugun(new Date(Date.now() + 7 * 86_400_000)) /* YG-868: kısa terminli */, teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }] });
     expect(s.statusCode, s.body).toBe(200);
     const sid = s.json().kimlik; const kr = await o.kart('Tedarik Siparişi', sid);
     expect((await o.ist('GET', '/api/tedarikci-portal/ana', tedC)).json().siparisler).toHaveLength(0);

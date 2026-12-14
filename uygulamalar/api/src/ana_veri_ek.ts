@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { SIMDI, esit, koru, yatMarkaModelKayitGuncelle } from './marka_arayuz.js';
 
 const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
@@ -27,7 +27,7 @@ export function anaVeriEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await roller(o.kullanici)).some((x) => SICIL.includes(x))) return yok(y);
     const g = (i.body ?? {}) as { teyitDurumu?: string; sonTeyit?: string; enlem?: number; boylam?: number };
     const n = (await b.db.query(`SELECT mukerrer_grubu, mukerrer_karari FROM baglama_noktasi WHERE kimlik = $1`, [id])).rows[0]; if (!n) return yok(y);
-    if (!TEYIT.includes(g.teyitDurumu ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(g.sonTeyit ?? '') || g.sonTeyit! > new Date().toISOString().slice(0, 10)) return y.code(400).send({ hata: 'Teyit durumu ve geçmiş veya bugünkü son teyit tarihi zorunludur.' });
+    if (!TEYIT.includes(g.teyitDurumu ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(g.sonTeyit ?? '') || g.sonTeyit! > istanbulBugun()) return y.code(400).send({ hata: 'Teyit durumu ve geçmiş veya bugünkü son teyit tarihi zorunludur.' });
     const en = Number(g.enlem), bo = Number(g.boylam);
     if (g.teyitDurumu === 'Teyit edildi' && !(en >= 35 && en <= 43 && bo >= 25 && bo <= 45.5)) return y.code(400).send({ hata: 'Teyit edilen noktada Türkiye kıyı sınırları içinde enlem ve boylam zorunludur.' });
     if (n.mukerrer_grubu && n.mukerrer_karari === 'Karar bekliyor') return y.code(409).send({ hata: 'Önce olası tekrar (mükerrer) kararını veriniz.' });

@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { problemKaydiEkleSurumHizmet } from './problem_arayuz.js';
 import { islemde } from './vt.js';
 
@@ -39,7 +39,7 @@ export async function testEksikleri(db: Pool, yayin: string): Promise<string[]> 
 /** YG-1002: süresi biten dış erişim kendiliğinden kapanır; YG-1305: sözleşme bitişine 30 gün kala çıkış görevi açılır. */
 export async function disHizmetIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = (await db.query(`UPDATE dis_erisim_izni SET durum = 'Bitti' WHERE durum = 'Aktif' AND bitis <= $1`, [simdi])).rowCount ?? 0;
-  for (const h of (await db.query(`SELECT kimlik, hesap_adi, saglayici, sozlesme_bitis::text bitis FROM hizmet_hesabi WHERE durum = 'Aktif' AND sozlesme_bitis <= $1::date + 30 AND NOT EXISTS (SELECT 1 FROM is_karti WHERE tur = 'Dış Hizmet Çıkışı' AND nesne_kimligi = hizmet_hesabi.kimlik::text)`, [simdi])).rows) {
+  for (const h of (await db.query(`SELECT kimlik, hesap_adi, saglayici, sozlesme_bitis::text bitis FROM hizmet_hesabi WHERE durum = 'Aktif' AND sozlesme_bitis <= $1::date + 30 AND NOT EXISTS (SELECT 1 FROM is_karti WHERE tur = 'Dış Hizmet Çıkışı' AND nesne_kimligi = hizmet_hesabi.kimlik::text)`, [istanbulBugun(simdi)])).rows) {
     await kartAc(db, { tur: 'Dış Hizmet Çıkışı', kategori: 'gorev', baslik: `${h.saglayici} · ${h.hesap_adi} · Sözleşme Bitişi ${h.bitis.split('-').reverse().join('.')}`, ozet: 'Çıkış kontrol listesini başlatınız.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi İşlem Müdürü'), nesneTuru: 'Hizmet Hesabı', nesneKimligi: h.kimlik }); n++;
   }
   return n;

@@ -11,7 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { DURAK_SN, altNumara, sureBaslat, sureBitir, sureRengi } from './sure.js';
 import { surumCakismasi } from './surum.js';
-import { UUID, maskeTckn, anahtarla } from './yat.js';
+import { UUID, maskeTckn, anahtarla, istanbulBugun } from './yat.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -652,7 +652,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
         if ((yuk + ek) / sinir >= 0.8) {
           uyari = `Kişinin kapasitesi %${Math.round(((yuk + ek) / sinir) * 100)} dolu.`;
           // YG-543: %80 eşiğine ulaşan kişi için Operasyon Müdürüne günde bir kez bildirim.
-          if (await birKez(c, 'kapasite-80', `${g.kullanici}:${new Date().toISOString().slice(0, 10)}`)) {
+          if (await birKez(c, 'kapasite-80', `${g.kullanici}:${istanbulBugun()}`)) {
             const ad = (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici])).rows[0]?.ad_soyad ?? '';
             await bildir(c, { olay: `kapasite-80:${g.kullanici}:${id}`, kullanicilar: await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü')), baslik: `İş Yükü Uyarısı: ${ad}`, ozet: `${g.rol} rolünde ${uyari}` });
           }
@@ -897,7 +897,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const n = (await b.db.query(`SELECT aciklama FROM deger_listesi WHERE liste_kodu = 'LST_BEKLEME_NEDENI' AND deger = $1`, [g.neden ?? ''])).rows[0];
     if (!n) return y.code(400).send({ hata: 'Bekleme nedenini listeden seçiniz.' });
     if (!g.sorumlu || !(await dosyaErisimi(b.db, g.sorumlu, id))) return y.code(400).send({ hata: 'Sorumluyu dosya ekibinden seçiniz.' });
-    const bugun = new Date().toISOString().slice(0, 10);
+    const bugun = istanbulBugun();
     if (!takvimTarihi(g.hedefTarih) || g.hedefTarih <= bugun) return y.code(400).send({ hata: 'Hedef tarih bugünden sonra olmalıdır.' }); // DNT-42: biçim denetimi
     if (!g.kanitBelge || !UUID.test(g.kanitBelge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.kanitBelge, id])).rowCount) return y.code(400).send({ hata: 'İşaret için önce kanıt belgesini dosyaya yüklemenizi rica ederiz.' });
     if (g.mesaj && /firma|çözüm ortağı/i.test(g.mesaj)) return y.code(400).send({ hata: 'Durum mesajında firma bilgisine yer vermemenizi rica ederiz.' });

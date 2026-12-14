@@ -8,6 +8,7 @@ import { alacakIsle, avansHesapla, firmaOdemePlani, hakedisKesintisi, ibanGecerl
 import { COOKIE_ADI } from '../src/ayarlar.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', mfm: 'Muhasebe ve Finans Müdürü', mfy: 'Muhasebe ve Finans Müdür Yardımcısı', fmy: 'Firma Yönetimi Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', ik: 'İnsan Kaynakları Sorumlusu', my: 'Muhasebe ve Finans Yöneticisi' };
 let o: Ortam; let firma: string; let firmaC: string; let tkSay = 10; // teklif numarası sayaçla: aynı dosyada çakışma olmaz
@@ -229,7 +230,7 @@ describe('proforma ve fatura 48 saat izlemesi (YG-885)', () => {
     expect(l.some((x: { kimlik: string }) => x.kimlik === d.kimlik)).toBe(true);
     expect((await o.ist('GET', '/api/muhasebe-ekip-sureleri', await o.gir('ds'))).statusCode).toBe(404);
     { // T-YG1610-BELGE: belge kontrolü kademesindeki masraf fişi Muhasebe ve Finans Yöneticisinin listesinde
-      const r = await o.ist('POST', '/api/masraf', await o.gir('ds'), { tur: 'Yemek', tarih: new Date().toISOString().slice(0, 10), tutarTl: 400, kur: 40, belgeOzeti: 'F1610' });
+      const r = await o.ist('POST', '/api/masraf', await o.gir('ds'), { tur: 'Yemek', tarih: istanbulBugun(), tutarTl: 400, kur: 40, belgeOzeti: 'F1610' });
       const k = await o.kart('Masraf Fişi', r.json().kimlik); const myR = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Yöneticisi'`)).rows[0].kimlik;
       await o.sup.query(`UPDATE is_karti SET kademe = array_position(zincir, $2) - 1 WHERE kimlik = $1`, [k.kimlik, myR]);
       expect((await o.ist('GET', '/api/masraf/belge-kontrol', await o.gir('my'))).json().find((x: { kimlik: string }) => x.kimlik === k.kimlik)).toMatchObject({ masraf_turu: 'Yemek', gorsel_var: false });
@@ -553,7 +554,7 @@ describe('izin ve masraf (YG-920, YG-921, YG-948, YG-951)', () => {
     expect((await o.ist('POST', '/api/izin', c, { tur: 'Mazeret', baslangic: '2027-04-05', bitis: '2027-04-05' })).json().hata).toContain('vekil');
   });
   it('masraf: limit, 30 gün, belgesiz ve mükerrer', async () => {
-    const c = await o.gir('ds'); const bug = new Date().toISOString().slice(0, 10); const M = { tur: 'Yemek', tarih: bug, tutarTl: 2000, kur: 40, belgeOzeti: 'F1' };
+    const c = await o.gir('ds'); const bug = istanbulBugun(); const M = { tur: 'Yemek', tarih: bug, tutarTl: 2000, kur: 40, belgeOzeti: 'F1' };
     expect((await o.ist('POST', '/api/masraf', c, { ...M, belgeOzeti: '' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/masraf', c, { ...M, tarih: '2020-01-01' })).statusCode).toBe(409);
     const r = await o.ist('POST', '/api/masraf', c, M);
@@ -616,7 +617,7 @@ describe('Ticari Sorumlu ataması (YG-1600)', () => {
 
 describe('fiş aslı (YG-1622)', () => {
   it('kâğıt fişte teslim izlenir, e-Fatura izlenmez; ödeme asılı beklemez; aylık hatırlatma bir kez', async () => {
-    const c = await o.gir('ds'); const M = { tur: 'Yemek', tarih: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), tutarTl: 100, kur: 40, miktar: 1 };
+    const c = await o.gir('ds'); const M = { tur: 'Yemek', tarih: istanbulBugun(new Date(Date.now() - 86_400_000)), tutarTl: 100, kur: 40, miktar: 1 };
     const k = (await o.ist('POST', '/api/masraf', c, { ...M, belgeOzeti: `K-${Math.random()}` })).json().kimlik as string;
     const e = (await o.ist('POST', '/api/masraf', c, { ...M, belgeOzeti: `E-${Math.random()}`, belgeTuru: 'e-Fatura' })).json().kimlik as string;
     expect((await o.ist('POST', '/api/masraf', c, { ...M, belgeOzeti: 'X', belgeTuru: 'Z' })).statusCode).toBe(400);
@@ -645,7 +646,7 @@ describe('fiş aslı (YG-1622)', () => {
   });
   it('masraf karar sırası: ilk amir, belge kontrolü, son makam; Yöneticinin kendi fişini Müdür Yardımcısı kontrol eder (YG-1621)', async () => {
     const rid = async (ad: string) => (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik as string;
-    const M = { tur: 'Yemek', tarih: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), tutarTl: 100, kur: 40, miktar: 1 };
+    const M = { tur: 'Yemek', tarih: istanbulBugun(new Date(Date.now() - 86_400_000)), tutarTl: 100, kur: 40, miktar: 1 };
     const a = (await o.ist('POST', '/api/masraf', await o.gir('ds'), { ...M, belgeOzeti: `Z1-${Math.random()}` })).json().kimlik as string;
     expect((await o.kart('Masraf Fişi', a)).zincir).toEqual([await rid('Muhasebe ve Finans Yöneticisi'), await rid('Operasyon Müdürü')]);
     const b2 = (await o.ist('POST', '/api/masraf', await o.gir('my'), { ...M, belgeOzeti: `Z2-${Math.random()}` })).json().kimlik as string;

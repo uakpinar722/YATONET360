@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { katalogDurumu } from '../src/ana_veri_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { sic: 'Sicil Sorumlusu', tu: 'Teknik Uzman', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
@@ -32,7 +33,7 @@ describe('ana veri kalemleri (YG-1266, 1532, 1533, 1535)', () => {
   });
   it('bağlama noktası teyidinde koordinat ve mükerrer kararı aranır', async () => {
     const n = (await o.sup.query(`INSERT INTO baglama_noktasi (nokta_no, tur, il, ad, mukerrer_grubu, mukerrer_karari, uyari) VALUES (99001,'Marina','Muğla','Test Marina','G1','Karar bekliyor','Göl kıyısı') RETURNING kimlik`)).rows[0].kimlik;
-    const sic = await o.gir('sic'); const bugun = new Date().toISOString().slice(0, 10);
+    const sic = await o.gir('sic'); const bugun = istanbulBugun();
     expect((await o.ist('POST', `/api/baglama-noktasi/${n}/teyit`, sic, { teyitDurumu: 'Teyit edildi', sonTeyit: bugun, enlem: 50, boylam: 28 })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/baglama-noktasi/${n}/teyit`, sic, { teyitDurumu: 'Teyit edildi', sonTeyit: bugun, enlem: 37.03, boylam: 27.43 })).statusCode).toBe(409);
     await o.sup.query(`UPDATE baglama_noktasi SET mukerrer_karari = 'Ayrı Kayıt' WHERE kimlik = $1`, [n]);

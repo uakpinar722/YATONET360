@@ -15,7 +15,7 @@ import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { altNumara } from './sure.js';
 import { sureUzatimiUygula } from './sure_uzatim.js';
 import { firmaFiyatYansit, parametre, isGunuSonu, teklifKdvUygula } from './teklif.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
 import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
 import { SIMDI, bulguKayitGuncelle, esit } from './saha_arayuz.js';
 import { fiyatTeklifiKalemiKayitEkle, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitEkle, fiyatTeklifiKayitGuncelle, fiyatTeklifiGuncelleStatu, fiyatTeklifiKalemiGuncelleOnayDurumu } from './teklif_arayuz.js';
@@ -58,7 +58,7 @@ export async function mutabakatIsle(db: Pool, simdi = new Date()): Promise<numbe
     await db.query(`INSERT INTO sigorta_mutabakat_satiri (rapor_ref, dosya_ref, fatura_ref, onayli_tutar, odenen_tutar, acik_bakiye) SELECT $1, f.dosya_ref, f.kimlik, f.toplam_eur, f.tahsil_edilen_eur, f.toplam_eur - f.tahsil_edilen_eur FROM musteri_faturasi f JOIN dosya_sigorta_kaydi x ON x.dosya_ref = f.dosya_ref WHERE f.muhatap = 'Sigorta Şirketi' AND x.sigortaci_adi = $2 AND f.fatura_no IS NOT NULL AND f.fatura_tarihi <= $3::date AND f.durum <> 'Tahsil Edildi'`, [r.rows[0].kimlik, s.sigortaci_adi, kesim.toISOString().slice(0, 10)]);
     await kartAc(db, { tur: 'Sigorta Mutabakat Raporu', kategori: 'islem', baslik: `${s.sigortaci_adi} · ${donem} Mutabakat Raporu`, ozet: 'İzleyen ayın 5. iş günü 12:00’ye kadar gönderim', sonZaman: son5, oncelik: 'Yüksek', sahipRol: await rolId(db, TID), nesneTuru: 'Mutabakat Raporu', nesneKimligi: r.rows[0].kimlik }); n++;
   }
-  for (const a of (await db.query(`SELECT kimlik FROM sigorta_mutabakat_raporu WHERE durum = 'Gönderildi' AND itiraz_son < $1::date`, [simdi.toISOString().slice(0, 10)])).rows) {
+  for (const a of (await db.query(`SELECT kimlik FROM sigorta_mutabakat_raporu WHERE durum = 'Gönderildi' AND itiraz_son < $1::date`, [istanbulBugun(simdi)])).rows) {
     await db.query(`UPDATE sigorta_mutabakat_satiri SET mutabik = NOT itiraz_edildi WHERE rapor_ref = $1`, [a.kimlik]);
     await db.query(`UPDATE sigorta_mutabakat_raporu SET durum = 'Sonuçlandı' WHERE kimlik = $1`, [a.kimlik]); n++;
   }

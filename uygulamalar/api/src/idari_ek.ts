@@ -8,7 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitGuncelle, varlikGuncelleDurum, varlikGuncelleDurum2, varlikGuncelleDurum3 } from './varlik_arayuz.js';
 import { islemde } from './vt.js';
 
@@ -32,7 +32,7 @@ kapanisKaydet('İdari Bütçe', async (c, k, karar) => {
 export async function idariUyariIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const sor = await rolId(db, SOR); const mud = await rolId(db, MUD);
   const kart = async (anahtar: string, rol: string, baslik: string, ozet: string, son?: Date) => { if (!(await birKez(db, 'idari-uyari', anahtar))) return; await kartAc(db, { tur: 'İdari Uyarı', kategori: 'gorev', baslik, ozet, oncelik: 'Yüksek', sahipRol: rol, sonZaman: son, nesneTuru: 'İdari Uyarı', nesneKimligi: anahtar }); n++; };
-  for (const t of (await db.query(`SELECT kimlik, siparis_no, konu, teslim_plan FROM idari_talep WHERE durum = 'Sipariş Onaylandı' AND teslim_plan < $1::date`, [simdi])).rows) {
+  for (const t of (await db.query(`SELECT kimlik, siparis_no, konu, teslim_plan FROM idari_talep WHERE durum = 'Sipariş Onaylandı' AND teslim_plan < $1::date`, [istanbulBugun(simdi)])).rows) {
     await kart(`teslim:${t.kimlik}`, sor, `${t.siparis_no} · Teslim Tarihi Geçti`, t.konu);
     if (+new Date(t.teslim_plan) + 7 * 86_400_000 < +simdi) await kart(`teslim7:${t.kimlik}`, mud, `${t.siparis_no} · Teslim 7 Günü Geçti`, t.konu);
   }

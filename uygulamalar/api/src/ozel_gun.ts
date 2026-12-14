@@ -3,16 +3,16 @@ import type { Pool } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { esit, personelKartiKayitGuncelle } from './ik_arayuz.js';
 import { duyuruEkleOzelGun } from './iletisim_arayuz.js';
-import { anahtarla } from './yat.js';
+import { anahtarla, istanbulBugun } from './yat.js';
 
 const DOGUM = 'Özel gün – Doğum günü paylaşımı'; const ISE_GIRIS = 'Özel gün – İşe giriş yıl dönümü paylaşımı';
 const rizaVar = `EXISTS (SELECT 1 FROM acik_riza r WHERE r.ilgili_kisi_ref = h.kimlik AND r.riza_turu = $1 AND r.geri_alma_zamani IS NULL)`;
 
 /** YG-1633, YG-1711: önümüzdeki 7 günde doğum günü ve işe giriş yıl dönümü; yalnız rıza veren personel; yaş ve doğum yılı gösterilmez. */
 export async function ozelGunler(db: Pool, bugun = new Date()) {
-  const gunler = Array.from({ length: 7 }, (_, n) => new Date(bugun.getTime() + n * 86_400_000).toISOString().slice(5, 10));
+  const gunler = Array.from({ length: 7 }, (_, n) => istanbulBugun(new Date(bugun.getTime() + n * 86_400_000)).slice(5));
   const dogum = (await db.query(`SELECT h.ad_soyad, k.dogum_gunu gun FROM personel_karti k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.personel_durumu <> 'Ayrıldı' AND k.dogum_gunu = ANY($2) AND ${rizaVar}`, [DOGUM, gunler])).rows;
-  const giris = (await db.query(`SELECT h.ad_soyad, to_char(k.ise_giris_tarihi, 'MM-DD') gun, (extract(year FROM $3::date) - extract(year FROM k.ise_giris_tarihi))::int yil FROM personel_karti k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.personel_durumu <> 'Ayrıldı' AND to_char(k.ise_giris_tarihi, 'MM-DD') = ANY($2) AND k.ise_giris_tarihi < $3::date - 300 AND ${rizaVar}`, [ISE_GIRIS, gunler, bugun.toISOString().slice(0, 10)])).rows;
+  const giris = (await db.query(`SELECT h.ad_soyad, to_char(k.ise_giris_tarihi, 'MM-DD') gun, (extract(year FROM $3::date) - extract(year FROM k.ise_giris_tarihi))::int yil FROM personel_karti k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.personel_durumu <> 'Ayrıldı' AND to_char(k.ise_giris_tarihi, 'MM-DD') = ANY($2) AND k.ise_giris_tarihi < $3::date - 300 AND ${rizaVar}`, [ISE_GIRIS, gunler, istanbulBugun(bugun)])).rows;
   // YG-946, YG-947: evlilik yıl dönümü yalnız paylaşım rızasıyla girilmiş evlilik tarihinden; yıl gösterilmez.
   const evlilik = (await db.query(`SELECT h.ad_soyad, to_char(z.evlilik_tarihi, 'MM-DD') gun FROM personel_ozel_gun z JOIN kullanici_hesabi h ON h.kimlik = z.personel_ref JOIN personel_karti k ON k.kullanici_ref = z.personel_ref WHERE k.personel_durumu <> 'Ayrıldı' AND z.paylasim_rizasi AND z.evlilik_tarihi IS NOT NULL AND to_char(z.evlilik_tarihi, 'MM-DD') = ANY($1)`, [gunler])).rows;
   const sira = (g: string) => gunler.indexOf(g);

@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { belgeKuyruguIsle } from '../src/belge_uret.js';
 import { Depo } from '../src/depo.js';
 import { pdfKapat } from '../src/pdf.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', mfm: 'Muhasebe ve Finans Müdürü', bceo: 'CEO' };
 let o: Ortam; let firma: string; let firmaC: string; let firmaGizli: string; let ceo: string;
@@ -329,7 +330,7 @@ describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
   });
   it('geçerlilik 15 gün; ekran iki kutu, biri zorunlu, ikisi de işaretsiz; tutar KDV dahil; hatırlatma var', async () => {
     const g = await gonder();
-    const bek = new Date(Date.now() + 180 * 60_000 + 15 * 86_400_000).toISOString().slice(0, 10);
+    const bek = istanbulBugun(new Date(Date.now() + 15 * 86_400_000));
     expect(g.r.gecerlilik).toBe(bek);
     const e = (await o.ist('GET', `/api/onay/${g.belirtec}`)).json();
     expect(e.kutular).toHaveLength(2); expect(e.kutular[0].zorunlu).toBe(true); expect(e.kutular[1].zorunlu).toBe(false);

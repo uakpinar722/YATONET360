@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ihbarHafta, ihbarTazminati, kidemTazminati, netDakika, personelDurumIsle } from '../src/ik.js';
 import { ortamKur, type Ortam } from './yardimci.js';
+import { istanbulBugun } from '../src/yat.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', iks: 'İnsan Kaynakları Sorumlusu', ikm: 'İnsan Kaynakları Müdürü', isg: 'İSG Sorumlusu', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü' };
 let o: Ortam;
 const kart = async (k: string, ek: object = {}) => { const r = await o.ist('POST', `/api/ik/personel/${o.K[k]}`, await o.gir('iks'), { iseGiris: '2020-01-01', ...ek }); expect(r.statusCode, r.body).toBe(200); };
-const gecmis = (g: number) => new Date(Date.now() - g * 86_400_000).toISOString().slice(0, 10);
-const ileri = (g: number) => new Date(Date.now() + g * 86_400_000).toISOString().slice(0, 10);
+const gecmis = (g: number) => istanbulBugun(new Date(Date.now() - g * 86_400_000));
+const ileri = (g: number) => istanbulBugun(new Date(Date.now() + g * 86_400_000));
 
 beforeAll(async () => { o = await ortamKur('yatonet360_test45', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -343,7 +344,7 @@ describe('mükerrer personel hesabı birleştirme (YG-1244)', () => {
   it('sertifika kayıtları: ders, simülasyon ve İK girişli dış sertifika; süre hatırlatması bir kez (T-YG936)', async () => {
     const { sertifikaSureIsle } = await import('../src/akademi.js');
     const ikm = await o.gir('ikm'); const ds = await o.gir('ds');
-    const bitis = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    const bitis = istanbulBugun(new Date(Date.now() + 10 * 86_400_000));
     expect((await o.ist('POST', '/api/akademi/sertifika', ds, { personel: o.K.ds, ad: 'X', veren: 'Y', tarih: '2030-01-01' })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/akademi/sertifika', ikm, { personel: o.K.ds, ad: 'Temel İSG', veren: 'OSGB', tarih: '2030-01-01', gecerlilik: '2029-01-01' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/akademi/sertifika', ikm, { personel: o.K.ds, ad: 'Temel İSG', veren: 'OSGB', tarih: '2026-01-01', gecerlilik: bitis })).statusCode).toBe(200);

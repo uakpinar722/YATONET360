@@ -5,6 +5,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
+import { istanbulBugun } from './yat.js';
 
 const FYM = 'Firma Yönetimi Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
 export type PoliceSatiri = { kimlik: string; ticari_unvan: string; sicil_no: string; bitis: string | null; limit_eur: string | null; gozetim: boolean | null; durum: 'Eksik' | 'Süresi Dolmuş' | 'Düşük' | 'Uygun'; tavsiye: boolean };
@@ -49,11 +50,11 @@ export function firmaPoliceYollari(s: FastifyInstance, b: Baglam) {
     if (s0.durum === 'Uygun' && !s0.tavsiye) return y.code(409).send({ hata: 'Bu firmanın poliçesi uygun görünmektedir.' });
     const kod = s0.durum === 'Süresi Dolmuş' ? 'BLD-95S' : s0.durum === 'Düşük' ? 'BLD-95D' : 'BLD-95';
     const { metinGetir } = await import('./metin.js'); const { bildir, disGonder, birKez } = await import('./bildirim.js');
-    if (!(await birKez(b.db, 'police-hatirlat', `${id}:${new Date().toISOString().slice(0, 10)}`))) return y.code(409).send({ hata: 'Bu firmaya bugün hatırlatma gönderilmiştir.' });
+    if (!(await birKez(b.db, 'police-hatirlat', `${id}:${istanbulBugun()}`))) return y.code(409).send({ hata: 'Bu firmaya bugün hatırlatma gönderilmiştir.' });
     const metin = await metinGetir(b.db, kod, 'tr', { tarih: s0.bitis ? s0.bitis.split('-').reverse().join('.') : '', 'bağlantı': b.webAdresi });
     const kisi = (await b.db.query(`SELECT u.kullanici_ref, h.e_posta FROM kurulus_kullanici u JOIN kullanici_hesabi h ON h.kimlik = u.kullanici_ref WHERE u.kurulus_ref = $1`, [id])).rows;
     await bildir(b.db, { olay: `police-hatirlat:${id}:${Date.now()}`, kullanicilar: kisi.map((x) => x.kullanici_ref as string), baslik: 'Sorumluluk Poliçesi Hatırlatması', ozet: metin });
-    for (const x of kisi) if (x.e_posta) await disGonder(b.db, { olay: `bld95:${id}:${x.kullanici_ref}:${new Date().toISOString().slice(0, 10)}`, eposta: x.e_posta, konu: 'Sorumluluk Poliçesi Hatırlatması', metin });
+    for (const x of kisi) if (x.e_posta) await disGonder(b.db, { olay: `bld95:${id}:${x.kullanici_ref}:${istanbulBugun()}`, eposta: x.e_posta, konu: 'Sorumluluk Poliçesi Hatırlatması', metin });
     return { kod };
   });
   s.get('/firma/police-listesi', oturumlu, async (i, y) => {

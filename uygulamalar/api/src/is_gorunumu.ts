@@ -4,7 +4,7 @@ import type { Pool } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { kullaniciIzinleri } from './yetki.js';
 import { haftaAnahtari } from './uyum_tarama.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { uygunsuzlukGuncelleDirektorSorumluBirim } from './kalite_arayuz.js';
 
 type Rol = { rol_adi: string; kademe: string; birim: string };
@@ -160,7 +160,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     const g = await (await import('./dosya.js')).sahaSorumlusuGerekceleri(b.db, id);
     const { bildir } = await import('./bildirim.js'); const { rolSahipleri } = await import('./makam.js'); const { rolId } = await import('./ihbar.js');
-    await bildir(b.db, { olay: `ss-bildir:${id}:${new Date().toISOString().slice(0, 10)}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'Teknik Müdür')), baslik: `${d.dosya_no} · Saha Sorumlusu Gerekiyor`, ozet: g.length ? g.join(', ') : 'Teknik Yönetici bildirimi', oncelik: 'Yüksek' });
+    await bildir(b.db, { olay: `ss-bildir:${id}:${istanbulBugun()}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'Teknik Müdür')), baslik: `${d.dosya_no} · Saha Sorumlusu Gerekiyor`, ozet: g.length ? g.join(', ') : 'Teknik Yönetici bildirimi', oncelik: 'Yüksek' });
     return { tamam: true };
   });
   // YG-1582, YG-1586: haftalık gözetim notu; dosyada etkin Operasyon Yöneticisi veya Teknik Yönetici olan yazar, hafta içinde günceller.

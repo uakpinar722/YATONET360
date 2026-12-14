@@ -4,7 +4,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 type Kural = { kod: string; ad: string; amac: string; kume: string; kaynak: string; boyut: string; etki: string; sahip: string; sql: string };
@@ -55,7 +55,7 @@ export async function kaliteKontrolIsle(db: Pool, simdi = new Date()): Promise<n
     if (acik > t.esik) {
       const ks = (await db.query(`SELECT duzeltme_sorumlusu FROM veri_kumesi WHERE kod = $1`, [t.kume_ref])).rows[0]?.duzeltme_sorumlusu;
       const rol = ks ? (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ks])).rows[0]?.kimlik : null;
-      if (rol) await bildir(db, { olay: `veri-kalite:${k.kod}:${simdi.toISOString().slice(0, 10)}`, kullanicilar: await rolSahipleri(db, rol), baslik: `Veri Kalitesi · ${t.ad}: ${acik} kayıt`, ozet: `${t.boyut} · Etki: ${t.etki} · Öncelik: ${oncelik(t.etki)}`, oncelik: oncelik(t.etki) === 'Yüksek' ? 'Yüksek' : 'Normal' }, simdi);
+      if (rol) await bildir(db, { olay: `veri-kalite:${k.kod}:${istanbulBugun(simdi)}`, kullanicilar: await rolSahipleri(db, rol), baslik: `Veri Kalitesi · ${t.ad}: ${acik} kayıt`, ozet: `${t.boyut} · Etki: ${t.etki} · Öncelik: ${oncelik(t.etki)}`, oncelik: oncelik(t.etki) === 'Yüksek' ? 'Yüksek' : 'Normal' }, simdi);
     }
   }
   return n;
