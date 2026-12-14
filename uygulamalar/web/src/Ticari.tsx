@@ -1446,7 +1446,7 @@ export function KurumsalEk2({ yap }: { yap: (f: () => Promise<any>, tamam?: stri
   const [f, setF] = useState({ muhatapAd: '', muhatapIl: '', kapsamAd: '', kapsamIl: '', fiyatAd: '', fiyatIl: '', limit: '', teslimAd: '', teslimIl: '', teslimBelge: '', kaptanAd: '', kaptanIl: '', kaptanLimit: '', lgmAd: '', lgmIl: '', dayanak: '', gunluk: '', resmi: '', yatlar: '', bitis: '' }); const [b, setB] = useState<string[]>([]);
   const yk = () => istek<typeof l>('/kurumsal-kurumlar').then(setL);
   useEffect(() => { void yk().catch(() => setL([])); }, []);
-  if (!l.length) return null;
+  if (!l.length) return <Blok baslik="Kurumsal Ek-2"><Bos m="Tanımlı kurumsal müşteri bulunmamaktadır." adim="Kurumsal müşteriyi Sigorta Ek-2 menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda Ek-2 kaydı burada hazırlanır." /></Blok>; // CEO 15.12.2026: boşken yönlendirme
   const A = (a: keyof typeof f, et: string) => <><label htmlFor={`e2-${a}`}>{et}</label><input id={`e2-${a}`} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></>;
   const sayi = (x: string) => (x.trim() ? sayiOku(x) : undefined);
   return <Blok baslik="Kurumsal Ek-2"><label htmlFor="e2-k">Kurum</label><select id="e2-k" value={k} onChange={(e) => setK(e.target.value)}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.unvan}{x.surum ? ` · Sürüm ${x.surum}` : ''}{x.onayda ? ' · Temsilci onayı bekleniyor' : ''}</option>)}</select>
