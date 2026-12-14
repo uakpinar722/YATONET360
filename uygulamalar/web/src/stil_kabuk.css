@@ -188,6 +188,8 @@ main .bolum { counter-increment: bolum; background: var(--lac); color: #fff; fon
 main .bolum::before { content: counter(bolum) ". "; color: var(--abz); }
 main .bolum.numarali::before { content: none; }
 main .bolum:has(+ .ozet) { border-radius: 8px 8px 0 0; }
+/* CEO 14.12.2026: başlığa doğrudan alan, etiket veya düğme değmez */
+main .bolum + :is(input, select, textarea, button, label, .yan, .iki-tarih, .dugmeler, .not, .uyari, .hata) { margin-top: 14px; }
 main .bolum + .ozet { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 /* DH-1: Destek Hattı numarasının son grubu ile "LGM" dönüşümlü görünür (her biri yaklaşık 2,5 sn). */
 .lgm-numara { white-space: nowrap; }
@@ -839,3 +841,7 @@ td.tutar { color: var(--lac); font-weight: 700; }
 /* Uzun metin alanı: rahat yazım için çok satırlı */
 textarea.metin-alani { min-height: 96px; resize: vertical; line-height: 1.5; }
 .tutar.eksi, td.eksi { color: var(--hata); font-weight: 700; } /* CEO 14.12.2026: eksi tutar kırmızı */
+/* CEO 14.12.2026: dosya seçme düğmesi diğer düğmelerle aynı görünüm */
+input[type="file"] { padding: 8px 10px; }
+input[type="file"]::file-selector-button { margin-right: 12px; padding: 7px 14px; border: 1px solid var(--brz); border-radius: 8px; background: linear-gradient(#FFFDF8, #F3EBDD); color: var(--lac); font: inherit; font-weight: 700; cursor: pointer; }
+input[type="file"]::file-selector-button:hover { background: #F3EBDD; }

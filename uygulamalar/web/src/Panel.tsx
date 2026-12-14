@@ -82,6 +82,7 @@ function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir
 // Menüde yalnız yetkili sayfalar görünür; asıl denetim sunucudadır (YG-988, YG-1113).
 export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [sayfa, setSayfa] = useState<Sayfa>('ana'); const [ihlal, setIhlal] = useState(false);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [sayfa]); // CEO 14.12.2026: başka modüle geçince sayfa en üstten açılır
   const [veri, setVeri] = useState<BugunVeri | null>(null);
   const [hata, setHata] = useState('');
   const [araQ, setAraQ] = useState(''); const [acikDosya, setAcikDosya] = useState<string | null>(null);

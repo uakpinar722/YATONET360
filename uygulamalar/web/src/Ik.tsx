@@ -187,7 +187,7 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
       {oz.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad_soyad} · {saat(x.net)} · Fazla: {saat(x.fazla)} · İzin: {x.izin} · Devamsızlık: {x.devamsizlik}{x.serbestDakika ? ` · Serbest Zaman: ${saat(x.serbestDakika)}` : ''}{x.fazlaUcretTl ? ` · Fazla Ücret: ${tl(x.fazlaUcretTl)}` : ''}</span></div>)}
     </>}
     <Bolum b="Eğitim Kaydı" />
-    {!yt.ik && <input required aria-label="Personel Kimliği" value={eg.personel} onChange={(e) => setEg({ ...eg, personel: e.target.value })} />}
+    {!yt.ik && <><label htmlFor="eg-pk">Personel Kimliği</label><input required id="eg-pk" value={eg.personel} onChange={(e) => setEg({ ...eg, personel: e.target.value })} /></>}
     {yt.ik && <><label htmlFor="eg-p">Personel</label>{secici('eg-p', eg.personel, (x) => setEg({ ...eg, personel: x }))}</>}
     <label htmlFor="eg-t">Tür</label><select id="eg-t" value={eg.tur} onChange={(e) => setEg({ ...eg, tur: e.target.value })}>{['İSG', 'Tesis Oryantasyonu', 'Mesleki Belge', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="eg-a">Ad</label><input required id="eg-a" value={eg.ad} onChange={(e) => setEg({ ...eg, ad: e.target.value })} />

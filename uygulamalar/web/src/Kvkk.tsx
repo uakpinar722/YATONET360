@@ -11,6 +11,7 @@ import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { OlayKayitlari, SaglayiciMatrisi } from './DosyaEk';
 import { Bolum } from './BolumAciklama';
+import { basHarfBuyuk } from './Yazim';
 
 const OLAY = ['Yanlış alıcıya e-posta', 'Açık paylaşım bağlantısı', 'Kayıp çıktı', 'Yetkisiz görüntüleme', 'Cihaz kaybı veya çalınması', 'Teknik güvenlik olayı', 'Diğer'];
 const HAK = ['İşlenip işlenmediğini öğrenme', 'İşlenmişse bilgi talep etme', 'Amacını ve amaca uygun kullanımı öğrenme', 'Aktarıldığı üçüncü kişileri bilme', 'Düzeltme isteme', 'Silme veya yok etme isteme', 'Düzeltme/silmenin üçüncü kişilere bildirilmesi', 'Otomatik analiz sonucuna itiraz', 'Zararın giderilmesi', 'Pazarlama onayını geri alma'];
@@ -64,14 +65,18 @@ export function DenetimArama() {
 
 /** YG-1546, YG-1547: görev, kanıt, doğrulama. */
 function UyumGorevleri() {
-  const { yap, Mesaj } = useYap(); const [l, setL] = useState<{ kimlik: string; ad: string; son_tarih: string; sorumlu_rol: string; dogrulayan_rol: string; gerekli_kanit: string; durum: string; renk?: string }[]>([]); const [b, setB] = useState<Record<string, string>>({});
+  const { yap, Mesaj } = useYap(); const [l, setL] = useState<{ kimlik: string; ad: string; nesne_turu?: string; konu?: string | null; son_tarih: string; sorumlu_rol: string; dogrulayan_rol: string; gerekli_kanit: string; durum: string; renk?: string }[]>([]); const [b, setB] = useState<Record<string, string>>({});
   const yk = () => istek<typeof l>('/uyum-gorevleri').then(setL);
   useEffect(() => { void yk().catch(() => {}); }, []);
   if (!l.length) return null;
   return <><Bolum b="Uyum Görevleri" /><Mesaj />{l.map((x) => <div className="ozet kart-sol uyum-kart" key={x.kimlik}>{/* CEO 11.12.2026 */}
-    <div className="ust2"><b>{x.ad}</b><em className={`rozet ${x.renk ?? 'gri'}`}>{x.renk === 'kirmizi' ? 'Gecikti' : x.renk === 'sari' ? 'Süresi Yaklaşıyor' : 'Süresi Var'}</em></div>
+    <div className="ust2"><b>{basHarfBuyuk(x.ad)}{x.konu ? ` · ${x.konu}` : ''}</b><em className={`rozet ${x.renk ?? 'gri'}`}>{x.renk === 'kirmizi' ? 'Gecikti' : x.renk === 'sari' ? 'Süresi Yaklaşıyor' : 'Süresi Var'}</em></div>
     <div className="uk-bilgi"><SonTarih zaman={x.son_tarih} gecikmis={x.renk === 'kirmizi'} /><span className={`rozet ${x.durum === 'Açık' ? 'lac' : 'yesil'}`}>{x.durum}</span></div>
-    <ParcaliSatir parcalar={[`Gerekli Kanıt: ${x.gerekli_kanit}`]} />
+    {/* CEO 14.12.2026: kim yükler, kim doğrular ve sıradaki adım açık yazılır */}
+    <AD et="Konu">{x.nesne_turu === 'Fatura No' ? 'Fatura' : (x.nesne_turu ?? '—')}{x.konu ? ` · ${x.konu}` : ''}</AD>
+    <AD et="Sorumlu">{x.sorumlu_rol}</AD>
+    <AD et="Doğrulayan">{x.dogrulayan_rol}</AD>
+    <ParcaliSatir parcalar={[`Gerekli Kanıt: ${x.gerekli_kanit}`, `Sıradaki Adım: ${x.durum === 'Açık' ? 'Kanıt dosyasını seçip Kanıtı Kaydet ile yükleyiniz; ardından doğrulayan rol kapatır.' : 'Doğrulayan rol kanıtı inceleyip Doğrula ve Kapat ile kapatır.'}`]} />
     <div className="uk-kanit">{x.durum === 'Açık' && <><BelgeSec ad="Uyum Kanıtı" bagTuru="Uyum Görevi" bagKimligi={x.kimlik} deger={b[x.kimlik] ?? ''} sec={(z: string) => setB({ ...b, [x.kimlik]: z })} /><button className="btn2 kucuk" disabled={!b[x.kimlik]} onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/kanit`, { belge: b[x.kimlik] }).then(yk), 'Kanıt yüklendi.')}>Kanıtı Kaydet</button></>}{x.durum === 'Kanıt Yüklendi' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/dogrula`, {}).then(yk), 'Görev kapatıldı.')}>Doğrula ve Kapat</button>}</div></div>)}</>;
 }
 
