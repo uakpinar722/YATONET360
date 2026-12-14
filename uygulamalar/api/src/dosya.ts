@@ -345,6 +345,39 @@ export async function beklemedeIsle(db: Pool, simdi = new Date()): Promise<numbe
   return n;
 }
 
+/**
+ * SSU-1 (CEO 14.12.2026): zorunlu Saha Sorumlusu ataması bekleyen dosyada hedef, dosyanın en yakın açık süresidir (Yapılacaklar ile aynı).
+ * Kalan süre toplamın dörtte birine inince (sureRengi sarı eşiği) Teknik Müdüre bir kez ön uyarı; süre aşılınca Teknik Müdüre ve bağlı
+ * olduğu Direktöre bir kez aşım bildirimi gider. Gönderim zamanı zamanlanmis_is içinde kalır ve uyarı kartında görünür.
+ */
+export const SS_IKAZ = { onUyari: 'ss_on_uyari', asim: 'ss_asim' } as const;
+export async function sahaSorumlusuHedefi(db: Db, dosya: string): Promise<{ baslangic: Date; bitis: Date } | null> {
+  const s = (await db.query(`SELECT s.baslangic, s.bitis + make_interval(secs => ${DURAK_SN}) bitis FROM dosya_sure s WHERE s.dosya_ref = $1 AND s.tamamlanma IS NULL ORDER BY 2 LIMIT 1`, [dosya])).rows[0];
+  return s ? { baslangic: new Date(s.baslangic), bitis: new Date(s.bitis) } : null;
+}
+export async function sahaSorumlusuIkazIsle(db: Pool, simdi = new Date()): Promise<number> {
+  const { rows } = await db.query(`SELECT d.kimlik, d.dosya_no FROM dosya d WHERE d.statu NOT IN ('Kapalı', 'Teknik Kapalı')
+      AND NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Saha Sorumlusu' AND a.bitis_zamani IS NULL)
+      AND NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = $1 AND z.anahtar = d.kimlik::text)
+      AND EXISTS (SELECT 1 FROM dosya_sure s WHERE s.dosya_ref = d.kimlik AND s.tamamlanma IS NULL)`, [SS_IKAZ.asim]);
+  if (!rows.length) return 0;
+  const tm = await rolId(db, 'Teknik Müdür'); const tmKisi = await rolSahipleri(db, tm);
+  const { onayMakami } = await import('./makam.js'); const ust = await rolSahipleri(db, await onayMakami(db, tm));
+  let n = 0;
+  for (const d of rows) {
+    const h = await sahaSorumlusuHedefi(db, d.kimlik); if (!h) continue;
+    const renk = sureRengi(h.baslangic, h.bitis, simdi); if (renk === 'yeşil') continue;
+    const g = await sahaSorumlusuGerekceleri(db, d.kimlik); if (!g.length) continue;
+    if (await birKez(db, SS_IKAZ.onUyari, d.kimlik)) {
+      await bildir(db, { olay: `ss-on-uyari:${d.kimlik}`, kullanicilar: tmKisi, baslik: `${d.dosya_no} · Saha Sorumlusu Ataması Süresi Azaldı`, ozet: `Zorunlu: ${g.join(', ')}. Hedef zaman yaklaşıyor; atamayı yapmanızı rica ederiz.`, oncelik: 'Yüksek' }, simdi); n++;
+    }
+    if (renk === 'kırmızı' && await birKez(db, SS_IKAZ.asim, d.kimlik)) {
+      await bildir(db, { olay: `ss-asim:${d.kimlik}`, kullanicilar: [...new Set([...tmKisi, ...ust])], baslik: `${d.dosya_no} · Saha Sorumlusu Ataması Süresi Aşıldı`, ozet: `Zorunlu: ${g.join(', ')}. Hedef zaman aşıldı; Saha Sorumlusu atanmadı.`, oncelik: 'Kritik', eposta: true }, simdi); n++;
+    }
+  }
+  return n;
+}
+
 /** YG-040, YG-041: süre aşımı sorumluya ve Operasyon Müdürüne bildirilir. */
 export async function sureIsle(db: Pool, simdi = new Date()): Promise<number> {
   if ((await db.query(`SELECT 1 FROM olaganustu_donem WHERE bitis IS NULL UNION ALL SELECT 1 FROM kesinti WHERE tur = 'Kesinti' AND durum = 'Açık' LIMIT 1`)).rowCount) return 0; // YG-1629; TZ-1: sistem kesintisinde süreler durur

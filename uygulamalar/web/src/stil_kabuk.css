@@ -349,13 +349,13 @@ table:not(.kapsama) td { border-bottom-color: #ECE6DC; }
 /* CEO 11.12.2026: her kutunun sol kenarı bronz şerit (anlamlı renkli şeridi olanlar hariç: kur, duyuru, acil, hata). */
 /* (11.12.2026 ikinci talimatla tüm kutulara genişletildi; bkz. dosya sonu) */
 /* Takvim: saat · tür · başlık hizalı satırlar, sırayla renkli. */
-.takvim-liste { display: grid; grid-template-columns: max-content max-content 1fr; margin-top: 8px; border: 1px solid #ECE6DC; border-radius: 8px; overflow: hidden; background: #fff; }
+.takvim-liste { display: grid; grid-template-columns: max-content max-content 1fr max-content; margin-top: 8px; border: 1px solid #ECE6DC; border-radius: 8px; overflow: hidden; background: #fff; }
 .tk-satir { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 12px; padding: 7px 12px; font-size: 14px; }
 .tk-satir:nth-child(even) { background: #F8F4ED; }
 .tk-saat { font-weight: 800; color: var(--lac); font-variant-numeric: tabular-nums; }
 .tk-tur { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
 .tk-baslik { color: #33302B; }
-@media (max-width: 560px) { .takvim-liste { grid-template-columns: max-content 1fr; } .tk-baslik { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .takvim-liste { grid-template-columns: max-content 1fr; } .tk-baslik { grid-column: 1 / -1; } .tk-git { grid-column: 1 / -1; justify-self: start; } }
 /* CEO 11.12.2026: açılır bölümler (details) kutu görünümünde; bronz sol şerit, ok simgesi, başlık lacivert, ek bilgi rozet. */
 details { background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; margin: 8px 0; box-shadow: 0 1px 2px rgba(20, 33, 61, .04); }
 details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 11px 14px 11px 38px; position: relative; color: var(--lac); font-weight: 700; font-size: 15px; border-radius: 0 10px 10px 0; }

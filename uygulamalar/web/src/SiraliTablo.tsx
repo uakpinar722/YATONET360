@@ -21,7 +21,11 @@ function anahtar(s: string): { tur: 0 | 1 | 2; d: number | string } {
   if (!Number.isNaN(sayi)) return { tur: 0, d: sayi };
   return { tur: 1, d: t.toLocaleLowerCase('tr-TR') };
 }
+/** CEO 14.12.2026: öncelik sütunu harf sırasıyla değil ölçekle (K-153) sıralanır: Kritik, Yüksek, Normal, Planlı. */
+const ONCELIK_SIRA = ['kritik', 'yüksek', 'normal', 'planlı'];
 function karsilastir(a: string, b: string): number {
+  const oa = ONCELIK_SIRA.indexOf(a.trim().toLocaleLowerCase('tr-TR')), ob = ONCELIK_SIRA.indexOf(b.trim().toLocaleLowerCase('tr-TR'));
+  if (oa >= 0 && ob >= 0) return oa - ob;
   const x = anahtar(a), y = anahtar(b);
   if (x.tur !== y.tur) return x.tur - y.tur; // boş değerler sonda
   return typeof x.d === 'number' && typeof y.d === 'number' ? x.d - y.d : String(x.d).localeCompare(String(y.d), 'tr');

@@ -133,7 +133,7 @@ zamanla('Saatlik Süreç Kontrolleri', 'muhafaza, periyodik iş, mutabakat, tesl
 const YEDEK = { veritabani: 'yatonet360', superParola: e.POSTGRES_SUPER_PAROLA!, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, klasor: e.YATONET_YEDEK_KLASORU || join(KOK, '.yedek'), ikinciKlasor: e.YATONET_YEDEK_IKINCI || undefined, depoKok: e.YATONET_DEPO || join(KOK, '.veri', 'belgeler') };
 zamanla('Yedek ve Sağlık İzleme', 'gece yedeği ve sistem sağlık uyarıları', 1_800_000, () => [saglikIzle(db, YEDEK.klasor), yedekIsle(db, YEDEK)]);
 zamanla('Belge ve Bütçe Dönemi', 'belge yürürlük, bütçe dönemi, müsaitlik ve geçici ithalat hatırlatmaları', 3_600_000, () => [belgeYururlukIsle(db), butceDonemiIsle(db), musaitlikHatirlat(db), geciciIthalatHatirlat(db)]);
-zamanla('Dosya Süreleri', 'dosya süre uyarıları ve eskalasyonları', 60_000, () => [sureIsle(db)]);
+zamanla('Dosya Süreleri', 'dosya süre uyarıları ve eskalasyonları', 60_000, () => [sureIsle(db), import('./dosya.js').then((m) => m.sahaSorumlusuIkazIsle(db))]); // SSU-1
 // YG-1652: sistem öz denetimi; sıklık gününde 02:00'de.
 zamanla('Sistem Öz Denetimi', 'sistem öz denetim raporu', 3_600_000, () => [import('./oz_denetim.js').then((m) => m.ozDenetimZamanla(db))]);
 zamanla('Neden? Metni Görevleri', 'öncelikli onay işleri için Neden? metni hazırlık görevleri (HG-2)', 3_600_000, () => [import('./neden_metni.js').then((m) => m.nedenGorevleriAc(db))]);

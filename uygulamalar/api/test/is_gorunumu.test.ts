@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { konumPlani } from '../src/is_gorunumu.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', ts: 'Tedarik Sorumlusu', ide: 'İç Denetçi', mfm: 'Muhasebe ve Finans Müdürü', ikm: 'İnsan Kaynakları Müdürü', iks: 'İnsan Kaynakları Sorumlusu', tm: 'Teknik Müdür', kk: 'Kalite Uzmanı (Kalite Kontrolör)', oy: 'Operasyon Yöneticisi', ty: 'Teknik Yönetici', kmy: 'Kalite Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', ts: 'Tedarik Sorumlusu', ide: 'İç Denetçi', mfm: 'Muhasebe ve Finans Müdürü', ikm: 'İnsan Kaynakları Müdürü', iks: 'İnsan Kaynakları Sorumlusu', tm: 'Teknik Müdür', kk: 'Kalite Uzmanı (Kalite Kontrolör)', oy: 'Operasyon Yöneticisi', ty: 'Teknik Yönetici', kmy: 'Kalite Müdür Yardımcısı', tod: 'Teknik ve Operasyon Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test92', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -63,6 +63,22 @@ describe('iş listeleri, konum planı ve dosya haritası (YG-810–818)', () => 
     expect(Array.isArray(v.kuyruk) && Array.isArray(v.durdurulan)).toBe(true); // YG-1588
     expect(v.uyarilar.some((x: { dosya: string; tur: string }) => x.dosya === d.kimlik && x.tur === 'Saha Sorumlusu Gerekiyor')).toBe(true);
     expect((await o.ist('GET', '/api/teknik-pano', await o.gir('ts'))).statusCode).toBe(404);
+  });
+  it('Saha Sorumlusu atanmayan zorunlu dosyada hedef sayacı; dörtte bir kalınca Teknik Müdüre bir kez ön uyarı, aşımda Direktöre de; ikaz zamanı panoda (SSU-1)', async () => {
+    const { sahaSorumlusuIkazIsle } = await import('../src/dosya.js');
+    const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET oncelik = 'Kritik' WHERE kimlik = $1`, [d.kimlik]);
+    const sureKur = (bas: string, bit: string) => o.sup.query(`UPDATE dosya_sure SET baslangic = now() + $2::interval, bitis = now() + $3::interval WHERE dosya_ref = $1 AND tamamlanma IS NULL`, [d.kimlik, bas, bit]);
+    const say = async (k: string, b: string) => (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [o.K[k], `${d.dosyaNo} · ${b}`])).rows[0].n as number;
+    const pano = async () => (await o.ist('GET', '/api/teknik-pano', await o.gir('tm'))).json().uyarilar.find((x: { dosya: string }) => x.dosya === d.kimlik);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM dosya_sure WHERE dosya_ref = $1 AND tamamlanma IS NULL`, [d.kimlik])).rows[0].n).toBeGreaterThan(0);
+    await sureKur('-1 hour', '+10 hours'); await sahaSorumlusuIkazIsle(o.db); // süre bol: ikaz yok
+    expect(await say('tm', 'Saha Sorumlusu Ataması Süresi Azaldı')).toBe(0);
+    const p0 = await pano(); expect(p0.hedef).toBeTruthy(); expect(p0.oncelik).toBe('Kritik'); expect(p0.ikazlar).toEqual([]);
+    await sureKur('-9 hours', '+1 hour'); await sahaSorumlusuIkazIsle(o.db); await sahaSorumlusuIkazIsle(o.db); // dörtte bir altı: bir kez
+    expect(await say('tm', 'Saha Sorumlusu Ataması Süresi Azaldı')).toBe(1); expect(await say('tod', 'Saha Sorumlusu Ataması Süresi Aşıldı')).toBe(0);
+    await sureKur('-10 hours', '-1 minute'); await sahaSorumlusuIkazIsle(o.db); await sahaSorumlusuIkazIsle(o.db); // aşım: TM ve Direktör, bir kez
+    expect(await say('tm', 'Saha Sorumlusu Ataması Süresi Aşıldı')).toBe(1); expect(await say('tod', 'Saha Sorumlusu Ataması Süresi Aşıldı')).toBe(1);
+    expect((await pano()).ikazlar.map((x: { tur: string }) => x.tur).sort()).toEqual(['Süre aşımı bildirildi', 'Ön uyarı gönderildi']);
   });
   it('Kalite Kontrolör panosu kontrol noktalarını ve kritik uygunsuzlukları verir (T-YG1685)', async () => {
     const v = (await o.ist('GET', '/api/kalite-pano', await o.gir('kk'))).json();

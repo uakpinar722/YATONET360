@@ -216,8 +216,8 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     const hafta = Date.now() + 7 * 86_400_000;
     // CEO 11.12.2026: takvim bugünden (İstanbul günü 00:00) başlar; süresi önceki günlerde geçen iş takvimde değil, kendi kartında Geçti rozetiyle görünür.
     const bugunBas = Date.parse(`${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })}T00:00:00+03:00`);
-    const takvim = o.grup !== 'LGM İç Rolü' ? [] : [...[...k.onay, ...k.islem, ...k.gorev].filter((x) => x.son_zaman && +new Date(x.son_zaman) >= bugunBas && +new Date(x.son_zaman) <= hafta).map((x) => ({ zaman: x.son_zaman, baslik: x.baslik, tur: 'Son Zaman' })),
-      ...(await b.db.query(`SELECT DISTINCT t.kimlik, t.konu, t.baslangic FROM toplanti t JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik WHERE p.kullanici_ref = $1 AND t.durum = 'Planlandı' AND t.baslangic BETWEEN now() AND now() + interval '7 days'`, [o.kullanici])).rows.map((t) => ({ zaman: t.baslangic, baslik: t.konu, tur: 'Toplantı' }))]
+    const takvim = o.grup !== 'LGM İç Rolü' ? [] : [...[...k.onay, ...k.islem, ...k.gorev].filter((x) => x.son_zaman && +new Date(x.son_zaman) >= bugunBas && +new Date(x.son_zaman) <= hafta).map((x) => ({ zaman: x.son_zaman, baslik: x.baslik, tur: 'Son Zaman', kart: x.kimlik })),
+      ...(await b.db.query(`SELECT DISTINCT t.kimlik, t.konu, t.baslangic FROM toplanti t JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik WHERE p.kullanici_ref = $1 AND t.durum = 'Planlandı' AND t.baslangic BETWEEN now() AND now() + interval '7 days'`, [o.kullanici])).rows.map((t) => ({ zaman: t.baslangic, baslik: t.konu, tur: 'Toplantı', toplanti: t.kimlik }))]
       .sort((a, c) => +new Date(a.zaman) - +new Date(c.zaman));
     return { ...k, tamamlanan, takvim, toplantilar: tpl.rows, baskanlik, sureUyarilari: sure, duyurular: d.rows, ozelGunler: ozel, olaganustu: ood.rows[0]?.baslangic ?? null, okunmamisBildirim: say.rows[0].n, okunmamisMesaj: msj.rows[0].n, vekaletler: vek.rows };
   });
