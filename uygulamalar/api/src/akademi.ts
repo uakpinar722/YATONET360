@@ -76,6 +76,12 @@ export async function sertifikaSureIsle(db: Pool, simdi = new Date()): Promise<n
   return n;
 }
 
+/** EGT-1, DNT-98: metindeki {{p:kod}} işaretçisini sistem parametresinin o anki değeriyle doldurur (4.000,00 biçimi); metin parametreyle çelişmez. */
+export async function parametreDoldurucu(db: Pool | import('pg').PoolClient): Promise<(m: string) => string> {
+  const m = new Map((await db.query(`SELECT kod, deger FROM sistem_parametresi`)).rows.map((x) => [x.kod as string, x.deger as string | null]));
+  return (t: string) => t.replace(/\{\{p:([a-z0-9_]+)\}\}/g, (_k, kod: string) => { const v = m.get(kod); return v === null || v === undefined ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); });
+}
+
 export function akademiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -106,7 +112,8 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
     const r = await roller(o.kullanici); const ik = r.some((x) => IK.includes(x));
     const dersler = (await b.db.query(`SELECT d.kimlik, d.ad, d.tur, d.icerik, d.surum, d.degisiklik_notu, EXISTS (SELECT 1 FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum = d.surum AND x.personel_ref = $1) beyan FROM akademi_ders d WHERE d.aktif AND (cardinality(d.roller) = 0 OR d.roller && $2::text[]) AND (d.tur <> 'Saha Oryantasyonu' OR ${ik ? 'true' : 'false'}) ORDER BY beyan, d.tur, d.ad`, [o.kullanici, r])).rows;
     const izleme = ik ? (await b.db.query(`SELECT d.kimlik, d.ad, d.surum, (SELECT count(*)::int FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum = d.surum) beyan, (SELECT count(DISTINCT a.kullanici_ref)::int FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim <> 'Dış Kullanıcı' AND (cardinality(d.roller) = 0 OR r.rol_adi = ANY(d.roller))) hedef FROM akademi_ders d WHERE d.aktif ORDER BY d.ad`)).rows : [];
-    return { ik, dersler, izleme };
+    const doldur = await parametreDoldurucu(b.db); // EGT-1: {{p:kod}} → o anki Mali Parametre değeri
+    return { ik, dersler: dersler.map((d) => ({ ...d, icerik: doldur(d.icerik) })), izleme };
   });
   s.post('/akademi/ders', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { ad?: string; tur?: string; icerik?: string; roller?: string[] };

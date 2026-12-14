@@ -22,6 +22,8 @@ beforeAll(async () => {
   sup = await kurVeritabani(VT, { superParola: e.POSTGRES_SUPER_PAROLA!, uygulamaParola: e.YATONET_DB_PAROLA!, denemeHesap: false });
   db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: VT });
   s = await sunucuKur({ db, sms, eposta: new DenemeKutusu(null), webAdresi: 'http://x', anahtar: 'cd'.repeat(32), guvenliCerez: false });
+  // EGT-1: bu dosya ilk giriş mekanizmasını kendi dersleriyle sınar; sistem dersleri (akademi_dersleri.json) egitim_icerik.test.ts içinde ayrıca sınanır.
+  await sup.query(`UPDATE akademi_ders SET aktif = false WHERE kod IS NOT NULL`);
 });
 afterAll(async () => { await s.close(); await db.end(); await sup.end(); });
 

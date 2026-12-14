@@ -360,7 +360,7 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
   });
   it('çoklu simülasyon: eğitmen rolleri kişilere atar, her adımı yalnız o rolün kişisi yanıtlar, diğerleri izler; geçen kişiye başarı yazılır (SIM-2)', async () => {
     type Sc = { metin: string; dogru?: boolean; durdurur?: string }; type Ad = { rol: string; secenekler: Sc[] };
-    const sn = (await o.sup.query(`SELECT kod, adimlar FROM egitim_senaryosu WHERE aktif ORDER BY jsonb_array_length(adimlar) DESC, sira LIMIT 1`)).rows[0] as { kod: string; adimlar: Ad[] };
+    const sn = (await o.sup.query(`SELECT kod, adimlar FROM egitim_senaryosu WHERE aktif ORDER BY (SELECT count(DISTINCT a->>'rol') FROM jsonb_array_elements(adimlar) a) DESC, jsonb_array_length(adimlar) DESC, sira LIMIT 1`)).rows[0] as { kod: string; adimlar: Ad[] };
     const roller = [...new Set(sn.adimlar.map((a) => a.rol))]; expect(roller.length).toBeGreaterThanOrEqual(2);
     const opm = await o.gir('opm'); const oy = await o.gir('oy'); const ds = await o.gir('ds');
     // Eğitmen olmayan (Yönetici kademesi) oturum kuramaz; eğitmen her role kişi atamadan kuramaz.

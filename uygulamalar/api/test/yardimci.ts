@@ -44,6 +44,8 @@ export async function ortamKur(vt: string, kadro: Record<string, string>): Promi
   await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', CASE WHEN kullanici_grubu = 'LGM İç Rolü' THEN 'KVKK-05' WHEN kullanici_grubu = 'İş Birliği Firması' THEN 'KVKK-03' ELSE 'KVKK-01' END, 'R00', 'Türkçe', 'Web' FROM kullanici_hesabi`);
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi`);
   await sup.query(`UPDATE kullanici_hesabi SET portal_rehberi_beyani = now() WHERE kullanici_grubu = 'İş Birliği Firması'`);
+  // EGT-1: sistem dersleri (zorunlu ve rol oryantasyonu) deneme kadrosu için okunmuş sayılır; ilk giriş eğitim adımı ayrıca sınanır.
+  await sup.query(`INSERT INTO akademi_beyan (ders_ref, surum, personel_ref) SELECT d.kimlik, d.surum, h.kimlik FROM akademi_ders d CROSS JOIN kullanici_hesabi h WHERE d.kod IS NOT NULL AND h.kullanici_grubu = 'LGM İç Rolü' ON CONFLICT DO NOTHING`);
   await sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'sigorta_teyit_bekleme_sn'`); // Bekleme sigorta_gonderim.test.ts içinde sınanır
   const db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: vt, max: Number(process.env.YATONET_DB_HAVUZ) > 0 ? Number(process.env.YATONET_DB_HAVUZ) : 10 });
   const sms = new DenemeKutusu(null), posta = new DenemeKutusu(null);

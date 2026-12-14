@@ -180,6 +180,14 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
   // YG-1399, YG-1400: eğitim senaryoları (veri/sablon/egitim_senaryolari.json) sistem içeriğidir; her kurulumda güncellenir.
   for (const x of JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'egitim_senaryolari.json'), 'utf8')) as { kod: string; ad: string; ozet: string; sira: number; sure_dk: number; dosya: object; adimlar: object[] }[])
     await c.query(`INSERT INTO egitim_senaryosu (kod, ad, ozet, sira, sure_dk, dosya, adimlar) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (kod) DO UPDATE SET ad = EXCLUDED.ad, ozet = EXCLUDED.ozet, sira = EXCLUDED.sira, sure_dk = EXCLUDED.sure_dk, dosya = EXCLUDED.dosya, adimlar = EXCLUDED.adimlar`, [x.kod, x.ad, x.ozet, x.sira, x.sure_dk, JSON.stringify(x.dosya), JSON.stringify(x.adimlar)]);
+  // EGT-1 (CEO 14.12.2026): rol oryantasyonu ve zorunlu dersler sistem içeriğidir (veri/sablon/akademi_dersleri.json); koduyla güncellenir.
+  // İçerik değişince sürüm artar ve "okudum" beyanı yeniden istenir (YG-938). Tutarlar {{p:kod}} işaretçisiyle Mali Parametreler'den gelir.
+  for (const x of JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'akademi_dersleri.json'), 'utf8')) as { kod: string; ad: string; tur: string; roller: string[]; icerik: string }[])
+    await c.query(`INSERT INTO akademi_ders (kod, ad, tur, icerik, roller) VALUES ($1,$2,$3,$4,$5)
+      ON CONFLICT (kod) DO UPDATE SET ad = EXCLUDED.ad, tur = EXCLUDED.tur, roller = EXCLUDED.roller, aktif = true,
+        surum = akademi_ders.surum + CASE WHEN akademi_ders.icerik IS DISTINCT FROM EXCLUDED.icerik THEN 1 ELSE 0 END,
+        degisiklik_notu = CASE WHEN akademi_ders.icerik IS DISTINCT FROM EXCLUDED.icerik THEN 'Ders içeriği güncellendi; yeniden okuyup beyan veriniz.' ELSE akademi_ders.degisiklik_notu END,
+        icerik = EXCLUDED.icerik`, [x.kod, x.ad, x.tur, x.icerik, x.roller]);
   // YG-969: katalogdan çıkarılan rol bazlı periyodik iş tanımları (veri/sablon/periyodik_isler.tsv); var olan tanıma dokunulmaz, geçmişte kalan ilk tarih bugünden sonraki ilk döneme ilerletilir.
   const pis = tsv('periyodik_isler.tsv');
   for (const [ad, rol, tur, ilk] of pis) await c.query(`INSERT INTO periyodik_is (ad, sahip_rol_ref, periyot_turu, periyot_ay, sonraki_tarih) SELECT $1, r.kimlik, $3, CASE $3 WHEN '3 Aylık' THEN 3 WHEN '6 Aylık' THEN 6 WHEN 'Yıllık' THEN 12 WHEN 'Sezonluk' THEN 12 ELSE 1 END, $4::date FROM rol r WHERE r.rol_adi = $2 ON CONFLICT (ad) DO NOTHING`, [ad, rol, tur, ilk]);
