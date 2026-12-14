@@ -1094,7 +1094,12 @@ export function SigortaEk2() {
       {hata && <div className="hata" role="alert">{hata}</div>}
       <Blok baslik="Kayıtlı Listeler">
         {l.length === 0 && <div className="not">Kayıtlı liste bulunmamaktadır.<div className="ilk-adim">İlk adım: Ödeme listesi oluşturduğunuzda burada saklanır.</div></div>}
-        {l.map((x) => <div key={x.kimlik} className="soru"><span><b className="koyu">{x.sigortaci_adi}</b> · Sürüm {x.surum} · {x.durum}</span><div className="tam">{x.adresler.map((a) => <div key={a.eposta}>{a.ad} · {a.eposta}{a.onay ? ' · Onay Adresi' : ''}{a.temsilci ? ' · Kurumsal Temsilci' : ''}{a.limit ? ` · Sınır: ${eur(a.limit)}` : ''}{a.bitis ? ` · Bitiş: ${a.bitis.split('T')[0]!.split('-').reverse().join('.')}` : ''}</div>)}</div></div>)}
+        {/* CEO 14.12.2026: sigortacı başına kart; sürüm ve durum rozet, adresler tablo */}
+        {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.sigortaci_adi}</b><span><em className="rozet lac">Sürüm {x.surum}</em> <em className={`rozet ${x.durum === 'Yürürlükte' ? 'yesil' : 'gri'}`}>{x.durum}</em></span></div>
+          <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad</th><th>E-posta</th><th>Görev</th><th className="tutar">Sınır</th><th className="sut-dar">Bitiş</th></tr></thead>
+            <tbody>{x.adresler.map((a) => <tr key={a.eposta}><td data-ad="Ad"><b>{a.ad}</b></td><td data-ad="E-posta">{a.eposta}</td>
+              <td data-ad="Görev">{a.onay && <em className="rozet yesil">Onay Adresi</em>} {a.temsilci && <em className="rozet mavi">Kurumsal Temsilci</em>}{!a.onay && !a.temsilci && '—'}</td>
+              <td data-ad="Sınır" className="tutar">{a.limit ? eur(a.limit) : '—'}</td><td data-ad="Bitiş" className="sut-dar">{a.bitis ? a.bitis.split('T')[0]!.split('-').reverse().join('.') : '—'}</td></tr>)}</tbody></STablo></div></div>)}
       </Blok>
       <KurumsalTanim />
       <Blok baslik="Liste Kaydet">

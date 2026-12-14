@@ -11,7 +11,7 @@ type Db = Pool | PoolClient;
  * sigorta brokeri, sigorta acentesi, kurumsal müşteri, yat sahibi, yat brokeri. Kaydı Müşteri ve Paydaş İlişkileri Müdürlüğü tutar;
  * zorunlu alan tamlığı kayıtta gösterilir ve karnede ölçülür (CRM kayıt tamlığı).
  */
-export const PAYDAS_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Yat Sahibi', 'Yat Brokeri'] as const;
+export const PAYDAS_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Sigorta Eksperi', 'Kurumsal Müşteri', 'Yat Sahibi', 'Yat Yetkilisi', 'Yat Brokeri'] as const; // CEO 14.12.2026: eksper ve yat yetkilisi
 const BIRIM = 'Müşteri ve Paydaş İlişkileri Müdürlüğü';
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
