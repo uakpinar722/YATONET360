@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type O = { seviye: string; gerekce: string };
 type B = { kimlik: string; ana_brans: string; kapsama: string; bolge: string | null; yetkinlik_seviyesi: string | null; durum: string; saha_dogrulama_durumu: string | null; saha_dogrulama_yontemi: string | null; saha_dogrulama_notu: string | null; saha_dogrulama_zamani: string | null; dogrulayan: string | null };
@@ -16,7 +17,7 @@ export function FirmaBrans({ id, yap }: { id: string; yap: (f: () => Promise<unk
     const t = setTimeout(() => { void istek<O>(`/firma/${id}/brans-oneri?${q}`).then(setOn).catch(() => setOn(null)); }, 300); return () => clearTimeout(t);
   }, [id, f.brans, f.deneyim, f.belgeli, f.uretici, f.muhendislik]);
   const k = (a: 'belgeli' | 'uretici' | 'muhendislik', et: string) => <label><input type="checkbox" checked={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.checked })} /> {et}</label>;
-  return <><div className="bolum">Branş Yetkinliği ve Saha Doğrulama</div>
+  return <><Bolum b="Branş Yetkinliği ve Saha Doğrulama" />
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>{x.ana_brans} · {x.kapsama}{x.bolge ? ` · ${x.bolge}` : ''}{x.yetkinlik_seviyesi ? ` · ${x.yetkinlik_seviyesi}` : ''}</b> <span className="not">{x.durum}</span>
       <div className="not">Saha Doğrulama: {x.saha_dogrulama_durumu ? `${x.saha_dogrulama_durumu}${x.saha_dogrulama_yontemi ? ` · ${x.saha_dogrulama_yontemi}` : ''}${x.dogrulayan ? ` · ${x.dogrulayan}` : ''}${x.saha_dogrulama_zamani ? ` · ${new Date(x.saha_dogrulama_zamani).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}` : ''}${x.saha_dogrulama_notu ? ` · ${x.saha_dogrulama_notu}` : ''}` : 'Yapılmadı'}</div>
       {x.saha_dogrulama_durumu !== 'Bekliyor' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/firma/${id}/brans/${x.kimlik}/saha-dogrulama-iste`, {}), 'Saha doğrulaması Teknik Uzmana gönderildi.').then(() => setN(n + 1))}>Saha Doğrulaması İste</button>}</div>)}{/* YG-1430: FR-SCL-002 bölümü */}

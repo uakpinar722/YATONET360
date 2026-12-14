@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
+import { basHarfBuyuk } from './Yazim';
 
 const E = { tr: { b: 'Memnuniyet Anketi', g: 'Genel Memnuniyet', i: 'İletişim', k: 'İş Kalitesi', y: 'Yorum (isteğe bağlı)', d: 'Gönder', t: 'Teşekkür ederiz.' }, en: { b: 'Satisfaction Survey', g: 'Overall Satisfaction', i: 'Communication', k: 'Quality of Work', y: 'Comment (optional)', d: 'Submit', t: 'Thank you.' } };
 
@@ -25,7 +27,7 @@ export function MemnuniyetGorusme() {
   const yk = () => istek<G[]>('/anket-gorusme').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
-  return <><div className="bolum">Memnuniyet Görüşmeleri</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Memnuniyet Görüşmeleri" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.dosya_no} · Genel {x.genel} · İletişim {x.iletisim} · İş Kalitesi {x.is_kalitesi}{x.yorum ? ` · ${x.yorum}` : ''}</span><div className="tam"><label htmlFor={`mg-${x.kimlik}`}>Görüşme Sonucu</label><input required id={`mg-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!s[x.kimlik]?.trim()} onClick={() => void istek(`/anket-gorusme/${x.kimlik}`, { sonuc: s[x.kimlik] }).then(() => { setM('Görüşme kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div></div>)}</>;
 }
 
@@ -38,7 +40,7 @@ export function GorevTanimim() {
   // CEO 14.12.2026: üst bilgiler etiketli kutularda; alt başlık rozette; sorumluluklar sola yaslı, renkli satırlı liste.
   // Tüm rollerde ilk bölüm başlığından önceki "Etiket: değer" satırları (Kademe, Bağlı olduğu, İkiz görev, Bağlı roller, Vekili, kurumsal e-posta) tek kutu ızgarasında toplanır.
   const BILGI = /(Kademe|Bağlı olduğu|İkiz görev|Bağlı roller|Vekili):\s*/g;
-  const basHarf = (k: string) => k.replace(/(^|\s)(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
+  const basHarf = (k: string) => basHarfBuyuk(k);
   const bilgi = (m: string): [string, string][] => {
     if (BILGI.test(m)) { BILGI.lastIndex = 0; const p = m.split(BILGI).filter((x) => x.trim()); const o: [string, string][] = []; for (let i = 0; i + 1 < p.length; i += 2) o.push([p[i]!, p[i + 1]!.trim()]); return o; }
     const i = m.indexOf(':'); return i > 2 && i < 45 ? [[m.slice(0, i), m.slice(i + 1).trim()]] : [['Not', m]];

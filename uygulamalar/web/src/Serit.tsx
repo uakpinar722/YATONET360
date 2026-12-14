@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isoZaman } from './bicim';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Serit = { kimlik: string; tur: string; metin_tr: string; metin_en: string | null; baslangic: string; bitis: string | null; durum: string; iade_gerekcesi: string | null; talep_eden: string };
 const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -16,13 +17,13 @@ export function DuyuruSeritleri() {
   return <details><summary><span className="oz-bas">Web Sitesi Duyuru Şeridi</span><span className="oz-ek">Bekleyen {v.seritler.filter((x) => ['Onay Bekliyor', 'Onaylandı'].includes(x.durum)).length}</span></summary>{m && <div className="not" role="status">{m}</div>}
     {v.seritler.length === 0 ? <div className="not">Şerit kaydı bulunmamaktadır.<div className="ilk-adim">İlk adım: Bayram veya planlı bakım duyurusu için şerit metnini talep ediniz.</div></div> : v.seritler.map((x) => <div key={x.kimlik} className="kart">
       <div className="not">{x.tur} · {zaman(x.baslangic)}{x.bitis ? ` – ${zaman(x.bitis)}` : ''} · {x.durum} · {x.talep_eden}{x.iade_gerekcesi ? ` · İade: ${x.iade_gerekcesi}` : ''}</div><div>{x.metin_tr}</div>{x.metin_en && <div className="not">{x.metin_en}</div>}
-      {v.onay && x.durum === 'Onay Bekliyor' && <><button type="button" className="btn2 kucuk" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: true }), 'Şerit onaylandı; yayım görevi açıldı.')}>Onayla</button>
+      {v.onay && x.durum === 'Onay Bekliyor' && <><button type="button" className="btn2 kucuk evet" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: true }), 'Şerit onaylandı; yayım görevi açıldı.')}>Onayla</button>
         <label htmlFor={`dsr-g-${x.kimlik}`}>İade Gerekçesi</label><input id={`dsr-g-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
         <button type="button" className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: false, gerekce: g[x.kimlik] }), 'Talep iade edildi.')}>Gerekçeyle İade Et</button></>}
       {v.yayin && x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Yayımlandı' }), 'Yayın kaydedildi.')}>Yayımlandı</button>}
       {v.yayin && ['Onaylandı', 'Yayında'].includes(x.durum) && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Kaldırıldı' }), 'Kaldırma kaydedildi.')}>Kaldırıldı</button>}
     </div>)}
-    {v.talep && <><div className="bolum">Şerit Talebi</div>
+    {v.talep && <><Bolum b="Şerit Talebi" />
       <label htmlFor="dsr-t">Tür</label><select id="dsr-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{v.turler.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="dsr-m">Türkçe Metin</label><input id="dsr-m" maxLength={400} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
       <label htmlFor="dsr-e">İngilizce Metin (Onaylı Çeviri)</label><input id="dsr-e" maxLength={400} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />

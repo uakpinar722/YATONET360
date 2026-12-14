@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 const saat = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
 const gun = (x: string) => x.split('-').reverse().join('.');
@@ -27,14 +28,14 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
   return <>
     <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>
     {m && <div className="not" role="status">{m}</div>}
-    <div className="bolum">Yanıt Bekleyen Davetler</div>
+    <Bolum b="Yanıt Bekleyen Davetler" />
     {!v.davetler?.length && <Bos m="Yanıt bekleyen davet bulunmamaktadır." adim="Sigorta şirketi sizi bir dosyaya görevlendirdiğinde davet burada görünür." />}
     {v.davetler?.map((x) => <div className="ozet" key={x.kimlik}><b>{x.nokta_turu} Noktası Daveti · {saat(x.planlanan_zaman)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no} · İş: {x.kontrol_ozelligi}</div>
       <div className="not">Katılmamanız hâlinde bu aşama fotoğraf ve video kaydıyla belgelenerek ilerleyecektir.{x.yanit ? ` · Yanıtınız: ${x.yanit}` : ''}</div>
       <div className="dugmeler"><button className="btn2 kucuk" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılacağım</button>
         <button className="btn2 kucuk" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılmayacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılmayacağım</button></div></div>)}
-    <div className="bolum">Parça İncelemesi</div>
+    <Bolum b="Parça İncelemesi" />
     {!v.parcalar?.length && <Bos m="İncelemeniz için bekletilen parça bulunmamaktadır." adim="İncelemeniz için parça bekletildiğinde burada görünür; randevu talep edebilirsiniz." />}
     {v.parcalar?.map((x) => <div className="ozet" key={x.dosya}><b>{x.parca} parça · Son: {gun(x.son_tarih)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no}</div>
@@ -43,7 +44,7 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
       {x.randevu?.durum !== 'Talep Edildi' && <><label htmlFor={`er-${x.dosya}`}>İstenen Tarih ve Saat</label><input id={`er-${x.dosya}`} type="datetime-local" value={z[x.dosya] ?? ''} onChange={(e) => setZ({ ...z, [x.dosya]: e.target.value })} />
         <label htmlFor={`en-${x.dosya}`}>Not</label><input id={`en-${x.dosya}`} value={z[`n${x.dosya}`] ?? ''} onChange={(e) => setZ({ ...z, [`n${x.dosya}`]: e.target.value })} />
         <button className="btn2 kucuk" disabled={!z[x.dosya]} title="Gönderilecek: Dosya Sorumlusu" onClick={() => is(istek(`/eksper/dosya/${x.dosya}/randevu`, { zaman: new Date(z[x.dosya]!).toISOString(), not: z[`n${x.dosya}`] }), 'Randevu talebiniz Dosya Sorumlusuna iletildi.')}>İnceleme Randevusu Talep Et</button></>}</div>)}
-    <div className="bolum">Ekspertiz Raporu</div>
+    <Bolum b="Ekspertiz Raporu" />
     <div className="not">Ekspertiz raporunuzu paylaşmak isterseniz yükleyebilirsiniz.</div>
     <label htmlFor="ek-d">Dosya</label><select id="ek-d" value={rd} onChange={(e) => setRd(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad}</option>)}</select>
     <label htmlFor="ek-r">Ekspertiz Raporu Yükle</label><input id="ek-r" type="file" accept=".pdf" disabled={!rd} onChange={(e) => { const f = e.target.files?.[0]; if (f) is(raporYukle(f), 'Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.'); }} />
@@ -68,8 +69,8 @@ export function DosyaEksperi({ id }: { id: string }) {
     {v.eksperler.map((x) => <div className="ozet" key={x.kimlik}><b>{x.ad}</b><div className="not">{x.unvan ? `${x.unvan} · ` : ''}{x.eposta}{x.hesap_durumu ? ` · Hesap: ${x.hesap_durumu}` : ''}</div></div>)}
     {al('ad', 'Ad Soyad')}{al('unvan', 'Eksper veya Eksper Şirketi Unvanı')}{al('eposta', 'E-posta')}{al('telefon', 'Cep Telefonu')}
     <button className="btn2 kucuk" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => is(istek(`/dosya/${id}/eksper`, f).then((r) => { setF({ ad: '', eposta: '', telefon: '', unvan: '' }); return r; }), 'Eksper dosyaya eklendi.')}>Eksperi Ekle</button>
-    {v.yanitlar.length > 0 && <><div className="bolum">Davet Yanıtları</div>{v.yanitlar.map((x, n) => <div key={n}>{x.kontrol_noktasi_no} · {saat(x.planlanan_zaman)} · {x.eksper}: {x.yanit}</div>)}</>}
-    {v.randevular.length > 0 && <><div className="bolum">Parça İncelemesi Randevuları</div>{v.randevular.map((x) => <div className="ozet" key={x.kimlik}><b>{x.eksper} · İstenen: {saat(x.istenen_zaman)}</b><div className="not">{x.durum}{x.planlanan_zaman ? ` · ${saat(x.planlanan_zaman)}` : ''}{x.not_metni ? ` · ${x.not_metni}` : ''}</div>
+    {v.yanitlar.length > 0 && <><Bolum b="Davet Yanıtları" />{v.yanitlar.map((x, n) => <div key={n}>{x.kontrol_noktasi_no} · {saat(x.planlanan_zaman)} · {x.eksper}: {x.yanit}</div>)}</>}
+    {v.randevular.length > 0 && <><Bolum b="Parça İncelemesi Randevuları" />{v.randevular.map((x) => <div className="ozet" key={x.kimlik}><b>{x.eksper} · İstenen: {saat(x.istenen_zaman)}</b><div className="not">{x.durum}{x.planlanan_zaman ? ` · ${saat(x.planlanan_zaman)}` : ''}{x.not_metni ? ` · ${x.not_metni}` : ''}</div>
       {x.durum === 'Talep Edildi' && <><label htmlFor={`rp-${x.kimlik}`}>Randevu Tarihi ve Saati</label><input id={`rp-${x.kimlik}`} type="datetime-local" value={p[x.kimlik] ?? ''} onChange={(e) => setP({ ...p, [x.kimlik]: e.target.value })} />
         <button className="btn2 kucuk" disabled={!p[x.kimlik]} onClick={() => is(istek(`/eksper-randevu/${x.kimlik}/planla`, { zaman: new Date(p[x.kimlik]!).toISOString() }), 'Randevu kaydedildi; eksper bilgilendirildi.')}>Randevuyu Kaydet</button></>}</div>)}</>}
   </details>;

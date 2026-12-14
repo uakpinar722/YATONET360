@@ -1,4 +1,66 @@
+import { useEffect, useState } from 'react';
+import { AD } from './AlanDeger';
+import { istek } from './api';
+import { Oncelik } from './Dosya';
+
 /** YG-735: rapor ve özet satırından ilgili dosyaya geri ulaşım; dosya numarası aranır ve açılır. */
 export function DosyaBag({ no }: { no: string }) {
   return <button type="button" className="baglanti" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }))}>{no}</button>;
+}
+
+type Ozet = { kimlik: string; dosya_no: string; statu: string; asama: string | null; oncelik: string; konum: string; yat_adi: string; dosya_sorumlusu: string | null;
+  kisa_teknik_tanim?: string; sigorta?: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null } | null; yapilacaklar?: { is: string; sorumlu: string }[] };
+
+/** CEO 14.12.2026: kartlarda dosya numarasına tıklanınca altta dosya bilgileri ve özeti açılır, yeniden tıklanınca kapanır. */
+export function DosyaOzetAc({ id, no, ek, children }: { id?: string; no: string; ek?: string | null; children?: React.ReactNode }) {
+  const [ac, setAc] = useState(false);
+  return <>
+    <div className="ust2"><b><button type="button" className="baglanti dosya-no" aria-expanded={ac} title="Dosya özetini açar veya kapatır" onClick={() => setAc(!ac)}>{no}</button>{ek ? ` · ${ek}` : ''}</b>{children}</div>
+    {ac && <DosyaOzetPaneli id={id} no={no} />}
+  </>;
+}
+
+function DosyaOzetPaneli({ id, no }: { id?: string; no: string }) {
+  const [v, setV] = useState<Ozet | null | 'yok'>(null);
+  useEffect(() => {
+    const al = async () => {
+      const kimlik = id ?? (await istek<{ kimlik: string; dosya_no: string }[]>(`/dosya?ara=${encodeURIComponent(no)}`)).find((x) => x.dosya_no === no)?.kimlik;
+      if (!kimlik) { setV('yok'); return; }
+      setV(await istek<Ozet>(`/dosya/${kimlik}`));
+    };
+    al().catch(() => setV('yok'));
+  }, [id, no]);
+  if (v === null) return <div className="dosya-ozet not">Dosya özeti yükleniyor…</div>;
+  if (v === 'yok') return <div className="dosya-ozet not">Bu dosyanın özetini görme yetkiniz bulunmamaktadır.</div>;
+  return <div className="dosya-ozet">
+    <AD et="Yat">{v.yat_adi}</AD>
+    <AD et="Statü">{v.statu}{v.asama ? ` · ${v.asama}` : ''}</AD>
+    <AD et="Öncelik"><Oncelik o={v.oncelik} /></AD>
+    <AD et="Konum">{v.konum}</AD>
+    <AD et="Dosya Sorumlusu">{v.dosya_sorumlusu ?? '—'}</AD>
+    {v.kisa_teknik_tanim && <AD et="Kısa Teknik Tanım">{v.kisa_teknik_tanim}</AD>}
+    {v.sigorta?.sigortaci_adi && <AD et="Sigorta">{v.sigorta.sigortaci_adi}{v.sigorta.sigorta_hasar_dosya_no ? ` · ${v.sigorta.sigorta_hasar_dosya_no}` : ''}</AD>}
+    {(v.yapilacaklar ?? []).length > 0 && <AD et="Yapılacaklar">{v.yapilacaklar!.slice(0, 4).map((x) => `${x.is} (${x.sorumlu})`).join(' · ')}</AD>}
+    <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: v.dosya_no }))}>Dosyayı Aç</button></div>
+  </div>;
+}
+
+/** CEO 14.12.2026: kartta atıf yapılan yere kolay ulaşım; dosyayı açar ve sayfayı başlığı `bolum` ile başlayan bölüme kaydırır. */
+export function hedefeGit(no: string, bolum?: string) {
+  window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }));
+  if (!bolum) return;
+  let n = 0;
+  const t = window.setInterval(() => {
+    const el = [...document.querySelectorAll('.bolum')].find((e) => (e.textContent ?? '').trim().startsWith(bolum));
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t);
+  }, 250);
+}
+export function GitDugmesi({ no, bolum, children }: { no: string; bolum?: string; children: React.ReactNode }) {
+  return <button type="button" className="btn2 kucuk git" onClick={() => hedefeGit(no, bolum)}>{children} →</button>;
+}
+
+/** CEO 14.12.2026: aynı sayfada atıf yapılan bölüme kaydırır. */
+export const bolumeKaydir = (bolum: string) => [...document.querySelectorAll('.bolum')].find((e) => (e.textContent ?? '').trim().startsWith(bolum))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+export function BolumeGit({ bolum, children }: { bolum: string; children: React.ReactNode }) {
+  return <button type="button" className="btn2 kucuk git" onClick={() => bolumeKaydir(bolum)}>{children} →</button>;
 }

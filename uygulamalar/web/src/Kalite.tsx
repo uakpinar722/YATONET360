@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { belgeGonder, istek } from './api';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
 import { sayiOku } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, ek: { tur?: string; belgeTarihi?: string } = {}): Promise<string> {
   const q = new URLSearchParams({ ad: f.name, tur: ek.tur ?? (bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi'), bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name, ...(ek.belgeTarihi ? { belgeTarihi: ek.belgeTarihi } : {}) });
@@ -352,7 +353,7 @@ export function RaporBolumu({ id, rollerim }: { id: string; rollerim: string[] }
           <label htmlFor="rp-rn">Revizyon Nedeni</label><select id="rp-rn" value={f.revizyonNedeni ?? ''} onChange={(e) => setF({ ...f, revizyonNedeni: e.target.value })}><option value="">Seçiniz</option>{['Kontrol iadesi', 'Yeni teknik bulgu', 'Ölçüm veya yazım hatası'].map((x) => <option key={x}>{x}</option>)}</select>
           <label htmlFor="rp-ra">Revizyon Açıklaması</label><textarea id="rp-ra" value={f.revizyonAciklamasi ?? ''} onChange={(e) => setF({ ...f, revizyonAciklamasi: e.target.value })} /></>}
         <button className="btn2" onClick={() => yap(istek(`/dosya/${id}/teknik-rapor`, f), 'Rapor kontrole gönderildi.')}>Raporu Kontrole Gönder</button>
-        <div className="bolum">Kartela Önerisi</div>
+        <Bolum b="Kartela Önerisi" />
         {kuyruk.some((x) => x.durum === 'Kuyrukta') && <><label htmlFor="ko-kuyruk">Geçici Kalem (Katalog Geliştirme Kuyruğu)</label><select id="ko-kuyruk" value={ko.kuyruk} onChange={(e) => { const q = kuyruk.find((x) => x.kimlik === e.target.value); setKo({ ...ko, kuyruk: e.target.value, ...(q ? { islem: ko.islem || q.aciklama, birim: q.birim } : {}) }); }}><option value="">Bağlamadan öner</option>{kuyruk.filter((x) => x.durum === 'Kuyrukta').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.aciklama} ({x.birim})</option>)}</select></>}
         {([['ana', 'Ana Branş'], ['alt', 'Alt Branş'], ['tali', 'Tali Branş'], ['islem', 'İşlem'], ['birim', 'Birim'], ['maliyet', 'Maliyet (EUR)'], ['gerekce', 'Gerekçe']] as const).map(([k, ad]) => <div key={k}><label htmlFor={`ko-${k}`}>{ad}</label><input id={`ko-${k}`} value={ko[k]} onChange={(e) => setKo({ ...ko, [k]: e.target.value })} /></div>)}
         <button className="btn2" onClick={() => yap(istek(`/dosya/${id}/kart-onerisi`, { ...ko, kuyruk: ko.kuyruk || undefined, maliyet: sayiOku(ko.maliyet) }), 'Öneri Ticari İşler Direktörüne gönderildi.')}>Kart Öner</button>

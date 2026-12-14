@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku } from './bicim';
+import { Bolum } from './BolumAciklama';
+import { Oncelik } from './Dosya';
 
 type S = { kimlik: string; sigortaci_adi: string | null; kurum: string | null; tur: string; oncelik: string; saat: number };
 
@@ -11,8 +13,8 @@ export function SozlesmeSureleri() {
   const yk = () => istek<S[]>('/sozlesme-hedef-sureleri').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); void istek<{ kimlik: string; unvan: string }[]>('/kurumsal-kurumlar').then(setK).catch(() => setK([])); }, []);
   const kaydet = () => void istek('/sozlesme-hedef-suresi', { sigortaci: f.taraf === 'Sigorta Şirketi' ? f.sigortaci : undefined, kurum: f.taraf === 'Kurumsal Müşteri' ? f.kurum : undefined, tur: f.tur, oncelik: f.oncelik, saat: sayiOku(f.saat, false) }).then(() => { setM('Süre kaydedildi.'); setF({ ...f, saat: '' }); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Sözleşme Taahhüt Süreleri</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sözleşme taahhüt süresini Süreyi Kaydet ile tanımlayınız.</div></div> : l.map((x) => <div key={x.kimlik}>{x.sigortaci_adi ?? x.kurum} · {x.tur} · {x.oncelik} · {Number(x.saat).toLocaleString('tr-TR')} saat</div>)}</div>
+  return <><Bolum b="Sözleşme Taahhüt Süreleri" />{m && <div className="not" role="status">{m}</div>}
+    <div className="ozet">{l.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sözleşme taahhüt süresini Süreyi Kaydet ile tanımlayınız.</div></div> : l.map((x) => <div key={x.kimlik}>{x.sigortaci_adi ?? x.kurum} · {x.tur} · <Oncelik o={x.oncelik} /> · {Number(x.saat).toLocaleString('tr-TR')} saat</div>)}</div>
     <label htmlFor="ss-t">Sözleşme Tarafı</label><select id="ss-t" value={f.taraf} onChange={(e) => setF({ ...f, taraf: e.target.value })}>{['Sigorta Şirketi', 'Kurumsal Müşteri'].map((x) => <option key={x}>{x}</option>)}</select>
     {f.taraf === 'Sigorta Şirketi' ? <><label htmlFor="ss-s">Sigorta Şirketi</label><input id="ss-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} /></>
       : <><label htmlFor="ss-k">Kurumsal Müşteri</label><select id="ss-k" value={f.kurum} onChange={(e) => setF({ ...f, kurum: e.target.value })}><option value="">Seçiniz</option>{k.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.unvan}</option>)}</select></>}
@@ -30,7 +32,7 @@ function KesifBedeli() {
   const yk = () => istek<typeof l>('/sigorta-kesif-bedelleri').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   const kaydet = () => void istek('/sigorta-kesif-bedeli', { sigortaci: f.sigortaci, tutar: sayiOku(f.tutar), dayanak: f.dayanak }).then(() => { setM('Ek-1 keşif bedeli kaydedildi.'); setF({ sigortaci: '', tutar: '', dayanak: '' }); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Ek-1 Keşif Bedeli</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Ek-1 Keşif Bedeli" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 ? <div className="not">Kayıt bulunmamaktadır; keşif bedeli proformada elle girilir.</div> : l.map((x) => <div key={x.sigortaci_adi}>{x.sigortaci_adi} · {x.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR · {x.dayanak}</div>)}</div>
     <label htmlFor="kb-s">Sigorta Şirketi</label><input id="kb-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} />
     <label htmlFor="kb-t">Keşif Bedeli (EUR)</label><input id="kb-t" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
@@ -45,7 +47,7 @@ function OdemeVadesi({ kurumlar }: { kurumlar: { kimlik: string; unvan: string }
   const yk = () => istek<V[]>('/sozlesme-odeme-vadeleri').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   const kaydet = () => void istek('/sozlesme-odeme-vadesi', { sigortaci: f.taraf === 'Sigorta Şirketi' ? f.sigortaci : undefined, kurum: f.taraf === 'Kurumsal Müşteri' ? f.kurum : undefined, gun: Number(f.gun), dayanak: f.dayanak }).then(() => { setM('Ödeme vadesi kaydedildi.'); setF({ ...f, gun: '', dayanak: '' }); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Tahsilat Vadesi</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Tahsilat Vadesi" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 ? <div className="not">Kayıt bulunmamaktadır; sigortada 30 gün, diğer müşterilerde fatura günü uygulanır.</div> : l.map((x) => <div key={x.kimlik}>{x.sigortaci_adi ?? x.kurum} · {x.gun} gün · {x.dayanak}</div>)}</div>
     <label htmlFor="ov-t">Sözleşme Tarafı</label><select id="ov-t" value={f.taraf} onChange={(e) => setF({ ...f, taraf: e.target.value })}>{['Sigorta Şirketi', 'Kurumsal Müşteri'].map((x) => <option key={x}>{x}</option>)}</select>
     {f.taraf === 'Sigorta Şirketi' ? <><label htmlFor="ov-s">Sigorta Şirketi</label><input id="ov-s" value={f.sigortaci} onChange={(e) => setF({ ...f, sigortaci: e.target.value })} /></>

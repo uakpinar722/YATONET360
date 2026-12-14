@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Ileti = { kimlik: string; konu: string; metin_tr: string; metin_en: string | null; kanallar: string[]; durum: string; gonderim_zamani: string | null; giden: number; engellenen: number };
 const KANALLAR = ['SMS', 'E-posta', 'WhatsApp'];
@@ -15,7 +16,7 @@ export function PazarlamaIletileri() {
     {l.length === 0 ? <div className="not">İleti bulunmamaktadır.<div className="ilk-adim">İlk adım: İleti metnini yazıp CEO onayına gönderiniz; onaydan sonra yalnız ticari ileti onayı verenlere gider.</div></div> : l.map((x) => <div key={x.kimlik} className="kart">
       <div className="not">{x.konu} · {x.kanallar.join(', ')} · {x.durum}{x.durum === 'Gönderildi' ? ` · Giden ${x.giden} · Engellenen ${x.engellenen}` : ''}</div><div>{x.metin_tr}</div>
       {x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/pazarlama-iletisi/${x.kimlik}/gonder`, {}), (r) => { const v = r as { kuyruk: number; engel: number }; return `${v.kuyruk} gönderim kuyruğa alındı; ${v.engel} onaysız gönderim engellendi.`; })}>Gönder</button>}</div>)}
-    <div className="bolum">Yeni İleti</div>
+    <Bolum b="Yeni İleti" />
     <label htmlFor="pz-k">Konu</label><input id="pz-k" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor="pz-t">Türkçe Metin</label><textarea id="pz-t" maxLength={1000} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
     <label htmlFor="pz-e">İngilizce Metin (Onaylı Çeviri)</label><textarea id="pz-e" maxLength={1000} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />

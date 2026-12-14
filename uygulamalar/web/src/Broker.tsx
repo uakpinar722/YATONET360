@@ -3,6 +3,7 @@ import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
+import { Bolum } from './BolumAciklama';
 
 type D = { kimlik: string; dosya_no: string; statu: string; yat_adi: string; yat_sahibi: string | null; yetki: string; bitis: string | null };
 const tarih = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('.') : '—');
@@ -20,9 +21,9 @@ export function BrokerAna() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/broker/ana').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const sat = (x: D) => <div className={x.yetki === 'Geçerli' ? 'soru' : 'soru hata'} key={x.kimlik}><span>{x.dosya_no} · {x.yat_adi}{x.yat_sahibi ? ` · ${x.yat_sahibi}` : ''} · {x.statu} · Yetki: {x.yetki}{x.bitis ? ` (${tarih(x.bitis)})` : ''}</span>{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) && <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} />}</div>;
-  return <section><DurumSayilari ogeler={[['Yetkili Dosya', v.dosyalar.length], ['Yetki Belgesi Bekleyen', v.bekleyen.length], ['Süresi Dolan Yetki', v.dolan.length]]} /><div className="bolum">Yetki Belgesi Bekleyen Dosyalar</div>{v.bekleyen.length ? v.bekleyen.map(sat) : <Bos m="Yetki belgesi bekleyen dosya bulunmamaktadır." adim="Yetki belgesi istenen dosya olduğunda burada görünür; belgeyi buradan yüklersiniz." />}
-    <div className="bolum">Süresi Dolmak Üzere Olan Yetki Belgeleri</div>{v.dolan.length ? v.dolan.map(sat) : <Bos m="Süresi dolmak üzere olan yetki belgesi bulunmamaktadır." adim="Yetki belgesinin süresi 30 gün içinde dolacaksa burada uyarı görünür." />}
-    <div className="bolum">Dosyalarım</div>{v.dosyalar.length ? v.dosyalar.map(sat) : <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir; arıza bildirimi için Arıza Bildir düğmesini kullanınız." />}</section>;
+  return <section><DurumSayilari ogeler={[['Yetkili Dosya', v.dosyalar.length], ['Yetki Belgesi Bekleyen', v.bekleyen.length], ['Süresi Dolan Yetki', v.dolan.length]]} /><Bolum b="Yetki Belgesi Bekleyen Dosyalar" />{v.bekleyen.length ? v.bekleyen.map(sat) : <Bos m="Yetki belgesi bekleyen dosya bulunmamaktadır." adim="Yetki belgesi istenen dosya olduğunda burada görünür; belgeyi buradan yüklersiniz." />}
+    <Bolum b="Süresi Dolmak Üzere Olan Yetki Belgeleri" />{v.dolan.length ? v.dolan.map(sat) : <Bos m="Süresi dolmak üzere olan yetki belgesi bulunmamaktadır." adim="Yetki belgesinin süresi 30 gün içinde dolacaksa burada uyarı görünür." />}
+    <Bolum b="Dosyalarım" />{v.dosyalar.length ? v.dosyalar.map(sat) : <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir; arıza bildirimi için Arıza Bildir düğmesini kullanınız." />}</section>;
 }
 
 type Y = { kimlik: string; dosya: string; dosya_no: string; yat_adi: string; kapsam: string[]; parasal_sinir: string | null; bitis: string | null; yetki_durumu: string; yenileme: string | null };

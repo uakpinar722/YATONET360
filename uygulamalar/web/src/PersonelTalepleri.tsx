@@ -1,6 +1,7 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 /** YG-948: talep ekranında yıllık izin hakkı ve kalan bakiye. */
 export function IzinBakiyesi() {
@@ -13,7 +14,7 @@ export function IzinBakiyesi() {
 /** YG-922: Saha Sorumlusu dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar. */
 export function OzelAracOnayi() {
   const [f, setF] = useState({ tarih: '', guzergah: '', gerekce: '' }); const [m, setM] = useState('');
-  return <><div className="bolum">Özel Araç Kullanımı Ön Onayı</div><div className="ozet">{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Özel Araç Kullanımı Ön Onayı" /><div className="ozet">{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="oa-t">Yolculuk Tarihi</label><input required id="oa-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
     <label htmlFor="oa-g">Güzergâh</label><input required id="oa-g" value={f.guzergah} onChange={(e) => setF({ ...f, guzergah: e.target.value })} />
     <label htmlFor="oa-r">Gerekçe</label><input required id="oa-r" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />

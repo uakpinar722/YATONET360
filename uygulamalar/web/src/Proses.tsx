@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 const TURLER = ['Kompozit Laminasyon ve Kür', 'Yapıştırma, Sızdırmazlık ve Dolgu'];
 type Sinir = { proses_turu: string; sicaklik_min: string | null; sicaklik_max: string | null; nem_min: string | null; nem_max: string | null; dayanak: string };
@@ -19,7 +20,7 @@ export function ProsesFirma({ isEmri }: { isEmri: string }) {
   const al = (a: keyof typeof bos, ad: string, tip = 'text') => <><label htmlFor={`pr-${a}-${isEmri}`}>{ad}</label><input id={`pr-${a}-${isEmri}`} type={tip} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></>;
   const kompozit = f.tur === TURLER[0];
   const kaydet = () => void istek<{ sinirDisi: string[] }>(`/firma-portal/is-emri/${isEmri}/proses`, f).then((r) => { setM(r.sinirDisi.length ? `Kaydedildi; ${r.sinirDisi.join(', ')} sınır dışı. Teknik Uzmanın kararını bekleyiniz.` : 'Seans kaydedildi.'); setF({ ...bos, tur: f.tur }); return yk(); }).catch((e) => setM(e.message));
-  return <div className="blok"><div className="bolum">Proses Kayıtları</div>{m && <div className="not" role="status">{m}</div>}
+  return <div className="blok"><Bolum b="Proses Kayıtları" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet"><Sinirlar l={v.sinirlar} />{v.seanslar.map((x) => <div key={x.kimlik}>{satir(x)}</div>)}</div>
     <label htmlFor={`pr-t-${isEmri}`}>Proses Türü</label><select id={`pr-t-${isEmri}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TURLER.map((x) => <option key={x}>{x}</option>)}</select>
     {al('zaman', 'Seans Zamanı', 'datetime-local')}{al('sicaklik', 'Sıcaklık (°C)')}{al('nem', 'Bağıl Nem (%)')}
@@ -36,7 +37,7 @@ export function ProsesLgm({ isEmri }: { isEmri: string }) {
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   const al = (a: 'sicaklikMin' | 'sicaklikMax' | 'nemMin' | 'nemMax' | 'dayanak', ad: string) => <><label htmlFor={`ps-${a}-${isEmri}`}>{ad}</label><input id={`ps-${a}-${isEmri}`} value={s[a]} onChange={(e) => setS({ ...s, [a]: e.target.value })} /></>;
-  return <><div className="bolum">Proses Kayıtları</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Proses Kayıtları" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet"><Sinirlar l={v.sinirlar} /></div>
     {v.seanslar.map((x) => <div className="soru" key={x.kimlik}><span>{satir(x)}</span>{v.tu && x.durum === 'Karar Bekliyor' && <div className="tam">
       <label htmlFor={`pg-${x.kimlik}`}>Karar Gerekçesi</label><input id={`pg-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Tas = { kimlik: string; ad: string; baz_tarih: string; guncel_tarih: string; gerceklesme_tarihi: string | null; gecikme_nedeni: string | null };
 const tr = (s: string | null) => (s ? s.split('-').reverse().join('.') : '-');
@@ -10,7 +11,7 @@ export function KilometreTaslari({ dosya }: { dosya: string }) {
   const yk = () => istek<Tas[]>(`/dosya/${dosya}/kilometre`).then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, [dosya]);
   const is = (p: Promise<unknown>, ok: string) => void p.then(() => { setM(ok); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Kilometre Taşları</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Kilometre Taşları" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Kilometre taşını Ekle ile tanımlayınız.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.ad} · Baz: {tr(x.baz_tarih)} · Güncel: {tr(x.guncel_tarih)}{x.gerceklesme_tarihi ? ` · Gerçekleşti: ${tr(x.gerceklesme_tarihi)}` : ''}{x.gecikme_nedeni ? ` · Gecikme: ${x.gecikme_nedeni}` : ''} <button className="btn2 kucuk" onClick={() => setU({ ...u, kimlik: x.kimlik, guncel: x.guncel_tarih })}>Güncelle</button></div>)}</div>
     <label htmlFor="km-a">Kilometre Taşı</label><input required id="km-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
     <label htmlFor="km-b">Baz Tarih</label><input required id="km-b" type="date" value={f.baz} onChange={(e) => setF({ ...f, baz: e.target.value })} />

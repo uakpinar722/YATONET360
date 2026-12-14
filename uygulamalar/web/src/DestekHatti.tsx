@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 let HAT: Promise<string | null> | null = null;
 /** 7/24 Destek Hattı numarası (Şirket Bilgileri); girilmemişse null. Oturumsuz uç noktadan bir kez okunur. */
@@ -30,7 +31,7 @@ export function SirketBilgileri() {
   const yk = () => istek<NonNullable<typeof v>>('/sirket-bilgisi').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  return <div className="blok"><div className="bolum">Şirket Bilgileri</div>{m && <div className="not" role="status">{m}</div>}
+  return <div className="blok"><Bolum b="Şirket Bilgileri" />{m && <div className="not" role="status">{m}</div>}
     {v.alanlar.map((a) => <div key={a.anahtar} className="soru"><span>{a.ad}: {a.deger ?? 'Girilmedi'}</span>
       {v.duzenler && <span><label htmlFor={`sb-${a.anahtar}`} className="gizli-etiket">{a.ad}</label><input id={`sb-${a.anahtar}`} placeholder={a.ornek} value={d[a.anahtar] ?? ''} onChange={(e) => setD({ ...d, [a.anahtar]: e.target.value })} />
         <button className="btn2 kucuk" disabled={!d[a.anahtar]} onClick={() => void istek('/sirket-bilgisi', { anahtar: a.anahtar, deger: d[a.anahtar] }).then(() => { setM(`${a.ad} kaydedildi.`); setD({ ...d, [a.anahtar]: '' }); HAT = null; return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></span>}</div>)}</div>;
@@ -46,7 +47,7 @@ export function BankaHesaplari() {
   if (!v) return null;
   const kaydet = (g: object, not: string) => void istek('/lgm-banka-hesabi', g).then(() => { setM(not); return yk(); }).catch((e: Error) => setM(e.message));
   const ib = (i: string) => i.replace(/(.{4})/g, '$1 ').trim();
-  return <div className="blok"><div className="bolum">Banka Hesapları</div>{m && <div className="not" role="status">{m}</div>}
+  return <div className="blok"><Bolum b="Banka Hesapları" />{m && <div className="not" role="status">{m}</div>}
     {v.hesaplar.map((h) => <div key={h.kimlik} className="soru"><span>{h.banka} · {h.para_birimi} · {ib(h.iban)} · SWIFT: {h.swift ?? 'Girilmedi'}{h.aktif ? '' : ' · Kullanım dışı'}</span>
       {v.duzenler && <span><label htmlFor={`bh-${h.kimlik}`} className="gizli-etiket">SWIFT Kodu</label><input id={`bh-${h.kimlik}`} placeholder="SWIFT" value={sw[h.kimlik] ?? ''} onChange={(e) => setSw({ ...sw, [h.kimlik]: e.target.value })} />
         <button className="btn2 kucuk" disabled={!sw[h.kimlik]} onClick={() => kaydet({ kimlik: h.kimlik, swift: sw[h.kimlik] }, 'SWIFT kodu kaydedildi.')}>Kaydet</button>

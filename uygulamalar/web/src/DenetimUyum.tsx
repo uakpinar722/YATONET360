@@ -1,6 +1,7 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Ek = { planlar: { kimlik: string; yil: number; surecler: string[]; aciklama: string | null; durum: string }[]; planHazirlar: boolean; raporlar: boolean; bulgular: { kimlik: string; denetim_no: string; sinif: string; tanim: string; durum: string; takip_sonucu: string | null; takip_notu: string | null }[]; ozet: { sinif: string; acik: number; kapandi: number }[] };
 /** YG-1676, YG-1680: yıllık plan ve bulgu takibi. */
@@ -38,7 +39,7 @@ export function ResmiGazete() {
 function UyumBaglari({ v, yenile }: { v: Rg; yenile: () => void }) {
   const [f, setF] = useState({ mum: '', tur: '', kod: '' }); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setF({ ...f, kod: '' }); yenile(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Kural Bağları</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Kural Bağları" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ub-m">Uyum Kuralı</label><select id="ub-m" value={f.mum} onChange={(e) => setF({ ...f, mum: e.target.value })}><option value="">Seçiniz</option>{v.kurallar.map((k) => <option key={k.mum_no} value={k.mum_no}>{k.mum_no} · {k.yukumluluk.slice(0, 60)}</option>)}</select>
     <label htmlFor="ub-t">Bağ Türü</label><select id="ub-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option value="">Seçiniz</option>{(v.bagTurleri ?? []).map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="ub-k">{f.tur === 'Şablon Metni' ? 'Şablon Kodu' : f.tur === 'Eğitim' ? 'Eğitim Adı' : 'Ad'}</label><input id="ub-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { STablo } from './SiraliTablo';
+import { Bolum } from './BolumAciklama';
 
 type Izin = { tur: 'Kamera' | 'Konum'; verildi: boolean; zaman: string | null; aydinlatma: { kod: string; surum: string; baslik: string; metin: string } | null };
 declare global { interface Window { ReactNativeWebView?: { postMessage: (m: string) => void } } }
@@ -24,7 +25,7 @@ export function IzinYonetimi() {
   const yk = () => izinleriAl().then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
-  return <div className="blok"><div className="bolum">Uygulama İzinleri</div>{m && <div className="hata" role="alert">{m}</div>}
+  return <div className="blok"><Bolum b="Uygulama İzinleri" />{m && <div className="hata" role="alert">{m}</div>}
     {/* CEO 14.12.2026: estetik tablo, renkli satırlar; durum rozette, işlem sağ sütunda. */}
     <div className="tablo"><STablo className="kartli"><thead><tr><th>İzin</th><th className="sut-dar">Durum</th><th className="sut-dar" /></tr></thead>
       <tbody>{l.map((i) => <tr key={i.tur}>
@@ -50,7 +51,7 @@ export function BiyometrikGiris() {
   const [m, setM] = useState('');
   if (!mobilde()) return null;
   const gonder = (ac: boolean) => { window.ReactNativeWebView!.postMessage(JSON.stringify({ tur: 'biyometrik', ac })); setM(ac ? 'Biyometrik açılış cihazınızda etkinleştiriliyor.' : 'Biyometrik açılış kapatıldı.'); };
-  return <div className="blok"><div className="bolum">Biyometrik Açılış</div><div className="not">Uygulama açılırken parmak izi, yüz tanıma veya cihaz PIN&apos;i istenir. Doğrulama kodunun yerine geçmez.</div>
+  return <div className="blok"><Bolum b="Biyometrik Açılış" /><div className="not">Uygulama açılırken parmak izi, yüz tanıma veya cihaz PIN&apos;i istenir. Doğrulama kodunun yerine geçmez.</div>
     <div className="dugmeler"><button className="btn2 kucuk" onClick={() => gonder(true)}>Etkinleştir</button><button className="btn2 kucuk" onClick={() => gonder(false)}>Kapat</button></div>{m && <div className="not" role="status">{m}</div>}</div>;
 }
 

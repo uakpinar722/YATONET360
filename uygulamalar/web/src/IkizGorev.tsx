@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { STablo } from './SiraliTablo';
+import { Bolum } from './BolumAciklama';
 
 type Atama = { kimlik: string; rol_adi: string; rol_sahibi_birim: string; atama_turu: string; ad_soyad: string; benim: boolean; baslangic: string; bagli: string | null };
 type Devir = { kimlik: string; rol_adi: string; eski: string; yeni: string | null; neden: string; durum: string; kalem: number };
@@ -27,7 +28,7 @@ export function IkizGorevler({ tum = false }: { tum?: boolean }) {
     <div className="not">Geçici Vekil ve İkiz Görev rolleri, rolün asıl sahibi atanınca kendiliğinden kapanır; açık işler Rol Devri göreviyle aktarılır.</div>
     {atamalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr>{tum && <th className="sut-dar">Kişi</th>}<th>Rol</th><th className="sut-dar">Atama Türü</th><th>Bağlı Roller</th><th className="sut-dar">Başlangıç</th></tr></thead>
       <tbody>{atamalar.map((a) => <tr key={a.kimlik}>{tum && <td data-ad="Kişi" className="sut-dar"><b>{a.ad_soyad}</b></td>}<td data-ad="Rol">{a.rol_adi}</td><td data-ad="Atama Türü" className="sut-dar">{tur(a.atama_turu)}</td><td data-ad="Bağlı Roller">{a.bagli ?? '—'}</td><td data-ad="Başlangıç" className="sut-dar">{a.baslangic ? a.baslangic.split('-').reverse().join('.') : '—'}</td></tr>)}</tbody></STablo></div>}
-    {tum && v.devirler.length > 0 && <><div className="bolum">Rol Devirleri</div>
+    {tum && v.devirler.length > 0 && <><Bolum b="Rol Devirleri" />
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th>Eski</th><th>Yeni</th><th className="sut-dar">Durum</th><th className="sut-dar tutar">Açık Kalem</th></tr></thead>
         <tbody>{v.devirler.map((d) => <tr key={d.kimlik}><td data-ad="Rol">{d.rol_adi}</td><td data-ad="Eski">{d.eski}</td><td data-ad="Yeni">{d.yeni ?? '—'}</td><td data-ad="Durum" className="sut-dar"><em className="rozet gri">{d.durum}</em></td><td data-ad="Açık Kalem" className="sut-dar tutar">{d.kalem}</td></tr>)}</tbody></STablo></div></>}
     {tum && v.uygular && <button className="btn2 kucuk" onClick={uygula}>İkiz Görev Planını Uygula</button>}

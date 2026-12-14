@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos, kalan, Rozet } from './Bugun';
+import { Bolum } from './BolumAciklama';
+import { DosyaOzetAc } from './DosyaBag';
+import { Oncelik } from './Dosya';
 
 type Kisi = { kimlik: string; ad: string; yuk: number; ust: number | null };
 type Satir = { kimlik: string; dosya_no: string; oncelik: string; yat_adi: string; son: string | null; eksik: string[]; oneri: Record<string, string | null> };
@@ -24,8 +27,8 @@ export function AtamaSayfasi() {
     {bolumler.map((b) => <div key={b.vekaletRolu}>
       <div className="bolum">{b.vekaletRolu} Vekâleten · Atama Bekleyenler</div>
       {b.kuyruk.length === 0 ? <Bos m="Atama bekleyen dosya bulunmamaktadır." adim="Yeni dosya açıldığında atama bekleyen dosya burada listelenir ve size bildirim gider." /> : b.kuyruk.map((k) => { const kl = k.son ? kalan(k.son) : null; return <div key={k.kimlik} className={`ozet kart-sol${k.oncelik === 'Kritik' ? ' hata' : ''}`}>
-        <div className="ust2"><b>{k.dosya_no} · {k.yat_adi}</b>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</div>
-        <div className="not">{k.oncelik} · Atanacak: {k.eksik.join(', ')}</div>
+        <DosyaOzetAc no={k.dosya_no} ek={k.yat_adi}>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</DosyaOzetAc>
+        <div className="not"><Oncelik o={k.oncelik} /> · Atanacak: {k.eksik.join(', ')}</div>
         {k.eksik.map((rol) => { const a = `${k.kimlik}:${rol}`; const l = b.ekip[rol] ?? []; const on = k.oneri[rol]; const deger = sec[a] ?? on ?? '';
           return <div key={rol}>
             <label htmlFor={`at-${a}`}>{rol}{on ? ` · YATONET önerisi: ${l.find((x) => x.kimlik === on)?.ad ?? ''}` : ''}</label>
@@ -34,7 +37,7 @@ export function AtamaSayfasi() {
             <button className="btn evet" disabled={!deger} onClick={() => ata(k.kimlik, rol, deger, tal[a])}>Ata</button>
           </div>; })}
       </div>; })}
-      <div className="bolum">Ekip Yükü</div>
+      <Bolum b="Ekip Yükü" />
       {Object.entries(b.ekip).map(([rol, l]) => <div key={rol} className="ozet"><b>{rol}</b>{l.length === 0 ? <div className="not">Bu rolde aktif personel bulunmamaktadır.<div className="ilk-adim">İlk adım: İnsan Kaynakları bu role personel atadığında burada yüküyle görünür.</div></div> : l.map((x) => <div key={x.kimlik} className="not">{yukYazi(x)}</div>)}</div>)}
     </div>)}
   </>;

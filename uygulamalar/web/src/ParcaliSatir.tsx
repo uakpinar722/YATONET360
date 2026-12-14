@@ -1,10 +1,11 @@
+import { basHarfBuyuk } from './Yazim';
 /**
  * CEO 11.12.2026: "a · b · c" biçimindeki bilgi satırı; kısa parçalar ayraçlı bilgi satırı olur, uzun cümle altta düz metin kalır.
  * "Etiket: değer" biçimli parça (Gerekli kanıt, Beklenen eylem, Hedef zaman …) etiketli bilgi şeridi olur. Her parçanın ilk harfi büyük gösterilir.
  * Kısa parça: 30 karakteri geçmeyen ve nokta ile bitmeyen parça.
  */
 const ilk = (m: string) => m.replace(/^(\s*)(\p{L})/u, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
-const basHarf = (m: string) => m.replace(/(^|\s)(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
+const basHarf = (m: string) => basHarfBuyuk(m); // CEO 14.12.2026: bağlaçlar küçük
 const ETIKETLI = /^([^:·]{2,28}):\s+(.+)$/s;
 /** CEO 11.12.2026: etiketinde "tarih" geçen parça tarih şeridi; gerekçe / uyarı / hatırlatma parçası dikkat çeken ikaz şeridi olur. */
 const IKAZ = /^(gerekçe|uyarı|hatırlatma|dikkat)$/iu;

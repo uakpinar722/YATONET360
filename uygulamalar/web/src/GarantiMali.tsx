@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 type M = { kimlik: string; kayit_no: string; kalem: string; tutar_eur: string; karsilayan: string; mahsup_referansi: string | null; durum: string; garanti_no: string | null };
 type B = { kimlik: string; basvuru_no: string; marka: string; model: string | null; seri_no: string | null; parca_no: string | null; ariza_tanimi: string; uretici: string; durum: string; karar_tarihi: string | null; karsilanan_eur: string | null; sonuc_notu: string | null };
@@ -19,7 +20,7 @@ export function GarantiMali({ id }: { id: string }) {
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   const al = (o: Record<string, string>, set: (x: Record<string, string>) => void, k: string, ad: string, tur = 'text') => <><label htmlFor={`gm-${k}`}>{ad}</label><input id={`gm-${k}`} type={tur} value={o[k]} onChange={(e) => set({ ...o, [k]: e.target.value })} /></>;
   return <details><summary>Garanti Maliyeti ve Üretici Başvurusu ({v.maliyetler.length + v.basvurular.length})</summary>{m && <div className="not" role="status">{m}</div>}
-    <div className="bolum">Garanti Maliyet Kaydı</div>
+    <Bolum b="Garanti Maliyet Kaydı" />
     {v.maliyetler.map((x) => <div key={x.kimlik} className="soru"><span>{x.kayit_no} · {x.kalem} · {eur(Number(x.tutar_eur))} · {x.karsilayan}{x.mahsup_referansi ? ` · Mahsup: ${x.mahsup_referansi}` : ''}{x.garanti_no ? ` · ${x.garanti_no}` : ''} · {x.durum}</span></div>)}
     <div className="ozet">
       <label htmlFor="gm-g">Garanti Kaydı</label><select id="gm-g" value={gm.garanti} onChange={(e) => setGm({ ...gm, garanti: e.target.value })}><option value="">Seçiniz</option>{v.garantiKayitlari.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.kayit_no}</option>)}</select>
@@ -30,7 +31,7 @@ export function GarantiMali({ id }: { id: string }) {
       {al(gm, (x) => setGm(x as typeof gm), 'aciklama', 'Garanti Maliyeti Açıklaması')}
       <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" disabled={!gm.tutar || (gm.karsilayan !== 'LGM' && !gm.mahsup.trim())} onClick={() => is(istek(`/dosya/${id}/garanti-maliyet`, { ...gm, garanti: gm.garanti || undefined }), 'Garanti maliyeti Ticari İşler Direktörü onayına gönderildi.')}>Onaya Gönder</OnayaGonder>
     </div>
-    <div className="bolum">Üretici Garanti Başvurusu</div>
+    <Bolum b="Üretici Garanti Başvurusu" />
     {v.basvurular.map((x) => { const s = dg[x.kimlik] ?? {}; const set = (o: Record<string, string>) => setDg({ ...dg, [x.kimlik]: o }); return <div key={x.kimlik} className="ozet kart-sol"><b>{x.basvuru_no} · {x.marka}{x.model ? ` ${x.model}` : ''} · {x.durum}</b>
       <div>{x.ariza_tanimi} · {x.uretici}{x.seri_no ? ` · Seri ${x.seri_no}` : ''}{x.parca_no ? ` · Parça ${x.parca_no}` : ''}{x.karar_tarihi ? ` · Karar ${tarih(x.karar_tarihi)}` : ''}{x.karsilanan_eur !== null ? ` · Karşılanan ${eur(Number(x.karsilanan_eur))}` : ''}{x.sonuc_notu ? ` · ${x.sonuc_notu}` : ''}</div>
       {SONRAKI[x.durum] && <div className="tam">

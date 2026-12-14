@@ -3,6 +3,7 @@ import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { IsEmriSec } from './IsEmriBag';
 import { sayiOku } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 type O = { olcum_no: string; olcum_noktasi: string; olculen_buyukluk: string; ozet_deger: string; birim: string; gecerlilik: string; sinir_disi: boolean };
 type K = { kullanici: string; ad_soyad: string };
@@ -24,7 +25,7 @@ export function Olcum({ dosya, olcumler, ekip, yenile }: { dosya: string; olcuml
     {olcumler.length > 0 && <STablo><thead><tr><th>No</th><th>Nokta</th><th>Büyüklük</th><th>Değer</th><th>Geçerlilik</th></tr></thead><tbody>
       {olcumler.map((x) => <tr key={x.olcum_no} className={x.sinir_disi ? 'uyari' : undefined}><td>{x.olcum_no}</td><td>{x.olcum_noktasi}</td><td>{x.olculen_buyukluk}</td><td>{String(x.ozet_deger).replace('.', ',')} {x.birim}{x.sinir_disi ? ' · Sınır dışı' : ''}</td><td>{x.gecerlilik}</td></tr>)}
     </tbody></STablo>}
-    <div className="bolum">Yeni Ölçüm</div>
+    <Bolum b="Yeni Ölçüm" />
     {al('nokta', 'Ölçüm Noktası')}{al('buyukluk', 'Ölçülen Büyüklük')}{al('birim', 'Birim')}{al('yontem', 'Yöntem')}{al('cihaz', 'Cihaz')}
     <label htmlFor="ol-kalibrasyon">Kalibrasyon Durumu</label><select id="ol-kalibrasyon" value={f.kalibrasyon} onChange={(e) => setF({ ...f, kalibrasyon: e.target.value, gecerlilik: e.target.value === 'Süresi geçmiş' && f.gecerlilik === 'Geçerli' ? 'Sınırlı' : f.gecerlilik })}>{['Geçerli', 'Saha doğrulaması', 'Süresi geçmiş'].map((x) => <option key={x}>{x}</option>)}</select>
     {f.kalibrasyon === 'Süresi geçmiş' && <div className="uyari">Kalibrasyonu geçmiş cihaz sonucu kesin değer olarak kullanılmaz; bilgi olarak kaydedilir.</div>}

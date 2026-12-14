@@ -4,6 +4,7 @@ import { istek } from './api';
 import { eur } from './bicim';
 import { Bos, MaliErkenUyarilar, Rozet, TahsilatIzleme } from './Bugun';
 import { Cubuklar, Doluluk, Halka, KpiKutu, RENK, Sutunlar } from './Grafik';
+import { Bolum } from './BolumAciklama';
 
 type Butce = { birim: string; butce: number; gerceklesen: number; donemButcesi: number; oran: number | null; asim: boolean };
 type Gosterge = {
@@ -41,7 +42,7 @@ export function GostergelerButce() {
         <KpiKutu et="Tahsil Edilen" deger={eur(v.sigortaTahsilat.tahsilEur)} alt={`${v.sigortaTahsilat.tahsilatAdedi} Sigorta Tahsilatı`} ton="yesil" />
         <KpiKutu et="Açık Alacak" deger={eur(v.sigortaTahsilat.acikEur)} alt={v.sigortaTahsilat.vadeyiGecen ? `${v.sigortaTahsilat.vadeyiGecen} Vadesi Geçen` : 'Vadesi Geçen Yok'} ton={v.sigortaTahsilat.vadeyiGecen ? 'kirmizi' : 'lac'} />
       </div>
-      <div className="bolum">Teklif Dönüşümü</div>
+      <Bolum b="Teklif Dönüşümü" />
       <div className="grafik-kart">
         <div className="gk-sol">
           <div className="gk-baslik">Dönem Dönüşümü{v.teklif.uyari && <Rozet s="kirmizi" c="%60 Altı" />}</div>
@@ -72,13 +73,13 @@ export function GostergelerButce() {
         <div className="not">Ayrıntı için birime tıklayınız.</div>
         {birim && <BirimAyrinti yil={v.butce.yil} birim={birim} ay={AY} kapat={() => setBirim(null)} />}
       </>}
-      <div className="bolum">Sigorta Tahsilatı ve Mutabakat</div>
+      <Bolum b="Sigorta Tahsilatı ve Mutabakat" />
       <div className="kpi-satiri">
         <KpiKutu et="Dönemde Tahsil Edilen" deger={eur(v.sigortaTahsilat.tahsilEur)} alt={`${v.sigortaTahsilat.tahsilatAdedi} Tahsilat`} ton="yesil" />
         <KpiKutu et="Ortalama Tahsil Süresi" deger={v.sigortaTahsilat.ortalamaGun === null ? '—' : `${v.sigortaTahsilat.ortalamaGun.toLocaleString('tr-TR')} Gün`} alt={`Vade ${v.sigortaTahsilat.vadeGun} Gün`} ton={v.sigortaTahsilat.ortalamaGun !== null && v.sigortaTahsilat.ortalamaGun > v.sigortaTahsilat.vadeGun ? 'kirmizi' : 'lac'} />
         <KpiKutu et="Mutabakat Raporu" deger={`${v.mutabakat.gonderilen} / ${v.mutabakat.toplam}`} alt={v.mutabakat.geciken ? `${v.mutabakat.geciken} Rapor Gecikti` : 'Gönderilen / Toplam'} ton={v.mutabakat.geciken ? 'kirmizi' : 'yesil'} />
       </div>
-      <div className="bolum">Aylık Mali Sonuç (RP-TIC-002)</div>
+      <Bolum b="Aylık Mali Sonuç (RP-TIC-002)" />
       <div className="grafik-kart tek"><div className="gk-baslik">Dönem Sonu Açık Tutarlar</div>
         <Cubuklar bicim={eur} veri={[{ et: 'Faturalanmamış İş', deger: v.maliSonuc.faturalanmamisIs, renk: RENK.sari }, { et: 'Tahsil Edilmemiş', deger: v.maliSonuc.tahsilEdilmemis, renk: RENK.kirmizi }, { et: 'Firmaya Ödenmemiş', deger: v.maliSonuc.firmayaOdenmemis, renk: RENK.lac }]} /></div>
     </>}
@@ -114,13 +115,13 @@ export function TahsilatKapanis() {
     <MaliErkenUyarilar />
     <TahsilatIzleme />
     <FaturasizIsler />
-    <div className="bolum">Mali Kapanış Bekleyen Dosyalar</div>
+    <Bolum b="Mali Kapanış Bekleyen Dosyalar" />
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>
       {v.bekleyen.length === 0 ? <Bos m="Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır." adim="Teknik kapanışı yapılan dosya mali kapanışınız için burada görünür." /> : v.bekleyen.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.durum === 'Uyarı' ? ' hata' : ''}`}>
         <div className="ust2"><b>{x.dosyaNo}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
         <div className="not">Teknik kapanıştan bu yana · Hedef {v.hedef}, uyarı {v.uyari} iş günü</div></div>)}
-      <div className="bolum">Dönemde Kapanan</div>
+      <Bolum b="Dönemde Kapanan" />
       <div className="donem-secimi"><Donem d={d} set={setD} /></div>
       <div className="grafik-kart dikey">{/* CEO 11.12.2026: değerler alt alta, sağda büyük halka */}
         <div className="gk-sol"><div className="gk-baslik">Mali Kapanış Süresi</div>

@@ -2,6 +2,7 @@ import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { guvenliAdres, tarih, tarihSaat, isoZaman } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 interface V {
   onKosul: string[]; ds: boolean; aktarimlar: string[]; oneri: string | null;
@@ -22,7 +23,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
   const yap = (f: () => Promise<unknown>, t: string) => { setH(''); setM(''); void f().then(() => { setM(t); return yukle(); }).catch((e) => setH((e as Error).message)); };
   const t = v.toplanti; const gorsel = v.katilimcilar.some((x) => x.gorsel);
   return <>
-    <div className="bolum">Kapsam Hazırlık Toplantısı (TPL-06)</div>
+    <Bolum b="Kapsam Hazırlık Toplantısı (TPL-06)" />
     <div className="ozet">
       {h && <div className="hata" role="alert">{h}</div>}{m && <div className="not" role="status">{m}</div>}
       <div>Katılımcılar: {v.katilimcilar.map((x) => `${x.ad} (${x.rol}${x.gorsel ? ', görüntülü' : ''})`).join(', ') || '---'}</div>
@@ -35,11 +36,11 @@ export function KapsamToplantisi({ id }: { id: string }) {
         </>}
       </>}
       {t && <div>{tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={guvenliAdres(t.baglanti)} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}
-      <div className="bolum">Kontrol Listesi</div>
+      <Bolum b="Kontrol Listesi" />
       <div className="not">Toplantıda yalnız ⚠ işaretli maddeler görüşülür.</div>
       {v.kontrolListesi.map((x) => <div key={x.madde} className={x.uyari ? 'uyari' : undefined}>{x.uyari ? '⚠' : '✓'} {x.madde}: {x.aciklama}</div>)}
       {t && <>
-        <div className="bolum">Kararlar</div>
+        <Bolum b="Kararlar" />
         {v.kararlar.length === 0 && <div className="bos">Karar girilmedi.</div>}
         {v.kararlar.map((x) => <div key={x.kimlik}>{x.aktarim_hedefi ?? 'Karar'} · {x.metin} · {x.sorumlu} · {tarih(x.hedef)}{x.gorev_durumu ? ` · Görev: ${x.gorev_durumu}` : ''}</div>)}
         {v.ds && t.durum === 'Planlandı' && <>

@@ -3,6 +3,7 @@ import { Cubuklar, Halka, KpiKutu, RENK } from './Grafik';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 type V = { donem: string; ozet: { olusturulan: number; gonderilen: number; revizyon: number; hazirlik_saat: string | null; karar_saat: string | null; gonderilen_tutar: string }; durumlar: { statu: string; n: number }[]; kararlar: { karar: string; n: number }[]; muhataplar: { teklif_muhatabi: string; n: number; tutar: string }[] };
 
@@ -24,12 +25,12 @@ export function TeklifPerformans() {
         <KpiKutu et="Gönderilen Tutar" deger={eur(v.ozet.gonderilen_tutar)} ton="yesil" />
         <KpiKutu et="Ortalama Süreler" deger={saat(v.ozet.hazirlik_saat)} alt={`Hazırlık · Karar ${saat(v.ozet.karar_saat)}`} />
       </div>
-      <div className="bolum">Durum Dağılımı</div>
+      <Bolum b="Durum Dağılımı" />
       {v.durumlar.length ? <div className="grafik-kart tek"><Cubuklar veri={v.durumlar.map((x) => ({ et: x.statu, deger: x.n, renk: DURUM_RENK[x.statu] ?? RENK.brz }))} /></div> : <Bos m="Kayıt bulunmamaktadır." adim="Dönemde teklif gönderildiğinde dağılım burada oluşur." />}
-      <div className="bolum">Karar Dağılımı</div>
+      <Bolum b="Karar Dağılımı" />
       {v.kararlar.length ? <div className="grafik-kart"><div className="gk-sol"><Cubuklar veri={v.kararlar.map((x) => ({ et: x.karar, deger: x.n, renk: KARAR_RENK(x.karar) }))} /></div>
         <div className="gk-sag"><Halka oran={toplamKarar ? Math.round((tamOnay / toplamKarar) * 100) : null} et="Tam Onay" boyut={150} /></div></div> : <Bos m="Kayıt bulunmamaktadır." adim="Teklif kararları geldiğinde dağılım burada oluşur." />}
-      <div className="bolum">Muhataba Göre</div>
+      <Bolum b="Muhataba Göre" />
       {v.muhataplar.length ? <div className="grafik-kart tek"><Cubuklar bicim={(x) => eur(x)} veri={v.muhataplar.map((x) => ({ et: `${x.teklif_muhatabi} (${x.n} Teklif)`, deger: Number(x.tutar), renk: RENK.lac }))} /></div> : <Bos m="Kayıt bulunmamaktadır." adim="Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur." />}
     </>}</>;
 }

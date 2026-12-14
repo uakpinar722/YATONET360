@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Satir = { kimlik: string; teklif_no: string; sira_no: number; kartela_kodu: string; aciklama: string; resmi_onay_karari: string | null };
 
@@ -10,7 +11,7 @@ export function ResmiOnayIsaretleri({ dosya }: { dosya: string }) {
   useEffect(() => { void yk(); }, [dosya]);
   if (!l.length) return null;
   const isaretle = (k: string, karar: string) => void istek(`/teklif-kalemi/${k}/resmi-onay`, { karar }).then(() => { setM('Karar kaydedildi.'); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Resmî / Klas Onayı Gerekebilir</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Resmî / Klas Onayı Gerekebilir" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.teklif_no} · {x.sira_no}. {x.kartela_kodu} · {x.aciklama} · {x.resmi_onay_karari ?? 'Değerlendirilmedi'}</span>
       <button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekli')}>Gerekli</button><button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekmez')}>Gerekmez</button></div>)}</>;
 }
@@ -22,7 +23,7 @@ export function KartelaResmiEtiket() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const yap = (etiket: boolean, k = kod.trim()) => void istek(`/kartela/${encodeURIComponent(k)}/resmi-onay`, { etiket }).then(() => { setM(etiket ? 'Etiket eklendi.' : 'Etiket kaldırıldı.'); setKod(''); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Resmî / Klas Onayı Etiketi</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Resmî / Klas Onayı Etiketi" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 && <div className="not">Etiketli işlem bulunmamaktadır.<div className="ilk-adim">İlk adım: Resmî veya klas onayı gereken işlemi Etiketle ile işaretleyiniz.</div></div>}{l.map((x) => <div key={x.kod}>{x.kod} · {x.islem} <button className="btn2 kucuk" onClick={() => yap(false, x.kod)}>Kaldır</button></div>)}</div>
     <label htmlFor="ro-k">İşlem Kodu</label><input required id="ro-k" value={kod} onChange={(e) => setKod(e.target.value)} />
     <button className="btn2 kucuk" disabled={!kod.trim()} onClick={() => yap(true)}>Etiketle</button></>;

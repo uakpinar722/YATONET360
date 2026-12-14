@@ -3,6 +3,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
+import { Bolum } from './BolumAciklama';
 
 const TURLER = ['Kompozit Laminasyon ve Kür', 'Yapıştırma, Sızdırmazlık ve Dolgu'];
 type Rapor = { kimlik: string; rapor_no: string; durum: string; kapsam: string };
@@ -20,10 +21,10 @@ export function YontemRaporu({ dosya }: { dosya: string }) {
   const sinirVar = [f.sicaklikMin, f.sicaklikMax, f.nemMin, f.nemMax].some((x) => x.trim());
   const kaydet = () => void istek<{ raporNo: string }>(`/dosya/${dosya}/yontem-raporu`, { kapsam: f.kapsam, malzeme: f.malzeme, sira: f.sira, eszamanli: f.eszamanli || undefined, muadil: f.muadil.split('\n').map((x) => x.trim()).filter(Boolean), veriFoyleri: vf.filter((x) => x.malzeme.trim() || x.belge), sinirlar: sinirVar ? [{ tur: f.tur, sicaklikMin: f.sicaklikMin, sicaklikMax: f.sicaklikMax, nemMin: f.nemMin, nemMax: f.nemMax }] : [] })
     .then((r) => { setM(`${r.raporNo} Teknik Müdür onayına gönderildi.`); setF(bos); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Onarım Yöntem Raporu</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Onarım Yöntem Raporu" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.map((x) => <div key={x.kimlik}>{x.rapor_no} · {x.durum}</div>)}</div>
     {al('kapsam', 'Yöntem Kapsamı', true)}{al('malzeme', 'Malzeme Tablosu', true)}{al('sira', 'Uygulama Sırası', true)}{al('eszamanli', 'Eş Zamanlı Yapılamayacak İşler', true)}{al('muadil', 'Muadil Parçalar (her satıra bir parça)', true)}
-    <div className="bolum">Malzeme Veri Föyleri (Her Malzeme için)</div>
+    <Bolum b="Malzeme Veri Föyleri (Her Malzeme için)" />
     {vf.map((x, n) => <div key={n} className="ozet"><label htmlFor={`vf-m-${n}`}>Malzeme</label><input id={`vf-m-${n}`} value={x.malzeme} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, malzeme: e.target.value } : z)))} />
       <label htmlFor={`vf-b-${n}`}>Hasar Bölgesi</label><input id={`vf-b-${n}`} value={x.bolge} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, bolge: e.target.value } : z)))} />
       <BelgeSec ad={`Veri Föyü ${n + 1}`} bagTuru="Dosya" bagKimligi={dosya} deger={x.belge} sec={(v) => setVf(vf.map((z, k) => (k === n ? { ...z, belge: v } : z)))} /></div>)}

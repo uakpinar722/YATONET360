@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { OnayaGonder } from './Dugme';
 import { tarih } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 /** YG-1667, TZ-7: kapasitesi dolu firma için Dosya Sorumlusu gerekçeyle istisna ister (Teknik ve Operasyon Direktörü, 24 saat). */
 export function KapasiteIstisnaIste({ dosya, firma }: { dosya: string; firma: string }) {
@@ -21,7 +22,7 @@ export function KapasiteIstisnaKarar() {
   const yk = () => istek<{ yetkili: boolean; secenekler: string[]; kayitlar: K[] }>('/kapasite-istisnasi').then((r) => setV(r.yetkili ? r : null)).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v || !v.kayitlar.length) return null;
-  return <><div className="bolum">Kapasite İstisnası Kararları</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Kapasite İstisnası Kararları" />{m && <div className="not" role="status">{m}</div>}
     {v.kayitlar.map((x) => { const s = f[x.kimlik] ?? {}; const set = (y: typeof s) => setF({ ...f, [x.kimlik]: { ...s, ...y } });
       return <div key={x.kimlik} className="ozet kart-sol"><b>{x.dosya_no} · {x.ticari_unvan}</b><div>Beyan edilen kapasite: {x.kapasite_is ?? '—'} iş · Talep: {tarih(x.talep_zamani)} · {x.gerekce}</div>
         <label htmlFor={`kis-${x.kimlik}`}>Karar</label><select id={`kis-${x.kimlik}`} value={s.s ?? ''} onChange={(e) => set({ s: e.target.value })}><option value="">Seçiniz</option>{v.secenekler.map((o) => <option key={o}>{o}</option>)}</select>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const gunYaz = (g: string) => `${Number(g.slice(3))} ${AY[Number(g.slice(0, 2)) - 1]}`;
@@ -10,7 +11,7 @@ export function OzelGunler() {
   const yk = () => istek<NonNullable<typeof v>>('/ozel-gunler').then((x) => { setV(x); setG(x.dogumGunu ?? ''); }).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v || (!v.liste.length && !v.dogumGunuGirebilir)) return null;
-  return <><div className="bolum">Özel Günler</div>
+  return <><Bolum b="Özel Günler" />
     {v.liste.length ? v.liste.map((x, i) => <div className="soru" key={i}><span>{gunYaz(x.gun)} · {x.ad} · {x.tur}</span></div>) : <Bos m="Önümüzdeki 7 günde özel gün bulunmamaktadır." adim="Özel gün kaydı eklendiğinde yaklaşan günler burada görünür." />}
     {v.dogumGunuGirebilir && <details><summary>Doğum Günüm</summary>{m && <div className="not" role="status">{m}</div>}
       <label htmlFor="og-ay">Ay</label><select id="og-ay" value={g.slice(0, 2)} onChange={(e) => setG(`${e.target.value}-${g.slice(3) || '01'}`)}><option value="">Seçiniz</option>{AY.map((a, i) => <option key={a} value={String(i + 1).padStart(2, '0')}>{a}</option>)}</select>

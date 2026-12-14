@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { DestekNumarasi } from './DestekHatti';
 import { AD } from './AlanDeger';
+import { Bolum } from './BolumAciklama';
 
 type B = { genelTelefon: string | null; destekHatti: string | null; genelEposta: string | null; portalEposta: string | null; webAdresi: string | null };
 
@@ -13,7 +14,7 @@ export function IletisimKutusu() {
   const tel = (t: string) => <a href={`tel:${t.replace(/[^\d+]/g, '')}`}>{t}</a>;
   return (
     <div>
-      <div className="bolum">İletişim</div>
+      <Bolum b="İletişim" />
       <div className="ozet">
         {/* CEO 14.12.2026: iki noktalar aynı hizada (AD bileşeni, YG-1567) */}
         {v.destekHatti && <AD et="7/24 Destek Hattı"><a href={`tel:${v.destekHatti.replace(/[^\d+]/g, '')}`}><DestekNumarasi t={v.destekHatti} /></a></AD>}
@@ -35,7 +36,7 @@ export function NumaraDogrulama({ id }: { id: string }) {
   if (l.length === 0) return null;
   return (
     <div>
-      <div className="bolum">Telefon Numarası Doğrulaması</div>
+      <Bolum b="Telefon Numarası Doğrulaması" />
       {m && <div className="not" role="status">{m}</div>}
       <div className="ozet">{l.map((x) => (
         <div key={x.kimlik}>{x.taraf_rolu} · {x.telefon} · {x.iletisim_dogrulandi ? `Doğrulandı (${new Date(x.iletisim_dogrulama_zamani!).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })})` : x.bekleyen_istek ? 'Doğrulama bağlantısı gönderildi' : 'Doğrulanmadı'}
@@ -56,7 +57,7 @@ export function SesKayitlari({ id }: { id: string }) {
   const yap = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); yk(); }).catch((e) => setM((e as Error).message));
   return (
     <div>
-      <div className="bolum">Görüşme Ses Kayıtları</div>
+      <Bolum b="Görüşme Ses Kayıtları" />
       {m && <div className="not" role="status">{m}</div>}
       {l.map((x) => (
         <div key={x.kimlik} className="kart">
@@ -91,7 +92,7 @@ export function WhatsappSablonlari() {
       {m && <div className="not" role="status">{m}</div>}
       <div className="ozet">{v.sablonlar.length === 0 ? <>Şablon bulunmamaktadır.<div className="ilk-adim">İlk adım: Aşağıdaki onaylı metinlerden WhatsApp şablonu önerip onaya gönderiniz; GENEL şablonu oturum penceresi dışındaki diğer iletiler içindir.</div></> : v.sablonlar.map((x) => <div key={x.kimlik}>{x.bld_kodu} ({x.dil}) · {x.meta_adi} · {x.durum}{x.meta_inceleme ? ` · ${x.meta_inceleme}` : ''}{x.meta_red_nedeni ? ` · ${x.meta_red_nedeni}` : ''}</div>)}</div>
       {v.oneriYetkisi && <>
-        <div className="bolum">Onaylı Metinlerden Şablon Önerisi</div>
+        <Bolum b="Onaylı Metinlerden Şablon Önerisi" />
         <label className="kutu"><input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /><span>Yalnız şablonu olmayanlar</span></label>
         <button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'tr' })}>GENEL (tr) Öner</button><button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'en' })}>GENEL (en) Öner</button>
         {liste.map((x) => <div key={`${x.kod}-${x.dil}`} className="soru"><span><b>{x.kod} ({x.dil})</b> · {x.baslik}{x.sablon ? ` · ${x.sablon}` : ''}<br /><small>{x.govde}</small>{!x.uygun && <div className="uyari">WhatsApp'a uygun değil: {x.engel.join(', ')}</div>}</span>

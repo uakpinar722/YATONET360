@@ -3,6 +3,7 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
+import { Bolum } from './BolumAciklama';
 
 // CEO 14.12.2026: alıcı listesi roldür; parantezde rolü o sırada yürüten personel. Yürüteni olmayan rol en altta, seçilemez.
 interface Kisi { rol: string; kimlik: string | null; ad_soyad: string | null }
@@ -33,7 +34,7 @@ export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) 
     <>
       <h1>Mesajlar</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
-      <div className="bolum">İç Mesaj</div>
+      <Bolum b="İç Mesaj" />
       {karsilar.map((k) => {
         const n = liste.filter((m) => m.karsi === k && !m.benden && !m.okunma_zamani).length;
         return <button key={k} type="button" className={`secenek orta${secili === k ? ' secili-kart' : ''}`} onClick={() => { setSecili(k); const x = kisiler.find((z) => z.kimlik === k); setSatir(x ? `${x.rol}|${k}` : ''); }}><b>{ad(k)}</b>{n > 0 && <em className="sayi">{n}</em>}</button>;
@@ -125,7 +126,7 @@ export function DuyuruYayimla() {
           <button className="btn" disabled={!baslik.trim()}>{yetki.onaysiz.includes(kapsam) ? 'Yayımla' : 'Onaya Gönder'}</button>
         </form>
       )}
-      <div className="bolum">Duyurularım</div>
+      <Bolum b="Duyurularım" />
       {liste.length === 0 && <Bos m="Duyuru bulunmamaktadır." adim="Yayımlanan duyurular burada görünür; zorunlu okumalar onayınızı bekler." />}
       {liste.length > 0 && (
         <div className="tablo"><STablo className="kartli">

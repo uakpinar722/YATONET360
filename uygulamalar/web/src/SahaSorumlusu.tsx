@@ -6,6 +6,7 @@ import { IzinKapisi } from './Izinler';
 import { belgeYukle } from './Kalite';
 import { GunlukKayit } from './Portallar';
 import { guvenliAdres, tarih } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 type V = {
   sahalar: { kimlik: string; dosya_no: string; yat_adi: string; durdu: boolean; koordinasyon: boolean }[]; sahaSiniri: number;
@@ -32,7 +33,7 @@ export function SahaSorumlusu() {
   return <>
     <h1>Saha</h1>
     {m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
-    {v.toplantilar.length > 0 && <div className="bolum">Yeni Görevler</div>}
+    {v.toplantilar.length > 0 && <Bolum b="Yeni Görevler" />}
     {v.toplantilar.map((t) => <div className="soru" key={t.kimlik}><span>{t.konu} · {tarih(t.baslangic)}</span>{t.gorusme_baglantisi && <a className="btn2 kucuk" href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</div>)}
     <div className="dugmeler">{SEKMELER.map((s) => <button key={s} className={sekme === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => setSekme(s)}>{s}</button>)}</div>
 
@@ -40,10 +41,10 @@ export function SahaSorumlusu() {
       {v.sahalar.length > v.sahaSiniri && <div className="uyari">Aynı anda en fazla {v.sahaSiniri} sahada görev verilir; {v.sahalar.length} sahanız var. Teknik Müdüre bildiriniz.</div>}
       {v.sahalar.length ? v.sahalar.map((s) => <details key={s.kimlik} open={acik === s.kimlik} onToggle={(e) => (e.target as HTMLDetailsElement).open && setAcik(s.kimlik)}><summary>{s.dosya_no} · {s.yat_adi}{s.koordinasyon ? ' · TPL-01 bugün kayıtlı' : ' · TPL-01 bekleniyor'}{s.durdu ? ' · İş durduruldu' : ''}</summary>
         <IsDurdur dosya={s.kimlik} durdu={s.durdu} baslatabilir={false} />
-        <div className="bolum">Günlük Saha Koordinasyonu (TPL-01)</div>
+        <Bolum b="Günlük Saha Koordinasyonu (TPL-01)" />
         {al(`kat${s.kimlik}`, 'Katılımcılar')}{al(`isl${s.kimlik}`, 'Günün İşleri')}{al(`rsk${s.kimlik}`, 'Riskler ve Çakışmalar')}{al(`kar${s.kimlik}`, 'Kararlar')}
         <button className="btn2 kucuk" onClick={() => void yap(() => istek('/saha-sorumlusu/koordinasyon', { dosya: s.kimlik, katilimcilar: g[`kat${s.kimlik}`], gununIsleri: g[`isl${s.kimlik}`], riskler: g[`rsk${s.kimlik}`], kararlar: g[`kar${s.kimlik}`] }), 'Günlük Saha Koordinasyonu kaydedildi.')}>Kaydet</button>
-        <div className="bolum">Yeni veya Gizli Hasar</div>
+        <Bolum b="Yeni veya Gizli Hasar" />
         {al(`hs${s.kimlik}`, 'Hasar Açıklaması')}
         <label className="kutu"><input type="checkbox" checked={g[`gz${s.kimlik}`] === '1'} onChange={(e) => setG({ ...g, [`gz${s.kimlik}`]: e.target.checked ? '1' : '' })} /><span>Gizli hasar</span></label>
         {foto(`h${s.kimlik}`, s.kimlik)}

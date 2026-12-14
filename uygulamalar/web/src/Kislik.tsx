@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Durum = { gerekli: boolean; sorumlu: string | null; taraflar: { kimlik: string; kisi_adi_soyadi: string; taraf_rolu: string }[]; ekip: { kimlik: string; ad_soyad: string; rol?: string }[] };
 
@@ -10,7 +11,7 @@ export function KislikSorumlusu({ dosya }: { dosya: string }) {
   useEffect(() => { void yk(); }, [dosya]);
   if (!d || (!d.gerekli && !d.sorumlu)) return null;
   const kaydet = () => { const [t, k] = sec.split(':'); void istek(`/dosya/${dosya}/kislik`, t === 'p' ? { kullanici: k } : { taraf: k }).then(() => { setM('Kışlık hazırlık sorumlusu kaydedildi.'); setSec(''); return yk(); }).catch((e) => setM(e.message)); };
-  return <><div className="bolum">Kışlık Hazırlık</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Kışlık Hazırlık" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">Kışlık Hazırlık Sorumlusu: {d.sorumlu ?? <b>Belirlenmedi</b>}</div>
     <label htmlFor="ks-s">Kışlık Hazırlık Sorumlusu Seçimi</label>
     <select required id="ks-s" value={sec} onChange={(e) => setSec(e.target.value)}><option value="">Seçiniz</option>

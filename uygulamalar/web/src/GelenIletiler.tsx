@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { PostaSatiri, type GelenPosta } from './PostaKutulari';
+import { Bolum } from './BolumAciklama';
+import { Oncelik } from './Dosya';
 
 type Oneri = { kimlik: string; dosyaNo: string };
 type Ileti = { kimlik: string; gonderen: string; gonderen_turu: string; icerik_turu: string; metin: string | null; konum: string | null; medya_adi: string | null; alinma_zamani: string; oncelik: string; kritik_sozcuk: string | null; durum: string; aktarim_son_zamani: string; otomatik_yanit: string | null; oneriler: Oneri[]; gecikti: boolean };
@@ -39,7 +41,7 @@ export function GelenIletiler() {
       {m && <div className="not" role="status">{m}</div>}
       {waGoster.map((x) => (
         <div key={x.kimlik} className={`kart${x.oncelik === 'Kritik' ? ' kritik' : ''}`}>
-          <div className="not">WhatsApp · {zaman(x.alinma_zamani)} · +{x.gonderen} · {x.gonderen_turu} · {x.oncelik}{x.kritik_sozcuk ? ` · "${x.kritik_sozcuk}"` : ''} · {x.durum} · Aktarım son: {zaman(x.aktarim_son_zamani)}{x.gecikti ? ' · Süre geçti' : ''}</div>
+          <div className="not">WhatsApp · {zaman(x.alinma_zamani)} · +{x.gonderen} · {x.gonderen_turu} · <Oncelik o={x.oncelik} />{x.kritik_sozcuk ? ` · "${x.kritik_sozcuk}"` : ''} · {x.durum} · Aktarım son: {zaman(x.aktarim_son_zamani)}{x.gecikti ? ' · Süre geçti' : ''}</div>
           {x.durum === 'Dosya Sorusu' && <div><strong>Hangi dosya?</strong></div>}
           <div>{icerik(x)}</div>
           {x.oneriler.map((d) => <span key={d.kimlik}><button type="button" onClick={() => aktar(x.kimlik, { dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk" onClick={() => talimat(x, d.kimlik)}>{d.dosyaNo} · Talimat Olarak Kaydet</button></span>)}
@@ -60,7 +62,7 @@ export function DosyaWhatsappIletileri({ id }: { id: string }) {
   if (l.length === 0) return null;
   return (
     <div>
-      <div className="bolum">WhatsApp İletileri</div>
+      <Bolum b="WhatsApp İletileri" />
       <div className="ozet">{l.map((x) => <div key={x.kimlik}><div className="not">Alındı {zaman(x.alinma_zamani)} · Aktarıldı {x.aktarim_zamani ? zaman(x.aktarim_zamani) : '—'}{x.aktaran ? ` · ${x.aktaran}` : ' · Sistem'} · +{x.gonderen} · {x.gonderen_turu}</div><div>{icerik(x)}</div></div>)}</div>
     </div>
   );

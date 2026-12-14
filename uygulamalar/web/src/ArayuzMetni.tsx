@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type M = { tr: string; en_oneri: string | null; hukuki: boolean; en_onayli: string | null; onay_zamani: string | null; bekliyor: boolean };
 type V = { hazirlar: boolean; onaylar: boolean; ceo: boolean; metinler: M[] };
@@ -16,7 +17,7 @@ export function ArayuzMetni() {
   const onayla = (l: string[]) => void istek<{ onaylanan: number; uyari?: string }>('/arayuz-metni/onay', { metinler: l }).then((r) => { setM(`${r.onaylanan} metin onaylandı.${r.uyari ? ` ${r.uyari}` : ''}`); setSec([]); return yk(); }).catch((e) => setM(e.message));
   const tum = v.metinler.filter((x) => (!bekleyen || !x.en_oneri) && (!ara.trim() || `${x.tr} ${x.en_oneri ?? ''}`.toLocaleLowerCase('tr').includes(ara.toLocaleLowerCase('tr')))); const l = tum.slice(0, 300);
   return <div data-cevirme>
-    <div className="bolum">Arayüz Metinleri (İngilizce)</div>
+    <Bolum b="Arayüz Metinleri (İngilizce)" />
     <div className="not">Hukuki işaretli olmayan metnin İngilizcesi kaydedildiği anda kullanılır. Hukuki işaretli metnin İngilizcesi CEO onaylayana kadar ekranda Türkçe metin gösterilir.</div>
     {m && <div className="not" role="status">{m}</div>}
     <label htmlFor="am-ara">Ara</label><input id="am-ara" value={ara} onChange={(e) => setAra(e.target.value)} />

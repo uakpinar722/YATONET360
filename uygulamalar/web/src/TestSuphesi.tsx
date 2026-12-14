@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type K = { kimlik: string; tur: 'Firma' | 'Tesis'; no: string; ad: string; telefon: string | null };
 
@@ -10,7 +11,7 @@ export function TestSuphesi() {
   useEffect(() => { void yk(); }, []);
   if (!l || !l.length) return null;
   const karar = (x: K, k: string) => void istek(`/ana-veri/test-suphesi/${x.tur}/${x.kimlik}`, { karar: k }).then(() => { setM(`${x.ad}: ${k}.`); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Şüpheli Test Kayıtları</div>
+  return <><Bolum b="Şüpheli Test Kayıtları" />
     <div className="not">Aktarılan listede test veya örnek kayıt olabileceği değerlendirilen kayıtlardır. "Ayıklandı" kaydı listelerden çıkarır, kayıt silinmez.</div>
     {m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="soru"><span>{x.tur} · {x.no} · {x.ad}{x.telefon ? ` · ${x.telefon}` : ''}</span>

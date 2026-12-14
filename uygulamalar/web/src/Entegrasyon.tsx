@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { KontrolListesi } from './KontrolListesi';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type E = { kimlik: string; ad: string; gonderen_sistem: string; alan_sistem: string; bilgi_sinifi: string; siklik: string; durum: string };
 const ALAN: [string, string][] = [['ad', 'Bağlantı Adı'], ['gonderen', 'Gönderen Sistem'], ['alan', 'Alan Sistem'], ['kayitSahibi', 'Kayıt Sahibi'], ['tetikleyici', 'Tetikleyici'], ['siklik', 'Sıklık'], ['hataSorumlusu', 'Hata Sorumlusu'], ['hizmetBeklentisi', 'Hizmet Beklentisi'], ['amac', 'Veri Paylaşım Amacı']];
@@ -45,7 +46,7 @@ export function SaglayiciBaglantilari() {
   const d = v.epostaAlanAdi; const isaret = (x: boolean) => (x ? '✓' : '✗');
   return <details><summary><span className="oz-bas">Sağlayıcı Bağlantıları</span><span className="oz-ek">Tanımsız {v.saglayicilar.filter((x) => !x.tanimli).length}</span></summary>
     <KontrolListesi etiket="Sağlayıcı Bağlantıları" olumsuz="uyari" kontroller={v.saglayicilar.map((x) => ({ ad: x.ad, sonuc: x.tanimli, aciklama: x.tanimli ? x.gerekce : `${x.gerekce} · Ortam dosyasına girilecek: ${x.anahtarlar.join(', ')}` }))} />
-    <div className="bolum">Gönderim Alan Adı</div>
+    <Bolum b="Gönderim Alan Adı" />
     {!d ? <div className="not">Alan adı tanımlı değil.<div className="ilk-adim">İlk adım: Kurumsal e-posta sağlayıcı hesabı açılınca EPOSTA_ALAN_ADI ve DKIM seçicisini ortam dosyasına giriniz.</div></div> : <div className={d.tamam ? 'not' : 'uyari'}>
       {d.gondericiAdi} &lt;{d.gonderen}&gt;<br />{isaret(d.spf.var)} SPF{d.spf.saglayici === false ? ' (sağlayıcı içermiyor)' : ''} · {isaret(d.dkim.var)} DKIM{d.dkim.secici ? ` (${d.dkim.secici})` : ' (seçici tanımsız)'} · {isaret(Boolean(d.dmarc.politika && d.dmarc.politika !== 'none'))} DMARC{d.dmarc.politika ? ` (p=${d.dmarc.politika})` : ''}</div>}
   </details>;

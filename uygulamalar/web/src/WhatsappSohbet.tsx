@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Ileti = { zaman: string; yazan: string | null; metin: string };
 type Aktarim = { kimlik: string; dosya_adi: string; mesaj_sayisi: number; ilk_zaman: string; son_zaman: string; zaman: string; aktaran: string; mesajlar: Ileti[] };
@@ -21,7 +22,7 @@ export function WhatsappSohbet({ dosya }: { dosya: string }) {
   const aktar = () => { if (f) gonder(f, false).then((r) => { setM(`${r.mesajSayisi} ileti dosyaya aktarıldı.`); setF(null); setOn(null); yk(); }).catch((e) => setM((e as Error).message)); };
   if (!l) return null;
   return <div>
-    <div className="bolum">WhatsApp Sohbeti</div>
+    <Bolum b="WhatsApp Sohbeti" />
     <div className="not">WhatsApp'ta sohbeti açıp "Sohbeti dışa aktar" → "Medya olmadan" ile aldığınız .txt dosyasını seçiniz. Her iletinin yazanı ve saati korunur.</div>
     <label htmlFor={`wa-${dosya}`}>Sohbet Dökümü (.txt)</label><input id={`wa-${dosya}`} type="file" accept=".txt,text/plain" onChange={(e) => sec(e.target.files?.[0])} />
     {on && <div className="ozet">{on.mesajSayisi} ileti · {yerel(on.ilk)} – {yerel(on.son)} · {on.yazanlar.join(', ')}

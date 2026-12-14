@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Bildirim = { kimlik: string; faaliyet: string; aciklama: string; zaman: string; bildiren: string; dosya_no: string | null; onlem: string | null; sorumlu: string | null; onlem_hedef_tarihi: string | null; onlem_atama_zamani: string | null; son: string };
 const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -19,7 +20,7 @@ export function RamakKala() {
       <label htmlFor="rk-a">Ne Oldu</label><textarea id="rk-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <button type="button" className="btn2 kucuk" disabled={!f.faaliyet.trim() || !f.aciklama.trim()} onClick={() => void istek('/ramak-kala', f).then(() => { setM('Bildiriminiz alındı; teşekkür ederiz.'); setF({ faaliyet: '', aciklama: '' }); yk(); }).catch((e) => setM(e.message))}>Bildir</button>
       {v && <>
-        <div className="bolum">Bildirimler</div>
+        <Bolum b="Ramak Kala Bildirimleri" />
         {v.bildirimler.length === 0 ? <div className="not">Bildirim bulunmamaktadır.<div className="ilk-adim">İlk adım: Gelen ramak kala bildirimlerine 120 saat içinde önlem faaliyeti atayınız.</div></div> : v.bildirimler.map((x) => {
           const d = a[x.kimlik] ?? { onlem: '', sorumlu: '', hedefTarih: '' };
           return <div key={x.kimlik} className="kart"><div className="not">{zaman(x.zaman)} · {x.bildiren}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.faaliyet}</div><div>{x.aciklama}</div>

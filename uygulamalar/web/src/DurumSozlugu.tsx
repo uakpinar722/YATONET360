@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { tarih } from './bicim';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type Tanim = { is_anlami: string; giris_kosulu: string; cikis_kosulu: string; yetkili_rol: string; izinli_gecisler: string[]; zorunlu_aciklama: boolean; sure_durur: boolean; otomatik_bildirim: string | null; musteri_adi: string | null };
 type V = { turler: { kayit_turu: string; alan: string; durumlar: string[]; tanimlar: { durum: string; tanim: Tanim | null }[] }[]; yetkili: boolean; ozet: { tur: number; durum: number; tanimli: number }; cakisma: { durum: string; anlamlar: string[] }[]; ihlaller: { kayit_turu: string; eski: string; yeni: string | null; sayi: number; son: string }[] };
@@ -15,7 +16,7 @@ export function DurumSozlugu() {
   const al = (a: string, et: string) => <span key={a}><label htmlFor={`ds-${a}`}>{et}</label><input id={`ds-${a}`} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>;
   const sec = (t: string, d: string, x: Tanim | null) => setF({ tur: t, durum: d, anlam: x?.is_anlami ?? '', giris: x?.giris_kosulu ?? '', cikis: x?.cikis_kosulu ?? '', rol: x?.yetkili_rol ?? '', gecis: (x?.izinli_gecisler ?? []).join(', '), aciklama: x?.zorunlu_aciklama ? '1' : '', sure: x?.sure_durur ? '1' : '', bildirim: x?.otomatik_bildirim ?? '', musteri: x?.musteri_adi ?? '' });
   return <details><summary><span className="oz-bas">Durum Sözlüğü</span><span className="oz-ek">{v.ozet.tanimli}/{v.ozet.durum} durum tanımlı{v.ihlaller.length ? ` · ${v.ihlaller.length} izinsiz geçiş türü` : ''}</span></summary>{m && <div className="not" role="status">{m}</div>}
-    {v.ihlaller.length > 0 && <><div className="bolum">Sözlükte İzinli Olmayan Geçişler · Son 90 Gün</div>{v.ihlaller.map((x) => <div key={`${x.kayit_turu}|${x.eski}|${x.yeni}`} className="not">{x.kayit_turu}: {x.eski} → {x.yeni ?? '---'} · {x.sayi} kez · Son: {tarih(x.son)}</div>)}</>}
+    {v.ihlaller.length > 0 && <><Bolum b="Sözlükte İzinli Olmayan Geçişler · Son 90 Gün" />{v.ihlaller.map((x) => <div key={`${x.kayit_turu}|${x.eski}|${x.yeni}`} className="not">{x.kayit_turu}: {x.eski} → {x.yeni ?? '---'} · {x.sayi} kez · Son: {tarih(x.son)}</div>)}</>}
     {v.cakisma.map((c) => <div className="soru hata" key={c.durum}><span>"{c.durum}" farklı anlamlarla tanımlı: {c.anlamlar.join(' | ')}</span></div>)}
     <label htmlFor="ds-ara">Kayıt Türü veya Durum Ara</label><input id="ds-ara" value={q} onChange={(e) => setQ(e.target.value)} />
     {liste.slice(0, 30).map((t) => <div key={`${t.kayit_turu}.${t.alan}`}><div className="bolum">{t.kayit_turu} · {t.alan}</div>{t.tanimlar.map(({ durum, tanim }) => <div className={tanim ? 'soru' : 'soru hata'} key={durum}><span>{durum}{tanim ? ` · ${tanim.is_anlami} · Yetkili: ${tanim.yetkili_rol}${tanim.izinli_gecisler.length ? ` · Geçiş: ${tanim.izinli_gecisler.join(', ')}` : ''}${tanim.sure_durur ? ' · Süre durur' : ''}${tanim.zorunlu_aciklama ? ' · Açıklama zorunlu' : ''}${tanim.musteri_adi ? ` · Müşteriye: ${tanim.musteri_adi}` : ''}` : ' · Tanımsız'}</span>

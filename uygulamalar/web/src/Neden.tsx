@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 /** YG-1387: hukuki gerekçe ve ilgili belge bölümü yalnız "Neden?" bağlantısında; onaylı metin yoksa bağlantı görünmez. */
 export function NedenBaglantisi({ tur }: { tur: string }) {
@@ -19,7 +20,7 @@ export function NedenMetinleri() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const durum = (t: string) => v.metinler.find((x) => x.kart_turu === t)?.durum ?? 'Metin yok';
-  return <><div className="bolum">Neden? Metinleri</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Neden? Metinleri" />{m && <div className="not" role="status">{m}</div>}
     <STablo><thead><tr><th>İş Türü</th><th>Durum</th></tr></thead><tbody>{v.turler.map((t) => <tr key={t}><td>{t}</td><td>{durum(t)}</td></tr>)}</tbody></STablo>
     <label htmlFor="nm-t">İş Türü</label><select id="nm-t" value={f.tur} onChange={(e) => { const x = v.metinler.find((z) => z.kart_turu === e.target.value); setF({ tur: e.target.value, metin: x?.metin ?? '', belgeBolumu: x?.belge_bolumu ?? '' }); }}><option value="">Seçiniz</option>{v.turler.map((t) => <option key={t}>{t}</option>)}</select>
     <label htmlFor="nm-m">Hukuki Gerekçe</label><textarea id="nm-m" rows={4} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
+import { Oncelik } from './Dosya';
 
 type Ozet = { kod: string; yeni: number; cevapsiz: number; en_eski: string | null; son_esitleme: string | null; baglanti_hatasi: boolean; tam: boolean; yonetici: boolean };
 type Oneri = { kimlik: string; dosyaNo: string };
@@ -18,7 +20,7 @@ export function PostaSatiri({ x, yenile, mesaj }: { x: GelenPosta; yenile: () =>
   const kapat = () => void istek(`/gelen-eposta/${x.kimlik}/kapat`, { gerekce }).then(() => { mesaj('E-posta kapatıldı.'); yenile(); }).catch((e) => mesaj(e.message));
   return (
     <div className={`kart${x.oncelik === 'Kritik' || x.guvenlik_olayi ? ' kritik' : ''}`}>
-      <div className="not">E-posta · {zaman(x.alinma_zamani)} · {x.gonderen_adi ? `${x.gonderen_adi} <${x.gonderen}>` : x.gonderen} · {x.gonderen_turu} · {x.oncelik}{x.guvenlik_olayi ? ' · Güvenlik olayı' : ''}{x.yanitlandi ? ' · Yanıtlandı' : ' · Cevapsız'} · {x.durum}{x.gecikti ? ' · Süre geçti' : ''}</div>
+      <div className="not">E-posta · {zaman(x.alinma_zamani)} · {x.gonderen_adi ? `${x.gonderen_adi} <${x.gonderen}>` : x.gonderen} · {x.gonderen_turu} · <Oncelik o={x.oncelik} />{x.guvenlik_olayi ? ' · Güvenlik olayı' : ''}{x.yanitlandi ? ' · Yanıtlandı' : ' · Cevapsız'} · {x.durum}{x.gecikti ? ' · Süre geçti' : ''}</div>
       <div><strong>{x.konu || '(konusuz)'}</strong></div>
       {x.metin && <div className="ozet">{x.metin.slice(0, 600)}</div>}
       {x.ekler.length > 0 && <div className="not">Ekler: {x.ekler.map((e) => (e.red ? `${e.ad} (Alınmadı: ${e.red})` : e.ad)).join(', ')}</div>}
@@ -54,14 +56,18 @@ export function PostaKutulari({ haric = [] }: { haric?: string[] }) {
   if (g.length === 0) return null;
   return (
     <div>
-      <div className="bolum">Birim E-posta Kutuları</div>
-      <div className="ozet">{g.map((x) => (
-        <div key={x.kod}>
-          <strong>{x.kod}@</strong> · Yeni: {x.yeni} · Cevapsız: {x.cevapsiz} · En eski: {x.en_eski ? zaman(x.en_eski) : '—'}{x.baglanti_hatasi ? ' · Bağlantı hatası' : ''}{!x.son_esitleme ? ' · Bağlantı kurulmadı' : ''}{!x.tam ? ' · Salt okunur' : ''}
-          {x.tam && <button type="button" className="btn2 kucuk" onClick={() => setAcik(acik === x.kod ? '' : x.kod)}>{acik === x.kod ? 'Kapat' : 'Aç'}</button>}
-          {acik === x.kod && <KutuListesi kod={x.kod} yonetici={x.yonetici} />}
-        </div>
-      ))}</div>
+      <Bolum b="Birim E-posta Kutuları" />
+      {/* CEO 14.12.2026: tablo; sayılar sağa yaslı, bağlantı durumu rozette, açılan kutu tablonun altında. */}
+      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kutu</th><th className="sut-dar tutar">Yeni</th><th className="sut-dar tutar">Cevapsız</th><th className="sut-dar">En Eski</th><th>Durum</th><th className="sut-dar" /></tr></thead>
+        <tbody>{g.map((x) => <tr key={x.kod}>
+          <td data-ad="Kutu" className="sut-dar"><em className="rozet lac">{x.kod}@</em></td>
+          <td data-ad="Yeni" className="sut-dar tutar">{x.yeni}</td>
+          <td data-ad="Cevapsız" className="sut-dar tutar">{x.cevapsiz > 0 ? <em className="rozet kirmizi">{x.cevapsiz}</em> : x.cevapsiz}</td>
+          <td data-ad="En Eski" className="sut-dar">{x.en_eski ? zaman(x.en_eski) : '—'}</td>
+          <td data-ad="Durum">{x.baglanti_hatasi ? <em className="rozet kirmizi">Bağlantı Hatası</em> : !x.son_esitleme ? <em className="rozet sari">Bağlantı Kurulmadı</em> : <em className="rozet yesil">Bağlı</em>}{!x.tam && <> <em className="rozet gri">Salt Okunur</em></>}</td>
+          <td className="sut-dar">{x.tam && <button type="button" className="btn2 kucuk" onClick={() => setAcik(acik === x.kod ? '' : x.kod)}>{acik === x.kod ? 'Kapat' : 'Aç'}</button>}</td>
+        </tr>)}</tbody></STablo></div>
+      {g.filter((x) => acik === x.kod).map((x) => <KutuListesi key={x.kod} kod={x.kod} yonetici={x.yonetici} />)}
     </div>
   );
 }
@@ -73,7 +79,7 @@ export function DosyaPostalari({ id }: { id: string }) {
   if (l.length === 0) return null;
   return (
     <div>
-      <div className="bolum">E-postalar</div>
+      <Bolum b="E-postalar" />
       <div className="ozet">{l.map((x) => <div key={x.kimlik}><div className="not">{x.kutu}@ · Alındı {zaman(x.alinma_zamani)} · Aktarıldı {x.aktarim_zamani ? zaman(x.aktarim_zamani) : '—'}{x.aktaran ? ` · ${x.aktaran}` : ''} · {x.gonderen}</div><div><strong>{x.konu || '(konusuz)'}</strong></div>{x.metin && <div>{x.metin.slice(0, 600)}</div>}</div>)}</div>
     </div>
   );
@@ -99,7 +105,7 @@ export function IhbarTaslaklari() {
           <label htmlFor={`it-t-${x.kimlik}`}>Açılan İhbarın Talep No</label><input id={`it-t-${x.kimlik}`} value={v.talepNo} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, talepNo: e.target.value } })} />
           <label htmlFor={`it-g-${x.kimlik}`}>veya Kapatma Gerekçesi</label><input id={`it-g-${x.kimlik}`} value={v.gerekce} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, gerekce: e.target.value } })} />
           <button type="button" className="btn2 kucuk" disabled={!v.talepNo.trim() && !v.gerekce.trim()} onClick={() => sonuc(x.kimlik)}>Kaydet</button></div>; })}
-      <div className="bolum">Şablon Kuralları</div>
+      <Bolum b="Şablon Kuralları" />
       {/* CEO 11.12.2026: kurallar tabloda; desen sola yaslı kod yazısıyla, "*" açık adıyla. */}
       {k.kurallar.length === 0 ? <Bos m="Tanımlı şablon kuralı bulunmamaktadır." adim="Sigorta şirketinin e-posta alan adını ve okunacak alanın desenini aşağıdaki formdan tanımlayınız." /> : <div className="tablo"><STablo className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Durum</th><th>Teknik Desen</th></tr></thead>
         <tbody>{k.kurallar.map((x) => <tr key={x.kimlik}><td>{x.gonderen_alan_adi === '*' ? 'Tüm Sigorta Şirketleri' : x.gonderen_alan_adi}</td><td className="sb-alan">{x.alan}</td><td><span className={`rozet ${x.aktif ? 'yesil' : 'gri'}`}>{x.aktif ? 'Etkin' : 'Pasif'}</span></td>

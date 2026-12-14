@@ -8,6 +8,8 @@ import { ProsesLgm } from './Proses';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
 import { BelgeSec } from './Kalite';
+import { Bolum } from './BolumAciklama';
+import { Oncelik } from './Dosya';
 
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
@@ -235,7 +237,7 @@ export function FirmaPersoneli() {
   useEffect(() => { void yk(); void istek<{ kurum: { kimlik: string } }>('/kurum/hesap').then((h) => setKurum(h.kurum.kimlik)).catch(() => setKurum('')); }, []);
   const eskiKritik = l.find((x) => x.kimlik === yer)?.kritik;
   const tr = (x: string | null) => x ? x.split('-').reverse().join('.') : '-';
-  return <><div className="bolum">Personelimiz</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Personelimiz" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Personelinizi bu bölümdeki formla ekleyiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.ad_soyad} · {x.gorev}{x.kritik ? ' · Kritik' : ''}{x.esdegerlik_sonucu ? ` · ${x.esdegerlik_sonucu}` : ''} · İSG eğitimi: {tr(x.isg_egitim_bitis)}{x.yetki_belgesi ? ` · ${x.yetki_belgesi}: ${tr(x.yetki_belgesi_bitis)}` : ''}{x.aktif ? <button className="btn2 kucuk" onClick={() => void istek(`/firma-portal/personel/${x.kimlik}/ayrildi`, {}).then(() => { setM('Ayrılış kaydedildi; ekip kartları kapandı.'); return yk(); }).catch((e) => setM(e.message))}>Ayrıldı</button> : ' · Ayrıldı'}</div>)}</div>
     <label htmlFor="fp-a">Ad Soyad</label><input id="fp-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
     <label htmlFor="fp-g">Görevi</label><input id="fp-g" value={f.gorev} onChange={(e) => setF({ ...f, gorev: e.target.value })} />
@@ -254,7 +256,7 @@ export function FirmaPersoneli() {
 export function EkipKarti({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
   const [l, setL] = useState<{ kimlik: string; ad_soyad: string; gorev: string; aktif: boolean }[]>([]); const [s, setS] = useState<string[]>([]); const [k, setK] = useState<{ personel: string; kod: string; qr: string }[]>([]);
   useEffect(() => { void istek<typeof l>('/firma-portal/personel').then((x) => setL(x.filter((y) => y.aktif))).catch(() => setL([])); }, []);
-  return <><div className="bolum">Görevli Ekip Kartı</div>
+  return <><Bolum b="Görevli Ekip Kartı" />
     {l.map((x) => <label className="kutu" key={x.kimlik}><input type="checkbox" checked={s.includes(x.kimlik)} onChange={(e) => setS(e.target.checked ? [...s, x.kimlik] : s.filter((y) => y !== x.kimlik))} /><span>{x.ad_soyad} · {x.gorev}</span></label>)}
     <button className="btn2" disabled={!s.length} onClick={() => void yap(() => istek<{ kartlar: typeof k }>(`/firma-portal/is-emri/${isEmri}/ekip-karti`, { personel: s }).then((r) => setK(r.kartlar)), 'Ekip kartları hazırlandı.')}>Ekip Kartı Oluştur</button>
     {k.map((x) => { const p = l.find((y) => y.kimlik === x.personel); return <div className="ozet" key={x.kod}><div>LİMİT GLOBAL MARINE adına görevli</div><div>{p?.ad_soyad} · {p?.gorev}</div><img src={x.qr} alt={`Doğrulama kodu ${x.kod}`} width={180} height={180} /><div>{x.kod}</div></div>; })}</>;
@@ -312,7 +314,7 @@ function FirmaKarne({ yap }: { yap: (f: () => Promise<any>) => Promise<void> }) 
       {d && <div className="ozet"><div>Dönem Puanı (son 12 ay): {d.yetersiz_veri ? 'Yetersiz veri' : puan(d.donem_puani)} · Kapanan Dosya: {d.kapanan_dosya_sayisi}{Number(d.uygunsuzluk_kesintisi) > 0 ? ` · Uygunsuzluk Kesintisi: ${puan(d.uygunsuzluk_kesintisi)}` : ''}</div><div>Kalite: {puan(d.kalite)} · Uyum/Güvenlik: {puan(d.uyum)} · Süre: {puan(d.sure)} · Maliyet: {puan(d.maliyet)} · İletişim: {puan(d.iletisim)}</div></div>}
       {v.olaylar.map((x) => (
         <div className="soru" key={x.kimlik}>
-          <span><b className="koyu">{x.is_emri_no}</b> · {x.oncelik} · Puan: {puan(x.dosya_puani)} · Kalite {puan(x.kalite_puani)} · Uyum {puan(x.uyum_puani)} · Süre {puan(x.sure_puani)} · Maliyet {puan(x.maliyet_puani)} · İletişim {puan(x.iletisim_puani)}{x.itiraz ? ` · İtiraz: ${x.itiraz}` : ''}</span>
+          <span><b className="koyu">{x.is_emri_no}</b> · <Oncelik o={x.oncelik} /> · Puan: {puan(x.dosya_puani)} · Kalite {puan(x.kalite_puani)} · Uyum {puan(x.uyum_puani)} · Süre {puan(x.sure_puani)} · Maliyet {puan(x.maliyet_puani)} · İletişim {puan(x.iletisim_puani)}{x.itiraz ? ` · İtiraz: ${x.itiraz}` : ''}</span>
           {x.itiraz !== 'İncelemede' && <div className="tam"><label htmlFor={`kr-${x.kimlik}`}>İtiraz Konusu</label><input required id={`kr-${x.kimlik}`} value={itz[x.kimlik] ?? ''} onChange={(e) => setItz({ ...itz, [x.kimlik]: e.target.value })} /><button className="btn hayir" disabled={!itz[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/karne/${x.kimlik}/itiraz`, { konu: itz[x.kimlik] }).then(() => { setItz({ ...itz, [x.kimlik]: '' }); return yukle().then(() => ({ uyari: 'İtirazınız Firma Yönetimi Müdürüne iletildi.' })); }))}>İtiraz Et</button></div>}
         </div>
       ))}
@@ -519,7 +521,7 @@ export function TeklifTalebiBolumu({ id, roller }: { id: string; roller: string[
     <Blok baslik="Tedarikçi Teklif Talepleri">
       <Mesaj />
       {/* YG-1590: aynı şartla karşılaştırma; seçim gerekçesi siparişte zorunludur, onay makamı sistemce belirlenir. */}
-      {kar.length > 0 && <><div className="bolum">Teklif Karşılaştırma</div>
+      {kar.length > 0 && <><Bolum b="Teklif Karşılaştırma" />
         <STablo className="tablo"><thead><tr><th>Teklif</th><th>Tedarikçi</th><th>KDV Hariç Toplam</th><th>Teslim Süresi</th><th>Geçerlilik</th><th>Onay Makamı</th></tr></thead>
           <tbody>{kar.map((x) => <tr key={x.kimlik}><td>{x.talepNo}{x.enDusuk ? ' · En Düşük' : ''}</td><td>{x.tedarikci}</td><td>{x.eksikFiyat ? 'Fiyatı eksik kalem var' : eur(x.kdvHaric)}</td><td>{x.teslimGun !== null ? `${x.teslimGun} Gün` : '---'}</td><td>{x.gecerlilik ? tarih(x.gecerlilik) : '---'}</td><td>{x.onayMakami}</td></tr>)}</tbody></STablo>
         <div className="not">En düşük teklif dışındaki seçimde gerekçe siparişte yazılır; onay makamı sistemce belirlenir.</div></>}
@@ -544,7 +546,7 @@ export function SahaOryantasyonu() {
   const yk = () => Promise.all([istek<typeof l>('/firma-portal/oryantasyon').then(setL), istek<typeof p>('/firma-portal/personel').then((x) => setP(x.filter((y) => y.aktif)))]).catch(() => undefined);
   useEffect(() => { void yk(); }, []);
   if (!l.length) return null;
-  return <><div className="bolum">Saha Oryantasyonu</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Saha Oryantasyonu" />{m && <div className="not" role="status">{m}</div>}
     {l.map((d) => <details className="ozet" key={d.kimlik}><summary>{d.ad} · Sürüm {d.surum} · {d.verilenler.length}/{p.length} personel</summary>
       <div className="not" style={{ whiteSpace: 'pre-wrap' }}>{d.icerik}</div>
       {p.filter((x) => !d.verilenler.includes(x.kimlik)).map((x) => <label key={x.kimlik}><input type="checkbox" checked={(sec[d.kimlik] ?? []).includes(x.kimlik)} onChange={(e) => setSec({ ...sec, [d.kimlik]: e.target.checked ? [...(sec[d.kimlik] ?? []), x.kimlik] : (sec[d.kimlik] ?? []).filter((z) => z !== x.kimlik) })} /> {x.ad_soyad}</label>)}
@@ -558,7 +560,7 @@ export function FirmaKullaniciIslevleri() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const degis = (k: { kimlik: string; islevler: string[] }, x: string, acik: boolean) => void istek(`/firma-portal/kullanici/${k.kimlik}/islev`, { islevler: acik ? [...k.islevler, x] : k.islevler.filter((z) => z !== x) }).then(() => { setM('Kullanıcı işlevi güncellendi.'); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Kullanıcı İşlevleri</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Kullanıcı İşlevleri" />{m && <div className="not" role="status">{m}</div>}
     {v.kullanicilar.map((k) => <div className="ozet" key={k.kimlik}><b>{k.ad_soyad}</b>
       <div className="kanallar">{v.islevler.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={k.islevler.includes(x)} onChange={(e) => degis(k, x, e.target.checked)} /><span>{x}</span></label>)}</div></div>)}</>;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
+import { Bolum } from './BolumAciklama';
 
 type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; roller: string[]; en_iyi: number | null; basarili: boolean; suren: string | null };
 type L = { ortam: string; kapi: number; basarili: number; rollerim: string[]; senaryolar: S[] };
@@ -44,7 +45,7 @@ export function EgitimSenaryolari() {
       {!c?.sonuc && <p><button className="btn2 hayir kucuk" onClick={() => sifirla(kod(d.ad))}>Senaryoyu Sıfırla</button> <button className="btn2 kucuk" onClick={() => { setD(null); setC(null); }}>Ara Ver</button></p>}
     </>;
   }
-  return <><div className="bolum">Eğitim Senaryoları</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Eğitim Senaryoları" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 11.12.2026: başlangıç hedefi ilerleme çubuğu ve senaryo kartları */}
     {l.kapi > 0 && <div className="sn-hedef"><div className="sn-hedef-ust"><b>Başlangıç Hedefi</b><span>Yeni personel ilk gerçek dosyasından önce {l.kapi} senaryoyu başarıyla tamamlar.</span></div>
       <div className="sn-hedef-cubuk"><span style={{ width: `${Math.min(100, (l.basarili / l.kapi) * 100)}%` }} className={l.basarili >= l.kapi ? 'tamam' : ''} /></div><div className="sn-hedef-sayi"><b>{Math.min(l.basarili, l.kapi)} / {l.kapi}</b> Tamamlandı</div></div>}
@@ -113,7 +114,7 @@ export function CokluSimulasyon() {
       <div className="dugmeler"><button className="btn2 kucuk" onClick={() => setAc(null)}>Oturumlara Dön</button>{ot.benimOturumum && ot.durum === 'Sürüyor' && <button className="btn2 hayir kucuk" onClick={() => iptal(ot.kimlik)}>Oturumu İptal Et</button>}</div>
     </>;
   }
-  return <><div className="bolum">Çoklu Simülasyon</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Çoklu Simülasyon" />{m && <div className="not" role="status">{m}</div>}
     <p className="ince">Bir eğitmen senaryodaki her rolü bir personele atar; adımlar sırayla ilerler, her adımı yalnız o rolü üstlenen kişi yanıtlar, diğerleri akışı canlı izler.</p>
     {l.egitmen && !kur && <div className="dugmeler"><button className="btn kucuk" onClick={() => setKur(true)}>Yeni Oturum Kur</button></div>}
     {kur && <div className="form-kutu"><div className="alt-baslik">Yeni Çoklu Simülasyon</div>

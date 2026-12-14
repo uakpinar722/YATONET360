@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 interface Secenekler { kullanicilar: { kimlik: string; ad_soyad: string }[]; roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; ayricalikli_rol: boolean; veri_sahibi: boolean }[] }
 interface Talep { kimlik: string; talep_asamasi: string; sure_sonu: string; kullanici: string; rol: string }
@@ -51,7 +52,7 @@ export function ErisimTalebi() {
           <button className="btn" disabled={!f.kullanici || !f.rol || !f.gerekce.trim() || !f.kapsam.trim() || !f.sureSonu || (kisisel && !f.veriSahibi)}>Talebi Gönder</button>
         </form>
       )}
-      <div className="bolum">Taleplerim</div>
+      <Bolum b="Taleplerim" />
       {l.length === 0 ? <Bos m="Erişim talebiniz bulunmamaktadır." adim="Yeni erişim için talep formunu doldurup Talebi Gönder düğmesine basınız." /> : (
         <div className="tablo"><STablo className="kartli">
           <thead><tr><th>Talep No</th><th>Kullanıcı</th><th>Rol</th><th>Bitiş</th><th>Durum</th></tr></thead>
@@ -81,7 +82,7 @@ export function ErisimVeRol() {
       <h1>Erişim ve Rol</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {not && <div className="basari">{not}</div>}
-      <div className="bolum">Uygulanacak Onaylı Talepler</div>
+      <Bolum b="Uygulanacak Onaylı Talepler" />
       {l?.length === 0 && <Bos m="Uygulanacak onaylı talep bulunmamaktadır." adim="Erişim talebi onaylandığında uygulamanız için burada görünür." />}
       {l?.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">

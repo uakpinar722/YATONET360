@@ -10,6 +10,7 @@ import { KurumsalFilo } from './KurumsalFilo';
 import { BelgeSec } from './Kalite';
 import { PazarlamaSorusu } from './PazarlamaSorusu';
 import { DosyaYazismasi } from './DosyaYazismasi';
+import { Bolum } from './BolumAciklama';
 
 interface Kart { kimlik: string; dosyaNo: string; yat: string; durum: string; renk: string; ilerleme?: number; dosyaSorumlusu?: string | null }
 interface OnayKart { kimlik: string; baslik: string; belge_adi: string; dosya_no: string | null }
@@ -42,10 +43,10 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
       {v?.yetkili && <Yetkilerim ben={ben} y={v.yetkili} yenile={() => void yukle()} />}
       {(v as { limitAsan?: { kimlik: string; belge_adi: string | null; dosya_no: string | null; tutar_eur: string }[] } | null)?.limitAsan?.map((x) => <div className="uyari" key={x.kimlik} role="note">⚠ {x.belge_adi ?? 'Onay'}{x.dosya_no ? ` · ${x.dosya_no}` : ''}: tek işlem limitinizi aşmaktadır; onay yat sahibince verilir.</div>)}{/* YG-1449 */}
       {v && v.onaylar.some((o) => o.ony_kod !== 'ONY-30') && <>
-        <div className="bolum">Onayınızı Bekleyenler</div>
+        <Bolum b="Onayınızı Bekleyenler" />
         {v.onaylar.filter((o) => o.ony_kod !== 'ONY-30').map((o) => <div className="ozet" key={o.kimlik}><b>{o.belge_adi}</b>{o.dosya_no ? ` · ${o.dosya_no}` : ''}<button className="btn" onClick={() => void istek<{ belirtec: string }>(`/portal/onay/${o.kimlik}/ac`, {}).then((r) => setOnay(r.belirtec)).catch((e) => setHata(e.message))}>İncele ve Onayla</button></div>)}
       </>}
-      <div className="bolum">Dosyalarım</div>
+      <Bolum b="Dosyalarım" />
       {v && v.dosyalar.length + v.talepler.length === 0 && <div className="ozet bos">Dosyanız bulunmamaktadır.<div className="ilk-adim">İlk adım: hasar veya bakım ihtiyacınızı aşağıdaki "Hasar Bildir" ya da "Yeni Talep" düğmesiyle iletebilirsiniz; acil durumda Acil Durum bölümünü kullanınız.<div className="ilk-adim">İlk adım: Hasar veya talep bildirimini Hasar Bildir ya da Yeni Talep ile yapınız; dosyanız açılınca burada görünür.</div></div></div>}
       {v?.talepler.map((k) => <div className="ozet" key={k.kimlik}><b>{k.yat}</b> · {k.dosyaNo}<div><Durum k={k} /></div></div>)}
       {v?.dosyalar.map((k) => (
@@ -57,7 +58,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
           <button className="btn2 kucuk" onClick={() => setAcik(k.kimlik)}>Ayrıntı</button>
         </div>
       ))}
-      <div className="bolum">Hızlı İşlemler</div>
+      <Bolum b="Hızlı İşlemler" />
       <div className="dugmeler"><button className="btn2" onClick={() => setForm(true)}>Hasar Bildir</button>
         <button className="btn2" onClick={() => setForm(true)}>Yeni Talep</button>
         <button className="btn2" onClick={() => setHizli(hizli === 'yat' ? '' : 'yat')}>Yatlarım</button>
@@ -76,7 +77,7 @@ export function PortalToplantilar() {
   const [l, setL] = useState<{ kimlik: string; konu: string; baslangic: string; sure_dk: number; gorusme_baglantisi: string | null; dosya_no: string | null }[]>([]);
   useEffect(() => { void istek<typeof l>('/portal/toplantilarim').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <><div className="bolum">Toplantılarım</div>{l.map((t) => <div key={t.kimlik} className="ozet kart-sol"><b>{t.konu}</b><div className="not">{t.dosya_no ? `${t.dosya_no} · ` : ''}{new Date(t.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} · {t.sure_dk} dk{t.gorusme_baglantisi ? <> · <a href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Görüşmeye Katıl</a></> : ''}</div></div>)}</>;
+  return <><Bolum b="Toplantılarım" />{l.map((t) => <div key={t.kimlik} className="ozet kart-sol"><b>{t.konu}</b><div className="not">{t.dosya_no ? `${t.dosya_no} · ` : ''}{new Date(t.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} · {t.sure_dk} dk{t.gorusme_baglantisi ? <> · <a href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Görüşmeye Katıl</a></> : ''}</div></div>)}</>;
 }
 
 /** YG-1566, YG-1565: Belgelerim; dosyalarınızın yürürlükteki belgeleri (görüntüleme ve indirme). */
@@ -101,7 +102,7 @@ export function YetkilerimSayfasi({ ben }: { ben: Ben }) {
 
 /** YG-1656: A1, A2, A3, A6, A7 ve A8 ana ekranlarında her zaman görünen Acil Durum bölümü. */
 export function AcilDurumBolumu() {
-  return <><PortalToplantilar /><div className="bolum">Acil Durum</div>
+  return <><PortalToplantilar /><Bolum b="Acil Durum" />
     <div className="uyari">Yat su alıyor, sürükleniyor, yangın sonrası durum varsa veya bağlama emniyeti tehlikedeyse hemen arayınız. Acil durumlarda lütfen önce 112&apos;yi arayınız.</div>
     <AcilDugmesi /><DestekHattiDugmesi /></>;
 }
@@ -156,7 +157,7 @@ function SokulenParcalar({ id }: { id: string }) {
   const yukle = () => istek<typeof l>(`/dosya/${id}/sokulen-parca`).then(setL).catch(() => {});
   useEffect(() => { void yukle(); }, [id]);
   if (!l.length) return null;
-  return <><div className="bolum">Sökülen Parçalar</div><div className="ozet">{h && <div className="hata" role="alert">{h}</div>}{l.map((p) => <div key={p.kimlik}><label htmlFor={`sp-${p.kimlik}`}>{p.parca_adi} · Son: {p.son_tarih.split('-').reverse().join('.')}</label><select id={`sp-${p.kimlik}`} value={p.secim ?? ''} onChange={(e) => { setH(''); void istek(`/sokulen-parca/${p.kimlik}/secim`, { secim: e.target.value }).then(yukle).catch((x) => setH(x.message)); }}><option value="">Seçiniz</option>{['İade', 'Montaj', 'Süreli Bekletme', 'Hurda-Bertaraf'].map((x) => <option key={x}>{x}</option>)}</select></div>)}</div></>;
+  return <><Bolum b="Sökülen Parçalar" /><div className="ozet">{h && <div className="hata" role="alert">{h}</div>}{l.map((p) => <div key={p.kimlik}><label htmlFor={`sp-${p.kimlik}`}>{p.parca_adi} · Son: {p.son_tarih.split('-').reverse().join('.')}</label><select id={`sp-${p.kimlik}`} value={p.secim ?? ''} onChange={(e) => { setH(''); void istek(`/sokulen-parca/${p.kimlik}/secim`, { secim: e.target.value }).then(yukle).catch((x) => setH(x.message)); }}><option value="">Seçiniz</option>{['İade', 'Montaj', 'Süreli Bekletme', 'Hurda-Bertaraf'].map((x) => <option key={x}>{x}</option>)}</select></div>)}</div></>;
 }
 
 /** YG-458: portaldan garanti talebi. */
@@ -199,20 +200,20 @@ function DosyaOzeti({ id, geri }: { id: string; geri: () => void }) {
       <h1>{d.yat} · {d.dosyaNo}</h1>
       <div className="ozet"><div><Durum k={d} /></div>{d.dosyaSorumlusu && <AD et="Dosya Sorumlunuz">{d.dosyaSorumlusu}</AD>}</div>
       {d.tahmini_teslim_tarihi && <div className="ozet">Tahmini Teslim Tarihi: {d.tahmini_teslim_tarihi.split('-').reverse().join('.')}</div>}
-      {(d.kapsamOzeti?.length ?? 0) > 0 && <><div className="bolum">Onaylı Kapsam Özeti</div><div className="ozet">{d.kapsamOzeti!.map((s) => <div key={s.satir_kodu}>{s.aciklama} · {Number(s.miktar).toLocaleString('tr-TR')} {s.birim}</div>)}</div></>}{/* YG-055 */}
+      {(d.kapsamOzeti?.length ?? 0) > 0 && <><Bolum b="Onaylı Kapsam Özeti" /><div className="ozet">{d.kapsamOzeti!.map((s) => <div key={s.satir_kodu}>{s.aciklama} · {Number(s.miktar).toLocaleString('tr-TR')} {s.birim}</div>)}</div></>}{/* YG-055 */}
       {d.muvafakat && <><div className="bolum">{d.muvafakat.baslik}</div><div className="ozet"><div className="not" role="note">{d.muvafakat.metin}</div></div></>}{/* YG-1449 */}
-      {d.teklifler.length > 0 && <><div className="bolum">Teklifler</div><div className="ozet">{d.beklemeNotu && <div className="not" role="note">{d.beklemeNotu}</div>}{d.teklifler.map((t) => <div key={t.teklif_no + t.surum_no}><b className="koyu">{t.teklif_no} Rev.{t.surum_no}</b>{t.bildirilen_sure_gun ? ` · Tahmini Onarım Süresi: ${t.bildirilen_sure_gun} iş günü` : ''} · {t.teklif_turu} · {t.statu}{t.karar ? ` · ${t.karar}` : ''} · {eurB(t.genel_toplam_eur)}{t.kalemler.map((k) => <div key={k.sira_no} className="not">{k.aciklama} · {k.miktar} {k.birim} · {eurB(k.tutar_eur)}</div>)}</div>)}</div></>}
+      {d.teklifler.length > 0 && <><Bolum b="Teklifler" /><div className="ozet">{d.beklemeNotu && <div className="not" role="note">{d.beklemeNotu}</div>}{d.teklifler.map((t) => <div key={t.teklif_no + t.surum_no}><b className="koyu">{t.teklif_no} Rev.{t.surum_no}</b>{t.bildirilen_sure_gun ? ` · Tahmini Onarım Süresi: ${t.bildirilen_sure_gun} iş günü` : ''} · {t.teklif_turu} · {t.statu}{t.karar ? ` · ${t.karar}` : ''} · {eurB(t.genel_toplam_eur)}{t.kalemler.map((k) => <div key={k.sira_no} className="not">{k.aciklama} · {k.miktar} {k.birim} · {eurB(k.tutar_eur)}</div>)}</div>)}</div></>}
       {d.teslim?.teslime_hazir_zamani && <div className="uyari">Yatınız teslime hazırdır. Teslim için kalan gün: {d.teslim.kalan_gun}. Bu süreden sonraki barınma gideri tarafınıza aittir.</div>}
-      {d.faturalar.length > 0 && <><div className="bolum">Faturalar</div><div className="ozet">{d.faturalar.map((f) => <div key={f.fatura_no}>{f.fatura_no} · {f.fatura_tarihi?.split('-').reverse().join('.')} · {eurB(f.toplam_eur)}{f.toplam_tl ? ` · ${f.toplam_tl} TL` : ''} · {f.durum} <FaturaItiraz id={f.kimlik} /></div>)}</div></>}
+      {d.faturalar.length > 0 && <><Bolum b="Faturalar" /><div className="ozet">{d.faturalar.map((f) => <div key={f.fatura_no}>{f.fatura_no} · {f.fatura_tarihi?.split('-').reverse().join('.')} · {eurB(f.toplam_eur)}{f.toplam_tl ? ` · ${f.toplam_tl} TL` : ''} · {f.durum} <FaturaItiraz id={f.kimlik} /></div>)}</div></>}
       <SokulenParcalar id={id} />
       <DosyaYazismasi id={id} />
       <div className="ozet"><a href={`/api/portal/dosya/${id}/ilerleme-raporu`}>İlerleme Raporu (PDF)</a></div>{/* YG-460 */}
-      {(d.fotograflar?.length ?? 0) > 0 && <><div className="bolum">İlerleme Fotoğrafları, Videoları ve Belgeleri</div><div className="ozet">{d.fotograflar!.map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a> · {tarih(f.onay_zamani)}</div>)}</div></>}
-      <div className="bolum">Garanti Talebi</div>
+      {(d.fotograflar?.length ?? 0) > 0 && <><Bolum b="İlerleme Fotoğrafları, Videoları ve Belgeleri" /><div className="ozet">{d.fotograflar!.map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a> · {tarih(f.onay_zamani)}</div>)}</div></>}
+      <Bolum b="Garanti Talebi" />
       <GarantiTalebi id={id} />
       <BilgiPaylasimIzni id={id} />{/* YG-1449, ONY-16 */}
       <IptalDevirTalebi id={id} />
-      <div className="bolum">Belgelerim</div>
+      <Bolum b="Belgelerim" />
       <div className="ozet">{d.belgeler.length === 0 ? <>Belge bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosyanıza belge eklendiğinde burada görünür.</div></> : d.belgeler.map((b) => <div key={b.kimlik}><a href={`/api/belge/${b.kimlik}/surum/${b.surum_no}/indir`}>{b.ad}</a></div>)}</div>
     </>
   );
@@ -356,7 +357,7 @@ function OnayMetni({ metin }: { metin: string }) {
 function Yetkilerim({ ben, y, yenile }: { ben: Ben; y: Yetkili; yenile: () => void }) {
   const [b, setB] = useState(''); const [h, setH] = useState('');
   return <>
-    <div className="bolum">Yetkilerim</div>
+    <Bolum b="Yetkilerim" />
     <div className="ozet">{y.sahip_ad} adına yapabileceğiniz işlemler aşağıda gösterilmiştir.
       {y.belge_durumu === 'Geçerli' ? <div>Yetki Belgesi Geçerli{y.ust_limit_eur ? ` · Üst Limit: ${eurB(y.ust_limit_eur)}` : ''}{y.bitis_tarihi ? ` · Bitiş: ${y.bitis_tarihi}` : ''}{!y.odeme_yetkisi && <div><b>Ödeme ve Onay Yetkisi: Yok</b> · Onay işlemleri yat sahibine gönderilir.</div>}<div>Yetki sınırınızı aşan veya yetki belgenizde yer almayan işlemler yat sahibinin onayına iletilir.</div></div>
         : y.belge_durumu === 'Kontrolde' ? <div>Yetki belgeniz kontrol edilmektedir.</div>
@@ -415,5 +416,5 @@ function YetkiliAtama() {
   const [l, setL] = useState<{ kullanici_ref: string; rol: string; ad_soyad: string; belge_durumu: string; ust_limit_eur: string | null; bitis_tarihi: string | null }[]>([]); const [ac, setAc] = useState(''); const [f, setF] = useState({ yatlar: '', limit: '', bitis: '', odeme: false, bilgi: false }); const [m, setM] = useState('');
   useEffect(() => { void istek<typeof l>('/portal/yetkililerim').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <><div className="bolum">Yetkililerim</div>{m && <div className="not" role="status">{m}</div>}{l.map((y) => <div className="ozet" key={y.kullanici_ref}><div>{y.ad_soyad} · {y.rol} · {y.belge_durumu}{y.ust_limit_eur !== null ? ` · ${eurB(y.ust_limit_eur)}` : ''}{y.bitis_tarihi ? ` · Bitiş: ${y.bitis_tarihi.split('-').reverse().join('.')}` : ''}</div>{ac === y.kullanici_ref ? <><label htmlFor="ya-y">Kapsadığı Yatlar (Virgülle)</label><input id="ya-y" value={f.yatlar} onChange={(e) => setF({ ...f, yatlar: e.target.value })} /><label htmlFor="ya-l">Tek İşlem Üst Limiti (EUR){y.rol === 'Yatın Kaptanı' ? ' · Boşsa Sıfır' : ''}</label><input id="ya-l" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} /><label htmlFor="ya-b">Bitiş Tarihi</label><input id="ya-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /><label className="kutu"><input type="checkbox" checked={f.odeme} onChange={(e) => setF({ ...f, odeme: e.target.checked })} /><span>Ödeme Yetkisi (limit girilirse)</span></label><label className="kutu"><input type="checkbox" checked={f.bilgi} onChange={(e) => setF({ ...f, bilgi: e.target.checked })} /><span>Bilgi Paylaşım İzni</span></label><button className="btn2 kucuk" onClick={() => void istek(`/portal/yetkili/${y.kullanici_ref}/atama`, { yatlar: f.yatlar.split(',').map((s) => s.trim()).filter(Boolean), islemler: ['ONY-23', 'ONY-25', 'ONY-27'], limit: f.limit ? sayiOku(f.limit) : undefined, bitis: f.bitis, odeme: f.odeme, bilgi: f.bilgi }).then(() => { setAc(''); setM('Atama, onayınız için Onayınızı Bekleyenler bölümüne eklendi.'); }).catch((e) => setM(e.message))}>Atamayı Onaya Gönder</button></> : <button className="btn2 kucuk" onClick={() => setAc(y.kullanici_ref)}>Yetki Ata</button>}</div>)}</>;
+  return <><Bolum b="Yetkililerim" />{m && <div className="not" role="status">{m}</div>}{l.map((y) => <div className="ozet" key={y.kullanici_ref}><div>{y.ad_soyad} · {y.rol} · {y.belge_durumu}{y.ust_limit_eur !== null ? ` · ${eurB(y.ust_limit_eur)}` : ''}{y.bitis_tarihi ? ` · Bitiş: ${y.bitis_tarihi.split('-').reverse().join('.')}` : ''}</div>{ac === y.kullanici_ref ? <><label htmlFor="ya-y">Kapsadığı Yatlar (Virgülle)</label><input id="ya-y" value={f.yatlar} onChange={(e) => setF({ ...f, yatlar: e.target.value })} /><label htmlFor="ya-l">Tek İşlem Üst Limiti (EUR){y.rol === 'Yatın Kaptanı' ? ' · Boşsa Sıfır' : ''}</label><input id="ya-l" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} /><label htmlFor="ya-b">Bitiş Tarihi</label><input id="ya-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /><label className="kutu"><input type="checkbox" checked={f.odeme} onChange={(e) => setF({ ...f, odeme: e.target.checked })} /><span>Ödeme Yetkisi (limit girilirse)</span></label><label className="kutu"><input type="checkbox" checked={f.bilgi} onChange={(e) => setF({ ...f, bilgi: e.target.checked })} /><span>Bilgi Paylaşım İzni</span></label><button className="btn2 kucuk" onClick={() => void istek(`/portal/yetkili/${y.kullanici_ref}/atama`, { yatlar: f.yatlar.split(',').map((s) => s.trim()).filter(Boolean), islemler: ['ONY-23', 'ONY-25', 'ONY-27'], limit: f.limit ? sayiOku(f.limit) : undefined, bitis: f.bitis, odeme: f.odeme, bilgi: f.bilgi }).then(() => { setAc(''); setM('Atama, onayınız için Onayınızı Bekleyenler bölümüne eklendi.'); }).catch((e) => setM(e.message))}>Atamayı Onaya Gönder</button></> : <button className="btn2 kucuk" onClick={() => setAc(y.kullanici_ref)}>Yetki Ata</button>}</div>)}</>;
 }

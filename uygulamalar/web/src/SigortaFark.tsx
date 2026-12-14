@@ -1,6 +1,7 @@
 import { eur } from './bicim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type K = { sira_no: number; aciklama: string; tutar_eur: string };
 type T = { kimlik: string; teklif_no: string; sigorta_odenecek_eur: string | null; odeme_farki_eur: string | null; odeme_farki_durum: string | null; onayli: number; kalemler: K[] };
@@ -13,7 +14,7 @@ export function SigortaFark({ dosya }: { dosya: string }) {
   if (!v?.yetkili || !v.teklifler.length) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   const karar = (t: T) => { const s = sec[t.kimlik] ?? {}; const al = (d: string) => Object.entries(s).filter(([, x]) => x === d).map(([k]) => Number(k)); is(istek(`/teklif/${t.kimlik}/odeme-farki`, { neden: ne[t.kimlik] ?? 'Diğer', kapsamdan: al('k'), ayri: al('a') }), 'Fark kararı kaydedildi.'); };
-  return <><div className="bolum">Sigorta Ödeme Tutarı</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Sigorta Ödeme Tutarı" />{m && <div className="not" role="status">{m}</div>}
     {v.teklifler.map((t) => <div className="soru" key={t.kimlik}><span>{t.teklif_no} · Onaylı (KDV Hariç): {eur(t.onayli)}{t.sigorta_odenecek_eur !== null ? ` · Bildirilen: ${eur(t.sigorta_odenecek_eur)}` : ''}{t.odeme_farki_durum ? ` · Fark: ${eur(t.odeme_farki_eur ?? 0)} · ${t.odeme_farki_durum}` : ''}</span>
       {t.sigorta_odenecek_eur === null && <div className="tam"><label htmlFor={`sf-${t.kimlik}`}>Sigortanın Bildirdiği Ödeme Tutarı (KDV Hariç)</label><input required id={`sf-${t.kimlik}`} inputMode="decimal" value={tut[t.kimlik] ?? ''} onChange={(e) => setTut({ ...tut, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!tut[t.kimlik]} onClick={() => is(istek(`/teklif/${t.kimlik}/sigorta-odenecek`, { tutar: Number(String(tut[t.kimlik]).replace(/\./g, '').replace(',', '.')) }), 'Tutar kaydedildi.')}>Kaydet</button></div>}
       {t.odeme_farki_durum === 'Açık' && <div className="tam">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
+import { Bolum } from './BolumAciklama';
 
 const BOS = { tesisTuru: '', kural: '', kayitSarti: '', ucret: '', servis: '', kuralTeyit: '', travelLift: '', vinc: '', azamiBoy: '', karaPark: '', kapasiteTeyit: '', izinTuru: '', izinNo: '', izinGecerlilik: '', izinKaynagi: '', izinBelge: '', enlem: '', boylam: '' };
 const yaz = (x: unknown) => (x === null || x === undefined ? '' : String(x));
@@ -27,7 +28,7 @@ export function OnerilenTesisler({ dosya }: { dosya: string }) {
   const [v, setV] = useState<V | null>(null);
   useEffect(() => { void istek<V>(`/dosya/${dosya}/onerilen-tesisler`).then(setV).catch(() => setV(null)); }, [dosya]);
   if (!v) return null;
-  return <><div className="bolum">Önerilen Tesisler</div><div className="ozet">
+  return <><Bolum b="Önerilen Tesisler" /><div className="ozet">
     {v.eksikOlcu && <div className="not">Yatın tonaj veya boy bilgisi eksik; öneri yalnız girilen ölçüye göre yapıldı.</div>}
     {!v.konumVar && <div className="not">Yatın koordinatı kayıtlı değil; sıralama il eşleşmesine göre yapıldı.</div>}
     {v.tesisler.length === 0 && <div className="not">Uygun tesis bulunmamaktadır.<div className="ilk-adim">İlk adım: Bölge veya tekne bilgisini değiştirerek yeniden arayınız.</div></div>}

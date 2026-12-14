@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { isoZaman } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
+import { Bolum } from './BolumAciklama';
 
 const ERISIM = ['Kaptan Gözetiminde', 'Yat Sahibi Gözetiminde', 'Yetkili Temsilci Gözetiminde', 'Marina Refakatinde'];
 const saat = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -23,11 +24,11 @@ export function AcilSonucFirma({ isEmri, yap }: { isEmri: string; yap: (f: () =>
   const yukle = () => istek<{ kayit: Kayit | null }>(`/firma-portal/is-emri/${isEmri}/acil-sonuc`).then((r) => setK(r.kayit)).catch(() => setK(null));
   useEffect(() => { void yukle(); }, [isEmri]);
   if (k === undefined) return null;
-  if (k) return <><div className="bolum">Acil Müdahale Sonuç Kaydı</div><div className="ozet"><Ozet k={k} /></div></>;
+  if (k) return <><Bolum b="Acil Müdahale Sonuç Kaydı" /><div className="ozet"><Ozet k={k} /></div></>;
   const tamam = f.yapilanIslem.trim() && f.kaynak.trim() && f.risk.trim() && f.oneri && f.erisimSekli && f.tanikAdi.trim() && f.tanikGorevi.trim() && f.giris && f.cikis && once.length && sonra.length;
   const alan = (ad: keyof typeof f, etiket: string, tur = 'text') => <><label htmlFor={`as-${ad}`}>{etiket}</label><input required id={`as-${ad}`} type={tur} value={f[ad]} onChange={(e) => setF({ ...f, [ad]: e.target.value })} /></>;
   return <>
-    <div className="bolum">Acil Müdahale Sonuç Kaydı</div>
+    <Bolum b="Acil Müdahale Sonuç Kaydı" />
     <div className="ozet">
       <div className="not">Müdahaleyi bitirince yaptığınız işlemi, fotoğrafları ve riskin son durumunu giriniz; devam veya kapatma kararını LGM nöbetçisi verir.</div>
       {alan('yapilanIslem', 'Yapılan İşlem')}{alan('kaynak', 'Kullanılan Kaynak (Ekip, Ekipman, Malzeme)')}{alan('risk', 'Riskin Son Durumu')}
@@ -48,5 +49,5 @@ export function AcilSonucListesi({ dosya }: { dosya: string }) {
   const [l, setL] = useState<Kayit[]>([]);
   useEffect(() => { void istek<{ kayitlar: Kayit[] }>(`/acil/${dosya}/saglayici-sonuc`).then((r) => setL(r.kayitlar)).catch(() => setL([])); }, [dosya]);
   if (!l.length) return null;
-  return <><div className="bolum">Sağlayıcı Acil Sonuç Kaydı</div>{l.map((k, n) => <div key={n} className="ozet"><div><b>{k.is_emri_no} · {k.firma}</b></div><Ozet k={k} /></div>)}</>;
+  return <><Bolum b="Sağlayıcı Acil Sonuç Kaydı" />{l.map((k, n) => <div key={n} className="ozet"><div><b>{k.is_emri_no} · {k.firma}</b></div><Ozet k={k} /></div>)}</>;
 }

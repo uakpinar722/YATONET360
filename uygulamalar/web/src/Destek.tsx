@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { RolKarti, YardimIcerigi } from './Yardim';
+import { Bolum } from './BolumAciklama';
 
 type Talep = { kimlik: string; talep_no: string; tur: string; seviye: string; durum: string; belirti: string; yanit_son: string; cozum_son: string | null; kullaniciya_sonuc: string | null; dosya_no: string | null };
 const zaman = (s: string | null) => (s ? new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-');
@@ -12,7 +13,7 @@ const zaman = (s: string | null) => (s ? new Date(s).toLocaleString('tr-TR', { d
 /** YG-1504: dosya veya iş emri ekranından açılan talep o dosyaya bağlanır ve dosyanın Dosya Sorumlusuna düşer. */
 export function DosyaDestek({ dosya }: { dosya: string }) {
   const [b, setB] = useState(''); const [m, setM] = useState('');
-  return <><div className="bolum">Bu Dosya İçin Destek Talebi</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Bu Dosya İçin Destek Talebi" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor={`dd-${dosya}`}>Destek Talebi Açıklaması</label><input required id={`dd-${dosya}`} value={b} onChange={(e) => setB(e.target.value)} />
     <button className="btn2 kucuk" disabled={!b.trim()} onClick={() => void istek<{ talepNo: string }>('/destek', { tur: 'Soru', belirti: b.trim(), dosya }).then((r) => { setM(`${r.talepNo} açıldı.`); setB(''); }).catch((e) => setM(e.message))}>Talep Aç</button></>;
 }
@@ -30,7 +31,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
   return <><h1>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</h1>{lgm && <button className="btn2 kucuk" onClick={turYenidenBaslat}>İlk Kullanım Turunu Yeniden Başlat</button>}{lgm && <Moduller gomulu />}{m && <div className="not" role="status">{m}</div>}
     <YardimIcerigi />{/* YG-1502, YG-1503, YG-1581 */}
     <RolKarti />{/* YG-628, YG-1397 */}
-    <div className="bolum">Yeni Talep</div>
+    <Bolum b="Yeni Talep" />
     <label htmlFor="ds-t">Talep Türü</label><select id="ds-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Hata', 'Öneri', 'Soru'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="ds-b">Kısa Açıklama</label><input required id="ds-b" value={f.belirti} onChange={(e) => setF({ ...f, belirti: e.target.value })} />
     <label htmlFor="ds-e">Ekran veya İşlem</label><input id="ds-e" value={f.ekran} onChange={(e) => setF({ ...f, ekran: e.target.value })} />
@@ -41,12 +42,12 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
       {K('sistemKullanilamiyor', 'Sistem kullanılamıyor')}{K('kritikSurec', 'Kritik süreç durdu')}{K('guvenlik', 'Güvenlik olayı')}{K('veriButunlugu', 'Veri hatalı veya kayıp')}{K('musteriMali', 'Müşteriyi veya ödemeyi etkiliyor')}</>}
     <button className="btn2" disabled={!f.belirti.trim()} onClick={() => void istek<{ kimlik: string; talepNo: string; seviye: string }>('/destek', { ...f, etkilenen: sayiOku(f.etkilenen) || 1 }).then((r) => { setM(`${r.talepNo} açıldı (${r.seviye}).`); setSon(r.kimlik); setEg(''); setF({ ...f, belirti: '', etki: '', beklenen: '', ekran: '' }); yk(); }).catch((e) => setM(e.message))}>Talep Gönder</button>
     {son && <BelgeSec ad="Ekran Görüntüsü (isteğe bağlı)" bagTuru="Destek Talebi" bagKimligi={son} deger={eg} sec={(x) => { setEg(x); void istek(`/destek/${son}/ekran-goruntusu`, { belge: x }).then(() => setM('Ekran görüntüsü eklendi.')).catch((e) => setM(e.message)); }} />}
-    <div className="bolum">Taleplerim</div>
+    <Bolum b="Taleplerim" />
     <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sorununuzu Talep Gönder ile iletiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.talep_no} · {x.seviye} · {x.tur} · {x.durum} · {x.belirti}{x.kullaniciya_sonuc ? ` · Sonuç: ${x.kullaniciya_sonuc}` : ''}
       {x.durum === 'Çözüldü' && <><button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Çözüldü' }, 'Talep kapatıldı.')}>Çözüldü</button><button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Sorun Sürüyor' }, 'Talep yeniden incelenecek.')}>Sorun Sürüyor</button></>}</div>)}</div>
-    {bt && bt.length > 0 && <><div className="bolum">Kuyruk Özeti</div>{/* YG-1641: seviyeye göre açık talep ve en yakın süre */}
+    {bt && bt.length > 0 && <><Bolum b="Kuyruk Özeti" />{/* YG-1641: seviyeye göre açık talep ve en yakın süre */}
       <div className="ozet">{['D1', 'D2', 'D3', 'D4'].map((sv) => { const s = bt.filter((x) => x.seviye === sv); const en = s.map((x) => x.yanit_son).sort()[0]; return <div key={sv}>{sv} · {s.length} açık talep{en ? ` · En yakın yanıt: ${zaman(en)}` : ''}</div>; })}</div></>}
-    {bt && <><div className="bolum">Açık Destek Talepleri</div>
+    {bt && <><Bolum b="Açık Destek Talepleri" />
       <div className="ozet">{bt.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Kullanıcılar destek talebi gönderdiğinde burada görünür.</div></div>}{bt.map((x) => <div key={x.kimlik}><div>{x.talep_no} · {x.seviye} · {x.durum}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.belirti} · Yanıt: {zaman(x.yanit_son)} · Çözüm: {zaman(x.cozum_son)}</div>
         {x.durum !== 'Çözüldü' && <>{(['yapilan', 'degisen', 'dogrulama', 'sonuc'] as const).map((k) => <span key={k}><label htmlFor={`dc-${k}-${x.kimlik}`}>{{ yapilan: 'Yapılan İşlem', degisen: 'Değişen Kayıt veya Sürüm', dogrulama: 'Doğrulama Yöntemi', sonuc: 'Kullanıcıya Bildirilen Sonuç' }[k]}</label><input id={`dc-${k}-${x.kimlik}`} value={c(x.kimlik)[k]} onChange={(e) => setCz({ ...cz, [x.kimlik]: { ...c(x.kimlik), [k]: e.target.value } })} /></span>)}
           <button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/cozum`, c(x.kimlik), 'Çözüm kaydedildi; kullanıcı doğrulaması bekleniyor.')}>Çözümü Kaydet</button>

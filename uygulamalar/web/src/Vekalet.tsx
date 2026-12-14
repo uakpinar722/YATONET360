@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 interface Secenek { kimlik: string; ad: string; rol: string; rolAdi: string; vekiller: { kimlik: string; ad: string; rol: string }[] }
 interface Kayit { kimlik: string; baslangic: string; bitis: string; durum: string; neden: string; asil: string; vekil: string; rol: string; benim: boolean }
@@ -52,12 +53,12 @@ export function VekaletSayfasi() {
         </form>
       )}
       {v && v.secenek.length === 0 && <Bos m="Vekil atayabileceğiniz bağlı personel bulunmamaktadır." adim="Size bağlı personel tanımlandığında vekil seçebilirsiniz; İnsan Kaynakları ile görüşünüz." />}
-      <div className="bolum">Vekâlet Tablosu</div>{/* YG-1057: kim kime vekâlet ediyor */}
+      <Bolum b="Vekâlet Tablosu" />{/* YG-1057: kim kime vekâlet ediyor */}
       {tb.length === 0 ? <Bos m="Yürürlükte vekâlet bulunmamaktadır." adim="Yokluğunuz için vekili Vekâlet Tanımla ile atayınız." /> : <div className="tablo"><STablo className="kartli">
         <thead><tr><th>Asıl Görevli</th><th>Vekil</th><th>Tür</th><th>Kapsam</th><th>Tarih</th></tr></thead>
         <tbody>{tb.map((k, n) => <tr key={n}><td data-ad="Asıl Görevli">{k.asil}</td><td data-ad="Vekil">{k.vekil}</td><td data-ad="Tür">{k.tur}</td><td data-ad="Kapsam">{k.kapsam}</td><td data-ad="Tarih">{gun(k.baslangic)} – {gun(k.bitis)}</td></tr>)}</tbody>
       </STablo></div>}
-      <div className="bolum">Vekâlet Kayıtları</div>
+      <Bolum b="Vekâlet Kayıtları" />
       {v?.kayitlar.length === 0 && <Bos m="Vekâlet kaydı bulunmamaktadır." adim="Tanımladığınız vekâletler burada geçmişiyle görünür." />}
       {v && v.kayitlar.length > 0 && (
         <div className="tablo"><STablo className="kartli">

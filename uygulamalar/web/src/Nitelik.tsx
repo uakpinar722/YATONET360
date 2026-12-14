@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 type Nitelik = { rol: string; kademe: number | null; birim: string | null; limitEur: number | null; kaynak: string };
 type OY = { duzenler: boolean; ben?: string; satirlar: { kullanici: string; ad: string | null; nitelik: Nitelik[] }[]; makamlar: { rol: string; limitEur: number | null }[] };
@@ -17,7 +18,7 @@ export function OnayYetkisi({ tum = false }: { tum?: boolean }) {
   if (tum && !v.duzenler) return null;
   if (!satirlar.some((s) => s.nitelik.length)) return null;
   const sinir = (n: Nitelik) => (n.kaynak === 'Limitsiz' ? 'Limitsiz' : n.kaynak === 'Parasal Yetki Yok' ? 'Parasal son onay yetkisi yok' : `${eur(n.limitEur)} (${n.kaynak})`);
-  return <div className="blok"><div className="bolum">Onay Yetkisi</div>
+  return <div className="blok"><Bolum b="Onay Yetkisi" />
     {/* CEO 14.12.2026: estetik tablo, renkli satırlar; limit rozette (yeşil: limitli, lacivert: limitsiz, gri: parasal yetki yok). */}
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kişi</th><th>Rol</th><th className="sut-dar">Kademe</th><th>Birim</th><th className="sut-dar">Parasal Son Onay</th></tr></thead>
       <tbody>{satirlar.flatMap((s) => s.nitelik.map((n, j) => <tr key={`${s.kullanici}-${n.rol}`}>
@@ -44,7 +45,7 @@ export function BilgiSinifiPolitikasi() {
   const [v, setV] = useState<{ politika: Pol[]; sayim: Record<string, number> } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/bilgi-sinifi/politika').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
-  return <div className="blok"><div className="bolum">Bilgi Sınıfı Politikası</div>
+  return <div className="blok"><Bolum b="Bilgi Sınıfı Politikası" />
     <div className="tablo"><STablo className="kartli"><thead><tr><th>Sınıf</th><th>Gösterim</th><th>İndirme</th><th>Bağlantıyla Paylaşım</th><th>Günlükleme</th><th>Şifreleme</th><th>Yedek</th><th>İmha</th><th>Kayıt Türü</th></tr></thead>
       <tbody>{v.politika.map((p) => <tr key={p.sinif}><td data-ad="Sınıf">{p.sinif}</td><td data-ad="Gösterim">{p.gosterim}</td><td data-ad="İndirme">{p.indirme}</td><td data-ad="Bağlantıyla Paylaşım">{p.paylasimGun ? `En çok ${p.paylasimGun} gün · ${p.paylasimIzni.join(', ')}` : 'Paylaşılmaz'}</td>
         <td data-ad="Günlükleme">{p.gunluk}</td><td data-ad="Şifreleme">{p.sifreleme}</td><td data-ad="Yedek">{p.yedek}</td><td data-ad="İmha">{p.imha}</td><td data-ad="Kayıt Türü">{v.sayim[p.sinif] ?? 0}</td></tr>)}</tbody></STablo></div></div>;
@@ -58,7 +59,7 @@ export function GumrukTalimati({ dosya }: { dosya: string }) {
   const yk = () => istek<typeof l>(`/dosya/${dosya}/gumruk-musaviri`).then(setL).catch(() => setL([]));
   useEffect(() => { void onizle(); void yk(); }, [dosya]);
   if (!on) return null; // yalnız yabancı bayraklı yatta
-  return <div className="blok"><div className="bolum">Gümrük Müşaviri Talimatı</div>{m && <div className="not" role="status">{m}</div>}
+  return <div className="blok"><Bolum b="Gümrük Müşaviri Talimatı" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="not">{new Date(x.zaman).toLocaleString('tr-TR')} · {x.musavir_adi} ({x.eposta}) · Gönderen: {x.gonderen}</div>)}
     <label htmlFor="gm-a">Gümrük Müşaviri</label><input id="gm-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} onBlur={() => void onizle()} />
     <label htmlFor="gm-e">E-posta</label><input id="gm-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { sayiOku } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 type B = { bolge_kodu: string; gorunus: string[]; referans_hat: string; boyuna_konum_m: string; enine_konum_cm: string | null; alan_miktar: string | null; birim: string | null; cizim_isaret: { n?: [number, number][] } | null; surum: number; incelenmedi: boolean };
 const GORUNUS = ['Profil', 'Plan'] as const;
@@ -47,7 +48,7 @@ export function HasarBolgesi({ dosya, bolgeler, yenile }: { dosya: string; bolge
     {bolgeler.length > 0 && <STablo><thead><tr><th>Bölge</th><th>Görünüş</th><th>Referans Hat · Boyuna</th><th>Alan</th><th>Durum</th></tr></thead><tbody>
       {bolgeler.map((b) => <tr key={b.bolge_kodu}><td>{b.bolge_kodu} · Rev.{b.surum}</td><td>{b.gorunus.join(', ')}</td><td>{b.referans_hat} · {b.boyuna_konum_m} m{b.enine_konum_cm ? ` · ${b.enine_konum_cm} cm` : ''}</td><td>{b.alan_miktar ? `${String(b.alan_miktar).replace('.', ',')} ${b.birim ?? ''}` : '—'}</td><td>{b.incelenmedi ? 'İncelenmedi' : 'İncelendi'}</td></tr>)}
     </tbody></STablo>}
-    <div className="bolum">Bölge Kaydı (Yeni Sürüm)</div>
+    <Bolum b="Bölge Kaydı (Yeni Sürüm)" />
     <label htmlFor="hb-k">Bölge Kodu (Ör. S1, P1)</label><input id="hb-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />
     <label htmlFor="hb-h">Referans Hat</label><input id="hb-h" value={f.hat} onChange={(e) => setF({ ...f, hat: e.target.value })} />
     <label htmlFor="hb-b">Boyuna Konum (m)</label><input id="hb-b" value={f.boyuna} onChange={(e) => setF({ ...f, boyuna: e.target.value })} />
@@ -61,7 +62,7 @@ export function HasarBolgesi({ dosya, bolgeler, yenile }: { dosya: string; bolge
 /** YG-132: Çözüm Ortağı portalında iş emrinin bölgeleri salt okunur gösterilir (firma işaretlemesi kendiliğinden gelir). */
 export function BolgeGorunumu({ bolgeler }: { bolgeler: { bolge_kodu: string; gorunus: string[]; referans_hat: string; boyuna_konum_m: string; cizim_isaret: { n?: [number, number][] } | null }[] }) {
   if (!bolgeler.length) return null;
-  return <div className="blok"><div className="bolum">Hasar Bölgeleri</div>{GORUNUS.filter((g) => bolgeler.some((b) => b.gorunus.includes(g))).map((g) => <svg key={g} viewBox={`0 0 ${G} ${Y}`} role="img" aria-label={`${g} görünüşü bölgeleri`} style={{ width: '100%', maxWidth: 520, border: '1px solid var(--ciz)', background: '#fff' }}>
+  return <div className="blok"><Bolum b="Hasar Bölgeleri" />{GORUNUS.filter((g) => bolgeler.some((b) => b.gorunus.includes(g))).map((g) => <svg key={g} viewBox={`0 0 ${G} ${Y}`} role="img" aria-label={`${g} görünüşü bölgeleri`} style={{ width: '100%', maxWidth: 520, border: '1px solid var(--ciz)', background: '#fff' }}>
       <path d={ALTLIK[g]} fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.6" />
       {bolgeler.filter((b) => b.gorunus.includes(g) && b.cizim_isaret?.n?.length).map((b) => <g key={b.bolge_kodu}><polygon points={nokta(b.cizim_isaret!.n!)} fill="rgba(200,30,30,0.25)" stroke="#b01e1e" /><text x={(b.cizim_isaret!.n![0]![0] / 100) * G} y={(b.cizim_isaret!.n![0]![1] / 100) * Y - 3} fontSize="10">{b.bolge_kodu}</text></g>)}</svg>)}
     {bolgeler.map((b) => <div key={b.bolge_kodu} className="not">{b.bolge_kodu} · {b.gorunus.join(', ')} · {b.referans_hat} · {Number(b.boyuna_konum_m).toLocaleString('tr-TR')} m</div>)}</div>;

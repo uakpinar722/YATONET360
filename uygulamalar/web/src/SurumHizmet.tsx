@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { sayiOku, tarihSaat } from './bicim';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type V = {
   yayinlar: { kimlik: string; surum: string; ortam: string; paket_ozeti: string; durum: string; degisiklikler: string[] | null; eksik: string[] }[];
@@ -23,7 +24,7 @@ export function SurumHizmet() {
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`sh-${k}`}>{et}</label><input id={`sh-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const sec = (k: string, et: string, l: string[]) => <span key={k}><label htmlFor={`sh-${k}`}>{et}</label><select id={`sh-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x}>{x}</option>)}</select></span>;
   const testSet = v.yayinlar.filter((x) => x.ortam === 'Test');
-  return <><div className="bolum">Sürüm ve Test Kayıtları</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Sürüm ve Test Kayıtları" />{m && <div className="not" role="status">{m}</div>}
     <details><summary>Yayın Setleri</summary>{v.yayinlar.map((x) => <div className={x.eksik.length ? 'soru hata' : 'soru'} key={x.kimlik}><span>{x.surum} · {x.ortam} · {x.durum} · {x.paket_ozeti.slice(0, 12)}…{x.degisiklikler?.length ? ` · ${x.degisiklikler.join(', ')}` : ''}{x.eksik.length ? ` · Eksik: ${x.eksik.join('; ')}` : ''}</span>
       <div className="tam">{x.ortam === 'Test' && x.durum === 'Hazırlandı' && <button className="btn2 kucuk" onClick={() => is(istek(`/yayin-seti/${x.kimlik}/test-edildi`, {}), 'Test edildi olarak işaretlendi.')}>Test Edildi</button>}
         {v.onayci && x.durum === 'Onayda' && <button className="btn2 kucuk" onClick={() => is(istek(`/yayin-seti/${x.kimlik}/uretime-al`, {}), 'Üretime alındı.')}>Üretime Al</button>}
@@ -42,7 +43,7 @@ export function SurumHizmet() {
     <details><summary>Test Hataları</summary>{v.hatalar.map((x) => <div className={x.durum === 'Kapalı' ? 'soru' : 'soru hata'} key={x.kimlik}><span>{x.hata_no} · {x.onem} · {x.gereksinim} · Hedef {x.hedef_surum} · {x.sorumlu} · {x.durum}</span>
       <div className="tam">{x.durum === 'Açık' && <>{al(`dn${x.kimlik}`, 'Düzeltme Notu')}<button className="btn2 kucuk" onClick={() => is(istek(`/test-hatasi/${x.kimlik}/duzeltildi`, { not: g[`dn${x.kimlik}`] }), 'Düzeltildi; yeniden test bekleniyor.')}>Düzeltildi</button></>}
         {x.durum === 'Düzeltildi' && <button className="btn2 kucuk" onClick={() => is(istek(`/test-hatasi/${x.kimlik}/kapat`, {}), 'Hata kapatıldı.')}>Yeniden Testle Kapat</button>}</div></div>)}</details>
-    <div className="bolum">Dış Hizmet Erişimi</div>
+    <Bolum b="Dış Hizmet Erişimi" />
     <details><summary>Hizmet Hesapları</summary>{v.hesaplar.map((x) => <div className={x.durum === 'Kapalı' ? 'soru' : x.durum === 'Aktif' ? 'soru' : 'soru hata'} key={x.kimlik}><span>{x.hesap_adi} · {x.saglayici} · {x.kisi} · Yetki: {x.kapsam.join(', ')}{x.alt_saglayicilar.length ? ` · Alt Sağlayıcılar: ${x.alt_saglayicilar.join(', ')}` : ''} · Bitiş {x.sozlesme_bitis.split('-').reverse().join('.')} · {x.durum} · Bu ay iş etkisi: {x.etki_dakika} dk, {x.etki_kullanici} kullanıcı</span>
       <div className="tam">{v.onayci && x.durum === 'Onayda' && <button className="btn2 kucuk evet" onClick={() => is(istek(`/hizmet-hesabi/${x.kimlik}/onay`, {}), 'Hesap onaylandı.')}>Onayla</button>}
         {x.durum === 'Aktif' && <>{al(`ob${x.kimlik}`, 'Kesinti Başlangıcı', 'datetime-local')}{al(`os${x.kimlik}`, 'Kesinti Bitişi', 'datetime-local')}{al(`oi${x.kimlik}`, 'Etkilenen İş')}{al(`ok${x.kimlik}`, 'Etkilenen Kullanıcı')}{al(`od${x.kimlik}`, 'Etkilenen Dosya')}<button className="btn2 kucuk" onClick={() => is(istek(`/hizmet-hesabi/${x.kimlik}/olcum`, { baslangic: g[`ob${x.kimlik}`], bitis: g[`os${x.kimlik}`], etkilenenIs: g[`oi${x.kimlik}`], kullanici: sayiOku(g[`ok${x.kimlik}`]), dosya: sayiOku(g[`od${x.kimlik}`]) }), 'Ölçüm kaydedildi.')}>Hizmet Seviyesi Ölçümü</button></>}

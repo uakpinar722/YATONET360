@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type K = { kimlik: string; grup: string; no: string; ad: string; il: string | null };
 type V = { firmalar: K[]; noktalar: K[] };
@@ -14,7 +15,7 @@ export function AnaVeriMukerrer() {
   const liste = (tur: string, l: K[]) => l.map((x) => <div className="soru" key={x.kimlik}><span>Grup {x.grup} · {x.no} · {x.ad}{x.il ? ` · ${x.il}` : ''}</span>
     <label htmlFor={`am-${x.kimlik}`}>Ana Kayıt</label><select required id={`am-${x.kimlik}`} value={ana[x.kimlik] ?? ''} onChange={(e) => setAna({ ...ana, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{l.filter((y) => y.grup === x.grup && y.kimlik !== x.kimlik).map((y) => <option key={y.kimlik} value={y.kimlik}>{y.ad}</option>)}</select>
     <button className="btn2 kucuk" onClick={() => karar(tur, x, 'Ayrı Kayıt')}>Ayrı Kayıt</button><button className="btn2 kucuk" disabled={!ana[x.kimlik]} onClick={() => karar(tur, x, 'Birleştirildi')}>Birleştir</button></div>);
-  return <><div className="bolum">Ana Veri Mükerrer Kararları</div>{m && <div className="not" role="status">{m}</div>}{liste('firma', v.firmalar)}{liste('nokta', v.noktalar)}</>;
+  return <><Bolum b="Ana Veri Mükerrer Kararları" />{m && <div className="not" role="status">{m}</div>}{liste('firma', v.firmalar)}{liste('nokta', v.noktalar)}</>;
 }
 
 /** YG-1288: ilk yüklemenin kaynak sütun → hedef alan eşlemesi (Sicil yetkililerine). */
@@ -38,7 +39,7 @@ export function KayitBirlestirme() {
   if (!gecmis) return null;
   const ara = (k: 'ana' | 'eski', v: string) => { setQ({ ...q, [k]: v }); setOn(null); if (v.trim().length >= 2) void istek<Aday[]>(`/birlestirme/ara?tur=${tur}&q=${encodeURIComponent(v)}`).then((x) => setL((o) => ({ ...o, [k]: x }))).catch(() => {}); };
   const hata = (e: Error) => setM(e.message);
-  return <><div className="bolum">Mükerrer Kayıt Birleştirme</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Mükerrer Kayıt Birleştirme" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="kb-t">Kayıt Türü</label><select id="kb-t" value={tur} onChange={(e) => { setTur(e.target.value); setSec({ ana: '', eski: '' }); setL({ ana: [], eski: [] }); setOn(null); }}>{turler.map((x) => <option key={x.tur} value={x.tur}>{x.ad}</option>)}</select>
     {(['ana', 'eski'] as const).map((k) => <div key={k}><label htmlFor={`kb-${k}`}>{k === 'ana' ? 'Ana Kayıt (korunacak)' : 'Mükerrer Kayıt'}</label><input id={`kb-${k}`} value={q[k]} onChange={(e) => ara(k, e.target.value)} />
       <select aria-label={k === 'ana' ? 'Ana Kayıt Seçimi' : 'Mükerrer Kayıt Seçimi'} value={sec[k]} onChange={(e) => { setSec({ ...sec, [k]: e.target.value }); setOn(null); }}><option value="">Seçiniz</option>{l[k].map((x) => <option key={x.kimlik} value={x.kimlik}>{x.etiket}</option>)}</select></div>)}

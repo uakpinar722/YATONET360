@@ -4,6 +4,7 @@ import { Bos } from './Bos';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { YardimIcerigi } from './Yardim';
+import { Bolum } from './BolumAciklama';
 
 type D = { kimlik: string; ad: string; tur: string; icerik: string; surum: number; degisiklik_notu: string | null; beyan: boolean };
 type V = { ik: boolean; dersler: D[]; izleme: { kimlik: string; ad: string; surum: number; beyan: number; hedef: number }[] };
@@ -15,7 +16,7 @@ export function Akademi() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Akademi</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Akademi" />{m && <div className="not" role="status">{m}</div>}
     <YardimIcerigi yalnizVideo videoBasligi="Rol Videoları" />{/* YG-1502: rol videoları Akademide de */}
     {v.dersler.length === 0 && <Bos m="Rolünüze tanımlı ders bulunmamaktadır." adim="İnsan Kaynakları rolünüze ders tanımladığında burada görünür; dersi okuyup katılım beyanı verirsiniz." />}
     {v.dersler.map((d) => <details key={d.kimlik}><summary>{d.ad} · {d.tur}{d.beyan ? ' · Tamamlandı' : ''}</summary>{d.degisiklik_notu && <p><b>Ne Değişti:</b> {d.degisiklik_notu}</p>}<DersIcerigi metin={d.icerik} />{!d.beyan && <button className="btn2 kucuk" onClick={() => is(istek(`/akademi/ders/${d.kimlik}/beyan`, {}), 'Beyanınız kaydedildi.')}>Okudum, Katıldım</button>}</details>)}
@@ -48,7 +49,7 @@ export function PeriyodikTakvimim() {
   const tarihli = l.filter((x) => x.sonraki_tarih).sort((a, c) => a.sonraki_tarih!.localeCompare(c.sonraki_tarih!)); const olay = l.filter((x) => !x.sonraki_tarih);
   // CEO 11.12.2026: sıralanabilir tablo; tarih rozeti yakınlığa göre renkli (geçti kırmızı, 7 gün içinde sarı); olaya bağlı işler ayrı.
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const hafta = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-  return <><div className="bolum">Periyodik İş Takvimim</div>
+  return <><Bolum b="Periyodik İş Takvimim" />
     {l.length === 0 ? <Bos m="Rolünüze tanımlı periyodik iş bulunmamaktadır." adim="Rolünüze periyodik iş tanımlandığında burada tarihleriyle görünür." /> : <>
       {tarihli.length > 0 && <div className="tablo"><STablo><thead><tr><th className="sut-dar">Tarih</th><th>İş</th><th className="sut-dar">Periyot</th><th>Sahibi</th></tr></thead>
         <tbody>{tarihli.map((x) => { const t = x.sonraki_tarih!; const gecti = t < bugun; return <tr key={x.kimlik} className={gecti ? 'gecikti' : undefined}>
@@ -65,7 +66,7 @@ export function DenemeDegerlendirme() {
   const yk = () => istek<B[]>('/deneme/bekleyen').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   if (!l.length) return null;
-  return <><div className="bolum">Deneme Süresi Değerlendirmeleri</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Deneme Süresi Değerlendirmeleri" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => { const a = f[x.personel] ?? { oneri: 'Devam', notlar: '' }; return <div className="soru" key={x.personel}><span>{x.ad} · Bitiş: {x.bitis.split('-').reverse().join('.')}</span><div className="tam"><label htmlFor={`dn-o-${x.personel}`}>Öneri</label><select id={`dn-o-${x.personel}`} value={a.oneri} onChange={(e) => setF({ ...f, [x.personel]: { ...a, oneri: e.target.value } })}><option>Devam</option><option>Sonlandırma</option></select><label htmlFor={`dn-n-${x.personel}`}>Değerlendirme Notu</label><input required id={`dn-n-${x.personel}`} value={a.notlar} onChange={(e) => setF({ ...f, [x.personel]: { ...a, notlar: e.target.value } })} />{x.sonraki ? <OnayaGonder rol={x.sonraki} className="btn2 kucuk" disabled={!a.notlar.trim()} onClick={() => void istek(`/deneme/${x.personel}/hazirla`, a).then(() => { setM('Değerlendirme silsileye gönderildi.'); return yk(); }).catch((e) => setM(e.message))} />
       : <button className="btn2 kucuk evet" disabled={!a.notlar.trim()} onClick={() => void istek(`/deneme/${x.personel}/hazirla`, a).then(() => { setM('Değerlendirme sonuçlandı.'); return yk(); }).catch((e) => setM(e.message))}>Onayla</button>}</div></div>; })}</>;
 }

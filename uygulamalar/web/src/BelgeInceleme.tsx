@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type B = { kimlik: string; ad: string; belge_turu: string; bag_turu: string; inceleme_sonucu: string | null; inceleme_notu: string | null; gecerlilik_bitis: string | null };
 
@@ -10,7 +11,7 @@ export function BelgeInceleme({ dosya }: { dosya: string }) {
   useEffect(() => { void yk(); }, [dosya]);
   if (!v?.teknik || !v.belgeler.length) return null;
   const isle = (b: string, sonuc: string) => void istek(`/dosya/${dosya}/belge/${b}/inceleme`, { sonuc, not: not[b] || undefined, gecerlilikBitis: gb[b] || undefined }).then(() => { setM('İnceleme kaydedildi.'); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">Belge İncelemesi</div><div className="ozet">{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Belge İncelemesi" /><div className="ozet">{m && <div className="not" role="status">{m}</div>}
     {v.belgeler.map((b) => <div className="soru" key={b.kimlik}><span>{b.ad} · {b.belge_turu} · {b.bag_turu === 'Yat' ? 'Yat Kaydı' : 'Dosya'}{b.inceleme_sonucu ? ` · ${b.inceleme_sonucu}` : ' · İncelenmedi'}{b.inceleme_notu ? ` · ${b.inceleme_notu}` : ''}{b.gecerlilik_bitis ? ` · Geçerlilik: ${b.gecerlilik_bitis.split('-').reverse().join('.')}` : ''}</span>
       <span className="tam"><label htmlFor={`bi-${b.kimlik}`}>Not</label><input required id={`bi-${b.kimlik}`} value={not[b.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [b.kimlik]: e.target.value })} />
         <label htmlFor={`bg-${b.kimlik}`}>Geçerlilik Bitişi (Varsa)</label><input id={`bg-${b.kimlik}`} type="date" value={gb[b.kimlik] ?? ''} onChange={(e) => setGb({ ...gb, [b.kimlik]: e.target.value })} />

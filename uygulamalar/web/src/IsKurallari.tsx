@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
+import { Bolum } from './BolumAciklama';
+import { Oncelik } from './Dosya';
 
 interface Durum { durum: string; anlam: string; izinliGecisler: string[]; zorunluAciklama: boolean; sureDurur: boolean; bildirim: string | null; yetkiliRol: string | null }
 interface Kural { kayitTuru: string; durumlar: Durum[]; beklemede: { neden: string; sayac: string; kosul: string; sayaciDurduran: string }[]; limitler: { makam: string; limitEur: number | null }[]; eskalasyon: { oncelik: string; onaySuresiDk: number; adimlar: { adim: string; dakika: number }[] }[] }
@@ -25,7 +27,7 @@ export function IsKurallari() {
     <div className="soru"><span><label htmlFor="ik-it">İş Türü</label><input id="ik-it" placeholder="Fiyat Teklifi Onayı" value={it.tur} onChange={(e) => setIt({ ...it, tur: e.target.value })} /></span>
       <span><label htmlFor="ik-on">Öncelik</label><select id="ik-on" value={it.oncelik} onChange={(e) => setIt({ ...it, oncelik: e.target.value })}>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((x) => <option key={x}>{x}</option>)}</select></span>
       <button className="btn2 kucuk" disabled={!it.tur.trim()} onClick={turGetir}>İş Türü Kuralı</button></div>
-    {tk && <div className="ozet"><div className="bolum">{tk.tur} · {tk.oncelik} · {tk.kaynak}</div>
+    {tk && <div className="ozet"><div className="bolum">{tk.tur} · <Oncelik o={tk.oncelik} /> · {tk.kaynak}</div>
       {tk.onay.hedefSureDk !== null && <div>Onay süresi {sure(tk.onay.hedefSureDk)}: {tk.onay.adimlar.map((a) => `${a.adim} ${sure(a.dakika)} (${a.alici})`).join(' → ')}</div>}
       <div>Görevde süre dolunca sorumluya, {tk.gorev.eskalasyonSaat} saat sonra karar merciine bildirim.</div>
       <div>{tk.duraklama.olaganustu} Beklemede işareti nedenleri "dosya" kayıt türünün kurallarında listelenir.</div><div>{tk.iade}</div><div>{tk.vekalet}</div>
@@ -34,7 +36,7 @@ export function IsKurallari() {
       <div className="bolum">Durum Geçişleri · {v.kayitTuru}</div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Durum</th><th>İzinli Geçişler</th><th>Açıklama</th><th>Süre</th><th>Yetkili Rol</th></tr></thead>
         <tbody>{v.durumlar.map((x) => <tr key={x.durum}><td data-ad="Durum">{x.durum}</td><td data-ad="İzinli Geçişler">{x.izinliGecisler.join(', ') || '---'}</td><td data-ad="Açıklama">{x.zorunluAciklama ? 'Zorunlu' : 'İsteğe Bağlı'}</td><td data-ad="Süre">{x.sureDurur ? 'Durur' : 'İşler'}</td><td data-ad="Yetkili Rol">{x.yetkiliRol ?? '---'}</td></tr>)}</tbody></STablo></div>
-      <div className="bolum">Geçişi Denetle</div>
+      <Bolum b="Geçişi Denetle" />
       <div className="soru">
         <span><label htmlFor="ik-eski">Mevcut Durum</label><select id="ik-eski" value={g.eski} onChange={(e) => setG({ ...g, eski: e.target.value })}><option value="">Seçiniz</option>{v.durumlar.map((x) => <option key={x.durum}>{x.durum}</option>)}</select></span>
         <span><label htmlFor="ik-yeni">Yeni Durum</label><select id="ik-yeni" value={g.yeni} onChange={(e) => setG({ ...g, yeni: e.target.value })}><option value="">Seçiniz</option>{v.durumlar.map((x) => <option key={x.durum}>{x.durum}</option>)}</select></span>
@@ -44,9 +46,9 @@ export function IsKurallari() {
         <button className="btn2 kucuk" disabled={!g.eski || !g.yeni} onClick={denetle}>Denetle</button>
       </div>
       {d && <div className={d.izinli ? 'not' : 'hata'} role="status">{d.izinli ? 'Geçiş izinlidir.' : d.hatalar.join(' ')}{d.uyarilar.length > 0 && ` ${d.uyarilar.join(' ')}`}{d.sureDurur && ' Bu durumda süre sayacı durur.'}{d.cevrim && ` ${d.cevrim.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${d.cevrim.paraBirimi} = ${d.cevrim.eur.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR (TCMB satış, ${new Date(`${d.cevrim.kurTarihi}T00:00:00`).toLocaleDateString('tr-TR')}).`}{d.limit && ` Onay: ${d.limit.yeterli ? 'tutar limitinizdedir' : `tutar limitinizi aşar; onay makamı ${d.limit.makam}`}.`}</div>}
-      {v.beklemede.length > 0 && <><div className="bolum">Beklemede İşareti</div>{v.beklemede.map((x) => <div key={x.neden} className="soru"><span>{x.neden} · Sayaç: {x.sayac}</span></div>)}<div className="not">{v.beklemede[0]!.kosul}. Sayacı durduran işareti {v.beklemede[0]!.sayaciDurduran} koyar.</div></>}
-      <div className="bolum">Onay Limitleri</div>{v.limitler.map((x) => <div key={x.makam}>{x.makam}: {x.limitEur === null ? 'Limitsiz' : eur(x.limitEur)}</div>)}
-      <div className="bolum">Onay Süresi ve Üst Kademeye Geçiş</div>{v.eskalasyon.map((x) => <div key={x.oncelik}>{x.oncelik}: {sure(x.onaySuresiDk)} · {x.adimlar.map((a) => `${a.adim} ${sure(a.dakika)}`).join(' → ')}</div>)}
+      {v.beklemede.length > 0 && <><Bolum b="Beklemede İşareti" />{v.beklemede.map((x) => <div key={x.neden} className="soru"><span>{x.neden} · Sayaç: {x.sayac}</span></div>)}<div className="not">{v.beklemede[0]!.kosul}. Sayacı durduran işareti {v.beklemede[0]!.sayaciDurduran} koyar.</div></>}
+      <Bolum b="Onay Limitleri" />{v.limitler.map((x) => <div key={x.makam}>{x.makam}: {x.limitEur === null ? 'Limitsiz' : eur(x.limitEur)}</div>)}
+      <Bolum b="Onay Süresi ve Üst Kademeye Geçiş" />{v.eskalasyon.map((x) => <div key={x.oncelik}><Oncelik o={x.oncelik} />: {sure(x.onaySuresiDk)} · {x.adimlar.map((a) => `${a.adim} ${sure(a.dakika)}`).join(' → ')}</div>)}
     </>}
   </details>;
 }

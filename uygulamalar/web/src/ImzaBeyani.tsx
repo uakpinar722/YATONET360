@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
+import { Bolum } from './BolumAciklama';
 
 type R = { kimlik: string; belge_turu: string; konu: string; icerik: string; durum: string; bana: boolean; benim: boolean; kisi: string; hazirlayan: string; dosya_no: string | null; islak_gerekce: string | null };
 type V = { kisiler: { kimlik: string; ad_soyad: string }[]; kayitlar: R[] };
@@ -16,7 +17,7 @@ export function ImzaBeyani() {
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   const bekleyen = v.kayitlar.filter((x) => x.bana && x.durum === 'Onay Bekliyor');
-  return <><div className="bolum">Belge Onayları</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Belge Onayları" />{m && <div className="not" role="status">{m}</div>}
     {bekleyen.map((x) => <details key={x.kimlik} open><summary><b>{x.belge_turu}</b> · {x.konu} · Hazırlayan: {x.hazirlayan}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</summary><p style={{ whiteSpace: 'pre-wrap' }}>{x.icerik}</p>
       <button className="btn2 evet kucuk" onClick={() => is(istek(`/imza-beyani/${x.kimlik}/onayla`, {}), 'Onayınız kaydedildi.')}>Okudum, Onaylıyorum</button></details>)}
     <details><summary>Yeni Belge Onayı İste</summary>

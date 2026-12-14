@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type S = { kimlik: string; gosterge: string; hedef: string; agirlik: string | number; deger: string | number | null; puan: string | number | null; kapsam: string | null; olcek?: number | null };
 type K = { rol: string; donem: string; durum: string; kendisi: boolean; ikYetkili: boolean; satirlar: S[]; sistem: number | null; yonetici: number | null; nihai: number | null; itiraz: { durum: string; konu: string; karar_gerekce: string | null }[]; haftalik: { pay: number; payda: number }; degerlendirmeler: { tur: string; donem: string; gorusme_tarihi: string; notlar: string; egitim_ihtiyaci: string | null }[] };
@@ -17,7 +18,7 @@ export function PersonelKarne() {
   useEffect(() => { void istek<typeof bagli>('/personel-karne/bagli').then(setBagli).catch(() => setBagli([])); void istek<I[]>('/personel-karne/itiraz-bekleyen').then(setBek).catch(() => setBek([])); }, []);
   const is = (x: Promise<unknown>, t: string) => void x.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   if (!k && !bek.length && !bagli.length) return null;
-  return <><div className="bolum">Karnem</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Karnem" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="pk-d">Dönem</label><input id="pk-d" type="month" value={donem} onChange={(e) => setDonem(e.target.value)} />
     {bagli.length > 0 && <><label htmlFor="pk-k">Personel</label><select id="pk-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Kendi Karnem</option>{bagli.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></>}
     {k && <><div className="ozet"><div>{k.rol} · {k.durum}</div><div>Sistem Puanı: {p(k.sistem)} · Yönetici Puanı: {k.yonetici === null ? 'Girilmedi' : p(k.yonetici)} · Karne Puanı: {p(k.nihai)}</div>

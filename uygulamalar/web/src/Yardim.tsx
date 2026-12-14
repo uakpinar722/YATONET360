@@ -3,6 +3,7 @@ import { IletisimKutusu } from './IletisimKutusu';
 import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
 import { STablo } from './SiraliTablo';
+import { Bolum } from './BolumAciklama';
 
 type Icerik = { kimlik: string; tur: string; baslik: string; metin: string | null; dil: string; hedef: string; sira: number; durum: string; dosya: { uzanti: string; surum: number } | null };
 type V = { yonetici: 'Tam' | 'SSS' | null; hedefler: string[]; icerik: Icerik[] };
@@ -68,7 +69,7 @@ export function RolKarti() {
   const [v, setV] = useState<{ kartlar: Kart[]; ekranlar: { ekran: string; ad: string }[]; rolsuz: string[] } | null>(null); const [e, setE] = useState('');
   useEffect(() => { void istek<NonNullable<typeof v>>(`/yardim/rol-karti?${new URLSearchParams(e ? { ekran: e } : {})}`).then(setV).catch(() => setV(null)); }, [e]);
   if (!v) return null;
-  return <><div className="bolum">Rol Kılavuzu ve Hızlı Başvuru Kartı</div>
+  return <><Bolum b="Rol Kılavuzu ve Hızlı Başvuru Kartı" />
     {v.ekranlar.length > 0 && <><label htmlFor="rk-e">Ekran (İçerik Yöneticisi Görünümü)</label><select id="rk-e" value={e} onChange={(x) => setE(x.target.value)}><option value="">Kendi rollerim</option>{v.ekranlar.map((x) => <option key={x.ekran} value={x.ekran}>{x.ad}</option>)}</select></>}
     {v.kartlar.length === 0 && <Bos m="Rolünüz için onaylı ekran kartı bulunmamaktadır." adim="Sayfa başlıklarının yanındaki ? simgesiyle her sayfanın kısa açıklamasını açabilirsiniz." />}
     {/* CEO 14.12.2026: ekran kodu gösterilmez; sayfalar ve düğmeler tabloda, renkli satırlı; iç başlıklar ana numaralandırmaya girmez. */}

@@ -3,6 +3,7 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { eur, sayiOku, tarih } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 const BOS = { hasarNo: '', policeNo: '', yatAdi: '', konum: '', ozet: '', sahipAd: '', sahipTel: '', yetkili: '', hizmet: '', yetkiSiniri: '', onayKanali: 'YATONET 360' };
 
@@ -56,9 +57,9 @@ export function SigortaDosyaAyrinti({ dosyalar }: { dosyalar: { kimlik: string; 
     {v && <>
       <div className="soru"><span>{v.dosyaNo}{v.hasarNo ? ` · Hasar Dosya No: ${v.hasarNo}` : ''}{v.policeNo ? ` · Poliçe No: ${v.policeNo}` : ''} · {v.yat} · {v.durum} · İlerleme %{v.ilerleme}</span></div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Aşama</th><th>Tarih</th></tr></thead><tbody>{v.asamalar.map((a) => <tr key={a.ad}><td data-etiket="Aşama">{a.ad}</td><td data-etiket="Tarih">{a.tarih ? tarih(a.tarih) : '---'}</td></tr>)}</tbody></STablo></div>
-      <div className="bolum">Teklifler</div>
+      <Bolum b="Teklifler" />
       {v.teklifler.length === 0 ? <Bos m="Gönderilmiş teklif bulunmamaktadır." adim="Dosyanız için teklif gönderildiğinde burada onayınıza sunulur." /> : v.teklifler.map((x) => <div className="soru" key={x.kimlik}><span>{x.teklif_no} Rev.{x.surum_no} · {x.teklif_turu} · {x.statu}{x.karar ? ` · ${x.karar}` : ''} · {eur(x.genel_toplam_eur)}</span></div>)}
-      <div className="bolum">Raporlar</div>
+      <Bolum b="Raporlar" />
       {v.raporlar.length === 0 ? <Bos m="Onaylı rapor bulunmamaktadır." adim="Teknik rapor onaylandığında burada görünür; ek rapor için Talep Gönder düğmesini kullanınız." /> : v.raporlar.map((x) => <div className="soru" key={x.kimlik}><span><a href={`/api/sigorta/rapor/${x.kimlik}`} target="_blank" rel="noreferrer">{x.rapor_no} · {x.rapor_turu}</a></span></div>)}
     </>}
   </details>;

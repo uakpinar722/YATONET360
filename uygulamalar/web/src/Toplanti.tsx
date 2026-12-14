@@ -5,6 +5,7 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 interface Satir { kimlik: string; tpl_kod: string; tur: string; konu: string; baslangic: string; sure_dk: number; durum: string; oncelik: string }
 interface Tur { kod: string; ad: string; katilimcilar: string; dosyaGerekli?: boolean }
@@ -31,7 +32,7 @@ export function Toplantilar() {
       {hata && <div className="hata" role="alert">{hata}</div>}
       {!plan && <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" onClick={() => setPlan(true)}><span aria-hidden="true">+ </span>Toplantı Planla</button></div>}
       {plan && sec && <PlanFormu sec={sec} bitti={(id) => { setPlan(false); void yukle(); if (id) setAcik(id); }} />}
-      <div className="bolum">Toplantılarım</div>
+      <Bolum b="Toplantılarım" />
       {liste.length === 0 && <Bos m="Toplantı bulunmamaktadır." adim="Yeni toplantıyı Toplantı Planla ile oluşturunuz." />}
       {liste.length > 0 && (
         <div className="tablo"><STablo className="kartli">
@@ -123,7 +124,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
         <dt>Durum</dt><dd>{t.durum}</dd>
         <dt>Gündem</dt><dd style={{ whiteSpace: 'pre-line' }}>{t.gundem ?? '—'}</dd>
       </dl></div>
-      <div className="bolum">Katılımcılar</div>
+      <Bolum b="Katılımcılar" />
       <div className="tablo"><STablo className="kartli">
         <thead><tr><th>Ad Soyad</th><th>Katılım</th><th>Vekil</th></tr></thead>
         <tbody>{t.katilimcilar.map((k) => <tr key={k.kimlik}><td data-ad="Ad Soyad">{k.ad_soyad}</td><td data-ad="Katılım">{k.katilim}</td><td data-ad="Vekil">{k.vekil ? `${k.vekil} · ${k.vekil_durumu}` : k.vekil_durumu ?? '—'}</td></tr>)}</tbody>
@@ -136,7 +137,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
           {t.vekilMakami ? <OnayaGonder rol={t.vekilMakami} disabled={!vekil} /> : <button className="btn2" disabled={!vekil}>Onaya Gönder</button>}
         </form>
       )}
-      <div className="bolum">Kararlar</div>
+      <Bolum b="Kararlar" />
       {t.kararlar.length === 0 && <Bos m="Karar bulunmamaktadır." adim="Toplantıda alınan kararları bu bölümden ekleyip onaya gönderiniz." />}
       {t.kararlar.map((a) => <div key={a.kimlik} className="ozet"><b>{a.metin}</b><div className="not">{a.karar_turu} · {a.sorumlu} · Hedef: {gun(a.hedef)}{a.basari_olcutu ? ` · Başarı Ölçütü: ${a.basari_olcutu}` : ''}{a.izleme_donemi ? ` · İzleme: ${a.izleme_donemi}` : ''}</div></div>)}
       {acik && yonetir && (
@@ -155,7 +156,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
           <button className="btn2" disabled={!metin.trim() || !sorumlu || !hedef}>Karar Ekle</button>
         </form>
       )}
-      <div className="bolum">Tutanak</div>
+      <Bolum b="Tutanak" />
       {!acik && <div className="ozet" style={{ whiteSpace: 'pre-line' }}>{t.tutanak ?? '—'}</div>}
       {acik && !yonetir && <div className="ozet" style={{ whiteSpace: 'pre-line' }}>{t.tutanak ?? 'Tutanak henüz yazılmamıştır.'}</div>}
       {acik && yonetir && (
@@ -180,7 +181,7 @@ function PeriyodikIsler() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const tr = (x: string) => x.split('-').reverse().join('.');
-  return <><div className="bolum">Periyodik İşler</div><div className="talimat-kartlar">{/* CEO 11.12.2026 */}{([['Gözden Geçirme Paketi', 'Karar için gereken verileri (açık uygunsuzluklar, şikâyetler, önceki karar) derleyip gösterir; kayıt değiştirmez.'], ['Gözden Geçirme Sonucu', 'Dönemin kararını (Sürdür, Koşullu Sürdür, Değiştir, Askıya Al) kaydeder; Askıya Al dışında sonraki tarih ilerler.'], ['Pasife Al / Etkinleştir', 'İşi durdurur veya yeniden başlatır; önce gerekçe yazılır.']] as const).map(([d, a]) => <div key={d} className="tk-kart"><span className="tk-dugme">{d}</span><span className="tk-aciklama">{a}</span></div>)}</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Periyodik İşler" /><div className="talimat-kartlar">{/* CEO 11.12.2026 */}{([['Gözden Geçirme Paketi', 'Karar için gereken verileri (açık uygunsuzluklar, şikâyetler, önceki karar) derleyip gösterir; kayıt değiştirmez.'], ['Gözden Geçirme Sonucu', 'Dönemin kararını (Sürdür, Koşullu Sürdür, Değiştir, Askıya Al) kaydeder; Askıya Al dışında sonraki tarih ilerler.'], ['Pasife Al / Etkinleştir', 'İşi durdurur veya yeniden başlatır; önce gerekçe yazılır.']] as const).map(([d, a]) => <div key={d} className="tk-kart"><span className="tk-dugme">{d}</span><span className="tk-aciklama">{a}</span></div>)}</div>{m && <div className="not" role="status">{m}</div>}
     {v.tanimlar && v.isler.length > 0 && <div className="pi-gerekce"><label htmlFor="pi-g">Durum Değişikliği Gerekçesi</label><input id="pi-g" value={gr} onChange={(e) => setGr(e.target.value)} placeholder="Pasife almak veya etkinleştirmek için önce gerekçe yazınız" /></div>}
     <div className="pi-liste">{v.isler.length === 0 ? <div className="not">Tanımlı periyodik iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.</div></div> : v.isler.map((x) => <div key={x.kimlik} className={x.aktif ? 'pi-kart' : 'pi-kart pasif'}>{/* CEO 11.12.2026 */}
       <div className="pi-ust"><b className="pi-ad">{x.ad}</b>{!x.aktif && <span className="rozet gri">Pasif</span>}</div>
@@ -240,7 +241,7 @@ export function GozdenGecirmeSorulari() {
   if (!l) return null;
   const gonder = (g: object, ok: string) => void istek('/gozden-gecirme-sorulari', g).then(() => { setM(ok); return yk(); }).catch((e) => setM(e.message));
   const turler = [...new Set(l.map((x) => x.periyodik_ad))];
-  return <><div className="bolum">Gözden Geçirme Soruları</div>
+  return <><Bolum b="Gözden Geçirme Soruları" />
     <div className="not">Ortak kontrol maddelerine ek, işe özgü sorulardır; onaylanan soru o işin gözden geçirmesinde yanıtlanması zorunlu madde olur.</div>
     {m && <div className="not" role="status">{m}</div>}
     <div className="not">{l.filter((x) => !x.onayli && x.aktif).length} soru onay bekliyor.</div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
+import { Bolum } from './BolumAciklama';
 
 type Alan = { x: number; y: number; w: number; h: number };
 /** YG-458, YG-462, YG-1170: fotoğraf, video veya PDF kanıtı yat sahibi portalına açılır; fotoğrafta firma adı, logosu ve imzası sürüklenerek kapatılır, PDF ve videoda görünmediği teyit edilir. */
@@ -20,7 +21,7 @@ export function PortalaAc({ dosya }: { dosya: string }) {
   const gonder = () => void istek(`/dosya/${dosya}/ilerleme-fotografi`, { belge, aciklama, ...(alanlar.length ? { maske: alanlar } : { teyit }) })
     .then(() => { setM('Yat sahibi portalına açıldı.'); setBelge(''); setOnizleme(''); setAlanlar([]); setAciklama(''); setTeyit(false); }).catch((x) => setH((x as Error).message));
   return <>
-    <div className="bolum">İlerleme Fotoğrafını Portala Aç</div>
+    <Bolum b="İlerleme Fotoğrafını Portala Aç" />
     {m && <div className="not" role="status">{m}</div>}
     <label htmlFor="pf-d">Fotoğraf, Video veya PDF</label><input id="pf-d" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.mp4,.mov,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) sec(f); }} />
     {h && <div className="hata" role="alert">{h}</div>}

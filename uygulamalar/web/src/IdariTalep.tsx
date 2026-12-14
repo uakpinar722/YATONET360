@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 type T = { kimlik: string; talep_no: string; konu: string; durum: string; tedarikci: string | null; siparis_tutar_eur: string | null };
 
@@ -13,7 +14,7 @@ export function IdariTalep() {
   // IDT-1 (CEO 14.12.2026): CEO idari talep açmaz; kendisine gelenleri silsileyle (Onayınızı Bekleyenler) onaylar.
   if (v.acabilir === false && !v.sorumlu && v.talepler.length === 0) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <><div className="bolum">İdari Talepler</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="İdari Talepler" />{m && <div className="not" role="status">{m}</div>}
     {/* DNT-98: limitler Mali Parametreler'den gelir; metin parametreyle çelişmez. */}
     <div className="not">İhtiyaç onayı silsilenizde verilir; parasal onay sipariş aşamasında tutara göre verilir: {eur(v.limitler?.tid ?? 5000)}'ya kadar Ticari İşler Direktörü, {eur(v.limitler?.gmy ?? 10000)}'ya kadar Genel Müdür Yardımcısı, üzeri CEO.</div>
     {v.talepler.map((x) => { return <div className="soru" key={x.kimlik}><span>{x.talep_no} · {x.konu} · {x.durum}</span>

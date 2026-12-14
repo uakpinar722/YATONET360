@@ -3,6 +3,7 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 interface Hesap { kimlik: string; ad_soyad: string; kullanici_grubu: string; hesap_durumu: string; yol?: string | null; makam?: string | null }
 interface Kayit { kimlik: string; durum: string; kullanici: string; makam: string | null }
@@ -49,7 +50,7 @@ export function HesapKurtarma() {
           <div className="dugmeler">{h.makam ? <OnayaGonder rol={h.makam} className="btn" disabled={!teyit.trim() || !neden.trim() || h.yol === null}>{h.yol ?? 'Onaya Gönder'}</OnayaGonder> : <button className="btn" disabled={!teyit.trim() || !neden.trim() || h.yol === null}>{h.yol ?? 'Onaya Gönder'}</button>}</div>
         </form>
       )}
-      <div className="bolum">Açtığım Kayıtlar</div>
+      <Bolum b="Açtığım Kayıtlar" />
       {l.length === 0 ? <Bos m="Kayıt bulunmamaktadır." adim="Kurtarma talebi açtığınızda burada izlenir." /> : (
         <div className="tablo"><STablo className="kartli">
           <thead><tr><th>Talep No</th><th>Kullanıcı</th><th>Durum</th></tr></thead>

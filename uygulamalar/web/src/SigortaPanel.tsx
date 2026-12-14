@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type V = {
   direktor: boolean; hukuk: boolean; belgeler: string[]; sirketler: { tsb_kodu: string; tam_unvan: string }[];
@@ -19,17 +20,17 @@ export function SigortaPanel() {
   const al = (k: string, et: string, tur = 'text') => <><label htmlFor={`sp-${k}`}>{et}</label><input id={`sp-${k}`} type={tur} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></>;
   const sirket = (k: string) => <><label htmlFor={`sp-${k}`}>Sigorta Şirketi</label><select id={`sp-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })}><option value="">Seçiniz</option>{v.sirketler.map((s) => <option key={s.tsb_kodu} value={s.tsb_kodu}>{s.tam_unvan}</option>)}</select></>;
   return <details><summary>Sigorta ve Panel</summary>{m && <div className="not" role="status">{m}</div>}
-    <div className="bolum">Kurumsal İtibar Riski</div>
+    <Bolum b="Kurumsal İtibar Riski" />
     {v.itibar.map((x) => <div key={x.kimlik} className={x.durum === 'Açık' ? 'hata kart-sol' : 'soru'}><span>{x.konu}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.durum}</span>{v.direktor && x.durum === 'Açık' && <button className="btn2 kucuk" onClick={() => is(istek(`/kurumsal-itibar-riski/${x.kimlik}/ceoya-ilet`, { not: g[`in${x.kimlik}`] }), "CEO'ya iletildi.")}>CEO&apos;ya Gönder</button>}</div>)}
     {al('ik', 'Yeni İtibar Riski · Konu')}{al('id', 'Dosya No (varsa)')}<button className="btn2 kucuk" disabled={!g.ik?.trim()} onClick={() => is(istek('/kurumsal-itibar-riski', { konu: g.ik, dosyaNo: g.id }), 'Kayıt açıldı; Strateji ve Kurumsal Gelişim Direktörüne acil kart düştü.')}>Bildir</button>
-    <div className="bolum">Sigorta Şirketi Denetim Talepleri</div>
+    <Bolum b="Sigorta Şirketi Denetim Talepleri" />
     {v.denetimler.map((x) => <div key={x.kimlik} className="soru"><span>{x.tam_unvan} · {x.konu} · Son: {gun(x.son_tarih)} · {x.durum}{x.hukuk_gorusu ? ` · Hukuk ve Uyum: ${x.hukuk_gorusu}` : ''}{x.yanit_ozeti ? ` · Yanıt: ${x.yanit_ozeti}` : ''}</span>
       {x.durum !== 'Yanıtlandı' && <div className="tam">{al(`dm${x.kimlik}`, v.hukuk && !v.direktor ? 'Görüşünüz' : 'Yanıt Özeti / Görüş')}
         {v.direktor && x.durum === 'Açık' && <button className="btn2 kucuk" onClick={() => is(istek(`/sigorta-denetim-talebi/${x.kimlik}`, { islem: 'Hukuk ve Uyum Görüşü İste' }), 'Hukuk ve Uyum görüşü istendi.')}>Hukuk ve Uyum Görüşü İste</button>}
         {v.hukuk && x.durum === 'Hukuk Görüşünde' && <button className="btn2 kucuk" disabled={!g[`dm${x.kimlik}`]?.trim()} onClick={() => is(istek(`/sigorta-denetim-talebi/${x.kimlik}`, { islem: 'Görüşü Gönder', metin: g[`dm${x.kimlik}`] }), 'Görüş gönderildi.')}>Görüşü Gönder</button>}
         {v.direktor && <button className="btn2 kucuk" disabled={!g[`dm${x.kimlik}`]?.trim()} onClick={() => is(istek(`/sigorta-denetim-talebi/${x.kimlik}`, { islem: 'Yanıtı Gönder', metin: g[`dm${x.kimlik}`] }), 'Yanıt kaydedildi.')}>Yanıtı Gönder</button>}</div>}</div>)}
     {v.direktor && <>{sirket('ds')}{al('dk', 'Denetim Konusu')}{al('dt', 'Yanıt Son Tarihi', 'date')}<button className="btn2 kucuk" disabled={!g.ds || !g.dk?.trim() || !g.dt} onClick={() => is(istek('/sigorta-denetim-talebi', { tsbKodu: g.ds, konu: g.dk, sonTarih: g.dt }), 'Denetim talebi kaydedildi.')}>Denetim Talebini Kaydet</button></>}
-    {v.direktor && <><div className="bolum">Panel Başvuruları</div>
+    {v.direktor && <><Bolum b="Panel Başvuruları" />
       {v.basvurular.map((x) => <div key={x.kimlik} className="soru"><span>{x.tam_unvan} · {x.durum}{x.deneme ? ` · Deneme: ${x.deneme}` : ''}{x.not_metni ? ` · ${x.not_metni}` : ''}</span>
         {x.durum === 'Hazırlanıyor' && <div className="tam">{v.belgeler.map((b) => <label key={b}><input type="checkbox" checked={x.belgeler.includes(b)} onChange={(e) => is(istek(`/sigorta-panel/basvuru/${x.kimlik}`, { islem: 'Belgeler', belgeler: e.target.checked ? [...x.belgeler, b] : x.belgeler.filter((y) => y !== b) }), 'Başvuru dosyası güncellendi.')} /> {b}</label>)}
           <button className="btn2 kucuk" onClick={() => is(istek(`/sigorta-panel/basvuru/${x.kimlik}`, { islem: 'Başvuruyu Gönder' }), 'Başvuru gönderildi olarak kaydedildi; sigorta şirketine yalnız e-postayla iletilir.')}>Başvuruyu Gönder</button></div>}

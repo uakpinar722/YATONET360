@@ -1,6 +1,7 @@
 import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bolum } from './BolumAciklama';
 
 type S = { varlik: string; alan: string; teknik: string; tip: string; zorunlu: string; sinif: string; kisisel: string; saklama: string; kaliteEsigi: string; paylasim: string };
 type C = { teknik: string; tanimlar: { tip: string; varliklar: string[] }[] };
@@ -44,7 +45,7 @@ export function ProblemBulgu() {
     {v.problemler.map((x) => <div className="soru" key={x.kimlik}><span>{x.problem_no} · {x.kaynak} · {x.baslik} · {x.sorumlu} · {x.durum}</span>{x.durum === 'Açık' && <div className="tam">{K(n, setN, `k-${x.kimlik}`, 'Kök Neden')}{K(n, setN, `c-${x.kimlik}`, 'Kalıcı Çözüm')}<button className="btn2 kucuk" onClick={() => is(istek(`/problem-kaydi/${x.kimlik}/kapat`, { kokNeden: n[`k-${x.kimlik}`], cozum: n[`c-${x.kimlik}`] }), 'Problem kapatıldı.')}>Kapat</button></div>}</div>)}
     <label htmlFor="pb-kaynak">Problem Kaynağı</label><select id="pb-kaynak" value={p.kaynak} onChange={(e) => setP({ ...p, kaynak: e.target.value })}><option>Tekrarlayan Olay</option><option>Yüksek Etkili Olay</option><option>Denetim Bulgusu</option><option>Eğilim</option></select>
     {K(p, setP, 'baslik', 'Başlık')}{K(p, setP, 'aciklama', 'Açıklama')}{S(p, setP, 'pb-ps')}{K(p, setP, 'hedef', 'Hedef Tarih', 'date')}{K(p, setP, 'geciciCozum', 'Geçici Çözüm')}<button className="btn2 kucuk" onClick={() => is(istek('/problem-kaydi', p).then(() => setP({ kaynak: 'Tekrarlayan Olay' })), 'Problem kaydı açıldı.')}>Problem Aç</button>
-    <div className="bolum">Denetim Bulguları</div>
+    <Bolum b="Denetim Bulguları" />
     {v.bulgular.map((x) => <div className="soru" key={x.kimlik}><span>{x.bulgu_no} · {x.kosul} · {x.sorumlu} · {x.durum}{x.iliskili ? ` · ${x.iliskili} ilişkili bulgu` : ''}</span>{x.durum !== 'Kapalı' && <div className="tam">{K(n, setN, `d-${x.kimlik}`, 'Bağımsız Doğrulama Kanıtı')}<button className="btn2 kucuk" onClick={() => is(istek(`/sistem-bulgusu/${x.kimlik}/kapat`, { dogrulama: n[`d-${x.kimlik}`] }), 'Bulgu kapatıldı.')}>Kapat</button>{K(n, setN, `b-${x.kimlik}`, 'İstisna Bitişi', 'date')}{K(n, setN, `r-${x.kimlik}`, 'Kalan Risk')}<button className="btn2 kucuk" onClick={() => is(istek(`/sistem-bulgusu/${x.kimlik}/istisna`, { bitis: n[`b-${x.kimlik}`], kalanRisk: n[`r-${x.kimlik}`] }), 'İstisna kaydedildi.')}>Süreli İstisna</button></div>}</div>)}
     {K(b, setB, 'kosul', 'Koşul')}{K(b, setB, 'olcut', 'Ölçüt')}{K(b, setB, 'kanit', 'Kanıt')}{K(b, setB, 'neden', 'Neden / Risk')}{K(b, setB, 'kapsam', 'Kapsam')}{K(b, setB, 'kokNeden', 'Kök Neden')}{S(b, setB, 'pb-bs')}{K(b, setB, 'hedef', 'Hedef Tarih', 'date')}<button className="btn2 kucuk" onClick={() => is(istek('/sistem-bulgusu', b).then(() => setB({})), 'Bulgu kaydedildi.')}>Bulgu Ekle</button></details>;
 }
