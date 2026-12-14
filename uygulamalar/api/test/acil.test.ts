@@ -74,7 +74,7 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
       const tm = await o.gir('tm');
       expect((await o.ist('POST', '/api/nobet/teknik-taraf', await o.gir('ds'), { donem: '2099-01', vardiyalar: [v('tu', 'Teknik Uzman')] })).statusCode).toBe(404);
       expect((await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [v('ds', 'Teknik Uzman')] })).statusCode).toBe(400);
-      const r = await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [{ ...v('tu', 'Teknik Uzman'), brans: 'Makine' }, v('ty', 'Yönetici')] });
+      const r = await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [{ ...v('tu', 'Teknik Uzman'), brans: 'Makine' }, v('ty', 'Teknik Yönetici')] });
       expect(r.statusCode, r.body).toBe(200); expect(r.json().gec).toBe(false);
       expect(await o.kart('Nöbet Çizelgesi Teknik Taraf', r.json().kimlik)).toBeDefined();
       expect((await o.ist('GET', '/api/nobet/teknik-taraf?donem=2099-01', c)).json().vardiyalar).toHaveLength(2);
@@ -83,13 +83,13 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     { // YG-241: katmana uymayan kişi alınmaz; adaylar katman bilgisiyle gelir
       const r0 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Teknik Uzman')] }); expect(r0.statusCode).toBe(400);
       const ad = (await o.ist('GET', '/api/nobet/adaylar', c)).json() as { kimlik: string; katmanlar: string[] }[];
-      expect(ad.find((x) => x.kimlik === o.K.tu)?.katmanlar).toContain('Teknik Uzman'); expect(ad.find((x) => x.kimlik === o.K.oy)?.katmanlar).toContain('Yönetici');
+      expect(ad.find((x) => x.kimlik === o.K.tu)?.katmanlar).toContain('Teknik Uzman'); expect(ad.find((x) => x.kimlik === o.K.oy)?.katmanlar).toContain('Operasyon Yöneticisi');
     }
-    const r = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Yönetici')] });
+    const r = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Yöneticisi'), v('ty', 'Teknik Yönetici')] });
     expect(r.statusCode, r.body).toBe(200);
     expect(await nobetci(o.db, 'Dosya Sorumlusu')).toBeNull();
     { const nk = (await o.kart('Nöbet Çizelgesi', r.json().kimlik)).kimlik; // T-YG1584-NOBET
-      const ay = (await o.ist('GET', `/api/is/${nk}/nobet-cizelgesi`, await o.gir('opm'))).json(); expect(ay.vardiyalar).toHaveLength(3); expect(ay.kontroller[0].sonuc).toBe(true); expect(ay.kontroller[3].ad).toBe('Haftalık dönüşüm'); // YG242-DONUSUM
+      const ay = (await o.ist('GET', `/api/is/${nk}/nobet-cizelgesi`, await o.gir('opm'))).json(); expect(ay.vardiyalar).toHaveLength(4); expect(ay.kontroller[0].sonuc).toBe(true); expect(ay.kontroller[3].ad).toBe('Haftalık dönüşüm'); // YG242-DONUSUM
       expect((await o.ist('GET', `/api/is/${nk}/nobet-cizelgesi`, await o.gir('ds'))).statusCode).toBe(404); }
     await o.karar((await o.kart('Nöbet Çizelgesi', r.json().kimlik)).kimlik, 'opm', 'Onayla');
     expect(await nobetci(o.db, 'Dosya Sorumlusu')).toBe(o.K.ds);
@@ -109,7 +109,7 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
         expect(await o.kart('Nöbetçi Uzman Teyidi', dk.kimlik)).toBeDefined();
       } finally { vi.useRealTimers(); }
     }
-    const r2 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Yönetici')] });
+    const r2 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Yöneticisi'), v('ty', 'Teknik Yönetici')] });
     await o.karar((await o.kart('Nöbet Çizelgesi', r2.json().kimlik)).kimlik, 'opm', 'Onayla');
     expect((await o.sup.query(`SELECT count(*)::int n FROM nobet_cizelgesi WHERE donem = $1 AND durum = 'Yürürlükte'`, [buAy])).rows[0].n).toBe(1);
     { // T-YG244-TAKVIM: günlük nöbet takvimi ayın her gününü kapsar

@@ -57,8 +57,7 @@ export async function acilEkipBildirimi(c: Db, dosya: string, _webAdresi: string
 /** YG-1481, D-027: mesai dışında can riski, tutar aşımı veya sağlayıcı yokluğunda Operasyon Müdürü hemen aranır. */
 export async function omAramaGorevi(c: Db, dosya: string, dosyaNo: string, neden: string) {
   if (!(await birKez(c, 'om_arama', `${dosya}:${neden}`))) return;
-  const y = (await sahipleri(c, 'Yönetici'))[0];
-  await kartAc(c, { tur: 'Operasyon Müdürü Araması', kategori: 'islem', baslik: `${dosyaNo} · Operasyon Müdürünü Hemen Arayınız`, ozet: neden, oncelik: 'Kritik', sahipRol: await rolId(c, OPM), ...(y ? {} : {}), nesneTuru: 'Dosya', nesneKimligi: dosya });
+  await kartAc(c, { tur: 'Operasyon Müdürü Araması', kategori: 'islem', baslik: `${dosyaNo} · Operasyon Müdürünü Hemen Arayınız`, ozet: neden, oncelik: 'Kritik', sahipRol: await rolId(c, OPM), nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
 /** YG-1506: tedbir kapanınca doğan görevler. */
@@ -73,7 +72,8 @@ export async function nobetCagriIsle(db: Pool, simdi = new Date()): Promise<numb
   const dk = await parametre(db, 'nobet_donus_dk');
   for (const k of (await db.query(`SELECT * FROM nobet_cagrisi WHERE donus_zamani IS NULL AND son_zaman <= $1::timestamptz`, [simdi])).rows) {
     const z = NOBET_ZINCIR[k.hat]!; const yeni = Math.min(k.kademe + 1, z.length - 1);
-    const al = await sahipleri(db, z[yeni]!);
+    const nb = ['Operasyon Yöneticisi', 'Teknik Yönetici'].includes(z[yeni]!) ? await (await import('./acil.js')).nobetci(db, z[yeni] as 'Operasyon Yöneticisi' | 'Teknik Yönetici', simdi) : null; // NBT-1: üst kademede önce nöbetçi
+    const al = nb ? [nb] : await sahipleri(db, z[yeni]!);
     await db.query(`UPDATE nobet_cagrisi SET kademe = $2, sorumlu_rol = $3, sorumlu_ref = NULL, son_zaman = $4 WHERE kimlik = $1`, [k.kimlik, yeni, z[yeni], new Date(simdi.getTime() + dk * 60_000)]);
     await bildir(db, { olay: `nobet-cagri:${k.kimlik}:${yeni}:${simdi.getTime()}`, kullanicilar: al, baslik: `Yanıtsız Nöbet Çağrısı: ${k.arayan}`, ozet: k.ozet, oncelik: 'Kritik', sms: true, acil: true }, simdi); n++;
   }
@@ -278,7 +278,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1489, D-028: Operasyon Müdürü (gece yönetici nöbetçisi) önerir, GMY görüş, CEO ilan eder; ulaşılamazsa GMY.
   s.post('/olaganustu/oneri', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { bolge?: string; olay?: string };
-    const nobetciYon = (await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Yönetici' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [o.kullanici])).rowCount;
+    const nobetciYon = (await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [o.kullanici])).rowCount;
     if (!nobetciYon && !(await rolVar(o.kullanici, [OPM]))) return y.code(403).send({ hata: 'Öneriyi Operasyon Müdürü veya yönetici nöbetçisi yapar.' });
     if (!g.bolge?.trim() || !g.olay?.trim()) return y.code(400).send({ hata: 'Bölge ve olayı girmenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM olaganustu_donem WHERE bitis IS NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: 'Açık bir Olağanüstü Olay Dönemi bulunmaktadır.' });
@@ -405,7 +405,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kurtarma/:id/koordinator-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { kod } = (i.body ?? {}) as { kod?: string };
     if (!UUID.test(id)) return yok(y);
-    const gece = (await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Yönetici' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [o.kullanici])).rowCount;
+    const gece = (await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [o.kullanici])).rowCount;
     if (!gece && !(await rolVar(o.kullanici, [TOD]))) return y.code(403).send({ hata: 'Koordinatör onayını Teknik ve Operasyon Direktörü, gece olay yöneticisi verir.' });
     if (!(await kodDogru(o.kullanici, kod))) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
     const r = await b.db.query(`UPDATE kurtarma_operasyonu SET koordinator_onay_zamani = now(), koordinator_ref = $2 WHERE kimlik = $1 AND koordinator_onay_zamani IS NULL`, [id, o.kullanici]);

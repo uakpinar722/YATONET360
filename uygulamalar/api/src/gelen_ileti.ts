@@ -184,7 +184,7 @@ export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new D
 async function kritikAlarm(c: Db, id: string, numara: string, sozcuk: string, simdi: Date) {
   const { nobetci } = await import('./acil.js');
   const al = new Set<string>(await rolKullanicilari(c, 'Operasyon Müdürü'));
-  for (const katman of ['Dosya Sorumlusu', 'Yönetici'] as const) { const n = await nobetci(c, katman, simdi); if (n) al.add(n); }
+  for (const katman of ['Dosya Sorumlusu', 'Operasyon Yöneticisi'] as const) { const n = await nobetci(c, katman, simdi); if (n) al.add(n); } // NBT-1
   if (al.size) await bildir(c, { olay: `wa-kritik:${id}`, kullanicilar: [...al], baslik: '⚠ Kritik WhatsApp İletisi', ozet: `+${numara} · "${sozcuk}" ifadesi · gelen kutusunda dosyaya aktarınız.`, oncelik: 'Kritik', acil: true, sms: true }, simdi);
 }
 

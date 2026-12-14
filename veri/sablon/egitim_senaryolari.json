@@ -702,14 +702,14 @@
       "metin": "Yalnız Operasyon Yöneticisine bilgi verip tedbiri başlatırım."
      },
      {
-      "metin": "Acil İlk Tedbiri başlatır, Acil Görev Çağrısını açıp 30 dakikalık sırayı izler, tedbir sınıfını seçerim; bildirim Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, GMY, CEO ve yönetici nöbetçisine gider.",
+      "metin": "Acil İlk Tedbiri başlatır, Acil Görev Çağrısını açıp 30 dakikalık sırayı izler, tedbir sınıfını seçerim; bildirim Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, GMY, CEO, nöbetçi Operasyon Yöneticisi ve nöbetçi Teknik Yöneticiye gider.",
       "dogru": true
      },
      {
       "metin": "Kalıcı onarım için doğrudan Onarım iş emri açarım."
      }
     ],
-    "aciklama": "Nöbetçi Dosya Sorumlusu Acil İlk Tedbiri yetki ve silsile beklemeden başlatır; FR-OPS-018 ile çağrı başlatılır, 30 dakikalık sıra izlenir; bildirim tanımlı makamlara ve mesai dışında yönetici nöbetçisine anında gider.",
+    "aciklama": "Nöbetçi Dosya Sorumlusu Acil İlk Tedbiri yetki ve silsile beklemeden başlatır; FR-OPS-018 ile çağrı başlatılır, 30 dakikalık sıra izlenir; bildirim tanımlı makamlara ve mesai dışında nöbetçi Operasyon Yöneticisine ve nöbetçi Teknik Yöneticiye anında gider.",
     "kaynak": "Dosya Sorumlusu görev tanımı Acil İlk Tedbir (Cilt I §6.3; K-217); YG-253; YG-255"
    },
    {
@@ -2808,7 +2808,7 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Başka bir gece 02:10'da yönetici nöbetçisi arıyor: tedbir tutarı 2.500,00 EUR sınırını aşacak.",
+    "durum": "Başka bir gece 02:10'da nöbetçi Operasyon Yöneticisi arıyor: tedbir tutarı 2.500,00 EUR sınırını aşacak.",
     "soru": "Rolünüz nedir?",
     "puan": 20,
     "secenekler": [
@@ -2816,14 +2816,14 @@
       "metin": "Telefonu yanıtlamam; olay sabah kuyruğa düşer."
      },
      {
-      "metin": "Mesai dışında olay yöneticisi yönetici nöbetçisidir; sınır aşımı nedeniyle aranırım, olayı ilk iş saatinde devralırım.",
+      "metin": "Mesai dışında olay yöneticisi nöbetçi Operasyon Yöneticisidir; sınır aşımı nedeniyle aranırım, olayı ilk iş saatinde devralırım.",
       "dogru": true
      },
      {
-      "metin": "Olay yöneticiliğini telefonda hemen yönetici nöbetçisinden devralırım."
+      "metin": "Olay yöneticiliğini telefonda hemen nöbetçi Operasyon Yöneticisinden devralırım."
      }
     ],
-    "aciklama": "Mesai dışında olay yöneticisi yönetici nöbetçisidir; can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürü hemen aranır ve olayı ilk iş saatinde devralır.",
+    "aciklama": "Mesai dışında olay yöneticisi nöbetçi Operasyon Yöneticisidir; can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürü hemen aranır ve olayı ilk iş saatinde devralır.",
     "kaynak": "Operasyon Müdürü görev tanımı Olay bazlı (K-210); YG-1481"
    },
    {
@@ -2863,7 +2863,7 @@
       "metin": "Hizmet süresi sayaçlarını elle durdururum."
      }
     ],
-    "aciklama": "Olağanüstü Olay Dönemini Operasyon Müdürü veya yönetici nöbetçisi önerir; GMY görüş ve koordinasyon verir, CEO ilan eder (CEO'ya ulaşılamazsa GMY gerekçeyle ilan eder).",
+    "aciklama": "Olağanüstü Olay Dönemini Operasyon Müdürü veya nöbetçi Operasyon Yöneticisi önerir; GMY görüş ve koordinasyon verir, CEO ilan eder (CEO'ya ulaşılamazsa GMY gerekçeyle ilan eder).",
     "kaynak": "Operasyon Müdürü görev tanımı Olay bazlı (K-210); YG-1849; YG-1489"
    },
    {
@@ -2942,7 +2942,7 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Düzeltilen çizelgede bir Pazar gecesi Yönetici katmanında nöbetçi yok.",
+    "durum": "Düzeltilen çizelgede bir Pazar gecesi Operasyon Yöneticisi katmanında nöbetçi yok.",
     "soru": "Çizelge onaya nasıl gelir?",
     "puan": 20,
     "secenekler": [
@@ -2998,7 +2998,7 @@
       "metin": "Değişikliği Operasyon Yöneticisi onaylar."
      }
     ],
-    "aciklama": "Çizelge değişiklikleri Operasyon Müdürü onayına gider; yönetici nöbetçisi bildirimleri de onaylı çizelgeden okunur.",
+    "aciklama": "Çizelge değişiklikleri Operasyon Müdürü onayına gider; nöbetçi Operasyon Yöneticisi ve nöbetçi Teknik Yönetici bildirimleri de onaylı çizelgeden okunur.",
     "kaynak": "Operasyon Müdürü görev tanımı Yetkiler (Cilt II §7.9); YG-244; YG-1517"
    }
   ]
@@ -4486,8 +4486,8 @@
  },
  {
   "kod": "EGT-OP-36",
-  "ad": "Yönetici Nöbetinde Yükselen Çağrı",
-  "ozet": "Yönetici nöbetinde yükselen çağrıya dönüş süresini, Acil İlk Tedbir doğrulamasını ve Operasyon Müdürünü arama eşiklerini uygular.",
+  "ad": "Operasyon Yöneticisi Nöbetinde Yükselen Çağrı",
+  "ozet": "Operasyon Yöneticisi nöbetinde yükselen çağrıya dönüş süresini, Acil İlk Tedbir doğrulamasını ve Operasyon Müdürünü arama eşiklerini uygular.",
   "sira": 136,
   "sure_dk": 15,
   "dosya": {
@@ -4513,7 +4513,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Yönetici nöbetinde nöbet telefonuna en geç 15 dakikada dönülür ve alt kademeden yükselen çağrı devralınır; kart görüşme notu yazılıp \"Döndüm\" ile kapanır.",
+    "aciklama": "Operasyon Yöneticisi nöbetinde nöbet telefonuna en geç 15 dakikada dönülür ve alt kademeden yükselen çağrı devralınır; kart görüşme notu yazılıp \"Döndüm\" ile kapanır.",
     "kaynak": "Operasyon Müdür Yardımcısı görev tanımı Sürekli (Cilt II §7.9); YG-2528"
    },
    {
@@ -4537,7 +4537,7 @@
       "durdurur": "Kapsamında onarım, değişim veya parça geçen acil iş emri çıkarılmaz; sistem işlemi durdurdu."
      }
     ],
-    "aciklama": "Yönetici nöbetinde yükselen acil çağrıda nöbetçi Dosya Sorumlusunun Acil İlk Tedbiri başlattığı ve anlık bildirimin gittiği doğrulanır; yanıt alınamazsa 15 dakika sonra çağrı Müdüre yükseltilir. Acil iş emri yalnız ilk tedbiri kapsar; kapsamında parça değişimi geçen acil iş emri çıkarılmaz.",
+    "aciklama": "Operasyon Yöneticisi nöbetinde yükselen acil çağrıda nöbetçi Dosya Sorumlusunun Acil İlk Tedbiri başlattığı ve anlık bildirimin gittiği doğrulanır; yanıt alınamazsa 15 dakika sonra çağrı Müdüre yükseltilir. Acil iş emri yalnız ilk tedbiri kapsar; kapsamında parça değişimi geçen acil iş emri çıkarılmaz.",
     "kaynak": "Operasyon Müdür Yardımcısı görev tanımı Olay bazlı (Cilt I §6.3; K-217); YG-2633"
    },
    {
@@ -4597,7 +4597,7 @@
       "metin": "Tüm ihbarları sabaha bırakırım."
      }
     ],
-    "aciklama": "Yönetici nöbetçisi mesai dışındaki olayda gerekirse Olağanüstü Olay Dönemi önerir; ilanı CEO yapar.",
+    "aciklama": "Nöbetçi Operasyon Yöneticisi mesai dışındaki olayda gerekirse Olağanüstü Olay Dönemi önerir; ilanı CEO yapar.",
     "kaynak": "Operasyon Müdür Yardımcısı görev tanımı Sürekli (K-210); YG-1849"
    }
   ]
@@ -5710,7 +5710,7 @@
  },
  {
   "kod": "EGT-OP-48",
-  "ad": "Yönetici Nöbetinde Acil Çağrıyı Devralma",
+  "ad": "Operasyon Yöneticisi Nöbetinde Acil Çağrıyı Devralma",
   "ozet": "Nöbetçi Dosya Sorumlusuna ulaşılamadığında çağrıyı devralmayı, Acil İlk Tedbir bildirimini, kaynak yokluğunda eskalasyonu ve nöbet devir kontrolünü uygular.",
   "sira": 148,
   "sure_dk": 10,
@@ -5733,11 +5733,11 @@
       "metin": "Çağrıyı sabaha bırakırım."
      },
      {
-      "metin": "Çağrıyı devralır, Acil İlk Tedbirin başlatılmasını ve Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, GMY ve CEO ile yönetici nöbetçisine anlık bildirimi sağlarım.",
+      "metin": "Çağrıyı devralır, Acil İlk Tedbirin başlatılmasını ve Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, GMY ve CEO ile nöbetçi Operasyon Yöneticisine ve nöbetçi Teknik Yöneticiye anlık bildirimi sağlarım.",
       "dogru": true
      }
     ],
-    "aciklama": "Yönetici nöbetinde nöbetçi Dosya Sorumlusundan 15 dakika içinde yanıt alınamayan çağrı devralınır; Acil İlk Tedbirin başlatılması ve tanımlı makamlara anlık bildirim sağlanır.",
+    "aciklama": "Operasyon Yöneticisi nöbetinde nöbetçi Dosya Sorumlusundan 15 dakika içinde yanıt alınamayan çağrı devralınır; Acil İlk Tedbirin başlatılması ve tanımlı makamlara anlık bildirim sağlanır.",
     "kaynak": "Operasyon Yöneticisi görev tanımı Olay bazlı (Cilt I §6.3; K-217); YG-243"
    },
    {
@@ -7939,16 +7939,16 @@
    },
    {
     "rol": "Teknik Müdür Yardımcısı",
-    "durum": "Bir hafta sonu yönetici nöbeti için kimse kalmadı; Teknik Müdürü yönetici katmanına yazmak istiyorsunuz.",
+    "durum": "Bir hafta sonu Teknik Yönetici nöbeti için kimse kalmadı; Teknik Müdürü bu katmana yazmak istiyorsunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Yönetici katmanına yalnız müdür yardımcıları ve yöneticiler yazılabileceği için boşluğu bu kişiler arasında dengelerim.",
+      "metin": "Teknik Yönetici katmanına yalnız Teknik Müdür Yardımcısı ve Teknik Yöneticiler yazılabileceği için boşluğu bu kişiler arasında dengelerim.",
       "dogru": true
      },
      {
-      "metin": "Teknik Müdürü yönetici katmanına yazarım.",
+      "metin": "Teknik Müdürü Teknik Yönetici katmanına yazarım.",
       "durdurur": "Katmanın rolünü taşımayan kişi çizelgeye yazılmaz; sistem işlemi durdurdu."
      },
      {
@@ -7958,7 +7958,7 @@
       "metin": "Boşluğu bırakıp çizelgeyi iletirim."
      }
     ],
-    "aciklama": "Yönetici katmanına Operasyon Müdür Yardımcısı, Teknik Müdür Yardımcısı, Operasyon Yöneticisi ve Teknik Yönetici yazılır; katmanın rolünü taşımayan kişi çizelgeye yazılmaz.",
+    "aciklama": "Operasyon Yöneticisi katmanına Operasyon Müdür Yardımcısı ve Operasyon Yöneticisi, Teknik Yönetici katmanına Teknik Müdür Yardımcısı ve Teknik Yönetici yazılır; katmanın rolünü taşımayan kişi çizelgeye yazılmaz.",
     "kaynak": "YG-241; YG-2366"
    },
    {
@@ -8141,7 +8141,7 @@
  },
  {
   "kod": "EGT-TK-17",
-  "ad": "Yönetici Nöbetinde Teknik Çağrıyı Devralma",
+  "ad": "Teknik Yönetici Nöbetinde Teknik Çağrıyı Devralma",
   "ozet": "Teknik nöbet zincirinde yükselen çağrıya dönüşü, branşa uygun uzmanın devreye alınmasını, olay yöneticiliğinin devredilemezliğini, tutar sınırında Operasyon Müdürünü aramayı ve nöbet kararlarının kayda geçirilmesini uygular.",
   "sira": 167,
   "sure_dk": 15,
@@ -8153,7 +8153,7 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür Yardımcısı",
-    "durum": "Gece 01:20; EGT-1505'te branş nöbetindeki Teknik Uzman 15 dakikada dönmedi, çağrı yönetici nöbetinde size yükseldi.",
+    "durum": "Gece 01:20; EGT-1505'te branş nöbetindeki Teknik Uzman 15 dakikada dönmedi, çağrı Teknik Yönetici nöbetinde size yükseldi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -8171,7 +8171,7 @@
       "metin": "1 saat içinde dönmem yeterlidir."
      }
     ],
-    "aciklama": "Yönetici nöbetinde nöbet telefonuna en geç 15 dakikada dönülür ve alt kademeden yükselen çağrı devralınır; teknik zincir Uzman → Yönetici → Müdür Yardımcısı → Müdürdür.",
+    "aciklama": "Teknik Yönetici nöbetinde nöbet telefonuna en geç 15 dakikada dönülür ve alt kademeden yükselen çağrı devralınır; teknik zincir Uzman → Yönetici → Müdür Yardımcısı → Müdürdür.",
     "kaynak": "Teknik Müdür Yardımcısı görev tanımı, Sürekli, Olay bazlı (Cilt II §7.9); YG-243"
    },
    {
@@ -8194,7 +8194,7 @@
       "metin": "Firmanın teknisyenini Teknik Uzman yerine sayarım."
      }
     ],
-    "aciklama": "Yönetici nöbetinde ikinci kademe Teknik Uzmandan yanıt alınamayan çağrı devralınır ve branşa uygun uzman devreye alınır; branşta nöbetçi yoksa veya branş seçilmezse yürürlükteki nöbetçi Teknik Uzman çağrılır.",
+    "aciklama": "Teknik Yönetici nöbetinde ikinci kademe Teknik Uzmandan yanıt alınamayan çağrı devralınır ve branşa uygun uzman devreye alınır; branşta nöbetçi yoksa veya branş seçilmezse yürürlükteki nöbetçi Teknik Uzman çağrılır.",
     "kaynak": "Teknik Müdür Yardımcısı görev tanımı, Olay bazlı (Cilt I §6.3; Cilt II §7.9); YG-2739"
    },
    {
@@ -8218,7 +8218,7 @@
       "metin": "Olay yöneticisi olmadan ilerleriz."
      }
     ],
-    "aciklama": "Yönetici nöbetçisi mesai dışındaki olayda olay yöneticisidir; açık olayı yalnız o olay türünün Olay Yöneticisi rolündeki kişi devralır.",
+    "aciklama": "Nöbetçi Operasyon Yöneticisi mesai dışındaki olayda olay yöneticisidir; açık olayı yalnız o olay türünün Olay Yöneticisi rolündeki kişi devralır.",
     "kaynak": "Teknik Müdür Yardımcısı görev tanımı, Sürekli (K-210); YG-2745"
    },
    {
@@ -48850,7 +48850,7 @@
       "metin": "Dönem ilan edilene kadar yeni ihbarların kayda alınmamasını isterim."
      }
     ],
-    "aciklama": "Dönemi Operasyon Müdürü veya yönetici nöbetçisi önerir, Genel Müdür Yardımcısı görüş verir, CEO ilan eder. Olağan dönemde kapasitesi dolu kişi seçilemez; dönemde kapasite kilidi uyarıya döner.",
+    "aciklama": "Dönemi Operasyon Müdürü veya nöbetçi Operasyon Yöneticisi önerir, Genel Müdür Yardımcısı görüş verir, CEO ilan eder. Olağan dönemde kapasitesi dolu kişi seçilemez; dönemde kapasite kilidi uyarıya döner.",
     "kaynak": "K-210; YG-1489; YG-1849; YG-2854"
    },
    {
@@ -53526,7 +53526,7 @@
    },
    {
     "rol": "Operasyon Yöneticisi",
-    "durum": "Yönetici nöbetçisisiniz. Firmanın tahminine göre tedbir tutarı 2.500,00 EUR'yu aşacak.",
+    "durum": "Nöbetçi Operasyon Yöneticisisiniz. Firmanın tahminine göre tedbir tutarı 2.500,00 EUR'yu aşacak.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -53544,7 +53544,7 @@
       "metin": "Tedbiri durdurup sabah mesaisini beklerim."
      }
     ],
-    "aciklama": "Mesai dışındaki olayda yönetici nöbetçisi olay yöneticisidir; can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen arar, gerekirse Olağanüstü Olay Dönemi önerir. Aşan kısım için yat sahibi onayı yalnız bireysel veya sigortasız dosyada istenir.",
+    "aciklama": "Mesai dışındaki olayda nöbetçi Operasyon Yöneticisi olay yöneticisidir; can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen arar, gerekirse Olağanüstü Olay Dönemi önerir. Aşan kısım için yat sahibi onayı yalnız bireysel veya sigortasız dosyada istenir.",
     "kaynak": "Operasyon Yöneticisi görev tanımı, Sürekli (K-210); Dosya Sorumlusu görev tanımı, Olay bazlı (K-217)"
    },
    {
