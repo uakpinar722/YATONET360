@@ -62857,5 +62857,2909 @@
     "kaynak": "YATONET 360 · Mali Hareketler"
    }
   ]
+ },
+ {
+  "kod": "EGT-EK-061",
+  "sira": 624,
+  "ad": "Sigortaya Gönderim Teyidi ve Onay Tutarı Kontrolü",
+  "ozet": "Sigortaya gidecek teklifin ikili teyitle gönderilmesini, sigorta onay tutarı farkının Ticari Sorumluca doğrulanmasını ve fatura muhatabı bilgilerinin kontrolünü uygular.",
+  "sure_dk": 15,
+  "dosya": {
+   "no": "EGT-9061",
+   "yat": "Eğitim Yatı Liman",
+   "olay": "Sigortaya gidecek teklif ve farklı onay tutarı"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Sigortaya gidecek teklif Sigortaya Gönderim Teyidi bölümünde bekliyor; PDF önizlemesi açılabiliyor.",
+    "soru": "İlk olarak ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "İkinci Teyit: Sigortaya Gönder düğmesine doğrudan basarım.",
+      "durdurur": "Önce birinci teyit verilmelidir; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "PDF önizlemesini ve alıcıyı inceleyip Birinci Teyit: İçeriği Gördüm derim; birinci teyit gönderim yapmaz.",
+      "dogru": true
+     },
+     {
+      "metin": "Teklifi kendi e-postamdan sigortaya gönderirim."
+     },
+     {
+      "metin": "Önizlemeyi açmadan birinci teyidi veririm."
+     }
+    ],
+    "aciklama": "Sigortaya giden her ileti önce teyit düzenine yazılır, doğrudan gönderilmez. Birinci teyit yalnız içeriğin görüldüğünü kayda geçirir; gönderim yapmaz.",
+    "kaynak": "YATONET 360 · Sigortaya Gönderim Teyidi; K-241"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Birinci teyidi verdiniz; yedek sorumlu ikinci teyidi kendisinin vermesini öneriyor.",
+    "soru": "İkinci teyidi kim, ne zaman verir?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Yedek sorumlu verir; dört göz ilkesi gereğidir.",
+      "durdurur": "İkinci teyidi birinci teyidi veren kişi verir; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "İkinci teyidi birinci teyidi veren kişi, metni yeniden okuyup kısa bekleme süresinden sonra İkinci Teyit: Sigortaya Gönder ile verir.",
+      "dogru": true
+     },
+     {
+      "metin": "Birinci teyitle aynı anda verilir."
+     },
+     {
+      "metin": "İkinci teyidi Ticari Sorumlu verir."
+     }
+    ],
+    "aciklama": "İkinci teyit aynı kişiden, ayrı istekle ve bekleme süresinden sonra gelir; başka kişi ikinci teyit veremez. İş sonucu (teklifin gönderilmesi gibi) yalnız ikinci teyitte çalışır.",
+    "kaynak": "YATONET 360 · Sigortaya Gönderim Teyidi; K-241"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Teyit sürerken teklifte bir hata fark ettiniz ve gönderimi durdurmak istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Vazgeçme gerekçesini yazarak Vazgeç derim; gönderim iptal olur.",
+      "dogru": true
+     },
+     {
+      "metin": "Gerekçe yazmadan Vazgeç derim.",
+      "durdurur": "Gerekçe zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "İkinci teyidi verip sonra düzeltme gönderirim."
+     },
+     {
+      "metin": "Sayfayı kapatırım; gönderim kendiliğinden düşer."
+     }
+    ],
+    "aciklama": "Sonuçlanmamış gönderimden gerekçeyle vazgeçilir; gerekçe zorunludur ve gönderilmiş ileti iptal edilemez.",
+    "kaynak": "YATONET 360 · Sigortaya Gönderim Teyidi; K-241"
+   },
+   {
+    "rol": "Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)",
+    "durum": "Kontrol Bekleyenler bölümünde sigortanın onay tutarının onaylı teklifin KDV hariç toplamından farklı olduğu bir kayıt var.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Farkı görmezden gelip proformaya geçerim."
+     },
+     {
+      "metin": "Sigorta onay belgesini ve teklifi karşılaştırırım; tutar doğruysa Doğrulandı, değilse gerekçesini yazarak Gerekçeyle İade Et derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Teklif tutarını sigorta tutarına göre değiştiririm."
+     },
+     {
+      "metin": "Gerekçe yazmadan iade ederim.",
+      "durdurur": "İade gerekçesi zorunludur; sistem işlemi durdurdu."
+     }
+    ],
+    "aciklama": "Sigorta onay tutarı onaylı teklifin KDV hariç toplamından farklıysa kayıt Ticari Sorumlunun kontrolüne gelir; tutar doğrulanır ya da gerekçeyle iade edilir.",
+    "kaynak": "YATONET 360 · Kontrol Bekleyenler; YG-1608; TZ-6"
+   },
+   {
+    "rol": "Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)",
+    "durum": "Proforma hazırlamadan önce faturanın Muhatap bölümüne bakıyorsunuz; muhatap sigorta şirketi.",
+    "soru": "Neyi kontrol edersiniz?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Yalnız unvanı."
+     },
+     {
+      "metin": "Muhatabın türünü, unvanını, vergi bilgilerini, hasar dosya numarasını ve adresini kontrol ederim; sigortaya faturada hasar dosya numarası gerekir.",
+      "dogru": true
+     },
+     {
+      "metin": "Muhatap bilgisine bakmam; muhasebeci düzeltir."
+     },
+     {
+      "metin": "Yat sahibinin bilgilerini yazarım."
+     }
+    ],
+    "aciklama": "Muhatap bölümü faturanın muhatabını türü, unvanı, vergi bilgileri, varsa hasar dosya numarası ve adresiyle gösterir; sigortaya fatura için hasar dosya numarası zorunludur.",
+    "kaynak": "YATONET 360 · Muhatap; YG-451"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-062",
+  "sira": 625,
+  "ad": "Mobil Uygulama İzinleri ve Biyometrik Açılış",
+  "ozet": "Mobil uygulamada konum ve kamera izninin aydınlatma okunarak verilmesini, iznin geri alınmasını ve biyometrik açılışın doğrulama kodunun yerine geçmediğini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9062",
+   "yat": "Eğitim Yatı Martı",
+   "olay": "Saha personelinin mobil uygulama kurulumu"
+  },
+  "adimlar": [
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Mobil uygulamayı yeni kurdunuz; sahada fotoğraf ve konum kaydı için izin isteniyor.",
+    "soru": "İzni nasıl verirsiniz?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Bilgilendirme metnini okumadan izin veririm."
+     },
+     {
+      "metin": "Bilgilendirme metnini okuyup Bilgilendirmeyi Oku ve İzin Ver derim; izin yalnız iş amaçlı kullanılır.",
+      "dogru": true
+     },
+     {
+      "metin": "Telefon ayarlarından tüm izinleri sürekli açık bırakırım."
+     },
+     {
+      "metin": "İzin vermeden konum kaydı yaparım."
+     }
+    ],
+    "aciklama": "Konum ve kamera izni aydınlatma gösterilerek alınır; gösterilen aydınlatmanın kodu ve sürümü izinle saklanır. İzin olmadan konum alınmaz.",
+    "kaynak": "YATONET 360 · Uygulama İzinleri; YG-500; MB-2"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Mesai bittikten sonra konum kaydı yapmaya çalıştınız.",
+    "soru": "Ne olur?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Kayıt yapılır.",
+      "durdurur": "Konum yalnız mesai saatinde kaydedilir; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Konum yalnız mesai saatinde kaydedilir; mesai dışında kayıt alınmaz. İzni dilediğim zaman İzni Geri Al ile geri alabilirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Konum yöneticime gönderilir."
+     },
+     {
+      "metin": "İzin kendiliğinden geri alınır."
+     }
+    ],
+    "aciklama": "Konum yalnız mesai saatinde ve verilmiş izinle kaydedilir; izin her an geri alınabilir.",
+    "kaynak": "YATONET 360 · Uygulama İzinleri; YG-1237"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Biyometrik Açılışı etkinleştirdiniz; yeni bir cihazdan girişte doğrulama kodu istendi.",
+    "soru": "Bunu nasıl değerlendirirsiniz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Biyometrik açılış doğrulama kodunun yerine geçmeli; destek talebi açarım."
+     },
+     {
+      "metin": "Biyometrik açılış yalnız uygulamayı yeniden açmayı kolaylaştırır, doğrulama kodunun yerine geçmez; kodu girerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Kodu bir meslektaşımdan isterim."
+     },
+     {
+      "metin": "Biyometrik açılışı kapatırsam kod istenmez."
+     }
+    ],
+    "aciklama": "Parmak izi veya yüz tanımayla açılış doğrulama kodunun yerine geçmez.",
+    "kaynak": "YATONET 360 · Biyometrik Açılış"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-063",
+  "sira": 626,
+  "ad": "Santral Dahilileri ve Yardım İçeriği",
+  "ozet": "Santral dahili numarasının Bilgi İşlem tarafından tanımlanmasını ve yardım içeriğinin türüne göre yetkili rolce eklenmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9063",
+   "yat": "Eğitim Yatı Turna",
+   "olay": "Yeni personel ve sık sorulan sorular"
+  },
+  "adimlar": [
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "İşe yeni başlayan personele santral dahilisi tanımlanacak.",
+    "soru": "Nasıl tanımlarsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Kişiyi seçip 2–8 haneli dahili numarayı girerek Kaydet derim; numara başka kişiye tanımlıysa kayıt yapılmaz.",
+      "dogru": true
+     },
+     {
+      "metin": "Başka bir personelin dahilisini ortak kullandırırım.",
+      "durdurur": "Bu dahili başka kişiye tanımlıdır; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Dahiliyi 1 haneli girerim."
+     },
+     {
+      "metin": "Dahiliyi personelin kendisine girdiririm."
+     }
+    ],
+    "aciklama": "Dahili numaraları Sistem Yöneticisi veya Bilgi İşlem Müdürü tanımlar; kişi ve 2–8 haneli numara zorunludur, aynı dahili iki kişiye verilmez.",
+    "kaynak": "YATONET 360 · Santral Dahilileri"
+   },
+   {
+    "rol": "Bilgi İşlem Destek Sorumlusu",
+    "durum": "Bir personel dahilisinin değiştirilmesini sizden istedi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Dahiliyi kendim değiştiririm."
+     },
+     {
+      "metin": "Talebi dahili tanımlama yetkisi olan Sistem Yöneticisi veya Bilgi İşlem Müdürüne iletirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Personele başka birinin dahilisini kullanmasını söylerim."
+     },
+     {
+      "metin": "Talebi reddederim."
+     }
+    ],
+    "aciklama": "Santral dahilisi tanımlama yetkisi Sistem Yöneticisi ve Bilgi İşlem Müdüründedir.",
+    "kaynak": "YATONET 360 · Santral Dahilileri"
+   },
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Dosya Sorumlularının sık sorduğu bir soruyu yardım içeriğine eklemek istiyorsunuz.",
+    "soru": "Nasıl eklersiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Türü \"Sıkça Sorulan Soru\" seçip soruyu, yanıtı, dili ve hedef kitleyi girerek Ekle derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Türü \"Video\" seçerim.",
+      "durdurur": "Video ve kılavuzu Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü ekler; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Yanıtı yazmadan soruyu eklerim."
+     },
+     {
+      "metin": "İçeriği e-postayla dağıtırım."
+     }
+    ],
+    "aciklama": "Operasyon Müdürü yalnız sıkça sorulan soru ekleyebilir; soru ve yanıt zorunludur. Video ve kılavuzu Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü ekler.",
+    "kaynak": "YATONET 360 · Yardım İçeriği Ekle"
+   },
+   {
+    "rol": "Bilgi İşlem Müdürü",
+    "durum": "Sigorta şirketi kullanıcıları için tanıtım videosu eklemek istendi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Videoyu \"Tüm Kullanıcılar\" hedefiyle eklerim.",
+      "durdurur": "Video Çözüm Ortağı, yat sahibi veya bir LGM rolü için eklenir; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Sigorta şirketi kullanıcılarına video gösterilmez; video Çözüm Ortağı, yat sahibi veya bir LGM rolü için eklenir. Sigorta kullanıcıları için kılavuz veya sıkça sorulan soru hazırlarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Videoyu sigorta şirketine e-postayla gönderirim."
+     },
+     {
+      "metin": "Videoyu hedef kitle seçmeden eklerim."
+     }
+    ],
+    "aciklama": "Video içeriği Çözüm Ortağı, yat sahibi veya bir LGM rolü için eklenir; sigorta şirketi kullanıcılarına video gösterilmez.",
+    "kaynak": "YATONET 360 · Yardım İçeriği Ekle"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-064",
+  "sira": 627,
+  "ad": "WhatsApp Onaylı Şablonları",
+  "ozet": "WhatsApp şablonlarının onaylı bildirim metinlerinden önerilmesini, Direktör onayını ve GENEL şablonun kullanım amacını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9064",
+   "yat": "Eğitim Yatı Kefal",
+   "olay": "Oturum penceresi dışında yat sahibine bildirim"
+  },
+  "adimlar": [
+   {
+    "rol": "Bilgi İşlem Müdürü",
+    "durum": "Yeni bir bildirim türü için WhatsApp şablonu gerekiyor.",
+    "soru": "Şablonu nasıl hazırlarsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Şablon metnini serbestçe yazıp doğrudan WhatsApp tarafına gönderirim."
+     },
+     {
+      "metin": "Onaylı bildirim metinlerinden uygun olanı seçip şablon önerisi üretir ve Onaya Gönder derim; şablon Direktörün onayına gider.",
+      "dogru": true
+     },
+     {
+      "metin": "Şablonu Dosya Sorumlusuna yazdırırım."
+     },
+     {
+      "metin": "Onaysız metinden şablon üretirim."
+     }
+    ],
+    "aciklama": "WhatsApp şablonu yalnız onaylı bildirim metinlerinden önerilir; Bilgi İşlem Müdürü önerir, Direktör onaylar, onaydan sonra sistem şablonu WhatsApp tarafına gönderir.",
+    "kaynak": "YATONET 360 · Onaylı Metinlerden Şablon Önerisi"
+   },
+   {
+    "rol": "Bilgi Teknolojileri ve Firma Yönetimi Direktörü",
+    "durum": "Önünüze şablon onayı geldi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Şablonun onaylı kaynak metinle tutarlı olduğunu kontrol edip onaylar ya da gerekçeyle reddederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Metni kendi tarzımla değiştirip onaylarım."
+     },
+     {
+      "metin": "İncelemeden onaylarım."
+     },
+     {
+      "metin": "Onayı Bilgi İşlem Müdürüne bırakırım."
+     }
+    ],
+    "aciklama": "Şablon onayı Direktördedir; onaylayan içeriği değiştirmez, uygun değilse gerekçeyle reddeder.",
+    "kaynak": "YATONET 360 · WhatsApp Onaylı Şablonları"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Yat sahibinin son iletisinin üzerinden uzun süre geçti; WhatsApp'tan bilgi iletmek istiyorsunuz.",
+    "soru": "Hangi yolu kullanırsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Serbest metin yazarım."
+     },
+     {
+      "metin": "Oturum penceresi dışındaki diğer iletiler için onaylı GENEL şablon kullanılır; iletiyi sistem üzerinden bu şablonla gönderirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Kişisel WhatsApp hesabımdan yazarım."
+     },
+     {
+      "metin": "Onay bekleyen bir şablonu kullanırım."
+     }
+    ],
+    "aciklama": "WhatsApp şablonları kod, dil ve onay durumuyla listelenir; GENEL şablonu oturum penceresi dışındaki diğer iletiler içindir.",
+    "kaynak": "YATONET 360 · WhatsApp Onaylı Şablonları"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-065",
+  "sira": 628,
+  "ad": "Yapay Zekâ Önerilerinin İç Kaydı",
+  "ozet": "Yapay zekâ önerilerinin iç kayıt olarak tutulmasını, düzeltilip gerekçeyle kabul veya reddedilmesini ve kabul edilen taslağın rapora bağlanmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9065",
+   "yat": "Eğitim Yatı Servi",
+   "olay": "Teknik rapor taslağında yapay zekâ desteği"
+  },
+  "adimlar": [
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Rapor Taslağı İste ile yapay zekâdan teknik rapor taslağı aldınız; bir ölçü değeri hatalı.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Taslağı olduğu gibi kabul ederim."
+     },
+     {
+      "metin": "Metni düzeltip Düzeltmeyi Kaydet derim, ardından gerekçeyle Kabul Et derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Hatalı taslağı rapora kopyalarım."
+     },
+     {
+      "metin": "Gerekçe yazmadan kabul ederim.",
+      "durdurur": "Kararın gerekçesini yazınız; sistem işlemi durdurdu."
+     }
+    ],
+    "aciklama": "Öneri karar verilmeden düzeltilebilir; karar Kabul veya Ret olarak gerekçeyle verilir. Denetimden geçmeyen taslak düzeltilmeden kabul edilmez.",
+    "kaynak": "YATONET 360 · Yapay Zekâ Önerileri (İç Kayıt)"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Kabul ettiğiniz taslağı rapora eklemek istiyorsunuz.",
+    "soru": "Nasıl eklersiniz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Rapora Taslak Olarak Bağla ile bağlarım; taslak rapor hazırlığının başlangıcıdır, raporu ben tamamlar ve kontrole gönderirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Taslağı onaylı rapor olarak yayımlarım."
+     },
+     {
+      "metin": "Taslağı yat sahibine gönderirim."
+     },
+     {
+      "metin": "Taslağı yeniden üretip başka kayda bağlarım."
+     }
+    ],
+    "aciklama": "Kabul edilen taslak Rapora Taslak Olarak Bağla ile rapora bağlanır; yapay zekâ önerileri iç kayıttır.",
+    "kaynak": "YATONET 360 · Yapay Zekâ Önerileri (İç Kayıt)"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Kabul ettiğiniz bir öneride sonradan düzeltme gerektiğini fark ettiniz.",
+    "soru": "Ne olur?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Öneriyi düzenlerim.",
+      "durdurur": "Karar verilmiş öneri düzeltilemez; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Karar verilmiş öneri düzeltilemez ve ikinci kez karara bağlanmaz; düzeltmeyi raporun kendisinde yapar, gerekirse yeni öneri isterim.",
+      "dogru": true
+     },
+     {
+      "metin": "Kararı geri alırım."
+     },
+     {
+      "metin": "Öneriyi silerim."
+     }
+    ],
+    "aciklama": "Karar verilmiş öneri düzeltilemez ve yeniden karara bağlanmaz.",
+    "kaynak": "YATONET 360 · Yapay Zekâ Önerileri (İç Kayıt)"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-066",
+  "sira": 629,
+  "ad": "Günlük İş Listeleri ve 7 Günlük Takvim",
+  "ozet": "Bugün ekranındaki işleminizi bekleyenler, atanan işler, görevler ve periyodik işler ile 7 günlük takvimin önceliklendirilerek kullanılmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9066",
+   "yat": "Eğitim Yatı Dalga",
+   "olay": "Yoğun bir pazartesi sabahı"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Güne başlarken İşleminizi Bekleyenler listesinde beş kart görüyorsunuz.",
+    "soru": "Kartlarla nasıl çalışırsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Kartları açıp istenen adımı tamamlarım; tamamlanan kayıt bir sonraki adıma geçer ve listeden düşer.",
+      "dogru": true
+     },
+     {
+      "metin": "Kartları okundu sayıp kapatırım."
+     },
+     {
+      "metin": "Kartları meslektaşıma iletirim."
+     },
+     {
+      "metin": "Listeyi gün sonuna bırakırım."
+     }
+    ],
+    "aciklama": "İşleminizi Bekleyenler sırada sizin işleminizi bekleyen kayıtları gösterir; adım tamamlanınca kayıt bir sonraki adıma geçer.",
+    "kaynak": "YATONET 360 · İşleminizi Bekleyenler"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "İşler bölümünde \"Tarihi Belirsiz\" başlığı altında iki iş var.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Bu işleri yok sayarım."
+     },
+     {
+      "metin": "İşleri inceleyip gerekiyorsa hedef tarih planlarım; İşler bölümü son 72 saatte tamamlananları, devam edenleri, planlıları ve tarihi belirsizleri ayrı gösterir.",
+      "dogru": true
+     },
+     {
+      "metin": "İşleri silerim."
+     },
+     {
+      "metin": "İşleri tamamlandı sayarım."
+     }
+    ],
+    "aciklama": "İşler bölümü atanan işleri dört grupta gösterir; başlıkta devam eden iş sayısı yer alır.",
+    "kaynak": "YATONET 360 · İşler"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Görevler ve Periyodik İşler listesinde çok sayıda bildirim aldığınızı düşünüyorsunuz.",
+    "soru": "Bildirim tercihlerinizi nereden ayarlarsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Görevleri kapatarak."
+     },
+     {
+      "metin": "Hesabım sayfasından bildirim tercihlerimi ayarlarım; görevler listesinde kalmaya devam eder.",
+      "dogru": true
+     },
+     {
+      "metin": "Sistem Yöneticisinden bildirimlerimi kapatmasını isterim."
+     },
+     {
+      "metin": "E-posta kutumda kural kurarak bildirimleri silerim."
+     }
+    ],
+    "aciklama": "Görevler ve periyodik işler tek listede gösterilir; bildirim tercihleri Hesabım sayfasından ayarlanır. Kritik bildirimler kurallardan etkilenmez.",
+    "kaynak": "YATONET 360 · Görevler ve Periyodik İşler"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Takvim · 7 Gün bölümünde yarın için bir kontrol noktası ve bir toplantı görünüyor.",
+    "soru": "Bu kayıtlar takvime nasıl girer?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Takvime elle girmem gerekir."
+     },
+     {
+      "metin": "Yeni bir kontrol noktası veya toplantı planlandığında takvimde kendiliğinden görünür; hazırlığımı buna göre yaparım.",
+      "dogru": true
+     },
+     {
+      "metin": "Takvim yalnız yöneticiler için tutulur."
+     },
+     {
+      "metin": "Toplantılar takvimde görünmez."
+     }
+    ],
+    "aciklama": "Takvim önümüzdeki 7 gündeki kontrol noktalarını ve toplantıları tarih sırasıyla, kendiliğinden gösterir.",
+    "kaynak": "YATONET 360 · Takvim · 7 Gün"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-067",
+  "sira": 630,
+  "ad": "Kişisel Planlama: Konum, Periyodik İş, Sertifika ve Zimmet",
+  "ozet": "Personelin planlanan konumunu, rolüne tanımlı periyodik işleri, sertifikalarını ve kendisine zimmetlenen ekipman beyanını izlemesini uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9067",
+   "yat": "Eğitim Yatı Seher",
+   "olay": "Yeni personelin kişisel kayıtları"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Planlanan Konumum · 7 Gün bölümünde perşembe günü farklı bir şehirde görünüyorsunuz; plan size bildirilmemişti.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Planı yok sayarım."
+     },
+     {
+      "metin": "Planı birim amirimle teyit ederim; bölüm önümüzdeki 7 gün için planlanan çalışma konumumu gösterir.",
+      "dogru": true
+     },
+     {
+      "metin": "Konumu kendim değiştiririm."
+     },
+     {
+      "metin": "O gün izin alırım."
+     }
+    ],
+    "aciklama": "Planlanan konum gün gün gösterilir; hafta sonu ve resmî tatiller ayrı renkle belirtilir. Plan sorusu birim amiriyle netleştirilir.",
+    "kaynak": "YATONET 360 · Planlanan Konumum · 7 Gün"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Periyodik İş Takvimim bölümünde rolünüze tanımlı bir yıllık gözden geçirme görünüyor.",
+    "soru": "Bu iş size nasıl ulaşır?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Kendim hatırlamam gerekir."
+     },
+     {
+      "metin": "Tarih yaklaştığında iş bana görev olarak düşer; görev geldiğinde sonuçlandırırım.",
+      "dogru": true
+     },
+     {
+      "metin": "İş yalnız yöneticime gider."
+     },
+     {
+      "metin": "İş takvimde görünür ama görev açılmaz."
+     }
+    ],
+    "aciklama": "Rolüne tanımlı periyodik işler tarih, iş, periyot ve sahibiyle listelenir; tarih yaklaşınca sahibi role görev düşer.",
+    "kaynak": "YATONET 360 · Periyodik İş Takvimim; YG-969"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Aldığınız bir eğitimin sertifikası Sertifikalarım listesinde görünmüyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Sertifikanın kaydedilmesini sağlarım; kayıtlı sertifikanın süresi yaklaşınca hatırlatılır.",
+      "dogru": true
+     },
+     {
+      "metin": "Sertifikayı masamda saklarım."
+     },
+     {
+      "metin": "Sertifikanın geçerlilik tarihini tahmin ederim."
+     },
+     {
+      "metin": "Kaydı başka bir personelin adına yaptırırım."
+     }
+    ],
+    "aciklama": "Sertifikalar ad, tür, veren kurum, tarih ve geçerlilik bitişiyle listelenir; kayıtlı sertifikanın süresi yaklaşınca hatırlatma yapılır.",
+    "kaynak": "YATONET 360 · Sertifikalarım"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Size bir tablet teslim edildi.",
+    "soru": "Zimmeti nasıl kaydedersiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Teslim tutanağını ıslak imzayla imzalarım."
+     },
+     {
+      "metin": "Ekipmanı seri numarası ve teslim tarihiyle girip Beyan Ediyorum derim; beyanım zimmet kaydı olur, imza gerekmez.",
+      "dogru": true
+     },
+     {
+      "metin": "Teslim tarihini boş bırakırım.",
+      "durdurur": "Ekipman ve teslim tarihi zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Zimmeti kaydetmem."
+     }
+    ],
+    "aciklama": "Personelin beyanı zimmet kaydıdır; ekipman ve teslim tarihi zorunludur, imza alınmaz. İade, iade alındı kaydıyla kapanır.",
+    "kaynak": "YATONET 360 · Zimmetlerim; YG-974"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-068",
+  "sira": 631,
+  "ad": "Rol Kılavuzu, Görev Tanımı ve Açık Olmayan Modüller",
+  "ozet": "Personelin görev tanımını, rol kılavuzu ve hızlı başvuru kartını ve rolünde açık olmayan modülleri doğru kullanmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9068",
+   "yat": "Eğitim Yatı Gökkuşağı",
+   "olay": "Yeni role geçen personelin uyumu"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Size ikinci bir rol de atandı.",
+    "soru": "Görev tanımınızı nereden görürsünüz?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Görev Tanımım bölümünden; her rolüm ayrı başlıkta gösterilir.",
+      "dogru": true
+     },
+     {
+      "metin": "İnsan Kaynaklarından kâğıt kopya isterim."
+     },
+     {
+      "metin": "İkinci rolün tanımı gösterilmez."
+     },
+     {
+      "metin": "Meslektaşımın görev tanımını kullanırım."
+     }
+    ],
+    "aciklama": "Görev Tanımım rolüne ait görev tanımını gösterir; birden fazla rol varsa her rol ayrı başlıkta yer alır.",
+    "kaynak": "YATONET 360 · Görev Tanımım"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Ana ekranınızdaki sayfaları ve düğmelerin sonuçlarını özetleyen bir belgeye ihtiyacınız var.",
+    "soru": "Ne kullanırsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Rol Kılavuzu ve Hızlı Başvuru Kartı bölümünü açar, kartı yazdırabilirim; sayfa başlıklarındaki ? simgesiyle kısa açıklamaları görürüm.",
+      "dogru": true
+     },
+     {
+      "metin": "Kendi notlarımı tutarım."
+     },
+     {
+      "metin": "Ekran görüntüsü alıp paylaşırım."
+     },
+     {
+      "metin": "Sistem Yöneticisinden kılavuz isterim."
+     }
+    ],
+    "aciklama": "Rol kılavuzu rolün onaylı ana ekranına ait sayfaları, düğmelerin sonuçlarını ve ilk kullanım turunu içerir; kart yazdırılabilir.",
+    "kaynak": "YATONET 360 · Rol Kılavuzu ve Hızlı Başvuru Kartı; BLM-1"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Rolünüzde Açık Olmayan Modüller listesinde Mali Hareketler modülünü görüyorsunuz ve bir tutarı kontrol etmek istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Modülü açmak için başkasının hesabını kullanırım."
+     },
+     {
+      "metin": "Bu modüllerde işlem yapamam; ihtiyacımı modülün yetkili rolüne iletirim, gerekirse erişim talebini amirim aracılığıyla açarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Sistem Yöneticisinden geçici yetki isterim, kayda gerek görmem."
+     },
+     {
+      "metin": "Modülü tarayıcı adresiyle açmaya çalışırım."
+     }
+    ],
+    "aciklama": "Rolde açık olmayan modüller yalnız bilgi için listelenir; bu modüllerde işlem yapılamaz. Yetki değişikliği erişim talebi ve onayla yapılır.",
+    "kaynak": "YATONET 360 · Rolünüzde Açık Olmayan Modüller"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-069",
+  "sira": 632,
+  "ad": "İlk Kullanım Turu, Sayfalar ve Düğme Sonuçları",
+  "ozet": "Yeni kullanıcının ilk kullanım turunu, sayfa açıklamalarını ve düğmelere basınca ne olacağını gösteren yardım bölümlerini kullanmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9069",
+   "yat": "Eğitim Yatı Ayışığı",
+   "olay": "Sisteme ilk giriş"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "İlk girişinizde ana ekranı tanımıyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "İlk Kullanım Turunu izlerim; sekmeler ve düğmeler adım adım gösterilir, hızlı başvuru kartını Kartı Yazdır ile yazdırabilirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Rastgele düğmelere basarak öğrenirim."
+     },
+     {
+      "metin": "Turu atlar, gerçek dosyada denerim."
+     },
+     {
+      "metin": "Meslektaşımın hesabıyla girip izlerim."
+     }
+    ],
+    "aciklama": "İlk kullanım turu rolün ana ekranını tanıtır; gerekirse destek ekranından yeniden başlatılabilir.",
+    "kaynak": "YATONET 360 · İlk Kullanım Turu"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Ana ekranınızdaki bir sayfanın ne işe yaradığından emin değilsiniz.",
+    "soru": "Nereye bakarsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Sayfalar bölümüne; rolümün ana ekranındaki sayfalar kısa açıklamalarıyla listelenir.",
+      "dogru": true
+     },
+     {
+      "metin": "Sayfayı açıp denerim."
+     },
+     {
+      "metin": "Sayfayı kullanmam."
+     },
+     {
+      "metin": "Yalnız sayfa adına bakarım."
+     }
+    ],
+    "aciklama": "Sayfalar bölümü rolün ana ekranındaki sayfaları ve kısa açıklamalarını gösterir.",
+    "kaynak": "YATONET 360 · Sayfalar"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "\"Onaya Gönder\" düğmesine basınca kaydın kime gideceğini bilmiyorsunuz.",
+    "soru": "Nasıl öğrenirsiniz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Düğmeye basıp görürüm."
+     },
+     {
+      "metin": "Düğmeler: Basınca Ne Olur bölümünden düğmenin sonucunu (kayda geçme, onaya gitme, bildirim gönderme) okurum.",
+      "dogru": true
+     },
+     {
+      "metin": "Düğmeyi hiç kullanmam."
+     },
+     {
+      "metin": "Sistem Yöneticisine sorarım."
+     }
+    ],
+    "aciklama": "Düğmeler: Basınca Ne Olur bölümü rolün ekranındaki her düğmenin sonucunu kısaca açıklar.",
+    "kaynak": "YATONET 360 · Düğmeler: Basınca Ne Olur"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-070",
+  "sira": 633,
+  "ad": "Dosya Belgeleri, Belge İncelemesi ve Giden Yazışmalar",
+  "ozet": "Dosya belgelerinin sürümlerle yönetilmesini, belgenin teknik personelce Uygun veya Eksik olarak incelenmesini, kişisel belge listesini ve giden yazışmaların izlenmesini uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9070",
+   "yat": "Eğitim Yatı Nergis",
+   "olay": "Ruhsatın yeni sürümünün gelmesi"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Yat sahibi ruhsatın yenilenmiş hâlini gönderdi; dosyada eski ruhsat var.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Eski ruhsatı silerim."
+     },
+     {
+      "metin": "Yeni belgeyi Belge Yükle ile eklerim; yürürlükteki sürüm güncellenir, yerine geçen eski sürüm arşivde tutulur.",
+      "dogru": true
+     },
+     {
+      "metin": "Yeni belgeyi e-postada bırakırım."
+     },
+     {
+      "metin": "Eski belgenin adını değiştiririm."
+     }
+    ],
+    "aciklama": "Belgeler yürürlükteki sürümleriyle listelenir; yerine geçen eski sürümler arşivde tutulur, silinmez.",
+    "kaynak": "YATONET 360 · Belgeler"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Belge İncelemesi bölümünde yeni ruhsatı inceliyorsunuz; geçerlilik bitişi yazılı, ancak bir sayfası eksik.",
+    "soru": "Nasıl işaretlersiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Belge Uygun derim."
+     },
+     {
+      "metin": "Belge Eksik seçer, eksik olan hususu yazar, geçerlilik bitiş tarihini girerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Eksik hususu yazmadan Belge Eksik derim.",
+      "durdurur": "Eksik olan hususu yazınız; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "İncelemeyi Dosya Sorumlusuna bırakırım."
+     }
+    ],
+    "aciklama": "Belge incelemesini teknik personel yapar; Uygun veya Eksik seçilir, eksikte eksik husus zorunludur, varsa geçerlilik bitiş tarihi girilir.",
+    "kaynak": "YATONET 360 · Belge İncelemesi"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Belge incelemesini sizin yapmanız istendi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "İncelemeyi kendim işaretlerim.",
+      "durdurur": "Belge incelemesini teknik personel yapar; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Belge incelemesi teknik personelin (Teknik Uzman, Teknik Yönetici, Teknik Müdür) işidir; dosyanın Teknik Uzmanına yönlendiririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Belgeyi uygun sayıp geçerim."
+     },
+     {
+      "metin": "Yat sahibinden incelemesini isterim."
+     }
+    ],
+    "aciklama": "Belge incelemesi teknik rollere aittir; diğer roller işaretleyemez.",
+    "kaynak": "YATONET 360 · Belge İncelemesi"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Yat sahibi belge talebinin kendisine ulaşmadığını söylüyor.",
+    "soru": "Ne kontrol edersiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Giden Yazışmalar bölümünde iletinin zamanını, kanalını, alıcısını, konusunu ve durumunu kontrol ederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Talebin gittiğini varsayarım."
+     },
+     {
+      "metin": "Belgelerim bölümüne bakarım."
+     },
+     {
+      "metin": "Talebi yeniden göndermeden dosyayı kapatırım."
+     }
+    ],
+    "aciklama": "Giden Yazışmalar dosyadan gönderilen yazışmaları zaman, kanal, alıcı, konu ve durumla gösterir; Belgelerim ise kullanıcının dosyalarına ait yürürlükteki belgeleri listeler.",
+    "kaynak": "YATONET 360 · Giden Yazışmalar; Belgelerim"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-071",
+  "sira": 634,
+  "ad": "Yat Kaydı, Yat Belgeleri ve Dosya Bölgesi",
+  "ozet": "İhbarda yat bilgilerinin girilmesini, aynı adlı kayıt uyarısını, yat belgelerinin gerekçe ve bilgi kaynağıyla düzeltilmesini ve dosya bölgesinin seçilmesini uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9071",
+   "yat": "Eğitim Yatı Albatros",
+   "olay": "İhbarda eksik yat bilgileri"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "İhbarda yat adını yazarken aynı adlı kayıtlar olduğu uyarısı çıktı.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Uyarıyı kapatıp yeni yat kaydı açarım."
+     },
+     {
+      "metin": "Aynı adlı kayıtları marka, model, boy ve bayrak gibi bilgilerle karşılaştırırım; yat kayıtlıysa mevcut kaydı seçer, farklıysa yeni kayıt açarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Yat adının sonuna rakam ekleyerek uyarıyı geçerim."
+     },
+     {
+      "metin": "İhbarı kaydetmeden bırakırım."
+     }
+    ],
+    "aciklama": "Yat bölümünde tür, ad, marka ve model, boy, gövde malzemesi, bayrak, kullanım şekli ve klas bilgisi girilir; aynı adlı kayıt varsa uyarı verilir.",
+    "kaynak": "YATONET 360 · Yat"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Yat Belgeleri ve Kışlama bölümünde MMSI numarasının eksik girildiği görülüyor.",
+    "soru": "Nasıl düzeltirsiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Yat Belgelerini Düzelt ile 9 haneli MMSI numarasını, değişiklik gerekçesini ve bilgi kaynağını girip Kaydet derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Numarayı gerekçesiz düzeltirim.",
+      "durdurur": "Değişiklik gerekçesi zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Eksik bilgiyi tahminle tamamlarım."
+     },
+     {
+      "metin": "MMSI numarasını 7 haneli girerim."
+     }
+    ],
+    "aciklama": "Yat belgelerinde düzeltme gerekçeyle yapılır; eksik teknik bilgi kaynaksız doldurulmaz, MMSI 9 haneli rakamdır. Yat değeri ve mülkiyet bu bölümden değiştirilmez.",
+    "kaynak": "YATONET 360 · Yat Belgeleri ve Kışlama; YG-1245; YG-091"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Dosyanın bağlı olduğu bölge yanlış seçilmiş.",
+    "soru": "Nasıl düzeltirsiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Dosya Bölgesi formunda bölgeyi listeden seçip Bölgeyi Kaydet derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Bölgeyi serbest metinle yazarım.",
+      "durdurur": "Bölgeyi listeden seçiniz; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Dosyayı kapatıp yeniden açarım."
+     },
+     {
+      "metin": "Bölgeyi firmaya düzelttiririm."
+     }
+    ],
+    "aciklama": "Dosya bölgesini Dosya Sorumlusu veya dosyadaki Operasyon Yöneticisi listeden seçerek belirler.",
+    "kaynak": "YATONET 360 · Dosya Bölgesi"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Dosya bölgesinin yanlış olduğunu gördünüz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Bölgeyi kendim değiştiririm."
+     },
+     {
+      "metin": "Durumu Dosya Sorumlusuna veya dosyanın Operasyon Yöneticisine bildiririm; bölgeyi onlar seçer.",
+      "dogru": true
+     },
+     {
+      "metin": "Bölgeyi yok sayarım."
+     },
+     {
+      "metin": "Yeni dosya açarım."
+     }
+    ],
+    "aciklama": "Dosya bölgesi seçimi Dosya Sorumlusu ve dosyadaki Operasyon Yöneticisine aittir.",
+    "kaynak": "YATONET 360 · Dosya Bölgesi"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-072",
+  "sira": 635,
+  "ad": "Taraf Görevleri ve Dış Taraf Ekranları",
+  "ozet": "Dosya taraflarının görevlerinin yetki dayanağıyla kaydını ve yat sahibi temsilcisi ile Sigorta Eksperinin kendi ekranlarında yaptığı işlemlerin LGM tarafındaki sonuçlarını uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9072",
+   "yat": "Eğitim Yatı Mercan",
+   "olay": "Yetkili temsilci ve sigorta eksperiyle yürüyen dosya"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Yat sahibinin muhasebecisi ödemeleri yapacak; vekâletname dosyada.",
+    "soru": "Görevi nasıl kaydedersiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Tarafı ve \"ödeme yapan\" görevini seçip yetki dayanağını (vekâletname) ve sınırını girerek Kaydet derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Görevi yetki dayanağı olmadan kaydederim.",
+      "durdurur": "Taraf, görev ve yetki dayanağı zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Aynı görevi aynı tarafa ikinci kez kaydederim."
+     },
+     {
+      "metin": "Görevi dosya notuna yazarım."
+     }
+    ],
+    "aciklama": "Taraf görevleri (talebi ileten, teknik muhatap, imzalayan, onaylayan, ödeme yapan, teslim alan) yetki dayanağı ve sınırıyla kaydedilir; taraf dosyaya ait olmalı, aynı görev ikinci kez kaydedilmez. Biten görev gerekçeyle sonlandırılır.",
+    "kaynak": "YATONET 360 · Taraf Görevleri"
+   },
+   {
+    "rol": "Müşteri ve Paydaş İlişkileri Müdürü",
+    "durum": "Yat sahibinin temsilcisi Yetkilerim ekranından yetki belgesi yükledi; size \"Yetki Belgesi Kontrolü\" görevi geldi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Belgeyi inceleyip belgede yazılı işlem türlerini, tek işlem limitini ve bitiş tarihini girerek kontrolü kaydederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Görevi Dosya Sorumlusuna devrederim."
+     },
+     {
+      "metin": "Belgeyi incelemeden onaylarım."
+     },
+     {
+      "metin": "Limit girmeden kaydederim.",
+      "durdurur": "Belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihini girmenizi rica ederiz; sistem işlemi durdurdu."
+     }
+    ],
+    "aciklama": "Yetkilerim ekranında ayrı bir onay adımı yoktur; belge kontrolünü Müşteri ve Paydaş İlişkileri Müdürü yapar ve belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihi girilir.",
+    "kaynak": "YATONET 360 · Yetkilerim; YG-1561; YG-1566"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Sigorta Eksperi, Yanıt Bekleyen Davetler ekranında tanıklık davetine \"Katılmayacağım\" yanıtı verdi.",
+    "soru": "Bu yanıt sizin tarafınızda nasıl görünür ve ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Yanıt görünmez; eksperi ararım."
+     },
+     {
+      "metin": "Yanıt kayda geçer ve dosyanın Davet Yanıtları bölümünde görünür; aşama fotoğraf ve video kaydıyla belgelenerek ilerler.",
+      "dogru": true
+     },
+     {
+      "metin": "Kontrol noktasını iptal ederim."
+     },
+     {
+      "metin": "Eksperin yerine yanıtı ben değiştiririm."
+     }
+    ],
+    "aciklama": "Eksper davetlere kendi ekranından yanıt verir; yanıt kayda geçer. Katılmama hâlinde aşama fotoğraf ve video kaydıyla belgelenir.",
+    "kaynak": "YATONET 360 · Yanıt Bekleyen Davetler; YG-1570"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Bir yat sahibi portala girişte sorun yaşıyor ve kime ulaşacağını soruyor.",
+    "soru": "Nasıl yönlendirirsiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Kişisel telefonumu veririm."
+     },
+     {
+      "metin": "Portaldaki İletişim bölümünde LGM'nin kamuya açık iletişim kanallarının yer aldığını, giriş ve kullanım soruları için bu kanalları kullanabileceğini belirtirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Sistem Yöneticisinin e-postasını veririm."
+     },
+     {
+      "metin": "Sorunun kendiliğinden çözüleceğini söylerim."
+     }
+    ],
+    "aciklama": "İletişim bölümü LGM'nin kamuya açık iletişim bilgilerini gösterir; portal giriş ve kullanım soruları bu kanallardan iletilir.",
+    "kaynak": "YATONET 360 · İletişim"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-073",
+  "sira": 636,
+  "ad": "Teklif Adımları, Raporlarım ve Arşivdeki Dosyalar",
+  "ozet": "Teklif sürecindeki adımların süre durumunun izlenmesini, kontrole gönderilen raporların takibini ve arşivdeki dosyalara erişimi uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9073",
+   "yat": "Eğitim Yatı Lodos",
+   "olay": "Süresi aşılan teklif adımı"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Teklif Adımları bölümünde bir adım uyarı renginde görünüyor.",
+    "soru": "Bu ne anlama gelir ve ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Adım tamamlanmıştır."
+     },
+     {
+      "metin": "Adımın süresi aşılmıştır; adımı yürüten rolle görüşüp gecikmeyi gidermek için işlem yaparım.",
+      "dogru": true
+     },
+     {
+      "metin": "Renk önemsizdir."
+     },
+     {
+      "metin": "Adımı atlayıp sonrakine geçerim."
+     }
+    ],
+    "aciklama": "Teklif Adımları her adımı tamamlanma zamanıyla ya da kalan veya aşılan süreyle gösterir; süresi aşılan adım uyarı renginde görünür.",
+    "kaynak": "YATONET 360 · Teklif Adımları"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Kontrole gönderdiğiniz teknik raporun ne aşamada olduğunu merak ediyorsunuz.",
+    "soru": "Nereden izlersiniz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Raporlarım bölümünden; kontrole gönderdiğim ve son 30 günde onaylanan raporlarım durumlarıyla listelenir.",
+      "dogru": true
+     },
+     {
+      "metin": "Kontrolörü sürekli ararım."
+     },
+     {
+      "metin": "Raporu yeniden gönderirim."
+     },
+     {
+      "metin": "Raporu yat sahibine sorarım."
+     }
+    ],
+    "aciklama": "Raporlarım kontrole gönderilen ve son 30 günde onaylanan raporları gösterir; rapor sonuçlanana kadar durum buradan izlenir.",
+    "kaynak": "YATONET 360 · Raporlarım"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Geçen yıl kapanan bir dosyanın geçmişine bakmanız gerekiyor.",
+    "soru": "Nasıl bulursunuz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Arşivdeki Dosyalar bölümünde dosya numarası ve yat adıyla bulurum; başlıktaki sayı arşivdeki dosya adedini gösterir.",
+      "dogru": true
+     },
+     {
+      "metin": "Arşiv dosyaları silindiği için bulamam."
+     },
+     {
+      "metin": "Dosyayı yeniden açarım."
+     },
+     {
+      "metin": "Yat sahibinden dosyanın kopyasını isterim."
+     }
+    ],
+    "aciklama": "Arşive alınmış dosyalar dosya numarası ve yat adıyla listelenir; arşiv kayıtları silinmez.",
+    "kaynak": "YATONET 360 · Arşivdeki Dosyalar"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-074",
+  "sira": 637,
+  "ad": "Firma Ana Kaydı ve Firma Haritası",
+  "ozet": "Firmanın özet ana kaydının okunmasını ve firma haritasında bağlama noktalarına yakınlığın değerlendirilmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9074",
+   "yat": "Eğitim Yatı Palamut",
+   "olay": "Uzak bağlama noktasında firma ihtiyacı"
+  },
+  "adimlar": [
+   {
+    "rol": "Firma Yönetimi Müdürü",
+    "durum": "Bir firmanın yeni bir işe uygun olup olmadığını hızla görmek istiyorsunuz.",
+    "soru": "Firma Ana Kaydından neye bakarsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Yalnız unvana."
+     },
+     {
+      "metin": "Sicil numarası, kayıt rolü ve aşaması, branş yetkinlikleri, belgeler, tesisler, kapasite, ekipman ve iş emri sayıları ile sözleşmelerine bakarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Firmanın web sitesine."
+     },
+     {
+      "metin": "Firmanın kendi beyanına."
+     }
+    ],
+    "aciklama": "Firma Ana Kaydı firmanın sicil, kayıt rolü ve aşaması, konum, personel, kullanıcı, ekipman, iş emri, sözleşme, branş yetkinliği, belge, tesis ve kapasite bilgilerini özetler.",
+    "kaynak": "YATONET 360 · Firma Ana Kaydı"
+   },
+   {
+    "rol": "Firma Yönetimi Müdürü",
+    "durum": "Uzak bir bağlama noktasındaki yat için en yakın firmaları görmek istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Firma Haritasında firmaya tıklayıp ilini ve yakınındaki bağlama noktalarını mesafeleriyle görürüm.",
+      "dogru": true
+     },
+     {
+      "metin": "Firmaları telefonla tek tek ararım."
+     },
+     {
+      "metin": "En büyük firmayı seçerim."
+     },
+     {
+      "metin": "Haritada firma kimliğini yat sahibine gösteririm."
+     }
+    ],
+    "aciklama": "Firma Haritası firmaları ve bağlama noktalarını gösterir; firmaya tıklanınca ili ve yakın bağlama noktaları mesafeleriyle listelenir.",
+    "kaynak": "YATONET 360 · Firma Haritası"
+   },
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Haritada yakın görünen firmanın ana kaydında ilgili branşta aktif yetkinliği olmadığını gördünüz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Yakın olduğu için görevlendiririm."
+     },
+     {
+      "metin": "Yalnız yakınlığa göre değil, aktif branş yetkinliği ve kapasitesi uygun firmalar arasından görevlendirme yaparım; ağ eksikliğini Firma Yönetimine bildiririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Firmanın yetkinliğini kendim aktif yaparım."
+     },
+     {
+      "metin": "Yat sahibinden firma bulmasını isterim."
+     }
+    ],
+    "aciklama": "Görevlendirme branş yetkinliği ve kapasiteye dayanır; bölgede firma eksikliği ağ geliştirme konusudur.",
+    "kaynak": "YATONET 360 · Firma Ana Kaydı; Firma Haritası"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-075",
+  "sira": 638,
+  "ad": "Müşteri Ana Kaydı ve Sisteme Dönmeyen Yatlar",
+  "ozet": "Müşteri ana kaydının aranıp görüntülenmesini ve 12 aydır yeni dosyası açılmayan yatların müşteri ilişkileri açısından değerlendirilmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9075",
+   "yat": "Eğitim Yatı Begonya",
+   "olay": "Eski müşterilerle yeniden temas"
+  },
+  "adimlar": [
+   {
+    "rol": "Müşteri ve Paydaş İlişkileri Müdürü",
+    "durum": "Bir müşterinin açık alacağı ve yetki belgeleri hakkında soru geldi.",
+    "soru": "Bilgiye nasıl ulaşırsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Müşteri Ana Kaydında ad, unvan, vergi numarası veya TCKN ile arayıp kimlik ve iletişim bilgilerini, açık alacağı, sözleşmeleri, yetki belgelerini, yatları ve dosyaları görürüm.",
+      "dogru": true
+     },
+     {
+      "metin": "Muhasebeden e-tablo isterim."
+     },
+     {
+      "metin": "Müşteriyi arayıp sorarım."
+     },
+     {
+      "metin": "Dosyaları tek tek açarım."
+     }
+    ],
+    "aciklama": "Müşteri Ana Kaydı aranıp görüntülenir; kimlik, iletişim, açık alacak, sözleşme, yetki belgesi, yat, kullanım takvimi ve dosyalar tek yerde görünür.",
+    "kaynak": "YATONET 360 · Müşteri Ana Kaydı"
+   },
+   {
+    "rol": "Müşteri ve Paydaş İlişkileri Müdürü",
+    "durum": "Sisteme Dönmeyen Yatlar listesinde son kapanışından 12 ay geçmiş birkaç yat var.",
+    "soru": "Bu listeyi nasıl kullanırsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Listeyi yok sayarım."
+     },
+     {
+      "metin": "Yatların son kapanış tarihi ve dosya sayısını inceleyip müşteri memnuniyeti ve ilişki takibi için değerlendiririm; tanıtım iletisi göndereceksem yalnız ticari ileti onayı olanlara CEO onaylı iletiyle ulaşırım.",
+      "dogru": true
+     },
+     {
+      "metin": "Tüm yat sahiplerine onay aramadan kampanya iletisi gönderirim."
+     },
+     {
+      "metin": "Yat kayıtlarını silerim."
+     }
+    ],
+    "aciklama": "Liste son kapanışından 12 ay geçtiği hâlde yeni dosyası açılmayan yatları gösterir; pazarlama iletisi yalnız onay vermiş kişilere ve CEO onayıyla gider.",
+    "kaynak": "YATONET 360 · Sisteme Dönmeyen Yatlar; YG-484"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Bir müşterinin TCKN bilgisini başka bir dosya için öğrenmek istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Bilgiyi Müşteri ve Paydaş İlişkileri Müdüründen sözlü isterim."
+     },
+     {
+      "metin": "Kişisel veriye yalnız işim gereği ve yetkim dahilinde, kendi dosyam üzerinden erişirim; gereksiz sorgu yapmam, görüntülemelerim kayda geçer.",
+      "dogru": true
+     },
+     {
+      "metin": "Bilgiyi başka bir dosyadan kopyalarım."
+     },
+     {
+      "metin": "Bilgiyi müşterinin sosyal medyasından bulurum."
+     }
+    ],
+    "aciklama": "Kayıt görüntülemeleri kim, hangi ekranda ve ne zaman bilgisiyle izlenir; kişisel veriye amaç dışı erişilmez.",
+    "kaynak": "YATONET 360 · Müşteri Ana Kaydı; YG-1109"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-076",
+  "sira": 639,
+  "ad": "Yönetim Raporu Ekleri ve Marka/Model Bazında Hasar",
+  "ozet": "Yönetim raporu eklerindeki hedef aşımlarının değerlendirilmesini ve marka/model bazında hasar dağılımı ile onaylanmamış marka ve model kayıtlarının ele alınmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9076",
+   "yat": "Eğitim Yatı Kırlangıç",
+   "olay": "Aylık yönetim raporu hazırlığı"
+  },
+  "adimlar": [
+   {
+    "rol": "Genel Müdür Yardımcısı",
+    "durum": "Yönetim Raporu Eklerinde teknik bitişten mali kapanışa geçen süre ve kademe atlamaları vurgulu görünüyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Vurgulu değerleri rapordan çıkarırım."
+     },
+     {
+      "metin": "Hedefi aşan değerlerin nedenlerini ilgili direktörlerle ele alır, yönetim toplantısında eylem kararına bağlarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Hedefleri gerçekleşene göre düşürürüm."
+     },
+     {
+      "metin": "Raporu yayımlamam."
+     }
+    ],
+    "aciklama": "Yönetim Raporu Ekleri müşteri yoğunlaşması, teklif dönüşümü, teknik bitişten mali kapanışa süre, kademe atlamaları ve sisteme dönmeyen yatları gösterir; hedefi aşan değerler vurgulanır.",
+    "kaynak": "YATONET 360 · Yönetim Raporu Ekleri"
+   },
+   {
+    "rol": "Teknik Müdür",
+    "durum": "Marka/Model Bazında Hasar dağılımında belirli bir modelde aynı arızanın yoğunlaştığını gördünüz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Bu modeldeki yatları kabul etmeyiz."
+     },
+     {
+      "metin": "Yoğunlaşmayı teknik ekiple değerlendirir; keşif ve kontrol listelerinde dikkat edilecek nokta olarak paylaşır, gerekirse üretici garanti başvurusu fırsatlarını incelerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Dağılımı yat sahiplerine yayımlarım."
+     },
+     {
+      "metin": "Veriyi görmezden gelirim."
+     }
+    ],
+    "aciklama": "Marka/Model Bazında Hasar hasarların yat marka ve modeline göre dağılımını gösterir; teknik iyileştirme için kullanılır.",
+    "kaynak": "YATONET 360 · Marka/Model Bazında Hasar"
+   },
+   {
+    "rol": "Teknik Müdür",
+    "durum": "Listede \"Diğer\" seçeneğiyle girilmiş ve henüz onaylanmamış marka ve model kayıtları var.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Kayıtları silerim."
+     },
+     {
+      "metin": "Bu kayıtların ana veriyle eşleştirilmesi veya teyidi için katalog ad farkı teyidi ve ana veri işleme yollarıyla Teknik Uzmanların sonuçlandırmasını sağlarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Kayıtları rastgele bir modelle eşleştiririm."
+     },
+     {
+      "metin": "Kayıtları yat sahiplerine teyit ettiririm."
+     }
+    ],
+    "aciklama": "Onaylanmamış marka ve model kayıtları ayrıca listelenir; model bilgisi yat sahibinden teyit istenmeden, keşif veya ruhsat kaynağıyla Teknik Uzman tarafından işlenir.",
+    "kaynak": "YATONET 360 · Marka/Model Bazında Hasar; YG-1533"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-077",
+  "sira": 640,
+  "ad": "Bilgi Sınıfı, Veri Sözlüğü ve Veri Sahipliği",
+  "ozet": "Bilgi sınıfı politikasının okunmasını, veri sözlüğünde alan ve çelişkili tanım aramasını, veri kümelerinin sahiplerini ve sıfat rollerini uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9077",
+   "yat": "Eğitim Yatı Yunus",
+   "olay": "Yeni rapor alanının sınıflandırılması"
+  },
+  "adimlar": [
+   {
+    "rol": "Hukuk ve Uyum Uzmanı",
+    "durum": "Bir belgenin bağlantıyla dışarıya paylaşılıp paylaşılamayacağı soruldu.",
+    "soru": "Nereye bakarsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Bilgi Sınıfı Politikasında belgenin sınıfına ait gösterim, indirme, bağlantıyla paylaşım, günlükleme, şifreleme, yedek ve imha kurallarına bakarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Kişisel görüşüme göre karar veririm."
+     },
+     {
+      "metin": "Belgeyi paylaşıp sonra bakarım."
+     },
+     {
+      "metin": "Soruyu yanıtsız bırakırım."
+     }
+    ],
+    "aciklama": "Bilgi Sınıfı Politikası her bilgi sınıfının gösterim, indirme, paylaşım, günlükleme, şifreleme, yedek ve imha kurallarını ve kayıt türlerinin sınıf dağılımını gösterir.",
+    "kaynak": "YATONET 360 · Bilgi Sınıfı Politikası"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Yeni bir rapor alanının kişisel veri olup olmadığını ve saklama süresini öğrenmek istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Veri Sözlüğünde alan veya varlık adıyla arayıp tip, zorunluluk, sınıf, kişisel veri, saklama ve paylaşım bilgilerini görürüm; Çelişkili Tanımları Göster ile farklı tanımlanan kavramları kontrol ederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Alanı kişisel veri değil sayarım."
+     },
+     {
+      "metin": "Saklama süresini kendim belirlerim."
+     },
+     {
+      "metin": "Alanı sözlüğe bakmadan rapora eklerim."
+     }
+    ],
+    "aciklama": "Veri Sözlüğü alanların tip, zorunluluk, sınıf, kişisel veri, saklama ve paylaşım bilgilerini ve çelişkili tanımları gösterir.",
+    "kaynak": "YATONET 360 · Veri Sözlüğü"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Bir veri kümesindeki kalite sorunu için kimin sorumlu olduğunu bulmanız gerekiyor.",
+    "soru": "Nereden bakarsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Veri Kümeleri bölümünde veri sahibi, yetkili kaynak, kalite boyutları ve eşikleriyle kaliteden sorumlu kişiyi görürüm; Sıfat Rolleri bölümünde Süreç, Veri ve Sistem Sahibi sıfatlarını taşıyan rolleri kontrol ederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Sorunu kendim düzeltirim."
+     },
+     {
+      "metin": "Sorumluyu tahmin ederim."
+     },
+     {
+      "metin": "Sorunu Dosya Sorumlusuna bırakırım."
+     }
+    ],
+    "aciklama": "Veri Kümeleri her kümenin sahibini, yetkili kaynağını ve kalite eşiklerini; Sıfat Rolleri ise sahiplik sıfatlarını taşıyan rolleri bilgi amaçlı gösterir.",
+    "kaynak": "YATONET 360 · Veri Kümeleri; Sıfat Rolleri"
+   },
+   {
+    "rol": "Hukuk ve Uyum Uzmanı",
+    "durum": "Veri Sözlüğünde aynı kavramın iki varlıkta farklı tanımlandığını gördünüz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Tanımlardan birini kendim silerim."
+     },
+     {
+      "metin": "Çelişkili tanımı kayıt altına alıp veri sahibi ve Bilgi İşlemle birlikte tek tanıma bağlanması için ilgili değişiklik sürecini başlatırım.",
+      "dogru": true
+     },
+     {
+      "metin": "Çelişkiyi önemsemem."
+     },
+     {
+      "metin": "Raporlarda iki tanımı da kullanırım."
+     }
+    ],
+    "aciklama": "Çelişkili tanımlar ayrıca listelenir; giderilmesi veri sahibi ve değişiklik süreciyle yapılır.",
+    "kaynak": "YATONET 360 · Veri Sözlüğü"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-078",
+  "sira": 641,
+  "ad": "Veri Profilleme, Veri Yaşı ve İlk Yükleme Eşlemesi",
+  "ozet": "Tablo bazında veri profillemenin yorumlanmasını, veri yaşı kurallarıyla yeniden doğrulama ihtiyacını ve ilk yüklemede sütun-alan eşlemesinin kontrolünü uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9078",
+   "yat": "Eğitim Yatı Kumru",
+   "olay": "Aktarılan ana veride biçim sorunları"
+  },
+  "adimlar": [
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Veri Profilleme bölümünde bir tabloda telefon alanında beklenmeyen biçim sayısı sıfırdan büyük çıktı.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Kayıtları kendim toplu düzeltirim."
+     },
+     {
+      "metin": "Sonucu veri sahibine iletirim; beklenmeyen biçimi veri sahibi düzeltir.",
+      "dogru": true
+     },
+     {
+      "metin": "Alanı tablodan kaldırırım."
+     },
+     {
+      "metin": "Sonucu yok sayarım."
+     }
+    ],
+    "aciklama": "Veri profilleme kayıt sayısı, mükerrer adaylar, ilişki kopuklukları, doluluk, farklı değer, aralık ve beklenmeyen biçimi gösterir; beklenmeyen biçim sıfırdan büyükse veri sahibi düzeltir.",
+    "kaynak": "YATONET 360 · Veri Profilleme"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Veri Yaşı bölümünde bir veri türünün yeniden doğrulama süresinin geçtiği görülüyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Süreyi uzatırım."
+     },
+     {
+      "metin": "Süresi geçen verinin yeniden doğrulanması için veri sahibine bildirir, takibini yaparım.",
+      "dogru": true
+     },
+     {
+      "metin": "Veriyi silerim."
+     },
+     {
+      "metin": "Veriyi doğrulanmış işaretlerim."
+     }
+    ],
+    "aciklama": "Veri Yaşı her veri türü için kabul edilen en uzun yaşı ve yeniden doğrulama süresini gösterir; süresi geçen veri yeniden doğrulanır.",
+    "kaynak": "YATONET 360 · Veri Yaşı"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "İlk veri yüklemesinden sonra bir sütunun sisteme yazılmadığı fark edildi.",
+    "soru": "Ne kontrol edersiniz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "İlk Yükleme Alan Eşlemesi bölümünde kaynak sütunun hangi alana yazıldığını; hedefi olmayan sütunların \"Kayda yazılmaz\" olarak belirtildiğini kontrol ederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Sütunu veritabanına elle eklerim."
+     },
+     {
+      "metin": "Yüklemeyi baştan tekrarlarım."
+     },
+     {
+      "metin": "Durumu yok sayarım."
+     }
+    ],
+    "aciklama": "İlk Yükleme Alan Eşlemesi kaynak dosyadaki her sütunun hangi alana yazıldığını gösterir; hedefi olmayan sütunlar kayda yazılmaz.",
+    "kaynak": "YATONET 360 · İlk Yükleme Alan Eşlemesi"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-079",
+  "sira": 642,
+  "ad": "Müdürlük Göstergeleri ve Gösterge Ölçüm Kapsamı",
+  "ozet": "Müdürlük göstergelerinde hedefin gerisinde kalan değerlerin değerlendirilmesini, tedarik müdürlüğünün 90 günlük göstergelerini ve personel karnesinde ölçülemeyen göstergelerin izlenmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9079",
+   "yat": "Eğitim Yatı Orkinos",
+   "olay": "Dönem sonu gösterge incelemesi"
+  },
+  "adimlar": [
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Müdürlük Göstergelerinde iki gösterge kırmızı işaretli.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Hedefleri kendim düşürürüm."
+     },
+     {
+      "metin": "Hedefin gerisinde kalan göstergelerin nedenlerini ekiple inceler, eylem planı belirleyip toplantı gündemine alırım.",
+      "dogru": true
+     },
+     {
+      "metin": "Göstergeleri gizlerim."
+     },
+     {
+      "metin": "Kırmızıyı yok sayarım."
+     }
+    ],
+    "aciklama": "Müdürlük Göstergeleri güncel değer ve durumu gösterir; hedefin gerisindeki gösterge kırmızıdır.",
+    "kaynak": "YATONET 360 · Müdürlük Göstergeleri"
+   },
+   {
+    "rol": "Tedarik Yönetimi Müdürü",
+    "durum": "Son 90 günlük tedarik göstergelerinde bir oranın hedefin altında olduğunu görüyorsunuz.",
+    "soru": "Değeri nasıl yorumlarsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Yalnız sonuç değerine bakarım."
+     },
+     {
+      "metin": "Değeri pay ve paydasıyla birlikte inceleyerek düşüşün nedenini (az kayıt mı, gerçek kötüleşme mi) ayırırım; bölüm izleme amaçlıdır.",
+      "dogru": true
+     },
+     {
+      "metin": "Paydayı küçültmek için kayıtları silerim."
+     },
+     {
+      "metin": "Göstergeyi değiştiririm."
+     }
+    ],
+    "aciklama": "Tedarik müdürlüğünün son 90 gün göstergeleri değer, pay ve paydasıyla hedefe göre gösterilir; izleme amaçlıdır.",
+    "kaynak": "YATONET 360 · Müdürlük Göstergeleri (Son 90 Gün)"
+   },
+   {
+    "rol": "İnsan Kaynakları Müdürü",
+    "durum": "Gösterge Ölçüm Kapsamında karnedeki bazı göstergelerin henüz ölçülemediği görülüyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Ölçülemeyen göstergeleri karnede tahminle doldururum."
+     },
+     {
+      "metin": "Ölçülemeyen göstergelerin rol, hesap ve hedeflerini inceler, ölçülemeyen göstergeleri ölçüm sağlanana kadar ayrıca izler, eksikliği gösterge sahibine bildiririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Göstergeleri karneden silerim."
+     },
+     {
+      "metin": "Personelden kendi değerini bildirmesini isterim."
+     }
+    ],
+    "aciklama": "Gösterge Ölçüm Kapsamı karnedeki göstergelerden kaçının ölçüldüğünü ve ölçülemeyenlerin rol, hesap ve hedeflerini gösterir.",
+    "kaynak": "YATONET 360 · Gösterge Ölçüm Kapsamı"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-080",
+  "sira": 643,
+  "ad": "Operasyon Haritaları, Konum Planı ve Ekip Yükü",
+  "ozet": "Operasyon Müdürünün dosya ve operasyon haritalarını, personelin 7 günlük konum planını, ekip kapasitesini ve ekip uyarılarını atama kararlarında kullanmasını uygular.",
+  "sure_dk": 15,
+  "dosya": {
+   "no": "EGT-9080",
+   "yat": "Eğitim Yatı Poyraz",
+   "olay": "Yoğun sezonda iş dağılımı"
+  },
+  "adimlar": [
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Dosya Haritasında bazı dosyalar \"Haritada Gösterilemeyen Dosyalar\" altında listeleniyor.",
+    "soru": "Bunun nedeni nedir ve ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Dosyalar silinmiştir."
+     },
+     {
+      "metin": "Konumu ana veriyle eşleşmeyen dosyalardır; Dosya Sorumlularından konum bilgisinin düzeltilmesini isterim.",
+      "dogru": true
+     },
+     {
+      "metin": "Harita hatalıdır; yok sayarım."
+     },
+     {
+      "metin": "Dosyaları kapatırım."
+     }
+    ],
+    "aciklama": "Dosya Haritası dosyaları bölgelerine göre devam eden ve beklemede durumlarıyla gösterir; konumu ana veriyle eşleşmeyenler ayrıca listelenir.",
+    "kaynak": "YATONET 360 · Dosya Haritası"
+   },
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Operasyon Haritasında bir katman düğmesi kullanılamıyor görünüyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Düğmenin üzerinde belirtilen kullanılamama nedenini okur, gerekiyorsa nedeni gidermek için ilgili birime iletirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Haritayı kullanmayı bırakırım."
+     },
+     {
+      "metin": "Sayfayı sürekli yenilerim."
+     },
+     {
+      "metin": "Başka bir kullanıcının hesabıyla denerim."
+     }
+    ],
+    "aciklama": "Operasyon Haritası verileri katmanlar hâlinde gösterir; kullanılamayan katmanın nedeni düğmenin üzerinde belirtilir.",
+    "kaynak": "YATONET 360 · Operasyon Haritası"
+   },
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Yarın başka bir şehirde keşif yapılacak; kimin uygun olduğunu bilmiyorsunuz.",
+    "soru": "Nereye bakarsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "7 Günlük Konum Planında personelin planlanan konumlarına, ikiz görevli personelin işaretine ve hafta sonu renklerine bakarak uygun kişiyi belirlerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Rastgele bir personeli atarım."
+     },
+     {
+      "metin": "Herkese tek tek telefon ederim."
+     },
+     {
+      "metin": "İkiz görevli personeli ikinci görevine bakmadan atarım."
+     }
+    ],
+    "aciklama": "7 Günlük Konum Planı personelin planlanan konumlarını gün gün gösterir; ikiz görevi olan personel ayrıca işaretlidir.",
+    "kaynak": "YATONET 360 · 7 Günlük Konum Planı"
+   },
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Ekip · Kapasite bölümünde bir Dosya Sorumlusunun doluluğu üst sınıra yaklaşmış, renkle işaretli.",
+    "soru": "Yeni dosyayı nasıl atarsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Yine de ona atarım; en deneyimli odur."
+     },
+     {
+      "metin": "Doluluğu düşük ve dolu olmayan bir kişiye atarım; dolu kişiye atama gerekiyorsa kapasite istisnası yolunu kullanırım.",
+      "dogru": true
+     },
+     {
+      "metin": "Üst sınırı kendim yükseltirim."
+     },
+     {
+      "metin": "Dosyayı atamadan bekletirim."
+     }
+    ],
+    "aciklama": "Ekip · Kapasite her kişinin iş yükünü, üst sınırını ve doluluk yüzdesini gösterir; dolu ve dolmaya yakın kişiler renkle belirtilir.",
+    "kaynak": "YATONET 360 · Ekip · Kapasite; Kapasite İstisnası"
+   },
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Ekip Uyarılarında süre aşımı ve eksik kayıt uyarıları birikmiş.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Uyarıları kapatırım."
+     },
+     {
+      "metin": "Uyarıları önceliğe göre ilgili kişilerle ele alır, süre aşımında gecikme müdahalesi yaparım.",
+      "dogru": true
+     },
+     {
+      "metin": "Uyarıları ay sonuna bırakırım."
+     },
+     {
+      "metin": "Uyarı üreten kayıtları silerim."
+     }
+    ],
+    "aciklama": "Ekip Uyarıları ekibin işlerindeki süre aşımı ve eksik kayıt uyarılarını listeler; uyarılar ilgili kayıtta işlem yapılarak giderilir.",
+    "kaynak": "YATONET 360 · Ekip Uyarıları"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-081",
+  "sira": 644,
+  "ad": "İç İlerleme Raporu ve Nöbet Takvimi",
+  "ozet": "Dosya ekibinin iç ilerleme değerlendirmesini kaydetmesini ve yürürlükteki nöbet çizelgesinin dönem seçilerek görüntülenmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9081",
+   "yat": "Eğitim Yatı Turna",
+   "olay": "Gece nöbeti öncesi dosya değerlendirmesi"
+  },
+  "adimlar": [
+   {
+    "rol": "Operasyon Yöneticisi",
+    "durum": "Gözetiminizdeki dosyada iç ilerleme değerlendirmesi yapacaksınız.",
+    "soru": "Nasıl kaydedersiniz?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Değerlendirmemi yazıp Raporu Kaydet derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Değerlendirme alanını boş bırakırım.",
+      "durdurur": "Değerlendirme zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Değerlendirmeyi yat sahibine gönderirim."
+     },
+     {
+      "metin": "Raporu dosya ekibinde olmayan bir meslektaşıma yazdırırım."
+     }
+    ],
+    "aciklama": "İç ilerleme raporunu dosya ekibindeki LGM personeli kaydeder; değerlendirme zorunludur ve iç kayıttır.",
+    "kaynak": "YATONET 360 · İç İlerleme Raporu"
+   },
+   {
+    "rol": "Operasyon Yöneticisi",
+    "durum": "Gelecek ay hangi günlerde nöbetçi olduğunuzu görmek istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Nöbet Takviminde dönemi (YYYY-AA) seçip yürürlükteki çizelgede günleri ve nöbetçileri görürüm.",
+      "dogru": true
+     },
+     {
+      "metin": "Taslak çizelgeyi esas alırım."
+     },
+     {
+      "metin": "Takvimi tahmin ederim."
+     },
+     {
+      "metin": "Nöbet listesini e-postada ararım."
+     }
+    ],
+    "aciklama": "Nöbet Takvimi seçilen dönemin yürürlükteki nöbet çizelgesini gün ve nöbetçilerle gösterir.",
+    "kaynak": "YATONET 360 · Nöbet Takvimi"
+   },
+   {
+    "rol": "Operasyon Yöneticisi",
+    "durum": "Nöbet gününüzde izne çıkmanız gerekiyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Nöbeti kimseye bildirmeden bırakırım."
+     },
+     {
+      "metin": "Çizelgede değişiklik için onaylı çizelge düzenini izlerim; nöbet devrini dijital devirle yapar, devralan onaylayınca devir tamamlanır.",
+      "dogru": true
+     },
+     {
+      "metin": "Takvimi kendim değiştiririm."
+     },
+     {
+      "metin": "Telefonu bir meslektaşa bırakırım, kayda gerek yoktur."
+     }
+    ],
+    "aciklama": "Nöbet çizelgesi onaylı olarak yürürlüğe girer; nöbet dijital devirle devredilir ve devralanın onayıyla tamamlanır.",
+    "kaynak": "YATONET 360 · Nöbet Takvimi; Nöbet Devri"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-082",
+  "sira": 645,
+  "ad": "İş Emrinde Saha Fotoğrafı ve Güvenlik Gerekleri",
+  "ozet": "İş emrine yüklenen saha fotoğraflarının kanıt olarak kullanılmasını ve iş emrindeki güvenlik gereklerine sahada uyulmasının izlenmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9082",
+   "yat": "Eğitim Yatı Lüfer",
+   "olay": "Sıcak iş içeren onarım"
+  },
+  "adimlar": [
+   {
+    "rol": "Saha Sorumlusu",
+    "durum": "Firma, iş emrine saha fotoğraflarını yükledi.",
+    "soru": "Bu fotoğraflar nasıl kullanılır?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Fotoğraflar yalnız arşiv içindir."
+     },
+     {
+      "metin": "Fotoğraflar iş emrine eklenir; günlük kayıtta ve ilerlemede kanıt olarak seçilebilir. İlerleme ve kabul kanıtını doğrularken bunları incelerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Fotoğrafları doğrudan yat sahibine iletirim."
+     },
+     {
+      "metin": "Fotoğrafları silerim."
+     }
+    ],
+    "aciklama": "Fotoğraf Yükle ile yüklenen saha fotoğrafı iş emrine eklenir ve günlük kayıtta ve ilerlemede kanıt olarak seçilir; yat sahibine yalnız firma kimliği kapatılmış kopya açılır.",
+    "kaynak": "YATONET 360 · Fotoğraf Yükle"
+   },
+   {
+    "rol": "Saha Sorumlusu",
+    "durum": "İş emrinin Güvenlik Gereği listesinde sıcak iş için izin belgesi şartı var; sahada izin belgesi olmadan kaynak yapıldığını gördünüz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "İş bitince uyarırım."
+     },
+     {
+      "metin": "Güvenlik gereğine uyulmadığı için işi durdurup İSG Sorumlusuna bildiririm; çalışma izni belgesi düzenlenmeden işe devam edilmez.",
+      "dogru": true
+     },
+     {
+      "metin": "Firmanın kendi sorumluluğundadır."
+     },
+     {
+      "metin": "Fotoğraf çekip dosyaya eklerim, başka işlem yapmam."
+     }
+    ],
+    "aciklama": "Güvenlik Gereği iş emrinde uyulması gereken güvenlik gereklerini listeler; uyulmayan gerek işin durdurulmasını ve izin belgesinin düzenlenmesini gerektirir.",
+    "kaynak": "YATONET 360 · Güvenlik Gereği; Çalışma İzni Belgesi"
+   },
+   {
+    "rol": "Saha Sorumlusu",
+    "durum": "Bir fotoğrafta yatın içinde kişisel eşyalar ve belgeler görünüyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Fotoğrafı herkesle paylaşırım."
+     },
+     {
+      "metin": "Fotoğrafı hassas görsel olarak değerlendirilmek üzere Dosya Sorumlusuna bildiririm; hassas görselin özgünü dışarı gönderilmez.",
+      "dogru": true
+     },
+     {
+      "metin": "Fotoğrafı sosyal medyada paylaşırım."
+     },
+     {
+      "metin": "Fotoğrafı kişisel telefonuma kaydederim."
+     }
+    ],
+    "aciklama": "Hassas görselin özgünü dışarı gönderilmez; maskelenmiş kopya kullanılır.",
+    "kaynak": "YATONET 360 · Fotoğraf Yükle; Hassas Görseller"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-083",
+  "sira": 646,
+  "ad": "Gönderim Alan Adı ve Test Hataları",
+  "ozet": "LGM gönderim alan adının SPF, DKIM ve DMARC denetimini ve test hatalarının düzeltme notu ile bağımsız yeniden testle kapatılmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9083",
+   "yat": "Eğitim Yatı Yıldız",
+   "olay": "E-postaların istenmeyen kutusuna düşmesi ve sürüm testi"
+  },
+  "adimlar": [
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Yat sahipleri LGM e-postalarının istenmeyen kutusuna düştüğünü bildiriyor; Gönderim Alan Adı bölümünde DKIM uyarısı görünüyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Uyarıyı yok sayarım."
+     },
+     {
+      "metin": "Alan adının SPF, DKIM ve DMARC ayarlarını kontrol edip eksik ayarı tamamlatırım; uyarı giderilene kadar izlerim.",
+      "dogru": true
+     },
+     {
+      "metin": "E-postaları kişisel hesaptan gönderirim."
+     },
+     {
+      "metin": "Gönderimi tamamen durdururum."
+     }
+    ],
+    "aciklama": "Gönderim Alan Adı bölümü LGM adına e-posta gönderen alan adının SPF, DKIM ve DMARC ayarlarını denetler; eksik ayar uyarı olarak görünür.",
+    "kaynak": "YATONET 360 · Gönderim Alan Adı"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Sorumlusu olduğunuz açık bir test hatasını düzelttiniz.",
+    "soru": "Nasıl işaretlersiniz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Düzeltme notunu yazarak Düzeltildi derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Not yazmadan Düzeltildi derim.",
+      "durdurur": "Düzeltme notu zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Hatayı doğrudan kapatırım."
+     },
+     {
+      "metin": "Başkasının hatasını Düzeltildi işaretlerim."
+     }
+    ],
+    "aciklama": "Açık hatayı yalnız sorumlusu, düzeltme notuyla Düzeltildi olarak işaretler.",
+    "kaynak": "YATONET 360 · Test Hataları"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Düzelttiğiniz hatayı yeniden testi kendiniz koşarak kapatmak istiyorsunuz.",
+    "soru": "Ne olur?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Hata kapanır.",
+      "durdurur": "Düzeltmeden sonra sorumlu dışındaki bir kişinin koştuğu geçen yeniden test bulunmuyor; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Geliştirici beyanı yetmez; düzeltmeden sonra sorumlu dışındaki bir kişinin koştuğu geçen yeniden test olmadan Yeniden Testle Kapat çalışmaz.",
+      "dogru": true
+     },
+     {
+      "metin": "Hata silinir."
+     },
+     {
+      "metin": "Test gerekmez."
+     }
+    ],
+    "aciklama": "Hata, düzeltmeden sonra sorumlu dışındaki bir kişinin koştuğu geçen yeniden testle kapatılır.",
+    "kaynak": "YATONET 360 · Test Hataları; YG-1139"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-084",
+  "sira": 647,
+  "ad": "Yetki Matrisi Değişikliği ve İzin Sınırları",
+  "ozet": "Yetki matrisinde izin ekleme veya kaldırma talebinin hazırlanıp makam onayına gönderilmesini ve izinlerin hak türleri ile bölge, durum ve süre sınırlarının okunmasını uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9084",
+   "yat": "Eğitim Yatı Liman",
+   "olay": "Bir role yeni izin verilmesi"
+  },
+  "adimlar": [
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Bir müdürlük, rolüne mevcut bir izinin eklenmesini istedi.",
+    "soru": "Talebi nasıl hazırlarsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "İzni rol kaydına doğrudan eklerim."
+     },
+     {
+      "metin": "Rolü ve izni seçip işlemi (Ekle), risk düzeyini ve işlev değişikliği gerekçesini girerek Onaya Gönder derim; talep rolün bağlı olduğu makamın onayına gider.",
+      "dogru": true
+     },
+     {
+      "metin": "Gerekçe yazmadan gönderirim.",
+      "durdurur": "İşlemi, risk düzeyini ve işlev değişikliği gerekçesini giriniz; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Talebi e-postayla yaparım."
+     }
+    ],
+    "aciklama": "Yetki matrisi değişikliğini Sistem Yöneticisi veya Bilgi İşlem Müdürü hazırlar; işlem, risk düzeyi ve gerekçe zorunludur. Talep makamın ve gerekirse Direktörün onayına gider.",
+    "kaynak": "YATONET 360 · Yetki Matrisi"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "İstenen izin yetki matrisinde hiç tanımlı değil; yeni bir işlev için gerekiyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "İzni matrise kendim eklerim.",
+      "durdurur": "İzin yetki matrisinde tanımlı değildir; yeni işlev izni yazılım sürümüyle tanımlanır. Sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Yeni işlev izni yazılım sürümüyle tanımlanır; talebi değişiklik bileti sürecine yönlendiririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Benzer bir izni veririm."
+     },
+     {
+      "metin": "Kullanıcıya yönetici hesabı açarım."
+     }
+    ],
+    "aciklama": "Yetki matrisinde tanımlı olmayan izin talep edilemez; yeni işlev izni yazılım sürümüyle tanımlanır.",
+    "kaynak": "YATONET 360 · Yetki Matrisi"
+   },
+   {
+    "rol": "Sistem Yöneticisi",
+    "durum": "Aynı rol ve izin için onay bekleyen bir talep varken ikinci talebi göndermek istiyorsunuz.",
+    "soru": "Ne olur?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "İkinci talep de onaya gider.",
+      "durdurur": "Bu rol ve izin için bekleyen talep vardır; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Bekleyen talep varken aynı rol ve izin için yeni talep açılmaz; mevcut talebin sonucunu beklerim.",
+      "dogru": true
+     },
+     {
+      "metin": "İlk talep iptal olur."
+     },
+     {
+      "metin": "İkinci talep doğrudan uygulanır."
+     }
+    ],
+    "aciklama": "Bir rol ve izin için bekleyen talep varken ikinci talep açılmaz; rol izne zaten sahipse eklenmez, sahip değilse kaldırılmaz.",
+    "kaynak": "YATONET 360 · Yetki Matrisi"
+   },
+   {
+    "rol": "Teknik Müdür",
+    "durum": "Ekibinizdeki bir rolün hangi bölge ve dosya durumlarında düzenleme yapabildiğini öğrenmek istiyorsunuz.",
+    "soru": "Nereye bakarsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Rollerdeki İzin Sınırları ve İzinler ve Hak Türleri bölümlerine; izinler hak türüyle ve rollerdeki bölge, durum ve bitiş tarihi sınırlarıyla listelenir.",
+      "dogru": true
+     },
+     {
+      "metin": "Personele sorarım."
+     },
+     {
+      "metin": "Deneme yanılmayla bulurum."
+     },
+     {
+      "metin": "Sistem Yöneticisinden veritabanı dökümü isterim."
+     }
+    ],
+    "aciklama": "İzinler hak türleriyle (görme, oluşturma, düzenleme, kontrol, onay, paylaşma, kapatma) ve rollerdeki sınırlarla bilgi amaçlı listelenir; role izin, yetki matrisi talebi onaylanınca eklenir.",
+    "kaynak": "YATONET 360 · İzinler ve Hak Türleri; Rollerdeki İzin Sınırları"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-085",
+  "sira": 648,
+  "ad": "Modül Sahipliği ve Modül Haritası",
+  "ozet": "Sistem modüllerinin sahiplerinin tanımlanmasını ve personelin modül haritasından rolünde açık modüllere gitmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9085",
+   "yat": "Eğitim Yatı Sahil",
+   "olay": "Sahibi tanımsız modül"
+  },
+  "adimlar": [
+   {
+    "rol": "Bilgi İşlem Müdürü",
+    "durum": "Modüller listesinde sahibi tanımlı olmayan bir modül var.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Modülü sahipsiz bırakırım."
+     },
+     {
+      "metin": "Modülün sahip rolünü seçip Sahipliği Kaydet derim; kayıt denetim izine geçer.",
+      "dogru": true
+     },
+     {
+      "metin": "Sahip olarak bir kişinin adını yazarım.",
+      "durdurur": "Modül ve sahip rol zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Modülü kapatırım."
+     }
+    ],
+    "aciklama": "Modül sahipliğinde modül ve sahip rol zorunludur; sahiplik rol olarak tanımlanır ve değişiklik kayda geçer.",
+    "kaynak": "YATONET 360 · Modüller"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Bir işlem için hangi sayfaya gideceğinizi bulamıyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Modül Haritasında rolümde açık modülleri açıklamalarıyla görür, karttaki düğmeyle ilgili sayfa ve bölüme giderim.",
+      "dogru": true
+     },
+     {
+      "metin": "Menüde ayrı bir modül menüsü ararım."
+     },
+     {
+      "metin": "Sistem Yöneticisine sorarım."
+     },
+     {
+      "metin": "İşlemi yapmaktan vazgeçerim."
+     }
+    ],
+    "aciklama": "Modüller ayrı menü değil, sayfaların içindeki bölümlerdir; Modül Haritası rolde açık modülleri kart olarak gösterir.",
+    "kaynak": "YATONET 360 · Modül Haritası; MOD-1"
+   },
+   {
+    "rol": "Bilgi İşlem Müdürü",
+    "durum": "Bir rolün sorumluluğu başka bir role devredildi; modül sahipliklerinin de devredilmesi gerekiyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Her modülü tek tek elle değiştiririm, gerekçe yazmam."
+     },
+     {
+      "metin": "Sahiplik devrini farklı iki rol ve gerekçeyle kaydederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Eski rolü silerim."
+     },
+     {
+      "metin": "Devri yalnız e-postayla bildiririm."
+     }
+    ],
+    "aciklama": "Sahiplik devri farklı iki rol ve gerekçeyle kaydedilir.",
+    "kaynak": "YATONET 360 · Modüller"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-086",
+  "sira": 649,
+  "ad": "Veri Sözlüğünden Üretilen Formlar",
+  "ozet": "Veri sözlüğünden üretilen formların yürürlükteki araçla doldurulmasını, kontrole gönderilmesini ve açık kaydın düzeltilmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9086",
+   "yat": "Eğitim Yatı Karanfil",
+   "olay": "Dosyasız kalite formunun doldurulması"
+  },
+  "adimlar": [
+   {
+    "rol": "Kalite Uzmanı (Kalite Kontrolör)",
+    "durum": "Yeni Form ile bir formu doldurmak istiyorsunuz; listede aynı formun taslak sürümü de görünüyor.",
+    "soru": "Hangi sürümü seçersiniz?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Taslak sürümü seçerim.",
+      "durdurur": "Bu araç taslak veya iptal durumundadır; yeni kayıtta yürürlükteki bir aracı seçmenizi rica ederiz. Sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Yalnız yürürlükteki aracı seçerim; kayıt doldurulduğu şablon sürümünü taşır.",
+      "dogru": true
+     },
+     {
+      "metin": "İptal edilmiş sürümü seçerim."
+     },
+     {
+      "metin": "Fark etmez."
+     }
+    ],
+    "aciklama": "Kayıt Açık doğar; yalnız yürürlükteki araç seçilir, taslak veya iptal araç yeni kayıtta kullanılamaz.",
+    "kaynak": "YATONET 360 · Sözlükten Üretilen Formlar; YG-601"
+   },
+   {
+    "rol": "Kalite Uzmanı (Kalite Kontrolör)",
+    "durum": "Formda bazı alanlar önceki kayıtlardan dolmuş geldi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Dolu alanları kontrol etmeden kaydederim."
+     },
+     {
+      "metin": "Önceden dolan alanları kontrol edip gerekirse düzeltir, Kaydet derim; kontrol gerektiren kaydı Kontrole Gönder ile iletirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Dolu alanları silip baştan yazarım."
+     },
+     {
+      "metin": "Formu başkasına doldurturum."
+     }
+    ],
+    "aciklama": "Bazı alanlar önceki kayıtlardan dolar, kontrol edilip kaydedilir; kontrole gönderimde onaylayan katalogdan belirlenir, tanımlı değilse kayıt doğrudan onaylı olur.",
+    "kaynak": "YATONET 360 · Sözlükten Üretilen Formlar"
+   },
+   {
+    "rol": "Kalite Uzmanı (Kalite Kontrolör)",
+    "durum": "Bir meslektaşınızın hazırladığı açık kaydı onun yerine kontrole göndermek istiyorsunuz.",
+    "soru": "Ne olur?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Kayıt gönderilir.",
+      "durdurur": "Kaydı hazırlayan gönderir; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Kaydı hazırlayan gönderir; meslektaşıma bildiririm. Onaylı form PDF olarak alınabilir.",
+      "dogru": true
+     },
+     {
+      "metin": "Kaydı kendi adıma kopyalayıp gönderirim."
+     },
+     {
+      "metin": "Kaydı silerim."
+     }
+    ],
+    "aciklama": "Kontrole gönderimi kaydı hazırlayan yapar ve yalnız açık kayıt gönderilir.",
+    "kaynak": "YATONET 360 · Sözlükten Üretilen Formlar"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-087",
+  "sira": 650,
+  "ad": "Master Plan Takibi ve Özetleri",
+  "ozet": "Master Plan kartlarının durum, tarih ve kayıt numarasıyla güncellenmesini, faz ve muhatap özetlerinin okunmasını ve değişiklik geçmişinin izlenmesini uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9087",
+   "yat": "Eğitim Yatı Mavi",
+   "olay": "Faz kapısı öncesi ilerleme değerlendirmesi"
+  },
+  "adimlar": [
+   {
+    "rol": "Strateji ve Kurumsal Gelişim Direktörü",
+    "durum": "Bir Master Plan işi tamamlandı.",
+    "soru": "Kartı nasıl güncellersiniz?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Durumu tamamlandı yapar, tarih girmem."
+     },
+     {
+      "metin": "Güncelle ile durumu, verildiği tarihi, tamamlanma tarihini ve kayıt numarasını girip Kaydet derim.",
+      "dogru": true
+     },
+     {
+      "metin": "Kayıt numarası yazmadan kaydederim.",
+      "durdurur": "Tamamlanma tarihi ve kayıt numarası zorunludur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Kartı listeden silerim."
+     }
+    ],
+    "aciklama": "Tamamlanan kartta tamamlanma tarihi ve kayıt numarası zorunludur; verildiği tarih de girilir ve tarihler tutarlı olmalıdır.",
+    "kaynak": "YATONET 360 · Master Plan Takip"
+   },
+   {
+    "rol": "Strateji ve Kurumsal Gelişim Direktörü",
+    "durum": "Bir Master Plan kartını Dosya Sorumlusuna vermek istiyorsunuz.",
+    "soru": "Ne olur?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Kart Dosya Sorumlusuna verilir.",
+      "durdurur": "Master Plan kartı yalnız Genel Müdür Yardımcısına veya ilgili Direktöre verilir; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Master Plan kartı yalnız Genel Müdür Yardımcısına veya ilgili Direktöre verilir; işi Direktör kendi ekibine görev olarak dağıtır.",
+      "dogru": true
+     },
+     {
+      "metin": "Kart CEO'ya gider."
+     },
+     {
+      "metin": "Kart muhatapsız kalır."
+     }
+    ],
+    "aciklama": "Master Plan kartı yalnız Genel Müdür Yardımcısına veya ilgili Direktöre verilir; faz kapısı ve Genel Müdür Yardımcısı kartlarını CEO kabul eder, CEO notunu yalnız CEO yazar.",
+    "kaynak": "YATONET 360 · Master Plan Takip"
+   },
+   {
+    "rol": "Strateji ve Kurumsal Gelişim Direktörü",
+    "durum": "Yönetim toplantısı için hangi fazın ve hangi muhatabın geride kaldığını göstermeniz gerekiyor.",
+    "soru": "Hangi bölümleri kullanırsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Faz Özeti ve Muhatap Özetini; kart sayısı, tamamlanan, süren, bekleyen, verilecek ve geciken kartlar ile tamamlanma oranı faza ve muhataba göre özetlenir.",
+      "dogru": true
+     },
+     {
+      "metin": "Kartları tek tek sayarım."
+     },
+     {
+      "metin": "Yalnız tamamlanan kartları gösteririm."
+     },
+     {
+      "metin": "Geciken kartları özetten çıkarırım."
+     }
+    ],
+    "aciklama": "Faz Özeti ve Muhatap Özeti kartları faza ve muhataba göre durum ve tamamlanma oranıyla özetler.",
+    "kaynak": "YATONET 360 · Faz Özeti; Muhatap Özeti"
+   },
+   {
+    "rol": "Genel Müdür Yardımcısı",
+    "durum": "Bir kartın hedef tarihinin kim tarafından ve ne zaman değiştirildiğini soruyorsunuz.",
+    "soru": "Nereye bakarsınız?",
+    "puan": 25,
+    "secenekler": [
+     {
+      "metin": "Değişiklik Geçmişine; Master Plan veya Mevzuat Uyum Matrisindeki değişiklikler önceki ve sonraki değerleriyle listelenir.",
+      "dogru": true
+     },
+     {
+      "metin": "Kart sahibine sorarım."
+     },
+     {
+      "metin": "E-postaları ararım."
+     },
+     {
+      "metin": "Değişiklik izlenmez."
+     }
+    ],
+    "aciklama": "Matris program içinden yönetilir; her değişiklik önceki ve sonraki değerle geçmişe yazılır.",
+    "kaynak": "YATONET 360 · Değişiklik Geçmişi; YG-1551"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-088",
+  "sira": 651,
+  "ad": "Gümrük Müşaviri Talimatı ve Yurt Dışı Ulaşım Planı",
+  "ozet": "Yabancı bayraklı yat için gümrük müşavirine talimat gönderilmesini ve yurt dışı dosyada ulaşım planı tarihinin girilmesini uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9088",
+   "yat": "Eğitim Yatı Fırtına",
+   "olay": "Yabancı bayraklı yatta ithal parça ve yurt dışı keşif"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Yabancı bayraklı yatın parçası gümrükten geçecek; gümrük müşavirine görevlendirme talimatı gönderilecek.",
+    "soru": "Nasıl gönderirsiniz?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Müşavirin adını, e-posta adresini ve dili seçip önizlemeyi kontrol ederek Talimatı Gönder derim; gönderim geçmişe eklenir.",
+      "dogru": true
+     },
+     {
+      "metin": "Talimatı kişisel e-postamdan gönderirim."
+     },
+     {
+      "metin": "E-posta adresi olmadan gönderirim.",
+      "durdurur": "Gümrük müşavirinin adını ve e-posta adresini giriniz; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Talimatı Türk bayraklı yat için de aynı şekilde gönderirim."
+     }
+    ],
+    "aciklama": "Gümrük müşaviri talimatı yalnız yabancı bayraklı yatta hazırlanır; müşavirin adı ve e-postası zorunludur. Talimatı Dosya Sorumlusu veya dosya ekibindeki yetkili LGM personeli gönderir.",
+    "kaynak": "YATONET 360 · Gümrük Müşaviri Talimatı; YG-099"
+   },
+   {
+    "rol": "Tedarik Sorumlusu",
+    "durum": "Türk bayraklı bir yat için de gümrük müşaviri talimatı hazırlamak istendi.",
+    "soru": "Ne olur?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Talimat hazırlanır.",
+      "durdurur": "Gümrük müşaviri talimatı yalnız yabancı bayraklı yatta hazırlanır; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Talimat yalnız yabancı bayraklı yatta hazırlanır; talimatı hazırlamam.",
+      "dogru": true
+     },
+     {
+      "metin": "Talimat yat sahibine gider."
+     },
+     {
+      "metin": "Yatın bayrağını değiştiririm."
+     }
+    ],
+    "aciklama": "Gümrük müşaviri talimatı yabancı bayraklı yata özgüdür.",
+    "kaynak": "YATONET 360 · Gümrük Müşaviri Talimatı; YG-099"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Yurt dışındaki yat için ekibin ulaşım planı netleşti.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Ulaşım planı tarihini girip Kaydet derim; randevu sayacı bu tarihten başlar.",
+      "dogru": true
+     },
+     {
+      "metin": "Tarihi Teknik Uzmana girdiririm.",
+      "durdurur": "Bu kaydı Dosya Sorumlusu girer; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Tarihi yurt içi dosyaya da girerim."
+     },
+     {
+      "metin": "Tarihi boş bırakırım."
+     }
+    ],
+    "aciklama": "Ulaşım planı tarihi yurt dışı dosyada Dosya Sorumlusu tarafından girilir; randevu sayacı bu tarihten kurulur.",
+    "kaynak": "YATONET 360 · Ulaşım Planı; YG-1486"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-089",
+  "sira": 652,
+  "ad": "Yat Ekipmanları, Onarım Geçmişi ve İzlenebilirlik",
+  "ozet": "Yat ekipmanının seri numarasıyla kaydını, yatın önceki dosyalarının incelenmesini ve iş emrine bağlı kayıtların izlenebilirlik görünümünden kontrolünü uygular.",
+  "sure_dk": 12,
+  "dosya": {
+   "no": "EGT-9089",
+   "yat": "Eğitim Yatı Kumru",
+   "olay": "Tekrarlayan jeneratör arızası"
+  },
+  "adimlar": [
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Keşifte yatın jeneratörünü ekipman olarak kaydedeceksiniz.",
+    "soru": "Nasıl kaydedersiniz?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Ekipman adını, bağlı olduğu sistemi, markayı, modeli, seri numarasını ve konumu girip Ekipmanı Kaydet derim; aynı seri numarası kayıtlıysa mevcut kaydı seçerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Yalnız ekipman adını yazarım."
+     },
+     {
+      "metin": "Aynı seri numarasıyla ikinci kayıt açarım.",
+      "durdurur": "Bu seri numarasıyla kayıtlı ekipman vardır; mevcut kaydı seçiniz. Sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Ekipmanı bulgu metnine yazarım."
+     }
+    ],
+    "aciklama": "Ekipman adı ve bağlı sistem zorunludur; aynı seri numarasıyla ikinci kayıt açılmaz. Ekipmanın izi bulgu, sökülen parça ve iş emri kalemleriyle tutulur.",
+    "kaynak": "YATONET 360 · Yat Ekipmanları; YG-001"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Jeneratörde aynı arızanın daha önce de yaşandığı söyleniyor.",
+    "soru": "Nasıl doğrularsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Yat sahibinin anlatımına güvenirim."
+     },
+     {
+      "metin": "Yatın Onarım Geçmişinde Geçmişi Göster ile önceki dosyaları, kapanma nedenlerini ve onaylı teknik raporları inceler, raporumda bu geçmişe atıf yaparım.",
+      "dogru": true
+     },
+     {
+      "metin": "Eski dosyaları yeniden açarım."
+     },
+     {
+      "metin": "Önceki firmayı ararım."
+     }
+    ],
+    "aciklama": "Yatın Onarım Geçmişi aynı yatın önceki dosyalarını, kapanma nedenlerini ve onaylı teknik raporlarını gösterir; raporlar bu geçmişe atıf yapabilir.",
+    "kaynak": "YATONET 360 · Yatın Onarım Geçmişi"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "İş emrinin kabulünden önce bağlı tüm kontrol, test ve parça kayıtlarını görmek istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "İzlenebilirlik bölümünde iş emrine bağlı kontrol noktalarını, ölçümleri, testleri, parça girişlerini, sökülen parçaları, siparişleri, uygunsuzlukları, sapmaları, kabul kayıtlarını ve belgeleri incelerim; sınır dışı işaretlileri ayrıca değerlendiririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Yalnız fatura kayıtlarına bakarım."
+     },
+     {
+      "metin": "Firmadan özet isterim."
+     },
+     {
+      "metin": "Sınır dışı kayıtları iş emrine eklerim."
+     }
+    ],
+    "aciklama": "İzlenebilirlik iş emrine bağlı kayıtları gösterir; iş emri sınırı dışındaki kayıtlar Sınır Dışı olarak işaretlenir.",
+    "kaynak": "YATONET 360 · İzlenebilirlik; YG-384"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-090",
+  "sira": 653,
+  "ad": "Branş ve İşlem Kataloğu ile Kapsam Toplantısı Kontrol Listesi",
+  "ozet": "Kartela kaleminin kapsadığı işlemlerin katalogdan bulunmasını ve kapsam hazırlık toplantısında sistemce doldurulan kontrol listesinin kullanılmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9090",
+   "yat": "Eğitim Yatı Ihlamur",
+   "olay": "Kapsam hazırlık toplantısı"
+  },
+  "adimlar": [
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Kapsam cetvelinde kullanacağınız kartela kaleminin hangi işlemleri kapsadığından emin değilsiniz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Branş ve İşlem Kataloğunda kartela kodunu girip Göster derim; o kalemin kapsadığı işlemler listelenir.",
+      "dogru": true
+     },
+     {
+      "metin": "Kalemin kapsamını tahmin ederim."
+     },
+     {
+      "metin": "Firmaya sorarım."
+     },
+     {
+      "metin": "Kalem yerine serbest metin yazarım."
+     }
+    ],
+    "aciklama": "Branş ve işlem kataloğu kod veya işlem adıyla aranır; kartela kodu girildiğinde kalemin kapsadığı işlemler listelenir.",
+    "kaynak": "YATONET 360 · Branş ve İşlem Kataloğu"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Kapsam hazırlık toplantısının kontrol listesi sistemce doldurulmuş geldi; bazı maddeler uyarı işaretli.",
+    "soru": "Toplantıyı nasıl yürütürsünüz?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Tüm maddeleri tek tek yeniden okuruz."
+     },
+     {
+      "metin": "Toplantıda yalnız uyarı işaretli maddeleri görüşür, kararları kayda alırız.",
+      "dogru": true
+     },
+     {
+      "metin": "Listeyi hiç açmayız."
+     },
+     {
+      "metin": "Uyarı işaretli maddeleri listeden çıkarırız."
+     }
+    ],
+    "aciklama": "Kapsam hazırlık toplantısının kontrol listesi sistemce doldurulur; toplantıda yalnız uyarı işaretli maddeler görüşülür.",
+    "kaynak": "YATONET 360 · Kontrol Listesi; Kapsam Hazırlık Toplantısı"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Katalogda karşılığı olmayan bir işlem kapsamda gerekiyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "İşlemi en yakın kalemle eşleştiririm."
+     },
+     {
+      "metin": "Kartela dışı kalem için Kartela Önerisi hazırlarım; öneri Ticari İşler Direktörünün onayına gider, kalem Katalog Geliştirme Kuyruğunda izlenir.",
+      "dogru": true
+     },
+     {
+      "metin": "İşlemi kapsamdan çıkarırım."
+     },
+     {
+      "metin": "İşlemi firmanın fiyatıyla doğrudan teklife yazarım."
+     }
+    ],
+    "aciklama": "Katalogda olmayan kalem için kartela önerisi hazırlanır ve Ticari İşler Direktörünün onayına gider.",
+    "kaynak": "YATONET 360 · Branş ve İşlem Kataloğu; Kartela Önerisi"
+   }
+  ]
+ },
+ {
+  "kod": "EGT-EK-091",
+  "sira": 654,
+  "ad": "Teklif Performansı ve Teklif Dönüşümü",
+  "ozet": "Teklif performans ekranındaki durum, karar ve muhatap dağılımlarının ve teklif dönüşüm oranının izleme amaçlı yorumlanmasını uygular.",
+  "sure_dk": 10,
+  "dosya": {
+   "no": "EGT-9091",
+   "yat": "Eğitim Yatı Gurup",
+   "olay": "Teklif onay oranında düşüş"
+  },
+  "adimlar": [
+   {
+    "rol": "Ticari İşler Direktörü",
+    "durum": "Teklif Dönüşümü bölümünde oran düştüğü için uyarı rozeti çıktı.",
+    "soru": "Ne yaparsınız?",
+    "puan": 34,
+    "secenekler": [
+     {
+      "metin": "Rozeti kapatırım."
+     },
+     {
+      "metin": "Dönemi seçip Durum, Karar ve Muhatap dağılımlarıyla nedenini (ör. bekleyen, reddedilen, belirli muhatap türü) inceler, bulguları yönetim toplantısına taşırım.",
+      "dogru": true
+     },
+     {
+      "metin": "Onaylanmayan teklifleri silerim."
+     },
+     {
+      "metin": "Teklif fiyatlarını toplu düşürürüm."
+     }
+    ],
+    "aciklama": "Teklif Dönüşümü seçilen dönemde gönderilen tekliflerin onaylanma oranını gösterir; oran düşükse uyarı rozeti çıkar. Bölüm izleme amaçlıdır.",
+    "kaynak": "YATONET 360 · Teklif Dönüşümü"
+   },
+   {
+    "rol": "Ticari İşler Direktörü",
+    "durum": "Karar Dağılımında reddedilen tekliflerin payı arttı; Muhataba Göre dağılımda artış kurumsal müşterilerde.",
+    "soru": "Bu bilgiyi nasıl kullanırsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Kurumsal müşterilere teklif vermeyi durdururum."
+     },
+     {
+      "metin": "Kurumsal müşteri tekliflerindeki ret gerekçelerini ve teklif adımlarını inceleyip Müşteri ve Paydaş İlişkileri ile değerlendiririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Verileri değiştiririm."
+     },
+     {
+      "metin": "Hiçbir şey yapmam."
+     }
+    ],
+    "aciklama": "Karar Dağılımı dönemdeki teklif kararlarını, Muhataba Göre ise teklifleri muhatap türüne göre gösterir; izleme amaçlıdır.",
+    "kaynak": "YATONET 360 · Karar Dağılımı; Muhataba Göre"
+   },
+   {
+    "rol": "Ticari İşler Direktörü",
+    "durum": "Durum Dağılımında uzun süredir \"Gönderildi\" durumunda bekleyen teklifler dikkat çekiyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 33,
+    "secenekler": [
+     {
+      "metin": "Teklifleri kendiliğinden onaylı sayarım."
+     },
+     {
+      "metin": "Bekleyen tekliflerin geçerlilik süresini ve takibini Ticari Sorumlularla kontrol eder, gerekiyorsa teklif geçerliliği kurallarına göre işlem yapılmasını sağlarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Teklifleri silerim."
+     },
+     {
+      "metin": "Teklifleri yeniden gönderirim, kayda gerek görmem."
+     }
+    ],
+    "aciklama": "Durum Dağılımı dönemde gönderilen tekliflerin durumlarına göre dağılımını gösterir; bekleyen teklifler geçerlilik ve takip kurallarıyla yürütülür.",
+    "kaynak": "YATONET 360 · Durum Dağılımı"
+   }
+  ]
  }
 ]

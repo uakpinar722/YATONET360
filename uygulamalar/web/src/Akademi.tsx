@@ -39,7 +39,7 @@ export function Sertifikalarim() {
   useEffect(() => { void istek<NonNullable<typeof l>>('/akademi/sertifikalar').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
   const t = (x: string) => x.split('-').reverse().join('.');
-  return <details><summary>Sertifikalarım ({l.length})</summary><Talimat b="Sertifikalarım" />{l.length ? l.map((x, n) => <div className="soru" key={n}><span>{x.ad} · {x.tur} · {x.veren} · {t(x.tarih)}{x.gecerlilik_bitis ? ` · Geçerlilik: ${t(x.gecerlilik_bitis)}` : ''}</span></div>) : <Bos m="Kayıt bulunmamaktadır." adim="Aldığınız eğitimin sertifikasını bu bölümden ekleyiniz; süresi yaklaşınca hatırlatılır." />}</details>;
+  return <details><summary>Sertifikalarım ({l.length})</summary><Talimat b="Sertifikalarım" />{l.length ? l.map((x, n) => <div className="soru" key={n}><span>{x.ad} · {x.tur} · {x.veren} · {t(x.tarih)}{x.gecerlilik_bitis ? ` · Geçerlilik: ${t(x.gecerlilik_bitis)}` : ''}</span></div>) : <Bos m="Kayıt bulunmamaktadır." adim="Aldığınız eğitimin sertifikasını İnsan Kaynaklarına iletiniz; kaydedildiğinde burada görünür ve geçerlilik süresi yaklaşınca hatırlatılır." />}</details>;
 }
 
 export function PeriyodikTakvimim() {
