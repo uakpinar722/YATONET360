@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { UUID, anahtarla } from './yat.js';
+import { UUID, anahtarla, istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,7 +45,7 @@ export async function hedefeGorevAc(c: Db, t: { kimlik: string; talep_no: string
 export const HASAR_SOZCUK = /(hasar|arıza|ariza|kaza|çarp|carp|batı|bati|batma|su al|yangın|yangin|sürükl|surukl|karaya|motor çalışmıyor|damage|accident|sinking|fire|leak)/i;
 export async function kanaldanGelenTalep(c: Db, g: { kanal: 'Telefon' | 'WhatsApp'; telefon: string; adSoyad: string; mesaj: string; hasar?: boolean }, simdi = new Date()): Promise<{ talepNo: string; konu: string; rol: string }> {
   const konu = g.hasar || HASAR_SOZCUK.test(g.mesaj) ? 'Yat / hasar / bakım' : 'Diğer';
-  const no = `GT-${simdi.getFullYear()}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
+  const no = `GT-${istanbulYil(simdi)}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
   const id = (await c.query(`INSERT INTO gelen_talep (talep_no, kanal, konu, ad_soyad, telefon, mesaj) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [no, g.kanal, konu, g.adSoyad.slice(0, 120), g.telefon.slice(0, 30), g.mesaj.slice(0, 4000)])).rows[0].kimlik as string;
   await hedefeGorevAc(c, { kimlik: id, talep_no: no, konu, ozet: g.mesaj }, KONU_ROL[konu]!, simdi);
   if (konu === 'Yat / hasar / bakım' && !mesaiIcinde(simdi)) {
@@ -85,7 +85,7 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const no = `GT-${new Date().getFullYear()}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
+      const no = `GT-${istanbulYil()}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
       const t = (await c.query(`INSERT INTO gelen_talep (talep_no, kanal, konu, ad_soyad, e_posta, telefon, mesaj, dosya_no, adres) VALUES ($1,'Web Formu',$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`,
         [no, konu, ad.slice(0, 120), ep, (g.telefon ?? '').trim().slice(0, 30) || null, mesaj.slice(0, 4000), g.dosyaNo?.trim().slice(0, 40) || null, i.ip])).rows[0].kimlik as string;
       await hedefeGorevAc(c, { kimlik: t, talep_no: no, konu, ozet: mesaj }, KONU_ROL[konu]!);

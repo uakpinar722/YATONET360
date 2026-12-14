@@ -9,7 +9,7 @@ import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil } from './yat.js';
 import { onayAlicisiniDevret } from './onay_arayuz.js';
 import { paylasimIptalEt } from './belge_arayuz.js';
 import { belgeErisimGrubuKayitEkle } from './hesap_arayuz.js';
@@ -198,7 +198,7 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.mevcut?.trim() || !g.beklenen?.trim() || !g.talepSahibi?.trim() || !g.etkilenen?.trim() || !g.kabulOlcutu?.trim()) return y.code(400).send({ hata: 'Mevcut davranış, beklenen sonuç, talep sahibi, etkilenen kullanıcılar ve kabul ölçütünü yazmanızı rica ederiz.' });
     if (g.kisiselVeri && !g.veriSahibiRol) return y.code(400).send({ hata: 'Kişisel veriye dokunan müdahalede veri sahibi rolü zorunludur.' });
     if (g.kisiselVeri && !(await b.db.query(`SELECT 1 FROM rol WHERE rol_adi = $1`, [g.veriSahibiRol])).rowCount) return y.code(400).send({ hata: 'Veri sahibi rolünü listeden seçiniz.' }); // DNT-91: bilet kaydından önce; yetim bilet kalmaz
-    const yil = new Date().getFullYear(); const no = `DGS-${yil}-${String(await sayac(b.db, `dgs:${yil}`)).padStart(4, '0')}`;
+    const yil = istanbulYil(); const no = `DGS-${yil}-${String(await sayac(b.db, `dgs:${yil}`)).padStart(4, '0')}`;
     const r = (await b.db.query(`INSERT INTO degisiklik_bileti (bilet_no, konu, gerekce, kisisel_veri, veri_sahibi_rol, hazirlayan_ref, mevcut_davranis, beklenen_sonuc, talep_sahibi, etkilenen_kullanicilar, kabul_olcutu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`, [no, g.konu.trim(), g.gerekce.trim(), Boolean(g.kisiselVeri), g.veriSahibiRol ?? null, o.kullanici, g.mevcut!.trim(), g.beklenen!.trim(), g.talepSahibi!.trim(), g.etkilenen!.trim(), g.kabulOlcutu!.trim()])).rows[0];
     const zincir = [await rolId(b.db, BIM)]; if (g.kisiselVeri) zincir.push(await rolId(b.db, g.veriSahibiRol!));
     await kartAc(b.db, { tur: 'Değişiklik Bileti', baslik: `${no} · ${g.konu.trim()}`, ozet: g.gerekce.trim(), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir, nesneTuru: 'Değişiklik Bileti', nesneKimligi: r.kimlik });

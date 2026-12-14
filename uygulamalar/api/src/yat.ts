@@ -16,6 +16,9 @@ export const sayiGirdi = (x: unknown): boolean => (typeof x === 'number' ? Numbe
 export const anahtarla = <T>(t: Record<string, T>, k: unknown): T | undefined => (typeof k === 'string' && Object.hasOwn(t, k) ? t[k] : undefined);
 /** İstanbul takvim günü (YYYY-AA-GG); 'bugün' denetimleri UTC gününe değil buna göre yapılır (DNT-94). */
 export const istanbulBugun = (t = new Date()) => t.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+/** İstanbul takvim yılı ve ayı (ay 0–11); numara yılı ve dönem hesapları UTC'ye değil buna göre yapılır (DNT-97). */
+export const istanbulYil = (t = new Date()) => Number(istanbulBugun(t).slice(0, 4));
+export const istanbulAy = (t = new Date()) => Number(istanbulBugun(t).slice(5, 7)) - 1;
 
 /** Ana verideki tür sütunu LST_TEKNE_TURU ile birebir değil; yalnız kesin eşleşenler yat kaydına geçer. */
 const TUR_ESLE: [RegExp, string][] = [

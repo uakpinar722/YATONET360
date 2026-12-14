@@ -18,7 +18,7 @@ import { doldur, metinGetir, tutar } from './metin.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { muvafakatKilidi } from './portal.js';
 import { altNumara, sureBitir } from './sure.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil } from './yat.js';
 import { BILGI_HATA, bilgiBelgesiMi } from './belge_kural.js';
 import { sigortaBildirimEngeli, yurtDisiMi } from './onay_ek.js';
 import { bildir, birKez } from './bildirim.js';
@@ -414,7 +414,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!(await kartelaYetkili(o.kullanici))) return yok(y);
     if (await taslak()) return y.code(409).send({ hata: 'Açık taslak sürüm vardır.' });
     const kaynak = await yururlukSurumu(b.db); if (!kaynak) return y.code(409).send({ hata: 'Yürürlükte kartela sürümü yoktur.' });
-    const yil = new Date().getFullYear(); const n = Number((await b.db.query(`SELECT coalesce(max(split_part(surum, '.', 2)::int), 0) n FROM kartela_surumu WHERE surum ~ ('^' || $1 || '[.][0-9]+$')`, [String(yil)])).rows[0].n) + 1;
+    const yil = istanbulYil(); const n = Number((await b.db.query(`SELECT coalesce(max(split_part(surum, '.', 2)::int), 0) n FROM kartela_surumu WHERE surum ~ ('^' || $1 || '[.][0-9]+$')`, [String(yil)])).rows[0].n) + 1;
     const sur = `${yil}.${n}`;
     return islem(async (c) => {
       await c.query(`INSERT INTO kartela_surumu (surum, durum, hazirlayan_ref) VALUES ($1,'Taslak',$2)`, [sur, o.kullanici]);

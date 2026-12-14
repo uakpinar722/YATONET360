@@ -9,7 +9,7 @@ import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { R2 } from './para.js';
 
 /**
@@ -113,7 +113,7 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
     if (g.dosya && (!UUID.test(g.dosya) || !(await dosyaErisimi(b.db, o.kullanici, g.dosya)))) return y.code(400).send({ hata: 'Bağlanacak dosya bulunamadı veya erişim yetkiniz yok.' });
     const tahmini = await seyahatTahmini(b.db, { ulasimEur: Number(g.ulasimTahminiEur ?? 0), gece, gun, yurtDisi: Boolean(g.yurtDisi) });
     const r = await islem(async (c) => {
-      const yil = new Date().getFullYear(); const no = `LGM-SY-${yil}-${String(await sayac(c, `seyahat:${yil}`)).padStart(4, '0')}`;
+      const yil = istanbulYil(); const no = `LGM-SY-${yil}-${String(await sayac(c, `seyahat:${yil}`)).padStart(4, '0')}`;
       const t = (await c.query(`INSERT INTO seyahat_talebi (talep_no, personel_ref, dosya_ref, yurt_disi, cikis, varis, gidis_tarihi, donus_tarihi, mesafe_km, ulasim_turu, konaklama_gece, gerekce, tahmini_eur) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`,
         [no, o.kullanici, g.dosya ?? null, Boolean(g.yurtDisi), g.cikis!.trim(), g.varis!.trim(), g.gidis, g.donus, Number(g.mesafeKm) > 0 ? Number(g.mesafeKm) : null, g.ulasim, gece, g.gerekce!.trim(), tahmini])).rows[0];
       // Birim amiri zinciri (idari talepteki ihtiyaç zinciriyle aynı); yurt dışında GMY son makamdır.

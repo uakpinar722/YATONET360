@@ -10,7 +10,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { SIMDI, dosyaAlanYaz, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { kurulusGuncelle } from './firma_arayuz.js';
 import { belgeGuncelle, belgeleriImhaEt, belgePaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -81,8 +81,8 @@ export async function kayitDondur(c: Db, g: { dosya?: string | null; kullanici?:
 }
 
 export async function imhaListesiUret(db: Pool, simdi = new Date()): Promise<string | null> {
-  const ay = simdi.getUTCMonth(); if (ay !== 0 && ay !== 6) return null;
-  const yil = simdi.getUTCFullYear(); const donem = ay === 0 ? 'Ocak' : 'Temmuz';
+  const ay = istanbulAy(simdi); if (ay !== 0 && ay !== 6) return null;
+  const yil = istanbulYil(simdi); const donem = ay === 0 ? 'Ocak' : 'Temmuz';
   if (!(await birKez(db, 'imha_listesi', `${yil}-${donem}`))) return null;
   const l = (await db.query(`INSERT INTO imha_listesi (yil, imha_donemi) VALUES ($1,$2) RETURNING kimlik`, [yil, donem])).rows[0].kimlik as string;
   const ekle = (grup: string, tur: string, id: string, ozet: string) => db.query(`INSERT INTO imha_kalemi (liste_ref, grup_kod, nesne_turu, nesne_kimligi, ozet) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [l, grup, tur, id, ozet]);
@@ -112,7 +112,7 @@ export async function imhaListesiUret(db: Pool, simdi = new Date()): Promise<str
   for (const x of (await db.query(`SELECT kimlik, donem FROM nobet_cizelgesi x0 WHERE coalesce(yayim_zamani, olusturma_zamani) < $1 AND NOT EXISTS (SELECT 1 FROM imha_kalemi z WHERE z.nesne_turu = 'Nöbet Çizelgesi' AND z.nesne_kimligi = x0.kimlik::text AND z.durum = 'İmha Edildi')`, [sinir(60)])).rows) await ekle('DST-5', 'Nöbet Çizelgesi', x.kimlik, `Nöbet çizelgesi ${x.donem ?? ''}`.trim());
   for (const x of (await db.query(`SELECT kimlik, konu FROM toplanti x0 WHERE kapanis_zamani < $1 AND NOT EXISTS (SELECT 1 FROM imha_kalemi z WHERE z.nesne_turu = 'Toplantı' AND z.nesne_kimligi = x0.kimlik::text AND z.durum = 'İmha Edildi')`, [sinir(60)])).rows) await ekle('DST-5', 'Toplantı', x.kimlik, String(x.konu ?? 'Toplantı').slice(0, 120));
   // YG-1224: belge dışı mali ve ticari kayıtta serbest metin (kişisel veri içerebilir) kendi grubunun süresinde imha edilir; tutar ve numara mali kayıt olarak kalır.
-  for (const x of (await db.query(`SELECT kimlik, coalesce(fatura_no, proforma_no) no FROM musteri_faturasi WHERE aciklama IS NOT NULL AND aciklama <> $2 AND coalesce(fatura_tarihi, olusturma_zamani::date) < make_date($1::int - 10, 1, 1)`, [simdi.getUTCFullYear(), IMHA_METNI])).rows) await ekle('MAL-10', 'Fatura', x.kimlik, `Fatura açıklaması ${x.no ?? ''}`.trim());
+  for (const x of (await db.query(`SELECT kimlik, coalesce(fatura_no, proforma_no) no FROM musteri_faturasi WHERE aciklama IS NOT NULL AND aciklama <> $2 AND coalesce(fatura_tarihi, olusturma_zamani::date) < make_date($1::int - 10, 1, 1)`, [istanbulYil(simdi), IMHA_METNI])).rows) await ekle('MAL-10', 'Fatura', x.kimlik, `Fatura açıklaması ${x.no ?? ''}`.trim());
   for (const x of (await db.query(`SELECT kimlik, teklif_no FROM fiyat_teklifi WHERE fatura_bilgisi IS NOT NULL AND fatura_bilgisi <> $2 AND karar_zamani < $1`, [sinir(120), IMHA_METNI])).rows) await ekle('TIC-10', 'Teklif', x.kimlik, `Teklif fatura bilgisi ${x.teklif_no}`);
   const n = Number((await db.query(`SELECT count(*) n FROM imha_kalemi WHERE liste_ref = $1`, [l])).rows[0].n);
   await kartAc(db, { tur: 'İmha Listesi', kategori: 'islem', baslik: `${yil} ${donem} · İmha Listesi`, ozet: `${n} kayıt süresi dolmuştur; listeyi incelemeniz rica olunur.`, sahipRol: await rolId(db, HUU), nesneTuru: 'İmha Listesi', nesneKimligi: l });

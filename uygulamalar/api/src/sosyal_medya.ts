@@ -8,7 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { haftaAnahtari } from './uyum_tarama.js';
-import { UUID, anahtarla } from './yat.js';
+import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { garantiSikayetEkleSosyalMedya } from './saha_arayuz.js';
 
 const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü';
@@ -58,7 +58,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.ozet?.trim() && g.baglanti?.trim()) g.ozet = g.baglanti.trim();
     if (!g.platform?.trim() || !g.ozet?.trim() || Number.isNaN(+tespit) || +tespit > Date.now() + 60_000) return y.code(400).send({ hata: 'Platform ile paylaşım bağlantısı veya not zorunludur.' });
     const tarama = Boolean(g.tarama) && (await gorur(o.kullanici));
-    const no = `SMK-${new Date().getFullYear()}-${String(await sayac(b.db, 'sosyal_medya')).padStart(4, '0')}`;
+    const no = `SMK-${istanbulYil()}-${String(await sayac(b.db, 'sosyal_medya')).padStart(4, '0')}`;
     const k = (await b.db.query(`INSERT INTO sosyal_medya_kaydi (kayit_no, kaynak, platform, baglanti, ozet, tespit_zamani, olumsuz, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [no, tarama ? 'Haftalık Tarama' : 'Personel Bildirimi', g.platform.trim().slice(0, 60), g.baglanti?.trim() || null, g.ozet.trim().slice(0, 1000), tespit, g.olumsuz !== false, o.kullanici])).rows[0].kimlik as string;
     // YG-1466: olumsuz paylaşım sözcüye anlık bildirilir (Müdürlüğe değerlendirme görevi ayrıca açılır).
     if (g.olumsuz !== false) await bildir(b.db, { olay: `sosyal-olumsuz:${k}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, SOZCU)), baslik: `Olumsuz Sosyal Medya Paylaşımı: ${no}`, ozet: `${g.platform.trim()} · ${g.ozet.trim().slice(0, 120)}`, oncelik: 'Yüksek', acil: true });

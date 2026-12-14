@@ -16,7 +16,7 @@ import { puantajGorevi } from './personel_karne.js';
 import { DenemeKutusu } from './sms.js';
 import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil } from './yat.js';
 import { SIMDI, hesapGuncelle, hesapOlustur } from './kimlik_arayuz.js';
 import { rolAtaAdla } from './erisim_arayuz.js';
 import { sistemBulgusuKayitEkle } from './problem_arayuz.js';
@@ -185,7 +185,7 @@ export async function ozDenetimCalistir(db: Pool, kimlik: string, secenek: { vt?
     if (!x.basarili) {
       await db.query(`INSERT INTO oz_denetim_sabit_set (senaryo_kodu, ilk_calisma_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [x.kod, kimlik]);
       if (bimler[0]) {
-        const yil = new Date().getFullYear(); const no = `PRB-${yil}-${String(await sayac(db, `sistem_bulgusu:${yil}`)).padStart(4, '0')}`;
+        const yil = istanbulYil(); const no = `PRB-${yil}-${String(await sayac(db, `sistem_bulgusu:${yil}`)).padStart(4, '0')}`;
         bulgu = (await sistemBulgusuKayitEkle(db, { bulgu_no: no, kosul: `${x.ad}: ${x.gerceklesen}`, olcut: x.beklenen, kanit: `${c.calisma_no} · ${x.kod}`, neden_risk: `${x.bulgu} bulgusu`, kapsam: x.surec, kok_neden: 'Öz denetim bulgusu; kök neden analizi bekleniyor', sorumlu_ref: bimler[0], hedef_tarih: hedef.toISOString().slice(0, 10), acan_ref: bimler[0] }, ['kimlik'])).rows[0].kimlik;
         await kartAc(db, { tur: 'Sistem Bulgusu', kategori: 'gorev', baslik: `${no} · Öz Denetim Bulgusu · ${x.kod}`, sahipKullanici: bimler[0], sonZaman: hedef, nesneTuru: 'Bulgu', nesneKimligi: bulgu! });
       }
@@ -204,7 +204,7 @@ export async function ozDenetimCalistir(db: Pool, kimlik: string, secenek: { vt?
 async function calismaAc(db: Pool, tur: string, yayin: string | null, baslatan: string | null): Promise<{ kimlik: string; no: string } | null> {
   if ((await db.query(`SELECT 1 FROM oz_denetim_calismasi WHERE sonuc = 'Sürüyor' AND baslangic > now() - make_interval(mins => $1)`, [SURE_DK])).rowCount) return null;
   await db.query(`UPDATE oz_denetim_calismasi SET sonuc = 'Çalıştırılamadı', aciklama = 'Çalışma yarım kaldı', bitis = now() WHERE sonuc = 'Sürüyor'`);
-  const yil = new Date().getFullYear(); const no = `ODN-${yil}-${String(await sayac(db, `oz_denetim:${yil}`)).padStart(4, '0')}`;
+  const yil = istanbulYil(); const no = `ODN-${yil}-${String(await sayac(db, `oz_denetim:${yil}`)).padStart(4, '0')}`;
   const r = (await db.query(`INSERT INTO oz_denetim_calismasi (calisma_no, tur, yayin_ref, baslatan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [no, tur, yayin, baslatan])).rows[0];
   return { kimlik: r.kimlik, no };
 }

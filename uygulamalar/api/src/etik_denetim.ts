@@ -7,7 +7,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID, anahtarla } from './yat.js';
+import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { icDenetimBulguKayitEkle } from './ic_arayuz.js';
 
 const GMY = 'Genel Müdür Yardımcısı'; const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü'; const IDM = 'İç Denetim Müdürü'; const CEO = 'CEO'; const ID = 'İç Denetçi';
@@ -33,7 +33,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const no = `ETK-${new Date().getFullYear()}-${String(await sayac(c, 'etik_bildirim')).padStart(4, '0')}`; const ri = await rolId(c, makam);
+      const no = `ETK-${istanbulYil()}-${String(await sayac(c, 'etik_bildirim')).padStart(4, '0')}`; const ri = await rolId(c, makam);
       const r = (await c.query(`INSERT INTO etik_bildirim (bildirim_no, kategori, aciklama, dosya_ref, giren_ref, makam_rol_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [no, g.kategori, g.aciklama.trim(), g.dosya ?? null, o.kullanici, ri])).rows[0];
       await kartAc(c, { tur: 'Etik Bildirim', kategori: 'gorev', baslik: `${no} · ${g.kategori}`, oncelik: 'Yüksek', sahipRol: ri, nesneTuru: 'Etik Bildirim', nesneKimligi: r.kimlik });
       await bildir(c, { olay: `etik:${r.kimlik}`, kullanicilar: await rolSahipleri(c, ri), baslik: `${no} · ${g.kategori}`, oncelik: 'Yüksek' });
@@ -69,7 +69,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     const r = await roller(o.kullanici); if (!r.includes(ID) && !r.includes(IDM)) return yok(y);
     if (!g.surec?.trim() || !g.kapsam?.trim() || g.cikarYok !== true) return y.code(400).send({ hata: 'Süreç, kapsam ve çıkar çatışması beyanı zorunludur.' });
     if (g.sonOnIkiAyGorevYok !== true) return y.code(409).send({ hata: 'Bağımsızlık gereği son 12 ayda görev aldığınız veya sorumlu olduğunuz sürecin başka bir denetçi tarafından denetlenmesini rica ederiz.' });
-    const no = `DNT-${new Date().getFullYear()}-${String(await sayac(b.db, 'ic_denetim')).padStart(4, '0')}`;
+    const no = `DNT-${istanbulYil()}-${String(await sayac(b.db, 'ic_denetim')).padStart(4, '0')}`;
     const t = (await b.db.query(`INSERT INTO ic_denetim (denetim_no, surec, kapsam, denetci_ref, vekaleten) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [no, g.surec.trim(), g.kapsam.trim(), o.kullanici, r.includes(IDM)])).rows[0];
     return { kimlik: t.kimlik, no };
   });

@@ -9,6 +9,7 @@ import { rolSahipleri } from './makam.js';
 import { tutar } from './metin.js';
 import { toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
 import { R2 } from './para.js';
+import { istanbulYil, istanbulAy } from './yat.js';
 
 /**
  * CEO 06.11.2026: her yıl Kasım başında içinde bulunulan yılın bilanço çalışması ile gelecek yılın bütçe çalışması başlar;
@@ -70,7 +71,7 @@ async function rolKisileri(db: Pool, roller: string[], direktorler: boolean): Pr
 
 /** Zamanlayıcı: Kasımın ilk gününden itibaren bir kez dönemi açar; Aralıkta takvim eksikse CEO'ya yükseltir. */
 export async function butceDonemiIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const yil = simdi.getUTCFullYear(); const ay = simdi.getUTCMonth(); let n = 0;
+  const yil = istanbulYil(simdi); const ay = istanbulAy(simdi); let n = 0;
   if (ay === 11 && !(await db.query(`SELECT 1 FROM resmi_tatil WHERE extract(year FROM tarih) = $1 LIMIT 1`, [yil + 1])).rowCount && await birKez(db, 'tatil_takvimi_eksik', String(yil + 1))) {
     // CEO 06.11.2026: görev GMY'ye açılır, CEO bilgilendirilir.
     await kartAc(db, { tur: 'Tatil Takvimi Eksik', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${yil + 1} Tatil ve Arife Takvimi Girilmedi`, ozet: 'İş günü sayaçları yalnız Pazar gününü düşüyor; takvimin Bütçe Nihai Onay Toplantısından önce tamamlanması rica olunur.', sahipRol: await rolId(db, GMY), nesneTuru: 'Takvim', nesneKimligi: String(yil + 1) });

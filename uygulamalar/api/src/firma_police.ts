@@ -5,7 +5,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
-import { istanbulBugun } from './yat.js';
+import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 
 const FYM = 'Firma Yönetimi Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
 export type PoliceSatiri = { kimlik: string; ticari_unvan: string; sicil_no: string; bitis: string | null; limit_eur: string | null; gozetim: boolean | null; durum: 'Eksik' | 'Süresi Dolmuş' | 'Düşük' | 'Uygun'; tavsiye: boolean };
@@ -24,7 +24,7 @@ export async function policeListesi(db: Pool): Promise<PoliceSatiri[]> {
 
 /** YG-1471: üç ayda bir Firma Yönetimi Müdürüne görev; 10 iş günü; silsile Direktör ve GMY; süre aşımı onay kartlarının ortak yükseltmesiyle üst kademeye gider. */
 export async function policeGozdenGecirIsle(db: Pool, simdi = new Date()): Promise<boolean> {
-  const anahtar = `${simdi.getUTCFullYear()}-${Math.floor(simdi.getUTCMonth() / 3) + 1}`;
+  const anahtar = `${istanbulYil(simdi)}-${Math.floor(istanbulAy(simdi) / 3) + 1}`;
   if (!(await birKez(db, 'firma_police_gozden_gecir', anahtar))) return false;
   const l = await policeListesi(db); const say = (d: string) => l.filter((x) => x.durum === d).length;
   await kartAc(db, { tur: 'Firma Poliçe Gözden Geçirme', baslik: `${anahtar} Firma Poliçe Gözden Geçirme`, ozet: `Eksik: ${say('Eksik')} · Süresi Dolmuş: ${say('Süresi Dolmuş')} · Düşük: ${say('Düşük')}`, zincir: [await rolId(db, FYM), await rolId(db, BTD), await rolId(db, GMY)], sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Firma Poliçe Listesi', nesneKimligi: anahtar });

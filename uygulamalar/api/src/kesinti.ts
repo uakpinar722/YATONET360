@@ -5,7 +5,7 @@ import { kartAc, kartGuncelle } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil } from './yat.js';
 
 const YONETIR = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
 const TESTLER = ['temsiliIsAkisi', 'veriGuncelligi', 'yetki', 'belge', 'bildirim', 'entegrasyon'] as const;
@@ -51,7 +51,7 @@ export function kesintiYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, YONETIR))) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM kesinti WHERE kimlik = $1 AND durum = 'Açık'`, [id])).rowCount) return y.code(409).send({ hata: 'Açık kesinti veya istisna yoktur.' });
     const adet = Number(g.adet); if (!g.sorumlu || !(adet >= 1 && adet <= 50) || !(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND kullanici_grubu = 'LGM İç Rolü'`, [g.sorumlu])).rowCount) return y.code(400).send({ hata: 'Sorumlu personel ve 1–50 adet giriniz.' });
-    const l: string[] = []; const yil = new Date().getFullYear();
+    const l: string[] = []; const yil = istanbulYil();
     for (let n = 0; n < adet; n++) { const r = `GR-${yil}-${String(await sayac(b.db, `gecici_referans:${yil}`)).padStart(5, '0')}`; await b.db.query(`INSERT INTO gecici_referans (referans, kesinti_ref, sorumlu_ref) VALUES ($1,$2,$3)`, [r, id, g.sorumlu]); l.push(r); }
     return { referanslar: l };
   });

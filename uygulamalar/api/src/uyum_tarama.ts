@@ -5,7 +5,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil, istanbulAy } from './yat.js';
 
 const HUD = 'Hukuk ve Uyum Direktörü';
 const TARAMA = 'Resmî Gazete Taraması'; const GOZDEN = 'Uyum Kuralı Gözden Geçirme'; const MATRIS = 'Uyum Matrisi Gözden Geçirme';
@@ -38,8 +38,8 @@ export async function uyumTaramaGorevi(db: Pool, simdi = new Date()): Promise<nu
     const cuma = new Date(simdi); cuma.setDate(cuma.getDate() + ((5 - cuma.getDay() + 7) % 7)); cuma.setHours(18, 0, 0, 0);
     await kartAc(db, { tur: TARAMA, kategori: 'gorev', baslik: `${TARAMA} · ${h}`, ozet: 'Haftanın Resmî Gazete yayınlarını tarayınız; değişikliği ilgili uyum kuralına işleyiniz.', sahipRol: taramaSahibi, sonZaman: cuma, nesneTuru: TARAMA, nesneKimligi: t }); n++;
   }
-  if ((simdi.getMonth() === 0 || simdi.getMonth() === 6) && (await birKez(db, 'uyum-matrisi', `${simdi.getFullYear()}-${simdi.getMonth() + 1}`))) {
-    await kartAc(db, { tur: MATRIS, kategori: 'gorev', baslik: `${MATRIS} · ${simdi.getMonth() === 0 ? 'Ocak' : 'Temmuz'} ${simdi.getFullYear()}`, ozet: 'Uyum matrisini (MUM satırları) gözden geçiriniz.', sahipRol: hud, sonZaman: new Date(simdi.getFullYear(), simdi.getMonth() + 1, 0, 18), nesneTuru: MATRIS, nesneKimligi: `${simdi.getFullYear()}-${simdi.getMonth() + 1}` }); n++;
+  if ((istanbulAy(simdi) === 0 || istanbulAy(simdi) === 6) && (await birKez(db, 'uyum-matrisi', `${istanbulYil(simdi)}-${istanbulAy(simdi) + 1}`))) {
+    await kartAc(db, { tur: MATRIS, kategori: 'gorev', baslik: `${MATRIS} · ${istanbulAy(simdi) === 0 ? 'Ocak' : 'Temmuz'} ${istanbulYil(simdi)}`, ozet: 'Uyum matrisini (MUM satırları) gözden geçiriniz.', sahipRol: hud, sonZaman: new Date(istanbulYil(simdi), istanbulAy(simdi) + 1, 0, 18), nesneTuru: MATRIS, nesneKimligi: `${istanbulYil(simdi)}-${istanbulAy(simdi) + 1}` }); n++;
   }
   return n;
 }

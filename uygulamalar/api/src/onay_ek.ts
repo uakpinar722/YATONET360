@@ -15,7 +15,7 @@ import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { altNumara } from './sure.js';
 import { sureUzatimiUygula } from './sure_uzatim.js';
 import { firmaFiyatYansit, parametre, isGunuSonu, teklifKdvUygula } from './teklif.js';
-import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
+import { UUID, sayiGirdi, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
 import { SIMDI, bulguKayitGuncelle, esit } from './saha_arayuz.js';
 import { fiyatTeklifiKalemiKayitEkle, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitEkle, fiyatTeklifiKayitGuncelle, fiyatTeklifiGuncelleStatu, fiyatTeklifiKalemiGuncelleOnayDurumu } from './teklif_arayuz.js';
@@ -49,7 +49,7 @@ export function kapsam6502(musteriTuru: string, kisiTuru: string | null, kullani
 /** YG-456: ay sonu kesimiyle sigorta şirketi başına tek rapor; izleyen ayın 5. iş günü 12:00'ye kadar gönderim görevi; süresinde itiraz edilmeyen satır mutabık sayılır. */
 export async function mutabakatIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const ilk = new Date(Date.UTC(simdi.getUTCFullYear(), simdi.getUTCMonth(), 1));
+  const ilk = new Date(Date.UTC(istanbulYil(simdi), istanbulAy(simdi), 1));
   const kesim = new Date(ilk.getTime() - 86_400_000); const donem = kesim.toISOString().slice(0, 7);
   for (const s of (await db.query(`SELECT DISTINCT x.sigortaci_adi FROM musteri_faturasi f JOIN dosya_sigorta_kaydi x ON x.dosya_ref = f.dosya_ref WHERE f.muhatap = 'Sigorta Şirketi' AND f.fatura_no IS NOT NULL AND f.fatura_tarihi <= $1::date AND f.durum <> 'Tahsil Edildi' AND x.sigortaci_adi IS NOT NULL`, [kesim.toISOString().slice(0, 10)])).rows) {
     const son5 = await isGunuSonu(db, ilk, 5); son5.setUTCHours(9, 0, 0, 0);

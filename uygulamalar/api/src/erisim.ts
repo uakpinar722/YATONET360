@@ -8,12 +8,13 @@ import { onayMakami } from './makam.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { oturumlariSonlandir } from './kimlik_arayuz.js';
+import { istanbulYil } from './yat.js';
 
 const UYGULAMA_SAAT = 24; // A33-1
 
 /** YG-1643: sıra her yıl 0001'den başlar. */
 export async function kayitNo(db: Pool | PoolClient, onEk: string): Promise<string> {
-  const yil = new Date().getFullYear();
+  const yil = istanbulYil();
   const { rows } = await db.query(
     `INSERT INTO kayit_sayaci (on_ek, yil, sayi) VALUES ($1,$2,1) ON CONFLICT (on_ek, yil) DO UPDATE SET sayi = kayit_sayaci.sayi + 1 RETURNING sayi`, [onEk, yil]);
   return `${onEk}-${yil}-${String(rows[0].sayi).padStart(4, '0')}`;

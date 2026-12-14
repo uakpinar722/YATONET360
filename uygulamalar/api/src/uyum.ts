@@ -7,7 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulYil, istanbulAy } from './yat.js';
 import { esit, firmaEkipmaniKayitGuncelle } from './kalan_arayuz.js';
 import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
 
@@ -63,7 +63,7 @@ export async function verbisDegerlendir(db: Db, yil: number, simdi = new Date())
 
 /** YG-1546, YG-1549: hatırlatma, eskalasyon ve takvimden görev. */
 export async function uyumIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = 0; const bugun = G(simdi); const ay = simdi.getUTCMonth(); const yil = simdi.getUTCFullYear(); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`;
+  let n = 0; const bugun = G(simdi); const ay = istanbulAy(simdi); const yil = istanbulYil(simdi); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`;
   const T = async (ad: string, rol: string, dogrulayan: string, kanit: string, gun: number) => { if (await birKez(db, 'uyum_takvim', `${ad}:${donem}`)) n += await gorevAc(db, { mum: null, ad, nesneTuru: 'Takvim', nesne: donem, son: new Date(Date.UTC(yil, ay, gun)), sorumlu: rol, dogrulayan, kanit }); };
   await T('Aylık muhtasar beyanname', MFM, 'Ticari İşler Direktörü', 'Beyanname ve tahakkuk', 26);
   if (ay === 5 || ay === 9) await T('Oda aidatı', MFM, 'Ticari İşler Direktörü', 'Ödeme belgesi', 28);
@@ -136,7 +136,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
   // YG-1544: önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle gösterilir; bilanço muhasebe hizmetinden gelen değerle Muhasebe ve Finans Müdürünce girilir.
   s.get('/verbis-esik', oturumlu, async (i, y) => {
     const r = await rolleri(i.oturum!.kullanici); if (!r.some((x) => [HUD, GMY, 'CEO', MFM].includes(x))) return yok(y);
-    const yil = Number((i.query as { yil?: string }).yil) || new Date().getUTCFullYear() - 1;
+    const yil = Number((i.query as { yil?: string }).yil) || istanbulYil() - 1;
     return verbisDegerlendir(b.db, yil);
   });
   s.post('/yillik-bilanco', oturumlu, async (i, y) => {

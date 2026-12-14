@@ -67,3 +67,16 @@ describe('an parametresi İstanbul günüyle (DNT-96)', () => {
     expect((await kurGetir(o.db, 'USD', new Date('2026-06-14T22:30:00Z')))?.tarih).toBe('2026-06-15');
   });
 });
+
+// DNT-97: numara serilerinin yılı UTC'den alınıyordu; 1 Ocak 00.00–03.00 (İstanbul) arası verilen numara önceki yıla düşüyordu.
+describe('numara yılı İstanbul takvimiyle (DNT-97)', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  it('yılbaşı gecesi verilen tedarikçi ve gelen talep numarası yeni yılın serisindendir', async () => {
+    const yilbasi = new Date('2026-12-31T22:30:00Z');
+    const { kanaldanGelenTalep } = await import('../src/gelen_talep.js');
+    expect((await kanaldanGelenTalep(o.db, { kanal: 'Telefon', telefon: '+905550000001', adSoyad: 'Deneme', mesaj: 'Bilgi' }, yilbasi)).talepNo).toMatch(/^GT-2027-/);
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(yilbasi);
+    const { disNumara } = await import('../src/sure.js');
+    expect(await disNumara(o.db, 'SP')).toMatch(/^SP-2027-/);
+  });
+});

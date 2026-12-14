@@ -5,6 +5,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { raporCalistir } from './rapor_katalogu.js';
 import { R2 } from './para.js';
+import { istanbulYil, istanbulAy } from './yat.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi'];
@@ -36,7 +37,7 @@ export async function yonetimRaporu(db: Db, donem: string) {
 
 /** Her ayın ilk günü önceki dönemin raporu hazır bildirimi gider. */
 export async function yonetimRaporuIsle(db: Pool, simdi = new Date()): Promise<boolean> {
-  const o = new Date(Date.UTC(simdi.getFullYear(), simdi.getMonth() - 1, 1)); const donem = o.toISOString().slice(0, 7);
+  const o = new Date(Date.UTC(istanbulYil(simdi), istanbulAy(simdi) - 1, 1)); const donem = o.toISOString().slice(0, 7);
   if (!(await birKez(db, 'rp-tic-002', donem))) return false;
   const r = await raporCalistir(db, 'RP-TIC-002', { donem, kaynak: 'Aylık iş' }, () => yonetimRaporu(db, donem)); const t = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const k: string[] = []; for (const ad of ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü']) { const id = (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0]?.kimlik; if (id) k.push(...await rolSahipleri(db, id)); }

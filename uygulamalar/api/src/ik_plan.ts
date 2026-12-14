@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil } from './yat.js';
 
 const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const ISG = 'İSG Sorumlusu'; // YG-1029: İSG eğitim planı satırları
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,7 +15,7 @@ export function ikPlanYollari(s: FastifyInstance, b: Baglam) {
   // Gerçekleşme: hedef rollerdeki görevdeki personelden plan yılında dersi beyanla tamamlayan (ders bağlı) veya aynı adlı eğitim kaydı bulunan (ders bağsız) oran.
   s.get('/ik/egitim-plani', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [IKM, IKS, ISG]))) return yok(y);
-    const yil = Number(((i.query ?? {}) as { yil?: string }).yil) || new Date().getFullYear();
+    const yil = Number(((i.query ?? {}) as { yil?: string }).yil) || istanbulYil();
     const l = (await b.db.query(`SELECT p.kimlik, p.yil, p.egitim_adi, p.hedef_roller, p.planlanan_ay, p.aciklama, d.ad ders, p.ders_ref,
         (SELECT count(DISTINCT a.kullanici_ref)::int FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND (cardinality(p.hedef_roller) = 0 OR r.rol_adi = ANY(p.hedef_roller)) AND h.kullanici_grubu = 'LGM İç Rolü') hedef,
         (SELECT count(DISTINCT a.kullanici_ref)::int FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND (cardinality(p.hedef_roller) = 0 OR r.rol_adi = ANY(p.hedef_roller)) AND h.kullanici_grubu = 'LGM İç Rolü'

@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { R2 } from './para.js';
-import { istanbulBugun } from './yat.js';
+import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 
 type Db = Pool | PoolClient;
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi'];
@@ -64,7 +64,7 @@ export async function butceBirimAyrinti(db: Db, yil: number, birim: string) {
  * aynı birim için ayda bir kez. Gelir satırı değerlendirilmez.
  */
 export async function butceSapmaIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const yil = simdi.getUTCFullYear();
+  const yil = istanbulYil(simdi);
   if ((await db.query(`SELECT durum FROM butce_donemi WHERE yil = $1`, [yil])).rows[0]?.durum !== 'Onaylandı') return 0;
   const oran = Math.min(1, (simdi.getTime() - Date.UTC(yil, 0, 1)) / (Date.UTC(yil + 1, 0, 1) - Date.UTC(yil, 0, 1)));
   const { birKez, bildir } = await import('./bildirim.js'); const { rolId } = await import('./ihbar.js'); const { rolSahipleri } = await import('./makam.js'); const { tutar } = await import('./metin.js');
@@ -73,9 +73,9 @@ export async function butceSapmaIsle(db: Pool, simdi = new Date()): Promise<numb
   for (const s of (await butceGerceklesme(db, yil)).satir) {
     const hedef = R2(s.butce * oran);
     if (!(s.butce > 0) || !(s.gerceklesen > hedef * 1.1)) continue;
-    if (!(await birKez(db, 'butce-sapma', `${yil}-${String(simdi.getUTCMonth() + 1).padStart(2, '0')}:${s.birim}`))) continue;
+    if (!(await birKez(db, 'butce-sapma', `${yil}-${String(istanbulAy(simdi) + 1).padStart(2, '0')}:${s.birim}`))) continue;
     const sapma = Math.round(((s.gerceklesen - hedef) / hedef) * 1000) / 10;
-    await bildir(db, { olay: `butce-sapma:${yil}:${simdi.getUTCMonth() + 1}:${s.birim}`, kullanicilar: al, baslik: `Bütçe Sapması · ${s.birim}`, ozet: `Gerçekleşen ${tutar(s.gerceklesen)} EUR; dönem bütçesi ${tutar(hedef)} EUR (yıllık ${tutar(s.butce)} EUR); sapma %${String(sapma).replace('.', ',')}.`, oncelik: 'Yüksek' });
+    await bildir(db, { olay: `butce-sapma:${yil}:${istanbulAy(simdi) + 1}:${s.birim}`, kullanicilar: al, baslik: `Bütçe Sapması · ${s.birim}`, ozet: `Gerçekleşen ${tutar(s.gerceklesen)} EUR; dönem bütçesi ${tutar(hedef)} EUR (yıllık ${tutar(s.butce)} EUR); sapma %${String(sapma).replace('.', ',')}.`, oncelik: 'Yüksek' });
     n++;
   }
   return n;
@@ -118,7 +118,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   s.get('/on-muhasebe/kdv-ozeti', oturumlu, async (i, y) => ((await rolde(i.oturum!.kullanici, MALI)) ? kdvOzeti(b.db, donemAl(i.query)) : yok(y)));
   s.get('/on-muhasebe/butce-gerceklesme', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, MALI))) return yok(y);
-    const yil = Number((i.query as { yil?: string })?.yil) || new Date().getFullYear(); return butceGerceklesme(b.db, yil);
+    const yil = Number((i.query as { yil?: string })?.yil) || istanbulYil(); return butceGerceklesme(b.db, yil);
   });
   s.get('/gozden-gecirmeler', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
@@ -128,7 +128,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   s.get('/yonetim-degerlendirmesi', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, YONETIM))) return yok(y);
     const q = (i.query ?? {}) as { bas?: string; son?: string }; const t = (x?: string) => (x && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null);
-    const yil = new Date().getFullYear(); return yonetimDegerlendirmesi(b.db, t(q.bas) ?? `${yil}-01-01`, t(q.son) ?? `${yil + 1}-01-01`);
+    const yil = istanbulYil(); return yonetimDegerlendirmesi(b.db, t(q.bas) ?? `${yil}-01-01`, t(q.son) ?? `${yil + 1}-01-01`);
   });
 
   // YG-771: satış planındaki aylık görüşme hedefleri ve gerçekleşen görüşmeler.

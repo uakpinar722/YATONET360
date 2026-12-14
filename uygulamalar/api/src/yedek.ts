@@ -16,7 +16,7 @@ import { sayac } from './sure.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { olayKaydiKayitEkle } from './guvenlik_arayuz.js';
-import { sayiGirdi, istanbulBugun } from './yat.js';
+import { sayiGirdi, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 
 export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number; nesneDepo?: import('./nesne_depo.js').NesneDepo | null }
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
@@ -154,8 +154,8 @@ export async function yedekIsle(db: Pool, a: YedekAyari, simdi = new Date()) {
   await yedekDongusu(db, a.klasor, simdi);
   const ay = gun.slice(0, 7); const sy = await rolId(db, SY); const aci = (tur: string, ozet: string) => kartAc(db, { tur, kategori: 'islem', baslik: tur, ozet, oncelik: 'Yüksek', sahipRol: sy, nesneTuru: 'Yedek', nesneKimligi: ay });
   if (await birKez(db, 'geri_yukleme_aylik', ay)) await aci('Örnek Geri Yükleme Testi', 'Aylık örnek kayıt geri yükleme testinin yapılması rica olunur.');
-  if ([0, 6].includes(simdi.getUTCMonth()) && await birKez(db, 'geri_yukleme_altiay', ay)) await aci('Tam Geri Yükleme Testi', 'Altı aylık tam sistem geri yükleme testinin yapılması rica olunur.');
-  if (simdi.getUTCMonth() === 0 && await birKez(db, 'felaket_tatbikati', gun.slice(0, 4))) await aci('Felaket Tatbikatı', 'Yıllık uçtan uca felaket tatbikatının yapılması rica olunur.');
+  if ([0, 6].includes(istanbulAy(simdi)) && await birKez(db, 'geri_yukleme_altiay', ay)) await aci('Tam Geri Yükleme Testi', 'Altı aylık tam sistem geri yükleme testinin yapılması rica olunur.');
+  if (istanbulAy(simdi) === 0 && await birKez(db, 'felaket_tatbikati', gun.slice(0, 4))) await aci('Felaket Tatbikatı', 'Yıllık uçtan uca felaket tatbikatının yapılması rica olunur.');
 }
 
 /** YG-1186: zaman sapması, disk ve zamanlanmış iş nabzı izlenir; durma güvenlik olayı olarak görünür. */
@@ -211,7 +211,7 @@ export function yedekYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const yil = new Date().getFullYear(); const no = `OLY-${yil}-${String(await sayac(c, `veri_ihlali:${yil}`)).padStart(4, '0')}`;
+      const yil = istanbulYil(); const no = `OLY-${yil}-${String(await sayac(c, `veri_ihlali:${yil}`)).padStart(4, '0')}`;
       const ol = (await olayKaydiKayitEkle(c, { olay_turu: 'BT Kesintisi veya Veri İhlali', ozet: `Başarısız yedek işi (${k.tur}, ${new Date(k.baslangic).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })})${k.hata ? `: ${k.hata}` : ''}`.slice(0, 300), acan_ref: o.kullanici, olay_no: no, onem: 'Yüksek' }, ['kimlik'])).rows[0].kimlik;
       await c.query(`UPDATE yedek_kaydi SET olay_ref = $2 WHERE kimlik = $1`, [k.kimlik, ol]);
       await kartKapat(c, 'Başarısız Yedek İşi', k.kimlik);

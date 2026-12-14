@@ -4,6 +4,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { parametre } from './teklif.js';
 import { kapasiteAnalizi } from './kapasite.js';
 import { R2 } from './para.js';
+import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı'];
@@ -15,7 +16,7 @@ const gunEkle = (d: Date, n: number) => new Date(+d + n * 86_400_000);
  * çıkış: doğrulanmış, ödenmemiş hakediş neti son tahsilattan firma ödeme gününde, en geç hakediş tarihinden azami günde. Vadesi geçenler ilk haftaya yazılır.
  */
 export async function nakitTahmini(db: Db, simdi = new Date()) {
-  const p = new Date(Date.UTC(simdi.getUTCFullYear(), simdi.getUTCMonth(), simdi.getUTCDate())); p.setUTCDate(p.getUTCDate() - ((p.getUTCDay() + 6) % 7));
+  const p = new Date(`${istanbulBugun(simdi)}T00:00:00Z`); p.setUTCDate(p.getUTCDate() - ((p.getUTCDay() + 6) % 7));
   const vade = await parametre(db, 'sigorta_vade_gun'); const fGun = await parametre(db, 'firma_odeme_gun'); const fAzami = await parametre(db, 'firma_odeme_azami_gun');
   const haftalar = Array.from({ length: 13 }, (_, n) => ({ baslangic: gunEkle(p, n * 7).toISOString().slice(0, 10), giris: 0, cikis: 0, firma: 0, tedarik: 0, gider: 0, net: 0, kumulatif: 0 }));
   const yaz = (t: Date, tutar: number, k: 'giris' | 'firma' | 'tedarik' | 'gider') => { const n = Math.max(0, Math.floor((+t - +p) / (7 * 86_400_000))); if (n < 13) { haftalar[n]![k] += tutar; if (k !== 'giris') haftalar[n]!.cikis += tutar; } };

@@ -1,4 +1,4 @@
-import { UUID } from './yat.js';
+import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
@@ -84,7 +84,7 @@ export async function orneklemSec(db: Pool, donem: string): Promise<number> {
 /** Aylık: örneklem, kademe atlama raporu, dönüşüm ve yoğunlaşma uyarıları. Günlük: mali kapanış 15 iş günü uyarısı. */
 export async function yonetimEkIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const donem = new Date(Date.UTC(simdi.getFullYear(), simdi.getMonth() - 1, 1)).toISOString().slice(0, 7);
+  const donem = new Date(Date.UTC(istanbulYil(simdi), istanbulAy(simdi) - 1, 1)).toISOString().slice(0, 7);
   n += await orneklemSec(db, donem);
   if (await birKez(db, 'yonetim-ek', donem)) {
     const r = await yonetimEkleri(db, donem);

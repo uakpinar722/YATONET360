@@ -5,6 +5,7 @@ import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { BUGUN, kilitRolAta, rolAtamasiGuncelle, rolAtamasiOnayla } from './erisim_arayuz.js';
+import { istanbulYil } from './yat.js';
 
 const TUR = 'Kilit Rol Ataması';
 /** Onay makamı olan iç roller (CEO hariç) ve sonradan eklenen kilit roller. */
@@ -65,7 +66,7 @@ export function kilitRolYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const no = `KRA-${new Date().getFullYear()}-${String((await c.query(`SELECT nextval('kilit_rol_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
+      const no = `KRA-${istanbulYil()}-${String((await c.query(`SELECT nextval('kilit_rol_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
       const va = g.vekil ? await kilitRolAta(c, { kullanici: g.vekil, rol: g.rol!, atayan: o.kullanici }) : null;
       const t = (await c.query(`INSERT INTO kilit_rol_talebi (talep_no, rol_ref, aday_ref, vekil_ref, vekil_atama_ref, gerekce, talep_eden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [no, g.rol, g.aday, g.vekil ?? null, va, g.gerekce!.trim(), o.kullanici])).rows[0].kimlik as string;
       const ad = (await c.query(`SELECT r.rol_adi, h.ad_soyad FROM rol r, kullanici_hesabi h WHERE r.kimlik = $1 AND h.kimlik = $2`, [g.rol, g.aday])).rows[0];

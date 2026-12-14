@@ -11,7 +11,7 @@ import { kurumsalKullanici } from './kurumsal.js';
 import { rolSahipleri } from './makam.js';
 import { metinGetir } from './metin.js';
 import { isGunuSonu } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { sistemBelgesiKaydet } from './belge_arayuz.js';
 
 type Db = Pool | PoolClient;
@@ -57,8 +57,8 @@ kapanisKaydet(TUR, async (c, k, karar, yapan) => {
  */
 export async function kurumsalRaporIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const o = new Date(Date.UTC(simdi.getFullYear(), simdi.getMonth() - 1, 1)); const donem = o.toISOString().slice(0, 7);
-  const ayBasi = new Date(simdi.getFullYear(), simdi.getMonth(), 1); const son = await isGunuSonu(db, new Date(+ayBasi - 86_400_000), 5); son.setHours(12, 0, 0, 0);
+  const o = new Date(Date.UTC(istanbulYil(simdi), istanbulAy(simdi) - 1, 1)); const donem = o.toISOString().slice(0, 7);
+  const ayBasi = new Date(istanbulYil(simdi), istanbulAy(simdi), 1); const son = await isGunuSonu(db, new Date(+ayBasi - 86_400_000), 5); son.setHours(12, 0, 0, 0);
   for (const k of (await db.query(`SELECT kimlik, unvan FROM kurumsal_kurum`)).rows) {
     if (!(await birKez(db, 'kurumsal-rapor', `${k.kimlik}:${donem}`))) continue;
     const r = (await db.query(`INSERT INTO kurumsal_rapor (kurum_ref, donem, icerik, son_gonderim) VALUES ($1,$2,$3,$4) ON CONFLICT (kurum_ref, donem) DO NOTHING RETURNING kimlik`, [k.kimlik, donem, JSON.stringify(await kurumsalRaporIcerik(db, k.kimlik, donem)), son])).rows[0];

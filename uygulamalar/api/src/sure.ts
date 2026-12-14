@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import { istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
 const TZ = 180 * 60_000; // Türkiye UTC+3, yaz saati uygulanmaz.
@@ -147,7 +148,7 @@ export async function sayac(c: Db, anahtar: string): Promise<number> {
 
 /** YG-298: tedarikçiye giden numara dosya numarası taşımaz; yıllık sıra (ör. SP-2026-00001). */
 export async function disNumara(c: Db, ek: string): Promise<string> {
-  const yil = new Date().getUTCFullYear();
+  const yil = istanbulYil();
   return `${ek}-${yil}-${String(await sayac(c, `dis:${ek}:${yil}`)).padStart(5, '0')}`;
 }
 

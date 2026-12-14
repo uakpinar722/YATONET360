@@ -9,7 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { silsileBildir } from './silsile.js';
 import { isGunuSonu } from './teklif.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { kurumsalKullaniciKayitEkle, kurumsalKurumKayitEkle } from './kurumsal_arayuz.js';
 import { sigortaKullaniciKayitEkle } from './sigorta_arayuz.js';
 
@@ -35,7 +35,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if (!g.kurumTuru || !KURUM_TURLERI.includes(g.kurumTuru) || !kurum || !ad || !EPOSTA.test(ep)) return y.code(400).send({ hata: 'Kurum türü, kurum adı, ad soyad ve e-posta zorunludur.' });
     if (Number((await b.db.query(`SELECT count(*) n FROM kurum_talebi WHERE adres = $1 AND olusturma_zamani > now() - interval '1 hour'`, [i.ip])).rows[0].n) >= 5) return y.code(429).send({ hata: 'Çok sayıda talep gönderildi; lütfen daha sonra tekrar deneyiniz.' });
     if ((await b.db.query(`SELECT 1 FROM kurum_talebi WHERE lower(e_posta) = lower($1) AND olusturma_zamani > now() - interval '24 hours'`, [ep])).rowCount) return { tamam: true };
-    const no = `KIT-${new Date().getFullYear()}-${String((await b.db.query(`SELECT nextval('kurum_talebi_no') n`)).rows[0].n).padStart(4, '0')}`;
+    const no = `KIT-${istanbulYil()}-${String((await b.db.query(`SELECT nextval('kurum_talebi_no') n`)).rows[0].n).padStart(4, '0')}`;
     const t = (await b.db.query(`INSERT INTO kurum_talebi (talep_no, kurum_turu, kurum_adi, ad_soyad, e_posta, telefon, mesaj, adres) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [no, g.kurumTuru, kurum.slice(0, 200), ad.slice(0, 120), ep, (g.telefon ?? '').trim().slice(0, 30) || null, (g.mesaj ?? '').trim().slice(0, 2000) || null, i.ip])).rows[0].kimlik as string;
     await kartAc(b.db, { tur: TUR, kategori: 'gorev', baslik: `${no} · ${g.kurumTuru}: ${kurum.slice(0, 80)}`, ozet: 'Talebi ilgili birime yönlendiriniz.', sahipRol: await rolId(b.db, FYM), sonZaman: await isGunuSonu(b.db, new Date(), 1), nesneTuru: TUR, nesneKimligi: t });
     await bildir(b.db, { olay: `kurum-talebi:${t}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, BTD)), baslik: `Yeni Kurumsal İletişim Talebi: ${g.kurumTuru}`, ozet: kurum.slice(0, 120) });

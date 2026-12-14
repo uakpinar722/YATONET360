@@ -7,7 +7,7 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { aktarimSonZamani, kritikSozcuk } from './gelen_ileti.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
 
@@ -83,7 +83,7 @@ export async function gelenEpostaIsle(c: PoolClient, g: GelenEposta, simdi = new
     if (!talep) {
       const { KONU_ROL, hedefeGorevAc } = await import('./gelen_talep.js');
       const konu = sozcuk ? 'Yat / hasar / bakım' : 'Diğer';
-      const no = `GT-${simdi.getFullYear()}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
+      const no = `GT-${istanbulYil(simdi)}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
       talep = (await c.query(`INSERT INTO gelen_talep (talep_no, kanal, konu, ad_soyad, e_posta, mesaj) VALUES ($1,'E-posta',$2,$3,$4,$5) RETURNING kimlik`, [no, konu, (g.gonderenAdi?.trim() || gonderen).slice(0, 120), gonderen, `${g.konu ?? ''}\n${g.metin ?? ''}`.trim().slice(0, 4000)])).rows[0].kimlik as string;
       await hedefeGorevAc(c, { kimlik: talep, talep_no: no, konu, ozet }, KONU_ROL[konu]!, simdi);
       yeniTalep = true;

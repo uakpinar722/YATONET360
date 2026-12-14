@@ -8,7 +8,7 @@ import { dosyaErisimi } from './dosya.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { performansOlayIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { gozdenGecirmeTarihleriniKur, SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 import { acikKonuEkleSahaKayit, acikKonuEkleSahaKayit2 } from './dosya_arayuz.js';
 
@@ -84,11 +84,11 @@ export async function sahaSureIsle(db: Pool, simdi = new Date()): Promise<number
   // YG-357: 12 aydır iş emri almamış ve en az 12 aydır onaylı Aktif Çözüm Ortağı için Pasif önerisi görevi (yılda bir); Pasif yaptırım değildir.
   for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan FROM kurulus k WHERE k.kayit_rolu = 'Çözüm Ortağı' AND k.ag_statusu = 'Aktif' AND coalesce(k.kabul_karar_zamani, k.olusturma_zamani) < $1::timestamptz - interval '12 months'
       AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.olusturma_zamani > $1::timestamptz - interval '12 months')`, [simdi])).rows) {
-    if (!(await birKez(db, 'Pasif Önerisi', `${f.kimlik}:${simdi.getFullYear()}`))) continue;
+    if (!(await birKez(db, 'Pasif Önerisi', `${f.kimlik}:${istanbulYil(simdi)}`))) continue;
     await kartAc(db, { tur: 'Pasif Önerisi', kategori: 'gorev', baslik: `${f.ticari_unvan} · 12 Aydır İş Almadı`, ozet: 'Firma hareketsizlik nedeniyle Pasif statüsüne alınabilir; karar gerekçeyle verilir.', sahipRol: await rolId(db, 'Firma Yönetimi Müdürü'), nesneTuru: 'Kuruluş', nesneKimligi: f.kimlik });
     n++;
   }
-  const ceyrek = `${simdi.getFullYear()}-Q${Math.floor(simdi.getMonth() / 3) + 1}`;
+  const ceyrek = `${istanbulYil(simdi)}-Q${Math.floor(istanbulAy(simdi) / 3) + 1}`;
   if (await birKez(db, 'Karne Üç Aylık Özet', ceyrek)) {
     const o = (await db.query(`SELECT count(DISTINCT kurulus_ref)::int firma, count(DISTINCT kurulus_ref) FILTER (WHERE risk_derecesi_onerisi = 'Yakın İzleme')::int izleme FROM performans_donem_puani WHERE guncelleme_zamani > $1::timestamptz - interval '3 months'`, [simdi])).rows[0];
     await bildir(db, { olay: `karne-ozet:${ceyrek}`, kullanicilar: await rolSahipleri(db, await rolId(db, 'Firma Yönetimi Müdürü')), baslik: `Karne Üç Aylık Özeti: ${ceyrek}`, ozet: `${o.firma} firma puanlandı; ${o.izleme} firma için Yakın İzleme önerildi.` }, simdi);

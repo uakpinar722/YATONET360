@@ -8,7 +8,7 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { webhookIsleyicisiEkle, webhookReddiYaz } from './webhook.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
 
@@ -135,7 +135,7 @@ export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new D
     if (!talep) {
       const { KONU_ROL, hedefeGorevAc } = await import('./gelen_talep.js');
       const konu = sozcuk || (await import('./gelen_talep.js')).HASAR_SOZCUK.test(g.metin ?? '') ? 'Yat / hasar / bakım' : 'Diğer'; // YG-1553
-      const no = `GT-${simdi.getFullYear()}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
+      const no = `GT-${istanbulYil(simdi)}-${String((await c.query(`SELECT nextval('gelen_talep_no') n`)).rows[0].n).padStart(4, '0')}`;
       talep = (await c.query(`INSERT INTO gelen_talep (talep_no, kanal, konu, ad_soyad, telefon, mesaj) VALUES ($1,'WhatsApp',$2,$3,$4,$5) RETURNING kimlik`, [no, konu, (g.ad?.trim() || `+${numara}`).slice(0, 120), `+${numara}`, (g.metin ?? `[${g.tur}]`).slice(0, 4000)])).rows[0].kimlik as string;
       await hedefeGorevAc(c, { kimlik: talep, talep_no: no, konu, ozet }, KONU_ROL[konu]!, simdi);
       yeniTalep = true; if (konu === 'Yat / hasar / bakım') hasarTalepNo = no;

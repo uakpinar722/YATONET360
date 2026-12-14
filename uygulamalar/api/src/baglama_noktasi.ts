@@ -6,7 +6,7 @@ import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
 import { esit, firmaTesisiKayitGuncelle, koru } from './firma_arayuz.js';
 
@@ -26,7 +26,7 @@ export function mesafeKm(a: { enlem: number; boylam: number }, b: { enlem: numbe
 
 /** YG-113: dış firma kuralı teyidi 12 ayı geçen veya hiç teyit edilmemiş aktif tesis için Sicil Sorumlusuna yılda bir görev. */
 export async function tesisTeyitIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = 0; const yil = simdi.getUTCFullYear(); const rol = await rolId(db, 'Sicil Sorumlusu');
+  let n = 0; const yil = istanbulYil(simdi); const rol = await rolId(db, 'Sicil Sorumlusu');
   for (const t of (await db.query(`SELECT t.kimlik, t.tesis_kodu, t.ad FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.aktif AND k.kayit_rolu = 'Tesis' AND t.kural_teyit_tarihi IS NOT NULL AND t.kural_teyit_tarihi <= ($1::timestamptz - interval '12 months')::date`, [simdi])).rows) {
     if (!(await birKez(db, 'tesis_kural_teyit', `${t.kimlik}:${yil}`))) continue;
     await kartAc(db, { tur: 'Tesis Kural Teyidi', kategori: 'gorev', baslik: `${t.tesis_kodu} · ${t.ad} · Kural Teyidi`, ozet: 'Dış firma kuralının teyidi 12 ayı geçti.', sahipRol: rol, nesneTuru: 'Tesis', nesneKimligi: t.kimlik }); n++;

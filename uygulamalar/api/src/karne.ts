@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { izinGerekli } from './yetki.js';
 import { R2 } from './para.js';
 
@@ -145,7 +145,7 @@ export async function donemHesapla(db: Db, kurulus: string, simdi = new Date()):
   const kesinti = u.kritik * p.kesinti_kritik! + u.emniyet * p.kesinti_emniyet!;
   const yetersiz = dosyaSay < p.asgari_dosya!;
   const puan = yetersiz || ag === null ? null : Math.max(0, R2(ag - kesinti));
-  const son = new Date(simdi.getFullYear(), simdi.getMonth() + 1, 0);
+  const son = new Date(istanbulYil(simdi), istanbulAy(simdi) + 1, 0);
   const sonStr = `${son.getFullYear()}-${String(son.getMonth() + 1).padStart(2, '0')}-${String(son.getDate()).padStart(2, '0')}`;
   await db.query(`INSERT INTO performans_donem_puani (kurulus_ref, donem_sonu, kapanan_dosya_sayisi, agirlikli_ortalama, uygunsuzluk_kesintisi, donem_puani, yetersiz_veri, kalite_ortalamasi, sure_ortalamasi, maliyet_ortalamasi, iletisim_ortalamasi, uyum_ortalamasi, acik_emniyet_uygunsuzlugu, risk_derecesi_onerisi, parametre_surum) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT (kurulus_ref, donem_sonu) DO UPDATE SET kapanan_dosya_sayisi = EXCLUDED.kapanan_dosya_sayisi, agirlikli_ortalama = EXCLUDED.agirlikli_ortalama, uygunsuzluk_kesintisi = EXCLUDED.uygunsuzluk_kesintisi, donem_puani = EXCLUDED.donem_puani, yetersiz_veri = EXCLUDED.yetersiz_veri, kalite_ortalamasi = EXCLUDED.kalite_ortalamasi, sure_ortalamasi = EXCLUDED.sure_ortalamasi, maliyet_ortalamasi = EXCLUDED.maliyet_ortalamasi, iletisim_ortalamasi = EXCLUDED.iletisim_ortalamasi, uyum_ortalamasi = EXCLUDED.uyum_ortalamasi, acik_emniyet_uygunsuzlugu = EXCLUDED.acik_emniyet_uygunsuzlugu, risk_derecesi_onerisi = EXCLUDED.risk_derecesi_onerisi, parametre_surum = EXCLUDED.parametre_surum, guncelleme_zamani = now()`,
     [kurulus, sonStr, dosyaSay, ag, kesinti, puan, yetersiz, ort('kalite_puani'), ort('sure_puani'), ort('maliyet_puani'), ort('iletisim_puani'), ort('uyum_puani'), u.acik > 0, riskOnerisi(puan, u.acik > 0, p), pr.surum]);
@@ -153,7 +153,7 @@ export async function donemHesapla(db: Db, kurulus: string, simdi = new Date()):
 
 /** YG-790: her ay yeniden hesap. Pasif firmaya yeni dosya düşmediği için pencere uzatılmaz (YG-792). */
 export async function karneAylikIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const ay = `${simdi.getFullYear()}-${simdi.getMonth() + 1}`;
+  const ay = `${istanbulYil(simdi)}-${istanbulAy(simdi) + 1}`;
   if (!(await birKez(db, 'Firma Karnesi Aylık', ay))) return 0;
   const { rows } = await db.query(`SELECT kimlik FROM kurulus WHERE kayit_rolu = 'Çözüm Ortağı' AND ag_statusu <> 'Pasif'`);
   for (const r of rows) await donemHesapla(db, r.kimlik, simdi);

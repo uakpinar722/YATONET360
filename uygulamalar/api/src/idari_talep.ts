@@ -8,7 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 
 const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Sorumlusu';
 
@@ -49,7 +49,7 @@ kapanisKaydet(SIPARIS, async (c, k, karar) => {
 
 /** YG-1677: çeyrek bitince CEO masraf inceleme raporu görevi. */
 export async function ceoMasrafRaporIsle(db: Pool, simdi = new Date()): Promise<boolean> {
-  const c = Math.floor(simdi.getUTCMonth() / 3); const yil = c === 0 ? simdi.getUTCFullYear() - 1 : simdi.getUTCFullYear(); const ceyrek = c === 0 ? 4 : c;
+  const c = Math.floor(istanbulAy(simdi) / 3); const yil = c === 0 ? istanbulYil(simdi) - 1 : istanbulYil(simdi); const ceyrek = c === 0 ? 4 : c;
   if (!(await birKez(db, 'ceo_masraf_raporu', `${yil}-${ceyrek}`))) return false;
   await kartAc(db, { tur: 'CEO Masraf İnceleme Raporu', kategori: 'gorev', baslik: `${yil} / ${ceyrek}. Çeyrek CEO Masraf İnceleme Raporu`, ozet: 'Rapor Muhasebe ve Finans ekranındadır.', sahipRol: await rolId(db, 'CEO'), nesneTuru: 'Masraf Raporu', nesneKimligi: `${yil}-${ceyrek}` });
   return true;
@@ -73,7 +73,7 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const yil = new Date().getFullYear(); const no = `LGM-ID-${yil}-${String(await sayac(c, `idari_talep:${yil}`)).padStart(4, '0')}`; // YG-1618
+      const yil = istanbulYil(); const no = `LGM-ID-${yil}-${String(await sayac(c, `idari_talep:${yil}`)).padStart(4, '0')}`; // YG-1618
       const r = (await c.query(`INSERT INTO idari_talep (talep_no, talep_eden_ref, konu, gerekce) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [no, o.kullanici, g.konu.trim(), g.gerekce.trim()])).rows[0];
       const zincir = await ihtiyacZinciri(c, o.kullanici);
       await kartAc(c, { tur: IHTIYAC, baslik: `${no} · ${g.konu.trim()}`, ozet: g.gerekce.trim().slice(0, 200), hazirlayan: o.kullanici, zincir, nesneTuru: 'İdari Talep', nesneKimligi: r.kimlik });

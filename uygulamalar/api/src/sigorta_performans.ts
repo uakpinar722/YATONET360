@@ -6,7 +6,7 @@ import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil, istanbulAy } from './yat.js';
 
 type Db = Pool | PoolClient;
 const MY = 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı'; const MUDUR = 'Müşteri ve Paydaş İlişkileri Müdürü'; const DIREKTOR = 'Strateji ve Kurumsal Gelişim Direktörü';
@@ -29,7 +29,7 @@ export async function performansHesapla(db: Db, sigortaci: string, donem: string
 
 /** Ay başında önceki dönem için sigortacı başına rapor açılır; veri görevi Müdür Yardımcısına (3. iş günü 12:00). */
 export async function sigortaPerformansIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const ilk = new Date(Date.UTC(simdi.getUTCFullYear(), simdi.getUTCMonth(), 1)); const donem = new Date(ilk.getTime() - 86_400_000).toISOString().slice(0, 7);
+  const ilk = new Date(Date.UTC(istanbulYil(simdi), istanbulAy(simdi), 1)); const donem = new Date(ilk.getTime() - 86_400_000).toISOString().slice(0, 7);
   const bas = `${donem}-01`; let n = 0;
   for (const s of (await db.query(`SELECT DISTINCT x.sigortaci_adi FROM dosya_sigorta_kaydi x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.sigortaci_adi IS NOT NULL AND (d.statu <> 'Kapalı' OR d.kapanis_zamani >= $1::date)`, [bas])).rows) {
     const veriSon = await gun12(db, ilk, 3); const hazirSon = await gun12(db, ilk, 5);

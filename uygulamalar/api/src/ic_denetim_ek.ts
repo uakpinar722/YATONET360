@@ -7,7 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil, istanbulAy } from './yat.js';
 
 const IDM = 'İç Denetim Müdürü'; const ID = 'İç Denetçi'; const CEO = 'CEO';
 const PLAN = 'Yıllık İç Denetim Planı';
@@ -19,11 +19,11 @@ kapanisKaydet(PLAN, async (c, k, karar) => {
 
 /** YG-1676: her Aralık'ın ilk günü İç Denetim Müdürüne gelecek yılın planını hazırlama görevi düşer (ay sonuna kadar). */
 export async function denetimPlaniGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
-  if (simdi.getMonth() !== 11) return false;
-  const yil = simdi.getFullYear() + 1;
+  if (istanbulAy(simdi) !== 11) return false;
+  const yil = istanbulYil(simdi) + 1;
   if ((await db.query(`SELECT 1 FROM ic_denetim_plani WHERE yil = $1 AND durum IN ('CEO Onayında', 'Yürürlükte')`, [yil])).rowCount) return false;
   if (!(await birKez(db, 'ic-denetim-plani', String(yil)))) return false;
-  await kartAc(db, { tur: 'İç Denetim Planı Hazırla', kategori: 'gorev', baslik: `${yil} Yıllık İç Denetim Planı`, ozet: 'Planı hazırlayıp CEO onayına sununuz.', sahipRol: await rolId(db, IDM), sonZaman: new Date(simdi.getFullYear(), 11, 31, 18), nesneTuru: 'İç Denetim Planı', nesneKimligi: String(yil) });
+  await kartAc(db, { tur: 'İç Denetim Planı Hazırla', kategori: 'gorev', baslik: `${yil} Yıllık İç Denetim Planı`, ozet: 'Planı hazırlayıp CEO onayına sununuz.', sahipRol: await rolId(db, IDM), sonZaman: new Date(istanbulYil(simdi), 11, 31, 18), nesneTuru: 'İç Denetim Planı', nesneKimligi: String(yil) });
   return true;
 }
 

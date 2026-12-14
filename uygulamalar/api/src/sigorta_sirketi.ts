@@ -6,13 +6,14 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { istanbulYil, istanbulAy } from './yat.js';
 
 const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü';
 
 /** YG-1557: her Ocak liste TSB Tekne branşı verisi ve MERSİS unvanıyla güncellenir. */
 export async function sigortaListesiGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
-  if (simdi.getMonth() !== 0 || !(await birKez(db, 'sigorta-listesi', String(simdi.getFullYear())))) return false;
-  await kartAc(db, { tur: 'Sigorta Şirketi Listesi Güncellemesi', kategori: 'gorev', baslik: `${simdi.getFullYear()} Sigorta Şirketi Listesi Güncellemesi`, ozet: 'TSB Tekne branşı şirket listesini ve MERSİS unvanlarını teyit ederek güncelleyiniz.', sahipRol: await rolId(db, MPM), sonZaman: new Date(simdi.getFullYear(), 0, 31, 18), nesneTuru: 'Sigorta Şirketi Listesi', nesneKimligi: String(simdi.getFullYear()) });
+  if (istanbulAy(simdi) !== 0 || !(await birKez(db, 'sigorta-listesi', String(istanbulYil(simdi))))) return false;
+  await kartAc(db, { tur: 'Sigorta Şirketi Listesi Güncellemesi', kategori: 'gorev', baslik: `${istanbulYil(simdi)} Sigorta Şirketi Listesi Güncellemesi`, ozet: 'TSB Tekne branşı şirket listesini ve MERSİS unvanlarını teyit ederek güncelleyiniz.', sahipRol: await rolId(db, MPM), sonZaman: new Date(istanbulYil(simdi), 0, 31, 18), nesneTuru: 'Sigorta Şirketi Listesi', nesneKimligi: String(istanbulYil(simdi)) });
   return true;
 }
 

@@ -5,7 +5,7 @@ import { izYaz } from './denetim.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
 const ROLLER = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'İç Denetim Müdürü', 'İç Denetçi', 'Hukuk ve Uyum Direktörü'];
@@ -43,7 +43,7 @@ export function problemYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const no = `PRB-${new Date().getFullYear()}-${String(await sayac(c, 'problem_kaydi')).padStart(4, '0')}`;
+      const no = `PRB-${istanbulYil()}-${String(await sayac(c, 'problem_kaydi')).padStart(4, '0')}`;
       const r = (await c.query(`INSERT INTO problem_kaydi (problem_no, kaynak, baslik, aciklama, sorumlu_ref, hedef_tarih, gecici_cozum, olay_ref, acan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [no, g.kaynak, g.baslik.trim(), g.aciklama.trim(), g.sorumlu, g.hedef, g.geciciCozum?.trim() || null, g.olay ?? null, o.kullanici])).rows[0];
       await kartAc(c, { tur: 'Problem Kaydı', kategori: 'gorev', baslik: `${no} · ${g.baslik.trim()}`, sahipKullanici: g.sorumlu, sonZaman: new Date(g.hedef!), nesneTuru: 'Problem', nesneKimligi: r.kimlik });
       await c.query('COMMIT');
@@ -70,7 +70,7 @@ export function problemYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const yil = new Date().getFullYear(); const no = `PRB-${yil}-${String(await sayac(c, `sistem_bulgusu:${yil}`)).padStart(4, '0')}`; // YG-1643: problem kaydı PRB-YYYY-NNNN, yıllık sıra
+      const yil = istanbulYil(); const no = `PRB-${yil}-${String(await sayac(c, `sistem_bulgusu:${yil}`)).padStart(4, '0')}`; // YG-1643: problem kaydı PRB-YYYY-NNNN, yıllık sıra
       const r = (await c.query(`INSERT INTO sistem_bulgusu (bulgu_no, kosul, olcut, kanit, neden_risk, kapsam, kok_neden, sorumlu_ref, hedef_tarih, acan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [no, ...Z, g.sorumlu, g.hedef, o.kullanici])).rows[0];
       await kartAc(c, { tur: 'Sistem Bulgusu', kategori: 'gorev', baslik: `${no} · Denetim Bulgusu`, sahipKullanici: g.sorumlu, sonZaman: new Date(g.hedef!), nesneTuru: 'Bulgu', nesneKimligi: r.kimlik });
       await c.query('COMMIT');

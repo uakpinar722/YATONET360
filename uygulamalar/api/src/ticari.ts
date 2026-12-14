@@ -13,7 +13,7 @@ import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { kapanisKapisi } from './saha.js';
 import { altNumara } from './sure.js';
 import { isGunuSonu, parametre, parasalZincir, sonMakam } from './teklif.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { emniyetEngeli } from './kalite.js';
 import { tesisSerbestBirak } from './portallar.js';
 import { belgeUret } from './belge_uret.js';
@@ -235,7 +235,7 @@ export async function riskUyariIsle(db: Db, simdi = new Date()): Promise<number>
  * altında/üstünde kalan kalem sayısı, en çok sapan 5 kartela kodu) her ayın ilk çalışmasında Ticari İşler Direktörüne bildirilir.
  */
 export async function kartelaEksperRaporuIsle(db: Db, simdi = new Date()): Promise<number> {
-  const ay = new Date(Date.UTC(simdi.getUTCFullYear(), simdi.getUTCMonth() - 1, 1)); const donem = ay.toISOString().slice(0, 7);
+  const ay = new Date(Date.UTC(istanbulYil(simdi), istanbulAy(simdi) - 1, 1)); const donem = ay.toISOString().slice(0, 7);
   if (!(await birKez(db, 'kartela-eksper-raporu', donem))) return 0;
   const l = (await db.query(`SELECT k.kartela_kodu, k.tutar_eur::float t, e.eksper_tutar_eur::float e FROM eksper_karsilastirma e JOIN fiyat_teklifi_kalemi k ON k.kimlik = e.kalem_ref
       WHERE k.kartela_kodu IS NOT NULL AND e.eksper_tutar_eur > 0 AND e.zaman >= $1::date AND e.zaman < ($1::date + interval '1 month')`, [`${donem}-01`])).rows as { kartela_kodu: string; t: number; e: number }[];

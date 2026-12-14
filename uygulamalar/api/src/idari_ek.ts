@@ -8,7 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
-import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
+import { UUID, sayiGirdi, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitGuncelle, varlikGuncelleDurum, varlikGuncelleDurum2, varlikGuncelleDurum3 } from './varlik_arayuz.js';
 import { islemde } from './vt.js';
 
@@ -44,7 +44,7 @@ export async function idariUyariIsle(db: Pool, simdi = new Date()): Promise<numb
     const kalan = Math.ceil((+new Date(s.bitis) - +simdi) / 86_400_000);
     for (const e of [15, 45, 90]) if (kalan <= e && kalan > 0) { await kart(`sozlesme:${s.kimlik}:${e}`, mud, `${s.sozlesme_no} · Bitişe ${e} Gün`, `${s.karsi_taraf} · ${s.konu}; yenileme veya fesih önerisini hazırlayınız.`); break; }
   }
-  const c = `${simdi.getUTCFullYear()}-Q${Math.floor(simdi.getUTCMonth() / 3) + 1}`;
+  const c = `${istanbulYil(simdi)}-Q${Math.floor(istanbulAy(simdi) / 3) + 1}`;
   if ((await db.query(`SELECT 1 FROM varlik LIMIT 1`)).rowCount) await kart(`sayim:${c}`, sor, `${c} Varlık ve Sarf Sayımı`, 'Üç aylık demirbaş, cihaz ve sarf malzeme sayımını kaydediniz.', gunEkle(simdi, 14));
   return n;
 }

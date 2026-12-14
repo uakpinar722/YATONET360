@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { UUID, istanbulBugun } from './yat.js';
+import { UUID, istanbulBugun, istanbulYil } from './yat.js';
 import { problemKaydiEkleSurumHizmet } from './problem_arayuz.js';
 import { islemde } from './vt.js';
 
@@ -134,7 +134,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN'); let p: string | null = null;
       if (g.sonuc === 'Beklenmeyen') {
-        const no = `PRB-${new Date().getFullYear()}-${String(await sayac(c, 'problem_kaydi')).padStart(4, '0')}`;
+        const no = `PRB-${istanbulYil()}-${String(await sayac(c, 'problem_kaydi')).padStart(4, '0')}`;
         p = (await problemKaydiEkleSurumHizmet(c, [no, `${ys.surum} · ${g.alan}`, g.aciklama!.trim(), o.kullanici])).rows[0].kimlik;
         await kartAc(c, { tur: 'Problem Kaydı', kategori: 'gorev', baslik: `${no} · ${ys.surum} · ${g.alan}`, sahipKullanici: o.kullanici, sonZaman: new Date(Date.now() + 7 * 86_400_000), nesneTuru: 'Problem', nesneKimligi: p! });
       }

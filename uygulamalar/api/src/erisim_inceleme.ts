@@ -8,7 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { isGunuSonu } from './teklif.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { rolAtamasiGuncelle } from './erisim_arayuz.js';
 
@@ -29,13 +29,13 @@ async function incelemeAc(db: Db, baslik: string, makam: string, kapsam: string,
 
 /** YG-1046, YG-1639: ayrıcalıklı hesaplar 3 ayda bir, diğerleri 6 ayda bir; birim müdürleri kendi birimini inceler. */
 export async function erisimIncelemeAc(db: Pool, simdi = new Date()): Promise<void> {
-  const y = simdi.getUTCFullYear(); const c = Math.floor(simdi.getUTCMonth() / 3) + 1; const btm = await rolId(db, BTM);
+  const y = istanbulYil(simdi); const c = Math.floor(istanbulAy(simdi) / 3) + 1; const btm = await rolId(db, BTM);
   // YG-1645 (A34): Müdür Yardımcısı görevdeyse paketi o hazırlar ve Bilgi İşlem Müdürü onayına gönderir; yoksa Müdür doğrudan karar verir.
   const bimy = await rolId(db, BIMY); const paket = (await rolSahipleri(db, bimy)).length > 0;
   if (await birKez(db, 'erisim_inceleme_ayricalikli', `${y}-Q${c}`)) await incelemeAc(db, paket ? 'Üç Aylık Ayrıcalıklı Hesap Erişim İnceleme Paketi' : 'Ayrıcalıklı Hesap İncelemesi', paket ? bimy : btm, 'Ayrıcalıklı', `${y}-Q${c}`, `${KALEM} AND r.ayricalikli_rol`, [], simdi, paket);
   // YG-1044: ortak envanter (API anahtarları, veritabanı hesapları, dış portal ve acil erişim) üç ayda bir Bilgi İşlem Müdürünce incelenir.
   if (await birKez(db, 'erisim_envanteri', `${y}-Q${c}`)) await kartAc(db, { tur: ENVANTER_KART, kategori: 'gorev', baslik: `${y}-Q${c} · Erişim Envanteri İncelemesi`, ozet: 'API anahtarları, veritabanı hesapları, dış portal ve acil erişimleri ortak envanterde inceleyiniz.', sahipRol: btm, sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Erişim Envanteri', nesneKimligi: `${y}-Q${c}` });
-  const donem = `${y}-H${simdi.getUTCMonth() < 6 ? 1 : 2}`;
+  const donem = `${y}-H${istanbulAy(simdi) < 6 ? 1 : 2}`;
   if (!(await birKez(db, 'erisim_inceleme', donem))) return;
   const birimler: string[] = [];
   for (const m of BIRIM_MUDUR) {
