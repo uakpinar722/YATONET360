@@ -11,7 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { R2 } from './para.js';
-import { ceoGirisEngeli } from './ceo_kurali.js';
+import { kayitSahibi } from './ceo_kurali.js';
 
 /**
  * SEY-1 (CEO 09.12.2026): personel seyahat talebi ve rezervasyon takibi.
@@ -101,9 +101,9 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/seyahat', oturumlu, async (i, y) => {
-    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
-    const g = (i.body ?? {}) as { cikis?: string; varis?: string; gidis?: string; donus?: string; mesafeKm?: number; ulasim?: string; konaklamaGece?: number; gerekce?: string; dosya?: string; yurtDisi?: boolean; ulasimTahminiEur?: number };
+    const g = (i.body ?? {}) as { cikis?: string; varis?: string; gidis?: string; donus?: string; mesafeKm?: number; ulasim?: string; konaklamaGece?: number; gerekce?: string; dosya?: string; yurtDisi?: boolean; ulasimTahminiEur?: number; adina?: string };
+    const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; const kisi = ks.kisi; // CEO-1: CEO Asistanı "CEO adına" girer, CEO onaylar
     if (!g.cikis?.trim() || !g.varis?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Çıkış yeri, varış yeri ve gerekçe zorunludur.' });
     if (!TARIH.test(g.gidis ?? '') || !TARIH.test(g.donus ?? '') || g.donus! < g.gidis!) return y.code(400).send({ hata: 'Gidiş ve dönüş tarihlerini geçerli aralıkla giriniz.' });
     if (g.gidis! < bugun()) return y.code(409).send({ hata: 'Seyahat talebi yolculuktan önce açılır; geçmiş tarihli yolculuk masraf fişiyle bildirilir.' });
@@ -112,14 +112,14 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
     const gece = Math.max(0, Math.floor(Number(g.konaklamaGece ?? 0)));
     const gun = Math.round((new Date(g.donus!).getTime() - new Date(g.gidis!).getTime()) / 86_400_000) + 1;
     if (gece > gun) return y.code(400).send({ hata: 'Konaklama gecesi seyahat gününden fazla olamaz.' });
-    if (g.dosya && (!UUID.test(g.dosya) || !(await dosyaErisimi(b.db, o.kullanici, g.dosya)))) return y.code(400).send({ hata: 'Bağlanacak dosya bulunamadı veya erişim yetkiniz yok.' });
+    if (g.dosya && (!UUID.test(g.dosya) || !(await dosyaErisimi(b.db, kisi, g.dosya)))) return y.code(400).send({ hata: 'Bağlanacak dosya bulunamadı veya erişim yetkiniz yok.' });
     const tahmini = await seyahatTahmini(b.db, { ulasimEur: Number(g.ulasimTahminiEur ?? 0), gece, gun, yurtDisi: Boolean(g.yurtDisi) });
     const r = await islem(async (c) => {
       const yil = istanbulYil(); const no = `LGM-SY-${yil}-${String(await sayac(c, `seyahat:${yil}`)).padStart(4, '0')}`;
       const t = (await c.query(`INSERT INTO seyahat_talebi (talep_no, personel_ref, dosya_ref, yurt_disi, cikis, varis, gidis_tarihi, donus_tarihi, mesafe_km, ulasim_turu, konaklama_gece, gerekce, tahmini_eur) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`,
-        [no, o.kullanici, g.dosya ?? null, Boolean(g.yurtDisi), g.cikis!.trim(), g.varis!.trim(), g.gidis, g.donus, Number(g.mesafeKm) > 0 ? Number(g.mesafeKm) : null, g.ulasim, gece, g.gerekce!.trim(), tahmini])).rows[0];
+        [no, kisi, g.dosya ?? null, Boolean(g.yurtDisi), g.cikis!.trim(), g.varis!.trim(), g.gidis, g.donus, Number(g.mesafeKm) > 0 ? Number(g.mesafeKm) : null, g.ulasim, gece, g.gerekce!.trim(), tahmini])).rows[0];
       // Birim amiri zinciri (idari talepteki ihtiyaç zinciriyle aynı); yurt dışında GMY son makamdır.
-      const zincir = await (await import('./idari_talep.js')).ihtiyacZinciri(c, o.kullanici);
+      const zincir = await (await import('./idari_talep.js')).ihtiyacZinciri(c, kisi);
       const gmy = await rolId(c, GMY); if (g.yurtDisi && zincir[zincir.length - 1] !== gmy && zincir[zincir.length - 1] !== await rolId(c, 'CEO')) zincir.push(gmy);
       await kartAc(c, { tur: 'Seyahat Talebi', baslik: `${no} · ${g.varis!.trim()} · ${tr(g.gidis!)}–${tr(g.donus!)}`, ozet: `${g.ulasim}${gece ? ` · ${gece} gece konaklama` : ''} · Tahmini ${tahmini.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR · ${g.gerekce!.trim().slice(0, 120)}`, hazirlayan: o.kullanici, zincir, nesneTuru: 'Seyahat Talebi', nesneKimligi: t.kimlik, tutar: tahmini });
       return { kimlik: t.kimlik as string, talepNo: no };

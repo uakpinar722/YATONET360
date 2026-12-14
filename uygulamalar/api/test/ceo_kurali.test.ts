@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { COOKIE_ADI } from '../src/ayarlar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // CEO-1, IDT-1, ZMT-1, YDG-1 (CEO 14.12.2026): CEO kişisel/operasyonel giriş formu doldurmaz; CEO adına kaydı CEO Asistanı girer.
@@ -30,6 +31,36 @@ describe('CEO giriş formu doldurmaz (CEO-1)', () => {
     expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE nesne_kimligi = $1`, [r.json().kimlik])).rowCount).toBe(0);
     expect((await o.sup.query(`SELECT aktor_ref FROM denetim_izi WHERE eylem = 'CEO Adına Yurt Dışı Görevlendirme' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0]?.aktor_ref).toBe(o.K.asi);
     expect((await o.ist('POST', '/api/yurtdisi-gorev', await o.gir('ds'), { ...G, adina: 'CEO' })).statusCode).toBe(403);
+  });
+
+  it('CEO Asistanı CEO adına izin, masraf, özel araç ve seyahat girer; kayıt CEO\'nun, hazırlayan asistan, onay CEO\'da; başkası giremez', async () => {
+    const asi = await o.gir('asi'); const ds = await o.gir('ds');
+    const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+    const ileri = (g: number) => new Date(Date.now() + g * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+    const ceoRol = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'CEO'`)).rows[0].kimlik as string;
+    const istekler: [string, string, object][] = [
+      ['/api/izin', 'izin_talebi', { tur: 'Mazeret', baslangic: ileri(30), bitis: ileri(30) }],
+      ['/api/masraf', 'personel_masraf_fisi', { tur: 'Yemek', tarih: bugun, tutarTl: 400, kur: 40, belgeOzeti: 'CEO-F1' }],
+      ['/api/ozel-arac-onayi', 'ozel_arac_onayi', { tarih: ileri(10), guzergah: 'Bodrum–Göcek', gerekce: 'Saha ziyareti' }],
+      ['/api/seyahat', 'seyahat_talebi', { cikis: 'İstanbul', varis: 'Bodrum', gidis: ileri(20), donus: ileri(21), ulasim: 'Uçak (Ekonomi)', mesafeKm: 700, gerekce: 'Müşteri ziyareti' }],
+    ];
+    for (const [u, tablo, p] of istekler) {
+      const r = await o.ist('POST', u, asi, { ...p, adina: 'CEO' }); expect(r.statusCode, u + ' ' + r.body).toBe(200);
+      const kimlik = r.json().kimlik as string;
+      const sahip = (await o.sup.query(`SELECT personel_ref FROM ${tablo} WHERE kimlik = $1`, [kimlik])).rows[0].personel_ref as string;
+      expect((await o.sup.query(`SELECT 1 FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2 AND atama_durumu = 'Aktif'`, [sahip, ceoRol])).rowCount, u).toBe(1);
+      const k = (await o.sup.query(`SELECT hazirlayan_ref, zincir FROM is_karti WHERE nesne_kimligi = $1`, [kimlik])).rows[0];
+      expect(k.hazirlayan_ref, u).toBe(o.K.asi); expect(k.zincir[0], u + ' ilk onay makamı').toBe(ceoRol);
+      expect((await o.ist('POST', u, ds, { ...p, adina: 'CEO' })).statusCode, u).toBe(403);
+    }
+    // Fiş görselini hazırlayan asistan bağlar; ilgisiz personel bağlayamaz.
+    const fis = (await o.sup.query(`SELECT kimlik FROM personel_masraf_fisi WHERE belge_ozeti = 'CEO-F1'`)).rows[0].kimlik as string;
+    const yukle = async (k: string) => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=Fis&tur=Foto&bagTuru=Masraf&bagKimligi=${fis}&kaynak=Sistem&dosya=k.pdf`, headers: { 'x-yatonet': '1', 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: await o.gir(k) }, payload: Buffer.from(`%PDF-1.4\n${Math.random()}\n%%EOF`) }); return r.json().belge as string | undefined; };
+    const be = await yukle('asi'); expect(be).toBeTruthy();
+    expect((await o.ist('POST', `/api/masraf/${fis}/belge`, ds, { belge: be })).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/masraf/${fis}/belge`, asi, { belge: be })).statusCode).toBe(200);
+    // Taslak fişi yalnız sahibi onaya gönderir; CEO adına fiş taslak saklanmaz.
+    expect((await o.ist('POST', '/api/masraf', asi, { tur: 'Yemek', tarih: bugun, tutarTl: 400, kur: 40, belgeOzeti: 'CEO-F2', taslak: true, adina: 'CEO' })).statusCode).toBe(400);
   });
 
   it('düğme altındaki onay makamı asıl rolden gelir (YDG-1)', async () => {

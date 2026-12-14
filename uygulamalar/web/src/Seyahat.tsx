@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { sayiOku, isoZaman } from './bicim';
+import { useCeoAdina } from './CeoAdina';
 
 /** SEY-1: personel seyahat talebi; birim amiri (yurt dışında GMY) onayı; İdari İşler rezervasyonu ve belgesi; masraf bağlama ve tamamlama. */
 type T = { kimlik: string; talep_no: string; cikis: string; varis: string; gidis: string; donus: string; yurt_disi: boolean; ulasim_turu: string; konaklama_gece: number; tahmini_eur: string; gerceklesen_eur: string | null; durum: string; personel: string; benim: boolean; rezervasyon: number };
@@ -51,9 +52,10 @@ function Ayrinti({ id, bitti }: { id: string; bitti: (m: string) => void }) {
 export function Seyahat() {
   const [v, setV] = useState<L | null>(null); const [f, setF] = useState(BOS); const [m, setM] = useState(''); const [ac, setAc] = useState('');
   const yk = () => void istek<L>('/seyahat').then(setV).catch(() => setV(null));
+  const { ek } = useCeoAdina(); // CEO-1
   useEffect(yk, []);
   if (!v) return null;
-  const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, mesafeKm: sayiOku(f.mesafeKm) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: sayiOku(f.ulasimTahminiEur) || 0 })
+  const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, mesafeKm: sayiOku(f.mesafeKm) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: sayiOku(f.ulasimTahminiEur) || 0, ...ek })
     .then((r) => { setM(`${r.talepNo} onaya gönderildi. Tahmini tutar ${eur(r.tahmini)}.${r.uyari ? ` ${r.uyari}` : ''}`); setF(BOS); yk(); }).catch((e) => setM((e as Error).message));
   return (<details><summary><span className="oz-bas">Seyahat Talepleri</span><span className="oz-ek">{v.talepler.filter((x) => !['Tamamlandı', 'Reddedildi', 'İptal'].includes(x.durum)).length} açık</span></summary>
     <div className="not">Ulaşım ve konaklama ihtiyacınızı yolculuktan önce bildiriniz. Talep birim amirinizin (yurt dışında ayrıca Genel Müdür Yardımcısının) onayından sonra İdari İşlerce rezerve edilir. 500 km üzerinde uçak (ekonomi), altında karayolu kullanılır.</div>

@@ -32,7 +32,7 @@ import { odemeTalimatiKayitEkle, odemeTalimatiKayitGuncelle, hakedisMahsubuGunce
 import { teslimKaydiKayitEkle, teslimKaydiKayitGuncelle } from './teslim_arayuz.js';
 import { ucuncuKisiOdemeGuncelleDurum } from './alacak_arayuz.js';
 import { R2 } from './para.js';
-import { ceoGirisEngeli } from './ceo_kurali.js';
+import { kayitSahibi } from './ceo_kurali.js';
 
 type Db = Pool | PoolClient;
 const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -324,6 +324,8 @@ kapanisKaydet('İzin Talebi', async (c, k, karar) => {
 belgeBagiKaydet('Masraf', async (db, k, id) => {
   const t = (await db.query(`SELECT personel_ref FROM personel_masraf_fisi WHERE kimlik::text = $1`, [id])).rows[0]; if (!t) return 'yok';
   if (t.personel_ref === k) return 'tamam';
+  // CEO-1: CEO adına girilen fişin görselini hazırlayan CEO Asistanı yükler (kağıt fiş görselsiz onaylanmaz).
+  if ((await db.query(`SELECT 1 FROM is_karti WHERE nesne_kimligi = $1 AND tur = 'Masraf Fişi' AND hazirlayan_ref = $2 LIMIT 1`, [id, k])).rowCount) return 'tamam';
   return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi LIKE 'Muhasebe ve Finans%' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yok';
 });
 kapanisKaydet('Masraf Fişi', async (c, k, karar) => {
@@ -1026,7 +1028,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   s.post('/masraf/:id/belge', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const be = ((i.body ?? {}) as { belge?: string }).belge;
     if (!UUID.test(id) || !be || !UUID.test(be) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Masraf' AND bag_kimligi = $2`, [be, id])).rowCount) return y.code(400).send({ hata: 'Fiş görselini yüklemenizi rica ederiz.' });
-    const r = await b.db.query(`UPDATE personel_masraf_fisi SET belge_ref = $2 WHERE kimlik = $1 AND personel_ref = $3 AND durum NOT IN ('Onaylandı', 'Reddedildi', 'Ödendi')`, [id, be, o.kullanici]);
+    // CEO-1: CEO adına girilen fişin görselini hazırlayan (CEO Asistanı) da bağlar.
+    const r = await b.db.query(`UPDATE personel_masraf_fisi SET belge_ref = $2 WHERE kimlik = $1 AND (personel_ref = $3 OR EXISTS (SELECT 1 FROM is_karti k WHERE k.nesne_kimligi = $1::text AND k.tur = 'Masraf Fişi' AND k.hazirlayan_ref = $3)) AND durum NOT IN ('Onaylandı', 'Reddedildi', 'Ödendi')`, [id, be, o.kullanici]);
     return r.rowCount ? { tamam: true } : yok(y);
   });
   s.post('/izin/:id/belge', oturumlu, async (i, y) => { // YG-952
@@ -1043,8 +1046,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     return bk ? { yil: Number(bugun.slice(0, 4)), hak: bk.hak, kullanilan: bk.kullanilan, kalan: bk.hak - bk.kullanilan } : { yil: Number(bugun.slice(0, 4)), hak: 0, kullanilan: 0, kalan: 0 };
   });
   s.post('/izin', oturumlu, async (i, y) => {
-    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
-    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; baslangic?: string; bitis?: string; vekil?: string; bolunmus?: boolean };
+    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; baslangic?: string; bitis?: string; vekil?: string; bolunmus?: boolean; adina?: string };
+    const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; const kisi = ks.kisi; // CEO-1: CEO girmez; CEO Asistanı "CEO adına" girer, CEO onaylar
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     if (!g.tur?.trim() || !g.baslangic || !g.bitis || g.bitis < g.baslangic) return y.code(400).send({ hata: 'İzin türü ve geçerli tarih aralığı zorunludur.' });
     const tatil = new Set((await b.db.query(`SELECT to_char(tarih, 'YYYY-MM-DD') t FROM resmi_tatil`)).rows.map((r) => r.t as string));
@@ -1052,15 +1055,15 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (n === 0) return y.code(400).send({ hata: 'Seçilen tarihlerde çalışma günü yoktur.' });
     const yil = Number(g.baslangic.slice(0, 4));
     if (g.tur === 'Yıllık') {
-      const bk = await izinBakiyesi(b.db, o.kullanici, yil, g.baslangic); // YG-948
+      const bk = await izinBakiyesi(b.db, kisi, yil, g.baslangic); // YG-948
       if (!bk) return y.code(409).send({ hata: 'Yıllık izin hakkı bir yıllık kıdem tamamlanınca doğar; personel kartınızdaki işe giriş tarihini İnsan Kaynaklarıyla teyit etmenizi rica ederiz.' });
       if (bk.hak - bk.kullanilan < n) return y.code(409).send({ hata: `Bakiye yetersiz: kalan ${bk.hak - bk.kullanilan} gün.` });
-      const be = await (await import('./ik.js')).izinBolumEngeli(b.db, o.kullanici, { baslangic: g.baslangic, bitis: g.bitis, gun: n, bolunmus: g.bolunmus }, bk.hak, bk.kullanilan); if (be) return y.code(409).send({ hata: be }); // YG-949
+      const be = await (await import('./ik.js')).izinBolumEngeli(b.db, kisi, { baslangic: g.baslangic, bitis: g.bitis, gun: n, bolunmus: g.bolunmus }, bk.hak, bk.kullanilan); if (be) return y.code(409).send({ hata: be }); // YG-949
     }
-    if ((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kullanici_ref = $1 AND a.bitis_zamani IS NULL AND d.statu IN ('Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda') LIMIT 1`, [o.kullanici])).rowCount && !g.vekil) return y.code(400).send({ hata: 'Açık dosyanız var; vekil belirleyiniz.' });
+    if ((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kullanici_ref = $1 AND a.bitis_zamani IS NULL AND d.statu IN ('Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda') LIMIT 1`, [kisi])).rowCount && !g.vekil) return y.code(400).send({ hata: 'Açık dosyanız var; vekil belirleyiniz.' });
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO izin_talebi (personel_ref, izin_turu, baslangic, bitis, gun, vekil_ref, bolunmus, durum) VALUES ($1,$2,$3,$4,$5,$6,$7,'Birim Amirinde') RETURNING kimlik`, [o.kullanici, g.tur, g.baslangic, g.bitis, n, g.vekil ?? null, Boolean(g.bolunmus)])).rows[0];
-      const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [o.kullanici])).rows[0];
+      const r = (await c.query(`INSERT INTO izin_talebi (personel_ref, izin_turu, baslangic, bitis, gun, vekil_ref, bolunmus, durum) VALUES ($1,$2,$3,$4,$5,$6,$7,'Birim Amirinde') RETURNING kimlik`, [kisi, g.tur, g.baslangic, g.bitis, n, g.vekil ?? null, Boolean(g.bolunmus)])).rows[0];
+      const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kisi])).rows[0];
       const amir = await onayMakami(c, rl.kimlik);
       const ik = await rolId(c, 'İnsan Kaynakları Sorumlusu');
       const zincir = (await rolSahipleri(c, ik)).length ? [amir, ik] : [amir]; // KT-1: önce birim amiri, sonra İnsan Kaynakları
@@ -1130,14 +1133,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-920, YG-921: masraf; limit EUR, form TL; 30 gün sınırı; aşan ödenmez; belgesiz ve mükerrer kabul edilmez; 250 EUR üstü TİD.
   // YG-922: Saha Sorumlusu dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar.
   s.post('/ozel-arac-onayi', oturumlu, async (i, y) => {
-    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
-    const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; guzergah?: string; gerekce?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; guzergah?: string; gerekce?: string; adina?: string };
+    const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; const kisi = ks.kisi; // CEO-1: CEO'nun km bedeli için özel araç onayını CEO Asistanı "CEO adına" girer
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.guzergah?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Yolculuk tarihi, güzergâh ve gerekçe zorunludur.' });
     if (g.tarih! < istanbulBugun()) return y.code(409).send({ hata: 'Özel araç kullanımı yolculuktan önce onaya sunulur.' });
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO ozel_arac_onayi (personel_ref, tarih, guzergah, gerekce) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [o.kullanici, g.tarih, g.guzergah!.trim(), g.gerekce!.trim()])).rows[0];
-      const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [o.kullanici])).rows[0];
+      const r = (await c.query(`INSERT INTO ozel_arac_onayi (personel_ref, tarih, guzergah, gerekce) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [kisi, g.tarih, g.guzergah!.trim(), g.gerekce!.trim()])).rows[0];
+      const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kisi])).rows[0];
       await kartAc(c, { tur: 'Özel Araç Kullanımı', baslik: `Özel Araç Kullanımı · ${g.tarih!.split('-').reverse().join('.')}`, ozet: `${g.guzergah!.trim()} · ${g.gerekce!.trim()}`, hazirlayan: o.kullanici, zincir: [await onayMakami(c, rl.kimlik)], nesneTuru: 'Özel Araç Onayı', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, durum: 'Onayda' };
     });
@@ -1152,10 +1155,10 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const sira = [ilk, (await rolSahipleri(c, kontrol)).length ? kontrol : null, son].filter((x): x is string => Boolean(x));
     return [...new Set(sira)];
   }
-  async function masrafOnayaGonder(c: PoolClient, kullanici: string, id: string, tur: string, od: number, istisna: string | null) {
+  async function masrafOnayaGonder(c: PoolClient, kullanici: string, id: string, tur: string, od: number, istisna: string | null, hazirlayan = kullanici) {
     const zincir = await masrafZinciri(c, kullanici);
     if (istisna || od > await parametre(c, 'masraf_tid_esik_eur')) { const tid = await rolId(c, 'Ticari İşler Direktörü'); if (!zincir.includes(tid)) zincir.push(tid); }
-    await kartAc(c, { tur: 'Masraf Fişi', baslik: `Masraf Fişi · ${tur}`, ozet: `${tutar(od)} EUR${istisna ? ` · Konaklama sınırı istisnası: ${istisna}` : ''}`, hazirlayan: kullanici, zincir, nesneTuru: 'Masraf', nesneKimligi: id });
+    await kartAc(c, { tur: 'Masraf Fişi', baslik: `Masraf Fişi · ${tur}`, ozet: `${tutar(od)} EUR${istisna ? ` · Konaklama sınırı istisnası: ${istisna}` : ''}`, hazirlayan, zincir, nesneTuru: 'Masraf', nesneKimligi: id });
   }
   // YG-920: taslak masraf fişleri ve onaya gönderme.
   s.get('/masraf/taslaklarim', oturumlu, async (i) => (await b.db.query(`SELECT kimlik, masraf_turu, fis_tarihi::text, belge_ozeti, tutar_tl, odenecek_eur, (fis_tarihi + 30 - (now() AT TIME ZONE 'Europe/Istanbul')::date) kalan_gun, (fis_tarihi + 30)::text son_teslim FROM personel_masraf_fisi WHERE personel_ref = $1 AND durum = 'Taslak' ORDER BY fis_tarihi`, [i.oturum!.kullanici])).rows);
@@ -1172,8 +1175,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     });
   });
   s.post('/masraf', oturumlu, async (i, y) => {
-    if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
-    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; tarih?: string; tutarTl?: number; kur?: number; miktar?: number; belge?: string; belgeOzeti?: string; belgeTuru?: string; istisna?: string; taslak?: boolean };
+    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; tarih?: string; tutarTl?: number; kur?: number; miktar?: number; belge?: string; belgeOzeti?: string; belgeTuru?: string; istisna?: string; taslak?: boolean; adina?: string };
+    const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; const kisi = ks.kisi; // CEO-1: CEO Asistanı "CEO adına" girer
+    if (ks.ceoAdina && g.taslak) return y.code(400).send({ hata: 'CEO adına masraf fişi taslak olarak saklanmaz; doğrudan onaya gönderilir.' });
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     // YG-955: kur girilmezse fiş tarihindeki (veya önceki son yayın) TCMB EUR satış kuru kullanılır.
     if (!(Number(g.kur) > 0) && g.tarih) { const k = await (await import('./doviz.js')).kurGetir(b.db, 'EUR', g.tarih); if (k) g.kur = k.kur; }
@@ -1184,21 +1188,21 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     // YG-922: şirket aracı tahsis edilmez, yakıt masraf türü değildir; km bedeli Saha Sorumlusuna açıktır, diğer personelde özel araç kullanımı önceden onaylanmış olmalıdır.
     if (/yakıt|akaryakıt/i.test(g.tur)) return y.code(400).send({ hata: 'Şirket aracı tahsis edilmediğinden yakıt masrafı girilmez; özel araçla yolculukta km bedeli kullanılır.' });
     if (g.tur === 'Km') {
-      const ss = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Saha Sorumlusu'`, [o.kullanici])).rowCount;
-      if (!ss && !(await b.db.query(`SELECT 1 FROM ozel_arac_onayi WHERE personel_ref = $1 AND tarih = $2::date AND durum = 'Onaylandı'`, [o.kullanici, g.tarih])).rowCount) return y.code(409).send({ hata: 'Km bedeli için o günkü özel araç kullanımının önceden onaylanmış olması gerekir.' });
+      const ss = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Saha Sorumlusu'`, [kisi])).rowCount;
+      if (!ss && !(await b.db.query(`SELECT 1 FROM ozel_arac_onayi WHERE personel_ref = $1 AND tarih = $2::date AND durum = 'Onaylandı'`, [kisi, g.tarih])).rowCount) return y.code(409).send({ hata: 'Km bedeli için o günkü özel araç kullanımının önceden onaylanmış olması gerekir.' });
     }
     const eur = R2(Number(g.tutarTl) / Number(g.kur));
     const lim = { km: await parametre(b.db, 'masraf_km_eur'), yemek: await parametre(b.db, 'masraf_yemek_eur'), konaklama: await parametre(b.db, 'masraf_konaklama_eur') };
     // YG-921: konaklamada aşan kısım gerekçeli istisnayla Ticari İşler Direktörü onayına bağlanır; istisna yoksa ödenmez.
     const istisna = g.tur === 'Konaklama' && g.istisna?.trim() && masrafOdenecek(g.tur, eur, Number(g.miktar ?? 1), lim) < eur ? g.istisna.trim() : null;
     const od = istisna ? eur : masrafOdenecek(g.tur, eur, Number(g.miktar ?? 1), lim);
-    if ((await b.db.query(`SELECT 1 FROM personel_masraf_fisi WHERE personel_ref = $1 AND belge_ozeti = $2 AND durum <> 'Reddedildi'`, [o.kullanici, g.belgeOzeti.trim()])).rowCount) return y.code(409).send({ hata: 'Bu belge daha önce girilmiştir.' });
+    if ((await b.db.query(`SELECT 1 FROM personel_masraf_fisi WHERE personel_ref = $1 AND belge_ozeti = $2 AND durum <> 'Reddedildi'`, [kisi, g.belgeOzeti.trim()])).rowCount) return y.code(409).send({ hata: 'Bu belge daha önce girilmiştir.' });
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO personel_masraf_fisi (personel_ref, masraf_turu, fis_tarihi, tutar_tl, kur, tutar_eur, odenecek_eur, miktar, belge_ref, belge_ozeti, belge_turu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11, 'Kağıt Fiş')) RETURNING kimlik`, [o.kullanici, g.tur, g.tarih, g.tutarTl, g.kur, eur, od, g.miktar ?? 1, g.belge ?? null, g.belgeOzeti!.trim(), g.belgeTuru ?? null])).rows[0];
+      const r = (await c.query(`INSERT INTO personel_masraf_fisi (personel_ref, masraf_turu, fis_tarihi, tutar_tl, kur, tutar_eur, odenecek_eur, miktar, belge_ref, belge_ozeti, belge_turu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11, 'Kağıt Fiş')) RETURNING kimlik`, [kisi, g.tur, g.tarih, g.tutarTl, g.kur, eur, od, g.miktar ?? 1, g.belge ?? null, g.belgeOzeti!.trim(), g.belgeTuru ?? null])).rows[0];
       if (istisna) await c.query(`UPDATE personel_masraf_fisi SET istisna_gerekcesi = $2 WHERE kimlik = $1`, [r.kimlik, istisna]);
       // YG-920: taslak fiş onaya düşmez; personel "Onaya Gönder" ile gönderir (30 gün kuralı gönderimde yeniden denetlenir).
       if (g.taslak) { await c.query(`UPDATE personel_masraf_fisi SET durum = 'Taslak' WHERE kimlik = $1`, [r.kimlik]); return { kimlik: r.kimlik, odenecek: od, kesilen: R2(eur - od), durum: 'Taslak' }; }
-      await masrafOnayaGonder(c, o.kullanici, r.kimlik, g.tur!, od, istisna);
+      await masrafOnayaGonder(c, kisi, r.kimlik, g.tur!, od, istisna, o.kullanici);
       return { kimlik: r.kimlik, odenecek: od, kesilen: R2(eur - od) };
     });
   });

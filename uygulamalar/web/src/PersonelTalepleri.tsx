@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
+import { useCeoAdina } from './CeoAdina';
 
 /** YG-948: talep ekranında yıllık izin hakkı ve kalan bakiye. */
 export function IzinBakiyesi() {
@@ -13,12 +14,12 @@ export function IzinBakiyesi() {
 
 /** YG-922: Saha Sorumlusu dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar. */
 export function OzelAracOnayi() {
-  const [f, setF] = useState({ tarih: '', guzergah: '', gerekce: '' }); const [m, setM] = useState('');
+  const [f, setF] = useState({ tarih: '', guzergah: '', gerekce: '' }); const [m, setM] = useState(''); const { adina, ek } = useCeoAdina(); // CEO-1
   return <><Bolum b="Özel Araç Kullanımı Ön Onayı" /><div className="ozet">{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="oa-t">Yolculuk Tarihi</label><input required id="oa-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
     <label htmlFor="oa-g">Güzergâh</label><input required id="oa-g" value={f.guzergah} onChange={(e) => setF({ ...f, guzergah: e.target.value })} />
     <label htmlFor="oa-r">Gerekçe</label><input required id="oa-r" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    <OnayaGonder rol="Birim Amiriniz" className="btn2" disabled={!f.tarih || !f.guzergah.trim() || !f.gerekce.trim()} onClick={() => void istek('/ozel-arac-onayi', f).then(() => { setM('Talebiniz birim amirinizin onayına gönderildi.'); setF({ tarih: '', guzergah: '', gerekce: '' }); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>;
+    <OnayaGonder rol={adina ? 'CEO' : 'Birim Amiriniz'} className="btn2" disabled={!f.tarih || !f.guzergah.trim() || !f.gerekce.trim()} onClick={() => void istek('/ozel-arac-onayi', { ...f, ...ek }).then(() => { setM(adina ? 'CEO adına talep CEO\'nun onayına gönderildi.' : 'Talebiniz birim amirinizin onayına gönderildi.'); setF({ tarih: '', guzergah: '', gerekce: '' }); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>;
 }
 
 /** YG-976: personel istifasını kendisi bildirir; bildirim zamanı kayda geçer, İnsan Kaynaklarına görev düşer. */

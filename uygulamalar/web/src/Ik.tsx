@@ -7,6 +7,7 @@ import { sayiOku, tarih } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum } from './BolumAciklama';
+import { useCeoAdina } from './CeoAdina';
 
 type Yap = (f: () => Promise<any>) => Promise<void>;
 const saat = (dk: number) => `${Math.floor(dk / 60)} sa ${dk % 60} dk`;
@@ -15,7 +16,7 @@ type Pers = { kimlik: string; ad_soyad: string; ise_giris_tarihi: string | null;
 
 /** Personelin kendi puantaj, disiplin, ayrılış ve yurt dışı işlemleri. */
 export function PersonelIslemlerim({ yap, ceo = false, asistan = false }: { yap: Yap; ceo?: boolean; asistan?: boolean }) {
-  const [adina, setAdina] = useState(false); // CEO-1: CEO Asistanı CEO adına kayıt girer
+  const { adina } = useCeoAdina(); // CEO-1: İdari İşlemlerim'deki tek "Kayıtları CEO adına gir" seçimi
   const [p, setP] = useState({ tarih: '', gunTuru: 'Çalışma', giris: '', cikis: '', nobetFiili: '' }); const [d, setD] = useState<{ kimlik: string; konu: string; kademe: string; savunma_son: string | null; savunma: string | null; karar: string | null; itiraz: string | null }[]>([]); const [m, setM] = useState<Record<string, string>>({}); const [a, setA] = useState<{ kimlik: string; benim: boolean; son_is_gunu: string; cihaz_beyan_zamani: string | null; gizlilik_okundu_zamani: string | null }[]>([]); const [cb, setCb] = useState(''); const [yd, setYd] = useState({ ulke: '', baslangic: '', bitis: '' });
   const yk = () => { void istek<typeof d>('/disiplin/benim').then(setD).catch(() => {}); void istek<typeof a>('/ayrilis').then((l) => setA(l.filter((x) => x.benim))).catch(() => {}); };
   useEffect(yk, []);
@@ -44,7 +45,7 @@ export function PersonelIslemlerim({ yap, ceo = false, asistan = false }: { yap:
     {!ceo && <><Bolum b="Yurt Dışı Görevlendirme" />
     <label htmlFor="yd-u">Ülke</label><input required id="yd-u" value={yd.ulke} onChange={(e) => setYd({ ...yd, ulke: e.target.value })} />
     <div className="iki-tarih"><div><label htmlFor="yd-b">Başlangıç</label><input required id="yd-b" type="date" value={yd.baslangic} onChange={(e) => setYd({ ...yd, baslangic: e.target.value })} /></div><div><label htmlFor="yd-s">Bitiş</label><input required id="yd-s" type="date" value={yd.bitis} onChange={(e) => setYd({ ...yd, bitis: e.target.value })} /></div></div>
-    {asistan && <label className="kutu"><input type="checkbox" checked={adina} onChange={(e) => setAdina(e.target.checked)} /><span>CEO adına (onaya gitmeden kaydedilir)</span></label>}
+    {asistan && adina && <div className="not">CEO'nun yurt dışı görevlendirmesi onaya gitmeden kaydedilir.</div>}
     {adina ? <button className="btn2" disabled={!yd.ulke.trim() || !yd.baslangic || !yd.bitis} onClick={() => void yap(() => istek('/yurtdisi-gorev', { ...yd, adina: 'CEO' }).then(() => ({ uyari: 'CEO adına görevlendirme kaydedildi.' })))}>CEO Adına Kaydet</button>
       : <OnayaGonder rol={makam ? `${makam} → Genel Müdür Yardımcısı` : 'Birim Amiriniz'} className="btn2" disabled={!yd.ulke.trim() || !yd.baslangic || !yd.bitis} onClick={() => void yap(() => istek('/yurtdisi-gorev', yd).then(() => ({ uyari: 'Görevlendirme onaya gönderildi.' })))}>Onaya Gönder</OnayaGonder>}</>}
   </>);
