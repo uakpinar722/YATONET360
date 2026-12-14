@@ -94,6 +94,7 @@ export function memnuniyetYollari(s: FastifyInstance, b: Baglam) {
     const roller = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
     tanimlar ??= JSON.parse(readFileSync(join(KOK, 'veri/sablon/rol_gorev_tanimlari.json'), 'utf-8')) as Record<string, Blok[]>;
     // YG-1513: form listesi bölümü belge kataloğundan üretilir.
-    return Promise.all(roller.filter((r) => tanimlar![r]).map(async (r) => ({ rol: r, bloklar: await gorevFormlari(b.db, r, tanimlar![r]!) })));
+    const doldur = await (await import('./akademi.js')).parametreDoldurucu(b.db); // CEO 15.12.2026: tutarlar Mali Parametrelerden ({{p:kod}})
+    return Promise.all(roller.filter((r) => tanimlar![r]).map(async (r) => ({ rol: r, bloklar: (await gorevFormlari(b.db, r, tanimlar![r]!)).map((x) => ({ ...x, m: doldur(x.m) })) })));
   });
 }

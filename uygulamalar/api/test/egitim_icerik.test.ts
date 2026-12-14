@@ -33,6 +33,19 @@ describe('Akademi dersleri (EGT-1)', () => {
     try { expect(await oku()).toContain('6.000,00 EUR'); } finally { await o.sup.query(`UPDATE sistem_parametresi SET deger = 5000 WHERE kod = 'limit_tid_eur'`); }
   });
 
+  it('görev tanımlarındaki tutarlar Mali Parametrelerden gelir; işaretçi ekrana çıkmaz (CEO 15.12.2026)', async () => {
+    const gt = readFileSync(join(KOK, 'veri', 'sablon', 'rol_gorev_tanimlari.json'), 'utf8');
+    const kodlar = [...new Set([...gt.matchAll(/\{\{p:([a-z0-9_]+)\}\}/g)].map((m) => m[1]!))];
+    expect(kodlar.length).toBeGreaterThan(5);
+    const var_ = new Set((await o.sup.query(`SELECT kod FROM sistem_parametresi WHERE kod = ANY($1)`, [kodlar])).rows.map((x) => x.kod as string));
+    expect(kodlar.filter((k) => !var_.has(k))).toEqual([]);
+    const tid = await o.gir('tid');
+    const metin = async () => JSON.stringify((await o.ist('GET', '/api/gorev-tanimim', tid)).json());
+    const once = await metin(); expect(once).not.toContain('{{p:'); expect(once).toContain('5.000,00 EUR');
+    await o.sup.query(`UPDATE sistem_parametresi SET deger = 6000 WHERE kod = 'limit_tid_eur'`);
+    try { expect(await metin()).toContain('6.000,00 EUR'); } finally { await o.sup.query(`UPDATE sistem_parametresi SET deger = 5000 WHERE kod = 'limit_tid_eur'`); }
+  });
+
   it('oturum süreleri kod sabitleriyle aynıdır (YG-1153)', () => {
     const bg = dersler.find((d) => d.kod === 'AKD-ZOR-02')!.icerik; const ky = dersler.find((d) => d.kod === 'AKD-ZOR-04')!.icerik;
     for (const t of [bg, ky]) { expect(t).toContain(`${KURAL.hareketsizlikDk} dakika işlem yapılmayan oturum kapanır`); expect(t).toContain(`en fazla ${KURAL.azamiOturumSaat} saat`); }

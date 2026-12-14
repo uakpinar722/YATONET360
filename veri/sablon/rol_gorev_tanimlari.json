@@ -34,7 +34,7 @@
 },
 {
 "t": "m",
-"m": "10.000,00 EUR (KDV hariç, onay tarihindeki TCMB döviz satış kuruyla) üzerindeki teklif, iş emri, ek iş ve sipariş taleplerine son onay verir; %5'in üzerindeki (en çok %10) iskontoyu Genel Müdür Yardımcısının görüşüyle uygular veya reddeder (Cilt VI §1.3)."
+"m": "{{p:limit_gmy_eur}} EUR (KDV hariç, onay tarihindeki TCMB döviz satış kuruyla) üzerindeki teklif, iş emri, ek iş ve sipariş taleplerine son onay verir; %5'in üzerindeki (en çok %10) iskontoyu Genel Müdür Yardımcısının görüşüyle uygular veya reddeder (Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -98,7 +98,7 @@
 },
 {
 "t": "m",
-"m": "Acil İlk Tedbir anlık bildirimlerini (tedbir ve tahmini tutar) izler; can ve çevre güvenliği için alınan ilk tedbirde harcama sınırı uygulanmaz; yatın daha fazla zarar görmesini önlemeye yönelik onaysız ilk tedbir 2.500,00 EUR ile sınırlıdır, hizmet görevlendirmesi olağan onay kapısından geçer (Cilt VI §2.5)."
+"m": "Acil İlk Tedbir anlık bildirimlerini (tedbir ve tahmini tutar) izler; can ve çevre güvenliği için alınan ilk tedbirde harcama sınırı uygulanmaz; yatın daha fazla zarar görmesini önlemeye yönelik onaysız ilk tedbir {{p:acil_sinir_eur}} EUR ile sınırlıdır, hizmet görevlendirmesi olağan onay kapısından geçer (Cilt VI §2.5)."
 },
 {
 "t": "m",
@@ -250,7 +250,7 @@
 },
 {
 "t": "m",
-"m": "10.000,00 EUR üzeri teklif, iş emri, ek iş ve sipariş son onayı; %5 üzeri (en çok %10) iskonto onayı (Cilt VI §1.3)."
+"m": "{{p:limit_gmy_eur}} EUR üzeri teklif, iş emri, ek iş ve sipariş son onayı; %5 üzeri (en çok %10) iskonto onayı (Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -626,7 +626,7 @@
 },
 {
 "t": "m",
-"m": "Altı direktörlüğü CEO adına yönetir; 10.000,00 EUR'ya kadar onay ve %5'e kadar iskonto yetkisini kullanır, direktörlükler arası çatışmayı çözer ve yüksek etkili istisnalarda hesap veren roldür (Cilt I §6.2, Tablo 7.2, Cilt VI §1.3)."
+"m": "Altı direktörlüğü CEO adına yönetir; {{p:limit_gmy_eur}} EUR'ya kadar onay ve %5'e kadar iskonto yetkisini kullanır, direktörlükler arası çatışmayı çözer ve yüksek etkili istisnalarda hesap veren roldür (Cilt I §6.2, Tablo 7.2, Cilt VI §1.3)."
 },
 {
 "t": "b",
@@ -638,7 +638,7 @@
 },
 {
 "t": "m",
-"m": "5.000,00 EUR üzerinden 10.000,00 EUR'ya kadar (KDV hariç) teklif, iş emri, ek iş ve sipariş taleplerine son onay verir; 10.000,00 EUR üzerini uygun görüşle CEO'ya arz eder veya gerekçeyle hazırlayana iade eder (Cilt VI §1.3, Cilt I §7.1). Kurtarma sözleşmesinde Teknik ve Operasyon Direktörünün yokluğunda koordinatör onayını kodlu YATONET 360 onayıyla verir (K-176, K-211); yurt dışı yat teklifini onaylar (K-200)."
+"m": "{{p:limit_tid_eur}} EUR üzerinden {{p:limit_gmy_eur}} EUR'ya kadar (KDV hariç) teklif, iş emri, ek iş ve sipariş taleplerine son onay verir; {{p:limit_gmy_eur}} EUR üzerini uygun görüşle CEO'ya arz eder veya gerekçeyle hazırlayana iade eder (Cilt VI §1.3, Cilt I §7.1). Kurtarma sözleşmesinde Teknik ve Operasyon Direktörünün yokluğunda koordinatör onayını kodlu YATONET 360 onayıyla verir (K-176, K-211); yurt dışı yat teklifini onaylar (K-200)."
 },
 {
 "t": "m",
@@ -662,7 +662,7 @@
 },
 {
 "t": "m",
-"m": "Kurumsal müşteride açık alacak 20.000,00 EUR üst sınırı aşıldığında yeni iş emrini onaylar (Cilt VI §7.4). Aşım onayı PH ve EK iş emirlerinde de kendisine düşer (K-209). Kilit rol (sözcü, nöbet sorumlusu, onay yetkili roller) atama talebine görüş verir; ekranında kırmızı görünen vekilsiz veya boş rolleri izler (K-209). Olağanüstü Olay Dönemi önerisine görüş verir ve koordinasyonda yer alır; CEO’ya ulaşılamazsa dönemi ilan eder (K-210). Konkordatodaki müşteride istisna dışı yeni işi (peşin ödemeyle) onaylar (K-210)."
+"m": "Kurumsal müşteride açık alacak {{p:kurumsal_kredi_limiti_eur}} EUR üst sınırı aşıldığında yeni iş emrini onaylar (Cilt VI §7.4). Aşım onayı PH ve EK iş emirlerinde de kendisine düşer (K-209). Kilit rol (sözcü, nöbet sorumlusu, onay yetkili roller) atama talebine görüş verir; ekranında kırmızı görünen vekilsiz veya boş rolleri izler (K-209). Olağanüstü Olay Dönemi önerisine görüş verir ve koordinasyonda yer alır; CEO’ya ulaşılamazsa dönemi ilan eder (K-210). Konkordatodaki müşteride istisna dışı yeni işi (peşin ödemeyle) onaylar (K-210)."
 },
 {
 "t": "m",
@@ -830,7 +830,7 @@
 },
 {
 "t": "m",
-"m": "10.000,00 EUR'ya kadar son onay; %5'e kadar iskonto (Cilt VI §1.3)."
+"m": "{{p:limit_gmy_eur}} EUR'ya kadar son onay; %5'e kadar iskonto (Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -862,7 +862,7 @@
 },
 {
 "t": "m",
-"m": "10.000,00 EUR üzerini ve %5 üzeri iskontoyu onaylayamaz (Cilt VI §1.3)."
+"m": "{{p:limit_gmy_eur}} EUR üzerini ve %5 üzeri iskontoyu onaylayamaz (Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -964,7 +964,7 @@
 },
 {
 "t": "m",
-"m": "Teklif yapısı, bütçe, idari satın alma, maliyet takibi, hakediş, faturalama, tahsilat ve finansal raporlamayı; insan kaynakları, idari işler ve idari tedariki kurumsal kontrol altında yürütür. Teklif, iş emri ve siparişte 5.000,00 EUR'ya kadar ilgili direktör olarak son onayı verir (Cilt I §6.2, §6.6, Cilt VI §1.3)."
+"m": "Teklif yapısı, bütçe, idari satın alma, maliyet takibi, hakediş, faturalama, tahsilat ve finansal raporlamayı; insan kaynakları, idari işler ve idari tedariki kurumsal kontrol altında yürütür. Teklif, iş emri ve siparişte {{p:limit_tid_eur}} EUR'ya kadar ilgili direktör olarak son onayı verir (Cilt I §6.2, §6.6, Cilt VI §1.3)."
 },
 {
 "t": "b",
@@ -976,7 +976,7 @@
 },
 {
 "t": "m",
-"m": "5.000,00 EUR'ya kadar (KDV hariç, onay tarihindeki TCMB döviz satış kuru) teklif, iş emri, ek iş ve tedarik siparişine son onay verir; üzerini uygun görüşle Genel Müdür Yardımcısına arz eder (Cilt VI §1.3, Cilt VIII §3.3). Ödeme Taleplerini (proforma) aynı limitle onaylar; cayma iadesini onaylar (K-210)."
+"m": "{{p:limit_tid_eur}} EUR'ya kadar (KDV hariç, onay tarihindeki TCMB döviz satış kuru) teklif, iş emri, ek iş ve tedarik siparişine son onay verir; üzerini uygun görüşle Genel Müdür Yardımcısına arz eder (Cilt VI §1.3, Cilt VIII §3.3). Ödeme Taleplerini (proforma) aynı limitle onaylar; cayma iadesini onaylar (K-210)."
 },
 {
 "t": "m",
@@ -996,11 +996,11 @@
 },
 {
 "t": "m",
-"m": "Ticari Sorumlunun hazırladığı ve Muhasebe ve Finans Müdürünün kontrol ettiği ödeme talimatını Müdürle birlikte onaylar; bankada çift imza uygulanır; tutar limiti taahhüt aşamasında alındığından 10.000,00 EUR üzerinde ayrıca CEO onayı aranmaz (CEO kararı, Cilt VI §1.3)."
+"m": "Ticari Sorumlunun hazırladığı ve Muhasebe ve Finans Müdürünün kontrol ettiği ödeme talimatını Müdürle birlikte onaylar; bankada çift imza uygulanır; tutar limiti taahhüt aşamasında alındığından {{p:limit_gmy_eur}} EUR üzerinde ayrıca CEO onayı aranmaz (CEO kararı, Cilt VI §1.3)."
 },
 {
 "t": "m",
-"m": "250,00 EUR karşılığını aşan personel masraf fişlerini ayrıca onaylar; büyük şehir ve yüksek sezonda gecelik 90,00 EUR konaklama limitinin aşılmasına onay verebilir (Cilt VI §7.6)."
+"m": "{{p:masraf_tid_esik_eur}} EUR karşılığını aşan personel masraf fişlerini ayrıca onaylar; büyük şehir ve yüksek sezonda gecelik {{p:masraf_konaklama_eur}} EUR konaklama limitinin aşılmasına onay verebilir (Cilt VI §7.6)."
 },
 {
 "t": "m",
@@ -1136,7 +1136,7 @@
 },
 {
 "t": "m",
-"m": "Kurumsal müşteride açık alacak 20.000,00 EUR'yu aştığında yeni iş emrini GMY onayına arz eder (Cilt VI §7.4)."
+"m": "Kurumsal müşteride açık alacak {{p:kurumsal_kredi_limiti_eur}} EUR'yu aştığında yeni iş emrini GMY onayına arz eder (Cilt VI §7.4)."
 },
 {
 "t": "m",
@@ -1164,7 +1164,7 @@
 },
 {
 "t": "m",
-"m": "Teklif, iş emri, ek iş ve siparişte 5.000,00 EUR'ya kadar son onay (Cilt VI §1.3)."
+"m": "Teklif, iş emri, ek iş ve siparişte {{p:limit_tid_eur}} EUR'ya kadar son onay (Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -1176,7 +1176,7 @@
 },
 {
 "t": "m",
-"m": "250,00 EUR üzeri masraf fişi ve konaklama limiti aşımı onayı (Cilt VI §7.6)."
+"m": "{{p:masraf_tid_esik_eur}} EUR üzeri masraf fişi ve konaklama limiti aşımı onayı (Cilt VI §7.6)."
 },
 {
 "t": "m",
@@ -1192,7 +1192,7 @@
 },
 {
 "t": "m",
-"m": "5.000,00 EUR üzerini son onaylayamaz; iskonto onayı veremez (GMY %5'e kadar, CEO üzeri) (Cilt VI §1.3)."
+"m": "{{p:limit_tid_eur}} EUR üzerini son onaylayamaz; iskonto onayı veremez (GMY %5'e kadar, CEO üzeri) (Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -1338,7 +1338,7 @@
 },
 {
 "t": "m",
-"m": "Silsilede kendisine gelen parasal talepleri (teklif, iş emri, sipariş, harcama) kademe bekleme süreleri içinde yalnız uygun görüşle bir üst makama arz eder veya gerekçesini yazarak iade eder; uygun görüşten sonra talebin gideceği makamı sistem tutara göre belirler: 5.000,00 EUR’ya kadar Ticari İşler Direktörü, üzeri Genel Müdür Yardımcısı. Parasal son onay vermez (CEO kararı, Cilt I §7.1; CEO kararı 29.10.2026)."
+"m": "Silsilede kendisine gelen parasal talepleri (teklif, iş emri, sipariş, harcama) kademe bekleme süreleri içinde yalnız uygun görüşle bir üst makama arz eder veya gerekçesini yazarak iade eder; uygun görüşten sonra talebin gideceği makamı sistem tutara göre belirler: {{p:limit_tid_eur}} EUR’ya kadar Ticari İşler Direktörü, üzeri Genel Müdür Yardımcısı. Parasal son onay vermez (CEO kararı, Cilt I §7.1; CEO kararı 29.10.2026)."
 },
 {
 "t": "m",
@@ -1402,7 +1402,7 @@
 },
 {
 "t": "m",
-"m": "Bağlı personelin masraf fişlerinde ilk amir olarak masrafın işle ilgili olduğunu teyit eder veya gerekçeyle iade eder; son karar makamı olduğu fişleri Muhasebe ve Finans Yöneticisinin belge kontrolünden sonra ayın 5'i ve 19'u sonuna kadar onaylar veya reddeder (CEO kararı 29.10.2026); karar verilmezse sistem fişi bir üst kademeye iletir (Cilt VI §7.6). Bağlı Müdürlerin (Bilgi İşlem Müdürü ve Firma Yönetimi Müdürü) 250,00 EUR karşılığını aşan masraf fişinde Ticari İşler Direktörünün onayı Direktörün onayından sonra gelir (CEO kararları 29.10.2026 ve 30.10.2026)."
+"m": "Bağlı personelin masraf fişlerinde ilk amir olarak masrafın işle ilgili olduğunu teyit eder veya gerekçeyle iade eder; son karar makamı olduğu fişleri Muhasebe ve Finans Yöneticisinin belge kontrolünden sonra ayın 5'i ve 19'u sonuna kadar onaylar veya reddeder (CEO kararı 29.10.2026); karar verilmezse sistem fişi bir üst kademeye iletir (Cilt VI §7.6). Bağlı Müdürlerin (Bilgi İşlem Müdürü ve Firma Yönetimi Müdürü) {{p:masraf_tid_esik_eur}} EUR karşılığını aşan masraf fişinde Ticari İşler Direktörünün onayı Direktörün onayından sonra gelir (CEO kararları 29.10.2026 ve 30.10.2026)."
 },
 {
 "t": "a",
@@ -1526,7 +1526,7 @@
 },
 {
 "t": "m",
-"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü (5.000,00 EUR'ya kadar), Genel Müdür Yardımcısı (10.000,00 EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
+"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü ({{p:limit_tid_eur}} EUR'ya kadar), Genel Müdür Yardımcısı ({{p:limit_gmy_eur}} EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -1784,7 +1784,7 @@
 },
 {
 "t": "m",
-"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü (5.000,00 EUR'ya kadar), Genel Müdür Yardımcısı (10.000,00 EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
+"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü ({{p:limit_tid_eur}} EUR'ya kadar), Genel Müdür Yardımcısı ({{p:limit_gmy_eur}} EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
 },
 {
 "t": "b",
@@ -2082,7 +2082,7 @@
 },
 {
 "t": "m",
-"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü (5.000,00 EUR'ya kadar), Genel Müdür Yardımcısı (10.000,00 EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
+"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü ({{p:limit_tid_eur}} EUR'ya kadar), Genel Müdür Yardımcısı ({{p:limit_gmy_eur}} EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
 },
 {
 "t": "b",
@@ -2352,7 +2352,7 @@
 },
 {
 "t": "m",
-"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü (5.000,00 EUR'ya kadar), Genel Müdür Yardımcısı (10.000,00 EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
+"m": "Parasal onay limiti yoktur; parasal son onay yalnız Ticari İşler Direktörü ({{p:limit_tid_eur}} EUR'ya kadar), Genel Müdür Yardımcısı ({{p:limit_gmy_eur}} EUR'ya kadar) ve CEO'dadır (CEO kararı, Cilt VI §1.3)."
 },
 {
 "t": "b",
@@ -2454,7 +2454,7 @@
 },
 {
 "t": "m",
-"m": "10.000,00 EUR'yu aşan iş emirlerinde Çözüm Ortağı hakedişinden %5 garanti kesintisi yapar; 12 aylık işçilik garantisi sonunda serbest bırakır veya aynı tutarda banka teminat mektubunu kabul eder (Cilt VI §7.5)."
+"m": "{{p:hakedis_kesinti_esik_eur}} EUR'yu aşan iş emirlerinde Çözüm Ortağı hakedişinden %5 garanti kesintisi yapar; 12 aylık işçilik garantisi sonunda serbest bırakır veya aynı tutarda banka teminat mektubunu kabul eder (Cilt VI §7.5)."
 },
 {
 "t": "m",
@@ -2466,7 +2466,7 @@
 },
 {
 "t": "m",
-"m": "Personel masraf fişlerinde limit aşan kısmı ödemez; belge kontrolü Muhasebe ve Finans Yöneticisindedir (0,20 EUR/km, günlük yemek 25,00 EUR, gecelik konaklama 90,00 EUR, fiş tarihindeki TCMB kuruyla) (Cilt VI §7.6)."
+"m": "Personel masraf fişlerinde limit aşan kısmı ödemez; belge kontrolü Muhasebe ve Finans Yöneticisindedir ({{p:masraf_km_eur}} EUR/km, günlük yemek {{p:masraf_yemek_eur}} EUR, gecelik konaklama {{p:masraf_konaklama_eur}} EUR, fiş tarihindeki TCMB kuruyla) (Cilt VI §7.6)."
 },
 {
 "t": "m",
@@ -3284,7 +3284,7 @@
 },
 {
 "t": "m",
-"m": "Teknik kabulden itibaren 48 saat içinde proformayı onaylanan Fiyat Teklifiyle aynı kalem yapısında (kod, açıklama, işin niteliği, bedel türü, miktar, birim fiyat, tutar; kısmi onayda yalnız onaylanan kalemler) ara toplam, indirim, KDV, EUR genel toplam, önceki ödemeler ve mahsup, TL karşılığı, kur ve kur tarihiyle hazırlar (CEO kararı 27.10.2026) ve onaydan sonra muhasebe hizmetine iletir; muhasebe hizmetinden gelen fatura numarasını, tarihini, kurunu ve PDF'ini gelişinden itibaren 8 saat içinde YATONET 360'a girer (K-193 düzeltmesi, CEO 23.10) (Cilt VI §7.1, Ek II §8.9). Ödeme Talebini (proforma; Avans, Keşif Ücreti, Ara Ödeme, Acil Tedbir Bedeli, Nihai) hazırlar; onaydan sonra Dosya Sorumlusu YATONET 360 bağlantısıyla yat sahibine WhatsApp ve e-postayla gönderir, ödeme gelince Ödeme Alındı bildirimi de Dosya Sorumlusundan gider; faturayı göndermez, fatura muhasebe hizmetince alıcıya gönderilir (K-188). Sigorta şirketine Ödeme Talebi göndermez; sigorta işinde avans gerekiyorsa “[Teklif No / Sürüm] numaralı Fiyat Teklifine istinaden avans ödemesi” konulu kurumsal e-postayı tutar ve ödeme bilgileriyle hazırlar, Dosya Sorumlusu gönderir (K-198). Tüm Ödeme Taleplerini (onaylı teklife dayananlar dahil) hazırlar ve silsile yoluyla onaya sunar: Muhasebe ve Finans Müdürü kontrol eder, Ticari İşler Direktörü 5.000,00 EUR’ya kadar, Genel Müdür Yardımcısı 10.000,00 EUR’ya kadar, üzerini CEO onaylar (K-210). Cayma hâlinde iade hesabını hazırlar; Ticari İşler Direktörü onaylar, Muhasebe ve Finans Müdürü öder; 14 günlük iade süresini izler (K-210). Avans iadesi, fazla ödeme veya itiraz sonucu iade yapıldığında yat sahibine giden İade Bildirimini hazırlar; Ticari İşler Direktörü onaylar, Dosya Sorumlusu gönderir (K-214)."
+"m": "Teknik kabulden itibaren 48 saat içinde proformayı onaylanan Fiyat Teklifiyle aynı kalem yapısında (kod, açıklama, işin niteliği, bedel türü, miktar, birim fiyat, tutar; kısmi onayda yalnız onaylanan kalemler) ara toplam, indirim, KDV, EUR genel toplam, önceki ödemeler ve mahsup, TL karşılığı, kur ve kur tarihiyle hazırlar (CEO kararı 27.10.2026) ve onaydan sonra muhasebe hizmetine iletir; muhasebe hizmetinden gelen fatura numarasını, tarihini, kurunu ve PDF'ini gelişinden itibaren 8 saat içinde YATONET 360'a girer (K-193 düzeltmesi, CEO 23.10) (Cilt VI §7.1, Ek II §8.9). Ödeme Talebini (proforma; Avans, Keşif Ücreti, Ara Ödeme, Acil Tedbir Bedeli, Nihai) hazırlar; onaydan sonra Dosya Sorumlusu YATONET 360 bağlantısıyla yat sahibine WhatsApp ve e-postayla gönderir, ödeme gelince Ödeme Alındı bildirimi de Dosya Sorumlusundan gider; faturayı göndermez, fatura muhasebe hizmetince alıcıya gönderilir (K-188). Sigorta şirketine Ödeme Talebi göndermez; sigorta işinde avans gerekiyorsa “[Teklif No / Sürüm] numaralı Fiyat Teklifine istinaden avans ödemesi” konulu kurumsal e-postayı tutar ve ödeme bilgileriyle hazırlar, Dosya Sorumlusu gönderir (K-198). Tüm Ödeme Taleplerini (onaylı teklife dayananlar dahil) hazırlar ve silsile yoluyla onaya sunar: Muhasebe ve Finans Müdürü kontrol eder, Ticari İşler Direktörü {{p:limit_tid_eur}} EUR’ya kadar, Genel Müdür Yardımcısı {{p:limit_gmy_eur}} EUR’ya kadar, üzerini CEO onaylar (K-210). Cayma hâlinde iade hesabını hazırlar; Ticari İşler Direktörü onaylar, Muhasebe ve Finans Müdürü öder; 14 günlük iade süresini izler (K-210). Avans iadesi, fazla ödeme veya itiraz sonucu iade yapıldığında yat sahibine giden İade Bildirimini hazırlar; Ticari İşler Direktörü onaylar, Dosya Sorumlusu gönderir (K-214)."
 },
 {
 "t": "m",
@@ -3364,7 +3364,7 @@
 },
 {
 "t": "m",
-"m": "Kurumsal müşteride avans kuralını uygular: iş başında %50 avans, teslimde %50; toplam tutar 20.000,00 EUR'yu aşan işlerde her 20.000,00 EUR'luk dilim tamamlandıkça ilerlemeyle ara ödeme (CEO kararı; Cilt VI §2.5). Sigorta işlerinde 20.000,00 EUR'ya kadar avans istenmez, üzerinde %50 avans sigorta şirketinden kurumsal e-postayla istenir (K-198)."
+"m": "Kurumsal müşteride avans kuralını uygular: iş başında %50 avans, teslimde %50; toplam tutar {{p:hakedis_dilim_eur}} EUR'yu aşan işlerde her {{p:hakedis_dilim_eur}} EUR'luk dilim tamamlandıkça ilerlemeyle ara ödeme (CEO kararı; Cilt VI §2.5). Sigorta işlerinde {{p:sigorta_avans_esik_eur}} EUR'ya kadar avans istenmez, üzerinde %50 avans sigorta şirketinden kurumsal e-postayla istenir (K-198)."
 },
 {
 "t": "m",
@@ -3974,7 +3974,7 @@
 },
 {
 "t": "m",
-"m": "İlk amirden başlayıp son karar makamının ihtiyaç onayından geçen idari tedarik taleplerini talep no-SPnn numaralı satın alma siparişine dönüştürür (CEO kararı 28.10.2026); siparişi Cilt VI limitleriyle onaya sunar (5.000,00 EUR'ya kadar Ticari İşler Direktörü, 10.000,00 EUR'ya kadar GMY, üzeri CEO); işlemi parçalayarak limit aşımını gizlemez (Cilt VI §1.3)."
+"m": "İlk amirden başlayıp son karar makamının ihtiyaç onayından geçen idari tedarik taleplerini talep no-SPnn numaralı satın alma siparişine dönüştürür (CEO kararı 28.10.2026); siparişi Cilt VI limitleriyle onaya sunar ({{p:limit_tid_eur}} EUR'ya kadar Ticari İşler Direktörü, {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO); işlemi parçalayarak limit aşımını gizlemez (Cilt VI §1.3)."
 },
 {
 "t": "m",
@@ -4470,7 +4470,7 @@
 },
 {
 "t": "m",
-"m": "İş için yaptığı masrafı FR-TIC-011 ile fiş görseliyle fiş tarihinden en geç 30 gün içinde girer; ayın 1'inde saat 12:00'ye kadar teslim edilen fiş 7'sinde, 15'inde saat 12:00'ye kadar teslim edilen fiş 21'inde ödenir; limitler EUR, form ve ödeme TL'dir; 250,00 EUR karşılığını aşan fişinde önce Bilgi Teknolojileri ve Firma Yönetimi Direktörünün, sonra Ticari İşler Direktörünün onayı aranır (Cilt VI §7.6; CEO kararı 30.10.2026)."
+"m": "İş için yaptığı masrafı FR-TIC-011 ile fiş görseliyle fiş tarihinden en geç 30 gün içinde girer; ayın 1'inde saat 12:00'ye kadar teslim edilen fiş 7'sinde, 15'inde saat 12:00'ye kadar teslim edilen fiş 21'inde ödenir; limitler EUR, form ve ödeme TL'dir; {{p:masraf_tid_esik_eur}} EUR karşılığını aşan fişinde önce Bilgi Teknolojileri ve Firma Yönetimi Direktörünün, sonra Ticari İşler Direktörünün onayı aranır (Cilt VI §7.6; CEO kararı 30.10.2026)."
 },
 {
 "t": "m",
@@ -5374,7 +5374,7 @@
 },
 {
 "t": "m",
-"m": "İş için yaptığı masrafı FR-TIC-011 ile fiş görseliyle fiş tarihinden en geç 30 gün içinde girer; ayın 1'inde saat 12:00'ye kadar teslim edilen fiş 7'sinde, 15'inde saat 12:00'ye kadar teslim edilen fiş 21'inde ödenir; limitler EUR, form ve ödeme TL'dir; 250,00 EUR karşılığını aşan fişinde önce Bilgi Teknolojileri ve Firma Yönetimi Direktörünün, sonra Ticari İşler Direktörünün onayı aranır (Cilt VI §7.6; CEO kararı 29.10.2026)."
+"m": "İş için yaptığı masrafı FR-TIC-011 ile fiş görseliyle fiş tarihinden en geç 30 gün içinde girer; ayın 1'inde saat 12:00'ye kadar teslim edilen fiş 7'sinde, 15'inde saat 12:00'ye kadar teslim edilen fiş 21'inde ödenir; limitler EUR, form ve ödeme TL'dir; {{p:masraf_tid_esik_eur}} EUR karşılığını aşan fişinde önce Bilgi Teknolojileri ve Firma Yönetimi Direktörünün, sonra Ticari İşler Direktörünün onayı aranır (Cilt VI §7.6; CEO kararı 29.10.2026)."
 },
 {
 "t": "m",
@@ -8810,7 +8810,7 @@
 },
 {
 "t": "m",
-"m": "Parasal işlemlerde yalnız uygun görüş verir veya gerekçeyle iade eder; direktörler arasında parasal onay limiti yalnız Ticari İşler Direktörüne aittir (5.000,00 EUR'ya kadar; 10.000,00 EUR'ya kadar GMY, üzeri CEO; iskonto %1–%10: %5'e kadar GMY, üzeri GMY görüşüyle CEO) (CEO kararı; Cilt VI §1.3)"
+"m": "Parasal işlemlerde yalnız uygun görüş verir veya gerekçeyle iade eder; direktörler arasında parasal onay limiti yalnız Ticari İşler Direktörüne aittir ({{p:limit_tid_eur}} EUR'ya kadar; {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO; iskonto %1–%10: %5'e kadar GMY, üzeri GMY görüşüyle CEO) (CEO kararı; Cilt VI §1.3)"
 },
 {
 "t": "b",
@@ -9120,7 +9120,7 @@
 },
 {
 "t": "m",
-"m": "Saha veya deniz acilinde (can, yangın, su alma, batma) olay yöneticisi olmak; nöbetçi Dosya Sorumlusunun başlattığı Acil İlk Tedbiri yönetmek, T&O Direktörü ve GMY'yi bilgilendirmek (Cilt II §7.9); mesai dışında olay yöneticisi yönetici nöbetçisidir: can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde hemen aranır, olayı ilk iş saatinde devralır; Olağanüstü Olay Dönemini önerir (K-210)"
+"m": "Saha veya deniz acilinde (can, yangın, su alma, batma) olay yöneticisi olmak; nöbetçi Dosya Sorumlusunun başlattığı Acil İlk Tedbiri yönetmek, T&O Direktörü ve GMY'yi bilgilendirmek (Cilt II §7.9); mesai dışında olay yöneticisi yönetici nöbetçisidir: can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde hemen aranır, olayı ilk iş saatinde devralır; Olağanüstü Olay Dönemini önerir (K-210)"
 },
 {
 "t": "m",
@@ -9172,7 +9172,7 @@
 },
 {
 "t": "m",
-"m": "Silsilede uygun görüş verme veya gerekçeli iade; Müdür kademesinde parasal limit yoktur; parasal son onay Ticari İşler Direktörü (5.000,00 EUR), GMY (10.000,00 EUR), CEO (üzeri) (Cilt VI §1.3; CEO karar kaydı)"
+"m": "Silsilede uygun görüş verme veya gerekçeli iade; Müdür kademesinde parasal limit yoktur; parasal son onay Ticari İşler Direktörü ({{p:limit_tid_eur}} EUR), GMY ({{p:limit_gmy_eur}} EUR), CEO (üzeri) (Cilt VI §1.3; CEO karar kaydı)"
 },
 {
 "t": "m",
@@ -9338,7 +9338,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
+"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
 },
 {
 "t": "m",
@@ -9450,7 +9450,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde yükselen acil çağrıda nöbetçi Dosya Sorumlusunun Acil İlk Tedbiri başlattığını ve anlık bildirimin (mesai dışında kendisi dahil; K-217) gittiğini doğrulamak; yanıt alınamazsa 15 dakika sonra çağrıyı Müdüre yükseltmek (Cilt I §6.3); mesai dışında olay yöneticisi olarak can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak (K-210)"
+"m": "Yönetici nöbetinde yükselen acil çağrıda nöbetçi Dosya Sorumlusunun Acil İlk Tedbiri başlattığını ve anlık bildirimin (mesai dışında kendisi dahil; K-217) gittiğini doğrulamak; yanıt alınamazsa 15 dakika sonra çağrıyı Müdüre yükseltmek (Cilt I §6.3); mesai dışında olay yöneticisi olarak can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak (K-210)"
 },
 {
 "t": "m",
@@ -9636,7 +9636,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
+"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
 },
 {
 "t": "a",
@@ -10090,7 +10090,7 @@
 },
 {
 "t": "m",
-"m": "Acil İlk Tedbir (nöbetçi Dosya Sorumlusu olarak): can, çevre veya yat güvenliği için zararı sınırlayan asgari tedbiri başlatmak; tedbiri ve tahmini tutarı Operasyon Müdürü, Teknik Müdür, T&O Direktörü, GMY ve CEO'ya (mesai dışında ayrıca yönetici nöbetçisine; K-217) anında bildirmek; Acil Görev Çağrısını (FR-OPS-018) başlatıp 30 dakikalık sırayı izlemek, tedbir sınıfını seçmek; işlemi, nedeni, kullanılan kaynağı ve sonucu en kısa sürede dosyaya girip olağan onay sürecini başlatmak (Cilt I §6.3; Cilt III §8.12; Cilt VI §2.5); acilde firmayla telefon, WhatsApp veya yüz yüze kurulan teması firma, kanal, temas saati, görüşülen kişi, verilen talimat ve kabul saatiyle YATONET 360’a elle girmek; elle kayıt Acil (AC) iş emrini açar, firmaya bağlantı ve kod gider, otomatik sıralı arama durur (K-191); acil ekip yönlendirildiğinde ve Acil İlk Tedbir tamamlandığında yat sahibine giden mesajları göndermek (tutar yazılmaz); tedbir tamamlandı mesajıyla açılan görevle ilk iş günü 12:00’ye kadar yat sahibini aramak; kaptan yokken yata bulunduğu tesisin görevlisi refakatinde girildiyse ilk iş günü bilgilendirme aramasını yapmak (K-211); 2.500,00 EUR sınırını aşan kısım için yat sahibi onayını (Acil İlk Tedbir Tutar Onayı) yalnız bireysel veya sigortasız dosyada istemek (K-217); sigortalı dosyada tedbir kaydı kapanınca sistemin hazırladığı ilk bilgilendirme e-postasını (BLD-74; tutar yok) sigorta şirketine göndermek (K-211)"
+"m": "Acil İlk Tedbir (nöbetçi Dosya Sorumlusu olarak): can, çevre veya yat güvenliği için zararı sınırlayan asgari tedbiri başlatmak; tedbiri ve tahmini tutarı Operasyon Müdürü, Teknik Müdür, T&O Direktörü, GMY ve CEO'ya (mesai dışında ayrıca yönetici nöbetçisine; K-217) anında bildirmek; Acil Görev Çağrısını (FR-OPS-018) başlatıp 30 dakikalık sırayı izlemek, tedbir sınıfını seçmek; işlemi, nedeni, kullanılan kaynağı ve sonucu en kısa sürede dosyaya girip olağan onay sürecini başlatmak (Cilt I §6.3; Cilt III §8.12; Cilt VI §2.5); acilde firmayla telefon, WhatsApp veya yüz yüze kurulan teması firma, kanal, temas saati, görüşülen kişi, verilen talimat ve kabul saatiyle YATONET 360’a elle girmek; elle kayıt Acil (AC) iş emrini açar, firmaya bağlantı ve kod gider, otomatik sıralı arama durur (K-191); acil ekip yönlendirildiğinde ve Acil İlk Tedbir tamamlandığında yat sahibine giden mesajları göndermek (tutar yazılmaz); tedbir tamamlandı mesajıyla açılan görevle ilk iş günü 12:00’ye kadar yat sahibini aramak; kaptan yokken yata bulunduğu tesisin görevlisi refakatinde girildiyse ilk iş günü bilgilendirme aramasını yapmak (K-211); {{p:acil_sinir_eur}} EUR sınırını aşan kısım için yat sahibi onayını (Acil İlk Tedbir Tutar Onayı) yalnız bireysel veya sigortasız dosyada istemek (K-217); sigortalı dosyada tedbir kaydı kapanınca sistemin hazırladığı ilk bilgilendirme e-postasını (BLD-74; tutar yok) sigorta şirketine göndermek (K-211)"
 },
 {
 "t": "m",
@@ -10154,7 +10154,7 @@
 },
 {
 "t": "m",
-"m": "Acil İlk Tedbiri başlatma; can ve çevre güvenliği için alınan ilk tedbirde harcama sınırı uygulanmaz; yatın daha fazla zarar görmesini önlemeye yönelik onaysız ilk tedbir 2.500,00 EUR ile sınırlıdır, silsile aranmaz (Cilt VI §2.5; Cilt VIII §3.3)"
+"m": "Acil İlk Tedbiri başlatma; can ve çevre güvenliği için alınan ilk tedbirde harcama sınırı uygulanmaz; yatın daha fazla zarar görmesini önlemeye yönelik onaysız ilk tedbir {{p:acil_sinir_eur}} EUR ile sınırlıdır, silsile aranmaz (Cilt VI §2.5; Cilt VIII §3.3)"
 },
 {
 "t": "m",
@@ -10492,7 +10492,7 @@
 },
 {
 "t": "m",
-"m": "Saha Sorumlusunu atamak: zorunlu durumlarda (Kritik öncelik; sıcak iş, kapalı alan veya kaldırma gibi yüksek riskli çalışma; aynı sahada birden fazla Çözüm Ortağı; karaya alma veya çekeğe çekme; 5.000,00 EUR üzeri iş) Teknik Yöneticinin ihtiyaç bildirimi üzerine 8 saat içinde; diğer durumlarda Teknik Müdürlüğün veya Operasyon Müdürlüğünün talebiyle; atamada bölge ve en fazla 3 saha yükünü gözetmek; yokluğunda atamayı vekili Teknik Müdür Yardımcısı yapar (CEO kararı; Cilt I ¶1156, ¶1195)"
+"m": "Saha Sorumlusunu atamak: zorunlu durumlarda (Kritik öncelik; sıcak iş, kapalı alan veya kaldırma gibi yüksek riskli çalışma; aynı sahada birden fazla Çözüm Ortağı; karaya alma veya çekeğe çekme; {{p:saha_sorumlusu_esik_eur}} EUR üzeri iş) Teknik Yöneticinin ihtiyaç bildirimi üzerine 8 saat içinde; diğer durumlarda Teknik Müdürlüğün veya Operasyon Müdürlüğünün talebiyle; atamada bölge ve en fazla 3 saha yükünü gözetmek; yokluğunda atamayı vekili Teknik Müdür Yardımcısı yapar (CEO kararı; Cilt I ¶1156, ¶1195)"
 },
 {
 "t": "m",
@@ -10680,7 +10680,7 @@
 },
 {
 "t": "m",
-"m": "Silsilede uygun görüş veya iade; parasal son onay Ticari İşler Direktörü (5.000,00 EUR), GMY (10.000,00 EUR), CEO (üzeri) (Cilt VI §1.3)"
+"m": "Silsilede uygun görüş veya iade; parasal son onay Ticari İşler Direktörü ({{p:limit_tid_eur}} EUR), GMY ({{p:limit_gmy_eur}} EUR), CEO (üzeri) (Cilt VI §1.3)"
 },
 {
 "t": "b",
@@ -10846,7 +10846,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
+"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
 },
 {
 "t": "m",
@@ -11124,7 +11124,7 @@
 },
 {
 "t": "m",
-"m": "Saha Sorumlusu atamasının zorunlu olduğu durumlarda (Kritik öncelik; sıcak iş, kapalı alan veya kaldırma gibi yüksek riskli çalışma; aynı sahada birden fazla Çözüm Ortağı; karaya alma veya çekeğe çekme; iş bedelinin 5.000,00 EUR'yu aşması) ihtiyacı koşul oluştuğu gün YATONET 360'tan Teknik Müdüre bildirmek; atamayı Teknik Müdür (yokluğunda vekili) yapar (CEO kararı; Cilt I §6.9)"
+"m": "Saha Sorumlusu atamasının zorunlu olduğu durumlarda (Kritik öncelik; sıcak iş, kapalı alan veya kaldırma gibi yüksek riskli çalışma; aynı sahada birden fazla Çözüm Ortağı; karaya alma veya çekeğe çekme; iş bedelinin {{p:saha_sorumlusu_esik_eur}} EUR'yu aşması) ihtiyacı koşul oluştuğu gün YATONET 360'tan Teknik Müdüre bildirmek; atamayı Teknik Müdür (yokluğunda vekili) yapar (CEO kararı; Cilt I §6.9)"
 },
 {
 "t": "m",
@@ -11136,7 +11136,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, 2.500,00 EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
+"m": "Yönetici nöbetinde (üçüncü kademe) dönüşümlü görev almak; nöbet telefonuna en geç 15 dakikada dönmek, alt kademeden yükselen çağrıyı devralmak (Cilt II §7.9); mesai dışındaki olayda olay yöneticisi olmak, can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen aramak, gerekirse Olağanüstü Olay Dönemi önermek (K-210); yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapmak (K-216); mesai dışında Acil İlk Tedbir anlık bildirimini almak (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler; K-217)"
 },
 {
 "t": "a",
@@ -11152,7 +11152,7 @@
 },
 {
 "t": "m",
-"m": "Saha Sorumlusu zorunlu atama koşulu oluşan gözetim dosyalarını (bedel 5.000,00 EUR'yu aştığında dahil) sistem uyarısıyla tespit edip ihtiyacı 8 saat içinde Teknik Müdüre bildirmek (CEO kararı; Cilt I §6.9)"
+"m": "Saha Sorumlusu zorunlu atama koşulu oluşan gözetim dosyalarını (bedel {{p:saha_sorumlusu_esik_eur}} EUR'yu aştığında dahil) sistem uyarısıyla tespit edip ihtiyacı 8 saat içinde Teknik Müdüre bildirmek (CEO kararı; Cilt I §6.9)"
 },
 {
 "t": "m",
@@ -11804,7 +11804,7 @@
 },
 {
 "t": "m",
-"m": "Dosyaya Teknik Müdürce (yokluğunda vekili Teknik Müdür Yardımcısınca) atanır: zorunlu durumlarda (Kritik öncelik, yüksek riskli çalışma, çok firmalı saha, karaya alma/çekek, 5.000,00 EUR üzeri iş) ihtiyacı Teknik Yönetici bildirir; diğer atamalar Teknik Müdürlüğün veya Operasyon Müdürlüğünün talebiyle yapılır; anlaşmazlıkta T&O Direktörü karar verir; iş bitmeden değişiklik Teknik Müdür onayı ve devir kaydıyla yapılır (CEO kararı; Cilt I ¶1156)"
+"m": "Dosyaya Teknik Müdürce (yokluğunda vekili Teknik Müdür Yardımcısınca) atanır: zorunlu durumlarda (Kritik öncelik, yüksek riskli çalışma, çok firmalı saha, karaya alma/çekek, {{p:saha_sorumlusu_esik_eur}} EUR üzeri iş) ihtiyacı Teknik Yönetici bildirir; diğer atamalar Teknik Müdürlüğün veya Operasyon Müdürlüğünün talebiyle yapılır; anlaşmazlıkta T&O Direktörü karar verir; iş bitmeden değişiklik Teknik Müdür onayı ve devir kaydıyla yapılır (CEO kararı; Cilt I ¶1156)"
 },
 {
 "t": "m",
@@ -11812,7 +11812,7 @@
 },
 {
 "t": "m",
-"m": "Sahalara kendi aracıyla ulaşmak; kullanımı FR-TIC-011'de özel araç (km) olarak 0,20 EUR/km limitiyle girmek; şirket aracı tahsis edilmediğini, kiralık aracı iş dışında kullanmamayı bilmek; kurumsal telefon hattını iş için kullanmak (Cilt VI §7.6; CEO karar kaydı)"
+"m": "Sahalara kendi aracıyla ulaşmak; kullanımı FR-TIC-011'de özel araç (km) olarak {{p:masraf_km_eur}} EUR/km limitiyle girmek; şirket aracı tahsis edilmediğini, kiralık aracı iş dışında kullanmamayı bilmek; kurumsal telefon hattını iş için kullanmak (Cilt VI §7.6; CEO karar kaydı)"
 },
 {
 "t": "m",
@@ -12346,7 +12346,7 @@
 },
 {
 "t": "m",
-"m": "Silsilede uygun görüş veya gerekçeli iade; Tedarik siparişinde parasal son onay: 5.000,00 EUR'ya kadar Ticari İşler Direktörü, 10.000,00 EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
+"m": "Silsilede uygun görüş veya gerekçeli iade; Tedarik siparişinde parasal son onay: {{p:limit_tid_eur}} EUR'ya kadar Ticari İşler Direktörü, {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
 },
 {
 "t": "b",
@@ -12604,7 +12604,7 @@
 },
 {
 "t": "m",
-"m": "Silsilede uygun görüş veya gerekçeli iade; Tedarik siparişinde parasal son onay: 5.000,00 EUR'ya kadar Ticari İşler Direktörü, 10.000,00 EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
+"m": "Silsilede uygun görüş veya gerekçeli iade; Tedarik siparişinde parasal son onay: {{p:limit_tid_eur}} EUR'ya kadar Ticari İşler Direktörü, {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
 },
 {
 "t": "m",
@@ -12850,7 +12850,7 @@
 },
 {
 "t": "m",
-"m": "Silsilenin ilk kademesinde uygun görüş veya iade; Tedarik siparişinde parasal son onay: 5.000,00 EUR'ya kadar Ticari İşler Direktörü, 10.000,00 EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
+"m": "Silsilenin ilk kademesinde uygun görüş veya iade; Tedarik siparişinde parasal son onay: {{p:limit_tid_eur}} EUR'ya kadar Ticari İşler Direktörü, {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
 },
 {
 "t": "b",
@@ -13128,7 +13128,7 @@
 },
 {
 "t": "m",
-"m": "Siparişe parasal onay vermek; Tedarik siparişinde parasal son onay: 5.000,00 EUR'ya kadar Ticari İşler Direktörü, 10.000,00 EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
+"m": "Siparişe parasal onay vermek; Tedarik siparişinde parasal son onay: {{p:limit_tid_eur}} EUR'ya kadar Ticari İşler Direktörü, {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO; KDV hariç, onay tarihindeki TCMB döviz satış kuruyla (Cilt VI §1.3; Cilt VIII §3.3)"
 },
 {
 "t": "m",
