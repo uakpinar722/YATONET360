@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { OnayaGonder } from './Dugme';
 import { tarih } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 /** YG-1667, TZ-7: kapasitesi dolu firma için Dosya Sorumlusu gerekçeyle istisna ister (Teknik ve Operasyon Direktörü, 24 saat). */
 export function KapasiteIstisnaIste({ dosya, firma }: { dosya: string; firma: string }) {
   const [g, setG] = useState(''); const [m, setM] = useState('');
-  return <details><summary>Kapasite İstisnası İste</summary>
+  return <details><summary>Kapasite İstisnası İste</summary><Talimat b="Kapasite İstisnası İste" />
     <label htmlFor={`ki-${firma}`}>Gerekçe</label><input id={`ki-${firma}`} value={g} onChange={(e) => setG(e.target.value)} />
     <OnayaGonder rol="Teknik ve Operasyon Direktörü" className="btn2 kucuk" disabled={!g.trim()} onClick={() => void istek(`/dosya/${dosya}/kapasite-istisnasi`, { firma, gerekce: g }).then(() => { setM('Talep Teknik ve Operasyon Direktörüne gönderildi; karar 24 saat içinde verilir.'); setG(''); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder>
     {m && <div className="not" role="status">{m}</div>}

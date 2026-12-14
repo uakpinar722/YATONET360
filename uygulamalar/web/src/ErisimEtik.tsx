@@ -5,7 +5,7 @@ import { belgeYukle } from './Kalite';
 import { tarih } from './bicim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type K = { kimlik: string; ad_soyad: string; son_giris_zamani: string | null; rol_adi: string; kademe: string; ayricalikli_rol: boolean; karar: string | null; onceki: string | null; oneri?: string | null; izinler?: string | null };
 type I = { kimlik: string; donem: string; kapsam: string; paket?: boolean; kalemler: K[] };
@@ -28,7 +28,7 @@ export function ErisimEnvanteri() {
   const yk = () => istek<Env>('/erisim-inceleme/envanter').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  return <details><summary>Erişim Envanteri{v.bekleyen ? ` · ${v.bekleyen} incelemesi bekliyor` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Erişim Envanteri{v.bekleyen ? ` · ${v.bekleyen} incelemesi bekliyor` : ''}</summary><Talimat b="Erişim Envanteri" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Uygulama Rolleri" />{v.roller.map((x) => <div className="soru" key={x.rol_adi}><span>{x.rol_adi}{x.ayricalikli_rol ? ' · Ayrıcalıklı' : ''} · {x.kisi} kişi · {x.izin} izin</span></div>)}
     <Bolum b="Kullanıcı Grupları" />{v.gruplar.map((x) => <div className="soru" key={x.grup}><span>{x.grup} · {x.aktif} aktif · {x.diger} pasif</span></div>)}
     <Bolum b="API Anahtarları" />{v.apiAnahtarlari.length ? v.apiAnahtarlari.map((x) => <div className="soru" key={x.onek}><span>{x.ad} · {x.hizmet_hesabi} · {x.onek}… · {x.durum} · Bitiş {tarih(x.son_gecerlilik)}{x.son_kullanim ? ` · Son kullanım ${tarih(x.son_kullanim)}` : ''}</span></div>) : <Bos m="API anahtarı bulunmamaktadır." adim="Entegrasyon anahtarı üretildiğinde burada listelenir." />}
@@ -47,7 +47,7 @@ export function EtikBildirim() {
   const yk = () => istek<E[]>('/etik-bildirim').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   const karar = (x: E, yatSahibi?: string) => void istek(`/etik-bildirim/${x.kimlik}/karar`, { sonuc: g[x.kimlik], yatSahibi }).then(() => { setM('Karar kaydedildi.'); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Bildirimler</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Bildirimler</summary><Talimat b="Bildirimler" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="eb-k">Kategori</label><select id="eb-k" value={f.kategori} onChange={(e) => setF({ ...f, kategori: e.target.value })}>{KAT.map((x) => <option key={x}>{x}</option>)}</select><label htmlFor="eb-a">Açıklama</label><input required id="eb-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /><button className="btn2 kucuk" disabled={!f.aciklama.trim()} onClick={() => void istek('/etik-bildirim', f).then(() => { setM('Bildiriminiz iletildi.'); setF({ ...f, aciklama: '' }); return yk(); }).catch((e) => setM(e.message))}>Bildir</button>
     {l?.filter((x) => x.durum === 'Açık').map((x) => <div className="soru" key={x.kimlik}><span>{x.bildirim_no} · {x.kategori} · {x.aciklama}</span><div className="tam"><label htmlFor={`es-${x.kimlik}`}>Sonuç</label><input id={`es-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />{['Etik Bildirim', 'Yönlendirme Komisyonu'].includes(x.kategori) ? <><button className="btn2 kucuk" onClick={() => karar(x, 'Bildirilsin')}>Yat Sahibine Bildirilsin</button><button className="btn2 kucuk" onClick={() => karar(x, 'Bildirilmesin')}>Bildirilmesin</button></> : <button className="btn2 kucuk" onClick={() => karar(x)}>Kapat</button>}</div></div>)}</details>;
 }
@@ -60,7 +60,7 @@ export function IcDenetim() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>İç Denetim</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>İç Denetim</summary><Talimat b="İç Denetim" />{m && <div className="not" role="status">{m}</div>}
     {v.denetimler.map((d) => <div className="soru" key={d.kimlik}><span>{d.denetim_no} · {d.surec} · {d.durum}{d.vekaleten ? ' · Vekâleten Yürütüldü' : ''}{(d.bulgular ?? []).map((b) => ` · ${b.sinif}: ${b.tanim}`).join('')}</span>{d.durum === 'Açık' && <DenetciAtama d={d} v={v} />}{d.durum === 'Açık' && <div className="tam"><label htmlFor={`id-s-${d.kimlik}`}>Bulgu Sınıfı</label><select id={`id-s-${d.kimlik}`} value={g[`s${d.kimlik}`] ?? 'Gözlem'} onChange={(e) => setG({ ...g, [`s${d.kimlik}`]: e.target.value })}><option>Gözlem</option><option>Minör</option><option>Majör</option><option>Kritik</option></select><label htmlFor={`id-t-${d.kimlik}`}>Bulgu</label><input id={`id-t-${d.kimlik}`} value={g[`t${d.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`t${d.kimlik}`]: e.target.value })} />{(['Koşul', 'Ölçüt', 'Neden', 'Etki'] as const).map((a) => <span key={a}><label htmlFor={`id-${a}-${d.kimlik}`}>{a}</label><input id={`id-${a}-${d.kimlik}`} value={g[`${a}${d.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`${a}${d.kimlik}`]: e.target.value })} /></span>)}
         <label htmlFor={`id-h-${d.kimlik}`}>Kapanış Hedef Tarihi</label><input id={`id-h-${d.kimlik}`} type="date" value={g[`h${d.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`h${d.kimlik}`]: e.target.value })} />
         <button className="btn2 kucuk" onClick={() => is(istek(`/ic-denetim/${d.kimlik}/bulgu`, { sinif: g[`s${d.kimlik}`] ?? 'Gözlem', tanim: g[`t${d.kimlik}`], kosul: g[`Koşul${d.kimlik}`], olcut: g[`Ölçüt${d.kimlik}`], neden: g[`Neden${d.kimlik}`], etki: g[`Etki${d.kimlik}`], hedefTarih: g[`h${d.kimlik}`] || undefined }), 'Bulgu eklendi.')}>Bulgu Ekle</button><label htmlFor={`id-o-${d.kimlik}`}>Rapor Özeti</label><input id={`id-o-${d.kimlik}`} value={g[`o${d.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`o${d.kimlik}`]: e.target.value })} /><button className="btn2 kucuk" onClick={() => is(istek(`/ic-denetim/${d.kimlik}/rapor`, { ozet: g[`o${d.kimlik}`] }), 'Rapor gönderildi.')}>Raporu Gönder</button></div>}</div>)}
@@ -90,7 +90,7 @@ export function DegisiklikBiletleri() {
   if (!l) return null;
   const ALAN: [string, string][] = [['konu', 'Konu (Sorun)'], ['gerekce', 'Gerekçe'], ['mevcut', 'Mevcut Davranış'], ['beklenen', 'Beklenen Sonuç'], ['talepSahibi', 'Talep Sahibi'], ['etkilenen', 'Etkilenen Kullanıcılar'], ['kabulOlcutu', 'Kabul Ölçütü']];
   const kapat = async (x: B) => { const k = kn[x.kimlik]; if (!k?.oncesi || !k.sonrasi) return; try { const oncesi = await belgeYukle(k.oncesi, 'Değişiklik Bileti', x.kimlik); const sonrasi = await belgeYukle(k.sonrasi, 'Değişiklik Bileti', x.kimlik); await istek(`/degisiklik-bileti/${x.kimlik}/kapat`, { oncesi, sonrasi }); setM(`${x.bilet_no} kapatıldı.`); await yk(); } catch (e) { setM((e as Error).message); } };
-  return <details><summary><span className="oz-bas">Değişiklik Biletleri (DGS)</span><span className="oz-ek">{l.filter((x) => x.durum !== 'Kapalı').length} açık</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Değişiklik Biletleri (DGS)</span><span className="oz-ek">{l.filter((x) => x.durum !== 'Kapalı').length} açık</span></summary><Talimat b="Değişiklik Biletleri (DGS)" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.bilet_no}</b> · {x.konu} · {x.durum === 'Onayda' ? 'Bilgi İşlem Müdürü Kontrolünde' : x.durum}{x.kisisel_veri ? ' · Kişisel Veri' : ''}</span>
       {x.benim && x.durum === 'Onaylandı' && <div className="tam"><label htmlFor={`dg-o-${x.kimlik}`}>Öncesi Kanıtı</label><input id={`dg-o-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], oncesi: e.target.files?.[0] } })} />
         <label htmlFor={`dg-s-${x.kimlik}`}>Sonrası Kanıtı</label><input id={`dg-s-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], sonrasi: e.target.files?.[0] } })} />
@@ -112,7 +112,7 @@ export function OzDenetim() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
-  return <details><summary><span className="oz-bas">Sistem Öz Denetimi</span><span className="oz-ek">Havuz {v.havuz} senaryo{v.sabit.length ? ` · Sabit set ${v.sabit.length}` : ''}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Sistem Öz Denetimi</span><span className="oz-ek">Havuz {v.havuz} senaryo{v.sabit.length ? ` · Sabit set ${v.sabit.length}` : ''}</span></summary><Talimat b="Sistem Öz Denetimi" />{m && <div className="not" role="status">{m}</div>}
     {v.calismalar.length === 0 && <div className="not">Öz denetim çalışması bulunmamaktadır.<div className="ilk-adim">İlk adım: Öz denetimi Öz Denetimi Başlat ile başlatınız.</div></div>}
     {v.calismalar.map((c) => <div className="ozet" key={c.kimlik}><div><b>{c.calisma_no}</b> · {c.tur}{c.surum ? ` · ${c.surum}` : ''} · {zaman(c.baslangic)} · <span className={c.sonuc === 'Başarılı' ? 'rozet yesil' : c.sonuc === 'Sürüyor' ? 'rozet gri' : 'rozet kirmizi'}>{c.sonuc}</span>{c.aciklama ? ` · ${c.aciklama}` : ''}</div>
       {c.sonuclar.map((s) => <div key={s.senaryo_kodu} className="not">{s.basarili ? '✓' : '✗'} {s.senaryo_kodu} · {s.surec} · {s.ad} · Beklenen: {s.beklenen} · Gerçekleşen: {s.gerceklesen}{s.bulgu_no ? ` · Bulgu: ${s.bulgu_no}` : ''}</div>)}</div>)}
@@ -128,7 +128,7 @@ export function ErisimKapatma() {
   useEffect(() => { void istek<NonNullable<typeof l>>('/erisim-kapatma').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
   const tamam = (x: (typeof l)[number]) => x.hesap_durumu === 'Kapalı' && x.acik_oturum === 0 && x.aktif_cihaz === 0 && x.sistem_disi === 'Tamamlandı';
-  return <details><summary>Erişim Kapatma{l.some((x) => !tamam(x)) ? ` · ${l.filter((x) => !tamam(x)).length} bekleyen` : ''}</summary>
+  return <details><summary>Erişim Kapatma{l.some((x) => !tamam(x)) ? ` · ${l.filter((x) => !tamam(x)).length} bekleyen` : ''}</summary><Talimat b="Erişim Kapatma" />
     {l.length === 0 ? <Bos m="Son 90 günde ayrılan personel bulunmamaktadır." adim="Personel ayrıldığında erişim kapatma kontrolü burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Personel</th><th>Son İş Günü</th><th>Hesap</th><th>Açık Oturum</th><th>Aktif Rol</th><th>Mobil Cihaz</th><th>Sistem Dışı Erişim</th></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Personel">{x.ad_soyad}{tamam(x) ? ' ✓' : ''}</td><td data-ad="Son İş Günü">{x.son_is_gunu.split('-').reverse().join('.')}</td><td data-ad="Hesap">{x.hesap_durumu}</td><td data-ad="Açık Oturum">{x.acik_oturum}</td><td data-ad="Aktif Rol">{x.aktif_rol}</td><td data-ad="Mobil Cihaz">{x.aktif_cihaz}</td><td data-ad="Sistem Dışı Erişim">{x.sistem_disi === 'Tamamlandı' ? 'Kapatıldı' : x.sistem_disi ? 'Hesap Kapanış Kontrolü bekliyor' : 'Son iş gününde açılır'}</td></tr>)}</tbody></STablo></div>}
   </details>;

@@ -5,7 +5,7 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 interface Satir { kimlik: string; tpl_kod: string; tur: string; konu: string; baslangic: string; sure_dk: number; durum: string; oncelik: string }
 interface Tur { kod: string; ad: string; katilimcilar: string; dosyaGerekli?: boolean }
@@ -252,7 +252,7 @@ export function GozdenGecirmeSorulari() {
         <div className="dugmeler">{x.aktif && <button className="btn2 kucuk" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, soru: d[x.kimlik] ?? x.soru }] }, 'Soru kaydedildi ve onaylandı.')}>Kaydet ve Onayla</button>}
           {x.aktif && <button className="btn2 kucuk hayir" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, aktif: false }] }, 'Soru kaldırıldı.')}>Kaldır</button>}</div></div>)}
     </details>)}
-    <details><summary>Soru Ekle</summary>
+    <details><summary>Soru Ekle</summary><Talimat b="Soru Ekle" />
       <label htmlFor="ggs-t">Periyodik İş</label><select id="ggs-t" value={ek.periyodikAd} onChange={(e) => setEk({ ...ek, periyodikAd: e.target.value })}><option value="">Seçiniz</option>{turler.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="ggs-s">Soru</label><input id="ggs-s" value={ek.soru} onChange={(e) => setEk({ ...ek, soru: e.target.value })} />
       <button className="btn2 kucuk" disabled={!ek.periyodikAd || !ek.soru.trim()} onClick={() => { gonder({ ekle: ek }, 'Soru eklendi.'); setEk({ periyodikAd: '', soru: '' }); }}>Ekle</button>

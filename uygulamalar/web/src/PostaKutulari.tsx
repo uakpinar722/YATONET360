@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 
 type Ozet = { kod: string; yeni: number; cevapsiz: number; en_eski: string | null; son_esitleme: string | null; baglanti_hatasi: boolean; tam: boolean; yonetici: boolean };
@@ -96,7 +96,7 @@ export function IhbarTaslaklari() {
   if (!l || !k) return null;
   const sonuc = (id: string) => void istek(`/ihbar-taslagi/${id}/sonuc`, s[id] ?? {}).then(() => { setM('Taslak işlendi.'); yk(); }).catch((e) => setM(e.message));
   return (
-    <details><summary><span className="oz-bas">Sigorta Bildirimi Dosya Açılış Taslakları</span><span className="oz-ek">{l.length}</span></summary>
+    <details><summary><span className="oz-bas">Sigorta Bildirimi Dosya Açılış Taslakları</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Sigorta Bildirimi Dosya Açılış Taslakları" />
       {m && <div className="not" role="status">{m}</div>}
       {l.length === 0 ? <div className="not">Taslak bulunmamaktadır.<div className="ilk-adim">İlk adım: Sigorta şirketinin bildirim e-postası için gönderen alan adı ve alan desenlerini Şablon Kurallarına tanımlayınız.</div></div> : l.map((x) => {
         const v = s[x.kimlik] ?? { talepNo: '', gerekce: '' };

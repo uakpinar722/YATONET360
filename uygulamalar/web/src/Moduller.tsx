@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 interface Hedef { sayfa: string; ad: string; bolum: string | null }
 interface Modul { kod: string; ad: string; aciklama: string; hedefler: Hedef[]; dosyaIci: string[]; mobil: boolean; erisim: boolean }
@@ -41,7 +42,7 @@ export function Moduller({ gomulu = false }: { gomulu?: boolean }) { // MOD-1 (C
       {x.mobil && <div className="mk-not">YATONET 360 mobil uygulamasından kullanılır.</div>}
       {x.hedefler.length > 0 && <div className="mk-dugmeler">{x.hedefler.map((g) => <button key={`${g.sayfa}-${g.bolum ?? ''}`} className="btn2 kucuk" onClick={() => ac(g)}>{g.bolum ?? g.ad}</button>)}</div>}
     </div>)}</div>
-    {kapali.length > 0 && <details><summary>Rolünüzde Açık Olmayan Modüller ({kapali.length})</summary>{kapali.map((x) => <div key={x.kod} className="ozet bos">{x.ad} · {x.aciklama}</div>)}</details>}
+    {kapali.length > 0 && <details><summary>Rolünüzde Açık Olmayan Modüller ({kapali.length})</summary><Talimat b="Rolünüzde Açık Olmayan Modüller" />{kapali.map((x) => <div key={x.kod} className="ozet bos">{x.ad} · {x.aciklama}</div>)}</details>}
   </>;
-  return gomulu ? <details><summary><span className="oz-bas">Modül Haritası</span><span className="oz-ek">{acik.length} Modül</span></summary>{icerik}</details> : <><h1>Modüller</h1>{icerik}</>;
+  return gomulu ? <details><summary><span className="oz-bas">Modül Haritası</span><span className="oz-ek">{acik.length} Modül</span></summary><Talimat b="Modül Haritası" />{icerik}</details> : <><h1>Modüller</h1>{icerik}</>;
 }

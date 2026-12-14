@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { tarih } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 /** YG-104: yediemin talebi; LGM veya Çözüm Ortağı yalnız Hukuk ve Uyum Direktörü onayıyla yediemin olur. */
 export function Yediemin({ id }: { id: string }) {
@@ -11,7 +12,7 @@ export function Yediemin({ id }: { id: string }) {
   const yk = () => istek<{ talepler: NonNullable<typeof l>; firmalar: typeof firmalar; makamIslemleri: typeof mi }>(`/dosya/${id}/yediemin`).then((r) => { setL(r.talepler); setFirmalar(r.firmalar); setMi(r.makamIslemleri ?? []); }).catch(() => setL(null));
   useEffect(() => { void yk(); }, [id]);
   if (!l) return null;
-  return <details><summary>Yediemin ({l.length})</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Yediemin ({l.length})</summary><Talimat b="Yediemin" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="soru"><span>{x.yediemin}{x.ticari_unvan ? ` · ${x.ticari_unvan}` : ''} · {x.durum} · {tarih(x.olusturma_zamani)} · {x.dayanak}</span></div>)}
     <div className="ozet">
       <label htmlFor="ye-y">Yediemin Olacak Taraf</label><select id="ye-y" value={f.yediemin} onChange={(e) => setF({ ...f, yediemin: e.target.value })}><option>LGM</option><option>Çözüm Ortağı</option></select>

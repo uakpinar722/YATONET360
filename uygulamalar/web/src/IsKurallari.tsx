@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 
 interface Durum { durum: string; anlam: string; izinliGecisler: string[]; zorunluAciklama: boolean; sureDurur: boolean; bildirim: string | null; yetkiliRol: string | null }
@@ -20,7 +20,7 @@ export function IsKurallari() {
   const denetle = () => void istek<Denetim>('/is-kurali/denetle', { kayitTuru: v!.kayitTuru, eski: g.eski, yeni: g.yeni, aciklama: g.aciklama, tutar: g.tutar ? sayiOku(g.tutar) : undefined, paraBirimi: g.pb }).then(setD).catch((e: Error) => setH(e.message));
   const [it, setIt] = useState({ tur: '', oncelik: 'Normal' }); const [tk, setTk] = useState<TurKurali | null>(null);
   const turGetir = () => void istek<TurKurali>(`/is-kurali/is-turu/${encodeURIComponent(it.tur.trim())}?oncelik=${encodeURIComponent(it.oncelik)}`).then((x) => { setTk(x); setH(''); }).catch((e: Error) => setH(e.message));
-  return <details><summary>İş Kuralları</summary>
+  return <details><summary>İş Kuralları</summary><Talimat b="İş Kuralları" />
     <div className="soru"><span><label htmlFor="ik-tur">Kayıt Türü</label><input id="ik-tur" value={tur} onChange={(e) => setTur(e.target.value)} /></span><button className="btn2 kucuk" disabled={!tur.trim()} onClick={getir}>Kuralları Göster</button></div>
     {h && <div className="hata" role="alert">{h}</div>}
     {/* YG-537: iş türünün hedef süre, uyarı, eskalasyon, duraklama, iade ve vekâlet kuralı */}

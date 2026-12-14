@@ -14,7 +14,7 @@ import { VeriDuzeltme } from './VeriDuzeltme';
 import { FirmaOzet } from './FirmaOzet';
 import { FirmaBrans } from './FirmaBrans';
 import { istek, type Ben } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 interface Firma { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kayit_asamasi: string; ag_statusu: string; uzun_sure_guncellenmemis?: boolean }
 
@@ -333,7 +333,7 @@ function AcilBirimFiyat({ id, yap }: { id: string; yap: (f: () => Promise<unknow
   useEffect(() => { void yk(); }, [id]);
   if (!v) return null;
   const n = (x: string) => sayiOku(x);
-  return <details><summary>Acil Birim Fiyatları</summary>
+  return <details><summary>Acil Birim Fiyatları</summary><Talimat b="Acil Birim Fiyatları" />
     {v.ekipSaatBandi && <div className="not">Ekip-saat kartela bandı: {v.ekipSaatBandi.alt.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}–{v.ekipSaatBandi.ust.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR</div>}
     <label htmlFor="af-c">Çıkış (EUR)</label><input id="af-c" inputMode="decimal" value={f.cikis} onChange={(e) => setF({ ...f, cikis: e.target.value })} />
     <label htmlFor="af-e">Ekip-Saat (EUR)</label><input id="af-e" inputMode="decimal" value={f.ekipSaat} onChange={(e) => setF({ ...f, ekipSaat: e.target.value })} />

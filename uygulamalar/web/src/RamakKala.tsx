@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type Bildirim = { kimlik: string; faaliyet: string; aciklama: string; zaman: string; bildiren: string; dosya_no: string | null; onlem: string | null; sorumlu: string | null; onlem_hedef_tarihi: string | null; onlem_atama_zamani: string | null; son: string };
 const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -14,7 +14,7 @@ export function RamakKala() {
   useEffect(yk, []);
   const ata = (id: string) => void istek(`/ramak-kala/${id}/onlem`, a[id]).then(() => { setM('Önlem atandı.'); yk(); }).catch((e) => setM(e.message));
   return (
-    <details><summary>Ramak Kala{v ? ` · Önlem Bekleyen ${v.bildirimler.filter((x) => !x.onlem).length}` : ''}</summary>
+    <details><summary>Ramak Kala{v ? ` · Önlem Bekleyen ${v.bildirimler.filter((x) => !x.onlem).length}` : ''}</summary><Talimat b="Ramak Kala" />
       {m && <div className="not" role="status">{m}</div>}
       <label htmlFor="rk-f">Faaliyet (Ne Yapılırken)</label><input id="rk-f" value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
       <label htmlFor="rk-a">Ne Oldu</label><textarea id="rk-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />

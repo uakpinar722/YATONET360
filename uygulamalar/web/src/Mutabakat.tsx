@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 const eur = (x: number) => `${x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
 type Hesap = { hesap_turu: string; anahtar: string; ad: string; bakiye: number; mutabakat: { karsiBakiye: number; fark: number; farkSinifi: string | null; aciklama: string | null; zaman: string } | null };
@@ -19,7 +20,7 @@ export function AylikMutabakat() {
     void istek<{ fark: number }>('/on-muhasebe/mutabakat', { donem, hesapTuru: h.hesap_turu, anahtar: h.anahtar, karsiBakiye: sayiOku(x.karsi), farkSinifi: x.sinif || undefined, aciklama: x.aciklama || undefined })
       .then((r) => { setM(r.fark ? `Mutabakat kaydedildi; fark ${eur(r.fark)} sınıflandırıldı.` : 'Mutabakat kaydedildi; fark yok.'); yk(); }).catch((e) => setM(e.message)); };
   return (
-    <details><summary><span className="oz-bas">Aylık Mutabakat</span><span className="oz-ek">{v.hesaplar.filter((h) => h.mutabakat).length}/{v.hesaplar.length}</span></summary>
+    <details><summary><span className="oz-bas">Aylık Mutabakat</span><span className="oz-ek">{v.hesaplar.filter((h) => h.mutabakat).length}/{v.hesaplar.length}</span></summary><Talimat b="Aylık Mutabakat" />
       <label htmlFor="mt-d">Dönem</label><input id="mt-d" type="month" value={donem} onChange={(e) => setDonem(e.target.value)} />
       {m && <div className="not" role="status">{m}</div>}
       <div className="ozet">{v.hesaplar.length === 0 ? <>Bu dönemde hareket gören hesap bulunmamaktadır.<div className="ilk-adim">İlk adım: Banka, kasa veya cari hareketlerini Ön Muhasebe'den girdikten sonra ay kapanınca mutabakatı yapınız.</div></> : v.hesaplar.map((h) => {

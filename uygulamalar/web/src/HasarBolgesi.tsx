@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type B = { bolge_kodu: string; gorunus: string[]; referans_hat: string; boyuna_konum_m: string; enine_konum_cm: string | null; alan_miktar: string | null; birim: string | null; cizim_isaret: { n?: [number, number][] } | null; surum: number; incelenmedi: boolean };
 const GORUNUS = ['Profil', 'Plan'] as const;
@@ -31,7 +31,7 @@ export function HasarBolgesi({ dosya, bolgeler, yenile }: { dosya: string; bolge
   const tikla = (e: React.MouseEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); setP([...p, [Math.round(((e.clientX - r.left) / r.width) * 1000) / 10, Math.round(((e.clientY - r.top) / r.height) * 1000) / 10]]); };
   const kaydet = () => void istek<{ surum: number }>(`/dosya/${dosya}/bolge`, { kod: f.kod.trim().toUpperCase(), gorunus: [gor], isaret: { n: p }, hat: f.hat, boyuna: f.boyuna, enine: f.enine || undefined, miktar: f.miktar ? sayiOku(f.miktar, false) : undefined, birim: f.miktar ? f.birim : undefined, incelenmedi: f.incelenmedi })
     .then((r) => { setM(`Bölge ${f.kod.toUpperCase()} kaydedildi (Rev.${r.surum}).`); setP([]); yenile(); }).catch((e) => setM(e.message));
-  return <details><summary>Hasar Haritası ({bolgeler.length} bölge)</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Hasar Haritası ({bolgeler.length} bölge)</summary><Talimat b="Hasar Haritası" />{m && <div className="not" role="status">{m}</div>}
     <div className="dugmeler">{GORUNUS.map((x) => <button key={x} className={x === gor ? 'btn2 kucuk evet' : 'btn2 kucuk'} onClick={() => { setGor(x); setP([]); }}>{x}</button>)}</div>
     <svg viewBox={`0 0 ${G} ${Y}`} role="img" aria-label={`${gor} görünüşü hasar haritası`} style={{ width: '100%', maxWidth: 640, border: '1px solid var(--cizgi, #ccd)', cursor: 'crosshair', background: 'var(--zemin2, #f7f9fc)' }} onClick={tikla}>
       {alt?.ga ? <image href={`/api/belge/${alt.ga.belge}/surum/${alt.ga.surum}/indir`} x="0" y="0" width={G} height={Y} preserveAspectRatio="xMidYMid meet" opacity="0.55" />

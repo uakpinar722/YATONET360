@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 type F = { kimlik: string; ad: string | null; il: string | null; enlem: number; boylam: number; renk: string; etiket: string; yakin: { ad: string; tur: string; km: number }[] };
 type N = { ad: string; tur: string; enlem: number; boylam: number };
@@ -14,7 +15,7 @@ export function FirmaHaritasi() {
   if (!v || (!v.firmalar.length && !v.noktalar.length)) return null;
   const etiketler = [...new Map(v.firmalar.map((f) => [f.etiket, f.renk])).entries()];
   const isaret = (n: N, k: number) => { const x = X(n.boylam), y = Y(n.enlem); const t = sekil(n.tur); return t === 'kare' ? <rect key={k} x={x - 3} y={y - 3} width={6} height={6} fill="none" stroke="#1d3557"><title>{`${n.ad} · ${n.tur}`}</title></rect> : t === 'ucgen' ? <polygon key={k} points={`${x},${y - 4} ${x - 4},${y + 3} ${x + 4},${y + 3}`} fill="none" stroke="#1d3557"><title>{`${n.ad} · ${n.tur}`}</title></polygon> : t === 'elmas' ? <polygon key={k} points={`${x},${y - 4} ${x + 4},${y} ${x},${y + 4} ${x - 4},${y}`} fill="none" stroke="#1d3557"><title>{`${n.ad} · ${n.tur}`}</title></polygon> : <path key={k} d={`M${x - 4} ${y}H${x + 4}M${x} ${y - 4}V${y + 4}`} stroke="#1d3557"><title>{`${n.ad} · ${n.tur}`}</title></path>; };
-  return <details><summary>Firma Haritası</summary>
+  return <details><summary>Firma Haritası</summary><Talimat b="Firma Haritası" />
     <svg viewBox="0 0 800 320" style={{ width: '100%', background: 'var(--zemin2, #eef3f8)', borderRadius: 8 }} role="img" aria-label="Firma haritası">
       {v.noktalar.map(isaret)}
       {v.firmalar.map((f) => <circle key={f.kimlik} cx={X(f.boylam)} cy={Y(f.enlem)} r={6} fill={f.renk} stroke="#fff" onClick={() => setS(f)} style={{ cursor: 'pointer' }}><title>{`${f.ad ?? f.etiket}${f.il ? ` · ${f.il}` : ''}`}</title></circle>)}

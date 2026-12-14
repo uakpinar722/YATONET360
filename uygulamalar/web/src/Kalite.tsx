@@ -35,7 +35,7 @@ export function BelgeSec({ ad, bagTuru, bagKimligi, deger, sec, kabul = '.pdf,.j
   );
 }
 
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
+const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 const SINIF = ['Kritik', 'Majör', 'Minör', 'Gözlem'];
 const KAYNAK = ['Saha gözlemi', 'Ölçüm', 'Ara kontrol', 'Test', 'Doküman incelemesi', 'Malzeme kabulü', 'Taraf bildirimi'];
 const TASARRUF = ['Olduğu Gibi Kabul', 'Düzeltme', 'Yeniden İşleme', 'Ayırma/Karantina', 'İade/Değişim', 'Ret/Hurda'];

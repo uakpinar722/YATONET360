@@ -98,7 +98,7 @@ import { IbanTeyit, NobetCizelge, NobetTeknikTaraf } from './Sicil';
 import { EkipKarti, GunlukKayit, ParcaVeTeslim, SahaKayitlari } from './Portallar';
 import { OnayYetkisi } from './Nitelik';
 import { IkizGorevler } from './IkizGorev';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
@@ -216,7 +216,7 @@ function SigortaTeklifIslem({ id, teklif, statu, karar, kanal, setKanal, yetkili
 }
 
 const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
+const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string)) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); else if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
@@ -287,7 +287,7 @@ function FirmaBirakti({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<
 /** YG-224, K-139: firmanın sistem erişimi yoksa ıslak imzalı kabul belgesi gerekçesiyle kaydedilir. */
 function IslakKabul({ kimlik, dosya, yap }: { kimlik: string; dosya: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
   const [g, setG] = useState(''); const [bl, setBl] = useState('');
-  return <details><summary><span className="oz-bas">Firmanın Sistem Erişimi Yok</span><span className="oz-ek">Islak İmzalı Kabul</span></summary><BelgeSec ad="Islak İmzalı Kabul" bagTuru="Dosya" bagKimligi={dosya} deger={bl} sec={setBl} />
+  return <details><summary><span className="oz-bas">Firmanın Sistem Erişimi Yok</span><span className="oz-ek">Islak İmzalı Kabul</span></summary><Talimat b="Firmanın Sistem Erişimi Yok" /><BelgeSec ad="Islak İmzalı Kabul" bagTuru="Dosya" bagKimligi={dosya} deger={bl} sec={setBl} />
     <label htmlFor={`ik-${kimlik}`}>Gerekçe</label><input required id={`ik-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />
     <button className="btn2 kucuk" disabled={!g.trim() || !bl} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/islak-imza-kabul`, { gerekce: g.trim(), belge: bl }), 'Islak imzalı kabul kaydedildi.')}>Kabulü Kaydet</button></details>;
 }
@@ -635,7 +635,7 @@ interface TeklifAyrinti extends SigortaTeklif { bildirilen_sure_gun: number | nu
 /** YG-854: yürürlükteki kartelanın birim fiyatları sigorta şirketine menü olarak sunulur (KDV hariç, EUR). */
 function SigortaKartela() {
   const [q, setQ] = useState(''); const [v, setV] = useState<{ surum: string | null; yururluk: string | null; kalemler: { kod: string; ana_brans: string; alt_brans: string; islem: string; birim: string; birim_fiyat_eur: string; yatBoyunaGore: boolean }[] } | null>(null); const [m, setM] = useState('');
-  return <details><summary>Fiyat Kartelası</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Fiyat Kartelası</summary><Talimat b="Fiyat Kartelası" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="sk-q">İşlem, Branş veya Kod</label><input id="sk-q" value={q} onChange={(e) => setQ(e.target.value)} />
     <button className="btn2 kucuk" disabled={q.trim().length < 2} onClick={() => void istek<NonNullable<typeof v>>(`/sigorta/kartela?q=${encodeURIComponent(q.trim())}`).then((r) => { setV(r); setM(''); }).catch((e) => setM(e.message))}>Ara</button>
     {v && <><div className="not">Kartela {v.surum ?? '-'}{v.yururluk ? ` · yürürlük ${tarih(v.yururluk)}` : ''} · birim fiyatlar KDV hariç EUR</div>
@@ -768,7 +768,7 @@ function NobetTakvimi() {
   const [donem, setDonem] = useState(bugun.slice(0, 7)); const [l, setL] = useState<{ gun: string; katman: string; brans: string | null; ad_soyad: string; baslangic: string; bitis: string }[]>([]); const [h, setH] = useState('');
   useEffect(() => { if (!/^\d{4}-\d{2}$/.test(donem)) return; setH(''); void istek<typeof l>(`/nobet/takvim?donem=${donem}`).then(setL).catch((e) => { setL([]); setH((e as Error).message); }); }, [donem]);
   const gunler = [...new Set(l.map((x) => x.gun))];
-  return <details><summary>Nöbet Takvimi</summary>
+  return <details><summary>Nöbet Takvimi</summary><Talimat b="Nöbet Takvimi" />
     <label htmlFor="ntk-d">Dönem (YYYY-AA)</label><input id="ntk-d" value={donem} onChange={(e) => setDonem(e.target.value)} />{h && <div className="hata" role="alert">{h}</div>}
     {gunler.length === 0 ? <Bos m="Bu dönem için yürürlükte çizelge bulunmamaktadır." adim="Nöbet çizelgesi onaylandığında bu dönemin takvimi burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Gün</th><th>Nöbetçiler</th></tr></thead><tbody>{gunler.map((g) => <tr key={g} className={g === bugun.slice(0, 10) ? 'secili' : undefined}><td data-ad="Gün">{g.split('-').reverse().join('.')}</td><td data-ad="Nöbetçiler">{l.filter((x) => x.gun === g).map((x, i) => <div key={i}>{x.katman}{x.brans ? ` (${x.brans})` : ''}: {x.ad_soyad} · {x.baslangic}–{x.bitis}</div>)}</td></tr>)}</tbody></STablo></div>}
   </details>;
@@ -1490,7 +1490,7 @@ function TicariOzet({ id }: { id: string }) {
   useEffect(() => { void istek<NonNullable<typeof v>>(`/dosya/${id}/ticari-ozet`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v) return null;
   const e = (x: unknown) => (x == null ? '—' : eur(Number(x)));
-  return <details className="ozet"><summary>Dosya Ticari Özeti</summary>
+  return <details className="ozet"><summary>Dosya Ticari Özeti</summary><Talimat b="Dosya Ticari Özeti" />
     <Bolum b="Teklifler" />{v.teklifler.length ? v.teklifler.map((x, n) => <div key={n}>{x.teklif_no} · Rev.{x.surum_no} · {x.teklif_turu} · {x.statu} · {e(x.genel_toplam_eur)}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosyada teklif hazırlandığında burada görünür.</div></div>}
     <Bolum b="İş Emirleri" />{v.isEmirleri.length ? v.isEmirleri.map((x, n) => <div key={n}>{x.is_emri_no} · {x.is_emri_turu} · {x.statu}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosyada iş emri açıldığında burada görünür.</div></div>}
     <Bolum b="Hakedişler" />{v.hakedisler.length ? v.hakedisler.map((x, n) => <div key={n}>{x.hakedis_no} · {x.statu} · Brüt {e(x.bu_donem_brut)} · Kesinti {e(x.kesinti)} · Net {e(x.net)}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Firma hakediş gönderdiğinde burada görünür.</div></div>}

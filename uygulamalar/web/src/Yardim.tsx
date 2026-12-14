@@ -3,7 +3,7 @@ import { IletisimKutusu } from './IletisimKutusu';
 import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
 import { STablo } from './SiraliTablo';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type Icerik = { kimlik: string; tur: string; baslik: string; metin: string | null; dil: string; hedef: string; sira: number; durum: string; dosya: { uzanti: string; surum: number } | null };
 type V = { yonetici: 'Tam' | 'SSS' | null; hedefler: string[]; icerik: Icerik[] };
@@ -38,7 +38,7 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
     {!yalnizVideo && grup('Sıkça Sorulan Soru', 'Sıkça Sorulan Sorular')}
     {!yalnizVideo && grup('Kılavuz', 'Kılavuzlar')}
     {!yalnizVideo && v.icerik.length === 0 && <Bos m={q ? 'Aramanıza uyan içerik bulunamadı.' : 'Henüz yardım içeriği eklenmemiştir.'} adim={q ? 'Aramayı farklı bir sözcükle yeniden deneyiniz.' : 'Yardım içerikleri yayımlandığında burada konu başlıklarıyla görünür.'} />}
-    {!yalnizVideo && v.yonetici && <details><summary>Yardım İçeriği Ekle</summary>
+    {!yalnizVideo && v.yonetici && <details><summary>Yardım İçeriği Ekle</summary><Talimat b="Yardım İçeriği Ekle" />
       <label htmlFor="yd-t">İçerik Türü</label><select id="yd-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{(v.yonetici === 'Tam' ? ['Video', 'Sıkça Sorulan Soru', 'Kılavuz'] : ['Sıkça Sorulan Soru']).map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="yd-b">{f.tur === 'Sıkça Sorulan Soru' ? 'Soru' : 'Başlık'}</label><input id="yd-b" value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} />
       <label htmlFor="yd-m">{f.tur === 'Sıkça Sorulan Soru' ? 'Yanıt' : 'Açıklama'}</label><textarea id="yd-m" rows={3} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />

@@ -1,7 +1,7 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { useCeoAdina } from './CeoAdina';
 
 /** YG-948: talep ekranında yıllık izin hakkı ve kalan bakiye. */
@@ -25,7 +25,7 @@ export function OzelAracOnayi() {
 /** YG-976: personel istifasını kendisi bildirir; bildirim zamanı kayda geçer, İnsan Kaynaklarına görev düşer. */
 export function IstifaBildirimi() {
   const [f, setF] = useState({ sonGun: '', aciklama: '' }); const [m, setM] = useState(''); const [ac, setAc] = useState(false);
-  return <details className="ozet" open={ac} onToggle={(e) => setAc((e.target as HTMLDetailsElement).open)}><summary>İstifa Bildirimi</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details className="ozet" open={ac} onToggle={(e) => setAc((e.target as HTMLDetailsElement).open)}><summary>İstifa Bildirimi</summary><Talimat b="İstifa Bildirimi" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Bildiriminizin zamanı kayda geçer ve İnsan Kaynaklarına iletilir. Ayrılış işlemleri için imzalı istifa dilekçeniz İnsan Kaynaklarınca ayrıca alınır.</div>
     <label htmlFor="is-s">İstenen Son İş Günü</label><input id="is-s" type="date" value={f.sonGun} onChange={(e) => setF({ ...f, sonGun: e.target.value })} />
     <label htmlFor="is-a">Açıklama</label><input id="is-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
@@ -35,7 +35,7 @@ export function IstifaBildirimi() {
 /** YG-946: evlilik, doğum ve vefat haberi yalnız çalışanın kendi talebiyle LGM personeline duyurulur. */
 export function HaberDuyurusu() {
   const [f, setF] = useState({ tur: 'Evlilik', aciklama: '' }); const [m, setM] = useState('');
-  return <details className="ozet"><summary>Haberimi Duyur</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details className="ozet"><summary>Haberimi Duyur</summary><Talimat b="Haberimi Duyur" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Haberiniz yalnız sizin talebinizle ve yalnız LGM personeline 7 gün süreyle duyurulur.</div>
     <label htmlFor="hd-t">Haber Türü</label><select id="hd-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Evlilik', 'Doğum', 'Vefat'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="hd-a">Paylaşmak İstediğiniz Not</label><input id="hd-a" maxLength={500} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />

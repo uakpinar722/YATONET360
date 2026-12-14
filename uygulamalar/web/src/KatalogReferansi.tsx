@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
+import { Talimat } from './BolumAciklama';
 
 type M = { marka: string; model: string; tekne_turu: string | null; boy_m: string | null; govde_malzemesi: string | null; tahrik_turu: string | null; katalog_seri: number | null; katalog_no: string | null; fotograf: string | null; teknik_veri: string | null; durum: string | null; foto_belge_ref: string | null; teknik_bilgi: string | null; bilgi_kaynagi: string | null; bilgi_zamani: string | null };
 /** YG-1532 (yalnız LGM iç referans), YG-1533 (keşif ve ruhsat bilgisinin ana veriye işlenmesi), YG-1535 (branş önerisi). */
@@ -10,7 +11,7 @@ export function KatalogReferansi({ dosya }: { dosya: string }) {
   useEffect(() => { void yk(); }, [dosya]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v?.model) return null;
   const x = v.model;
-  return <details><summary><span className="oz-bas">Ana Veri Model Referansı (LGM İçi)</span><span className="oz-ek">{x.durum ?? '—'}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Ana Veri Model Referansı (LGM İçi)</span><span className="oz-ek">{x.durum ?? '—'}</span></summary><Talimat b="Ana Veri Model Referansı (LGM İçi)" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Bu bilgi yalnız LGM personeline iç referanstır; yat sahibine, firmaya veya sigortaya gösterilmez, dışa giden belgeye konmaz ve yat sahibinden model teyidi istenmez.</div>
     <div className="soru"><span>{x.marka} {x.model}{x.tekne_turu ? ` · ${x.tekne_turu}` : ''}{x.boy_m ? ` · ${Number(x.boy_m).toLocaleString('tr-TR')} m` : ''}{x.govde_malzemesi ? ` · ${x.govde_malzemesi}` : ''}{x.tahrik_turu ? ` · ${x.tahrik_turu}` : ''}{x.katalog_seri ? ` · Katalog ${x.katalog_seri}/${x.katalog_no ?? ''}` : ''} · Fotoğraf: {x.fotograf ?? '—'} · Teknik veri: {x.teknik_veri ?? '—'}</span></div>
     {x.teknik_bilgi && <div className="soru"><span>Teknik bilgi: {x.teknik_bilgi}{x.bilgi_kaynagi ? ` · Kaynak: ${x.bilgi_kaynagi}` : ''}</span></div>}

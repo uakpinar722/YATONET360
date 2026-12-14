@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 import { AD } from './AlanDeger';
 
@@ -29,7 +29,7 @@ export function NakitTahmini() {
   const yk = () => istek<V>('/nakit-tahmini').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  return <details><summary>13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı</summary><Talimat b="13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 14.12.2026: haftalık nakit tablosu; tutarlar sağa hizalı, eksi değer kırmızı */}
     <div className="not">Tutarlar EUR. Kümülatif nakit eksiye düşen haftada tahsilatı hızlandırma veya ödeme planını gözden geçirme gerekir.</div>
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hafta</th><th className="tutar">Giriş</th><th className="tutar">Firma</th><th className="tutar">Tedarikçi</th><th className="tutar">Genel Gider</th><th className="tutar">Net</th><th className="tutar">Kümülatif</th></tr></thead>

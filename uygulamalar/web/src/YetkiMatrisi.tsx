@@ -1,6 +1,7 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 /** YG-996: yetki matrisi görünümü; işlev veya risk değişiminde gerekçeli değişiklik talebi (rol makamı ve BT ve Firma Yönetimi Direktörü onayı). */
 export function YetkiMatrisi() {
@@ -10,7 +11,7 @@ export function YetkiMatrisi() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const gonder = () => void istek('/yetki-matrisi/talep', { rol, ...f }).then(() => { setM('Talep onaya gönderildi.'); setF({ ...f, gerekce: '' }); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Yetki Matrisi ({v.talepler.filter((x) => x.durum === 'Onay Bekliyor').length} bekleyen talep)</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Yetki Matrisi ({v.talepler.filter((x) => x.durum === 'Onay Bekliyor').length} bekleyen talep)</summary><Talimat b="Yetki Matrisi" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ym-r">Rol</label><select id="ym-r" value={rol} onChange={(e) => { setRol(e.target.value); void yk(e.target.value); }}><option value="">Seçiniz</option>{v.roller.map((x) => <option key={x}>{x}</option>)}</select>
     {rol && <div className="not">İzinler: {v.rolIzinleri.length ? v.rolIzinleri.join(', ') : 'Yok'}</div>}
     {rol && v.hazirlar && <div className="ozet">

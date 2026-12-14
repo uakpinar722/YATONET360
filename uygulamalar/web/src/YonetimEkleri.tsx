@@ -3,7 +3,7 @@ import { Bos } from './Bos';
 import { tarih } from './bicim';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type V = {
   donem: string;
@@ -23,7 +23,7 @@ export function YonetimEkleri() {
   useEffect(() => { void istek<V>(`/yonetim-ekleri?donem=${d}`).then(setV).catch(() => setV(null)); }, [d]);
   if (!v) return null;
   const mm = (x: M) => <div className="soru" key={`${x.marka}${x.model}`}><span>{x.marka} {x.model} · {x.dosya} dosya · {dag(x.hizmetTurleri)} · Branş: {dag(x.branslar)}</span></div>;
-  return <details><summary><span className="oz-bas">Yönetim Raporu Ekleri</span><span className="oz-ek">{v.donem}</span></summary><label htmlFor="ye-d">Dönem</label><input id="ye-d" type="month" value={d} onChange={(e) => setD(e.target.value)} />
+  return <details><summary><span className="oz-bas">Yönetim Raporu Ekleri</span><span className="oz-ek">{v.donem}</span></summary><Talimat b="Yönetim Raporu Ekleri" /><label htmlFor="ye-d">Dönem</label><input id="ye-d" type="month" value={d} onChange={(e) => setD(e.target.value)} />
     <div className="bolum">Müşteri Yoğunlaşması ({v.yogunlasma.donem})</div><div className={v.yogunlasma.uyari.length ? 'soru hata' : 'soru'}><span>Ciro {t(v.yogunlasma.toplamEur)} EUR · İlk müşteri %{v.yogunlasma.ilk1} · İlk üç müşteri %{v.yogunlasma.ilk3}{v.yogunlasma.uyari.length ? ` · ${v.yogunlasma.uyari.join('; ')}` : ''}</span></div>
     {v.yogunlasma.ilkMusteriler.map((x) => <div className="soru" key={x.muhatap}><span>{x.muhatap} · %{x.pay}</span></div>)}
     <Bolum b="Teklif Dönüşümü" /><div className={v.teklif.uyari ? 'soru hata' : 'soru'}><span>Dönem: {v.teklif.onaylanan}/{v.teklif.gonderilen}{v.teklif.oran !== null ? ` · %${v.teklif.oran}` : ''} · Üç aylık ortalama: {v.teklif.ucAylik !== null ? `%${v.teklif.ucAylik}` : '—'} · Hedef en az %{v.teklif.hedef}</span></div>
@@ -43,7 +43,7 @@ export function IcDenetimOrneklem() {
   useEffect(() => { void yk(); void istek<typeof dl>('/ic-denetim/denetciler').then(setDl).catch(() => setDl([])); }, []);
   if (!l) return null;
   // YG-1672: Denetçiye Ata (yalnız İç Denetim Müdürüne denetçi listesi gelir)
-  return <details><summary>İç Denetim Örneklemi</summary>{m && <div className="not" role="status">{m}</div>}{l.length ? l.map((x) => <div className="soru" key={`${x.donem}-${x.kimlik}`}><span>{x.donem} · <DosyaBag no={x.dosya_no} /> · Havuz {x.havuz} dosya{x.denetci ? ` · Denetçi: ${x.denetci}` : ''}</span>
+  return <details><summary>İç Denetim Örneklemi</summary><Talimat b="İç Denetim Örneklemi" />{m && <div className="not" role="status">{m}</div>}{l.length ? l.map((x) => <div className="soru" key={`${x.donem}-${x.kimlik}`}><span>{x.donem} · <DosyaBag no={x.dosya_no} /> · Havuz {x.havuz} dosya{x.denetci ? ` · Denetçi: ${x.denetci}` : ''}</span>
     {!x.denetci && dl.length > 0 && <div className="tam"><label htmlFor={`od-${x.kimlik}`}>Denetçi</label><select required id={`od-${x.kimlik}`} value={sec[x.kimlik] ?? ''} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{dl.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad_soyad}</option>)}</select>
       <button className="btn2 kucuk" disabled={!sec[x.kimlik]} onClick={() => void istek('/ic-denetim/orneklem/ata', { donem: x.donem, dosya: x.kimlik, denetci: sec[x.kimlik] }).then(() => { setM('Dosya denetçiye atandı.'); return yk(); }).catch((e) => setM(e.message))}>Denetçiye Ata</button></div>}</div>) : <Bos m="Örneklem bulunmamaktadır." adim="Örneklem her dönem kapanan dosyalardan kendiliğinden seçilir; Denetçiye Ata ile dağıtılır." />}</details>;
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 import { sayfaBolumeGit } from './DosyaBag';
 
@@ -19,7 +19,7 @@ export function MasterPlan() {
   const oz = (x: O) => <div className="soru" key={x.ad}><span>{x.ad} · {x.kart} kart · Tamamlandı {x.tamamlandi} · Sürüyor {x.suruyor} · Bekliyor {x.bekliyor} · Verilecek {x.verilecek}{x.gecikti ? ` · Gecikti ${x.gecikti}` : ''} · %{x.oran}</span></div>;
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`mp-${k}`}>{et}</label><input id={`mp-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const liste = v.kartlar.filter((k) => !f || k.faz === f);
-  return <details><summary><span className="oz-bas">Master Plan Takip</span><span className="oz-ek">{v.kartlar.filter((k) => k.durum === 'Tamamlandı').length}/{v.kartlar.length} tamamlandı</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Master Plan Takip</span><span className="oz-ek">{v.kartlar.filter((k) => k.durum === 'Tamamlandı').length}/{v.kartlar.length} tamamlandı</span></summary><Talimat b="Master Plan Takip" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Faz Özeti" />{v.faz.map(oz)}{v.yonetir && <><Bolum b="Muhatap Özeti" />{v.muhatap.map(oz)}</>}
     <label htmlFor="mp-f">Faz</label><select id="mp-f" value={f} onChange={(e) => setF(e.target.value)}><option value="">Tümü</option>{v.faz.map((x) => <option key={x.ad}>{x.ad}</option>)}</select>
     {liste.map((k) => <div className={k.renk === 'kirmizi' ? 'soru hata' : k.renk === 'yesil' ? 'soru basari' : 'soru'} key={k.islem_no}><span><b>{k.islem_no}</b> · {k.yapilacak} · {k.muhatap} · Hedef {tr(k.hedef_tarih)} · {k.durum}{k.verildigi_tarih ? ` · Verildi ${tr(k.verildigi_tarih)}` : ''}{k.tamamlanma_tarihi ? ` · Tamamlandı ${tr(k.tamamlanma_tarihi)}` : ''}{k.kayit_no ? ` · Kayıt ${k.kayit_no}` : ''}{k.ceo_notu ? ` · CEO Notu: ${k.ceo_notu}` : ''}</span>
@@ -43,7 +43,7 @@ export function UyumMatrisi() {
   const ADIM: Record<string, string> = { Gecikmiş: 'Sorumlu rol kanıtı hemen yüklemelidir.', 'Doğrulama Bekliyor': 'Doğrulayan rol kanıtı incelemelidir.', Yaklaşıyor: 'Son tarihten önce kanıtı yükleyiniz.', 'Süresi Var': 'Görev süresi içinde izlenir.', 'Açık Görev Yok': 'Tetikleyici olay olduğunda görev açılır.' };
   const s = q.trim().toLocaleLowerCase('tr'); const l = v.kurallar.filter((k) => (!s || `${k.mum_no} ${k.mevzuat ?? ''} ${k.yukumluluk} ${k.sorumlu_rol ?? ''}`.toLocaleLowerCase('tr').includes(s)) && (dz === 'Tümü' || durum(k) === dz));
   const sayi = (d: string) => v.kurallar.filter((k) => durum(k) === d).length;
-  return <details><summary><span className="oz-bas">Mevzuat Uyum Matrisi</span><span className="oz-ek">{v.kurallar.length} kural</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Mevzuat Uyum Matrisi</span><span className="oz-ek">{v.kurallar.length} kural</span></summary><Talimat b="Mevzuat Uyum Matrisi" />{m && <div className="not" role="status">{m}</div>}
     <div className="kpi-satiri">{['Gecikmiş', 'Doğrulama Bekliyor', 'Yaklaşıyor', 'Süresi Var', 'Açık Görev Yok'].map((d) => <button type="button" key={d} className={`kpi kpi-${DR[d] === 'kirmizi' ? 'kirmizi' : DR[d] === 'sari' ? 'sari' : DR[d] === 'yesil' ? 'yesil' : 'brz'}${dz === d ? ' secili-kart' : ''}`} onClick={() => setDz(dz === d ? 'Tümü' : d)}><div className="kpi-et">{d}</div><div className="kpi-deger">{sayi(d)}</div><div className="kpi-alt">{ADIM[d]}</div></button>)}</div>
     <div className="not">Kutucuğa tıklayarak o durumdaki kuralları süzersiniz. Görevlerin kanıtı ve doğrulaması KVKK ve Uyum sayfasındaki Uyum Görevleri bölümündedir.</div>
     <div className="yan"><label htmlFor="um-q">Ara</label><input id="um-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Kural no, mevzuat, yükümlülük veya sorumlu rol" /></div>

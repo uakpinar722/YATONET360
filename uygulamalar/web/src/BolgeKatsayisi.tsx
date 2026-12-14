@@ -1,6 +1,7 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 /** YG-856, KS-11: bölge katsayıları (kartela birim fiyatı çarpanı); değişiklik Ticari İşler Direktörü talebi, GMY ve CEO onayı. */
 export function BolgeKatsayisi() {
@@ -10,7 +11,7 @@ export function BolgeKatsayisi() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const k = (x: string) => Number(x).toFixed(2).replace('.', ',');
-  return <details><summary>Bölge Katsayıları</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Bölge Katsayıları</summary><Talimat b="Bölge Katsayıları" />{m && <div className="not" role="status">{m}</div>}
     {v.bolgeler.map((x) => <div key={x.bolge} className="soru"><span>{x.bolge} · {k(x.katsayi)}</span></div>)}
     {v.talepler.map((x) => <div key={x.kimlik} className="not">{x.bolge} · {k(x.yeni_katsayi)} · {x.durum} · {x.gerekce}</div>)}
     {v.hazirlar && <div className="ozet">

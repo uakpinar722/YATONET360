@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { belgeGonder, istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 const saat = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
 const gun = (x: string) => x.split('-').reverse().join('.');
@@ -65,7 +65,7 @@ export function DosyaEksperi({ id }: { id: string }) {
   if (!v) return null;
   const is = (x: Promise<unknown>, t: string) => void x.then(() => { setM(t); return yk(); }).catch((e) => setM((e as Error).message));
   const al = (k: keyof typeof f, et: string) => <><label htmlFor={`de-${k}`}>{et}</label><input id={`de-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  return <details><summary>Sigorta Eksperi</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sigorta Eksperi</summary><Talimat b="Sigorta Eksperi" />{m && <div className="not" role="status">{m}</div>}
     {v.eksperler.map((x) => <div className="ozet" key={x.kimlik}><b>{x.ad}</b><div className="not">{x.unvan ? `${x.unvan} · ` : ''}{x.eposta}{x.hesap_durumu ? ` · Hesap: ${x.hesap_durumu}` : ''}</div></div>)}
     {al('ad', 'Ad Soyad')}{al('unvan', 'Eksper veya Eksper Şirketi Unvanı')}{al('eposta', 'E-posta')}{al('telefon', 'Cep Telefonu')}
     <button className="btn2 kucuk" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => is(istek(`/dosya/${id}/eksper`, f).then((r) => { setF({ ad: '', eposta: '', telefon: '', unvan: '' }); return r; }), 'Eksper dosyaya eklendi.')}>Eksperi Ekle</button>

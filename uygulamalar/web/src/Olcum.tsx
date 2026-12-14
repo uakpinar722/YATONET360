@@ -3,7 +3,7 @@ import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { IsEmriSec } from './IsEmriBag';
 import { sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type O = { olcum_no: string; olcum_noktasi: string; olculen_buyukluk: string; ozet_deger: string; birim: string; gecerlilik: string; sinir_disi: boolean };
 type K = { kullanici: string; ad_soyad: string };
@@ -21,7 +21,7 @@ export function Olcum({ dosya, olcumler, ekip, yenile }: { dosya: string; olcuml
   const al = (k: keyof typeof bos, et: string, ek: Record<string, unknown> = {}) => <><label htmlFor={`ol-${k}`}>{et}</label><input id={`ol-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...ek} /></>;
   const kaydet = () => void istek<{ olcumNo: string; sinirDisi: boolean }>(`/dosya/${dosya}/olcum`, { nokta: f.nokta, buyukluk: f.buyukluk, birim: f.birim, yontem: f.yontem, cihaz: f.cihaz, kalibrasyon: f.kalibrasyon, ham: f.ham, deger: d, nominal: n, tolerans: t, gecerlilik: f.gecerlilik, ikinci: f.ikinci || undefined, gerekce: f.gerekce || undefined, isEmri: ie || undefined })
     .then((r) => { setM(`Ölçüm kaydedildi: ${r.olcumNo}${r.sinirDisi ? ' (sınır dışı)' : ''}`); setF(bos); yenile(); }).catch((e) => setM(e.message));
-  return <details><summary>Ölçüm Kayıtları ({olcumler.length})</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Ölçüm Kayıtları ({olcumler.length})</summary><Talimat b="Ölçüm Kayıtları" />{m && <div className="not" role="status">{m}</div>}
     {olcumler.length > 0 && <STablo><thead><tr><th>No</th><th>Nokta</th><th>Büyüklük</th><th>Değer</th><th>Geçerlilik</th></tr></thead><tbody>
       {olcumler.map((x) => <tr key={x.olcum_no} className={x.sinir_disi ? 'uyari' : undefined}><td>{x.olcum_no}</td><td>{x.olcum_noktasi}</td><td>{x.olculen_buyukluk}</td><td>{String(x.ozet_deger).replace('.', ',')} {x.birim}{x.sinir_disi ? ' · Sınır dışı' : ''}</td><td>{x.gecerlilik}</td></tr>)}
     </tbody></STablo>}

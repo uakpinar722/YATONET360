@@ -38,7 +38,7 @@ import { IcKayitlar } from './IcKayitlar';
 import { AraDugmesi } from './Santral';
 import { KesintiKayitlari } from './KesintiKaydi';
 import { GoruntuluGorusme } from './Goruntulu';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { BolumeGit } from './DosyaBag';
 
 interface Secenek { kanallar: string[]; turler: string[]; yetki: string[]; sorular: string[]; tekneTuru: string[]; govde: string[]; klas: string[]; sifat: string[]; oncelikler: string[] }
@@ -69,7 +69,7 @@ export const Oncelik = ({ o }: { o: string }) => <span className={`oncelik o-${o
 /** CEO 11.12.2026: dosya statüsü renkli rozet. */
 export const STATU_RENK: Record<string, string> = { 'Açılış Kontrolünde': 'mavi', Aktif: 'yesil', 'Kontrollü Askıda': 'sari', 'Teknik Kapalı': 'lac', Kapalı: 'gri' };
 const Sayac = ({ s }: { s: Sure }) => s.tamamlanma ? <>Tamamlandı · {saat(s.tamamlanma)}</> : <span className={`sure s-${s.renk === 'kırmızı' ? 'k' : s.renk === 'sarı' ? 's' : 'y'}`}>Son: {saat(s.bitis)}{s.kaydirma_notu ? ` · ${s.kaydirma_notu}` : ''}{s.baslangic_olayi ? ` · Başlangıç: ${saat(s.baslangic)} (${s.baslangic_olayi})` : ''}{s.sozlesme ? ` · Sözleşme Taahhüdü: ${s.sozlesme}` : ''}</span>;
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className={/^\d+\. /.test(baslik) ? 'bolum numarali' : 'bolum'}>{baslik}</div><div className="ozet">{children}</div></>;
+const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} sinif={/^\d+\. /.test(baslik) ? 'numarali' : undefined} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 
 export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: string | null; acildi: () => void }) {
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
@@ -471,7 +471,7 @@ function GarantiKarar({ id, yap }: { id: string; yap: (f: () => Promise<any>, ta
   const KN: [keyof typeof kn, string][] = [['problem', 'Problem Tanımı'], ['dogrudan', 'Doğrudan Neden'], ['katki', 'Katkı Faktörleri'], ['bariyer', 'Bariyer Analizi'], ['kokNeden', 'Kök Neden'], ['tekrar', 'Tekrar Olasılığı']];
   return (
     <div>
-      <details><summary>Kök Neden Analizi</summary>
+      <details><summary>Kök Neden Analizi</summary><Talimat b="Kök Neden Analizi" />
         <div className="not">Tekrarlayan garanti olayında tüm alanlar, diğer olaylarda problem, doğrudan neden ve kök neden doldurulur.</div>
         {KN.map(([a, l]) => <span key={a}><label htmlFor={`gkn-${a}-${id}`}>{l}</label><input id={`gkn-${a}-${id}`} value={kn[a]} onChange={(e) => setKn({ ...kn, [a]: e.target.value })} /></span>)}
         <button className="btn2 kucuk" disabled={!kn.problem.trim() || !kn.dogrudan.trim() || !kn.kokNeden.trim()} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/kok-neden`, kn), 'Kök neden analizi kaydedildi.')}>Analizi Kaydet</button>

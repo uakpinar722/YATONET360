@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 type V = { yonetir: boolean; kanallar: string[]; kesintiler: { kimlik: string; tur: string; neden: string; baslangic: string; durum: string; referans: number; bagsiz: number }[]; referanslarim: { kimlik: string; referans: string; durum: string }[] };
 const TEST: [string, string][] = [['temsiliIsAkisi', 'Temsilî İş Akışı'], ['veriGuncelligi', 'Veri Güncelliği'], ['yetki', 'Yetki'], ['belge', 'Belge'], ['bildirim', 'Bildirim'], ['entegrasyon', 'Entegrasyon']];
@@ -12,7 +13,7 @@ export function Kesinti() {
   if (!v || (!v.yonetir && !v.referanslarim.length)) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then((r) => { setM((r as { referanslar?: string[] }).referanslar ? `Referanslar: ${(r as { referanslar: string[] }).referanslar.join(', ')}` : t); return yk(); }).catch((e) => setM(e.message));
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`ks-${k}`}>{et}</label><input id={`ks-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
-  return <details><summary>Kesinti ve Platform Dışı İşlem</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Kesinti ve Platform Dışı İşlem</summary><Talimat b="Kesinti ve Platform Dışı İşlem" />{m && <div className="not" role="status">{m}</div>}
     {v.referanslarim.map((r) => <div className="soru" key={r.kimlik}><span>{r.referans} · Sisteme geri girilmedi</span><div className="tam">
       <label htmlFor={`gk-${r.kimlik}`}>Kanal</label><select id={`gk-${r.kimlik}`} value={g[`k${r.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${r.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{v.kanallar.map((x) => <option key={x}>{x}</option>)}</select>
       {al(`y${r.kimlik}`, 'Yetkili Kişi')}{al(`o${r.kimlik}`, 'Asgari Veri Özeti')}{al(`s${r.kimlik}`, 'Saklama Yeri')}{al(`d${r.kimlik}`, 'Ana Dosya Kimliği')}{al(`z${r.kimlik}`, 'İşlem Zamanı', 'datetime-local')}

@@ -1,9 +1,10 @@
+import { Bolum } from './BolumAciklama';
 import { useEffect, useState, type ReactNode } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
 
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
+const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const yap = async (f: () => Promise<any>, tamam?: string) => { setHata(''); setNot(''); try { const r = await f(); if (tamam) setNot(tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };

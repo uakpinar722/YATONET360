@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 type Alan = { teknik: string; alan: string; tip: string; zorunlu: boolean; kosul: string | null; secenekler?: { id: string; etiket: string }[]; coklu?: boolean; enFazla?: number; aciklama: string };
 type Tanim = { kod: string; ad: string; surum: number; onaylayan: string | null; alanlar: Alan[]; onceden?: Record<string, { deger: unknown; kaynak: string }> };
@@ -29,7 +30,7 @@ export function GenelForm({ dosya, isEmri }: { dosya?: string; isEmri?: string }
     const on = !duzelt ? t?.onceden?.[a.teknik] : undefined; // YG-1358
     return <div key={a.teknik}><label htmlFor={id}>{a.alan}{a.zorunlu ? ' *' : ''}</label>{g}{a.kosul && <small>{a.kosul}</small>}{on && <small>Önceden dolduruldu: {on.kaynak}</small>}</div>;
   };
-  return <details><summary><span className="oz-bas">Sözlükten Üretilen Formlar</span><span className="oz-ek">{l.length} kayıt</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Sözlükten Üretilen Formlar</span><span className="oz-ek">{l.length} kayıt</span></summary><Talimat b="Sözlükten Üretilen Formlar" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className={x.durum === 'Onaylı' ? 'soru' : 'soru hata'} key={x.kimlik}><span>{x.kayit_no} · {x.ad} · R{x.form_surumu} · {x.durum}{x.iade_nedeni ? ` · İade: ${x.iade_nedeni}` : ''}</span>
       <a className="lnk" href={`/api/form-kaydi/${x.kimlik}/pdf`} download>PDF</a>{/* YG-665 */}
       {x.durum === 'Açık' && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => ac(x.form_kodu, x)}>Düzelt</button><button className="btn2 kucuk" onClick={() => gonder(x.kimlik)}>Kontrole Gönder</button></div>}</div>)}

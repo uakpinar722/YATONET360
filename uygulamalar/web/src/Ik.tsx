@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { sayiOku, tarih } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { useCeoAdina } from './CeoAdina';
 
 type Yap = (f: () => Promise<any>) => Promise<void>;
@@ -69,7 +69,7 @@ function PersonelAkademi() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/ik/personel-akademi').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const e = (b: boolean) => (b ? 'Var' : 'Yok');
-  return <details><summary>Personel ve Akademi ({v.sertifika.length} sertifika uyarısı)</summary>
+  return <details><summary>Personel ve Akademi ({v.sertifika.length} sertifika uyarısı)</summary><Talimat b="Personel ve Akademi" />
     <Bolum b="Sertifika Takibi (Dolmuş veya 60 Gün İçinde Dolacak)" />
     {v.sertifika.length === 0 ? <Bos m="Süresi dolan veya dolmak üzere olan sertifika bulunmamaktadır." adim="Personel sertifikasının süresi 60 gün içinde dolacaksa burada görünür." /> : v.sertifika.map((x, n) => <div key={n} className={x.dolmus ? 'hata' : 'uyari'}>{x.ad_soyad} · {x.tur} · {x.ad} · {x.dolmus ? 'Süresi doldu' : 'Süresi doluyor'} ({tarih(x.bitis)})</div>)}
     <Bolum b="Akademi ve Özel Gün Rızaları" />
@@ -87,7 +87,7 @@ function EgitimPlani() {
   if (!v) return null;
   const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const ekle = () => void istek('/ik/egitim-plani', { yil, ders: f.ders || undefined, ad: f.ad || undefined, roller: f.roller.split(',').map((x) => x.trim()).filter(Boolean), ay: Number(f.ay), aciklama: f.aciklama || undefined }).then(() => { setM('Plan satırı kaydedildi.'); setF({ ders: '', ad: '', roller: '', ay: '1', aciklama: '' }); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary><span className="oz-bas">Yıllık Eğitim Planı</span><span className="oz-ek">{yil}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Yıllık Eğitim Planı</span><span className="oz-ek">{yil}</span></summary><Talimat b="Yıllık Eğitim Planı" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ep-y">Plan Yılı</label><input id="ep-y" inputMode="numeric" value={yil} onChange={(e) => { const y = Number(e.target.value) || yil; setYil(y); if (String(y).length === 4) void yk(y); }} />
     {v.planlar.length === 0 ? <Bos m="Bu yıl için plan satırı bulunmamaktadır." adim="Yıllık eğitim planına satırı Plana Ekle ile ekleyiniz." /> : v.planlar.map((x) => <div key={x.kimlik} className="soru"><span>{AY[x.planlanan_ay - 1]} · {x.egitim_adi}{x.ders ? ' (Akademi)' : ''} · {x.hedef_roller.length ? x.hedef_roller.join(', ') : 'Tüm LGM personeli'} · Gerçekleşme: {x.oran === null ? 'Hedef personel yok' : `%${String(x.oran).replace('.', ',')} (${x.tamamlayan}/${x.hedef})`}</span></div>)}
     {v.duzenler && <div className="ozet">
@@ -109,7 +109,7 @@ function YanHaklar({ l }: { l: Pers[] }) {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Yan Haklar ({v.filter((x) => !x.bitis).length} süren)</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Yan Haklar ({v.filter((x) => !x.bitis).length} süren)</summary><Talimat b="Yan Haklar" />{m && <div className="not" role="status">{m}</div>}
     {v.map((x) => <div key={x.kimlik} className="soru"><span>{x.ad_soyad} · {x.tur}{x.aciklama ? ` · ${x.aciklama}` : ''} · {tarih(x.baslangic)}{x.bitis ? ` – ${tarih(x.bitis)}` : ' · Sürüyor'}</span>
       {!x.bitis && <div className="tam"><label htmlFor={`yh-b-${x.kimlik}`}>Bitiş</label><input id={`yh-b-${x.kimlik}`} type="date" value={bt[x.kimlik] ?? ''} onChange={(e) => setBt({ ...bt, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!bt[x.kimlik]} onClick={() => is(istek(`/ik/yan-hak/${x.kimlik}/sonlandir`, { bitis: bt[x.kimlik] }), 'Yan hak sonlandırıldı.')}>Sonlandır</button></div>}</div>)}
     <div className="ozet">
@@ -125,7 +125,7 @@ function YanHaklar({ l }: { l: Pers[] }) {
 /** YG-936: dış sertifika kaydı (geçerlilik süresiyle). */
 function DisSertifika({ l }: { l: Pers[] }) {
   const [f, setF] = useState({ personel: '', ad: '', veren: '', tarih: '', gecerlilik: '' }); const [m, setM] = useState('');
-  return <details><summary>Dış Sertifika Kaydı</summary>{m && <div className="not" role="status">{m}</div>}<div className="ozet">
+  return <details><summary>Dış Sertifika Kaydı</summary><Talimat b="Dış Sertifika Kaydı" />{m && <div className="not" role="status">{m}</div>}<div className="ozet">
     <label htmlFor="ds-p">Personel</label><select id="ds-p" value={f.personel} onChange={(e) => setF({ ...f, personel: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
     <label htmlFor="ds-a">Sertifika Adı</label><input id="ds-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
     <label htmlFor="ds-v">Veren Kurum</label><input id="ds-v" value={f.veren} onChange={(e) => setF({ ...f, veren: e.target.value })} />
@@ -139,7 +139,7 @@ function DisSertifika({ l }: { l: Pers[] }) {
 function IseGiris() {
   const [roller, setRoller] = useState<{ kimlik: string; rol_adi: string }[]>([]); const [f, setF] = useState({ adSoyad: '', eposta: '', telefon: '', rol: '', iseGiris: '' }); const [m, setM] = useState('');
   useEffect(() => { void istek<{ roller: { kimlik: string; rol_adi: string }[] }>('/erisim/secenekler').then((r) => setRoller(r.roller)).catch(() => {}); }, []);
-  return <details><summary>İşe Giriş ve Hesap Açılışı</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>İşe Giriş ve Hesap Açılışı</summary><Talimat b="İşe Giriş ve Hesap Açılışı" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">
       <label htmlFor="ig-a">Ad Soyad</label><input id="ig-a" value={f.adSoyad} onChange={(e) => setF({ ...f, adSoyad: e.target.value })} />
       <label htmlFor="ig-e">Kurumsal E-posta</label><input id="ig-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
@@ -269,7 +269,7 @@ function HesapBirlestirme({ yap }: { yap: Yap }) {
   const sec = (k: 'ana' | 'eski', id: string) => { setF({ ...f, [k]: id }); setOn(null); };
   const S = (k: 'ana' | 'eski', et: string) => <><label htmlFor={`hb-${k}`}>{et}</label><select id={`hb-${k}`} value={f[k]} onChange={(e) => sec(k, e.target.value)}><option value="">Seçiniz</option>{v.kisiler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad} · {x.e_posta}</option>)}</select></>;
   const O = (et: string, x: HbOzet) => <p>{et}: {x.ad} · Roller: {x.roller.join(', ') || '-'} · Açık dosya görevi: {x.acikDosyaGorevi} · Bekleyen iş: {x.bekleyenKart} · Personel kartı: {x.personelKarti ? 'Var' : 'Yok'}</p>;
-  return <details className="ozet"><summary>Mükerrer Personel Hesabı Birleştirme</summary>
+  return <details className="ozet"><summary>Mükerrer Personel Hesabı Birleştirme</summary><Talimat b="Mükerrer Personel Hesabı Birleştirme" />
     {S('ana', 'Ana Hesap')}{S('eski', 'Mükerrer Hesap')}
     <div className="dugmeler"><button className="btn2 kucuk" disabled={!f.ana || !f.eski || f.ana === f.eski} onClick={() => void yap(() => istek<NonNullable<typeof on>>(`/hesap-birlestirme/onizleme?ana=${f.ana}&eski=${f.eski}`).then(setOn))}>Ön İzleme</button></div>
     {on && <>{O('Ana Hesap', on.ana)}{O('Mükerrer Hesap', on.eski)}

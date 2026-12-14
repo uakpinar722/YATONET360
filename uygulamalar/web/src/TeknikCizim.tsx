@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
+import { Talimat } from './BolumAciklama';
 
 type C = { kimlik: string; cizim_no: string; ad: string; olcek: string; durum: string; revizyon: number; benim: boolean };
 /** YG-679: LGM çizim antetli teknik çizim ve kroki; revizyon tablosu ve Teknik Yönetici onayı. */
@@ -12,7 +13,7 @@ export function TeknikCizim({ dosya }: { dosya: string }) {
   useEffect(yk, [dosya]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v || (!v.hazirlar && !v.cizimler.length)) return null;
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); yk(); }).catch((e) => setM(e.message));
-  return <details><summary><span className="oz-bas">Teknik Çizimler</span><span className="oz-ek">{v.cizimler.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Teknik Çizimler</span><span className="oz-ek">{v.cizimler.length}</span></summary><Talimat b="Teknik Çizimler" />{m && <div className="not" role="status">{m}</div>}
     {v.cizimler.map((c) => <div className={c.durum === 'Onaylı' ? 'soru' : 'soru hata'} key={c.kimlik}><span>{c.cizim_no} · {c.ad} · Ölçek {c.olcek} · Rev.{c.revizyon} · {c.durum}</span>
       <div className="dugmeler"><a className="btn2 kucuk" href={`/api/teknik-cizim/${c.kimlik}/pdf`} target="_blank" rel="noreferrer">PDF</a>
         {c.benim && c.durum === 'Taslak' && <OnayaGonder rol="Teknik Yönetici" className="btn2 kucuk" onClick={() => is(istek(`/teknik-cizim/${c.kimlik}/onaya-gonder`, {}), 'Onaya gönderildi: Teknik Yönetici.')}>Onaya Gönder</OnayaGonder>}

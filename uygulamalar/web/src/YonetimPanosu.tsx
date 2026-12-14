@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { RaporAltbilgisi } from './RaporAltbilgisi';
 import { sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type C = { kod: string; ad: string; tablo: string; deger: number | null; birim: string; birimAdi: string; hedef: number | null; renk: 'yesil' | 'sari' | 'kirmizi' | null; durum: string; guven: string };
 type V = { kapsam: string | string[]; hedefGirer: boolean; gostergeler: { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean }[]; cilt1: C[] };
@@ -15,7 +15,7 @@ export function YonetimPanosu() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const sayi = (x?: string) => (x ? sayiOku(x) : null);
-  return <details open><summary><span className="oz-bas">Yönetim Panosu</span><span className="oz-ek">{Array.isArray(v.kapsam) ? v.kapsam.join(', ') : 'Tüm Birimler'}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details open><summary><span className="oz-bas">Yönetim Panosu</span><span className="oz-ek">{Array.isArray(v.kapsam) ? v.kapsam.join(', ') : 'Tüm Birimler'}</span></summary><Talimat b="Yönetim Panosu" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{v.gostergeler.map((x) => <div key={x.kod} className={x.uyari ? 'hata' : undefined}>{x.ad}: <b>{d(x.deger, x.birim === 'adet' ? 'adet' : x.birim)}</b> · {x.birimAdi}</div>)}</div>
     <Bolum b="Cilt I §9 Performans Göstergeleri" />
     {v.cilt1.map((x) => <div className="soru" key={x.kod}><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, marginRight: 6, background: x.renk ? RENK[x.renk] : '#b8c2cc' }} />{x.tablo} · {x.ad}: <b>{d(x.deger, x.birim)}</b>{x.hedef !== null ? ` · Hedef ${d(x.hedef, x.birim)}` : ''} · {x.durum}{x.guven !== 'Yeterli' && x.guven !== 'Veri yok' ? ` · Güven: ${x.guven}` : ''} · {x.birimAdi}</span>
@@ -33,7 +33,7 @@ export function GorevEsikleri() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const s = (x: string) => (x ? Number(x) : null);
-  return <details><summary>Görev Türü Eşikleri</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Görev Türü Eşikleri</summary><Talimat b="Görev Türü Eşikleri" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Tanımlanmayan türde önceliğe göre süre ve 24 saat eskalasyon geçerlidir.</div>
     {v.esikler.map((x) => <div className="ozet" key={x.tur}>{x.tur} · Onay Süresi: {x.onay_sure_dk ?? '—'} dk · Uyarı: {x.uyari_once_dk ?? '—'} dk önce · Eskalasyon: {x.eskalasyon_saat ?? '—'} saat · {x.gerekce}</div>)}
     <label htmlFor="ge-t">Tür</label><input required id="ge-t" list="ge-turler" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })} /><datalist id="ge-turler">{v.turler.map((x) => <option key={x} value={x} />)}</datalist>

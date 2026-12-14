@@ -4,7 +4,7 @@ import { tarihSaat } from './bicim';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
 import { RaporAltbilgisi } from './RaporAltbilgisi';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 
 type O = { adet: number; medyan: number | null; p90: number | null; ortalama: number | null; gizli?: boolean };
@@ -25,7 +25,7 @@ export function Analiz() {
   useEffect(() => { void yk(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return null;
   const tablo = (b: string, l: K[]) => <><div className="not">{b}</div>{l.map((x) => <div className="soru" key={x.grup}><span>{x.grup} · {o(x)}</span></div>)}</>;
-  return <details><summary>Süre ve Sapma Analizi</summary>
+  return <details><summary>Süre ve Sapma Analizi</summary><Talimat b="Süre ve Sapma Analizi" />
     <div className="not">Kapsam: {v.filtre.kapsam} · {v.filtre.bas.split('-').reverse().join('.')} – {v.filtre.son.split('-').reverse().join('.')} · Üretim: {tarihSaat(v.uretim)}</div>
     <label htmlFor="an-b">Başlangıç</label><input id="an-b" type="date" value={f.bas} onChange={(x) => setF({ ...f, bas: x.target.value })} /><label htmlFor="an-s">Bitiş</label><input id="an-s" type="date" value={f.son} onChange={(x) => setF({ ...f, son: x.target.value })} /><button className="btn2 kucuk" onClick={() => void yk()}>Uygula</button>
     <Bolum b="Çevrim Süresi" /><div className="soru"><span>Toplam geçen süre (yetkili duraklamalar dahil): {o(v.cevrim.toplam)}</span></div><div className="soru"><span>Net çalışma süresi: {o(v.cevrim.net)}</span></div>
@@ -42,7 +42,7 @@ export function VeriProfili() {
   const [t, setT] = useState('dosya'); const [v, setV] = useState<{ kayit: number; alanlar: { alan: string; doluluk: number | null; farkli: number; enKucuk: string | null; enBuyuk: string | null; bicimHata: number | null }[]; mukerrerAday: number | null; iliskiKopuklugu: { alan: string; hedef: string; kopuk: number }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/veri-profili/${t}`).then(setV).catch(() => setV(null)); }, [t]);
   if (!v) return null;
-  return <details><summary>Veri Profilleme</summary><label htmlFor="vp-t">Tablo</label><select id="vp-t" value={t} onChange={(x) => setT(x.target.value)}>{['dosya', 'yat', 'kurulus', 'taraf', 'musteri_faturasi'].map((x) => <option key={x}>{x}</option>)}</select>
+  return <details><summary>Veri Profilleme</summary><Talimat b="Veri Profilleme" /><label htmlFor="vp-t">Tablo</label><select id="vp-t" value={t} onChange={(x) => setT(x.target.value)}>{['dosya', 'yat', 'kurulus', 'taraf', 'musteri_faturasi'].map((x) => <option key={x}>{x}</option>)}</select>
     {/* CEO 14.12.2026: özet kutucuklar ve sıralanabilir alan tablosu; doluluk renkli */}
     <div className="kpi-satiri"><div className="kpi kpi-brz"><div className="kpi-et">Kayıt</div><div className="kpi-deger">{v.kayit.toLocaleString('tr-TR')}</div><div className="kpi-alt">Tablodaki kayıt sayısı.</div></div>
       {v.mukerrerAday !== null && <div className={`kpi ${v.mukerrerAday ? 'kpi-sari' : 'kpi-yesil'}`}><div className="kpi-et">Mükerrer Aday Grup</div><div className="kpi-deger">{v.mukerrerAday}</div><div className="kpi-alt">{v.mukerrerAday ? 'Kayıt birleştirme ekranında inceleyiniz.' : 'Mükerrer aday yok.'}</div></div>}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { Bos } from './Bos';
 
 type V = {
@@ -20,7 +20,7 @@ export function SigortaPanel() {
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setG({}); return yk(); }).catch((e) => setM(e.message));
   const al = (k: string, et: string, tur = 'text') => <><label htmlFor={`sp-${k}`}>{et}</label><input id={`sp-${k}`} type={tur} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></>;
   const sirket = (k: string) => <><label htmlFor={`sp-${k}`}>Sigorta Şirketi</label><select id={`sp-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })}><option value="">Seçiniz</option>{v.sirketler.map((s) => <option key={s.tsb_kodu} value={s.tsb_kodu}>{s.tam_unvan}</option>)}</select></>;
-  return <details><summary>Sigorta ve Panel</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sigorta ve Panel</summary><Talimat b="Sigorta ve Panel" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Kurumsal İtibar Riski" />
     {v.itibar.length === 0 && <Bos m="Açık itibar riski kaydı bulunmamaktadır." adim="Kurumun itibarını etkileyebilecek bir durum olduğunda aşağıdan bildiriniz; Strateji ve Kurumsal Gelişim Direktörüne acil kart düşer." />}
     {v.itibar.map((x) => <div key={x.kimlik} className={x.durum === 'Açık' ? 'hata kart-sol' : 'soru'}><span>{x.konu}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.durum}</span>{v.direktor && x.durum === 'Açık' && <button className="btn2 kucuk" onClick={() => is(istek(`/kurumsal-itibar-riski/${x.kimlik}/ceoya-ilet`, { not: g[`in${x.kimlik}`] }), "CEO'ya iletildi.")}>CEO&apos;ya Gönder</button>}</div>)}

@@ -2,7 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type M = { kimlik: string; kayit_no: string; kalem: string; tutar_eur: string; karsilayan: string; mahsup_referansi: string | null; durum: string; garanti_no: string | null };
 type B = { kimlik: string; basvuru_no: string; marka: string; model: string | null; seri_no: string | null; parca_no: string | null; ariza_tanimi: string; uretici: string; durum: string; karar_tarihi: string | null; karsilanan_eur: string | null; sonuc_notu: string | null };
@@ -19,7 +19,7 @@ export function GarantiMali({ id }: { id: string }) {
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   const al = (o: Record<string, string>, set: (x: Record<string, string>) => void, k: string, ad: string, tur = 'text') => <><label htmlFor={`gm-${k}`}>{ad}</label><input id={`gm-${k}`} type={tur} value={o[k]} onChange={(e) => set({ ...o, [k]: e.target.value })} /></>;
-  return <details><summary>Garanti Maliyeti ve Üretici Başvurusu ({v.maliyetler.length + v.basvurular.length})</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Garanti Maliyeti ve Üretici Başvurusu ({v.maliyetler.length + v.basvurular.length})</summary><Talimat b="Garanti Maliyeti ve Üretici Başvurusu" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Garanti Maliyet Kaydı" />
     {v.maliyetler.map((x) => <div key={x.kimlik} className="soru"><span>{x.kayit_no} · {x.kalem} · {eur(Number(x.tutar_eur))} · {x.karsilayan}{x.mahsup_referansi ? ` · Mahsup: ${x.mahsup_referansi}` : ''}{x.garanti_no ? ` · ${x.garanti_no}` : ''} · {x.durum}</span></div>)}
     <div className="ozet">
@@ -60,7 +60,7 @@ export function KdvIade() {
   if (!l) return null;
   const tl = (x: string) => `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
   const ilerlet = (x: (typeof l)[number]) => void istek(`/kdv-iade/${x.kimlik}/ilerlet`, x.durum === 'Hazırlanıyor' ? { gonderim: g[x.kimlik] } : x.durum === 'Mali Müşavirde' ? { basvuruNo: g[x.kimlik] } : { sonucTutari: g[x.kimlik] }).then(() => { setM('Dosya ilerletildi.'); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>KDV İade Dosyaları ({l.filter((x) => x.durum !== 'Sonuçlandı').length} açık)</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>KDV İade Dosyaları ({l.filter((x) => x.durum !== 'Sonuçlandı').length} açık)</summary><Talimat b="KDV İade Dosyaları" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="soru"><span>{x.donem} · {tl(x.iade_tutari_tl)} · {x.fatura_sayisi} fatura · {x.durum}{x.vergi_dairesi_basvuru_no ? ` · Başvuru ${x.vergi_dairesi_basvuru_no}` : ''}{x.sonuc_tutari_tl !== null ? ` · Sonuç ${tl(x.sonuc_tutari_tl)}` : ''}{x.iade_nedeni ? ` · ${x.iade_nedeni}` : ''}</span>
       {x.durum !== 'Sonuçlandı' && <div className="tam"><label htmlFor={`ki-${x.kimlik}`}>{x.durum === 'Hazırlanıyor' ? 'Mali Müşavire Gönderim Tarihi' : x.durum === 'Mali Müşavirde' ? 'Vergi Dairesi Başvuru No' : 'Sonuç Tutarı (TL)'}</label>
         <input id={`ki-${x.kimlik}`} type={x.durum === 'Hazırlanıyor' ? 'date' : 'text'} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!g[x.kimlik]} onClick={() => ilerlet(x)}>İlerlet</button></div>}</div>)}

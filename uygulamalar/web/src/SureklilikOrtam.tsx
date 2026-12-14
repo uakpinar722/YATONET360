@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type O = { kod: string; ad: string; tur: 'dakika' | 'saat' | 'evet' };
 type T = { kimlik: string; ad: string; senaryo: string; plan_tarihi: string; olcutler: Record<string, number | boolean>; sonuclar: Record<string, number | boolean> | null; durum: string; sapmalar: { kimlik: string; olcut: string; hedef: string; gerceklesen: string; durum: string; hedefTarih: string | null }[] | null };
@@ -17,7 +17,7 @@ export function SureklilikOrtam() {
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`so-${k}`}>{et}</label><input id={`so-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const ad = (k: string) => v.olcutler.find((x) => x.kod === k)?.ad ?? k;
   const sonucGovde = (t: T) => Object.fromEntries(v.olcutler.map((o) => [o.kod, o.tur === 'evet' ? g[`s${t.kimlik}${o.kod}`] !== 'Hayır' : sayiOku(g[`s${t.kimlik}${o.kod}`], false)]));
-  return <details><summary>Süreklilik Testleri ve Alt Ortam Verisi</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Süreklilik Testleri ve Alt Ortam Verisi</summary><Talimat b="Süreklilik Testleri ve Alt Ortam Verisi" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Süreklilik Testleri" />{v.testler.map((t) => <div className="soru" key={t.kimlik}><span><b>{t.ad}</b> · {t.senaryo} · {tr(t.plan_tarihi)} · {t.durum}<br />Ölçütler: {v.olcutler.filter((o) => o.tur !== 'evet').map((o) => `${o.ad} ≤ ${t.olcutler[o.kod]}`).join(' · ')}
       {t.sapmalar?.map((s) => <span key={s.kimlik}><br />Sapma · {ad(s.olcut)}: hedef {s.hedef}, gerçekleşen {s.gerceklesen} · {s.durum}{s.hedefTarih ? ` · ${tr(s.hedefTarih)}` : ''}</span>)}</span>
       {t.durum === 'Planlandı' && <div className="tam">{v.olcutler.map((o) => o.tur === 'evet' ? <span key={o.kod}><label htmlFor={`so-s${t.kimlik}${o.kod}`}>{o.ad}</label><select id={`so-s${t.kimlik}${o.kod}`} value={g[`s${t.kimlik}${o.kod}`] ?? 'Evet'} onChange={(e) => setG({ ...g, [`s${t.kimlik}${o.kod}`]: e.target.value })}><option>Evet</option><option>Hayır</option></select></span> : al(`s${t.kimlik}${o.kod}`, o.ad, 'number'))}

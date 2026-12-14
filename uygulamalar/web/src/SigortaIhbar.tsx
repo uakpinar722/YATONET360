@@ -3,7 +3,7 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { eur, sayiOku, tarih } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 const BOS = { hasarNo: '', policeNo: '', yatAdi: '', konum: '', ozet: '', sahipAd: '', sahipTel: '', yetkili: '', hizmet: '', yetkiSiniri: '', onayKanali: 'YATONET 360' };
 
@@ -11,7 +11,7 @@ const BOS = { hasarNo: '', policeNo: '', yatAdi: '', konum: '', ozet: '', sahipA
 export function SigortaIhbar({ sonra }: { sonra: () => void }) {
   const [f, setF] = useState(BOS); const [m, setM] = useState(''); const [ac, setAc] = useState(false);
   const A = (k: keyof typeof BOS, et: string) => <><label htmlFor={`si-${k}`}>{et}</label><input id={`si-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  return <details className="ozet" open={ac} onToggle={(e) => setAc((e.target as HTMLDetailsElement).open)}><summary>Hasar İhbarı / Görevlendirme</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details className="ozet" open={ac} onToggle={(e) => setAc((e.target as HTMLDetailsElement).open)}><summary>Hasar İhbarı / Görevlendirme</summary><Talimat b="Hasar İhbarı / Görevlendirme" />{m && <div className="not" role="status">{m}</div>}
     {A('hasarNo', 'Hasar Dosya No')}{A('policeNo', 'Poliçe No (Varsa)')}{A('yatAdi', 'Yat Adı')}{A('konum', 'Yatın Bulunduğu Yer')}
     <label htmlFor="si-ozet">Olay Özeti</label><textarea required id="si-ozet" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
     {A('hizmet', 'İstenen Hizmet')}{A('yetkili', 'Dosya Yetkilisi (Ad, Telefon)')}
@@ -29,7 +29,7 @@ export function SigortaMutabakat() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-  return <details className="ozet"><summary><span className="oz-bas">Raporlar</span><span className="oz-ek">Aylık Mutabakat</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details className="ozet"><summary><span className="oz-bas">Raporlar</span><span className="oz-ek">Aylık Mutabakat</span></summary><Talimat b="Raporlar" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <div className="not">Gönderilmiş mutabakat raporu bulunmamaktadır.<div className="ilk-adim">İlk adım: Aylık mutabakat raporu gönderildiğinde burada görünür.</div></div> : l.map((r) => <div key={r.kimlik}><b>{r.donem} · {r.durum}{r.itiraz_son ? ` · İtiraz Son: ${r.itiraz_son.split('-').reverse().join('.')}` : ''}</b>
       {r.satirlar.map((s) => <div key={s.kimlik} className="soru"><span>{s.dosya_no} · {s.fatura_no} · Açık Bakiye: {Number(s.acik_bakiye).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR{s.itiraz_edildi ? ' · İtiraz Edildi' : ''}{s.mutabik ? ' · Mutabık' : ''}</span>
         {!s.itiraz_edildi && !s.mutabik && r.itiraz_son && r.itiraz_son >= bugun && <div className="tam"><label htmlFor={`sm-${s.kimlik}`}>İtiraz Notu</label><input id={`sm-${s.kimlik}`} value={n[s.kimlik] ?? ''} onChange={(e) => setN({ ...n, [s.kimlik]: e.target.value })} />
@@ -40,7 +40,7 @@ export function SigortaMutabakat() {
 export function SigortaTalimat({ dosyalar }: { dosyalar: { kimlik: string; ad: string }[] }) {
   const [d, setD] = useState(''); const [x, setX] = useState(''); const [m, setM] = useState('');
   if (!dosyalar.length) return null;
-  return <details><summary>Talimat Değişikliği Bildir</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Talimat Değişikliği Bildir</summary><Talimat b="Talimat Değişikliği Bildir" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="st-d">Dosya</label><select id="st-d" value={d} onChange={(e) => setD(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.ad}</option>)}</select>
     <label htmlFor="st-m">Talimat Değişikliği</label><textarea id="st-m" rows={2} value={x} onChange={(e) => setX(e.target.value)} />
     <button className="btn2 kucuk" disabled={!d || !x.trim()} onClick={() => void istek(`/sigorta/dosya/${d}/talimat-degisikligi`, { metin: x }).then(() => { setM('Talimat değişikliğiniz iletildi.'); setX(''); }).catch((e) => setM(e.message))}>Gönder</button></details>;
@@ -52,7 +52,7 @@ export function SigortaDosyaAyrinti({ dosyalar }: { dosyalar: { kimlik: string; 
   const [d, setD] = useState(''); const [v, setV] = useState<DosyaAyrinti | null>(null); const [m, setM] = useState('');
   useEffect(() => { setV(null); setM(''); if (d) void istek<DosyaAyrinti>(`/sigorta/dosya/${d}`).then(setV).catch((e) => setM((e as Error).message)); }, [d]);
   if (!dosyalar.length) return null;
-  return <details><summary>Dosya Ayrıntısı</summary>{m && <div className="hata" role="alert">{m}</div>}
+  return <details><summary>Dosya Ayrıntısı</summary><Talimat b="Dosya Ayrıntısı" />{m && <div className="hata" role="alert">{m}</div>}
     <label htmlFor="sda-d">Dosya</label><select id="sda-d" value={d} onChange={(e) => setD(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.ad}</option>)}</select>
     {v && <>
       <div className="soru"><span>{v.dosyaNo}{v.hasarNo ? ` · Hasar Dosya No: ${v.hasarNo}` : ''}{v.policeNo ? ` · Poliçe No: ${v.policeNo}` : ''} · {v.yat} · {v.durum} · İlerleme %{v.ilerleme}</span></div>
@@ -70,7 +70,7 @@ export function SigortaKullaniciKapatma() {
   const [l, setL] = useState<{ kimlik: string; ad_soyad: string }[]>([]); const [f, setF] = useState({ kullanici: '', gerekce: '' }); const [m, setM] = useState('');
   useEffect(() => { void istek<{ kullanicilar: { kimlik: string; ad_soyad: string }[] }>('/sigorta/kullanicilarim').then((r) => setL(r.kullanicilar)).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <details><summary>Kullanıcı Hesabı Kapatma Talebi</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Kullanıcı Hesabı Kapatma Talebi</summary><Talimat b="Kullanıcı Hesabı Kapatma Talebi" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="sk-k">Kullanıcı</label><select id="sk-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
     <label htmlFor="sk-g">Gerekçe</label><input id="sk-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.kullanici || !f.gerekce.trim()} onClick={() => void istek('/sigorta/kullanici-kapatma-talebi', f).then(() => { setM('Talebiniz iletildi.'); setF({ kullanici: '', gerekce: '' }); }).catch((e) => setM(e.message))}>Talep Gönder</button></details>;

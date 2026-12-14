@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type M = { tr: string; en_oneri: string | null; hukuki: boolean; en_onayli: string | null; onay_zamani: string | null; bekliyor: boolean };
 type V = { hazirlar: boolean; onaylar: boolean; ceo: boolean; metinler: M[] };
@@ -23,7 +23,7 @@ export function ArayuzMetni() {
     <label htmlFor="am-ara">Ara</label><input id="am-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
     <div className="not">{v.metinler.filter((x) => x.bekliyor).length} metin onay bekliyor · {v.metinler.filter((x) => x.en_onayli).length} metin onaylı · {v.metinler.filter((x) => !x.en_oneri).length} metnin İngilizcesi yazılmadı{tum.length > l.length ? ` · ilk ${l.length} / ${tum.length} gösteriliyor` : ''}</div>
     <label className="kutu"><input type="checkbox" checked={bekleyen} onChange={(e) => setBekleyen(e.target.checked)} /><span>Yalnız İngilizcesi yazılmamış metinler</span></label>
-    <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !terim) void istek<{ bulgular: NonNullable<typeof terim> }>('/arayuz-metni/terim-denetimi').then((r) => setTerim(r.bulgular)).catch(() => setTerim([])); }}><summary>Terim Denetimi (Yacht Owner / Authorised Representative)</summary>
+    <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !terim) void istek<{ bulgular: NonNullable<typeof terim> }>('/arayuz-metni/terim-denetimi').then((r) => setTerim(r.bulgular)).catch(() => setTerim([])); }}><summary>Terim Denetimi (Yacht Owner / Authorised Representative)</summary><Talimat b="Terim Denetimi (Yacht Owner / Authorised Representative)" />
       {terim === null ? <div className="not">Yükleniyor.</div> : terim.length ? terim.map((x, i) => <div className="soru" key={i}><span>{x.kaynak} · {x.kod} · {x.bulgu}</span></div>) : <div className="not">Terim bulgusu bulunmamaktadır.<div className="ilk-adim">Yeni öneriler kaydedilirken de denetlenir.</div></div>}</details>
     {v.ceo && hukukiBekleyen.length > 0 && <div className="dugmeler"><button className="btn evet" onClick={() => onayla(hukukiBekleyen)}>Bekleyen Hukuki Metinlerin Tümünü Onayla ({hukukiBekleyen.length})</button></div>}
     {(v.onaylar || v.ceo) && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => setSec(l.filter(onaylayabilir).map((x) => x.tr))}>Onaylayabileceklerimin Tümünü Seç</button>
@@ -32,7 +32,7 @@ export function ArayuzMetni() {
       {l.map((x) => <tr key={x.tr}><td>{onaylayabilir(x) && <input type="checkbox" aria-label={`${x.tr} seç`} checked={sec.includes(x.tr)} onChange={(e) => setSec(e.target.checked ? [...sec, x.tr] : sec.filter((y) => y !== x.tr))} />}</td>
         <td>{x.tr}</td><td>{x.en_oneri ?? '—'}</td><td>{x.en_onayli ?? '—'}</td><td>{x.hukuki ? 'CEO (hukuki)' : 'Doğrudan'}{x.bekliyor ? ' · Bekliyor' : ''}</td></tr>)}
     </tbody></STablo></div>
-    {v.hazirlar && <details><summary>Metin Öner</summary>
+    {v.hazirlar && <details><summary>Metin Öner</summary><Talimat b="Metin Öner" />
       <label htmlFor="am-tr">Türkçe Metin (Ekrandaki Gibi)</label><input id="am-tr" value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} />
       <label htmlFor="am-en">İngilizce Karşılık</label><input id="am-en" value={f.en} onChange={(e) => setF({ ...f, en: e.target.value })} />
       <label className="kutu"><input type="checkbox" checked={f.hukuki} onChange={(e) => setF({ ...f, hukuki: e.target.checked })} /><span>Hukuki metin (İngilizcesi CEO onayıyla kullanılır)</span></label>

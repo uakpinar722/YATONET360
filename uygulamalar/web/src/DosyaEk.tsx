@@ -50,10 +50,10 @@ import { tarihSaat } from './bicim';
 import { BelgeSec } from './Kalite';
 import { TeslimAlici } from './TeslimAlici';
 import { Bos } from './Bos';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { DosyaBag } from './DosyaBag';
 
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
+const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const yap = async (f: () => Promise<any>, tamam?: string) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); else if (tamam) setNot(tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
@@ -620,7 +620,7 @@ export function KartelaMaliyet() {
 /** YG-856: Excel'den toplu maliyet güncellemesi; dört sütun (Kod, Maliyet, Maliyet Tarihi, Kaynak Norm) yapıştırılır. */
 function KartelaToplu({ yenile }: { yenile: () => void }) {
   const [t, setT] = useState(''); const [m, setM] = useState('');
-  return <details><summary>Excel'den Toplu Güncelleme</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Excel'den Toplu Güncelleme</summary><Talimat b="Excel'den Toplu Güncelleme" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="km-x">Excel Satırları (Kod, Maliyet, Maliyet Tarihi, Kaynak Norm)</label><textarea id="km-x" rows={6} value={t} onChange={(e) => setT(e.target.value)} />
     <button className="btn2 kucuk" disabled={!t.trim()} onClick={() => void istek<{ islenen: number }>('/kartela/taslak/maliyet-toplu', { metin: t }).then((r) => { setM(`${r.islenen} kalemin maliyeti taslak sürüme işlendi.`); setT(''); yenile(); }).catch((e) => setM(e.message))}>Toplu İşle</button>
   </details>;

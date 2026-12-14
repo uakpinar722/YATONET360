@@ -10,7 +10,7 @@ import { damga, sayiOku, tarih, tarihSaat } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { OlayKayitlari, SaglayiciMatrisi } from './DosyaEk';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { basHarfBuyuk } from './Yazim';
 
 const OLAY = ['Yanlış alıcıya e-posta', 'Açık paylaşım bağlantısı', 'Kayıp çıktı', 'Yetkisiz görüntüleme', 'Cihaz kaybı veya çalınması', 'Teknik güvenlik olayı', 'Diğer'];
@@ -214,7 +214,7 @@ function SaklamaKapsami() {
   if (!v) return null;
   const bekleyen = v.kayitlar.filter((x) => x.dayanak === 'Karar Bekliyor');
   // CEO 11.12.2026: özet rozetleri, arama ve sayfalı tablo.
-  return <details><summary><span className="oz-bas">Saklama Kapsamı</span><span className="oz-ek">{v.kayitlar.length} Kayıt Türü</span>{bekleyen.length > 0 && <span className="oz-ek">{bekleyen.length} Karar Bekliyor</span>}</summary>
+  return <details><summary><span className="oz-bas">Saklama Kapsamı</span><span className="oz-ek">{v.kayitlar.length} Kayıt Türü</span>{bekleyen.length > 0 && <span className="oz-ek">{bekleyen.length} Karar Bekliyor</span>}</summary><Talimat b="Saklama Kapsamı" />
     <div className="ozet-rozetler">{Object.entries(v.ozet).map(([k, n]) => <span key={k} className="or-oge"><span>{k}</span><b>{n.toLocaleString('tr-TR')}</b></span>)}</div>
     {bekleyen.length > 0 && <div className="uyari"><b>Saklama Grubu Karar Bekliyor:</b> {bekleyen.map((x) => x.tablo).join(', ')}</div>}
     <KapsamTablosu l={v.kayitlar.filter((x) => x.grup)} />
@@ -229,7 +229,7 @@ function SaklamaPlani() {
   const sure = (a: number | null) => (a === null ? 'Süre kayıtta' : a % 12 === 0 ? `${a / 12} yıl` : `${a} ay`);
   // CEO 11.12.2026: saklama planı sütunlu tablo; amaç veri grubunun altında, bilgi sınıfı renkli rozet.
   const SINIF: Record<string, string> = { Kritik: 'kirmizi', Gizli: 'turuncu', Kurumsal: 'lac', Genel: 'gri' };
-  return <details><summary><span className="oz-bas">Saklama Planı</span><span className="oz-ek">{l.length} Veri Grubu</span></summary>
+  return <details><summary><span className="oz-bas">Saklama Planı</span><span className="oz-ek">{l.length} Veri Grubu</span></summary><Talimat b="Saklama Planı" />
     <div className="tablo"><STablo className="saklama-tablo"><thead><tr><th className="sut-dar">Kod</th><th>Veri Grubu</th><th className="sut-dar">Süre</th><th>Başlangıç</th><th className="sut-dar">Bilgi Sınıfı</th><th className="sut-dar">İmha</th><th>Sorumlu</th></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kod}><td className="sut-dar"><b className="kod">{x.kod}</b></td><td><div>{x.grup}</div>{x.is_amaci && <div className="alt-not">Amaç: {x.is_amaci}</div>}</td><td className="sut-dar"><b>{sure(x.sure_ay)}</b></td><td>{x.baslangic_olayi}</td>
         <td className="sut-dar">{x.bilgi_sinifi ? <span className={`rozet ${SINIF[x.bilgi_sinifi] ?? 'gri'}`}>{x.bilgi_sinifi}</span> : '—'}</td><td className="sut-dar">{x.imha_yontemi}</td><td>{x.sorumlu_unvan ?? '—'}</td></tr>)}</tbody></STablo></div></details>;

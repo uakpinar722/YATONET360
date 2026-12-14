@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { tarih, isoZaman } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 type Y = { kimlik: string; gelis_zamani: string; kayit_zamani: string; kanal: string; gonderen: string; konu: string; dosya_no: string | null; zamaninda: boolean };
 /** YG-961: CEO'ya gelen yazışmanın geliş zamanıyla kayda aktarılması (CEO Asistanı); 24 saat içinde aktarılanlar göstergede sayılır. */
@@ -9,7 +10,7 @@ export function CeoYazisma() {
   const yk = () => istek<Y[]>('/ceo-yazisma').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
-  return <details><summary>CEO Yazışmaları</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>CEO Yazışmaları</summary><Talimat b="CEO Yazışmaları" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className={x.zamaninda ? 'soru' : 'soru uyari'} key={x.kimlik}><span>{tarih(x.gelis_zamani)} · {x.kanal} · {x.gonderen} · {x.konu}{x.dosya_no ? ` · ${x.dosya_no}` : ''}{x.zamaninda ? '' : ' · 24 saati aştı'}</span></div>)}
     <label htmlFor="cy-g">Geliş Zamanı</label><input id="cy-g" type="datetime-local" value={f.gelisZamani} onChange={(e) => setF({ ...f, gelisZamani: e.target.value })} />
     <label htmlFor="cy-k">Kanal</label><select id="cy-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Posta', 'Elden', 'Telefon', 'Diğer'].map((k) => <option key={k}>{k}</option>)}</select>

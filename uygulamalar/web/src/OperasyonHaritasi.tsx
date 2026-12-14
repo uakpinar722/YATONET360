@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 type Altlik = { cerceve: { bati: number; guney: number; dogu: number; kuzey: number }; halkalar: { tr: boolean; n: [number, number][] }[]; kaynak: string };
 type Katman = { katman: string; kural: string | null; kaynak: string; zamanKisiti: string | null; acik: boolean; neden: string | null };
@@ -30,7 +31,7 @@ export function OperasyonHaritasi() {
     if (katman === 'Süresi aşılan veya Beklemede dosyalar') return <circle key={`s${i}`} cx={x} cy={y} r={6} fill="none" stroke="#d22d2d" strokeWidth={2} onClick={tik}>{t(`${n.dosya_no} · ${n.statu}`)}</circle>;
     return <circle key={`p${i}`} cx={x} cy={y} r={4} fill="#6a3d9a" onClick={tik}>{t(`${n.ad}`)}</circle>;
   };
-  return <details><summary>Operasyon Haritası</summary>
+  return <details><summary>Operasyon Haritası</summary><Talimat b="Operasyon Haritası" />
     <div className="dugmeler" role="tablist">{v.katmanlar.map((x) => <button key={x.katman} role="tab" aria-selected={secili.includes(x.katman)} className={secili.includes(x.katman) ? 'btn kucuk' : 'btn2 kucuk'} disabled={!x.acik} title={x.neden ?? x.kaynak} onClick={() => ac(x.katman)}>{x.katman}{x.acik ? ` (${v.veri[x.katman]?.length ?? 0})` : ''}</button>)}</div>
     <svg viewBox={`0 0 ${G} ${Y}`} style={{ width: '100%', background: 'var(--zemin2, #eef3f8)', borderRadius: 8 }} role="img" aria-label="Operasyon haritası">
       {a.halkalar.map((h, i) => <path key={i} d={yol(h.n)} fill={h.tr ? 'var(--kart, #fff)' : 'var(--zemin3, #dde3ea)'} stroke="#9aa6b2" strokeWidth={0.6} />)}

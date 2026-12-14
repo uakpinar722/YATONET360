@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 const TURLER = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Marina / Tersane / Çekek Sahası', 'Tedarikçi'];
 const EN: Record<string, string> = { 'Sigorta Şirketi': 'Insurance Company', 'Sigorta Brokeri': 'Insurance Broker', 'Sigorta Acentesi': 'Insurance Agency', 'Kurumsal Müşteri': 'Corporate Client', 'Marina / Tersane / Çekek Sahası': 'Marina / Shipyard / Haul-out Yard', 'Tedarikçi': 'Supplier' };
@@ -59,7 +60,7 @@ export function KurumTalepleri() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Kurumsal İletişim Talepleri ({v.talepler.filter((x) => x.durum === 'Yeni').length} yeni)</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Kurumsal İletişim Talepleri ({v.talepler.filter((x) => x.durum === 'Yeni').length} yeni)</summary><Talimat b="Kurumsal İletişim Talepleri" />{m && <div className="not" role="status">{m}</div>}
     {v.talepler.map((x) => <div className="soru" key={x.kimlik}><span>{x.talep_no} · {x.kurum_turu} · {x.kurum_adi} · {x.ad_soyad} · {x.e_posta}{x.telefon ? ` · ${x.telefon}` : ''}{x.mesaj ? ` · ${x.mesaj}` : ''} · {x.durum}{x.yonlenen ? ` · ${x.yonlenen}` : ''}{x.not_metni ? ` · ${x.not_metni}` : ''}</span>
       {(x.durum === 'Yeni' || x.durum === 'Yönlendirildi') && <div className="tam"><label htmlFor={`kn-${x.kimlik}`}>Not</label><input required id={`kn-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
         {v.yonlendirir && <><label htmlFor={`kr-${x.kimlik}`}>Birim</label><select id={`kr-${x.kimlik}`} value={g[`r${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`r${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{v.roller.map((r) => <option key={r.kimlik} value={r.kimlik}>{r.rol_adi}</option>)}</select><button className="btn2 kucuk" onClick={() => is(istek(`/kurum-talebi/${x.kimlik}/yonlendir`, { rol: g[`r${x.kimlik}`], not: g[x.kimlik] }), 'Talep yönlendirildi.')}>Yönlendir</button></>}
@@ -78,7 +79,7 @@ export function GelenTalepler() {
   const yk = () => istek<NonNullable<typeof v>>('/gelen-talepler').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  return <details className="ozet"><summary><span className="oz-bas">Gelen Talepler</span><span className="oz-ek">{v.talepler.filter((x) => x.durum === 'Yönlendirme bekliyor').length} yönlendirme bekliyor</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details className="ozet"><summary><span className="oz-bas">Gelen Talepler</span><span className="oz-ek">{v.talepler.filter((x) => x.durum === 'Yönlendirme bekliyor').length} yönlendirme bekliyor</span></summary><Talimat b="Gelen Talepler" />{m && <div className="not" role="status">{m}</div>}
     {v.talepler.length === 0 && <div className="not">Gelen talep bulunmamaktadır.<div className="ilk-adim">İlk adım: Kurumsal müşteri talep gönderdiğinde burada görünür.</div></div>}
     {v.talepler.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.talep_no}</b> · {x.kanal} · {x.konu} · {x.durum}{x.yonlenen_rol ? ` · ${x.yonlenen_rol}` : ''}<br /><small>{x.ad_soyad} · {x.e_posta ?? ''}{x.telefon ? ` · ${x.telefon}` : ''}{x.dosya_no ? ` · Dosya: ${x.dosya_no}` : ''} · {x.mesaj}</small></span>
       {!v.yonlendirir && v.hasarKonulari?.includes(x.konu) && x.yonlenen_rol !== 'Operasyon Müdürü' && <div className="tam"><button className="btn2 kucuk" onClick={() => void istek(`/gelen-talep/${x.kimlik}/operasyona-aktar`, {}).then(() => { setM('Talep Operasyon Müdürüne aktarıldı.'); return yk(); }).catch((e) => setM(e.message))}>Operasyona Aktar</button></div>}

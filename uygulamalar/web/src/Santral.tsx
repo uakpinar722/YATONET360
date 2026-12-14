@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
 
@@ -36,7 +37,7 @@ export function SantralGorusmelerim() {
   if (!l || (!l.length && !b.length)) return null;
   const durdur = (id: string) => void istek(`/santral/cagri/${id}/kaydi-durdur`, {}).then(() => { setM('Kayıt durduruldu; görüşme sürüyor. Görüşme özetini dosyaya giriniz.'); yk(); }).catch((e) => setM(e.message));
   const bagla = (id: string) => void istek(`/santral/cagri/${id}/dosya`, { dosyaNo: no[id] }).then(() => { setM('Görüşme dosyaya bağlandı.'); yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Santral Görüşmelerim{b.length ? ` · Dosyası Belirsiz ${b.length}` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Santral Görüşmelerim{b.length ? ` · Dosyası Belirsiz ${b.length}` : ''}</summary><Talimat b="Santral Görüşmelerim" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="soru"><span>{x.yon} · {x.numara} · {zaman(x.baslangic)}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {durum(x)}</span>
       {!x.bitis && x.kayit_alinir && !x.kayit_durduruldu && <button type="button" className="btn2 kucuk" onClick={() => durdur(x.kimlik)}>Kaydı Durdur (İtiraz)</button>}
       {x.yon === 'Gelen' && !x.dosya_no && <span><label htmlFor={`gt-${x.kimlik}`}>Görüşme Özeti (Gelen Talep)</label><input id={`gt-${x.kimlik}`} value={gt[x.kimlik]?.ozet ?? ''} onChange={(e) => setGt({ ...gt, [x.kimlik]: { ozet: e.target.value, hasar: gt[x.kimlik]?.hasar ?? false } })} />
@@ -56,7 +57,7 @@ export function SantralDahilileri() {
   useEffect(yk, []);
   if (!v) return null;
   const kaydet = () => void istek('/santral/dahili', f).then(() => { setM('Dahili kaydedildi.'); setF({ kullanici: '', dahili: '' }); yk(); }).catch((e) => setM(e.message));
-  return <details><summary><span className="oz-bas">Santral Dahilileri</span><span className="oz-ek">{v.dahililer.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Santral Dahilileri</span><span className="oz-ek">{v.dahililer.length}</span></summary><Talimat b="Santral Dahilileri" />{m && <div className="not" role="status">{m}</div>}
     {v.dahililer.length === 0 ? <div className="not">Dahili tanımlı değil.<div className="ilk-adim">İlk adım: Santral hesabındaki dahili numaraları kişilere tanımlayınız.</div></div> : v.dahililer.map((x) => <div key={x.kullanici_ref}>{x.dahili} · {x.ad_soyad}</div>)}
     <label htmlFor="sdh-k">Kişi</label><select id="sdh-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
     <label htmlFor="sdh-d">Dahili</label><input id="sdh-d" inputMode="numeric" value={f.dahili} onChange={(e) => setF({ ...f, dahili: e.target.value })} />

@@ -4,7 +4,7 @@ import { istek } from './api';
 import { eur } from './bicim';
 import { Bos, MaliErkenUyarilar, Rozet, TahsilatIzleme } from './Bugun';
 import { Cubuklar, Doluluk, Halka, KpiKutu, RENK, Sutunlar } from './Grafik';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type Butce = { birim: string; butce: number; gerceklesen: number; donemButcesi: number; oran: number | null; asim: boolean };
 type Gosterge = {
@@ -140,7 +140,7 @@ function FaturasizIsler() {
   const [l, setL] = useState<Faturasiz[] | null>(null);
   useEffect(() => { void istek<Faturasiz[]>('/faturasiz-is').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
-  return <details><summary>Faturasız İş Bildirimleri ({l.length})</summary>
+  return <details><summary>Faturasız İş Bildirimleri ({l.length})</summary><Talimat b="Faturasız İş Bildirimleri" />
     {l.length === 0 ? <Bos m="Faturasız iş bildirimi bulunmamaktadır." adim="Garanti işi veya müşteri faturası kesilmeden kapanan dosyada teknik kabul (teslim) olduğunda burada görünür." />
       : l.map((x) => <div key={`${x.kaynak_turu}-${x.no}`} className="ozet">{x.no} · {x.dosya_no} · {x.neden} · Esas tarih {tr(x.esas_tarih)} · Kur {String(x.kur).replace('.', ',')} ({tr(x.kur_tarihi)}) · {eur(x.tutar_eur)}</div>)}
   </details>;

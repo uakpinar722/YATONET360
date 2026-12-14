@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku, tarih } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 type Yap = (f: () => Promise<any>, tamam?: string) => Promise<void> | void;
 const eur = (n: number) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
@@ -40,7 +41,7 @@ export function KurFarkiFaturasi({ fatura, yap }: { fatura: string; yap: Yap }) 
   const yk = () => istek<typeof l>(`/fatura/${fatura}/kur-farki-faturalari`).then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, [fatura]);
   const sayi = (x: string) => sayiOku(x);
-  return <details><summary>Kur Farkı Faturası{l.length ? ` (${l.length})` : ''}</summary>
+  return <details><summary>Kur Farkı Faturası{l.length ? ` (${l.length})` : ''}</summary><Talimat b="Kur Farkı Faturası" />
     {l.map((x) => <div className="soru" key={x.fatura_no}><span>{x.fatura_no} · {tarih(x.tarih)} · {Number(x.tutar_tl).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL · {x.kaynak}</span></div>)}
     <label htmlFor={`kf-n-${fatura}`}>Kur Farkı Faturası No</label><input id={`kf-n-${fatura}`} value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} />
     <label htmlFor={`kf-t-${fatura}`}>Fatura Tarihi</label><input id={`kf-t-${fatura}`} type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />

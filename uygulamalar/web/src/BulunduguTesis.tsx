@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { tarih } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 /** YG-331: yatın bulunduğu tesis; dış firma kuralı ve işletme izni iş emri uyarılarına bağlanır. */
 export function BulunduguTesis({ id }: { id: string }) {
@@ -11,7 +12,7 @@ export function BulunduguTesis({ id }: { id: string }) {
   useEffect(() => { void yk(); }, [id]);
   if (!v) return null;
   const liste = [...v.oneri, ...v.tesisler.filter((x) => !v.oneri.some((o) => o.kimlik === x.kimlik))];
-  return <details><summary>Yatın Bulunduğu Tesis{v.secili ? ` · ${v.secili.ad}` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Yatın Bulunduğu Tesis{v.secili ? ` · ${v.secili.ad}` : ''}</summary><Talimat b="Yatın Bulunduğu Tesis" />{m && <div className="not" role="status">{m}</div>}
     {v.secili && <div className={v.secili.kural === 'Yasak' || v.secili.kural === 'Kısıtlı' ? 'uyari' : 'soru'}><span>{v.secili.ad} · Dış firma kuralı: {v.secili.kural ?? 'Girilmemiş'} · İşletme izni: {v.secili.izinTuru ? `${v.secili.izinTuru}${v.secili.izinGecerlilik ? ` (${tarih(v.secili.izinGecerlilik)})` : ''}` : 'Kayıtlı değil'}</span></div>}
     <label htmlFor={`bt-${id}`}>Tesis{v.oneri.length ? ' (konumdan öneriler üstte)' : ''}</label>
     <select id={`bt-${id}`} value={s} onChange={(e) => setS(e.target.value)}><option value="">Seçiniz</option>{liste.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}{x.il ? ` · ${x.il}` : ''}</option>)}</select>

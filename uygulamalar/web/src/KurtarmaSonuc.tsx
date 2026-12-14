@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 type O = { kimlik: string; dosya_no: string; hizmet_turu: string };
 type V = { satirlar: string[]; degerler: Record<string, string>; durum: string | null; iade: string | null };
@@ -11,7 +12,7 @@ export function KurtarmaSonucFirma() {
   const yk = (id: string) => istek<V>(`/firma-portal/kurtarma/${id}/sonuc`).then((x) => { setV(x); setF(x.degerler); }).catch((e) => setM(e.message));
   if (!l.length) return null;
   const acik = v && (!v.durum || v.durum === 'İade');
-  return <details><summary>Operasyon Sonuç Tutanağı</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Operasyon Sonuç Tutanağı</summary><Talimat b="Operasyon Sonuç Tutanağı" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ks-o">Operasyon</label><select id="ks-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.dosya_no} · {x.hizmet_turu}</option>)}</select>
     {v && <><div>Durum: {v.durum ?? 'Girilmedi'}{v.iade ? ` · İade: ${v.iade}` : ''}</div>
       <label htmlFor="ks-t">Resmî Talimat (Sahil Güvenlik, Liman)</label><input required id="ks-t" value={t} onChange={(e) => setT(e.target.value)} /><button className="btn2 kucuk" disabled={!t.trim()} onClick={() => void istek(`/firma-portal/kurtarma/${s}/talimat`, { metin: t }).then(() => { setT(''); setM('Talimat kaydedildi.'); return yk(s); }).catch((e) => setM(e.message))}>Talimatı Kaydet</button>
@@ -26,7 +27,7 @@ export function KurtarmaEk1({ dosya }: { dosya: string }) {
   useEffect(() => { void istek<{ kimlik: string; hizmet_turu: string }[]>(`/dosya/${dosya}/kurtarma`).then(setOps).catch(() => setOps([])); }, [dosya]);
   const yk = (id: string) => istek<E1>(`/kurtarma/${id}/ek1`).then((x) => { setV(x); setF(x.oneri); }).catch((e) => setM(e.message));
   if (!ops.length) return null;
-  return <details><summary>Kurtarma Ek-1 İş Emri</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Kurtarma Ek-1 İş Emri</summary><Talimat b="Kurtarma Ek-1 İş Emri" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="e1-o">Operasyon</label><select id="e1-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{ops.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.hizmet_turu}</option>)}</select>
     {v && <>{v.surumler.map((x) => <div key={x.kimlik}>Rev.{x.surum} · {x.durum}</div>)}
       {v.satirlar.map((a, n) => <span key={a}><label htmlFor={`e1-${n}`}>{a}</label><input id={`e1-${n}`} disabled={n === 0} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>)}
@@ -40,7 +41,7 @@ export function KurtarmaEk1Firma() {
   useEffect(() => { void istek<O[]>('/firma-portal/kurtarma').then(setL).catch(() => setL([])); }, []);
   const yk = (id: string) => istek<typeof v>(`/firma-portal/kurtarma/${id}/ek1`).then(setV).catch((e) => setM(e.message));
   if (!l.length) return null;
-  return <details><summary>Ek-1 Operasyonel İş Emri</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Ek-1 Operasyonel İş Emri</summary><Talimat b="Ek-1 Operasyonel İş Emri" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="e1f-o">Operasyon</label><select id="e1f-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.dosya_no} · {x.hizmet_turu}</option>)}</select>
     {s && !v && <div className="not">Onaylı iş emri henüz yoktur.</div>}
     {v && <><div className="ozet">{Object.entries(v.veriler).map(([a, d]) => <div key={a}>{a}: {d}</div>)}</div><div>Rev.{v.surum} · {v.durum}</div>
@@ -55,6 +56,6 @@ export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {
   useEffect(() => { void yk(); }, [dosya]);
   if (!l.length) return null;
   const is = (id: string, karar: string) => void istek(`/kurtarma/${id}/sonuc-kontrol`, { karar, gerekce: g || undefined }).then(() => { setM('Karar kaydedildi.'); setG(''); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Operasyon Sonuç Tutanağı</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Operasyon Sonuç Tutanağı</summary><Talimat b="Operasyon Sonuç Tutanağı" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik}><div className="ozet"><div>{x.hizmet_turu} · {x.durum}</div>{Object.entries(x.veriler).map(([a, d]) => <div key={a}>{a}: {d}</div>)}</div>{x.durum === 'Kontrolde' && <><label htmlFor={`kk-${x.kimlik}`}>İade Gerekçesi</label><input required id={`kk-${x.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk evet" onClick={() => is(x.kimlik, 'Onayla')}>Onayla</button><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => is(x.kimlik, 'İade')}>Gerekçeyle İade Et</button></>}</div>)}</details>;
 }

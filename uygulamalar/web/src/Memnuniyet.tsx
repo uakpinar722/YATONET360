@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { basHarfBuyuk } from './Yazim';
 
 const E = { tr: { b: 'Memnuniyet Anketi', g: 'Genel Memnuniyet', i: 'İletişim', k: 'İş Kalitesi', y: 'Yorum (isteğe bağlı)', d: 'Gönder', t: 'Teşekkür ederiz.' }, en: { b: 'Satisfaction Survey', g: 'Overall Satisfaction', i: 'Communication', k: 'Quality of Work', y: 'Comment (optional)', d: 'Submit', t: 'Thank you.' } };
@@ -56,5 +56,5 @@ export function GorevTanimim() {
       else o.push(<div key={o.length} className="gt-alt"><em className="rozet lac">{x.m}</em></div>);
     }
     ustKapat(); kapat(); return o; };
-  return <>{l.map((r) => <details key={r.rol} className="gorev-tanimi"><summary><span className="oz-bas">Görev Tanımım</span><span className="oz-ek">{r.rol}</span></summary>{parca(r.bloklar)}</details>)}</>;
+  return <>{l.map((r) => <details key={r.rol} className="gorev-tanimi"><summary><span className="oz-bas">Görev Tanımım</span><span className="oz-ek">{r.rol}</span></summary><Talimat b="Görev Tanımım" />{parca(r.bloklar)}</details>)}</>;
 }

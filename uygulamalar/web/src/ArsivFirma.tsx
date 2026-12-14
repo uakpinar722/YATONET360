@@ -1,7 +1,7 @@
 import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 /** YG-1229: aday firma teması ve ilk temas aydınlatması. */
 export function AdayTemas({ id }: { id: string }) {
@@ -19,5 +19,5 @@ export function ArsivListesi() {
   const [l, setL] = useState<{ kimlik: string; dosya_no: string; yat_adi: string }[]>([]);
   useEffect(() => { void istek<typeof l>('/dosya?arsiv=1').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <details><summary><span className="oz-bas">Arşivdeki Dosyalar</span><span className="oz-ek">{l.length}</span></summary><div className="ozet">{l.map((x) => <div key={x.kimlik}>{x.dosya_no} · {x.yat_adi}</div>)}</div></details>;
+  return <details><summary><span className="oz-bas">Arşivdeki Dosyalar</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Arşivdeki Dosyalar" /><div className="ozet">{l.map((x) => <div key={x.kimlik}>{x.dosya_no} · {x.yat_adi}</div>)}</div></details>;
 }

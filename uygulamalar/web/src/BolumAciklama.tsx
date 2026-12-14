@@ -373,10 +373,23 @@ const SAKLA = 'yatonet-bolum-aciklama-acik';
 const oku = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(SAKLA) ?? '{}'); } catch { return {}; } };
 
 /** Bölüm başlığı; açıklaması varsa yanında "?" düğmesi, açıklama varsayılan kapalı, tercih bölüm başına hatırlanır (YG-1653 bölüm düzeyi). */
-export function Bolum({ b }: { b: string }) {
+export function Bolum({ b, sinif }: { b: string; sinif?: string }) {
   const [acik, setAcik] = useState(() => Boolean(oku()[b]));
   const metin = BOLUM_ACIKLAMA[b];
   const degistir = () => { const y = !acik; setAcik(y); try { localStorage.setItem(SAKLA, JSON.stringify({ ...oku(), [b]: y })); } catch { /* tarayıcı depolaması kapalı */ } };
-  return <><div className="bolum">{b}{metin && <button type="button" className="bolum-soru" aria-expanded={acik} aria-label={`${b} hakkında açıklama`} onClick={degistir}>?</button>}</div>
+  return <><div className={sinif ? `bolum ${sinif}` : 'bolum'}>{b}{metin && <button type="button" className="bolum-soru" aria-expanded={acik} aria-label={`${b} hakkında açıklama`} onClick={degistir}>?</button>}</div>
     {metin && acik && <div className="bolum-aciklama" role="note">{metin}</div>}</>;
+}
+
+/**
+ * CEO 14.12.2026: katlanır bölümlerde (details) başlığın altında "Nasıl kullanılır?" talimatı; açık/kapalı tercihi Bolum ile aynı yerde saklanır.
+ * Metin BOLUM_ACIKLAMA sözlüğündendir; metin yoksa hiçbir şey göstermez.
+ */
+export function Talimat({ b }: { b: string }) {
+  const [acik, setAcik] = useState(() => Boolean(oku()[b]));
+  const metin = BOLUM_ACIKLAMA[b];
+  if (!metin) return null;
+  const degistir = () => { const y = !acik; setAcik(y); try { localStorage.setItem(SAKLA, JSON.stringify({ ...oku(), [b]: y })); } catch { /* tarayıcı depolaması kapalı */ } };
+  return <div className="talimat"><button type="button" className="talimat-dugme" aria-expanded={acik} onClick={degistir}><span className="bolum-soru" aria-hidden="true">?</span> Nasıl kullanılır?</button>
+    {acik && <div className="bolum-aciklama" role="note">{metin}</div>}</div>;
 }

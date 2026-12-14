@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { tarih } from './bicim';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 
 type K = { kod: string; ad: string; sahip_rol: string; yetkili_kaynak: string; kalite_boyutlari: string[]; esik_yuzde: string; olcum_donemi: string; duzeltme_sorumlusu: string };
@@ -16,7 +16,7 @@ export function VeriKalitesi() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); setG({}); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary><span className="oz-bas">Veri Kalitesi</span><span className="oz-ek">{v.hatalar.length} açık hata</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Veri Kalitesi</span><span className="oz-ek">{v.hatalar.length} açık hata</span></summary><Talimat b="Veri Kalitesi" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Veri Kümeleri" />{v.kumeler.map((k) => <div className="soru" key={k.kod}><span><b>{k.ad}</b> · Sahip: {k.sahip_rol} · Kaynak: {k.yetkili_kaynak} · Boyutlar: {k.kalite_boyutlari.join(', ')} · Eşik %{Number(k.esik_yuzde).toLocaleString('tr-TR')} · {k.olcum_donemi} · Düzeltme: {k.duzeltme_sorumlusu}</span></div>)}
     <Bolum b="Veri Yaşı" />{v.yasKurallari.map((k) => <div className="soru" key={k.kod}><span>{k.kod} · {k.aciklama} · En çok {k.azami_gun} gün · Yeniden doğrulama {k.yeniden_dogrulama_gun} gün</span></div>)}
     <Bolum b="Kalite Kuralları" />{v.kurallar.map((k) => <div className={k.acik > k.esik ? 'soru hata' : 'soru'} key={k.kod}><span><b>{k.kod}</b> · {k.ad} · Sürüm {k.surum} ({k.yururluk.split('-').reverse().join('.')}) · {k.boyut} · Etki: {k.etki} · Kaynak: {k.kaynak} · {k.kontrol_zamani} · Eşik {k.esik} · Açık {k.acik} · Sahip: {k.sahip_rol}{k.istisna ? ` · İstisna: ${k.istisna}` : ''}<br />{k.amac}</span>
@@ -34,7 +34,7 @@ export function SahiplikDevri() {
   const yk = () => istek<V>('/sahiplik').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  return <details><summary>Sahiplik ve Devir</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sahiplik ve Devir</summary><Talimat b="Sahiplik ve Devir" />{m && <div className="not" role="status">{m}</div>}
     {v.sifatlar && <><Bolum b="Sıfat Rolleri" />{/* YG-1011, YG-1028 */}
       <div className="soru"><span>Sistem Sahibi · {v.sifatlar.sistemSahibi}</span></div>
       {v.sifatlar.surecSahipleri.map((x) => <div key={`s-${x.surec}`} className="soru"><span>Süreç Sahibi · {x.surec} · {x.sahip}</span></div>)}

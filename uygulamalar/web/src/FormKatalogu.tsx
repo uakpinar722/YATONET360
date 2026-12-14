@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { GenelForm } from './GenelForm';
+import { Talimat } from './BolumAciklama';
 
 type K = { kod: string; ad: string; sinif: string; bicim: string; dolduran: string | null; onaylayan: string | null; goren: string | null; kanal: string | null; sistem_karsiligi: string | null; yerine: string | null; surum: number; yururluk_tarihi: string | null; durum: string; iptal_gerekcesi: string | null };
 type A = { kod: string; ad: string; dolduran: string | null; onaylayan: string | null; alanlar: { alan: string; tur: string; bicim: string; zorunlu: string; liste: string }[] };
@@ -16,7 +17,7 @@ export function FormKatalogu() {
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); setG({}); yk(); }).catch((e) => setM(e.message));
   const say = (d: string) => v.kalemler.filter((x) => x.durum === d).length;
   const bagsiz = v.kalemler.filter((x) => x.durum !== 'İptal' && !x.sistem_karsiligi).length;
-  return <details><summary><span className="oz-bas">Belge Kataloğu (Ek II)</span><span className="oz-ek">{say('Yürürlükte')} yürürlükte · {say('Taslak')} taslak · {say('İptal')} iptal{bagsiz ? ` · ${bagsiz} sistem karşılığı bekliyor` : ''}</span></summary>
+  return <details><summary><span className="oz-bas">Belge Kataloğu (Ek II)</span><span className="oz-ek">{say('Yürürlükte')} yürürlükte · {say('Taslak')} taslak · {say('İptal')} iptal{bagsiz ? ` · ${bagsiz} sistem karşılığı bekliyor` : ''}</span></summary><Talimat b="Belge Kataloğu (Ek II)" />
     {m && <div className="not" role="status">{m}</div>}
     <div className="not">Taslak veya iptal edilmiş araç yeni kayıtta seçilemez; iptal edilen kod yeniden verilmez. Doldurulmuş kayıtlar yeni sürümle geriye dönük değişmez.</div>
     <label htmlFor="fk-ara">Kod veya Ad Ara</label><input id="fk-ara" value={ara} onChange={(e) => setAra(e.target.value)} />

@@ -4,7 +4,7 @@ import { Bos } from './Bos';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { YardimIcerigi } from './Yardim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type D = { kimlik: string; ad: string; tur: string; icerik: string; surum: number; degisiklik_notu: string | null; beyan: boolean };
 type V = { ik: boolean; dersler: D[]; izleme: { kimlik: string; ad: string; surum: number; beyan: number; hedef: number }[] };
@@ -19,7 +19,7 @@ export function Akademi() {
   return <><Bolum b="Akademi" />{m && <div className="not" role="status">{m}</div>}
     <YardimIcerigi yalnizVideo videoBasligi="Rol Videoları" />{/* YG-1502: rol videoları Akademide de */}
     {v.dersler.length === 0 && <Bos m="Rolünüze tanımlı ders bulunmamaktadır." adim="İnsan Kaynakları rolünüze ders tanımladığında burada görünür; dersi okuyup katılım beyanı verirsiniz." />}
-    {v.dersler.map((d) => <details key={d.kimlik}><summary>{d.ad} · {d.tur}{d.beyan ? ' · Tamamlandı' : ''}</summary>{d.degisiklik_notu && <p><b>Ne Değişti:</b> {d.degisiklik_notu}</p>}<DersIcerigi metin={d.icerik} />{!d.beyan && <button className="btn2 kucuk" onClick={() => is(istek(`/akademi/ders/${d.kimlik}/beyan`, {}), 'Beyanınız kaydedildi.')}>Okudum, Katıldım</button>}</details>)}
+    {v.dersler.map((d) => <details key={d.kimlik} id={`ders-${d.kimlik}`}><summary>{d.ad} · {d.tur}{d.beyan ? ' · Tamamlandı' : ''}</summary>{d.degisiklik_notu && <p><b>Ne Değişti:</b> {d.degisiklik_notu}</p>}<DersIcerigi metin={d.icerik} />{!d.beyan && <button className="btn2 kucuk" onClick={() => is(istek(`/akademi/ders/${d.kimlik}/beyan`, {}), 'Beyanınız kaydedildi.')}>Okudum, Katıldım</button>}</details>)}
     {v.ik && <><div className="ozet">{v.izleme.map((x) => <div key={x.kimlik}>{x.ad} · Sürüm {x.surum} · {x.beyan} / {x.hedef}</div>)}</div>
       <label htmlFor="ak-a">Ders Adı</label><input required id="ak-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
       <label htmlFor="ak-t">Tür</label><select id="ak-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option>Zorunlu</option><option>Oryantasyon</option><option>Rol Müfredatı</option><option>Saha Oryantasyonu</option></select>
@@ -39,7 +39,7 @@ export function Sertifikalarim() {
   useEffect(() => { void istek<NonNullable<typeof l>>('/akademi/sertifikalar').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
   const t = (x: string) => x.split('-').reverse().join('.');
-  return <details><summary>Sertifikalarım ({l.length})</summary>{l.length ? l.map((x, n) => <div className="soru" key={n}><span>{x.ad} · {x.tur} · {x.veren} · {t(x.tarih)}{x.gecerlilik_bitis ? ` · Geçerlilik: ${t(x.gecerlilik_bitis)}` : ''}</span></div>) : <Bos m="Kayıt bulunmamaktadır." adim="Aldığınız eğitimin sertifikasını bu bölümden ekleyiniz; süresi yaklaşınca hatırlatılır." />}</details>;
+  return <details><summary>Sertifikalarım ({l.length})</summary><Talimat b="Sertifikalarım" />{l.length ? l.map((x, n) => <div className="soru" key={n}><span>{x.ad} · {x.tur} · {x.veren} · {t(x.tarih)}{x.gecerlilik_bitis ? ` · Geçerlilik: ${t(x.gecerlilik_bitis)}` : ''}</span></div>) : <Bos m="Kayıt bulunmamaktadır." adim="Aldığınız eğitimin sertifikasını bu bölümden ekleyiniz; süresi yaklaşınca hatırlatılır." />}</details>;
 }
 
 export function PeriyodikTakvimim() {

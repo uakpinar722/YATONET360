@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek, kuyrukSayisi } from './api';
+import { Talimat } from './BolumAciklama';
 
 type Secenek = { kimlik: string; is_emri_no: string; statu: string; firma: string; kurulus: string };
 
@@ -31,7 +32,7 @@ export function UretenSec({ dosya, deger, degisti, kimlik }: { dosya: string; de
 /** YG-004, YG-384: iş emrine bağlı kayıtların tek görünümü. */
 export function Izlenebilirlik({ isEmri }: { isEmri: string }) {
   const [v, setV] = useState<Iz | null>(null); const [h, setH] = useState('');
-  return <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !v) void istek<Iz>(`/is-emri/${isEmri}/izlenebilirlik`).then(setV).catch((x) => setH(x.message)); }}><summary>İzlenebilirlik</summary>
+  return <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !v) void istek<Iz>(`/is-emri/${isEmri}/izlenebilirlik`).then(setV).catch((x) => setH(x.message)); }}><summary>İzlenebilirlik</summary><Talimat b="İzlenebilirlik" />
     {h && <div className="hata" role="alert">{h}</div>}
     {v && BASLIK.map(([k, b]) => <div key={k}><b>{b}</b>: {v[k].length ? v[k].map((x) => [x.no, x.ad, x.durum ?? x.sonuc, x.sinir_disi ? 'Sınır Dışı' : null].filter(Boolean).join(' · ')).join('; ') : 'Kayıt yok'}</div>)}
   </details>;
@@ -40,7 +41,7 @@ export function Izlenebilirlik({ isEmri }: { isEmri: string }) {
 /** YG-925, TZ-2: Ticari Sorumlu "Ticari Serbest Bırakma" adımını Beklemede işaretiyle bekletir; işaret açıkken proforma hazırlanmaz. */
 export function TicariBekletme({ dosya, yap }: { dosya: string; yap: (f: () => Promise<unknown>, tamam?: string) => unknown }) {
   const [f, setF] = useState({ neden: 'Sigorta Onayı', hedefTarih: '', mesaj: '' });
-  return <details><summary>Ticari Serbest Bırakmayı Beklet</summary>
+  return <details><summary>Ticari Serbest Bırakmayı Beklet</summary><Talimat b="Ticari Serbest Bırakmayı Beklet" />
     <label htmlFor={`tb-n-${dosya}`}>Bekleme Nedeni</label><select id={`tb-n-${dosya}`} value={f.neden} onChange={(e) => setF({ ...f, neden: e.target.value })}>{['Sigorta Onayı', 'Ödeme', 'Girdi Bekleniyor', 'Yetki Bekleniyor'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`tb-h-${dosya}`}>Hedef Tarih</label><input id={`tb-h-${dosya}`} type="date" value={f.hedefTarih} onChange={(e) => setF({ ...f, hedefTarih: e.target.value })} />
     <label htmlFor={`tb-m-${dosya}`}>Açıklama (İsteğe Bağlı)</label><input id={`tb-m-${dosya}`} value={f.mesaj} onChange={(e) => setF({ ...f, mesaj: e.target.value })} />

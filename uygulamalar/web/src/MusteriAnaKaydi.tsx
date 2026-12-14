@@ -2,6 +2,7 @@ import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 type Ara = { taraf_no: string; unvan_ad_soyad: string; musteri_turu: string | null; telefon: string | null };
 type K = Record<string, string | number | boolean | null | string[]>;
@@ -40,7 +41,7 @@ export function MusteriAnaKaydi() {
   const ac = (no: string) => { setH(''); void istek<V>(`/taraf/${encodeURIComponent(no)}/ana-kayit`).then((r) => { setV(r); setS('Kimlik'); }).catch((e) => setH(e.message)); };
   const satir = (et: string, d: unknown) => (d === null || d === undefined || d === '' ? null : <div key={et}><b>{et}:</b> {Array.isArray(d) ? d.join(', ') : String(d)}</div>);
   const k = v?.kimlik;
-  return <details><summary>Müşteri Ana Kaydı</summary>{h && <div className="hata" role="alert">{h}</div>}
+  return <details><summary>Müşteri Ana Kaydı</summary><Talimat b="Müşteri Ana Kaydı" />{h && <div className="hata" role="alert">{h}</div>}
     <label htmlFor="ma-q">Ad, Unvan, Vergi No veya TCKN</label><input id="ma-q" value={q} onChange={(e) => setQ(e.target.value)} />
     <button className="btn2 kucuk" disabled={q.trim().length < 2} onClick={() => void istek<Ara[]>(`/taraf/ara?q=${encodeURIComponent(q.trim())}`).then(setL).catch((e) => setH(e.message))}>Ara</button>
     {l.map((x) => <div key={x.taraf_no}><button className="lnk" onClick={() => ac(x.taraf_no)}>{x.unvan_ad_soyad}</button> · {x.taraf_no}{x.musteri_turu ? ` · ${x.musteri_turu}` : ''}</div>)}

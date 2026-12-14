@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { AD } from './AlanDeger';
 import { STablo } from './SiraliTablo';
 import { ParcaliSatir } from './ParcaliSatir';
@@ -19,7 +19,7 @@ export function EntegrasyonEnvanteri() {
   if (!v) return null;
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); setG({}); return yk(); }).catch((e) => setM(e.message));
   const al = (k: string, et: string) => <span key={k}><label htmlFor={`ee-${k}`}>{et}</label><input id={`ee-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
-  return <details><summary><span className="oz-bas">Entegrasyon Envanteri</span><span className="oz-ek">{v.baglantilar.length} bağlantı</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Entegrasyon Envanteri</span><span className="oz-ek">{v.baglantilar.length} bağlantı</span></summary><Talimat b="Entegrasyon Envanteri" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 14.12.2026: bağlantı kartı etiket–değer satırları, durum ve sınıf rozeti, eksik bilgiye göre sıradaki adım */}
     {v.baglantilar.map((x) => { const eksik = [['Teknik Sahip', x.teknik_sahip], ['Hizmet Hesabı', x.hizmet_hesabi], ['Uç Nokta', x.uc_nokta], ['Sürüm', x.surum], ['Destek Yolu', x.destek_yolu]].filter(([, d]) => !d).map(([a]) => a);
       const adim = eksik.length ? `Düzenle ile eksik bilgileri giriniz: ${eksik.join(', ')}.` : !x.son_dogrulama ? 'Sahip ve amacı doğrulayınız.' : x.durum === 'Taslak' ? 'Entegrasyonlar bölümünden üretime açma onayına gönderiniz.' : 'Bilgiler tam; dönemsel doğrulamayı sürdürünüz.';

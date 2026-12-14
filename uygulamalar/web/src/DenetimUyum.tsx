@@ -1,7 +1,7 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type Ek = { planlar: { kimlik: string; yil: number; surecler: string[]; aciklama: string | null; durum: string }[]; planHazirlar: boolean; raporlar: boolean; bulgular: { kimlik: string; denetim_no: string; sinif: string; tanim: string; durum: string; takip_sonucu: string | null; takip_notu: string | null }[]; ozet: { sinif: string; acik: number; kapandi: number }[] };
 /** YG-1676, YG-1680: yıllık plan ve bulgu takibi. */
@@ -11,7 +11,7 @@ export function DenetimPlani() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>İç Denetim Planı ve Bulgu Takibi</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>İç Denetim Planı ve Bulgu Takibi</summary><Talimat b="İç Denetim Planı ve Bulgu Takibi" />{m && <div className="not" role="status">{m}</div>}
     {v.planlar.map((p) => <div className="soru" key={p.kimlik}><span>{p.yil} · {p.durum} · {p.surecler.join(', ')}</span></div>)}
     {v.planHazirlar && <><label htmlFor="dp-y">Yıl</label><input id="dp-y" inputMode="numeric" value={f.yil} onChange={(e) => setF({ ...f, yil: e.target.value })} /><label htmlFor="dp-s">Denetlenecek Süreçler (Virgülle)</label><input id="dp-s" value={f.surecler} onChange={(e) => setF({ ...f, surecler: e.target.value })} /><label htmlFor="dp-a">Açıklama</label><input id="dp-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <button className="btn2 kucuk" onClick={() => is(istek('/ic-denetim/plan', { yil: Number(f.yil), surecler: f.surecler.split(','), aciklama: f.aciklama }), 'Plan CEO onayına gönderildi.')}>Planı Onaya Gönder (CEO)</button></>}
@@ -28,7 +28,7 @@ export function ResmiGazete() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const kaydet = (id: string, sonuc: string) => void istek(`/resmi-gazete/${id}`, { sonuc, aciklama: g[id], mumlar: sonuc === 'Değişiklik Var' ? sec : [] }).then(() => { setM('Tarama kaydedildi.'); setSec([]); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Resmî Gazete Taraması</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Resmî Gazete Taraması</summary><Talimat b="Resmî Gazete Taraması" />{m && <div className="not" role="status">{m}</div>}
     {v.taramalar.map((t) => <div className="soru" key={t.kimlik}><span>{t.donem} · {t.sonuc ?? 'Bekliyor'}{t.mum_listesi.length ? ` · ${t.mum_listesi.join(', ')}` : ''}{t.aciklama ? ` · ${t.aciklama}` : ''}</span>{!t.sonuc && <div className="tam"><label htmlFor={`rg-a-${t.kimlik}`}>Değişiklik</label><input id={`rg-a-${t.kimlik}`} value={g[t.kimlik] ?? ''} onChange={(e) => setG({ ...g, [t.kimlik]: e.target.value })} />
       <label htmlFor={`rg-m-${t.kimlik}`}>İlgili Uyum Kuralları</label><select id={`rg-m-${t.kimlik}`} multiple value={sec} onChange={(e) => setSec([...e.target.selectedOptions].map((o) => o.value))}>{v.kurallar.map((k) => <option key={k.mum_no} value={k.mum_no}>{k.mum_no} · {k.yukumluluk.slice(0, 60)}</option>)}</select>
       <button className="btn2 kucuk" onClick={() => kaydet(t.kimlik, 'Değişiklik Yok')}>Değişiklik Yok</button><button className="btn2 kucuk" onClick={() => kaydet(t.kimlik, 'Değişiklik Var')}>Değişikliği İşle</button></div>}</div>)}
@@ -64,7 +64,7 @@ export function SosyalMedya() {
   const yk = () => istek<Sm[]>('/sosyal-medya').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Sosyal Medya Bildirimi</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sosyal Medya Bildirimi</summary><Talimat b="Sosyal Medya Bildirimi" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Paylaşıma yanıt vermeyiniz; yalnız bildiriniz.</div>
     <label htmlFor="sm-p">Platform</label><input required id="sm-p" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })} /><label htmlFor="sm-b">Paylaşım Bağlantısı</label><input required id="sm-b" value={f.baglanti} onChange={(e) => setF({ ...f, baglanti: e.target.value })} /><label htmlFor="sm-o">Not (İsteğe Bağlı)</label><input required id="sm-o" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.platform.trim() || (!f.ozet.trim() && !f.baglanti.trim())} onClick={() => is(istek('/sosyal-medya', { ...f, tarama: l !== null }), 'Bildiriminiz Müşteri ve Paydaş İlişkileri Müdürlüğüne iletildi.')}>Paylaşımı Bildir</button>
@@ -80,7 +80,7 @@ export function HukukiMetinler() {
   if (!v) return null;
   const kodlar = [...new Set(v.metinler.map((x) => x.kod))];
   const yurur = (kod: string, dil: string) => v.metinler.find((x) => x.kod === kod && x.dil === dil && x.durum === 'Yürürlükte');
-  return <details><summary>Sabit Hukuki Metinler</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sabit Hukuki Metinler</summary><Talimat b="Sabit Hukuki Metinler" />{m && <div className="not" role="status">{m}</div>}
     {v.metinler.map((x) => <div className="soru" key={`${x.kod}-${x.dil}-${x.surum}`}><span>{x.kod} · {x.dil.toUpperCase()} · {x.surum} · {x.durum}</span></div>)}
     {v.hazirlar && <><label htmlFor="hm-k">Metin</label><select id="hm-k" value={ac} onChange={(e) => { const k = e.target.value; setAc(k); setF({ tr: yurur(k, 'tr')?.govde ?? '', en: yurur(k, 'en')?.govde ?? '', gerekce: '' }); }}><option value="">Seçiniz</option>{kodlar.map((k) => <option key={k}>{k}</option>)}</select>
       {ac && <>{yurur(ac, 'tr') && <><label htmlFor="hm-tr">Türkçe Metin</label><textarea id="hm-tr" rows={8} value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} /></>}

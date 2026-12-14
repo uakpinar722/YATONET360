@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 type Oneri = { kimlik: string; oneri_icerigi: string; karar: string | null; olusturma_zamani: string };
 
@@ -11,7 +12,7 @@ export function YzSenaryo() {
   if (!l) return null;
   const yap = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); yk(); }).catch((e) => setM((e as Error).message));
   return (
-    <details><summary><span className="oz-bas">Yapay Zekâ ile Senaryo Taslağı</span><span className="oz-ek">{l.length}</span></summary>
+    <details><summary><span className="oz-bas">Yapay Zekâ ile Senaryo Taslağı</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Yapay Zekâ ile Senaryo Taslağı" />
       {m && <div className="not" role="status">{m}</div>}
       <label htmlFor="yzs-k">Senaryo Konusu</label><input id="yzs-k" value={konu} onChange={(e) => setKonu(e.target.value)} />
       <label htmlFor="yzs-r">Personel Rolü</label><input id="yzs-r" value={rol} onChange={(e) => setRol(e.target.value)} placeholder="Ör. Dosya Sorumlusu" />

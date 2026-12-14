@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 export type Ekipman = { kimlik: string; ekipman_no: string; sistem: string; ad: string; marka: string | null; model: string | null; seri_no: string | null; konum: string | null; bulgu: number; parca: number };
 
@@ -11,7 +12,7 @@ export function YatEkipmani({ dosya, degisti }: { dosya: string; degisti?: (l: E
   const yk = () => istek<Ekipman[]>(`/dosya/${dosya}/ekipman`).then((x) => { setL(x); degisti?.(x); }).catch(() => setL([]));
   useEffect(() => { void yk(); }, [dosya]); // eslint-disable-line react-hooks/exhaustive-deps
   const al = (k: keyof typeof f, et: string) => <><label htmlFor={`ye-${k}`}>{et}</label><input id={`ye-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  return <details><summary>Yat Ekipmanları ({l.length})</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Yat Ekipmanları ({l.length})</summary><Talimat b="Yat Ekipmanları" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <STablo><thead><tr><th>No</th><th>Ekipman</th><th>Sistem</th><th>Seri No</th><th>Bulgu · Parça</th></tr></thead><tbody>
       {l.map((x) => <tr key={x.kimlik}><td>{x.ekipman_no}</td><td>{x.ad}{x.marka ? ` · ${x.marka}` : ''}{x.model ? ` ${x.model}` : ''}</td><td>{x.sistem}</td><td>{x.seri_no ?? '—'}</td><td>{x.bulgu} · {x.parca}</td></tr>)}
     </tbody></STablo>}

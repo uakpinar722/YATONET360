@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 
 const e = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -15,7 +15,7 @@ export function OnMuhasebeRaporlari() {
   useEffect(() => { void istek<NonNullable<typeof k>>(`/on-muhasebe/kdv-ozeti?donem=${d}`).then(setK).catch(() => setK(null)); }, [d]);
   useEffect(() => { void istek<NonNullable<typeof b>>(`/on-muhasebe/butce-gerceklesme?yil=${y}`).then(setB).catch(() => setB(null)); }, [y]);
   if (!k && !b) return null;
-  return <details><summary>Ön Muhasebe Raporları</summary>
+  return <details><summary>Ön Muhasebe Raporları</summary><Talimat b="Ön Muhasebe Raporları" />
     {/* CEO 14.12.2026: KDV ve bütçe tablo; toplam satırı vurgulu, aşım rozetli */}
     {k && <><Bolum b="KDV ve Tevkifat Özeti" /><div className="yan"><label htmlFor="om-d">Dönem</label><input id="om-d" type="month" value={d} onChange={(x) => setD(x.target.value)} /></div><div className="not">Kesim: {k.kesim}. Tutarlar EUR; beyan edilecek KDV'nin TL karşılığı toplam satırındadır.</div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>KDV Durumu</th><th className="sut-dar tutar">Oran</th><th className="sut-dar tutar">Fatura</th><th className="tutar">Matrah</th><th className="tutar">KDV</th><th className="tutar">Tevkifat</th><th className="tutar">Beyan</th></tr></thead>
@@ -49,7 +49,7 @@ export function YonetimDegerlendirmesi() {
   const AD: Record<string, string> = { guvenlikOlaylari: 'Güvenlik Olayları', hizmetOlaylari: 'Hizmet Olayları', surekliliktestleri: 'Süreklilik Testleri', destekTalepleri: 'Destek Talepleri', denetimBulgulari: 'Denetim Bulguları', istisnalar: 'İstisnalar', acikDuzelticiEylemler: 'Açık Düzeltici Eylemler', veriKalitesi: 'Veri Kalitesi (eksik alanlı dosyalar)', gostergeHedefDegisiklikleri: 'Gösterge Hedef Değişiklikleri' };
   const sat = (ad: string, x: D) => <div className="soru" key={ad}><span><b>{ad}</b> · {x.adet}{x.kayitlar.length ? ` · ${x.kayitlar.join(', ')}` : ''}</span></div>;
   const dg = v.degisiklikler as { uretimeAlinan: D; geriAlinan: D };
-  return <details><summary>Yönetim Değerlendirmesi Girdi Seti</summary>{Object.entries(AD).map(([k, a]) => sat(a, v[k] as D))}{sat('Üretime Alınan Değişiklikler', dg.uretimeAlinan)}{sat('Geri Alınan Değişiklikler', dg.geriAlinan)}</details>;
+  return <details><summary>Yönetim Değerlendirmesi Girdi Seti</summary><Talimat b="Yönetim Değerlendirmesi Girdi Seti" />{Object.entries(AD).map(([k, a]) => sat(a, v[k] as D))}{sat('Üretime Alınan Değişiklikler', dg.uretimeAlinan)}{sat('Geri Alınan Değişiklikler', dg.geriAlinan)}</details>;
 }
 
 /** YG-771: aylık görüşme hedefleri ve gerçekleşen görüşmeler. */
@@ -62,7 +62,7 @@ export function SatisGorusmeleri() {
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); setG({}); return yk(); }).catch((x) => setM(x.message));
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`sg-${k}`}>{et}</label><input id={`sg-${k}`} type={tip} value={g[k] ?? ''} onChange={(x) => setG({ ...g, [k]: x.target.value })} /></span>;
   const sec = (k: string, et: string, l: string[]) => <span key={k}><label htmlFor={`sg-${k}`}>{et}</label><select id={`sg-${k}`} value={g[k] ?? ''} onChange={(x) => setG({ ...g, [k]: x.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x}>{x}</option>)}</select></span>;
-  return <details><summary><span className="oz-bas">Satış Görüşmeleri</span><span className="oz-ek">{d}</span></summary>{m && <div className="not" role="status">{m}</div>}<label htmlFor="sg-d">Dönem</label><input id="sg-d" type="month" value={d} onChange={(x) => setD(x.target.value)} />
+  return <details><summary><span className="oz-bas">Satış Görüşmeleri</span><span className="oz-ek">{d}</span></summary><Talimat b="Satış Görüşmeleri" />{m && <div className="not" role="status">{m}</div>}<label htmlFor="sg-d">Dönem</label><input id="sg-d" type="month" value={d} onChange={(x) => setD(x.target.value)} />
     {v.ozet.map((x) => <div className={x.oran !== null && x.oran < 100 ? 'soru hata' : 'soru'} key={x.kimlik}><span>{x.ad} · Hedef {x.hedef} · Gerçekleşen {x.gerceklesen}{x.oran !== null ? ` · %${x.oran}` : ''}</span></div>)}
     {v.hedefGirer && <div className="tam"><span><label htmlFor="sg-k">Kişi</label><select id="sg-k" value={g.k ?? ''} onChange={(x) => setG({ ...g, k: x.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></span>{al('h', 'Aylık Hedef Görüşme')}<button className="btn2 kucuk" onClick={() => is(istek('/satis-hedefi', { donem: d, kullanici: g.k, hedef: sayiOku(g.h) }), 'Hedef kaydedildi.')}>Hedefi Kaydet</button></div>}
     {v.gorusmeler.map((x) => <div className="soru" key={x.kimlik}><span>{x.tarih.split('-').reverse().join('.')} · {x.kurum} ({x.kurum_turu}) · {x.tur} · {x.ad_soyad} · {x.sonuc}{x.sonraki_adim ? ` · Sonraki: ${x.sonraki_adim}` : ''}</span></div>)}

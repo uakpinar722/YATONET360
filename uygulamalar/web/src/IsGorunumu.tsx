@@ -4,6 +4,7 @@ import { Bos } from './Bos';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
 import { tarih } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 type Is = { kimlik: string; is_emri_no?: string; siparis_no?: string; dosya_no: string; yat_adi: string; cozum_ortagi?: string | null; tedarikci?: string; brans?: string | null; sorumlu: string | null; baslangic?: string | null; hedef?: string | null; teslim_tarihi?: string; tamamlanma?: string | null; teslim_zamani?: string | null; gecikti?: boolean };
 type L = { tur: string; tamamlanan: Is[]; devamEden: Is[]; planli: Is[]; ortalamaKesifDakika: number | null };
@@ -22,7 +23,7 @@ export function IsListeleri() {
   if (!v) return null;
   const s = v.tur === 'Sipariş';
   const belirli = v.planli.filter((x) => x.baslangic || x.teslim_tarihi); const belirsiz = v.planli.filter((x) => !x.baslangic && !x.teslim_tarihi);
-  return <details><summary><span className="oz-bas">{s ? 'Siparişler' : 'İşler'}</span><span className="oz-ek">{v.devamEden.length} Devam Ediyor</span>{v.ortalamaKesifDakika ? <span className="oz-ek">Ortalama Keşif Süresi {v.ortalamaKesifDakika} dk</span> : null}</summary>
+  return <details><summary><span className="oz-bas">{s ? 'Siparişler' : 'İşler'}</span><span className="oz-ek">{v.devamEden.length} Devam Ediyor</span>{v.ortalamaKesifDakika ? <span className="oz-ek">Ortalama Keşif Süresi {v.ortalamaKesifDakika} dk</span> : null}</summary><Talimat b={s ? 'Siparişler' : 'İşler'} />
     <div className="bolum">{s ? 'Teslim Edilen Siparişler (Son 72 Saat)' : 'Tamamlanan İşler (Son 72 Saat)'}</div>{v.tamamlanan.length ? <IsTablo l={v.tamamlanan} tarihEt={s ? 'Teslim' : 'Tamamlanma'} tarihi={(x) => t(x.tamamlanma ?? x.teslim_zamani)} /> : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
     <div className="bolum">{s ? 'Devam Eden Siparişler' : 'Devam Eden İşler'}</div>{v.devamEden.length ? <IsTablo l={v.devamEden} tarihEt="Hedef" tarihi={(x) => t(x.hedef ?? x.teslim_tarihi)} /> : <Bos m="Kayıt bulunmamaktadır." adim="Size iş atandığında burada görünür." />}
     <div className="bolum">{s ? 'Planlı Siparişler' : 'Planlı İşler'}</div>{belirli.length > 0 && <IsTablo l={belirli} tarihEt="Başlangıç" tarihi={(x) => t(x.baslangic ?? x.teslim_tarihi)} />}
@@ -39,7 +40,7 @@ export function KonumPlani() {
   const gunler = v.kisiler[0]!.gunler.map((g) => { const d = new Date(`${g.tarih}T12:00:00`); return { tarih: g.tarih, ad: d.toLocaleDateString('tr-TR', { weekday: 'long' }), gt: d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }), hs: [0, 6].includes(d.getDay()) }; });
   // CEO 11.12.2026: hücreler türe göre renkli rozet; bugün sütunu vurgulu; hafta sonu başlığı ayrı renk.
   const tur = (k: string) => (k === 'Merkez Ofis' ? 'kn-ofis' : k === 'Tatil' ? 'kn-tatil' : /izin|rapor/iu.test(k) ? 'kn-izin' : 'kn-saha');
-  return <details><summary><span className="oz-bas">7 Günlük Konum Planı</span></summary><div className="tablo"><STablo className="konum-tablo"><thead><tr><th>Personel</th>{gunler.map((g) => <th key={g.tarih} className={`${g.tarih === bugun ? 'kn-bugun' : ''}${g.hs ? ' kn-hs' : ''}`}><span className="kn-gun">{g.ad}</span><span className="kn-tarih">{g.gt}</span></th>)}</tr></thead>
+  return <details><summary><span className="oz-bas">7 Günlük Konum Planı</span></summary><Talimat b="7 Günlük Konum Planı" /><div className="tablo"><STablo className="konum-tablo"><thead><tr><th>Personel</th>{gunler.map((g) => <th key={g.tarih} className={`${g.tarih === bugun ? 'kn-bugun' : ''}${g.hs ? ' kn-hs' : ''}`}><span className="kn-gun">{g.ad}</span><span className="kn-tarih">{g.gt}</span></th>)}</tr></thead>
     <tbody>{v.kisiler.map((k) => <tr key={k.kimlik}><td className="kn-ad">{k.ad}{k.ikiz && <span className="rozet gri">İkiz Görev</span>}</td>{k.gunler.map((g) => <td key={g.tarih} className={g.tarih === bugun ? 'kn-bugun' : undefined}><span className={`kn-rozet ${tur(g.konum)}`}>{g.konum}</span></td>)}</tr>)}</tbody></STablo></div></details>;
 }
 
@@ -83,7 +84,7 @@ export function DosyaHaritasi() {
     {f && <button type="button" className={`hrt-katman${k.firma ? ' acik' : ''}`} aria-pressed={k.firma} onClick={() => setK({ ...k, firma: !k.firma })}><span className="hk-baslik">Çözüm Ortakları</span>{(firmaRenkleri.length ? firmaRenkleri : [['#A6743E', 'Çözüm Ortağı']]).map(([r, e]) => <span key={`${r}${e}`} className="hk-oge"><i className="hk-ucgen" style={{ borderBottomColor: r }} />{e}</span>)}</button>}
     {f && <button type="button" className={`hrt-katman${k.nokta ? ' acik' : ''}`} aria-pressed={k.nokta} onClick={() => setK({ ...k, nokta: !k.nokta })}><span className="hk-baslik">Bağlama Noktaları</span><span className="hk-oge"><i className="hk-kare" />Marina, Liman, Çekek Yeri</span></button>}
   </div>;
-  return <details><summary><span className="oz-bas">{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</span><span className="oz-ek">{v.dosyalar.length} Dosya Haritada</span></summary>
+  return <details><summary><span className="oz-bas">{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</span><span className="oz-ek">{v.dosyalar.length} Dosya Haritada</span></summary><Talimat b={f ? 'Operasyon Haritası' : 'Dosya Haritası'} />
     <div className="hrt-kutu" title="Tam ekran için tıklayınız">{harita(false)}<span className="hrt-ipucu">Tam Ekran İçin Tıklayınız</span></div>
     {aciklama}
     {tam && <div className="hrt-tam" role="dialog" aria-modal="true" aria-label="Harita tam ekran"><div className="hrt-tam-ust"><b>{f ? 'Operasyon Haritası' : 'Dosya Haritası'}</b><button type="button" className="btn2 kucuk" onClick={() => setTam(false)}>Kapat</button></div><div className="hrt-tam-harita">{harita(true)}</div>{aciklama}</div>}

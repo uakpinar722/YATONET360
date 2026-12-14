@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { STablo } from './SiraliTablo';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type Atama = { kimlik: string; rol_adi: string; rol_sahibi_birim: string; atama_turu: string; ad_soyad: string; benim: boolean; baslangic: string; bagli: string | null };
 type Devir = { kimlik: string; rol_adi: string; eski: string; yeni: string | null; neden: string; durum: string; kalem: number };
@@ -23,7 +23,7 @@ export function IkizGorevler({ tum = false }: { tum?: boolean }) {
     setM(`${r.atanan.length} rol atandı, ${r.atlanan.length} rol atlandı.${r.eksikKisi.length ? ` Sahibi bulunamayan asıl rol: ${r.eksikKisi.join(', ')}` : ''}`); void yk();
   }).catch((e: Error) => setM(e.message));
   const tur = (t: string) => <em className={`rozet ${t === 'Geçici Vekil' ? 'sari' : t === 'İkiz Görev' ? 'mavi' : 'lac'}`}>{t}</em>;
-  return <details open={!tum}><summary>{tum ? 'İkiz Görev ve Geçici Vekil Atamaları' : 'İkiz Görevlerim'}{atamalar.length ? ` · ${atamalar.length}` : ''}</summary>
+  return <details open={!tum}><summary>{tum ? 'İkiz Görev ve Geçici Vekil Atamaları' : 'İkiz Görevlerim'}{atamalar.length ? ` · ${atamalar.length}` : ''}</summary><Talimat b={tum ? 'İkiz Görev ve Geçici Vekil Atamaları' : 'İkiz Görevlerim'} />
     {m && <div className="not" role="status">{m}</div>}
     <div className="not">Geçici Vekil ve İkiz Görev rolleri, rolün asıl sahibi atanınca kendiliğinden kapanır; açık işler Rol Devri göreviyle aktarılır.</div>
     {atamalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr>{tum && <th className="sut-dar">Kişi</th>}<th>Rol</th><th className="sut-dar">Atama Türü</th><th>Bağlı Roller</th><th className="sut-dar">Başlangıç</th></tr></thead>

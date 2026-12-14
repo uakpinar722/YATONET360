@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type K = { kimlik: string; grup: string; no: string; ad: string; il: string | null };
 type V = { firmalar: K[]; noktalar: K[] };
@@ -23,7 +23,7 @@ export function AnaVeriEslemesi() {
   const [l, setL] = useState<{ kaynak: string; sutun: string; hedef: string | null; not?: string }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/ana-veri/alan-eslemesi').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
-  return <details><summary>İlk Yükleme Alan Eşlemesi ({l.length})</summary><div className="ozet">{l.map((x) => <div key={`${x.kaynak}-${x.sutun}`}>{x.kaynak} · {x.sutun} → {x.hedef ?? 'Kayda yazılmaz'}{x.not ? ` · ${x.not}` : ''}</div>)}</div></details>;
+  return <details><summary>İlk Yükleme Alan Eşlemesi ({l.length})</summary><Talimat b="İlk Yükleme Alan Eşlemesi" /><div className="ozet">{l.map((x) => <div key={`${x.kaynak}-${x.sutun}`}>{x.kaynak} · {x.sutun} → {x.hedef ?? 'Kayda yazılmaz'}{x.not ? ` · ${x.not}` : ''}</div>)}</div></details>;
 }
 
 type Aday = { kimlik: string; etiket: string };

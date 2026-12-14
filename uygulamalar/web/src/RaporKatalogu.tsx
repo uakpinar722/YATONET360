@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type T = { kod: string; surum: number; ad: string; tur: string; sahip_rol: string; amac: string; kaynak: string; pay: string; payda: string | null; dahil: string | null; haric: string | null; zaman_boyutu: string; kesim: string; birim: string; yuvarlama: string; siklik: string; hassasiyet: string; beklenen_eylem: string | null; yururluk: string; surum_sayisi: number; son_basarili: { bitis: string; satir: number | null } | null; son_hata: string | null; planli: { surum: number; yururluk: string; not: string; etki: string }[] | null };
 type V = { tanimlar: T[]; duzenler: boolean; dagitim: { kimlik: string; kod: string; ad_soyad: string; amac: string; bitis: string; durum: string; cikis_nedeni: string | null }[]; yayinlar: { kimlik: string; kod: string; surum: number; donem: string; durum: string; gerekce: string | null; etkilenen_kararlar: string | null; dogru: string | null }[]; hedefGecmisi: { kod: string; hedef: string | null; uyari_esigi: string | null; kritik_esik: string | null; gerekce: string; ad_soyad: string | null; zaman: string }[]; kisiler: { kimlik: string; ad_soyad: string }[] };
@@ -17,7 +17,7 @@ export function RaporKatalogu() {
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`rk-${k}`}>{et}</label><input id={`rk-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const sec = (k: string, et: string, l: string[]) => <span key={k}><label htmlFor={`rk-${k}`}>{et}</label><select id={`rk-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x}>{x}</option>)}</select></span>;
   const duzenle = (t: T) => setG({ kod: t.kod, ad: t.ad, tur: t.tur, sahipRol: t.sahip_rol, amac: t.amac, kaynak: t.kaynak, pay: t.pay, payda: t.payda ?? '', dahil: t.dahil ?? '', haric: t.haric ?? '', zamanBoyutu: t.zaman_boyutu, kesim: t.kesim, birim: t.birim, yuvarlama: t.yuvarlama, siklik: t.siklik, hassasiyet: t.hassasiyet, beklenenEylem: t.beklenen_eylem ?? '' });
-  return <details><summary><span className="oz-bas">Rapor ve Gösterge Kataloğu</span><span className="oz-ek">{v.tanimlar.length} tanım</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Rapor ve Gösterge Kataloğu</span><span className="oz-ek">{v.tanimlar.length} tanım</span></summary><Talimat b="Rapor ve Gösterge Kataloğu" />{m && <div className="not" role="status">{m}</div>}
     {v.tanimlar.map((t) => <div className={t.son_hata ? 'soru hata' : 'soru'} key={t.kod}><span><b>{t.kod}</b> · {t.ad} · {t.tur} · Sürüm {t.surum} ({t.yururluk.split('-').reverse().join('.')}) · Sahip: {t.sahip_rol} · {t.siklik} · {t.hassasiyet}
       <br />Ölçü: {t.pay}{t.payda ? ` / ${t.payda}` : ''} · Birim: {t.birim} · Yuvarlama: {t.yuvarlama} · Zaman: {t.zaman_boyutu} tarihi · Kesim: {t.kesim}{t.dahil ? ` · Dahil: ${t.dahil}` : ''}{t.haric ? ` · Hariç: ${t.haric}` : ''}
       <br />Kaynak: {t.kaynak.length > 160 ? `${t.kaynak.slice(0, 160)}…` : t.kaynak}{t.beklenen_eylem ? ` · Beklenen eylem: ${t.beklenen_eylem}` : ''}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { BolumeGit } from './DosyaBag';
 import { STablo } from './SiraliTablo';
 
@@ -19,7 +19,7 @@ export function SistemIzleme() {
     alt={x.oran === null ? 'Ölçüm birikince görünür.' : x.kesintiDakika ? `Kesinti ${tr(x.kesintiDakika)} dk · kesinti kayıtlarını inceleyiniz.` : 'Kesinti yok.'} />;
   const bagOran = v.kapasite.azami_baglanti ? v.kapasite.baglanti / v.kapasite.azami_baglanti : 0;
   const t = v.terk; const terkToplam = t.suresi_dolan_davet + t.bekleyen_talep + t.eski_taslak_teklif + t.ilk_girisi_bitmeyen;
-  return <details><summary><span className="oz-bas">Sistem İzleme</span><span className="oz-ek">{v.akislar.some((x) => x.hataOrani > 1 || x.ucGecikmeOrani > 5) || v.kuyruk.gonderim_tekrar || v.kuyruk.geciken_is ? 'Dikkat gerektiren gösterge var' : 'Olağan'}</span></summary><div className="not">Üretim: {tarihSaat(v.uretim)}</div>
+  return <details><summary><span className="oz-bas">Sistem İzleme</span><span className="oz-ek">{v.akislar.some((x) => x.hataOrani > 1 || x.ucGecikmeOrani > 5) || v.kuyruk.gonderim_tekrar || v.kuyruk.geciken_is ? 'Dikkat gerektiren gösterge var' : 'Olağan'}</span></summary><Talimat b="Sistem İzleme" /><div className="not">Üretim: {tarihSaat(v.uretim)}</div>
     <Bolum b="Kullanılabilirlik" /><div className="kpi-satiri">{kul('Son 24 Saat', v.kullanilabilirlik.son24Saat)}{kul('Son 7 Gün', v.kullanilabilirlik.son7Gun)}</div>
     <Bolum b="Kritik İş Akışları (Son 24 Saat)" />{v.akislar.length ? <><div className="tablo"><STablo className="kartli"><thead><tr><th>Akış</th><th className="sut-dar">İstek</th><th className="sut-dar">Hata</th><th className="sut-dar">Ortalama</th><th className="sut-dar">En Uzun</th><th className="sut-dar">Hedef</th><th className="sut-dar">Hedefi Aşan</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody>{v.akislar.map((x) => { const kotu = x.hataOrani > 1 || x.ucGecikmeOrani > 5; return <tr key={x.akis}><td data-ad="Akış"><b>{x.akis}</b></td><td data-ad="İstek" className="sut-dar tutar">{tr(x.adet)}</td>

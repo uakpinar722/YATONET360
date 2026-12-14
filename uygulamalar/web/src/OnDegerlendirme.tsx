@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type V = { sonuclar: { deger: string; aciklama: string }[]; oncelikler: string[]; mevcutOncelik: string; ekip: { kimlik: string; ad_soyad: string }[]; riskler: string[]; duzenleyebilir: boolean; kontrolEdebilir?: boolean; onceden?: { kaynak: string; veriler: Record<string, string>; risk: Record<string, string> }; surumler: { surum: number; olusturma_zamani: string; kalite_kontrol_sonucu?: string | null; kalite_kontrol_notu?: string | null; onayli?: boolean }[] };
 const ALAN: [string, string, boolean?][] = [['kapsam', 'Görevlendirme Kapsamı ve Karar Sınırı'], ['kronoloji', 'Olay Özeti ve Kronoloji'], ['kaynaklar', 'İncelenen Kaynaklar'], ['olgular', 'Doğrulanmış Olgular'], ['beyanlar', 'Beyanlar, Gözlemler ve Varsayımlar'], ['yeterlilikGerekcesi', 'Bilgi Yeterliliği Gerekçesi ve Eksik Listesi'], ['uzmanliklar', 'Gerekli Uzmanlıklar'], ['etkilenen', 'Etkilenen Sistemler', true], ['yontem', 'Yöntem Kararı'], ['yontemGerekcesi', 'Yöntem Gerekçesi', true], ['sonrakiAdim', 'Sonraki Adım'], ['acikKonular', 'Açık Konular']];
@@ -13,7 +13,7 @@ export function OnDegerlendirme({ dosya }: { dosya: string }) {
   useEffect(() => { void yk(); }, [dosya]);
   if (!v) return null;
   const son = v.surumler[0];
-  return <details><summary>Ön Değerlendirme Raporu{son ? ` · Rev.${son.surum}${son.onayli ? ' · Onaylı' : son.kalite_kontrol_sonucu === 'Uygun Değil' ? ' · Kalite Kontrolü Olumsuz' : ' · Kalite Kontrolü Bekliyor'}` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Ön Değerlendirme Raporu{son ? ` · Rev.${son.surum}${son.onayli ? ' · Onaylı' : son.kalite_kontrol_sonucu === 'Uygun Değil' ? ' · Kalite Kontrolü Olumsuz' : ' · Kalite Kontrolü Bekliyor'}` : ''}</summary><Talimat b="Ön Değerlendirme Raporu" />{m && <div className="not" role="status">{m}</div>}
     {son?.kalite_kontrol_sonucu === 'Uygun Değil' && <div className="uyari">Kalite kontrolü olumsuz: {son.kalite_kontrol_notu}. Düzeltilmiş bilgiyle yeni sürüm kaydediniz.</div>}
     {son && v.kontrolEdebilir && <div className="kart"><label htmlFor="od-kk">Kalite Kontrolü Gerekçesi (Uygun Değil İse Zorunlu)</label><input id="od-kk" value={kk} onChange={(e) => setKk(e.target.value)} />
       <button className="btn2 kucuk evet" onClick={() => void istek(`/dosya/${dosya}/on-degerlendirme/${son.surum}/kalite-kontrol`, { sonuc: 'Uygun', not: kk || undefined }).then(() => { setM('Rapor Onaylı.'); return yk(); }).catch((e) => setM(e.message))}>Uygun · Onaylı</button>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku } from './bicim';
+import { Talimat } from './BolumAciklama';
 
 type M = { kimlik: string; ad: string; pay_orani: string | null; yetkili: boolean; taraf_no: string | null; yurt_disi: boolean; tebligat_adresi_tr: string | null };
 
@@ -9,7 +10,7 @@ export function Malikler({ dosya }: { dosya: string }) {
   const [l, setL] = useState<M[]>([]); const [f, setF] = useState({ ad: '', pay: '', tarafNo: '', yurtDisi: false, tebligat: '' }); const [day, setDay] = useState(''); const [m, setM] = useState('');
   const yk = () => istek<M[]>(`/dosya/${dosya}/malikler`).then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, [dosya]);
-  return <details className="ozet"><summary>Yat Malikleri{l.length ? ` (${l.length})` : ''}</summary>{m && <div className="not" role="status">{m}</div>}
+  return <details className="ozet"><summary>Yat Malikleri{l.length ? ` (${l.length})` : ''}</summary><Talimat b="Yat Malikleri" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad}{x.pay_orani ? ` · %${Number(x.pay_orani).toLocaleString('tr-TR')}` : ''}{x.taraf_no ? ` · ${x.taraf_no}` : ''}{x.yetkili ? ' · Yetkili Malik' : ''}{x.yurt_disi ? ` · Türkiye Tebligat Adresi: ${x.tebligat_adresi_tr ?? '---'}` : ''}</span>
       {!x.yetkili && <button className="btn2 kucuk" disabled={!day.trim()} onClick={() => void istek(`/dosya/${dosya}/malik/${x.kimlik}/yetkili`, { dayanak: day }).then(() => { setM('Yetkili malik kaydedildi.'); setDay(''); return yk(); }).catch((e) => setM(e.message))}>Yetkili Malik Yap</button>}</div>)}
     {l.length > 1 && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => void istek<{ gonderilen: number }>(`/dosya/${dosya}/yetkili-malik-beyani`, {}).then((r) => setM(`Yetkili malik seçim ekranı ${r.gonderilen} malike SMS koduyla gönderildi.`)).catch((e) => setM(e.message))}>Maliklere Yetkili Malik Seçimini Gönder</button></div>}{/* YG-1463 */}

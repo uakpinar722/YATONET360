@@ -845,3 +845,7 @@ textarea.metin-alani { min-height: 96px; resize: vertical; line-height: 1.5; }
 input[type="file"] { padding: 8px 10px; }
 input[type="file"]::file-selector-button { margin-right: 12px; padding: 7px 14px; border: 1px solid var(--brz); border-radius: 8px; background: linear-gradient(#FFFDF8, #F3EBDD); color: var(--lac); font: inherit; font-weight: 700; cursor: pointer; }
 input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
+/* CEO 14.12.2026: katlanır bölüm talimatı */
+.talimat { margin: 6px 0 10px; }
+.talimat-dugme { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 1px solid #E6DDCF; border-radius: 999px; background: #FBF8F2; color: var(--lac); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.talimat-dugme .bolum-soru { pointer-events: none; }

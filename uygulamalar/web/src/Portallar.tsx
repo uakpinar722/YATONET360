@@ -8,10 +8,10 @@ import { ProsesLgm } from './Proses';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
 import { BelgeSec } from './Kalite';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><div className="bolum">{baslik}</div><div className="ozet">{children}</div></>;
+const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
 const sayi = (x: string) => sayiOku(x);
 function useYap(yenile: () => unknown) {
@@ -493,7 +493,7 @@ function TesisYazisma({ id, talep, yap }: { id: string; talep: string; yap: (f: 
   const [f, setF] = useState({ kaynak: 'Firma', ozet: '', durum: 'Yanıt Bekliyor', izinNo: '', yeniHedef: '', belge: '' }); const [l, setL] = useState<{ kaynak: string; ozet: string; durum: string; yeni_hedef: string | null; zaman: string; giren: string }[]>([]);
   const yk = () => istek<typeof l>(`/tesis-talebi/${talep}/yazismalar`).then(setL).catch(() => setL([]));
   const sor = () => void istek<{ firma: string; telefon: string | null; metin: string }>(`/tesis-talebi/${talep}/firmaya-sor`).then((r) => { const no = (r.telefon ?? '').replace(/\D/g, '').replace(/^0/, '90'); window.open(`https://wa.me/${no}?text=${encodeURIComponent(r.metin)}`, '_blank', 'noopener'); }).catch((e) => alert(e.message)); // MTN-8 BLD-107
-  return <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void yk(); }}><summary>Yazışma Gir</summary>
+  return <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void yk(); }}><summary>Yazışma Gir</summary><Talimat b="Yazışma Gir" />
     <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={sor}>Firmaya Sor (WhatsApp)</button></div>
     {l.map((x, n) => <div key={n} className="not">{new Date(x.zaman).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {x.kaynak} · {x.durum}{x.yeni_hedef ? ` · Yeni hedef ${tarih(x.yeni_hedef)}` : ''} · {x.ozet} · {x.giren}</div>)}
     <label htmlFor={`ty-k-${talep}`}>Kaynak</label><select id={`ty-k-${talep}`} value={f.kaynak} onChange={(e) => setF({ ...f, kaynak: e.target.value })}><option>Firma</option><option>Tesis</option></select>

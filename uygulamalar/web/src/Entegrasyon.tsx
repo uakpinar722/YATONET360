@@ -2,7 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { KontrolListesi } from './KontrolListesi';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 
 type E = { kimlik: string; ad: string; gonderen_sistem: string; alan_sistem: string; bilgi_sinifi: string; siklik: string; durum: string };
@@ -27,7 +27,7 @@ export function Entegrasyonlar() {
   const RENK: Record<string, string> = { Taslak: 'gri', Onayda: 'mavi', Üretimde: 'yesil', İncelemede: 'sari', Askıda: 'kirmizi', Kapalı: 'gri' };
   const SINIF_RENK: Record<string, string> = { 'Kamuya Açık': 'yesil', Kurumsal: 'mavi', Gizli: 'sari', Kritik: 'kirmizi' };
   const acik = a.acik ?? '';
-  return <details><summary><span className="oz-bas">Entegrasyonlar</span><span className="oz-ek">{v.kayitlar.length} bağlantı · {v.kayitlar.filter((x) => x.durum === 'Üretimde').length} üretimde</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Entegrasyonlar</span><span className="oz-ek">{v.kayitlar.length} bağlantı · {v.kayitlar.filter((x) => x.durum === 'Üretimde').length} üretimde</span></summary><Talimat b="Entegrasyonlar" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Her bağlantı onaylı ve askıda değilse çalışır. Sıradaki adım sütunu ne yapılacağını gösterir.</div>
     <div className="tablo"><STablo className="kartli"><thead><tr><th>Bağlantı</th><th>Yön</th><th className="sut-dar">Bilgi Sınıfı</th><th className="sut-dar">Sıklık</th><th className="sut-dar">Durum</th><th>Sıradaki Adım</th><th className="sut-dar" /></tr></thead>
       <tbody>{v.kayitlar.map((x) => <tr key={x.kimlik}>
@@ -48,7 +48,7 @@ export function Entegrasyonlar() {
     {v.kayitlar.filter((x) => x.kimlik === acik && x.durum === 'Askıda').map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>{x.ad} · Yeniden Açma</b>
       <label htmlFor={`eo-${x.kimlik}`}>Ölçüt Karşılandı Gerekçesi</label><input id={`eo-${x.kimlik}`} value={a[`o${x.kimlik}`] ?? ''} onChange={(e) => setA({ ...a, [`o${x.kimlik}`]: e.target.value })} />
       <button className="btn2 kucuk evet" onClick={() => is(istek(`/entegrasyon/${x.kimlik}/yeniden-ac`, { olcutKarsilandi: true, gerekce: a[`o${x.kimlik}`] }), 'Bağlantı yeniden açıldı.')}>Yeniden Aç</button></div>)}
-    {v.hazirlar && <details><summary>Yeni Bağlantı Tanımı</summary>
+    {v.hazirlar && <details><summary>Yeni Bağlantı Tanımı</summary><Talimat b="Yeni Bağlantı Tanımı" />
       <div className="yan">{ALAN.slice(0, 3).map(([k, et]) => <span key={k}><label htmlFor={`en-${k}`}>{et}</label><input id={`en-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}</div>
       <div className="yan">{ALAN.slice(3, 6).map(([k, et]) => <span key={k}><label htmlFor={`en-${k}`}>{et}</label><input id={`en-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}</div>
       <div className="yan">{ALAN.slice(6, 8).map(([k, et]) => <span key={k}><label htmlFor={`en-${k}`}>{et}</label><input id={`en-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}
@@ -65,7 +65,7 @@ export function EntegrasyonKarantina() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const al = (id: string) => g[id] ?? { karar: '', gerekce: '' };
-  return <details><summary><span className="oz-bas">Entegrasyon Karantinası</span><span className="oz-ek">{l.length}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Entegrasyon Karantinası</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Entegrasyon Karantinası" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 && <div className="not">Karantinada kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Hatalı entegrasyon kaydı karantinaya alındığında burada uzlaştırılır.</div></div>}
     {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad}{x.dis_kimlik ? ` · ${x.dis_kimlik}` : ''} · {x.hata ?? '—'}{x.beklenen_sonuc ? ` · Beklenen: ${x.beklenen_sonuc}` : ''}</span>
       <div className="tam"><label htmlFor={`ek-k-${x.kimlik}`}>Karar</label><select id={`ek-k-${x.kimlik}`} value={al(x.kimlik).karar} onChange={(e) => setG({ ...g, [x.kimlik]: { ...al(x.kimlik), karar: e.target.value } })}><option value="">Seçiniz</option>{['Sistem Kaydı Doğru', 'Karşı Kayıt Doğru', 'Elle Düzeltildi', 'Geçersiz'].map((k) => <option key={k}>{k}</option>)}</select>
@@ -80,7 +80,7 @@ export function SaglayiciBaglantilari() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/entegrasyon/saglayicilar').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const d = v.epostaAlanAdi; const isaret = (x: boolean) => (x ? '✓' : '✗');
-  return <details><summary><span className="oz-bas">Sağlayıcı Bağlantıları</span><span className="oz-ek">Tanımsız {v.saglayicilar.filter((x) => !x.tanimli).length}</span></summary>
+  return <details><summary><span className="oz-bas">Sağlayıcı Bağlantıları</span><span className="oz-ek">Tanımsız {v.saglayicilar.filter((x) => !x.tanimli).length}</span></summary><Talimat b="Sağlayıcı Bağlantıları" />
     <KontrolListesi etiket="Sağlayıcı Bağlantıları" olumsuz="uyari" kontroller={v.saglayicilar.map((x) => ({ ad: x.ad, sonuc: x.tanimli, aciklama: x.tanimli ? x.gerekce : `${x.gerekce} · Ortam dosyasına girilecek: ${x.anahtarlar.join(', ')}` }))} />
     <Bolum b="Gönderim Alan Adı" />
     {!d ? <div className="not">Alan adı tanımlı değil.<div className="ilk-adim">İlk adım: Kurumsal e-posta sağlayıcı hesabı açılınca EPOSTA_ALAN_ADI ve DKIM seçicisini ortam dosyasına giriniz.</div></div> : <div className={d.tamam ? 'not' : 'uyari'}>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isoZaman } from './bicim';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 
 type Serit = { kimlik: string; tur: string; metin_tr: string; metin_en: string | null; baslangic: string; bitis: string | null; durum: string; iade_gerekcesi: string | null; talep_eden: string };
 const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -14,7 +14,7 @@ export function DuyuruSeritleri() {
   useEffect(yk, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); yk(); }).catch((e) => setM(e.message));
-  return <details><summary><span className="oz-bas">Web Sitesi Duyuru Şeridi</span><span className="oz-ek">Bekleyen {v.seritler.filter((x) => ['Onay Bekliyor', 'Onaylandı'].includes(x.durum)).length}</span></summary>{m && <div className="not" role="status">{m}</div>}
+  return <details><summary><span className="oz-bas">Web Sitesi Duyuru Şeridi</span><span className="oz-ek">Bekleyen {v.seritler.filter((x) => ['Onay Bekliyor', 'Onaylandı'].includes(x.durum)).length}</span></summary><Talimat b="Web Sitesi Duyuru Şeridi" />{m && <div className="not" role="status">{m}</div>}
     {v.seritler.length === 0 ? <div className="not">Şerit kaydı bulunmamaktadır.<div className="ilk-adim">İlk adım: Bayram veya planlı bakım duyurusu için şerit metnini talep ediniz.</div></div> : v.seritler.map((x) => <div key={x.kimlik} className="kart">
       <div className="not">{x.tur} · {zaman(x.baslangic)}{x.bitis ? ` – ${zaman(x.bitis)}` : ''} · {x.durum} · {x.talep_eden}{x.iade_gerekcesi ? ` · İade: ${x.iade_gerekcesi}` : ''}</div><div>{x.metin_tr}</div>{x.metin_en && <div className="not">{x.metin_en}</div>}
       {v.onay && x.durum === 'Onay Bekliyor' && <><button type="button" className="btn2 kucuk evet" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: true }), 'Şerit onaylandı; yayım görevi açıldı.')}>Onayla</button>

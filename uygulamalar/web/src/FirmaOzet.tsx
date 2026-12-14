@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Talimat } from './BolumAciklama';
 
 type R = Record<string, string | number | boolean | null>;
 type V = { kimlik: R; sozlesmeler: R[]; branslar: R[]; belgeler: R[]; tesisler: R[]; kapasite: R[]; sayilar: R };
@@ -11,7 +12,7 @@ export function FirmaOzet({ id }: { id: string }) {
   if (!v) return null;
   const k = v.kimlik; const s = v.sayilar; const tr = (x: unknown) => (x ? String(x).split('-').reverse().join('.') : '---');
   const liste = (b: string, l: R[], f: (x: R) => string) => <><div className="bolum">{b}</div>{l.length ? l.map((x, n) => <div key={n}>{f(x)}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: İlgili kayıt oluştuğunda burada görünür.</div></div>}</>;
-  return <details className="ozet" open><summary>Firma Ana Kaydı</summary>
+  return <details className="ozet" open><summary>Firma Ana Kaydı</summary><Talimat b="Firma Ana Kaydı" />
     <div>{k.sicil_no} · {k.kayit_rolu} · {k.kayit_asamasi} · Ağ: {k.ag_statusu ?? '---'}{k.risk_derecesi ? ` · Risk: ${k.risk_derecesi}` : ''}</div>
     <div>{k.il ?? '---'}{k.ilce ? `/${k.ilce}` : ''}{k.ilce_teyitli ? ' (ilçe teyitli)' : ''}{k.hizmet_kumesi ? ` · Hizmet kümesi: ${k.hizmet_kumesi}` : ''}{k.acil_hizmet_verir ? ' · Acil hizmet verir' : ''}</div>
     <div>Personel: {s.personel} (kritik {s.kritik_personel}) · Kullanıcı: {s.kullanici} · Ekipman: {s.ekipman}{Number(s.ekipman_suresi_dolan) ? ` (süresi dolan ${s.ekipman_suresi_dolan})` : ''} · İş emri: {s.acik_is_emri} açık / {s.toplam_is_emri} toplam</div>
