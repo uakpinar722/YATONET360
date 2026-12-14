@@ -811,7 +811,9 @@ td.tutar { color: var(--lac); font-weight: 700; }
 .bolum-aciklama { margin: 6px 0 10px; padding: 8px 12px; border-left: 3px solid #9A6B3F; background: #FBF7F0; border-radius: 6px; color: #3d3d3d; text-align: left; line-height: 1.5; }
 /* CEO 14.12.2026: Ertele düğmesi kehribar (beklet, iptal etme); acil kart içeriği diğer kartlar gibi sola hizalı */
 .btn2.ertele { background: #B7791F; border-color: #B7791F; color: #fff; }
-.kart-sol.acil-kart, .kart-sol.acil-kart > div, .kart-sol.acil-kart .parcali { text-align: left; text-align-last: auto; justify-content: flex-start; }
+.kart-sol.acil-kart, .kart-sol.acil-kart > div:not(.ust2), .kart-sol.acil-kart .parcali { text-align: left; text-align-last: auto; justify-content: flex-start; } /* başlık satırı (.ust2) her kartta olduğu gibi: sayaç rozeti sağ üstte */
+/* CEO 14.12.2026: acil bölümündeki işlem kartı kırmızı zemin ve kenarla */
+.acil-sar > .kart-sol { background: #FBEDEB; border-left-color: var(--hata); }
 .dosya-ozet { margin: 8px 0 4px; padding: 10px 12px; background: #fff; border: 1px solid var(--ciz); border-left: 3px solid var(--lac); border-radius: 8px; }
 .baglanti.dosya-no { font-weight: 700; color: var(--lac); text-decoration: underline dotted; }
 .btn2.git { background: var(--lac); border-color: var(--lac); color: #fff; }

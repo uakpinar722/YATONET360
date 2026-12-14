@@ -366,10 +366,11 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {lgm && <><YukselenCagri /><CevrimDisiCakismalar /></>}
       {(() => { const acil = [...veri.onay, ...veri.islem, ...veri.gorev].filter((k) => k.oncelik === 'Kritik'); return acil.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
         <Bolum b="⚠ Acil" />
-        {acil.map((k) => <div key={`acil-${k.kimlik}`} className="hata kart-sol acil-kart"><KartUst k={k} /></div>)}</>; })()}
+        {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
+        {acil.map((k) => <div key={`acil-${k.kimlik}`} className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>)}</>; })()}
       <div className="bolum">Süre Uyarıları {lgm && <a className="btn2 kucuk" href="/api/takvim/gorevlerim.ics" download title="Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır">Takvime Aktar</a>}</div>
       {veri.sureUyarilari.length === 0 ? <Bos m="Süresi yaklaşan işiniz bulunmamaktadır." adim="Size atanan işin süresi yaklaşınca burada sayaçla görünür." /> : veri.sureUyarilari.map((k) => (
-        <div key={k.kimlik} className="ozet kart-sol"><KartUst k={k} /></div>
+        veri.onay.some((x) => x.kimlik === k.kimlik) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />
       ))}
 
       {lgm && (<><Bolum b="Planlanan Konumum · 7 Gün" /><KonumSeridi /></>)}
