@@ -31,7 +31,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Aylık Mali Sonuç (RP-TIC-002)": "Bu bölümde birim bazında yıl içinde gerçekleşen mali kalemler; onaylanan masraf fişleri, teslim alınan idari siparişler ve doğrulanan hakedişler tarih, kaynak ve tutarla listelenir.",
   "Ayrılış": "Bu formla personelin ayrılış sürecini tür, bildirim tarihi ve son iş günüyle başlatırsınız; devir listesi görevi açılır. Devralanın kabulünden önce önceki erişim kapanmaz; riskli ayrılışta hesap derhal kapatılabilir, tazminat ise onaya gönderilir.",
   "Bakiye Kontrolü Bekleyen İzinler": "Bu bölümde birim amirinden geçip bakiye kontrolünüze gelen izin talepleri başlangıca kalan süreyle listelenir. Kararı Bugün sayfasındaki İzin Talebi kartından verirsiniz.",
-  "Banka Hesapları": "Bu bölümde LGM'nin banka hesapları listelenir; bu hesaplar fiyat teklifi belgesinde ve ödeme yazılarında gösterilir. LGM personeli görür; hesap ekleme, SWIFT ve etkinlik değişikliğini CEO yapar.",
+  "Banka Hesapları": "Bu bölümde LGM'nin banka hesapları listelenir; bu hesaplar fiyat teklifi belgesinde ve ödeme yazılarında gösterilir. Hesapları Muhasebe ve Finans Müdürlüğü girer ve düzenler; CEO dahil diğer roller görüntüler.",
   "Başarısız Gönderimler": "Bu bölümde gönderilemeyen dış iletiler listelenir. Kök nedeni ve gerekçeyi seçip gerekirse hedefi düzelterek Yeniden Çalıştır dersiniz; eski ve yeni hedef, hata ve gerekçe kayda geçer.",
   "Beklemede İşareti": "Bu bölümde iş türü için süre sayacını durduran beklemede nedenleri, koşulu ve işareti kimin koyacağı gösterilir.",
   "Belge İncelemesi": "Bu bölümde dosya ve yat belgelerini inceleyip notunuzla Belge Uygun veya Belge Eksik olarak işaretlersiniz. Varsa belgenin geçerlilik bitiş tarihini de girersiniz.",

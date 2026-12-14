@@ -47,7 +47,7 @@ export function onayYetkisiYollari(s: FastifyInstance, b: Baglam) {
     const hepsi = await ceo(o.kullanici);
     const kisiler = hepsi ? (await b.db.query(`SELECT DISTINCT a.kullanici_ref k, h.ad_soyad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($1::text[]) ORDER BY h.ad_soyad`, [[...PARASAL_SIRA]])).rows : [{ k: o.kullanici, ad_soyad: null }];
     const satirlar = []; for (const k of kisiler) satirlar.push({ kullanici: k.k, ad: k.ad_soyad, nitelik: await kullaniciNiteligi(b.db, k.k) });
-    return { duzenler: hepsi, satirlar, makamlar: await Promise.all(PARASAL_SIRA.map(async (r) => ({ rol: r, limitEur: await makamLimiti(b.db, r) }))) };
+    return { duzenler: hepsi, ben: i.oturum!.kullanici, satirlar, makamlar: await Promise.all(PARASAL_SIRA.map(async (r) => ({ rol: r, limitEur: await makamLimiti(b.db, r) }))) };
   });
 
   // Kişiye özel limit yalnız CEO tarafından, gerekçeyle girilir; önceki kayıt geçmişe alınır. Limit makam sırasını bozamaz (TİD ≤ GMY).

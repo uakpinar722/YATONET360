@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 let HAT: Promise<string | null> | null = null;
 /** 7/24 Destek Hattı numarası (Şirket Bilgileri); girilmemişse null. Oturumsuz uç noktadan bir kez okunur. */
@@ -24,23 +25,29 @@ export function DestekHattiDugmesi({ dil = 'tr' }: { dil?: 'tr' | 'en' }) {
     <span className="dh-et">{dil === 'en' ? '24/7 Support Line' : '7/24 Destek Hattı'}</span><span className="dh-no"><DestekNumarasi t={t} /></span></a>;
 }
 
-type Alan = { anahtar: string; ad: string; ornek: string; deger: string | null };
+type Alan = { anahtar: string; ad: string; ornek: string; deger: string | null; sahip?: string; duzenler?: boolean };
 /** TN-23: Şirket Bilgileri; LGM personeli görür, yalnız CEO girer. Girilen Destek Hattı M8 bloğunu ve düğmeyi kendiliğinden açar. */
 export function SirketBilgileri() {
   const [v, setV] = useState<{ duzenler: boolean; alanlar: Alan[] } | null>(null); const [d, setD] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>('/sirket-bilgisi').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
+  // VSH-1 (CEO 14.12.2026): her bilgiyi sahibi birim girer; CEO dahil diğer roller görür. Tablo, sahip satırda yazılır.
   return <div className="blok"><Bolum b="Şirket Bilgileri" />{m && <div className="not" role="status">{m}</div>}
-    {v.alanlar.map((a) => <div key={a.anahtar} className="soru"><span>{a.ad}: {a.deger ?? 'Girilmedi'}</span>
-      {v.duzenler && <span><label htmlFor={`sb-${a.anahtar}`} className="gizli-etiket">{a.ad}</label><input id={`sb-${a.anahtar}`} placeholder={a.ornek} value={d[a.anahtar] ?? ''} onChange={(e) => setD({ ...d, [a.anahtar]: e.target.value })} />
-        <button className="btn2 kucuk" disabled={!d[a.anahtar]} onClick={() => void istek('/sirket-bilgisi', { anahtar: a.anahtar, deger: d[a.anahtar] }).then(() => { setM(`${a.ad} kaydedildi.`); setD({ ...d, [a.anahtar]: '' }); HAT = null; return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></span>}</div>)}</div>;
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>Bilgi</th><th>Değer</th><th className="sut-dar">Sahibi</th><th /></tr></thead>
+      <tbody>{v.alanlar.map((a) => <tr key={a.anahtar}>
+        <td data-ad="Bilgi"><b>{a.ad}</b></td>
+        <td data-ad="Değer">{a.deger ?? <em className="rozet sari">Girilmedi</em>}</td>
+        <td data-ad="Sahibi" className="sut-dar">{a.sahip ? <em className="rozet lac">{a.sahip}</em> : '—'}</td>
+        <td>{a.duzenler && <div className="mp-yeni"><label htmlFor={`sb-${a.anahtar}`} className="gizli-etiket">{a.ad}</label><input id={`sb-${a.anahtar}`} placeholder={a.ornek} value={d[a.anahtar] ?? ''} onChange={(e) => setD({ ...d, [a.anahtar]: e.target.value })} />
+          <button className="btn2 kucuk evet" disabled={!d[a.anahtar]} onClick={() => void istek('/sirket-bilgisi', { anahtar: a.anahtar, deger: d[a.anahtar] }).then(() => { setM(`${a.ad} kaydedildi.`); setD({ ...d, [a.anahtar]: '' }); HAT = null; return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></div>}</td>
+      </tr>)}</tbody></STablo></div></div>;
 }
 
 type Hesap = { kimlik: string; banka: string; para_birimi: string; iban: string; swift: string | null; aktif: boolean };
-/** HSP-1 (CEO 10.12.2026): LGM banka hesapları; fiyat teklifi belgesinin altında ve ödeme yazılarında gösterilir. LGM personeli görür, CEO SWIFT ve etkinliği düzenler, hesap ekler. */
+/** HSP-1 (CEO 10.12.2026): LGM banka hesapları; fiyat teklifi belgesinin altında ve ödeme yazılarında gösterilir. LGM personeli görür; SWIFT, etkinlik ve yeni hesabı Muhasebe ve Finans Müdürlüğü girer (VSH-1). */
 export function BankaHesaplari() {
-  const [v, setV] = useState<{ duzenler: boolean; hesaplar: Hesap[] } | null>(null); const [m, setM] = useState(''); const [sw, setSw] = useState<Record<string, string>>({});
+  const [v, setV] = useState<{ duzenler: boolean; sahip?: string; hesaplar: Hesap[] } | null>(null); const [m, setM] = useState(''); const [sw, setSw] = useState<Record<string, string>>({});
   const [y, setY] = useState({ banka: '', paraBirimi: 'EUR', iban: '', swift: '' });
   const yk = () => istek<NonNullable<typeof v>>('/lgm-banka-hesaplari').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
@@ -48,10 +55,19 @@ export function BankaHesaplari() {
   const kaydet = (g: object, not: string) => void istek('/lgm-banka-hesabi', g).then(() => { setM(not); return yk(); }).catch((e: Error) => setM(e.message));
   const ib = (i: string) => i.replace(/(.{4})/g, '$1 ').trim();
   return <div className="blok"><Bolum b="Banka Hesapları" />{m && <div className="not" role="status">{m}</div>}
-    {v.hesaplar.map((h) => <div key={h.kimlik} className="soru"><span>{h.banka} · {h.para_birimi} · {ib(h.iban)} · SWIFT: {h.swift ?? 'Girilmedi'}{h.aktif ? '' : ' · Kullanım dışı'}</span>
-      {v.duzenler && <span><label htmlFor={`bh-${h.kimlik}`} className="gizli-etiket">SWIFT Kodu</label><input id={`bh-${h.kimlik}`} placeholder="SWIFT" value={sw[h.kimlik] ?? ''} onChange={(e) => setSw({ ...sw, [h.kimlik]: e.target.value })} />
-        <button className="btn2 kucuk" disabled={!sw[h.kimlik]} onClick={() => kaydet({ kimlik: h.kimlik, swift: sw[h.kimlik] }, 'SWIFT kodu kaydedildi.')}>Kaydet</button>
-        <button className="btn2 kucuk" onClick={() => kaydet({ kimlik: h.kimlik, aktif: !h.aktif }, h.aktif ? 'Hesap kullanım dışı bırakıldı.' : 'Hesap kullanıma alındı.')}>{h.aktif ? 'Kullanım Dışı Bırak' : 'Kullanıma Al'}</button></span>}</div>)}
+    {/* VSH-1: hesapları Muhasebe ve Finans Müdürlüğü düzenler; tablo, durum rozette. */}
+    {v.sahip && <div className="not">Hesapları {v.sahip} girer ve düzenler; diğer roller görüntüler.</div>}
+    <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Banka</th><th className="sut-dar">Para Birimi</th><th>IBAN</th><th className="sut-dar">SWIFT</th><th className="sut-dar">Durum</th>{v.duzenler && <th />}</tr></thead>
+      <tbody>{v.hesaplar.map((h) => <tr key={h.kimlik}>
+        <td data-ad="Banka" className="sut-dar"><b>{h.banka}</b></td>
+        <td data-ad="Para Birimi" className="sut-dar"><em className="rozet lac">{h.para_birimi}</em></td>
+        <td data-ad="IBAN">{ib(h.iban)}</td>
+        <td data-ad="SWIFT" className="sut-dar">{h.swift ?? <em className="rozet sari">Girilmedi</em>}</td>
+        <td data-ad="Durum" className="sut-dar">{h.aktif ? <em className="rozet yesil">Kullanımda</em> : <em className="rozet gri">Kullanım Dışı</em>}</td>
+        {v.duzenler && <td><div className="mp-yeni"><label htmlFor={`bh-${h.kimlik}`} className="gizli-etiket">SWIFT Kodu</label><input id={`bh-${h.kimlik}`} placeholder="SWIFT" value={sw[h.kimlik] ?? ''} onChange={(e) => setSw({ ...sw, [h.kimlik]: e.target.value })} />
+          <button className="btn2 kucuk evet" disabled={!sw[h.kimlik]} onClick={() => kaydet({ kimlik: h.kimlik, swift: sw[h.kimlik] }, 'SWIFT kodu kaydedildi.')}>Kaydet</button>
+          <button className="btn2 kucuk" onClick={() => kaydet({ kimlik: h.kimlik, aktif: !h.aktif }, h.aktif ? 'Hesap kullanım dışı bırakıldı.' : 'Hesap kullanıma alındı.')}>{h.aktif ? 'Kullanım Dışı Bırak' : 'Kullanıma Al'}</button></div></td>}
+      </tr>)}</tbody></STablo></div>
     {v.duzenler && <div className="soru"><span>Yeni Hesap</span><span>
       <label htmlFor="bh-banka" className="gizli-etiket">Banka</label><input id="bh-banka" placeholder="Banka" value={y.banka} onChange={(e) => setY({ ...y, banka: e.target.value })} />
       <label htmlFor="bh-pb" className="gizli-etiket">Para Birimi</label><select id="bh-pb" value={y.paraBirimi} onChange={(e) => setY({ ...y, paraBirimi: e.target.value })}>{['EUR', 'USD', 'GBP', 'TL'].map((p) => <option key={p}>{p}</option>)}</select>

@@ -20,18 +20,19 @@ export async function kurumsalHatMetni(db: Parameters<typeof kurumsalHat>[0]): P
 }
 export const cumleBasi = (s: string) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1);
 
-export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek: string }> = {
-  destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },
-  genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...' },
-  genel_eposta: { ad: 'Genel E-posta', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'info@...' },
-  operasyon_eposta: { ad: 'Operasyon E-posta (İhbar Alındı 7/24 Destek Hattı satırı)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'operasyon@...' }, // CEO 07.12.2026
-  portal_eposta: { ad: 'Portal E-posta (giriş ve kullanım soruları)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'portal@...' }, // YG-1581, K-228 B1
-  web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....' },
-  mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane' },
-  ticaret_sicil_no: { ad: 'Ticaret Sicil No', desen: /^[0-9A-Za-z/-]{3,30}$/, ornek: '' },
-  mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...' }, // YG-489
-  mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk' }, // YG-489
-  lgm_odeme_bilgileri: { ad: 'Ödeme Bilgileri (banka, hesap adı, IBAN; BLD-32)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR..' }, // YG-1446
+// VSH-1 (CEO 14.12.2026): her bilginin sahibi birimdir; giriş o birimin ekibine (ve vekiline) açıktır, CEO dahil diğerleri görür.
+export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek: string; sahip: string }> = {
+  destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'Operasyon Müdürlüğü' },
+  genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'İdari İşler Müdürlüğü' },
+  genel_eposta: { ad: 'Genel E-posta', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'info@...', sahip: 'Müşteri ve Paydaş İlişkileri Müdürlüğü' },
+  operasyon_eposta: { ad: 'Operasyon E-posta (İhbar Alındı 7/24 Destek Hattı satırı)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'operasyon@...', sahip: 'Operasyon Müdürlüğü' }, // CEO 07.12.2026
+  portal_eposta: { ad: 'Portal E-posta (giriş ve kullanım soruları)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'portal@...', sahip: 'Bilgi İşlem Müdürlüğü' }, // YG-1581, K-228 B1
+  web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....', sahip: 'Bilgi İşlem Müdürlüğü' },
+  mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane', sahip: 'Hukuk ve Uyum Direktörlüğü' },
+  ticaret_sicil_no: { ad: 'Ticaret Sicil No', desen: /^[0-9A-Za-z/-]{3,30}$/, ornek: '', sahip: 'Hukuk ve Uyum Direktörlüğü' },
+  mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...', sahip: 'Bilgi İşlem Müdürlüğü' }, // YG-489
+  mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk', sahip: 'Bilgi İşlem Müdürlüğü' }, // YG-489
+  lgm_odeme_bilgileri: { ad: 'Ödeme Bilgileri (banka, hesap adı, IBAN; BLD-32)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR..', sahip: 'Muhasebe ve Finans Müdürlüğü' }, // YG-1446
 };
 /** HSP-1 (CEO 10.12.2026): LGM banka hesapları; teklif EUR bazındadır, ödeme TL, EUR, USD veya GBP hesabından herhangi birine yapılabilir. */
 export type LgmHesap = { kimlik: string; banka: string; para_birimi: string; iban: string; swift: string | null; hesap_adi: string; sira: number; aktif: boolean };
@@ -50,17 +51,21 @@ export const sirketBilgisi = async (db: import('pg').Pool | import('pg').PoolCli
 export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  /** VSH-1: kişi birimde etkin role veya o birimdeki bir rolün etkin vekâletine sahipse; CEO kayıt girmez (CEO-1). */
+  const birimde = async (k: string, birim: string) => !(await ceo(k)) && Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_sahibi_birim = $2
+      UNION ALL SELECT 1 FROM vekalet v JOIN rol x ON x.kimlik = v.rol_ref WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND x.rol_sahibi_birim = $2 LIMIT 1`, [k, birim])).rowCount);
+  const BANKA_SAHIBI = 'Muhasebe ve Finans Müdürlüğü';
   const ceo = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
 
-  // HSP-1: banka hesapları LGM personeline görünür; ekleme, SWIFT ve etkinlik değişikliğini CEO yapar; her değişiklik denetim izine yazılır.
+  // HSP-1, VSH-1: banka hesapları LGM personeline görünür; ekleme, SWIFT ve etkinlik değişikliğini Muhasebe ve Finans Müdürlüğü yapar; her değişiklik denetim izine yazılır.
   // YG-1159: banka alanı yalnız mali, ticari ve yönetim rollerine görünür (hesaplar teklif belgesinde müşteriye zaten gider; program içi liste sınırlıdır).
   const HESAP_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'];
   s.get('/lgm-banka-hesaplari', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, HESAP_GORUR])).rowCount) return yok(y);
-    return { duzenler: await ceo(i.oturum!.kullanici), hesaplar: await lgmBankaHesaplari(b.db, true) };
+    return { duzenler: await birimde(i.oturum!.kullanici, BANKA_SAHIBI), sahip: BANKA_SAHIBI, hesaplar: await lgmBankaHesaplari(b.db, true) };
   });
   s.post('/lgm-banka-hesabi', oturumlu, async (i, y) => {
-    const o = i.oturum!; if (!(await ceo(o.kullanici))) return y.code(403).send({ hata: 'Banka hesaplarını CEO düzenler.' });
+    const o = i.oturum!; if (!(await birimde(o.kullanici, BANKA_SAHIBI))) return y.code(403).send({ hata: `Banka hesaplarını ${BANKA_SAHIBI} düzenler.` }); // VSH-1
     const g = (i.body ?? {}) as { kimlik?: string; banka?: string; paraBirimi?: string; iban?: string; swift?: string; aktif?: boolean };
     const sw = g.swift === undefined ? undefined : (g.swift ?? '').trim().toUpperCase() || null; // DNT-91: null SWIFT'i temizler
     if (sw && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(sw)) return y.code(400).send({ hata: 'SWIFT kodu 8 veya 11 karakter olmalıdır.' });
@@ -87,13 +92,15 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/sirket-bilgisi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const m = new Map((await b.db.query(`SELECT anahtar, deger FROM sirket_bilgisi`)).rows.map((r) => [r.anahtar as string, r.deger as string]));
-    return { duzenler: await ceo(o.kullanici), alanlar: Object.entries(SIRKET_ALANLARI).map(([k, v]) => ({ anahtar: k, ad: v.ad, ornek: v.ornek, deger: m.get(k) ?? null })) };
+    const alanlar = await Promise.all(Object.entries(SIRKET_ALANLARI).map(async ([k, v]) => ({ anahtar: k, ad: v.ad, ornek: v.ornek, sahip: v.sahip, duzenler: await birimde(o.kullanici, v.sahip), deger: m.get(k) ?? null })));
+    return { duzenler: alanlar.some((x) => x.duzenler), alanlar };
   });
   s.post('/sirket-bilgisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { anahtar?: string; deger?: string };
-    if (o.grup !== 'LGM İç Rolü' || !(await ceo(o.kullanici))) return yok(y);
+    if (o.grup !== 'LGM İç Rolü') return yok(y);
     const a = anahtarla(SIRKET_ALANLARI, g.anahtar); const d = g.deger?.trim() ?? '';
     if (!a) return y.code(400).send({ hata: 'Şirket bilgisi alanını listeden seçiniz.' });
+    if (!(await birimde(o.kullanici, a.sahip))) return y.code(403).send({ hata: `${a.ad} bilgisini ${a.sahip} girer.` }); // VSH-1
     if (!a.desen.test(d)) return y.code(400).send({ hata: `${a.ad} biçimi geçersiz.` });
     const eski = (await b.db.query(`SELECT deger FROM sirket_bilgisi WHERE anahtar = $1`, [g.anahtar])).rows[0]?.deger ?? null;
     await b.db.query(`INSERT INTO sirket_bilgisi (anahtar, deger) VALUES ($1,$2) ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger`, [g.anahtar, d]);
