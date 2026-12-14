@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
 import { eur, sayiOku, tarih } from './bicim';
@@ -31,9 +31,10 @@ export function SigortaMutabakat() {
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   return <details className="ozet"><summary><span className="oz-bas">Raporlar</span><span className="oz-ek">Aylık Mutabakat</span></summary><Talimat b="Raporlar" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <div className="not">Gönderilmiş mutabakat raporu bulunmamaktadır.<div className="ilk-adim">İlk adım: Aylık mutabakat raporu gönderildiğinde burada görünür.</div></div> : l.map((r) => <div key={r.kimlik}><b>{r.donem} · {r.durum}{r.itiraz_son ? ` · İtiraz Son: ${r.itiraz_son.split('-').reverse().join('.')}` : ''}</b>
-      {r.satirlar.map((s) => <div key={s.kimlik} className="soru"><span>{s.dosya_no} · {s.fatura_no} · Açık Bakiye: {Number(s.acik_bakiye).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR{s.itiraz_edildi ? ' · İtiraz Edildi' : ''}{s.mutabik ? ' · Mutabık' : ''}</span>
+      {r.satirlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">Fatura No</th><th className="tutar">Açık Bakiye (EUR)</th><th className="sut-dar">Durum</th><th>İtiraz</th></tr></thead>
+      <tbody>{r.satirlar.map((s) => <tr key={s.kimlik}><td data-ad="Dosya"><b>{s.dosya_no}</b></td><td data-ad="Fatura No" className="sut-dar">{s.fatura_no}</td><td data-ad="Açık Bakiye (EUR)" className="tutar">{Number(s.acik_bakiye).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td data-ad="Durum" className="sut-dar">{s.itiraz_edildi ? <em className="rozet kirmizi">İtiraz Edildi</em> : s.mutabik ? <em className="rozet yesil">Mutabık</em> : '—'}</td><td data-ad="İtiraz">
         {!s.itiraz_edildi && !s.mutabik && r.itiraz_son && r.itiraz_son >= bugun && <div className="tam"><label htmlFor={`sm-${s.kimlik}`}>İtiraz Notu</label><input id={`sm-${s.kimlik}`} value={n[s.kimlik] ?? ''} onChange={(e) => setN({ ...n, [s.kimlik]: e.target.value })} />
-          <button className="btn hayir" disabled={!(n[s.kimlik] ?? '').trim()} onClick={() => void istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: n[s.kimlik] }).then(() => { setM('İtirazınız kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>İtiraz Et</button></div>}</div>)}</div>)}</details>;
+          <button className="btn hayir" disabled={!(n[s.kimlik] ?? '').trim()} onClick={() => void istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: n[s.kimlik] }).then(() => { setM('İtirazınız kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>İtiraz Et</button></div>}</td></tr>)}</tbody></STablo></div>}</div>)}</details>;
 }
 
 /** YG-446: sigorta kullanıcısı dosyadaki talimat değişikliğini portaldan bildirir; Talimat ve Karar Kayıtlarına yetkili kaynak olarak düşer. */
@@ -58,9 +59,11 @@ export function SigortaDosyaAyrinti({ dosyalar }: { dosyalar: { kimlik: string; 
       <div className="soru"><span>{v.dosyaNo}{v.hasarNo ? ` · Hasar Dosya No: ${v.hasarNo}` : ''}{v.policeNo ? ` · Poliçe No: ${v.policeNo}` : ''} · {v.yat} · {v.durum} · İlerleme %{v.ilerleme}</span></div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Aşama</th><th>Tarih</th></tr></thead><tbody>{v.asamalar.map((a) => <tr key={a.ad}><td data-etiket="Aşama">{a.ad}</td><td data-etiket="Tarih">{a.tarih ? tarih(a.tarih) : '---'}</td></tr>)}</tbody></STablo></div>
       <Bolum b="Teklifler" />
-      {v.teklifler.length === 0 ? <Bos m="Gönderilmiş teklif bulunmamaktadır." adim="Dosyanız için teklif gönderildiğinde burada onayınıza sunulur." /> : v.teklifler.map((x) => <div className="soru" key={x.kimlik}><span>{x.teklif_no} Rev.{x.surum_no} · {x.teklif_turu} · {x.statu}{x.karar ? ` · ${x.karar}` : ''} · {eur(x.genel_toplam_eur)}</span></div>)}
+      {v.teklifler.length === 0 ? <Bos m="Gönderilmiş teklif bulunmamaktadır." adim="Dosyanız için teklif gönderildiğinde burada onayınıza sunulur." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Teklif No</th><th className="sut-dar">Tür</th><th className="sut-dar">Statü</th><th className="sut-dar">Karar</th><th className="tutar">Genel Toplam</th></tr></thead>
+        <tbody>{v.teklifler.map((x) => <tr key={x.kimlik}><td data-ad="Teklif No"><b>{x.teklif_no} Rev.{x.surum_no}</b></td><td data-ad="Tür" className="sut-dar">{x.teklif_turu}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Karar" className="sut-dar">{x.karar ? <em className={`rozet ${durumRenk(x.karar)}`}>{x.karar}</em> : '—'}</td><td data-ad="Genel Toplam" className="tutar">{eur(x.genel_toplam_eur)}</td></tr>)}</tbody></STablo></div>}
       <Bolum b="Raporlar" />
-      {v.raporlar.length === 0 ? <Bos m="Onaylı rapor bulunmamaktadır." adim="Teknik rapor onaylandığında burada görünür; ek rapor için Talep Gönder düğmesini kullanınız." /> : v.raporlar.map((x) => <div className="soru" key={x.kimlik}><span><a href={`/api/sigorta/rapor/${x.kimlik}`} target="_blank" rel="noreferrer">{x.rapor_no} · {x.rapor_turu}</a></span></div>)}
+      {v.raporlar.length === 0 ? <Bos m="Onaylı rapor bulunmamaktadır." adim="Teknik rapor onaylandığında burada görünür; ek rapor için Talep Gönder düğmesini kullanınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th>Rapor Türü</th></tr></thead>
+        <tbody>{v.raporlar.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b><a href={`/api/sigorta/rapor/${x.kimlik}`} target="_blank" rel="noreferrer">{x.rapor_no}</a></b></td><td data-ad="Rapor Türü">{x.rapor_turu}</td></tr>)}</tbody></STablo></div>}
     </>}
   </details>;
 }

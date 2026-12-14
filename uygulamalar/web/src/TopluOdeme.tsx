@@ -2,6 +2,7 @@ import { eur, sayiOku } from './bicim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type F = { kimlik: string; fatura_no: string | null; proforma_no: string; dosya_no: string; toplam_eur: string; tahsil_edilen_eur: string };
 type V = { sigortacilar: string[]; faturalar: F[]; odemeler: { kimlik: string; sigortaci_adi: string; toplam_eur: string; tarih: string; banka_referansi: string }[] };
@@ -20,7 +21,8 @@ export function TopluOdeme() {
     <label htmlFor="tp-t">Ödeme Tarihi</label><input required id="tp-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
     <label htmlFor="tp-r">Banka Referansı</label><input required id="tp-r" value={f.referans} onChange={(e) => setF({ ...f, referans: e.target.value })} /></div>
     <label htmlFor="tp-b">Dağılım Bildirimi No</label><input required id="tp-b" value={f.bildirim} onChange={(e) => setF({ ...f, bildirim: e.target.value })} />
-    {v.faturalar.map((x) => { const kalan = Number(x.toplam_eur) - Number(x.tahsil_edilen_eur); return <div className="soru" key={x.kimlik}><span>{x.dosya_no} · {x.fatura_no ?? x.proforma_no} · Kalan: {eur(kalan)}</span><label htmlFor={`tp-${x.kimlik}`}>Dağıtılan Tutar (EUR)</label><input id={`tp-${x.kimlik}`} inputMode="decimal" value={d[x.kimlik] ?? ''} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} /></div>; })}
+    {v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">Fatura / Proforma No</th><th className="tutar">Kalan</th><th>Dağıtılan Tutar (EUR)</th></tr></thead>
+    <tbody>{v.faturalar.map((x) => { const kalan = Number(x.toplam_eur) - Number(x.tahsil_edilen_eur); return <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Fatura / Proforma No" className="sut-dar">{x.fatura_no ?? x.proforma_no}</td><td data-ad="Kalan" className="tutar">{eur(kalan)}</td><td data-ad="Dağıtılan Tutar (EUR)"><label htmlFor={`tp-${x.kimlik}`}>Dağıtılan Tutar (EUR)</label><input id={`tp-${x.kimlik}`} inputMode="decimal" value={d[x.kimlik] ?? ''} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} /></td></tr>; })}</tbody></STablo></div>}
     {f.sigortaci && <div className="not">Dağılım Toplamı: {eur(toplam)}</div>}
     <button className="btn2 kucuk" disabled={!f.sigortaci || !f.tarih || !f.referans.trim() || !f.bildirim.trim() || !(toplam > 0)} onClick={kaydet}>Dosyalara Dağıt</button></>;
 }

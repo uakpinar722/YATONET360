@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
 import { Bolum } from './BolumAciklama';
+import { STablo, durumRenk } from './SiraliTablo';
 
 type T = { kimlik: string; talep_no: string; konu: string; durum: string; tedarikci: string | null; siparis_tutar_eur: string | null };
 
@@ -17,8 +18,8 @@ export function IdariTalep() {
   return <><Bolum b="İdari Talepler" />{m && <div className="not" role="status">{m}</div>}
     {/* DNT-98: limitler Mali Parametreler'den gelir; metin parametreyle çelişmez. */}
     <div className="not">İhtiyaç onayı silsilenizde verilir; parasal onay sipariş aşamasında tutara göre verilir: {eur(v.limitler?.tid ?? 5000)}'ya kadar Ticari İşler Direktörü, {eur(v.limitler?.gmy ?? 10000)}'ya kadar Genel Müdür Yardımcısı, üzeri CEO.</div>
-    {v.talepler.map((x) => { return <div className="soru" key={x.kimlik}><span>{x.talep_no} · {x.konu} · {x.durum}</span>
-      </div>; })}
+    {v.talepler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Talep No</th><th>Konu</th><th className="sut-dar">Durum</th></tr></thead>
+    <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Talep No"><b>{x.talep_no}</b></td><td data-ad="Konu">{x.konu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
     {v.acabilir !== false && <><label htmlFor="it-k">Talep Konusu</label><input required id="it-k" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor="it-g">Gerekçe</label><input required id="it-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.konu.trim() || !f.gerekce.trim()} onClick={() => is(istek('/idari-talep', f).then(() => setF({ konu: '', gerekce: '' })), 'Talep açıldı.')}>Talep Aç</button></>}</>;

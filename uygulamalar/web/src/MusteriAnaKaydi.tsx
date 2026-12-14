@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
 import { Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type Ara = { taraf_no: string; unvan_ad_soyad: string; musteri_turu: string | null; telefon: string | null };
 type K = Record<string, string | number | boolean | null | string[]>;
@@ -22,8 +23,9 @@ function YatTakvimi({ yatlar }: { yatlar: K[] }) {
     {v && <>
       {v.uyarilar.map((x, n) => <div key={n} className="uyari">{x}</div>)}
       {v.kislamaYeri && <AD et="Kışlama yeri">{v.kislamaYeri}</AD>}
-      {[...v.sistem.map((x) => ({ ...x, el: false })), ...v.donemler.map((x) => ({ tur: x.tur, baslangic: x.baslangic, bitis: x.bitis, aciklama: [x.konum, x.aciklama, x.giren].filter(Boolean).join(' · '), el: true }))]
-        .sort((a, b) => (a.baslangic ?? a.bitis).localeCompare(b.baslangic ?? b.bitis)).map((x, n) => <div key={n} className="soru"><span>{ar(x.baslangic, x.bitis)} · {x.tur}{x.aciklama ? ` · ${x.aciklama}` : ''}{x.el ? '' : ' · Sistem'}</span></div>)}
+      {v.sistem.length + v.donemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Aralık</th><th className="sut-dar">Tür</th><th>Açıklama</th><th className="sut-dar">Kaynak</th></tr></thead>
+      <tbody>{[...v.sistem.map((x) => ({ ...x, el: false })), ...v.donemler.map((x) => ({ tur: x.tur, baslangic: x.baslangic, bitis: x.bitis, aciklama: [x.konum, x.aciklama, x.giren].filter(Boolean).join(' · '), el: true }))]
+        .sort((a, b) => (a.baslangic ?? a.bitis).localeCompare(b.baslangic ?? b.bitis)).map((x, n) => <tr key={n}><td data-ad="Aralık" className="sut-dar">{ar(x.baslangic, x.bitis)}</td><td data-ad="Tür" className="sut-dar"><b>{x.tur}</b></td><td data-ad="Açıklama">{x.aciklama || '—'}</td><td data-ad="Kaynak" className="sut-dar">{x.el ? '—' : <em className="rozet gri">Sistem</em>}</td></tr>)}</tbody></STablo></div>}
       <div className="ozet">
         <label htmlFor="yt-t">Dönem Türü</label><select id="yt-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{v.turler.map((x) => <option key={x}>{x}</option>)}</select>
         <div className="iki-tarih"><div><label htmlFor="yt-b">Başlangıç</label><input id="yt-b" type="date" value={f.baslangic} onChange={(e) => setF({ ...f, baslangic: e.target.value })} /></div><div><label htmlFor="yt-e">Bitiş</label><input id="yt-e" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div></div>

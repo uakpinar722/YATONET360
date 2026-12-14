@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type Satir = { kimlik: string; teklif_no: string; sira_no: number; kartela_kodu: string; aciklama: string; resmi_onay_karari: string | null };
 
@@ -12,8 +13,9 @@ export function ResmiOnayIsaretleri({ dosya }: { dosya: string }) {
   if (!l.length) return null;
   const isaretle = (k: string, karar: string) => void istek(`/teklif-kalemi/${k}/resmi-onay`, { karar }).then(() => { setM('Karar kaydedildi.'); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Resmî / Klas Onayı Gerekebilir" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.teklif_no} · {x.sira_no}. {x.kartela_kodu} · {x.aciklama} · {x.resmi_onay_karari ?? 'Değerlendirilmedi'}</span>
-      <button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekli')}>Gerekli</button><button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekmez')}>Gerekmez</button></div>)}</>;
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Teklif No</th><th className="sut-dar">Sıra</th><th className="sut-dar">Kartela Kodu</th><th>Açıklama</th><th className="sut-dar">Resmî Onay</th><th className="sut-dar" /></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Teklif No"><b>{x.teklif_no}</b></td><td data-ad="Sıra" className="sut-dar">{x.sira_no}</td><td data-ad="Kartela Kodu" className="sut-dar">{x.kartela_kodu}</td><td data-ad="Açıklama">{x.aciklama}</td><td data-ad="Resmî Onay" className="sut-dar"><em className={`rozet ${x.resmi_onay_karari === 'Gerekli' ? 'sari' : x.resmi_onay_karari ? 'gri' : 'sari'}`}>{x.resmi_onay_karari ?? 'Değerlendirilmedi'}</em></td><td className="sut-dar">
+      <button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekli')}>Gerekli</button><button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekmez')}>Gerekmez</button></td></tr>)}</tbody></STablo></div>}</>;
 }
 
 /** YG-1441: Teknik Müdür kartela işlemlerine "resmî / klas onayı gerekebilir" etiketini koyar veya kaldırır. */

@@ -4,6 +4,7 @@ import { tarih } from './bicim';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
 import { Bolum, Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type V = {
   donem: string;
@@ -22,17 +23,22 @@ export function YonetimEkleri() {
   const n = new Date(); const [d, setD] = useState(new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7)); const [v, setV] = useState<V | null>(null);
   useEffect(() => { void istek<V>(`/yonetim-ekleri?donem=${d}`).then(setV).catch(() => setV(null)); }, [d]);
   if (!v) return null;
-  const mm = (x: M) => <div className="soru" key={`${x.marka}${x.model}`}><span>{x.marka} {x.model} · {x.dosya} dosya · {dag(x.hizmetTurleri)} · Branş: {dag(x.branslar)}</span></div>;
+  const mm = (l: M[]) => l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Marka / Model</th><th className="tutar">Dosya</th><th>Hizmet Türleri</th><th>Branş</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={`${x.marka}${x.model}`}><td data-ad="Marka / Model"><b>{x.marka} {x.model}</b></td><td data-ad="Dosya" className="tutar">{x.dosya}</td><td data-ad="Hizmet Türleri">{dag(x.hizmetTurleri)}</td><td data-ad="Branş">{dag(x.branslar)}</td></tr>)}</tbody></STablo></div>;
   return <details><summary><span className="oz-bas">Yönetim Raporu Ekleri</span><span className="oz-ek">{v.donem}</span></summary><Talimat b="Yönetim Raporu Ekleri" /><label htmlFor="ye-d">Dönem</label><input id="ye-d" type="month" value={d} onChange={(e) => setD(e.target.value)} />
     <div className="bolum">Müşteri Yoğunlaşması ({v.yogunlasma.donem})</div><div className={v.yogunlasma.uyari.length ? 'soru hata' : 'soru'}><span>Ciro {t(v.yogunlasma.toplamEur)} EUR · İlk müşteri %{v.yogunlasma.ilk1} · İlk üç müşteri %{v.yogunlasma.ilk3}{v.yogunlasma.uyari.length ? ` · ${v.yogunlasma.uyari.join('; ')}` : ''}</span></div>
-    {v.yogunlasma.ilkMusteriler.map((x) => <div className="soru" key={x.muhatap}><span>{x.muhatap} · %{x.pay}</span></div>)}
+    {v.yogunlasma.ilkMusteriler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Müşteri</th><th className="tutar">Pay</th></tr></thead>
+    <tbody>{v.yogunlasma.ilkMusteriler.map((x) => <tr key={x.muhatap}><td data-ad="Müşteri"><b>{x.muhatap}</b></td><td data-ad="Pay" className="tutar">%{x.pay}</td></tr>)}</tbody></STablo></div>}
     <Bolum b="Teklif Dönüşümü" /><div className={v.teklif.uyari ? 'soru hata' : 'soru'}><span>Dönem: {v.teklif.onaylanan}/{v.teklif.gonderilen}{v.teklif.oran !== null ? ` · %${v.teklif.oran}` : ''} · Üç aylık ortalama: {v.teklif.ucAylik !== null ? `%${v.teklif.ucAylik}` : '—'} · Hedef en az %{v.teklif.hedef}</span></div>
     <Bolum b="Teknik Bitişten Mali Kapanışa" /><div className="soru"><span>Ortalama {v.mali.ortalamaIsGunu ?? '—'} iş günü · Hedef en çok {v.mali.hedef} iş günü</span></div>
-    {v.mali.asan.map((x) => <div className="soru hata" key={x.dosyaNo}><span><DosyaBag no={x.dosyaNo} /> · {x.isGunu} iş günü{x.acik ? ' · Mali kapanış bekliyor' : ''}</span></div>)}
-    <Bolum b="Kademe Atlamaları" />{v.kademe.length ? v.kademe.map((x, i) => <div className="soru" key={i}><span>{tarih(x.zaman)} · {x.baslik} · {x.yapan}{x.gerekce ? ` · ${x.gerekce}` : ''}</span></div>) : <Bos m="Dönemde kademe atlaması bulunmamaktadır." adim="Dönemde onay kademesi atlandığında burada gerekçesiyle görünür." />}
-    <Bolum b="Sisteme Dönmeyen Yatlar" />{v.kayip.length ? v.kayip.map((x) => <div className="soru" key={x.yat_adi}><span>{x.yat_adi} · Son kapanış {x.son_kapanis.split('-').reverse().join('.')} · {x.dosya} dosya</span></div>) : <Bos m="Kayıt bulunmamaktadır." adim="Son kapanışından 12 ay geçip yeni dosyası açılmayan yat olduğunda burada görünür." />}
-    <Bolum b="Marka/Model Bazında Hasar" />{v.markaModel.onayli.map(mm)}
-    {v.markaModel.onayBekleyen.length > 0 && <><div className="not">"Diğer" ile girilip onay bekleyen kayıtlar</div>{v.markaModel.onayBekleyen.map(mm)}</>}</details>;
+    {v.mali.asan.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="tutar">İş Günü</th><th className="sut-dar">Mali Kapanış</th></tr></thead>
+    <tbody>{v.mali.asan.map((x) => <tr key={x.dosyaNo}><td data-ad="Dosya"><b><DosyaBag no={x.dosyaNo} /></b></td><td data-ad="İş Günü" className="tutar"><em className="rozet kirmizi">{x.isGunu}</em></td><td data-ad="Mali Kapanış" className="sut-dar">{x.acik ? <em className="rozet sari">Mali Kapanış Bekliyor</em> : '—'}</td></tr>)}</tbody></STablo></div>}
+    <Bolum b="Kademe Atlamaları" />{v.kademe.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th>Başlık</th><th>Yapan</th><th>Gerekçe</th></tr></thead>
+    <tbody>{v.kademe.map((x, i) => <tr key={i}><td data-ad="Tarih" className="sut-dar">{tarih(x.zaman)}</td><td data-ad="Başlık"><b>{x.baslik}</b></td><td data-ad="Yapan">{x.yapan}</td><td data-ad="Gerekçe">{x.gerekce || '—'}</td></tr>)}</tbody></STablo></div> : <Bos m="Dönemde kademe atlaması bulunmamaktadır." adim="Dönemde onay kademesi atlandığında burada gerekçesiyle görünür." />}
+    <Bolum b="Sisteme Dönmeyen Yatlar" />{v.kayip.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Yat</th><th className="sut-dar">Son Kapanış</th><th className="tutar">Dosya</th></tr></thead>
+    <tbody>{v.kayip.map((x) => <tr key={x.yat_adi}><td data-ad="Yat"><b>{x.yat_adi}</b></td><td data-ad="Son Kapanış" className="sut-dar">{x.son_kapanis.split('-').reverse().join('.')}</td><td data-ad="Dosya" className="tutar">{x.dosya}</td></tr>)}</tbody></STablo></div> : <Bos m="Kayıt bulunmamaktadır." adim="Son kapanışından 12 ay geçip yeni dosyası açılmayan yat olduğunda burada görünür." />}
+    <Bolum b="Marka/Model Bazında Hasar" />{mm(v.markaModel.onayli)}
+    {v.markaModel.onayBekleyen.length > 0 && <><div className="not">"Diğer" ile girilip onay bekleyen kayıtlar</div>{mm(v.markaModel.onayBekleyen)}</>}</details>;
 }
 
 /** YG-808: iç denetim örneklemi. */
@@ -43,7 +49,8 @@ export function IcDenetimOrneklem() {
   useEffect(() => { void yk(); void istek<typeof dl>('/ic-denetim/denetciler').then(setDl).catch(() => setDl([])); }, []);
   if (!l) return null;
   // YG-1672: Denetçiye Ata (yalnız İç Denetim Müdürüne denetçi listesi gelir)
-  return <details><summary>İç Denetim Örneklemi</summary><Talimat b="İç Denetim Örneklemi" />{m && <div className="not" role="status">{m}</div>}{l.length ? l.map((x) => <div className="soru" key={`${x.donem}-${x.kimlik}`}><span>{x.donem} · <DosyaBag no={x.dosya_no} /> · Havuz {x.havuz} dosya{x.denetci ? ` · Denetçi: ${x.denetci}` : ''}</span>
+  return <details><summary>İç Denetim Örneklemi</summary><Talimat b="İç Denetim Örneklemi" />{m && <div className="not" role="status">{m}</div>}{l.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dönem</th><th>Dosya</th><th className="tutar">Havuz</th><th>Denetçi</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={`${x.donem}-${x.kimlik}`}><td data-ad="Dönem" className="sut-dar">{x.donem}</td><td data-ad="Dosya"><b><DosyaBag no={x.dosya_no} /></b></td><td data-ad="Havuz" className="tutar">{x.havuz}</td><td data-ad="Denetçi">{x.denetci || (dl.length > 0 ? null : '—')}
     {!x.denetci && dl.length > 0 && <div className="tam"><label htmlFor={`od-${x.kimlik}`}>Denetçi</label><select required id={`od-${x.kimlik}`} value={sec[x.kimlik] ?? ''} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{dl.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad_soyad}</option>)}</select>
-      <button className="btn2 kucuk" disabled={!sec[x.kimlik]} onClick={() => void istek('/ic-denetim/orneklem/ata', { donem: x.donem, dosya: x.kimlik, denetci: sec[x.kimlik] }).then(() => { setM('Dosya denetçiye atandı.'); return yk(); }).catch((e) => setM(e.message))}>Denetçiye Ata</button></div>}</div>) : <Bos m="Örneklem bulunmamaktadır." adim="Örneklem her dönem kapanan dosyalardan kendiliğinden seçilir; Denetçiye Ata ile dağıtılır." />}</details>;
+      <button className="btn2 kucuk" disabled={!sec[x.kimlik]} onClick={() => void istek('/ic-denetim/orneklem/ata', { donem: x.donem, dosya: x.kimlik, denetci: sec[x.kimlik] }).then(() => { setM('Dosya denetçiye atandı.'); return yk(); }).catch((e) => setM(e.message))}>Denetçiye Ata</button></div>}</td></tr>)}</tbody></STablo></div> : <Bos m="Örneklem bulunmamaktadır." adim="Örneklem her dönem kapanan dosyalardan kendiliğinden seçilir; Denetçiye Ata ile dağıtılır." />}</details>;
 }

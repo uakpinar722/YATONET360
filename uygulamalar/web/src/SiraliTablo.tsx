@@ -53,6 +53,15 @@ export function STablo({ children, onSirala, sira, ...p }: TableHTMLAttributes<H
   return <table {...p}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, yeniBaslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, sirali) : c))}</table>;
 }
 
+/** CEO 15.12.2026: liste tablolarında durum rozeti rengi; anlamı açık olmayan değer lacivert (nötr) kalır. */
+const YESIL = ['onaylandı', 'onaylı', 'kapandı', 'kapalı', 'tamamlandı', 'karşılandı', 'kabul', 'uygun', 'aktif', 'etkin', 'hazır', 'ödendi', 'teyitli', 'tanımlı', 'yürürlükte', 'serbest bırakıldı', 'doğrulandı', 'evet', 'var', 'sonuçlandı', 'tahsil edildi', 'mutabık'];
+const SARI = ['bekliyor', 'bekleniyor', 'onayda', 'taslak', 'açık', 'talep', 'incelemede', 'kontrol bekliyor', 'koşullu kabul', 'sürüyor', 'değerlendirilmedi', 'yanıtsız', 'hazırlanıyor', 'işlemde', 'planlandı', 'gönderildi', 'teyit bekleniyor', 'kısmi kabul', 'kısmi'];
+const KIRMIZI = ['reddedildi', 'ret', 'başarısız', 'gecikti', 'gecikmiş', 'karantina', 'etkin değil', 'eksik', 'eksik set', 'uygun değil', 'iptal', 'iptal edildi', 'süresi doldu', 'hata', 'iade edildi', 'tanımsız', 'kritik', 'hayır', 'bant dışı', 'itiraz edildi'];
+export function durumRenk(d: string | null | undefined): string {
+  const k = (d ?? '').trim().toLocaleLowerCase('tr-TR');
+  return YESIL.includes(k) ? 'yesil' : SARI.includes(k) ? 'sari' : KIRMIZI.includes(k) ? 'kirmizi' : 'lac';
+}
+
 /** Tüm veriyi sütun değerine göre sıralar (sayfalı tablolar için); deger satırın i. sütun metnini verir. */
 export function veriSirala<T>(l: T[], s: Sira, deger: (x: T, i: number) => string): T[] {
   return s ? [...l].sort((a, b) => karsilastir(deger(a, s.i), deger(b, s.i)) * s.yon) : l;

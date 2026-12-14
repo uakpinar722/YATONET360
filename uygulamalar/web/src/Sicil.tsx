@@ -1,5 +1,5 @@
 import { TestSuphesi } from './TestSuphesi';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
@@ -169,7 +169,8 @@ export function IbanTeyit() {
       <Bolum b="IBAN Teyidi" />
       <div className="ozet">
         {hata && <div className="hata" role="alert">{hata}</div>}
-        {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.ticari_unvan} · {x.iban}</span><label htmlFor={`ib-${x.kimlik}`}>Teyit Kanalı</label><input id={`ib-${x.kimlik}`} value={k[x.kimlik] ?? ''} onChange={(e) => setK({ ...k, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" onClick={() => { setHata(''); void istek(`/banka-hesabi/${x.kimlik}/teyit`, { kanal: k[x.kimlik] }).then(yukle).catch((e) => setHata((e as Error).message)); }}>Teyit Et</button></div>)}
+        {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th>IBAN</th><th>Teyit</th></tr></thead>
+        <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Firma"><b>{x.ticari_unvan}</b></td><td data-ad="IBAN">{x.iban}</td><td data-ad="Teyit"><label htmlFor={`ib-${x.kimlik}`}>Teyit Kanalı</label><input id={`ib-${x.kimlik}`} value={k[x.kimlik] ?? ''} onChange={(e) => setK({ ...k, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" onClick={() => { setHata(''); void istek(`/banka-hesabi/${x.kimlik}/teyit`, { kanal: k[x.kimlik] }).then(yukle).catch((e) => setHata((e as Error).message)); }}>Teyit Et</button></td></tr>)}</tbody></STablo></div>}
       </div>
     </>
   );
@@ -210,9 +211,10 @@ function FirmaSozlesme({ id, yap }: { id: string; yap: (f: () => Promise<unknown
     <label htmlFor="sz-y">Yürürlük Tarihi</label><input required id="sz-y" type="date" value={f.yururluk} onChange={(e) => setF({ ...f, yururluk: e.target.value })} />
     <label htmlFor="sz-b">Sözleşme Bitişi</label><input id="sz-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div>
     <button className="btn2" disabled={!f.yururluk} onClick={() => void yap(() => istek(`/firma/${id}/sozlesme`, { tur: f.tur, yururluk: f.yururluk, bitis: f.bitis || undefined }).then(yukle), 'Sözleşme taslağı açıldı.')}>Sözleşme Taslağı Aç</button>
-    {l.map((s) => <div className="soru" key={s.kimlik}><span>{s.sozlesme_turu} · {s.yururluk.split('-').reverse().join('.')} · {s.durum}</span>
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sözleşme Türü</th><th className="sut-dar">Yürürlük</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
+    <tbody>{l.map((s) => <tr key={s.kimlik}><td data-ad="Sözleşme Türü"><b>{s.sozlesme_turu}</b></td><td data-ad="Yürürlük" className="sut-dar">{s.yururluk.split('-').reverse().join('.')}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(s.durum)}`}>{s.durum}</em></td><td data-ad="İşlem">
       {s.durum === 'Taslak' && <div className="tam"><BelgeSec ad={`İmzalı Nüsha ${s.sozlesme_turu}`} bagTuru="Kuruluş" bagKimligi={id} deger={bl} sec={setBl} tur="Sözleşme" belgeTarihi={s.yururluk} kabul=".pdf,.doc,.docx,.xlsx,.jpg,.jpeg,.png" /><label><input type="checkbox" checked={imza} onChange={(e) => setImza(e.target.checked)} /> Birlikte imza tamamlandı</label><button className="btn2 kucuk" disabled={!bl || !imza} onClick={() => void yap(() => istek(`/sozlesme/${s.kimlik}/yururluk`, { belge: bl, birlikteImza: imza }).then(yukle), 'Sözleşme yürürlüğe girdi.')}>Yürürlüğe Al</button></div>}
-    </div>)}
+    </td></tr>)}</tbody></STablo></div>}
     <div className="yan"><label htmlFor="se-i">İlçe Teyit Kaynağı (Vergi Levhası, Ticaret Sicili, Saha Ziyareti Vb.)</label><input id="se-i" value={se.ilce} onChange={(e) => setSe({ ...se, ilce: e.target.value })} />
     <label htmlFor="se-m">Yetkili Servis Markası</label><input id="se-m" value={se.marka} onChange={(e) => setSe({ ...se, marka: e.target.value })} />
     <label htmlFor="se-k">İş Kapasitesi</label><input id="se-k" inputMode="numeric" value={se.kapasite} onChange={(e) => setSe({ ...se, kapasite: e.target.value })} /></div>

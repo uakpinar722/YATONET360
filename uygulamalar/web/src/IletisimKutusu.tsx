@@ -3,6 +3,7 @@ import { istek } from './api';
 import { DestekNumarasi } from './DestekHatti';
 import { AD } from './AlanDeger';
 import { Bolum, Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type B = { genelTelefon: string | null; destekHatti: string | null; genelEposta: string | null; portalEposta: string | null; webAdresi: string | null };
 
@@ -95,8 +96,9 @@ export function WhatsappSablonlari() {
         <Bolum b="Onaylı Metinlerden Şablon Önerisi" />
         <label className="kutu"><input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /><span>Yalnız şablonu olmayanlar</span></label>
         <button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'tr' })}>GENEL (tr) Öner</button><button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'en' })}>GENEL (en) Öner</button>
-        {liste.map((x) => <div key={`${x.kod}-${x.dil}`} className="soru"><span><b>{x.kod} ({x.dil})</b> · {x.baslik}{x.sablon ? ` · ${x.sablon}` : ''}<br /><small>{x.govde}</small>{!x.uygun && <div className="uyari">WhatsApp'a uygun değil: {x.engel.join(', ')}</div>}</span>
-          {x.uygun && !x.sablon && <button type="button" className="btn2 kucuk" onClick={() => oner(x)}>Onaya Gönder</button>}</div>)}
+        {liste.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Başlık</th><th className="sut-dar">Şablon</th><th>Metin</th><th className="sut-dar" /></tr></thead>
+        <tbody>{liste.map((x) => <tr key={`${x.kod}-${x.dil}`}><td data-ad="Kod" className="sut-dar"><b>{x.kod} ({x.dil})</b></td><td data-ad="Başlık">{x.baslik}</td><td data-ad="Şablon" className="sut-dar">{x.sablon ? <em className="rozet yesil">{x.sablon}</em> : '—'}</td><td data-ad="Metin"><small>{x.govde}</small>{!x.uygun && <div className="uyari">WhatsApp'a uygun değil: {x.engel.join(', ')}</div>}</td>
+          <td className="sut-dar">{x.uygun && !x.sablon && <button type="button" className="btn2 kucuk" onClick={() => oner(x)}>Onaya Gönder</button>}</td></tr>)}</tbody></STablo></div>}
       </>}
     </details>
   );

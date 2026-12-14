@@ -37,7 +37,8 @@ export function GozdenGecirmeler() {
   const [l, setL] = useState<{ tur: string; konu: string; tarih: string; gecikti: boolean }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/gozden-gecirmeler').then(setL).catch(() => setL(null)); }, []);
   if (!l?.length) return null;
-  return <><Bolum b="Gözden Geçirmeler" />{l.map((x, i) => <div className={x.gecikti ? 'soru hata' : 'soru'} key={i}><span>{x.tarih.split('-').reverse().join('.')} · {x.tur} · {x.konu}{x.gecikti ? ' · Gecikti' : ''}</span></div>)}</>;
+  return <><Bolum b="Gözden Geçirmeler" />{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Tür</th><th>Konu</th><th className="sut-dar">Durum</th></tr></thead>
+    <tbody>{l.map((x, i) => <tr key={i}><td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Konu"><b>{x.konu}</b></td><td data-ad="Durum" className="sut-dar">{x.gecikti ? <em className="rozet kirmizi">Gecikti</em> : '—'}</td></tr>)}</tbody></STablo></div>}</>;
 }
 
 type D = { adet: number; kayitlar: string[] };
@@ -47,9 +48,10 @@ export function YonetimDegerlendirmesi() {
   useEffect(() => { void istek<Record<string, unknown>>('/yonetim-degerlendirmesi').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const AD: Record<string, string> = { guvenlikOlaylari: 'Güvenlik Olayları', hizmetOlaylari: 'Hizmet Olayları', surekliliktestleri: 'Süreklilik Testleri', destekTalepleri: 'Destek Talepleri', denetimBulgulari: 'Denetim Bulguları', istisnalar: 'İstisnalar', acikDuzelticiEylemler: 'Açık Düzeltici Eylemler', veriKalitesi: 'Veri Kalitesi (eksik alanlı dosyalar)', gostergeHedefDegisiklikleri: 'Gösterge Hedef Değişiklikleri' };
-  const sat = (ad: string, x: D) => <div className="soru" key={ad}><span><b>{ad}</b> · {x.adet}{x.kayitlar.length ? ` · ${x.kayitlar.join(', ')}` : ''}</span></div>;
+  const sat = (ad: string, x: D) => <tr key={ad}><td data-ad="Girdi"><b>{ad}</b></td><td data-ad="Adet" className="tutar">{x.adet}</td><td data-ad="Kayıtlar">{x.kayitlar.length ? x.kayitlar.join(', ') : '—'}</td></tr>;
   const dg = v.degisiklikler as { uretimeAlinan: D; geriAlinan: D };
-  return <details><summary>Yönetim Değerlendirmesi Girdi Seti</summary><Talimat b="Yönetim Değerlendirmesi Girdi Seti" />{Object.entries(AD).map(([k, a]) => sat(a, v[k] as D))}{sat('Üretime Alınan Değişiklikler', dg.uretimeAlinan)}{sat('Geri Alınan Değişiklikler', dg.geriAlinan)}</details>;
+  return <details><summary>Yönetim Değerlendirmesi Girdi Seti</summary><Talimat b="Yönetim Değerlendirmesi Girdi Seti" /><div className="tablo"><STablo className="kartli"><thead><tr><th>Girdi</th><th className="tutar">Adet</th><th>Kayıtlar</th></tr></thead>
+    <tbody>{Object.entries(AD).map(([k, a]) => sat(a, v[k] as D))}{sat('Üretime Alınan Değişiklikler', dg.uretimeAlinan)}{sat('Geri Alınan Değişiklikler', dg.geriAlinan)}</tbody></STablo></div></details>;
 }
 
 /** YG-771: aylık görüşme hedefleri ve gerçekleşen görüşmeler. */
@@ -63,9 +65,11 @@ export function SatisGorusmeleri() {
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`sg-${k}`}>{et}</label><input id={`sg-${k}`} type={tip} value={g[k] ?? ''} onChange={(x) => setG({ ...g, [k]: x.target.value })} /></span>;
   const sec = (k: string, et: string, l: string[]) => <span key={k}><label htmlFor={`sg-${k}`}>{et}</label><select id={`sg-${k}`} value={g[k] ?? ''} onChange={(x) => setG({ ...g, [k]: x.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x}>{x}</option>)}</select></span>;
   return <details><summary><span className="oz-bas">Satış Görüşmeleri</span><span className="oz-ek">{d}</span></summary><Talimat b="Satış Görüşmeleri" />{m && <div className="not" role="status">{m}</div>}<label htmlFor="sg-d">Dönem</label><input id="sg-d" type="month" value={d} onChange={(x) => setD(x.target.value)} />
-    {v.ozet.map((x) => <div className={x.oran !== null && x.oran < 100 ? 'soru hata' : 'soru'} key={x.kimlik}><span>{x.ad} · Hedef {x.hedef} · Gerçekleşen {x.gerceklesen}{x.oran !== null ? ` · %${x.oran}` : ''}</span></div>)}
+    {v.ozet.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th className="tutar">Hedef</th><th className="tutar">Gerçekleşen</th><th className="tutar">Oran</th></tr></thead>
+    <tbody>{v.ozet.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad}</b></td><td data-ad="Hedef" className="tutar">{x.hedef}</td><td data-ad="Gerçekleşen" className="tutar">{x.gerceklesen}</td><td data-ad="Oran" className="tutar">{x.oran !== null ? <em className={`rozet ${x.oran < 100 ? 'kirmizi' : 'yesil'}`}>%{x.oran}</em> : '—'}</td></tr>)}</tbody></STablo></div>}
     {v.hedefGirer && <div className="tam"><span><label htmlFor="sg-k">Kişi</label><select id="sg-k" value={g.k ?? ''} onChange={(x) => setG({ ...g, k: x.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></span>{al('h', 'Aylık Hedef Görüşme')}<button className="btn2 kucuk" onClick={() => is(istek('/satis-hedefi', { donem: d, kullanici: g.k, hedef: sayiOku(g.h) }), 'Hedef kaydedildi.')}>Hedefi Kaydet</button></div>}
-    {v.gorusmeler.map((x) => <div className="soru" key={x.kimlik}><span>{x.tarih.split('-').reverse().join('.')} · {x.kurum} ({x.kurum_turu}) · {x.tur} · {x.ad_soyad} · {x.sonuc}{x.sonraki_adim ? ` · Sonraki: ${x.sonraki_adim}` : ''}</span></div>)}
+    {v.gorusmeler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th>Kurum</th><th className="sut-dar">Kurum Türü</th><th className="sut-dar">Görüşme Türü</th><th>Görüşen</th><th>Sonuç</th><th>Sonraki Adım</th></tr></thead>
+    <tbody>{v.gorusmeler.map((x) => <tr key={x.kimlik}><td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Kurum"><b>{x.kurum}</b></td><td data-ad="Kurum Türü" className="sut-dar"><em className="rozet lac">{x.kurum_turu}</em></td><td data-ad="Görüşme Türü" className="sut-dar">{x.tur}</td><td data-ad="Görüşen">{x.ad_soyad}</td><td data-ad="Sonuç">{x.sonuc}</td><td data-ad="Sonraki Adım">{x.sonraki_adim || '—'}</td></tr>)}</tbody></STablo></div>}
     <div className="tam">{al('t', 'Tarih', 'date')}{al('kr', 'Kurum')}{sec('kt', 'Kurum Türü', ['Sigorta Şirketi', 'Broker / Acente', 'Kurumsal Müşteri', 'Marina / Tesis', 'Diğer'])}{sec('tr', 'Görüşme Türü', ['Yüz Yüze', 'Telefon', 'Video', 'E-posta'])}{al('s', 'Sonuç')}{al('sa', 'Sonraki Adım')}
       <button className="btn2 kucuk" onClick={() => is(istek('/satis-gorusmesi', { tarih: g.t, kurum: g.kr, kurumTuru: g.kt, tur: g.tr, sonuc: g.s, sonrakiAdim: g.sa }), 'Görüşme kaydedildi.')}>Görüşmeyi Kaydet</button></div></details>;
 }

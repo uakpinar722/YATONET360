@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo, durumRenk } from './SiraliTablo';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 
@@ -17,5 +18,6 @@ export function DisaAktarim() {
     {st && <div className="tam">{Object.entries(st.alanlar).map(([k, et]) => kutu(k, et))}{Object.entries(st.hassas).map(([k, et]) => kutu(k, et, true))}</div>}
     <label htmlFor="da-a">Amaç</label><input required id="da-a" value={f.amac} onChange={(e) => setF({ ...f, amac: e.target.value })} /><label htmlFor="da-g">Gerekçe</label><input required id="da-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <button className="btn2 kucuk" disabled={!st || !sec.length || !f.amac.trim() || !f.gerekce.trim()} onClick={() => void istek<{ durum: string; kayit: number }>('/disa-aktarim', { ...f, alanlar: sec, bicim: 'CSV' }).then((r) => { setM(r.durum === 'Onayda' ? `${r.kayit} kayıt; ek onaya gönderildi.` : `${r.kayit} kayıt hazır; 24 saat içinde bir kez indirebilirsiniz.`); return yk(); }).catch((e) => setM(e.message))}>Talep Et</button>
-    {v.talepler.map((t) => <div className="soru" key={t.kimlik}><span>{t.veri_seti} · {t.kayit_sayisi} kayıt{t.hassas ? ' · Hassas' : ''} · {t.durum}</span>{t.durum === 'Hazır' && <a href={`/api/disa-aktarim/${t.kimlik}/indir`} onClick={() => setTimeout(() => void yk(), 1500)}>İndir</a>}</div>)}</details>;
+    {v.talepler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Veri Seti</th><th className="tutar">Kayıt</th><th className="sut-dar">Hassas</th><th className="sut-dar">Durum</th><th className="sut-dar" /></tr></thead>
+    <tbody>{v.talepler.map((t) => <tr key={t.kimlik}><td data-ad="Veri Seti"><b>{t.veri_seti}</b></td><td data-ad="Kayıt" className="tutar">{t.kayit_sayisi}</td><td data-ad="Hassas" className="sut-dar">{t.hassas ? <em className="rozet sari">Hassas</em> : '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(t.durum)}`}>{t.durum}</em></td><td className="sut-dar">{t.durum === 'Hazır' && <a href={`/api/disa-aktarim/${t.kimlik}/indir`} onClick={() => setTimeout(() => void yk(), 1500)}>İndir</a>}</td></tr>)}</tbody></STablo></div>}</details>;
 }

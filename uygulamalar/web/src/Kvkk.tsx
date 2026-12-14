@@ -1,5 +1,5 @@
 import { AD } from './AlanDeger';
-import { STablo, veriSirala, type Sira } from './SiraliTablo';
+import { STablo, veriSirala, durumRenk, type Sira } from './SiraliTablo';
 import { ParcaliSatir } from './ParcaliSatir';
 import { SonTarih } from './SonTarih';
 import { useSayfa } from './Sayfalama';
@@ -283,7 +283,8 @@ export function KvkkEkrani() {
         <label htmlFor="kb-t">Talep Türü</label><select id="kb-t" value={f.talep} onChange={(e) => setF({ ...f, talep: e.target.value })}>{HAK.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="kb-d">Alınma Tarihi</label><input required id="kb-d" type="date" value={f.alinma} onChange={(e) => setF({ ...f, alinma: e.target.value })} /></div>
         <button className="btn2" disabled={!f.ad.trim() || !f.alinma} onClick={() => is('/kvkk-basvuru', { ...f, talepler: [f.talep] }, 'Başvuru kaydedildi.')}>Başvuruyu Kaydet</button></>}
-      {bs.map((a) => <div className="soru" key={a.kimlik}><span><b className="koyu">{a.basvuru_no}</b> · {a.basvuran_ad_soyad} · Son Yanıt: {a.son_yanit_tarihi} · {a.durum}{a.karar ? ` · ${a.karar}` : ''}</span>
+      {bs.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Başvuru No</th><th>Başvuran</th><th className="sut-dar">Son Yanıt</th><th className="sut-dar">Durum</th><th className="sut-dar">Karar</th><th>İşlem</th></tr></thead>
+      <tbody>{bs.map((a) => <tr key={a.kimlik}><td data-ad="Başvuru No"><b className="koyu">{a.basvuru_no}</b></td><td data-ad="Başvuran">{a.basvuran_ad_soyad}</td><td data-ad="Son Yanıt" className="sut-dar">{a.son_yanit_tarihi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(a.durum)}`}>{a.durum}</em></td><td data-ad="Karar" className="sut-dar">{a.karar ? <em className={`rozet ${durumRenk(a.karar)}`}>{a.karar}</em> : '—'}</td><td data-ad="İşlem">
         {y.uzman && a.durum === 'İncelemede' && <div className="tam">
           {!a.kimlik_dogrulandi && <button className="btn2 kucuk" onClick={() => is(`/kvkk-basvuru/${a.kimlik}/dogrula`, {}, 'Kimlik doğrulandı.')}>Kimlik Doğrulandı</button>}
           <label htmlFor={`t-${a.kimlik}`}>Arama Terimi (Ad, Telefon, E-posta)</label><input id={`t-${a.kimlik}`} value={sec(`t${a.kimlik}`)} onChange={(e) => yz(`t${a.kimlik}`, e.target.value)} />
@@ -294,14 +295,15 @@ export function KvkkEkrani() {
           <label htmlFor={`g2-${a.kimlik}`}>Karar Gerekçesi</label><input id={`g2-${a.kimlik}`} value={sec(`k${a.kimlik}`)} onChange={(e) => yz(`k${a.kimlik}`, e.target.value)} />
           <div className="dugmeler">{['Kabul', 'Kısmi Kabul', 'Ret'].map((x) => <button key={x} className="btn2 kucuk" disabled={!sec(`k${a.kimlik}`).trim()} onClick={() => is(`/kvkk-basvuru/${a.kimlik}/karar`, { karar: x, gerekce: sec(`k${a.kimlik}`) }, 'Karar onaya gönderildi.')}>{x}</button>)}</div>
         </div>}
-      </div>)}
+      </td></tr>)}</tbody></STablo></div>}
       <RizaKayitlari />
       <Bolum b="İmha Listeleri" />
       {il.length === 0 && <Bos m="İmha listesi bulunmamaktadır; listeler Ocak ve Temmuz aylarında oluşur." adim="İmha listeleri Ocak ve Temmuz aylarında kendiliğinden oluşur; başvuru üzerine imha için Başvuruyu Kaydet bölümünü kullanınız." />}
-      {il.map((l) => <div className="soru" key={l.kimlik}><span><b className="koyu">{l.yil} {l.imha_donemi}</b> · {l.durum} · {l.kalemler.filter((x) => x.durum === 'Listede').length} kayıt</span><div className="tam">
+      {il.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dönem</th><th className="sut-dar">Durum</th><th className="tutar">Kayıt</th><th>Kalemler</th></tr></thead>
+      <tbody>{il.map((l) => <tr key={l.kimlik}><td data-ad="Dönem"><b className="koyu">{l.yil} {l.imha_donemi}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(l.durum)}`}>{l.durum}</em></td><td data-ad="Kayıt" className="tutar">{l.kalemler.filter((x) => x.durum === 'Listede').length}</td><td data-ad="Kalemler"><div className="tam">
         {l.kalemler.map((x) => <div key={x.kimlik}>{x.grup} · {x.ozet} · {x.durum}{x.durum === 'Listede' && l.durum !== 'Onayda' && l.durum !== 'Uygulandı' && <><input aria-label="Çıkarma Gerekçesi" value={sec(`c${x.kimlik}`)} onChange={(e) => yz(`c${x.kimlik}`, e.target.value)} /><button className="btn2 kucuk" disabled={!sec(`c${x.kimlik}`).trim()} onClick={() => is(`/imha-kalemi/${x.kimlik}/cikar`, { gerekce: sec(`c${x.kimlik}`) }, 'Listeden çıkarıldı.')}>Listeden Çıkar</button></>}</div>)}
         {y.uzman && l.durum === 'Hazırlanıyor' && <button className="btn2 kucuk" onClick={() => is(`/imha-listesi/${l.kimlik}/birime-gonder`, {}, 'Birim kontrolüne gönderildi.')}>Birim Kontrolüne Gönder</button>}
-      </div></div>)}</>}
+      </div></td></tr>)}</tbody></STablo></div>}</>}
   </>);
 }
 

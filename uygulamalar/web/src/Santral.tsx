@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
 
@@ -38,14 +39,16 @@ export function SantralGorusmelerim() {
   const durdur = (id: string) => void istek(`/santral/cagri/${id}/kaydi-durdur`, {}).then(() => { setM('Kayıt durduruldu; görüşme sürüyor. Görüşme özetini dosyaya giriniz.'); yk(); }).catch((e) => setM(e.message));
   const bagla = (id: string) => void istek(`/santral/cagri/${id}/dosya`, { dosyaNo: no[id] }).then(() => { setM('Görüşme dosyaya bağlandı.'); yk(); }).catch((e) => setM(e.message));
   return <details><summary>Santral Görüşmelerim{b.length ? ` · Dosyası Belirsiz ${b.length}` : ''}</summary><Talimat b="Santral Görüşmelerim" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div key={x.kimlik} className="soru"><span>{x.yon} · {x.numara} · {zaman(x.baslangic)}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {durum(x)}</span>
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Yön</th><th>Numara</th><th className="sut-dar">Zaman</th><th className="sut-dar">Dosya</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Yön" className="sut-dar"><em className="rozet lac">{x.yon}</em></td><td data-ad="Numara"><b>{x.numara}</b></td><td data-ad="Zaman" className="sut-dar">{zaman(x.baslangic)}</td><td data-ad="Dosya" className="sut-dar">{x.dosya_no || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.kayit_bagli ? 'yesil' : x.istisna_nedeni || x.kayit_durduruldu ? 'gri' : 'sari'}`}>{durum(x)}</em></td><td data-ad="İşlem">
       {!x.bitis && x.kayit_alinir && !x.kayit_durduruldu && <button type="button" className="btn2 kucuk" onClick={() => durdur(x.kimlik)}>Kaydı Durdur (İtiraz)</button>}
       {x.yon === 'Gelen' && !x.dosya_no && <span><label htmlFor={`gt-${x.kimlik}`}>Görüşme Özeti (Gelen Talep)</label><input id={`gt-${x.kimlik}`} value={gt[x.kimlik]?.ozet ?? ''} onChange={(e) => setGt({ ...gt, [x.kimlik]: { ozet: e.target.value, hasar: gt[x.kimlik]?.hasar ?? false } })} />
         <label className="kutu"><input type="checkbox" checked={gt[x.kimlik]?.hasar ?? false} onChange={(e) => setGt({ ...gt, [x.kimlik]: { ozet: gt[x.kimlik]?.ozet ?? '', hasar: e.target.checked } })} /><span>Hasar, arıza veya acil</span></label>
-        <button type="button" className="btn2 kucuk" disabled={(gt[x.kimlik]?.ozet.trim().length ?? 0) < 5} onClick={() => talep(x.kimlik)}>Gelen Talep Aç</button></span>}</div>)}
-    {b.map((x) => <div key={x.kimlik} className="soru"><span>Dosyası belirsiz · {x.numara} · {zaman(x.baslangic)}</span>
+        <button type="button" className="btn2 kucuk" disabled={(gt[x.kimlik]?.ozet.trim().length ?? 0) < 5} onClick={() => talep(x.kimlik)}>Gelen Talep Aç</button></span>}</td></tr>)}</tbody></STablo></div>}
+    {b.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Numara</th><th className="sut-dar">Zaman</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
+    <tbody>{b.map((x) => <tr key={x.kimlik}><td data-ad="Numara"><b>{x.numara}</b></td><td data-ad="Zaman" className="sut-dar">{zaman(x.baslangic)}</td><td data-ad="Durum" className="sut-dar"><em className="rozet sari">Dosyası Belirsiz</em></td><td data-ad="İşlem">
       <label htmlFor={`sg-${x.kimlik}`}>Dosya No</label><input id={`sg-${x.kimlik}`} value={no[x.kimlik] ?? ''} onChange={(e) => setNo({ ...no, [x.kimlik]: e.target.value })} />
-      <button type="button" className="btn2 kucuk" disabled={!no[x.kimlik]?.trim()} onClick={() => bagla(x.kimlik)}>Dosyaya Bağla</button></div>)}
+      <button type="button" className="btn2 kucuk" disabled={!no[x.kimlik]?.trim()} onClick={() => bagla(x.kimlik)}>Dosyaya Bağla</button></td></tr>)}</tbody></STablo></div>}
   </details>;
 }
 

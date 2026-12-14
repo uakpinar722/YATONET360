@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { tarih, isoZaman } from './bicim';
 import { Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type Y = { kimlik: string; gelis_zamani: string; kayit_zamani: string; kanal: string; gonderen: string; konu: string; dosya_no: string | null; zamaninda: boolean };
 /** YG-961: CEO'ya gelen yazışmanın geliş zamanıyla kayda aktarılması (CEO Asistanı); 24 saat içinde aktarılanlar göstergede sayılır. */
@@ -11,7 +12,8 @@ export function CeoYazisma() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   return <details><summary>CEO Yazışmaları</summary><Talimat b="CEO Yazışmaları" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div className={x.zamaninda ? 'soru' : 'soru uyari'} key={x.kimlik}><span>{tarih(x.gelis_zamani)} · {x.kanal} · {x.gonderen} · {x.konu}{x.dosya_no ? ` · ${x.dosya_no}` : ''}{x.zamaninda ? '' : ' · 24 saati aştı'}</span></div>)}
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Geliş</th><th className="sut-dar">Kanal</th><th>Gönderen</th><th>Konu</th><th className="sut-dar">Dosya</th><th className="sut-dar">Süre</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Geliş" className="sut-dar">{tarih(x.gelis_zamani)}</td><td data-ad="Kanal" className="sut-dar">{x.kanal}</td><td data-ad="Gönderen"><b>{x.gonderen}</b></td><td data-ad="Konu">{x.konu}</td><td data-ad="Dosya" className="sut-dar">{x.dosya_no || '—'}</td><td data-ad="Süre" className="sut-dar">{x.zamaninda ? <em className="rozet yesil">Zamanında</em> : <em className="rozet kirmizi">24 Saati Aştı</em>}</td></tr>)}</tbody></STablo></div>}
     <div className="yan"><label htmlFor="cy-g">Geliş Zamanı</label><input id="cy-g" type="datetime-local" value={f.gelisZamani} onChange={(e) => setF({ ...f, gelisZamani: e.target.value })} />
     <label htmlFor="cy-k">Kanal</label><select id="cy-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Posta', 'Elden', 'Telefon', 'Diğer'].map((k) => <option key={k}>{k}</option>)}</select>
     <label htmlFor="cy-s">Gönderen</label><input id="cy-s" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} /></div>

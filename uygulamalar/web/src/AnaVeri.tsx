@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 type K = { kimlik: string; grup: string; no: string; ad: string; il: string | null };
 type V = { firmalar: K[]; noktalar: K[] };
@@ -12,9 +13,10 @@ export function AnaVeriMukerrer() {
   useEffect(() => { void yk(); }, []);
   if (!v || (!v.firmalar.length && !v.noktalar.length)) return null;
   const karar = (tur: string, x: K, k: string) => void istek('/ana-veri/mukerrer', { tur, kimlik: x.kimlik, karar: k, ana: k === 'Birleştirildi' ? ana[x.kimlik] : undefined }).then(() => { setM('Karar kaydedildi.'); return yk(); }).catch((e) => setM(e.message));
-  const liste = (tur: string, l: K[]) => l.map((x) => <div className="soru" key={x.kimlik}><span>Grup {x.grup} · {x.no} · {x.ad}{x.il ? ` · ${x.il}` : ''}</span>
+  const liste = (tur: string, l: K[]) => l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Grup</th><th className="sut-dar">No</th><th>Ad</th><th className="sut-dar">İl</th><th>Karar</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Grup" className="sut-dar"><em className="rozet lac">{x.grup}</em></td><td data-ad="No" className="sut-dar">{x.no}</td><td data-ad="Ad"><b>{x.ad}</b></td><td data-ad="İl" className="sut-dar">{x.il || '—'}</td><td data-ad="Karar">
     <label htmlFor={`am-${x.kimlik}`}>Ana Kayıt</label><select required id={`am-${x.kimlik}`} value={ana[x.kimlik] ?? ''} onChange={(e) => setAna({ ...ana, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{l.filter((y) => y.grup === x.grup && y.kimlik !== x.kimlik).map((y) => <option key={y.kimlik} value={y.kimlik}>{y.ad}</option>)}</select>
-    <button className="btn2 kucuk" onClick={() => karar(tur, x, 'Ayrı Kayıt')}>Ayrı Kayıt</button><button className="btn2 kucuk" disabled={!ana[x.kimlik]} onClick={() => karar(tur, x, 'Birleştirildi')}>Birleştir</button></div>);
+    <button className="btn2 kucuk" onClick={() => karar(tur, x, 'Ayrı Kayıt')}>Ayrı Kayıt</button><button className="btn2 kucuk" disabled={!ana[x.kimlik]} onClick={() => karar(tur, x, 'Birleştirildi')}>Birleştir</button></td></tr>)}</tbody></STablo></div>;
   return <><Bolum b="Ana Veri Mükerrer Kararları" />{m && <div className="not" role="status">{m}</div>}{liste('firma', v.firmalar)}{liste('nokta', v.noktalar)}</>;
 }
 

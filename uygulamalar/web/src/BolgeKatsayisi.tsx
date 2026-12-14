@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 /** YG-856, KS-11: bölge katsayıları (kartela birim fiyatı çarpanı); değişiklik Ticari İşler Direktörü talebi, GMY ve CEO onayı. */
 export function BolgeKatsayisi() {
@@ -12,7 +13,8 @@ export function BolgeKatsayisi() {
   if (!v) return null;
   const k = (x: string) => Number(x).toFixed(2).replace('.', ',');
   return <details><summary>Bölge Katsayıları</summary><Talimat b="Bölge Katsayıları" />{m && <div className="not" role="status">{m}</div>}
-    {v.bolgeler.map((x) => <div key={x.bolge} className="soru"><span>{x.bolge} · {k(x.katsayi)}</span></div>)}
+    {v.bolgeler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Bölge</th><th className="tutar">Katsayı</th></tr></thead>
+    <tbody>{v.bolgeler.map((x) => <tr key={x.bolge}><td data-ad="Bölge"><b>{x.bolge}</b></td><td data-ad="Katsayı" className="tutar">{k(x.katsayi)}</td></tr>)}</tbody></STablo></div>}
     {v.talepler.map((x) => <div key={x.kimlik} className="not">{x.bolge} · {k(x.yeni_katsayi)} · {x.durum} · {x.gerekce}</div>)}
     {v.hazirlar && <div className="ozet">
       <div className="yan"><label htmlFor="bk-b">Bölge</label><select id="bk-b" value={f.bolge} onChange={(e) => setF({ ...f, bolge: e.target.value })}><option value="">Seçiniz</option>{v.bolgeler.map((x) => <option key={x.bolge}>{x.bolge}</option>)}</select>

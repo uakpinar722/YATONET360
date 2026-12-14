@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 import { basHarfBuyuk } from './Yazim';
 
 const E = { tr: { b: 'Memnuniyet Anketi', g: 'Genel Memnuniyet', i: 'İletişim', k: 'İş Kalitesi', y: 'Yorum (isteğe bağlı)', d: 'Gönder', t: 'Teşekkür ederiz.' }, en: { b: 'Satisfaction Survey', g: 'Overall Satisfaction', i: 'Communication', k: 'Quality of Work', y: 'Comment (optional)', d: 'Submit', t: 'Thank you.' } };
@@ -28,7 +29,8 @@ export function MemnuniyetGorusme() {
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
   return <><Bolum b="Memnuniyet Görüşmeleri" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.dosya_no} · Genel {x.genel} · İletişim {x.iletisim} · İş Kalitesi {x.is_kalitesi}{x.yorum ? ` · ${x.yorum}` : ''}</span><div className="tam"><label htmlFor={`mg-${x.kimlik}`}>Görüşme Sonucu</label><input required id={`mg-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!s[x.kimlik]?.trim()} onClick={() => void istek(`/anket-gorusme/${x.kimlik}`, { sonuc: s[x.kimlik] }).then(() => { setM('Görüşme kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div></div>)}</>;
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="tutar">Genel</th><th className="tutar">İletişim</th><th className="tutar">İş Kalitesi</th><th>Yorum</th><th>Görüşme</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Genel" className="tutar">{x.genel}</td><td data-ad="İletişim" className="tutar">{x.iletisim}</td><td data-ad="İş Kalitesi" className="tutar">{x.is_kalitesi}</td><td data-ad="Yorum">{x.yorum || '—'}</td><td data-ad="Görüşme"><div className="tam"><label htmlFor={`mg-${x.kimlik}`}>Görüşme Sonucu</label><input required id={`mg-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!s[x.kimlik]?.trim()} onClick={() => void istek(`/anket-gorusme/${x.kimlik}`, { sonuc: s[x.kimlik] }).then(() => { setM('Görüşme kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div></td></tr>)}</tbody></STablo></div>}</>;
 }
 
 type B = { rol: string; bloklar: { t: 'b' | 'a' | 'm'; m: string }[] };

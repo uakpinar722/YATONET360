@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { PdfBag } from './PdfBag';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
@@ -15,16 +16,18 @@ export function KontrolListeleri({ dosya, kayitlar, yap }: { dosya: string; kayi
   const yanit = (m: Madde, sonuc: string) => void yap(() => istek(`/kontrol-listesi/${acik!.kimlik}/madde`, { madde: m.madde, sonuc, aciklama: ac[m.madde] || undefined, kanit: kn[m.madde] || undefined })).then(() => getir(acik!.kimlik));
   const renk = (s: string | null) => (s === 'Evet' ? 'rozet' : s === 'Hayır' ? 'rozet kirmizi' : 'rozet gri');
   return <div className="tam">
-    {kayitlar.map((x) => <div key={x.kimlik} className="soru"><span>{x.kayit_no} · {x.statu}</span>{/^[A-Z]{2}-[A-Z]{3}-\d{3}$/.test(x.kontrol_listesi) && <PdfBag kod={x.kontrol_listesi} id={x.kimlik} />}<div className="dugmeler"><button className="btn2 kucuk" onClick={() => getir(x.kimlik)}>Aç</button><a className="btn2 kucuk" href={`/api/kontrol-listesi/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Durum Tablosu</a></div></div>)}
+    {kayitlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th className="sut-dar">Statü</th><th className="sut-dar" /></tr></thead>
+    <tbody>{kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b> {/^[A-Z]{2}-[A-Z]{3}-\d{3}$/.test(x.kontrol_listesi) && <PdfBag kod={x.kontrol_listesi} id={x.kimlik} />}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${x.statu === 'Taslak' ? 'sari' : 'lac'}`}>{x.statu}</em></td><td className="sut-dar"><div className="dugmeler"><button className="btn2 kucuk" onClick={() => getir(x.kimlik)}>Aç</button><a className="btn2 kucuk" href={`/api/kontrol-listesi/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Durum Tablosu</a></div></td></tr>)}</tbody></STablo></div>}
     <label htmlFor={`kl-k-${dosya}`}>Kontrol Listesi</label><select required id={`kl-k-${dosya}`} value={kod} onChange={(e) => setKod(e.target.value)}><option value="">Seçiniz</option>{kodlar.map((x) => <option key={x.kod} value={x.kod}>{x.kod}{x.ad ? ` · ${x.ad}` : ''}</option>)}</select>
     <button className="btn2 kucuk" disabled={!kod} onClick={() => void yap(() => istek<{ kimlik: string }>(`/dosya/${dosya}/kontrol-listesi`, { kod }).then((r) => getir(r.kimlik)), 'Kontrol listesi açıldı.')}>Kontrol Listesi Aç</button>
     {acik && <div className="tam"><b>{acik.kayitNo}{acik.ad ? ` · ${acik.ad}` : ''} · {acik.statu}</b>
-      {acik.maddeler.map((m) => <div key={m.madde} className="soru"><span>{m.madde.replace(/^[A-Z]{2}-[A-Z]{3}-\d{3} \/ /, '')}{m.kritik ? ' (kritik)' : ''}{m.kanit_tanimi ? ` · Kanıt: ${m.kanit_tanimi}` : ''} · <span className={renk(m.sonuc)}>{m.sonuc ?? 'Yanıtsız'}</span>{m.aciklama ? ` · ${m.aciklama}` : ''}</span>
-        {acik.statu === 'Taslak' && <div className="tam">
+      {acik.maddeler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Madde</th><th>Kanıt</th><th className="sut-dar">Sonuç</th><th>Açıklama</th>{acik.statu === 'Taslak' && <th>Yanıt</th>}</tr></thead>
+      <tbody>{acik.maddeler.map((m) => <tr key={m.madde}><td data-ad="Madde"><b>{m.madde.replace(/^[A-Z]{2}-[A-Z]{3}-\d{3} \/ /, '')}</b>{m.kritik ? ' (kritik)' : ''}</td><td data-ad="Kanıt">{m.kanit_tanimi || '—'}</td><td data-ad="Sonuç" className="sut-dar"><span className={renk(m.sonuc)}>{m.sonuc ?? 'Yanıtsız'}</span></td><td data-ad="Açıklama">{m.aciklama || '—'}</td>
+        {acik.statu === 'Taslak' && <td data-ad="Yanıt"><div className="tam">
           <label htmlFor={`kl-a-${m.madde}`}>Açıklama</label><input id={`kl-a-${m.madde}`} value={ac[m.madde] ?? ''} onChange={(e) => setAc({ ...ac, [m.madde]: e.target.value })} />
           {m.kanit_tanimi && <BelgeSec ad="Kanıt Belgesi" bagTuru="Dosya" bagKimligi={dosya} deger={kn[m.madde] ?? ''} sec={(x) => setKn({ ...kn, [m.madde]: x })} />}
-          <div className="dugmeler">{['Evet', 'Hayır', 'Uygulanmaz'].map((s) => <button key={s} className={m.sonuc === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => yanit(m, s)}>{s}</button>)}</div></div>}
-      </div>)}
+          <div className="dugmeler">{['Evet', 'Hayır', 'Uygulanmaz'].map((s) => <button key={s} className={m.sonuc === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => yanit(m, s)}>{s}</button>)}</div></div></td>}
+      </tr>)}</tbody></STablo></div>}
       {acik.statu === 'Taslak' && !acik.hazirlayanBenim && <><label htmlFor="kl-e">Eksikler</label><input id="kl-e" value={eksik} onChange={(e) => setEksik(e.target.value)} />
         <button className="btn2" onClick={() => void yap(() => istek(`/kontrol-listesi/${acik.kimlik}/tamamla`, { eksikler: eksik || undefined }), 'Kontrol listesi onaylandı.').then(() => getir(acik.kimlik))}>Kontrol Listesini Onayla</button></>}
     </div>}

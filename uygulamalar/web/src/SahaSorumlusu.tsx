@@ -7,6 +7,7 @@ import { belgeYukle } from './Kalite';
 import { GunlukKayit } from './Portallar';
 import { guvenliAdres, tarih } from './bicim';
 import { Bolum } from './BolumAciklama';
+import { STablo, durumRenk } from './SiraliTablo';
 
 type V = {
   sahalar: { kimlik: string; dosya_no: string; yat_adi: string; durdu: boolean; koordinasyon: boolean }[]; sahaSiniri: number;
@@ -34,7 +35,8 @@ export function SahaSorumlusu() {
     <h1>Saha</h1>
     {m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
     {v.toplantilar.length > 0 && <Bolum b="Yeni Görevler" />}
-    {v.toplantilar.map((t) => <div className="soru" key={t.kimlik}><span>{t.konu} · {tarih(t.baslangic)}</span>{t.gorusme_baglantisi && <a className="btn2 kucuk" href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</div>)}
+    {v.toplantilar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Konu</th><th className="sut-dar">Başlangıç</th><th className="sut-dar" /></tr></thead>
+    <tbody>{v.toplantilar.map((t) => <tr key={t.kimlik}><td data-ad="Konu"><b>{t.konu}</b></td><td data-ad="Başlangıç" className="sut-dar">{tarih(t.baslangic)}</td><td className="sut-dar">{t.gorusme_baglantisi && <a className="btn2 kucuk" href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</td></tr>)}</tbody></STablo></div>}
     <div className="dugmeler">{SEKMELER.map((s) => <button key={s} className={sekme === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => setSekme(s)}>{s}</button>)}</div>
 
     {sekme === 'Sahalarım' && <>
@@ -53,29 +55,33 @@ export function SahaSorumlusu() {
     </>}
 
     {sekme === 'Saha Günlüğü' && <>
-      {v.gunluk.length ? v.gunluk.map((x) => <div className={x.eksikler.length && x.durum !== 'Kapatıldı' ? 'soru uyari' : 'soru'} key={x.isEmri}><span>{x.dosyaNo} · {x.isEmriNo} · {x.durum}{x.eksikler.length ? ` · Eksik: ${x.eksikler.join(', ')}` : ''}</span>
-        {x.durum !== 'Kapatıldı' && (acik === `g${x.isEmri}` ? <GunlukKayit isEmri={x.isEmri} yap={(f, t) => yap(f, t ?? 'Kaydedildi.')} /> : <button className="btn2 kucuk" onClick={() => setAcik(`g${x.isEmri}`)}>Kayıt Gir</button>)}</div>)
+      {v.gunluk.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>İş Emri</th><th className="sut-dar">Durum</th><th>Eksik</th><th>İşlem</th></tr></thead>
+        <tbody>{v.gunluk.map((x) => <tr key={x.isEmri}><td data-ad="Dosya"><b>{x.dosyaNo}</b></td><td data-ad="İş Emri">{x.isEmriNo}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Kapatıldı' ? 'gri' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Eksik">{x.eksikler.length ? <em className={`rozet ${x.durum !== 'Kapatıldı' ? 'sari' : 'gri'}`}>{x.eksikler.join(', ')}</em> : '—'}</td><td data-ad="İşlem">
+        {x.durum !== 'Kapatıldı' && (acik === `g${x.isEmri}` ? <GunlukKayit isEmri={x.isEmri} yap={(f, t) => yap(f, t ?? 'Kaydedildi.')} /> : <button className="btn2 kucuk" onClick={() => setAcik(`g${x.isEmri}`)}>Kayıt Gir</button>)}</td></tr>)}</tbody></STablo></div>
         : <Bos m="Aktif iş emri bulunmamaktadır." adim="Sahanızdaki iş emri aktif olduğunda günlük kaydı buradan tutulur." />}
     </>}
 
     {sekme === 'Çalışma İzni Takibi' && <>
-      {v.izinler.length ? v.izinler.map((x) => <div className={x.durum === 'Geçerli' ? 'soru' : 'soru hata'} key={x.isEmri}><span>{x.dosyaNo} · {x.isEmriNo} · {x.durum}{x.izinTuru ? ` · ${x.izinTuru} · ${x.tesis ?? ''} · ${x.izinNo ?? ''}` : ''}{x.durum === 'Geçerli' ? ` · ${Math.floor(x.kalanDk / 60)} sa ${x.kalanDk % 60} dk kaldı` : ''}</span>
-        {x.belge && <a className="btn2 kucuk" href={`/api/belge/${x.belge}/surum/1/indir`}>Belgeyi Görüntüle</a>}</div>)
+      {v.izinler.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>İş Emri</th><th className="sut-dar">Durum</th><th>İzin Türü</th><th>Tesis</th><th className="sut-dar">İzin No</th><th className="sut-dar">Kalan</th><th className="sut-dar" /></tr></thead>
+        <tbody>{v.izinler.map((x) => <tr key={x.isEmri}><td data-ad="Dosya"><b>{x.dosyaNo}</b></td><td data-ad="İş Emri">{x.isEmriNo}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Geçerli' ? 'yesil' : 'kirmizi'}`}>{x.durum}</em></td><td data-ad="İzin Türü">{x.izinTuru || '—'}</td><td data-ad="Tesis">{x.izinTuru ? x.tesis ?? '—' : '—'}</td><td data-ad="İzin No" className="sut-dar">{x.izinTuru ? x.izinNo ?? '—' : '—'}</td><td data-ad="Kalan" className="sut-dar">{x.durum === 'Geçerli' ? `${Math.floor(x.kalanDk / 60)} sa ${x.kalanDk % 60} dk` : '—'}</td><td className="sut-dar">
+        {x.belge && <a className="btn2 kucuk" href={`/api/belge/${x.belge}/surum/1/indir`}>Belgeyi Görüntüle</a>}</td></tr>)}</tbody></STablo></div>
         : <Bos m="Çalışma izni gereken aktif iş bulunmamaktadır." adim="Çözüm Ortağı tesisten aldığı izin belgesini firma portalından yüklediğinde burada görünür." />}
     </>}
 
     {sekme === 'Giriş Kabulü' && <>
-      {v.girisler.length ? v.girisler.map((x) => <div className="soru" key={x.kimlik}><span>{x.kayit_no} · {x.siparis_no} · {x.miktar} · Lot {x.lot_no} · İrsaliye {x.irsaliye_no}{x.kabul_karari ? ` · ${x.kabul_karari}` : ''}</span>
+      {v.girisler.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th>Sipariş No</th><th className="tutar">Miktar</th><th className="sut-dar">Lot</th><th className="sut-dar">İrsaliye</th><th className="sut-dar">Kabul Kararı</th><th>İşlem</th></tr></thead>
+        <tbody>{v.girisler.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Sipariş No">{x.siparis_no}</td><td data-ad="Miktar" className="tutar">{x.miktar}</td><td data-ad="Lot" className="sut-dar">{x.lot_no}</td><td data-ad="İrsaliye" className="sut-dar">{x.irsaliye_no}</td><td data-ad="Kabul Kararı" className="sut-dar">{x.kabul_karari ? <em className={`rozet ${durumRenk(x.kabul_karari)}`}>{x.kabul_karari}</em> : '—'}</td><td data-ad="İşlem">
         <div className="tam"><label htmlFor={`ss-k-${x.kimlik}`}>Karar</label><select id={`ss-k-${x.kimlik}`} value={g[`k${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{KARARLAR.filter((k) => !(x.kabul_karari === 'Karantina' && k === 'Karantina')).map((k) => <option key={k}>{k}</option>)}</select>
           <button className="btn2 kucuk" disabled={!g[`k${x.kimlik}`]} onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`] }), 'Giriş kontrolü kararı kaydedildi.')}>Kararı Kaydet</button>
-          {x.kabul_karari && <>{foto(`m${x.kimlik}`, x.dosya_ref)}{al(`tn${x.kimlik}`, 'Not')}<button className="btn2 kucuk" onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/tedarige-gonder`, { not: g[`tn${x.kimlik}`], fotograflar: fot[`m${x.kimlik}`] ?? [] }), 'Giriş kontrolü sonucu Tedarik Sorumlusuna gönderildi.')}>Tedarik Sorumlusuna Gönder</button></>}</div></div>)
+          {x.kabul_karari && <>{foto(`m${x.kimlik}`, x.dosya_ref)}{al(`tn${x.kimlik}`, 'Not')}<button className="btn2 kucuk" onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/tedarige-gonder`, { not: g[`tn${x.kimlik}`], fotograflar: fot[`m${x.kimlik}`] ?? [] }), 'Giriş kontrolü sonucu Tedarik Sorumlusuna gönderildi.')}>Tedarik Sorumlusuna Gönder</button></>}</div></td></tr>)}</tbody></STablo></div>
         : <Bos m="Giriş kontrolü bekleyen malzeme bulunmamaktadır." adim="Tedarik Sorumlusu sahaya teslim edilen malzemenin giriş kaydını açtığında kontrol görevi burada görünür." />}
     </>}
 
     {sekme === 'Hakediş Doğrulama' && <>
-      {v.hakedisler.length ? v.hakedisler.map((x) => <div className={x.kanitsiz ? 'soru uyari' : 'soru'} key={x.kimlik}><span>{x.hakedis_no} · {x.is_emri_no} · {eur(x.bu_donem_brut)}{x.kanitsiz ? ' · Kanıtsız kalem' : ''}</span>
+      {v.hakedisler.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Hakediş No</th><th>İş Emri</th><th className="tutar">Bu Dönem Brüt</th><th className="sut-dar">Kanıt</th><th>İşlem</th></tr></thead>
+        <tbody>{v.hakedisler.map((x) => <tr key={x.kimlik}><td data-ad="Hakediş No"><b>{x.hakedis_no}</b></td><td data-ad="İş Emri">{x.is_emri_no}</td><td data-ad="Bu Dönem Brüt" className="tutar">{eur(x.bu_donem_brut)}</td><td data-ad="Kanıt" className="sut-dar">{x.kanitsiz ? <em className="rozet sari">Kanıtsız Kalem</em> : '—'}</td><td data-ad="İşlem">
         <div className="tam"><button className="btn evet kucuk" onClick={() => void yap(() => istek(`/hakedis/${x.kimlik}/dogrula`, { karar: 'Onayla' }), 'Hakediş doğrulandı.')}>Onayla</button>
-          {al(`hg${x.kimlik}`, 'İade Gerekçesi')}<button className="btn2 kucuk hayir" disabled={!g[`hg${x.kimlik}`]?.trim()} onClick={() => void yap(() => istek(`/hakedis/${x.kimlik}/dogrula`, { karar: 'Reddet', gerekce: g[`hg${x.kimlik}`] }), 'Hakediş gerekçesiyle iade edildi.')}>Gerekçeyle İade Et</button></div></div>)
+          {al(`hg${x.kimlik}`, 'İade Gerekçesi')}<button className="btn2 kucuk hayir" disabled={!g[`hg${x.kimlik}`]?.trim()} onClick={() => void yap(() => istek(`/hakedis/${x.kimlik}/dogrula`, { karar: 'Reddet', gerekce: g[`hg${x.kimlik}`] }), 'Hakediş gerekçesiyle iade edildi.')}>Gerekçeyle İade Et</button></div></td></tr>)}</tbody></STablo></div>
         : <Bos m="Doğrulama bekleyen hakediş bulunmamaktadır." adim="Çözüm Ortağı hakediş gönderdiğinde ilerleme ve kabul kanıtlarıyla burada görünür." />}
     </>}
   </>;

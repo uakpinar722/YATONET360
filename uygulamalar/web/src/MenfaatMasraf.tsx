@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 
 /** YG-412: firma, kaptan veya mürettebattan gelen menfaat talebini bildirir. */
 export function MenfaatBildir({ isEmri }: { isEmri: string }) {
@@ -28,5 +29,6 @@ export function FisAsliTeslim() {
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
   return <><Bolum b="Teslim Edilecek Fiş Asılları" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div className="soru" key={x.kimlik}><span>{x.ad_soyad} · {x.masraf_turu} · {x.fis_tarihi.split('-').reverse().join('.')} · {x.belge_ozeti}</span><button className="btn2 kucuk" onClick={() => void istek(`/masraf/${x.kimlik}/asil-teslim`, {}).then(() => { setM('Teslim alındı.'); return yk(); }).catch((e) => setM(e.message))}>Asıl Teslim Edildi</button></div>)}</>;
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th className="sut-dar">Masraf Türü</th><th className="sut-dar">Fiş Tarihi</th><th>Belge Özeti</th><th className="sut-dar" /></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Masraf Türü" className="sut-dar"><em className="rozet lac">{x.masraf_turu}</em></td><td data-ad="Fiş Tarihi" className="sut-dar">{x.fis_tarihi.split('-').reverse().join('.')}</td><td data-ad="Belge Özeti">{x.belge_ozeti}</td><td className="sut-dar"><button className="btn2 kucuk" onClick={() => void istek(`/masraf/${x.kimlik}/asil-teslim`, {}).then(() => { setM('Teslim alındı.'); return yk(); }).catch((e) => setM(e.message))}>Asıl Teslim Edildi</button></td></tr>)}</tbody></STablo></div>}</>;
 }

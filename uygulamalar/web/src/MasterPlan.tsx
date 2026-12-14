@@ -3,7 +3,7 @@ import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { sayfaBolumeGit } from './DosyaBag';
 
 type K = { islem_no: string; faz: string; yapilacak: string; muhatap: string; hedef_tarih: string | null; durum: string; verildigi_tarih: string | null; tamamlanma_tarihi: string | null; kayit_no: string | null; ceo_notu: string | null; renk: 'yesil' | 'kirmizi' | null; beklenen_cikti: string | null; kabul_makami: string | null };
@@ -16,17 +16,19 @@ export function MasterPlan() {
   const yk = () => istek<NonNullable<typeof v>>('/master-plan').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const oz = (x: O) => <div className="soru" key={x.ad}><span>{x.ad} · {x.kart} kart · Tamamlandı {x.tamamlandi} · Sürüyor {x.suruyor} · Bekliyor {x.bekliyor} · Verilecek {x.verilecek}{x.gecikti ? ` · Gecikti ${x.gecikti}` : ''} · %{x.oran}</span></div>;
+  const ozT = (b: string, l: O[]) => l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>{b}</th><th className="tutar">Kart</th><th className="tutar">Tamamlandı</th><th className="tutar">Sürüyor</th><th className="tutar">Bekliyor</th><th className="tutar">Verilecek</th><th className="tutar">Gecikti</th><th className="tutar">Oran</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.ad}><td data-ad={b}><b>{x.ad}</b></td><td data-ad="Kart" className="tutar">{x.kart}</td><td data-ad="Tamamlandı" className="tutar">{x.tamamlandi}</td><td data-ad="Sürüyor" className="tutar">{x.suruyor}</td><td data-ad="Bekliyor" className="tutar">{x.bekliyor}</td><td data-ad="Verilecek" className="tutar">{x.verilecek}</td><td data-ad="Gecikti" className="tutar">{x.gecikti ? <em className="rozet kirmizi">{x.gecikti}</em> : '—'}</td><td data-ad="Oran" className="tutar">%{x.oran}</td></tr>)}</tbody></STablo></div>;
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`mp-${k}`}>{et}</label><input id={`mp-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const liste = v.kartlar.filter((k) => !f || k.faz === f);
   return <details><summary><span className="oz-bas">Master Plan Takip</span><span className="oz-ek">{v.kartlar.filter((k) => k.durum === 'Tamamlandı').length}/{v.kartlar.length} tamamlandı</span></summary><Talimat b="Master Plan Takip" />{m && <div className="not" role="status">{m}</div>}
-    <Bolum b="Faz Özeti" />{v.faz.map(oz)}{v.yonetir && <><Bolum b="Muhatap Özeti" />{v.muhatap.map(oz)}</>}
+    <Bolum b="Faz Özeti" />{ozT('Faz', v.faz)}{v.yonetir && <><Bolum b="Muhatap Özeti" />{ozT('Muhatap', v.muhatap)}</>}
     <label htmlFor="mp-f">Faz</label><select id="mp-f" value={f} onChange={(e) => setF(e.target.value)}><option value="">Tümü</option>{v.faz.map((x) => <option key={x.ad}>{x.ad}</option>)}</select>
-    {liste.map((k) => <div className={k.renk === 'kirmizi' ? 'soru hata' : k.renk === 'yesil' ? 'soru basari' : 'soru'} key={k.islem_no}><span><b>{k.islem_no}</b> · {k.yapilacak} · {k.muhatap} · Hedef {tr(k.hedef_tarih)} · {k.durum}{k.verildigi_tarih ? ` · Verildi ${tr(k.verildigi_tarih)}` : ''}{k.tamamlanma_tarihi ? ` · Tamamlandı ${tr(k.tamamlanma_tarihi)}` : ''}{k.kayit_no ? ` · Kayıt ${k.kayit_no}` : ''}{k.ceo_notu ? ` · CEO Notu: ${k.ceo_notu}` : ''}</span>
+    {liste.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">İşlem No</th><th>Yapılacak</th><th>Muhatap</th><th className="sut-dar">Hedef</th><th className="sut-dar">Durum</th><th className="sut-dar">Verildi</th><th className="sut-dar">Tamamlandı</th><th className="sut-dar">Kayıt</th><th>CEO Notu</th><th>İşlem</th></tr></thead>
+    <tbody>{liste.map((k) => <tr key={k.islem_no}><td data-ad="İşlem No" className="sut-dar"><b>{k.islem_no}</b></td><td data-ad="Yapılacak">{k.yapilacak}</td><td data-ad="Muhatap">{k.muhatap}</td><td data-ad="Hedef" className="sut-dar">{tr(k.hedef_tarih)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${k.renk === 'kirmizi' || k.renk === 'yesil' ? k.renk : durumRenk(k.durum)}`}>{k.durum}</em></td><td data-ad="Verildi" className="sut-dar">{k.verildigi_tarih ? tr(k.verildigi_tarih) : '—'}</td><td data-ad="Tamamlandı" className="sut-dar">{k.tamamlanma_tarihi ? tr(k.tamamlanma_tarihi) : '—'}</td><td data-ad="Kayıt" className="sut-dar">{k.kayit_no || '—'}</td><td data-ad="CEO Notu">{k.ceo_notu || '—'}</td><td data-ad="İşlem">
       {g.ac === k.islem_no ? <div className="tam"><label htmlFor={`mp-d-${k.islem_no}`}>Durum</label><select id={`mp-d-${k.islem_no}`} value={g.durum ?? k.durum} onChange={(e) => setG({ ...g, durum: e.target.value })}>{DURUM.map((d) => <option key={d}>{d}</option>)}</select>
         {al('verildigi', 'Verildiği Tarih', 'date')}{al('tamamlanma', 'Tamamlanma Tarihi', 'date')}{al('kayitNo', 'Kayıt No')}{v.ceo && al('ceoNotu', 'CEO Notu')}
         <button className="btn2 kucuk" onClick={() => void istek(`/master-plan/${encodeURIComponent(k.islem_no)}`, { durum: g.durum ?? k.durum, verildigi: g.verildigi || undefined, tamamlanma: g.tamamlanma || undefined, kayitNo: g.kayitNo || undefined, ...(v.ceo && g.ceoNotu !== undefined ? { ceoNotu: g.ceoNotu } : {}) }).then(() => { setM('Kart güncellendi.'); setG({}); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div>
-        : <button className="btn2 kucuk" onClick={() => setG({ ac: k.islem_no, verildigi: k.verildigi_tarih ?? '', tamamlanma: k.tamamlanma_tarihi ?? '', kayitNo: k.kayit_no ?? '', ...(v.ceo ? { ceoNotu: k.ceo_notu ?? '' } : {}) })}>Güncelle</button>}</div>)}</details>;
+        : <button className="btn2 kucuk" onClick={() => setG({ ac: k.islem_no, verildigi: k.verildigi_tarih ?? '', tamamlanma: k.tamamlanma_tarihi ?? '', kayitNo: k.kayit_no ?? '', ...(v.ceo ? { ceoNotu: k.ceo_notu ?? '' } : {}) })}>Güncelle</button>}</td></tr>)}</tbody></STablo></div>}</details>;
 }
 
 type U = Record<string, string | number | boolean | null> & { mum_no: string; yukumluluk: string };
@@ -57,5 +59,6 @@ export function UyumMatrisi() {
     {l.length === 0 && <div className="not">Süzgece uyan kural yok.</div>}
     {v.yonetir && <div className="tam"><div className="bolum">{g.mum_no ? `${g.mum_no} · Düzenle` : 'Yeni Kural'}</div>{al('mum_no', 'MUM No')}{al('alan', 'Alan')}{al('mevzuat', 'Mevzuat')}{al('madde', 'Madde')}{al('yukumluluk', 'Yükümlülük')}{al('tetikleyici', 'Tetikleyici')}{al('sorumlu_rol', 'Sorumlu Rol')}{al('sure_metni', 'Süre')}{al('gerekli_kanit', 'Gerekli Kanıt')}{al('dogrulayan_rol', 'Doğrulayan Rol')}{al('sure_gun', 'Süre (gün)')}{al('gerekce', 'Değişiklik Gerekçesi')}
       <button className="btn2 kucuk" onClick={() => void istek('/uyum-kurali', { ...g, sure_gun: g.sure_gun === '' ? undefined : Number(g.sure_gun), engelleyici: g.engelleyici === 'true' }).then(() => { setM('Kural kaydedildi; değişiklik geçmişe yazıldı.'); setG({}); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div>}
-    <Bolum b="Değişiklik Geçmişi" />{v.gecmis.length ? v.gecmis.map((x, i) => <div className="soru" key={i}><span>{tarihSaat(x.zaman)} · {x.mum_no} · {x.gerekce}{x.ad_soyad ? ` · ${x.ad_soyad}` : ''}</span></div>) : <Bos m="Değişiklik bulunmamaktadır." adim="Master planı Düzenle ile değiştirdiğinizde geçmiş burada görünür." />}</details>;
+    <Bolum b="Değişiklik Geçmişi" />{v.gecmis.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th className="sut-dar">Kart</th><th>Gerekçe</th><th>Yapan</th></tr></thead>
+      <tbody>{v.gecmis.map((x, i) => <tr key={i}><td data-ad="Zaman" className="sut-dar">{tarihSaat(x.zaman)}</td><td data-ad="Kart" className="sut-dar"><b>{x.mum_no}</b></td><td data-ad="Gerekçe">{x.gerekce}</td><td data-ad="Yapan">{x.ad_soyad || '—'}</td></tr>)}</tbody></STablo></div> : <Bos m="Değişiklik bulunmamaktadır." adim="Master planı Düzenle ile değiştirdiğinizde geçmiş burada görünür." />}</details>;
 }
