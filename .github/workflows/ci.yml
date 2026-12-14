@@ -30,6 +30,7 @@ jobs:
         env: { POSTGRES_PASSWORD: ci-gecici-parola }
         ports: ['5432:5432']
         options: >-
+          --shm-size=512m
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       POSTGRES_SUPER_PAROLA: ci-gecici-parola
