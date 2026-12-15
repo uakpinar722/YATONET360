@@ -924,3 +924,31 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 /* Yüzde genişlikli hücre (sut-dar: 1%) içeriğe göre daralan tabloyu tam genişliğe yayar; bu tabloda dar sütunlar içerik kadar olur. */
 .tt-tablo th.sut-dar, .tt-tablo td.sut-dar { width: auto; }
 .tt-tablo td:last-child { padding-left: 24px; }
+/* CEO 15.12.2026: Çözüm Ortağı Ödemeleri kartları */
+.odm-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 4px; }
+.odm-kart { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--lac); border-radius: 12px; box-shadow: 0 1px 2px rgba(22, 36, 66, .05), 0 4px 14px rgba(22, 36, 66, .06); }
+.odm-kart.gecikti { border-left-color: #C0392B; }
+.odm-kart.secili { outline: 2px solid var(--brz); }
+.odm-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.odm-no { margin-top: 2px; font-size: 12.5px; color: #5B6370; }
+.odm-tutar { font-size: 24px; font-weight: 800; color: var(--lac); font-variant-numeric: tabular-nums; }
+.odm-kesinti { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #5B6370; }
+.odm-rozetler { display: flex; flex-wrap: wrap; gap: 6px; }
+.odm-adim { margin-top: auto; padding-top: 10px; border-top: 1px dashed #E6DFD3; display: grid; gap: 8px; }
+.odm-adim-et { font-size: 13px; font-weight: 700; color: var(--lac); }
+.odm-satir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.odm-satir input { margin: 0; min-height: 38px; }
+.odm-satir .btn2.kucuk, .odm-adim .btn2.kucuk { margin: 0; }
+.odm-sec { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--lac); cursor: pointer; }
+.odm-acil summary { cursor: pointer; font-size: 12.5px; color: #8A4B10; }
+.odm-acil .odm-satir { margin-top: 6px; }
+/* CEO 15.12.2026: çubuk grafik satırları rahat okuma için sırayla renkli */
+.cubuklar { display: grid; gap: 2px; }
+.cb-satir { padding: 7px 10px; border-radius: 6px; }
+.cb-satir:nth-child(odd) { background: #F7F2EA; }
+.cb-satir:nth-child(odd) .cb-iz { background: #EAE2D5; }
+/* CEO 15.12.2026: Yönetim Panosu gösterge kartları */
+.yp-uyari { text-align: left; text-align-last: auto; font-weight: 700; }
+.yp-grup + .yp-grup { margin-top: 6px; }
+.yp-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.yp-kartlar .kpi-et { text-transform: none; letter-spacing: 0; font-size: 13px; line-height: 1.35; }

@@ -62262,7 +62262,7 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Cilt I §9 Performans Göstergelerinde bir göstergenin eşiği size gerçekçi gelmiyor.",
+    "durum": "Performans Göstergelerinde bir göstergenin eşiği size gerçekçi gelmiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 25,
     "secenekler": [
@@ -62281,7 +62281,7 @@
      }
     ],
     "aciklama": "Cilt I §9 göstergelerinin hedef ve eşiklerini yalnız CEO ve Genel Müdür Yardımcısı gerekçeyle değiştirir; değişiklik geçmişi ayrıca listelenir.",
-    "kaynak": "YATONET 360 · Cilt I §9 Performans Göstergeleri; Hedef ve Eşik Değişiklikleri"
+    "kaynak": "YATONET 360 · Performans Göstergeleri; Hedef ve Eşik Değişiklikleri"
    }
   ]
  },

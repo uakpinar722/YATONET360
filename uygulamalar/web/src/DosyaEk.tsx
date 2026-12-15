@@ -142,7 +142,7 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, firmalar
       <button className="btn2 kucuk" disabled={!ku.saglayici} onClick={() => void yap(() => istek(`/dosya/${id}/kurtarma`, ku), 'Kurtarma operasyonu açıldı; yat sahibi onayı gönderildi.')}>Operasyon Aç</button>
 
       <Bolum b="Müşteri İlerleme Özeti" />
-      <div className="not">Yat sahibine fiziksel ilerleme, sonraki adım ve planlanan teslim tarihi RP-RAP-006 PDF ekiyle gönderilir; firma adı ve fiyat yer almaz.</div>
+      <div className="not">Yat sahibine fiziksel ilerleme, sonraki adım ve planlanan teslim tarihi Müşteri İlerleme Özeti PDF ekiyle gönderilir; firma adı ve fiyat yer almaz.</div>
       <label htmlFor="io-s">Sonraki Adım</label><input required id="io-s" value={ioS} onChange={(e) => setIoS(e.target.value)} />
       {fotolar.length > 0 && <><div className="not">Rapora eklenecek fotoğraflar (en çok 6)</div>{fotolar.map((f) => <label className="kutu" key={f.gorsel_no!}><input type="checkbox" checked={ioG.includes(f.gorsel_no!)} disabled={!ioG.includes(f.gorsel_no!) && ioG.length >= 6} onChange={(e) => setIoG(e.target.checked ? [...ioG, f.gorsel_no!] : ioG.filter((x) => x !== f.gorsel_no))} /><span>{f.gorsel_no} · {f.cekim_kalemi}{f.bolge_kodu ? ` · ${f.bolge_kodu}` : ''}</span></label>)}</>}
       <button className="btn2 kucuk" disabled={!ioS.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/ilerleme-ozeti`, { sonrakiAdim: ioS, gorseller: ioG }).then(() => { setIoS(''); setIoG([]); }), 'İlerleme Özeti gönderildi.')}>İlerleme Özetini Gönder</button>

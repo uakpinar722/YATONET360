@@ -1029,17 +1029,39 @@ function FirmaOdemeleri() {
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   return (
+    // CEO 15.12.2026: talimatlar kart olarak; tutar büyük, durum rozetli, plan tarihi geçen kırmızı, her kartta sıradaki adım ve düğmesi.
     <Blok baslik="Çözüm Ortağı Ödemeleri"><Mesaj />
-      {l.length === 0 && <div className="not">Onaylı ödeme talimatı bulunmamaktadır.<div className="ilk-adim">İlk adım: Hakediş onaylanıp ödeme talimatı verildiğinde burada görünür.</div></div>}
-      {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Belge No</th><th>Firma</th><th className="sut-dar">Fatura</th><th className="tutar">Tutar</th><th className="tutar">Mahsup</th><th className="tutar">Tutulan</th><th className="sut-dar">Plan</th><th className="sut-dar">Durum</th><th className="sut-dar">Tahsilata Bağlı</th><th>Liste</th><th className="sut-dar">Acil İstisna</th><th>İşlem</th></tr></thead>
-      <tbody>{l.map((t) => <tr key={t.kimlik}><td data-ad="Belge No"><b className="koyu">{t.belge_no}</b></td><td data-ad="Firma">{t.ticari_unvan}</td><td data-ad="Fatura" className="sut-dar">{t.firma_fatura_no || '—'}</td><td data-ad="Tutar" className="tutar">{eur(t.tutar_eur)}</td><td data-ad="Mahsup" className="tutar">{Number(t.mahsup_eur) > 0 ? eur(t.mahsup_eur) : '—'}</td><td data-ad="Tutulan" className="tutar">{Number(t.tutulan_eur) > 0 ? eur(t.tutulan_eur) : '—'}</td><td data-ad="Plan" className="sut-dar">{t.plan.split('-').reverse().join('.')}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(t.durumAdi)}`}>{t.durumAdi}</em></td><td data-ad="Tahsilata Bağlı" className="sut-dar">{t.tahsilataBagli ? <em className="rozet sari">Tahsilata Bağlı</em> : '—'}</td><td data-ad="Liste">{t.liste_no ? `${t.liste_no}: ${t.liste_durumu}` : '—'}</td><td data-ad="Acil İstisna" className="sut-dar">{t.acil_onayli ? <em className="rozet kirmizi">Acil İstisna</em> : '—'}</td><td data-ad="İşlem">
-        {!t.liste_no && !t.acil_onayli && <div className="tam"><label><input type="checkbox" checked={sec.includes(t.kimlik)} onChange={(e) => setSec(e.target.checked ? [...sec, t.kimlik] : sec.filter((x) => x !== t.kimlik))} /> Listeye Al</label><label htmlFor={`fa-${t.kimlik}`}>Acil Ödeme Gerekçesi</label><input required id={`fa-${t.kimlik}`} value={ac[t.kimlik] ?? ''} onChange={(e) => setAc({ ...ac, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!ac[t.kimlik]?.trim()} onClick={() => void yap(() => istek(`/odeme-talimati/${t.kimlik}/acil`, { gerekce: ac[t.kimlik] }))}>Acil İstisna İste</button></div>}
-        {(t.liste_durumu === 'Onaylandı' || t.acil_onayli) && <div className="tam"><label htmlFor={`fo-${t.kimlik}`}>Banka İşlem Referansı</label><input required id={`fo-${t.kimlik}`} value={ref[t.kimlik] ?? ''} onChange={(e) => setRef({ ...ref, [t.kimlik]: e.target.value })} /><button className="btn evet" disabled={!ref[t.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-odemeleri/${t.kimlik}/odendi`, { referans: ref[t.kimlik] }))}>Ödendi Olarak Kaydet</button></div>}
-      </td></tr>)}</tbody></STablo></div>}
-      {sec.length > 0 && <>
+      {l.length === 0 ? <Bos m="Onaylı ödeme talimatı bulunmamaktadır." adim="Hakediş onaylanıp ödeme talimatı verildiğinde burada görünür." /> : (() => {
+        const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+        const top = (x: typeof l) => x.reduce((a, t) => a + Number(t.tutar_eur), 0);
+        const listesiz = l.filter((t) => !t.liste_no && !t.acil_onayli); const hazir = l.filter((t) => t.liste_durumu === 'Onaylandı' || t.acil_onayli); const geciken = l.filter((t) => bugun > t.plan);
+        return <>
+          <div className="kpi-satiri">
+            <div className="kpi"><div className="kpi-et">Onaylı Talimat</div><div className="kpi-deger">{l.length}</div><div className="kpi-alt">Toplam {eur(top(l))}</div></div>
+            <div className="kpi kpi-brz"><div className="kpi-et">Listeye Alınacak</div><div className="kpi-deger">{listesiz.length}</div><div className="kpi-alt">{eur(top(listesiz))}</div></div>
+            <div className={`kpi ${hazir.length ? 'kpi-yesil' : ''}`}><div className="kpi-et">Ödemeye Hazır</div><div className="kpi-deger">{hazir.length}</div><div className="kpi-alt">Liste onaylı veya acil istisna · {eur(top(hazir))}</div></div>
+            <div className={`kpi ${geciken.length ? 'kpi-kirmizi' : ''}`}><div className="kpi-et">Plan Tarihi Geçen</div><div className="kpi-deger">{geciken.length}</div><div className="kpi-alt">{geciken.length ? eur(top(geciken)) : 'Yok'}</div></div>
+          </div>
+          <div className="odm-kartlar">{l.map((t) => { const gecti = bugun > t.plan; const planTarihi = t.plan.split('-').reverse().join('.'); const odenir = t.liste_durumu === 'Onaylandı' || t.acil_onayli;
+            return <div key={t.kimlik} className={`odm-kart${gecti ? ' gecikti' : ''}${sec.includes(t.kimlik) ? ' secili' : ''}`}>
+              <div className="odm-ust"><div><b className="koyu">{t.ticari_unvan}</b><div className="odm-no">{t.belge_no}{t.firma_fatura_no ? ` · Fatura ${t.firma_fatura_no}` : ''}</div></div><em className={`rozet ${durumRenk(t.durumAdi)}`}>{t.durumAdi}</em></div>
+              <div className="odm-tutar">{eur(t.tutar_eur)}</div>
+              {(Number(t.mahsup_eur) > 0 || Number(t.tutulan_eur) > 0) && <div className="odm-kesinti">{Number(t.mahsup_eur) > 0 && <span>Mahsup: <b>{eur(t.mahsup_eur)}</b></span>}{Number(t.tutulan_eur) > 0 && <span>Tutulan: <b>{eur(t.tutulan_eur)}</b></span>}</div>}
+              <div className="odm-rozetler"><em className={`rozet ${gecti ? 'kirmizi' : 'gri'}`}>{gecti ? '⚠ ' : ''}Plan {planTarihi}</em>{t.tahsilataBagli && <em className="rozet sari">Tahsilata Bağlı</em>}{t.acil_onayli && <em className="rozet kirmizi">Acil İstisna</em>}{t.liste_no && <em className={`rozet ${durumRenk(t.liste_durumu)}`}>{t.liste_no} · {t.liste_durumu}</em>}</div>
+              <div className="odm-adim">
+                {odenir ? <><div className="odm-adim-et">Sıradaki Adım: Bankada ödeyip işlem referansını giriniz.</div>
+                  <div className="odm-satir"><input aria-label="Banka İşlem Referansı" placeholder="Banka İşlem Referansı" value={ref[t.kimlik] ?? ''} onChange={(e) => setRef({ ...ref, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk btn-olumlu" disabled={!ref[t.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-odemeleri/${t.kimlik}/odendi`, { referans: ref[t.kimlik] }))}>Ödendi Olarak Kaydet</button></div></>
+                  : t.liste_no ? <div className="odm-adim-et">Sıradaki Adım: {t.liste_no} numaralı ödeme listesinin onayı bekleniyor.</div>
+                  : <><div className="odm-adim-et">Sıradaki Adım: Ödeme listesine alınız.</div>
+                    <label className="odm-sec"><input type="checkbox" checked={sec.includes(t.kimlik)} onChange={(e) => setSec(e.target.checked ? [...sec, t.kimlik] : sec.filter((x) => x !== t.kimlik))} /> Listeye Al</label>
+                    <details className="odm-acil"><summary>Acil Ödeme Gerekiyorsa (En Çok 5.000,00 EUR)</summary>
+                      <div className="odm-satir"><input aria-label="Acil Ödeme Gerekçesi" placeholder="Acil Ödeme Gerekçesi" value={ac[t.kimlik] ?? ''} onChange={(e) => setAc({ ...ac, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!ac[t.kimlik]?.trim()} onClick={() => void yap(() => istek(`/odeme-talimati/${t.kimlik}/acil`, { gerekce: ac[t.kimlik] }))}>Acil İstisna İste</button></div></details></>}
+              </div>
+            </div>; })}</div>
+        </>; })()}
+      {sec.length > 0 && <div className="form-kutu"><div className="fk-baslik">Ödeme Listesi Oluştur · {sec.length} Talimat · {eur(l.filter((t) => sec.includes(t.kimlik)).reduce((a, t) => a + Number(t.tutar_eur), 0))}</div>
         <label htmlFor="ol-c">Mükerrerlik İnceleme Sonucu</label><input id="ol-c" value={coz} onChange={(e) => setCoz(e.target.value)} />
-        <button className="btn2" onClick={() => void yap(() => istek('/odeme-listesi', { talimatlar: sec, mukerrerlikCozumu: coz || undefined }).then(() => { setSec([]); setCoz(''); return { uyari: 'Ödeme Listesi onaya gönderildi.' }; }))}>Ödeme Listesi Oluştur</button>
-      </>}
+        <div className="dugmeler sag"><button className="btn2 kucuk" onClick={() => setSec([])}>Seçimi Temizle</button><button className="btn2 kucuk btn-olumlu" onClick={() => void yap(() => istek('/odeme-listesi', { talimatlar: sec, mukerrerlikCozumu: coz || undefined }).then(() => { setSec([]); setCoz(''); return { uyari: 'Ödeme Listesi onaya gönderildi.' }; }))}>Ödeme Listesi Oluştur</button></div></div>}
     </Blok>
   );
 }
@@ -1051,7 +1073,8 @@ export function TedarikciOdemeleri() {
   useEffect(() => { void yap(yukle); }, []);
   return (
     <>
-      <h1>Tedarikçi Ödemeleri</h1><Mesaj />
+      {/* CEO 15.12.2026: sayfa çözüm ortağı ve tedarikçi ödemelerini birlikte içerir */}
+      <h1>Çözüm Ortağı ve Tedarikçi Ödemeleri</h1><p className="ince">Ödeme takvimi, mahsup itirazları, çözüm ortağı ödeme talimatları, vergi kayıtları, tedarikçi açık faturaları ve tevkifat listesi.</p><Mesaj />
       <OdemeTakvimi />
       <MahsupItirazlari />
       <FirmaOdemeleri />

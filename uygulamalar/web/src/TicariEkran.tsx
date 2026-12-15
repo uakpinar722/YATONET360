@@ -79,7 +79,7 @@ export function GostergelerButce() {
         <KpiKutu et="Ortalama Tahsil Süresi" deger={v.sigortaTahsilat.ortalamaGun === null ? '—' : `${v.sigortaTahsilat.ortalamaGun.toLocaleString('tr-TR')} Gün`} alt={`Vade ${v.sigortaTahsilat.vadeGun} Gün`} ton={v.sigortaTahsilat.ortalamaGun !== null && v.sigortaTahsilat.ortalamaGun > v.sigortaTahsilat.vadeGun ? 'kirmizi' : 'lac'} />
         <KpiKutu et="Mutabakat Raporu" deger={`${v.mutabakat.gonderilen} / ${v.mutabakat.toplam}`} alt={v.mutabakat.geciken ? `${v.mutabakat.geciken} Rapor Gecikti` : 'Gönderilen / Toplam'} ton={v.mutabakat.geciken ? 'kirmizi' : 'yesil'} />
       </div>
-      <Bolum b="Aylık Mali Sonuç (RP-TIC-002)" />
+      <Bolum b="Aylık Mali Sonuç" />
       <div className="grafik-kart tek"><div className="gk-baslik">Dönem Sonu Açık Tutarlar</div>
         <Cubuklar bicim={eur} veri={[{ et: 'Faturalanmamış İş', deger: v.maliSonuc.faturalanmamisIs, renk: RENK.sari }, { et: 'Tahsil Edilmemiş', deger: v.maliSonuc.tahsilEdilmemis, renk: RENK.kirmizi }, { et: 'Firmaya Ödenmemiş', deger: v.maliSonuc.firmayaOdenmemis, renk: RENK.lac }]} /></div>
     </>}
