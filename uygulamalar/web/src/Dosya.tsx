@@ -666,7 +666,7 @@ export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) 
       <h1>Arama: {q}</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {r && r.length === 0 && <Bos m="Sonuç bulunamadı." adim="Aramayı dosya numarası, yat adı veya kişi adıyla yeniden deneyiniz." />}
-      {r && r.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th><th>Yat</th><th>Durum</th><th /></tr></thead><tbody>{r.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}{d.ana_no ? ` → ${d.ana_no}` : ''}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Durum"><Oncelik o={d.oncelik} /> {d.statu}</td><td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => ac(d.ana_kimlik ?? d.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>}
+      {r && r.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th><th>Yat</th><th>Durum</th><th className="sut-dar" /></tr></thead><tbody>{r.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}{d.ana_no ? ` → ${d.ana_no}` : ''}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Durum"><Oncelik o={d.oncelik} /> {d.statu}</td><td data-ad="İşlem" className="sut-dar sag-hiza"><button className="btn2 kucuk" onClick={() => ac(d.ana_kimlik ?? d.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>}
       {fl.length > 0 && <><Bolum b="Firmalar" /><div className="ozet">{fl.map((x) => <div key={x.kimlik}>{x.sicil_no} · {x.ticari_unvan} · {x.kayit_rolu} · {x.ag_statusu}</div>)}</div></>}
     </>
   );

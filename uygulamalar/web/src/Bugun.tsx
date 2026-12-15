@@ -1146,7 +1146,7 @@ function HaftaVeGecmis({ veri }: { veri: BugunVeri }) {
         <span className="tk-saat">{new Date(x.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}</span><span className="tk-tur">{kartBaslik(x.tur)}</span><span className="tk-baslik">{(() => { const m = /^(Günlük|Haftalık|Aylık|Üç Aylık|Altı Aylık|Yıllık|Sezonluk) · (.+)$/.exec(x.baslik); // CEO 14.12.2026: dönem ifadesi rozette
           return m ? <><em className="rozet donem">{m[1]}</em> {kartBaslik(m[2]!)}</> : kartBaslik(x.baslik); })()}</span>
         {/* CEO 14.12.2026: takvim satırından ilgili yere: süreli iş kendi kartına (işlem düğmeleriyle), toplantı Toplantılar sayfasına */}
-        {(x.kart || x.toplanti) && <button type="button" className="btn2 kucuk git tk-git" onClick={() => x.toplanti ? window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' })) : document.getElementById(`kart-${x.kart}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{x.toplanti ? 'Toplantıya Git' : 'İşe Git'} →</button>}</div>)}</div></div>)}
+        {(x.kart || x.toplanti) && <button type="button" className="btn2 kucuk git tk-git" onClick={() => x.toplanti ? window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' })) : document.getElementById(`kart-${x.kart}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{x.toplanti ? 'Toplantıya Git' : 'İşe Git'}</button>}</div>)}</div></div>)}
     <Bolum b="Son 72 Saatte Tamamlananlar" />
     {(veri.tamamlanan ?? []).length === 0 ? <Bos m="Son 72 saatte tamamlanan işiniz bulunmamaktadır." adim="Tamamladığınız işler 72 saat boyunca burada görünür." /> : (veri.tamamlanan ?? []).map((k) => <div key={`t-${k.kimlik}`} className="ozet kart-sol"><div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={k.durum} /></div><ParcaliSatir metin={`${yz(k.tur)} · ${yz(sonYazi(k.kapanma_zamani))}`} /></div>)}
   </>;
@@ -1268,5 +1268,5 @@ function OkunacakEgitimler() {
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Ders</th><th className="sut-dar">Tür</th><th className="sut-dar">Sürüm</th><th className="sut-dar" /></tr></thead>
         <tbody>{l.map((d) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Ne değişti: {d.degisiklik_notu}</div>}</td>
           <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
-          <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git →</button></td></tr>)}</tbody></STablo></div></div></>;
+          <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>)}</tbody></STablo></div></div></>;
 }

@@ -10,7 +10,7 @@ import { KayitCakismasi } from './KayitCakismasi';
 import { TakilanAdim } from './TakilanAdim';
 import { useSayfa } from './Sayfalama';
 import { RolTanimi } from './RolTanimi';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
 import { DestekSayfasi } from './Destek';
 import { Bildirimler, Bugun, type BugunVeri } from './Bugun';
@@ -91,6 +91,10 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const yenile = useCallback(() => istek<BugunVeri>('/bugun').then((v) => { setVeri(v); setHata(''); }).catch((e) => setHata(e.message)), []);
   useEffect(() => { void yenile(); }, [yenile, sayfa]);
   const git = (s: Sayfa) => setSayfa(s);
+  // CEO 15.12.2026: her sayfada bir önceki ekrana dönen "Geri" düğmesi; sayfa geçmişi yığında tutulur (ana sayfada düğme yok).
+  const gecmis = useRef<Sayfa[]>([]); const onceki = useRef<Sayfa>(sayfa); const geriDonus = useRef(false);
+  useEffect(() => { if (geriDonus.current) geriDonus.current = false; else if (onceki.current !== sayfa) { gecmis.current.push(onceki.current); if (gecmis.current.length > 30) gecmis.current.shift(); } onceki.current = sayfa; }, [sayfa]);
+  const geri = () => { const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
   const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; const [yyetkili, setYyetkili] = useState(false);
   useEffect(() => { if (ysahip) void istek<{ yetkili: unknown }>('/portal/ana').then((r) => setYyetkili(Boolean(r.yetkili))).catch(() => {}); }, [ysahip]);
@@ -210,6 +214,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           ))}
         </nav>
         <main>
+          {sayfa !== 'ana' && <div className="geri-satir"><button type="button" className="btn2 kucuk geri-dugme" onClick={geri}>Geri</button></div>}
           {(() => { const isg = ben.roller.some((r) => r.rol_adi === 'İSG Sorumlusu'); const asil = ben.roller.filter((r) => r.rol_adi !== 'İSG Sorumlusu').map((r) => r.rol_adi); return isg && asil.length > 0 && <div className="not" role="note">İkiz Görev · İSG Sorumlusu · Asıl Rolünüz: <b>{[...new Set(asil)].join(', ')}</b></div>; })() /* YG-1670 */}
           {/* CEO 14.12.2026: Veri İhlali Bildir sayfa içine değil, arkası karartılmış ayrı pencerede açılır (Esc veya dışarı tıklama kapatır). */}
           {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} />{icerik[sayfa]}

@@ -56,13 +56,13 @@ export function hedefeGit(no: string, bolum?: string) {
   }, 250);
 }
 export function GitDugmesi({ no, bolum, children }: { no: string; bolum?: string; children: React.ReactNode }) {
-  return <button type="button" className="btn2 kucuk git" onClick={() => hedefeGit(no, bolum)}>{children} →</button>;
+  return <button type="button" className="btn2 kucuk git" onClick={() => hedefeGit(no, bolum)}>{children}</button>;
 }
 
 /** CEO 14.12.2026: aynı sayfada atıf yapılan bölüme kaydırır. */
 export const bolumeKaydir = (bolum: string) => [...document.querySelectorAll('.bolum')].find((e) => (e.textContent ?? '').trim().startsWith(bolum))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 export function BolumeGit({ bolum, children }: { bolum: string; children: React.ReactNode }) {
-  return <button type="button" className="btn2 kucuk git" onClick={() => bolumeKaydir(bolum)}>{children} →</button>;
+  return <button type="button" className="btn2 kucuk git" onClick={() => bolumeKaydir(bolum)}>{children}</button>;
 }
 
 /** CEO 14.12.2026: başka sayfadaki bölüme git (sayfa açılınca bölüm başlığına kaydırır). */

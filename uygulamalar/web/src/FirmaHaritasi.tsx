@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
+import { STablo } from './SiraliTablo';
 import { HG, HY, Lejant, sekilCiz, useAltlik, useIpucu, type SekilTuru } from './HaritaOrtak';
 
 type F = { kimlik: string; ad: string | null; il: string | null; enlem: number; boylam: number; renk: string; etiket: string; yakin: { ad: string; tur: string; km: number }[] };
@@ -35,6 +36,6 @@ export function FirmaHaritasi() {
     </div>
     {s && <div className="hr-kart"><div className="hr-kart-ust"><b>{s.ad ?? s.etiket}</b><button type="button" className="btn2 kucuk" onClick={() => setS(null)}>Kapat</button></div>
       <div className="hr-kart-satir"><em className="rozet gri" style={{ borderLeft: '6px solid', borderLeftColor: s.renk }}>{s.etiket}</em>{s.il && <span>İl: {s.il}</span>}</div>
-      {s.yakin.length > 0 && <><div className="alt-baslik">En Yakın Bağlama Noktaları</div><div className="tablo"><table className="kartli"><thead><tr><th>Nokta</th><th className="sut-dar">Tür</th><th className="tutar">Mesafe</th></tr></thead>
-        <tbody>{s.yakin.map((n) => <tr key={n.ad}><td data-ad="Nokta">{n.ad}</td><td data-ad="Tür" className="sut-dar">{n.tur}</td><td data-ad="Mesafe" className="tutar">{km(n.km)}</td></tr>)}</tbody></table></div></>}</div>}</details>;
+      {s.yakin.length > 0 && <><div className="alt-baslik">En Yakın Bağlama Noktaları</div><div className="tablo"><STablo className="kartli"><thead><tr><th>Nokta</th><th className="sut-dar">Tür</th><th className="tutar">Mesafe</th></tr></thead>
+        <tbody>{s.yakin.map((n) => <tr key={n.ad}><td data-ad="Nokta">{n.ad}</td><td data-ad="Tür" className="sut-dar">{n.tur}</td><td data-ad="Mesafe" className="tutar">{km(n.km)}</td></tr>)}</tbody></STablo></div></>}</div>}</details>;
 }

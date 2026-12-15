@@ -1073,3 +1073,7 @@ td .btn2.kucuk, td .btn.kucuk { white-space: nowrap; }
 @media (max-width: 560px) { .iz-bakiye { grid-template-columns: 1fr; } }
 .iz-bilgi { display: grid; gap: 2px; margin: 10px 0; padding: 10px 14px; background: #EEF2F8; border-left: 4px solid var(--lac); border-radius: 8px; font-size: 13.5px; color: #2F3540; }
 .iz-bilgi b { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--lac); }
+/* CEO 15.12.2026: sayfa başında Geri düğmesi; işlem düğmesi hücrenin sağ ucunda */
+.geri-satir { margin: 0 0 8px; }
+.geri-satir .geri-dugme { margin: 0; min-width: 96px; }
+td.sag-hiza { text-align: right; }
