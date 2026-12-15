@@ -478,13 +478,13 @@ export function MaliParametreler() {
   return <><Bolum b="Mali Parametreler" /><AraKademesizDonem />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="mp-g">Değişiklik Gerekçesi</label><input required id="mp-g" value={g} onChange={(e) => setG(e.target.value)} />
     <div className="not">Yeni değeri ilgili satıra yazıp "Onaya Gönder"e basınız; değişiklik Genel Müdür Yardımcısının görüşü ve CEO onayıyla yürürlüğe girer.</div>
-    <div className="tablo"><STablo className="kartli mp-tablo"><thead><tr><th>Parametre</th><th className="sut-dar tutar">Değer</th><th className="sut-dar">Sahip</th><th className="sut-dar">Yürürlük</th><th>Yeni Değer</th></tr></thead>
+    <div className="tablo"><STablo className="kartli mp-tablo"><thead><tr><th>Parametre</th><th className="sut-dar tutar">Değer</th><th className="sut-dar">Sahip</th><th className="sut-dar">Yürürlük</th><th className="mp-yeni-sut">Yeni Değer</th></tr></thead>
       <tbody>{sirali.map((x) => <tr key={x.kod}>
         <td data-ad="Parametre"><b className="pt-ad">{x.aciklama}</b>{x.onaylayan && <div className="mp-onay">Onaylayan: {x.onaylayan}</div>}</td>
         <td data-ad="Değer" className="sut-dar tutar">{deger(x.deger) ?? <em className="rozet sari">Tanımsız · bir üst onaya gider</em>}</td>
         <td data-ad="Sahip" className="sut-dar">{x.sahip ? <em className="rozet lac">{x.sahip}</em> : '—'}</td>
         <td data-ad="Yürürlük" className="sut-dar">{x.yururluk ?? '—'}</td>
-        <td data-ad="Yeni Değer"><div className="mp-yeni"><input aria-label={`${x.aciklama} yeni değer`} inputMode="decimal" value={d[x.kod] ?? ''} onChange={(e) => setD({ ...d, [x.kod]: e.target.value })} />
+        <td data-ad="Yeni Değer" className="mp-yeni-sut"><div className="mp-yeni"><input aria-label={`${x.aciklama} yeni değer`} inputMode="decimal" value={d[x.kod] ?? ''} onChange={(e) => setD({ ...d, [x.kod]: e.target.value })} />
           <OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2 kucuk" disabled={!g.trim() || d[x.kod] === undefined} onClick={() => void istek(`/parametre/${x.kod}`, { deger: d[x.kod] === '' ? null : Number(String(d[x.kod]).replace(',', '.')), gerekce: g }).then(() => { setM('Öneri GMY görüşü ve CEO onayına gönderildi.'); setD({ ...d, [x.kod]: '' }); return yk(); }).catch((e) => setM(e.message))} /></div></td>
       </tr>)}</tbody></STablo></div></>;
 }

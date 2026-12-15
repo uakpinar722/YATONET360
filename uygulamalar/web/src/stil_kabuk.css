@@ -874,3 +874,12 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .zs-oge:hover, .zs-oge:focus { background: #F6F1E8; }
 .zs-oge.secili { background: #EEF2F8; }
 .zs-alan { display: grid; gap: 6px; }
+/* CEO 15.12.2026: Mali Parametreler — değer sütunu başlığıyla aynı hizada (sağa); yeni değer kutusu ve Onaya Gönder yan yana, satıra kaymaz */
+.mp-tablo th.tutar, .mp-tablo td.tutar { text-align: right; }
+.mp-tablo .mp-yeni-sut { min-width: 360px; }
+.mp-yeni { display: grid; grid-template-columns: minmax(100px, 1fr) auto; align-items: end; gap: 10px; flex-wrap: nowrap; }
+.mp-yeni input { max-width: none; width: 100%; min-height: 40px; }
+.mp-yeni .onaya-gonder { margin-top: 0; }
+.mp-yeni .onaya-gonder .btn2, .mp-yeni .gonderilecek { white-space: nowrap; }
+.mp-yeni .gonderilecek { font-size: 12px; }
+@media (max-width: 760px) { .mp-tablo .mp-yeni-sut { min-width: 0; } .mp-yeni { grid-template-columns: 1fr; } }

@@ -68,11 +68,14 @@ export function BankaHesaplari() {
           <button className="btn2 kucuk evet" disabled={!sw[h.kimlik]} onClick={() => kaydet({ kimlik: h.kimlik, swift: sw[h.kimlik] }, 'SWIFT kodu kaydedildi.')}>Kaydet</button>
           <button className="btn2 kucuk" onClick={() => kaydet({ kimlik: h.kimlik, aktif: !h.aktif }, h.aktif ? 'Hesap kullanım dışı bırakıldı.' : 'Hesap kullanıma alındı.')}>{h.aktif ? 'Kullanım Dışı Bırak' : 'Kullanıma Al'}</button></div></td>}
       </tr>)}</tbody></STablo></div>
-    {v.duzenler && <div className="soru"><span>Yeni Hesap</span><span>
-      <label htmlFor="bh-banka" className="gizli-etiket">Banka</label><input id="bh-banka" placeholder="Banka" value={y.banka} onChange={(e) => setY({ ...y, banka: e.target.value })} />
-      <label htmlFor="bh-pb" className="gizli-etiket">Para Birimi</label><select id="bh-pb" value={y.paraBirimi} onChange={(e) => setY({ ...y, paraBirimi: e.target.value })}>{['EUR', 'USD', 'GBP', 'TL'].map((p) => <option key={p}>{p}</option>)}</select>
-      <label htmlFor="bh-iban" className="gizli-etiket">IBAN</label><input id="bh-iban" placeholder="TR.." value={y.iban} onChange={(e) => setY({ ...y, iban: e.target.value })} />
-      <label htmlFor="bh-sw" className="gizli-etiket">SWIFT Kodu</label><input id="bh-sw" placeholder="SWIFT" value={y.swift} onChange={(e) => setY({ ...y, swift: e.target.value })} />
-      <button className="btn2 kucuk" disabled={!y.banka.trim() || !y.iban.trim()} onClick={() => kaydet({ banka: y.banka, paraBirimi: y.paraBirimi, iban: y.iban, swift: y.swift || undefined }, 'Hesap eklendi.')}>Hesap Ekle</button></span></div>}
+    {/* CEO 15.12.2026: yeni hesap formu başlıklı kutuda, etiketler görünür, kısa alanlar yan yana */}
+    {v.duzenler && <div className="form-kutu"><div className="fk-baslik">Yeni Banka Hesabı</div>
+      <div className="form-iki">
+        <div><label htmlFor="bh-banka">Banka</label><input required id="bh-banka" value={y.banka} onChange={(e) => setY({ ...y, banka: e.target.value })} /></div>
+        <div><label htmlFor="bh-pb">Para Birimi</label><select id="bh-pb" value={y.paraBirimi} onChange={(e) => setY({ ...y, paraBirimi: e.target.value })}>{['EUR', 'USD', 'GBP', 'TL'].map((p) => <option key={p}>{p}</option>)}</select></div>
+        <div><label htmlFor="bh-iban">IBAN</label><input required id="bh-iban" placeholder="TR00 0000 0000 0000 0000 0000 00" value={y.iban} onChange={(e) => setY({ ...y, iban: e.target.value })} /></div>
+        <div><label htmlFor="bh-sw">SWIFT Kodu (İsteğe Bağlı)</label><input id="bh-sw" value={y.swift} onChange={(e) => setY({ ...y, swift: e.target.value })} /></div>
+      </div>
+      <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!y.banka.trim() || !y.iban.trim()} onClick={() => kaydet({ banka: y.banka, paraBirimi: y.paraBirimi, iban: y.iban, swift: y.swift || undefined }, 'Hesap eklendi.')}>Hesap Ekle</button></div></div>}
   </div>;
 }

@@ -4497,3 +4497,8 @@ Sigortacı Yetkilileri ve Onay Adresleri	Insurer Authorised Persons and Approval
 Toplam Süre	Total Duration	
 Zorunlu Senaryo	Mandatory Scenarios	
 Durdurma nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi veya Dosya Sorumlusundadır.	Stopping is done by the on-call File Officer, the on-call Operations Officer or the File Officer.	
+Aramaya uyan seçenek bulunmamaktadır.	No option matches the search.	
+Aramayı kısaltınız veya farklı bir kelime yazınız.	Shorten the search or type a different word.	
+SWIFT Kodu (İsteğe Bağlı)	SWIFT Code (Optional)	
+TR00 0000 0000 0000 0000 0000 00	TR00 0000 0000 0000 0000 0000 00	
+Yeni Banka Hesabı	New Bank Account	
