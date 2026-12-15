@@ -952,3 +952,24 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .yp-grup + .yp-grup { margin-top: 6px; }
 .yp-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .yp-kartlar .kpi-et { text-transform: none; letter-spacing: 0; font-size: 13px; line-height: 1.35; }
+/* CEO 15.12.2026: haritalar — bilgi kutusu, şekil açıklaması, bilgi kartı */
+.hr-kap { position: relative; }
+.hr-svg { display: block; width: 100%; background: #eef3f8; border-radius: 10px; }
+.hr-ipucu { position: absolute; z-index: 20; pointer-events: none; display: grid; gap: 2px; min-width: 180px; max-width: 280px; padding: 8px 12px; background: #162442; color: #fff; border-radius: 8px; box-shadow: 0 6px 20px rgba(22, 36, 66, .28); font-size: 12.5px; line-height: 1.4; }
+.hr-ipucu b { font-size: 13.5px; margin-bottom: 2px; }
+.hr-ipucu span:last-child:not(:first-of-type) { margin-top: 4px; color: #C9B48F; font-size: 11.5px; }
+.hr-lejantlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
+.hr-lejant { padding: 10px 12px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; }
+.hr-lejant-baslik { margin-bottom: 6px; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); }
+.hr-lejant-ogeler { display: grid; gap: 6px; }
+.hr-lejant-oge { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+.hr-lejant-oge > span { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.hr-lejant-oge small { flex-basis: 100%; color: #5B6370; font-size: 12px; }
+.hr-kart { margin-top: 10px; padding: 12px 14px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--lac); border-radius: 10px; display: grid; gap: 6px; }
+.hr-kart-ust { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hr-kart-ust .btn2.kucuk { margin: 0; }
+.hr-kart-satir { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13.5px; }
+/* CEO 15.12.2026: her müdürlüğün gösterge kartları tek sırada; sığmazsa yatay kaydırılır, alt satıra geçmez */
+.yp-kartlar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(165px, 1fr); overflow-x: auto; padding-bottom: 4px; }
+.yp-kartlar .kpi { padding: 12px 14px; }
+.yp-kartlar .kpi-deger { font-size: 20px; }

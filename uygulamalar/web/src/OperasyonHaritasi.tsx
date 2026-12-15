@@ -1,43 +1,74 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
+import { HG, HY, Lejant, sekilCiz, useAltlik, useIpucu, type Ipucu, type LejantOgesi } from './HaritaOrtak';
 
-type Altlik = { cerceve: { bati: number; guney: number; dogu: number; kuzey: number }; halkalar: { tr: boolean; n: [number, number][] }[]; kaynak: string };
 type Katman = { katman: string; kural: string | null; kaynak: string; zamanKisiti: string | null; acik: boolean; neden: string | null };
 type Nokta = { enlem: number; boylam: number; [k: string]: unknown };
 type V = { katmanlar: Katman[]; veri: Record<string, Nokta[]> };
-const G = 900, Y = 420;
 const RENK: Record<string, string> = { Kırmızı: '#d22d2d', Sarı: '#e0b100', Yeşil: '#36a852' };
+const S = (x: unknown) => (x === null || x === undefined || x === '' ? '—' : String(x));
+const zaman = (x: unknown) => (x ? new Date(String(x)).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : '—');
+
+/** Katman başına işaret, bilgi kutusu ve açıklama satırı (CEO 15.12.2026). */
+const KATMAN: Record<string, { ciz: (n: Nokta, x: number, y: number) => ReactNodeLike; bilgi: (n: Nokta) => Ipucu; lejant: (l: Nokta[]) => LejantOgesi[] }> = {
+  'Devam eden işler': {
+    ciz: (n, x, y) => sekilCiz('kabarcik', x, y, '#2f6fd6', 5 + Math.min(12, Number(n.toplam))),
+    bilgi: (n) => ({ baslik: `${S(n.il)} · ${S(n.toplam)} Açık İş`, satirlar: [`Kritik: ${S(n.kritik)}`, `Yüksek: ${S(n.yuksek)}`, `Beklemede: ${S(n.beklemede)}`] }),
+    lejant: (l) => [{ sekil: 'kabarcik', renk: '#2f6fd6', et: 'Devam Eden İşler', aciklama: 'İl bazında; daire büyüdükçe iş sayısı artar', adet: l.reduce((t, n) => t + Number(n.toplam ?? 0), 0) }],
+  },
+  'İş Birliği Firmaları': {
+    ciz: (n, x, y) => sekilCiz('daire', x, y, String(n.renk), 5),
+    bilgi: (n) => ({ baslik: S(n.ad ?? n.etiket), satirlar: [`Statü: ${S(n.etiket)}`] }),
+    lejant: (l) => [...new Map(l.map((n) => [String(n.etiket), String(n.renk)])).entries()].map(([e, r]) => ({ sekil: 'daire' as const, renk: r, et: e, aciklama: 'İş birliği firması tesisi', adet: l.filter((n) => n.etiket === e).length })),
+  },
+  'Bağlama noktaları': {
+    ciz: (_n, x, y) => sekilCiz('kare', x, y, '#1d3557', 4),
+    bilgi: (n) => ({ baslik: S(n.ad), satirlar: [`Tür: ${S(n.tur)}`, ...(n.il ? [`İl: ${S(n.il)}`] : [])] }),
+    lejant: (l) => [{ sekil: 'kare', renk: '#1d3557', et: 'Bağlama Noktası', aciklama: 'Marina, liman ve barınaklar', adet: l.length }],
+  },
+  'Kapasite doluluğu': {
+    ciz: (n, x, y) => sekilCiz('ucgen', x, y, RENK[String(n.renk)] ?? '#888', 6),
+    bilgi: (n) => ({ baslik: S(n.ad), satirlar: [`Doluluk: %${S(n.doluluk)}`, `Aktif İş / Kapasite: ${S(n.aktifIs)} / ${S(n.kapasite)}`] }),
+    lejant: (l) => [['Yeşil', '%80 altı'], ['Sarı', '%80–99'], ['Kırmızı', '%100 ve üstü (dolu)']].map(([r, a]) => ({ sekil: 'ucgen' as const, renk: RENK[r!]!, et: `Kapasite ${r}`, aciklama: a, adet: l.filter((n) => n.renk === r).length })),
+  },
+  'Süresi aşılan veya Beklemede dosyalar': {
+    ciz: (_n, x, y) => sekilCiz('halka', x, y, '#d22d2d', 6),
+    bilgi: (n) => ({ baslik: S(n.dosya_no), satirlar: [`Statü: ${S(n.statu)}`, `Öncelik: ${S(n.oncelik)}`, `Sorumlu: ${S(n.sorumlu)}`, `Son İşlem: ${zaman(n.son_islem)}`] }),
+    lejant: (l) => [{ sekil: 'halka', renk: '#d22d2d', et: 'Süresi Aşılan veya Beklemede Dosya', aciklama: 'Takip gerektiren dosya', adet: l.length }],
+  },
+  'Saha personeli': {
+    ciz: (_n, x, y) => sekilCiz('daire', x, y, '#6a3d9a', 4),
+    bilgi: (n) => ({ baslik: S(n.ad), satirlar: [...(n.dosya_no ? [`Dosya: ${S(n.dosya_no)}`] : []), `Son Konum: ${zaman(n.zaman)}`] }),
+    lejant: (l) => [{ sekil: 'daire', renk: '#6a3d9a', et: 'Saha Personeli', aciklama: 'Son bildirilen konum', adet: l.length }],
+  },
+};
+type ReactNodeLike = ReturnType<typeof sekilCiz>;
+const VARSAYILAN = KATMAN['Saha personeli']!;
 
 /**
  * YG-809, YG-1336: katmanlı operasyon haritası. Altlık ve katman verisi YATONET 360 sunucusundan gelir; tarayıcı dış harita servisine bağlanmaz.
  * Katmanlar sekmelerle açılır; rolün görmediği ve zaman kısıtlı katman nedeniyle birlikte kapalı gösterilir.
+ * CEO 15.12.2026: işaretin üzerine gelince bilgi kutusu, altında şekil ve renk açıklaması; tıklanınca bilgi kartı.
  */
 export function OperasyonHaritasi() {
-  const [a, setA] = useState<Altlik | null>(null); const [v, setV] = useState<V | null>(null); const [secili, setSecili] = useState<string[]>(['Devam eden işler']); const [kart, setKart] = useState<Nokta | null>(null);
-  useEffect(() => { void istek<Altlik>('/harita/altlik').then(setA).catch(() => setA(null)); void istek<V>('/operasyon-haritasi').then(setV).catch(() => setV(null)); }, []);
-  if (!a || !v) return null;
-  const c = a.cerceve; const k = Math.cos((((c.guney + c.kuzey) / 2) * Math.PI) / 180);
-  const gen = (c.dogu - c.bati) * k, yuk = c.kuzey - c.guney; const o = Math.min(G / gen, Y / yuk);
-  const px = (b: number) => (b - c.bati) * k * o; const py = (e: number) => (c.kuzey - e) * o;
-  const yol = (n: [number, number][]) => `M${n.map(([b, e]) => `${px(b).toFixed(1)},${py(e).toFixed(1)}`).join('L')}Z`;
+  const [v, setV] = useState<V | null>(null); const [secili, setSecili] = useState<string[]>(['Devam eden işler']); const [kart, setKart] = useState<Ipucu | null>(null);
+  const h = useAltlik(); const { kap, olay, kutu } = useIpucu();
+  useEffect(() => { void istek<V>('/operasyon-haritasi').then(setV).catch(() => setV(null)); }, []);
+  if (!h || !v) return null;
   const ac = (x: string) => setSecili(secili.includes(x) ? secili.filter((y) => y !== x) : [...secili, x]);
-  const isaret = (katman: string, n: Nokta, i: number) => {
-    const x = px(n.boylam), y = py(n.enlem); const t = (s: string) => <title>{s}</title>; const tik = () => setKart({ ...n, katman } as Nokta);
-    if (katman === 'Devam eden işler') return <circle key={`d${i}`} cx={x} cy={y} r={5 + Math.min(12, Number(n.toplam))} fill="#2f6fd6" fillOpacity={0.35} stroke="#2f6fd6" onClick={tik}>{t(`${n.il}: ${n.toplam} iş · Kritik ${n.kritik} · Yüksek ${n.yuksek} · Beklemede ${n.beklemede}`)}</circle>;
-    if (katman === 'İş Birliği Firmaları') return <circle key={`f${i}`} cx={x} cy={y} r={5} fill={String(n.renk)} stroke="#fff" onClick={tik}>{t(`${n.ad ?? n.etiket}`)}</circle>;
-    if (katman === 'Bağlama noktaları') return <rect key={`b${i}`} x={x - 3} y={y - 3} width={6} height={6} fill="none" stroke="#1d3557" onClick={tik}>{t(`${n.ad} · ${n.tur}`)}</rect>;
-    if (katman === 'Kapasite doluluğu') return <polygon key={`k${i}`} points={`${x},${y - 6} ${x - 6},${y + 5} ${x + 6},${y + 5}`} fill={RENK[String(n.renk)] ?? '#888'} onClick={tik}>{t(`${n.ad}: %${n.doluluk} (${n.aktifIs}/${n.kapasite})`)}</polygon>;
-    if (katman === 'Süresi aşılan veya Beklemede dosyalar') return <circle key={`s${i}`} cx={x} cy={y} r={6} fill="none" stroke="#d22d2d" strokeWidth={2} onClick={tik}>{t(`${n.dosya_no} · ${n.statu}`)}</circle>;
-    return <circle key={`p${i}`} cx={x} cy={y} r={4} fill="#6a3d9a" onClick={tik}>{t(`${n.ad}`)}</circle>;
-  };
+  const tanim = (k: string) => KATMAN[k] ?? VARSAYILAN;
   return <details><summary>Operasyon Haritası</summary><Talimat b="Operasyon Haritası" />
     <div className="dugmeler" role="tablist">{v.katmanlar.map((x) => <button key={x.katman} role="tab" aria-selected={secili.includes(x.katman)} className={secili.includes(x.katman) ? 'btn kucuk' : 'btn2 kucuk'} disabled={!x.acik} title={x.neden ?? x.kaynak} onClick={() => ac(x.katman)}>{x.katman}{x.acik ? ` (${v.veri[x.katman]?.length ?? 0})` : ''}</button>)}</div>
-    <svg viewBox={`0 0 ${G} ${Y}`} style={{ width: '100%', background: 'var(--zemin2, #eef3f8)', borderRadius: 8 }} role="img" aria-label="Operasyon haritası">
-      {a.halkalar.map((h, i) => <path key={i} d={yol(h.n)} fill={h.tr ? 'var(--kart, #fff)' : 'var(--zemin3, #dde3ea)'} stroke="#9aa6b2" strokeWidth={0.6} />)}
-      {secili.flatMap((s) => (v.veri[s] ?? []).map((n, i) => isaret(s, n, i)))}
-    </svg>
-    {kart && <div className="kart">{Object.entries(kart).filter(([x]) => !['enlem', 'boylam', 'kimlik', 'renk'].includes(x)).map(([x, d]) => <div key={x}><b>{x}</b>: {d === null ? '—' : String(d)}</div>)}</div>}
+    <div className="hr-kap" ref={kap}>
+      <svg viewBox={`0 0 ${HG} ${HY}`} className="hr-svg" role="img" aria-label="Operasyon haritası">
+        {h.zemin}
+        {secili.flatMap((s) => (v.veri[s] ?? []).map((n, i) => { const t = tanim(s); const b = t.bilgi(n); return <g key={`${s}${i}`} onClick={() => setKart(b)} {...olay({ ...b, satirlar: [...b.satirlar, 'Ayrıntı için tıklayınız'] })}>{t.ciz(n, h.px(n.boylam), h.py(n.enlem))}</g>; }))}
+      </svg>
+      {kutu}
+    </div>
+    {secili.length > 0 && <div className="hr-lejantlar">{secili.map((s) => <Lejant key={s} baslik={s} ogeler={tanim(s).lejant(v.veri[s] ?? [])} />)}</div>}
+    {kart && <div className="hr-kart"><div className="hr-kart-ust"><b>{kart.baslik}</b><button type="button" className="btn2 kucuk" onClick={() => setKart(null)}>Kapat</button></div>{kart.satirlar.map((x) => <div key={x} className="hr-kart-satir">{x}</div>)}</div>}
     {v.katmanlar.filter((x) => !x.acik).map((x) => <div className="not" key={x.katman}>{x.katman}: {x.neden}</div>)}
-    <small>Altlık: {a.kaynak}. Harita YATONET 360 sunucusunda çizilir.</small></details>;
+    <small>Altlık: {h.a.kaynak}. Harita YATONET 360 sunucusunda çizilir.</small></details>;
 }
