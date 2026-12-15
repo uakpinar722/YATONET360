@@ -60,7 +60,8 @@ export function GumrukTalimati({ dosya }: { dosya: string }) {
   useEffect(() => { void onizle(); void yk(); }, [dosya]);
   if (!on) return null; // yalnız yabancı bayraklı yatta
   return <div className="blok"><Bolum b="Gümrük Müşaviri Talimatı" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div key={x.kimlik} className="not">{new Date(x.zaman).toLocaleString('tr-TR')} · {x.musavir_adi} ({x.eposta}) · Gönderen: {x.gonderen}</div>)}
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Gümrük Müşaviri</th><th>E-posta</th><th>Gönderen</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Zaman" className="sut-dar"><b>{new Date(x.zaman).toLocaleString('tr-TR')}</b></td><td data-ad="Gümrük Müşaviri">{x.musavir_adi}</td><td data-ad="E-posta">{x.eposta}</td><td data-ad="Gönderen">{x.gonderen}</td></tr>)}</tbody></STablo></div>}
     <div className="yan"><label htmlFor="gm-a">Gümrük Müşaviri</label><input id="gm-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} onBlur={() => void onizle()} />
     <label htmlFor="gm-e">E-posta</label><input id="gm-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
     <label htmlFor="gm-d">Dil</label><select id="gm-d" value={f.dil} onChange={(e) => { const g = { ...f, dil: e.target.value }; setF(g); void onizle(g); }}><option value="tr">Türkçe</option><option value="en">İngilizce</option></select></div>

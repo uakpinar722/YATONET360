@@ -58,5 +58,6 @@ export function SahiplikDevri() {
       <label htmlFor="sh-g">Gerekçe</label><input required id="sh-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <label className="kutu"><input type="checkbox" checked={f.izinler} onChange={(e) => setF({ ...f, izinler: e.target.checked })} /><span>Eski Rolün İzinlerini de Ekle</span></label>
       <button className="btn2 kucuk" disabled={!f.eskiRol.trim() || !f.yeniRol.trim() || !f.gerekce.trim()} onClick={() => void istek<{ sayilar: Record<string, number> }>('/sahiplik/devir', f).then((r) => { setM(`Devredildi: ${Object.entries(r.sayilar).map(([k, n]) => `${k} ${n}`).join(', ')}`); setF({ eskiRol: '', yeniRol: '', gerekce: '', izinler: false }); return yk(); }).catch((e) => setM(e.message))}>Devret</button></>}
-    {v.devirler.map((x, i) => <div className="ozet" key={i}>{tarih(x.zaman)} · {x.eski} → {x.yeni} · {x.gerekce}</div>)}</details>;
+    {v.devirler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Eski Rol</th><th>Yeni Rol</th><th>Gerekçe</th></tr></thead>
+      <tbody>{v.devirler.map((x, i) => <tr key={i}><td data-ad="Zaman" className="sut-dar"><b>{tarih(x.zaman)}</b></td><td data-ad="Eski Rol">{x.eski}</td><td data-ad="Yeni Rol">{x.yeni}</td><td data-ad="Gerekçe">{x.gerekce}</td></tr>)}</tbody></STablo></div>}</details>;
 }

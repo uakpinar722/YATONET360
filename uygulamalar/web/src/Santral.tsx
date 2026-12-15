@@ -61,7 +61,8 @@ export function SantralDahilileri() {
   if (!v) return null;
   const kaydet = () => void istek('/santral/dahili', f).then(() => { setM('Dahili kaydedildi.'); setF({ kullanici: '', dahili: '' }); yk(); }).catch((e) => setM(e.message));
   return <details><summary><span className="oz-bas">Santral Dahilileri</span><span className="oz-ek">{v.dahililer.length}</span></summary><Talimat b="Santral Dahilileri" />{m && <div className="not" role="status">{m}</div>}
-    {v.dahililer.length === 0 ? <div className="not">Dahili tanımlı değil.<div className="ilk-adim">İlk adım: Santral hesabındaki dahili numaraları kişilere tanımlayınız.</div></div> : v.dahililer.map((x) => <div key={x.kullanici_ref}>{x.dahili} · {x.ad_soyad}</div>)}
+    {v.dahililer.length === 0 ? <div className="not">Dahili tanımlı değil.<div className="ilk-adim">İlk adım: Santral hesabındaki dahili numaraları kişilere tanımlayınız.</div></div> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dahili</th><th>Ad Soyad</th></tr></thead>
+      <tbody>{v.dahililer.map((x) => <tr key={x.kullanici_ref}><td data-ad="Dahili" className="sut-dar"><b>{x.dahili}</b></td><td data-ad="Ad Soyad">{x.ad_soyad}</td></tr>)}</tbody></STablo></div>}
     <div className="yan"><label htmlFor="sdh-k">Kişi</label><select id="sdh-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
     <label htmlFor="sdh-d">Dahili</label><input id="sdh-d" inputMode="numeric" value={f.dahili} onChange={(e) => setF({ ...f, dahili: e.target.value })} /></div>
     <button type="button" className="btn2 kucuk" disabled={!f.kullanici || !f.dahili.trim()} onClick={kaydet}>Kaydet</button>

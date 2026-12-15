@@ -569,7 +569,8 @@ function GozetimNotu({ dosyalar, yenile }: { dosyalar: { kimlik: string; dosya_n
   if (dosyalar.length === 0) return null;
   const bekleyen = dosyalar.filter((d) => !d.gozetim_notu).length;
   return <><div className="bolum">Haftalık Gözetim Notu {bekleyen > 0 && <Rozet s="sari" c={`${bekleyen} Dosyada Bekleniyor`} />}</div>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{dosyalar.map((d) => <div key={d.kimlik}>{d.dosya_no} · {d.gozetim_notu ?? 'Bu hafta not yazılmadı'}</div>)}
+    <div className="ozet"><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya</th><th>Gözetim Notu</th></tr></thead>
+      <tbody>{dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Dosya" className="sut-dar"><b>{d.dosya_no}</b></td><td data-ad="Gözetim Notu">{d.gozetim_notu ?? <Rozet s="sari" c="Bu hafta not yazılmadı" />}</td></tr>)}</tbody></STablo></div>
       <label htmlFor="gn-d">Dosya</label><select required id="gn-d" value={s} onChange={(e) => { setS(e.target.value); setN(dosyalar.find((d) => d.kimlik === e.target.value)?.gozetim_notu ?? ''); }}><option value="">Seçiniz</option>{dosyalar.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.dosya_no}</option>)}</select>
       <label htmlFor="gn-n">Gözetim Notu</label><textarea required id="gn-n" value={n} onChange={(e) => setN(e.target.value)} />
       <button className="btn2 kucuk" disabled={!s || !n.trim()} onClick={() => void istek(`/dosya/${s}/gozetim-notu`, { notu: n }).then(() => { setM('Gözetim notu kaydedildi.'); setS(''); setN(''); yenile(); }).catch((e) => setM(e.message))}>Gözetim Notunu Kaydet</button></div></>;
@@ -848,7 +849,8 @@ function KaynakRisk({ mudur }: { mudur: boolean }) {
     {v.muadil.buDonemBekliyor && mudur && <div className="ozet kart-sol"><label htmlFor="mgg">Gözden Geçirme Sonucu</label><input required id="mgg" value={a} onChange={(e) => setA(e.target.value)} /><div className="dugmeler"><button className="btn2 kucuk" disabled={!a.trim()} onClick={gg}>Gözden Geçirildi Olarak Kaydet</button></div></div>}
     <Bolum b="Tedarikçi Karnesi (Son 180 Gün)" />
     {v.supheli > 0 && <div className="uyari">Açık şüpheli ürün bildirimi: {v.supheli}</div>}
-    {v.tedarikciler.length === 0 ? <Bos m="Son 180 günde teslim tarihi gelen sipariş bulunmamaktadır." adim="Teslim tarihi gelen sipariş oluştuğunda tedarikçi karnesi burada hesaplanır." /> : v.tedarikciler.map((x) => <div key={x.kimlik} className={x.esikAlti ? 'uyari' : 'soru'}><span>{x.unvan} · {x.siparis} sipariş · Zamanında teslim {y(x.zamanindaOrani)} · Kabul {y(x.kabulOrani)} · Puan {x.puan === null ? 'Yetersiz veri (en az 3 sipariş)' : String(x.puan).replace('.', ',')}{x.esikAlti ? ` · Eşik (${x.esik}) altında` : ''}</span></div>)}
+    {v.tedarikciler.length === 0 ? <Bos m="Son 180 günde teslim tarihi gelen sipariş bulunmamaktadır." adim="Teslim tarihi gelen sipariş oluştuğunda tedarikçi karnesi burada hesaplanır." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Tedarikçi</th><th className="tutar">Sipariş</th><th className="tutar">Zamanında Teslim</th><th className="tutar">Kabul</th><th className="tutar">Puan</th><th className="sut-dar">Durum</th></tr></thead>
+      <tbody>{v.tedarikciler.map((x) => <tr key={x.kimlik}><td data-ad="Tedarikçi"><b>{x.unvan}</b></td><td data-ad="Sipariş" className="tutar">{x.siparis}</td><td data-ad="Zamanında Teslim" className="tutar">{y(x.zamanindaOrani)}</td><td data-ad="Kabul" className="tutar">{y(x.kabulOrani)}</td><td data-ad="Puan" className="tutar">{x.puan === null ? '—' : String(x.puan).replace('.', ',')}</td><td data-ad="Durum" className="sut-dar">{x.puan === null ? <Rozet s="gri" c="Yetersiz veri (en az 3 sipariş)" /> : x.esikAlti ? <Rozet s="kirmizi" c={`Eşik (${x.esik}) altında`} /> : <Rozet s="yesil" c="Uygun" />}</td></tr>)}</tbody></STablo></div>}
   </details>;
 }
 
@@ -967,7 +969,8 @@ function SicilKalitesi() {
       <ParcaliSatir metin={`Belge: ${yz(x.gecerli_belge)} geçerli, ${yz(x.dolan_belge)} süresi dolmuş · Personel: ${yz(x.personel)} · Tesis: ${yz(x.tesis)} · Ekipman: ${yz(x.ekipman)} (${yz(x.kullanilamaz_ekipman)} kullanılamaz)`} />
       {v.hazirlar && <><label htmlFor={`yd-${x.firma}`}>Gözden Geçirme Değerlendirmesi</label><textarea required id={`yd-${x.firma}`} rows={2} value={g[x.firma] ?? ''} onChange={(e) => setG({ ...g, [x.firma]: e.target.value })} />
         <div className="dugmeler"><button className="btn2 kucuk" disabled={!g[x.firma]?.trim()} onClick={() => void istek(`/sicil/yildonumu/${x.firma}/onaya-gonder`, { degerlendirme: g[x.firma] }).then(() => { setM('Paket Firma Yönetimi Yöneticisine gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</button></div></>}</div>)}
-    {v.guncellenmeyen.length > 0 && <><Bolum b="12 Aydır Güncellenmeyen Kayıtlar" />{v.guncellenmeyen.map((x) => <div key={x.kimlik} className="not">{x.sicil_no} · {x.ticari_unvan} · Son güncelleme: {tarih(x.guncelleme_zamani)}</div>)}</>}
+    {v.guncellenmeyen.length > 0 && <><Bolum b="12 Aydır Güncellenmeyen Kayıtlar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sicil No</th><th>Ticari Unvan</th><th className="sut-dar">Son Güncelleme</th></tr></thead>
+      <tbody>{v.guncellenmeyen.map((x) => <tr key={x.kimlik}><td data-ad="Sicil No" className="sut-dar"><b>{x.sicil_no}</b></td><td data-ad="Ticari Unvan">{x.ticari_unvan}</td><td data-ad="Son Güncelleme" className="sut-dar">{tarih(x.guncelleme_zamani)}</td></tr>)}</tbody></STablo></div></>}
   </details>;
 }
 
@@ -1056,7 +1059,8 @@ function AskiAcikIsler() {
   useEffect(() => { void istek<typeof l>('/aski/acik-isler').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
   return <><Bolum b="Acil" />{[...new Set(l.map((x) => x.ticari_unvan))].map((f) => <div key={f} className="ozet kart-sol hata"><div className="ust2"><b>Geçici Askıdaki Firmanın Açık Dosyaları · {f}</b><Rozet s="kirmizi" c="Acil" /></div>
-    {l.filter((x) => x.ticari_unvan === f).map((x) => <div key={x.kimlik} className="not">{x.dosya_no} · {x.is_emri_no} ({x.statu}) · Öneri: {x.oneri}{x.dosya_sorumlusu ? ` · Karar: ${x.dosya_sorumlusu}` : ''}</div>)}</div>)}</>;
+    <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya</th><th className="sut-dar">İş Emri</th><th className="sut-dar">Statü</th><th>Öneri</th><th>Karar</th></tr></thead>
+      <tbody>{l.filter((x) => x.ticari_unvan === f).map((x) => <tr key={x.kimlik}><td data-ad="Dosya" className="sut-dar"><b>{x.dosya_no}</b></td><td data-ad="İş Emri" className="sut-dar">{x.is_emri_no}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Öneri">{x.oneri}</td><td data-ad="Karar">{x.dosya_sorumlusu ?? '—'}</td></tr>)}</tbody></STablo></div></div>)}</>;
 }
 
 /** YG-1691: Kalibrasyon Envanteri. */

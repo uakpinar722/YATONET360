@@ -171,13 +171,13 @@ describe('kurumsal aylık filo ve cari hesap raporu (YG-765)', () => {
   });
 });
 
-describe('rapor PDF ve Word, Cilt I göstergeleri, gider planı (YG-761, YG-762, YG-765, YG-758)', () => {
+describe('rapor PDF ve Word, performans göstergeleri, gider planı (YG-761, YG-762, YG-765, YG-758)', () => {
   it('RP-TIC-002 ve CEO raporu PDF/Word iner; göstergeler hedefle trafik ışığı alır; gider planı nakit tahminine girer', async () => {
     const tid = await o.gir('tid');
     expect((await o.ist('GET', '/api/yonetim-raporu/belge?donem=2026-10', await o.gir('ds'))).statusCode).toBe(404);
     const w = await o.ist('GET', '/api/yonetim-raporu/belge?donem=2026-10&bicim=docx', tid); expect(w.statusCode).toBe(200); expect(w.rawPayload.subarray(0, 2).toString()).toBe('PK'); expect(w.rawPayload.includes(Buffer.from('word/document.xml'))).toBe(true);
     const pdf = await o.ist('GET', '/api/yonetim-raporu/belge?donem=2026-10', tid); expect(pdf.statusCode).toBe(200); expect(pdf.rawPayload.subarray(0, 4).toString()).toBe('%PDF');
-    const { ceoRaporuTanim } = await import('../src/rapor_belge.js'); const c = await ceoRaporuTanim(o.db, '2026-10'); expect(c.bolumler.map((x) => x.baslik)).toContain('Cilt I §9 Performans Göstergeleri');
+    const { ceoRaporuTanim } = await import('../src/rapor_belge.js'); const c = await ceoRaporuTanim(o.db, '2026-10'); expect(c.bolumler.map((x) => x.baslik)).toContain('Performans Göstergeleri');
     expect((await o.ist('GET', '/api/ceo-raporu/belge?donem=2026-10&bicim=docx', tid)).statusCode).toBe(200);
     const { gostergeleriHesapla, GOSTERGELER } = await import('../src/gosterge.js'); expect(GOSTERGELER.length).toBe(26); // YG-783: +2 tahsilat süresi
     const g0 = await gostergeleriHesapla(o.db, () => true); expect(g0.length).toBe(26);

@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { STablo, durumRenk } from './SiraliTablo';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -22,7 +23,8 @@ export function YontemRaporu({ dosya }: { dosya: string }) {
   const kaydet = () => void istek<{ raporNo: string }>(`/dosya/${dosya}/yontem-raporu`, { kapsam: f.kapsam, malzeme: f.malzeme, sira: f.sira, eszamanli: f.eszamanli || undefined, muadil: f.muadil.split('\n').map((x) => x.trim()).filter(Boolean), veriFoyleri: vf.filter((x) => x.malzeme.trim() || x.belge), sinirlar: sinirVar ? [{ tur: f.tur, sicaklikMin: f.sicaklikMin, sicaklikMax: f.sicaklikMax, nemMin: f.nemMin, nemMax: f.nemMax }] : [] })
     .then((r) => { setM(`${r.raporNo} Teknik Müdür onayına gönderildi.`); setF(bos); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Onarım Yöntem Raporu" />{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.map((x) => <div key={x.kimlik}>{x.rapor_no} · {x.durum}</div>)}</div>
+    <div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th className="sut-dar">Durum</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b>{x.rapor_no}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}</div>
     {al('kapsam', 'Yöntem Kapsamı', true)}{al('malzeme', 'Malzeme Tablosu', true)}{al('sira', 'Uygulama Sırası', true)}{al('eszamanli', 'Eş Zamanlı Yapılamayacak İşler', true)}{al('muadil', 'Muadil Parçalar (her satıra bir parça)', true)}
     <Bolum b="Malzeme Veri Föyleri (Her Malzeme için)" />
     {vf.map((x, n) => <div key={n} className="ozet"><label htmlFor={`vf-m-${n}`}>Malzeme</label><input id={`vf-m-${n}`} value={x.malzeme} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, malzeme: e.target.value } : z)))} />

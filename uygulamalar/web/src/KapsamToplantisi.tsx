@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { guvenliAdres, tarih, tarihSaat, isoZaman } from './bicim';
@@ -42,7 +43,8 @@ export function KapsamToplantisi({ id }: { id: string }) {
       {t && <>
         <Bolum b="Kararlar" />
         {v.kararlar.length === 0 && <div className="bos">Karar girilmedi.</div>}
-        {v.kararlar.map((x) => <div key={x.kimlik}>{x.aktarim_hedefi ?? 'Karar'} · {x.metin} · {x.sorumlu} · {tarih(x.hedef)}{x.gorev_durumu ? ` · Görev: ${x.gorev_durumu}` : ''}</div>)}
+        {v.kararlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Aktarım Hedefi</th><th>Karar</th><th>Sorumlu</th><th className="sut-dar">Hedef Tarih</th><th className="sut-dar">Görev Durumu</th></tr></thead>
+          <tbody>{v.kararlar.map((x) => <tr key={x.kimlik}><td data-ad="Aktarım Hedefi" className="sut-dar"><b>{x.aktarim_hedefi ?? 'Karar'}</b></td><td data-ad="Karar">{x.metin}</td><td data-ad="Sorumlu">{x.sorumlu}</td><td data-ad="Hedef Tarih" className="sut-dar">{tarih(x.hedef)}</td><td data-ad="Görev Durumu" className="sut-dar">{x.gorev_durumu ? <em className={`rozet ${durumRenk(x.gorev_durumu)}`}>{x.gorev_durumu}</em> : '—'}</td></tr>)}</tbody></STablo></div>}
         {v.ds && t.durum === 'Planlandı' && <>
           <label htmlFor="kt-a">Aktarım Hedefi</label><select id="kt-a" value={k.aktarim} onChange={(e) => setK({ ...k, aktarim: e.target.value })}>{v.aktarimlar.map((x) => <option key={x}>{x}</option>)}</select>
           <label htmlFor="kt-m">Karar</label><textarea id="kt-m" value={k.metin} onChange={(e) => setK({ ...k, metin: e.target.value })} />

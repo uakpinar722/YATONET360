@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
+import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder, istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 
@@ -69,7 +70,8 @@ export function DosyaEksperi({ id }: { id: string }) {
     {v.eksperler.map((x) => <div className="ozet" key={x.kimlik}><b>{x.ad}</b><div className="not">{x.unvan ? `${x.unvan} · ` : ''}{x.eposta}{x.hesap_durumu ? ` · Hesap: ${x.hesap_durumu}` : ''}</div></div>)}
     {al('ad', 'Ad Soyad')}{al('unvan', 'Eksper veya Eksper Şirketi Unvanı')}{al('eposta', 'E-posta')}{al('telefon', 'Cep Telefonu')}
     <button className="btn2 kucuk" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => is(istek(`/dosya/${id}/eksper`, f).then((r) => { setF({ ad: '', eposta: '', telefon: '', unvan: '' }); return r; }), 'Eksper dosyaya eklendi.')}>Eksperi Ekle</button>
-    {v.yanitlar.length > 0 && <><Bolum b="Davet Yanıtları" />{v.yanitlar.map((x, n) => <div key={n}>{x.kontrol_noktasi_no} · {saat(x.planlanan_zaman)} · {x.eksper}: {x.yanit}</div>)}</>}
+    {v.yanitlar.length > 0 && <><Bolum b="Davet Yanıtları" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kontrol Noktası</th><th className="sut-dar">Planlanan Zaman</th><th>Eksper</th><th className="sut-dar">Yanıt</th></tr></thead>
+      <tbody>{v.yanitlar.map((x, n) => <tr key={n}><td data-ad="Kontrol Noktası" className="sut-dar"><b>{x.kontrol_noktasi_no}</b></td><td data-ad="Planlanan Zaman" className="sut-dar">{saat(x.planlanan_zaman)}</td><td data-ad="Eksper">{x.eksper}</td><td data-ad="Yanıt" className="sut-dar"><em className={`rozet ${durumRenk(x.yanit)}`}>{x.yanit}</em></td></tr>)}</tbody></STablo></div></>}
     {v.randevular.length > 0 && <><Bolum b="Parça İncelemesi Randevuları" />{v.randevular.map((x) => <div className="ozet" key={x.kimlik}><b>{x.eksper} · İstenen: {saat(x.istenen_zaman)}</b><div className="not">{x.durum}{x.planlanan_zaman ? ` · ${saat(x.planlanan_zaman)}` : ''}{x.not_metni ? ` · ${x.not_metni}` : ''}</div>
       {x.durum === 'Talep Edildi' && <><label htmlFor={`rp-${x.kimlik}`}>Randevu Tarihi ve Saati</label><input id={`rp-${x.kimlik}`} type="datetime-local" value={p[x.kimlik] ?? ''} onChange={(e) => setP({ ...p, [x.kimlik]: e.target.value })} />
         <button className="btn2 kucuk" disabled={!p[x.kimlik]} onClick={() => is(istek(`/eksper-randevu/${x.kimlik}/planla`, { zaman: new Date(p[x.kimlik]!).toISOString() }), 'Randevu kaydedildi; eksper bilgilendirildi.')}>Randevuyu Kaydet</button></>}</div>)}</>}

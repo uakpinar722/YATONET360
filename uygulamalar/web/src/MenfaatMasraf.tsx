@@ -18,7 +18,8 @@ export function MenfaatListesi() {
   const [l, setL] = useState<MB[] | null>(null);
   useEffect(() => { void istek<MB[]>('/menfaat-bildirimleri').then(setL).catch(() => setL(null)); }, []);
   if (!l?.length) return null;
-  return <><Bolum b="Menfaat Bildirimleri" /><div className="ozet">{l.map((x) => <div key={x.kimlik}>{x.is_emri_no} · {x.ticari_unvan} · {x.kaynak} · {x.aciklama}</div>)}</div></>;
+  return <><Bolum b="Menfaat Bildirimleri" /><div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">İş Emri No</th><th>Ticari Unvan</th><th>Kaynak</th><th>Açıklama</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="İş Emri No" className="sut-dar"><b>{x.is_emri_no}</b></td><td data-ad="Ticari Unvan">{x.ticari_unvan}</td><td data-ad="Kaynak">{x.kaynak}</td><td data-ad="Açıklama">{x.aciklama}</td></tr>)}</tbody></STablo></div>}</div></>;
 }
 
 type FA = { kimlik: string; masraf_turu: string; fis_tarihi: string; belge_ozeti: string; ad_soyad: string };

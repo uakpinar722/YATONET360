@@ -393,7 +393,9 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       </Blok>}
       <Blok baslik="Açık Konular">
         {d.konular.length === 0 && <div className="not">Açık konu bulunmamaktadır.<div className="ilk-adim">İlk adım: Takip gereken konuyu Konu Aç ile açınız.</div></div>}
-        {d.konular.map((k) => <div key={k.kimlik}>{k.konu_no} · {k.konu_turu && k.konu_turu !== 'İş' ? `${k.konu_turu} · ` : ''}{k.baslik} · {k.sahip} · {k.statu} · {gun(k.hedef_tarih)}{k.gecikmis ? ' · Gecikmiş' : ''}{k.asama ? ` · Aşama: ${k.asama}` : ''}{k.kabul_olcutu ? ` · Kabul Ölçütü: ${k.kabul_olcutu}` : ''}{k.gerekli_belge ? ` · Gerekli Belge: ${k.gerekli_belge}` : ''}<KonuIslem kimlik={k.kimlik} surum={k.surum} statu={k.statu} yenile={() => void yukle()} />{d.rollerim.includes('Dosya Sorumlusu') && <KonuHedef kimlik={k.kimlik} surum={k.surum} statu={k.statu} yenile={() => void yukle()} />}</div>)}
+        {d.konular.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Konu No</th><th className="sut-dar">Konu Türü</th><th>Başlık</th><th>Sahip</th><th className="sut-dar">Statü</th><th className="sut-dar">Hedef Tarih</th><th>Aşama</th><th>Kabul Ölçütü</th><th>Gerekli Belge</th><th>İşlem</th></tr></thead>
+          <tbody>{d.konular.map((k) => <tr key={k.kimlik}><td data-ad="Konu No" className="sut-dar"><b>{k.konu_no}</b></td><td data-ad="Konu Türü" className="sut-dar">{k.konu_turu || '—'}</td><td data-ad="Başlık">{k.baslik}</td><td data-ad="Sahip">{k.sahip}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(k.statu)}`}>{k.statu}</em></td><td data-ad="Hedef Tarih" className="sut-dar">{gun(k.hedef_tarih)}{k.gecikmis && <> <em className="rozet kirmizi">Gecikmiş</em></>}</td><td data-ad="Aşama">{k.asama || '—'}</td><td data-ad="Kabul Ölçütü">{k.kabul_olcutu || '—'}</td><td data-ad="Gerekli Belge">{k.gerekli_belge || '—'}</td>
+            <td data-ad="İşlem"><KonuIslem kimlik={k.kimlik} surum={k.surum} statu={k.statu} yenile={() => void yukle()} />{d.rollerim.includes('Dosya Sorumlusu') && <KonuHedef kimlik={k.kimlik} surum={k.surum} statu={k.statu} yenile={() => void yukle()} />}</td></tr>)}</tbody></STablo></div>}
         <label htmlFor="n-tr">Konu Türü</label><select id="n-tr" value={kTur} onChange={(e) => setKTur(e.target.value)}>{['İş', 'Belge', 'Eğitim'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="n-b">Yeni Konu</label><input id="n-b" value={kBaslik} onChange={(e) => setKBaslik(e.target.value)} />
         <div className="iki-tarih"><div><label htmlFor="n-s">Sahibi</label><select id="n-s" value={kSahip} onChange={(e) => setKSahip(e.target.value)}><option value="">Seçiniz</option>{[...new Map(d.ekip.map((e) => [e.kullanici, e])).values()].map((e) => <option key={`${e.rol}-${e.kullanici}`} value={e.kullanici}>{e.rol} ({e.ad_soyad})</option>)}</select></div><div><label htmlFor="n-t">Hedef Tarih</label><input id="n-t" type="date" value={kTarih} onChange={(e) => setKTarih(e.target.value)} /></div></div>
@@ -516,7 +518,9 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
       <Olcum dosya={id} olcumler={v.olcumler} ekip={d.ekip} yenile={() => void yukle()} />{/* YG-134 */}
       <HasarBolgesi dosya={id} bolgeler={(v.bolgeler ?? []) as never} yenile={() => void yukle()} />{/* YG-131 */}
       <Blok baslik="Keşif">
-        {v.kesifler.map((k) => <div key={k.kimlik}>{saat(k.planlanan_baslangic)} · {k.amac_kapsam} · {k.durum}{k.cikis_durumu ? ` · ${k.cikis_durumu}` : ''}{k.durum === 'Planlandı' && !k.plan_onay_zamani && <> · Plan Teknik Yönetici onayı bekliyor <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/kesif/${k.kimlik}/plan-onay`, {}))}>Planı Onayla</button></>}</div>)}
+        {v.kesifler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Planlanan Başlangıç</th><th>Amaç ve Kapsam</th><th className="sut-dar">Durum</th><th>Çıkış Durumu</th><th>İşlem</th></tr></thead>
+          <tbody>{v.kesifler.map((k) => <tr key={k.kimlik}><td data-ad="Planlanan Başlangıç" className="sut-dar"><b>{saat(k.planlanan_baslangic)}</b></td><td data-ad="Amaç ve Kapsam">{k.amac_kapsam}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(k.durum)}`}>{k.durum}</em></td><td data-ad="Çıkış Durumu">{k.cikis_durumu || '—'}</td>
+            <td data-ad="İşlem">{k.durum === 'Planlandı' && !k.plan_onay_zamani ? <>Plan Teknik Yönetici onayı bekliyor <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/kesif/${k.kimlik}/plan-onay`, {}))}>Planı Onayla</button></> : '—'}</td></tr>)}</tbody></STablo></div>}
         {d.statu === 'Aktif' && d.asama === 'Keşif' && !acikKesif && <>
           <label htmlFor="ks-a">Keşfin Amacı ve Kapsamı</label><input id="ks-a" value={amac} onChange={(e) => setAmac(e.target.value)} />
           <div className="iki-tarih"><div><label htmlFor="ks-b">Başlangıç</label><input id="ks-b" type="datetime-local" value={kBas} onChange={(e) => setKBas(e.target.value)} /></div><div><label htmlFor="ks-s">Bitiş</label><input id="ks-s" type="datetime-local" value={kBit} onChange={(e) => setKBit(e.target.value)} /></div></div>
@@ -545,7 +549,9 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
           <label htmlFor={`bt-t-${b.kimlik}`}>Ayrıştırılan Bilgi Türü</label><select id={`bt-t-${b.kimlik}`} value={x.tur} onChange={(e) => setBTy({ ...bTy, [b.kimlik]: { ...x, tur: e.target.value } })}>{['Beyan', 'İlk Gözlem', 'Doğrulanmış Olgu', 'Teknik Varsayım'].map((s) => <option key={s}>{s}</option>)}</select>
           <label htmlFor={`bt-g-${b.kimlik}`}>Teyit Gerekçesi</label><input required id={`bt-g-${b.kimlik}`} value={x.ger} onChange={(e) => setBTy({ ...bTy, [b.kimlik]: { ...x, ger: e.target.value } })} />
           <button className="btn2 kucuk" disabled={!x.ger.trim()} onClick={() => void yap(() => istek(`/bulgu/${b.kimlik}/teyit`, { bilgiTuru: x.tur, gerekce: x.ger }), 'Bulgu teyit edildi.')}>Teyit Et</button></div>; })}
-        {v.bulgular.map((b) => <div key={b.kimlik}>{b.bulgu_no} · {b.hasar_onem_derecesi}{b.bolge_kodu ? ` · ${b.bolge_kodu}` : ''} · {b.konum_referansi} · {b.aciklama}{(b.beyanla_celisen || b.tam_ziya_onerisi) && (b.sigortaciya_bildirim_zamani ? ' · Sigortaya Bildirildi' : <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/bulgu/${b.kimlik}/sigorta-bildirimi`, {}))}>Sigortaya Bildirildi</button>)}</div>)}
+        {v.bulgular.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Bulgu No</th><th className="sut-dar">Önem Derecesi</th><th className="sut-dar">Bölge</th><th>Konum Referansı</th><th>Açıklama</th><th>Sigorta Bildirimi</th></tr></thead>
+          <tbody>{v.bulgular.map((b) => <tr key={b.kimlik}><td data-ad="Bulgu No" className="sut-dar"><b>{b.bulgu_no}</b></td><td data-ad="Önem Derecesi" className="sut-dar">{b.hasar_onem_derecesi}</td><td data-ad="Bölge" className="sut-dar">{b.bolge_kodu || '—'}</td><td data-ad="Konum Referansı">{b.konum_referansi}</td><td data-ad="Açıklama">{b.aciklama}</td>
+            <td data-ad="Sigorta Bildirimi">{(b.beyanla_celisen || b.tam_ziya_onerisi) ? (b.sigortaciya_bildirim_zamani ? <em className="rozet yesil">Sigortaya Bildirildi</em> : <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/bulgu/${b.kimlik}/sigorta-bildirimi`, {}))}>Sigortaya Bildirildi</button>) : '—'}</td></tr>)}</tbody></STablo></div>}
         <label htmlFor="bg-k">Konum Referansı</label><input id="bg-k" value={bKonum} onChange={(e) => setBKonum(e.target.value)} placeholder="Baştan 8 m, sancak" />
         <div className="iki-tarih"><div><label htmlFor="bg-b">Bölge Kodu</label><input id="bg-b" value={bBolge} onChange={(e) => setBBolge(e.target.value)} placeholder="S1" /></div><div><label htmlFor="bg-o">Önem</label><select id="bg-o" value={bOnem} onChange={(e) => setBOnem(e.target.value)}>{['Kritik', 'Yüksek', 'Orta', 'Düşük', 'Gözlem'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
         <label htmlFor="bg-a">Açıklama</label><input id="bg-a" value={bAcik} onChange={(e) => setBAcik(e.target.value)} />
@@ -603,7 +609,9 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
       </>}
       <Blok baslik="Kontrol Listeleri"><KontrolListeleri dosya={id} kayitlar={v.kontrolListeleri} yap={yap} /></Blok>
       <Blok baslik="Garanti ve Şikâyet">
-        {v.garantiKayitlari.map((g) => <div key={g.kimlik}>{g.kayit_no} · {g.statu} · <Oncelik o={g.oncelik} />{g.yanit_son ? ` · Yanıt Son: ${saat(g.yanit_son)}` : ''}{g.karar ? ` · ${g.karar}` : ''}{g.sikayet_sonucu ? ` · ${g.sikayet_sonucu}` : ''}{!g.karar && g.statu !== 'Kapalı' && g.kayit_turu.includes('Garanti bildirimi') && <GarantiKarar id={g.kimlik} yap={yap} />}<GarantiYanit id={g.kimlik} yap={yap} /></div>)}
+        {v.garantiKayitlari.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kayıt No</th><th className="sut-dar">Statü</th><th className="sut-dar">Öncelik</th><th className="sut-dar">Yanıt Son</th><th>Karar</th><th>Şikâyet Sonucu</th></tr></thead>
+          <tbody>{v.garantiKayitlari.map((g) => <tr key={g.kimlik}><td data-ad="Kayıt No" className="sut-dar"><b>{g.kayit_no}</b></td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(g.statu)}`}>{g.statu}</em></td><td data-ad="Öncelik" className="sut-dar"><Oncelik o={g.oncelik} /></td><td data-ad="Yanıt Son" className="sut-dar">{g.yanit_son ? saat(g.yanit_son) : '—'}</td><td data-ad="Karar">{g.karar || '—'}</td><td data-ad="Şikâyet Sonucu">{g.sikayet_sonucu || '—'}</td></tr>)}</tbody></STablo></div>}
+        {v.garantiKayitlari.map((g) => <div key={`gi-${g.kimlik}`} className="ozet kart-sol"><b>{g.kayit_no}</b>{!g.karar && g.statu !== 'Kapalı' && g.kayit_turu.includes('Garanti bildirimi') && <GarantiKarar id={g.kimlik} yap={yap} />}<GarantiYanit id={g.kimlik} yap={yap} /></div>)}
         <label htmlFor="gs-t">Kayıt Türü</label><select id="gs-t" value={gsTur} onChange={(e) => setGsTur(e.target.value)}><option>Garanti bildirimi</option><option>Şikâyet</option></select>
         <label htmlFor="gs-a">{gsTur === 'Şikâyet' ? 'Şikâyet Konusu' : 'Belirti'}</label><input id="gs-a" value={gsAcik} onChange={(e) => setGsAcik(e.target.value)} />
         {gsTur !== 'Şikâyet' && <><label><input type="checkbox" checked={gsYd} onChange={(e) => setGsYd(e.target.checked)} /> Yat Yurt Dışında</label>{gsYd && <label><input type="checkbox" checked={gsYer} onChange={(e) => setGsYer(e.target.checked)} /> Yerinde Müdahale İsteniyor (Ayrı Teklif)</label>}</>}
@@ -667,7 +675,8 @@ export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) 
       {hata && <div className="hata" role="alert">{hata}</div>}
       {r && r.length === 0 && <Bos m="Sonuç bulunamadı." adim="Aramayı dosya numarası, yat adı veya kişi adıyla yeniden deneyiniz." />}
       {r && r.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th><th>Yat</th><th>Durum</th><th className="sut-dar" /></tr></thead><tbody>{r.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}{d.ana_no ? ` → ${d.ana_no}` : ''}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Durum"><Oncelik o={d.oncelik} /> {d.statu}</td><td data-ad="İşlem" className="sut-dar sag-hiza"><button className="btn2 kucuk" onClick={() => ac(d.ana_kimlik ?? d.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>}
-      {fl.length > 0 && <><Bolum b="Firmalar" /><div className="ozet">{fl.map((x) => <div key={x.kimlik}>{x.sicil_no} · {x.ticari_unvan} · {x.kayit_rolu} · {x.ag_statusu}</div>)}</div></>}
+      {fl.length > 0 && <><Bolum b="Firmalar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sicil No</th><th>Ticari Unvan</th><th>Kayıt Rolü</th><th className="sut-dar">Ağ Statüsü</th></tr></thead>
+        <tbody>{fl.map((x) => <tr key={x.kimlik}><td data-ad="Sicil No" className="sut-dar"><b>{x.sicil_no}</b></td><td data-ad="Ticari Unvan">{x.ticari_unvan}</td><td data-ad="Kayıt Rolü">{x.kayit_rolu}</td><td data-ad="Ağ Statüsü" className="sut-dar"><em className={`rozet ${durumRenk(x.ag_statusu)}`}>{x.ag_statusu}</em></td></tr>)}</tbody></STablo></div></>}
     </>
   );
 }
@@ -684,7 +693,8 @@ function BelgeListesi({ dosya }: { dosya: string }) {
   const [l, setL] = useState<{ belge: string; grup: string; zorunlu: boolean; durum: string }[]>([]);
   useEffect(() => { void istek<typeof l>(`/dosya/${dosya}/belge-listesi`).then(setL).catch(() => setL([])); }, [dosya]);
   if (!l.length) return null;
-  return <Blok baslik="İstenecek Belgeler">{l.map((x) => <div key={x.belge} className={x.durum === 'Eksik' ? 'uyari' : undefined}>{x.grup} · {x.belge} · {x.durum}</div>)}</Blok>;
+  return <Blok baslik="İstenecek Belgeler"><div className="tablo"><STablo className="kartli"><thead><tr><th>Grup</th><th>Belge</th><th className="sut-dar">Durum</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.belge}><td data-ad="Grup"><b>{x.grup}</b></td><td data-ad="Belge">{x.belge}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div></Blok>;
 }
 
 /** YG-051, YG-052: Saha Sorumlusu talebi ve geri çekme Teknik Müdür onayına; ret halinde T&O Direktörüne taşınır. */
@@ -707,7 +717,8 @@ function KapanisAsamalari({ dosya }: { dosya: string }) {
   const [l, setL] = useState<{ asama: string; durum: string; kosul: string }[]>([]);
   useEffect(() => { void istek<typeof l>(`/dosya/${dosya}/kapanis-asamalari`).then(setL).catch(() => setL([])); }, [dosya]);
   if (!l.length) return null;
-  return <Blok baslik="Kapanış Aşamaları">{l.map((x) => <div key={x.asama}>{x.asama} · {x.durum} · {x.kosul}</div>)}</Blok>;
+  return <Blok baslik="Kapanış Aşamaları"><div className="tablo"><STablo className="kartli"><thead><tr><th>Aşama</th><th className="sut-dar">Durum</th><th>Koşul</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.asama}><td data-ad="Aşama"><b>{x.asama}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Koşul">{x.kosul}</td></tr>)}</tbody></STablo></div></Blok>;
 }
 
 /** YG-895: onay beklerken tesisin fiilî bekleme ve muhafaza gideri; günlük kalem ve haftalık özet (LGM bekleme ücreti yok). */

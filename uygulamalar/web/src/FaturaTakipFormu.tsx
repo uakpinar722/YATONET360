@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { STablo } from './SiraliTablo';
 import { useState } from 'react';
 import { istek } from './api';
 import { eur, tarih, tarihSaat } from './bicim';
@@ -25,8 +26,10 @@ export function FaturaTakipFormu({ id }: { id: string }) {
     <div>Muhasebeye İletim: {f.muhasebeyeIletim ? tarihSaat(f.muhasebeyeIletim as string) : '---'}{f.gecIslendi ? ' · 8 saati aşarak işlendi' : ''}</div>
     <Bolum b="Tahsilat ve Alacak" />
     <div>Vade: {tarih(v.vade)} · Tahsil Edilen: {eur(v.tahsilEdilenEur)} · Kalan: {eur(v.kalanEur)}{v.gecikmeGun ? ` · ${v.gecikmeGun} gün gecikmede` : ''}</div>
-    {v.tahsilatlar.map((x, n) => <div key={n}>{tarih(x.tarih)} · {eur(x.tutar_eur)} · {x.kanal}{x.referans ? ` · ${x.referans}` : ''}</div>)}
-    {v.alacakTakip.map((x, n) => <div key={`a${n}`}>{tarihSaat(x.zaman)} · {x.basamak} · {x.sorumlu_rol}</div>)}
+    {v.tahsilatlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="tutar">Tutar</th><th>Kanal</th><th>Referans</th></tr></thead>
+      <tbody>{v.tahsilatlar.map((x, n) => <tr key={n}><td data-ad="Tarih" className="sut-dar"><b>{tarih(x.tarih)}</b></td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="Kanal">{x.kanal}</td><td data-ad="Referans">{x.referans || '—'}</td></tr>)}</tbody></STablo></div>}
+    {v.alacakTakip.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Basamak</th><th>Sorumlu Rol</th></tr></thead>
+      <tbody>{v.alacakTakip.map((x, n) => <tr key={`a${n}`}><td data-ad="Zaman" className="sut-dar"><b>{tarihSaat(x.zaman)}</b></td><td data-ad="Basamak">{x.basamak}</td><td data-ad="Sorumlu Rol">{x.sorumlu_rol}</td></tr>)}</tbody></STablo></div>}
     <button className="btn2 kucuk" onClick={() => setV(null)}>Kapat</button>
   </div>;
 }

@@ -46,7 +46,8 @@ function RizaKayitlari() {
   const [l, setL] = useState<{ kimlik: string; ad_soyad: string; riza_turu: string; amac: string | null; kanal: string | null; durum: string; kaynak: string }[]>([]);
   useEffect(() => { void istek<typeof l>('/riza-kayitlari').then(setL).catch(() => {}); }, []);
   if (!l.length) return null;
-  return <><Bolum b="Rıza ve Ticari İleti Kayıtları" />{l.slice(0, 50).map((x) => <div className="ozet" key={x.kimlik}>{x.ad_soyad} · {x.riza_turu}{x.amac ? ` · ${x.amac}` : ''}{x.kanal ? ` · ${x.kanal}` : ''} · {x.durum} · {x.kaynak}</div>)}</>;
+  return <><Bolum b="Rıza ve Ticari İleti Kayıtları" /><div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>Rıza Türü</th><th>Amaç</th><th className="sut-dar">Kanal</th><th className="sut-dar">Durum</th><th>Kaynak</th></tr></thead>
+    <tbody>{l.slice(0, 50).map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Rıza Türü">{x.riza_turu}</td><td data-ad="Amaç">{x.amac || '—'}</td><td data-ad="Kanal" className="sut-dar">{x.kanal || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Kaynak">{x.kaynak}</td></tr>)}</tbody></STablo></div></>;
 }
 
 /** YG-1187: amaç ve dönemle arama. */
@@ -57,10 +58,13 @@ export function DenetimArama() {
     <div className="iki-tarih"><div><label htmlFor="dn-b">Başlangıç</label><input required id="dn-b" type="date" value={f.baslangic} onChange={(e) => setF({ ...f, baslangic: e.target.value })} /></div><div><label htmlFor="dn-s">Bitiş</label><input required id="dn-s" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div></div>
     <label htmlFor="dn-e">Eylem</label><input id="dn-e" value={f.eylem} onChange={(e) => setF({ ...f, eylem: e.target.value })} /><label htmlFor="dn-t">Tablo</label><input id="dn-t" value={f.tablo} onChange={(e) => setF({ ...f, tablo: e.target.value })} /><label htmlFor="dn-n">Kayıt Kimliği</label><input id="dn-n" value={f.nesne} onChange={(e) => setF({ ...f, nesne: e.target.value.trim() })} />
     <button className="btn2" disabled={!f.amac.trim() || !f.baslangic || !f.bitis} onClick={() => void yap(() => istek<NonNullable<typeof v>>(`/denetim/arama?${new URLSearchParams(f).toString()}`).then(setV), 'Arama kayda geçti.')}>Ara</button>
-    {v?.izler.slice(0, 100).map((x) => <div className="ozet" key={x.kimlik}>{damga(x.olay_zamani)} · {x.aktor ?? 'Sistem'} · {x.eylem}{x.gerekce ? ` · ${x.gerekce}` : ''}</div>)}
-    {v?.degisiklikler.slice(0, 100).map((x) => <div className="ozet" key={x.kimlik}>{damga(x.zaman)} · {x.aktor ?? 'Sistem'} · {x.tablo} · {JSON.stringify(x.degisen).slice(0, 300)}</div>)}
+    {v && v.izler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Olay Zamanı</th><th>Aktör</th><th>Eylem</th><th>Gerekçe</th></tr></thead>
+      <tbody>{v.izler.slice(0, 100).map((x) => <tr key={x.kimlik}><td data-ad="Olay Zamanı" className="sut-dar"><b>{damga(x.olay_zamani)}</b></td><td data-ad="Aktör">{x.aktor ?? 'Sistem'}</td><td data-ad="Eylem">{x.eylem}</td><td data-ad="Gerekçe">{x.gerekce || '—'}</td></tr>)}</tbody></STablo></div>}
+    {v && v.degisiklikler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Aktör</th><th className="sut-dar">Tablo</th><th>Değişen Alanlar</th></tr></thead>
+      <tbody>{v.degisiklikler.slice(0, 100).map((x) => <tr key={x.kimlik}><td data-ad="Zaman" className="sut-dar"><b>{damga(x.zaman)}</b></td><td data-ad="Aktör">{x.aktor ?? 'Sistem'}</td><td data-ad="Tablo" className="sut-dar">{x.tablo}</td><td data-ad="Değişen Alanlar">{JSON.stringify(x.degisen).slice(0, 300)}</td></tr>)}</tbody></STablo></div>}
     {(v?.goruntulemeler ?? []).length > 0 && <Bolum b="Görüntülemeler" />}{/* YG-1109 */}
-    {v?.goruntulemeler?.slice(0, 100).map((x) => <div className="ozet" key={`g-${x.kimlik}`}>{damga(x.zaman)} · {x.aktor ?? '—'} · {x.yol}{x.amac ? ` · ${x.hizmet}: ${x.amac} (${x.bilgi_sinifi})` : ''}</div>)}</>;
+    {(v?.goruntulemeler ?? []).length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Aktör</th><th>Yol</th><th>Hizmet</th><th>Amaç</th><th className="sut-dar">Bilgi Sınıfı</th></tr></thead>
+      <tbody>{(v?.goruntulemeler ?? []).slice(0, 100).map((x) => <tr key={`g-${x.kimlik}`}><td data-ad="Zaman" className="sut-dar"><b>{damga(x.zaman)}</b></td><td data-ad="Aktör">{x.aktor ?? '—'}</td><td data-ad="Yol">{x.yol}</td><td data-ad="Hizmet">{x.amac ? x.hizmet : '—'}</td><td data-ad="Amaç">{x.amac || '—'}</td><td data-ad="Bilgi Sınıfı" className="sut-dar">{x.amac ? x.bilgi_sinifi : '—'}</td></tr>)}</tbody></STablo></div>}</>;
 }
 
 /** YG-1546, YG-1547: görev, kanıt, doğrulama. */
@@ -109,7 +113,8 @@ function HizmetHesaplari() {
   if (!v) return null;
   const A: [keyof typeof bos, string][] = [['sahipRol', 'Sahip Rol'], ['amac', 'Amaç'], ['eristigiVeri', 'Eriştiği Veri'], ['anahtarBitis', 'Anahtar Bitişi (YYYY-AA-GG)'], ['kaynakAdres', 'Kaynak Adres'], ['calismaZamani', 'Çalışma Zamanı'], ['kapanisYontemi', 'Kapanış Yöntemi']];
   return <><Bolum b="Hizmet Hesapları" />{m && <div className="not" role="status">{m}</div>}
-    {v.kayitlar.map((x) => <div className={x.durum === 'Aktif' ? 'ozet' : 'hata'} key={x.kullanici_ref}>{x.ad_soyad} · {x.sahip} · {x.amac} · {x.anahtar_turu} (bitiş {tarih(x.anahtar_bitis)}) · {x.calisma_zamani}{x.entegrasyon ? ` · ${x.entegrasyon}` : ''} · {x.durum}{x.askiya_alma_nedeni ? ` · ${x.askiya_alma_nedeni}` : ''}</div>)}
+    {v.kayitlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Hesap</th><th>Sahip</th><th>Amaç</th><th className="sut-dar">Anahtar Türü</th><th className="sut-dar">Anahtar Bitişi</th><th>Çalışma Zamanı</th><th>Entegrasyon</th><th className="sut-dar">Durum</th><th>Askıya Alma Nedeni</th></tr></thead>
+      <tbody>{v.kayitlar.map((x) => <tr key={x.kullanici_ref}><td data-ad="Hesap"><b>{x.ad_soyad}</b></td><td data-ad="Sahip">{x.sahip}</td><td data-ad="Amaç">{x.amac}</td><td data-ad="Anahtar Türü" className="sut-dar">{x.anahtar_turu}</td><td data-ad="Anahtar Bitişi" className="sut-dar">{tarih(x.anahtar_bitis)}</td><td data-ad="Çalışma Zamanı">{x.calisma_zamani}</td><td data-ad="Entegrasyon">{x.entegrasyon || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Askıya Alma Nedeni">{x.askiya_alma_nedeni || '—'}</td></tr>)}</tbody></STablo></div>}
     {v.kayitsiz.length > 0 && <div className="hata">Envantere kaydedilmemiş hizmet hesabı: {v.kayitsiz.map((x) => x.ad_soyad).join(', ')}</div>}
     {v.kayitsiz.length > 0 && <div className="ozet">
       <div className="yan"><label htmlFor="hh-h">Hesap</label><select required id="hh-h" value={f.hesap} onChange={(e) => setF({ ...f, hesap: e.target.value })}><option value="">Seçiniz</option>{v.kayitsiz.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
@@ -146,13 +151,14 @@ function BasarisizGonderimler() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   return <><Bolum b="Başarısız Gönderimler" />{m && <div className="not" role="status">{m}</div>}{v.satirlar.length === 0 && <Bos m="Başarısız gönderim bulunmamaktadır." adim="Dış ileti gönderilemediğinde burada görünür; düzeltip yeniden çalıştırırsınız." />}
-    {v.satirlar.map((x) => <div className="hata" key={x.kimlik}>{x.kanal} · {x.konu} · {x.hedef}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.kok_neden ?? 'Kök neden belirlenmedi'}{x.son_hata ? ` · ${x.son_hata}` : ''}{x.yeniden ? ` · ${x.yeniden} kez yeniden çalıştırıldı` : ''}
-      {s === x.kimlik ? <div>
+    {v.satirlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kanal</th><th>Konu</th><th>Hedef</th><th className="sut-dar">Dosya No</th><th>Kök Neden</th><th>Son Hata</th><th className="tutar">Yeniden Çalıştırma</th><th>İşlem</th></tr></thead>
+      <tbody>{v.satirlar.map((x) => <tr key={x.kimlik}><td data-ad="Kanal" className="sut-dar"><b>{x.kanal}</b></td><td data-ad="Konu">{x.konu}</td><td data-ad="Hedef">{x.hedef}</td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no || '—'}</td><td data-ad="Kök Neden">{x.kok_neden ?? <em className="rozet kirmizi">Kök neden belirlenmedi</em>}</td><td data-ad="Son Hata">{x.son_hata || '—'}</td><td data-ad="Yeniden Çalıştırma" className="tutar">{x.yeniden || '—'}</td>
+      <td data-ad="İşlem">{s === x.kimlik ? <div>
         <div className="yan"><label htmlFor="bg-h">Hedef (Değişmeyecekse Boş Bırakınız)</label><input id="bg-h" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })} />
         <label htmlFor="bg-k">Kök Neden</label><select required id="bg-k" value={f.kokNeden} onChange={(e) => setF({ ...f, kokNeden: e.target.value })}><option value="">Seçiniz</option>{v.kokNedenler.map((k) => <option key={k}>{k}</option>)}</select></div>
         <label htmlFor="bg-g">Gerekçe</label><input required id="bg-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
         <button className="btn2 kucuk" disabled={!f.kokNeden || !f.gerekce.trim()} onClick={() => void istek(`/gonderim/${x.kimlik}/yeniden`, f).then(() => { setM('Gönderim yeniden kuyruğa alındı.'); setS(''); setF({ hedef: '', kokNeden: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message))}>Yeniden Çalıştır</button></div>
-        : <> <button className="btn2 kucuk" onClick={() => { setS(x.kimlik); setF({ hedef: '', kokNeden: x.kok_neden ?? '', gerekce: '' }); }}>Düzelt ve Yeniden Çalıştır</button></>}</div>)}</>;
+        : <> <button className="btn2 kucuk" onClick={() => { setS(x.kimlik); setF({ hedef: '', kokNeden: x.kok_neden ?? '', gerekce: '' }); }}>Düzelt ve Yeniden Çalıştır</button></>}</td></tr>)}</tbody></STablo></div>}</>;
 }
 
 /** YG-1316: zamanlanmış işlerin son çalışması; gecikme, çakışma ve hata görünür. */
@@ -305,7 +311,8 @@ export function KvkkEkrani() {
       {il.length === 0 && <Bos m="İmha listesi bulunmamaktadır; listeler Ocak ve Temmuz aylarında oluşur." adim="İmha listeleri Ocak ve Temmuz aylarında kendiliğinden oluşur; başvuru üzerine imha için Başvuruyu Kaydet bölümünü kullanınız." />}
       {il.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dönem</th><th className="sut-dar">Durum</th><th className="tutar">Kayıt</th><th>Kalemler</th></tr></thead>
       <tbody>{il.map((l) => <tr key={l.kimlik}><td data-ad="Dönem"><b className="koyu">{l.yil} {l.imha_donemi}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(l.durum)}`}>{l.durum}</em></td><td data-ad="Kayıt" className="tutar">{l.kalemler.filter((x) => x.durum === 'Listede').length}</td><td data-ad="Kalemler"><div className="tam">
-        {l.kalemler.map((x) => <div key={x.kimlik}>{x.grup} · {x.ozet} · {x.durum}{x.durum === 'Listede' && l.durum !== 'Onayda' && l.durum !== 'Uygulandı' && <><input aria-label="Çıkarma Gerekçesi" value={sec(`c${x.kimlik}`)} onChange={(e) => yz(`c${x.kimlik}`, e.target.value)} /><button className="btn2 kucuk" disabled={!sec(`c${x.kimlik}`).trim()} onClick={() => is(`/imha-kalemi/${x.kimlik}/cikar`, { gerekce: sec(`c${x.kimlik}`) }, 'Listeden çıkarıldı.')}>Listeden Çıkar</button></>}</div>)}
+        {l.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Grup</th><th>Özet</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
+          <tbody>{l.kalemler.map((x) => <tr key={x.kimlik}><td data-ad="Grup"><b>{x.grup}</b></td><td data-ad="Özet">{x.ozet}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="İşlem">{x.durum === 'Listede' && l.durum !== 'Onayda' && l.durum !== 'Uygulandı' ? <><input aria-label="Çıkarma Gerekçesi" value={sec(`c${x.kimlik}`)} onChange={(e) => yz(`c${x.kimlik}`, e.target.value)} /><button className="btn2 kucuk" disabled={!sec(`c${x.kimlik}`).trim()} onClick={() => is(`/imha-kalemi/${x.kimlik}/cikar`, { gerekce: sec(`c${x.kimlik}`) }, 'Listeden çıkarıldı.')}>Listeden Çıkar</button></> : '—'}</td></tr>)}</tbody></STablo></div>}
         {y.uzman && l.durum === 'Hazırlanıyor' && <button className="btn2 kucuk" onClick={() => is(`/imha-listesi/${l.kimlik}/birime-gonder`, {}, 'Birim kontrolüne gönderildi.')}>Birim Kontrolüne Gönder</button>}
       </div></td></tr>)}</tbody></STablo></div>}</>}
   </>);

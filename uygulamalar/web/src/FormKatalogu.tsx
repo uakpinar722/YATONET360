@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { STablo } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { GenelForm } from './GenelForm';
@@ -31,7 +32,8 @@ export function FormKatalogu() {
           <button className="btn2 kucuk" onClick={() => is(istek(`/form-katalogu/${x.kod}/durum`, { durum: 'İptal', gerekce: g[x.kod] }), 'İptal edildi; kod yeniden verilmez.')}>İptal Et</button></>}
         {v.degisiklikTalebi && x.durum === 'Yürürlükte' && <>{/* YG-1691: Ek II Değişiklik Talebi */}<label htmlFor={`fk-d-${x.kod}`}>Değişiklik</label><input id={`fk-d-${x.kod}`} value={g[`d${x.kod}`] ?? ''} onChange={(e) => setG({ ...g, [`d${x.kod}`]: e.target.value })} /><label htmlFor={`fk-dg-${x.kod}`}>Gerekçe</label><input id={`fk-dg-${x.kod}`} value={g[`dg${x.kod}`] ?? ''} onChange={(e) => setG({ ...g, [`dg${x.kod}`]: e.target.value })} />
           <OnayaGonder rol="Risk ve Kalite Direktörü" className="btn2 kucuk" disabled={!g[`d${x.kod}`]?.trim() || !g[`dg${x.kod}`]?.trim()} onClick={() => is(istek(`/form-katalogu/${x.kod}/degisiklik-talebi`, { degisiklik: g[`d${x.kod}`], gerekce: g[`dg${x.kod}`] }), 'Ek II Değişiklik Talebi Risk ve Kalite Direktörü onayına gönderildi.')}>Ek II Değişiklik Talebi · Onaya Gönder</OnayaGonder></>}</div>
-      {a?.kod === x.kod && <div className="tam">{a.alanlar.length ? a.alanlar.map((l) => <div className="not" key={l.alan}>{l.alan} · {l.tur}{l.bicim ? ` · ${l.bicim}` : ''} · {l.zorunlu}{l.liste ? ` · ${l.liste}` : ''}</div>) : <div className="not">Alan sözlüğünde bu araca bağlı alan yok.</div>}</div>}</div>)}
+      {a?.kod === x.kod && <div className="tam">{a.alanlar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Alan</th><th className="sut-dar">Tür</th><th className="sut-dar">Biçim</th><th className="sut-dar">Zorunlu</th><th>Liste</th></tr></thead>
+        <tbody>{a.alanlar.map((l) => <tr key={l.alan}><td data-ad="Alan"><b>{l.alan}</b></td><td data-ad="Tür" className="sut-dar">{l.tur}</td><td data-ad="Biçim" className="sut-dar">{l.bicim || '—'}</td><td data-ad="Zorunlu" className="sut-dar">{l.zorunlu}</td><td data-ad="Liste">{l.liste || '—'}</td></tr>)}</tbody></STablo></div> :<div className="not">Alan sözlüğünde bu araca bağlı alan yok.</div>}</div>}</div>)}
     <GenelForm />
     {v.yonetir && <div className="izgara"><b>Yeni Araç (taslak doğar)</b>
       {(['kod', 'ad', 'dolduran', 'onaylayan', 'goren'] as const).map((k) => <div key={k}><label htmlFor={`fk-y-${k}`}>{{ kod: 'Kod', ad: 'Ad', dolduran: 'Dolduran', onaylayan: 'Onaylayan', goren: 'Gören' }[k]}</label><input id={`fk-y-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}

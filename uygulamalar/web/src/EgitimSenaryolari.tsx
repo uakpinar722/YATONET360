@@ -83,7 +83,7 @@ function RolZorunlu() {
     <summary><b>Rollere Göre Zorunlu Senaryolar</b></summary>
     <p className="not">Her senaryonun ana rolü, o senaryoda en çok adımı yanıtlayan roldür. Bir rolün zorunlu senaryoları ana rolü olduğu senaryolardır; ikiz görevli personel tüm rollerinin zorunlu senaryolarını tamamlar. Yeni senaryo eklendikçe liste kendiliğinden güncellenir.</p>
     {l && (l.length === 0 ? <Bos m="Rol bilgisi alınamadı." adim="Sayfayı yenileyip tekrar açınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th className="tutar">Zorunlu Senaryo</th><th className="tutar">Toplam Süre</th><th>Senaryolar</th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.rol}><td>{x.rol}</td><td className="tutar">{x.adet}</td><td className="tutar">{(x.sureDk / 60).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} Saat</td><td><details><summary>{x.adet} Senaryoyu Göster</summary><div className="not">{x.senaryolar.map((s) => <div key={s.kod}>{s.kod} · {s.ad}</div>)}</div></details></td></tr>)}</tbody></STablo></div>)}
+      <tbody>{l.map((x) => <tr key={x.rol}><td>{x.rol}</td><td className="tutar">{x.adet}</td><td className="tutar">{(x.sureDk / 60).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} Saat</td><td><details><summary>{x.adet} Senaryoyu Göster</summary><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Senaryo</th></tr></thead><tbody>{x.senaryolar.map((s) => <tr key={s.kod}><td data-ad="Kod" className="sut-dar"><b>{s.kod}</b></td><td data-ad="Senaryo">{s.ad}</td></tr>)}</tbody></STablo></div></details></td></tr>)}</tbody></STablo></div>)}
   </details>;
 }
 

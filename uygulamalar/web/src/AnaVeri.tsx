@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 
 type K = { kimlik: string; grup: string; no: string; ad: string; il: string | null };
 type V = { firmalar: K[]; noktalar: K[] };
@@ -25,7 +25,8 @@ export function AnaVeriEslemesi() {
   const [l, setL] = useState<{ kaynak: string; sutun: string; hedef: string | null; not?: string }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/ana-veri/alan-eslemesi').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
-  return <details><summary>İlk Yükleme Alan Eşlemesi ({l.length})</summary><Talimat b="İlk Yükleme Alan Eşlemesi" /><div className="ozet">{l.map((x) => <div key={`${x.kaynak}-${x.sutun}`}>{x.kaynak} · {x.sutun} → {x.hedef ?? 'Kayda yazılmaz'}{x.not ? ` · ${x.not}` : ''}</div>)}</div></details>;
+  return <details><summary>İlk Yükleme Alan Eşlemesi ({l.length})</summary><Talimat b="İlk Yükleme Alan Eşlemesi" /><div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kaynak</th><th>Sütun</th><th>Hedef</th><th>Not</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={`${x.kaynak}-${x.sutun}`}><td data-ad="Kaynak"><b>{x.kaynak}</b></td><td data-ad="Sütun">{x.sutun}</td><td data-ad="Hedef">{x.hedef ?? 'Kayda yazılmaz'}</td><td data-ad="Not">{x.not || '—'}</td></tr>)}</tbody></STablo></div>}</div></details>;
 }
 
 type Aday = { kimlik: string; etiket: string };
@@ -49,7 +50,8 @@ export function KayitBirlestirme() {
     {on && <>{on.celisenAlanlar.length ? on.celisenAlanlar.map((x) => <div key={x.alan}>{x.alan}: Ana {String(x.ana)} · Mükerrer {String(x.eski)}</div>) : <div>Çelişen alan yoktur.</div>}
       <label htmlFor="kb-g">Gerekçe</label><input required id="kb-g" value={gerekce} onChange={(e) => setGerekce(e.target.value)} />
       <button className="btn2 kucuk" disabled={!gerekce.trim()} onClick={() => void istek('/birlestirme', { tur, ana: sec.ana, eski: sec.eski, gerekce }).then(() => { setM('Kayıtlar birleştirildi; mükerrer kayıt ana kayda yönlendirildi.'); setOn(null); setSec({ ana: '', eski: '' }); setGerekce(''); return yk(); }).catch(hata)}>Birleştir</button></>}
-    {gecmis.map((x) => <div key={x.kimlik}>{x.tur === 'yat' ? 'Yat' : 'Taraf'} · {x.eski} → {x.ana} · {x.durum} · {x.tasinan_sayisi ?? 0} ilişki · {x.gerekce}
-      {x.durum === 'Ana Kayda Bağlandı' && <button className="btn2 kucuk" onClick={() => { const g = window.prompt('Geri alma gerekçesi'); if (g?.trim()) void istek(`/birlestirme/${x.kimlik}/geri-al`, { gerekce: g }).then(() => { setM('Birleştirme geri alındı.'); return yk(); }).catch(hata); }}>Geri Al</button>}</div>)}
+    {gecmis.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th>Mükerrer Kayıt</th><th>Ana Kayıt</th><th className="sut-dar">Durum</th><th className="tutar">Taşınan İlişki</th><th>Gerekçe</th><th className="sut-dar">İşlem</th></tr></thead>
+      <tbody>{gecmis.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur === 'yat' ? 'Yat' : 'Taraf'}</b></td><td data-ad="Mükerrer Kayıt">{x.eski}</td><td data-ad="Ana Kayıt">{x.ana}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Taşınan İlişki" className="tutar">{x.tasinan_sayisi ?? 0}</td><td data-ad="Gerekçe">{x.gerekce}</td>
+        <td data-ad="İşlem" className="sut-dar">{x.durum === 'Ana Kayda Bağlandı' ? <button className="btn2 kucuk" onClick={() => { const g = window.prompt('Geri alma gerekçesi'); if (g?.trim()) void istek(`/birlestirme/${x.kimlik}/geri-al`, { gerekce: g }).then(() => { setM('Birleştirme geri alındı.'); return yk(); }).catch(hata); }}>Geri Al</button> : '—'}</td></tr>)}</tbody></STablo></div>}
   </>;
 }

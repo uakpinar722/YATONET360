@@ -1,4 +1,5 @@
 import { turYenidenBaslat } from './Yonlendirme';
+import { STablo, durumRenk } from './SiraliTablo';
 import { sayiOku } from './bicim';
 import { Moduller } from './Moduller';
 import { useEffect, useState } from 'react';
@@ -43,8 +44,9 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
     <button className="btn2" disabled={!f.belirti.trim()} onClick={() => void istek<{ kimlik: string; talepNo: string; seviye: string }>('/destek', { ...f, etkilenen: sayiOku(f.etkilenen) || 1 }).then((r) => { setM(`${r.talepNo} açıldı (${r.seviye}).`); setSon(r.kimlik); setEg(''); setF({ ...f, belirti: '', etki: '', beklenen: '', ekran: '' }); yk(); }).catch((e) => setM(e.message))}>Talep Gönder</button>
     {son && <BelgeSec ad="Ekran Görüntüsü (isteğe bağlı)" bagTuru="Destek Talebi" bagKimligi={son} deger={eg} sec={(x) => { setEg(x); void istek(`/destek/${son}/ekran-goruntusu`, { belge: x }).then(() => setM('Ekran görüntüsü eklendi.')).catch((e) => setM(e.message)); }} />}
     <Bolum b="Taleplerim" />
-    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sorununuzu Talep Gönder ile iletiniz.</div></div>}{l.map((x) => <div key={x.kimlik}>{x.talep_no} · {x.seviye} · {x.tur} · {x.durum} · {x.belirti}{x.kullaniciya_sonuc ? ` · Sonuç: ${x.kullaniciya_sonuc}` : ''}
-      {x.durum === 'Çözüldü' && <><button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Çözüldü' }, 'Talep kapatıldı.')}>Çözüldü</button><button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Sorun Sürüyor' }, 'Talep yeniden incelenecek.')}>Sorun Sürüyor</button></>}</div>)}</div>
+    <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Sorununuzu Talep Gönder ile iletiniz.</div></div>}{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Talep No</th><th className="sut-dar">Seviye</th><th className="sut-dar">Tür</th><th className="sut-dar">Durum</th><th>Belirti</th><th>Sonuç</th><th className="sut-dar">İşlem</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Talep No" className="sut-dar"><b>{x.talep_no}</b></td><td data-ad="Seviye" className="sut-dar">{x.seviye}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Belirti">{x.belirti}</td><td data-ad="Sonuç">{x.kullaniciya_sonuc || '—'}</td>
+        <td data-ad="İşlem" className="sut-dar">{x.durum === 'Çözüldü' ? <><button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Çözüldü' }, 'Talep kapatıldı.')}>Çözüldü</button><button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Sorun Sürüyor' }, 'Talep yeniden incelenecek.')}>Sorun Sürüyor</button></> : '—'}</td></tr>)}</tbody></STablo></div>}</div>
     {bt && bt.length > 0 && <><Bolum b="Kuyruk Özeti" />{/* YG-1641: seviyeye göre açık talep ve en yakın süre */}
       <div className="ozet">{['D1', 'D2', 'D3', 'D4'].map((sv) => { const s = bt.filter((x) => x.seviye === sv); const en = s.map((x) => x.yanit_son).sort()[0]; return <div key={sv}>{sv} · {s.length} açık talep{en ? ` · En yakın yanıt: ${zaman(en)}` : ''}</div>; })}</div></>}
     {bt && <><Bolum b="Açık Destek Talepleri" />

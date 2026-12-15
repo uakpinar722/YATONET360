@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 
@@ -26,7 +27,8 @@ export function WhatsappSohbet({ dosya }: { dosya: string }) {
     <div className="not">WhatsApp'ta sohbeti açıp "Sohbeti dışa aktar" → "Medya olmadan" ile aldığınız .txt dosyasını seçiniz. Her iletinin yazanı ve saati korunur.</div>
     <label htmlFor={`wa-${dosya}`}>Sohbet Dökümü (.txt)</label><input id={`wa-${dosya}`} type="file" accept=".txt,text/plain" onChange={(e) => sec(e.target.files?.[0])} />
     {on && <div className="ozet">{on.mesajSayisi} ileti · {yerel(on.ilk)} – {yerel(on.son)} · {on.yazanlar.join(', ')}
-      {on.ornek.map((x, i) => <div key={i}>{yerel(x.zaman)} · {x.yazan ?? 'WhatsApp'}: {x.metin.slice(0, 120)}</div>)}
+      {on.ornek.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Yazan</th><th>İleti</th></tr></thead>
+        <tbody>{on.ornek.map((x, i) => <tr key={i}><td data-ad="Zaman" className="sut-dar"><b>{yerel(x.zaman)}</b></td><td data-ad="Yazan">{x.yazan ?? 'WhatsApp'}</td><td data-ad="İleti">{x.metin.slice(0, 120)}</td></tr>)}</tbody></STablo></div>}
       <div className="dugmeler"><button className="btn" onClick={aktar}>Aktar</button></div></div>}
     {m && <div className="not" role="status">{m}</div>}
     {l.map((a) => <div className="ozet" key={a.kimlik}>

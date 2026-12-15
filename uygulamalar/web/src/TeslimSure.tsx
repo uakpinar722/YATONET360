@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
@@ -16,7 +17,8 @@ export function TeslimSure({ dosya }: { dosya: string }) {
   const kaydet = () => void istek<{ yeniTarih: string | null; gecBildirim: boolean }>(`/dosya/${dosya}/teslim-sure`, { sonuc: f.sonuc, ekGun: uz ? Number(f.ekGun) : undefined, gerekce: uz ? f.gerekce : undefined }).then((r) => { setM(r.yeniTarih ? `Yeni teslim tarihi ${tr(r.yeniTarih)}; taraflara iletildi.${r.gecBildirim ? ' 3 iş gününden az kala bildirildi.' : ''}` : 'Değerlendirme kaydedildi.'); setF({ sonuc: 'Uzama Yok', ekGun: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Teslim Süresi" />{m && <div className="not" role="status">{m}</div>}
     <div className="ozet"><div>Tahmini Teslim Tarihi: {tr(v.tahmini)} · Kalan: {v.kalan?.toLocaleString('tr-TR')} iş günü</div>{v.ilk && v.ilk !== v.tahmini && <AD et="İlk Bildirilen Tarih">{tr(v.ilk)}</AD>}
-      {v.gecmis.map((x) => <div key={x.hedef_tarih}>{tr(x.hedef_tarih)} · {x.sonuc}{x.yeni_tarih ? ` · Yeni: ${tr(x.yeni_tarih)} · +${x.ek_is_gunu} iş günü · ${x.gerekce}` : ''}{x.gec_bildirim ? ' · Geç Bildirim' : ''}</div>)}</div>
+      {v.gecmis.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hedef Tarih</th><th className="sut-dar">Sonuç</th><th className="sut-dar">Yeni Tarih</th><th className="tutar">Ek İş Günü</th><th>Gerekçe</th><th className="sut-dar">Bildirim</th></tr></thead>
+        <tbody>{v.gecmis.map((x) => <tr key={x.hedef_tarih}><td data-ad="Hedef Tarih" className="sut-dar"><b>{tr(x.hedef_tarih)}</b></td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(x.sonuc)}`}>{x.sonuc}</em></td><td data-ad="Yeni Tarih" className="sut-dar">{x.yeni_tarih ? tr(x.yeni_tarih) : '—'}</td><td data-ad="Ek İş Günü" className="tutar">{x.yeni_tarih ? `+${x.ek_is_gunu}` : '—'}</td><td data-ad="Gerekçe">{x.yeni_tarih ? x.gerekce : '—'}</td><td data-ad="Bildirim" className="sut-dar">{x.gec_bildirim ? <em className="rozet kirmizi">Geç Bildirim</em> : '—'}</td></tr>)}</tbody></STablo></div>}</div>
     {v.karar && <>
       <label htmlFor="ts-s">Değerlendirme</label><select id="ts-s" value={f.sonuc} onChange={(e) => setF({ ...f, sonuc: e.target.value })}><option>Uzama Yok</option><option>Uzama Var</option></select>
       {uz && <><label htmlFor="ts-e">Ek İş Günü</label><input required id="ts-e" inputMode="numeric" value={f.ekGun} onChange={(e) => setF({ ...f, ekGun: e.target.value })} />

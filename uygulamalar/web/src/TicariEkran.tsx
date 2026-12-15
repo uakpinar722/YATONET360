@@ -142,6 +142,7 @@ function FaturasizIsler() {
   if (!l) return null;
   return <details><summary>Faturasız İş Bildirimleri ({l.length})</summary><Talimat b="Faturasız İş Bildirimleri" />
     {l.length === 0 ? <Bos m="Faturasız iş bildirimi bulunmamaktadır." adim="Garanti işi veya müşteri faturası kesilmeden kapanan dosyada teknik kabul (teslim) olduğunda burada görünür." />
-      : l.map((x) => <div key={`${x.kaynak_turu}-${x.no}`} className="ozet">{x.no} · {x.dosya_no} · {x.neden} · Esas tarih {tr(x.esas_tarih)} · Kur {String(x.kur).replace('.', ',')} ({tr(x.kur_tarihi)}) · {eur(x.tutar_eur)}</div>)}
+      : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">No</th><th className="sut-dar">Dosya No</th><th>Neden</th><th className="sut-dar">Esas Tarih</th><th className="tutar">Kur</th><th className="sut-dar">Kur Tarihi</th><th className="tutar">Tutar</th></tr></thead>
+        <tbody>{l.map((x) => <tr key={`${x.kaynak_turu}-${x.no}`}><td data-ad="No" className="sut-dar"><b>{x.no}</b></td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Neden">{x.neden}</td><td data-ad="Esas Tarih" className="sut-dar">{tr(x.esas_tarih)}</td><td data-ad="Kur" className="tutar">{String(x.kur).replace('.', ',')}</td><td data-ad="Kur Tarihi" className="sut-dar">{tr(x.kur_tarihi)}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td></tr>)}</tbody></STablo></div>}
   </details>;
 }
