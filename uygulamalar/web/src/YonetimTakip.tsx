@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bos } from './Bos';
 import { sayiOku } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
@@ -48,10 +49,17 @@ export function YonetimDegerlendirmesi() {
   useEffect(() => { void istek<Record<string, unknown>>('/yonetim-degerlendirmesi').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const AD: Record<string, string> = { guvenlikOlaylari: 'Güvenlik Olayları', hizmetOlaylari: 'Hizmet Olayları', surekliliktestleri: 'Süreklilik Testleri', destekTalepleri: 'Destek Talepleri', denetimBulgulari: 'Denetim Bulguları', istisnalar: 'İstisnalar', acikDuzelticiEylemler: 'Açık Düzeltici Eylemler', veriKalitesi: 'Veri Kalitesi (eksik alanlı dosyalar)', gostergeHedefDegisiklikleri: 'Gösterge Hedef Değişiklikleri' };
-  const sat = (ad: string, x: D) => <tr key={ad}><td data-ad="Girdi"><b>{ad}</b></td><td data-ad="Adet" className="tutar">{x.adet}</td><td data-ad="Kayıtlar">{x.kayitlar.length ? x.kayitlar.join(', ') : '—'}</td></tr>;
+  // CEO 15.12.2026: her girdi ayrı kartta; adet büyük, kayıtların ilk 8'i rozet, kalanı "Tümünü Göster" ile açılır; kayıt olmayan girdi sönük.
   const dg = v.degisiklikler as { uretimeAlinan: D; geriAlinan: D };
-  return <details><summary>Yönetim Değerlendirmesi Girdi Seti</summary><Talimat b="Yönetim Değerlendirmesi Girdi Seti" /><div className="tablo"><STablo className="kartli"><thead><tr><th>Girdi</th><th className="tutar">Adet</th><th>Kayıtlar</th></tr></thead>
-    <tbody>{Object.entries(AD).map(([k, a]) => sat(a, v[k] as D))}{sat('Üretime Alınan Değişiklikler', dg.uretimeAlinan)}{sat('Geri Alınan Değişiklikler', dg.geriAlinan)}</tbody></STablo></div></details>;
+  const girdiler: [string, D][] = [...Object.entries(AD).map(([k, a]) => [a, v[k] as D] as [string, D]), ['Üretime Alınan Değişiklikler', dg.uretimeAlinan], ['Geri Alınan Değişiklikler', dg.geriAlinan]];
+  const dolu = girdiler.filter(([, x]) => x.adet > 0).length;
+  return <details><summary><span className="oz-bas">Yönetim Değerlendirmesi Girdi Seti</span><span className="oz-ek">{dolu} / {girdiler.length} girdide kayıt var</span></summary><Talimat b="Yönetim Değerlendirmesi Girdi Seti" />
+    <div className="yd-kartlar">{girdiler.map(([ad, x]) => <div key={ad} className={`yd-kart${x.adet ? '' : ' bos'}`}>
+      <div className="yd-ust"><b>{ad}</b><span className="yd-adet">{x.adet.toLocaleString('tr-TR')}</span></div>
+      {x.kayitlar.length === 0 ? <Bos m="Dönemde kayıt bulunmamaktadır." adim="Bu girdide kayıt oluştuğunda burada görünür." /> : <>
+        <div className="ye-rozetler">{x.kayitlar.slice(0, 8).map((k) => <em key={k} className="rozet gri">{k}</em>)}</div>
+        {x.kayitlar.length > 8 && <details className="yd-tum"><summary>Tümünü Göster ({x.kayitlar.length})</summary><div className="ye-rozetler">{x.kayitlar.slice(8).map((k) => <em key={k} className="rozet gri">{k}</em>)}</div></details>}</>}
+    </div>)}</div></details>;
 }
 
 /** YG-771: aylık görüşme hedefleri ve gerçekleşen görüşmeler. */

@@ -50,6 +50,6 @@ export function Lejant({ baslik, ogeler }: { baslik?: string; ogeler: LejantOges
   return <div className="hr-lejant">{baslik && <div className="hr-lejant-baslik">{baslik}</div>}
     <div className="hr-lejant-ogeler">{ogeler.map((o) => <div key={`${o.sekil}${o.renk}${o.et}`} className="hr-lejant-oge">
       <svg width={22} height={22} viewBox="0 0 22 22" aria-hidden="true">{sekilCiz(o.sekil, 11, 11, o.renk, 7)}</svg>
-      <span><b>{o.et}</b>{o.adet !== undefined && <em className="rozet gri">{o.adet.toLocaleString('tr-TR')}</em>}{o.aciklama && <small>{o.aciklama}</small>}</span>
+      <span><b>{o.et}</b>{o.aciklama && <small>{o.aciklama}</small>}</span>{o.adet !== undefined ? <em className="rozet gri hr-adet">{o.adet.toLocaleString('tr-TR')}</em> : <span />}
     </div>)}</div></div>;
 }

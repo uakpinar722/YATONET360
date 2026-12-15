@@ -977,3 +977,46 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .ye-mm th:first-child { width: 24%; }
 .ye-mm th:nth-child(4), .ye-mm th:nth-child(5) { width: 26%; }
+/* CEO 15.12.2026: Kapasite doluluk çubuğu */
+.kp-sut { min-width: 150px; }
+.kp-doluluk { display: grid; grid-template-columns: minmax(70px, 1fr) auto; gap: 8px; align-items: center; }
+.kp-iz { display: block; height: 8px; background: #ECE6DC; border-radius: 99px; overflow: hidden; }
+.kp-iz span { display: block; height: 100%; border-radius: 99px; background: #2E7D4F; }
+.kp-doluluk.sari .kp-iz span { background: #C9861A; } .kp-doluluk.kirmizi .kp-iz span { background: #C0392B; }
+.kp-doluluk.kirmizi b { color: #A12D21; }
+/* CEO 15.12.2026: Yönetim Değerlendirmesi Girdi Seti kartları */
+.yd-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.yd-kart { display: grid; gap: 8px; align-content: start; padding: 12px 14px; background: #fff; border: 1px solid #E6DFD3; border-top: 4px solid var(--lac); border-radius: 12px; }
+.yd-kart.bos { border-top-color: #D8D2C7; background: #FBF9F5; }
+.yd-ust { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.yd-adet { font-size: 22px; font-weight: 800; color: var(--lac); font-variant-numeric: tabular-nums; }
+.yd-kart.bos .yd-adet { color: #9A948A; }
+.yd-tum summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--brz-metin); margin-bottom: 6px; }
+/* CEO 15.12.2026: geniş tablolarda yatay kaydırma çubuğu her tablonun hemen altında görünür: tablo en çok ekran yüksekliği kadar uzar,
+   içeride kayar, başlık satırı üstte sabit kalır; çubuk belirgin renkte. Dar ekranda satırlar kart olduğundan uygulanmaz. */
+@media (min-width: 761px) {
+  .tablo { max-height: 72vh; overflow: auto; scrollbar-width: auto; scrollbar-color: #B08A5A #F1ECE3; }
+  .tablo table:not(.kapsama) thead th { position: sticky; top: 0; z-index: 2; }
+  .tablo::-webkit-scrollbar { height: 12px; width: 12px; }
+  .tablo::-webkit-scrollbar-track { background: #F1ECE3; border-radius: 99px; }
+  .tablo::-webkit-scrollbar-thumb { background: #B08A5A; border-radius: 99px; border: 2px solid #F1ECE3; }
+  .tablo::-webkit-scrollbar-thumb:hover { background: #8A6A3F; }
+}
+td .btn2.kucuk, td .btn.kucuk { white-space: nowrap; }
+/* CEO 15.12.2026: Süre ve Sapma Analizi */
+.an-donem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px 14px; align-items: end; }
+.an-donem input { margin: 0; }
+.an-donem .btn2.kucuk { margin: 0; min-height: 44px; min-width: 120px; }
+@media (max-width: 640px) { .an-donem { grid-template-columns: 1fr; } }
+.an-alt { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; color: #5B6370; }
+.an-alt b { color: var(--lac); }
+/* CEO 15.12.2026: yan menü en alta kaydırılınca son modül tam görünür. Kayan esnek kutuda alt dolgu kaydırma alanına katılmadığı için
+   sonda sabit boşluk öğesi var; düğmeler sıkışmaz; yükseklik görünür ekran yüksekliğine göre. */
+@media (min-width: 761px) {
+  .yan-menu { height: calc(100dvh - 62px); max-height: calc(100dvh - 62px); }
+  .yan-menu > * { flex-shrink: 0; }
+  .yan-menu::after { content: ''; display: block; flex: 0 0 48px; }
+}
+/* CEO 15.12.2026: harita açıklamasında adetler aynı hizada (sağ sütun) */
+.hr-lejant-oge { grid-template-columns: 22px 1fr auto; }
+.hr-adet { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }

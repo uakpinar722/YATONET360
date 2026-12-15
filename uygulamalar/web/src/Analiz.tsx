@@ -17,19 +17,24 @@ type V = {
   sapma: { dosyaNo: string; ilkPlan: number | null; onayliDegisiklik: number; degisiklikNedeni: string | null; fiili: number | null; aciklanamayan: number | null; sureSapmasiGun: number | null; onayliEkGun: number; beklenmeyenKosul: string | null }[];
 };
 const e = (x: number | null) => (x === null ? '—' : x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-const o = (x: O) => (x.gizli ? `${x.adet} dosya · küçük grup, değer gösterilmez` : `${x.adet} dosya · medyan ${x.medyan ?? '—'} gün · %90'lık ${x.p90 ?? '—'} gün · ortalama ${x.ortalama ?? '—'} gün`);
 /** YG-741, 746–748, 750, 756: süre analizi, kırılımlar, normalize firma karşılaştırması, eğilim ve sapma. */
 export function Analiz() {
   const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ bas: '', son: '' });
   const yk = () => istek<V>(`/analiz?bas=${f.bas}&son=${f.son}`).then((x) => { setV(x); setF({ bas: x.filtre.bas, son: x.filtre.son }); }).catch(() => setV(null));
   useEffect(() => { void yk(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return null;
-  const tablo = (b: string, l: K[]) => <><div className="not">{b}</div>{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>{b}</th><th className="tutar">Dosya</th><th className="tutar">Medyan (Gün)</th><th className="tutar">%90'lık (Gün)</th><th className="tutar">Ortalama (Gün)</th></tr></thead>
+  const tablo = (b: string, l: K[]) => <><div className="alt-baslik">{b}</div>{l.length === 0 ? <Bos m="Dönemde bu kırılımda kapanan dosya bulunmamaktadır." adim="Analiz dönemini genişleterek yeniden uygulayınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>{b}</th><th className="tutar">Dosya</th><th className="tutar">Medyan (Gün)</th><th className="tutar">%90'lık (Gün)</th><th className="tutar">Ortalama (Gün)</th></tr></thead>
     <tbody>{l.map((x) => <tr key={x.grup}><td data-ad={b}><b>{x.grup}</b></td><td data-ad="Dosya" className="tutar">{x.adet}</td><td data-ad="Medyan (Gün)" className="tutar">{x.gizli ? <em className="rozet gri">Küçük Grup, Değer Gösterilmez</em> : x.medyan ?? '—'}</td><td data-ad="%90'lık (Gün)" className="tutar">{x.gizli ? '—' : x.p90 ?? '—'}</td><td data-ad="Ortalama (Gün)" className="tutar">{x.gizli ? '—' : x.ortalama ?? '—'}</td></tr>)}</tbody></STablo></div>}</>;
   return <details><summary>Süre ve Sapma Analizi</summary><Talimat b="Süre ve Sapma Analizi" />
-    <div className="not">Kapsam: {v.filtre.kapsam} · {v.filtre.bas.split('-').reverse().join('.')} – {v.filtre.son.split('-').reverse().join('.')} · Üretim: {tarihSaat(v.uretim)}</div>
-    <label htmlFor="an-b">Başlangıç</label><input id="an-b" type="date" value={f.bas} onChange={(x) => setF({ ...f, bas: x.target.value })} /><label htmlFor="an-s">Bitiş</label><input id="an-s" type="date" value={f.son} onChange={(x) => setF({ ...f, son: x.target.value })} /><button className="btn2 kucuk" onClick={() => void yk()}>Uygula</button>
-    <Bolum b="Çevrim Süresi" /><div className="soru"><span>Toplam geçen süre (yetkili duraklamalar dahil): {o(v.cevrim.toplam)}</span></div><div className="soru"><span>Net çalışma süresi: {o(v.cevrim.net)}</span></div>
+    {/* CEO 15.12.2026: dönem seçimi tek satırda; çevrim süresi kartlarda (medyan büyük, %90'lık ve ortalama altta) */}
+    <div className="form-kutu"><div className="fk-baslik">Analiz Dönemi</div>
+      <div className="an-donem"><div><label htmlFor="an-b">Başlangıç</label><input id="an-b" type="date" value={f.bas} onChange={(x) => setF({ ...f, bas: x.target.value })} /></div><div><label htmlFor="an-s">Bitiş</label><input id="an-s" type="date" value={f.son} onChange={(x) => setF({ ...f, son: x.target.value })} /></div><button className="btn2 kucuk btn-olumlu" onClick={() => void yk()}>Uygula</button></div>
+      <p className="ince">Kapsam: {v.filtre.kapsam} · {v.filtre.bas.split('-').reverse().join('.')} – {v.filtre.son.split('-').reverse().join('.')} · Üretim: {tarihSaat(v.uretim)}</p></div>
+    <Bolum b="Çevrim Süresi" />
+    <div className="kpi-satiri">{([['Toplam Geçen Süre', 'Yetkili duraklamalar dahil', v.cevrim.toplam], ['Net Çalışma Süresi', 'Duraklamalar hariç', v.cevrim.net]] as const).map(([et, alt, x]) => <div key={et} className="kpi"><div className="kpi-et">{et}</div>
+      {x.gizli ? <><div className="kpi-deger">{x.adet} Dosya</div><div className="kpi-alt">Küçük grup; değer gösterilmez</div></> : <><div className="kpi-deger">{x.medyan !== null ? `${x.medyan} Gün` : '—'}</div><div className="kpi-alt">Medyan · {alt}</div>
+        <div className="an-alt"><span>%90'lık <b>{x.p90 ?? '—'}</b></span><span>Ortalama <b>{x.ortalama ?? '—'}</b></span><span>Dosya <b>{x.adet}</b></span></div></>}</div>)}</div>
+    {v.cevrim.net.adet === 0 && <div className="not">Seçilen dönemde kapanan dosya bulunmamaktadır; dönemi genişleterek yeniden deneyiniz.</div>}
     <Bolum b="Kırılımlar (Net Süre)" />{tablo('Hizmet türü', v.kirilim.hizmet)}{tablo('Branş', v.kirilim.brans)}{tablo('Öncelik', v.kirilim.oncelik)}
     {v.firma && <><Bolum b="Firma Karşılaştırması (İş Karışımına Göre Normalize)" /><div className="not">Endeks 1,0 = aynı branş ve öncelikteki dosyaların medyanı. En az {v.asgariGrup} dosyası olmayan firma sıralanmaz.</div>
       {v.firma.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="tutar">Dosya</th><th className="tutar">Endeks</th></tr></thead>
