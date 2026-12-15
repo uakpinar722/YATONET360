@@ -139,7 +139,8 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
       )}
       <Bolum b="Kararlar" />
       {t.kararlar.length === 0 && <Bos m="Karar bulunmamaktadır." adim="Toplantıda alınan kararları bu bölümden ekleyip onaya gönderiniz." />}
-      {t.kararlar.map((a) => <div key={a.kimlik} className="ozet"><b>{a.metin}</b><div className="not">{a.karar_turu} · {a.sorumlu} · Hedef: {gun(a.hedef)}{a.basari_olcutu ? ` · Başarı Ölçütü: ${a.basari_olcutu}` : ''}{a.izleme_donemi ? ` · İzleme: ${a.izleme_donemi}` : ''}</div></div>)}
+      {t.kararlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Karar</th><th className="sut-dar">Tür</th><th>Sorumlu</th><th className="sut-dar">Hedef</th><th>Başarı Ölçütü</th><th className="sut-dar">İzleme</th></tr></thead>
+        <tbody>{t.kararlar.map((a) => <tr key={a.kimlik}><td><b>{a.metin}</b></td><td className="sut-dar"><em className="rozet lac">{a.karar_turu}</em></td><td>{a.sorumlu}</td><td className="sut-dar">{gun(a.hedef)}</td><td>{a.basari_olcutu || '—'}</td><td className="sut-dar">{a.izleme_donemi || '—'}</td></tr>)}</tbody></STablo></div>}
       {acik && yonetir && (
         <form className="ozet" onSubmit={(e) => { e.preventDefault(); void yap(async () => { await istek(`/toplanti/${id}/karar`, { metin, sorumlu, hedef, tur: kTur, olcut: kOlcut || undefined, izleme: kIzleme || undefined }); setMetin(''); setSorumlu(''); setHedef(''); setKOlcut(''); setKIzleme(''); }); }}>
           <label htmlFor="t-m">Karar</label>

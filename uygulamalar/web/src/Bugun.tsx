@@ -1,5 +1,5 @@
 import { NedenBaglantisi } from './Neden';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { useSayfa } from './Sayfalama';
 import { SonTarih } from './SonTarih';
 import { KontrolListesi } from './KontrolListesi';
@@ -440,9 +440,9 @@ function TedarikSorumlusuPano() {
     <Bolum b="Yeni Malzeme Talepleri" />
     {v.talepler.length === 0 ? <Bos m="Size atanmış yeni malzeme talebi bulunmamaktadır." adim="Size malzeme talebi atandığında burada görünür." /> : v.talepler.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.oncelik === 'Kritik' ? ' hata' : ''}`}><b>{x.kayit_no}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</b><div><Rozet s={ONCELIK[x.oncelik] ?? 'gri'} c={x.oncelik} /></div><CikarCatismasi id={x.kimlik} /></div>)}
     <Bolum b="Tedarik Uyarıları" />
-    {v.uyarilar.length === 0 ? <Bos m="Tedarik uyarısı bulunmamaktadır." adim="Siparişte gecikme veya eksik belge olduğunda burada uyarı görünür." /> : v.uyarilar.map((u, i) => <div key={i} className="ozet kart-sol"><b>{u.siparis_no}</b> · {u.tur}</div>)}
+    {v.uyarilar.length === 0 ? <Bos m="Tedarik uyarısı bulunmamaktadır." adim="Siparişte gecikme veya eksik belge olduğunda burada uyarı görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sipariş No</th><th>Uyarı</th></tr></thead><tbody>{v.uyarilar.map((u, i) => <tr key={i}><td className="sut-dar"><b>{u.siparis_no}</b></td><td><em className="rozet sari">{u.tur}</em></td></tr>)}</tbody></STablo></div>}
     <Bolum b="Siparişlerim" />
-    {v.siparisler.length === 0 ? <Bos m="Açık siparişiniz bulunmamaktadır." adim="Sipariş açtığınızda teslim alınana kadar burada izlenir." /> : v.siparisler.map((s) => <div key={s.kimlik} className="ozet kart-sol"><b>{s.siparis_no}</b> · {s.makam ? `${s.makam} Kontrolünde` : s.statu}{s.tedarikci_kabul ? ` · Tedarikçi: ${s.tedarikci_kabul}` : ''} · Teslim: {s.teslim_tarihi.split('-').reverse().join('.')}{s.statu === 'Verildi' && !s.tedarikci_kabul && s.benim && s.dosya_ref && <SiparisIslakKabul kimlik={s.kimlik} dosya={s.dosya_ref} />}</div>)}
+    {v.siparisler.length === 0 ? <Bos m="Açık siparişiniz bulunmamaktadır." adim="Sipariş açtığınızda teslim alınana kadar burada izlenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sipariş No</th><th>Durum</th><th>Tedarikçi Kabulü</th><th className="sut-dar">Teslim</th></tr></thead><tbody>{v.siparisler.map((s) => <tr key={s.kimlik}><td className="sut-dar"><b>{s.siparis_no}</b></td><td><em className={`rozet ${s.makam ? 'sari' : durumRenk(s.statu)}`}>{s.makam ? `${s.makam} Kontrolünde` : s.statu}</em></td><td>{s.tedarikci_kabul ?? '—'}{s.statu === 'Verildi' && !s.tedarikci_kabul && s.benim && s.dosya_ref && <SiparisIslakKabul kimlik={s.kimlik} dosya={s.dosya_ref} />}</td><td className="sut-dar">{s.teslim_tarihi.split('-').reverse().join('.')}</td></tr>)}</tbody></STablo></div>}
   </>;
 }
 

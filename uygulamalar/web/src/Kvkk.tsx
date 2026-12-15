@@ -173,7 +173,8 @@ function ArkaPlanIsleri() {
   useEffect(() => { void istek<A[]>('/arka-plan-isleri').then(setL).catch(() => setL(null)); }, []);
   if (!l) return null;
   return <><Bolum b="Arka Plan İşleri" />{l.length === 0 && <Bos m="İş kaydı bulunmamaktadır." adim="Arka planda çalışan işler burada sonucuyla görünür." />}
-    {l.slice(0, 30).map((x) => <div className={x.sonuc === 'Hata' ? 'hata' : 'ozet'} key={x.kimlik}>{x.tur} · {x.sonuc === 'Sürüyor' ? 'İşlem sürüyor' : x.sonuc} · {tarihSaat(x.baslangic)}{x.bitis ? ` → ${tarihSaat(x.bitis)}` : ''}{x.etkilenen_kayit !== null ? ` · ${x.etkilenen_kayit} kayıt` : ''}{x.baslatan ? ` · ${x.baslatan}` : ''}{x.hata ? <div>{x.hata}</div> : null}</div>)}</>;
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Sonuç</th><th className="sut-dar">Başlangıç</th><th className="sut-dar">Bitiş</th><th className="tutar">Kayıt</th><th>Başlatan</th></tr></thead>
+      <tbody>{l.slice(0, 30).map((x) => <tr key={x.kimlik}><td>{x.tur}{x.hata ? <div className="not eksi">{x.hata}</div> : null}</td><td className="sut-dar"><em className={`rozet ${durumRenk(x.sonuc)}`}>{x.sonuc === 'Sürüyor' ? 'İşlem Sürüyor' : x.sonuc}</em></td><td className="sut-dar">{tarihSaat(x.baslangic)}</td><td className="sut-dar">{x.bitis ? tarihSaat(x.bitis) : '—'}</td><td className="tutar">{x.etkilenen_kayit ?? '—'}</td><td>{x.baslatan ?? '—'}</td></tr>)}</tbody></STablo></div>}</>;
 }
 
 /** YG-1276, YG-1642, YG-1645: yedek kayıtları, başarısız yedeği olay kaydına bağlama ve geri yükleme testi kaydı. */
@@ -186,10 +187,13 @@ function Yedekler() {
   if (!v) return null;
   const is = (yol: string, g: object, t: (r: any) => string) => void istek(yol, g).then((r) => { setM(t(r)); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Yedekler" />{m && <div className="not" role="status">{m}</div>}{v.yedekler.length === 0 && <Bos m="Yedek kaydı bulunmamaktadır." adim="Otomatik yedek alındığında burada kaydı görünür." />}
-    {v.yedekler.slice(0, 20).map((x) => { const sorun = x.durum === 'Başarısız' || x.durum === 'Eksik Set'; return <div className={sorun ? 'hata' : 'ozet'} key={x.kimlik}>{tarihSaat(x.baslangic)} · {x.tur} · {x.durum}{x.hata ? ` · ${x.hata}` : ''}{x.olay_no ? ` · Olay: ${x.olay_no}` : ''}
-      {sorun && !x.olay_no && <> <button className="btn2 kucuk" onClick={() => is(`/yedek/${x.kimlik}/olay-bagla`, {}, (r) => `Olay kaydı açıldı: ${r.olayNo}`)}>Olay Kaydına Bağla</button></>}</div>; })}
+    {v.yedekler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Başlangıç</th><th className="sut-dar">Tür</th><th className="sut-dar">Durum</th><th>Hata</th><th className="sut-dar">Olay</th></tr></thead>
+      <tbody>{v.yedekler.slice(0, 20).map((x) => { const sorun = x.durum === 'Başarısız' || x.durum === 'Eksik Set'; return <tr key={x.kimlik}><td className="sut-dar">{tarihSaat(x.baslangic)}</td><td className="sut-dar">{x.tur}</td><td className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td>{x.hata ?? '—'}</td>
+        <td className="sut-dar">{x.olay_no ?? (sorun ? <button className="btn2 kucuk" onClick={() => is(`/yedek/${x.kimlik}/olay-bagla`, {}, (r) => `Olay kaydı açıldı: ${r.olayNo}`)}>Olay Kaydına Bağla</button> : '—')}</td></tr>; })}</tbody></STablo></div>}
     <Bolum b="Geri Yükleme Testleri" />
-    {v.testler.map((x, i) => <div className="ozet" key={i}>{x.tur} · {x.sonuc}{x.kabul ? ` · ${x.kabul}` : ''} · {tarih(x.zaman)}</div>)}
+    {v.testler.length === 0 && <Bos m="Geri yükleme testi kaydı bulunmamaktadır." adim="Aşağıdaki formla ilk geri yükleme testini kaydediniz." />}
+    {v.testler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Tür</th><th className="sut-dar">Sonuç</th><th>Kabul</th><th className="sut-dar">Tarih</th></tr></thead>
+      <tbody>{v.testler.map((x, i) => <tr key={i}><td>{x.tur}</td><td className="sut-dar"><em className={`rozet ${durumRenk(x.sonuc)}`}>{x.sonuc}</em></td><td>{x.kabul || '—'}</td><td className="sut-dar">{tarih(x.zaman)}</td></tr>)}</tbody></STablo></div>}
     <div className="ozet">
       <div className="yan"><label htmlFor="gy-tur">Test Türü</label><select id="gy-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Örnek Kayıt', 'Tam Sistem', 'Felaket Tatbikatı'].map((d) => <option key={d}>{d}</option>)}</select>
       <label htmlFor="gy-k">Kurtarma Süresi (Dakika)</label><input id="gy-k" inputMode="numeric" value={f.kurtarma} onChange={(e) => setF({ ...f, kurtarma: e.target.value })} />

@@ -1,5 +1,5 @@
 import { EImza } from './EImza';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { AD } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
 import { Bos } from './Bos';
@@ -445,7 +445,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {d.yat.kimlik && d.izinler.includes('yat.duzelt') && <SahipDevri yat={d.yat.kimlik} />}
       {d.yat.kimlik && <><VeriDuzeltme nesneTuru="Yat" nesne={d.yat.kimlik} baslik="Yat Kaydında Düzeltme Talebi" /><VeriDuzeltme nesneTuru="Taraf" yat={d.yat.kimlik} baslik="Yat Sahibi Kaydında Düzeltme Talebi" /></>}
       {d.musteri_turu === 'Kurumsal Müşteri' && d.rollerim.includes('Dosya Sorumlusu') && <MusteriTalimati dosya={id} />}
-      <Blok baslik="Durum Geçmişi">{d.gecmis.map((g, i) => <div key={i}>{saat(g.olusturma_zamani)} · {g.yeni_statu}{g.yeni_asama ? ` · ${g.yeni_asama}` : ''} · {g.gerekce}{g.yapan ? ` · ${g.yapan}` : ''}{g.sonraki_sorumlu_rol ? ` · Sıradaki: ${g.sonraki_sorumlu_rol}` : ''}{g.tamamlanan_kosullar?.length ? <div className="not">Tamamlanan: {g.tamamlanan_kosullar.join(', ')}</div> : null}{g.belgeler?.length ? <div className="not">Belgeler: {g.belgeler.join(', ')}</div> : null}</div>)}</Blok>
+      <Blok baslik="Durum Geçmişi">{d.gecmis.length === 0 ? <Bos m="Durum geçişi bulunmamaktadır." adim="Dosyanın statüsü değiştikçe her geçiş burada gerekçesiyle listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th className="sut-dar">Statü</th><th>Aşama</th><th>Gerekçe</th><th>Yapan</th><th>Sıradaki</th></tr></thead>
+        <tbody>{d.gecmis.map((g, i) => <tr key={i}><td className="sut-dar">{saat(g.olusturma_zamani)}</td><td className="sut-dar"><em className="rozet lac">{g.yeni_statu}</em></td><td>{g.yeni_asama ?? '—'}</td><td>{g.gerekce}{g.tamamlanan_kosullar?.length ? <div className="not">Tamamlanan: {g.tamamlanan_kosullar.join(', ')}</div> : null}{g.belgeler?.length ? <div className="not">Belgeler: {g.belgeler.join(', ')}</div> : null}</td><td>{g.yapan ?? '—'}</td><td>{g.sonraki_sorumlu_rol ?? '—'}</td></tr>)}</tbody></STablo></div>}</Blok>
     </>
   );
 }
@@ -734,7 +735,8 @@ function ToplantiKararlari({ dosya }: { dosya: string }) {
   const [l, setL] = useState<{ metin: string; hedef: string; sorumlu: string; tpl_kod: string; konu: string; gorev_durumu: string | null }[]>([]);
   useEffect(() => { void istek<typeof l>(`/dosya/${dosya}/toplanti-kararlari`).then(setL).catch(() => setL([])); }, [dosya]);
   if (!l.length) return null;
-  return <><Bolum b="Toplantı Kararları" />{l.map((k, n) => <div className="ozet" key={n}>{k.tpl_kod} · {k.konu} · {k.metin} · Sorumlu: {k.sorumlu} · Hedef: {k.hedef.split('-').reverse().join('.')}{k.gorev_durumu ? ` · ${k.gorev_durumu}` : ''}</div>)}</>;
+  return <><Bolum b="Toplantı Kararları" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Toplantı</th><th>Konu</th><th>Karar</th><th>Sorumlu</th><th className="sut-dar">Hedef</th><th className="sut-dar">Görev</th></tr></thead>
+    <tbody>{l.map((k, n) => <tr key={n}><td className="sut-dar">{k.tpl_kod}</td><td>{k.konu}</td><td>{k.metin}</td><td>{k.sorumlu}</td><td className="sut-dar">{k.hedef.split('-').reverse().join('.')}</td><td className="sut-dar">{k.gorev_durumu ? <em className={`rozet ${durumRenk(k.gorev_durumu)}`}>{k.gorev_durumu}</em> : '—'}</td></tr>)}</tbody></STablo></div></>;
 }
 
 /** YG-017: ihbar kaydında ilk fotoğraflar (kaynak kanalıyla, en çok 5); dosya açılınca dosyaya geçer. */
