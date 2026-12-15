@@ -6,9 +6,9 @@ import pg from 'pg';
 import { ENV_YOLU, KOK, ortamOku } from '../src/ayarlar.js';
 import { parolaOzetle } from '../src/parola.js';
 import { dagitimKaydet, dagitimOnKontrol } from '../src/ortam_ayrimi.js';
-import { ciltTemizle } from './cilt_temizle.js';
+import { atifTemizle } from './cilt_temizle.js';
 /** Cilt atfı temizlenen tanım tabloları ve metin sütunları (kayıt ve iz tablolarına dokunulmaz). */
-export const CILT_TABLOLARI: [string, string[]][] = [['karne_gosterge', ['hesap', 'veri_kaynagi', 'hedef']], ['rapor_tanimi', ['amac', 'kaynak']], ['uyum_kurali', ['belge', 'not_metni']], ['kurtarma_hedefi', ['kaynak']], ['form_katalogu', ['dayanak']], ['deger_listesi', ['kaynak', 'aciklama']], ['sablon_metni', ['dogan_gorev', 'yerlesim']], ['arayuz_metni', ['tr']]];
+export const CILT_TABLOLARI: [string, string[]][] = [['karne_gosterge', ['hesap', 'veri_kaynagi', 'hedef']], ['rapor_tanimi', ['amac', 'kaynak']], ['uyum_kurali', ['belge', 'not_metni']], ['kurtarma_hedefi', ['kaynak']], ['form_katalogu', ['dayanak']], ['deger_listesi', ['kaynak', 'aciklama']], ['sablon_metni', ['dogan_gorev', 'yerlesim']]];
 
 export const AYRICALIKLI = new Set(['Sistem Yöneticisi']);
 
@@ -203,9 +203,9 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
   // CEO 15.12.2026: göçlerle ve eski sürümlerle gelen tanım metinlerinden cilt atıfları kaldırılır (her kurulumda; değişiklik yoksa dokunmaz).
   let ct = 0;
   for (const [tablo, sutunlar] of CILT_TABLOLARI) for (const k of sutunlar) {
-    for (const r of (await c.query(`SELECT ctid::text y, "${k}" d FROM "${tablo}" WHERE "${k}" ~ 'Cilt [IVX]+'`)).rows) { await c.query(`UPDATE "${tablo}" SET "${k}" = $2 WHERE ctid = $1::tid`, [r.y, ciltTemizle(r.d)]); ct++; }
+    for (const r of (await c.query(`SELECT ctid::text y, "${k}" d FROM "${tablo}" WHERE "${k}" ~ '(Cilt [IVX]+|(^|[^A-Za-z])(K|YG|V)-[0-9]|CEO karar|(FR|RP)-[A-Z]+-[0-9])'`)).rows) { const yeni = atifTemizle(r.d); if (yeni !== r.d) { await c.query(`UPDATE "${tablo}" SET "${k}" = $2 WHERE ctid = $1::tid`, [r.y, yeni]); ct++; } }
   }
-  if (ct) console.log(`${ct} tanım metninden cilt atfı kaldırıldı`);
+  if (ct) console.log(`${ct} tanım metninden atıf kaldırıldı`);
   return c;
 }
 

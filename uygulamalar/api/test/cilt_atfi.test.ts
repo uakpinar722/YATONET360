@@ -24,6 +24,15 @@ describe('cilt atfı yok', () => {
     const dosyalar = [...readdirSync(join(KOK, 'veri')).filter((f) => /\.(tsv|json)$/.test(f)).map((f) => join('veri', f)), ...readdirSync(join(KOK, 'veri', 'sablon')).filter((f) => /\.(tsv|json)$/.test(f)).map((f) => join('veri', 'sablon', f))];
     expect(dosyalar.filter((f) => CILT.test(readFileSync(join(KOK, f), 'utf8')))).toEqual([]);
   });
+  it('REF-1A: ekranda görünen veri metinlerinde karar, gereksinim, varsayım ve CEO kararı atfı yoktur (kod ve kaynak iz alanları hariç)', () => {
+    const REF = /(?:^|[\s(;,])(?:K|YG|V)-\d+\b|CEO kararı(?![a-zçğıöşü])|CEO karar kaydı/; // "CEO kararıyla" gibi cümle içi kullanım atıf değildir
+    const KIMLIK = /^(?:(?:FR|RP)-[A-Z]+-\d+|(?:K|YG|V)-\d+[a-z]?|TPL-\d+)$/;
+    const bulunan: string[] = [];
+    const gez = (o: unknown, yer: string): void => { if (typeof o === 'string') { if (REF.test(o) && bulunan.length < 5) bulunan.push(`${yer}: ${o.slice(0, 80)}`); } else if (Array.isArray(o)) o.forEach((x) => gez(x, yer)); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!['kod', 'kaynak', 'kaynaklar'].includes(k)) gez(v, yer); };
+    for (const f of ['rol_gorev_tanimlari', 'egitim_senaryolari', 'akademi_dersleri']) gez(JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', `${f}.json`), 'utf8')), f);
+    for (const f of ['veri/uyum_kurallari.tsv', 'veri/form_katalogu.tsv', 'veri/sablon/bildirim_katalog.tsv']) for (const l of readFileSync(join(KOK, f), 'utf8').split(/\r?\n/)) for (const h of l.split('\t')) if (!KIMLIK.test(h.trim()) && REF.test(h) && bulunan.length < 5) bulunan.push(`${f}: ${h.slice(0, 80)}`);
+    expect(bulunan).toEqual([]);
+  });
   it('ekran ve sunucu metinlerinde (yorum dışında) cilt atfı yoktur', () => {
     const tara = (klasor: string) => readdirSync(join(KOK, klasor)).filter((f) => /\.tsx?$/.test(f)).filter((f) => CILT.test(yorumsuz(readFileSync(join(KOK, klasor, f), 'utf8')))).map((f) => `${klasor}/${f}`);
     expect([...tara('uygulamalar/web/src'), ...tara('uygulamalar/api/src')]).toEqual([]);
