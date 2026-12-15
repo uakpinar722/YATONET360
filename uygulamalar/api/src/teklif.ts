@@ -964,7 +964,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   s.get('/teklif/:id/eksper-karsilastirma', oturumlu, async (i, y) => {
     const t = await teklifGetir((i.params as { id: string }).id, i.oturum!.kullanici);
     if (!t) return yok(y);
-    return karsilastirma(t);
+    // YK-1: eksper tutarı girişi, şart doğrulama ve yeniden değerlendirme alanları kayıt uçlarıyla aynı denetimle (Dosya Sorumlusu veya Yedek Sorumlu) gösterilir.
+    return { ...(await karsilastirma(t)), dosyaSorumlusu: await dsMi(t.dosya_ref, i.oturum!.kullanici) };
   });
   s.post('/teklif/:id/eksper-karsilastirma', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { belge?: string; satirlar?: { sira?: number; tutar?: number; not?: string }[] };

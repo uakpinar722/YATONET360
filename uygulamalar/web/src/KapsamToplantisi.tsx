@@ -14,7 +14,7 @@ interface V {
 }
 const yerel = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 
-/** YG-1598: Kapsam Hazırlık Toplantısı (TPL-06): ön koşullar, ortak boşluk önerisi, sistemce doldurulan kontrol listesi, aktarım hedefli kararlar ve kapanış. */
+/** YG-1598: Kapsam Hazırlık Toplantısı: ön koşullar, ortak boşluk önerisi, sistemce doldurulan kontrol listesi, aktarım hedefli kararlar ve kapanış. */
 export function KapsamToplantisi({ id }: { id: string }) {
   const [v, setV] = useState<V | null>(null); const [m, setM] = useState(''); const [h, setH] = useState('');
   const [p, setP] = useState({ baslangic: '', baglanti: '' }); const [k, setK] = useState({ metin: '', aktarim: 'Teknik Rapor', hedef: '' }); const [tt, setTt] = useState('');
@@ -24,7 +24,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
   const yap = (f: () => Promise<unknown>, t: string) => { setH(''); setM(''); void f().then(() => { setM(t); return yukle(); }).catch((e) => setH((e as Error).message)); };
   const t = v.toplanti; const gorsel = v.katilimcilar.some((x) => x.gorsel);
   return <>
-    <Bolum b="Kapsam Hazırlık Toplantısı (TPL-06)" />
+    <Bolum b="Kapsam Hazırlık Toplantısı" />
     <div className="ozet">
       {h && <div className="hata" role="alert">{h}</div>}{m && <div className="not" role="status">{m}</div>}
       <div>Katılımcılar: {v.katilimcilar.map((x) => `${x.ad} (${x.rol}${x.gorsel ? ', görüntülü' : ''})`).join(', ') || '---'}</div>
@@ -38,7 +38,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
       </>}
       {t && <div>{tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={guvenliAdres(t.baglanti)} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}
       <Bolum b="Kontrol Listesi" />
-      <div className="not">Toplantıda yalnız ⚠ işaretli maddeler görüşülür.</div>
+      
       {v.kontrolListesi.map((x) => <div key={x.madde} className={x.uyari ? 'uyari' : undefined}>{x.uyari ? '⚠' : '✓'} {x.madde}: {x.aciklama}</div>)}
       {t && <>
         <Bolum b="Kararlar" />

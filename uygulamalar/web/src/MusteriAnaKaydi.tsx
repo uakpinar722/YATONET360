@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
@@ -39,16 +40,20 @@ function YatTakvimi({ yatlar }: { yatlar: K[] }) {
 
 /** YG-106: Müşteri Ana Kaydı; arama, kimlik ve vergi bilgileri, açık alacak, sözleşmeler, yetki belgeleri, yatlar ve dosyalar. */
 export function MusteriAnaKaydi() {
-  const [q, setQ] = useState(''); const [l, setL] = useState<Ara[]>([]); const [v, setV] = useState<V | null>(null); const [s, setS] = useState<(typeof SEKME)[number]>('Kimlik'); const [h, setH] = useState('');
+  const [q, setQ] = useState(''); const [aradi, setAradi] = useState(false); const [l, setL] = useState<Ara[]>([]); const [v, setV] = useState<V | null>(null); const [s, setS] = useState<(typeof SEKME)[number]>('Kimlik'); const [h, setH] = useState('');
   const ac = (no: string) => { setH(''); void istek<V>(`/taraf/${encodeURIComponent(no)}/ana-kayit`).then((r) => { setV(r); setS('Kimlik'); }).catch((e) => setH(e.message)); };
   const satir = (et: string, d: unknown) => (d === null || d === undefined || d === '' ? null : <div key={et}><b>{et}:</b> {Array.isArray(d) ? d.join(', ') : String(d)}</div>);
   const k = v?.kimlik;
   return <details><summary>Müşteri Ana Kaydı</summary><Talimat b="Müşteri Ana Kaydı" />{h && <div className="hata" role="alert">{h}</div>}
-    <label htmlFor="ma-q">Ad, Unvan, Vergi No veya TCKN</label><input id="ma-q" value={q} onChange={(e) => setQ(e.target.value)} />
-    <button className="btn2 kucuk" disabled={q.trim().length < 2} onClick={() => void istek<Ara[]>(`/taraf/ara?q=${encodeURIComponent(q.trim())}`).then(setL).catch((e) => setH(e.message))}>Ara</button>
-    {l.map((x) => <div key={x.taraf_no}><button className="lnk" onClick={() => ac(x.taraf_no)}>{x.unvan_ad_soyad}</button> · {x.taraf_no}{x.musteri_turu ? ` · ${x.musteri_turu}` : ''}</div>)}
+    {/* CEO 15.12.2026: arama kutusu ve düğme aynı satırda; sonuçlar sıralanabilir tabloda */}
+    <form className="arama-satiri" onSubmit={(e) => { e.preventDefault(); if (q.trim().length >= 2) void istek<Ara[]>(`/taraf/ara?q=${encodeURIComponent(q.trim())}`).then((x) => { setL(x); setAradi(true); }).catch((er) => setH(er.message)); }}>
+      <div><label htmlFor="ma-q">Müşteri Ara</label><input id="ma-q" type="search" placeholder="Ad Soyad, Unvan, Vergi No veya TCKN" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <button type="submit" className="btn2" disabled={q.trim().length < 2}>Ara</button></form>
+    {aradi && l.length === 0 && <Bos m="Aramanıza uyan müşteri bulunmamaktadır." adim="Adın veya unvanın bir bölümünü, ya da vergi numarası veya TCKN'nin tamamını yazarak yeniden arayınız." />}
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Müşteri</th><th className="sut-dar">Taraf No</th><th className="sut-dar">Müşteri Türü</th><th className="sut-dar" /></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.taraf_no}><td data-ad="Müşteri"><b>{x.unvan_ad_soyad}</b></td><td data-ad="Taraf No" className="sut-dar">{x.taraf_no}</td><td data-ad="Müşteri Türü" className="sut-dar">{x.musteri_turu ? <em className="rozet gri">{x.musteri_turu}</em> : '—'}</td><td className="sut-dar"><button className="btn2 kucuk" onClick={() => ac(x.taraf_no)}>Aç</button></td></tr>)}</tbody></STablo></div>}
     {v && k && <div className="ozet">
-      <b>{String(k.unvan_ad_soyad)}</b> · {String(k.taraf_no)}{k.pasif ? ' · Pasif' : ''}
+      <div className="ust2"><b>{String(k.unvan_ad_soyad)}</b><span className="ye-rozetler"><em className="rozet gri">{String(k.taraf_no)}</em>{k.musteri_turu ? <em className="rozet lac">{String(k.musteri_turu)}</em> : null}{k.pasif ? <em className="rozet kirmizi">Pasif</em> : null}</span></div>
       <div className="dugmeler">{SEKME.map((x) => <button key={x} className={x === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => setS(x)}>{x}</button>)}</div>
       {s === 'Kimlik' && <>{[['Kişi Türü', k.kisi_turu], ['Müşteri Türü', k.musteri_turu], ['TCKN', k.tckn], ['Vergi Dairesi', k.vergi_dairesi], ['Vergi No', k.vergi_no], ['MERSİS No', k.mersis_no], ['KEP Adresi', k.kep_adresi], ['Adres', [k.adres, k.il, k.ulke].filter(Boolean).join(', ')], ['Telefon', k.telefon], ['E-posta', k.eposta], ['Kurumsal Onay E-postası', k.kurumsal_onay_epostasi], ['Tarama Sonucu', k.tarama_sonucu]].map(([a, b]) => satir(String(a), b))}</>}
       {s === 'Açık Alacak' && <><div><b>Açık Alacak (sistemce, KDV dahil):</b> {eur(v.acikAlacakEur)}</div>{v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Dosya No</th><th className="tutar">Açık Tutar</th><th className="sut-dar">Vade</th><th className="sut-dar">Durum</th></tr></thead><tbody>{v.faturalar.map((f, n) => <tr key={n}><td data-ad="Fatura No" className="sut-dar"><b>{String(f.fatura_no ?? f.proforma_no)}</b></td><td data-ad="Dosya No" className="sut-dar">{String(f.dosya_no)}</td><td data-ad="Açık Tutar" className="tutar">{eur(Number(f.toplam_eur) - Number(f.tahsil_edilen_eur))}</td><td data-ad="Vade" className="sut-dar">{tarih(f.vade as string | null)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(String(f.durum))}`}>{String(f.durum)}</em></td></tr>)}</tbody></STablo></div>}</>}

@@ -1,4 +1,5 @@
 import { turYenidenBaslat } from './Yonlendirme';
+import { OnayaGonder } from './Dugme';
 import { STablo, durumRenk } from './SiraliTablo';
 import { sayiOku } from './bicim';
 import { Moduller } from './Moduller';
@@ -54,5 +55,5 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
         {x.durum !== 'Çözüldü' && <>{(['yapilan', 'degisen', 'dogrulama', 'sonuc'] as const).map((k) => <span key={k}><label htmlFor={`dc-${k}-${x.kimlik}`}>{{ yapilan: 'Yapılan İşlem', degisen: 'Değişen Kayıt veya Sürüm', dogrulama: 'Doğrulama Yöntemi', sonuc: 'Kullanıcıya Bildirilen Sonuç' }[k]}</label><input id={`dc-${k}-${x.kimlik}`} value={c(x.kimlik)[k]} onChange={(e) => setCz({ ...cz, [x.kimlik]: { ...c(x.kimlik), [k]: e.target.value } })} /></span>)}
           <button className="btn2 kucuk" onClick={() => is(`/destek/${x.kimlik}/cozum`, c(x.kimlik), 'Çözüm kaydedildi; kullanıcı doğrulaması bekleniyor.')}>Çözümü Kaydet</button>
           <label htmlFor={`du-${x.kimlik}`}>Üst Kademe Gerekçesi</label><input id={`du-${x.kimlik}`} value={ug[x.kimlik] ?? ''} onChange={(e) => setUg({ ...ug, [x.kimlik]: e.target.value })} />
-          <button className="btn2 kucuk" disabled={!(ug[x.kimlik] ?? '').trim()} onClick={() => is(`/destek/${x.kimlik}/ust-kademe`, { gerekce: ug[x.kimlik] }, 'Talep Bilgi İşlem Müdür Yardımcısına gönderildi.')}>Bilgi İşlem Müdür Yardımcısına Gönder</button></>}</div>)}</div></>}</>;
+          <OnayaGonder rol="Bilgi İşlem Müdür Yardımcısı" className="btn2 kucuk" disabled={!(ug[x.kimlik] ?? '').trim()} onClick={() => is(`/destek/${x.kimlik}/ust-kademe`, { gerekce: ug[x.kimlik] }, 'Talep Bilgi İşlem Müdür Yardımcısına gönderildi.')}>Üst Kademeye İlet</OnayaGonder></>}</div>)}</div></>}</>;
 }

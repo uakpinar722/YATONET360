@@ -48,7 +48,7 @@ export async function belgeMaskeEngeli(db: Db, tur: string, dosya: string, metin
     const s = (await db.query(`SELECT sigorta_hasar_dosya_no n FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [dosya])).rows.map((r) => r.n as string | null);
     return var_(s) ? 'Sigorta bilgisi firma belgesinde yer alamaz.' : null;
   }
-  const f = (await db.query(`SELECT u.ticari_unvan n FROM is_emri e JOIN kurulus u ON u.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND u.kayit_rolu <> 'Tesis'`, [dosya])).rows.map((r) => r.n as string);
+  const f = (await db.query(`SELECT u.ticari_unvan n FROM is_emri e JOIN kurulus u ON u.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND u.kayit_rolleri <> ARRAY['Tesis']`, [dosya])).rows.map((r) => r.n as string);
   if (var_(f)) return 'Firma kimliği müşteri ve sigorta belgesinde yer alamaz.';
   // YG-1158, YG-992: firma birim fiyatı ve iş emri bedeli (LGM maliyeti) müşteri ve sigorta belgesinde geçemez; satış tutarlarıyla çakışan değer sayılmaz.
   const { tutar } = await import('./metin.js');
@@ -87,8 +87,8 @@ const TEKNIK_BULGU = 'Teknik bulgu serbest metinle gönderilemez; bulguyu teknik
 const sade = (x: string) => x.toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
 
 export async function disMetinEngeli(db: Db, g: { telefon?: string | null; eposta?: string | null; metin: string; konu: string; sigortaTeyitli?: boolean }): Promise<string | null> {
-  const a = (await db.query(`SELECT kayit_rolu FROM kurulus WHERE ($1::text IS NOT NULL AND lower(kurumsal_eposta COLLATE "C") = lower($1 COLLATE "C")) OR ($2::text IS NOT NULL AND kurumsal_telefon = $2) LIMIT 1`, [g.eposta ?? null, g.telefon ?? null])).rows[0]
-    ?? (await db.query(`SELECT u.kayit_rolu FROM kullanici_hesabi h JOIN kurulus_kullanici k ON k.kullanici_ref = h.kimlik JOIN kurulus u ON u.kimlik = k.kurulus_ref WHERE ($1::text IS NOT NULL AND lower(h.e_posta COLLATE "C") = lower($1 COLLATE "C")) OR ($2::text IS NOT NULL AND h.cep_telefonu = $2) LIMIT 1`, [g.eposta ?? null, g.telefon ?? null])).rows[0];
+  const a = (await db.query(`SELECT kayit_rolleri FROM kurulus WHERE ($1::text IS NOT NULL AND lower(kurumsal_eposta COLLATE "C") = lower($1 COLLATE "C")) OR ($2::text IS NOT NULL AND kurumsal_telefon = $2) LIMIT 1`, [g.eposta ?? null, g.telefon ?? null])).rows[0]
+    ?? (await db.query(`SELECT u.kayit_rolleri FROM kullanici_hesabi h JOIN kurulus_kullanici k ON k.kullanici_ref = h.kimlik JOIN kurulus u ON u.kimlik = k.kurulus_ref WHERE ($1::text IS NOT NULL AND lower(h.e_posta COLLATE "C") = lower($1 COLLATE "C")) OR ($2::text IS NOT NULL AND h.cep_telefonu = $2) LIMIT 1`, [g.eposta ?? null, g.telefon ?? null])).rows[0];
   const t = `${g.konu} ${g.metin}`;
   // YG-512: başka bir dosyanın tarafı olan alıcıya, tarafı olmadığı dosyanın bilgisi gönderilmez (firma ve sigorta yetkilisi gibi taraf kaydı olmayan alıcılar ayrıca denetlenir).
   const tarafSart = `(($2::text IS NOT NULL AND (lower(x.eposta COLLATE "C") = lower($2 COLLATE "C") OR lower(r.eposta COLLATE "C") = lower($2 COLLATE "C"))) OR ($3::text IS NOT NULL AND (x.telefon = $3 OR r.telefon = $3)))`;
@@ -104,11 +104,11 @@ export async function disMetinEngeli(db: Db, g: { telefon?: string | null; epost
     if (bulgular.some((x) => nt.includes(sade(x.aciklama)))) return TEKNIK_BULGU;
   }
   if (a) {
-    if (a.kayit_rolu === 'Tesis') return null; // YG-1167: Çözüm Ortağının kimliği marinaya açılabilir.
+    if (a.kayit_rolleri?.includes('Tesis')) return null; // YG-1167: Çözüm Ortağının kimliği marinaya açılabilir.
     const s = (await db.query(`SELECT 1 FROM dosya_sigorta_kaydi s LEFT JOIN dosya_tarafi x ON x.kimlik = s.sigorta_taraf_ref WHERE (length(s.sigorta_hasar_dosya_no) >= 4 AND position(s.sigorta_hasar_dosya_no in $1) > 0) OR (length(x.kurulus_unvani) >= 5 AND position(x.kurulus_unvani in $1) > 0) OR (length(s.sigortaci_adi) >= 5 AND position(s.sigortaci_adi in $1) > 0) LIMIT 1`, [t])).rowCount;
     return s ? 'Sigorta bilgisi firmaya gönderilemez.' : null;
   }
-  const f = (await db.query(`SELECT ticari_unvan FROM kurulus WHERE kayit_rolu IN ('Çözüm Ortağı', 'Tedarikçi') AND length(ticari_unvan) >= 5 AND position(ticari_unvan in $1) > 0 LIMIT 1`, [t])).rowCount;
+  const f = (await db.query(`SELECT ticari_unvan FROM kurulus WHERE kayit_rolleri && ARRAY['Çözüm Ortağı', 'Tedarikçi'] AND length(ticari_unvan) >= 5 AND position(ticari_unvan in $1) > 0 LIMIT 1`, [t])).rowCount;
   return f ? 'Firma kimliği müşteriye veya sigortaya gönderilemez.' : null;
 }
 

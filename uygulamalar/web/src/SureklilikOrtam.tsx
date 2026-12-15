@@ -34,5 +34,5 @@ export function SureklilikOrtam() {
       {al('kA', 'Amaç')}{al('kK', 'Veri Kapsamı')}{al('kS', 'Veri Sahibi Rol')}{al('kM', 'Maskeleme Yöntemi')}{al('kB', 'Erişim Bitişi', 'date')}
       <label className="kutu"><input type="checkbox" checked={g.kG === '1'} onChange={(e) => setG({ ...g, kG: e.target.checked ? '1' : '' })} /><span>Maskeleme geri döndürülemez</span></label>
       <label className="kutu"><input type="checkbox" checked={g.kD === '1'} onChange={(e) => setG({ ...g, kD: e.target.checked ? '1' : '' })} /><span>Dış bağlantılar kapalı</span></label>
-      <button className="btn2 kucuk" onClick={() => is(istek('/alt-ortam-kopyasi', { ortam: g.kO, amac: g.kA, veriKapsami: g.kK, veriSahibiRol: g.kS, maskelemeYontemi: g.kM, erisimBitis: g.kB, geriDondurulemez: g.kG === '1', disBaglantiKapali: g.kD === '1' }), 'Talep onaya gönderildi.')}>Talep Et</button></div></details>;
+      <button className="btn2 kucuk" onClick={() => is(istek('/alt-ortam-kopyasi', { ortam: g.kO, amac: g.kA, veriKapsami: g.kK, veriSahibiRol: g.kS, maskelemeYontemi: g.kM, erisimBitis: g.kB, geriDondurulemez: g.kG === '1', disBaglantiKapali: g.kD === '1' }), 'Talep onaya gönderildi.')}>{`Talep Et (${g.kS?.trim() || 'Veri Sahibi'}, Bilgi İşlem Müdürü)`}</button></div></details>;
 }

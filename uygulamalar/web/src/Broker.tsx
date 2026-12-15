@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 
 type D = { kimlik: string; dosya_no: string; statu: string; yat_adi: string; yat_sahibi: string | null; yetki: string; bitis: string | null };
 const tarih = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('.') : '—');
@@ -22,7 +22,7 @@ export function BrokerAna() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/broker/ana').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const sat = (l: D[]) => <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Yat</th><th>Yat Sahibi</th><th className="sut-dar">Statü</th><th className="sut-dar">Yetki</th><th className="sut-dar">Bitiş</th><th className="sut-dar" /></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Yat">{x.yat_adi}</td><td data-ad="Yat Sahibi">{x.yat_sahibi || '—'}</td><td data-ad="Statü" className="sut-dar"><em className="rozet lac">{x.statu}</em></td><td data-ad="Yetki" className="sut-dar"><em className={`rozet ${x.yetki === 'Geçerli' ? 'yesil' : 'kirmizi'}`}>{x.yetki}</em></td><td data-ad="Bitiş" className="sut-dar">{x.bitis ? tarih(x.bitis) : '—'}</td><td className="sut-dar">{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) && <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} />}</td></tr>)}</tbody></STablo></div>;
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Yat">{x.yat_adi}</td><td data-ad="Yat Sahibi">{x.yat_sahibi || '—'}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Yetki" className="sut-dar"><em className={`rozet ${x.yetki === 'Geçerli' ? 'yesil' : 'kirmizi'}`}>{x.yetki}</em></td><td data-ad="Bitiş" className="sut-dar">{x.bitis ? tarih(x.bitis) : '—'}</td><td className="sut-dar">{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) && <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} />}</td></tr>)}</tbody></STablo></div>;
   return <section><DurumSayilari ogeler={[['Yetkili Dosya', v.dosyalar.length], ['Yetki Belgesi Bekleyen', v.bekleyen.length], ['Süresi Dolan Yetki', v.dolan.length]]} /><Bolum b="Yetki Belgesi Bekleyen Dosyalar" />{v.bekleyen.length ? sat(v.bekleyen) : <Bos m="Yetki belgesi bekleyen dosya bulunmamaktadır." adim="Yetki belgesi istenen dosya olduğunda burada görünür; belgeyi buradan yüklersiniz." />}
     <Bolum b="Süresi Dolmak Üzere Olan Yetki Belgeleri" />{v.dolan.length ? sat(v.dolan) : <Bos m="Süresi dolmak üzere olan yetki belgesi bulunmamaktadır." adim="Yetki belgesinin süresi 30 gün içinde dolacaksa burada uyarı görünür." />}
     <Bolum b="Dosyalarım" />{v.dosyalar.length ? sat(v.dosyalar) : <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir; arıza bildirimi için Arıza Bildir düğmesini kullanınız." />}</section>;

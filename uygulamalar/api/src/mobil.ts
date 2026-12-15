@@ -240,7 +240,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     const r = await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(id), belge_durumu: 'Kontrolde' }, { belge_durumu: 'Geçerli', islem_turleri: g.islemler, ust_limit_eur: g.limit ?? null, bitis_tarihi: g.bitis, odeme_yetkisi: Boolean(g.odeme), bilgi_paylasim_izni: Boolean(g.bilgi), dogrulayan_ref: o.kullanici });
     if (!r.rowCount) return y.code(409).send({ hata: 'Kontrol bekleyen belge bulunmamaktadır.' });
     await kartKapat(b.db, 'Yetki Belgesi Kontrolü', id);
-    await bildir(b.db, { olay: `yetki-belgesi:${id}:${Date.now()}`, kullanicilar: [id], baslik: 'Yetki Belgeniz Kaydedildi', ozet: 'Yetkilerinizi Yetkilerim sayfasından görebilirsiniz.' });
+    await bildir(b.db, { olay: `yetki-belgesi:${id}:${Date.now()}`, kullanicilar: [id], baslik: 'Yetki Belgeniz Kaydedildi', ozet: 'Yetki belgeniz kaydedildi; yetki kaydınız tamamlandı.' });
     return { tamam: true };
   });
 }

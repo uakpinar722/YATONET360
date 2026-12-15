@@ -29,7 +29,7 @@ export function EgitimSenaryolari() {
   if (d) {
     const gecen = Math.max(0, Math.round((an - new Date(d.baslangic).getTime()) / 1000));
     const a = c ? c.adim : d.adim;
-    return <><div className="bolum">Eğitim Senaryosu · {d.ad}</div>{m && <div className="not" role="status">{m}</div>}
+    return <><Bolum b="Eğitim Senaryosu" ad={`Eğitim Senaryosu · ${d.ad}`} />{m && <div className="not" role="status">{m}</div>}
       <p className="ince">Dosya {d.dosya.no} · {d.dosya.yat} · {d.dosya.olay}</p>
       <p>Puan: <b>{d.puan}</b> · Sistemin durdurduğu adım: <b>{d.durdurma}</b> · Süre: <b className={gecen > d.sureDk * 60 ? 'kirmizi' : ''}>{dk(gecen)}</b> / {d.sureDk}:00</p>
       {c && <div className={c.dogru ? 'not' : 'hata'} role="status">
@@ -50,7 +50,10 @@ export function EgitimSenaryolari() {
   return <><Bolum b="Eğitim Senaryoları" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 11.12.2026: başlangıç hedefi ilerleme çubuğu ve senaryo kartları */}
     {/* SIM-K1 (CEO 15.12.2026): hedef tek sayı değil; rolünüzün ana rol olduğu senaryoların tamamı */}
-    {l.kapi > 0 && <div className="sn-hedef"><div className="sn-hedef-ust"><b>Başlangıç Hedefi</b><span>{l.rollerim.length > 1 ? 'Rolleriniz' : 'Rolünüz'} ({l.rollerim.join(', ')}) için belirlenen {l.kapi} zorunlu senaryoyu başarıyla tamamladıktan sonra gerçek çalışmaya geçersiniz{l.kapiAcik ? '; tamamlanmadan ilk gerçek dosyaya atanamazsınız' : ''}. Zorunlu senaryolar, rolünüzün en çok adımı yanıtladığı senaryolardır.</span></div>
+    {l.kapi > 0 && <div className="sn-hedef">{/* CEO 15.12.2026: hedef kutusu; roller rozet, sayılar gösterge, açıklama kısa */}
+      <div className="sn-hedef-ust"><b>Başlangıç Hedefi</b><span>{l.kapi} zorunlu senaryoyu başarıyla tamamladığınızda gerçek çalışmaya geçersiniz{l.kapiAcik ? '; tamamlanmadan ilk gerçek dosyaya atanamazsınız' : ''}.</span></div>
+      <div className="sn-hedef-roller"><span className="sn-et">{l.rollerim.length > 1 ? 'Rolleriniz' : 'Rolünüz'}</span><span className="ye-rozetler">{l.rollerim.map((r) => <em key={r} className="rozet lac">{r}</em>)}</span></div>
+      <div className="kpi-satiri sn-kpi"><div className="kpi"><div className="kpi-et">Zorunlu Senaryo</div><div className="kpi-deger">{l.kapi}</div></div><div className="kpi kpi-yesil"><div className="kpi-et">Tamamlanan</div><div className="kpi-deger">{l.zorunluBasarili}</div></div><div className="kpi kpi-sari"><div className="kpi-et">Kalan</div><div className="kpi-deger">{Math.max(0, l.kapi - l.zorunluBasarili)}</div></div></div>
       <div className="sn-hedef-cubuk"><span style={{ width: `${Math.min(100, (l.zorunluBasarili / l.kapi) * 100)}%` }} className={l.zorunluBasarili >= l.kapi ? 'tamam' : ''} /></div><div className="sn-hedef-sayi"><b>{l.zorunluBasarili} / {l.kapi}</b> Tamamlandı{l.zorunluBasarili >= l.kapi ? ' · Gerçek Çalışmaya Hazırsınız' : ` · Kalan Süre Yaklaşık ${Math.ceil(l.senaryolar.filter((x) => x.zorunlu && !x.basarili).reduce((t, x) => t + x.sure_dk, 0) / 60)} Saat`}</div></div>}
     <RolZorunlu />
     {(() => { const tumRoller = [...new Set(l.senaryolar.flatMap((x) => x.roller))].sort((a, c) => a.localeCompare(c, 'tr')); const benimVar = l.senaryolar.some((x) => x.roller.some((r) => l.rollerim.includes(r)));
@@ -112,7 +115,7 @@ export function CokluSimulasyon() {
 
   if (ot) {
     const son = ot.gecmis[ot.gecmis.length - 1];
-    return <><div className="bolum">Çoklu Simülasyon · {ot.ad}</div>{m && <div className="not" role="status">{m}</div>}
+    return <><Bolum b="Çoklu Simülasyon Oturumu" ad={`Çoklu Simülasyon · ${ot.ad}`} />{m && <div className="not" role="status">{m}</div>}
       <p className="ince">Dosya {ot.dosya.no} · {ot.dosya.yat} · {ot.dosya.olay} · Eğitmen: {ot.kuran}</p>
       <div className="cs-katilim">{ot.katilimcilar.map((k) => <div key={k.rol} className={`cs-kisi${ot.siradaki?.rol === k.rol ? ' sira' : ''}${k.ben ? ' ben' : ''}`}>
         <span className="cs-rol">{k.rol}</span><b>{k.ad}{k.ben ? ' (Siz)' : ''}</b>
@@ -130,7 +133,7 @@ export function CokluSimulasyon() {
     </>;
   }
   return <><Bolum b="Çoklu Simülasyon" />{m && <div className="not" role="status">{m}</div>}
-    <p className="ince">Bir eğitmen senaryodaki her rolü bir personele atar; adımlar sırayla ilerler, her adımı yalnız o rolü üstlenen kişi yanıtlar, diğerleri akışı canlı izler.</p>
+    
     {l.egitmen && !kur && <div className="dugmeler"><button className="btn kucuk" onClick={() => setKur(true)}>Yeni Oturum Kur</button></div>}
     {kur && <div className="form-kutu"><div className="alt-baslik">Yeni Çoklu Simülasyon</div>
       <div className="zs-alan"><label htmlFor="cs-sn">Senaryo <span className="zorunlu">*</span></label><ZenginSecim id="cs-sn" deger={sn} sec={(d) => { setSn(d); setAt({}); }} secenekler={l.senaryolar.filter((x) => x.roller.length > 1).map((x) => ({ deger: x.kod, ad: x.ad, etiketler: x.roller }))} /></div>

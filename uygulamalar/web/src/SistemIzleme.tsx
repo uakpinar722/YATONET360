@@ -35,7 +35,7 @@ export function SistemIzleme() {
       <Kpi et="Bekleyen Gönderim" renk={v.kuyruk.gonderim ? 'sari' : 'yesil'} deger={tr(v.kuyruk.gonderim)} alt={v.kuyruk.gonderim_en_eski_dk !== null ? `En eski ${v.kuyruk.gonderim_en_eski_dk} dk bekliyor.` : 'Bekleyen yok.'} />
       <Kpi et="Tekrar Deneyen" renk={v.kuyruk.gonderim_tekrar ? 'kirmizi' : 'yesil'} deger={tr(v.kuyruk.gonderim_tekrar)} alt={v.kuyruk.gonderim_tekrar ? 'Sağlayıcı bağlantısını kontrol ediniz.' : 'Sorun yok.'} />
       <Kpi et="Belge Üretimi" renk={v.kuyruk.belge_uretim ? 'sari' : 'yesil'} deger={tr(v.kuyruk.belge_uretim)} alt="Kuyrukta bekleyen belge." />
-      <Kpi et="Süresi Geçen İş" renk={v.kuyruk.geciken_is ? 'kirmizi' : 'yesil'} deger={tr(v.kuyruk.geciken_is)} alt={v.kuyruk.geciken_is ? 'Zamanlanmış İşler bölümünde son hatayı inceleyiniz.' : 'Sorun yok.'} /></div>
+      <Kpi et="Süresi Geçen İş" renk={v.kuyruk.geciken_is ? 'kirmizi' : 'yesil'} deger={tr(v.kuyruk.geciken_is)} alt={v.kuyruk.geciken_is ? 'Süresi geçen zamanlanmış iş var; son hata incelenmeli.' : 'Sorun yok.'} /></div>
     {v.kuyruk.geciken_is > 0 && <div className="dugmeler"><BolumeGit bolum="Zamanlanmış İşler">Zamanlanmış İşlere Git</BolumeGit></div>}
     <Bolum b="Terk Edilen Akışlar" /><div className="kpi-satiri">
       <Kpi et="Süresi Dolan Davet" renk={t.suresi_dolan_davet ? 'sari' : 'yesil'} deger={tr(t.suresi_dolan_davet)} alt={t.suresi_dolan_davet ? 'Daveti yenileyiniz veya kapatınız.' : 'Yok.'} />

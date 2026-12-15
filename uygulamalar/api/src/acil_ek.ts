@@ -132,7 +132,7 @@ export async function geciciIthalatHatirlat(db: Pool, simdi = new Date()): Promi
 /** YG-327: acil hizmet veren firma müsaitliğini 7 gündür güncellemediyse firma kullanıcılarına haftada bir hatırlatma gider. */
 export async function musaitlikHatirlat(db: Pool, simdi = new Date()): Promise<number> {
   const hafta = Math.floor(simdi.getTime() / (7 * 86_400_000)); let n = 0;
-  for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan FROM kurulus k WHERE k.kayit_rolu = 'Çözüm Ortağı' AND k.acil_hizmet_verir AND k.ag_statusu = 'Aktif' AND coalesce(k.acil_musaitlik_zamani, k.olusturma_zamani) < $1::timestamptz - interval '7 days'`, [simdi])).rows) {
+  for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan FROM kurulus k WHERE 'Çözüm Ortağı' = ANY(k.kayit_rolleri) AND k.acil_hizmet_verir AND k.ag_statusu = 'Aktif' AND coalesce(k.acil_musaitlik_zamani, k.olusturma_zamani) < $1::timestamptz - interval '7 days'`, [simdi])).rows) {
     if (!(await birKez(db, 'acil_musaitlik_hatirlat', `${f.kimlik}:${hafta}`))) continue;
     const kisiler = (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [f.kimlik])).rows.map((r) => r.kullanici_ref as string);
     if (kisiler.length) { await bildir(db, { olay: `acil-musaitlik:${f.kimlik}:${hafta}`, kullanicilar: kisiler, baslik: 'Acil Müsaitlik Güncellemesi', ozet: 'Acil müdahale müsaitliğinizi 7 gündür güncellemediniz; portaldan güncellemenizi rica ederiz.', oncelik: 'Normal', eposta: true }, simdi); n++; }
@@ -275,11 +275,14 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
+  // YK-1: öneri ve kapatma düğmeleri kayıt uçlarıyla aynı denetimle gösterilir.
+  const olaganustuOnerir = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [k])).rowCount) || await rolVar(k, [OPM]);
+  const olaganustuBitirir = (k: string) => rolVar(k, [OPM, GMY, 'CEO']);
+  s.get('/olaganustu/yetki', oturumlu, async (i, y) => i.oturum!.grup !== LGM ? yok(y) : { oneriVerir: await olaganustuOnerir(i.oturum!.kullanici), bitirir: await olaganustuBitirir(i.oturum!.kullanici) });
   // YG-1489, D-028: Operasyon Müdürü (gece yönetici nöbetçisi) önerir, GMY görüş, CEO ilan eder; ulaşılamazsa GMY.
   s.post('/olaganustu/oneri', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { bolge?: string; olay?: string };
-    const nobetciYon = (await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [o.kullanici])).rowCount;
-    if (!nobetciYon && !(await rolVar(o.kullanici, [OPM]))) return y.code(403).send({ hata: 'Öneriyi Operasyon Müdürü veya yönetici nöbetçisi yapar.' });
+    if (!(await olaganustuOnerir(o.kullanici))) return y.code(403).send({ hata: 'Öneriyi Operasyon Müdürü veya yönetici nöbetçisi yapar.' });
     if (!g.bolge?.trim() || !g.olay?.trim()) return y.code(400).send({ hata: 'Bölge ve olayı girmenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM olaganustu_donem WHERE bitis IS NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: 'Açık bir Olağanüstü Olay Dönemi bulunmaktadır.' });
     return islem(async (c) => {
@@ -304,7 +307,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/olaganustu/bitir', oturumlu, async (i, y) => {
     const o = i.oturum!;
-    if (!(await rolVar(o.kullanici, [OPM, GMY, 'CEO']))) return y.code(403).send({ hata: 'Dönemi Operasyon Müdürü, Genel Müdür Yardımcısı veya CEO kapatır.' });
+    if (!(await olaganustuBitirir(o.kullanici))) return y.code(403).send({ hata: 'Dönemi Operasyon Müdürü, Genel Müdür Yardımcısı veya CEO kapatır.' });
     return islem(async (c) => {
       const d = (await c.query(`UPDATE olaganustu_donem SET bitis = now() WHERE bitis IS NULL RETURNING kimlik, bolge, baslangic, bitis`)).rows[0];
       if (!d) throw Object.assign(new Error('Açık Olağanüstü Olay Dönemi bulunmamaktadır.'), { statusCode: 409 });
@@ -397,16 +400,18 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
       return { kimlik: r.kimlik };
     });
   });
+  // YK-1: koordinatör onayını Teknik ve Operasyon Direktörü veya nöbetteki Operasyon Yöneticisi (gece olay yöneticisi) verir; ekrandaki onay alanı da bu denetimle gösterilir.
+  const koordinatorOnaylar = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [k])).rowCount) || await rolVar(k, [TOD]);
   s.get('/dosya/:id/kurtarma', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
-    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, k.acil, k.yat_sahibi_onay_zamani, k.firma_onay_zamani, k.koordinator_onay_zamani, k.baslama_zamani, u.ticari_unvan FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.dosya_ref = $1 ORDER BY k.olusturma_zamani DESC`, [id])).rows;
+    const onaylar = await koordinatorOnaylar(i.oturum!.kullanici);
+    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, k.acil, k.yat_sahibi_onay_zamani, k.firma_onay_zamani, k.koordinator_onay_zamani, k.baslama_zamani, u.ticari_unvan FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.dosya_ref = $1 ORDER BY k.olusturma_zamani DESC`, [id])).rows.map((r) => ({ ...r, koordinatorOnaylar: onaylar }));
   });
   s.post('/kurtarma/:id/koordinator-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { kod } = (i.body ?? {}) as { kod?: string };
     if (!UUID.test(id)) return yok(y);
-    const gece = (await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [o.kullanici])).rowCount;
-    if (!gece && !(await rolVar(o.kullanici, [TOD]))) return y.code(403).send({ hata: 'Koordinatör onayını Teknik ve Operasyon Direktörü, gece olay yöneticisi verir.' });
+    if (!(await koordinatorOnaylar(o.kullanici))) return y.code(403).send({ hata: 'Koordinatör onayını Teknik ve Operasyon Direktörü, gece olay yöneticisi verir.' });
     if (!(await kodDogru(o.kullanici, kod))) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
     const r = await b.db.query(`UPDATE kurtarma_operasyonu SET koordinator_onay_zamani = now(), koordinator_ref = $2 WHERE kimlik = $1 AND koordinator_onay_zamani IS NULL`, [id, o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Onay verilmiştir.' });
@@ -493,13 +498,13 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     return r.rowCount ? { tamam: true } : yok(y);
   });
   // DNT-Ö1 (CEO 15.12.2026): canlı konum kişisel veridir. Görür: o an nöbette olan dört katman, talebin ilk sorumlusu ve dosyanın Dosya Sorumlusu,
-  // Operasyon Müdürü ve üst kademesi. Durdurur: nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi, talebin ilk sorumlusu ve dosyanın Dosya Sorumlusu. Her görüntüleme ve durdurma iz kaydına yazılır.
+  // Operasyon Müdürü ve üst kademesi. Durdurur: nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi, talebin ilk sorumlusu, dosyanın Dosya Sorumlusu ve (CEO 15.12.2026) Operasyon Müdürü ve üst kademesi. Her görüntüleme ve durdurma iz kaydına yazılır.
   const KONUM_UST = ['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
   const konumYetkisi = async (k: string) => {
     const { nobetci } = await import('./acil.js');
     const katman = new Set<string>(); for (const x of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi', 'Teknik Yönetici'] as const) if ((await nobetci(b.db, x)) === k) katman.add(x);
     const ust = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, KONUM_UST])).rowCount);
-    return { gorurHepsi: katman.size > 0 || ust, durdururHepsi: katman.has('Dosya Sorumlusu') || katman.has('Operasyon Yöneticisi') };
+    return { gorurHepsi: katman.size > 0 || ust, durdururHepsi: katman.has('Dosya Sorumlusu') || katman.has('Operasyon Yöneticisi') || ust }; // CEO 15.12.2026: Operasyon Müdürü ve üst kademesi de durdurur
   };
   const KONUM_SORUMLU = `(t.ilk_sorumlu_ref = $1 OR d.dosya_sorumlusu_ref = $1)`;
   s.get('/acil-konum', oturumlu, async (i, y) => {
@@ -515,7 +520,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(talep) || o.grup !== LGM) return yok(y);
     const yt = await konumYetkisi(o.kullanici);
     const sorumlu = Boolean((await b.db.query(`SELECT 1 FROM talep t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $2 AND ${KONUM_SORUMLU}`, [o.kullanici, talep])).rowCount);
-    if (!yt.durdururHepsi && !sorumlu) return y.code(403).send({ hata: 'Konum gönderimini nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi veya dosyanın Dosya Sorumlusu durdurur.' });
+    if (!yt.durdururHepsi && !sorumlu) return y.code(403).send({ hata: 'Konum gönderimini nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi, dosyanın Dosya Sorumlusu veya Operasyon Müdürü ve üst kademesi durdurur.' });
     const r = await b.db.query(`UPDATE acil_konum SET aktif = false, durduran = 'Nöbetçi', durma_zamani = now() WHERE talep_ref = $1 AND aktif`, [talep]);
     if (r.rowCount) await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Konum Gönderimi Durduruldu', nesneTuru: 'Talep', nesneKimligi: talep, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

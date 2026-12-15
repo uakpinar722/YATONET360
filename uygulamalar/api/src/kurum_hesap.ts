@@ -70,7 +70,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
   webAdresi = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const kurumum = async (k: string) => (await b.db.query(`SELECT u.kimlik, u.sicil_no, u.ticari_unvan, u.kayit_rolu, u.kayit_asamasi, u.kabul_karar_zamani, u.kurumsal_eposta, u.kurumsal_telefon, u.il, u.ilce FROM kurulus_kullanici x JOIN kurulus u ON u.kimlik = x.kurulus_ref WHERE x.kullanici_ref = $1 LIMIT 1`, [k])).rows[0];
+  const kurumum = async (k: string) => (await b.db.query(`SELECT u.kimlik, u.sicil_no, u.ticari_unvan, u.kayit_rolu, u.kayit_rolleri, u.kayit_asamasi, u.kabul_karar_zamani, u.kurumsal_eposta, u.kurumsal_telefon, u.il, u.ilce FROM kurulus_kullanici x JOIN kurulus u ON u.kimlik = x.kurulus_ref WHERE x.kullanici_ref = $1 LIMIT 1`, [k])).rows[0];
 
   // YG-425, YG-1574, YG-1575, YG-1577: firma bilgileri ve kullanıcılar; kurum yalnız kendini görür.
   s.get('/kurum/hesap', oturumlu, async (i, y) => {

@@ -20,7 +20,7 @@ export function FormKatalogu() {
   const bagsiz = v.kalemler.filter((x) => x.durum !== 'İptal' && !x.sistem_karsiligi).length;
   return <details><summary><span className="oz-bas">Belge Kataloğu (Ek II)</span><span className="oz-ek">{say('Yürürlükte')} yürürlükte · {say('Taslak')} taslak · {say('İptal')} iptal{bagsiz ? ` · ${bagsiz} sistem karşılığı bekliyor` : ''}</span></summary><Talimat b="Belge Kataloğu (Ek II)" />
     {m && <div className="not" role="status">{m}</div>}
-    <div className="not">Taslak veya iptal edilmiş araç yeni kayıtta seçilemez; iptal edilen kod yeniden verilmez. Doldurulmuş kayıtlar yeni sürümle geriye dönük değişmez.</div>
+    
     <label htmlFor="fk-ara">Kod veya Ad Ara</label><input id="fk-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
     {v.kalemler.map((x) => <div className={x.durum === 'Yürürlükte' ? 'soru' : x.durum === 'İptal' ? 'soru bos' : 'soru hata'} key={x.kod}>
       <span><b>{x.kod}</b> · {x.ad} · {x.sinif} · {x.bicim} · Sürüm {x.surum} · {x.durum}{x.yerine ? ` → ${x.yerine}` : ''}{x.durum !== 'İptal' ? ` · Sistem: ${x.sistem_karsiligi ?? 'bekliyor'}` : ''}<br />

@@ -27,13 +27,13 @@ export function IsKurallari() {
     <div className="soru"><span><label htmlFor="ik-it">İş Türü</label><input id="ik-it" placeholder="Fiyat Teklifi Onayı" value={it.tur} onChange={(e) => setIt({ ...it, tur: e.target.value })} /></span>
       <span><label htmlFor="ik-on">Öncelik</label><select id="ik-on" value={it.oncelik} onChange={(e) => setIt({ ...it, oncelik: e.target.value })}>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((x) => <option key={x}>{x}</option>)}</select></span>
       <button className="btn2 kucuk" disabled={!it.tur.trim()} onClick={turGetir}>İş Türü Kuralı</button></div>
-    {tk && <div className="ozet"><div className="bolum">{tk.tur} · <Oncelik o={tk.oncelik} /> · {tk.kaynak}</div>
+    {tk && <div className="ozet"><Bolum b="İş Türü Kuralı" ad={<>{tk.tur} · <Oncelik o={tk.oncelik} /> · {tk.kaynak}</>} />
       {tk.onay.hedefSureDk !== null && <div>Onay süresi {sure(tk.onay.hedefSureDk)}: {tk.onay.adimlar.map((a) => `${a.adim} ${sure(a.dakika)} (${a.alici})`).join(' → ')}</div>}
       <div>Görevde süre dolunca sorumluya, {tk.gorev.eskalasyonSaat} saat sonra karar merciine bildirim.</div>
       <div>{tk.duraklama.olaganustu} Beklemede işareti nedenleri "dosya" kayıt türünün kurallarında listelenir.</div><div>{tk.iade}</div><div>{tk.vekalet}</div>
       {tk.esikGerekcesi && <div className="not">Eşik gerekçesi: {tk.esikGerekcesi}</div>}</div>}
     {v && <>
-      <div className="bolum">Durum Geçişleri · {v.kayitTuru}</div>
+      <Bolum b="Durum Geçişleri" ad={`Durum Geçişleri · ${v.kayitTuru}`} />
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Durum</th><th>İzinli Geçişler</th><th>Açıklama</th><th>Süre</th><th>Yetkili Rol</th></tr></thead>
         <tbody>{v.durumlar.map((x) => <tr key={x.durum}><td data-ad="Durum">{x.durum}</td><td data-ad="İzinli Geçişler">{x.izinliGecisler.join(', ') || '---'}</td><td data-ad="Açıklama">{x.zorunluAciklama ? 'Zorunlu' : 'İsteğe Bağlı'}</td><td data-ad="Süre">{x.sureDurur ? 'Durur' : 'İşler'}</td><td data-ad="Yetkili Rol">{x.yetkiliRol ?? '---'}</td></tr>)}</tbody></STablo></div>
       <Bolum b="Geçişi Denetle" />

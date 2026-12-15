@@ -17,7 +17,7 @@ export function PoliceListesi() {
   // CEO 14.12.2026: tablo; durum ve tavsiye rozet, hatırlatma düğmesi satırda; branş limiti formu yan yana.
   const DR: Record<string, string> = { Eksik: 'kirmizi', 'Süresi Dolmuş': 'kirmizi', Düşük: 'sari', Uygun: 'yesil' };
   return <><Bolum b="Firma Poliçe Listesi" />{m && <div className="not" role="status">{m}</div>}
-    <div className="not">Poliçesi eksik, düşük veya süresi dolan firmalar listelenir. Gözetim ve muhafaza tavsiyesi ağa kabul şartı değildir; Firma Hatırlatma firmaya poliçesini güncellemesini hatırlatır.</div>
+    
     {sorunlu.length === 0 ? <Bos m="Poliçe sorunu olan firma bulunmamaktadır." adim="Poliçesi eksik, düşük veya süresi dolan firma olduğunda burada listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="sut-dar">Durum</th><th className="tutar">Limit (EUR)</th><th className="sut-dar">Bitiş</th><th>Tavsiye</th><th className="sut-dar" /></tr></thead>
       <tbody>{sorunlu.map((x) => <tr key={x.kimlik}><td data-ad="Firma"><b>{x.ticari_unvan}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${DR[x.durum] ?? 'gri'}`}>{x.durum}</em></td>
         <td data-ad="Limit (EUR)" className="tutar">{x.limit_eur ? Number(x.limit_eur).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—'}</td><td data-ad="Bitiş" className="sut-dar">{x.bitis ? x.bitis.split('-').reverse().join('.') : '—'}</td>

@@ -207,12 +207,13 @@ export function genelFormYollari(s: FastifyInstance, b: Baglam) {
       // Dosyasız kayıtlar (FR-KLT-013): yalnız aracın dolduran veya onaylayan rolündeki personel görür.
       if (o.grup !== 'LGM İç Rolü') return yok(y);
       const r = await rollerim(o.kullanici); const l = [];
-      for (const x of (await b.db.query(`SELECT f.kimlik, f.kayit_no, f.form_kodu, k.ad, f.form_surumu, f.durum, f.iade_nedeni, f.veriler, f.olusturma_zamani, k.dolduran, k.onaylayan FROM form_kaydi f JOIN form_katalogu k ON k.kod = f.form_kodu WHERE f.dosya_ref IS NULL ORDER BY f.olusturma_zamani DESC`)).rows)
-        if (r.some((z) => rolGecer(x.dolduran, z) || rolGecer(x.onaylayan, z))) { delete x.dolduran; delete x.onaylayan; l.push(x); }
+      for (const x of (await b.db.query(`SELECT f.kimlik, f.kayit_no, f.form_kodu, k.ad, f.form_surumu, f.durum, f.iade_nedeni, f.veriler, f.olusturma_zamani, k.dolduran, k.onaylayan, f.hazirlayan_ref = $1 AS benim FROM form_kaydi f JOIN form_katalogu k ON k.kod = f.form_kodu WHERE f.dosya_ref IS NULL ORDER BY f.olusturma_zamani DESC`, [o.kullanici])).rows)
+        if (r.some((z) => rolGecer(x.dolduran, z) || rolGecer(x.onaylayan, z))) { x.kontrol = x.onaylayan; delete x.dolduran; delete x.onaylayan; l.push(x); }
       return l;
     } else if (!(await baglam(o, { dolduran: null, onaylayan: null }, q.dosya))) return yok(y);
-    const { rows } = await b.db.query(`SELECT f.kimlik, f.kayit_no, f.form_kodu, k.ad, f.form_surumu, f.durum, f.iade_nedeni, f.veriler, f.olusturma_zamani FROM form_kaydi f JOIN form_katalogu k ON k.kod = f.form_kodu
-      WHERE ($1::uuid IS NULL OR f.is_emri_ref = $1) AND ($2::uuid IS NULL OR f.dosya_ref = $2) ORDER BY f.olusturma_zamani DESC`, [q.isEmri ?? null, q.isEmri ? null : q.dosya]);
+    // YK-1: benim — düzeltme ve gönderme düğmeleri yalnız kaydı hazırlayana gösterilir (kayıt uçlarıyla aynı denetim).
+    const { rows } = await b.db.query(`SELECT f.kimlik, f.kayit_no, f.form_kodu, k.ad, f.form_surumu, f.durum, f.iade_nedeni, f.veriler, f.olusturma_zamani, f.hazirlayan_ref = $3 AS benim, k.onaylayan AS kontrol FROM form_kaydi f JOIN form_katalogu k ON k.kod = f.form_kodu
+      WHERE ($1::uuid IS NULL OR f.is_emri_ref = $1) AND ($2::uuid IS NULL OR f.dosya_ref = $2) ORDER BY f.olusturma_zamani DESC`, [q.isEmri ?? null, q.isEmri ? null : q.dosya, o.kullanici]);
     return rows;
   });
   // Kayıt Açık doğar; yalnız yürürlükteki araç seçilir (YG-601); kayıt, doldurulduğu şablon sürümünü taşır.

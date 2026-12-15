@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OnayaGonder } from './Dugme';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 
@@ -20,7 +21,7 @@ export function KurtarmaSonucFirma() {
       {acik && <button className="btn2 kucuk" onClick={() => void istek(`/firma-portal/kurtarma/${s}/sonuc`, { degerler: f }).then(() => { setM('Tutanak kontrole gönderildi.'); return yk(s); }).catch((e) => setM(e.message))}>Kontrole Gönder</button>}</>}</details>;
 }
 
-type E1 = { satirlar: string[]; oneri: Record<string, string>; surumler: { kimlik: string; surum: number; durum: string; veriler: Record<string, string> }[] };
+type E1 = { kaydeder?: boolean; satirlar: string[]; oneri: Record<string, string>; surumler: { kimlik: string; surum: number; durum: string; veriler: Record<string, string> }[] };
 /** YG-645: Ek-1 Operasyonel İş Emri ve Onay Formu (FR-OPS-008, kurtarma bölümü); Dosya Sorumlusu hazırlar, Operasyon Yöneticisi onaylar. */
 export function KurtarmaEk1({ dosya }: { dosya: string }) {
   const [ops, setOps] = useState<{ kimlik: string; hizmet_turu: string }[]>([]); const [s, setS] = useState(''); const [v, setV] = useState<E1 | null>(null); const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState('');
@@ -30,9 +31,9 @@ export function KurtarmaEk1({ dosya }: { dosya: string }) {
   return <details><summary>Kurtarma Ek-1 İş Emri</summary><Talimat b="Kurtarma Ek-1 İş Emri" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="e1-o">Operasyon</label><select id="e1-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{ops.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.hizmet_turu}</option>)}</select>
     {v && <>{v.surumler.map((x) => <div key={x.kimlik}>Rev.{x.surum} · {x.durum}</div>)}
-      {v.satirlar.map((a, n) => <span key={a}><label htmlFor={`e1-${n}`}>{a}</label><input id={`e1-${n}`} disabled={n === 0} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>)}
-      <div className="not">İlgili olmayan satıra "Uygulanmaz" yazınız. Değişiklik yeni sürüm olarak yeniden onaya gider.</div>
-      <button className="btn2 kucuk" onClick={() => void istek<{ surum: number }>(`/kurtarma/${s}/ek1`, { degerler: f }).then((r) => { setM(`Ek-1 Rev.${r.surum} Operasyon Yöneticisi onayına gönderildi.`); return yk(s); }).catch((e) => setM(e.message))}>Onaya Gönder</button></>}</details>;
+      {v.satirlar.map((a, n) => <span key={a}><label htmlFor={`e1-${n}`}>{a}</label><input id={`e1-${n}`} disabled={n === 0 || !v.kaydeder} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>)}
+      {v.kaydeder && <><div className="not">İlgili olmayan satıra "Uygulanmaz" yazınız. Değişiklik yeni sürüm olarak yeniden onaya gider.</div>
+      <OnayaGonder rol="Operasyon Yöneticisi" className="btn2 kucuk" onClick={() => void istek<{ surum: number }>(`/kurtarma/${s}/ek1`, { degerler: f }).then((r) => { setM(`Ek-1 Rev.${r.surum} Operasyon Yöneticisi onayına gönderildi.`); return yk(s); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}</>}</details>;
 }
 
 /** Hizmet sağlayıcı onaylı Ek-1 iş emrini görür ve kabul eder. */
@@ -48,7 +49,7 @@ export function KurtarmaEk1Firma() {
       {v.durum === 'Onaylandı' && <button className="btn2 kucuk evet" onClick={() => void istek(`/firma-portal/kurtarma/${s}/ek1/kabul`, {}).then(() => { setM('İş emri kabul edildi.'); return yk(s); }).catch((e) => setM(e.message))}>Kabul Ediyorum</button>}</>}</details>;
 }
 
-type K = { kimlik: string; hizmet_turu: string; veriler: Record<string, string>; durum: string };
+type K = { kimlik: string; hizmet_turu: string; veriler: Record<string, string>; durum: string; kontrol_eder?: boolean };
 /** Dosya Sorumlusu sonuç tutanağını kontrol eder. */
 export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {
   const [l, setL] = useState<K[]>([]); const [g, setG] = useState(''); const [m, setM] = useState('');
@@ -57,5 +58,5 @@ export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {
   if (!l.length) return null;
   const is = (id: string, karar: string) => void istek(`/kurtarma/${id}/sonuc-kontrol`, { karar, gerekce: g || undefined }).then(() => { setM('Karar kaydedildi.'); setG(''); return yk(); }).catch((e) => setM(e.message));
   return <details><summary>Operasyon Sonuç Tutanağı</summary><Talimat b="Operasyon Sonuç Tutanağı" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div key={x.kimlik}><div className="ozet"><div>{x.hizmet_turu} · {x.durum}</div>{Object.entries(x.veriler).map(([a, d]) => <div key={a}>{a}: {d}</div>)}</div>{x.durum === 'Kontrolde' && <><label htmlFor={`kk-${x.kimlik}`}>İade Gerekçesi</label><input required id={`kk-${x.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk evet" onClick={() => is(x.kimlik, 'Onayla')}>Onayla</button><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => is(x.kimlik, 'İade')}>Gerekçeyle İade Et</button></>}</div>)}</details>;
+    {l.map((x) => <div key={x.kimlik}><div className="ozet"><div>{x.hizmet_turu} · {x.durum}</div>{Object.entries(x.veriler).map(([a, d]) => <div key={a}>{a}: {d}</div>)}</div>{x.durum === 'Kontrolde' && x.kontrol_eder && <><label htmlFor={`kk-${x.kimlik}`}>İade Gerekçesi</label><input required id={`kk-${x.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk evet" onClick={() => is(x.kimlik, 'Onayla')}>Onayla</button><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => is(x.kimlik, 'İade')}>Gerekçeyle İade Et</button></>}</div>)}</details>;
 }

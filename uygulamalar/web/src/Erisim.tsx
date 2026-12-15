@@ -4,7 +4,7 @@ import { Bos } from './Bos';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 
-interface Secenekler { kullanicilar: { kimlik: string; ad_soyad: string }[]; roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; ayricalikli_rol: boolean; veri_sahibi: boolean }[] }
+interface Secenekler { kullanicilar: { kimlik: string; ad_soyad: string }[]; roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; ayricalikli_rol: boolean; veri_sahibi: boolean; onay_makami?: string | null }[] }
 interface Talep { kimlik: string; talep_asamasi: string; sure_sonu: string; kullanici: string; rol: string }
 interface Uygulanacak { kimlik: string; sure_sonu: string; kapsam: string; is_gerekcesi: string; kullanici: string; rol: string; onaylayan: string; kendi: boolean; cakisma: string | null }
 
@@ -49,7 +49,7 @@ export function ErisimTalebi() {
           {kisisel && <><label htmlFor="et-v">Veri Sahibi Birim</label><select required id="et-v" value={f.veriSahibi} onChange={(e) => d('veriSahibi', e.target.value)}><option value="">Seçiniz</option>{s.roller.filter((r) => r.veri_sahibi).map((r) => <option key={r.kimlik} value={r.kimlik}>{r.rol_adi}</option>)}</select></>}
           {hata && <div className="hata" role="alert">{hata}</div>}
           {not && <div className="basari">{not}</div>}
-          <button className="btn" disabled={!f.kullanici || !f.rol || !f.gerekce.trim() || !f.kapsam.trim() || !f.sureSonu || (kisisel && !f.veriSahibi)}>Talebi Gönder</button>
+          <button className="btn" disabled={!f.kullanici || !f.rol || !f.gerekce.trim() || !f.kapsam.trim() || !f.sureSonu || (kisisel && !f.veriSahibi)}>{s.roller.find((r) => r.kimlik === f.rol)?.onay_makami ? `Talebi Gönder (${s.roller.find((r) => r.kimlik === f.rol)?.onay_makami})` : 'Talebi Gönder'}</button>
         </form>
       )}
       <Bolum b="Taleplerim" />

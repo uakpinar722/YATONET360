@@ -95,6 +95,7 @@ export function WhatsappSablonlari() {
       {v.oneriYetkisi && <>
         <Bolum b="Onaylı Metinlerden Şablon Önerisi" />
         <label className="kutu"><input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /><span>Yalnız şablonu olmayanlar</span></label>
+        <div className="gonderilecek">Gönderilecek: <b className="koyu">Bilgi Teknolojileri ve Firma Yönetimi Direktörü</b></div>
         <button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'tr' })}>GENEL (tr) Öner</button><button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'en' })}>GENEL (en) Öner</button>
         {liste.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Başlık</th><th className="sut-dar">Şablon</th><th>Metin</th><th className="sut-dar" /></tr></thead>
         <tbody>{liste.map((x) => <tr key={`${x.kod}-${x.dil}`}><td data-ad="Kod" className="sut-dar"><b>{x.kod} ({x.dil})</b></td><td data-ad="Başlık">{x.baslik}</td><td data-ad="Şablon" className="sut-dar">{x.sablon ? <em className="rozet yesil">{x.sablon}</em> : '—'}</td><td data-ad="Metin"><small>{x.govde}</small>{!x.uygun && <div className="uyari">WhatsApp'a uygun değil: {x.engel.join(', ')}</div>}</td>

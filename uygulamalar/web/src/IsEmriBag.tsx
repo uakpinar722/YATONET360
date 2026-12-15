@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek, kuyrukSayisi } from './api';
-import { Talimat } from './BolumAciklama';
+import { Talimat, SoruIpucu } from './BolumAciklama';
 
 type Secenek = { kimlik: string; is_emri_no: string; statu: string; firma: string; kurulus: string };
 
@@ -54,5 +54,5 @@ export function KuyrukGostergesi() {
   const [n, setN] = useState(() => kuyrukSayisi());
   useEffect(() => { const d = (e: Event) => setN(Number((e as CustomEvent).detail ?? kuyrukSayisi())); window.addEventListener('kuyruk-degisti', d); return () => window.removeEventListener('kuyruk-degisti', d); }, []);
   if (!n) return null;
-  return <span className="rozet kirmizi" role="status" title="Sistem açılınca sırayla gönderilir">İşlenmeyi bekleyen kayıt: {n}</span>;
+  return <span><span className="rozet kirmizi" role="status">İşlenmeyi bekleyen kayıt: {n}</span><SoruIpucu metin="Sistem açılınca sırayla gönderilir." /></span>;
 }

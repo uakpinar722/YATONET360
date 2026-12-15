@@ -200,15 +200,20 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-055: keşif planını dosyanın Teknik Yöneticisi (yoksa Teknik Yönetici rolü) onaylar; planı hazırlayan onaylayamaz.
+  // YK-1: aynı denetim keşif listesindeki "Planı Onayla" düğmesinin gösterilmesinde kullanılır.
+  const planOnayEngeli = async (k: { dosya_ref: string; olusturan_ref: string | null }, kullanici: string): Promise<string | null> => {
+    const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref;
+    const rolde = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Yönetici'`, [kullanici])).rowCount);
+    if (ty ? ty !== kullanici : !rolde) return 'Keşif planını dosyanın Teknik Yöneticisi onaylar.';
+    if (k.olusturan_ref === kullanici) return 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.';
+    return null;
+  };
   s.post('/kesif/:id/plan-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT k.kimlik, k.dosya_ref, k.olusturan_ref, k.plan_onay_zamani, k.durum FROM kesif k WHERE k.kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
-    const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref;
-    const rolde = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Yönetici'`, [o.kullanici])).rowCount);
-    if (ty ? ty !== o.kullanici : !rolde) return y.code(403).send({ hata: 'Keşif planını dosyanın Teknik Yöneticisi onaylar.' });
-    if (k.olusturan_ref === o.kullanici) return y.code(403).send({ hata: 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.' });
+    const engel = await planOnayEngeli(k, o.kullanici); if (engel) return y.code(403).send({ hata: engel });
     if (k.plan_onay_zamani || k.durum !== 'Planlandı') return y.code(409).send({ hata: 'Keşif planı onay beklemiyor.' });
     // DNT-57: onay yalnız onay bekleyen plana yazılır; eşzamanlı ikinci onay onaylayanı değiştirmez.
     if (!(await b.db.query(`UPDATE kesif SET plan_onaylayan_ref = $2, plan_onay_zamani = now() WHERE kimlik = $1 AND plan_onay_zamani IS NULL AND durum = 'Planlandı'`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Keşif planı onay beklemiyor.' });
@@ -478,7 +483,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const q = (t: string) => b.db.query(t, [id]).then((r) => r.rows);
     const ustKademe = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.kademe = 'Direktör' OR x.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')) LIMIT 1`, [o.kullanici])).rowCount);
     return {
-      kesifler: await q(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`),
+      // YK-1: onaylar / tamamlar bayrakları kayıt uçlarının denetimiyle aynıdır; sorumlu ve hazırlayan kimliği ekrana gönderilmez.
+      kesifler: await Promise.all((await b.db.query(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler, dosya_ref, olusturan_ref, sorumlu_ref FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows.map(async ({ dosya_ref, olusturan_ref, sorumlu_ref, ...k }) => ({ ...k, onaylar: k.durum === 'Planlandı' && !k.plan_onay_zamani && !(await planOnayEngeli({ dosya_ref, olusturan_ref }, o.kullanici)), tamamlar: sorumlu_ref === o.kullanici }))),
       bulgular: await q(`SELECT kimlik, bulgu_no, ekipman_ref, konum_referansi, bolge_kodu, aciklama, hasar_onem_derecesi, bulgu_etiketi, bilgi_turu, yonlendirme, tam_ziya_onerisi, beyanla_celisen, sigortaciya_bildirim_zamani, teyit_bekliyor FROM bulgu WHERE dosya_ref = $1 ORDER BY bulgu_no`),
       gorseller: await q(`SELECT g.gorsel_no, g.asama, g.cekim_kalemi, g.bolge_kodu, g.cekilemedi_nedeni, g.cekim_zamani, g.belge_ref FROM gorsel_kanit g WHERE g.dosya_ref = $1 ORDER BY g.olusturma_zamani`),
       olcumler: await q(`SELECT olcum_no, olcum_noktasi, olculen_buyukluk, ozet_deger, birim, gecerlilik, sinir_disi FROM olcum_kaydi WHERE dosya_ref = $1 ORDER BY olcum_no`),

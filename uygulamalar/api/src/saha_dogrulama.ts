@@ -43,7 +43,7 @@ export function sahaDogrulamaYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/saha-dogrulamalari', oturumlu, async (i) => {
     if (!(await tu(i.oturum!.kullanici))) return {};
-    return { kayitlar: (await b.db.query(`SELECT x.kimlik, x.ana_brans, x.kapsama, x.bolge, k.sicil_no, k.ticari_unvan, k.adres, k.il, k.ilce, k.kurumsal_telefon FROM brans_yetkinligi x JOIN kurulus k ON k.kimlik = x.kurulus_ref WHERE x.saha_dogrulama_durumu = 'Bekliyor' ORDER BY k.ticari_unvan LIMIT 100`)).rows };
+    return { kayitlar: (await b.db.query(`SELECT x.kimlik, coalesce((SELECT d.aciklama FROM deger_listesi d WHERE d.liste_kodu = 'LST_ANA_BRANS' AND d.deger = x.ana_brans), x.ana_brans) AS ana_brans, x.kapsama, x.bolge, k.sicil_no, k.ticari_unvan, k.adres, k.il, k.ilce, k.kurumsal_telefon FROM brans_yetkinligi x JOIN kurulus k ON k.kimlik = x.kurulus_ref WHERE x.saha_dogrulama_durumu = 'Bekliyor' ORDER BY k.ticari_unvan LIMIT 100`)).rows };
   });
   s.post('/brans-yetkinligi/:id/saha-dogrulama', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { yontem?: string; sonuc?: string; not?: string };

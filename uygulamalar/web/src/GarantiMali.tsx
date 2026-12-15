@@ -11,7 +11,7 @@ const SONRAKI: Record<string, string[]> = { Hazırlanıyor: ['Gönderildi'], Gö
 
 /** YG-899: Garanti Maliyet Kaydı ve Üretici Garanti Başvurusu (dosya ekranı). */
 export function GarantiMali({ id }: { id: string }) {
-  const [v, setV] = useState<{ maliyetler: M[]; basvurular: B[]; garantiKayitlari: { kimlik: string; kayit_no: string }[] } | null>(null);
+  const [v, setV] = useState<{ maliyetGirer?: boolean; maliyetler: M[]; basvurular: B[]; garantiKayitlari: { kimlik: string; kayit_no: string }[] } | null>(null);
   const [m, setM] = useState(''); const [gm, setGm] = useState({ garanti: '', kalem: 'Parça', tutar: '', karsilayan: 'Çözüm Ortağı', mahsup: '', aciklama: '' });
   const [ub, setUb] = useState({ marka: '', model: '', seriNo: '', parcaNo: '', ariza: '', arizaTarihi: '', garantiBitis: '', uretici: '' });
   const [dg, setDg] = useState<Record<string, Record<string, string>>>({});
@@ -24,7 +24,7 @@ export function GarantiMali({ id }: { id: string }) {
     <Bolum b="Garanti Maliyet Kaydı" />
     {v.maliyetler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th className="sut-dar">Kalem</th><th className="tutar">Tutar</th><th>Karşılayan</th><th className="sut-dar">Mahsup</th><th className="sut-dar">Garanti No</th><th className="sut-dar">Durum</th></tr></thead>
     <tbody>{v.maliyetler.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Kalem" className="sut-dar">{x.kalem}</td><td data-ad="Tutar" className="tutar">{eur(Number(x.tutar_eur))}</td><td data-ad="Karşılayan">{x.karsilayan}</td><td data-ad="Mahsup" className="sut-dar">{x.mahsup_referansi || '—'}</td><td data-ad="Garanti No" className="sut-dar">{x.garanti_no || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
-    <div className="ozet">
+    {v.maliyetGirer && <div className="ozet">
       <div className="yan"><label htmlFor="gm-g">Garanti Kaydı</label><select id="gm-g" value={gm.garanti} onChange={(e) => setGm({ ...gm, garanti: e.target.value })}><option value="">Seçiniz</option>{v.garantiKayitlari.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.kayit_no}</option>)}</select>
       <label htmlFor="gm-k">Maliyet Kalemi</label><select id="gm-k" value={gm.kalem} onChange={(e) => setGm({ ...gm, kalem: e.target.value })}>{['İşçilik', 'Parça', 'Malzeme', 'Ulaşım', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
       {al(gm, (x) => setGm(x as typeof gm), 'tutar', 'Garanti Maliyeti Tutarı (EUR)')}
@@ -32,7 +32,7 @@ export function GarantiMali({ id }: { id: string }) {
       {gm.karsilayan !== 'LGM' && al(gm, (x) => setGm(x as typeof gm), 'mahsup', 'Mahsup / Rücu Referansı')}
       {al(gm, (x) => setGm(x as typeof gm), 'aciklama', 'Garanti Maliyeti Açıklaması')}
       <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" disabled={!gm.tutar || (gm.karsilayan !== 'LGM' && !gm.mahsup.trim())} onClick={() => is(istek(`/dosya/${id}/garanti-maliyet`, { ...gm, garanti: gm.garanti || undefined }), 'Garanti maliyeti Ticari İşler Direktörü onayına gönderildi.')}>Onaya Gönder</OnayaGonder>
-    </div>
+    </div>}
     <Bolum b="Üretici Garanti Başvurusu" />
     {v.basvurular.map((x) => { const s = dg[x.kimlik] ?? {}; const set = (o: Record<string, string>) => setDg({ ...dg, [x.kimlik]: o }); return <div key={x.kimlik} className="ozet kart-sol"><b>{x.basvuru_no} · {x.marka}{x.model ? ` ${x.model}` : ''} · {x.durum}</b>
       <div>{x.ariza_tanimi} · {x.uretici}{x.seri_no ? ` · Seri ${x.seri_no}` : ''}{x.parca_no ? ` · Parça ${x.parca_no}` : ''}{x.karar_tarihi ? ` · Karar ${tarih(x.karar_tarihi)}` : ''}{x.karsilanan_eur !== null ? ` · Karşılanan ${eur(Number(x.karsilanan_eur))}` : ''}{x.sonuc_notu ? ` · ${x.sonuc_notu}` : ''}</div>

@@ -1,7 +1,7 @@
 [
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Lehtar Muvafakat Yazısı (Lehtar Muvafakat Yazısı)",
+    "varlik": "Lehtar Muvafakat Yazısı (FR-HUK-003)",
     "alan": "Dosya No",
     "teknik": "",
     "aciklama": "Muvafakatin ilişkin olduğu dosya",
@@ -20,7 +20,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Lehtar Muvafakat Yazısı (Lehtar Muvafakat Yazısı)",
+    "varlik": "Lehtar Muvafakat Yazısı (FR-HUK-003)",
     "alan": "Yat",
     "teknik": "",
     "aciklama": "Leasing veya ipotekli yat",
@@ -39,7 +39,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Lehtar Muvafakat Yazısı (Lehtar Muvafakat Yazısı)",
+    "varlik": "Lehtar Muvafakat Yazısı (FR-HUK-003)",
     "alan": "Lehtar",
     "teknik": "",
     "aciklama": "Leasing şirketi, banka veya diğer finans kuruluşu",
@@ -58,7 +58,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Lehtar Muvafakat Yazısı (Lehtar Muvafakat Yazısı)",
+    "varlik": "Lehtar Muvafakat Yazısı (FR-HUK-003)",
     "alan": "Lehtar Muvafakati",
     "teknik": "",
     "aciklama": "Lehtarın kendi imzası veya antetli metniyle verdiği ödeme/iş muvafakati; yat sahibi temin eder",
@@ -77,7 +77,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Lehtar Muvafakat Yazısı (Lehtar Muvafakat Yazısı)",
+    "varlik": "Lehtar Muvafakat Yazısı (FR-HUK-003)",
     "alan": "Muvafakat Tarihi",
     "teknik": "",
     "aciklama": "Muvafakat yazısının tarihi",
@@ -96,7 +96,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "İhbar Alındı Bilgilendirmesi (İhbar Alındı Bilgilendirmesi)",
+    "varlik": "İhbar Alındı Bilgilendirmesi (FR-OPS-016)",
     "alan": "Dosya No",
     "teknik": "",
     "aciklama": "Açılan dosya",
@@ -115,7 +115,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "İhbar Alındı Bilgilendirmesi (İhbar Alındı Bilgilendirmesi)",
+    "varlik": "İhbar Alındı Bilgilendirmesi (FR-OPS-016)",
     "alan": "Alıcı",
     "teknik": "",
     "aciklama": "Yat sahibi/yetkilisi; kurumsal dosyada Ek-2’deki yetkili kanal; sigorta şirketi yalnız e-postayla",
@@ -134,7 +134,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "İhbar Alındı Bilgilendirmesi (İhbar Alındı Bilgilendirmesi)",
+    "varlik": "İhbar Alındı Bilgilendirmesi (FR-OPS-016)",
     "alan": "Varyant",
     "teknik": "",
     "aciklama": "Bilgilendirmenin türü",
@@ -153,7 +153,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "İhbar Alındı Bilgilendirmesi (İhbar Alındı Bilgilendirmesi)",
+    "varlik": "İhbar Alındı Bilgilendirmesi (FR-OPS-016)",
     "alan": "Kayıt Numarası",
     "teknik": "",
     "aciklama": "Garanti/şikâyet/itiraz kayıt numarası",
@@ -172,7 +172,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "İhbar Alındı Bilgilendirmesi (İhbar Alındı Bilgilendirmesi)",
+    "varlik": "İhbar Alındı Bilgilendirmesi (FR-OPS-016)",
     "alan": "Yanıt Süresi",
     "teknik": "",
     "aciklama": "Taahhüt edilen yanıt süresi",
@@ -191,7 +191,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "İhbar Alındı Bilgilendirmesi (İhbar Alındı Bilgilendirmesi)",
+    "varlik": "İhbar Alındı Bilgilendirmesi (FR-OPS-016)",
     "alan": "Gönderim Kanalı",
     "teknik": "",
     "aciklama": "Bilgilendirmenin gittiği kanal",
@@ -210,7 +210,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "İhbar Alındı Bilgilendirmesi (İhbar Alındı Bilgilendirmesi)",
+    "varlik": "İhbar Alındı Bilgilendirmesi (FR-OPS-016)",
     "alan": "Gönderim Zamanı",
     "teknik": "",
     "aciklama": "Sistem kaydeder",
@@ -229,7 +229,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Ödeme Sorumluluğu Bildirimi (Ödeme Sorumluluğu Bildirimi)",
+    "varlik": "Ödeme Sorumluluğu Bildirimi (FR-TIC-013)",
     "alan": "Dosya No",
     "teknik": "",
     "aciklama": "İlgili dosya",
@@ -248,7 +248,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Ödeme Sorumluluğu Bildirimi (Ödeme Sorumluluğu Bildirimi)",
+    "varlik": "Ödeme Sorumluluğu Bildirimi (FR-TIC-013)",
     "alan": "Kalem",
     "teknik": "",
     "aciklama": "Sigorta şirketinin ödemediği kalem",
@@ -267,7 +267,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Ödeme Sorumluluğu Bildirimi (Ödeme Sorumluluğu Bildirimi)",
+    "varlik": "Ödeme Sorumluluğu Bildirimi (FR-TIC-013)",
     "alan": "Tutar (EUR)",
     "teknik": "",
     "aciklama": "Kalemin EUR tutarı",
@@ -286,7 +286,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Ödeme Sorumluluğu Bildirimi (Ödeme Sorumluluğu Bildirimi)",
+    "varlik": "Ödeme Sorumluluğu Bildirimi (FR-TIC-013)",
     "alan": "Tutar (TL)",
     "teknik": "",
     "aciklama": "Kalemin TL karşılığı",
@@ -305,7 +305,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Ödeme Sorumluluğu Bildirimi (Ödeme Sorumluluğu Bildirimi)",
+    "varlik": "Ödeme Sorumluluğu Bildirimi (FR-TIC-013)",
     "alan": "Ödeme Yolu",
     "teknik": "",
     "aciklama": "Yat sahibinin ödeme yolu",
@@ -324,7 +324,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Ödeme Sorumluluğu Bildirimi (Ödeme Sorumluluğu Bildirimi)",
+    "varlik": "Ödeme Sorumluluğu Bildirimi (FR-TIC-013)",
     "alan": "Son Tarih",
     "teknik": "",
     "aciklama": "Ödemenin son tarihi; gerekçe yorumu yazılmaz",
@@ -343,7 +343,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Müşteri İlerleme Özeti (Müşteri İlerleme Özeti)",
+    "varlik": "Müşteri İlerleme Özeti (RP-RAP-006)",
     "alan": "Dosya No",
     "teknik": "",
     "aciklama": "İlgili dosya",
@@ -362,7 +362,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Müşteri İlerleme Özeti (Müşteri İlerleme Özeti)",
+    "varlik": "Müşteri İlerleme Özeti (RP-RAP-006)",
     "alan": "İş Paketi İlerleme Yüzdesi",
     "teknik": "",
     "aciklama": "İlerleme Kaydından",
@@ -381,7 +381,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Müşteri İlerleme Özeti (Müşteri İlerleme Özeti)",
+    "varlik": "Müşteri İlerleme Özeti (RP-RAP-006)",
     "alan": "Seçili Fotoğraflar",
     "teknik": "",
     "aciklama": "Onaylı ilerleme fotoğrafları",
@@ -400,7 +400,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Müşteri İlerleme Özeti (Müşteri İlerleme Özeti)",
+    "varlik": "Müşteri İlerleme Özeti (RP-RAP-006)",
     "alan": "Sonraki Adım",
     "teknik": "",
     "aciklama": "Bir sonraki iş adımı",
@@ -419,7 +419,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Müşteri İlerleme Özeti (Müşteri İlerleme Özeti)",
+    "varlik": "Müşteri İlerleme Özeti (RP-RAP-006)",
     "alan": "Hedef Tarih Durumu",
     "teknik": "",
     "aciklama": "Hedef tarihe göre durum; firma adı, fiyat, maliyet ve iç not yazılmaz",
@@ -438,7 +438,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Yat",
     "teknik": "",
     "aciklama": "Yat bazında",
@@ -457,7 +457,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Açık ve Kapanan Dosyalar",
     "teknik": "",
     "aciklama": "Dönemdeki dosyalar",
@@ -476,7 +476,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Aşama",
     "teknik": "",
     "aciklama": "Dosyanın aşaması",
@@ -495,7 +495,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Bekleyen Onaylar",
     "teknik": "",
     "aciklama": "Kurumdan beklenen onaylar",
@@ -514,7 +514,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Fatura Numarası",
     "teknik": "",
     "aciklama": "Muhasebe hizmetinden",
@@ -533,7 +533,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Tutar",
     "teknik": "",
     "aciklama": "Fatura tutarı",
@@ -552,7 +552,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Ödenen",
     "teknik": "",
     "aciklama": "Ödenen tutar",
@@ -571,7 +571,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Açık Bakiye",
     "teknik": "",
     "aciklama": "Kalan bakiye",
@@ -590,7 +590,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (Kurumsal Aylık Filo ve Cari Hesap Raporu)",
+    "varlik": "Kurumsal Aylık Filo ve Cari Hesap Raporu (RP-TIC-003)",
     "alan": "Vadesi Geçen Tutar",
     "teknik": "",
     "aciklama": "Vadesi geçen tutar; maliyet ve firma adı yazılmaz",
@@ -609,7 +609,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Sosyal Medya Yanıt Şablonu (Sosyal Medya Yanıt Şablonu)",
+    "varlik": "Sosyal Medya Yanıt Şablonu (FR-KLT-017)",
     "alan": "Şablon Türü",
     "teknik": "",
     "aciklama": "Yanıt şablonunun türü",
@@ -628,7 +628,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Sosyal Medya Yanıt Şablonu (Sosyal Medya Yanıt Şablonu)",
+    "varlik": "Sosyal Medya Yanıt Şablonu (FR-KLT-017)",
     "alan": "Dil",
     "teknik": "",
     "aciklama": "Yanıt dili",
@@ -647,7 +647,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Sosyal Medya Yanıt Şablonu (Sosyal Medya Yanıt Şablonu)",
+    "varlik": "Sosyal Medya Yanıt Şablonu (FR-KLT-017)",
     "alan": "Yanıt Metni",
     "teknik": "",
     "aciklama": "Onaylı şablon metni; yalnız sözcü kullanır",
@@ -666,7 +666,7 @@
   },
   {
     "modul": "Ek II Belge Kataloğu",
-    "varlik": "Sosyal Medya Yanıt Şablonu (Sosyal Medya Yanıt Şablonu)",
+    "varlik": "Sosyal Medya Yanıt Şablonu (FR-KLT-017)",
     "alan": "Sosyal Medya Kaydı",
     "teknik": "",
     "aciklama": "Yanıtlanan Sosyal Medya İzleme Kaydı",

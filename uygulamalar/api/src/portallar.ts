@@ -26,7 +26,7 @@ const TALEP = ['Saha Girişi', 'Çalışma İzni', 'Çekek Randevusu', 'Kalış 
  */
 export async function isProgramiTesisSatirlari(c: PoolClient, e: { kimlik: string; is_emri_no: string; dosya_ref: string }): Promise<number> {
   const x = (await c.query(`SELECT ie.baslangic_tarihi::text bas, ie.calisma_izni_gerekli izin, ie.hazirlayan_ref, t.kurulus_ref tesis FROM is_emri ie JOIN dosya d ON d.kimlik = ie.dosya_ref
-      JOIN firma_tesisi t ON t.kimlik = d.bulundugu_tesis_ref JOIN kurulus k ON k.kimlik = t.kurulus_ref AND k.kayit_rolu = 'Tesis' WHERE ie.kimlik = $1`, [e.kimlik])).rows[0];
+      JOIN firma_tesisi t ON t.kimlik = d.bulundugu_tesis_ref JOIN kurulus k ON k.kimlik = t.kurulus_ref AND 'Tesis' = ANY(k.kayit_rolleri) WHERE ie.kimlik = $1`, [e.kimlik])).rows[0];
   if (!x?.bas) return 0;
   let n = 0;
   for (const tur of ['Saha Girişi', ...(x.izin ? ['Çalışma İzni'] : [])])
@@ -34,7 +34,7 @@ export async function isProgramiTesisSatirlari(c: PoolClient, e: { kimlik: strin
       WHERE NOT EXISTS (SELECT 1 FROM tesis_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 AND tur = $3 AND hedef_tarih = $4)`, [e.dosya_ref, x.tesis, tur, x.bas, `${e.is_emri_no} iş programı`, x.hazirlayan_ref])).rowCount ?? 0;
   return n;
 }
-const kurulusum = async (db: Db, k: string) => (await db.query(`SELECT k.kurulus_ref, u.kayit_rolu FROM kurulus_kullanici k JOIN kurulus u ON u.kimlik = k.kurulus_ref WHERE k.kullanici_ref = $1 LIMIT 1`, [k])).rows[0] as { kurulus_ref: string; kayit_rolu: string } | undefined;
+const kurulusum = async (db: Db, k: string) => (await db.query(`SELECT k.kurulus_ref, u.kayit_rolu, u.kayit_rolleri FROM kurulus_kullanici k JOIN kurulus u ON u.kimlik = k.kurulus_ref WHERE k.kullanici_ref = $1 LIMIT 1`, [k])).rows[0] as { kurulus_ref: string; kayit_rolu: string; kayit_rolleri: string[] } | undefined;
 
 // Portal belgesi kullanıcının kendi kuruluşuna bağlanır; LGM kullanıcısı için kayıt sahibi modül erişimi ayrıca denetler.
 belgeBagiKaydet('Kuruluş', async (db, k, id, amac) => {
@@ -84,8 +84,8 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     const saha = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL`, [id])).rows.map((x) => x.kullanici_ref as string);
     if (saha.length ? !saha.includes(o.kullanici) : d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: saha.length ? 'Tesis işlemini dosyanın Saha Sorumlusu açar.' : 'Tesis işlemini Dosya Sorumlusu açar.' });
     if (!g.tesis || !UUID.test(g.tesis) || !TALEP.includes(g.tur ?? '') || !g.hedef) return y.code(400).send({ hata: 'Tesis, işlem türü ve hedef tarihi seçiniz.' });
-    const t = (await b.db.query(`SELECT kayit_rolu FROM kurulus WHERE kimlik = $1`, [g.tesis])).rows[0];
-    if (t?.kayit_rolu !== 'Tesis') return y.code(400).send({ hata: 'Seçilen kayıt tesis değildir.' });
+    const t = (await b.db.query(`SELECT kayit_rolu, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [g.tesis])).rows[0];
+    if (!t?.kayit_rolleri?.includes('Tesis')) return y.code(400).send({ hata: 'Seçilen kayıt tesis değildir.' });
     return islem(async (c) => {
       const ilk = !(await c.query(`SELECT 1 FROM tesis_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, g.tesis])).rowCount;
       const r = (await c.query(`INSERT INTO tesis_talebi (dosya_ref, kurulus_ref, tur, hedef_tarih, aciklama, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [id, g.tesis, g.tur, g.hedef, g.aciklama?.trim() || null, o.kullanici])).rows[0];
@@ -150,10 +150,10 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/tesis-listesi', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
-    return (await b.db.query(`SELECT kimlik, ticari_unvan FROM kurulus WHERE kayit_rolu = 'Tesis' AND ag_statusu = 'Aktif' ORDER BY ticari_unvan`)).rows;
+    return (await b.db.query(`SELECT kimlik, ticari_unvan FROM kurulus WHERE 'Tesis' = ANY(kayit_rolleri) AND ag_statusu = 'Aktif' ORDER BY ticari_unvan`)).rows;
   });
 
-  const tesis = async (k: string) => { const f = await kurulusum(b.db, k); return f?.kayit_rolu === 'Tesis' ? f.kurulus_ref : undefined; };
+  const tesis = async (k: string) => { const f = await kurulusum(b.db, k); return f?.kayit_rolleri?.includes('Tesis') ? f.kurulus_ref : undefined; };
   // YG-297, YG-1575: firma unvanı, müşteri fiyatı, firma maliyeti ve teknik dosya görünmez. Onaylı işler "Onaylı" yazar.
   s.get('/tesis-portal/ana', oturumlu, async (i, y) => {
     const f = await tesis(i.oturum!.kullanici);
@@ -225,8 +225,8 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolBak(o.kullanici, ['Tedarik Sorumlusu']))) return y.code(403).send({ hata: 'Teklif talebini Tedarik Sorumlusu açar.' });
     const kl = g.kalemler ?? [];
     if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.sonZaman || !kl.length || kl.some((k) => !k.tanim?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim())) return y.code(400).send({ hata: 'Tedarikçi, son zaman ve kalem bilgileri zorunludur.' });
-    const f = (await b.db.query(`SELECT kayit_rolu FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
-    if (f?.kayit_rolu !== 'Tedarikçi') return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
+    const f = (await b.db.query(`SELECT kayit_rolu, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
+    if (!f?.kayit_rolleri?.includes('Tedarikçi')) return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
     // YG-1427: kalem onaylı kapsamın bir satırına bağlanabilir; fiyatı o satırın teklif maliyeti olur.
     for (const k of kl) if (k.satir && (!UUID.test(k.satir) || !(await b.db.query(`SELECT 1 FROM kapsam_satiri s JOIN kapsam_cetveli c ON c.kimlik = s.cetvel_ref WHERE s.kimlik = $1 AND c.dosya_ref = $2 AND c.durum = 'Onaylı'`, [k.satir, id])).rowCount)) return y.code(400).send({ hata: 'Kalem onaylı kapsamda değildir.' });
     return islem(async (c) => {
@@ -252,7 +252,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     return t.map((x) => ({ ...x, kalemler: kalem.filter((k) => k.talep_ref === x.kimlik) }));
   });
 
-  const tedarikci = async (k: string) => { const f = await kurulusum(b.db, k); return f?.kayit_rolu === 'Tedarikçi' ? f.kurulus_ref : undefined; };
+  const tedarikci = async (k: string) => { const f = await kurulusum(b.db, k); return f?.kayit_rolleri?.includes('Tedarikçi') ? f.kurulus_ref : undefined; };
   // YG-298, YG-1088, YG-1577: yalnız kendi kayıtları; müşteri ve dosya içeriği yoktur.
   s.get('/tedarikci-portal/ana', oturumlu, async (i, y) => {
     const f = await tedarikci(i.oturum!.kullanici);

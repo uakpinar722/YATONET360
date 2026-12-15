@@ -38,7 +38,7 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
         <button className="btn2 kucuk" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılmayacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılmayacağım</button></div></div>)}
     <Bolum b="Parça İncelemesi" />
     {!v.parcalar?.length && <Bos m="İncelemeniz için bekletilen parça bulunmamaktadır." adim="İncelemeniz için parça bekletildiğinde burada görünür; randevu talep edebilirsiniz." />}
-    {v.parcalar?.map((x) => <div className="ozet" key={x.dosya}><b>{x.parca} parça · Son: {gun(x.son_tarih)}</b>
+    {v.parcalar?.map((x) => <div className="ozet" key={x.dosya}><b>{x.parca} parça · Son Tarih: {gun(x.son_tarih)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no}</div>
       <div className="not">Sökülen parçalar incelemeniz için bekletilmektedir.</div>
       {x.randevu && <div className="not">Randevu: {x.randevu.durum === 'Planlandı' && x.randevu.planlanan ? `${saat(x.randevu.planlanan)} · Planlandı` : `${saat(x.randevu.istenen)} · Talep Edildi`}</div>}
@@ -46,7 +46,7 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
         <label htmlFor={`en-${x.dosya}`}>Not</label><input id={`en-${x.dosya}`} value={z[`n${x.dosya}`] ?? ''} onChange={(e) => setZ({ ...z, [`n${x.dosya}`]: e.target.value })} />
         <button className="btn2 kucuk" disabled={!z[x.dosya]} title="Gönderilecek: Dosya Sorumlusu" onClick={() => is(istek(`/eksper/dosya/${x.dosya}/randevu`, { zaman: new Date(z[x.dosya]!).toISOString(), not: z[`n${x.dosya}`] }), 'Randevu talebiniz Dosya Sorumlusuna iletildi.')}>İnceleme Randevusu Talep Et</button></>}</div>)}
     <Bolum b="Ekspertiz Raporu" />
-    <div className="not">Ekspertiz raporunuzu paylaşmak isterseniz yükleyebilirsiniz.</div>
+    
     <label htmlFor="ek-d">Dosya</label><select id="ek-d" value={rd} onChange={(e) => setRd(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad}</option>)}</select>
     <label htmlFor="ek-r">Ekspertiz Raporu Yükle</label><input id="ek-r" type="file" accept=".pdf" disabled={!rd} onChange={(e) => { const f = e.target.files?.[0]; if (f) is(raporYukle(f), 'Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.'); }} />
   </>;

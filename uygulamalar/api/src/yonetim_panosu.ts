@@ -4,7 +4,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { zorunluFormlar } from './zorunlu_form.js';
 import { gostergeleriHesapla } from './gosterge.js';
 
-type Gosterge = { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean };
+type Gosterge = { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean; esik?: number; kirilim?: { et: string; n: number }[]; soru?: string };
 /** Göstergenin sahibi olan müdürlük; Müdür kendi müdürlüğünü, Direktör bağlı müdürlüklerini, GMY ve CEO tümünü görür. */
 const BAGLI: Record<string, string[]> = {
   'Teknik ve Operasyon Direktörü': ['Operasyon Müdürlüğü', 'Teknik Müdürlük', 'Tedarik Yönetimi Müdürlüğü'],
@@ -60,5 +60,32 @@ export async function panoGostergeleri(db: Pool, tum: boolean, birimler: Set<str
     await ekle('elle_belge', 'Elle Yüklenen Belge (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali <> 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
     await ekle('elle_oran', 'Elle Yükleme Oranı (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT round(100.0 * count(*) FILTER (WHERE kaynak_kanali <> 'Sistem') / nullif(count(*), 0), 1) n FROM belge WHERE olusturma_zamani > now() - interval '30 days'`), '%', Number.MAX_SAFE_INTEGER);
     await ekle('garanti', 'Garanti Geri Dönüşü (Son 90 Gün)', 'Teknik Müdürlük', () => n(`SELECT count(*) n FROM garanti_sikayet WHERE olusturma_zamani > now() - interval '90 days'`));
+    // Uyarı veren göstergelerde kırılım (ilk 3) ve konuşulacak soru.
+    const KIRILIM: Record<string, string> = {
+      sure: `SELECT tur et, count(*)::int n FROM dosya_sure WHERE tamamlanma IS NULL AND bitis < now() GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+      onay: `SELECT coalesce((SELECT r.rol_adi FROM rol r WHERE r.kimlik = k.zincir[k.kademe + 1]), 'Bilinmeyen Makam') et, count(*)::int n FROM is_karti k WHERE k.kategori = 'onay' AND k.durum = 'Bekliyor' AND k.son_zaman < now() GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+      butce: `SELECT baslik et, 1 n FROM is_karti WHERE tur = 'Bütçe Erken Uyarısı' AND durum = 'Bekliyor' ORDER BY olusturma_zamani LIMIT 3`,
+      uygunsuzluk: `SELECT sinif et, count(*)::int n FROM uygunsuzluk WHERE statu NOT IN ('Kapalı', 'Geçersiz') GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+      yeniden: `SELECT coalesce(test_grubu, 'Diğer') et, count(*)::int n FROM test_kaydi WHERE sonuc = 'Başarısız' AND olusturma_zamani > now() - interval '90 days' GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+      firma: `SELECT coalesce(il, 'İl Bilinmiyor') et, count(*)::int n FROM kurulus WHERE risk_derecesi = 'Yakın İzleme' GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+      tahsilat: `SELECT coalesce(muhatap, 'Muhatap Belirtilmemiş') et, round(sum(toplam_eur - tahsil_edilen_eur))::int n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+      garanti: `SELECT coalesce((SELECT k.ticari_unvan FROM kurulus k WHERE k.kimlik = g.kurulus_ref), 'Firma Belirtilmemiş') et, count(*)::int n FROM garanti_sikayet g WHERE g.olusturma_zamani > now() - interval '90 days' GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+    };
+    const SORU: Record<string, string> = {
+      sure: 'Süresi aşılan adımlar en çok hangi süreçte birikiyor; hangi rol, hangi tarihe kadar kapatacak?',
+      onay: 'Süresi geçen onaylar hangi makamda bekliyor; vekil veya öncelik düzenlemesi gerekiyor mu?',
+      butce: 'Bütçe sapması uyarısı veren dosyalarda maliyet artışının nedeni ne; teklif revizyonu gerekiyor mu?',
+      eksik: 'Zorunlu formu eksik dosyalarda eksik form hangi aşamada kalıyor; sorumlu kim?',
+      uygunsuzluk: 'Açık uygunsuzlukların kapanış tarihleri gerçekçi mi; tekrarlayan kök neden var mı?',
+      yeniden: 'Başarısız testler hangi test grubunda yoğunlaşıyor; firma veya yöntem kaynaklı mı?',
+      firma: 'Yakın izlemedeki firmalar için gelişim görüşmesi veya erken denetim planlandı mı?',
+      tahsilat: 'Vadesi geçen alacaklar için hatırlatma ve tahsilat adımları ne durumda; hukuki takip gerekiyor mu?',
+      garanti: 'Garanti geri dönüşleri hangi firmada yoğunlaşıyor; kök neden ve düzeltici faaliyet açıldı mı?',
+    };
+    for (const g of l) {
+      if (!g.uyari) continue;
+      g.soru = SORU[g.kod]; g.esik = 0;
+      const q = KIRILIM[g.kod]; if (q) { try { g.kirilim = (await db.query(q)).rows.map((r) => ({ et: String(r.et), n: Number(r.n) })); } catch { g.kirilim = []; } }
+    }
     return l;
 }

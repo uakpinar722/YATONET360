@@ -61,6 +61,8 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
     const k = await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' ORDER BY ad_soyad`);
     const r = await b.db.query(`SELECT kimlik, rol_adi, rol_sahibi_birim, ayricalikli_rol, kademe IN ('Müdür', 'Direktör') veri_sahibi FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif' ORDER BY rol_adi`);
+    // CEO 15.12.2026: talebin gideceği onay makamı düğmede yazılır
+    for (const x of r.rows) x.onay_makami = await onayMakami(b.db, x.kimlik).then(async (m) => (await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [m])).rows[0]?.rol_adi ?? null).catch(() => null);
     return { kullanicilar: k.rows, roller: r.rows };
   });
 

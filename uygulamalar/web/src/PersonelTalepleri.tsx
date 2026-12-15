@@ -34,7 +34,7 @@ export function OzelAracOnayi() {
 export function IstifaBildirimi() {
   const [f, setF] = useState({ sonGun: '', aciklama: '' }); const [m, setM] = useState(''); const [ac, setAc] = useState(false);
   return <details className="ozet" open={ac} onToggle={(e) => setAc((e.target as HTMLDetailsElement).open)}><summary>İstifa Bildirimi</summary><Talimat b="İstifa Bildirimi" />{m && <div className="not" role="status">{m}</div>}
-    <div className="not">Bildiriminizin zamanı kayda geçer ve İnsan Kaynaklarına iletilir. Ayrılış işlemleri için imzalı istifa dilekçeniz İnsan Kaynaklarınca ayrıca alınır.</div>
+    
     <label htmlFor="is-s">İstenen Son İş Günü</label><input id="is-s" type="date" value={f.sonGun} onChange={(e) => setF({ ...f, sonGun: e.target.value })} />
     <label htmlFor="is-a">Açıklama</label><input id="is-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
     <button className="btn hayir" onClick={() => void istek('/istifa-bildirimi', { sonGun: f.sonGun || undefined, aciklama: f.aciklama || undefined }).then(() => { setM('İstifa bildiriminiz İnsan Kaynaklarına iletildi.'); setF({ sonGun: '', aciklama: '' }); }).catch((e) => setM(e.message))}>İstifamı Bildir</button></details>;
@@ -44,7 +44,7 @@ export function IstifaBildirimi() {
 export function HaberDuyurusu() {
   const [f, setF] = useState({ tur: 'Evlilik', aciklama: '' }); const [m, setM] = useState('');
   return <details className="ozet"><summary>Haberimi Duyur</summary><Talimat b="Haberimi Duyur" />{m && <div className="not" role="status">{m}</div>}
-    <div className="not">Haberiniz yalnız sizin talebinizle ve yalnız LGM personeline 7 gün süreyle duyurulur.</div>
+    
     <label htmlFor="hd-t">Haber Türü</label><select id="hd-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Evlilik', 'Doğum', 'Vefat'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="hd-a">Paylaşmak İstediğiniz Not</label><input id="hd-a" maxLength={500} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
     <button className="btn2" onClick={() => void istek('/haber-duyurusu', { tur: f.tur, aciklama: f.aciklama || undefined }).then(() => { setM('Haberiniz duyuruldu.'); setF({ tur: 'Evlilik', aciklama: '' }); }).catch((e) => setM(e.message))}>Duyur</button></details>;

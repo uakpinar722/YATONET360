@@ -2,7 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { tarih } from './bicim';
-import { Talimat } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 
 /** YG-104: yediemin talebi; LGM veya Çözüm Ortağı yalnız Hukuk ve Uyum Direktörü onayıyla yediemin olur. */
@@ -23,7 +23,7 @@ export function Yediemin({ id }: { id: string }) {
       <OnayaGonder rol="Hukuk ve Uyum Direktörü" className="btn2 kucuk" disabled={!f.dayanak.trim() || (f.yediemin === 'Çözüm Ortağı' && !f.kurulus)} onClick={() => void istek(`/dosya/${id}/yediemin`, { ...f, kurulus: f.kurulus || undefined }).then(() => { setM('Talep Hukuk ve Uyum Direktörü onayına gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder>
     </div>
     {/* YG-1446, YG-1505: yetkili makam işlemi; açık iş emrinin firmasına BLD-83 gider, Hukuk ve Uyum Direktörü değerlendirir. */}
-    <div className="bolum">Yetkili Makam İşlemleri ({mi.length})</div>
+    <Bolum b="Yetkili Makam İşlemleri" ad={`Yetkili Makam İşlemleri (${mi.length})`} />
     {mi.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">İşlem Tarihi</th><th>Makam</th><th>İşlem</th><th>Açıklama</th><th>Kaydeden</th></tr></thead>
     <tbody>{mi.map((x) => <tr key={x.kimlik}><td data-ad="İşlem Tarihi" className="sut-dar">{x.islem_tarihi.split('-').reverse().join('.')}</td><td data-ad="Makam"><b>{x.makam}</b></td><td data-ad="İşlem">{x.islem}</td><td data-ad="Açıklama">{x.aciklama || '—'}</td><td data-ad="Kaydeden">{x.kaydeden}</td></tr>)}</tbody></STablo></div>}
     <div className="ozet">

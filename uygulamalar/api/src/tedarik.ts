@@ -51,7 +51,7 @@ export async function tedarikSureIsle(db: Pool, simdi = new Date()): Promise<num
   for (const t of (await db.query(`SELECT x.kimlik, x.siparis_no, x.hazirlayan_ref FROM tedarik_siparisi x WHERE x.statu = 'Verildi' AND x.tedarikci_kabul IS NULL AND x.verilme_zamani + make_interval(hours => $2::int) < $1 AND ${yoksa('Tedarikçi Sipariş Kabulü Gecikti')}`, [simdi, kabulSaat])).rows) {
     await kartAc(db, { tur: 'Tedarikçi Sipariş Kabulü Gecikti', kategori: 'gorev', baslik: `${t.siparis_no} · Tedarikçi ${kabulSaat} Saatte Kabul Etmedi`, ozet: 'Tedarikçiyle görüşünüz; gerekirse sipariş başka tedarikçiye yönlendirilir.', oncelik: 'Yüksek', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Sipariş', nesneKimligi: t.kimlik }); n++;
   }
-  const tedarikci = `EXISTS (SELECT 1 FROM kurulus f WHERE f.kimlik = x.sorumlu_firma_ref AND f.kayit_rolu = 'Tedarikçi') AND x.statu NOT IN ('Kapalı', 'Geçersiz')`;
+  const tedarikci = `EXISTS (SELECT 1 FROM kurulus f WHERE f.kimlik = x.sorumlu_firma_ref AND 'Tedarikçi' = ANY(f.kayit_rolleri)) AND x.statu NOT IN ('Kapalı', 'Geçersiz')`;
   for (const u of (await db.query(`SELECT x.kimlik, x.uygunsuzluk_no FROM uygunsuzluk x WHERE ${tedarikci} AND x.firma_yaniti IS NULL AND x.olusturma_zamani + make_interval(hours => $2::int) < $1 AND ${yoksa('Tedarikçi Uygunsuzluk Yanıtı Gecikti')}`, [simdi, yanitSaat])).rows) {
     await kartAc(db, { tur: 'Tedarikçi Uygunsuzluk Yanıtı Gecikti', kategori: 'gorev', baslik: `${u.uygunsuzluk_no} · Tedarikçi ${yanitSaat} Saatte Yanıt Vermedi`, oncelik: 'Yüksek', sahipRol: tdm, nesneTuru: 'Uygunsuzluk', nesneKimligi: u.kimlik }); n++;
   }
@@ -99,8 +99,8 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const ks = (i.body as { kritikSinif?: string; belgeSartlari?: string }).kritikSinif || null; const bs = (i.body as { belgeSartlari?: string }).belgeSartlari?.trim() || null; // YG-1593
     if (ks && !['K1', 'K2', 'K3', 'K4'].includes(ks)) return y.code(400).send({ hata: 'Kritik sınıfı listeden seçiniz.' });
     if (!kl.length || kl.some((k) => !k.tanim?.trim() || !k.parcaNo?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim() || !(sayiGirdi(k.bedel) && Number(k.bedel) >= 0))) return y.code(400).send({ hata: 'Kalem bilgileri eksiktir.' });
-    const f = (await b.db.query(`SELECT kayit_rolu, kayit_asamasi, ag_statusu FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
-    if (!f || f.kayit_rolu !== 'Tedarikçi') return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
+    const f = (await b.db.query(`SELECT kayit_rolleri, kayit_asamasi, ag_statusu FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
+    if (!f || !f.kayit_rolleri?.includes('Tedarikçi')) return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
     if (f.ag_statusu !== 'Aktif' || !['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi)) return y.code(409).send({ hata: 'Sipariş için onaylı ve aktif bir tedarikçi seçmenizi rica ederiz.' });
     for (const m of kl) if (m.muadilOrijinal) { const me = await muadilEngeli(b.db, id, m.muadilOrijinal, m.parcaNo!, m.tanim!); if (me) return y.code(409).send({ hata: me }); } // YG-867
     const eng = await parcaOdemeEngeli(b.db, id) ?? await sozlesmeEngeli(b.db, g.tedarikci);

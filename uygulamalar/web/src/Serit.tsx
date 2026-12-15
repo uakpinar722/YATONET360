@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OnayaGonder } from './Dugme';
 import { isoZaman } from './bicim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -30,6 +31,6 @@ export function DuyuruSeritleri() {
       <label htmlFor="dsr-s">Bitiş</label><input id="dsr-s" type="datetime-local" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div>
       <label htmlFor="dsr-m">Türkçe Metin</label><textarea className="metin-alani" id="dsr-m" maxLength={400} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
       <label htmlFor="dsr-e">İngilizce Metin (Onaylı Çeviri)</label><textarea className="metin-alani" id="dsr-e" maxLength={400} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
-      <button type="button" className="btn2 kucuk" disabled={f.metinTr.trim().length < 5 || !f.baslangic} onClick={() => is(istek('/duyuru-seridi', { ...f, baslangic: isoZaman(f.baslangic), bitis: f.bitis ? new Date(f.bitis).toISOString() : undefined }), 'Talep Genel Müdür Yardımcısı onayına gönderildi.')}>Onaya Gönder</button></>}
+      <OnayaGonder rol="Genel Müdür Yardımcısı" type="button" className="btn2 kucuk" disabled={f.metinTr.trim().length < 5 || !f.baslangic} onClick={() => is(istek('/duyuru-seridi', { ...f, baslangic: isoZaman(f.baslangic), bitis: f.bitis ? new Date(f.bitis).toISOString() : undefined }), 'Talep Genel Müdür Yardımcısı onayına gönderildi.')}>Onaya Gönder</OnayaGonder></>}
   </details>;
 }

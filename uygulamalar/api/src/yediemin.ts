@@ -28,7 +28,7 @@ export function yedieminYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || i.oturum!.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
     return {
       talepler: (await b.db.query(`SELECT t.kimlik, t.yediemin, k.ticari_unvan, t.dayanak, t.durum, t.olusturma_zamani, t.karar_zamani FROM yediemin_talebi t LEFT JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.dosya_ref = $1 ORDER BY t.olusturma_zamani DESC`, [id])).rows,
-      firmalar: (await b.db.query(`SELECT DISTINCT k.kimlik, k.ticari_unvan FROM is_emri e JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND k.kayit_rolu = 'Çözüm Ortağı' ORDER BY k.ticari_unvan`, [id])).rows,
+      firmalar: (await b.db.query(`SELECT DISTINCT k.kimlik, k.ticari_unvan FROM is_emri e JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND 'Çözüm Ortağı' = ANY(k.kayit_rolleri) ORDER BY k.ticari_unvan`, [id])).rows,
       makamIslemleri: (await b.db.query(`SELECT m.kimlik, m.makam, m.islem, m.islem_tarihi::text, m.aciklama, h.ad_soyad kaydeden, m.zaman FROM yetkili_makam_islemi m JOIN kullanici_hesabi h ON h.kimlik = m.kaydeden_ref WHERE m.dosya_ref = $1 ORDER BY m.zaman DESC`, [id])).rows,
     };
   });
@@ -36,7 +36,7 @@ export function yedieminYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { yediemin?: string; kurulus?: string; dayanak?: string; belge?: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!['LGM', 'Çözüm Ortağı'].includes(g.yediemin ?? '') || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Yedieminin kim olacağını ve dayanağını (mahkeme veya icra kararı) yazınız.' });
-    if (g.yediemin === 'Çözüm Ortağı' && !(g.kurulus && UUID.test(g.kurulus) && (await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND kayit_rolu = 'Çözüm Ortağı'`, [g.kurulus])).rowCount)) return y.code(400).send({ hata: 'Yediemin olacak Çözüm Ortağını seçiniz.' });
+    if (g.yediemin === 'Çözüm Ortağı' && !(g.kurulus && UUID.test(g.kurulus) && (await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [g.kurulus])).rowCount)) return y.code(400).send({ hata: 'Yediemin olacak Çözüm Ortağını seçiniz.' });
     if (g.belge && !(UUID.test(g.belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, id])).rowCount)) return y.code(400).send({ hata: 'Belge bu dosyaya yüklenmiş olmalıdır.' });
     if ((await b.db.query(`SELECT 1 FROM yediemin_talebi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu dosyada karar bekleyen yediemin talebi vardır.' });
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Talimat } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 
 type K = { sira: number; belge: string; islev: string; kayitlar: string[] };
@@ -10,7 +10,7 @@ export function BelgeOnceligi({ dosya }: { dosya: string }) {
   const [v, setV] = useState<V | null>(null); const [g, setG] = useState({ belgeler: '', konu: '' }); const [m, setM] = useState('');
   useEffect(() => { void istek<V>(`/dosya/${dosya}/belge-onceligi`).then(setV).catch(() => setV(null)); }, [dosya]);
   if (!v) return null;
-  const liste = (b: string, l: K[]) => <><div className="bolum">{b}</div>{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sıra</th><th>Belge</th><th>İşlev</th><th>Kayıtlar</th></tr></thead>
+  const liste = (b: string, l: K[]) => <><Bolum b={`Belge Önceliği · ${b}`} ad={b} />{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sıra</th><th>Belge</th><th>İşlev</th><th>Kayıtlar</th></tr></thead>
     <tbody>{l.map((x) => <tr key={x.sira}><td data-ad="Sıra" className="sut-dar">{x.sira}</td><td data-ad="Belge"><b>{x.belge}</b></td><td data-ad="İşlev">{x.islev}</td><td data-ad="Kayıtlar">{x.kayitlar.length ? x.kayitlar.join(', ') : '—'}</td></tr>)}</tbody></STablo></div>}</>;
   return <details><summary><span className="oz-bas">Belge Önceliği</span><span className="oz-ek">{v.kural}</span></summary><Talimat b="Belge Önceliği" />{m && <div className="not" role="status">{m}</div>}
     {liste('Müşteri tarafı', v.musteri)}{liste('Çözüm Ortağı tarafı', v.firma)}

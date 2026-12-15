@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
-import { Talimat } from './BolumAciklama';
+import { Talimat, SoruIpucu } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 
 type P = { alanlar: { ad: string; deger: string }[]; tablolar: { ad: string; sutunlar: string[]; satirlar: string[][] }[] };
@@ -14,8 +14,8 @@ const pOku = (alan: string, tablo: string): P => ({
 function Parametreler({ s, bitti }: { s: { kimlik: string; parametreler?: P; durum: string }; bitti: (m: string) => void }) {
   const [ac, setAc] = useState(false); const p = s.parametreler ?? { alanlar: [], tablolar: [] }; const [a0, t0] = pYaz(p); const [a, setA] = useState(a0!); const [tb, setTb] = useState(t0!);
   return <div className="tam"><button className="lnk" onClick={() => setAc(!ac)}>Sözleşme Parametreleri ({p.alanlar.length} alan, {p.tablolar.length} tablo)</button>
-    {ac && <><label htmlFor={`sp-a-${s.kimlik}`}>[●] Alanları (her satır "Alan: Değer")</label><textarea id={`sp-a-${s.kimlik}`} value={a} onChange={(e) => setA(e.target.value)} />
-      <label htmlFor={`sp-t-${s.kimlik}`}>Tablolar (ör. SLA: ilk satır tablo adı, ikinci satır sütunlar "A | B", sonra veri satırları; tablolar boş satırla ayrılır)</label><textarea id={`sp-t-${s.kimlik}`} value={tb} onChange={(e) => setTb(e.target.value)} />
+    {ac && <><label htmlFor={`sp-a-${s.kimlik}`}>[●] Alanları (Her Satır "Alan: Değer")</label><textarea id={`sp-a-${s.kimlik}`} value={a} onChange={(e) => setA(e.target.value)} />
+      <label htmlFor={`sp-t-${s.kimlik}`}>Tablolar</label><SoruIpucu metin='Örnek: SLA. İlk satır tablo adı, ikinci satır sütunlar ("A | B"), sonra veri satırları; tablolar boş satırla ayrılır.' /><textarea id={`sp-t-${s.kimlik}`} value={tb} onChange={(e) => setTb(e.target.value)} />
       {s.durum !== 'Sona Erdi' && <button className="btn2 kucuk" onClick={() => void istek(`/sozlesme-takip/${s.kimlik}/parametre`, pOku(a, tb)).then(() => bitti('Parametreler kaydedildi.')).catch((e) => bitti((e as Error).message))}>Parametreleri Kaydet</button>}</>}</div>;
 }
 

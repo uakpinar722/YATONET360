@@ -46,7 +46,7 @@ export function kurtarmaEk1Yollari(s: FastifyInstance, b: Baglam) {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
     const op = await operasyon(id); if (!op || i.oturum!.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, i.oturum!.kullanici, op.dosya_ref))) return yok(y);
     const l = await surumler(id); const yeni = (l[0]?.surum ?? 0) + 1;
-    return { satirlar: EK1_SATIRLAR, oneri: { ...(await onDoldur(b.db, id, yeni)), ...(l[0] ? Object.fromEntries(Object.entries(l[0].veriler as Record<string, string>).filter(([a]) => a !== EK1_SATIRLAR[0])) : {}) }, surumler: l };
+    return { satirlar: EK1_SATIRLAR, oneri: { ...(await onDoldur(b.db, id, yeni)), ...(l[0] ? Object.fromEntries(Object.entries(l[0].veriler as Record<string, string>).filter(([a]) => a !== EK1_SATIRLAR[0])) : {}) }, surumler: l, kaydeder: op.dosya_sorumlusu_ref === i.oturum!.kullanici }; // YK-1: Ek-1'i dosyanın Dosya Sorumlusu kaydeder
   });
 
   // Dosya Sorumlusu hazırlar; her kayıt yeni sürümdür (önceki Yerine Geçti). Onay Operasyon Yöneticisindedir.

@@ -323,7 +323,8 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(i.oturum!.kullanici, [TID, MFM, TICARI]))) return yok(y);
     const r = (await b.db.query(`SELECT kimlik, sigortaci_adi, donem, kesim_tarihi::text, gonderim_son, gonderim_zamani, itiraz_son::text, durum FROM sigorta_mutabakat_raporu ORDER BY kesim_tarihi DESC LIMIT 60`)).rows;
     const s2 = (await b.db.query(`SELECT x.kimlik, x.rapor_ref, d.dosya_no, f.fatura_no, x.onayli_tutar, x.odenen_tutar, x.acik_bakiye, x.itiraz_edildi, x.mutabik FROM sigorta_mutabakat_satiri x JOIN dosya d ON d.kimlik = x.dosya_ref JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref WHERE x.rapor_ref = ANY($1::uuid[])`, [r.map((a) => a.kimlik)])).rows;
-    return r.map((a) => ({ ...a, satirlar: s2.filter((x) => x.rapor_ref === a.kimlik) }));
+    const gonderir = await rolVar(i.oturum!.kullanici, [TID]); // YK-1: "Raporu Gönder" kayıt ucuyla aynı denetimle gösterilir
+    return r.map((a) => ({ ...a, gonderir, satirlar: s2.filter((x) => x.rapor_ref === a.kimlik) }));
   });
   // YG-1571: sigorta şirketi kendi şirketine gönderilmiş aylık mutabakat raporlarını görür (firma adı içermez).
   s.get('/sigorta/mutabakat', oturumlu, async (i, y) => {

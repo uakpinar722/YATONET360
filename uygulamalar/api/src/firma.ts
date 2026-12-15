@@ -42,6 +42,15 @@ const ARA_ISLEM = ['Operasyon Müdür Yardımcısı', 'Operasyon Müdürü'];
 /** YG-1483: firmanın iş emri kabul süresi önceliğin ilk yanıt süresidir (takvim saati). */
 const YANIT_SAAT: Record<string, number> = { Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 };
 
+/** KYR-1: firma kayıt rolleri; ana rol + ek roller (çoklu). */
+export const KAYIT_ROLLERI = ['Çözüm Ortağı', 'Tedarikçi', 'Tesis'];
+/** Ek rolleri doğrular: geçerli, tekrarsız ve ana rolden farklı; geçersizse null. */
+export function ekRolDenetle(ana: string, ek: unknown): string[] | null {
+  if (ek === undefined || ek === null) return [];
+  if (!Array.isArray(ek) || ek.some((x) => typeof x !== 'string' || !KAYIT_ROLLERI.includes(x) || x === ana)) return null;
+  return KAYIT_ROLLERI.filter((x) => ek.includes(x));
+}
+
 /** BLD-02 metninde [tarih] iki kez geçer: başlangıç ve planlanan teslim. */
 export function bld02Alanlari(yat: string, bas: Date, teslim: Date | string | null, web: string): Record<string, string | string[]> {
   const f = (x: Date | string) => new Date(x).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
@@ -175,13 +184,25 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
 
   // YG-009, YG-345: sicil no LGM-SC-NNNNN; başvuruda verilir, ayrı numara yok. Vergi no mükerrerlik anahtarı.
-  s.get('/firma/sicil', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i) => (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, coalesce(guncelleme_zamani, olusturma_zamani) < now() - interval '12 months' AS uzun_sure_guncellenmemis /* YG-1649 */ FROM kurulus WHERE test_ayiklama IS DISTINCT FROM 'Ayıklandı' AND CASE WHEN $2 THEN (ag_statusu IN ('Çıkarıldı', 'Pasif') OR kayit_asamasi = 'Reddedildi') ELSE ($1 OR kayit_asamasi <> 'Aday') END ORDER BY ticari_unvan LIMIT 1000`, [(i.query as { aday?: string }).aday === '1', (i.query as { arsiv?: string }).arsiv === '1'])).rows); // ANV-1: aday havuzu ayrı gösterilir; YG-356: Arşiv, kapanmış kayıtların görünümüdür
+  /** KYR-1 (CEO 15.12.2026): ek kayıt rolleri sicil yetkilisince güncellenir; ana rol değişmez. Ek Tesis rolü verilince tesis yoksa tek yerleşkeli tesis açılır. */
+  s.post('/firma/:id/kayit-rolleri', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ekRoller?: string[] };
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    const f = (await b.db.query(`SELECT kimlik, ticari_unvan, kayit_rolu, ek_kayit_rolleri, il, ilce FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    const ek = ekRolDenetle(f.kayit_rolu, g.ekRoller); if (ek === null) return y.code(400).send({ hata: 'Ek rolleri Çözüm Ortağı, Tedarikçi veya Tesis arasından, ana rolden farklı olarak seçiniz.' });
+    await b.db.query(`UPDATE kurulus SET ek_kayit_rolleri = $2 WHERE kimlik = $1`, [id, ek]);
+    if (ek.includes('Tesis') && !(await b.db.query(`SELECT 1 FROM firma_tesisi WHERE kurulus_ref = $1 LIMIT 1`, [id])).rowCount) await (await import('./firma_tesis.js')).tesisEkle(b.db as never, id, { ad: f.ticari_unvan, il: f.il ?? null, ilce: f.ilce ?? null }, o.kullanici);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Kayıt Rolleri Güncellendi', nesneTuru: 'Kuruluş', nesneKimligi: id, eski: { ekRoller: f.ek_kayit_rolleri }, yeni: { ekRoller: ek }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { kayitRolleri: [f.kayit_rolu, ...ek] };
+  });
+  s.get('/firma/sicil', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i) => (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, kayit_rolu, kayit_rolleri, kayit_asamasi, ag_statusu, coalesce(guncelleme_zamani, olusturma_zamani) < now() - interval '12 months' AS uzun_sure_guncellenmemis /* YG-1649 */ FROM kurulus WHERE test_ayiklama IS DISTINCT FROM 'Ayıklandı' AND CASE WHEN $2 THEN (ag_statusu IN ('Çıkarıldı', 'Pasif') OR kayit_asamasi = 'Reddedildi') ELSE ($1 OR kayit_asamasi <> 'Aday') END ORDER BY ticari_unvan LIMIT 1000`, [(i.query as { aday?: string }).aday === '1', (i.query as { arsiv?: string }).arsiv === '1'])).rows); // ANV-1: aday havuzu ayrı gösterilir; YG-356: Arşiv, kapanmış kayıtların görünümüdür
   s.post('/firma', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { unvan?: string; vergiNo?: string; mersis?: string; rol?: string; eposta?: string; telefon?: string; il?: string; ilce?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { unvan?: string; vergiNo?: string; mersis?: string; rol?: string; ekRoller?: string[]; eposta?: string; telefon?: string; il?: string; ilce?: string };
     if (!g.unvan?.trim()) return y.code(400).send({ hata: 'Ticari unvan zorunludur.' });
     const mersis = g.mersis?.replace(/\s/g, '') || null; const tel = g.telefon?.replace(/[\s()-]/g, '') || null;
     if (mersis && !/^\d{16}$/.test(mersis)) return y.code(400).send({ hata: 'MERSİS numarası 16 haneli olmalıdır.' });
-    if (!['Çözüm Ortağı', 'Tedarikçi', 'Tesis'].includes(g.rol ?? '')) return y.code(400).send({ hata: 'Kayıt rolünü seçiniz.' });
+    if (!KAYIT_ROLLERI.includes(g.rol ?? '')) return y.code(400).send({ hata: 'Kayıt rolünü seçiniz.' });
+    const ekRoller = ekRolDenetle(g.rol!, g.ekRoller); if (ekRoller === null) return y.code(400).send({ hata: 'Ek rolleri Çözüm Ortağı, Tedarikçi veya Tesis arasından, ana rolden farklı olarak seçiniz.' }); // KYR-1
     if (g.vergiNo && !vergiNoGecerli(g.vergiNo)) return y.code(400).send({ hata: 'Vergi numarasını kontrol etmenizi rica ederiz.' });
     return islem(async (c) => {
       if (g.vergiNo && (await c.query(`SELECT 1 FROM kurulus WHERE vergi_no = $1`, [g.vergiNo])).rowCount) throw Object.assign(new Error('Bu vergi numarasıyla kayıt vardır.'), { statusCode: 409 });
@@ -189,10 +210,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       const no = `LGM-SC-${String(await sayac(c, 'sicil')).padStart(5, '0')}`;
       const r = (await c.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, vergi_no, kayit_rolu, kurumsal_eposta, kurumsal_telefon, il, ilce, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [no, g.unvan!.trim(), g.vergiNo ?? null, g.rol, g.eposta ?? null, g.telefon ?? null, g.il ?? null, g.ilce ?? null, o.kullanici])).rows[0];
       if (mersis) await c.query(`UPDATE kurulus SET mersis_no = $2 WHERE kimlik = $1`, [r.kimlik, mersis]);
+      if (ekRoller.length) await c.query(`UPDATE kurulus SET ek_kayit_rolleri = $2 WHERE kimlik = $1`, [r.kimlik, ekRoller]); // KYR-1
       // YG-345: aynı telefon veya aynı (sadeleştirilmiş) unvan benzerlik sayılır; otomatik birleştirilmez, Sicil biriminin mükerrer kararına düşer.
       const benzer = (await c.query(`SELECT kimlik FROM kurulus WHERE kimlik <> $1 AND (($2::text IS NOT NULL AND regexp_replace(kurumsal_telefon, '[\s()-]', '', 'g') = $2) OR regexp_replace(lower(ticari_unvan), '[^a-z0-9çğıöşü]', '', 'g') = regexp_replace(lower($3), '[^a-z0-9çğıöşü]', '', 'g'))`, [r.kimlik, tel, g.unvan!.trim()])).rows.map((x) => x.kimlik as string);
       if (benzer.length) { const grup = (await c.query(`SELECT mukerrer_grubu FROM kurulus WHERE kimlik = ANY($1::uuid[]) AND mukerrer_grubu IS NOT NULL LIMIT 1`, [benzer])).rows[0]?.mukerrer_grubu ?? `Kayıt ${no}`; await c.query(`UPDATE kurulus SET mukerrer_grubu = $2, mukerrer_karari = 'Karar bekliyor' WHERE kimlik = ANY($1::uuid[]) AND coalesce(mukerrer_karari, '') <> 'Ayrı Kayıt'`, [[r.kimlik, ...benzer], grup]); }
-      if (g.rol === 'Tesis') await (await import('./firma_tesis.js')).tesisEkle(c, r.kimlik, { ad: g.unvan!, il: g.il ?? null, ilce: g.ilce ?? null }, o.kullanici); // TSK-1: tek yerleşkeli tesis T01
+      if (g.rol === 'Tesis' || ekRoller.includes('Tesis')) await (await import('./firma_tesis.js')).tesisEkle(c, r.kimlik, { ad: g.unvan!, il: g.il ?? null, ilce: g.ilce ?? null }, o.kullanici); // TSK-1: tek yerleşkeli tesis T01
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Kaydı', nesneTuru: 'Kuruluş', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { kimlik: r.kimlik, sicilNo: no, benzerKayit: benzer.length };
     });
@@ -331,9 +353,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (g.ag && g.ag !== mevcut) await b.db.query(`UPDATE kurulus SET pasif_nedeni = $2, son_iyilestirme_kaniti_ref = coalesce($3, son_iyilestirme_kaniti_ref) WHERE kimlik = $1`, [id, g.ag === 'Pasif' ? g.pasifNedeni : null, g.kanit && UUID.test(g.kanit) ? g.kanit : null]); // YG-357, YG-359
     if (g.ag === 'Geçici Askıda') await (await import('./firma_ek.js')).askiIsKararlariAc(b.db, id); // YG-1660: her açık iş için ayrı karar
     { // MTN-4 (CEO 26.11.2026): Çözüm Ortağı yaşam döngüsü bildirimleri (portal + e-posta); kabul kararında BLD-104/104K/104R, yalnız statü değişiminde BLD-105, geçici askıda BLD-106.
-      const f = (await b.db.query(`SELECT ticari_unvan, kayit_rolu, (SELECT string_agg(DISTINCT kapsama, ', ') FROM brans_yetkinligi WHERE kurulus_ref = $1) kapsama FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
+      const f = (await b.db.query(`SELECT ticari_unvan, kayit_rolleri, (SELECT string_agg(DISTINCT kapsama, ', ') FROM brans_yetkinligi WHERE kurulus_ref = $1) kapsama FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
       const alicilar = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [id])).rows.map((r) => r.kullanici_ref as string);
-      if (f?.kayit_rolu === 'Çözüm Ortağı' && alicilar.length) {
+      if (f?.kayit_rolleri?.includes('Çözüm Ortağı') && alicilar.length) {
         const bugun = new Date(); const itiraz = gunAy(new Date(bugun.getTime() + 15 * 86_400_000)); const gerekce = g.gerekce!.trim();
         const gonder = async (kod: string, baslik: string, alanlar: Record<string, string>) => bildir(b.db, { olay: `${kod.toLowerCase()}:${id}:${bugun.toISOString().slice(0, 16)}`, kullanicilar: alicilar, baslik: `${f.ticari_unvan} · ${baslik}`, ozet: await metinGetir(b.db, kod, 'tr', { Firma: f.ticari_unvan, ...alanlar }), eposta: true });
         if (g.asama === 'Onaylı') await gonder('BLD-104', 'Ağa Kabul', { kapsama: f.kapsama ?? '—' });
@@ -425,7 +447,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const { rows } = await b.db.query(`SELECT k.kimlik, k.sicil_no, k.ticari_unvan, k.ag_statusu, k.risk_derecesi, k.kayit_asamasi,
         (SELECT s.tur FROM sicil_belgesi s WHERE s.kurulus_ref = k.kimlik AND s.gecerlilik_bitis < current_date ORDER BY s.tur LIMIT 1) dolan_belge,
         ($2::text IS NULL OR EXISTS (SELECT 1 FROM brans_yetkinligi x WHERE x.kurulus_ref = k.kimlik AND x.ana_brans = $2 AND x.durum = 'Aktif')) brans_var
-      FROM kurulus k WHERE k.kayit_rolu = $1 AND k.kayit_asamasi NOT IN ('Aday', 'Reddedildi') AND k.ag_statusu IS DISTINCT FROM 'Çıkarıldı' ORDER BY k.ticari_unvan`, [rol === 'Tedarikçi' ? rol : 'Çözüm Ortağı', brans || null]);
+      FROM kurulus k WHERE $1 = ANY(k.kayit_rolleri) AND k.kayit_asamasi NOT IN ('Aday', 'Reddedildi') AND k.ag_statusu IS DISTINCT FROM 'Çıkarıldı' ORDER BY k.ticari_unvan`, [rol === 'Tedarikçi' ? rol : 'Çözüm Ortağı', brans || null]);
     return rows.map(({ kayit_asamasi, dolan_belge, brans_var, ...f }) => ({ ...f, engel: uygunlukEngeli({ kayit_asamasi, ag_statusu: f.ag_statusu, dolan_belge, brans_var }) }));
   });
 
@@ -440,15 +462,17 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const metin = await (await import('./yontem_raporu.js')).isEmriBransMetni(b.db, { brans: q.brans?.trim() || null, teklif: q.teklif && UUID.test(q.teklif) ? q.teklif : null });
     return atikOnerisi(b.db, [...new Set(metin.split('; ').filter(Boolean))]);
   });
+  // YK-1: bölgeyi dosyanın Dosya Sorumlusu veya Operasyon Yöneticisi seçer; seçim alanı da bu denetimle gösterilir.
+  const bolgeSecer = async (id: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Yöneticisi') AND a.bitis_zamani IS NULL))`, [id, k])).rowCount);
   s.get('/dosya/:id/bolge', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
-    return { bolge: await dosyaBolgesi(b.db, id), secenekler: (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_BOLGE' ORDER BY sira`)).rows.map((r) => r.deger as string) };
+    return { bolge: await dosyaBolgesi(b.db, id), secer: await bolgeSecer(id, i.oturum!.kullanici), secenekler: (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_BOLGE' ORDER BY sira`)).rows.map((r) => r.deger as string) };
   });
   s.post('/dosya/:id/bolge-sec', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { bolge } = (i.body ?? {}) as { bolge?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Yöneticisi') AND a.bitis_zamani IS NULL))`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Bölgeyi Dosya Sorumlusu seçer.' });
+    if (!(await bolgeSecer(id, o.kullanici))) return y.code(403).send({ hata: 'Bölgeyi Dosya Sorumlusu seçer.' });
     if (!(await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = 'LST_BOLGE' AND deger = $1`, [bolge ?? ''])).rowCount) return y.code(400).send({ hata: 'Bölgeyi listeden seçiniz.' });
     await dosyaAlanYaz(b.db, id, { secilen_bolge: bolge });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Bölgesi Seçildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { bolge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -503,7 +527,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const gk = await gorevlendirmeKontrolu(b.db, { firma: g.firma, dosya: id, brans: g.brans ?? null, tesis, tutar: g.bedel ?? null, cokBrans: g.cokBrans, anaSistem: g.anaSistem, kritik: g.kritik, baslangic: g.baslangic ?? null, bitis: g.bitis ?? null, onceki });
     // YG-305: aynı branşta uygun olmayan diğer aktif firmalar elenme nedeniyle kaydedilir; seçim gerekçesi karar sahibince yazılır.
     const elenen: { firma: string; neden: string }[] = [];
-    for (const f of (await b.db.query(`SELECT kimlik, ticari_unvan FROM kurulus WHERE kayit_rolu = 'Çözüm Ortağı' AND ag_statusu = 'Aktif' AND kimlik <> $1 ORDER BY ticari_unvan LIMIT 25`, [g.firma])).rows) {
+    for (const f of (await b.db.query(`SELECT kimlik, ticari_unvan FROM kurulus WHERE 'Çözüm Ortağı' = ANY(kayit_rolleri) AND ag_statusu = 'Aktif' AND kimlik <> $1 ORDER BY ticari_unvan LIMIT 25`, [g.firma])).rows) {
       const en = await firmaUygunlugu(b.db, f.kimlik, g.brans ?? null, dBolge); if (en) elenen.push({ firma: f.ticari_unvan, neden: en });
     }
     await b.db.query(`INSERT INTO gorevlendirme_kontrolu (dosya_ref, kurulus_ref, gorev_sinifi, sonuc, engeller, uyarilar, yapan_ref, secim_gerekcesi, elenen_adaylar) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, g.firma, gk.sinif, gk.sonuc, gk.engeller, gk.uyarilar, o.kullanici, (g as { secimGerekcesi?: string }).secimGerekcesi?.trim() || null, JSON.stringify(elenen)]);
@@ -676,7 +700,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const r = await b.db.query(`INSERT INTO firma_fiyat_talebi (dosya_ref, kurulus_ref, talep_eden_ref) VALUES ($1,$2,$3) ON CONFLICT (dosya_ref, kurulus_ref) DO NOTHING RETURNING kimlik`, [id, g.firma, o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu firmaya fiyat talebi gönderilmiştir.' });
     const k = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [g.firma])).rows.map((x) => x.kullanici_ref as string);
-    if (k.length) await bildir(b.db, { olay: `fiyat-talebi:${r.rows[0].kimlik}`, kullanicilar: k, baslik: `${d.dosya_no} Fiyat Talebi`, ozet: 'Onaylı kapsam için birim fiyatlarınızı firma ekranından girmenizi rica ederiz.', eposta: true });
+    if (k.length) await bildir(b.db, { olay: `fiyat-talebi:${r.rows[0].kimlik}`, kullanicilar: k, baslik: `${d.dosya_no} Fiyat Talebi`, ozet: 'Onaylı kapsam için birim fiyatlarınız bekleniyor.', eposta: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fiyat Talebi Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { firma: g.firma }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.rows[0].kimlik };
   });

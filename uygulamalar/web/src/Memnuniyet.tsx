@@ -55,7 +55,7 @@ export function GorevTanimim() {
       // CEO 15.12.2026: madde madde; birden çok cümle içeren madde cümle cümle ayrı maddeye bölünür.
       if (x.t === 'm') { ustKapat(); liste.push(...x.m.split(/(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ0-9%(])/u).map((c) => c.trim()).filter(Boolean)); continue; }
       ustKapat(); kapat();
-      if (x.t === 'b') { bolumGecti = true; o.push(<div className="bolum" key={o.length}>{x.m}</div>); }
+      if (x.t === 'b') { bolumGecti = true; o.push(<Bolum b="Görev Tanımı Bölümü" ad={x.m} key={o.length} />); }
       else o.push(<div key={o.length} className="gt-alt"><em className="rozet lac">{x.m}</em></div>);
     }
     ustKapat(); kapat(); return o; };

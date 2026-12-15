@@ -42,7 +42,9 @@ export function firmaIslevYollari(s: FastifyInstance, b: Baglam) {
   s.get('/firma-portal/kullanicilar', oturumlu, async (i, y) => {
     const k = (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [i.oturum!.kullanici])).rows[0];
     if (!k) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    return { islevler: ISLEVLER, kullanicilar: (await b.db.query(`SELECT h.kimlik, h.ad_soyad, x.islevler FROM kurulus_kullanici x JOIN kullanici_hesabi h ON h.kimlik = x.kullanici_ref WHERE x.kurulus_ref = $1 ORDER BY h.ad_soyad`, [k.kurulus_ref])).rows };
+    // YK-1: işlev kutuları yalnız kurum yöneticisine (Yönetici işlevi) açılır; kayıt ucuyla aynı denetim.
+    const yonetici = Boolean((await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kullanici_ref = $1 AND 'Yönetici' = ANY (islevler) LIMIT 1`, [i.oturum!.kullanici])).rowCount);
+    return { islevler: ISLEVLER, yonetici, kullanicilar: (await b.db.query(`SELECT h.kimlik, h.ad_soyad, x.islevler FROM kurulus_kullanici x JOIN kullanici_hesabi h ON h.kimlik = x.kullanici_ref WHERE x.kurulus_ref = $1 ORDER BY h.ad_soyad`, [k.kurulus_ref])).rows };
   });
   s.post('/firma-portal/kullanici/:id/islev', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { islevler?: string[] };

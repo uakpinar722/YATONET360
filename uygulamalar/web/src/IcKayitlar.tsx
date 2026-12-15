@@ -13,7 +13,7 @@ export function IcKayitlar({ dosya }: { dosya: string }) {
   useEffect(() => { void istek<Kayit[]>(`/dosya/${dosya}/ic-kayitlar`).then(setL).catch(() => setL(null)); }, [dosya]);
   if (!l || l.length === 0) return null;
   return <><Bolum b="İç Kayıtlar" /><div className="ozet">
-    <div className="not">İç kayıttır, dışarıya gönderilmez. A4 çıktı yalnız istenince üretilir.</div>
+    
     {l.map((k) => <div key={`${k.kod}-${k.nesne}`}>{k.tur} ({k.kod}) · {k.etiket}{k.zaman ? ` · ${new Date(k.zaman).toLocaleDateString('tr-TR')}` : ''} · <a className="lnk" href={`/api/dosya/${dosya}/ic-kayit/${k.kod}/${k.nesne}`} target="_blank" rel="noreferrer">A4 Çıktı</a></div>)}
   </div></>;
 }

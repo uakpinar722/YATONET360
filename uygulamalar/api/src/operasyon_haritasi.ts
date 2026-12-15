@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { mesaiIcinde } from './bildirim.js';
-import { firmaRengi } from './firma_haritasi.js';
+import { firmaRengi, NOKTA_GRUBU_SQL } from './firma_haritasi.js';
 import { firmaAdiGorur } from './is_gorunumu.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
@@ -36,16 +36,16 @@ export async function operasyonKatmanlari(db: Pool, kullanici: string, simdi = n
       count(DISTINCT d.kimlik) FILTER (WHERE EXISTS (SELECT 1 FROM beklemede_isareti b WHERE b.dosya_ref = d.kimlik AND b.kaldirilma_zamani IS NULL))::int beklemede
     FROM dosya d JOIN firma_tesisi t ON t.kimlik = d.bulundugu_tesis_ref WHERE ${ACIK} AND t.enlem IS NOT NULL AND t.boylam IS NOT NULL GROUP BY t.il ORDER BY toplam DESC`)).rows;
   if (acik.has('İş Birliği Firmaları')) veri['İş Birliği Firmaları'] = (await db.query(`SELECT t.kimlik, t.enlem::float8 enlem, t.boylam::float8 boylam, t.hassas_konum, k.ticari_unvan, k.kayit_asamasi, k.ag_statusu, k.risk_derecesi FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref
-      WHERE k.kayit_rolu = 'Çözüm Ortağı' AND t.enlem IS NOT NULL AND t.boylam IS NOT NULL`)).rows.filter((t) => adGorur || !t.hassas_konum).flatMap((t) => {
+      WHERE 'Çözüm Ortağı' = ANY(k.kayit_rolleri) AND t.enlem IS NOT NULL AND t.boylam IS NOT NULL`)).rows.filter((t) => adGorur || !t.hassas_konum).flatMap((t) => {
     const r = firmaRengi(t); if (!r) return [];
     const yakl = (x: number) => (adGorur ? x : Math.round(x * 100) / 100); // YG-348: genel kullanıcı yaklaşık koordinat görür
     return [{ kimlik: t.kimlik, ad: adGorur ? t.ticari_unvan : null, enlem: yakl(t.enlem), boylam: yakl(t.boylam), ...r }];
   });
-  if (acik.has('Bağlama noktaları')) veri['Bağlama noktaları'] = (await db.query(`SELECT ad, tur, il, enlem::float8 enlem, boylam::float8 boylam FROM baglama_noktasi WHERE enlem IS NOT NULL AND boylam IS NOT NULL AND mukerrer_karari IS DISTINCT FROM 'Birleştirildi'`)).rows;
+  if (acik.has('Bağlama noktaları')) veri['Bağlama noktaları'] = (await db.query(`SELECT ad, ${NOKTA_GRUBU_SQL} AS tur, il, enlem::float8 enlem, boylam::float8 boylam FROM baglama_noktasi WHERE enlem IS NOT NULL AND boylam IS NOT NULL AND mukerrer_karari IS DISTINCT FROM 'Birleştirildi'`)).rows;
   if (acik.has('Kapasite doluluğu')) veri['Kapasite doluluğu'] = (await db.query(`SELECT k.kimlik, k.ticari_unvan, k.kapasite_is, t.enlem::float8 enlem, t.boylam::float8 boylam,
       (SELECT count(*)::int FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu') AND NOT EXISTS (SELECT 1 FROM is_emri n WHERE n.is_emri_no = e.is_emri_no AND n.surum > e.surum)) aktif_is
     FROM kurulus k JOIN LATERAL (SELECT enlem, boylam FROM firma_tesisi t WHERE t.kurulus_ref = k.kimlik AND t.enlem IS NOT NULL AND t.boylam IS NOT NULL AND (NOT t.hassas_konum OR $1) ORDER BY t.sira LIMIT 1) t ON true
-    WHERE k.kayit_rolu = 'Çözüm Ortağı' AND k.ag_statusu = 'Aktif' AND k.kapasite_is > 0`, [adGorur])).rows.map((f, n) => {
+    WHERE 'Çözüm Ortağı' = ANY(k.kayit_rolleri) AND k.ag_statusu = 'Aktif' AND k.kapasite_is > 0`, [adGorur])).rows.map((f, n) => {
     const doluluk = Math.round((100 * f.aktif_is) / f.kapasite_is);
     return { ad: adGorur ? f.ticari_unvan : `Firma ${n + 1}`, enlem: f.enlem, boylam: f.boylam, kapasite: f.kapasite_is, aktifIs: f.aktif_is, doluluk, renk: doluluk >= 100 ? 'Kırmızı' : doluluk >= 80 ? 'Sarı' : 'Yeşil' };
   });

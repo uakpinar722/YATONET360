@@ -108,6 +108,8 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
     // CEO 15.12.2026: çıkış ile varış arasında en çok 8 ara durak.
     const duraklar = Array.isArray(g.duraklar) ? g.duraklar.map((x) => String(x ?? '').trim()).filter(Boolean) : [];
     if (duraklar.length > 8 || duraklar.some((x) => x.length > 150)) return y.code(400).send({ hata: 'En çok 8 ara durak girilebilir.' });
+    // DNT-104: km ve geçiş ücreti sunucudaki rota hesabıyla (yurt dışında hesaplanmaz; km elle).
+    const rk = g.yurtDisi ? { km: Number(g.mesafeKm) > 0 && sayiGirdi(g.mesafeKm) ? Number(g.mesafeKm) : null, gecisTl: null } : await (await import('./rota.js')).rotaKaydi(b.db, [g.cikis!, ...duraklar, g.varis!], g.mesafeKm);
     if (!TARIH.test(g.gidis ?? '') || !TARIH.test(g.donus ?? '') || g.donus! < g.gidis!) return y.code(400).send({ hata: 'Gidiş ve dönüş tarihlerini geçerli aralıkla giriniz.' });
     if (g.gidis! < bugun()) return y.code(409).send({ hata: 'Seyahat talebi yolculuktan önce açılır; geçmiş tarihli yolculuk masraf fişiyle bildirilir.' });
     if (!ULASIM.includes(g.ulasim ?? '')) return y.code(400).send({ hata: 'Ulaşım türünü seçiniz.' });
@@ -120,7 +122,7 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
     const r = await islem(async (c) => {
       const yil = istanbulYil(); const no = `LGM-SY-${yil}-${String(await sayac(c, `seyahat:${yil}`)).padStart(4, '0')}`;
       const t = (await c.query(`INSERT INTO seyahat_talebi (talep_no, personel_ref, dosya_ref, yurt_disi, cikis, varis, gidis_tarihi, donus_tarihi, mesafe_km, ulasim_turu, konaklama_gece, gerekce, tahmini_eur, duraklar, gecis_tl) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING kimlik`,
-        [no, kisi, g.dosya ?? null, Boolean(g.yurtDisi), g.cikis!.trim(), g.varis!.trim(), g.gidis, g.donus, Number(g.mesafeKm) > 0 ? Number(g.mesafeKm) : null, g.ulasim, gece, g.gerekce!.trim(), tahmini, duraklar, Number(g.gecisTl) >= 0 && g.gecisTl !== undefined && g.gecisTl !== null ? Number(g.gecisTl) : null])).rows[0];
+        [no, kisi, g.dosya ?? null, Boolean(g.yurtDisi), g.cikis!.trim(), g.varis!.trim(), g.gidis, g.donus, rk.km, g.ulasim, gece, g.gerekce!.trim(), tahmini, duraklar, rk.gecisTl])).rows[0];
       // Birim amiri zinciri (idari talepteki ihtiyaç zinciriyle aynı); yurt dışında GMY son makamdır.
       const zincir = await (await import('./idari_talep.js')).ihtiyacZinciri(c, kisi);
       const gmy = await rolId(c, GMY); if (g.yurtDisi && zincir[zincir.length - 1] !== gmy && zincir[zincir.length - 1] !== await rolId(c, 'CEO')) zincir.push(gmy);

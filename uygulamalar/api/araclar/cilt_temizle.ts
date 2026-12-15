@@ -23,7 +23,7 @@ function adlar(): Map<string, string> {
 export function kodTemizle(s: string): string {
   if (!/\b(?:FR|RP|TPL)-/.test(s)) return s;
   const k = (x: string) => x.toLocaleLowerCase('tr');
-  return s.replace(/(?:(\p{L}+)\s+)?\b((?:FR|RP)-[A-Z]{2,4}-\d{3})\b(\s*(?:·|–|-|:)?\s*)/gu, (m, onceki: string | undefined, kod: string, _ara: string, i: number, tum: string) => {
+  return s.replace(/(?:(\p{L}+)\s+)?\b((?:FR|RP)-[A-Z]{2,4}-\d{3})\b(?!-\d)(\s*(?:·|–|-|:)?\s*)/gu, (m, onceki: string | undefined, kod: string, _ara: string, i: number, tum: string) => {
     const tam = adlar().get(kod); const sonra = tum.slice(i + m.length); let on = onceki ? `${onceki} ` : '';
     if (/^[A-ZÇĞİÖŞÜ]/.test(sonra)) return on; // yanında büyük harfle ad yazılı: yalnız kod silinir
     if (!tam) return m; // katalogda yoksa olduğu gibi kalır (ad uydurulmaz)
@@ -65,8 +65,8 @@ export function ciltTemizle(s: string): string {
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 /** Ekranda gösterilmeyen iz alanları (kod, kaynak, kaynaklar) korunur; yalnız koddan oluşan TSV hücresi kimliktir, dokunulmaz. */
-const KORU = new Set(['kod', 'kaynak', 'kaynaklar']);
-const KIMLIK = /^(?:(?:FR|RP)-[A-Z]+-\d+|(?:K|YG|V)-\d+[a-z]?|TPL-\d+)$/;
+const KORU = new Set(['kod', 'kaynak', 'kaynaklar', 'varlik', 'alan', 'teknik', 'liste']);
+const KIMLIK = /^(?:(?:FR|RP)-[A-Z]+-\d+(?:-\d+)*|(?:K|YG|V)-\d+[a-z]?|TPL-\d+)$/;
 export const CILT_DOSYALARI = ['veri/deger_listeleri.tsv', 'veri/form_katalogu.tsv', 'veri/uyum_kurallari.tsv', 'veri/sablon/rol_gorev_tanimlari.json', 'veri/sablon/egitim_senaryolari.json', 'veri/sablon/akademi_dersleri.json', 'veri/sablon/alan_sozlugu.json', 'veri/sablon/alan_sozlugu_ek.json', 'veri/sablon/bildirim_katalog.tsv'];
 function dosyaTemizle(yol: string, yaz: boolean): { degisen: number; ornek: [string, string][] } {
   const ham = readFileSync(join(KOK, yol), 'utf8'); const ornek: [string, string][] = []; let degisen = 0;

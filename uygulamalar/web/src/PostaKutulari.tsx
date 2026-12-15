@@ -58,7 +58,7 @@ export function PostaKutulari({ haric = [] }: { haric?: string[] }) {
     <div>
       <Bolum b="Birim E-posta Kutuları" />
       {/* CEO 14.12.2026: tablo; sayılar sağa yaslı, bağlantı durumu rozette, açılan kutu tablonun altında. */}
-      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kutu</th><th className="sut-dar tutar">Yeni</th><th className="sut-dar tutar">Cevapsız</th><th className="sut-dar">En Eski</th><th>Durum</th><th className="sut-dar" /></tr></thead>
+      <div className="tablo"><STablo className="kartli esit-sutun"><thead><tr><th className="sut-dar">Kutu</th><th className="sut-dar tutar">Yeni</th><th className="sut-dar tutar">Cevapsız</th><th className="sut-dar">En Eski</th><th>Durum</th><th className="sut-dar" /></tr></thead>
         <tbody>{g.map((x) => <tr key={x.kod}>
           <td data-ad="Kutu" className="sut-dar"><em className="rozet lac">{x.kod}@</em></td>
           <td data-ad="Yeni" className="sut-dar tutar">{x.yeni}</td>

@@ -13,8 +13,7 @@ export function KilitRoller() {
   const bos = v.roller.filter((x) => x.kirmizi);
   const sec = (id: string, d: string, k: (x: string) => void) => <select id={id} value={d} onChange={(e) => k(e.target.value)}><option value="">Seçiniz</option>{v.personel.map((p) => <option key={p.kimlik} value={p.kimlik}>{p.ad_soyad}</option>)}</select>;
   return <details open={bos.length > 0}><summary><span className="oz-bas">Kilit Roller</span>{bos.length > 0 && <span className="oz-ek">{bos.length} boş</span>}</summary><Talimat b="Kilit Roller" />{m && <div className="not" role="status">{m}</div>}
-    {/* CEO 14.12.2026: tablo; boş rol kırmızı rozet, vekil ve talep ayrı sütunda; boş rolde talep düğmesi */}
-    <div className="not">Kilit rol boş kaldığında geçici vekil yürütür. Boş rol için atama talebi Direktörce açılır; GMY görüşü ve CEO onayıyla kesinleşir.</div>
+    {/* CEO 14.12.2026: tablo; boş rol kırmızı rozet, vekil ve talep ayrı sütunda; boş rolde talep düğmesi */}
     <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th>Birim</th><th className="sut-dar">Durum</th><th>Görevli / Geçici Vekil</th><th>Talep</th>{v.talepEder && <th className="sut-dar" />}</tr></thead>
       <tbody>{v.roller.map((x) => <tr key={x.kimlik}><td data-ad="Rol"><b>{x.rol_adi}</b></td><td data-ad="Birim">{x.rol_sahibi_birim}</td>
         <td data-ad="Durum" className="sut-dar">{x.sahip ? <em className="rozet yesil">Dolu</em> : <em className="rozet kirmizi">Boş</em>}</td>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { belgeGonder, istek, type Ben } from './api';
+import { Bolum } from './BolumAciklama';
 
 interface Gelen { ad: string; tur: string; veri: string }
 interface Secenek { kimlik: string; no: string; yat: string }
@@ -46,7 +47,7 @@ export function PaylasimAl({ ben }: { ben: Ben }) {
   };
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="pa-b" className="ozet" style={{ position: 'fixed', inset: '10% 4% auto 4%', zIndex: 60, maxHeight: '80vh', overflowY: 'auto' }}>
-      <div className="bolum" id="pa-b">Paylaşılanı Dosyaya Gönder</div>
+      <Bolum b="Paylaşılanı Dosyaya Gönder" id="pa-b" />
       <div className="not">{gelen.length} öğe: {gelen.map((g) => (sohbetMi(g) ? `${g.ad} (WhatsApp sohbeti)` : g.ad)).join(', ')}</div>
       {m && <div className="not" role="status">{m}</div>}
       {l === null ? <div className="not">Dosyalarınız yükleniyor…</div> : l.length === 0

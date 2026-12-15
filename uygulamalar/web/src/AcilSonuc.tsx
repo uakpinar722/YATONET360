@@ -30,7 +30,7 @@ export function AcilSonucFirma({ isEmri, yap }: { isEmri: string; yap: (f: () =>
   return <>
     <Bolum b="Acil Müdahale Sonuç Kaydı" />
     <div className="ozet">
-      <div className="not">Müdahaleyi bitirince yaptığınız işlemi, fotoğrafları ve riskin son durumunu giriniz; devam veya kapatma kararını LGM nöbetçisi verir.</div>
+      
       {alan('yapilanIslem', 'Yapılan İşlem')}{alan('kaynak', 'Kullanılan Kaynak (Ekip, Ekipman, Malzeme)')}{alan('risk', 'Riskin Son Durumu')}
       <label htmlFor="as-oneri">Devam Önerisi</label><select required id="as-oneri" value={f.oneri} onChange={(e) => setF({ ...f, oneri: e.target.value })}><option value="">Seçiniz</option><option>Esas Onarıma Devam</option><option>Kapatılabilir</option></select>
       <BelgeSec ad="Müdahale Öncesi Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger="" sec={(x) => setOnce([...once, x])} />{once.length > 0 && <div className="not">Öncesi: {once.length} fotoğraf</div>}

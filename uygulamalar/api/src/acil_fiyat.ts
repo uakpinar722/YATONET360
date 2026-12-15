@@ -33,7 +33,7 @@ export function acilFiyatYollari(s: FastifyInstance, b: Baglam) {
   // YG-1473: ağa kabulde acil birim fiyatları (çıkış, ekip-saat, ekipman) girilir; ekip-saat kartela bandı dışındaysa gerekçe zorunludur.
   s.post('/firma/:id/acil-birim-fiyat', kayit, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { cikis?: number; ekipSaat?: number; ekipman?: number; gerekce?: string };
-    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND kayit_rolu = 'Çözüm Ortağı'`, [id])).rowCount) return yok(y);
+    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [id])).rowCount) return yok(y);
     const [c, e, m] = [Number(g.cikis), Number(g.ekipSaat), Number(g.ekipman ?? 0)];
     if (!(c >= 0) || !(e > 0) || !(m >= 0)) return y.code(400).send({ hata: 'Çıkış, ekip-saat ve ekipman birim fiyatlarını EUR olarak giriniz.' });
     const ref = await ekipSaatReferansi(b.db);

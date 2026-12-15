@@ -84,7 +84,7 @@ export async function butceSapmaIsle(db: Pool, simdi = new Date()): Promise<numb
 /** YG-805: yaklaşan (30 gün) ve geciken gözden geçirmeler; firma, risk kabulü, saklama istisnası, gözden geçirme görevleri. */
 export async function gozdenGecirmeler(db: Db, kullanici: string) {
   return (await db.query(`SELECT * FROM (
-      SELECT 'Firma Gözden Geçirmesi' tur, ticari_unvan konu, sonraki_gozden_gecirme_tarihi tarih FROM kurulus WHERE sonraki_gozden_gecirme_tarihi IS NOT NULL AND kayit_rolu = 'Çözüm Ortağı' AND ag_statusu IS DISTINCT FROM 'Çıkarıldı'
+      SELECT 'Firma Gözden Geçirmesi' tur, ticari_unvan konu, sonraki_gozden_gecirme_tarihi tarih FROM kurulus WHERE sonraki_gozden_gecirme_tarihi IS NOT NULL AND 'Çözüm Ortağı' = ANY(kayit_rolleri) AND ag_statusu IS DISTINCT FROM 'Çıkarıldı'
       UNION ALL SELECT 'Risk Kabulü Yeniden İnceleme', sahip_rol || ': ' || left(gerekce, 60), yeniden_inceleme FROM risk_kabulu
       UNION ALL SELECT 'Gözden Geçirme Görevi', baslik, son_zaman::date FROM is_karti WHERE durum = 'Bekliyor' AND son_zaman IS NOT NULL AND (tur ILIKE '%gözden geçirme%' OR baslik ILIKE '%gözden geçirme%')
         AND (sahip_kullanici_ref = $1 OR sahip_rol_ref IN (SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif'))

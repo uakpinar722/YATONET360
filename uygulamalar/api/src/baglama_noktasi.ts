@@ -27,7 +27,7 @@ export function mesafeKm(a: { enlem: number; boylam: number }, b: { enlem: numbe
 /** YG-113: dış firma kuralı teyidi 12 ayı geçen veya hiç teyit edilmemiş aktif tesis için Sicil Sorumlusuna yılda bir görev. */
 export async function tesisTeyitIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const yil = istanbulYil(simdi); const rol = await rolId(db, 'Sicil Sorumlusu');
-  for (const t of (await db.query(`SELECT t.kimlik, t.tesis_kodu, t.ad FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.aktif AND k.kayit_rolu = 'Tesis' AND t.kural_teyit_tarihi IS NOT NULL AND t.kural_teyit_tarihi <= ($1::timestamptz - interval '12 months')::date`, [simdi])).rows) {
+  for (const t of (await db.query(`SELECT t.kimlik, t.tesis_kodu, t.ad FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.aktif AND 'Tesis' = ANY(k.kayit_rolleri) AND t.kural_teyit_tarihi IS NOT NULL AND t.kural_teyit_tarihi <= ($1::timestamptz - interval '12 months')::date`, [simdi])).rows) {
     if (!(await birKez(db, 'tesis_kural_teyit', `${t.kimlik}:${yil}`))) continue;
     await kartAc(db, { tur: 'Tesis Kural Teyidi', kategori: 'gorev', baslik: `${t.tesis_kodu} · ${t.ad} · Kural Teyidi`, ozet: 'Dış firma kuralının teyidi 12 ayı geçti.', sahipRol: rol, nesneTuru: 'Tesis', nesneKimligi: t.kimlik }); n++;
   }
@@ -46,7 +46,7 @@ export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT d.konum, d.bulundugu_tesis_ref, t.ad, t.dis_firma_kurali, t.izin_turu, t.izin_gecerlilik::text FROM dosya d LEFT JOIN firma_tesisi t ON t.kimlik = d.bulundugu_tesis_ref WHERE d.kimlik = $1`, [id])).rows[0];
     const oneri = d?.konum ? (await b.db.query(`SELECT t.kimlik, t.ad, t.il FROM firma_tesisi t WHERE t.aktif AND (lower($1) LIKE '%' || lower(t.ad) || '%' OR lower(t.ad) LIKE '%' || lower($1) || '%') ORDER BY length(t.ad) DESC LIMIT 5`, [d.konum])).rows : [];
-    const tesisler = (await b.db.query(`SELECT t.kimlik, t.ad, t.il, t.ilce FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.aktif AND k.kayit_rolu = 'Tesis' ORDER BY t.ad LIMIT 500`)).rows;
+    const tesisler = (await b.db.query(`SELECT t.kimlik, t.ad, t.il, t.ilce FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.aktif AND 'Tesis' = ANY(k.kayit_rolleri) ORDER BY t.ad LIMIT 500`)).rows;
     return { secili: d?.bulundugu_tesis_ref ? { kimlik: d.bulundugu_tesis_ref, ad: d.ad, kural: d.dis_firma_kurali, izinTuru: d.izin_turu, izinGecerlilik: d.izin_gecerlilik } : null, oneri, tesisler };
   });
   s.post('/dosya/:id/bulundugu-tesis', oturumlu, async (i, y) => {
@@ -92,7 +92,7 @@ export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
     const tonaj = d.tonaj === null ? null : Number(d.tonaj); const boy = d.tam_boy_m === null ? null : Number(d.tam_boy_m);
     const konum = (await b.db.query(`SELECT enlem, boylam FROM konum_kaydi WHERE talep_ref = $1 AND enlem IS NOT NULL AND boylam IS NOT NULL ORDER BY zaman DESC LIMIT 1`, [d.talep_ref])).rows[0];
     const yer = q.enlem && q.boylam && !Number.isNaN(+q.enlem) && !Number.isNaN(+q.boylam) ? { enlem: +q.enlem, boylam: +q.boylam } : konum ? { enlem: Number(konum.enlem), boylam: Number(konum.boylam) } : null;
-    const t = (await b.db.query(`SELECT t.kimlik, t.kurulus_ref, t.tesis_kodu, t.ad, t.il, t.ilce, t.travel_lift_ton, t.vinc_ton, t.azami_boy_m, t.dis_firma_kurali, t.kayit_sarti, t.giris_ucreti_eur, t.kapasite_teyit_tarihi::text, t.izin_gecerlilik::text, t.enlem, t.boylam FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.aktif AND k.kayit_rolu = 'Tesis' AND k.ag_statusu = 'Aktif' AND t.dis_firma_kurali IS DISTINCT FROM 'Yasak'`)).rows;
+    const t = (await b.db.query(`SELECT t.kimlik, t.kurulus_ref, t.tesis_kodu, t.ad, t.il, t.ilce, t.travel_lift_ton, t.vinc_ton, t.azami_boy_m, t.dis_firma_kurali, t.kayit_sarti, t.giris_ucreti_eur, t.kapasite_teyit_tarihi::text, t.izin_gecerlilik::text, t.enlem, t.boylam FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.aktif AND 'Tesis' = ANY(k.kayit_rolleri) AND k.ag_statusu = 'Aktif' AND t.dis_firma_kurali IS DISTINCT FROM 'Yasak'`)).rows;
     const kapasiteli = (x: Record<string, any>) => Math.max(Number(x.travel_lift_ton ?? 0), Number(x.vinc_ton ?? 0));
     const uygun = t.filter((x) => (x.travel_lift_ton !== null || x.vinc_ton !== null) && x.azami_boy_m !== null && (tonaj === null || kapasiteli(x) >= tonaj) && (boy === null || Number(x.azami_boy_m) >= boy));
     const konumMetni = String(d.konum ?? '').toLocaleLowerCase('tr');

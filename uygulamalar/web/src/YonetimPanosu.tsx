@@ -7,10 +7,13 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 
 type C = { kod: string; ad: string; tablo: string; deger: number | null; birim: string; birimAdi: string; hedef: number | null; renk: 'yesil' | 'sari' | 'kirmizi' | null; durum: string; guven: string };
-type V = { kapsam: string | string[]; hedefGirer: boolean; gostergeler: { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean }[]; cilt1: C[] };
+type V = { kapsam: string | string[]; hedefGirer: boolean; gostergeler: { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean; esik?: number; kirilim?: { et: string; n: number }[]; soru?: string }[]; cilt1: C[] };
 const RENK = { yesil: '#2e8540', sari: '#c79a00', kirmizi: '#c62828' };
 const d = (v: number | null, b: string) => (v === null ? '—' : b === 'EUR' ? `${v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR` : b === '%' ? `%${v.toLocaleString('tr-TR')}` : `${v.toLocaleString('tr-TR')} ${b}`);
 /** YG-758, YG-759: yönetim panosu; Cilt I §9 göstergeleri trafik ışığıyla, hedef ve eşik CEO/GMY girişiyle (§9.12). */
+/** CEO 15.12.2026: göstergenin ayrıntısının izlendiği sayfa (Ayrıntıyı Gör). */
+const AYRINTI: Record<string, string> = { acik: 'dosya', kritik: 'dosya', sure: 'dosya', garanti: 'dosya', beklemede: 'eskalasyon', onay: 'ana', butce: 'ticgosterge', tahsilat: 'tickapanis', firma: 'sicil' };
+
 export function YonetimPanosu() {
   const [v, setV] = useState<V | null>(null); const [h, setH] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<V>('/yonetim-panosu').then(setV).catch(() => setV(null));
@@ -23,7 +26,10 @@ export function YonetimPanosu() {
       return <>{uyarili > 0 && <div className="hata yp-uyari" role="status">⚠ {uyarili} gösterge uyarı veriyor; kırmızı kartlardaki konuları ilgili müdürlükle takip ediniz.</div>}
         {gruplar.map((g) => <div key={g} className="yp-grup"><div className="alt-baslik">{g}</div>
           <div className="yp-kartlar">{v.gostergeler.filter((x) => x.birimAdi === g).sort((x, z) => Number(Boolean(z.uyari)) - Number(Boolean(x.uyari))).map((x) => <div key={x.kod} className={`kpi ${x.uyari ? 'kpi-kirmizi' : ''}`}>
-            <div className="kpi-et">{x.ad}</div><div className="kpi-deger">{d(x.deger, x.birim === 'adet' ? 'adet' : x.birim)}</div>{x.uyari && <div className="kpi-alt"><em className="rozet kirmizi">Uyarı</em></div>}</div>)}</div></div>)}</>; })()}
+            <div className="kpi-et">{x.ad}</div><div className="kpi-deger">{d(x.deger, x.birim === 'adet' ? 'adet' : x.birim)}</div>{x.uyari && <div className="kpi-alt"><em className="rozet kirmizi">Uyarı</em>{x.esik !== undefined && <span className="yp-esik">Eşik {x.esik}</span>}</div>}
+            {/* CEO 15.12.2026: uyarıda neyin konuşulacağı — ilk 3 kalem ve soru */}
+            {x.uyari && (x.kirilim?.length || x.soru) && <div className="yp-konu">{x.kirilim && x.kirilim.length > 0 && <><div className="yp-konu-et">En Çok Biriken</div><ol>{x.kirilim.map((k) => <li key={k.et}><span>{k.et}</span><b>{k.n.toLocaleString('tr-TR')}{x.birim === 'EUR' ? ' EUR' : ''}</b></li>)}</ol></>}{x.soru && <><div className="yp-konu-et">Konuşulacak Konu</div><p>{x.soru}</p></>}</div>}
+            {AYRINTI[x.kod] && <div className="yp-ayrinti"><button type="button" className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: AYRINTI[x.kod] }))}>Ayrıntıyı Gör</button></div>}</div>)}</div></div>)}</>; })()}
     <Bolum b="Performans Göstergeleri" />
     {v.cilt1.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tablo</th><th>Gösterge</th><th className="tutar">Değer</th><th className="tutar">Hedef</th><th className="sut-dar">Durum</th><th className="sut-dar">Güven</th><th>Birim</th>{v.hedefGirer && <th>Hedef ve Eşik</th>}</tr></thead>
     <tbody>{v.cilt1.map((x) => <tr key={x.kod}><td data-ad="Tablo" className="sut-dar"><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, marginRight: 6, background: x.renk ? RENK[x.renk] : '#b8c2cc' }} />{x.tablo}</td><td data-ad="Gösterge"><b>{x.ad}</b></td><td data-ad="Değer" className="tutar">{d(x.deger, x.birim)}</td><td data-ad="Hedef" className="tutar">{x.hedef !== null ? d(x.hedef, x.birim) : '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.renk ?? 'gri'}`}>{x.durum}</em></td><td data-ad="Güven" className="sut-dar">{x.guven !== 'Yeterli' && x.guven !== 'Veri yok' ? x.guven : '—'}</td><td data-ad="Birim">{x.birimAdi}</td>
@@ -45,7 +51,7 @@ export function GorevEsikleri() {
   const sec = (tur: string) => { const x = v.esikler.find((e) => e.tur === tur); setF({ tur, onay: x?.onay_sure_dk != null ? String(x.onay_sure_dk) : '', uyari: x?.uyari_once_dk != null ? String(x.uyari_once_dk) : '', esk: x?.eskalasyon_saat != null ? String(x.eskalasyon_saat) : '', gerekce: '' }); };
   const tanimli = new Set(v.esikler.map((x) => x.tur));
   return <details><summary><span className="oz-bas">Görev Türü Eşikleri</span><span className="oz-ek">{v.esikler.length} tür tanımlı</span></summary><Talimat b="Görev Türü Eşikleri" />{m && <div className="not" role="status">{m}</div>}
-    <div className="not">Tanımlanmayan türde önceliğe göre süre ve 24 saat eskalasyon geçerlidir.</div>
+    
     {v.esikler.length === 0 ? <Bos m="Tanımlı görev türü eşiği bulunmamaktadır." adim="Aşağıdan görev türünü seçip süreleri ve gerekçeyi girerek Kaydet deyiniz." />
       : <div className="tablo"><STablo className="kartli"><thead><tr><th>Görev Türü</th><th className="tutar">Onay Süresi</th><th className="tutar">Uyarı</th><th className="tutar">Eskalasyon</th><th>Gerekçe</th><th className="sut-dar" /></tr></thead>
         <tbody>{v.esikler.map((x) => <tr key={x.tur}><td data-ad="Görev Türü"><b>{x.tur}</b></td><td data-ad="Onay Süresi" className="tutar">{x.onay_sure_dk != null ? `${x.onay_sure_dk} dk` : '—'}</td><td data-ad="Uyarı" className="tutar">{x.uyari_once_dk != null ? `${x.uyari_once_dk} dk önce` : '—'}</td><td data-ad="Eskalasyon" className="tutar">{x.eskalasyon_saat != null ? `${x.eskalasyon_saat} saat sonra` : '—'}</td><td data-ad="Gerekçe">{x.gerekce}</td>

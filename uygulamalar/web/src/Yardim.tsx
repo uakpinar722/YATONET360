@@ -23,7 +23,7 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
   useEffect(() => { void yk(''); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM((e as Error).message));
-  const grup = (tur: string, baslik: string) => { const l = v.icerik.filter((x) => x.tur === tur); return l.length > 0 && <><div className="bolum">{baslik}</div>{l.map((x) => <div className="ozet" key={x.kimlik}>
+  const grup = (tur: string, baslik: string) => { const l = v.icerik.filter((x) => x.tur === tur); return l.length > 0 && <><Bolum b={`Yardım · ${tur}`} ad={baslik} />{l.map((x) => <div className="ozet" key={x.kimlik}>
     {tur === 'Sıkça Sorulan Soru' ? <details><summary>{x.baslik}</summary><div className="not">{x.metin}</div></details> : <b>{x.baslik}</b>}
     {tur !== 'Sıkça Sorulan Soru' && x.metin && <div className="not">{x.metin}</div>}
     {x.dosya && (x.dosya.uzanti === 'pdf' ? <a href={`/api/yardim-icerigi/${x.kimlik}/dosya`} target="_blank" rel="noreferrer">Kılavuzu Aç</a> : <video controls preload="metadata" src={`/api/yardim-icerigi/${x.kimlik}/dosya`} style={{ width: '100%', maxWidth: 640 }} />)}

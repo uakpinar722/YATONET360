@@ -556,15 +556,20 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     return r.rowCount ? { tamam: true } : yok(y);
   });
   // YG-286, YG-396, YG-397: ölçüt test açılırken kilitlenir; cihaz kalibrasyonu; yeniden test yeni numara; hazırlayan, kontrol eden ve karar veren ayrı.
+  // YK-1: test kaydını kimin gireceği tek yerde; "Testi Planla" formu da bu denetimle gösterilir.
+  const testEngeli = async (id: string, k: string): Promise<string | null> => {
+    const ekip = (await b.db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Kalite Kontrolör', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)')`, [id])).rows;
+      const kk = ekip.filter((x) => x.rol === 'Kalite Kontrolör');
+      // YG-1687: Kalite Kontrolör izinli veya raporluyken dosyanın yedek kontrolörü girer.
+      if (kk.length && !kk.some((x) => x.kullanici_ref === k) && (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN personel_karti p ON p.kullanici_ref = $2 WHERE a.dosya_ref = $1 AND a.rol = 'Yedek Kalite Kontrolör' AND a.bitis_zamani IS NULL AND a.kullanici_ref = $3 AND p.personel_durumu IN ('İzinli', 'Raporlu')`, [id, kk[0]!.kullanici_ref, k])).rowCount) kk.push({ kullanici_ref: k, rol: 'Kalite Kontrolör' });
+    if (kk.length ? !kk.some((x) => x.kullanici_ref === k) : !ekip.some((x) => x.kullanici_ref === k)) return kk.length ? 'Test kaydını dosyanın Kalite Kontrolörü girer.' : 'Kalite Kontrolör atanmamış dosyada test kaydını Teknik Uzman girer.';
+    return null;
+  };
   s.post('/dosya/:id/test', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { grup?: string; amac?: string; yontem?: string; olcut?: string; durdurma?: string; cihazlar?: string[]; onceki?: string };
     if (!(await erisim(id, o.kullanici))) return yok(y);
     // YG-1485: test kaydını dosyanın Kalite Kontrolörü girer; atanmamışsa Teknik Uzman girer, kontrol ve kararı Teknik Yönetici kademesi verir.
-    { const ekip = (await b.db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Kalite Kontrolör', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)')`, [id])).rows;
-      const kk = ekip.filter((x) => x.rol === 'Kalite Kontrolör');
-      // YG-1687: Kalite Kontrolör izinli veya raporluyken dosyanın yedek kontrolörü girer.
-      if (kk.length && !kk.some((x) => x.kullanici_ref === o.kullanici) && (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN personel_karti p ON p.kullanici_ref = $2 WHERE a.dosya_ref = $1 AND a.rol = 'Yedek Kalite Kontrolör' AND a.bitis_zamani IS NULL AND a.kullanici_ref = $3 AND p.personel_durumu IN ('İzinli', 'Raporlu')`, [id, kk[0]!.kullanici_ref, o.kullanici])).rowCount) kk.push({ kullanici_ref: o.kullanici, rol: 'Kalite Kontrolör' });
-      if (kk.length ? !kk.some((x) => x.kullanici_ref === o.kullanici) : !ekip.some((x) => x.kullanici_ref === o.kullanici)) return y.code(403).send({ hata: kk.length ? 'Test kaydını dosyanın Kalite Kontrolörü girer.' : 'Kalite Kontrolör atanmamış dosyada test kaydını Teknik Uzman girer.' }); }
+    { const engel = await testEngeli(id, o.kullanici); if (engel) return y.code(403).send({ hata: engel }); }
     if (!['Gövde ve Yapısal', 'Makine ve Tahrik', 'Elektrik/Elektronik', 'Tesisat ve Yardımcı', 'Seyir ve Haberleşme', 'İç Mekân ve Donanım', 'Arayüz / Bütünleşik'].includes(g.grup ?? '')) return y.code(400).send({ hata: 'Test grubunu seçiniz.' });
     if (!g.amac?.trim() || !g.yontem?.trim() || !g.olcut?.trim() || !g.durdurma?.trim()) return y.code(400).send({ hata: 'Amaç, yöntem, kabul ölçütü ve durdurma koşulu zorunludur.' });
     if (/^\s*(normal|iyi|uygun|çalışıyor)\s*\.?\s*$/i.test(g.olcut)) return y.code(400).send({ hata: 'Kabul ölçütünü ölçülebilir biçimde yazmanızı rica ederiz.' });
@@ -765,7 +770,9 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       gereklilikler: await q(`SELECT g.kimlik, g.km_no, g.gereklilik, g.dogrulama, g.durum FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı'`),
       uygunsuzluklar: await q(`SELECT kimlik, uygunsuzluk_no, sinif, emniyet_isareti, gercek_durum, tasarruf_karari, hedef_zamani, statu, firma_yaniti FROM uygunsuzluk WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`),
       kontrolNoktalari: await q(`SELECT n.kimlik, n.kontrol_noktasi_no, n.nokta_turu, n.kontrol_ozelligi, n.planlanan_zaman, n.sonuc, n.serbest_birakma_zamani, n.onaya_gonderme_zamani, n.iade_gerekcesi, coalesce(e.kabul_sinifi, (SELECT p.kabul_sinifi FROM kalite_plani p WHERE p.dosya_ref = e.dosya_ref AND p.durum = 'Onaylı' ORDER BY p.surum DESC LIMIT 1)) AS sinif FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref WHERE e.dosya_ref = $1 ORDER BY n.planlanan_zaman`),
-      testler: await q(`SELECT kimlik, test_no, test_grubu, kabul_olcutu, sonuc, durum FROM test_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`),
+      // YK-1: satır düğmeleri kayıt uçlarının görev ayrılığı denetimiyle gösterilir (sonucu hazırlayan girer; kontrol hazırlayan dışında; karar ikisi dışında); kişi kimlikleri gönderilmez.
+      testler: (await b.db.query(`SELECT kimlik, test_no, test_grubu, kabul_olcutu, sonuc, durum, hazirlayan_ref = $2 AS sonuc_girer, hazirlayan_ref IS DISTINCT FROM $2 AS kontrol_eder, (hazirlayan_ref IS DISTINCT FROM $2 AND kontrol_eden_ref IS DISTINCT FROM $2) AS karar_verir FROM test_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id, o.kullanici])).rows,
+      testPlanlar: !(await testEngeli(id, o.kullanici)),
       acikIsler: await q(`SELECT p.kimlik, p.tanim, p.hedef_tarih::text, p.kapanis_zamani FROM acik_is_kalemi p JOIN kabul_kaydi a ON a.kimlik = p.kabul_ref WHERE a.dosya_ref = $1`),
     };
   });

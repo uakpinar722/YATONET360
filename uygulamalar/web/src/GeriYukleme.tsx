@@ -26,7 +26,7 @@ export function YedekIslemTalebi() {
   if (!l) return null;
   const sure = f.islem === 'Saklama Süresi Değişikliği';
   return <details><summary>Yedek İşlemi Talebi</summary><Talimat b="Yedek İşlemi Talebi" />{m && <div className="not" role="status">{m}</div>}
-    <p className="not">İndirme, silme, saklama süresi değişikliği ve geri yükleme Bilgi İşlem Müdürü ve BT ve Firma Yönetimi Direktörü onayından sonra yapılır.</p>
+    
     <div className="yan"><label htmlFor="yi-y">Yedek</label><select required id="yi-y" value={f.yedek} onChange={(e) => setF({ ...f, yedek: e.target.value })}><option value="">Seçiniz</option>{l.slice(0, 30).map((x) => <option key={x.kimlik} value={x.kimlik}>{tarihSaat(x.baslangic)} · {x.tur}</option>)}</select>
     <label htmlFor="yi-i">İşlem</label><select id="yi-i" value={f.islem} onChange={(e) => setF({ ...f, islem: e.target.value })}>{['İndirme', 'Silme', 'Saklama Süresi Değişikliği', 'Geri Yükleme'].map((x) => <option key={x}>{x}</option>)}</select></div>
     {sure && <><label htmlFor="yi-s">Yeni Saklama Süresi (Gün)</label><input required id="yi-s" type="number" min={1} value={f.gun} onChange={(e) => setF({ ...f, gun: e.target.value })} /></>}

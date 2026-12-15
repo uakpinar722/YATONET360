@@ -58,7 +58,7 @@ export function sahaSorumlusuYollari(s: FastifyInstance, b: Baglam) {
     if (!g.katilimcilar?.trim() || !g.gununIsleri?.trim()) return y.code(400).send({ hata: 'Katılımcılar ve günün işleri zorunludur.' });
     const r = (await b.db.query(`INSERT INTO saha_koordinasyon_kaydi (dosya_ref, tarih, katilimcilar, gunun_isleri, riskler, kararlar, duzenleyen_ref) VALUES ($1, (now() AT TIME ZONE 'Europe/Istanbul')::date, $2, $3, $4, $5, $6)
       ON CONFLICT (dosya_ref, tarih) DO UPDATE SET katilimcilar = EXCLUDED.katilimcilar, gunun_isleri = EXCLUDED.gunun_isleri, riskler = EXCLUDED.riskler, kararlar = EXCLUDED.kararlar RETURNING kimlik`, [g.dosya, g.katilimcilar.trim(), g.gununIsleri.trim(), g.riskler?.trim() || null, g.kararlar?.trim() || null, o.kullanici])).rows[0].kimlik;
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Günlük Saha Koordinasyonu (TPL-01)', nesneTuru: 'Dosya', nesneKimligi: g.dosya, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Günlük Saha Koordinasyonu', nesneTuru: 'Dosya', nesneKimligi: g.dosya, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r };
   });
 

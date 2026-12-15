@@ -24220,7 +24220,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Etkilenen rollere \"Ne Değişti\" bildirimi gider ve yeni sürüm için beyan yeniden istenir.",
+      "metin": "Etkilenen rollere \"Güncelleme Notu\" bildirimi gider ve yeni sürüm için beyan yeniden istenir.",
       "dogru": true
      },
      {
@@ -24233,7 +24233,7 @@
       "metin": "Revizyonu yalnız yeni personele uygularım."
      }
     ],
-    "aciklama": "Ders revizyonunda etkilenen rollere \"Ne Değişti\" bildirimi gider ve yeni sürüm için \"Okudum, Katıldım\" beyanı yeniden istenir; imza yoktur.",
+    "aciklama": "Ders revizyonunda etkilenen rollere \"Güncelleme Notu\" bildirimi gider ve yeni sürüm için \"Okudum, Katıldım\" beyanı yeniden istenir; imza yoktur.",
     "kaynak": "YG-2080; YG-938"
    },
    {

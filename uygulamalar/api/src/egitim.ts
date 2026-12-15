@@ -170,7 +170,7 @@ export function egitimYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const id = (await c.query(`INSERT INTO egitim_oturumu (senaryo_kod, kuran_ref) VALUES ($1,$2) RETURNING kimlik`, [sn.kod, o.kullanici])).rows[0].kimlik as string;
       for (const r of roller) await c.query(`INSERT INTO egitim_oturum_katilimci (oturum_ref, rol, kullanici_ref, azami) VALUES ($1,$2,$3,$4)`, [id, r, at[r], sn.adimlar.filter((a) => a.rol === r).reduce((t, a) => t + a.puan, 0)]);
-      await bildir(c, { olay: `egitim-oturumu:${id}`, kullanicilar: kisiler.filter((x) => x !== o.kullanici), baslik: `Çoklu Simülasyon: ${sn.ad}`, ozet: 'Simülasyon sayfasından oturuma katılınız; sıra size geldiğinde rolünüzün adımını yanıtlarsınız.' });
+      await bildir(c, { olay: `egitim-oturumu:${id}`, kullanicilar: kisiler.filter((x) => x !== o.kullanici), baslik: `Çoklu Simülasyon: ${sn.ad}`, ozet: 'Çoklu simülasyon oturumu başladı; sıra size geldiğinde rolünüzün adımını yanıtlarsınız.' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Çoklu Simülasyon Kuruldu', nesneTuru: 'Eğitim Senaryosu', nesneKimligi: sn.kod, yeni: { oturum: id, atamalar: at }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: id };

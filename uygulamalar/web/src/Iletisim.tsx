@@ -115,7 +115,7 @@ export function DuyuruYayimla() {
           <select id="d-k" value={kapsam} onChange={(e) => setKapsam(e.target.value)}>{yetki.kapsamlar.map((k) => <option key={k} value={k}>{KAPSAM_AD[k]}</option>)}</select></div>
           {dTur === 'Diğer' && <><label htmlFor="d-ta">Duyuru Türü Açıklaması</label><input required id="d-ta" maxLength={120} value={dTurAciklama} onChange={(e) => setDTurAciklama(e.target.value)} placeholder="Duyurunun türünü yazınız" /></>}{/* CEO 11.12.2026 */}
           <div className="not">{yetki.onaysiz.includes(kapsam) ? 'Bu duyuru doğrudan yayımlanır.' : 'Bu duyuru bir üst kademenin onayından sonra yayımlanır.'}</div>
-          {([['gruplar', 'Kullanıcı Grubu'], ['roller', 'Rol'], ['birimler', 'Birim'], ['bolgeler', 'Bölge (yalnız kuruluş kullanıcıları)']] as const).map(([k, l]) => secenek[k].length > 0 && <div key={k}>
+          {([['gruplar', 'Kullanıcı Grubu'], ['roller', 'Rol'], ['birimler', 'Birim'], ['bolgeler', 'Bölge (Yalnız Kuruluş Kullanıcıları)']] as const).map(([k, l]) => secenek[k].length > 0 && <div key={k}>
             <CokluSecim kimlik={`d-h-${k}`} baslik={`Hedef ${l} (Seçilmezse Tümü)`} secenekler={secenek[k]} secili={hedef[k]} degis={(l2) => setHedef({ ...hedef, [k]: l2 })} /></div>)}
           <div className="yan"><label htmlFor="d-yb">Yayın Başlangıcı (İsteğe Bağlı)</label>
           <input id="d-yb" type="date" value={yb} onChange={(e) => setYb(e.target.value)} />

@@ -33,7 +33,7 @@ export function kapasiteIstisnasiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firma?: string; gerekce?: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (!g.firma || !UUID.test(g.firma) || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Firma ve gerekçe zorunludur.' });
-    const f = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1 AND kayit_rolu = 'Çözüm Ortağı'`, [g.firma])).rows[0];
+    const f = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [g.firma])).rows[0];
     if (!f) return y.code(400).send({ hata: 'Firma bulunamadı.' });
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     const r = await b.db.query(`INSERT INTO kapasite_istisnasi (dosya_ref, kurulus_ref, gerekce, talep_eden_ref) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING kimlik`, [id, g.firma, g.gerekce.trim(), o.kullanici]);

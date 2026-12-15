@@ -108,7 +108,7 @@ async function sirakiSaglayici(c: PoolClient, dosya: string): Promise<{ kimlik: 
       (SELECT array_agg(DISTINCT y.kapsama || '|' || coalesce(y.bolge, '')) FROM brans_yetkinligi y WHERE y.kurulus_ref = u.kimlik AND y.durum = 'Aktif') kapsamlar
     FROM kurulus u LEFT JOIN baglama_noktasi n ON n.kimlik = u.baglama_noktasi_ref
     LEFT JOIN LATERAL (SELECT enlem, boylam FROM firma_tesisi WHERE kurulus_ref = u.kimlik AND aktif AND enlem IS NOT NULL ORDER BY sira LIMIT 1) t ON true
-    WHERE u.kayit_rolu = 'Çözüm Ortağı' AND u.acil_hizmet_verir AND u.acil_musaitlik AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND NOT EXISTS (SELECT 1 FROM acil_gorev_cagrisi a WHERE a.dosya_ref = $1 AND a.kurulus_ref = u.kimlik)
+    WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.acil_hizmet_verir AND u.acil_musaitlik AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND NOT EXISTS (SELECT 1 FROM acil_gorev_cagrisi a WHERE a.dosya_ref = $1 AND a.kurulus_ref = u.kimlik)
     AND ($2::int <> 1 OR EXISTS (SELECT 1 FROM sozlesme_kaydi s WHERE s.kurulus_ref = u.kimlik AND s.durum = 'Yürürlükte' AND s.yururluk <= current_date AND (s.bitis IS NULL OR s.bitis >= current_date)))`,
     [dosya, (await c.query(`SELECT 1 FROM acil_cercevesiz_onay WHERE dosya_ref = $1`, [dosya])).rowCount ? 0 : await parametre(c, 'sozlesme_kapisi')])).rows;
   if (!l.length) return undefined;
@@ -134,7 +134,7 @@ export async function cagriGonder(c: PoolClient, dosya: string, simdi: Date): Pr
     // YG-271, YG-1667: sözleşmeli kaynak kalmadıysa ve can/çevre riski varsa, uygun çerçevesiz sağlayıcı için Teknik ve Operasyon Direktörü onayı istenir (dosya başına bir kez).
     if (Number(await parametre(c, 'sozlesme_kapisi')) === 1 && !(await c.query(`SELECT 1 FROM acil_cercevesiz_onay WHERE dosya_ref = $1`, [dosya])).rowCount
       && (await c.query(`SELECT 1 FROM acil_mudahale WHERE dosya_ref = $1 AND can_cevre_riski`, [dosya])).rowCount
-      && (await c.query(`SELECT 1 FROM kurulus u WHERE u.kayit_rolu = 'Çözüm Ortağı' AND u.acil_hizmet_verir AND u.acil_musaitlik AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND NOT EXISTS (SELECT 1 FROM acil_gorev_cagrisi a WHERE a.dosya_ref = $1 AND a.kurulus_ref = u.kimlik) LIMIT 1`, [dosya])).rowCount
+      && (await c.query(`SELECT 1 FROM kurulus u WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.acil_hizmet_verir AND u.acil_musaitlik AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND NOT EXISTS (SELECT 1 FROM acil_gorev_cagrisi a WHERE a.dosya_ref = $1 AND a.kurulus_ref = u.kimlik) LIMIT 1`, [dosya])).rowCount
       && await birKez(c, 'cercevesiz_onay', dosya))
       await kartAc(c, { tur: 'Çerçevesiz Sağlayıcı Onayı', baslik: `${d.dosya_no} · Kaynak Bulunamadı · Çerçevesiz Sağlayıcı`, ozet: 'Bölgede çerçeve sözleşmeli sağlayıcıdan yanıt yok; can veya çevre riski nedeniyle sözleşmesiz sağlayıcı çağrılması onayınıza sunulur.', oncelik: 'Kritik', zincir: [await rolId(c, 'Teknik ve Operasyon Direktörü')], nesneTuru: 'Dosya', nesneKimligi: dosya });
     return null;
@@ -493,7 +493,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const temas = g.temasSaati ? new Date(g.temasSaati) : null; const kabul = g.kabulSaati ? new Date(g.kabulSaati) : new Date();
     if ((temas && Number.isNaN(temas.getTime())) || Number.isNaN(kabul.getTime()) || kabul.getTime() > Date.now() + 300_000 || (temas && temas > kabul)) return y.code(400).send({ hata: 'Temas ve kabul saatini geçerli girmenizi rica ederiz; kabul saati temastan sonra ve bugün veya geçmiş bir tarih olmalıdır.' });
     // YG-272: elle kabulde de firma sicilde aktif, onaylı Çözüm Ortağı ve Çerçeve Sözleşmesi yürürlükte olmalıdır.
-    if (!UUID.test(g.firma) || !(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND kayit_rolu = 'Çözüm Ortağı' AND ag_statusu = 'Aktif' AND kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı')`, [g.firma])).rowCount) return y.code(409).send({ hata: 'Acil iş yalnız sicilde aktif ve onaylı Çözüm Ortağına verilir.' });
+    if (!UUID.test(g.firma) || !(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri) AND ag_statusu = 'Aktif' AND kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı')`, [g.firma])).rowCount) return y.code(409).send({ hata: 'Acil iş yalnız sicilde aktif ve onaylı Çözüm Ortağına verilir.' });
     { const se = await (await import('./alacak.js')).sozlesmeEngeli(b.db, g.firma); if (se) return y.code(409).send({ hata: se }); }
     return islem(async (c) => {
       const d = (await c.query(`SELECT dosya_no, konum, kisa_teknik_tanim FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];

@@ -17,7 +17,7 @@ export function SigortaHesaplari() {
   const kapat = () => void istek(`/dis-kullanici/${k.id}/ayrilis-bildirimi`, { tur: k.tur, kanal: k.kanal, bildirimZamani: isoZaman(k.zaman) }).then(() => { setM('Hesap kapatıldı.'); setK({ id: '', tur: 'Ayrılış', kanal: 'E-posta', zaman: '' }); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Sigorta Portalı Hesapları" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 14.12.2026: tablo; sicil bağı ve hesap durumu rozet, işlemler satırda */}
-    <div className="not">Sigorta şirketi kullanıcılarının portal hesapları listelenir. Sicile bağlı olmayan kullanıcıyı yukarıda şirket seçip "Seçili Şirkete Bağla" ile bağlayınız; ayrılan veya görevi değişen kullanıcının hesabını Kapat ile kapatınız.</div>
+    
     {l.length === 0 ? <Bos m="Sigorta portalı hesabı bulunmamaktadır." adim="Sigorta şirketi kullanıcısı hesap açtığında burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Sigorta Şirketi</th><th className="sut-dar">Sicil</th><th>Kullanıcı</th><th>E-posta</th><th className="sut-dar">Hesap</th><th className="sut-dar" /></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Sigorta Şirketi"><b>{x.sigortaci_adi}</b></td>
         <td data-ad="Sicil" className="sut-dar">{x.tsb_kodu ? <em className="rozet yesil">Bağlı</em> : <em className="rozet sari">Bağlı Değil</em>}</td>

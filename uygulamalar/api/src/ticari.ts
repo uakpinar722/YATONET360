@@ -219,10 +219,10 @@ export async function riskUyariIsle(db: Db, simdi = new Date()): Promise<number>
     if (!(await birKez(db, 'siparis-gecikme-7', s.kimlik))) continue;
     await bildir(db, { olay: `siparis-gecikme:${s.kimlik}`, kullanicilar: [s.hazirlayan_ref, ...await rolu('Tedarik Yönetimi Müdürü')], baslik: `${s.siparis_no} · Teslim 7 Günü Aştı`, ozet: `Söz verilen teslim: ${s.t.split('-').reverse().join('.')}`, oncelik: 'Yüksek' }, simdi); n++;
   }
-  for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan, k.kayit_rolu, count(*)::int n FROM uygunsuzluk u JOIN kurulus k ON k.kimlik = u.sorumlu_firma_ref WHERE u.sinif IN ('Majör', 'Kritik') AND u.statu <> 'Geçersiz' AND u.olusturma_zamani > $1::timestamptz - interval '90 days' GROUP BY 1, 2, 3 HAVING count(*) >= 2`, [simdi])).rows) {
+  for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan, k.kayit_rolleri, count(*)::int n FROM uygunsuzluk u JOIN kurulus k ON k.kimlik = u.sorumlu_firma_ref WHERE u.sinif IN ('Majör', 'Kritik') AND u.statu <> 'Geçersiz' AND u.olusturma_zamani > $1::timestamptz - interval '90 days' GROUP BY 1, 2, 3 HAVING count(*) >= 2`, [simdi])).rows) {
     const ay = istanbulBugun(simdi).slice(0, 7);
     if (!(await birKez(db, 'firma-risk-majoer', `${f.kimlik}:${ay}`))) continue;
-    await bildir(db, { olay: `firma-risk:${f.kimlik}:${ay}`, kullanicilar: [...await rolu('Firma Yönetimi Müdürü'), ...(f.kayit_rolu === 'Tedarikçi' ? await rolu('Tedarik Yönetimi Müdürü') : [])], /* CEO 25.11.2026: sicil kararı Firma Yönetimi Müdüründe; tedarikçide Tedarik Yönetimi Müdürü de bilgilenir */ baslik: `${f.ticari_unvan} · Firma Riski`, ozet: `Son 90 günde ${f.n} Majör veya Kritik uygunsuzluk.`, oncelik: 'Yüksek' }, simdi); n++;
+    await bildir(db, { olay: `firma-risk:${f.kimlik}:${ay}`, kullanicilar: [...await rolu('Firma Yönetimi Müdürü'), ...(f.kayit_rolleri?.includes('Tedarikçi') ? await rolu('Tedarik Yönetimi Müdürü') : [])], /* CEO 25.11.2026: sicil kararı Firma Yönetimi Müdüründe; tedarikçide Tedarik Yönetimi Müdürü de bilgilenir */ baslik: `${f.ticari_unvan} · Firma Riski`, ozet: `Son 90 günde ${f.n} Majör veya Kritik uygunsuzluk.`, oncelik: 'Yüksek' }, simdi); n++;
   }
   for (const e of (await db.query(`SELECT e.kimlik, e.is_emri_no, sum(h.kesinti)::float kes, max(h.olusturma_zamani) son FROM is_emri e JOIN hakedis h ON h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi' WHERE e.guvence_iade_zamani IS NULL GROUP BY 1, 2 HAVING sum(h.kesinti) > 0 AND max(h.olusturma_zamani) <= $1::timestamptz - interval '12 months'`, [simdi])).rows) {
     await isEmriGuncelle(db, { kimlik: e.kimlik }, { guvence_iade_zamani: simdi });
@@ -926,15 +926,19 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Faturası İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // YG-834: Saha Sorumlusu, atanmamışsa Dosya Sorumlusu doğrular.
+  // YG-834: Saha Sorumlusu, atanmamışsa Dosya Sorumlusu doğrular. YK-1: dosyanın mali bölümündeki "Doğrula" düğmesi de bu kişiye gösterilir.
+  const hakedisDogrulayani = async (dosya: string) => {
+    const saha = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL LIMIT 1`, [dosya])).rows[0];
+    const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.r;
+    return { saha, dogrulayan: (saha?.kullanici_ref ?? ds) as string | null };
+  };
   s.post('/hakedis/:id/dogrula', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { karar, gerekce } = (i.body ?? {}) as { karar?: string; gerekce?: string };
     if (!UUID.test(id)) return yok(y);
     const h = (await b.db.query(`SELECT * FROM hakedis WHERE kimlik = $1`, [id])).rows[0];
     if (!h || !(await dosyaErisimi(b.db, o.kullanici, h.dosya_ref))) return yok(y);
-    const saha = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL LIMIT 1`, [h.dosya_ref])).rows[0];
-    const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [h.dosya_ref])).rows[0].r;
-    if (o.kullanici !== (saha?.kullanici_ref ?? ds)) return y.code(403).send({ hata: `Hakedişi ${saha ? 'Saha Sorumlusu' : 'Dosya Sorumlusu'} doğrular.` });
+    const { saha, dogrulayan } = await hakedisDogrulayani(h.dosya_ref);
+    if (o.kullanici !== dogrulayan) return y.code(403).send({ hata: `Hakedişi ${saha ? 'Saha Sorumlusu' : 'Dosya Sorumlusu'} doğrular.` });
     if (h.statu !== 'Doğrulama Bekliyor') return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' });
     const statu = karar === 'Reddet' ? 'Reddedildi' : 'Doğrulandı';
     if (!(await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1 AND statu = 'Doğrulama Bekliyor'`, [id, statu, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' }); // DNT-28
@@ -1007,7 +1011,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/banka-hesabi/bekleyen', oturumlu, async (i, y) => {
     if (!(await roller(i.oturum!.kullanici)).includes(MFMY)) return y.code(403).send({ hata: 'Geri arama teyidini Muhasebe ve Finans Müdür Yardımcısı yapar.' });
-    return (await b.db.query(`SELECT h.kimlik, h.iban, k.ticari_unvan, k.kurumsal_telefon FROM banka_hesabi h JOIN kurulus k ON k.kimlik = h.kurulus_ref WHERE h.durum = 'Karantina' AND h.teyit_eden_ref IS NULL ORDER BY h.olusturma_zamani`)).rows;
+    // YK-1: teyit alanı, girenden başka yetkiliye gösterilir (kayıt ucundaki görev ayrılığı denetimi).
+    return (await b.db.query(`SELECT h.kimlik, h.iban, k.ticari_unvan, k.kurumsal_telefon, h.giren_ref IS DISTINCT FROM $1 AS teyit_eder FROM banka_hesabi h JOIN kurulus k ON k.kimlik = h.kurulus_ref WHERE h.durum = 'Karantina' AND h.teyit_eden_ref IS NULL ORDER BY h.olusturma_zamani`, [i.oturum!.kullanici])).rows;
   });
   s.post('/banka-hesabi/:id/teyit', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { kanal } = (i.body ?? {}) as { kanal?: string };
@@ -1138,8 +1143,10 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.guzergah?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Yolculuk tarihi, güzergâh ve gerekçe zorunludur.' });
     if (g.tarih! < istanbulBugun()) return y.code(409).send({ hata: 'Özel araç kullanımı yolculuktan önce onaya sunulur.' });
+    // DNT-104: km ve geçiş ücreti güzergâhtaki yerlerden sunucuda hesaplanır; tarayıcının gönderdiği tutar kaydedilmez.
+    const rk = await (await import('./rota.js')).rotaKaydi(b.db, g.guzergah!.split('→'), g.mesafeKm);
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO ozel_arac_onayi (personel_ref, tarih, guzergah, gerekce, mesafe_km, gecis_tl) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [kisi, g.tarih, g.guzergah!.trim(), g.gerekce!.trim(), Number(g.mesafeKm) > 0 ? Number(g.mesafeKm) : null, Number(g.gecisTl) >= 0 && g.gecisTl != null ? Number(g.gecisTl) : null])).rows[0];
+      const r = (await c.query(`INSERT INTO ozel_arac_onayi (personel_ref, tarih, guzergah, gerekce, mesafe_km, gecis_tl) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [kisi, g.tarih, g.guzergah!.trim(), g.gerekce!.trim(), rk.km, rk.gecisTl])).rows[0];
       const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kisi])).rows[0];
       await kartAc(c, { tur: 'Özel Araç Kullanımı', baslik: `Özel Araç Kullanımı · ${g.tarih!.split('-').reverse().join('.')}`, ozet: `${g.guzergah!.trim()} · ${g.gerekce!.trim()}`, hazirlayan: o.kullanici, zincir: [await onayMakami(c, rl.kimlik)], nesneTuru: 'Özel Araç Onayı', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, durum: 'Onayda' };
@@ -1236,6 +1243,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const q = (t: string) => b.db.query(t, [id]).then((r) => r.rows);
     return {
       odemeTalepleri: await q(`SELECT kimlik, tur, tutar_eur, son_tarih::text, durum FROM odeme_talebi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),
+      hakedisDogrular: (await hakedisDogrulayani(id)).dogrulayan === o.kullanici,
       sigortali: (await b.db.query(`SELECT dosya_niteligi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.dosya_niteligi === 'Sigorta bağlantılı',
       ayriKalemler: await q(`SELECT kimlik, tur, aciklama, tutar_eur, durum FROM odeme_sorumlulugu_kalemi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),
       faturalar: await q(`SELECT kimlik, proforma_no, durum, fatura_no, fatura_tarihi::text, toplam_eur, toplam_tl, vade::text, tahsil_edilen_eur, kdv_durumu, kdv_eur, kdv_tl, tevkifat_orani, tevkifat_eur, aciklama FROM musteri_faturasi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),

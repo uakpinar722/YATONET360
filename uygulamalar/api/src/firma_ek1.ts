@@ -19,7 +19,7 @@ let sablon: Sablon | undefined;
  * Satır başlıkları onaylı sözleşme metninden aynen alınır; sicilde karşılığı olmayan satır boş bırakılır (veri uydurulmaz). Sigorta satırı sicilden doldurulmaz.
  */
 export async function cerceveEk1(db: Baglam['db'], kurulus: string) {
-  const k = (await db.query(`SELECT * FROM kurulus WHERE kimlik = $1 AND kayit_rolu = 'Çözüm Ortağı'`, [kurulus])).rows[0];
+  const k = (await db.query(`SELECT * FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [kurulus])).rows[0];
   if (!k) return null;
   const yb = (await db.query(`SELECT gecerlilik_bitis FROM sicil_belgesi WHERE kurulus_ref = $1 AND tur = 'Temsil ve İmza Yetkisi Belgesi' ORDER BY olusturma_zamani DESC LIMIT 1`, [kurulus])).rows[0];
   const br = (await db.query(`SELECT ana_brans, durum FROM brans_yetkinligi WHERE kurulus_ref = $1 ORDER BY ana_brans`, [kurulus])).rows;

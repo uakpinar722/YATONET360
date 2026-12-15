@@ -222,11 +222,10 @@ describe('konum (YG-1658)', () => {
     const sorRef = (await o.sup.query(`SELECT coalesce(d.dosya_sorumlusu_ref, q.ilk_sorumlu_ref) r FROM talep q LEFT JOIN dosya d ON d.kimlik = q.dosya_ref WHERE q.kimlik = $1`, [t])).rows[0].r;
     const sor = Object.keys(o.K).find((x) => o.K[x] === sorRef)!; expect(sor).toBeTruthy();
     const l = (await o.ist('GET', '/api/acil-konum', await o.gir(sor))).json(); expect(l.find((x: any) => x.talep_ref === t)).toMatchObject({ enlem: '36.750000', kaynak: 'Cihaz', durdurabilir: true });
-    { // DNT-Ö1 (CEO 15.12.2026): nöbette olmayan, sorumlu olmayan iç kullanıcı görmez ve durduramaz; üst kademe görür, durduramaz; görüntüleme iz kaydına yazılır.
+    { // DNT-Ö1 (CEO 15.12.2026): nöbette olmayan, sorumlu olmayan iç kullanıcı görmez ve durduramaz; üst kademe görür ve (CEO 15.12.2026) durdurabilir; görüntüleme iz kaydına yazılır.
       expect((await o.ist('GET', '/api/acil-konum', await o.gir('ts'))).json().some((x: any) => x.talep_ref === t)).toBe(false);
       expect((await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir('ts'), {})).statusCode).toBe(403);
-      expect((await o.ist('GET', '/api/acil-konum', await o.gir('gmy'))).json().find((x: any) => x.talep_ref === t)).toMatchObject({ durdurabilir: false });
-      expect((await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir('gmy'), {})).statusCode).toBe(403);
+      expect((await o.ist('GET', '/api/acil-konum', await o.gir('gmy'))).json().find((x: any) => x.talep_ref === t)).toMatchObject({ durdurabilir: true });
       expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Acil Konum Görüntülendi' AND aktor_ref = $1`, [o.K.gmy])).rows[0].n).toBeGreaterThan(0);
     }
     expect((await o.ist('POST', `/api/portal/acil/${t}/konum`, c, {})).statusCode).toBe(200);

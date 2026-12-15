@@ -15,7 +15,7 @@ export async function policeListesi(db: Pool): Promise<PoliceSatiri[]> {
   const { rows } = await db.query(
     `SELECT u.kimlik, u.ticari_unvan, u.sicil_no, s.gecerlilik_bitis::text bitis, s.police_limit_eur limit_eur, s.gozetim_muhafaza gozetim, s.kimlik belge, (s.gecerlilik_bitis < current_date) dolmus, (s.police_limit_eur < coalesce((SELECT max(l.limit_eur) FROM firma_police_brans_limit l JOIN brans_yetkinligi y ON y.ana_brans = l.brans WHERE y.kurulus_ref = u.kimlik), (SELECT deger FROM sistem_parametresi WHERE kod = 'police_olay_basi_limit_eur'))) dusuk
        FROM kurulus u LEFT JOIN LATERAL (SELECT * FROM sicil_belgesi b WHERE b.kurulus_ref = u.kimlik AND b.tur ILIKE '%sigorta%' ORDER BY b.olusturma_zamani DESC LIMIT 1) s ON true
-      WHERE u.kayit_rolu = 'Çözüm Ortağı' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND u.ag_statusu IN ('Aktif', 'Kısıtlı') ORDER BY u.ticari_unvan LIMIT 2000`);
+      WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND u.ag_statusu IN ('Aktif', 'Kısıtlı') ORDER BY u.ticari_unvan LIMIT 2000`);
   return rows.map((r) => {
     const durum = !r.belge ? 'Eksik' as const : r.dolmus ? 'Süresi Dolmuş' as const : r.dusuk ? 'Düşük' as const : 'Uygun' as const;
     return { kimlik: r.kimlik, ticari_unvan: r.ticari_unvan, sicil_no: r.sicil_no, bitis: r.bitis, limit_eur: r.limit_eur, gozetim: r.gozetim, durum, tavsiye: r.gozetim !== true };

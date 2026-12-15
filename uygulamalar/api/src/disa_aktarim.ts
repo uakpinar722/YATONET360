@@ -40,8 +40,11 @@ export function disaAktarimYollari(s: FastifyInstance, b: Baglam) {
   const say = async (db: Db, st: Set_) => Number((await db.query(`SELECT count(*) n FROM (${st.sql('1')}) z`)).rows[0].n);
 
   s.get('/disa-aktarim', oturumlu, async (i, y) => {
-    const o = i.oturum!; const l = setler(await roller(o.kullanici)); if (!l.length) return yok(y);
-    return { setler: l, talepler: (await b.db.query(`SELECT kimlik, veri_seti, alanlar, kayit_sayisi, hassas, durum, son_gecerlilik, olusturma_zamani FROM disa_aktarim WHERE talep_eden_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 20`, [o.kullanici])).rows };
+    const o = i.oturum!; const r = await roller(o.kullanici); const l = setler(r); if (!l.length) return yok(y);
+    // CEO 15.12.2026: ek onay gerekirse talebin gideceği makam düğmede yazılır
+    const ust = r.find((x) => KADEME.includes(x.kademe)); const mk = ust ? (ust.rol_adi === 'CEO' ? ust.kimlik : await onayMakami(b.db, ust.kimlik).catch(() => null)) : null;
+    const makam = mk ? ((await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [mk])).rows[0]?.rol_adi as string | undefined) ?? null : null;
+    return { makam, setler: l, talepler: (await b.db.query(`SELECT kimlik, veri_seti, alanlar, kayit_sayisi, hassas, durum, son_gecerlilik, olusturma_zamani FROM disa_aktarim WHERE talep_eden_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 20`, [o.kullanici])).rows };
   });
   s.post('/disa-aktarim', oturumlu, async (i, y) => {
     const o = i.oturum!; const r = await roller(o.kullanici); const l = setler(r); if (!l.length) return yok(y);

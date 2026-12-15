@@ -30,10 +30,10 @@ export function Toplantilar() {
     <>
       <h1>Toplantılar</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
-      {!plan && <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" onClick={() => setPlan(true)}><span aria-hidden="true">+ </span>Toplantı Planla</button></div>}
+      {!plan && (sec?.turler.length ?? 0) > 0 && <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" onClick={() => setPlan(true)}><span aria-hidden="true">+ </span>Toplantı Planla</button></div>}
       {plan && sec && <PlanFormu sec={sec} bitti={(id) => { setPlan(false); void yukle(); if (id) setAcik(id); }} />}
       <Bolum b="Toplantılarım" />
-      {liste.length === 0 && <Bos m="Toplantı bulunmamaktadır." adim="Yeni toplantıyı Toplantı Planla ile oluşturunuz." />}
+      {liste.length === 0 && <Bos m="Toplantı bulunmamaktadır." adim={(sec?.turler.length ?? 0) > 0 ? 'Yeni toplantıyı Toplantı Planla ile oluşturunuz.' : 'Katıldığınız toplantılar planlandıkça burada listelenir.'} />}
       {liste.length > 0 && (
         <div className="tablo"><STablo className="kartli">
           <thead><tr><th>Toplantı</th><th>Konu</th><th>Zaman</th><th>Durum</th><th /></tr></thead>
@@ -134,7 +134,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
           <label htmlFor="t-v">Vekil Talep Et</label>
           <select required id="t-v" value={vekil} onChange={(e) => setVekil(e.target.value)}><option value="">Seçiniz</option>{kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
           <div className="not">Vekil, üst makamınızın en geç toplantıdan 1 saat önce vereceği onayla geçerlidir; onay yoksa mazeretli sayılırsınız.</div>
-          {t.vekilMakami ? <OnayaGonder rol={t.vekilMakami} disabled={!vekil} /> : <button className="btn2" disabled={!vekil}>Onaya Gönder</button>}
+          {t.vekilMakami ? <OnayaGonder rol={t.vekilMakami} disabled={!vekil} /> : <OnayaGonder rol="Üst Makamınız" disabled={!vekil} />}
         </form>
       )}
       <Bolum b="Kararlar" />
@@ -243,7 +243,7 @@ export function GozdenGecirmeSorulari() {
   const gonder = (g: object, ok: string) => void istek('/gozden-gecirme-sorulari', g).then(() => { setM(ok); return yk(); }).catch((e) => setM(e.message));
   const turler = [...new Set(l.map((x) => x.periyodik_ad))];
   return <><Bolum b="Gözden Geçirme Soruları" />
-    <div className="not">Ortak kontrol maddelerine ek, işe özgü sorulardır; onaylanan soru o işin gözden geçirmesinde yanıtlanması zorunlu madde olur.</div>
+    
     {m && <div className="not" role="status">{m}</div>}
     <div className="not">{l.filter((x) => !x.onayli && x.aktif).length} soru onay bekliyor.</div>
     {l.some((x) => !x.onayli && x.aktif) && <div className="dugmeler"><button className="btn evet kucuk" onClick={() => gonder({ onayla: l.filter((x) => !x.onayli && x.aktif).map((x) => x.kimlik) }, 'Bekleyen sorular onaylandı.')}>Bekleyenlerin Tümünü Onayla</button></div>}

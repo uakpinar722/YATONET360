@@ -36,7 +36,7 @@ export function GelenIletiler() {
     .then(() => { setM('İleti dosyaya aktarıldı ve talimat olarak kaydedildi.'); yk(); }).catch((e) => setM(e.message));
   return (
     <div>
-      <div className="bolum">Gelen Kutusu · {sayi['Tümü']}</div>
+      <Bolum b="Gelen Kutusu" ad={`Gelen Kutusu · ${sayi['Tümü']}`} />
       <div className="dugmeler">{(Object.keys(sayi) as Filtre[]).map((k) => <button key={k} type="button" className={`btn2 kucuk${f === k ? ' secili' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{k} ({sayi[k]})</button>)}</div>
       {m && <div className="not" role="status">{m}</div>}
       {waGoster.map((x) => (

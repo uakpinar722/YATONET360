@@ -35,7 +35,7 @@ export async function kapasiteAnalizi(db: Pool, adGorur: boolean) {
       (SELECT count(*)::int FROM firma_ekipmani x WHERE x.kurulus_ref = k.kimlik AND x.kullanilabilir AND coalesce(x.bakim_bitis, 'infinity') >= current_date AND coalesce(x.kalibrasyon_bitis, 'infinity') >= current_date) ekipman,
       (SELECT count(*)::int FROM firma_ekipmani x WHERE x.kurulus_ref = k.kimlik AND (x.bakim_bitis < current_date OR x.kalibrasyon_bitis < current_date)) ekipman_suresi_gecen,
       (SELECT count(*)::int FROM firma_personeli p WHERE p.kurulus_ref = k.kimlik AND p.isg_egitim_bitis < current_date) isg_gecen
-    FROM kurulus k WHERE k.kayit_rolu = 'Çözüm Ortağı' AND k.ag_statusu = 'Aktif' ORDER BY k.ticari_unvan`)).rows.map((f, n) => ({
+    FROM kurulus k WHERE 'Çözüm Ortağı' = ANY(k.kayit_rolleri) AND k.ag_statusu = 'Aktif' ORDER BY k.ticari_unvan`)).rows.map((f, n) => ({
     firma: adGorur ? f.ticari_unvan : `Firma ${n + 1}`, kapasite: f.kapasite_is, aktifIs: f.aktif_is, doluluk: f.kapasite_is ? Math.round((100 * f.aktif_is) / f.kapasite_is) : null, kritikIs: f.kritik_is, branslar: f.branslar ?? [],
     kullanilabilirEkipman: f.ekipman, suresiGecenEkipman: f.ekipman_suresi_gecen, isgSuresiGecenPersonel: f.isg_gecen, teyitEski: !f.teyit || new Date(f.teyit) < new Date(Date.now() - 365 * 86_400_000),
   }));

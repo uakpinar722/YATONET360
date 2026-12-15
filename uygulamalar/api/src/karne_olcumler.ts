@@ -280,7 +280,7 @@ const denetimPlani: Sorgu = { kapsam: 'Planlanan tarihi dönemde olan firma dene
   FROM firma_denetim_plani p WHERE ${GENEL} AND to_char(p.planlanan_tarih, 'YYYY-MM') = $2 AND (p.tamamlanma_zamani IS NOT NULL OR p.planlanan_tarih < current_date)` };
 const YIL_SONU = `(to_date($2, 'YYYY-MM') + interval '1 month')`;
 const sahaDenetimKapsam: Sorgu = { kapsam: 'Yıl başından dönem sonuna kadar Saha ve Tesis denetimi tamamlanmış aktif İş Birliği Firması (Çözüm Ortağı) sayılıyor; oran yıl içinde birikir.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM firma_denetim_plani p WHERE p.kurulus_ref = k.kimlik AND p.tur = 'Saha ve Tesis' AND p.durum = 'Tamamlandı'
-  AND p.tamamlanma_zamani >= date_trunc('year', to_date($2, 'YYYY-MM')) AND p.tamamlanma_zamani < ${YIL_SONU})) pay FROM kurulus k WHERE ${GENEL} AND k.kayit_rolu = 'Çözüm Ortağı' AND k.ag_statusu = 'Aktif'` };
+  AND p.tamamlanma_zamani >= date_trunc('year', to_date($2, 'YYYY-MM')) AND p.tamamlanma_zamani < ${YIL_SONU})) pay FROM kurulus k WHERE ${GENEL} AND 'Çözüm Ortağı' = ANY(k.kayit_rolleri) AND k.ag_statusu = 'Aktif'` };
 const gozetimNotu = (rol: string, k: string): Sorgu => ({ kapsam: 'Dönemde başlayan ve tamamlanmış her haftada, o hafta açık olan gözetim dosyasının haftalık gözetim notu aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM gozetim_notu n WHERE n.dosya_ref = x.kimlik AND n.rol = '${rol}' AND n.hafta = to_char(x.pzt, 'IYYY-"W"IW'))) pay FROM (
   SELECT d.kimlik, h.pzt FROM dosya d CROSS JOIN LATERAL (SELECT g::date pzt FROM generate_series(date_trunc('week', to_date($2, 'YYYY-MM')), to_date($2, 'YYYY-MM') + interval '1 month' - interval '1 day', interval '7 days') g) h
   WHERE ${k} AND to_char(h.pzt, 'YYYY-MM') = $2 AND h.pzt + 7 <= current_date AND ${IST('d.olusturma_zamani')} < h.pzt + 7 AND (d.kapanis_zamani IS NULL OR ${IST('d.kapanis_zamani')} >= h.pzt)) x` });
@@ -411,7 +411,7 @@ for (const [r, m] of Object.entries(EK_SORGU_12)) EK_SORGU[r] = { ...EK_SORGU[r]
 /** YG-961: on üçüncü parti (V-1288); sistemin açtığı görev kartlarının son zamanları kullanılır. */
 const kartSuresi = (turler: string[], kapsam: string): Sorgu => ({ kapsam, sql: `SELECT count(*) payda, count(*) FILTER (WHERE k.kapanma_zamani IS NOT NULL AND k.kapanma_zamani <= k.son_zaman) pay
   FROM is_karti k WHERE ${GENEL} AND k.tur IN (${turler.map((x) => `'${x}'`).join(', ')}) AND k.son_zaman IS NOT NULL AND ${ay('k.son_zaman')} AND (k.kapanma_zamani IS NOT NULL OR k.son_zaman < now())` });
-const TEDARIKCI_NCR = `EXISTS (SELECT 1 FROM kurulus f WHERE f.kimlik = u.sorumlu_firma_ref AND f.kayit_rolu = 'Tedarikçi')`;
+const TEDARIKCI_NCR = `EXISTS (SELECT 1 FROM kurulus f WHERE f.kimlik = u.sorumlu_firma_ref AND 'Tedarikçi' = ANY(f.kayit_rolleri))`;
 const tedarikciNcrYanit: Sorgu = { kapsam: 'Dönemde açılan tedarikçi uygunsuzluklarında ilk yanıt ve düzeltici plan için sistemin gecikme görevi açmamış olması aranıyor (Süreler sistem parametresi: ilk yanıt 48 saat, plan 10 gün); plan süresi dolmamış kayıt beklenir.', sql: `SELECT count(*) payda,
   count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur IN ('Tedarikçi Uygunsuzluk Yanıtı Gecikti', 'Tedarikçi Düzeltici Plan Gecikti') AND k.nesne_kimligi = u.kimlik::text)) pay
   FROM uygunsuzluk u WHERE ${GENEL} AND ${TEDARIKCI_NCR} AND ${ay('u.olusturma_zamani')} AND (u.statu IN ('Kapalı', 'Geçersiz') OR u.olusturma_zamani < now() - interval '10 days')` };

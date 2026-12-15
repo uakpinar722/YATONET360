@@ -5,7 +5,7 @@ import { STablo, durumRenk } from './SiraliTablo';
 
 type Alan = { teknik: string; alan: string; tip: string; zorunlu: boolean; kosul: string | null; secenekler?: { id: string; etiket: string }[]; coklu?: boolean; enFazla?: number; aciklama: string };
 type Tanim = { kod: string; ad: string; surum: number; onaylayan: string | null; alanlar: Alan[]; onceden?: Record<string, { deger: unknown; kaynak: string }> };
-type Kayit = { kimlik: string; kayit_no: string; form_kodu: string; ad: string; form_surumu: number; durum: string; iade_nedeni: string | null; veriler: Record<string, unknown> };
+type Kayit = { kimlik: string; kayit_no: string; form_kodu: string; ad: string; form_surumu: number; durum: string; iade_nedeni: string | null; veriler: Record<string, unknown>; benim?: boolean; kontrol?: string | null };
 const GIRDI: Record<string, string> = { Tarih: 'date', 'Tarih-saat': 'datetime-local', 'Tam sayı': 'number', Ondalık: 'number', Para: 'number', Yüzde: 'number' };
 
 /** YG-632: ayrı tablosu olmayan Ek II araçlarının ekranı alan sözlüğünden üretilir. */
@@ -35,7 +35,7 @@ export function GenelForm({ dosya, isEmri }: { dosya?: string; isEmri?: string }
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th>Form</th><th className="sut-dar">Sürüm</th><th className="sut-dar">Durum</th><th>İade Nedeni</th><th className="sut-dar" /></tr></thead>
     <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Form">{x.ad}</td><td data-ad="Sürüm" className="sut-dar">R{x.form_surumu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Onaylı' ? 'yesil' : x.durum === 'Açık' ? 'sari' : x.iade_nedeni ? 'kirmizi' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="İade Nedeni">{x.iade_nedeni || '—'}</td><td className="sut-dar">
       <a className="lnk" href={`/api/form-kaydi/${x.kimlik}/pdf`} download>PDF</a>{/* YG-665 */}
-      {x.durum === 'Açık' && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => ac(x.form_kodu, x)}>Düzelt</button><button className="btn2 kucuk" onClick={() => gonder(x.kimlik)}>Kontrole Gönder</button></div>}</td></tr>)}</tbody></STablo></div>}
+      {x.durum === 'Açık' && x.benim && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => ac(x.form_kodu, x)}>Düzelt</button><button className="btn2 kucuk" onClick={() => gonder(x.kimlik)}>{x.kontrol && x.kontrol !== '—' ? `Kontrole Gönder (${x.kontrol})` : 'Kontrole Gönder'}</button></div>}</td></tr>)}</tbody></STablo></div>}
     <label htmlFor="gf-kod">Yeni Form</label><select id="gf-kod" value={duzelt ? '' : kod} onChange={(e) => ac(e.target.value)}><option value="">Seçiniz</option>{araclar.map((a) => <option key={a.kod} value={a.kod}>{a.kod} · {a.ad}</option>)}</select>
     {t && <div className="izgara"><b>{t.kod} · {t.ad} · R{t.surum}</b>{!duzelt && Object.keys(t.onceden ?? {}).length > 0 && <div className="not">Bazı alanlar önceki kayıt ve dosya verisinden doldurulmuştur; kontrol ederek kaydediniz.</div>}{t.alanlar.map(alan)}
       <div className="not">{t.onaylayan && t.onaylayan !== '—' ? `Gönderilecek: ${t.onaylayan}` : 'Kontrol gerektirmez; gönderilince onaylı olur.'}</div>

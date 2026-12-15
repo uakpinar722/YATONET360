@@ -82,7 +82,7 @@ export async function sahaSureIsle(db: Pool, simdi = new Date()): Promise<number
     n++;
   }
   // YG-357: 12 aydır iş emri almamış ve en az 12 aydır onaylı Aktif Çözüm Ortağı için Pasif önerisi görevi (yılda bir); Pasif yaptırım değildir.
-  for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan FROM kurulus k WHERE k.kayit_rolu = 'Çözüm Ortağı' AND k.ag_statusu = 'Aktif' AND coalesce(k.kabul_karar_zamani, k.olusturma_zamani) < $1::timestamptz - interval '12 months'
+  for (const f of (await db.query(`SELECT k.kimlik, k.ticari_unvan FROM kurulus k WHERE 'Çözüm Ortağı' = ANY(k.kayit_rolleri) AND k.ag_statusu = 'Aktif' AND coalesce(k.kabul_karar_zamani, k.olusturma_zamani) < $1::timestamptz - interval '12 months'
       AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.olusturma_zamani > $1::timestamptz - interval '12 months')`, [simdi])).rows) {
     if (!(await birKez(db, 'Pasif Önerisi', `${f.kimlik}:${istanbulYil(simdi)}`))) continue;
     await kartAc(db, { tur: 'Pasif Önerisi', kategori: 'gorev', baslik: `${f.ticari_unvan} · 12 Aydır İş Almadı`, ozet: 'Firma hareketsizlik nedeniyle Pasif statüsüne alınabilir; karar gerekçeyle verilir.', sahipRol: await rolId(db, 'Firma Yönetimi Müdürü'), nesneTuru: 'Kuruluş', nesneKimligi: f.kimlik });
@@ -205,13 +205,17 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const e = await lgmIsi((i.params as { id: string }).id, i.oturum!.kullanici);
     if (!e) return yok(y);
     const q = async (sql: string) => (await b.db.query(sql, [e.kimlik])).rows;
+    // YK-1: düğme ve formlar kayıt uçlarının rol denetimleriyle gösterilir; sapmayı kaydeden kendi sapmasını kapatamaz (kişi kimliği gönderilmez).
+    const k = i.oturum!.kullanici; const ds = (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND $2 IN (dosya_sorumlusu_ref, yedek_sorumlu_ref)`, [e.dosya_ref, k])).rowCount === 1;
+    const sapmaKapatir = await rolVar(k, [...SAHA_ROLLERI, 'Dosya Sorumlusu']);
     return {
+      yetki: { parcaKarar: await rolVar(k, PARCA_ROLLERI), yenidenBaslat: await rolVar(k, ['Teknik Müdür']), toplanti: ds, sapma: await rolVar(k, SAHA_ROLLERI), teshis: await rolVar(k, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici']), denetim: await rolVar(k, DENETIM_ROLLERI) },
       teshisiBelirsiz: e.teshisi_belirsiz, statu: e.statu, toplanti: (await b.db.query(`SELECT tarih::text, kisa_form, katilimcilar FROM baslangic_toplantisi WHERE is_emri_ref = $1`, [e.kimlik])).rows[0] ?? null,
       gunlukler: await q(`SELECT kimlik, tarih::text, faaliyet, engel, sonraki_plan, sorumlu, durum, saha_duzeni FROM firma_gunluk_kaydi WHERE is_emri_ref = $1 ORDER BY tarih DESC LIMIT 30`),
       // YG-053: Saha Sorumlusu yoksa saha düzeninden Firma Yetkilisi sorumlu, Dosya Sorumlusu gözetimde.
       sahaDuzeniSorumlusu: (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL LIMIT 1`, [e.dosya_ref])).rowCount ? 'Saha Sorumlusu' : 'Firma Yetkilisi (Gözetim: Dosya Sorumlusu)',
       parcalar: await q(`SELECT kimlik, urun_tanimi, parca_no, miktar, birim, lot_no, belge_ref, kabul_karari FROM firma_parca_girisi WHERE is_emri_ref = $1 ORDER BY olusturma_zamani DESC`),
-      sapmalar: await q(`SELECT kimlik, tur, aciklama, karar, durum, hedef_tarih::text, firma_kaynakli, isg_ihlali, onaysiz_ek_is, olusturma_zamani FROM sapma_kaydi WHERE is_emri_ref = $1 ORDER BY olusturma_zamani DESC`),
+      sapmalar: (await q(`SELECT kimlik, tur, aciklama, karar, durum, hedef_tarih::text, firma_kaynakli, isg_ihlali, onaysiz_ek_is, olusturma_zamani, giren_ref FROM sapma_kaydi WHERE is_emri_ref = $1 ORDER BY olusturma_zamani DESC`)).map(({ giren_ref, ...x }) => ({ ...x, kapatir: sapmaKapatir && giren_ref !== k })),
       bulgular: await q(`SELECT kimlik, sinif, aciklama, hedef_tarih::text FROM firma_denetim_bulgusu WHERE is_emri_ref = $1 ORDER BY olusturma_zamani DESC`),
       testler: (await b.db.query(`SELECT kimlik, test_no, test_grubu, sonuc FROM test_kaydi WHERE dosya_ref = $1 ORDER BY test_no`, [e.dosya_ref])).rows, // YG-394
       dosyaBulgulari: (await b.db.query(`SELECT kimlik, bulgu_no, aciklama FROM bulgu WHERE dosya_ref = $1 ORDER BY bulgu_no`, [e.dosya_ref])).rows, // YG-407

@@ -17,7 +17,7 @@ export function Entegrasyonlar() {
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   // CEO 14.12.2026: tablo; her durumda sıradaki adım ve işlem düğmesi.
   const SIRADAKI: Record<string, string> = {
-    Taslak: 'Sağlayıcı hesabı açılıp bağlantı bilgisi ortam dosyasına girilince üretime açma onayına gönderiniz (Sağlayıcı Bağlantıları bölümüne bakınız).',
+    Taslak: 'Sağlayıcı hesabı açılıp bağlantı bilgisi ortam dosyasına girilince üretime açma onayına gönderiniz.',
     Onayda: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü ile Hukuk ve Uyum Direktörünün onayı bekleniyor.',
     Üretimde: 'Bağlantı çalışıyor. Güvenlik olayı veya ciddi veri uyuşmazlığında askıya alınız.',
     İncelemede: 'Bağlantı incelemede; sonuç bekleniyor.',
@@ -28,7 +28,7 @@ export function Entegrasyonlar() {
   const SINIF_RENK: Record<string, string> = { 'Kamuya Açık': 'yesil', Kurumsal: 'mavi', Gizli: 'sari', Kritik: 'kirmizi' };
   const acik = a.acik ?? '';
   return <details><summary><span className="oz-bas">Entegrasyonlar</span><span className="oz-ek">{v.kayitlar.length} bağlantı · {v.kayitlar.filter((x) => x.durum === 'Üretimde').length} üretimde</span></summary><Talimat b="Entegrasyonlar" />{m && <div className="not" role="status">{m}</div>}
-    <div className="not">Her bağlantı onaylı ve askıda değilse çalışır. Sıradaki adım sütunu ne yapılacağını gösterir.</div>
+    
     <div className="tablo"><STablo className="kartli"><thead><tr><th>Bağlantı</th><th>Yön</th><th className="sut-dar">Bilgi Sınıfı</th><th className="sut-dar">Sıklık</th><th className="sut-dar">Durum</th><th>Sıradaki Adım</th><th className="sut-dar" /></tr></thead>
       <tbody>{v.kayitlar.map((x) => <tr key={x.kimlik}>
         <td data-ad="Bağlantı"><b>{x.ad}</b></td>
@@ -37,7 +37,7 @@ export function Entegrasyonlar() {
         <td data-ad="Sıklık" className="sut-dar">{x.siklik}</td>
         <td data-ad="Durum" className="sut-dar"><em className={`rozet ${RENK[x.durum] ?? 'gri'}`}>{x.durum}</em></td>
         <td data-ad="Sıradaki Adım">{SIRADAKI[x.durum] ?? '—'}</td>
-        <td className="sut-dar">{v.hazirlar && x.durum === 'Taslak' && <button className="btn2 kucuk evet" onClick={() => is(istek(`/entegrasyon/${x.kimlik}/onaya-gonder`, {}), 'Bağlantı üretime açma onayına gönderildi.')}>Onaya Gönder</button>}
+        <td className="sut-dar">{v.hazirlar && x.durum === 'Taslak' && <OnayaGonder rol="Bilgi Teknolojileri ve Firma Yönetimi Direktörü" className="btn2 kucuk" onClick={() => is(istek(`/entegrasyon/${x.kimlik}/onaya-gonder`, {}), 'Bağlantı üretime açma onayına gönderildi.')}>Onaya Gönder</OnayaGonder>}
           {v.hazirlar && x.durum === 'Üretimde' && <button className="btn2 kucuk ertele" onClick={() => setA({ ...a, acik: acik === x.kimlik ? '' : x.kimlik })}>Askıya Al</button>}
           {x.durum === 'Askıda' && <button className="btn2 kucuk evet" onClick={() => setA({ ...a, acik: acik === x.kimlik ? '' : x.kimlik })}>Yeniden Aç</button>}</td>
       </tr>)}</tbody></STablo></div>

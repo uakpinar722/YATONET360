@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
-import { Bolum, Talimat } from './BolumAciklama';
+import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 
 type T = { kod: string; surum: number; ad: string; tur: string; sahip_rol: string; amac: string; kaynak: string; pay: string; payda: string | null; dahil: string | null; haric: string | null; zaman_boyutu: string; kesim: string; birim: string; yuvarlama: string; siklik: string; hassasiyet: string; beklenen_eylem: string | null; yururluk: string; surum_sayisi: number; son_basarili: { bitis: string; satir: number | null } | null; son_hata: string | null; planli: { surum: number; yururluk: string; not: string; etki: string }[] | null };
-type V = { tanimlar: T[]; duzenler: boolean; dagitim: { kimlik: string; kod: string; ad_soyad: string; amac: string; bitis: string; durum: string; cikis_nedeni: string | null }[]; yayinlar: { kimlik: string; kod: string; surum: number; donem: string; durum: string; gerekce: string | null; etkilenen_kararlar: string | null; dogru: string | null }[]; hedefGecmisi: { kod: string; hedef: string | null; uyari_esigi: string | null; kritik_esik: string | null; gerekce: string; ad_soyad: string | null; zaman: string }[]; kisiler: { kimlik: string; ad_soyad: string }[] };
+type V = { tabloAdlari?: Record<string, string>; tanimlar: T[]; duzenler: boolean; dagitim: { kimlik: string; kod: string; ad_soyad: string; amac: string; bitis: string; durum: string; cikis_nedeni: string | null }[]; yayinlar: { kimlik: string; kod: string; surum: number; donem: string; durum: string; gerekce: string | null; etkilenen_kararlar: string | null; dogru: string | null }[]; hedefGecmisi: { kod: string; hedef: string | null; uyari_esigi: string | null; kritik_esik: string | null; gerekce: string; ad_soyad: string | null; zaman: string }[]; kisiler: { kimlik: string; ad_soyad: string }[] };
 const zt = (s: string) => tarihSaat(s);
 /** YG-734–740, 742, 744, 751–754, 757: rapor ve gösterge kataloğu. */
+/** CEO 15.12.2026: saat dilimi kodu yerine "Türkiye Saati"; teknik ad sadeleştirme. */
+const kesimYaz = (k: string) => k.replace(/,?\s*Europe\/Istanbul/g, ' (Türkiye Saati)').replace(/^(.)/, (c) => c.toLocaleUpperCase('tr'));
+const sade = (x: string) => x.trim().split('_').map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1)).join(' ');
+
 export function RaporKatalogu() {
   const [v, setV] = useState<V | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<V>('/rapor-katalogu').then(setV).catch(() => setV(null));
@@ -24,16 +28,17 @@ export function RaporKatalogu() {
     <div className="rk-kartlar">{v.tanimlar.map((t) => <div className={`rk-kart${t.son_hata ? ' hata' : ''}`} key={t.kod}>
       <div className="rk-ust"><div><b className="rk-ad">{t.ad}</b><div className="rk-alt">Sürüm {t.surum} · Yürürlük {t.yururluk.split('-').reverse().join('.')} · Sahip: {t.sahip_rol}</div></div>
         <div className="rk-sag"><span className="ye-rozetler"><em className="rozet lac">{t.tur}</em><em className="rozet gri">{t.siklik}</em>{t.hassasiyet === 'Hassas' ? <em className="rozet sari">Hassas</em> : <em className="rozet gri">{t.hassasiyet}</em>}</span>{v.duzenler && <button className="btn2 kucuk" onClick={() => duzenle(t)}>Yeni Sürüm</button>}</div></div>
-      <dl className="rk-tanim">
-        <dt>Ölçü</dt><dd>{t.pay}{t.payda ? ` / ${t.payda}` : ''}</dd>
-        <dt>Birim ve Yuvarlama</dt><dd>{t.birim} · {t.yuvarlama}</dd>
-        <dt>Zaman ve Kesim</dt><dd>{t.zaman_boyutu} tarihi · {t.kesim}</dd>
-        {(t.dahil || t.haric) && <><dt>Kapsam</dt><dd>{t.dahil && <span>Dahil: {t.dahil}</span>}{t.dahil && t.haric && <br />}{t.haric && <span>Hariç: {t.haric}</span>}</dd></>}
-        <dt>Kaynak</dt><dd>{t.kaynak}</dd>
-        {t.beklenen_eylem && <><dt>Beklenen Eylem</dt><dd>{t.beklenen_eylem}</dd></>}
-      </dl>
+      {/* CEO 15.12.2026: tanım üç bilgi kutusunda; kapsam yeşil/kırmızı çip; kaynak Türkçe ad çipleri; beklenen eylem vurgulu */}
+      <div className="rk-bilgiler">
+        <div className="rk-bilgi"><span className="rk-et">Ölçü</span><span>{t.pay === t.payda || !t.payda ? t.pay : `${t.pay} / ${t.payda}`}</span></div>
+        <div className="rk-bilgi"><span className="rk-et">Birim ve Yuvarlama</span><span>{t.birim} · {t.yuvarlama}</span></div>
+        <div className="rk-bilgi"><span className="rk-et">Zaman ve Kesim</span><span>{t.zaman_boyutu} Tarihi · {kesimYaz(t.kesim)}</span></div>
+      </div>
+      {(t.dahil || t.haric) && <div className="rk-satir"><span className="rk-et">Kapsam</span><span className="ye-rozetler">{t.dahil?.split(/;\s*/).filter(Boolean).map((x) => <em key={'d' + x} className="rozet yesil">✓ {x}</em>)}{t.haric?.split(/;\s*/).filter(Boolean).map((x) => <em key={'h' + x} className="rozet kirmizi">✕ {x}</em>)}</span></div>}
+      <div className="rk-satir"><span className="rk-et">Kaynak Kayıtlar</span><span className="ye-rozetler">{t.kaynak.split(/,\s*/).filter(Boolean).map((x) => <em key={x} className="rozet gri">{v.tabloAdlari?.[x.trim()] ?? sade(x)}</em>)}</span></div>
+      {t.beklenen_eylem && <div className="rk-eylem"><span className="rk-et">Beklenen Eylem</span><p>{t.beklenen_eylem}</p></div>}
       <div className="rk-durum">{t.son_hata ? <em className="rozet kirmizi">Son Çalışma Başarısız · {zt(t.son_hata)}</em> : t.son_basarili ? <em className="rozet yesil">Son Başarılı Çalışma · {zt(t.son_basarili.bitis)}{t.son_basarili.satir !== null ? ` · ${t.son_basarili.satir} Satır` : ''}</em> : <em className="rozet gri">Henüz Çalışmadı</em>}
-        {t.planli?.map((pl) => <em key={pl.surum} className="rozet sari" title={`${pl.not} · Karşılaştırma etkisi: ${pl.etki}`}>Sürüm {pl.surum} · {pl.yururluk.split('-').reverse().join('.')} tarihinde yürürlüğe girecek</em>)}</div>
+        {t.planli?.map((pl) => <span key={pl.surum}><em className="rozet sari">Sürüm {pl.surum} · {pl.yururluk.split('-').reverse().join('.')} tarihinde yürürlüğe girecek</em><SoruIpucu metin={`${pl.not} · Karşılaştırma etkisi: ${pl.etki}`} /></span>)}</div>
     </div>)}</div>
     {v.duzenler && <div className="form-kutu"><div className="fk-baslik">{g.ad && g.kod ? `${g.ad} · Yeni Sürüm` : 'Yeni Tanım'}</div>
       <div className="form-iki">{al('ad', 'Ad')}{al('kod', 'Kod')}{sec('tur', 'Tür', ['Rapor', 'Gösterge'])}{al('sahipRol', 'Sahip Rol')}</div>

@@ -31,7 +31,7 @@ export function NakitTahmini() {
   if (!v) return null;
   return <details><summary>13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı</summary><Talimat b="13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 14.12.2026: haftalık nakit tablosu; tutarlar sağa hizalı, eksi değer kırmızı */}
-    <div className="not">Tutarlar EUR. Kümülatif nakit eksiye düşen haftada tahsilatı hızlandırma veya ödeme planını gözden geçirme gerekir.</div>
+    
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hafta</th><th className="tutar">Giriş</th><th className="tutar">Firma</th><th className="tutar">Tedarikçi</th><th className="tutar">Genel Gider</th><th className="tutar">Net</th><th className="tutar">Kümülatif</th></tr></thead>
       <tbody>{v.haftalar.map((h) => <tr key={h.baslangic}><td data-ad="Hafta" className="sut-dar"><b>{h.baslangic.split('-').reverse().join('.')}</b></td>
         <td data-ad="Giriş" className="tutar">{t(h.giris)}</td><td data-ad="Firma" className="tutar">{t(h.firma)}</td><td data-ad="Tedarikçi" className="tutar">{t(h.tedarik)}</td><td data-ad="Genel Gider" className="tutar">{t(h.gider)}</td>

@@ -208,7 +208,8 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     for (const x of l) { const bk = x.izin_turu === 'Yıllık' ? await izinBakiyesi(b.db, x.personel_ref, Number(String(x.baslangic).slice(0, 4)), x.baslangic) : null; x.kalan_bakiye = bk ? bk.hak - bk.kullanilan : null; delete x.personel_ref; }
     return l;
   });
-  s.get('/ik/yetki', oturumlu, async (i) => ({ ik: await ikMi(i.oturum!.kullanici), isg: await rolVar(i.oturum!.kullanici, [ISG]), tid: await rolVar(i.oturum!.kullanici, [TID]) }));
+  // YK-1: ikm (İK Müdürü: damga oranı, kıdem tavanı, kurul kararı) ve hud (derhal kapatma) bayrakları kayıt uçlarının rol denetimiyle aynıdır.
+  s.get('/ik/yetki', oturumlu, async (i) => ({ ik: await ikMi(i.oturum!.kullanici), isg: await rolVar(i.oturum!.kullanici, [ISG]), tid: await rolVar(i.oturum!.kullanici, [TID]), ikm: await rolVar(i.oturum!.kullanici, [IKM]), hud: await rolVar(i.oturum!.kullanici, [HUD]) }));
   s.get('/ik/personel', oturumlu, async (i, y) => {
     if (!(await ikMi(i.oturum!.kullanici))) return y.code(403).send({ hata: 'Personel kayıtlarını İnsan Kaynakları görür.' });
     return (await b.db.query(`SELECT h.kimlik, h.ad_soyad, k.ise_giris_tarihi::text, k.personel_durumu, k.brut_aylik_tl, k.ek3_yil, k.ek3_serbest_zaman FROM kullanici_hesabi h LEFT JOIN personel_karti k ON k.kullanici_ref = h.kimlik WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
@@ -358,7 +359,10 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/disiplin', oturumlu, async (i, y) => { // Yönetmelik 16.1: yalnız yetkili roller.
     if (!(await rolVar(i.oturum!.kullanici, [...IK, HUD, GMY]))) return y.code(403).send({ hata: 'Disiplin kayıtlarına yalnız yetkili roller erişir.' });
-    return (await b.db.query(`SELECT d.kimlik, h.ad_soyad, d.olay_tarihi::text, d.konu, d.kademe, d.savunma_son::text, d.savunma, d.karar, d.karar_tarihi::text, d.itiraz, d.itiraz_sonucu FROM disiplin_kaydi d JOIN kullanici_hesabi h ON h.kimlik = d.personel_ref ORDER BY d.zaman DESC LIMIT 200`)).rows;
+    // YK-1: kararVerir, POST /disiplin/:id/karar denetimiyle aynıdır (Fesihte CEO, diğerinde İK Müdürü; kendi kaydına karar verilmez). Personel kimliği ekrana gönderilmez.
+    const k = i.oturum!.kullanici; const ceo = await rolVar(k, ['CEO']); const ikm = await rolVar(k, [IKM]);
+    return (await b.db.query(`SELECT d.kimlik, h.ad_soyad, d.olay_tarihi::text, d.konu, d.kademe, d.savunma_son::text, d.savunma, d.karar, d.karar_tarihi::text, d.itiraz, d.itiraz_sonucu, d.personel_ref FROM disiplin_kaydi d JOIN kullanici_hesabi h ON h.kimlik = d.personel_ref ORDER BY d.zaman DESC LIMIT 200`)).rows
+      .map(({ personel_ref, ...d }) => ({ ...d, kararVerir: (d.kademe === 'Fesih' ? ceo : ikm) && personel_ref !== k }));
   });
   s.get('/disiplin/benim', oturumlu, async (i) => (await b.db.query(`SELECT kimlik, olay_tarihi::text, konu, kademe, savunma_son::text, savunma, karar, karar_tarihi::text, itiraz FROM disiplin_kaydi WHERE personel_ref = $1 ORDER BY zaman DESC`, [i.oturum!.kullanici])).rows);
   s.post('/disiplin/:id/savunma', oturumlu, async (i, y) => {

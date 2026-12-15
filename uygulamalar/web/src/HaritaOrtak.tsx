@@ -45,11 +45,13 @@ export function sekilCiz(tur: SekilTuru, x: number, y: number, renk: string, r =
 
 export type LejantOgesi = { sekil: SekilTuru; renk: string; et: string; aciklama?: string; adet?: number };
 /** Haritanın altındaki açıklama: şekil, ne olduğu, kısa açıklama ve adet. */
-export function Lejant({ baslik, ogeler }: { baslik?: string; ogeler: LejantOgesi[] }) {
+export function Lejant({ baslik, ogeler, gizli, degistir, katmanAcik, katmanDegistir }: { baslik?: string; ogeler: LejantOgesi[]; gizli?: string[]; degistir?: (et: string) => void; katmanAcik?: boolean; katmanDegistir?: () => void }) {
   if (!ogeler.length) return null;
-  return <div className="hr-lejant">{baslik && <div className="hr-lejant-baslik">{baslik}</div>}
-    <div className="hr-lejant-ogeler">{ogeler.map((o) => <div key={`${o.sekil}${o.renk}${o.et}`} className="hr-lejant-oge">
-      <svg width={22} height={22} viewBox="0 0 22 22" aria-hidden="true">{sekilCiz(o.sekil, 11, 11, o.renk, 7)}</svg>
-      <span><b>{o.et}</b>{o.aciklama && <small>{o.aciklama}</small>}</span>{o.adet !== undefined ? <em className="rozet gri hr-adet">{o.adet.toLocaleString('tr-TR')}</em> : <span />}
-    </div>)}</div></div>;
+  // CEO 15.12.2026: seçimli lejant — başlıktaki anahtar katmanı, öğe kutuları o öğeyi haritada açıp kapatır.
+  const secimli = Boolean(degistir); const acik = katmanAcik ?? true;
+  return <div className={`hr-lejant${acik ? '' : ' kapali'}`}>{baslik && (katmanDegistir ? <label className="hk-ust hr-lejant-baslik"><input type="checkbox" className="gizli" checked={acik} onChange={katmanDegistir} /><span className="hk-anahtar" aria-hidden="true"><span /></span><b>{baslik}</b></label> : <div className="hr-lejant-baslik">{baslik}</div>)}
+    <div className="hr-lejant-ogeler">{ogeler.map((o) => { const secili = acik && !gizli?.includes(o.et); const ic = <><svg width={22} height={22} viewBox="0 0 22 22" aria-hidden="true">{sekilCiz(o.sekil, 11, 11, o.renk, 7)}</svg>
+      <span><b>{o.et}</b>{o.aciklama && <small>{o.aciklama}</small>}</span>{o.adet !== undefined ? <em className="rozet gri hr-adet">{o.adet.toLocaleString('tr-TR')}</em> : <span />}</>;
+      return secimli ? <label key={`${o.sekil}${o.renk}${o.et}`} className={['hr-lejant-oge', 'secimli', secili ? 'secili' : ''].join(' ').trim()}><input type="checkbox" checked={secili} onChange={() => { if (!acik && katmanDegistir) { katmanDegistir(); if (gizli?.includes(o.et)) degistir!(o.et); } else degistir!(o.et); }} />{ic}</label>
+        : <div key={`${o.sekil}${o.renk}${o.et}`} className="hr-lejant-oge">{ic}</div>; })}</div></div>;
 }

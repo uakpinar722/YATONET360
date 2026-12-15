@@ -198,3 +198,22 @@ describe('sökülen parça sonucu (YG-730)', () => {
     expect((await o.ist('POST', `/api/sokulen-parca/${p}/sonuc`, ds, { akibet: 'Çevresel Bertaraf', foto, sigortaOnay: onay })).json().sonuc).toBe('Çevresel Bertaraf');
   });
 });
+
+describe('YK-2: yat sahibi / yetkili temsilci tarafı elle eklenir (CEO 15.12.2026)', () => {
+  it('yalnız Dosya Sorumlusu ve Operasyon Müdürü ve üstü ekler; doğrulama, tekrar ve denetim izi', async () => {
+    const d = await dosya(); const [ds, tu, opm] = [await o.gir('ds'), await o.gir('tu'), await o.gir('opm')];
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/taraf-ekleme`, ds)).json().ekler).toBe(true);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/taraf-ekleme`, opm)).json().ekler).toBe(true);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/taraf-ekleme`, tu)).json().ekler).toBe(false);
+    const g = { rol: 'Yetkili Temsilci', adSoyad: 'Deneme Temsilci', telefon: '0532 111 22 33' };
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/taraf-ekle`, tu, g)).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/taraf-ekle`, ds, { ...g, rol: 'Kaptan' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/taraf-ekle`, ds, { rol: 'Yat Sahibi', adSoyad: 'Deneme Sahip' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/taraf-ekle`, ds, { ...g, telefon: '12' })).statusCode).toBe(400);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/taraf-ekle`, ds, g); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/taraf-ekle`, opm, g)).statusCode).toBe(409);
+    const al = (await o.ist('GET', `/api/dosya/${d.kimlik}/teslim-alicilari`, ds)).json() as { kisi_adi_soyadi: string; taraf_rolu: string; yetki_kaydi: boolean }[];
+    expect(al.some((x) => x.kisi_adi_soyadi === 'Deneme Temsilci' && x.taraf_rolu === 'Yetkili Temsilci' && !x.yetki_kaydi)).toBe(true);
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Dosyaya Taraf Eklendi' AND nesne_kimligi = $1`, [d.kimlik])).rowCount).toBe(1);
+  });
+});

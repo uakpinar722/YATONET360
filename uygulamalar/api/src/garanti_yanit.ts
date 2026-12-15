@@ -205,7 +205,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM sikayet_teknik_gorus WHERE kayit_ref = $1 AND gorus IS NULL`, [g.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu kayıtta yanıt bekleyen teknik görüş talebi vardır.' });
     const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici' AND bitis_zamani IS NULL LIMIT 1`, [g.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
     const r = (await b.db.query(`INSERT INTO sikayet_teknik_gorus (kayit_ref, soru, isteyen_ref, atanan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [g.kimlik, soru.trim(), o.kullanici, ty ?? null])).rows[0];
-    await kartAc(b.db, { tur: 'Şikâyet Teknik Görüş Talebi', kategori: 'gorev', baslik: `${g.kayit_no} · Şikâyet · Teknik Görüş Talebi`, ozet: `${soru.trim().slice(0, 200)} · Bugün sayfasındaki "Şikâyet Teknik Görüş Talepleri" bölümünden "Görüşü Gönder" ile yanıtlayınız.`, ...(ty ? { sahipKullanici: ty } : { sahipRol: await rolId(b.db, 'Teknik Yönetici') }), hazirlayan: o.kullanici, nesneTuru: 'Şikâyet Teknik Görüş', nesneKimligi: r.kimlik });
+    await kartAc(b.db, { tur: 'Şikâyet Teknik Görüş Talebi', kategori: 'gorev', baslik: `${g.kayit_no} · Şikâyet · Teknik Görüş Talebi`, ozet: `${soru.trim().slice(0, 200)} · Teknik görüşünüz bekleniyor.`, ...(ty ? { sahipKullanici: ty } : { sahipRol: await rolId(b.db, 'Teknik Yönetici') }), hazirlayan: o.kullanici, nesneTuru: 'Şikâyet Teknik Görüş', nesneKimligi: r.kimlik });
     return { kimlik: r.kimlik };
   });
   s.get('/sikayet-teknik-gorus/bekleyen', oturumlu, async (i) => {

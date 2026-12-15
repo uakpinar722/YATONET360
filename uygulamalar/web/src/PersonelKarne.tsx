@@ -12,6 +12,9 @@ const buAy = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7
 const p = (x: unknown) => (x === null || x === undefined ? 'Ölçüm Yok' : Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 2 }));
 
 /** YG-960–968: kişisel karne, yönetici puanı, itiraz ve dönem kapanışı. Karne tek başına disiplin gerekçesi olmaz. */
+/** CEO 15.12.2026: gösterge adlarında toplantı kodu (TPL-nn) yerine toplantının adı yazılır; kayıt anahtarı değişmez. */
+const TPL_AD: Record<string, string> = { 'TPL-01': 'Günlük Saha Koordinasyonu', 'TPL-03': 'Aylık Yönetim', 'TPL-04': 'Üç Aylık Stratejik Gözden Geçirme', 'TPL-05': 'Yıllık Gözden Geçirme', 'TPL-06': 'Kapsam Hazırlık Toplantısı' };
+const gostergeAdi = (g: string) => g.replace(/TPL-0\d(?:\/0\d)*/g, (m) => m.split('/').map((k, i) => TPL_AD[i ? `TPL-${k}` : k] ?? k).join(', ')).replace(/^(.)/, (c) => c.toLocaleUpperCase('tr'));
 export function PersonelKarne() {
   const [donem, setDonem] = useState(buAy()); const [kisi, setKisi] = useState(''); const [k, setK] = useState<K | null>(null); const [bagli, setBagli] = useState<{ kimlik: string; ad_soyad: string }[]>([]); const [bek, setBek] = useState<I[]>([]);
   const [konu, setKonu] = useState(''); const [yp, setYp] = useState({ puan: '', gerekce: '' }); const [ger, setGer] = useState<Record<string, string>>({}); const [dg, setDg] = useState({ tur: 'Üç Aylık', donem: '', gorusmeTarihi: '', notlar: '', egitim: '' }); const [m, setM] = useState('');
@@ -34,7 +37,7 @@ export function PersonelKarne() {
         </div>
       </div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Gösterge</th><th className="tutar">Ağırlık</th><th>Hedef</th><th className="pk-sut">Gerçekleşen</th><th className="pk-sut">Puan</th></tr></thead>
-        <tbody>{k.satirlar.map((x) => <tr key={x.kimlik}><td data-ad="Gösterge"><b>{x.gosterge}</b>{x.kapsam && <div className="not">{x.kapsam}</div>}</td><td data-ad="Ağırlık" className="tutar">%{p(x.agirlik)}</td><td data-ad="Hedef"><em className="rozet gri">{x.hedef}</em></td>
+        <tbody>{k.satirlar.map((x) => <tr key={x.kimlik}><td data-ad="Gösterge"><b>{gostergeAdi(x.gosterge)}</b>{x.kapsam && <div className="not">{x.kapsam}</div>}</td><td data-ad="Ağırlık" className="tutar">%{p(x.agirlik)}</td><td data-ad="Hedef"><em className="rozet gri">{x.hedef}</em></td>
           <td data-ad="Gerçekleşen" className="pk-sut">{x.deger === null ? <em className="rozet sari">Ölçüm Yok</em> : <span className="pk-cubuk"><span className="kp-iz"><span style={{ width: `${Math.min(100, x.olcek ? (Number(x.deger) / Number(x.olcek)) * 100 : Number(x.deger))}%`, background: '#1F3A66' }} /></span><b>{x.olcek ? `${p(x.deger)} / ${x.olcek}` : `%${p(x.deger)}`}</b></span>}</td>
           <td data-ad="Puan" className="pk-sut">{x.deger === null ? '—' : <span className="pk-cubuk"><span className="kp-iz"><span style={{ width: `${Math.min(100, Number(x.puan))}%`, background: '#B08A5A' }} /></span><b>{p(x.puan)}</b></span>}</td></tr>)}</tbody></STablo></div>
       {k.degerlendirmeler.length > 0 && <><div className="alt-baslik">Değerlendirme Görüşmeleri</div><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th className="sut-dar">Dönem</th><th className="sut-dar">Görüşme</th><th>Notlar</th><th>Eğitim ve Gelişim İhtiyacı</th></tr></thead>
@@ -65,5 +68,5 @@ export function OlcumKapsami() {
     </div>
     {v.olculemeyen.length === 0 ? <Bos m="Ölçülemeyen gösterge bulunmamaktadır." adim="Tüm göstergeler kayıtlardan hesaplanmaktadır; ek işlem gerekmez." />
       : <><div className="alt-baslik">Henüz Ölçülemeyen Göstergeler</div><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Rol</th><th>Gösterge</th><th>Hesap Yöntemi</th><th className="sut-dar">Hedef</th></tr></thead>
-      <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${x.gosterge}`}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{x.rol_adi}</em></td><td data-ad="Gösterge"><b>{x.gosterge}</b></td><td data-ad="Hesap Yöntemi">{x.hesap}</td><td data-ad="Hedef" className="sut-dar ok-hedef"><em className="rozet gri">{x.hedef}</em></td></tr>)}</tbody></STablo></div></>}</details>;
+      <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${gostergeAdi(x.gosterge)}`}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{x.rol_adi}</em></td><td data-ad="Gösterge"><b>{gostergeAdi(x.gosterge)}</b></td><td data-ad="Hesap Yöntemi">{x.hesap}</td><td data-ad="Hedef" className="sut-dar ok-hedef"><em className="rozet gri">{x.hedef}</em></td></tr>)}</tbody></STablo></div></>}</details>;
 }

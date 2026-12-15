@@ -14,7 +14,7 @@ export function IzinTanimlari() {
   const ad = (i: string) => v.izinler.find((x) => x.izin === i)?.aciklama ?? i;
   return <>
     <Bolum b="İzinler ve Hak Türleri" />
-    <div className="not">Yetki yalnız role verilen izinden doğar; unvan veya kademe tek başına izin vermez. Görüntüleme ve değiştirme ayrı izindir.</div>
+    
     {v.izinler.map((x) => <div key={x.izin} className="ozet"><b>{x.aciklama}</b> · {x.nesne} · {x.hak_turu}</div>)}
     <Bolum b="Rollerdeki İzin Sınırları" />
     {v.roller.length === 0 ? <Bos m="Role verilmiş izin bulunmamaktadır." adim="Role izin, yetki matrisi talebi onaylandığında eklenir." /> : v.roller.map((r) => <div key={`${r.rol_adi}-${r.izin}`} className="ozet">

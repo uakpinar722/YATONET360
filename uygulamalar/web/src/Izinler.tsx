@@ -51,7 +51,7 @@ export function BiyometrikGiris() {
   const [m, setM] = useState('');
   if (!mobilde()) return null;
   const gonder = (ac: boolean) => { window.ReactNativeWebView!.postMessage(JSON.stringify({ tur: 'biyometrik', ac })); setM(ac ? 'Biyometrik açılış cihazınızda etkinleştiriliyor.' : 'Biyometrik açılış kapatıldı.'); };
-  return <div className="blok"><Bolum b="Biyometrik Açılış" /><div className="not">Uygulama açılırken parmak izi, yüz tanıma veya cihaz PIN&apos;i istenir. Doğrulama kodunun yerine geçmez.</div>
+  return <div className="blok"><Bolum b="Biyometrik Açılış" />
     <div className="dugmeler"><button className="btn2 kucuk" onClick={() => gonder(true)}>Etkinleştir</button><button className="btn2 kucuk" onClick={() => gonder(false)}>Kapat</button></div>{m && <div className="not" role="status">{m}</div>}</div>;
 }
 

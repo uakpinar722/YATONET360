@@ -594,6 +594,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
+  /** MT-3: "Belirlenmedi" müşteri türünü dosyanın Dosya Sorumlusu veya Operasyon Müdürü belirler (kayıt ucu ve ekran düğmesi aynı denetimi kullanır). */
+  const musteriTuruBelirler = async (d: { dosya_sorumlusu_ref: string | null }, k: string) => d.dosya_sorumlusu_ref === k || Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [k])).rowCount);
+
   s.get('/dosya/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const d = await dosyaGetir(id, o.kullanici);
@@ -620,7 +623,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // YG-378: fiziksel ilerleme ve finansal gerçekleşme ayrı; finansal = reddedilmemiş hakediş brütü ÷ iptal edilmemiş iş emri firma bedeli.
     const fg = (await b.db.query(`SELECT coalesce(sum(e.firma_bedeli_eur), 0)::float b, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.dosya_ref = $1 AND h.statu <> 'Reddedildi'), 0)::float h FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [id])).rows[0];
     const gerceklesme = { fiziksel: d.ilerleme_yuzdesi === null || d.ilerleme_yuzdesi === undefined ? null : Number(d.ilerleme_yuzdesi), finansal: fg.b > 0 ? Math.floor((fg.h / fg.b) * 10000) / 100 : null };
-    return { ...d, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? '') };
+    return { ...d, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+      // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
+      yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });
 
   // YG-047, YG-146, YG-1535: atama önerisi kapasiteye göre sıralanır; %100 kişi seçilemez.
@@ -771,7 +776,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const d = await dosyaGetir(id, o.kullanici); if (!d) return yok(y);
     if (d.musteri_turu !== 'Belirlenmedi') return y.code(409).send({ hata: 'Müşteri türü zaten belirlenmiştir.' });
     if (!['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].includes(tur ?? '')) return y.code(400).send({ hata: 'Müşteri türünü seçiniz.' });
-    const yetkili = d.dosya_sorumlusu_ref === o.kullanici || (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [o.kullanici])).rowCount;
+    const yetkili = await musteriTuruBelirler(d, o.kullanici);
     if (!yetkili) return y.code(403).send({ hata: 'Müşteri türünü dosyanın Dosya Sorumlusu belirler.' });
     const sig = tur === 'Sigorta Şirketi';
     // DNT-100: koşullu güncelleme; eşzamanlı ikinci seçim ilkini ezmez.
@@ -896,7 +901,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const kayitlar = (await b.db.query(`SELECT t.kimlik, t.kanal, t.tur, t.gonderen, t.alinma_zamani, t.ozgun_metin, t.belge_ref, t.aktaran_notu, h.ad_soyad kaydeden, t.kayit_zamani, t.gec_aktarim, t.aktarim_siniri_saat, t.kaynak_yetkili, t.kaynak_sonucu, t.kaynak_notu, (SELECT x.taraf_rolu FROM dosya_tarafi x WHERE x.kimlik = t.kaynak_taraf_ref) kaynak_rolu FROM talimat_kaydi t JOIN kullanici_hesabi h ON h.kimlik = t.kaydeden_ref WHERE t.dosya_ref = $1 ORDER BY t.alinma_zamani DESC`, [id])).rows;
     // YG-158: kaynak seçimi için dosyanın aktif tarafları (sistem kimliği gösterilmez).
-    if (i.query && (i.query as { taraflar?: string }).taraflar) return { kayitlar, taraflar: (await b.db.query(`SELECT kimlik, taraf_rolu, kisi_adi_soyadi FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif ORDER BY taraf_rolu`, [id])).rows };
+    // YK-1: kaynak doğrulama düğmeleri yalnız dosyanın Dosya Sorumlusuna ve Yedek Sorumlusuna gösterilir (kayıt ucuyla aynı denetim).
+    if (i.query && (i.query as { taraflar?: string }).taraflar) return { kayitlar, kaynakDogrular: (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND $2 IN (dosya_sorumlusu_ref, yedek_sorumlu_ref)`, [id, o.kullanici])).rowCount === 1, taraflar: (await b.db.query(`SELECT kimlik, taraf_rolu, kisi_adi_soyadi FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif ORDER BY taraf_rolu`, [id])).rows };
     return kayitlar;
   });
   // YG-158: yetkisiz kaynaktan gelen talimat/kararı Dosya Sorumlusu yetkili taraftan teyit alarak doğrular ya da dikkate almaz; gerekçe zorunlu.

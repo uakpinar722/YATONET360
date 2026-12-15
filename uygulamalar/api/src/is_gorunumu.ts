@@ -127,7 +127,9 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
        WHERE r.durum = 'Onayda' ORDER BY r.olusturma_zamani LIMIT 100`)).rows;
     const muadil = !tm ? [] : (await b.db.query(`SELECT DISTINCT d.dosya_no, r.rapor_no, p muadil, EXISTS (SELECT 1 FROM onayli_parca o WHERE o.muadil_parca_no = p) listede
         FROM yontem_raporu r JOIN dosya d ON d.kimlik = r.dosya_ref, unnest(r.muadil_parcalar) p WHERE r.durum IN ('Onayda', 'Onaylı') AND d.statu NOT IN ('Kapalı') ORDER BY listede, d.dosya_no LIMIT 200`)).rows;
-    return { dosyalar, uyarilar, mudur, durdurulan, kuyruk, zorluk, yontem, muadil };
+    // Gezinme düğmeleri yalnız işi yapan role: atama POST /dosya/:id/ekip izniyle (dosya.ata.teknik), katsayı POST /dosya/:id/zorluk ile aynı rol (Teknik Müdür).
+    const atar = (await kullaniciIzinleri(b.db, o.kullanici)).includes('dosya.ata.teknik');
+    return { dosyalar, uyarilar, mudur, durdurulan, kuyruk, zorluk, yontem, muadil, atar, zorlukGirer: tm };
   });
   // YG-1690: aktif iş emri olan dosyada eksik kalite planı (onaylı), kabul matrisi (gereklilik satırı) veya muayene ve test planı (kontrol noktası).
   const KALITE_MD = ['Kalite Müdür Yardımcısı', 'Kalite Müdürü'];

@@ -13,10 +13,11 @@ import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { hizaEngeli } from './firma_ek.js';
 import { Depo } from './depo.js';
-import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { SIMDI, dosyaAlanYaz, dosyaTarafiEkle } from './dosya_arayuz.js';
 import { sistemBelgesiKaydet } from './belge_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { R2 } from './para.js';
+import { telefonBicimi } from './ana_veri.js';
 
 type Db = Pool | PoolClient;
 const SECIMLER = ['İade', 'Montaj', 'Süreli Bekletme', 'Hurda-Bertaraf', 'Sigorta Eksperi İncelemesi İçin Bekletme'];
@@ -262,6 +263,29 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
       const on = await onayTalebiAc(c, { dosya: id, ony: rol === 'Kaptan' ? 'ONY-31' : 'ONY-28', dil: dilKod(d.yazisma_dili), alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, 'Dosya No': d.dosya_no, 'File No': d.dosya_no }, /* YG-472: kaptana bedelsiz ONY-31 */ taraf: t.kimlik, kullanici: t.kullanici_ref, aliciAd: t.kisi_adi_soyadi, telefon: t.telefon, eposta: t.eposta, nesneTuru: 'Dosya', nesneKimligi: id, hazirlayan: o.kullanici, webAdresi: b.webAdresi, konu: `${d.dosya_no} Acil İlk Tedbir` });
       return { kimlik: on.kimlik };
     });
+  });
+
+  // YK-2 (CEO 15.12.2026): yat sahibi veya yetkili temsilci dosyaya elle taraf olarak eklenir; dosyanın Dosya Sorumlusu veya Operasyon Müdürü ve üstü ekler.
+  const TARAF_EKLER = ['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
+  const tarafEkler = async (k: string, dosya: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $2 AND dosya_sorumlusu_ref = $1 UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($3) LIMIT 1`, [k, dosya, TARAF_EKLER])).rowCount);
+  s.get('/dosya/:id/taraf-ekleme', oturumlu, async (i, y) => {
+    const { id } = i.params as { id: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
+    return { ekler: await tarafEkler(i.oturum!.kullanici, id) };
+  });
+  s.post('/dosya/:id/taraf-ekle', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { rol?: string; adSoyad?: string; telefon?: string; eposta?: string; kurulusUnvani?: string; sifat?: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!(await tarafEkler(o.kullanici, id))) return y.code(403).send({ hata: 'Tarafı dosyanın Dosya Sorumlusu veya Operasyon Müdürü ekler.' });
+    if (!['Yat Sahibi', 'Yetkili Temsilci'].includes(g.rol ?? '')) return y.code(400).send({ hata: 'Taraf rolünü seçiniz.' });
+    const ad = (g.adSoyad ?? '').trim(); if (ad.length < 3) return y.code(400).send({ hata: 'Ad soyadı yazınız.' });
+    const tel = g.telefon?.trim() ? telefonBicimi(g.telefon) : null; if (g.telefon?.trim() && !tel) return y.code(400).send({ hata: 'Telefon numarasını kontrol etmenizi rica ederiz.' });
+    const ep = g.eposta?.trim() || null; if (ep && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ep)) return y.code(400).send({ hata: 'E-posta adresini kontrol etmenizi rica ederiz.' });
+    if (!tel && !ep) return y.code(400).send({ hata: 'Telefon veya e-postadan en az birini yazınız.' });
+    if ((await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu = $2 AND lower(kisi_adi_soyadi) = lower($3)`, [id, g.rol, ad])).rowCount) return y.code(409).send({ hata: 'Bu kişi dosyada aynı rolle zaten kayıtlıdır.' });
+    const r = await dosyaTarafiEkle(b.db, { dosya_ref: id, taraf_rolu: g.rol!, kisi_adi_soyadi: ad, kurulus_unvani: g.kurulusUnvani?.trim() || null, sifat: g.sifat?.trim() || null, telefon: tel, eposta: ep, olusturan_ref: o.kullanici }); // modül sınırı: dosya modülünün işlevi
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosyaya Taraf Eklendi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol: g.rol, adSoyad: ad }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { kimlik: r.kimlik };
   });
 
   // YG-415: teslim bildiriminden önce yetkili alıcı (aktif Yat Sahibi veya yetki kaydı olan Yetkili Temsilci) ayrı adımda doğrulanır.

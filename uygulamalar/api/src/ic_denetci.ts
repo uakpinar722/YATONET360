@@ -52,7 +52,7 @@ export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
     if (!k) return y.code(400).send({ hata: 'Kanıt istenecek LGM personelini kurumsal e-postasıyla giriniz.' });
     if (!g.konu?.trim() || !g.sonTarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.sonTarih)) return y.code(400).send({ hata: 'Talep konusu ve yanıt son tarihi zorunludur.' });
     const r = (await b.db.query(`INSERT INTO ic_denetim_kanit_talebi (denetim_ref, istenen_ref, konu, son_tarih, isteyen_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, k.kimlik, g.konu.trim(), g.sonTarih, o.kullanici])).rows[0];
-    await kartAc(b.db, { tur: 'İç Denetim Kanıt Talebi', kategori: 'gorev', baslik: `${d.denetim_no} · Kanıt Talebi`, ozet: `${g.konu.trim().slice(0, 200)} · Bugün sayfasındaki "Kanıt Talepleri" bölümünden yanıtlayınız.`, oncelik: 'Yüksek', sahipKullanici: k.kimlik, hazirlayan: o.kullanici, sonZaman: new Date(`${g.sonTarih}T17:00:00+03:00`), nesneTuru: 'İç Denetim Kanıt Talebi', nesneKimligi: r.kimlik });
+    await kartAc(b.db, { tur: 'İç Denetim Kanıt Talebi', kategori: 'gorev', baslik: `${d.denetim_no} · Kanıt Talebi`, ozet: `${g.konu.trim().slice(0, 200)} · Yanıtınız bekleniyor.`, oncelik: 'Yüksek', sahipKullanici: k.kimlik, hazirlayan: o.kullanici, sonZaman: new Date(`${g.sonTarih}T17:00:00+03:00`), nesneTuru: 'İç Denetim Kanıt Talebi', nesneKimligi: r.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kanıt Talebi', nesneTuru: 'İç Denetim', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
   });

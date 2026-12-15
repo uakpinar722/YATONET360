@@ -36,6 +36,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
       maliyetler: (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.kalem, m.tutar_eur, m.karsilayan, m.mahsup_referansi, m.aciklama, m.durum, g.kayit_no garanti_no FROM garanti_maliyet_kaydi m LEFT JOIN garanti_sikayet g ON g.kimlik = m.garanti_ref WHERE m.dosya_ref = $1 ORDER BY m.olusturma_zamani`, [id])).rows,
       basvurular: (await b.db.query(`SELECT kimlik, basvuru_no, marka, model, seri_no, parca_no, ariza_tanimi, ariza_tarihi::text, garanti_bitis::text, uretici, basvuru_tarihi::text, kanal, uretici_referans_no, durum, karar_tarihi::text, karsilanan_eur, sonuc_notu FROM uretici_garanti_basvurusu WHERE dosya_ref = $1 ORDER BY olusturma_zamani`, [id])).rows,
       garantiKayitlari: (await b.db.query(`SELECT kimlik, kayit_no FROM garanti_sikayet WHERE dosya_ref = $1 ORDER BY kayit_no`, [id])).rows,
+      maliyetGirer: await rolVar(i.oturum!.kullanici, MUH), // YK-1: maliyet formu kayıt ucuyla aynı denetimle (Muhasebe ve Finans birimi) gösterilir
     };
   });
   s.post('/dosya/:id/garanti-maliyet', oturumlu, async (i, y) => {

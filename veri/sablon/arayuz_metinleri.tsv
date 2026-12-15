@@ -4771,3 +4771,118 @@ Tarifeyi Kaydet
 Ücret (TL, Otomobil)		
 Yayımlayan kurum ve tarife tarihi		
 Yürürlükte		
+· Son Tarih: {}		
+Açık Uygunsuzluk		
+Açıklama: {}		
+Atama Yap		
+Denetim Önerilen Firmalar		
+Dönem Puanı Dağılımı		
+En Çok İş Emri Alan Yeni Firmalar		
+Gözden Geçiren: {}		
+Güncelleme Notu		
+Güncelleme Notu:		
+Henüz dönem kartı oluşmamış		
+Öneri Nedeni		
+Risk Derecesi Önerisi		
+Son Gözden Geçirme Dönemi: {}		
+Sonraki Dönem: {}		
+Yeni Aktif Firma		
+{} Vekâleten · Atama Bekleyenler		
+Belge Önceliği · {}		
+Çoklu Simülasyon · {}		
+Durum Geçişleri · {}		
+Eğitim Senaryosu · {}		
+Erişim Düzeyi: {}		
+Faturalanmamış İş · {} EUR		
+Firma Ana Kaydı · {}		
+Gelen Kutusu · {}		
+İşlemi Yap		
+Kartela Maliyetleri · {}{}		
+Onarım Yöntem Raporu · {}		
+Tahsil Edildi, Firmaya Ödenmedi · {} EUR		
+Tahsil Edilmemiş Fatura · {} EUR		
+Üç Aylık Karne Özeti · {}		
+VERBİS Eşik Kontrolü · {}		
+Yardım · {}		
+(Şu An Burada)		
+(Tamamlandı)		
+Onay Yolu		
+Yeniden Onaya Gönder		
+İlk adım: Belgeyi aşağıdaki Belge Yükle alanından yükleyiniz.		
+İlk adım: Dosyanıza yüklenen ve size gönderilen belgeler burada listelenir.		
+İlk adım: Yat sahibi veya yetkili temsilci dosyaya taraf olarak kaydedildiğinde teslim alıcısı burada doğrulanır.		
+Kutucuğa tıklayarak o durumdaki kuralları süzersiniz.		
+Size atanan işlem olduğunda burada görünür ve size bildirim gider.		
+Size atanan işler burada listelenir.		
+Size bildirim gönderildiğinde burada görünür.		
+Teknik atama bekleyen dosya olduğunda burada görünür.		
+Toplantıya davet edildiğinizde burada görünür.		
+Tutanağı Gir ve Kapat		
+[●] Alanları (Her Satır "Alan: Değer")		
+{} Dakika		
+{} Kaldı		
+{} Saat		
+Haritada Göster		
+Keşifte Yapılan İşlemler (Yalnız İzinli Olanlar)		
+Kritik Öncelikte Zorunlu		
+Seçimli		
+Sigorta şirketinin yeniden değerlendirme yanıtı bekleniyor.		
+Sözleşme Taahhüdü		
+Süresi Geçti · {}		
+Tablolar		
+{} rolü {}.		
+Ek Kayıt Rolleri (Varsa)		
+Uzun Süre Güncellenmemiş		
+{} dosyaya eklendi.		
+6502 Kapsamı		
+Ad Soyad, Unvan, Vergi No veya TCKN		
+Adın veya unvanın bir bölümünü, ya da vergi numarası veya TCKN'nin tamamını yazarak yeniden arayınız.		
+Aramanıza uyan müşteri bulunmamaktadır.		
+Bayrak: {}		
+Bilgi Teknolojileri ve Firma Yönetimi Direktörü		
+Değişikliği Öner (Genel Müdür Yardımcısı)		
+Dönem Öner (Genel Müdür Yardımcısı)		
+Durdurma yetkiniz bulunmamaktadır.		
+Fesih Öner (Ticari İşler Direktörü)		
+Görüşü Gönder (Strateji ve Kurumsal Gelişim Direktörü)		
+Hukuk Görüşü İste (Hukuk ve Uyum Direktörü)		
+Hukuk Kararı Öner (Hukuk ve Uyum Direktörü)		
+İSG Görüşü İste (İSG Sorumlusu)		
+Kalıcı Askı Öner (Teknik Müdür, Hukuk ve Uyum Direktörü)		
+Kart Öner (Ticari İşler Direktörü)		
+Kuruluş Unvanı (İsteğe Bağlı)		
+Kurumsal E-postayla Teslim Onayı (Sigortacı veya Kurumsal Müşteri Onay Adresi)		
+Kurumsal Müşteri Yetkilileri ve Onay Adresleri		
+Kurumsal müşteriyi Sigortacı Yetkilileri ve Onay Adresleri menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda yetkili ve onay adresi tablosu burada hazırlanır.		
+Mahsup Öner (Muhasebe ve Finans Müdürü)		
+Müşteri Ara		
+Olay Bilgisini Gönder (İnsan Kaynakları Sorumlusu)		
+Onay Sınırı (EUR)		
+Ölçüm Dönemi: {} · Süzgeç: {} · Güncellenme: {}		
+Ön İncelemeye Gönder (Firma Yönetimi Yöneticisi)		
+Raporu Kontrole Gönder (Teknik Yönetici)		
+rozet periyot p-{}		
+Sıfatı (İsteğe Bağlı)		
+Sigorta şirketinin onay yetkilisi ve kurumsal temsilci listesini kaydettiğinizde burada sürümüyle görünür.		
+Tahrik: {}		
+Talep Et ({}, Bilgi İşlem Müdürü)		
+Talep Et (Ek Onay: {})		
+Tamamlanan		
+Taraf Ekle		
+Tarafı Ekle		
+Tazminat Onayına Gönder (Genel Müdür Yardımcısı)		
+Teknik Görüş İste (Teknik Müdür)		
+Teknik Kontrole Gönder (Saha Sorumlusu veya Teknik Uzman)		
+Uzatma Talep Et (Kalite Müdürü)		
+Üst Kademeye İlet		
+Yat Tipi: {}		
+Yenileme Öner (Ticari İşler Direktörü)		
+Yetkili Temsilci		
+Yetkili temsilci, yetki kaydı doğrulanmadan teslim alıcısı olarak onaylanamaz.		
+Yetkili ve Onay Adresi Tablosu PDF		
+Yetkili ve Onay Adresi Tablosu PDF (İngilizce)		
+Yetkili ve Onay Adresi Tablosu PDF (Türkçe)		
+Ayrıntıyı Gör		
+En Çok Biriken		
+Konuşulacak Konu		
+Kaynak Kayıtlar		

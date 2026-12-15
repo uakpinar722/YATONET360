@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
-import { Bolum, Talimat } from './BolumAciklama';
+import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 
 type S = { kaynakTuru: string; varlik: string; alan: string; teknik: string; tip: string; zorunlu: string; liste: string; sinif: string; kisisel: string; saklama: string; kaliteEsigi: string; paylasim: string };
@@ -42,7 +42,7 @@ export function VeriSozlugu() {
     {oz?.celiskiYetkisi && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => void istek<C[]>('/veri-sozlugu/celiskiler').then(setC).catch((e) => setM(e.message))}>Çelişkili Tanımları Göster</button></div>}
     {c && (c.length === 0 ? <Bos m="Çelişkili tanım bulunmamaktadır." adim="Aynı teknik ad farklı tiple tanımlanınca burada listelenir." />
       : <div className="tablo"><STablo className="kartli"><thead><tr><th>Teknik Ad</th><th>Farklı Tanımlar</th></tr></thead>
-        <tbody>{c.map((x) => <tr key={x.teknik}><td data-ad="Teknik Ad"><b>{x.teknik}</b></td><td data-ad="Farklı Tanımlar">{x.tanimlar.map((t) => <em key={t.tip} className="rozet gri" title={t.varliklar.join(', ')}>{t.tip} · {t.varliklar.length} Varlık</em>)}</td></tr>)}</tbody></STablo></div>)}</details>;
+        <tbody>{c.map((x) => <tr key={x.teknik}><td data-ad="Teknik Ad"><b>{x.teknik}</b></td><td data-ad="Farklı Tanımlar">{x.tanimlar.map((t) => <span key={t.tip}><em className="rozet gri">{t.tip} · {t.varliklar.length} Varlık</em><SoruIpucu metin={t.varliklar.join(', ')} /></span>)}</td></tr>)}</tbody></STablo></div>)}</details>;
 }
 
 type E = { varlik: string; alanSayisi: number; ozelNitelikli: number; saklama: string[]; ilgiliKisi: string | null; kategori: string | null; amac: string | null; hukuki: string | null; alici: string | null; tedbir: string | null; tamam: boolean };

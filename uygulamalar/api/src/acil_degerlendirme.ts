@@ -41,7 +41,7 @@ export function acilDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
     if (!YONTEM.includes(g.yontem ?? '') || !g.sonuc?.trim() || !g.tedbir?.trim()) return y.code(400).send({ hata: 'Yöntem, değerlendirme sonucu ve acil tedbir zorunludur.' });
     const uzak = g.yontem !== 'Yerinde';
     if (uzak) {
-      if (!g.firma || !UUID.test(g.firma) || !(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND kayit_rolu = 'Çözüm Ortağı'`, [g.firma])).rowCount) return y.code(400).send({ hata: 'Ön keşfi yapan firmayı seçiniz.' });
+      if (!g.firma || !UUID.test(g.firma) || !(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [g.firma])).rowCount) return y.code(400).send({ hata: 'Ön keşfi yapan firmayı seçiniz.' });
       if (!g.firmaOzeti?.trim()) return y.code(400).send({ hata: 'Firma ön keşif özetini yazınız.' });
       const z = new Date(g.gorusmeZamani ?? ''); if (isNaN(z.getTime()) || z.getTime() > Date.now() + 60_000) return y.code(400).send({ hata: 'Görüntülü değerlendirmenin yapıldığı zamanı giriniz.' });
       if (!(await b.db.query(`SELECT 1 FROM gorsel_kanit WHERE dosya_ref = $1 LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Uzaktan değerlendirme için yönlendirmeli fotoğraf dosyaya yüklenmelidir.' });

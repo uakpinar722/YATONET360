@@ -64,7 +64,7 @@ const parametre = async (db: Db, surum?: number) => (await db.query(`SELECT suru
 
 /** Girdiler kayıtlardan toplanır: kabul, uygunsuzluk, test, garanti, zaman, bedel, hakediş. Müşteri, hava, saha ve üretici beklemeleri gecikmeye yazılmaz. */
 async function girdiTopla(db: Db, id: string, p: P): Promise<{ g: Girdi; e: Record<string, any> }> {
-  const e = (await db.query(`SELECT e.*, d.oncelik, k.kayit_rolu FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.kimlik = $1`, [id])).rows[0];
+  const e = (await db.query(`SELECT e.*, d.oncelik, k.kayit_rolleri FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.kimlik = $1`, [id])).rows[0];
   const say = async (q: string, ...v: unknown[]) => Number((await db.query(q, v)).rows[0].n);
   const uyg = (sinif: string) => say(`SELECT count(*) n FROM uygunsuzluk WHERE sinif = $1 AND (is_emri_ref = $2 OR (dosya_ref = $3 AND sorumlu_firma_ref = $4))`, sinif, id, e.dosya_ref, e.kurulus_ref);
   const kapanis = e.kapanis_zamani ?? new Date();
@@ -119,7 +119,7 @@ export async function performansOlayIsle(db: Db, isEmri: string, neden?: string)
   const once = (await db.query(`SELECT * FROM performans_olay_kaydi WHERE is_emri_ref = $1`, [isEmri])).rows[0];
   const pr = await parametre(db, once?.parametre_surum);
   const { g, e } = await girdiTopla(db, isEmri, pr.deger);
-  if (e.kayit_rolu !== 'Çözüm Ortağı' || e.statu !== 'Kapalı') return; // açık iş emrinde kayıt kapanışta toplanır
+  if (!e.kayit_rolleri?.includes('Çözüm Ortağı') || e.statu !== 'Kapalı') return; // açık iş emrinde kayıt kapanışta toplanır
   const k = dosyaPuani(g, pr.deger);
   if (once) {
     await db.query(`INSERT INTO performans_olay_gecmisi (olay_ref, onceki, neden) VALUES ($1,$2,$3)`, [once.kimlik, JSON.stringify(once), neden ?? 'Yeniden hesap']);
@@ -155,7 +155,7 @@ export async function donemHesapla(db: Db, kurulus: string, simdi = new Date()):
 export async function karneAylikIsle(db: Pool, simdi = new Date()): Promise<number> {
   const ay = `${istanbulYil(simdi)}-${istanbulAy(simdi) + 1}`;
   if (!(await birKez(db, 'Firma Karnesi Aylık', ay))) return 0;
-  const { rows } = await db.query(`SELECT kimlik FROM kurulus WHERE kayit_rolu = 'Çözüm Ortağı' AND ag_statusu <> 'Pasif'`);
+  const { rows } = await db.query(`SELECT kimlik FROM kurulus WHERE 'Çözüm Ortağı' = ANY(kayit_rolleri) AND ag_statusu <> 'Pasif'`);
   for (const r of rows) await donemHesapla(db, r.kimlik, simdi);
   return rows.length;
 }
@@ -179,7 +179,7 @@ kapanisKaydet('Karne Parametresi', async (c, k, karar, yapan) => {
 export function karneYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const firmam = async (k: string) => (await b.db.query(`SELECT x.kurulus_ref FROM kurulus_kullanici x JOIN kurulus u ON u.kimlik = x.kurulus_ref WHERE x.kullanici_ref = $1 AND u.kayit_rolu = 'Çözüm Ortağı' LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
+  const firmam = async (k: string) => (await b.db.query(`SELECT x.kurulus_ref FROM kurulus_kullanici x JOIN kurulus u ON u.kimlik = x.kurulus_ref WHERE x.kullanici_ref = $1 AND 'Çözüm Ortağı' = ANY(u.kayit_rolleri) LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
   const sonDonem = async (k: string) => (await b.db.query(`SELECT * FROM performans_donem_puani WHERE kurulus_ref = $1 ORDER BY donem_sonu DESC LIMIT 1`, [k])).rows[0] ?? null;
   const olaylar = async (k: string) => (await b.db.query(`SELECT o.kimlik, e.is_emri_no, o.oncelik, o.kalite_puani, o.sure_puani, o.maliyet_puani, o.iletisim_puani, o.uyum_puani, o.dosya_puani, o.kapanis_zamani, (SELECT i.durum FROM firma_karne_itirazi i WHERE i.olay_ref = o.kimlik ORDER BY i.olusturma_zamani DESC LIMIT 1) AS itiraz FROM performans_olay_kaydi o JOIN is_emri e ON e.kimlik = o.is_emri_ref WHERE o.kurulus_ref = $1 ORDER BY o.kapanis_zamani DESC LIMIT 50`, [k])).rows;
 

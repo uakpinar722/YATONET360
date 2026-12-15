@@ -59,7 +59,7 @@ export function GostergelerButce() {
         <div className="gk-sag"><Halka oran={v.teklif.oran} hedef={v.teklif.hedef} uyari={60} et="Dönüşüm" boyut={170} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef çizgisi</div></div>
       </div>
       <div className="grafik-kart tek"><div className="gk-baslik">Ücret Bandı Toplantısı</div><div className="gk-degerler"><div><span>Durum</span><b>{v.ucretBandi.durum}</b></div><div><span>Bant Sayısı</span><b>{v.ucretBandi.bantSayisi}</b></div><div><span>Son Gözden Geçirme</span><b>{v.ucretBandi.sonGozdenGecirme ? new Date(v.ucretBandi.sonGozdenGecirme).toLocaleDateString('tr-TR') : '—'}</b></div></div></div>
-      <div className="bolum">Bütçe · {v.butce.yil}{v.butce.durum ? ` · ${v.butce.durum}` : ''}</div>
+      <Bolum b="Bütçe" ad={`Bütçe · ${v.butce.yil}${v.butce.durum ? ` · ${v.butce.durum}` : ''}`} />
       {v.butce.satir.length === 0 ? <Bos m="Bu yıl için bütçe kaydı bulunmamaktadır." adim="Yılın bütçesi onaylandığında burada görünür." /> : <>
         <div className="kpi-satiri">
           <KpiKutu et="Yıllık Bütçe" deger={eur(v.butce.toplam.butce)} ton="lac" />

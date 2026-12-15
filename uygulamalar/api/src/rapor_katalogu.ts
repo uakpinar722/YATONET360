@@ -5,6 +5,18 @@ import { izYaz } from './denetim.js';
 import { GOSTERGELER } from './gosterge.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** CEO 15.12.2026: rapor kaynaklarında teknik tablo adı yerine veri sözlüğündeki varlık adı (veri/sozluk_sema_eslemesi.tsv). */
+let TABLO_ADLARI: Record<string, string> | null = null;
+function tabloAdlari(): Record<string, string> {
+  if (TABLO_ADLARI) return TABLO_ADLARI;
+  const kok = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'); const m: Record<string, string> = {};
+  try { for (const s of readFileSync(join(kok, 'veri', 'sozluk_sema_eslemesi.tsv'), 'utf8').split(/\r?\n/).slice(1)) { const [ad, , , tablo] = s.split('\t'); if (ad && tablo && !m[tablo.trim()]) m[tablo.trim()] = ad.trim(); } } catch { /* eşleme dosyası yoksa teknik ad gösterilmez, sadeleştirilir */ }
+  return (TABLO_ADLARI = m);
+}
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Muhasebe ve Finans Müdürü', 'Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Risk ve Kalite Direktörü', 'Operasyon Müdürü', 'Teknik ve Operasyon Direktörü'];
@@ -64,7 +76,7 @@ export function raporKataloguYollari(s: FastifyInstance, b: Baglam) {
         (SELECT jsonb_agg(jsonb_build_object('surum', p.surum, 'yururluk', p.yururluk, 'not', p.degisiklik_notu, 'etki', p.karsilastirma_etkisi)) FROM rapor_tanimi p WHERE p.kod = t.kod AND p.durum = 'Planlandı') planli
       FROM rapor_tanimi t WHERE t.durum = 'Yürürlükte' ORDER BY t.tur DESC, t.kod`)).rows;
     return {
-      tanimlar, duzenler: await rolde(o.kullanici, TANIMLAR),
+      tanimlar, tabloAdlari: tabloAdlari(), duzenler: await rolde(o.kullanici, TANIMLAR),
       dagitim: (await b.db.query(`SELECT d.kimlik, d.kod, h.ad_soyad, d.amac, d.bitis::text, d.durum, d.cikis_nedeni FROM rapor_dagitim d JOIN kullanici_hesabi h ON h.kimlik = d.kullanici_ref ORDER BY d.durum, d.kod`)).rows,
       yayinlar: (await b.db.query(`SELECT y.kimlik, y.kod, y.surum, y.donem, y.durum, y.gerekce, y.etkilenen_kararlar, y.zaman, (SELECT x.donem || ' / ' || x.zaman::date FROM rapor_yayini x WHERE x.kimlik = y.dogru_yayin_ref) dogru FROM rapor_yayini y ORDER BY y.zaman DESC LIMIT 100`)).rows,
       hedefGecmisi: (await b.db.query(`SELECT g.kod, g.hedef, g.uyari_esigi, g.kritik_esik, g.gerekce, h.ad_soyad, g.zaman FROM gosterge_hedefi_gecmisi g LEFT JOIN kullanici_hesabi h ON h.kimlik = g.guncelleyen_ref ORDER BY g.zaman DESC LIMIT 100`)).rows,

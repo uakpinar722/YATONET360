@@ -70,7 +70,7 @@ export function SosyalMedya() {
   useEffect(() => { void yk(); }, []);
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   return <details><summary>Sosyal Medya Bildirimi</summary><Talimat b="Sosyal Medya Bildirimi" />{m && <div className="not" role="status">{m}</div>}
-    <div className="not">Paylaşıma yanıt vermeyiniz; yalnız bildiriniz.</div>
+    
     <label htmlFor="sm-p">Platform</label><input required id="sm-p" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })} /><label htmlFor="sm-b">Paylaşım Bağlantısı</label><input required id="sm-b" value={f.baglanti} onChange={(e) => setF({ ...f, baglanti: e.target.value })} /><label htmlFor="sm-o">Not (İsteğe Bağlı)</label><input required id="sm-o" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
     <button className="btn2 kucuk" disabled={!f.platform.trim() || (!f.ozet.trim() && !f.baglanti.trim())} onClick={() => is(istek('/sosyal-medya', { ...f, tarama: l !== null }), 'Bildiriminiz Müşteri ve Paydaş İlişkileri Müdürlüğüne iletildi.')}>Paylaşımı Bildir</button>
     {!!l?.length && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th className="sut-dar">Kaynak</th><th className="sut-dar">Platform</th><th>Özet</th><th className="sut-dar">Sonuç</th><th className="sut-dar">Dosya</th><th className="sut-dar">Yanıt</th><th className="sut-dar">Şikâyet</th><th>İşlem</th></tr></thead>

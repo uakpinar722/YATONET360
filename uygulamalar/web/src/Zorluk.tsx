@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { sayiOku } from './bicim';
+import { Bolum } from './BolumAciklama';
 
 const OLCUT = [['oncelik', 'Öncelik'], ['brans', 'Branş Sayısı'], ['kabulSinifi', 'Kabul Sınıfı'], ['tutarBandi', 'Tutar Bandı'], ['erisim', 'Erişim ve Lokasyon'], ['gizliHasar', 'Gizli Hasar']] as const;
 type Duzey = 'Düşük' | 'Orta' | 'Yüksek';
@@ -19,7 +20,7 @@ export function ZorlukKatsayisi({ dosya }: { dosya: string }) {
   if (!v) return null;
   const f = formul(o); const farkli = k !== '' && Math.abs(sayiOku(k, false) - f) > 0.001;
   const kapali = v.girildi && v.revize;
-  return <div className="blok"><div className="bolum">Zorluk Katsayısı: {Number(v.katsayi).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</div>{m && <div className="not" role="status">{m}</div>}
+  return <div className="blok"><Bolum b="Zorluk Katsayısı" ad={`Zorluk Katsayısı: ${Number(v.katsayi).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}`} />{m && <div className="not" role="status">{m}</div>}
     {!kapali && <><label htmlFor="zk-k">Katsayı (0,8–2,0)</label><input required id="zk-k" inputMode="decimal" value={k} onChange={(e) => setK(e.target.value)} />
       {OLCUT.map(([a, et]) => <span key={a}><label htmlFor={`zk-${a}`}>{et}</label><select id={`zk-${a}`} value={o[a] ?? ''} onChange={(e) => { const y = { ...o, [a]: e.target.value }; setO(y); setK(iki(formul(y))); }}><option value="">Seçiniz</option>{v.duzeyler.map((d) => <option key={d}>{d}</option>)}</select></span>)}
       <div className="not">Sistem önerisi: {v.oneri ? iki(v.oneri.katsayi) : '—'} · Seçilen düzeylere göre: {iki(f)} (Düşük 0, Orta 1, Yüksek 2 puan; katsayı = 0,80 + 0,10 × puan)</div>

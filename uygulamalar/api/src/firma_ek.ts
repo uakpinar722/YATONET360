@@ -62,7 +62,7 @@ export async function sicilKaliteAylik(db: Pool, simdi = new Date()): Promise<nu
   // YG-1654: Ocak, Nisan, Temmuz ve Ekim'de biten dönemin karne özeti gözden geçirme görevi Firma Yönetimi Müdür Yardımcısına.
   if (ay % 3 === 0 && await birKez(db, 'karne-ozeti', donem)) { await kartAc(db, { tur: KARNE_OZETI_GOREV, kategori: 'gorev', baslik: `${donem} · ${KARNE_OZETI_GOREV}`, ozet: 'Biten dönemin karne puanlarını gözden geçirip özet paketini Dönem Performans Kartlarından "Onaya Gönder" ile Firma Yönetimi Müdürüne sununuz.', sahipRol: await rolId(db, 'Firma Yönetimi Müdür Yardımcısı'), sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Karne Dönemi', nesneKimligi: donem, simdi }); n++; }
   // YG-1651: her ay geçen ayın kabul göstergeleri görevi Firma Yönetimi Yöneticisine; paket Müdür Yardımcısı ve Müdür onayına gider.
-  if (await birKez(db, 'kabul-aylik', donem)) { const once = new Date(Date.UTC(yil, ay - 1, 1)).toISOString().slice(0, 7); await kartAc(db, { tur: KABUL_AYLIK, kategori: 'gorev', baslik: `${once} · ${KABUL_AYLIK}`, ozet: 'Geçen ayın kabul göstergelerini değerlendirip paketi Kabul Sistemi bölümünden "Onaya Gönder" ile sununuz.', sahipRol: await rolId(db, 'Firma Yönetimi Yöneticisi'), sonZaman: await isGunuSonu(db, simdi, 5), nesneTuru: 'Kabul Sistemi', nesneKimligi: once, simdi }); n++; }
+  if (await birKez(db, 'kabul-aylik', donem)) { const once = new Date(Date.UTC(yil, ay - 1, 1)).toISOString().slice(0, 7); await kartAc(db, { tur: KABUL_AYLIK, kategori: 'gorev', baslik: `${once} · ${KABUL_AYLIK}`, ozet: 'Geçen ayın kabul göstergelerini değerlendirip paketi onaya sununuz.', sahipRol: await rolId(db, 'Firma Yönetimi Yöneticisi'), sonZaman: await isGunuSonu(db, simdi, 5), nesneTuru: 'Kabul Sistemi', nesneKimligi: once, simdi }); n++; }
   // YG-1650: her Ocak geçen yılın kabul sistemi gözden geçirmesi Firma Yönetimi Yöneticisine; iyileştirme önerisi Müdür Yardımcısı ve Müdür onayına gider.
   if (ay === 0 && await birKez(db, 'kabul-yillik', String(yil - 1))) { await kartAc(db, { tur: KABUL_YILLIK, kategori: 'gorev', baslik: `${yil - 1} · ${KABUL_YILLIK}`, ozet: 'Geçen yılın kabul göstergelerini (başvuru, karar, ortalama süre, süre aşımı) değerlendirip iyileştirme önerisini "Onaya Gönder" ile sununuz.', sahipRol: await rolId(db, 'Firma Yönetimi Yöneticisi'), sonZaman: await isGunuSonu(db, simdi, 15), nesneTuru: 'Kabul Sistemi', nesneKimligi: String(yil - 1), simdi }); n++; }
   return n;
@@ -214,7 +214,7 @@ export async function askiIsKararlariAc(c: Db, firma: string): Promise<number> {
 /** YG-1660: Firma Kapsama Raporu; branş, kapsama türü ve bölge başına onaylı aktif firma sayısı. Aday raporu kayıt sürecindeki firmaları sayar. Aktif firması kalmayan satır "Boş" görünür. */
 export async function firmaKapsamaRaporu(db: Db, aday = false) {
   const asama = aday ? ['Aday', 'Başvuru', 'İncelemede'] : ['Onaylı', 'Koşullu Onaylı'];
-  return (await db.query(`SELECT y.ana_brans, y.kapsama, coalesce(y.bolge, '-') AS bolge, count(DISTINCT u.kimlik) FILTER (WHERE u.kayit_asamasi = ANY($1) AND ($2 OR (u.ag_statusu = 'Aktif' AND y.durum = 'Aktif')))::int AS firma FROM brans_yetkinligi y JOIN kurulus u ON u.kimlik = y.kurulus_ref WHERE u.kayit_rolu = 'Çözüm Ortağı' GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`, [asama, aday])).rows as { ana_brans: string; kapsama: string; bolge: string; firma: number }[];
+  return (await db.query(`SELECT y.ana_brans, y.kapsama, coalesce(y.bolge, '-') AS bolge, count(DISTINCT u.kimlik) FILTER (WHERE u.kayit_asamasi = ANY($1) AND ($2 OR (u.ag_statusu = 'Aktif' AND y.durum = 'Aktif')))::int AS firma FROM brans_yetkinligi y JOIN kurulus u ON u.kimlik = y.kurulus_ref WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`, [asama, aday])).rows as { ana_brans: string; kapsama: string; bolge: string; firma: number }[];
 }
 
 /** YG-1660: her ayın ilk çalışmasında kapsama raporu BT ve Firma Yönetimi Direktörüne, aday firma kapsama raporu GMY'ye bildirilir. */
@@ -575,7 +575,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   const FY_YONETIM = [FYM, FYMY, FYY, BTD];
   s.get('/firma/donem-kartlari', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, FY_YONETIM))) return yok(y);
-    const l = (await b.db.query(`SELECT k.kimlik, k.sicil_no, k.ticari_unvan, k.risk_derecesi, k.kapasite_is, p.donem_sonu::text, p.donem_puani, p.agirlikli_ortalama, p.uygunsuzluk_kesintisi, p.kapanan_dosya_sayisi, p.yetersiz_veri, p.acik_emniyet_uygunsuzlugu, p.risk_derecesi_onerisi,
+    const l = (await b.db.query(`SELECT k.kimlik, k.sicil_no, k.ticari_unvan, k.risk_derecesi, k.kapasite_is, p.donem_sonu::text, p.donem_puani, p.agirlikli_ortalama, p.uygunsuzluk_kesintisi, p.kapanan_dosya_sayisi, p.yetersiz_veri, p.acik_emniyet_uygunsuzlugu, p.risk_derecesi_onerisi, p.kalite_ortalamasi, p.sure_ortalamasi, p.maliyet_ortalamasi, p.iletisim_ortalamasi, p.uyum_ortalamasi,
         (SELECT count(*)::int FROM uygunsuzluk u WHERE u.sorumlu_firma_ref = k.kimlik AND u.statu NOT IN ('Kapalı', 'Geçersiz')) acik_duzeltici,
         (SELECT count(*)::int FROM firma_denetim_plani d WHERE d.kurulus_ref = k.kimlik AND d.durum = 'Tamamlandı' AND d.tamamlanma_zamani > p.donem_sonu - interval '6 months') denetim,
         (SELECT array_agg(x.donem_puani ORDER BY x.donem_sonu DESC) FROM (SELECT donem_puani, donem_sonu FROM performans_donem_puani WHERE kurulus_ref = k.kimlik ORDER BY donem_sonu DESC LIMIT 3) x) son_uc
@@ -893,9 +893,10 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1660: yurt dışı yerel firma talebini Operasyon Müdürü açar; iki onay kartı aynı anda açılır.
+  const yurtDisiTalepAcar = (k: string) => rolVar(k, [OPM]); // YK-1: kayıt ucu ve "Talep Aç" formu aynı denetimi kullanır
   s.post('/firma/yurt-disi-talep', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { ulke?: string; sehir?: string; brans?: string; firma?: string; dosya?: string; gerekce?: string };
-    if (!(await rolVar(o.kullanici, [OPM]))) return y.code(403).send({ hata: 'Yurt dışı yerel firma talebini Operasyon Müdürü açar.' });
+    if (!(await yurtDisiTalepAcar(o.kullanici))) return y.code(403).send({ hata: 'Yurt dışı yerel firma talebini Operasyon Müdürü açar.' });
     if (!g.ulke?.trim() || !g.sehir?.trim() || !g.brans?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Ülke, şehir, branş ve gerekçe zorunludur.' });
     if (g.dosya && !UUID.test(g.dosya)) return y.code(400).send({ hata: 'Dosya geçersizdir.' });
     const c = await b.db.connect();
@@ -908,7 +909,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
       return { kimlik: t.kimlik, durum: 'Onayda' };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
-  s.get('/firma/yurt-disi-talep', oturumlu, async (i, y) => (await rolVar(i.oturum!.kullanici, [OPM, FYM, HUD, BTD, 'Genel Müdür Yardımcısı', 'CEO'])) ? (await b.db.query(`SELECT kimlik, ulke, sehir, ana_brans, firma_adi, gerekce, fym_karari, hud_karari, durum, olusturma_zamani FROM yurt_disi_firma_talebi ORDER BY olusturma_zamani DESC LIMIT 100`)).rows : yok(y));
+  s.get('/firma/yurt-disi-talep', oturumlu, async (i, y) => (await rolVar(i.oturum!.kullanici, [OPM, FYM, HUD, BTD, 'Genel Müdür Yardımcısı', 'CEO'])) ? { kayitlar: (await b.db.query(`SELECT kimlik, ulke, sehir, ana_brans, firma_adi, gerekce, fym_karari, hud_karari, durum, olusturma_zamani FROM yurt_disi_firma_talebi ORDER BY olusturma_zamani DESC LIMIT 100`)).rows, acar: await yurtDisiTalepAcar(i.oturum!.kullanici) } : yok(y));
 
   // YG-141: geçici onarım en çok 30 gün; Teknik Yönetici en çok 2 uzatma, toplam 60 gün.
   s.post('/dosya/:id/gecici-onarim', oturumlu, async (i, y) => {

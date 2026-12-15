@@ -1,0 +1,1 @@
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'kurulus' AND column_name = 'kayit_rolleri') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'kurulus' AND column_name = 'ek_kayit_rolleri') AS tamam, 'Firma çoklu kayıt rolü' AS ad;

@@ -19,7 +19,7 @@ export function KartelaNorm() {
   const sayi = (x: string | undefined) => (x ? sayiOku(x) : null);
   const giris = v.taslak && v.duzenler;
   return <details><summary><span className="oz-bas">Kartela İşçilik Normu ve Fire Oranı</span><span className="oz-ek">{v.surum} · {v.taslak ? 'Taslak' : 'Yürürlükte'}</span></summary><Talimat b="Kartela İşçilik Normu ve Fire Oranı" />{m && <div className="not" role="status">{m}</div>}
-    {!v.taslak && <div className="uyari kn-bilgi"><b>{v.surum} yürürlükte; bu sürümde değer girilmez.</b> Norm ve fire yeni kartela taslağında girilir. {v.duzenler ? 'Kartela Maliyetleri bölümünde Taslak Sürüm Aç dediğinizde bu tabloda her kalemin yanında Saat, Fire ve Kaynak kutuları ile Kaydet düğmesi çıkar.' : 'Taslağı Ticari İşler Direktörü açar ve değerleri girer; siz bu tabloda izlersiniz.'}
+    {!v.taslak && <div className="uyari kn-bilgi"><b>{v.surum} yürürlükte; bu sürümde değer girilmez.</b> Norm ve fire yeni kartela taslağında girilir. {v.duzenler ? 'Taslak sürüm açıldığında bu tabloda her kalemin yanında Saat, Fire ve Kaynak kutuları ile Kaydet düğmesi çıkar.' : 'Taslağı Ticari İşler Direktörü açar ve değerleri girer; siz bu tabloda izlersiniz.'}
       {v.duzenler && <div className="dugmeler"><BolumeGit bolum="Kartela Maliyetleri">Taslak Sürüm Açmaya Git</BolumeGit></div>}</div>}
     {v.taslak && !v.duzenler && <div className="not">Değerleri Ticari İşler Direktörü girer; siz bu tabloda izlersiniz.</div>}
     <label htmlFor="kn-q">Kalem Ara (Kod veya İşlem)</label><input id="kn-q" value={q} onChange={(e) => setQ(e.target.value)} />

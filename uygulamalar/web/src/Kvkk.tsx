@@ -69,7 +69,7 @@ export function DenetimArama() {
 
 /** YG-1546, YG-1547: görev, kanıt, doğrulama. */
 function UyumGorevleri() {
-  const { yap, Mesaj } = useYap(); const [l, setL] = useState<{ kimlik: string; ad: string; nesne_turu?: string; konu?: string | null; son_tarih: string; sorumlu_rol: string; dogrulayan_rol: string; gerekli_kanit: string; durum: string; renk?: string }[]>([]); const [b, setB] = useState<Record<string, string>>({});
+  const { yap, Mesaj } = useYap(); const [l, setL] = useState<{ kimlik: string; ad: string; nesne_turu?: string; konu?: string | null; son_tarih: string; sorumlu_rol: string; dogrulayan_rol: string; gerekli_kanit: string; durum: string; kanit_yukler?: boolean; dogrular?: boolean; renk?: string }[]>([]); const [b, setB] = useState<Record<string, string>>({});
   const yk = () => istek<typeof l>('/uyum-gorevleri').then(setL);
   useEffect(() => { void yk().catch(() => {}); }, []);
   if (!l.length) return null;
@@ -81,7 +81,7 @@ function UyumGorevleri() {
     <AD et="Sorumlu">{x.sorumlu_rol}</AD>
     <AD et="Doğrulayan">{x.dogrulayan_rol}</AD>
     <ParcaliSatir parcalar={[`Gerekli Kanıt: ${x.gerekli_kanit}`, `Sıradaki Adım: ${x.durum === 'Açık' ? 'Kanıt dosyasını seçip Kanıtı Kaydet ile yükleyiniz; ardından doğrulayan rol kapatır.' : 'Doğrulayan rol kanıtı inceleyip Doğrula ve Kapat ile kapatır.'}`]} />
-    <div className="uk-kanit">{x.durum === 'Açık' && <><BelgeSec ad="Uyum Kanıtı" bagTuru="Uyum Görevi" bagKimligi={x.kimlik} deger={b[x.kimlik] ?? ''} sec={(z: string) => setB({ ...b, [x.kimlik]: z })} /><button className="btn2 kucuk" disabled={!b[x.kimlik]} onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/kanit`, { belge: b[x.kimlik] }).then(yk), 'Kanıt yüklendi.')}>Kanıtı Kaydet</button></>}{x.durum === 'Kanıt Yüklendi' && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/dogrula`, {}).then(yk), 'Görev kapatıldı.')}>Doğrula ve Kapat</button>}</div></div>)}</>;
+    <div className="uk-kanit">{x.durum === 'Açık' && x.kanit_yukler && <><BelgeSec ad="Uyum Kanıtı" bagTuru="Uyum Görevi" bagKimligi={x.kimlik} deger={b[x.kimlik] ?? ''} sec={(z: string) => setB({ ...b, [x.kimlik]: z })} /><button className="btn2 kucuk" disabled={!b[x.kimlik]} onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/kanit`, { belge: b[x.kimlik] }).then(yk), 'Kanıt yüklendi.')}>Kanıtı Kaydet</button></>}{x.durum === 'Kanıt Yüklendi' && x.dogrular && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/dogrula`, {}).then(yk), 'Görev kapatıldı.')}>Doğrula ve Kapat</button>}</div></div>)}</>;
 }
 
 /** YG-1544: VERBİS eşik kontrolü; önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle; bilanço Muhasebe ve Finans Müdürünce girilir. */
@@ -90,7 +90,7 @@ function VerbisEsik() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/verbis-esik').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   const sayi = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return <><div className="bolum">VERBİS Eşik Kontrolü · {v.yil}</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="VERBİS Eşik Kontrolü" ad={`VERBİS Eşik Kontrolü · ${v.yil}`} />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 11.12.2026: değer ve eşik karşılaştırmalı çubuklar, sonuç bandı, bilanço girişi kutuda */}
     <div className={v.asildi ? 'verbis-sonuc asildi' : 'verbis-sonuc'} role="status"><b>{v.asildi ? 'Eşik Aşıldı · VERBİS Kaydı Zorunlu' : 'Eşik Aşılmadı · VERBİS Kaydı Gerekmiyor'}</b><span>{v.asildi ? 'Ölçütlerden en az biri eşiği geçtiği için VERBİS kaydı görevi açıldı.' : 'İki ölçüt de eşiğin altında.'}</span></div>
     <div className="verbis-olcut">{[{ et: 'Ortalama Çalışan Sayısı', deger: v.ortalamaCalisan, esik: v.calisanEsigi, yazi: v.ortalamaCalisan.toLocaleString('tr-TR'), esikYazi: v.calisanEsigi.toLocaleString('tr-TR') }, { et: 'Yıllık Bilanço Toplamı', deger: v.bilancoTl, esik: v.bilancoEsigi, yazi: v.bilancoTl === null ? 'Girilmedi' : `${sayi(v.bilancoTl)} TL`, esikYazi: `${sayi(v.bilancoEsigi)} TL` }].map((o) => {
@@ -132,7 +132,7 @@ function BildirimKurallari() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   return <><Bolum b="Bildirim Kuralları" />{m && <div className="not" role="status">{m}</div>}
-    <div className="not">Kritik bildirimler bu kurallardan etkilenmez.</div>
+    
     {v.kurallar.map((x) => <div className="ozet" key={x.rol}>{x.rol} · Tekrar: {x.tekrar_dakika ? `${x.tekrar_dakika} dk` : '—'} · Sessiz Saat: {x.sessiz_baslangic ? `${x.sessiz_baslangic}–${x.sessiz_bitis}` : '—'} · Birleştirme: {x.birlestir ? 'Evet' : 'Hayır'}</div>)}
     <div className="yan"><label htmlFor="bk-r">Rol</label><select required id="bk-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option value="">Seçiniz</option>{v.roller.map((r) => <option key={r}>{r}</option>)}</select>
     <label htmlFor="bk-t">Tekrar Süresi (Dakika)</label><input id="bk-t" inputMode="numeric" value={f.tekrar} onChange={(e) => setF({ ...f, tekrar: e.target.value })} />

@@ -4,6 +4,7 @@ import { ortamOku } from './ayarlar.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { yerKoordinati } from './ana_konum.js';
+import { sayiGirdi } from './yat.js';
 
 type Db = Pool | PoolClient;
 /**
@@ -27,6 +28,27 @@ export async function gecisleriBul(db: Db, rota: [number, number][]): Promise<{ 
     .map((g) => ({ ad: g.ad, tur: g.tur, ucretTl: Number(g.ucret_tl) }));
 }
 
+export type RotaSonuc = { hizmet: boolean; km?: number; sureDk?: number; gecisler?: { ad: string; tur: string; ucretTl: number }[]; gecisTl?: number; hata?: string };
+/** Rota hesabı (uç ve kayıt aynı hesabı kullanır). Yer listeden seçilmemişse null; hizmet yoksa veya ulaşılamazsa hizmet: false. */
+export async function rotaHesapla(db: Db, adlar: string[]): Promise<RotaSonuc | null> {
+  const n = adlar.map(yerKoordinati); if (adlar.length < 2 || n.some((x) => !x)) return null;
+  const adres = rotaAdresi(); if (!adres) return { hizmet: false };
+  try {
+    const r = await fetch(`${adres}/route/v1/driving/${n.map((x) => `${x!.boylam},${x!.enlem}`).join(';')}?overview=full&geometries=geojson`, { signal: AbortSignal.timeout(8000) });
+    const j = (await r.json()) as { code?: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] };
+    const rt = j.routes?.[0]; if (!r.ok || j.code !== 'Ok' || !rt) return { hizmet: false, hata: 'Rota bulunamadı; km elle girilir.' };
+    const gecisler = await gecisleriBul(db, rt.geometry.coordinates);
+    return { hizmet: true, km: Math.round(rt.distance / 100) / 10, sureDk: Math.round(rt.duration / 60), gecisler, gecisTl: Math.round(gecisler.reduce((t, x) => t + x.ucretTl, 0) * 100) / 100 };
+  } catch { return { hizmet: false, hata: 'Rota hizmetine ulaşılamadı; km elle girilir.' }; }
+}
+/** DNT-104: kayıtta km ve geçiş ücreti tarayıcıdan gelen değerle değil sunucudaki rota hesabıyla yazılır; hizmet yoksa km elle, geçiş ücreti boş. */
+export async function rotaKaydi(db: Db, adlar: string[], elleKm: unknown): Promise<{ km: number | null; gecisTl: number | null }> {
+  const r = await rotaHesapla(db, adlar.map((x) => x.trim()).filter(Boolean));
+  if (r?.hizmet) return { km: r.km ?? null, gecisTl: r.gecisTl ?? 0 };
+  return { km: sayiGirdi(elleKm) && Number(elleKm) > 0 ? Number(elleKm) : null, gecisTl: null };
+}
+const gunGecerli = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(`${x}T00:00:00Z`)) && new Date(`${x}T00:00:00Z`).toISOString().slice(0, 10) === x;
+
 export function rotaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -38,16 +60,9 @@ export function rotaYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { noktalar?: unknown };
     const ad = Array.isArray(g.noktalar) ? g.noktalar.map((x) => String(x ?? '').trim()).filter(Boolean) : [];
     if (ad.length < 2 || ad.length > 10) return y.code(400).send({ hata: 'Çıkış ve varış yerini seçiniz.' });
-    const n = ad.map(yerKoordinati); const eksik = ad.filter((_, k) => !n[k]);
+    const eksik = ad.filter((x) => !yerKoordinati(x));
     if (eksik.length) return y.code(400).send({ hata: `Yer listeden seçilmelidir: ${eksik.join(', ')}` });
-    const adres = rotaAdresi(); if (!adres) return { hizmet: false };
-    try {
-      const r = await fetch(`${adres}/route/v1/driving/${n.map((x) => `${x!.boylam},${x!.enlem}`).join(';')}?overview=full&geometries=geojson`, { signal: AbortSignal.timeout(8000) });
-      const j = (await r.json()) as { code?: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] };
-      const rt = j.routes?.[0]; if (!r.ok || j.code !== 'Ok' || !rt) return { hizmet: false, hata: 'Rota bulunamadı; km elle girilir.' };
-      const gecisler = await gecisleriBul(b.db, rt.geometry.coordinates);
-      return { hizmet: true, km: Math.round(rt.distance / 100) / 10, sureDk: Math.round(rt.duration / 60), gecisler, gecisTl: Math.round(gecisler.reduce((t, x) => t + x.ucretTl, 0) * 100) / 100 };
-    } catch { return { hizmet: false, hata: 'Rota hizmetine ulaşılamadı; km elle girilir.' }; }
+    return rotaHesapla(b.db, ad);
   });
 
   s.get('/gecis-ucretleri', oturumlu, async (i, y) => {
@@ -57,7 +72,7 @@ export function rotaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/gecis-ucreti', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await tarifeYetkili(o.kullanici))) return yok(y);
     const g = (i.body ?? {}) as { ad?: string; tur?: string; girisYeri?: string; cikisYeri?: string; ucretTl?: number; yururluk?: string; kaynak?: string };
-    if (!g.ad?.trim() || !['Köprü', 'Tünel', 'Otoyol Kesimi'].includes(g.tur ?? '') || !g.girisYeri?.trim() || !(Number(g.ucretTl) >= 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.yururluk ?? '') || !g.kaynak?.trim()) return y.code(400).send({ hata: 'Ad, tür, geçiş noktası, ücret, yürürlük tarihi ve tarife kaynağı zorunludur.' });
+    if (!g.ad?.trim() || !['Köprü', 'Tünel', 'Otoyol Kesimi'].includes(g.tur ?? '') || !g.girisYeri?.trim() || !(sayiGirdi(g.ucretTl) && Number(g.ucretTl) >= 0) || !gunGecerli(g.yururluk) || !g.kaynak?.trim()) return y.code(400).send({ hata: 'Ad, tür, geçiş noktası, ücret, yürürlük tarihi ve tarife kaynağı zorunludur.' });
     const gr = yerKoordinati(g.girisYeri); const ck = g.cikisYeri?.trim() ? yerKoordinati(g.cikisYeri) : null;
     if (!gr || (g.tur === 'Otoyol Kesimi' && !ck)) return y.code(400).send({ hata: g.tur === 'Otoyol Kesimi' ? 'Otoyol kesiminde giriş ve çıkış noktasını listeden seçiniz.' : 'Geçiş noktasını listeden seçiniz.' });
     const r = (await b.db.query(`INSERT INTO gecis_ucreti (ad, tur, giris_yeri, giris_enlem, giris_boylam, cikis_yeri, cikis_enlem, cikis_boylam, ucret_tl, yururluk, tarife_kaynagi, guncelleyen_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING kimlik`,

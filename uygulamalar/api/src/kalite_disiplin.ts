@@ -29,7 +29,7 @@ export async function eksikKontrolKayitlari(db: Pool, simdi = new Date()): Promi
   const l = (await db.query(EKSIKLER, [simdi])).rows;
   if (!l.length) return false;
   const son = new Date(simdi); son.setHours(17, 0, 0, 0);
-  await kartAc(db, { tur: 'Eksik Kontrol Kayıtları', kategori: 'gorev', baslik: `${haftaAnahtari(simdi)} · Eksik Kontrol Kayıtları (${l.length})`, ozet: `${l.slice(0, 10).map((x) => `${x.no} (${x.dosya_no}): ${x.eksik}`).join(' · ')}${l.length > 10 ? ' …' : ''}. Bugün sayfasındaki listeden kontrolörden "Düzeltme İste" ile isteyiniz.`, sahipRol: await rolId(db, KY), sonZaman: son, nesneTuru: 'Eksik Kontrol Kayıtları', nesneKimligi: haftaAnahtari(simdi), simdi });
+  await kartAc(db, { tur: 'Eksik Kontrol Kayıtları', kategori: 'gorev', baslik: `${haftaAnahtari(simdi)} · Eksik Kontrol Kayıtları (${l.length})`, ozet: `${l.slice(0, 10).map((x) => `${x.no} (${x.dosya_no}): ${x.eksik}`).join(' · ')}${l.length > 10 ? ' …' : ''}. Kontrolörden düzeltme istenmesi bekleniyor.`, sahipRol: await rolId(db, KY), sonZaman: son, nesneTuru: 'Eksik Kontrol Kayıtları', nesneKimligi: haftaAnahtari(simdi), simdi });
   return true;
 }
 
@@ -85,7 +85,7 @@ export async function kaliteVeriDogrulamaAylik(db: Pool, simdi = new Date()): Pr
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const donem = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
   if (!(await birKez(db, 'kalite-veri-dogrulama', donem))) return false;
   const l = (await db.query(`SELECT boyut, count(*)::int n FROM (${VERI_SORUNLARI}) x GROUP BY boyut`)).rows;
-  await kartAc(db, { tur: 'Kalite Verisi Doğrulama', kategori: 'gorev', baslik: `${donem} · Kalite Verisi Doğrulama · Aylık`, ozet: l.length ? `${l.map((x) => `${x.boyut} ${x.n}`).join(' · ')}. Bugün sayfasındaki listeden "Tamamlatma İste" ile kayıt sahibinden tamamlatınız.` : 'Tamlık, tutarlılık ve tekillik sorunu bulunmamaktadır.', sahipRol: await rolId(db, KMY), nesneTuru: 'Kalite Verisi Doğrulama', nesneKimligi: donem, simdi });
+  await kartAc(db, { tur: 'Kalite Verisi Doğrulama', kategori: 'gorev', baslik: `${donem} · Kalite Verisi Doğrulama · Aylık`, ozet: l.length ? `${l.map((x) => `${x.boyut} ${x.n}`).join(' · ')}. Kayıt sahibinden tamamlatılması bekleniyor.` : 'Tamlık, tutarlılık ve tekillik sorunu bulunmamaktadır.', sahipRol: await rolId(db, KMY), nesneTuru: 'Kalite Verisi Doğrulama', nesneKimligi: donem, simdi });
   return true;
 }
 

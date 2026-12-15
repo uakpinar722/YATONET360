@@ -169,7 +169,7 @@ export function anaVeriYollari(s: FastifyInstance, b: Baglam) {
   s.post('/baglama-noktasi/:id/tesis', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tesis?: string };
     if (!UUID.test(id) || !(await sicilci(o.kullanici))) return yok(y);
-    if (!g.tesis || !UUID.test(g.tesis) || !(await b.db.query(`SELECT 1 FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.kimlik = $1 AND k.kayit_rolu = 'Tesis'`, [g.tesis])).rowCount) return y.code(400).send({ hata: 'Tesis kaydını seçiniz.' });
+    if (!g.tesis || !UUID.test(g.tesis) || !(await b.db.query(`SELECT 1 FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.kimlik = $1 AND 'Tesis' = ANY(k.kayit_rolleri)`, [g.tesis])).rowCount) return y.code(400).send({ hata: 'Tesis kaydını seçiniz.' });
     const r = await b.db.query(`UPDATE baglama_noktasi SET tesis_ref = $2 WHERE kimlik = $1 AND tesis_ref IS NULL`, [id, g.tesis]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu nokta bir tesise bağlıdır.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bağlama Noktası Tesise Bağlandı', nesneTuru: 'Bağlama Noktası', nesneKimligi: id, yeni: { tesis: g.tesis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

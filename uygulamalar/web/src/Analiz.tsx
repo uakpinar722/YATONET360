@@ -4,8 +4,8 @@ import { tarihSaat } from './bicim';
 import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
 import { RaporAltbilgisi } from './RaporAltbilgisi';
-import { Bolum, Talimat } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { Bolum, SoruIpucu, Talimat } from './BolumAciklama';
+import { STablo, durumRenk } from './SiraliTablo';
 
 type O = { adet: number; medyan: number | null; p90: number | null; ortalama: number | null; gizli?: boolean };
 type K = O & { grup: string };
@@ -27,9 +27,9 @@ export function Analiz() {
     <tbody>{l.map((x) => <tr key={x.grup}><td data-ad={b}><b>{x.grup}</b></td><td data-ad="Dosya" className="tutar">{x.adet}</td><td data-ad="Medyan (Gün)" className="tutar">{x.gizli ? <em className="rozet gri">Küçük Grup, Değer Gösterilmez</em> : x.medyan ?? '—'}</td><td data-ad="%90'lık (Gün)" className="tutar">{x.gizli ? '—' : x.p90 ?? '—'}</td><td data-ad="Ortalama (Gün)" className="tutar">{x.gizli ? '—' : x.ortalama ?? '—'}</td></tr>)}</tbody></STablo></div>}</>;
   return <details><summary>Süre ve Sapma Analizi</summary><Talimat b="Süre ve Sapma Analizi" />
     {/* CEO 15.12.2026: dönem seçimi tek satırda; çevrim süresi kartlarda (medyan büyük, %90'lık ve ortalama altta) */}
-    <div className="form-kutu"><div className="fk-baslik">Analiz Dönemi</div>
+    <div className="form-kutu"><div className="fk-baslik">Analiz Dönemi<SoruIpucu etiket="Analiz Kapsamı" metin={`Kapsam: ${v.filtre.kapsam}. Üretim: ${tarihSaat(v.uretim)}.`} /></div>{/* CEO 15.12.2026: kapsam satırı ? içinde */}
       <div className="an-donem"><div><label htmlFor="an-b">Başlangıç</label><input id="an-b" type="date" value={f.bas} onChange={(x) => setF({ ...f, bas: x.target.value })} /></div><div><label htmlFor="an-s">Bitiş</label><input id="an-s" type="date" value={f.son} onChange={(x) => setF({ ...f, son: x.target.value })} /></div><button className="btn2 kucuk btn-olumlu" onClick={() => void yk()}>Uygula</button></div>
-      <p className="ince">Kapsam: {v.filtre.kapsam} · {v.filtre.bas.split('-').reverse().join('.')} – {v.filtre.son.split('-').reverse().join('.')} · Üretim: {tarihSaat(v.uretim)}</p></div>
+</div>
     <Bolum b="Çevrim Süresi" />
     <div className="kpi-satiri">{([['Toplam Geçen Süre', 'Yetkili duraklamalar dahil', v.cevrim.toplam], ['Net Çalışma Süresi', 'Duraklamalar hariç', v.cevrim.net]] as const).map(([et, alt, x]) => <div key={et} className="kpi"><div className="kpi-et">{et}</div>
       {x.gizli ? <><div className="kpi-deger">{x.adet} Dosya</div><div className="kpi-alt">Küçük grup; değer gösterilmez</div></> : <><div className="kpi-deger">{x.medyan !== null ? `${x.medyan} Gün` : '—'}</div><div className="kpi-alt">Medyan · {alt}</div>
@@ -38,7 +38,7 @@ export function Analiz() {
     <Bolum b="Kırılımlar (Net Süre)" />{tablo('Hizmet türü', v.kirilim.hizmet)}{tablo('Branş', v.kirilim.brans)}{tablo('Öncelik', v.kirilim.oncelik)}
     {v.firma && <><Bolum b="Firma Karşılaştırması (İş Karışımına Göre Normalize)" /><div className="not">Endeks 1,0 = aynı branş ve öncelikteki dosyaların medyanı. En az {v.asgariGrup} dosyası olmayan firma sıralanmaz.</div>
       {v.firma.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="tutar">Dosya</th><th className="tutar">Endeks</th></tr></thead>
-        <tbody>{v.firma.map((x) => <tr key={x.firma}><td data-ad="Firma"><b>{x.firma}</b></td><td data-ad="Dosya" className="tutar">{x.dosya}</td><td data-ad="Endeks" className="tutar">{x.endeks !== null ? x.endeks.toLocaleString('tr-TR') : <em className="rozet gri">{x.durum}</em>}</td></tr>)}</tbody></STablo></div>}</>}
+        <tbody>{v.firma.map((x) => <tr key={x.firma}><td data-ad="Firma"><b>{x.firma}</b></td><td data-ad="Dosya" className="tutar">{x.dosya}</td><td data-ad="Endeks" className="tutar">{x.endeks !== null ? x.endeks.toLocaleString('tr-TR') : <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>}</td></tr>)}</tbody></STablo></div>}</>}
     <Bolum b="Eğilim (Son 12 Ay)" />{v.egilim.seri.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Ay</th><th className="tutar">Açılan</th><th className="tutar">Kapanan</th><th className="tutar">Net Medyan (Gün)</th><th>Kırılma</th></tr></thead>
       <tbody>{v.egilim.seri.map((x) => { const kr = v.egilim.kirilma.filter((k) => k.ay === x.ay); return <tr key={x.ay}><td data-ad="Ay" className="sut-dar"><b>{x.ay}</b></td><td data-ad="Açılan" className="tutar">{x.acilan}</td><td data-ad="Kapanan" className="tutar">{x.kapanan}</td><td data-ad="Net Medyan (Gün)" className="tutar">{x.netMedyan ?? '—'}</td><td data-ad="Kırılma">{kr.length ? kr.map((k, i) => <em key={i} className="rozet sari">▲ {k.aciklama}</em>) : '—'}</td></tr>; })}</tbody></STablo></div>}
     <Bolum b="Maliyet ve Süre Sapması" />{v.sapma.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="tutar">İlk Plan (EUR)</th><th className="tutar">Onaylı Değişiklik (EUR)</th><th className="tutar">Fiilî (EUR)</th><th className="tutar">Açıklanamayan (EUR)</th><th className="tutar">Süre Sapması (Gün)</th><th>Beklenmeyen Koşul</th></tr></thead>

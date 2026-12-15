@@ -113,7 +113,9 @@ export function kapanisEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/zorunlu-formlar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    return zorunluFormlar(b.db, id);
+    // YK-1: istisna alanı yalnız dosyanın Dosya Sorumlusuna gösterilir (kayıt ucuyla aynı denetim).
+    const istisnaGirer = (await b.db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.dosya_sorumlusu_ref === o.kullanici;
+    return (await zorunluFormlar(b.db, id)).map((x) => ({ ...x, istisnaGirer }));
   });
   // Ek II: kullanılmayan zorunlu form için Dosya Sorumlusu gerekçeli istisna ve eşdeğer kontrolü kaydeder; kayıt değişmez.
   s.post('/dosya/:id/zorunlu-form-istisnasi', oturumlu, async (i, y) => {

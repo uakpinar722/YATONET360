@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
-import { Bolum, Talimat } from './BolumAciklama';
+import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 
 type P = { kimlik: string; ad: string; rol: string; yuk: number; esik: number; kullanilabilir: number; doluluk: number | null; kritikDosya: number; ortalamaZorluk: number | null; izinGunu: number; nobetVardiyasi: number; planliKesif: string[] };
@@ -30,7 +30,7 @@ export function Kapasite() {
     {v.personel.length === 0 ? <Bos m="Kapasite hesaplanacak personel bulunmamaktadır." adim="Dosya rollerine personel atandığında burada iş yükü görünür." />
       : <div className="tablo"><STablo className="kartli"><thead><tr><th>Personel</th><th className="sut-dar">Rol</th><th className="tutar">Yük / Kullanılabilir</th><th className="kp-sut">Doluluk</th><th className="tutar">Kritik / Yüksek</th><th>Durum</th></tr></thead>
         <tbody>{v.personel.map((p) => <tr key={`${p.kimlik}${p.rol}`}><td data-ad="Personel"><b>{p.ad}</b></td><td data-ad="Rol" className="sut-dar">{p.rol}</td><td data-ad="Yük / Kullanılabilir" className="tutar">{p.yuk} / {p.kullanilabilir}<div className="not">Eşik {p.esik}</div></td><td data-ad="Doluluk" className="kp-sut"><Doluluk d={p.doluluk} /></td><td data-ad="Kritik / Yüksek" className="tutar">{p.kritikDosya}</td>
-          <td data-ad="Durum"><span className="ye-rozetler">{p.ortalamaZorluk !== null && <em className="rozet gri">Ortalama Zorluk {p.ortalamaZorluk}</em>}{p.izinGunu > 0 && <em className="rozet sari">İzin {p.izinGunu} Gün</em>}{p.nobetVardiyasi > 0 && <em className="rozet lac">Nöbet {p.nobetVardiyasi}</em>}{p.planliKesif.length > 0 && <em className="rozet gri" title={p.planliKesif.join(', ')}>Planlı Keşif {p.planliKesif.length}</em>}{p.ortalamaZorluk === null && !p.izinGunu && !p.nobetVardiyasi && !p.planliKesif.length && '—'}</span></td></tr>)}</tbody></STablo></div>}
+          <td data-ad="Durum"><span className="ye-rozetler">{p.ortalamaZorluk !== null && <em className="rozet gri">Ortalama Zorluk {p.ortalamaZorluk}</em>}{p.izinGunu > 0 && <em className="rozet sari">İzin {p.izinGunu} Gün</em>}{p.nobetVardiyasi > 0 && <em className="rozet lac">Nöbet {p.nobetVardiyasi}</em>}{p.planliKesif.length > 0 && <><em className="rozet gri">Planlı Keşif {p.planliKesif.length}</em><SoruIpucu metin={p.planliKesif.join(', ')} /></>}{p.ortalamaZorluk === null && !p.izinGunu && !p.nobetVardiyasi && !p.planliKesif.length && '—'}</span></td></tr>)}</tbody></STablo></div>}
     <Bolum b="Çözüm Ortakları" />
     {v.firmalar.length === 0 ? <Bos m="Kapasite hesaplanacak Çözüm Ortağı bulunmamaktadır." adim="Çözüm Ortağına iş emri verildiğinde burada aktif iş ve kapasite görünür." />
       : <div className="tablo"><STablo className="kartli"><thead><tr><th>Çözüm Ortağı</th><th className="tutar">Aktif İş / Kapasite</th><th className="kp-sut">Doluluk</th><th className="tutar">Kritik</th><th className="tutar">Ekipman</th><th>Uyarılar</th></tr></thead>

@@ -62,7 +62,8 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/kurtarma-sonuc', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, s.veriler, s.durum FROM kurtarma_operasyonu k JOIN kurtarma_sonuc s ON s.operasyon_ref = k.kimlik WHERE k.dosya_ref = $1 ORDER BY s.zaman DESC`, [id])).rows;
+    // YK-1: kontrol kararını dosyanın Dosya Sorumlusu verir (kayıt ucuyla aynı denetim).
+    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, s.veriler, s.durum, d.dosya_sorumlusu_ref = $2 AS kontrol_eder FROM kurtarma_operasyonu k JOIN kurtarma_sonuc s ON s.operasyon_ref = k.kimlik JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.dosya_ref = $1 ORDER BY s.zaman DESC`, [id, o.kullanici])).rows;
   });
   s.post('/kurtarma/:id/sonuc-kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
