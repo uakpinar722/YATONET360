@@ -425,9 +425,9 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
     expect(k.zincir).toHaveLength(3);
     { // T-YG1592: sipariş onay kartında beş sistem kontrolü ve son onay makamı
       const sk = (await o.ist('GET', `/api/is/${k.kimlik}/siparis-kontrolleri`, await o.gir('tym'))).json();
-      expect(sk.kontroller.map((x: { ad: string }) => x.ad)).toEqual(['Aynı Şartla Karşılaştırma', 'Seçim Gerekçesi', 'Onaylı Kaynak', 'Eşik Altına Bölünmeme', 'Görev Ayrılığı', 'K3/K4 Belge ve Giriş Kontrolü Şartı']);
+      expect(sk.kontroller.map((x: { ad: string }) => x.ad)).toEqual(['Aynı Şartla Karşılaştırma', 'Seçim Gerekçesi', 'Onaylı Kaynak', 'Eşik Altına Bölünmeme', 'Görev Ayrılığı', 'Kalite ve Emniyet Kritik Belge ve Giriş Kontrolü Şartı']);
       expect(sk.kontroller[5].sonuc).toBe(true); expect(sk.kritikSinif).toBe('K3'); // T-YG1593-K3
-      const gs = (await o.ist('GET', '/api/tedarik/mudurluk-gostergeleri', await o.gir('tym'))).json(); expect(gs.map((x: any) => x.ad)).toContain('Kritik kalem izlenebilirliği (K3–K4)'); // T-YG1593-GOSTERGE
+      const gs = (await o.ist('GET', '/api/tedarik/mudurluk-gostergeleri', await o.gir('tym'))).json(); expect(gs.map((x: any) => x.ad)).toContain('Kritik kalem izlenebilirliği (Kalite ve Emniyet Kritik)'); // T-YG1593-GOSTERGE
       expect((await o.ist('GET', '/api/tedarik/mudurluk-gostergeleri', await o.gir('ds'))).statusCode).toBe(404);
       { // T-YG1594-KAYNAK: K4 tek kaynak bağımlılığı, ikinci kaynak planı, muadil gözden geçirme görevi; YG-784 tedarikçi karnesi
         await o.sup.query(`UPDATE tedarik_siparisi SET kritik_sinif = 'K4' WHERE kimlik = $1`, [id]);

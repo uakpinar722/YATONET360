@@ -594,7 +594,7 @@ const teknikAtama: Sorgu = { kapsam: 'Zorluk katsayısıyla ağırlıklı: Tekni
 const belgeUyari: Sorgu = { kapsam: 'Dönemde Sicil Sorumlusuna düşen 30 gün belge uyarılarında firmaya da 2 iş günü içinde bildirim kaydı aranıyor.', sql: `SELECT count(DISTINCT n.olay_anahtari) payda,
   count(DISTINCT n.olay_anahtari) FILTER (WHERE EXISTS (SELECT 1 FROM bildirim f JOIN kurulus_kullanici kk ON kk.kullanici_ref = f.kullanici_ref WHERE f.olay_anahtari = n.olay_anahtari AND ${IST_GUN('f.zaman')} <= is_gunu_ekle(${IST_GUN('n.zaman')}, 2))) pay
   FROM bildirim n WHERE n.kullanici_ref = $1 AND n.olay_anahtari LIKE 'sicil-belge-30:%' AND ${ay('n.zaman')}` };
-const izlenebilirlik: Sorgu = { kapsam: 'Dönemde kabul edilen malzeme girişlerinde lot/seri numarası, sevkte sertifika ve dosya bağı aranıyor; K3–K4 ayrımı ve montaj yeri bağı ayrıca sayılmıyor.', sql: `SELECT count(*) payda,
+const izlenebilirlik: Sorgu = { kapsam: 'Dönemde kabul edilen malzeme girişlerinde lot/seri numarası, sevkte sertifika ve dosya bağı aranıyor; Kalite ve Emniyet Kritik ayrımı ve montaj yeri bağı ayrıca sayılmıyor.', sql: `SELECT count(*) payda,
   count(*) FILTER (WHERE coalesce(trim(m.lot_no), '') <> '' AND s.dosya_ref IS NOT NULL AND EXISTS (SELECT 1 FROM tedarik_sevki v WHERE v.siparis_ref = m.siparis_ref AND v.sertifika_ref IS NOT NULL)) pay
   FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE ${GENEL} AND m.kabul_karari IN ('Kabul', 'Koşullu Kabul') AND m.onay_zamani IS NOT NULL AND ${ay('m.onay_zamani')}` };
 const talepSiparis: Sorgu = { kapsam: 'Dosyadaki tedarikçi teklif talebinden ilk siparişin onaya arzına kadar: Kritik/Yüksek öncelikte 1, diğerlerinde 3 iş günü.', sql: `SELECT count(*) payda,

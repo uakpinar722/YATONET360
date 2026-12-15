@@ -21,7 +21,7 @@ export async function tedarikGostergeleri(db: Pool) {
   const q = (await db.query(`SELECT count(*)::int n, count(*) FILTER (WHERE kapanma_zamani IS NOT NULL AND kapanma_zamani <= olusturma_zamani + interval '10 days')::int z FROM is_karti WHERE tur = 'Karantina Kararı' AND olusturma_zamani >= now() - interval '90 days' AND (kapanma_zamani IS NOT NULL OR olusturma_zamani < now() - interval '10 days')`)).rows[0];
   return [
     { ad: 'Zamanında teslim oranı', deger: oran(t.z, t.n), pay: t.z, payda: t.n, hedef: '≥ %90' },
-    { ad: 'Kritik kalem izlenebilirliği (K3–K4)', deger: oran(k.tam, k.n), pay: k.tam, payda: k.n, hedef: '%100' },
+    { ad: 'Kritik kalem izlenebilirliği (Kalite ve Emniyet Kritik)', deger: oran(k.tam, k.n), pay: k.tam, payda: k.n, hedef: '%100' },
     { ad: 'Karantina kapanışı (10 gün)', deger: oran(q.z, q.n), pay: q.z, payda: q.n, hedef: '≥ %90' },
   ];
 }

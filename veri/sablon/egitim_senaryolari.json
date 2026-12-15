@@ -13414,7 +13414,7 @@
       "metin": "Rapor kendiliğinden derlendiği için işlem gerekmez."
      },
      {
-      "metin": "Raporu inceleyip 'Onaya Gönder' ile Teknik ve Operasyon Direktörüne gönderir; yönetim gözden geçirmesine K4 kaynakları, tek kaynak bağımlılıklarını, sipariş gecikmelerini, karantina stoklarını, muadil onaylarını ve geri çağırma kayıtlarını raporlarım.",
+      "metin": "Raporu inceleyip 'Onaya Gönder' ile Teknik ve Operasyon Direktörüne gönderir; yönetim gözden geçirmesine Emniyet Kritik kaynakları, tek kaynak bağımlılıklarını, sipariş gecikmelerini, karantina stoklarını, muadil onaylarını ve geri çağırma kayıtlarını raporlarım.",
       "dogru": true
      },
      {
@@ -13424,7 +13424,7 @@
       "metin": "Olumsuz tedarikçi verilerini rapordan çıkarırım."
      }
     ],
-    "aciklama": "Aylık tedarik raporu Tedarik Yönetimi Müdürüne düşer ve 'Onaya Gönder' ile Teknik ve Operasyon Direktörüne gider; yönetim gözden geçirmesine K4 kaynaklar, tek kaynak bağımlılıkları, açık sipariş gecikmeleri, karantina stokları, muadil onayları ve geri çağırma kayıtları raporlanır.",
+    "aciklama": "Aylık tedarik raporu Tedarik Yönetimi Müdürüne düşer ve 'Onaya Gönder' ile Teknik ve Operasyon Direktörüne gider; yönetim gözden geçirmesine Emniyet Kritik kaynaklar, tek kaynak bağımlılıkları, açık sipariş gecikmeleri, karantina stokları, muadil onayları ve geri çağırma kayıtları raporlanır.",
     "kaynak": "YG-2742; Tedarik Yönetimi Müdürü görev tanımı, Aylık"
    }
   ]
@@ -13562,19 +13562,19 @@
  },
  {
   "kod": "EGT-TD-05",
-  "ad": "K4 Tek Kaynak ve Muadil Liste Gözden Geçirmesi",
-  "ozet": "K4 tek kaynak bağımlılığında ikinci kaynak planını, Mart ve Eylül muadil liste gözden geçirmesini ve kaynak kaydı ile teknik eşdeğerlik ayrımını uygular.",
+  "ad": "Emniyet Kritik Tek Kaynak ve Muadil Liste Gözden Geçirmesi",
+  "ozet": "Emniyet Kritik tek kaynak bağımlılığında ikinci kaynak planını, Mart ve Eylül muadil liste gözden geçirmesini ve kaynak kaydı ile teknik eşdeğerlik ayrımını uygular.",
   "sira": 207,
   "sure_dk": 15,
   "dosya": {
    "no": "EGT-7018",
    "yat": "Eğitim Yatı Meşe",
-   "olay": "K4 sınıfı dümen sistemi parçası"
+   "olay": "Emniyet Kritik dümen sistemi parçası"
   },
   "adimlar": [
    {
     "rol": "Tedarik Yönetimi Müdürü",
-    "durum": "Kaynak ve Risk bölümünde bir üretici parça numarası, son 24 ayda K4 siparişlerinde yalnız bir tedarikçiden alındığı için tek kaynak bağımlılığı olarak görünüyor; onaylı muadil sayısı 0.",
+    "durum": "Kaynak ve Risk bölümünde bir üretici parça numarası, son 24 ayda Emniyet Kritik siparişlerinde yalnız bir tedarikçiden alındığı için tek kaynak bağımlılığı olarak görünüyor; onaylı muadil sayısı 0.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -13592,7 +13592,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "K4 kritik kaynaklarda tek firmaya bağımlılık kaydedilir; teknik olarak mümkünse ikinci kaynak geliştirme planı kurulur, alternatif yoksa stok, süre ve acil durum planı güçlendirilir.",
+    "aciklama": "Emniyet Kritik kritik kaynaklarda tek firmaya bağımlılık kaydedilir; teknik olarak mümkünse ikinci kaynak geliştirme planı kurulur, alternatif yoksa stok, süre ve acil durum planı güçlendirilir.",
     "kaynak": "YG-2762; Tedarik Yönetimi Müdürü görev tanımı, Sürekli"
    },
    {
@@ -14125,7 +14125,7 @@
       "metin": "Sorumluya atayıp eksikleri tedarikçiyle tamamlatırım."
      },
      {
-      "metin": "Kritik sınıfı K1 olarak kendim doldururum."
+      "metin": "Kritik sınıfı Genel Sarf olarak kendim doldururum."
      },
      {
       "metin": "Talebi eksik hâliyle bekletirim."
@@ -14924,7 +14924,7 @@
  {
   "kod": "EGT-TD-16",
   "ad": "Müdür Yardımcısı Kademesinde Sipariş Onayı",
-  "ozet": "Müdür yardımcılığı kademesinde K3/K4 belge şartını, kademe bekleme süresini, arz yönünü ve nihai ret yetkisinin olmadığını uygular.",
+  "ozet": "Müdür yardımcılığı kademesinde Kalite ve Emniyet Kritik belge şartını, kademe bekleme süresini, arz yönünü ve nihai ret yetkisinin olmadığını uygular.",
   "sira": 218,
   "sure_dk": 15,
   "dosya": {
@@ -14935,7 +14935,7 @@
   "adimlar": [
    {
     "rol": "Tedarik Müdür Yardımcısı",
-    "durum": "Tedarik Yöneticisinin uygun görüşüyle 6.400,00 EUR'luk sipariş kartı geldi. Altıncı kontrol 'K3/K4 Belge ve Giriş Kontrolü Şartı' olumsuz: sipariş K3 seçilmiş ama belge şartı yazılmamış.",
+    "durum": "Tedarik Yöneticisinin uygun görüşüyle 6.400,00 EUR'luk sipariş kartı geldi. Altıncı kontrol 'Kalite ve Emniyet Kritik Belge ve Giriş Kontrolü Şartı' olumsuz: sipariş Kalite Kritik seçilmiş ama belge şartı yazılmamış.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -14943,17 +14943,17 @@
       "metin": "Kontrol onayı engellemediği için arz ederim."
      },
      {
-      "metin": "Kritik sınıfı K1'e çevirip arz ederim."
+      "metin": "Kritik sınıfı Genel Sarf'e çevirip arz ederim."
      },
      {
       "metin": "Şartı tedarikçiye sözlü bildirip arz ederim."
      },
      {
-      "metin": "K3'te belge ve giriş kontrolü şartının siparişe yazılması gerektiğinden 'Gerekçeyle İade Et' ile iade ederim.",
+      "metin": "Kalite Kritik kalemde belge ve giriş kontrolü şartının siparişe yazılması gerektiğinden 'Gerekçeyle İade Et' ile iade ederim.",
       "dogru": true
      }
     ],
-    "aciklama": "K3 ve K4'te belge ve giriş kontrolü şartları siparişe yazılır; altıncı kontrol olumsuz görünür ama onayı engellemez, karar makamındır. K3 ve K4 kalemlerde kaynak, belge ve giriş kontrolü derinliğinin artırıldığı gözetilir.",
+    "aciklama": "Kalite Kritik ve Emniyet Kritik'te belge ve giriş kontrolü şartları siparişe yazılır; altıncı kontrol olumsuz görünür ama onayı engellemez, karar makamındır. Kalite Kritik ve Emniyet Kritik kalemlerde kaynak, belge ve giriş kontrolü derinliğinin artırıldığı gözetilir.",
     "kaynak": "YG-2574; YG-1593; Tedarik Müdür Yardımcısı görev tanımı, Sürekli"
    },
    {
@@ -14977,7 +14977,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "İşlem bir dosya üzerindeyken başka dosyanın belgesi seçilemez; K3/K4 kalemde belge şartı siparişe yazılır.",
+    "aciklama": "İşlem bir dosya üzerindeyken başka dosyanın belgesi seçilemez; Kalite ve Emniyet Kritik kalemde belge şartı siparişe yazılır.",
     "kaynak": "YG-2911; YG-2574"
    },
    {
@@ -15444,7 +15444,7 @@
  {
   "kod": "EGT-TD-20",
   "ad": "Kritik Kalem İzlenebilirliği ve Raf Ömrü",
-  "ozet": "K3–K4 kalemlerde belge ve montaj yeri bağının tamamlanmasını, eksik sertifikada işlem atamayı ve raf ömrü kontrolünü uygular.",
+  "ozet": "Kalite ve Emniyet Kritik kalemlerde belge ve montaj yeri bağının tamamlanmasını, eksik sertifikada işlem atamayı ve raf ömrü kontrolünü uygular.",
   "sira": 222,
   "sure_dk": 10,
   "dosya": {
@@ -15455,12 +15455,12 @@
   "adimlar": [
    {
     "rol": "Tedarik Müdür Yardımcısı",
-    "durum": "Günlük listede K4 sınıfı bir siparişe ait teslimin sertifikası eksik görünüyor.",
+    "durum": "Günlük listede Emniyet Kritik sınıfı bir siparişe ait teslimin sertifikası eksik görünüyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "K4'te belge montajdan sonra tamamlanabilir; montaja izin veririm."
+      "metin": "Emniyet Kritik kalemde belge montajdan sonra tamamlanabilir; montaja izin veririm."
      },
      {
       "metin": "Sertifikayı tedarikçinin beyanıyla yeterli sayarım."
@@ -15469,11 +15469,11 @@
       "metin": "Listeyi ay sonunda incelerim."
      },
      {
-      "metin": "Eksik sertifikalı teslimi sorumlu Tedarik Sorumlusuna işlem olarak atarım; K3–K4'te izlenebilirlik tam olmalıdır.",
+      "metin": "Eksik sertifikalı teslimi sorumlu Tedarik Sorumlusuna işlem olarak atarım; Kalite ve Emniyet Kritik kalemlerde izlenebilirlik tam olmalıdır.",
       "dogru": true
      }
     ],
-    "aciklama": "Müdür Yardımcısı eksik sertifikalı teslimleri günlük listeleyip sorumlu Tedarik Sorumlusuna işlem atar; K3–K4 kalemlerde seri/parti, sertifika ve montaj yeri bağı %100 hedeflenir.",
+    "aciklama": "Müdür Yardımcısı eksik sertifikalı teslimleri günlük listeleyip sorumlu Tedarik Sorumlusuna işlem atar; Kalite ve Emniyet Kritik kalemlerde seri/parti, sertifika ve montaj yeri bağı %100 hedeflenir.",
     "kaynak": "Tedarik Müdür Yardımcısı görev tanımı, Günlük ve Karne göstergeleri"
    },
    {
@@ -15502,7 +15502,7 @@
    },
    {
     "rol": "Tedarik Müdür Yardımcısı",
-    "durum": "Montaj tamamlandı; Malzeme Tüketim ve Bölüm Kapanışı kaydında K4 parçanın montaj yeri alanı boş.",
+    "durum": "Montaj tamamlandı; Malzeme Tüketim ve Bölüm Kapanışı kaydında Emniyet Kritik parçanın montaj yeri alanı boş.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -15520,7 +15520,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Kritik kalem izlenebilirliği, K3–K4 kalemlerde seri/parti, sertifika ve montaj yeri bağı tam olanlarla ölçülür (Malzeme Belge Kontrolü, Malzeme Tüketim ve Bölüm Kapanışı).",
+    "aciklama": "Kritik kalem izlenebilirliği, Kalite ve Emniyet Kritik kalemlerde seri/parti, sertifika ve montaj yeri bağı tam olanlarla ölçülür (Malzeme Belge Kontrolü, Malzeme Tüketim ve Bölüm Kapanışı).",
     "kaynak": "Tedarik Müdür Yardımcısı görev tanımı, Karne göstergeleri; YG-2579"
    },
    {

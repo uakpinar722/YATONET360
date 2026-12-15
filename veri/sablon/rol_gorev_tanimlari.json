@@ -12182,11 +12182,11 @@
 },
 {
 "t": "m",
-"m": "Tedarikçinin onaylı kaynak listesinde (kategori, marka, bölge, kritik sınıf K1–K4, statü) bulunmasını sipariş anında yeniden kontrol ettirmek; süresi dolmuş belge veya askıdaki kaynakla siparişe izin vermemek – sicil kaydı Firma Yönetimi Müdürlüğündedir"
+"m": "Tedarikçinin onaylı kaynak listesinde (kategori, marka, bölge, kritik sınıf kritik sınıf (Genel Sarf, Standart Teknik Malzeme, Kalite Kritik, Emniyet Kritik), statü) bulunmasını sipariş anında yeniden kontrol ettirmek; süresi dolmuş belge veya askıdaki kaynakla siparişe izin vermemek – sicil kaydı Firma Yönetimi Müdürlüğündedir"
 },
 {
 "t": "m",
-"m": "K4 kritik kaynaklarda tek firmaya bağımlılığı kaydetmek, teknik olarak mümkünse ikinci kaynak geliştirme planı kurmak; alternatif yoksa stok, süre ve acil durum planını güçlendirmek"
+"m": "Emniyet Kritik kritik kaynaklarda tek firmaya bağımlılığı kaydetmek, teknik olarak mümkünse ikinci kaynak geliştirme planı kurmak; alternatif yoksa stok, süre ve acil durum planını güçlendirmek"
 },
 {
 "t": "m",
@@ -12242,7 +12242,7 @@
 },
 {
 "t": "m",
-"m": "Yönetim gözden geçirmesine K4 kaynaklar, tek kaynak bağımlılıkları, süresi dolan yetkiler, açık sipariş gecikmeleri, karantina stokları, muadil onayları ve geri çağırma kayıtlarını raporlamak"
+"m": "Yönetim gözden geçirmesine Emniyet Kritik kaynaklar, tek kaynak bağımlılıkları, süresi dolan yetkiler, açık sipariş gecikmeleri, karantina stokları, muadil onayları ve geri çağırma kayıtlarını raporlamak"
 },
 {
 "t": "m",
@@ -12496,7 +12496,7 @@
 },
 {
 "t": "m",
-"m": "K3 ve K4 kritik kalemlerde kaynak, belge ve giriş kontrolü derinliğinin artırıldığını gözetmek"
+"m": "Kalite Kritik ve Emniyet Kritik kritik kalemlerde kaynak, belge ve giriş kontrolü derinliğinin artırıldığını gözetmek"
 },
 {
 "t": "m",

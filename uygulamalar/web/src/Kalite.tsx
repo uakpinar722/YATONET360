@@ -23,6 +23,10 @@ export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, e
 const NOKTA_KODU: Record<string, string> = { Bekletme: 'H', Tanıklık: 'W', 'Belge İnceleme': 'R' };
 export const noktaAdi = (t: string) => NOKTA_KODU[t] ? `${t} (${NOKTA_KODU[t]})` : t;
 
+/** KRT-1A (CEO 15.12.2026): malzeme kritik sınıfları; ekranda ad yazılır, kayıtta kod (K1–K4) tutulur. */
+export const KRITIK_SINIF: [string, string, string][] = [['K1', 'Genel Sarf', 'risk yok'], ['K2', 'Standart Teknik Malzeme', 'genel teknik malzeme'], ['K3', 'Kalite Kritik', 'performans veya garantiyi etkiler; sertifika ve giriş kontrolü'], ['K4', 'Emniyet Kritik', 'can, yapı, su geçirmezlik, yangın, elektrik; sertifika, giriş kontrolü ve lot izlenebilirliği']];
+export const kritikSinifAdi = (k: string | null | undefined) => KRITIK_SINIF.find((x) => x[0] === k)?.[1] ?? k ?? '—';
+
 export function BelgeSec({ ad, bagTuru, bagKimligi, deger, sec, kabul = '.pdf,.jpg,.jpeg,.png', tur, belgeTarihi }: { ad: string; bagTuru: string; bagKimligi: string; deger: string; sec: (x: string) => void; kabul?: string; tur?: string; belgeTarihi?: string }) {
   const [h, setH] = useState('');
   const kimlik = `b-${ad.replace(/\s/g, '')}-${bagKimligi.slice(0, 6)}`;
@@ -245,7 +249,7 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
       {ts && <>
         <div className="yan"><label htmlFor="sp-ted">Tedarikçi</label><select id="sp-ted" value={f.tedarikci} onChange={(e) => setF({ ...f, tedarikci: e.target.value })}><option value="">Seçiniz</option>{ted.map((x) => <option key={x.kimlik} value={x.kimlik} disabled={Boolean(x.engel)}>{x.ticari_unvan}{x.engel ? ` · ${x.engel}` : ''}</option>)}</select>
         <label htmlFor="sp-dil">Sipariş Dili</label><select id="sp-dil" value={f.dil} onChange={(e) => setF({ ...f, dil: e.target.value })}>{['Türkçe', 'İngilizce'].map((x) => <option key={x}>{x}</option>)}</select>
-        <label htmlFor="sp-ks">Kritik Sınıf</label><select id="sp-ks" value={(f as Record<string, string>).kritikSinif ?? ''} onChange={(e) => setF({ ...f, kritikSinif: e.target.value } as typeof f)}><option value="">Seçiniz</option>{['K1', 'K2', 'K3', 'K4'].map((x) => <option key={x}>{x}</option>)}</select></div>
+        <label htmlFor="sp-ks">Kritik Sınıf</label><select id="sp-ks" value={(f as Record<string, string>).kritikSinif ?? ''} onChange={(e) => setF({ ...f, kritikSinif: e.target.value } as typeof f)}><option value="">Seçiniz</option>{KRITIK_SINIF.map(([k, ad, ac]) => <option key={k} value={k}>{ad} ({ac})</option>)}</select></div>
         {['K3', 'K4'].includes((f as Record<string, string>).kritikSinif ?? '') && <><label htmlFor="sp-bs">Belge ve Giriş Kontrolü Şartları (Sertifika, Uygunluk Belgesi, Giriş Kontrolü)</label><input id="sp-bs" value={(f as Record<string, string>).belgeSartlari ?? ''} onChange={(e) => setF({ ...f, belgeSartlari: e.target.value } as typeof f)} /></>}
         {yaz('teklifRef', 'Tedarikçi Teklif No')}{yaz('kullanim', 'Nihai Kullanım Yeri')}{yaz('teslimTarihi', 'Teslim Tarihi', 'date')}{yaz('teslimYeri', 'Teslim Yeri')}{yaz('olcut', 'Kabul Ölçütü')}{yaz('gerekce', 'Seçim Gerekçesi')}{yaz('tanim', 'Ürün')}{yaz('parcaNo', 'Üretici Parça No')}{yaz('miktar', 'Sipariş Miktarı')}{yaz('birim', 'Birim')}{yaz('bedel', 'Birim Bedel (EUR)')}
         <OnayaGonder rol="Tedarik Yönetimi Müdürü" className="btn2" onClick={() => yap(istek(`/dosya/${id}/siparis`, { ...f, kalemler: [{ tanim: f.tanim, parcaNo: f.parcaNo, miktar: sayi(f.miktar), birim: f.birim, bedel: sayi(f.bedel) }] }), 'Sipariş onaya gönderildi.')}>Siparişi Onaya Gönder</OnayaGonder>

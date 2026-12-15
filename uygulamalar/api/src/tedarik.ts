@@ -97,7 +97,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.teklifRef?.trim() || !g.kullanim?.trim() || !g.teslimTarihi || !g.teslimYeri?.trim() || !g.olcut?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Tedarikçi, teklif, kullanım yeri, teslim, kabul ölçütü ve seçim gerekçesi zorunludur.' });
     const kl = g.kalemler ?? [];
     const ks = (i.body as { kritikSinif?: string; belgeSartlari?: string }).kritikSinif || null; const bs = (i.body as { belgeSartlari?: string }).belgeSartlari?.trim() || null; // YG-1593
-    if (ks && !['K1', 'K2', 'K3', 'K4'].includes(ks)) return y.code(400).send({ hata: 'Kritik sınıfı K1–K4 arasından seçiniz.' });
+    if (ks && !['K1', 'K2', 'K3', 'K4'].includes(ks)) return y.code(400).send({ hata: 'Kritik sınıfı listeden seçiniz.' });
     if (!kl.length || kl.some((k) => !k.tanim?.trim() || !k.parcaNo?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim() || !(sayiGirdi(k.bedel) && Number(k.bedel) >= 0))) return y.code(400).send({ hata: 'Kalem bilgileri eksiktir.' });
     const f = (await b.db.query(`SELECT kayit_rolu, kayit_asamasi, ag_statusu FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
     if (!f || f.kayit_rolu !== 'Tedarikçi') return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
@@ -154,7 +154,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       { ad: 'Eşik Altına Bölünmeme', sonuc: diger.n === 0, aciklama: diger.n === 0 ? 'Aynı dosyada bu tedarikçiye başka sipariş yoktur.' : `Aynı dosyada bu tedarikçiye ${diger.n} sipariş daha var (${tutar(diger.t)} EUR); onay makamı kümülatif tutarla belirlenmiştir.` },
       { ad: 'Görev Ayrılığı', sonuc: s.hazirlayan_ref !== o.kullanici && !onaylayan, aciklama: s.hazirlayan_ref === o.kullanici ? 'Siparişi siz hazırladınız; karar veremezsiniz.' : 'Hazırlayan onay zincirinde karar vermemiştir.' },
       // YG-1593: K3/K4 kritik kalemde belge (sertifika, uygunluk belgesi) ve giriş kontrolü şartları siparişte yazılı olmalıdır.
-      { ad: 'K3/K4 Belge ve Giriş Kontrolü Şartı', sonuc: Boolean(s.kritik_sinif) && (!['K3', 'K4'].includes(s.kritik_sinif) || String(s.belge_giris_sartlari ?? '').trim().length > 0), aciklama: !s.kritik_sinif ? 'Kritik sınıf girilmemiştir.' : ['K3', 'K4'].includes(s.kritik_sinif) ? (String(s.belge_giris_sartlari ?? '').trim() ? `${s.kritik_sinif}: ${s.belge_giris_sartlari}` : `${s.kritik_sinif} kalemde belge ve giriş kontrolü şartları siparişte yazılı değildir.`) : `${s.kritik_sinif}: ek belge şartı aranmaz.` },
+      { ad: 'Kalite ve Emniyet Kritik Belge ve Giriş Kontrolü Şartı', sonuc: Boolean(s.kritik_sinif) && (!['K3', 'K4'].includes(s.kritik_sinif) || String(s.belge_giris_sartlari ?? '').trim().length > 0), aciklama: !s.kritik_sinif ? 'Kritik sınıf girilmemiştir.' : ['K3', 'K4'].includes(s.kritik_sinif) ? (String(s.belge_giris_sartlari ?? '').trim() ? `${s.kritik_sinif}: ${s.belge_giris_sartlari}` : `${s.kritik_sinif} kalemde belge ve giriş kontrolü şartları siparişte yazılı değildir.`) : `${s.kritik_sinif}: ek belge şartı aranmaz.` },
     ];
     return { siparisNo: s.siparis_no, kdvHaric: Number(s.kdv_haric_eur), kritikSinif: s.kritik_sinif, sonMakam: k.son_makam, kontroller };
   });
