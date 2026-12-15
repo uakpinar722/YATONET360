@@ -855,3 +855,5 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .dugmeler :is(.btn, .btn2), .mk-dugmeler :is(.btn, .btn2) { margin-top: 0; }
 .dugmeler :is(.btn, .btn2).kucuk { padding: 6px 12px; font-size: 14px; }
 .form-kutu .dugmeler.sag :is(.btn, .btn2).kucuk { min-width: 200px; padding: 10px 22px; }
+/* CEO 15.12.2026: kart ve bölüm açıklama yazıları iki yana yaslı; satır sonunda kelime tireyle bölünmez. */
+.sn-ozet, .mk-aciklama, .bolum-aciklama, .talimat, .ps-metin, .gorev-tanimi .gt-liste li, .ps-liste li { text-align: justify; text-align-last: auto; hyphens: none; overflow-wrap: break-word; }
