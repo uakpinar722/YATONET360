@@ -1020,3 +1020,17 @@ td .btn2.kucuk, td .btn.kucuk { white-space: nowrap; }
 /* CEO 15.12.2026: harita açıklamasında adetler aynı hizada (sağ sütun) */
 .hr-lejant-oge { grid-template-columns: 22px 1fr auto; }
 .hr-adet { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+/* CEO 15.12.2026: Rapor ve Gösterge Kataloğu kartları */
+.rk-kartlar { display: grid; gap: 12px; }
+.rk-kart { display: grid; gap: 10px; padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--lac); border-radius: 12px; }
+.rk-kart.hata { border-left-color: #C0392B; }
+.rk-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.rk-ad { font-size: 16px; color: var(--lac); }
+.rk-alt { margin-top: 2px; font-size: 12.5px; color: #5B6370; }
+.rk-sag { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rk-sag .btn2.kucuk { margin: 0; }
+.rk-tanim { display: grid; grid-template-columns: minmax(130px, 170px) 1fr; gap: 6px 14px; margin: 0; padding: 10px 12px; background: #FBF8F3; border-radius: 8px; font-size: 13.5px; }
+.rk-tanim dt { font-weight: 700; color: var(--brz-metin); }
+.rk-tanim dd { margin: 0; color: #2F3540; text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .rk-tanim { grid-template-columns: 1fr; } .rk-tanim dd { margin-bottom: 4px; } }
+.rk-durum { display: flex; flex-wrap: wrap; gap: 6px; }

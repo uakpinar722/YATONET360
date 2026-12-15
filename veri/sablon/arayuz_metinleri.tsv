@@ -4629,3 +4629,11 @@ Analiz dönemini genişleterek yeniden uygulayınız.	Widen the analysis period 
 Bu girdide kayıt oluştuğunda burada görünür.	Appears here once a record exists for this input.	
 Çözüm Ortağına iş emri verildiğinde burada aktif iş ve kapasite görünür.	Active jobs and capacity appear here once a work order is issued to a Solution Partner.	
 Kapasite hesaplanacak Çözüm Ortağı bulunmamaktadır.	There are no Solution Partners to calculate capacity for.	
+· {} Satır	· {} Rows	
+{} · Karşılaştırma etkisi: {}	{} · Comparison impact: {}	
+Birim ve Yuvarlama	Unit and Rounding	
+Henüz Çalışmadı	Not Run Yet	
+Ölçü	Measure	
+Zaman ve Kesim	Time and Cut-off	
+Veri kümesi sahibini aşağıdaki formla kaydediniz.	Record the data set owner using the form below.	
+Veri kümesi tanımlanmamıştır.	No data set is defined.	
