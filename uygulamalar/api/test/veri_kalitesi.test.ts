@@ -106,11 +106,14 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     expect(sureAdimi('Normal', 100, 240, 150)).toBe('Uyarı'); expect(sureAdimi('Normal', 100, 240)).toBeNull();
     const opm = await o.gir('opm');
     expect((await o.ist('POST', '/api/gorev-esigi', opm, { tur: 'Deneme Görevi', onaySureDk: 30, uyariOnceDk: 40, gerekce: 'x' })).statusCode).toBe(400);
-    expect((await o.ist('POST', '/api/gorev-esigi', opm, { tur: 'Eşik Görevi', eskalasyonSaat: 2, gerekce: 'Hızlı iş' })).statusCode).toBe(200);
-    expect((await o.ist('GET', '/api/gorev-esigi', opm)).json().esikler).toContainEqual({ tur: 'Eşik Görevi', onay_sure_dk: null, uyari_once_dk: null, eskalasyon_saat: 2, gerekce: 'Hızlı iş' });
+    // CEO 15.12.2026: tür listeden seçilir; listede olmayan tür reddedilir.
+    expect((await o.ist('POST', '/api/gorev-esigi', opm, { tur: 'Listede Olmayan Tür', eskalasyonSaat: 2, gerekce: 'x' })).statusCode).toBe(400);
+    const TUR = (await o.ist('GET', '/api/gorev-esigi', opm)).json().turler[0] as string; expect(TUR).toBeTruthy();
+    expect((await o.ist('POST', '/api/gorev-esigi', opm, { tur: TUR, eskalasyonSaat: 2, gerekce: 'Hızlı iş' })).statusCode).toBe(200);
+    expect((await o.ist('GET', '/api/gorev-esigi', opm)).json().esikler).toContainEqual({ tur: TUR, onay_sure_dk: null, uyari_once_dk: null, eskalasyon_saat: 2, gerekce: 'Hızlı iş' });
     expect((await o.ist('GET', '/api/gorev-esigi', await o.gir('ds'))).statusCode).toBe(404);
     const simdi = new Date();
-    const kart = await (await import('../src/is_motoru.js')).kartAc(o.db, { tur: 'Eşik Görevi', kategori: 'gorev', baslik: 'Eşik', sahipKullanici: o.K.ds, sonZaman: new Date(simdi.getTime() - 3 * 3_600_000) });
+    const kart = await (await import('../src/is_motoru.js')).kartAc(o.db, { tur: TUR, kategori: 'gorev', baslik: 'Eşik', sahipKullanici: o.K.ds, sonZaman: new Date(simdi.getTime() - 3 * 3_600_000) });
     await gorevSureIsle(o.db, simdi);
     expect((await o.sup.query(`SELECT anahtar FROM zamanlanmis_is WHERE ad = 'gorev-sure-e' AND anahtar = $1`, [kart])).rowCount).toBe(1); // 24 saat yerine 2 saat
   });

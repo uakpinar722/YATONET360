@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bos } from './Bos';
 import { RaporAltbilgisi } from './RaporAltbilgisi';
 import { sayiOku } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -35,13 +36,22 @@ export function GorevEsikleri() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const s = (x: string) => (x ? Number(x) : null);
-  return <details><summary>Görev Türü Eşikleri</summary><Talimat b="Görev Türü Eşikleri" />{m && <div className="not" role="status">{m}</div>}
+  // CEO 15.12.2026: tür listeden seçilir; tanımlı eşikler tabloda; tanımlı tür seçilince mevcut değerler forma gelir.
+  const sec = (tur: string) => { const x = v.esikler.find((e) => e.tur === tur); setF({ tur, onay: x?.onay_sure_dk != null ? String(x.onay_sure_dk) : '', uyari: x?.uyari_once_dk != null ? String(x.uyari_once_dk) : '', esk: x?.eskalasyon_saat != null ? String(x.eskalasyon_saat) : '', gerekce: '' }); };
+  const tanimli = new Set(v.esikler.map((x) => x.tur));
+  return <details><summary><span className="oz-bas">Görev Türü Eşikleri</span><span className="oz-ek">{v.esikler.length} tür tanımlı</span></summary><Talimat b="Görev Türü Eşikleri" />{m && <div className="not" role="status">{m}</div>}
     <div className="not">Tanımlanmayan türde önceliğe göre süre ve 24 saat eskalasyon geçerlidir.</div>
-    {v.esikler.map((x) => <div className="ozet" key={x.tur}>{x.tur} · Onay Süresi: {x.onay_sure_dk ?? '—'} dk · Uyarı: {x.uyari_once_dk ?? '—'} dk önce · Eskalasyon: {x.eskalasyon_saat ?? '—'} saat · {x.gerekce}</div>)}
-    <label htmlFor="ge-t">Tür</label><input required id="ge-t" list="ge-turler" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })} /><datalist id="ge-turler">{v.turler.map((x) => <option key={x} value={x} />)}</datalist>
-    <div className="yan"><label htmlFor="ge-o">Onay Süresi (Dakika)</label><input id="ge-o" inputMode="numeric" value={f.onay} onChange={(e) => setF({ ...f, onay: e.target.value })} />
-    <label htmlFor="ge-u">Uyarı (Süre Dolmadan Kaç Dakika Önce)</label><input id="ge-u" inputMode="numeric" value={f.uyari} onChange={(e) => setF({ ...f, uyari: e.target.value })} />
-    <label htmlFor="ge-e">Eskalasyon (Süre Dolduktan Kaç Saat Sonra)</label><input id="ge-e" inputMode="numeric" value={f.esk} onChange={(e) => setF({ ...f, esk: e.target.value })} /></div>
-    <label htmlFor="ge-g">Gerekçe</label><input required id="ge-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.tur.trim() || !f.gerekce.trim()} onClick={() => void istek('/gorev-esigi', { tur: f.tur, onaySureDk: s(f.onay), uyariOnceDk: s(f.uyari), eskalasyonSaat: s(f.esk), gerekce: f.gerekce }).then(() => { setM('Eşik kaydedildi.'); setF({ tur: '', onay: '', uyari: '', esk: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></details>;
+    {v.esikler.length === 0 ? <Bos m="Tanımlı görev türü eşiği bulunmamaktadır." adim="Aşağıdan görev türünü seçip süreleri ve gerekçeyi girerek Kaydet deyiniz." />
+      : <div className="tablo"><STablo className="kartli"><thead><tr><th>Görev Türü</th><th className="tutar">Onay Süresi</th><th className="tutar">Uyarı</th><th className="tutar">Eskalasyon</th><th>Gerekçe</th><th className="sut-dar" /></tr></thead>
+        <tbody>{v.esikler.map((x) => <tr key={x.tur}><td data-ad="Görev Türü"><b>{x.tur}</b></td><td data-ad="Onay Süresi" className="tutar">{x.onay_sure_dk != null ? `${x.onay_sure_dk} dk` : '—'}</td><td data-ad="Uyarı" className="tutar">{x.uyari_once_dk != null ? `${x.uyari_once_dk} dk önce` : '—'}</td><td data-ad="Eskalasyon" className="tutar">{x.eskalasyon_saat != null ? `${x.eskalasyon_saat} saat sonra` : '—'}</td><td data-ad="Gerekçe">{x.gerekce}</td>
+          <td className="sut-dar"><button className="btn2 kucuk" onClick={() => sec(x.tur)}>Değiştir</button></td></tr>)}</tbody></STablo></div>}
+    <div className="form-kutu"><div className="fk-baslik">{f.tur && tanimli.has(f.tur) ? 'Eşiği Değiştir' : 'Yeni Eşik'}</div>
+      <label htmlFor="ge-t">Görev Türü</label><select required id="ge-t" value={f.tur} onChange={(e) => sec(e.target.value)}><option value="">Seçiniz</option>{v.turler.map((x) => <option key={x} value={x}>{tanimli.has(x) ? `${x} (Eşiği Tanımlı)` : x}</option>)}</select>
+      <div className="form-uc">
+        <div><label htmlFor="ge-o">Onay Süresi (Dakika)</label><input id="ge-o" inputMode="numeric" value={f.onay} onChange={(e) => setF({ ...f, onay: e.target.value })} /></div>
+        <div><label htmlFor="ge-u">Uyarı (Dolmadan, Dakika)</label><input id="ge-u" inputMode="numeric" value={f.uyari} onChange={(e) => setF({ ...f, uyari: e.target.value })} /></div>
+        <div><label htmlFor="ge-e">Eskalasyon (Dolduktan, Saat)</label><input id="ge-e" inputMode="numeric" value={f.esk} onChange={(e) => setF({ ...f, esk: e.target.value })} /></div>
+      </div>
+      <label htmlFor="ge-g">Gerekçe</label><textarea required id="ge-g" className="metin-alani" rows={2} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
+      <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!f.tur.trim() || !f.gerekce.trim()} onClick={() => void istek('/gorev-esigi', { tur: f.tur, onaySureDk: s(f.onay), uyariOnceDk: s(f.uyari), eskalasyonSaat: s(f.esk), gerekce: f.gerekce }).then(() => { setM('Eşik kaydedildi.'); setF({ tur: '', onay: '', uyari: '', esk: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div></div></details>;
 }

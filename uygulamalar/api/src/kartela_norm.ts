@@ -16,7 +16,7 @@ export function kartelaNormYollari(s: FastifyInstance, b: Baglam) {
   s.get('/kartela/norm', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, ['Ticari İşler Direktörü', 'CEO', 'Teknik Müdür', 'Teknik ve Operasyon Direktörü']))) return yok(y);
     const q = String((i.query as { q?: string }).q ?? '').trim(); const sur = (await taslak()) ?? (await b.db.query(`SELECT surum FROM kartela_surumu WHERE durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`)).rows[0]?.surum;
-    return { surum: sur, taslak: Boolean(await taslak()), kalemler: (await b.db.query(`SELECT kod, islem, birim, iscilik_normu_saat, fire_orani FROM kartela_kalemi WHERE surum = $1 AND ($2 = '' OR kod ILIKE $2 || '%' OR tr_norm(islem) LIKE '%' || tr_norm($2) || '%') ORDER BY kod LIMIT 50`, [sur, q])).rows };
+    return { surum: sur, taslak: Boolean(await taslak()), duzenler: await rolVar(i.oturum!.kullanici, ['Ticari İşler Direktörü', 'CEO']), kalemler: (await b.db.query(`SELECT kod, islem, birim, iscilik_normu_saat, fire_orani FROM kartela_kalemi WHERE surum = $1 AND ($2 = '' OR kod ILIKE $2 || '%' OR tr_norm(islem) LIKE '%' || tr_norm($2) || '%') ORDER BY kod LIMIT 50`, [sur, q])).rows };
   });
   s.post('/kartela/taslak/norm', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, ['Ticari İşler Direktörü', 'CEO']))) return yok(y);

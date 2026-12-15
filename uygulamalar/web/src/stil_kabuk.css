@@ -900,3 +900,17 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .vs-ara .btn2.kucuk { margin: 0; min-height: 44px; }
 @media (max-width: 640px) { .vs-ara { grid-template-columns: 1fr; } }
 .vs-tablo td .not { margin: 2px 0 0; font-size: 12px; }
+/* CEO 15.12.2026: üç kısa alan yan yana (başlıklar aynı hizada); dar ekranda alt alta */
+.form-uc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; align-items: end; }
+@media (max-width: 640px) { .form-uc { grid-template-columns: 1fr; } }
+/* CEO 15.12.2026: Kartela İşçilik Normu — bilgi kutusu ve taslak giriş satırı */
+.kn-bilgi b { display: block; margin-bottom: 4px; }
+.kn-tablo .kn-giris-sut { min-width: 380px; }
+.kn-giris { display: grid; grid-template-columns: 80px 80px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.kn-giris input { margin: 0; min-height: 38px; }
+.kn-giris .btn2.kucuk { margin: 0; }
+@media (max-width: 760px) { .kn-tablo .kn-giris-sut { min-width: 0; } .kn-giris { grid-template-columns: 1fr 1fr; } }
+/* CEO 15.12.2026: Resmî Tatil Takvimi — tablo içeriğe göre daralır, sütunlar arasında gereksiz boşluk kalmaz */
+.tablo .tt-tablo { width: auto; min-width: min(100%, 640px); }
+.tt-tablo td, .tt-tablo th { padding-left: 14px; padding-right: 14px; }
+.tt-tablo .btn2.kucuk { padding: 4px 12px; margin: 0; }

@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { birKez } from './bildirim.js';
 import { istekBaglami } from './denetim.js';
 import { izYaz } from './denetim.js';
@@ -24,6 +27,10 @@ const etkilenen = (l: PromiseSettledResult<unknown>[]) => l.reduce((t, r) => t +
  * YG-1354: uzun süren işi genel iş kaydıyla çalıştırır (kimlik, başlama-bitiş, deneme, sonuç, etkilenen kayıt). Kullanıcının başlattığı iş
  * bitince başlatana bildirim gider. İş, etkilenen kayıt sayısını döndürür.
  */
+/** CEO 15.12.2026: Görev Türü Eşikleri seçim listesi (araclar/gorev_turleri_cikar.ts ile koddan üretilir). */
+let gorevTurListesi: string[] | null = null;
+const gorevTurleri = () => (gorevTurListesi ??= JSON.parse(readFileSync(join(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), 'veri', 'sablon', 'gorev_turleri.json'), 'utf8')) as string[]);
+
 export async function arkaPlanIsi(db: Pool, g: { tur: string; baslatan?: string | null; nesneTuru?: string; nesneKimligi?: string; deneme?: number }, is: () => Promise<number>): Promise<{ kimlik: string; sonuc: 'Tamamlandı' | 'Hata'; etkilenen: number }> {
   const kimlik = (await db.query(`INSERT INTO arka_plan_isi (tur, kaynak, baslatan_ref, nesne_turu, nesne_kimligi, deneme, iliski_kimligi) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.tur, g.baslatan ? 'Kullanıcı' : 'Zamanlanmış', g.baslatan ?? null, g.nesneTuru ?? null, g.nesneKimligi ?? null, g.deneme ?? 1, istekBaglami.getStore()?.iliski ?? null])).rows[0].kimlik as string;
   let sonuc: 'Tamamlandı' | 'Hata' = 'Tamamlandı'; let n = 0; let hata: string | null = null;
@@ -137,12 +144,15 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
   const yonetim = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı', 'Operasyon Müdürü')`, [k])).rowCount);
   s.get('/gorev-esigi', oturumlu, async (i, y) => {
     if (!(await yonetim(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    return { turler: (await b.db.query(`SELECT DISTINCT tur FROM is_karti WHERE kategori IN ('onay', 'gorev') ORDER BY tur`)).rows.map((r) => r.tur), esikler: (await b.db.query(`SELECT tur, onay_sure_dk, uyari_once_dk, eskalasyon_saat, gerekce FROM gorev_turu_esigi ORDER BY tur`)).rows };
+    // CEO 15.12.2026: tür listeden seçilir; liste koddaki onay/görev kartı türleri (veri/sablon/gorev_turleri.json) ve sistemde açılmış kart türleridir.
+    const kayitli = (await b.db.query(`SELECT DISTINCT tur FROM is_karti WHERE kategori IN ('onay', 'gorev')`)).rows.map((r) => r.tur as string);
+    return { turler: [...new Set([...gorevTurleri(), ...kayitli])].sort((x, z) => x.localeCompare(z, 'tr')), esikler: (await b.db.query(`SELECT tur, onay_sure_dk, uyari_once_dk, eskalasyon_saat, gerekce FROM gorev_turu_esigi ORDER BY tur`)).rows };
   });
   s.post('/gorev-esigi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await yonetim(o.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     const g = (i.body ?? {}) as { tur?: string; onaySureDk?: number | null; uyariOnceDk?: number | null; eskalasyonSaat?: number | null; gerekce?: string };
     const n = (x: unknown, alt: number) => x === null || x === undefined || (Number.isInteger(x) && (x as number) >= alt);
+    if (g.tur?.trim() && !gorevTurleri().includes(g.tur.trim()) && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = $1 LIMIT 1`, [g.tur.trim()])).rowCount) return y.code(400).send({ hata: 'Görev türünü listeden seçiniz.' });
     if (!g.tur?.trim() || !g.gerekce?.trim() || !n(g.onaySureDk, 1) || !n(g.uyariOnceDk, 0) || !n(g.eskalasyonSaat, 1)) return y.code(400).send({ hata: 'Tür, gerekçe ve tam sayı eşikler zorunludur.' });
     if (g.onaySureDk != null && g.uyariOnceDk != null && g.uyariOnceDk >= g.onaySureDk) return y.code(400).send({ hata: 'Uyarı süresi onay süresinden kısa olmalıdır.' });
     const eski = (await b.db.query(`SELECT onay_sure_dk, uyari_once_dk, eskalasyon_saat FROM gorev_turu_esigi WHERE tur = $1`, [g.tur.trim()])).rows[0] ?? null;

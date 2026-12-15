@@ -4531,3 +4531,21 @@ Sözlükte Ara	Search the Dictionary
 Teknik Ad	Technical Name	
 Tip	Type	
 Zorunluluk	Requirement	
+{} (Eşiği Tanımlı)	{} (Threshold Defined)	
+{} dk önce	{} min before	
+{} fire oranı (%)	{} waste rate (%)	
+{} işçilik normu (saat)	{} labour norm (hours)	
+{} saat sonra	{} hours after	
+Aramaya uyan kalem bulunmamaktadır.	No item matches the search.	
+Aşağıdan görev türünü seçip süreleri ve gerekçeyi girerek Kaydet deyiniz.	Select the task type below, enter the durations and the reason, then click Save.	
+Eskalasyon	Escalation	
+Eskalasyon (Dolduktan, Saat)	Escalation (After Expiry, Hours)	
+Fire %	Waste %	
+Görev Türü	Task Type	
+Kalem Ara (Kod veya İşlem)	Search Item (Code or Operation)	
+Kalem kodunu veya işlem adını kısaltarak yeniden arayınız.	Search again with a shorter item code or operation name.	
+Onay Süresi	Approval Time	
+Takvime Gün Ekle	Add Day to Calendar	
+Tanımlı görev türü eşiği bulunmamaktadır.	No task type thresholds are defined.	
+Taslak Sürüm Açmaya Git	Go to Open Draft Version	
+Uyarı (Dolmadan, Dakika)	Warning (Before Expiry, Minutes)	

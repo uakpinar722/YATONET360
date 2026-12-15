@@ -496,15 +496,18 @@ export function TatilTakvimi() {
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   return <><Bolum b="Resmî Tatil ve Arife Takvimi" />{m && <div className="not" role="status">{m}</div>}{/* CEO 14.12.2026: estetik tablo, renkli satırlar; gün adı ve tür rozette. */}
-    {l.length === 0 ? <div className="not">⚠ Takvim boş: iş günü sayaçları yalnız Pazar gününü düşüyor.</div> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Gün</th><th>Tatil</th><th className="sut-dar">Tür</th><th className="sut-dar" /></tr></thead>
+    {l.length === 0 ? <div className="not">⚠ Takvim boş: iş günü sayaçları yalnız Pazar gününü düşüyor.</div> : <div className="tablo"><STablo className="kartli tt-tablo"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Gün</th><th>Tatil</th><th className="sut-dar">Tür</th><th className="sut-dar" /></tr></thead>
       <tbody>{l.map((x) => <tr key={x.tarih}>
         <td data-ad="Tarih" className="sut-dar"><em className="rozet lac">{x.tarih.split('-').reverse().join('.')}</em></td>
         <td data-ad="Gün" className="sut-dar">{new Date(`${x.tarih}T12:00:00Z`).toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'Europe/Istanbul' })}</td>
         <td data-ad="Tatil">{x.ad}</td>
         <td data-ad="Tür" className="sut-dar">{x.yarim_gun ? <em className="rozet sari">Arife · Yarım Gün</em> : <em className="rozet yesil">Tam Gün</em>}</td>
-        <td className="sut-dar"><button className="btn2 kucuk" onClick={() => void istek('/takvim', { tarih: x.tarih, sil: true }).then(() => yk()).catch((e) => setM(e.message))}>Kaldır</button></td></tr>)}</tbody></STablo></div>}
-    <label htmlFor="tt-t">Tarih</label><input id="tt-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /><label htmlFor="tt-a">Tatil Adı</label><input id="tt-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} /><label className="kutu"><input type="checkbox" checked={f.arife} onChange={(e) => setF({ ...f, arife: e.target.checked })} /><span>Arife (Yarım Gün)</span></label>
-    <button className="btn2" onClick={() => void istek('/takvim', f).then(() => { setF({ tarih: '', ad: '', arife: false }); setM('Takvim güncellendi.'); return yk(); }).catch((e) => setM(e.message))}>Takvime Ekle</button></>;
+        <td className="sut-dar"><button className="btn2 kucuk hayir" onClick={() => void istek('/takvim', { tarih: x.tarih, sil: true }).then(() => yk()).catch((e) => setM(e.message))}>Kaldır</button></td></tr>)}</tbody></STablo></div>}
+    {/* CEO 15.12.2026: tablo içeriğe göre daralır (sütunlar arası gereksiz boşluk yok); ekleme formu başlıklı kutuda, alanlar yan yana */}
+    <div className="form-kutu"><div className="fk-baslik">Takvime Gün Ekle</div>
+      <div className="form-iki"><div><label htmlFor="tt-t">Tarih</label><input id="tt-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></div><div><label htmlFor="tt-a">Tatil Adı</label><input id="tt-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} /></div></div>
+      <label className="kutu"><input type="checkbox" checked={f.arife} onChange={(e) => setF({ ...f, arife: e.target.checked })} /><span>Arife (Yarım Gün)</span></label>
+      <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!f.tarih || !f.ad.trim()} onClick={() => void istek('/takvim', f).then(() => { setF({ tarih: '', ad: '', arife: false }); setM('Takvim güncellendi.'); return yk(); }).catch((e) => setM(e.message))}>Takvime Ekle</button></div></div></>;
 }
 
 /** CEO 06.11.2026: yıllık bütçe; birimler talep girer, CEO nihai onay toplantısında onaylar. */
