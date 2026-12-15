@@ -1077,3 +1077,12 @@ td .btn2.kucuk, td .btn.kucuk { white-space: nowrap; }
 .geri-satir { margin: 0 0 8px; }
 .geri-satir .geri-dugme { margin: 0; min-width: 96px; }
 td.sag-hiza { text-align: right; }
+/* CEO 15.12.2026: etiketli satırlarda etiket sütunu sabit genişlikte; değerler her satırda aynı hizadan başlar (tüm ekranlar). */
+.ps-etiketli .pe-et { flex: 0 0 15em; white-space: normal; }
+.ps-etiketli.pe-tarih .pe-et { flex-basis: 15em; }
+@media (max-width: 640px) { .ps-etiketli { flex-wrap: wrap; } .ps-etiketli .pe-et { flex-basis: 100%; } }
+.ps-etiketli:has(.pe-simge) .pe-et { flex-basis: calc(15em - 25px); }
+/* CEO 15.12.2026: sayı sütunlu tablolarda veri, sütun başlığının ortasına denk gelir (ilk sütun sola yaslı kalır). */
+.ortali-tablo th, .ortali-tablo td { text-align: center; }
+.ortali-tablo th:first-child, .ortali-tablo td:first-child { text-align: left; }
+.ortali-tablo td { font-variant-numeric: tabular-nums; }
