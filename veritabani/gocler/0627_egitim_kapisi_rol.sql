@@ -1,0 +1,2 @@
+-- SIM-K1 (CEO 15.12.2026): eğitim kapısı tek sayı değil role göredir; parametre kapıyı açar (1) veya kapatır (0).
+UPDATE sistem_parametresi SET deger = CASE WHEN deger > 0 THEN 1 ELSE 0 END, aciklama = 'Eğitim senaryosu kapısı (1 açık, 0 kapalı): yeni personel ilk gerçek dosyasından önce rollerinin zorunlu senaryolarını (ana rolü olduğu senaryolar) başarıyla tamamlar; geçerlilik tarihinden sonra işe girenlere uygulanır (YG-1399, V-1109, SIM-K1).' WHERE kod = 'egitim_kapisi_senaryo';

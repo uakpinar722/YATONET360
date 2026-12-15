@@ -325,10 +325,15 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
       const n1 = (await o.sup.query(`SELECT count(*)::int n FROM gonderim`)).rows[0].n; expect(n1).toBe(n0);
     } finally { if (once === undefined) delete process.env.YATONET_ORTAM; else process.env.YATONET_ORTAM = once; }
   });
-  it('senaryo puanlanır, engellenecek adımda sistem durdurur, sıfırlanır; üç başarı olmadan yeni personel ilk dosyaya atanamaz (YG-1399, YG-1400)', async () => {
+  it('senaryo puanlanır, engellenecek adımda sistem durdurur, sıfırlanır; rolünün zorunlu senaryoları olmadan yeni personel ilk dosyaya atanamaz (YG-1399, YG-1400, SIM-K1)', async () => {
     type Sc = { metin: string; dogru?: boolean; durdurur?: string }; type Ad = { secenekler: Sc[] };
     const c = await o.gir('sy'); const k = o.K.sy;
-    const l = (await o.ist('GET', '/api/egitim/senaryolar', c)).json(); expect(l.kapi).toBe(3); expect(l.basarili).toBe(0);
+    const l = (await o.ist('GET', '/api/egitim/senaryolar', c)).json(); expect(l.kapiAcik).toBe(true); expect(l.basarili).toBe(0);
+    const { egitimKapisi, rolZorunluSenaryolari } = await import('../src/egitim.js');
+    const zr = await rolZorunluSenaryolari(o.db, l.rollerim); expect(zr.length).toBeGreaterThan(3); expect(l.kapi).toBe(zr.length);
+    expect(l.senaryolar.filter((x: { zorunlu: boolean }) => x.zorunlu).map((x: { kod: string }) => x.kod)).toEqual(zr.map((x) => x.kod));
+    // SIM-K1: ana rol, senaryoda en çok adımı yanıtlayan roldür.
+    for (const z of zr.slice(0, 5)) { const a = (await o.sup.query(`SELECT adimlar FROM egitim_senaryosu WHERE kod = $1`, [z.kod])).rows[0].adimlar as { rol: string }[]; const n: Record<string, number> = {}; for (const x of a) n[x.rol] = (n[x.rol] ?? 0) + 1; expect(z.roller.some((r) => l.rollerim.includes(r) && n[r] === Math.max(...Object.values(n)))).toBe(true); }
     const sn = (await o.sup.query(`SELECT kod, adimlar FROM egitim_senaryosu WHERE aktif ORDER BY sira`)).rows as { kod: string; adimlar: Ad[] }[];
     expect(sn.length).toBeGreaterThanOrEqual(6); expect(l.senaryolar.map((x: { kod: string }) => x.kod)).toEqual(sn.map((x) => x.kod));
     const oyna = async (s: (typeof sn)[number], yanlis: boolean) => {
@@ -345,14 +350,19 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
     expect((await o.ist('POST', `/api/egitim/deneme/${b1.deneme}/cevap`, c, { secim: 0 })).statusCode).toBe(404);
     // Başka kullanıcının denemesine erişilemez; dış kullanıcı uçları göremez.
     expect((await o.ist('POST', `/api/egitim/deneme/${b2.deneme}/cevap`, await o.gir('ds'), { secim: 0 })).statusCode).toBe(404);
-    // Kapı: bugün işe giren ve hiç dosyada görev almamış kişi üç başarılı senaryo olmadan atanamaz.
+    // Kapı: bugün işe giren ve hiç dosyada görev almamış kişi rolünün zorunlu senaryolarının tamamı olmadan atanamaz; zorunlu olmayan senaryo sayılmaz.
     await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1, current_date, $1) ON CONFLICT (kullanici_ref) DO UPDATE SET ise_giris_tarihi = current_date`, [k]);
-    const { egitimKapisi } = await import('../src/egitim.js');
-    expect(await egitimKapisi(o.db, k!)).toMatch(/3 eğitim senaryosunu.*Tamamlanan: 0/);
-    for (const s of sn.slice(2, 5)) expect((await oyna(s, false)).sonuc.durum).toBe('Geçti');
-    expect((await o.ist('GET', '/api/egitim/senaryolar', c)).json().basarili).toBe(3);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM egitim_basarisi b JOIN kullanici_hesabi h ON lower(h.e_posta) = lower(b.eposta) WHERE h.kimlik = $1`, [k])).rows[0].n).toBe(3);
+    expect(await egitimKapisi(o.db, k!)).toMatch(new RegExp(`${zr.length} zorunlu eğitim senaryosunu.*Tamamlanan: 0`));
+    const zk = new Set(zr.map((x) => x.kod)); const digerleri = sn.filter((x) => !zk.has(x.kod)).slice(0, 2); const zorunlular = sn.filter((x) => zk.has(x.kod));
+    for (const s of [...digerleri, ...zorunlular.slice(0, 2)]) expect((await oyna(s, false)).sonuc.durum).toBe('Geçti');
+    const l2 = (await o.ist('GET', '/api/egitim/senaryolar', c)).json(); expect(l2.basarili).toBe(4); expect(l2.zorunluBasarili).toBe(2);
+    expect(await egitimKapisi(o.db, k!)).toMatch(/Tamamlanan: 2;/);
+    const ep = (await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0].e_posta;
+    for (const s of zorunlular.slice(2, -1)) await o.sup.query(`INSERT INTO egitim_basarisi (eposta, senaryo_kod, puan, azami, sure_sn) VALUES ($1,$2,1,1,1) ON CONFLICT DO NOTHING`, [ep, s.kod]);
+    expect(await egitimKapisi(o.db, k!)).toMatch(new RegExp(`Tamamlanan: ${zr.length - 1};`)); // tek eksik bile kapıyı kapalı tutar
+    expect((await oyna(zorunlular.at(-1)!, false)).sonuc.durum).toBe('Geçti');
     expect(await egitimKapisi(o.db, k!)).toBeNull();
+    const rz = (await o.ist('GET', '/api/egitim/rol-zorunlu', c)).json() as { rol: string; adet: number }[]; expect(rz.find((x) => x.rol === l.rollerim[0])!.adet).toBeGreaterThan(0); expect(rz.every((x) => x.adet > 0)).toBe(true);
     // Canlı (üretim) ortamda senaryolar açılmaz.
     const once = process.env.YATONET_ORTAM; process.env.YATONET_ORTAM = 'uretim';
     try { expect((await o.ist('GET', '/api/egitim/senaryolar', c)).statusCode).toBe(404); } finally { if (once === undefined) delete process.env.YATONET_ORTAM; else process.env.YATONET_ORTAM = once; }

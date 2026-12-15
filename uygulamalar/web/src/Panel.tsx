@@ -19,7 +19,7 @@ import { ErisimTalebi, ErisimVeRol } from './Erisim';
 import { Profilim } from './Hesabim';
 import { AcilDurumBolumu, Belgelerim, YatSahibiAna, YeniTalep, YetkilerimSayfasi } from './Portal';
 import { DenetimArama, IhlalBildir, KvkkEkrani } from './Kvkk';
-import { FirmaAna, IdariIslemler, MuhasebeAna, NobetAcil, SigortaAna, SigortaEk2, TedarikciOdemeleri, MaliBolumler, SistemAyarlari, BilgiGuvenligiBT, HukukUyumDenetim, YonetimRaporlar, InsanKaynaklariIdari, MusteriPaydas, DosyaArsivi } from './Ticari';
+import { FirmaAna, IdariIslemler, MuhasebeAna, NobetAcil, SigortaAna, SigortaEk2, KurumsalTanim, TedarikciOdemeleri, MaliBolumler, SistemAyarlari, BilgiGuvenligiBT, HukukUyumDenetim, YonetimRaporlar, InsanKaynaklariIdari, MusteriPaydas, DosyaArsivi } from './Ticari';
 import { KarneParametreleri, FirmaSicil } from './Sicil';
 import { SozlesmeSureleri } from './SozlesmeSureleri';
 import { SigortaHesaplari } from './SigortaHesaplari';
@@ -116,7 +116,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     { s: 'kurtarma', ad: 'Hesap Kurtarma', ik: '⚿', izin: 'hesap_kurtarma.ac' },
     ...(lgm ? [{ s: 'erisim' as Sayfa, ad: 'Erişim Talebi', ik: '＋' }, { s: 'vekalet' as Sayfa, ad: 'Vekâlet', ik: '⇄' }, { s: 'duyuru' as Sayfa, ad: 'Duyuru Yayımla', ik: '📣' }, { s: 'toplanti' as Sayfa, ad: 'Toplantılar', ik: '▦' }, { s: 'periyodik' as Sayfa, ad: 'Periyodik İşler', ik: '↻' }, { s: 'egitim' as Sayfa, ad: 'Eğitim ve Akademi', ik: '🎓' }, { s: 'simulasyon' as Sayfa, ad: 'Simülasyon', ik: '▶' }] : []),
     ...(ben.roller.some((r) => ['Hukuk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı', 'Bilgi İşlem Müdürü', 'Bilgi İşlem Destek Sorumlusu', 'Sistem Yöneticisi', 'Genel Müdür Yardımcısı', 'CEO', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'].includes(r.rol_adi)) ? [{ s: 'kvkk' as Sayfa, ad: 'KVKK ve Uyum', ik: '⚖' }] : []),
-    ...(ben.roller.some((r) => r.rol_adi === 'Müşteri ve Paydaş İlişkileri Müdürü') ? [{ s: 'ek2' as Sayfa, ad: 'Sigorta Ek-2', ik: '✉' }] : []),
+    ...(ben.roller.some((r) => r.rol_adi === 'Müşteri ve Paydaş İlişkileri Müdürü') ? [{ s: 'ek2' as Sayfa, ad: 'Sigortacı Yetkilileri ve Onay Adresleri', ik: '✉' }] : []),
     ...(ben.roller.some((r) => ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdürü'].includes(r.rol_adi)) ? [{ s: 'tedodeme' as Sayfa, ad: 'Tedarikçi Ödemeleri', ik: '₺' }] : []),
     ...(ben.roller.some((r) => ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü'].includes(r.rol_adi)) ? [{ s: 'teklifperf' as Sayfa, ad: 'Teklif Performansı', ik: '▤' }, { s: 'teklifgecis' as Sayfa, ad: 'Teklif Statü Geçişleri', ik: '▤' }] : []),
     ...(ben.roller.some((r) => ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü'].includes(r.rol_adi)) ? [{ s: 'eskalasyon' as Sayfa, ad: 'Beklemede Eskalasyonları', ik: '▤' }] : []),
@@ -159,7 +159,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
     idari: <IdariIslemler ben={ben} />,
     kvkk: <KvkkEkrani />,
-    ek2: <><SigortaEk2 /><SigortaHesaplari /></>,
+    ek2: <><SigortaEk2 /><SigortaHesaplari /><KurumsalTanim /></>, // SEK-1: sigortacı bölümleri bir arada, kurumsal müşteri tanımı sonda
     firmaisemri: <FirmaAna ben={ben} bolum="isemri" />,
     karnepar: <KarneParametreleri />,
     sozsure: <SozlesmeSureleri />,

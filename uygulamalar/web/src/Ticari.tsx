@@ -1072,7 +1072,7 @@ export function TedarikciOdemeleri() {
 interface Ek2Satir { eposta: string; ad: string; gorev: string; onay: boolean; temsilci: boolean; limit: string; bitis: string }
 interface Ek2Surum { kimlik: string; sigortaci_adi: string; surum: number; durum: string; adresler: { eposta: string; ad: string; onay: boolean; temsilci: boolean; limit: string | null; bitis: string | null }[] }
 /** YG-1563: kurumu ve ilk yetkiliyi A53 Müşteri ve Paydaş İlişkileri Müdürü tanımlar. */
-function KurumsalTanim() {
+export function KurumsalTanim() {
   const { yap, Mesaj } = useYap(() => undefined);
   const [f, setF] = useState({ tarafNo: '', ek2Siniri: '', yetkiliAd: '', yetkiliEposta: '', eImzaSarti: false });
   return (
@@ -1098,7 +1098,8 @@ export function SigortaEk2() {
   const kayitli = l.some((x) => x.sigortaci_adi.toLocaleLowerCase('tr-TR') === sig.trim().toLocaleLowerCase('tr-TR') && x.durum === 'Yürürlükte');
   return (
     <>
-      <h1>Sigorta Ek-2 Listesi</h1><Mesaj />
+      {/* SEK-1 (CEO 15.12.2026): sayfa adı sözleşme ek numarası değil, işlevi; kaynak ek alt satırda */}
+      <h1>Sigortacı Yetkilileri ve Onay Adresleri</h1><p className="ince">Sigorta Çerçeve Sözleşmesi Ek-2 · Sigorta şirketlerinin yetkili kişileri, onay adresleri ve onay sınırları</p><Mesaj />
       <YetkiBelgeleri />
       {hata && <div className="hata" role="alert">{hata}</div>}
       <Blok baslik="Kayıtlı Listeler">
@@ -1110,7 +1111,6 @@ export function SigortaEk2() {
               <td data-ad="Görev">{a.onay && <em className="rozet yesil">Onay Adresi</em>} {a.temsilci && <em className="rozet mavi">Kurumsal Temsilci</em>}{!a.onay && !a.temsilci && '—'}</td>
               <td data-ad="Sınır" className="tutar">{a.limit ? eur(a.limit) : '—'}</td><td data-ad="Bitiş" className="sut-dar">{a.bitis ? a.bitis.split('T')[0]!.split('-').reverse().join('.') : '—'}</td></tr>)}</tbody></STablo></div></div>)}
       </Blok>
-      <KurumsalTanim />
       <Blok baslik="Liste Kaydet">
         <label htmlFor="e2-s">Sigorta Şirketi</label><input id="e2-s" value={sig} onChange={(e) => setSig(e.target.value)} />
         {kayitli && <><label htmlFor="e2-b">Bildirimi Gönderen Temsilci Adresi</label><input id="e2-b" type="email" value={bildiren} onChange={(e) => setBildiren(e.target.value)} /><label htmlFor="e2-r">Bildirim Referansı</label><input id="e2-r" value={ref} onChange={(e) => setRef(e.target.value)} /></>}
@@ -1456,7 +1456,7 @@ export function KurumsalEk2({ yap }: { yap: (f: () => Promise<any>, tamam?: stri
   const [f, setF] = useState({ muhatapAd: '', muhatapIl: '', kapsamAd: '', kapsamIl: '', fiyatAd: '', fiyatIl: '', limit: '', teslimAd: '', teslimIl: '', teslimBelge: '', kaptanAd: '', kaptanIl: '', kaptanLimit: '', lgmAd: '', lgmIl: '', dayanak: '', gunluk: '', resmi: '', yatlar: '', bitis: '' }); const [b, setB] = useState<string[]>([]);
   const yk = () => istek<typeof l>('/kurumsal-kurumlar').then(setL);
   useEffect(() => { void yk().catch(() => setL([])); }, []);
-  if (!l.length) return <Blok baslik="Kurumsal Ek-2"><Bos m="Tanımlı kurumsal müşteri bulunmamaktadır." adim="Kurumsal müşteriyi Sigorta Ek-2 menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda Ek-2 kaydı burada hazırlanır." /></Blok>; // CEO 15.12.2026: boşken yönlendirme
+  if (!l.length) return <Blok baslik="Kurumsal Ek-2"><Bos m="Tanımlı kurumsal müşteri bulunmamaktadır." adim="Kurumsal müşteriyi Sigortacı Yetkilileri ve Onay Adresleri menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda Ek-2 kaydı burada hazırlanır." /></Blok>; // CEO 15.12.2026: boşken yönlendirme
   const A = (a: keyof typeof f, et: string) => <><label htmlFor={`e2-${a}`}>{et}</label><input id={`e2-${a}`} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></>;
   const sayi = (x: string) => (x.trim() ? sayiOku(x) : undefined);
   return <Blok baslik="Kurumsal Ek-2"><label htmlFor="e2-k">Kurum</label><select id="e2-k" value={k} onChange={(e) => setK(e.target.value)}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.unvan}{x.surum ? ` · Sürüm ${x.surum}` : ''}{x.onayda ? ' · Temsilci onayı bekleniyor' : ''}</option>)}</select>

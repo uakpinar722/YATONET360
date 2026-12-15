@@ -23,15 +23,31 @@ type Senaryo = { kod: string; ad: string; ozet: string; sure_dk: number; gecme_o
 
 const adimGoster = (s: Senaryo, n: number) => { const a = s.adimlar[n]; return a ? { no: n + 1, toplam: s.adimlar.length, rol: a.rol, durum: a.durum, soru: a.soru, puan: a.puan, secenekler: a.secenekler.map((x) => x.metin) } : null; };
 
-/** YG-1399, V-1109: yeni personel ilk gerçek dosyasından önce bu sayıda farklı senaryoyu başarıyla tamamlamış olmalıdır. Kapı yalnız parametrenin geçerlilik tarihinden sonra işe girenlere uygulanır. */
+/**
+ * SIM-K1 (CEO 15.12.2026): zorunlu senaryo sayısı tek sayı değil, role göredir. Bir senaryonun ana rolü o senaryoda en çok adımı yanıtlayan roldür (eşitlikte hepsi).
+ * Rolün zorunlu senaryoları, ana rolü olduğu etkin senaryolardır; yeni senaryo eklendikçe liste kendiliğinden güncellenir. İkiz görevli kişi tüm rollerinin birleşimini tamamlar.
+ */
+export async function rolZorunluSenaryolari(db: Db, roller: string[]): Promise<{ kod: string; ad: string; sure_dk: number; roller: string[] }[]> {
+  if (!roller.length) return [];
+  return (await db.query(`WITH c AS (SELECT s.kod, a->>'rol' rol, count(*) n FROM egitim_senaryosu s, jsonb_array_elements(s.adimlar) a WHERE s.aktif GROUP BY 1, 2),
+      m AS (SELECT kod, max(n) mx FROM c GROUP BY kod)
+    SELECT s.kod, s.ad, s.sure_dk, array_agg(c.rol ORDER BY c.rol) roller FROM c JOIN m USING (kod) JOIN egitim_senaryosu s ON s.kod = c.kod
+    WHERE c.n = m.mx AND c.rol = ANY($1::text[]) GROUP BY s.kod, s.ad, s.sure_dk, s.sira ORDER BY s.sira`, [roller])).rows;
+}
+const etkinRoller = async (db: Db, kullanici: string) => (await db.query(`SELECT DISTINCT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows.map((x) => x.rol_adi as string);
+
+/** YG-1399, V-1109, SIM-K1: yeni personel ilk gerçek dosyasından önce rollerinin zorunlu senaryolarını başarıyla tamamlamış olmalıdır. Parametre kapıyı açar (1) veya kapatır (0); kapı yalnız parametrenin geçerlilik tarihinden sonra işe girenlere uygulanır. */
 export async function egitimKapisi(db: Db, kullanici: string): Promise<string | null> {
   const p = (await db.query(`SELECT deger, gecerlilik FROM sistem_parametresi WHERE kod = 'egitim_kapisi_senaryo'`)).rows[0];
   if (!p || Number(p.deger) <= 0) return null;
   const k = (await db.query(`SELECT h.e_posta eposta FROM personel_karti k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.kullanici_ref = $1 AND k.ise_giris_tarihi >= $2 AND k.personel_durumu <> 'Ayrıldı'`, [kullanici, p.gecerlilik])).rows[0];
   if (!k) return null;
   if ((await db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE kullanici_ref = $1 LIMIT 1`, [kullanici])).rowCount) return null; // yalnız ilk gerçek dosya
-  const n = Number((await db.query(`SELECT count(DISTINCT senaryo_kod) n FROM egitim_basarisi WHERE lower(eposta) = lower($1)`, [k.eposta])).rows[0].n);
-  return n >= Number(p.deger) ? null : `Kişi ilk gerçek dosyasından önce ${Number(p.deger)} eğitim senaryosunu başarıyla tamamlamalıdır (Tamamlanan: ${n}).`;
+  const zorunlu = await rolZorunluSenaryolari(db, await etkinRoller(db, kullanici));
+  if (!zorunlu.length) return null;
+  const gecti = new Set((await db.query(`SELECT senaryo_kod FROM egitim_basarisi WHERE lower(eposta) = lower($1)`, [k.eposta])).rows.map((x) => x.senaryo_kod as string));
+  const eksik = zorunlu.filter((x) => !gecti.has(x.kod));
+  return eksik.length ? `Kişi ilk gerçek dosyasından önce rolünün ${zorunlu.length} zorunlu eğitim senaryosunu başarıyla tamamlamalıdır (Tamamlanan: ${zorunlu.length - eksik.length}; sıradaki: ${eksik.slice(0, 3).map((x) => x.kod).join(', ')}).` : null;
 }
 
 /** YG-1108: kabul edilen yapay zekâ senaryosu pasif taslak olarak eklenir; etkinleştirme ayrı karardır. Kod EGT-Y-<sıra>; süre 15 dakika, geçme oranı mevcut senaryolardaki gibi 0,8 (V-1292). */
@@ -59,10 +75,20 @@ export function egitimYollari(s: FastifyInstance, b: Baglam) {
         EXISTS (SELECT 1 FROM egitim_denemesi d WHERE d.senaryo_kod = s.kod AND d.kullanici_ref = $1 AND d.durum = 'Geçti') basarili,
         (SELECT d.kimlik FROM egitim_denemesi d WHERE d.senaryo_kod = s.kod AND d.kullanici_ref = $1 AND d.durum = 'Sürüyor') suren
       FROM egitim_senaryosu s WHERE s.aktif ORDER BY s.sira`, [o.kullanici])).rows;
-    const kapi = Number((await b.db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'egitim_kapisi_senaryo'`)).rows[0]?.deger ?? 0);
-    // SIM-1: "Rolüme Uygun" süzgeci için kişinin etkin rolleri
-    const rollerim = (await b.db.query(`SELECT DISTINCT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((x) => x.rol_adi as string);
-    return { ortam: egitimOrtami() ? 'egitim' : 'gelistirme', kapi, basarili: l.filter((x) => x.basarili).length, rollerim, senaryolar: l };
+    const kapiAcik = Number((await b.db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'egitim_kapisi_senaryo'`)).rows[0]?.deger ?? 0) > 0;
+    // SIM-1: "Rolüme Uygun" süzgeci için kişinin etkin rolleri; SIM-K1: rollerin zorunlu senaryoları
+    const rollerim = await etkinRoller(b.db, o.kullanici);
+    const zorunlu = new Set((await rolZorunluSenaryolari(b.db, rollerim)).map((x) => x.kod));
+    const sn = l.map((x) => ({ ...x, zorunlu: zorunlu.has(x.kod) }));
+    return { ortam: egitimOrtami() ? 'egitim' : 'gelistirme', kapiAcik, kapi: zorunlu.size, zorunluBasarili: sn.filter((x) => x.zorunlu && x.basarili).length, basarili: l.filter((x) => x.basarili).length, rollerim, senaryolar: sn };
+  });
+
+  // SIM-K1: rollere göre zorunlu senaryo sayısı ve toplam süresi (iç kullanıcılar görür; yeni personelin hazırlık süresini planlamak için).
+  s.get('/egitim/rol-zorunlu', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!izinli(o.grup)) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const roller = (await b.db.query(`SELECT rol_adi FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif' ORDER BY rol_adi`)).rows.map((x) => x.rol_adi as string);
+    const l = await rolZorunluSenaryolari(b.db, roller);
+    return roller.map((r) => { const z = l.filter((x) => x.roller.includes(r)); return { rol: r, adet: z.length, sureDk: z.reduce((t, x) => t + x.sure_dk, 0), senaryolar: z.map((x) => ({ kod: x.kod, ad: x.ad })) }; });
   });
 
   // Başlat: süren deneme varsa kaldığı adımdan döner; sıfırla ile baştan başlanır (YG-1399).
