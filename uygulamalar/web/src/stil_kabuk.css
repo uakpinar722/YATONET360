@@ -1034,3 +1034,11 @@ td .btn2.kucuk, td .btn.kucuk { white-space: nowrap; }
 .rk-tanim dd { margin: 0; color: #2F3540; text-align: left; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .rk-tanim { grid-template-columns: 1fr; } .rk-tanim dd { margin-bottom: 4px; } }
 .rk-durum { display: flex; flex-wrap: wrap; gap: 6px; }
+/* CEO 15.12.2026: Personel Karnesi */
+.pk-ust { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; font-size: 16px; color: var(--lac); }
+.pk-ozet { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.pk-halka { display: flex; justify-content: center; padding: 8px 14px; background: #fff; border: 1px solid #E6DFD3; border-radius: 12px; }
+.pk-kpi { margin: 0; }
+@media (max-width: 640px) { .pk-ozet { grid-template-columns: 1fr; } }
+.pk-sut { min-width: 150px; }
+.pk-cubuk { display: grid; grid-template-columns: minmax(70px, 1fr) auto; gap: 8px; align-items: center; }

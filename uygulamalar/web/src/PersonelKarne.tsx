@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
-import { STablo } from './SiraliTablo';
+import { Halka } from './Grafik';
+import { STablo, durumRenk } from './SiraliTablo';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 
@@ -20,14 +21,27 @@ export function PersonelKarne() {
   const is = (x: Promise<unknown>, t: string) => void x.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   if (!k && !bek.length && !bagli.length) return null;
   return <><Bolum b="Karnem" />{m && <div className="not" role="status">{m}</div>}
-    <label htmlFor="pk-d">Dönem</label><input id="pk-d" type="month" value={donem} onChange={(e) => setDonem(e.target.value)} />
-    {bagli.length > 0 && <><label htmlFor="pk-k">Personel</label><select id="pk-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Kendi Karnem</option>{bagli.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></>}
-    {k && <><div className="ozet"><div>{k.rol} · {k.durum}</div><div>Sistem Puanı: {p(k.sistem)} · Yönetici Puanı: {k.yonetici === null ? 'Girilmedi' : p(k.yonetici)} · Karne Puanı: {p(k.nihai)}</div>
-      {k.satirlar.map((x) => <div key={x.kimlik}>{x.gosterge} · Ağırlık %{p(x.agirlik)} · Hedef: {x.hedef} · {x.deger === null ? 'Ölçüm Yok' : `${x.olcek ? `${p(x.deger)} / ${x.olcek}` : `%${p(x.deger)}`} · Puan ${p(x.puan)}`}{x.kapsam ? ` · ${x.kapsam}` : ''}</div>)}
-      <div>Bu Hafta Süre Uyumu: {k.haftalik.payda ? `${k.haftalik.pay} / ${k.haftalik.payda}` : 'Vadesi gelen görev yok'}</div>
-      {k.degerlendirmeler.map((x, n) => <div key={`d${n}`}>{x.tur} · {x.donem} · {x.gorusme_tarihi.split('-').reverse().join('.')} · {x.notlar}{x.egitim_ihtiyaci ? ` · Eğitim ve Gelişim İhtiyacı: ${x.egitim_ihtiyaci}` : ''}</div>)}
-      {k.itiraz.map((x, n) => <div key={n}>İtiraz: {x.durum} · {x.konu}{x.karar_gerekce ? ` · ${x.karar_gerekce}` : ''}</div>)}
-      <div>Karne bağlamlı bir değerlendirme aracıdır; tek başına disiplin veya cezalandırma gerekçesi olmaz.</div></div>
+    {/* CEO 15.12.2026: seçim satırı, puan kartları ve halka grafik, göstergeler çubuklu tabloda */}
+    <div className={bagli.length > 0 ? 'form-iki' : ''}><div><label htmlFor="pk-d">Dönem</label><input id="pk-d" type="month" value={donem} onChange={(e) => setDonem(e.target.value)} /></div>
+    {bagli.length > 0 && <div><label htmlFor="pk-k">Personel</label><select id="pk-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Kendi Karnem</option>{bagli.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></div>}</div>
+    {k && <><div className="pk-ust"><b>{k.rol}</b><em className={`rozet ${k.durum === 'Kapalı' ? 'gri' : 'yesil'}`}>Dönem {k.durum}</em></div>
+      <div className="pk-ozet">
+        <div className="pk-halka"><Halka oran={k.nihai === null ? null : Math.round(Number(k.nihai))} et="Karne Puanı" boyut={140} /></div>
+        <div className="kpi-satiri pk-kpi">
+          <div className="kpi"><div className="kpi-et">Sistem Puanı</div><div className="kpi-deger">{p(k.sistem)}</div><div className="kpi-alt">Göstergelerden hesaplanır</div></div>
+          <div className="kpi kpi-brz"><div className="kpi-et">Yönetici Puanı</div><div className="kpi-deger">{k.yonetici === null ? '—' : p(k.yonetici)}</div><div className="kpi-alt">{k.yonetici === null ? 'Henüz girilmedi' : 'Bağlı olunan yöneticiden'}</div></div>
+          <div className="kpi"><div className="kpi-et">Bu Hafta Süre Uyumu</div><div className="kpi-deger">{k.haftalik.payda ? `${k.haftalik.pay} / ${k.haftalik.payda}` : '—'}</div><div className="kpi-alt">{k.haftalik.payda ? 'Süresinde kapanan / vadesi gelen görev' : 'Vadesi gelen görev yok'}</div></div>
+        </div>
+      </div>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>Gösterge</th><th className="tutar">Ağırlık</th><th>Hedef</th><th className="pk-sut">Gerçekleşen</th><th className="pk-sut">Puan</th></tr></thead>
+        <tbody>{k.satirlar.map((x) => <tr key={x.kimlik}><td data-ad="Gösterge"><b>{x.gosterge}</b>{x.kapsam && <div className="not">{x.kapsam}</div>}</td><td data-ad="Ağırlık" className="tutar">%{p(x.agirlik)}</td><td data-ad="Hedef"><em className="rozet gri">{x.hedef}</em></td>
+          <td data-ad="Gerçekleşen" className="pk-sut">{x.deger === null ? <em className="rozet sari">Ölçüm Yok</em> : <span className="pk-cubuk"><span className="kp-iz"><span style={{ width: `${Math.min(100, x.olcek ? (Number(x.deger) / Number(x.olcek)) * 100 : Number(x.deger))}%`, background: '#1F3A66' }} /></span><b>{x.olcek ? `${p(x.deger)} / ${x.olcek}` : `%${p(x.deger)}`}</b></span>}</td>
+          <td data-ad="Puan" className="pk-sut">{x.deger === null ? '—' : <span className="pk-cubuk"><span className="kp-iz"><span style={{ width: `${Math.min(100, Number(x.puan))}%`, background: '#B08A5A' }} /></span><b>{p(x.puan)}</b></span>}</td></tr>)}</tbody></STablo></div>
+      {k.degerlendirmeler.length > 0 && <><div className="alt-baslik">Değerlendirme Görüşmeleri</div><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th className="sut-dar">Dönem</th><th className="sut-dar">Görüşme</th><th>Notlar</th><th>Eğitim ve Gelişim İhtiyacı</th></tr></thead>
+        <tbody>{k.degerlendirmeler.map((x, n) => <tr key={`d${n}`}><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Dönem" className="sut-dar">{x.donem}</td><td data-ad="Görüşme" className="sut-dar">{x.gorusme_tarihi.split('-').reverse().join('.')}</td><td data-ad="Notlar">{x.notlar}</td><td data-ad="Eğitim ve Gelişim İhtiyacı">{x.egitim_ihtiyaci || '—'}</td></tr>)}</tbody></STablo></div></>}
+      {k.itiraz.length > 0 && <><div className="alt-baslik">İtirazlar</div><div className="tablo"><STablo className="kartli"><thead><tr><th>Konu</th><th className="sut-dar">Durum</th><th>Karar Gerekçesi</th></tr></thead>
+        <tbody>{k.itiraz.map((x, n) => <tr key={n}><td data-ad="Konu">{x.konu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Karar Gerekçesi">{x.karar_gerekce || '—'}</td></tr>)}</tbody></STablo></div></>}
+      <p className="ince">Karne bağlamlı bir değerlendirme aracıdır; tek başına disiplin veya cezalandırma gerekçesi olmaz.</p>
       {k.kendisi && k.durum === 'Kapalı' && <><label htmlFor="pk-i">İtiraz Konusu</label><input required id="pk-i" value={konu} onChange={(e) => setKonu(e.target.value)} /><button className="btn2 kucuk" disabled={!konu.trim()} onClick={() => is(istek('/personel-karne/itiraz', { donem, konu }).then(() => setKonu('')), 'İtirazınız üst makama iletildi.')}>İtiraz Et</button></>}
       {!k.kendisi && k.durum === 'Açık' && <><label htmlFor="pk-yp">Yönetici Puanı (0–100)</label><input required id="pk-yp" inputMode="numeric" value={yp.puan} onChange={(e) => setYp({ ...yp, puan: e.target.value })} /><label htmlFor="pk-yg">Gerekçe</label><input required id="pk-yg" value={yp.gerekce} onChange={(e) => setYp({ ...yp, gerekce: e.target.value })} /><button className="btn2 kucuk" disabled={!yp.puan || !yp.gerekce.trim()} onClick={() => is(istek('/personel-karne/yonetici-puani', { kullanici: kisi, donem, puan: Number(yp.puan), gerekce: yp.gerekce }).then(() => setYp({ puan: '', gerekce: '' })), 'Yönetici puanı kaydedildi.')}>Kaydet</button></>}
       {!k.kendisi && <><label htmlFor="pk-dt">Değerlendirme</label><select id="pk-dt" value={dg.tur} onChange={(e) => setDg({ ...dg, tur: e.target.value })}><option>Üç Aylık</option><option>Yıllık</option></select><label htmlFor="pk-dd">Dönem ({dg.tur === 'Yıllık' ? '2026' : '2026-Q4'})</label><input required id="pk-dd" value={dg.donem} onChange={(e) => setDg({ ...dg, donem: e.target.value })} /><label htmlFor="pk-dg">Görüşme Tarihi</label><input required id="pk-dg" type="date" value={dg.gorusmeTarihi} onChange={(e) => setDg({ ...dg, gorusmeTarihi: e.target.value })} /><label htmlFor="pk-dn">Notlar</label><input required id="pk-dn" value={dg.notlar} onChange={(e) => setDg({ ...dg, notlar: e.target.value })} />{dg.tur === 'Yıllık' && <><label htmlFor="pk-de">Eğitim ve Gelişim İhtiyacı</label><input id="pk-de" value={dg.egitim} onChange={(e) => setDg({ ...dg, egitim: e.target.value })} /></>}<button className="btn2 kucuk" disabled={!dg.donem || !dg.gorusmeTarihi || !dg.notlar.trim()} onClick={() => is(istek('/personel-karne/degerlendirme', { ...dg, kullanici: kisi }).then(() => setDg({ ...dg, donem: '', notlar: '', egitim: '' })), 'Değerlendirme kaydedildi.')}>Değerlendirmeyi Kaydet</button></>}
