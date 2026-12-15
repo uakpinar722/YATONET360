@@ -218,7 +218,17 @@ describe('konum (YG-1658)', () => {
     expect((await o.ist('POST', `/api/portal/acil/${t}/konum`, await o.gir('ds'), { enlem: 36, boylam: 28 })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/portal/acil/${t}/konum`, c, { enlem: 95, boylam: 28 })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/portal/acil/${t}/konum`, c, { enlem: 36.75, boylam: 28.9 })).statusCode).toBe(200);
-    const l = (await o.ist('GET', '/api/acil-konum', await o.gir('ds'))).json(); expect(l.find((x: any) => x.talep_ref === t)).toMatchObject({ enlem: '36.750000', kaynak: 'Cihaz' });
+    // DNT-Ö1: konumu talebin sorumlusu (nöbetçi Dosya Sorumlusu, yoksa Operasyon Müdürü) görür ve durdurur.
+    const sorRef = (await o.sup.query(`SELECT coalesce(d.dosya_sorumlusu_ref, q.ilk_sorumlu_ref) r FROM talep q LEFT JOIN dosya d ON d.kimlik = q.dosya_ref WHERE q.kimlik = $1`, [t])).rows[0].r;
+    const sor = Object.keys(o.K).find((x) => o.K[x] === sorRef)!; expect(sor).toBeTruthy();
+    const l = (await o.ist('GET', '/api/acil-konum', await o.gir(sor))).json(); expect(l.find((x: any) => x.talep_ref === t)).toMatchObject({ enlem: '36.750000', kaynak: 'Cihaz', durdurabilir: true });
+    { // DNT-Ö1 (CEO 15.12.2026): nöbette olmayan, sorumlu olmayan iç kullanıcı görmez ve durduramaz; üst kademe görür, durduramaz; görüntüleme iz kaydına yazılır.
+      expect((await o.ist('GET', '/api/acil-konum', await o.gir('ts'))).json().some((x: any) => x.talep_ref === t)).toBe(false);
+      expect((await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir('ts'), {})).statusCode).toBe(403);
+      expect((await o.ist('GET', '/api/acil-konum', await o.gir('gmy'))).json().find((x: any) => x.talep_ref === t)).toMatchObject({ durdurabilir: false });
+      expect((await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir('gmy'), {})).statusCode).toBe(403);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Acil Konum Görüntülendi' AND aktor_ref = $1`, [o.K.gmy])).rows[0].n).toBeGreaterThan(0);
+    }
     expect((await o.ist('POST', `/api/portal/acil/${t}/konum`, c, {})).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT metin FROM konum_kaydi WHERE talep_ref = $1 AND kaynak = 'Kayıtlı Konum'`, [t])).rows[0].metin).toBe('Göcek');
     { // YG-1658: arka plan gönderimi imzalı belirteçle; sahte veya başkasının belirteci geçmez; durdurulunca durdu döner
@@ -228,12 +238,12 @@ describe('konum (YG-1658)', () => {
       expect((await arka({ belirtec: bl.slice(0, -1) + (bl.endsWith('a') ? 'b' : 'a'), enlem: 36, boylam: 28 })).statusCode).toBe(401);
       const r1 = await arka({ belirtec: bl, enlem: 36.8, boylam: 28.95 }); expect(r1.statusCode, r1.body).toBe(200); expect(r1.json().durdu).toBe(false);
       expect((await o.sup.query(`SELECT count(*)::int n FROM konum_kaydi WHERE talep_ref = $1 AND enlem = 36.8`, [t])).rows[0].n).toBe(1);
-      await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir('ds'), {});
+      await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir(sor), {});
       expect((await arka({ belirtec: bl, enlem: 36.8, boylam: 28.95 })).json().durdu).toBe(true);
     }
-    await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir('ds'), {});
+    await o.ist('POST', `/api/acil-konum/${t}/durdur`, await o.gir(sor), {});
     expect((await o.ist('POST', `/api/portal/acil/${t}/konum`, c, { enlem: 36, boylam: 28 })).json().durdu).toBe(true);
-    expect((await o.ist('GET', '/api/acil-konum', await o.gir('ds'))).json().some((x: any) => x.talep_ref === t)).toBe(false);
+    expect((await o.ist('GET', '/api/acil-konum', await o.gir(sor))).json().some((x: any) => x.talep_ref === t)).toBe(false);
   });
 });
 

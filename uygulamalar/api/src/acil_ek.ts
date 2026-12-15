@@ -492,14 +492,32 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     const r = await b.db.query(`UPDATE acil_konum SET aktif = false, durduran = 'Kullanıcı', durma_zamani = now() WHERE talep_ref = $1 AND kullanici_ref = $2 AND aktif`, [talep, o.kullanici]);
     return r.rowCount ? { tamam: true } : yok(y);
   });
+  // DNT-Ö1 (CEO 15.12.2026): canlı konum kişisel veridir. Görür: o an nöbette olan dört katman, talebin ilk sorumlusu ve dosyanın Dosya Sorumlusu,
+  // Operasyon Müdürü ve üst kademesi. Durdurur: nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi, talebin ilk sorumlusu ve dosyanın Dosya Sorumlusu. Her görüntüleme ve durdurma iz kaydına yazılır.
+  const KONUM_UST = ['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
+  const konumYetkisi = async (k: string) => {
+    const { nobetci } = await import('./acil.js');
+    const katman = new Set<string>(); for (const x of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi', 'Teknik Yönetici'] as const) if ((await nobetci(b.db, x)) === k) katman.add(x);
+    const ust = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, KONUM_UST])).rowCount);
+    return { gorurHepsi: katman.size > 0 || ust, durdururHepsi: katman.has('Dosya Sorumlusu') || katman.has('Operasyon Yöneticisi') };
+  };
+  const KONUM_SORUMLU = `(t.ilk_sorumlu_ref = $1 OR d.dosya_sorumlusu_ref = $1)`;
   s.get('/acil-konum', oturumlu, async (i, y) => {
-    if (i.oturum!.grup !== LGM) return yok(y);
-    return (await b.db.query(`SELECT a.talep_ref, t.talep_no, k.enlem, k.boylam, k.kaynak, k.metin, k.zaman FROM acil_konum a JOIN talep t ON t.kimlik = a.talep_ref LEFT JOIN LATERAL (SELECT * FROM konum_kaydi x WHERE x.talep_ref = a.talep_ref ORDER BY x.zaman DESC LIMIT 1) k ON true WHERE a.aktif ORDER BY a.olusturma_zamani DESC`)).rows;
+    const o = i.oturum!; if (o.grup !== LGM) return yok(y);
+    const yt = await konumYetkisi(o.kullanici);
+    const l = (await b.db.query(`SELECT a.talep_ref, t.talep_no, k.enlem, k.boylam, k.kaynak, k.metin, k.zaman, (${KONUM_SORUMLU} OR $2) durdurabilir FROM acil_konum a JOIN talep t ON t.kimlik = a.talep_ref LEFT JOIN dosya d ON d.kimlik = t.dosya_ref
+      LEFT JOIN LATERAL (SELECT * FROM konum_kaydi x WHERE x.talep_ref = a.talep_ref ORDER BY x.zaman DESC LIMIT 1) k ON true WHERE a.aktif AND ($3 OR ${KONUM_SORUMLU}) ORDER BY a.olusturma_zamani DESC`, [o.kullanici, yt.durdururHepsi, yt.gorurHepsi])).rows;
+    if (l.length) await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Konum Görüntülendi', nesneTuru: 'Talep', nesneKimligi: l.map((x) => x.talep_no).join(', ').slice(0, 200), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return l;
   });
   s.post('/acil-konum/:talep/durdur', oturumlu, async (i, y) => {
-    const { talep } = i.params as { talep: string };
-    if (!UUID.test(talep) || i.oturum!.grup !== LGM) return yok(y);
-    await b.db.query(`UPDATE acil_konum SET aktif = false, durduran = 'Nöbetçi', durma_zamani = now() WHERE talep_ref = $1 AND aktif`, [talep]);
+    const o = i.oturum!; const { talep } = i.params as { talep: string };
+    if (!UUID.test(talep) || o.grup !== LGM) return yok(y);
+    const yt = await konumYetkisi(o.kullanici);
+    const sorumlu = Boolean((await b.db.query(`SELECT 1 FROM talep t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $2 AND ${KONUM_SORUMLU}`, [o.kullanici, talep])).rowCount);
+    if (!yt.durdururHepsi && !sorumlu) return y.code(403).send({ hata: 'Konum gönderimini nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi veya dosyanın Dosya Sorumlusu durdurur.' });
+    const r = await b.db.query(`UPDATE acil_konum SET aktif = false, durduran = 'Nöbetçi', durma_zamani = now() WHERE talep_ref = $1 AND aktif`, [talep]);
+    if (r.rowCount) await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Konum Gönderimi Durduruldu', nesneTuru: 'Talep', nesneKimligi: talep, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
   s.post('/firma-portal/is-emri/:id/varis', oturumlu, async (i, y) => {
