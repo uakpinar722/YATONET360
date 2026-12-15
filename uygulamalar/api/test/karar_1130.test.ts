@@ -177,7 +177,7 @@ describe('YG-1161: dosya içi erişim düzeyi', () => {
   });
 });
 
-describe('YG-1349: Cilt VIII §2.8 modül kataloğu', () => {
+describe('YG-1349: modül kataloğu', () => {
   it('on altı modül sırayla; hedef sayfa ve bölümler ekranda gerçekten var; rol ve izinle süzülür', async () => {
     const { readdirSync, readFileSync } = await import('node:fs'); const { join } = await import('node:path');
     const { MODUL_KATALOGU, kullaniciKatalogu } = await import('../src/modul_katalogu.js');
@@ -198,7 +198,8 @@ describe('YG-1349: Cilt VIII §2.8 modül kataloğu', () => {
     expect(kullaniciKatalogu(['Dosya Sorumlusu'], []).find((m) => m.kod === 'M10')!.hedefler.map((h) => h.sayfa)).toEqual(['idari']);
     expect(ds.find((m) => m.kod === 'M07')).toMatchObject({ mobil: true, erisim: true, hedefler: [] });
     const ceo = (await o.ist('GET', '/api/modul-katalogu', await o.gir('cg'))).json();
-    expect(ceo.kaynak).toBe('Cilt VIII §2.8'); expect(ceo.moduller).toHaveLength(16); expect(ceo.moduller.every((m: { erisim: boolean }) => m.erisim)).toBe(true);
+    expect(ceo.kaynak).toBeUndefined(); // CEO 15.12.2026: ekranda cilt atfı yok
+    expect(ceo.moduller).toHaveLength(16); expect(ceo.moduller.every((m: { erisim: boolean }) => m.erisim)).toBe(true);
     expect(ceo.moduller.find((m: { kod: string }) => m.kod === 'M16').hedefler[0]).toEqual({ sayfa: 'ticgosterge', ad: 'Göstergeler ve Bütçe', bolum: null });
     const dsK = (await o.ist('GET', '/api/modul-katalogu', await o.gir('ds'))).json();
     expect(dsK.moduller.find((m: { kod: string }) => m.kod === 'M16').hedefler.some((h: { sayfa: string }) => h.sayfa === 'ticgosterge')).toBe(false);

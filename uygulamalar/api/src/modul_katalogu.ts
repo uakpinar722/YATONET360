@@ -45,6 +45,6 @@ export function modulKataloguYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!;
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Modül kataloğu LGM iç rolleri içindir.' });
     const roller = (await b.db.query(`SELECT DISTINCT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
-    return { kaynak: 'Cilt VIII §2.8', moduller: kullaniciKatalogu(roller, await kullaniciIzinleri(b.db, o.kullanici)) };
+    return { moduller: kullaniciKatalogu(roller, await kullaniciIzinleri(b.db, o.kullanici)) };
   });
 }
