@@ -10,7 +10,8 @@ export function IzinBakiyesi() {
   const [v, setV] = useState<{ yil: number; hak: number; kullanilan: number; kalan: number } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/izin/bakiye').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
-  return <div className="not">{v.yil} yıllık izin hakkı: {v.hak} gün · Kullanılan: {v.kullanilan} gün · Kalan: {v.kalan} gün</div>;
+  // CEO 15.12.2026: bakiye üç küçük kartta
+  return <div className="iz-bakiye"><div><span>{v.yil} Yıllık İzin Hakkı</span><b>{v.hak} Gün</b></div><div><span>Kullanılan</span><b>{v.kullanilan} Gün</b></div><div className={v.kalan > 0 ? 'kalan' : 'bitti'}><span>Kalan</span><b>{v.kalan} Gün</b></div></div>;
 }
 
 /** YG-922: Saha Sorumlusu dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar. */
