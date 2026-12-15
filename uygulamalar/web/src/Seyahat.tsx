@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { AraDuraklar, YerSecimi } from './YerSecimi';
+import { RotaOzeti, useRota } from './Rota';
 import { BelgeSec } from './Kalite';
 import { sayiOku, isoZaman } from './bicim';
 import { useCeoAdina } from './CeoAdina';
@@ -54,12 +55,12 @@ function Ayrinti({ id, bitti }: { id: string; bitti: (m: string) => void }) {
 }
 
 export function Seyahat() {
-  const [v, setV] = useState<L | null>(null); const [f, setF] = useState(BOS); const [duraklar, setDuraklar] = useState<string[]>([]); const [m, setM] = useState(''); const [ac, setAc] = useState('');
+  const [v, setV] = useState<L | null>(null); const [f, setF] = useState(BOS); const [duraklar, setDuraklar] = useState<string[]>([]); const rota = useRota(f.cikis && f.varis ? [f.cikis, ...duraklar.filter(Boolean), f.varis] : [], f.yurtDisi); const [m, setM] = useState(''); const [ac, setAc] = useState('');
   const yk = () => void istek<L>('/seyahat').then(setV).catch(() => setV(null));
   const { ek } = useCeoAdina(); // CEO-1
   useEffect(yk, []);
   if (!v) return null;
-  const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, duraklar: duraklar.filter(Boolean), mesafeKm: sayiOku(f.mesafeKm) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: sayiOku(f.ulasimTahminiEur) || 0, ...ek })
+  const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, duraklar: duraklar.filter(Boolean), gecisTl: rota?.hizmet ? rota.gecisTl : undefined, mesafeKm: (rota?.hizmet ? rota.km : sayiOku(f.mesafeKm)) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: sayiOku(f.ulasimTahminiEur) || 0, ...ek })
     .then((r) => { setM(`${r.talepNo} onaya gönderildi. Tahmini tutar ${eur(r.tahmini)}.${r.uyari ? ` ${r.uyari}` : ''}`); setF(BOS); setDuraklar([]); yk(); }).catch((e) => setM((e as Error).message));
   return (<details><summary><span className="oz-bas">Seyahat Talepleri</span><span className="oz-ek">{v.talepler.filter((x) => !['Tamamlandı', 'Reddedildi', 'İptal'].includes(x.durum)).length} açık</span></summary><Talimat b="Seyahat Talepleri" />
     <div className="not">Ulaşım ve konaklama ihtiyacınızı yolculuktan önce bildiriniz. Talep birim amirinizin (yurt dışında ayrıca Genel Müdür Yardımcısının) onayından sonra İdari İşlerce rezerve edilir. 500 km üzerinde uçak (ekonomi), altında karayolu kullanılır.</div>
@@ -73,10 +74,11 @@ export function Seyahat() {
       <label className="kutu"><input type="checkbox" checked={f.yurtDisi} onChange={(e) => setF({ ...f, yurtDisi: e.target.checked })} /><span>Yurt Dışı</span></label>
       <div className="form-iki"><YerSecimi id="sy-c" et="Çıkış Yeri" zorunlu deger={f.cikis} serbest={f.yurtDisi} sec={(x) => setF({ ...f, cikis: x })} /><YerSecimi id="sy-v" et="Varış Yeri" zorunlu deger={f.varis} serbest={f.yurtDisi} sec={(x) => setF({ ...f, varis: x })} /></div>
       <AraDuraklar on="sy" l={duraklar} setL={setDuraklar} serbest={f.yurtDisi} />
+      <RotaOzeti r={rota} />
       <div className="form-uc"><div><label htmlFor="sy-g">Gidiş Tarihi</label><input id="sy-g" type="date" value={f.gidis} onChange={(e) => setF({ ...f, gidis: e.target.value })} /></div>
       <div><label htmlFor="sy-d">Dönüş Tarihi</label><input id="sy-d" type="date" value={f.donus} onChange={(e) => setF({ ...f, donus: e.target.value })} /></div>
       <div><label htmlFor="sy-u">Ulaşım Türü</label><select id="sy-u" value={f.ulasim} onChange={(e) => setF({ ...f, ulasim: e.target.value })}><option value="">Seçiniz</option>{v.ulasimTurleri.map((k) => <option key={k}>{k}</option>)}</select></div></div>
-      <div className="form-uc"><div><label htmlFor="sy-k">Mesafe (km)</label><input id="sy-k" inputMode="numeric" value={f.mesafeKm} onChange={(e) => setF({ ...f, mesafeKm: e.target.value })} /></div>
+      <div className="form-uc"><div><label htmlFor="sy-k">Mesafe (km)</label><input id="sy-k" inputMode="numeric" readOnly={Boolean(rota?.hizmet)} value={rota?.hizmet ? String(rota.km) : f.mesafeKm} onChange={(e) => setF({ ...f, mesafeKm: e.target.value })} /></div>
       <div><label htmlFor="sy-ut">Tahmini Ulaşım Tutarı (EUR)</label><input id="sy-ut" inputMode="decimal" value={f.ulasimTahminiEur} onChange={(e) => setF({ ...f, ulasimTahminiEur: e.target.value })} /></div>
       <div><label htmlFor="sy-n">Konaklama (Gece)</label><input id="sy-n" inputMode="numeric" value={f.konaklamaGece} onChange={(e) => setF({ ...f, konaklamaGece: e.target.value })} /></div></div>
       <label htmlFor="sy-r">Gerekçe (Dosya, Görev)</label><textarea id="sy-r" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />

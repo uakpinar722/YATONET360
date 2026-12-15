@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { AraDuraklar, YerSecimi } from './YerSecimi';
+import { RotaOzeti, useRota } from './Rota';
 import { Bolum, Talimat } from './BolumAciklama';
 import { useCeoAdina } from './CeoAdina';
 
@@ -19,12 +20,14 @@ export function OzelAracOnayi() {
   const [f, setF] = useState({ tarih: '', cikis: '', varis: '', gerekce: '' }); const [duraklar, setDuraklar] = useState<string[]>([]); const [m, setM] = useState(''); const { adina, ek } = useCeoAdina(); // CEO-1
   // CEO 15.12.2026: güzergâh çıkış, ara duraklar ve varıştan oluşur; yerler sözlükten seçilir.
   const guzergah = [f.cikis, ...duraklar.filter(Boolean), f.varis].filter(Boolean).join(' → ');
+  const rota = useRota([f.cikis, ...duraklar, f.varis].filter(Boolean).length >= 2 && f.cikis && f.varis ? [f.cikis, ...duraklar.filter(Boolean), f.varis] : []); // SYH-1A
   return <><Bolum b="Özel Araç Kullanımı Ön Onayı" /><div className="ozet">{m && <div className="not" role="status">{m}</div>}
     <div className="form-uc"><div><label htmlFor="oa-t">Yolculuk Tarihi</label><input required id="oa-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></div>
     <YerSecimi id="oa-c" et="Çıkış Yeri" zorunlu deger={f.cikis} sec={(x) => setF({ ...f, cikis: x })} /><YerSecimi id="oa-v" et="Varış Yeri" zorunlu deger={f.varis} sec={(x) => setF({ ...f, varis: x })} /></div>
     <AraDuraklar on="oa" l={duraklar} setL={setDuraklar} />
+    <RotaOzeti r={rota} />
     <label htmlFor="oa-r">Gerekçe</label><input required id="oa-r" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    <OnayaGonder rol={adina ? 'CEO' : 'Birim Amiriniz'} className="btn2" disabled={!f.tarih || !f.cikis || !f.varis || !f.gerekce.trim()} onClick={() => void istek('/ozel-arac-onayi', { tarih: f.tarih, guzergah, gerekce: f.gerekce, ...ek }).then(() => { setM(adina ? 'CEO adına talep CEO\'nun onayına gönderildi.' : 'Talebiniz birim amirinizin onayına gönderildi.'); setF({ tarih: '', cikis: '', varis: '', gerekce: '' }); setDuraklar([]); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>;
+    <OnayaGonder rol={adina ? 'CEO' : 'Birim Amiriniz'} className="btn2" disabled={!f.tarih || !f.cikis || !f.varis || !f.gerekce.trim()} onClick={() => void istek('/ozel-arac-onayi', { tarih: f.tarih, guzergah, gerekce: f.gerekce, mesafeKm: rota?.hizmet ? rota.km : undefined, gecisTl: rota?.hizmet ? rota.gecisTl : undefined, ...ek }).then(() => { setM(adina ? 'CEO adına talep CEO\'nun onayına gönderildi.' : 'Talebiniz birim amirinizin onayına gönderildi.'); setF({ tarih: '', cikis: '', varis: '', gerekce: '' }); setDuraklar([]); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>;
 }
 
 /** YG-976: personel istifasını kendisi bildirir; bildirim zamanı kayda geçer, İnsan Kaynaklarına görev düşer. */

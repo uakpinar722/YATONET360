@@ -1133,13 +1133,13 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-920, YG-921: masraf; limit EUR, form TL; 30 gün sınırı; aşan ödenmez; belgesiz ve mükerrer kabul edilmez; 250 EUR üstü TİD.
   // YG-922: Saha Sorumlusu dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar.
   s.post('/ozel-arac-onayi', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; guzergah?: string; gerekce?: string; adina?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; guzergah?: string; gerekce?: string; adina?: string; mesafeKm?: number; gecisTl?: number };
     const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; const kisi = ks.kisi; // CEO-1: CEO'nun km bedeli için özel araç onayını CEO Asistanı "CEO adına" girer
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.guzergah?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Yolculuk tarihi, güzergâh ve gerekçe zorunludur.' });
     if (g.tarih! < istanbulBugun()) return y.code(409).send({ hata: 'Özel araç kullanımı yolculuktan önce onaya sunulur.' });
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO ozel_arac_onayi (personel_ref, tarih, guzergah, gerekce) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [kisi, g.tarih, g.guzergah!.trim(), g.gerekce!.trim()])).rows[0];
+      const r = (await c.query(`INSERT INTO ozel_arac_onayi (personel_ref, tarih, guzergah, gerekce, mesafe_km, gecis_tl) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [kisi, g.tarih, g.guzergah!.trim(), g.gerekce!.trim(), Number(g.mesafeKm) > 0 ? Number(g.mesafeKm) : null, Number(g.gecisTl) >= 0 && g.gecisTl != null ? Number(g.gecisTl) : null])).rows[0];
       const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kisi])).rows[0];
       await kartAc(c, { tur: 'Özel Araç Kullanımı', baslik: `Özel Araç Kullanımı · ${g.tarih!.split('-').reverse().join('.')}`, ozet: `${g.guzergah!.trim()} · ${g.gerekce!.trim()}`, hazirlayan: o.kullanici, zincir: [await onayMakami(c, rl.kimlik)], nesneTuru: 'Özel Araç Onayı', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, durum: 'Onayda' };

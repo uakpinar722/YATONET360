@@ -11,8 +11,9 @@ export function YerSecimi({ id, et, deger, sec, serbest = false, zorunlu = false
   const [q, setQ] = useState(deger); const [l, setL] = useState<Yer[]>([]); const [acik, setAcik] = useState(false); const kok = useRef<HTMLDivElement>(null);
   useEffect(() => { setQ(deger); }, [deger]);
   useEffect(() => {
-    if (!acik || q.trim().length < 2 || q === deger) { setL([]); return; }
-    const t = setTimeout(() => { void istek<Yer[]>(`/yer/ara?q=${encodeURIComponent(q.trim())}`).then(setL).catch(() => setL([])); }, 200);
+    if (!acik) { setL([]); return; }
+    const ara = q.trim().length >= 2 && q !== deger ? q.trim() : ''; // boşken veya seçili değerdeyken il merkezleri listelenir
+    const t = setTimeout(() => { void istek<Yer[]>(`/yer/ara?q=${encodeURIComponent(ara)}`).then(setL).catch(() => setL([])); }, 200);
     return () => clearTimeout(t);
   }, [q, acik, deger]);
   useEffect(() => { const k = (e: MouseEvent) => { if (kok.current && !kok.current.contains(e.target as Node)) { setAcik(false); if (!serbest && q !== deger) setQ(deger); } }; document.addEventListener('mousedown', k); return () => document.removeEventListener('mousedown', k); }, [q, deger, serbest]);

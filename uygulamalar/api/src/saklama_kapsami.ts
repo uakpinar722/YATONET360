@@ -31,7 +31,7 @@ const KURUMSAL: Record<string, string> = Object.fromEntries([
   ['bolge_katsayisi_talebi', 'TIC-10'], ['onay_yetkisi', 'ERS-2'], ['ag_gelistirme_onerisi', 'ILS-5'], ['ikinci_kaynak_plani', 'ILS-5'], ['muadil_gozden_gecirme', 'OPS-5'],
 ]);
 /** Tanım ve yapılandırma tabloları: kişiye bağ yalnız düzenleyen/onaylayan izidir; kayıt yürürlükte kaldıkça tutulur, saklama süresine tabi değildir. */
-const TANIM = new Set(['akademi_ders', 'api_surumu', 'alternatif_form_blogu', 'arayuz_metni', 'baglama_noktasi', 'belge_turu_kurali', 'brans_kodu', 'doviz_kuru', 'durum_sozlugu', 'duyuru', 'faiz_orani', 'form_katalogu', 'gorev_turu_esigi', 'gosterge_hedefi',
+const TANIM = new Set(['akademi_ders', 'gecis_ucreti', 'api_surumu', 'alternatif_form_blogu', 'arayuz_metni', 'baglama_noktasi', 'belge_turu_kurali', 'brans_kodu', 'doviz_kuru', 'durum_sozlugu', 'duyuru', 'faiz_orani', 'form_katalogu', 'gorev_turu_esigi', 'gosterge_hedefi',
   'gozden_gecirme_sorusu', 'hukuki_metin', 'islem_es_anlami', 'kalite_kurali', 'karne_parametresi', 'kartela_surumu', 'katalog_ad_farki', 'kayit_kodu', 'kisisel_veri_envanteri', 'kontrol_listesi_maddesi', 'marka_model_aktarimi', 'modul_sahipligi',
   'neden_metni', 'olcum_cihazi', 'onayli_parca', 'rapor_tanimi', 'resmi_bildirim_suresi', 'resmi_tatil', 'sablon_metni', 'saglayici_matrisi', 'test_senaryosu', 'uyum_kurali_bagi', 'veri_kumesi', 'yardim_icerigi', 'yat_marka_model', 'yazilim_surumu',
   'hizmet_cikisi', 'master_plan_karti', 'dosya_iliskisi', 'dosya_siniri_onerisi', 'izin_tanimi', 'yaptirim_listesi_yukleme', 'yaptirim_listesi_kaydi']);

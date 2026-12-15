@@ -1086,3 +1086,10 @@ td.sag-hiza { text-align: right; }
 .ortali-tablo th, .ortali-tablo td { text-align: center; }
 .ortali-tablo th:first-child, .ortali-tablo td:first-child { text-align: left; }
 .ortali-tablo td { font-variant-numeric: tabular-nums; }
+/* SYH-1A: rota özeti */
+.rota-ozet { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; }
+.rota-ozet > div { display: grid; gap: 2px; padding: 10px 14px; background: #EEF2F8; border-left: 4px solid var(--lac); border-radius: 8px; }
+.rota-ozet span { font-size: 12px; font-weight: 700; color: var(--lac); }
+.rota-ozet b { font-size: 18px; color: var(--lac); font-variant-numeric: tabular-nums; }
+.rota-ozet small { font-size: 12px; color: #5B6370; }
+.rota-not { margin: 8px 0; }

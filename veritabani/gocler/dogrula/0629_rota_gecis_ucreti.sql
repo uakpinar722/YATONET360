@@ -1,0 +1,1 @@
+SELECT to_regclass('gecis_ucreti') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ozel_arac_onayi' AND column_name = 'mesafe_km') AS tamam, 'Geçiş ücreti tarifesi ve rota alanları' AS ad;

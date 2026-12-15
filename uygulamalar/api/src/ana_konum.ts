@@ -26,6 +26,13 @@ function yukle(): Yer[] {
   return yerler;
 }
 const enBuyuk = (l: Yer[]) => l.sort((a, c) => (c.tur === 'İlçe Merkezi' ? 1 : 0) - (a.tur === 'İlçe Merkezi' ? 1 : 0) || c.nufus - a.nufus)[0];
+/** Yer seçimindeki görünen ad: "Ad, İlçe, İl" (tekrarlar atılır). */
+const yerEtiketi = (x: Yer) => [x.ad, x.ilce.replace(/ İlçesi$/u, ''), x.il.replace(/ Province$/u, '')].filter((p, n, d) => p && d.indexOf(p) === n).join(', ');
+/** SYH-1A: yer seçiminden gelen etiketin koordinatı (rota hesabı için); bulunamazsa null. */
+export function yerKoordinati(etiket: string): { enlem: number; boylam: number } | null {
+  const y = yukle().find((x) => yerEtiketi(x) === etiket.trim());
+  return y ? { enlem: y.enlem, boylam: y.boylam } : null;
+}
 const sonuc = (y: Yer | undefined, kaynak: string): KonumSonucu | null => (y ? { enlem: y.enlem, boylam: y.boylam, kaynak, eslesen: [y.ad, y.ilce.replace(/ İlçesi$/u, ''), y.il.replace(/ Province$/u, '')].filter(Boolean).join(', ') } : null);
 
 /** Konumu yer adı sözlüğünden bulur; bulamazsa null döner. */
@@ -80,11 +87,13 @@ export function konumYollari(s: FastifyInstance, b: Baglam) {
   // CEO 15.12.2026: seyahat ve özel araç formlarında çıkış, varış ve ara durak yer adı sözlüğünden seçilir (il, ilçe, yerleşim, liman, marina).
   s.get('/yer/ara', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
-    const q = norm(String((i.query as { q?: string }).q ?? '').trim()); if (q.length < 2) return [];
-    const SIRA: Record<string, number> = { 'İl Merkezi': 0, 'İlçe Merkezi': 1 };
-    const l = yukle().filter((x) => x.nAd.startsWith(q) || x.nAd.includes(` ${q}`) || (x.nIlce.startsWith(q) && x.tur === 'İlçe Merkezi') || (x.nIl.startsWith(q) && x.tur === 'İl Merkezi'))
+    const q = norm(String((i.query as { q?: string }).q ?? '').trim());
+    // Boş aramada (kutuya tıklanınca) il merkezleri alfabetik listelenir; yazdıkça daralır.
+    if (q.length < 2) return yukle().filter((x) => x.tur === 'İl Merkezi' || x.tur === 'Başkent').sort((x, z) => x.il.localeCompare(z.il, 'tr')).map((x) => ({ etiket: yerEtiketi(x), tur: x.tur, enlem: x.enlem, boylam: x.boylam }));
+    const SIRA: Record<string, number> = { 'Başkent': 0, 'İl Merkezi': 0, 'İlçe Merkezi': 1 };
+    const l = yukle().filter((x) => x.nAd.startsWith(q) || x.nAd.includes(` ${q}`) || (x.nIlce.startsWith(q) && x.tur === 'İlçe Merkezi') || (x.nIl.startsWith(q) && (x.tur === 'İl Merkezi' || x.tur === 'Başkent')))
       .sort((x, z) => (SIRA[x.tur] ?? 2) - (SIRA[z.tur] ?? 2) || Number(!x.nAd.startsWith(q)) - Number(!z.nAd.startsWith(q)) || z.nufus - x.nufus).slice(0, 15);
-    return l.map((x) => ({ etiket: [x.ad, x.ilce.replace(/ İlçesi$/u, ''), x.il.replace(/ Province$/u, '')].filter((p, n, d) => p && d.indexOf(p) === n).join(', '), tur: x.tur, enlem: x.enlem, boylam: x.boylam }));
+    return l.map((x) => ({ etiket: yerEtiketi(x), tur: x.tur, enlem: x.enlem, boylam: x.boylam }));
   });
   // Toplu doldurma: sicil ve ana veri yetkilisi çalıştırır.
   s.post('/konum/otomatik-doldur', oturumlu, async (i, y) => {

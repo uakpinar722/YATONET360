@@ -33,6 +33,7 @@ import { TicariAtamaBekleyenler } from './TicariAtama';
 import { TopluOdeme } from './TopluOdeme';
 import { IdariTalep } from './IdariTalep';
 import { IdariAna } from './IdariAna';
+import { GecisUcretleri } from './Rota';
 import { SurumHizmet } from './SurumHizmet';
 import { DurumSozlugu } from './DurumSozlugu';
 import { PersonelEk } from './PersonelEk';
@@ -1390,6 +1391,7 @@ export function InsanKaynaklariIdari() {
       <h1>İnsan Kaynakları ve İdari İşler</h1><IkizGorevler tum />{/* ROL-1: tüm ikiz görev atamaları */}<Mesaj />
       <IkYonetimi yap={yap} />
       <IdariAna />
+      <GecisUcretleri />{/* SYH-1A */}
       <UcretBandi />
       <Varliklar />
     </>
