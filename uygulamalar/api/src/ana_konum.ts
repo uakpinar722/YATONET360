@@ -77,6 +77,15 @@ export function konumYollari(s: FastifyInstance, b: Baglam) {
     const q = i.query as { il?: string; ilce?: string; belde?: string; ad?: string; adres?: string };
     return { konum: konumBul(q) };
   });
+  // CEO 15.12.2026: seyahat ve özel araç formlarında çıkış, varış ve ara durak yer adı sözlüğünden seçilir (il, ilçe, yerleşim, liman, marina).
+  s.get('/yer/ara', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
+    const q = norm(String((i.query as { q?: string }).q ?? '').trim()); if (q.length < 2) return [];
+    const SIRA: Record<string, number> = { 'İl Merkezi': 0, 'İlçe Merkezi': 1 };
+    const l = yukle().filter((x) => x.nAd.startsWith(q) || x.nAd.includes(` ${q}`) || (x.nIlce.startsWith(q) && x.tur === 'İlçe Merkezi') || (x.nIl.startsWith(q) && x.tur === 'İl Merkezi'))
+      .sort((x, z) => (SIRA[x.tur] ?? 2) - (SIRA[z.tur] ?? 2) || Number(!x.nAd.startsWith(q)) - Number(!z.nAd.startsWith(q)) || z.nufus - x.nufus).slice(0, 15);
+    return l.map((x) => ({ etiket: [x.ad, x.ilce.replace(/ İlçesi$/u, ''), x.il.replace(/ Province$/u, '')].filter((p, n, d) => p && d.indexOf(p) === n).join(', '), tur: x.tur, enlem: x.enlem, boylam: x.boylam }));
+  });
   // Toplu doldurma: sicil ve ana veri yetkilisi çalıştırır.
   s.post('/konum/otomatik-doldur', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);

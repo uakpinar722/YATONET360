@@ -52,7 +52,8 @@ export function GorevTanimim() {
     const ustKapat = () => { if (ust.length) { o.push(<dl key={`u${o.length}`} className="gt-bilgi">{ust.map(([k, v], j) => <div key={j}><dt>{basHarf(k)}</dt><dd>{v}</dd></div>)}</dl>); ust = []; } };
     for (const x of b) {
       if (x.t === 'a' && !bolumGecti) { ust.push(...bilgi(x.m)); continue; }
-      if (x.t === 'm') { ustKapat(); liste.push(x.m); continue; }
+      // CEO 15.12.2026: madde madde; birden çok cümle içeren madde cümle cümle ayrı maddeye bölünür.
+      if (x.t === 'm') { ustKapat(); liste.push(...x.m.split(/(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ0-9%(])/u).map((c) => c.trim()).filter(Boolean)); continue; }
       ustKapat(); kapat();
       if (x.t === 'b') { bolumGecti = true; o.push(<div className="bolum" key={o.length}>{x.m}</div>); }
       else o.push(<div key={o.length} className="gt-alt"><em className="rozet lac">{x.m}</em></div>);

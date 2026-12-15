@@ -38,7 +38,7 @@ import { DurumSozlugu } from './DurumSozlugu';
 import { PersonelEk } from './PersonelEk';
 import { PoliceListesi } from './FirmaPolice';
 import { OlcumKapsami, PersonelKarne } from './PersonelKarne';
-import { GorevTanimim, MemnuniyetGorusme } from './Memnuniyet';
+import { MemnuniyetGorusme } from './Memnuniyet';
 import { MusteriAnaKaydi } from './MusteriAnaKaydi';
 import { FaturaTakipFormu } from './FaturaTakipFormu';
 import { Guvenlik } from './Guvenlik';
@@ -1224,8 +1224,7 @@ export function IdariIslemler({ ben }: { ben: Ben }) {
       <IdariTalep />
       <PersonelEk />
       <ImzaBeyani />
-      <PersonelKarne />
-      <GorevTanimim />
+      <PersonelKarne />{/* CEO 15.12.2026: Görev Tanımım yalnız Profilim sayfasında (aynı bilgi tek yerde) */}
       <ErisimInceleme />
       <EtikBildirim />
       <SosyalMedya />
@@ -1248,7 +1247,7 @@ export function IdariIslemler({ ben }: { ben: Ben }) {
       <Blok baslik="Masraf Fişi">
         <div className="yan"><label htmlFor="ms-t">Masraf Türü</label><select id="ms-t" value={m.tur} onChange={(e) => setM({ ...m, tur: e.target.value })}>{['Yemek', 'Konaklama', 'Km', 'Ulaşım', 'Otopark', 'Köprü / Otoyol', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="ms-bt">Belge Türü</label><select id="ms-bt" value={m.belgeTuru} onChange={(e) => setM({ ...m, belgeTuru: e.target.value })}><option>Kağıt Fiş</option><option>e-Fatura</option><option>e-Arşiv</option></select></div>
-        <div className="iki-tarih"><div><label htmlFor="ms-d">Fiş Tarihi</label><input id="ms-d" type="date" value={m.tarih} onChange={(e) => setM({ ...m, tarih: e.target.value })} /></div><div><label htmlFor="ms-n">Belge No</label><input id="ms-n" value={m.belgeOzeti} onChange={(e) => setM({ ...m, belgeOzeti: e.target.value })} /></div></div>
+        <div className="iki-tarih"><div><label htmlFor="ms-d">Belge Tarihi</label><input id="ms-d" type="date" value={m.tarih} onChange={(e) => setM({ ...m, tarih: e.target.value })} /></div><div><label htmlFor="ms-n">Belge No</label><input id="ms-n" value={m.belgeOzeti} onChange={(e) => setM({ ...m, belgeOzeti: e.target.value })} /></div></div>
         <div className="iki-tarih"><div><label htmlFor="ms-a">Tutar (TL)</label><input id="ms-a" inputMode="decimal" value={m.tutarTl} onChange={(e) => setM({ ...m, tutarTl: e.target.value })} /></div><div><label htmlFor="ms-k">TCMB Kuru</label><input id="ms-k" inputMode="decimal" value={m.kur} onChange={(e) => setM({ ...m, kur: e.target.value })} /></div></div>
         {m.tur === 'Konaklama' && <><label htmlFor="ms-i">Sınır Aşımı İstisna Gerekçesi (İsteğe Bağlı)</label><input id="ms-i" value={m.istisna} onChange={(e) => setM({ ...m, istisna: e.target.value })} /><div className="not">Gecelik sınırı aşan kısım yalnız Ticari İşler Direktörünün istisna onayıyla ödenir.</div></>}
         <MasrafTakvimi tarih={m.tarih} />
@@ -1428,8 +1427,8 @@ function MasrafTaslaklari({ yenile, yap }: { yenile: number; yap: (f: () => Prom
   const [l, setL] = useState<{ kimlik: string; masraf_turu: string; fis_tarihi: string; belge_ozeti: string; odenecek_eur: string; kalan_gun: number; son_teslim?: string }[]>([]); const [n, setN] = useState(0);
   useEffect(() => { void istek<typeof l>('/masraf/taslaklarim').then(setL).catch(() => setL([])); }, [yenile, n]);
   if (!l.length) return null;
-  return <><Bolum b="Taslak Fişlerim" />{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Masraf Türü</th><th className="sut-dar">Fiş Tarihi</th><th>Belge Özeti</th><th className="tutar">Ödenecek</th><th className="sut-dar">Giriş Süresi</th><th className="sut-dar">Son Teslim</th><th className="sut-dar" /></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Masraf Türü" className="sut-dar"><b>{x.masraf_turu}</b></td><td data-ad="Fiş Tarihi" className="sut-dar">{x.fis_tarihi.split('-').reverse().join('.')}</td><td data-ad="Belge Özeti">{x.belge_ozeti}</td><td data-ad="Ödenecek" className="tutar">{eur(Number(x.odenecek_eur))}</td><td data-ad="Giriş Süresi" className="sut-dar"><em className={`rozet ${x.kalan_gun >= 0 ? 'sari' : 'kirmizi'}`}>{x.kalan_gun >= 0 ? `Girişe ${x.kalan_gun} Gün Kaldı` : 'Giriş Süresi Doldu'}</em></td><td data-ad="Son Teslim" className="sut-dar">{x.son_teslim ? `${x.son_teslim.split('-').reverse().join('.')} 12:00` : '—'}</td><td className="sut-dar">
+  return <><Bolum b="Taslak Fişlerim" />{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Masraf Türü</th><th className="sut-dar">Belge Tarihi</th><th>Belge Özeti</th><th className="tutar">Ödenecek</th><th className="sut-dar">Giriş Süresi</th><th className="sut-dar">Son Teslim</th><th className="sut-dar" /></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Masraf Türü" className="sut-dar"><b>{x.masraf_turu}</b></td><td data-ad="Belge Tarihi" className="sut-dar">{x.fis_tarihi.split('-').reverse().join('.')}</td><td data-ad="Belge Özeti">{x.belge_ozeti}</td><td data-ad="Ödenecek" className="tutar">{eur(Number(x.odenecek_eur))}</td><td data-ad="Giriş Süresi" className="sut-dar"><em className={`rozet ${x.kalan_gun >= 0 ? 'sari' : 'kirmizi'}`}>{x.kalan_gun >= 0 ? `Girişe ${x.kalan_gun} Gün Kaldı` : 'Giriş Süresi Doldu'}</em></td><td data-ad="Son Teslim" className="sut-dar">{x.son_teslim ? `${x.son_teslim.split('-').reverse().join('.')} 12:00` : '—'}</td><td className="sut-dar">
     <OnayaGonder rol="Birim Amiriniz" className="btn2 kucuk" disabled={x.kalan_gun < 0} onClick={() => void yap(() => istek(`/masraf/${x.kimlik}/gonder`, {}).then(() => { setN(n + 1); return { uyari: 'Fiş onaya gönderildi.' }; }))}>Onaya Gönder</OnayaGonder></td></tr>)}</tbody></STablo></div>}</>;
 }
 

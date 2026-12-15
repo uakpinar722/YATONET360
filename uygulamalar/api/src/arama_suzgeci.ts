@@ -14,6 +14,7 @@ export const ARAMA_SUZGECI: Record<string, string> = {
   '/portal/ara': 'Yalnız kullanıcının taraf olduğu dosyalar',
   '/sigorta/ara': 'Yalnız kullanıcının şirketinin veya kendisinin dosyaları',
   '/kartela/ara': 'İşlem kataloğu; fiyat içermez',
+  '/yer/ara': 'Yalnız LGM personeli; genel yer adı sözlüğü (il, ilçe, yerleşim, liman), kişisel veri içermez',
   '/firma-portal/ara': 'Yalnız kullanıcının kurumuna verilen iş emirleri',
   '/tedarikci-portal/ara': 'Yalnız kullanıcının kurumuna verilen siparişler',
   '/denetim/arama': 'denetim_izi.goruntule izni',

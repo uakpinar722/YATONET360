@@ -27,7 +27,7 @@ export function IzinYonetimi() {
   if (!l?.length) return null;
   return <div className="blok"><Bolum b="Uygulama İzinleri" />{m && <div className="hata" role="alert">{m}</div>}
     {/* CEO 14.12.2026: estetik tablo, renkli satırlar; durum rozette, işlem sağ sütunda. */}
-    <div className="tablo"><STablo className="kartli"><thead><tr><th>İzin</th><th className="sut-dar">Durum</th><th className="sut-dar" /></tr></thead>
+    <div className="tablo"><STablo className="kartli dar-tablo"><thead><tr><th>İzin</th><th className="sut-dar">Durum</th><th className="sut-dar" /></tr></thead>
       <tbody>{l.map((i) => <tr key={i.tur}>
         <td data-ad="İzin"><b>{i.tur} İzni</b></td>
         <td data-ad="Durum" className="sut-dar">{i.verildi ? <em className="rozet yesil">Verildi · {new Date(i.zaman!).toLocaleDateString('tr-TR')}</em> : <em className="rozet sari">Verilmedi</em>}</td>

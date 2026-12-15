@@ -5155,11 +5155,11 @@
       "durdurur": "Kağıt fiş görseli yüklenmeden masraf hiçbir kademede onaylanamaz; sistem işlemi durdurdu."
      },
      {
-      "metin": "FR-TIC-011 ile fiş görselini ekleyerek fiş tarihinden itibaren en geç 30 gün içinde girerim; ayın 1'i ve 15'i (12:00) teslim günlerini gözetirim.",
+      "metin": "FR-TIC-011 ile fiş görselini ekleyerek belge tarihinden itibaren en geç 30 gün içinde girerim; ayın 1'i ve 15'i (12:00) teslim günlerini gözetirim.",
       "dogru": true
      }
     ],
-    "aciklama": "Masraf FR-TIC-011 ile fiş görseli eklenerek fiş tarihinden itibaren en geç 30 gün içinde girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleri gözetilir. Kağıt fiş görseli yüklenmeden masraf hiçbir kademede onaylanamaz.",
+    "aciklama": "Masraf FR-TIC-011 ile fiş görseli eklenerek belge tarihinden itibaren en geç 30 gün içinde girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleri gözetilir. Kağıt fiş görseli yüklenmeden masraf hiçbir kademede onaylanamaz.",
     "kaynak": "Operasyon Müdür Yardımcısı görev tanımı Olay bazlı; YG-2456"
    },
    {
@@ -11403,7 +11403,7 @@
       "metin": "Fişi 60 gün içinde girmem yeterlidir."
      }
     ],
-    "aciklama": "İş için yapılan masraf FR-TIC-011 ile fiş görseli eklenerek fiş tarihinden itibaren en geç 30 gün içinde girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleri gözetilir.",
+    "aciklama": "İş için yapılan masraf FR-TIC-011 ile fiş görseli eklenerek belge tarihinden itibaren en geç 30 gün içinde girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleri gözetilir.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı"
    },
    {
@@ -12751,7 +12751,7 @@
       "metin": "Fiş görseli olmadan tutarları girerim."
      }
     ],
-    "aciklama": "Masraf FR-TIC-011 ile fiş görseli eklenerek fiş tarihinden itibaren en geç 30 gün içinde girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleri gözetilir.",
+    "aciklama": "Masraf FR-TIC-011 ile fiş görseli eklenerek belge tarihinden itibaren en geç 30 gün içinde girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleri gözetilir.",
     "kaynak": "Saha Sorumlusu görev tanımı, Olay bazlı, Aylık"
    },
    {
@@ -15753,11 +15753,11 @@
       "metin": "Fişi elden Muhasebeye veririm."
      },
      {
-      "metin": "FR-TIC-011 ile fiş tarihinden itibaren 30 gün içinde, en geç 20.12.2026 saat 12:00'ye kadar girerim; e-Arşivde belge numarası yeterlidir.",
+      "metin": "FR-TIC-011 ile belge tarihinden itibaren 30 gün içinde, en geç 20.12.2026 saat 12:00'ye kadar girerim; e-Arşivde belge numarası yeterlidir.",
       "dogru": true
      }
     ],
-    "aciklama": "Masraf fiş tarihinden itibaren en geç 30 gün içinde FR-TIC-011 ile girilir; son teslim fiş tarihinden 30 gün sonra saat 12:00'dir. e-Fatura/e-Arşivde belge numarası yeterlidir.",
+    "aciklama": "Masraf belge tarihinden itibaren en geç 30 gün içinde FR-TIC-011 ile girilir; son teslim belge tarihinden 30 gün sonra saat 12:00'dir. e-Fatura/e-Arşivde belge numarası yeterlidir.",
     "kaynak": "Tedarik Müdür Yardımcısı görev tanımı, Olay bazlı; YG-2720; YG-2456"
    },
    {
@@ -17294,7 +17294,7 @@
       "metin": "Masrafı başka bir personelin fişine ekletirim."
      }
     ],
-    "aciklama": "Masraf fiş tarihinden itibaren en geç 30 gün içinde FR-TIC-011 ile girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleridir. Süresi geçen taslak gönderilemez.",
+    "aciklama": "Masraf belge tarihinden itibaren en geç 30 gün içinde FR-TIC-011 ile girilir; ayın 1'i ve 15'i (saat 12:00) teslim günleridir. Süresi geçen taslak gönderilemez.",
     "kaynak": "Tedarik Sorumlusu görev tanımı, Olay bazlı; YG-2544; YG-2720"
    },
    {
@@ -18571,7 +18571,7 @@
       "metin": "Fişi Genel Müdür Yardımcısının istisna onayıyla gönderirim."
      }
     ],
-    "aciklama": "Masraf fiş tarihinden en geç 30 gün içinde girilir; taslak fişte 30 günlük giriş sınırı gönderimde yeniden denetlenir ve süresi geçen taslak gönderilemez.",
+    "aciklama": "Masraf belge tarihinden en geç 30 gün içinde girilir; taslak fişte 30 günlük giriş sınırı gönderimde yeniden denetlenir ve süresi geçen taslak gönderilemez.",
     "kaynak": "Ticari İşler Direktörü görev tanımı, Aylık; YG-2544; YG-920"
    }
   ]
@@ -19620,14 +19620,14 @@
       "metin": "Hiçbir tutarı."
      },
      {
-      "metin": "Gecelik 90,00 EUR sınırının fiş tarihindeki TCMB kuruyla TL karşılığını; aşan kısmı ödemem.",
+      "metin": "Gecelik 90,00 EUR sınırının belge tarihindeki TCMB kuruyla TL karşılığını; aşan kısmı ödemem.",
       "dogru": true
      },
      {
       "metin": "Ödeme günündeki kurla hesaplanan 112,00 EUR karşılığını."
      }
     ],
-    "aciklama": "Muhasebe ve Finans Müdürü personel masraf fişlerinde limit aşan kısmı ödemez; limit hesabı fiş tarihindeki TCMB kuruyla yapılır. Gerekçe yazılmayan konaklama aşımında aşan kısım kesilir.",
+    "aciklama": "Muhasebe ve Finans Müdürü personel masraf fişlerinde limit aşan kısmı ödemez; limit hesabı belge tarihindeki TCMB kuruyla yapılır. Gerekçe yazılmayan konaklama aşımında aşan kısım kesilir.",
     "kaynak": "Muhasebe ve Finans Müdürü görev tanımı, Sürekli; YG-921; YG-2486"
    },
    {
@@ -21579,7 +21579,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Ayın 15'inde saat 12:00'ye kadar teslim edilen fiş ayın 21'inde ödenir; fiş, fiş tarihinden en geç 30 gün içinde girilir. Limitler EUR, form ve ödeme TL'dir.",
+    "aciklama": "Ayın 15'inde saat 12:00'ye kadar teslim edilen fiş ayın 21'inde ödenir; fiş, belge tarihinden en geç 30 gün içinde girilir. Limitler EUR, form ve ödeme TL'dir.",
     "kaynak": "Ticari Sorumlu görev tanımı, Aylık"
    },
    {
@@ -22992,7 +22992,7 @@
       "metin": "Fişin tamamı ödenir."
      },
      {
-      "metin": "Günlük yemek limiti 25,00 EUR'dur; limit fiş tarihindeki TCMB kuruyla ve KDV dahil tutar üzerinden hesaplanır, aşan kısım ödenmez.",
+      "metin": "Günlük yemek limiti 25,00 EUR'dur; limit belge tarihindeki TCMB kuruyla ve KDV dahil tutar üzerinden hesaplanır, aşan kısım ödenmez.",
       "dogru": true
      },
      {
@@ -23002,7 +23002,7 @@
       "metin": "Ödeme günündeki kurla 31,00 EUR karşılığı ödenir."
      }
     ],
-    "aciklama": "Masraf limitleri EUR parametre olarak tutulur (günlük yemek 25,00 EUR); limit hesabı fiş tarihindeki TCMB kuruyla ve KDV dahil tutar üzerinden yapılır, aşan kısım ödenmez. Form ve ödeme TL'dir.",
+    "aciklama": "Masraf limitleri EUR parametre olarak tutulur (günlük yemek 25,00 EUR); limit hesabı belge tarihindeki TCMB kuruyla ve KDV dahil tutar üzerinden yapılır, aşan kısım ödenmez. Form ve ödeme TL'dir.",
     "kaynak": "YG-921; YG-955; Muhasebe ve Finans Müdürü görev tanımı, Sürekli"
    }
   ]
@@ -24109,7 +24109,7 @@
    },
    {
     "rol": "İnsan Kaynakları Müdürü",
-    "durum": "İlk amir teyidi için önünüzde bir yemek fişi var: fiş tarihindeki kurla 32,00 EUR karşılığı TL.",
+    "durum": "İlk amir teyidi için önünüzde bir yemek fişi var: belge tarihindeki kurla 32,00 EUR karşılığı TL.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -25144,7 +25144,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Masraf fiş tarihinden en geç 30 gün içinde girilir; taslakta 30 günlük sınır gönderimde yeniden denetlenir ve süresi geçen taslak gönderilemez.",
+    "aciklama": "Masraf belge tarihinden en geç 30 gün içinde girilir; taslakta 30 günlük sınır gönderimde yeniden denetlenir ve süresi geçen taslak gönderilemez.",
     "kaynak": "YG-2544; İnsan Kaynakları Sorumlusu görev tanımı, Aylık"
    },
    {
@@ -26189,7 +26189,7 @@
    },
    {
     "rol": "İdari İşler Sorumlusu",
-    "durum": "Otelin gecelik fiyatı, fiş tarihindeki kurla 110,00 EUR karşılığı TL.",
+    "durum": "Otelin gecelik fiyatı, belge tarihindeki kurla 110,00 EUR karşılığı TL.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -27654,7 +27654,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "FR-TIC-011 ile fiş görseliyle, fiş tarihinden en geç 30 gün içinde girerim.",
+      "metin": "FR-TIC-011 ile fiş görseliyle, belge tarihinden en geç 30 gün içinde girerim.",
       "dogru": true
      },
      {
@@ -27667,7 +27667,7 @@
       "metin": "Tutarı idari talep yerine nakit avansla kapatırım."
      }
     ],
-    "aciklama": "İş için yapılan masraf FR-TIC-011 ile fiş görseliyle fiş tarihinden en geç 30 gün içinde girilir; limitler EUR, form ve ödeme TL'dir.",
+    "aciklama": "İş için yapılan masraf FR-TIC-011 ile fiş görseliyle belge tarihinden en geç 30 gün içinde girilir; limitler EUR, form ve ödeme TL'dir.",
     "kaynak": "İdari İşler Sorumlusu görev tanımı, Aylık; YG-920"
    },
    {
@@ -35376,7 +35376,7 @@
    },
    {
     "rol": "Sicil Sorumlusu",
-    "durum": "Unuttuğunuz eski bir otopark fişini taslak olarak kaydetmişsiniz; fiş tarihinin üzerinden 34 gün geçti.",
+    "durum": "Unuttuğunuz eski bir otopark fişini taslak olarak kaydetmişsiniz; belge tarihinin üzerinden 34 gün geçti.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -35392,7 +35392,7 @@
       "metin": "Fişin tarihini değiştirip gönderirim."
      }
     ],
-    "aciklama": "Masraf fiş tarihinden en geç 30 gün içinde girilir; süresi geçen taslak gönderilemez.",
+    "aciklama": "Masraf belge tarihinden en geç 30 gün içinde girilir; süresi geçen taslak gönderilemez.",
     "kaynak": "YG-2544; YG-2720; YG-920"
    },
    {
@@ -38999,7 +38999,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Fişin görselini yükleyerek masrafı fiş tarihinden en geç 30 gün içinde tamamlarım; kendi fişim Genel Müdür Yardımcısına gider.",
+      "metin": "Fişin görselini yükleyerek masrafı belge tarihinden en geç 30 gün içinde tamamlarım; kendi fişim Genel Müdür Yardımcısına gider.",
       "dogru": true
      },
      {
@@ -39013,7 +39013,7 @@
       "metin": "Fişi 30 günden sonra toplu olarak girerim."
      }
     ],
-    "aciklama": "Belge türü Kâğıt Fiş olan masraf görsel yüklenmeden hiçbir kademede onaylanamaz; masraf fiş tarihinden en geç 30 gün içinde girilir; Direktörün kendi masraf fişi Genel Müdür Yardımcısına gider.",
+    "aciklama": "Belge türü Kâğıt Fiş olan masraf görsel yüklenmeden hiçbir kademede onaylanamaz; masraf belge tarihinden en geç 30 gün içinde girilir; Direktörün kendi masraf fişi Genel Müdür Yardımcısına gider.",
     "kaynak": "YG-2456; YG-1694; Risk ve Kalite Direktörü görev tanımı, Aylık"
    }
   ]
@@ -41824,7 +41824,7 @@
       "durdurur": "Belge türü Kâğıt Fiş olan masraf görsel yüklenmeden hiçbir kademede onaylanamaz; sistem işlemi durdurdu."
      },
      {
-      "metin": "Fiş görselini yükleyerek masrafı fiş tarihinden en geç 30 gün içinde girerim.",
+      "metin": "Fiş görselini yükleyerek masrafı belge tarihinden en geç 30 gün içinde girerim.",
       "dogru": true
      },
      {
@@ -41834,7 +41834,7 @@
       "metin": "Masrafı 45 gün sonra toplu girerim."
      }
     ],
-    "aciklama": "Masraf FR-TIC-011 ile fiş görseliyle fiş tarihinden en geç 30 gün içinde girilir; belge türü Kâğıt Fiş olan masraf görsel yüklenmeden hiçbir kademede onaylanamaz.",
+    "aciklama": "Masraf FR-TIC-011 ile fiş görseliyle belge tarihinden en geç 30 gün içinde girilir; belge türü Kâğıt Fiş olan masraf görsel yüklenmeden hiçbir kademede onaylanamaz.",
     "kaynak": "Kalite Uzmanı (Kalite Kontrolör) görev tanımı, Aylık; YG-2456"
    },
    {
@@ -43738,7 +43738,7 @@
       "metin": "Taslak raporu doğrudan CEO'ya gönderirim."
      }
     ],
-    "aciklama": "Taslak rapor süresi: saha veya kayıt incelemesinin bitiminden itibaren 72 saat içinde Müdüre sunulur; masraf fiş görseliyle fiş tarihinden en geç 30 gün içinde girilir; kâğıt fiş görselsiz hiçbir kademede onaylanamaz.",
+    "aciklama": "Taslak rapor süresi: saha veya kayıt incelemesinin bitiminden itibaren 72 saat içinde Müdüre sunulur; masraf fiş görseliyle belge tarihinden en geç 30 gün içinde girilir; kâğıt fiş görselsiz hiçbir kademede onaylanamaz.",
     "kaynak": "İç Denetçi görev tanımı, Karne göstergeleri ve Aylık; YG-2456"
    }
   ]
@@ -44041,7 +44041,7 @@
       "durdurur": "30 günlük giriş sınırı gönderimde yeniden denetlenir, süresi geçen taslak gönderilemez; sistem işlemi durdurdu."
      }
     ],
-    "aciklama": "Masraf fiş tarihinden en geç 30 gün içinde girilir; son teslim fiş tarihinden 30 gün sonra saat 12:00'dir ve süresi geçen taslak gönderilemez.",
+    "aciklama": "Masraf belge tarihinden en geç 30 gün içinde girilir; son teslim belge tarihinden 30 gün sonra saat 12:00'dir ve süresi geçen taslak gönderilemez.",
     "kaynak": "YG-2544; YG-2720"
    },
    {
@@ -46324,7 +46324,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Masraf fiş tarihinden en geç 30 gün içinde girilir; son teslim fiş tarihinden 30 gün sonra saat 12:00'dir.",
+    "aciklama": "Masraf belge tarihinden en geç 30 gün içinde girilir; son teslim belge tarihinden 30 gün sonra saat 12:00'dir.",
     "kaynak": "YG-2544; YG-2720"
    },
    {
@@ -51861,7 +51861,7 @@
    },
    {
     "rol": "Strateji ve Kurumsal Gelişim Direktörü",
-    "durum": "Kendi masraf fişinizi fiş tarihinden 25 gün sonra, ayın 1'inde saat 11:30'da teslim ettiniz.",
+    "durum": "Kendi masraf fişinizi belge tarihinden 25 gün sonra, ayın 1'inde saat 11:30'da teslim ettiniz.",
     "soru": "Fiş onaylanırsa ne zaman ödenir?",
     "puan": 20,
     "secenekler": [
@@ -51876,7 +51876,7 @@
       "metin": "Giriş süresi geçtiği için ödenmez."
      }
     ],
-    "aciklama": "Masraf fiş tarihinden en geç 30 gün içinde girilir; ayın 1'inde saat 12:00'ye kadar teslim edilen fiş 7'sinde ödenir. Direktörlerin fişinde son kararı Genel Müdür Yardımcısı verir.",
+    "aciklama": "Masraf belge tarihinden en geç 30 gün içinde girilir; ayın 1'inde saat 12:00'ye kadar teslim edilen fiş 7'sinde ödenir. Direktörlerin fişinde son kararı Genel Müdür Yardımcısı verir.",
     "kaynak": "YG-920; YG-1621"
    }
   ]
@@ -52545,12 +52545,12 @@
    },
    {
     "rol": "CEO Asistanı",
-    "durum": "Bir toplantı organizasyonu için ödediğiniz fişi taslak olarak kaydetmiştiniz; fiş tarihinden 33 gün geçti ve şimdi göndermek istiyorsunuz.",
+    "durum": "Bir toplantı organizasyonu için ödediğiniz fişi taslak olarak kaydetmiştiniz; belge tarihinden 33 gün geçti ve şimdi göndermek istiyorsunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Süresi geçen taslak gönderilemez; fişleri fiş tarihinden en geç 30 gün içinde göndermem gerekir.",
+      "metin": "Süresi geçen taslak gönderilemez; fişleri belge tarihinden en geç 30 gün içinde göndermem gerekir.",
       "dogru": true
      },
      {
@@ -52561,7 +52561,7 @@
       "metin": "Fişin tarihini değiştirip gönderirim."
      }
     ],
-    "aciklama": "Masraf fiş tarihinden en geç 30 gün içinde girilir; 30 günlük giriş sınırı gönderimde yeniden denetlenir ve süresi geçen taslak gönderilemez.",
+    "aciklama": "Masraf belge tarihinden en geç 30 gün içinde girilir; 30 günlük giriş sınırı gönderimde yeniden denetlenir ve süresi geçen taslak gönderilemez.",
     "kaynak": "YG-920; YG-2544"
    },
    {

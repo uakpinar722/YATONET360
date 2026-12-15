@@ -22,6 +22,7 @@ export const ORTAK_HIZMET: Record<string, OrtakHizmet> = {
   '/portal/ara': A('Kullanıcının kendi dosyalarını bulma', 'Gizli'),
   '/sigorta/ara': A('Sigorta kullanıcısının dosyalarını bulma', 'Gizli'),
   '/kartela/ara': A('İşlem kalemi seçimi', 'Kurumsal'),
+  '/yer/ara': A('Seyahat ve özel araç formunda yer seçimi', 'Kamuya Açık'),
   '/firma-portal/ara': A('Kuruma verilen iş emirlerini bulma', 'Gizli'),
   '/tedarikci-portal/ara': A('Kuruma verilen siparişleri bulma', 'Gizli'),
   '/denetim/arama': A('İşlem izi incelemesi', 'Kritik'),
