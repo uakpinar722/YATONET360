@@ -973,3 +973,7 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .yp-kartlar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(165px, 1fr); overflow-x: auto; padding-bottom: 4px; }
 .yp-kartlar .kpi { padding: 12px 14px; }
 .yp-kartlar .kpi-deger { font-size: 20px; }
+/* CEO 15.12.2026: Yönetim Raporu Ekleri — dağılım rozetleri, marka/model sütunları */
+.ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.ye-mm th:first-child { width: 24%; }
+.ye-mm th:nth-child(4), .ye-mm th:nth-child(5) { width: 26%; }

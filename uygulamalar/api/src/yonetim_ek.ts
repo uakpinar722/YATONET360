@@ -67,7 +67,7 @@ export async function yonetimEkleri(db: Db, donem: string) {
   const markaModel = mm.map((x) => ({ marka: x.marka, model: x.model, dosya: x.dosya, diger: x.diger, onayBekliyor: x.diger && !['Onaylandı', 'Onaylanmadı – serbest metin', 'Reddedildi'].includes(x.diger_onay_durumu),
     hizmetTurleri: turSay.filter((t) => t.marka === x.marka && t.model === x.model).reduce<Record<string, number>>((a, t) => ({ ...a, [t.tur]: (a[t.tur] ?? 0) + t.n }), {}),
     branslar: turSay.filter((t) => t.marka === x.marka && t.model === x.model).reduce<Record<string, number>>((a, t) => ({ ...a, [t.brans]: (a[t.brans] ?? 0) + t.n }), {}) }));
-  return { donem, yogunlasma, kayip, kademe, teklif, mali, markaModel: { onayli: markaModel.filter((x) => !x.onayBekliyor), onayBekleyen: markaModel.filter((x) => x.onayBekliyor) } };
+  return { donem, esik: ESIK, yogunlasma, kayip, kademe, teklif, mali, markaModel: { onayli: markaModel.filter((x) => !x.onayBekliyor), onayBekleyen: markaModel.filter((x) => x.onayBekliyor) } };
 }
 
 /** YG-808: kapanan dosyaların %10'u (en az 1) iç denetim örneklemine rastgele seçilir. */
