@@ -125,7 +125,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Eğilim (Son 12 Ay)": "Bu bölümde son 12 ayda aylık açılan ve kapanan dosya sayıları ile net süre medyanı gösterilir; belirgin kırılmalar işaretlenir.",
   "Eğitim Kaydı": "Bu formla personelin aldığı eğitimi tür, ad, süre, tesis, tamamlanma ve geçerlilik tarihiyle kaydedersiniz; İnsan Kaynakları veya İSG Sorumlusunun işidir.",
   "Eğitim Senaryoları": "Bu bölümde puanlı ve süreli eğitim senaryoları rol ve durumla listelenir. Senaryoyu sanal dosyada rol değiştirerek oynarsınız; gerektiğinde Sıfırla ile baştan başlarsınız. \"Zorunlu\" işaretli senaryolar rolünüzün en çok adımı yanıtladığı senaryolardır; Başlangıç Hedefindeki senaryoların tamamını geçtikten sonra gerçek çalışmaya geçersiniz. Rollere göre sayı ve süreyi \"Rollere Göre Zorunlu Senaryolar\" tablosunda görürsünüz. Eğitim ortamı canlı ortamdan ayrıdır.",
-  "Ek-1 Keşif Bedeli": "Bu formla sigorta şirketiyle mutabık kalınan Ek-1 keşif bedelini dayanağıyla kaydedersiniz. Keşif bedeli proforması bu tutarla hazırlanır.",
+  "Keşif Bedeli": "Bu formla sigorta şirketiyle mutabık kalınan keşif bedelini dayanağıyla kaydedersiniz. Keşif bedeli proforması bu tutarla hazırlanır.",
   "Ek-1 Operasyonel İş Emri": "Bu bölümde kurtarma operasyonu için onaylanan Ek-1 iş emri gösterilir. Operasyonu seçip iş emrini inceledikten sonra Kabul Ediyorum dersiniz.",
   "Ekip · Kapasite": "Bu bölümde ekibinizdeki her kişinin iş yükü, üst sınırı ve doluluk yüzdesi çubukla gösterilir; dolu ve dolmaya yakın kişiler renkle belirtilir.",
   "Ekip · Karne İtirazları": "Bu bölümde ekibinizden gelen karne itirazları listelenir. İtirazı gerekçeyle Kabul, Kısmi Kabul veya Ret olarak karara bağlarsınız.",

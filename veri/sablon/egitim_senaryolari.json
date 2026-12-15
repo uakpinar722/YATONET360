@@ -47469,7 +47469,7 @@
       "metin": "Taahhüdü yalnız sözleşme kaydının açıklamasına yazarım."
      },
      {
-      "metin": "Sözleşme Süreleri ekranında sigorta şirketini seçip İlk Yanıt süresini öncelik bazında saat olarak girerim; LGM iç hedef süreleri değişmez.",
+      "metin": "Sözleşme Şartları ekranında sigorta şirketini seçip İlk Yanıt süresini öncelik bazında saat olarak girerim; LGM iç hedef süreleri değişmez.",
       "dogru": true
      }
     ],
@@ -61447,7 +61447,7 @@
   "kod": "EGT-EK-047",
   "sira": 610,
   "ad": "Sözleşme Taahhüt Süreleri ve Tahsilat Vadesi",
-  "ozet": "Sigorta şirketi ve kurumsal müşteri için sözleşme taahhüt sürelerinin, tahsilat vadesinin ve Ek-1 keşif bedelinin yetkili makamca dayanağıyla girilmesini uygular.",
+  "ozet": "Sigorta şirketi ve kurumsal müşteri için sözleşme taahhüt sürelerinin, tahsilat vadesinin ve keşif bedelinin yetkili makamca dayanağıyla girilmesini uygular.",
   "sure_dk": 10,
   "dosya": {
    "no": "EGT-9047",
@@ -61529,16 +61529,16 @@
    },
    {
     "rol": "Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)",
-    "durum": "Sigorta şirketiyle Ek-1 keşif bedeli mutabakatı yapıldı ve bedeli sizin girmeniz istendi.",
+    "durum": "Sigorta şirketiyle keşif bedeli mutabakatı yapıldı ve bedeli sizin girmeniz istendi.",
     "soru": "Ne yaparsınız?",
     "puan": 25,
     "secenekler": [
      {
       "metin": "Bedeli kendim girerim.",
-      "durdurur": "Ek-1 keşif bedelini Müşteri ve Paydaş İlişkileri Müdürü veya Ticari İşler Direktörü girer; sistem işlemi durdurdu."
+      "durdurur": "Keşif bedelini Müşteri ve Paydaş İlişkileri Müdürü veya Ticari İşler Direktörü girer; sistem işlemi durdurdu."
      },
      {
-      "metin": "Ek-1 keşif bedelini Müşteri ve Paydaş İlişkileri Müdürü veya Ticari İşler Direktörü girer; mutabakat yazısını kendilerine iletirim. Keşif bedeli proforması bu kayıttan okunur.",
+      "metin": "Keşif bedelini Müşteri ve Paydaş İlişkileri Müdürü veya Ticari İşler Direktörü girer; mutabakat yazısını kendilerine iletirim. Keşif bedeli proforması bu kayıttan okunur.",
       "dogru": true
      },
      {
@@ -61548,8 +61548,8 @@
       "metin": "Bedeli tahmin edip girerim."
      }
     ],
-    "aciklama": "Ek-1 keşif bedelini Müşteri ve Paydaş İlişkileri Müdürü veya Ticari İşler Direktörü EUR olarak ve dayanağıyla girer; keşif bedeli proforması bu kayıttan okunur.",
-    "kaynak": "YATONET 360 · Ek-1 Keşif Bedeli; YG-1487"
+    "aciklama": "Keşif bedelini Müşteri ve Paydaş İlişkileri Müdürü veya Ticari İşler Direktörü EUR olarak ve dayanağıyla girer; keşif bedeli proforması bu kayıttan okunur.",
+    "kaynak": "YATONET 360 · Keşif Bedeli; YG-1487"
    }
   ]
  },
