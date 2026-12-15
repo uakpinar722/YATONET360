@@ -890,3 +890,8 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .mp-yeni .onaya-gonder { display: contents; }
 .mp-yeni .onaya-gonder .gonderilecek { grid-column: 1 / -1; grid-row: 2; white-space: normal; font-size: 12px; line-height: 1.35; }
 .ro-yeni { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; } .ro-yeni input { margin: 0; } .ro-yeni .btn2.kucuk { margin: 0; }
+/* CEO 15.12.2026: Gösterge Ölçüm Kapsamı */
+.ok-cubuk { margin-top: 8px; height: 6px; background: #ECE6DC; border-radius: 99px; overflow: hidden; }
+.ok-cubuk span { display: block; height: 100%; background: var(--brz); border-radius: 99px; }
+.kpi-yesil .ok-cubuk span { background: #2E7D4F; }
+.ok-hedef .rozet { white-space: nowrap; font-variant-numeric: tabular-nums; }

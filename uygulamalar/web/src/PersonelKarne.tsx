@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Bos } from './Bos';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -41,6 +42,14 @@ export function OlcumKapsami() {
   useEffect(() => { void istek<NonNullable<typeof v>>('/personel-karne/olcum-kapsami').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   return <details className="blok"><summary><span className="oz-bas">Gösterge Ölçüm Kapsamı</span><span className="oz-ek">{v.olculen} / {v.toplam} ölçülüyor · {v.olculemeyen.length} ölçülemiyor</span></summary><Talimat b="Gösterge Ölçüm Kapsamı" />
-    <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th>Gösterge</th><th>Hesap</th><th>Hedef</th></tr></thead>
-      <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${x.gosterge}`}><td data-ad="Rol">{x.rol_adi}</td><td data-ad="Gösterge">{x.gosterge}</td><td data-ad="Hesap">{x.hesap}</td><td data-ad="Hedef">{x.hedef}</td></tr>)}</tbody></STablo></div></details>;
+    {/* CEO 15.12.2026: kapsam özet kartlarla; ölçülemeyen göstergeler rozetli tabloda */}
+    <div className="kpi-satiri">
+      <div className="kpi"><div className="kpi-et">Toplam Gösterge</div><div className="kpi-deger">{v.toplam}</div><div className="kpi-alt">Personel karnesindeki tüm göstergeler</div></div>
+      <div className={`kpi ${v.olculen === v.toplam ? 'kpi-yesil' : 'kpi-brz'}`}><div className="kpi-et">Ölçülüyor</div><div className="kpi-deger">{v.olculen}</div><div className="kpi-alt">Kapsam %{v.toplam ? Math.floor((v.olculen / v.toplam) * 100) : 0}</div>
+        <div className="ok-cubuk"><span style={{ width: `${v.toplam ? (v.olculen / v.toplam) * 100 : 0}%` }} /></div></div>
+      <div className={`kpi ${v.olculemeyen.length ? 'kpi-sari' : 'kpi-yesil'}`}><div className="kpi-et">Henüz Ölçülemiyor</div><div className="kpi-deger">{v.olculemeyen.length}</div><div className="kpi-alt">Kayıtlardan hesaplanması kodlanınca listeden düşer</div></div>
+    </div>
+    {v.olculemeyen.length === 0 ? <Bos m="Ölçülemeyen gösterge bulunmamaktadır." adim="Tüm göstergeler kayıtlardan hesaplanmaktadır; ek işlem gerekmez." />
+      : <><div className="alt-baslik">Henüz Ölçülemeyen Göstergeler</div><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Rol</th><th>Gösterge</th><th>Hesap Yöntemi</th><th className="sut-dar">Hedef</th></tr></thead>
+      <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${x.gosterge}`}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{x.rol_adi}</em></td><td data-ad="Gösterge"><b>{x.gosterge}</b></td><td data-ad="Hesap Yöntemi">{x.hesap}</td><td data-ad="Hedef" className="sut-dar ok-hedef"><em className="rozet gri">{x.hedef}</em></td></tr>)}</tbody></STablo></div></>}</details>;
 }
