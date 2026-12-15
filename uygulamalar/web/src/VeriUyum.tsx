@@ -1,19 +1,48 @@
-import { AD } from './AlanDeger';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { Bos } from './Bos';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 
-type S = { varlik: string; alan: string; teknik: string; tip: string; zorunlu: string; sinif: string; kisisel: string; saklama: string; kaliteEsigi: string; paylasim: string };
+type S = { kaynakTuru: string; varlik: string; alan: string; teknik: string; tip: string; zorunlu: string; liste: string; sinif: string; kisisel: string; saklama: string; kaliteEsigi: string; paylasim: string };
 type C = { teknik: string; tanimlar: { tip: string; varliklar: string[] }[] };
-/** YG-1243: ortak veri sözlüğü araması. */
+type Oz = { belge: number; belgeVarlik: number; sema: number; semaTablo: number; celiskiYetkisi: boolean };
+const sayi = (n: number) => n.toLocaleString('tr-TR');
+/** YG-1243: ortak veri sözlüğü araması. CEO 15.12.2026: belge sözlüğü ve yazılımın veritabanı şeması birlikte aranır; sonuç tabloda, kaynak rozette. */
 export function VeriSozlugu() {
-  const [q, setQ] = useState(''); const [v, setV] = useState<{ toplam: number; satirlar: S[] } | null>(null); const [m, setM] = useState(''); const [c, setC] = useState<C[] | null>(null);
-  return <details><summary>Veri Sözlüğü</summary><Talimat b="Veri Sözlüğü" />{m && <div className="not" role="alert">{m}</div>}
-    <label htmlFor="vs-q">Alan veya Varlık</label><input id="vs-q" value={q} onChange={(e) => setQ(e.target.value)} /><button className="btn2 kucuk" disabled={q.trim().length < 2} onClick={() => void istek<NonNullable<typeof v>>(`/veri-sozlugu?q=${encodeURIComponent(q)}`).then((x) => { setV(x); setM(''); }).catch((e) => setM(e.message))}>Ara</button>
-    {v && <div className="ozet"><AD et="Bulunan">{v.toplam}</AD>{v.satirlar.map((x) => <div key={`${x.varlik}:${x.teknik}`}>{x.varlik} · {x.alan} ({x.teknik}) · {x.tip} · {x.zorunlu} · {x.sinif} · Kişisel Veri: {x.kisisel} · {x.saklama} · Kalite Eşiği: {x.kaliteEsigi} · Paylaşım: {x.paylasim}</div>)}</div>}
-    <button className="btn2 kucuk" onClick={() => void istek<C[]>('/veri-sozlugu/celiskiler').then(setC).catch((e) => setM(e.message))}>Çelişkili Tanımları Göster</button>
-    {c && <div className="ozet"><AD et="Çelişkili Kavram">{c.length}</AD>{c.map((x) => <div key={x.teknik}>{x.teknik}: {x.tanimlar.map((t) => `${t.tip} (${t.varliklar.length} varlık)`).join(' · ')}</div>)}</div>}</details>;
+  const [q, setQ] = useState(''); const [kaynak, setKaynak] = useState(''); const [v, setV] = useState<{ toplam: number; belge: number; sema: number; satirlar: S[] } | null>(null); const [m, setM] = useState(''); const [c, setC] = useState<C[] | null>(null);
+  const [oz, setOz] = useState<Oz | null>(null);
+  useEffect(() => { void istek<Oz>('/veri-sozlugu/ozet').then(setOz).catch(() => setOz(null)); }, []);
+  const ara = () => void istek<NonNullable<typeof v>>(`/veri-sozlugu?q=${encodeURIComponent(q)}${kaynak ? `&kaynak=${encodeURIComponent(kaynak)}` : ''}`).then((x) => { setV(x); setM(''); }).catch((e) => setM(e.message));
+  return <details><summary><span className="oz-bas">Veri Sözlüğü</span>{oz && <span className="oz-ek">{sayi(oz.belge + oz.sema)} alan</span>}</summary><Talimat b="Veri Sözlüğü" />{m && <div className="not" role="alert">{m}</div>}
+    {oz && <div className="kpi-satiri">
+      <div className="kpi"><div className="kpi-et">Belge Sözlüğü</div><div className="kpi-deger">{sayi(oz.belge)}</div><div className="kpi-alt">{sayi(oz.belgeVarlik)} varlık · LGM-2026-014 ve belge kataloğu</div></div>
+      <div className="kpi kpi-brz"><div className="kpi-et">Sistem Şeması</div><div className="kpi-deger">{sayi(oz.sema)}</div><div className="kpi-alt">{sayi(oz.semaTablo)} tablo · YATONET 360 yazılımında tanımlanan alanlar</div></div>
+    </div>}
+    <div className="form-kutu"><div className="fk-baslik">Sözlükte Ara</div>
+      <div className="vs-ara">
+        <div><label htmlFor="vs-q">Alan, Teknik Ad veya Varlık</label><input id="vs-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && q.trim().length >= 2) ara(); }} /></div>
+        <div><label htmlFor="vs-k">Kaynak</label><select id="vs-k" value={kaynak} onChange={(e) => setKaynak(e.target.value)}><option value="">Tümü</option><option>Belge Sözlüğü</option><option>Sistem Şeması</option></select></div>
+        <button className="btn2 kucuk btn-olumlu" disabled={q.trim().length < 2} onClick={ara}>Ara</button>
+      </div></div>
+    {v && (v.toplam === 0 ? <Bos m="Aramaya uyan alan bulunmamaktadır." adim="Alanın Türkçe adını veya teknik adını (ör. dosya_no) en az iki harfle yazınız." />
+      : <><p className="ince">{sayi(v.toplam)} alan bulundu · Belge Sözlüğü {sayi(v.belge)} · Sistem Şeması {sayi(v.sema)}{v.toplam > v.satirlar.length ? ` · ilk ${v.satirlar.length} gösteriliyor, aramayı daraltınız` : ''}</p>
+        <div className="tablo"><STablo className="kartli vs-tablo"><thead><tr><th className="sut-dar">Kaynak</th><th>Varlık</th><th>Alan</th><th className="sut-dar">Tip</th><th className="sut-dar">Zorunluluk</th><th className="sut-dar">Sınıf</th><th className="sut-dar">Kişisel Veri</th><th className="sut-dar">Saklama</th><th>Kural</th></tr></thead>
+          <tbody>{v.satirlar.map((x) => <tr key={`${x.kaynakTuru}:${x.varlik}:${x.teknik}:${x.alan}`}>
+            <td data-ad="Kaynak" className="sut-dar"><em className={`rozet ${x.kaynakTuru === 'Sistem Şeması' ? 'brz' : 'lac'}`}>{x.kaynakTuru}</em></td>
+            <td data-ad="Varlık">{x.varlik}</td>
+            <td data-ad="Alan"><b>{x.alan}</b>{x.teknik && x.teknik !== x.alan && <div className="not">{x.teknik}</div>}{x.liste && <div className="not">{x.liste}</div>}</td>
+            <td data-ad="Tip" className="sut-dar">{x.tip || '—'}</td>
+            <td data-ad="Zorunluluk" className="sut-dar">{x.zorunlu || '—'}</td>
+            <td data-ad="Sınıf" className="sut-dar">{x.sinif && x.sinif !== 'Belirlenmedi' ? <em className="rozet gri">{x.sinif}</em> : <em className="rozet sari">Belirlenmedi</em>}</td>
+            <td data-ad="Kişisel Veri" className="sut-dar">{x.kisisel.startsWith('Evet') || x.kisisel === 'Özel nitelikli' ? <em className={`rozet ${x.kisisel === 'Özel nitelikli' ? 'kirmizi' : 'sari'}`}>{x.kisisel}</em> : x.kisisel || '—'}</td>
+            <td data-ad="Saklama" className="sut-dar">{x.saklama || '—'}</td>
+            <td data-ad="Kural"><div className="not">Kalite: {x.kaliteEsigi}</div><div className="not">Paylaşım: {x.paylasim}</div></td>
+          </tr>)}</tbody></STablo></div></>)}
+    {oz?.celiskiYetkisi && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => void istek<C[]>('/veri-sozlugu/celiskiler').then(setC).catch((e) => setM(e.message))}>Çelişkili Tanımları Göster</button></div>}
+    {c && (c.length === 0 ? <Bos m="Çelişkili tanım bulunmamaktadır." adim="Aynı teknik ad farklı tiple tanımlanınca burada listelenir." />
+      : <div className="tablo"><STablo className="kartli"><thead><tr><th>Teknik Ad</th><th>Farklı Tanımlar</th></tr></thead>
+        <tbody>{c.map((x) => <tr key={x.teknik}><td data-ad="Teknik Ad"><b>{x.teknik}</b></td><td data-ad="Farklı Tanımlar">{x.tanimlar.map((t) => <em key={t.tip} className="rozet gri" title={t.varliklar.join(', ')}>{t.tip} · {t.varliklar.length} Varlık</em>)}</td></tr>)}</tbody></STablo></div>)}</details>;
 }
 
 type E = { varlik: string; alanSayisi: number; ozelNitelikli: number; saklama: string[]; ilgiliKisi: string | null; kategori: string | null; amac: string | null; hukuki: string | null; alici: string | null; tedbir: string | null; tamam: boolean };

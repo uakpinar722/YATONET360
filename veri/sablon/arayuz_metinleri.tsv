@@ -4517,3 +4517,17 @@ Kayıtlardan hesaplanması kodlanınca listeden düşer	Drops off the list once 
 Ölçülüyor	Measured	
 Personel karnesindeki tüm göstergeler	All indicators in the staff scorecard	
 Toplam Gösterge	Total Indicators	
+· ilk {} gösteriliyor, aramayı daraltınız	· first {} shown, please narrow the search	
+Alan, Teknik Ad veya Varlık	Field, Technical Name or Entity	
+Alanın Türkçe adını veya teknik adını (ör. dosya_no) en az iki harfle yazınız.	Type the field name or technical name (e.g. dosya_no) with at least two letters.	
+Aramaya uyan alan bulunmamaktadır.	No field matches the search.	
+Aynı teknik ad farklı tiple tanımlanınca burada listelenir.	Listed here when the same technical name is defined with different types.	
+Belge Sözlüğü	Document Dictionary	
+Çelişkili tanım bulunmamaktadır.	There are no conflicting definitions.	
+Farklı Tanımlar	Differing Definitions	
+Saklama	Retention	
+Sistem Şeması	System Schema	
+Sözlükte Ara	Search the Dictionary	
+Teknik Ad	Technical Name	
+Tip	Type	
+Zorunluluk	Requirement	

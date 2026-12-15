@@ -52,7 +52,7 @@ const ORUNTU: [RegExp, string][] = [
   [/^imha_/, 'IMH-3'],
 ];
 /** Kişisel veri işareti: ad, telefon, e-posta, kimlik numarası, adres sütunu (kullanıcı bağı ayrıca yabancı anahtardan okunur). */
-const KISISEL = /(^|_)(ad_soyad|adi_soyadi|telefon|eposta|e_posta|tckn|kimlik_no|pasaport|adres|kisi_adi)$/;
+export const KISISEL = /(^|_)(ad_soyad|adi_soyadi|telefon|eposta|e_posta|tckn|kimlik_no|pasaport|adres|kisi_adi)$/;
 
 export type Kapsam = { tablo: string; grup: string | null; dayanak: 'Açık Eşleme' | 'Belge Türüne Göre' | 'Ad Örüntüsü' | 'Dosyaya Bağlı' | 'Kuruluşa Bağlı' | 'Tanım Verisi' | 'Karar Bekliyor' };
 
