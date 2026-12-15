@@ -3,6 +3,7 @@ import { istek } from './api';
 import { Bos } from './Bos';
 import { Bolum } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
+import { ZenginSecim } from './ZenginSecim';
 
 type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; roller: string[]; en_iyi: number | null; basarili: boolean; suren: string | null; zorunlu: boolean };
 type L = { ortam: string; kapiAcik: boolean; kapi: number; zorunluBasarili: number; basarili: number; rollerim: string[]; senaryolar: S[] };
@@ -132,7 +133,7 @@ export function CokluSimulasyon() {
     <p className="ince">Bir eğitmen senaryodaki her rolü bir personele atar; adımlar sırayla ilerler, her adımı yalnız o rolü üstlenen kişi yanıtlar, diğerleri akışı canlı izler.</p>
     {l.egitmen && !kur && <div className="dugmeler"><button className="btn kucuk" onClick={() => setKur(true)}>Yeni Oturum Kur</button></div>}
     {kur && <div className="form-kutu"><div className="alt-baslik">Yeni Çoklu Simülasyon</div>
-      <label>Senaryo <span className="zorunlu">*</span><select value={sn} onChange={(e) => { setSn(e.target.value); setAt({}); }}><option value="">Seçiniz</option>{l.senaryolar.filter((x) => x.roller.length > 1).map((x) => <option key={x.kod} value={x.kod}>{x.ad} ({x.roller.join(', ')})</option>)}</select></label>
+      <div className="zs-alan"><label htmlFor="cs-sn">Senaryo <span className="zorunlu">*</span></label><ZenginSecim id="cs-sn" deger={sn} sec={(d) => { setSn(d); setAt({}); }} secenekler={l.senaryolar.filter((x) => x.roller.length > 1).map((x) => ({ deger: x.kod, ad: x.ad, etiketler: x.roller }))} /></div>
       {secili && <div className="form-iki">{secili.roller.map((r) => <label key={r}>{r} <span className="zorunlu">*</span><select value={at[r] ?? ''} onChange={(e) => setAt({ ...at, [r]: e.target.value })}><option value="">Seçiniz</option>{l.personel.map((p) => <option key={p.kimlik} value={p.kimlik}>{p.ad_soyad}</option>)}</select></label>)}</div>}
       <div className="dugmeler sag"><button className="btn2 kucuk" onClick={() => setKur(false)}>Vazgeç</button><button className="btn kucuk" disabled={!secili || secili.roller.some((r) => !at[r])} onClick={kurGonder}>Oturumu Kur</button></div></div>}
     {l.oturumlar.length === 0 ? <Bos m="Katıldığınız çoklu simülasyon oturumu bulunmamaktadır." adim={l.egitmen ? 'Yeni Oturum Kur düğmesiyle senaryo seçip rolleri personele atayınız.' : 'Eğitmeniniz sizi bir oturuma atadığında bildirim alırsınız ve oturum burada görünür.'} />

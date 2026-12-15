@@ -857,3 +857,20 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .form-kutu .dugmeler.sag :is(.btn, .btn2).kucuk { min-width: 200px; padding: 10px 22px; }
 /* CEO 15.12.2026: kart ve bölüm açıklama yazıları iki yana yaslı; satır sonunda kelime tireyle bölünmez. */
 .sn-ozet, .mk-aciklama, .bolum-aciklama, .talimat, .ps-metin, .gorev-tanimi .gt-liste li, .ps-liste li { text-align: justify; text-align-last: auto; hyphens: none; overflow-wrap: break-word; }
+/* CEO 15.12.2026: zengin seçim listesi; seçenek adı kalın, ek bilgiler (roller) alt satırda rozet */
+.zs { position: relative; width: 100%; }
+.zs-dugme { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; font: inherit; text-align: left; background: #fff; color: #222; border: 1px solid var(--ciz); border-radius: 8px; cursor: pointer; }
+.zs-dugme:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
+.zs-bos { color: #6B6B6B; }
+.zs-ok { color: var(--lac); font-size: 14px; }
+.zs-secili, .zs-oge { display: grid; gap: 5px; text-align: left; }
+.zs-ad { font-weight: 700; color: var(--lac); line-height: 1.35; }
+.zs-etiketler { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.zs-etiketler .rozet { font-size: 11.5px; font-weight: 600; }
+.zs-panel { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); padding: 8px; background: #fff; border: 1px solid var(--ciz); border-radius: 10px; box-shadow: 0 10px 28px rgba(22, 36, 66, .18); }
+.zs-ara { width: 100%; margin: 0 0 6px; }
+.zs-liste { max-height: 360px; overflow-y: auto; display: grid; gap: 2px; }
+.zs-oge { width: 100%; padding: 9px 10px; font: inherit; background: #fff; border: 0; border-bottom: 1px solid #F0EBE3; border-radius: 6px; cursor: pointer; }
+.zs-oge:hover, .zs-oge:focus { background: #F6F1E8; }
+.zs-oge.secili { background: #EEF2F8; }
+.zs-alan { display: grid; gap: 6px; }
