@@ -1,4 +1,5 @@
 import { SahaSorumlusu } from './SahaSorumlusu';
+import { RolOnizleme } from './RolOnizleme';
 import { PeriyodikIslerSayfasi } from './Toplanti';
 import { Akademi, DenemeDegerlendirme, Sertifikalarim } from './Akademi';
 import { CokluSimulasyon, EgitimSenaryolari } from './EgitimSenaryolari';
@@ -196,6 +197,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <header className="ust-satir">
         <img src="/lgm_yatay_tr.png" alt="LİMİT GLOBAL MARINE" />
         <div className="ust-sag">
+          <RolOnizleme />{/* RL-1: yalnız deneme ortamında */}
           <button className="hap" onClick={() => git('yardim')}>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</button>
           <button className="cikis" onClick={() => void istek('/kimlik/cikis', {}).finally(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'cikis' })); cikti(); })}>Çıkış</button>
         </div>

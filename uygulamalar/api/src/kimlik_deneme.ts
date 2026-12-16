@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { izYaz } from './denetim.js';
-import { cerezYaz, type Baglam } from './kimlik.js';
+import { cerezYaz, tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
 import { KURAL } from './ayarlar.js';
 
@@ -43,6 +43,41 @@ export function denemeGirisYollari(s: FastifyInstance, b: Baglam) {
       [h.kimlik, ozet(tam), KURAL.azamiOturumSaat, i.ip.slice(0, 100)])).rows[0].kimlik;
     await b.db.query(`UPDATE kullanici_hesabi SET son_giris_zamani = now() WHERE kimlik = $1`, [h.kimlik]);
     await izYaz(b.db, { aktor: h.kimlik, oturum: ot, eylem: 'Deneme Girişi', sonuc: 'Başarılı', gerekce: 'Deneme ortamı hızlı giriş (doğrulama kodu sorulmadı)', adres: i.ip, iliski: i.id });
+    cerezYaz(y, b, tam);
+    return { asama: 'tamam' };
+  });
+}
+
+/**
+ * RL-1 (CEO 16.12.2026): Rol Önizleme — deneme ortamında her iç rol için tek rollü önizleme hesabı (rol-…@deneme.yatonet.local, atama türü İkiz Görev;
+ * ikiz plandaki asıl ve vekil atamalarını kapatmaz). Deneme hesabıyla oturum açmış kullanıcı bir rolü seçince o rolün hesabına geçer; ekran yalnız o rolün gördüğüdür.
+ */
+export const ONIZLEME_ONEKI = 'rol-';
+export function rolOnizlemeYollari(s: FastifyInstance, b: Baglam) {
+  const oturumlu = { preHandler: tamOturumGerekli(b, true) };
+  const denemeOturumu = async (i: FastifyRequest) => {
+    const o = i.oturum; if (!o) return null;
+    const h = (await b.db.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
+    return h && String(h.e_posta).endsWith(DENEME_ALANI) ? { ...o, eposta: String(h.e_posta) } : null;
+  };
+  s.get('/deneme/roller', oturumlu, async (i, y) => {
+    if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const roller = (await b.db.query(`SELECT h.e_posta, r.rol_adi, r.rol_sahibi_birim birim FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref
+      WHERE h.e_posta LIKE $1 || '%' || $2 AND h.hesap_durumu = 'Aktif' ORDER BY r.rol_sahibi_birim, r.rol_adi`, [ONIZLEME_ONEKI, DENEME_ALANI])).rows;
+    return { roller, onizlemede: o.eposta.startsWith(ONIZLEME_ONEKI) };
+  });
+  s.post('/deneme/rol-onizle', oturumlu, async (i, y) => {
+    if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const e = String(((i.body ?? {}) as { eposta?: string }).eposta ?? '').trim().toLowerCase();
+    if (!e.startsWith(ONIZLEME_ONEKI) || !e.endsWith(DENEME_ALANI)) return y.code(400).send({ hata: 'Önizleme hesabını listeden seçiniz.' });
+    const h = (await b.db.query(`SELECT kimlik FROM kullanici_hesabi WHERE lower(e_posta) = $1 AND hesap_durumu = 'Aktif'`, [e])).rows[0];
+    if (!h) return y.code(404).send({ hata: 'Önizleme hesabı bulunamadı.' });
+    const tam = rastgeleBelirtec();
+    const ot = (await b.db.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1, $2, 'Tamam', now() + make_interval(hours => $3), $4) RETURNING kimlik`,
+      [h.kimlik, ozet(tam), KURAL.azamiOturumSaat, i.ip.slice(0, 100)])).rows[0].kimlik;
+    await izYaz(b.db, { aktor: h.kimlik, oturum: ot, eylem: 'Deneme Girişi', sonuc: 'Başarılı', gerekce: `Rol önizleme (${o.eposta} hesabından)`, adres: i.ip, iliski: i.id });
     cerezYaz(y, b, tam);
     return { asama: 'tamam' };
   });

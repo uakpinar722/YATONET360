@@ -32,3 +32,21 @@ describe('Deneme girişi (DGR-1)', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Deneme Girişi' AND sonuc = 'Başarısız'`)).rows[0].n).toBeGreaterThan(0);
   });
 });
+
+describe('Rol önizleme (RL-1)', () => {
+  it('deneme oturumundan tek rollü önizleme hesabına geçilir; yalnız rol- önekli deneme hesapları', async () => {
+    process.env.DENEME_GIRIS_KODU = KOD; process.env.YATONET_ORTAM = 'gelistirme';
+    const h = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) SELECT hesap_turu, kullanici_grubu, 'Önizleme · Dosya Sorumlusu', 'rol-dosya-sorumlusu@deneme.yatonet.local', 'rol-dosya-sorumlusu@deneme.yatonet.local', parola_ozeti, dogrulama_yontemi FROM kullanici_hesabi WHERE kimlik = $1 RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_turu) SELECT $1, kimlik, 'İkiz Görev' FROM rol WHERE rol_adi = 'Dosya Sorumlusu'`, [h]);
+    expect((await o.ist('GET', '/api/deneme/roller')).statusCode).toBe(401);
+    const g = await o.ist('POST', '/api/deneme/giris', undefined, { kod: KOD, eposta: 'ds@deneme.yatonet.local' });
+    const c = g.cookies.find((x: { name: string }) => x.name === COOKIE_ADI)?.value as string;
+    const l = (await o.ist('GET', '/api/deneme/roller', c)).json(); expect(l.roller.map((x: { e_posta: string }) => x.e_posta)).toContain('rol-dosya-sorumlusu@deneme.yatonet.local'); expect(l.onizlemede).toBe(false);
+    expect((await o.ist('POST', '/api/deneme/rol-onizle', c, { eposta: 'ds@deneme.yatonet.local' })).statusCode).toBe(400);
+    const r = await o.ist('POST', '/api/deneme/rol-onizle', c, { eposta: 'rol-dosya-sorumlusu@deneme.yatonet.local' }); expect(r.statusCode, r.body).toBe(200);
+    const c2 = r.cookies.find((x: { name: string }) => x.name === COOKIE_ADI)?.value as string;
+    expect((await o.ist('GET', '/api/deneme/roller', c2)).json().onizlemede).toBe(true);
+    process.env.YATONET_ORTAM = 'uretim';
+    expect((await o.ist('GET', '/api/deneme/roller', c2)).statusCode).toBe(404);
+  });
+});
