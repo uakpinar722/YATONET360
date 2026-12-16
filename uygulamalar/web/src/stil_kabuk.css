@@ -1428,3 +1428,16 @@ button:disabled { pointer-events: none; }
 label.hr-lejant-oge.secimli:has(> input[type="checkbox"]) { display: grid; grid-template-columns: 18px 22px 1fr auto; width: 100%; max-width: none; margin: 0; }
 .hr-lejant-oge > em, .hr-lejant-oge > span > em { justify-self: end; min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
 .hr-lejant-ogeler { grid-template-columns: 1fr; }
+/* CEO 16.12.2026: her bölge kartında dört öncelik alt alta, sayılar sağa yaslı ve aynı hizada; 0 olan soluk. Kartlar eşit boyda. */
+.bolge-kartlari { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: stretch; }
+.bolge-kart { align-content: start; }
+.bolge-kart .bk-sayilar { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.bk-oncelik { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 4px; border-top: 1px solid #EFE8DC; padding-top: 8px; }
+.bk-on { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 8px; border: 0; border-radius: 6px; padding: 3px 6px; font-size: 13px; font-weight: 600; color: var(--lac); background: #FAF7F2; }
+.bk-on b { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.bk-on.sifir { opacity: .5; }
+.bk-on .hk-daire { width: 10px; height: 10px; }
+/* CEO 16.12.2026: "Haritada Göster" seçenekleri sütunda eşit genişlikte; sayılar sağa yaslı, alt alta aynı hizada (genel fit-content kuralını geçersiz kılar). */
+.hk-cipler label.hk-cip:has(input), .hk-cipler .hk-cip { display: flex; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
+.hk-cipler .hk-cip .hk-et { flex: 1; min-width: 0; }
+.hk-cipler .hk-cip .hk-adet { margin-left: auto; min-width: 52px; }

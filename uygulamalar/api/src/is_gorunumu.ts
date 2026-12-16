@@ -311,12 +311,14 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
         LEFT JOIN LATERAL (SELECT ad, bolge, enlem, boylam FROM baglama_noktasi n WHERE n.enlem IS NOT NULL AND (n.mukerrer_karari IS DISTINCT FROM 'Birleştirildi') AND (lower(d.konum) LIKE '%' || lower(n.ad) || '%' OR lower(n.ad) LIKE '%' || lower(d.konum) || '%') ORDER BY length(n.ad) DESC LIMIT 1) n ON true
       WHERE d.statu IN ('Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda') AND ${kosul}`, p)).rows;
     const bolgeler = new Map<string, { bolge: string; devamEden: number; beklemede: number; oncelik: Record<string, number> }>();
+    // CEO 16.12.2026: dosyası olmayan bölge de 0 sayılarla gösterilir; bölgeler numara sırasıyla.
+    for (const r of (await b.db.query(`SELECT DISTINCT bolge FROM baglama_noktasi WHERE bolge IS NOT NULL`)).rows) bolgeler.set(r.bolge, { bolge: r.bolge, devamEden: 0, beklemede: 0, oncelik: {} });
     for (const r of rows) {
       const k = r.bolge ?? 'Konumu Eşleşmeyen'; const x = bolgeler.get(k) ?? { bolge: k, devamEden: 0, beklemede: 0, oncelik: {} as Record<string, number> };
       x.devamEden++; if (r.beklemede) x.beklemede++; x.oncelik[String(r.oncelik)] = (x.oncelik[String(r.oncelik)] ?? 0) + 1; bolgeler.set(k, x);
     }
     return {
-      bolgeler: [...bolgeler.values()].sort((a, c) => c.devamEden - a.devamEden),
+      bolgeler: [...bolgeler.values()].sort((a, c) => (parseInt(a.bolge, 10) || 99) - (parseInt(c.bolge, 10) || 99) || a.bolge.localeCompare(c.bolge, 'tr')),
       dosyalar: rows.filter((r) => r.enlem != null).map((r) => ({ kimlik: r.kimlik, dosyaNo: r.dosya_no, statu: r.beklemede ? 'Beklemede' : r.statu, oncelik: r.oncelik, sorumlu: lgm ? r.sorumlu : null, sonIslem: r.son_islem, hedef: r.hedef, nokta: r.nokta, bolge: r.bolge, enlem: r.enlem, boylam: r.boylam })),
     };
   });
