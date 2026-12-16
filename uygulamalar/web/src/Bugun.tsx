@@ -762,12 +762,22 @@ function GostergeTablosu({ satirlar }: { satirlar: { ad: string; deger: string |
   </div>;
 }
 
+/** CEO 16.12.2026: gösterge kutularında grafik desteği; yüzde göstergeleri hedef işaretli halka grafikle. */
+const hedefOku = (h: string) => { const m = /%\s*(\d+(?:[.,]\d+)?)/.exec(h); return m ? Number(m[1]!.replace(',', '.')) : undefined; };
+function GostergeHalkalari({ l }: { l: { ad: string; oran: number | null; hedef?: number; kirmizi?: boolean; alt?: string }[] }) {
+  if (!l.length) return null;
+  return <div className="gosterge-halkalar">{l.map((x) => <figure key={x.ad} className="gh-oge"><Halka oran={x.oran === null ? null : Math.round(x.oran)} hedef={x.hedef} uyari={x.kirmizi ? 101 : x.hedef !== undefined ? x.hedef - 10 : undefined} et={x.ad} boyut={120} />
+    <figcaption><b>{x.ad}</b>{x.hedef !== undefined && <span className="not">Hedef %{x.hedef}</span>}{x.alt && <span className="not">{x.alt}</span>}</figcaption></figure>)}</div>;
+}
+
 /** YG-1584: Operasyon Müdürü müdürlük göstergeleri (Cilt I §9; yönetim panosundaki birim göstergeleri). */
 function MudurlukGostergeleri() {
   const [l, setL] = useState<{ kod: string; ad: string; deger: number | null; birim: string; durum: string; renk: string | null }[]>([]);
   useEffect(() => { void istek<{ cilt1: typeof l }>('/yonetim-panosu').then((r) => setL(r.cilt1)).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <><Bolum b="Müdürlük Göstergeleri" /><GostergeTablosu satirlar={l.map((x) => ({ ad: x.ad, deger: x.deger === null ? null : `${String(x.deger).replace('.', ',')} ${x.birim}`, durum: x.durum, kirmizi: x.renk === 'kirmizi' }))} /></>;
+  return <><Bolum b="Müdürlük Göstergeleri" />
+    <GostergeHalkalari l={l.filter((x) => x.birim === '%').map((x) => ({ ad: x.ad, oran: x.deger, kirmizi: x.renk === 'kirmizi' }))} />
+    <GostergeTablosu satirlar={l.map((x) => ({ ad: x.ad, deger: x.deger === null ? null : `${String(x.deger).replace('.', ',')} ${x.birim}`, durum: x.durum, kirmizi: x.renk === 'kirmizi' }))} /></>;
 }
 
 /** YG-1671: İç Denetçinin kanıt talepleri (yanıtlayan LGM personeli). */
@@ -803,7 +813,9 @@ function TedarikGostergeleri() {
   const [l, setL] = useState<{ ad: string; deger: number | null; pay: number; payda: number; hedef: string }[]>([]);
   useEffect(() => { void istek<typeof l>('/tedarik/mudurluk-gostergeleri').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <><Bolum b="Müdürlük Göstergeleri (Son 90 Gün)" /><GostergeTablosu satirlar={l.map((x) => ({ ad: x.ad, deger: x.deger === null ? null : `%${String(x.deger).replace('.', ',')} (${x.pay}/${x.payda})`, durum: `Hedef ${x.hedef}` }))} /></>;
+  return <><Bolum b="Müdürlük Göstergeleri (Son 90 Gün)" />
+    <GostergeHalkalari l={l.map((x) => ({ ad: x.ad, oran: x.deger, hedef: hedefOku(x.hedef), alt: `${x.pay}/${x.payda}` }))} />
+    <GostergeTablosu satirlar={l.map((x) => ({ ad: x.ad, deger: x.deger === null ? null : `%${String(x.deger).replace('.', ',')} (${x.pay}/${x.payda})`, durum: `Hedef ${x.hedef}` }))} /></>;
 }
 
 /** YG-1611: Kontrol Uyarıları ve Banka Eşleştirme (işlem bazında; hesap bakiyeleri YG-1080 gereği dört role kapalı). */
@@ -876,8 +888,17 @@ function KaynakRisk({ mudur }: { mudur: boolean }) {
   const gg = () => void istek('/tedarik/muadil-gozden-gecirme', { aciklama: a }).then(() => { setM('Muadil liste gözden geçirmesi kaydedildi.'); setA(''); return yk(); }).catch((e) => setM(e.message));
   return <details><summary>Kaynak ve Risk ({v.tekKaynak.filter((x) => !x.plan).length + v.tedarikciler.filter((x) => x.esikAlti).length + (v.muadil.buDonemBekliyor ? 1 : 0)})</summary><Talimat b="Kaynak ve Risk" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Emniyet Kritik Parça Tek Kaynak Bağımlılığı (Son 24 Ay)" />
-    {v.tekKaynak.length === 0 ? <Bos m="Tek tedarikçiden alınan Emniyet Kritik parça bulunmamaktadır." adim="Son 24 ayda tek tedarikçiden alınan Emniyet Kritik parça olduğunda burada gözden geçirmeniz istenir." /> : v.tekKaynak.map((x) => <div key={x.parca} className={x.plan ? 'soru' : 'uyari kart-sol'}><span><b>{x.parca}</b> · {x.urun} · {x.tedarikci} · {x.siparis} sipariş · Onaylı muadil: {x.muadil}</span>
-      {x.plan ? <div className="not">İkinci kaynak planı: {x.plan}</div> : <div className="tam"><label htmlFor={`ik-${x.parca}`}>İkinci Kaynak Planı</label><input id={`ik-${x.parca}`} value={p[x.parca] ?? ''} onChange={(e) => setP({ ...p, [x.parca]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!p[x.parca]?.trim()} onClick={() => plan(x.parca)}>Kaydet</button></div></div>}</div>)}
+    {/* CEO 16.12.2026: anlaşılır ve estetik tablo; muadili olmayan parça kırmızı, planı olan yeşil rozetle */}
+    {v.tekKaynak.length === 0 ? <Bos m="Tek tedarikçiden alınan Emniyet Kritik parça bulunmamaktadır." adim="Son 24 ayda tek tedarikçiden alınan Emniyet Kritik parça olduğunda burada gözden geçirmeniz istenir." /> : <>
+      <div className="ozet-satirlar"><span><b>{v.tekKaynak.length}</b> parça tek kaynaklı</span><span><b>{v.tekKaynak.filter((x) => !x.plan).length}</b> parçanın ikinci kaynak planı yok</span><span><b>{v.tekKaynak.filter((x) => x.muadil === 0).length}</b> parçanın onaylı muadili yok</span></div>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>Parça</th><th>Tek Tedarikçi</th><th className="tutar">Sipariş</th><th className="tutar">Onaylı Muadil</th><th className="sut-genis">İkinci Kaynak Planı</th></tr></thead>
+      <tbody>{v.tekKaynak.map((x) => <tr key={x.parca}>
+        <td data-ad="Parça"><b>{x.urun}</b><div className="not">{x.parca}</div></td>
+        <td data-ad="Tek Tedarikçi">{x.tedarikci}</td>
+        <td data-ad="Sipariş" className="tutar">{x.siparis}</td>
+        <td data-ad="Onaylı Muadil" className="tutar"><em className={`rozet ${x.muadil === 0 ? 'kirmizi' : 'yesil'}`}>{x.muadil === 0 ? 'Yok' : x.muadil}</em></td>
+        <td data-ad="İkinci Kaynak Planı" className="sut-genis">{x.plan ? <><em className="rozet yesil">Planlandı</em> <span>{x.plan}</span></> : <div className="satir-form"><label htmlFor={`ik-${x.parca}`} className="gizli">İkinci Kaynak Planı</label><input id={`ik-${x.parca}`} placeholder="İkinci kaynak planını yazınız" value={p[x.parca] ?? ''} onChange={(e) => setP({ ...p, [x.parca]: e.target.value })} /><button type="button" className="btn2 kucuk birincil" disabled={!p[x.parca]?.trim()} onClick={() => plan(x.parca)}>Kaydet</button></div>}</td>
+      </tr>)}</tbody></STablo></div></>}
     <Bolum b="Muadil Liste Gözden Geçirmesi (Mart / Eylül)" />
     {/* CEO 15.12.2026: açıklamalar etiketli satırlarla, estetik görünüm */}<ParcaliSatir parcalar={v.muadil.son ? [`Son Gözden Geçirme Dönemi: ${donem(v.muadil.son.donem)}`, `Gözden Geçiren: ${v.muadil.son.yapan}`, `Açıklama: ${v.muadil.son.aciklama}`, `Sonraki Dönem: ${donem(v.muadil.sonraki)}`] : ['Son Gözden Geçirme: Kayıt yok', `Sonraki Dönem: ${donem(v.muadil.sonraki)}`]} />
     {v.muadil.buDonemBekliyor && mudur && <div className="ozet kart-sol"><label htmlFor="mgg">Gözden Geçirme Sonucu</label><input required id="mgg" value={a} onChange={(e) => setA(e.target.value)} /><div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!a.trim()} onClick={gg}>Gözden Geçirildi Olarak Kaydet</button></div></div>}

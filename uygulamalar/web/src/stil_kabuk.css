@@ -1385,3 +1385,13 @@ details.belge-eski > summary::before { left: 4px; }
 .katilimci-liste { margin-top: 8px; border: 1px solid var(--ciz); border-radius: 8px; padding: 8px 12px; background: #fff; max-height: 260px; overflow: auto; }
 .katilimci-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .katilimci-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* CEO 16.12.2026: gösterge halkaları; kutu içinde eşit aralıklı ızgara. */
+.gosterge-halkalar { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 10px 0 12px; }
+.gh-oge { margin: 0; background: #fff; border: 1px solid var(--ciz); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.gh-oge figcaption { display: grid; gap: 2px; font-size: 13.5px; }
+/* CEO 16.12.2026: tablo üstü özet satırı ve satır içi form. */
+.ozet-satirlar { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 10px; font-size: 14px; }
+.ozet-satirlar span { background: #fff; border: 1px solid var(--ciz); border-radius: 8px; padding: 6px 10px; }
+.satir-form { display: flex; gap: 8px; align-items: center; }
+.satir-form input { flex: 1; min-width: 160px; margin: 0; }
+.satir-form .btn2.kucuk { margin-top: 0; }
