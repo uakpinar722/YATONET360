@@ -18,6 +18,8 @@ describe('rota ve geçiş ücreti (SYH-1A)', () => {
     const bos = (await o.ist('GET', '/api/yer/ara?q=', ds)).json() as { etiket: string; tur: string }[];
     expect(bos.length).toBe(81); expect(bos.every((x) => ['İl Merkezi', 'Başkent'].includes(x.tur))).toBe(true);
     expect(((await o.ist('GET', '/api/yer/ara?q=izmi', ds)).json() as { etiket: string }[]).map((x) => x.etiket)).toContain('İzmit, Kocaeli');
+    // CEO 16.12.2026: tek harfte de süzülür (il merkezlerinin tamamı değil, o harfle başlayanlar).
+    const tek = (await o.ist('GET', '/api/yer/ara?q=m', ds)).json() as { etiket: string }[]; expect(tek.length).toBeGreaterThan(0); expect(tek.every((x) => /(^|[ ,] ?)M/i.test(x.etiket))).toBe(true); expect(tek.map((x) => x.etiket)).not.toContain('Adana');
   });
   it('hizmet tanımlı değilse km elle girilir; listede olmayan yer reddedilir', async () => {
     const ds = await o.gir('ds'); const once = process.env.ROTA_ADRESI; delete process.env.ROTA_ADRESI;

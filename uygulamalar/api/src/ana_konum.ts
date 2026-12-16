@@ -88,8 +88,8 @@ export function konumYollari(s: FastifyInstance, b: Baglam) {
   s.get('/yer/ara', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
     const q = norm(String((i.query as { q?: string }).q ?? '').trim());
-    // Boş aramada (kutuya tıklanınca) il merkezleri alfabetik listelenir; yazdıkça daralır.
-    if (q.length < 2) return yukle().filter((x) => x.tur === 'İl Merkezi' || x.tur === 'Başkent').sort((x, z) => x.il.localeCompare(z.il, 'tr')).map((x) => ({ etiket: yerEtiketi(x), tur: x.tur, enlem: x.enlem, boylam: x.boylam }));
+    // Boş aramada (kutuya tıklanınca) il merkezleri alfabetik listelenir; ilk harften itibaren yazdıkça daralır (CEO 16.12.2026).
+    if (!q) return yukle().filter((x) => x.tur === 'İl Merkezi' || x.tur === 'Başkent').sort((x, z) => x.il.localeCompare(z.il, 'tr')).map((x) => ({ etiket: yerEtiketi(x), tur: x.tur, enlem: x.enlem, boylam: x.boylam }));
     const SIRA: Record<string, number> = { 'Başkent': 0, 'İl Merkezi': 0, 'İlçe Merkezi': 1 };
     const l = yukle().filter((x) => x.nAd.startsWith(q) || x.nAd.includes(` ${q}`) || (x.nIlce.startsWith(q) && x.tur === 'İlçe Merkezi') || (x.nIl.startsWith(q) && (x.tur === 'İl Merkezi' || x.tur === 'Başkent')))
       .sort((x, z) => (SIRA[x.tur] ?? 2) - (SIRA[z.tur] ?? 2) || Number(!x.nAd.startsWith(q)) - Number(!z.nAd.startsWith(q)) || z.nufus - x.nufus).slice(0, 15);

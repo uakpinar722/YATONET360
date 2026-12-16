@@ -12,7 +12,7 @@ export function YerSecimi({ id, et, deger, sec, serbest = false, zorunlu = false
   useEffect(() => { setQ(deger); }, [deger]);
   useEffect(() => {
     if (!acik) { setL([]); return; }
-    const ara = q.trim().length >= 2 && q !== deger ? q.trim() : ''; // boşken veya seçili değerdeyken il merkezleri listelenir
+    const ara = q !== deger ? q.trim() : ''; // CEO 16.12.2026: ilk harften itibaren süzülür; boşken veya seçili değerdeyken il merkezleri listelenir
     const t = setTimeout(() => { void istek<Yer[]>(`/yer/ara?q=${encodeURIComponent(ara)}`).then(setL).catch(() => setL([])); }, 200);
     return () => clearTimeout(t);
   }, [q, acik, deger]);
