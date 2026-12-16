@@ -19,8 +19,8 @@ export function Katilimcilar({ toplanti, sayi }: { toplanti: string; sayi?: numb
       {!l && !hata && <div className="not">Yükleniyor…</div>}
       {l && l.length === 0 && <div className="not">Katılımcı eklenmemiş.</div>}
       {l && l.length > 0 && <ul>{l.map((k) => <li key={k.kimlik}><b>{k.ad_soyad}</b>
-        {k.katilim && <em className={`rozet ${durumRenk(k.katilim)}`}>{k.katilim}</em>}
-        {k.vekil && <span className="not">Vekil: {k.vekil}{k.vekil_durumu ? ` (${k.vekil_durumu})` : ''}</span>}</li>)}</ul>}
+        {k.katilim ? <em className={`rozet ${durumRenk(k.katilim)}`}>{k.katilim}</em> : <span />}
+        <span className="not">{k.vekil ? `Vekil: ${k.vekil}${k.vekil_durumu ? ` (${k.vekil_durumu})` : ''}` : ''}</span></li>)}</ul>}
     </div>}
   </>;
 }

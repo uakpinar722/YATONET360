@@ -1395,3 +1395,8 @@ details.belge-eski > summary::before { left: 4px; }
 .satir-form { display: flex; gap: 8px; align-items: center; }
 .satir-form input { flex: 1; min-width: 160px; margin: 0; }
 .satir-form .btn2.kucuk { margin-top: 0; }
+/* CEO 16.12.2026: katılımcı adları, katılım durumu ve vekil bilgisi alt alta aynı hizada (sütunlu ızgara). */
+.katilimci-liste ul { grid-template-columns: max-content max-content 1fr; column-gap: 14px; row-gap: 6px; align-items: center; }
+.katilimci-liste li { display: contents; }
+.katilimci-liste li > em.rozet { justify-self: start; }
+@media (max-width: 520px) { .katilimci-liste ul { grid-template-columns: 1fr auto; } .katilimci-liste li > .not { grid-column: 1 / -1; } }
