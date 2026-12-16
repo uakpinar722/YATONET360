@@ -57,7 +57,7 @@ async function egilim(db: Db, aylar: string[]) {
   const ilk = `${aylar[0]}-01`;
   const kirilma = (await db.query(`SELECT to_char(z, 'YYYY-MM') ay, aciklama FROM (
       SELECT uretim_zamani z, 'Yeni sürüm üretime alındı: ' || surum aciklama FROM yayin_seti WHERE durum = 'Üretimde' AND uretim_zamani >= $1
-      UNION ALL SELECT yururluk::timestamptz, 'Ölçüm tanımı değişti: ' || kod || ' sürüm ' || surum FROM rapor_tanimi WHERE surum > 1 AND durum <> 'Planlandı' AND yururluk >= $1
+      UNION ALL SELECT yururluk::timestamptz, 'Ölçüm tanımı değişti: ' || ad || ' (Sürüm ' || surum || ')' FROM rapor_tanimi WHERE surum > 1 AND durum <> 'Planlandı' AND yururluk >= $1
       UNION ALL SELECT yururluk::timestamptz, 'Kartela sürümü yürürlüğe girdi: ' || surum FROM kartela_surumu WHERE yururluk >= $1 AND durum <> 'Taslak'
       UNION ALL SELECT min(e.olusturma_zamani), 'Yeni Çözüm Ortağı iş almaya başladı' FROM is_emri e GROUP BY e.kurulus_ref HAVING min(e.olusturma_zamani) >= $1
     ) x ORDER BY z`, [ilk])).rows;

@@ -1285,3 +1285,21 @@ label:has(> input[type="checkbox"]) + label:has(> input[type="checkbox"]), label
 .rk-eylem p { margin: 4px 0 0; text-align: justify; }
 @media (max-width: 640px) { .rk-satir { grid-template-columns: 1fr; } }
 .hr-lejant.kapali { opacity: 1; } .hr-lejant.kapali .hr-lejant-oge.secimli { opacity: .7; } .hr-lejant.kapali .hk-ust b::after { content: ' · Kapalı'; font-weight: 600; color: #9A948A; text-transform: none; letter-spacing: 0; }
+/* CEO 15.12.2026: eğilim tablosu çubukları */
+.eg-cubuklar { display: grid; gap: 4px; min-width: 220px; }
+.eg-cubuk { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 3em; gap: 8px; align-items: center; font-size: 12.5px; }
+.eg-et { color: #7A7268; font-weight: 600; }
+.eg-iz { height: 8px; background: #EEEAE3; border-radius: 999px; overflow: hidden; }
+.eg-iz > span { display: block; height: 100%; border-radius: 999px; }
+.eg-acilan { background: #1F3A66; }
+.eg-kapanan { background: #2E7D4F; }
+.eg-cubuk b { text-align: right; font-variant-numeric: tabular-nums; color: var(--lac); }
+/* CEO 15.12.2026: kapasite özeti ve grafikleri */
+.kp-ozet { margin: 10px 0; padding: 10px 14px; background: #EEF2F8; border-left: 3px solid var(--lac); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.5; }
+.kp-grafik { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+@media (max-width: 640px) { .kp-grafik { grid-template-columns: 1fr; justify-items: center; } }
+/* CEO 15.12.2026: doluluk çubuğu sabit genişlikte, yüzde sağda aynı hizada; tablo satırları dikeyde ortalı */
+.kp-sut { width: 190px; }
+.kp-doluluk { grid-template-columns: 120px 3.6em; justify-content: center; }
+.kp-doluluk b { text-align: right; font-variant-numeric: tabular-nums; }
+table td { vertical-align: middle; }

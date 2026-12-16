@@ -3,6 +3,7 @@ import { istek } from './api';
 import { Bos } from './Bos';
 import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
+import { Cubuklar, Halka } from './Grafik';
 
 type P = { kimlik: string; ad: string; rol: string; yuk: number; esik: number; kullanilabilir: number; doluluk: number | null; kritikDosya: number; ortalamaZorluk: number | null; izinGunu: number; nobetVardiyasi: number; planliKesif: string[] };
 type F = { firma: string; kapasite: number | null; aktifIs: number; doluluk: number | null; kritikIs: number; branslar: string[]; kullanilabilirEkipman: number; suresiGecenEkipman: number; isgSuresiGecenPersonel: number; teyitEski: boolean };
@@ -21,6 +22,20 @@ export function Kapasite() {
   if (!v) return null;
   const dolu = v.personel.filter((p) => (p.doluluk ?? 0) >= 100).length; const firmaDolu = v.firmalar.filter((f) => (f.doluluk ?? 0) >= 100).length; const tanimsiz = v.firmalar.filter((f) => f.kapasite === null).length;
   return <details><summary><span className="oz-bas">Kapasite Analizi</span><span className="oz-ek">Önümüzdeki {v.ufukGun} gün</span></summary><Talimat b="Kapasite Analizi" />
+    {/* CEO 15.12.2026: önce tek cümlelik özet ve doluluk bantları grafiği; ayrıntı tablolar aşağıda */}
+    {(() => { const ort = (l: (number | null)[]) => { const x = l.filter((d): d is number => d !== null); return x.length ? Math.round(x.reduce((t, d) => t + d, 0) / x.length) : null; };
+      const bant = (l: (number | null)[]) => [
+        { et: 'Boşta (%50 Altı)', deger: l.filter((d) => d !== null && d < 50).length, renk: '#9DB4D6' },
+        { et: 'Uygun (%50–79)', deger: l.filter((d) => d !== null && d >= 50 && d < 80).length, renk: '#2E7D4F' },
+        { et: 'Yoğun (%80–99)', deger: l.filter((d) => d !== null && d >= 80 && d < 100).length, renk: '#C9861A' },
+        { et: 'Aşırı Yüklü (%100+)', deger: l.filter((d) => d !== null && d >= 100).length, renk: '#C0392B' },
+        { et: 'Kapasite Tanımsız', deger: l.filter((d) => d === null).length, renk: '#B8B2A7' },
+      ];
+      const pOrt = ort(v.personel.map((x) => x.doluluk)); const fOrt = ort(v.firmalar.map((x) => x.doluluk));
+      const enYuklu = [...v.personel].filter((x) => x.doluluk !== null).sort((x, y) => (y.doluluk ?? 0) - (x.doluluk ?? 0)).slice(0, 3);
+      return <><div className="kp-ozet">Önümüzdeki {v.ufukGun} günde personelin ortalama doluluğu <b>%{pOrt ?? '—'}</b>, Çözüm Ortaklarının ortalama doluluğu <b>%{fOrt ?? '—'}</b>.{enYuklu.length > 0 && <> En yüklü personel: {enYuklu.map((x, i) => <span key={x.kimlik + x.rol}>{i ? ', ' : ' '}<b>{x.ad}</b> (%{x.doluluk})</span>)}.</>}</div>
+        <div className="grafik-kart"><div className="gk-sol"><div className="alt-baslik">Personel Doluluk Dağılımı</div><div className="kp-grafik"><Halka oran={pOrt} et="Ortalama Doluluk" boyut={110} /><Cubuklar veri={bant(v.personel.map((x) => x.doluluk))} /></div></div>
+          <div className="gk-sol"><div className="alt-baslik">Çözüm Ortağı Doluluk Dağılımı</div><div className="kp-grafik"><Halka oran={fOrt} et="Ortalama Doluluk" boyut={110} /><Cubuklar veri={bant(v.firmalar.map((x) => x.doluluk))} /></div></div></div></>; })()}
     <div className="kpi-satiri">
       <div className={`kpi ${dolu ? 'kpi-kirmizi' : 'kpi-yesil'}`}><div className="kpi-et">Eşiği Aşan Personel</div><div className="kpi-deger">{dolu} / {v.personel.length}</div><div className="kpi-alt">Doluluk %100 ve üstü</div></div>
       <div className={`kpi ${firmaDolu ? 'kpi-kirmizi' : 'kpi-yesil'}`}><div className="kpi-et">Dolu Çözüm Ortağı</div><div className="kpi-deger">{firmaDolu} / {v.firmalar.length}</div><div className="kpi-alt">Aktif iş kapasiteye ulaştı</div></div>
@@ -28,8 +43,8 @@ export function Kapasite() {
     </div>
     <Bolum b="Personel" />
     {v.personel.length === 0 ? <Bos m="Kapasite hesaplanacak personel bulunmamaktadır." adim="Dosya rollerine personel atandığında burada iş yükü görünür." />
-      : <div className="tablo"><STablo className="kartli"><thead><tr><th>Personel</th><th className="sut-dar">Rol</th><th className="tutar">Yük / Kullanılabilir</th><th className="kp-sut">Doluluk</th><th className="tutar">Kritik / Yüksek</th><th>Durum</th></tr></thead>
-        <tbody>{v.personel.map((p) => <tr key={`${p.kimlik}${p.rol}`}><td data-ad="Personel"><b>{p.ad}</b></td><td data-ad="Rol" className="sut-dar">{p.rol}</td><td data-ad="Yük / Kullanılabilir" className="tutar">{p.yuk} / {p.kullanilabilir}<div className="not">Eşik {p.esik}</div></td><td data-ad="Doluluk" className="kp-sut"><Doluluk d={p.doluluk} /></td><td data-ad="Kritik / Yüksek" className="tutar">{p.kritikDosya}</td>
+      : <div className="tablo"><STablo className="kartli"><thead><tr><th>Personel</th><th className="sut-dar">Rol</th><th className="tutar">Yük</th><th className="tutar">Kullanılabilir</th><th className="tutar">Eşik</th><th className="kp-sut">Doluluk</th><th className="tutar">Kritik / Yüksek</th><th>Durum</th></tr></thead>
+        <tbody>{v.personel.map((p) => <tr key={`${p.kimlik}${p.rol}`}><td data-ad="Personel"><b>{p.ad}</b></td><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{p.rol}</em></td><td data-ad="Yük" className="tutar">{p.yuk}</td><td data-ad="Kullanılabilir" className="tutar">{p.kullanilabilir}</td><td data-ad="Eşik" className="tutar">{p.esik}</td><td data-ad="Doluluk" className="kp-sut"><Doluluk d={p.doluluk} /></td><td data-ad="Kritik / Yüksek" className="tutar">{p.kritikDosya}</td>
           <td data-ad="Durum"><span className="ye-rozetler">{p.ortalamaZorluk !== null && <em className="rozet gri">Ortalama Zorluk {p.ortalamaZorluk}</em>}{p.izinGunu > 0 && <em className="rozet sari">İzin {p.izinGunu} Gün</em>}{p.nobetVardiyasi > 0 && <em className="rozet lac">Nöbet {p.nobetVardiyasi}</em>}{p.planliKesif.length > 0 && <><em className="rozet gri">Planlı Keşif {p.planliKesif.length}</em><SoruIpucu metin={p.planliKesif.join(', ')} /></>}{p.ortalamaZorluk === null && !p.izinGunu && !p.nobetVardiyasi && !p.planliKesif.length && '—'}</span></td></tr>)}</tbody></STablo></div>}
     <Bolum b="Çözüm Ortakları" />
     {v.firmalar.length === 0 ? <Bos m="Kapasite hesaplanacak Çözüm Ortağı bulunmamaktadır." adim="Çözüm Ortağına iş emri verildiğinde burada aktif iş ve kapasite görünür." />
