@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, useState, type ReactElement, type ReactNode, type TableHTMLAttributes } from 'react';
+import { Children, cloneElement, isValidElement, useState, type ReactElement, type ReactNode, type TableHTMLAttributes, Fragment } from 'react';
 
 /**
  * CEO 11.12.2026: programdaki tabloların tamamında sıralama. Başlığa tıklanınca o sütuna göre artan, ikinci tıklamada azalan sıralar.
@@ -33,13 +33,14 @@ function karsilastir(a: string, b: string): number {
 
 /** Sayfalı tabloda sıralama tüm veride yapılmalıdır: onSirala verilirse STablo satırları kendisi sıralamaz, sütun ve yönü üst bileşene bildirir. */
 export type Sira = { i: number; yon: 1 | -1 } | null;
+const anaSatir = (r: Oge): Oge | null => { const ilk = Children.toArray(r.props.children)[0] as Oge | undefined; return ilk && isValidElement(ilk) && ilk.type === 'tr' ? ilk : null; };
 export function STablo({ children, onSirala, sira, ...p }: TableHTMLAttributes<HTMLTableElement> & { onSirala?: (s: Sira) => void; sira?: Sira }) {
   const [ic, setIc] = useState<Sira>(null); const s = onSirala ? (sira ?? null) : ic; const setS = (x: Sira) => (onSirala ? onSirala(x) : setIc(x));
   const parca = Children.toArray(children) as Oge[];
   const thead = parca.find((c) => isValidElement(c) && c.type === 'thead'); const tbody = parca.find((c) => isValidElement(c) && c.type === 'tbody');
   const baslikSatiri = thead ? (Children.toArray(thead.props.children)[0] as Oge | undefined) : undefined;
   const satirlar = tbody ? (Children.toArray(tbody.props.children) as Oge[]) : [];
-  if (!thead || !tbody || !baslikSatiri || (satirlar.length < 2 && !onSirala) || !satirlar.every((r) => isValidElement(r) && r.type === 'tr')) return <table {...p}>{children}</table>;
+  if (!thead || !tbody || !baslikSatiri || (satirlar.length < 2 && !onSirala) || !satirlar.every((r) => isValidElement(r) && (r.type === 'tr' || (r.type === Fragment && anaSatir(r) !== null)))) return <table {...p}>{children}</table>;
   const basliklar = Children.toArray(baslikSatiri.props.children) as Oge[];
   const yeniBaslik = cloneElement(baslikSatiri, {}, basliklar.map((th, i) => {
     const et = metin(th.props.children); if (!et) return th;
@@ -48,7 +49,8 @@ export function STablo({ children, onSirala, sira, ...p }: TableHTMLAttributes<H
       onClick: sonraki, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sonraki(); } } },
       <>{th.props.children}<span className="sira-ok" aria-hidden="true">{aktif ? (s!.yon === 1 ? ' ▲' : ' ▼') : ' ↕'}</span></>);
   }));
-  const hucre = (r: Oge, i: number) => metin((Children.toArray(r.props.children)[i] as ReactNode) ?? '');
+  // CEO 16.12.2026: satır ve altında açılan form satırı (Fragment) birlikte sıralanır; değer ilk satırdan okunur.
+  const hucre = (r: Oge, i: number) => { const tr = r.type === Fragment ? anaSatir(r)! : r; return metin((Children.toArray(tr.props.children)[i] as ReactNode) ?? ''); };
   const sirali = s && !onSirala ? [...satirlar].sort((a, b) => karsilastir(hucre(a, s.i), hucre(b, s.i)) * s.yon) : satirlar;
   return <table {...p}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, yeniBaslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, sirali) : c))}</table>;
 }

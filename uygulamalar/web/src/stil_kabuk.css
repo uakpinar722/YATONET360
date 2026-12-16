@@ -1445,3 +1445,13 @@ label.hr-lejant-oge.secimli:has(> input[type="checkbox"]) { display: grid; grid-
 .bolge-kart { justify-items: stretch; }
 .bolge-kart > .bk-oncelik, .bolge-kart > .bk-sayilar { width: 100%; box-sizing: border-box; }
 .bk-oncelik > .bk-on { width: 100%; box-sizing: border-box; }
+/* CEO 16.12.2026: satır işlemi formu satırın altında tam genişlikte açılır. */
+.satir-form-satiri > td { background: #F7F3EC; padding: 10px 14px !important; }
+.satir-acilir { display: grid; gap: 8px; }
+.satir-acilir .dugmeler { margin-top: 0; }
+.dugmeler.dikey { flex-direction: column; align-items: stretch; gap: 6px; }
+td.nowrap, th.nowrap { white-space: nowrap; }
+/* CEO 16.12.2026: dengeli sütun dağılımı; ad sütunu %40, sayı sütunları eşit ve ortalı. */
+table.dengeli { table-layout: fixed; width: 100%; }
+table.dengeli th:first-child, table.dengeli td:first-child { width: 40%; }
+table.dengeli th:not(:first-child), table.dengeli td:not(:first-child) { text-align: center; }

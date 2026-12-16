@@ -111,7 +111,7 @@ export async function zamanlanmisIsDenetimi(db: Pool, simdi = new Date()): Promi
     const sn = Number(r.periyot_sn); const siklik = sn >= 86_400 ? `her ${Math.round(sn / 86_400)} günde bir` : sn >= 3_600 ? `her ${Math.round(sn / 3_600)} saatte bir` : `her ${Math.max(1, Math.round(sn / 60))} dakikada bir`;
     const sonBitis = r.son_bitis ? new Date(r.son_bitis).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).replace(/^(S+)s+/, '$1 · ') : 'Henüz yok';
     const durum = r.gecikti ? 'son çalışması zamanında tamamlanmadı' : 'önceki çalışması bitmeden yeniden başlatılmak istendi';
-    await kartAc(db, { tur: 'Zamanlanmış İş Uyarısı', kategori: 'islem', baslik: `Otomatik İş ${r.gecikti ? 'Gecikti' : 'Çakıştı'}: ${r.ad}`,
+    await kartAc(db, { tur: 'Zamanlanmış İş Uyarısı', kategori: 'islem', baslik: `${r.ad} · Otomatik Çalışma ${r.gecikti ? 'Gecikti' : 'Çakıştı'}`,
       ozet: `Program bu işi ${siklik} kendisi çalıştırır; ${durum}. Son Başarılı Tamamlanma: ${sonBitis}. Etkilenen Çıktılar: ${r.etki}. Ne Yapılmalı: Zamanlanmış İşler sayfasında hata kaydına bakınız; iş yeniden tamamlanınca bu kutuyu Tamamlandı olarak kapatınız.`,
       oncelik: 'Yüksek', sahipRol: await rolId(db, 'Sistem Yöneticisi'), nesneTuru: 'Zamanlanmış İş', nesneKimligi: r.ad });
     n++;
