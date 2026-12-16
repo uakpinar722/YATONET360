@@ -46,14 +46,14 @@ describe('Deneme senaryoları ve sorun bildirimi (DGR-2)', () => {
     expect((await o.ist('POST', '/api/deneme/sorun', ds, { senaryoKod: 'YS-1', adimNo: 1, aciklama: 'Düğme çalışmadı.', gorsel: 'data:image/png;base64,QUJDREVGR0hJSktMTU5PUA==' })).statusCode).toBe(400);
     const r = await o.ist('POST', '/api/deneme/sorun', ds, { senaryoKod: 'YS-1', adimNo: 3, aciklama: 'Fotoğraf eklenemedi.', gorsel: PNG });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().sorunNo).toMatch(/^DS-\d{4}$/);
-    const n = (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [o.K.patron, `Deneme Sorunu ${r.json().sorunNo} · YS-1 3. Adım`])).rows[0].n;
+    const n = (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [o.K.patron, `Deneme Sorunu ${r.json().sorunNo} · Hasar İhbarı Açma · 3. Adım`])).rows[0].n;
     expect(n).toBe(1);
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Deneme Sorunu Bildirildi' AND aktor_ref = $1`, [o.K.ds])).rows[0].n).toBe(1);
 
     expect((await o.ist('GET', '/api/deneme/sorunlar', ds)).statusCode).toBe(403);
     const l = await o.ist('GET', '/api/deneme/sorunlar', ceo); expect(l.statusCode, l.body).toBe(200);
     const s = l.json().sorunlar.find((x: { sorun_no: string }) => x.sorun_no === r.json().sorunNo);
-    expect(s).toMatchObject({ senaryo_kod: 'YS-1', adim_no: 3, durum: 'Açık', gorsel_var: true });
+    expect(s).toMatchObject({ senaryo_kod: 'YS-1', senaryo_ad: 'Hasar İhbarı Açma', kisi: 'Yat Sahibi', adim_no: 3, durum: 'Açık', gorsel_var: true });
     expect((await o.ist('GET', `/api/deneme/sorun/${s.kimlik}/gorsel`, ds)).statusCode).toBe(403);
     const g = await o.ist('GET', `/api/deneme/sorun/${s.kimlik}/gorsel`, ceo);
     expect(g.statusCode).toBe(200); expect(g.headers['content-type']).toBe('image/png');

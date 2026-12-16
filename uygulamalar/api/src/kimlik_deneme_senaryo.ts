@@ -25,6 +25,7 @@ let veri: Grup[] | undefined;
 export const denemeSenaryolari = (): Grup[] => (veri ??= JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'deneme_senaryolari.json'), 'utf8')) as Grup[]);
 const kisiler = () => denemeSenaryolari().flatMap((g) => g.kisiler.map((k) => ({ ...k, grup: g.grup })));
 const senaryoBul = (kod: string) => kisiler().flatMap((k) => k.senaryolar).find((s) => s.kod === kod);
+const senaryoKisisi = (kod: string) => kisiler().find((k) => k.senaryolar.some((s) => s.kod === kod));
 
 const IMZA: Record<string, (b: Buffer) => boolean> = {
   'image/png': (b) => b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
@@ -71,7 +72,7 @@ export function denemeSenaryoYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`INSERT INTO deneme_sorunu (senaryo_kod, adim_no, aciklama, gorsel, gorsel_turu, gorsel_boyutu, bildiren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik, sorun_no`,
       [kod, adim, aciklama, gorsel?.icerik ?? null, gorsel?.tur ?? null, gorsel?.icerik.length ?? null, o.kullanici])).rows[0] as { kimlik: string; sorun_no: string };
     const rol = (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'CEO'`)).rows[0]?.kimlik as string | undefined;
-    if (rol) await bildir(b.db, { kullanicilar: await rolSahipleri(b.db, rol), baslik: `Deneme Sorunu ${r.sorun_no} · ${kod} ${adim}. Adım`, ozet: aciklama.slice(0, 200), olay: `deneme-sorunu:${r.kimlik}` });
+    if (rol) await bildir(b.db, { kullanicilar: await rolSahipleri(b.db, rol), baslik: `Deneme Sorunu ${r.sorun_no} · ${sn.ad} · ${adim}. Adım`, ozet: aciklama.slice(0, 200), olay: `deneme-sorunu:${r.kimlik}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Deneme Sorunu Bildirildi', nesneTuru: 'Deneme Sorunu', nesneKimligi: r.kimlik, yeni: { sorunNo: r.sorun_no, senaryo: kod, adim, gorsel: Boolean(gorsel) }, sonuc: 'Başarılı', adres: i.ip });
     return { sorunNo: r.sorun_no };
   });
@@ -80,7 +81,8 @@ export function denemeSenaryoYollari(s: FastifyInstance, b: Baglam) {
     if (!(await ceoMu(i.oturum!.kullanici))) return yetkisiz(y);
     const sorunlar = (await b.db.query(`SELECT d.kimlik, d.sorun_no, d.senaryo_kod, d.adim_no, d.aciklama, h.ad_soyad bildiren, d.durum, d.durum_notu, d.olusturma_zamani, d.gorsel IS NOT NULL gorsel_var
       FROM deneme_sorunu d JOIN kullanici_hesabi h ON h.kimlik = d.bildiren_ref ORDER BY d.olusturma_zamani DESC LIMIT 500`)).rows;
-    return { sorunlar, gecisler: SORUN_GECISLERI };
+    // Senaryo kodu ekranda yazılmaz (CEO 16.12.2026); senaryo adı ve deneme kişisi gösterilir.
+    return { sorunlar: sorunlar.map((x) => ({ ...x, senaryo_ad: senaryoBul(x.senaryo_kod)?.ad ?? null, kisi: senaryoKisisi(x.senaryo_kod)?.ad ?? null })), gecisler: SORUN_GECISLERI };
   });
 
   s.get('/deneme/sorun/:id/gorsel', oturumlu, async (i, y) => {

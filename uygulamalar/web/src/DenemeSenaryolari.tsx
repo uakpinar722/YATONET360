@@ -1,6 +1,9 @@
 import { useEffect, useState, type ClipboardEvent } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
+import { Bolum, SoruIpucu } from './BolumAciklama';
+
+/** CEO 16.12.2026: senaryo kodu ekranda yazılmaz; ortak akışın sırası açık metinle anlatılır. */
+const ORTAK_AKIS = 'Bu senaryo, farklı deneme kişilerinin sırayla yaptığı ortak akışın bir adımıdır: 1. Yat Sahibi hasar ihbarı açar. 2. CEO ihbardan dosya açar ve ekibi atar. 3. Teknik ve Operasyon Direktörü keşif yapıp teknik raporu hazırlar. 4. Genel Müdür Yardımcısı fiyat teklifini hazırlar. 5. Yat Sahibi teklifi onaylar. 6. Çözüm Ortağı iş emrini kabul eder. Önceki sıradaki senaryo tamamlanmadan bu senaryonun ekranları boş görünebilir.';
 import { Bos } from './Bos';
 import { STablo, durumRenk } from './SiraliTablo';
 
@@ -11,7 +14,7 @@ import { STablo, durumRenk } from './SiraliTablo';
 type Senaryo = { kod: string; ad: string; zincir?: string; adimlar: string[]; beklenen: string };
 export type DenemeKisi = { id: string; ad: string; grup: string; eposta: string; giris: string; senaryolar: Senaryo[] };
 export type DenemeVeri = { senaryolar: DenemeKisi[]; tumu: boolean; ceo: boolean };
-type Sorun = { kimlik: string; sorun_no: string; senaryo_kod: string; adim_no: number; aciklama: string; bildiren: string; durum: string; durum_notu: string | null; olusturma_zamani: string; gorsel_var: boolean };
+type Sorun = { kimlik: string; sorun_no: string; senaryo_kod: string; senaryo_ad?: string; kisi?: string; adim_no: number; aciklama: string; bildiren: string; durum: string; durum_notu: string | null; olusturma_zamani: string; gorsel_var: boolean };
 
 const ANAHTAR = 'yatonet-deneme-senaryo-isaretleri';
 const AZAMI = 5 * 1024 * 1024;
@@ -62,7 +65,7 @@ function SenaryoKarti({ s, isaret, degistir }: { s: Senaryo; isaret: Record<stri
   const yapilan = s.adimlar.filter((_, i) => isaret[`${s.kod}:${i + 1}`]).length;
   return (
     <div className="ozet ds-kart">
-      <div className="ds-bas"><span className="rozet lac">{s.kod}</span><b>{s.ad}</b>{s.zincir && <span className="rozet sari">{s.zincir}</span>}<span className={`rozet ${yapilan === s.adimlar.length ? 'yesil' : 'gri'}`}>{yapilan}/{s.adimlar.length}</span></div>
+      <div className="ds-bas"><b>{s.ad}</b>{s.zincir && <><span className="rozet sari">{s.zincir}</span><SoruIpucu etiket="Ortak Akış" metin={ORTAK_AKIS} /></>}<span className={`rozet ${yapilan === s.adimlar.length ? 'yesil' : 'gri'}`}>{yapilan}/{s.adimlar.length}</span></div>
       <ol className="ds-adimlar">
         {s.adimlar.map((a, i) => { const n = i + 1; const k = `${s.kod}:${n}`; return (
           <li key={k}>
@@ -98,7 +101,7 @@ function BildirilenSorunlar() {
           <tbody>{v.sorunlar.map((x) => { const g = v.gecisler[x.durum] ?? []; const s = sec[x.kimlik] ?? { durum: '', not: '' }; return (
             <tr key={x.kimlik}>
               <td data-ad="No" className="sut-dar">{x.sorun_no}</td>
-              <td data-ad="Senaryo / Adım">{x.senaryo_kod} · {x.adim_no}. Adım</td>
+              <td data-ad="Senaryo / Adım">{x.senaryo_ad ?? 'Senaryo'} · {x.adim_no}. Adım{x.kisi && <div className="not">{x.kisi}</div>}</td>
               <td data-ad="Açıklama" className="sut-genis">{x.aciklama}{x.durum_notu && <div className="not">Not: {x.durum_notu}</div>}</td>
               <td data-ad="Bildiren">{x.bildiren}</td>
               <td data-ad="Tarih" className="sut-dar">{zaman(x.olusturma_zamani)}</td>

@@ -11,7 +11,7 @@
      {
       "kod": "YS-1",
       "ad": "Hasar İhbarı Açma",
-      "zincir": "Zincir A · 1. halka",
+      "zincir": "Ortak Akış · 1. Sıra",
       "adimlar": [
        "Menüden Yeni Talep’i açın.",
        "Yatı seçin; olay türü, konum ve kısa açıklamayı girin.",
@@ -24,7 +24,7 @@
      {
       "kod": "YS-2",
       "ad": "Teklifi İnceleme ve Onaylama",
-      "zincir": "Zincir A · 6. halka",
+      "zincir": "Ortak Akış · 5. Sıra",
       "adimlar": [
        "Ana sayfada Onayınızı Bekleyenler veya Teklifler bölümünü açın.",
        "Teklif kalemlerini, toplam tutarı ve süreyi okuyun.",
@@ -103,7 +103,7 @@
      {
       "kod": "FI-1",
       "ad": "İş Emrini Kabul Etme",
-      "zincir": "Zincir A · 7. halka",
+      "zincir": "Ortak Akış · 6. Sıra",
       "adimlar": [
        "Ana sayfada Yanıt Bekleyenler’i açın.",
        "İş emrinin kapsamını, süresini ve bedelini okuyun.",
@@ -275,9 +275,9 @@
      {
       "kod": "CE-1",
       "ad": "İhbardan Dosya Açma",
-      "zincir": "Zincir A · 2. halka",
+      "zincir": "Ortak Akış · 2. Sıra",
       "adimlar": [
-       "Dosyalar sayfasında YS-1’de açılan ihbarı bulun.",
+       "Dosyalar sayfasında Yat Sahibinin açtığı hasar ihbarını bulun.",
        "Mükerrerlik Kontrolü, Yetki Doğrulaması ve Açılış Kararı adımlarını tamamlayın.",
        "Atama’dan Dosya Sorumlusu ve Teknik Uzman atayın."
       ],
@@ -314,9 +314,9 @@
      {
       "kod": "GM-1",
       "ad": "Fiyat Teklifi Hazırlama",
-      "zincir": "Zincir A · 5. halka",
+      "zincir": "Ortak Akış · 4. Sıra",
       "adimlar": [
-       "Dosyalar’da CE-1 dosyasını açın.",
+       "Dosyalar’da CEO’nun hasar ihbarından açtığı dosyayı açın.",
        "Fiyat Teklifi bölümünde kalemleri girin.",
        "Teklifi onaya gönderin (Gönderilecek satırını kontrol edin)."
       ],
@@ -343,9 +343,9 @@
      {
       "kod": "TO-1",
       "ad": "Keşif ve Teknik Rapor",
-      "zincir": "Zincir A · 3. halka",
+      "zincir": "Ortak Akış · 3. Sıra",
       "adimlar": [
-       "Dosyalar’da CE-1 dosyasını açın.",
+       "Dosyalar’da CEO’nun hasar ihbarından açtığı dosyayı açın.",
        "Keşif planlayın, bulguları ve fotoğrafları girin.",
        "Teknik Rapor’u hazırlayıp onaya gönderin."
       ],
@@ -383,7 +383,7 @@
       "ad": "Tedarik Siparişi",
       "adimlar": [
        "Bir dosyada malzeme ihtiyacı için teklif talebi açın.",
-       "TE-1’de gelen teklifi seçip sipariş verin."
+       "Tedarikçinin gönderdiği teklifi seçip sipariş verin."
       ],
       "beklenen": "Sipariş tedarikçinin Siparişler sayfasına düşer."
      },
