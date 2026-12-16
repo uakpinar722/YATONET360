@@ -1,0 +1,139 @@
+import { useEffect, useState, type ClipboardEvent } from 'react';
+import { istek } from './api';
+import { Bolum } from './BolumAciklama';
+import { Bos } from './Bos';
+import { STablo, durumRenk } from './SiraliTablo';
+
+/**
+ * DGR-2 (CEO 16.12.2026): deneme senaryoları program içindedir. Deneme kişisi kendi senaryolarını görür, adımları işaretler ve bir adımda
+ * karşılaştığı sorunu ekran görüntüsüyle bildirir; bildirim CEO'ya gider. Yalnız deneme ortamında görünür (uç nokta üretimde yoktur).
+ */
+type Senaryo = { kod: string; ad: string; zincir?: string; adimlar: string[]; beklenen: string };
+export type DenemeKisi = { id: string; ad: string; grup: string; eposta: string; giris: string; senaryolar: Senaryo[] };
+export type DenemeVeri = { senaryolar: DenemeKisi[]; tumu: boolean; ceo: boolean };
+type Sorun = { kimlik: string; sorun_no: string; senaryo_kod: string; adim_no: number; aciklama: string; bildiren: string; durum: string; durum_notu: string | null; olusturma_zamani: string; gorsel_var: boolean };
+
+const ANAHTAR = 'yatonet-deneme-senaryo-isaretleri';
+const AZAMI = 5 * 1024 * 1024;
+const TURLER = ['image/png', 'image/jpeg', 'image/webp'];
+const isaretOku = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(ANAHTAR) ?? '{}') as Record<string, boolean>; } catch { return {}; } };
+const isaretYaz = (v: Record<string, boolean>) => { try { localStorage.setItem(ANAHTAR, JSON.stringify(v)); } catch { /* tarayıcı depolaması kapalı */ } };
+const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const dosyaOku = (f: Blob) => new Promise<string>((c, r) => { const o = new FileReader(); o.onload = () => c(String(o.result)); o.onerror = () => r(new Error('Ekran görüntüsü okunamadı.')); o.readAsDataURL(f); });
+
+/** Adımın altında açılan sorun formu; ekran görüntüsü dosyadan seçilir veya panodan yapıştırılır (Ctrl + V). */
+function SorunFormu({ kod, adim, kapat }: { kod: string; adim: number; kapat: () => void }) {
+  const [aciklama, setAciklama] = useState(''); const [gorsel, setGorsel] = useState<string | null>(null);
+  const [hata, setHata] = useState(''); const [sonuc, setSonuc] = useState(''); const [gidiyor, setGidiyor] = useState(false);
+  const al = async (f: Blob | null | undefined) => {
+    if (!f) return;
+    if (!TURLER.includes(f.type)) { setHata('Ekran görüntüsü PNG, JPEG veya WEBP olmalıdır.'); return; }
+    if (f.size > AZAMI) { setHata('Ekran görüntüsü en çok 5 MB olabilir.'); return; }
+    try { setGorsel(await dosyaOku(f)); setHata(''); } catch (e) { setHata((e as Error).message); }
+  };
+  const yapistir = (e: ClipboardEvent<HTMLDivElement>) => { const o = [...e.clipboardData.items].find((x) => x.kind === 'file' && TURLER.includes(x.type)); if (o) { e.preventDefault(); void al(o.getAsFile()); } };
+  const gonder = () => {
+    setGidiyor(true); setHata('');
+    istek<{ sorunNo: string }>('/deneme/sorun', { senaryoKod: kod, adimNo: adim, aciklama: aciklama.trim(), ...(gorsel ? { gorsel } : {}) })
+      .then((r) => { setSonuc(`Sorun ${r.sorunNo} olarak CEO'ya iletildi.`); setAciklama(''); setGorsel(null); })
+      .catch((e) => setHata(e.message)).finally(() => setGidiyor(false));
+  };
+  if (sonuc) return <div className="ds-form"><div className="basari" role="status">{sonuc}</div><div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={kapat}>Kapat</button></div></div>;
+  return (
+    <div className="ds-form" onPaste={yapistir}>
+      <Bolum b="Deneme Sorunu Bildir" ad={`Sorun Bildir · ${kod} · ${adim}. Adım`} />
+      <label htmlFor={`ds-a-${kod}-${adim}`}>Açıklama</label>
+      <textarea className="metin-alani" id={`ds-a-${kod}-${adim}`} required maxLength={4000} value={aciklama} placeholder="Beklediğinizi ve gördüğünüzü bir cümleyle yazınız." onChange={(e) => setAciklama(e.target.value)} />
+      <label htmlFor={`ds-g-${kod}-${adim}`}>Ekran Görüntüsü</label>
+      <input id={`ds-g-${kod}-${adim}`} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void al(e.target.files?.[0])} />
+      <div className="not">Görüntüyü dosyadan seçebilir veya bu alana tıklayıp panodan yapıştırabilirsiniz (Ctrl + V). En çok 5 MB.</div>
+      {gorsel && <div className="ds-onizleme"><img src={gorsel} alt="Ekran görüntüsü ön izlemesi" /><button type="button" className="btn2 kucuk" onClick={() => setGorsel(null)}>Görüntüyü Kaldır</button></div>}
+      {hata && <div className="hata" role="alert">{hata}</div>}
+      <div className="dugmeler">
+        <button type="button" className="btn2 kucuk" disabled={gidiyor || aciklama.trim().length < 5} onClick={gonder}>Gönder (CEO)</button>
+        <button type="button" className="btn2 kucuk" onClick={kapat}>Vazgeç</button>
+      </div>
+    </div>
+  );
+}
+
+function SenaryoKarti({ s, isaret, degistir }: { s: Senaryo; isaret: Record<string, boolean>; degistir: (k: string) => void }) {
+  const [form, setForm] = useState<number | null>(null);
+  const yapilan = s.adimlar.filter((_, i) => isaret[`${s.kod}:${i + 1}`]).length;
+  return (
+    <div className="ozet ds-kart">
+      <div className="ds-bas"><span className="rozet lac">{s.kod}</span><b>{s.ad}</b>{s.zincir && <span className="rozet sari">{s.zincir}</span>}<span className={`rozet ${yapilan === s.adimlar.length ? 'yesil' : 'gri'}`}>{yapilan}/{s.adimlar.length}</span></div>
+      <ol className="ds-adimlar">
+        {s.adimlar.map((a, i) => { const n = i + 1; const k = `${s.kod}:${n}`; return (
+          <li key={k}>
+            <div className="ds-adim">
+              <input type="checkbox" id={`ds-${k}`} checked={Boolean(isaret[k])} onChange={() => degistir(k)} />
+              <label htmlFor={`ds-${k}`}><span className="ds-no">{n}.</span> {a}</label>
+              <button type="button" className="btn2 kucuk" aria-expanded={form === n} onClick={() => setForm(form === n ? null : n)}>Sorun Bildir</button>
+            </div>
+            {form === n && <SorunFormu kod={s.kod} adim={n} kapat={() => setForm(null)} />}
+          </li>
+        ); })}
+      </ol>
+      <div className="ds-beklenen"><b>Beklenen Sonuç</b><span>{s.beklenen}</span></div>
+    </div>
+  );
+}
+
+/** CEO'ya özel: bildirilen sorunlar; görüntü indirilir, durum işlenir. */
+function BildirilenSorunlar() {
+  const [v, setV] = useState<{ sorunlar: Sorun[]; gecisler: Record<string, string[]> } | null>(null);
+  const [h, setH] = useState(''); const [m, setM] = useState(''); const [sec, setSec] = useState<Record<string, { durum: string; not: string }>>({});
+  const yk = () => void istek<NonNullable<typeof v>>('/deneme/sorunlar').then((x) => { setV(x); setH(''); }).catch((e) => setH(e.message));
+  useEffect(yk, []);
+  const kaydet = (x: Sorun) => { const s = sec[x.kimlik]; if (!s?.durum) return; istek(`/deneme/sorun/${x.kimlik}/durum`, { durum: s.durum, not: s.not.trim() || undefined }).then(() => { setM(`${x.sorun_no} ${s.durum} olarak kaydedildi.`); setSec({ ...sec, [x.kimlik]: { durum: '', not: '' } }); yk(); }).catch((e) => setM(e.message)); };
+  return (
+    <>
+      <Bolum b="Bildirilen Deneme Sorunları" />
+      {h && <div className="hata" role="alert">{h}</div>}
+      {m && <div className="not" role="status">{m}</div>}
+      {v && (v.sorunlar.length === 0 ? <Bos m="Bildirilen deneme sorunu bulunmamaktadır." adim="Deneme kişileri bir adımda Sorun Bildir düğmesine bastığında sorun burada ve bildirimlerinizde görünür." /> : (
+        <div className="tablo"><STablo className="kartli">
+          <thead><tr><th className="sut-dar">No</th><th>Senaryo / Adım</th><th className="sut-genis">Açıklama</th><th>Bildiren</th><th className="sut-dar">Tarih</th><th className="sut-dar">Durum</th><th>Görsel</th><th>İşlem</th></tr></thead>
+          <tbody>{v.sorunlar.map((x) => { const g = v.gecisler[x.durum] ?? []; const s = sec[x.kimlik] ?? { durum: '', not: '' }; return (
+            <tr key={x.kimlik}>
+              <td data-ad="No" className="sut-dar">{x.sorun_no}</td>
+              <td data-ad="Senaryo / Adım">{x.senaryo_kod} · {x.adim_no}. Adım</td>
+              <td data-ad="Açıklama" className="sut-genis">{x.aciklama}{x.durum_notu && <div className="not">Not: {x.durum_notu}</div>}</td>
+              <td data-ad="Bildiren">{x.bildiren}</td>
+              <td data-ad="Tarih" className="sut-dar">{zaman(x.olusturma_zamani)}</td>
+              <td data-ad="Durum" className="sut-dar"><span className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</span></td>
+              <td data-ad="Görsel">{x.gorsel_var ? <a href={`/api/deneme/sorun/${x.kimlik}/gorsel`}>Görsel İndir</a> : '—'}</td>
+              <td data-ad="İşlem">{g.length === 0 ? '—' : <div className="ds-islem">
+                <select aria-label={`${x.sorun_no} Yeni Durum`} value={s.durum} onChange={(e) => setSec({ ...sec, [x.kimlik]: { ...s, durum: e.target.value } })}><option value="">Durum Seçiniz</option>{g.map((d) => <option key={d}>{d}</option>)}</select>
+                <input aria-label={`${x.sorun_no} Not`} placeholder="Not" value={s.not} maxLength={2000} onChange={(e) => setSec({ ...sec, [x.kimlik]: { ...s, not: e.target.value } })} />
+                <button type="button" className="btn2 kucuk" disabled={!s.durum} onClick={() => kaydet(x)}>Kaydet</button>
+              </div>}</td>
+            </tr>
+          ); })}</tbody>
+        </STablo></div>
+      ))}
+    </>
+  );
+}
+
+export function DenemeSenaryolari({ veri }: { veri: DenemeVeri }) {
+  const [isaret, setIsaret] = useState<Record<string, boolean>>(isaretOku);
+  const [kisiId, setKisiId] = useState(veri.senaryolar[0]?.id ?? '');
+  const degistir = (k: string) => { const y = { ...isaret, [k]: !isaret[k] }; if (!y[k]) delete y[k]; setIsaret(y); isaretYaz(y); };
+  const kisi = veri.senaryolar.find((k) => k.id === kisiId) ?? veri.senaryolar[0];
+  const temizle = () => { if (!kisi) return; const y = Object.fromEntries(Object.entries(isaret).filter(([k]) => !kisi.senaryolar.some((s) => k.startsWith(`${s.kod}:`)))); setIsaret(y); isaretYaz(y); };
+  return (
+    <>
+      <h1>Deneme Senaryoları</h1>
+      <Bolum b="Deneme Senaryolarım" ek={veri.tumu ? <select className="ds-kisi-sec" aria-label="Deneme Kişisi" value={kisi?.id ?? ''} onChange={(e) => setKisiId(e.target.value)}>{veri.senaryolar.map((k) => <option key={k.id} value={k.id}>{k.grup} · {k.ad}</option>)}</select> : undefined} />
+      {!kisi ? <Bos m="Bu hesap için deneme senaryosu bulunmamaktadır." /> : <>
+        <div className="ozet"><dl><dt>Deneme Kişisi</dt><dd>{kisi.ad}</dd><dt>Giriş</dt><dd>{kisi.giris}</dd></dl>
+          <div className="not">Adımı tamamladıkça işaretleyiniz; işaretler yalnız bu tarayıcıda saklanır. Beklenmeyen bir şey görürseniz o adımdaki Sorun Bildir düğmesiyle ekran görüntüsünü ekleyip gönderiniz.</div>
+          <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={temizle}>İşaretleri Temizle</button></div></div>
+        {kisi.senaryolar.map((s) => <SenaryoKarti key={s.kod} s={s} isaret={isaret} degistir={degistir} />)}
+      </>}
+      {veri.ceo && <BildirilenSorunlar />}
+    </>
+  );
+}

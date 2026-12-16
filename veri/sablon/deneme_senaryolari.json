@@ -1,0 +1,500 @@
+[
+ {
+  "grup": "Dış Kullanıcılar",
+  "kisiler": [
+   {
+    "id": "ys",
+    "ad": "Yat Sahibi",
+    "eposta": "yatsahibi@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Yat Sahibi ve Yetkilisi → Yat Sahibi",
+    "senaryolar": [
+     {
+      "kod": "YS-1",
+      "ad": "Hasar İhbarı Açma",
+      "zincir": "Zincir A · 1. halka",
+      "adimlar": [
+       "Menüden Yeni Talep’i açın.",
+       "Yatı seçin; olay türü, konum ve kısa açıklamayı girin.",
+       "En az bir hasar fotoğrafı ekleyin.",
+       "Talebi gönderin ve verilen talep numarasını not edin.",
+       "Dosyalarım bölümünde talebin göründüğünü kontrol edin."
+      ],
+      "beklenen": "Talep numarası verilir, Dosyalarım’da “Alındı” durumunda görünür; ihbar alındı bildirimi gelir."
+     },
+     {
+      "kod": "YS-2",
+      "ad": "Teklifi İnceleme ve Onaylama",
+      "zincir": "Zincir A · 6. halka",
+      "adimlar": [
+       "Ana sayfada Onayınızı Bekleyenler veya Teklifler bölümünü açın.",
+       "Teklif kalemlerini, toplam tutarı ve süreyi okuyun.",
+       "Teklifi onaylayın.",
+       "Dosyanın durumunun “Onaylandı / İşleme Alındı” olarak değiştiğini kontrol edin."
+      ],
+      "beklenen": "Onay kaydedilir, teklif onaylı kapsam özetinde görünür; LGM tarafında iş emri süreci başlar."
+     },
+     {
+      "kod": "YS-3",
+      "ad": "Belgeler, İlerleme ve Faturalar",
+      "adimlar": [
+       "Belgelerim’de dosyanıza ait belgeleri açın ve birini indirin.",
+       "İlerleme Fotoğrafları, Videoları ve Belgeleri bölümünü açın.",
+       "Faturalar bölümünde proforma veya faturayı görüntüleyin."
+      ],
+      "beklenen": "Yalnız kendi dosyanızın belgeleri görünür; indirme ve ön izleme çalışır."
+     },
+     {
+      "kod": "YS-4",
+      "ad": "Acil Durum Düğmesi",
+      "adimlar": [
+       "Ana sayfada Acil Durum bölümünü açın.",
+       "Acil durum bildirimini başlatın (deneme amaçlı).",
+       "Konum izni sorulursa izin verin veya reddedin.",
+       "Bildirimi durdurun."
+      ],
+      "beklenen": "Acil kaydı oluşur; LGM tarafında Acil Konumlar’da görünür, durdurulunca gönderim kesilir."
+     },
+     {
+      "kod": "YS-5",
+      "ad": "Yetkiler ve Bilgi Paylaşım İzni",
+      "adimlar": [
+       "Yetkilerim bölümünü açın.",
+       "Bir yetkili (ör. acente) için bilgi paylaşım iznini inceleyin.",
+       "Profilinizden bildirim tercihlerini değiştirin ve kaydedin."
+      ],
+      "beklenen": "İzin değişikliği kaydedilir; yetkili kişi yalnız izin verilen bilgileri görür."
+     }
+    ]
+   },
+   {
+    "id": "ac",
+    "ad": "Sigorta Acentesi",
+    "eposta": "acente@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Yat Sahibi ve Yetkilisi → Sigorta Acentesi",
+    "senaryolar": [
+     {
+      "kod": "AC-1",
+      "ad": "Yat Sahibi Adına Dosya Takibi",
+      "adimlar": [
+       "Dosyalarım’da yat sahibinin dosyasını açın.",
+       "Dosyanın durumunu, sürelerini ve belgelerini görüntüleyin.",
+       "Yetki kapsamınız dışındaki bir işlemi (ör. teklif onayı) deneyin."
+      ],
+      "beklenen": "Temsil ettiğiniz dosya görünür; yetkiniz olmayan işlemde açıklayıcı uyarı çıkar."
+     },
+     {
+      "kod": "AC-2",
+      "ad": "Yat Sahibi Adına Yeni Talep",
+      "adimlar": [
+       "Yeni Talep’i açın.",
+       "Talep sahibi olarak yat sahibinin yetkili temsilcisi rolünü seçin.",
+       "Hasar bilgilerini girip gönderin."
+      ],
+      "beklenen": "Talep yat sahibi adına açılır; yetkili temsilci olarak kayda geçersiniz."
+     }
+    ]
+   },
+   {
+    "id": "fi",
+    "ad": "Çözüm Ortağı (Firma)",
+    "eposta": "firma@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Çözüm Ortağı → Firma Yetkilisi",
+    "senaryolar": [
+     {
+      "kod": "FI-1",
+      "ad": "İş Emrini Kabul Etme",
+      "zincir": "Zincir A · 7. halka",
+      "adimlar": [
+       "Ana sayfada Yanıt Bekleyenler’i açın.",
+       "İş emrinin kapsamını, süresini ve bedelini okuyun.",
+       "İş emrini kabul edin (veya çekinceyle kabul edin)."
+      ],
+      "beklenen": "İş emri Aktif İş Emirleri’ne geçer; LGM tarafında kabul görünür."
+     },
+     {
+      "kod": "FI-2",
+      "ad": "Günlük Saha Kaydı",
+      "adimlar": [
+       "Günlük Kayıt sayfasını açın.",
+       "Bugünün kaydını doldurun: yapılan iş, personel, malzeme, fotoğraf.",
+       "Kaydı kapatın."
+      ],
+      "beklenen": "Kapatılmamış Günlük Kayıtlar’dan düşer; Saha Sorumlusu ekranında görünür."
+     },
+     {
+      "kod": "FI-3",
+      "ad": "Teslim ve Hakediş",
+      "adimlar": [
+       "Aktif iş emrinde Teslim bölümünü açın.",
+       "Tamamlanan işi teslime bildirin.",
+       "Hakediş gönderin."
+      ],
+      "beklenen": "Teslim LGM onayına düşer; hakediş Saha Sorumlusu doğrulamasına gider."
+     },
+     {
+      "kod": "FI-4",
+      "ad": "Firma Bilgileri ve Kullanıcılar",
+      "adimlar": [
+       "Firma (Hesap) sayfasında kurum bilgilerini ve banka hesabını görüntüleyin.",
+       "Kullanıcılar bölümünden bir kullanıcı ekleyin.",
+       "Performans Karnesi’ni açın."
+      ],
+      "beklenen": "Kullanıcı eklenir; karne dönem puanıyla görünür."
+     }
+    ]
+   },
+   {
+    "id": "te",
+    "ad": "Tedarikçi",
+    "eposta": "tedarikci@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Tedarikçi",
+    "senaryolar": [
+     {
+      "kod": "TE-1",
+      "ad": "Teklif Talebini Yanıtlama",
+      "adimlar": [
+       "Teklifler sayfasında açık teklif talebini açın.",
+       "Fiyat, teslim süresi ve geçerlilik girin.",
+       "Teklifi gönderin."
+      ],
+      "beklenen": "Teklif LGM Tedarik tarafında karşılaştırmaya düşer."
+     },
+     {
+      "kod": "TE-2",
+      "ad": "Sipariş, Sevkiyat ve Fatura",
+      "adimlar": [
+       "Siparişler’de aktif siparişi açın.",
+       "Yaklaşan Sevkiyatlar’da sevkiyatı bildirin.",
+       "Faturalar ve Ödeme Durumu’nda faturayı ve ödeme durumunu görüntüleyin."
+      ],
+      "beklenen": "Sevkiyat LGM giriş kabulüne düşer; ödeme durumu güncel görünür."
+     }
+    ]
+   },
+   {
+    "id": "ts",
+    "ad": "Tesis (Marina, Tersane, Çekek)",
+    "eposta": "tesis@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Tesis → Tesis Yetkilisi",
+    "senaryolar": [
+     {
+      "kod": "TS-1",
+      "ad": "Tesis İşlemleri",
+      "adimlar": [
+       "Tesis İşlemleri bölümünü açın.",
+       "Tesise gelecek yatları ve iş takvimini görüntüleyin.",
+       "Tesis Kuralları ve Tarife’yi güncelleyin."
+      ],
+      "beklenen": "Kural ve tarife kaydedilir; LGM tarafında dosyalarda görünür."
+     }
+    ]
+   },
+   {
+    "id": "si",
+    "ad": "Sigorta Şirketi",
+    "eposta": "sigorta@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Sigorta ve Eksper → Sigorta Kullanıcısı",
+    "senaryolar": [
+     {
+      "kod": "SI-1",
+      "ad": "Sigortalı Dosyada Onay",
+      "adimlar": [
+       "Onayınızı Bekleyenler’de teklif veya kapsam onayını açın.",
+       "Onaylı Kapsam Özeti’ni okuyun.",
+       "Onaylayın veya gerekçeyle iade edin."
+      ],
+      "beklenen": "Karar LGM’ye iletilir; dosyada sigorta onayı olarak görünür."
+     },
+     {
+      "kod": "SI-2",
+      "ad": "Raporlar ve Denetim Talebi",
+      "adimlar": [
+       "Raporlar bölümünü açın.",
+       "Sigorta Şirketi Denetim Talepleri’nden bir talep oluşturun."
+      ],
+      "beklenen": "Talep LGM’de ilgili role düşer."
+     }
+    ]
+   },
+   {
+    "id": "ek",
+    "ad": "Sigorta Eksperi",
+    "eposta": "eksper@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Sigorta ve Eksper → Sigorta Eksperi",
+    "senaryolar": [
+     {
+      "kod": "EK-1",
+      "ad": "Davet ve Parça İncelemesi",
+      "adimlar": [
+       "Yanıt Bekleyen Davetler’de daveti kabul edin.",
+       "Parça İncelemesi Randevuları’ndan randevu talep edin.",
+       "Sökülen Parçalar’ı görüntüleyin."
+      ],
+      "beklenen": "Randevu Dosya Sorumlusu’na düşer; parçalar listelenir."
+     },
+     {
+      "kod": "EK-2",
+      "ad": "Ekspertiz Raporu Yükleme",
+      "adimlar": [
+       "Ekspertiz Raporu bölümünü açın.",
+       "Rapor dosyasını yükleyin."
+      ],
+      "beklenen": "Rapor dosyaya eklenir; LGM tarafında belgelerde görünür."
+     }
+    ]
+   },
+   {
+    "id": "ku",
+    "ad": "Kurumsal Müşteri",
+    "eposta": "kurumsal@deneme.yatonet.local",
+    "giris": "Deneme Girişi → Kurumsal Müşteri",
+    "senaryolar": [
+     {
+      "kod": "KU-1",
+      "ad": "Kurumsal Talep ve Onay",
+      "adimlar": [
+       "Yeni Talep ile filo yatlarından biri için talep açın.",
+       "Onayınızı Bekleyenler’de teklifi onay sınırı içinde onaylayın.",
+       "Yetkililerim bölümünü görüntüleyin."
+      ],
+      "beklenen": "Onay sınırı aşılırsa üst yetkiliye yönlenir; sınır içindeyse onay kaydedilir."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "grup": "LGM Personeli",
+  "kisiler": [
+   {
+    "id": "ceo",
+    "ad": "CEO",
+    "eposta": "ceo@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → CEO (Operasyon Müdürü rolü de bu hesapta)",
+    "senaryolar": [
+     {
+      "kod": "CE-1",
+      "ad": "İhbardan Dosya Açma",
+      "zincir": "Zincir A · 2. halka",
+      "adimlar": [
+       "Dosyalar sayfasında YS-1’de açılan ihbarı bulun.",
+       "Mükerrerlik Kontrolü, Yetki Doğrulaması ve Açılış Kararı adımlarını tamamlayın.",
+       "Atama’dan Dosya Sorumlusu ve Teknik Uzman atayın."
+      ],
+      "beklenen": "Dosya numarası verilir; atananların Bugün ekranına iş düşer."
+     },
+     {
+      "kod": "CE-2",
+      "ad": "Yönetim Panosu ve Raporlar",
+      "adimlar": [
+       "Yönetim ve Raporlar’da Yönetim Panosu’nu açın.",
+       "Uyarı veren bir kartta “Konuşulacak Konu”yu okuyun, Ayrıntıyı Gör’e basın.",
+       "Operasyon Haritası’nda katmanları açıp kapatın."
+      ],
+      "beklenen": "Kartlar ve harita dolu görünür; Ayrıntıyı Gör ilgili sayfayı açar."
+     },
+     {
+      "kod": "CE-3",
+      "ad": "Onay Kartları",
+      "adimlar": [
+       "Bugün ekranında Onayınızı Bekleyenler’i açın.",
+       "Bir kartta Onay Yolu’nu ve Raporu/Teklifi Görüntüle düğmesini kullanın.",
+       "Bir kartı onaylayın, birini gerekçeyle iade edin."
+      ],
+      "beklenen": "Kart sonraki makama geçer veya hazırlayana iade edilir."
+     }
+    ]
+   },
+   {
+    "id": "gmy",
+    "ad": "Genel Müdür Yardımcısı",
+    "eposta": "gmy@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → GMY (Ticari ve Muhasebe rolleri de bu hesapta)",
+    "senaryolar": [
+     {
+      "kod": "GM-1",
+      "ad": "Fiyat Teklifi Hazırlama",
+      "zincir": "Zincir A · 5. halka",
+      "adimlar": [
+       "Dosyalar’da CE-1 dosyasını açın.",
+       "Fiyat Teklifi bölümünde kalemleri girin.",
+       "Teklifi onaya gönderin (Gönderilecek satırını kontrol edin)."
+      ],
+      "beklenen": "Teklif onay zincirine girer; onaylanınca yat sahibine gider."
+     },
+     {
+      "kod": "GM-2",
+      "ad": "Tahsilat ve Mali Kapanış",
+      "adimlar": [
+       "Tahsilat ve Kapanış sayfasını açın.",
+       "Proforma ve tahsilat durumunu inceleyin.",
+       "Vadesi geçen bir alacağı açın."
+      ],
+      "beklenen": "Tahsilat listeleri dolu; proforma muhasebeciye iletim durumu görünür."
+     }
+    ]
+   },
+   {
+    "id": "tod",
+    "ad": "Teknik ve Operasyon Direktörü",
+    "eposta": "tod@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → Teknik ve Operasyon Direktörü (Teknik Uzman, Saha Sorumlusu rolleri de bu hesapta)",
+    "senaryolar": [
+     {
+      "kod": "TO-1",
+      "ad": "Keşif ve Teknik Rapor",
+      "zincir": "Zincir A · 3. halka",
+      "adimlar": [
+       "Dosyalar’da CE-1 dosyasını açın.",
+       "Keşif planlayın, bulguları ve fotoğrafları girin.",
+       "Teknik Rapor’u hazırlayıp onaya gönderin."
+      ],
+      "beklenen": "Rapor Teknik Müdür onayına düşer; Süreler tablosu güncellenir."
+     },
+     {
+      "kod": "TO-2",
+      "ad": "Saha Sorumlusu İşleri",
+      "adimlar": [
+       "Saha sayfasında Sahalarım’ı açın.",
+       "Günlük Saha Koordinasyonu kaydını girin.",
+       "Giriş Kabulü’nde bir malzemeye karar verin; Hakediş Doğrulama’da hakedişi doğrulayın."
+      ],
+      "beklenen": "Kayıtlar kaydedilir; sekmeler güncellenir."
+     },
+     {
+      "kod": "TO-3",
+      "ad": "Kapasite Analizi",
+      "adimlar": [
+       "Kapasite Analizi’ni açın.",
+       "Personel ve Çözüm Ortağı doluluk grafiklerini inceleyin."
+      ],
+      "beklenen": "Grafik ve tablolar anlaşılır; doluluk çubukları hizalı."
+     }
+    ]
+   },
+   {
+    "id": "btd",
+    "ad": "BT Direktörü",
+    "eposta": "btd@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → BT Direktörü (Tedarik ve İdari rolleri de bu hesapta)",
+    "senaryolar": [
+     {
+      "kod": "BT-1",
+      "ad": "Tedarik Siparişi",
+      "adimlar": [
+       "Bir dosyada malzeme ihtiyacı için teklif talebi açın.",
+       "TE-1’de gelen teklifi seçip sipariş verin."
+      ],
+      "beklenen": "Sipariş tedarikçinin Siparişler sayfasına düşer."
+     },
+     {
+      "kod": "BT-2",
+      "ad": "Firma Haritası",
+      "adimlar": [
+       "Firma Haritası’nı açın.",
+       "Seçim kutularıyla katmanları ve öğeleri açıp kapatın."
+      ],
+      "beklenen": "Harita seçime göre güncellenir."
+     }
+    ]
+   },
+   {
+    "id": "hud",
+    "ad": "Hukuk ve Uyum Direktörü",
+    "eposta": "hud@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → Hukuk ve Uyum Direktörü (İK, Kalite rolleri de bu hesapta)",
+    "senaryolar": [
+     {
+      "kod": "HU-1",
+      "ad": "Uyum ve KVKK",
+      "adimlar": [
+       "Hukuk, Uyum ve Denetim sayfasını açın.",
+       "Açık bir uyum görevini inceleyin.",
+       "KVKK ve Uyum’da bir veri talebini görüntüleyin."
+      ],
+      "beklenen": "Görevler ve talepler listelenir."
+     },
+     {
+      "kod": "HU-2",
+      "ad": "İnsan Kaynakları",
+      "adimlar": [
+       "İnsan Kaynakları ve İdari İşler’i açın.",
+       "Bir izin talebini inceleyip karar verin."
+      ],
+      "beklenen": "Karar kaydedilir; talep sahibine bildirim gider."
+     }
+    ]
+   },
+   {
+    "id": "sicil",
+    "ad": "Sicil Sorumlusu",
+    "eposta": "sicil@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → Sicil Sorumlusu",
+    "senaryolar": [
+     {
+      "kod": "SC-1",
+      "ad": "Firma Kaydı ve Çoklu Rol",
+      "adimlar": [
+       "Firma Sicili’nde Yeni Kayıt açın; ana rol Çözüm Ortağı, ek rol Tedarikçi seçin.",
+       "Kayıtlar tablosunda rol ve durum rozetlerini kontrol edin.",
+       "Seçili firmada ek rol ekleyip kaldırın."
+      ],
+      "beklenen": "Firma iki rolle görünür; değişiklik kaydedilir."
+     }
+    ]
+   },
+   {
+    "id": "destek",
+    "ad": "Destek Sorumlusu",
+    "eposta": "destek@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → Destek Sorumlusu",
+    "senaryolar": [
+     {
+      "kod": "DS-1",
+      "ad": "Destek Talebi",
+      "adimlar": [
+       "Destek talepleri listesini açın.",
+       "Bir talebi yanıtlayın veya üst kademeye iletin."
+      ],
+      "beklenen": "Talep durumu güncellenir."
+     }
+    ]
+   },
+   {
+    "id": "denetci",
+    "ad": "İç Denetçi",
+    "eposta": "denetci@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → İç Denetçi",
+    "senaryolar": [
+     {
+      "kod": "ID-1",
+      "ad": "İç Denetim",
+      "adimlar": [
+       "Denetim ekranında açık denetimi açın.",
+       "Bir kanıt talebi oluşturun."
+      ],
+      "beklenen": "Kanıt talebi ilgili role görev olarak düşer."
+     }
+    ]
+   },
+   {
+    "id": "sistem",
+    "ad": "Sistem Yöneticisi",
+    "eposta": "sistem@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → Sistem Yöneticisi",
+    "senaryolar": [
+     {
+      "kod": "SY-1",
+      "ad": "Sistem Ayarları",
+      "adimlar": [
+       "Sistem Ayarları ve Parametreler’i açın.",
+       "Bir parametreyi görüntüleyin (değiştirmeden).",
+       "Sistem izleme göstergelerini kontrol edin."
+      ],
+      "beklenen": "Ayarlar ve göstergeler görünür."
+     }
+    ]
+   }
+  ]
+ }
+]

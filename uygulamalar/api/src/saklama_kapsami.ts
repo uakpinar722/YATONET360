@@ -24,7 +24,7 @@ const ACIK: Record<string, string> = {
 const KURUMSAL: Record<string, string> = Object.fromEntries([
   ...['ic_denetim', 'ic_denetim_bulgu', 'ic_denetim_bulgu_takip', 'ic_denetim_kanit', 'ic_denetim_kanit_talebi', 'ic_denetim_plani', 'duzeltici_faaliyet', 'kok_neden_analizi', 'kapsamli_kok_neden', 'risk_kabulu',
     'kalite_yonetim_gozden_gecirme', 'kritik_bulgu_bildirimi', 'sistem_bulgusu', 'oz_denetim_calismasi', 'resmi_gazete_tarama', 'periyodik_sonuc', 'olaganustu_donem', 'olaganustu_onerisi', 'rapor_yayini',
-    'karne_donem_kapanis', 'karne_agirlik_onerisi', 'durum_sozlugu_onerisi', 'degisiklik_bileti', 'test_hatasi', 'test_kosusu', 'toplu_aktarim', 'ozel_arac_onayi', 'uyum_gorevi'].map((x) => [x, 'DST-5']),
+    'karne_donem_kapanis', 'karne_agirlik_onerisi', 'durum_sozlugu_onerisi', 'degisiklik_bileti', 'test_hatasi', 'deneme_sorunu', 'test_kosusu', 'toplu_aktarim', 'ozel_arac_onayi', 'uyum_gorevi'].map((x) => [x, 'DST-5']),
   ...['kilit_rol_talebi', 'rol_tanimi_talebi', 'yetki_matrisi_talebi', 'yetki_yenileme'].map((x) => [x, 'ERS-2']),
   ['belge_imza_talebi', 'SOZ-10'], ['belge_imza_dogrulama', 'SOZ-10'], ['saha_koordinasyon_kaydi', 'OPS-5'], ['ceo_yazisma', 'DST-5'],
   ...['bt_varligi', 'varlik', 'varlik_hareketi', 'varlik_sayim', 'varlik_mdm_komutu', 'sarf_hareket', 'tedarik_dagitim'].map((x) => [x, 'MAL-10']),

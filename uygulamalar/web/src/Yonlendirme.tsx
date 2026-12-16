@@ -12,6 +12,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   tickapanis: 'Bu sayfada tahsilat durumu ve dosyaların mali kapanış adımları izlenir.',
   periyodik: 'Bu sayfada belirli aralıklarla yapılması gereken işler ve son tarihleri listelenir.',
   egitim: 'Bu sayfada zorunlu ve seçimli eğitimler, eğitim planı ve katılım beyanları yer alır.',
+  deneme: 'Bu sayfada deneme ortamında hesabınızla uygulanacak senaryolar yer alır. Adımları işaretler, sorun gördüğünüz adımda Sorun Bildir ile ekran görüntüsünü CEO\'ya iletirsiniz.',
   simulasyon: 'Bu sayfada rolünüze özgü eğitim senaryolarını gerçek veriye dokunmadan deneme ortamında çalışırsınız.',
   ek2: 'Bu sayfada sigorta şirketlerinin yetkilileri ve onay e-posta adresleri tutulur; onay yazışmaları bu adreslerle yürür.',
   firmaisemri: 'Bu sayfada firmanıza verilen iş emirleri durumlarıyla listelenir; iş emrini açıp yanıtlayabilir ve ilerlemesini bildirebilirsiniz.',
