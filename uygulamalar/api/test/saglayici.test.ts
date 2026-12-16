@@ -203,10 +203,11 @@ describe('Ön izleme, virüs tarayıcısı, nesne depolama ve silinemez yedek (Y
   it('S3 imzalı istek, nesne kilidi başlıkları; ClamAV INSTREAM sonucu; bağlantısız tarayıcı temiz saymaz', async () => {
     const { nesneDeposu, clamavTarayicisi } = await import('../src/nesne_depo.js');
     expect(nesneDeposu({})).toBeNull(); expect(clamavTarayicisi({})).toBeNull();
-    const k: { adres: string; s: { method: string; headers: Record<string, string> } }[] = [];
-    const nd = nesneDeposu({ NESNE_DEPO_ADRESI: 'https://depo.ornek', NESNE_DEPO_BOLGE: 'tr-ist', NESNE_DEPO_ERISIM_ANAHTARI: 'AK', NESNE_DEPO_GIZLI_ANAHTAR: 'GK' }, (async (adres: string, s: { method: string; headers: Record<string, string> }) => { k.push({ adres, s }); return { status: 200, text: async () => '', arrayBuffer: async () => new TextEncoder().encode('veri').buffer }; }) as never)!;
+    const k: { adres: string; s: { method: string; headers: Record<string, string>; signal?: AbortSignal } }[] = [];
+    const nd = nesneDeposu({ NESNE_DEPO_ADRESI: 'https://depo.ornek', NESNE_DEPO_BOLGE: 'tr-ist', NESNE_DEPO_ERISIM_ANAHTARI: 'AK', NESNE_DEPO_GIZLI_ANAHTAR: 'GK' }, (async (adres: string, s: { method: string; headers: Record<string, string>; signal?: AbortSignal }) => { k.push({ adres, s }); return { status: 200, text: async () => '', arrayBuffer: async () => new TextEncoder().encode('veri').buffer }; }) as never)!;
     await nd.koy('yedek', 'yatonet360/gece.yed', Buffer.from('sifreli'), new Date('2027-01-10T00:00:00Z'));
     expect(k[0]!.adres).toBe('https://depo.ornek/yedek/yatonet360/gece.yed');
+    expect(k[0]!.s.signal).toBeInstanceOf(AbortSignal); // DNT-111: depo isteği zaman aşımıyla gider
     expect(k[0]!.s.headers).toMatchObject({ 'x-amz-object-lock-mode': 'COMPLIANCE', 'x-amz-object-lock-retain-until-date': '2027-01-10T00:00:00Z' });
     expect(k[0]!.s.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 Credential=AK\/\d{8}\/tr-ist\/s3\/aws4_request, SignedHeaders=content-md5;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-object-lock-mode;x-amz-object-lock-retain-until-date, Signature=[0-9a-f]{64}$/);
     expect((await nd.al('belge', 'ab/cd/x'))!.toString()).toBe('veri');

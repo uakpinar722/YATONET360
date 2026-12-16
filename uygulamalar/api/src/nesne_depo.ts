@@ -8,7 +8,9 @@ import type { Tarayici } from './depo.js';
  * Ortam: NESNE_DEPO_ADRESI (https://…), NESNE_DEPO_BOLGE, NESNE_DEPO_ERISIM_ANAHTARI, NESNE_DEPO_GIZLI_ANAHTAR; belge kovası NESNE_DEPO_KOVA,
  * silinemez yedek kovası YEDEK_KOVA (nesne kilidi açık), kilit süresi YEDEK_KILIT_GUN. Eksikse null döner, yerel depo kalır.
  */
-export type Getir = (adres: string, s: { method: string; headers: Record<string, string>; body?: Buffer }) => Promise<{ status: number; arrayBuffer(): Promise<ArrayBuffer>; text(): Promise<string> }>;
+/** DNT-111: nesne depolama isteği en çok 2 dakika bekler (büyük belge yüklemesi dahil). */
+export const DEPO_ZAMAN_ASIMI_MS = 120_000;
+export type Getir = (adres: string, s: { method: string; headers: Record<string, string>; body?: Buffer; signal?: AbortSignal }) => Promise<{ status: number; arrayBuffer(): Promise<ArrayBuffer>; text(): Promise<string> }>;
 export interface NesneDepo { koy(kova: string, anahtar: string, govde: Buffer, kilitBitis?: Date): Promise<void>; al(kova: string, anahtar: string): Promise<Buffer | null>; var(kova: string, anahtar: string): Promise<boolean> }
 
 const sha = (x: Buffer | string) => createHash('sha256').update(x).digest('hex');
@@ -30,7 +32,7 @@ export function nesneDeposu(e: Record<string, string | undefined>, getir: Getir 
     const anahtarI = hmac(hmac(hmac(hmac(`AWS4${gk}`, gun), bolge), 's3'), 'aws4_request');
     const imza = createHmac('sha256', anahtarI).update(imzalanacak).digest('hex');
     const { host: _h, ...gidecek } = basliklar;
-    return getir(`${kok}${yol}`, { method, headers: { ...gidecek, authorization: `AWS4-HMAC-SHA256 Credential=${ak}/${kapsam}, SignedHeaders=${adlar.join(';')}, Signature=${imza}` }, body: govde });
+    return getir(`${kok}${yol}`, { method, headers: { ...gidecek, authorization: `AWS4-HMAC-SHA256 Credential=${ak}/${kapsam}, SignedHeaders=${adlar.join(';')}, Signature=${imza}` }, body: govde, signal: AbortSignal.timeout(DEPO_ZAMAN_ASIMI_MS) }); // DNT-111: yanıt vermeyen depo eşitleme turunu kilitlemez
   };
   return {
     async koy(kova, anahtar, govde, kilitBitis) {
