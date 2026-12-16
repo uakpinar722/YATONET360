@@ -102,7 +102,7 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ilk-giris/egitim/:id', serbest, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const d = (await gerekliEgitimler(b.db, o.kullanici)).find((x) => x.kimlik === id); if (!d) return y.code(404).send({ hata: 'Ders bulunamadı.' });
-    await akademiBeyanKayitEkle(b.db, { ders_ref: id, surum: d.surum, personel_ref: o.kullanici }, [], { catismadaGec: true });
+    await akademiBeyanKayitEkle(b.db, { ders_ref: id, surum: d.surum, personel_ref: o.kullanici }, [], { catismadaGec: true }); // AKD-Ö1: yeniden beyanın kanıtı aşağıdaki denetim izi kaydıdır
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eğitim Katılım Beyanı', nesneTuru: 'Akademi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { eksik: await eksikAdimlar(b.db, o.kullanici) };
   });

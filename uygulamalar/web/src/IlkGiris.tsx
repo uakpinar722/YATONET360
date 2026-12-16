@@ -258,7 +258,7 @@ function EgitimAdimi({ gonder, hata }: { gonder: (yol: string, govde?: object) =
   useEffect(() => { void istek<typeof l>('/ilk-giris/egitim').then(setL).catch(() => setL([])); }, []);
   return <>
     <h2>Gerekli Eğitimler</h2>
-    <div className="not">Devam etmeden önce aşağıdaki eğitimleri okuyup her biri için beyanınızı veriniz.</div>
+    <div className="not">Devam etmeden önce aşağıdaki eğitimleri okuyup her biri için beyanınızı veriniz. Bir role yeni atandığınızda (asıl görev, vekâlet veya ikiz görev) o rolün oryantasyon dersini daha önce okumuş olsanız da yeniden okumanız istenir.</div>
     {l.map((d) => <div className="soru" key={d.kimlik}><span><b>{d.ad}</b> · {d.tur}</span><div className="tam" style={{ whiteSpace: 'pre-wrap' }}>{d.icerik}</div>
       <label className="kutu"><input type="checkbox" checked={!!ok[d.kimlik]} onChange={(e) => setOk({ ...ok, [d.kimlik]: e.target.checked })} /><span>Okudum, anladım.</span></label>
       <button className="btn" disabled={!ok[d.kimlik]} onClick={() => void gonder(`/ilk-giris/egitim/${d.kimlik}`).then(() => setL(l.filter((x) => x.kimlik !== d.kimlik)))}>Beyanımı Kaydet</button></div>)}
