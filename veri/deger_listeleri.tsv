@@ -340,7 +340,7 @@ LST_BOLGE	1. Marmara	İstanbul; Kocaeli (Kandıra hariç); Yalova; Bursa; Tekird
 LST_BOLGE	2. Kuzey Ege	İzmir; Balıkesir Ege kıyısı (Ayvalık, Gömeç, Burhaniye, Edremit); Çanakkale Ayvacık		2
 LST_BOLGE	3. Güney Ege	Aydın; Muğla Bodrum ve Milas		3
 LST_BOLGE	4. Batı Akdeniz	Muğla Marmaris, Datça, Ula, Köyceğiz, Dalaman, Fethiye; Antalya Kaş		4
-LST_BOLGE	5. Antalya	Antalya (Kaş hariç); Mersin Anamur ve Bozyazı		5
+LST_BOLGE	5. Orta Akdeniz	Antalya (Kaş hariç); Mersin Anamur ve Bozyazı		5
 LST_BOLGE	6. Doğu Akdeniz	Mersin (Anamur ve Bozyazı hariç); Adana; Hatay		6
 LST_BOLGE	7. Karadeniz	Kırklareli; Kocaeli Kandıra; Sakarya; Düzce; Zonguldak; Bartın; Kastamonu; Sinop; Samsun; Ordu; Giresun; Trabzon; Rize; Artvin		7
 LST_BOLGE	8. İç sular ve ulusal havuz	Van ve Isparta göl kıyıları; iç illerdeki atölye ve üreticiler		8
@@ -986,9 +986,9 @@ LST_HIZMET_KUMESI	Kuşadası–Didim	3. Güney Ege	Ana Veri xlsx Bölgeler	11
 LST_HIZMET_KUMESI	Bodrum–Milas	3. Güney Ege	Ana Veri xlsx Bölgeler	12
 LST_HIZMET_KUMESI	Marmaris–Datça–Akyaka	4. Batı Akdeniz	Ana Veri xlsx Bölgeler	13
 LST_HIZMET_KUMESI	Göcek–Fethiye–Kaş	4. Batı Akdeniz	Ana Veri xlsx Bölgeler	14
-LST_HIZMET_KUMESI	Antalya–Kemer	5. Antalya	Ana Veri xlsx Bölgeler	15
-LST_HIZMET_KUMESI	Finike–Demre	5. Antalya	Ana Veri xlsx Bölgeler	16
-LST_HIZMET_KUMESI	Manavgat–Alanya–Gazipaşa–Anamur	5. Antalya	Ana Veri xlsx Bölgeler	17
+LST_HIZMET_KUMESI	Antalya–Kemer	5. Orta Akdeniz	Ana Veri xlsx Bölgeler	15
+LST_HIZMET_KUMESI	Finike–Demre	5. Orta Akdeniz	Ana Veri xlsx Bölgeler	16
+LST_HIZMET_KUMESI	Manavgat–Alanya–Gazipaşa–Anamur	5. Orta Akdeniz	Ana Veri xlsx Bölgeler	17
 LST_HIZMET_KUMESI	Mersin	6. Doğu Akdeniz	Ana Veri xlsx Bölgeler	18
 LST_HIZMET_KUMESI	Çukurova–Hatay	6. Doğu Akdeniz	Ana Veri xlsx Bölgeler	19
 LST_HIZMET_KUMESI	Batı Karadeniz	7. Karadeniz	Ana Veri xlsx Bölgeler	20
@@ -2064,7 +2064,7 @@ LST_SAHA_MERKEZI	İstanbul (Tuzla)	1. Marmara saha merkezi	Ana Veri xlsx Bölgel
 LST_SAHA_MERKEZI	İzmir	2. Kuzey Ege saha merkezi		2
 LST_SAHA_MERKEZI	Bodrum	3. Güney Ege saha merkezi		3
 LST_SAHA_MERKEZI	Marmaris	4. Batı Akdeniz saha merkezi		4
-LST_SAHA_MERKEZI	Antalya	5. Antalya saha merkezi		5
+LST_SAHA_MERKEZI	Antalya	5. Orta Akdeniz saha merkezi		5
 LST_SAHA_MERKEZI	Mersin	Başlangıçta kalıcı Saha Sorumlusu yok	Ana Veri xlsx Bölgeler	6
 LST_SAHA_OLAY_TURU	Zarar	Olay Bildirimi ilk sınıflandırma		1
 LST_SAHA_OLAY_TURU	Ramak kala	Olay Bildirimi ilk sınıflandırma		2

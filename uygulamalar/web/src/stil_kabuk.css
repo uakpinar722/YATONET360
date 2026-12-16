@@ -1441,3 +1441,7 @@ label.hr-lejant-oge.secimli:has(> input[type="checkbox"]) { display: grid; grid-
 .hk-cipler label.hk-cip:has(input), .hk-cipler .hk-cip { display: flex; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 .hk-cipler .hk-cip .hk-et { flex: 1; min-width: 0; }
 .hk-cipler .hk-cip .hk-adet { margin-left: auto; min-width: 52px; }
+/* CEO 16.12.2026: bölge kartında öncelik satırları kartın tam genişliğinde; sayılar sağda alt alta aynı hizada. */
+.bolge-kart { justify-items: stretch; }
+.bolge-kart > .bk-oncelik, .bolge-kart > .bk-sayilar { width: 100%; box-sizing: border-box; }
+.bk-oncelik > .bk-on { width: 100%; box-sizing: border-box; }

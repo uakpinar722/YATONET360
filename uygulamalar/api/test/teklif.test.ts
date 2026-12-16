@@ -1039,13 +1039,13 @@ describe('bölge katsayısı (YG-856, KS-11)', () => {
     const l = (await o.sup.query(`SELECT bolge, katsayi FROM bolge_katsayisi ORDER BY bolge`)).rows; expect(l).toHaveLength(8); expect(l.every((x) => Number(x.katsayi) === 1)).toBe(true);
     const d = await o.dosyaAc(); expect(await bolgeKatsayisi(o.db, d.kimlik)).toBe(1);
     const tid = await o.gir('tid');
-    expect((await o.ist('POST', '/api/bolge-katsayisi/talep', await o.gir('ds'), { bolge: '5. Antalya', katsayi: 1.1, gerekce: 'G' })).statusCode).toBe(403);
-    expect((await o.ist('POST', '/api/bolge-katsayisi/talep', tid, { bolge: '5. Antalya', katsayi: 1, gerekce: 'G' })).statusCode).toBe(409);
-    const r = await o.ist('POST', '/api/bolge-katsayisi/talep', tid, { bolge: '5. Antalya', katsayi: '1,10', gerekce: 'Ulaşım maliyeti' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.ist('POST', '/api/bolge-katsayisi/talep', await o.gir('ds'), { bolge: '5. Orta Akdeniz', katsayi: 1.1, gerekce: 'G' })).statusCode).toBe(403);
+    expect((await o.ist('POST', '/api/bolge-katsayisi/talep', tid, { bolge: '5. Orta Akdeniz', katsayi: 1, gerekce: 'G' })).statusCode).toBe(409);
+    const r = await o.ist('POST', '/api/bolge-katsayisi/talep', tid, { bolge: '5. Orta Akdeniz', katsayi: '1,10', gerekce: 'Ulaşım maliyeti' }); expect(r.statusCode, r.body).toBe(200);
     const k = await o.kart('Bölge Katsayısı Değişikliği', r.json().kimlik); expect(k.zincir).toHaveLength(2);
     await o.karar(k.kimlik, 'gmy', 'Onaya Gönder'); await o.karar(k.kimlik, 'bceo', 'Onayla');
-    expect(Number((await o.sup.query(`SELECT katsayi FROM bolge_katsayisi WHERE bolge = '5. Antalya'`)).rows[0].katsayi)).toBe(1.1);
-    await o.sup.query(`UPDATE bolge_katsayisi SET katsayi = 1 WHERE bolge = '5. Antalya'`);
+    expect(Number((await o.sup.query(`SELECT katsayi FROM bolge_katsayisi WHERE bolge = '5. Orta Akdeniz'`)).rows[0].katsayi)).toBe(1.1);
+    await o.sup.query(`UPDATE bolge_katsayisi SET katsayi = 1 WHERE bolge = '5. Orta Akdeniz'`);
     expect(Number((await o.sup.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'kabul_itirazi_karar_suresi_gun'`)).rows[0].deger)).toBe(15); // YG-1662
   });
 });
