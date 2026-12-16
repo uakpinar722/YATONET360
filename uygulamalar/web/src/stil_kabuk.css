@@ -1303,3 +1303,24 @@ label:has(> input[type="checkbox"]) + label:has(> input[type="checkbox"]), label
 .kp-doluluk { grid-template-columns: 120px 3.6em; justify-content: center; }
 .kp-doluluk b { text-align: right; font-variant-numeric: tabular-nums; }
 table td { vertical-align: middle; }
+/* CEO 15.12.2026: dosya belgeleri tablosu */
+.belge-ek { margin-top: 4px; }
+.belge-islem { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+details.belge-eski { margin: 6px 0 0; border: 0; box-shadow: none; background: transparent; }
+details.belge-eski > summary { padding: 2px 0 2px 22px; font-size: 12.5px; font-weight: 600; }
+details.belge-eski > summary::before { left: 4px; }
+/* CEO 15.12.2026: dosya konuları ve taraf iletişimi */
+.konu-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.iletisim { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+/* DGR-1 (CEO 16.12.2026): deneme girişi paneli */
+.deneme-giris { margin: 0 0 16px; border-left-color: #C9861A; }
+.deneme-giris > summary { color: #7A2E0E; }
+.dg-not { font-size: 13px; color: #5E574D; margin: 8px 0; text-align: justify; }
+.dg-grup { margin-top: 12px; }
+.dg-baslik { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A5A2E; margin-bottom: 6px; }
+.dg-kisiler { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.dg-kisi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid #E6DFD3; border-radius: 8px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.dg-kisi:hover:not(:disabled) { border-color: var(--brz); background: #FBF8F3; }
+.dg-kisi:disabled { opacity: .55; cursor: not-allowed; }
+.dg-kisi b { color: var(--lac); font-size: 14px; }
+.dg-kisi small { color: #7A7268; font-size: 11.5px; line-height: 1.3; }

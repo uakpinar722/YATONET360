@@ -1,4 +1,5 @@
 import { DestekHattiDugmesi } from './DestekHatti';
+import { DenemeGirisi } from './DenemeGirisi';
 import { KurulumRehberi } from './KurulumRehberi';
 import { KimlikAlani } from './KimlikAlani';
 import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
@@ -108,6 +109,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
           <img className="ytn" src="/yatonet.png" alt="YATONET 360" />
         </div>
 
+        {adim === 'giris' && <DenemeGirisi girdi={girdi} />}{/* DGR-1: yalnız deneme ortamında */}
         {adim === 'giris' && (
           <form onSubmit={gonder}>
             <label htmlFor="k">{t.kim}</label>
