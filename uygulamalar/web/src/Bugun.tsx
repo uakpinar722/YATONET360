@@ -78,10 +78,10 @@ export const Rozet = ({ s, c, y }: { s: string; c: string; y?: string }) => <em 
 /** YG-1401: boş ekran kullanıcıya ilk adımı gösterir; sayfa verilirse düğme o sayfayı açar. */
 
 function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
-  const kl = k.son_zaman ? kalan(k.son_zaman, Date.now(), k.olusturma_zamani) : null;
+  // CEO 16.12.2026: geçen/kalan süre yalnız Son Tarih rozetinde (kutuda tek uyarı).
   return (
     <><span id={`kart-${k.kimlik}`} className="kart-capa" aria-hidden="true" />
-      {(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b); const r = sayac && kl && <Rozet s={kl.sinif} c={kl.yazi} y={kl.yanip} />; // CEO 14.12.2026: dosya numarası tıklanınca özet açılır
+      {(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b); const r = null; /* CEO 16.12.2026: kutuda tek "geçti" uyarısı; son tarih rozeti varken sağ üst sayaç gösterilmez */ // CEO 14.12.2026: dosya numarası tıklanınca özet açılır
         return m ? <DosyaOzetAc no={m[1]!} ek={m[2] ?? null}>{r}</DosyaOzetAc> : <div className="ust2"><b>{b}</b>{r}</div>; })()}
       {/* CEO 15.12.2026: durum, öncelik ve son tarih tek satırda, aralarında eşit boşluk (CEO 11.12.2026: son tarih uyarı gibi) */}
       {(k.ortak_statu || k.beklemede || k.gecikmis || k.oncelik !== 'Normal' || (sayac && k.son_zaman)) && <div className="kart-durum">{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</div>}

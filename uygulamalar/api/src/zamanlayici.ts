@@ -105,9 +105,15 @@ export async function zamanlanmisIsDenetimi(db: Pool, simdi = new Date()): Promi
   const saat = simdi.toISOString().slice(0, 13); let n = 0;
   for (const r of rows) {
     if (!r.gecikti && !r.cakisti) continue;
-    const neden = r.gecikti ? 'gecikti veya tamamlanamadı' : 'önceki tur bitmeden yeniden tetiklendi (çakışma)';
+    // CEO 16.12.2026: kutu anlaşılır yazılır (ne zaman çalışır, son başarılı tamamlanma, etkilenen çıktılar, ne yapılmalı); açık kutu varken aynı iş için yenisi açılmaz.
+    if ((await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Zamanlanmış İş Uyarısı' AND nesne_kimligi = $1 AND durum = 'Bekliyor' LIMIT 1`, [r.ad])).rowCount) continue;
     if (!(await birKez(db, 'zamanlanmis-is', `${r.ad}:${saat}`))) continue;
-    await kartAc(db, { tur: 'Zamanlanmış İş Uyarısı', kategori: 'islem', baslik: `${r.ad} · ${r.gecikti ? 'Gecikme' : 'Çakışma'}`, ozet: `"${r.ad}" zamanlanmış işi ${neden}. Etkilenen çıktılar: ${r.etki}. Bu çıktılar iş yeniden tamamlanana kadar güncel olmayabilir; nedenini incelemenizi rica ederiz.`, oncelik: 'Yüksek', sahipRol: await rolId(db, 'Sistem Yöneticisi'), nesneTuru: 'Zamanlanmış İş', nesneKimligi: r.ad });
+    const sn = Number(r.periyot_sn); const siklik = sn >= 86_400 ? `her ${Math.round(sn / 86_400)} günde bir` : sn >= 3_600 ? `her ${Math.round(sn / 3_600)} saatte bir` : `her ${Math.max(1, Math.round(sn / 60))} dakikada bir`;
+    const sonBitis = r.son_bitis ? new Date(r.son_bitis).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).replace(/^(S+)s+/, '$1 · ') : 'Henüz yok';
+    const durum = r.gecikti ? 'son çalışması zamanında tamamlanmadı' : 'önceki çalışması bitmeden yeniden başlatılmak istendi';
+    await kartAc(db, { tur: 'Zamanlanmış İş Uyarısı', kategori: 'islem', baslik: `Otomatik İş ${r.gecikti ? 'Gecikti' : 'Çakıştı'}: ${r.ad}`,
+      ozet: `Program bu işi ${siklik} kendisi çalıştırır; ${durum}. Son Başarılı Tamamlanma: ${sonBitis}. Etkilenen Çıktılar: ${r.etki}. Ne Yapılmalı: Zamanlanmış İşler sayfasında hata kaydına bakınız; iş yeniden tamamlanınca bu kutuyu Tamamlandı olarak kapatınız.`,
+      oncelik: 'Yüksek', sahipRol: await rolId(db, 'Sistem Yöneticisi'), nesneTuru: 'Zamanlanmış İş', nesneKimligi: r.ad });
     n++;
   }
   return n;

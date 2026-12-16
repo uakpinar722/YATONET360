@@ -1409,3 +1409,7 @@ details.belge-eski > summary::before { left: 4px; }
 .katilimci-liste { width: 100%; box-shadow: 0 4px 14px rgba(22, 36, 66, .08); }
 .katilimci-liste li > b { font-weight: 600; }
 .katilimci-liste li > b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brz); margin-right: 8px; vertical-align: middle; }
+/* CEO 16.12.2026: kapalı düğmeye basılınca eksik zorunlu alan uyarısı. Kapalı düğme tıklamayı üst öğeye bırakır. */
+button:disabled { pointer-events: none; }
+.zorunlu-uyari { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; max-width: min(560px, calc(100% - 32px)); background: #8E1206; color: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-weight: 600; cursor: pointer; }
+.eksik-alan { outline: 3px solid #C0392B !important; outline-offset: 2px; background: #FDECEA !important; transition: outline-color .2s; }

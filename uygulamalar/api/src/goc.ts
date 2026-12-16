@@ -8,6 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 import type { Satir } from './ana_veri.js';
+import { unvanTurkce } from './unvan.js';
 
 /** YG-1291: kaynak Excel dosyaları bu tarihte dondurulur. */
 export const DONDURMA = '2026-12-15';
@@ -30,7 +31,7 @@ export async function gocDogrula(c: PoolClient, g: { firmalar: Satir[]; noktalar
   const nVar = new Set((await c.query(`SELECT nokta_no n FROM baglama_noktasi WHERE nokta_no = ANY($1::int[])`, [nNo])).rows.map((r) => Number(r.n)));
   const iliski = Number((await c.query(`SELECT count(*) n FROM baglama_noktasi b WHERE b.ana_nokta_ref IS NOT NULL AND NOT EXISTS (SELECT 1 FROM baglama_noktasi a WHERE a.kimlik = b.ana_nokta_ref)`)).rows[0].n);
   // Kritik değer: hedefteki unvan ve koordinat kaynakla aynı olmalı.
-  const kayAd = new Map(g.firmalar.map((f) => [sayi(f['Sıra']), f['Firma Adı']?.trim()]));
+  const kayAd = new Map(g.firmalar.map((f) => { const ad = f['Firma Adı']?.trim(); return [sayi(f['Sıra']), ad ? unvanTurkce(ad) : ad]; })); // kayıtta unvan Türkçe karakterle düzeltilir (CEO 16.12.2026)
   const kayKo = new Map(g.noktalar.map((n) => [sayi(n['Nokta No']), [n['Enlem']?.trim() || null, n['Boylam']?.trim() || null]]));
   let kritik = 0;
   for (const r of (await c.query(`SELECT ana_veri_no n, ticari_unvan FROM kurulus WHERE ana_veri_no = ANY($1::int[])`, [fNo])).rows) if (kayAd.get(Number(r.n)) !== r.ticari_unvan) kritik++;

@@ -44,6 +44,7 @@ import { IzinTanimlari } from './IzinTanimlari';
 import { DenemeSenaryolari, type DenemeVeri } from './DenemeSenaryolari';
 import { damga, tarihSaat } from './bicim';
 import { Hatirlatma } from './Hatirlatma';
+import { ZorunluUyari } from './ZorunluUyari';
 
 /**
  * MOD-1 (CEO 14.12.2026): konu menülerinin görünürlüğü. Her liste, o sayfadaki bölümlerin API'de erişime açık olduğu rollerin birleşimidir;
@@ -201,6 +202,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         <div className="ust-sag">
           <RolOnizleme />{/* RL-1: yalnız deneme ortamında */}
           <Hatirlatma />{/* CEO 16.12.2026: süresi yaklaşan iş ve toplantı ekran ortasında hatırlatılır */}
+          <ZorunluUyari />{/* CEO 16.12.2026: zorunlu alan boşken kapalı düğmeye basılınca uyarı */}
           <button className="hap" onClick={() => git('yardim')}>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</button>
           <button className="cikis" onClick={() => void istek('/kimlik/cikis', {}).finally(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'cikis' })); cikti(); })}>Çıkış</button>
         </div>
