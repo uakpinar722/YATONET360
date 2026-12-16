@@ -3,7 +3,7 @@ import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { belgeYukle } from './Kalite';
 import { tarih, tarihSaat, damga } from './bicim';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Fragment } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { dugmeRenk } from './dugmeRenk';
@@ -38,7 +38,7 @@ export function ErisimEnvanteri() {
       <tbody>{v.apiAnahtarlari.map((x) => <tr key={x.onek}><td data-ad="Ad"><b>{x.ad}</b></td><td data-ad="Hizmet Hesabı">{x.hizmet_hesabi}</td><td data-ad="Önek" className="sut-dar">{x.onek}…</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Bitiş" className="sut-dar">{tarih(x.son_gecerlilik)}</td><td data-ad="Son Kullanım" className="sut-dar">{x.son_kullanim ? tarih(x.son_kullanim) : '—'}</td></tr>)}</tbody></STablo></div> : <Bos m="API anahtarı bulunmamaktadır." adim="Entegrasyon anahtarı üretildiğinde burada listelenir." />}
     {v.saglayicilar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sağlayıcı</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody>{v.saglayicilar.map((x) => <tr key={x.ad}><td data-ad="Sağlayıcı"><b>{x.ad}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.tanimli ? 'yesil' : 'kirmizi'}`}>{x.tanimli ? 'Tanımlı' : 'Tanımsız'}</em></td></tr>)}</tbody></STablo></div>}
-    <Bolum b="Veritabanı Hesapları" />{v.veritabaniHesaplari.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Hesap</th><th className="sut-dar">Yetki</th><th>Üyelikler</th><th className="sut-dar">Geçerlilik</th></tr></thead>
+    <Bolum b="Veritabanı Hesapları" />{v.veritabaniHesaplari.length > 0 && <div className="tablo"><STablo className="kartli dengeli"><thead><tr><th>Hesap</th><th className="sut-dar">Yetki</th><th>Üyelikler</th><th className="sut-dar">Geçerlilik</th></tr></thead>
       <tbody>{v.veritabaniHesaplari.map((x) => <tr key={x.hesap}><td data-ad="Hesap"><b>{x.hesap}</b></td><td data-ad="Yetki" className="sut-dar">{x.ustyetkili ? <em className="rozet kirmizi">Üst Yetkili</em> : '—'}</td><td data-ad="Üyelikler">{x.uyelikler || '—'}</td><td data-ad="Geçerlilik" className="sut-dar">{x.gecerlilik ? tarih(x.gecerlilik) : '—'}</td></tr>)}</tbody></STablo></div>}
     <Bolum b="Acil Erişimler (Son 90 Gün)" />{v.acilErisimler.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th>Kullanan</th><th>Kapsam</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody>{v.acilErisimler.map((x, i) => <tr key={i}><td data-ad="Tarih" className="sut-dar">{tarih(x.olusturma_zamani)}</td><td data-ad="Kullanan"><b>{x.kullanan}</b></td><td data-ad="Kapsam">{x.kapsam}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div> : <Bos m="Acil erişim bulunmamaktadır." adim="Kır-cam erişimi açıldığında burada görünür." />}
@@ -93,7 +93,7 @@ function DenetciAtama({ d, v }: { d: D; v: { atayabilir?: boolean; denetciler?: 
 export function DegisiklikBiletleri() {
   type B = { kimlik: string; bilet_no: string; konu: string; gerekce: string; durum: string; kisisel_veri: boolean; zaman: string; benim: boolean };
   const [l, setL] = useState<B[] | null>(null); const [f, setF] = useState<Record<string, string>>({}); const [kv, setKv] = useState(false); const [m, setM] = useState('');
-  const [kn, setKn] = useState<Record<string, { oncesi?: File; sonrasi?: File }>>({});
+  const [kn, setKn] = useState<Record<string, { oncesi?: File; sonrasi?: File }>>({}); const [acik, setAcik] = useState(''); // CEO 16.12.2026: kanıt formu satırın altında açılır
   const yk = () => istek<B[]>('/degisiklik-biletleri').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
@@ -101,10 +101,11 @@ export function DegisiklikBiletleri() {
   const kapat = async (x: B) => { const k = kn[x.kimlik]; if (!k?.oncesi || !k.sonrasi) return; try { const oncesi = await belgeYukle(k.oncesi, 'Değişiklik Bileti', x.kimlik); const sonrasi = await belgeYukle(k.sonrasi, 'Değişiklik Bileti', x.kimlik); await istek(`/degisiklik-bileti/${x.kimlik}/kapat`, { oncesi, sonrasi }); setM(`${x.bilet_no} kapatıldı.`); await yk(); } catch (e) { setM((e as Error).message); } };
   return <details><summary><span className="oz-bas">Değişiklik Biletleri (DGS)</span><span className="oz-ek">{l.filter((x) => x.durum !== 'Kapalı').length} açık</span></summary><Talimat b="Değişiklik Biletleri (DGS)" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Bilet No</th><th>Konu</th><th className="sut-dar">Durum</th><th className="sut-dar">Kişisel Veri</th><th>İşlem</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Bilet No"><b>{x.bilet_no}</b></td><td data-ad="Konu">{x.konu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum === 'Onayda' ? 'Bilgi İşlem Müdürü Kontrolünde' : x.durum}</em></td><td data-ad="Kişisel Veri" className="sut-dar">{x.kisisel_veri ? <em className="rozet sari">Kişisel Veri</em> : '—'}</td><td data-ad="İşlem">
-      {x.benim && x.durum === 'Onaylandı' && <div className="tam"><label htmlFor={`dg-o-${x.kimlik}`}>Öncesi Kanıtı</label><input id={`dg-o-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], oncesi: e.target.files?.[0] } })} />
-        <label htmlFor={`dg-s-${x.kimlik}`}>Sonrası Kanıtı</label><input id={`dg-s-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], sonrasi: e.target.files?.[0] } })} />
-        <button className="btn2 kucuk evet" disabled={!kn[x.kimlik]?.oncesi || !kn[x.kimlik]?.sonrasi} onClick={() => void kapat(x)}>Bileti Kapat</button></div>}</td></tr>)}</tbody></STablo></div>}
+    <tbody>{l.map((x) => <Fragment key={x.kimlik}><tr><td data-ad="Bilet No" className="sut-dar nowrap"><b>{x.bilet_no}</b></td><td data-ad="Konu">{x.konu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum === 'Onayda' ? 'Bilgi İşlem Müdürü Kontrolünde' : x.durum}</em></td><td data-ad="Kişisel Veri" className="sut-dar">{x.kisisel_veri ? <em className="rozet sari">Kişisel Veri</em> : '—'}</td>
+      <td data-ad="İşlem" className="sut-dar">{x.benim && x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk evet" aria-expanded={acik === x.kimlik} onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Kanıt Yükleyip Kapat</button>}</td></tr>
+      {acik === x.kimlik && <tr className="satir-form-satiri"><td colSpan={5}><div className="satir-acilir"><div className="yan"><span><label htmlFor={`dg-o-${x.kimlik}`}>Değişiklik Öncesi Ekran veya Kayıt</label><input required id={`dg-o-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], oncesi: e.target.files?.[0] } })} /></span>
+        <span><label htmlFor={`dg-s-${x.kimlik}`}>Değişiklik Sonrası Ekran veya Kayıt</label><input required id={`dg-s-${x.kimlik}`} type="file" onChange={(e) => setKn({ ...kn, [x.kimlik]: { ...kn[x.kimlik], sonrasi: e.target.files?.[0] } })} /></span></div>
+        <div className="dugmeler"><button type="button" className="btn2 kucuk evet" disabled={!kn[x.kimlik]?.oncesi || !kn[x.kimlik]?.sonrasi} onClick={() => void kapat(x)}>Bileti Kapat</button><button type="button" className="btn2 kucuk" onClick={() => setAcik('')}>Vazgeç</button></div></div></td></tr>}</Fragment>)}</tbody></STablo></div>}
     <Bolum b="Yeni Değişiklik Bileti" />
     {ALAN.map(([k, et]) => <span key={k}><label htmlFor={`dg-${k}`}>{et}</label><input id={`dg-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}
     <label><input type="checkbox" checked={kv} onChange={(e) => setKv(e.target.checked)} /> Kişisel veriye dokunuyor</label>
