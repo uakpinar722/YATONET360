@@ -117,6 +117,7 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/ilk-giris/kosullar', serbest, async (i, y) => {
+    if ((i.body as { kabul?: unknown } | undefined)?.kabul !== true) return y.code(400).send({ hata: 'Kullanım Koşullarını açıp sonundaki kutucuğu işaretleyiniz.' });
     const o = i.oturum!; const h = await grubuAl(o.kullanici);
     if (!disKullanici(h.kullanici_grubu)) return y.code(409).send({ hata: 'Bu adım hesabınız için gerekli değildir.' });
     const surum = await sonSurum(b.db, 'PRT-01');
@@ -125,7 +126,9 @@ export function ilkGirisYollari(s: FastifyInstance, b: Baglam) {
     return { eksik: await eksikAdimlar(b.db, o.kullanici) };
   });
 
-  s.post('/ilk-giris/aydinlatma', serbest, async (i) => {
+  s.post('/ilk-giris/aydinlatma', serbest, async (i, y) => {
+    // CEO 16.12.2026: tam metnin sonundaki "okudum, bilgilendim" kutusu işaretlenmeden kayıt yazılmaz.
+    if ((i.body as { bilgilendim?: unknown } | undefined)?.bilgilendim !== true) return y.code(400).send({ hata: 'Aydınlatma Metnini açıp sonundaki kutucuğu işaretleyiniz.' });
     const o = i.oturum!; const h = await grubuAl(o.kullanici);
     const kod = aydinlatmaKodu(h.kullanici_grubu); const surum = await sonSurum(b.db, kod);
     const grup = h.kullanici_grubu === 'LGM İç Rolü' ? 'Çalışan' : h.kullanici_grubu.startsWith('Bireysel') ? 'Müşteri' : 'İş ortağı (İş Birliği Firması, sigorta brokeri, sigorta acentesi)';

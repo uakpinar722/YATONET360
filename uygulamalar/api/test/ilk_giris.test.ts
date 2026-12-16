@@ -87,13 +87,15 @@ describe('ilk giriş adımları (KVKK-10)', () => {
     const ben = (await ist('GET', '/api/ben', c)).json();
     expect(ben.eksik).toEqual(['aydinlatma', 'izinler']);
     expect((await ist('GET', '/api/ilk-giris/metin/aydinlatma', c)).json().kod).toBe('KVKK-05');
-    expect((await ist('POST', '/api/ilk-giris/kosullar', c)).statusCode).toBe(409);
+    expect((await ist('POST', '/api/ilk-giris/kosullar', c, { kabul: true })).statusCode).toBe(409);
   });
   it('adımlar bitmeden diğer yollar kapalı', async () => {
     const c = await davetle((await yeni('LGM İç Rolü', 'Sistem Yöneticisi')).belirtec);
     const r = await ist('GET', '/api/yetki/roller', c);
     expect(r.statusCode).toBe(428); expect(r.json().eksik).toContain('aydinlatma');
-    await ist('POST', '/api/ilk-giris/aydinlatma', c);
+    // CEO 16.12.2026: tam metnin sonundaki kutu işaretlenmeden (bilgilendim: true gelmeden) aydınlatma kaydı yazılmaz.
+    expect((await ist('POST', '/api/ilk-giris/aydinlatma', c)).statusCode).toBe(400); expect((await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: 'evet' })).statusCode).toBe(400);
+    await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true });
     await ist('POST', '/api/ilk-giris/izinler', c, {});
     expect((await ist('GET', '/api/yetki/roller', c)).statusCode).toBe(200);
   });
@@ -103,8 +105,9 @@ describe('ilk giriş adımları (KVKK-10)', () => {
     const m = (await ist('GET', '/api/ilk-giris/metin/aydinlatma', c)).json();
     expect(m.kod).toBe('KVKK-04'); expect(m.dil).toBe('en');
     expect((await ist('POST', '/api/ilk-giris/izinler', c, {})).statusCode).toBe(409);
-    await ist('POST', '/api/ilk-giris/kosullar', c);
-    expect((await ist('POST', '/api/ilk-giris/aydinlatma', c)).json().eksik).toEqual([]);
+    expect((await ist('POST', '/api/ilk-giris/kosullar', c)).statusCode).toBe(400); // CEO 16.12.2026: kutu işaretlenmeden kabul yazılmaz
+    await ist('POST', '/api/ilk-giris/kosullar', c, { kabul: true });
+    expect((await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true })).json().eksik).toEqual([]);
     const { rows } = await sup.query(`SELECT prt_surumu, dil FROM kullanim_kosullari_kabulu ORDER BY kabul_zamani DESC LIMIT 1`);
     expect(rows[0]).toEqual({ prt_surumu: 'R00', dil: 'İngilizce' });
   });
@@ -115,7 +118,7 @@ describe('ilk giriş adımları (KVKK-10)', () => {
   });
   it('rıza verilmeden de hesap kullanılır (YG-1207)', async () => {
     const c = await davetle((await yeni('Bireysel Müşteri (Yat Sahibi/Yetkilisi)', 'Müşteri Portal Kullanıcısı')).belirtec);
-    await ist('POST', '/api/ilk-giris/kosullar', c); await ist('POST', '/api/ilk-giris/aydinlatma', c);
+    await ist('POST', '/api/ilk-giris/kosullar', c, { kabul: true }); await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true });
     expect((await ist('POST', '/api/ilk-giris/izinler', c, {})).json().eksik).toEqual([]);
     const { rows } = await sup.query(`SELECT count(*)::int n FROM acik_riza r JOIN kullanici_hesabi k ON k.kimlik = r.ilgili_kisi_ref WHERE k.e_posta = $1`, [`k${n}@deneme.yatonet.local`]);
     expect(rows[0].n).toBe(0);
@@ -139,7 +142,7 @@ describe('ilk giriş adımları (KVKK-10)', () => {
     const m = (await sup.query(`INSERT INTO akademi_ders (ad, tur, icerik, roller, olusturan_ref, olusturma_zamani) VALUES ('Ayrıcalıklı Erişim','Rol Müfredatı','İçerik','{Sistem Yöneticisi}',$1, now() - interval '1 day') RETURNING kimlik`, [yazar])).rows[0].kimlik;
     try {
       const c = await davetle((await yeni('LGM İç Rolü', 'Sistem Yöneticisi')).belirtec);
-      await ist('POST', '/api/ilk-giris/aydinlatma', c); await ist('POST', '/api/ilk-giris/izinler', c, {});
+      await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true }); await ist('POST', '/api/ilk-giris/izinler', c, {});
       expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['egitim']);
       expect((await ist('GET', '/api/yetki/roller', c)).statusCode).toBe(428);
       expect((await ist('GET', '/api/ilk-giris/egitim', c)).json().map((x: { kimlik: string }) => x.kimlik).sort()).toEqual([z, m].sort());
@@ -152,7 +155,7 @@ describe('ilk giriş adımları (KVKK-10)', () => {
   it('Çözüm Ortağı portal rehberi beyanı olmadan işlem yapamaz; sigorta kullanıcısından istenmez (YG-1396)', async () => {
     const c = await davetle((await yeni('İş Birliği Firması', 'Firma Yetkilisi')).belirtec);
     expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['kosullar', 'aydinlatma', 'rehber']);
-    await ist('POST', '/api/ilk-giris/kosullar', c); await ist('POST', '/api/ilk-giris/aydinlatma', c);
+    await ist('POST', '/api/ilk-giris/kosullar', c, { kabul: true }); await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true });
     expect((await ist('GET', '/api/yetki/roller', c)).statusCode).toBe(428);
     expect((await ist('POST', '/api/ilk-giris/rehber', c, {})).statusCode).toBe(400);
     expect((await ist('POST', '/api/ilk-giris/rehber', c, { okudum: true })).json().eksik).toEqual([]);
@@ -161,7 +164,7 @@ describe('ilk giriş adımları (KVKK-10)', () => {
   });
   it('yeni metin sürümünde adım yeniden açılır (KVKK-10 Bölüm 5)', async () => {
     const c = await davetle((await yeni('Sigorta Şirketi / Eksper', 'Sigorta Şirketi Kullanıcısı')).belirtec);
-    await ist('POST', '/api/ilk-giris/kosullar', c); await ist('POST', '/api/ilk-giris/aydinlatma', c);
+    await ist('POST', '/api/ilk-giris/kosullar', c, { kabul: true }); await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true });
     expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual([]);
     await sup.query(`INSERT INTO hukuki_metin (kod, dil, surum, baslik, govde) SELECT kod, dil, 'R01', baslik, govde FROM hukuki_metin WHERE kod = 'PRT-01' AND surum = 'R00'`);
     expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['kosullar']);

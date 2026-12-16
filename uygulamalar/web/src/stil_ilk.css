@@ -31,3 +31,6 @@
 .panel .basari { margin: 0 0 12px; }
 .B .basari { margin-top: 12px; font-size: 14.5px; padding: 12px; }
 .panel .kanallar { max-width: 620px; }
+/* CEO 16.12.2026: ilk giriş kutucukları tam genişlikte ve alt alta aynı hizada (genel fit-content kuralını geçersiz kılar). */
+label.kutu:has(> input[type="checkbox"]) { width: 100%; align-items: center; margin: 10px 0 0; }
+.tam-metin label.kutu { background: #fff; margin-top: 12px; }

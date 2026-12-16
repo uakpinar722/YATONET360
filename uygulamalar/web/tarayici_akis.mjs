@@ -263,7 +263,7 @@ try {
   const pSg = await al('sg', E);
   for (let n = 0; n < 6; n++) { // Dış kullanıcının ilk giriş adımları
     await pSg.waitForTimeout(500);
-    const b = pSg.getByRole('button', { name: /^(Bilgilendim|Devam|Ana Ekrana Geç|Okudum, Kabul Ediyorum)$/ });
+    await ilkAdimOnayi(pSg); const b = pSg.getByRole('button', { name: /^(Bilgilendim|Devam|Ana Ekrana Geç|Okudum, Kabul Ediyorum)$/ });
     if (await b.count()) await b.first().click(); else break;
   }
   await pSg.getByRole('button', { name: 'İncele' }).click();
@@ -573,7 +573,7 @@ try {
   await pDs.locator('#tis-t').selectOption(marina); await pDs.locator('#tis-u').selectOption('Çekek Randevusu'); await pDs.locator('#tis-h').fill('2026-12-15');
   await tikla(pDs, 'Tesise Talep Gönder');
   const pMar = await al('mar', E);
-  for (let n = 0; n < 6; n++) { await pMar.waitForTimeout(500); const b = pMar.getByRole('button', { name: /^(Bilgilendim|Devam|Ana Ekrana Geç|Okudum, Kabul Ediyorum)$/ }); if (await b.count()) await b.first().click(); else break; }
+  for (let n = 0; n < 6; n++) { await pMar.waitForTimeout(500); await ilkAdimOnayi(pMar); const b = pMar.getByRole('button', { name: /^(Bilgilendim|Devam|Ana Ekrana Geç|Okudum, Kabul Ediyorum)$/ }); if (await b.count()) await b.first().click(); else break; }
   await pMar.getByText('LGM teslim onayını beklemenizi rica ederiz').first().waitFor();
   const mGovde = await pMar.locator('body').innerText();
   kontrol('tesise firma unvanı ve fiyat görünmez', !mGovde.includes(`E2E Firma ${tek}`) && !mGovde.includes('Teklif'));
@@ -589,7 +589,7 @@ try {
   await pTd.locator('#tt-t').selectOption(ted); await pTd.locator('#tt-s').fill('2027-01-20T12:00'); await pTd.locator('#tt-u').fill('Filtre'); await pTd.locator('#tt-p').fill('F-9');
   await tikla(pTd, 'Teklif Talebi Gönder');
   const pTc = await al('tdc', E);
-  for (let n = 0; n < 6; n++) { await pTc.waitForTimeout(500); const b = pTc.getByRole('button', { name: /^(Bilgilendim|Devam|Ana Ekrana Geç|Okudum, Kabul Ediyorum)$/ }); if (await b.count()) await b.first().click(); else break; }
+  for (let n = 0; n < 6; n++) { await pTc.waitForTimeout(500); await ilkAdimOnayi(pTc); const b = pTc.getByRole('button', { name: /^(Bilgilendim|Devam|Ana Ekrana Geç|Okudum, Kabul Ediyorum)$/ }); if (await b.count()) await b.first().click(); else break; }
   await pTc.getByLabel('Birim Fiyat (EUR)', { exact: true }).fill('40'); await pTc.getByLabel('Teslim Süresi (Gün)', { exact: true }).fill('3');
   await tasmaYok(pTc, 'tedarikci_portali');
   await tikla(pTc, 'Teklifi Gönder');
@@ -657,3 +657,11 @@ try {
   console.log(sonuc.join('\n'));
   await tarayici.close(); await sup.end();
 }
+/** CEO 16.12.2026: koşullar ve aydınlatma onayı tam metnin sonundaki kutuyla verilir; ilk giriş döngülerinde tam metin açılıp kutu işaretlenir. */
+async function ilkAdimOnayi(s) {
+  const tam = s.getByRole('button', { name: 'Tam Metni Oku' });
+  if (await tam.count()) { await tam.first().click(); await s.locator('.tam-metin').waitFor(); }
+  const k = s.locator('.tam-metin input[type="checkbox"]:not(:checked)');
+  if (await k.count()) await k.first().check();
+}
+

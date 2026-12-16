@@ -106,6 +106,8 @@ try {
   await p.getByRole('button', { name: 'Tam Metni Oku' }).click();
   await p.locator('.tam-metin').waitFor();
   kontrol('tam metin aynı ekranda (KVKK-05)', (await p.locator('.tam-metin').textContent()).includes('Çalışan'));
+  kontrol('kutu işaretlenmeden Bilgilendim kapalı', await p.getByRole('button', { name: 'Bilgilendim' }).isDisabled());
+  await p.getByLabel('Aydınlatma Metnini okudum').check();
   await p.screenshot({ path: join(CIKTI, 'g2_aydinlatma_tel.png'), fullPage: true });
   await p.getByRole('button', { name: 'Bilgilendim' }).click();
   await p.getByRole('heading', { name: 'İsteğe Bağlı İzinler' }).waitFor();
@@ -281,9 +283,12 @@ try {
   await p.getByRole('button', { name: 'Doğrula' }).click();
   await p.getByRole('heading', { name: 'Kullanım Koşulları' }).waitFor();
   kontrol('kabul işaretlenmeden düğme kapalı', await p.getByRole('button', { name: 'Devam' }).isDisabled());
+  await p.getByRole('button', { name: 'Tam Metni Oku' }).click();
   await p.getByLabel('Portal Kullanım Koşullarını okudum').check();
   await p.getByRole('button', { name: 'Devam' }).click();
   await p.getByRole('heading', { name: 'Aydınlatma' }).waitFor();
+  await p.getByRole('button', { name: 'Tam Metni Oku' }).click();
+  await p.getByLabel('Aydınlatma Metnini okudum').check();
   await p.getByRole('button', { name: 'Bilgilendim' }).click();
   await p.getByRole('heading', { name: 'İsteğe Bağlı İzinler' }).waitFor();
   kontrol('rıza kutuları boş gelir (YG-1207)', await p.locator('.kutu input:checked').count() === 0);

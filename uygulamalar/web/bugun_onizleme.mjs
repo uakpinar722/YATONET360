@@ -35,6 +35,8 @@ try {
   await p.getByRole('button', { name: 'Doğrula' }).click();
   await p.waitForFunction(() => /Aydınlatma|Hoş Geldiniz/.test(document.body.innerText));
   if (await p.getByRole('heading', { name: 'Aydınlatma' }).isVisible()) {
+    await p.getByRole('button', { name: 'Tam Metni Oku' }).click();
+    await p.getByLabel('Aydınlatma Metnini okudum').check();
     await p.getByRole('button', { name: 'Bilgilendim' }).click();
     await p.getByRole('heading', { name: 'İsteğe Bağlı İzinler' }).waitFor();
     await p.getByRole('button', { name: 'Devam' }).click();
