@@ -38,7 +38,7 @@ export interface Kart {
 }
 export interface BugunVeri {
   zincirde?: (Kart & { makam?: string })[]; onay: Kart[]; islem: Kart[]; gorev: Kart[]; iade: Kart[]; gonderilmis: Kart[]; sureUyarilari: Kart[];
-  duyurular: { kimlik: string; baslik: string; govde: string | null; zorunlu: boolean; tur?: string; ek_belge_ref?: string | null; ek_surum?: number | null }[]; ozelGunler?: { ad: string; gun: string; tur: string }[]; olaganustu: string | null; okunmamisBildirim: number; okunmamisMesaj: number; toplantilar: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string }[]; baskanlik?: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string; kapanis_bekliyor: boolean; tutanak_var: boolean; katilimci: number }[]; tamamlanan?: { kimlik: string; tur: string; baslik: string; durum: string; kapanma_zamani: string }[]; takvim?: { zaman: string; baslik: string; tur: string; kart?: string; toplanti?: string }[]; vekaletler: { kimlik: string; bitis: string; asil: string; rol: string }[];
+  duyurular: { kimlik: string; baslik: string; govde: string | null; zorunlu: boolean; tur?: string; ek_belge_ref?: string | null; ek_surum?: number | null }[]; ozelGunler?: { ad: string; gun: string; tur: string }[]; olaganustu: string | null; okunmamisBildirim: number; okunmamisMesaj: number; toplantilar: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string; katilimci?: number }[]; baskanlik?: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string; kapanis_bekliyor: boolean; tutanak_var: boolean; katilimci: number }[]; tamamlanan?: { kimlik: string; tur: string; baslik: string; durum: string; kapanma_zamani: string }[]; takvim?: { zaman: string; baslik: string; tur: string; kart?: string; toplanti?: string }[]; vekaletler: { kimlik: string; bitis: string; asil: string; rol: string }[];
 }
 
 const TZ = 'Europe/Istanbul';
@@ -356,7 +356,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {veri.toplantilar.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div>
-          <div className="not">{t.tpl_ad ?? t.tpl_kod} · <Katilimcilar toplanti={t.kimlik} /></div>
+          <div className="tpl-alt"><span className="not">{t.tpl_ad ?? t.tpl_kod}</span><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
         </div>
       ))}
 
@@ -365,7 +365,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
         {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="" kucuk />}</div>
           <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
-          <div className="not"><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
+          <div className="tpl-alt"><span /><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
 

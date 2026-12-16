@@ -13,7 +13,9 @@ export function Katilimcilar({ toplanti, sayi }: { toplanti: string; sayi?: numb
     if (!l) void istek<{ katilimcilar: K[] }>(`/toplanti/${toplanti}`).then((t) => setL(t.katilimcilar)).catch((e) => setHata((e as Error).message));
   };
   return <>
-    <button type="button" className="lnk katilimci-ac" aria-expanded={acik} onClick={ac}>{sayi !== undefined ? `${sayi} Katılımcı` : 'Katılımcılar'} {acik ? '▴' : '▾'}</button>
+    <button type="button" className={`katilimci-ac${acik ? ' acik' : ''}`} aria-expanded={acik} onClick={ac}>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M16 11a4 4 0 1 0-3.9-4.9A4 4 0 0 1 16 11zM8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-7 1.7-7 4v3h14v-3c0-2.3-3.7-4-7-4zm8 0c-.4 0-.8 0-1.3.1 1.4.9 2.3 2.2 2.3 3.9v3h6v-3c0-2.3-3.7-4-7-4z" /></svg>
+      <span>{sayi !== undefined ? `${sayi} Katılımcı` : 'Katılımcılar'}</span><span className="ka-ok" aria-hidden="true">{acik ? '▴' : '▾'}</span></button>
     {acik && <div className="katilimci-liste">
       {hata && <div className="hata" role="alert">{hata}</div>}
       {!l && !hata && <div className="not">Yükleniyor…</div>}
