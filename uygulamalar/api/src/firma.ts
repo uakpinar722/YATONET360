@@ -51,6 +51,21 @@ export function ekRolDenetle(ana: string, ek: unknown): string[] | null {
   return KAYIT_ROLLERI.filter((x) => ek.includes(x));
 }
 
+/** DNT-Ö2 (CEO 16.12.2026): ek kayıt rolü, o role bağlı açık iş varken kaldırılamaz; açık işin açıklaması döner, yoksa null. */
+export async function ekRolAcikIs(db: Db, kurulus: string, rol: string): Promise<string | null> {
+  const say = async (sql: string) => Number((await db.query(sql, [kurulus])).rows[0].n);
+  if (rol === 'Çözüm Ortağı') { const n = await say(`SELECT count(*) n FROM is_emri WHERE kurulus_ref = $1 AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti', 'Kapalı')`); return n ? `firmanın ${n} açık iş emri var.` : null; }
+  if (rol === 'Tedarikçi') {
+    const s = await say(`SELECT count(*) n FROM tedarik_siparisi WHERE kurulus_ref = $1 AND statu IN ('Onay Bekliyor', 'Verildi', 'Kısmi Teslim', 'Teslim Alındı')`); if (s) return `firmanın ${s} açık siparişi var.`;
+    const t = await say(`SELECT count(*) n FROM tedarikci_teklif_talebi WHERE kurulus_ref = $1 AND durum = 'Yanıt Bekliyor'`); return t ? `firmanın yanıt bekleyen ${t} teklif talebi var.` : null;
+  }
+  if (rol === 'Tesis') {
+    const t = await say(`SELECT count(*) n FROM tesis_talebi WHERE kurulus_ref = $1 AND durum = 'Yanıt Bekliyor'`); if (t) return `firmanın yanıt bekleyen ${t} tesis talebi var.`;
+    const d = await say(`SELECT count(*) n FROM dosya d JOIN firma_tesisi x ON x.kimlik = d.bulundugu_tesis_ref WHERE x.kurulus_ref = $1 AND d.statu NOT IN ('Kapalı', 'İptal')`); return d ? `firmanın tesisinde bulunan ${d} açık dosyalı yat var.` : null;
+  }
+  return null;
+}
+
 /** BLD-02 metninde [tarih] iki kez geçer: başlangıç ve planlanan teslim. */
 export function bld02Alanlari(yat: string, bas: Date, teslim: Date | string | null, web: string): Record<string, string | string[]> {
   const f = (x: Date | string) => new Date(x).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
@@ -190,6 +205,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     const f = (await b.db.query(`SELECT kimlik, ticari_unvan, kayit_rolu, ek_kayit_rolleri, il, ilce FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     const ek = ekRolDenetle(f.kayit_rolu, g.ekRoller); if (ek === null) return y.code(400).send({ hata: 'Ek rolleri Çözüm Ortağı, Tedarikçi veya Tesis arasından, ana rolden farklı olarak seçiniz.' });
+    for (const r of (f.ek_kayit_rolleri as string[]).filter((x) => !ek.includes(x))) { const acik = await ekRolAcikIs(b.db, id, r); if (acik) return y.code(409).send({ hata: `${r} rolü kaldırılamaz: ${acik} Açık iş kapanınca yeniden deneyiniz.` }); } // DNT-Ö2
     await b.db.query(`UPDATE kurulus SET ek_kayit_rolleri = $2 WHERE kimlik = $1`, [id, ek]);
     if (ek.includes('Tesis') && !(await b.db.query(`SELECT 1 FROM firma_tesisi WHERE kurulus_ref = $1 LIMIT 1`, [id])).rowCount) await (await import('./firma_tesis.js')).tesisEkle(b.db as never, id, { ad: f.ticari_unvan, il: f.il ?? null, ilce: f.ilce ?? null }, o.kullanici);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Kayıt Rolleri Güncellendi', nesneTuru: 'Kuruluş', nesneKimligi: id, eski: { ekRoller: f.ek_kayit_rolleri }, yeni: { ekRoller: ek }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

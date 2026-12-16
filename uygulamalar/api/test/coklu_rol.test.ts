@@ -5,7 +5,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 
 // KYR-1 (CEO 15.12.2026): bir firma birden çok kayıt rolü taşır; rol denetimleri ana + ek rollere bakar.
 let o: Ortam;
-beforeAll(async () => { o = await ortamKur('yatonet360_test_kyr1', { sc: 'Sicil Sorumlusu', tu: 'Teknik Uzman' }); }, 180_000);
+beforeAll(async () => { o = await ortamKur('yatonet360_test_kyr1', { sc: 'Sicil Sorumlusu', tu: 'Teknik Uzman', ds: 'Dosya Sorumlusu' }); }, 180_000);
 afterAll(async () => { await o.kapat(); });
 
 describe('Çoklu kayıt rolü (KYR-1)', () => {
@@ -41,5 +41,16 @@ describe('Çoklu kayıt rolü (KYR-1)', () => {
     const g = { yerlesim: 'Merkez', konumTuru: (await o.sup.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_KONUM_TURU' ORDER BY sira LIMIT 1`)).rows[0].deger, mahalle: 'Merkez', adres: 'Liman Cad. 1', il: il.il, ilce: il.ilce };
     expect(await tesisBilgisiHatasi(o.sup as never, id, g)).toMatch(/malik\/işletmeci/);
     expect(await tesisBilgisiHatasi(o.sup as never, id, { ...g, malikIsletmeci: 'Ek Tesis Rollü Ltd', azamiBoy: 40 })).toBeNull();
+  });
+
+  it('DNT-Ö2: ek rol, o role bağlı açık iş varken kaldırılamaz', async () => {
+    const sc = await o.gir('sc');
+    const id = (await o.ist('POST', '/api/firma', sc, { unvan: 'Açık İşli Tedarikçi Ltd', rol: 'Çözüm Ortağı', ekRoller: ['Tedarikçi'] })).json().kimlik as string;
+    const d = await o.dosyaAc();
+    await o.sup.query(`INSERT INTO tedarikci_teklif_talebi (talep_no, dosya_ref, kurulus_ref, son_zaman, olusturan_ref) VALUES ('DNT-O2-1', $1, $2, now() + interval '2 days', $3)`, [d.kimlik, id, o.K.ds]);
+    const r = await o.ist('POST', `/api/firma/${id}/kayit-rolleri`, sc, { ekRoller: [] }); expect(r.statusCode, r.body).toBe(409);
+    expect(r.json().hata).toMatch(/Tedarikçi rolü kaldırılamaz/);
+    await o.sup.query(`UPDATE tedarikci_teklif_talebi SET durum = 'Süresi Doldu' WHERE kurulus_ref = $1`, [id]);
+    expect((await o.ist('POST', `/api/firma/${id}/kayit-rolleri`, sc, { ekRoller: [] })).statusCode).toBe(200);
   });
 });

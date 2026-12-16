@@ -14,7 +14,7 @@ import { VeriDuzeltme } from './VeriDuzeltme';
 import { FirmaOzet } from './FirmaOzet';
 import { FirmaBrans } from './FirmaBrans';
 import { istek, type Ben } from './api';
-import { Bolum, Talimat } from './BolumAciklama';
+import { SoruIpucu, Bolum, Talimat } from './BolumAciklama';
 
 interface Firma { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kayit_rolleri?: string[]; kayit_asamasi: string; ag_statusu: string; uzun_sure_guncellenmemis?: boolean }
 
@@ -64,7 +64,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
         <Bolum b="Seçili Firma" ad={l.find((f) => f.kimlik === secili)?.ticari_unvan} />
         <FirmaOzet id={secili} />
         {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; const ek = (f.kayit_rolleri ?? [f.kayit_rolu]).filter((x) => x !== f.kayit_rolu);
-          return <fieldset className="rol-secim"><legend>Kayıt Rolleri · Ana Rol: {f.kayit_rolu}</legend>{KAYIT_ROLLERI.filter((x) => x !== f.kayit_rolu).map((x) => <label key={x}><input type="checkbox" checked={ek.includes(x)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/kayit-rolleri`, { ekRoller: e.target.checked ? [...ek, x] : ek.filter((y) => y !== x) }), `${x} rolü ${e.target.checked ? 'eklendi' : 'kaldırıldı'}.`)} />{x}</label>)}</fieldset>; })()}
+          return <fieldset className="rol-secim"><legend>Kayıt Rolleri · Ana Rol: {f.kayit_rolu} <SoruIpucu etiket="Kayıt Rolleri" metin="Firma ana rolünün yanında ek rol taşıyabilir. Ek rol işaretlenince firma o rolün ekranlarında ve listelerinde de görünür. Ek rol, o role bağlı açık iş varken kaldırılamaz: Çözüm Ortağında açık iş emri, Tedarikçide açık sipariş veya yanıt bekleyen teklif talebi, Tesiste yanıt bekleyen tesis talebi veya tesiste bulunan açık dosyalı yat." /></legend>{KAYIT_ROLLERI.filter((x) => x !== f.kayit_rolu).map((x) => <label key={x}><input type="checkbox" checked={ek.includes(x)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/kayit-rolleri`, { ekRoller: e.target.checked ? [...ek, x] : ek.filter((y) => y !== x) }), `${x} rolü ${e.target.checked ? 'eklendi' : 'kaldırıldı'}.`)} />{x}</label>)}</fieldset>; })()}
         <div className="ozet">
           <SicilKarne id={secili} onay={onay} gerekce={gerekce} yap={yap} />
           <KararOnerisi id={secili} yap={yap} sicil={ben.roller.some((r) => r.rol_adi === 'Sicil Sorumlusu')} asama={l.find((f) => f.kimlik === secili)?.kayit_asamasi} />
