@@ -33,7 +33,7 @@ import { Katilimcilar } from './Katilimcilar';
 export { Bos };
 
 export interface Kart {
-  kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; oncelik: string; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
+  kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; nesne_turu?: string | null; nesne_kimligi?: string | null; oncelik: string; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
   kademe: number; kademe_sayisi: number; zincir_adlari?: string[] | null; durum: string; makam?: string; sonraki_rol?: string | null; hazirlayan_adi?: string | null; gerekce?: string | null; vekaleten?: boolean; arz_notlari?: string | null;
 }
 export interface BugunVeri {

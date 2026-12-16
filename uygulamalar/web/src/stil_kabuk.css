@@ -1424,3 +1424,7 @@ button:disabled { pointer-events: none; }
 .srt-alt .dugmeler, .srt-karar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
 .srt-karar input { width: 220px; margin: 0; }
 .srt-alt .btn2.kucuk { margin-top: 0; }
+/* CEO 16.12.2026: lejant kutucukları sütunda eşit genişlikte; sayılar sağa yaslı, alt alta aynı hizada (genel fit-content kuralını geçersiz kılar). */
+label.hr-lejant-oge.secimli:has(> input[type="checkbox"]) { display: grid; grid-template-columns: 18px 22px 1fr auto; width: 100%; max-width: none; margin: 0; }
+.hr-lejant-oge > em, .hr-lejant-oge > span > em { justify-self: end; min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+.hr-lejant-ogeler { grid-template-columns: 1fr; }
