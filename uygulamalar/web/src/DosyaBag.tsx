@@ -74,3 +74,21 @@ export function sayfaBolumeGit(sayfa: string, bolum: string) {
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t);
   }, 150);
 }
+
+/**
+ * CEO 16.12.2026: kart düğmesi işlemin yapılacağı yere götürür: sayfayı (dosya ise dosyayı) açar, bölüm başlığına kaydırır;
+ * bölüm açılır kutuysa (details) açar. Bölüm bulunamazsa sayfa açık kalır.
+ */
+export function konumaGit(sayfa: string, bolum: string | null, dosyaNo?: string | null) {
+  if (sayfa === 'dosya') { if (dosyaNo) window.dispatchEvent(new CustomEvent('dosya-git', { detail: dosyaNo })); }
+  else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }));
+  if (!bolum) return;
+  let n = 0;
+  const t = window.setInterval(() => {
+    const b = [...document.querySelectorAll('.bolum')].find((e) => (e.textContent ?? '').trim().startsWith(bolum));
+    const d = b ? null : [...document.querySelectorAll('details > summary')].find((e) => (e.textContent ?? '').trim().startsWith(bolum));
+    const el = b ?? d;
+    if (el) { if (d?.parentElement instanceof HTMLDetailsElement) d.parentElement.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); }
+    else if (++n > 60) window.clearInterval(t);
+  }, 200);
+}

@@ -25,7 +25,8 @@ import { ButceKapanislari } from './RiskRezervi';
 import { Bos } from './Bos';
 import { AD } from './AlanDeger';
 import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
-import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag } from './DosyaBag';
+import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag, konumaGit } from './DosyaBag';
+import { KART_HEDEFI } from './kartHedefleri';
 import { OnayaGonder } from './Dugme';
 import { basHarfBuyuk } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
@@ -33,7 +34,7 @@ import { Katilimcilar } from './Katilimcilar';
 export { Bos };
 
 export interface Kart {
-  kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; nesne_turu?: string | null; nesne_kimligi?: string | null; oncelik: string; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
+  kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; nesne_turu?: string | null; nesne_kimligi?: string | null; dosya_no?: string | null; oncelik: string; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
   kademe: number; kademe_sayisi: number; zincir_adlari?: string[] | null; durum: string; makam?: string; sonraki_rol?: string | null; hazirlayan_adi?: string | null; gerekce?: string | null; vekaleten?: boolean; arz_notlari?: string | null;
 }
 export interface BugunVeri {
@@ -205,6 +206,16 @@ const BOLUM_HEDEFI: Record<string, string> = { 'Şikâyet Teknik Görüş Talebi
 /** Kart başlığındaki dosya numarası (LGM-YYYY-AA-NNNN); yoksa null. */
 const kartDosyaNo = (k: Kart) => /^LGM-\d{4}-\d{2}-\d{4}/.exec(k.baslik)?.[0] ?? null;
 
+/** CEO 16.12.2026: kartın işleminin yapılacağı yere götüren düğme (kart türüne göre sayfa ve bölüm; dosyalı işte dosyanın ilgili bölümü). */
+function KartHedefDugmesi({ k }: { k: Kart }) {
+  if (INCELEME.includes(k.tur)) return null;
+  const h = KART_HEDEFI[k.tur]; const no = kartDosyaNo(k) ?? k.dosya_no ?? null;
+  if (h && (h[0] !== 'dosya' || no)) return <button type="button" className="btn2 git" onClick={() => konumaGit(h[0], h[1], no)}>{h[2]}</button>;
+  if (no) return <button type="button" className="btn2 git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }))}>Dosyaya Git</button>;
+  if (BOLUM_HEDEFI[k.tur]) return <BolumeGit bolum={BOLUM_HEDEFI[k.tur]!}>İşlemi Yap</BolumeGit>;
+  return null;
+}
+
 function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const [hata, setHata] = useState(''); const [er, setEr] = useState<{ yeniSon: string; gerekce: string } | null>(null);
   return (
@@ -214,7 +225,7 @@ function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       {k.tur === 'Sigorta Portalına Yükleme' && <SigortaPortalYukleme id={k.kimlik} yenile={yenile} />}
       {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}
       {/* CEO 15.12.2026: işlem gerektiren kartta işin yapılacağı yere götüren düğme; kayıt dosya ekranında açılır */}
-      <div className="dugmeler">{!INCELEME.includes(k.tur) && kartDosyaNo(k) && <button type="button" className="btn2 birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: kartDosyaNo(k) }))}>İşlemi Yap</button>}{!kartDosyaNo(k) && BOLUM_HEDEFI[k.tur] && <BolumeGit bolum={BOLUM_HEDEFI[k.tur]!}>İşlemi Yap</BolumeGit>}{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button className="btn2 ertele" onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></div>
+      <div className="dugmeler"><KartHedefDugmesi k={k} />{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button className="btn2 ertele" onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></div>
       {er && <div className="tam"><label htmlFor={`er-s-${k.kimlik}`}>Yeni Son Tarih</label><input required id={`er-s-${k.kimlik}`} type="datetime-local" value={er.yeniSon} onChange={(e) => setEr({ ...er, yeniSon: e.target.value })} /><label htmlFor={`er-g-${k.kimlik}`}>Gerekçe</label><input required id={`er-g-${k.kimlik}`} value={er.gerekce} onChange={(e) => setEr({ ...er, gerekce: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!er.yeniSon || !er.gerekce.trim()} onClick={() => void istek(`/is/${k.kimlik}/ertele`, { yeniSon: new Date(er.yeniSon).toISOString(), gerekce: er.gerekce }).then(yenile).catch((e) => setHata(e.message))}>Ertelemeyi Kaydet</button></div>}
     </div>
   );
