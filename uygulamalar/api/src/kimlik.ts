@@ -54,7 +54,7 @@ export function cerezYaz(y: FastifyReply, b: Baglam, belirtec: string) {
   y.setCookie(COOKIE_ADI, belirtec, { path: '/', httpOnly: true, sameSite: 'strict', secure: b.guvenliCerez });
 }
 
-async function oturumKapat(b: Baglam, oturum: string, neden: string) {
+export async function oturumKapat(b: Baglam, oturum: string, neden: string) {
   await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = $2 WHERE kimlik = $1 AND bitis_zamani IS NULL`, [oturum, neden]);
 }
 

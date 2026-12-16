@@ -46,7 +46,19 @@ describe('Rol önizleme (RL-1)', () => {
     const r = await o.ist('POST', '/api/deneme/rol-onizle', c, { eposta: 'rol-dosya-sorumlusu@deneme.yatonet.local' }); expect(r.statusCode, r.body).toBe(200);
     const c2 = r.cookies.find((x: { name: string }) => x.name === COOKIE_ADI)?.value as string;
     expect((await o.ist('GET', '/api/deneme/roller', c2)).json().onizlemede).toBe(true);
+    // DNT-107: önizlemeye geçilen deneme oturumu kapanır.
+    expect((await o.ist('GET', '/api/ben', c)).statusCode).toBe(401);
     process.env.YATONET_ORTAM = 'uretim';
     expect((await o.ist('GET', '/api/deneme/roller', c2)).statusCode).toBe(404);
+  });
+});
+
+// Dosyanın sonunda: hatalı deneme sınırı dolunca bu adresten giriş 15 dakika kapanır.
+describe('Deneme kodu deneme sınırı', () => {
+  it('DNT-106: aynı adresten 10 hatalı kod denemesinden sonra doğru kod da 429 alır', async () => {
+    process.env.DENEME_GIRIS_KODU = KOD; process.env.YATONET_ORTAM = 'gelistirme';
+    const once = (await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Deneme Girişi' AND sonuc = 'Başarısız' AND olay_zamani > now() - interval '15 minutes'`)).rows[0].n as number;
+    for (let n = once; n < 10; n++) expect((await o.ist('POST', '/api/deneme/giris', undefined, { kod: 'YANLIS', eposta: 'ds@deneme.yatonet.local' })).statusCode).toBe(401);
+    expect((await o.ist('POST', '/api/deneme/giris', undefined, { kod: KOD, eposta: 'ds@deneme.yatonet.local' })).statusCode).toBe(429);
   });
 });

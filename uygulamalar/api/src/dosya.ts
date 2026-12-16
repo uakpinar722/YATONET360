@@ -1134,7 +1134,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     for (const r of rows) { if (izinli.length >= az) break; if (await dosyaErisimi(b.db, o.kullanici, r.ana_kimlik ?? r.kimlik)) izinli.push(r); } // TST-1 yük testi: gösterilecek sayıya ulaşınca erişim sorgusu durur
     // YG-1374: firma sonuçları yalnız firma sicili yetkisi olana.
     const { kullaniciIzinleri } = await import('./yetki.js');
-    const firmalar = (await kullaniciIzinleri(b.db, o.kullanici)).includes('firma.kayit') ? (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, kayit_rolu, ag_statusu FROM kurulus WHERE tr_norm(ticari_unvan) LIKE '%' || tr_norm($1) || '%' OR sicil_no ILIKE $1 || '%' ORDER BY ticari_unvan LIMIT 20`, [q])).rows : [];
+    const firmalar = (await kullaniciIzinleri(b.db, o.kullanici)).includes('firma.kayit') ? (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, array_to_string(kayit_rolleri, ' + ') kayit_rolu, ag_statusu FROM kurulus WHERE tr_norm(ticari_unvan) LIKE '%' || tr_norm($1) || '%' OR sicil_no ILIKE $1 || '%' ORDER BY ticari_unvan LIMIT 20`, [q])).rows : [];
     return { dosyalar: izinli.slice(0, az), firmalar: firmalar.slice(0, az) };
   });
 

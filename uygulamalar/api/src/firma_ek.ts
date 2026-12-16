@@ -321,7 +321,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, SICIL_ROLLER))) return yok(y);
     const q = async (sql: string) => (await b.db.query(sql, [id])).rows;
-    const k = (await q(`SELECT sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, risk_derecesi, il, ilce, ilce_teyit_zamani IS NOT NULL ilce_teyitli, hizmet_kumesi, acil_hizmet_verir FROM kurulus WHERE kimlik = $1`))[0];
+    const k = (await q(`SELECT sicil_no, ticari_unvan, array_to_string(kayit_rolleri, ' + ') kayit_rolu, kayit_asamasi, ag_statusu, risk_derecesi, il, ilce, ilce_teyit_zamani IS NOT NULL ilce_teyitli, hizmet_kumesi, acil_hizmet_verir FROM kurulus WHERE kimlik = $1`))[0];
     if (!k) return yok(y);
     return {
       kimlik: k,
@@ -800,7 +800,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/firma/kabul-sistemi', oturumlu, async (i, y) => {
     const o = i.oturum!;
     if (!(await rolVar(o.kullanici, [FYY, FYMY, FYM]))) return yok(y);
-    const dagitim = (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, kayit_rolu, olusturma_zamani, basvuru_kanali, beyan_teyidi, mukerrer_karari FROM kurulus WHERE kayit_asamasi = 'Başvuru' AND atanan_sicil_ref IS NULL ORDER BY olusturma_zamani LIMIT 100`)).rows;
+    const dagitim = (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, array_to_string(kayit_rolleri, ' + ') kayit_rolu, olusturma_zamani, basvuru_kanali, beyan_teyidi, mukerrer_karari FROM kurulus WHERE kayit_asamasi = 'Başvuru' AND atanan_sicil_ref IS NULL ORDER BY olusturma_zamani LIMIT 100`)).rows;
     const sorumlular = (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1::text[]) ORDER BY ad_soyad`, [await rolSahipleri(b.db, await rolId(b.db, 'Sicil Sorumlusu'))])).rows;
     const yillik = (await b.db.query(`SELECT nesne_kimligi yil, son_zaman FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [KABUL_YILLIK])).rows[0] ?? null;
     const aylik = (await b.db.query(`SELECT nesne_kimligi ay, son_zaman FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [KABUL_AYLIK])).rows[0] ?? null;

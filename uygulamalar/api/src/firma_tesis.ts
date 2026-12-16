@@ -28,8 +28,9 @@ export async function tesisBilgisiHatasi(c: Db, kurulus: string, g: TesisBilgisi
   if ((g.yerlesim === 'Teknik Tesis' || g.mobilEkip) && !koordinat) return 'Teknik tesis ve mobil ekip çıkış noktası için koordinat zorunludur.';
   if (koordinat && (Math.abs(Number(g.enlem)) > 90 || Math.abs(Number(g.boylam)) > 180)) return 'Koordinat geçersizdir.';
   if (koordinat && !g.konumDogrulugu?.trim()) return 'Koordinatın doğruluk düzeyini yazınız.';
-  const rol = (await c.query(`SELECT kayit_rolu FROM kurulus WHERE kimlik = $1`, [kurulus])).rows[0]?.kayit_rolu as string | undefined;
-  if (rol === 'Tesis' && (!g.malikIsletmeci?.trim() || !(Number(g.azamiBoy) > 0))) return 'Marina, tersane ve çekek sahası işletmecisi için malik/işletmeci ve yat kabul azami boyu zorunludur.';
+  // DNT-109: Tesis ek kayıt rolü olarak da olabilir (KYR-1).
+  const tesisRolu = Boolean((await c.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Tesis' = ANY(kayit_rolleri)`, [kurulus])).rowCount);
+  if (tesisRolu && (!g.malikIsletmeci?.trim() || !(Number(g.azamiBoy) > 0))) return 'Marina, tersane ve çekek sahası işletmecisi için malik/işletmeci ve yat kabul azami boyu zorunludur.';
   return null;
 }
 /** Kayda yazılacak değerler; teknik kapasite yalnız teknik tesiste tutulur (sanal ofis veya posta adresi kapasite göstermez). */

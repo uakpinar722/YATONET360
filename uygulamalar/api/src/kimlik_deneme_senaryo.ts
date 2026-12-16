@@ -100,7 +100,9 @@ export function denemeSenaryoYollari(s: FastifyInstance, b: Baglam) {
     const e = UUID.test(id) ? (await b.db.query(`SELECT durum FROM deneme_sorunu WHERE kimlik = $1`, [id])).rows[0] : undefined;
     if (!e) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     if (!(SORUN_GECISLERI[e.durum as string] ?? []).includes(durum)) return y.code(409).send({ hata: `${e.durum} durumundaki sorun ${durum} yapılamaz.` });
-    await b.db.query(`UPDATE deneme_sorunu SET durum = $2, durum_notu = coalesce($3, durum_notu), guncelleme_zamani = now() WHERE kimlik = $1`, [id, durum, not]);
+    // DNT-108: geçiş okunan durumdan koşullu yapılır; eşzamanlı iki karar ikisi de işlemez.
+    const u = await b.db.query(`UPDATE deneme_sorunu SET durum = $2, durum_notu = coalesce($3, durum_notu), guncelleme_zamani = now() WHERE kimlik = $1 AND durum = $4`, [id, durum, not, e.durum]);
+    if (!u.rowCount) return y.code(409).send({ hata: 'Sorunun durumu bu arada değişti; listeyi yenileyiniz.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Deneme Sorunu Durumu Değişti', nesneTuru: 'Deneme Sorunu', nesneKimligi: id, eski: { durum: e.durum }, yeni: { durum, not }, sonuc: 'Başarılı', adres: i.ip });
     return { tamam: true };
   });

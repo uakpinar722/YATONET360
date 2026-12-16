@@ -238,7 +238,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/firma-birim-gorusu/bekleyen', oturumlu, async (i) => {
     const o = i.oturum!; const birimler = []; for (const [bi, ro] of Object.entries(BIRIM_ROL)) if (await rolde(o.kullanici, ro)) birimler.push(bi);
     if (!birimler.length) return [];
-    return (await b.db.query(`SELECT g.kimlik, g.birim, k.ticari_unvan, k.kayit_rolu, h.ad_soyad isteyen FROM firma_birim_gorusu g JOIN kurulus k ON k.kimlik = g.kurulus_ref JOIN kullanici_hesabi h ON h.kimlik = g.isteyen_ref WHERE g.sonuc IS NULL AND g.birim = ANY($1) ORDER BY g.istem_zamani`, [birimler])).rows;
+    return (await b.db.query(`SELECT g.kimlik, g.birim, k.ticari_unvan, array_to_string(k.kayit_rolleri, ' + ') kayit_rolu, h.ad_soyad isteyen FROM firma_birim_gorusu g JOIN kurulus k ON k.kimlik = g.kurulus_ref JOIN kullanici_hesabi h ON h.kimlik = g.isteyen_ref WHERE g.sonuc IS NULL AND g.birim = ANY($1) ORDER BY g.istem_zamani`, [birimler])).rows;
   });
   s.post('/firma-birim-gorusu/:id/gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonuc?: string; not?: string };

@@ -330,7 +330,7 @@ const ALANLAR: Record<string, string> = { kurumsal_eposta: 'Kurumsal E-posta', k
 /** YG-425, YG-1004: firma bilgileri ve kullanıcılar; yeni kullanıcı LGM teyidiyle açılır, ayrılan kişinin hesabı hemen kapanır. YG-298: tedarikçide fatura ve ödeme durumu. */
 export function KurumHesap({ baslik }: { baslik: string }) {
   const [v, setV] = useState<KurumHesapV | null>(null); const [f, setF] = useState({ ad: '', eposta: '', telefon: '' }); const [ge, setGe] = useState<Record<string, string>>({}); const [fat, setFat] = useState<TedarikciV['faturalar']>([]); const [cari, setCari] = useState<Cari | null>(null); const [iban, setIban] = useState(''); const [bi, setBi] = useState({ alan: 'kurumsal_eposta', yeni: '' }); const [itz, setItz] = useState('');
-  const yukle = async () => { const h = await istek<KurumHesapV>('/kurum/hesap'); setV(h); if ((h.kurum.kayit_rolleri ?? [h.kurum.kayit_rolu]).includes('Tedarikçi')) setFat((await istek<TedarikciV>('/tedarikci-portal/ana')).faturalar); if (h.kurum.kayit_rolu === 'Çözüm Ortağı') setCari(await istek<Cari>('/firma-portal/cari')); };
+  const yukle = async () => { const h = await istek<KurumHesapV>('/kurum/hesap'); setV(h); if ((h.kurum.kayit_rolleri ?? [h.kurum.kayit_rolu]).includes('Tedarikçi')) setFat((await istek<TedarikciV>('/tedarikci-portal/ana')).faturalar); if ((h.kurum.kayit_rolleri ?? [h.kurum.kayit_rolu]).includes('Çözüm Ortağı')) setCari(await istek<Cari>('/firma-portal/cari')); };
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   if (!v) return <Mesaj />;

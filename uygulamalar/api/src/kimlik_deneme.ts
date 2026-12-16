@@ -1,9 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { izYaz } from './denetim.js';
-import { cerezYaz, tamOturumGerekli, type Baglam } from './kimlik.js';
+import { cerezYaz, oturumKapat, tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
-import { KURAL } from './ayarlar.js';
+import { COOKIE_ADI, KURAL } from './ayarlar.js';
 
 /**
  * DGR-1 (CEO 16.12.2026): deneme ortamında SMS veya doğrulama uygulaması olmadan, hazır deneme kişileriyle tek tıkla giriş.
@@ -14,6 +14,8 @@ export const DENEME_ALANI = '@deneme.yatonet.local';
 export function denemeGirisiAcik(): boolean {
   return process.env.YATONET_ORTAM !== 'uretim' && (process.env.DENEME_GIRIS_KODU ?? '').length >= 8;
 }
+/** DNT-106: deneme adresi internete açık; aynı adresten 15 dakikada 10 hatalı kod denemesinden sonra giriş geçici olarak kapanır. */
+export const DENEME_HATA_SINIRI = 10;
 const kodDogru = (k: unknown) => {
   const a = Buffer.from(String(k ?? '')); const b = Buffer.from(process.env.DENEME_GIRIS_KODU ?? '');
   return a.length === b.length && b.length > 0 && timingSafeEqual(a, b);
@@ -30,6 +32,8 @@ export function denemeGirisYollari(s: FastifyInstance, b: Baglam) {
   s.post('/deneme/giris', async (i, y) => {
     if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
     const g = (i.body ?? {}) as { kod?: string; eposta?: string };
+    const hata = (await b.db.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Deneme Girişi' AND sonuc = 'Başarısız' AND kaynak_adres = $1 AND olay_zamani > now() - interval '15 minutes'`, [i.ip])).rows[0].n as number;
+    if (hata >= DENEME_HATA_SINIRI) return y.code(429).send({ hata: 'Çok sayıda hatalı deneme yapıldı; 15 dakika sonra yeniden deneyiniz.' });
     if (!kodDogru(g.kod)) {
       await izYaz(b.db, { eylem: 'Deneme Girişi', sonuc: 'Başarısız', gerekce: 'Hatalı deneme erişim kodu', adres: i.ip, iliski: i.id });
       return y.code(401).send({ hata: 'Deneme erişim kodu hatalı.' });
@@ -42,6 +46,9 @@ export function denemeGirisYollari(s: FastifyInstance, b: Baglam) {
     const ot = (await b.db.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1, $2, 'Tamam', now() + make_interval(hours => $3), $4) RETURNING kimlik`,
       [h.kimlik, ozet(tam), KURAL.azamiOturumSaat, i.ip.slice(0, 100)])).rows[0].kimlik;
     await b.db.query(`UPDATE kullanici_hesabi SET son_giris_zamani = now() WHERE kimlik = $1`, [h.kimlik]);
+    // DNT-107: tarayıcıda açık olan önceki oturum kapanır (çerez yenisiyle değişir, eskisi sunucuda açık kalmasın).
+    const eski = i.cookies[COOKIE_ADI];
+    if (eski) await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = 'Çıkış' WHERE belirtec_ozeti = $1 AND bitis_zamani IS NULL`, [ozet(eski)]);
     await izYaz(b.db, { aktor: h.kimlik, oturum: ot, eylem: 'Deneme Girişi', sonuc: 'Başarılı', gerekce: 'Deneme ortamı hızlı giriş (doğrulama kodu sorulmadı)', adres: i.ip, iliski: i.id });
     cerezYaz(y, b, tam);
     return { asama: 'tamam' };
@@ -77,6 +84,7 @@ export function rolOnizlemeYollari(s: FastifyInstance, b: Baglam) {
     const tam = rastgeleBelirtec();
     const ot = (await b.db.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1, $2, 'Tamam', now() + make_interval(hours => $3), $4) RETURNING kimlik`,
       [h.kimlik, ozet(tam), KURAL.azamiOturumSaat, i.ip.slice(0, 100)])).rows[0].kimlik;
+    await oturumKapat(b, o.oturum, 'Çıkış'); // DNT-107: geçilen hesabın oturumu açık kalmaz
     await izYaz(b.db, { aktor: h.kimlik, oturum: ot, eylem: 'Deneme Girişi', sonuc: 'Başarılı', gerekce: `Rol önizleme (${o.eposta} hesabından)`, adres: i.ip, iliski: i.id });
     cerezYaz(y, b, tam);
     return { asama: 'tamam' };
