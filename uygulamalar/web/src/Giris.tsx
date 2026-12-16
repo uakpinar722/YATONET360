@@ -6,6 +6,7 @@ import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEve
 import { istek, type GirisYaniti } from './api';
 import { YatSahibiKayit } from './Portal';
 import { BasvuruSihirbazi, KurumTalebiFormu } from './KurumTalebi';
+import { dugmeRenk } from './dugmeRenk';
 
 // Metinler onaylı G-1 ekranından (G1_giris_B) alınmıştır.
 const T = {
@@ -124,7 +125,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
               <span className="yk-kim">{dil === 'tr' ? 'Yat Sahibiyim' : 'I am a Yacht Owner'}</span><span className="yk-is">{dil === 'tr' ? 'Telefonuma Kod Gönder' : 'Send a Code to My Phone'}</span></button></div>
             {not && <div className="not orta">{not}</div>}
             <div className="ayir">{t.veya}</div>
-            <button type="button" className="btn2" onClick={() => { setNot(''); setAdim('hesap'); }}>{t.yeni}</button>
+            <button type="button" className={`btn2 ${dugmeRenk(String(t.yeni))}`} onClick={() => { setNot(''); setAdim('hesap'); }}>{t.yeni}</button>
           </form>
         )}
 

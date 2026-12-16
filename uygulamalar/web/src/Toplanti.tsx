@@ -41,7 +41,7 @@ export function Toplantilar() {
           <tbody>{[...liste].sort((a, c) => +new Date(a.baslangic) - +new Date(c.baslangic)).map((t) => ( /* CEO 11.12.2026: ilk toplantı en üstte */
             <tr key={t.kimlik}>
               <td data-ad="Toplantı">{t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /> : saat(t.baslangic)}</td><td data-ad="Durum">{t.durum}</td>
-              <td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setAcik(t.kimlik)}>Aç</button></td>
+              <td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setAcik(t.kimlik)}>Aç</button></td>
             </tr>
           ))}</tbody>
         </STablo></div>
@@ -155,7 +155,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
             <div><label htmlFor="t-iz">İzleme Dönemi</label><select id="t-iz" value={kIzleme} onChange={(e) => setKIzleme(e.target.value)}><option value="">Seçiniz</option>{['Tek Sefer', 'Haftalık', 'Aylık', 'Üç Aylık', 'Altı Aylık', 'Yıllık'].map((x) => <option key={x}>{x}</option>)}</select></div>
           </div>
           <label htmlFor="t-bo">Başarı Ölçütü</label><input id="t-bo" value={kOlcut} onChange={(e) => setKOlcut(e.target.value)} />
-          <button className="btn2" disabled={!metin.trim() || !sorumlu || !hedef}>Karar Ekle</button>
+          <button className="btn2 birincil" disabled={!metin.trim() || !sorumlu || !hedef}>Karar Ekle</button>
         </form>
       )}
       <Bolum b="Tutanak" />
@@ -165,7 +165,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
         <form className="ozet" onSubmit={(e) => { e.preventDefault(); void yap(() => istek(`/toplanti/${id}/tutanak`, { tutanak })); }}>
           <label htmlFor="t-t">Tutanak</label>
           <textarea required id="t-t" rows={4} value={tutanak} onChange={(e) => setTutanak(e.target.value)} />
-          <button className="btn2" disabled={!tutanak.trim()}>Tutanağı Kaydet</button>
+          <button className="btn2 birincil" disabled={!tutanak.trim()}>Tutanağı Kaydet</button>
           {t.baskanim && <button type="button" className="btn" disabled={!t.tutanak} onClick={() => void yap(() => istek(`/toplanti/${id}/kapat`, {}))}>Onayla ve Kapat</button>}
           {t.duzenleyenim && <button type="button" className="lnk" onClick={() => void yap(() => istek(`/toplanti/${id}/iptal`, {}))}>Toplantıyı İptal Et</button>}
         </form>
@@ -189,8 +189,8 @@ function PeriyodikIsler() {
       <div className="pi-ust"><b className="pi-ad">{x.ad}</b>{!x.aktif && <span className="rozet gri">Pasif</span>}</div>
       <div className="pi-bilgi"><span><i>Sahibi</i>{x.sahip_rol}</span><span><i>Periyot</i>{x.periyot_turu === 'Aylık' && x.periyot_ay > 1 ? `${x.periyot_ay} Ayda Bir` : x.periyot_turu}</span>{x.sonraki_tarih && <span><i>Sonraki</i><b>{tr(x.sonraki_tarih)}</b></span>}{x.son_karar && <span><i>Son Karar</i>{x.son_karar}</span>}</div>
       <div className="dugmeler">
-      {x.aktif && (x.sahibim || v.tanimlar) && x.periyot_turu === 'Olaya Bağlı' && <><label htmlFor={`pi-o-${x.kimlik}`}>Olay</label><input required id={`pi-o-${x.kimlik}`} value={ol[x.kimlik] ?? ''} onChange={(e) => setOl({ ...ol, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!ol[x.kimlik]?.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/olay`, { olay: ol[x.kimlik] }).then(() => { setOl({}); setM('Görev açıldı.'); }).catch((e) => setM(e.message))}>Olayı Kaydet</button></>}
-      {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <button className="btn2 kucuk" onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Gözden Geçirme Sonucu</button>}
+      {x.aktif && (x.sahibim || v.tanimlar) && x.periyot_turu === 'Olaya Bağlı' && <><label htmlFor={`pi-o-${x.kimlik}`}>Olay</label><input required id={`pi-o-${x.kimlik}`} value={ol[x.kimlik] ?? ''} onChange={(e) => setOl({ ...ol, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!ol[x.kimlik]?.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/olay`, { olay: ol[x.kimlik] }).then(() => { setOl({}); setM('Görev açıldı.'); }).catch((e) => setM(e.message))}>Olayı Kaydet</button></>}
+      {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <button className="btn2 kucuk birincil" onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Gözden Geçirme Sonucu</button>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <GozdenGecirmePaketi id={x.kimlik} />}{/* YG-534, YG-804 */}
       {acik === x.kimlik && <GozdenGecirmeSonucu id={x.kimlik} kontroller={v.kontroller} bitti={() => { setAcik(''); setM('Gözden geçirme sonucu kaydedildi.'); void yk(); }} />}
       {v.tanimlar && <button className="btn2 kucuk" disabled={!gr.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/durum`, { aktif: !x.aktif, gerekce: gr }).then(() => { setGr(''); return yk(); }).catch((e) => setM(e.message))}>{x.aktif ? 'Pasife Al' : 'Etkinleştir'}</button>}</div></div>)}</div>
@@ -231,7 +231,7 @@ function GozdenGecirmeSonucu({ id, kontroller: ortak, bitti }: { id: string; kon
     {f.karar === 'Koşullu Sürdür' && <><label htmlFor={`gg-${id}-o`}>Koşul</label><input id={`gg-${id}-o`} value={f.kosul} onChange={(e) => setF({ ...f, kosul: e.target.value })} /></>}
     {f.karar === 'Değiştir' && <><label htmlFor={`gg-${id}-p`}>Yeni Periyot (Ay)</label><input id={`gg-${id}-p`} inputMode="numeric" value={f.yeniPeriyotAy} onChange={(e) => setF({ ...f, yeniPeriyotAy: e.target.value })} /></>}
     <label htmlFor={`gg-${id}-a`}>Açıklama</label><input required id={`gg-${id}-a`} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-    <button className="btn2 kucuk" disabled={kontroller.some((x) => !k[x]) || !f.aciklama.trim()} onClick={() => void istek(`/periyodik-is/${id}/sonuc`, { karar: f.karar, kontroller: k, aciklama: f.aciklama, kosul: f.kosul || undefined, yeniPeriyotAy: f.yeniPeriyotAy ? Number(f.yeniPeriyotAy) : undefined }).then(bitti).catch((e) => setM(e.message))}>Sonucu Kaydet</button></div>;
+    <button className="btn2 kucuk birincil" disabled={kontroller.some((x) => !k[x]) || !f.aciklama.trim()} onClick={() => void istek(`/periyodik-is/${id}/sonuc`, { karar: f.karar, kontroller: k, aciklama: f.aciklama, kosul: f.kosul || undefined, yeniPeriyotAy: f.yeniPeriyotAy ? Number(f.yeniPeriyotAy) : undefined }).then(bitti).catch((e) => setM(e.message))}>Sonucu Kaydet</button></div>;
 }
 
 type GgSoru = { kimlik: string; periyodik_ad: string; soru: string; sira: number; onayli: boolean; aktif: boolean };
@@ -251,13 +251,13 @@ export function GozdenGecirmeSorulari() {
     {turler.map((tur) => <details key={tur}><summary>{tur} · {l.filter((x) => x.periyodik_ad === tur && x.aktif).length} soru</summary>
       {l.filter((x) => x.periyodik_ad === tur).map((x) => <div key={x.kimlik} className="soru"><input aria-label={`${tur} soru ${x.sira}`} value={d[x.kimlik] ?? x.soru} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} disabled={!x.aktif} />
         <span className="not">{!x.aktif ? 'Kaldırıldı' : x.onayli ? 'Onaylı' : 'Taslak'}</span>
-        <div className="dugmeler">{x.aktif && <button className="btn2 kucuk" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, soru: d[x.kimlik] ?? x.soru }] }, 'Soru kaydedildi ve onaylandı.')}>Kaydet ve Onayla</button>}
+        <div className="dugmeler">{x.aktif && <button className="btn2 kucuk evet" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, soru: d[x.kimlik] ?? x.soru }] }, 'Soru kaydedildi ve onaylandı.')}>Kaydet ve Onayla</button>}
           {x.aktif && <button className="btn2 kucuk hayir" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, aktif: false }] }, 'Soru kaldırıldı.')}>Kaldır</button>}</div></div>)}
     </details>)}
     <details><summary>Soru Ekle</summary><Talimat b="Soru Ekle" />
       <div className="yan"><label htmlFor="ggs-t">Periyodik İş</label><select id="ggs-t" value={ek.periyodikAd} onChange={(e) => setEk({ ...ek, periyodikAd: e.target.value })}><option value="">Seçiniz</option>{turler.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="ggs-s">Soru</label><input id="ggs-s" value={ek.soru} onChange={(e) => setEk({ ...ek, soru: e.target.value })} /></div>
-      <button className="btn2 kucuk" disabled={!ek.periyodikAd || !ek.soru.trim()} onClick={() => { gonder({ ekle: ek }, 'Soru eklendi.'); setEk({ periyodikAd: '', soru: '' }); }}>Ekle</button>
+      <button className="btn2 kucuk birincil" disabled={!ek.periyodikAd || !ek.soru.trim()} onClick={() => { gonder({ ekle: ek }, 'Soru eklendi.'); setEk({ periyodikAd: '', soru: '' }); }}>Ekle</button>
     </details>
   </>;
 }

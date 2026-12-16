@@ -16,5 +16,5 @@ export function ErtelenenKalemler({ dosya }: { dosya: string }) {
     <div className="ozet">{l.map((x) => <div key={x.kimlik}>{x.talep_no} · <Oncelik o={x.oncelik} /> · {x.dosya_no ?? x.statu}</div>)}</div>
     <label htmlFor="er-k">Ertelenen Kalemler (Her Satıra Bir Kalem)</label><textarea required id="er-k" rows={3} value={k} onChange={(e) => setK(e.target.value)} />
     <label htmlFor="er-h">Hedef Tarih</label><input required id="er-h" type="date" value={h} onChange={(e) => setH(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!k.trim() || !h} onClick={ayir}>Planlı Alt Dosya Aç</button></>;
+    <button className="btn2 kucuk birincil" disabled={!k.trim() || !h} onClick={ayir}>Planlı Alt Dosya Aç</button></>;
 }

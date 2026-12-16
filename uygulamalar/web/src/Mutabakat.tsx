@@ -30,7 +30,7 @@ export function AylikMutabakat() {
             <label htmlFor={`mt-k-${h.anahtar}`}>Karşı Bakiye (EUR)</label><input id={`mt-k-${h.anahtar}`} value={x.karsi} onChange={(e) => set({ karsi: e.target.value })} />
             <label htmlFor={`mt-s-${h.anahtar}`}>Fark Sınıfı</label><select id={`mt-s-${h.anahtar}`} value={x.sinif} onChange={(e) => set({ sinif: e.target.value })}><option value="">Fark yok</option>{v.siniflar.map((s) => <option key={s}>{s}</option>)}</select>
             <label htmlFor={`mt-a-${h.anahtar}`}>Açıklama</label><input id={`mt-a-${h.anahtar}`} value={x.aciklama} onChange={(e) => set({ aciklama: e.target.value })} />
-            <button type="button" className="btn2 kucuk" disabled={!x.karsi.trim()} onClick={() => kaydet(h)}>Mutabakatı Kaydet</button></>}
+            <button type="button" className="btn2 kucuk birincil" disabled={!x.karsi.trim()} onClick={() => kaydet(h)}>Mutabakatı Kaydet</button></>}
         </div>; })}</div>
     </details>
   );
@@ -45,7 +45,7 @@ export function TeslimKurumsalEposta({ id, yenile }: { id: string; yenile?: () =
     <div>
       <label htmlFor={`tke-${id}`}>Kurumsal E-postayla Teslim Onayı (Sigortacı veya Kurumsal Müşteri Onay Adresi)</label>
       <select id={`tke-${id}`} value={s} onChange={(e) => setS(e.target.value)}><option value="">Dosyaya aktarılmış e-postayı seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.gonderen} · {x.konu ?? '(konusuz)'}</option>)}</select>
-      <button type="button" className="btn2 kucuk" disabled={!s} onClick={() => void istek(`/dosya/${id}/teslim-kurumsal-eposta`, { eposta: s }).then(() => { setM('Teslim, sigortanın kurumsal e-posta onayıyla kaydedildi.'); yenile?.(); }).catch((e) => setM(e.message))}>Teslim Onayı Olarak Kaydet</button>
+      <button type="button" className="btn2 kucuk evet" disabled={!s} onClick={() => void istek(`/dosya/${id}/teslim-kurumsal-eposta`, { eposta: s }).then(() => { setM('Teslim, sigortanın kurumsal e-posta onayıyla kaydedildi.'); yenile?.(); }).catch((e) => setM(e.message))}>Teslim Onayı Olarak Kaydet</button>
       {m && <div className="not" role="status">{m}</div>}
     </div>
   );

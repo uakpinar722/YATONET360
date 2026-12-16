@@ -92,7 +92,7 @@ function BirimAyrinti({ yil, birim, ay, kapat }: { yil: number; birim: string; a
   const [v, setV] = useState<BirimAyrintisi | null>(null); const [h, setH] = useState('');
   useEffect(() => { setV(null); setH(''); void istek<BirimAyrintisi>(`/ticari/butce-birim?yil=${yil}&birim=${encodeURIComponent(birim)}`).then(setV).catch((e) => setH(e.message)); }, [yil, birim]);
   return <div className="grafik-kart tek birim-ayrinti" role="region" aria-label={`${birim} ayrıntısı`}>
-    <div className="gk-baslik">{birim} · {yil}<button type="button" className="btn2 kucuk" onClick={kapat}>Kapat</button></div>
+    <div className="gk-baslik">{birim} · {yil}<button type="button" className="btn2 kucuk hayir" onClick={kapat}>Kapat</button></div>
     {h && <div className="hata" role="alert">{h}</div>}
     {v && <>
       <div className="gk-degerler"><div><span>Yıllık Bütçe</span><b>{eur(v.butce)}</b></div><div><span>Gerçekleşen</span><b>{eur(v.gerceklesen)}</b></div><div><span>Kalan</span><b>{eur(v.butce - v.gerceklesen)}</b></div></div>

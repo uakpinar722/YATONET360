@@ -55,7 +55,7 @@ export function HasarBolgesi({ dosya, bolgeler, yenile }: { dosya: string; bolge
     <label htmlFor="hb-e">Enine Konum (cm)</label><input id="hb-e" value={f.enine} onChange={(e) => setF({ ...f, enine: e.target.value })} />
     <label htmlFor="hb-m">Alan Miktarı</label><input id="hb-m" inputMode="decimal" value={f.miktar} onChange={(e) => setF({ ...f, miktar: e.target.value })} />
     <label className="kutu"><input type="checkbox" checked={f.incelenmedi} onChange={(e) => setF({ ...f, incelenmedi: e.target.checked })} /><span>Bu bölge incelenemedi</span></label>
-    <div className="dugmeler"><button className="btn2" disabled={!/^[A-Za-z]{1,2}[0-9]{1,3}$/.test(f.kod.trim()) || !f.hat.trim() || !f.boyuna.trim() || p.length < 2} onClick={kaydet}>Bölgeyi Kaydet</button>{p.length > 0 && <button className="btn2 kucuk hayir" onClick={() => setP([])}>Çizimi Temizle</button>}</div>
+    <div className="dugmeler"><button className="btn2 birincil" disabled={!/^[A-Za-z]{1,2}[0-9]{1,3}$/.test(f.kod.trim()) || !f.hat.trim() || !f.boyuna.trim() || p.length < 2} onClick={kaydet}>Bölgeyi Kaydet</button>{p.length > 0 && <button className="btn2 kucuk hayir" onClick={() => setP([])}>Çizimi Temizle</button>}</div>
   </details>;
 }
 

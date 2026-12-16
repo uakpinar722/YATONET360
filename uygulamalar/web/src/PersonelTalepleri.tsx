@@ -47,5 +47,5 @@ export function HaberDuyurusu() {
     
     <label htmlFor="hd-t">Haber Türü</label><select id="hd-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Evlilik', 'Doğum', 'Vefat'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="hd-a">Paylaşmak İstediğiniz Not</label><input id="hd-a" maxLength={500} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-    <button className="btn2" onClick={() => void istek('/haber-duyurusu', { tur: f.tur, aciklama: f.aciklama || undefined }).then(() => { setM('Haberiniz duyuruldu.'); setF({ tur: 'Evlilik', aciklama: '' }); }).catch((e) => setM(e.message))}>Duyur</button></details>;
+    <button className="btn2 birincil" onClick={() => void istek('/haber-duyurusu', { tur: f.tur, aciklama: f.aciklama || undefined }).then(() => { setM('Haberiniz duyuruldu.'); setF({ tur: 'Evlilik', aciklama: '' }); }).catch((e) => setM(e.message))}>Duyur</button></details>;
 }

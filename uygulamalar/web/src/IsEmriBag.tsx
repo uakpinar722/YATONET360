@@ -45,7 +45,7 @@ export function TicariBekletme({ dosya, yap }: { dosya: string; yap: (f: () => P
     <label htmlFor={`tb-n-${dosya}`}>Bekleme Nedeni</label><select id={`tb-n-${dosya}`} value={f.neden} onChange={(e) => setF({ ...f, neden: e.target.value })}>{['Sigorta Onayı', 'Ödeme', 'Girdi Bekleniyor', 'Yetki Bekleniyor'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`tb-h-${dosya}`}>Hedef Tarih</label><input id={`tb-h-${dosya}`} type="date" value={f.hedefTarih} onChange={(e) => setF({ ...f, hedefTarih: e.target.value })} />
     <label htmlFor={`tb-m-${dosya}`}>Açıklama (İsteğe Bağlı)</label><input id={`tb-m-${dosya}`} value={f.mesaj} onChange={(e) => setF({ ...f, mesaj: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.hedefTarih} onClick={() => void yap(() => istek(`/dosya/${dosya}/ticari-bekletme`, f), 'Ticari serbest bırakma beklemeye alındı.')}>Beklemeye Al</button>
+    <button className="btn2 kucuk birincil" disabled={!f.hedefTarih} onClick={() => void yap(() => istek(`/dosya/${dosya}/ticari-bekletme`, f), 'Ticari serbest bırakma beklemeye alındı.')}>Beklemeye Al</button>
   </details>;
 }
 

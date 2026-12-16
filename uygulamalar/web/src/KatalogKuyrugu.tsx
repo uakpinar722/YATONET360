@@ -16,7 +16,7 @@ export function KatalogKuyrugu() {
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Açıklama</th><th className="sut-dar">Birim</th><th className="sut-dar">Durum</th><th>Öneri</th><th className="sut-dar">Kod</th><th>Gerekçe</th><th>İşlem</th></tr></thead>
     <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Açıklama">{x.aciklama}</td><td data-ad="Birim" className="sut-dar">{x.birim}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Kuyrukta' ? 'sari' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Öneri">{x.oneri_islem || '—'}</td><td data-ad="Kod" className="sut-dar">{x.kartela_kodu || '—'}</td><td data-ad="Gerekçe">{x.karar_gerekcesi || '—'}</td><td data-ad="İşlem">
       {x.durum === 'Kuyrukta' && <><label htmlFor={`kk-${x.kimlik}`}>Kataloğa Almama Gerekçesi</label><input id={`kk-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
-        <button className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/katalog-gelistirme/${x.kimlik}/alinmadi`, { gerekce: g[x.kimlik] }).then(() => { setM('Kalem dosyaya özgü bırakıldı.'); return yk(); }).catch((e) => setM((e as Error).message))}>Kataloğa Alma</button></>}
+        <button className="btn2 kucuk birincil" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/katalog-gelistirme/${x.kimlik}/alinmadi`, { gerekce: g[x.kimlik] }).then(() => { setM('Kalem dosyaya özgü bırakıldı.'); return yk(); }).catch((e) => setM((e as Error).message))}>Kataloğa Alma</button></>}
     </td></tr>)}</tbody></STablo></div>}
   </details>;
 }

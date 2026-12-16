@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
 import { KodKutulari } from './Giris';
 import { YardimIcerigi } from './Yardim';
+import { dugmeRenk } from './dugmeRenk';
 
 type Dil = 'tr' | 'en';
 
@@ -234,7 +235,7 @@ export function IlkAdimlar({ ben, bitti }: { ben: Ben; bitti: () => void }) {
           {kutu(AMAC[0]!, t.am1)}{kutu(AMAC[1]!, t.am2)}
           <label>{t.ka}</label>
           <div className="kanallar">{kutu('SMS', t.k1)}{kutu('E-posta', t.k2)}{kutu('Telefon', t.k3)}{kutu('WhatsApp', t.k4)}</div>
-          <button type="button" className="btn2 ust-bosluk" onClick={() => void izinGonder(new Set([...AMAC, ...KANAL]))}>{t.tum}</button>
+          <button type="button" className={`btn2 ust-bosluk ${dugmeRenk(String(t.tum))}`} onClick={() => void izinGonder(new Set([...AMAC, ...KANAL]))}>{t.tum}</button>
         </>
       )}
       {hata && <div className="hata" role="alert">{hata}</div>}

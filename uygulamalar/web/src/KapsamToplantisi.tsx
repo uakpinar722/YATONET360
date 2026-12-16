@@ -34,7 +34,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
         {v.ds && v.onKosul.length === 0 && <>
           <label htmlFor="kt-b">Toplantı Zamanı</label><input id="kt-b" type="datetime-local" value={p.baslangic} onChange={(e) => setP({ ...p, baslangic: e.target.value })} />
           <label htmlFor="kt-l">Görüntülü Görüşme Bağlantısı{gorsel ? ' (Saha Sorumlusu görüntülü katılır)' : ''}</label><input id="kt-l" value={p.baglanti} onChange={(e) => setP({ ...p, baglanti: e.target.value })} />
-          <button className="btn2" disabled={!p.baslangic || (gorsel && !p.baglanti.trim())} onClick={() => yap(() => istek(`/dosya/${id}/kapsam-toplantisi`, { baslangic: isoZaman(p.baslangic), baglanti: p.baglanti || undefined }), 'Toplantı planlandı; davetler gönderildi.')}>Toplantıyı Onayla</button>
+          <button className="btn2 evet" disabled={!p.baslangic || (gorsel && !p.baglanti.trim())} onClick={() => yap(() => istek(`/dosya/${id}/kapsam-toplantisi`, { baslangic: isoZaman(p.baslangic), baglanti: p.baglanti || undefined }), 'Toplantı planlandı; davetler gönderildi.')}>Toplantıyı Onayla</button>
         </>}
       </>}
       {t && <div>{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /> : tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={guvenliAdres(t.baglanti)} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}
@@ -50,7 +50,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
           <label htmlFor="kt-a">Aktarım Hedefi</label><select id="kt-a" value={k.aktarim} onChange={(e) => setK({ ...k, aktarim: e.target.value })}>{v.aktarimlar.map((x) => <option key={x}>{x}</option>)}</select>
           <label htmlFor="kt-m">Karar</label><textarea id="kt-m" value={k.metin} onChange={(e) => setK({ ...k, metin: e.target.value })} />
           <label htmlFor="kt-h">Hedef Tarih</label><input id="kt-h" type="date" value={k.hedef} onChange={(e) => setK({ ...k, hedef: e.target.value })} />
-          <button className="btn2 kucuk" disabled={!k.metin.trim() || !k.hedef} onClick={() => yap(() => istek(`/kapsam-toplantisi/${t.kimlik}/karar`, k).then(() => setK({ ...k, metin: '' })), 'Karar eklendi.')}>Kararı Ekle</button>
+          <button className="btn2 kucuk birincil" disabled={!k.metin.trim() || !k.hedef} onClick={() => yap(() => istek(`/kapsam-toplantisi/${t.kimlik}/karar`, k).then(() => setK({ ...k, metin: '' })), 'Karar eklendi.')}>Kararı Ekle</button>
           <label htmlFor="kt-t">Tutanak</label><textarea id="kt-t" value={tt} onChange={(e) => setTt(e.target.value)} />
           <button className="btn2" disabled={!tt.trim() || new Date(t.baslangic).getTime() > Date.now()} onClick={() => yap(() => istek(`/toplanti/${t.kimlik}/tutanak`, { tutanak: tt }).then(() => istek(`/toplanti/${t.kimlik}/kapat`, {})), 'Toplantı kapandı; kararlar görev olarak aktarıldı.')}>Tutanağı Kaydet ve Toplantıyı Kapat</button>
         </>}

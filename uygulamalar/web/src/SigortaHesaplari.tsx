@@ -35,5 +35,5 @@ export function SigortaHesaplari() {
     <label htmlFor="sh-e">Hesap Sahibi E-posta</label><input required id="sh-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} /></div>
     <div className="yan"><label htmlFor="sh-t">Hesap Sahibi Telefon</label><input id="sh-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
     <label htmlFor="sh-d">Yetkilendirme Yazısı (Tarih / Sayı)</label><input required id="sh-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} /></div>
-    <button className="btn2" disabled={!f.tsbKodu || !f.ad.trim() || !f.eposta.trim() || !f.dayanak.trim()} onClick={ac}>Hesap Aç</button></>;
+    <button className="btn2 birincil" disabled={!f.tsbKodu || !f.ad.trim() || !f.eposta.trim() || !f.dayanak.trim()} onClick={ac}>Hesap Aç</button></>;
 }

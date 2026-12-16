@@ -25,14 +25,14 @@ export function ImzaBeyani() {
       <label htmlFor="ib-k">Onaylayacak Kişi</label><select id="ib-k" value={f.kisi} onChange={(e) => setF({ ...f, kisi: e.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select></div>
       <label htmlFor="ib-o">Konu</label><input id="ib-o" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
       <label htmlFor="ib-i">İçerik</label><textarea id="ib-i" rows={4} value={f.icerik} onChange={(e) => setF({ ...f, icerik: e.target.value })} />
-      <button className="btn2" disabled={!f.kisi || !f.konu.trim() || !f.icerik.trim()} onClick={() => is(istek('/imza-beyani', f).then(() => setF({ ...f, konu: '', icerik: '' })), 'Belge onaya gönderildi.')}>Onaya Gönder</button>
+      <button className="btn2 evet" disabled={!f.kisi || !f.konu.trim() || !f.icerik.trim()} onClick={() => is(istek('/imza-beyani', f).then(() => setF({ ...f, konu: '', icerik: '' })), 'Belge onaya gönderildi.')}>Onaya Gönder</button>
     </details>
     {v.kayitlar.some((x) => x.benim) && <STablo><thead><tr><th>Belge</th><th>Kişi</th><th>Durum</th><th></th></tr></thead><tbody>
       {v.kayitlar.filter((x) => x.benim).map((x) => { const s = isl[x.kimlik] ?? { belge: '', gerekce: '' }; return <tr key={x.kimlik}><td>{x.belge_turu} · {x.konu}</td><td>{x.kisi}</td><td>{x.durum}{x.islak_gerekce ? ` (${x.islak_gerekce})` : ''}</td>
         <td>{x.durum === 'Onay Bekliyor' && <details><summary><span className="oz-bas">Sistem Erişimi Yok</span><span className="oz-ek">Islak İmza</span></summary><Talimat b="Sistem Erişimi Yok" />
           <BelgeSec ad="Islak İmzalı Belge" bagTuru="İmza Beyanı" bagKimligi={x.kimlik} deger={s.belge} sec={(b) => setIsl({ ...isl, [x.kimlik]: { ...s, belge: b } })} />
           <label htmlFor={`ib-g-${x.kimlik}`}>Gerekçe</label><input id={`ib-g-${x.kimlik}`} value={s.gerekce} onChange={(e) => setIsl({ ...isl, [x.kimlik]: { ...s, gerekce: e.target.value } })} />
-          <button className="btn2 kucuk" disabled={!s.belge || !s.gerekce.trim()} onClick={() => is(istek(`/imza-beyani/${x.kimlik}/islak-imza`, s), 'Islak imzalı belge kaydedildi.')}>Kaydet</button></details>}</td></tr>; })}
+          <button className="btn2 kucuk birincil" disabled={!s.belge || !s.gerekce.trim()} onClick={() => is(istek(`/imza-beyani/${x.kimlik}/islak-imza`, s), 'Islak imzalı belge kaydedildi.')}>Kaydet</button></details>}</td></tr>; })}
     </tbody></STablo>}
   </>;
 }

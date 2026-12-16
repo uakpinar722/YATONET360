@@ -20,9 +20,9 @@ export function DuyuruSeritleri() {
       <div className="not">{x.tur} · {zaman(x.baslangic)}{x.bitis ? ` – ${zaman(x.bitis)}` : ''} · {x.durum} · {x.talep_eden}{x.iade_gerekcesi ? ` · İade: ${x.iade_gerekcesi}` : ''}</div><div>{x.metin_tr}</div>{x.metin_en && <div className="not">{x.metin_en}</div>}
       {v.onay && x.durum === 'Onay Bekliyor' && <><button type="button" className="btn2 kucuk evet" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: true }), 'Şerit onaylandı; yayım görevi açıldı.')}>Onayla</button>
         <label htmlFor={`dsr-g-${x.kimlik}`}>İade Gerekçesi</label><input id={`dsr-g-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
-        <button type="button" className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: false, gerekce: g[x.kimlik] }), 'Talep iade edildi.')}>Gerekçeyle İade Et</button></>}
-      {v.yayin && x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Yayımlandı' }), 'Yayın kaydedildi.')}>Yayımlandı</button>}
-      {v.yayin && ['Onaylandı', 'Yayında'].includes(x.durum) && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Kaldırıldı' }), 'Kaldırma kaydedildi.')}>Kaldırıldı</button>}
+        <button type="button" className="btn2 kucuk ertele" disabled={!g[x.kimlik]?.trim()} onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: false, gerekce: g[x.kimlik] }), 'Talep iade edildi.')}>Gerekçeyle İade Et</button></>}
+      {v.yayin && x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk evet" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Yayımlandı' }), 'Yayın kaydedildi.')}>Yayımlandı</button>}
+      {v.yayin && ['Onaylandı', 'Yayında'].includes(x.durum) && <button type="button" className="btn2 kucuk hayir" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Kaldırıldı' }), 'Kaldırma kaydedildi.')}>Kaldırıldı</button>}
     </div>)}
     {v.talep && <><Bolum b="Şerit Talebi" />
       {/* CEO 14.12.2026: tür ve tarihler yan yana; metinler çok satırlı */}

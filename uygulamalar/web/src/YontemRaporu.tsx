@@ -30,7 +30,7 @@ export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirl
     {vf.map((x, n) => <div key={n} className="ozet"><label htmlFor={`vf-m-${n}`}>Malzeme</label><input id={`vf-m-${n}`} value={x.malzeme} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, malzeme: e.target.value } : z)))} />
       <label htmlFor={`vf-b-${n}`}>Hasar Bölgesi</label><input id={`vf-b-${n}`} value={x.bolge} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, bolge: e.target.value } : z)))} />
       <BelgeSec ad={`Veri Föyü ${n + 1}`} bagTuru="Dosya" bagKimligi={dosya} deger={x.belge} sec={(v) => setVf(vf.map((z, k) => (k === n ? { ...z, belge: v } : z)))} /></div>)}
-    <button className="btn2 kucuk" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
+    <button className="btn2 kucuk birincil" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
     <label htmlFor="yr-tur">Proses Türü (Sınır)</label><select id="yr-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TURLER.map((x) => <option key={x}>{x}</option>)}</select>
     {al('sicaklikMin', 'Sıcaklık Alt (°C) ')}{al('sicaklikMax', 'Sıcaklık Üst (°C) ')}{al('nemMin', 'Nem Alt (%) ')}{al('nemMax', 'Nem Üst (%) ')}
     <OnayaGonder rol="Teknik Müdür" className="btn2 kucuk" disabled={!f.kapsam.trim() || !f.malzeme.trim() || !f.sira.trim() || !vf.some((x) => x.malzeme.trim() && x.belge)} onClick={kaydet}>Onaya Gönder</OnayaGonder></>}</>;

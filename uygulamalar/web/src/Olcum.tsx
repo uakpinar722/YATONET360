@@ -36,6 +36,6 @@ export function Olcum({ dosya, olcumler, ekip, yenile }: { dosya: string; olcuml
     {sinirDisi && <><div className="uyari">Sonuç tolerans dışındadır; farklı bir ikinci doğrulayan zorunludur.</div>
       <label htmlFor="ol-ikinci">İkinci Doğrulayan</label><select id="ol-ikinci" value={f.ikinci} onChange={(e) => setF({ ...f, ikinci: e.target.value })}><option value="">Seçiniz</option>{ekip.map((x) => <option key={x.kullanici} value={x.kullanici}>{x.ad_soyad}</option>)}</select></>}
     <IsEmriSec dosya={dosya} deger={ie} degisti={setIe} kimlik="ol-ie" />
-    <button className="btn2" disabled={!f.nokta.trim() || !f.buyukluk.trim() || !f.birim.trim() || !f.yontem.trim() || !f.cihaz.trim() || !f.ham.trim() || d === undefined || Number.isNaN(d) || (sinirDisi && !f.ikinci)} onClick={kaydet}>Ölçümü Kaydet</button>
+    <button className="btn2 birincil" disabled={!f.nokta.trim() || !f.buyukluk.trim() || !f.birim.trim() || !f.yontem.trim() || !f.cihaz.trim() || !f.ham.trim() || d === undefined || Number.isNaN(d) || (sinirDisi && !f.ikinci)} onClick={kaydet}>Ölçümü Kaydet</button>
   </details>;
 }

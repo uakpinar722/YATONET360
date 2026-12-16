@@ -44,11 +44,11 @@ export function GarantiMali({ id }: { id: string }) {
         {['Kabul', 'Kısmen Kabul', 'Ret'].includes(s.durum ?? '') && <><label htmlFor={`uka-${x.kimlik}`}>Üretici Karar Tarihi</label><input id={`uka-${x.kimlik}`} type="date" value={s.kararTarihi ?? ''} onChange={(e) => set({ ...s, kararTarihi: e.target.value })} />
           {s.durum !== 'Ret' && <><label htmlFor={`uks-${x.kimlik}`}>Karşılanan Tutar (EUR)</label><input id={`uks-${x.kimlik}`} inputMode="decimal" value={s.karsilanan ?? ''} onChange={(e) => set({ ...s, karsilanan: e.target.value })} /></>}
           <label htmlFor={`un-${x.kimlik}`}>Üretici Sonuç Notu</label><input id={`un-${x.kimlik}`} value={s.sonucNotu ?? ''} onChange={(e) => set({ ...s, sonucNotu: e.target.value })} /></>}
-        <button className="btn2 kucuk" disabled={!s.durum} onClick={() => is(istek(`/uretici-garanti-basvurusu/${x.kimlik}/durum`, s), 'Başvuru durumu güncellendi.')}>Kaydet</button></div>}</div>; })}
+        <button className="btn2 kucuk birincil" disabled={!s.durum} onClick={() => is(istek(`/uretici-garanti-basvurusu/${x.kimlik}/durum`, s), 'Başvuru durumu güncellendi.')}>Kaydet</button></div>}</div>; })}
     <div className="ozet">
       {al(ub, (x) => setUb(x as typeof ub), 'marka', 'Ekipman Markası')}{al(ub, (x) => setUb(x as typeof ub), 'model', 'Ekipman Modeli')}{al(ub, (x) => setUb(x as typeof ub), 'seriNo', 'Ekipman Seri No')}{al(ub, (x) => setUb(x as typeof ub), 'parcaNo', 'Ekipman Parça No')}
       {al(ub, (x) => setUb(x as typeof ub), 'ariza', 'Arıza Tanımı')}{al(ub, (x) => setUb(x as typeof ub), 'arizaTarihi', 'Arıza Tarihi', 'date')}{al(ub, (x) => setUb(x as typeof ub), 'garantiBitis', 'Garanti Bitişi', 'date')}{al(ub, (x) => setUb(x as typeof ub), 'uretici', 'Üretici veya Yetkili Servis')}
-      <button className="btn2 kucuk" disabled={!ub.marka.trim() || !ub.ariza.trim() || !ub.arizaTarihi || !ub.uretici.trim() || (!ub.seriNo.trim() && !ub.parcaNo.trim())} onClick={() => is(istek(`/dosya/${id}/uretici-garanti-basvurusu`, { ...ub, garantiBitis: ub.garantiBitis || undefined }), 'Üretici garanti başvurusu açıldı.')}>Başvuru Aç</button>
+      <button className="btn2 kucuk birincil" disabled={!ub.marka.trim() || !ub.ariza.trim() || !ub.arizaTarihi || !ub.uretici.trim() || (!ub.seriNo.trim() && !ub.parcaNo.trim())} onClick={() => is(istek(`/dosya/${id}/uretici-garanti-basvurusu`, { ...ub, garantiBitis: ub.garantiBitis || undefined }), 'Üretici garanti başvurusu açıldı.')}>Başvuru Aç</button>
     </div>
   </details>;
 }
@@ -66,13 +66,13 @@ export function KdvIade() {
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dönem</th><th className="tutar">İade Tutarı</th><th className="tutar">Fatura</th><th className="sut-dar">Durum</th><th className="sut-dar">Başvuru</th><th className="tutar">Sonuç</th><th>İade Nedeni</th><th>İşlem</th></tr></thead>
     <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dönem"><b>{x.donem}</b></td><td data-ad="İade Tutarı" className="tutar">{tl(x.iade_tutari_tl)}</td><td data-ad="Fatura" className="tutar">{x.fatura_sayisi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Başvuru" className="sut-dar">{x.vergi_dairesi_basvuru_no || '—'}</td><td data-ad="Sonuç" className="tutar">{x.sonuc_tutari_tl !== null ? tl(x.sonuc_tutari_tl) : '—'}</td><td data-ad="İade Nedeni">{x.iade_nedeni || '—'}</td><td data-ad="İşlem">
       {x.durum !== 'Sonuçlandı' && <div className="tam"><label htmlFor={`ki-${x.kimlik}`}>{x.durum === 'Hazırlanıyor' ? 'Mali Müşavire Gönderim Tarihi' : x.durum === 'Mali Müşavirde' ? 'Vergi Dairesi Başvuru No' : 'Sonuç Tutarı (TL)'}</label>
-        <input id={`ki-${x.kimlik}`} type={x.durum === 'Hazırlanıyor' ? 'date' : 'text'} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk" disabled={!g[x.kimlik]} onClick={() => ilerlet(x)}>İlerlet</button></div>}</td></tr>)}</tbody></STablo></div>}
+        <input id={`ki-${x.kimlik}`} type={x.durum === 'Hazırlanıyor' ? 'date' : 'text'} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!g[x.kimlik]} onClick={() => ilerlet(x)}>İlerlet</button></div>}</td></tr>)}</tbody></STablo></div>}
     <div className="ozet">
       <div className="yan"><label htmlFor="kd-d">Dönem (YYYY-AA)</label><input id="kd-d" value={f.donem} onChange={(e) => setF({ ...f, donem: e.target.value })} />
       <label htmlFor="kd-n">İade Nedeni</label><input id="kd-n" value={f.neden} onChange={(e) => setF({ ...f, neden: e.target.value })} />
       <label htmlFor="kd-f">Fatura Kayıtları (Virgülle)</label><input id="kd-f" value={f.faturalar} onChange={(e) => setF({ ...f, faturalar: e.target.value })} /></div>
       <label htmlFor="kd-t">İade Tutarı (TL)</label><input id="kd-t" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
-      <button className="btn2 kucuk" disabled={!f.donem || !f.faturalar.trim() || !f.tutar} onClick={() => void istek('/kdv-iade', { donem: f.donem, neden: f.neden || undefined, faturalar: f.faturalar.split(',').map((x) => x.trim()).filter(Boolean), tutar: f.tutar }).then(() => { setM('KDV iade dosyası açıldı.'); return yk(); }).catch((e) => setM(e.message))}>Dosya Aç</button>
+      <button className="btn2 kucuk birincil" disabled={!f.donem || !f.faturalar.trim() || !f.tutar} onClick={() => void istek('/kdv-iade', { donem: f.donem, neden: f.neden || undefined, faturalar: f.faturalar.split(',').map((x) => x.trim()).filter(Boolean), tutar: f.tutar }).then(() => { setM('KDV iade dosyası açıldı.'); return yk(); }).catch((e) => setM(e.message))}>Dosya Aç</button>
     </div>
   </details>;
 }

@@ -26,7 +26,7 @@ export function IsKurallari() {
     {/* YG-537: iş türünün hedef süre, uyarı, eskalasyon, duraklama, iade ve vekâlet kuralı */}
     <div className="soru"><span><label htmlFor="ik-it">İş Türü</label><input id="ik-it" placeholder="Fiyat Teklifi Onayı" value={it.tur} onChange={(e) => setIt({ ...it, tur: e.target.value })} /></span>
       <span><label htmlFor="ik-on">Öncelik</label><select id="ik-on" value={it.oncelik} onChange={(e) => setIt({ ...it, oncelik: e.target.value })}>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((x) => <option key={x}>{x}</option>)}</select></span>
-      <button className="btn2 kucuk" disabled={!it.tur.trim()} onClick={turGetir}>İş Türü Kuralı</button></div>
+      <button className="btn2 kucuk birincil" disabled={!it.tur.trim()} onClick={turGetir}>İş Türü Kuralı</button></div>
     {tk && <div className="ozet"><Bolum b="İş Türü Kuralı" ad={<>{tk.tur} · <Oncelik o={tk.oncelik} /> · {tk.kaynak}</>} />
       {tk.onay.hedefSureDk !== null && <div>Onay süresi {sure(tk.onay.hedefSureDk)}: {tk.onay.adimlar.map((a) => `${a.adim} ${sure(a.dakika)} (${a.alici})`).join(' → ')}</div>}
       <div>Görevde süre dolunca sorumluya, {tk.gorev.eskalasyonSaat} saat sonra karar merciine bildirim.</div>
@@ -43,7 +43,7 @@ export function IsKurallari() {
         <span><label htmlFor="ik-ack">Açıklama</label><input id="ik-ack" value={g.aciklama} onChange={(e) => setG({ ...g, aciklama: e.target.value })} /></span>
         <span><label htmlFor="ik-tutar">Tutar (KDV Hariç)</label><input id="ik-tutar" inputMode="decimal" placeholder="1.234,56" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} /></span>
         <span><label htmlFor="ik-pb">Para Birimi</label><select id="ik-pb" value={g.pb} onChange={(e) => setG({ ...g, pb: e.target.value })}>{['EUR', 'TL', 'USD', 'GBP'].map((x) => <option key={x}>{x}</option>)}</select></span>
-        <button className="btn2 kucuk" disabled={!g.eski || !g.yeni} onClick={denetle}>Denetle</button>
+        <button className="btn2 kucuk birincil" disabled={!g.eski || !g.yeni} onClick={denetle}>Denetle</button>
       </div>
       {d && <div className={d.izinli ? 'not' : 'hata'} role="status">{d.izinli ? 'Geçiş izinlidir.' : d.hatalar.join(' ')}{d.uyarilar.length > 0 && ` ${d.uyarilar.join(' ')}`}{d.sureDurur && ' Bu durumda süre sayacı durur.'}{d.cevrim && ` ${d.cevrim.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${d.cevrim.paraBirimi} = ${d.cevrim.eur.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR (TCMB satış, ${new Date(`${d.cevrim.kurTarihi}T00:00:00`).toLocaleDateString('tr-TR')}).`}{d.limit && ` Onay: ${d.limit.yeterli ? 'tutar limitinizdedir' : `tutar limitinizi aşar; onay makamı ${d.limit.makam}`}.`}</div>}
       {v.beklemede.length > 0 && <><Bolum b="Beklemede İşareti" /><div className="tablo"><STablo className="kartli"><thead><tr><th>Neden</th><th className="sut-dar">Sayaç</th></tr></thead>

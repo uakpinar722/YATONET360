@@ -29,12 +29,12 @@ export function OdemeTakvimi() {
       <div className="tablo" data-t="odeme-takvimi"><STablo className="kartli"><thead><tr><th>Vade</th><th>Tür</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
         <tbody>{v.satirlar.map((s, n) => <tr key={`${s.kaynak}-${s.kimlik ?? n}`}><td data-ad="Vade">{tr(s.vade)}</td><td data-ad="Tür">{s.kaynak}</td><td data-ad="Açıklama">{s.aciklama}</td>
           <td data-ad="Tutar">{s.tutar_eur !== null ? eur(s.tutar_eur) : s.tutar_tl !== null ? `${s.tutar_tl.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL` : '—'}</td>
-          <td>{['Vergi', 'SGK', 'Maaş', 'Masraf', 'Diğer'].includes(s.kaynak) && s.kimlik && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/odeme-takvimi/kalem/${s.kimlik}/odendi`, {}), 'Ödeme kaydedildi.')}>Ödendi</button>}</td></tr>)}</tbody></STablo></div>
+          <td>{['Vergi', 'SGK', 'Maaş', 'Masraf', 'Diğer'].includes(s.kaynak) && s.kimlik && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/odeme-takvimi/kalem/${s.kimlik}/odendi`, {}), 'Ödeme kaydedildi.')}>Ödendi</button>}</td></tr>)}</tbody></STablo></div>
       <label htmlFor="ot-t">Ödeme Türü</label><select id="ot-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Vergi', 'SGK', 'Maaş', 'Masraf', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="ot-a">Ödeme Açıklaması</label><input required id="ot-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <div className="yan"><label htmlFor="ot-u">Tutar (TL)</label><input id="ot-u" inputMode="decimal" value={f.tutarTl} onChange={(e) => setF({ ...f, tutarTl: e.target.value })} />
       <label htmlFor="ot-v">Vade</label><input required id="ot-v" type="date" value={f.vade} onChange={(e) => setF({ ...f, vade: e.target.value })} /></div>
-      <button className="btn2" disabled={!f.aciklama.trim() || !f.vade} onClick={() => void yap(() => istek('/odeme-takvimi/kalem', { tur: f.tur, aciklama: f.aciklama, vade: f.vade, tutarTl: f.tutarTl ? sayiOku(f.tutarTl) : undefined }).then(() => setF({ tur: f.tur, aciklama: '', tutarTl: '', vade: '' })), 'Ödeme takvime eklendi.')}>Takvime Ekle</button>
+      <button className="btn2 birincil" disabled={!f.aciklama.trim() || !f.vade} onClick={() => void yap(() => istek('/odeme-takvimi/kalem', { tur: f.tur, aciklama: f.aciklama, vade: f.vade, tutarTl: f.tutarTl ? sayiOku(f.tutarTl) : undefined }).then(() => setF({ tur: f.tur, aciklama: '', tutarTl: '', vade: '' })), 'Ödeme takvime eklendi.')}>Takvime Ekle</button>
     </Blok>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { dugmeRenk } from './dugmeRenk';
 
 type T = { hata: string; islem: string; hedef: string };
 /** YG-1386: takılan adımda tek cümlelik açıklama ve yapılacak işin düğmesi; düğme ilgili alanı açar ve odaklar. */
@@ -11,5 +12,5 @@ export function TakilanAdim() {
     for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true;
     el.scrollIntoView({ block: 'center' }); el.focus();
   };
-  return <div className="uyari" role="alert" data-t="takilan">{t.hata} <button className="btn2 kucuk" onClick={git}>{t.islem}</button></div>;
+  return <div className="uyari" role="alert" data-t="takilan">{t.hata} <button className={`btn2 kucuk ${dugmeRenk(String(t.islem))}`} onClick={git}>{t.islem}</button></div>;
 }

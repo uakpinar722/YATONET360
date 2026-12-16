@@ -67,7 +67,7 @@ export function VekaletSayfasi() {
             <tr key={k.kimlik}>
               <td data-ad="No">{k.kimlik}</td><td data-ad="Asıl Görevli">{k.asil}</td><td data-ad="Vekil">{k.vekil}</td><td data-ad="Rol">{k.rol}</td>
               <td data-ad="Tarih">{gun(k.baslangic)} – {gun(k.bitis)}</td><td data-ad="Durum">{k.durum}</td>
-              <td data-ad="İşlem">{k.benim && k.durum === 'Aktif' ? <button className="btn2 kucuk" onClick={() => void bitir(k.kimlik)}>Sonlandır</button> : '—'}</td>
+              <td data-ad="İşlem">{k.benim && k.durum === 'Aktif' ? <button className="btn2 kucuk hayir" onClick={() => void bitir(k.kimlik)}>Sonlandır</button> : '—'}</td>
             </tr>
           ))}</tbody>
         </STablo></div>

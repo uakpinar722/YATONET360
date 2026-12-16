@@ -44,7 +44,7 @@ export function SigortaTalimat({ dosyalar }: { dosyalar: { kimlik: string; ad: s
   return <details><summary>Talimat Değişikliği Bildir</summary><Talimat b="Talimat Değişikliği Bildir" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="st-d">Dosya</label><select id="st-d" value={d} onChange={(e) => setD(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.ad}</option>)}</select>
     <label htmlFor="st-m">Talimat Değişikliği</label><textarea id="st-m" rows={2} value={x} onChange={(e) => setX(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!d || !x.trim()} onClick={() => void istek(`/sigorta/dosya/${d}/talimat-degisikligi`, { metin: x }).then(() => { setM('Talimat değişikliğiniz iletildi.'); setX(''); }).catch((e) => setM(e.message))}>Gönder</button></details>;
+    <button className="btn2 kucuk birincil" disabled={!d || !x.trim()} onClick={() => void istek(`/sigorta/dosya/${d}/talimat-degisikligi`, { metin: x }).then(() => { setM('Talimat değişikliğiniz iletildi.'); setX(''); }).catch((e) => setM(e.message))}>Gönder</button></details>;
 }
 
 type DosyaAyrinti = { dosyaNo: string; hasarNo: string | null; policeNo: string | null; yat: string; durum: string; ilerleme: number; asamalar: { ad: string; tarih: string | null }[]; teklifler: { kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; genel_toplam_eur: string }[]; raporlar: { kimlik: string; rapor_no: string; rapor_turu: string }[] };
@@ -76,5 +76,5 @@ export function SigortaKullaniciKapatma() {
   return <details><summary>Kullanıcı Hesabı Kapatma Talebi</summary><Talimat b="Kullanıcı Hesabı Kapatma Talebi" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="sk-k">Kullanıcı</label><select id="sk-k" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select>
     <label htmlFor="sk-g">Gerekçe</label><input id="sk-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.kullanici || !f.gerekce.trim()} onClick={() => void istek('/sigorta/kullanici-kapatma-talebi', f).then(() => { setM('Talebiniz iletildi.'); setF({ kullanici: '', gerekce: '' }); }).catch((e) => setM(e.message))}>Talep Gönder</button></details>;
+    <button className="btn2 kucuk birincil" disabled={!f.kullanici || !f.gerekce.trim()} onClick={() => void istek('/sigorta/kullanici-kapatma-talebi', f).then(() => { setM('Talebiniz iletildi.'); setF({ kullanici: '', gerekce: '' }); }).catch((e) => setM(e.message))}>Talep Gönder</button></details>;
 }

@@ -41,7 +41,7 @@ function DosyaOzetPaneli({ id, no }: { id?: string; no: string }) {
     {v.kisa_teknik_tanim && <AD et="Kısa Teknik Tanım">{v.kisa_teknik_tanim}</AD>}
     {v.sigorta?.sigortaci_adi && <AD et="Sigorta">{v.sigorta.sigortaci_adi}{v.sigorta.sigorta_hasar_dosya_no ? ` · ${v.sigorta.sigorta_hasar_dosya_no}` : ''}</AD>}
     {(v.yapilacaklar ?? []).length > 0 && <AD et="Yapılacaklar">{v.yapilacaklar!.slice(0, 4).map((x) => `${x.is} (${x.sorumlu})`).join(' · ')}</AD>}
-    <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: v.dosya_no }))}>Dosyayı Aç</button></div>
+    <div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: v.dosya_no }))}>Dosyayı Aç</button></div>
   </div>;
 }
 

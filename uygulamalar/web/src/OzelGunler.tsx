@@ -18,5 +18,5 @@ export function OzelGunler() {
     {v.dogumGunuGirebilir && <details><summary>Doğum Günüm</summary><Talimat b="Doğum Günüm" />{m && <div className="not" role="status">{m}</div>}
       <div className="yan"><label htmlFor="og-ay">Ay</label><select id="og-ay" value={g.slice(0, 2)} onChange={(e) => setG(`${e.target.value}-${g.slice(3) || '01'}`)}><option value="">Seçiniz</option>{AY.map((a, i) => <option key={a} value={String(i + 1).padStart(2, '0')}>{a}</option>)}</select>
       <label htmlFor="og-gun">Gün</label><select id="og-gun" value={g.slice(3)} onChange={(e) => setG(`${g.slice(0, 2) || '01'}-${e.target.value}`)}><option value="">Seçiniz</option>{Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => <option key={d} value={d}>{Number(d)}</option>)}</select></div>
-      <button className="btn2 kucuk" onClick={() => void istek('/ozel-gunler/dogum-gunu', { gun: g }).then(() => { setM('Kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></details>}</>;
+      <button className="btn2 kucuk birincil" onClick={() => void istek('/ozel-gunler/dogum-gunu', { gun: g }).then(() => { setM('Kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></details>}</>;
 }

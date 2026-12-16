@@ -27,7 +27,7 @@ export function ProsesFirma({ isEmri }: { isEmri: string }) {
     {al('zaman', 'Seans Zamanı', 'datetime-local')}{al('sicaklik', 'Sıcaklık (°C)')}{al('nem', 'Bağıl Nem (%)')}
     {kompozit ? <>{al('recine', 'Reçine (kg)')}{al('sertlestirici', 'Sertleştirici (kg)')}{al('katlar', 'Kat Sırası')}{al('vakum', 'Vakum Değeri')}{al('vakumSure', 'Vakum Süresi (dk)')}</> : al('malzeme', 'Malzeme ve Parti No')}
     {al('sorumlu', 'Sorumlu Rol')}
-    <button className="btn2 kucuk" onClick={kaydet}>Seansı Kaydet</button></div>;
+    <button className="btn2 kucuk birincil" onClick={kaydet}>Seansı Kaydet</button></div>;
 }
 
 /** YG-1455, YG-282, PRS-1: Teknik Uzman sınırları girer, sınır dışı seansa karar verir, seansı sonuçlandırır. */
@@ -44,13 +44,13 @@ export function ProsesLgm({ isEmri }: { isEmri: string }) {
     <tbody>{v.seanslar.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Seans" className="sut-dar">{x.seans_no}</td><td data-ad="Sıcaklık (°C)" className="tutar">{x.sicaklik}</td><td data-ad="Nem" className="tutar">%{x.nem}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Karar Bekliyor' || x.durum === 'Girildi' ? 'sari' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Sınır Dışı">{x.sinir_disi.length ? <em className="rozet kirmizi">{x.sinir_disi.join(', ')}</em> : '—'}</td><td data-ad="Karar">{x.karar || '—'}</td><td data-ad="İşlem">{v.tu && x.durum === 'Karar Bekliyor' && <div className="tam">
       <label htmlFor={`pg-${x.kimlik}`}>Karar Gerekçesi</label><input id={`pg-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
       <button className="btn2 kucuk" onClick={() => is(istek(`/proses-seansi/${x.kimlik}/karar`, { karar: 'Devam', gerekce: g[x.kimlik] }), 'Karar kaydedildi.')}>Devam</button>
-      <button className="btn2 kucuk" onClick={() => is(istek(`/proses-seansi/${x.kimlik}/karar`, { karar: 'Durdur', gerekce: g[x.kimlik] }), 'İş durduruldu.')}>Durdur</button></div>}
+      <button className="btn2 kucuk hayir" onClick={() => is(istek(`/proses-seansi/${x.kimlik}/karar`, { karar: 'Durdur', gerekce: g[x.kimlik] }), 'İş durduruldu.')}>Durdur</button></div>}
       {v.tu && x.durum === 'Girildi' && <div className="tam">
-        <button className="btn2 kucuk" onClick={() => is(istek(`/proses-seansi/${x.kimlik}/sonuc`, { sonuc: 'Uygun' }), 'Seans onaylandı.')}>Uygun</button>
+        <button className="btn2 kucuk evet" onClick={() => is(istek(`/proses-seansi/${x.kimlik}/sonuc`, { sonuc: 'Uygun' }), 'Seans onaylandı.')}>Uygun</button>
         <label htmlFor={`pu-${x.kimlik}`}>Uygunsuzluk Kaydı</label><select required id={`pu-${x.kimlik}`} value={u[x.kimlik] ?? ''} onChange={(e) => setU({ ...u, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{(v.uygunsuzluklar ?? []).map((n) => <option key={n.kimlik} value={n.kimlik}>{n.uygunsuzluk_no}</option>)}</select>
-        <button className="btn2 kucuk" disabled={!u[x.kimlik]} onClick={() => is(istek(`/proses-seansi/${x.kimlik}/sonuc`, { sonuc: 'Uygun Değil', uygunsuzluk: u[x.kimlik] }), 'Sonuç kaydedildi.')}>Uygun Değil</button></div>}</td></tr>)}</tbody></STablo></div>}
+        <button className="btn2 kucuk hayir" disabled={!u[x.kimlik]} onClick={() => is(istek(`/proses-seansi/${x.kimlik}/sonuc`, { sonuc: 'Uygun Değil', uygunsuzluk: u[x.kimlik] }), 'Sonuç kaydedildi.')}>Uygun Değil</button></div>}</td></tr>)}</tbody></STablo></div>}
     {v.tu && <>
       <label htmlFor={`ps-t-${isEmri}`}>Proses Türü (Sınır)</label><select id={`ps-t-${isEmri}`} value={s.tur} onChange={(e) => setS({ ...s, tur: e.target.value })}>{TURLER.map((x) => <option key={x}>{x}</option>)}</select>
       {al('sicaklikMin', 'Sıcaklık Alt (°C)')}{al('sicaklikMax', 'Sıcaklık Üst (°C)')}{al('nemMin', 'Nem Alt (%)')}{al('nemMax', 'Nem Üst (%)')}{al('dayanak', 'Dayanak (Üretici Verisi veya Yöntem Belgesi)')}
-      <button className="btn2 kucuk" disabled={!s.dayanak.trim()} onClick={() => is(istek(`/is-emri/${isEmri}/proses-siniri`, { ...s }), 'Sınırlar kaydedildi.')}>Sınırları Kaydet</button></>}</>;
+      <button className="btn2 kucuk birincil" disabled={!s.dayanak.trim()} onClick={() => is(istek(`/is-emri/${isEmri}/proses-siniri`, { ...s }), 'Sınırlar kaydedildi.')}>Sınırları Kaydet</button></>}</>;
 }

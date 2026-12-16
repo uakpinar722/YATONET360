@@ -18,5 +18,5 @@ export function KislikSorumlusu({ dosya }: { dosya: string }) {
       <optgroup label="Dosya Ekibi">{d.ekip.map((x) => <option key={x.kimlik} value={`p:${x.kimlik}`}>{x.rol ? `${x.rol} (${x.ad_soyad})` : x.ad_soyad}</option>)}</optgroup>
       <optgroup label="Dosya Tarafları">{d.taraflar.map((x) => <option key={x.kimlik} value={`t:${x.kimlik}`}>{x.kisi_adi_soyadi} ({x.taraf_rolu})</option>)}</optgroup>
     </select>
-    <button className="btn2 kucuk" disabled={!sec} onClick={kaydet}>Kaydet</button></>;
+    <button className="btn2 kucuk birincil" disabled={!sec} onClick={kaydet}>Kaydet</button></>;
 }

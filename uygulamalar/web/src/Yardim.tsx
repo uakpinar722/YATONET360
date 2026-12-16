@@ -44,7 +44,7 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
       <label htmlFor="yd-m">{f.tur === 'Sıkça Sorulan Soru' ? 'Yanıt' : 'Açıklama'}</label><textarea id="yd-m" rows={3} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />
       <div className="yan"><label htmlFor="yd-d">Dil</label><select id="yd-d" value={f.dil} onChange={(e) => setF({ ...f, dil: e.target.value })}><option>Türkçe</option><option>İngilizce</option></select>
       <label htmlFor="yd-h">Hedef Kitle</label><select id="yd-h" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })}>{v.hedefler.map((x) => <option key={x}>{x}</option>)}</select></div>
-      <button className="btn2 kucuk" disabled={!f.baslik.trim()} onClick={() => is(istek('/yardim-icerigi', f).then((r) => { setF({ ...f, baslik: '', metin: '' }); return r; }), 'İçerik eklendi.')}>Ekle</button>
+      <button className="btn2 kucuk birincil" disabled={!f.baslik.trim()} onClick={() => is(istek('/yardim-icerigi', f).then((r) => { setF({ ...f, baslik: '', metin: '' }); return r; }), 'İçerik eklendi.')}>Ekle</button>
     </details>}
   </>;
 }
@@ -81,7 +81,7 @@ export function RolKarti() {
       <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Düğme</th><th className="sut-dar">Sayfa</th><th>Basınca Ne Olur</th></tr></thead>
         <tbody>{Object.entries(k.dugmeler).map(([d, x]) => { const a = dugmeAdi(k, d); return <tr key={d}><td data-ad="Düğme" className="sut-dar"><em className="rozet lac">{a.ad}</em></td><td data-ad="Sayfa" className="sut-dar">{a.sekme || '—'}</td><td data-ad="Basınca Ne Olur">{dugmeMetni(x).map((t, n) => <span key={n}>{n > 0 && <br />}{t}</span>)}</td></tr>; })}</tbody></STablo></div>
       {k.tur.length > 0 && <><h3 className="kart-alt">İlk Kullanım Turu</h3><ol className="kart-tur">{k.tur.map((t, n) => <li key={n}><b>{t.baslik}</b>: {t.metin}</li>)}</ol></>}
-      <div className="dugmeler"><button className="btn2 kucuk" onClick={() => kartYazdir(k)}>Kartı Yazdır</button></div>
+      <div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => kartYazdir(k)}>Kartı Yazdır</button></div>
     </details>)}
   </>;
 }

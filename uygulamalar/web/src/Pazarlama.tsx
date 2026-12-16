@@ -16,7 +16,7 @@ export function PazarlamaIletileri() {
   return <details><summary><span className="oz-bas">Pazarlama İletileri</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Pazarlama İletileri" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <div className="not">İleti bulunmamaktadır.<div className="ilk-adim">İlk adım: İleti metnini yazıp CEO onayına gönderiniz; onaydan sonra yalnız ticari ileti onayı verenlere gider.</div></div> : l.map((x) => <div key={x.kimlik} className="kart">
       <div className="not">{x.konu} · {x.kanallar.join(', ')} · {x.durum}{x.durum === 'Gönderildi' ? ` · Giden ${x.giden} · Engellenen ${x.engellenen}` : ''}</div><div>{x.metin_tr}</div>
-      {x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk" onClick={() => is(istek(`/pazarlama-iletisi/${x.kimlik}/gonder`, {}), (r) => { const v = r as { kuyruk: number; engel: number }; return `${v.kuyruk} gönderim kuyruğa alındı; ${v.engel} onaysız gönderim engellendi.`; })}>Gönder</button>}</div>)}
+      {x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk birincil" onClick={() => is(istek(`/pazarlama-iletisi/${x.kimlik}/gonder`, {}), (r) => { const v = r as { kuyruk: number; engel: number }; return `${v.kuyruk} gönderim kuyruğa alındı; ${v.engel} onaysız gönderim engellendi.`; })}>Gönder</button>}</div>)}
     <Bolum b="Yeni İleti" />
     <label htmlFor="pz-k">Konu</label><input id="pz-k" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor="pz-t">Türkçe Metin</label><textarea id="pz-t" maxLength={1000} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />

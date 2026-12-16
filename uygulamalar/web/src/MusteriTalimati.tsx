@@ -12,5 +12,5 @@ export function MusteriTalimati({ dosya }: { dosya: string }) {
     <label htmlFor="mt-l">Mali Limit (EUR)</label><input required id="mt-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} />
     <label htmlFor="mt-h">Hedef Tarih</label><input required id="mt-h" type="date" value={f.hedef} onChange={(e) => setF({ ...f, hedef: e.target.value })} /></div>
     <label htmlFor="mt-m">Talimat Metni</label><textarea required id="mt-m" value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />
-    <button className="btn2" disabled={!f.limit || !f.hedef || !f.metin.trim()} onClick={kaydet}>Talimatı Kaydet</button></div></>;
+    <button className="btn2 birincil" disabled={!f.limit || !f.hedef || !f.metin.trim()} onClick={kaydet}>Talimatı Kaydet</button></div></>;
 }

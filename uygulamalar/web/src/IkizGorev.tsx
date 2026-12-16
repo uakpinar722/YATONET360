@@ -31,6 +31,6 @@ export function IkizGorevler({ tum = false }: { tum?: boolean }) {
     {tum && v.devirler.length > 0 && <><Bolum b="Rol Devirleri" />
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th>Eski</th><th>Yeni</th><th className="sut-dar">Durum</th><th className="sut-dar tutar">Açık Kalem</th></tr></thead>
         <tbody>{v.devirler.map((d) => <tr key={d.kimlik}><td data-ad="Rol">{d.rol_adi}</td><td data-ad="Eski">{d.eski}</td><td data-ad="Yeni">{d.yeni ?? '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(d.durum)}`}>{d.durum}</em></td><td data-ad="Açık Kalem" className="sut-dar tutar">{d.kalem}</td></tr>)}</tbody></STablo></div></>}
-    {tum && v.uygular && <button className="btn2 kucuk" onClick={uygula}>İkiz Görev Planını Uygula</button>}
+    {tum && v.uygular && <button className="btn2 kucuk evet" onClick={uygula}>İkiz Görev Planını Uygula</button>}
   </details>;
 }

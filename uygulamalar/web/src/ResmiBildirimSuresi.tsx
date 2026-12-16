@@ -17,7 +17,7 @@ export function ResmiBildirimSuresi({ muhatap }: { muhatap: string }) {
     {v.duzenler && <details><summary>Süreyi Gir ({muhatap})</summary><Talimat b="Resmî Bildirim Süresi" />
       <div className="yan"><label htmlFor="rbs-s">Süre (Saat)</label><input id="rbs-s" inputMode="decimal" value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} />
       <label htmlFor="rbs-d">Mevzuat Dayanağı</label><input id="rbs-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })} /></div>
-      <button className="btn2 kucuk" disabled={!f.saat || !f.dayanak.trim()} onClick={() => void istek('/acil/resmi-bildirim-suresi', { muhatap, saat: sayiOku(f.saat, false), dayanak: f.dayanak }).then(() => { setM('Süre kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
+      <button className="btn2 kucuk birincil" disabled={!f.saat || !f.dayanak.trim()} onClick={() => void istek('/acil/resmi-bildirim-suresi', { muhatap, saat: sayiOku(f.saat, false), dayanak: f.dayanak }).then(() => { setM('Süre kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
       {m && <div className="not" role="status">{m}</div>}
     </details>}
   </>;

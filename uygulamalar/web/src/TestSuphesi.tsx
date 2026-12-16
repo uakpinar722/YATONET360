@@ -17,6 +17,6 @@ export function TestSuphesi() {
     {m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th className="sut-dar">No</th><th>Ad</th><th className="sut-dar">Telefon</th><th className="sut-dar" /></tr></thead>
     <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><em className="rozet lac">{x.tur}</em></td><td data-ad="No" className="sut-dar">{x.no}</td><td data-ad="Ad"><b>{x.ad}</b></td><td data-ad="Telefon" className="sut-dar">{x.telefon || '—'}</td><td className="sut-dar">
-      <div className="dugmeler"><button className="btn2 kucuk hayir" onClick={() => karar(x, 'Ayıklandı')}>Ayıklandı</button><button className="btn2 kucuk" onClick={() => karar(x, 'Gerçek Kayıt')}>Gerçek Kayıt</button></div></td></tr>)}</tbody></STablo></div>}
+      <div className="dugmeler"><button className="btn2 kucuk hayir" onClick={() => karar(x, 'Ayıklandı')}>Ayıklandı</button><button className="btn2 kucuk evet" onClick={() => karar(x, 'Gerçek Kayıt')}>Gerçek Kayıt</button></div></td></tr>)}</tbody></STablo></div>}
   </>;
 }

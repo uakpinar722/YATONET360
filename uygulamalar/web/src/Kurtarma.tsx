@@ -33,7 +33,7 @@ export function HesapKurtarma() {
       <form className="ozet" onSubmit={(e) => void bul(e)}>
         <label htmlFor="hk-a">Kullanıcının E-postası veya Cep Telefonu</label>
         <input required id="hk-a" value={ara} onChange={(e) => setAra(e.target.value)} />
-        <div className="dugmeler"><button className="btn2" disabled={!ara.trim()}>Hesabı Bul</button></div>
+        <div className="dugmeler"><button className="btn2 birincil" disabled={!ara.trim()}>Hesabı Bul</button></div>
       </form>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {not && <div className="basari">{not}</div>}

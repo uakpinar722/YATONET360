@@ -19,7 +19,7 @@ export function RamakKala() {
       {m && <div className="not" role="status">{m}</div>}
       <label htmlFor="rk-f">Faaliyet (Ne Yapılırken)</label><input id="rk-f" value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
       <label htmlFor="rk-a">Ne Oldu</label><textarea id="rk-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-      <button type="button" className="btn2 kucuk" disabled={!f.faaliyet.trim() || !f.aciklama.trim()} onClick={() => void istek('/ramak-kala', f).then(() => { setM('Bildiriminiz alındı; teşekkür ederiz.'); setF({ faaliyet: '', aciklama: '' }); yk(); }).catch((e) => setM(e.message))}>Bildir</button>
+      <button type="button" className="btn2 kucuk ertele" disabled={!f.faaliyet.trim() || !f.aciklama.trim()} onClick={() => void istek('/ramak-kala', f).then(() => { setM('Bildiriminiz alındı; teşekkür ederiz.'); setF({ faaliyet: '', aciklama: '' }); yk(); }).catch((e) => setM(e.message))}>Bildir</button>
       {v && <>
         <Bolum b="Ramak Kala Bildirimleri" />
         {v.bildirimler.length === 0 ? <div className="not">Bildirim bulunmamaktadır.<div className="ilk-adim">İlk adım: Gelen ramak kala bildirimlerine 120 saat içinde önlem faaliyeti atayınız.</div></div> : v.bildirimler.map((x) => {
@@ -30,7 +30,7 @@ export function RamakKala() {
               <label htmlFor={`rk-o-${x.kimlik}`}>Önlem Faaliyeti</label><input id={`rk-o-${x.kimlik}`} value={d.onlem} onChange={(e) => setA({ ...a, [x.kimlik]: { ...d, onlem: e.target.value } })} />
               <label htmlFor={`rk-s-${x.kimlik}`}>Sorumlu</label><select id={`rk-s-${x.kimlik}`} value={d.sorumlu} onChange={(e) => setA({ ...a, [x.kimlik]: { ...d, sorumlu: e.target.value } })}><option value="">Seçiniz</option>{v.kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
               <label htmlFor={`rk-h-${x.kimlik}`}>Hedef Tarih</label><input id={`rk-h-${x.kimlik}`} type="date" value={d.hedefTarih} onChange={(e) => setA({ ...a, [x.kimlik]: { ...d, hedefTarih: e.target.value } })} />
-              <button type="button" className="btn2 kucuk" disabled={!d.onlem.trim() || !d.sorumlu || !d.hedefTarih} onClick={() => ata(x.kimlik)}>Önlemi Ata</button></>}
+              <button type="button" className="btn2 kucuk birincil" disabled={!d.onlem.trim() || !d.sorumlu || !d.hedefTarih} onClick={() => ata(x.kimlik)}>Önlemi Ata</button></>}
           </div>; })}
       </>}
     </details>

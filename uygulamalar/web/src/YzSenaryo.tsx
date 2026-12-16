@@ -17,7 +17,7 @@ export function YzSenaryo() {
       {m && <div className="not" role="status">{m}</div>}
       <label htmlFor="yzs-k">Senaryo Konusu</label><input id="yzs-k" value={konu} onChange={(e) => setKonu(e.target.value)} />
       <label htmlFor="yzs-r">Personel Rolü</label><input id="yzs-r" value={rol} onChange={(e) => setRol(e.target.value)} placeholder="Ör. Dosya Sorumlusu" />
-      <button type="button" className="btn2 kucuk" disabled={!konu.trim() || !rol.trim()} onClick={() => yap(istek('/egitim/yz/senaryo', { konu, rol }), 'Senaryo önerisi hazırlandı; inceleyip karar veriniz.')}>Senaryo Öner</button>
+      <button type="button" className="btn2 kucuk birincil" disabled={!konu.trim() || !rol.trim()} onClick={() => yap(istek('/egitim/yz/senaryo', { konu, rol }), 'Senaryo önerisi hazırlandı; inceleyip karar veriniz.')}>Senaryo Öner</button>
       {l.map((x) => (
         <div key={x.kimlik} className="kart">
           <div className="not">{damga(x.olusturma_zamani)} · {x.karar ?? 'Karar Bekliyor'}</div>

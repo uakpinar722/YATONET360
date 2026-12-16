@@ -73,7 +73,7 @@ export function Hatirlatma() {
       </div>}
       <div className="hat-alt">
         <span className="hat-dugmeler"><label htmlFor="hat-ertele" className="gizli">Erteleme Süresi</label><select id="hat-ertele" value={ertele} onChange={(e) => setErtele(Number(e.target.value))}>{ERTELE.map((d) => <option key={d} value={d}>{d} dakika sonra</option>)}</select>
-          {goster.length > 1 && <button type="button" className="btn2 kucuk" onClick={() => sakla({ ...gizli, ...Object.fromEntries(goster.map((x) => [anahtar(x), simdi + ertele * 60_000])) })}>Tümünü Ertele</button>}</span>
+          {goster.length > 1 && <button type="button" className="btn2 kucuk ertele" onClick={() => sakla({ ...gizli, ...Object.fromEntries(goster.map((x) => [anahtar(x), simdi + ertele * 60_000])) })}>Tümünü Ertele</button>}</span>
         <span className="hat-dugmeler">{!ayarAcik && <button type="button" className="btn2 kucuk" onClick={() => { setTaslak(v.ayar); setAyarAcik(true); }}>Hatırlatma Ayarları</button>}
           {goster.length > 0 && <button type="button" className="btn2 kucuk hayir" onClick={tumunuKapat}>Tümünü Kapat</button>}</span>
       </div>

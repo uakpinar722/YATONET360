@@ -44,7 +44,7 @@ export function EgitimSenaryolari() {
           <p>{a.durum}</p><p><b>{a.soru}</b></p>
           <div className="sn-secenekler">{a.secenekler.map((x, n) => <button key={n} type="button" className="sn-secenek" onClick={() => cevap(n)}><span className="sn-harf">{String.fromCharCode(65 + n)}</span>{x}</button>)}</div>
         </div>}
-      {!c?.sonuc && <p><button className="btn2 hayir kucuk" onClick={() => sifirla(kod(d.ad))}>Senaryoyu Sıfırla</button> <button className="btn2 kucuk" onClick={() => { setD(null); setC(null); }}>Ara Ver</button></p>}
+      {!c?.sonuc && <p><button className="btn2 hayir kucuk" onClick={() => sifirla(kod(d.ad))}>Senaryoyu Sıfırla</button> <button className="btn2 kucuk ertele" onClick={() => { setD(null); setC(null); }}>Ara Ver</button></p>}
     </>;
   }
   return <><Bolum b="Eğitim Senaryoları" />{m && <div className="not" role="status">{m}</div>}

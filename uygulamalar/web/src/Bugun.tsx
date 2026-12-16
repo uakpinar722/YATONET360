@@ -28,6 +28,7 @@ import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag } from './DosyaBag';
 import { OnayaGonder } from './Dugme';
 import { basHarfBuyuk } from './Yazim';
+import { dugmeRenk } from './dugmeRenk';
 export { Bos };
 
 export interface Kart {
@@ -49,7 +50,7 @@ function SiparisIslakKabul({ kimlik, dosya }: { kimlik: string; dosya: string })
   return <details><summary><span className="oz-bas">Tedarikçinin Sistem Erişimi Yok</span><span className="oz-ek">Islak İmzalı Kabul</span></summary><Talimat b="Tedarikçinin Sistem Erişimi Yok" />{m && <div className="not" role="status">{m}</div>}<BelgeSec ad="Islak İmzalı Sipariş Kabulü" bagTuru="Dosya" bagKimligi={dosya} deger={bl} sec={setBl} />
     <label htmlFor={`sik-t-${kimlik}`}>Taahhüt Edilen Teslim Tarihi</label><input id={`sik-t-${kimlik}`} type="date" value={ts} onChange={(e) => setTs(e.target.value)} />
     <label htmlFor={`sik-g-${kimlik}`}>Gerekçe</label><input id={`sik-g-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!g.trim() || !bl || !ts} onClick={() => void istek(`/tedarik-siparisi/${kimlik}/islak-imza-kabul`, { gerekce: g.trim(), belge: bl, teslim: ts }).then(() => setM('Islak imzalı kabul kaydedildi.')).catch((e) => setM(e.message))}>Kabulü Kaydet</button></details>;
+    <button className="btn2 kucuk evet" disabled={!g.trim() || !bl || !ts} onClick={() => void istek(`/tedarik-siparisi/${kimlik}/islak-imza-kabul`, { gerekce: g.trim(), belge: bl, teslim: ts }).then(() => setM('Islak imzalı kabul kaydedildi.')).catch((e) => setM(e.message))}>Kabulü Kaydet</button></details>;
 }
 
 export function kalan(s: string, simdi = Date.now(), baslangic?: string): { yazi: string; sinif: string; yanip?: string } {
@@ -177,7 +178,7 @@ function SigortaPortalYukleme({ id, yenile }: { id: string; yenile: () => void }
   return <div className="tam">{m && <div className="hata" role="alert">{m}</div>}
     <div className="not"><a href={`/api/dosya/${v.dosya}/sigorta-portal-paketi?teklif=${v.teklif}`} target="_blank" rel="noreferrer">Portal Paketini İndir ({v.teklif_no})</a>{v.portal_adresi ? <> · <a href={v.portal_adresi} target="_blank" rel="noreferrer">Sigorta Portalı</a></> : null}</div>
     <label htmlFor={`spy-${id}`}>Portal Kayıt Referansı</label><input required id={`spy-${id}`} value={ref} onChange={(e) => setRef(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!ref.trim()} onClick={() => void istek(`/dosya/${v.dosya}/sigorta-portal-yukleme`, { teklif: v.teklif, referans: ref }).then(yenile).catch((e) => setM((e as Error).message))}>Yüklemeyi Kaydet</button></div>;
+    <button className="btn2 kucuk birincil" disabled={!ref.trim()} onClick={() => void istek(`/dosya/${v.dosya}/sigorta-portal-yukleme`, { teklif: v.teklif, referans: ref }).then(yenile).catch((e) => setM((e as Error).message))}>Yüklemeyi Kaydet</button></div>;
 }
 
 /**
@@ -212,8 +213,8 @@ function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       {k.tur === 'Sigorta Portalına Yükleme' && <SigortaPortalYukleme id={k.kimlik} yenile={yenile} />}
       {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}
       {/* CEO 15.12.2026: işlem gerektiren kartta işin yapılacağı yere götüren düğme; kayıt dosya ekranında açılır */}
-      <div className="dugmeler">{!INCELEME.includes(k.tur) && kartDosyaNo(k) && <button type="button" className="btn2" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: kartDosyaNo(k) }))}>İşlemi Yap</button>}{!kartDosyaNo(k) && BOLUM_HEDEFI[k.tur] && <BolumeGit bolum={BOLUM_HEDEFI[k.tur]!}>İşlemi Yap</BolumeGit>}{INCELEME.includes(k.tur) ? <button className="btn2" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button className="btn2 ertele" onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></div>
-      {er && <div className="tam"><label htmlFor={`er-s-${k.kimlik}`}>Yeni Son Tarih</label><input required id={`er-s-${k.kimlik}`} type="datetime-local" value={er.yeniSon} onChange={(e) => setEr({ ...er, yeniSon: e.target.value })} /><label htmlFor={`er-g-${k.kimlik}`}>Gerekçe</label><input required id={`er-g-${k.kimlik}`} value={er.gerekce} onChange={(e) => setEr({ ...er, gerekce: e.target.value })} /><button className="btn2 kucuk" disabled={!er.yeniSon || !er.gerekce.trim()} onClick={() => void istek(`/is/${k.kimlik}/ertele`, { yeniSon: new Date(er.yeniSon).toISOString(), gerekce: er.gerekce }).then(yenile).catch((e) => setHata(e.message))}>Ertelemeyi Kaydet</button></div>}
+      <div className="dugmeler">{!INCELEME.includes(k.tur) && kartDosyaNo(k) && <button type="button" className="btn2 birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: kartDosyaNo(k) }))}>İşlemi Yap</button>}{!kartDosyaNo(k) && BOLUM_HEDEFI[k.tur] && <BolumeGit bolum={BOLUM_HEDEFI[k.tur]!}>İşlemi Yap</BolumeGit>}{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button className="btn2 ertele" onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></div>
+      {er && <div className="tam"><label htmlFor={`er-s-${k.kimlik}`}>Yeni Son Tarih</label><input required id={`er-s-${k.kimlik}`} type="datetime-local" value={er.yeniSon} onChange={(e) => setEr({ ...er, yeniSon: e.target.value })} /><label htmlFor={`er-g-${k.kimlik}`}>Gerekçe</label><input required id={`er-g-${k.kimlik}`} value={er.gerekce} onChange={(e) => setEr({ ...er, gerekce: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!er.yeniSon || !er.gerekce.trim()} onClick={() => void istek(`/is/${k.kimlik}/ertele`, { yeniSon: new Date(er.yeniSon).toISOString(), gerekce: er.gerekce }).then(yenile).catch((e) => setHata(e.message))}>Ertelemeyi Kaydet</button></div>}
     </div>
   );
 }
@@ -262,9 +263,9 @@ function OlayYonetimi({ x, yenile }: { x: { kimlik: string; ben?: boolean; yonet
   const is = (p: Promise<unknown>) => void p.then(() => { setM('Kaydedildi.'); yenile(); }).catch((e) => setM((e as Error).message));
   return <>{m && <div className="not" role="status">{m}</div>}
     <ParcaliSatir metin={`Olay Yöneticisi: ${yz(x.yonetici ?? 'Devralınmadı')}${yz(x.sureklilik_seviyesi ? ` · Süreklilik Seviyesi: ${x.sureklilik_seviyesi}` : '')}`} />
-    {!x.ben ? <button className="btn2 kucuk" onClick={() => is(istek(`/olay/${x.kimlik}/devral`, {}))}>Olayı Devral</button>
+    {!x.ben ? <button className="btn2 kucuk birincil" onClick={() => is(istek(`/olay/${x.kimlik}/devral`, {}))}>Olayı Devral</button>
       : <div className="dugmeler"><label htmlFor={`ss-${x.kimlik}`}>Süreklilik Seviyesi</label><select id={`ss-${x.kimlik}`} value={s} onChange={(e) => setS(e.target.value)}><option value="">Seçiniz</option>{(x.seviyeler ?? []).map((v) => <option key={v}>{v}</option>)}</select>
-        <button className="btn2 kucuk" disabled={!s || s === x.sureklilik_seviyesi} onClick={() => is(istek(`/olay/${x.kimlik}/sureklilik`, { seviye: s }))}>Seviyeyi Kaydet</button></div>}</>;
+        <button className="btn2 kucuk birincil" disabled={!s || s === x.sureklilik_seviyesi} onClick={() => is(istek(`/olay/${x.kimlik}/sureklilik`, { seviye: s }))}>Seviyeyi Kaydet</button></div>}</>;
 }
 
 /** YG-1579, YG-246: size devredilen ve henüz onaylanmamış nöbet; açık olaylarla birlikte acil kartların üstünde. */
@@ -302,7 +303,7 @@ function KonumSeridi() {
 /** YG-169: Direktör, GMY ve CEO, sırası gelmeyen işi gerekçeyle öne alabilir; atlanan kademeler bilgilenir. */
 function KademeAtla({ k, yenile }: { k: Kart & { makam?: string }; yenile: () => void }) {
   const [g, setG] = useState(''); const [h, setH] = useState('');
-  return <div className="ozet"><b>{k.baslik}</b><div className="not">Şu An: {k.makam}</div>{h && <div className="hata" role="alert">{h}</div>}<label htmlFor={`ka-${k.kimlik}`}>Gerekçe</label><input required id={`ka-${k.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2" disabled={!g.trim()} onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Kademe Atla', gerekce: g }).then(yenile).catch((x) => setH((x as Error).message))}>Kademeyi Atla</button></div>;
+  return <div className="ozet"><b>{k.baslik}</b><div className="not">Şu An: {k.makam}</div>{h && <div className="hata" role="alert">{h}</div>}<label htmlFor={`ka-${k.kimlik}`}>Gerekçe</label><input required id={`ka-${k.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 ertele" disabled={!g.trim()} onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Kademe Atla', gerekce: g }).then(yenile).catch((x) => setH((x as Error).message))}>Kademeyi Atla</button></div>;
 }
 
 export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void }) {
@@ -327,7 +328,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
               <div className="ust2"><span>{d.baslik}</span>{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}</div>
               {d.govde && <div className="not">{d.govde}</div>}
               {d.ek_belge_ref && d.ek_surum && <a className="not" href={`/api/belge/${d.ek_belge_ref}/surum/${d.ek_surum}/indir`}>Eki İndir</a>}
-              {d.zorunlu && <button className="btn2 kucuk" onClick={() => void okudum(d.kimlik)}>Okudum</button>}
+              {d.zorunlu && <button className="btn2 kucuk evet" onClick={() => void okudum(d.kimlik)}>Okudum</button>}
             </div>
           ))}
         </div>
@@ -418,7 +419,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
             {k.gerekce && <div className="uyari"><b>İade Gerekçesi:</b> {k.gerekce}</div>}
             {/* CEO 15.12.2026: düzeltilecek kayda giden düğme; Yeniden Onaya Gönder standart yeşil, üstünde gönderilecek makam */}
             {k.zincir_adlari?.[0] && <div className="not">Gönderilecek: <b className="koyu">{k.zincir_adlari[0]}</b></div>}
-            <div className="dugmeler"><KayitDugmesi k={k} duzenle /><button className="btn evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Yeniden Gönder' }).then(yenile).catch((e) => setDHata(e.message))}>Yeniden Onaya Gönder</button><button className="btn2" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Geri Çek' }).then(yenile).catch((e) => setDHata(e.message))}>Geri Çek</button></div>
+            <div className="dugmeler"><KayitDugmesi k={k} duzenle /><button className="btn evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Yeniden Gönder' }).then(yenile).catch((e) => setDHata(e.message))}>Yeniden Onaya Gönder</button><button className="btn2 hayir" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Geri Çek' }).then(yenile).catch((e) => setDHata(e.message))}>Geri Çek</button></div>
           </div>
         ))}
       </>)}
@@ -558,11 +559,11 @@ function MuadilEsdegerlik({ l }: { l: { dosya_no: string; rapor_no: string; muad
   const [f, setF] = useState({ orijinal: '', muadil: '', dayanak: 'Üretici Eşdeğerlik Belgesi' }); const [m, setM] = useState('');
   return <><Bolum b="Muadil Parça Eşdeğerliği" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <Bos m="Yöntem raporlarında muadil parça bulunmamaktadır." adim="Yöntem raporunda muadil parça önerildiğinde eşdeğerlik incelemesi burada görünür." /> : l.map((x) => <div key={`${x.rapor_no}-${x.muadil}`} className="ozet kart-sol"><div className="ust2"><b>{x.muadil}</b><Rozet s={x.listede ? 'yesil' : 'sari'} c={x.listede ? 'Onaylı Listede' : 'Eşdeğerlik Bekliyor'} /></div><ParcaliSatir metin={`${yz(x.dosya_no)} · ${yz(x.rapor_no)}`} />
-      {!x.listede && <button className="btn2 kucuk" onClick={() => setF({ ...f, muadil: x.muadil })}>Listeye Ekle</button>}</div>)}
+      {!x.listede && <button className="btn2 kucuk birincil" onClick={() => setF({ ...f, muadil: x.muadil })}>Listeye Ekle</button>}</div>)}
     <div className="yan"><label htmlFor="me-o">Orijinal Parça No</label><input id="me-o" value={f.orijinal} onChange={(e) => setF({ ...f, orijinal: e.target.value })} />
     <label htmlFor="me-m">Muadil Parça No</label><input id="me-m" value={f.muadil} onChange={(e) => setF({ ...f, muadil: e.target.value })} />
     <label htmlFor="me-d">Dayanak</label><select id="me-d" value={f.dayanak} onChange={(e) => setF({ ...f, dayanak: e.target.value })}><option>Üretici Eşdeğerlik Belgesi</option><option>Klas Onayı</option></select></div>
-    <button className="btn2 kucuk" disabled={!f.orijinal || !f.muadil} onClick={() => void istek('/onayli-parca', f).then(() => setM('Muadil parça onaylı listeye eklendi.')).catch((e: Error) => setM(e.message))}>Eşdeğerliği Kaydet</button></>;
+    <button className="btn2 kucuk birincil" disabled={!f.orijinal || !f.muadil} onClick={() => void istek('/onayli-parca', f).then(() => setM('Muadil parça onaylı listeye eklendi.')).catch((e: Error) => setM(e.message))}>Eşdeğerliği Kaydet</button></>;
 }
 
 function TeknikPano() {
@@ -575,7 +576,7 @@ function TeknikPano() {
     {v.kuyruk && v.mudur && <><Bolum b="Atama Bekleyenler" />{v.kuyruk.length === 0 ? <Bos m="Teknik atama bekleyen dosya bulunmamaktadır." adim="Teknik atama bekleyen dosya olduğunda burada görünür." /> : v.kuyruk.map((k) => { const kl = k.son ? kalan(k.son) : null; return <div key={k.kimlik} className={`ozet kart-sol${k.oncelik === 'Kritik' ? ' hata' : ''}`}><DosyaOzetAc no={k.dosya_no} ek={k.yat_adi}>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</DosyaOzetAc><div><Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} /></div><ParcaliSatir parcalar={[`Atanacak: ${k.eksik.join(', ')}`]} />{v.atar && <div className="dugmeler"><GitDugmesi no={k.dosya_no} bolum="Dosya Ekibi">Atama Yap</GitDugmesi></div>}</div>; })}</>}
     {v.zorluk && v.zorluk.length > 0 && <><Bolum b="Zorluk Katsayısı Bekleyenler" />{v.zorluk.map((k) => { const kl = k.son ? kalan(k.son) : null; return <div key={k.kimlik} className="ozet kart-sol"><DosyaOzetAc no={k.dosya_no} ek={k.yat_adi}>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</DosyaOzetAc>{v.zorlukGirer && <div className="dugmeler"><GitDugmesi no={k.dosya_no} bolum="Zorluk Katsayısı">Zorluk Katsayısını Gir</GitDugmesi></div>}</div>; })}</>}{/* YG-1588 */}
     {v.yontem && v.mudur && <><Bolum b="Onarım Yöntem Raporu Onayı" />{v.yontem.length === 0 ? <Bos m="Onayınızı bekleyen onarım yöntem raporu bulunmamaktadır." adim="Firma onarım yöntem raporu gönderdiğinde onayınız için burada görünür." /> : v.yontem.map((r) => <div key={r.kimlik} className="ozet kart-sol"><div className="ust2"><b>{r.rapor_no} · {r.dosya_no} · {r.yat_adi}</b>{r.son && (() => { const kl = kalan(r.son); return <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />; })()}</div>
-      <ParcaliSatir metin={`${yz(r.muadil_parcalar.length ? `Muadil parça: ${r.muadil_parcalar.join(', ')}` : 'Muadil parça yok')}`} /><BolumeGit bolum="Onayınızı Bekleyenler">Onay Kartına Git</BolumeGit><button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: r.dosya_no }))}>Dosyayı Aç</button></div>)}</>}
+      <ParcaliSatir metin={`${yz(r.muadil_parcalar.length ? `Muadil parça: ${r.muadil_parcalar.join(', ')}` : 'Muadil parça yok')}`} /><BolumeGit bolum="Onayınızı Bekleyenler">Onay Kartına Git</BolumeGit><button className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: r.dosya_no }))}>Dosyayı Aç</button></div>)}</>}
     {v.muadil && v.zorlukGirer && <MuadilEsdegerlik l={v.muadil} />}{/* YK-1: muadil listesine Teknik Müdür ekler */}
     <Bolum b={v.mudur ? 'Müdürlük Uyarıları' : 'Gözetim Uyarıları'} />{m && <div className="not" role="status">{m}</div>}
     {v.uyarilar.length === 0 ? <Bos m="Gözetim uyarısı bulunmamaktadır." adim="Gözetiminizdeki dosyada süre aşımı olduğunda burada uyarı görünür." /> : v.uyarilar.map((u, i) => { const kl = u.hedef ? kalan(u.hedef, Date.now(), u.baslangic ?? undefined) : null; return <div key={i} className="ozet kart-sol">
@@ -587,7 +588,7 @@ function TeknikPano() {
       {(u.ikazlar ?? []).map((x) => <ParcaliSatir key={x.tur} parcalar={[`${x.tur}: ${tarihSaat(x.zaman)} · ${x.alici}`]} />)}
       {u.tur === 'Saha Sorumlusu Gerekiyor' && (u.ikazlar ?? []).length === 0 && <ParcaliSatir parcalar={['İkaz: Kalan süre dörtte bire inince Teknik Müdüre ön uyarı, süre aşılınca Teknik Müdüre ve Direktöre bildirim gider']} />}
       {v.atar && u.tur === 'Saha Sorumlusu Gerekiyor' && <div className="dugmeler"><GitDugmesi no={u.dosya_no} bolum="Dosya Ekibi">Atama Yap</GitDugmesi></div>}
-      {!v.mudur && u.tur === 'Saha Sorumlusu Gerekiyor' && <button className="btn2 kucuk" onClick={() => void istek(`/dosya/${u.dosya}/saha-sorumlusu-bildir`, {}).then(() => setM('Teknik Müdüre bildirildi.')).catch((e) => setM(e.message))}>Teknik Müdüre Bildir</button>}</div>; })}
+      {!v.mudur && u.tur === 'Saha Sorumlusu Gerekiyor' && <button className="btn2 kucuk ertele" onClick={() => void istek(`/dosya/${u.dosya}/saha-sorumlusu-bildir`, {}).then(() => setM('Teknik Müdüre bildirildi.')).catch((e) => setM(e.message))}>Teknik Müdüre Bildir</button>}</div>; })}
     <Bolum b={v.mudur ? 'Teknik Müdürlük Dosyaları' : 'Teknik Gözetim Dosyaları'} ad={v.mudur ? 'Müdürlük Dosyaları' : 'Gözetim Dosyaları'} />
     {v.dosyalar.length === 0 ? <Bos m="Gözetiminizde dosya bulunmamaktadır." adim="Gözetiminize dosya verildiğinde burada listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Yat</th><th>Öncelik</th><th>Teknik Rapor</th></tr></thead><tbody>{v.dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Dosya"><DosyaBag no={d.dosya_no} /></td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Öncelik"><Rozet s={ONCELIK[d.oncelik] ?? 'gri'} c={d.oncelik} /></td><td data-ad="Teknik Rapor">{d.rapor ?? '—'}</td></tr>)}</tbody></STablo></div>}
     {!v.mudur && <GozetimNotu dosyalar={v.dosyalar} yenile={() => setGn(gn + 1)} />}
@@ -604,7 +605,7 @@ function GozetimNotu({ dosyalar, yenile }: { dosyalar: { kimlik: string; dosya_n
       <tbody>{dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Dosya" className="sut-dar"><b>{d.dosya_no}</b></td><td data-ad="Gözetim Notu">{d.gozetim_notu ?? <Rozet s="sari" c="Bu hafta not yazılmadı" />}</td></tr>)}</tbody></STablo></div>
       <label htmlFor="gn-d">Dosya</label><select required id="gn-d" value={s} onChange={(e) => { setS(e.target.value); setN(dosyalar.find((d) => d.kimlik === e.target.value)?.gozetim_notu ?? ''); }}><option value="">Seçiniz</option>{dosyalar.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.dosya_no}</option>)}</select>
       <label htmlFor="gn-n">Gözetim Notu</label><textarea required id="gn-n" value={n} onChange={(e) => setN(e.target.value)} />
-      <button className="btn2 kucuk" disabled={!s || !n.trim()} onClick={() => void istek(`/dosya/${s}/gozetim-notu`, { notu: n }).then(() => { setM('Gözetim notu kaydedildi.'); setS(''); setN(''); yenile(); }).catch((e) => setM(e.message))}>Gözetim Notunu Kaydet</button></div></>;
+      <button className="btn2 kucuk birincil" disabled={!s || !n.trim()} onClick={() => void istek(`/dosya/${s}/gozetim-notu`, { notu: n }).then(() => { setM('Gözetim notu kaydedildi.'); setS(''); setN(''); yenile(); }).catch((e) => setM(e.message))}>Gözetim Notunu Kaydet</button></div></>;
 }
 
 /** YG-1582, YG-1583: Müdahale Gerekenler, Gözetim Dosyaları ve ekip kapasitesi (/25). */
@@ -652,9 +653,9 @@ function KarneItirazlari() {
 function CikarCatismasi({ id }: { id: string }) {
   const [ac, setAc] = useState(false); const [a, setA] = useState(''); const [m, setM] = useState('');
   if (m) return <div className="not" role="status">{m}</div>;
-  if (!ac) return <button className="btn2 kucuk" onClick={() => setAc(true)}>Çıkar Çatışması Bildir</button>;
+  if (!ac) return <button className="btn2 kucuk ertele" onClick={() => setAc(true)}>Çıkar Çatışması Bildir</button>;
   return <div className="tam"><label htmlFor={`cc-${id}`}>Açıklama</label><input required id={`cc-${id}`} value={a} onChange={(e) => setA(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!a.trim()} onClick={() => void istek(`/tedarik/dagitim/${id}/cikar-catismasi`, { aciklama: a }).then(() => setM('Talep yeniden atama için Tedarik Yöneticisine döndü.')).catch((e) => setM(e.message))}>Bildir</button></div>;
+    <button className="btn2 kucuk ertele" disabled={!a.trim()} onClick={() => void istek(`/tedarik/dagitim/${id}/cikar-catismasi`, { aciklama: a }).then(() => setM('Talep yeniden atama için Tedarik Yöneticisine döndü.')).catch((e) => setM(e.message))}>Bildir</button></div>;
 }
 
 /** YG-1593: geri çağırma taraması (Tedarik Yönetimi Müdürü ve Müdür Yardımcısı). */
@@ -665,7 +666,7 @@ function GeriCagirma() {
     <label htmlFor="gc-p">Üretici Parça No</label><input id="gc-p" value={f.parca} onChange={(e) => setF({ ...f, parca: e.target.value })} />
     <label htmlFor="gc-u">Ürün Tanımı</label><input id="gc-u" value={f.urun} onChange={(e) => setF({ ...f, urun: e.target.value })} />
     <label htmlFor="gc-l">Lot No</label><input id="gc-l" value={f.lot} onChange={(e) => setF({ ...f, lot: e.target.value })} />
-    <button className="btn2 kucuk" onClick={ara}>Tara</button>
+    <button className="btn2 kucuk birincil" onClick={ara}>Tara</button>
     {l && (l.length === 0 ? <Bos m="Etkilenen kayıt bulunmamaktadır." adim="Geri çağırma bildirimi için parça veya seri bilgisini girip Tara düğmesine basınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Sipariş</th><th>Ürün</th><th>Lot</th><th>Giriş Kararı</th></tr></thead><tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya">{x.dosya_no} · {x.dosya_durumu}</td><td data-ad="Sipariş">{x.siparis_no} · {x.tedarikci}</td><td data-ad="Ürün">{x.urun_tanimi} · {x.uretici_parca_no}</td><td data-ad="Lot">{x.lot_no}</td><td data-ad="Giriş Kararı">{x.kabul_karari ?? 'Kontrol Bekliyor'}</td></tr>)}</tbody></STablo></div>)}
   </details>;
 }
@@ -687,7 +688,7 @@ function KritikUygunsuzlukAcil({ rkd = false }: { rkd?: boolean }) {
   useEffect(() => { void yk(); }, []);
   const direktor = rkd; // YG-1694: Kararı Kaydet yalnız Risk ve Kalite Direktörü
   if (!l.length) return null;
-  return <><Bolum b="Acil" />{l.map((u) => <div key={u.kimlik} className="ozet kart-sol hata"><div className="ust2"><b>{u.sinif === 'Kritik' ? 'Kritik Uygunsuzluk' : `${u.sinif} Uygunsuzluk`}{u.emniyet_isareti ? ' · Emniyet İşaretli' : ''} · {u.dosya_no}</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.uygunsuzluk_no)} · ${yz(u.statu)}${yz(u.gercek_durum ? ` · ${u.gercek_durum}` : '')}`} />{direktor && <div className="tam">{u.direktor_sorumlu_birim && <ParcaliSatir metin={`Karar: ${yz(u.direktor_sorumlu_birim)} · Hedef ${yz(u.direktor_hedef?.split('-').reverse().join('.'))}`} />}<label htmlFor={`rk-b-${u.kimlik}`}>Sorumlu Birim</label><input id={`rk-b-${u.kimlik}`} value={kr[u.kimlik]?.birim ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), birim: e.target.value } })} /><label htmlFor={`rk-h-${u.kimlik}`}>Hedef Tarih</label><input id={`rk-h-${u.kimlik}`} type="date" value={kr[u.kimlik]?.hedef ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), hedef: e.target.value } })} /><label htmlFor={`rk-n-${u.kimlik}`}>Not</label><input id={`rk-n-${u.kimlik}`} value={kr[u.kimlik]?.not ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), not: e.target.value } })} /><button className="btn2 kucuk" disabled={!kr[u.kimlik]?.birim?.trim() || !kr[u.kimlik]?.hedef} onClick={() => void istek(`/uygunsuzluk/${u.kimlik}/direktor-karar`, kr[u.kimlik]).then(() => { setM('Karar kaydedildi; Kalite Müdürü ve Teknik Müdür bilgilendirildi.'); return yk(); }).catch((e) => setM(e.message))}>Kararı Kaydet</button></div>}</div>)}{m && <div className="not" role="status">{m}</div>}</>;
+  return <><Bolum b="Acil" />{l.map((u) => <div key={u.kimlik} className="ozet kart-sol hata"><div className="ust2"><b>{u.sinif === 'Kritik' ? 'Kritik Uygunsuzluk' : `${u.sinif} Uygunsuzluk`}{u.emniyet_isareti ? ' · Emniyet İşaretli' : ''} · {u.dosya_no}</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.uygunsuzluk_no)} · ${yz(u.statu)}${yz(u.gercek_durum ? ` · ${u.gercek_durum}` : '')}`} />{direktor && <div className="tam">{u.direktor_sorumlu_birim && <ParcaliSatir metin={`Karar: ${yz(u.direktor_sorumlu_birim)} · Hedef ${yz(u.direktor_hedef?.split('-').reverse().join('.'))}`} />}<label htmlFor={`rk-b-${u.kimlik}`}>Sorumlu Birim</label><input id={`rk-b-${u.kimlik}`} value={kr[u.kimlik]?.birim ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), birim: e.target.value } })} /><label htmlFor={`rk-h-${u.kimlik}`}>Hedef Tarih</label><input id={`rk-h-${u.kimlik}`} type="date" value={kr[u.kimlik]?.hedef ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), hedef: e.target.value } })} /><label htmlFor={`rk-n-${u.kimlik}`}>Not</label><input id={`rk-n-${u.kimlik}`} value={kr[u.kimlik]?.not ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), not: e.target.value } })} /><button className="btn2 kucuk birincil" disabled={!kr[u.kimlik]?.birim?.trim() || !kr[u.kimlik]?.hedef} onClick={() => void istek(`/uygunsuzluk/${u.kimlik}/direktor-karar`, kr[u.kimlik]).then(() => { setM('Karar kaydedildi; Kalite Müdürü ve Teknik Müdür bilgilendirildi.'); return yk(); }).catch((e) => setM(e.message))}>Kararı Kaydet</button></div>}</div>)}{m && <div className="not" role="status">{m}</div>}</>;
 }
 
 /** YG-1690: iş emri açılan dosyada eksik kalite planı, kabul matrisi veya muayene ve test planı; "Eksikliği Bildir". */
@@ -699,7 +700,7 @@ function EksikKalitePlanlari() {
   return <><Bolum b="Eksik Kalite Belgeleri" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <Bos m="İş emri açılan dosyalarda eksik kalite belgesi bulunmamaktadır." adim="İş emri açılan dosyada kalite belgesi eksik kalırsa burada görünür." /> : l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><DosyaOzetAc no={x.dosya_no} ek={x.yat_adi}>{x.bildirim && <Rozet s="gri" c={`Bildirildi ${new Date(x.bildirim).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}`} />}</DosyaOzetAc>
       <div className="not">Eksik: {[x.plan_yok && 'Kalite Planı', x.matris_yok && 'Kabul Matrisi', x.itp_yok && 'Muayene ve Test Planı'].filter(Boolean).join(', ')}</div>
-      <button className="btn2 kucuk" onClick={() => void istek(`/dosya/${x.kimlik}/kalite-eksikligi-bildir`, {}).then(() => { setM('Eksiklik Teknik Uzman ve Teknik Yöneticiye bildirildi.'); return yk(); }).catch((e) => setM(e.message))}>Eksikliği Bildir</button></div>)}</>;
+      <button className="btn2 kucuk ertele" onClick={() => void istek(`/dosya/${x.kimlik}/kalite-eksikligi-bildir`, {}).then(() => { setM('Eksiklik Teknik Uzman ve Teknik Yöneticiye bildirildi.'); return yk(); }).catch((e) => setM(e.message))}>Eksikliği Bildir</button></div>)}</>;
 }
 
 /** YG-1651: firma başvurusu ön incelemesinde birim görüşü (Teknik Müdürlük, İSG); "Görüşü Gönder". */
@@ -712,7 +713,7 @@ function BirimGorusleri() {
     {l.map((x) => { const v = s[x.kimlik] ?? { sonuc: '', not: '' }; return <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.ticari_unvan}</b><Rozet s="gri" c={`${x.birim} · ${x.kayit_rolu}`} /></div><div className="not">Talep eden: {x.isteyen}</div>
       <label htmlFor={`bg-${x.kimlik}`}>Görüş</label><select required id={`bg-${x.kimlik}`} value={v.sonuc} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, sonuc: e.target.value } })}><option value="">Seçiniz</option><option>Uygun</option><option>Koşullu</option><option>Uygun Değil</option></select>
       <label htmlFor={`bn-${x.kimlik}`}>Gerekçe</label><input required id={`bn-${x.kimlik}`} value={v.not} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, not: e.target.value } })} />
-      <button className="btn2 kucuk" disabled={!v.sonuc || (v.sonuc !== 'Uygun' && !v.not.trim())} onClick={() => void istek(`/firma-birim-gorusu/${x.kimlik}/gonder`, v).then(() => { setM('Görüş talep edene gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Görüşü Gönder</button></div>; })}</>;
+      <button className="btn2 kucuk birincil" disabled={!v.sonuc || (v.sonuc !== 'Uygun' && !v.not.trim())} onClick={() => void istek(`/firma-birim-gorusu/${x.kimlik}/gonder`, v).then(() => { setM('Görüş talep edene gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Görüşü Gönder</button></div>; })}</>;
 }
 
 /** YG-1697 (A51-S6): Yurt Dışı Uygunluk Kontrolü (24 saat); sonuç teklif gönderimini açar. */
@@ -728,7 +729,7 @@ function YurtDisiUygunluk() {
         <label><input type="checkbox" checked={v.calisma} onChange={(e) => s({ calisma: e.target.checked })} /> Çalışma ve Giriş İzni</label>
         <label><input type="checkbox" checked={v.gumruk} onChange={(e) => s({ gumruk: e.target.checked })} /> Gümrük ve Geçici Kabul</label>
         <label htmlFor={`yu-a-${x.kimlik}`}>Açıklama</label><input required id={`yu-a-${x.kimlik}`} value={v.aciklama} onChange={(e) => s({ aciklama: e.target.value })} />
-        <div className="dugmeler"><button className="btn2 kucuk" disabled={!(v.liman && v.calisma && v.gumruk)} onClick={() => gonder('Uygun')}>Uygun</button><button className="btn2 kucuk" disabled={!v.aciklama.trim()} onClick={() => gonder('Uygun Değil')}>Uygun Değil</button></div></div>; })}</>;
+        <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!(v.liman && v.calisma && v.gumruk)} onClick={() => gonder('Uygun')}>Uygun</button><button className="btn2 kucuk hayir" disabled={!v.aciklama.trim()} onClick={() => gonder('Uygun Değil')}>Uygun Değil</button></div></div>; })}</>;
 }
 
 /** CEO 11.12.2026: gösterge tablosu; ad, iki nokta, değer ve durum ayrı hizalı sütunlarda, satırlar sırayla renklenir; "Veri yok" bir kez yazılır. */
@@ -740,7 +741,7 @@ function AtamaIslem({ dosya, dosyaNo, onerilen, onerilenKimlik }: { dosya: strin
     {onerilen ? <ParcaliSatir parcalar={[`Önerilen Dosya Sorumlusu: ${onerilen}`]} /> : <ParcaliSatir parcalar={['Önerilen Dosya Sorumlusu: Kapasitesi uygun başka Dosya Sorumlusu yok']} />}
     {h && <div className="hata" role="alert">{h}</div>}{tamam && <div className="basari" role="status">{tamam}</div>}
     <div className="dugmeler">{onerilenKimlik && !tamam && <button className="btn2 kucuk btn-olumlu" disabled={mesgul} onClick={() => void ata()}>Önerileni Ata</button>}
-      <button className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: dosyaNo }))}>Dosyayı Aç</button></div>
+      <button className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: dosyaNo }))}>Dosyayı Aç</button></div>
   </>;
 }
 
@@ -776,7 +777,7 @@ function KanitTaleplerim() {
   return <><Bolum b="Kanıt Talepleri" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.denetim_no}</b><SonTarih zaman={x.son_tarih} kucuk /></div><div className="not">{x.konu}</div>
       <label htmlFor={`kt-${x.kimlik}`}>Yanıtınız</label><textarea required id={`kt-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
-      <button className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/ic-denetim-kanit-talebi/${x.kimlik}/yanit`, { yanit: g[x.kimlik] }).then(() => { setM('Yanıt İç Denetçiye iletildi.'); return yk(); }).catch((e) => setM(e.message))}>Yanıtla</button></div>)}</>;
+      <button className="btn2 kucuk birincil" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/ic-denetim-kanit-talebi/${x.kimlik}/yanit`, { yanit: g[x.kimlik] }).then(() => { setM('Yanıt İç Denetçiye iletildi.'); return yk(); }).catch((e) => setM(e.message))}>Yanıtla</button></div>)}</>;
 }
 
 /** YG-1671 (YG-808, ¶2218): atanmış örneklem dosyalarının incelemesi; FR-KLT-011 denetim bulguları alanı. */
@@ -792,7 +793,7 @@ function OrneklemIncelemelerim() {
         <label htmlFor={`oi-k-${x.kimlik}`}>Kanıt</label><input required id={`oi-k-${x.kimlik}`} value={v.kanit ?? ''} onChange={(e) => s('kanit', e.target.value)} />
         <label htmlFor={`oi-r-${x.kimlik}`}>Sorumlu</label><input required id={`oi-r-${x.kimlik}`} value={v.sorumlu ?? ''} onChange={(e) => s('sorumlu', e.target.value)} />
         <label htmlFor={`oi-h-${x.kimlik}`}>Hedef Tarih</label><input required id={`oi-h-${x.kimlik}`} type="date" value={v.hedef ?? ''} onChange={(e) => s('hedef', e.target.value)} />
-        <div className="dugmeler"><button className="btn2 kucuk" onClick={() => gonder('Uygun')}>Uygun</button><button className="btn2 kucuk" disabled={!v.sinif || !v.kanit?.trim() || !v.sorumlu?.trim() || !v.hedef} onClick={() => gonder('Bulgulu')}>Bulguyla Kaydet</button></div></div>; })}</>;
+        <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => gonder('Uygun')}>Uygun</button><button className="btn2 kucuk birincil" disabled={!v.sinif || !v.kanit?.trim() || !v.sorumlu?.trim() || !v.hedef} onClick={() => gonder('Bulgulu')}>Bulguyla Kaydet</button></div></div>; })}</>;
 }
 
 /** YG-1593: tedarik müdürlük göstergeleri (son 90 gün). */
@@ -843,7 +844,7 @@ function MaliKontrol() {
       <label htmlFor={`mk-t-${x.kimlik}`}>Cari Türü</label><select id={`mk-t-${x.kimlik}`} value={f[x.kimlik]?.t ?? 'Müşteri'} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], t: e.target.value } })}>{['Müşteri', 'Sigorta Şirketi', 'Çözüm Ortağı', 'Tedarikçi'].map((z) => <option key={z}>{z}</option>)}</select>
       <label htmlFor={`mk-c-${x.kimlik}`}>Cari Kaydı</label><input id={`mk-c-${x.kimlik}`} value={f[x.kimlik]?.c ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], c: e.target.value } })} />
       <label htmlFor={`mk-n-${x.kimlik}`}>Teyit Notu</label><input required id={`mk-n-${x.kimlik}`} value={f[x.kimlik]?.n ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], n: e.target.value } })} />
-      <div className="dugmeler"><button className="btn2 kucuk" disabled={!f[x.kimlik]?.c?.trim() || !f[x.kimlik]?.n?.trim()} onClick={() => es(x.kimlik)}>Eşleştir</button></div></div>)}</>;
+      <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!f[x.kimlik]?.c?.trim() || !f[x.kimlik]?.n?.trim()} onClick={() => es(x.kimlik)}>Eşleştir</button></div></div>)}</>;
 }
 
 /** YG-1662: firma kabul kararı itirazları; Kabul / Kısmi Kabul / Ret. */
@@ -857,7 +858,7 @@ function KabulItirazlari() {
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>{x.ticari_unvan} · {x.karar_asamasi} kararına itiraz</b><div>{x.gerekce}</div>{x.son_zaman && <div className="not">Karar son tarihi: {tarih(x.son_zaman)}</div>}
       <label htmlFor={`ki-g-${x.kimlik}`}>Karar Gerekçesi</label><input required id={`ki-g-${x.kimlik}`} value={f[x.kimlik]?.g ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], g: e.target.value } })} />
       <label htmlFor={`ki-k-${x.kimlik}`}>Kabul Edilen Kısım (Kısmi Kabulde)</label><input id={`ki-k-${x.kimlik}`} value={f[x.kimlik]?.k ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], k: e.target.value } })} />
-      <div className="dugmeler">{['Kabul', 'Kısmi Kabul', 'Ret'].map((k) => <button key={k} className="btn2 kucuk" disabled={!f[x.kimlik]?.g?.trim() || (k === 'Kısmi Kabul' && !f[x.kimlik]?.k?.trim())} onClick={() => karar(x.kimlik, k)}>{k}</button>)}</div></div>)}</>;
+      <div className="dugmeler">{['Kabul', 'Kısmi Kabul', 'Ret'].map((k) => <button key={k} className={`btn2 kucuk ${dugmeRenk(String(k))}`} disabled={!f[x.kimlik]?.g?.trim() || (k === 'Kısmi Kabul' && !f[x.kimlik]?.k?.trim())} onClick={() => karar(x.kimlik, k)}>{k}</button>)}</div></div>)}</>;
 }
 
 /** YG-1594: Kaynak ve Risk (K4 tek kaynak, ikinci kaynak planı, muadil liste Mart/Eylül gözden geçirmesi); YG-784 tedarikçi karnesi. */
@@ -874,10 +875,10 @@ function KaynakRisk({ mudur }: { mudur: boolean }) {
   return <details><summary>Kaynak ve Risk ({v.tekKaynak.filter((x) => !x.plan).length + v.tedarikciler.filter((x) => x.esikAlti).length + (v.muadil.buDonemBekliyor ? 1 : 0)})</summary><Talimat b="Kaynak ve Risk" />{m && <div className="not" role="status">{m}</div>}
     <Bolum b="Emniyet Kritik Parça Tek Kaynak Bağımlılığı (Son 24 Ay)" />
     {v.tekKaynak.length === 0 ? <Bos m="Tek tedarikçiden alınan Emniyet Kritik parça bulunmamaktadır." adim="Son 24 ayda tek tedarikçiden alınan Emniyet Kritik parça olduğunda burada gözden geçirmeniz istenir." /> : v.tekKaynak.map((x) => <div key={x.parca} className={x.plan ? 'soru' : 'uyari kart-sol'}><span><b>{x.parca}</b> · {x.urun} · {x.tedarikci} · {x.siparis} sipariş · Onaylı muadil: {x.muadil}</span>
-      {x.plan ? <div className="not">İkinci kaynak planı: {x.plan}</div> : <div className="tam"><label htmlFor={`ik-${x.parca}`}>İkinci Kaynak Planı</label><input id={`ik-${x.parca}`} value={p[x.parca] ?? ''} onChange={(e) => setP({ ...p, [x.parca]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk" disabled={!p[x.parca]?.trim()} onClick={() => plan(x.parca)}>Kaydet</button></div></div>}</div>)}
+      {x.plan ? <div className="not">İkinci kaynak planı: {x.plan}</div> : <div className="tam"><label htmlFor={`ik-${x.parca}`}>İkinci Kaynak Planı</label><input id={`ik-${x.parca}`} value={p[x.parca] ?? ''} onChange={(e) => setP({ ...p, [x.parca]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!p[x.parca]?.trim()} onClick={() => plan(x.parca)}>Kaydet</button></div></div>}</div>)}
     <Bolum b="Muadil Liste Gözden Geçirmesi (Mart / Eylül)" />
     {/* CEO 15.12.2026: açıklamalar etiketli satırlarla, estetik görünüm */}<ParcaliSatir parcalar={v.muadil.son ? [`Son Gözden Geçirme Dönemi: ${donem(v.muadil.son.donem)}`, `Gözden Geçiren: ${v.muadil.son.yapan}`, `Açıklama: ${v.muadil.son.aciklama}`, `Sonraki Dönem: ${donem(v.muadil.sonraki)}`] : ['Son Gözden Geçirme: Kayıt yok', `Sonraki Dönem: ${donem(v.muadil.sonraki)}`]} />
-    {v.muadil.buDonemBekliyor && mudur && <div className="ozet kart-sol"><label htmlFor="mgg">Gözden Geçirme Sonucu</label><input required id="mgg" value={a} onChange={(e) => setA(e.target.value)} /><div className="dugmeler"><button className="btn2 kucuk" disabled={!a.trim()} onClick={gg}>Gözden Geçirildi Olarak Kaydet</button></div></div>}
+    {v.muadil.buDonemBekliyor && mudur && <div className="ozet kart-sol"><label htmlFor="mgg">Gözden Geçirme Sonucu</label><input required id="mgg" value={a} onChange={(e) => setA(e.target.value)} /><div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!a.trim()} onClick={gg}>Gözden Geçirildi Olarak Kaydet</button></div></div>}
     <Bolum b="Tedarikçi Karnesi (Son 180 Gün)" />
     {v.supheli > 0 && <div className="uyari">Açık şüpheli ürün bildirimi: {v.supheli}</div>}
     {v.tedarikciler.length === 0 ? <Bos m="Son 180 günde teslim tarihi gelen sipariş bulunmamaktadır." adim="Teslim tarihi gelen sipariş oluştuğunda tedarikçi karnesi burada hesaplanır." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Tedarikçi</th><th className="tutar">Sipariş</th><th className="tutar">Zamanında Teslim</th><th className="tutar">Kabul</th><th className="tutar">Puan</th><th className="sut-dar">Durum</th></tr></thead>
@@ -894,7 +895,7 @@ function KaliteTakvim() {
   const z = (x: string) => { const d = new Date(x); const g = d.toLocaleDateString('tr-TR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'Europe/Istanbul' }); const s = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }); return `${g} · ${s}`; }; // CEO 16.12.2026: tarih ile saat arasında ayraç
   const dog = (id: string, sonuc: string) => void istek(`/garanti-sikayet/${id}/yeniden-dogrulama`, { sonuc, aciklama: g[id] }).then(() => { setM(`Garanti yeniden doğrulama: ${sonuc}.`); return yk(); }).catch((e) => setM(e.message));
   return <>{m && <div className="not" role="status">{m}</div>}
-    {v.garanti.length > 0 && <><Bolum b="Garanti Yeniden Doğrulama" />{v.garanti.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>{x.kayit_no} · {x.dosya_no}</b><label htmlFor={`gd-${x.kimlik}`}>Açıklama</label><input required id={`gd-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk" onClick={() => dog(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => dog(x.kimlik, 'Doğrulanmadı')}>Doğrulanmadı</button></div></div>)}</>}
+    {v.garanti.length > 0 && <><Bolum b="Garanti Yeniden Doğrulama" />{v.garanti.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>{x.kayit_no} · {x.dosya_no}</b><label htmlFor={`gd-${x.kimlik}`}>Açıklama</label><input required id={`gd-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => dog(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn2 kucuk hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => dog(x.kimlik, 'Doğrulanmadı')}>Doğrulanmadı</button></div></div>)}</>}
     <Bolum b="Takvim · 7 Gün" />{v.olaylar.length === 0 ? <Bos m="Önümüzdeki 7 günde kontrol noktası veya toplantı bulunmamaktadır." adim="Kontrol noktası veya toplantı planlandığında burada görünür." /> : <div className="ozet kart-sol"><div className="takvim-liste">{v.olaylar.map((x) => <div key={x.kimlik} className="tk-satir">{/* CEO 14.12.2026: genel takvimle aynı görünüm; dosyalı satırdan dosyaya git */}
       <span className="tk-saat">{z(x.zaman)}</span><span className="tk-tur">{x.tur}</span><span className="tk-baslik">{x.no}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</span>
       {x.dosya_no ? <span className="tk-git"><GitDugmesi no={x.dosya_no}>Dosyaya Git</GitDugmesi></span> : <span />}</div>)}</div></div>}</>;
@@ -918,7 +919,7 @@ function OlayIzleme({ rkd, km }: { rkd: boolean; km: boolean }) {
     {rkd && <><Bolum b="Kalite ve İSG Yönetim Gözden Geçirmesi · Yıllık" />
       <label htmlFor="ygg-y">Yıl</label><input id="ygg-y" inputMode="numeric" value={f.yil ?? String(new Date().getFullYear())} onChange={(e) => setF({ ...f, yil: e.target.value })} />
       <label htmlFor="ygg-g">Girdiler</label><textarea id="ygg-g" value={f.girdiler ?? ''} onChange={(e) => setF({ ...f, girdiler: e.target.value })} /><label htmlFor="ygg-k">Kararlar</label><textarea id="ygg-k" value={f.kararlar ?? ''} onChange={(e) => setF({ ...f, kararlar: e.target.value })} /><label htmlFor="ygg-e">Eylemler</label><textarea id="ygg-e" value={f.eylemler ?? ''} onChange={(e) => setF({ ...f, eylemler: e.target.value })} />
-      <button className="btn2 kucuk" onClick={() => void istek('/kalite/yonetim-gozden-gecirme', { yil: Number(f.yil ?? new Date().getFullYear()), girdiler: f.girdiler, kararlar: f.kararlar, eylemler: f.eylemler }).then(() => setM('Gözden geçirme kaydedildi.')).catch((e) => setM(e.message))}>Gözden Geçirmeyi Kaydet</button></>}</details>;
+      <button className="btn2 kucuk birincil" onClick={() => void istek('/kalite/yonetim-gozden-gecirme', { yil: Number(f.yil ?? new Date().getFullYear()), girdiler: f.girdiler, kararlar: f.kararlar, eylemler: f.eylemler }).then(() => setM('Gözden geçirme kaydedildi.')).catch((e) => setM(e.message))}>Gözden Geçirmeyi Kaydet</button></>}</details>;
 }
 
 /** YG-1689: Kalite Verisi Doğrulama (tamlık, tutarlılık, tekillik); gri sonuçlarda "Tamamlatma İste". */
@@ -928,7 +929,7 @@ function KaliteVeriDogrulama() {
   useEffect(() => { void yk(); }, []);
   if (!l.length && !m) return null;
   return <><Bolum b="Kalite Verisi Doğrulama" />{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div key={`${x.boyut}-${x.kimlik}`} className="soru"><span>{x.boyut} · {x.no} · {x.dosya_no} · {x.sorun}{x.sorumlu_adi ? ` · ${x.sorumlu_adi}` : ''}</span>{x.istendi ? <Rozet s="gri" c="Tamamlatma İstendi" /> : x.sorumlu_adi && <button className="btn2 kucuk" onClick={() => void istek(`/kalite/veri-dogrulama/${x.kimlik}/tamamlatma-iste`, {}).then(() => { setM('Tamamlatma istendi.'); return yk(); }).catch((e) => setM(e.message))}>Tamamlatma İste</button>}</div>)}</>;
+    {l.map((x) => <div key={`${x.boyut}-${x.kimlik}`} className="soru"><span>{x.boyut} · {x.no} · {x.dosya_no} · {x.sorun}{x.sorumlu_adi ? ` · ${x.sorumlu_adi}` : ''}</span>{x.istendi ? <Rozet s="gri" c="Tamamlatma İstendi" /> : x.sorumlu_adi && <button className="btn2 kucuk ertele" onClick={() => void istek(`/kalite/veri-dogrulama/${x.kimlik}/tamamlatma-iste`, {}).then(() => { setM('Tamamlatma istendi.'); return yk(); }).catch((e) => setM(e.message))}>Tamamlatma İste</button>}</div>)}</>;
 }
 
 /** YG-1687: Kayıt Disiplini · Eksik Kontrol Kayıtları; kontrolörden "Düzeltme İste". */
@@ -939,7 +940,7 @@ function EksikKontrolKayitlari() {
   if (!l.length && !m) return null;
   return <><Bolum b="Eksik Kontrol Kayıtları" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.no} · {x.dosya_no}</b><Rozet s={x.istendi ? 'gri' : 'sari'} c={x.istendi ? 'Düzeltme İstendi' : x.tur} /></div><ParcaliSatir metin={`${yz(x.eksik)} · Kontrolör: ${yz(x.kontrolor_adi ?? 'Atanmamış')}`} />
-      {!x.istendi && x.kontrolor_adi && <button className="btn2 kucuk" onClick={() => void istek(`/kalite/eksik-kontrol-kaydi/${x.kimlik}/duzeltme-iste`, {}).then(() => { setM('Düzeltme kontrolörden istendi.'); return yk(); }).catch((e) => setM(e.message))}>Düzeltme İste</button>}</div>)}</>;
+      {!x.istendi && x.kontrolor_adi && <button className="btn2 kucuk ertele" onClick={() => void istek(`/kalite/eksik-kontrol-kaydi/${x.kimlik}/duzeltme-iste`, {}).then(() => { setM('Düzeltme kontrolörden istendi.'); return yk(); }).catch((e) => setM(e.message))}>Düzeltme İste</button>}</div>)}</>;
 }
 
 /** YG-1701 (A53-Z1): şikâyette Teknik Yöneticiden istenen teknik görüş; onay kademesi değildir, "Görüşü Gönder". */
@@ -951,7 +952,7 @@ function SikayetTeknikGorusleri() {
   return <><Bolum b="Şikâyet Teknik Görüş Talepleri" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.kayit_no} · {x.dosya_no}</b><Rozet s="gri" c="Teknik Görüş" /></div><ParcaliSatir metin={`${yz(x.konu ? `${x.konu} · ` : '')}İstenen: ${yz(x.soru)} · Talep eden: ${yz(x.isteyen)}`} />
       <label htmlFor={`stg-${x.kimlik}`}>Görüşünüz</label><textarea required id={`stg-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
-      <button className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/sikayet-teknik-gorus/${x.kimlik}/gonder`, { gorus: g[x.kimlik] }).then(() => { setM('Görüş şikâyet kaydına bağlandı ve talep edene gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Görüşü Gönder</button></div>)}</>;
+      <button className="btn2 kucuk birincil" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/sikayet-teknik-gorus/${x.kimlik}/gonder`, { gorus: g[x.kimlik] }).then(() => { setM('Görüş şikâyet kaydına bağlandı ve talep edene gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Görüşü Gönder</button></div>)}</>;
 }
 
 /** YG-1670: İSG Sorumlusu "İşi Durdur": ciddi ve yakın tehlikede sahadaki aktif işi durdurur; yeniden başlatma izni Teknik Müdürde. */
@@ -975,7 +976,7 @@ function HukukGorusleri() {
     {l.map((x) => { const v = s[x.kimlik] ?? { gorus: '', not: '' }; return <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.ticari_unvan}</b><Rozet s="gri" c={`Öneri: ${x.oneri}`} /></div><div className="not">Talep eden: {x.isteyen}</div>
       <label htmlFor={`hg-${x.kimlik}`}>Görüş</label><select required id={`hg-${x.kimlik}`} value={v.gorus} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, gorus: e.target.value } })}><option value="">Seçiniz</option><option>Uygun</option><option>Koşullu</option><option>Uygun Değil</option></select>
       <label htmlFor={`hn-${x.kimlik}`}>Gerekçe</label><input required id={`hn-${x.kimlik}`} value={v.not} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, not: e.target.value } })} />
-      <button className="btn2 kucuk" disabled={!v.gorus || (v.gorus !== 'Uygun' && !v.not.trim())} onClick={() => void istek(`/firma-hukuk-gorusu/${x.kimlik}/gonder`, v).then(() => { setM('Görüş talep edene gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Görüşü Gönder</button></div>; })}</>;
+      <button className="btn2 kucuk birincil" disabled={!v.gorus || (v.gorus !== 'Uygun' && !v.not.trim())} onClick={() => void istek(`/firma-hukuk-gorusu/${x.kimlik}/gonder`, v).then(() => { setM('Görüş talep edene gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Görüşü Gönder</button></div>; })}</>;
 }
 
 /** YG-1648: Süresi Dolmuş Zorunlu Belge (Acil, aktif firmada). */
@@ -1016,7 +1017,7 @@ function KabulSistemi() {
   return <details><summary><span className="oz-bas">Kabul Sistemi</span><span className="oz-ek">{v.dagitim.length} dağıtım bekleyen başvuru</span></summary><Talimat b="Kabul Sistemi" />{m && <div className="not" role="status">{m}</div>}
     {v.dagitim.length > 0 && <><Bolum b="Dağıtım Bekleyen Başvurular" />{v.dagitim.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan}</b><span className="not">{x.kayit_rolu} · {tarih(x.olusturma_zamani)}{x.basvuru_kanali ? ` · ${x.basvuru_kanali}` : ''}{x.beyan_teyidi ? ` · Beyan: ${x.beyan_teyidi}` : ''}{x.mukerrer_karari === 'Karar bekliyor' ? ' · Benzer kayıt: mükerrer kararı bekliyor' : ''}</span></div>
       {v.atar && <><label htmlFor={`da-${x.kimlik}`}>Sicil Sorumlusu</label><select required id={`da-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{v.sorumlular.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
-        <div className="dugmeler"><button className="btn2 kucuk" disabled={!s[x.kimlik]} onClick={() => void istek(`/firma/${x.kimlik}/sicil-ata`, { kullanici: s[x.kimlik] }).then(() => { setM('Başvuru Sicil Sorumlusuna atandı.'); yk(); }).catch((e) => setM(e.message))}>Sicil Sorumlusuna Ata</button></div></>}</div>)}</>}
+        <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!s[x.kimlik]} onClick={() => void istek(`/firma/${x.kimlik}/sicil-ata`, { kullanici: s[x.kimlik] }).then(() => { setM('Başvuru Sicil Sorumlusuna atandı.'); yk(); }).catch((e) => setM(e.message))}>Sicil Sorumlusuna Ata</button></div></>}</div>)}</>}
     <Bolum b="Aylık Göstergeler · Son 12 Ay" />
     <div className="tablo"><STablo className="kartli ortali-tablo"><thead><tr><th>Ay</th><th>Başvuru</th><th>Ön İnceleme</th><th>Karar</th><th>Onaylı</th><th>Koşullu Onaylı</th><th>Reddedildi</th><th>Ortalama Süre (Gün)</th><th>Süre Aşımı</th></tr></thead>
       <tbody>{v.gostergeler.map((x) => <tr key={x.ay}><td data-ad="Ay">{x.ay.split('-').reverse().join('.')}</td><td data-ad="Başvuru">{x.basvuru}</td><td data-ad="Ön İnceleme">{x.on_inceleme}</td><td data-ad="Karar">{x.karar}</td><td data-ad="Onaylı">{x.onayli}</td><td data-ad="Koşullu Onaylı">{x.kosullu}</td><td data-ad="Reddedildi">{x.reddedildi}</td><td data-ad="Ortalama Süre (Gün)">{x.ort_gun === null ? '---' : Number(x.ort_gun).toLocaleString('tr-TR')}</td><td data-ad="Süre Aşımı">{x.sure_asimi}</td></tr>)}</tbody></STablo></div>
@@ -1062,7 +1063,7 @@ function DonemKartlari() {
         <OnayaGonder rol="Firma Yönetimi Müdürü" className="btn2 kucuk" disabled={!f.oneri || !f.gerekce.trim()} onClick={() => void istek(`/firma/${x.kimlik}/kademeli-dusus-onerisi`, f).then(() => { setM('Öneri Firma Yönetimi Müdürüne gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}
     </div>; })}
     {v.donem && (v.kayit ? <ParcaliSatir metin={`Dönem kartları kaydedildi: ${yz(v.kayit.ad_soyad)} · ${yz(tarih(v.kayit.zaman))}`} />
-      : v.kaydeder && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => void istek('/firma/donem-kartlari/kaydet', { donem: v.donem }).then(() => { setM('Dönem kartları kaydedildi.'); yk(); }).catch((e) => setM(e.message))}>Dönem Kartlarını Kaydet</button></div>)}
+      : v.kaydeder && <div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => void istek('/firma/donem-kartlari/kaydet', { donem: v.donem }).then(() => { setM('Dönem kartları kaydedildi.'); yk(); }).catch((e) => setM(e.message))}>Dönem Kartlarını Kaydet</button></div>)}
     {v.donem && v.oneriVerir && <><Bolum b="Üç Aylık Karne Özeti" ad={`Üç Aylık Karne Özeti · ${ucAylikAralik(v.donem)}`} />
       {v.ozetBekliyor ? <div className="not">Özet Firma Yönetimi Müdürü Kontrolünde</div> : <><label htmlFor="karne-oz">Gözden Geçirme Değerlendirmesi</label><textarea required id="karne-oz" rows={2} value={oz} onChange={(e) => setOz(e.target.value)} />
         <div className="dugmeler"><OnayaGonder rol="Firma Yönetimi Müdürü" className="btn2 kucuk" disabled={!oz.trim()} onClick={() => void istek('/firma/karne-ozeti', { donem: v.donem, degerlendirme: oz }).then(() => { setM('Karne özeti Firma Yönetimi Müdürüne gönderildi.'); setOz(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}</>}
@@ -1098,9 +1099,9 @@ function FirmaDenetimPlani() {
       <ParcaliSatir metin={`Denetçi: ${yz(x.denetci)} · ${yz(x.risk_gerekcesi)}${yz(x.erteleme_sayisi ? ` · ${x.erteleme_sayisi} kez ertelendi: ${x.son_erteleme_gerekcesi}` : '')}${yz(x.sonuc ? ` · Sonuç: ${x.sonuc}` : '')}`} />
       {x.durum === 'Planlandı' && v.planlar_mi && <><label htmlFor={`fd-e-${x.kimlik}`}>Erteleme Gerekçesi</label><input id={`fd-e-${x.kimlik}`} value={g[`e${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`e${x.kimlik}`]: e.target.value })} />
         <label htmlFor={`fd-t-${x.kimlik}`}>Yeni Tarih</label><input id={`fd-t-${x.kimlik}`} type="date" value={g[`t${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`t${x.kimlik}`]: e.target.value })} />
-        <button className="btn2 kucuk" disabled={!g[`e${x.kimlik}`]?.trim() || !g[`t${x.kimlik}`]} onClick={() => is(istek(`/firma-denetim/${x.kimlik}/ertele`, { gerekce: g[`e${x.kimlik}`], yeniTarih: g[`t${x.kimlik}`] }), 'Denetim ertelendi.')}>Ertele</button></>}
+        <button className="btn2 kucuk ertele" disabled={!g[`e${x.kimlik}`]?.trim() || !g[`t${x.kimlik}`]} onClick={() => is(istek(`/firma-denetim/${x.kimlik}/ertele`, { gerekce: g[`e${x.kimlik}`], yeniTarih: g[`t${x.kimlik}`] }), 'Denetim ertelendi.')}>Ertele</button></>}
       {x.durum === 'Planlandı' && x.benim && <><label htmlFor={`fd-s-${x.kimlik}`}>Denetim Sonucu</label><input id={`fd-s-${x.kimlik}`} value={g[`s${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`s${x.kimlik}`]: e.target.value })} />
-        <button className="btn2 kucuk" disabled={!g[`s${x.kimlik}`]?.trim()} onClick={() => is(istek(`/firma-denetim/${x.kimlik}/sonuc`, { sonuc: g[`s${x.kimlik}`] }), 'Denetim sonucu kaydedildi.')}>Sonucu Kaydet</button></>}
+        <button className="btn2 kucuk birincil" disabled={!g[`s${x.kimlik}`]?.trim()} onClick={() => is(istek(`/firma-denetim/${x.kimlik}/sonuc`, { sonuc: g[`s${x.kimlik}`] }), 'Denetim sonucu kaydedildi.')}>Sonucu Kaydet</button></>}
     </div>)}
     {v.program_mi && <><Bolum b="Yıllık Firma Denetim Programı Taslağı" />
       <label htmlFor="fdp-yil">Program Yılı</label><input required id="fdp-yil" inputMode="numeric" value={g.pyil ?? ''} onChange={(e) => setG({ ...g, pyil: e.target.value })} />
@@ -1176,7 +1177,7 @@ function IhtarUret({ fatura }: { fatura: string }) {
     <label htmlFor={`ih-s-${fatura}`}>Son Ödeme Tarihi</label><input id={`ih-s-${fatura}`} type="date" value={son} onChange={(e) => setSon(e.target.value)} />
     <label htmlFor={`ih-k-${fatura}`}>Gönderim Kanalı</label><select id={`ih-k-${fatura}`} value={kanal} onChange={(e) => setKanal(e.target.value)}>{['E-posta', 'Posta', 'Noter', 'PDF (elden)'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`ih-d-${fatura}`}>Dil</label><select id={`ih-d-${fatura}`} value={dil} onChange={(e) => setDil(e.target.value)}><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>
-    <button className="btn2 kucuk" disabled={!son} onClick={() => void uret()}>İhtarı Üret</button></details>;
+    <button className="btn2 kucuk birincil" disabled={!son} onClick={() => void uret()}>İhtarı Üret</button></details>;
 }
 
 /** YG-1608: vadesi geçen faturalar (gecikme günü, son takip basamağı, yazılı ihtar zamanı). */
@@ -1288,7 +1289,7 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
   return (
     <>
       <div className="bd-baslik"><h1>Bildirimler</h1>{okunmamis > 0 && <span className="rozet sari">{okunmamis} Okunmamış</span>}
-        {okunmamis > 0 && <button className="btn2 kucuk" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}</div>
+        {okunmamis > 0 && <button className="btn2 kucuk birincil" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}</div>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {l?.length === 0 && <Bos m="Bildirim bulunmamaktadır." adim="Size bildirim gönderildiğinde burada görünür." sayfa="profil" etiket="Bildirim Tercihlerini Ayarla" />}
       {!!l?.length && <div className="bd-arac"><div className="bd-suzgec" role="tablist">{([['tum', 'Tümü'], ['yeni', 'Okunmamış'], ['sure', 'Süre Aşımı'], ['onay', 'Onay']] as const).map(([k, et]) => <button type="button" role="tab" key={k} aria-selected={suz === k} className={suz === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => setSuz(k)}>{et} <b>{sayi(k)}</b></button>)}</div>

@@ -16,7 +16,7 @@ export function ResmiOnayIsaretleri({ dosya }: { dosya: string }) {
   return <><Bolum b="Resmî / Klas Onayı Gerekebilir" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Teklif No</th><th className="sut-dar">Sıra</th><th className="sut-dar">Kartela Kodu</th><th>Açıklama</th><th className="sut-dar">Resmî Onay</th><th className="sut-dar" /></tr></thead>
     <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Teklif No"><b>{x.teklif_no}</b></td><td data-ad="Sıra" className="sut-dar">{x.sira_no}</td><td data-ad="Kartela Kodu" className="sut-dar">{x.kartela_kodu}</td><td data-ad="Açıklama">{x.aciklama}</td><td data-ad="Resmî Onay" className="sut-dar"><em className={`rozet ${x.resmi_onay_karari === 'Gerekli' ? 'sari' : x.resmi_onay_karari ? 'gri' : 'sari'}`}>{x.resmi_onay_karari ?? 'Değerlendirilmedi'}</em></td><td className="sut-dar">
-      <button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekli')}>Gerekli</button><button className="btn2 kucuk" onClick={() => isaretle(x.kimlik, 'Gerekmez')}>Gerekmez</button></td></tr>)}</tbody></STablo></div>}</>;
+      <button className="btn2 kucuk evet" onClick={() => isaretle(x.kimlik, 'Gerekli')}>Gerekli</button><button className="btn2 kucuk evet" onClick={() => isaretle(x.kimlik, 'Gerekmez')}>Gerekmez</button></td></tr>)}</tbody></STablo></div>}</>;
 }
 
 /** YG-1441: Teknik Müdür kartela işlemlerine "resmî / klas onayı gerekebilir" etiketini koyar veya kaldırır. */

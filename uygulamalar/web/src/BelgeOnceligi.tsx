@@ -17,5 +17,5 @@ export function BelgeOnceligi({ dosya }: { dosya: string }) {
     <div className="not">{v.celiski}</div>
     <label htmlFor="bo-b">Çelişen Belgeler</label><input id="bo-b" value={g.belgeler} onChange={(e) => setG({ ...g, belgeler: e.target.value })} />
     <label htmlFor="bo-k">Konu</label><textarea id="bo-k" value={g.konu} onChange={(e) => setG({ ...g, konu: e.target.value })} />
-    <button className="btn2 kucuk" onClick={() => void istek(`/dosya/${dosya}/belge-celiskisi`, g).then(() => { setM('Hukuk ve Uyum Direktörüne inceleme görevi açıldı.'); setG({ belgeler: '', konu: '' }); }).catch((e) => setM(e.message))}>Çelişki Bildir</button></details>;
+    <button className="btn2 kucuk ertele" onClick={() => void istek(`/dosya/${dosya}/belge-celiskisi`, g).then(() => { setM('Hukuk ve Uyum Direktörüne inceleme görevi açıldı.'); setG({ belgeler: '', konu: '' }); }).catch((e) => setM(e.message))}>Çelişki Bildir</button></details>;
 }

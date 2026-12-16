@@ -21,6 +21,6 @@ export function KesintiKayitlari({ dosya }: { dosya: string }) {
     <div className="yan"><label htmlFor="kes-t">Tür</label><select id="kes-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option value="">Seçiniz</option>{v.turler.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="kes-z">Gerçekleştiği Zaman</label><input id="kes-z" type="datetime-local" value={f.gercekZaman} onChange={(e) => setF({ ...f, gercekZaman: e.target.value })} /></div>
     <label htmlFor="kes-a">Ne Yapıldı</label><textarea id="kes-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-    <button type="button" className="btn2 kucuk" disabled={!f.tur || !f.gercekZaman || f.aciklama.trim().length < 5} onClick={kaydet}>Dosyaya İşle</button>
+    <button type="button" className="btn2 kucuk birincil" disabled={!f.tur || !f.gercekZaman || f.aciklama.trim().length < 5} onClick={kaydet}>Dosyaya İşle</button>
   </details>;
 }

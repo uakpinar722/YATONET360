@@ -16,7 +16,7 @@ function Aydinlatma({ i, bitti }: { i: Izin; bitti: (verildi: boolean) => void }
   if (!i.aydinlatma) return <div className="hata">Aydınlatma metni bulunamadı; izin şimdilik istenemiyor.</div>;
   return <div className="ozet aydinlatma" role="dialog" aria-label={i.aydinlatma.baslik}><b>{i.aydinlatma.baslik}</b><p>{i.aydinlatma.metin}</p>{m && <div className="hata">{m}</div>}
     <div className="dugmeler"><button className="btn evet" onClick={() => void istek('/mobil/izin', { tur: i.tur, aydinlatmaGosterildi: true }).then(() => bitti(true)).catch((e: Error) => setM(e.message))}>İzin Ver</button>
-      <button className="btn2" onClick={() => bitti(false)}>İzin Verme</button></div></div>;
+      <button className="btn2 hayir" onClick={() => bitti(false)}>İzin Verme</button></div></div>;
 }
 
 /** Hesabım: kamera ve konum izinlerinin durumu; aydınlatmayı okuyup izin verme ve geri alma. */
@@ -31,8 +31,8 @@ export function IzinYonetimi() {
       <tbody>{l.map((i) => <tr key={i.tur}>
         <td data-ad="İzin"><b>{i.tur} İzni</b></td>
         <td data-ad="Durum" className="sut-dar">{i.verildi ? <em className="rozet yesil">Verildi · {new Date(i.zaman!).toLocaleDateString('tr-TR')}</em> : <em className="rozet sari">Verilmedi</em>}</td>
-        <td className="sut-dar">{i.verildi ? <button className="btn2 kucuk" onClick={() => { setM(''); void istek('/mobil/izin', { tur: i.tur, ver: false }).then(yk).catch((e) => setM(e.message)); }}>İzni Geri Al</button>
-          : <button className="btn2 kucuk" onClick={() => setAc(i.tur)}>Bilgilendirmeyi Oku ve İzin Ver</button>}</td></tr>)}</tbody></STablo></div>
+        <td className="sut-dar">{i.verildi ? <button className="btn2 kucuk hayir" onClick={() => { setM(''); void istek('/mobil/izin', { tur: i.tur, ver: false }).then(yk).catch((e) => setM(e.message)); }}>İzni Geri Al</button>
+          : <button className="btn2 kucuk birincil" onClick={() => setAc(i.tur)}>Bilgilendirmeyi Oku ve İzin Ver</button>}</td></tr>)}</tbody></STablo></div>
     {l.map((i) => ac === i.tur && <Aydinlatma key={i.tur} i={i} bitti={() => { setAc(null); void yk(); }} />)}</div>;
 }
 
@@ -52,12 +52,12 @@ export function BiyometrikGiris() {
   if (!mobilde()) return null;
   const gonder = (ac: boolean) => { window.ReactNativeWebView!.postMessage(JSON.stringify({ tur: 'biyometrik', ac })); setM(ac ? 'Biyometrik açılış cihazınızda etkinleştiriliyor.' : 'Biyometrik açılış kapatıldı.'); };
   return <div className="blok"><Bolum b="Biyometrik Açılış" />
-    <div className="dugmeler"><button className="btn2 kucuk" onClick={() => gonder(true)}>Etkinleştir</button><button className="btn2 kucuk" onClick={() => gonder(false)}>Kapat</button></div>{m && <div className="not" role="status">{m}</div>}</div>;
+    <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => gonder(true)}>Etkinleştir</button><button className="btn2 kucuk" onClick={() => gonder(false)}>Kapat</button></div>{m && <div className="not" role="status">{m}</div>}</div>;
 }
 
 /** YG-500: saha konumu yalnız mobil uygulamada ve izinle, kullanıcı düğmeye dokununca alınır. */
 export function SahaKonumu({ dosya }: { dosya: string }) {
   const [m, setM] = useState('');
   if (!mobilde()) return null;
-  return <IzinKapisi tur="Konum"><button className="btn2 kucuk" onClick={() => { window.ReactNativeWebView!.postMessage(JSON.stringify({ tur: 'konum', dosya })); setM('Konumunuz kaydediliyor.'); }}>Konumumu Kaydet</button>{m && <span className="not" role="status"> {m}</span>}</IzinKapisi>;
+  return <IzinKapisi tur="Konum"><button className="btn2 kucuk birincil" onClick={() => { window.ReactNativeWebView!.postMessage(JSON.stringify({ tur: 'konum', dosya })); setM('Konumunuz kaydediliyor.'); }}>Konumumu Kaydet</button>{m && <span className="not" role="status"> {m}</span>}</IzinKapisi>;
 }

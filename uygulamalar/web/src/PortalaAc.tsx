@@ -33,9 +33,9 @@ export function PortalaAc({ dosya }: { dosya: string }) {
         <img src={onizleme} alt="Önizleme" draggable={false} style={{ display: 'block', maxWidth: '100%', maxHeight: '60vh' }} />
         {alanlar.map((a, n) => <div key={n} style={kutuStil(a)} />)}{taslak && <div style={{ ...kutuStil(taslak), background: 'rgba(0,0,0,.5)' }} />}
       </div>
-      {alanlar.length > 0 && <div className="dugmeler"><span>{alanlar.length} alan kapatıldı</span><button className="btn2 kucuk" onClick={() => setAlanlar(alanlar.slice(0, -1))}>Son Alanı Geri Al</button></div>}</>}
+      {alanlar.length > 0 && <div className="dugmeler"><span>{alanlar.length} alan kapatıldı</span><button className="btn2 kucuk hayir" onClick={() => setAlanlar(alanlar.slice(0, -1))}>Son Alanı Geri Al</button></div>}</>}
     {belge && !alanlar.length && <label className="secim"><input type="checkbox" checked={teyit} onChange={(e) => setTeyit(e.target.checked)} /> Firma adı, logosu ve imzası görünmüyor{onizleme ? '' : ' (PDF ve videoda kapatılmış sürüm yüklenmiştir)'}</label>}
     <label htmlFor="pf-a">Yat Sahibinin Göreceği Açıklama</label><input required id="pf-a" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!belge || !aciklama.trim() || (!alanlar.length && !teyit)} onClick={gonder}>Portala Aç</button>
+    <button className="btn2 kucuk birincil" disabled={!belge || !aciklama.trim() || (!alanlar.length && !teyit)} onClick={gonder}>Portala Aç</button>
   </>;
 }

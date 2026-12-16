@@ -27,7 +27,7 @@ export function ArayuzMetni() {
       {terim === null ? <div className="not">Yükleniyor.</div> : terim.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Kaynak</th><th className="sut-dar">Kod</th><th>Bulgu</th></tr></thead>
         <tbody>{terim.map((x, i) => <tr key={i}><td data-ad="Kaynak"><b>{x.kaynak}</b></td><td data-ad="Kod" className="sut-dar">{x.kod}</td><td data-ad="Bulgu">{x.bulgu}</td></tr>)}</tbody></STablo></div> : <div className="not">Terim bulgusu bulunmamaktadır.<div className="ilk-adim">Yeni öneriler kaydedilirken de denetlenir.</div></div>}</details>
     {v.ceo && hukukiBekleyen.length > 0 && <div className="dugmeler"><button className="btn evet" onClick={() => onayla(hukukiBekleyen)}>Bekleyen Hukuki Metinlerin Tümünü Onayla ({hukukiBekleyen.length})</button></div>}
-    {(v.onaylar || v.ceo) && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => setSec(l.filter(onaylayabilir).map((x) => x.tr))}>Onaylayabileceklerimin Tümünü Seç</button>
+    {(v.onaylar || v.ceo) && <div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => setSec(l.filter(onaylayabilir).map((x) => x.tr))}>Onaylayabileceklerimin Tümünü Seç</button>
       <button className="btn evet kucuk" disabled={!sec.length} onClick={() => onayla(sec)}>Seçilenleri Onayla ({sec.length})</button></div>}
     <div className="tablo"><STablo><thead><tr><th></th><th>Türkçe</th><th>İngilizce Öneri</th><th>Onaylı İngilizce</th><th>Onay</th></tr></thead><tbody>
       {l.map((x) => <tr key={x.tr}><td>{onaylayabilir(x) && <input type="checkbox" aria-label={`${x.tr} seç`} checked={sec.includes(x.tr)} onChange={(e) => setSec(e.target.checked ? [...sec, x.tr] : sec.filter((y) => y !== x.tr))} />}</td>

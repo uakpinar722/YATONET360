@@ -42,7 +42,7 @@ export function NumaraDogrulama({ id }: { id: string }) {
       {m && <div className="not" role="status">{m}</div>}
       <div className="ozet">{l.map((x) => (
         <div key={x.kimlik}>{x.taraf_rolu} · {x.telefon} · {x.iletisim_dogrulandi ? `Doğrulandı (${new Date(x.iletisim_dogrulama_zamani!).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })})` : x.bekleyen_istek ? 'Doğrulama bağlantısı gönderildi' : 'Doğrulanmadı'}
-          {!x.iletisim_dogrulandi && <button type="button" className="btn2 kucuk" onClick={() => void istek(`/dosya-tarafi/${x.kimlik}/numara-dogrula`, {}).then(() => { setM('Doğrulama bağlantısı SMS ile gönderildi (48 saat geçerli).'); yk(); }).catch((e) => setM(e.message))}>Numarayı Doğrula</button>}
+          {!x.iletisim_dogrulandi && <button type="button" className="btn2 kucuk evet" onClick={() => void istek(`/dosya-tarafi/${x.kimlik}/numara-dogrula`, {}).then(() => { setM('Doğrulama bağlantısı SMS ile gönderildi (48 saat geçerli).'); yk(); }).catch((e) => setM(e.message))}>Numarayı Doğrula</button>}
         </div>
       ))}</div>
     </div>
@@ -65,9 +65,9 @@ export function SesKayitlari({ id }: { id: string }) {
         <div key={x.kimlik} className="kart">
           <div className="not">{damga(x.gorusme_zamani)} · {x.yon} · {x.karsi_taraf_rolu}{x.anons_yapildi ? ' · Anons yapıldı' : ''}{x.kayit_durduruldu ? ' · Kayıt durduruldu (itiraz)' : ''} · Dinlenme: {x.dinlenme}{x.saklama_bitis ? ` · Saklama sonu: ${x.saklama_bitis.slice(0, 10)}` : ''}</div>
           <a href={`/api/ses-kaydi/${x.kimlik}/dinle`}>Dinle</a>
-          {!x.kayit_durduruldu && <button type="button" className="btn2 kucuk" onClick={() => yap(istek(`/ses-kaydi/${x.kimlik}/durdur`, {}), 'Kayıt durduruldu (itiraz).')}>Kaydı Durdur (İtiraz)</button>}
+          {!x.kayit_durduruldu && <button type="button" className="btn2 kucuk hayir" onClick={() => yap(istek(`/ses-kaydi/${x.kimlik}/durdur`, {}), 'Kayıt durduruldu (itiraz).')}>Kaydı Durdur (İtiraz)</button>}
           {x.gorusme_ozeti ? <div>{x.gorusme_ozeti}</div> : <><label htmlFor={`sk-${x.kimlik}`}>Görüşme Özeti</label><textarea id={`sk-${x.kimlik}`} rows={3} value={oz[x.kimlik] ?? ''} onChange={(e) => setOz({ ...oz, [x.kimlik]: e.target.value })} />
-            <button type="button" className="btn2 kucuk" disabled={!oz[x.kimlik]?.trim()} onClick={() => yap(istek(`/ses-kaydi/${x.kimlik}/ozet`, { ozet: oz[x.kimlik] }), 'Özet dosyaya girildi ve karşı tarafa gönderildi.')}>Özeti Kaydet ve Gönder</button></>}
+            <button type="button" className="btn2 kucuk birincil" disabled={!oz[x.kimlik]?.trim()} onClick={() => yap(istek(`/ses-kaydi/${x.kimlik}/ozet`, { ozet: oz[x.kimlik] }), 'Özet dosyaya girildi ve karşı tarafa gönderildi.')}>Özeti Kaydet ve Gönder</button></>}
         </div>
       ))}
     </div>
@@ -97,10 +97,10 @@ export function WhatsappSablonlari() {
         <Bolum b="Onaylı Metinlerden Şablon Önerisi" />
         <label className="kutu"><input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /><span>Yalnız şablonu olmayanlar</span></label>
         <div className="gonderilecek">Gönderilecek: <b className="koyu">Bilgi Teknolojileri ve Firma Yönetimi Direktörü</b></div>
-        <button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'tr' })}>GENEL (tr) Öner</button><button type="button" className="btn2 kucuk" onClick={() => oner({ kod: 'GENEL', dil: 'en' })}>GENEL (en) Öner</button>
+        <button type="button" className="btn2 kucuk birincil" onClick={() => oner({ kod: 'GENEL', dil: 'tr' })}>GENEL (tr) Öner</button><button type="button" className="btn2 kucuk birincil" onClick={() => oner({ kod: 'GENEL', dil: 'en' })}>GENEL (en) Öner</button>
         {liste.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Başlık</th><th className="sut-dar">Şablon</th><th>Metin</th><th className="sut-dar" /></tr></thead>
         <tbody>{liste.map((x) => <tr key={`${x.kod}-${x.dil}`}><td data-ad="Kod" className="sut-dar"><b>{x.kod} ({x.dil})</b></td><td data-ad="Başlık">{x.baslik}</td><td data-ad="Şablon" className="sut-dar">{x.sablon ? <em className="rozet yesil">{x.sablon}</em> : '—'}</td><td data-ad="Metin"><small>{x.govde}</small>{!x.uygun && <div className="uyari">WhatsApp'a uygun değil: {x.engel.join(', ')}</div>}</td>
-          <td className="sut-dar">{x.uygun && !x.sablon && <button type="button" className="btn2 kucuk" onClick={() => oner(x)}>Onaya Gönder</button>}</td></tr>)}</tbody></STablo></div>}
+          <td className="sut-dar">{x.uygun && !x.sablon && <button type="button" className="btn2 kucuk evet" onClick={() => oner(x)}>Onaya Gönder</button>}</td></tr>)}</tbody></STablo></div>}
       </>}
     </details>
   );

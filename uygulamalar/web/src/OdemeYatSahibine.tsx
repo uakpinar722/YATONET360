@@ -8,5 +8,5 @@ export function OdemeYatSahibine({ id }: { id: string }) {
   return <details className="ozet"><summary>Sigorta Ödemeyi Yat Sahibine Yapacak</summary><Talimat b="Sigorta Ödemeyi Yat Sahibine Yapacak" />{m && <div className="not" role="status">{m}</div>}
     
     <label htmlFor="oy-d">Sigorta Şirketinin Bildirimi (Tarih / Sayı veya E-posta)</label><input required id="oy-d" value={d} onChange={(e) => setD(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!d.trim()} onClick={() => void istek(`/dosya/${id}/odeme-yat-sahibine`, { dayanak: d }).then(() => { setM('Bildirim kaydedildi; dosya ticari olarak yat sahibine yönlendi.'); setD(''); }).catch((e) => setM(e.message))}>Bildirimi Kaydet</button></details>;
+    <button className="btn2 kucuk birincil" disabled={!d.trim()} onClick={() => void istek(`/dosya/${id}/odeme-yat-sahibine`, { dayanak: d }).then(() => { setM('Bildirim kaydedildi; dosya ticari olarak yat sahibine yönlendi.'); setD(''); }).catch((e) => setM(e.message))}>Bildirimi Kaydet</button></details>;
 }

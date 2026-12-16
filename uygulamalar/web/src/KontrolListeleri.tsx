@@ -17,7 +17,7 @@ export function KontrolListeleri({ dosya, kayitlar, yap }: { dosya: string; kayi
   const renk = (s: string | null) => (s === 'Evet' ? 'rozet' : s === 'Hayır' ? 'rozet kirmizi' : 'rozet gri');
   return <div className="tam">
     {kayitlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th className="sut-dar">Statü</th><th className="sut-dar" /></tr></thead>
-    <tbody>{kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b> {/^[A-Z]{2}-[A-Z]{3}-\d{3}$/.test(x.kontrol_listesi) && <PdfBag kod={x.kontrol_listesi} id={x.kimlik} />}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${x.statu === 'Taslak' ? 'sari' : 'lac'}`}>{x.statu}</em></td><td className="sut-dar"><div className="dugmeler"><button className="btn2 kucuk" onClick={() => getir(x.kimlik)}>Aç</button><a className="btn2 kucuk" href={`/api/kontrol-listesi/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Durum Tablosu</a></div></td></tr>)}</tbody></STablo></div>}
+    <tbody>{kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b> {/^[A-Z]{2}-[A-Z]{3}-\d{3}$/.test(x.kontrol_listesi) && <PdfBag kod={x.kontrol_listesi} id={x.kimlik} />}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${x.statu === 'Taslak' ? 'sari' : 'lac'}`}>{x.statu}</em></td><td className="sut-dar"><div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => getir(x.kimlik)}>Aç</button><a className="btn2 kucuk" href={`/api/kontrol-listesi/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Durum Tablosu</a></div></td></tr>)}</tbody></STablo></div>}
     <label htmlFor={`kl-k-${dosya}`}>Kontrol Listesi</label><select required id={`kl-k-${dosya}`} value={kod} onChange={(e) => setKod(e.target.value)}><option value="">Seçiniz</option>{kodlar.map((x) => <option key={x.kod} value={x.kod}>{x.kod}{x.ad ? ` · ${x.ad}` : ''}</option>)}</select>
     <button className="btn2 kucuk" disabled={!kod} onClick={() => void yap(() => istek<{ kimlik: string }>(`/dosya/${dosya}/kontrol-listesi`, { kod }).then((r) => getir(r.kimlik)), 'Kontrol listesi açıldı.')}>Kontrol Listesi Aç</button>
     {acik && <div className="tam"><b>{acik.kayitNo}{acik.ad ? ` · ${acik.ad}` : ''} · {acik.statu}</b>
@@ -29,7 +29,7 @@ export function KontrolListeleri({ dosya, kayitlar, yap }: { dosya: string; kayi
           <div className="dugmeler">{['Evet', 'Hayır', 'Uygulanmaz'].map((s) => <button key={s} className={m.sonuc === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => yanit(m, s)}>{s}</button>)}</div></div></td>}
       </tr>)}</tbody></STablo></div>}
       {acik.statu === 'Taslak' && !acik.hazirlayanBenim && <><label htmlFor="kl-e">Eksikler</label><input id="kl-e" value={eksik} onChange={(e) => setEksik(e.target.value)} />
-        <button className="btn2" onClick={() => void yap(() => istek(`/kontrol-listesi/${acik.kimlik}/tamamla`, { eksikler: eksik || undefined }), 'Kontrol listesi onaylandı.').then(() => getir(acik.kimlik))}>Kontrol Listesini Onayla</button></>}
+        <button className="btn2 evet" onClick={() => void yap(() => istek(`/kontrol-listesi/${acik.kimlik}/tamamla`, { eksikler: eksik || undefined }), 'Kontrol listesi onaylandı.').then(() => getir(acik.kimlik))}>Kontrol Listesini Onayla</button></>}
     </div>}
   </div>;
 }

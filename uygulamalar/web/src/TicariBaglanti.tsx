@@ -13,7 +13,7 @@ export function MuhasebeGelenFatura({ fatura, yap }: { fatura: string; yap: Yap 
   useEffect(() => { void istek<{ gelen: typeof g }>(`/fatura/${fatura}/gelen-bilgi`).then((r) => setG(r.gelen)).catch(() => setG(null)); }, [fatura]);
   if (!g) return null;
   return <div className="not">{g.kaynak}: Fatura {g.no} · {tarih(g.tarih)}{g.ettn ? ` · ETTN ${g.ettn}` : ''} · {g.pdf ? 'PDF ekli' : 'PDF yok'}
-    {g.pdf && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/fatura/${fatura}/bilgi`, { no: g.no, tarih: g.tarih, pdf: g.pdf, gelis: g.gelis }), 'Fatura bilgisi kaydedildi.')}>Gelen Bilgiyle Kaydet</button>}</div>;
+    {g.pdf && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/fatura/${fatura}/bilgi`, { no: g.no, tarih: g.tarih, pdf: g.pdf, gelis: g.gelis }), 'Fatura bilgisi kaydedildi.')}>Gelen Bilgiyle Kaydet</button>}</div>;
 }
 
 type Ob = { kimlik: string; fatura_ref: string | null; tutar_eur: string; alici: string; baglanti: string | null; durum: string; odenen_eur: string | null; komisyon_eur: string | null; islem_no: string | null };
@@ -26,14 +26,14 @@ export function OdemeBaglantisi({ fatura, yap }: { fatura: string; yap: Yap }) {
   const bugun = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
   const sayi = (x: string) => sayiOku(x);
   return <>
-    <button className="btn2 kucuk" onClick={() => void yap(() => istek('/odeme-baglantisi', { fatura }).then(yk), 'Ödeme bağlantısı oluşturuldu; müşteriye iletiniz.')}>Ödeme Bağlantısı Oluştur</button>
+    <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek('/odeme-baglantisi', { fatura }).then(yk), 'Ödeme bağlantısı oluşturuldu; müşteriye iletiniz.')}>Ödeme Bağlantısı Oluştur</button>
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="tutar">Tutar</th><th>Alıcı</th><th className="sut-dar">Durum</th><th>Bağlantı</th><th className="tutar">Ödenen</th><th className="tutar">Komisyon</th><th className="sut-dar" /></tr></thead>
     <tbody>{l.map((o) => <tr key={o.kimlik}><td data-ad="Tutar" className="tutar">{eur(Number(o.tutar_eur))}</td><td data-ad="Alıcı"><b>{o.alici}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(o.durum)}`}>{o.durum}</em></td><td data-ad="Bağlantı">{o.baglanti && o.durum === 'Oluşturuldu' ? o.baglanti : '—'}</td><td data-ad="Ödenen" className="tutar">{o.odenen_eur ? eur(Number(o.odenen_eur)) : '—'}</td><td data-ad="Komisyon" className="tutar">{o.komisyon_eur ? eur(Number(o.komisyon_eur)) : '—'}</td><td className="sut-dar">
-      {o.durum === 'Ödendi' && <button className="btn2 kucuk" onClick={() => void yap(() => istek('/tahsilat', { fatura, odemeBaglantisi: o.kimlik, tarih: bugun }).then(yk), 'Tahsilat kaydedildi.')}>Tahsilatı Kaydet</button>}</td></tr>)}</tbody></STablo></div>}
+      {o.durum === 'Ödendi' && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek('/tahsilat', { fatura, odemeBaglantisi: o.kimlik, tarih: bugun }).then(yk), 'Tahsilat kaydedildi.')}>Tahsilatı Kaydet</button>}</td></tr>)}</tbody></STablo></div>}
     <label htmlFor={`pos-t-${fatura}`}>POS Tutarı (EUR)</label><input id={`pos-t-${fatura}`} inputMode="decimal" value={p.tutar} onChange={(e) => setP({ ...p, tutar: e.target.value })} />
     <label htmlFor={`pos-k-${fatura}`}>Kart Komisyonu (EUR)</label><input id={`pos-k-${fatura}`} inputMode="decimal" value={p.komisyon} onChange={(e) => setP({ ...p, komisyon: e.target.value })} />
     <label htmlFor={`pos-d-${fatura}`}>Tahsilat Tarihi</label><input id={`pos-d-${fatura}`} type="date" value={p.tarih} onChange={(e) => setP({ ...p, tarih: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!p.tutar || !p.tarih} onClick={() => void yap(() => istek('/tahsilat', { fatura, kanal: 'POS', tutar: sayi(p.tutar), tarih: p.tarih, kartKomisyonu: p.komisyon ? sayi(p.komisyon) : undefined }), 'POS tahsilatı kaydedildi.')}>POS Tahsilatı</button>
+    <button className="btn2 kucuk birincil" disabled={!p.tutar || !p.tarih} onClick={() => void yap(() => istek('/tahsilat', { fatura, kanal: 'POS', tutar: sayi(p.tutar), tarih: p.tarih, kartKomisyonu: p.komisyon ? sayi(p.komisyon) : undefined }), 'POS tahsilatı kaydedildi.')}>POS Tahsilatı</button>
   </>;
 }
 
@@ -49,6 +49,6 @@ export function KurFarkiFaturasi({ fatura, yap }: { fatura: string; yap: Yap }) 
     <label htmlFor={`kf-n-${fatura}`}>Kur Farkı Faturası No</label><input id={`kf-n-${fatura}`} value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} />
     <label htmlFor={`kf-t-${fatura}`}>Fatura Tarihi</label><input id={`kf-t-${fatura}`} type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
     <label htmlFor={`kf-tl-${fatura}`}>Tutar (TL)</label><input id={`kf-tl-${fatura}`} inputMode="decimal" value={f.tl} onChange={(e) => setF({ ...f, tl: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.no || !f.tarih || !f.tl} onClick={() => void yap(() => istek(`/fatura/${fatura}/kur-farki-faturasi`, { no: f.no, tarih: f.tarih, tutarTl: sayi(f.tl) }).then(() => { setF({ no: '', tarih: '', tl: '' }); return yk(); }), 'Kur farkı faturası kaydedildi.')}>Kur Farkı Faturasını Kaydet</button>
+    <button className="btn2 kucuk birincil" disabled={!f.no || !f.tarih || !f.tl} onClick={() => void yap(() => istek(`/fatura/${fatura}/kur-farki-faturasi`, { no: f.no, tarih: f.tarih, tutarTl: sayi(f.tl) }).then(() => { setF({ no: '', tarih: '', tl: '' }); return yk(); }), 'Kur farkı faturası kaydedildi.')}>Kur Farkı Faturasını Kaydet</button>
   </details>;
 }

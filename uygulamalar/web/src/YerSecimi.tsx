@@ -28,6 +28,6 @@ export function YerSecimi({ id, et, deger, sec, serbest = false, zorunlu = false
 export function AraDuraklar({ on, l, setL, serbest = false }: { on: string; l: string[]; setL: (x: string[]) => void; serbest?: boolean }) {
   return <div className="ara-duraklar">
     {l.map((d, n) => <div key={n} className="ara-durak"><YerSecimi id={`${on}-d${n}`} et={`${n + 1}. Ara Durak`} deger={d} serbest={serbest} sec={(x) => setL(l.map((y, i) => (i === n ? x : y)))} /><button type="button" className="btn2 kucuk hayir" onClick={() => setL(l.filter((_, i) => i !== n))}>Kaldır</button></div>)}
-    {l.length < 8 && <button type="button" className="btn2 kucuk" onClick={() => setL([...l, ''])}>+ Ara Durak Ekle</button>}
+    {l.length < 8 && <button type="button" className="btn2 kucuk birincil" onClick={() => setL([...l, ''])}>+ Ara Durak Ekle</button>}
   </div>;
 }

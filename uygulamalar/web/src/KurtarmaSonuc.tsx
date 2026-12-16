@@ -16,9 +16,9 @@ export function KurtarmaSonucFirma() {
   return <details><summary>Operasyon Sonuç Tutanağı</summary><Talimat b="Operasyon Sonuç Tutanağı" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ks-o">Operasyon</label><select id="ks-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.dosya_no} · {x.hizmet_turu}</option>)}</select>
     {v && <><div>Durum: {v.durum ?? 'Girilmedi'}{v.iade ? ` · İade: ${v.iade}` : ''}</div>
-      <label htmlFor="ks-t">Resmî Talimat (Sahil Güvenlik, Liman)</label><input required id="ks-t" value={t} onChange={(e) => setT(e.target.value)} /><button className="btn2 kucuk" disabled={!t.trim()} onClick={() => void istek(`/firma-portal/kurtarma/${s}/talimat`, { metin: t }).then(() => { setT(''); setM('Talimat kaydedildi.'); return yk(s); }).catch((e) => setM(e.message))}>Talimatı Kaydet</button>
+      <label htmlFor="ks-t">Resmî Talimat (Sahil Güvenlik, Liman)</label><input required id="ks-t" value={t} onChange={(e) => setT(e.target.value)} /><button className="btn2 kucuk birincil" disabled={!t.trim()} onClick={() => void istek(`/firma-portal/kurtarma/${s}/talimat`, { metin: t }).then(() => { setT(''); setM('Talimat kaydedildi.'); return yk(s); }).catch((e) => setM(e.message))}>Talimatı Kaydet</button>
       {v.satirlar.map((a, n) => <span key={a}><label htmlFor={`ks-${n}`}>{a}</label><input id={`ks-${n}`} disabled={!acik} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>)}
-      {acik && <button className="btn2 kucuk" onClick={() => void istek(`/firma-portal/kurtarma/${s}/sonuc`, { degerler: f }).then(() => { setM('Tutanak kontrole gönderildi.'); return yk(s); }).catch((e) => setM(e.message))}>Kontrole Gönder</button>}</>}</details>;
+      {acik && <button className="btn2 kucuk birincil" onClick={() => void istek(`/firma-portal/kurtarma/${s}/sonuc`, { degerler: f }).then(() => { setM('Tutanak kontrole gönderildi.'); return yk(s); }).catch((e) => setM(e.message))}>Kontrole Gönder</button>}</>}</details>;
 }
 
 type E1 = { kaydeder?: boolean; satirlar: string[]; oneri: Record<string, string>; surumler: { kimlik: string; surum: number; durum: string; veriler: Record<string, string> }[] };

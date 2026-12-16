@@ -22,7 +22,7 @@ export function RiskRezervi({ dosya }: { dosya: string }) {
       <label htmlFor="rr-t">Talep Türü</label><select id="rr-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option>Kullanım</option><option>Oran Değişikliği</option></select>
       {f.tur === 'Kullanım' ? <><label htmlFor="rr-u">Tutar (EUR)</label><input id="rr-u" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></> : <><label htmlFor="rr-o">Yeni Oran (%)</label><input id="rr-o" inputMode="decimal" value={f.oran} onChange={(e) => setF({ ...f, oran: e.target.value })} /></>}
       <label htmlFor="rr-g">Gerekçe</label><input required id="rr-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-      <button className="btn2 kucuk" disabled={!f.gerekce.trim()} onClick={gonder}>Risk Rezervi Talebi Aç</button></>}</>;
+      <button className="btn2 kucuk birincil" disabled={!f.gerekce.trim()} onClick={gonder}>Risk Rezervi Talebi Aç</button></>}</>;
 }
 
 type Kapanis = { dosya_no: string; butce: number; bitis: number; sapma: number; oran: number; teknik: string | null; mali: string | null; kilitli: boolean; sapma_nedeni_turu: string | null; sapma_nedeni: string | null };
@@ -41,7 +41,7 @@ export function ButceKapanislari() {
         {x.dosya_no} · Bütçe {eur(x.butce)} · Bitiş {eur(x.bitis)} · Sapma {eur(x.sapma)} (%{String(x.oran).replace('.', ',')}) · Teknik {t(x.teknik)} · Mali {t(x.mali)}{x.kilitli ? ' · Kilitli' : ''}{x.sapma_nedeni_turu ? ` · ${x.sapma_nedeni_turu}: ${x.sapma_nedeni}` : ''}
         {v.nedenGirer && Math.abs(x.oran) > 5 && !x.sapma_nedeni_turu && <span><label htmlFor={`bn-t-${x.dosya_no}`}>Neden Türü</label><select id={`bn-t-${x.dosya_no}`} value={d.tur} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, tur: e.target.value } })}><option value="">Seçiniz</option><option>İç Neden</option><option>Dış Neden</option></select>
           <label htmlFor={`bn-a-${x.dosya_no}`}>Açıklama</label><input id={`bn-a-${x.dosya_no}`} value={d.aciklama} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, aciklama: e.target.value } })} />
-          <button type="button" className="btn2 kucuk" disabled={!d.tur || d.aciklama.trim().length < 5} onClick={() => kaydet(x.dosya_no)}>Kaydet</button></span>}</div>; })}
+          <button type="button" className="btn2 kucuk birincil" disabled={!d.tur || d.aciklama.trim().length < 5} onClick={() => kaydet(x.dosya_no)}>Kaydet</button></span>}</div>; })}
     {v.butcesiz.length > 0 && <div className="not">Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar: {v.butcesiz.join(', ')}</div>}
   </details>;
 }

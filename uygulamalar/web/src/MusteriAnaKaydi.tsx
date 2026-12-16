@@ -32,7 +32,7 @@ function YatTakvimi({ yatlar }: { yatlar: K[] }) {
         <div className="iki-tarih"><div><label htmlFor="yt-b">Başlangıç</label><input id="yt-b" type="date" value={f.baslangic} onChange={(e) => setF({ ...f, baslangic: e.target.value })} /></div><div><label htmlFor="yt-e">Bitiş</label><input id="yt-e" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div></div>
         <label htmlFor="yt-k">Konum</label><input id="yt-k" value={f.konum} onChange={(e) => setF({ ...f, konum: e.target.value })} />
         <label htmlFor="yt-a">Açıklama</label><input id="yt-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-        <button className="btn2 kucuk" disabled={!f.baslangic || !f.bitis} onClick={() => void istek(`/yat/${yat}/kullanim-donemi`, f).then(() => { setM('Dönem kaydedildi.'); yk(); }).catch((e) => setM(e.message))}>Dönemi Kaydet</button>
+        <button className="btn2 kucuk birincil" disabled={!f.baslangic || !f.bitis} onClick={() => void istek(`/yat/${yat}/kullanim-donemi`, f).then(() => { setM('Dönem kaydedildi.'); yk(); }).catch((e) => setM(e.message))}>Dönemi Kaydet</button>
       </div>
     </>}
   </>;
@@ -48,10 +48,10 @@ export function MusteriAnaKaydi() {
     {/* CEO 15.12.2026: arama kutusu ve düğme aynı satırda; sonuçlar sıralanabilir tabloda */}
     <form className="arama-satiri" onSubmit={(e) => { e.preventDefault(); if (q.trim().length >= 2) void istek<Ara[]>(`/taraf/ara?q=${encodeURIComponent(q.trim())}`).then((x) => { setL(x); setAradi(true); }).catch((er) => setH(er.message)); }}>
       <div><label htmlFor="ma-q">Müşteri Ara</label><input id="ma-q" type="search" placeholder="Ad Soyad, Unvan, Vergi No veya TCKN" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      <button type="submit" className="btn2" disabled={q.trim().length < 2}>Ara</button></form>
+      <button type="submit" className="btn2 birincil" disabled={q.trim().length < 2}>Ara</button></form>
     {aradi && l.length === 0 && <Bos m="Aramanıza uyan müşteri bulunmamaktadır." adim="Adın veya unvanın bir bölümünü, ya da vergi numarası veya TCKN'nin tamamını yazarak yeniden arayınız." />}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Müşteri</th><th className="sut-dar">Taraf No</th><th className="sut-dar">Müşteri Türü</th><th className="sut-dar" /></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.taraf_no}><td data-ad="Müşteri"><b>{x.unvan_ad_soyad}</b></td><td data-ad="Taraf No" className="sut-dar">{x.taraf_no}</td><td data-ad="Müşteri Türü" className="sut-dar">{x.musteri_turu ? <em className="rozet gri">{x.musteri_turu}</em> : '—'}</td><td className="sut-dar"><button className="btn2 kucuk" onClick={() => ac(x.taraf_no)}>Aç</button></td></tr>)}</tbody></STablo></div>}
+      <tbody>{l.map((x) => <tr key={x.taraf_no}><td data-ad="Müşteri"><b>{x.unvan_ad_soyad}</b></td><td data-ad="Taraf No" className="sut-dar">{x.taraf_no}</td><td data-ad="Müşteri Türü" className="sut-dar">{x.musteri_turu ? <em className="rozet gri">{x.musteri_turu}</em> : '—'}</td><td className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => ac(x.taraf_no)}>Aç</button></td></tr>)}</tbody></STablo></div>}
     {v && k && <div className="ozet">
       <div className="ust2"><b>{String(k.unvan_ad_soyad)}</b><span className="ye-rozetler"><em className="rozet gri">{String(k.taraf_no)}</em>{k.musteri_turu ? <em className="rozet lac">{String(k.musteri_turu)}</em> : null}{k.pasif ? <em className="rozet kirmizi">Pasif</em> : null}</span></div>
       <div className="dugmeler">{SEKME.map((x) => <button key={x} className={x === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => setS(x)}>{x}</button>)}</div>

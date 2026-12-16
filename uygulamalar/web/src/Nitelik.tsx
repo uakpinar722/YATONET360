@@ -35,7 +35,7 @@ export function OnayYetkisi({ tum = false }: { tum?: boolean }) {
       <label htmlFor="oy-r">Makam</label><select id="oy-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option>Ticari İşler Direktörü</option><option>Genel Müdür Yardımcısı</option></select>
       <label htmlFor="oy-l">Limit (EUR, KDV Hariç)</label><input id="oy-l" inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} /></div>
       <label htmlFor="oy-g">Gerekçe</label><input id="oy-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-      <button className="btn2" disabled={!f.kullanici || !f.limit} onClick={() => void istek('/onay-yetkisi', { kullanici: f.kullanici, rol: f.rol, limitEur: sayiOku(f.limit), gerekce: f.gerekce }).then(() => { setM('Onay yetkisi kaydedildi.'); setF({ ...f, limit: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button>
+      <button className="btn2 birincil" disabled={!f.kullanici || !f.limit} onClick={() => void istek('/onay-yetkisi', { kullanici: f.kullanici, rol: f.rol, limitEur: sayiOku(f.limit), gerekce: f.gerekce }).then(() => { setM('Onay yetkisi kaydedildi.'); setF({ ...f, limit: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button>
     </>}</div>;
 }
 
@@ -66,7 +66,7 @@ export function GumrukTalimati({ dosya }: { dosya: string }) {
     <label htmlFor="gm-e">E-posta</label><input id="gm-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
     <label htmlFor="gm-d">Dil</label><select id="gm-d" value={f.dil} onChange={(e) => { const g = { ...f, dil: e.target.value }; setF(g); void onizle(g); }}><option value="tr">Türkçe</option><option value="en">İngilizce</option></select></div>
     <div className="ozet tam-metin">{on}</div>
-    <button className="btn2" disabled={!f.ad || !f.eposta} onClick={() => void istek(`/dosya/${dosya}/gumruk-musaviri`, f).then(() => { setM('Talimat gümrük müşavirine gönderildi.'); return yk(); }).catch((e: Error) => setM(e.message))}>Talimatı Gönder</button></div>;
+    <button className="btn2 birincil" disabled={!f.ad || !f.eposta} onClick={() => void istek(`/dosya/${dosya}/gumruk-musaviri`, f).then(() => { setM('Talimat gümrük müşavirine gönderildi.'); return yk(); }).catch((e: Error) => setM(e.message))}>Talimatı Gönder</button></div>;
 }
 
 /** YG-1161: dosyanın erişim düzeyi (bilgi sınıfı); Kritik düzeyde dosyayı yalnız erişim grubu ile CEO ve GMY görür. */
@@ -78,5 +78,5 @@ export function ErisimSeviyesi({ dosya }: { dosya: string }) {
   return <div className="blok"><Bolum b="Erişim Düzeyi" ad={`Erişim Düzeyi: ${v.seviye}`} />{m && <div className="not" role="status">{m}</div>}
     {v.duzenler && <><label htmlFor="es-s">Yeni Erişim Düzeyi</label><select id="es-s" value={f.seviye} onChange={(e) => setF({ ...f, seviye: e.target.value })}><option value="">Seçiniz</option>{v.secenekler.filter((x) => x !== v.seviye).map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="es-g">Gerekçe</label><input id="es-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-      <button className="btn2 kucuk" disabled={!f.seviye || !f.gerekce.trim()} onClick={() => void istek(`/dosya/${dosya}/erisim-seviyesi`, f).then(() => { setM('Erişim düzeyi değiştirildi.'); setF({ seviye: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></>}</div>;
+      <button className="btn2 kucuk birincil" disabled={!f.seviye || !f.gerekce.trim()} onClick={() => void istek(`/dosya/${dosya}/erisim-seviyesi`, f).then(() => { setM('Erişim düzeyi değiştirildi.'); setF({ seviye: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></>}</div>;
 }

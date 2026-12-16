@@ -42,7 +42,7 @@ function SorunFormu({ kod, adim, kapat }: { kod: string; adim: number; kapat: ()
       .then((r) => { setSonuc(`Sorun ${r.sorunNo} olarak CEO'ya iletildi.`); setAciklama(''); setGorsel(null); })
       .catch((e) => setHata(e.message)).finally(() => setGidiyor(false));
   };
-  if (sonuc) return <div className="ds-form"><div className="basari" role="status">{sonuc}</div><div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={kapat}>Kapat</button></div></div>;
+  if (sonuc) return <div className="ds-form"><div className="basari" role="status">{sonuc}</div><div className="dugmeler"><button type="button" className="btn2 kucuk hayir" onClick={kapat}>Kapat</button></div></div>;
   return (
     <div className="ds-form" onPaste={yapistir}>
       <Bolum b="Deneme Sorunu Bildir" ad={`Sorun Bildir · ${kod} · ${adim}. Adım`} />
@@ -51,10 +51,10 @@ function SorunFormu({ kod, adim, kapat }: { kod: string; adim: number; kapat: ()
       <label htmlFor={`ds-g-${kod}-${adim}`}>Ekran Görüntüsü</label>
       <input id={`ds-g-${kod}-${adim}`} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void al(e.target.files?.[0])} />
       <div className="not">Görüntüyü dosyadan seçebilir veya bu alana tıklayıp panodan yapıştırabilirsiniz (Ctrl + V). En çok 5 MB.</div>
-      {gorsel && <div className="ds-onizleme"><img src={gorsel} alt="Ekran görüntüsü ön izlemesi" /><button type="button" className="btn2 kucuk" onClick={() => setGorsel(null)}>Görüntüyü Kaldır</button></div>}
+      {gorsel && <div className="ds-onizleme"><img src={gorsel} alt="Ekran görüntüsü ön izlemesi" /><button type="button" className="btn2 kucuk hayir" onClick={() => setGorsel(null)}>Görüntüyü Kaldır</button></div>}
       {hata && <div className="hata" role="alert">{hata}</div>}
       <div className="dugmeler">
-        <button type="button" className="btn2 kucuk" disabled={gidiyor || aciklama.trim().length < 5} onClick={gonder}>Gönder (CEO)</button>
+        <button type="button" className="btn2 kucuk birincil" disabled={gidiyor || aciklama.trim().length < 5} onClick={gonder}>Gönder (CEO)</button>
         <button type="button" className="btn2 kucuk" onClick={kapat}>Vazgeç</button>
       </div>
     </div>
@@ -73,7 +73,7 @@ function SenaryoKarti({ s, isaret, degistir }: { s: Senaryo; isaret: Record<stri
             <div className="ds-adim">
               <input type="checkbox" id={`ds-${k}`} checked={Boolean(isaret[k])} onChange={() => degistir(k)} />
               <label htmlFor={`ds-${k}`}><span className="ds-no">{n}.</span> {a}</label>
-              <button type="button" className="btn2 kucuk" aria-expanded={form === n} onClick={() => setForm(form === n ? null : n)}>Sorun Bildir</button>
+              <button type="button" className="btn2 kucuk ertele" aria-expanded={form === n} onClick={() => setForm(form === n ? null : n)}>Sorun Bildir</button>
             </div>
             {form === n && <SorunFormu kod={s.kod} adim={n} kapat={() => setForm(null)} />}
           </li>
@@ -111,7 +111,7 @@ function BildirilenSorunlar() {
               <td data-ad="İşlem">{g.length === 0 ? '—' : <div className="ds-islem">
                 <select aria-label={`${x.sorun_no} Yeni Durum`} value={s.durum} onChange={(e) => setSec({ ...sec, [x.kimlik]: { ...s, durum: e.target.value } })}><option value="">Durum Seçiniz</option>{g.map((d) => <option key={d}>{d}</option>)}</select>
                 <input aria-label={`${x.sorun_no} Not`} placeholder="Not" value={s.not} maxLength={2000} onChange={(e) => setSec({ ...sec, [x.kimlik]: { ...s, not: e.target.value } })} />
-                <button type="button" className="btn2 kucuk" disabled={!s.durum} onClick={() => kaydet(x)}>Kaydet</button>
+                <button type="button" className="btn2 kucuk birincil" disabled={!s.durum} onClick={() => kaydet(x)}>Kaydet</button>
               </div>}</td>
             </tr>
           ); })}</tbody>

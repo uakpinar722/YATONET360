@@ -9,7 +9,7 @@ export function MenfaatBildir({ isEmri }: { isEmri: string }) {
   return <div className="blok"><Bolum b="Menfaat Talebi Bildirimi" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor={`mf-k-${isEmri}`}>Talebi Yapan</label><select id={`mf-k-${isEmri}`} value={f.kaynak} onChange={(e) => setF({ ...f, kaynak: e.target.value })}><option>Kaptan</option><option>Mürettebat</option></select>
     <label htmlFor={`mf-a-${isEmri}`}>Açıklama</label><textarea required id={`mf-a-${isEmri}`} rows={2} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.aciklama.trim()} onClick={() => void istek(`/firma-portal/is-emri/${isEmri}/menfaat-bildirimi`, f).then(() => { setM('Bildiriminiz iletildi.'); setF({ ...f, aciklama: '' }); }).catch((e) => setM(e.message))}>Bildir</button></div>;
+    <button className="btn2 kucuk ertele" disabled={!f.aciklama.trim()} onClick={() => void istek(`/firma-portal/is-emri/${isEmri}/menfaat-bildirimi`, f).then(() => { setM('Bildiriminiz iletildi.'); setF({ ...f, aciklama: '' }); }).catch((e) => setM(e.message))}>Bildir</button></div>;
 }
 
 type MB = { kimlik: string; kaynak: string; aciklama: string; is_emri_no: string; ticari_unvan: string };
@@ -31,5 +31,5 @@ export function FisAsliTeslim() {
   if (!l?.length) return null;
   return <><Bolum b="Teslim Edilecek Fiş Asılları" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th className="sut-dar">Masraf Türü</th><th className="sut-dar">Belge Tarihi</th><th>Belge Özeti</th><th className="sut-dar" /></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Masraf Türü" className="sut-dar"><em className="rozet lac">{x.masraf_turu}</em></td><td data-ad="Belge Tarihi" className="sut-dar">{x.fis_tarihi.split('-').reverse().join('.')}</td><td data-ad="Belge Özeti">{x.belge_ozeti}</td><td className="sut-dar"><button className="btn2 kucuk" onClick={() => void istek(`/masraf/${x.kimlik}/asil-teslim`, {}).then(() => { setM('Teslim alındı.'); return yk(); }).catch((e) => setM(e.message))}>Asıl Teslim Edildi</button></td></tr>)}</tbody></STablo></div>}</>;
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Masraf Türü" className="sut-dar"><em className="rozet lac">{x.masraf_turu}</em></td><td data-ad="Belge Tarihi" className="sut-dar">{x.fis_tarihi.split('-').reverse().join('.')}</td><td data-ad="Belge Özeti">{x.belge_ozeti}</td><td className="sut-dar"><button className="btn2 kucuk evet" onClick={() => void istek(`/masraf/${x.kimlik}/asil-teslim`, {}).then(() => { setM('Teslim alındı.'); return yk(); }).catch((e) => setM(e.message))}>Asıl Teslim Edildi</button></td></tr>)}</tbody></STablo></div>}</>;
 }

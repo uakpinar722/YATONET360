@@ -23,10 +23,10 @@ export function AdFarki() {
         {x.adaylar.length === 0 && <div className="not">Sistem aday önermedi; modeli arayarak seçiniz.</div>}
         {x.adaylar.map((a) => <label key={a.model} className="kutu"><input type="radio" name={`af-${k(x)}`} checked={s.model === a.model} onChange={() => set(x, { model: a.model })} /><span>Ana veri: {a.marka} · {a.ad} (benzerlik %{Math.round(a.benzerlik * 100)})</span></label>)}
         <div className="iki-tarih"><div><label htmlFor={`af-m-${k(x)}`}>Ana Veri Markası</label><input id={`af-m-${k(x)}`} value={s.marka ?? ''} onChange={(e) => set(x, { marka: e.target.value })} /></div><div><label htmlFor={`af-q-${k(x)}`}>Ana Veri Modeli Ara</label><input id={`af-q-${k(x)}`} value={s.q ?? ''} onChange={(e) => set(x, { q: e.target.value })} /></div></div>
-        <button className="btn2 kucuk" disabled={!s.marka?.trim()} onClick={() => ara(x)}>Modeli Ara</button>
+        <button className="btn2 kucuk birincil" disabled={!s.marka?.trim()} onClick={() => ara(x)}>Modeli Ara</button>
         {s.bul?.map((b) => <label key={b.kimlik} className="kutu"><input type="radio" name={`af-${k(x)}`} checked={s.model === b.kimlik} onChange={() => set(x, { model: b.kimlik })} /><span>{s.marka} · {b.model}</span></label>)}
         <label htmlFor={`af-n-${k(x)}`}>Ad Farkı Teyit Notu</label><input required id={`af-n-${k(x)}`} value={s.not ?? ''} onChange={(e) => set(x, { not: e.target.value })} />
-        <div className="dugmeler"><button className="btn2 kucuk" disabled={!s.model || !s.not?.trim()} onClick={() => teyit(x)}>Eşleştir</button><button className="btn2 kucuk" disabled={!s.not?.trim()} onClick={() => teyit(x, true)}>Eşleşme Yok</button></div>
+        <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!s.model || !s.not?.trim()} onClick={() => teyit(x)}>Eşleştir</button><button className="btn2 kucuk birincil" disabled={!s.not?.trim()} onClick={() => teyit(x, true)}>Eşleşme Yok</button></div>
       </>}</div>; })}
   </details>;
 }

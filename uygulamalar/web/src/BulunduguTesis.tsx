@@ -16,6 +16,6 @@ export function BulunduguTesis({ id }: { id: string }) {
     {v.secili && <div className={v.secili.kural === 'Yasak' || v.secili.kural === 'Kısıtlı' ? 'uyari' : 'soru'}><span>{v.secili.ad} · Dış firma kuralı: {v.secili.kural ?? 'Girilmemiş'} · İşletme izni: {v.secili.izinTuru ? `${v.secili.izinTuru}${v.secili.izinGecerlilik ? ` (${tarih(v.secili.izinGecerlilik)})` : ''}` : 'Kayıtlı değil'}</span></div>}
     <label htmlFor={`bt-${id}`}>Tesis{v.oneri.length ? ' (konumdan öneriler üstte)' : ''}</label>
     <select id={`bt-${id}`} value={s} onChange={(e) => setS(e.target.value)}><option value="">Seçiniz</option>{liste.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}{x.il ? ` · ${x.il}` : ''}</option>)}</select>
-    <button className="btn2 kucuk" disabled={!s} onClick={() => void istek(`/dosya/${id}/bulundugu-tesis`, { tesis: s }).then(() => { setM('Yatın bulunduğu tesis kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
+    <button className="btn2 kucuk birincil" disabled={!s} onClick={() => void istek(`/dosya/${id}/bulundugu-tesis`, { tesis: s }).then(() => { setM('Yatın bulunduğu tesis kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button>
   </details>;
 }

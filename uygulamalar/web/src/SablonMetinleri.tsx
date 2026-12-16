@@ -21,5 +21,5 @@ export function SablonMetinleri() {
         {!x.hukuki && <label className="kutu"><input type="checkbox" checked={d.hukuki} onChange={(e) => setD({ ...d, hukuki: e.target.checked })} /><span>Hukuki metin</span></label>}
         {(() => { const ceo = (x.hukuki || d.hukuki) && x.dil === 'en'; return <><div className="not">{ceo ? 'Gönderilecek: CEO (İngilizce hukuki metin)' : d.anlam ? 'Gönderilecek: Genel Müdür Yardımcısı · CEO bilgilendirilir' : 'Metin sahibi kaydıyla doğrudan yürürlüğe girer; CEO bilgilendirilir.'}</div>
         <button className="btn2 kucuk" onClick={() => void istek<{ durum: string }>(`/sablon-metni/${encodeURIComponent(x.kod)}/${x.dil}`, { metin: d.metin, gerekce: d.gerekce, anlamEtkiler: d.anlam, hukuki: d.hukuki }).then((r) => { setM(r.durum === 'Onayda' ? `Yeni sürüm ${ceo ? 'CEO' : 'Genel Müdür Yardımcısı'} onayına gönderildi.` : 'Yeni sürüm yürürlüğe girdi.'); setD(null); yk(); }).catch((e) => setM(e.message))}>Yeni Sürüm Kaydet</button></>; })()}</div>
-        : <button className="btn2 kucuk" onClick={() => setD({ anahtar: k, metin: x.metin, gerekce: '', anlam: true, hukuki: false })}>Yeni Sürüm</button>)}</div>; })}</details>;
+        : <button className="btn2 kucuk birincil" onClick={() => setD({ anahtar: k, metin: x.metin, gerekce: '', anlam: true, hukuki: false })}>Yeni Sürüm</button>)}</div>; })}</details>;
 }

@@ -105,7 +105,7 @@ export function IhbarTaslaklari() {
           {Object.entries(x.alanlar).map(([a, d]) => <div key={a}>{a}: <strong>{d}</strong></div>)}
           <label htmlFor={`it-t-${x.kimlik}`}>Açılan İhbarın Talep No</label><input id={`it-t-${x.kimlik}`} value={v.talepNo} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, talepNo: e.target.value } })} />
           <label htmlFor={`it-g-${x.kimlik}`}>veya Kapatma Gerekçesi</label><input id={`it-g-${x.kimlik}`} value={v.gerekce} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, gerekce: e.target.value } })} />
-          <button type="button" className="btn2 kucuk" disabled={!v.talepNo.trim() && !v.gerekce.trim()} onClick={() => sonuc(x.kimlik)}>Kaydet</button></div>; })}
+          <button type="button" className="btn2 kucuk birincil" disabled={!v.talepNo.trim() && !v.gerekce.trim()} onClick={() => sonuc(x.kimlik)}>Kaydet</button></div>; })}
       <Bolum b="Şablon Kuralları" />
       {/* CEO 11.12.2026: kurallar tabloda; desen sola yaslı kod yazısıyla, "*" açık adıyla. */}
       {k.kurallar.length === 0 ? <Bos m="Tanımlı şablon kuralı bulunmamaktadır." adim="Sigorta şirketinin e-posta alan adını ve okunacak alanın desenini aşağıdaki formdan tanımlayınız." /> : <div className="tablo"><STablo className="sablon-tablo"><thead><tr><th>Gönderen</th><th>Alan</th><th>Durum</th><th>Teknik Desen</th></tr></thead>
@@ -115,7 +115,7 @@ export function IhbarTaslaklari() {
         <div className="yan"><label htmlFor="sk-a">Gönderen Alan Adı (* = Bilinen Tüm Sigorta Şirketleri)</label><input id="sk-a" value={f.gonderenAlanAdi} onChange={(e) => setF({ ...f, gonderenAlanAdi: e.target.value })} placeholder="sigorta.com.tr" />
         <label htmlFor="sk-l">Alan</label><select id="sk-l" value={f.alan} onChange={(e) => setF({ ...f, alan: e.target.value })}><option value="">Seçiniz</option>{k.alanlar.map((a) => <option key={a}>{a}</option>)}</select>
         <label htmlFor="sk-d">Desen (Düzenli İfade; İlk Grup Değerdir)</label><input id="sk-d" value={f.desen} onChange={(e) => setF({ ...f, desen: e.target.value })} placeholder="Hasar Dosya No:\s*(\S+)" /></div>
-        <button type="button" className="btn2 kucuk" disabled={!f.gonderenAlanAdi.trim() || !f.alan || !f.desen.trim()} onClick={() => void istek('/eposta-sablon-kurali', f).then(() => { setM('Kural kaydedildi.'); setF({ gonderenAlanAdi: '', alan: '', desen: '' }); yk(); }).catch((e) => setM(e.message))}>Kuralı Kaydet</button>
+        <button type="button" className="btn2 kucuk birincil" disabled={!f.gonderenAlanAdi.trim() || !f.alan || !f.desen.trim()} onClick={() => void istek('/eposta-sablon-kurali', f).then(() => { setM('Kural kaydedildi.'); setF({ gonderenAlanAdi: '', alan: '', desen: '' }); yk(); }).catch((e) => setM(e.message))}>Kuralı Kaydet</button>
       </div>}
     </details>
   );

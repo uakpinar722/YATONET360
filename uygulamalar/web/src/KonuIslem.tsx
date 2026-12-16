@@ -13,7 +13,7 @@ export function KonuHedef({ kimlik, surum, statu, yenile }: { kimlik: string; su
   return <span className="tam">{m && <span className="not" role="status">{m}</span>}
     <label htmlFor={`kh-t-${kimlik}`}>Yeni Hedef Tarih</label><input required id={`kh-t-${kimlik}`} type="date" value={t} onChange={(e) => setT(e.target.value)} />
     <label htmlFor={`kh-g-${kimlik}`}>Değişiklik Gerekçesi</label><input required id={`kh-g-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!t || !g.trim()} onClick={() => void istek(`/konu/${kimlik}/hedef`, { tarih: t, gerekce: g, surum }).then(() => { setAc(false); setT(''); setG(''); yenile(); }).catch((e) => setM(e.message))}>Kaydet</button></span>;
+    <button className="btn2 kucuk birincil" disabled={!t || !g.trim()} onClick={() => void istek(`/konu/${kimlik}/hedef`, { tarih: t, gerekce: g, surum }).then(() => { setAc(false); setT(''); setG(''); yenile(); }).catch((e) => setM(e.message))}>Kaydet</button></span>;
 }
 
 export function KonuIslem({ kimlik, surum, statu, yenile }: { kimlik: string; surum?: number; statu: string; yenile: () => void }) {

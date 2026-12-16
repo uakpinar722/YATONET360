@@ -47,19 +47,19 @@ export function SahaSorumlusu() {
         <IsDurdur dosya={s.kimlik} durdu={s.durdu} baslatabilir={false} />
         <Bolum b="Günlük Saha Koordinasyonu" />
         {al(`kat${s.kimlik}`, 'Katılımcılar')}{al(`isl${s.kimlik}`, 'Günün İşleri')}{al(`rsk${s.kimlik}`, 'Riskler ve Çakışmalar')}{al(`kar${s.kimlik}`, 'Kararlar')}
-        <button className="btn2 kucuk" onClick={() => void yap(() => istek('/saha-sorumlusu/koordinasyon', { dosya: s.kimlik, katilimcilar: g[`kat${s.kimlik}`], gununIsleri: g[`isl${s.kimlik}`], riskler: g[`rsk${s.kimlik}`], kararlar: g[`kar${s.kimlik}`] }), 'Günlük Saha Koordinasyonu kaydedildi.')}>Kaydet</button>
+        <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek('/saha-sorumlusu/koordinasyon', { dosya: s.kimlik, katilimcilar: g[`kat${s.kimlik}`], gununIsleri: g[`isl${s.kimlik}`], riskler: g[`rsk${s.kimlik}`], kararlar: g[`kar${s.kimlik}`] }), 'Günlük Saha Koordinasyonu kaydedildi.')}>Kaydet</button>
         <Bolum b="Yeni veya Gizli Hasar" />
         {al(`hs${s.kimlik}`, 'Hasar Açıklaması')}
         <label className="kutu"><input type="checkbox" checked={g[`gz${s.kimlik}`] === '1'} onChange={(e) => setG({ ...g, [`gz${s.kimlik}`]: e.target.checked ? '1' : '' })} /><span>Gizli hasar</span></label>
         {foto(`h${s.kimlik}`, s.kimlik)}
-        <button className="btn2 kucuk" onClick={() => void yap(() => istek('/saha-sorumlusu/hasar-bildirimi', { dosya: s.kimlik, aciklama: g[`hs${s.kimlik}`], gizli: g[`gz${s.kimlik}`] === '1', fotograflar: fot[`h${s.kimlik}`] ?? [] }).then(() => setFot({ ...fot, [`h${s.kimlik}`]: [] })), 'Hasar bildirimi Dosya Sorumlusu ve Teknik Uzmana gönderildi.')}>Dosya Sorumlusu ve Teknik Uzmana Gönder</button>
+        <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek('/saha-sorumlusu/hasar-bildirimi', { dosya: s.kimlik, aciklama: g[`hs${s.kimlik}`], gizli: g[`gz${s.kimlik}`] === '1', fotograflar: fot[`h${s.kimlik}`] ?? [] }).then(() => setFot({ ...fot, [`h${s.kimlik}`]: [] })), 'Hasar bildirimi Dosya Sorumlusu ve Teknik Uzmana gönderildi.')}>Dosya Sorumlusu ve Teknik Uzmana Gönder</button>
       </details>) : <Bos m="Sorumlu olduğunuz saha bulunmamaktadır." adim="Teknik Müdür sizi bir dosyaya Saha Sorumlusu olarak atadığında sahanız burada görünür." />}
     </>}
 
     {sekme === 'Saha Günlüğü' && <>
       {v.gunluk.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>İş Emri</th><th className="sut-dar">Durum</th><th>Eksik</th><th>İşlem</th></tr></thead>
         <tbody>{v.gunluk.map((x) => <tr key={x.isEmri}><td data-ad="Dosya"><b>{x.dosyaNo}</b></td><td data-ad="İş Emri">{x.isEmriNo}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Kapatıldı' ? 'gri' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Eksik">{x.eksikler.length ? <em className={`rozet ${x.durum !== 'Kapatıldı' ? 'sari' : 'gri'}`}>{x.eksikler.join(', ')}</em> : '—'}</td><td data-ad="İşlem">
-        {x.durum !== 'Kapatıldı' && (acik === `g${x.isEmri}` ? <GunlukKayit isEmri={x.isEmri} yap={(f, t) => yap(f, t ?? 'Kaydedildi.')} /> : <button className="btn2 kucuk" onClick={() => setAcik(`g${x.isEmri}`)}>Kayıt Gir</button>)}</td></tr>)}</tbody></STablo></div>
+        {x.durum !== 'Kapatıldı' && (acik === `g${x.isEmri}` ? <GunlukKayit isEmri={x.isEmri} yap={(f, t) => yap(f, t ?? 'Kaydedildi.')} /> : <button className="btn2 kucuk birincil" onClick={() => setAcik(`g${x.isEmri}`)}>Kayıt Gir</button>)}</td></tr>)}</tbody></STablo></div>
         : <Bos m="Aktif iş emri bulunmamaktadır." adim="Sahanızdaki iş emri aktif olduğunda günlük kaydı buradan tutulur." />}
     </>}
 
@@ -74,7 +74,7 @@ export function SahaSorumlusu() {
       {v.girisler.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th>Sipariş No</th><th className="tutar">Miktar</th><th className="sut-dar">Lot</th><th className="sut-dar">İrsaliye</th><th className="sut-dar">Kabul Kararı</th><th>İşlem</th></tr></thead>
         <tbody>{v.girisler.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Sipariş No">{x.siparis_no}</td><td data-ad="Miktar" className="tutar">{x.miktar}</td><td data-ad="Lot" className="sut-dar">{x.lot_no}</td><td data-ad="İrsaliye" className="sut-dar">{x.irsaliye_no}</td><td data-ad="Kabul Kararı" className="sut-dar">{x.kabul_karari ? <em className={`rozet ${durumRenk(x.kabul_karari)}`}>{x.kabul_karari}</em> : '—'}</td><td data-ad="İşlem">
         <div className="tam"><label htmlFor={`ss-k-${x.kimlik}`}>Karar</label><select id={`ss-k-${x.kimlik}`} value={g[`k${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{KARARLAR.filter((k) => !(x.kabul_karari === 'Karantina' && k === 'Karantina')).map((k) => <option key={k}>{k}</option>)}</select>
-          <button className="btn2 kucuk" disabled={!g[`k${x.kimlik}`]} onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`] }), 'Giriş kontrolü kararı kaydedildi.')}>Kararı Kaydet</button>
+          <button className="btn2 kucuk birincil" disabled={!g[`k${x.kimlik}`]} onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`] }), 'Giriş kontrolü kararı kaydedildi.')}>Kararı Kaydet</button>
           {x.kabul_karari && <>{foto(`m${x.kimlik}`, x.dosya_ref)}{al(`tn${x.kimlik}`, 'Not')}<OnayaGonder rol="Tedarik Sorumlusu" className="btn2 kucuk" onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/tedarige-gonder`, { not: g[`tn${x.kimlik}`], fotograflar: fot[`m${x.kimlik}`] ?? [] }), 'Giriş kontrolü sonucu Tedarik Sorumlusuna gönderildi.')}>Talebi Gönder</OnayaGonder></>}</div></td></tr>)}</tbody></STablo></div>
         : <Bos m="Giriş kontrolü bekleyen malzeme bulunmamaktadır." adim="Tedarik Sorumlusu sahaya teslim edilen malzemenin giriş kaydını açtığında kontrol görevi burada görünür." />}
     </>}
