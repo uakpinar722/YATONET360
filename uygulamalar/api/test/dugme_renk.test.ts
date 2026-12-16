@@ -27,7 +27,7 @@ describe('Düğme renkleri', () => {
 
   it('temel düğme tonu renklidir (beyaz/krem değil)', () => {
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
-    const son = [...css.matchAll(/^\.btn2 \{([^}]*)\}/gm)].pop()![1]!;
+    const son = [...css.matchAll(/^\.btn2 \{([^}]*)\}/gm)].map((m) => m[1]!).filter((x) => x.includes('background')).pop()!;
     expect(son).toMatch(/background: linear-gradient\(180deg, #EEF3FA, #DCE5F1\)/);
   });
 });
