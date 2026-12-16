@@ -29,6 +29,7 @@ import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag } from './DosyaBag';
 import { OnayaGonder } from './Dugme';
 import { basHarfBuyuk } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
+import { Katilimcilar } from './Katilimcilar';
 export { Bos };
 
 export interface Kart {
@@ -355,7 +356,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {veri.toplantilar.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div>
-          <div className="not">{t.tpl_ad ?? t.tpl_kod}</div>
+          <div className="not">{t.tpl_ad ?? t.tpl_kod} · <Katilimcilar toplanti={t.kimlik} /></div>
         </div>
       ))}
 
@@ -363,7 +364,8 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
         <Bolum b="Toplantı Başkanlığı" />
         {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="" kucuk />}</div>
-          <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, `${t.katilimci} Katılımcı`, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
+          <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
+          <div className="not"><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
 

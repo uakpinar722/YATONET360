@@ -1380,3 +1380,8 @@ details.belge-eski > summary::before { left: 4px; }
 .st-normal .st-kalan { background: var(--lac); }
 .st-yavas .st-kalan { background: #B35A00; }
 .st-hizli .st-kalan { background: #8E1206; }
+/* CEO 16.12.2026: toplantı katılımcıları açılır listesi. */
+.katilimci-ac { font-weight: 700; }
+.katilimci-liste { margin-top: 8px; border: 1px solid var(--ciz); border-radius: 8px; padding: 8px 12px; background: #fff; max-height: 260px; overflow: auto; }
+.katilimci-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.katilimci-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
