@@ -31,6 +31,15 @@ describe('Deneme girişi (DGR-1)', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Deneme Girişi' AND sonuc = 'Başarılı' AND aktor_ref = $1`, [o.K.ds])).rows[0].n).toBe(1);
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Deneme Girişi' AND sonuc = 'Başarısız'`)).rows[0].n).toBeGreaterThan(0);
   });
+
+  it('deneme ortamında 30 dakikalık hareketsizlik oturumu kapatmaz; üretimde kapatır (CEO 16.12.2026)', async () => {
+    process.env.DENEME_GIRIS_KODU = KOD; process.env.YATONET_ORTAM = 'gelistirme';
+    const c = (await o.ist('POST', '/api/deneme/giris', undefined, { kod: KOD, eposta: 'ds@deneme.yatonet.local' })).cookies.find((x: { name: string }) => x.name === COOKIE_ADI)?.value as string;
+    const eski = async () => o.sup.query(`UPDATE oturum SET son_islem_zamani = now() - interval '2 hours' WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [o.K.ds]);
+    await eski(); expect((await o.ist('GET', '/api/ben', c)).statusCode).toBe(200);
+    process.env.YATONET_ORTAM = 'uretim'; await eski();
+    expect((await o.ist('GET', '/api/ben', c)).statusCode).toBe(401);
+  });
 });
 
 describe('Rol önizleme (RL-1)', () => {

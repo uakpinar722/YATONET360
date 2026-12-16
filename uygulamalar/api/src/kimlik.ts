@@ -54,6 +54,8 @@ export function cerezYaz(y: FastifyReply, b: Baglam, belirtec: string) {
   y.setCookie(COOKIE_ADI, belirtec, { path: '/', httpOnly: true, sameSite: 'strict', secure: b.guvenliCerez });
 }
 
+export const denemeOrtami = () => process.env.YATONET_ORTAM !== 'uretim' && (process.env.DENEME_GIRIS_KODU ?? '').length >= 8;
+
 export async function oturumKapat(b: Baglam, oturum: string, neden: string) {
   await b.db.query(`UPDATE oturum SET bitis_zamani = now(), bitis_nedeni = $2 WHERE kimlik = $1 AND bitis_zamani IS NULL`, [oturum, neden]);
 }
@@ -72,7 +74,8 @@ async function oturumCoz(b: Baglam, i: FastifyRequest): Promise<OturumBilgi | nu
   const hareketsiz = (o.ayricalikli_mi ? KURAL.ayricalikliHareketsizlikDk : KURAL.hareketsizlikDk) * 60_000;
   let neden: string | null = null;
   if (simdi > new Date(o.azami_bitis_zamani).getTime()) neden = 'Azami süre';
-  else if (simdi - new Date(o.son_islem_zamani).getTime() > hareketsiz) neden = 'Hareketsizlik';
+  // CEO 16.12.2026: deneme çalışmalarında (deneme girişi açık, üretim dışı) 30 dakikalık hareketsizlik kapanması uygulanmaz; gerçek programda uygulanır.
+  else if (!denemeOrtami() && simdi - new Date(o.son_islem_zamani).getTime() > hareketsiz) neden = 'Hareketsizlik';
   else if (o.hesap_durumu !== 'Aktif') neden = 'Güvenlik sınırlaması';
   if (neden) {
     await oturumKapat(b, o.kimlik, neden);
