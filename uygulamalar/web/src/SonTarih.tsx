@@ -31,6 +31,6 @@ export function SonTarih({ zaman, not, gecikmis, kucuk, etiket = 'Son Tarih' }: 
   const yazi = gunluk ? (zaman as string).split('-').reverse().join('.') : tarihSaat(t);
   return <span className={`son-tarih ${sinif}${yanip}${kucuk ? ' st-kucuk' : ''}`}>
     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" /></svg>
-    <span className="st-et">{etiket}</span><b className="st-deger">{yazi}</b><span className="st-kalan">{kalanYazi(kalan)}</span>{not && <span className="st-not">{not}</span>}
+    {etiket && <span className="st-et">{etiket}</span>}<b className="st-deger">{yazi}</b><span className="st-kalan">{kalanYazi(kalan)}</span>{not && <span className="st-not">{not}</span>}
   </span>;
 }

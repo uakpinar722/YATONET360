@@ -55,7 +55,7 @@ export function Hatirlatma() {
       {goster.length === 0 && <div className="not">Şu anda hatırlatılacak iş veya toplantı yok.</div>}
       {goster.map((x) => <div key={x.anahtar} className="hat-oge">
         <div className="ust2"><b>{x.tur === 'Toplantı' ? 'Toplantı · ' : ''}{x.baslik}</b></div>
-        <SonTarih zaman={x.zaman} etiket={x.tur === 'Toplantı' ? 'Başlangıç' : 'Son Tarih'} />
+        <SonTarih zaman={x.zaman} etiket={x.tur === 'Toplantı' ? '' : 'Son Tarih'} />
         <div className="hat-dugmeler">
           <button type="button" className="btn2 kucuk git" onClick={() => git(x)}>{x.tur === 'Toplantı' ? 'Toplantıya Git' : 'İşe Git'}</button>
           <button type="button" className="btn2 kucuk" onClick={() => ertelendi(x)}>{ertele} Dakika Ertele</button>

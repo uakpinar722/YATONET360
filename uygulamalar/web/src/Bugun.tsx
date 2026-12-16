@@ -354,7 +354,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       <Bolum b="Yaklaşan Toplantılar" />{veri.toplantilar.length === 0 && <Bos m="Yaklaşan toplantınız bulunmamaktadır." adim="Toplantıya davet edildiğinizde burada görünür." />}
       {veri.toplantilar.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /></div>
+          <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div>
           <div className="not">{t.tpl_ad ?? t.tpl_kod}</div>
         </div>
       ))}
@@ -362,7 +362,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {(veri.baskanlik?.length ?? 0) > 0 && <>{/* YG-1586: Toplantı Başkanlığı */}
         <Bolum b="Toplantı Başkanlığı" />
         {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk />}</div>
+          <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="" kucuk />}</div>
           <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, `${t.katilimci} Katılımcı`, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}

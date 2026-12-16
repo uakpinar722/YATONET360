@@ -1372,3 +1372,11 @@ details.belge-eski > summary::before { left: 4px; }
 .btn2.ertele { background: linear-gradient(180deg, #D08A2A, #B7791F); border-color: #9A6417; color: #fff; }
 .btn2.ertele:hover:not(:disabled) { background: #9A6417; }
 .btn2:disabled { opacity: .55; cursor: not-allowed; }
+/* CEO 16.12.2026: tarih ve saat aynı renkte; kalan süre ayrı renkli küçük etikette. */
+.st-kalan { color: #fff; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.st-kalan::before { content: none; }
+.st-acil .st-kalan { background: #B0281C; }
+.st-yakin .st-kalan { background: #9A6417; }
+.st-normal .st-kalan { background: var(--lac); }
+.st-yavas .st-kalan { background: #B35A00; }
+.st-hizli .st-kalan { background: #8E1206; }

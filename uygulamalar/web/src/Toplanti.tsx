@@ -40,7 +40,7 @@ export function Toplantilar() {
           <thead><tr><th>Toplantı</th><th>Konu</th><th>Zaman</th><th>Durum</th><th /></tr></thead>
           <tbody>{[...liste].sort((a, c) => +new Date(a.baslangic) - +new Date(c.baslangic)).map((t) => ( /* CEO 11.12.2026: ilk toplantı en üstte */
             <tr key={t.kimlik}>
-              <td data-ad="Toplantı">{t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /> : saat(t.baslangic)}</td><td data-ad="Durum">{t.durum}</td>
+              <td data-ad="Toplantı">{t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="" kucuk /> : saat(t.baslangic)}</td><td data-ad="Durum">{t.durum}</td>
               <td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setAcik(t.kimlik)}>Aç</button></td>
             </tr>
           ))}</tbody>

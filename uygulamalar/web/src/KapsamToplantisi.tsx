@@ -37,7 +37,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
           <button className="btn2 evet" disabled={!p.baslangic || (gorsel && !p.baglanti.trim())} onClick={() => yap(() => istek(`/dosya/${id}/kapsam-toplantisi`, { baslangic: isoZaman(p.baslangic), baglanti: p.baglanti || undefined }), 'Toplantı planlandı; davetler gönderildi.')}>Toplantıyı Onayla</button>
         </>}
       </>}
-      {t && <div>{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /> : tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={guvenliAdres(t.baglanti)} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}
+      {t && <div>{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="" kucuk /> : tarihSaat(t.baslangic)} · {t.sureDk} dk · {t.durum}{t.baglanti ? <> · <a href={guvenliAdres(t.baglanti)} target="_blank" rel="noreferrer">Görüntülü Görüşme</a></> : ''}</div>}
       <Bolum b="Kontrol Listesi" />
       
       {v.kontrolListesi.map((x) => <div key={x.madde} className={x.uyari ? 'uyari' : undefined}>{x.uyari ? '⚠' : '✓'} {x.madde}: {x.aciklama}</div>)}
