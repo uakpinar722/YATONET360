@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { OnayaGonder } from './Dugme';
-import { isoZaman } from './bicim';
+import { isoZaman, tarihSaat } from './bicim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 
 type Serit = { kimlik: string; tur: string; metin_tr: string; metin_en: string | null; baslangic: string; bitis: string | null; durum: string; iade_gerekcesi: string | null; talep_eden: string };
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 
 /** YG-1542: web sitesi duyuru şeridi; Direktör talep eder, Genel Müdür Yardımcısı onaylar, Bilgi Teknolojileri ve Firma Yönetimi yayımlar ve kaldırır. */
 export function DuyuruSeritleri() {

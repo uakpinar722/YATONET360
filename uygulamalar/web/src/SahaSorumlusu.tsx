@@ -6,9 +6,10 @@ import { IsDurdur } from './IsDurdur';
 import { IzinKapisi } from './Izinler';
 import { belgeYukle } from './Kalite';
 import { GunlukKayit } from './Portallar';
-import { guvenliAdres, tarih } from './bicim';
+import { guvenliAdres } from './bicim';
 import { Bolum } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
+import { SonTarih } from './SonTarih';
 
 type V = {
   sahalar: { kimlik: string; dosya_no: string; yat_adi: string; durdu: boolean; koordinasyon: boolean }[]; sahaSiniri: number;
@@ -37,7 +38,7 @@ export function SahaSorumlusu() {
     {m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
     {v.toplantilar.length > 0 && <Bolum b="Yeni Görevler" />}
     {v.toplantilar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Konu</th><th className="sut-dar">Başlangıç</th><th className="sut-dar" /></tr></thead>
-    <tbody>{v.toplantilar.map((t) => <tr key={t.kimlik}><td data-ad="Konu"><b>{t.konu}</b></td><td data-ad="Başlangıç" className="sut-dar">{tarih(t.baslangic)}</td><td className="sut-dar">{t.gorusme_baglantisi && <a className="btn2 kucuk" href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</td></tr>)}</tbody></STablo></div>}
+    <tbody>{v.toplantilar.map((t) => <tr key={t.kimlik}><td data-ad="Konu"><b>{t.konu}</b></td><td data-ad="Başlangıç" className="sut-dar"><SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /></td><td className="sut-dar">{t.gorusme_baglantisi && <a className="btn2 kucuk" href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</td></tr>)}</tbody></STablo></div>}
     <div className="dugmeler">{SEKMELER.map((s) => <button key={s} className={sekme === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => setSekme(s)}>{s}</button>)}</div>
 
     {sekme === 'Sahalarım' && <>

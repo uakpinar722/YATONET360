@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
+import { tarihSaat } from './bicim';
 
 type Bildirim = { kimlik: string; faaliyet: string; aciklama: string; zaman: string; bildiren: string; dosya_no: string | null; onlem: string | null; sorumlu: string | null; onlem_hedef_tarihi: string | null; onlem_atama_zamani: string | null; son: string };
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 
 /** Cilt I Tablo 9.7: ramak kala bildirimi (cezalandırıcı değildir); İSG Sorumlusu 120 saat içinde önlem faaliyeti atar. */
 export function RamakKala() {

@@ -1,7 +1,7 @@
 import { turYenidenBaslat } from './Yonlendirme';
 import { OnayaGonder } from './Dugme';
 import { STablo, durumRenk } from './SiraliTablo';
-import { sayiOku } from './bicim';
+import { sayiOku, tarihSaat } from './bicim';
 import { Moduller } from './Moduller';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -10,7 +10,7 @@ import { RolKarti, YardimIcerigi } from './Yardim';
 import { Bolum } from './BolumAciklama';
 
 type Talep = { kimlik: string; talep_no: string; tur: string; seviye: string; durum: string; belirti: string; yanit_son: string; cozum_son: string | null; kullaniciya_sonuc: string | null; dosya_no: string | null };
-const zaman = (s: string | null) => (s ? new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '-');
+const zaman = (s: string | null) => (s ? tarihSaat(s) : '-');
 
 /** YG-1504: dosya veya iş emri ekranından açılan talep o dosyaya bağlanır ve dosyanın Dosya Sorumlusuna düşer. */
 export function DosyaDestek({ dosya }: { dosya: string }) {

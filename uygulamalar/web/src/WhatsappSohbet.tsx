@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
+import { tarihSaat } from './bicim';
 
 type Ileti = { zaman: string; yazan: string | null; metin: string };
 type Aktarim = { kimlik: string; dosya_adi: string; mesaj_sayisi: number; ilk_zaman: string; son_zaman: string; zaman: string; aktaran: string; mesajlar: Ileti[] };
 type Onizleme = { mesajSayisi: number; ilk: string; son: string; yazanlar: string[]; ornek: Ileti[] };
-const tsi = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const tsi = (z: string) => tarihSaat(z);
 const yerel = (z: string) => z.slice(0, 16).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3.$2.$1 '); // dökümdeki telefon saati
 
 /** YG-501: WhatsApp "Sohbeti dışa aktar" dökümü dosyaya aktarılır; yazan ve saat korunur. Dosya seç → Aktar (iki dokunuş). */

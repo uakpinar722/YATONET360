@@ -19,7 +19,7 @@ import { SigortaPanel } from './SigortaPanel';
 import { EksperBolumu } from './Eksper';
 import { ArizaBildir } from './Broker';
 import { OdemeTakvimi } from './OdemeTakvimi';
-import { eur, sayiOku, tarih as gunBicim, tarih, isoZaman } from './bicim';
+import { eur, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat } from './bicim';
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaKullaniciKapatma, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
@@ -217,7 +217,7 @@ function SigortaTeklifIslem({ id, teklif, statu, karar, kanal, setKanal, yetkili
   );
 }
 
-const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const saat = (s: string) => tarihSaat(s);
 const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
@@ -695,7 +695,7 @@ const ACIL_TURLER = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürü
 /** YG-263, YG-264, YG-244: Acil Çağrı Aç, nöbetçi görünümü, 112 hatırlatması, nöbet devri. */
 /** YG-243 nöbet çağrısı; YG-261 olay komutası; YG-1658 acil konum; YG-1489 olağanüstü dönem. */
 function NobetCagrilari() {
-  const tarih = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  const tarih = (x: string) => tarihSaat(x);
   const [l, setL] = useState<{ kimlik: string; hat: string; arayan: string; telefon: string | null; ozet: string; sorumlu_rol: string; son_zaman: string; gecikti: boolean }[]>([]); const [k, setK] = useState<{ talep_ref: string; talep_no: string; enlem: string | null; boylam: string | null; kaynak: string | null; metin: string | null; zaman: string | null; durdurabilir: boolean }[]>([]);
   const [f, setF] = useState({ hat: 'Operasyon', arayan: '', telefon: '', ozet: '' }); const [n, setN] = useState<Record<string, string>>({}); const [o, setO] = useState({ tur: 'İş Kazası', ozet: '' }); const [d, setD] = useState({ bolge: '', olay: '' });
   const [ood, setOod] = useState({ oneriVerir: false, bitirir: false });

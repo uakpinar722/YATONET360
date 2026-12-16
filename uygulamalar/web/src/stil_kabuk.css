@@ -1342,3 +1342,21 @@ details.belge-eski > summary::before { left: 4px; }
 @media (max-width: 700px) { .ds-adim { grid-template-columns: 22px minmax(0, 1fr); } .ds-adim button { grid-column: 2; justify-self: start; } .ds-form { margin-left: 0; } }
 /* RL-1: rol önizleme seçimi üst satırda */
 .rol-onizle select { min-height: 36px; padding: 4px 10px; font-size: 13.5px; font-weight: 700; border: 1px solid #C9861A; background: #FDF1DC; color: #7A2E0E; border-radius: 999px; max-width: 260px; }
+/* CEO 16.12.2026: kalan süre ve yaklaşma uyarısı; 2 saatten az yavaş, 30 dakikadan az hızlı yanıp söner. Hareket azaltma tercihinde yanıp sönmez, kalın çerçeve kalır. */
+.st-kalan { font-size: 12.5px; font-weight: 700; }
+.st-kalan::before { content: '· '; font-weight: 400; }
+@keyframes st-yanip { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.st-yavas { animation: st-yanip 2s ease-in-out infinite; background: #FFE2C4; border-color: #E08A2E; color: #8A3B00; }
+.st-hizli { animation: st-yanip .8s ease-in-out infinite; background: #F9D0CB; border-color: #C0392B; color: #8E1206; border-width: 2px; }
+@media (prefers-reduced-motion: reduce) { .st-yavas, .st-hizli { animation: none; } }
+/* Hatırlatma kutusu: ekranın ortasında, arka plan karartılır. */
+.hat-ort { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 27, 51, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.hat-kutu { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--kart, #fff); border-radius: 14px; box-shadow: 0 18px 48px rgba(0, 0, 0, .3); border-top: 6px solid #C0392B; padding: 18px 20px; }
+.hat-kutu h2 { margin: 0 0 4px; font-size: 20px; color: var(--lac); display: flex; align-items: center; gap: 8px; }
+.hat-oge { border: 1px solid var(--ciz); border-radius: 10px; padding: 12px; margin-top: 12px; display: grid; gap: 8px; }
+.hat-oge .ust2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hat-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hat-dugmeler select { width: auto; }
+.hat-ayar { margin-top: 14px; border-top: 1px solid var(--ciz); padding-top: 12px; display: grid; gap: 10px; }
+.hat-ayar .yan { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.hat-alt { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; flex-wrap: wrap; }

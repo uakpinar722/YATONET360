@@ -33,7 +33,7 @@ import { GarantiMali } from './GarantiMali';
 import { Yediemin } from './Yediemin';
 import { BulunduguTesis } from './BulunduguTesis';
 import { DosyaEksperi } from './Eksper';
-import { sayiOku, tarih as gunBicim, isoZaman } from './bicim';
+import { sayiOku, tarih as gunBicim, isoZaman, tarihSaat } from './bicim';
 import { FotoYonu } from './FotoYonu';
 import { IcKayitlar } from './IcKayitlar';
 import { AraDugmesi } from './Santral';
@@ -58,7 +58,7 @@ interface DosyaAyrinti extends DosyaSatir {
   ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { is: string; sorumlu: string; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
   gecmis: { yeni_statu: string; yeni_asama: string | null; gerekce: string; olusturma_zamani: string; yapan: string | null; sonraki_sorumlu_rol: string | null; tamamlanan_kosullar?: string[] | null; belgeler?: string[] | null }[];
 }
-const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const saat = (s: string) => tarihSaat(s);
 const gun = (s: string) => s.split('-').reverse().join('.');
 const ASAMALAR = ['Keşif', 'Teklif', 'Onay', 'Uygulama', 'Kontrol', 'Teslim'];
 const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Saha Sorumlusu', 'Kalite Kontrolör', 'Yedek Kalite Kontrolör', 'Tedarik Sorumlusu'];

@@ -3,8 +3,9 @@ import { Bos } from './Bos';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder, istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
+import { tarihSaat } from './bicim';
 
-const saat = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const saat = (x: string) => tarihSaat(x);
 const gun = (x: string) => x.split('-').reverse().join('.');
 
 type EksperAna = {

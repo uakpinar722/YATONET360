@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { isoZaman } from './bicim';
+import { isoZaman, tarihSaat } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum } from './BolumAciklama';
 
 const ERISIM = ['Kaptan Gözetiminde', 'Yat Sahibi Gözetiminde', 'Yetkili Temsilci Gözetiminde', 'Marina Refakatinde'];
-const saat = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const saat = (x: string) => tarihSaat(x);
 
 interface Kayit { yapilan_islem: string; kullanilan_kaynak: string; risk_son_durum: string; devam_onerisi: string; erisim_sekli: string; tanik_adi: string; tanik_gorevi: string; giris_zamani: string; cikis_zamani: string; once?: number; sonra?: number; once_fotograflar?: string[]; sonra_fotograflar?: string[]; is_emri_no?: string; firma?: string }
 

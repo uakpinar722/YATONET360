@@ -4,12 +4,13 @@ import { Bos } from './Bos';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
 import { Bolum } from './BolumAciklama';
+import { tarihSaat } from './bicim';
 
 // CEO 14.12.2026: alıcı listesi roldür; parantezde rolü o sırada yürüten personel. Yürüteni olmayan rol en altta, seçilemez.
 interface Kisi { rol: string; kimlik: string | null; ad_soyad: string | null }
 interface Mesaj { kimlik: string; zaman: string; metin: string; okunma_zamani: string | null; benden: boolean; gonderen: string; alici: string; karsi: string }
 interface Yayim { kimlik: string; baslik: string; zorunlu: boolean; kapsam: string; durum: string; yayim_zamani: string; okuyan: number; hedef: number }
-const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const saat = (s: string) => tarihSaat(s);
 const KAPSAM_AD: Record<string, string> = { LGM: 'LGM Personeli', Dış: 'Dış Kullanıcılar', Tümü: 'Tümü' };
 
 /** YG-1663: İç Mesaj LGM personeli içindir; mesaj silinmez, düzeltilmez. Dosya Yazışması dosya modülüyle gelir. */

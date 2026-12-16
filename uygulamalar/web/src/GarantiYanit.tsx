@@ -2,6 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { tarihSaat } from './bicim';
 
 const VARYANT = ['Garanti Değerlendirme Sonucu', 'Şikâyet Yanıtı', 'İtiraz İnceleme Sonucu', 'Ara Bilgilendirme', 'Takip Kontrolü', 'Talep Yanıtı'];
 interface Durum { sonucVerir?: boolean; sonucOnaya?: boolean; sonucOnayda?: string | null; teknikGorusler?: { kimlik: string; soru: string; gorus: string | null; veren: string | null }[]; gorusIster?: boolean; sorveyorler?: { kimlik: string; sorveyor_adi: string; kurum: string | null; gerekce: string; rapor_tarihi: string | null; sonuc: string | null }[]; sorveyorYetkili?: boolean; kaliteYonlendirir?: boolean; yazilar: { kimlik: string; yazi_no: string; varyant: string; durum: string }[]; hazirlar: boolean; itiraz: { zaman: string | null; son: string | null; makam: string | null; sonuc: string | null; no?: string | null }; itirazKarar: boolean; yanitVar: boolean; takipSon: string | null }
@@ -15,7 +16,7 @@ export function GarantiYanit({ id, yap }: { id: string; yap: (f: () => Promise<a
   const yukle = () => void istek<Durum>(`/garanti-sikayet/${id}/yanit`).then(setV).catch(() => setV(null));
   useEffect(yukle, [id]);
   if (!v) return null;
-  const tarih = (x: string | null) => (x ? new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '---');
+  const tarih = (x: string | null) => (x ? tarihSaat(x) : '---');
   const islemler = f.islemler.split('\n').map((s) => s.split('|').map((x) => x.trim())).filter((x) => x[0]).map(([islem, tarih, durum]) => ({ islem, tarih, durum }));
   return <div className="tam">
     <GarantiGecmis id={id} />

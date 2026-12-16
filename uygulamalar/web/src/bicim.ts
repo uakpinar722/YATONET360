@@ -2,9 +2,11 @@
 export const eur = (x: string | number | null | undefined) => (x === null || x === undefined || x === '' ? '---' : `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`);
 export const tl = (x: string | number | null | undefined) => (x === null || x === undefined || x === '' ? '---' : `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`);
 export const tarih = (x: string | Date | null | undefined) => (x ? new Date(x).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Istanbul' }) : '---');
-export const tarihSaat = (x: string | Date | null | undefined) => (x ? new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : '---');
+/** CEO 16.12.2026: tarih ile saat arasında ayraç (16.12.2026 · 16:00). */
+const ayrac = (s: string) => s.replace(/^(d{2}.d{2}.d{4})[ ,]+/, '$1 · ');
+export const tarihSaat = (x: string | Date | null | undefined) => (x ? ayrac(new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })) : '---');
 /** YG-1383: sistem damgası saniyeli ve TSİ (GG.AA.YYYY SS:DD:SS). */
-export const damga = (x: string | Date | null | undefined) => (x ? new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Istanbul' }) : '---');
+export const damga = (x: string | Date | null | undefined) => (x ? ayrac(new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Istanbul' })) : '---');
 /** DNT-10: veriden gelen bağlantı yalnız http(s) ise tıklanır; javascript: gibi adresler bağlantıya dönüşmez. */
 export const guvenliAdres = (x: string | null | undefined) => (x && /^https?:\/\//i.test(x.trim()) ? x.trim() : undefined);
 /**

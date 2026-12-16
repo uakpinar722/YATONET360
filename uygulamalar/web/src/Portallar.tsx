@@ -3,13 +3,14 @@ import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder } from './api';
 import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
-import { eur, sayiOku } from './bicim';
+import { eur, sayiOku, damga } from './bicim';
 import { ProsesLgm } from './Proses';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
+import { SonTarih } from './SonTarih';
 
 const Blok = ({ baslik, anahtar, children }: { baslik: string; anahtar?: string; children: ReactNode }) => <><Bolum b={anahtar ?? baslik} ad={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
@@ -425,7 +426,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
         {bekT.length === 0 && <div className="not">Bekleyen teklif talebi bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM teklif talebi gönderdiğinde burada görünür.</div></div>}
         {bekT.map((t) => (
           <div className="soru" key={t.kimlik}>
-            <span><b className="koyu">{t.talep_no}</b> · Son Tarih: {new Date(t.son_zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}</span>
+            <span><b className="koyu">{t.talep_no}</b> <SonTarih zaman={t.son_zaman} kucuk /></span>
             {t.kalemler.map((k) => { const a = fy[k.kimlik] ?? { fiyat: '', sure: '' }; return <div key={k.kimlik}><div>{k.urun_tanimi}{k.uretici_parca_no ? ` · ${k.uretici_parca_no}` : ''} · {k.miktar} {k.birim}</div><div className="iki-tarih"><div><label htmlFor={`tf-${k.kimlik}`}>Birim Fiyat (EUR)</label><input id={`tf-${k.kimlik}`} inputMode="decimal" value={a.fiyat} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, fiyat: e.target.value } })} /></div><div><label htmlFor={`ts-${k.kimlik}`}>Teslim Süresi (Gün)</label><input id={`ts-${k.kimlik}`} inputMode="numeric" value={a.sure} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, sure: e.target.value } })} /></div></div></div>; })}
             <button className="btn2" onClick={() => void yap(() => istek(`/tedarikci-portal/talep/${t.kimlik}/yanit`, { kalemler: t.kalemler.map((k) => ({ kimlik: k.kimlik, fiyat: sayi(fy[k.kimlik]?.fiyat ?? ''), sure: sayiOku(fy[k.kimlik]?.sure ?? '') })) }), 'Teklifiniz iletildi; geçerlilik 30 gündür.')}>Teklifi Gönder</button>
           </div>
@@ -500,7 +501,7 @@ function TesisYazisma({ id, talep, yap }: { id: string; talep: string; yap: (f: 
   const sor = () => void istek<{ firma: string; telefon: string | null; metin: string }>(`/tesis-talebi/${talep}/firmaya-sor`).then((r) => { const no = (r.telefon ?? '').replace(/\D/g, '').replace(/^0/, '90'); window.open(`https://wa.me/${no}?text=${encodeURIComponent(r.metin)}`, '_blank', 'noopener'); }).catch((e) => alert(e.message)); // MTN-8 BLD-107
   return <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void yk(); }}><summary>Yazışma Gir</summary><Talimat b="Yazışma Gir" />
     <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={sor}>Firmaya Sor (WhatsApp)</button></div>
-    {l.map((x, n) => <div key={n} className="not">{new Date(x.zaman).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {x.kaynak} · {x.durum}{x.yeni_hedef ? ` · Yeni hedef ${tarih(x.yeni_hedef)}` : ''} · {x.ozet} · {x.giren}</div>)}
+    {l.map((x, n) => <div key={n} className="not">{damga(x.zaman)} · {x.kaynak} · {x.durum}{x.yeni_hedef ? ` · Yeni hedef ${tarih(x.yeni_hedef)}` : ''} · {x.ozet} · {x.giren}</div>)}
     <label htmlFor={`ty-k-${talep}`}>Kaynak</label><select id={`ty-k-${talep}`} value={f.kaynak} onChange={(e) => setF({ ...f, kaynak: e.target.value })}><option>Firma</option><option>Tesis</option></select>
     <label htmlFor={`ty-o-${talep}`}>Yazışma Özeti</label><input required id={`ty-o-${talep}`} value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
     <label htmlFor={`ty-d-${talep}`}>Durum</label><select id={`ty-d-${talep}`} value={f.durum} onChange={(e) => setF({ ...f, durum: e.target.value })}>{['Yanıt Bekliyor', 'Onaylı', 'İzin Verilmedi'].map((x) => <option key={x}>{x}</option>)}</select>

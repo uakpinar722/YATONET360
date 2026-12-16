@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
-import { isoZaman } from './bicim';
+import { isoZaman, tarihSaat } from './bicim';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 
 type Kayit = { kimlik: string; tur: string; gercek_zaman: string; giris_zamani: string; aciklama: string; giren: string; olay: string | null };
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 
 /** YG-1283: sistem kesintisinde telefon ve e-postayla yürütülen iş, sistem açılınca dosyaya gerçek zamanıyla işlenir. */
 export function KesintiKayitlari({ dosya }: { dosya: string }) {

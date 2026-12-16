@@ -3,11 +3,12 @@ import { istek } from './api';
 import { PostaSatiri, type GelenPosta } from './PostaKutulari';
 import { Bolum } from './BolumAciklama';
 import { Oncelik } from './Dosya';
+import { tarihSaat } from './bicim';
 
 type Oneri = { kimlik: string; dosyaNo: string };
 type Ileti = { kimlik: string; gonderen: string; gonderen_turu: string; icerik_turu: string; metin: string | null; konum: string | null; medya_adi: string | null; alinma_zamani: string; oncelik: string; kritik_sozcuk: string | null; durum: string; aktarim_son_zamani: string; otomatik_yanit: string | null; oneriler: Oneri[]; gecikti: boolean };
 type DosyaIletisi = { kimlik: string; gonderen: string; gonderen_turu: string; icerik_turu: string; metin: string | null; konum: string | null; medya_adi: string | null; alinma_zamani: string; aktarim_zamani: string | null; aktaran: string | null };
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 const icerik = (x: { icerik_turu: string; metin: string | null; konum: string | null; medya_adi: string | null }) => [x.icerik_turu !== 'Metin' ? `[${x.icerik_turu}${x.medya_adi ? `: ${x.medya_adi}` : ''}]` : '', x.metin ?? '', x.konum ? `Konum: ${x.konum}` : ''].filter(Boolean).join(' ');
 
 type Filtre = 'Tümü' | 'Kritik' | 'Süresi Geçen' | 'WhatsApp' | 'E-posta';

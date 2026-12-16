@@ -6,6 +6,7 @@ import { IkizGorevler } from './IkizGorev';
 import { GorevTanimim } from './Memnuniyet';
 import { STablo } from './SiraliTablo';
 import { tarihSaat } from './bicim';
+import { hatirlatmaAyariAc } from './Hatirlatma';
 
 /** Parola yenileme bağlantısından açılan ekran (YG-1156). Metinler G-2 parola adımıyla aynıdır. */
 export function ParolaYenile({ belirtec, bitti }: { belirtec: string; bitti: () => void }) {
@@ -106,6 +107,10 @@ export function Profilim() {
           ))}
         </div>
       </>)}
+
+      <h2 className="ara">Hatırlatma</h2>{/* CEO 16.12.2026 */}
+      <div className="not">Süresi yaklaşan işleriniz ve toplantılarınız ekranın ortasında hatırlatılır. Hatırlatmayı kapatabilir, toplantıdan ve işin son tarihinden ne kadar önce hatırlatılacağını seçebilirsiniz.</div>
+      <button type="button" className="btn2" onClick={hatirlatmaAyariAc}>Hatırlatma Ayarları</button>
 
       <h2 className="ara">Dosya Yükleme</h2>{/* YG-496 */}
       <label className="kutu"><input type="checkbox" checked={wifi} onChange={(e) => { wifiBekleAyarla(e.target.checked); setWifi(e.target.checked); }} /><span>Büyük dosyaları mobil veride gönderme; Wi-Fi bağlantısını bekle</span></label>

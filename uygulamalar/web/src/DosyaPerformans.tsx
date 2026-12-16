@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 import { Oncelik } from './Dosya';
+import { tarihSaat } from './bicim';
 
 type V = { formlar: { kod: string; ad: string; var: boolean }[]; arsivlenebilir: boolean; ozetDurum: string | null; ozetYenilenir: boolean; kapali: boolean; oncelik: string; hedef: string | null; teslim: string | null; sureler: { duraklama_saat?: number; tur: string; hedef: string; tamamlanma: string | null }[]; ilkSeferde: { n: number; k: number }; uygunsuzluk: { sinif: string; n: number }[]; memnuniyet: string | null; kayit: { sapma_nedeni: string; denetim_sinifi: string | null; denetim_bulgulari: string; firma_karne_etkisi: string; durum: string } | null; duzenleyebilir: boolean };
-const z = (x: string | null) => (x ? new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const z = (x: string | null) => (x ? tarihSaat(x) : '—');
 const t = (x: string | null) => (x ? x.split('-').reverse().join('.') : '—');
 
 /** YG-785, YG-786: FR-KLT-011 Dosya Performans Değerlendirmesi. */

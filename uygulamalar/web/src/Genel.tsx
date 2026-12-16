@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { istek } from './api';
+import { tarihSaat } from './bicim';
 
 const Kabuk = ({ baslik, children }: { baslik: string; children: ReactNode }) => (
   <div className="ilk"><div className="ilk-kart">
@@ -30,7 +31,7 @@ export function BelgeDogrula({ ilkKod }: { ilkKod: string }) {
         <dt>Belge</dt><dd>{s.ad}</dd>
         <dt>Sürüm</dt><dd>{s.surum}</dd>
         <dt>Durum</dt><dd>{s.durum}</dd>
-        <dt>Onay Tarihi</dt><dd>{s.onayZamani ? new Date(s.onayZamani).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : '—'}</dd>
+        <dt>Onay Tarihi</dt><dd>{s.onayZamani ? tarihSaat(s.onayZamani) : '—'}</dd>
       </dl></div>}
     </Kabuk>
   );

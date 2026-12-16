@@ -4,6 +4,7 @@ import { DestekNumarasi } from './DestekHatti';
 import { AD } from './AlanDeger';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
+import { damga } from './bicim';
 
 type B = { genelTelefon: string | null; destekHatti: string | null; genelEposta: string | null; portalEposta: string | null; webAdresi: string | null };
 
@@ -62,7 +63,7 @@ export function SesKayitlari({ id }: { id: string }) {
       {m && <div className="not" role="status">{m}</div>}
       {l.map((x) => (
         <div key={x.kimlik} className="kart">
-          <div className="not">{new Date(x.gorusme_zamani).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {x.yon} · {x.karsi_taraf_rolu}{x.anons_yapildi ? ' · Anons yapıldı' : ''}{x.kayit_durduruldu ? ' · Kayıt durduruldu (itiraz)' : ''} · Dinlenme: {x.dinlenme}{x.saklama_bitis ? ` · Saklama sonu: ${x.saklama_bitis.slice(0, 10)}` : ''}</div>
+          <div className="not">{damga(x.gorusme_zamani)} · {x.yon} · {x.karsi_taraf_rolu}{x.anons_yapildi ? ' · Anons yapıldı' : ''}{x.kayit_durduruldu ? ' · Kayıt durduruldu (itiraz)' : ''} · Dinlenme: {x.dinlenme}{x.saklama_bitis ? ` · Saklama sonu: ${x.saklama_bitis.slice(0, 10)}` : ''}</div>
           <a href={`/api/ses-kaydi/${x.kimlik}/dinle`}>Dinle</a>
           {!x.kayit_durduruldu && <button type="button" className="btn2 kucuk" onClick={() => yap(istek(`/ses-kaydi/${x.kimlik}/durdur`, {}), 'Kayıt durduruldu (itiraz).')}>Kaydı Durdur (İtiraz)</button>}
           {x.gorusme_ozeti ? <div>{x.gorusme_ozeti}</div> : <><label htmlFor={`sk-${x.kimlik}`}>Görüşme Özeti</label><textarea id={`sk-${x.kimlik}`} rows={3} value={oz[x.kimlik] ?? ''} onChange={(e) => setOz({ ...oz, [x.kimlik]: e.target.value })} />

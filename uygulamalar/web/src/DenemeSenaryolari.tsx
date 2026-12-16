@@ -6,6 +6,7 @@ import { Bolum, SoruIpucu } from './BolumAciklama';
 const ORTAK_AKIS = 'Bu senaryo, farklı deneme kişilerinin sırayla yaptığı ortak akışın bir adımıdır: 1. Yat Sahibi hasar ihbarı açar. 2. CEO ihbardan dosya açar ve ekibi atar. 3. Teknik ve Operasyon Direktörü keşif yapıp teknik raporu hazırlar. 4. Genel Müdür Yardımcısı fiyat teklifini hazırlar. 5. Yat Sahibi teklifi onaylar. 6. Çözüm Ortağı iş emrini kabul eder. Önceki sıradaki senaryo tamamlanmadan bu senaryonun ekranları boş görünebilir.';
 import { Bos } from './Bos';
 import { STablo, durumRenk } from './SiraliTablo';
+import { tarihSaat } from './bicim';
 
 /**
  * DGR-2 (CEO 16.12.2026): deneme senaryoları program içindedir. Deneme kişisi kendi senaryolarını görür, adımları işaretler ve bir adımda
@@ -21,7 +22,7 @@ const AZAMI = 5 * 1024 * 1024;
 const TURLER = ['image/png', 'image/jpeg', 'image/webp'];
 const isaretOku = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(ANAHTAR) ?? '{}') as Record<string, boolean>; } catch { return {}; } };
 const isaretYaz = (v: Record<string, boolean>) => { try { localStorage.setItem(ANAHTAR, JSON.stringify(v)); } catch { /* tarayıcı depolaması kapalı */ } };
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 const dosyaOku = (f: Blob) => new Promise<string>((c, r) => { const o = new FileReader(); o.onload = () => c(String(o.result)); o.onerror = () => r(new Error('Ekran görüntüsü okunamadı.')); o.readAsDataURL(f); });
 
 /** Adımın altında açılan sorun formu; ekran görüntüsü dosyadan seçilir veya panodan yapıştırılır (Ctrl + V). */

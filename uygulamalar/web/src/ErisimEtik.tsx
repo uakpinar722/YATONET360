@@ -2,7 +2,7 @@ import { OnayaGonder } from './Dugme';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { belgeYukle } from './Kalite';
-import { tarih } from './bicim';
+import { tarih, tarihSaat, damga } from './bicim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -85,7 +85,7 @@ function DenetciAtama({ d, v }: { d: D; v: { atayabilir?: boolean; denetciler?: 
       <button className="btn2 kucuk" disabled={!f.denetci || !f.bitis || !f.amac.trim()} onClick={() => void istek(`/ic-denetim/${d.kimlik}/ata`, f).then(() => setM('Denetçi atandı; erişim açıldı.')).catch((e) => setM(e.message))}>Denetçi Ata</button></>}
     {d.denetci_ref === v.ben && <button className="btn2 kucuk" onClick={() => void istek<NonNullable<typeof iz>>(`/ic-denetim/${d.kimlik}/izler`).then(setIz).catch((e) => setM(e.message))}>İşlem İzlerini Gör</button>}
     {d.denetci_ref === v.ben && <DenetimKanit id={d.kimlik} />}
-    {iz && <div className="ozet">{iz.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: İç denetim örneklemi atandığında burada görünür.</div></div> : iz.map((x, n) => <div key={n}>{new Date(x.olay_zamani).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {x.eylem} · {x.sonuc}{x.aktor ? ` · ${x.aktor}` : ''}</div>)}</div>}</div>;
+    {iz && <div className="ozet">{iz.length === 0 ? <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: İç denetim örneklemi atandığında burada görünür.</div></div> : iz.map((x, n) => <div key={n}>{damga(x.olay_zamani)} · {x.eylem} · {x.sonuc}{x.aktor ? ` · ${x.aktor}` : ''}</div>)}</div>}</div>;
 }
 
 /** YG-1642, YG-1646: değişiklik bileti (DGS) açma, izleme ve öncesi/sonrası kanıtıyla kapatma. */
@@ -120,7 +120,7 @@ export function OzDenetim() {
   const yk = () => istek<NonNullable<typeof v>>('/oz-denetim').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  const zaman = (z: string) => tarihSaat(z);
   return <details><summary><span className="oz-bas">Sistem Öz Denetimi</span><span className="oz-ek">Havuz {v.havuz} senaryo{v.sabit.length ? ` · Sabit set ${v.sabit.length}` : ''}</span></summary><Talimat b="Sistem Öz Denetimi" />{m && <div className="not" role="status">{m}</div>}
     {v.calismalar.length === 0 && <div className="not">Öz denetim çalışması bulunmamaktadır.<div className="ilk-adim">İlk adım: Öz denetimi Öz Denetimi Başlat ile başlatınız.</div></div>}
     {v.calismalar.map((c) => <div className="ozet" key={c.kimlik}><div><b>{c.calisma_no}</b> · {c.tur}{c.surum ? ` · ${c.surum}` : ''} · {zaman(c.baslangic)} · <span className={c.sonuc === 'Başarılı' ? 'rozet yesil' : c.sonuc === 'Sürüyor' ? 'rozet gri' : 'rozet kirmizi'}>{c.sonuc}</span>{c.aciklama ? ` · ${c.aciklama}` : ''}</div>

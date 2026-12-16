@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
+import { damga } from './bicim';
 
 type Oneri = { kimlik: string; oneri_icerigi: string; karar: string | null; olusturma_zamani: string };
 
@@ -19,7 +20,7 @@ export function YzSenaryo() {
       <button type="button" className="btn2 kucuk" disabled={!konu.trim() || !rol.trim()} onClick={() => yap(istek('/egitim/yz/senaryo', { konu, rol }), 'Senaryo önerisi hazırlandı; inceleyip karar veriniz.')}>Senaryo Öner</button>
       {l.map((x) => (
         <div key={x.kimlik} className="kart">
-          <div className="not">{new Date(x.olusturma_zamani).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {x.karar ?? 'Karar Bekliyor'}</div>
+          <div className="not">{damga(x.olusturma_zamani)} · {x.karar ?? 'Karar Bekliyor'}</div>
           {x.oneri_icerigi ? <pre className="ozet">{x.oneri_icerigi}</pre> : <div className="uyari">Öneri senaryo biçimine uymadı; kabul edilemez.</div>}
           {!x.karar && <><label htmlFor={`yzs-g-${x.kimlik}`}>Karar Gerekçesi</label><input id={`yzs-g-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
             <div className="dugmeler"><button type="button" className="btn2 kucuk evet" disabled={!g[x.kimlik]?.trim() || !x.oneri_icerigi} onClick={() => yap(istek(`/egitim/yz/senaryo/${x.kimlik}/karar`, { karar: 'Kabul', gerekce: g[x.kimlik] }), 'Senaryo pasif taslak olarak eklendi.')}>Kabul Et</button>

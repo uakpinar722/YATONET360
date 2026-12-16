@@ -4,7 +4,7 @@ import { istek } from './api';
 import { AraDuraklar, YerSecimi } from './YerSecimi';
 import { RotaOzeti, useRota } from './Rota';
 import { BelgeSec } from './Kalite';
-import { sayiOku, isoZaman } from './bicim';
+import { sayiOku, isoZaman, tarihSaat } from './bicim';
 import { useCeoAdina } from './CeoAdina';
 import { Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -29,7 +29,7 @@ function Ayrinti({ id, bitti }: { id: string; bitti: (m: string) => void }) {
   const gecerli = d.rezervasyonlar.filter((z) => z.durum === 'Geçerli');
   return (<div className="tam">
     {d.rezervasyonlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th>Sağlayıcı</th><th className="sut-dar">Rezervasyon No</th><th className="sut-dar">Zaman</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th><th className="sut-dar">Belge</th><th>İşlem</th></tr></thead>
-    <tbody>{d.rezervasyonlar.map((z) => <tr key={z.kimlik}><td data-ad="Tür" className="sut-dar"><b>{z.tur}</b></td><td data-ad="Sağlayıcı">{z.saglayici}</td><td data-ad="Rezervasyon No" className="sut-dar">{z.rezervasyon_no}</td><td data-ad="Zaman" className="sut-dar">{new Date(z.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}{z.bitis ? ` – ${new Date(z.bitis).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</td><td data-ad="Tutar" className="tutar">{eur(z.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${z.durum === 'Geçerli' ? 'yesil' : durumRenk(z.durum)}`}>{z.durum}</em>{z.degisiklik_gerekcesi ? ` (${z.degisiklik_gerekcesi})` : ''}</td><td data-ad="Belge" className="sut-dar">{z.belge_ref ? <em className="rozet yesil">Belge Var</em> : '—'}</td><td data-ad="İşlem">
+    <tbody>{d.rezervasyonlar.map((z) => <tr key={z.kimlik}><td data-ad="Tür" className="sut-dar"><b>{z.tur}</b></td><td data-ad="Sağlayıcı">{z.saglayici}</td><td data-ad="Rezervasyon No" className="sut-dar">{z.rezervasyon_no}</td><td data-ad="Zaman" className="sut-dar">{tarihSaat(z.baslangic)}{z.bitis ? ` – ${tarihSaat(z.bitis)}` : ''}</td><td data-ad="Tutar" className="tutar">{eur(z.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${z.durum === 'Geçerli' ? 'yesil' : durumRenk(z.durum)}`}>{z.durum}</em>{z.degisiklik_gerekcesi ? ` (${z.degisiklik_gerekcesi})` : ''}</td><td data-ad="Belge" className="sut-dar">{z.belge_ref ? <em className="rozet yesil">Belge Var</em> : '—'}</td><td data-ad="İşlem">
       {d.idari && z.durum === 'Geçerli' && <span><label htmlFor={`sr-ig-${z.kimlik}`}>İptal Gerekçesi</label><input id={`sr-ig-${z.kimlik}`} value={g[z.kimlik] ?? ''} onChange={(e) => setG({ ...g, [z.kimlik]: e.target.value })} />
         <button className="btn hayir kucuk" disabled={!g[z.kimlik]?.trim()} onClick={() => is(istek(`/seyahat-rezervasyon/${z.kimlik}/iptal`, { gerekce: g[z.kimlik] }), 'Rezervasyon iptal edildi.')}>Rezervasyonu İptal Et</button></span>}</td></tr>)}</tbody></STablo></div>}
     {d.masraflar.length > 0 && <div className="not">Bağlı masraflar: {d.masraflar.map((m) => `${m.masraf_turu} ${t(m.fis_tarihi)} ${eur(m.odenecek_eur)}`).join(' · ')}</div>}

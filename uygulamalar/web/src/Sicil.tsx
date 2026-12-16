@@ -5,7 +5,7 @@ import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
 import { AdFarki } from './AdFarki';
 import { AdayTemas } from './ArsivFirma';
-import { sayiOku, tarih, isoZaman } from './bicim';
+import { sayiOku, tarih, isoZaman, tarihSaat } from './bicim';
 import { AnaVeriEslemesi, AnaVeriMukerrer, KayitBirlestirme } from './AnaVeri';
 import { TesisBilgi } from './BaglamaNoktasi';
 import { useEffect, useState } from 'react';
@@ -208,7 +208,7 @@ export function NobetCizelge() {
         <div className="iki-tarih"><div><label htmlFor="nb-b">Başlangıç</label><input required id="nb-b" type="datetime-local" value={v.baslangic} onChange={(e) => setV({ ...v, baslangic: e.target.value })} /></div><div><label htmlFor="nb-s">Bitiş</label><input required id="nb-s" type="datetime-local" value={v.bitis} onChange={(e) => setV({ ...v, bitis: e.target.value })} /></div></div>
         <button className="btn2" disabled={!v.kullanici || !v.baslangic || !v.bitis} onClick={() => setL([...l, v])}>Vardiya Ekle</button>
         {/^\d{4}-\d{2}$/.test(donem) && <button className="btn2" onClick={() => { setHata(''); void istek<{ vardiyalar: { katman: string; kullanici: string; baslangic: string; bitis: string }[]; gec: boolean; hazirlayan: string } | null>(`/nobet/teknik-taraf?donem=${donem}`).then((t) => { if (!t) { setNot('Bu dönem için teknik taraf iletilmemiştir.'); return; } const yerel = (z: string) => new Date(new Date(z).getTime() + 3 * 3_600_000).toISOString().slice(0, 16); setL([...l, ...t.vardiyalar.map((x) => ({ katman: x.katman, kullanici: x.kullanici, baslangic: yerel(x.baslangic), bitis: yerel(x.bitis) }))]); setNot(`Teknik taraf eklendi (${t.vardiyalar.length} vardiya · ${t.hazirlayan}${t.gec ? ' · süresinden sonra iletildi' : ''}).`); }).catch((x) => setHata((x as Error).message)); }}>Teknik Tarafı Ekle</button>}
-        <VardiyaTablosu satirlar={l.map((x) => { const t = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }); return { katman: x.katman, kisi: ad.find((a) => a.kimlik === x.kullanici)?.ad_soyad ?? '—', aralik: `${t(x.baslangic)} – ${t(x.bitis)}` }; })} />
+        <VardiyaTablosu satirlar={l.map((x) => { const t = (s: string) => tarihSaat(s); return { katman: x.katman, kisi: ad.find((a) => a.kimlik === x.kullanici)?.ad_soyad ?? '—', aralik: `${t(x.baslangic)} – ${t(x.bitis)}` }; })} />
         <label className="kutu"><input type="checkbox" checked={deg} onChange={(e) => setDeg(e.target.checked)} /><span>Yayımlanmış Çizelgede Değişiklik</span></label>
         <OnayaGonder rol="Operasyon Müdürü" className="btn2" disabled={!l.length} onClick={() => { setHata(''); setNot(''); void istek('/nobet/cizelge', { donem, degisiklik: deg, vardiyalar: l.map((x) => ({ ...x, baslangic: isoZaman(x.baslangic), bitis: isoZaman(x.bitis) })) }).then(() => { setNot('Çizelge onaya gönderildi.'); setL([]); }).catch((x) => setHata((x as Error).message)); }}>Çizelgeyi Onaya Gönder</OnayaGonder>
       </div>

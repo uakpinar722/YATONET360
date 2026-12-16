@@ -4,11 +4,12 @@ import { Bos } from './Bos';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
+import { tarihSaat } from './bicim';
 
 type Ozet = { kod: string; yeni: number; cevapsiz: number; en_eski: string | null; son_esitleme: string | null; baglanti_hatasi: boolean; tam: boolean; yonetici: boolean };
 type Oneri = { kimlik: string; dosyaNo: string };
 export type GelenPosta = { kimlik: string; gonderen: string; gonderen_adi: string | null; gonderen_turu: string; konu: string | null; metin: string | null; ekler: { ad: string; red: string | null }[]; alinma_zamani: string; oncelik: string; kritik_sozcuk: string | null; guvenlik_olayi: boolean; durum: string; aktarim_son_zamani: string; yanitlandi: boolean; oneriler: Oneri[]; gecikti: boolean };
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 
 /** Tek e-posta satırı: dosyaya aktarma (önerilen dosya düğmesi veya dosya no) ve gerekçeyle kapatma. */
 export function PostaSatiri({ x, yenile, mesaj }: { x: GelenPosta; yenile: () => void; mesaj: (m: string) => void }) {

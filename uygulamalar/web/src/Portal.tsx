@@ -4,7 +4,7 @@ import { AD } from './AlanDeger';
 import { Bos } from './Bos';
 import { DestekHattiDugmesi } from './DestekHatti';
 import { DurumSayilari } from './DurumSayilari';
-import { eur as eurB, guvenliAdres, sayiOku, tarih } from './bicim';
+import { eur as eurB, guvenliAdres, sayiOku, tarih, tarihSaat } from './bicim';
 import { useEffect, useState, type FormEvent } from 'react';
 import { belgeGonder, istek, type Ben } from './api';
 import { KurumsalFilo } from './KurumsalFilo';
@@ -12,6 +12,7 @@ import { BelgeSec } from './Kalite';
 import { PazarlamaSorusu } from './PazarlamaSorusu';
 import { DosyaYazismasi } from './DosyaYazismasi';
 import { Bolum } from './BolumAciklama';
+import { SonTarih } from './SonTarih';
 
 interface Kart { kimlik: string; dosyaNo: string; yat: string; durum: string; renk: string; ilerleme?: number; dosyaSorumlusu?: string | null }
 interface OnayKart { kimlik: string; baslik: string; belge_adi: string; dosya_no: string | null }
@@ -78,7 +79,7 @@ export function PortalToplantilar() {
   const [l, setL] = useState<{ kimlik: string; konu: string; baslangic: string; sure_dk: number; gorusme_baglantisi: string | null; dosya_no: string | null }[]>([]);
   useEffect(() => { void istek<typeof l>('/portal/toplantilarim').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <><Bolum b="Toplantılarım" />{l.map((t) => <div key={t.kimlik} className="ozet kart-sol"><b>{t.konu}</b><div className="not">{t.dosya_no ? `${t.dosya_no} · ` : ''}{new Date(t.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} · {t.sure_dk} dk{t.gorusme_baglantisi ? <> · <a href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Görüşmeye Katıl</a></> : ''}</div></div>)}</>;
+  return <><Bolum b="Toplantılarım" />{l.map((t) => <div key={t.kimlik} className="ozet kart-sol"><b>{t.konu}</b><div className="not">{t.dosya_no ? `${t.dosya_no} · ` : ''}{+new Date(t.baslangic) > Date.now() - 30 * 60_000 ? <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /> : tarihSaat(t.baslangic)} · {t.sure_dk} dk{t.gorusme_baglantisi ? <> · <a href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Görüşmeye Katıl</a></> : ''}</div></div>)}</>;
 }
 
 /** YG-1566, YG-1565: Belgelerim; dosyalarınızın yürürlükteki belgeleri (görüntüleme ve indirme). */

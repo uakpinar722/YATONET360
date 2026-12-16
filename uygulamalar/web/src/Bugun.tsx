@@ -94,7 +94,7 @@ function NobetCizelgesiAyrinti({ id }: { id: string }) {
   const [v, setV] = useState<{ donem: string; surum: number; vardiyalar: { katman: string; ad_soyad: string; baslangic: string; bitis: string }[]; kontroller: { ad: string; sonuc: boolean; aciklama: string }[] } | null>(null); const [ac, setAc] = useState(false);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/is/${id}/nobet-cizelgesi`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v) return null;
-  const z = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  const z = (x: string) => tarihSaat(x);
   return <div className="tam"><KontrolListesi etiket="Nöbet Çizelgesi Kontrolleri" kontroller={v.kontroller} olumsuz="hata" />
     <button className="lnk" onClick={() => setAc(!ac)}>{ac ? 'Vardiyaları Gizle' : `Vardiyaları Göster (${v.vardiyalar.length})`}</button>
     {ac && <VardiyaTablosu satirlar={v.vardiyalar.map((x) => ({ katman: x.katman, kisi: x.ad_soyad, aralik: `${z(x.baslangic)} – ${z(x.bitis)}` }))} />}</div>;
@@ -353,7 +353,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       <Bolum b="Yaklaşan Toplantılar" />{veri.toplantilar.length === 0 && <Bos m="Yaklaşan toplantınız bulunmamaktadır." adim="Toplantıya davet edildiğinizde burada görünür." />}
       {veri.toplantilar.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.konu}</b><Rozet s="gri" c={new Date(t.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} /></div>
+          <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /></div>
           <div className="not">{t.tpl_ad ?? t.tpl_kod}</div>
         </div>
       ))}
@@ -361,7 +361,7 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {(veri.baskanlik?.length ?? 0) > 0 && <>{/* YG-1586: Toplantı Başkanlığı */}
         <Bolum b="Toplantı Başkanlığı" />
         {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <Rozet s="gri" c={new Date(t.baslangic).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} />}</div>
+          <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk />}</div>
           <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, `${t.katilimci} Katılımcı`, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
@@ -891,7 +891,7 @@ function KaliteTakvim() {
   const yk = () => istek<NonNullable<typeof v>>('/kalite/takvim').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const z = (x: string) => new Date(x).toLocaleString('tr-TR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+  const z = (x: string) => { const d = new Date(x); const g = d.toLocaleDateString('tr-TR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'Europe/Istanbul' }); const s = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }); return `${g} · ${s}`; }; // CEO 16.12.2026: tarih ile saat arasında ayraç
   const dog = (id: string, sonuc: string) => void istek(`/garanti-sikayet/${id}/yeniden-dogrulama`, { sonuc, aciklama: g[id] }).then(() => { setM(`Garanti yeniden doğrulama: ${sonuc}.`); return yk(); }).catch((e) => setM(e.message));
   return <>{m && <div className="not" role="status">{m}</div>}
     {v.garanti.length > 0 && <><Bolum b="Garanti Yeniden Doğrulama" />{v.garanti.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>{x.kayit_no} · {x.dosya_no}</b><label htmlFor={`gd-${x.kimlik}`}>Açıklama</label><input required id={`gd-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk" onClick={() => dog(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn2 kucuk" disabled={!g[x.kimlik]?.trim()} onClick={() => dog(x.kimlik, 'Doğrulanmadı')}>Doğrulanmadı</button></div></div>)}</>}

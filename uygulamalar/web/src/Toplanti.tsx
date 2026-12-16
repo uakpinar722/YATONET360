@@ -1,11 +1,12 @@
 import { OnayaGonder } from './Dugme';
-import { isoZaman } from './bicim';
+import { isoZaman, tarihSaat } from './bicim';
 import { PeriyodikTakvimim } from './Akademi';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
+import { SonTarih } from './SonTarih';
 
 interface Satir { kimlik: string; tpl_kod: string; tur: string; konu: string; baslangic: string; sure_dk: number; durum: string; oncelik: string }
 interface Tur { kod: string; ad: string; katilimcilar: string; dosyaGerekli?: boolean }
@@ -16,7 +17,7 @@ interface Ayrinti extends Satir {
   gundem: string | null; tutanak: string | null; baskan: string; duzenleyen: string; siklik: string; baskanim: boolean; duzenleyenim: boolean;
   katilimcilar: Katilimci[]; kararlar: { kimlik: string; metin: string; hedef: string; sorumlu: string; karar_turu: string; basari_olcutu: string | null; izleme_donemi: string | null }[];
 }
-const saat = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const saat = (s: string) => tarihSaat(s);
 const gun = (s: string) => s.split('-').reverse().join('.');
 
 /** Ek II §1.8; YG-576…YG-584: katalogdaki kodla adı birlikte görünür. */
@@ -39,7 +40,7 @@ export function Toplantilar() {
           <thead><tr><th>Toplantı</th><th>Konu</th><th>Zaman</th><th>Durum</th><th /></tr></thead>
           <tbody>{[...liste].sort((a, c) => +new Date(a.baslangic) - +new Date(c.baslangic)).map((t) => ( /* CEO 11.12.2026: ilk toplantı en üstte */
             <tr key={t.kimlik}>
-              <td data-ad="Toplantı">{t.tpl_kod} {t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{saat(t.baslangic)}</td><td data-ad="Durum">{t.durum}</td>
+              <td data-ad="Toplantı">{t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="Başlangıç" kucuk /> : saat(t.baslangic)}</td><td data-ad="Durum">{t.durum}</td>
               <td data-ad="İşlem"><button className="btn2 kucuk" onClick={() => setAcik(t.kimlik)}>Aç</button></td>
             </tr>
           ))}</tbody>

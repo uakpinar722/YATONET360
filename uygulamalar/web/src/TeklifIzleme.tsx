@@ -3,8 +3,9 @@ import { STablo, veriSirala, type Sira } from './SiraliTablo';
 import { istek } from './api';
 import { useSayfa } from './Sayfalama';
 import { GitDugmesi } from './DosyaBag';
+import { tarihSaat } from './bicim';
 
-const tarih = (x: string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const tarih = (x: string) => tarihSaat(x);
 
 type G = { zaman: string; teklif_no: string; surum_no: number; teklif_muhatabi: string; dosya_no: string; eski_statu: string | null; yeni_statu: string; karar: string | null };
 /** YG-227: Teklif Statü Geçişi ekranı. */

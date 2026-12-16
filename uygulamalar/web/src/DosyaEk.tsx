@@ -9,7 +9,7 @@ import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
 import { ErisimSeviyesi, GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
-import { eur as eurB, sayiOku, isoZaman } from './bicim';
+import { eur as eurB, sayiOku, isoZaman, tarihSaat } from './bicim';
 import { ImzaliNusha } from './ImzaliNusha';
 import { KatalogReferansi } from './KatalogReferansi';
 import { YatKarada } from './YatKarada';
@@ -46,7 +46,6 @@ import { TeslimSure } from './TeslimSure';
 import { SigortaFark } from './SigortaFark';
 import { OnerilenTesisler } from './BaglamaNoktasi';
 import { istek } from './api';
-import { tarihSaat } from './bicim';
 import { BelgeSec } from './Kalite';
 import { TeslimAlici } from './TeslimAlici';
 import { Bos } from './Bos';
@@ -157,7 +156,7 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, roller, 
 
       <Bolum b="Acil Temas Kaydı" />
       {tem.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Muhatap</th><th>Özet</th><th className="sut-dar">Zaman</th></tr></thead>
-        <tbody>{tem.map((x, n) => <tr key={n}><td data-ad="Muhatap"><b>{x.tur}</b></td><td data-ad="Özet">{x.ozet}</td><td data-ad="Zaman" className="sut-dar">{new Date(x.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}</td></tr>)}</tbody></STablo></div>}
+        <tbody>{tem.map((x, n) => <tr key={n}><td data-ad="Muhatap"><b>{x.tur}</b></td><td data-ad="Özet">{x.ozet}</td><td data-ad="Zaman" className="sut-dar">{tarihSaat(x.zaman)}</td></tr>)}</tbody></STablo></div>}
       <label htmlFor="de-tt">Muhatap</label><select id="de-tt" value={te.tur} onChange={(e) => setTe({ ...te, tur: e.target.value })}>{['112 Arandı', 'Marina Teması', 'Operasyon Müdürü Arandı', 'Refakatli Giriş', 'Sahil Güvenlik', 'Liman Başkanlığı', 'İl Çevre Müdürlüğü'].map((x) => <option key={x}>{x}</option>)}</select>
       {['Sahil Güvenlik', 'Liman Başkanlığı', 'İl Çevre Müdürlüğü'].includes(te.tur) && <ResmiBildirimSuresi muhatap={te.tur} />}
       <label htmlFor="de-to">Temas Özeti</label><input required id="de-to" value={te.ozet} onChange={(e) => setTe({ ...te, ozet: e.target.value })} />
@@ -375,7 +374,7 @@ export function TalimatKayitlari({ id }: { id: string }) {
   const kaynak = (t: string, sonuc: string) => void istek(`/talimat/${t}/kaynak`, { sonuc, not: kd[t] ?? '' }).then(() => { setM('Kaynak işlemi kaydedildi.'); return yk(); }).catch((e) => setM(e.message));
   useEffect(() => { void yk(); }, [id]);
   return <Blok baslik="Talimat ve Karar Kayıtları">{m && <div className="not" role="status">{m}</div>}
-    {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.tur}</b> · {x.kanal} · {x.gonderen} · {new Date(x.alinma_zamani).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}<div>“{x.ozgun_metin}”</div>{x.aktaran_notu && <div className="not">Aktaranın notu: {x.aktaran_notu}</div>}<div className="not">Kaydeden: {x.kaydeden}{x.kaynak_rolu ? ` · Kaynak: ${x.kaynak_rolu}` : ''}</div>
+    {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.tur}</b> · {x.kanal} · {x.gonderen} · {tarihSaat(x.alinma_zamani)}<div>“{x.ozgun_metin}”</div>{x.aktaran_notu && <div className="not">Aktaranın notu: {x.aktaran_notu}</div>}<div className="not">Kaydeden: {x.kaydeden}{x.kaynak_rolu ? ` · Kaynak: ${x.kaynak_rolu}` : ''}</div>
       {x.gec_aktarim && <div className="uyari">Geç aktarıldı (sınır {String(x.aktarim_siniri_saat ?? '').replace('.', ',')} saat).</div>}
       {x.tur !== 'Bilgi' && !x.kaynak_yetkili && (x.kaynak_sonucu ? <div className="not">Yetkisiz kaynak · {x.kaynak_sonucu}: {x.kaynak_notu}</div> : <><div className="hata">Yetkisiz kaynak: doğrulanmadan aşama geçilemez.</div>
         {dogrular && <><label htmlFor={`tk-d-${x.kimlik}`}>Yetkili Taraftan Alınan Teyit veya Gerekçe</label><input required id={`tk-d-${x.kimlik}`} value={kd[x.kimlik] ?? ''} onChange={(e) => setKd({ ...kd, [x.kimlik]: e.target.value })} />
@@ -566,7 +565,7 @@ function DurumOzeti({ id }: { id: string }) {
   const [v, setV] = useState<{ isler: I[]; onaylar: { baslik: string; makam: string; kimde: string | null; son_zaman: string | null }[]; durma: string[]; eksik: string[]; bagimliliklar: string[]; sonraki: I | null } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/dosya/${id}/durum-ozeti`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v) return null;
-  const h = (x?: string | null) => (x ? ` · Hedef ${new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}` : '');
+  const h = (x?: string | null) => (x ? ` · Hedef ${tarihSaat(x)}` : '');
   return <><Bolum b="Durum Özeti" /><div className="ozet">
     <div><b>Sonraki İşlem:</b> {v.sonraki ? `${v.sonraki.is} · ${v.sonraki.sorumlu}${h(v.sonraki.hedef)}` : 'Bekleyen işlem yoktur.'}</div>
     {v.durma.length > 0 && <div><b>Neden Bekliyor:</b> {v.durma.join(' · ')}</div>}
@@ -724,7 +723,7 @@ export function OlayKayitlari() {
   const yk = () => istek<O[]>('/olaylar').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
-  const z = (x: string | null) => (x ? new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+  const z = (x: string | null) => (x ? tarihSaat(x) : '—');
   const al = (id: string) => f[id] ?? { hizmet: '', kullanici: '', surec: '', veri: '', kisiselVeri: false, kapanis: '', belirti: '', isSonucu: '', onem: '', adimTur: 'Müdahale', adim: '', kanit: '', ana: '' };
   const yaz = (id: string, k: string, v: string | boolean) => setF({ ...f, [id]: { ...al(id), [k]: v } });
   const is = (yol: string, g: object, t: string) => void istek(yol, g).then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
@@ -760,7 +759,7 @@ export function OlayKayitlari() {
 function OlayCizelgesi({ olay }: { olay: string }) {
   const [l, setL] = useState<{ zaman: string; tur: string; metin: string }[] | null>(null);
   if (!l) return <button className="btn2 kucuk" onClick={() => void istek<{ zaman: string; tur: string; metin: string }[]>(`/olay/${olay}/zaman-cizelgesi`).then(setL).catch(() => setL([]))}>Zaman Çizelgesi</button>;
-  return <ul>{l.map((x, n) => <li key={n}>{new Date(x.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })} · {x.tur} · {x.metin}</li>)}</ul>;
+  return <ul>{l.map((x, n) => <li key={n}>{tarihSaat(x.zaman)} · {x.tur} · {x.metin}</li>)}</ul>;
 }
 
 /** YG-376: dosyadaki kaldırma ve taşıma kayıtları; her biri için FR-OPS-012 tutanağı indirilir. */
@@ -768,7 +767,7 @@ function KaldirmaTutanaklari({ dosya }: { dosya: string }) {
   const [l, setL] = useState<{ kimlik: string; tur: string; ekipman: string; zaman: string; yeni_hasar: boolean }[]>([]);
   useEffect(() => { void istek<typeof l>(`/dosya/${dosya}/kaldirma-tasima`).then(setL).catch(() => setL([])); }, [dosya]);
   if (!l.length) return null;
-  return <div className="ozet">{l.map((x) => <div key={x.kimlik}>{new Date(x.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} · {x.tur} · {x.ekipman}{x.yeni_hasar ? ' · Yeni hasar' : ''} · <a href={`/api/kaldirma-tasima/${x.kimlik}/tutanak`}>Tutanak (PDF)</a></div>)}</div>;
+  return <div className="ozet">{l.map((x) => <div key={x.kimlik}>{tarihSaat(x.zaman)} · {x.tur} · {x.ekipman}{x.yeni_hasar ? ' · Yeni hasar' : ''} · <a href={`/api/kaldirma-tasima/${x.kimlik}/tutanak`}>Tutanak (PDF)</a></div>)}</div>;
 }
 
 /** YG-322: konumu bağlama noktasıyla eşleşmeyen dosyada bölge seçimi. */

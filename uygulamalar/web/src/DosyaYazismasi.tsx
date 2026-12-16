@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
+import { tarihSaat } from './bicim';
 
 type Mesaj = { kimlik: string; zaman: string; metin: string; lgm: boolean; gonderen: string; oncelik?: string; bekleyen_oncelik?: string | null; tehlike?: boolean; yanit_son?: string | null; yanitlandi_zamani?: string | null; dis_taraf_ref?: string; taraf?: string; ek_belge_ref?: string | null; ek_ad?: string | null; konum?: string | null; kanal?: string };
 type Veri = { yazabilir: boolean; yanitBekleyen?: number; taraflar?: { kimlik: string; ad_soyad: string }[]; mesajlar: Mesaj[] };
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 
 /** YG-1663, YG-1666: dosyaya bağlı yazışma. Dış taraf yalnız kendi yazışmasını görür; LGM tarafı rolle görünür. Gönderen öncelik seçmez. */
 export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: boolean; dosyaSorumlusu?: boolean }) {

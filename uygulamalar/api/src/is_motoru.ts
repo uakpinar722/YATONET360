@@ -160,6 +160,9 @@ export async function kartTamamla(db: Pool | PoolClient, tur: string, nesne: str
   return (await db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne])).rowCount ?? 0;
 }
 
+/** CEO 16.12.2026: hatırlatma varsayılanı; toplantıya 15 dakika, işin son tarihine 120 dakika kala. */
+export const HATIRLATMA_VARSAYILAN = { acik: true, toplantiDk: 15, isDk: 120 };
+
 export function isYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
 
@@ -189,6 +192,21 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' AND k.hazirlayan_ref IS DISTINCT FROM $2 AND NOT k.tur = ANY($3) AND NOT k.zincir[k.kademe + 1] = ANY($1) AND ($4 OR k.zincir && $1::text[]) ORDER BY k.olusturma_zamani DESC LIMIT 100`, [roller, kullanici, [...MESLEKI], genel])).rows : undefined; // YG-1580: silsile bölümü yalnız Direktör ve üstüne
     return { zincirde, onay: onay.rows, islem: islem.rows.filter((r) => r.kategori === 'islem'), gorev: islem.rows.filter((r) => r.kategori === 'gorev'), iade: iade.rows, gonderilmis: gonderilmis.rows };
   }
+
+  /**
+   * CEO 16.12.2026: hatırlatma kutusu. Kişinin süreli işleri ve önümüzdeki 24 saatteki toplantıları ile hatırlatma ayarı döner;
+   * hangi kaydın ne zaman ekran ortasında açılacağını ayara göre ekran hesaplar (kapatma ve erteleme cihazda tutulur).
+   */
+  s.get('/hatirlatmalar', oturumlu, async (i) => {
+    const o = i.oturum!;
+    const k = await kartlarim(o.kullanici);
+    const isler = [...k.onay, ...k.islem, ...k.gorev].filter((x) => x.son_zaman && +new Date(x.son_zaman) > Date.now() - 86_400_000 && +new Date(x.son_zaman) < Date.now() + 86_400_000)
+      .map((x) => ({ anahtar: `is:${x.kimlik}`, tur: 'İş', baslik: x.baslik, zaman: x.son_zaman, kart: x.kimlik }));
+    const toplantilar = (await b.db.query(`SELECT DISTINCT t.kimlik, t.konu, t.baslangic FROM toplanti t JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik WHERE p.kullanici_ref = $1 AND t.durum = 'Planlandı' AND t.baslangic BETWEEN now() - interval '30 minutes' AND now() + interval '24 hours'`, [o.kullanici])).rows
+      .map((t) => ({ anahtar: `toplanti:${t.kimlik}`, tur: 'Toplantı', baslik: t.konu, zaman: t.baslangic, toplanti: t.kimlik }));
+    const ayar = (await b.db.query(`SELECT hatirlatma_ayari FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0]?.hatirlatma_ayari ?? null;
+    return { ayar: { ...HATIRLATMA_VARSAYILAN, ...(ayar ?? {}) }, kayitlar: [...toplantilar, ...isler].sort((a, c) => +new Date(a.zaman) - +new Date(c.zaman)) };
+  });
 
   s.get('/bugun', oturumlu, async (i) => {
     const o = i.oturum!;

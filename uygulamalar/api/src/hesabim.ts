@@ -81,6 +81,16 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
     };
   });
 
+  // CEO 16.12.2026: hatırlatma kutusu ayarı (açık/kapalı, toplantıdan ve işin son tarihinden kaç dakika önce).
+  s.post('/profil/hatirlatma', oturumlu, async (i, y) => {
+    const g = (i.body ?? {}) as { acik?: unknown; toplantiDk?: unknown; isDk?: unknown };
+    const tam = (x: unknown, a: number, z: number) => typeof x === 'number' && Number.isInteger(x) && x >= a && x <= z;
+    if (typeof g.acik !== 'boolean' || !tam(g.toplantiDk, 5, 120) || !tam(g.isDk, 15, 1440)) return y.code(400).send({ hata: 'Hatırlatma ayarını kontrol ediniz: toplantı için 5–120 dakika, iş için 15–1.440 dakika.' });
+    const ayar = { acik: g.acik, toplantiDk: g.toplantiDk, isDk: g.isDk };
+    await hesapGuncelle(b.db, { kimlik: i.oturum!.kullanici }, { hatirlatma_ayari: JSON.stringify(ayar), guncelleme_zamani: SIMDI });
+    return { ayar };
+  });
+
   s.post('/profil/dil', oturumlu, async (i, y) => {
     const { dil } = (i.body ?? {}) as { dil?: string };
     if (dil !== 'tr' && dil !== 'en') return y.code(400).send({ hata: 'Geçersiz dil.' });

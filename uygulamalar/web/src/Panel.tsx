@@ -42,6 +42,8 @@ import { GostergelerButce, TahsilatKapanis } from './TicariEkran';
 import { Moduller } from './Moduller';
 import { IzinTanimlari } from './IzinTanimlari';
 import { DenemeSenaryolari, type DenemeVeri } from './DenemeSenaryolari';
+import { damga, tarihSaat } from './bicim';
+import { Hatirlatma } from './Hatirlatma';
 
 /**
  * MOD-1 (CEO 14.12.2026): konu menülerinin görünürlüğü. Her liste, o sayfadaki bölümlerin API'de erişime açık olduğu rollerin birleşimidir;
@@ -59,7 +61,7 @@ type Sayfa = 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' |
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
 
-const tarih = (s: string) => new Date(s).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'Europe/Istanbul' });
+const tarih = (s: string) => damga(s); // CEO 16.12.2026: saniyeli ve ayraçlı
 
 /** YG-1638: telefonda her satır kart olur, her bilginin başında sütun adı yazar. */
 /** CEO 11.12.2026: kısa içerikli sütun (zaman, tarih, sonuç, durum, tutar, no) içeriği kadar dar, açıklama sütunu kalan alanı alır. */
@@ -198,6 +200,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         <img src="/lgm_yatay_tr.png" alt="LİMİT GLOBAL MARINE" />
         <div className="ust-sag">
           <RolOnizleme />{/* RL-1: yalnız deneme ortamında */}
+          <Hatirlatma />{/* CEO 16.12.2026: süresi yaklaşan iş ve toplantı ekran ortasında hatırlatılır */}
           <button className="hap" onClick={() => git('yardim')}>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</button>
           <button className="cikis" onClick={() => void istek('/kimlik/cikis', {}).finally(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'cikis' })); cikti(); })}>Çıkış</button>
         </div>
@@ -212,7 +215,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           <button className="ust-bag" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span> Profil</button>
         </div>
       </div>
-      {veri?.olaganustu && <div className="ood" role="alert">⚠ Olağanüstü Olay Dönemi · Başlangıç: {new Date(veri.olaganustu).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} · Süreler Askıdadır</div>}
+      {veri?.olaganustu && <div className="ood" role="alert">⚠ Olağanüstü Olay Dönemi · Başlangıç: {tarihSaat(veri.olaganustu)} · Süreler Askıdadır</div>}
       <div className="govde">
         <nav className="yan-menu">
           {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.ad.localeCompare(z.ad, 'tr'))).map((m) => ( /* CEO 11.12.2026: Bugün başta ve ayrı renkte, diğerleri harf sırasıyla */

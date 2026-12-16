@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 import { HG, HY, Lejant, sekilCiz, useAltlik, useIpucu, type Ipucu, type LejantOgesi } from './HaritaOrtak';
+import { tarihSaat } from './bicim';
 
 type Katman = { katman: string; kural: string | null; kaynak: string; zamanKisiti: string | null; acik: boolean; neden: string | null };
 type Nokta = { enlem: number; boylam: number; [k: string]: unknown };
@@ -9,7 +10,7 @@ type V = { katmanlar: Katman[]; veri: Record<string, Nokta[]> };
 const NOKTA_RENK: Record<string, string> = { Marina: '#1D3557', 'Liman ve Barınak': '#0F7C8C', 'Tersane/Çekek Yeri': '#A6743E', 'Proje Aşamasında': '#8A8378' };
 const RENK: Record<string, string> = { Kırmızı: '#d22d2d', Sarı: '#e0b100', Yeşil: '#36a852' };
 const S = (x: unknown) => (x === null || x === undefined || x === '' ? '—' : String(x));
-const zaman = (x: unknown) => (x ? new Date(String(x)).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : '—');
+const zaman = (x: unknown) => (x ? tarihSaat(String(x)) : '—');
 
 /** Katman başına işaret, bilgi kutusu ve açıklama satırı (CEO 15.12.2026). */
 const KATMAN: Record<string, { ciz: (n: Nokta, x: number, y: number) => ReactNodeLike; bilgi: (n: Nokta) => Ipucu; lejant: (l: Nokta[]) => LejantOgesi[]; anahtar?: (n: Nokta) => string }> = {

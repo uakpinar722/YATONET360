@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
+import { tarihSaat } from './bicim';
 
-const zaman = (z: string) => new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const zaman = (z: string) => tarihSaat(z);
 
 /** YG-1665, YG-1686: dosyadaki kişiyi kurumsal santralden arar (kullanıcının dahilisi çalar, ardından kişi aranır); görüşme ve kayıt dosyaya bağlanır. */
 export function AraDugmesi({ dosya, taraf, telefon }: { dosya: string; taraf: string; telefon: string | null }) {
