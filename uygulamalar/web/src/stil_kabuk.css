@@ -1455,3 +1455,9 @@ td.nowrap, th.nowrap { white-space: nowrap; }
 table.dengeli { table-layout: fixed; width: 100%; }
 table.dengeli th:first-child, table.dengeli td:first-child { width: 40%; }
 table.dengeli th:not(:first-child), table.dengeli td:not(:first-child) { text-align: center; }
+/* CEO 16.12.2026: hiç rengi olmayan düğmeler hafif gölgeli açık lacivert tonda (Nasıl kullanılır?, Gizle, Dosya Seç, üst satır hap düğmeleri, soru düğmeleri). */
+.talimat-dugme, .bd-gizle, .hap, .si-dugme:not([aria-expanded="true"]), input[type="file"]::file-selector-button {
+  background: linear-gradient(180deg, #EEF3FA, #DCE5F1); border-color: #9DB0CB; color: var(--lac); box-shadow: 0 1px 3px rgba(22, 36, 66, .15);
+}
+.talimat-dugme:hover, .bd-gizle:hover, .hap:hover, input[type="file"]::file-selector-button:hover { background: #D3DEEE; border-color: #7F97B8; }
+.btn2 { box-shadow: 0 1px 3px rgba(22, 36, 66, .15); }
