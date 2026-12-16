@@ -15,6 +15,8 @@ import { SIMDI, esit, gonderimKayitGuncelle } from './bildirim_arayuz.js';
 
 /** Gecikme eşiği: son başarılı bitişten bu yana periyodun üç katı geçtiyse iş gecikmiş sayılır. */
 const GECIKME_KAT = 3;
+/** DNT-110: bitmemiş turun başka süreçten yeniden alınabileceği süre: periyot, en az 15 dakika, en çok 2 saat. */
+export const turKirasiSn = (ms: number) => Math.min(Math.max(Math.round(ms / 1000), 900), 7200);
 
 /**
  * YG-1316: zamanlanmış iş grubu tekil çalışır; önceki tur bitmeden yeni tur başlamaz, çakışma kaydedilir. Her tur başlangıç, bitiş,
@@ -44,14 +46,17 @@ export async function arkaPlanIsi(db: Pool, g: { tur: string; baslatan?: string 
 export function isZamanlayici(db: Pool, hataYaz: (m: string) => void) {
   const calisiyor = new Set<string>();
   const tur = async (ad: string, etki: string, ms: number, isler: () => Promise<unknown>[]) => {
-    if (calisiyor.has(ad)) {
-      // Çalışan turun kaydı henüz yazılmamış olabilir; çakışma satırı yoksa oluşturur.
-      await db.query(`INSERT INTO zamanlanmis_is_durumu (ad, etki, periyot_sn, cakisma_sayisi, son_cakisma) VALUES ($1,$2,$3,1,now()) ON CONFLICT (ad) DO UPDATE SET cakisma_sayisi = zamanlanmis_is_durumu.cakisma_sayisi + 1, son_cakisma = now(), guncelleme_zamani = now()`, [ad, etki, Math.round(ms / 1000)]).catch(() => {});
-      return 'Çakışma' as const;
-    }
+    // Çalışan turun kaydı henüz yazılmamış olabilir; çakışma satırı yoksa oluşturur.
+    const cakisma = async () => { await db.query(`INSERT INTO zamanlanmis_is_durumu (ad, etki, periyot_sn, cakisma_sayisi, son_cakisma) VALUES ($1,$2,$3,1,now()) ON CONFLICT (ad) DO UPDATE SET cakisma_sayisi = zamanlanmis_is_durumu.cakisma_sayisi + 1, son_cakisma = now(), guncelleme_zamani = now()`, [ad, etki, Math.round(ms / 1000)]).catch(() => {}); return 'Çakışma' as const; };
+    if (calisiyor.has(ad)) return cakisma();
     calisiyor.add(ad); const bas = Date.now(); const iliski = `is:${randomUUID()}`; // YG-1146: her tur kendi ilişki kimliğiyle izlenir
+    let aldi = false;
     try {
-      await db.query(`INSERT INTO zamanlanmis_is_durumu (ad, etki, periyot_sn, son_baslangic, iliski_kimligi) VALUES ($1,$2,$3,now(),$4) ON CONFLICT (ad) DO UPDATE SET etki = EXCLUDED.etki, periyot_sn = EXCLUDED.periyot_sn, son_baslangic = now(), iliski_kimligi = EXCLUDED.iliski_kimligi, guncelleme_zamani = now()`, [ad, etki, Math.round(ms / 1000), iliski]);
+      // DNT-110: tur veritabanında da sahiplenilir; ikinci bir program süreci (yeniden başlatma anı, birden çok sunucu) aynı işi aynı anda çalıştırmaz.
+      // Bitmemiş tur KIRA süresi dolunca (çöken süreç) yeniden alınabilir.
+      aldi = Boolean((await db.query(`INSERT INTO zamanlanmis_is_durumu (ad, etki, periyot_sn, son_baslangic, iliski_kimligi) VALUES ($1,$2,$3,now(),$4) ON CONFLICT (ad) DO UPDATE SET etki = EXCLUDED.etki, periyot_sn = EXCLUDED.periyot_sn, son_baslangic = now(), iliski_kimligi = EXCLUDED.iliski_kimligi, guncelleme_zamani = now()
+        WHERE zamanlanmis_is_durumu.son_baslangic IS NULL OR zamanlanmis_is_durumu.son_bitis >= zamanlanmis_is_durumu.son_baslangic OR zamanlanmis_is_durumu.son_baslangic < now() - make_interval(secs => $5) RETURNING ad`, [ad, etki, Math.round(ms / 1000), iliski, turKirasiSn(ms)])).rowCount);
+      if (!aldi) return await cakisma();
       // YG-1354: tur genel iş kaydıyla izlenir; kayıt etkilemeyen ve hatasız turun kaydı tutulmaz.
       const ik = (await db.query(`INSERT INTO arka_plan_isi (tur, kaynak, iliski_kimligi) VALUES ($1,'Zamanlanmış',$2) RETURNING kimlik`, [ad, iliski])).rows[0].kimlik as string;
       const sonuclar = await istekBaglami.run({ iliski }, () => Promise.allSettled(isler()));
@@ -62,7 +67,11 @@ export function isZamanlayici(db: Pool, hataYaz: (m: string) => void) {
       else await db.query(`UPDATE arka_plan_isi SET bitis = now(), sonuc = $2, etkilenen_kayit = $3, hata = $4 WHERE kimlik = $1`, [ik, hatalar.length ? 'Hata' : 'Tamamlandı', n, hatalar[0]?.slice(0, 500) ?? null]);
       await db.query(`UPDATE zamanlanmis_is_durumu SET son_bitis = now(), son_sure_ms = $2, son_hata = $3, hata_sayisi = hata_sayisi + $4, guncelleme_zamani = now() WHERE ad = $1`, [ad, Date.now() - bas, hatalar[0] ?? null, hatalar.length ? 1 : 0]);
       return 'Tamamlandı' as const;
-    } catch (h) { hataYaz((h as Error).message); return 'Hata' as const; } finally { calisiyor.delete(ad); }
+    } catch (h) {
+      hataYaz((h as Error).message);
+      if (aldi) await db.query(`UPDATE zamanlanmis_is_durumu SET son_bitis = now(), son_hata = $2, hata_sayisi = hata_sayisi + 1, guncelleme_zamani = now() WHERE ad = $1`, [ad, String((h as Error).message).slice(0, 500)]).catch(() => {}); // tur kilidi açık kalmasın
+      return 'Hata' as const;
+    } finally { calisiyor.delete(ad); }
   };
   return {
     tur,
