@@ -35,6 +35,7 @@ import { firmaFiyatKalemiKayitEkle } from './onay_arayuz.js';
 import { kabulKaydiEkleFirma } from './kalite_arayuz.js';
 import { sapmaKaydiGuncelleEkIsEmriRef } from './saha_arayuz.js';
 import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
+import { unvanTurkce } from './unvan.js';
 
 type Db = Pool | PoolClient;
 const GRUP = 'İş Birliği Firması';
@@ -224,7 +225,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (g.vergiNo && (await c.query(`SELECT 1 FROM kurulus WHERE vergi_no = $1`, [g.vergiNo])).rowCount) throw Object.assign(new Error('Bu vergi numarasıyla kayıt vardır.'), { statusCode: 409 });
       if (mersis && (await c.query(`SELECT 1 FROM kurulus WHERE mersis_no = $1`, [mersis])).rowCount) throw Object.assign(new Error('Bu MERSİS numarasıyla kayıt vardır.'), { statusCode: 409 }); // YG-345
       const no = `LGM-SC-${String(await sayac(c, 'sicil')).padStart(5, '0')}`;
-      const r = (await c.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, vergi_no, kayit_rolu, kurumsal_eposta, kurumsal_telefon, il, ilce, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [no, g.unvan!.trim(), g.vergiNo ?? null, g.rol, g.eposta ?? null, g.telefon ?? null, g.il ?? null, g.ilce ?? null, o.kullanici])).rows[0];
+      const r = (await c.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, vergi_no, kayit_rolu, kurumsal_eposta, kurumsal_telefon, il, ilce, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [no, unvanTurkce(g.unvan!.trim()), g.vergiNo ?? null, g.rol, g.eposta ?? null, g.telefon ?? null, g.il ?? null, g.ilce ?? null, o.kullanici])).rows[0];
       if (mersis) await c.query(`UPDATE kurulus SET mersis_no = $2 WHERE kimlik = $1`, [r.kimlik, mersis]);
       if (ekRoller.length) await c.query(`UPDATE kurulus SET ek_kayit_rolleri = $2 WHERE kimlik = $1`, [r.kimlik, ekRoller]); // KYR-1
       // YG-345: aynı telefon veya aynı (sadeleştirilmiş) unvan benzerlik sayılır; otomatik birleştirilmez, Sicil biriminin mükerrer kararına düşer.

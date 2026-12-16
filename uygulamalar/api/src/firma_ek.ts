@@ -21,6 +21,7 @@ import { tesisTalebiKayitGuncelle } from './portallar_arayuz.js';
 import { garantiSikayetKayitGuncelle } from './saha_arayuz.js';
 import { acilKonumGuncelleAktif } from './acil_arayuz.js';
 import { islemde } from './vt.js';
+import { unvanTurkce } from './unvan.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Firma Yönetimi Müdürü'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -785,7 +786,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
       const no = `LGM-SC-${String(await sayac(c, 'sicil')).padStart(5, '0')}`;
       const k = (await c.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, vergi_no, kayit_rolu, kurumsal_eposta, kurumsal_telefon, il, ilce, adres, mersis_no, vergi_dairesi, konum_turu, yetkili_kisi, hizmet_bolgeleri, calisan_sayisi, beyan_teyidi, basvuru_kanali, basvuru_adresi, son_temas_tarihi)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Teyit Bekliyor','C-1 Başvuru Sihirbazı',$16, current_date) RETURNING kimlik`,
-        [no, unvan, vkn, g.rol, s_(g.eposta), tel, s_(g.il, 60), s_(g.ilce, 60), s_(g.adres, 500), mersis, s_(g.vergiDairesi, 100), g.konumTuru, s_(g.yetkili, 120), s_(g.bolgeler, 300).split(',').map((x) => x.trim()).filter(Boolean), Number.isInteger(Number(g.calisan)) && Number(g.calisan) > 0 ? Number(g.calisan) : null, i.ip])).rows[0].kimlik as string;
+        [no, unvanTurkce(unvan), vkn, g.rol, s_(g.eposta), tel, s_(g.il, 60), s_(g.ilce, 60), s_(g.adres, 500), mersis, s_(g.vergiDairesi, 100), g.konumTuru, s_(g.yetkili, 120), s_(g.bolgeler, 300).split(',').map((x) => x.trim()).filter(Boolean), Number.isInteger(Number(g.calisan)) && Number(g.calisan) > 0 ? Number(g.calisan) : null, i.ip])).rows[0].kimlik as string;
       await c.query(`INSERT INTO brans_yetkinligi (kurulus_ref, ana_brans, durum) VALUES ($1,$2,'Doğrulama Bekliyor')`, [k, g.anaBrans]);
       // YG-345: unvan veya telefon benzerliği otomatik birleştirilmez; mükerrer kararına düşer.
       const benzer = (await c.query(`SELECT kimlik FROM kurulus WHERE kimlik <> $1 AND (regexp_replace(kurumsal_telefon, '[\s()-]', '', 'g') = $2 OR regexp_replace(lower(ticari_unvan), '[^a-z0-9çğıöşü]', '', 'g') = regexp_replace(lower($3), '[^a-z0-9çğıöşü]', '', 'g'))`, [k, tel, unvan])).rows.map((x) => x.kimlik as string);

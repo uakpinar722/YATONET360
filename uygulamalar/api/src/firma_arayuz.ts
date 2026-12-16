@@ -1,5 +1,6 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
 import { ekleSorgusu, guncelleSorgusu, koru, SIMDI, type Alanlar, BUGUN, esit } from './yazim.js';
+import { unvanTurkce } from './unvan.js';
 
 /**
  * YG-1143: kuruluş (iş birliği firması, tedarikçi, kurum) kaydının sahibi firma modülüdür. Diğer modüller kuruluş kaydını açmak ve alanlarını
@@ -18,7 +19,8 @@ export async function kurulusGuncelle(db: Db, kosul: Alanlar, alanlar: Alanlar, 
 
 /** Yeni kuruluş kaydı açar (ana veri aktarımı); kimlik döner. */
 export async function kurulusOlustur(db: Db, alanlar: Alanlar): Promise<{ kimlik: string }> {
-  const q = ekleSorgusu('kurulus', alanlar);
+  // CEO 16.12.2026: unvan Türkçe karakterlerle kaydedilir (ana veri ve başvuru kaynakları dahil).
+  const q = ekleSorgusu('kurulus', typeof alanlar.ticari_unvan === 'string' ? { ...alanlar, ticari_unvan: unvanTurkce(alanlar.ticari_unvan) } : alanlar);
   return (await db.query(q.sql, q.p)).rows[0];
 }
 
