@@ -127,7 +127,7 @@ export function DenemeSenaryolari({ veri }: { veri: DenemeVeri }) {
     <>
       <h1>Deneme Senaryoları</h1>
       <Bolum b="Deneme Senaryolarım" ek={veri.tumu ? <select className="ds-kisi-sec" aria-label="Deneme Kişisi" value={kisi?.id ?? ''} onChange={(e) => setKisiId(e.target.value)}>{veri.senaryolar.map((k) => <option key={k.id} value={k.id}>{k.grup} · {k.ad}</option>)}</select> : undefined} />
-      {!kisi ? <Bos m="Bu hesap için deneme senaryosu bulunmamaktadır." /> : <>
+      {!kisi ? <Bos m="Bu hesap için deneme senaryosu bulunmamaktadır." adim="Giriş sayfasındaki Deneme Girişi bölümünden senaryosu tanımlı bir deneme kişisiyle giriş yapınız ya da üst satırdaki Rolü Önizle seçimini kullanınız." /> : <>
         <div className="ozet"><dl><dt>Deneme Kişisi</dt><dd>{kisi.ad}</dd><dt>Giriş</dt><dd>{kisi.giris}</dd></dl>
           <div className="not">Adımı tamamladıkça işaretleyiniz; işaretler yalnız bu tarayıcıda saklanır. Beklenmeyen bir şey görürseniz o adımdaki Sorun Bildir düğmesiyle ekran görüntüsünü ekleyip gönderiniz.</div>
           <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={temizle}>İşaretleri Temizle</button></div></div>
