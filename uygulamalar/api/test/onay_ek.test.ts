@@ -51,7 +51,9 @@ describe('sigorta (YG-450, YG-449, YG-062, YG-454)', () => {
     const d = await sigortali(); expect(await sigortaBildirimEngeli(o.db, d.kimlik)).toBeNull();
     const bu = (await o.sup.query(`INSERT INTO bulgu (bulgu_no, dosya_ref, konum_referansi, aciklama, bulgu_etiketi, bilgi_turu, hasar_onem_derecesi, yonlendirme, yonlendirme_sorumlu_ref, yonlendirme_hedef_tarihi, beyanla_celisen, olusturan_ref) VALUES ($1,$2,'K','A','Hasar','İlk Gözlem','Kritik','Onarım',$3,'2099-01-01',true,$3) RETURNING kimlik`, [`B-${d.dosyaNo}`, d.kimlik, o.K.tu])).rows[0].kimlik;
     expect(await sigortaBildirimEngeli(o.db, d.kimlik)).toContain('bildirim');
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_kullanici_ref, nesne_turu, nesne_kimligi) VALUES ('Sigorta Bildirimi','gorev','S',$1,'Bulgu',$2)`, [o.K.ds, bu]);
     expect((await o.ist('POST', `/api/bulgu/${bu}/sigorta-bildirimi`, await o.gir('ds'), {})).statusCode).toBe(200);
+    expect((await o.kart('Sigorta Bildirimi', bu)).durum).toBe('Tamamlandı'); // DNT-142
     expect(await sigortaBildirimEngeli(o.db, d.kimlik)).toBeNull();
   });
 });

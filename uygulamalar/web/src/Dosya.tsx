@@ -545,6 +545,7 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
   const [izinli, setIzinli] = useState<string[]>([]); const [yapilan, setYapilan] = useState<string[]>([]); const [izinliListe, setIzinliListe] = useState<string[]>([]); // YG-056
   useEffect(() => { void istek<string[]>('/kesif-izinli-islemler').then(setIzinliListe).catch(() => {}); }, []);
   const [ekipmanlar, setEkipmanlar] = useState<Ekipman[]>([]); const [bEk, setBEk] = useState(''); // YG-001
+  const [bCelis, setBCelis] = useState(false); const [bZiya, setBZiya] = useState(false); // DNT-142
   const [amac, setAmac] = useState(''); const [kBas, setKBas] = useState(''); const [kBit, setKBit] = useState(''); const [inc, setInc] = useState(''); const [cikis, setCikis] = useState('Hazır'); const [sup, setSup] = useState('Hayır'); const [sayim, setSayim] = useState(false); const [eris, setEris] = useState(''); const [erisT, setErisT] = useState('');
   const [bTur, setBTur] = useState('İlk Gözlem'); const [bTy, setBTy] = useState<Record<string, { tur: string; ger: string }>>({});
   const [bKonum, setBKonum] = useState(''); const [bBolge, setBBolge] = useState(''); const [bAcik, setBAcik] = useState(''); const [bOnem, setBOnem] = useState('Orta'); const [bHedef, setBHedef] = useState('');
@@ -608,8 +609,11 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
         <label htmlFor="bg-a">Açıklama</label><input id="bg-a" value={bAcik} onChange={(e) => setBAcik(e.target.value)} />
         <div className="yan"><label htmlFor="bg-bt">Bilgi Türü</label><select id="bg-bt" value={bTur} onChange={(e) => setBTur(e.target.value)}>{['İlk Gözlem', 'Doğrulanmış Olgu', 'Beyan', 'Teknik Varsayım', 'Çelişkili Bilgi'].map((x) => <option key={x} value={x}>{x === 'Çelişkili Bilgi' ? 'Çelişkili Bilgi (beyan ile gözlem ayrıştırılamıyor, teyit bekler)' : x}</option>)}</select>
         <label htmlFor="bg-h">Hedef Tarih</label><input id="bg-h" type="date" value={bHedef} onChange={(e) => setBHedef(e.target.value)} /></div>
+        {/* DNT-142: sigortalı dosyada beyanla çelişen bulgu veya tam ziya önerisi Dosya Sorumlusuna "Sigorta Bildirimi" görevi açar; önceden bu işaretler formda yoktu */}
+        {d.dosya_niteligi === 'Sigorta bağlantılı' && <><label className="kutu" htmlFor="bg-cl"><input id="bg-cl" type="checkbox" checked={bCelis} onChange={(e) => setBCelis(e.target.checked)} /><span>Yat sahibinin beyanıyla çelişiyor (sigortaya bildirilir)</span></label>
+          <label className="kutu" htmlFor="bg-tz"><input id="bg-tz" type="checkbox" checked={bZiya} onChange={(e) => setBZiya(e.target.checked)} /><span>Tam ziya önerisi (onarım ekonomik değil; sigortaya bildirilir)</span></label></>}
         {ekipmanlar.length > 0 && <><label htmlFor="b-ek">Ekipman</label><select id="b-ek" value={bEk} onChange={(e) => setBEk(e.target.value)}><option value="">Ekipmana bağlı değil</option>{ekipmanlar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ekipman_no} · {x.ad}</option>)}</select></>}
-        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/bulgu`, { konum: bKonum, bolge: bBolge || undefined, aciklama: bAcik, etiket: 'Hasar', bilgiTuru: bTur, onem: bOnem, yonlendirme: 'Onarım', sorumlu: d.ekip.find((e) => e.rol.includes('Teknik Uzman'))?.kullanici, hedefTarih: bHedef, ekipman: bEk || undefined }))}>Bulgu Ekle</button></>}
+        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/bulgu`, { konum: bKonum, bolge: bBolge || undefined, aciklama: bAcik, etiket: 'Hasar', bilgiTuru: bTur, onem: bOnem, yonlendirme: 'Onarım', sorumlu: d.ekip.find((e) => e.rol.includes('Teknik Uzman'))?.kullanici, hedefTarih: bHedef, ekipman: bEk || undefined, beyanlaCelisen: bCelis || undefined, tamZiya: bZiya || undefined }).then((r) => { setBCelis(false); setBZiya(false); return r; }))}>Bulgu Ekle</button></>}
       </Blok>
       <Blok baslik="Yönlendirmeli Fotoğraf">
         {/* YG-1452: çekim listesi seçilen aşamaya göre; çekilen satır yeşil, çekilemeyen sarı rozetle görünür. */}

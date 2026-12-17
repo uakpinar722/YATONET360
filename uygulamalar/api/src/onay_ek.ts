@@ -322,6 +322,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     const k = (await b.db.query(`SELECT dosya_ref FROM bulgu WHERE kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     await bulguKayitGuncelle(b.db, { kimlik: esit(id), sigortaciya_bildirim_zamani: null }, { sigortaciya_bildirim_zamani: SIMDI });
+    await kartKapat(b.db, 'Sigorta Bildirimi', id); // DNT-142: bildirim kaydedilince görev kapanır
     return { tamam: true };
   });
 
