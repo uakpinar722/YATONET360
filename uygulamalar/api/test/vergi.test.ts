@@ -19,6 +19,13 @@ beforeAll(async () => { o = await ortamKur('yatonet360_test37', KADRO); }, 120_0
 afterAll(async () => { await o.kapat(); });
 
 describe('KDV hesabı', () => {
+  it('keşif mahsubu düşülse de işçilikli iş yalnız parça satışı sayılmaz (DNT-152); Türk bayrağı tek kuralla tanınır (DNT-153)', async () => {
+    expect(kdvHesapla(850, 900, 20, { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null }, false).kdv).toBe(0);
+    expect(kdvHesapla(850, 900, 20, { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null }, true).kdv).toBe(170);
+    const { yabanciBayrakliMi } = await import('../src/bayrak.js');
+    expect(['TÜRKİYE', 'Türkiye Cumhuriyeti', 'TURKISH', 'T.C.', 'tr', 'Türk', ''].map(yabanciBayrakliMi)).toEqual([false, false, false, false, false, false, false]);
+    expect(['Malta', 'Turks and Caicos', 'United Kingdom'].map(yabanciBayrakliMi)).toEqual([true, true, true]);
+  });
   it('istisna (13/a, hizmet ihracı) tüm onarıma; yalnız parça satışında yok; yurt dışında ifada yalnız malzeme; tevkifat KDV payı, fatura sınırı altında yok (MC-1–4)', () => {
     expect(kdvHesapla(1000, 300, 20, { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null })).toEqual({ taban: 0, kdv: 0, tevkifat: 0, toplam: 1000 });
     expect(kdvHesapla(1000, 1000, 20, { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null }).kdv).toBe(200); // yalnız parça satışı

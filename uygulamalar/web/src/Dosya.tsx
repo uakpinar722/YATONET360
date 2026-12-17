@@ -42,6 +42,7 @@ import { AraDugmesi } from './Santral';
 import { KesintiKayitlari } from './KesintiKaydi';
 import { GoruntuluGorusme } from './Goruntulu';
 import { Bolum, Talimat } from './BolumAciklama';
+import { yabanciBayrakliMi } from './bayrak';
 
 interface Secenek { kanallar: string[]; turler: string[]; yetki: string[]; sorular: string[]; tekneTuru: string[]; govde: string[]; klas: string[]; sifat: string[]; oncelikler: string[] }
 interface IhbarSatir { kimlik: string; talep_no: string; statu: string; ilk_siniflandirma?: string | null; eksik_bilgiler?: string[]; oncelik: string; ihtiyac_tanimi: string; iletisim_kisileri?: string | null; yat_mevcut_konumu: string; bildirim_alinma_zamani: string; ilk_yanit_zamani: string | null; talep_sahibi_adi: string; yat_adi: string; ilk_yanit_son: string | null }
@@ -195,7 +196,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       {secili?.boy_m ? <div className="not">Boy: {secili.boy_m} m (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
       {secili?.govde_malzemesi ? <div className="not">Gövde: {secili.govde_malzemesi} (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}
       <label htmlFor="i-bayrak">6. Bayrak</label><input id="i-bayrak" value={bayrak} onChange={(e) => setBayrak(e.target.value)} />
-      {bayrak.trim() && !/^(türk|türkiye|tr|turkish|turkey)$/i.test(bayrak.trim()) && <><label htmlFor="i-kalis">Türkiye'de Kalış Bitiş Tarihi</label><input id="i-kalis" type="date" value={kalis} onChange={(e) => setKalis(e.target.value)} />
+      {yabanciBayrakliMi(bayrak) && <><label htmlFor="i-kalis">Türkiye'de Kalış Bitiş Tarihi</label><input id="i-kalis" type="date" value={kalis} onChange={(e) => setKalis(e.target.value)} />
         {kalis && new Date(kalis).getTime() - Date.now() < 60 * 86_400_000 && <div className="uyari">Kalış süresi 60 günden kısa; planlanan onarım bitişinden önce dolabilir. Dosya açılışında teslim planını buna göre kurunuz.</div>}</>}
       <div className="yan"><label htmlFor="i-kull">7. Kullanım</label><select id="i-kull" value={kullanim} onChange={(e) => setKullanim(e.target.value)}><option>Özel</option><option>Ticari</option></select>
       <label htmlFor="i-klas">8. Klas</label><select id="i-klas" value={klas} onChange={(e) => setKlas(e.target.value)}>{s.klas.map((x) => <option key={x}>{x}</option>)}</select></div>

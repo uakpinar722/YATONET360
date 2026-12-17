@@ -219,8 +219,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { yurtDisi } = (i.body ?? {}) as { yurtDisi?: boolean };
     if (!/^[0-9a-f-]{36}$/i.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     if (typeof yurtDisi !== 'boolean') return y.code(400).send({ hata: 'Yurt dışı bilgisini seçiniz.' });
-    const r = await b.db.query(`UPDATE kurulus SET yurt_disi_firma = $2 WHERE kimlik = $1 RETURNING kimlik`, [id, yurtDisi]); if (!r.rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Yurt Dışı Bilgisi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { yurtDisi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    const r = await b.db.query(`UPDATE kurulus k SET yurt_disi_firma = $2 FROM kurulus e WHERE k.kimlik = $1 AND e.kimlik = k.kimlik RETURNING e.yurt_disi_firma eski`, [id, yurtDisi]); if (!r.rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Yurt Dışı Bilgisi', nesneTuru: 'Kuruluş', nesneKimligi: id, eski: { yurtDisi: r.rows[0].eski }, yeni: { yurtDisi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { yurtDisi };
   });
   s.get('/firma/sicil', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i) => (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, kayit_rolu, kayit_rolleri, yurt_disi_firma, kayit_asamasi, ag_statusu, coalesce(guncelleme_zamani, olusturma_zamani) < now() - interval '12 months' AS uzun_sure_guncellenmemis /* YG-1649 */ FROM kurulus WHERE test_ayiklama IS DISTINCT FROM 'Ayıklandı' AND CASE WHEN $2 THEN (ag_statusu IN ('Çıkarıldı', 'Pasif') OR kayit_asamasi = 'Reddedildi') ELSE ($1 OR kayit_asamasi <> 'Aday') END ORDER BY ticari_unvan LIMIT 1000`, [(i.query as { aday?: string }).aday === '1', (i.query as { arsiv?: string }).arsiv === '1'])).rows); // ANV-1: aday havuzu ayrı gösterilir; YG-356: Arşiv, kapanmış kayıtların görünümüdür

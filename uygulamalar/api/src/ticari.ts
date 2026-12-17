@@ -597,11 +597,12 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     // YG-878, YG-881: KDV durumu sistemce belirlenir; istisnada yalnız parça ve malzeme KDV'li kalır.
     const malz = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı' AND bedel_turu = 'Malzeme'`, [t.kimlik])).rows[0].t);
     const malzNet = hk > 0 ? R2(malz - (malz * indirim) / hk) : 0;
-    const ks = await kdvBelirle(b.db, t.dosya_ref, t.teklif_muhatabi); const kh = kdvHesapla(matrah, malzNet, Number(t.kdv_orani), ks); const kdv = kh.kdv;
     return islem(async (c) => {
       await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 FOR UPDATE`, [t.kimlik]); // DNT-26: çift proforma
       if ((await c.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.'), { statusCode: 409 });
       if ((await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND odeme_yat_sahibine_zamani IS NOT NULL`, [t.dosya_ref])).rowCount) t.teklif_muhatabi = 'Yat Sahibi'; // YG-892
+      // DNT-152: KDV muhatap belirlendikten sonra hesaplanır; ödeme yat sahibine geçtiyse sigortanın tevkifatı yat sahibi proformasına taşınmaz.
+      const ks = await kdvBelirle(c, t.dosya_ref, t.teklif_muhatabi); const kh = kdvHesapla(matrah, malzNet, Number(t.kdv_orani), ks, hk > 0 && malz >= hk); const kdv = kh.kdv;
       const no = await altNumara(c, t.dosya_no, 'OT');
       const r = (await c.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, kdv_durumu, kdv_orani, kdv_matrahi_eur, tevkifat_orani, tevkifat_eur, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, t.dosya_ref, t.kimlik, t.teklif_muhatabi, matrah, kdv, kh.toplam, ks.durum, t.kdv_orani, kh.taban, ks.tevkifat ? `${ks.tevkifat.pay}/${ks.tevkifat.payda}` : null, kh.tevkifat, o.kullanici])).rows[0];
       await kartAc(c, { tur: 'Proforma', baslik: `${no} · Proforma Onayı`, ozet: `${tutar(matrah)} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, matrah)), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
@@ -999,6 +1000,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const statu = karar === 'Reddet' ? 'Reddedildi' : 'Doğrulandı';
     if (!(await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1 AND statu = 'Doğrulama Bekliyor'`, [id, statu, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' }); // DNT-28
     await kartKapat(b.db, 'Hakediş Doğrulama', id); // DNT-121
+    if (statu === 'Reddedildi') await kartlariKapat(b.db, { tur: 'Sorumlu Sıfatıyla KDV Beyanı', nesne: id }, 'Geri Çekildi'); // DNT-156: reddedilen hakedişte KDV-2 beyanı doğmaz
     if (statu === 'Reddedildi' && gerekce?.trim()) { // YG-1609: Gerekçeyle İade Et; hakediş gerekçesiyle gönderene döner
       if (h.giren_ref) await bildir(b.db, { olay: `hakedis-iade:${id}`, kullanicilar: [h.giren_ref], baslik: `${h.hakedis_no} · Hakediş İade Edildi`, ozet: gerekce.trim().slice(0, 200), oncelik: 'Yüksek' });
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hakediş Gerekçeyle İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

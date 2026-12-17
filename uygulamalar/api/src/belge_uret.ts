@@ -30,8 +30,10 @@ export async function belgeUret(c: Db, g: { tur: UretimTuru; nesne: string; dosy
 export const miktarYaz = (k: { miktar: unknown; birim: string; olculemez?: boolean; teknik_pay?: unknown }, dil: Dil) => (/^paket$/i.test(k.birim) ? (dil === 'en' ? 'Lump sum' : 'Maktuen') : `${tutar(Number(k.miktar), dil)} ${k.birim}${k.olculemez ? (dil === 'en' ? ' (estimated)' : ' (tahmini)') : ''}${Number(k.teknik_pay) > 0 ? (dil === 'en' ? ` + technical allowance ${tutar(Number(k.teknik_pay), dil)}` : ` + teknik pay ${tutar(Number(k.teknik_pay), dil)}`) : ''}`);
 
 /** YG-878: teklifte KDV durumu kullanıcıdan alınmaz, taraf kaydından gelir. */
-async function kdvDurumMetni(db: Db, dosya: string, muhatap: string, dil: Dil): Promise<string> {
-  const s = await (await import('./vergi.js')).kdvBelirle(db, dosya, muhatap);
+async function kdvDurumMetni(db: Db, dosya: string, muhatap: string, dil: Dil, kayit?: { kdv: number; tevkifat: number }): Promise<string> {
+  const s0 = await (await import('./vergi.js')).kdvBelirle(db, dosya, muhatap);
+  // DNT-154: yazı kaydedilen tutarla çelişmez; sınır altında tevkifat yoksa veya yalnız parça satışında KDV hesaplandıysa Standart KDV yazılır.
+  const s = kayit && ((s0.durum === 'KDV tevkifatlı' && !(kayit.tevkifat > 0)) || (s0.durum === 'KDV istisnası' && s0.kapsam === 'Tam' && kayit.kdv > 0)) ? { durum: 'Standart KDV' as const, aciklama: undefined } : s0;
   const en: Record<string, string> = { 'Standart KDV': 'Standard VAT', 'KDV tevkifatlı': 'VAT withholding applies', 'KDV istisnası': 'VAT exemption applies' };
   return dil === 'en' ? en[s.durum]! : `${s.durum}${s.aciklama ? ` (${s.aciklama})` : ''}`; // MC-2–4: istisnanın dayanağı belgede yazılır
 }
@@ -120,7 +122,7 @@ export async function teklifTanim(db: Db, id: string, kod: string, web: string):
   const bolumler: Bolum[] = [
     ...ortak(b),
     { baslik: e.kalem, tur: 'tablo', sutunlar: [{ ad: e.sira, hiza: 'ort' }, { ad: e.kod }, { ad: e.aciklama }, { ad: e.nitelik }, { ad: e.bedel }, { ad: e.miktar, hiza: 'sag' }, { ad: e.fiyat, hiza: 'sag' }, { ad: e.tutar, hiza: 'sag' }], satirlar: kl.map((k) => [k.sira_no, k.kartela_kodu, k.aciklama, k.isin_niteligi, k.bedel_turu, miktarYaz(k, dil), para(k.birim_satis_fiyati_eur, dil), para(k.tutar_eur, dil)]), toplamlar: [...top, { et: e.genel, deger: para(f.genel_toplam_eur, dil), ana: true } as { et: string; deger: string; ana?: boolean }] },
-    { baslik: e.kosul, tur: 'alanlar', alanlar: [{ et: e.gecerlilik, deger: f.gecerlilik_bitis_tarihi ? gunAy(f.gecerlilik_bitis_tarihi) : null }, { et: e.odemeKosul, deger: f.odeme_vadesi }, ...(await teslimSatiri(db, f, b.d, dil)), { et: e.kdvDurum, deger: await kdvDurumMetni(db, f.dosya_ref, f.teklif_muhatabi, dil) }] },
+    { baslik: e.kosul, tur: 'alanlar', alanlar: [{ et: e.gecerlilik, deger: f.gecerlilik_bitis_tarihi ? gunAy(f.gecerlilik_bitis_tarihi) : null }, { et: e.odemeKosul, deger: f.odeme_vadesi }, ...(await teslimSatiri(db, f, b.d, dil)), { et: e.kdvDurum, deger: await kdvDurumMetni(db, f.dosya_ref, f.teklif_muhatabi, dil, f.kdv_tutari_eur == null ? undefined : { kdv: Number(f.kdv_tutari_eur), tevkifat: Number(f.tevkifat_eur ?? 0) }) }] },
     ekipBolumu(b),
     atananEkip(b),
   ];

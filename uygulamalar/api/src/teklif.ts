@@ -163,7 +163,7 @@ export async function teklifKdvUygula(c: Db, teklif: string): Promise<number> {
   const malz = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND NOT opsiyon AND bedel_turu = 'Malzeme'`, [teklif])).rows[0].t);
   const malzNet = ara > 0 ? R2(malz - (malz * ind) / ara) : 0;
   const { kdvBelirle, kdvHesapla } = await import('./vergi.js');
-  const h = kdvHesapla(matrah, malzNet, Number(f.kdv_orani), await kdvBelirle(c, f.dosya_ref, f.teklif_muhatabi));
+  const h = kdvHesapla(matrah, malzNet, Number(f.kdv_orani), await kdvBelirle(c, f.dosya_ref, f.teklif_muhatabi), ara > 0 && malz >= ara);
   await c.query(`UPDATE fiyat_teklifi SET kdv_tutari_eur = $2, tevkifat_eur = $3, genel_toplam_eur = $4 WHERE kimlik = $1`, [teklif, h.kdv, h.tevkifat, h.toplam]);
   return h.toplam;
 }

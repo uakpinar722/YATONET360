@@ -140,12 +140,18 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     if (!IMZA.includes(g.imzaTuru ?? '')) return y.code(400).send({ hata: 'İmza türünü seçiniz: güvenli elektronik imza veya ıslak imza.' });
     if (s.ozel_hukum === E_IMZA_HUKMU && g.imzaTuru !== 'Güvenli Elektronik İmza') return y.code(400).send({ hata: 'Kurumun Ek-2 özel hükmü gereği güvenli elektronik imzalı nüsha gerekir.' }); // YG-208
     if (s.durum !== 'Taslak') return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
-    if (!(await b.db.query(`UPDATE sozlesme_kaydi SET imzali_nusha_ref = $2, imza_turu = $3, birlikte_imza = true, durum = 'Yürürlükte' WHERE kimlik = $1 AND durum = 'Taslak'`, [id, g.belge, g.imzaTuru])).rowCount) return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
-    await kartTamamla(b.db, 'Sözleşme E-İmzası', id);
-    { const tk = (await b.db.query(`SELECT s.sozlesme_no, f.dosya_ref, f.teklif_no, coalesce(f.onay_limit_tutari_eur, f.ara_toplam_eur) tutar FROM sozlesme_kaydi s JOIN fiyat_teklifi f ON f.kimlik = s.teklif_ref WHERE s.kimlik = $1`, [id])).rows[0]; // MC-8: bedelli sözleşme (bağlı teklif); bedelsiz çerçeve vergi doğurmaz
-      if (tk) await (await import('./vergi.js')).damgaVergisiGorevi(b.db, { dosya: tk.dosya_ref, belge: `${tk.sozlesme_no ?? tk.teklif_no} imzalı sözleşme (${g.imzaTuru})`, tutarEur: Number(tk.tutar ?? 0), nesneTuru: 'Sözleşme', nesneKimligi: id }); }
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { imza: g.imzaTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    await sozlesmeKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı');
+    // DNT-155: yürürlük, kart, damga görevi, iz ve bildirim tek işlemde; biri başarısız olursa sözleşme taslak kalır.
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      if (!(await c.query(`UPDATE sozlesme_kaydi SET imzali_nusha_ref = $2, imza_turu = $3, birlikte_imza = true, durum = 'Yürürlükte' WHERE kimlik = $1 AND durum = 'Taslak'`, [id, g.belge, g.imzaTuru])).rowCount) throw Object.assign(new Error('Sözleşme taslak değildir.'), { statusCode: 409 });
+      await kartTamamla(c, 'Sözleşme E-İmzası', id);
+      { const tk = (await c.query(`SELECT s.sozlesme_no, f.dosya_ref, f.teklif_no, coalesce(f.onay_limit_tutari_eur, f.ara_toplam_eur) tutar FROM sozlesme_kaydi s JOIN fiyat_teklifi f ON f.kimlik = s.teklif_ref WHERE s.kimlik = $1`, [id])).rows[0]; // MC-8: bedelli sözleşme (bağlı teklif); bedelsiz çerçeve vergi doğurmaz
+        if (tk) await (await import('./vergi.js')).damgaVergisiGorevi(c, { dosya: tk.dosya_ref, belge: `${tk.sozlesme_no ?? tk.teklif_no} imzalı sözleşme (${g.imzaTuru})`, tutarEur: Number(tk.tutar ?? 0), nesneTuru: 'Sözleşme', nesneKimligi: id }); }
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { imza: g.imzaTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await sozlesmeKarariBildir(c, o.kullanici, id, 'Yürürlüğe Alındı');
+      await c.query('COMMIT');
+    } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
     return { durum: 'Yürürlükte' };
   });
   // BLG-1: sözleşmeye ek belge (ek protokol, teklif, şartname vb.) bağlanır; ekler listesine eklenir.

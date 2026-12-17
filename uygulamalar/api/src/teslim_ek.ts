@@ -18,6 +18,7 @@ import { sistemBelgesiKaydet } from './belge_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { R2 } from './para.js';
 import { telefonBicimi } from './ana_veri.js';
+import { yabanciBayrakliMi } from './bayrak.js';
 
 type Db = Pool | PoolClient;
 const SECIMLER = ['İade', 'Montaj', 'Süreli Bekletme', 'Hurda-Bertaraf', 'Sigorta Eksperi İncelemesi İçin Bekletme'];
@@ -67,7 +68,7 @@ export async function ilaveIsYetkiEngeli(db: Db, dosya: string, tur: string): Pr
 /** YG-099: yabancı bayraklı yatta belge ve kalış süresi işi kapsamalı. */
 export async function yabanciBayrakEngeli(db: Db, dosya: string, hedefBitis?: string | null): Promise<string | null> {
   const y = (await db.query(`SELECT y.bayrak, y.yabanci_yat_belge_gecerlilik g, y.gecici_ithalat_bitis i, y.turkiye_kalis_bitis k FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
-  if (!y?.bayrak || /^(türk|turk|tr$)/i.test(y.bayrak)) return null;
+  if (!yabanciBayrakliMi(y?.bayrak)) return null;
   const bugun = istanbulBugun(); const s = (v: Date | string | null) => (v ? (typeof v === 'string' ? v.slice(0, 10) : v.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })) : null); // tarih alanı İstanbul günüyle (UTC kayması yok)
   // MTN-3 (CEO 26.11.2026): belge türü ve son tarihi; süresi dolmuşsa BLD-102S, geçerliyse dosya başına bir kez BLD-102.
   const belge = s(y.g) ? { tr: 'Yabancı Yat Belgesi', en: 'foreign yacht certificate', son: s(y.g)! } : s(y.i) ? { tr: 'Geçici İthalat İzni', en: 'temporary import permit', son: s(y.i)! } : null;
@@ -178,7 +179,7 @@ export async function gumrukTalimati(db: Db, dosya: string, musavir: string, dil
       coalesce(ft.ad || coalesce(', ' || ft.il, ''), t.yat_mevcut_konumu) yer,
       (SELECT min(e.baslangic_tarihi) FROM is_emri e WHERE e.dosya_ref = d.kimlik) bas, (SELECT max(e.hedef_bitis_tarihi) FROM is_emri e WHERE e.dosya_ref = d.kimlik) bit
     FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN talep t ON t.kimlik = d.talep_ref LEFT JOIN firma_tesisi ft ON ft.kimlik = d.bulundugu_tesis_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
-  if (!d?.bayrak || /^(türk|turk|tr$)/i.test(d.bayrak)) return null;
+  if (!yabanciBayrakliMi(d?.bayrak)) return null;
   const t = (v: unknown) => (v ? gunAy(v as string) : '—');
   const belgeTr = d.g ? 'Yabancı Yat Belgesi' : d.i ? 'Geçici İthalat İzni' : 'Yat belgesi'; const belgeEn = d.g ? 'foreign yacht certificate' : d.i ? 'temporary import permit' : 'yacht document';
   const iletisim = [d.cep_telefonu, d.e_posta].filter(Boolean).join(' / ') || '—';

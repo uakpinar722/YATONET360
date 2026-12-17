@@ -678,6 +678,14 @@ describe('fiş aslı (YG-1622)', () => {
     expect((await o.ist('GET', '/api/beklemede-eskalasyonlari', await o.gir('ds'))).statusCode).toBe(404);
     const e = await o.ist('GET', '/api/beklemede-eskalasyonlari', await o.gir('opm')); expect(e.statusCode, e.body).toBe(200); expect(Array.isArray(e.json())).toBe(true);
   });
+  it('ödeme yat sahibine geçtiyse proforma KDV hesabı yat sahibine göre hesaplanır; sigortanın tevkifatı taşınmaz (DNT-152)', async () => {
+    const d = await dosya('Sigorta Şirketi'); const t = await teklifVer(d, 'Sigorta Şirketi', 1000);
+    await o.sup.query(`UPDATE dosya_sigorta_kaydi SET sigortaci_adi = 'Profilsiz Sigorta' WHERE dosya_ref = $1`, [d.kimlik]);
+    await o.sup.query(`UPDATE dosya SET odeme_yat_sahibine_zamani = now() WHERE kimlik = $1`, [d.kimlik]);
+    const p = await o.ist('POST', `/api/teklif/${t}/proforma`, await o.gir('ts'));
+    expect(p.statusCode, p.body).toBe(200); expect(p.json()).toMatchObject({ kdv: 200, toplam: 1200, kdvDurumu: 'Standart KDV' });
+    expect((await o.sup.query(`SELECT muhatap, tevkifat_eur FROM musteri_faturasi WHERE kimlik = $1`, [p.json().kimlik])).rows[0]).toEqual({ muhatap: 'Yat Sahibi', tevkifat_eur: '0.00' });
+  });
   it('sigorta ödemeyi yat sahibine yapacaksa dosya yat sahibine yönlenir (YG-892)', async () => {
     const d = await dosya(); const u = `/api/dosya/${d.kimlik}/odeme-yat-sahibine`;
     expect((await o.ist('POST', u, await o.gir('ds'), { dayanak: 'x' })).statusCode).toBe(403);

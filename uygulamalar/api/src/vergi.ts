@@ -15,6 +15,7 @@ import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { tarafGuncelle } from './yat_arayuz.js';
 import { musteriFaturasiKayitEkle, odemeTalebiKayitEkle } from './ticari_arayuz.js';
 import { R2 } from './para.js';
+import { yabanciBayrakliMi } from './bayrak.js';
 
 type Db = Pool | PoolClient;
 const MFM = 'Muhasebe ve Finans Müdürü'; const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
@@ -54,7 +55,7 @@ export async function kdvBelirle(db: Db, dosya: string, muhatap: string, tarih =
     if (!onarim) return { durum: 'Standart KDV', tevkifat: null }; // keşif ve ekspertiz bedelinde varsayılan uygulanmaz (muhasebeci görüşü onarım faturası için); profil varsa profil
     return { durum: 'KDV tevkifatlı', tevkifat: { pay: await parametre(db, 'sigorta_tevkifat_pay'), payda: await parametre(db, 'sigorta_tevkifat_payda') }, tevkifatSiniriEur: sinirEur, aciklama: 'Sigorta şirketine onarım hizmeti: KDV tevkifatı (KDV GUT I/C-2.1.3.2.3).' };
   }
-  const yabanci = Boolean(d?.bayrak) && !/^(türkiye|turkiye|tr|tc|t\.c\.|turkey|türk)$/i.test(String(d.bayrak).trim());
+  const yabanci = yabanciBayrakliMi(d?.bayrak);
   if (yabanci) {
     const m = (await db.query(`SELECT count(*)::int n, count(*) FILTER (WHERE NOT coalesce(yurt_disi, false))::int yerli FROM yat_malik WHERE yat_ref = $1`, [d.yat])).rows[0];
     if (m.n > 0 && m.yerli === 0) return { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null, aciklama: 'Hizmet ihracı istisnası (KDVK md. 11/1-a, istisna kodu 302); fatura yurt dışındaki yat sahibine kesilir.' };
@@ -70,9 +71,10 @@ export async function kdvBelirle(db: Db, dosya: string, muhatap: string, tarih =
  * KDV ve tevkifat hesabı. İstisnada kapsam Tam ise (13/a, hizmet ihracı) KDV hesaplanmaz; yalnız parça ve malzemeden oluşan satışta istisna yoktur (MC-2).
  * Kapsam Malzeme ise (yurt dışında ifa, MC-4) KDV yalnız parça ve malzemeden. Tevkifat KDV dahil bedel fatura sınırını aşmıyorsa uygulanmaz (MC-1).
  */
-export function kdvHesapla(matrah: number, malzemeMatrahi: number, oran: number, s: KdvSonucu) {
+/** yalnizMalzeme: işçilik ve hizmet kalemi yoksa (yalnız parça satışı) 13/a istisnası uygulanmaz; keşif mahsubundan önceki tutarlarla belirlenir (DNT-152). */
+export function kdvHesapla(matrah: number, malzemeMatrahi: number, oran: number, s: KdvSonucu, yalnizMalzeme?: boolean) {
   const malz = R2(Math.min(malzemeMatrahi, matrah));
-  const taban = s.durum !== 'KDV istisnası' ? matrah : s.kapsam === 'Malzeme' ? malz : (matrah > 0 && malz >= matrah ? matrah : 0);
+  const taban = s.durum !== 'KDV istisnası' ? matrah : s.kapsam === 'Malzeme' ? malz : ((yalnizMalzeme ?? (matrah > 0 && malz >= matrah)) ? matrah : 0);
   const kdv = R2((taban * oran) / 100);
   const sinirAlti = s.tevkifatSiniriEur != null && s.tevkifatSiniriEur > 0 && R2(matrah + kdv) <= s.tevkifatSiniriEur;
   const tevkifat = s.tevkifat && !sinirAlti ? R2((kdv * s.tevkifat.pay) / s.tevkifat.payda) : 0;
