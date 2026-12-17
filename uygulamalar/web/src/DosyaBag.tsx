@@ -75,6 +75,15 @@ export function sayfaBolumeGit(sayfa: string, bolum: string) {
   }, 150);
 }
 
+/** Henüz dosyaya dönüşmemiş ihbarı (talep) Dosyalar sayfasında açar; Dosyalar sonradan yüklenirse bekleyen kimliği okur. */
+export let bekleyenIhbar: string | null = null;
+export function ihbaraGit(id: string) {
+  bekleyenIhbar = id;
+  window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'dosya' }));
+  window.dispatchEvent(new CustomEvent('ihbar-git', { detail: id }));
+}
+export const ihbarAlindi = () => { bekleyenIhbar = null; };
+
 /**
  * CEO 16.12.2026: kart düğmesi işlemin yapılacağı yere götürür: sayfayı (dosya ise dosyayı) açar, bölüm başlığına kaydırır;
  * bölüm açılır kutuysa (details) açar. Bölüm bulunamazsa sayfa açık kalır.

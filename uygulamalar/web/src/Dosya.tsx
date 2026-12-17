@@ -1,3 +1,4 @@
+import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { EImza } from './EImza';
 import { STablo, durumRenk } from './SiraliTablo';
 import { AD } from './AlanDeger';
@@ -97,6 +98,11 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
   };
   useEffect(yukle, [kapsam, ara]);
   useEffect(() => { if (acikDosya) { setDosyaId(acikDosya); setIhbarId(null); acildi(); } }, [acikDosya]);
+  useEffect(() => { // Bugün kartındaki İhbara Git
+    const ac = (id: string) => { setDosyaId(null); setForm(false); setIhbarId(id); ihbarAlindi(); };
+    if (bekleyenIhbar) ac(bekleyenIhbar);
+    const f = (e: Event) => ac((e as CustomEvent<string>).detail); window.addEventListener('ihbar-git', f); return () => window.removeEventListener('ihbar-git', f);
+  }, []);
   const { parca: dosyaSayfasi, gezgin: dosyaGezgini } = useSayfa(dosyalar); // YG-1367
   if (dosyaId) return <DosyaEkrani id={dosyaId} roller={ben.roller.map((r) => r.rol_adi)} geri={() => { setDosyaId(null); yukle(); }} />;
   if (ihbarId) return <IhbarEkrani id={ihbarId} geri={(d) => { setIhbarId(null); yukle(); if (d) setDosyaId(d); }} />;
