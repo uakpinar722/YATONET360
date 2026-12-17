@@ -1026,10 +1026,12 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM sicil_belgesi WHERE kurulus_ref = $1 AND tur ILIKE '%vergi borcu%' AND (gecerlilik_bitis IS NULL OR gecerlilik_bitis >= current_date) LIMIT 1`, [h.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Vergi borcu yoktur yazısı olmadan hakediş ödemesi bekletilir.' }); // YG-341
     // YG-846: firma faturası Esas Müşteri Faturası ile aynı tarih ve kurda olmalı.
     if (!h.firma_fatura_tarihi || !h.firma_fatura_kuru) return y.code(409).send({ hata: 'Firma faturasının tarih ve kuru bekleniyor.' });
-    const esas = (await b.db.query(`SELECT fatura_tarihi::text AS tarih, kur FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL`, [h.dosya_ref])).rows;
+    // YG-1482: müşteri faturası doğmayan işte (garanti, iptal) esas, sistemin bildirdiği teknik kabul tarihi ve kurudur.
+    const fsz = (await b.db.query(`SELECT esas_tarih::text AS tarih, kur FROM faturasiz_is_bildirimi WHERE kaynak_turu = 'İş Emri' AND kaynak_ref = $1`, [h.is_emri_ref])).rows;
+    const esas = fsz.length ? fsz : (await b.db.query(`SELECT fatura_tarihi::text AS tarih, kur FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL`, [h.dosya_ref])).rows;
     if (!esas.length) return y.code(409).send({ hata: 'Esas Müşteri Faturası bekleniyor.' });
     const ft = (await b.db.query(`SELECT $1::date::text AS t`, [h.firma_fatura_tarihi])).rows[0].t;
-    if (!esas.some((x) => x.tarih === ft && Number(x.kur) === Number(h.firma_fatura_kuru))) return y.code(409).send({ hata: 'Firma faturasının tarihi veya kuru Esas Müşteri Faturası ile aynı değildir.' });
+    if (!esas.some((x) => x.tarih === ft && Number(x.kur) === Number(h.firma_fatura_kuru))) return y.code(409).send({ hata: fsz.length ? 'Firma faturasının tarihi veya kuru, fatura düzenleme bildirimindeki teknik kabul tarihi ve kurla aynı değildir.' : 'Firma faturasının tarihi veya kuru Esas Müşteri Faturası ile aynı değildir.' });
     const th = (await b.db.query(`SELECT max(t.tarih) t FROM tahsilat t WHERE t.dosya_ref = $1`, [h.dosya_ref])).rows[0].t;
     const ilk = (await b.db.query(`SELECT min(olusturma_zamani) t FROM odeme_talimati WHERE hakedis_ref = $1 AND durum <> 'Reddedildi'`, [id])).rows[0].t;
     const plan = firmaOdemePlani(th ? new Date(th) : null, ilk ? new Date(ilk) : new Date(), await parametre(b.db, 'firma_odeme_gun'), await parametre(b.db, 'firma_odeme_azami_gun'));

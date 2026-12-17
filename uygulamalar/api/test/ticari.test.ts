@@ -507,6 +507,11 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     expect((await o.ist('POST', fu, firmaC, { no: fn })).statusCode).toBe(400);
     expect((await o.ist('POST', fu, firmaC, { no: fn, tarih: '2026-11-02', kur: 40.6 })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('Esas Müşteri');
+    { // YG-1482: faturasız işte (garanti, iptal) esas, fatura düzenleme bildirimindeki teknik kabul tarihi ve kurudur; müşteri faturası beklenmez
+      const fb = await o.sup.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) SELECT 'İş Emri', is_emri_ref, dosya_ref, 'Garanti', '2026-11-03', 40.6, '2026-11-02', 'TCMB', 1000 FROM hakedis WHERE kimlik = $1 RETURNING kimlik`, [h]);
+      expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('bildirimindeki');
+      await o.sup.query(`DELETE FROM faturasiz_is_bildirimi WHERE kimlik = $1`, [fb.rows[0].kimlik]);
+    }
     await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_no, fatura_tarihi, kur, kur_tarihi, vade, hazirlayan_ref) VALUES ($1,$2,$3,'Yat Sahibi',1000,0,1000,'Faturalandı',$4,'2026-11-02',40.5,'2026-10-30','2026-11-02',$5)`, [`PF-${d.dosyaNo}`, d.kimlik, await teklifVer(d, 'Yat Sahibi'), `MF-${d.dosyaNo}`, o.K.ts]);
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('aynı değildir');
     expect((await o.ist('POST', fu, firmaC, { no: fn, tarih: '2026-11-02', kur: 40.5 })).statusCode).toBe(200);
