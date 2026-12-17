@@ -289,6 +289,17 @@ function CekinceKarari({ kimlik, cekince, yap }: { kimlik: string; cekince: stri
     <button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/cekince-karari`, { karar: 'Ret', gerekce: g.trim() }), 'Çekince reddedildi; iş emri iptal edildi, firma değiştirme görevi açıldı.')}>Çekinceyi Reddet</button></div></>;
 }
 
+/** DNT-125: avans ve keşif ücreti gibi ödeme taleplerinin havale tahsilatı; önceden yalnız faturaya tahsilat girilebiliyordu, avans "Ödendi" olmadığı için onarım başlamıyordu. */
+function TalepTahsilati({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
+  const [tt, setTt] = useState(''); const [tr, setTr] = useState(''); const [rf, setRf] = useState('');
+  return <div className="yan">
+    <label htmlFor={`tt-${kimlik}`}>Tahsilat (EUR)</label><input required id={`tt-${kimlik}`} inputMode="decimal" value={tt} onChange={(e) => setTt(e.target.value)} />
+    <label htmlFor={`tr-${kimlik}`}>Tahsilat Tarihi</label><input required id={`tr-${kimlik}`} type="date" value={tr} onChange={(e) => setTr(e.target.value)} />
+    <label htmlFor={`rf-${kimlik}`}>Banka Referansı</label><input id={`rf-${kimlik}`} value={rf} onChange={(e) => setRf(e.target.value)} />
+    <button className="btn2 kucuk birincil" disabled={!tt || !tr} onClick={() => void yap(() => istek('/tahsilat', { odemeTalebi: kimlik, tutar: sayiOku(tt), tarih: tr, kanal: 'Havale', referans: rf.trim() || undefined }), 'Havale tahsilatı kaydedildi.')}>Havale Tahsilatı</button>
+  </div>;
+}
+
 /** YG-1660: firma işi bırakırsa iş emri kapanır; rücu bilgisi Muhasebe ve Finans Müdürüne gider. */
 function FirmaBirakti({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
   const [g, setG] = useState('');
@@ -446,7 +457,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
       </Blok>
       {m && <Blok baslik="Ödeme ve Fatura">
         {m.teslimEngeli && <div className="uyari">Teslim Engeli: {m.teslimEngeli}</div>}
-        {m.odemeTalepleri.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Tür</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th></tr></thead><tbody>{m.odemeTalepleri.map((o) => <tr key={o.kimlik}><td data-ad="Tür"><b>{o.tur}</b></td><td data-ad="Tutar" className="tutar">{eur(o.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(o.durum)}`}>{o.durum}</em></td></tr>)}</tbody></STablo></div>}
+        {m.odemeTalepleri.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Tür</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th>{ticari && <th>İşlem</th>}</tr></thead><tbody>{m.odemeTalepleri.map((o) => <tr key={o.kimlik}><td data-ad="Tür"><b>{o.tur}</b></td><td data-ad="Tutar" className="tutar">{eur(o.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(o.durum)}`}>{o.durum}</em></td>{ticari && <td data-ad="İşlem">{o.durum === 'Gönderildi' && <TalepTahsilati kimlik={o.kimlik} yap={yap} />}</td>}</tr>)}</tbody></STablo></div>}
         {m.faturalar.map((f) => (
           <div key={f.kimlik} className="soru">
             <span>{f.proforma_no} · {f.durum} · {eur(f.toplam_eur)}{f.fatura_no ? ` · Fatura: ${f.fatura_no}` : ''}{f.vade ? ` · Vade: ${f.vade.split('-').reverse().join('.')}` : ''}</span>
