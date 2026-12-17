@@ -395,6 +395,7 @@ describe('öncelik (YG-036, YG-1595)', () => {
     expect((await ist('POST', `/api/dosya/${t.kimlik}/risk-kontrol`, await gir('tu'))).statusCode).toBe(403);
     expect((await ist('POST', `/api/dosya/${t.kimlik}/risk-kontrol`, await gir('ds'))).json().oncelik).toBe('Yüksek');
     expect((await sup.query(`SELECT tamamlanma FROM dosya_sure WHERE dosya_ref = $1 AND tur = 'Sahaya Ulaşma'`, [t.kimlik])).rows[0].tamamlanma).not.toBeNull();
+    expect((await sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Talebi Hazır' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik])).rows[0].n).toBe(1); // DNT-133
     expect((await ist('POST', `/api/dosya/${t.kimlik}/risk-kontrol`, await gir('ds'))).statusCode).toBe(409);
   });
 });

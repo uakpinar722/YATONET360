@@ -108,7 +108,7 @@ async function aktifeGecir(c: PoolClient, id: string, yapan: string) {
   // YG-1486: yurt dışında randevu sayacı ulaşım planı tarihinden başlar; Dosya Sorumlusuna plan görevi açılır.
   if (!d.yurt_disi) await sureBaslat(c, { tur: 'Randevu İletişimi', oncelik: d.oncelik, baslangic: new Date(), dosya: id });
   else if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Ulaşım Planı', kategori: 'gorev', baslik: `${d.dosya_no} · Ulaşım Planı`, ozet: 'Yurt dışı dosyada randevu sayacı ulaşım planı tarihinden başlar; planı giriniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
-  if (d.oncelik !== 'Kritik') await (await import('./kesif_talebi.js')).kesifTalebiHazirla(c, id, d.dosya_no); // YG-1597
+  if (d.oncelik !== 'Kritik' && !d.yurt_disi) await (await import('./kesif_talebi.js')).kesifTalebiHazirla(c, id, d.dosya_no); // YG-1597; DNT-133: yurt dışında keşif iş emri açılmaz, görev açılmaz
   else await (await import('./acil_degerlendirme.js')).acilDegerlendirmeGorevi(c, id, d.dosya_no); // YG-1483
   // YG-1596: hasar ilerleyebilir işaretli Yüksek dosyada Teknik Uzman ilk yanıtta görüntülü değerlendirme yapar.
   if (d.hasar_ilerleyebilir && d.oncelik === 'Yüksek') {
@@ -915,6 +915,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (!(await c.query(`UPDATE dosya SET oncelik = 'Yüksek', risk_kontrol_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND oncelik = 'Kritik'`, [id])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Dosya Kritik öncelikte değildir.' }); }
       await sureBitir(c, { tur: 'Sahaya Ulaşma', dosya: id });
       await sureBaslat(c, { tur: 'Randevu İletişimi', oncelik: 'Yüksek', baslangic: new Date(), dosya: id });
+      // DNT-133: Kritik açılışta keşif talebi hazırlanmamıştı; risk kontrol altına alınınca (keşif iş emri yoksa) Operasyon Yöneticisine keşif talebi görevi açılır.
+      if (!d.yurt_disi && !(await c.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu <> 'İptal' LIMIT 1`, [id])).rowCount && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Keşif Talebi Hazır' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
+        await (await import('./kesif_talebi.js')).kesifTalebiHazirla(c, id, d.dosya_no);
       const ekip = (await c.query(`SELECT DISTINCT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.k as string);
       await bildir(c, { olay: `risk-kontrol:${id}`, kullanicilar: ekip.filter((x) => x !== o.kullanici), baslik: `Risk Kontrol Altına Alındı: ${d.dosya_no}`, ozet: 'Öncelik Yüksek oldu.', eposta: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Risk Kontrol Altına Alındı', nesneTuru: 'Dosya', nesneKimligi: id, eski: { oncelik: 'Kritik' }, yeni: { oncelik: 'Yüksek' }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
