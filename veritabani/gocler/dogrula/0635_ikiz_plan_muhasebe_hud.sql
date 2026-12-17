@@ -1,0 +1,1 @@
+SELECT EXISTS (SELECT 1 FROM ikiz_gorev_plani WHERE asil_rol_adi = 'Hukuk ve Uyum Direktörü' AND rol_adi = 'Muhasebe ve Finans Yöneticisi' AND atama_turu = 'İkiz Görev') AS tamam, 'ROL-4: Muhasebe ve Finans Yöneticisi ikinci sahibi' AS ad;

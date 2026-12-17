@@ -24,15 +24,15 @@ beforeAll(async () => {
 afterAll(async () => { await o.kapat(); });
 
 describe('ikiz görev planı (ROL-1)', () => {
-  it('yalnız CEO uygular; 46 rol atanır, asıl rol işaretlenir, yeniden çalıştırmak bir şey değiştirmez', async () => {
+  it('yalnız CEO uygular; 47 rol atanır (ROL-4 dahil), asıl rol işaretlenir, yeniden çalıştırmak bir şey değiştirmez', async () => {
     expect((await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('gmy'), {})).statusCode).toBe(404);
     const r = await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('cg'), {});
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ eksikKisi: [], atlanan: [] }); expect(r.json().atanan).toHaveLength(46);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi WHERE atama_turu IN ('Geçici Vekil', 'İkiz Görev') AND atama_durumu = 'Aktif'`)).rows[0].n).toBe(46);
+    expect(r.json()).toMatchObject({ eksikKisi: [], atlanan: [] }); expect(r.json().atanan).toHaveLength(47);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi WHERE atama_turu IN ('Geçici Vekil', 'İkiz Görev') AND atama_durumu = 'Aktif'`)).rows[0].n).toBe(47);
     for (const [k, rol] of Object.entries(KADRO)) expect(await atama(o.K[k]!, rol)).toEqual({ atama_turu: 'Asıl', atama_durumu: 'Aktif' });
     const tekrar = (await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('cg'), {})).json();
-    expect(tekrar.atanan).toEqual([]); expect(tekrar.atlanan).toHaveLength(46);
+    expect(tekrar.atanan).toEqual([]); expect(tekrar.atlanan).toHaveLength(47);
     expect(await devirler()).toEqual([]); // asıl işaretlemesi devir başlatmaz
     // Kişi ekranında asıl rol önce gelir; ikiz görev türü gösterilir.
     const ben = (await o.ist('GET', '/api/ben', await o.gir('gmy'))).json();
@@ -40,7 +40,7 @@ describe('ikiz görev planı (ROL-1)', () => {
     expect(ben.roller.find((x: { rol_adi: string }) => x.rol_adi === 'Dosya Sorumlusu').atama_turu).toBe('İkiz Görev');
     const tk = (await o.ist('GET', '/api/ikiz-gorev', await o.gir('tod'))).json();
     expect(tk.yonetici).toBe(true); expect(tk.atamalar.filter((a: { benim: boolean }) => a.benim)).toHaveLength(10);
-    expect((await o.ist('GET', '/api/ikiz-gorev', await o.gir('cg'))).json().atamalar).toHaveLength(46);
+    expect((await o.ist('GET', '/api/ikiz-gorev', await o.gir('cg'))).json().atamalar).toHaveLength(47);
   });
 
   it('onay makamları beş kişiyle doğru çözülür; hazırlayan kendi kaydını onaylamaz', async () => {
