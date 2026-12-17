@@ -478,7 +478,9 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
   });
   it('doğrulama: Saha yoksa DS; talimat kapıları: fatura, IBAN, SGK; ikili onay; plan 120 gün', async () => {
     const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');
+    await o.sup.query(`UPDATE kurulus SET yurt_disi_firma = true WHERE kimlik = $1`, [firma]); // MC-9
     const h = (await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, firmaC, { brut: 1000, belge: b1, faturaNo: `F-${Math.random()}` })).json().kimlik;
+    expect((await o.kart('Sorumlu Sıfatıyla KDV Beyanı', h))?.ozet).toContain('2 No.lu KDV'); await o.sup.query(`UPDATE kurulus SET yurt_disi_firma = false WHERE kimlik = $1`, [firma]);
     const ts = await o.gir('ts');
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('doğrulanmamıştır');
     { const k = await o.kart('Hakediş Doğrulama', h); expect(k?.durum).toBe('Bekliyor'); expect(k.sahip_kullanici_ref).toBe(o.K.ds); } // DNT-121

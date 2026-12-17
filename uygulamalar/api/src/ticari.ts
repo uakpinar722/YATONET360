@@ -943,6 +943,11 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, e.dosya_no, 'HK');
       const sira = (await c.query(`SELECT coalesce(max(sira_no), 0) + 1 n FROM hakedis WHERE is_emri_ref = $1`, [id])).rows[0].n;
       const r = (await c.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, kanit_belge_ref, firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, id, e.dosya_ref, sira, g.brut, R2(kum + Number(g.brut)), kes, R2(Number(g.brut) - kes), g.belge, g.faturaNo ?? null, g.faturaTarihi || null, Number(g.faturaKuru) > 0 ? g.faturaKuru : null, o.kullanici])).rows[0];
+      // MC-9: yurt dışında yerleşik firmanın Türkiye'deki işe hakedişinde sorumlu sıfatıyla KDV (2 No.lu KDV) beyanı; yurt dışındaki yatta yapılan işte (yararlanma yurt dışında) doğmaz.
+      if ((await c.query(`SELECT 1 FROM kurulus k JOIN dosya d ON d.kimlik = $2 WHERE k.kimlik = $1 AND k.yurt_disi_firma AND NOT d.yurt_disi`, [e.kurulus_ref, e.dosya_ref])).rowCount) {
+        const { rolId } = await import('./ihbar.js');
+        await kartAc(c, { tur: 'Sorumlu Sıfatıyla KDV Beyanı', kategori: 'gorev', baslik: `${no} · KDV-2 Beyanı (Yurt Dışı Firma)`, ozet: `Yurt dışında yerleşik firmanın Türkiye'de yararlanılan hizmeti: ${tutar(Number(g.brut))} EUR brüt. KDV'nin tamamı 2 No.lu KDV beyannamesiyle beyan edilip ödenir, 1 No.lu beyannamede indirilir.`, sahipRol: await rolId(c, 'Muhasebe ve Finans Yöneticisi'), nesneTuru: 'Hakediş', nesneKimligi: r.kimlik });
+      }
       // DNT-121: doğrulayacak kişiye (Saha Sorumlusu, yoksa Dosya Sorumlusu) görev düşer; önceden yalnız Saha ekranındaki listede görünüyordu.
       { const { dogrulayan } = await hakedisDogrulayani(e.dosya_ref); if (dogrulayan) await kartAc(c, { tur: 'Hakediş Doğrulama', kategori: 'islem', baslik: `${no} · Hakediş Doğrulama`, ozet: `${tutar(Number(g.brut))} EUR brüt`, sahipKullanici: dogrulayan, nesneTuru: 'Hakediş', nesneKimligi: r.kimlik }); }
       // YG-1430: ara ve nihai hakediş aynı ekrandan verilir; iş emri bedelini tamamlayan hakediş nihai hakediştir.

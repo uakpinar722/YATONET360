@@ -16,7 +16,7 @@ import { FirmaBrans } from './FirmaBrans';
 import { istek, type Ben } from './api';
 import { SoruIpucu, Bolum, Talimat } from './BolumAciklama';
 
-interface Firma { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kayit_rolleri?: string[]; kayit_asamasi: string; ag_statusu: string; uzun_sure_guncellenmemis?: boolean }
+interface Firma { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kayit_rolleri?: string[]; yurt_disi_firma?: boolean; kayit_asamasi: string; ag_statusu: string; uzun_sure_guncellenmemis?: boolean }
 
 /** YG-344, YG-354, YG-928: firma sicili; IBAN karantinada başlar, geri arama ve iki onayla geçerli olur. */
 /** KYR-1 (CEO 15.12.2026): kayıt rolleri ve renkleri; durum rozetleri. */
@@ -63,6 +63,8 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       {secili && <>
         <Bolum b="Seçili Firma" ad={l.find((f) => f.kimlik === secili)?.ticari_unvan} />
         <FirmaOzet id={secili} />
+        {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; /* MC-9 */
+          return <label className="kutu" htmlFor={`yd-f-${f.kimlik}`}><input id={`yd-f-${f.kimlik}`} type="checkbox" checked={Boolean(f.yurt_disi_firma)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/yurt-disi`, { yurtDisi: e.target.checked }), 'Yurt dışı bilgisi kaydedildi.')} /><span>Yurt dışında yerleşik firma (Türkiye'deki işinde hakedişi KDV-2 beyanı gerektirir)</span></label>; })()}
         {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; const ek = (f.kayit_rolleri ?? [f.kayit_rolu]).filter((x) => x !== f.kayit_rolu);
           return <fieldset className="rol-secim"><legend>Kayıt Rolleri · Ana Rol: {f.kayit_rolu} <SoruIpucu etiket="Kayıt Rolleri" metin="Firma ana rolünün yanında ek rol taşıyabilir. Ek rol işaretlenince firma o rolün ekranlarında ve listelerinde de görünür. Ek rol, o role bağlı açık iş varken kaldırılamaz: Çözüm Ortağında açık iş emri, Tedarikçide açık sipariş veya yanıt bekleyen teklif talebi, Tesiste yanıt bekleyen tesis talebi veya tesiste bulunan açık dosyalı yat." /></legend>{KAYIT_ROLLERI.filter((x) => x !== f.kayit_rolu).map((x) => <label key={x}><input type="checkbox" checked={ek.includes(x)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/kayit-rolleri`, { ekRoller: e.target.checked ? [...ek, x] : ek.filter((y) => y !== x) }), `${x} rolü ${e.target.checked ? 'eklendi' : 'kaldırıldı'}.`)} />{x}</label>)}</fieldset>; })()}
         <div className="ozet">
