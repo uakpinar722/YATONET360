@@ -400,6 +400,14 @@ describe('öncelik (YG-036, YG-1595)', () => {
 });
 
 describe('aşama kapıları (YG-065, YG-1468)', () => {
+  it('açılışı yapana düşen eksik bilgi görevleri Dosya Sorumlusu atanınca ona devredilir (DNT-131)', async () => {
+    const d = await dosyaAc();
+    await sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_kullanici_ref, nesne_turu, nesne_kimligi) VALUES ('Eksik Dosya Bilgisi','gorev','E',$1,'Dosya',$2)`, [K.opm, d.kimlik]);
+    await ekipKur(d.kimlik);
+    const s = (await sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE tur = 'Eksik Dosya Bilgisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d.kimlik])).rows;
+    expect(s.length).toBeGreaterThan(0); expect(s.every((x) => x.sahip_kullanici_ref === K.ds)).toBe(true);
+    await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]);
+  });
   it('marka ve model dosya ekranından girilir; listede yoksa Diğer ile yazılır ve onay kartı açılır (CEO 17.12.2026)', async () => {
     const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
     const yat = (await sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;

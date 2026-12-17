@@ -5,7 +5,7 @@ import { belgeBagiKaydet } from './belge.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { ONCELIK_SIRA, dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartGuncelle, kartlariKapat, kartDevret } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -721,6 +721,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       }
       if (g.rol === 'Dosya Sorumlusu') {
         await c.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [id, g.kullanici]);
+        // DNT-131: açılışta açılışı yapana düşen eksik bilgi görevleri (yat, klas, dosya bilgisi, boy ve gövde) Dosya Sorumlusuna devredilir.
+        { const ids = (await c.query(`SELECT kimlik FROM is_karti WHERE durum = 'Bekliyor' AND tur IN ('Eksik Yat Bilgisi', 'Eksik Klas ve Kullanım Bilgisi', 'Eksik Dosya Bilgisi', 'Acil Açılış Eksiklerini Tamamla', 'Eksik Bilgi') AND (nesne_kimligi = $1::text OR nesne_kimligi = (SELECT yat_ref::text FROM dosya WHERE kimlik::text = $1)) AND sahip_kullanici_ref IS DISTINCT FROM $2`, [id, g.kullanici])).rows.map((r) => r.kimlik as string);
+          if (ids.length) await kartDevret(c, { kartlar: ids, yeniSahip: g.kullanici!, sureYeniden: false }); }
         // YG-722, V-481: ilk Dosya Sorumlusu atanınca FR-OPS-016 yat sahibine gider (sigortalı/sigortasız hasar, planlı hizmet varyantı); devirde yeniden gönderilmez.
         const ia = (await c.query(`SELECT d.musteri_turu, d.oncelik, d.hizmet_turu, (SELECT eposta FROM dosya_tarafi WHERE dosya_ref = d.kimlik AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci') AND eposta IS NOT NULL ORDER BY taraf_rolu = 'Yat Sahibi' DESC LIMIT 1) eposta FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0];
         // YG-1445: sigortalı dosyada BLD-68 "görevlendirmeniz alındı, dosya açıldı" sigortaya teyitli e-postayla gider (bir kez).

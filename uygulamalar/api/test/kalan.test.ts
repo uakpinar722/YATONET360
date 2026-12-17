@@ -906,6 +906,7 @@ describe('firma çekincesi kararı (DNT-Ö3)', () => {
     expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [e2])).rows[0].statu).toBe('İptal');
     expect((await o.kart('Firma Değiştir', e2)).baslik).toContain('Çekince Reddedildi');
     expect((await o.sup.query(`SELECT count(*)::int n FROM durum_gecis_ihlali WHERE kayit_turu = 'is_emri' AND kayit_kimligi = ANY($1)`, [[e1, e2]])).rows[0].n).toBe(0);
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]); // sonraki testlerin kapasite hesabını etkilemesin
   }, 120_000);
 });
 
