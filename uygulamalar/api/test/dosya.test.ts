@@ -412,6 +412,7 @@ describe('aşama kapıları (YG-065, YG-1468)', () => {
     const mm = (await sup.query(`SELECT kimlik FROM yat_marka_model LIMIT 1`)).rows[0].kimlik;
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaModelId: mm })).statusCode).toBe(200);
     expect((await sup.query(`SELECT marka_model_ref, marka_diger FROM yat WHERE kimlik = $1`, [yat])).rows[0]).toMatchObject({ marka_model_ref: mm, marka_diger: null });
+    await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]); // sonraki testlerin kapasite hesabını etkilemesin
   });
   it('yalnız sıradaki aşama; teklif öncesi marka, boy, gövde ve tahrik zorunlu', async () => {
     const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
@@ -550,6 +551,14 @@ describe('süre aşımı ve açık konu (YG-040, YG-059)', () => {
     const r1 = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Uygulama', gerekce: 'x' }); expect(r1.statusCode).toBe(409); expect(r1.json().hata).toContain('onaylanmış bir fiyat teklifi'); expect(r1.json()).toMatchObject({ islem: 'Eksiği Tamamla', hedef: 'yapilacaklar' }); // YG-067
     await sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
     const r2 = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Kontrol', gerekce: 'x' }); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('yayımlanmış bir iş emri');
+    { // DNT-126: firma "İş Tamamlandı" dese de teknik kabul olmadan Kontrole geçilmez
+      await sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-TK126','TK Firma','Çözüm Ortağı',$1) ON CONFLICT DO NOTHING`, [K.ds]);
+      const e = (await sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,(SELECT kimlik FROM kurulus WHERE sicil_no = 'S-TK126'),'Y','K','Tamamlandı',$3) RETURNING kimlik`, [`${d.dosyaNo}-ON26`, d.kimlik, K.ds])).rows[0].kimlik;
+      const rk = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Kontrol', gerekce: 'x' }); expect(rk.statusCode).toBe(409); expect(rk.json().hata).toContain('teknik kabulü');
+      await sup.query(`UPDATE is_emri SET teknik_kabul_sonucu = 'Kabul' WHERE kimlik = $1`, [e]);
+      expect((await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Kontrol', gerekce: 'x' })).statusCode).toBe(200);
+      await sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
+    }
     await sup.query(`UPDATE dosya SET asama = 'Kontrol' WHERE kimlik = $1`, [d.kimlik]);
     await sup.query(`INSERT INTO kontrol_listesi_kaydi (kayit_no, dosya_ref, kontrol_listesi, hazirlayan_ref) VALUES ($1, $2, 'KL-T', $3)`, [`${d.dosyaNo}-KLT`, d.kimlik, K.ds]);
     const r3 = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Teslim', gerekce: 'x' }); expect(r3.statusCode).toBe(409); expect(r3.json().hata).toContain('1 kontrol listesinin');

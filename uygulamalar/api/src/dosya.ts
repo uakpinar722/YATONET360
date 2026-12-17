@@ -233,7 +233,11 @@ kapiKaydet('Teklif', async (db, d) => {
 kapiKaydet('Uygulama', async (db, d) => ((await db.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar' AND karar IS NOT NULL AND karar <> 'Ret' LIMIT 1`, [d.kimlik])).rowCount ? null : 'Uygulamaya geçmek için onaylanmış bir fiyat teklifi gerekir.'));
 kapiKaydet('Kontrol', async (db, d) => {
   const r = (await db.query(`SELECT count(*) FILTER (WHERE statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti'))::int n, count(*) FILTER (WHERE statu IN ('İç Onayda', 'Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu'))::int acik FROM is_emri WHERE dosya_ref = $1`, [d.kimlik])).rows[0];
-  return !r.n ? 'Kontrole geçmek için yayımlanmış bir iş emri gerekir.' : r.acik ? `Kontrole geçmek için ${r.acik} iş emrinin tamamlanması gerekir.` : null;
+  if (!r.n) return 'Kontrole geçmek için yayımlanmış bir iş emri gerekir.';
+  if (r.acik) return `Kontrole geçmek için ${r.acik} iş emrinin tamamlanması gerekir.`;
+  // DNT-126: firmanın "İş Tamamlandı" bildirimi teknik kabul değildir; onarım, ek ve garanti iş emirlerinde LGM'nin teknik kabulü aranır.
+  const tk = (await db.query(`SELECT count(*)::int n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK', 'GR') AND statu = 'Tamamlandı' AND coalesce(teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')`, [d.kimlik])).rows[0].n;
+  return tk ? `Kontrole geçmek için ${tk} iş emrinin teknik kabulü bekleniyor.` : null;
 });
 kapiKaydet('Teslim', async (db, d) => {
   const n = (await db.query(`SELECT count(*)::int n FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Taslak'`, [d.kimlik])).rows[0].n;
