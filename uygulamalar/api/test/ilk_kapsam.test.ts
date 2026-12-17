@@ -43,7 +43,9 @@ describe('randevu bildirimi ve takvim daveti (YG-552)', () => {
     const z = new Date(Date.now() + 3 * 86_400_000).toISOString();
     expect((await o.ist('POST', u, ds, { tur: 'Keşif', zaman: z, yer: 'Marina' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, ds, { tur: 'Tanıklık', zaman: z, yer: 'Marina' })).statusCode).toBe(400);
-    const r = await o.ist('POST', u, ds, { tur: 'Deniz Denemesi', zaman: z, yer: 'Marina' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().alicilar).toBeGreaterThanOrEqual(1);
+    const eks = (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, eposta, olusturan_ref) VALUES ($1,'Eksper','Eksper Kişi','eksper@randevu.local',$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
+    const r = await o.ist('POST', u, ds, { tur: 'Deniz Denemesi', zaman: z, yer: 'Marina' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().alicilar).toBeGreaterThanOrEqual(2);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1 AND kanal = 'E-posta'`, [`randevu:${r.json().kimlik}:eksper:${eks}`])).rows[0].n).toBe(1); // DNT-143: eksper de davet edilir
     const g = (await o.sup.query(`SELECT metin, ek_surumler FROM gonderim WHERE olay_anahtari = $1 AND kanal = 'E-posta'`, [`randevu:${r.json().kimlik}`])).rows[0];
     expect(g.metin).toContain('deniz denemesi'); expect(g.ek_surumler.length).toBe(1);
     expect((await o.sup.query(`SELECT uzanti FROM belge_surum WHERE kimlik = $1`, [g.ek_surumler[0]])).rows[0].uzanti).toBe('ics');

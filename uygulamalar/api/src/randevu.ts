@@ -59,6 +59,9 @@ export async function randevuBildir(c: PoolClient, b: Pick<Baglam, 'webAdresi' |
   if (sahip && (sahip.telefon || sahip.eposta) && (await disGonder(c, { olay: `randevu:${k}`, telefon: sahip.telefon, eposta: sahip.eposta, konu, metin, oncelik: d.oncelik, ekler: sahip.eposta ? [sv] : undefined }))) n++;
   const sg = (await c.query(`SELECT t.eposta FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1 AND t.eposta IS NOT NULL LIMIT 1`, [g.dosya])).rows[0];
   if (sg?.eposta) { await sigortayaHazirla(c, { dosya: g.dosya, tur: SIGORTA, nesne: k, alici: sg.eposta, konu, metin, acil: d.oncelik === 'Kritik', veri: { ekler: [sv] } }); n++; }
+  // DNT-143: dosyaya eklenmiş sigorta eksperi de randevuya takvim davetiyle çağrılır (kılavuzdaki "keşif daveti"; önceden yalnız yat sahibi ve sigortaya gidiyordu).
+  for (const e of (await c.query(`SELECT kimlik, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL`, [g.dosya])).rows)
+    if (await disGonder(c, { olay: `randevu:${k}:eksper:${e.kimlik}`, eposta: e.eposta, konu, metin, oncelik: d.oncelik, ekler: [sv] })) n++;
   await c.query(`UPDATE randevu_bildirimi SET davet_surum_ref = $2, alici_sayisi = $3 WHERE kimlik = $1`, [k, sv, n]);
   return { kimlik: k, alicilar: n };
 }
