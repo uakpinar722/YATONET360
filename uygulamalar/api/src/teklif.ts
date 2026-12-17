@@ -628,6 +628,9 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
         if (sec) await bildir(c, { olay: `firma-teklif-sonuc:${g.firmaTeklifi}`, kullanicilar: await fk(sec.kurulus_ref), baslik: `${sec.teklif_no} · Teklif Sonucu: Seçildi` });
         for (const x of (await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçilmedi' WHERE dosya_ref = (SELECT dosya_ref FROM firma_fiyat_teklifi WHERE kimlik = $1) AND kimlik <> $1 AND durum = 'Gönderildi' RETURNING kimlik, teklif_no, kurulus_ref`, [g.firmaTeklifi])).rows)
           await bildir(c, { olay: `firma-teklif-sonuc:${x.kimlik}`, kullanicilar: await fk(x.kurulus_ref), baslik: `${x.teklif_no} · Teklif Sonucu: Seçilmedi` }); }
+      // DNT-141: teklif hazırlanınca "Fiyat Teklifi Hazırla" görevi kendiliğinden kapanır (cetvel görevi; ek teklifte ana teklif görevi). Önceden elle "Tamamlandı" deniyordu.
+      { const cv = (await c.query(`SELECT cetvel_ref, ana_teklif_ref FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
+        for (const n of [cv?.cetvel_ref, cv?.ana_teklif_ref].filter(Boolean)) await kartlariKapat(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(n), durum: ['Bekliyor'] }); }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fiyat Teklifi Hazırlandı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { no, toplam: top.ara }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { kimlik: t.kimlik, teklifNo: no, araToplam: top.ara, genelToplam: genelT, bantDisi, uyarilar: await kartelaUyarilari(c, kodlar) };
     });

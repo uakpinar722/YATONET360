@@ -489,6 +489,12 @@ describe('sigorta kararı (YG-205, YG-218, YG-1464)', () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const cv = await cetvel(d.kimlik);
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Fiyat Teklifi Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [cv])).rows[0].n).toBe(1);
   });
+  it('teklif hazırlanınca Fiyat Teklifi Hazırla görevi kendiliğinden kapanır (DNT-141)', async () => {
+    const d = await hazir(); const cv = (await o.sup.query(`SELECT kimlik::text k FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı'`, [d.kimlik])).rows[0].k;
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Fiyat Teklifi Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [cv])).rows[0].n).toBe(1);
+    await teklifAc(d);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Fiyat Teklifi Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [cv])).rows[0].n).toBe(0);
+  });
   it('tam onay dosyayı Uygulama aşamasına alır, BLD-38 gider', async () => {
     const { d, t } = await gonder();
     // YG-455 (T-YG455): geliş zamanından 8 saat sonra kayıtta gecikme gerekçesi zorunlu
