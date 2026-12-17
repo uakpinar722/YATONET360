@@ -587,6 +587,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     { const bk = (await b.db.query(`SELECT neden FROM beklemede_isareti WHERE dosya_ref = $1 AND kayit_turu = 'Ticari Serbest Bırakma' AND kaldirilma_zamani IS NULL LIMIT 1`, [t.dosya_ref])).rows[0]; // TZ-2
       if (bk) return y.code(409).send({ hata: `Ticari serbest bırakma beklemededir (${bk.neden}); işaret kaldırılınca proforma hazırlanır.` }); }
     if ((await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.' }); // YG-886
+    { // DNT-148 (YG-925): proforma teknik kabulden sonra hazırlanır; teklife bağlı onarım veya ek iş emri teknik kabul almadıysa beklenir.
+      const ka = (await b.db.query(`SELECT count(*)::int n FROM is_emri WHERE teklif_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti') AND coalesce(teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')`, [t.kimlik])).rows[0].n;
+      if (ka) return y.code(409).send({ hata: `Proforma için ${ka} iş emrinin teknik kabulü bekleniyor.` }); }
     if (t.teklif_muhatabi === 'Sigorta Şirketi' && !(await b.db.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 AND sigorta_hasar_dosya_no IS NOT NULL`, [t.dosya_ref])).rowCount) return y.code(409).send({ hata: 'Sigortaya fatura için Hasar dosya numarası bekleniyor.' }); // YG-451
     const hk = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı'`, [t.kimlik])).rows[0].t);
     const indirim = Number(t.ara_toplam_eur) > 0 ? R2((hk * Number(t.indirim_tutari_eur)) / Number(t.ara_toplam_eur)) : 0;
