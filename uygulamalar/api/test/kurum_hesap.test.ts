@@ -228,9 +228,14 @@ describe('tedarikçi ödeme durumu (YG-298, YG-845)', () => {
     const ts = await o.gir('ts'); const l = await o.ist('POST', '/api/odeme-listesi', ts, { faturalar: [e] }); expect(l.statusCode, l.body).toBe(200);
     const k = await o.kart('Ödeme Listesi', l.json().kimlik); await o.karar(k.kimlik, 'mfy', 'Onaya Gönder'); await o.karar(k.kimlik, 'tid', 'Onayla');
     expect((await o.ist('POST', u(e), ts, {})).json().hata).toContain('hazırlayan');
-    expect((await o.ist('POST', u(e), m, {})).statusCode).toBe(200);
+    // DNT-157: banka referansı zorunlu ve tekil; haciz blokesi tedarikçi ödemesini de durdurur
+    expect((await o.ist('POST', u(e), m, {})).statusCode).toBe(400);
+    await o.sup.query(`UPDATE kurulus SET cari_bloke = true WHERE kimlik = $1`, [ted]);
+    expect((await o.ist('POST', u(e), m, { referans: 'BNK-T1' })).json().hata).toContain('haciz');
+    await o.sup.query(`UPDATE kurulus SET cari_bloke = false WHERE kimlik = $1`, [ted]);
+    expect((await o.ist('POST', u(e), m, { referans: 'BNK-T1' })).statusCode).toBe(200);
     expect((await durum('F3')).odeme_durumu).toBe('Ödendi');
-    expect((await o.ist('POST', u(e), m, {})).statusCode).toBe(409);
+    expect((await o.ist('POST', u(e), m, { referans: 'BNK-T2' })).statusCode).toBe(409);
   });
 });
 

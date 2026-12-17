@@ -184,7 +184,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
         if (R2(once + Number(t.tutar_eur) + Number(t.mahsup_eur)) > R2(Number(t.net) * await tahsilatOrani(b.db, t.dosya_ref))) return y.code(409).send({ hata: 'Ödeme tahsilat oranını aşıyor; kalan tahsilat bekleniyor.' });
       }
     }
-    if ((await b.db.query(`SELECT 1 FROM odeme_talimati WHERE banka_referansi = $1`, [referans])).rowCount) return y.code(409).send({ hata: 'Bu banka referansıyla kayıt vardır; mükerrer ödeme engellendi.' });
+    if ((await b.db.query(`SELECT 1 FROM odeme_talimati WHERE banka_referansi = $1 UNION ALL SELECT 1 FROM tedarikci_faturasi WHERE banka_referansi = $1`, [referans])).rowCount) return y.code(409).send({ hata: 'Bu banka referansıyla kayıt vardır; mükerrer ödeme engellendi.' });
     await islem(async (c) => {
       // DNT-62: aynı hakedişin ödemeleri sıraya girer; tahsilat oranı kilit altında yeniden denetlenir ve talimat yalnız Onaylandı durumundan Ödendi'ye geçer
       // (eşzamanlı ikinci kayıt avans mahsubunu iki kez yazmaz, iki talimat birlikte tahsilat oranını aşmaz).

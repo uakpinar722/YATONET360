@@ -1118,6 +1118,7 @@ function FirmaOdemeleri() {
 
 export function TedarikciOdemeleri() {
   const [l, setL] = useState<{ kimlik: string; fatura_no: string; tarih: string; tutar_eur: string; vade: string; ticari_unvan: string; siparis_no: string; eslestirme: string | null; liste_no: string | null; liste_durumu: string | null }[]>([]); const [sec, setSec] = useState<string[]>([]);
+  const [ref, setRef] = useState<Record<string, string>>({}); // DNT-157
   const yukle = () => istek<typeof l>('/tedarikci-odemeleri').then(setL);
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
@@ -1134,7 +1135,7 @@ export function TedarikciOdemeleri() {
         {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Fatura No</th><th>Tedarikçi</th><th className="sut-dar">Sipariş No</th><th className="tutar">Tutar</th><th className="sut-dar">Vade</th><th className="sut-dar">Üçlü Eşleşme</th><th>Liste</th><th className="sut-dar" /></tr></thead>
         <tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Fatura No"><b className="koyu">{f.fatura_no}</b></td><td data-ad="Tedarikçi">{f.ticari_unvan}</td><td data-ad="Sipariş No" className="sut-dar">{f.siparis_no}</td><td data-ad="Tutar" className="tutar">{eur(f.tutar_eur)}</td><td data-ad="Vade" className="sut-dar">{f.vade.split('-').reverse().join('.')}</td><td data-ad="Üçlü Eşleşme" className="sut-dar"><em className={`rozet ${f.eslestirme === 'Eşleşti' ? 'yesil' : durumRenk(f.eslestirme ?? 'Bekleniyor')}`}>{f.eslestirme ?? 'Bekleniyor'}</em></td><td data-ad="Liste">{f.liste_no ? `${f.liste_no}: ${f.liste_durumu}` : '—'}</td><td className="sut-dar">
           {!f.liste_no && f.eslestirme === 'Eşleşti' && <label><input type="checkbox" checked={sec.includes(f.kimlik)} onChange={(e) => setSec(e.target.checked ? [...sec, f.kimlik] : sec.filter((x) => x !== f.kimlik))} /> Listeye Al</label>}
-          {f.liste_durumu === 'Onaylandı' && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/tedarikci-odemeleri/${f.kimlik}/odendi`, {}))}>Ödendi Olarak Kaydet</button>}
+          {f.liste_durumu === 'Onaylandı' && <div className="odm-satir"><input aria-label="Banka İşlem Referansı" placeholder="Banka İşlem Referansı" value={ref[f.kimlik] ?? ''} onChange={(e) => setRef({ ...ref, [f.kimlik]: e.target.value })} /><button className="btn2 kucuk evet" disabled={!ref[f.kimlik]?.trim()} onClick={() => void yap(() => istek(`/tedarikci-odemeleri/${f.kimlik}/odendi`, { referans: ref[f.kimlik] }))}>Ödendi Olarak Kaydet</button></div>}
         </td></tr>)}</tbody></STablo></div>}
         {sec.length > 0 && <button className="btn2 birincil" onClick={() => void yap(() => istek('/odeme-listesi', { faturalar: sec }).then(() => { setSec([]); return { uyari: 'Ödeme Listesi onaya gönderildi.' }; }))}>Faturalar İçin Ödeme Listesi Oluştur</button>}
       </Blok>

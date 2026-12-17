@@ -271,14 +271,19 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     if (!f) return yok(y);
     if (f.odeme_zamani) return y.code(409).send({ hata: 'Bu fatura ödenmiştir.' });
     if (f.eslestirme !== 'Eşleşti') return y.code(409).send({ hata: 'Üçlü eşleşme tamamlanmadan ödeme kaydedilmemektedir.' });
+    { const bl = await (await import('./alacak.js')).blokeEngeli(b.db, f.kurulus_ref); if (bl) return y.code(409).send({ hata: bl }); } // DNT-157 (YG-915): haciz blokesi tedarikçi ödemesini de durdurur
     if (!(await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Geçerli'`, [f.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin teyitli banka hesabı bekleniyor.' }); // YG-928
     if ((await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Karantina'`, [f.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin banka hesabı değişikliği bağımsız kanaldan doğrulanıyor; doğrulama sonuçlanana kadar ödeme durdurulmuştur.' }); // YG-1590
     const le = await listeEngeli(b.db, o.kullanici, f.odeme_listesi_ref); if (le) return y.code(409).send({ hata: le }); // YG-830
-    if (!(await tedarikciFaturasiKayitGuncelle(b.db, { kimlik: esit(id), odeme_zamani: null }, { odeme_zamani: SIMDI, odeyen_ref: o.kullanici })).rowCount) return y.code(409).send({ hata: 'Bu fatura ödenmiştir.' }); // DNT-72
+    // DNT-157 (YG-830, V-131): ödeme banka işlem referansıyla kaydedilir; referans firma ve tedarikçi ödemelerinde tekildir.
+    const referans = ((i.body ?? {}) as { referans?: string }).referans?.trim();
+    if (!referans) return y.code(400).send({ hata: 'Banka işlem referansını yazmanızı rica ederiz.' });
+    if ((await b.db.query(`SELECT 1 FROM odeme_talimati WHERE banka_referansi = $1 UNION ALL SELECT 1 FROM tedarikci_faturasi WHERE banka_referansi = $1`, [referans])).rowCount) return y.code(409).send({ hata: 'Bu banka referansıyla kayıt vardır; mükerrer ödeme engellendi.' });
+    if (!(await tedarikciFaturasiKayitGuncelle(b.db, { kimlik: esit(id), odeme_zamani: null }, { odeme_zamani: SIMDI, odeyen_ref: o.kullanici, banka_referansi: referans })).rowCount) return y.code(409).send({ hata: 'Bu fatura ödenmiştir.' }); // DNT-72
     await listeTamamla(b.db, f.odeme_listesi_ref);
     const kisiler = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [f.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
     await bildir(b.db, { olay: `tedarikci-odeme:${id}`, kullanicilar: kisiler, baslik: `Fatura ${f.fatura_no} Ödendi` });
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Tedarikçi Ödemesi', nesneTuru: 'Tedarikçi Faturası', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Tedarikçi Ödemesi', nesneTuru: 'Tedarikçi Faturası', nesneKimligi: id, yeni: { referans }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Ödendi' };
   });
 }
