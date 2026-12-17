@@ -384,6 +384,11 @@ onaySonucKaydet('ONY-27', async (c, t, karar, k) => {
     await belgeUret(c, { tur: 'Teslim Tutanağı', nesne: ts.kimlik, dosya: t.dosya_ref });
     await belgeUret(c, { tur: 'Garanti Belgesi', nesne: ts.kimlik, dosya: t.dosya_ref, gonder: dn?.eposta ? { olay: `teslim-paketi:${ts.kimlik}`, eposta: dn.eposta, konu: `${dn.dosya_no} Yat Teslim Tutanağı ve Garanti Belgesi`, metin: `${dn.dosya_no} Yat Teslim Tutanağı ve Garanti Belgesi`, ekle: ['Teslim Tutanağı'] } : undefined });
   } // YG-624
+  // DNT-147: koşullu (çekinceli) kabulde çekince Dosya Sorumlusuna görev olarak düşer; önceden yalnız tutanağa yazılıyordu, kimse ele almıyordu.
+  if (ts && k.form?.teslimKarar === 'Koşullu Kabul') {
+    const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
+    if (d?.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Teslim Çekincesi', kategori: 'gorev', baslik: `${d.dosya_no} · Yat Sahibinin Teslim Çekincesi`, ozet: (k.form?.cekince?.trim() || 'Çekince belirtilmedi').slice(0, 300), oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: new Date(Date.now() + 2 * 86_400_000), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
+  }
   await tesisSerbestBirak(c, t.dosya_ref, t.alici_ad); // YG-554
 });
 

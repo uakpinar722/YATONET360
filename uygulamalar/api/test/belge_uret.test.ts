@@ -310,6 +310,14 @@ describe('teslim paketi e-postası (YG-1451)', () => {
     expect(g).toMatchObject({ eposta: 'sahip@deneme.local', ekle: ['Teslim Tutanağı'] });
     expect((await o.sup.query(`SELECT gonder FROM belge_uretim WHERE tur = 'Teslim Tutanağı' AND nesne = $1`, [ts])).rows[0].gonder).toBeNull();
   });
+  it('koşullu kabulde çekince Dosya Sorumlusuna görev olur (DNT-147)', async () => {
+    await import('../src/ticari.js'); const { onaySonucu } = await import('../src/onay.js');
+    const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    await o.sup.query(`INSERT INTO teslim_kaydi (dosya_ref, durum, teslim_eden_ref) VALUES ($1,'Onay Bekliyor',$2)`, [d.kimlik, o.K.ds]);
+    const c = await o.db.connect();
+    try { await onaySonucu('ONY-27')!(c, { dosya_ref: d.kimlik, alici_ad: 'Sahip' }, 'Onaylandı', { kimlik: 'x', zaman: new Date(), form: { teslimKarar: 'Koşullu Kabul', cekince: 'Kıç halatlığında çizik kaldı' }, kutular: {} }); } finally { c.release(); }
+    const k = await o.kart('Teslim Çekincesi', d.kimlik); expect(k?.sahip_kullanici_ref).toBe(o.K.ds); expect(k.ozet).toContain('çizik');
+  });
 });
 
 describe('yetkili servis ve kabul kaydı atfı (YG-647, YG-697)', () => {
