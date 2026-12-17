@@ -415,6 +415,10 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
       if (!(await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik), statu: esit('Gönderildi') }, { statu: 'Karar', karar: 'Tam Onay', karar_zamani: SIMDI })).rowCount) return y.code(409).send({ hata: 'Bu işlem gönderilmiş kurumsal teklifte yapılır.' });
       await fiyatTeklifiKalemiGuncelleOnayDurumu(c, [t.kimlik]);
       await (await import('./teklif.js')).kurumsalSozlesmeKur(c, t.kimlik, `Ek-2 Kurumsal E-posta (${g.gonderen!.trim()})`, o.kullanici); // YG-208
+      // DNT-122: portal onayıyla aynı sonuç; ek teklif süresi uygulanır ve dosya Uygulama aşamasına geçer (önceden kurumsal e-posta onayında aşama değişmiyordu).
+      await (await import('./sure_uzatim.js')).ekTeklifSuresiUygula(c, t.kimlik, o.kullanici);
+      { const d = (await c.query(`SELECT kimlik, statu, asama FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
+        if (d?.statu === 'Aktif' && d.asama !== 'Uygulama') await (await import('./dosya.js')).statuYaz(c, d, { statu: 'Aktif', asama: 'Uygulama' }, 'Fiyat teklifi kurumsal e-postayla onaylandı', o.kullanici, 'Operasyon Yöneticisi'); }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal E-posta Onayı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { gonderen: g.gonderen!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum: 'Tam Onay' };
     });

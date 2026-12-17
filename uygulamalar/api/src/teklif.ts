@@ -237,7 +237,13 @@ kapanisKaydet('Fiyat Teklifi', async (c, k, karar, yapan) => {
     const ds = (await c.query(`SELECT d.dosya_sorumlusu_ref, d.dosya_no FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
     if (ds?.dosya_sorumlusu_ref) { const { kartAc } = await import('./is_motoru.js'); await kartAc(c, { tur: 'Müşteriye Gönder', kategori: 'gorev', baslik: `${t.teklif_no} · Müşteriye Gönder`, ozet: `${ds.dosya_no} · Teklif iç onayı tamamlandı; müşteriye gönderiniz.`, sahipKullanici: ds.dosya_sorumlusu_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
   } else if (karar === 'Reddet') await c.query(`UPDATE fiyat_teklifi SET statu = 'Reddedildi', guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
-  else if (karar === 'Gerekçeyle İade Et') await c.query(`UPDATE fiyat_teklifi SET statu = 'Taslak', kilitli = false, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
+  else if (karar === 'Gerekçeyle İade Et') {
+    // DNT-117: önceki onay kademesine iadede kart zincirde kalır; teklif kilitli ve İç Onayda kalır. Yalnız hazırlayana iadede taslağa döner.
+    if ((await c.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0]?.durum === 'İade Edildi') await c.query(`UPDATE fiyat_teklifi SET statu = 'Taslak', kilitli = false, guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
+  } else if (karar === 'Yeniden Gönder') {
+    // DNT-117: düzeltilen teklif Fiyat Teklifleri'nden "Onaya Gönder" ile gönderilir; böylece tutar, bant ve aritmetik kontrolleri yeniden yapılır.
+    throw Object.assign(new Error('Düzeltilen teklifi Fiyat Teklifleri bölümünden "Onaya Gönder" ile yeniden gönderiniz; kontroller yeniden yapılır.'), { statusCode: 409 });
+  }
 });
 
 /** YG-187: bant dışı kalem TİD'in gerekçeli onayı olmadan gönderilemez. */
@@ -777,6 +783,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       const zincir = await parasalZincir(c, ARA, son);
       if (!(await c.query(`UPDATE fiyat_teklifi SET statu = 'İç Onayda', kilitli = true, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Teklif bu arada başka bir işlemle değişti; sayfayı yenileyiniz.'), { statusCode: 409 }); // DNT-19: çift gönderim
       await ekonomikIzle(c, t.dosya_ref, kum);
+      // DNT-117: hazırlayana iade edilmiş eski onay kartı kapanır; aynı teklif için iki onay kartı kalmaz.
+      await c.query(`UPDATE is_karti SET durum = 'Geri Çekildi', kapanma_zamani = now() WHERE tur = 'Fiyat Teklifi' AND nesne_kimligi = $1 AND durum = 'İade Edildi'`, [t.kimlik]);
       await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teklif Onaya Gönderildi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, sonMakam: son }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { sonMakam: son, kumulatif: kum };

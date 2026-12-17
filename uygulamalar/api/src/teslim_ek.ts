@@ -192,6 +192,9 @@ export async function gumrukTalimati(db: Db, dosya: string, musavir: string, dil
 export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  // DNT-113: teslim adımları (alıcı doğrulama, teslime hazır, hatırlatma, ıslak imzalı/onaysız/kurumsal e-postalı teslim) Dosya Sorumlusu veya Yedek Sorumludadır.
+  const dsDegil = async (dosya: string, k: string) => { const d = (await b.db.query(`SELECT dosya_sorumlusu_ref, yedek_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; return !(d?.dosya_sorumlusu_ref === k || d?.yedek_sorumlu_ref === k); };
+  const DS_HATA = 'Teslim işlemini dosyanın Dosya Sorumlusu veya Yedek Sorumlusu yapar.';
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const dosyaBelgesi = async (belge: string | undefined, dosya: string) => Boolean(belge && UUID.test(belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi::text = $2`, [belge, dosya])).rowCount);
   const dosya = async (id: string) => (await b.db.query(`SELECT d.*, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
@@ -297,6 +300,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/teslim-alici-dogrula', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { alici?: string; yontem?: string; aciklama?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (await dsDegil(id, o.kullanici)) return y.code(403).send({ hata: DS_HATA });
     const t = UUID.test(g.alici ?? '') ? (await b.db.query(`SELECT kimlik, taraf_rolu, kisi_adi_soyadi, EXISTS (SELECT 1 FROM yetki_kaydi k WHERE k.dosya_tarafi_ref = dosya_tarafi.kimlik) yetkili FROM dosya_tarafi WHERE kimlik = $1 AND dosya_ref = $2 AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci')`, [g.alici, id])).rows[0] : undefined;
     if (!t) return y.code(400).send({ hata: 'Teslim alacak kişiyi dosyadaki yat sahibi veya yetkili temsilciler arasından seçiniz.' });
     if (!['Kimlik Belgesi', 'Yetki Belgesi', 'Portal Hesabı', 'Kayıtlı Telefonla Geri Arama'].includes(g.yontem ?? '')) return y.code(400).send({ hata: 'Doğrulama yöntemini seçiniz.' });
@@ -368,6 +372,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/teslime-hazir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (await dsDegil(id, o.kullanici)) return y.code(403).send({ hata: DS_HATA });
     const d = await dosya(id); const t = await sahip(id);
     if (d.teslime_hazir_zamani) return y.code(409).send({ hata: 'Hazır bildirimi yapılmıştır.' });
     if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Teslime Hazır bildirimini dosyanın Dosya Sorumlusu yapar.' }); // YG-1867
@@ -387,6 +392,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/teslim-hatirlat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (await dsDegil(id, o.kullanici)) return y.code(403).send({ hata: DS_HATA });
     const d = await dosya(id); const t = await sahip(id);
     const k = (await b.db.query(`SELECT kimlik, hatirlatma_zamani FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor' LIMIT 1`, [id])).rows[0];
     if (!k) return y.code(409).send({ hata: 'Onay bekleyen teslim kaydı yoktur.' });
@@ -405,6 +411,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/teslim-kurumsal-eposta', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { eposta?: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (await dsDegil(id, o.kullanici)) return y.code(403).send({ hata: DS_HATA });
     if (!(await b.db.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Kurumsal e-postayla teslim onayı yalnız sigortalı dosyada verilir.' });
     const e = g.eposta && UUID.test(g.eposta) ? (await b.db.query(`SELECT kimlik, gonderen, alinma_zamani FROM gelen_eposta WHERE kimlik = $1 AND dosya_ref = $2 AND durum = 'Dosyaya Aktarıldı'`, [g.eposta, id])).rows[0] : null;
     if (!e) return y.code(400).send({ hata: 'Önce kurumsal e-postayı bu dosyaya aktarıp seçiniz.' });
@@ -426,6 +433,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/teslim-islak-imza', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { aliciTuru?: string; alici?: string; belge?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (await dsDegil(id, o.kullanici)) return y.code(403).send({ hata: DS_HATA });
     if (!['Yat Sahibi', 'Yetkili Temsilci'].includes(g.aliciTuru ?? '') || !g.alici?.trim()) return y.code(400).send({ hata: 'Teslim alanı girmenizi rica ederiz.' });
     if (!(await dosyaBelgesi(g.belge, id))) return y.code(400).send({ hata: 'Islak imzalı taranmış teslim tutanağını yükleyip seçiniz.' });
     if (await (await import('./belge_kural.js')).bilgiBelgesiMi(b.db, g.belge!)) return y.code(409).send({ hata: (await import('./belge_kural.js')).BILGI_HATA }); // YG-622
@@ -446,6 +454,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/teslim-onaysiz', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { aliciTuru?: string; alici?: string; belge?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (await dsDegil(id, o.kullanici)) return y.code(403).send({ hata: DS_HATA });
     if (!['Yat Sahibi', 'Yetkili Temsilci', 'Marina veya Tersane'].includes(g.aliciTuru ?? '') || !g.alici?.trim()) return y.code(400).send({ hata: 'Teslim alanı girmenizi rica ederiz.' });
     { const hb = (await import('./tutanak_ek.js')).hassasBilgi(g.alici); if (hb) return y.code(400).send({ hata: hb }); }
     if (!(await dosyaBelgesi(g.belge, id))) return y.code(400).send({ hata: 'Teslim fotoğrafını eklemenizi rica ederiz.' });
@@ -457,6 +466,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!k.hatirlatma_zamani) return y.code(409).send({ hata: 'Önce tek hatırlatma gönderilmelidir.' });
     return islem(async (c) => {
       await c.query(`UPDATE teslim_kaydi SET durum = 'Teslim Edildi - Onay Verilmedi', teslim_alan = $2, alici_turu = $3, foto_belge_ref = $4, teslim_zamani = now() WHERE kimlik = $1`, [k.kimlik, g.alici!.trim(), g.aliciTuru, g.belge]);
+      await (await import('./portallar.js')).tesisSerbestBirak(c, id, g.alici!.trim()); // DNT-123: yat tesisten ayrıldı; tesis kaydı onaylı teslimdeki gibi serbest kalır
       const zm = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
       if (t && !d.vefat_isareti) await yatTarafinaYaz(c, { olay: `bld49:${k.kimlik}`, kod: 'BLD-49', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Teslim`, telefon: t.telefon, eposta: t.eposta, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zm, 'date time': zm, 'bağlantı': b.webAdresi, link: b.webAdresi } });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teslim Edildi - Onay Verilmedi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { alici: g.alici, tur: g.aliciTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

@@ -148,8 +148,12 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
   return id;
 }
 
-/** Görev ayrılığı yalnız son gönderimden sonraki kararlara bakar: iade edilip yeniden gönderilen kayda aynı makam yine karar verir. */
-const SON_GONDERIM = `(SELECT coalesce(max(g.kimlik), 0) FROM is_karti_adim g WHERE g.is_ref = k.kimlik AND g.karar = 'Yeniden Gönder')`;
+/**
+ * Görev ayrılığı yalnız son turdaki kararlara bakar: iade edilip yeniden gönderilen kayda aynı makam yine karar verir.
+ * DNT-118: önceki kademeye iade de yeni tur başlatır; yoksa iadenin döndüğü kademe ile iade eden üst makam yeniden karar veremiyor, kart kilitleniyordu.
+ */
+const TUR_BASI = `('Yeniden Gönder', 'Gerekçeyle İade Et')`;
+const SON_GONDERIM = `(SELECT coalesce(max(g.kimlik), 0) FROM is_karti_adim g WHERE g.is_ref = k.kimlik AND g.karar IN ${TUR_BASI})`;
 // YG-058: kart statüsü ortak akışla (Açık → İşlemde → Kapalı; Geri Çekildi Geçersiz); Beklemede ve Gecikmiş işarettir.
 const ORTAK_STATU = `CASE WHEN k.durum = 'Geri Çekildi' THEN 'Geçersiz' WHEN k.durum IN ('Tamamlandı', 'Onaylandı', 'Reddedildi') THEN 'Kapalı' WHEN k.durum = 'İade Edildi' OR k.kademe > 0 THEN 'İşlemde' ELSE 'Açık' END AS ortak_statu,
   EXISTS (SELECT 1 FROM beklemede_isareti w WHERE w.dosya_ref::text = k.nesne_kimligi AND w.kaldirilma_zamani IS NULL) AS beklemede, (k.durum IN ('Bekliyor', 'İade Edildi') AND k.son_zaman < now()) AS gecikmis`;
@@ -317,7 +321,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         if (k.durum !== 'Bekliyor') return dur(409, 'Bu kayıt üzerinde işlem yapılmıştır.');
         if (k.kategori !== 'onay' || !makam || !roller.includes(makam)) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         // YG-1034, YG-990: hazırlayan veya zincirde daha önce karar veren aynı kaydı onaylayamaz.
-        const once = await c.query(`SELECT 1 FROM is_karti_adim a WHERE a.is_ref = $1 AND a.yapan_ref = $2 AND a.kimlik > (SELECT coalesce(max(g.kimlik), 0) FROM is_karti_adim g WHERE g.is_ref = $1 AND g.karar = 'Yeniden Gönder')`, [id, o.kullanici]);
+        const once = await c.query(`SELECT 1 FROM is_karti_adim a WHERE a.is_ref = $1 AND a.yapan_ref = $2 AND a.kimlik > (SELECT coalesce(max(g.kimlik), 0) FROM is_karti_adim g WHERE g.is_ref = $1 AND g.karar IN ${TUR_BASI})`, [id, o.kullanici]);
         if (k.hazirlayan_ref === o.kullanici || once.rowCount) return dur(403, 'Kendi hazırladığınız veya daha önce karar verdiğiniz kaydı onaylayamazsınız.');
         if (karar === 'Gerekçeyle İade Et' && Number.isInteger(donulecekKademe) && donulecekKademe! >= 0 && donulecekKademe! < k.kademe) {
           // YG-153: iade önceki bir onay kademesine döner; o makam düzeltilecek hususu gerekçeyle görür.

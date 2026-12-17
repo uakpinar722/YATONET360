@@ -538,6 +538,7 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
   const [gAsama, setGAsama] = useState('Keşif'); const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelge, setGBelge] = useState(''); const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState('');
   const [lmBelge, setLmBelge] = useState(''); const [iTur, setITur] = useState('Askı'); const [iNeden, setINeden] = useState(''); const [iGer, setIGer] = useState(''); const [iYapilan, setIYapilan] = useState(''); const [iAcik, setIAcik] = useState(''); const [iTeslim, setITeslim] = useState(''); const [iDev, setIDev] = useState('');
   const [kNeden, setKNeden] = useState(''); const [beyan, setBeyan] = useState(false);
+  const [kk, setKk] = useState<Record<string, boolean>>({}); // DNT-114: kapanış kontrol maddeleri kullanıcıya sorulur
   const [gsTur, setGsTur] = useState('Garanti bildirimi'); const [gsYd, setGsYd] = useState(false); const [gsYer, setGsYer] = useState(false); const [gsAcik, setGsAcik] = useState('');
   const yukle = () => istek<Saha>(`/dosya/${id}/saha`).then(setV).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, [id]);
@@ -622,8 +623,10 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <>
         <Blok baslik="Kapanış Kontrolü">
           <label htmlFor="kp-n">Kapanma Nedeni (Kapalı için)</label><select id="kp-n" value={kNeden} onChange={(e) => setKNeden(e.target.value)}><option value="">Seçiniz</option>{KAPANMA.map((x) => <option key={x}>{x}</option>)}</select>
+          {/* DNT-114: maddeler önceden sabit "Evet" gönderiliyordu; her biri işaretlenir, işaretlenmeyen eksiklik olarak döner */}
+          {([['yetkiKapsam', 'Yetki ve kapsam kontrol edildi'], ['uygulama', 'Onaylı kapsamdaki uygulama tamamlandı'], ['testKabul', 'Test ve teknik kabul tamamlandı'], ['acikKonu', 'Açık konu ve görev kalmadı'], ['garanti', 'Garanti bağı kuruldu (garanti yoksa karar kaydedildi)'], ...(d.statu === 'Teknik Kapalı' ? [['arsiv', 'Kayıtlar arşive hazır']] : [])] as [string, string][]).map(([k, ad]) => <label key={k} className="kutu"><input type="checkbox" checked={Boolean(kk[k])} onChange={(e) => setKk({ ...kk, [k]: e.target.checked })} /><span>{ad}</span></label>)}
           <label className="kutu"><input type="checkbox" checked={beyan} onChange={(e) => setBeyan(e.target.checked)} /><span>Bu dosyayla ilgili aktarılmamış yazışma yok</span></label>
-          <OnayaGonder rol="Operasyon Müdürü" className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/kapanis`, { cikis: d.statu === 'Teknik Kapalı' ? 'Kapalı' : 'Teknik Kapalı', neden: kNeden || undefined, yetkiKapsam: true, uygulama: true, testKabul: true, acikKonu: true, garanti: true, arsiv: true, yazismaBeyani: beyan }), 'Operasyon Müdürünün onayına gönderildi.')}>{d.statu === 'Teknik Kapalı' ? 'Kapanışı Onaya Gönder' : 'Teknik Kapanışı Onaya Gönder'}</OnayaGonder>
+          <OnayaGonder rol="Operasyon Müdürü" className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/kapanis`, { cikis: d.statu === 'Teknik Kapalı' ? 'Kapalı' : 'Teknik Kapalı', neden: kNeden || undefined, yetkiKapsam: Boolean(kk.yetkiKapsam), uygulama: Boolean(kk.uygulama), testKabul: Boolean(kk.testKabul), acikKonu: Boolean(kk.acikKonu), garanti: Boolean(kk.garanti), arsiv: Boolean(kk.arsiv), yazismaBeyani: beyan }), 'Operasyon Müdürünün onayına gönderildi.')}>{d.statu === 'Teknik Kapalı' ? 'Kapanışı Onaya Gönder' : 'Teknik Kapanışı Onaya Gönder'}</OnayaGonder>
         </Blok>
         {d.yat.lehtar_var && <Blok baslik="FR-HUK-003 Lehtar Muvafakatı">
           <div className="not">{d.yat.lehtar_muvafakati_ref ? 'Lehtar muvafakati girilmiştir.' : 'Lehtar muvafakati girilmeden teklif onayı açılmaz.'}</div>

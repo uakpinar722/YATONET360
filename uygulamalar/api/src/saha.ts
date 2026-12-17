@@ -543,8 +543,11 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     for (const k of KAPILAR_KAPANIS) { const h = await k(b.db, d, g.cikis!); if (h) kapi.push(h); }
     if (isaret.length || kapi.length) return y.code(409).send({ hata: `Kapanış için eksikler: ${[...new Set([...isaret, ...kapi])].join(', ')}.`, eksikler: [...new Set([...isaret, ...kapi])] });
     return islem(async (c) => {
+      // DNT-115: aynı dosyada onay bekleyen kapanış varken ikinci kapanış kontrolü (ve ikinci onay kartı) açılmaz.
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('kapanis:' || $1))`, [id]);
+      if ((await c.query(`SELECT 1 FROM is_karti k JOIN kapanis_kontrolu x ON x.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Dosya Kapanışı' AND k.durum = 'Bekliyor' AND x.dosya_ref = $1 LIMIT 1`, [id])).rowCount) throw Object.assign(new Error('Bu dosyanın kapanışı zaten onay beklemektedir.'), { statusCode: 409 });
       const t = (await c.query(`INSERT INTO kapanis_kontrolu (dosya_ref, hazirlayan_ref, yetki_kapsam_kontrolu, uygulama_kontrolu, test_kabul_kontrolu, acik_konu_kontrolu, garanti_kontrolu, arsiv_kontrolu, yazisma_beyani, cikis_statusu, kapanma_nedeni) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,$9,$10) RETURNING kimlik`,
-        [id, o.kullanici, true, true, true, true, true, Boolean(g.arsiv), g.cikis, g.cikis === 'Kapalı' ? g.neden : null])).rows[0];
+        [id, o.kullanici, Boolean(g.yetkiKapsam), Boolean(g.uygulama), Boolean(g.testKabul), Boolean(g.acikKonu), Boolean(g.garanti), Boolean(g.arsiv), g.cikis, g.cikis === 'Kapalı' ? g.neden : null])).rows[0]; // DNT-114: kayda kullanıcının işaretlediği yazılır
       { const fm = (await zorunluFormlar(c, id)).filter((x) => !x.var).map((x) => x.kod); if (fm.length) await c.query(`UPDATE kapanis_kontrolu SET eksiklik_isaretleri = $2 WHERE kimlik = $1`, [t.kimlik, fm]); } // YG-635: kayda geçer, kapanışı durdurmaz
       await kartAc(c, { tur: 'Dosya Kapanışı', baslik: `${d.dosya_no} · ${g.cikis} Onayı`, ozet: g.neden ?? 'Teslim ve kabul tamam', hazirlayan: o.kullanici, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Kapanış Kontrolü', nesneKimligi: t.kimlik });
       return { kimlik: t.kimlik, durum: 'Onaya Gönderildi' };
@@ -652,6 +655,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const d = await getir(id, o.kullanici);
     if (!d) return yok(y);
+    if (d.dosya_sorumlusu_ref !== o.kullanici && d.yedek_sorumlu_ref !== o.kullanici) return y.code(403).send({ hata: 'Yat sahibi itirazını Dosya Sorumlusu veya Yedek Sorumlu kaydeder.' }); // DNT-113
     if (d.dosya_niteligi !== 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Bu kayıt sigortalı dosyada kullanılır.' });
     return islem(async (c) => {
       await dosyaAlanYaz(c, id, { yat_sahibi_itirazi: SIMDI, calisma_durduruldu: true });

@@ -224,6 +224,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       if (karar === 'Karantina') { const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js'); const sp = (await c.query(`SELECT siparis_no FROM tedarik_siparisi WHERE kimlik = $1`, [m.siparis_ref])).rows[0]?.siparis_no ?? '';
         await kartAc(c, { tur: 'Karantina Kararı', kategori: 'gorev', baslik: `${sp} · Karantinadaki Ürün Kararı`, ozet: 'Karantinadaki ürün için 10 gün içinde kabul, ret veya iade kararı veriniz.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Tedarik Müdür Yardımcısı'), sonZaman: new Date(Date.now() + 10 * 86_400_000), nesneTuru: 'Malzeme Giriş', nesneKimligi: id }); }
       else if (karantinada) await kartKapat(c, 'Karantina Kararı', id);
+      await kartKapat(c, 'Malzeme Kontrolü', id); // DNT-119: teknik kontrol kartı karar verilince kapanır; önceden Bugün ekranında açık kalıyordu
       if (karar === 'Kabul' || karar === 'Koşullu Kabul') {
         if (!(await c.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = teslim_alinan + $3 WHERE siparis_ref = $1 AND satir_no = $2 AND teslim_alinan + $3 <= miktar`, [m.siparis_ref, m.satir_no, m.miktar])).rowCount) throw Object.assign(new Error('Fazla teslim yetkili değişiklik gerektirir.'), { statusCode: 409 }); // DNT-32
         const kalan = (await c.query(`SELECT 1 FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1 AND teslim_alinan < miktar LIMIT 1`, [m.siparis_ref])).rowCount;

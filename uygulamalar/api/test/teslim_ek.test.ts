@@ -113,6 +113,7 @@ describe('teslim (YG-481, YG-1435, YG-1498, YG-088)', () => {
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-onaysiz`, ds, { ...P, belge: await belge(d.kimlik) }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT durum, alici_turu FROM teslim_kaydi WHERE dosya_ref = $1`, [d.kimlik])).rows[0]).toEqual({ durum: 'Teslim Edildi - Onay Verilmedi', alici_turu: 'Marina veya Tersane' });
     expect((await o.sup.query(`SELECT 1 FROM gonderim WHERE olay_anahtari LIKE 'bld49:%'`)).rowCount).toBeGreaterThan(0);
+    { const { kapanisAsamalari } = await import('../src/kalan.js'); expect((await kapanisAsamalari(o.db, d.kimlik))![0]!.durum).toBe('Tamamlandı'); } // DNT-123
   });
   it('Dosya Sorumlusu İlerleme Özetini gönderir; metinde firma ve fiyat yok (T-YG555-OZET)', async () => {
     const d = await dosya(); const ds = await o.gir('ds');

@@ -220,7 +220,8 @@ kapanisKaydet('Saha Sorumlusu Anlaşmazlığı', async (c, k, karar) => sahaTale
 export async function kapanisAsamalari(db: Db, dosya: string, simdi = new Date()) {
   const d = (await db.query(`SELECT statu, teslim_tarihi::text, kapanis_zamani, arsiv_zamani FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d) return null;
-  const teslim = (await db.query(`SELECT teslim_zamani FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Teslim Edildi' ORDER BY teslim_zamani LIMIT 1`, [dosya])).rows[0];
+  // DNT-123: onay verilmeden yapılan teslim de teslimdir (kapanış kapısı saha.ts ile aynı ölçüt).
+  const teslim = (await db.query(`SELECT teslim_zamani FROM teslim_kaydi WHERE dosya_ref = $1 AND durum LIKE 'Teslim Edildi%' ORDER BY teslim_zamani LIMIT 1`, [dosya])).rows[0];
   const teknik = (await db.query(`SELECT kapanis_zamani FROM kapanis_kontrolu WHERE dosya_ref = $1 AND cikis_statusu = 'Teknik Kapalı' AND durum = 'Onaylandı' ORDER BY kapanis_zamani LIMIT 1`, [dosya])).rows[0];
   const tahsil = (await db.query(`SELECT 1 FROM musteri_faturasi WHERE dosya_ref = $1 AND durum NOT IN ('Tahsil Edildi', 'Reddedildi') LIMIT 1`, [dosya])).rowCount;
   const odeme = (await db.query(`SELECT 1 FROM hakedis WHERE dosya_ref = $1 AND statu NOT IN ('Ödendi', 'Reddedildi') LIMIT 1`, [dosya])).rowCount;

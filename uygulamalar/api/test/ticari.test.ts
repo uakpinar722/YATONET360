@@ -476,8 +476,10 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     const h = (await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, firmaC, { brut: 1000, belge: b1, faturaNo: `F-${Math.random()}` })).json().kimlik;
     const ts = await o.gir('ts');
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('doğrulanmamıştır');
+    { const k = await o.kart('Hakediş Doğrulama', h); expect(k?.durum).toBe('Bekliyor'); expect(k.sahip_kullanici_ref).toBe(o.K.ds); } // DNT-121
     expect((await o.ist('POST', `/api/hakedis/${h}/dogrula`, await o.gir('tu'))).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/hakedis/${h}/dogrula`, await o.gir('ds'))).json().statu).toBe('Doğrulandı');
+    expect((await o.kart('Hakediş Doğrulama', h)).durum).toBe('Tamamlandı');
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('IBAN');
     const sc = await o.gir('sc');
     expect((await o.ist('POST', `/api/firma/${firma}/iban`, sc, { iban: 'TR000000000000000000000000' })).statusCode).toBe(400);

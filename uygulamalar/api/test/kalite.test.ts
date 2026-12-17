@@ -469,6 +469,7 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
     // YG-1593 (T-YG1593): karantina 10 günlük karar görevi açar; karantinadan nihai kararla görev kapanır
     expect((await o.ist('POST', `/api/malzeme-giris/${g.json().kimlik}/karar`, await o.gir('tu'), { karar: 'Karantina' })).statusCode).toBe(200);
     expect((await o.kart('Karantina Kararı', g.json().kimlik)).durum).toBe('Bekliyor');
+    expect((await o.kart('Malzeme Kontrolü', g.json().kimlik)).durum).toBe('Tamamlandı'); // DNT-119
     expect((await o.ist('POST', `/api/malzeme-giris/${g.json().kimlik}/karar`, await o.gir('tu'), { karar: 'Karantina' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/malzeme-giris/${g.json().kimlik}/karar`, await o.gir('tu'), { karar: 'Kabul' })).statusCode).toBe(200);
     expect((await o.kart('Karantina Kararı', g.json().kimlik)).durum).toBe('Tamamlandı');

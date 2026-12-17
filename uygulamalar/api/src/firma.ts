@@ -810,6 +810,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!gerekce) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
     return islem(async (c) => {
       await c.query(`UPDATE is_emri SET statu = 'İptal', durdurma_nedeni = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, `Firma işi bıraktı: ${gerekce}`]);
+      await kartKapat(c, 'Firma Çekincesi', e.kimlik); // DNT-120: çekinceli iş emri iptal edilince çekince görevi açık kalıyordu
       const h = (await c.query(`SELECT coalesce(sum(h.bu_donem_brut), 0) AS brut, coalesce(sum(h.kesinti), 0) AS kesinti, coalesce((SELECT sum(x.tutar_eur) FROM odeme_talimati x JOIN hakedis z ON z.kimlik = x.hakedis_ref WHERE z.is_emri_ref = $1 AND x.durum = 'Ödendi'), 0) AS odenen FROM hakedis h WHERE h.is_emri_ref = $1 AND h.statu <> 'Reddedildi'`, [e.kimlik])).rows[0];
       await kartAc(c, { tur: 'Firma Değiştir', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma İşi Bıraktı`, ozet: gerekce.slice(0, 200), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: o.kullanici, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
       const mfm = await rolSahipleri(c, await rolId(c, 'Muhasebe ve Finans Müdürü'));

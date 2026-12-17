@@ -47,6 +47,22 @@ export function avansHesapla(musteri: string, onayliEur: number, kritik: boolean
   return R2((onayliEur * oran) / 100);
 }
 
+/**
+ * DNT-124: dosya Uygulama aşamasına geçince (yat sahibi, kurumsal veya sigorta onayı) avans gereken teklif için Ticari Sorumluya görev açılır.
+ * Önceden kart açılmıyordu; avans istenmezse onarım iş emrinin başlangıç kontrolü avans beklerken duruyordu.
+ */
+export async function avansGoreviAc(c: Pool | PoolClient, dosya: string): Promise<void> {
+  const t = (await c.query(`SELECT f.kimlik, f.teklif_no, f.genel_toplam_eur, d.dosya_no, d.musteri_turu, d.oncelik, d.ticari_sorumlu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref
+    WHERE f.dosya_ref = $1 AND f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü') AND f.ana_teklif_ref IS NULL ORDER BY f.karar_zamani DESC NULLS LAST LIMIT 1`, [dosya])).rows[0];
+  if (!t) return;
+  if (avansHesapla(t.musteri_turu, Number(t.genel_toplam_eur), t.oncelik === 'Kritik', await parametre(c, 'avans_orani'), await parametre(c, 'sigorta_avans_esik_eur')) === 0) return;
+  if ((await c.query(`SELECT 1 FROM odeme_talebi WHERE teklif_ref = $1 AND tur = 'Avans' AND durum <> 'Reddedildi' LIMIT 1`, [t.kimlik])).rowCount) return;
+  if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Avans Talebi Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik])).rowCount) return;
+  const { rolId } = await import('./ihbar.js');
+  await kartAc(c, { tur: 'Avans Talebi Hazırla', kategori: 'gorev', baslik: `${t.teklif_no} · Avans Talebi Hazırla`, ozet: `${t.dosya_no} · Teklif onaylandı; onarım iş emri avans tahsil edilmeden başlamaz.`, oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek',
+    ...(t.ticari_sorumlu_ref ? { sahipKullanici: t.ticari_sorumlu_ref } : { sahipRol: await rolId(c, TICARI) }), nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+}
+
 /** YG-838: bedeli 10.000,00 EUR'yu aşan iş emrinde brütten %5 kesinti; 12 ay sonra serbest bırakılır. */
 export function hakedisKesintisi(brut: number, isEmriBedeli: number, esik = 10000, oran = 5, teminatMektubu = false): number {
   return !teminatMektubu && isEmriBedeli > esik ? R2((brut * oran) / 100) : 0;
@@ -523,6 +539,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (g.tur === 'Avans' && (await c.query(`SELECT 1 FROM odeme_talebi WHERE teklif_ref = $1 AND tur = 'Avans' AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Bu teklif için avans talebi vardır.'), { statusCode: 409 }); // DNT-26: çift avans
       if ((await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND odeme_yat_sahibine_zamani IS NOT NULL`, [t.dosya_ref])).rowCount) t.teklif_muhatabi = 'Yat Sahibi'; // YG-892
       const r = (await c.query(`INSERT INTO odeme_talebi (dosya_ref, teklif_ref, tur, tutar_eur, muhatap, son_tarih, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [t.dosya_ref, t.kimlik, g.tur, tut, t.teklif_muhatabi, g.sonTarih, o.kullanici])).rows[0];
+      if (g.tur === 'Avans') await kartKapat(c, 'Avans Talebi Hazırla', t.kimlik); // DNT-124
       await kartAc(c, { tur: 'Ödeme Talebi', baslik: `${t.dosya_no} · ${g.tur} Ödeme Talebi`, ozet: `${tutar(tut)} EUR`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, tut)), nesneTuru: 'Ödeme Talebi', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, tutar: tut };
     });
@@ -894,6 +911,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, e.dosya_no, 'HK');
       const sira = (await c.query(`SELECT coalesce(max(sira_no), 0) + 1 n FROM hakedis WHERE is_emri_ref = $1`, [id])).rows[0].n;
       const r = (await c.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, kanit_belge_ref, firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, id, e.dosya_ref, sira, g.brut, R2(kum + Number(g.brut)), kes, R2(Number(g.brut) - kes), g.belge, g.faturaNo ?? null, g.faturaTarihi || null, Number(g.faturaKuru) > 0 ? g.faturaKuru : null, o.kullanici])).rows[0];
+      // DNT-121: doğrulayacak kişiye (Saha Sorumlusu, yoksa Dosya Sorumlusu) görev düşer; önceden yalnız Saha ekranındaki listede görünüyordu.
+      { const { dogrulayan } = await hakedisDogrulayani(e.dosya_ref); if (dogrulayan) await kartAc(c, { tur: 'Hakediş Doğrulama', kategori: 'islem', baslik: `${no} · Hakediş Doğrulama`, ozet: `${tutar(Number(g.brut))} EUR brüt`, sahipKullanici: dogrulayan, nesneTuru: 'Hakediş', nesneKimligi: r.kimlik }); }
       // YG-1430: ara ve nihai hakediş aynı ekrandan verilir; iş emri bedelini tamamlayan hakediş nihai hakediştir.
       return { kimlik: r.kimlik, hakedisNo: no, tur: R2(kum + Number(g.brut)) >= bedel ? 'Nihai Hakediş' : 'Ara Hakediş', kesinti: kes, net: R2(Number(g.brut) - kes) };
     });
@@ -942,6 +961,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (h.statu !== 'Doğrulama Bekliyor') return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' });
     const statu = karar === 'Reddet' ? 'Reddedildi' : 'Doğrulandı';
     if (!(await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1 AND statu = 'Doğrulama Bekliyor'`, [id, statu, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' }); // DNT-28
+    await kartKapat(b.db, 'Hakediş Doğrulama', id); // DNT-121
     if (statu === 'Reddedildi' && gerekce?.trim()) { // YG-1609: Gerekçeyle İade Et; hakediş gerekçesiyle gönderene döner
       if (h.giren_ref) await bildir(b.db, { olay: `hakedis-iade:${id}`, kullanicilar: [h.giren_ref], baslik: `${h.hakedis_no} · Hakediş İade Edildi`, ozet: gerekce.trim().slice(0, 200), oncelik: 'Yüksek' });
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hakediş Gerekçeyle İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

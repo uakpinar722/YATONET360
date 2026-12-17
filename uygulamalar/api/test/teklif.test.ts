@@ -245,6 +245,30 @@ describe('teklif hazırlama (YG-185, YG-1599)', () => {
   });
 });
 
+describe('iade ve yeniden gönderim (DNT-117)', () => {
+  it('önceki kademeye iadede teklif kilitli kalır; hazırlayana iadede taslağa döner, Yeniden Gönder yerine Onaya Gönder istenir, eski kart kapanır', async () => {
+    const d = await hazir(); const t = await teklifAc(d);
+    expect((await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts'))).statusCode).toBe(200);
+    const k = await o.kart('Fiyat Teklifi', t.kimlik);
+    const durum = async () => (await o.sup.query(`SELECT statu, kilitli FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
+    if (k.zincir.length > 1) {
+      expect((await o.karar(k.kimlik, 'mfm', 'Onaya Gönder')).statusCode).toBe(200);
+      const son = (await o.sup.query(`SELECT r.rol_adi FROM rol r WHERE r.kimlik = $1`, [k.zincir[1]])).rows[0].rol_adi as string;
+      const kim = son === 'Ticari İşler Direktörü' ? 'tid' : son === 'Genel Müdür Yardımcısı' ? 'gmy' : 'bceo';
+      const r = await o.ist('POST', `/api/is/${k.kimlik}/karar`, await o.gir(kim), { karar: 'Gerekçeyle İade Et', gerekce: 'Tutarı yeniden bakınız', donulecekKademe: 0 });
+      expect(r.statusCode, r.body).toBe(200);
+      expect(await durum()).toEqual({ statu: 'İç Onayda', kilitli: true });
+      // DNT-118: iadenin döndüğü kademe yeniden karar verebilir.
+    }
+    expect((await o.karar(k.kimlik, 'mfm', 'Gerekçeyle İade Et', 'Kalem açıklaması eksik')).statusCode).toBe(200);
+    expect(await durum()).toEqual({ statu: 'Taslak', kilitli: false });
+    const yg = await o.karar(k.kimlik, 'ts', 'Yeniden Gönder'); expect(yg.statusCode).toBe(409); expect(yg.json().hata).toContain('Onaya Gönder');
+    expect((await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts'))).statusCode).toBe(200);
+    const kartlar = (await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Fiyat Teklifi' AND nesne_kimligi = $1 ORDER BY olusturma_zamani`, [t.kimlik])).rows.map((x) => x.durum);
+    expect(kartlar).toEqual(['Geri Çekildi', 'Bekliyor']);
+  }, 120_000);
+});
+
 describe('parasal son makam (YG-173, YG-230)', () => {
   const miktarli = (tutarEur: number): object[] => [{ aciklama: 'K', nitelik: 'Onarım', bedel: 'İşçilik', miktar: Math.round(tutarEur * 100) / 100, birim: 'saat' }];
   const kurEur = async (eur: number) => { const d = await hazir({}, {}, miktarli(eur)); const t = await teklifAc(d, 1 / 1.3); return { d, t }; };
@@ -321,6 +345,7 @@ describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
   it('ek fiyat teklifi ONY-25 ile gider; önceki ve yeni toplam yazılır; onayı ana teklif gibi işlenir', async () => {
     const g = await gonder(); const k0 = (await o.ist('GET', `/api/onay/${g.belirtec}`)).json().kutular?.[0]; const a0 = k0?.ad ?? k0;
     { const kr = await kararVer(g.belirtec, { [a0]: true }); expect(kr.statusCode, kr.body).toBe(200); }
+    expect((await o.kart('Avans Talebi Hazırla', g.t.kimlik))?.durum).toBe('Bekliyor'); // DNT-124: bireysel onayda avans görevi Ticari Sorumluya
     await cetvel(g.d.kimlik);
     const e = await teklifAc(g.d, 51, { ekTeklif: g.t.kimlik }); await onayla(e.kimlik);
     const r = await o.ist('POST', `/api/teklif/${e.kimlik}/gonder`, await o.gir('ts')); expect(r.statusCode, r.body).toBe(200);
@@ -859,6 +884,20 @@ describe('kurumsal sözleşme kaydı (YG-208)', () => {
     const s = (await o.sup.query(`SELECT sozlesme_turu, durum, kurumsal_kanal FROM sozlesme_kaydi WHERE teklif_ref = $1`, [t.kimlik])).rows;
     expect(s).toEqual([{ sozlesme_turu: 'Yat Onarım', durum: 'Yürürlükte', kurumsal_kanal: 'YATONET 360 Onayı' }]);
   });
+  it('kurumsal e-posta onayı portal onayı gibi dosyayı Uygulama aşamasına geçirir; yalnız Dosya Sorumlusu veya Ticari Sorumlu kaydeder (DNT-112, DNT-122)', async () => {
+    const d = await hazir(); const t = await teklifAc(d, 51); await onayla(t.kimlik);
+    await o.sup.query(`UPDATE fiyat_teklifi SET teklif_muhatabi = 'Kurumsal Müşteri', statu = 'Gönderildi', gonderim_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
+    await o.sup.query(`UPDATE dosya SET asama = 'Onay' WHERE kimlik = $1`, [d.kimlik]);
+    const ys = (await o.sup.query(`SELECT y.yat_sahibi_ref FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [d.kimlik])).rows[0].yat_sahibi_ref;
+    const k = (await o.sup.query(`INSERT INTO kurumsal_kurum (taraf_ref, unvan, ek2_onay_siniri, kaydeden_ref) VALUES ($1,'Kurum E',1000000,$2) RETURNING kimlik`, [ys, o.K.ts])).rows[0].kimlik;
+    const ep = (await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.fym])).rows[0].e_posta as string;
+    await o.sup.query(`INSERT INTO kurumsal_kullanici (kullanici_ref, kurum_ref, rol, onay_siniri, ekleyen_ref) VALUES ($1,$2,'Onaylayan',1000000,$3)`, [o.K.fym, k, o.K.ts]);
+    const bl = await o.belge(d.kimlik, 'ds');
+    expect((await o.ist('POST', `/api/teklif/${t.kimlik}/kurumsal-eposta-onay`, await o.gir('tu'), { gonderen: ep, belge: bl })).statusCode).toBe(403);
+    const r = await o.ist('POST', `/api/teklif/${t.kimlik}/kurumsal-eposta-onay`, await o.gir('ts'), { gonderen: ep, belge: bl });
+    expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT asama FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].asama).toBe('Uygulama');
+  }, 120_000);
   it('teklifte fatura bilgisi girilmezse yat sahibinin beyanı kullanılır (T-YG476)', async () => {
     const d = await hazir();
     await o.sup.query(`UPDATE yat SET fatura_bilgisi_beyani = 'Beyan Unvan' WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);

@@ -234,6 +234,8 @@ describe('dosya işlemi, kapanış, yeniden açma, birleştirme (YG-024, YG-075,
     expect(e.statusCode).toBe(409); expect(e.json().eksikler).toEqual(['Kabul Bekliyor', 'Garanti Bağı Eksik']);
     const r = await K({ cikis: 'Teknik Kapalı' });
     expect(r.statusCode, r.body).toBe(200);
+    // DNT-115: onay bekleyen kapanış varken ikinci kapanış kontrolü açılmaz.
+    { const iki = await K({ cikis: 'Teknik Kapalı' }); expect(iki.statusCode, iki.body).toBe(409); expect(iki.json().hata).toContain('onay beklemektedir'); }
     await o.karar((await o.kart('Dosya Kapanışı', r.json().kimlik)).kimlik, 'opm', 'Onayla');
     const v = (await o.sup.query(`SELECT statu, kanuni_sorumluluk_bitis, teslim_tarihi FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0];
     expect(v.statu).toBe('Teknik Kapalı'); expect(v.kanuni_sorumluluk_bitis).not.toBeNull();
