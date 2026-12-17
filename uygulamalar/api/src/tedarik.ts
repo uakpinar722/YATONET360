@@ -15,6 +15,7 @@ import { avansHesapla } from './ticari.js';
 import { belgeUret } from './belge_uret.js';
 import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
 import { R2 } from './para.js';
+import { tedarikciFaturasiKayitEkle } from './odeme_arayuz.js';
 
 
 /** YG-908: iş başı avansı gerekiyorsa tahsil edilmeden onarım iş emri aktif olmaz; hesap parça kuralıyla aynıdır. */
@@ -175,7 +176,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/siparisler', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const sp = (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.statu, s.kdv_haric_eur, s.teslim_tarihi::text, k.ticari_unvan FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.dosya_ref = $1 ORDER BY s.olusturma_zamani`, [id])).rows;
+    const sp = (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.statu, s.kdv_haric_eur, s.teslim_tarihi::text, k.ticari_unvan, NOT EXISTS (SELECT 1 FROM kurulus_kullanici u WHERE u.kurulus_ref = s.kurulus_ref) AS portalsiz, (SELECT string_agg(f.fatura_no, ', ') FROM tedarikci_faturasi f WHERE f.siparis_ref = s.kimlik) AS faturalar FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.dosya_ref = $1 ORDER BY s.olusturma_zamani`, [id])).rows;
     const girisler = (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.siparis_ref, m.miktar, m.lot_no, m.kabul_karari, m.kontrol_eden_ref = $2 AS benim FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE s.dosya_ref = $1 ORDER BY m.olusturma_zamani`, [id, o.kullanici])).rows;
     return { siparisler: sp, girisler };
   });
@@ -233,6 +234,23 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       }
       return { karar, uygunsuzlukGerekli: karar === 'Karantina' || karar === 'Ret' };
     });
+  });
+  // DNT-Ö4 (CEO 17.12.2026): portal kullanıcısı olmayan tedarikçinin faturasını Tedarik Yönetimi Müdürü belgesiyle girer; portallı tedarikçi kendisi girer.
+  s.post('/siparis/:id/tedarikci-faturasi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; tutar?: number; belge?: string };
+    if (!UUID.test(id)) return yok(y);
+    const t = (await b.db.query(`SELECT kimlik, siparis_no, dosya_ref, kurulus_ref, statu FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0];
+    if (!t) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Yönetimi Müdürü'`, [o.kullanici])).rowCount)
+      return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Portalsız tedarikçinin faturasını Tedarik Yönetimi Müdürü girer.' }) : yok(y);
+    if (!['Verildi', 'Kısmi Teslim', 'Teslim Alındı'].includes(t.statu)) return y.code(409).send({ hata: 'Fatura verilmiş siparişe girilir.' });
+    if ((await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kurulus_ref = $1 LIMIT 1`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin portal kullanıcısı vardır; faturayı tedarikçi portaldan girer.' });
+    if (!g.no?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !(sayiGirdi(g.tutar) && Number(g.tutar) > 0) || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Fatura no, tarih, KDV hariç tutar ve fatura belgesi zorunludur.' });
+    if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, t.dosya_ref])).rowCount) return y.code(400).send({ hata: 'Fatura belgesini dosyaya yükleyip seçiniz.' });
+    if ((await b.db.query(`SELECT 1 FROM tedarikci_faturasi WHERE kurulus_ref = $1 AND fatura_no = $2`, [t.kurulus_ref, g.no.trim()])).rowCount) return y.code(409).send({ hata: 'Bu fatura numarası kayıtlıdır.' });
+    const r = (await tedarikciFaturasiKayitEkle(b.db, { siparis_ref: id, kurulus_ref: t.kurulus_ref, fatura_no: g.no.trim(), tarih: g.tarih, tutar_eur: R2(Number(g.tutar)), belge_ref: g.belge, giren_ref: o.kullanici }, ['kimlik'])).rows[0];
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Tedarikçi Faturası Girildi (Portalsız Tedarikçi)', nesneTuru: 'Sipariş', nesneKimligi: id, yeni: { no: g.no.trim(), tutar: Number(g.tutar) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { kimlik: r.kimlik };
   });
   // Üçlü eşleştirme: sipariş, teslim, fatura; fark varsa ödeme planlanmaz. Aynı fatura no + tutar + cari mükerrer.
   const ESLESTIREN = ['Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Tedarik Yöneticisi'];

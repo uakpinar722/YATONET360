@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { belgeGonder, istek } from './api';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
 import { sayiOku } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, SoruIpucu } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { dugmeRenk } from './dugmeRenk';
 
@@ -203,7 +203,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
   );
 }
 
-interface Siparisler { siparisler: { kimlik: string; siparis_no: string; statu: string; kdv_haric_eur: string; ticari_unvan: string }[]; girisler: { kimlik: string; kayit_no: string; siparis_ref: string; miktar: string; lot_no: string; kabul_karari: string | null; benim: boolean }[] }
+interface Siparisler { siparisler: { kimlik: string; siparis_no: string; statu: string; kdv_haric_eur: string; ticari_unvan: string; portalsiz?: boolean; faturalar?: string | null }[]; girisler: { kimlik: string; kayit_no: string; siparis_ref: string; miktar: string; lot_no: string; kabul_karari: string | null; benim: boolean }[] }
 
 /** YG-823, YG-404, YG-1589: sipariş Tedarik Sorumlusundan onay zincirine gider; giriş kontrolünü Saha Sorumlusu, yoksa Teknik Uzman yapar. */
 /** YG-1692: koşullu kabul süresi; Dosya Sorumlusu gerekçeyle bir kez 15 gün uzatma talep eder (Gönderilecek: Kalite Müdürü). */
@@ -221,11 +221,12 @@ function KosulUzatma({ id, ds }: { id: string; ds: boolean }) {
 export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) {
   const [f, setF] = useState({ dil: 'Türkçe', tedarikci: '', teklifRef: '', kullanim: '', teslimTarihi: '', teslimYeri: '', olcut: '', gerekce: '', tanim: '', parcaNo: '', miktar: '1', birim: 'adet', bedel: '' });
   const [v, setV] = useState<Siparisler | null>(null); const [ted, setTed] = useState<{ kimlik: string; ticari_unvan: string; engel: string | null }[]>([]); const [yer, setYer] = useState<{ kimlik: string; ticari_unvan: string }[]>([]);
-  const [g, setG] = useState({ lot: '', irsaliye: '', miktar: '', bekletmeYeri: '', sonKullanma: '' }); const [fa, setFa] = useState({ no: '', tarih: '', tutar: '' });
+  const [g, setG] = useState({ lot: '', irsaliye: '', miktar: '', bekletmeYeri: '', sonKullanma: '' }); const [fa, setFa] = useState({ no: '', tarih: '', tutar: '' }); const [tf, setTf] = useState({ no: '', tarih: '', tutar: '', belge: '' });
   const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
   const ts = roller.includes('Tedarik Sorumlusu');
   // YK-1: üçlü eşleştirmeyi kayıt ucundaki rol listesi kaydeder (Muhasebe ve Finans rolleri, Tedarik Yöneticisi).
   const eslestirir = roller.some((r) => ['Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Tedarik Yöneticisi'].includes(r));
+  const tym = roller.includes('Tedarik Yönetimi Müdürü'); // DNT-Ö4: portalsız tedarikçinin faturası
   const yukle = () => istek<Siparisler>(`/dosya/${id}/siparisler`).then(setV);
   useEffect(() => { void yukle().catch(() => {}); if (ts) { void istek<typeof ted>('/firma/uygunluk?rol=Tedarikçi').then(setTed).catch(() => {}); void istek<typeof yer>('/firma/uygunluk').then(setYer).catch(() => {}); } }, [id]);
   const yap = (p: Promise<unknown>, t: string) => { setHata(''); setNot(''); void p.then(() => { setNot(t); return yukle(); }).catch((x) => setHata((x as Error).message)); };
@@ -246,6 +247,13 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
             <label htmlFor={`g-sk-${s.kimlik}`}>Son Kullanma Tarihi (Raf Ömrü Varsa)</label><input id={`g-sk-${s.kimlik}`} type="date" value={g.sonKullanma} onChange={(e) => setG({ ...g, sonKullanma: e.target.value })} />
             <button className="btn2 kucuk birincil" onClick={() => yap(istek(`/siparis/${s.kimlik}/giris`, { satir: 1, lot: g.lot, irsaliye: g.irsaliye, miktar: sayi(g.miktar), bekletmeYeri: g.bekletmeYeri, sonKullanma: g.sonKullanma || undefined }), 'Giriş kaydı teknik kontrole gönderildi.')}>Teknik Kontrole Gönder (Saha Sorumlusu veya Teknik Uzman)</button>
           </>}
+          {s.faturalar && <span className="ipucu">Tedarikçi Faturası: {s.faturalar}</span>}
+          {tym && s.portalsiz && ['Verildi', 'Kısmi Teslim', 'Teslim Alındı'].includes(s.statu) && <fieldset className="rol-secim"><legend>Tedarikçi Faturası (Portal Kullanıcısı Olmayan Tedarikçi) <SoruIpucu etiket="Tedarikçi Faturası" metin="Tedarikçinin portal kullanıcısı olmadığından faturasını siz girersiniz. Faturayı dosyaya yükleyip seçiniz; fatura no, tarih ve KDV hariç EUR tutarı faturadaki gibi yazınız. Ödeme için muhasebe ayrıca üçlü eşleştirme yapar." /></legend>
+            <div className="iki-tarih"><div><label htmlFor={`tf-n-${s.kimlik}`}>Fatura No</label><input id={`tf-n-${s.kimlik}`} value={tf.no} onChange={(e) => setTf({ ...tf, no: e.target.value })} /></div><div><label htmlFor={`tf-t-${s.kimlik}`}>Fatura Tarihi</label><input id={`tf-t-${s.kimlik}`} type="date" value={tf.tarih} onChange={(e) => setTf({ ...tf, tarih: e.target.value })} /></div></div>
+            <label htmlFor={`tf-u-${s.kimlik}`}>KDV Hariç Tutar (EUR)</label><input id={`tf-u-${s.kimlik}`} inputMode="decimal" value={tf.tutar} onChange={(e) => setTf({ ...tf, tutar: e.target.value })} />
+            <BelgeSec ad="Tedarikçi Faturası" bagTuru="Dosya" bagKimligi={id} deger={tf.belge} sec={(k) => setTf({ ...tf, belge: k })} />
+            <button className="btn2 kucuk birincil" disabled={!tf.no.trim() || !tf.tarih || !tf.tutar || !tf.belge} onClick={() => yap(istek(`/siparis/${s.kimlik}/tedarikci-faturasi`, { no: tf.no, tarih: tf.tarih, tutar: sayi(tf.tutar), belge: tf.belge }).then(() => setTf({ no: '', tarih: '', tutar: '', belge: '' })), 'Tedarikçi faturası kaydedildi; muhasebe üçlü eşleştirmeyi yapacak.')}>Faturayı Kaydet</button>
+          </fieldset>}
           {eslestirir && ['Kısmi Teslim', 'Teslim Alındı'].includes(s.statu) && <>
             <div className="iki-tarih"><div><label htmlFor={`fa-n-${s.kimlik}`}>Tedarikçi Fatura No</label><input id={`fa-n-${s.kimlik}`} value={fa.no} onChange={(e) => setFa({ ...fa, no: e.target.value })} /></div><div><label htmlFor={`fa-t-${s.kimlik}`}>Fatura Tarihi</label><input id={`fa-t-${s.kimlik}`} type="date" value={fa.tarih} onChange={(e) => setFa({ ...fa, tarih: e.target.value })} /></div></div>
             <label htmlFor={`fa-u-${s.kimlik}`}>KDV Hariç Tutar (EUR)</label><input id={`fa-u-${s.kimlik}`} inputMode="decimal" value={fa.tutar} onChange={(e) => setFa({ ...fa, tutar: e.target.value })} />
