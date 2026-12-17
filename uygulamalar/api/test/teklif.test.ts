@@ -609,6 +609,23 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
     return { d, t, e: r.json() };
   };
+  it('iç onaydan iade edilen iş emri taslağa döner, Yeniden Gönder ile İç Onayda olur ve onayla yayımlanır (DNT-138)', async () => {
+    const d = await hazir({ sigortaci: 'SG', hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' }); const t = await teklifAc(d); await onayla(t.kimlik);
+    const gn = (await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'))).json().gonderim;
+    await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }); await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 });
+    await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`), yetkili: 'Y' });
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 510 });
+    expect(r.statusCode, r.body).toBe(200);
+    const statu = async () => (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [r.json().kimlik])).rows[0].statu;
+    const k = await o.kart('İş Emri', r.json().kimlik); const ilk = k.zincir.length > 1 ? 'opm' : 'tid';
+    expect((await o.karar(k.kimlik, ilk, 'Gerekçeyle İade Et', 'Kapsam ayrıntısı eksik')).statusCode).toBe(200);
+    expect(await statu()).toBe('Taslak');
+    expect((await o.karar(k.kimlik, 'oy', 'Yeniden Gönder')).statusCode).toBe(200);
+    expect(await statu()).toBe('İç Onayda');
+    if (k.zincir.length > 1) await o.karar(k.kimlik, 'opm', 'Onaya Gönder');
+    expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
+    expect(await statu()).toBe('Kabul Bekliyor');
+  }, 120_000);
   it('atık sorumlusu kaydolur; aynı branşta geçmişin en az yarısında tehlikeli atık varsa öneri gelir (YG330-ATIK)', async () => {
     const { d, e } = await onarim(); const br = `Atık ${Math.random()}`;
     await o.sup.query(`UPDATE is_emri SET ana_brans = $2 WHERE kimlik = $1`, [e.kimlik, br]);

@@ -171,7 +171,9 @@ kapanisKaydet('İş Emri', async (c, k, karar) => {
     await (await import('./kesif_talebi.js')).gonderimeHazirla(c, { kimlik: e.kimlik, is_emri_no: e.is_emri_no, dosya_ref: e.dosya_ref });
   } else if (karar === 'Onayla') await yayimla(c, e);
   else if (karar === 'Reddet') await c.query(`UPDATE is_emri SET statu = 'İptal', guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik]);
-  else if (karar === 'Gerekçeyle İade Et') await c.query(`UPDATE is_emri SET statu = 'Taslak', guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik]);
+  // DNT-138: önceki onay kademesine iadede iş emri İç Onayda kalır; yalnız hazırlayana iadede taslağa döner, hazırlayan "Yeniden Gönder" deyince yeniden İç Onayda olur.
+  else if (karar === 'Gerekçeyle İade Et' && (await c.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0]?.durum === 'İade Edildi') await c.query(`UPDATE is_emri SET statu = 'Taslak', guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'İç Onayda'`, [e.kimlik]);
+  else if (karar === 'Yeniden Gönder') await c.query(`UPDATE is_emri SET statu = 'İç Onayda', guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [e.kimlik]);
 });
 
 /** YG-071, YG-378: ilerleme doğrulanmış miktar ÷ onaylı miktar; elle girilemez, iyimser yuvarlanmaz (aşağı). */
