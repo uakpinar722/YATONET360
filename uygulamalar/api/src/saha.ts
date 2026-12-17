@@ -120,6 +120,8 @@ kapanisKaydet('Dosya Kapanışı', async (c, k, karar, yapan) => {
   // YG-086: teslim tarihi teslim kaydından (yoksa teknik kapanış günü); kanuni sorumluluk bitişi teslim + 24 ay, elle değişmez.
   if (t.cikis_statusu === 'Teknik Kapalı') await dosyaTeslimTarihiYaz(c, t.dosya_ref);
   await statuYaz(c, { kimlik: t.dosya_ref, statu: t.statu, asama: t.asama }, { statu: t.cikis_statusu, asama: t.asama }, `Kapanış onayı${t.kapanma_nedeni ? `: ${t.kapanma_nedeni}` : ''}`, yapan);
+  if (t.cikis_statusu === 'Teknik Kapalı') await (await import('./ticari.js')).maliKapanisGorevi(c, t.dosya_ref); // DNT-140: tahsilat ve ödemeler önceden bittiyse
+  else await kartlariKapat(c, { tur: 'Mali Kapanış Hazır', nesne: t.dosya_ref, durum: ['Bekliyor'] });
 });
 
 kapanisKaydet('Dosya Yeniden Açma', async (c, k, karar, yapan) => {

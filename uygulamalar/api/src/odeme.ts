@@ -195,6 +195,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
       }
       if (!(await c.query(`UPDATE odeme_talimati SET durum = 'Ödendi', odeyen_ref = $2, odeme_zamani = now(), banka_referansi = $3 WHERE kimlik = $1 AND durum = 'Onaylandı'`, [id, o.kullanici, referans])).rowCount) throw Object.assign(new Error('Ödeme talimatı onaylı değildir veya ödenmiştir.'), { statusCode: 409 });
       if (t.hakedis_ref) await hakedisSonuc(c, t.hakedis_ref);
+      if (t.dosya_ref) await (await import('./ticari.js')).maliKapanisGorevi(c, t.dosya_ref); // DNT-140
       if (t.avans_ref) { // YG-842: ödenen avans sonraki hakedişten düşülür
         await c.query(`UPDATE firma_malzeme_avansi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.avans_ref]);
         await c.query(`INSERT INTO hakedis_mahsubu (kurulus_ref, dosya_ref, tur, tutar_eur, kalan_eur, aciklama, statu, hazirlayan_ref) VALUES ($1,$2,'Malzeme Avansı',$3,$3,'Ödenen malzeme avansı','Onaylandı',$4)`, [t.kurulus_ref, t.avans_dosya, t.tutar_eur, o.kullanici]);

@@ -63,6 +63,20 @@ export async function avansGoreviAc(c: Pool | PoolClient, dosya: string): Promis
     ...(t.ticari_sorumlu_ref ? { sahipKullanici: t.ticari_sorumlu_ref } : { sahipRol: await rolId(c, TICARI) }), nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
 }
 
+/**
+ * DNT-140: teknik kapanışı yapılmış dosyada müşteri faturaları tahsil edilip firma hakedişleri ödenince Dosya Sorumlusuna "Mali Kapanış Hazır" görevi açılır
+ * (kapanış kapısının "Tahsilat Bekliyor" ve "Firma Ödemesi Bekliyor" ölçütleriyle aynı). Önceden mali kapanışı hatırlatan bir görev yoktu.
+ */
+export async function maliKapanisGorevi(c: Pool | PoolClient, dosya: string): Promise<void> {
+  const d = (await c.query(`SELECT dosya_no, statu, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (!d || d.statu !== 'Teknik Kapalı' || !d.dosya_sorumlusu_ref) return;
+  if (!(await c.query(`SELECT 1 FROM musteri_faturasi WHERE dosya_ref = $1 AND durum <> 'Reddedildi' LIMIT 1`, [dosya])).rowCount) return;
+  if ((await c.query(`SELECT 1 FROM musteri_faturasi WHERE dosya_ref = $1 AND durum NOT IN ('Tahsil Edildi', 'Reddedildi') LIMIT 1`, [dosya])).rowCount) return;
+  if ((await c.query(`SELECT 1 FROM hakedis WHERE dosya_ref = $1 AND statu NOT IN ('Ödendi', 'Reddedildi') LIMIT 1`, [dosya])).rowCount) return;
+  if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Mali Kapanış Hazır' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [dosya])).rowCount) return;
+  await kartAc(c, { tur: 'Mali Kapanış Hazır', kategori: 'gorev', baslik: `${d.dosya_no} · Mali Kapanış Hazır`, ozet: 'Tahsilat ve firma ödemeleri tamamlandı; Kapanış Kontrolünden dosyayı Kapalı statüsüne gönderiniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
+}
+
 /** YG-838: bedeli 10.000,00 EUR'yu aşan iş emrinde brütten %5 kesinti; 12 ay sonra serbest bırakılır. */
 export function hakedisKesintisi(brut: number, isEmriBedeli: number, esik = 10000, oran = 5, teminatMektubu = false): number {
   return !teminatMektubu && isEmriBedeli > esik ? R2((brut * oran) / 100) : 0;
@@ -833,6 +847,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       await kartKapat(b.db, 'Eksik Tahsilatı İste', nesne);
       await kartAc(b.db, { tur: 'Eksik Tahsilatı İste', kategori: 'gorev', baslik: `${d?.dosya_no ?? ''} · Eksik Tahsilatı İste`, ozet: `Ödeme eksik geldi; kalan ${tutar(kalanEur)} EUR müşteriden ayrıca istenmelidir.`, sahipKullanici: o.kullanici, nesneTuru: g.fatura ? 'Fatura' : 'Ödeme Talebi', nesneKimligi: nesne });
     } else await kartKapat(b.db, 'Eksik Tahsilatı İste', nesne);
+    if (g.fatura) { const fd = (await b.db.query(`SELECT dosya_ref FROM musteri_faturasi WHERE kimlik::text = $1`, [g.fatura])).rows[0]?.dosya_ref; if (fd) await maliKapanisGorevi(b.db, fd); } // DNT-140
     return sonuc;
   });
 
@@ -874,6 +889,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const alan = { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'bağlantı': b.webAdresi, link: b.webAdresi, Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zaman, 'date time': zaman };
       const kut = kutuAyikla(s0.metin).kutular.map((k) => ({ ad: k.replace(/\[([^\]]+)\]/g, (_t, a: string) => (alan as Record<string, string>)[a] ?? a), zorunlu: true }));
       await teslimKaydiKayitEkle(c, { dosya_ref: id, teslim_eden_ref: secilen, envanter_eksik: envanterEksik?.trim() || null, teslim_eden_rolu: ad.rol, baslatan_ref: o.kullanici }, []); // YG-724, YG-1434
+      await kartKapat(c, 'Teslim Talebi', id); // DNT-139: firmanın teslim talebi teslim başlatılınca karşılanır; önceden 24 saatte kendiliğinden uyuşmazlığa yükseliyordu
       await (await import('./uyum.js')).uyumOlay(c, 'teslim', 'Dosya', id); // YG-1546
       await onayTalebiAc(c, { dosya: id, ony: 'ONY-27', dil, alanlar: alan, baslikAlanlari: alan, kutular: kut, formTuru: 'Teslim Kararı', taraf: sah.kimlik, kullanici: sah.kullanici_ref, aliciAd: sah.kisi_adi_soyadi, telefon: sah.telefon, eposta: sah.eposta, belgeAdi: 'Teslim Tutanağı', hazirlayan: o.kullanici, gun: 7, webAdresi: b.webAdresi });
       return { durum: 'Teslim Onayı Bekleniyor', teslimEden: secilen, teslimEdenRolu: ad.rol };
