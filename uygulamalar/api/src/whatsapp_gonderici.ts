@@ -63,14 +63,14 @@ export async function metaSablonIsle(db: Pool, e: Record<string, string | undefi
   const kok = `https://graph.facebook.com/${META_SURUM}/${waba}/message_templates`; const h = { authorization: `Bearer ${jeton}`, 'content-type': 'application/json' };
   for (const r of (await db.query(`SELECT kimlik, meta_adi, dil, govde FROM whatsapp_sablonu WHERE durum = 'Onaylandı' AND meta_inceleme = 'Gönderilmedi' AND govde IS NOT NULL LIMIT 20`)).rows) {
     const n = (r.govde.match(/\{\{\d+\}\}/g) ?? []).length;
-    const y = await getir(kok, { method: 'POST', headers: h, body: JSON.stringify({ name: r.meta_adi, language: r.dil, category: 'UTILITY', components: [{ type: 'BODY', text: r.govde, ...(n ? { example: { body_text: [Array.from({ length: n }, (_, i) => `ornek${i + 1}`)] } } : {}) }] }) });
+    const y = await getir(kok, { method: 'POST', headers: h, body: JSON.stringify({ name: r.meta_adi, language: r.dil, category: 'UTILITY', components: [{ type: 'BODY', text: r.govde, ...(n ? { example: { body_text: [Array.from({ length: n }, (_, i) => `ornek${i + 1}`)] } } : {}) }] }), signal: AbortSignal.timeout(15_000) }); // DNT-149
     const j = await y.json() as { id?: string; status?: string; error?: { message?: string } };
     if (!y.ok || !j.id) { await db.query(`UPDATE whatsapp_sablonu SET meta_inceleme = 'Meta Reddetti', meta_red_nedeni = $2, meta_gonderim_zamani = now() WHERE kimlik = $1`, [r.kimlik, (j.error?.message ?? String(y.status)).slice(0, 500)]); s.sonuclanan++; continue; }
     await db.query(`UPDATE whatsapp_sablonu SET meta_inceleme = $2, meta_kimligi = $3, meta_gonderim_zamani = now() WHERE kimlik = $1`, [r.kimlik, j.status === 'APPROVED' ? 'Meta Onayladı' : 'Meta İncelemesinde', j.id]); s.gonderilen++;
   }
   const bekleyen = (await db.query(`SELECT kimlik, meta_adi, dil FROM whatsapp_sablonu WHERE meta_inceleme = 'Meta İncelemesinde'`)).rows;
   if (bekleyen.length) {
-    const y = await getir(`${kok}?fields=name,language,status,rejected_reason&limit=200`, { headers: h });
+    const y = await getir(`${kok}?fields=name,language,status,rejected_reason&limit=200`, { headers: h, signal: AbortSignal.timeout(15_000) });
     const l = ((await y.json()) as { data?: { name: string; language: string; status: string; rejected_reason?: string }[] }).data ?? [];
     for (const r of bekleyen) {
       const m = l.find((x) => x.name === r.meta_adi && x.language.startsWith(r.dil)); if (!m || !['APPROVED', 'REJECTED'].includes(m.status)) continue;
@@ -90,7 +90,7 @@ export function metaWhatsappGondericisi(e: Record<string, string | undefined>, g
   const tel = e.WHATSAPP_TELEFON_KIMLIGI; const jeton = e.WHATSAPP_ERISIM_JETONU;
   if (!tel || !jeton) return null;
   const api = async (yol: string, govde: object | FormData) => {
-    const r = await getir(`https://graph.facebook.com/${META_SURUM}/${tel}/${yol}`, { method: 'POST', headers: { authorization: `Bearer ${jeton}`, ...(govde instanceof FormData ? {} : { 'content-type': 'application/json' }) }, body: govde instanceof FormData ? govde : JSON.stringify(govde) });
+    const r = await getir(`https://graph.facebook.com/${META_SURUM}/${tel}/${yol}`, { method: 'POST', headers: { authorization: `Bearer ${jeton}`, ...(govde instanceof FormData ? {} : { 'content-type': 'application/json' }) }, body: govde instanceof FormData ? govde : JSON.stringify(govde), signal: AbortSignal.timeout(60_000) }); // DNT-149: medya yüklemesi dahil
     const j = await r.json() as { messages?: { id: string }[]; id?: string; error?: { message?: string } };
     if (!r.ok) throw new Error(`WhatsApp: ${j.error?.message ?? r.status}`);
     return j;

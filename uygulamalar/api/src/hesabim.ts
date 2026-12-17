@@ -149,7 +149,7 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
  * Ortam: IYS_KULLANICI, IYS_PAROLA, IYS_KODU, IYS_MARKA_KODU, isteğe bağlı IYS_API_ADRESI (varsayılan https://api.iys.org.tr); eksikse çalışmaz.
  */
 export const IYS_TURU: Record<string, string> = { SMS: 'MESAJ', WhatsApp: 'MESAJ', 'E-posta': 'EPOSTA', Telefon: 'ARAMA' };
-type IysGetir = (adres: string, s: { method: string; headers: Record<string, string>; body: string }) => Promise<{ status: number; text(): Promise<string> }>;
+type IysGetir = (adres: string, s: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ status: number; text(): Promise<string> }>;
 const iysZaman = (z: Date) => new Date(z.getTime() + 3 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
 export function iysTelefon(t: string | null): string | null {
   const r = (t ?? '').replace(/\D/g, ''); const n = r.startsWith('90') ? r.slice(2) : r.startsWith('0') ? r.slice(1) : r;
@@ -170,12 +170,12 @@ export async function iysBildirimIsle(db: Pool, e: Record<string, string | undef
     if (!tur || !alici || (r.durum === 'Geri Alındı' && r.geri_alma_kanali === 'İYS')) { await db.query(`UPDATE acik_riza SET iys_bildirim_zamani = now() WHERE kimlik = $1`, [r.kimlik]); s.atlanan++; continue; }
     try {
       if (!jeton) {
-        const t = await getir(`${kok}/oauth2/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: e.IYS_KULLANICI, password: e.IYS_PAROLA, grant_type: 'password' }) });
+        const t = await getir(`${kok}/oauth2/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: e.IYS_KULLANICI, password: e.IYS_PAROLA, grant_type: 'password' }), signal: AbortSignal.timeout(15_000) }); // DNT-149
         if (t.status !== 200) throw new Error(`İYS yetkilendirme ${t.status}`);
         jeton = (JSON.parse(await t.text()) as { access_token: string }).access_token;
       }
       const ret = r.durum === 'Geri Alındı';
-      const y = await getir(`${kok}/sps/${encodeURIComponent(e.IYS_KODU)}/brands/${encodeURIComponent(e.IYS_MARKA_KODU)}/consents`, { method: 'POST', headers: { authorization: `Bearer ${jeton}`, 'content-type': 'application/json' },
+      const y = await getir(`${kok}/sps/${encodeURIComponent(e.IYS_KODU)}/brands/${encodeURIComponent(e.IYS_MARKA_KODU)}/consents`, { method: 'POST', signal: AbortSignal.timeout(15_000), headers: { authorization: `Bearer ${jeton}`, 'content-type': 'application/json' },
         body: JSON.stringify({ consentDate: iysZaman(new Date(ret ? r.geri_alma_zamani : r.onay_zamani)), source: 'HS_WEB', recipient: alici, recipientType: 'BIREYSEL', status: ret ? 'RET' : 'ONAY', type: tur }) });
       if (y.status < 200 || y.status >= 300) throw new Error(`İYS ${y.status}: ${(await y.text()).slice(0, 200)}`);
       await db.query(`UPDATE acik_riza SET iys_bildirim_zamani = now() WHERE kimlik = $1`, [r.kimlik]); s.gonderilen++;

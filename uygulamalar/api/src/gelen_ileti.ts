@@ -212,11 +212,11 @@ const MEDYA_AZAMI = 16 * 1024 * 1024;
 /** YG-566: sağlayıcı erişim jetonu tanımlıysa medya Graph API'den indirilir ve dosyaya belge olarak bağlanır; çalıştırılabilir ve izinsiz tür alınmaz. */
 export async function medyaIndir(c: PoolClient, i: { kimlik: string; medya_kimligi: string; medya_adi: string | null; icerik_turu: string }, dosya: string, yapan: string, getir: typeof fetch = fetch): Promise<string | null> {
   const jeton = ortamOku().WHATSAPP_ERISIM_JETONU; if (!jeton) return null;
-  const meta = await (await getir(`https://graph.facebook.com/v21.0/${encodeURIComponent(i.medya_kimligi)}`, { headers: { authorization: `Bearer ${jeton}` } })).json() as { url?: string; mime_type?: string; file_size?: number };
+  const meta = await (await getir(`https://graph.facebook.com/v21.0/${encodeURIComponent(i.medya_kimligi)}`, { headers: { authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(15_000) })).json() as { url?: string; mime_type?: string; file_size?: number };
   const uzanti = IZINLI_UZANTI[(meta.mime_type ?? '').split(';')[0]!.trim()];
   if (!meta.url || !uzanti) throw new Error('Medya türü kabul edilmiyor');
   if ((meta.file_size ?? 0) > MEDYA_AZAMI) throw new Error('Medya boyutu sınırı aşıyor');
-  const v = Buffer.from(await (await getir(meta.url, { headers: { authorization: `Bearer ${jeton}` } })).arrayBuffer());
+  const v = Buffer.from(await (await getir(meta.url, { headers: { authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(60_000) })).arrayBuffer() /* DNT-149 */);
   const { Depo, icerikHatasi } = await import('./depo.js');
   const hata = icerikHatasi(uzanti, v); if (hata) throw new Error(hata);
   const depo = new Depo(); const al = await depo.al(Readable.from(v), MEDYA_AZAMI + 1); const anahtar = depo.yerlestir(al.yol, al.ozet);

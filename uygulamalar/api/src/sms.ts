@@ -34,7 +34,7 @@ export function smtpGondericisi(e: Record<string, string | undefined>, tasiyici?
   const g = {
     gercekSaglayici: true as const,
     async gonder(alici: string, metin: string, ekler?: EpostaEki[], konu?: string) {
-      if (!t) { const nm = await import('nodemailer'); t = nm.createTransport({ host: e.EPOSTA_SMTP_SUNUCU, port: Number(e.EPOSTA_SMTP_PORT || 587), secure: Number(e.EPOSTA_SMTP_PORT) === 465, auth: { user: e.EPOSTA_OPERASYON_KULLANICI, pass: e.EPOSTA_OPERASYON_PAROLA } }); }
+      if (!t) { const nm = await import('nodemailer'); t = nm.createTransport({ host: e.EPOSTA_SMTP_SUNUCU, port: Number(e.EPOSTA_SMTP_PORT || 587), secure: Number(e.EPOSTA_SMTP_PORT) === 465, auth: { user: e.EPOSTA_OPERASYON_KULLANICI, pass: e.EPOSTA_OPERASYON_PAROLA }, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 }); } // DNT-149: SMTP takılırsa gönderim turu 10 dakika beklemez
       await t.sendMail({ from: { name: gondericiAdi(e), address: adres }, replyTo: adres, to: alici, subject: konu?.trim() || 'LİMİT GLOBAL MARINE', text: metin, attachments: (ekler ?? []).map((x) => ({ filename: x.ad, path: x.yol })) });
     },
   };
