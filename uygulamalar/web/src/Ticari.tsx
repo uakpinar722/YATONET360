@@ -289,6 +289,15 @@ function CekinceKarari({ kimlik, cekince, yap }: { kimlik: string; cekince: stri
     <button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/cekince-karari`, { karar: 'Ret', gerekce: g.trim() }), 'Çekince reddedildi; iş emri iptal edildi, firma değiştirme görevi açıldı.')}>Çekinceyi Reddet</button></div></>;
 }
 
+/** DNT-130: teklif revizyonu yeni sürüm açar, önceki sürüm Yerine Geçti olur, bekleyen onay kartı ve müşteri onayı düşer. Önceden düğmesi yoktu. */
+function TeklifRevizyonu({ teklif, yap }: { teklif: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
+  const [n, setN] = useState('');
+  return <details><summary><span className="oz-bas">Revizyon Aç</span></summary>
+    <label htmlFor={`rv-${teklif}`}>Revizyon Nedeni</label><input required id={`rv-${teklif}`} value={n} onChange={(e) => setN(e.target.value)} placeholder="Ör. Firma fiyatı düzeltildi; 3. kalem miktarı keşifle güncellendi" />
+    <button className="btn2 kucuk ertele" disabled={!n.trim()} onClick={() => void yap(() => istek(`/teklif/${teklif}/revizyon`, { neden: n.trim() }), 'Yeni sürüm taslak olarak açıldı; önceki sürüm yerine geçti.')}>Revizyon Aç</button>
+  </details>;
+}
+
 /** DNT-125: avans ve keşif ücreti gibi ödeme taleplerinin havale tahsilatı; önceden yalnız faturaya tahsilat girilebiliyordu, avans "Ödendi" olmadığı için onarım başlamıyordu. */
 function TalepTahsilati({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
   const [tt, setTt] = useState(''); const [tr, setTr] = useState(''); const [rf, setRf] = useState('');
@@ -388,6 +397,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {rollerim.includes('Dosya Sorumlusu') && t.statu === 'Karar' && <CaymaKaydi teklif={t.kimlik} yap={yap} />}
               {rollerim.includes('Dosya Sorumlusu') && t.statu === 'Gönderildi' && t.teklif_muhatabi !== 'Sigorta Şirketi' && <IslakImzaKarari dosya={id} teklif={t.kimlik} yap={yap} />}
               {t.statu === 'Onaylı' && <button className="btn2 kucuk" onClick={() => void yap(() => istek<{ durum: string }>(`/teklif/${t.kimlik}/gonder`, {}).then((r) => { window.dispatchEvent(new Event('sigorta-gonderim')); return { uyari: r.durum === 'Teyit Bekliyor' ? 'Sigortaya gönderim için iki teyit gereklidir; aşağıdaki bölümden teyit ediniz.' : 'Gönderildi.' }; }))}>Gönder</button>}
+              {ticari && ['İç Onayda', 'Onaylı', 'Gönderildi', 'Süresi Doldu'].includes(t.statu) && <TeklifRevizyonu teklif={t.kimlik} yap={yap} />}{/* DNT-130 */}
               {t.statu === 'Karar' && ticari && <>
                 <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/proforma`, {}), 'Proforma onaya gönderildi.')}>Proforma Hazırla</button>
                 <TicariBekletme dosya={id} yap={yap} />

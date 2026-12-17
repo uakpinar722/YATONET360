@@ -434,6 +434,9 @@ describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
     expect((await o.ist('POST', `/api/teklif/${g.t.kimlik}/revizyon`, c, { neden: 'Kapsam değişti' })).statusCode).toBe(409); // yerine geçen sürüm yeniden revize edilmez
     expect((await o.sup.query(`SELECT statu FROM fiyat_teklifi WHERE kimlik = $1`, [g.t.kimlik])).rows[0].statu).toBe('Yerine Geçti');
     expect((await o.ist('GET', `/api/onay/${g.belirtec}`)).json().durum).toBe('İptal');
+    { // DNT-130: karar verilmiş teklif revize edilmez
+      await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = 'Tam Onay' WHERE kimlik = $1`, [r.json().kimlik]);
+      const k = await o.ist('POST', `/api/teklif/${r.json().kimlik}/revizyon`, c, { neden: 'Kapsam değişti' }); expect(k.statusCode).toBe(409); expect(k.json().hata).toContain('ek fiyat teklifi'); }
   });
 });
 

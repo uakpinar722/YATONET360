@@ -37,9 +37,11 @@ describe('CEO giriş formu doldurmaz (CEO-1)', () => {
     const asi = await o.gir('asi'); const ds = await o.gir('ds');
     const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
     const ileri = (g: number) => new Date(Date.now() + g * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+    // İzin günü hafta sonuna düşerse 'çalışma günü yok' hatası alınır; ilk hafta içi güne kaydırılır (test tarihe bağlı kırılıyordu).
+    const isGunu = (g: number) => { let n = g; while ([0, 6].includes(new Date(`${ileri(n)}T12:00:00Z`).getUTCDay())) n++; return ileri(n); };
     const ceoRol = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'CEO'`)).rows[0].kimlik as string;
     const istekler: [string, string, object][] = [
-      ['/api/izin', 'izin_talebi', { tur: 'Mazeret', baslangic: ileri(30), bitis: ileri(30) }],
+      ['/api/izin', 'izin_talebi', { tur: 'Mazeret', baslangic: isGunu(30), bitis: isGunu(30) }],
       ['/api/masraf', 'personel_masraf_fisi', { tur: 'Yemek', tarih: bugun, tutarTl: 400, kur: 40, belgeOzeti: 'CEO-F1' }],
       ['/api/ozel-arac-onayi', 'ozel_arac_onayi', { tarih: ileri(10), guzergah: 'Bodrum–Göcek', gerekce: 'Saha ziyareti' }],
       ['/api/seyahat', 'seyahat_talebi', { cikis: 'İstanbul', varis: 'Bodrum', gidis: ileri(20), donus: ileri(21), ulasim: 'Uçak (Ekonomi)', mesafeKm: 700, gerekce: 'Müşteri ziyareti' }],
