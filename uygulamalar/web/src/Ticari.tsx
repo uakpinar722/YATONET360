@@ -289,6 +289,15 @@ function CekinceKarari({ kimlik, cekince, yap }: { kimlik: string; cekince: stri
     <button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/cekince-karari`, { karar: 'Ret', gerekce: g.trim() }), 'Çekince reddedildi; iş emri iptal edildi, firma değiştirme görevi açıldı.')}>Çekinceyi Reddet</button></div></>;
 }
 
+/** DNT-144: ödeme tamamlanmadan teslim gerekiyorsa Dosya Sorumlusu gerekçeyle Genel Müdür Yardımcısı onayına istisna sunar; önceden ekranda yoktu. */
+function TeslimIstisnasi({ dosya, yap }: { dosya: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
+  const [g, setG] = useState('');
+  return <details><summary><span className="oz-bas">Ödeme Beklenmeden Teslim İstisnası</span></summary>
+    <label htmlFor={`ti-${dosya}`}>İstisna Gerekçesi</label><input required id={`ti-${dosya}`} value={g} onChange={(e) => setG(e.target.value)} placeholder="Ör. Yat sahibi ödeme taahhüdü verdi; sezon başlangıcı" />
+    <button className="btn2 kucuk ertele" disabled={!g.trim()} onClick={() => void yap(() => istek(`/dosya/${dosya}/teslim-istisnasi`, { gerekce: g.trim() }), 'Teslim istisnası Genel Müdür Yardımcısı onayına gönderildi.')}>İstisnayı Onaya Gönder</button>
+  </details>;
+}
+
 /** DNT-130: teklif revizyonu yeni sürüm açar, önceki sürüm Yerine Geçti olur, bekleyen onay kartı ve müşteri onayı düşer. Önceden düğmesi yoktu. */
 function TeklifRevizyonu({ teklif, yap }: { teklif: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
   const [n, setN] = useState('');
@@ -467,6 +476,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
       </Blok>
       {m && <Blok baslik="Ödeme ve Fatura">
         {m.teslimEngeli && <div className="uyari">Teslim Engeli: {m.teslimEngeli}</div>}
+        {m.teslimEngeli?.startsWith('Ödeme bekleniyor') && (rollerim.includes('Dosya Sorumlusu') || rollerim.includes('Yedek Sorumlu')) && <TeslimIstisnasi dosya={id} yap={yap} />}{/* DNT-144 */}
         {m.odemeTalepleri.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Tür</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th>{ticari && <th>İşlem</th>}</tr></thead><tbody>{m.odemeTalepleri.map((o) => <tr key={o.kimlik}><td data-ad="Tür"><b>{o.tur}</b></td><td data-ad="Tutar" className="tutar">{eur(o.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(o.durum)}`}>{o.durum}</em></td>{ticari && <td data-ad="İşlem">{o.durum === 'Gönderildi' && <TalepTahsilati kimlik={o.kimlik} yap={yap} />}</td>}</tr>)}</tbody></STablo></div>}
         {m.faturalar.map((f) => (
           <div key={f.kimlik} className="soru">

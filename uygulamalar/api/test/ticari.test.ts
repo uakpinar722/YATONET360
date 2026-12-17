@@ -406,7 +406,9 @@ describe('teslim kilidi (YG-087, YG-910, YG-216)', () => {
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teslim-durumu`, await o.gir('ds'))).json().engel).toContain('Ödeme bekleniyor');
     await o.sup.query(`UPDATE dosya SET asama = 'Teslim' WHERE kimlik = $1`, [d.kimlik]);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, await o.gir('ds'))).statusCode).toBe(409);
-    await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-istisnasi`, await o.gir('ds'), { gerekce: 'Özel durum' });
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-istisnasi`, await o.gir('tu'), { gerekce: 'Özel durum' })).statusCode).toBe(403); // DNT-144
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-istisnasi`, await o.gir('ds'), { gerekce: 'Özel durum' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-istisnasi`, await o.gir('ds'), { gerekce: 'Tekrar' })).statusCode).toBe(409);
     await o.karar((await o.kart('Teslim İstisnası', d.kimlik)).kimlik, 'gmy', 'Onayla');
     expect(await teslimEngeli(o.db, d.kimlik)).toBeNull();
     { // YG-1434: teknik kabulsüz onarım iş emri veya sonuçlanmamış test teslimi kilitler (istisna açmaz)

@@ -861,7 +861,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { gerekce } = (i.body ?? {}) as { gerekce?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
-    const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    const d = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref, yedek_sorumlu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    if (d.dosya_sorumlusu_ref !== o.kullanici && d.yedek_sorumlu_ref !== o.kullanici) return y.code(403).send({ hata: 'Teslim istisnasını Dosya Sorumlusu ister.' }); // DNT-144
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Teslim İstisnası' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Teslim istisnası onay beklemektedir.' });
     await kartAc(b.db, { tur: 'Teslim İstisnası', baslik: `${d.dosya_no} · Teslim İstisnası`, ozet: gerekce.trim(), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Genel Müdür Yardımcısı')], nesneTuru: 'Dosya', nesneKimligi: id });
     return { durum: 'Onaya Gönderildi' };
   });
