@@ -888,6 +888,27 @@ describe('firma kapsama raporu (YG-1660)', () => {
   });
 });
 
+describe('firma çekincesi kararı (DNT-Ö3)', () => {
+  it('Dosya Sorumlusu gerekçeyle kabul ederse iş emri Başlangıç Kontrolüne geçer, reddederse iptal olur ve firma değiştirme görevi açılır', async () => {
+    const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik);
+    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'FC','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-FC${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    const ac = async (n: string) => { const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, cekince_aciklamasi, hazirlayan_ref) VALUES ($1,'KN',$2,$3,'M','K','Çekinceli','Malzeme 3 gün gecikir',$4) RETURNING kimlik`, [`${d.dosyaNo}-${n}`, d.kimlik, f, o.K.ds])).rows[0].kimlik as string;
+      await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_kullanici_ref, nesne_turu, nesne_kimligi) VALUES ('Firma Çekincesi','gorev','Ç',$1,'İş Emri',$2)`, [o.K.ds, e]); return e; };
+    const e1 = await ac('KN01'); const u = (e: string) => `/api/is-emri/${e}/cekince-karari`;
+    expect((await o.ist('POST', u(e1), await o.gir('oy'), { karar: 'Kabul', gerekce: 'G' })).statusCode).toBe(403);
+    expect((await o.ist('POST', u(e1), await o.gir('ds'), { karar: 'Kabul' })).statusCode).toBe(400);
+    { const r = await o.ist('POST', u(e1), await o.gir('ds'), { karar: 'Kabul', gerekce: 'Gecikme teslim süresini etkilemiyor' }); expect(r.statusCode, r.body).toBe(200); }
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [e1])).rows[0].statu).toBe('Başlangıç Kontrolünde');
+    expect((await o.kart('Firma Çekincesi', e1)).durum).toBe('Tamamlandı');
+    expect((await o.ist('POST', u(e1), await o.gir('ds'), { karar: 'Kabul', gerekce: 'Tekrar' })).statusCode).toBe(409);
+    const e2 = await ac('KN02');
+    expect((await o.ist('POST', u(e2), await o.gir('ds'), { karar: 'Ret', gerekce: 'Gecikme kabul edilemez' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [e2])).rows[0].statu).toBe('İptal');
+    expect((await o.kart('Firma Değiştir', e2)).baslik).toContain('Çekince Reddedildi');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM durum_gecis_ihlali WHERE kayit_turu = 'is_emri' AND kayit_kimligi = ANY($1)`, [[e1, e2]])).rows[0].n).toBe(0);
+  }, 120_000);
+});
+
 describe('firma işi bıraktı (YG-1660)', () => {
   it('iş emri kapanır, Dosya Sorumlusuna görev, Muhasebe ve Finans Müdürüne rücu bilgisi gider', async () => {
     const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik);

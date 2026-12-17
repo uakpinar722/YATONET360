@@ -245,7 +245,7 @@ interface Kayitlar {
   teklifler: { ana_teklif_no?: string | null; bant_disi?: boolean; bant_onayli?: boolean; kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; ara_toplam_eur: string; genel_toplam_eur: string; gecerlilik_bitis_tarihi: string | null; teklif_muhatabi: string }[];
   firma: { kimlik: string; teklif_no: string; durum: string; toplam_eur: string; gecerlilik: string; aralik_disi?: number }[];
   zarfSapmalari: { kimlik: string; aciklama: string; is_emri_no: string }[];
-  isEmirleri: { kimlik: string; is_emri_no: string; is_emri_turu: string; statu: string; mali_limit?: number | null; limit_surumu?: number; namina?: string | null; paket_statusu: string | null; firma_yaniti: string | null; firma: string; ana_is_emri_ref: string | null; aski: { kimlik: string; oneri: string } | null }[];
+  isEmirleri: { kimlik: string; is_emri_no: string; is_emri_turu: string; statu: string; cekince_aciklamasi?: string | null; mali_limit?: number | null; limit_surumu?: number; namina?: string | null; paket_statusu: string | null; firma_yaniti: string | null; firma: string; ana_is_emri_ref: string | null; aski: { kimlik: string; oneri: string } | null }[];
 }
 interface Mali { hakedisDogrular?: boolean; kredi: { acik: number; limit: number; oran: number; uyari: boolean; asim: boolean; buyuk: boolean } | null; itirazlar: { kimlik: string; fatura_ref: string; kalem: string; tutar_eur: string; durum: string; yanit: string | null; yanit_son: string }[]; gecikme: { fatura: string; gun: number; tur: string; oran: number | null; faiz: number | null }[]; sigortali: boolean; ayriKalemler: { kimlik: string; tur: string; aciklama: string; tutar_eur: string; durum: string }[]; isEmirleri: { kimlik: string; is_emri_no: string; kurulus_ref: string; ticari_unvan: string }[]; odemeTalepleri: { kimlik: string; tur: string; tutar_eur: string; son_tarih: string; durum: string }[]; faturalar: { kimlik: string; proforma_no: string; durum: string; fatura_no: string | null; toplam_eur: string; toplam_tl: string | null; vade: string | null; tahsil_edilen_eur: string }[]; hakedisler: { kimlik: string; hakedis_no: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no?: string | null; talimatsiz?: boolean }[]; teslimEngeli: string | null }
 
@@ -278,6 +278,15 @@ function AskiKarari({ aski, yap }: { aski: { kimlik: string; oneri: string }; ya
   return <><label htmlFor={`ak-${aski.kimlik}`}>Firma Geçici Askıda · Karar</label><select id={`ak-${aski.kimlik}`} value={k} onChange={(e) => setK(e.target.value)}>{['Güvenli Durdurma', 'Kontrollü Devam', 'Ek Gözetim', 'Devir'].map((x) => <option key={x}>{x}</option>)}</select>
     {k !== aski.oneri && <><label htmlFor={`akg-${aski.kimlik}`}>Gerekçe</label><input required id={`akg-${aski.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /></>}
     <button className="btn2 kucuk birincil" disabled={k !== aski.oneri && !g.trim()} onClick={() => void yap(() => istek(`/aski-karari/${aski.kimlik}`, { karar: k, gerekce: g.trim() || undefined }), 'Askı kararı kaydedildi.')}>Kararı Kaydet</button></>;
+}
+
+/** DNT-Ö3 (CEO 17.12.2026): firmanın çekincesi gerekçeyle kabul edilir (iş emri başlangıç kontrolüne geçer) veya reddedilir (iptal, firma değiştirilir). */
+function CekinceKarari({ kimlik, cekince, yap }: { kimlik: string; cekince: string | null; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
+  const [g, setG] = useState('');
+  return <>{cekince && <div className="uyari">Firmanın Çekincesi: {cekince}</div>}
+    <label htmlFor={`ck-${kimlik}`}>Çekince Kararının Gerekçesi</label><input required id={`ck-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />
+    <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!g.trim()} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/cekince-karari`, { karar: 'Kabul', gerekce: g.trim() }), 'Çekince kabul edildi; iş emri başlangıç kontrolüne geçti.')}>Çekinceyi Kabul Et</button>
+    <button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/cekince-karari`, { karar: 'Ret', gerekce: g.trim() }), 'Çekince reddedildi; iş emri iptal edildi, firma değiştirme görevi açıldı.')}>Çekinceyi Reddet</button></div></>;
 }
 
 /** YG-1660: firma işi bırakırsa iş emri kapanır; rücu bilgisi Muhasebe ve Finans Müdürüne gider. */
@@ -408,6 +417,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {!['Taslak', 'İptal'].includes(e.statu) && <Izlenebilirlik isEmri={e.kimlik} />}
               {e.statu === 'Tamamlandı' && tu && <><label htmlFor={`gk-${e.kimlik}`}>Garanti Kaynağı (Garanti Tanımlıysa)</label><select id={`gk-${e.kimlik}`} value={gKay[e.kimlik] ?? ''} onChange={(x) => setGKay({ ...gKay, [e.kimlik]: x.target.value })}><option value="">Seçiniz</option>{['İşçilik', 'Firma Tedariki', 'Üretici', 'Müşteri Tedariki'].map((k) => <option key={k}>{k}</option>)}</select>{/* YG-082 */}<button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: gKay[e.kimlik] || undefined }), 'Teknik kabul kaydedildi.')}>Teknik Kabul</button></>}
               {e.statu === 'Tamamlandı' && rollerim.includes('Dosya Sorumlusu') && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/kapat`, {}))}>Kapat</button>}
+              {e.statu === 'Çekinceli' && rollerim.includes('Dosya Sorumlusu') && <CekinceKarari kimlik={e.kimlik} cekince={e.cekince_aciklamasi ?? null} yap={yap} />}
               {['Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu'].includes(e.statu) && rollerim.includes('Dosya Sorumlusu') && <FirmaBirakti kimlik={e.kimlik} yap={yap} />}
               {e.statu === 'Kabul Bekliyor' && rollerim.includes('Dosya Sorumlusu') && <IslakKabul kimlik={e.kimlik} dosya={id} yap={yap} />}
             </div>

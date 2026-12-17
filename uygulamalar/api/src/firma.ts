@@ -801,6 +801,27 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Sorumlusu'];
 
   // YG-1660: firma işi bırakırsa iş emri kapanır, Dosya Sorumlusuna firma değiştirme görevi açılır; rücu ve mahsup için hakediş, kesinti ve ödeme bilgisi Muhasebe ve Finans Müdürüne gider.
+  // DNT-Ö3 (CEO 17.12.2026): Dosya Sorumlusu (veya Yedek) firmanın çekincesini gerekçesiyle kabul ederse iş emri Başlangıç Kontrolüne geçer;
+  // reddederse iş emri iptal olur ve firma değiştirme görevi açılır. Firma kararı portal bildirimiyle öğrenir.
+  s.post('/is-emri/:id/cekince-karari', oturumlu, async (i, y) => {
+    const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
+    if (!e) return yok(y);
+    const d = (await b.db.query(`SELECT dosya_sorumlusu_ref, yedek_sorumlu_ref, dosya_no FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];
+    if (d.dosya_sorumlusu_ref !== o.kullanici && d.yedek_sorumlu_ref !== o.kullanici) return y.code(403).send({ hata: 'Çekince kararını Dosya Sorumlusu veya Yedek Sorumlu verir.' });
+    if (!['Kabul', 'Ret'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçiniz.' });
+    const gerekce = g.gerekce?.trim(); if (!gerekce) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
+    if (e.statu !== 'Çekinceli') return y.code(409).send({ hata: 'İş emri çekinceli değildir.' });
+    return islem(async (c) => {
+      const yeni = g.karar === 'Kabul' ? 'Başlangıç Kontrolünde' : 'İptal';
+      if (!(await c.query(`UPDATE is_emri SET statu = $2, durdurma_nedeni = CASE WHEN $2 = 'İptal' THEN $3 ELSE durdurma_nedeni END, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Çekinceli'`, [e.kimlik, yeni, `Çekince reddedildi: ${gerekce}`])).rowCount) throw Object.assign(new Error('İş emri çekinceli değildir.'), { statusCode: 409 });
+      await kartKapat(c, 'Firma Çekincesi', e.kimlik);
+      if (g.karar === 'Kabul') await belgeUret(c, { tur: 'İş Emri', nesne: e.kimlik, dosya: e.dosya_ref }); // kabul kaydı ve çekince iş emri belgesine basılır
+      else await kartAc(c, { tur: 'Firma Değiştir', kategori: 'gorev', baslik: `${e.is_emri_no} · Çekince Reddedildi`, ozet: gerekce.slice(0, 200), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref ?? o.kullanici, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+      if (e.firma_kabul_eden_ref) await bildir(c, { olay: `cekince-karar:${e.kimlik}`, kullanicilar: [e.firma_kabul_eden_ref], baslik: `${e.is_emri_no} · Çekinceniz ${g.karar === 'Kabul' ? 'Kabul Edildi' : 'Kabul Edilmedi'}`, ozet: gerekce.slice(0, 200), oncelik: 'Yüksek' });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: `Firma Çekincesi: ${g.karar}`, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, eski: { statu: 'Çekinceli', cekince: e.cekince_aciklamasi }, yeni: { statu: yeni }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { statu: yeni };
+    });
+  });
   s.post('/is-emri/:id/firma-birakti', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici); const gerekce = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
     if (!e) return yok(y);

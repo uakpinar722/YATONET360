@@ -1,0 +1,1 @@
+SELECT (SELECT izinli_gecisler FROM durum_sozlugu WHERE kayit_turu = 'is_emri' AND durum = 'Çekinceli') = ARRAY['Başlangıç Kontrolünde', 'İptal']::text[] AS tamam, 'DNT-Ö3: çekince kararı geçişi' AS ad;
