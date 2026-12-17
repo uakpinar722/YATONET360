@@ -73,6 +73,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
   const [kn, setKn] = useState({ problem: '', dogrudan: '', katki: '', bariyer: '', kokNeden: '', tekrar: '' });
   const [t, setT] = useState({ grup: GRUP[0]!, amac: '', yontem: '', olcut: '', durdurma: '' }); const [tIe, setTIe] = useState('');
   const [ts, setTs] = useState<Record<string, { sonuc: string; gerekce: string; ham: string; dis: string; ek?: Record<string, string> }>>({});
+  const [ak, setAk] = useState<Record<string, string>>({}); // DNT-145
   const [gk, setGk] = useState<Record<string, string>>({});
   const [ie, setIe] = useState<{ kimlik: string; is_emri_no: string; statu: string; teknik_kabul?: string | null }[]>([]); const [kpk, setKpk] = useState<Record<string, string>>({});
   const [kp, setKp] = useState({ isEmri: '', tur: 'Bekletme', ozellik: '', olcut: '', zaman: '', eksperKlas: false, davetliler: '' }); const [kk, setKk] = useState({ isEmri: '', bitis: '', tanim: '', etki: '', hedef: '', bedel: '', sorumlu: '', mali: '', garanti: '', guvenlik: '', musteri: '' });
@@ -193,7 +194,10 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         </>}
       </Blok>
       <KosulUzatma id={id} ds={roller.includes('Dosya Sorumlusu')} />
-      {v.acikIsler.length > 0 && <Blok baslik="Açık İşler">{v.acikIsler.map((x) => <div key={x.kimlik}>{x.tanim} · Hedef: {x.hedef_tarih.split('-').reverse().join('.')} · {x.kapanis_zamani ? 'Kapalı' : 'Açık'}</div>)}</Blok>}
+      {/* DNT-145: açık iş kalemi kanıt belgesiyle kapatılır (önceden yalnız listeleniyordu; nihai kabul açık iş varken verilemediği için dosya kilitleniyordu) */}
+      {v.acikIsler.length > 0 && <Blok baslik="Açık İşler">{v.acikIsler.map((x) => <div key={x.kimlik} className="soru"><span>{x.tanim} · Hedef: {x.hedef_tarih.split('-').reverse().join('.')} · {x.kapanis_zamani ? 'Kapalı' : 'Açık'}</span>
+        {!x.kapanis_zamani && <><BelgeSec ad="Açık İş Kapanış Kanıtı" bagTuru="Dosya" bagKimligi={id} deger={ak[x.kimlik] ?? ''} sec={(k) => setAk({ ...ak, [x.kimlik]: k })} />
+          <button className="btn2 kucuk evet" disabled={!ak[x.kimlik]} onClick={() => void yap(() => istek(`/acik-is/${x.kimlik}/kapat`, { kanit: ak[x.kimlik] }), 'Açık iş kapatıldı; yat sahibine bildirildi.')}>Açık İşi Kapat</button></>}</div>)}</Blok>}
       {(roller.includes(KM) || roller.includes('Teknik Yönetici') || roller.includes('Teknik Müdür')) && <button className="btn2 evet" onClick={() => void yap(() => istek(`/dosya/${id}/nihai-kabul`, {}), 'Nihai kabul kaydedildi; garanti başladı.')}>Nihai Kabul</button>}
     </>
   );

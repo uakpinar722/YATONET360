@@ -283,6 +283,7 @@ describe('kabul (YG-281, YG-287, YG-289, YG-400, YG-401)', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM beklemede_isareti WHERE dosya_ref = $1 AND neden = 'Koşullu Kabul Süresi Doldu'`, [d.kimlik])).rows[0].n).toBe(1);
     expect((await o.sup.query(`SELECT gecikti FROM acik_is_kalemi WHERE kabul_ref = $1`, [k.json().kimlik])).rows[0].gecikti).toBe(true);
     const ai = (await o.sup.query(`SELECT kimlik FROM acik_is_kalemi WHERE kabul_ref = $1`, [k.json().kimlik])).rows[0].kimlik as string; // YG-1446 BLD-15
+    { const baska = await o.dosyaAc(); await o.ekipKur(baska.kimlik); expect((await o.ist('POST', `/api/acik-is/${ai}/kapat`, await o.gir('ds'), { kanit: await o.belge(baska.kimlik, 'ds') })).statusCode).toBe(400); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [baska.kimlik]); } // DNT-145: başka dosyanın belgesi kanıt olmaz
     expect((await o.ist('POST', `/api/acik-is/${ai}/kapat`, await o.gir('ds'), { kanit: await o.belge(d.kimlik, 'ds') })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari LIKE $1 LIMIT 1`, [`bld15:${ai}%`])).rows[0]?.metin).toContain('tamamlanmıştır');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/nihai-kabul`, await o.gir('ty'))).statusCode).toBe(409);

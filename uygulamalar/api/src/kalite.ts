@@ -685,6 +685,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const k = (await b.db.query(`SELECT a.dosya_ref FROM acik_is_kalemi p JOIN kabul_kaydi a ON a.kimlik = p.kabul_ref WHERE p.kimlik = $1`, [id])).rows[0];
     if (!k || !(await erisim(k.dosya_ref, o.kullanici))) return yok(y);
     if (!kanit || !UUID.test(kanit)) return y.code(400).send({ hata: 'Kapanış kanıtı zorunludur.' });
+    if (!(await (await import('./belge.js')).dosyaBelgesiMi(b.db, kanit, k.dosya_ref))) return y.code(400).send({ hata: 'Kapanış kanıtı bu dosyaya yüklenmiş bir belge olmalıdır.' }); // DNT-145
     const u = await b.db.query(`UPDATE acik_is_kalemi SET kapanis_kaniti_ref = $2, kapanis_zamani = now() WHERE kimlik = $1 AND kapanis_zamani IS NULL RETURNING tanim`, [id, kanit]);
     // YG-1446: teslimde açık kalan iş tamamlanınca yat sahibine BLD-15.
     const s = u.rowCount ? (await b.db.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, x.telefon, x.eposta FROM dosya d LEFT JOIN dosya_tarafi x ON x.dosya_ref = d.kimlik AND x.taraf_rolu = 'Yat Sahibi' AND x.aktif WHERE d.kimlik = $1 LIMIT 1`, [k.dosya_ref])).rows[0] : null;
