@@ -274,8 +274,11 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
   const kodIste = async (kanal: string) => { setHata(''); setNot(''); try { await istek(`/onay/${belirtec}/kod`, { kanal }); setNot(kanal === 'E-posta' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t?.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`); } catch (x) { setHata((x as Error).message); void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch(() => {}); } };
   const karar = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, kutular: kutu, form: t?.formTuru === 'Teslim Kararı' ? { teslimKarar: tkr, cekince: cek } : t?.formTuru === 'Yetkili Malik Seçimi' ? { malik: secMalik } : t?.formTuru ? { mulkiyet: m, takyidat: tk, lehtar, malikDegil, malikAdi, faturaBilgisi: faturaBilgisi.trim() || undefined } : undefined })); } catch (x) { setHata((x as Error).message); } };
   const tumKutu = (t?.kutular ?? []).every((k) => !k.zorunlu || kutu[k.ad]);
+  // DNT-129: yat sahibi teklifi portalda reddedebilir (önceden tek düğme vardı; ret yalnız ıslak imzayla girilebiliyordu). K-172: ret kesindir, dosya Müşteri Vazgeçti ile kapanışa gider.
+  const teklifOnayi = ['ONY-23', 'ONY-25', 'ONY-26'].includes(t?.onyKod ?? ''); const [retTeyit, setRetTeyit] = useState(false);
+  const reddet = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, karar: 'Reddet', kutular: {} })); } catch (x) { setHata((x as Error).message); } };
   const icerik = !t ? (hata ? <div className="hata" role="alert">{hata}</div> : null) : son ? (
-    <div className="ozet"><h2>Onayınız Alınmıştır</h2><div>Onay Kodu: <b>{son.onayKodu}</b></div><div>Değerli onayınız için teşekkür ederiz.</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
+    <div className="ozet"><h2>{son.durum === 'Reddedildi' ? 'Kararınız Alınmıştır' : 'Onayınız Alınmıştır'}</h2><div>Onay Kodu: <b>{son.onayKodu}</b></div><div>Değerli onayınız için teşekkür ederiz.</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
   ) : t.durum !== 'Bekliyor' ? (
     <div className="ozet"><h2>{t.baslik}</h2><div className="uyari">Bu onay artık açık değildir ({t.durum}).</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
   ) : (
@@ -304,6 +307,10 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
       {t.epostaKodu && <button type="button" className="lnk" onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}
       <label htmlFor="o-k">Doğrulama Kodu</label><input id="o-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
       <button className="btn" disabled={!tumKutu || kod.length !== 6} onClick={() => void karar()}>{t.dugme}</button>
+      {teklifOnayi && <div className="kutu-grup">
+        <div className="not">Teklifi reddetmeniz kesin karardır; dosyanız kapanışa gider. Teklifte değişiklik istiyorsanız reddetmeden önce Dosya Sorumlunuzla görüşünüz.</div>
+        <label className="kutu" htmlFor="o-ret"><input id="o-ret" type="checkbox" checked={retTeyit} onChange={(e) => setRetTeyit(e.target.checked)} /><span>Teklifi kabul etmiyorum</span></label>
+        <button type="button" className="btn2 hayir" disabled={!retTeyit || kod.length !== 6} onClick={() => void reddet()}>Teklifi Reddet</button></div>}
       {geri && <button type="button" className="lnk" onClick={geri}>Vazgeç</button>}
     </div>
   );

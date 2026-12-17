@@ -342,6 +342,13 @@ describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
     const kod = o.sms.gidenler.at(-1)!.metin.match(/\d{6}/)![0];
     return o.ist('POST', `/api/onay/${bel}/karar`, undefined, { kod, kutular });
   };
+  it('yat sahibi portalda teklifi reddedebilir; ret kesindir ve Müşteri Vazgeçti kapanış görevi açılır (DNT-129, K-172)', async () => {
+    const g = await gonder(); await o.ist('GET', `/api/onay/${g.belirtec}`); // ekran (ön bilgilendirme) görüntülenir
+    await o.ist('POST', `/api/onay/${g.belirtec}/kod`, undefined, { kanal: 'SMS' }); const kod = o.sms.gidenler.at(-1)!.metin.match(/\d{6}/)![0];
+    const r = await o.ist('POST', `/api/onay/${g.belirtec}/karar`, undefined, { kod, karar: 'Reddet', kutular: {} }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT statu, karar FROM fiyat_teklifi WHERE kimlik = $1`, [g.t.kimlik])).rows[0]).toEqual({ statu: 'Karar', karar: 'Ret' });
+    expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Dosya Kapanışı' AND baslik LIKE '%Müşteri Vazgeçti' AND nesne_kimligi = $1`, [g.d.kimlik])).rowCount).toBe(1);
+  });
   it('ek fiyat teklifi ONY-25 ile gider; önceki ve yeni toplam yazılır; onayı ana teklif gibi işlenir', async () => {
     const g = await gonder(); const k0 = (await o.ist('GET', `/api/onay/${g.belirtec}`)).json().kutular?.[0]; const a0 = k0?.ad ?? k0;
     { const kr = await kararVer(g.belirtec, { [a0]: true }); expect(kr.statusCode, kr.body).toBe(200); }
