@@ -245,10 +245,16 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ESLESTIREN])).rowCount)
       return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Fatura eşleştirmesini Muhasebe ve Finans veya Tedarik Yöneticisi kaydeder.' }) : yok(y);
     if (!g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Fatura no, tarih ve tutar zorunludur.' });
-    if ((await b.db.query(`SELECT 1 FROM uclu_eslestirme WHERE kurulus_ref = $1 AND fatura_no = $2 AND fatura_tutari = $3`, [t.kurulus_ref, g.no.trim(), g.tutar])).rowCount) return y.code(409).send({ hata: 'Bu fatura kayıtlıdır; mükerrer ödeme engellendi.' });
+    // DNT-151: ödeme tedarikçinin portala girdiği fatura tutarıyla yapılır; eşleştirmede yazılan tutar ondan farklıysa eşleşme kaydedilmez.
+    const tf = (await b.db.query(`SELECT tutar_eur FROM tedarikci_faturasi WHERE siparis_ref = $1 AND fatura_no = $2`, [id, g.no.trim()])).rows[0];
+    if (tf && R2(Number(tf.tutar_eur)) !== R2(Number(g.tutar))) return y.code(409).send({ hata: `Yazılan tutar, tedarikçinin girdiği fatura tutarıyla (${tutar(Number(tf.tutar_eur))} EUR) aynı değildir.` });
+    const once = (await b.db.query(`SELECT kimlik, siparis_ref, sonuc FROM uclu_eslestirme WHERE kurulus_ref = $1 AND fatura_no = $2 AND fatura_tutari = $3`, [t.kurulus_ref, g.no.trim(), g.tutar])).rows[0];
+    // DNT-151: kısmi teslimde "Miktar Farkı" çıkan fatura teslim tamamlanınca yeniden eşleştirilir; mükerrerlik yalnız eşleşmiş veya başka siparişteki faturada sayılır.
+    if (once && (once.sonuc === 'Eşleşti' || once.siparis_ref !== id)) return y.code(409).send({ hata: 'Bu fatura kayıtlıdır; mükerrer ödeme engellendi.' });
     const m = (await b.db.query(`SELECT sum(miktar) m, sum(teslim_alinan) t FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1`, [id])).rows[0];
     const r = eslestir(Number(m.m), Number(m.t), Number(t.kdv_haric_eur), Number(g.tutar));
-    await b.db.query(`INSERT INTO uclu_eslestirme (siparis_ref, kurulus_ref, fatura_no, fatura_tarihi, fatura_tutari, miktar_farki, fiyat_farki, sonuc, kontrol_eden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, t.kurulus_ref, g.no.trim(), g.tarih, g.tutar, r.miktarFarki, r.fiyatFarki, r.sonuc, o.kullanici]);
+    if (once) await b.db.query(`UPDATE uclu_eslestirme SET fatura_tarihi = $2, miktar_farki = $3, fiyat_farki = $4, sonuc = $5, kontrol_eden_ref = $6, olusturma_zamani = now() WHERE kimlik = $1 AND sonuc <> 'Eşleşti'`, [once.kimlik, g.tarih, r.miktarFarki, r.fiyatFarki, r.sonuc, o.kullanici]);
+    else await b.db.query(`INSERT INTO uclu_eslestirme (siparis_ref, kurulus_ref, fatura_no, fatura_tarihi, fatura_tutari, miktar_farki, fiyat_farki, sonuc, kontrol_eden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, t.kurulus_ref, g.no.trim(), g.tarih, g.tutar, r.miktarFarki, r.fiyatFarki, r.sonuc, o.kullanici]);
     return r;
   });
 }

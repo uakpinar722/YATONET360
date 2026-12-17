@@ -130,7 +130,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
       if ((await b.db.query(`SELECT 1 FROM odeme_talimati x JOIN odeme_talimati y ON y.kimlik = $1 WHERE x.kimlik <> y.kimlik AND x.kurulus_ref = y.kurulus_ref AND x.tutar_eur = y.tutar_eur AND coalesce(x.odeme_zamani, now()) > now() - interval '120 days' AND (x.durum = 'Ödendi' OR x.odeme_listesi_ref IS NOT NULL OR x.kimlik = ANY($2::uuid[])) LIMIT 1`, [id, tl])).rowCount) uyari.push(t.ticari_unvan);
     }
     for (const id of fl) {
-      const f = (await b.db.query(`SELECT f.fatura_no, f.tutar_eur, f.odeme_zamani, f.odeme_listesi_ref, f.kurulus_ref, (SELECT e.sonuc FROM uclu_eslestirme e WHERE e.siparis_ref = f.siparis_ref AND e.fatura_no = f.fatura_no LIMIT 1) AS eslestirme FROM tedarikci_faturasi f WHERE f.kimlik = $1`, [id])).rows[0];
+      const f = (await b.db.query(`SELECT f.fatura_no, f.tutar_eur, f.odeme_zamani, f.odeme_listesi_ref, f.kurulus_ref, (SELECT e.sonuc FROM uclu_eslestirme e WHERE e.siparis_ref = f.siparis_ref AND e.fatura_no = f.fatura_no AND e.fatura_tutari = f.tutar_eur LIMIT 1) AS eslestirme FROM tedarikci_faturasi f WHERE f.kimlik = $1`, [id])).rows[0];
       if (!f || f.odeme_zamani || f.odeme_listesi_ref || f.eslestirme !== 'Eşleşti') return y.code(409).send({ hata: 'Listeye yalnız üçlü eşleşmesi tamamlanmış ve ödenmemiş fatura eklenir.' });
       toplam += Number(f.tutar_eur);
     }

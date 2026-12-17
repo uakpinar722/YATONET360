@@ -255,7 +255,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
   // YG-845: tedarikçi ödemesi tahsilattan bağımsız, faturadan 60 gün vadeli planlanır; üçlü eşleşme tamamlanmadan ödenmez.
   s.get('/tedarikci-odemeleri', oturumlu, async (i, y) => {
     if (!(await muhasebeMi(i.oturum!.kullanici))) return yok(y);
-    return (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.tarih::text, f.tutar_eur, (f.tarih + 60)::text AS vade, u.ticari_unvan, s.siparis_no, (SELECT l.liste_no FROM odeme_listesi l WHERE l.kimlik = f.odeme_listesi_ref) AS liste_no, (SELECT l.durum FROM odeme_listesi l WHERE l.kimlik = f.odeme_listesi_ref) AS liste_durumu, (SELECT e.sonuc FROM uclu_eslestirme e WHERE e.siparis_ref = f.siparis_ref AND e.fatura_no = f.fatura_no LIMIT 1) AS eslestirme FROM tedarikci_faturasi f JOIN kurulus u ON u.kimlik = f.kurulus_ref JOIN tedarik_siparisi s ON s.kimlik = f.siparis_ref WHERE f.odeme_zamani IS NULL ORDER BY f.tarih`)).rows;
+    return (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.tarih::text, f.tutar_eur, (f.tarih + 60)::text AS vade, u.ticari_unvan, s.siparis_no, (SELECT l.liste_no FROM odeme_listesi l WHERE l.kimlik = f.odeme_listesi_ref) AS liste_no, (SELECT l.durum FROM odeme_listesi l WHERE l.kimlik = f.odeme_listesi_ref) AS liste_durumu, (SELECT e.sonuc FROM uclu_eslestirme e WHERE e.siparis_ref = f.siparis_ref AND e.fatura_no = f.fatura_no AND e.fatura_tutari = f.tutar_eur LIMIT 1) AS eslestirme FROM tedarikci_faturasi f JOIN kurulus u ON u.kimlik = f.kurulus_ref JOIN tedarik_siparisi s ON s.kimlik = f.siparis_ref WHERE f.odeme_zamani IS NULL ORDER BY f.tarih`)).rows;
   });
   // YG-845: 60 gün vadeli ödeme planı; tedarikçi faturaları ile kurtarma, çekme ve dalış sağlayıcı faturaları müşteri tahsilatından bağımsız vadeye göre.
   s.get('/odeme-plani', oturumlu, async (i, y) => {
@@ -267,7 +267,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
   s.post('/tedarikci-odemeleri/:id/odendi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await muhasebeMi(o.kullanici))) return yok(y);
-    const f = (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.kurulus_ref, f.odeme_zamani, f.odeme_listesi_ref, (SELECT e.sonuc FROM uclu_eslestirme e WHERE e.siparis_ref = f.siparis_ref AND e.fatura_no = f.fatura_no LIMIT 1) AS eslestirme FROM tedarikci_faturasi f WHERE f.kimlik = $1`, [id])).rows[0];
+    const f = (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.kurulus_ref, f.odeme_zamani, f.odeme_listesi_ref, (SELECT e.sonuc FROM uclu_eslestirme e WHERE e.siparis_ref = f.siparis_ref AND e.fatura_no = f.fatura_no AND e.fatura_tutari = f.tutar_eur LIMIT 1) AS eslestirme FROM tedarikci_faturasi f WHERE f.kimlik = $1`, [id])).rows[0];
     if (!f) return yok(y);
     if (f.odeme_zamani) return y.code(409).send({ hata: 'Bu fatura ödenmiştir.' });
     if (f.eslestirme !== 'Eşleşti') return y.code(409).send({ hata: 'Üçlü eşleşme tamamlanmadan ödeme kaydedilmemektedir.' });

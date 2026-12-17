@@ -479,7 +479,15 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
       expect(nu.statusCode, nu.body).toBe(200); expect((await o.sup.query(`SELECT sorumlu_firma_ref FROM uygunsuzluk WHERE kimlik = $1`, [nu.json().kimlik])).rows[0].sorumlu_firma_ref).toBe(tedarikci); }
     expect((await o.ist('POST', `/api/siparis/${id}/eslestirme`, c, { no: 'F1', tarih: ileri(0), tutar: 200 })).statusCode).toBe(403); // TED-1: Tedarik Sorumlusu eşleştirmez
     const tyo = await o.gir('tyo');
+    { // DNT-151: tutar tedarikçinin girdiği faturayla aynı olmalı; kısmi teslimdeki fark sonucu teslim tamamlanınca yeniden eşleştirilir
+      await o.sup.query(`INSERT INTO tedarikci_faturasi (siparis_ref, kurulus_ref, fatura_no, tarih, tutar_eur, belge_ref, giren_ref) VALUES ($1,$2,'F1',current_date,200,$3,$4)`, [id, tedarikci, await o.belge(d.kimlik, 'ds'), o.K.ds]);
+      expect((await o.ist('POST', `/api/siparis/${id}/eslestirme`, tyo, { no: 'F1', tarih: ileri(0), tutar: 150 })).json().hata).toContain('aynı değildir');
+      await o.sup.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = 1 WHERE siparis_ref = $1`, [id]);
+      expect((await o.ist('POST', `/api/siparis/${id}/eslestirme`, tyo, { no: 'F1', tarih: ileri(0), tutar: 200 })).json().sonuc).toBe('Miktar Farkı');
+      await o.sup.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = 2 WHERE siparis_ref = $1`, [id]);
+    }
     expect((await o.ist('POST', `/api/siparis/${id}/eslestirme`, tyo, { no: 'F1', tarih: ileri(0), tutar: 200 })).json().sonuc).toBe('Eşleşti');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM uclu_eslestirme WHERE siparis_ref = $1`, [id])).rows[0].n).toBe(1);
     expect((await o.ist('POST', `/api/siparis/${id}/eslestirme`, tyo, { no: 'F1', tarih: ileri(0), tutar: 200 })).statusCode).toBe(409);
   });
   it('onay bekleyen siparişler bütçeye sayılır; bütçeye ayrı ayrı sığan iki sipariş birlikte bütçeyi aşamaz (DNT-53)', async () => {
