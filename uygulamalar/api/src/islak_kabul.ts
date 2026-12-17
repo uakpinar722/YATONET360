@@ -30,6 +30,8 @@ export function islakKabulYollari(s: FastifyInstance, b: Baglam) {
       await isEmriGuncelle(c, { kimlik: id }, { statu: 'Başlangıç Kontrolünde', firma_yaniti: 'Kabul', firma_kabul_zamani: SIMDI, islak_imza_belge_ref: g.belge, islak_imza_gerekcesi: g.gerekce!.trim(), guncelleme_zamani: SIMDI });
       await belgeUret(c, { tur: 'İş Emri', nesne: id, dosya: e.dosya_ref });
       await (await import('./firma.js')).bld01Gonder(c, id, b.webAdresi); // YG-1446
+      { const ie = (await c.query(`SELECT is_emri_no, firma_bedeli_eur FROM is_emri WHERE kimlik = $1`, [id])).rows[0]; // MC-8: ıslak imzalı bedelli iş emri damga vergisi doğurur
+        await (await import('./vergi.js')).damgaVergisiGorevi(c, { dosya: e.dosya_ref, belge: `${ie.is_emri_no} ıslak imzalı iş emri kabulü`, tutarEur: Number(ie.firma_bedeli_eur ?? 0), nesneTuru: 'İş Emri', nesneKimligi: id }); }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Kabulü (Islak İmza İstisnası)', nesneTuru: 'İş Emri', nesneKimligi: id, yeni: { gerekce: g.gerekce!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { statu: 'Başlangıç Kontrolünde' };
     });

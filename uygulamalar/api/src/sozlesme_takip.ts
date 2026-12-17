@@ -142,6 +142,8 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     if (s.durum !== 'Taslak') return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
     if (!(await b.db.query(`UPDATE sozlesme_kaydi SET imzali_nusha_ref = $2, imza_turu = $3, birlikte_imza = true, durum = 'Yürürlükte' WHERE kimlik = $1 AND durum = 'Taslak'`, [id, g.belge, g.imzaTuru])).rowCount) return y.code(409).send({ hata: 'Sözleşme taslak değildir.' });
     await kartTamamla(b.db, 'Sözleşme E-İmzası', id);
+    { const tk = (await b.db.query(`SELECT s.sozlesme_no, f.dosya_ref, f.teklif_no, coalesce(f.onay_limit_tutari_eur, f.ara_toplam_eur) tutar FROM sozlesme_kaydi s JOIN fiyat_teklifi f ON f.kimlik = s.teklif_ref WHERE s.kimlik = $1`, [id])).rows[0]; // MC-8: bedelli sözleşme (bağlı teklif); bedelsiz çerçeve vergi doğurmaz
+      if (tk) await (await import('./vergi.js')).damgaVergisiGorevi(b.db, { dosya: tk.dosya_ref, belge: `${tk.sozlesme_no ?? tk.teklif_no} imzalı sözleşme (${g.imzaTuru})`, tutarEur: Number(tk.tutar ?? 0), nesneTuru: 'Sözleşme', nesneKimligi: id }); }
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sözleşme Yürürlüğe Girdi', nesneTuru: 'Sözleşme', nesneKimligi: id, yeni: { imza: g.imzaTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     await sozlesmeKarariBildir(b.db, o.kullanici, id, 'Yürürlüğe Alındı');
     return { durum: 'Yürürlükte' };

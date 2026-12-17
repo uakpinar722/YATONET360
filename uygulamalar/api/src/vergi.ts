@@ -79,6 +79,19 @@ export function kdvHesapla(matrah: number, malzemeMatrahi: number, oran: number,
   return { taban, kdv, tevkifat, toplam: R2(matrah + kdv - tevkifat) };
 }
 
+/**
+ * MC-8 (muhasebeci görüşü, CEO 17.12.2026): ıslak veya güvenli e-imzalı bedelli belge (teklif kabulü, iş emri kabulü, sözleşme) nispi damga vergisi doğurur
+ * (DVK, binde oranı parametrede); SMS/portal koduyla verilen onaylar doğurmaz. Vergiyi LGM öder; beyan için Muhasebe ve Finans Yöneticisine görev açılır.
+ */
+export async function damgaVergisiGorevi(c: Db, g: { dosya: string | null; belge: string; tutarEur: number; nesneTuru: string; nesneKimligi: string }): Promise<void> {
+  if (!(g.tutarEur > 0)) return;
+  const binde = await parametre(c, 'sozlesme_damga_binde'); if (!(binde > 0)) return;
+  if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Damga Vergisi Beyanı' AND nesne_kimligi = $1`, [g.nesneKimligi])).rowCount) return;
+  const no = g.dosya ? (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_no : null;
+  const dv = R2((g.tutarEur * binde) / 1000);
+  await kartAc(c, { tur: 'Damga Vergisi Beyanı', kategori: 'gorev', baslik: `${no ? `${no} · ` : ''}Damga Vergisi: ${g.belge}`, ozet: `İmzalı bedelli belge. KDV hariç ${tutar(g.tutarEur)} EUR × binde ${String(binde).replace('.', ',')} ≈ ${tutar(dv)} EUR. Belge tarihindeki kurla TL'ye çevrilip izleyen ayın beyannamesinde beyan edilir.`, sahipRol: await rolId(c, 'Muhasebe ve Finans Yöneticisi'), nesneTuru: g.nesneTuru, nesneKimligi: g.nesneKimligi });
+}
+
 export function vergiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

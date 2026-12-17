@@ -940,6 +940,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await onayTalebiGuncelle(c, { kimlik: on.kimlik, durum: 'Bekliyor' }, { durum: 'İptal' }); // DNT-78: yanıtlanmış portal onayı İptal'e çevrilmez
       await c.query(`UPDATE fiyat_teklifi SET onay_kanali = 'Islak İmza', islak_imza_belge_ref = $2, islak_imza_gerekcesi = $3, islak_imza_kaydeden_ref = $4 WHERE kimlik = $1`, [t.kimlik, g.belge, g.gerekce!.trim(), o.kullanici]);
       await yatSahibiTeklifKarari(c, t.kimlik, g.karar === 'Onaylandı', { zaman, erken: g.erkenIfa === true, gosterim: on.gosterim_zamani ?? zaman, yapan: o.kullanici, kanal: 'Islak İmza' });
+      if (g.karar === 'Onaylandı') await (await import('./vergi.js')).damgaVergisiGorevi(c, { dosya: t.dosya_ref, belge: `${t.teklif_no} ıslak imzalı teklif kabulü`, tutarEur: Number(t.onay_limit_tutari_eur ?? t.ara_toplam_eur ?? 0), nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); // MC-8
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teklif Kararı – Islak İmza', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { karar: g.karar, belge: g.belge, gerekce: g.gerekce, imzaTarihi: g.imzaTarihi, erkenIfa: g.erkenIfa === true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { tamam: true };
     });
