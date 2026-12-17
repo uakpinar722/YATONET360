@@ -871,8 +871,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
     const d = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref, yedek_sorumlu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (d.dosya_sorumlusu_ref !== o.kullanici && d.yedek_sorumlu_ref !== o.kullanici) return y.code(403).send({ hata: 'Teslim istisnasını Dosya Sorumlusu ister.' }); // DNT-144
-    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Teslim İstisnası' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Teslim istisnası onay beklemektedir.' });
-    await kartAc(b.db, { tur: 'Teslim İstisnası', baslik: `${d.dosya_no} · Teslim İstisnası`, ozet: gerekce.trim(), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Genel Müdür Yardımcısı')], nesneTuru: 'Dosya', nesneKimligi: id });
+    // DNT-144: bekleyen istisna denetimi ve kart açılışı tek işlemde, dosya kilidiyle (çift tıklamada iki onay kartı açılmaz).
+    const sonuc = await islem(async (c) => {
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('teslim-istisnasi:' || $1))`, [id]);
+      if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Teslim İstisnası' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return false;
+      await kartAc(c, { tur: 'Teslim İstisnası', baslik: `${d.dosya_no} · Teslim İstisnası`, ozet: gerekce.trim(), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Genel Müdür Yardımcısı')], nesneTuru: 'Dosya', nesneKimligi: id });
+      return true;
+    });
+    if (!sonuc) return y.code(409).send({ hata: 'Teslim istisnası onay beklemektedir.' });
     return { durum: 'Onaya Gönderildi' };
   });
   s.post('/dosya/:id/teslim', oturumlu, async (i, y) => {

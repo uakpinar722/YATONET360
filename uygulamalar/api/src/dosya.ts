@@ -109,7 +109,7 @@ async function aktifeGecir(c: PoolClient, id: string, yapan: string) {
   if (!d.yurt_disi) await sureBaslat(c, { tur: 'Randevu İletişimi', oncelik: d.oncelik, baslangic: new Date(), dosya: id });
   else if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Ulaşım Planı', kategori: 'gorev', baslik: `${d.dosya_no} · Ulaşım Planı`, ozet: 'Yurt dışı dosyada randevu sayacı ulaşım planı tarihinden başlar; planı giriniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
   if (d.oncelik !== 'Kritik' && !d.yurt_disi) await (await import('./kesif_talebi.js')).kesifTalebiHazirla(c, id, d.dosya_no); // YG-1597; DNT-133: yurt dışında keşif iş emri açılmaz, görev açılmaz
-  else await (await import('./acil_degerlendirme.js')).acilDegerlendirmeGorevi(c, id, d.dosya_no); // YG-1483
+  else if (d.oncelik === 'Kritik') await (await import('./acil_degerlendirme.js')).acilDegerlendirmeGorevi(c, id, d.dosya_no); // YG-1483 (yurt dışı Normal/Yüksek dosyaya acil görev açılmaz)
   // YG-1596: hasar ilerleyebilir işaretli Yüksek dosyada Teknik Uzman ilk yanıtta görüntülü değerlendirme yapar.
   if (d.hasar_ilerleyebilir && d.oncelik === 'Yüksek') {
     const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Teknik Uzman','Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0];

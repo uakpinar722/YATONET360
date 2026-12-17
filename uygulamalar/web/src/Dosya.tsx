@@ -453,7 +453,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <label htmlFor="n-gb">Gerekli Belge</label><input id="n-gb" value={kBelge} onChange={(e) => setKBelge(e.target.value)} />
         <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/konu`, { baslik: kBaslik, sahip: kSahip, hedefTarih: kTarih, kabulOlcutu: kOlcut, gerekliBelge: kBelge || undefined, konuTuru: kTur })).then(() => { setKBaslik(''); setKOlcut(''); setKBelge(''); })}>Konu Aç</button>
       </Blok>
-      <SahaBolumu id={id} d={d} belgeler={belgeler} yenile={() => void yukle()} />
+      <SahaBolumu id={id} d={d} belgeler={belgeler} roller={roller} yenile={() => void yukle()} />
       <YatDegeriBolumu id={id} />
       <SigortaGonderimBolumu id={id} />
       <RaporBolumu id={id} rollerim={d.rollerim} />
@@ -540,7 +540,7 @@ function GarantiKarar({ id, yap, kararVerir }: { id: string; yap: (f: () => Prom
 }
 
 /** YG-056, YG-127, YG-1452: keşif, bulgu, yönlendirmeli fotoğraf; YG-075, YG-148: kapanış ve tutanak; YG-1425: garanti ve şikâyet. */
-function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; belgeler: Belge[]; yenile: () => void }) {
+function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaAyrinti; belgeler: Belge[]; roller: string[]; yenile: () => void }) {
   const [v, setV] = useState<Saha | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [izinli, setIzinli] = useState<string[]>([]); const [yapilan, setYapilan] = useState<string[]>([]); const [izinliListe, setIzinliListe] = useState<string[]>([]); // YG-056
   useEffect(() => { void istek<string[]>('/kesif-izinli-islemler').then(setIzinliListe).catch(() => {}); }, []);
@@ -637,7 +637,7 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
       {d.statu === 'Kapalı' && <YenidenAc id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <BelgeTalebi id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <DosyaEksperi id={id} />}{/* YG-1570 */}
-      {d.statu !== 'Kapalı' && !d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Müdürü')) && <YurtDisiIsaretle id={id} yap={yap} />}{/* DNT-128 */}
+      {d.statu !== 'Kapalı' && !d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Yedek Sorumlu') || roller.includes('Operasyon Müdürü')) && <YurtDisiIsaretle id={id} yap={yap} />}{/* DNT-128 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && d.rollerim.includes('Dosya Sorumlusu') && <UlasimPlani id={id} yap={yap} mevcut={d.ulasim_plani_zamani ?? null} />}{/* YG-1486 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Yöneticisi')) && <FiyatTalebi id={id} yap={yap} />}{/* V-1316 */}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <>

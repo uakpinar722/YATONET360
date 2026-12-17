@@ -91,6 +91,18 @@ describe('onay zinciri (YG-1637)', () => {
       expect((await karar(DEN, id, 'Onayla')).statusCode).toBe(409);
     } finally { await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[DEN], R['CEO']]); }
   });
+  it('önceki kademeye iadede kişi kendi kademesinde yeniden karar verir; başka kademede karar vermiş kişi üst kademede onaylayamaz (DNT-118)', async () => {
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[DEN], R['CEO']]);
+    try {
+      const id = await kartAc(db, { tur: 'Deneme', baslik: 'Üç Kademe', hazirlayan: K[YAT], zincir: [R['İç Denetçi']!, R['Sistem Yöneticisi']!, R['CEO']!] });
+      expect((await karar(DEN, id, 'Onaya Gönder')).statusCode).toBe(200);
+      expect((await karar(SIS, id, 'Onaya Gönder')).statusCode).toBe(200);
+      const ia = await ist('POST', `/api/is/${id}/karar`, await gir(CEO), { karar: 'Gerekçeyle İade Et', gerekce: 'Tutarı yeniden bakınız', donulecekKademe: 1 }); expect(ia.statusCode, ia.body).toBe(200);
+      expect((await karar(SIS, id, 'Onaya Gönder')).statusCode).toBe(200); // iadenin döndüğü kademe yeniden karar verir
+      expect((await karar(DEN, id, 'Onayla')).statusCode).toBe(403); // kademe 0'da karar vermiş kişi kademe 2'de onaylayamaz
+      expect((await karar(CEO, id, 'Onayla')).statusCode).toBe(200); // iade eden üst makam aynı kademede onaylar
+    } finally { await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[DEN], R['CEO']]); }
+  });
   it('iade gerekçesi zorunlu; iade hazırlayana döner, yeniden gönderilebilir, önceki karar veren yine karar verir', async () => {
     const id = await iki();
     expect((await karar(DEN, id, 'Gerekçeyle İade Et', '  ')).statusCode).toBe(400);

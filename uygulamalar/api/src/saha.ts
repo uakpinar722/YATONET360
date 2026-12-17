@@ -550,6 +550,9 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       // DNT-115: aynı dosyada onay bekleyen kapanış varken ikinci kapanış kontrolü (ve ikinci onay kartı) açılmaz.
       await c.query(`SELECT pg_advisory_xact_lock(hashtext('kapanis:' || $1))`, [id]);
       if ((await c.query(`SELECT 1 FROM is_karti k JOIN kapanis_kontrolu x ON x.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Dosya Kapanışı' AND k.durum = 'Bekliyor' AND x.dosya_ref = $1 LIMIT 1`, [id])).rowCount) throw Object.assign(new Error('Bu dosyanın kapanışı zaten onay beklemektedir.'), { statusCode: 409 });
+      // DNT-115: hazırlayana iade edilmiş eski kapanış kontrolü geri çekilir; eski karta "Yeniden Gönder" denip ikinci bekleyen kart oluşmaz.
+      for (const x of (await c.query(`SELECT k.nesne_kimligi FROM is_karti k JOIN kapanis_kontrolu x ON x.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Dosya Kapanışı' AND k.durum = 'İade Edildi' AND x.dosya_ref = $1`, [id])).rows)
+        await kartlariKapat(c, { tur: 'Dosya Kapanışı', nesne: x.nesne_kimligi, durum: ['İade Edildi'] }, 'Geri Çekildi');
       const t = (await c.query(`INSERT INTO kapanis_kontrolu (dosya_ref, hazirlayan_ref, yetki_kapsam_kontrolu, uygulama_kontrolu, test_kabul_kontrolu, acik_konu_kontrolu, garanti_kontrolu, arsiv_kontrolu, yazisma_beyani, cikis_statusu, kapanma_nedeni) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,$9,$10) RETURNING kimlik`,
         [id, o.kullanici, Boolean(g.yetkiKapsam), Boolean(g.uygulama), Boolean(g.testKabul), Boolean(g.acikKonu), Boolean(g.garanti), Boolean(g.arsiv), g.cikis, g.cikis === 'Kapalı' ? g.neden : null])).rows[0]; // DNT-114: kayda kullanıcının işaretlediği yazılır
       { const fm = (await zorunluFormlar(c, id)).filter((x) => !x.var).map((x) => x.kod); if (fm.length) await c.query(`UPDATE kapanis_kontrolu SET eksiklik_isaretleri = $2 WHERE kimlik = $1`, [t.kimlik, fm]); } // YG-635: kayda geçer, kapanışı durdurmaz
