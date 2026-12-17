@@ -400,6 +400,19 @@ describe('öncelik (YG-036, YG-1595)', () => {
 });
 
 describe('aşama kapıları (YG-065, YG-1468)', () => {
+  it('marka ve model dosya ekranından girilir; listede yoksa Diğer ile yazılır ve onay kartı açılır (CEO 17.12.2026)', async () => {
+    const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
+    const yat = (await sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
+    await sup.query(`UPDATE yat SET marka_model_ref = NULL, marka_diger = NULL, model_diger = NULL WHERE kimlik = $1`, [yat]);
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaDiger: 'Deneme Tersanesi' })).statusCode).toBe(400);
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaModelId: '00000000-0000-0000-0000-000000000000' })).statusCode).toBe(400);
+    { const r = await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaDiger: 'Deneme Tersanesi', modelDiger: 'DT 47' }); expect(r.statusCode, r.body).toBe(200); }
+    expect((await sup.query(`SELECT marka_diger, model_diger, diger_onay_durumu FROM yat WHERE kimlik = $1`, [yat])).rows[0]).toMatchObject({ marka_diger: 'Deneme Tersanesi', model_diger: 'DT 47', diger_onay_durumu: 'Bekliyor' });
+    expect((await sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = 'Deneme Tersanesi / DT 47' AND durum = 'Bekliyor'`)).rowCount).toBe(1);
+    const mm = (await sup.query(`SELECT kimlik FROM yat_marka_model LIMIT 1`)).rows[0].kimlik;
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaModelId: mm })).statusCode).toBe(200);
+    expect((await sup.query(`SELECT marka_model_ref, marka_diger FROM yat WHERE kimlik = $1`, [yat])).rows[0]).toMatchObject({ marka_model_ref: mm, marka_diger: null });
+  });
   it('yalnız sıradaki aşama; teklif öncesi marka, boy, gövde ve tahrik zorunlu', async () => {
     const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
     expect((await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Onay', gerekce: 'x' })).statusCode).toBe(400);

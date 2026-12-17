@@ -744,7 +744,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır.
   s.post('/dosya/:id/yat-bilgisi', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; genislik?: number; derinlik?: number; surum?: number };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; genislik?: number; derinlik?: number; surum?: number; markaModelId?: string; markaDiger?: string; modelDiger?: string };
     const d = await dosyaGetir(id, o.kullanici);
     if (!d) return yok(y);
     if (await surumCakismasi(b.db, y, 'yat', d.yat_ref, g.surum)) return y; // YG-1382
@@ -752,6 +752,24 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (g.genislik !== undefined || g.derinlik !== undefined) {
       if ((g.genislik !== undefined && !(g.genislik > 0)) || (g.derinlik !== undefined && !(g.derinlik > 0))) return y.code(400).send({ hata: 'Genişlik veya derinlik geçersiz.' });
       await yatKayitGuncelle(b.db, { kimlik: esit(d.yat_ref) }, { genislik_m: koru(g.genislik ?? null), derinlik_m: koru(g.derinlik ?? null) });
+      if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return { tamam: true };
+    }
+    // CEO 17.12.2026: portaldan gelen yatta marka boş kalıyordu ve Teklif kapısı markayı istiyordu; marka ve model dosya ekranından da girilir.
+    // Listede olmayan marka-model "Diğer" ile yazılır ve açılıştaki gibi Marka Model Onayı kartı açılır (YG-093, YG-1528).
+    if (g.markaModelId || g.markaDiger !== undefined || g.modelDiger !== undefined) {
+      if (g.markaModelId) {
+        if (!UUID.test(g.markaModelId) || !(await b.db.query(`SELECT 1 FROM yat_marka_model WHERE kimlik = $1`, [g.markaModelId])).rowCount) return y.code(400).send({ hata: 'Marka veya model bulunamadı.' });
+        await yatKayitGuncelle(b.db, { kimlik: esit(d.yat_ref) }, { marka_model_ref: g.markaModelId, marka_diger: null, model_diger: null, diger_onay_durumu: null });
+      } else {
+        const md = g.markaDiger?.trim() ?? ''; const mo = g.modelDiger?.trim() ?? '';
+        if (!md || !mo) return y.code(400).send({ hata: '"Diğer" seçildiğinde marka ve modeli yazınız; bilinmiyorsa "Bilinmiyor" yazınız.' });
+        await yatKayitGuncelle(b.db, { kimlik: esit(d.yat_ref) }, { marka_model_ref: null, marka_diger: md, model_diger: mo, diger_onay_durumu: 'Bekliyor' });
+        if (!/^bilinmiyor$/i.test(md) && !/^bilinmiyor$/i.test(mo) && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND durum = 'Bekliyor' AND lower(ozet) = lower($1)`, [`${md} / ${mo}`])).rowCount) {
+          const btd = (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'`)).rows[0]?.kimlik as string | undefined;
+          await kartAc(b.db, { tur: 'Marka Model Onayı', baslik: `Marka–Model Listesine Ekleme · ${md} ${mo}`, ozet: `${md} / ${mo}`, hazirlayan: o.kullanici, zincir: btd ? [await rolId(b.db, 'Teknik Müdür'), btd] : [await rolId(b.db, 'Teknik Müdür')], nesneTuru: 'Yat', nesneKimligi: d.yat_ref });
+        }
+      }
+      await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Marka ve Modeli Girildi', nesneTuru: 'Yat', nesneKimligi: d.yat_ref, yeni: { markaModelId: g.markaModelId ?? null, markaDiger: g.markaDiger ?? null, modelDiger: g.modelDiger ?? null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return { tamam: true };
     }
     const eski = (await b.db.query(`SELECT tam_boy_m, govde_malzemesi, tahrik_turu, katalog_teyit FROM yat WHERE kimlik = $1`, [d.yat_ref])).rows[0];
