@@ -664,6 +664,10 @@ describe('DNT-44: eşzamanlı taraf, öncelik ve açılış tarihi', () => {
   it('bekletmede takvimde olmayan yeniden değerlendirme tarihi alana özgü iletiyle reddedilir', async () => {
     const t = await ihbar();
     expect((await ist('POST', `/api/ihbar/${t.kimlik}/acilis`, await gir('ds'), { karar: 'Bekletme', ozet: 'Ö', yenidenTarih: '2026-02-30' })).json().hata).toBe('Yeniden değerlendirme tarihini giriniz.');
+    // DNT-132: geçerli tarihte bekletme, o tarihte kararı verene yeniden değerlendirme görevi açar; önceki açılış kartı kapanır.
+    const r = await ist('POST', `/api/ihbar/${t.kimlik}/acilis`, await gir('ds'), { karar: 'Bekletme', ozet: 'Yat sahibinden belge bekleniyor', yenidenTarih: '2030-03-04' }); expect(r.statusCode, r.body).toBe(200);
+    const k = (await sup.query(`SELECT baslik, durum, sahip_kullanici_ref, son_zaman FROM is_karti WHERE tur = 'İhbar Açılış Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik])).rows;
+    expect(k).toHaveLength(1); expect(k[0].baslik).toContain('Yeniden Değerlendir'); expect(k[0].sahip_kullanici_ref).toBe(K.ds); expect(new Date(k[0].son_zaman).toISOString().slice(0, 10)).toBe('2030-03-04');
   });
 });
 

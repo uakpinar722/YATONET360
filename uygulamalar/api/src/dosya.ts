@@ -471,6 +471,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       const iz = (eylem: string, dosya?: string) => izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem, nesneTuru: dosya ? 'Dosya' : 'Talep', nesneKimligi: dosya ?? id, yeni: { karar: g.karar }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       if (g.karar === 'Bekletme') {
         await talepKayitGuncelle(c, { kimlik: esit(id) }, { statu: 'Bekletme', guncelleme_zamani: SIMDI });
+        // DNT-132: yeniden değerlendirme tarihinde kararı verene görev düşer; önceden tarih yalnız kayıtta kalıyordu, bekletilen ihbar unutuluyordu.
+        await kartlariKapat(c, { nesne: id, tur: 'İhbar Açılış Kontrolü', durum: ['Bekliyor'] });
+        await kartAc(c, { tur: 'İhbar Açılış Kontrolü', kategori: 'gorev', baslik: `${t.talep_no} · Bekletilen İhbarı Yeniden Değerlendir`, ozet: (g.ozet ?? 'Bekletme kararı').trim().slice(0, 300), sahipKullanici: o.kullanici, sonZaman: new Date(`${g.yenidenTarih}T09:00:00+03:00`), nesneTuru: 'Talep', nesneKimligi: id });
         await karar(null); await iz('Açılış Kararı: Bekletme'); await c.query('COMMIT');
         return { durum: 'Bekletme' };
       }
