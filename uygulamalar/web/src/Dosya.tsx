@@ -227,17 +227,28 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
   );
 }
 
+/** DNT-128: yurt dışındaki yat dosyası işaretlenir; CEO istisna onayı, Hukuk ve Uyum uygunluk kontrolü ve ulaşım planı bu işaretle başlar. Önceden işareti koyan ekran yoktu. */
+function YurtDisiIsaretle({ id, yap }: { id: string; yap: (f: () => Promise<any>, m?: string) => Promise<void> | void }) {
+  const [onay, setOnay] = useState(false);
+  return <details><summary><span className="oz-bas">Yurt Dışındaki Yat</span></summary>
+    <div className="not">Yat Türkiye dışındaysa işaretleyiniz. Teklif CEO istisna onayı ve Hukuk ve Uyum uygunluk kontrolü olmadan gönderilemez; keşfi LGM Teknik Uzmanı yapar, firmaya keşif iş emri açılmaz.</div>
+    <label className="kutu" htmlFor={`yd-${id}`}><input id={`yd-${id}`} type="checkbox" required checked={onay} onChange={(e) => setOnay(e.target.checked)} /><span>Yatın Türkiye dışında olduğunu teyit ediyorum</span></label>
+    <button type="button" className="btn2 ertele" disabled={!onay} onClick={() => void yap(() => istek(`/dosya/${id}/yurt-disi`, {}))}>Yurt Dışı Olarak İşaretle</button>
+  </details>;
+}
+
 function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void }) {
   const [t, setT] = useState<any>(null); const [hata, setHata] = useState(''); const [dayanak, setDayanak] = useState(''); const [gerekce, setGerekce] = useState('');
   const [gar, setGar] = useState({ var: '', marka: '', model: '', bitis: '' }); const [karar, setKarar] = useState('Kabul'); const [eksikBilgi, setEksikBilgi] = useState(''); const [ozet, setOzet] = useState(''); const [hizmet, setHizmet] = useState('Hasar onarımı'); const [musteri, setMusteri] = useState('Bireysel Müşteri'); const [kosul, setKosul] = useState(''); const [tarih, setTarih] = useState(''); const [acilGecici, setAcilGecici] = useState(false); const [eksik, setEksik] = useState('');
-  const yukle = () => istek<any>(`/ihbar/${id}`).then(setT).catch((e) => setHata(e.message));
+  const [sg, setSg] = useState({ ad: '', hasar: '', police: '' }); // DNT-127: sigortalı açılışta sigorta bilgisi formda girilir ve düzeltilir
+  const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<any>) => { setHata(''); try { await f(); await yukle(); } catch (x) { setHata((x as Error).message); } };
   if (!t) return hata ? <div className="hata" role="alert">{hata}</div> : null;
   const acilis = async () => {
     setHata('');
     try {
-      const r = await istek<{ kimlik?: string }>(`/ihbar/${id}/acilis`, { karar, ozet, hizmetTuru: hizmet, musteriTuru: musteri, kosullar: kosul, eksikBilgi: eksikBilgi || undefined, yenidenTarih: tarih, gerekce, acilGecici, eksikGerekce: eksik, tamamlamaTarih: tarih, garantiliEkipman: gar.var === 'Evet' ? true : gar.var === 'Hayır' ? false : undefined, garantiMarka: gar.marka || undefined, garantiModel: gar.model || undefined, garantiBitis: gar.bitis || undefined });
+      const r = await istek<{ kimlik?: string }>(`/ihbar/${id}/acilis`, { karar, ozet, hizmetTuru: hizmet, musteriTuru: musteri, ...(musteri === 'Sigorta Şirketi' ? { sigortaci: sg.ad.trim() || undefined, hasarNo: sg.hasar.trim() || undefined, policeNo: sg.police.trim() || undefined } : {}), kosullar: kosul, eksikBilgi: eksikBilgi || undefined, yenidenTarih: tarih, gerekce, acilGecici, eksikGerekce: eksik, tamamlamaTarih: tarih, garantiliEkipman: gar.var === 'Evet' ? true : gar.var === 'Hayır' ? false : undefined, garantiMarka: gar.marka || undefined, garantiModel: gar.model || undefined, garantiBitis: gar.bitis || undefined });
       geri(r.kimlik);
     } catch (x) { setHata((x as Error).message); }
   };
@@ -276,6 +287,10 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         <label htmlFor="a-o">Açılış Özeti</label><textarea id="a-o" rows={2} value={ozet} onChange={(e) => setOzet(e.target.value)} />
         {(karar === 'Kabul' || karar === 'Koşullu Açılış') && <><label htmlFor="a-m">Müşteri Türü</label><select id="a-m" value={musteri} onChange={(e) => setMusteri(e.target.value)}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select>
           <label htmlFor="a-h">Hizmet Türü</label><select id="a-h" value={hizmet} onChange={(e) => setHizmet(e.target.value)}>{['Hasar onarımı', 'Teknik servis', 'Koruyucu müdahale', 'Yat atık alım hizmeti', 'Bakım / Planlı Hizmet'].map((x) => <option key={x}>{x}</option>)}</select></>}
+        {(karar === 'Kabul' || karar === 'Koşullu Açılış') && musteri === 'Sigorta Şirketi' && <div className="yan">
+          <label htmlFor="a-sg">Sigorta Şirketi</label><input id="a-sg" required value={sg.ad} onChange={(e) => setSg({ ...sg, ad: e.target.value })} />
+          <label htmlFor="a-hn">Sigorta Hasar Dosya No{karar === 'Kabul' ? '' : ' (Varsa)'}</label><input id="a-hn" required={karar === 'Kabul'} value={sg.hasar} onChange={(e) => setSg({ ...sg, hasar: e.target.value })} />
+          <label htmlFor="a-pn">Poliçe No</label><input id="a-pn" value={sg.police} onChange={(e) => setSg({ ...sg, police: e.target.value })} /></div>}
         {karar === 'Koşullu Açılış' && <><label htmlFor="a-ko">İzinli ve Yasak İşler</label><textarea id="a-ko" rows={2} value={kosul} onChange={(e) => setKosul(e.target.value)} /></>}
         {karar === 'Koşullu Açılış' && <><label htmlFor="a-eb">Sigortadan İstenecek Eksik Bilgi veya Belge (Sigorta Görevlendirmesinde)</label><input id="a-eb" value={eksikBilgi} onChange={(e) => setEksikBilgi(e.target.value)} /></>}
         {(karar === 'Yönlendirme' || karar === 'Ret') && <><label htmlFor="a-g">Gerekçe</label><textarea id="a-g" rows={2} value={gerekce} onChange={(e) => setGerekce(e.target.value)} /></>}
@@ -618,6 +633,7 @@ function SahaBolumu({ id, d, belgeler, yenile }: { id: string; d: DosyaAyrinti; 
       {d.statu === 'Kapalı' && <YenidenAc id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <BelgeTalebi id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <DosyaEksperi id={id} />}{/* YG-1570 */}
+      {d.statu !== 'Kapalı' && !d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Müdürü')) && <YurtDisiIsaretle id={id} yap={yap} />}{/* DNT-128 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && d.rollerim.includes('Dosya Sorumlusu') && <UlasimPlani id={id} yap={yap} mevcut={d.ulasim_plani_zamani ?? null} />}{/* YG-1486 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Yöneticisi')) && <FiyatTalebi id={id} yap={yap} />}{/* V-1316 */}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <>

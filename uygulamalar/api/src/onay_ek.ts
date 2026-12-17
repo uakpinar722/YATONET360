@@ -284,10 +284,14 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/yurt-disi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!(await dsYaDaYedek(id, o.kullanici)) && !(await rolVar(o.kullanici, ['Operasyon Müdürü']))) return y.code(403).send({ hata: 'Yurt dışı işaretini Dosya Sorumlusu veya Operasyon Müdürü koyar.' }); // DNT-128
+    if (await yurtDisiMi(b.db, id)) return y.code(409).send({ hata: 'Dosya zaten yurt dışı olarak işaretlidir.' });
     const no = (await dosyaAlanYaz(b.db, id, { yurt_disi: true }, { donus: ['dosya_no'] })).rows[0].dosya_no;
     // YG-028: Türkiye dışındaki yat talebi kural dışıdır; istisna CEO onayına düşer, onaylanmadan teklif onaya gönderilmez.
     if (await birKez(b.db, 'yurt_disi_istisna', id)) { await dosyaAlanYaz(b.db, id, { yurt_disi_istisna: 'Bekliyor' }); await kartAc(b.db, { tur: 'Yurt Dışı Talep İstisnası', baslik: `${no} · Türkiye Dışındaki Yat Talebi İstisnası`, ozet: 'Türkiye dışındaki yat talebinin kabulü CEO onayındadır.', oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Genel Müdür Yardımcısı'), await rolId(b.db, 'CEO')] /* YG-541, V-1085 (CEO 26.11.2026): GMY üzerinden */, nesneTuru: 'Dosya', nesneKimligi: id }); }
     if (await birKez(b.db, 'yurt_disi', id)) await kartAc(b.db, { tur: 'Yurt Dışı İzin Kontrolü', kategori: 'islem', baslik: `${no} · Yurt Dışı Uygunluk Kontrolü`, ozet: 'Liman ve marina izni, çalışma ve giriş izni, gümrük ve geçici kabul kontrolü; sonuç teklif gönderimini açar.', oncelik: 'Yüksek', sahipRol: await rolId(b.db, HUD), sonZaman: new Date(Date.now() + 24 * 3_600_000), nesneTuru: 'Dosya', nesneKimligi: id }); // K-200: 24 saat
+    { const d = (await b.db.query(`SELECT statu, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0]; // DNT-128: aktif dosyada işaretlenirse ulaşım planı görevi (açılışta aktifeGecir açar)
+      if (d?.statu === 'Aktif' && d.dosya_sorumlusu_ref && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Ulaşım Planı' AND nesne_kimligi = $1`, [id])).rowCount) await kartAc(b.db, { tur: 'Ulaşım Planı', kategori: 'gorev', baslik: `${no} · Ulaşım Planı`, ozet: 'Yurt dışı dosyada randevu sayacı ulaşım planı tarihinden başlar; planı giriniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id }); }
     return { uyari: 'Yurt dışı yat: teklif Genel Müdür Yardımcısı onayına gider.' };
   });
 

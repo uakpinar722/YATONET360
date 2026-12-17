@@ -136,7 +136,11 @@ describe('kesin teslim, protokol, yurt dışı, 6502', () => {
     expect(await kt()).toBe('2099-01-16');
   });
   it('YG-1461: işaret Hukuk görevi açar; avans masraf + kalanın yarısı', async () => {
-    const d = await dosya(); const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yurt-disi`, await o.gir('ds'), {}); expect(r.json().uyari).toContain('Genel Müdür');
+    const d = await dosya();
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yurt-disi`, await o.gir('tu'), {})).statusCode).toBe(403); // DNT-128
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yurt-disi`, await o.gir('ds'), {}); expect(r.json().uyari).toContain('Genel Müdür');
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yurt-disi`, await o.gir('ds'), {})).statusCode).toBe(409);
+    expect((await o.kart('Ulaşım Planı', d.kimlik))?.durum).toBe('Bekliyor'); // DNT-128: aktif dosyada işaretlenince ulaşım planı görevi
     expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Yurt Dışı İzin Kontrolü' AND nesne_kimligi = $1`, [d.kimlik])).rowCount).toBe(1);
     { const ik = await o.kart('Yurt Dışı Talep İstisnası', d.kimlik); expect((await o.karar(ik.kimlik, 'gmy', 'Onaya Gönder')).statusCode).toBe(200); expect((await o.karar(ik.kimlik, 'ceo', 'Onayla')).statusCode).toBe(200); // YG-028
       expect((await o.sup.query(`SELECT yurt_disi_istisna FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yurt_disi_istisna).toBe('Onaylandı'); }
