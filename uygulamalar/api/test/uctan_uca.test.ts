@@ -149,7 +149,15 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 
     // 8. Kontrol ve Teslim aşaması; alıcı doğrulaması, Teslime Hazır bildirimi, teslim ve yat sahibinin bağlantıdan SMS koduyla onayı (ONY-27)
     const dsC = await o.gir('ds');
-    for (const a of ['Kontrol', 'Teslim']) ok(await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, dsC, { asama: a, gerekce: 'İş tamamlandı' }));
+    ok(await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, dsC, { asama: 'Kontrol', gerekce: 'İş tamamlandı' }));
+    { // DNT-136: Teknik Uzman kontrol listesini doldurur (kanıt isteyen maddeye dosya belgesi), Dosya Sorumlusu onaylar; sonra Teslim aşamasına geçilir
+      const tuC = await o.gir('tu');
+      const kl = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/kontrol-listesi`, tuC, { kod: 'KL-TEK-001' })) as { kimlik: string; maddeler: string[] };
+      const kanit = await o.belge(d.kimlik, 'tu', 'Kontrol Kanıtı');
+      for (const m of kl.maddeler) ok(await o.ist('POST', `/api/kontrol-listesi/${kl.kimlik}/madde`, tuC, { madde: m, sonuc: 'Evet', kanit }));
+      ok(await o.ist('POST', `/api/kontrol-listesi/${kl.kimlik}/tamamla`, dsC, {}));
+    }
+    ok(await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, dsC, { asama: 'Teslim', gerekce: 'İş tamamlandı' }));
     const sahibi = (await o.sup.query(`SELECT kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [d.kimlik])).rows[0].kimlik;
     ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-alici-dogrula`, dsC, { alici: sahibi, yontem: 'Kayıtlı Telefonla Geri Arama' }));
     ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, dsC));

@@ -241,7 +241,11 @@ kapiKaydet('Kontrol', async (db, d) => {
 });
 kapiKaydet('Teslim', async (db, d) => {
   const n = (await db.query(`SELECT count(*)::int n FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Taslak'`, [d.kimlik])).rows[0].n;
-  return n ? `Teslime geçmek için ${n} kontrol listesinin tamamlanması gerekir.` : null;
+  if (n) return `Teslime geçmek için ${n} kontrol listesinin tamamlanması gerekir.`;
+  // DNT-136 (CEO 17.12.2026): onarım veya ek iş emri olan dosyada en az bir kontrol listesi tamamlanmadan teslime geçilmez (önceden liste hiç açılmadıysa geçiliyordu).
+  const on = (await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') LIMIT 1`, [d.kimlik])).rowCount;
+  if (on && !(await db.query(`SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Tamamlandı' LIMIT 1`, [d.kimlik])).rowCount) return 'Teslime geçmek için en az bir kontrol listesinin doldurulup onaylanması gerekir.';
+  return null;
 });
 
 /** YG-1440: süresi dolan yat belgesi yeniden istenir; yatın açık dosyalarının Dosya Sorumlusuna bir kez görev düşer. */

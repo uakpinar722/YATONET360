@@ -231,7 +231,8 @@ describe('dosya işlemi, kapanış, yeniden açma, birleştirme (YG-024, YG-075,
     await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, hazirlayan_ref) VALUES ($1,'ON',$2,(SELECT kimlik FROM kurulus WHERE sicil_no = 'S-KPN'),'Y','K',100,'Tamamlandı',$3)`, [`${d.dosyaNo}-ON09`, d.kimlik, o.K.oy]);
     await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_turu, teklif_muhatabi, kdv_orani, statu, karar, hazirlayan_ref) VALUES ($1,$2,'Onarım','Yat Sahibi',20,'Karar','Tam Onay',$3)`, [`${d.dosyaNo}-TK09`, d.kimlik, o.K.oy]); // YG-078: ON iş emri onaylı teklife dayanır
     const e = await K({ cikis: 'Teknik Kapalı', testKabul: false, garanti: false });
-    expect(e.statusCode).toBe(409); expect(e.json().eksikler).toEqual(['Kabul Bekliyor', 'Garanti Bağı Eksik']);
+    expect(e.statusCode).toBe(409); expect(e.json().eksikler).toEqual(['Teslim Bekliyor', 'Kabul Bekliyor', 'Garanti Bağı Eksik']); // DNT-137: onarım yapılmış dosyada teslim olmadan teknik kapanış yok
+    await o.sup.query(`INSERT INTO teslim_kaydi (dosya_ref, durum, teslim_eden_ref, teslim_alan, teslim_zamani) VALUES ($1,'Teslim Edildi',$2,'Sahip',now())`, [d.kimlik, o.K.ds]);
     const r = await K({ cikis: 'Teknik Kapalı' });
     expect(r.statusCode, r.body).toBe(200);
     // DNT-115: onay bekleyen kapanış varken ikinci kapanış kontrolü açılmaz.

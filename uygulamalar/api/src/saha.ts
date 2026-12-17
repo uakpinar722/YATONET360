@@ -535,6 +535,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     // YG-076: ON/EK iş emri yayımlanmadan kapanan dosyada uygulama, kabul ve garanti işaretleri aranmaz.
     const onVar = Boolean((await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') LIMIT 1`, [id])).rowCount);
     if (!g.uygulama && onVar) isaret.push('Teknik Eksik');
+    // DNT-137 (CEO 17.12.2026): onarım yapılmış dosyada yat teslim edilmeden (onaylı, onaysız, ıslak imzalı veya tam ziya teslim) teknik kapanış verilmez.
+    if (g.cikis === 'Teknik Kapalı' && onVar && !(await b.db.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum LIKE 'Teslim Edildi%' LIMIT 1`, [id])).rowCount) isaret.push('Teslim Bekliyor');
     if (!g.testKabul && onVar) isaret.push('Kabul Bekliyor');
     if (!g.acikKonu) isaret.push('Açık Görev');
     if (!g.garanti && onVar) isaret.push('Garanti Bağı Eksik');
