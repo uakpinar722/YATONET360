@@ -787,6 +787,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   s.post('/teklif/:id/gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici);
     if (!t) return yok(y);
+    if (!(await dsMi(t.dosya_ref, o.kullanici)) && !(await roller(o.kullanici)).includes(TICARI)) return y.code(403).send({ hata: 'Teklifi Dosya Sorumlusu veya Ticari Sorumlu gönderir.' }); // DNT-112
     if (t.statu !== 'Onaylı') return y.code(409).send({ hata: 'Teklif iç onaydan geçmemiştir.' });
     { const ce = await cetvelDegistiEngeli(b.db, t.kimlik); if (ce) return y.code(409).send({ hata: ce }); } // YG-156
     if (t.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada teklif gönderimi bekletilmektedir.' });
@@ -838,6 +839,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici);
     const g = (i.body ?? {}) as { karar?: string; kanal?: string; yetkili?: string; belge?: string; gonderen?: string; onaylananSiralar?: number[]; gelis?: string; gecikmeGerekcesi?: string; sart?: string };
     if (!t) return yok(y);
+    if (!(await dsMi(t.dosya_ref, o.kullanici)) && !(await roller(o.kullanici)).includes(TICARI)) return y.code(403).send({ hata: 'Sigorta kararını Dosya Sorumlusu veya Ticari Sorumlu kaydeder.' }); // DNT-112
     if (t.teklif_muhatabi !== 'Sigorta Şirketi' || t.statu !== 'Gönderildi') return y.code(409).send({ hata: 'Sigorta kararı gönderilmiş tekliflere girilir.' });
     // YG-154: karar seçenekleri LST_ONAY_KARARI sözlüğündendir; Beklemede karar değil işarettir.
     if (!(await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = 'LST_ONAY_KARARI' AND deger = $1`, [g.karar ?? ''])).rowCount) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });

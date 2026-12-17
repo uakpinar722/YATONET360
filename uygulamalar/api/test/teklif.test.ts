@@ -303,6 +303,10 @@ describe('indirim (YG-174)', () => {
 describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
   const gonder = async () => {
     const d = await hazir(); const t = await teklifAc(d); await onayla(t.kimlik);
+    // DNT-112: dosya ekibindeki Teknik Uzman teklifi gönderemez, sigorta kararını ve hasar numarasını kaydedemez.
+    expect((await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('tu'))).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('tu'), { karar: 'Tam Onay' })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/hasar-no`, await o.gir('tu'), { no: 'X1' })).statusCode).toBe(403);
     const r = await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'));
     expect(r.statusCode, r.body).toBe(200);
     const on = (await o.sup.query(`SELECT kimlik FROM onay_talebi WHERE nesne_kimligi = $1 AND ony_kod = 'ONY-23'`, [t.kimlik])).rows[0];

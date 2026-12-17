@@ -103,6 +103,7 @@ onaySonucKaydet('ONY-05', async (c, t, karar) => {
 export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  const dsYaDaYedek = async (dosya: string, k: string) => { const d = (await b.db.query(`SELECT dosya_sorumlusu_ref, yedek_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; return d?.dosya_sorumlusu_ref === k || d?.yedek_sorumlu_ref === k; };
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const dosyaBelgesi = async (belge: string | undefined, dosya: string) => Boolean(belge && UUID.test(belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi::text = $2`, [belge, dosya])).rowCount);
@@ -112,6 +113,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/hasar-no', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const no = ((i.body ?? {}) as { no?: string }).no?.trim();
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!(await dsYaDaYedek(id, o.kullanici))) return y.code(403).send({ hata: 'Hasar dosya numarasını Dosya Sorumlusu girer.' }); // DNT-112
     if (!no) return y.code(400).send({ hata: 'Hasar dosya numarasını yazmanızı rica ederiz.' });
     const r = await sigortaKaydiGuncelle(b.db, id, { sigorta_hasar_dosya_no: no });
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada sigorta kaydı bulunmamaktadır.' });
@@ -400,6 +402,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/teklif/:id/kurumsal-eposta-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklif((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { gonderen?: string; belge?: string };
     if (!t) return yok(y);
+    if (!(await dsYaDaYedek(t.dosya_ref, o.kullanici)) && !(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Kurumsal e-posta onayını Dosya Sorumlusu veya Ticari Sorumlu kaydeder.' }); // DNT-112
     if (t.teklif_muhatabi !== 'Kurumsal Müşteri' || t.statu !== 'Gönderildi') return y.code(409).send({ hata: 'Bu işlem gönderilmiş kurumsal teklifte yapılır.' });
     if (!g.gonderen?.trim() || !(await dosyaBelgesi(g.belge, t.dosya_ref))) return y.code(400).send({ hata: 'Gönderen adresi ve onay e-postasını eklemenizi rica ederiz.' });
     if (await bilgiBelgesiMi(b.db, g.belge!)) return y.code(409).send({ hata: BILGI_HATA }); // YG-622
