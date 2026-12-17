@@ -100,7 +100,9 @@ export const blokeEngeli = async (db: Db, kurulus: string) => ((await db.query(`
 /** YG-872, K-210: bireyselde kanuni, tacirde ticari temerrüt faizi; sigorta çerçevesinde faiz yoktur. Oran tanımlı değilse hesaplanmaz. */
 export async function gecikmeFaizi(db: Db, f: { vade: string | Date | null; kalan: number }, musteriTuru: string, simdi = new Date()) {
   if (musteriTuru === 'Sigorta Şirketi' || !f.vade || !(f.kalan > 0)) return null;
-  const gun = Math.floor((simdi.getTime() - new Date(f.vade).getTime()) / 86_400_000);
+  // DNT-158: gün farkı İstanbul takvim günüyle sayılır (UTC ile gece 00:00–03:00 arasında bir gün eksik çıkıyordu).
+  const vadeGun = typeof f.vade === 'string' ? f.vade.slice(0, 10) : istanbulBugun(f.vade);
+  const gun = Math.round((Date.parse(`${istanbulBugun(simdi)}T00:00:00Z`) - Date.parse(`${vadeGun}T00:00:00Z`)) / 86_400_000);
   if (gun <= 0) return null;
   const tur = musteriTuru === 'Bireysel Müşteri' ? 'Kanuni Faiz' : 'Ticari Temerrüt Faizi';
   const o = (await db.query(`SELECT oran FROM faiz_orani WHERE tur = $1 AND yururluk <= $2::date ORDER BY yururluk DESC LIMIT 1`, [tur, istanbulBugun(simdi)])).rows[0];

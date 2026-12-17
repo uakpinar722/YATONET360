@@ -168,6 +168,8 @@ describe('gecikme faizi (YG-872)', () => {
     expect((await o.ist('POST', '/api/faiz-orani', await o.gir('mfm'), { tur: 'Kanuni Faiz', oran: 24, yururluk: '2026-01-01', dayanak: 'Resmî Gazete' })).statusCode).toBe(200);
     expect(await gecikmeFaizi(o.db, F, 'Bireysel Müşteri', s)).toMatchObject({ oran: 24, faiz: 19.73 });
     expect((await gecikmeFaizi(o.db, F, 'Kurumsal Müşteri', s))?.tur).toBe('Ticari Temerrüt Faizi');
+    // DNT-158: İstanbul'da 31 Aralık 01:00 (UTC 30 Aralık 22:00) da vadeden 30 gün sonrasıdır
+    expect((await gecikmeFaizi(o.db, F, 'Bireysel Müşteri', new Date('2026-12-30T22:00:00Z')))?.gun).toBe(30);
   });
 });
 
