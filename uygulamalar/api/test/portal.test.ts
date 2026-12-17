@@ -292,9 +292,10 @@ describe('portal görünürlüğü (YG-459, YG-1565)', () => {
   });
   it('portal ihbarı Operasyon Müdürüne düşer, numara alır; en fazla 5 fotoğraf; belge yükleyemez', async () => {
     const a = await kaydol('+905550100020');
-    const c = await ist('POST', '/api/portal/ihbar', a.c, { yatAdi: 'Portal Teknesi', konum: 'Fethiye', ozet: 'Çarpma' });
+    const c = await ist('POST', '/api/portal/ihbar', a.c, { yatAdi: 'Portal Teknesi', konum: 'Fethiye', ozet: 'Çarpma', sigorta: 'Yurt Dışında Sigortalı' });
     expect(c.statusCode, c.body).toBe(200); expect(c.json().talepNo).toMatch(/^LGM-/);
     const id = c.json().kimlik;
+    expect((await sup.query(`SELECT ihtiyac_tanimi FROM talep WHERE kimlik = $1`, [id])).rows[0].ihtiyac_tanimi).toContain('Sigorta Durumu: Yurt Dışında Sigortalı'); // DNT-135
     expect((await sup.query(`SELECT ilk_sorumlu_ref, bildirim_kanali FROM talep WHERE kimlik = $1`, [id])).rows[0]).toEqual({ ilk_sorumlu_ref: K.opm, bildirim_kanali: 'Portal' });
     const yukle = (ad: string) => s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${ad}&tur=Foto&bagTuru=Talep&bagKimligi=${id}&kaynak=Sistem&dosya=${ad}`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: a.c }, payload: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, n++]) });
     for (let i = 1; i <= 5; i++) { const r = await yukle(`f${i}.jpg`); expect(r.statusCode, r.body).toBe(200); }
