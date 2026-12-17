@@ -152,6 +152,9 @@ describe('merkezi belge maskesi, eğitim kapısı, geç cayma kaydı, portal iti
     const g = { kalem: 'İşçilik', tutar: 20, gerekce: 'Fazla' };
     expect((await o.ist('POST', `/api/fatura/${f}/itiraz`, await o.gir('sc'), g)).statusCode).toBe(404);
     const r = await o.ist('POST', `/api/fatura/${f}/itiraz`, await o.gir('iks'), g); expect(r.statusCode, r.body).toBe(200);
+    // DNT-159: aynı dosyada sigortaya kesilen faturaya yat sahibi itiraz edemez
+    const fs = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, fatura_no, fatura_tarihi, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, hazirlayan_ref) VALUES ($1,$2,current_date,$3,'Sigorta Şirketi',100,20,120,'Faturalandı',$4) RETURNING kimlik`, [`PF-S-${Date.now()}`, `FS-${Date.now()}`, d.kimlik, o.K.ds])).rows[0].kimlik;
+    expect((await o.ist('POST', `/api/fatura/${fs}/itiraz`, await o.gir('iks'), g)).statusCode).toBe(404);
   });
 });
 

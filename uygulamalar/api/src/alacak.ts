@@ -165,7 +165,8 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const f = (await b.db.query(`SELECT f.*, d.dosya_no FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
     // YG-887: yat sahibi kendi faturasına portaldan itiraz eder.
-    if (!f || !(await dosyaErisimi(b.db, o.kullanici, f.dosya_ref) || (await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND aktif LIMIT 1`, [f.dosya_ref, o.kullanici])).rowCount)) return yok(y);
+    // DNT-159: yat tarafı yalnız kendisine kesilen faturaya itiraz eder (portal listesiyle aynı kural); sigortaya kesilen fatura yat tarafına kapalıdır.
+    if (!f || !(await dosyaErisimi(b.db, o.kullanici, f.dosya_ref) || (f.muhatap !== 'Sigorta Şirketi' && (await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND aktif LIMIT 1`, [f.dosya_ref, o.kullanici])).rowCount))) return yok(y);
     if (!f.fatura_no) return y.code(409).send({ hata: 'İtiraz fatura bilgisi girilen kayda açılır.' });
     if (!g.kalem?.trim() || !g.gerekce?.trim() || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Kalem, tutar ve gerekçeyi girmenizi rica ederiz.' });
     const once = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fatura_itirazi WHERE fatura_ref = $1 AND durum <> 'Ret'`, [id])).rows[0].t);
