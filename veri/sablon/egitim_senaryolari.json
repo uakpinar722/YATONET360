@@ -18794,7 +18794,7 @@
  {
   "kod": "EGT-TC-13",
   "ad": "Firma Ödeme Vadeleri, Kur Uyumu ve Güvence Kesintisi",
-  "ozet": "Çözüm Ortağı ve tedarikçi ödeme vadelerini, firma faturasının müşteri faturasıyla aynı tarih ve kur şartını, yüzde beş güvence kesintisini ve koşullu kabuldeki açık iş bedelini uygular.",
+  "ozet": "Çözüm Ortağı ve tedarikçi ödeme vadelerini, firma faturasının fatura düzenleme bildirimindeki tarih ve kur şartını (müşteri faturası 7 gün içinde kesilmezse 7. gün), yüzde beş güvence kesintisini ve koşullu kabuldeki açık iş bedelini uygular.",
   "sira": 249,
   "sure_dk": 20,
   "dosya": {
@@ -18857,7 +18857,7 @@
     "secenekler": [
      {
       "metin": "Kaydı bu haliyle girdirip kur farkını ayrıca hesaplatırım.",
-      "durdurur": "Firma faturası Esas Müşteri Faturası ile aynı tarih ve aynı TCMB kuruyla düzenlenmediğinden firma ödemesi kaydı reddedilir; sistem işlemi durdurdu."
+      "durdurur": "Firma faturası fatura düzenleme bildirimindeki tarih ve TCMB kuruyla düzenlenmediğinden firma ödemesi kaydı reddedilir; sistem işlemi durdurdu."
      },
      {
       "metin": "Firma faturasının kurunu sistemde elle değiştiririm."
@@ -18866,11 +18866,11 @@
       "metin": "Ödemeyi EUR üzerinden yapıp TL farkını firmaya bırakırım."
      },
      {
-      "metin": "Firmanın faturasını müşteri faturasıyla aynı tarih ve kurla yeniden düzenlemesini sağlattırırım.",
+      "metin": "Firmanın faturasını fatura düzenleme bildirimindeki tarih ve kurla yeniden düzenlemesini sağlattırırım.",
       "dogru": true
      }
     ],
-    "aciklama": "Çözüm Ortağı ve tedarikçi bedeli EUR'dur; firma faturası Esas Müşteri Faturası ile aynı tarihte ve aynı TCMB döviz satış kuruyla TL'ye çevrilir; tarih veya kur tutmazsa sistem firma ödemesi kaydını reddeder. Bu uyumu Ticari Sorumlu sağlar.",
+    "aciklama": "Çözüm Ortağı ve tedarikçi bedeli EUR'dur; firma faturası fatura düzenleme bildirimindeki tarihte ve o tarihin TCMB döviz satış kuruyla TL'ye çevrilir; bu tarih müşteri faturası tarihidir, müşteri faturası teknik kabulden sonraki 7 gün içinde kesilmezse 7. gündür (MC-6-H); tarih veya kur tutmazsa sistem firma ödemesi kaydını reddeder. Bu uyumu Ticari Sorumlu sağlar.",
     "kaynak": "YG-846; Ticari Sorumlu görev tanımı, Olay bazlı"
    },
    {
@@ -21415,7 +21415,7 @@
       "metin": "Firmanın istediği tarihle kesmesine izin veririm."
      },
      {
-      "metin": "Firma faturasının müşteri faturasıyla aynı tarih ve kurla düzenlenmesini sağlarım.",
+      "metin": "Firma faturasının fatura düzenleme bildirimindeki tarih ve kurla düzenlenmesini sağlarım.",
       "dogru": true
      },
      {
@@ -21425,7 +21425,7 @@
       "metin": "Kur farkını müşteriye yansıtırım."
      }
     ],
-    "aciklama": "Ticari Sorumlu Çözüm Ortağı faturasının müşteri faturasıyla aynı tarih ve kurla düzenlenmesini sağlar; tarih veya kur tutmazsa sistem firma ödemesi kaydını reddeder.",
+    "aciklama": "Ticari Sorumlu Çözüm Ortağı faturasının fatura düzenleme bildirimindeki tarih ve kurla düzenlenmesini sağlar; tarih veya kur tutmazsa sistem firma ödemesi kaydını reddeder.",
     "kaynak": "Ticari Sorumlu görev tanımı, Olay bazlı; YG-846"
    },
    {
@@ -22043,7 +22043,7 @@
       "metin": "Fark küçük olduğu için kabul ederim."
      },
      {
-      "metin": "Uyumsuzluğu tespit edip Ticari Sorumluya bildirir, firma faturasının müşteri faturasıyla aynı tarih ve kurla düzenlenmesini sağlatırım.",
+      "metin": "Uyumsuzluğu tespit edip Ticari Sorumluya bildirir, firma faturasının fatura düzenleme bildirimindeki tarih ve kurla düzenlenmesini sağlatırım.",
       "dogru": true
      },
      {
@@ -22053,7 +22053,7 @@
       "metin": "Firma faturasının tarihini sistemde kendim değiştiririm."
      }
     ],
-    "aciklama": "Müdür Yardımcısı Çözüm Ortağı faturalarının müşteri faturasıyla aynı tarih ve kurla düzenlendiğini kontrol eder; bu uyumu Ticari Sorumlu sağlar, tutmayan firma ödemesi kaydı sistemce reddedilir.",
+    "aciklama": "Müdür Yardımcısı Çözüm Ortağı faturalarının fatura düzenleme bildirimindeki tarih ve kurla düzenlendiğini kontrol eder; bu uyumu Ticari Sorumlu sağlar, tutmayan firma ödemesi kaydı sistemce reddedilir.",
     "kaynak": "Muhasebe ve Finans Müdür Yardımcısı görev tanımı, Günlük; YG-846"
    }
   ]

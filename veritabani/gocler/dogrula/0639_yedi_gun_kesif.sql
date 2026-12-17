@@ -1,0 +1,1 @@
+SELECT (SELECT count(*) FROM sistem_parametresi WHERE kod IN ('kesif_tevkifat_pay', 'kesif_tevkifat_payda')) = 2 AND pg_get_constraintdef((SELECT oid FROM pg_constraint WHERE conname = 'faturasiz_is_bildirimi_neden_check')) LIKE '%7 Gün Kuralı%' AS tamam, 'MC-6-H ve keşif tevkifatı' AS ad;

@@ -46,9 +46,9 @@ describe('vergi profili (YG-879)', () => {
     expect((await o.ist('POST', '/api/sigorta-vergi-profili', m, { ...P, belge: await belge() })).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/sigorta-vergi-profili', m, { ...P, belge: await belge() })).statusCode).toBe(409);
     const d = await sigortali('Vergi Sigorta');
-    // MC-1: profil yürürlükten önce de varsayılan 7/10 tevkifat uygulanır; keşif bedelinde varsayılan uygulanmaz
+    // MC-1: profil yürürlükten önce de varsayılan 7/10 tevkifat uygulanır; keşif bedelinde 9/10
     expect(await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-05-31'))).toMatchObject({ durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 } });
-    expect((await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-05-31'), false)).durum).toBe('Standart KDV');
+    expect(await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-05-31'), false)).toMatchObject({ durum: 'KDV tevkifatlı', tevkifat: { pay: 9, payda: 10 } }); // keşif bedeli 9/10
     expect(await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-06-01'))).toMatchObject({ durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 } });
     // Sonraki profil eskisini silmez, yalnız kendi tarihinden sonra geçer.
     expect((await o.ist('POST', '/api/sigorta-vergi-profili', m, { sigortaci: 'Vergi Sigorta', uygulama: 'Standart KDV', yururluk: '2026-09-01', belge: await belge() })).statusCode).toBe(200);
@@ -131,7 +131,7 @@ describe('keşif ücreti (YG-864, YG-865, YG-1487)', () => {
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-ucreti`, ts, { sonTarih: '2099-01-01' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-faturasi`, ts, {})).statusCode).toBe(400);
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-faturasi`, ts, { tutar: 500 }); expect(r.statusCode, r.body).toBe(200);
-    expect((await o.sup.query(`SELECT teklif_ref, toplam_eur, aciklama FROM musteri_faturasi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]).toEqual({ teklif_ref: null, toplam_eur: '600.00', aciklama: 'Keşif Bedeli' });
+    expect((await o.sup.query(`SELECT teklif_ref, toplam_eur, aciklama FROM musteri_faturasi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]).toEqual({ teklif_ref: null, toplam_eur: '510.00', aciklama: 'Keşif Bedeli' }); // 500 + 100 KDV − 90 tevkifat (9/10)
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-faturasi`, ts, { tutar: 500 })).statusCode).toBe(409);
     const k = await o.kart('Proforma', r.json().kimlik); await o.karar(k.kimlik, 'mfm', 'Onaya Gönder');
     expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);

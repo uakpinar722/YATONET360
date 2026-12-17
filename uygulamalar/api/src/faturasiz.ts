@@ -17,7 +17,7 @@ const FATURASIZ_KAPANIS = `d.statu = 'Kapalı' AND d.kapanma_nedeni NOT IN ('Tam
 const MUSTERI_FATURASI_YOK = `NOT EXISTS (SELECT 1 FROM musteri_faturasi mf WHERE mf.dosya_ref = d.kimlik AND mf.durum <> 'Reddedildi')`;
 const gun = (z: Date | string) => new Date(new Date(z).getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
 
-export async function faturasizIsIsle(db: Db, s: { isEmri?: string; siparis?: string } = {}): Promise<number> {
+export async function faturasizIsIsle(db: Db, s: { isEmri?: string; siparis?: string } = {}, simdi = new Date()): Promise<number> {
   let n = 0;
   const isler = s.siparis ? [] : (await db.query(`SELECT e.kimlik, e.is_emri_no, e.kurulus_ref, e.dosya_ref, coalesce(e.teknik_kabul_zamani, e.guncelleme_zamani) kabul,
       coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi'), e.firma_bedeli_eur) tutar, CASE WHEN e.is_emri_turu = 'GR' THEN 'Garanti' ELSE 'İptal' END neden
@@ -44,6 +44,34 @@ export async function faturasizIsIsle(db: Db, s: { isEmri?: string; siparis?: st
     const r = await db.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('Sipariş',$1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
       [p.kimlik, p.dosya_ref, p.neden, gun(p.teslim), fk.kur, fk.tarih, fk.kaynak, p.kdv_haric_eur]);
     if (r.rowCount && (await bld97Gonder(db, p, { tarih: gun(p.teslim), kur: fk.kur, kurTarihi: fk.tarih }, 'faturasiz'))) n++;
+  }
+  // MC-6-H (CEO 17.12.2026): müşteri faturası teknik kabulden (tedarikte teslimden) sonraki 7 gün içinde kesilmediyse firma ve tedarikçi faturası
+  // 7. gün o günün kuruyla kesilir (VUK 231/5); bildirim o gün gider. Müşteri faturası sonradan girilince bu işlere yeni tarih bildirilmez.
+  const bugun = gun(simdi);
+  const MF_YOK = `NOT EXISTS (SELECT 1 FROM musteri_faturasi mf WHERE mf.dosya_ref = d.kimlik AND mf.fatura_no IS NOT NULL AND mf.durum <> 'Reddedildi')`;
+  const gecIsler = s.siparis ? [] : (await db.query(`SELECT e.kimlik, e.is_emri_no, e.kurulus_ref, e.dosya_ref, to_char((coalesce(e.teknik_kabul_zamani, e.guncelleme_zamani) AT TIME ZONE 'Europe/Istanbul')::date + 7, 'YYYY-MM-DD') esas,
+      coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi'), e.firma_bedeli_eur) tutar
+    FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref
+    WHERE e.teknik_kabul_sonucu IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü') AND e.statu NOT IN ('İptal', 'Yerine Geçti') AND ($1::uuid IS NULL OR e.kimlik = $1)
+      AND (coalesce(e.teknik_kabul_zamani, e.guncelleme_zamani) AT TIME ZONE 'Europe/Istanbul')::date + 7 <= $2::date
+      AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'İş Emri' AND x.kaynak_ref = e.kimlik) AND ${MF_YOK}`, [s.isEmri ?? null, bugun])).rows;
+  for (const e of gecIsler) {
+    if (!(Number(e.tutar) > 0)) continue;
+    const fk = await faturaKuru(db, e.esas); if ('hata' in fk) continue;
+    const r = await db.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('İş Emri',$1,$2,'7 Gün Kuralı',$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+      [e.kimlik, e.dosya_ref, e.esas, fk.kur, fk.tarih, fk.kaynak, e.tutar]);
+    if (r.rowCount && (await bld80Gonder(db, e, { tarih: e.esas, kur: fk.kur, kurTarihi: fk.tarih }, 'yedigun'))) n++;
+  }
+  const gecSiparisler = s.isEmri ? [] : (await db.query(`SELECT s.kimlik, s.siparis_no, s.kurulus_ref, s.kdv_haric_eur, s.dosya_ref, to_char(t.teslim + 7, 'YYYY-MM-DD') esas
+    FROM tedarik_siparisi s JOIN dosya d ON d.kimlik = s.dosya_ref CROSS JOIN LATERAL (SELECT (max(m.olusturma_zamani) AT TIME ZONE 'Europe/Istanbul')::date teslim FROM malzeme_giris_kabulu m WHERE m.siparis_ref = s.kimlik) t
+    WHERE s.statu = 'Teslim Alındı' AND ($1::uuid IS NULL OR s.kimlik = $1) AND t.teslim + 7 <= $2::date
+      AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'Sipariş' AND x.kaynak_ref = s.kimlik) AND ${MF_YOK}`, [s.siparis ?? null, bugun])).rows;
+  for (const p of gecSiparisler) {
+    if (!(Number(p.kdv_haric_eur) > 0)) continue;
+    const fk = await faturaKuru(db, p.esas); if ('hata' in fk) continue;
+    const r = await db.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('Sipariş',$1,$2,'7 Gün Kuralı',$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+      [p.kimlik, p.dosya_ref, p.esas, fk.kur, fk.tarih, fk.kaynak, p.kdv_haric_eur]);
+    if (r.rowCount && (await bld97Gonder(db, p, { tarih: p.esas, kur: fk.kur, kurTarihi: fk.tarih }, 'yedigun'))) n++;
   }
   return n;
 }

@@ -2812,7 +2812,7 @@
 },
 {
 "t": "m",
-"m": "Faturalarda TCMB döviz satış kurunun doğru uygulandığını ve Çözüm Ortağı faturalarının müşteri faturasıyla aynı tarih ve kurla düzenlendiğini kontrol eder."
+"m": "Faturalarda TCMB döviz satış kurunun doğru uygulandığını ve Çözüm Ortağı faturalarının fatura düzenleme bildirimindeki tarih ve kurla düzenlendiğini kontrol eder."
 },
 {
 "t": "a",
@@ -3356,7 +3356,7 @@
 },
 {
 "t": "m",
-"m": "Çözüm Ortağı faturasının müşteri faturasıyla aynı tarih ve kurla düzenlenmesini sağlar."
+"m": "Çözüm Ortağı faturasının fatura düzenleme bildirimindeki tarih ve kurla düzenlenmesini sağlar."
 },
 {
 "t": "m",

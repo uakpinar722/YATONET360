@@ -743,8 +743,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     }
     // YG-421, K-193: firmaya Fatura Düzenleme Bildirimi (BLD-80); YG-1429: tedarikçiye aynı tarih ve kurla (BLD-97).
     const fb = { tarih: g.tarih, kur: Number(g.kur), kurTarihi: g.kurTarihi! };
-    for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.kurulus_ref, e.dosya_ref, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi'), e.firma_bedeli_eur) AS tutar FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [f.dosya_ref])).rows) await bld80Gonder(b.db, e, fb, f.kimlik);
-    for (const sp of (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.kurulus_ref, s.kdv_haric_eur FROM tedarik_siparisi s WHERE s.dosya_ref = $1 AND s.statu NOT IN ('Taslak', 'Onay Bekliyor', 'İptal')`, [f.dosya_ref])).rows) await bld97Gonder(b.db, sp, fb, f.kimlik);
+    for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.kurulus_ref, e.dosya_ref, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi'), e.firma_bedeli_eur) AS tutar FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak') AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'İş Emri' AND x.kaynak_ref = e.kimlik)`, [f.dosya_ref])).rows) await bld80Gonder(b.db, e, fb, f.kimlik); // MC-6-H: 7. gün bildirimi gitmiş işe yeni tarih verilmez
+    for (const sp of (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.kurulus_ref, s.kdv_haric_eur FROM tedarik_siparisi s WHERE s.dosya_ref = $1 AND s.statu NOT IN ('Taslak', 'Onay Bekliyor', 'İptal') AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'Sipariş' AND x.kaynak_ref = s.kimlik)`, [f.dosya_ref])).rows) await bld97Gonder(b.db, sp, fb, f.kimlik);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fatura Bilgisi Girildi', nesneTuru: 'Fatura', nesneKimligi: f.kimlik, yeni: { no: g.no, kur: g.kur, tl }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { toplamTl: tl, vade: vade.toISOString().slice(0, 10) };
   });
@@ -1033,7 +1033,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const esas = fsz.length ? fsz : (await b.db.query(`SELECT fatura_tarihi::text AS tarih, kur FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL`, [h.dosya_ref])).rows;
     if (!esas.length) return y.code(409).send({ hata: 'Esas Müşteri Faturası bekleniyor.' });
     const ft = (await b.db.query(`SELECT $1::date::text AS t`, [h.firma_fatura_tarihi])).rows[0].t;
-    if (!esas.some((x) => x.tarih === ft && Number(x.kur) === Number(h.firma_fatura_kuru))) return y.code(409).send({ hata: fsz.length ? 'Firma faturasının tarihi veya kuru, fatura düzenleme bildirimindeki teknik kabul tarihi ve kurla aynı değildir.' : 'Firma faturasının tarihi veya kuru Esas Müşteri Faturası ile aynı değildir.' });
+    if (!esas.some((x) => x.tarih === ft && Number(x.kur) === Number(h.firma_fatura_kuru))) return y.code(409).send({ hata: fsz.length ? 'Firma faturasının tarihi veya kuru, fatura düzenleme bildirimindeki tarih ve kurla aynı değildir.' : 'Firma faturasının tarihi veya kuru Esas Müşteri Faturası ile aynı değildir.' });
     const th = (await b.db.query(`SELECT max(t.tarih) t FROM tahsilat t WHERE t.dosya_ref = $1`, [h.dosya_ref])).rows[0].t;
     const ilk = (await b.db.query(`SELECT min(olusturma_zamani) t FROM odeme_talimati WHERE hakedis_ref = $1 AND durum <> 'Reddedildi'`, [id])).rows[0].t;
     const plan = firmaOdemePlani(th ? new Date(th) : null, ilk ? new Date(ilk) : new Date(), await parametre(b.db, 'firma_odeme_gun'), await parametre(b.db, 'firma_odeme_azami_gun'));

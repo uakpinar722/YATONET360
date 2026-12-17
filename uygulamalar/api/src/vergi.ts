@@ -52,7 +52,8 @@ export async function kdvBelirle(db: Db, dosya: string, muhatap: string, tarih =
     if (sinirTl > 0) { const k = await (await import('./doviz.js')).faturaKuru(db, gun); if (!('hata' in k) && k.kur > 0) sinirEur = R2(sinirTl / k.kur); }
     const p = (await db.query(`SELECT p.kdv_uygulamasi, p.tevkifat_pay, p.tevkifat_payda FROM dosya_sigorta_kaydi s JOIN sigorta_vergi_profili p ON p.sigortaci_adi = s.sigortaci_adi WHERE s.dosya_ref = $1 AND p.yururluk <= $2::date ORDER BY p.yururluk DESC LIMIT 1`, [dosya, gun])).rows[0];
     if (p) return p.kdv_uygulamasi === 'KDV tevkifatlı' ? { durum: 'KDV tevkifatlı', tevkifat: { pay: p.tevkifat_pay, payda: p.tevkifat_payda }, tevkifatSiniriEur: sinirEur } : { durum: 'Standart KDV', tevkifat: null };
-    if (!onarim) return { durum: 'Standart KDV', tevkifat: null }; // keşif ve ekspertiz bedelinde varsayılan uygulanmaz (muhasebeci görüşü onarım faturası için); profil varsa profil
+    // Keşif bedeli (CEO 17.12.2026): ayrı faturalanan hasar keşif ve tespit hizmeti etüt, danışmanlık, denetim ve benzeri hizmettir (9/10); profil varsa profil.
+    if (!onarim) return { durum: 'KDV tevkifatlı', tevkifat: { pay: await parametre(db, 'kesif_tevkifat_pay'), payda: await parametre(db, 'kesif_tevkifat_payda') }, tevkifatSiniriEur: sinirEur, aciklama: 'Sigorta şirketine hasar keşif ve tespit hizmeti: KDV tevkifatı (KDV GUT I/C-2.1.3.2.2)' };
     return { durum: 'KDV tevkifatlı', tevkifat: { pay: await parametre(db, 'sigorta_tevkifat_pay'), payda: await parametre(db, 'sigorta_tevkifat_payda') }, tevkifatSiniriEur: sinirEur, aciklama: 'Sigorta şirketine onarım hizmeti: KDV tevkifatı (KDV GUT I/C-2.1.3.2.3).' };
   }
   const yabanci = yabanciBayrakliMi(d?.bayrak);

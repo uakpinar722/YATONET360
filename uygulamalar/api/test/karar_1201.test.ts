@@ -228,13 +228,22 @@ describe('YG-1482: müşteri faturası doğmayan iş ve bireysel TL ödeme (CEO 
     const d2 = await o.dosyaAc(); const ip = await ie(d2, 'KN', 'KN01'); await o.sup.query(`UPDATE dosya SET statu = 'Kapalı', kapanma_nedeni = 'Müşteri Vazgeçti' WHERE kimlik = $1`, [d2.kimlik]);
     const d3 = await o.dosyaAc(); const fat = await ie(d3, 'KN', 'KN01'); await o.sup.query(`UPDATE dosya SET statu = 'Kapalı', kapanma_nedeni = 'Müşteri Vazgeçti' WHERE kimlik = $1`, [d3.kimlik]);
     await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',100,20,120,'Proforma',$3)`, [`PF-1482-${Date.now()}`, d3.kimlik, o.K.ds]);
-    const d4 = await o.dosyaAc(); const acik = await ie(d4, 'KN', 'KN01'); // dosya açık, garanti değil: kapsam dışı
-    await faturasizIsIsle(o.db);
+    const d4 = await o.dosyaAc(); const acik = await ie(d4, 'KN', 'KN01'); // dosya açık, garanti değil: 7. güne kadar kapsam dışı
+    const d5 = await o.dosyaAc(); const fatli = await ie(d5, 'KN', 'KN01');
+    await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_no, fatura_tarihi, kur, kur_tarihi, vade, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',100,20,120,'Faturalandı',$3,'2026-12-04',40.5,'2026-12-03','2027-01-04',$4)`, [`PF-7G-${Date.now()}`, d5.kimlik, `F-7G-${Date.now()}`, o.K.ds]);
+    const ONCE = new Date('2026-12-05T09:00:00+03:00'); // teknik kabulün 3. günü
+    await faturasizIsIsle(o.db, {}, ONCE);
     const r = (await o.sup.query(`SELECT kaynak_ref, neden, esas_tarih::text, kur::float8, kur_tarihi::text FROM faturasiz_is_bildirimi WHERE kaynak_ref = ANY($1::uuid[]) ORDER BY neden`, [[gr, ip, fat, acik]])).rows;
     expect(r).toEqual([{ kaynak_ref: gr, neden: 'Garanti', esas_tarih: '2026-12-02', kur: 40.5, kur_tarihi: '2026-12-01' }, { kaynak_ref: ip, neden: 'İptal', esas_tarih: '2026-12-02', kur: 40.5, kur_tarihi: '2026-12-01' }]);
     const b = (await o.sup.query(`SELECT ozet FROM bildirim WHERE olay_anahtari = $1`, [`bld80:faturasiz:${gr}`])).rows[0];
     expect(b.ozet).toMatch(/20\.250,00/); // 500,00 EUR x 40,5
-    expect(await faturasizIsIsle(o.db)).toBe(0); // her iş emri için bir kez
+    expect(await faturasizIsIsle(o.db, {}, ONCE)).toBe(0); // her iş emri için bir kez
+    // MC-6-H: müşteri faturası 7 gün içinde kesilmediyse firma 7. gün o günün kuruyla fatura keser; faturalı dosyada gitmez; müşteri faturası sonradan girilse de tarih değişmez
+    await o.sup.query(`INSERT INTO doviz_kuru (tarih, para_birimi, satis, kaynak) VALUES ('2026-12-08','EUR',41.25,'TCMB') ON CONFLICT (tarih, para_birimi) DO UPDATE SET satis = EXCLUDED.satis`);
+    await faturasizIsIsle(o.db, {}, new Date('2026-12-10T09:00:00+03:00'));
+    const y7 = (await o.sup.query(`SELECT kaynak_ref, neden, esas_tarih::text, kur::float8, kur_tarihi::text FROM faturasiz_is_bildirimi WHERE kaynak_ref = ANY($1::uuid[]) AND neden = '7 Gün Kuralı' ORDER BY kaynak_ref`, [[acik, fat, fatli]])).rows;
+    expect(y7).toEqual([acik, fat].sort().map((k) => ({ kaynak_ref: k, neden: '7 Gün Kuralı', esas_tarih: '2026-12-09', kur: 41.25, kur_tarihi: '2026-12-08' })));
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1`, [`bld80:yedigun:${acik}`])).rowCount).toBe(1);
     const tid = await o.gir('tid'); const ds = await o.gir('ds');
     expect((await o.ist('POST', `/api/tedarik/siparis/${gr}/musteriye-yansitilmaz`, ds, { gerekce: 'x' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/tedarik/siparis/${gr}/musteriye-yansitilmaz`, tid, {})).statusCode).toBe(400);
