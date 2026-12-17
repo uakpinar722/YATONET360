@@ -98,6 +98,9 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
       expect((await o.sup.query(`SELECT statu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].statu).not.toBe('Kontrollü Askıda');
       await o.sup.query(`UPDATE beklemede_isareti SET kaldirilma_zamani = now() WHERE kimlik = $1`, [bk.json().kimlik]);
     }
+    { // MC-1: sigortacı profili Standart KDV ise varsayılan 7/10 tevkifat uygulanmaz (bu sınama tahsilat akışına odaklanır)
+      const bk = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('P','K','Gizli','Vergi Dayanağı','SG','Sistem',current_date,$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO sigorta_vergi_profili (sigortaci_adi, kdv_uygulamasi, yururluk, dayanak_belge_ref, kaydeden_ref) SELECT 'SG','Standart KDV','2020-01-01',$1,$2 WHERE NOT EXISTS (SELECT 1 FROM sigorta_vergi_profili WHERE sigortaci_adi = 'SG')`, [bk, o.K.ds]); }
     const p = await o.ist('POST', `/api/teklif/${t}/proforma`, c);
     expect(p.statusCode, p.body).toBe(200);
     expect(p.json()).toMatchObject({ kdvHaric: 1000, kdv: 200, toplam: 1200 }); expect(p.json().proformaNo).toBe(`${d.dosyaNo}-OT01`);

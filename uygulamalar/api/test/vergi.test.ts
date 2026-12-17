@@ -19,8 +19,12 @@ beforeAll(async () => { o = await ortamKur('yatonet360_test37', KADRO); }, 120_0
 afterAll(async () => { await o.kapat(); });
 
 describe('KDV hesabı', () => {
-  it('istisnada yalnız malzeme, tevkifatta KDV payı düşer', () => {
-    expect(kdvHesapla(1000, 300, 20, { durum: 'KDV istisnası', tevkifat: null })).toEqual({ taban: 300, kdv: 60, tevkifat: 0, toplam: 1060 });
+  it('istisna (13/a, hizmet ihracı) tüm onarıma; yalnız parça satışında yok; yurt dışında ifada yalnız malzeme; tevkifat KDV payı, fatura sınırı altında yok (MC-1–4)', () => {
+    expect(kdvHesapla(1000, 300, 20, { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null })).toEqual({ taban: 0, kdv: 0, tevkifat: 0, toplam: 1000 });
+    expect(kdvHesapla(1000, 1000, 20, { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null }).kdv).toBe(200); // yalnız parça satışı
+    expect(kdvHesapla(1000, 300, 20, { durum: 'KDV istisnası', kapsam: 'Malzeme', tevkifat: null })).toEqual({ taban: 300, kdv: 60, tevkifat: 0, toplam: 1060 });
+    expect(kdvHesapla(1000, 0, 20, { durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 }, tevkifatSiniriEur: 1500 }).tevkifat).toBe(0); // 1.200 ≤ sınır
+    expect(kdvHesapla(1000, 0, 20, { durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 }, tevkifatSiniriEur: 1000 }).tevkifat).toBe(140);
     expect(kdvHesapla(1000, 0, 20, { durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 } })).toEqual({ taban: 1000, kdv: 200, tevkifat: 140, toplam: 1060 });
     expect(kdvHesapla(1000, 300, 20, { durum: 'Standart KDV', tevkifat: null }).kdv).toBe(200);
   });
@@ -35,8 +39,10 @@ describe('vergi profili (YG-879)', () => {
     expect((await o.ist('POST', '/api/sigorta-vergi-profili', m, { ...P, belge: await belge() })).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/sigorta-vergi-profili', m, { ...P, belge: await belge() })).statusCode).toBe(409);
     const d = await sigortali('Vergi Sigorta');
-    expect((await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-05-31'))).durum).toBe('Standart KDV');
-    expect(await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-06-01'))).toEqual({ durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 } });
+    // MC-1: profil yürürlükten önce de varsayılan 7/10 tevkifat uygulanır; keşif bedelinde varsayılan uygulanmaz
+    expect(await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-05-31'))).toMatchObject({ durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 } });
+    expect((await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-05-31'), false)).durum).toBe('Standart KDV');
+    expect(await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-06-01'))).toMatchObject({ durum: 'KDV tevkifatlı', tevkifat: { pay: 7, payda: 10 } });
     // Sonraki profil eskisini silmez, yalnız kendi tarihinden sonra geçer.
     expect((await o.ist('POST', '/api/sigorta-vergi-profili', m, { sigortaci: 'Vergi Sigorta', uygulama: 'Standart KDV', yururluk: '2026-09-01', belge: await belge() })).statusCode).toBe(200);
     expect((await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi', new Date('2026-08-31'))).durum).toBe('KDV tevkifatlı');
@@ -49,21 +55,39 @@ describe('vergi profili (YG-879)', () => {
 });
 
 describe('KDV istisnası (YG-878, YG-881)', () => {
-  it('yalnız hizmete; yazı süresi dolunca kalkar; KDV TL üzerinden (YG-874)', async () => {
+  it('13/a yalnız ticari yatta ve parça dahil tüm onarıma; yazı süresi dolunca kalkar; KDV TL üzerinden (YG-874, MC-2)', async () => {
     const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik);
+    await o.sup.query(`UPDATE yat SET kullanim_amaci = 'Ticari' WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
     const taraf = (await o.sup.query(`SELECT t.kimlik, t.taraf_no FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN taraf t ON t.kimlik = y.yat_sahibi_ref WHERE d.kimlik = $1`, [d.kimlik])).rows[0];
     const m = await o.gir('mfm');
     expect((await o.ist('POST', '/api/taraf-kdv-istisna', m, { tarafNo: taraf.taraf_no, belge: await belge() })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/taraf-kdv-istisna', m, { tarafNo: taraf.taraf_no, belge: await belge(), bitis: '2099-01-01' })).statusCode).toBe(200);
     const t = await teklif(d, 'Yat Sahibi', [['İşçilik', 700], ['Malzeme', 300]]); const ts = await o.gir('ts');
-    const r = await o.ist('POST', `/api/teklif/${t}/proforma`, ts); expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ kdvHaric: 1000, kdv: 60, toplam: 1060 });
+    const r = await o.ist('POST', `/api/teklif/${t}/proforma`, ts); expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ kdvHaric: 1000, kdv: 0, toplam: 1000 });
     await o.sup.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi' WHERE kimlik = $1`, [r.json().kimlik]);
     const fpdf = async (fatura: string, dosya: string) => { const p = await o.belge(dosya, 'ts'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [p, fatura]); return p; };
     const fb = await o.ist('POST', `/api/fatura/${r.json().kimlik}/bilgi`, ts, { no: `F${Date.now()}`, tarih: '2026-11-03', kur: 40.1234, kurTarihi: '2026-11-02', pdf: await fpdf(r.json().kimlik, d.kimlik) }); expect(fb.statusCode, fb.body).toBe(200);
-    // 300 EUR × 40,1234 = 12.037,02 TL; KDV %20 = 2.407,40 TL; matrah 40.123,40 TL
-    expect((await o.sup.query(`SELECT kdv_tl, toplam_tl FROM musteri_faturasi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]).toEqual({ kdv_tl: '2407.40', toplam_tl: '42530.80' });
+    // 1.000 EUR × 40,1234 = 40.123,40 TL; istisnada KDV yok
+    expect((await o.sup.query(`SELECT kdv_tl, toplam_tl FROM musteri_faturasi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]).toEqual({ kdv_tl: '0.00', toplam_tl: '40123.40' });
+    await o.sup.query(`UPDATE yat SET kullanim_amaci = 'Özel' WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
+    expect((await kdvBelirle(o.db, d.kimlik, 'Yat Sahibi')).durum).toBe('Standart KDV'); // özel yatta belge olsa da istisna yok
+    await o.sup.query(`UPDATE yat SET kullanim_amaci = 'Ticari' WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
     await o.sup.query(`UPDATE taraf SET kdv_istisna_bitis = '2020-01-01' WHERE kimlik = $1`, [taraf.kimlik]);
     expect((await kdvBelirle(o.db, d.kimlik, 'Yat Sahibi')).durum).toBe('Standart KDV');
+  });
+});
+
+describe('hizmet ihracı ve yurt dışında ifa (MC-3, MC-4)', () => {
+  it('yabancı bayraklı ve malikleri yurt dışında yerleşik yatta istisna 302; yerleşik malik varsa yok; yurt dışı dosyada yalnız malzeme KDV', async () => {
+    const d = await o.dosyaAc({}, {}); const yat = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
+    await o.sup.query(`UPDATE yat SET bayrak = 'Malta' WHERE kimlik = $1`, [yat]);
+    expect((await kdvBelirle(o.db, d.kimlik, 'Yat Sahibi')).durum).toBe('Standart KDV'); // malik kaydı yoksa varsayılmaz
+    await o.sup.query(`INSERT INTO yat_malik (yat_ref, ad, pay_orani, ekleyen_ref, yurt_disi, tebligat_adresi_tr) VALUES ($1,'Yabancı Malik',100,$2,true,'İstanbul')`, [yat, o.K.ds]);
+    expect(await kdvBelirle(o.db, d.kimlik, 'Yat Sahibi')).toMatchObject({ durum: 'KDV istisnası', kapsam: 'Tam' });
+    expect((await kdvBelirle(o.db, d.kimlik, 'Yat Sahibi')).aciklama).toContain('302');
+    expect((await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi')).durum).toBe('KDV tevkifatlı'); // sigortaya kesilen fatura ihracat değil
+    await o.sup.query(`UPDATE dosya SET yurt_disi = true WHERE kimlik = $1`, [d.kimlik]);
+    expect(await kdvBelirle(o.db, d.kimlik, 'Sigorta Şirketi')).toMatchObject({ durum: 'KDV istisnası', kapsam: 'Malzeme' });
   });
 });
 

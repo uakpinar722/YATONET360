@@ -557,14 +557,15 @@ describe('teklifte KDV hesabı (KDV-1)', () => {
     return { d, t };
   };
   const oku = async (t: string) => { const r = (await o.sup.query(`SELECT kdv_tutari_eur k, tevkifat_eur v, genel_toplam_eur g FROM fiyat_teklifi WHERE kimlik = $1`, [t])).rows[0]; return [Number(r.k), Number(r.v), Number(r.g)]; };
-  it('standart, istisna ve tevkifat doğru hesaplanır; istisnada KDV yalnız malzemeden', async () => {
+  it('standart, istisna ve tevkifat doğru hesaplanır; ticari yatta 13/a istisnası parça dahil tüm onarıma (MC-2)', async () => {
     const { teklifKdvUygula } = await import('../src/teklif.js');
     const a = await kur('Yat Sahibi'); expect(await teklifKdvUygula(o.db, a.t)).toBe(1200); expect(await oku(a.t)).toEqual([200, 0, 1200]);
     const b = await kur('Yat Sahibi');
     const bk = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('İ','K','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [b.d.kimlik, o.K.ds])).rows[0].kimlik;
     const tr = (await o.sup.query(`INSERT INTO taraf (taraf_no, kisi_turu, musteri_turu, unvan_ad_soyad, taraf_rolleri, olusturan_ref, kdv_istisna_belge_ref, kdv_istisna_bitis) VALUES ($1,'Gerçek kişi','Bireysel Müşteri','İ','{Yat Sahibi}',$2,$3,'2099-01-01') RETURNING kimlik`, [`TR-K${++n}`, o.K.ds, bk])).rows[0].kimlik;
     await o.sup.query(`UPDATE yat SET yat_sahibi_ref = $2 WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [b.d.kimlik, tr]);
-    expect(await teklifKdvUygula(o.db, b.t)).toBe(1080); expect(await oku(b.t)).toEqual([80, 0, 1080]);
+    await o.sup.query(`UPDATE yat SET kullanim_amaci = 'Ticari' WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [b.d.kimlik]);
+    expect(await teklifKdvUygula(o.db, b.t)).toBe(1000); expect(await oku(b.t)).toEqual([0, 0, 1000]);
     const c = await kur('Sigorta Şirketi', 'Sigorta Şirketi');
     await o.sup.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigortaci_adi, olusturan_ref) VALUES ($1,'Tevkif Sigorta',$2)`, [c.d.kimlik, o.K.ds]);
     await o.sup.query(`INSERT INTO sigorta_vergi_profili (sigortaci_adi, kdv_uygulamasi, tevkifat_pay, tevkifat_payda, yururluk, dayanak_belge_ref, kaydeden_ref) VALUES ('Tevkif Sigorta','KDV tevkifatlı',9,10,'2020-01-01',$1,$2)`, [bk, o.K.ds]);

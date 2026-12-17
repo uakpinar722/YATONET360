@@ -25,9 +25,8 @@ const mfmMi = async (db: Db, k: string) => Boolean((await db.query(`SELECT 1 FRO
 // Dayanak belgeyi yalnız Muhasebe ve Finans Müdürü yükler ve görür; bağ kimliği sigorta şirketi adı veya taraf numarasıdır.
 belgeBagiKaydet('Vergi Dayanağı', async (db, k) => (await mfmMi(db, k) ? 'tamam' : 'yetkisiz'));
 
-export interface KdvSonucu { durum: 'Standart KDV' | 'KDV tevkifatlı' | 'KDV istisnası'; tevkifat: { pay: number; payda: number } | null }
+export interface KdvSonucu { durum: 'Standart KDV' | 'KDV tevkifatlı' | 'KDV istisnası'; tevkifat: { pay: number; payda: number } | null; kapsam?: 'Tam' | 'Malzeme'; aciklama?: string; tevkifatSiniriEur?: number | null }
 
-/** YG-878, YG-879, YG-881: KDV durumu kullanıcıdan alınmaz. Sigortaya kesilen faturada istisna yoktur; profil yoksa Standart KDV; istisna yazısı yoksa veya süresi geçtiyse Standart KDV. */
 /** YG-1487: Keşif Teklifi onaylanınca Ticari Sorumluya Keşif Ücreti Ödeme Talebi görevi (ONY-24 doğan görevi; silsile MFM → TİD, limit üstü GMY/CEO). */
 onaySonucKaydet('ONY-24', async (c, t, karar) => {
   if (karar !== 'Onaylandı' || !t.dosya_ref) return;
@@ -35,21 +34,48 @@ onaySonucKaydet('ONY-24', async (c, t, karar) => {
   await kartAc(c, { tur: 'Keşif Ücreti Ödeme Talebi', kategori: 'gorev', baslik: `${no} · Keşif Ücreti Ödeme Talebini Hazırlayınız`, ozet: 'Keşif Teklifi yat sahibince onaylandı; keşif ücreti keşiften önce ödenir.', sahipRol: await rolId(c, TICARI), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
 });
 
-export async function kdvBelirle(db: Db, dosya: string, muhatap: string, tarih = new Date()): Promise<KdvSonucu> {
+/**
+ * KDV durumu kullanıcıdan alınmaz (YG-878/879/881); muhasebeci görüşüyle (CEO 17.12.2026, MC-1–4) sıra:
+ * MC-4 yurt dışında ifa edilen iş KDV konusu dışıdır (KDVK md. 1, 6); parça ve malzeme ihtiyaten KDV'li kalır (gümrükle ihraç tevsik edilmedikçe).
+ * MC-1 sigorta şirketine doğrudan onarım faturası: sigortacı profili varsa profil, yoksa 7/10 tevkifat (KDV GUT I/C-2.1.3.2.3); fatura sınırı altında tevkifat yok.
+ * MC-3 yabancı bayraklı ve malikleri yurt dışında yerleşik yat: hizmet ihracı istisnası (KDVK md. 11/1-a, kod 302); fatura yat sahibine kesilir.
+ * MC-2 KDVK md. 13/a: yalnız Ticari kullanımlı yat ve geçerli istisna belgesi (EK:6B); onarımda kullanılan parça dahil tüm fatura istisna, yalnız parça satışı KDV'li.
+ */
+export async function kdvBelirle(db: Db, dosya: string, muhatap: string, tarih = new Date(), onarim = true): Promise<KdvSonucu> {
   const gun = istanbulBugun(tarih); // DNT-96: İstanbul günü
+  const d = (await db.query(`SELECT d.yurt_disi, y.kimlik yat, y.bayrak, y.kullanim_amaci FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (d?.yurt_disi) return { durum: 'KDV istisnası', kapsam: 'Malzeme', tevkifat: null, aciklama: 'Yurt dışında ifa edilen hizmet KDV konusu dışıdır (KDVK md. 1 ve 6); parça ve malzeme KDV dahil faturalanır.' };
   if (muhatap === 'Sigorta Şirketi') {
+    const sinirTl = await parametre(db, 'tevkifat_fatura_siniri_tl');
+    let sinirEur: number | null = null;
+    if (sinirTl > 0) { const k = await (await import('./doviz.js')).faturaKuru(db, gun); if (!('hata' in k) && k.kur > 0) sinirEur = R2(sinirTl / k.kur); }
     const p = (await db.query(`SELECT p.kdv_uygulamasi, p.tevkifat_pay, p.tevkifat_payda FROM dosya_sigorta_kaydi s JOIN sigorta_vergi_profili p ON p.sigortaci_adi = s.sigortaci_adi WHERE s.dosya_ref = $1 AND p.yururluk <= $2::date ORDER BY p.yururluk DESC LIMIT 1`, [dosya, gun])).rows[0];
-    return p?.kdv_uygulamasi === 'KDV tevkifatlı' ? { durum: 'KDV tevkifatlı', tevkifat: { pay: p.tevkifat_pay, payda: p.tevkifat_payda } } : { durum: 'Standart KDV', tevkifat: null };
+    if (p) return p.kdv_uygulamasi === 'KDV tevkifatlı' ? { durum: 'KDV tevkifatlı', tevkifat: { pay: p.tevkifat_pay, payda: p.tevkifat_payda }, tevkifatSiniriEur: sinirEur } : { durum: 'Standart KDV', tevkifat: null };
+    if (!onarim) return { durum: 'Standart KDV', tevkifat: null }; // keşif ve ekspertiz bedelinde varsayılan uygulanmaz (muhasebeci görüşü onarım faturası için); profil varsa profil
+    return { durum: 'KDV tevkifatlı', tevkifat: { pay: await parametre(db, 'sigorta_tevkifat_pay'), payda: await parametre(db, 'sigorta_tevkifat_payda') }, tevkifatSiniriEur: sinirEur, aciklama: 'Sigorta şirketine onarım hizmeti: KDV tevkifatı (KDV GUT I/C-2.1.3.2.3).' };
   }
-  const t = (await db.query(`SELECT t.kdv_istisna_belge_ref, t.kdv_istisna_bitis FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN taraf t ON t.kimlik = y.yat_sahibi_ref WHERE d.kimlik = $1 AND t.kdv_istisna_belge_ref IS NOT NULL AND t.kdv_istisna_bitis >= $2::date`, [dosya, gun])).rows[0];
-  return t ? { durum: 'KDV istisnası', tevkifat: null } : { durum: 'Standart KDV', tevkifat: null };
+  const yabanci = Boolean(d?.bayrak) && !/^(türkiye|turkiye|tr|tc|t\.c\.|turkey|türk)$/i.test(String(d.bayrak).trim());
+  if (yabanci) {
+    const m = (await db.query(`SELECT count(*)::int n, count(*) FILTER (WHERE NOT coalesce(yurt_disi, false))::int yerli FROM yat_malik WHERE yat_ref = $1`, [d.yat])).rows[0];
+    if (m.n > 0 && m.yerli === 0) return { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null, aciklama: 'Hizmet ihracı istisnası (KDVK md. 11/1-a, istisna kodu 302); fatura yurt dışındaki yat sahibine kesilir.' };
+  }
+  if (d?.kullanim_amaci === 'Ticari') {
+    const t = (await db.query(`SELECT 1 FROM yat y JOIN taraf t ON t.kimlik = y.yat_sahibi_ref WHERE y.kimlik = $1 AND t.kdv_istisna_belge_ref IS NOT NULL AND t.kdv_istisna_bitis >= $2::date`, [d.yat, gun])).rowCount;
+    if (t) return { durum: 'KDV istisnası', kapsam: 'Tam', tevkifat: null, aciklama: 'KDVK md. 13/a istisnası (ticari yat, istisna belgesi); onarımda kullanılan parça dahil.' };
+  }
+  return { durum: 'Standart KDV', tevkifat: null };
 }
 
-/** İstisnada KDV yalnız parça ve malzemeden hesaplanır (YG-881); tevkifat KDV'den ayrılır, tahsil edilecek tutardan düşer. */
+/**
+ * KDV ve tevkifat hesabı. İstisnada kapsam Tam ise (13/a, hizmet ihracı) KDV hesaplanmaz; yalnız parça ve malzemeden oluşan satışta istisna yoktur (MC-2).
+ * Kapsam Malzeme ise (yurt dışında ifa, MC-4) KDV yalnız parça ve malzemeden. Tevkifat KDV dahil bedel fatura sınırını aşmıyorsa uygulanmaz (MC-1).
+ */
 export function kdvHesapla(matrah: number, malzemeMatrahi: number, oran: number, s: KdvSonucu) {
-  const taban = s.durum === 'KDV istisnası' ? R2(Math.min(malzemeMatrahi, matrah)) : matrah;
+  const malz = R2(Math.min(malzemeMatrahi, matrah));
+  const taban = s.durum !== 'KDV istisnası' ? matrah : s.kapsam === 'Malzeme' ? malz : (matrah > 0 && malz >= matrah ? matrah : 0);
   const kdv = R2((taban * oran) / 100);
-  const tevkifat = s.tevkifat ? R2((kdv * s.tevkifat.pay) / s.tevkifat.payda) : 0;
+  const sinirAlti = s.tevkifatSiniriEur != null && s.tevkifatSiniriEur > 0 && R2(matrah + kdv) <= s.tevkifatSiniriEur;
+  const tevkifat = s.tevkifat && !sinirAlti ? R2((kdv * s.tevkifat.pay) / s.tevkifat.payda) : 0;
   return { taban, kdv, tevkifat, toplam: R2(matrah + kdv - tevkifat) };
 }
 
@@ -141,7 +167,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     if (d.ek1) g.tutar = d.ek1;
     if (!(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Keşif bedelini girmenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE dosya_ref = $1 AND aciklama = 'Keşif Bedeli' AND durum <> 'Reddedildi'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu dosyada keşif bedeli proforması bulunmaktadır.' });
-    const oran = await parametre(b.db, 'kdv_orani'); const s0 = await kdvBelirle(b.db, id, 'Sigorta Şirketi'); const h = kdvHesapla(Number(g.tutar), 0, oran, s0);
+    const oran = await parametre(b.db, 'kdv_orani'); const s0 = await kdvBelirle(b.db, id, 'Sigorta Şirketi', new Date(), false); const h = kdvHesapla(Number(g.tutar), 0, oran, s0);
     return islem(async (c) => {
       const no = await altNumara(c, d.dosya_no, 'OT');
       const r = (await musteriFaturasiKayitEkle(c, { proforma_no: no, dosya_ref: id, muhatap: 'Sigorta Şirketi', kdv_haric_eur: g.tutar, kdv_eur: h.kdv, toplam_eur: h.toplam, kdv_durumu: s0.durum, kdv_orani: oran, kdv_matrahi_eur: h.taban, tevkifat_orani: s0.tevkifat ? `${s0.tevkifat.pay}/${s0.tevkifat.payda}` : null, tevkifat_eur: h.tevkifat, aciklama: 'Keşif Bedeli', hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];

@@ -33,7 +33,7 @@ export const miktarYaz = (k: { miktar: unknown; birim: string; olculemez?: boole
 async function kdvDurumMetni(db: Db, dosya: string, muhatap: string, dil: Dil): Promise<string> {
   const s = await (await import('./vergi.js')).kdvBelirle(db, dosya, muhatap);
   const en: Record<string, string> = { 'Standart KDV': 'Standard VAT', 'KDV tevkifatlı': 'VAT withholding applies', 'KDV istisnası': 'VAT exemption applies' };
-  return dil === 'en' ? en[s.durum]! : s.durum;
+  return dil === 'en' ? en[s.durum]! : `${s.durum}${s.aciklama ? ` (${s.aciklama})` : ''}`; // MC-2–4: istisnanın dayanağı belgede yazılır
 }
 
 const E = {
