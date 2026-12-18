@@ -43,6 +43,23 @@ describe('Deneme girişi (DGR-1)', () => {
 });
 
 describe('Rol önizleme (RL-1)', () => {
+  it('DNM-5: deneme oturumunda deneme hesaplarına giden son iletiler listelenir; deneme dışı alıcı ve üretim kapalı', async () => {
+    process.env.DENEME_GIRIS_KODU = KOD; process.env.YATONET_ORTAM = 'gelistirme';
+    const { KOK } = await import('../src/ayarlar.js'); const { join } = await import('node:path'); const fs = await import('node:fs');
+    const f = join(KOK, '.araclar', 'eposta_kutusu.txt'); const once = fs.existsSync(f) ? fs.readFileSync(f) : null;
+    try {
+      fs.mkdirSync(join(KOK, '.araclar'), { recursive: true });
+      fs.appendFileSync(f, '2099-01-01T00:00:00.000Z yatsahibi@deneme.yatonet.local Onay kodunuz 123456.' + String.fromCharCode(10) + '2099-01-01T00:00:01.000Z gercek@ornek.com Onay kodunuz 654321.' + String.fromCharCode(10));
+      expect((await o.ist('GET', '/api/deneme/giden-iletiler')).statusCode).toBe(401);
+      const g = await o.ist('POST', '/api/deneme/giris', undefined, { kod: KOD, eposta: 'ds@deneme.yatonet.local' });
+      const c = g.cookies.find((x: { name: string }) => x.name === COOKIE_ADI)?.value as string;
+      const l = (await o.ist('GET', '/api/deneme/giden-iletiler', c)).json();
+      expect(l[0]).toMatchObject({ alici: 'yatsahibi@deneme.yatonet.local', kanal: 'E-posta' }); expect(l[0].metin).toContain('123456');
+      expect(l.some((x: { alici: string }) => x.alici === 'gercek@ornek.com')).toBe(false);
+      process.env.YATONET_ORTAM = 'uretim'; expect((await o.ist('GET', '/api/deneme/giden-iletiler', c)).statusCode).toBe(404);
+    } finally { if (once) fs.writeFileSync(f, once); else fs.rmSync(f, { force: true }); }
+  });
+
   it('deneme oturumundan tek rollü önizleme hesabına geçilir; yalnız rol- önekli deneme hesapları', async () => {
     process.env.DENEME_GIRIS_KODU = KOD; process.env.YATONET_ORTAM = 'gelistirme';
     const h = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) SELECT hesap_turu, kullanici_grubu, 'Önizleme · Dosya Sorumlusu', 'rol-dosya-sorumlusu@deneme.yatonet.local', 'rol-dosya-sorumlusu@deneme.yatonet.local', parola_ozeti, dogrulama_yontemi FROM kullanici_hesabi WHERE kimlik = $1 RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;

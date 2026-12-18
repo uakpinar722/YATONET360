@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { izYaz } from './denetim.js';
 import { cerezYaz, oturumKapat, tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
-import { COOKIE_ADI, KURAL } from './ayarlar.js';
+import { COOKIE_ADI, KOK, KURAL } from './ayarlar.js';
 
 /**
  * DGR-1 (CEO 16.12.2026): deneme ortamında SMS veya doğrulama uygulaması olmadan, hazır deneme kişileriyle tek tıkla giriş.
@@ -67,6 +67,21 @@ export function rolOnizlemeYollari(s: FastifyInstance, b: Baglam) {
     const h = (await b.db.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
     return h && String(h.e_posta).endsWith(DENEME_ALANI) ? { ...o, eposta: String(h.e_posta) } : null;
   };
+  // DNM-5 (CEO 18.12.2026): deneme ortamında e-posta sunucusu yok; deneme hesaplarına giden son iletiler (onay kodları dahil) deneme ekranında gösterilir.
+  // Yalnız deneme girişi açıkken ve deneme oturumunda; yalnız @deneme.yatonet.local alıcıları; gerçek ortamda uç kapalıdır.
+  s.get('/deneme/giden-iletiler', oturumlu, async (i, y) => {
+    if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const fs = await import('node:fs'); const { join } = await import('node:path');
+    const oku = (ad: string, kanal: string) => {
+      const f = join(KOK, '.araclar', ad); if (!fs.existsSync(f)) return [];
+      const boy = fs.statSync(f).size; const n = Math.min(boy, 300_000); const buf = Buffer.alloc(n); const fd = fs.openSync(f, 'r');
+      try { fs.readSync(fd, buf, 0, n, boy - n); } finally { fs.closeSync(fd); }
+      return buf.toString('utf8').split(String.fromCharCode(10)).map((s) => /^(20[0-9][0-9]-[^ ]+) ([^ ]+) (.*)$/.exec(s)).filter((m): m is RegExpExecArray => Boolean(m))
+        .map((m) => ({ zaman: m[1]!, alici: m[2]!, metin: m[3]!, kanal })).filter((x) => x.alici.toLowerCase().endsWith(DENEME_ALANI));
+    };
+    return [...oku('eposta_kutusu.txt', 'E-posta'), ...oku('sms_kutusu.txt', 'SMS')].sort((a, c) => c.zaman.localeCompare(a.zaman)).slice(0, 30);
+  });
   s.get('/deneme/roller', oturumlu, async (i, y) => {
     if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
     const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });

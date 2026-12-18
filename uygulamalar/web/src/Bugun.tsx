@@ -323,13 +323,17 @@ function KademeAtla({ k, yenile }: { k: Kart & { makam?: string }; yenile: () =>
 export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void; diger?: boolean }) {
   const lgm = ben.grup === 'LGM İç Rolü';
   const [dHata, setDHata] = useState('');
+  const [ara, setAra] = useState(''); // BGN-3 (CEO 18.12.2026): dosya no, yat adı veya kelimeyle kart süzme
   if (hata) return <div className="hata" role="alert">{hata}</div>;
   if (!veri0) return null;
   // CEO 18.12.2026: asıl CEO'nun ekranında yalnız onayına gelen işler; toplantı ve onay dışı işleri CEO Asistanı izler (CEO Ajandası).
   // CEO 18.12.2026: CEO ekranından kalkan bölümler soldaki "Diğer İşlerim" modülünde (diger) aynı öncelik sırasıyla görünür; onaya ilişkinler orada tekrarlanmaz.
   const ceo = !diger && ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
   const onayMi = (k: { kimlik: string }) => veri0.onay.some((x) => x.kimlik === k.kimlik);
-  const veri: BugunVeri = ceo ? { ...veri0, islem: [], gorev: [], sureUyarilari: veri0.sureUyarilari.filter(onayMi) } : diger ? { ...veri0, onay: [], zincirde: undefined, sureUyarilari: veri0.sureUyarilari.filter((k) => !onayMi(k)) } : veri0;
+  const veriTam: BugunVeri = ceo ? { ...veri0, islem: [], gorev: [], sureUyarilari: veri0.sureUyarilari.filter(onayMi) } : diger ? { ...veri0, onay: [], zincirde: undefined, sureUyarilari: veri0.sureUyarilari.filter((k) => !onayMi(k)) } : veri0;
+  const aranan = ara.trim().toLocaleLowerCase('tr');
+  const uyar = <T extends { baslik: string; ozet?: string | null; dosya_no?: string | null }>(l: T[]) => l.filter((k) => `${k.baslik} ${k.ozet ?? ''} ${k.dosya_no ?? ''}`.toLocaleLowerCase('tr').includes(aranan));
+  const veri: BugunVeri = aranan ? { ...veriTam, onay: uyar(veriTam.onay), islem: uyar(veriTam.islem), gorev: uyar(veriTam.gorev), iade: uyar(veriTam.iade), gonderilmis: uyar(veriTam.gonderilmis), sureUyarilari: uyar(veriTam.sureUyarilari), zincirde: veriTam.zincirde ? uyar(veriTam.zincirde) : veriTam.zincirde } : veriTam;
   const okudum = (id: string) => istek(`/duyuru/${id}/okudum`, {}).then(yenile).catch((e) => setDHata(e.message));
   return (
     <>
@@ -365,6 +369,8 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
       <RollerKutusu roller={ben.roller} />{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
       </>}
 
+      <div className="ozet bugun-ara">{/* BGN-3 */}<label htmlFor="bugun-ara">Kartlarda Ara</label><input id="bugun-ara" type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <div className="not">Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</div>}</div>
+
       {veri.vekaletler.map((v) => (
         <div key={v.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>Vekâleten Yürütülen İşler</b><Rozet s="gri" c={`Bitiş: ${v.bitis.split('-').reverse().join('.')}`} /></div>
@@ -390,10 +396,12 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
         {(veri.zincirde ?? []).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}
       </>)}
       </> : <>
+      {!aranan && <>
       {lgm && <NobetDevirKarti />}
       {lgm && <OlayYoneticisiKarti />}
       {lgm && <OkunacakEgitimler />}{/* CEO 14.12.2026: zorunlu eğitimler ilk andan itibaren en üstte */}
       {lgm && <><YukselenCagri /><CevrimDisiCakismalar /></>}
+      </>}
       {(() => { const acil = [...veri.onay, ...veri.islem, ...veri.gorev].filter((k) => k.oncelik === 'Kritik'); return acil.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
         <Bolum b="⚠ Acil" />
         {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
@@ -427,6 +435,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
       {(veri.zincirde ?? []).length > 0 && (<>
         {(veri.zincirde ?? []).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}
       </>)}
+      {!aranan && <>
       {ben.roller.some((r) => ['Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'].includes(r.rol_adi)) && <AskiAcikIsler />}
       {ben.roller.some((r) => r.rol_adi === 'Sicil Sorumlusu') && <SuresiDolmusBelgeler />}
       {ben.roller.some((r) => ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'].includes(r.rol_adi)) && <SicilKalitesi />}
@@ -485,6 +494,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
       {lgm && (<><Bolum b="Planlanan Konumum · 7 Gün" /><KonumSeridi /></>)}
+      </>}
       <Bolum b="Onaya Gönderilmiş İşlemlerim" />{veri.gonderilmis.length === 0 && <Bos m="Onaya gönderilmiş işleminiz bulunmamaktadır." adim="Onaya gönderdiğiniz işlemler sonuçlanana kadar burada izlenir." />}
       {veri.gonderilmis.length > 0 && (<>
         {veri.gonderilmis.map((k) => (

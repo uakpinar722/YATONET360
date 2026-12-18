@@ -130,6 +130,7 @@ export function DenemeSenaryolari({ veri }: { veri: DenemeVeri }) {
   return (
     <>
       <h1>Deneme Senaryoları</h1>
+      <GidenIletiler />
       <Bolum b="Deneme Senaryolarım" ek={veri.tumu ? <select className="ds-kisi-sec" aria-label="Deneme Kişisi" value={kisi?.id ?? ''} onChange={(e) => setKisiId(e.target.value)}>{veri.senaryolar.map((k) => <option key={k.id} value={k.id}>{k.grup} · {k.ad}</option>)}</select> : undefined} />
       {!kisi ? <Bos m="Bu hesap için deneme senaryosu bulunmamaktadır." adim="Giriş sayfasındaki Deneme Girişi bölümünden senaryosu tanımlı bir deneme kişisiyle giriş yapınız ya da üst satırdaki Rolü Önizle seçimini kullanınız." /> : <>
         <div className="ozet"><dl><dt>Deneme Kişisi</dt><dd>{kisi.ad}</dd><dt>Giriş</dt><dd>{kisi.giris}</dd></dl>
@@ -140,4 +141,19 @@ export function DenemeSenaryolari({ veri }: { veri: DenemeVeri }) {
       {veri.ceo && <BildirilenSorunlar />}
     </>
   );
+}
+
+/** DNM-5 (CEO 18.12.2026): deneme hesaplarına giden son e-posta iletileri; onay kodunu buradan alırsınız. */
+function GidenIletiler() {
+  const [l, setL] = useState<{ zaman: string; alici: string; metin: string; kanal: string }[] | null>(null); const [hata, setHata] = useState('');
+  const yukle = () => istek<NonNullable<typeof l>>('/deneme/giden-iletiler').then((x) => { setL(x); setHata(''); }).catch((e) => setHata((e as Error).message));
+  useEffect(() => { void yukle(); const z = setInterval(() => void yukle(), 15_000); return () => clearInterval(z); }, []);
+  const kod = (m: string) => /([0-9]{6})/.exec(m)?.[1];
+  return <>
+    <Bolum b="Giden İletiler (Onay Kodları)" ek={<button type="button" className="btn2 kucuk" onClick={() => void yukle()}>Yenile</button>} />
+    {hata && <div className="hata" role="alert">{hata}</div>}
+    {l && l.length === 0 && <Bos m="Deneme hesaplarına giden ileti bulunmamaktadır." adim="Onay ekranında Kodu E-postayla Gönder'e bastığınızda kod birkaç saniye içinde burada görünür." />}
+    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Alıcı</th><th className="sut-dar">Kod</th><th>İleti</th></tr></thead>
+      <tbody>{l.map((x, i) => <tr key={`${x.zaman}-${i}`}><td data-ad="Zaman">{tarihSaat(x.zaman)}</td><td data-ad="Alıcı">{x.alici}</td><td data-ad="Kod"><b>{kod(x.metin) ?? '—'}</b></td><td data-ad="İleti">{x.metin}</td></tr>)}</tbody></STablo></div>}
+  </>;
 }
