@@ -118,7 +118,15 @@ describe('disiplin (YG-954)', () => {
     expect((await o.ist('POST', `/api/disiplin/${id}/karar`, iks, { karar: 'Kesinti', gundelik: 1 })).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/disiplin/${id}/karar`, ikm, { karar: 'Kesinti', gundelik: 3 })).json().hata).toContain('gündeliği');
     expect((await o.ist('POST', `/api/disiplin/${id}/karar`, ikm, { karar: 'Kesinti', gundelik: 2 })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/disiplin/${id}/karar`, ikm, { karar: 'Kesinti', gundelik: 2 })).statusCode).toBe(409); // DNT-160: ikinci karar yazılmaz
+    { // DNT-160 (İş Kanunu m.38): aynı aydaki ikinci kesme kararı toplamda iki gündeliği aşamaz
+      const k2 = (await o.ist('POST', '/api/disiplin', iks, { personel: o.K.tu, olayTarihi: '2026-11-02', konu: 'İkinci', kademe: 'Ücret Kesme', savunmaSon: ileri(10) })).json().kimlik;
+      expect((await o.ist('POST', `/api/disiplin/${k2}/savunma`, p, { metin: 'S' })).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/disiplin/${k2}/savunma`, p, { metin: 'S2' })).statusCode).toBe(409);
+      expect((await o.ist('POST', `/api/disiplin/${k2}/karar`, ikm, { karar: 'Kesinti', gundelik: 1 })).json().hata).toContain('toplam kesinti');
+    }
     expect((await o.ist('POST', `/api/disiplin/${id}/itiraz`, p, { metin: 'İtiraz' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/disiplin/${id}/itiraz`, p, { metin: 'İkinci' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/disiplin/${id}/itiraz-karar`, ikm, { sonuc: 'Ret' })).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/disiplin/${id}/itiraz-karar`, await o.gir('gmy'), { sonuc: 'Ret' })).statusCode).toBe(200);
     const f = (await o.ist('POST', '/api/disiplin', iks, { personel: o.K.tu, olayTarihi: '2026-11-01', konu: 'F', kademe: 'Fesih', savunmaSon: ileri(10) })).json().kimlik;

@@ -372,7 +372,8 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!d) return yok(y);
     if (!m) return y.code(400).send({ hata: 'Savunmanızı yazmanızı rica ederiz.' });
     if (d.savunma || d.karar) return y.code(409).send({ hata: 'Savunmanız alınmıştır.' });
-    await b.db.query(`UPDATE disiplin_kaydi SET savunma = $2, savunma_zamani = now() WHERE kimlik = $1`, [id, m]);
+    // DNT-160: savunma yalnız karar verilmemiş ve savunması alınmamış kayda yazılır (eşzamanlı karar veya ikinci savunma ezilmez).
+    if (!(await b.db.query(`UPDATE disiplin_kaydi SET savunma = $2, savunma_zamani = now() WHERE kimlik = $1 AND savunma IS NULL AND karar IS NULL`, [id, m])).rowCount) return y.code(409).send({ hata: 'Savunmanız alınmıştır veya karar verilmiştir.' });
     return { tamam: true };
   });
   s.post('/disiplin/:id/karar', oturumlu, async (i, y) => {
@@ -386,12 +387,16 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!g.karar?.trim()) return y.code(400).send({ hata: 'Kararı yazmanızı rica ederiz.' });
     if (!d.savunma && new Date(d.savunma_son) >= new Date(istanbulBugun())) return y.code(409).send({ hata: 'Karar, savunma alındıktan veya savunma süresi dolduktan sonra kaydedilir.' });
     if (d.kademe === 'Ücret Kesme' && !(Number(g.gundelik) > 0 && Number(g.gundelik) <= 2)) return y.code(409).send({ hata: 'Ücret kesmeyi bir ayda iki gündeliği aşmayacak biçimde girmenizi rica ederiz.' });
+    if (d.kademe === 'Ücret Kesme') { // DNT-160 (İş Kanunu m.38): sınır kişinin aynı aydaki tüm kesme kararlarının toplamına uygulanır
+      const ay = (await b.db.query(`SELECT coalesce(sum(kesinti_gundelik), 0)::float8 t FROM disiplin_kaydi WHERE personel_ref = $1 AND kademe = 'Ücret Kesme' AND karar IS NOT NULL AND date_trunc('month', karar_tarihi) = date_trunc('month', current_date)`, [d.personel_ref])).rows[0].t;
+      if (ay + Number(g.gundelik) > 2) return y.code(409).send({ hata: `Bu ay için ${String(ay).replace('.', ',')} gündelik kesme kararı vardır; bir aydaki toplam kesinti iki gündeliği aşamaz.` });
+    }
     if (d.hizli_yol) {
       const son = await isGunuSonu(b.db, new Date(d.ogrenme_tarihi), 6);
       if (new Date() > new Date(son.getTime() + 86_400_000)) return y.code(409).send({ hata: 'Fiilin öğrenilmesinden itibaren 6 iş günü geçmiştir.' });
       if (Date.now() - new Date(d.olay_tarihi).getTime() > 365 * 86_400_000) return y.code(409).send({ hata: 'Fiilin üzerinden bir yıl geçmiştir.' });
     }
-    await b.db.query(`UPDATE disiplin_kaydi SET karar = $2, kesinti_gundelik = $3, karar_veren_ref = $4, karar_tarihi = current_date WHERE kimlik = $1`, [id, g.karar.trim(), g.gundelik ?? null, o.kullanici]);
+    if (!(await b.db.query(`UPDATE disiplin_kaydi SET karar = $2, kesinti_gundelik = $3, karar_veren_ref = $4, karar_tarihi = current_date WHERE kimlik = $1 AND karar IS NULL`, [id, g.karar.trim(), g.gundelik ?? null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Karar kaydedilmiştir.' }); // DNT-160
     await bildir(b.db, { olay: `disiplin-karar:${id}`, kullanicilar: [d.personel_ref], baslik: 'Disiplin Kararı Tebliği', ozet: '5 iş günü içinde itiraz edebilirsiniz.', oncelik: 'Yüksek' });
     return { tamam: true };
   });
@@ -404,7 +409,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (d.itiraz) return y.code(409).send({ hata: 'İtirazınız alınmıştır.' });
     const son = await isGunuSonu(b.db, new Date(d.karar_tarihi), 5);
     if (new Date() > new Date(son.getTime() + 86_400_000)) return y.code(409).send({ hata: 'Beş iş günlük itiraz süresi dolmuştur.' });
-    await b.db.query(`UPDATE disiplin_kaydi SET itiraz = $2, itiraz_zamani = now() WHERE kimlik = $1`, [id, m]);
+    if (!(await b.db.query(`UPDATE disiplin_kaydi SET itiraz = $2, itiraz_zamani = now() WHERE kimlik = $1 AND itiraz IS NULL`, [id, m])).rowCount) return y.code(409).send({ hata: 'İtirazınız alınmıştır.' }); // DNT-160: ikinci itiraz kartı açılmaz
     await kartAc(b.db, { tur: 'Disiplin İtirazı', kategori: 'islem', baslik: `Disiplin İtirazı · ${d.kademe}`, oncelik: 'Yüksek', sahipRol: await rolId(b.db, GMY), nesneTuru: 'Disiplin', nesneKimligi: id }); // YG-952 gereği kart içerik taşımaz.
     return { durum: 'İtiraz Alındı' };
   });
