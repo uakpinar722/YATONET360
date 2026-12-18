@@ -100,14 +100,19 @@ describe('Kritik erişim, bilet, hasar paylaşımı (YG-1160, YG-1001, YG-1171)'
 });
 
 describe('Yat Yetkilisi onayı ve süre (YG-1031, YG-1070, YG-1086, YG-1566)', () => {
+  // DNT-165: yetkili yalnız yetki belgesindeki yatların dosyalarındaki onayları görür; testlerde onaylar bu yatın dosyasına bağlanır.
+  let kapsamDosya = ''; let kapsamYat = '';
+  const kapsamKur = async () => { if (kapsamDosya) return; const d = await o.dosyaAc({}, {}); kapsamDosya = d.kimlik; kapsamYat = (await o.sup.query(`SELECT y.yat_adi FROM dosya x JOIN yat y ON y.kimlik = x.yat_ref WHERE x.kimlik = $1`, [d.kimlik])).rows[0].yat_adi; };
   const yetkili = async (ek: string[], limit: number | null, bitis: string) => {
+    await kapsamKur();
     const k = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, cep_telefonu, dogrulama_yontemi) VALUES ('Müşteri/Kurum','Bireysel Müşteri (Yat Sahibi/Yetkilisi)','Kaptan Y',$1,$1,'SMS kodu') RETURNING kimlik`, [`+90555${String(1000000 + Math.floor(Math.random() * 8999999))}`])).rows[0].kimlik as string;
-    await o.sup.query(`INSERT INTO yat_yetkilisi_kaydi (kullanici_ref, rol, sahip_ad, sahip_telefon, belge_durumu, islem_turleri, ust_limit_eur, bitis_tarihi) VALUES ($1,'Yatın Kaptanı','Sahip','+905559998877','Geçerli',$2,$3,$4)`, [k, ek, limit, bitis]); return k;
+    await o.sup.query(`INSERT INTO yat_yetkilisi_kaydi (kullanici_ref, rol, sahip_ad, sahip_telefon, belge_durumu, islem_turleri, ust_limit_eur, bitis_tarihi, yatlar) VALUES ($1,'Yatın Kaptanı','Sahip','+905559998877','Geçerli',$2,$3,$4,$5)`, [k, ek, limit, bitis, [kapsamYat]]); return k;
   };
-  const onay = async (kod: string, tutar: number | null) => (await o.sup.query(`INSERT INTO onay_talebi (ony_kod, baslik, metin, dugme, telefon, tutar_eur, alici_ad, son_gecerlilik, belirtec_ozeti) VALUES ($1,'B','M','D','+905559998877',$2,'Sahip', now() + interval '1 day', md5(random()::text)) RETURNING kimlik`, [kod, tutar])).rows[0].kimlik as string;
+  const onay = async (kod: string, tutar: number | null, dosya?: string) => (await o.sup.query(`INSERT INTO onay_talebi (ony_kod, baslik, metin, dugme, telefon, tutar_eur, alici_ad, son_gecerlilik, belirtec_ozeti, dosya_ref) VALUES ($1,'B','M','D','+905559998877',$2,'Sahip', now() + interval '1 day', md5(random()::text), $3) RETURNING kimlik`, [kod, tutar, dosya ?? kapsamDosya])).rows[0].kimlik as string;
   it('yalnız kapsam, limit ve süre içindeki onay; devirde asıl sahip saklanır; süre dolunca düşer', async () => {
     const k = await yetkili(['ONY-07'], 1000, '2099-01-01'); const a = await onay('ONY-07', 500); const b = await onay('ONY-07', 5000); const c = await onay('ONY-09', 10);
     const l = (await yetkiliOnaylari(o.db, k)).map((x) => x.kimlik); expect(l).toContain(a); expect(l).not.toContain(b); expect(l).not.toContain(c);
+    { const baska = await o.dosyaAc({}, {}); const x = await onay('ONY-07', 500, baska.kimlik); expect((await yetkiliOnaylari(o.db, k)).map((y) => y.kimlik)).not.toContain(x); } // DNT-165: yetki belgesinde olmayan yatın onayı görünmez
     expect(await yetkiliyeDevret(o.db, b, k)).toBe(false);
     expect(await yetkiliyeDevret(o.db, a, k)).toBe(true);
     expect((await o.sup.query(`SELECT adina_onay_sahibi, alici_kullanici_ref FROM onay_talebi WHERE kimlik = $1`, [a])).rows[0]).toEqual({ adina_onay_sahibi: 'Sahip', alici_kullanici_ref: k });

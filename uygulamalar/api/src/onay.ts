@@ -89,7 +89,7 @@ export async function onayBaglantisiYenile(c: Db, numara: string, webAdresi: str
 export function onayYollari(s: FastifyInstance, b: Baglam) {
   const bul = async (db: Db, belirtec: string) => {
     if (!/^[A-Za-z0-9_-]{20,}$/.test(belirtec)) return undefined;
-    const t = (await db.query(`SELECT t.*, d.dosya_no, d.vefat_isareti FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.belirtec_ozeti = $1 OR t.portal_belirtec_ozeti = $1`, [ozet(belirtec)])).rows[0];
+    const t = (await db.query(`SELECT t.*, d.dosya_no, d.vefat_isareti, (SELECT x.aktif FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref) AS alici_aktif FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.belirtec_ozeti = $1 OR t.portal_belirtec_ozeti = $1`, [ozet(belirtec)])).rows[0];
     return t;
   };
   const GECERSIZ = 'Bu onay bağlantısı geçersizdir.';
@@ -99,7 +99,8 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     epostaKodu: Boolean(t.eposta) && (t.sms_gonderim_sayisi >= 2 || Boolean(t.sms_hata_zamani) || !t.telefon || !String(t.telefon).startsWith('+90')),
     telefonSonu: t.telefon ? String(t.telefon).slice(-2) : null,
   });
-  const gecerli = (t: Record<string, any>) => t.durum === 'Bekliyor' && new Date(t.son_gecerlilik) > new Date() && !t.vefat_isareti;
+  // DNT-165: alıcı tarafın dosya ilişkisi bitirildiyse (eski sahip, değişen yetkili malik) bekleyen onay artık verilemez.
+  const gecerli = (t: Record<string, any>) => t.durum === 'Bekliyor' && new Date(t.son_gecerlilik) > new Date() && !t.vefat_isareti && t.alici_aktif !== false;
 
   // YG-1433: uygulama kurmadan bağlantı + kodla. Bağlantıyı açan yalnız kendisine gönderilen ekranı görür.
   s.get('/onay/:belirtec', async (i, y) => {
@@ -120,6 +121,8 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     const eposta = kanal === 'E-posta';
     if (eposta && !ekran(t).epostaKodu) return y.code(403).send({ hata: 'E-posta kodu bu onay için açık değildir.' });
     if (!eposta && !t.telefon) return y.code(400).send({ hata: 'Kayıtlı telefon yok; Dosya Sorumlunuza başvurunuz.' });
+    // DNT-165: eşzamanlı kod isteklerinden yalnız biri gönderim yapar (60 saniye kuralı kilitli değildi; birden çok SMS gidebiliyordu).
+    if (!(await b.db.query(`UPDATE onay_talebi SET kod_gonderim = now() WHERE kimlik = $1 AND (kod_gonderim IS NULL OR kod_gonderim < now() - make_interval(secs => $2))`, [t.kimlik, YENI_KOD_SN])).rowCount) return y.code(429).send({ hata: 'Yeni kod için bir dakika bekleyiniz.' });
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const baglanti = `${b.webAdresi}/#onay=${(i.params as { belirtec: string }).belirtec}`;
     const metin = await metinGetir(b.db, 'ONY-20', t.dil, { kod, code: kod, 'bağlantı': baglanti, link: baglanti });
@@ -127,14 +130,14 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     else {
       try { await b.sms.gonder(t.telefon, metin); } catch (e) {
         // ALT-5, YG-1952: tek sağlayıcı kesilince kod e-postayla istenebilir; kesinti görünür olur.
-        await b.db.query(`UPDATE onay_talebi SET sms_hata_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
+        await b.db.query(`UPDATE onay_talebi SET sms_hata_zamani = now(), kod_gonderim = NULL WHERE kimlik = $1`, [t.kimlik]); // DNT-165: SMS gitmediyse e-posta kodu beklemeden istenebilir
         await izYaz(b.db, { eylem: 'Onay Kodu Gönderilemedi', nesneTuru: 'Onay Talebi', nesneKimligi: t.kimlik, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
         i.log.error({ hata: (e as Error).message }, 'SMS gönderilemedi');
         await smsKesintisiBildir(b.db);
         return y.code(503).send({ hata: t.eposta ? 'SMS şu anda gönderilemiyor. Kodu e-postayla istemenizi rica ederiz.' : 'SMS şu anda gönderilemiyor. Kayıtlı e-posta adresiniz bulunmadığından Dosya Sorumlunuza başvurmanızı rica ederiz.' });
       }
     }
-    await b.db.query(`UPDATE onay_talebi SET kod_ozeti = $2, kod_son = now() + make_interval(mins => $3), kod_gonderim = now(), kod_deneme = 0, sms_gonderim_sayisi = sms_gonderim_sayisi + $4 WHERE kimlik = $1`, [t.kimlik, ozet(t.kimlik + kod), KOD_DK, eposta ? 0 : 1]);
+    await b.db.query(`UPDATE onay_talebi SET kod_ozeti = $2, kod_son = now() + make_interval(mins => $3), kod_gonderim = now(), kod_kanali = CASE WHEN $4 > 0 THEN 'SMS Kodu' ELSE 'E-posta Kodu' END, kod_deneme = 0, sms_gonderim_sayisi = sms_gonderim_sayisi + $4 WHERE kimlik = $1`, [t.kimlik, ozet(t.kimlik + kod), KOD_DK, eposta ? 0 : 1]);
     await izYaz(b.db, { eylem: 'Onay Kodu Gönderildi', nesneTuru: 'Onay Talebi', nesneKimligi: t.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { gonderildi: true, kanal: eposta ? 'E-posta' : 'SMS' };
   });
@@ -150,8 +153,9 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
       const onk = await bul(c, belirtec);
       if (!onk) return dur(404, GECERSIZ);
-      const t = (await c.query(`SELECT t.*, d.dosya_no, d.vefat_isareti FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 FOR UPDATE OF t`, [onk.kimlik])).rows[0];
+      const t = (await c.query(`SELECT t.*, d.dosya_no, d.vefat_isareti, (SELECT x.aktif FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref) AS alici_aktif FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 FOR UPDATE OF t`, [onk.kimlik])).rows[0];
       if (!gecerli(t)) return dur(409, 'Bu onay artık açık değildir.');
+      if (t.alici_kullanici_ref) { const oe = await (await import('./kurumsal.js')).onayEngeli(c, t.alici_kullanici_ref, t.tutar_eur === null ? null : Number(t.tutar_eur)); if (oe) return dur(403, oe); } // DNT-165: portaldaki kurumsal rol ve Ek-2 sınırı bağlantıdan verilen kararda da uygulanır
       if (t.ony_kod === 'ONY-23' && !t.gosterim_zamani) return dur(409, 'Ön bilgilendirme formu görüntülenmeden onay verilemez.'); // YG-467
       if (!t.kod_ozeti || new Date(t.kod_son) <= new Date()) return dur(400, 'Önce doğrulama kodu alınız.');
       if (t.toplam_hatali_deneme >= TOPLAM_HATALI) return dur(423, KILITLI);
@@ -170,7 +174,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE onay_talebi SET durum = $2, karar_zamani = $3, kod_ozeti = NULL WHERE kimlik = $1`, [t.kimlik, karar, zaman]);
       const kayit = (await c.query(
         `INSERT INTO yatonet_onay_kaydi (onay_talebi_ref, karar, onaylanan_belge_surum_ref, metin_ozeti, kutu_cevaplari, form_verisi, onaylayan_ad, onaylayan_taraf_ref, onaylayan_kullanici_ref, kanal, onay_kodu, adres, onay_zamani) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`,
-        [t.kimlik, karar, t.belge_surum_ref, createHash('sha256').update(t.metin).digest('hex'), JSON.stringify(kutular), g.form === undefined ? null : JSON.stringify(g.form), t.alici_ad, t.alici_taraf_ref, t.alici_kullanici_ref, t.sms_gonderim_sayisi > 0 ? 'SMS Kodu' : 'E-posta Kodu', kod, i.ip.slice(0, 100), zaman])).rows[0];
+        [t.kimlik, karar, t.belge_surum_ref, createHash('sha256').update(t.metin).digest('hex'), JSON.stringify(kutular), g.form === undefined ? null : JSON.stringify(g.form), t.alici_ad, t.alici_taraf_ref, t.alici_kullanici_ref, t.kod_kanali ?? (t.sms_gonderim_sayisi > 0 ? 'SMS Kodu' : 'E-posta Kodu'), kod, i.ip.slice(0, 100), zaman])).rows[0];
       await SONUC.get(t.ony_kod)?.(c, t, karar, { kimlik: kayit.kimlik, zaman, form: g.form, kutular });
       // YG-466: onay sonrası kalıcı veri saklayıcıyla iletilir; iletim kuyrukta kayda geçer.
       if (karar === 'Onaylandı' && t.eposta) {

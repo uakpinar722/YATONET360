@@ -228,7 +228,8 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT t.kimlik, t.musavir_adi, t.eposta, t.dil, t.zaman, h.ad_soyad gonderen FROM gumruk_musaviri_talimati t JOIN kullanici_hesabi h ON h.kimlik = t.gonderen_ref WHERE t.dosya_ref = $1 ORDER BY t.zaman DESC`, [id])).rows;
   });
   const sahip = async (id: string) => (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
-  const musteriMi = async (dosyaRef: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = $1 AND t.kullanici_ref = $2 AND t.aktif LIMIT 1`, [dosyaRef, k])).rowCount);
+  // DNT-165: müşteri tarafı yalnız yat sahibi ve onun adına hareket eden roller; Lehtar, Eksper veya broker tarafı garanti/iptal talebi açamaz, fotoğraf indiremez.
+  const musteriMi = async (dosyaRef: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = $1 AND t.kullanici_ref = $2 AND t.aktif AND t.taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci', 'Kaptan', 'İşletmeci', 'Yat Yönetim Şirketi') LIMIT 1`, [dosyaRef, k])).rowCount);
 
   // YG-471, YG-474, YG-1500: ONY-03, 06, 07, 08, 09, 10; onay PDF'i onay akışından e-postayla gider.
   s.post('/dosya/:id/onay-iste', oturumlu, async (i, y) => {

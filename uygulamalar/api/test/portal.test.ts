@@ -146,6 +146,19 @@ describe('onay ekranı (YG-466, YG-476, YG-1433)', () => {
     expect((await kr({ kod, form: FORM })).statusCode).toBe(409);
     expect((await ist('GET', `/api/onay/${b}`)).json().durum).toBe('Onaylandı');
   });
+  it('DNT-165: ilişkisi bitirilen taraf bekleyen onayı veremez', async () => {
+    const d = await dosyaAc(); const b = await beyanLinki(d.kimlik);
+    await ist('POST', `/api/onay/${b}/kod`, undefined, { kanal: 'SMS' }); const kod = smsKod();
+    await sup.query(`UPDATE dosya_tarafi SET aktif = false WHERE kimlik = (SELECT alici_taraf_ref FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-11' ORDER BY olusturma_zamani DESC LIMIT 1)`, [d.kimlik]);
+    expect((await ist('POST', `/api/onay/${b}/karar`, undefined, { kod, form: FORM })).statusCode).toBe(409);
+  });
+  it('DNT-165: kayıt kodunda yeni kod istemek toplam hatalı deneme sınırını sıfırlamaz', async () => {
+    const tel = '+905550109999';
+    await ist('POST', '/api/kayit/kod', undefined, { telefon: tel });
+    await sup.query(`UPDATE kayit_kodu SET toplam_hatali = 20, son_hata = now(), gonderim_zamani = now() - interval '2 minutes' WHERE telefon = $1`, [tel]);
+    expect((await ist('POST', '/api/kayit/kod', undefined, { telefon: tel })).statusCode).toBe(429);
+    expect((await ist('POST', '/api/kayit/tamamla', undefined, { telefon: tel, kod: smsKod(), ad: 'X' })).statusCode).toBe(401);
+  });
   it('5 hatalı denemeden sonra yeni kod istenir', async () => {
     const d = await dosyaAc(); const b = await beyanLinki(d.kimlik);
     await ist('POST', `/api/onay/${b}/kod`, undefined, { kanal: 'SMS' });

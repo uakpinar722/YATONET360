@@ -628,6 +628,8 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const limit = g.limit === undefined ? 0 : Number(g.limit);
     if (!g.yatlar?.length || !g.islemler?.length || !g.bitis || !(limit >= 0)) return y.code(400).send({ hata: 'Yat, işlem türü ve bitiş tarihini girmenizi rica ederiz.' });
     if (!g.islemler.every((x) => /^ONY-\d{2}$/.test(x))) return y.code(400).send({ hata: 'İşlem türü geçersizdir.' });
+    // DNT-165: bitiş tarihi YYYY-AA-GG ve gerçek bir tarih olmalı ("31.12.2027" harf sırasıyla geçip onayda tıkanıyordu); yat listesi metin dizisi olmalı.
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(g.bitis)) || Number.isNaN(Date.parse(`${g.bitis}T00:00:00Z`)) || !Array.isArray(g.yatlar) || g.yatlar.some((x) => typeof x !== 'string')) return y.code(400).send({ hata: 'Bitiş tarihini ve yatları geçerli biçimde giriniz.' });
     if (g.bitis < istanbulBugun()) return y.code(400).send({ hata: 'Bitiş tarihini bugün veya sonrası olarak seçmenizi rica ederiz.' });
     const h = (await b.db.query(`SELECT ad_soyad, cep_telefonu, e_posta, tercih_dili FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
     await b.db.query(`UPDATE yat_yetkilisi_kaydi SET atama_taslak = $2 WHERE kullanici_ref = $1`, [id, JSON.stringify({ yatlar: g.yatlar, islemler: g.islemler, limit, bitis: g.bitis, odeme: Boolean(g.odeme) && limit > 0, bilgi: Boolean(g.bilgi) })]);
