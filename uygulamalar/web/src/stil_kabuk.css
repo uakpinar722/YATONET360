@@ -1548,3 +1548,4 @@ i.gg-toplam { background: var(--lac); } i.gg-toplam.asim { background: #B3261E; 
 .gg-cubuk { height: auto; }
 .gg-tavan { margin-bottom: 0; }
 .gg-alan { align-items: stretch; }
+.gg-deger { position: relative; z-index: 2; background: #fff; padding: 0 4px; border-radius: 4px; }
