@@ -124,7 +124,7 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
   // YG-1527: yazdıkça daralan liste.
   s.get('/yat/marka', oturumlu, async (i) => {
     const a = q((i.query as { q?: string }).q);
-    return (await b.db.query(`SELECT marka, min(marka_kodu) AS kod, count(*)::int AS model_sayisi FROM yat_marka_model WHERE $1 = '' OR tr_norm(marka) LIKE tr_norm($1) || '%' OR tr_norm(marka) LIKE '%' || tr_norm($1) || '%' GROUP BY marka ORDER BY CASE WHEN tr_norm(marka) LIKE tr_norm($1) || '%' THEN 0 WHEN tr_norm(marka) LIKE '% ' || tr_norm($1) || '%' OR tr_norm(marka) LIKE '%-' || tr_norm($1) || '%' THEN 1 ELSE 2 END, tr_norm(marka) LIMIT 30` /* YG-1558: baştan, kelime başı, içeren */, [a])).rows;
+    return (await b.db.query(`SELECT marka, min(marka_kodu) AS kod, count(*)::int AS model_sayisi FROM yat_marka_model WHERE $1 = '' OR tr_norm(marka) LIKE tr_norm($1) || '%' OR tr_norm(marka) LIKE '%' || tr_norm($1) || '%' GROUP BY marka ORDER BY CASE WHEN tr_norm(marka) LIKE tr_norm($1) || '%' THEN 0 WHEN tr_norm(marka) LIKE '% ' || tr_norm($1) || '%' OR tr_norm(marka) LIKE '%-' || tr_norm($1) || '%' THEN 1 ELSE 2 END, tr_norm(marka) LIMIT CASE WHEN $1 = '' THEN 2000 ELSE 100 END` /* MRK-1 (CEO 18.12.2026): boş aramada tüm markalar listelenir */ /* YG-1558: baştan, kelime başı, içeren */, [a])).rows;
   });
   s.get('/yat/model', oturumlu, async (i) => {
     const { marka, q: a } = i.query as { marka?: string; q?: string };

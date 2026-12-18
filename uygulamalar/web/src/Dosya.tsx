@@ -1,5 +1,5 @@
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
-import { YatMarka } from './YatMarka';
+import { MarkaAra, YatMarka } from './YatMarka';
 import { EImza } from './EImza';
 import { STablo, durumRenk } from './SiraliTablo';
 import { AD } from './AlanDeger';
@@ -143,7 +143,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
   const [yerElle, setYerElle] = useState(false); // YG-1558
   const [konum, setKonum] = useState(''); const [durum, setDurum] = useState(''); const [iKisi, setIKisi] = useState(''); const [ozet, setOzet] = useState(''); const [acil, setAcil] = useState(false); const [dil, setDil] = useState('Türkçe');
   const [cevap, setCevap] = useState<Record<string, string>>({}); const [oneri, setOneri] = useState('Normal'); const [oncelik, setOncelik] = useState(''); const [onG, setOnG] = useState('');
-  const [yTur, setYTur] = useState(''); const [yAd, setYAd] = useState(''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useState(''); const [markalar, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<{ kimlik: string; model: string; boy_m: number | null; govde_malzemesi: string | null }[]>([]);
+  const [yTur, setYTur] = useState(''); const [yAd, setYAd] = useState(''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useState(''); const [, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<{ kimlik: string; model: string; boy_m: number | null; govde_malzemesi: string | null }[]>([]);
   const [modelId, setModelId] = useState(''); const [diger, setDiger] = useState(false); const [dMarka, setDMarka] = useState(''); const [dModel, setDModel] = useState(''); const [boy, setBoy] = useState(''); const [kalis, setKalis] = useState(''); const [klasK, setKlasK] = useState(''); const [govde, setGovde] = useState('Bilinmiyor'); const [bayrak, setBayrak] = useState('Türkiye'); const [kullanim, setKullanim] = useState('Özel'); const [klas, setKlas] = useState('Bilinmiyor'); const [yil, setYil] = useState(''); const [garanti, setGaranti] = useState('');
   const [sahipAd, setSahipAd] = useState(''); const [sahipTel, setSahipTel] = useState(''); const [sahipEp, setSahipEp] = useState(''); const [sigortaci, setSigortaci] = useState(''); const [hasarNo, setHasarNo] = useState('');
   useEffect(() => { void istek<Secenek>('/ihbar/secenek').then((x) => { setS(x); setTur(x.turler[0] ?? ''); setYTur(x.tekneTuru[0] ?? ''); }).catch((e) => setHata(e.message)); }, []);
@@ -187,8 +187,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       {ayniAd > 0 && <div className="uyari" role="status">Aynı adlı {ayniAd} yat kaydı var. Ad tekillik ölçütü değildir; gövde no (HIN), IMO veya sicil bilgisiyle doğru yatı seçiniz.</div>}
       <label htmlFor="i-marka">3. Marka</label>
       {!diger && <>
-        <input id="i-marka" list="i-markalar" value={marka} onChange={(e) => setMarka(e.target.value)} autoComplete="off" />
-        <datalist id="i-markalar">{markalar.map((m) => <option key={m.marka} value={m.marka} />)}</datalist>
+        <MarkaAra id="i-marka" deger={marka} degis={setMarka} />{/* MRK-1 */}
         {modeller.length > 0 && <><label htmlFor="i-model">Model</label><select id="i-model" value={modelId} onChange={(e) => setModelId(e.target.value)}><option value="">Seçiniz</option>{modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}</option>)}</select></>}
       </>}
       <label className="kutu"><input type="checkbox" checked={diger} onChange={(e) => { setDiger(e.target.checked); setModelId(''); }} /><span>Listede Yok (Diğer)</span></label>

@@ -7,8 +7,26 @@ type Model = { kimlik: string; model: string; boy_m: number | null; govde_malzem
  * CEO 17.12.2026: portaldan gelen yatta marka ve model boş kalıyordu; Teklif aşamasına geçiş markayı istediği için dosya ekranından da girilir.
  * Marka yazdıkça liste daralır, model markaya göre gelir; listede yoksa "Diğer" ile yazılır ve marka–model onayına düşer.
  */
+/**
+ * MRK-1 (CEO 18.12.2026): tarayıcının öneri kutusu (datalist) sonradan gelen listeyi göstermiyordu ve boş alanda marka çıkmıyordu.
+ * Alana tıklayınca tüm markalar kaydırılabilir listede açılır, yazdıkça daralır; tıklanan marka seçilir. Listede yoksa "Listede Yok (Diğer)" kullanılır.
+ */
+export function MarkaAra({ id, deger, degis }: { id: string; deger: string; degis: (m: string) => void }) {
+  const [acik, setAcik] = useState(false); const [l, setL] = useState<{ marka: string }[]>([]);
+  useEffect(() => {
+    if (!acik) return;
+    const z = setTimeout(() => void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(deger.trim())}`).then(setL).catch(() => {}), 150);
+    return () => clearTimeout(z);
+  }, [deger, acik]);
+  return <div className="marka-ara" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAcik(false); }}>
+    <input id={id} value={deger} onChange={(e) => { degis(e.target.value); setAcik(true); }} onFocus={() => setAcik(true)} onClick={() => setAcik(true)} placeholder="Tıklayın veya yazmaya başlayın" autoComplete="off" role="combobox" aria-expanded={acik} aria-controls={`${id}-liste`} />
+    {acik && l.length > 0 && <div id={`${id}-liste`} className="oneri-listesi" role="listbox">{l.map((m) => <button type="button" key={m.marka} className="oneri" role="option" aria-selected={m.marka === deger} onMouseDown={(e) => e.preventDefault()} onClick={() => { degis(m.marka); setAcik(false); }}>{m.marka}</button>)}</div>}
+    {acik && deger.trim() !== '' && l.length === 0 && <div className="not">Bu adla marka bulunamadı; "Listede Yok (Diğer)" kutusunu işaretleyip elle yazınız.</div>}
+  </div>;
+}
+
 export function YatMarka({ id, mevcut, gonder }: { id: string; mevcut: string; gonder: (g: { markaModelId?: string; markaDiger?: string; modelDiger?: string }) => void }) {
-  const [marka, setMarka] = useState(''); const [markalar, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<Model[]>([]);
+  const [marka, setMarka] = useState(''); const [, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<Model[]>([]);
   const [modelId, setModelId] = useState(''); const [diger, setDiger] = useState(false); const [dMarka, setDMarka] = useState(''); const [dModel, setDModel] = useState('');
   useEffect(() => {
     if (!marka.trim() || diger) { setMarkalar([]); return; }
@@ -23,8 +41,7 @@ export function YatMarka({ id, mevcut, gonder }: { id: string; mevcut: string; g
     <div className="iki-tarih">
       {!diger ? <>
         <div><label htmlFor={`ym-m-${id}`}>Marka{mevcut ? ` (Kayıtlı: ${mevcut})` : ''}</label>
-          <input id={`ym-m-${id}`} list={`ym-ml-${id}`} value={marka} onChange={(e) => setMarka(e.target.value)} placeholder="Yazmaya başlayın" autoComplete="off" />
-          <datalist id={`ym-ml-${id}`}>{markalar.map((m) => <option key={m.marka} value={m.marka} />)}</datalist></div>
+          <MarkaAra id={`ym-m-${id}`} deger={marka} degis={setMarka} /></div>
         <div><label htmlFor={`ym-o-${id}`}>Model</label>
           <select id={`ym-o-${id}`} value={modelId} onChange={(e) => setModelId(e.target.value)} disabled={!modeller.length}>
             <option value="">{modeller.length ? 'Seçiniz' : 'Önce markayı seçiniz'}</option>
