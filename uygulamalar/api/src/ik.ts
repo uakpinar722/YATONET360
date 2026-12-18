@@ -301,6 +301,13 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
       if (top + fazla > YILLIK_FAZLA_DK) return y.code(409).send({ hata: 'Yıllık fazla çalışmayı en çok 270 saat olarak girmenizi rica ederiz.' });
     }
     await b.db.query(`INSERT INTO puantaj_kaydi (personel_ref, tarih, gun_turu, giris_saati, cikis_saati, net_dakika, nobet_fiili_dakika, fazla_dakika, onaylayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (personel_ref, tarih) DO UPDATE SET gun_turu = EXCLUDED.gun_turu, giris_saati = EXCLUDED.giris_saati, cikis_saati = EXCLUDED.cikis_saati, net_dakika = EXCLUDED.net_dakika, nobet_fiili_dakika = EXCLUDED.nobet_fiili_dakika, fazla_dakika = EXCLUDED.fazla_dakika, onaylayan_ref = EXCLUDED.onaylayan_ref`, [k, g.tarih, g.gunTuru, g.giris ?? null, g.cikis ?? null, net, nobet, fazla, ik ? o.kullanici : null]);
+    // DNT-161: haftanın fazla çalışması gün sırasıyla yeniden dağıtılır; önceki bir gün azaltılınca sonraki günlerde kalan fazla çalışma silinir
+    // (bordroya aktarılmış günlere dokunulmaz).
+    { let top = 0;
+      for (const p of (await b.db.query(`SELECT tarih, net_dakika, fazla_dakika, bordro_aktarim_zamani FROM puantaj_kaydi WHERE personel_ref = $1 AND date_trunc('week', tarih) = date_trunc('week', $2::date) ORDER BY tarih`, [k, g.tarih])).rows) {
+        const once = Math.max(0, top - HAFTALIK_DK); top += Number(p.net_dakika ?? 0); const yeni = Math.max(0, top - HAFTALIK_DK) - once;
+        if (!p.bordro_aktarim_zamani && yeni !== Number(p.fazla_dakika ?? 0)) await b.db.query(`UPDATE puantaj_kaydi SET fazla_dakika = $3 WHERE personel_ref = $1 AND tarih = $2`, [k, p.tarih, yeni]);
+      } }
     return { netDakika: net, fazlaDakika: fazla, uyari };
   });
   s.get('/puantaj/ozet', oturumlu, async (i, y) => {

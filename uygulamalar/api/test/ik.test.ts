@@ -97,6 +97,13 @@ describe('puantaj (YG-953, YG-957, YG-1492)', () => {
     expect((await o.ist('POST', '/api/puantaj', oy, { tarih: '2027-03-06', gunTuru: 'Çalışma', nobetFiili: 60 })).json().fazlaDakika).toBe(60);
     const oz = (await o.ist('GET', '/api/puantaj/ozet?ay=2027-03', iks)).json().find((x: { kimlik: string }) => x.kimlik === o.K.oy);
     expect(oz.fazla).toBe(60); expect(oz.fazlaUcretTl).toBe(R((60 / 60) * (45000 / 225) * 1.5));
+    { // DNT-161: pazartesi bir saat azaltılınca hafta 45 saate iner; cumartesiye yazılmış fazla çalışma silinir, sonra geri alınınca geri gelir
+      expect((await o.ist('POST', '/api/puantaj', oy, P('2027-03-01', { cikis: '17:00' }))).statusCode).toBe(200);
+      const cmt = async () => Number((await o.sup.query(`SELECT fazla_dakika FROM puantaj_kaydi WHERE personel_ref = $1 AND tarih = '2027-03-06'`, [o.K.oy])).rows[0].fazla_dakika);
+      expect(await cmt()).toBe(0);
+      expect((await o.ist('POST', '/api/puantaj', oy, P('2027-03-01'))).statusCode).toBe(200);
+      expect(await cmt()).toBe(60);
+    }
     await o.sup.query(`INSERT INTO puantaj_kaydi (personel_ref, tarih, gun_turu, fazla_dakika) VALUES ($1,'2027-01-05','Çalışma',16000)`, [o.K.oy]);
     await o.sup.query(`UPDATE puantaj_kaydi SET fazla_dakika = 16190 WHERE personel_ref = $1 AND tarih = '2027-01-05'`, [o.K.oy]);
     for (const x of ['2027-04-05', '2027-04-06', '2027-04-07', '2027-04-08', '2027-04-09']) expect((await o.ist('POST', '/api/puantaj', oy, P(x))).statusCode).toBe(200);
