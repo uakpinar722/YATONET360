@@ -1545,3 +1545,6 @@ i.gg-toplam { background: var(--lac); } i.gg-toplam.asim { background: #B3261E; 
 .gg-aciklama span { display: inline-flex; align-items: center; gap: 6px; } .gg-aciklama i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .gg-aciklama i.gg-tavan-imi { height: 0; border-top: 2px dashed #B3261E; border-radius: 0; width: 18px; }
 @media (max-width: 560px) { .gg-alan { gap: 4px; } .gg-deger { display: none; } .gg-ay { font-size: 10px; transform: rotate(-35deg); transform-origin: top center; } }
+.gg-cubuk { height: auto; }
+.gg-tavan { margin-bottom: 0; }
+.gg-alan { align-items: stretch; }

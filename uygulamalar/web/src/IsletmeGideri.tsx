@@ -36,7 +36,7 @@ export function IsletmeGideri() {
 function GiderGrafigi({ aylar, tavan }: { aylar: { ay: string; toplam: number | null; onayda: number | null }[]; tavan: number }) {
   const l = [...aylar].sort((a, b) => a.ay.localeCompare(b.ay)).slice(-12);
   const tepe = Math.max(tavan, ...l.map((a) => (a.toplam ?? 0) + (a.onayda ?? 0))) * 1.12 || 1;
-  const yuz = (x: number) => `${(x / tepe) * 100}%`;
+  const yuz = (x: number) => `${Math.round((x / tepe) * 170)}px`; // çubuk alanı 170 piksel; etiket çubuğun hemen üstünde
   return <div className="gider-grafik" role="img" aria-label="Aylık işletme gideri ve tavan grafiği">
     <div className="gg-alan">
       <div className="gg-tavan" style={{ bottom: yuz(tavan) }}><span>Tavan {e(tavan)}</span></div>
