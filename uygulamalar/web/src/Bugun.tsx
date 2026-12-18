@@ -339,6 +339,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
   return (
     <>
       {!diger && <>
+      <h1 className="selam selam-ust">{/* CEO 18.12.2026: karşılama en üstte */}<span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
       <div className="izgara-ust">
         <div className="ust-bant">{/* CEO 18.12.2026: tarih-saat ve kur tek lacivert bantta */}<BugunKutusu />{lgm && <KurSeridi />}</div>
         <div className="ozet duyuru">
@@ -364,7 +365,6 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
         )}
       </div>
 
-      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
       <RollerKutusu roller={ben.roller} />{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
       </>}
 

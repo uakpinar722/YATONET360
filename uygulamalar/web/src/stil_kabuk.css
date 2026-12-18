@@ -1522,3 +1522,4 @@ table.islem-alt tbody tr.islem-satiri td { padding-top: 2px; padding-bottom: 12p
 @media (max-width: 700px) { .ust-bant { padding: 12px 14px; } .ust-bant .bugun-kutu { padding: 0; flex: 1 1 100%; } .ust-bant .ozet.kur { padding: 10px 0 0; border-left: none; border-top: 1px solid rgba(255, 255, 255, .18); flex-basis: 100%; } .ust-bant .kur-et { flex-basis: 100%; } .ust-bant .kur-govde { justify-content: flex-start; } .ust-bant .kur-kalem { padding: 0 12px 0 0; } .ust-bant .kur-kalem + .kur-kalem { padding-left: 12px; } .ust-bant .kur-deger { font-size: 16px; } }
 .duyuru-okudum-alan { display: flex; justify-content: center; margin-top: 8px; }
 .duyuru .duyuru-okudum { padding: 6px 22px; }
+.selam-ust { margin: 0 0 4px; }
