@@ -65,7 +65,7 @@ export function SayfaAciklama({ sayfa }: { sayfa: string }) {
 /** YG-1653 (2): ilk girişte 5 adımlık tur; "Atla" serbest; Yardım sayfasından yeniden başlatılır. */
 const TUR = [
   { b: 'Onayınızı Bekleyenler', m: 'Sizden karar bekleyen işler ana sayfanın en üstündedir; kartı açıp onaylar, iade eder veya reddedersiniz.' },
-  { b: 'Süre Uyarıları', m: 'Süreli işlerinizin kalan süresi burada görünür; son iki saatte sayaç uyarı verir.' },
+  { b: 'Süre Uyarıları', m: 'Süresi geçen ve yaklaşan işleriniz burada önceliğe göre görünür; tüm listelerde önce süresi geçenler, sonra Kritik ve süresi yaklaşanlar gelir.' },
   { b: 'Sekmeler', m: 'Sol menüdeki sekmeler rolünüze göre açılır; yalnız yetkili olduğunuz ekranları görürsünüz.' },
   { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' },
   { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken Vekâlet sayfasından vekil tanımlarsınız.' },

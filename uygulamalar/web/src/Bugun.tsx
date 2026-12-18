@@ -34,7 +34,7 @@ import { Katilimcilar } from './Katilimcilar';
 export { Bos };
 
 export interface Kart {
-  kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; nesne_turu?: string | null; nesne_kimligi?: string | null; dosya_no?: string | null; oncelik: string; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
+  kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; nesne_turu?: string | null; nesne_kimligi?: string | null; dosya_no?: string | null; oncelik: string; yaklasan?: boolean; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
   kademe: number; kademe_sayisi: number; zincir_adlari?: string[] | null; durum: string; makam?: string; sonraki_rol?: string | null; hazirlayan_adi?: string | null; gerekce?: string | null; vekaleten?: boolean; arz_notlari?: string | null;
 }
 export interface BugunVeri {
@@ -85,7 +85,7 @@ function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
       {(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b); const r = null; /* CEO 16.12.2026: kutuda tek "geçti" uyarısı; son tarih rozeti varken sağ üst sayaç gösterilmez */ // CEO 14.12.2026: dosya numarası tıklanınca özet açılır
         return m ? <DosyaOzetAc no={m[1]!} ek={m[2] ?? null}>{r}</DosyaOzetAc> : <div className="ust2"><b>{b}</b>{r}</div>; })()}
       {/* CEO 15.12.2026: durum, öncelik ve son tarih tek satırda, aralarında eşit boşluk (CEO 11.12.2026: son tarih uyarı gibi) */}
-      {(k.ortak_statu || k.beklemede || k.gecikmis || k.oncelik !== 'Normal' || (sayac && k.son_zaman)) && <div className="kart-durum">{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</div>}
+      {(k.ortak_statu || k.beklemede || k.gecikmis || k.yaklasan || k.oncelik !== 'Normal' || (sayac && k.son_zaman)) && <div className="kart-durum">{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.yaklasan && !k.gecikmis && <Rozet s="sari" c="Süresi Yaklaşıyor" />}{/* BGN-1 */}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</div>}
       {k.ozet && <ParcaliSatir metin={k.ozet} />}{/* CEO 11.12.2026: kısa parçalar rozet, uzun cümle altta */}
     </>
   );
@@ -320,11 +320,14 @@ function KademeAtla({ k, yenile }: { k: Kart & { makam?: string }; yenile: () =>
   return <div className="ozet"><b>{k.baslik}</b><div className="not">Şu An: {k.makam}</div>{h && <div className="hata" role="alert">{h}</div>}<label htmlFor={`ka-${k.kimlik}`}>Gerekçe</label><input required id={`ka-${k.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 ertele" disabled={!g.trim()} onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Kademe Atla', gerekce: g }).then(yenile).catch((x) => setH((x as Error).message))}>Kademeyi Atla</button></div>;
 }
 
-export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void }) {
+export function Bugun({ ben, veri: veri0, hata, yenile }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void }) {
   const lgm = ben.grup === 'LGM İç Rolü';
   const [dHata, setDHata] = useState('');
   if (hata) return <div className="hata" role="alert">{hata}</div>;
-  if (!veri) return null;
+  if (!veri0) return null;
+  // CEO 18.12.2026: asıl CEO'nun ekranında yalnız onayına gelen işler; toplantı ve onay dışı işleri CEO Asistanı izler (CEO Ajandası).
+  const ceo = ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
+  const veri: BugunVeri = ceo ? { ...veri0, islem: [], gorev: [], sureUyarilari: veri0.sureUyarilari.filter((k) => veri0.onay.some((x) => x.kimlik === k.kimlik)) } : veri0;
   const okudum = (id: string) => istek(`/duyuru/${id}/okudum`, {}).then(yenile).catch((e) => setDHata(e.message));
   return (
     <>
@@ -365,23 +368,59 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
         </div>
       ))}
 
-      <Bolum b="Yaklaşan Toplantılar" />{veri.toplantilar.length === 0 && <Bos m="Yaklaşan toplantınız bulunmamaktadır." adim="Toplantıya davet edildiğinizde burada görünür." />}
-      {veri.toplantilar.map((t) => (
-        <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div>
-          <div className="tpl-alt"><span className="not">{t.tpl_ad ?? t.tpl_kod}</span><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
-        </div>
+      {/* BGN-1 (CEO 18.12.2026): bölümler önceliğe göre sıralı; acil ve süreli işler üstte, bilgi amaçlı bölümler altta. CEO ekranında yalnız onaya ilişkin bölümler (CEO 18.12.2026). */}
+      {ceo ? <>
+      {lgm && <OkunacakEgitimler />}{/* CEO 14.12.2026: zorunlu eğitimler ilk andan itibaren en üstte */}
+      {(() => { const acil = [...veri.onay, ...veri.islem, ...veri.gorev].filter((k) => k.oncelik === 'Kritik'); return acil.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
+        <Bolum b="⚠ Acil" />
+        {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
+        {acil.map((k) => <div key={`acil-${k.kimlik}`} className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>)}</>; })()}
+      <Bolum b="Süre Uyarıları" ek={lgm && <> <a className="btn2 kucuk" href="/api/takvim/gorevlerim.ics" download title="Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır">Takvime Aktar</a></>} />
+      {veri.sureUyarilari.length === 0 ? <Bos m="Süresi yaklaşan işiniz bulunmamaktadır." adim="Size atanan işin süresi yaklaşınca burada sayaçla görünür." /> : veri.sureUyarilari.map((k) => (
+        veri.onay.some((x) => x.kimlik === k.kimlik) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />
       ))}
-
-      {(veri.baskanlik?.length ?? 0) > 0 && <>{/* YG-1586: Toplantı Başkanlığı */}
-        <Bolum b="Toplantı Başkanlığı" />
-        {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="" kucuk />}</div>
-          <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
-          <div className="tpl-alt"><span /><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
-          {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
-        </div>)}</>}
-
+      <Bolum b="Onayınızı Bekleyenler" />
+      {veri.onay.length === 0 ? <Bos m="Onayınızı bekleyen kayıt bulunmamaktadır." adim="Onay makamınıza bir kayıt geldiğinde burada görünür ve size bildirim gider." /> : veri.onay.map((k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />)}
+      {veri.zincirde !== undefined && <><Bolum b="Silsilenizde Bekleyenler" />{veri.zincirde.length === 0 && <Bos m="Silsilenizde bekleyen kayıt bulunmamaktadır." adim="Silsilenizdeki ara kademelerde bekleyen onaylar burada görünür." />}</>}
+      {(veri.zincirde ?? []).length > 0 && (<>
+        {(veri.zincirde ?? []).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}
+      </>)}
+      </> : <>
+      {lgm && <NobetDevirKarti />}
+      {lgm && <OlayYoneticisiKarti />}
+      {lgm && <OkunacakEgitimler />}{/* CEO 14.12.2026: zorunlu eğitimler ilk andan itibaren en üstte */}
+      {lgm && <><YukselenCagri /><CevrimDisiCakismalar /></>}
+      {(() => { const acil = [...veri.onay, ...veri.islem, ...veri.gorev].filter((k) => k.oncelik === 'Kritik'); return acil.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
+        <Bolum b="⚠ Acil" />
+        {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
+        {acil.map((k) => <div key={`acil-${k.kimlik}`} className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>)}</>; })()}
+      <Bolum b="Süre Uyarıları" ek={lgm && <> <a className="btn2 kucuk" href="/api/takvim/gorevlerim.ics" download title="Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır">Takvime Aktar</a></>} />
+      {veri.sureUyarilari.length === 0 ? <Bos m="Süresi yaklaşan işiniz bulunmamaktadır." adim="Size atanan işin süresi yaklaşınca burada sayaçla görünür." /> : veri.sureUyarilari.map((k) => (
+        veri.onay.some((x) => x.kimlik === k.kimlik) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />
+      ))}
+      <Bolum b="Onayınızı Bekleyenler" />
+      {veri.onay.length === 0 ? <Bos m="Onayınızı bekleyen kayıt bulunmamaktadır." adim="Onay makamınıza bir kayıt geldiğinde burada görünür ve size bildirim gider." /> : veri.onay.map((k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />)}
+      <Bolum b="İşleminizi Bekleyenler" />
+      {veri.islem.length === 0 ? <Bos m="İşleminizi bekleyen kayıt bulunmamaktadır." adim="Size atanan işlem olduğunda burada görünür ve size bildirim gider." /> : veri.islem.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
+      <Bolum b="İade Edilenler" />{veri.iade.length === 0 && <Bos m="İade edilen kaydınız bulunmamaktadır." adim="Onaya gönderdiğiniz kayıt gerekçeyle iade edilirse burada görünür; düzeltip yeniden gönderirsiniz." />}
+      {veri.iade.length > 0 && (<>
+        {veri.iade.map((k) => (
+          <div key={k.kimlik} className="ozet kart-sol">
+            <KartUst k={k} sayac={false} />
+            {k.gerekce && <div className="uyari"><b>İade Gerekçesi:</b> {k.gerekce}</div>}
+            {/* CEO 15.12.2026: düzeltilecek kayda giden düğme; Yeniden Onaya Gönder standart yeşil, üstünde gönderilecek makam */}
+            {k.zincir_adlari?.[0] && <div className="not">Gönderilecek: <b className="koyu">{k.zincir_adlari[0]}</b></div>}
+            <div className="dugmeler"><KayitDugmesi k={k} duzenle /><button className="btn evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Yeniden Gönder' }).then(yenile).catch((e) => setDHata(e.message))}>Yeniden Onaya Gönder</button><button className="btn2 hayir" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Geri Çek' }).then(yenile).catch((e) => setDHata(e.message))}>Geri Çek</button></div>
+          </div>
+        ))}
+      </>)}
+      <Bolum b="Görevler ve Periyodik İşler" />
+      {veri.gorev.length === 0 ? <Bos m="Bugün için görev bulunmamaktadır." adim="Size atanan işler burada listelenir." sayfa="profil" etiket="Bildirim Tercihlerini Ayarla" /> : veri.gorev.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
+      {ben.roller.some((r) => r.rol_adi === 'CEO Asistanı') && <CeoAjandasi />}
+      {veri.zincirde !== undefined && <><Bolum b="Silsilenizde Bekleyenler" />{veri.zincirde.length === 0 && <Bos m="Silsilenizde bekleyen kayıt bulunmamaktadır." adim="Silsilenizdeki ara kademelerde bekleyen onaylar burada görünür." />}</>}
+      {(veri.zincirde ?? []).length > 0 && (<>
+        {(veri.zincirde ?? []).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}
+      </>)}
       {ben.roller.some((r) => ['Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'].includes(r.rol_adi)) && <AskiAcikIsler />}
       {ben.roller.some((r) => r.rol_adi === 'Sicil Sorumlusu') && <SuresiDolmusBelgeler />}
       {ben.roller.some((r) => ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'].includes(r.rol_adi)) && <SicilKalitesi />}
@@ -405,57 +444,6 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {ben.roller.some((r) => ['Kalite Yöneticisi', 'Kalite Müdür Yardımcısı', 'Kalite Müdürü'].includes(r.rol_adi)) && <EksikKontrolKayitlari />}
       {ben.roller.some((r) => ['Kalite Müdür Yardımcısı', 'Kalite Müdürü'].includes(r.rol_adi)) && <KaliteVeriDogrulama />}
       {ben.roller.some((r) => ['Risk ve Kalite Direktörü', 'Kalite Müdürü'].includes(r.rol_adi)) && <OlayIzleme rkd={ben.roller.some((r) => r.rol_adi === 'Risk ve Kalite Direktörü')} km={ben.roller.some((r) => r.rol_adi === 'Kalite Müdürü')} />}
-      {lgm && <NobetDevirKarti />}
-      {lgm && <OlayYoneticisiKarti />}
-      {lgm && <OkunacakEgitimler />}{/* CEO 14.12.2026: zorunlu eğitimler ilk andan itibaren en üstte */}
-      {lgm && <><YukselenCagri /><CevrimDisiCakismalar /></>}
-      {(() => { const acil = [...veri.onay, ...veri.islem, ...veri.gorev].filter((k) => k.oncelik === 'Kritik'); return acil.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
-        <Bolum b="⚠ Acil" />
-        {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
-        {acil.map((k) => <div key={`acil-${k.kimlik}`} className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>)}</>; })()}
-      <Bolum b="Süre Uyarıları" ek={lgm && <> <a className="btn2 kucuk" href="/api/takvim/gorevlerim.ics" download title="Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır">Takvime Aktar</a></>} />
-      {veri.sureUyarilari.length === 0 ? <Bos m="Süresi yaklaşan işiniz bulunmamaktadır." adim="Size atanan işin süresi yaklaşınca burada sayaçla görünür." /> : veri.sureUyarilari.map((k) => (
-        veri.onay.some((x) => x.kimlik === k.kimlik) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />
-      ))}
-
-      {lgm && (<><Bolum b="Planlanan Konumum · 7 Gün" /><KonumSeridi /></>)}
-
-      <Bolum b="Onayınızı Bekleyenler" />
-      {veri.onay.length === 0 ? <Bos m="Onayınızı bekleyen kayıt bulunmamaktadır." adim="Onay makamınıza bir kayıt geldiğinde burada görünür ve size bildirim gider." /> : veri.onay.map((k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />)}
-
-      <Bolum b="İşleminizi Bekleyenler" />
-      {veri.islem.length === 0 ? <Bos m="İşleminizi bekleyen kayıt bulunmamaktadır." adim="Size atanan işlem olduğunda burada görünür ve size bildirim gider." /> : veri.islem.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
-
-      <Bolum b="İade Edilenler" />{veri.iade.length === 0 && <Bos m="İade edilen kaydınız bulunmamaktadır." adim="Onaya gönderdiğiniz kayıt gerekçeyle iade edilirse burada görünür; düzeltip yeniden gönderirsiniz." />}
-      {veri.iade.length > 0 && (<>
-        {veri.iade.map((k) => (
-          <div key={k.kimlik} className="ozet kart-sol">
-            <KartUst k={k} sayac={false} />
-            {k.gerekce && <div className="uyari"><b>İade Gerekçesi:</b> {k.gerekce}</div>}
-            {/* CEO 15.12.2026: düzeltilecek kayda giden düğme; Yeniden Onaya Gönder standart yeşil, üstünde gönderilecek makam */}
-            {k.zincir_adlari?.[0] && <div className="not">Gönderilecek: <b className="koyu">{k.zincir_adlari[0]}</b></div>}
-            <div className="dugmeler"><KayitDugmesi k={k} duzenle /><button className="btn evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Yeniden Gönder' }).then(yenile).catch((e) => setDHata(e.message))}>Yeniden Onaya Gönder</button><button className="btn2 hayir" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Geri Çek' }).then(yenile).catch((e) => setDHata(e.message))}>Geri Çek</button></div>
-          </div>
-        ))}
-      </>)}
-
-      {veri.zincirde !== undefined && <><Bolum b="Silsilenizde Bekleyenler" />{veri.zincirde.length === 0 && <Bos m="Silsilenizde bekleyen kayıt bulunmamaktadır." adim="Silsilenizdeki ara kademelerde bekleyen onaylar burada görünür." />}</>}
-      {(veri.zincirde ?? []).length > 0 && (<>
-        {(veri.zincirde ?? []).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}
-      </>)}
-      <Bolum b="Onaya Gönderilmiş İşlemlerim" />{veri.gonderilmis.length === 0 && <Bos m="Onaya gönderilmiş işleminiz bulunmamaktadır." adim="Onaya gönderdiğiniz işlemler sonuçlanana kadar burada izlenir." />}
-      {veri.gonderilmis.length > 0 && (<>
-        {veri.gonderilmis.map((k) => (
-          <div key={k.kimlik} className="ozet kart-sol">
-            <div className="ust2"><b>{kartBaslik(k.baslik)}</b><Rozet s="sari" c={`${k.makam ?? 'Onay Makamı'} Kontrolünde`} /></div>
-            <OnayYolu k={k} />
-            <div className="dugmeler"><KayitDugmesi k={k} /></div>
-          </div>
-        ))}
-      </>)}
-
-      <Bolum b="Görevler ve Periyodik İşler" />
-      {veri.gorev.length === 0 ? <Bos m="Bugün için görev bulunmamaktadır." adim="Size atanan işler burada listelenir." sayfa="profil" etiket="Bildirim Tercihlerini Ayarla" /> : veri.gorev.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
       {ben.roller.some((r) => ['Operasyon Yöneticisi', 'Operasyon Müdürü', 'Operasyon Müdür Yardımcısı'].includes(r.rol_adi)) && <OperasyonPano />}
       {ben.roller.some((r) => ['Teknik Yönetici', 'Kalite Müdürü'].includes(r.rol_adi)) && <SerbestBirakmaOnaylari />}
       {ben.roller.some((r) => r.rol_adi === 'Teknik Uzman') && <SahaDogrulamalari />}
@@ -474,6 +462,34 @@ export function Bugun({ ben, veri, hata, yenile }: { ben: Ben; veri: BugunVeri |
       {ben.roller.some((r) => ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü'].includes(r.rol_adi)) && <TahsilatIzleme />}
       {lgm && <HaftaVeGecmis veri={veri} />}
       {lgm && <><GelenIletiler /><PostaKutulari haric={['operasyon']} /><WhatsappSablonlari /><IhbarTaslaklari /><SantralGorusmelerim /><DuyuruSeritleri /><PazarlamaIletileri /><ButceKapanislari /><RamakKala /><OzelGunler /><GozdenGecirmeler /><IsListeleri /><KonumPlani /><DosyaHaritasi /></>}
+      <Bolum b="Yaklaşan Toplantılar" />{veri.toplantilar.length === 0 && <Bos m="Yaklaşan toplantınız bulunmamaktadır." adim="Toplantıya davet edildiğinizde burada görünür." />}
+      {veri.toplantilar.map((t) => (
+        <div key={t.kimlik} className="ozet kart-sol">
+          <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div>
+          <div className="tpl-alt"><span className="not">{t.tpl_ad ?? t.tpl_kod}</span><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
+        </div>
+      ))}
+
+      {(veri.baskanlik?.length ?? 0) > 0 && <>{/* YG-1586: Toplantı Başkanlığı */}
+        <Bolum b="Toplantı Başkanlığı" />
+        {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
+          <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="" kucuk />}</div>
+          <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
+          <div className="tpl-alt"><span /><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
+          {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
+        </div>)}</>}
+      {lgm && (<><Bolum b="Planlanan Konumum · 7 Gün" /><KonumSeridi /></>)}
+      <Bolum b="Onaya Gönderilmiş İşlemlerim" />{veri.gonderilmis.length === 0 && <Bos m="Onaya gönderilmiş işleminiz bulunmamaktadır." adim="Onaya gönderdiğiniz işlemler sonuçlanana kadar burada izlenir." />}
+      {veri.gonderilmis.length > 0 && (<>
+        {veri.gonderilmis.map((k) => (
+          <div key={k.kimlik} className="ozet kart-sol">
+            <div className="ust2"><b>{kartBaslik(k.baslik)}</b><Rozet s="sari" c={`${k.makam ?? 'Onay Makamı'} Kontrolünde`} /></div>
+            <OnayYolu k={k} />
+            <div className="dugmeler"><KayitDugmesi k={k} /></div>
+          </div>
+        ))}
+      </>)}
+      </>}
     </>
   );
 }
@@ -1366,4 +1382,17 @@ function OkunacakEgitimler() {
         <tbody>{l.map((d) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Güncelleme Notu: {d.degisiklik_notu}</div>}</td>
           <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
           <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>)}</tbody></STablo></div></div></>;
+}
+
+/** CEO 18.12.2026: CEO'nun toplantıları, kapanış bekleyen başkanlıkları ve onay dışı işleri; CEO Asistanı takip eder ve hatırlatır (salt okunur). */
+function CeoAjandasi() {
+  const [v, setV] = useState<{ toplantilar: { kimlik: string; konu: string; baslangic: string }[]; baskanlik: { kimlik: string; konu: string; baslangic: string; tutanak_var: boolean }[]; isler: Kart[] } | null>(null);
+  useEffect(() => { void istek<NonNullable<typeof v>>('/bugun/ceo-ajandasi').then(setV).catch(() => {}); }, []);
+  if (!v) return null;
+  return <><Bolum b="CEO Ajandası" />
+    {v.isler.length + v.toplantilar.length + v.baskanlik.length === 0 && <Bos m="CEO'nun takip edilecek toplantısı veya işi bulunmamaktadır." adim="CEO'ya toplantı daveti veya onay dışı bir iş düştüğünde burada görünür; süresini izleyip CEO'ya hatırlatırsınız." />}
+    {v.isler.map((k) => <div key={k.kimlik} className="ozet kart-sol"><KartUst k={k} /></div>)}
+    {v.baskanlik.map((t) => <div key={t.kimlik} className="ozet kart-sol"><div className="ust2"><b>{t.konu}</b><Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /></div><div className="not">CEO'nun başkanlığındaki toplantı; tutanak ve kapanış bekleniyor.</div></div>)}
+    {v.toplantilar.map((t) => <div key={t.kimlik} className="ozet kart-sol"><div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div></div>)}
+  </>;
 }

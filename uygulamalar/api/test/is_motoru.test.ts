@@ -148,6 +148,30 @@ describe('Bugün (YG-1635)', () => {
     const b = await bugun(CEO);
     expect(b.sureUyarilari.map((x: any) => x.baslik)).toEqual(['S1', 'S3', 'S30', 'S50', 'S90']);
   });
+  it('BGN-1: süresi geçen, Kritik, süresi yaklaşan, Yüksek, diğerleri sırası; süresi geçen ve yaklaşanların tamamı Süre Uyarılarında', async () => {
+    const { oncelikSirala } = await import('../src/is_motoru.js');
+    const sim = Date.parse('2026-12-18T12:00:00+03:00'); const s = (h: number) => new Date(sim + h * 3_600_000); const ac = s(-200);
+    const l = oncelikSirala([
+      { ad: 'normal', oncelik: 'Normal', son_zaman: s(100), olusturma_zamani: ac }, { ad: 'yuksek', oncelik: 'Yüksek', son_zaman: s(90), olusturma_zamani: ac },
+      { ad: 'yaklasan', oncelik: 'Normal', son_zaman: s(5), olusturma_zamani: ac }, { ad: 'kritik', oncelik: 'Kritik', son_zaman: s(50), olusturma_zamani: ac },
+      { ad: 'gecen2', oncelik: 'Normal', son_zaman: s(-1), olusturma_zamani: ac }, { ad: 'gecen1', oncelik: 'Normal', son_zaman: s(-10), olusturma_zamani: ac },
+      { ad: 'ceyrek', oncelik: 'Normal', son_zaman: s(40), olusturma_zamani: s(-200) }, { ad: 'suresiz', oncelik: 'Normal', son_zaman: null, olusturma_zamani: ac },
+    ], sim);
+    expect(l.map((x) => x.ad)).toEqual(['gecen1', 'gecen2', 'kritik', 'yaklasan', 'ceyrek', 'yuksek', 'normal', 'suresiz']);
+    expect(l.find((x) => x.ad === 'ceyrek')!.yaklasan).toBe(true); // 240 saatlik işin 40 saati kaldı: dörtte birden az
+    for (let h = 1; h <= 7; h++) await kartAc(db, { tur: 'Deneme', baslik: `G${h}`, sahipKullanici: K[CEO], sonZaman: new Date(Date.now() - h * 3_600_000) });
+    const b = await bugun(CEO);
+    expect(b.sureUyarilari.map((x: any) => x.baslik)).toEqual(['G7', 'G6', 'G5', 'G4', 'G3', 'G2', 'G1']); // 5 sınırı süresi geçenlere uygulanmaz
+    expect(b.gorev.length + b.islem.length).toBeGreaterThanOrEqual(7);
+  });
+  it('CEO Ajandası yalnız CEO Asistanına açık; CEO\'nun onay dışı işlerini önceliğe göre gösterir', async () => {
+    await kartAc(db, { tur: 'Deneme', baslik: 'CEO İşi', sahipKullanici: K[CEO], sonZaman: new Date(Date.now() + 3_600_000) });
+    expect((await ist('GET', '/api/bugun/ceo-ajandasi', await gir(DEN))).statusCode).toBe(404);
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'CEO Asistanı'`, [K[DEN]]);
+    const r = await ist('GET', '/api/bugun/ceo-ajandasi', await gir(DEN));
+    expect(r.statusCode, r.body).toBe(200); expect(r.json().isler.map((x: any) => x.baslik)).toContain('CEO İşi'); expect(r.json().isler[0].yaklasan).toBe(true);
+    await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'CEO Asistanı')`, [K[DEN]]);
+  });
   it('işlem kartı yalnız sahibinde; rol sahibi de görür; Tamamlandı kapanır', async () => {
     const a = await kartAc(db, { tur: 'Deneme', baslik: 'K', sahipKullanici: K[CEO] });
     const r = await kartAc(db, { tur: 'Deneme', baslik: 'R', sahipRol: R['İç Denetçi']! });

@@ -168,6 +168,23 @@ export async function kartTamamla(db: Pool | PoolClient, tur: string, nesne: str
 /** CEO 16.12.2026: hatırlatma varsayılanı; toplantıya 15 dakika, işin son tarihine 120 dakika kala. */
 export const HATIRLATMA_VARSAYILAN = { acik: true, toplantiDk: 15, isDk: 120 };
 
+/**
+ * BGN-1 (CEO 18.12.2026): Bugün ekranındaki her listede öncelik sırası: süresi geçen → Kritik → süresi yaklaşan
+ * (kalan süre toplam sürenin dörtte birinden veya 24 saatten az) → Yüksek → diğerleri; grup içinde son zamana, sonra açılışa göre.
+ */
+type Sirali = { son_zaman?: Date | string | null; olusturma_zamani?: Date | string | null; oncelik?: string | null };
+export function oncelikGrubu(k: Sirali, simdi = Date.now()): number {
+  const son = k.son_zaman ? +new Date(k.son_zaman) : null;
+  if (son !== null && son < simdi) return 0;
+  if (k.oncelik === 'Kritik') return 1;
+  if (son !== null) { const kalan = son - simdi; const toplam = son - +new Date(k.olusturma_zamani ?? simdi); if (kalan < 86_400_000 || (toplam > 0 && kalan < toplam / 4)) return 2; }
+  return k.oncelik === 'Yüksek' ? 3 : 4;
+}
+export function oncelikSirala<T extends Sirali>(l: T[], simdi = Date.now()): (T & { yaklasan: boolean })[] {
+  const z = (x: Sirali) => (x.son_zaman ? +new Date(x.son_zaman) : Number.MAX_SAFE_INTEGER);
+  return l.map((x) => ({ x, g: oncelikGrubu(x, simdi) })).sort((a, c) => a.g - c.g || z(a.x) - z(c.x) || +new Date(a.x.olusturma_zamani ?? 0) - +new Date(c.x.olusturma_zamani ?? 0)).map(({ x, g }) => ({ ...x, yaklasan: g === 2 }));
+}
+
 export function isYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
 
@@ -195,7 +212,8 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     const zincirde = genel || ustAd.some((r) => r.kademe === 'Direktör') ? (await b.db.query(
       `SELECT ${SECIM}, (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 1]) AS makam FROM is_karti k
         WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' AND k.hazirlayan_ref IS DISTINCT FROM $2 AND NOT k.tur = ANY($3) AND NOT k.zincir[k.kademe + 1] = ANY($1) AND ($4 OR k.zincir && $1::text[]) ORDER BY k.olusturma_zamani DESC LIMIT 100`, [roller, kullanici, [...MESLEKI], genel])).rows : undefined; // YG-1580: silsile bölümü yalnız Direktör ve üstüne
-    return { zincirde, onay: onay.rows, islem: islem.rows.filter((r) => r.kategori === 'islem'), gorev: islem.rows.filter((r) => r.kategori === 'gorev'), iade: iade.rows, gonderilmis: gonderilmis.rows };
+    const s = oncelikSirala; // BGN-1
+    return { zincirde: zincirde ? s(zincirde) : zincirde, onay: s(onay.rows), islem: s(islem.rows.filter((r) => r.kategori === 'islem')), gorev: s(islem.rows.filter((r) => r.kategori === 'gorev')), iade: s(iade.rows), gonderilmis: s(gonderilmis.rows) };
   }
 
   /**
@@ -213,11 +231,25 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     return { ayar: { ...HATIRLATMA_VARSAYILAN, ...(ayar ?? {}) }, kayitlar: [...toplantilar, ...isler].sort((a, c) => +new Date(a.zaman) - +new Date(c.zaman)) };
   });
 
+  // CEO 18.12.2026: CEO'nun Bugün ekranında yalnız onaya ilişkin işler kalır; toplantılarını ve onay dışı işlerini CEO Asistanı izler (salt okunur).
+  s.get('/bugun/ceo-ajandasi', oturumlu, async (i, y) => {
+    const o = i.oturum!;
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'CEO Asistanı'`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    const ceo = (await b.db.query(`SELECT a.kullanici_ref k, a.rol_ref r FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE x.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' AND a.atama_turu IN ('Asıl', 'Olağan') LIMIT 1`)).rows[0];
+    if (!ceo) return { toplantilar: [], baskanlik: [], isler: [] };
+    const toplantilar = (await b.db.query(`SELECT DISTINCT t.kimlik, t.konu, t.baslangic FROM toplanti t LEFT JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik WHERE (p.kullanici_ref = $1 OR t.baskan_ref = $1) AND t.durum = 'Planlandı' AND t.baslangic BETWEEN now() AND now() + interval '7 days' ORDER BY t.baslangic LIMIT 30`, [ceo.k])).rows;
+    const baskanlik = (await b.db.query(`SELECT t.kimlik, t.konu, t.baslangic, t.tutanak IS NOT NULL AS tutanak_var FROM toplanti t WHERE t.baskan_ref = $1 AND t.durum = 'Planlandı' AND t.baslangic < now() ORDER BY t.baslangic LIMIT 20`, [ceo.k])).rows;
+    const isler = oncelikSirala((await b.db.query(`SELECT ${SECIM} FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem','gorev') AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref = $2) ORDER BY k.son_zaman NULLS LAST LIMIT 100`, [ceo.k, ceo.r])).rows);
+    return { toplantilar, baskanlik, isler };
+  });
+
   s.get('/bugun', oturumlu, async (i) => {
     const o = i.oturum!;
     const k = await kartlarim(o.kullanici);
-    // YG-1635: kişinin süreli işlerinden en yakın 5'i.
-    const sure = [...k.onay, ...k.islem, ...k.gorev].filter((x) => x.son_zaman).sort((a, c) => +new Date(a.son_zaman) - +new Date(c.son_zaman)).slice(0, 5);
+    // YG-1635, BGN-1 (CEO 18.12.2026): süresi geçen ve yaklaşan işlerin tamamı; bunlar 5'ten azsa en yakın süreli işlerle 5'e tamamlanır.
+    const sureli = oncelikSirala([...k.onay, ...k.islem, ...k.gorev].filter((x) => x.son_zaman)); const sim = Date.now();
+    const oncelikli = sureli.filter((x) => +new Date(x.son_zaman) < sim || x.yaklasan);
+    const sure = oncelikli.length >= 5 ? oncelikli : [...oncelikli, ...sureli.filter((x) => !oncelikli.includes(x)).sort((a, c) => +new Date(a.son_zaman) - +new Date(c.son_zaman))].slice(0, 5);
     const kapsam = o.grup === 'LGM İç Rolü' ? ['LGM', 'Tümü'] : ['Dış', 'Tümü'];
     const d = await b.db.query(
       `SELECT d.kimlik, CASE WHEN h.tercih_dili = 'İngilizce' AND d.baslik_en IS NOT NULL THEN d.baslik_en ELSE d.baslik END baslik, CASE WHEN h.tercih_dili = 'İngilizce' AND d.govde_en IS NOT NULL THEN d.govde_en ELSE d.govde END govde, d.ek_belge_ref, (SELECT max(s.surum_no) FROM belge_surum s WHERE s.belge_ref = d.ek_belge_ref) ek_surum, d.zorunlu, d.tur, d.yayim_zamani, r.zaman AS okundu
