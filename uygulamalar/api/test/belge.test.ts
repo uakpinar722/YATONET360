@@ -231,7 +231,11 @@ describe('paylaşım bağlantısı (YG-611)', () => {
     // Beş yanlış kod
     const t2 = (await yeni()).baglanti.split('#paylasim=')[1];
     await kodIste(t2);
-    for (let i = 0; i < 5; i++) await ac(t2, '000000');
+    for (let i = 0; i < 3; i++) await ac(t2, '000000');
+    // DNT-164: yeni kod istemek sayacı sıfırlamaz; toplam 5 yanlışta bağlantı kapanır
+    await sup.query(`UPDATE paylasim_baglantisi SET kod_bitis = now() - interval '1 minute' WHERE hatali_deneme = 3 AND iptal_zamani IS NULL`); // yeni kod istenebilsin
+    await kodIste(t2);
+    for (let i = 0; i < 2; i++) await ac(t2, '000000');
     expect((await ac(t2, '000000')).statusCode).toBe(410);
     // DNT-35: eşzamanlı yanlış denemeler sınırı aşamaz; doğru kod sonradan bağlantıyı açmaz.
     const t4 = (await yeni()).baglanti.split('#paylasim=')[1];

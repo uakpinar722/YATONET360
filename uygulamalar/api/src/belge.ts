@@ -415,12 +415,13 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
       WHERE p.belirtec_ozeti = $1 AND p.iptal_zamani IS NULL AND p.son_gecerlilik > now()
         AND e.imha_zamani IS NULL AND e.bilgi_sinifi <> 'Kritik' AND s.durum NOT IN ('Karantina', 'İptal')`, [ozet(String(belirtec ?? ''))])).rows[0]; // DNT-35: paylaşımdan sonra imha edilen, karantinaya alınan veya Kritik sınıfa geçen belge bağlantıyla açılmaz
   // Bağlantı anonim açılmaz: kayıtlı alıcıya tek kullanımlık kod gider.
+  // DNT-164: yeni kod istemek yanlış deneme sayacını sıfırlamaz; sınır bağlantının ömrü boyunca toplamdır (kod yenileyerek sınırsız deneme önlendi).
   s.post('/paylasim/kod', async (i, y) => {
     const { belirtec } = (i.body ?? {}) as { belirtec?: string };
     const p = await baglantiBul(belirtec);
     if (!p) return y.code(410).send({ hata: GECERSIZ });
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
-    const t = await b.db.query(`UPDATE paylasim_baglantisi SET kod_ozeti = $2, kod_bitis = now() + make_interval(mins => $3::int), hatali_deneme = 0 WHERE kimlik = $1 AND (kod_bitis IS NULL OR kod_bitis < now() + make_interval(mins => $3::int - 1))`, [p.kimlik, ozet(kod), PAYLASIM_KOD_DK]);
+    const t = await b.db.query(`UPDATE paylasim_baglantisi SET kod_ozeti = $2, kod_bitis = now() + make_interval(mins => $3::int) WHERE kimlik = $1 AND iptal_zamani IS NULL AND (kod_bitis IS NULL OR kod_bitis < now() + make_interval(mins => $3::int - 1))`, [p.kimlik, ozet(kod), PAYLASIM_KOD_DK]);
     if (t.rowCount) await b.eposta.gonder(p.alici_eposta, `Belge erişim kodunuz ${kod}. Kodu kimseyle paylaşmayınız; LİMİT GLOBAL MARINE kodunuzu hiçbir zaman sormaz.`);
     const [ad, alan] = p.alici_eposta.split('@');
     return { belge: p.ad, alici: `${ad.slice(0, 2)}***@${alan}`, izin: p.izin };
