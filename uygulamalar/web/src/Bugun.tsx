@@ -1332,7 +1332,7 @@ function BugunKutusu() {
   const gun = simdi.toLocaleDateString('tr-TR', { ...IST, weekday: 'long' }).replace(/^./, (h) => h.toLocaleUpperCase('tr-TR'));
   const tarih = simdi.toLocaleDateString('tr-TR', { ...IST, day: '2-digit', month: '2-digit', year: 'numeric' });
   const saat = simdi.toLocaleTimeString('tr-TR', { ...IST, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  return <div className="kur-tarih bugun-kutu" aria-label={`Bugün ${gun} ${tarih} saat ${saat}`}><span className="kt-gun">{gun}</span><span className="kt-tarih">{tarih}</span><span className="kt-saat">{saat}</span></div>;
+  return <div className="kur-tarih bugun-kutu" aria-label={`Bugün ${gun} ${tarih} saat ${saat}`}><span className="kt-tarih">{tarih}</span><span className="kt-gun">{gun}</span><span className="kt-saat">{saat}</span></div>;
 }
 
 /** CEO 11.12.2026: bildirim türü başlıktan; simge ve renk türe göre. */

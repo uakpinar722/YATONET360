@@ -1503,23 +1503,24 @@ table.islem-alt tbody tr.islem-satiri td { padding-top: 2px; padding-bottom: 12p
 .bg-deger { text-align: right; font-variant-numeric: tabular-nums; color: var(--lac); white-space: nowrap; }
 @media (max-width: 560px) { .bg-satir { grid-template-columns: 1fr; gap: 3px; } .bg-deger { text-align: left; } }
 
-/* CEO 18.12.2026: tarih-saat ve TCMB kuru tek lacivert bant; ayrı kutu ve beyaz çerçeve yok */
-.ust-bant { flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 0; margin-top: 10px; padding: 12px 22px; border-radius: 12px; background: linear-gradient(100deg, #14213D 0%, #1E2F52 100%); color: #fff; box-shadow: 0 2px 10px rgba(20, 33, 61, .18); border-bottom: 3px solid var(--brz); }
-.ust-bant .bugun-kutu { margin: 0; padding: 0 22px 0 0; min-width: 0; background: none; border-radius: 0; display: flex; align-items: baseline; gap: 12px; }
-.ust-bant .kt-gun { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #E2C49A; }
-.ust-bant .kt-tarih { font-size: 18px; }
-.ust-bant .kt-saat { font-size: 15px; opacity: .75; min-width: 72px; }
-.ust-bant .ozet.kur { flex: 1 1 auto; margin: 0; padding: 0 0 0 22px; background: none; border: none; border-left: 1px solid rgba(255, 255, 255, .18); border-radius: 0; box-shadow: none; }
-.ust-bant .kur-govde { justify-content: flex-end; gap: 4px 0; }
-.ust-bant .kur-et { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); margin-right: auto; cursor: help; }
-.ust-bant .kur-satir { gap: 0; }
-.ust-bant .kur-kalem { background: none; border: none; border-radius: 0; padding: 0 18px; }
-.ust-bant .kur-kalem + .kur-kalem { border-left: 1px solid rgba(255, 255, 255, .14); }
-.ust-bant .kur-kalem:last-child { padding-right: 0; }
-.ust-bant .kur-pb { color: #E2C49A; font-size: 12px; }
-.ust-bant .kur-deger { color: #fff; font-size: 18px; }
-.ust-bant .kur-alt { color: rgba(255, 255, 255, .55); text-align: right; }
-@media (max-width: 700px) { .ust-bant { padding: 12px 14px; } .ust-bant .bugun-kutu { padding: 0; flex: 1 1 100%; } .ust-bant .ozet.kur { padding: 10px 0 0; border-left: none; border-top: 1px solid rgba(255, 255, 255, .18); flex-basis: 100%; } .ust-bant .kur-et { flex-basis: 100%; } .ust-bant .kur-govde { justify-content: flex-start; } .ust-bant .kur-kalem { padding: 0 12px 0 0; } .ust-bant .kur-kalem + .kur-kalem { padding-left: 12px; } .ust-bant .kur-deger { font-size: 16px; } }
 .duyuru-okudum-alan { display: flex; justify-content: center; margin-top: 8px; }
 .duyuru .duyuru-okudum { padding: 6px 22px; }
 .selam-ust { margin: 0 0 4px; }
+
+/* CEO 18.12.2026: tarih-saat ve kur bandı sayfa zeminiyle uyumlu açık renk; iki yarı eşit; sıra tarih, gün, saat (her biri ayrı renk) */
+.ust-bant { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; align-items: center; margin-top: 10px; padding: 12px 0; border-radius: 12px; background: linear-gradient(180deg, #FFFDF9 0%, #F6EFE3 100%); border: 1px solid var(--ciz); border-left: 4px solid var(--brz); box-shadow: 0 1px 4px rgba(20, 33, 61, .06); }
+.ust-bant:not(:has(.kur)) { grid-template-columns: 1fr; }
+.ust-bant .bugun-kutu { margin: 0; padding: 0 22px; min-width: 0; background: none; color: inherit; border-radius: 0; display: flex; align-items: baseline; justify-content: center; gap: 16px; }
+.ust-bant .kt-tarih { font-size: 19px; font-weight: 700; color: var(--lac); }
+.ust-bant .kt-gun { font-size: 16px; font-weight: 600; color: var(--brz-metin); letter-spacing: 0; text-transform: none; }
+.ust-bant .kt-saat { font-size: 16px; font-weight: 600; color: #2E7D4F; opacity: 1; min-width: 74px; }
+.ust-bant .ozet.kur { margin: 0; padding: 0 22px; background: none; border: none; border-left: 1px solid var(--ciz); border-radius: 0; box-shadow: none; }
+.ust-bant .kur-govde { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
+.ust-bant .kur-et { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--gri); cursor: help; }
+.ust-bant .kur-satir { gap: 0; }
+.ust-bant .kur-kalem { background: none; border: none; border-radius: 0; padding: 0 14px; }
+.ust-bant .kur-kalem + .kur-kalem { border-left: 1px solid var(--ciz); }
+.ust-bant .kur-pb { color: var(--brz-metin); font-size: 12px; }
+.ust-bant .kur-deger { color: var(--lac); font-size: 18px; }
+.ust-bant .kur-alt { flex-basis: 100%; text-align: center; }
+@media (max-width: 760px) { .ust-bant { grid-template-columns: 1fr; gap: 10px; } .ust-bant .ozet.kur { border-left: none; border-top: 1px solid var(--ciz); padding-top: 10px; } .ust-bant .kur-kalem { padding: 0 10px; } .ust-bant .kur-deger { font-size: 16px; } }
