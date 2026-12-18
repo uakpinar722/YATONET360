@@ -320,17 +320,20 @@ function KademeAtla({ k, yenile }: { k: Kart & { makam?: string }; yenile: () =>
   return <div className="ozet"><b>{k.baslik}</b><div className="not">Şu An: {k.makam}</div>{h && <div className="hata" role="alert">{h}</div>}<label htmlFor={`ka-${k.kimlik}`}>Gerekçe</label><input required id={`ka-${k.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 ertele" disabled={!g.trim()} onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Kademe Atla', gerekce: g }).then(yenile).catch((x) => setH((x as Error).message))}>Kademeyi Atla</button></div>;
 }
 
-export function Bugun({ ben, veri: veri0, hata, yenile }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void }) {
+export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void; diger?: boolean }) {
   const lgm = ben.grup === 'LGM İç Rolü';
   const [dHata, setDHata] = useState('');
   if (hata) return <div className="hata" role="alert">{hata}</div>;
   if (!veri0) return null;
   // CEO 18.12.2026: asıl CEO'nun ekranında yalnız onayına gelen işler; toplantı ve onay dışı işleri CEO Asistanı izler (CEO Ajandası).
-  const ceo = ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
-  const veri: BugunVeri = ceo ? { ...veri0, islem: [], gorev: [], sureUyarilari: veri0.sureUyarilari.filter((k) => veri0.onay.some((x) => x.kimlik === k.kimlik)) } : veri0;
+  // CEO 18.12.2026: CEO ekranından kalkan bölümler soldaki "Diğer İşlerim" modülünde (diger) aynı öncelik sırasıyla görünür; onaya ilişkinler orada tekrarlanmaz.
+  const ceo = !diger && ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
+  const onayMi = (k: { kimlik: string }) => veri0.onay.some((x) => x.kimlik === k.kimlik);
+  const veri: BugunVeri = ceo ? { ...veri0, islem: [], gorev: [], sureUyarilari: veri0.sureUyarilari.filter(onayMi) } : diger ? { ...veri0, onay: [], zincirde: undefined, sureUyarilari: veri0.sureUyarilari.filter((k) => !onayMi(k)) } : veri0;
   const okudum = (id: string) => istek(`/duyuru/${id}/okudum`, {}).then(yenile).catch((e) => setDHata(e.message));
   return (
     <>
+      {!diger && <>
       <div className="izgara-ust">
         {lgm && (
           <KurSeridi />
@@ -360,6 +363,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile }: { ben: Ben; veri: Bugu
 
       <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
       <RollerKutusu roller={ben.roller} />{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
+      </>}
 
       {veri.vekaletler.map((v) => (
         <div key={v.kimlik} className="ozet kart-sol">
@@ -398,8 +402,10 @@ export function Bugun({ ben, veri: veri0, hata, yenile }: { ben: Ben; veri: Bugu
       {veri.sureUyarilari.length === 0 ? <Bos m="Süresi yaklaşan işiniz bulunmamaktadır." adim="Size atanan işin süresi yaklaşınca burada sayaçla görünür." /> : veri.sureUyarilari.map((k) => (
         veri.onay.some((x) => x.kimlik === k.kimlik) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />
       ))}
+      {!diger && <>
       <Bolum b="Onayınızı Bekleyenler" />
       {veri.onay.length === 0 ? <Bos m="Onayınızı bekleyen kayıt bulunmamaktadır." adim="Onay makamınıza bir kayıt geldiğinde burada görünür ve size bildirim gider." /> : veri.onay.map((k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />)}
+      </>}
       <Bolum b="İşleminizi Bekleyenler" />
       {veri.islem.length === 0 ? <Bos m="İşleminizi bekleyen kayıt bulunmamaktadır." adim="Size atanan işlem olduğunda burada görünür ve size bildirim gider." /> : veri.islem.map((k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)}
       <Bolum b="İade Edilenler" />{veri.iade.length === 0 && <Bos m="İade edilen kaydınız bulunmamaktadır." adim="Onaya gönderdiğiniz kayıt gerekçeyle iade edilirse burada görünür; düzeltip yeniden gönderirsiniz." />}

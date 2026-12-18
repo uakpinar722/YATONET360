@@ -58,7 +58,7 @@ const KONU_ROLLERI = {
     'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Risk ve Kalite Direktörü', 'Hukuk ve Uyum Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Teknik ve Operasyon Direktörü'], // ROL-1: ikiz görev atamalarını direktörler de görür
   paydas: ['Müşteri ve Paydaş İlişkileri Müdürü', 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', 'Firma Yönetimi Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Strateji ve Kurumsal Gelişim Direktörü', 'Hukuk ve Uyum Direktörü', 'Operasyon Müdürü', 'Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Operasyon Müdür Yardımcısı'],
 } as const;
-type Sayfa = 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme';
+type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme';
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
 
@@ -110,6 +110,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   useEffect(() => { const f = (e: Event) => setSayfa((e as CustomEvent<Sayfa>).detail); window.addEventListener('sayfa-git', f); return () => window.removeEventListener('sayfa-git', f); }, []); // YG-1628
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
     { s: 'ana', ad: lgm ? 'Bugün' : 'Ana Sayfa', ik: '☀' },
+    ...(ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan')) ? [{ s: 'ceodiger' as Sayfa, ad: 'Diğer İşlerim', ik: '☰' }] : []), // CEO 18.12.2026: Bugün'den kalkan bölümler
     ...(ben.roller.some((r) => r.rol_adi === 'Saha Sorumlusu') ? [{ s: 'saha' as Sayfa, ad: 'Saha', ik: '⚓' }] : []), // YG-1609 (A23)
     ...(lgm ? [{ s: 'dosya' as Sayfa, ad: 'Dosyalar', ik: '▣' }, { s: 'nobet' as Sayfa, ad: 'Nöbet', ik: '✚' }, { s: 'acil' as Sayfa, ad: 'Acil', ik: '!' }] : []), // CEO 11.12.2026: Nöbet ve Acil ayrı
     ...(veri?.vekaletler.some((v) => ['Operasyon Müdürü', 'Teknik Müdür'].includes(v.rol)) ? [{ s: 'atama' as Sayfa, ad: 'Atama', ik: '⇢' }] : []), // YG-1583, YG-1587: yalnız vekâlette
@@ -146,6 +147,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   ];
   const b = veri?.okunmamisBildirim ?? 0;
   const icerik: Record<Sayfa, ReactNode> = {
+    ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
     ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna /><SigortaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <><SigortaAna ben={ben} /><DosyaHaritasi /></> : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <><MuhasebeAna /><Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} /></> : <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />,
     bildirim: <Bildirimler yenile={yenile} />,
     deneme: deneme ? <DenemeSenaryolari veri={deneme} /> : null, // DGR-2

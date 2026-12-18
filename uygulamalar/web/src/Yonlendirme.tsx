@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 /** YG-1653 (1): her sayfa için tek cümlelik "Bu sayfada…" açıklaması. */
 export const SAYFA_ACIKLAMA: Record<string, string> = {
+  ceodiger: 'Bu sayfada Bugün ekranınızda gösterilmeyen onay dışı işleriniz, görevleriniz, toplantılarınız ve takip bölümleri önceliğe göre listelenir; bunları CEO Asistanı da izler.',
   belgelerim: 'Bu sayfada size ait veya sizinle paylaşılan belgeler listelenir; belgeyi açabilir, indirebilir ve geçerlilik tarihlerini izleyebilirsiniz.',
   yenitalep: 'Bu sayfada yeni hasar, arıza veya hizmet talebinizi oluşturursunuz. Bilgileri eksiksiz girip gönderdiğinizde talebiniz ilgili ekibe iletilir.',
   yetkilerim: 'Bu sayfada rolünüzün size verdiği yetkiler ve izinler listelenir. Eksik bir yetki gerektiğinde birim amirinize başvurunuz.',
