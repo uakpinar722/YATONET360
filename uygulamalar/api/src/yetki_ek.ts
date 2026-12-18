@@ -10,7 +10,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID, istanbulBugun, istanbulYil } from './yat.js';
-import { onayAlicisiniDevret } from './onay_arayuz.js';
+import { onayAlicisiniDevret, onayDevriniIadeEt } from './onay_arayuz.js';
 import { paylasimIptalEt } from './belge_arayuz.js';
 import { belgeErisimGrubuKayitEkle } from './hesap_arayuz.js';
 import { yatYetkilisiKaydiGuncelleBelgeDurumu } from './kalan_arayuz.js';
@@ -118,6 +118,19 @@ export const yetkiliOnaylari = async (db: Db, kullanici: string) => (await db.qu
 /** YG-1449: tek işlem limitini aşan, yetki kapsamındaki bekleyen onaylar (yetkiliye uyarı; onay yat sahibinde kalır). */
 export const yetkiliLimitAsanlar = async (db: Db, kullanici: string) => (await db.query(`SELECT t.kimlik, t.belge_adi, t.tutar_eur, d.dosya_no, y.ust_limit_eur FROM yat_yetkilisi_kaydi y JOIN onay_talebi t ON t.telefon = y.sahip_telefon LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE y.kullanici_ref = $1 AND EXISTS (SELECT 1 FROM dosya dz JOIN yat yt ON yt.kimlik = dz.yat_ref WHERE dz.kimlik = t.dosya_ref AND yt.yat_adi = ANY(y.yatlar)) AND y.belge_durumu = 'Geçerli' AND y.bitis_tarihi >= current_date AND t.durum = 'Bekliyor' AND t.son_gecerlilik > now() AND t.ony_kod = ANY(y.islem_turleri) AND t.tutar_eur > coalesce(y.ust_limit_eur, 0) ORDER BY t.son_gecerlilik`, [kullanici])).rows;
 
+/** DNT-166: devredilmiş onay için yetki hâlâ geçerli mi (belge, süre, işlem türü, limit, yat). */
+const DEVIR_KAPSAMI = `y.belge_durumu = 'Geçerli' AND y.bitis_tarihi >= current_date AND t.ony_kod = ANY(y.islem_turleri) AND (t.tutar_eur IS NULL OR t.tutar_eur <= coalesce(y.ust_limit_eur, 0)) AND EXISTS (SELECT 1 FROM dosya dz JOIN yat yt ON yt.kimlik = dz.yat_ref WHERE dz.kimlik = t.dosya_ref AND yt.yat_adi = ANY(y.yatlar))`;
+export const devirGecerli = async (db: Db, kimlik: string): Promise<boolean> => (await db.query(`SELECT 1 FROM onay_talebi t JOIN yat_yetkilisi_kaydi y ON y.kullanici_ref = t.alici_kullanici_ref WHERE t.kimlik = $1 AND ${DEVIR_KAPSAMI}`, [kimlik])).rowCount === 1;
+
+/** DNT-166: yetkisi sona eren ya da daralan yetkilideki bekleyen onaylar yat sahibine iade edilir. */
+export async function devirleriIadeEt(db: Db): Promise<number> {
+  const ids = (await db.query(`SELECT t.kimlik FROM onay_talebi t JOIN yat_yetkilisi_kaydi y ON y.kullanici_ref = t.alici_kullanici_ref WHERE t.adina_onay_sahibi IS NOT NULL AND t.durum = 'Bekliyor' AND NOT (${DEVIR_KAPSAMI})`)).rows.map((r) => r.kimlik as string);
+  if (!ids.length) return 0;
+  const r = await onayDevriniIadeEt(db, ids);
+  for (const x of r.rows) if (x.alici_kullanici_ref) await bildir(db, { olay: `devir-iade:${x.kimlik}`, kullanicilar: [x.alici_kullanici_ref], baslik: 'Onay Size Geri Döndü', ozet: `${x.belge_adi ?? 'Onay'}: yetkilinizin yetkisi bu onayı artık kapsamıyor; kararı siz veriniz.`, oncelik: 'Yüksek' });
+  return r.rowCount ?? 0;
+}
+
 /** Onay yetkiliye geçer; kod yetkilinin telefonuna gider, kayıtta asıl alıcı saklanır. */
 export async function yetkiliyeDevret(db: Db, id: string, kullanici: string): Promise<boolean> {
   if (!(await yetkiliOnaylari(db, kullanici)).some((x) => x.kimlik === id)) return false;
@@ -130,6 +143,7 @@ export async function yetkiliyeDevret(db: Db, id: string, kullanici: string): Pr
 export async function yetkiIsle(db: Pool): Promise<number> {
   let n = 0;
   for (const y of (await yatYetkilisiKaydiGuncelleBelgeDurumu(db)).rows) { await bildir(db, { olay: `yetki-suresi:${y.kullanici_ref}:${istanbulBugun()}`, kullanicilar: [y.kullanici_ref], baslik: 'Yetki Belgenizin Süresi Doldu', ozet: 'Onay işlemleri yat sahibine iletilecektir.', oncelik: 'Yüksek' }); n++; }
+  n += await devirleriIadeEt(db);
   n += (await mobilCihazGuncelleDurum(db)).rowCount ?? 0;
   for (const p of (await db.query(`SELECT p.kimlik, p.olusturan_ref, b.bag_kimligi FROM paylasim_baglantisi p JOIN belge_surum s ON s.kimlik = p.surum_ref JOIN belge b ON b.kimlik = s.belge_ref WHERE p.iptal_zamani IS NULL AND p.son_gecerlilik > now() AND b.bag_turu = 'Dosya'`)).rows) {
     if (await dosyaErisimi(db, p.olusturan_ref, p.bag_kimligi)) continue;

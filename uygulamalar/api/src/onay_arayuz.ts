@@ -13,7 +13,12 @@ export async function onayTalebiGuncelle(db: Db, kosul: Alanlar, alanlar: Alanla
 
 /** Bekleyen onay vekile geçer; ilk alıcının adı adına onaylanan kişi olarak korunur. */
 export async function onayAlicisiniDevret(db: Db, kimlik: string, g: { kullanici: string; ad: string; telefon: string | null }): Promise<QueryResult> {
-  return db.query(`UPDATE onay_talebi SET adina_onay_sahibi = coalesce(adina_onay_sahibi, alici_ad), alici_kullanici_ref = $2, alici_ad = $3, telefon = $4 WHERE kimlik = $1 AND durum = 'Bekliyor'`, [kimlik, g.kullanici, g.ad, g.telefon]);
+  return db.query(`UPDATE onay_talebi SET adina_onay_sahibi = coalesce(adina_onay_sahibi, alici_ad), devreden_kullanici_ref = CASE WHEN adina_onay_sahibi IS NULL THEN alici_kullanici_ref ELSE devreden_kullanici_ref END, devreden_telefon = CASE WHEN adina_onay_sahibi IS NULL THEN telefon ELSE devreden_telefon END, alici_kullanici_ref = $2, alici_ad = $3, telefon = $4 WHERE kimlik = $1 AND durum = 'Bekliyor'`, [kimlik, g.kullanici, g.ad, g.telefon]);
+}
+
+/** DNT-166: yetkiliye devredilmiş bekleyen onay asıl alıcıya döner; yetkiliye gönderilmiş kod geçersiz olur. */
+export async function onayDevriniIadeEt(db: Db, kimlikler: string[]): Promise<QueryResult> {
+  return db.query(`UPDATE onay_talebi t SET alici_kullanici_ref = t.devreden_kullanici_ref, telefon = coalesce(t.devreden_telefon, (SELECT y.sahip_telefon FROM yat_yetkilisi_kaydi y WHERE y.kullanici_ref = t.alici_kullanici_ref)), alici_ad = t.adina_onay_sahibi, adina_onay_sahibi = NULL, devreden_kullanici_ref = NULL, devreden_telefon = NULL, kod_ozeti = NULL WHERE t.kimlik = ANY($1) AND t.adina_onay_sahibi IS NOT NULL AND t.durum = 'Bekliyor' RETURNING t.kimlik, t.alici_kullanici_ref, t.belge_adi`, [kimlikler]);
 }
 
 export { BUGUN };

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { disMetinEngeli, teknikKabulAyrimi, yetkiIsle, yetkiliOnaylari, yetkiliyeDevret } from '../src/yetki_ek.js';
+import { disMetinEngeli, teknikKabulAyrimi, devirGecerli, yetkiIsle, yetkiliOnaylari, yetkiliyeDevret } from '../src/yetki_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', hud: 'Hukuk ve Uyum Direktörü', huu: 'Hukuk ve Uyum Uzmanı', bim: 'Bilgi İşlem Müdürü', sy: 'Sistem Yöneticisi', mp: 'Müşteri ve Paydaş İlişkileri Müdürü', gmy: 'Genel Müdür Yardımcısı', ikm: 'İnsan Kaynakları Müdürü' };
@@ -118,6 +118,11 @@ describe('Yat Yetkilisi onayı ve süre (YG-1031, YG-1070, YG-1086, YG-1566)', (
     expect((await o.sup.query(`SELECT adina_onay_sahibi, alici_kullanici_ref FROM onay_talebi WHERE kimlik = $1`, [a])).rows[0]).toEqual({ adina_onay_sahibi: 'Sahip', alici_kullanici_ref: k });
     const es = await yetkili(['ONY-07'], 1000, '2020-01-01'); expect(await yetkiliOnaylari(o.db, es)).toHaveLength(0);
     await yetkiIsle(o.db); expect((await o.sup.query(`SELECT belge_durumu FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [es])).rows[0].belge_durumu).toBe('Bekleniyor');
+    // DNT-166: devirden sonra yetki süresi dolarsa karar verilemez; gece işi onayı yat sahibine iade eder
+    expect(await devirGecerli(o.db, a)).toBe(true);
+    await o.sup.query(`UPDATE yat_yetkilisi_kaydi SET bitis_tarihi = '2020-01-01' WHERE kullanici_ref = $1`, [k]); expect(await devirGecerli(o.db, a)).toBe(false);
+    await yetkiIsle(o.db);
+    expect((await o.sup.query(`SELECT adina_onay_sahibi, alici_ad, telefon, devreden_telefon FROM onay_talebi WHERE kimlik = $1`, [a])).rows[0]).toEqual({ adina_onay_sahibi: null, alici_ad: 'Sahip', telefon: '+905559998877', devreden_telefon: null });
   });
   it('genel yetki reddedilir; limit ve bitiş zorunlu', async () => {
     const k = await yetkili([], null, '2099-01-01'); await o.sup.query(`UPDATE yat_yetkilisi_kaydi SET belge_durumu = 'Kontrolde' WHERE kullanici_ref = $1`, [k]); const mp = await o.gir('mp'); const u = `/api/yat-yetkilisi/${k}/dogrula`;

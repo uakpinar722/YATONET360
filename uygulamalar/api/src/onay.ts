@@ -116,6 +116,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     const t = await bul(b.db, (i.params as { belirtec: string }).belirtec); const { kanal } = (i.body ?? {}) as { kanal?: string };
     if (!t) return y.code(404).send({ hata: GECERSIZ });
     if (!gecerli(t)) return y.code(409).send({ hata: 'Bu onay artık açık değildir.' });
+    if (t.adina_onay_sahibi && !(await (await import('./yetki_ek.js')).devirGecerli(b.db, t.kimlik))) return y.code(403).send({ hata: 'Yetki belgeniz bu onayı artık kapsamıyor; onay yat sahibine iade edilecektir.' }); // DNT-166
     if (t.toplam_hatali_deneme >= TOPLAM_HATALI) return y.code(423).send({ hata: KILITLI });
     if (t.kod_gonderim && Date.now() - new Date(t.kod_gonderim).getTime() < YENI_KOD_SN * 1000) return y.code(429).send({ hata: 'Yeni kod için bir dakika bekleyiniz.' });
     const eposta = kanal === 'E-posta';
@@ -155,6 +156,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       if (!onk) return dur(404, GECERSIZ);
       const t = (await c.query(`SELECT t.*, d.dosya_no, d.vefat_isareti, (SELECT x.aktif FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref) AS alici_aktif FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 FOR UPDATE OF t`, [onk.kimlik])).rows[0];
       if (!gecerli(t)) return dur(409, 'Bu onay artık açık değildir.');
+      if (t.adina_onay_sahibi && !(await (await import('./yetki_ek.js')).devirGecerli(c, t.kimlik))) return dur(403, 'Yetki belgeniz bu onayı artık kapsamıyor; onay yat sahibine iade edilecektir.'); // DNT-166: devirden sonra süresi dolan ya da daralan yetki
       if (t.alici_kullanici_ref) { const oe = await (await import('./kurumsal.js')).onayEngeli(c, t.alici_kullanici_ref, t.tutar_eur === null ? null : Number(t.tutar_eur)); if (oe) return dur(403, oe); } // DNT-165: portaldaki kurumsal rol ve Ek-2 sınırı bağlantıdan verilen kararda da uygulanır
       if (t.ony_kod === 'ONY-23' && !t.gosterim_zamani) return dur(409, 'Ön bilgilendirme formu görüntülenmeden onay verilemez.'); // YG-467
       if (!t.kod_ozeti || new Date(t.kod_son) <= new Date()) return dur(400, 'Önce doğrulama kodu alınız.');
