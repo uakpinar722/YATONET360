@@ -1549,3 +1549,4 @@ i.gg-toplam { background: var(--lac); } i.gg-toplam.asim { background: #B3261E; 
 .gg-tavan { margin-bottom: 0; }
 .gg-alan { align-items: stretch; }
 .gg-deger { position: relative; z-index: 2; background: #fff; padding: 0 4px; border-radius: 4px; }
+.duyuru > b.pano-baslik { font-size: 15px; letter-spacing: .06em; color: var(--brz-metin); }

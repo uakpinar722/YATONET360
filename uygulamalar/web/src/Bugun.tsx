@@ -343,7 +343,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
       <div className="izgara-ust">
         <div className="ust-bant">{/* CEO 18.12.2026: tarih-saat ve kur tek lacivert bantta */}<BugunKutusu />{lgm && <KurSeridi />}</div>
         <div className="ozet duyuru">
-          <b>Duyuru</b>
+          <b className="pano-baslik">DUYURU PANOSU</b>{/* CEO 18.12.2026 */}
           {dHata && <div className="hata" role="alert">{dHata}</div>}
           {veri.duyurular.filter((d) => d.tur !== 'Özel Gün').length === 0 && <div className="not">Yayında duyuru bulunmamaktadır.<div className="ilk-adim">İlk adım: Yeni duyuru yayımlandığında burada görünür.</div></div>}
           {veri.duyurular.filter((d) => d.tur !== 'Özel Gün').map((d) => (
