@@ -54,7 +54,7 @@ export async function panoGostergeleri(db: Pool, tum: boolean, birimler: Set<str
     await ekle('uygunsuzluk', 'Açık Uygunsuzluk', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM uygunsuzluk WHERE statu NOT IN ('Kapalı', 'Geçersiz')`));
     await ekle('yeniden', 'Yeniden İşleme (Son 90 Gün Başarısız Test)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM test_kaydi WHERE sonuc = 'Başarısız' AND olusturma_zamani > now() - interval '90 days'`));
     await ekle('firma', 'Yakın İzlemedeki Firma', 'Firma Yönetimi Müdürlüğü', () => n(`SELECT count(*) n FROM kurulus WHERE risk_derecesi = 'Yakın İzleme'`));
-    await ekle('tahsilat', 'Vadesi Geçmiş Alacak', 'Muhasebe ve Finans Müdürlüğü', () => n(`SELECT coalesce(sum(toplam_eur - tahsil_edilen_eur), 0) n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date`), 'EUR');
+    await ekle('tahsilat', 'Vadesi Geçmiş Alacak', 'Muhasebe ve Finans Müdürlüğü', () => n(`SELECT coalesce(sum(acik_eur), 0) n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date`), 'EUR');
     // YG-1358: elle doldurulan belge en aza indirilir; son 30 günde sistemin ürettiği ve elle yüklenen belge sayısı ile elle yükleme oranı izlenir (hedef tanımlı olmadığından uyarı vermez).
     await ekle('sistem_belge', 'Sistemce Üretilen Belge (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali = 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
     await ekle('elle_belge', 'Elle Yüklenen Belge (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali <> 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
@@ -68,7 +68,7 @@ export async function panoGostergeleri(db: Pool, tum: boolean, birimler: Set<str
       uygunsuzluk: `SELECT sinif et, count(*)::int n FROM uygunsuzluk WHERE statu NOT IN ('Kapalı', 'Geçersiz') GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
       yeniden: `SELECT coalesce(test_grubu, 'Diğer') et, count(*)::int n FROM test_kaydi WHERE sonuc = 'Başarısız' AND olusturma_zamani > now() - interval '90 days' GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
       firma: `SELECT coalesce(il, 'İl Bilinmiyor') et, count(*)::int n FROM kurulus WHERE risk_derecesi = 'Yakın İzleme' GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
-      tahsilat: `SELECT coalesce(muhatap, 'Muhatap Belirtilmemiş') et, round(sum(toplam_eur - tahsil_edilen_eur))::int n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
+      tahsilat: `SELECT coalesce(muhatap, 'Muhatap Belirtilmemiş') et, round(sum(acik_eur))::int n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
       garanti: `SELECT coalesce((SELECT k.ticari_unvan FROM kurulus k WHERE k.kimlik = g.kurulus_ref), 'Firma Belirtilmemiş') et, count(*)::int n FROM garanti_sikayet g WHERE g.olusturma_zamani > now() - interval '90 days' GROUP BY 1 ORDER BY 2 DESC LIMIT 3`,
     };
     const SORU: Record<string, string> = {

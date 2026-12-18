@@ -20,7 +20,7 @@ export async function nakitTahmini(db: Db, simdi = new Date()) {
   const vade = await parametre(db, 'sigorta_vade_gun'); const fGun = await parametre(db, 'firma_odeme_gun'); const fAzami = await parametre(db, 'firma_odeme_azami_gun');
   const haftalar = Array.from({ length: 13 }, (_, n) => ({ baslangic: gunEkle(p, n * 7).toISOString().slice(0, 10), giris: 0, cikis: 0, firma: 0, tedarik: 0, gider: 0, net: 0, kumulatif: 0 }));
   const yaz = (t: Date, tutar: number, k: 'giris' | 'firma' | 'tedarik' | 'gider') => { const n = Math.max(0, Math.floor((+t - +p) / (7 * 86_400_000))); if (n < 13) { haftalar[n]![k] += tutar; if (k !== 'giris') haftalar[n]!.cikis += tutar; } };
-  for (const f of (await db.query(`SELECT f.toplam_eur - f.tahsil_edilen_eur kalan, coalesce(f.vade, f.fatura_tarihi + $1::int) tarih FROM musteri_faturasi f WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.toplam_eur > f.tahsil_edilen_eur`, [vade])).rows) yaz(new Date(f.tarih), Number(f.kalan), 'giris');
+  for (const f of (await db.query(`SELECT f.acik_eur kalan, coalesce(f.vade, f.fatura_tarihi + $1::int) tarih FROM musteri_faturasi f WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.acik_eur > 0`, [vade])).rows) yaz(new Date(f.tarih), Number(f.kalan), 'giris');
   for (const h of (await db.query(`SELECT h.net, h.olusturma_zamani, (SELECT max(t.tarih) FROM tahsilat t WHERE t.dosya_ref = h.dosya_ref) son FROM hakedis h WHERE h.statu IN ('Doğrulandı', 'Ödeme Talimatında')`)).rows) {
     const azami = gunEkle(new Date(h.olusturma_zamani), fAzami); const t = h.son ? new Date(Math.min(+gunEkle(new Date(h.son), fGun), +azami)) : azami;
     yaz(t, Number(h.net), 'firma');

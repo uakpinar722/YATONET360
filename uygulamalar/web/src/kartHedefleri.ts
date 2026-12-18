@@ -20,6 +20,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Mali Kapanış Hazır": ["dosya", "Kapanış Kontrolü", "Kapanışa Git"],
   "Teslim Çekincesi": ["dosya", "Teslim", "Teslime Git"],
   "Damga Vergisi Beyanı": ["dosya", "Ödeme ve Fatura", "Dosyaya Git"],
+  "Alacak Düzeltme Belgesi": ["dosya", "Ödeme ve Fatura", "Dosyaya Git"],
   "Sorumlu Sıfatıyla KDV Beyanı": ["dosya", "Ödeme ve Fatura", "Hakedişe Git"],
   "Ağ Geliştirme Önerisi": ["yonetim", "Bölgesel Kapasite · Ağ Geliştirme Önerisi", "Öneriye Git"],
   "Alacak Takibi": ["dosya", "Ödeme ve Fatura", "Faturaya Git"],

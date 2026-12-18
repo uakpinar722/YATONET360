@@ -1,0 +1,1 @@
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'musteri_faturasi' AND column_name = 'acik_eur') AND to_regclass('alacak_duzeltmesi') IS NOT NULL AS tamam, 'DNT-Ö5: alacak düzeltmesi' AS ad;

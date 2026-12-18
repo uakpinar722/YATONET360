@@ -19,12 +19,13 @@ const kurumsal = async (eklenen = 0) => {
 };
 const teklif = async (d: { kimlik: string; dosyaNo: string }, tutar: number, muhatap = 'Kurumsal Müşteri') => (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, hazirlayan_ref) VALUES ($1,$2,$3,20,'Karar','Tam Onay',$4,0,$4,$5) RETURNING kimlik`, [`${d.dosyaNo}-T${++say}`, d.kimlik, muhatap, tutar, o.K.ts])).rows[0].kimlik as string;
 const fatura = async (d: { kimlik: string; dosyaNo: string }, g: { toplam?: number; tarih?: string; vade?: string; muhatap?: string } = {}) => (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_no, fatura_tarihi, kur, kur_tarihi, vade, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,0,$5,'Faturalandı',$6,$7,40,$7,$8,$9) RETURNING kimlik`, [`PF-${d.dosyaNo}-${++say}`, d.kimlik, await teklif(d, g.toplam ?? 1000, g.muhatap ?? 'Kurumsal Müşteri'), g.muhatap ?? 'Kurumsal Müşteri', g.toplam ?? 1000, `MF-${d.dosyaNo}-${say}`, g.tarih ?? istanbulBugun(), g.vade ?? '2099-01-01', o.K.ts])).rows[0].kimlik as string;
-const ceoGir = async () => {
+let ceoOturum: string | undefined; // doğrulama uygulaması bir kez kurulur; sonraki girişler aynı oturumu kullanır
+const ceoGir = async () => ceoOturum ??= await (async () => {
   const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
   const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: 'ceo@deneme.yatonet.local', parola: PAROLA } }));
   const k = await o.ist('GET', '/api/kimlik/kurulum', c);
   return ck(await o.ist('POST', '/api/kimlik/dogrula', c, { kod: totpKodu(k.json().gizli, suankiAdim()) }));
-};
+})();
 
 beforeAll(async () => { o = await ortamKur('yatonet360_test38', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -190,6 +191,33 @@ describe('fatura itirazı (YG-887)', () => {
     expect(await teslimEngeli(o.db, d.kimlik)).toContain('1.000,00');
     const s = await o.dosyaAc({}, {}); await o.ekipKur(s.kimlik); const fs = await fatura(s, { toplam: 500, muhatap: 'Sigorta Şirketi', tarih: '2026-01-01' });
     expect((await o.ist('POST', `/api/fatura/${fs}/itiraz`, await o.gir('ds'), { kalem: 'K', gerekce: 'G', tutar: 10 })).json().hata).toContain('Sekiz günlük');
+  });
+  it('DNT-Ö5: kabul edilen itiraz açık bakiyeden düşülür ve iade faturası görevi açılır; Alacak Silme düşer, Şüpheli Alacak düşmez', async () => {
+    const { d } = await kurumsal(); const f = await fatura(d, { toplam: 1000, vade: '2026-01-01' }); const ds = await o.gir('ds'); const tid = await o.gir('tid');
+    const r = await o.ist('POST', `/api/fatura/${f}/itiraz`, ds, { kalem: 'İşçilik', gerekce: 'Fazla', tutar: 300 }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.ist('POST', `/api/fatura-itirazi/${r.json().kimlik}/yanit`, tid, { karar: 'Kabul', yanit: 'Haklı' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT acik_eur, dusulen_eur FROM musteri_faturasi WHERE kimlik = $1`, [f])).rows[0]).toEqual({ acik_eur: '700.00', dusulen_eur: '300.00' });
+    expect(await teslimEngeli(o.db, d.kimlik)).toContain('700,00'); // kabul edilen kısım artık borç sayılmaz
+    const z = (await o.sup.query(`SELECT kimlik, belge_turu, durum FROM alacak_duzeltmesi WHERE kaynak_ref = $1`, [r.json().kimlik])).rows[0];
+    expect(z).toMatchObject({ belge_turu: 'İade Faturası', durum: 'Belge Bekleniyor' }); expect((await o.kart('Alacak Düzeltme Belgesi', z.kimlik)).durum).toBe('Bekliyor');
+    const B = `/api/alacak-duzeltmesi/${z.kimlik}/belge`;
+    expect((await o.ist('POST', B, tid, { no: 'IA-1', tarih: '2026-12-18' })).statusCode).toBe(403);
+    const mfm = await o.gir('mfm');
+    expect((await o.ist('POST', B, mfm, { no: 'IA-1' })).statusCode).toBe(400);
+    expect((await o.ist('POST', B, mfm, { no: 'IA-1', tarih: '2026-12-18' })).statusCode).toBe(200);
+    expect((await o.kart('Alacak Düzeltme Belgesi', z.kimlik)).durum).toBe('Tamamlandı');
+    expect((await o.ist('POST', B, mfm, { no: 'IA-2', tarih: '2026-12-18' })).statusCode).toBe(409);
+    // hukuk kararı: Şüpheli Alacak bakiyeyi düşmez, Alacak Silme kalanın tamamını düşer
+    for (const tur of ['Şüpheli Alacak', 'Alacak Silme']) {
+      const h = await o.ist('POST', `/api/dosya/${d.kimlik}/hukuk-karari`, tid, { tur, oneri: 'Öneri', fatura: f }); expect(h.statusCode, h.body).toBe(200);
+      const k = await o.kart('Hukuk Kararı', h.json().kimlik); // zincir: Hukuk ve Uyum Direktörü → GMY → CEO
+      expect((await o.karar(k.kimlik, 'hud', 'Onaya Gönder')).statusCode).toBe(200); expect((await o.karar(k.kimlik, 'gmy', 'Onaya Gönder')).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/is/${k.kimlik}/karar`, await ceoGir(), { karar: 'Onayla' })).statusCode).toBe(200);
+      const a = (await o.sup.query(`SELECT acik_eur::float8 a FROM musteri_faturasi WHERE kimlik = $1`, [f])).rows[0].a;
+      expect(a).toBe(tur === 'Şüpheli Alacak' ? 700 : 0);
+    }
+    expect((await o.sup.query(`SELECT belge_turu, bakiyeden_dusulur, tutar_eur::float8 t FROM alacak_duzeltmesi WHERE fatura_ref = $1 AND kaynak_turu = 'Hukuk Kararı' ORDER BY olusturma_zamani`, [f])).rows).toEqual([
+      { belge_turu: 'Şüpheli Alacak Karşılığı', bakiyeden_dusulur: false, t: 700 }, { belge_turu: 'Değersiz Alacak Kaydı', bakiyeden_dusulur: true, t: 700 }]);
   });
 });
 

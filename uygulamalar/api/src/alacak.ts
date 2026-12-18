@@ -46,8 +46,26 @@ export async function alacakYoluAc(c: Db, f: { kimlik: string; dosya_ref: string
   const r = (await c.query(`INSERT INTO hukuk_karari (tur, dosya_ref, fatura_ref, tutar_eur, oneri) VALUES ('Alacak Yolu',$1,$2,$3,$4) RETURNING kimlik`, [f.dosya_ref, f.kimlik, f.kalan, oneri])).rows[0];
   await kartAc(c, { tur: 'Hukuk Kararı', baslik: `${f.dosya_no} · Alacak Yolu Önerisi`, ozet: oneri, oncelik: 'Yüksek', zincir: await hukukZinciri(c), nesneTuru: 'Hukuk Kararı', nesneKimligi: r.kimlik });
 }
+/**
+ * DNT-Ö5 (CEO 18.12.2026): kabul edilen fatura itirazı ve onaylı Alacak Silme kararı faturanın açık bakiyesinden düşülür (teslim engeli, faiz, takip ve raporlar
+ * artık saymaz); Şüpheli Alacak kararında bakiye düşülmez (takip sürer), yalnız karşılık kaydı istenir. Muhasebeciden alınacak belge için Muhasebe ve Finans Müdürüne görev açılır.
+ */
+export async function alacakDuzelt(c: Db, g: { fatura: string; tutar: number | null; kaynakTuru: 'Fatura İtirazı' | 'Hukuk Kararı'; kaynak: string; belge: 'İade Faturası' | 'Değersiz Alacak Kaydı' | 'Şüpheli Alacak Karşılığı' }): Promise<void> {
+  const f = (await c.query(`SELECT f.kimlik, f.acik_eur, coalesce(f.fatura_no, f.proforma_no) no, d.dosya_no FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [g.fatura])).rows[0];
+  if (!f) return;
+  const dus = g.belge !== 'Şüpheli Alacak Karşılığı';
+  const miktar = R2(Math.max(0, Math.min(g.tutar ?? Number(f.acik_eur), Number(f.acik_eur))));
+  const r = (await c.query(`INSERT INTO alacak_duzeltmesi (fatura_ref, kaynak_turu, kaynak_ref, tutar_eur, bakiyeden_dusulur, belge_turu) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING kimlik`, [f.kimlik, g.kaynakTuru, g.kaynak, miktar, dus, g.belge])).rows[0];
+  if (!r) return;
+  if (dus && miktar > 0) await (await import('./ticari_arayuz.js')).musteriFaturasiDusulenEkle(c, f.kimlik, miktar);
+  await kartAc(c, { tur: 'Alacak Düzeltme Belgesi', kategori: 'gorev', baslik: `${f.dosya_no} · ${g.belge}`, ozet: `${f.no} · ${tutar(miktar)} EUR (${g.kaynakTuru}). Muhasebeciden belgeyi isteyip numarasını ve tarihini giriniz.`, sahipRol: await rolId(c, MFM), nesneTuru: 'Alacak Düzeltmesi', nesneKimligi: r.kimlik });
+}
+
 kapanisKaydet('Hukuk Kararı', async (c, k, karar) => {
-  if (karar === 'Onayla') await c.query(`UPDATE hukuk_karari SET durum = 'Onaylandı' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
+  if (karar === 'Onayla') {
+    const h = (await c.query(`UPDATE hukuk_karari SET durum = 'Onaylandı' WHERE kimlik = $1::uuid RETURNING tur, fatura_ref, tutar_eur`, [k.nesne_kimligi])).rows[0];
+    if (h?.fatura_ref && (h.tur === 'Alacak Silme' || h.tur === 'Şüpheli Alacak')) await alacakDuzelt(c, { fatura: h.fatura_ref, tutar: h.tutar_eur == null ? null : Number(h.tutar_eur), kaynakTuru: 'Hukuk Kararı', kaynak: k.nesne_kimligi!, belge: h.tur === 'Alacak Silme' ? 'Değersiz Alacak Kaydı' : 'Şüpheli Alacak Karşılığı' }); // DNT-Ö5
+  }
   else if (karar === 'Reddet') await c.query(`UPDATE hukuk_karari SET durum = 'Reddedildi' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
 });
 kapanisKaydet('İş Açma Onayı', async (c, k, karar) => {
@@ -61,7 +79,7 @@ kapanisKaydet('Üçüncü Kişi Ödemesi', async (c, k, karar) => {
 
 /** YG-909: faturalanmış tahsil edilmemiş + onaylı teklifte faturalanmamış; EUR, KDV dahil; müşteri bazında. Sigorta muhataplı kalemler sayılmaz. */
 export async function acikAlacak(db: Db, taraf: string): Promise<number> {
-  const a = Number((await db.query(`SELECT coalesce(sum(f.toplam_eur - f.tahsil_edilen_eur), 0) t FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE y.yat_sahibi_ref = $1 AND f.muhatap <> 'Sigorta Şirketi' AND f.durum IN ('Faturalandı', 'Kısmi Tahsil')`, [taraf])).rows[0].t);
+  const a = Number((await db.query(`SELECT coalesce(sum(f.acik_eur), 0) t FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE y.yat_sahibi_ref = $1 AND f.muhatap <> 'Sigorta Şirketi' AND f.durum IN ('Faturalandı', 'Kısmi Tahsil')`, [taraf])).rows[0].t);
   const b = Number((await db.query(`SELECT coalesce(sum(t.genel_toplam_eur), 0) t FROM fiyat_teklifi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE y.yat_sahibi_ref = $1 AND t.teklif_muhatabi <> 'Sigorta Şirketi' AND t.statu = 'Karar' AND t.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü') AND NOT EXISTS (SELECT 1 FROM musteri_faturasi f WHERE f.teklif_ref = t.kimlik AND f.durum <> 'Reddedildi')`, [taraf])).rows[0].t);
   return R2(a + b);
 }
@@ -170,7 +188,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     if (!f.fatura_no) return y.code(409).send({ hata: 'İtiraz fatura bilgisi girilen kayda açılır.' });
     if (!g.kalem?.trim() || !g.gerekce?.trim() || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Kalem, tutar ve gerekçeyi girmenizi rica ederiz.' });
     const once = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fatura_itirazi WHERE fatura_ref = $1 AND durum <> 'Ret'`, [id])).rows[0].t);
-    if (R2(once + Number(g.tutar)) > R2(Number(f.toplam_eur) - Number(f.tahsil_edilen_eur))) return y.code(409).send({ hata: 'İtiraz tutarını faturanın açık tutarını aşmayacak biçimde girmenizi rica ederiz.' });
+    if (R2(once + Number(g.tutar)) > R2(Number(f.acik_eur))) return y.code(409).send({ hata: 'İtiraz tutarını faturanın açık tutarını aşmayacak biçimde girmenizi rica ederiz.' });
     if (f.muhatap === 'Sigorta Şirketi' && (Date.now() - new Date(f.fatura_tarihi).getTime()) / 86_400_000 > 9) return y.code(409).send({ hata: 'Sekiz günlük itiraz süresi dolmuştur.' });
     // DNT-68: itiraz belgesi bu dosyaya veya bu faturaya yüklenmiş, imha edilmemiş belge olmalıdır.
     if (g.belge && (!UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND imha_zamani IS NULL AND ((bag_turu = 'Dosya' AND bag_kimligi = $2::text) OR (bag_turu = 'Müşteri Faturası' AND bag_kimligi = $3::text))`, [g.belge, f.dosya_ref, id])).rowCount)) return y.code(400).send({ hata: 'İtiraz belgesini yükleyip seçiniz.' });
@@ -198,11 +216,27 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
       // DNT-65: yanıt yalnız açık itiraza yazılır; eşzamanlı ikinci yanıt kaydı ve sigortaya giden yazıyı çelişkiye düşürmez.
       if (!(await c.query(`UPDATE fatura_itirazi SET durum = $2, yanit = $3, yanitlayan_ref = $4 WHERE kimlik = $1 AND durum = 'Açık'`, [id, g.karar, g.yanit!.trim(), o.kullanici])).rowCount) throw Object.assign(new Error('Bu itiraz yanıtlanmıştır.'), { statusCode: 409 });
       await kartKapat(c, 'Fatura İtirazı', id);
+      if (g.karar === 'Kabul') await alacakDuzelt(c, { fatura: t.fatura_ref, tutar: Number(t.tutar_eur), kaynakTuru: 'Fatura İtirazı', kaynak: id, belge: 'İade Faturası' }); // DNT-Ö5
       if (t.muhatap === 'Sigorta Şirketi') {
         const sg = (await c.query(`SELECT t.eposta, s.sigortaci_adi FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [t.dosya_ref])).rows[0];
         if (sg?.eposta) await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'BLD-76', nesne: id, alici: sg.eposta, konu: `${t.dosya_no} Fatura İtirazı Yanıtı`, metin: await metinGetir(c, 'BLD-76', 'tr', { Kurum: sg.sigortaci_adi ?? '', 'fatura no / dönem': t.fatura_no, sonuç: g.yanit!.trim() }) });
       }
       return { durum: g.karar };
+    });
+  });
+
+  // DNT-Ö5: muhasebeciden alınan düzeltme belgesinin numarası ve tarihi Muhasebe ve Finans Müdürünce girilir; görev kapanır.
+  s.post('/alacak-duzeltmesi/:id/belge', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string };
+    if (!UUID.test(id)) return yok(y);
+    if (!(await rolVar(o.kullanici, [MFM]))) return y.code(403).send({ hata: 'Düzeltme belgesini Muhasebe ve Finans Müdürü girer.' });
+    if (!g.no?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '')) return y.code(400).send({ hata: 'Belge numarasını ve tarihini giriniz.' });
+    return islem(async (c) => {
+      const r = await c.query(`UPDATE alacak_duzeltmesi SET belge_no = $2, belge_tarihi = $3, giren_ref = $4, durum = 'Tamamlandı' WHERE kimlik = $1 AND durum = 'Belge Bekleniyor' RETURNING belge_turu`, [id, g.no!.trim(), g.tarih, o.kullanici]);
+      if (!r.rowCount) throw Object.assign(new Error('Kayıt bulunamadı veya belge daha önce girilmiştir.'), { statusCode: 409 });
+      await kartKapat(c, 'Alacak Düzeltme Belgesi', id);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Alacak Düzeltme Belgesi Girildi', nesneTuru: 'Alacak Düzeltmesi', nesneKimligi: id, yeni: { no: g.no!.trim(), tarih: g.tarih, tur: r.rows[0].belge_turu }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { durum: 'Tamamlandı' };
     });
   });
 

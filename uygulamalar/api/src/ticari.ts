@@ -156,7 +156,7 @@ export async function teslimEngeli(db: Db, dosya: string): Promise<string | null
   if ((await db.query(`SELECT 1 FROM test_kaydi t WHERE t.dosya_ref = $1 AND (t.sonuc = 'Başarısız' OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik) LIMIT 1`, [dosya])).rowCount) return 'Teslim için Başarısız veya tamamlanmamış kabul testinin sonuçlanması bekleniyor.';
   if (d.teslim_istisnasi) return null;
   if (d.musteri_turu === 'Sigorta Şirketi') return null;
-  const borc = Number((await db.query(`SELECT coalesce(sum(toplam_eur - tahsil_edilen_eur), 0) - coalesce((SELECT sum(x.tutar_eur) FROM fatura_itirazi x JOIN musteri_faturasi m ON m.kimlik = x.fatura_ref WHERE m.dosya_ref = $1 AND x.durum = 'Açık' AND ($2 <> 'Kurumsal Müşteri' OR m.vade IS NULL OR m.vade <= current_date)), 0) b FROM musteri_faturasi WHERE dosya_ref = $1 AND durum IN ('Faturalandı', 'Kısmi Tahsil') AND ($2 <> 'Kurumsal Müşteri' OR vade IS NULL OR vade <= current_date)`, [dosya, d.musteri_turu])).rows[0].b); // YG-087; K-169: itiraz edilmeyen kısım ödenince teslim
+  const borc = Number((await db.query(`SELECT coalesce(sum(acik_eur), 0) - coalesce((SELECT sum(x.tutar_eur) FROM fatura_itirazi x JOIN musteri_faturasi m ON m.kimlik = x.fatura_ref WHERE m.dosya_ref = $1 AND x.durum = 'Açık' AND ($2 <> 'Kurumsal Müşteri' OR m.vade IS NULL OR m.vade <= current_date)), 0) b FROM musteri_faturasi WHERE dosya_ref = $1 AND durum IN ('Faturalandı', 'Kısmi Tahsil') AND ($2 <> 'Kurumsal Müşteri' OR vade IS NULL OR vade <= current_date)`, [dosya, d.musteri_turu])).rows[0].b); // YG-087; K-169: itiraz edilmeyen kısım ödenince teslim
   const talep = Number((await db.query(`SELECT coalesce(sum(tutar_eur), 0) b FROM odeme_talebi WHERE dosya_ref = $1 AND durum = 'Gönderildi'`, [dosya])).rows[0].b);
   return borc + talep > 0 ? `Ödeme bekleniyor: ${tutar(R2(borc + talep))} EUR.` : null;
 }
@@ -165,7 +165,7 @@ export async function teslimEngeli(db: Db, dosya: string): Promise<string | null
 export async function teslimOncesiOdemeIsle(db: Pool, simdi = new Date()): Promise<number> {
   const esik = istanbulBugun(await isGunuSonu(db, simdi, 3)); let n = 0;
   const { rows } = await db.query(`SELECT d.kimlik, d.dosya_no, d.tahmini_teslim_tarihi::text teslim,
-      coalesce((SELECT sum(f.toplam_eur - f.tahsil_edilen_eur) FROM musteri_faturasi f WHERE f.dosya_ref = d.kimlik AND f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND (d.musteri_turu <> 'Kurumsal Müşteri' OR f.vade IS NULL OR f.vade <= d.tahmini_teslim_tarihi)), 0)
+      coalesce((SELECT sum(f.acik_eur) FROM musteri_faturasi f WHERE f.dosya_ref = d.kimlik AND f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND (d.musteri_turu <> 'Kurumsal Müşteri' OR f.vade IS NULL OR f.vade <= d.tahmini_teslim_tarihi)), 0)
       + coalesce((SELECT sum(t.tutar_eur) FROM odeme_talebi t WHERE t.dosya_ref = d.kimlik AND t.durum = 'Gönderildi'), 0) bakiye
     FROM dosya d WHERE d.statu = 'Aktif' AND d.teslim_tarihi IS NULL AND d.tahmini_teslim_tarihi IS NOT NULL AND d.tahmini_teslim_tarihi <= $1::date AND d.tahmini_teslim_tarihi >= ($2::timestamptz AT TIME ZONE 'Europe/Istanbul')::date
       AND d.musteri_turu <> 'Sigorta Şirketi' AND NOT coalesce(d.teslim_istisnasi, false)`, [esik, simdi]);
@@ -183,7 +183,7 @@ export async function teslimOncesiOdemeIsle(db: Pool, simdi = new Date()): Promi
 /** YG-911, YG-1495, YG-1521: alacak takip basamakları. Sigortaya ihtar gitmez; vefatta tahsilat askısı. */
 export async function alacakIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const { rows } = await db.query(`SELECT f.kimlik, f.vade, f.proforma_no, f.fatura_no, f.toplam_eur, f.toplam_tl, f.tahsil_edilen_eur, f.dosya_ref, d.dosya_no, d.musteri_turu, d.vefat_isareti FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.vade IS NOT NULL`);
+  const { rows } = await db.query(`SELECT f.kimlik, f.vade, f.proforma_no, f.fatura_no, f.toplam_eur, f.toplam_tl, f.tahsil_edilen_eur, f.acik_eur, f.dosya_ref, d.dosya_no, d.musteri_turu, d.vefat_isareti FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.vade IS NOT NULL AND f.acik_eur > 0`); // DNT-Ö5: düşülen tutarla kapanan faturada takip yok
   n += await teslimOncesiOdemeIsle(db, simdi); // YG-904
   const BAS: [string, number, string][] = [['24 Saat', 1, TICARI], ['15 Gün', 15, 'Ticari İşler Direktörü'], ['30 Gün', 30, 'Genel Müdür Yardımcısı'], ['60 Gün', 60, 'CEO']];
   for (const f of rows) {
@@ -193,7 +193,7 @@ export async function alacakIsle(db: Pool, simdi = new Date()): Promise<number> 
       if (gecen < g) continue;
       const r = await db.query(`INSERT INTO alacak_takip_adimi (fatura_ref, basamak, sorumlu_rol) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING kimlik`, [f.kimlik, ad, rol]);
       if (!r.rowCount) continue;
-      if (g === 60) { await alacakYoluAc(db, { kimlik: f.kimlik, dosya_ref: f.dosya_ref, dosya_no: f.dosya_no, musteri_turu: f.musteri_turu, kalan: R2(Number(f.toplam_eur) - Number(f.tahsil_edilen_eur)) }); n++; continue; } // YG-912
+      if (g === 60) { await alacakYoluAc(db, { kimlik: f.kimlik, dosya_ref: f.dosya_ref, dosya_no: f.dosya_no, musteri_turu: f.musteri_turu, kalan: R2(Number(f.acik_eur)) }); n++; continue; } // YG-912
       if (g === 1 && f.musteri_turu === 'Sigorta Şirketi') { // D-040: sigortaya ihtar gitmez, hatırlatma e-postası (BLD-75)
         const sg = (await db.query(`SELECT t.eposta, s.sigortaci_adi FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [f.dosya_ref])).rows[0];
         if (sg?.eposta && f.fatura_no) await sigortayaHazirla(db, { dosya: f.dosya_ref, tur: 'BLD-75', nesne: f.kimlik, alici: sg.eposta, konu: `${f.dosya_no} Ödeme Hatırlatması`, metin: await metinGetir(db, 'BLD-75', 'tr', { Kurum: sg.sigortaci_adi ?? '', 'Dosya No': f.dosya_no, 'fatura no': f.fatura_no, vade: gunAy(f.vade), tutar: tutar(Number(f.toplam_tl ?? 0)) }) });
@@ -456,7 +456,7 @@ export async function bld97Gonder(db: Db, s: { kimlik: string; siparis_no: strin
  * fatura işin tamamı için düzenlenir, müşteriden yalnız kalan istenir. Proforma oluşturulurken ve ödeme talebi tahsilatında yeniden hesaplanır.
  */
 export async function avansMahsubu(c: Db, teklif: string): Promise<void> {
-  const f = (await c.query(`SELECT kimlik, toplam_eur, durum FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi' ORDER BY olusturma_zamani DESC LIMIT 1 FOR UPDATE`, [teklif])).rows[0];
+  const f = (await c.query(`SELECT kimlik, toplam_eur - dusulen_eur AS toplam_eur, durum FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi' ORDER BY olusturma_zamani DESC LIMIT 1 FOR UPDATE`, [teklif])).rows[0]; // DNT-Ö5: düşülen tutar tahsil edilmez
   if (!f) return;
   const t = Number((await c.query(`SELECT (SELECT coalesce(sum(x.tutar_eur), 0) FROM tahsilat x JOIN odeme_talebi o ON o.kimlik = x.odeme_talebi_ref WHERE o.teklif_ref = $1 AND o.tur <> 'Acil Tedbir Bedeli')
     + (SELECT coalesce(sum(x.tutar_eur), 0) FROM tahsilat x WHERE x.fatura_ref = $2) t`, [teklif, f.kimlik])).rows[0].t);
@@ -468,13 +468,13 @@ export async function avansMahsubu(c: Db, teklif: string): Promise<void> {
 export async function faturaTahsilatIsle(c: Db, g: { fatura: string; tutar: number; tarih: string; kanal: string; referans: string | null; giren: string; ucuncuKisi?: string | null; topluOdeme?: string | null }) {
   const f = (await c.query(`SELECT * FROM musteri_faturasi WHERE kimlik = $1 FOR UPDATE`, [g.fatura])).rows[0];
   if (!f || !['Faturalandı', 'Kısmi Tahsil'].includes(f.durum)) throw Object.assign(new Error('Tahsilat faturalanmış kayda girilir.'), { statusCode: 409 });
-  const yeni = R2(Number(f.tahsil_edilen_eur) + g.tutar);
-  if (yeni > Number(f.toplam_eur)) throw Object.assign(new Error('Tahsilat fatura tutarının üzerindedir; fazla ödeme iade akışından yürütülür.'), { statusCode: 409 });
+  const yeni = R2(Number(f.tahsil_edilen_eur) + g.tutar); const istenen = R2(Number(f.toplam_eur) - Number(f.dusulen_eur ?? 0)); // DNT-Ö5
+  if (yeni > istenen) throw Object.assign(new Error('Tahsilat fatura tutarının üzerindedir; fazla ödeme iade akışından yürütülür.'), { statusCode: 409 });
   await c.query(`INSERT INTO tahsilat (fatura_ref, dosya_ref, tutar_eur, tarih, kanal, referans, giren_ref, ucuncu_kisi_ref, toplu_odeme_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [f.kimlik, f.dosya_ref, g.tutar, g.tarih, g.kanal, g.referans, g.giren, g.ucuncuKisi ?? null, g.topluOdeme ?? null]);
-  const durum = yeni === Number(f.toplam_eur) ? 'Tahsil Edildi' : 'Kısmi Tahsil';
+  const durum = yeni >= istenen ? 'Tahsil Edildi' : 'Kısmi Tahsil';
   await c.query(`UPDATE musteri_faturasi SET tahsil_edilen_eur = $2, durum = $3 WHERE kimlik = $1`, [f.kimlik, yeni, durum]);
   await odemeAlindi(c, f.dosya_ref, f.muhatap, g.tarih);
-  return { durum, kalan: R2(Number(f.toplam_eur) - yeni) };
+  return { durum, kalan: R2(istenen - yeni) };
 }
 
 /** YG-948: İş Kanunu m.53 kıdeme göre yıllık izin hakkı; bir yıl tamamlanmadan hak doğmaz. */
@@ -681,7 +681,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-1608: vadesi geçen faturalar; gecikme günü, son takip basamağı ve yazılı ihtar (15. gün basamağı) zamanı.
   s.get('/tahsilat-izleme', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici); if (!r.some((x) => [TICARI, 'Ticari İşler Direktörü', MFM].includes(x))) return yok(y);
-    return (await b.db.query(`SELECT f.kimlik, d.dosya_no, f.fatura_no, f.muhatap, f.vade::text vade, (f.toplam_eur - f.tahsil_edilen_eur)::float kalan, (current_date - f.vade)::int gecikme,
+    return (await b.db.query(`SELECT f.kimlik, d.dosya_no, f.fatura_no, f.muhatap, f.vade::text vade, (f.acik_eur)::float kalan, (current_date - f.vade)::int gecikme,
         (SELECT basamak FROM alacak_takip_adimi a WHERE a.fatura_ref = f.kimlik ORDER BY a.zaman DESC LIMIT 1) basamak, (SELECT zaman FROM alacak_takip_adimi a WHERE a.fatura_ref = f.kimlik AND a.basamak = '15 Gün') ihtar
       FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.vade < current_date ORDER BY f.vade LIMIT 100`)).rows;
   });
@@ -689,7 +689,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   s.get('/mali-erken-uyarilar', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici); if (!r.some((x) => ['Ticari İşler Direktörü', MFM].includes(x))) return yok(y);
     const kartlar = (await b.db.query(`SELECT k.tur, k.baslik, k.ozet, k.olusturma_zamani zaman FROM is_karti k WHERE k.tur IN ('Bütçe Erken Uyarısı', 'Bütçe Aşımı Erken Uyarısı', 'Kredi Limiti Uyarısı') AND k.durum = 'Bekliyor' ORDER BY k.olusturma_zamani DESC LIMIT 50`)).rows;
-    const alacak = (await b.db.query(`SELECT 'Alacak 15 Günü Geçti' tur, d.dosya_no || ' · ' || coalesce(f.fatura_no, f.proforma_no) || ' · ' || f.muhatap baslik, to_char(f.toplam_eur - f.tahsil_edilen_eur, 'FM999G999G990D00') || ' EUR · ' || (current_date - f.vade) || ' gün' ozet, f.vade zaman
+    const alacak = (await b.db.query(`SELECT 'Alacak 15 Günü Geçti' tur, d.dosya_no || ' · ' || coalesce(f.fatura_no, f.proforma_no) || ' · ' || f.muhatap baslik, to_char(f.acik_eur, 'FM999G999G990D00') || ' EUR · ' || (current_date - f.vade) || ' gün' ozet, f.vade zaman
       FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.vade < current_date - 15 ORDER BY f.vade LIMIT 50`)).rows;
     const ad: Record<string, string> = { 'Bütçe Erken Uyarısı': 'Brüt Katkı 5 Puan Altı', 'Bütçe Aşımı Erken Uyarısı': 'Bütçe %10 Aşım', 'Kredi Limiti Uyarısı': 'Müşteri Limiti %80' };
     return [...kartlar.map((x) => ({ ...x, tur: ad[x.tur] ?? x.tur })), ...alacak];
@@ -795,7 +795,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     let tl: { odenen: number; kur: number; kurTarihi: string; fark: number } | null = null;
     if (g.paraBirimi === 'TL') {
       if (!(Number(g.tutarTl) > 0) || !g.tarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih)) return y.code(400).send({ hata: 'TL tutar ve ödeme tarihi zorunludur.' });
-      const k = g.fatura && UUID.test(g.fatura) ? (await b.db.query(`SELECT (f.toplam_eur - f.tahsil_edilen_eur)::float8 kalan, d.musteri_turu FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [g.fatura])).rows[0]
+      const k = g.fatura && UUID.test(g.fatura) ? (await b.db.query(`SELECT (f.acik_eur)::float8 kalan, d.musteri_turu FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [g.fatura])).rows[0]
         : g.odemeTalebi && UUID.test(g.odemeTalebi) ? (await b.db.query(`SELECT (t.tutar_eur - coalesce((SELECT sum(x.tutar_eur) FROM tahsilat x WHERE x.odeme_talebi_ref = t.kimlik), 0))::float8 kalan, d.musteri_turu FROM odeme_talebi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [g.odemeTalebi])).rows[0] : undefined;
       if (!k) return y.code(404).send({ hata: 'Fatura veya ödeme talebi bulunamadı.' });
       if (k.musteri_turu !== 'Bireysel Müşteri') return y.code(400).send({ hata: 'TL tutarla tahsilat bireysel müşteride kullanılır.' });
@@ -1287,7 +1287,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const kabul = (await b.db.query(`SELECT max(olusturma_zamani) z FROM kabul_kaydi WHERE dosya_ref = $1`, [f.dosya])).rows[0].z;
     const tahsilatlar = (await b.db.query(`SELECT tarih::text, tutar_eur, kanal, referans FROM tahsilat WHERE fatura_ref = $1 ORDER BY tarih, olusturma_zamani`, [id])).rows;
     const adimlar = (await b.db.query(`SELECT basamak, sorumlu_rol, zaman FROM alacak_takip_adimi WHERE fatura_ref = $1 ORDER BY zaman`, [id])).rows;
-    const kalan = Math.round((Number(f.toplam_eur) - Number(f.tahsil_edilen_eur)) * 100) / 100;
+    const kalan = Math.round((Number(f.acik_eur)) * 100) / 100;
     const bugun = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul' })).toISOString().slice(0, 10);
     const gecikme = f.vade_t && kalan > 0 && f.vade_t < bugun ? Math.round((Date.parse(bugun) - Date.parse(f.vade_t)) / 86_400_000) : 0;
     return {
@@ -1313,7 +1313,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       teslimEngeli: await teslimEngeli(b.db, id),
       kredi: await krediDurumu(b.db, id),
       itirazlar: await q(`SELECT x.kimlik, x.fatura_ref, x.kalem, x.tutar_eur, x.gerekce, x.durum, x.yanit, x.yanit_son FROM fatura_itirazi x JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref WHERE f.dosya_ref = $1 ORDER BY x.olusturma_zamani`),
-      gecikme: await (async () => { const t = (await b.db.query(`SELECT musteri_turu FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.musteri_turu; const a = []; for (const f of (await q(`SELECT kimlik, vade, toplam_eur, tahsil_edilen_eur FROM musteri_faturasi WHERE dosya_ref = $1 AND durum IN ('Faturalandı', 'Kısmi Tahsil')`))) { const r = await gecikmeFaizi(b.db, { vade: f.vade, kalan: R2(Number(f.toplam_eur) - Number(f.tahsil_edilen_eur)) }, t); if (r) a.push({ fatura: f.kimlik, ...r }); } return a; })(),
+      duzeltmeler: await q(`SELECT z.kimlik, coalesce(f.fatura_no, f.proforma_no) fatura_no, z.kaynak_turu, z.tutar_eur, z.bakiyeden_dusulur, z.belge_turu, z.belge_no, z.belge_tarihi::text, z.durum FROM alacak_duzeltmesi z JOIN musteri_faturasi f ON f.kimlik = z.fatura_ref WHERE f.dosya_ref = $1 ORDER BY z.olusturma_zamani`), // DNT-Ö5
+      gecikme: await (async () => { const t = (await b.db.query(`SELECT musteri_turu FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.musteri_turu; const a = []; for (const f of (await q(`SELECT kimlik, vade, toplam_eur, tahsil_edilen_eur FROM musteri_faturasi WHERE dosya_ref = $1 AND durum IN ('Faturalandı', 'Kısmi Tahsil')`))) { const r = await gecikmeFaizi(b.db, { vade: f.vade, kalan: R2(Number(f.acik_eur)) }, t); if (r) a.push({ fatura: f.kimlik, ...r }); } return a; })(),
     };
   });
 }

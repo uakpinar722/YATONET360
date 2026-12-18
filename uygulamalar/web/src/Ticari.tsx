@@ -102,6 +102,7 @@ import { IkizGorevler } from './IkizGorev';
 import { Bolum, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 import { dugmeRenk } from './dugmeRenk';
+import { Rozet } from './Bugun';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
 function TedarikSuresi({ id }: { id: string }) {
@@ -247,7 +248,7 @@ interface Kayitlar {
   zarfSapmalari: { kimlik: string; aciklama: string; is_emri_no: string }[];
   isEmirleri: { kimlik: string; is_emri_no: string; is_emri_turu: string; statu: string; cekince_aciklamasi?: string | null; mali_limit?: number | null; limit_surumu?: number; namina?: string | null; paket_statusu: string | null; firma_yaniti: string | null; firma: string; ana_is_emri_ref: string | null; aski: { kimlik: string; oneri: string } | null }[];
 }
-interface Mali { hakedisDogrular?: boolean; kredi: { acik: number; limit: number; oran: number; uyari: boolean; asim: boolean; buyuk: boolean } | null; itirazlar: { kimlik: string; fatura_ref: string; kalem: string; tutar_eur: string; durum: string; yanit: string | null; yanit_son: string }[]; gecikme: { fatura: string; gun: number; tur: string; oran: number | null; faiz: number | null }[]; sigortali: boolean; ayriKalemler: { kimlik: string; tur: string; aciklama: string; tutar_eur: string; durum: string }[]; isEmirleri: { kimlik: string; is_emri_no: string; kurulus_ref: string; ticari_unvan: string }[]; odemeTalepleri: { kimlik: string; tur: string; tutar_eur: string; son_tarih: string; durum: string }[]; faturalar: { kimlik: string; proforma_no: string; durum: string; fatura_no: string | null; toplam_eur: string; toplam_tl: string | null; vade: string | null; tahsil_edilen_eur: string }[]; hakedisler: { kimlik: string; hakedis_no: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no?: string | null; talimatsiz?: boolean }[]; teslimEngeli: string | null }
+interface Mali { hakedisDogrular?: boolean; duzeltmeler?: { kimlik: string; fatura_no: string; kaynak_turu: string; tutar_eur: string; bakiyeden_dusulur: boolean; belge_turu: string; belge_no: string | null; belge_tarihi: string | null; durum: string }[]; kredi: { acik: number; limit: number; oran: number; uyari: boolean; asim: boolean; buyuk: boolean } | null; itirazlar: { kimlik: string; fatura_ref: string; kalem: string; tutar_eur: string; durum: string; yanit: string | null; yanit_son: string }[]; gecikme: { fatura: string; gun: number; tur: string; oran: number | null; faiz: number | null }[]; sigortali: boolean; ayriKalemler: { kimlik: string; tur: string; aciklama: string; tutar_eur: string; durum: string }[]; isEmirleri: { kimlik: string; is_emri_no: string; kurulus_ref: string; ticari_unvan: string }[]; odemeTalepleri: { kimlik: string; tur: string; tutar_eur: string; son_tarih: string; durum: string }[]; faturalar: { kimlik: string; proforma_no: string; durum: string; fatura_no: string | null; toplam_eur: string; toplam_tl: string | null; vade: string | null; tahsil_edilen_eur: string }[]; hakedisler: { kimlik: string; hakedis_no: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no?: string | null; talimatsiz?: boolean }[]; teslimEngeli: string | null }
 
 /** YG-386: firmanın girdiği ilerlemeyi Teknik Uzman veya Saha Sorumlusu doğrular; kabul bundan sonra verilir. */
 function IlerlemeDogrula({ isEmri }: { isEmri: string }) {
@@ -952,6 +953,7 @@ function AlacakBolumu({ dosya, m, ticari, roller, yap }: { dosya: string; m: Mal
   const sayi = (x: string) => sayiOku(x); const faturali = m.faturalar.filter((f) => f.fatura_no);
   // YK-1: alanlar kayıt uçlarının rol denetimiyle gösterilir (tarama: Hukuk ve Uyum Direktörü; risk olayı ve hukuk kararı: HUD, TİD, MFM; uyuşmazlık: HUD).
   const HUD = roller.includes('Hukuk ve Uyum Direktörü'); const ust = HUD || roller.includes('Ticari İşler Direktörü') || roller.includes('Muhasebe ve Finans Müdürü');
+  const mfm = roller.includes('Muhasebe ve Finans Müdürü'); const [db, setDb] = useState<Record<string, { no: string; tarih: string }>>({}); // DNT-Ö5
   return (
     <div className="soru"><span><b className="koyu">Alacak ve Hukuk</b></span>
       <div className="tam">
@@ -959,6 +961,12 @@ function AlacakBolumu({ dosya, m, ticari, roller, yap }: { dosya: string; m: Mal
         {m.kredi?.asim && <><label htmlFor="ab-g">Limit Aşım Gerekçesi</label><input required id="ab-g" value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk evet" disabled={!g.trim()} onClick={() => void yap(() => istek(`/dosya/${dosya}/is-acma-onayi`, { tur: 'Kredi Limiti', gerekce: g }), 'Genel Müdür Yardımcısı onayına gönderildi.')}>GMY Onayı İste</button></>}
         {m.gecikme.map((x) => <div key={x.fatura}>Gecikme: {x.gun} gün · {x.tur}{x.faiz === null ? ' · Oran tanımlı değil' : ` · %${String(x.oran).replace('.', ',')} · ${eur(String(x.faiz))}`}</div>)}
         {m.itirazlar.map((x) => <div key={x.kimlik}>İtiraz: {x.kalem} · {eur(x.tutar_eur)} · {x.durum}{x.yanit ? ` · ${x.yanit}` : ''}</div>)}
+        {(m.duzeltmeler ?? []).map((z) => { const d = db[z.kimlik] ?? { no: '', tarih: '' }; return <div key={z.kimlik} className="ozet kart-sol">{/* DNT-Ö5: kabul edilen itiraz ve alacak kararı düzeltmesi */}
+          <div className="ust2"><b>{z.belge_turu} · {z.fatura_no}</b><Rozet s={z.durum === 'Tamamlandı' ? 'yesil' : 'sari'} c={z.durum} /></div>
+          <div className="not">{z.kaynak_turu} · {eur(z.tutar_eur)}{z.bakiyeden_dusulur ? ' · açık bakiyeden düşüldü' : ' · bakiye düşülmedi, takip sürer'}{z.belge_no ? ` · Belge: ${z.belge_no} (${(z.belge_tarihi ?? '').split('-').reverse().join('.')})` : ''}</div>
+          {mfm && z.durum === 'Belge Bekleniyor' && <div className="iki-tarih"><div><label htmlFor={`dz-n-${z.kimlik}`}>Belge No</label><input id={`dz-n-${z.kimlik}`} value={d.no} onChange={(e) => setDb({ ...db, [z.kimlik]: { ...d, no: e.target.value } })} /></div><div><label htmlFor={`dz-t-${z.kimlik}`}>Belge Tarihi</label><input id={`dz-t-${z.kimlik}`} type="date" value={d.tarih} onChange={(e) => setDb({ ...db, [z.kimlik]: { ...d, tarih: e.target.value } })} /></div></div>}
+          {mfm && z.durum === 'Belge Bekleniyor' && <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!d.no.trim() || !d.tarih} onClick={() => void yap(() => istek(`/alacak-duzeltmesi/${z.kimlik}/belge`, d), 'Düzeltme belgesi kaydedildi.')}>Belgeyi Kaydet</button></div>}
+        </div>; })}
         {faturali.length > 0 && <>
           <div className="yan"><label htmlFor="ab-f">İtiraz Edilen Fatura</label><select required id="ab-f" value={it.fatura} onChange={(e) => setIt({ ...it, fatura: e.target.value })}><option value="">Seçiniz</option>{faturali.map((f) => <option key={f.kimlik} value={f.kimlik}>{f.fatura_no}</option>)}</select>
           <label htmlFor="ab-k">İtiraz Kalemi</label><input required id="ab-k" value={it.kalem} onChange={(e) => setIt({ ...it, kalem: e.target.value })} />

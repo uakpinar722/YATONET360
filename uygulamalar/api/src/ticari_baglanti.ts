@@ -166,7 +166,7 @@ export function ticariBaglantiYollari(s: FastifyInstance, b: Baglam) {
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Ödeme bağlantısını Ticari Sorumlu oluşturur.' });
     if (!(await odemeBaglantisiAcikMi(b.db))) return y.code(409).send({ hata: 'Ödeme bağlantısı banka/ödeme kuruluşu seçimi tamamlanana kadar kapalıdır; havale (IBAN) bilgisini kullanınız.' });
     const id = g.fatura ?? g.odemeTalebi; if (!id || !UUID.test(id) || (g.fatura && g.odemeTalebi)) return y.code(400).send({ hata: 'Fatura veya ödeme talebini seçiniz.' });
-    const k = g.fatura ? (await b.db.query(`SELECT f.dosya_ref, f.muhatap, (f.toplam_eur - f.tahsil_edilen_eur)::float8 kalan, f.durum FROM musteri_faturasi f WHERE f.kimlik = $1`, [id])).rows[0]
+    const k = g.fatura ? (await b.db.query(`SELECT f.dosya_ref, f.muhatap, (f.acik_eur)::float8 kalan, f.durum FROM musteri_faturasi f WHERE f.kimlik = $1`, [id])).rows[0]
       : (await b.db.query(`SELECT t.dosya_ref, t.muhatap, (t.tutar_eur - coalesce((SELECT sum(x.tutar_eur) FROM tahsilat x WHERE x.odeme_talebi_ref = t.kimlik), 0))::float8 kalan, t.durum FROM odeme_talebi t WHERE t.kimlik = $1`, [id])).rows[0];
     if (!k || !(await (await import('./dosya.js')).dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (g.fatura ? !['Faturalandı', 'Kısmi Tahsil'].includes(k.durum) : k.durum !== 'Gönderildi') return y.code(409).send({ hata: 'Ödeme bağlantısı açık fatura veya gönderilmiş ödeme talebi için oluşturulur.' });

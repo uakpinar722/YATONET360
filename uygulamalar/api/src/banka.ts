@@ -75,8 +75,8 @@ export function eslesmePuani(h: { tutar: number; aciklama: string; karsiTaraf: s
 }
 
 async function adaylar(db: Db): Promise<Aday[]> {
-  return (await db.query(`SELECT f.kimlik, f.fatura_no, f.proforma_no, d.dosya_no, t.unvan_ad_soyad muhatap_ad, (f.toplam_eur - f.tahsil_edilen_eur)::float8 kalan_eur, f.kur::float8 kur
-    FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN taraf t ON t.kimlik = f.muhatap_taraf_ref WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.toplam_eur > f.tahsil_edilen_eur`)).rows;
+  return (await db.query(`SELECT f.kimlik, f.fatura_no, f.proforma_no, d.dosya_no, t.unvan_ad_soyad muhatap_ad, (f.acik_eur)::float8 kalan_eur, f.kur::float8 kur
+    FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN taraf t ON t.kimlik = f.muhatap_taraf_ref WHERE f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND f.acik_eur > 0`)).rows;
 }
 
 /** Ekstreyi kaydeder, hareketleri yazar ve alacak hareketleri için öneri üretir. */
@@ -144,7 +144,7 @@ export function bankaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const r = await roller(o.kullanici); if (!r.some((x) => GORUR.includes(x))) return y.code(404).send(yok);
     const q = i.query as { durum?: string };
     const hareketler = (await b.db.query(`SELECT h.kimlik, h.tarih::text, h.tutar::float8, e.para_birimi, e.banka_hesabi, h.aciklama, h.karsi_taraf, h.referans, h.eslesme_durumu, h.oneri_puani, h.oneri_gerekcesi, h.karar_notu, h.tahsilat_eur::float8,
-        f.kimlik fatura, coalesce(f.fatura_no, f.proforma_no) fatura_no, d.dosya_no, (f.toplam_eur - f.tahsil_edilen_eur)::float8 kalan_eur
+        f.kimlik fatura, coalesce(f.fatura_no, f.proforma_no) fatura_no, d.dosya_no, (f.acik_eur)::float8 kalan_eur
       FROM banka_hareketi h JOIN banka_ekstresi e ON e.kimlik = h.ekstre_ref LEFT JOIN musteri_faturasi f ON f.kimlik = h.onerilen_fatura_ref LEFT JOIN dosya d ON d.kimlik = f.dosya_ref
       WHERE ($1::text IS NULL AND h.eslesme_durumu IN ('Önerildi', 'Eşleşmedi', 'Reddedildi') OR h.eslesme_durumu = $1) ORDER BY h.tarih DESC, h.sira LIMIT 300`, [q.durum || null])).rows;
     return { hareketler, karar: r.includes(MFM) };
