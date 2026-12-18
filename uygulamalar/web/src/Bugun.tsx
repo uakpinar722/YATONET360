@@ -340,10 +340,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
     <>
       {!diger && <>
       <div className="izgara-ust">
-        {lgm && (
-          <KurSeridi />
-        )}
-        <BugunKutusu />
+        <div className="ust-bant">{/* CEO 18.12.2026: tarih-saat ve kur tek lacivert bantta */}<BugunKutusu />{lgm && <KurSeridi />}</div>
         <div className="ozet duyuru">
           <b>Duyuru</b>
           {dHata && <div className="hata" role="alert">{dHata}</div>}
@@ -1321,7 +1318,7 @@ function KurSeridi() {
   // CEO 11.12.2026: döviz kodu ve değer ayrı renkte, kurlar tek satırda; kurun kendi TCMB tarihi altta (TCMB günün kurunu 15:30'da yayımlar).
   const satir = (f: (pb: string) => string) => <div className="kur-satir">{['EUR', 'USD', 'GBP'].map((pb) => <span key={pb} className="kur-kalem"><span className="kur-pb">{pb}</span><span className="kur-deger">{f(pb)}</span></span>)}</div>;
   return <div className="ozet kur" data-t="kur-seridi">
-    <div className="kur-govde"><b>TCMB Döviz Satış Kuru · Bilgi Amaçlıdır</b>{satir(k)}
+    <div className="kur-govde"><span className="kur-et" title="Bilgi amaçlıdır; hesaplarda işlem tarihinin kuru kullanılır.">TCMB Satış Kuru</span>{satir(k)}
       {p.length > 0 && <><div className="kur-alt">Piyasa (bilgi, hesaplarda kullanılmaz) · {new Date(p[0]!.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</div>{satir(pk)}</>}</div>
   </div>;
 }
