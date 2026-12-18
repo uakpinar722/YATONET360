@@ -55,6 +55,14 @@ describe('randevu bildirimi ve takvim daveti (YG-552)', () => {
     expect((await o.ist('POST', `/api/randevu-teyit/${bt}`, undefined, { yanit: 'Katılacağım', kaptanAd: 'Kaptan K', kaptanTelefon: '+905551110000' })).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/randevu`, ds)).json()[0]).toMatchObject({ teyit: 'Katılacağım', kaptan_ad: 'Kaptan K' });
     expect((await o.ist('GET', '/api/randevu-teyit/' + 'a'.repeat(48))).statusCode).toBe(404);
+    { // DNT-163: aynı yanıtın tekrarı yeni bildirim üretmez; randevu saati geçince teyit değişmez
+      const say = async () => (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari LIKE 'randevu-teyit:%' AND kullanici_ref = $1`, [o.K.ds])).rows[0].n;
+      const once = await say();
+      for (let i = 0; i < 3; i++) await o.ist('POST', `/api/randevu-teyit/${bt}`, undefined, { yanit: 'Katılacağım', kaptanAd: 'Kaptan K', kaptanTelefon: '+905551110000' });
+      expect(await say()).toBe(once);
+      await o.sup.query(`UPDATE randevu_bildirimi SET randevu_zamani = now() - interval '1 hour' WHERE teyit_belirteci = $1`, [bt]);
+      expect((await o.ist('POST', `/api/randevu-teyit/${bt}`, undefined, { yanit: 'Uygun Değil' })).statusCode).toBe(409);
+    }
     const { takvimDaveti } = await import('../src/randevu.js'); const ics = takvimDaveti({ uid: 'x', baslik: 'A, B', aciklama: 'C;D', yer: 'M', baslangic: new Date('2026-12-01T09:00:00Z'), dakika: 60 });
     expect(ics).toContain('DTSTART:20261201T090000Z'); expect(ics).toContain('DTEND:20261201T100000Z'); expect(ics).toContain('SUMMARY:A' + String.fromCharCode(92) + ', B');
   });

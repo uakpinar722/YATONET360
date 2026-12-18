@@ -77,10 +77,11 @@ export function randevuYollari(s: FastifyInstance, b: Baglam) {
     const r = await bul((i.params as { b: string }).b); if (!r) return y.code(404).send({ hata: 'Bağlantı geçersiz veya süresi dolmuştur.' });
     const g = (i.body ?? {}) as { yanit?: string; not?: string; kaptanAd?: string; kaptanTelefon?: string };
     if (g.yanit !== 'Katılacağım' && g.yanit !== 'Uygun Değil') return y.code(400).send({ hata: 'Yanıtınızı seçiniz.' });
+    if (+new Date(r.randevu_zamani) <= Date.now()) return y.code(409).send({ hata: 'Randevu zamanı geçmiştir; değişiklik için Dosya Sorumlunuzla iletişime geçiniz.' }); // DNT-163
     if (r.tur === 'Deniz Denemesi' && g.yanit === 'Katılacağım' && (!g.kaptanAd?.trim() || !g.kaptanTelefon?.trim())) return y.code(400).send({ hata: 'Kaptan adı ve telefonu zorunludur.' });
     await b.db.query(`UPDATE randevu_bildirimi SET teyit = $2, teyit_notu = $3, kaptan_ad = $4, kaptan_telefon = $5, teyit_zamani = now(), teyit_adresi = $6 WHERE kimlik = $1`, [r.kimlik, g.yanit, g.not?.trim().slice(0, 500) || null, g.kaptanAd?.trim() || null, g.kaptanTelefon?.trim() || null, i.ip]);
     const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref k FROM dosya WHERE kimlik = $1`, [r.dosya_ref])).rows[0]?.k;
-    if (ds) await (await import('./bildirim.js')).bildir(b.db, { olay: `randevu-teyit:${r.kimlik}:${Date.now()}`, kullanicilar: [ds], baslik: `${r.dosya_no} · ${r.tur} Teyidi: ${g.yanit}`, ozet: g.not?.trim().slice(0, 120) ?? null, oncelik: g.yanit === 'Uygun Değil' ? 'Yüksek' : 'Normal' });
+    if (ds) await (await import('./bildirim.js')).bildir(b.db, { olay: `randevu-teyit:${r.kimlik}:${g.yanit}`, kullanicilar: [ds], baslik: `${r.dosya_no} · ${r.tur} Teyidi: ${g.yanit}`, ozet: g.not?.trim().slice(0, 120) ?? null, oncelik: g.yanit === 'Uygun Değil' ? 'Yüksek' : 'Normal' });
     return { tamam: true };
   });
   const oturumlu = { preHandler: tamOturumGerekli(b) };
