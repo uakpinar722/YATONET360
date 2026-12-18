@@ -1524,3 +1524,4 @@ table.islem-alt tbody tr.islem-satiri td { padding-top: 2px; padding-bottom: 12p
 .ust-bant .kur-deger { color: var(--lac); font-size: 18px; }
 .ust-bant .kur-alt { flex-basis: 100%; text-align: center; }
 @media (max-width: 760px) { .ust-bant { grid-template-columns: 1fr; gap: 10px; } .ust-bant .ozet.kur { border-left: none; border-top: 1px solid var(--ciz); padding-top: 10px; } .ust-bant .kur-kalem { padding: 0 10px; } .ust-bant .kur-deger { font-size: 16px; } }
+.ust-bant .bugun-kutu { align-self: center; }
