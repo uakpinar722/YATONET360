@@ -347,10 +347,11 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
           {veri.duyurular.filter((d) => d.tur !== 'Özel Gün').length === 0 && <div className="not">Yayında duyuru bulunmamaktadır.<div className="ilk-adim">İlk adım: Yeni duyuru yayımlandığında burada görünür.</div></div>}
           {veri.duyurular.filter((d) => d.tur !== 'Özel Gün').map((d) => (
             <div key={d.kimlik} className="duyuru-satir">
-              <div className="ust2"><span className="duyuru-baslik">{d.baslik}</span><span className="ust2-rozetler">{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}{d.zorunlu && <button className="btn2 kucuk evet duyuru-okudum" onClick={() => void okudum(d.kimlik)}>Okudum</button>}</span></div>
+              <div className="ust2"><span className="duyuru-baslik">{d.baslik}</span>{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}</div>
               {d.govde && <div className={`not duyuru-govde${acikDuyuru.has(d.kimlik) ? ' acik' : ''}`}>{d.govde}</div>}
-              {d.govde && d.govde.length > 160 && <button type="button" className="baglanti duyuru-devam" onClick={() => setAcikDuyuru((s) => { const y = new Set(s); if (y.has(d.kimlik)) y.delete(d.kimlik); else y.add(d.kimlik); return y; })}>{acikDuyuru.has(d.kimlik) ? 'Kısalt' : 'Devamı'}</button>}
+              {d.govde && d.govde.length > 260 && <button type="button" className="baglanti duyuru-devam" onClick={() => setAcikDuyuru((s) => { const y = new Set(s); if (y.has(d.kimlik)) y.delete(d.kimlik); else y.add(d.kimlik); return y; })}>{acikDuyuru.has(d.kimlik) ? 'Kısalt' : 'Devamı'}</button>}
               {d.ek_belge_ref && d.ek_surum && <a className="not" href={`/api/belge/${d.ek_belge_ref}/surum/${d.ek_surum}/indir`}>Eki İndir</a>}
+              {d.zorunlu && <div className="duyuru-okudum-alan">{/* CEO 18.12.2026: Zorunlu sağ üstte, Okudum metnin altında ortada */}<button className="btn2 kucuk evet duyuru-okudum" onClick={() => void okudum(d.kimlik)}>Okudum</button></div>}
             </div>
           ))}
         </div>
