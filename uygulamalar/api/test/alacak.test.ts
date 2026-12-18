@@ -188,7 +188,8 @@ describe('fatura itirazı (YG-887)', () => {
     { // DNT-65: eşzamanlı iki yanıttan yalnız biri yazılır.
       const tid = await o.gir('tid'); const r2 = await Promise.all([o.ist('POST', `/api/fatura-itirazi/${r.json().kimlik}/yanit`, tid, { karar: 'Ret', yanit: 'Uygun' }), o.ist('POST', `/api/fatura-itirazi/${r.json().kimlik}/yanit`, tid, { karar: 'Kabul', yanit: 'Kabul' })]);
       expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); }
-    expect(await teslimEngeli(o.db, d.kimlik)).toContain('1.000,00');
+    { const kz = (await o.sup.query(`SELECT durum FROM fatura_itirazi WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum; // DNT-Ö5: hangi yanıt kazandıysa ona göre; kabulde itiraz edilen 400 bakiyeden düşer
+      expect(await teslimEngeli(o.db, d.kimlik)).toContain(kz === 'Kabul' ? '600,00' : '1.000,00'); }
     const s = await o.dosyaAc({}, {}); await o.ekipKur(s.kimlik); const fs = await fatura(s, { toplam: 500, muhatap: 'Sigorta Şirketi', tarih: '2026-01-01' });
     expect((await o.ist('POST', `/api/fatura/${fs}/itiraz`, await o.gir('ds'), { kalem: 'K', gerekce: 'G', tutar: 10 })).json().hata).toContain('Sekiz günlük');
   });
