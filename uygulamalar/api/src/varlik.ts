@@ -17,7 +17,7 @@ export const MDM_VARSAYILAN = '{"cihaz":"{{cihaz}}","komut":"{{komut}}","referan
 export async function mdmKomutGonder(db: Pool | PoolClient, varlik: string, komut: 'Kilitle' | 'Sil', gerekce: string, aktor: string, getir?: import('./sms.js').Getirici): Promise<'Gönderildi' | 'Hata'> {
   const e = (await import('./ayarlar.js')).ortamOku();
   if (!e.MDM_KOMUT_ADRESI) throw Object.assign(new Error('MDM bağlantısı tanımlı değildir.'), { statusCode: 409 });
-  const v = (await db.query(`SELECT mdm_kimligi FROM varlik WHERE kimlik = $1 AND tur = 'Cihaz'`, [varlik])).rows[0];
+  const v = (await db.query(`SELECT mdm_kimligi FROM varlik WHERE kimlik = $1 AND tur IN ('Cihaz', 'Demirbaş ve Cihaz')`, [varlik])).rows[0];
   if (!v?.mdm_kimligi) throw Object.assign(new Error('Cihazın MDM kimliği kayıtlı değildir.'), { statusCode: 409 });
   const { jsonSablonDoldur, saglayiciyaGonder } = await import('./sms.js');
   let sonuc: 'Gönderildi' | 'Hata' = 'Gönderildi'; let hata: string | null = null;
@@ -55,7 +55,7 @@ export function varlikYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { mdmKimligi?: string };
     if (!UUID.test(id) || !(await rolde(o.kullanici, [...YETKILI, BTM]))) return yok(y);
     const m = g.mdmKimligi?.trim() || null; if (m && m.length > 100) return y.code(400).send({ hata: 'MDM kimliği en çok 100 karakterdir.' });
-    if (!(await b.db.query(`UPDATE varlik SET mdm_kimligi = $2 WHERE kimlik = $1 AND tur = 'Cihaz'`, [id, m])).rowCount) return y.code(409).send({ hata: 'MDM kimliği yalnız cihaza yazılır.' });
+    if (!(await b.db.query(`UPDATE varlik SET mdm_kimligi = $2 WHERE kimlik = $1 AND tur IN ('Cihaz', 'Demirbaş ve Cihaz')`, [id, m])).rowCount) return y.code(409).send({ hata: 'MDM kimliği yalnız cihaza yazılır.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'MDM Kimliği', nesneTuru: 'Varlık', nesneKimligi: id, yeni: { mdm: m }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -75,19 +75,22 @@ export function varlikYollari(s: FastifyInstance, b: Baglam) {
   s.get('/varlik', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return yok(y);
     return {
-      varliklar: (await b.db.query(`SELECT v.kimlik, v.varlik_no, v.tur, v.ad, v.seri_no, v.durum, h.ad_soyad zimmetli FROM varlik v LEFT JOIN personel_zimmet z ON z.varlik_ref = v.kimlik AND z.iade_zamani IS NULL LEFT JOIN kullanici_hesabi h ON h.kimlik = z.personel_ref ORDER BY v.varlik_no`)).rows,
+      varliklar: (await b.db.query(`SELECT v.kimlik, v.varlik_no, v.tur, v.tur_aciklama, v.ad, v.seri_no, v.durum, h.ad_soyad zimmetli FROM varlik v LEFT JOIN personel_zimmet z ON z.varlik_ref = v.kimlik AND z.iade_zamani IS NULL LEFT JOIN kullanici_hesabi h ON h.kimlik = z.personel_ref ORDER BY v.varlik_no`)).rows,
       personel: (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' ORDER BY ad_soyad`)).rows,
     };
   });
+  /** CEO 18.12.2026: Demirbaş ve Cihaz (ör. dizüstü) cihaz kurallarına da tabidir (MDM, kayıp veri ihlali bildirimi). */
+  const VARLIK_TURLERI = ['Demirbaş', 'Cihaz', 'Demirbaş ve Cihaz', 'Diğer'];
   s.post('/varlik', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await yetkili(o.kullanici))) return yok(y);
-    const g = (i.body ?? {}) as { tur?: string; ad?: string; seri?: string };
-    if ((g.tur !== 'Demirbaş' && g.tur !== 'Cihaz') || !g.ad?.trim()) return y.code(400).send({ hata: 'Tür ve ad zorunludur.' });
+    const g = (i.body ?? {}) as { tur?: string; ad?: string; seri?: string; turAciklama?: string };
+    if (!VARLIK_TURLERI.includes(g.tur ?? '') || !g.ad?.trim()) return y.code(400).send({ hata: 'Tür ve ad zorunludur.' });
+    if (g.tur === 'Diğer' && !g.turAciklama?.trim()) return y.code(400).send({ hata: 'Diğer seçildiğinde varlığın ne olduğunu yazınız.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       const no = `LGM-VR-${String(await sayac(c, 'varlik')).padStart(5, '0')}`;
-      const k = (await c.query(`INSERT INTO varlik (varlik_no, tur, ad, seri_no, kaydeden_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [no, g.tur, g.ad.trim(), g.seri?.trim() || null, o.kullanici])).rows[0].kimlik as string;
+      const k = (await c.query(`INSERT INTO varlik (varlik_no, tur, ad, seri_no, kaydeden_ref, tur_aciklama) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [no, g.tur, g.ad.trim(), g.seri?.trim() || null, o.kullanici, g.tur === 'Diğer' ? g.turAciklama!.trim().slice(0, 200) : null])).rows[0].kimlik as string;
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Varlık Kaydı', nesneTuru: 'Varlık', nesneKimligi: k, yeni: { no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: k, no };

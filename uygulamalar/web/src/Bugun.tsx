@@ -323,6 +323,7 @@ function KademeAtla({ k, yenile }: { k: Kart & { makam?: string }; yenile: () =>
 export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void; diger?: boolean }) {
   const lgm = ben.grup === 'LGM İç Rolü';
   const [dHata, setDHata] = useState('');
+  const [acikDuyuru, setAcikDuyuru] = useState<Set<string>>(() => new Set()); // CEO 18.12.2026: uzun duyuru iki satır, Devamı ile açılır
   const [ara, setAra] = useState(''); // BGN-3 (CEO 18.12.2026): dosya no, yat adı veya kelimeyle kart süzme
   if (hata) return <div className="hata" role="alert">{hata}</div>;
   if (!veri0) return null;
@@ -334,7 +335,6 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
   const aranan = ara.trim().toLocaleLowerCase('tr');
   const uyar = <T extends { baslik: string; ozet?: string | null; dosya_no?: string | null }>(l: T[]) => l.filter((k) => `${k.baslik} ${k.ozet ?? ''} ${k.dosya_no ?? ''}`.toLocaleLowerCase('tr').includes(aranan));
   const veri: BugunVeri = aranan ? { ...veriTam, onay: uyar(veriTam.onay), islem: uyar(veriTam.islem), gorev: uyar(veriTam.gorev), iade: uyar(veriTam.iade), gonderilmis: uyar(veriTam.gonderilmis), sureUyarilari: uyar(veriTam.sureUyarilari), zincirde: veriTam.zincirde ? uyar(veriTam.zincirde) : veriTam.zincirde } : veriTam;
-  const [acikDuyuru, setAcikDuyuru] = useState<Set<string>>(() => new Set()); // CEO 18.12.2026: uzun duyuru iki satır, Devamı ile açılır
   const okudum = (id: string) => istek(`/duyuru/${id}/okudum`, {}).then(yenile).catch((e) => setDHata(e.message));
   return (
     <>

@@ -49,6 +49,9 @@ export async function idariUyariIsle(db: Pool, simdi = new Date()): Promise<numb
   return n;
 }
 
+/** CEO 18.12.2026: cihaz kuralları (veri ihlali bildirimi, MDM kilidi) Demirbaş ve Cihaz için de geçerlidir. */
+const CIHAZ_TURU = ['Cihaz', 'Demirbaş ve Cihaz'];
+
 export function idariEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -155,11 +158,11 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.aciklama?.trim()) return y.code(400).send({ hata: 'Kayıp açıklaması zorunludur.' });
     const v = (await varlikGuncelleDurum(b.db, [id])).rows[0]; if (!v) return y.code(409).send({ hata: 'Varlık bulunamadı veya kayıp işaretli.' });
     await personelZimmetKayitGuncelle(b.db, { varlik_ref: esit(id), iade_zamani: null }, { iade_zamani: SIMDI, iade_alan_ref: o.kullanici });
-    if (v.tur === 'Cihaz') for (const r of ['Bilgi İşlem Müdürü', 'Hukuk ve Uyum Direktörü']) await kartAc(b.db, { tur: 'Kayıp Cihaz Veri İhlali Bildirimi', kategori: 'gorev', baslik: `${v.varlik_no} · Kayıp Cihaz: ${v.ad}`, ozet: g.aciklama.trim().slice(0, 200), oncelik: 'Kritik', sahipRol: await rolId(b.db, r), sonZaman: new Date(Date.now() + 3_600_000), nesneTuru: 'Varlık', nesneKimligi: `${id}:${r}` });
+    if (CIHAZ_TURU.includes(v.tur)) for (const r of ['Bilgi İşlem Müdürü', 'Hukuk ve Uyum Direktörü']) await kartAc(b.db, { tur: 'Kayıp Cihaz Veri İhlali Bildirimi', kategori: 'gorev', baslik: `${v.varlik_no} · Kayıp Cihaz: ${v.ad}`, ozet: g.aciklama.trim().slice(0, 200), oncelik: 'Kritik', sahipRol: await rolId(b.db, r), sonZaman: new Date(Date.now() + 3_600_000), nesneTuru: 'Varlık', nesneKimligi: `${id}:${r}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Varlık Kayıp', nesneTuru: 'Varlık', nesneKimligi: id, gerekce: g.aciklama.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     let mdm: string | null = null; // YG-1200: MDM'ye kayıtlı kayıp cihaz kendiliğinden kilitlenir; silme kararı Bilgi İşlem Müdüründedir
-    if (v.tur === 'Cihaz') mdm = await (await import('./varlik.js')).mdmKomutGonder(b.db, id, 'Kilitle', `Kayıp: ${g.aciklama.trim()}`.slice(0, 300), o.kullanici).catch(() => null);
-    return { tamam: true, ihlalBildirimi: v.tur === 'Cihaz', mdm };
+    if (CIHAZ_TURU.includes(v.tur)) mdm = await (await import('./varlik.js')).mdmKomutGonder(b.db, id, 'Kilitle', `Kayıp: ${g.aciklama.trim()}`.slice(0, 300), o.kullanici).catch(() => null);
+    return { tamam: true, ihlalBildirimi: CIHAZ_TURU.includes(v.tur), mdm };
   });
   s.post('/varlik/:id/ariza', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kritik?: string; yedek?: string; giderildi?: boolean };

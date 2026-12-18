@@ -76,7 +76,7 @@ export async function cihazKontrolGorevi(db: Pool, simdi = new Date()): Promise<
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const ay = ist.getUTCMonth(); if (ay % 3 !== 0) return false;
   const ceyrek = `${ist.getUTCFullYear()}-Q${ay / 3 + 1}`;
   if (!(await birKez(db, 'cihaz_kontrol', ceyrek))) return false;
-  const l = (await db.query(`SELECT varlik_no FROM varlik WHERE tur = 'Cihaz' AND durum = 'Zimmette' ORDER BY varlik_no`)).rows.map((r) => r.varlik_no as string);
+  const l = (await db.query(`SELECT varlik_no FROM varlik WHERE tur IN ('Cihaz', 'Demirbaş ve Cihaz') AND durum = 'Zimmette' ORDER BY varlik_no`)).rows.map((r) => r.varlik_no as string);
   const dsr = await rolId(db, 'Bilgi İşlem Destek Sorumlusu'); const sahip = (await rolSahipleri(db, dsr)).length ? dsr : await rolId(db, 'Bilgi İşlem Müdürü');
   const son = new Date(`${new Date(Date.UTC(ist.getUTCFullYear(), ay + 1, 0)).toISOString().slice(0, 10)}T17:00:00+03:00`);
   await kartAc(db, { tur: 'Üç Aylık Cihaz Kontrolü', kategori: 'gorev', baslik: `${ceyrek} · Kurumsal Cihaz Kontrolü`, ozet: `${l.length} cihaz: ${l.slice(0, 40).join(', ')}${l.length > 40 ? ' …' : ''}. Ekran kilidi, şifreleme, güncelleme ve zimmet uyumunu kontrol ediniz.`, sahipRol: sahip, sonZaman: son, nesneTuru: 'Cihaz Kontrol Dönemi', nesneKimligi: ceyrek });
