@@ -358,7 +358,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
         </div>
         {((veri.ozelGunler?.length ?? 0) > 0 || veri.duyurular.some((d) => d.tur === 'Özel Gün')) && (
           <div className="ozet duyuru" data-t="ozel-gunler">
-            <b>Özel Günler</b>
+            <b className="pano-baslik">ÖZEL GÜNLER</b>{/* CEO 18.12.2026 */}
             {veri.duyurular.filter((d) => d.tur === 'Özel Gün').map((d) => <div key={d.kimlik} className="duyuru-satir"><div className="ust2"><span>{d.baslik}</span></div>{d.govde && <div className="not">{d.govde}</div>}</div>)}
             {veri.ozelGunler?.map((x) => <div key={`${x.ad}-${x.gun}-${x.tur}`}>{x.gun.slice(3)}.{x.gun.slice(0, 2)} · {x.ad} · {x.tur}</div>)}
           </div>
