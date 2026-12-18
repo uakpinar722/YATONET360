@@ -70,6 +70,8 @@ export function acikKonuKayitEkle(db: YazDb, alanlar: Alanlar, donus: string[] =
 export function beklemedeIsaretiKayitEkle(db: YazDb, alanlar: Alanlar, donus: string[] = [], s: { catismadaGec?: boolean } = {}): Promise<QueryResult> { const q = ekleSorgusu('beklemede_isareti', alanlar, donus, { ...s, kimlikVerilebilir: true }); return db.query(q.sql, q.p); }
 /** beklemede_isareti: koşulu sağlayan kayıtların alanlarını yazar (YG-1143). */
 export function beklemedeIsaretiKayitGuncelle(db: YazDb, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> { const q = guncelleSorgusu('beklemede_isareti', kosul, alanlar, { donus }); return db.query(q.sql, q.p); }
+/** DNT-162: süresi dolan koşullu kabulün işareti, gecikmiş açık iş kalmayınca kendiliğinden kaldırılır (kalite modülü kullanır). */
+export function beklemedeIsaretiKosulluKaldir(db: YazDb, dosya: string): Promise<QueryResult> { return db.query(`UPDATE beklemede_isareti w SET kaldirilma_zamani = now(), guncelleme_zamani = now() WHERE w.dosya_ref = $1 AND w.neden = 'Koşullu Kabul Süresi Doldu' AND w.kaldirilma_zamani IS NULL AND NOT EXISTS (SELECT 1 FROM kabul_kaydi a JOIN acik_is_kalemi p ON p.kabul_ref = a.kimlik WHERE a.dosya_ref = $1 AND a.kabul_turu = 'Koşullu Kabul' AND a.kosul_bitis < (now() AT TIME ZONE 'Europe/Istanbul')::date AND p.kapanis_zamani IS NULL)`, [dosya]); }
 /** talimat_kaydi: yeni kayıt (YG-1143). */
 export function talimatKaydiKayitEkle(db: YazDb, alanlar: Alanlar, donus: string[] = [], s: { catismadaGec?: boolean } = {}): Promise<QueryResult> { const q = ekleSorgusu('talimat_kaydi', alanlar, donus, { ...s, kimlikVerilebilir: true }); return db.query(q.sql, q.p); }
 

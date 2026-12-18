@@ -4,7 +4,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
@@ -98,7 +98,7 @@ export async function kabulEngeli(db: Db, e: { kimlik: string; dosya_ref: string
   if (acik.some((n) => n.sinif === 'Majör')) return 'Koşullu kabul yalnız Minör açık işler için verilir; Majör uygunsuzluk açıktır.';
   if (sonuc === 'Kabul' && acik.some((n) => n.sinif === 'Minör')) return 'Açık Minör uygunsuzluk varken yalnız koşullu kabul verilir.';
   // Yenilenmemiş son testler bakılır; yeniden test başarılıysa önceki başarısız kayıt kalır ama kapıyı tutmaz.
-  if ((await db.query(`SELECT 1 FROM test_kaydi t WHERE t.dosya_ref = $1 AND (t.is_emri_ref IS NULL OR t.is_emri_ref = $2) AND (t.sonuc = 'Başarısız' OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik) LIMIT 1`, [e.dosya_ref, e.kimlik])).rowCount) return 'Kabul için Başarısız veya tamamlanmamış testin sonuçlanması bekleniyor.';
+  if ((await db.query(`SELECT 1 FROM test_kaydi t WHERE t.dosya_ref = $1 AND ($2::uuid = '00000000-0000-0000-0000-000000000000' OR t.is_emri_ref IS NULL OR t.is_emri_ref = $2) AND (t.sonuc = 'Başarısız' OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik AND n.dosya_ref = t.dosya_ref) LIMIT 1` /* DNT-162: nihai kabulde iş emrine bağlı testler de; yeniden test aynı dosyada olmalı */, [e.dosya_ref, e.kimlik])).rowCount) return 'Kabul için Başarısız veya tamamlanmamış testin sonuçlanması bekleniyor.';
   if (sonuc === 'Kabul' && (await db.query(`SELECT 1 FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum = 'Açık' LIMIT 1`, [e.dosya_ref])).rowCount) return 'Teknik kabul için kanıta bağlanmamış gerekliliğin tamamlanması bekleniyor.';
   const eksik = await isBolgesiFotoEksigi(db, e.kimlik); if (eksik.length) return `Kabul için iş bölgesinin "Sonrası" fotoğrafı bekleniyor: ${eksik.join(', ')}.`;
   return null;
@@ -134,6 +134,7 @@ export async function uygunsuzlukHaftalikRapor(db: Pool, simdi = new Date()): Pr
 export async function kaliteSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
   if (await uygunsuzlukHaftalikRapor(db, simdi)) n++;
+  n += await (await import('./kalite_disiplin.js')).cozulenKartlariKapat(db, simdi); // DNT-162
   for (const u of (await db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.sinif FROM uygunsuzluk u WHERE u.hedef_zamani < $1 AND u.statu NOT IN ('Kapalı', 'Geçersiz') AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Uygunsuzluk Süre Aşımı' AND k.nesne_kimligi = u.kimlik::text)`, [simdi])).rows) {
     await kartAc(db, { tur: 'Uygunsuzluk Süre Aşımı', kategori: 'islem', baslik: `${u.uygunsuzluk_no} · Süre Aşımı`, ozet: u.sinif, oncelik: 'Yüksek', sahipRol: await rolId(db, KM), nesneTuru: 'Uygunsuzluk', nesneKimligi: u.kimlik }); n++;
   }
@@ -147,12 +148,14 @@ export async function kaliteSureIsle(db: Pool, simdi = new Date()): Promise<numb
 
 // YG-1692: Kalite Müdürü uzatma talebini onaylarsa koşul süresi bir kez 15 gün uzar.
 kapanisKaydet('Koşullu Kabul Uzatma', async (c, k, karar) => {
-  if (karar === 'Onayla') await c.query(`UPDATE kabul_kaydi SET kosul_bitis = kosul_bitis + 15, uzatildi = true WHERE kimlik = $1 AND kabul_turu = 'Koşullu Kabul' AND NOT uzatildi`, [k.nesne_kimligi]);
+  if (karar === 'Onayla') { const a = (await c.query(`UPDATE kabul_kaydi SET kosul_bitis = kosul_bitis + 15, uzatildi = true WHERE kimlik = $1 AND kabul_turu = 'Koşullu Kabul' AND NOT uzatildi RETURNING dosya_ref`, [k.nesne_kimligi])).rows[0];
+    if (a) await (await import('./dosya_arayuz.js')).beklemedeIsaretiKosulluKaldir(c, a.dosya_ref); } // DNT-162: uzatılan süre dolmadıysa işaret kalkar
 });
 
 kapanisKaydet('Kalite Planı', async (c, k, karar) => {
   if (karar === 'Onayla') {
     const p = (await c.query(`UPDATE kalite_plani p SET durum = 'Onaylı' FROM dosya d WHERE p.kimlik = $1 AND d.kimlik = p.dosya_ref RETURNING p.dosya_ref, p.kabul_sinifi, d.dosya_no, d.oncelik`, [k.nesne_kimligi])).rows[0];
+    if (p) await c.query(`UPDATE kalite_plani SET durum = 'Yerine Geçti' WHERE dosya_ref = $1 AND durum = 'Onaylı' AND kimlik <> $2`, [p.dosya_ref, k.nesne_kimligi]); // DNT-162: önceki onaylı sürüm geçerliliğini yitirir
     // YG-1485: kabul sınıflı planda Kalite Kontrolör atanmamışsa Kalite Müdürüne atama görevi açılır.
     // YG-1687: görev Kalite Yöneticisine (atanmamışsa Kalite Müdürüne); 24 saat, Kritik dosyada 8 saat ve Kritik öncelik.
     if (p && !(await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Kontrolör' AND bitis_zamani IS NULL`, [p.dosya_ref])).rowCount) {
@@ -205,6 +208,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const r = (await b.db.query(`SELECT p.dosya_ref FROM gereklilik_satiri x JOIN kalite_plani p ON p.kimlik = x.plan_ref WHERE x.kimlik = $1`, [id])).rows[0];
     if (!r || !(await erisim(r.dosya_ref, o.kullanici))) return yok(y);
+    if (!(await rolVar(o.kullanici, KALITE_TEKNIK))) return y.code(403).send({ hata: 'Gereklilik kanıtını kalite veya teknik rol bağlar.' }); // DNT-162
     { const pd = (await b.db.query(`SELECT p.dosya_ref FROM gereklilik_satiri s JOIN kalite_plani p ON p.kimlik = s.plan_ref WHERE s.kimlik = $1`, [id])).rows[0]?.dosya_ref as string | undefined;
       if (!pd || !(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, pd))) return y.code(400).send({ hata: 'Dosyaya yüklenmiş kanıt belgesi zorunludur.' }); } // DNT-69
     if (!['Koşullu', 'Karşılandı'].includes(g.durum ?? '')) return y.code(400).send({ hata: 'Durumu seçiniz.' });
@@ -281,6 +285,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.post('/uygunsuzluk/:id/kok-neden', oturumlu, async (i, y) => {
     const o = i.oturum!; const n = await ncr((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as Record<string, string | undefined>;
     if (!n) return yok(y);
+    if (!(await rolVar(o.kullanici, KALITE_TEKNIK))) return y.code(403).send({ hata: 'Kök neden analizini kalite veya teknik rol yapar.' }); // DNT-162
     if (['problem', 'dogrudan', 'katki', 'bariyer', 'kokNeden', 'tekrar'].some((a) => !g[a]?.trim())) return y.code(400).send({ hata: 'Kök neden analizinin tüm alanları zorunludur.' });
     if (/^\s*(dikkatsizlik|ihmal|personel hatası|kişi hatası)\s*\.?\s*$/i.test(g.kokNeden!)) return y.code(400).send({ hata: 'Kök nedeni kişi yerine süreç ve sistem etkenleriyle yazmanızı rica ederiz.' });
     const r = (await b.db.query(`INSERT INTO kok_neden_analizi (uygunsuzluk_ref, problem_tanimi, dogrudan_neden, katki_faktorleri, bariyer_analizi, kok_neden, tekrar_olasiligi, analist_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [n.kimlik, g.problem, g.dogrudan, g.katki, g.bariyer, g.kokNeden, g.tekrar, o.kullanici])).rows[0];
@@ -303,12 +308,16 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.post('/faaliyet/:id/etkinlik', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonuc?: string; kanit?: string };
     if (!UUID.test(id)) return yok(y);
+    // DNT-162: faaliyet dosyaya erişimle açılır; kanıt o dosyanın belgesi olmalı; kapalı (Etkili) faaliyet yeniden değerlendirilmez.
+    const f = (await b.db.query(`SELECT a.uygunsuzluk_ref, u.dosya_ref FROM duzeltici_faaliyet f JOIN kok_neden_analizi a ON a.kimlik = f.kok_neden_ref JOIN uygunsuzluk u ON u.kimlik = a.uygunsuzluk_ref WHERE f.kimlik = $1`, [id])).rows[0];
+    if (!f || !(await erisim(f.dosya_ref, o.kullanici))) return yok(y);
     if (!(await rolVar(o.kullanici, [KK, KM]))) return y.code(403).send({ hata: 'Etkinliği Kalite birimi doğrular.' });
     if (!['Etkili', 'Etkisiz'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     if (!g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Tamamlanma kanıtı zorunludur.' });
-    if (g.sonuc === 'Etkisiz') { const u = (await b.db.query(`SELECT a.uygunsuzluk_ref FROM duzeltici_faaliyet f JOIN kok_neden_analizi a ON a.kimlik = f.kok_neden_ref WHERE f.kimlik = $1`, [id])).rows[0]?.uygunsuzluk_ref; if (u) await (await import('./risk_kalite.js')).kapsamliKokNedenGorevi(b.db, u, 'Düzeltici faaliyet etkisiz bulundu'); } // YG-1693
-    const r = await b.db.query(`UPDATE duzeltici_faaliyet SET etkinlik_sonucu = $2, tamamlanma_kaniti_ref = $3, tamamlanma_tarihi = CASE WHEN $2::text = 'Etkili' THEN current_date END, statu = CASE WHEN $2::text = 'Etkili' THEN 'Kapalı' ELSE 'Açık' END, yeniden_acilma = yeniden_acilma + CASE WHEN $2::text = 'Etkisiz' THEN 1 ELSE 0 END WHERE kimlik = $1 RETURNING statu`, [id, g.sonuc, g.kanit]);
-    if (!r.rowCount) return yok(y);
+    if (!(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.kanit, f.dosya_ref))) return y.code(400).send({ hata: 'Tamamlanma kanıtı bu dosyaya yüklenmiş bir belge olmalıdır.' });
+    const r = await b.db.query(`UPDATE duzeltici_faaliyet SET etkinlik_sonucu = $2, tamamlanma_kaniti_ref = $3, tamamlanma_tarihi = CASE WHEN $2::text = 'Etkili' THEN current_date END, statu = CASE WHEN $2::text = 'Etkili' THEN 'Kapalı' ELSE 'Açık' END, yeniden_acilma = yeniden_acilma + CASE WHEN $2::text = 'Etkisiz' THEN 1 ELSE 0 END WHERE kimlik = $1 AND statu <> 'Kapalı' RETURNING statu`, [id, g.sonuc, g.kanit]);
+    if (!r.rowCount) return y.code(409).send({ hata: 'Faaliyet kapanmıştır; yeniden değerlendirilmez.' });
+    if (g.sonuc === 'Etkisiz') await (await import('./risk_kalite.js')).kapsamliKokNedenGorevi(b.db, f.uygunsuzluk_ref, 'Düzeltici faaliyet etkisiz bulundu'); // YG-1693
     return { statu: r.rows[0].statu };
   });
   // YG-284, YG-393: Kalite Kontrolör düzeltmeyi doğrular; yalnız imza veya fotoğrafla kapanmaz; Majör, Kritik, yaygın veya tekrarlayanda kök neden; kapanınca durdurulan iş yeniden açılır.
@@ -323,11 +332,13 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!['Uygun', 'Koşullu uygun', 'Ek düzeltme', 'Ret'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Yeniden kontrol sonucunu seçiniz.' });
     if (g.sonuc !== 'Uygun') { if (!(await b.db.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = $2, statu = 'İşlemde' WHERE kimlik = $1 AND statu <> 'Kapalı'`, [n.kimlik, g.sonuc])).rowCount) return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' }); return { statu: 'İşlemde' }; } // DNT-29
     if (!g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Kapanış kanıtı zorunludur.' });
+    if (!(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.kanit, n.dosya_ref))) return y.code(400).send({ hata: 'Kapanış kanıtı bu dosyaya yüklenmiş bir belge olmalıdır.' }); // DNT-162
     if (g.kanit === n.kanit_belge_ref) return y.code(400).send({ hata: 'Tespit kanıtı kapanış kanıtı yerine geçmemektedir; kapanış kanıtını ayrıca yüklemenizi rica ederiz.' });
     const tekrar = Boolean(n.sorumlu_firma_ref) && Boolean((await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE sorumlu_firma_ref = $1 AND dayanak_olcut = $2 AND kimlik <> $3 LIMIT 1`, [n.sorumlu_firma_ref, n.dayanak_olcut, n.kimlik])).rowCount);
     if ((n.sinif === 'Kritik' || n.sinif === 'Majör' || n.yaygin_isareti || tekrar) && !n.kok_neden_ref) return y.code(409).send({ hata: 'Kapanış için Kök neden analizi bekleniyor.' });
     return islem(async (c) => {
       if (!(await c.query(`UPDATE uygunsuzluk SET yeniden_kontrol_sonucu = 'Uygun', kapanis_kaniti_ref = $2, kapanis_yetkilisi_ref = $3, statu = 'Kapalı', kapanis_zamani = now(), kapanis_vekaleten = $4 WHERE kimlik = $1 AND statu <> 'Kapalı'`, [n.kimlik, g.kanit, o.kullanici, yt.vekaleten])).rowCount) throw Object.assign(new Error('Uygunsuzluk kapalıdır.'), { statusCode: 409 }); // DNT-29
+      await kartKapat(c, 'Uygunsuzluk Süre Aşımı', n.kimlik); // DNT-162
       if (yt.vekaleten) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâleten Uygunsuzluk Kapanışı', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { bagimsizlikTeyidi: true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id }); // YG-1688
       // YG-262: emniyet işaretli uygunsuzlukla duran işi yalnız Teknik Müdür yeniden başlatır.
       if (n.is_durduruldu && n.is_emri_ref && !n.emniyet_isareti) await isEmriGuncelle(c, { kimlik: n.is_emri_ref, statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${n.uygunsuzluk_no}` }, { statu: 'Aktif', durdurma_nedeni: null, guncelleme_zamani: SIMDI });
@@ -383,11 +394,15 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await erisim(k.dosya_ref, o.kullanici))) return yok(y);
     if (!['Uygun', 'Koşullu uygun', 'Düzeltme gerekli', 'Reddedildi'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     if (!g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Kanıt zorunludur.' });
+    if (g.katilim != null && !KATILIM.includes(g.katilim)) return y.code(400).send({ hata: 'Davetli katılımını listeden seçiniz.' }); // DNT-162
     if (k.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
+    if (k.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kontrol noktası onaydadır; Teknik Yönetici ve Kalite Müdürünün kararı veya iadesi bekleniyor.' }); // DNT-162
     // YG-553: davetli katılmadıysa planlanan zamandan 2 saat sonra fotoğraf ve video kanıtıyla ilerlenir.
-    if (g.katilim === 'Katılım Olmadı' && ['Bekletme', 'Tanıklık'].includes(k.nokta_turu) && Date.now() < new Date(k.planlanan_zaman).getTime() + 2 * 3_600_000) return y.code(409).send({ hata: 'Davetli katılmadığında planlanan zamandan 2 saat sonra fotoğraf ve video kanıtıyla ilerlenir.' });
+    if (g.katilim === 'Katılmadı – kanıtla ilerlendi' && ['Bekletme', 'Tanıklık'].includes(k.nokta_turu) && Date.now() < new Date(k.planlanan_zaman).getTime() + 2 * 3_600_000) return y.code(409).send({ hata: 'Davetli katılmadığında planlanan zamandan 2 saat sonra fotoğraf ve video kanıtıyla ilerlenir.' });
     const p = (await b.db.query(`SELECT kabul_sinifi FROM kalite_plani WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [k.dosya_ref])).rows[0];
-    const gereken = SERBEST_ROLLERI[k.kabul_sinifi ?? p?.kabul_sinifi ?? 'D']!;
+    const sinif = k.kabul_sinifi ?? p?.kabul_sinifi ?? 'D';
+    // DNT-162 (YG-1686): A sınıfında olumsuz sonucu (Düzeltme gerekli, Reddedildi) noktayı kontrol eden Kalite Uzmanı kaydeder; olumlu sonuç onaya gönderilir.
+    const gereken = sinif === 'A' && !['Uygun', 'Koşullu uygun'].includes(g.sonuc!) ? [...SERBEST_ROLLERI.A!, KK] : SERBEST_ROLLERI[sinif]!;
     const benimRol = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, gereken])).rows.map((r) => r.rol_adi as string);
     // YG-1688, V-1125: görevde Kalite Uzmanı yokken Kalite Uzmanının payına düşen serbest bırakma Kalite Yöneticisine vekâleten düşer; bağımsızlık teyidi zorunludur.
     let vekaleten = false;
@@ -454,7 +469,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kontrol noktası onaydadır; Teknik Yönetici ve Kalite Müdürünün kararı bekleniyor.' });
     if (!['Uygun', 'Koşullu uygun'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Onaya yalnız Uygun veya Koşullu uygun sonuç gönderilir; olumsuz sonuçta sonucu kaydediniz, uygunsuzluk kendiliğinden açılır.' });
     if (!g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Kanıt zorunludur.' });
-    if (g.katilim === 'Katılım Olmadı' && ['Bekletme', 'Tanıklık'].includes(n.nokta_turu) && Date.now() < new Date(n.planlanan_zaman).getTime() + 2 * 3_600_000) return y.code(409).send({ hata: 'Davetli katılmadığında planlanan zamandan 2 saat sonra fotoğraf ve video kanıtıyla ilerlenir.' });
+    if (g.katilim != null && !KATILIM.includes(g.katilim)) return y.code(400).send({ hata: 'Davetli katılımını listeden seçiniz.' }); // DNT-162
+    if (g.katilim === 'Katılmadı – kanıtla ilerlendi' && ['Bekletme', 'Tanıklık'].includes(n.nokta_turu) && Date.now() < new Date(n.planlanan_zaman).getTime() + 2 * 3_600_000) return y.code(409).send({ hata: 'Davetli katılmadığında planlanan zamandan 2 saat sonra fotoğraf ve video kanıtıyla ilerlenir.' });
     if (n.teknik_kabul_eden_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği kalite kontrolünün, teknik kabulü veren dışında bir kişi tarafından doğrulanmasını rica ederiz.' }); // YG-1037
     const ks = (await b.db.query(`SELECT s.kimlik FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik WHERE e.kimlik = $1 AND e.bag_turu IN ('Dosya', 'İş Emri') AND (e.bag_kimligi = $2::text OR e.bag_kimligi = $3::text) AND s.durum NOT IN ('İptal', 'Karantina', 'Yerine Geçti', 'Arşiv') ORDER BY s.surum_no DESC LIMIT 1`, [g.kanit, n.dosya_ref, n.is_emri_ref])).rows[0];
     if (!ks) return y.code(400).send({ hata: 'Kanıt bu dosyaya veya iş emrine yüklenmiş geçerli bir belge olmalıdır.' });
@@ -576,6 +592,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const cihaz = g.cihazlar ?? [];
     for (const c of (await b.db.query(`SELECT ad, kalibrasyon_tarihi, aralik_ay, kabul, durum, kritik, ara_dogrulama_tarihi FROM olcum_cihazi WHERE kimlik = ANY($1::uuid[])`, [cihaz])).rows) if (!cihazGecerli(c)) return y.code(409).send({ hata: `${c.ad} kalibrasyonu geçersizdir; testte geçerli bir cihaz seçmenizi rica ederiz.` });
     if (!(await (await import('./is_emri_bag.js')).isEmriGecerli(b.db, id, ((i.body ?? {}) as { isEmri?: string }).isEmri))) return y.code(400).send({ hata: 'İş emri bu dosyada bulunamadı veya geçerli değildir.' }); // YG-384
+    // DNT-162: yeniden test yalnız aynı dosyadaki aynı gruptan, henüz yenilenmemiş bir test için açılır (başka dosyanın testiyle kabul kapısı açılmaz).
+    if (g.onceki && !(UUID.test(g.onceki) && (await b.db.query(`SELECT 1 FROM test_kaydi t WHERE t.kimlik = $1 AND t.dosya_ref = $2 AND t.test_grubu = $3 AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik)`, [g.onceki, id, g.grup])).rowCount)) return y.code(400).send({ hata: 'Yeniden test, bu dosyada aynı gruptaki ve henüz yenilenmemiş bir test için açılır.' });
     return islem(async (c) => {
       const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
       const no = await altNumara(c, d.dosya_no, 'TS');
@@ -603,6 +621,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`UPDATE test_kaydi SET sonuc = $2, sonuc_gerekcesi = $3, ham_veri_ref = $4, gozlemler = $5, durdurma_olayi = $6, dis_rapor_sonucu = $7, durum = 'Kontrolde', personel_yetkinligi = $8, test_semasi = $9, devre_statusu = $10, deneme_profili = $11, isletim_kisiti = $12 WHERE kimlik = $1 AND durum = 'Planlandı'`, [id, g.sonuc, g.gerekce.trim(), g.hamVeri, g.gozlem ?? null, g.durdurma ?? null, g.disRapor ?? null, ek.personelYetkinligi || null, ek.testSemasi || null, ek.devreStatusu || null, ek.denemeProfili || null, ek.isletimKisiti || null])).rowCount) return y.code(409).send({ hata: 'Sonuç girilmiştir; yeniden test yeni numara alır.' });
     return { durum: 'Kontrolde' };
   });
+  const KALITE_TEKNIK = [KK, 'Kalite Yöneticisi', KM, 'Kalite Müdür Yardımcısı', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Teknik Müdür', 'Saha Sorumlusu'];
+  const KATILIM = ['Katıldı', 'Feragat', 'Ertelendi', 'Katılmadı – kanıtla ilerlendi']; // DNT-162: kontrol_noktasi.katilim_durumu kısıtıyla aynı
+  const TEST_KONTROL = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', KK, 'Kalite Yöneticisi', KM, 'Teknik Yönetici', 'Teknik Müdür', 'Teknik Müdür Yardımcısı'];
+  const TEST_KARAR = ['Teknik Yönetici', 'Teknik Müdür', 'Teknik Müdür Yardımcısı'];
   s.post('/test/:id/kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
@@ -610,6 +632,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await erisim(t.dosya_ref, o.kullanici))) return yok(y);
     if (t.durum !== 'Kontrolde') return y.code(409).send({ hata: 'Test kontrol aşamasında değildir.' });
     if (o.kullanici === t.hazirlayan_ref) return y.code(403).send({ hata: 'Kontrolün hazırlayan dışında bir kişi tarafından yapılmasını rica ederiz.' });
+    if (!(await rolVar(o.kullanici, TEST_KONTROL))) return y.code(403).send({ hata: 'Test kontrolünü teknik veya kalite rolü yapar.' }); // DNT-162 (YG-1485)
     // DNT-29: aynı anda iki kontrolde ikincisi reddedilir; kontrol eden ezilip sonra karar veremez (görev ayrılığı).
     if (!(await b.db.query(`UPDATE test_kaydi SET kontrol_eden_ref = $2, durum = 'Kararda' WHERE kimlik = $1 AND durum = 'Kontrolde' AND hazirlayan_ref <> $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test kontrol aşamasında değildir.' });
     return { durum: 'Kararda' };
@@ -621,6 +644,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await erisim(t.dosya_ref, o.kullanici))) return yok(y);
     if (t.durum !== 'Kararda') return y.code(409).send({ hata: 'Test karar aşamasında değildir.' });
     if (o.kullanici === t.hazirlayan_ref || o.kullanici === t.kontrol_eden_ref) return y.code(403).send({ hata: 'Hazırlayan, kontrol eden ve karar veren ayrı kişilerdir.' });
+    if (!(await rolVar(o.kullanici, TEST_KARAR))) return y.code(403).send({ hata: 'Test kararını Teknik Yönetici kademesi verir.' }); // DNT-162 (YG-1485: test kaydı Teknik Yönetici onayıyla kesinleşir)
     if (!(await b.db.query(`UPDATE test_kaydi SET karar_veren_ref = $2, durum = 'Tamamlandı' WHERE kimlik = $1 AND durum = 'Kararda' AND hazirlayan_ref <> $2 AND kontrol_eden_ref IS DISTINCT FROM $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test karar aşamasında değildir.' }); // DNT-29
     return { durum: 'Tamamlandı', sonuc: t.sonuc };
   });
@@ -642,6 +666,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const et = g.etkiler ?? {};
     if (!et.mali?.trim() || !et.garanti?.trim() || !et.guvenlik?.trim() || !et.musteri?.trim()) return y.code(400).send({ hata: 'Açık işlerin mali, garanti, güvenlik ve müşteri etkisini yazınız (etki yoksa "Yok").' });
     return islem(async (c) => {
+      // DNT-162: koşullu kabul iş emrine bir kez verilir; çift istekte ikinci kabul kaydı, kopya açık işler ve ikinci onay kartı oluşmaz.
+      if (!(await c.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND teknik_kabul_sonucu IS NULL FOR UPDATE`, [id])).rowCount) throw Object.assign(new Error('Bu iş emrinin teknik kabulü verilmiştir.'), { statusCode: 409 });
       const r = (await c.query(`INSERT INTO kabul_kaydi (dosya_ref, is_emri_ref, kabul_turu, kosul_bitis, kaydeden_ref, etki_degerlendirmesi, etki_onayi) VALUES ($1,$2,'Koşullu Kabul',$3,$4,$5,'Bekliyor') RETURNING kimlik`, [e.dosya_ref, id, g.bitis, o.kullanici, JSON.stringify({ mali: et.mali!.trim(), garanti: et.garanti!.trim(), guvenlik: et.guvenlik!.trim(), musteri: et.musteri!.trim() })])).rows[0];
       for (const x of kl) await c.query(`INSERT INTO acik_is_kalemi (kabul_ref, is_emri_ref, tanim, etki, hedef_tarih, bedel_eur, sorumlu) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [r.kimlik, id, x.tanim!.trim(), x.etki!.trim(), x.hedef, x.bedel, x.sorumlu?.trim() || 'Çözüm Ortağı (işi yapan firma)']);
       const no = (await c.query(`SELECT is_emri_no FROM is_emri WHERE kimlik = $1`, [id])).rows[0].is_emri_no;
@@ -677,6 +703,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, [KM]))) return y.code(403).send({ hata: 'Uzatmayı Kalite Müdürü verir.' });
     const r = await b.db.query(`UPDATE kabul_kaydi SET kosul_bitis = kosul_bitis + 15, uzatildi = true WHERE kimlik = $1 AND kabul_turu = 'Koşullu Kabul' AND NOT uzatildi RETURNING kosul_bitis::text`, [id]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Koşul süresi yalnız bir kez uzatılır.' });
+    await kartKapat(b.db, 'Koşullu Kabul Uzatma', id); // DNT-162: bekleyen uzatma talebi bu kararla sonuçlanır
+    const dz = (await b.db.query(`SELECT dosya_ref FROM kabul_kaydi WHERE kimlik = $1`, [id])).rows[0]?.dosya_ref; if (dz) await (await import('./dosya_arayuz.js')).beklemedeIsaretiKosulluKaldir(b.db, dz);
     return { kosulBitis: r.rows[0].kosul_bitis };
   });
   s.post('/acik-is/:id/kapat', oturumlu, async (i, y) => {
@@ -687,6 +715,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!kanit || !UUID.test(kanit)) return y.code(400).send({ hata: 'Kapanış kanıtı zorunludur.' });
     if (!(await (await import('./belge.js')).dosyaBelgesiMi(b.db, kanit, k.dosya_ref))) return y.code(400).send({ hata: 'Kapanış kanıtı bu dosyaya yüklenmiş bir belge olmalıdır.' }); // DNT-145
     const u = await b.db.query(`UPDATE acik_is_kalemi SET kapanis_kaniti_ref = $2, kapanis_zamani = now() WHERE kimlik = $1 AND kapanis_zamani IS NULL RETURNING tanim`, [id, kanit]);
+    if (u.rowCount) await (await import('./dosya_arayuz.js')).beklemedeIsaretiKosulluKaldir(b.db, k.dosya_ref); // DNT-162: son gecikmiş açık iş kapanınca işaret kalkar
     // YG-1446: teslimde açık kalan iş tamamlanınca yat sahibine BLD-15.
     const s = u.rowCount ? (await b.db.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, x.telefon, x.eposta FROM dosya d LEFT JOIN dosya_tarafi x ON x.dosya_ref = d.kimlik AND x.taraf_rolu = 'Yat Sahibi' AND x.aktif WHERE d.kimlik = $1 LIMIT 1`, [k.dosya_ref])).rows[0] : null;
     if (s && !s.vefat_isareti && (s.telefon || s.eposta)) await yatTarafinaYaz(b.db, { olay: `bld15:${id}`, kod: 'BLD-15', dil: dilKod(s.yazisma_dili), konu: `${s.dosya_no} Açık İş Tamamlandı`, telefon: s.telefon, eposta: s.eposta, alanlar: { iş: u.rows[0].tanim, item: u.rows[0].tanim, 'bağlantı': b.webAdresi, link: b.webAdresi, 'Dosya No': s.dosya_no } });
@@ -724,7 +753,9 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (gr.length >= 2 && !gr.some((x) => x.test_grubu === 'Arayüz / Bütünleşik' && x.basari)) return y.code(409).send({ hata: 'Nihai kabul için Bütünleşik test bekleniyor.' });
     // YG-082, YG-870 (KS-1): garanti başlangıcı yalnız garanti tanımlı dosyada yazılır; karar verilmemişse Dosya Sorumlusuna görev açılır.
     const gk = (await b.db.query(`SELECT garanti_tanimli, dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
-    const r = (await b.db.query(`INSERT INTO kabul_kaydi (dosya_ref, kabul_turu, garanti_baslangic, kaydeden_ref) VALUES ($1,'Nihai Kabul',CASE WHEN $3 THEN (now() AT TIME ZONE 'Europe/Istanbul')::date END,$2) RETURNING garanti_baslangic::text`, [id, o.kullanici, gk.garanti_tanimli === true])).rows[0];
+    // DNT-162: nihai kabul dosyada bir kez kaydedilir (çift tıklamada ikinci kayıt ve ikinci garanti başlangıcı oluşmaz).
+    const r = (await b.db.query(`INSERT INTO kabul_kaydi (dosya_ref, kabul_turu, garanti_baslangic, kaydeden_ref) SELECT $1,'Nihai Kabul',CASE WHEN $3 THEN (now() AT TIME ZONE 'Europe/Istanbul')::date END,$2 WHERE NOT EXISTS (SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul') RETURNING garanti_baslangic::text`, [id, o.kullanici, gk.garanti_tanimli === true])).rows[0];
+    if (!r) return y.code(409).send({ hata: 'Nihai kabul kaydedilmiştir.' });
     if (gk.garanti_tanimli === null && gk.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Garanti Kararı', kategori: 'islem', baslik: `${gk.dosya_no} · Garanti Kararı Verilmedi`, ozet: 'Dosyada garanti kararı verilmeden nihai kabul yapıldı; bu dosyada garanti oluşmamıştır.', sahipKullanici: gk.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
     return { garantiBaslangic: r.garanti_baslangic };
   });
@@ -735,6 +766,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1`, [id])).rows[0];
     if (!e || !(await erisim(e.dosya_ref, o.kullanici))) return yok(y);
+    // DNT-162 (YG-371): çalışma izni gerekliliğini teknik roller veya İSG belirler; dosya erişimi olan herkes izin kapısını kapatamaz.
+    if (!(await rolVar(o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Teknik Müdür', 'Saha Sorumlusu', 'İSG Sorumlusu']))) return y.code(403).send({ hata: 'Çalışma izni gerekliliğini teknik rol veya İSG Sorumlusu belirler.' });
     await isEmriGuncelle(b.db, { kimlik: id }, { calisma_izni_gerekli: gerekli !== false });
     return { tamam: true };
   });
@@ -758,7 +791,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const z = (await b.db.query(`SELECT z.izin_turu FROM calisma_izni_belgesi z JOIN is_emri e ON e.kimlik = z.is_emri_ref WHERE z.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
     if (!z) return yok(y);
     if (/sıcak/i.test(z.izin_turu) && !(Number(gozetimDk) >= 60)) return y.code(409).send({ hata: 'Güvenliğiniz için sıcak işte en az 60 dakika yangın gözetimi kaydını rica ederiz.' });
-    await b.db.query(`UPDATE calisma_izni_belgesi SET yangin_gozetim_dk = $2, kapanis_zamani = now() WHERE kimlik = $1`, [id, gozetimDk ?? null]);
+    if (!(await b.db.query(`UPDATE calisma_izni_belgesi SET yangin_gozetim_dk = $2, kapanis_zamani = now() WHERE kimlik = $1 AND kapanis_zamani IS NULL`, [id, gozetimDk ?? null])).rowCount) return y.code(409).send({ hata: 'Çalışma izni kapatılmıştır.' }); // DNT-162
     return { tamam: true };
   });
 

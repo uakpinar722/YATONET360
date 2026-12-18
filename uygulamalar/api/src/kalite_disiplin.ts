@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { haftaAnahtari } from './uyum_tarama.js';
@@ -25,10 +25,11 @@ const EKSIKLER = `
 
 /** YG-1687: her pazartesi Kalite Yöneticisine "Eksik Kontrol Kayıtları" görevi; liste Bugün sayfasında, kontrolörden "Düzeltme İste". */
 export async function eksikKontrolKayitlari(db: Pool, simdi = new Date()): Promise<boolean> {
-  if (simdi.getDay() !== 1 || !(await birKez(db, 'eksik-kontrol-kayitlari', haftaAnahtari(simdi)))) return false;
+  const ist = new Date(simdi.getTime() + 3 * 3_600_000); // DNT-162: süreç UTC; gün ve saat İstanbul'a göre
+  if (ist.getUTCDay() !== 1 || !(await birKez(db, 'eksik-kontrol-kayitlari', haftaAnahtari(simdi)))) return false;
   const l = (await db.query(EKSIKLER, [simdi])).rows;
   if (!l.length) return false;
-  const son = new Date(simdi); son.setHours(17, 0, 0, 0);
+  const son = new Date(`${ist.toISOString().slice(0, 10)}T17:00:00+03:00`); // İstanbul 17:00
   await kartAc(db, { tur: 'Eksik Kontrol Kayıtları', kategori: 'gorev', baslik: `${haftaAnahtari(simdi)} · Eksik Kontrol Kayıtları (${l.length})`, ozet: `${l.slice(0, 10).map((x) => `${x.no} (${x.dosya_no}): ${x.eksik}`).join(' · ')}${l.length > 10 ? ' …' : ''}. Kontrolörden düzeltme istenmesi bekleniyor.`, sahipRol: await rolId(db, KY), sonZaman: son, nesneTuru: 'Eksik Kontrol Kayıtları', nesneKimligi: haftaAnahtari(simdi), simdi });
   return true;
 }
@@ -108,6 +109,16 @@ export async function aylikKaliteGostergeleri(db: Pool, simdi = new Date()): Pro
   const ozet = l.map((x) => `${x.ad}: ${x.deger === null ? 'veri yok' : `${String(x.deger).replace('.', ',')} ${x.birim}`}`).join(' · ');
   await kartAc(db, { tur: 'Aylık Kalite Göstergeleri', kategori: 'onay', baslik: `${donem} · Aylık Kalite Göstergeleri`, ozet: ozet.slice(0, 1500), zincir: [await rolId(db, KM), await rolId(db, 'Risk ve Kalite Direktörü')], nesneTuru: 'Aylık Kalite Göstergeleri', nesneKimligi: donem, simdi });
   return true;
+}
+
+/** DNT-162: düzeltme ve tamamlatma kartları, kayıt artık eksik listesinde görünmüyorsa (sorun giderildiyse) kendiliğinden kapanır; dönemsel görevde çalışır. */
+export async function cozulenKartlariKapat(db: Pool | PoolClient, simdi = new Date()): Promise<number> {
+  const veri = new Set((await db.query(`SELECT x.kimlik::text k FROM (${VERI_SORUNLARI}) x`)).rows.map((r) => r.k as string));
+  const eksik = new Set((await db.query(`SELECT x.kimlik::text k FROM (${EKSIKLER}) x`, [simdi])).rows.map((r) => r.k as string));
+  let n = 0;
+  for (const k of (await db.query(`SELECT tur, nesne_kimligi FROM is_karti WHERE durum = 'Bekliyor' AND tur IN ('Kalite Verisi Tamamlatma', 'Kontrol Kaydı Düzeltme')`)).rows)
+    if (!(k.tur === 'Kalite Verisi Tamamlatma' ? veri : eksik).has(k.nesne_kimligi)) { await kartKapat(db, k.tur, k.nesne_kimligi); n++; }
+  return n;
 }
 
 export function kaliteDisiplinYollari(s: FastifyInstance, b: Baglam) {
