@@ -1525,3 +1525,23 @@ table.islem-alt tbody tr.islem-satiri td { padding-top: 2px; padding-bottom: 12p
 .ust-bant .kur-alt { flex-basis: 100%; text-align: center; }
 @media (max-width: 760px) { .ust-bant { grid-template-columns: 1fr; gap: 10px; } .ust-bant .ozet.kur { border-left: none; border-top: 1px solid var(--ciz); padding-top: 10px; } .ust-bant .kur-kalem { padding: 0 10px; } .ust-bant .kur-deger { font-size: 16px; } }
 .ust-bant .bugun-kutu { align-self: center; }
+
+/* CEO 18.12.2026: bant zemini bir ton koyu */
+.ust-bant { background: linear-gradient(180deg, #F4EBDC 0%, #E9DCC5 100%); border-color: #DCCBAE; }
+.ust-bant .ozet.kur, .ust-bant .kur-kalem + .kur-kalem { border-color: #D3C09F; }
+/* CEO 18.12.2026: işletme gideri aylık sütun grafiği */
+.gider-grafik { background: #fff; border: 1px solid var(--ciz); border-left: 4px solid var(--lac); border-radius: 10px; padding: 16px 16px 10px; margin: 10px 0; }
+.gg-alan { position: relative; height: 200px; display: flex; align-items: flex-end; gap: 10px; padding: 0 4px; border-bottom: 1px solid var(--ciz); }
+.gg-sutun { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.gg-cubuk { width: min(46px, 70%); height: calc(100% - 20px); display: flex; flex-direction: column; justify-content: flex-end; }
+.gg-cubuk i { display: block; width: 100%; }
+.gg-cubuk i:first-child { border-radius: 5px 5px 0 0; }
+i.gg-toplam { background: var(--lac); } i.gg-toplam.asim { background: #B3261E; } i.gg-onayda { background: #C9A227; opacity: .75; }
+.gg-deger { font-size: 11.5px; color: var(--lac); font-weight: 600; font-variant-numeric: tabular-nums; margin-bottom: 3px; white-space: nowrap; }
+.gg-ay { position: absolute; bottom: -22px; font-size: 12px; color: var(--gri); white-space: nowrap; }
+.gg-tavan { position: absolute; left: 0; right: 0; border-top: 2px dashed #B3261E; z-index: 1; pointer-events: none; }
+.gg-tavan span { position: absolute; right: 0; top: -20px; font-size: 11.5px; font-weight: 600; color: #B3261E; background: #fff; padding: 0 4px; }
+.gg-aciklama { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 30px; font-size: 12.5px; color: var(--gri); }
+.gg-aciklama span { display: inline-flex; align-items: center; gap: 6px; } .gg-aciklama i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.gg-aciklama i.gg-tavan-imi { height: 0; border-top: 2px dashed #B3261E; border-radius: 0; width: 18px; }
+@media (max-width: 560px) { .gg-alan { gap: 4px; } .gg-deger { display: none; } .gg-ay { font-size: 10px; transform: rotate(-35deg); transform-origin: top center; } }

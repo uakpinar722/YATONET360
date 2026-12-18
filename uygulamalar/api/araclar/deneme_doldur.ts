@@ -75,6 +75,8 @@ const ileri = (k: string) => /bitis|son|vade|gecerlilik|hedef|planlanan_bitis/.t
 function deger(t: string, k: Kol, n: number, K: Kural): unknown {
   const ad = k.k; const tip = k.tip;
   if (K.liste.has(ad) && !k.dizi) return K.liste.get(ad)![n % K.liste.get(ad)!.length];
+  // CEO 18.12.2026: yıl-ay alanına (YYYY-AA) geçerli bir ay yazılır; desenden üretilen 0003-00 gibi değer ekranda anlamsızdı
+  if (K.desen.get(ad) === '^[0-9]{4}-[0-9]{2}$') { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 7); }
   if (K.desen.has(ad)) { const v = desenOrnek(K.desen.get(ad)!, n); if (v !== null) return v; }
   if (k.dizi) return K.doluDizi.has(ad) || K.liste.has(ad) ? [K.liste.get(ad)?.[0] ?? `Deneme ${BASLIK(ad)}`] : [];
   if (/^(json|jsonb)$/.test(tip)) return /liste|kalem|satir|adim|cevap|dizi|ler$|lar$/.test(ad) ? '[]' : '{}';

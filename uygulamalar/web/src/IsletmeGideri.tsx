@@ -5,6 +5,9 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { Talimat } from './BolumAciklama';
 
+/** CEO 18.12.2026: ay YYYY-AA yerine ay adı ve yılla yazılır. */
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const ayAdi = (a: string) => { const m = /^(\d{4})-(\d{2})$/.exec(a); return m && +m[2]! >= 1 && +m[2]! <= 12 ? `${AYLAR[+m[2]! - 1]} ${m[1]}` : a; };
 const e = (x: number | null) => (x ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** YG-930: YATONET 360 aylık işletme giderleri ve tavan. */
 export function IsletmeGideri() {
@@ -18,12 +21,32 @@ export function IsletmeGideri() {
     {/* CEO 14.12.2026: boş bölümde kimin ne gireceği yazılır; aylar ve kalemler tablo */}
     <div className="not">Aylık tavan {e(v.tavan)} EUR. Tavanı aşan gider gerekçesiyle CEO onayına gider. Gideri Bilgi Teknolojileri ve Firma Yönetimi Direktörü veya Bilgi İşlem Müdürü girer.</div>
     {v.aylar.length === 0 && v.kalemler.length === 0 && <Bos m="İşletme gideri kaydı bulunmamaktadır." adim={v.giren ? 'Sunucu, alan adı, SMS ve benzeri aylık YATONET 360 giderlerini aşağıdaki formla giriniz.' : 'Gider girildiğinde aylık toplam ve kalemler burada görünür.'} />}
+    {v.aylar.length > 0 && <GiderGrafigi aylar={v.aylar} tavan={v.tavan} />}
     {v.aylar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ay</th><th className="tutar">Toplam (EUR)</th><th className="tutar">Onayda (EUR)</th><th className="sut-dar">Tavan</th></tr></thead>
-      <tbody>{v.aylar.map((a) => <tr key={a.ay}><td data-ad="Ay"><b>{a.ay}</b></td><td data-ad="Toplam (EUR)" className="tutar">{e(a.toplam)}</td><td data-ad="Onayda (EUR)" className="tutar">{a.onayda ? e(a.onayda) : '—'}</td>
+      <tbody>{v.aylar.map((a) => <tr key={a.ay}><td data-ad="Ay"><b>{ayAdi(a.ay)}</b></td><td data-ad="Toplam (EUR)" className="tutar">{e(a.toplam)}</td><td data-ad="Onayda (EUR)" className="tutar">{a.onayda ? e(a.onayda) : '—'}</td>
         <td data-ad="Tavan" className="sut-dar">{(a.toplam ?? 0) > v.tavan ? <em className="rozet kirmizi">Aşıldı</em> : <em className="rozet yesil">İçinde</em>}</td></tr>)}</tbody></STablo></div>}
     {v.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Ay</th><th>Kalem</th><th>Sağlayıcı</th><th className="tutar">Tutar (EUR)</th><th className="sut-dar">Durum</th><th>Gerekçe</th></tr></thead>
-      <tbody>{v.kalemler.map((k) => <tr key={k.kimlik}><td data-ad="Ay" className="sut-dar">{k.ay}</td><td data-ad="Kalem"><b>{k.kalem}</b></td><td data-ad="Sağlayıcı">{k.saglayici}</td><td data-ad="Tutar (EUR)" className="tutar">{e(k.tutar_eur)}</td>
+      <tbody>{v.kalemler.map((k) => <tr key={k.kimlik}><td data-ad="Ay" className="sut-dar">{ayAdi(k.ay)}</td><td data-ad="Kalem"><b>{k.kalem}</b></td><td data-ad="Sağlayıcı">{k.saglayici}</td><td data-ad="Tutar (EUR)" className="tutar">{e(k.tutar_eur)}</td>
         <td data-ad="Durum" className="sut-dar"><em className={`rozet ${k.durum === 'Onayda' ? 'sari' : k.durum === 'Reddedildi' ? 'kirmizi' : 'yesil'}`}>{k.durum}</em></td><td data-ad="Gerekçe">{k.gerekce ?? '—'}</td></tr>)}</tbody></STablo></div>}
     {v.giren && <div className="tam"><div className="yan">{al('ay', 'Ay', 'month')}{al('kalem', 'Kalem')}{al('saglayici', 'Sağlayıcı')}{al('tutar', 'Tutar (EUR)')}</div>{al('gerekce', 'Gerekçe (tavan aşılırsa)')}
       <button className="btn2 kucuk" onClick={() => void istek<{ durum: string }>('/yatonet-gideri', { ay: g.ay, kalem: g.kalem, saglayici: g.saglayici, tutar: sayiOku(g.tutar ?? ''), gerekce: g.gerekce }).then((r) => { setM(r.durum === 'Onayda' ? 'Tavan aşıldı; gider CEO onayına gönderildi.' : 'Gider kaydedildi.'); setG({}); return yk(); }).catch((x) => setM(x.message))}>Kaydet</button></div>}</details>;
+}
+
+/** CEO 18.12.2026: son 12 ayın gideri sütun grafikte; kayıtlı ve onaylanan koyu, onaydaki açık; kesikli çizgi aylık tavan. Tavanı aşan ay kırmızı. */
+function GiderGrafigi({ aylar, tavan }: { aylar: { ay: string; toplam: number | null; onayda: number | null }[]; tavan: number }) {
+  const l = [...aylar].sort((a, b) => a.ay.localeCompare(b.ay)).slice(-12);
+  const tepe = Math.max(tavan, ...l.map((a) => (a.toplam ?? 0) + (a.onayda ?? 0))) * 1.12 || 1;
+  const yuz = (x: number) => `${(x / tepe) * 100}%`;
+  return <div className="gider-grafik" role="img" aria-label="Aylık işletme gideri ve tavan grafiği">
+    <div className="gg-alan">
+      <div className="gg-tavan" style={{ bottom: yuz(tavan) }}><span>Tavan {e(tavan)}</span></div>
+      {l.map((a) => { const t = a.toplam ?? 0; const o = a.onayda ?? 0; const asim = t > tavan;
+        return <div key={a.ay} className="gg-sutun" title={`${ayAdi(a.ay)}: ${e(t)} EUR${o ? ` · onayda ${e(o)} EUR` : ''}`}>
+          <span className="gg-deger">{e(t + o)}</span>
+          <div className="gg-cubuk">{o > 0 && <i className="gg-onayda" style={{ height: yuz(o) }} />}<i className={`gg-toplam${asim ? ' asim' : ''}`} style={{ height: yuz(t) }} /></div>
+          <span className="gg-ay">{ayAdi(a.ay).replace(/ (\d{2})(\d{2})$/, ' $2')}</span>
+        </div>; })}
+    </div>
+    <div className="gg-aciklama"><span><i className="gg-toplam" />Kayıtlı ve Onaylanan</span><span><i className="gg-onayda" />Onayda</span><span><i className="gg-toplam asim" />Tavanı Aşan</span><span><i className="gg-tavan-imi" />Aylık Tavan</span></div>
+  </div>;
 }
