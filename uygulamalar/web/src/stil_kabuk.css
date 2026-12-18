@@ -62,14 +62,15 @@
 .gerekce textarea, .ozet textarea { resize: vertical; }
 .uyari { background: var(--abz); border-left: 4px solid var(--brz); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--lac); margin-top: 8px; }
 .izgara-ust { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: stretch; } /* CEO 11.12.2026: [kur] [bugün] [duyuru] */
-.izgara-ust > .duyuru { flex: 1 1 260px; min-width: 0; }
-.izgara-ust > .kur { flex: 0 1 auto; }
+.izgara-ust > .duyuru { flex: 1 1 100%; min-width: 0; } /* CEO 18.12.2026: üstte kur + tarih ince bandı, duyuru altta tam genişlik */
+.izgara-ust > .kur { flex: 1 1 auto; }
 .kur { background: linear-gradient(180deg, #EEF3F9, #E3EBF5); border-left: 4px solid var(--lac); }
 .kur b { color: var(--lac); font-size: 13px; }
 /* CEO 11.12.2026: kur kutusu; döviz kodu bronz, değer lacivert ve büyük; tarih en sağda ayrı kutucukta gün ve saatle. */
 .ozet.kur { display: flex; align-items: center; gap: 14px; }
-.bugun-kutu { margin-top: 10px; align-self: stretch; align-content: center; }
-.kur-govde { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.bugun-kutu { margin-top: 10px; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 18px; }
+.kur-govde { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.kur-govde .kur-alt { flex-basis: 100%; }
 .kur-satir { display: flex; flex-wrap: nowrap; gap: 8px; } /* kurlar tek satırda */
 .kur-kalem { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; background: #fff; border: 1px solid #D5DEEA; border-radius: 8px; }
 .kur-pb { color: var(--brz-metin); font-weight: 700; font-size: 12.5px; letter-spacing: .06em; }
@@ -1461,3 +1462,43 @@ table.dengeli th:not(:first-child), table.dengeli td:not(:first-child) { text-al
 }
 .talimat-dugme:hover, .bd-gizle:hover, .hap:hover, input[type="file"]::file-selector-button:hover { background: #D3DEEE; border-color: #7F97B8; }
 .btn2 { box-shadow: 0 1px 3px rgba(22, 36, 66, .15); }
+
+/* CEO 18.12.2026: duyurular ayrık satırlar; Okudum başlığın yanında, uzun metin kısaltılır */
+.duyuru .duyuru-satir { padding: 10px 0; border-top: 1px solid rgba(176, 125, 66, .22); }
+.duyuru > b + .duyuru-satir, .duyuru > .hata + .duyuru-satir { border-top: none; }
+.duyuru-baslik { font-weight: 600; color: var(--lac); }
+.duyuru .duyuru-okudum { margin-top: 0; padding: 4px 12px; }
+.duyuru-govde { margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.duyuru-govde.acik { display: block; }
+.duyuru-devam { background: none; border: none; padding: 0; margin-top: 2px; color: var(--brz-metin); font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: underline; }
+/* CEO 18.12.2026: ikiz görev tablosunda sütunlar dengeli: Kişi, Rol ve Bağlı Roller geniş; tür ve tarih dar */
+.ikiz-tablo { table-layout: fixed; width: 100%; }
+.ikiz-tablo.ikiz-tum th:nth-child(1) { width: 22%; } .ikiz-tablo.ikiz-tum th:nth-child(2) { width: 30%; } .ikiz-tablo.ikiz-tum th:nth-child(3) { width: 15%; } .ikiz-tablo.ikiz-tum th:nth-child(4) { width: 20%; } .ikiz-tablo.ikiz-tum th:nth-child(5) { width: 13%; }
+.ikiz-tablo:not(.ikiz-tum) th:nth-child(1) { width: 38%; } .ikiz-tablo:not(.ikiz-tum) th:nth-child(2) { width: 18%; } .ikiz-tablo:not(.ikiz-tum) th:nth-child(3) { width: 28%; } .ikiz-tablo:not(.ikiz-tum) th:nth-child(4) { width: 16%; }
+.ikiz-tablo td, .ikiz-tablo th { padding-left: 14px; padding-right: 14px; }
+.ikiz-tablo td:nth-last-child(1), .ikiz-tablo th:nth-last-child(1) { text-align: center; }
+.ikiz-tablo td:nth-last-child(3), .ikiz-tablo th:nth-last-child(3) { text-align: center; }
+
+/* CEO 18.12.2026: İşlem sütunu kaydın altında işlem satırı; zebra kayıt + işlem satırı çiftine göre */
+table.islem-alt:not(.kapsama) tbody tr:nth-child(n) td { background: #fff; }
+table.islem-alt:not(.kapsama) tbody tr.cift:nth-child(n) td { background: #F8F4ED; }
+table.islem-alt tbody tr.islemli td { border-bottom: none; padding-bottom: 4px; }
+table.islem-alt tbody tr.islem-satiri td { padding-top: 2px; padding-bottom: 12px; text-align: left; }
+.islem-ic { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border: 1px dashed rgba(176, 125, 66, .35); border-radius: 8px; background: rgba(255, 255, 255, .55); }
+.islem-ic > * { margin-top: 0 !important; }
+.islem-ic > label, .islem-ic > .not, .islem-ic > textarea, .islem-ic > input:not([type=checkbox]):not([type=radio]), .islem-ic > select, .islem-ic > div:not(.satir-dugme) { flex: 1 1 100%; max-width: 620px; }
+.islem-ic textarea { min-height: 44px; }
+
+/* CEO 18.12.2026: idari bütçe grafiği ve kısa alanlar yan yana */
+.ia-yan { display: flex; flex-wrap: wrap; gap: 0 12px; } .ia-yan > span { flex: 1 1 160px; min-width: 0; } .ia-yan > span:nth-child(2) { flex-grow: 3; }
+.butce-grafik { display: grid; gap: 12px; margin: 12px 0; }
+.bg-yil { background: #fff; border: 1px solid var(--ciz); border-left: 4px solid var(--lac); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+.bg-baslik { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; color: var(--lac); }
+.bg-satir { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr minmax(150px, auto); align-items: center; gap: 10px; font-size: 14px; }
+.bg-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-cubuk { height: 12px; background: #EFE7DA; border-radius: 6px; overflow: hidden; }
+.bg-cubuk i { display: block; height: 100%; background: #2E7D4F; border-radius: 6px; }
+.bg-cubuk i.uyari { background: #C9A227; } .bg-cubuk i.asim { background: #B3261E; }
+.bg-cubuk.kalem i { background: var(--brz); }
+.bg-deger { text-align: right; font-variant-numeric: tabular-nums; color: var(--lac); white-space: nowrap; }
+@media (max-width: 560px) { .bg-satir { grid-template-columns: 1fr; gap: 3px; } .bg-deger { text-align: left; } }

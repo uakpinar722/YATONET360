@@ -69,6 +69,8 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
       sarf: await q(`SELECT kimlik, ad, birim, miktar, kritik_seviye, miktar <= kritik_seviye kritik FROM sarf_malzeme ORDER BY ad`),
       sozlesmeler: mud ? await q(`SELECT kimlik, sozlesme_no, karsi_taraf, konu, baslangic::text, bitis::text, yillik_tutar_eur, durum, (bitis - current_date) kalan FROM ofis_sozlesmesi ORDER BY bitis`) : [],
       butce: mud ? await q(`SELECT kimlik, yil, kalem, tutar_eur, durum FROM idari_butce ORDER BY yil DESC, kalem`) : [],
+      // CEO 18.12.2026: bütçe grafiği için yıllık gerçekleşen; onaylanan ve teslim alınan siparişler, sipariş yılına göre
+      butceGerceklesen: mud ? await q(`SELECT extract(year FROM (olusturma_zamani AT TIME ZONE 'Europe/Istanbul'))::int AS yil, sum(siparis_tutar_eur) AS tutar FROM idari_talep WHERE durum IN ('Sipariş Onaylandı', 'Teslim Alındı') AND siparis_tutar_eur IS NOT NULL GROUP BY 1`) : [],
       uyarilar: await q(`SELECT c.kimlik, c.baslik, c.ozet, c.son_zaman FROM is_karti c WHERE c.tur = 'İdari Uyarı' AND c.durum = 'Bekliyor' AND c.sahip_rol_ref = $1 ORDER BY c.olusturma_zamani DESC`, [await rolId(b.db, mud ? MUD : SOR)]),
     };
   });

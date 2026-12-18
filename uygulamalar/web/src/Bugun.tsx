@@ -334,6 +334,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
   const aranan = ara.trim().toLocaleLowerCase('tr');
   const uyar = <T extends { baslik: string; ozet?: string | null; dosya_no?: string | null }>(l: T[]) => l.filter((k) => `${k.baslik} ${k.ozet ?? ''} ${k.dosya_no ?? ''}`.toLocaleLowerCase('tr').includes(aranan));
   const veri: BugunVeri = aranan ? { ...veriTam, onay: uyar(veriTam.onay), islem: uyar(veriTam.islem), gorev: uyar(veriTam.gorev), iade: uyar(veriTam.iade), gonderilmis: uyar(veriTam.gonderilmis), sureUyarilari: uyar(veriTam.sureUyarilari), zincirde: veriTam.zincirde ? uyar(veriTam.zincirde) : veriTam.zincirde } : veriTam;
+  const [acikDuyuru, setAcikDuyuru] = useState<Set<string>>(() => new Set()); // CEO 18.12.2026: uzun duyuru iki satır, Devamı ile açılır
   const okudum = (id: string) => istek(`/duyuru/${id}/okudum`, {}).then(yenile).catch((e) => setDHata(e.message));
   return (
     <>
@@ -349,10 +350,10 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
           {veri.duyurular.filter((d) => d.tur !== 'Özel Gün').length === 0 && <div className="not">Yayında duyuru bulunmamaktadır.<div className="ilk-adim">İlk adım: Yeni duyuru yayımlandığında burada görünür.</div></div>}
           {veri.duyurular.filter((d) => d.tur !== 'Özel Gün').map((d) => (
             <div key={d.kimlik} className="duyuru-satir">
-              <div className="ust2"><span>{d.baslik}</span>{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}</div>
-              {d.govde && <div className="not">{d.govde}</div>}
+              <div className="ust2"><span className="duyuru-baslik">{d.baslik}</span><span className="ust2-rozetler">{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}{d.zorunlu && <button className="btn2 kucuk evet duyuru-okudum" onClick={() => void okudum(d.kimlik)}>Okudum</button>}</span></div>
+              {d.govde && <div className={`not duyuru-govde${acikDuyuru.has(d.kimlik) ? ' acik' : ''}`}>{d.govde}</div>}
+              {d.govde && d.govde.length > 160 && <button type="button" className="baglanti duyuru-devam" onClick={() => setAcikDuyuru((s) => { const y = new Set(s); if (y.has(d.kimlik)) y.delete(d.kimlik); else y.add(d.kimlik); return y; })}>{acikDuyuru.has(d.kimlik) ? 'Kısalt' : 'Devamı'}</button>}
               {d.ek_belge_ref && d.ek_surum && <a className="not" href={`/api/belge/${d.ek_belge_ref}/surum/${d.ek_surum}/indir`}>Eki İndir</a>}
-              {d.zorunlu && <button className="btn2 kucuk evet" onClick={() => void okudum(d.kimlik)}>Okudum</button>}
             </div>
           ))}
         </div>

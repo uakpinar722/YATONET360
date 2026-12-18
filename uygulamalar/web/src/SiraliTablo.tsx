@@ -34,13 +34,44 @@ function karsilastir(a: string, b: string): number {
 /** Sayfalı tabloda sıralama tüm veride yapılmalıdır: onSirala verilirse STablo satırları kendisi sıralamaz, sütun ve yönü üst bileşene bildirir. */
 export type Sira = { i: number; yon: 1 | -1 } | null;
 const anaSatir = (r: Oge): Oge | null => { const ilk = Children.toArray(r.props.children)[0] as Oge | undefined; return ilk && isValidElement(ilk) && ilk.type === 'tr' ? ilk : null; };
+/**
+ * CEO 18.12.2026: son sütun "İşlem" ise işlem alanı (form, gerekçe, düğmeler) kaydın altında tam genişlikte ayrı satıra iner;
+ * diğer sütunlar rahatlar. İşlem hücresi boş olan kayıtta alt satır çıkmaz. Zebra, kayıt ve işlem satırı birlikte boyanır.
+ */
+function islemAyir(baslikSatiri: Oge, satirlar: Oge[]): { baslik: Oge; satirlar: Oge[] } | null {
+  const ths = Children.toArray(baslikSatiri.props.children) as Oge[]; const son = ths.length - 1;
+  if (son < 1 || metin(ths[son]!.props.children).trim() !== 'İşlem') return null;
+  const bol = (tr: Oge, cift: boolean, k: string): Oge[] => {
+    const tds = Children.toArray(tr.props.children) as Oge[]; const td = tds[son];
+    const cls = `${(tr.props.className as string | undefined) ?? ''}${cift ? ' cift' : ''}`;
+    if (tds.length !== ths.length || !td || !isValidElement(td)) return [cloneElement(tr, { key: k, className: cls.trim() || undefined })];
+    const ic = td.props.children; const bos = Children.toArray(ic).length === 0;
+    const ana = cloneElement(tr, { key: k, className: `${cls} ${bos ? '' : 'islemli'}`.trim() || undefined }, tds.slice(0, son));
+    return bos ? [ana] : [ana, <tr key={`${k}-islem`} className={`islem-satiri${cift ? ' cift' : ''}`}><td colSpan={son} data-ad="İşlem" className={(td.props.className as string | undefined) ?? undefined}><div className="islem-ic">{ic}</div></td></tr>];
+  };
+  const yeni = satirlar.flatMap((s, i) => {
+    const cift = i % 2 === 1; const k = String(s.key ?? i);
+    if (s.type === 'tr') return bol(s, cift, k);
+    if (s.type === Fragment) { const parca = Children.toArray(s.props.children) as Oge[]; return parca.flatMap((x, j) => (j === 0 && isValidElement(x) && x.type === 'tr' ? bol(x, cift, `${k}-${j}`) : isValidElement(x) && x.type === 'tr' ? [cloneElement(x, { key: `${k}-${j}`, className: `${(x.props.className as string | undefined) ?? ''}${cift ? ' cift' : ''}`.trim() || undefined })] : [x])); }
+    return [s];
+  });
+  return { baslik: cloneElement(baslikSatiri, {}, ths.slice(0, son)), satirlar: yeni };
+}
+
 export function STablo({ children, onSirala, sira, ...p }: TableHTMLAttributes<HTMLTableElement> & { onSirala?: (s: Sira) => void; sira?: Sira }) {
   const [ic, setIc] = useState<Sira>(null); const s = onSirala ? (sira ?? null) : ic; const setS = (x: Sira) => (onSirala ? onSirala(x) : setIc(x));
   const parca = Children.toArray(children) as Oge[];
   const thead = parca.find((c) => isValidElement(c) && c.type === 'thead'); const tbody = parca.find((c) => isValidElement(c) && c.type === 'tbody');
   const baslikSatiri = thead ? (Children.toArray(thead.props.children)[0] as Oge | undefined) : undefined;
   const satirlar = tbody ? (Children.toArray(tbody.props.children) as Oge[]) : [];
-  if (!thead || !tbody || !baslikSatiri || (satirlar.length < 2 && !onSirala) || !satirlar.every((r) => isValidElement(r) && (r.type === 'tr' || (r.type === Fragment && anaSatir(r) !== null)))) return <table {...p}>{children}</table>;
+  const uygun = Boolean(thead && tbody && baslikSatiri) && satirlar.every((r) => isValidElement(r) && (r.type === 'tr' || (r.type === Fragment && anaSatir(r) !== null)));
+  const islemli = (bs: Oge, ss: Oge[]) => { const a = islemAyir(bs, ss); return a ? { ...a, sinif: `${(p.className as string | undefined) ?? ''} islem-alt`.trim() } : { baslik: bs, satirlar: ss, sinif: p.className }; };
+  if (!uygun || (satirlar.length < 2 && !onSirala)) {
+    if (!uygun || !thead || !tbody || !baslikSatiri) return <table {...p}>{children}</table>;
+    const a = islemli(baslikSatiri, satirlar);
+    return <table {...p} className={a.sinif}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, a.baslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, a.satirlar) : c))}</table>;
+  }
+  if (!thead || !tbody || !baslikSatiri) return <table {...p}>{children}</table>;
   const basliklar = Children.toArray(baslikSatiri.props.children) as Oge[];
   const yeniBaslik = cloneElement(baslikSatiri, {}, basliklar.map((th, i) => {
     const et = metin(th.props.children); if (!et) return th;
@@ -52,7 +83,8 @@ export function STablo({ children, onSirala, sira, ...p }: TableHTMLAttributes<H
   // CEO 16.12.2026: satır ve altında açılan form satırı (Fragment) birlikte sıralanır; değer ilk satırdan okunur.
   const hucre = (r: Oge, i: number) => { const tr = r.type === Fragment ? anaSatir(r)! : r; return metin((Children.toArray(tr.props.children)[i] as ReactNode) ?? ''); };
   const sirali = s && !onSirala ? [...satirlar].sort((a, b) => karsilastir(hucre(a, s.i), hucre(b, s.i)) * s.yon) : satirlar;
-  return <table {...p}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, yeniBaslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, sirali) : c))}</table>;
+  const a = islemli(yeniBaslik, sirali);
+  return <table {...p} className={a.sinif}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, a.baslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, a.satirlar) : c))}</table>;
 }
 
 /** CEO 15.12.2026: liste tablolarında durum rozeti rengi; anlamı açık olmayan değer lacivert (nötr) kalır. */
