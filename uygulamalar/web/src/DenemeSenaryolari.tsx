@@ -150,7 +150,7 @@ function GidenIletiler() {
   useEffect(() => { void yukle(); const z = setInterval(() => void yukle(), 15_000); return () => clearInterval(z); }, []);
   const kod = (m: string) => /([0-9]{6})/.exec(m)?.[1];
   return <>
-    <Bolum b="Giden İletiler (Onay Kodları)" ek={<button type="button" className="btn2 kucuk" onClick={() => void yukle()}>Yenile</button>} />
+    <Bolum b="Giden İletiler (Onay Kodları)" ek={<button type="button" className="btn2 kucuk birincil" onClick={() => void yukle()}>Yenile</button>} />
     {hata && <div className="hata" role="alert">{hata}</div>}
     {l && l.length === 0 && <Bos m="Deneme hesaplarına giden ileti bulunmamaktadır." adim="Onay ekranında Kodu E-postayla Gönder'e bastığınızda kod birkaç saniye içinde burada görünür." />}
     {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Alıcı</th><th className="sut-dar">Kod</th><th>İleti</th></tr></thead>
