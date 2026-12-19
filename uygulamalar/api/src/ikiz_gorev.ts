@@ -3,7 +3,8 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { asilRolIsaretle, ikizRolAta } from './erisim_arayuz.js';
+import { asilRolIsaretle, ikizAtamaDuzelt, ikizRolAta, planDisiGeciciKapat } from './erisim_arayuz.js';
+import { rolVekaletiKapat } from './vekalet.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
@@ -108,10 +109,8 @@ export async function ikizPlaniUygula(c: PoolClient, yapan: string | null) {
   // 2) Plan dışı ikiz görev / geçici vekil atamaları kapanır (kayıt kalır; bitiş tarihi yazılır, bağlı vekâlet kapanır).
   const kapanan: { kimlik: string; kullanici: string; rol: string }[] = [];
   for (const [k, roller] of izinli) {
-    for (const a of (await c.query(`UPDATE rol_atamasi a SET atama_durumu = 'Kapalı', bitis_tarihi = greatest(a.baslangic_tarihi, current_date) FROM rol r
-        WHERE r.kimlik = a.rol_ref AND a.kullanici_ref = $1 AND a.atama_turu IN ${GECICI} AND a.atama_durumu = 'Aktif' AND NOT (a.rol_ref = ANY($2::text[]))
-        RETURNING a.kimlik, a.rol_ref, a.atama_turu, r.rol_adi`, [k, [...roller]])).rows) {
-      await c.query(`UPDATE vekalet SET durum = 'Kapalı', kapanis_zamani = now() WHERE asil_ref = $1 AND rol_ref = $2 AND durum = 'Aktif'`, [k, a.rol_ref]);
+    for (const a of await planDisiGeciciKapat(c, k, [...roller])) {
+      await rolVekaletiKapat(c, k, a.rol_ref);
       kapanan.push({ kimlik: a.kimlik, kullanici: k, rol: a.rol_ref });
       const ad = (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0]?.ad_soyad as string;
       sonuc.kapanan.push(`${ad} → ${a.rol_adi} (${a.atama_turu})`);
@@ -125,7 +124,7 @@ export async function ikizPlaniUygula(c: PoolClient, yapan: string | null) {
     if (v) {
       const bagli = [...(v.bagli_roller as string[])].sort().join(','); const hedef = [...(p.bagli_roller as string[])].sort().join(',');
       if (['Geçici Vekil', 'İkiz Görev'].includes(v.atama_turu) && (v.atama_turu !== p.atama_turu || bagli !== hedef)) {
-        await c.query(`UPDATE rol_atamasi SET atama_turu = $2, bagli_roller = $3 WHERE kimlik = $1`, [v.kimlik, p.atama_turu, p.bagli_roller]);
+        await ikizAtamaDuzelt(c, v.kimlik, p.atama_turu, p.bagli_roller);
         sonuc.duzeltilen.push(`${etiket}: ${v.atama_turu} → ${p.atama_turu}`);
       } else sonuc.atlanan.push(`${etiket}: zaten atanmış`);
       continue;

@@ -1,5 +1,6 @@
 import { bildir } from './bildirim.js';
 import type { FastifyInstance } from 'fastify';
+import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { kayitNo } from './erisim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -10,6 +11,11 @@ const EN_COK_GUN = 30; // YG-1056
 const NEDEN = ['İzin', 'Hastalık', 'Görev değişikliği', 'Ayrılık', 'Ulaşım veya olağanüstü durum', 'Diğer']; // CEO 11.12.2026: Diğer seçilince gerekçe zorunlu (göç 0616)
 
 interface Satir { kullanici: string; ad_soyad: string; rol: string; rol_adi: string; birim: string; kademe: string }
+
+/** İKZ-2 uyumu: kapanan ikiz görev / geçici vekil atamasına bağlı etkin vekâlet kapanır. */
+export async function rolVekaletiKapat(db: Pick<Pool | PoolClient, 'query'>, asil: string, rol: string): Promise<void> {
+  await db.query(`UPDATE vekalet SET durum = 'Kapalı', kapanis_zamani = now() WHERE asil_ref = $1 AND rol_ref = $2 AND durum = 'Aktif'`, [asil, rol]);
+}
 
 export function vekaletYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
