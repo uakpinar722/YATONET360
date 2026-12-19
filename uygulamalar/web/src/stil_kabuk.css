@@ -1579,3 +1579,12 @@ i.gg-toplam { background: var(--lac); } i.gg-toplam.asim { background: #B3261E; 
 .zorunlu-et b { color: var(--hata); }
 .adimlar .adim-bas { justify-content: flex-start; text-align: left; box-shadow: none; border-radius: 10px; }
 .adimlar .adim-yazi { align-items: flex-start; text-align: left; }
+/* EKS-7 düzeltme (koordinatör 19.12): adım içindeki kutular numaralanmaz (adımın kendisi numaradır); acil kutusu kısa ve kırmızı; sayaçlar web'de tek satır, telefonda 2×2. */
+main .adim-govde .bolum { counter-increment: none; }
+main .adim-govde .bolum::before { content: none; }
+.acil-kutu { border-color: #EDC4BF; border-left: 6px solid var(--hata); background: linear-gradient(180deg, #fff, #FFF4F2); }
+.acil-kutu > .hata:first-child { margin-top: 0; }
+.acil-kutu > .btn.hayir { margin-top: 10px; }
+.sayilar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 560px) { .sayilar { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-columns: auto; } }
+@media (max-width: 760px) { .kabuk { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); } } /* EKS-7: alt menü iki satırlı etikette 95 px'e çıkıyor; sayfa sonu (logo) menünün altında kalmaz */

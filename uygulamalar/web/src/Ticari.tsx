@@ -650,18 +650,16 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       </Blok>,
       ['Başlangıç Kontrolünde', 'Aktif', 'Tamamlandı'].includes(s) && <Blok key="fo" baslik="Fotoğraf Yükle">{/* YG-1574 */}<BelgeSec ad="Saha Fotoğrafı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={foto} sec={setFoto} />{foto && <div className="not">Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz.</div>}</Blok>,
       s === 'Aktif' && <GunlukKayit key="gk" isEmri={acik.kimlik} yap={yap} />,
-      s === 'Aktif' && parca,
+      ['Aktif', 'Tamamlandı'].includes(s) && parca, // parça girişi çalışırken, Teslim Talebi işi bitirir
       !yanitta && <Zorunlu key="mf" metin="Kaptan veya mürettebattan menfaat talebi gelirse hemen bildiriniz."><MenfaatBildir isEmri={acik.kimlik} /></Zorunlu>,
       diger.length > 0 && <details key="dg"><summary>Diğer İşlemler</summary><Talimat b="Diğer İşlemler" />{diger}</details>,
     ].filter(Boolean);
     const rapor = [
       t === 'KN' && !yanitta && <FirmaRapor key="fr" isEmri={acik.kimlik} yap={yap} />,
       t === 'KN' && !yanitta && <FirmaFiyat key="ff" dosya={acik.dosya} yap={yap} />,
-      t === 'KN' && s === 'Tamamlandı' && parca,
       t === 'AC' && ['Aktif', 'Tamamlandı', 'Kapalı'].includes(s) && <AcilSonucFirma key="as" isEmri={acik.kimlik} yap={yap} />,
     ].filter(Boolean);
     const hakedis = [
-      t !== 'KN' && s === 'Tamamlandı' && parca,
       ['Aktif', 'Tamamlandı'].includes(s) && <Blok key="hk" baslik="Hakediş">
         <div className="not">Ara ve nihai hakediş bu ekrandan verilir; iş emri bedelini tamamlayan hakediş nihai hakediş olarak kaydedilir.</div>{/* YG-1430 */}
         <BelgeSec ad="Hakediş Kanıtı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={belge} sec={setBelge} />
@@ -673,16 +671,16 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     const raporVar = t === 'KN' || t === 'AC';
     const adimlar: Adim[] = [
       { ad: 'Yanıt', durum: yanitta ? 'simdi' : 'bitti', ozet: 'Yanıt verildi', gelecek: '', icerik: yanit.length ? yanit : null },
-      { ad: 'İlerleme ve Fotoğraf', durum: calisiyor ? 'simdi' : yanitta ? 'sonra' : 'bitti', ozet: s === 'Tamamlandı' ? 'İş tamamlandı' : 'Tamamlandı', gelecek: 'İş emrini kabul ettiğinizde ilerleme, fotoğraf ve günlük kayıt bu adımda girilir.', icerik: ilerleme.length ? ilerleme : null },
+      { ad: 'İlerleme ve Fotoğraf', durum: calisiyor ? 'simdi' : yanitta ? 'sonra' : 'bitti', ozet: s === 'Tamamlandı' ? 'İş tamamlandı · Parça girişi ve teslim talebi bu adımda' : 'Tamamlandı', gelecek: 'İş emrini kabul ettiğinizde ilerleme, fotoğraf, parça girişi ve teslim bu adımda girilir.', icerik: ilerleme.length ? ilerleme : null },
       ...(raporVar ? [{ ad: 'Rapor', durum: (s === 'Tamamlandı' ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'Rapor adımı tamamlandı', gelecek: t === 'KN' ? 'Keşif sonrası teknik raporunuzu ve fiyat teklifinizi bu adımda gönderirsiniz.' : 'Acil müdahale sonucunu bu adımda bildirirsiniz.', icerik: rapor.length ? rapor : null }] : []),
-      ...(t !== 'KN' ? [{ ad: 'Hakediş', durum: (s === 'Tamamlandı' && !raporVar ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'İş emri kapandı', gelecek: 'İş tamamlanınca teslim ve hakedişinizi bu adımda gönderirsiniz.', icerik: hakedis.length ? hakedis : null }] : []),
+      ...(t !== 'KN' ? [{ ad: 'Hakediş', durum: (s === 'Tamamlandı' && !raporVar ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'İş emri kapandı', gelecek: 'İş tamamlanınca hakedişinizi bu adımda gönderirsiniz.', icerik: hakedis.length ? hakedis : null }] : []),
     ];
     return (
       <>
         <button className="lnk" onClick={() => setAcik(null)}>← İş Emirlerim</button>
         <h1>{acik.isEmriNo}</h1><Mesaj />
         {acik.anaIsEmriNo && <div className="not">Bağlı Olduğu İş Emri: {acik.anaIsEmriNo}</div>}
-        <div className="ozet"><div>{acik.yat} · {acik.yatTuru ?? '—'} · {acik.yer}</div><div>{acik.kapsam}</div><div>Bedel: {eur(acik.bedel)} · {acik.statu}</div>{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
+        <div className="ozet"><div>{acik.yat} · {acik.yatTuru ?? '—'} · {acik.yer}</div>{(acik.kapsam ?? '').trim().length > 2 && <div>{acik.kapsam}</div>}<div>Bedel: {eur(acik.bedel)} · {acik.statu}</div>{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
         {acik.secilmeyenKalemler && <div className="uyari" role="note">Seçilmeyen opsiyon ve alternatifler (uygulanmaz): {acik.secilmeyenKalemler}</div>}
         {(acik.kalemler.length > 0 || acik.bolgeler) && <details open={s === 'Kabul Bekliyor'}><summary>Kapsam</summary><Talimat b="Kapsam" />
           {acik.bolgeler && <BolgeGorunumu bolgeler={acik.bolgeler} />}

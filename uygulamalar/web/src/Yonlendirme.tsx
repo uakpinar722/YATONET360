@@ -100,6 +100,7 @@ const OZEL: Record<string, string> = {
   Atla: 'Turu kapatır; Yardım sayfasından yeniden başlatabilirsiniz.',
   Kapat: 'Pencere kapanır; kayıt değişmez.',
   // EKS-7 (CEO 19.12.2026): Sıradaki Adım ve ana sayfa düğmeleri yalnız ilgili ekrana götürür; fiilden türeyen açıklama yanıltmasın.
+  'Acil Durum Bildir': 'Acil durum formu açılır; türü, yatı ve konumu yazıp Acil Durum düğmesiyle nöbetçiye iletirsiniz.',
   'Talep / Hasar Bildir': 'Talep veya hasar bildirim formu açılır; bildirim türünü formun içinde seçersiniz.',
   'İş Emrini Aç': 'İş emri ayrıntısı açılır; sıradaki adımı oradan tamamlarsınız.',
   'İzni İncele': 'Onayınızı bekleyen yata erişim ve kurtarma izni kartına gidilir.',

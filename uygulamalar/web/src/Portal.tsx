@@ -69,7 +69,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
         </div>
       ))}
       <Bolum b="Hızlı İşlemler" />
-      <div className="dugmeler"><button className="btn2 ertele" onClick={() => setForm(true)}>Talep / Hasar Bildir</button>{/* EKS-4: Hasar Bildir ve Yeni Talep aynı formu açıyordu; tür formun içinde seçilir */}
+      <div className="dugmeler">{(acilOnay || ilkOnay) && <button className="btn2 ertele" onClick={() => setForm(true)}>Talep / Hasar Bildir</button>}{/* EKS-7: bekleyen iş yokken bu düğme Sıradaki Adım kartındadır; aynı ekranda iki kez görünmez */}{/* EKS-4: Hasar Bildir ve Yeni Talep aynı formu açıyordu; tür formun içinde seçilir */}
         <button className="btn2 birincil" onClick={() => setHizli(hizli === 'yat' ? '' : 'yat')}>Yatlarım</button>
         <button className="btn2 birincil" onClick={() => setHizli(hizli === 'garanti' ? '' : 'garanti')}>Garanti Talebi</button></div>
       {hizli === 'yat' && v && <div className="ozet">{[...new Set(v.dosyalar.map((k) => k.yat))].map((y) => <div key={y}><b>{y}</b> · {v.dosyalar.filter((k) => k.yat === y).length} dosya</div>)}{!v.dosyalar.length && <div className="bos">Kayıtlı yatınız bulunmamaktadır.<div className="ilk-adim">İlk adım: Talep / Hasar Bildir ile bildirim yaptığınızda yatınız burada görünür.</div></div>}</div>}
@@ -110,9 +110,9 @@ export function YetkilerimSayfasi({ ben }: { ben: Ben }) {
 }
 
 /** YG-1656: A1, A2, A3, A6, A7 ve A8 ana ekranlarında her zaman görünen Acil Durum bölümü. */
+/** EKS-7 (CEO 19.12.2026): sayfa sonunda kısa kırmızı kutu (112 uyarısı, 112'yi Ara, Acil Durum Bildir); form düğmeyle aynı alanlar ve kurallarla açılır. */
 export function AcilDurumBolumu() {
   return <><PortalToplantilar /><Bolum b="Acil Durum" />
-    <div className="uyari">Yat su alıyor, sürükleniyor, yangın sonrası durum varsa veya bağlama emniyeti tehlikedeyse hemen arayınız. Acil durumlarda lütfen önce 112&apos;yi arayınız.</div>
     <AcilDugmesi /><DestekHattiDugmesi /></>;
 }
 
@@ -120,6 +120,7 @@ function AcilDugmesi() {
   const TUR = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürüklenme veya Bağlama Tehlikesi', 'Kirlilik', 'Diğer'];
   const [f, setF] = useState({ tur: TUR[1]!, yatAdi: '', konum: '', aciklama: '' }); const [t, setT] = useState<string | null>(null); const [msg, setMsg] = useState(''); const [hata, setHata] = useState('');
   const [foto, setFoto] = useState<File | null>(null); // YG-1656: isteğe bağlı fotoğraf
+  const [ac, setAc] = useState(false); // EKS-7: form Acil Durum Bildir ile açılır
   const gonder = async () => {
     setHata('');
     try {
@@ -145,9 +146,11 @@ function AcilDugmesi() {
   }, [t]);
   const u112 = <div className="hata" role="alert" data-t="uyari-112"><b>Acil durumlarda lütfen önce 112&apos;yi arayınız.</b> <a className="btn hayir" href="tel:112">112&apos;yi Ara</a></div>; // YG-1657
   if (t) return <div className="ozet">{u112}<div>{msg}</div>{!mobilde() && <div className="not">Konumunuzun iletilmesi için lütfen bu sayfayı açık tutunuz.</div>}<button className="btn2 hayir" onClick={() => void istek(`/portal/acil/${t}/konum-durdur`, {}).then(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'acil-konum-durdur' })); setT(null); setMsg('Konum gönderimi durduruldu.'); }).catch((e) => setMsg(e.message))}>Konum Göndermeyi Durdur</button></div>;
+  if (!ac) return <div className="ozet acil-kutu">{u112}{msg && <div>{msg}</div>}<button className="btn hayir" onClick={() => setAc(true)}>Acil Durum Bildir</button></div>;
   return (
-    <div className="ozet">
+    <div className="ozet acil-kutu">
       {u112}
+      <div className="uyari">Yat su alıyor, sürükleniyor, yangın sonrası durum varsa veya bağlama emniyeti tehlikedeyse hemen arayınız. Acil durumlarda lütfen önce 112&apos;yi arayınız.</div>
       {hata && <div className="hata" role="alert">{hata}</div>}{msg && <div>{msg}</div>}
       <div className="yan"><label htmlFor="pa-t">Acil Durum Türü</label><select id="pa-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TUR.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="pa-y">Yat</label><input required id="pa-y" value={f.yatAdi} onChange={(e) => setF({ ...f, yatAdi: e.target.value })} /></div>
@@ -156,6 +159,7 @@ function AcilDugmesi() {
       <label htmlFor="pa-f">Fotoğraf (İsteğe Bağlı)</label><input id="pa-f" type="file" accept="image/jpeg,image/png,image/heic" capture="environment" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
       <div className="not">Acil Durum düğmesini kullandığınızda cihazınızın konumu Aydınlatma Metnimizde açıklandığı şekilde işlenir; konum izni vermezseniz yatın kayıtlı konumu iletilir.</div>
       <button className="btn hayir" disabled={!f.yatAdi.trim() || !f.konum.trim() || (f.tur === 'Diğer' && !f.aciklama.trim())} onClick={() => void gonder()}>Acil Durum</button>
+      <button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button>
     </div>
   );
 }
