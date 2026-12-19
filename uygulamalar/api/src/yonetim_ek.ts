@@ -10,8 +10,8 @@ import { raporCalistir } from './rapor_katalogu.js';
 import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Strateji ve Kurumsal Gelişim Direktörü'];
-const DENETIM = ['İç Denetim Müdürü', 'İç Denetçi'];
+const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'];
+const DENETIM = ['Risk Uzmanı'];
 const ONAY = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'];
 /** YG-1462: ilk müşteri payı %30, ilk üç müşteri payı %60 üzerinde sarı uyarı. YG-779: dönüşüm hedefi %70, üç aylık ortalama %60 altında erken uyarı. YG-781: hedef 10, uyarı 15 iş günü. */
 export const ESIK = { ilk1: 30, ilk3: 60, donusumHedef: 70, donusumUyari: 60, maliHedef: 10, maliUyari: 15, orneklem: 0.1, kayipAy: 12 };
@@ -77,7 +77,7 @@ export async function orneklemSec(db: Pool, donem: string): Promise<number> {
   if (!l.length) return 0;
   const sec = l.slice(0, Math.max(1, Math.ceil(l.length * ESIK.orneklem)));
   for (const d of sec) await db.query(`INSERT INTO ic_denetim_orneklemi (donem, dosya_ref, havuz) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [donem, d.kimlik, l.length]);
-  await kartAc(db, { tur: 'İç Denetim Örneklemi', kategori: 'gorev', baslik: `${donem} · İç Denetim Örneklemi (${sec.length}/${l.length} dosya)`, ozet: sec.map((d) => d.dosya_no).join(', '), sahipRol: await rolId(db, 'İç Denetim Müdürü'), nesneTuru: 'Örneklem', nesneKimligi: donem });
+  await kartAc(db, { tur: 'İç Denetim Örneklemi', kategori: 'gorev', baslik: `${donem} · İç Denetim Örneklemi (${sec.length}/${l.length} dosya)`, ozet: sec.map((d) => d.dosya_no).join(', '), sahipRol: await rolId(db, 'Risk Uzmanı'), nesneTuru: 'Örneklem', nesneKimligi: donem });
   return sec.length;
 }
 
@@ -95,7 +95,7 @@ export async function yonetimEkIsle(db: Pool, simdi = new Date()): Promise<numbe
   }
   for (const x of (await maliKapanis(db, '1900-01-01', '1900-01-01', simdi)).filter((x) => x.acik && x.isGunu > ESIK.maliUyari)) {
     if (!(await birKez(db, 'mali-kapanis-15', x.kimlik))) continue;
-    await bildir(db, { olay: `mali-kapanis:${x.kimlik}`, kullanicilar: await kisiler(db, ['Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü']), baslik: `${x.dosyaNo} · Mali Kapanış ${ESIK.maliUyari} İş Gününü Aştı`, ozet: `Teknik kapanıştan bu yana ${x.isGunu} iş günü.`, oncelik: 'Yüksek' }, simdi); n++;
+    await bildir(db, { olay: `mali-kapanis:${x.kimlik}`, kullanicilar: await kisiler(db, ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']), baslik: `${x.dosyaNo} · Mali Kapanış ${ESIK.maliUyari} İş Gününü Aştı`, ozet: `Teknik kapanıştan bu yana ${x.isGunu} iş günü.`, oncelik: 'Yüksek' }, simdi); n++;
   }
   return n;
 }
@@ -110,16 +110,16 @@ export function yonetimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolde(i.oturum!.kullanici, DENETIM))) return yok(y);
     return (await b.db.query(`SELECT o.donem, d.kimlik, d.dosya_no, o.havuz, d.kapanis_zamani, h.ad_soyad denetci, o.atama_zamani FROM ic_denetim_orneklemi o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = o.denetci_ref ORDER BY o.donem DESC, d.dosya_no LIMIT 300`)).rows;
   });
-  // YG-1672: örneklemdeki dosya İç Denetim Müdürünce İç Denetçiye atanır; denetçiye görev açılır, dönemin tüm dosyaları atanınca örneklem görevi kapanır.
+  // YG-1672: örneklemdeki dosya Risk Uzmanınca Risk Uzmanına atanır; denetçiye görev açılır, dönemin tüm dosyaları atanınca örneklem görevi kapanır.
   s.get('/ic-denetim/denetciler', oturumlu, async (i, y) => {
-    if (!(await rolde(i.oturum!.kullanici, ['İç Denetim Müdürü']))) return yok(y);
-    return (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = 'İç Denetçi' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
+    if (!(await rolde(i.oturum!.kullanici, ['Risk Uzmanı']))) return yok(y);
+    return (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = 'Risk Uzmanı' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
   });
   s.post('/ic-denetim/orneklem/ata', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { donem?: string; dosya?: string; denetci?: string };
-    if (!(await rolde(o.kullanici, ['İç Denetim Müdürü']))) return yok(y);
+    if (!(await rolde(o.kullanici, ['Risk Uzmanı']))) return yok(y);
     if (!/^\d{4}-\d{2}$/.test(g.donem ?? '') || !g.dosya || !UUID.test(g.dosya) || !g.denetci) return y.code(400).send({ hata: 'Dönem, dosya ve denetçiyi seçiniz.' });
-    if (!(await rolde(g.denetci, ['İç Denetçi']))) return y.code(400).send({ hata: 'Seçilen kişi İç Denetçi değildir.' });
+    if (!(await rolde(g.denetci, ['Risk Uzmanı']))) return y.code(400).send({ hata: 'Seçilen kişi Risk Uzmanı değildir.' });
     const r = (await b.db.query(`UPDATE ic_denetim_orneklemi o SET denetci_ref = $3, atama_zamani = now() FROM dosya d WHERE d.kimlik = o.dosya_ref AND o.donem = $1 AND o.dosya_ref = $2 RETURNING d.dosya_no`, [g.donem, g.dosya, g.denetci])).rows[0];
     if (!r) return yok(y);
     await kartAc(b.db, { tur: 'Örneklem Denetimi', kategori: 'gorev', baslik: `${g.donem} · ${r.dosya_no} · Örneklem Denetimi`, ozet: 'Kapanan dosyayı iç denetim örneklemi kapsamında inceleyiniz.', sahipKullanici: g.denetci, nesneTuru: 'Dosya', nesneKimligi: g.dosya });

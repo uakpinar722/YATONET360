@@ -3,7 +3,7 @@ import { anahtarSureIsle, sayfala, surumYolu } from '../src/api_surum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { bim: 'Bilgi İşlem Uzmanı', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test125', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

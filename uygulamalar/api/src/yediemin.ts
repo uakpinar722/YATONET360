@@ -14,7 +14,7 @@ kapanisKaydet(TUR, async (c, k, karar) => {
   await c.query(`UPDATE yediemin_talebi SET durum = $2, karar_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onay Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi']);
 });
 
-/** YG-104: LGM veya Çözüm Ortağı yalnız Hukuk ve Uyum Direktörü onayıyla yediemin olur; dosyada aynı anda tek bekleyen talep. */
+/** YG-104: LGM veya Çözüm Ortağı yalnız Hukuk, Risk ve Uyum Direktörü onayıyla yediemin olur; dosyada aynı anda tek bekleyen talep. */
 export async function yedieminMi(db: import("pg").Pool | import("pg").PoolClient, dosya: string): Promise<{ yediemin: string; kurulus: string | null } | null> {
   const r = (await db.query(`SELECT yediemin, kurulus_ref FROM yediemin_talebi WHERE dosya_ref = $1 AND durum = 'Onaylandı' ORDER BY karar_zamani DESC LIMIT 1`, [dosya])).rows[0];
   return r ? { yediemin: r.yediemin, kurulus: r.kurulus_ref } : null;
@@ -41,13 +41,13 @@ export function yedieminYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM yediemin_talebi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu dosyada karar bekleyen yediemin talebi vardır.' });
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     const r = (await b.db.query(`INSERT INTO yediemin_talebi (dosya_ref, yediemin, kurulus_ref, dayanak, belge_ref, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [id, g.yediemin, g.yediemin === 'Çözüm Ortağı' ? g.kurulus : null, g.dayanak.trim(), g.belge || null, o.kullanici])).rows[0];
-    await kartAc(b.db, { tur: TUR, baslik: `${d.dosya_no} · Yediemin Onayı · ${g.yediemin}`, ozet: g.dayanak.trim().slice(0, 300), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Hukuk ve Uyum Direktörü')], nesneTuru: 'Yediemin Talebi', nesneKimligi: r.kimlik });
+    await kartAc(b.db, { tur: TUR, baslik: `${d.dosya_no} · Yediemin Onayı · ${g.yediemin}`, ozet: g.dayanak.trim().slice(0, 300), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü')], nesneTuru: 'Yediemin Talebi', nesneKimligi: r.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yediemin Talebi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { yediemin: g.yediemin }, gerekce: g.dayanak.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
   });
 
   // YG-1446, YG-1505 (BLD-83, D-052): yetkili makam işlemi kaydedilir; açık iş emrinin firmasına BLD-83 (portal + SMS) gider,
-  // Hukuk ve Uyum Direktörüne değerlendirme görevi açılır. Telefon Dosya Sorumlusunun, yoksa kurumsal numaradır (DSH-1).
+  // Hukuk, Risk ve Uyum Direktörüne değerlendirme görevi açılır. Telefon Dosya Sorumlusunun, yoksa kurumsal numaradır (DSH-1).
   s.post('/dosya/:id/yetkili-makam-islemi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { makam?: string; islem?: string; tarih?: string; aciklama?: string; belge?: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
@@ -63,7 +63,7 @@ export function yedieminYollari(s: FastifyInstance, b: Baglam) {
       const firmalar = (await c.query(`SELECT e.kimlik, e.is_emri_no, array_agg(k.kullanici_ref) kullanicilar FROM is_emri e JOIN kurulus_kullanici k ON k.kurulus_ref = e.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('Taslak', 'İptal', 'Kapalı', 'Yerine Geçti', 'Tamamlandı') GROUP BY e.kimlik, e.is_emri_no`, [id])).rows;
       if (tel) for (const e of firmalar) { await bildir(c, { olay: `bld83:${r.kimlik}:${e.kimlik}`, kullanicilar: e.kullanicilar, baslik: `${d.dosya_no} · Yetkili Makam İşlemi`, ozet: await metinGetir(c, 'BLD-83', 'tr', { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, telefon: tel, phone: tel }), sms: true }); firma++; }
       else if (firmalar.length && d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Yetkili Makam İşlemi Firma Bildirimi', kategori: 'islem', baslik: `${d.dosya_no} · Firmayı Arayınız`, ozet: 'Dönüş telefonu tanımlı olmadığından yetkili makam işlemi bildirimi firmaya gönderilemedi; açık iş emrinin firmasını arayarak bildiriniz.', oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Yetkili Makam İşlemi', nesneKimligi: r.kimlik });
-      await kartAc(c, { tur: 'Yetkili Makam İşlemi Değerlendirme', kategori: 'gorev', baslik: `${d.dosya_no} · Yetkili Makam İşlemi · ${g.makam.trim()}`.slice(0, 200), ozet: `${g.islem.trim()} (${g.tarih!.split('-').reverse().join('.')})`.slice(0, 300), oncelik: 'Yüksek', sahipRol: await rolId(c, 'Hukuk ve Uyum Direktörü'), nesneTuru: 'Yetkili Makam İşlemi', nesneKimligi: r.kimlik });
+      await kartAc(c, { tur: 'Yetkili Makam İşlemi Değerlendirme', kategori: 'gorev', baslik: `${d.dosya_no} · Yetkili Makam İşlemi · ${g.makam.trim()}`.slice(0, 200), ozet: `${g.islem.trim()} (${g.tarih!.split('-').reverse().join('.')})`.slice(0, 300), oncelik: 'Yüksek', sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Yetkili Makam İşlemi', nesneKimligi: r.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkili Makam İşlemi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { makam: g.makam.trim(), islem: g.islem.trim(), tarih: g.tarih }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: r.kimlik, bildirilenFirma: firma };

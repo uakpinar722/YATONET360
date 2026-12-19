@@ -11,7 +11,7 @@ import { musteriDurumu } from '../src/portal.js';
 import { sunucuKur } from '../src/sunucu.js';
 
 const VT = 'yatonet360_test12'; const PAROLA = 'Sinama-Parolasi-2026!'; const D = '@deneme.yatonet.local';
-const KADRO: Record<string, string> = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', hd: 'Hukuk ve Uyum Direktörü' };
+const KADRO: Record<string, string> = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', hd: 'Hukuk, Risk ve Uyum Direktörü' };
 let s: FastifyInstance; let sup: pg.Client; let db: pg.Pool;
 const sms = new DenemeKutusu(null), posta = new DenemeKutusu(null);
 const H = { 'x-yatonet': '1' };
@@ -165,7 +165,7 @@ describe('onay ekranı (YG-466, YG-476, YG-1433)', () => {
     for (let i = 0; i < 5; i++) await ist('POST', `/api/onay/${b}/karar`, undefined, { kod: 'x', form: FORM });
     expect((await ist('POST', `/api/onay/${b}/karar`, undefined, { kod: smsKod(), form: FORM })).statusCode).toBe(423);
   });
-  it('haciz beyanında Hukuk ve Uyum Direktörüne değerlendirme kartı açılır', async () => {
+  it('haciz beyanında Hukuk, Risk ve Uyum Direktörüne değerlendirme kartı açılır', async () => {
     const d = await dosyaAc(); const b = await beyanLinki(d.kimlik);
     await ist('POST', `/api/onay/${b}/kod`, undefined, { kanal: 'SMS' });
     expect((await ist('POST', `/api/onay/${b}/karar`, undefined, { kod: smsKod(), form: { mulkiyet: 'Malik', takyidat: ['Haciz'] } })).statusCode).toBe(200);

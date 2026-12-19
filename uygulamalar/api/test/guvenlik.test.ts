@@ -13,7 +13,7 @@ import { saglikIzle, yedekAl, yedekDongusu, yedekGeriYukle, yedekIsle } from '..
 import { kurVeritabani } from '../araclar/kurulum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sy: 'Sistem Yöneticisi', bim: 'Bilgi İşlem Müdürü', bimy: 'Bilgi İşlem Müdür Yardımcısı', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü', de: 'İç Denetim Müdürü', cg: 'CEO' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', sy: 'Bilgi İşlem Uzmanı', bim: 'Bilgi İşlem Uzmanı', bimy: 'Bilgi İşlem Uzmanı', btd: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', de: 'Risk Uzmanı', cg: 'CEO' };
 let o: Ortam; const e = ortamOku(); const K = 'ab'.repeat(32); const VT = 'yatonet360_test51'; const YD = 'yatonet360_test51y';
 const AY = () => ({ veritabani: VT, superParola: e.POSTGRES_SUPER_PAROLA!, anahtar: K, klasor: mkdtempSync(join(tmpdir(), 'yny-')) });
 
@@ -33,7 +33,7 @@ describe('kayıt izi (YG-1183, YG-1185, LOG-1)', () => {
   });
   it('istek üzerinden yapılan değişiklikte kullanıcı izde görünür', async () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-GV','Gv','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Firma Yönetimi Müdürü'`, [o.K.tm]);
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü'`, [o.K.tm]); // R01: firma statü kararı (firma.onay) Direktörde
     const r = await o.ist('POST', `/api/firma/${f}/statu`, await o.gir('tm'), { asama: 'İncelemede', gerekce: 'Belge doğrulaması' }); await o.ist('POST', `/api/firma/${f}/statu`, await o.gir('tm'), { asama: 'Onaylı', ag: 'Aktif', gerekce: 'G' }); expect(r.statusCode, r.body).toBe(200);
     const iz = (await o.sup.query(`SELECT aktor FROM kayit_degisikligi WHERE tablo = 'kurulus' AND nesne = $1 ORDER BY kimlik DESC LIMIT 1`, [f])).rows[0]; expect(iz.aktor).toBe(o.K.tm);
   });
@@ -46,7 +46,7 @@ describe('kayıt izi (YG-1183, YG-1185, LOG-1)', () => {
 
 describe('denetim erişimi (YG-1184, YG-1187)', () => {
   it('arama amaç ve dönem ister, kayda geçer; hassas görüntüleme izlenir', async () => {
-    await o.sup.query(`INSERT INTO rol_izni SELECT kimlik, 'denetim_izi.goruntule' FROM rol WHERE rol_adi = 'İç Denetim Müdürü' ON CONFLICT DO NOTHING`);
+    await o.sup.query(`INSERT INTO rol_izni SELECT kimlik, 'denetim_izi.goruntule' FROM rol WHERE rol_adi = 'Risk Uzmanı' ON CONFLICT DO NOTHING`);
     const c = await o.gir('de'); const u = '/api/denetim/arama';
     expect((await o.ist('GET', u, await o.gir('ds'))).statusCode).toBe(403);
     expect((await o.ist('GET', `${u}?baslangic=2026-01-01&bitis=2099-01-01`, c)).statusCode).toBe(400);
@@ -176,15 +176,15 @@ describe('sağlık, olay, tekillik (YG-1186, YG-1281, YG-1283, YG-1310, YG-1237,
     expect((await o.ist('POST', '/api/profil/eposta-onay', c, { kod })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.oy])).rows[0].e_posta).toBe(yeni);
   });
-  it('tam geri yükleme testi sonucu BİMY, BİM ve Direktör onayıyla kabul edilir (YG-1278)', async () => {
+  it('tam geri yükleme testi sonucu Bilgi İşlem Uzmanı hazırlar, Ticari İşler Direktörü onayıyla kabul edilir (YG-1278, R01)', async () => {
     const r = await o.ist('POST', '/api/geri-yukleme-testi', await o.gir('sy'), { tur: 'Tam Sistem', kurtarma: 120, kayip: 30, kayitTutarli: true, belge: true, yetki: true, iliski: true, butunluk: true, entegrasyon: true, ornekAkis: true });
     expect(r.statusCode, r.body).toBe(200);
     const t = (await o.sup.query(`SELECT kimlik, kabul FROM geri_yukleme_testi WHERE tur = 'Tam Sistem' ORDER BY zaman DESC LIMIT 1`)).rows[0]; expect(t.kabul).toBe('Onay Bekliyor');
     const k = await o.kart('Geri Yükleme Testi Sonucu', t.kimlik);
-    for (const [rol, kr] of [['bimy', 'Onaya Gönder'], ['bim', 'Onaya Gönder'], ['btd', 'Onayla']]) { const x = await o.karar(k.kimlik, rol!, kr!); expect(x.statusCode, x.body).toBe(200); }
+    expect((await o.zincirYurut(k.kimlik, ['sy'])).at(-1)).toBe('Ticari İşler Direktörü'); // R01: Müdür Yardımcısı ve Müdür kademeleri kalktı
     expect((await o.sup.query(`SELECT kabul FROM geri_yukleme_testi WHERE kimlik = $1`, [t.kimlik])).rows[0].kabul).toBe('Kabul Edildi');
   });
-  it('yedek işlemi talebi BİM ve Direktör onayıyla yapılır (YG-1277)', async () => {
+  it('yedek işlemi talebi Ticari İşler Direktörü onayıyla yapılır (YG-1277, R01)', async () => {
     const sy = await o.gir('sy'); const yd = (await o.sup.query(`INSERT INTO yedek_kaydi (tur, durum) VALUES ('Gece Tam','Başarılı') RETURNING kimlik`)).rows[0].kimlik; const u = `/api/yedek/${yd}/islem-talebi`;
     expect((await o.ist('POST', u, await o.gir('ds'), { islem: 'Silme', gerekce: 'X' })).statusCode).toBe(403);
     expect((await o.ist('POST', u, sy, { islem: 'Silme' })).statusCode).toBe(400);
@@ -192,7 +192,7 @@ describe('sağlık, olay, tekillik (YG-1186, YG-1281, YG-1283, YG-1310, YG-1237,
     const r = await o.ist('POST', u, sy, { islem: 'Silme', gerekce: 'Bozuk set' }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.ist('POST', u, sy, { islem: 'Silme', gerekce: 'Tekrar' })).statusCode).toBe(409);
     const k = await o.kart('Yedek İşlem Talebi', r.json().kimlik);
-    for (const [rol, kr] of [['bim', 'Onaya Gönder'], ['btd', 'Onayla']]) { const x = await o.karar(k.kimlik, rol!, kr!); expect(x.statusCode, x.body).toBe(200); }
+    expect((await o.zincirYurut(k.kimlik, ['sy'])).at(-1)).toBe('Ticari İşler Direktörü');
     expect((await o.ist('GET', '/api/yedek/islem-talepleri', sy)).json().talepler.find((x: any) => x.kimlik === r.json().kimlik).durum).toBe('Onaylandı');
   });
   it('olay kaydı önem, adım, zaman çizelgesi, ana olay bağı ve kapanış kanıtı taşır (YG-1285)', async () => {
@@ -219,14 +219,17 @@ describe('sağlık, olay, tekillik (YG-1186, YG-1281, YG-1283, YG-1310, YG-1237,
     await o.ist('POST', '/api/geri-yukleme-testi', sy, { tur: 'Örnek Kayıt', kurtarma: 10, kayip: 0, kayitTutarli: true, belge: true, yetki: true, iliski: true, butunluk: true, entegrasyon: true, ornekAkis: true });
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'Örnek Geri Yükleme Testi%'`, [o.K.bimy])).rows[0].n).toBeGreaterThan(0);
   });
-  it('Direktör vekili Bilgi İşlem Müdürünün kendi işi GMY onayına gider (YG-1647)', async () => {
+  it('Direktör vekili Bilgi İşlem Uzmanının kendi işi GMY onayına gider (YG-1647)', async () => {
     const { zinciriDuzelt } = await import('../src/makam.js'); const { rolId } = await import('../src/ihbar.js');
-    const btd = await rolId(o.db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'); const gmy = await rolId(o.db, 'Genel Müdür Yardımcısı');
+    const btd = await rolId(o.db, 'Ticari İşler Direktörü'); const gmy = await rolId(o.db, 'Genel Müdür Yardımcısı'); // R01: Bilgi İşlem Uzmanının bağlı Direktörü
+    // Makamın tek asıl sahibi kadrodaki Direktör olmalı: deneme hesabındaki diğer Ticari İşler Direktörü ataması test süresince askıya alınır.
+    const diger = (await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Askıda' WHERE rol_ref = $1 AND kullanici_ref <> $2 AND atama_durumu = 'Aktif' RETURNING kimlik`, [btd, o.K.btd])).rows.map((x) => x.kimlik);
     expect(await zinciriDuzelt(o.db, [btd], o.K.bim)).toEqual([btd]);
     await o.sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref) VALUES ('VKL-2026-8647',$1,$2,$3,'İzin','Açık işler',current_date,current_date + 3,$1)`, [o.K.btd, o.K.bim, btd]);
     expect(await zinciriDuzelt(o.db, [btd], o.K.bim)).toEqual([gmy]);
     expect(await zinciriDuzelt(o.db, [btd], o.K.sy)).toEqual([btd]);
     await o.sup.query(`UPDATE vekalet SET durum = 'Kapalı', kapanis_zamani = now() WHERE kimlik = 'VKL-2026-8647'`);
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kimlik = ANY($1)`, [diger]);
   });
   it('sürüm notu Duyuru da yayımlanır; acil değişiklik Direktörün sonradan onayına gider (YG-1413)', async () => {
     const sy = await o.gir('sy'); const no = `9.${Date.now() % 100000}`;
@@ -283,7 +286,7 @@ describe('arayüz metni çeviri kütüphanesi (YG-1390, YG-1391)', () => {
 });
 
 describe('mobil sürüm kontrolü (YG-490)', () => {
-  it('sürüm bilgisi oturumsuz okunur; yalnız Sistem Yöneticisi girer; en düşük sürüm güncelden büyük olamaz', async () => {
+  it('sürüm bilgisi oturumsuz okunur; yalnız Bilgi İşlem Uzmanı girer; en düşük sürüm güncelden büyük olamaz', async () => {
     const { surumKarsilastir } = await import('../src/mobil.js');
     expect(surumKarsilastir('0.9.9', '0.10.0')).toBeLessThan(0); expect(surumKarsilastir('1.2.3', '1.2.3')).toBe(0);
     const r = await o.ist('GET', '/api/mobil/surum?platform=android'); expect(r.statusCode, r.body).toBe(200); expect(r.json().enAz).toMatch(/^\d+\.\d+\.\d+$/);
@@ -373,13 +376,13 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
     const sn = (await o.sup.query(`SELECT kod, adimlar FROM egitim_senaryosu WHERE aktif ORDER BY (SELECT count(DISTINCT a->>'rol') FROM jsonb_array_elements(adimlar) a) DESC, jsonb_array_length(adimlar) DESC, sira LIMIT 1`)).rows[0] as { kod: string; adimlar: Ad[] };
     const roller = [...new Set(sn.adimlar.map((a) => a.rol))]; expect(roller.length).toBeGreaterThanOrEqual(2);
     const opm = await o.gir('opm'); const oy = await o.gir('oy'); const ds = await o.gir('ds');
-    // Eğitmen olmayan (Yönetici kademesi) oturum kuramaz; eğitmen her role kişi atamadan kuramaz.
-    expect((await o.ist('GET', '/api/egitim/oturumlar', oy)).json().egitmen).toBe(false);
-    expect((await o.ist('POST', '/api/egitim/oturum', oy, { senaryo: sn.kod, atamalar: {} })).statusCode).toBe(403);
+    // Eğitmen olmayan (R01: Yönetici kademesi kalktı; Uygulama kademesi) oturum kuramaz; eğitmen her role kişi atamadan kuramaz.
+    expect((await o.ist('GET', '/api/egitim/oturumlar', await o.gir('tu'))).json().egitmen).toBe(false);
+    expect((await o.ist('POST', '/api/egitim/oturum', await o.gir('tu'), { senaryo: sn.kod, atamalar: {} })).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/egitim/oturum', opm, { senaryo: sn.kod, atamalar: { [roller[0]!]: o.K.ds } })).statusCode).toBe(400);
     const l = (await o.ist('GET', '/api/egitim/oturumlar', opm)).json(); expect(l.egitmen).toBe(true);
     expect(l.senaryolar.find((x: { kod: string }) => x.kod === sn.kod).roller).toEqual(roller);
-    // İlk rol Dosya Sorumlusu kişisine, diğerleri Operasyon Yöneticisi kişisine.
+    // İlk rol Dosya Sorumlusu kişisine, diğerleri Operasyon Müdürü kişisine.
     const atamalar = Object.fromEntries(roller.map((r, n) => [r, n === 0 ? o.K.ds : o.K.oy]));
     const id = (await o.ist('POST', '/api/egitim/oturum', opm, { senaryo: sn.kod, atamalar })).json().kimlik as string;
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1`, [`egitim-oturumu:${id}`])).rows[0].n).toBe(2);

@@ -4,7 +4,7 @@ import { isBasiAvansEngeli } from '../src/tedarik.js';
 import { kdvBelirle, kdvHesapla } from '../src/vergi.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', mfm: 'Muhasebe ve Finans Müdürü', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', mfm: 'Ticari İşler Direktörü' /* R01: eski MF Müdürünün vergi profili ve istisna kararı */, tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam; let say = 0;
 const belge = async (bag = 'Vergi Dayanağı', id = 'x') => (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'K','Gizli',$2,$3,'Sistem',current_date,$4) RETURNING kimlik`, [`D-${Math.random()}`, bag, id, o.K.mfm])).rows[0].kimlik as string;
 const teklif = async (d: { kimlik: string; dosyaNo: string }, muhatap: string, kalem: [string, number][]) => {
@@ -105,7 +105,7 @@ describe('keşif ücreti (YG-864, YG-865, YG-1487)', () => {
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-ucreti`, ts, { sonTarih: '2099-01-01', bolgeDisi: 40 }); expect(r.statusCode, r.body).toBe(200); expect(r.json().tutar).toBe(190);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-ucreti`, ts, { sonTarih: '2099-01-01' })).statusCode).toBe(409);
   });
-  it('Keşif Teklifi ONY-24 ile onaya gider; onayla Ticari Sorumluya ödeme talebi görevi; sigortalıda gitmez (YG-211)', async () => {
+  it('Keşif Teklifi ONY-24 ile onaya gider; onayla Muhasebe ve Finans Uzmanına ödeme talebi görevi; sigortalıda gitmez (YG-211)', async () => {
     const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik); const ds = await o.gir('ds');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-teklifi`, await o.gir('tu'), {})).statusCode).toBe(403);
     await o.sup.query(`UPDATE dosya_tarafi SET aktif = false WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik]);
@@ -116,7 +116,7 @@ describe('keşif ücreti (YG-864, YG-865, YG-1487)', () => {
     const ot = (await o.sup.query(`SELECT metin, durum FROM onay_talebi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
     expect(ot.durum).toBe('Bekliyor'); expect(ot.metin).toContain('Keşif Teklifi'); expect(ot.metin).not.toContain('[');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-teklifi`, ds, {})).statusCode).toBe(409);
-    { // onay: Box 1 zorunlu; onayla Ticari Sorumluya Keşif Ücreti Ödeme Talebi görevi
+    { // onay: Box 1 zorunlu; onayla Muhasebe ve Finans Uzmanına Keşif Ücreti Ödeme Talebi görevi
       const m = (await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`onay-bag:${r.json().kimlik}`])).rows[0].metin; const bel = m.match(/#onay=([\w-]+)/)[1];
       const ek = (await o.ist('GET', `/api/onay/${bel}`)).json(); const ilk = ek.kutular?.[0]?.ad ?? ek.kutular?.[0];
       await o.ist('POST', `/api/onay/${bel}/kod`, undefined, { kanal: 'SMS' }); const kod = o.sms.gidenler.at(-1)!.metin.match(/\d{6}/)![0];
@@ -133,7 +133,7 @@ describe('keşif ücreti (YG-864, YG-865, YG-1487)', () => {
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-faturasi`, ts, { tutar: 500 }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT teklif_ref, toplam_eur, aciklama FROM musteri_faturasi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]).toEqual({ teklif_ref: null, toplam_eur: '510.00', aciklama: 'Keşif Bedeli' }); // 500 + 100 KDV − 90 tevkifat (9/10)
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesif-faturasi`, ts, { tutar: 500 })).statusCode).toBe(409);
-    const k = await o.kart('Proforma', r.json().kimlik); await o.karar(k.kimlik, 'mfm', 'Onaya Gönder');
+    const k = await o.kart('Proforma', r.json().kimlik); // R01: Müdür ara kademesi kalktı; limit makamı onaylar
     expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
     { // YG-1487: Ek-1 mutabakatı varsa tutar kayıttan okunur
       const e = await sigortali('Keşif Sigorta 3'); const ad = (await o.sup.query(`SELECT sigortaci_adi FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [e.kimlik])).rows[0].sigortaci_adi as string;

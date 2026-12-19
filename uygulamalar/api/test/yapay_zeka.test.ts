@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dosyaOnerileriniImhaEt, kabulEdilenTaslak, maskele, oneriKaydet, RAPOR_TASLAGI, taslakDenetle } from '../src/yapay_zeka.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ikm: 'İnsan Kaynakları Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ikm: 'İnsan Kaynakları Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test127', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { usulsuzlukTara } from '../src/usulsuzluk.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { isg: 'İSG Sorumlusu', ceoa: 'CEO Asistanı', ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', idm: 'İç Denetim Müdürü', sy: 'Sistem Yöneticisi', tid: 'Ticari İşler Direktörü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { isg: 'Risk Uzmanı', ceoa: 'CEO Asistanı', ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', idm: 'Risk Uzmanı', sy: 'Bilgi İşlem Uzmanı', tid: 'Ticari İşler Direktörü', btd: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test87', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -124,7 +124,7 @@ describe('kartela işçilik normu ve fire (YG-860)', () => {
 describe('entegrasyon tanımı ve askı (YG-1296, YG-1306)', () => {
   it('onaysız üretime açılmaz; askı gerekçeli; ölçütle yeniden açılır', async () => {
     const { entegrasyonAcik } = await import('../src/entegrasyon.js'); const sy = await o.gir('sy');
-    const G = { ad: 'e-Arşiv Fatura', gonderen: 'YATONET 360', alan: 'Muhasebe Yazılımı', kayitSahibi: 'Muhasebe ve Finans Müdürü', tetikleyici: 'Proforma onayı', siklik: 'Anlık', bilgiSinifi: 'Gizli', hataSorumlusu: 'Bilgi İşlem Müdürü', hizmetBeklentisi: '15 dakika', amac: 'Fatura düzenleme' };
+    const G = { ad: 'e-Arşiv Fatura', gonderen: 'YATONET 360', alan: 'Muhasebe Yazılımı', kayitSahibi: 'Muhasebe ve Finans Uzmanı', tetikleyici: 'Proforma onayı', siklik: 'Anlık', bilgiSinifi: 'Gizli', hataSorumlusu: 'Bilgi İşlem Uzmanı', hizmetBeklentisi: '15 dakika', amac: 'Fatura düzenleme' };
     expect((await o.ist('POST', '/api/entegrasyon', await o.gir('ds'), G)).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/entegrasyon', sy, { ...G, amac: '' })).statusCode).toBe(400);
     const e = (await o.ist('POST', '/api/entegrasyon', sy, G)).json().kimlik as string; expect(await entegrasyonAcik(o.db, 'e-Arşiv Fatura')).toBe(false);
@@ -184,7 +184,7 @@ describe('rapor PDF ve Word, performans göstergeleri, gider planı (YG-761, YG-
     expect((await o.ist('POST', '/api/gosterge/hedef', tid, { kod: 'G-9.10-5', hedef: 10, gerekce: 'G' })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ramak-kala', await o.gir('ds'), { faaliyet: 'Sıcak iş', aciklama: 'Yangın söndürücü yoktu' })).statusCode).toBe(200);
     expect((await gostergeleriHesapla(o.db, () => true)).find((x) => x.kod === 'G-9.7-2')!.deger).toBe(1);
-    // Ramak kala önlemi: İSG Sorumlusu 120 saat içinde sorumlu ve hedef tarihle atar; görev kartı kapanır, karne ölçer.
+    // Ramak kala önlemi: Risk Uzmanı 120 saat içinde sorumlu ve hedef tarihle atar; görev kartı kapanır, karne ölçer.
     const isg = await o.gir('isg'); const rk = (await o.ist('GET', '/api/ramak-kala', isg)).json() as { bildirimler: { kimlik: string; onlem: string | null }[] };
     const rid = rk.bildirimler.find((x) => !x.onlem)!.kimlik; expect((await o.ist('GET', '/api/ramak-kala', tid)).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/ramak-kala/${rid}/onlem`, isg, { onlem: 'Söndürücü kontrol listesi', sorumlu: o.K.ds })).statusCode).toBe(400);
@@ -193,7 +193,7 @@ describe('rapor PDF ve Word, performans göstergeleri, gider planı (YG-761, YG-
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Ramak Kala Önlemi' AND nesne_kimligi = $1`, [rid])).rows[0].durum).toBe('Tamamlandı');
     expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Ramak Kala Önlem Faaliyeti' AND nesne_kimligi = $1 AND sahip_kullanici_ref = $2`, [rid, o.K.ds])).rowCount).toBe(1);
     const ay = (await o.sup.query(`SELECT to_char(zaman AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') d FROM ramak_kala WHERE kimlik = $1`, [rid])).rows[0].d;
-    const kq = (await import('../src/karne_olcumler.js')).EK_SORGU['İSG Sorumlusu']!['Ramak kala faaliyet süresi']!; const kr = (await o.db.query(kq.sql, [o.K.ds, ay])).rows[0];
+    const kq = (await import('../src/karne_olcumler.js')).EK_SORGU['Risk Uzmanı']!['Ramak kala faaliyet süresi']!; const kr = (await o.db.query(kq.sql, [o.K.ds, ay])).rows[0];
     expect([Number(kr.pay), Number(kr.payda)]).toEqual([1, 1]);
     const t1 = (await o.ist('POST', '/api/nakit-gider-plani', tid, { kalem: 'Ofis kirası', tutar: 1000, tekrar: 'Aylık', ayinGunu: 5 })).statusCode; expect(t1).toBe(200);
     const { nakitTahmini } = await import('../src/nakit_karlilik.js'); const h = await nakitTahmini(o.db, new Date('2026-11-10T09:00:00Z'));
@@ -237,7 +237,7 @@ describe('RP-TIC-002 aylık yönetim raporu (YG-761)', () => {
 });
 
 describe('gerçek geri yükleme (YG-564, YG-015)', () => {
-  it('Sistem Yöneticisi kaydeder; LGM duyurusu ve yeniden giriş görevleri açılır', async () => {
+  it('Bilgi İşlem Uzmanı kaydeder; LGM duyurusu ve yeniden giriş görevleri açılır', async () => {
     const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     const yd = (await o.sup.query(`INSERT INTO yedek_kaydi (tur, bitis, durum) VALUES ('Gece Tam', now() - interval '3 hours', 'Başarılı') RETURNING kimlik`)).rows[0].kimlik as string;
     expect((await o.ist('POST', '/api/geri-yukleme/kayit', await o.gir('oy'), { yedek: yd, aciklama: 'Disk arızası' })).statusCode).toBe(404);
@@ -249,7 +249,7 @@ describe('gerçek geri yükleme (YG-564, YG-015)', () => {
 });
 
 describe('iç usulsüzlük uyarıları (YG-768)', () => {
-  it('personel–firma eşleşmesi ve limit altı tutarlar İç Denetim Müdürüne bir kez düşer', async () => {
+  it('personel–firma eşleşmesi ve limit altı tutarlar Risk Uzmanına bir kez düşer', async () => {
     const d = await o.dosyaAc();
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-US1','Eşleşme Firma','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
     for (let i = 1; i <= 5; i++) await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'Y','K','Aktif',$4)`, [`${d.dosyaNo}-ON0${i}`, d.kimlik, f, o.K.oy]);

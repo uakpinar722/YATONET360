@@ -13,7 +13,7 @@ export function MenfaatBildir({ isEmri }: { isEmri: string }) {
 }
 
 type MB = { kimlik: string; kaynak: string; aciklama: string; is_emri_no: string; ticari_unvan: string };
-/** YG-412: bildirimleri yalnız Hukuk ve Uyum Direktörü görür. */
+/** YG-412: bildirimleri yalnız Hukuk, Risk ve Uyum Direktörü görür. */
 export function MenfaatListesi() {
   const [l, setL] = useState<MB[] | null>(null);
   useEffect(() => { void istek<MB[]>('/menfaat-bildirimleri').then(setL).catch(() => setL(null)); }, []);

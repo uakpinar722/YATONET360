@@ -11,7 +11,7 @@ export interface ModulHedefi { sayfa: string; ad: string; bolum?: string; roller
 export interface Modul { kod: string; ad: string; aciklama: string; hedefler: ModulHedefi[]; dosyaIci?: string[]; mobil?: boolean }
 
 const TICARI = ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
-const TEKLIF_IZLEME = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü'];
+const TEKLIF_IZLEME = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü'];
 
 export const MODUL_KATALOGU: Modul[] = [
   { kod: 'M01', ad: 'Ana Sayfa', aciklama: 'Günün işleri, onay bekleyenler, süre uyarıları ve bildirim özeti.', hedefler: [{ sayfa: 'ana', ad: 'Bugün' }] },

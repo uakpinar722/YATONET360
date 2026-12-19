@@ -7,7 +7,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 
-const SKGD = 'Strateji ve Kurumsal Gelişim Direktörü'; const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü'; const HUD = 'Hukuk ve Uyum Direktörü';
+const SKGD = 'Strateji ve Paydaş İlişkileri Direktörü'; const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 /** YG-1702: panel başvuru dosyasının içeriği (¶828, Cilt I ¶2489); sunumda süre rakamı yer almaz (K-235). */
 export const PANEL_BELGELERI = ['Şirket profili ve organizasyon', 'YATONET 360 tanıtımı', 'Firma adı içermeyen ağ kapsama haritası', 'KVKK ve bilgi güvenliği beyanı', 'Kurumsal sigortalar', 'Referanslar', 'Örnek Fiyat Teklifi ve rapor'];
 

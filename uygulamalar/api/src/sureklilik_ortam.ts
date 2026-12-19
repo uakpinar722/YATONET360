@@ -7,8 +7,8 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 
-const BT = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
-const GUVENLIK = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
+const GUVENLIK = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
 /** YG-1287: başarı ölçütleri; sayısal olanlar "en çok", diğerleri "Evet" beklenir. */
 export const OLCUTLER: { kod: string; ad: string; tur: 'dakika' | 'saat' | 'evet' }[] = [
   { kod: 'kurtarmaDk', ad: 'Kurtarma süresi (dk)', tur: 'dakika' }, { kod: 'veriKaybiDk', ad: 'Veri kaybı (dk)', tur: 'dakika' }, { kod: 'rolKatilimi', ad: 'Rol katılımı', tur: 'evet' },
@@ -17,11 +17,11 @@ export const OLCUTLER: { kod: string; ad: string; tur: 'dakika' | 'saat' | 'evet
 ];
 const tutar = (o: (typeof OLCUTLER)[number], hedef: unknown, g: unknown) => (o.tur === 'evet' ? g === true : Number(g) <= Number(hedef));
 
-/** YG-1280: erişim süresi biten alt ortam kopyası için Sistem Yöneticisine imha görevi. */
+/** YG-1280: erişim süresi biten alt ortam kopyası için Bilgi İşlem Uzmanına imha görevi. */
 export async function altOrtamIsle(db: Pool): Promise<number> {
   let n = 0;
   for (const k of (await db.query(`SELECT kimlik, ortam, amac FROM alt_ortam_kopyasi WHERE durum = 'Aktif' AND erisim_bitis < current_date AND NOT EXISTS (SELECT 1 FROM is_karti WHERE tur = 'Alt Ortam Verisi İmhası' AND nesne_kimligi = alt_ortam_kopyasi.kimlik::text)`)).rows) {
-    await kartAc(db, { tur: 'Alt Ortam Verisi İmhası', kategori: 'gorev', baslik: `${k.ortam} ortamı · ${k.amac} · Güvenli İmha`, ozet: 'Erişim süresi doldu; veriyi güvenli imha edip kanıtını kaydediniz.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Sistem Yöneticisi'), sonZaman: new Date(Date.now() + 24 * 3_600_000), nesneTuru: 'Alt Ortam Kopyası', nesneKimligi: k.kimlik }); n++;
+    await kartAc(db, { tur: 'Alt Ortam Verisi İmhası', kategori: 'gorev', baslik: `${k.ortam} ortamı · ${k.amac} · Güvenli İmha`, ozet: 'Erişim süresi doldu; veriyi güvenli imha edip kanıtını kaydediniz.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi İşlem Uzmanı'), sonZaman: new Date(Date.now() + 24 * 3_600_000), nesneTuru: 'Alt Ortam Kopyası', nesneKimligi: k.kimlik }); n++;
   }
   return n;
 }
@@ -89,10 +89,10 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bitis) || bitis > azami || bitis < istanbulBugun()) return y.code(400).send({ hata: 'Erişim bitişi bugünden itibaren en çok 30 gün olmalıdır.' });
     if (!(await b.db.query(`SELECT 1 FROM veri_kumesi WHERE sahip_rol = $1`, [g.veriSahibiRol.trim()])).rowCount) return y.code(400).send({ hata: 'Veri sahibi, bir veri kümesinin sahibi olan rol olmalıdır.' });
     const r = (await b.db.query(`INSERT INTO alt_ortam_kopyasi (ortam, amac, veri_kapsami, veri_sahibi_rol, maskeleme, maskeleme_yontemi, dis_baglanti_kapali, erisim_bitis, talep_eden_ref) VALUES ($1,$2,$3,$4,'Geri Döndürülemez',$5,true,$6,$7) RETURNING kimlik`, [g.ortam, g.amac.trim(), g.veriKapsami.trim(), g.veriSahibiRol.trim(), g.maskelemeYontemi.trim(), bitis, o.kullanici])).rows[0].kimlik;
-    for (const rol of [g.veriSahibiRol.trim(), 'Bilgi İşlem Müdürü']) await kartAc(b.db, { tur: 'Alt Ortam Veri Onayı', kategori: 'gorev', baslik: `${g.ortam} ortamına üretim verisi · ${g.amac.trim()}`, ozet: `${g.veriKapsami.trim()} · ${g.maskelemeYontemi.trim()} · ${bitis} tarihine kadar`, sahipRol: await rolId(b.db, rol), nesneTuru: 'Alt Ortam Kopyası', nesneKimligi: r });
+    for (const rol of [g.veriSahibiRol.trim(), 'Ticari İşler Direktörü']) await kartAc(b.db, { tur: 'Alt Ortam Veri Onayı', kategori: 'gorev', baslik: `${g.ortam} ortamına üretim verisi · ${g.amac.trim()}`, ozet: `${g.veriKapsami.trim()} · ${g.maskelemeYontemi.trim()} · ${bitis} tarihine kadar`, sahipRol: await rolId(b.db, rol), nesneTuru: 'Alt Ortam Kopyası', nesneKimligi: r });
     await iz(i, 'Alt Ortam Veri Kopyası Talebi', 'Alt Ortam Kopyası', r); return { kimlik: r };
   });
-  // Veri sahibi ve güvenlik (Bilgi İşlem Müdürü / BT ve FY Direktörü) ayrı ayrı onaylar; talep eden onaylayamaz.
+  // Veri sahibi ve güvenlik (Ticari İşler Direktörü / BT ve FY Direktörü) ayrı ayrı onaylar; talep eden onaylayamaz.
   s.post('/alt-ortam-kopyasi/:id/karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
     const g = (i.body ?? {}) as { onay?: boolean; gerekce?: string }; const r = await roller(o.kullanici);
@@ -106,7 +106,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     await iz(i, 'Alt Ortam Veri Kopyası Onayı', 'Alt Ortam Kopyası', id); return { durum: u.durum };
   });
   s.post('/alt-ortam-kopyasi/:id/imha', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await roller(o.kullanici)).some((x) => ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'].includes(x))) return yok(y);
+    const o = i.oturum!; const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await roller(o.kullanici)).some((x) => ['Bilgi İşlem Uzmanı'].includes(x))) return yok(y);
     const g = (i.body ?? {}) as { kanit?: string }; if (!g.kanit?.trim()) return y.code(400).send({ hata: 'İmha kanıtı zorunludur.' });
     const r = await b.db.query(`UPDATE alt_ortam_kopyasi SET durum = 'İmha Edildi', imha_zamani = now(), imha_kaniti = $2 WHERE kimlik = $1 AND durum = 'Aktif' RETURNING veri_sahibi_rol`, [id, g.kanit.trim()]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Yalnız aktif kopya imha edilir.' });

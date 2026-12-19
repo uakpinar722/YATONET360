@@ -4,7 +4,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 
 // CEO-1, IDT-1, ZMT-1, YDG-1 (CEO 14.12.2026): CEO kişisel/operasyonel giriş formu doldurmaz; CEO adına kaydı CEO Asistanı girer.
 let o: Ortam;
-beforeAll(async () => { o = await ortamKur('yatonet360_test_ceok', { ust: 'CEO', asi: 'CEO Asistanı', ds: 'Dosya Sorumlusu', tid: 'Ticari İşler Direktörü', mfm: 'Muhasebe ve Finans Müdürü' }); }, 120_000);
+beforeAll(async () => { o = await ortamKur('yatonet360_test_ceok', { ust: 'CEO', asi: 'CEO Asistanı', ds: 'Dosya Sorumlusu', tid: 'Ticari İşler Direktörü', mfm: 'Muhasebe ve Finans Uzmanı' }); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 const G = { ulke: 'Yunanistan', baslangic: '2027-03-01', bitis: '2027-03-03' };
 
@@ -52,7 +52,7 @@ describe('CEO giriş formu doldurmaz (CEO-1)', () => {
       const sahip = (await o.sup.query(`SELECT personel_ref FROM ${tablo} WHERE kimlik = $1`, [kimlik])).rows[0].personel_ref as string;
       expect((await o.sup.query(`SELECT 1 FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2 AND atama_durumu = 'Aktif'`, [sahip, ceoRol])).rowCount, u).toBe(1);
       const k = (await o.sup.query(`SELECT hazirlayan_ref, zincir FROM is_karti WHERE nesne_kimligi = $1`, [kimlik])).rows[0];
-      expect(k.hazirlayan_ref, u).toBe(o.K.asi); expect(k.zincir[0], u + ' ilk onay makamı').toBe(ceoRol);
+      expect(k.hazirlayan_ref, u).toBe(o.K.asi); expect(k.zincir.at(-1), u + ' son onay makamı').toBe(ceoRol); // R01: masrafta önce Muhasebe ve Finans Uzmanı belge kontrolü (YG-1621), karar CEO'da
       expect((await o.ist('POST', u, ds, { ...p, adina: 'CEO' })).statusCode, u).toBe(403);
     }
     // Fiş görselini hazırlayan asistan bağlar; ilgisiz personel bağlayamaz.
@@ -70,13 +70,13 @@ describe('CEO giriş formu doldurmaz (CEO-1)', () => {
     expect(typeof m).toBe('string'); expect(m).not.toBe('Birim Amiriniz');
   });
 
-  it('Ön Muhasebe kaydını yalnız Muhasebe ve Finans Müdürü girer; CEO ve TİD izler (ONM-1)', async () => {
+  it('Ön Muhasebe kaydını yalnız Muhasebe ve Finans Uzmanı girer; CEO ve TİD izler (ONM-1)', async () => {
     const G2 = { tarih: '2026-12-01', kalem: 'Kırtasiye', tutar: 50 };
     for (const k of ['ust', 'tid']) {
       const c = await o.gir(k);
       expect((await o.ist('GET', '/api/on-muhasebe/hesaplar', c)).statusCode, k).toBe(200);
       expect((await o.ist('GET', '/api/on-muhasebe/yetki', c)).json().giris, k).toBe(false);
-      const r = await o.ist('POST', '/api/on-muhasebe/genel-gider', c, G2); expect(r.statusCode, k).toBe(403); expect(r.body).toContain('Muhasebe ve Finans Müdürü yapar');
+      const r = await o.ist('POST', '/api/on-muhasebe/genel-gider', c, G2); expect(r.statusCode, k).toBe(403); expect(r.body).toContain('Muhasebe ve Finans Uzmanı yapar');
     }
     const m = await o.gir('mfm');
     expect((await o.ist('GET', '/api/on-muhasebe/yetki', m)).json().giris).toBe(true);

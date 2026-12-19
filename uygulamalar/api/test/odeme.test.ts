@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', my: 'Muhasebe ve Finans Yöneticisi', mfy: 'Muhasebe ve Finans Müdür Yardımcısı', mfm: 'Muhasebe ve Finans Müdürü', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', my: 'Muhasebe ve Finans Uzmanı', mfy: 'Muhasebe ve Finans Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam; let firma: string; let n = 0;
 const IBAN = 'TR330006100519786457841326';
 
@@ -19,7 +19,7 @@ const kur = async (g: { net?: number; tahsilat?: number; toplam?: number } = {})
   return { d, e, h };
 };
 const talimatYap = async (h: string) => o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, await o.gir('ts'));
-const onayla = async (id: string) => { const k = await o.kart('Firma Ödeme Talimatı', id); await o.karar(k.kimlik, 'mfm', 'Onaya Gönder'); await o.karar(k.kimlik, 'tid', 'Onayla'); };
+const onayla = async (id: string) => { const k = await o.kart('Firma Ödeme Talimatı', id); expect(await o.zincirYurut(k.kimlik)).toEqual(['Ticari İşler Direktörü']); }; // R01: tek kademe
 const vadeGecir = (id: string) => o.sup.query(`UPDATE odeme_talimati SET olusturma_zamani = now() - interval '121 days' WHERE kimlik = $1`, [id]);
 const listele = async (id: string) => { const l = await o.ist('POST', '/api/odeme-listesi', await o.gir('ts'), { talimatlar: [id] }); expect(l.statusCode, l.body).toBe(200); const k = await o.kart('Ödeme Listesi', l.json().kimlik); { const ok = await o.ist('GET', `/api/odeme-listesi/${l.json().kimlik}/on-kontrol`, await o.gir('mfy')); expect(ok.statusCode, ok.body).toBe(200); expect(ok.json().kalemler).toHaveLength(1); expect(typeof ok.json().kalemler[0].net).toBe('number'); } /* YG-1611 */ await o.karar(k.kimlik, 'mfy', 'Onaya Gönder'); await o.karar(k.kimlik, 'tid', 'Onayla'); return l.json().kimlik as string; };
 const durum = async (h: string) => (await o.sup.query(`SELECT statu FROM hakedis WHERE kimlik = $1`, [h])).rows[0].statu;
@@ -56,15 +56,26 @@ describe('ödeme listesi (YG-830)', () => {
 });
 
 describe('acil istisna (YG-833)', () => {
-  it('5.000,00 EUR üstü olmaz; GMY ve Müdür onayıyla liste ve plan beklemez', async () => {
+  it('5.000,00 EUR üstü olmaz; Ticari İşler Direktörü ikinci kontrolü ve GMY onayıyla liste ve plan beklemez', async () => {
     const b = await kur({ net: 5000.01 }); const bid = (await talimatYap(b.h)).json().kimlik; await onayla(bid);
     expect((await o.ist('POST', `/api/odeme-talimati/${bid}/acil`, await o.gir('ts'), { gerekce: 'G' })).json().hata).toContain('5.000,00');
     const { h } = await kur({ net: 5000 }); const id = (await talimatYap(h)).json().kimlik; await onayla(id); const ts = await o.gir('ts');
     expect((await o.ist('POST', `/api/odeme-talimati/${id}/acil`, ts, {})).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/odeme-talimati/${id}/acil`, ts, { gerekce: 'Firma işi bırakıyor' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/firma-odemeleri/${id}/odendi`, await o.gir('my'), { referans: 'A0' })).json().hata).toContain('Ödeme Listesi');
-    const k = await o.kart('Acil Ödeme İstisnası', id); await o.karar(k.kimlik, 'gmy', 'Onaya Gönder'); await o.karar(k.kimlik, 'mfm', 'Onayla');
+    const k = await o.kart('Acil Ödeme İstisnası', id); await o.karar(k.kimlik, 'tid', 'Onaya Gönder'); await o.karar(k.kimlik, 'gmy', 'Onayla');
     const r = await o.ist('POST', `/api/firma-odemeleri/${id}/odendi`, await o.gir('my'), { referans: `A-${id}` }); expect(r.statusCode, r.body).toBe(200); expect(await durum(h)).toBe('Ödendi');
+  });
+  it('R01 ek karar: Ticari İşler Direktörü hazırlayanla aynı kişiyse ikinci kontrol GMY\'ye çıkar', async () => {
+    const { h } = await kur({ net: 1200 }); const id = (await talimatYap(h)).json().kimlik; await onayla(id);
+    const a = (await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Uzmanı' RETURNING kimlik`, [o.K.tid])).rows[0].kimlik;
+    // Makamın tek sahibi hazırlayan olmalı: diğer Ticari İşler Direktörü atamaları test süresince askıya alınır (YG-828: makamda başka kimse varsa onay orada kalır).
+    const diger = (await o.sup.query(`UPDATE rol_atamasi a SET atama_durumu = 'Askıda' FROM rol r WHERE r.kimlik = a.rol_ref AND r.rol_adi = 'Ticari İşler Direktörü' AND a.kullanici_ref <> $1 AND a.atama_durumu = 'Aktif' RETURNING a.kimlik`, [o.K.tid])).rows.map((x) => x.kimlik);
+    try {
+      const r = await o.ist('POST', `/api/odeme-talimati/${id}/acil`, await o.gir('tid'), { gerekce: 'Firma işi bırakıyor' }); expect(r.statusCode, r.body).toBe(200);
+      const z = (await o.sup.query(`SELECT array_agg(r.rol_adi ORDER BY u.n) a FROM is_karti k, unnest(k.zincir) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol WHERE k.tur = 'Acil Ödeme İstisnası' AND k.nesne_kimligi = $1`, [id])).rows[0].a;
+      expect(z).toEqual(['Genel Müdür Yardımcısı']);
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kimlik = $1`, [a]); await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kimlik = ANY($1)`, [diger]); }
   });
 });
 
@@ -114,7 +125,7 @@ describe('mahsup, açık iş, avans, oran, kur', () => {
     await o.sup.query(`UPDATE acik_is_kalemi SET kapanis_zamani = now() WHERE kimlik = $1`, [a]);
     const r2 = await talimatYap(h); expect(r2.json()).toMatchObject({ tutulan: 0, tutar: 400 });
   });
-  it('YG-842: avans tahsilatı aşamaz; yalnız Ticari Sorumlu; ödenince sonraki hakedişten düşer', async () => {
+  it('YG-842: avans tahsilatı aşamaz; yalnız Muhasebe ve Finans Uzmanı; ödenince sonraki hakedişten düşer', async () => {
     const { d, e } = await kur(); const ts = await o.gir('ts'); const u = `/api/is-emri/${e}/malzeme-avansi`;
     await o.sup.query(`UPDATE is_emri SET is_emri_turu = 'AC' WHERE kimlik = $1`, [e]); // YG253-ACIL
     expect((await o.ist('POST', u, ts, { tutar: 10, gerekce: 'Parça' })).json().hata).toContain('Acil iş emrinde parça değişimi');
@@ -150,7 +161,7 @@ describe('görev ayrılığı (YG-827, YG-828)', () => {
     const { h, e } = await kur(); await o.sup.query(`UPDATE is_emri SET teknik_kabul_eden_ref = $2 WHERE kimlik = $1`, [e, o.K.mfm]);
     const id = (await talimatYap(h)).json().kimlik; const k = await o.kart('Firma Ödeme Talimatı', id);
     const ad = (await o.sup.query(`SELECT r.rol_adi FROM unnest($1::text[]) z JOIN rol r ON r.kimlik = z`, [k.zincir])).rows.map((x) => x.rol_adi as string);
-    expect(ad).not.toContain('Muhasebe ve Finans Müdürü');
+    expect(ad).not.toContain('Muhasebe ve Finans Uzmanı');
     const k2 = await kur(); await o.sup.query(`UPDATE is_emri SET teknik_kabul_eden_ref = $2 WHERE kimlik = $1`, [k2.e, o.K.tid]);
     const id2 = (await talimatYap(k2.h)).json().kimlik; const kk = await o.kart('Firma Ödeme Talimatı', id2);
     expect((await o.sup.query(`SELECT ayrik_kullanicilar a FROM is_karti WHERE kimlik = $1`, [kk.kimlik])).rows[0].a).toContain(o.K.tid);

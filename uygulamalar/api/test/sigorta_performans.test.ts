@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { onayliPerformans, sigortaPerformansIsle } from '../src/sigorta_performans.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { my: 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', skg: 'Strateji ve Kurumsal Gelişim Direktörü', ds: 'Dosya Sorumlusu' };
+const KADRO = { my: 'Müşteri ve Paydaş Gelişim Uzmanı', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', skg: 'Strateji ve Paydaş İlişkileri Direktörü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test97', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -15,7 +15,7 @@ describe('sigortacı aylık performans raporu (YG-767)', () => {
     const r = (await o.sup.query(`SELECT kimlik, veri_son, hazir_son FROM sigorta_performans_raporu WHERE sigortaci_adi = 'Deneme Sigorta' AND donem = '2026-11'`)).rows[0];
     expect(new Date(r.veri_son).getUTCHours()).toBe(9); expect(+new Date(r.hazir_son)).toBeGreaterThan(+new Date(r.veri_son));
     expect((await o.kart('Sigorta Performans Verisi', r.kimlik)).durum).toBe('Bekliyor');
-    expect((await o.ist('POST', `/api/sigorta-performans/${r.kimlik}/veri`, await o.gir('mpm'))).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/sigorta-performans/${r.kimlik}/veri`, await o.gir('ds'))).statusCode).toBe(404); // R01: Müdür Yardımcısı ve Müdür kademeleri Uzmanda birleşti; birim dışı rol veri hazırlayamaz
     const v = (await o.ist('POST', `/api/sigorta-performans/${r.kimlik}/veri`, await o.gir('my'))).json().veri;
     expect(v).toMatchObject({ dosyaSayisi: expect.any(Number), sikayet: 0 });
     expect((await o.ist('POST', `/api/sigorta-performans/${r.kimlik}/onaya`, await o.gir('mpm'), { not: 'Süre uyumu iyi' })).statusCode).toBe(200);

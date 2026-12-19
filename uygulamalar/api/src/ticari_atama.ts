@@ -8,15 +8,15 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
 
-const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const YONETICI = 'Muhasebe ve Finans Yöneticisi';
-const KART = 'Ticari Sorumlu Ataması';
+const TICARI = 'Muhasebe ve Finans Uzmanı'; const YONETICI = 'Ticari İşler Direktörü'; // R01: birden çok uzmanda dosya ataması bağlı Direktördedir
+const KART = 'Muhasebe ve Finans Uzmanı Ataması';
 
-/** YG-1600: keşif iş emri açılınca dosya Muhasebe ve Finans Yöneticisinin Atama Bekleyenler listesine düşer. */
+/** YG-1600: keşif iş emri açılınca dosya Muhasebe ve Finans Uzmanının Atama Bekleyenler listesine düşer. */
 export async function ticariAtamaAc(c: PoolClient, dosya: string): Promise<void> {
   const d = (await c.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d || d.ticari_sorumlu_ref) return;
   if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $2 AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [dosya, KART])).rowCount) return;
-  await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${d.dosya_no} · Ticari Sorumlu Ataması`, ozet: 'Keşif iş emri açıldı; Atama Bekleyenler listesinden Ticari Sorumlu seçiniz.', sahipRol: await rolId(c, YONETICI), nesneTuru: 'Dosya', nesneKimligi: dosya });
+  await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${d.dosya_no} · Muhasebe ve Finans Uzmanı Ataması`, ozet: 'Keşif iş emri açıldı; Atama Bekleyenler listesinden Muhasebe ve Finans Uzmanı seçiniz.', sahipRol: await rolId(c, YONETICI), nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
 export function ticariAtamaYollari(s: FastifyInstance, b: Baglam) {
@@ -37,14 +37,14 @@ export function ticariAtamaYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, YONETICI))) return yok(y);
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (!d) return yok(y);
-    if (!g.kullanici || !(await rolVar(g.kullanici, TICARI))) return y.code(400).send({ hata: 'Ticari Sorumlu rolündeki bir personeli seçiniz.' });
+    if (!g.kullanici || !(await rolVar(g.kullanici, TICARI))) return y.code(400).send({ hata: 'Muhasebe ve Finans Uzmanı rolündeki bir personeli seçiniz.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       await dosyaAlanYaz(c, id, { ticari_sorumlu_ref: g.kullanici });
       await kartKapat(c, KART, id);
-      await bildir(c, { olay: `ticari-atama:${id}:${g.kullanici}`, kullanicilar: [g.kullanici], baslik: `${d.dosya_no} · Ticari Sorumlu Olarak Atandınız` });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ticari Sorumlu Atandı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kullanici: g.kullanici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await bildir(c, { olay: `ticari-atama:${id}:${g.kullanici}`, kullanicilar: [g.kullanici], baslik: `${d.dosya_no} · Muhasebe ve Finans Uzmanı Olarak Atandınız` });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Muhasebe ve Finans Uzmanı Atandı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kullanici: g.kullanici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
     return { tamam: true };

@@ -3,13 +3,13 @@ import { belgeOnceligi } from '../src/belge_onceligi.js';
 import { cizimTanim } from '../src/teknik_cizim.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test115', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
 describe('teknik çizim anteti (YG-679)', () => {
-  it('Teknik Uzman çizer, Teknik Yönetici onaylar; antette dosya, çizim no, roller, ölçek, tarih; revizyon tabloya eklenir; sistem notu yok', async () => {
+  it('Teknik Uzman çizer, Teknik Müdür onaylar; antette dosya, çizim no, roller, ölçek, tarih; revizyon tabloya eklenir; sistem notu yok', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     const tu = await o.gir('tu');
     const pdf = await o.belge(d.kimlik, 'tu', 'Kroki PDF', 'pdf');
@@ -19,7 +19,7 @@ describe('teknik çizim anteti (YG-679)', () => {
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teknik-cizim`, tu, { ...G, belge: pdf })).statusCode).toBe(400);
     const r = (await o.ist('POST', `/api/dosya/${d.kimlik}/teknik-cizim`, tu, { ...G, belge: jpg })).json();
     expect(r.cizim_no).toBe(`${d.dosyaNo}-ÇZ01`);
-    expect((await o.ist('POST', `/api/teknik-cizim/${r.kimlik}/onaya-gonder`, tu, {})).json().gonderilecek).toBe('Teknik Yönetici');
+    expect((await o.ist('POST', `/api/teknik-cizim/${r.kimlik}/onaya-gonder`, tu, {})).json().gonderilecek).toBe('Teknik Müdür');
     expect((await o.kart('Teknik Çizim', r.kimlik)).durum).toBe('Bekliyor');
     await o.sup.query(`UPDATE teknik_cizim SET durum = 'Onaylı', onay_zamani = now() WHERE kimlik = $1`, [r.kimlik]);
     expect((await o.ist('POST', `/api/teknik-cizim/${r.kimlik}/revizyon`, tu, { aciklama: 'Ölçü eklendi' })).json().revizyon).toBe(1);

@@ -44,7 +44,7 @@ export async function belgeOnceligi(db: Db, dosya: string) {
     { sira: 4, belge: 'Teknik Ek', islev: 'Yöntem raporu, metraj ve kabul ölçütü; sürüm numarası taşır', kayitlar: teknik },
     { sira: 5, belge: 'Firma Fiyat Teklifi (FR-TIC-012)', islev: 'Bedel; iş emri fiyat içermez', kayitlar: [] },
   ];
-  return { kural: cerceve ? 'Çerçeve Sözleşme' : 'Tek İş Sözleşmesi', musteri, firma, celiski: 'Çelişki hâlinde sıra numarasına göre otomatik tercih yapılmaz; konu, yürürlük tarihi, özel-genel hüküm ilişkisi ve yetki kaydı Hukuk ve Uyum Direktörünce incelenir.' };
+  return { kural: cerceve ? 'Çerçeve Sözleşme' : 'Tek İş Sözleşmesi', musteri, firma, celiski: 'Çelişki hâlinde sıra numarasına göre otomatik tercih yapılmaz; konu, yürürlük tarihi, özel-genel hüküm ilişkisi ve yetki kaydı Hukuk, Risk ve Uyum Direktörünce incelenir.' };
 }
 
 export function belgeOnceligiYollari(s: FastifyInstance, b: Baglam) {
@@ -55,13 +55,13 @@ export function belgeOnceligiYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     return (await belgeOnceligi(b.db, id)) ?? yok(y);
   });
-  // Çelişki bildirimi: otomatik sonuç kurulmaz; Hukuk ve Uyum Direktörüne inceleme görevi açılır.
+  // Çelişki bildirimi: otomatik sonuç kurulmaz; Hukuk, Risk ve Uyum Direktörüne inceleme görevi açılır.
   s.post('/dosya/:id/belge-celiskisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belgeler?: string; konu?: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!g.belgeler?.trim() || !g.konu?.trim()) return y.code(400).send({ hata: 'Çelişen belgeler ve konu zorunludur.' });
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
-    await kartAc(b.db, { tur: 'Belge Çelişkisi İncelemesi', kategori: 'gorev', baslik: `${d.dosya_no} · Belge çelişkisi`, ozet: `${g.belgeler.trim()} · ${g.konu.trim()}`.slice(0, 400), hazirlayan: o.kullanici, sahipRol: await rolId(b.db, 'Hukuk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: id });
+    await kartAc(b.db, { tur: 'Belge Çelişkisi İncelemesi', kategori: 'gorev', baslik: `${d.dosya_no} · Belge çelişkisi`, ozet: `${g.belgeler.trim()} · ${g.konu.trim()}`.slice(0, 400), hazirlayan: o.kullanici, sahipRol: await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge Çelişkisi Bildirildi', nesneTuru: 'Dosya', nesneKimligi: id, gerekce: g.konu.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

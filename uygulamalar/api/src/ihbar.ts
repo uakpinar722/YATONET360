@@ -61,8 +61,8 @@ export async function yatTarafinaYaz(c: Db, g: { olay: string; kod: string; dil:
   return r;
 }
 
-const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi', 'Teknik Uzman', 'Teknik Yönetici', 'Saha Sorumlusu', 'Kalite Kontrolör', 'Tedarik Sorumlusu'];
-const ROL_ADI: Record<string, string> = { 'Ticari Sorumlu': 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)' };
+const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü', 'Teknik Uzman', 'Teknik Müdür', 'Saha Koordinatörü', 'Kalite Uzmanı', 'Tedarik Uzmanı'];
+const ROL_ADI: Record<string, string> = { 'Muhasebe ve Finans Uzmanı': 'Muhasebe ve Finans Uzmanı' };
 const ILK_YANIT_SAAT: Record<string, number> = { Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 };
 
 /** YG-1465: şablon kataloğundaki "doğan görev" (Rol – iş; noktalı virgülle birden çok) gönderimle birlikte dosya ekibindeki kişiye, yoksa role açılır.
@@ -185,10 +185,10 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   }
   // YG-1558: liste dışı girilen sigorta şirketi ana veri güncelleme görevi açar.
   if (g.sigortaci?.trim() && !(await c.query(`SELECT 1 FROM sigorta_sirketi WHERE lower(tam_unvan) = lower($1) OR lower(kisa_ad) = lower($1)`, [g.sigortaci.trim()])).rowCount)
-    await kartAc(c, { tur: 'Ana Veri Güncelleme', kategori: 'gorev', baslik: `${no} · Liste Dışı Sigorta Şirketi`, ozet: `"${g.sigortaci.trim()}" sigorta şirketi listesinde yoktur; ana veriye eklenmesi veya listedeki kayıtla eşleştirilmesi rica olunur.`.slice(0, 200), sahipRol: await rolId(c, 'Sicil Sorumlusu'), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Talep', nesneKimligi: id });
+    await kartAc(c, { tur: 'Ana Veri Güncelleme', kategori: 'gorev', baslik: `${no} · Liste Dışı Sigorta Şirketi`, ozet: `"${g.sigortaci.trim()}" sigorta şirketi listesinde yoktur; ana veriye eklenmesi veya listedeki kayıtla eşleştirilmesi rica olunur.`.slice(0, 200), sahipRol: await rolId(c, 'Paydaş Yönetimi Uzmanı'), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Talep', nesneKimligi: id });
   // YG-1558: yer listesi tanımlıyken liste dışı girilen yer ana veri güncelleme görevi açar.
   if (g.konum?.trim() && (await c.query(`SELECT 1 FROM baglama_noktasi LIMIT 1`)).rowCount && !(await c.query(`SELECT 1 FROM baglama_noktasi n WHERE lower(n.ad || coalesce(' (' || nullif(concat_ws(', ', n.ilce, n.il), '') || ')', '')) = lower($1) OR lower(n.ad) = lower($1) LIMIT 1`, [g.konum.trim()])).rowCount)
-    await kartAc(c, { tur: 'Ana Veri Güncelleme', kategori: 'gorev', baslik: `${no} · Liste Dışı Yer`, ozet: `"${g.konum.trim()}" yer listesinde yoktur; ana veriye eklenmesi veya listedeki kayıtla eşleştirilmesi rica olunur.`.slice(0, 200), sahipRol: await rolId(c, 'Sicil Sorumlusu'), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Talep', nesneKimligi: id });
+    await kartAc(c, { tur: 'Ana Veri Güncelleme', kategori: 'gorev', baslik: `${no} · Liste Dışı Yer`, ozet: `"${g.konum.trim()}" yer listesinde yoktur; ana veriye eklenmesi veya listedeki kayıtla eşleştirilmesi rica olunur.`.slice(0, 200), sahipRol: await rolId(c, 'Paydaş Yönetimi Uzmanı'), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Talep', nesneKimligi: id });
   // YG-240: mesai dışında dış kanaldan (portal, sigorta, telefonla başkası adına) gelen ihbar nöbet düzenine yönlenir; görevi nöbetçi Dosya Sorumlusu alır.
   let acilisSahibi = baglam.ilkSorumlu;
   if (baglam.ilkSorumlu !== kullanici) {
@@ -205,9 +205,9 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
     // YG-525: Kritik talepte Operasyon Müdürü (mesai dışında nöbetçi Dosya Sorumlusu da) telefonla aranır.
     if (oncelik === 'Kritik') { const al = [...om]; if (mesaiDisi) { const n = await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi); if (n) al.push(n); }
       await (await import('./santral.js')).sesliArama(c, { olay: `kritik-talep:${id}`, kullanicilar: al.filter((x) => x !== kullanici), metin: `LİMİT GLOBAL MARINE YATONET 360: Kritik yeni talep ${no}. Lütfen sistemi kontrol ediniz.` }); } }
-  // YG-026: Kritik öncelikte son onay Operasyon Yöneticisindedir.
+  // YG-026: Kritik öncelikte son onay Operasyon Müdüründedir.
   if (oncelik === 'Kritik') {
-    await kartAc(c, { tur: 'Kritik Öncelik Teyidi', baslik: `${no} · Kritik Öncelik Teyidi`, ozet: g.ihtiyac.trim().slice(0, 200), oncelik: 'Kritik', hazirlayan: kullanici, zincir: [await rolId(c, 'Operasyon Yöneticisi')], nesneTuru: 'Talep', nesneKimligi: id });
+    await kartAc(c, { tur: 'Kritik Öncelik Teyidi', baslik: `${no} · Kritik Öncelik Teyidi`, ozet: g.ihtiyac.trim().slice(0, 200), oncelik: 'Kritik', hazirlayan: kullanici, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Talep', nesneKimligi: id });
     await bildir(c, { olay: `acil-ihbar:${id}`, kullanicilar: await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü')), baslik: `Acil İhbar: ${no}`, ozet: g.ihtiyac.trim().slice(0, 200), oncelik: 'Kritik', acil: true, sms: true, isRef: null }, simdi);
   }
   return { kimlik: id, talepNo: no, oncelik, onerilen };

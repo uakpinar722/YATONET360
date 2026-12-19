@@ -9,7 +9,7 @@ import { geriYuklemeTestiKaydet } from './yedek.js';
 
 /**
  * Sunucu ajanının yedek uçları ("altyapi" izinli hizmet hesabı anahtarıyla).
- * YG-1277: yedek ortamı üretim kimliğinden ayrıdır; Bilgi İşlem Müdürü ve Direktör onaylı yedek işlemi (indirme, silme, saklama süresi değişikliği)
+ * YG-1277: yedek ortamı üretim kimliğinden ayrıdır; Ticari İşler Direktörü ve Direktör onaylı yedek işlemi (indirme, silme, saklama süresi değişikliği)
  * yalnız yedek hesabıyla çalışan ajan tarafından uygulanır ve sonucu talebe yazılır. Geri yükleme ajan tarafından uygulanmaz (prosedürle, gözetimde).
  * YG-1273, YG-1279: otomatik kurtarma tatbikatının sonucu süreç sınıfı hedefiyle karşılaştırılır ve onay zincirine gider.
  */
@@ -31,7 +31,7 @@ export function yedekAjanYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`UPDATE yedek_islem_talebi SET uygulama_zamani = now(), uygulama_sonucu = $2, uygulama_notu = $3 WHERE kimlik = $1 AND durum = 'Onaylandı' AND uygulama_zamani IS NULL RETURNING islem, yedek_ref, talep_eden_ref`, [id, g.sonuc, g.not?.slice(0, 300) ?? null])).rows[0];
     if (!t) return y.code(409).send({ hata: 'Onaylı ve uygulanmamış talep bulunamadı.' });
     if (t.islem === 'Silme' && g.sonuc === 'Uygulandı') await b.db.query(`UPDATE yedek_kaydi SET durum = 'Döngüden Çıktı' WHERE kimlik = $1`, [t.yedek_ref]);
-    const al = [t.talep_eden_ref, ...(g.sonuc === 'Hata' ? await rolSahipleri(b.db, await rolId(b.db, 'Bilgi İşlem Müdürü')) : [])];
+    const al = [t.talep_eden_ref, ...(g.sonuc === 'Hata' ? await rolSahipleri(b.db, await rolId(b.db, 'Bilgi İşlem Uzmanı')) : [])];
     await bildir(b.db, { olay: `yedek-islem-uygulandi:${id}`, kullanicilar: [...new Set(al)], baslik: `Yedek ${t.islem}: ${g.sonuc}`, ozet: (g.not ?? '').slice(0, 200), oncelik: g.sonuc === 'Hata' ? 'Yüksek' : 'Normal' });
     await izYaz(b.db, { aktor: null, eylem: `Yedek İşlemi ${g.sonuc}`, nesneTuru: 'Yedek', nesneKimligi: t.yedek_ref, yeni: { islem: t.islem, not: g.not ?? null }, gerekce: `Sunucu ajanı: ${a.ad}`, sonuc: g.sonuc === 'Hata' ? 'Başarısız' : 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

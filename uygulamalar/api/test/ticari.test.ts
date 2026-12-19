@@ -10,7 +10,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', mfm: 'Muhasebe ve Finans Müdürü', mfy: 'Muhasebe ve Finans Müdür Yardımcısı', fmy: 'Firma Yönetimi Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', ik: 'İnsan Kaynakları Sorumlusu', my: 'Muhasebe ve Finans Yöneticisi' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', mfy: 'Muhasebe ve Finans Uzmanı', fmy: 'Paydaş Yönetimi Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', sc: 'Paydaş Yönetimi Uzmanı', ik: 'İnsan Kaynakları Uzmanı', my: 'Muhasebe ve Finans Uzmanı' };
 let o: Ortam; let firma: string; let firmaC: string; let tkSay = 10; // teklif numarası sayaçla: aynı dosyada çakışma olmaz
 const IBAN_OK = 'TR330006100519786457841326';
 
@@ -69,13 +69,13 @@ describe('parasal kurallar', () => {
 });
 
 describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
-  it('avans hesaplanır, MF Müdürü + limit makamı, onayda BLD-26', async () => {
+  it('avans hesaplanır, limit makamı onaylar (R01), onayda BLD-26', async () => {
     const d = await dosya(); const t = await teklifVer(d, 'Yat Sahibi'); const u = `/api/teklif/${t}/odeme-talebi`;
     expect((await o.ist('POST', u, await o.gir('ds'), { tur: 'Avans', sonTarih: '2026-12-01' })).statusCode).toBe(403);
     const r = await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().tutar).toBe(600);
     expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).statusCode).toBe(409); // DNT-26: ikinci avans talebi açılmaz
-    await onayVer('Ödeme Talebi', r.json().kimlik, 'mfm', 'tid');
+    await onayVer('Ödeme Talebi', r.json().kimlik, 'tid'); // R01: Uzman hazırlar, limit makamı (Ticari İşler Direktörü) onaylar; Müdür ara kademesi kalktı
     expect((await o.sup.query(`SELECT durum FROM odeme_talebi WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('Gönderildi');
     expect((await o.ist('POST', '/api/tahsilat', await o.gir('ts'), { odemeTalebi: r.json().kimlik, tutar: 600.01, tarih: '2026-11-20', kanal: 'Havale' })).statusCode).toBe(409); // DNT-27: talep tutarını aşan tahsilat
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1 LIMIT 1`, [`bld26:${r.json().kimlik}`])).rows[0].metin).toContain('Avans');
@@ -107,7 +107,7 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     expect((await o.ist('POST', `/api/teklif/${t}/proforma`, c)).statusCode).toBe(409);
     const id = p.json().kimlik;
     expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).statusCode).toBe(409);
-    await onayVer('Proforma', id, 'mfm', 'tid');
+    await onayVer('Proforma', id, 'tid'); // R01: Müdür ara kademesi kalktı
     expect((await o.sup.query(`SELECT fatura_no FROM musteri_faturasi WHERE kimlik = $1`, [id])).rows[0].fatura_no).toBeNull();
     expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).statusCode).toBe(200);
     const B = { no: 'ABC2026000000001', tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09' };
@@ -166,7 +166,7 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
 });
 
 describe('proforma ve fatura 48 saat izlemesi (YG-885)', () => {
-  it('nihai kabulden 48 saat sonra proforma yoksa Ticari Sorumluya bir kez bildirim (T-YG885-48)', async () => {
+  it('nihai kabulden 48 saat sonra proforma yoksa Muhasebe ve Finans Uzmanına bir kez bildirim (T-YG885-48)', async () => {
     const d = await o.dosyaAc();
     await o.sup.query(`INSERT INTO kabul_kaydi (dosya_ref, kabul_turu, kaydeden_ref, olusturma_zamani) VALUES ($1,'Nihai Kabul',$2, now() - interval '49 hours')`, [d.kimlik, o.K.ty]);
     expect(await proformaSureIsle(o.db)).toBeGreaterThanOrEqual(1); await proformaSureIsle(o.db);
@@ -201,7 +201,7 @@ describe('proforma ve fatura 48 saat izlemesi (YG-885)', () => {
     const v1 = (await o.ist('GET', u, ds)).json(); expect(v1.onKosul).toEqual([]); expect(v1.ds).toBe(true);
     expect(v1.kontrolListesi.find((x: any) => x.madde === 'Teknik Referans').uyari).toBe(true); // kabul ölçütü yok
     expect(v1.kontrolListesi.find((x: any) => x.madde === 'Ölçüm ve Metraj').uyari).toBe(false);
-    expect(v1.katilimcilar.map((x: any) => x.rol)).toEqual(expect.arrayContaining(['Dosya Sorumlusu', 'Teknik Uzman', 'Ticari Sorumlu']));
+    expect(v1.katilimcilar.map((x: any) => x.rol)).toEqual(expect.arrayContaining(['Dosya Sorumlusu', 'Teknik Uzman', 'Muhasebe ve Finans Uzmanı']));
     expect((await o.ist('POST', u, await o.gir('tu'), {})).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/toplanti', ds, { kod: 'TPL-06', dosya: d.kimlik, konu: 'K', baslangic: new Date(Date.now() + 7_200_000).toISOString() })).statusCode).toBe(409);
     const r = await o.ist('POST', u, ds, { baslangic: new Date(Date.now() + 7_200_000).toISOString() }); expect(r.statusCode, r.body).toBe(200); const tp = r.json().kimlik;
@@ -232,15 +232,15 @@ describe('proforma ve fatura 48 saat izlemesi (YG-885)', () => {
     const l = (await o.ist('GET', '/api/muhasebe-ekip-sureleri', await o.gir('my'))).json();
     expect(l.some((x: { kimlik: string }) => x.kimlik === d.kimlik)).toBe(true);
     expect((await o.ist('GET', '/api/muhasebe-ekip-sureleri', await o.gir('ds'))).statusCode).toBe(404);
-    { // T-YG1610-BELGE: belge kontrolü kademesindeki masraf fişi Muhasebe ve Finans Yöneticisinin listesinde
+    { // T-YG1610-BELGE: belge kontrolü kademesindeki masraf fişi Muhasebe ve Finans Uzmanının listesinde
       const r = await o.ist('POST', '/api/masraf', await o.gir('ds'), { tur: 'Yemek', tarih: istanbulBugun(), tutarTl: 400, kur: 40, belgeOzeti: 'F1610' });
-      const k = await o.kart('Masraf Fişi', r.json().kimlik); const myR = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Yöneticisi'`)).rows[0].kimlik;
+      const k = await o.kart('Masraf Fişi', r.json().kimlik); const myR = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Uzmanı'`)).rows[0].kimlik;
       await o.sup.query(`UPDATE is_karti SET kademe = array_position(zincir, $2) - 1 WHERE kimlik = $1`, [k.kimlik, myR]);
       expect((await o.ist('GET', '/api/masraf/belge-kontrol', await o.gir('my'))).json().find((x: { kimlik: string }) => x.kimlik === k.kimlik)).toMatchObject({ masraf_turu: 'Yemek', gorsel_var: false });
       expect((await o.ist('GET', '/api/masraf/belge-kontrol', await o.gir('ds'))).statusCode).toBe(404);
     }
   });
-  it('muhasebeye iletilen proformada 48 saatte fatura no yoksa Ticari Sorumluya görev (T-YG546)', async () => {
+  it('muhasebeye iletilen proformada 48 saatte fatura no yoksa Muhasebe ve Finans Uzmanına görev (T-YG546)', async () => {
     const d = await dosya(); const t = await teklifVer(d, 'Yat Sahibi', 1000, 'Taslak', null as never);
     const f = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, muhasebe_iletim_zamani, hazirlayan_ref) VALUES ($1,$2,$3,'Yat Sahibi',1000,200,1200,'Muhasebeye İletildi', now() - interval '49 hours', $4) RETURNING kimlik`, [`PF-546-${Date.now()}`, d.kimlik, t, o.K.ts])).rows[0].kimlik;
     await proformaSureIsle(o.db);
@@ -249,7 +249,7 @@ describe('proforma ve fatura 48 saat izlemesi (YG-885)', () => {
 });
 
 describe('güvence kesintisi iadesi (YG-838)', () => {
-  it('son hakedişten 12 ay sonra Ticari Sorumluya iade görevi bir kez (T-YG838-IADE)', async () => {
+  it('son hakedişten 12 ay sonra Muhasebe ve Finans Uzmanına iade görevi bir kez (T-YG838-IADE)', async () => {
     const d = await o.dosyaAc();
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'Güvence Firma','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-GV${Date.now()}`, o.K.ds])).rows[0].kimlik;
     const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'Y','K','Kapalı',$4) RETURNING kimlik`, [`${d.dosyaNo}-ON66`, d.kimlik, f, o.K.ds])).rows[0].kimlik;
@@ -287,10 +287,10 @@ describe('teklif aritmetik kontrolü ve cetvel değişimi (YG-190, YG-156)', () 
 describe('parasal zincir üst kademeleri (YG-165)', () => {
   it('son makam GMY/CEO iken TİD (ticari) ve GMY ara kademe olarak girer; ticari olmayan zincire TİD girmez (T-YG165)', async () => {
     const r = async (x: string) => rolId(o.db, x);
-    const tid = await r('Ticari İşler Direktörü'); const gmy = await r('Genel Müdür Yardımcısı'); const mfm = await r('Muhasebe ve Finans Müdürü');
-    expect(await parasalZincir(o.db, ['Muhasebe ve Finans Müdürü'], 'Ticari İşler Direktörü')).toEqual([mfm, tid]);
-    expect(await parasalZincir(o.db, ['Muhasebe ve Finans Müdürü'], 'Genel Müdür Yardımcısı')).toEqual([mfm, tid, gmy]);
-    const z = await parasalZincir(o.db, ['Muhasebe ve Finans Müdürü'], 'CEO');
+    const tid = await r('Ticari İşler Direktörü'); const gmy = await r('Genel Müdür Yardımcısı'); const mfm = await r('Muhasebe ve Finans Uzmanı');
+    expect(await parasalZincir(o.db, ['Muhasebe ve Finans Uzmanı'], 'Ticari İşler Direktörü')).toEqual([mfm, tid]);
+    expect(await parasalZincir(o.db, ['Muhasebe ve Finans Uzmanı'], 'Genel Müdür Yardımcısı')).toEqual([mfm, tid, gmy]);
+    const z = await parasalZincir(o.db, ['Muhasebe ve Finans Uzmanı'], 'CEO');
     expect(z.slice(0, 3)).toEqual([mfm, tid, gmy]); expect(z).toHaveLength(4);
     expect(await parasalZincir(o.db, ['Operasyon Müdürü'], 'Genel Müdür Yardımcısı')).not.toContain(tid);
   });
@@ -423,7 +423,7 @@ describe('teslim kilidi (YG-087, YG-910, YG-216)', () => {
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, await o.gir('ds'));
     expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT teslim_eden_ref, teslim_eden_rolu, baslatan_ref FROM teslim_kaydi WHERE dosya_ref = $1`, [d.kimlik])).rows[0]).toEqual({ teslim_eden_ref: o.K.tu, teslim_eden_rolu: 'Teknik Uzman', baslatan_ref: o.K.ds });
-    { // YG-1434: Teknik Uzman ve Saha Sorumlusu yoksa sıra Çözüm Ortağı ekip liderine geçer
+    { // YG-1434: Teknik Uzman ve Saha Koordinatörü yoksa sıra Çözüm Ortağı ekip liderine geçer
       const { teslimEdenAdaylari } = await import('../src/teslim_ek.js');
       expect((await teslimEdenAdaylari(o.db, d.kimlik))!.rol).toBe('Teknik Uzman');
       await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol IN ('Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL`, [d.kimlik]);
@@ -495,7 +495,7 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     expect((await o.ist('POST', `/api/banka-hesabi/${ib}/teyit`, await o.gir('mfy'), { kanal: 'e-posta' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/banka-hesabi/${ib}/teyit`, await o.gir('mfy'), { kanal: 'Sicildeki numaradan geri arama' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('IBAN'); // geri arama tek başına geçerli kılmaz
-    const ibk = await o.kart('Banka Hesabı Onayı', ib); await o.karar(ibk.kimlik, 'fmy', 'Onaya Gönder'); await o.karar(ibk.kimlik, 'fym', 'Onaya Gönder'); await o.karar(ibk.kimlik, 'mfm', 'Onayla');
+    const ibk = await o.kart('Banka Hesabı Onayı', ib); expect((await o.zincirYurut(ibk.kimlik, ['mfy'])).at(-1)).toBe('Ticari İşler Direktörü'); // R01: firma banka hesabında ikinci onay (eski MF Müdürü) Ticari İşler Direktöründe
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('SGK');
     await o.ist('POST', `/api/firma/${firma}/belge`, sc, { tur: 'SGK Borcu Yoktur Yazısı', bitis: '2099-01-01' });
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('Vergi borcu'); // YG-341
@@ -515,7 +515,7 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, fatura_no, fatura_tarihi, kur, kur_tarihi, vade, hazirlayan_ref) VALUES ($1,$2,$3,'Yat Sahibi',1000,0,1000,'Faturalandı',$4,'2026-11-02',40.5,'2026-10-30','2026-11-02',$5)`, [`PF-${d.dosyaNo}`, d.kimlik, await teklifVer(d, 'Yat Sahibi'), `MF-${d.dosyaNo}`, o.K.ts]);
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('aynı değildir');
     expect((await o.ist('POST', fu, firmaC, { no: fn, tarih: '2026-11-02', kur: 40.5 })).statusCode).toBe(200);
-    // YG-420 (T-YG420): Ticari Sorumlu faturayı gerekçeyle iade eder; firma yeniden girer.
+    // YG-420 (T-YG420): Muhasebe ve Finans Uzmanı faturayı gerekçeyle iade eder; firma yeniden girer.
     const iu = `/api/hakedis/${h}/fatura-iade`;
     expect((await o.ist('POST', iu, await o.gir('ds'), { gerekce: 'G' })).statusCode).toBe(403);
     expect((await o.ist('POST', iu, ts, {})).statusCode).toBe(400);
@@ -529,8 +529,8 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     expect((await o.sup.query(`SELECT count(*)::int n FROM odeme_talimati WHERE hakedis_ref = $1`, [h])).rows[0].n).toBe(1);
     expect(r.statusCode, r.body).toBe(200); expect(r.json().tahsilataBagli).toBe(false);
     const k = await o.kart('Firma Ödeme Talimatı', r.json().kimlik);
-    expect(k.zincir).toHaveLength(2);
-    expect((await o.karar(k.kimlik, 'mfm', 'Onaya Gönder')).statusCode).toBe(200);
+    expect(k.zincir).toHaveLength(1); // R01: Uzman hazırlar, ikinci kontrol ve onay Ticari İşler Direktöründe (eski Müdür ara kademesi kalktı)
+    expect((await o.karar(k.kimlik, 'mfm', 'Onayla')).statusCode).toBe(403);
     expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT durum FROM odeme_talimati WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('Onaylandı');
     expect((await o.ist('POST', iu, ts, { gerekce: 'G' })).statusCode).toBe(409); // talimat açıldıktan sonra iade yok
@@ -538,7 +538,8 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     const u = `/api/firma-odemeleri/${r.json().kimlik}/odendi`; const my = await o.gir('my');
     expect((await o.ist('POST', u, await o.gir('ds'), { referans: 'B1' })).statusCode).toBe(404);
     expect((await o.ist('POST', u, ts, { referans: 'B1' })).json().hata).toContain('hazırlayan');
-    expect((await o.ist('POST', u, await o.gir('mfm'), { referans: 'B1' })).json().hata).toContain('hazırlayan');
+    expect((await o.ist('POST', u, await o.gir('tid'), { referans: 'B1' })).statusCode).toBe(404); // R01: onaylayan Direktör ödeme kaydı yapamaz
+    expect((await o.ist('POST', u, await o.gir('mfm'), { referans: 'B1' })).json().hata).toContain('Ödeme Listesi'); // başka Uzman görev ayrılığından geçer, liste kapısına takılır
     expect((await o.ist('GET', '/api/firma-odemeleri', my)).json().some((x: { kimlik: string }) => x.kimlik === r.json().kimlik)).toBe(true);
   });
 });
@@ -559,9 +560,9 @@ describe('izin ve masraf (YG-920, YG-921, YG-948, YG-951)', () => {
     { const { KAPANIS } = await import('../src/kapanis.js'); const iz = (await o.sup.query(`INSERT INTO izin_talebi (personel_ref, izin_turu, baslangic, bitis, gun, durum) VALUES ($1,'Yıllık','2027-06-01','2027-06-14',10,'Birim Amirinde') RETURNING kimlik`, [o.K.ik])).rows[0].kimlik;
       const cl = await o.db.connect(); try { await expect(KAPANIS.get('İzin Talebi')!(cl, { nesne_kimligi: iz, ozet: null }, 'Onaya Gönder', o.K.tid!)).rejects.toThrow('rol vekâleti'); } finally { cl.release(); }
       await o.sup.query(`DELETE FROM izin_talebi WHERE kimlik = $1`, [iz]); }
-    const ikm = (await o.sup.query(`SELECT 1 FROM rol WHERE rol_adi = 'İnsan Kaynakları Müdürü'`)).rowCount; expect(ikm).toBe(1);
+    const ikm = (await o.sup.query(`SELECT 1 FROM rol WHERE rol_adi = 'İnsan Kaynakları Uzmanı'`)).rowCount; expect(ikm).toBe(1);
     expect((await o.sup.query(`SELECT durum FROM izin_talebi WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('Birim Amirinde');
-    expect(k.zincir[0]).not.toBe((await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'İnsan Kaynakları Sorumlusu'`)).rows[0].kimlik); // KT-1
+    expect(k.zincir[0]).not.toBe((await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'İnsan Kaynakları Uzmanı'`)).rows[0].kimlik); // KT-1
     expect((await o.sup.query(`SELECT kullanilan FROM izin_bakiyesi WHERE personel_ref = $1`, [o.K.ik])).rows[0].kullanilan).toBe(0);
     const d = await dosya();
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND rol = 'Dosya Sorumlusu'`, [d.kimlik, o.K.ik]);
@@ -596,7 +597,7 @@ describe('izin ve masraf (YG-920, YG-921, YG-948, YG-951)', () => {
     expect(kk.zincir).toContain(tidR);
     await o.sup.query(`UPDATE personel_masraf_fisi SET durum = 'Reddedildi' WHERE kimlik = $1`, [ks.json().kimlik]);
     expect((await o.ist('POST', '/api/masraf', c, { ...M, tur: 'Konaklama', tutarTl: 6000, belgeOzeti: 'F921' })).json()).toMatchObject({ odenecek: 90, kesilen: 60 });
-    // YG-922: yakıt girilmez; km Saha Sorumlusu dışında ön onay ister
+    // YG-922: yakıt girilmez; km Saha Koordinatörü dışında ön onay ister
     expect((await o.ist('POST', '/api/masraf', c, { ...M, tur: 'Yakıt', belgeOzeti: 'F2' })).statusCode).toBe(400);
     const K = { ...M, tur: 'Km', miktar: 100, tutarTl: 400, belgeOzeti: 'F3' };
     expect((await o.ist('POST', '/api/masraf', c, K)).json().hata).toContain('özel araç');
@@ -608,15 +609,15 @@ describe('izin ve masraf (YG-920, YG-921, YG-948, YG-951)', () => {
   });
 });
 
-describe('Ticari Sorumlu ataması (YG-1600)', () => {
-  it('yalnız Yönetici görür; yalnız Ticari Sorumlu atanır; görev kapanır, yeniden açılmaz', async () => {
-    const d = await dosya(); const K = 'Ticari Sorumlu Ataması';
+describe('Muhasebe ve Finans Uzmanı ataması (YG-1600)', () => {
+  it('yalnız Ticari İşler Direktörü görür (R01); yalnız Muhasebe ve Finans Uzmanı atanır; görev kapanır, yeniden açılmaz', async () => {
+    const d = await dosya(); const K = 'Muhasebe ve Finans Uzmanı Ataması';
     const { ticariAtamaAc } = await import('../src/ticari_atama.js');
     const ac = async () => { const c = await o.db.connect(); try { await ticariAtamaAc(c, d.kimlik); } finally { c.release(); } };
     await ac(); await ac();
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2`, [K, d.kimlik])).rows[0].n).toBe(1);
     expect((await o.ist('GET', '/api/ticari-atama', await o.gir('ts'))).statusCode).toBe(404);
-    const my = await o.gir('my'); const v = (await o.ist('GET', '/api/ticari-atama', my)).json();
+    const my = await o.gir('tid'); const v = (await o.ist('GET', '/api/ticari-atama', my)).json();
     expect(v.bekleyenler.some((x: { kimlik: string }) => x.kimlik === d.kimlik)).toBe(true); expect(v.adaylar.some((x: { kimlik: string }) => x.kimlik === o.K.ts)).toBe(true);
     const u = `/api/dosya/${d.kimlik}/ticari-sorumlu`;
     expect((await o.ist('POST', u, await o.gir('ts'), { kullanici: o.K.ts })).statusCode).toBe(404);
@@ -658,13 +659,13 @@ describe('fiş aslı (YG-1622)', () => {
     const r = await o.ist('GET', u, c); expect(r.statusCode, r.body).toBe(200); expect(Array.isArray(r.json().faturalar)).toBe(true);
     const csv = await o.ist('GET', `${u}&bicim=csv`, c); expect(csv.statusCode).toBe(200); expect(csv.headers['content-type']).toContain('text/csv'); expect(csv.body).toContain('Tevkifat (EUR)'); expect(csv.body).toContain('Filtre;Fatura ayı:'); expect(csv.body).toContain('Üretim Zamanı;'); // YG-736
   });
-  it('masraf karar sırası: ilk amir, belge kontrolü, son makam; Yöneticinin kendi fişini Müdür Yardımcısı kontrol eder (YG-1621)', async () => {
+  it('masraf karar sırası: ilk amir, belge kontrolü, son makam; Uzmanın kendi fişini Ticari İşler Direktörü kontrol eder (YG-1621, R01)', async () => {
     const rid = async (ad: string) => (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik as string;
     const M = { tur: 'Yemek', tarih: istanbulBugun(new Date(Date.now() - 86_400_000)), tutarTl: 100, kur: 40, miktar: 1 };
     const a = (await o.ist('POST', '/api/masraf', await o.gir('ds'), { ...M, belgeOzeti: `Z1-${Math.random()}` })).json().kimlik as string;
-    expect((await o.kart('Masraf Fişi', a)).zincir).toEqual([await rid('Muhasebe ve Finans Yöneticisi'), await rid('Operasyon Müdürü')]);
+    expect((await o.kart('Masraf Fişi', a)).zincir).toEqual([await rid('Muhasebe ve Finans Uzmanı'), await rid('Operasyon Müdürü')]);
     const b2 = (await o.ist('POST', '/api/masraf', await o.gir('my'), { ...M, belgeOzeti: `Z2-${Math.random()}` })).json().kimlik as string;
-    expect((await o.kart('Masraf Fişi', b2)).zincir).toEqual([await rid('Muhasebe ve Finans Müdür Yardımcısı'), await rid('Muhasebe ve Finans Müdürü')]);
+    expect((await o.kart('Masraf Fişi', b2)).zincir).toEqual([await rid('Ticari İşler Direktörü')]); // R01: Uzmanın kendi fişinde belge kontrolü ve son karar Ticari İşler Direktöründe (amir bir kez karar verir)
   });
   it('teklif performans verisi dönem bazında (YG-227)', async () => {
     expect((await o.ist('GET', '/api/teklif-performans?donem=2026-11', await o.gir('ds'))).statusCode).toBe(404);
@@ -734,7 +735,7 @@ describe('garanti maliyet, üretici garanti başvurusu ve KDV iade dosyası (YG-
     expect((await o.ist('GET', u, ts)).json().basvurular[0].durum).toBe('Kısmen Kabul');
     const f = (await o.sup.query(`INSERT INTO musteri_faturasi (dosya_ref, proforma_no, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',100,20,120,'Faturalandı',$3) RETURNING kimlik`, [d.kimlik, `${d.dosyaNo}-PF99`, o.K.ts])).rows[0].kimlik;
     const mfm = await o.gir('mfm');
-    expect((await o.ist('POST', '/api/kdv-iade', ts, { donem: '2026-11', faturalar: [], tutar: 1 })).statusCode).toBe(403);
+    expect((await o.ist('POST', '/api/kdv-iade', await o.gir('ds'), { donem: '2026-11', faturalar: [], tutar: 1 })).statusCode).toBe(403); // R01: KDV iade dosyasını Muhasebe ve Finans Uzmanı hazırlar; birim dışı rol giremez
     expect((await o.ist('POST', '/api/kdv-iade', mfm, { donem: '2026-11', faturalar: [], tutar: 1000 })).statusCode).toBe(400);
     if (f) {
       const kd = await o.ist('POST', '/api/kdv-iade', mfm, { donem: '2026-11', faturalar: [f], tutar: 1000 }); expect(kd.statusCode, kd.body).toBe(200);
@@ -773,7 +774,7 @@ describe('dış bağlantılar (YG-1318, YG-1320, YG-1321, YG-884, YG-903, YG-132
       process.env.MUHASEBE_AKTARIM_ADRESI = 'http://muhasebe.ornek/proforma';
       expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).json().aktarim).toBe('Gönderildi');
       expect(giden.at(-1)!.adres).toBe('http://muhasebe.ornek/proforma'); expect(JSON.parse(giden.at(-1)!.govde)).toMatchObject({ proformaNo: no, dosyaNo: d.dosyaNo, muhatap: 'Yat Sahibi', toplamEur: '120.00' });
-      // gelen fatura: geçersiz PDF reddedilir (Hata), geçerli olan Ticari Sorumluya görev açar
+      // gelen fatura: geçersiz PDF reddedilir (Hata), geçerli olan Muhasebe ve Finans Uzmanına görev açar
       expect(await wh('muhasebe', 'fatura', { proformaNo: no, faturaNo: 'GIB2026000000031', faturaTarihi: '2026-11-10', pdf: Buffer.from('sahte').toString('base64') })).toBe('Hata');
       const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF').toString('base64');
       expect(await wh('muhasebe', 'fatura', { proformaNo: no, faturaNo: 'GIB2026000000031', faturaTarihi: '2026-11-10', pdf })).toBe('İşlendi');

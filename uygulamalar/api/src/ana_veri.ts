@@ -10,7 +10,7 @@ import { UUID } from './yat.js';
 import { koru, kurulusGuncelle, kurulusOlustur } from './firma_arayuz.js';
 
 export type Satir = Record<string, string | undefined>;
-const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
+const SICIL = ['Paydaş Yönetimi Uzmanı'];
 const dolu = (x?: string) => (x?.trim() ? x.trim() : null);
 const sayi = (x?: string) => (x?.trim() && !Number.isNaN(Number(x.replace(',', '.'))) ? Number(x.replace(',', '.')) : null);
 
@@ -33,7 +33,7 @@ export function ilBaslik(s: string | null | undefined): string | null {
 /** YG-1264, YG-1265: bölge tabloları ana veriden yüklenir (dosya depoya alınmaz). */
 export async function bolgeYukle(c: PoolClient, g: { bolgeler: Satir[]; iller: Satir[] }): Promise<{ bolge: number; il: number }> {
   let bolge = 0; let il = 0;
-  for (const r of g.bolgeler) { if (!dolu(r['İl']) || !dolu(r['İlçe'])) continue; await c.query(`INSERT INTO bolge_eslesme (il, ilce, bolge, hizmet_kumesi, saha_merkezi, kalici_saha, destek) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (il, ilce) DO UPDATE SET bolge = $3, hizmet_kumesi = $4, saha_merkezi = $5, kalici_saha = $6, destek = $7`, [r['İl'], r['İlçe'], r['Bölge'], r['Hizmet Kümesi'], dolu(r['Saha Merkezi']), r['Kalıcı Saha Sorumlusu'] === 'Evet', dolu(r['Destek'])]); bolge++; }
+  for (const r of g.bolgeler) { if (!dolu(r['İl']) || !dolu(r['İlçe'])) continue; await c.query(`INSERT INTO bolge_eslesme (il, ilce, bolge, hizmet_kumesi, saha_merkezi, kalici_saha, destek) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (il, ilce) DO UPDATE SET bolge = $3, hizmet_kumesi = $4, saha_merkezi = $5, kalici_saha = $6, destek = $7`, [r['İl'], r['İlçe'], r['Bölge'], r['Hizmet Kümesi'], dolu(r['Saha Merkezi']), r['Kalıcı Saha Koordinatörü'] === 'Evet', dolu(r['Destek'])]); bolge++; }
   for (const r of g.iller) { if (!dolu(r['İl'])) continue; await c.query(`INSERT INTO il_varsayilan (il, bolge, hizmet_kumesi) VALUES ($1,$2,$3) ON CONFLICT (il) DO UPDATE SET bolge = $2, hizmet_kumesi = $3`, [r['İl'], r['Bölge'], r['Varsayılan Hizmet Kümesi']]); il++; }
   return { bolge, il };
 }
@@ -50,7 +50,7 @@ export async function bolgeTuret(db: Pool): Promise<number> {
 
 /**
  * YG-1259, TZ-4 (CEO 26.11.2026): test kaydı şüphesi — adında test/deneme/örnek/xxx geçen, telefonu veya vergi numarası 0000… ya da 123456… örüntülü,
- * e-postası test/example alan adlı kayıt. İşaretlenen kayıt Sicil Sorumlusu kararına kadar listede "Şüpheli Test Kaydı" görünür; silinmez.
+ * e-postası test/example alan adlı kayıt. İşaretlenen kayıt Paydaş Yönetimi Uzmanı kararına kadar listede "Şüpheli Test Kaydı" görünür; silinmez.
  */
 export function testKaydiSuphesi(g: { ad?: string | null; telefon?: string | null; vergiNo?: string | null; eposta?: string | null }): boolean {
   const ad = (g.ad ?? '').toLocaleLowerCase('tr');
@@ -124,7 +124,7 @@ export async function anaVeriYukle(c: PoolClient, g: { firmalar: Satir[]; noktal
     if (r.rowCount && testKaydiSuphesi({ ad, telefon: n['Telefon'] })) await c.query(`UPDATE baglama_noktasi SET test_suphesi = true WHERE nokta_no = $1`, [no]); // TZ-4
     await c.query(`UPDATE baglama_noktasi SET uyari = $2, son_teyit_tarihi = $3 WHERE nokta_no = $1 AND uyari IS NULL`, [no, dolu(n['Uyarı']), /^\d{4}-\d{2}-\d{2}$/.test(n['Son Teyit Tarihi'] ?? '') ? n['Son Teyit Tarihi'] : null]); // YG-1266
   }
-  if ((mukerrerFirma || mukerrerNokta) && await birKez(c, 'ana_veri_mukerrer', 'ilk')) await kartAc(c, { tur: 'Ana Veri Mükerrer Kararı', kategori: 'gorev', baslik: 'Ana Veri · Mükerrer Kararları', ozet: `${mukerrerFirma} firma ve ${mukerrerNokta} bağlama noktası karar bekliyor.`, sahipRol: await rolId(c, 'Sicil Sorumlusu'), nesneTuru: 'Ana Veri', nesneKimligi: 'mukerrer' });
+  if ((mukerrerFirma || mukerrerNokta) && await birKez(c, 'ana_veri_mukerrer', 'ilk')) await kartAc(c, { tur: 'Ana Veri Mükerrer Kararı', kategori: 'gorev', baslik: 'Ana Veri · Mükerrer Kararları', ozet: `${mukerrerFirma} firma ve ${mukerrerNokta} bağlama noktası karar bekliyor.`, sahipRol: await rolId(c, 'Paydaş Yönetimi Uzmanı'), nesneTuru: 'Ana Veri', nesneKimligi: 'mukerrer' });
   await (await import('./firma_arayuz.js')).anaVeriTesisleriAc(c); // FRM-1: firmalar haritada tesisle görünür
   await (await import('./ana_konum.js')).konumlariDoldur(c); // GEO-1: koordinatsız noktalar il, ilçe, belde ve tesis adından konumlanır
   return { firma, atlanan, paydas, nokta, mukerrerFirma, mukerrerNokta };

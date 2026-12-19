@@ -57,7 +57,7 @@ export async function benzerAlanKontrolu(db: Db, gonderen: string | undefined, k
   if (!t) return null;
   const ozet = `Benzer alan adlı gönderen: ${gonderen.trim()} (Tanımlı: ${t})`;
   const o = (await olayKaydiKayitEkle(db, { olay_turu: 'Bilgi Güvenliği Göstergesi', ozet: ozet, dosya_ref: dosya ?? null, acan_ref: kullanici, olay_no: `LGM-OL-${String(await sayac(db, 'olay-kaydi')).padStart(5, '0')}` }, ['kimlik'])).rows[0];
-  const al: string[] = []; for (const r of ['Bilgi İşlem Müdürü', 'Sistem Yöneticisi', 'Hukuk ve Uyum Direktörü']) al.push(...await rolSahipleri(db, await rolId(db, r)));
+  const al: string[] = []; for (const r of ['Bilgi İşlem Uzmanı', 'Hukuk, Risk ve Uyum Direktörü']) al.push(...await rolSahipleri(db, await rolId(db, r)));
   await bildir(db, { olay: `benzer-alan:${o.kimlik}`, kullanicilar: [...new Set(al)], baslik: 'Bilgi Güvenliği Göstergesi', ozet, oncelik: 'Yüksek' });
   return `Gönderen adresi tanımlı ${t} alan adına benziyor ancak aynı değildir; ileti kabul edilmedi ve güvenlik kaydı açıldı.`;
 }

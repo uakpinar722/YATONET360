@@ -7,9 +7,9 @@ import { UUID } from './yat.js';
 
 export const KESIF_HAZIR = 'Keşif Talebi Hazır'; export const FIRMAYA_GONDER = 'Firmaya Gönder';
 
-/** YG-1597, KSF-1: Teknik Uzman atanıp ekip tamamlanınca keşif talebi hazırlanır; firmayı Operasyon Yöneticisi seçer. */
+/** YG-1597, KSF-1: Teknik Uzman atanıp ekip tamamlanınca keşif talebi hazırlanır; firmayı Operasyon Müdürü seçer. */
 export async function kesifTalebiHazirla(c: PoolClient, dosya: string, dosyaNo: string): Promise<void> {
-  const oy = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Yöneticisi' AND bitis_zamani IS NULL LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;
+  const oy = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;
   if (oy) await kartAc(c, { tur: KESIF_HAZIR, kategori: 'gorev', baslik: `${dosyaNo} · Keşif Talebi Hazır`, ozet: 'Keşif iş emri için firmayı seçiniz.', sahipKullanici: oy, nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
@@ -23,7 +23,7 @@ export async function gonderimeHazirla(c: PoolClient, e: { kimlik: string; is_em
 export function kesifTalebiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  // Hazır talep: iş emri formuna yer ve kapsam dolu gelir; Operasyon Yöneticisi düzeltebilir.
+  // Hazır talep: iş emri formuna yer ve kapsam dolu gelir; Operasyon Müdürü düzeltebilir.
   s.get('/dosya/:id/kesif-talebi', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (i.oturum!.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);

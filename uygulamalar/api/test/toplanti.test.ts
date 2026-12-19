@@ -58,7 +58,7 @@ describe('katalog (Ek II §1.8)', () => {
     expect(rows[1]).toEqual({ kod: 'TPL-02', baskan_rol: 'Teknik ve Operasyon Direktörü', duzenleyen_rol: 'Operasyon Müdürü' });
     expect(rows[2]).toEqual({ kod: 'TPL-03', baskan_rol: 'CEO', duzenleyen_rol: 'CEO Asistanı' });
     expect(rows[9]).toEqual({ kod: 'TPL-10', baskan_rol: null, duzenleyen_rol: null });
-    expect(rows[11]).toEqual({ kod: 'TPL-12', baskan_rol: 'CEO', duzenleyen_rol: 'Muhasebe ve Finans Müdürü' });
+    expect(rows[11]).toEqual({ kod: 'TPL-12', baskan_rol: 'CEO', duzenleyen_rol: 'Muhasebe ve Finans Uzmanı' });
   });
   it('katalogdaki tüm rol adları rol tablosunda vardır', async () => {
     const { rows } = await sup.query(`SELECT DISTINCT x FROM toplanti_katalogu, unnest(array_append(array_append(oto_roller, baskan_rol), duzenleyen_rol)) x WHERE x IS NOT NULL AND NOT EXISTS (SELECT 1 FROM rol WHERE rol_adi = x)`);
@@ -117,9 +117,9 @@ describe('planlama yetkisi ve başkan (YG-579, YG-583)', () => {
     await planla(d, { baslangic: z, katilimcilar: [{ kullanici: K[BIM] }] });
     const r = await planla(d, { baslangic: new Date(new Date(z).getTime() + 10 * 60_000).toISOString(), katilimcilar: [{ kullanici: K[BIM] }] });
     expect(r.statusCode).toBe(200);
-    expect(r.json().cakisanlar).toContain('Deneme Bilgi İşlem Müdürü');
+    expect(r.json().cakisanlar).toContain('Deneme Ticari İşler Direktörü'); // R01: deneme hesabı bimuduru@ Ticari İşler Direktörüdür
     const o = await ist('POST', '/api/toplanti/cakisma', d, { kisiler: [K[BIM]], baslangic: z, sureDk: 5 });
-    expect(o.json().cakisanlar).toContain('Deneme Bilgi İşlem Müdürü');
+    expect(o.json().cakisanlar).toContain('Deneme Ticari İşler Direktörü');
     const b = await ist('POST', '/api/toplanti/cakisma', d, { kisiler: [K[BIM]], baslangic: ileri(500), sureDk: 5 });
     expect(b.json().cakisanlar).toEqual([]);
   });
@@ -189,7 +189,7 @@ describe('karar ve tutanak (YG-576, YG-584)', () => {
     const g = (await ist('GET', '/api/bugun', b)).json();
     expect(JSON.stringify(g)).toContain('Toplantı Kararı');
     expect(g.baskanlik.some((x: { kimlik: string }) => x.kimlik === id)).toBe(true); // T-YG1586: başkanlık kartı
-    // Düzenleyen Destek, başkan Bilgi İşlem Müdürü: kapanış başkanda.
+    // Düzenleyen Destek, başkan Bilgi İşlem Uzmanı: kapanış başkanda.
     expect((await ist('POST', `/api/toplanti/${id}/kapat`, b)).statusCode).toBe(400); // tutanak yok
     expect((await ist('POST', `/api/toplanti/${id}/tutanak`, d, { tutanak: ' ' })).statusCode).toBe(400);
     expect((await ist('POST', `/api/toplanti/${id}/tutanak`, d, { tutanak: 'Görüşüldü' })).statusCode).toBe(200);
@@ -219,7 +219,7 @@ describe('vekil (Ek II §1.8)', () => {
     expect((await ist('POST', `/api/toplanti/${id}/vekil`, d, { vekil: K[DEN] })).statusCode).toBe(409);
     expect((await ist('POST', `/api/is/${v.json().kart}/karar`, await gir(BIM), { karar: 'Onayla' })).statusCode).toBe(200);
     const t = (await ist('GET', `/api/toplanti/${id}`, d)).json();
-    expect(t.katilimcilar.find((k: any) => k.kimlik === K[DES])).toMatchObject({ vekil_durumu: 'Onaylandı', vekil: 'Deneme İç Denetçi' });
+    expect(t.katilimcilar.find((k: any) => k.kimlik === K[DES])).toMatchObject({ vekil_durumu: 'Onaylandı', vekil: 'Deneme Risk Uzmanı' });
     expect(t.katilimcilar.map((k: any) => k.kimlik)).toContain(K[DEN]);
   });
   it('1 saatten az kala talep alınmaz; süre geçtikten sonraki onay mazeretli sayılır', async () => {
@@ -240,7 +240,7 @@ describe('vekil (Ek II §1.8)', () => {
 });
 
 describe('periyodik gözden geçirme (YG-534)', () => {
-  const ekle = async (ad: string, g: number, rol = 'Bilgi İşlem Müdürü') => (await sup.query(`INSERT INTO periyodik_is (ad, sahip_rol_ref, periyot_ay, sonraki_tarih) VALUES ($1,$2,12,$3) RETURNING kimlik`, [ad, R[rol], gunSonra(g)])).rows[0].kimlik as string;
+  const ekle = async (ad: string, g: number, rol = 'Bilgi İşlem Uzmanı') => (await sup.query(`INSERT INTO periyodik_is (ad, sahip_rol_ref, periyot_ay, sonraki_tarih) VALUES ($1,$2,12,$3) RETURNING kimlik`, [ad, R[rol], gunSonra(g)])).rows[0].kimlik as string;
   const olay = (id: string, e: string, tarih: string) => `periyodik:${id}:${tarih}:${e}`;
   const var_ = async (o: string) => Boolean((await sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1`, [o])).rowCount);
   it('eşikler doğru sırayla çalışır, aynı eşik tekrar etmez', async () => {
@@ -248,25 +248,25 @@ describe('periyodik gözden geçirme (YG-534)', () => {
     const an = (k: number) => new Date(new Date(`${t}T09:00:00Z`).getTime() - k * 86_400_000);
     await periyodikIsle(db, an(31)); expect(await var_(olay(id, '30g', t))).toBe(false);
     await periyodikIsle(db, an(30)); await periyodikIsle(db, an(30)); expect(await var_(olay(id, '30g', t))).toBe(true);
-    expect((await sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1`, [olay(id, '30g', t)])).rows[0].n).toBe(1);
+    expect((await sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1`, [olay(id, '30g', t)])).rows[0].n).toBe(2); // R01: iki Bilgi İşlem Uzmanı deneme hesabı (sistem@, destek@) rol sahibidir; her birine bir kez
     const kart = async () => (await sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Periyodik Gözden Geçirme' AND nesne_kimligi = $1`, [id])).rows[0].n;
     await periyodikIsle(db, an(15)); expect(await kart()).toBe(0);
     await periyodikIsle(db, an(14)); await periyodikIsle(db, an(13)); expect(await kart()).toBe(1);
     await periyodikIsle(db, an(7)); expect(await var_(olay(id, '7g', t))).toBe(true);
     await periyodikIsle(db, an(1)); expect(await var_(olay(id, '1g', t))).toBe(true);
-    // Geciken: Direktör ve GMY makamına sahip ver
-    await ata(DEN, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'); await ata(DES, 'Genel Müdür Yardımcısı');
+    // Geciken: R01'de Bilgi İşlem Uzmanının Direktörü Ticari İşler Direktörüdür (deneme hesabı bimuduru@); GMY makamına sahip ver
+    await ata(DEN, 'Strateji ve Paydaş İlişkileri Direktörü'); await ata(DES, 'Genel Müdür Yardımcısı');
     await periyodikIsle(db, an(-2)); expect(await var_(olay(id, '72s', t))).toBe(false);
     await periyodikIsle(db, an(-3)); expect(await var_(olay(id, '72s', t))).toBe(true);
     await periyodikIsle(db, an(-9)); expect(await var_(olay(id, '10g', t))).toBe(false);
     await periyodikIsle(db, an(-10)); expect(await var_(olay(id, '10g', t))).toBe(true);
-    expect((await sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari = $1`, [olay(id, '72s', t)])).rows[0].kullanici_ref).toBe(K[DEN]);
-    await al(DEN, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'); await al(DES, 'Genel Müdür Yardımcısı');
+    expect((await sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari = $1`, [olay(id, '72s', t)])).rows[0].kullanici_ref).toBe(K[BIM]);
+    await al(DEN, 'Strateji ve Paydaş İlişkileri Direktörü'); await al(DES, 'Genel Müdür Yardımcısı');
   });
   it('görev tamamlanınca sonraki tarih kendiliğinden kurulur', async () => {
     const id = await ekle('Sözleşme Gözden Geçirme', 5); const t = gunSonra(5);
     await periyodikIsle(db);
-    const b = await gir(BIM);
+    const b = await gir(DES); // R01: görev Bilgi İşlem Uzmanı rolündedir (destek@)
     const k = (await sup.query(`SELECT kimlik FROM is_karti WHERE nesne_kimligi = $1`, [id])).rows[0].kimlik;
     expect((await ist('POST', `/api/is/${k}/karar`, b, { karar: 'Tamamlandı' })).statusCode).toBe(200);
     const y = (await sup.query(`SELECT sonraki_tarih::text x FROM periyodik_is WHERE kimlik = $1`, [id])).rows[0].x;

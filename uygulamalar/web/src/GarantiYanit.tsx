@@ -24,17 +24,17 @@ export function GarantiYanit({ id, yap }: { id: string; yap: (f: () => Promise<a
       <tbody>{v.yazilar.map((x) => <tr key={x.kimlik}><td data-ad="Yazı No" className="sut-dar"><b>{x.yazi_no}</b></td><td data-ad="Varyant">{x.varyant}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
     {v.itiraz.zaman && <div className="not">İtiraz{v.itiraz.no ? ` ${v.itiraz.no}` : ''}: {tarih(v.itiraz.zaman)} · İnceleyen: {v.itiraz.makam} · Son Tarih: {tarih(v.itiraz.son)}{v.itiraz.sonuc ? ` · Sonuç: ${v.itiraz.sonuc}` : ''}</div>}
     {v.takipSon && <div className="not">Takip Kontrolü: {tarih(v.takipSon)}</div>}
-    {v.sonucOnayda && <div className="not">Şikâyet Sonucu ({v.sonucOnayda}) Strateji ve Kurumsal Gelişim Direktörü Kontrolünde</div>}
+    {v.sonucOnayda && <div className="not">Şikâyet Sonucu ({v.sonucOnayda}) Strateji ve Paydaş İlişkileri Direktörü Kontrolünde</div>}
     {v.sonucVerir && <>{/* YG-1699 (A52-S3) */}
       <label htmlFor={`gy-so-${id}`}>Şikâyet Sonucu</label><select required id={`gy-so-${id}`} value={so.sonuc} onChange={(e) => setSo({ ...so, sonuc: e.target.value })}><option value="">Seçiniz</option>{['Haklı – Düzeltildi', 'Kısmen Haklı', 'Haklı Değil', 'Bilgilendirme'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor={`gy-sg-${id}`}>Sonuç Gerekçesi</label><input required id={`gy-sg-${id}`} value={so.gerekce} onChange={(e) => setSo({ ...so, gerekce: e.target.value })} />
-      {v.sonucOnaya && <div className="not">Şikâyeti siz takip ettiğiniz için sonuç Strateji ve Kurumsal Gelişim Direktörü onayına gider.</div>}
+      {v.sonucOnaya && <div className="not">Şikâyeti siz takip ettiğiniz için sonuç Strateji ve Paydaş İlişkileri Direktörü onayına gider.</div>}
       {(() => { const k = () => void yap(() => istek(`/garanti-sikayet/${id}/karar`, { sikayetSonucu: so.sonuc, gerekce: so.gerekce }), v.sonucOnaya ? 'Şikâyet sonucu Direktör onayına gönderildi.' : 'Şikâyet sonucu kaydedildi.').then(yukle);
-        return v.sonucOnaya ? <OnayaGonder rol="Strateji ve Kurumsal Gelişim Direktörü" className="btn2 kucuk" disabled={!so.sonuc || !so.gerekce.trim()} onClick={k} /> : <button className="btn2 kucuk birincil" disabled={!so.sonuc || !so.gerekce.trim()} onClick={k}>Kararı Kaydet</button>; })()}</>}
-    {v.teknikGorusler?.map((x) => <div key={x.kimlik} className="not">Teknik Görüş Talebi: {x.soru} · {x.gorus ? `Görüş (${x.veren}): ${x.gorus}` : 'Teknik Yönetici görüşü bekleniyor'}</div>)}
+        return v.sonucOnaya ? <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!so.sonuc || !so.gerekce.trim()} onClick={k} /> : <button className="btn2 kucuk birincil" disabled={!so.sonuc || !so.gerekce.trim()} onClick={k}>Kararı Kaydet</button>; })()}</>}
+    {v.teknikGorusler?.map((x) => <div key={x.kimlik} className="not">Teknik Görüş Talebi: {x.soru} · {x.gorus ? `Görüş (${x.veren}): ${x.gorus}` : 'Teknik Müdür görüşü bekleniyor'}</div>)}
     {v.gorusIster && !v.teknikGorusler?.some((x) => !x.gorus) && <>{/* YG-1701 (A53-Z1) */}
-      <label htmlFor={`gy-tg-${id}`}>Teknik Yöneticiden İstenen Görüş</label><input required id={`gy-tg-${id}`} value={tg} onChange={(e) => setTg(e.target.value)} />
-      <button className="btn2 kucuk birincil" disabled={!tg.trim()} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/teknik-gorus-iste`, { soru: tg }), 'Teknik görüş talebi Teknik Yöneticiye gönderildi.').then(() => { setTg(''); yukle(); })}>Görüş İste</button></>}
+      <label htmlFor={`gy-tg-${id}`}>Teknik Müdürden İstenen Görüş</label><input required id={`gy-tg-${id}`} value={tg} onChange={(e) => setTg(e.target.value)} />
+      <button className="btn2 kucuk birincil" disabled={!tg.trim()} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/teknik-gorus-iste`, { soru: tg }), 'Teknik görüş talebi Teknik Müdüre gönderildi.').then(() => { setTg(''); yukle(); })}>Görüş İste</button></>}
     {v.sorveyorler?.map((x) => <div key={x.kimlik} className="not">Bağımsız Sörveyör: {x.sorveyor_adi}{x.kurum ? ` (${x.kurum})` : ''} · {x.gerekce}{x.sonuc ? ` · Rapor: ${x.rapor_tarihi?.split('-').reverse().join('.')} · Sonuç: ${x.sonuc}` : ' · Sonuç bekleniyor'}</div>)}
     {v.sorveyorYetkili && (v.sorveyorler?.some((x) => !x.sonuc) ? <>{/* YG-1424 */}
       <label htmlFor={`gs-rt-${id}`}>Sörveyör Rapor Tarihi</label><input required id={`gs-rt-${id}`} type="date" value={sv.raporTarihi} onChange={(e) => setSv({ ...sv, raporTarihi: e.target.value })} />
@@ -50,13 +50,13 @@ export function GarantiYanit({ id, yap }: { id: string; yap: (f: () => Promise<a
       <label htmlFor={`gy-i-${id}`}>İnceleme</label><textarea id={`gy-i-${id}`} value={f.inceleme} onChange={(e) => setF({ ...f, inceleme: e.target.value })} />
       <label htmlFor={`gy-l-${id}`}>Yapılan ve Yapılacak İşlemler (Her Satır: İşlem | Tarih | Durum)</label><textarea id={`gy-l-${id}`} value={f.islemler} onChange={(e) => setF({ ...f, islemler: e.target.value })} />
       {f.varyant === 'Şikâyet Yanıtı' && <><label htmlFor={`gy-d-${id}`}>Düzeltmenin Tamamlandığı Tarih</label><input id={`gy-d-${id}`} type="date" value={f.duzeltme} onChange={(e) => setF({ ...f, duzeltme: e.target.value })} /></>}
-      <OnayaGonder rol="Müşteri ve Paydaş İlişkileri Müdürü" className="btn2 kucuk" disabled={!f.varyant} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/yanit-yazisi`, { varyant: f.varyant, inceleme: f.inceleme, islemler, duzeltmeTarihi: f.duzeltme || undefined }), 'Yanıt yazısı Müşteri ve Paydaş İlişkileri Müdürü onayına gönderildi.').then(yukle)}>Yanıt Yazısını Onaya Gönder</OnayaGonder>
+      <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!f.varyant} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/yanit-yazisi`, { varyant: f.varyant, inceleme: f.inceleme, islemler, duzeltmeTarihi: f.duzeltme || undefined }), 'Yanıt yazısı Strateji ve Paydaş İlişkileri Direktörü onayına gönderildi.').then(yukle)}>Yanıt Yazısını Onaya Gönder</OnayaGonder>
       {v.yanitVar && !v.itiraz.zaman && <><label htmlFor={`gy-it-${id}`}>Yat Sahibinin İtirazı</label><input required id={`gy-it-${id}`} value={it} onChange={(e) => setIt(e.target.value)} />
         <button className="btn2 kucuk ertele" disabled={!it.trim()} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/itiraz`, { aciklama: it }), 'İtiraz kaydedildi; üst kademe incelemesine gönderildi.').then(yukle)}>İtirazı Kaydet</button></>}
     </>}
     {v.kaliteYonlendirir && <>{/* YG-1701 (A53-S2): tekrarlayan şikâyette sistemsel neden incelemesi */}
       <label htmlFor={`gy-ky-${id}`}>Kaliteye Yönlendirme Gerekçesi</label><input required id={`gy-ky-${id}`} value={ky} onChange={(e) => setKy(e.target.value)} />
-      <button className="btn2 kucuk birincil" disabled={!ky.trim()} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/kaliteye-yonlendir`, { aciklama: ky }), 'Kayıt sistemsel neden incelemesi için Kalite Müdürüne yönlendirildi.').then(() => setKy(''))}>Kaliteye Yönlendir</button></>}
+      <button className="btn2 kucuk birincil" disabled={!ky.trim()} onClick={() => void yap(() => istek(`/garanti-sikayet/${id}/kaliteye-yonlendir`, { aciklama: ky }), 'Kayıt sistemsel neden incelemesi için Kalite Uzmanına yönlendirildi.').then(() => setKy(''))}>Kaliteye Yönlendir</button></>}
     {v.itirazKarar && <>
       <label htmlFor={`gy-is-${id}`}>İtiraz Sonucu</label><select required id={`gy-is-${id}`} value={ik.sonuc} onChange={(e) => setIk({ ...ik, sonuc: e.target.value })}><option value="">Seçiniz</option>{['Kabul', 'Kısmen Kabul', 'Ret'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor={`gy-ig-${id}`}>İtiraz Gerekçesi</label><input required id={`gy-ig-${id}`} value={ik.gerekce} onChange={(e) => setIk({ ...ik, gerekce: e.target.value })} />

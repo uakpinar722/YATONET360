@@ -57,14 +57,14 @@ const pazarlamaGeriAl = (db: Db, kisi: string, kanal: string, nereden: string) =
 // YG-1561: yat sahibi adına işlem yapan kullanıcı belgesini kendi kaydına yükler.
 belgeBagiKaydet('Yat Yetkilisi', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return k === id ? 'tamam' : 'yetkisiz'; });
 // Ayrılış: istifa dilekçesini İnsan Kaynakları ekler.
-belgeBagiKaydet('Personel', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu') LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz'; });
+belgeBagiKaydet('Personel', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('İnsan Kaynakları Uzmanı', 'İnsan Kaynakları Uzmanı') LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz'; });
 
 export function mobilYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
 
   // YG-498
-  // YG-490: sürüm kontrolü oturum açılmadan yapılır (eski uygulama giriş ekranına gelmeden durdurulur). Değerleri Sistem Yöneticisi girer.
+  // YG-490: sürüm kontrolü oturum açılmadan yapılır (eski uygulama giriş ekranına gelmeden durdurulur). Değerleri Bilgi İşlem Uzmanı girer.
   s.get('/mobil/surum', async (i, y) => {
     const p = ((i.query ?? {}) as { platform?: string }).platform;
     const r = (await b.db.query(`SELECT en_az, guncel, magaza_baglantisi FROM mobil_surum WHERE platform = $1`, [p])).rows[0];
@@ -72,7 +72,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/mobil/surum', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { platform?: string; enAz?: string; guncel?: string; magaza?: string };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Sistem Yöneticisi'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Mobil sürüm bilgisini Sistem Yöneticisi girer.' });
+    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Bilgi İşlem Uzmanı'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Mobil sürüm bilgisini Bilgi İşlem Uzmanı girer.' });
     const v = /^\d+\.\d+\.\d+$/; if (!v.test(g.enAz ?? '') || !v.test(g.guncel ?? '')) return y.code(400).send({ hata: 'Sürümleri 1.2.3 biçiminde yazınız.' });
     if (g.magaza?.trim() && !/^https:\/\//i.test(g.magaza.trim())) return y.code(400).send({ hata: 'Mağaza bağlantısı https:// ile başlamalıdır.' }); // DNT-10
     if (surumKarsilastir(g.enAz!, g.guncel!) > 0) return y.code(400).send({ hata: 'En düşük sürümü güncel sürüme eşit veya ondan küçük girmenizi rica ederiz.' });
@@ -223,19 +223,19 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
-  // YG-1561, YG-1566: Yetkilerim; onay adımı yok, belge kontrolünü Müşteri ve Paydaş İlişkileri Müdürü yapar.
+  // YG-1561, YG-1566: Yetkilerim; onay adımı yok, belge kontrolünü Müşteri ve Paydaş Gelişim Uzmanı yapar.
   s.get('/yetkilerim', oturumlu, async (i) => (await b.db.query(`SELECT rol, sahip_ad, belge_ref, belge_durumu, islem_turleri, ust_limit_eur, bitis_tarihi::text, odeme_yetkisi, bilgi_paylasim_izni FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [i.oturum!.kullanici])).rows[0] ?? null);
   s.post('/yetkilerim/belge', oturumlu, async (i, y) => {
     const o = i.oturum!; const belge = ((i.body ?? {}) as { belge?: string }).belge;
     if (!belge || !UUID.test(belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Yat Yetkilisi' AND bag_kimligi = $2`, [belge, o.kullanici])).rowCount) return y.code(400).send({ hata: 'Yetki belgesini yüklemenizi rica ederiz.' });
     const r = await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(o.kullanici) }, { belge_ref: belge, belge_durumu: 'Kontrolde' }, ['sahip_ad']);
     if (!r.rowCount) return yok(y);
-    await kartAc(b.db, { tur: 'Yetki Belgesi Kontrolü', kategori: 'islem', baslik: `Yetki Belgesi Kontrolü · ${r.rows[0].sahip_ad}`, sahipRol: await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'), nesneTuru: 'Yat Yetkilisi', nesneKimligi: o.kullanici });
+    await kartAc(b.db, { tur: 'Yetki Belgesi Kontrolü', kategori: 'islem', baslik: `Yetki Belgesi Kontrolü · ${r.rows[0].sahip_ad}`, sahipRol: await rolId(b.db, 'Müşteri ve Paydaş Gelişim Uzmanı'), nesneTuru: 'Yat Yetkilisi', nesneKimligi: o.kullanici });
     return { durum: 'Kontrolde' };
   });
   s.post('/yat-yetkilisi/:id/dogrula', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { islemler?: string[]; limit?: number; bitis?: string; odeme?: boolean; bilgi?: boolean };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Kontrolü Müşteri ve Paydaş İlişkileri Müdürü yapar.' });
+    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Müşteri ve Paydaş Gelişim Uzmanı'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Kontrolü Müşteri ve Paydaş Gelişim Uzmanı yapar.' });
     if (!g.islemler?.length || !g.bitis || g.limit === undefined || !(sayiGirdi(g.limit) && Number(g.limit) >= 0) || !g.islemler.every((x) => /^ONY-\d{2}$/.test(x))) return y.code(400).send({ hata: 'Belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihini girmenizi rica ederiz; yetki yalnız belgede yazılı kapsamla tanımlanır.' }); // YG-1072
     const r = await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(id), belge_durumu: 'Kontrolde' }, { belge_durumu: 'Geçerli', islem_turleri: g.islemler, ust_limit_eur: g.limit ?? null, bitis_tarihi: g.bitis, odeme_yetkisi: Boolean(g.odeme), bilgi_paylasim_izni: Boolean(g.bilgi), dogrulayan_ref: o.kullanici });
     if (!r.rowCount) return y.code(409).send({ hata: 'Kontrol bekleyen belge bulunmamaktadır.' });

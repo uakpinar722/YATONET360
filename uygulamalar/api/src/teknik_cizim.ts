@@ -11,9 +11,9 @@ import type { BelgeTanim, Bolum } from './pdf.js';
 import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
-/** YG-679: çizimi dosyadaki Teknik Uzman hazırlar, Teknik Yönetici onaylar (FR-ONR-012 metraj onayıyla aynı kademe). */
+/** YG-679: çizimi dosyadaki Teknik Uzman hazırlar, Teknik Müdür onaylar (FR-ONR-012 metraj onayıyla aynı kademe). */
 const HAZIRLAYAN = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'];
-const ONAY_ROL = 'Teknik Yönetici';
+const ONAY_ROL = 'Teknik Müdür';
 const GORSEL = new Set(['png', 'jpg', 'jpeg']);
 
 kapanisKaydet('Teknik Çizim', async (c, k, karar, yapan) => {

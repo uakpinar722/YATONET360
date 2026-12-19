@@ -13,9 +13,9 @@ import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kim
 import { rolAtamasiGuncelle } from './erisim_arayuz.js';
 
 type Db = Pool | PoolClient;
-const BTM = 'Bilgi İşlem Müdürü'; const BIMY = 'Bilgi İşlem Müdür Yardımcısı'; const PAKET = 'Erişim İnceleme Paketi'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const KART = 'Erişim İncelemesi';
-const BIRIM_MUDUR = ['Operasyon Müdürü', 'Teknik Müdür', 'Tedarik Yönetimi Müdürü', 'Muhasebe ve Finans Müdürü', 'İnsan Kaynakları Müdürü', 'İdari İşler Müdürü'];
-const YONETICI = [BTM, BTD, 'İnsan Kaynakları Müdürü'];
+const BTM = 'Bilgi İşlem Uzmanı'; const BIMY = 'Bilgi İşlem Uzmanı'; const PAKET = 'Erişim İnceleme Paketi'; const BTD = 'Ticari İşler Direktörü'; const KART = 'Erişim İncelemesi';
+const BIRIM_MUDUR = ['Operasyon Müdürü', 'Teknik Müdür', 'Tedarik Uzmanı', 'Muhasebe ve Finans Uzmanı', 'İnsan Kaynakları Uzmanı', 'İdari İşler Uzmanı'];
+const YONETICI = [BTM, BTD, 'İnsan Kaynakları Uzmanı'];
 const KARARLAR = ['Koru', 'Daralt', 'Süre Uzat', 'Askıya Al', 'Kapat'];
 const KALEM = `SELECT a.kimlik atama, a.kullanici_ref, a.rol_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif'`;
 
@@ -30,10 +30,10 @@ async function incelemeAc(db: Db, baslik: string, makam: string, kapsam: string,
 /** YG-1046, YG-1639: ayrıcalıklı hesaplar 3 ayda bir, diğerleri 6 ayda bir; birim müdürleri kendi birimini inceler. */
 export async function erisimIncelemeAc(db: Pool, simdi = new Date()): Promise<void> {
   const y = istanbulYil(simdi); const c = Math.floor(istanbulAy(simdi) / 3) + 1; const btm = await rolId(db, BTM);
-  // YG-1645 (A34): Müdür Yardımcısı görevdeyse paketi o hazırlar ve Bilgi İşlem Müdürü onayına gönderir; yoksa Müdür doğrudan karar verir.
+  // YG-1645 (A34): Müdür Yardımcısı görevdeyse paketi o hazırlar ve Ticari İşler Direktörü onayına gönderir; yoksa Müdür doğrudan karar verir.
   const bimy = await rolId(db, BIMY); const paket = (await rolSahipleri(db, bimy)).length > 0;
   if (await birKez(db, 'erisim_inceleme_ayricalikli', `${y}-Q${c}`)) await incelemeAc(db, paket ? 'Üç Aylık Ayrıcalıklı Hesap Erişim İnceleme Paketi' : 'Ayrıcalıklı Hesap İncelemesi', paket ? bimy : btm, 'Ayrıcalıklı', `${y}-Q${c}`, `${KALEM} AND r.ayricalikli_rol`, [], simdi, paket);
-  // YG-1044: ortak envanter (API anahtarları, veritabanı hesapları, dış portal ve acil erişim) üç ayda bir Bilgi İşlem Müdürünce incelenir.
+  // YG-1044: ortak envanter (API anahtarları, veritabanı hesapları, dış portal ve acil erişim) üç ayda bir Bilgi İşlem Uzmanınca incelenir.
   if (await birKez(db, 'erisim_envanteri', `${y}-Q${c}`)) await kartAc(db, { tur: ENVANTER_KART, kategori: 'gorev', baslik: `${y}-Q${c} · Erişim Envanteri İncelemesi`, ozet: 'API anahtarları, veritabanı hesapları, dış portal ve acil erişimleri ortak envanterde inceleyiniz.', sahipRol: btm, sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Erişim Envanteri', nesneKimligi: `${y}-Q${c}` });
   const donem = `${y}-H${istanbulAy(simdi) < 6 ? 1 : 2}`;
   if (!(await birKez(db, 'erisim_inceleme', donem))) return;
@@ -77,7 +77,7 @@ async function kararUygula(c: Db, k: { atama_ref: string; kullanici_ref: string 
 /**
  * YG-1048: kaldırılan rolün erişim vermeye devam etmediği doğrulanır: atama etkin değil, aynı role vekâlet yolu yok, yalnız bu rolden gelen
  * izinler kişide kalmamış, açık oturum yok. Ayrıcalıklı rolde uygulama dışı sistemlerin (veritabanı, sunucu, uzak bağlantı) kapatılması görevle istenir.
- * Sonuç inceleme kalemine yazılır; aykırılıkta Bilgi İşlem Müdürüne görev açılır.
+ * Sonuç inceleme kalemine yazılır; aykırılıkta Bilgi İşlem Uzmanına görev açılır.
  */
 export async function kaldirmaDogrula(c: Db, atama: string) {
   const a = (await c.query(`SELECT a.kullanici_ref, a.rol_ref, a.atama_durumu, r.rol_adi, r.ayricalikli_rol FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kimlik = $1`, [atama])).rows[0];
@@ -89,7 +89,7 @@ export async function kaldirmaDogrula(c: Db, atama: string) {
   const oturum = Number((await c.query(`SELECT count(*) n FROM oturum WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [a.kullanici_ref])).rows[0].n);
   const sonuc = { rolEtkin, vekaletYolu: vekalet, kalanIzin: kalan, acikOturum: oturum, ayriSistemKontrolu: Boolean(a.ayricalikli_rol), zaman: new Date().toISOString() };
   await c.query(`UPDATE erisim_inceleme_kalemi SET kaldirma_dogrulama = $2 WHERE atama_ref = $1`, [atama, JSON.stringify(sonuc)]);
-  const bim = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0]?.kimlik;
+  const bim = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik;
   if (rolEtkin || vekalet || kalan.length || oturum) await kartAc(c, { tur: 'Rol Kaldırma Doğrulaması', kategori: 'islem', baslik: `Erişim Sürüyor · ${a.rol_adi}`, ozet: [rolEtkin && 'rol ataması etkin', vekalet && 'aynı role vekâlet sürüyor', kalan.length && `kalan izin: ${kalan.join(', ')}`, oturum && `${oturum} açık oturum`].filter(Boolean).join(' · '), oncelik: 'Yüksek', sahipRol: bim, nesneTuru: 'Rol Ataması', nesneKimligi: atama });
   if (a.ayricalikli_rol) await kartAc(c, { tur: 'Ayrı Sistem Erişimi Kontrolü', kategori: 'islem', baslik: `Ayrı Sistem Erişimini Kapat · ${a.rol_adi}`, ozet: 'Ayrıcalıklı rol kaldırıldı. Veritabanı, sunucu, uzak bağlantı ve acil erişim sırlarının kapatıldığını doğrulayınız.', oncelik: 'Yüksek', sahipRol: bim, nesneTuru: 'Rol Ataması', nesneKimligi: atama });
   return sonuc;
@@ -106,14 +106,14 @@ kapanisKaydet(PAKET, async (c, k, karar, yapan) => {
   const e = (await c.query(`SELECT kimlik, donem, rol_ref FROM erisim_inceleme WHERE kimlik = $1::uuid AND durum = 'Onayda'`, [k.nesne_kimligi])).rows[0]; if (!e) return;
   if (karar !== 'Onayla') {
     await c.query(`UPDATE erisim_inceleme SET durum = 'Açık' WHERE kimlik = $1`, [e.kimlik]);
-    await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${e.donem} · ${PAKET} · İade Edildi`, ozet: 'Bilgi İşlem Müdürü paketi geri gönderdi; önerileri gözden geçirip yeniden gönderiniz.', sahipRol: e.rol_ref, nesneTuru: 'Erişim İncelemesi', nesneKimligi: e.kimlik });
+    await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${e.donem} · ${PAKET} · İade Edildi`, ozet: 'Bilgi İşlem Uzmanı paketi geri gönderdi; önerileri gözden geçirip yeniden gönderiniz.', sahipRol: e.rol_ref, nesneTuru: 'Erişim İncelemesi', nesneKimligi: e.kimlik });
     return;
   }
   for (const x of (await c.query(`SELECT * FROM erisim_inceleme_kalemi WHERE inceleme_ref = $1 AND karar IS NULL`, [e.kimlik])).rows) {
     const daralt = x.oneri === 'Daralt';
     await c.query(`UPDATE erisim_inceleme_kalemi SET karar = oneri, gerekce = oneri_gerekce, karar_ref = $2, karar_zamani = now(), uygulandi = $3 WHERE kimlik = $1`, [x.kimlik, yapan, !daralt]);
     await kararUygula(c, x, x.oneri, x.oneri_bitis ? new Date(x.oneri_bitis).toISOString().slice(0, 10) : null);
-    if (daralt) await kartAc(c, { tur: 'Erişim Daraltma', kategori: 'islem', baslik: 'Erişim Daraltma Uygulaması', ozet: String(x.oneri_gerekce ?? '').slice(0, 200), sahipRol: await rolId(c, 'Sistem Yöneticisi'), nesneTuru: 'Erişim Kalemi', nesneKimligi: x.kimlik });
+    if (daralt) await kartAc(c, { tur: 'Erişim Daraltma', kategori: 'islem', baslik: 'Erişim Daraltma Uygulaması', ozet: String(x.oneri_gerekce ?? '').slice(0, 200), sahipRol: await rolId(c, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Erişim Kalemi', nesneKimligi: x.kimlik });
   }
   // YG-1662: onaylanan ayrıcalıklı erişim incelemesinin sonucu Direktöre İncelendi Olarak Kaydet kartıyla gider.
   const ks = (await c.query(`SELECT count(*)::int n, count(*) FILTER (WHERE karar IN ('Kapat', 'Askıya Al'))::int kapat, count(*) FILTER (WHERE karar = 'Daralt')::int daralt FROM erisim_inceleme_kalemi WHERE inceleme_ref = $1`, [e.kimlik])).rows[0];
@@ -179,7 +179,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await rolSahipleri(b.db, k.makam)).includes(o.kullanici)) return yok(y);
     if (k.kullanici_ref === o.kullanici) return y.code(403).send({ hata: 'Kendi erişiminizle ilgili kararın başka bir yetkili tarafından verilmesini rica ederiz.' });
     if (!KARARLAR.includes(g.karar ?? '') || (g.karar !== 'Koru' && !g.gerekce?.trim()) || (g.karar === 'Süre Uzat' && !/^\d{4}-\d{2}-\d{2}$/.test(g.yeniBitis ?? ''))) return y.code(400).send({ hata: 'Karar geçersizdir; Koru dışında gerekçe, süre uzatmada yeni bitiş zorunludur.' });
-    // YG-1645: pakette Müdür Yardımcısı öneri yazar; karar Bilgi İşlem Müdürü onayıyla uygulanır.
+    // YG-1645: pakette Müdür Yardımcısı öneri yazar; karar Ticari İşler Direktörü onayıyla uygulanır.
     if (k.paket) {
       await b.db.query(`UPDATE erisim_inceleme_kalemi SET oneri = $2, oneri_gerekce = $3, oneri_bitis = $4 WHERE kimlik = $1`, [id, g.karar, g.gerekce?.trim() || null, g.karar === 'Süre Uzat' ? g.yeniBitis : null]);
       return { oneri: true };
@@ -191,7 +191,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
       const u = await c.query(`UPDATE erisim_inceleme_kalemi SET karar = $2, gerekce = $3, karar_ref = $4, karar_zamani = now(), uygulandi = $5 WHERE kimlik = $1 AND karar IS NULL`, [id, g.karar, g.gerekce?.trim() || null, o.kullanici, !daralt]);
       if (!u.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu kalem için karar verilmiştir.' }); }
       await kararUygula(c, k, g.karar!, g.yeniBitis ?? null);
-      if (daralt) await kartAc(c, { tur: 'Erişim Daraltma', kategori: 'islem', baslik: 'Erişim Daraltma Uygulaması', ozet: g.gerekce!.trim().slice(0, 200), sahipRol: await rolId(c, 'Sistem Yöneticisi'), nesneTuru: 'Erişim Kalemi', nesneKimligi: id });
+      if (daralt) await kartAc(c, { tur: 'Erişim Daraltma', kategori: 'islem', baslik: 'Erişim Daraltma Uygulaması', ozet: g.gerekce!.trim().slice(0, 200), sahipRol: await rolId(c, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Erişim Kalemi', nesneKimligi: id });
       else if (g.karar !== 'Koru') await bildir(c, { olay: `erisim-uygulandi:${id}`, kullanicilar: [o.kullanici], baslik: `Uygulandı: Erişim Kararı (${g.karar})` }); // YG-1644
       await kapanisKontrol(c, k.inceleme);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Erişim İnceleme Kararı', nesneTuru: 'Erişim Kalemi', nesneKimligi: id, yeni: { karar: g.karar }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -213,16 +213,16 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE erisim_inceleme SET durum = 'Onayda', hazirlayan_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
       await kartKapat(c, KART, id);
       // Paketteki kişi kendi erişimini onaylayamaz (ayrik): makam bir üste çıkar.
-      await kartAc(c, { tur: PAKET, baslik: `${e.donem} · ${PAKET}`, ozet: `${l.length} ayrıcalıklı erişim · ${ist} istisna`, hazirlayan: o.kullanici, ayrik: l.map((x) => x.kullanici_ref as string), zincir: [await rolId(c, BTM)], nesneTuru: 'Erişim İncelemesi', nesneKimligi: id });
+      await kartAc(c, { tur: PAKET, baslik: `${e.donem} · ${PAKET}`, ozet: `${l.length} ayrıcalıklı erişim · ${ist} istisna`, hazirlayan: o.kullanici, ayrik: l.map((x) => x.kullanici_ref as string), zincir: [await rolId(c, BTD)], nesneTuru: 'Erişim İncelemesi', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Erişim İnceleme Paketi Onaya Gönderildi', nesneTuru: 'Erişim İncelemesi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
-    return { durum: 'Onayda', makam: BTM };
+    return { durum: 'Onayda', makam: BTD }; // R01: paket onayı (eski Bilgi İşlem Müdürü) Ticari İşler Direktöründe
   });
-  // YG-1644: daraltma Sistem Yöneticisince uygulanır, kararı verene "Uygulandı" gider.
+  // YG-1644: daraltma Bilgi İşlem Uzmanınca uygulanır, kararı verene "Uygulandı" gider.
   s.post('/erisim-inceleme/kalem/:id/uygulandi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await yetkiliMi(o.kullanici, ['Sistem Yöneticisi']))) return yok(y);
+    if (!UUID.test(id) || !(await yetkiliMi(o.kullanici, ['Bilgi İşlem Uzmanı']))) return yok(y);
     const r = (await b.db.query(`UPDATE erisim_inceleme_kalemi SET uygulandi = true WHERE kimlik = $1 AND karar = 'Daralt' AND NOT uygulandi RETURNING karar_ref`, [id])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Uygulanacak daraltma bulunmamaktadır.' });
     await kartKapat(b.db, 'Erişim Daraltma', id);

@@ -69,7 +69,7 @@ export function IcDenetimOrneklem() {
   const yk = () => istek<NonNullable<typeof l>>('/ic-denetim/orneklem').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); void istek<typeof dl>('/ic-denetim/denetciler').then(setDl).catch(() => setDl([])); }, []);
   if (!l) return null;
-  // YG-1672: Denetçiye Ata (yalnız İç Denetim Müdürüne denetçi listesi gelir)
+  // YG-1672: Denetçiye Ata (yalnız Risk Uzmanına denetçi listesi gelir)
   return <details><summary>İç Denetim Örneklemi</summary><Talimat b="İç Denetim Örneklemi" />{m && <div className="not" role="status">{m}</div>}{l.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dönem</th><th>Dosya</th><th className="tutar">Havuz</th><th>Denetçi</th></tr></thead>
     <tbody>{l.map((x) => <tr key={`${x.donem}-${x.kimlik}`}><td data-ad="Dönem" className="sut-dar">{x.donem}</td><td data-ad="Dosya"><b><DosyaBag no={x.dosya_no} /></b></td><td data-ad="Havuz" className="tutar">{x.havuz}</td><td data-ad="Denetçi">{x.denetci || (dl.length > 0 ? null : '—')}
     {!x.denetci && dl.length > 0 && <div className="tam"><label htmlFor={`od-${x.kimlik}`}>Denetçi</label><select required id={`od-${x.kimlik}`} value={sec[x.kimlik] ?? ''} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{dl.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad_soyad}</option>)}</select>

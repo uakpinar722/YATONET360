@@ -49,7 +49,7 @@ export function kurtarmaEk1Yollari(s: FastifyInstance, b: Baglam) {
     return { satirlar: EK1_SATIRLAR, oneri: { ...(await onDoldur(b.db, id, yeni)), ...(l[0] ? Object.fromEntries(Object.entries(l[0].veriler as Record<string, string>).filter(([a]) => a !== EK1_SATIRLAR[0])) : {}) }, surumler: l, kaydeder: op.dosya_sorumlusu_ref === i.oturum!.kullanici }; // YK-1: Ek-1'i dosyanın Dosya Sorumlusu kaydeder
   });
 
-  // Dosya Sorumlusu hazırlar; her kayıt yeni sürümdür (önceki Yerine Geçti). Onay Operasyon Yöneticisindedir.
+  // Dosya Sorumlusu hazırlar; her kayıt yeni sürümdür (önceki Yerine Geçti). Onay Operasyon Müdüründedir.
   s.post('/kurtarma/:id/ek1', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { degerler?: Record<string, string> };
     if (!UUID.test(id)) return yok(y);
@@ -65,7 +65,7 @@ export function kurtarmaEk1Yollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE kurtarma_ek1 SET durum = 'Yerine Geçti' WHERE operasyon_ref = $1 AND durum IN ('Onayda', 'Onaylandı', 'Kabul Edildi')`, [id]);
       for (const e of (await c.query(`SELECT kimlik::text k FROM kurtarma_ek1 WHERE operasyon_ref = $1`, [id])).rows) await kartKapat(c, KART, e.k, 'Geri Çekildi');
       const r = (await c.query(`INSERT INTO kurtarma_ek1 (operasyon_ref, surum, veriler, hazirlayan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [id, surum, JSON.stringify(veriler), o.kullanici])).rows[0];
-      await kartAc(c, { tur: KART, baslik: `${op.dosya_no} · Kurtarma Ek-1 İş Emri Rev.${surum}`, ozet: String(veriler['İş Kapsamı / Hariç Tutulanlar']).slice(0, 300), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(c, 'Operasyon Yöneticisi')], nesneTuru: 'Kurtarma Ek-1', nesneKimligi: r.kimlik });
+      await kartAc(c, { tur: KART, baslik: `${op.dosya_no} · Kurtarma Ek-1 İş Emri Rev.${surum}`, ozet: String(veriler['İş Kapsamı / Hariç Tutulanlar']).slice(0, 300), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Kurtarma Ek-1', nesneKimligi: r.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurtarma Ek-1 Hazırlandı', nesneTuru: 'Kurtarma', nesneKimligi: id, yeni: { surum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: r.kimlik, surum };

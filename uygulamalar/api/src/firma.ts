@@ -39,7 +39,7 @@ import { unvanTurkce } from './unvan.js';
 
 type Db = Pool | PoolClient;
 const GRUP = 'İş Birliği Firması';
-const ARA_ISLEM = ['Operasyon Müdür Yardımcısı', 'Operasyon Müdürü'];
+const ARA_ISLEM = ['Operasyon Müdürü'];
 /** YG-1483: firmanın iş emri kabul süresi önceliğin ilk yanıt süresidir (takvim saati). */
 const YANIT_SAAT: Record<string, number> = { Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 };
 
@@ -248,9 +248,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // YG-360, YG-361, YG-362: statü kararını Sicil Sorumlusu hazırlar, Firma Yönetimi Müdürü verir. Kalıcı askı ve çıkarma Direktörde.
+  // YG-360, YG-361, YG-362: statü kararını Paydaş Yönetimi Uzmanı hazırlar, Paydaş Yönetimi Uzmanı verir. Kalıcı askı ve çıkarma Direktörde.
   // YG-1651: başvuru ön incelemesinde Teknik Müdürlük ve İSG görüşü istenir; görüş Uygun / Koşullu / Uygun Değil, onay kademesi değildir.
-  const BIRIM_ROL: Record<string, string> = { 'Teknik Müdürlük': 'Teknik Müdür', 'İSG': 'İSG Sorumlusu' };
+  const BIRIM_ROL: Record<string, string> = { 'Teknik Müdürlük': 'Teknik Müdür', 'İSG': 'Risk Uzmanı' };
   const rolde = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2`, [k, r])).rowCount);
   s.post('/firma/:id/birim-gorusu', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { birim } = (i.body ?? {}) as { birim?: string };
@@ -285,21 +285,21 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
     return (await b.db.query(`SELECT birim, sonuc, gorus_notu, istem_zamani, gorus_zamani FROM firma_birim_gorusu WHERE kurulus_ref = $1 ORDER BY istem_zamani DESC`, [id])).rows;
   });
-  // YG-1650, YG-1651: Sahte Belge veya Yanıltıcı Beyan Şüphesi; Firma Yönetimi Müdür Yardımcısı ve Müdürüne Kritik (acil, sayaçsız) kart; başvuru Reddedildi önerisiyle üst kademeye arz edilir.
+  // YG-1650, YG-1651: Sahte Belge veya Yanıltıcı Beyan Şüphesi; Paydaş Yönetimi Uzmanı ve Müdürüne Kritik (acil, sayaçsız) kart; başvuru Reddedildi önerisiyle üst kademeye arz edilir.
   s.post('/firma/:id/sahte-belge-suphesi', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { aciklama } = (i.body ?? {}) as { aciklama?: string };
     if (!UUID.test(id)) return yok(y);
     if (!aciklama?.trim()) return y.code(400).send({ hata: 'Şüphenin nedenini yazmanızı rica ederiz.' });
     const u = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!u) return yok(y);
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Sahte Belge Şüphesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu firma için açık şüphe kaydı vardır.' });
-    const my = await rolId(b.db, 'Firma Yönetimi Müdür Yardımcısı'); const { rolSahipleri: rs } = await import('./makam.js');
-    const hedef = (await rs(b.db, my)).length ? my : await rolId(b.db, 'Firma Yönetimi Müdürü');
+    const my = await rolId(b.db, 'Paydaş Yönetimi Uzmanı'); const { rolSahipleri: rs } = await import('./makam.js');
+    const hedef = (await rs(b.db, my)).length ? my : await rolId(b.db, 'Paydaş Yönetimi Uzmanı');
     await kartAc(b.db, { tur: 'Sahte Belge Şüphesi', kategori: 'islem', oncelik: 'Kritik', baslik: `${u.ticari_unvan} · Sahte Belge veya Yanıltıcı Beyan Şüphesi`, ozet: `${aciklama.trim().slice(0, 250)} · Başvuru Reddedildi önerisiyle üst kademeye arz edilir.`, sahipRol: hedef, nesneTuru: 'Kuruluş', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sahte Belge Şüphesi', nesneTuru: 'Kuruluş', nesneKimligi: id, gerekce: aciklama.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // YG-1697 (A51-S1): Hukuk ve Uyum Direktörü bekleyen görüşleri görür ve "Görüşü Gönder" ile talep eden role iletir.
-  const hudMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Hukuk ve Uyum Direktörü'`, [k])).rowCount);
+  // YG-1697 (A51-S1): Hukuk, Risk ve Uyum Direktörü bekleyen görüşleri görür ve "Görüşü Gönder" ile talep eden role iletir.
+  const hudMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Hukuk, Risk ve Uyum Direktörü'`, [k])).rowCount);
   s.get('/firma-hukuk-gorusu/bekleyen', oturumlu, async (i, y) => {
     if (!(await hudMu(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT g.kimlik, k.ticari_unvan, g.oneri, h.ad_soyad isteyen, g.olusturma_zamani FROM firma_hukuk_gorusu g JOIN kurulus k ON k.kimlik = g.kurulus_ref JOIN kullanici_hesabi h ON h.kimlik = g.isteyen_ref WHERE g.durum = 'Bekliyor' ORDER BY g.olusturma_zamani`)).rows;
@@ -329,7 +329,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const t = (await c.query(`INSERT INTO firma_hukuk_gorusu (kurulus_ref, oneri, isteyen_ref) VALUES ($1,$2,$3) RETURNING kimlik`, [id, oneri, o.kullanici])).rows[0];
       // YG-1697: görüş onay kademesi değildir; Direktöre "Görüşü Gönder" görevi açılır.
-      await kartAc(c, { tur: 'Firma Hukuk Görüşü', kategori: 'gorev', baslik: `${u.ticari_unvan} · Hukuk ve Uyum Görüşü`, ozet: `Öneri: ${oneri}`, sahipRol: await rolId(c, 'Hukuk ve Uyum Direktörü'), nesneTuru: 'Firma Hukuk Görüşü', nesneKimligi: t.kimlik });
+      await kartAc(c, { tur: 'Firma Hukuk Görüşü', kategori: 'gorev', baslik: `${u.ticari_unvan} · Hukuk ve Uyum Görüşü`, ozet: `Öneri: ${oneri}`, sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Firma Hukuk Görüşü', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hukuk Görüşü İstendi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { oneri }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { durum: 'Bekliyor' };
@@ -348,11 +348,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // YG-359: yaptırım basamakları risk oranında atlanabilir; yaptırımdan daha hafif statüye yükseltme doğrulanmış iyileştirme kanıtı ister.
     const fk = (await b.db.query(`SELECT ag_statusu, risk_derecesi, kayit_asamasi FROM kurulus WHERE kimlik = $1`, [id])).rows[0] as { ag_statusu: string | null; risk_derecesi: string | null; kayit_asamasi: string } | undefined;
     const mevcut = fk?.ag_statusu;
-    // YG-360 (K-178, K-228): kayıtlı firmada ağ statüsü ve risk derecesi değişikliğini Sicil Sorumlusu önerir, Firma Yönetimi Müdürü karar verir;
-    // geçici askıyı Firma Yönetimi Müdürü doğrudan uygular, kalıcı askı ve ağdan çıkarma Direktörün kendi öneri zinciriyle yürür.
+    // YG-360 (K-178, K-228): kayıtlı firmada ağ statüsü ve risk derecesi değişikliğini Paydaş Yönetimi Uzmanı önerir, Strateji ve Paydaş İlişkileri Direktörü karar verir;
+    // geçici askıyı Strateji ve Paydaş İlişkileri Direktörü doğrudan uygular, kalıcı askı ve ağdan çıkarma Direktörün kendi öneri zinciriyle yürür.
     if (fk && ['Onaylı', 'Koşullu Onaylı'].includes(fk.kayit_asamasi) && ((g.ag && g.ag !== mevcut && !['Geçici Askıda', 'Askıda', 'Çıkarıldı'].includes(g.ag)) || (g.risk && g.risk !== fk.risk_derecesi))
       && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
-      return y.code(409).send({ hata: 'Ağ statüsü ve risk derecesi değişikliği Sicil Sorumlusunun önerisiyle yapılır; önce önerinin hazırlanmasını rica ederiz.' });
+      return y.code(409).send({ hata: 'Ağ statüsü ve risk derecesi değişikliği Paydaş Yönetimi Uzmanının önerisiyle yapılır; önce önerinin hazırlanmasını rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor' AND hazirlayan_ref = $2`, [id, o.kullanici])).rowCount) // ROL-1: görev ayrılığı
       return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi hazırladığınız statü önerisini karara bağlayamazsınız; karar başka bir yetkilidedir.' });
     if (g.ag && g.ag !== mevcut) {
@@ -374,7 +374,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (g.risk === 'Tercihli' && (await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE sorumlu_firma_ref = $1 AND emniyet_isareti AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Açık emniyet uygunsuzluğu kapanmadan firmaya Tercihli risk derecesi verilmesi mümkün değildir; önce uygunsuzluğun kapanmasını rica ederiz.' });
     // YG-1659, K-178: Koşullu Onaylı ve Reddedildi önerisinde Hukuk ve Uyum görüşü alınır; bağlayıcı değildir, kademe sayılmaz.
     if ((g.asama === 'Koşullu Onaylı' || g.asama === 'Reddedildi') && !(await b.db.query(`UPDATE firma_hukuk_gorusu SET durum = 'Kullanıldı' WHERE kurulus_ref = $1 AND oneri = $2 AND durum = 'Verildi' RETURNING kimlik`, [id, g.asama])).rowCount) return y.code(409).send({ hata: 'Hukuk ve Uyum görüşü bekleniyor.' });
-    if ((g.ag === 'Askıda' || g.ag === 'Çıkarıldı') && !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Kalıcı askı ve ağdan çıkarma Direktör kararıdır.' });
+    if ((g.ag === 'Askıda' || g.ag === 'Çıkarıldı') && !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Kalıcı askı ve ağdan çıkarma Direktör kararıdır.' });
     if (g.asama === 'Onaylı' || g.asama === 'Koşullu Onaylı') await (await import('./uyum.js')).uyumOlay(b.db, 'firma_kabulu', 'Kuruluş', id); // YG-1546
     const r = await b.db.query(`UPDATE kurulus SET kayit_asamasi = coalesce($2, kayit_asamasi), ag_statusu = coalesce($3, ag_statusu), risk_derecesi = coalesce($4, risk_derecesi), kabul_karar_zamani = CASE WHEN $2::text IS NOT NULL THEN now() ELSE kabul_karar_zamani END, sonraki_gozden_gecirme_tarihi = CASE WHEN $2::text IS NOT NULL OR $3::text IS NOT NULL OR $4::text IS NOT NULL THEN NULL ELSE sonraki_gozden_gecirme_tarihi END, son_statu_karar_zamani = CASE WHEN $2::text IS NOT NULL OR $3::text IS NOT NULL OR $4::text IS NOT NULL THEN now() ELSE son_statu_karar_zamani END, guncelleme_zamani = now() WHERE kimlik = $1 RETURNING kimlik` /* YG-1816: her karar tarihi yeniler */, [id, g.asama ?? null, g.ag ?? null, g.risk ?? null]);
     if (!r.rowCount) return yok(y);
@@ -414,7 +414,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Eksik Belge Bildirimi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { belgeler: l }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // YG-360: statü, aşama veya risk derecesi değişikliğini Sicil Sorumlusu gerekçesiyle hazırlar; karar Firma Yönetimi Müdüründedir.
+  // YG-360: statü, aşama veya risk derecesi değişikliğini Paydaş Yönetimi Uzmanı gerekçesiyle hazırlar; karar Paydaş Yönetimi Uzmanındadır.
   s.post('/firma/:id/statu-onerisi', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { asama?: string; ag?: string; risk?: string; gerekce?: string };
     if (!UUID.test(id)) return yok(y);
@@ -423,9 +423,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Öneri gerekçesini yazmanızı rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu firma için karar bekleyen statü önerisi vardır.' });
     const oneri = [g.asama && `Aşama: ${g.asama}`, g.ag && `Ağ statüsü: ${g.ag}`, g.risk && `Risk derecesi: ${g.risk}`].filter(Boolean).join(' · ');
-    const yaptirim = g.ag === 'Askıda' || g.ag === 'Çıkarıldı';
-    // ROL-1 (CEO 10.12.2026): öneriyi hazırlayan karar veremez; karar makamının tek sahibi hazırlayansa (ikiz görev) öneri bir üst makama (Direktör) düşer.
-    const [makam] = await zinciriDuzelt(b.db, [await rolId(b.db, yaptirim ? 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' : 'Firma Yönetimi Müdürü')], o.kullanici);
+    // ROL-1 (CEO 10.12.2026): öneriyi hazırlayan karar veremez; karar makamının tek sahibi hazırlayansa (ikiz görev) öneri bir üst makama düşer. R01: Paydaş Yönetimi Uzmanı önerir, Strateji ve Paydaş İlişkileri Direktörü onaylar (kalıcı askı ve çıkarma dahil; K-228).
+    const [makam] = await zinciriDuzelt(b.db, [await rolId(b.db, 'Strateji ve Paydaş İlişkileri Direktörü')], o.kullanici);
     await kartAc(b.db, { tur: 'Firma Statü Önerisi', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${f.ticari_unvan} · Statü Önerisi`, ozet: `${oneri} · Gerekçe: ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: makam, hazirlayan: o.kullanici, nesneTuru: 'Kuruluş', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Statü Önerisi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { asama: g.asama, ag: g.ag, risk: g.risk }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -482,16 +481,16 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   // YG-253: acil iş emrinde yasak işler (kapsam metninde) ve ortak hata metni.
   const ACIL_YASAK = /onar[ıi]m|değiş(im|tir)|yenile|revizyon|tadilat|montaj|parça/i;
   const ACIL_YASAK_HATA = 'Acil iş emri yalnız ilk tedbiri kapsar; esas onarım, parça değişimi ve kapsam genişletme yapılmaz. Esas onarım için yazılı kapsamla Onarım (ON) iş emri çıkarınız.';
-  // YG-435: KN, ON, EK Operasyon Yöneticisi; GR Teknik Yönetici çıkarır. YG-322: mali ve kapsam doğrulanmadan yayımlanmaz.
-  // YG-322: Dosya Sorumlusu (veya ekipteki Operasyon Yöneticisi) eşleşmeyen konumda bölgeyi listeden seçer.
+  // YG-435: KN, ON, EK Operasyon Müdürü; GR Teknik Müdür çıkarır. YG-322: mali ve kapsam doğrulanmadan yayımlanmaz.
+  // YG-322: Dosya Sorumlusu (veya ekipteki Operasyon Müdürü) eşleşmeyen konumda bölgeyi listeden seçer.
   s.get('/dosya/:id/atik-onerisi', oturumlu, async (i, y) => { // YG-330
     const { id } = i.params as { id: string }; const q = i.query as { brans?: string; teklif?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
     const metin = await (await import('./yontem_raporu.js')).isEmriBransMetni(b.db, { brans: q.brans?.trim() || null, teklif: q.teklif && UUID.test(q.teklif) ? q.teklif : null });
     return atikOnerisi(b.db, [...new Set(metin.split('; ').filter(Boolean))]);
   });
-  // YK-1: bölgeyi dosyanın Dosya Sorumlusu veya Operasyon Yöneticisi seçer; seçim alanı da bu denetimle gösterilir.
-  const bolgeSecer = async (id: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Yöneticisi') AND a.bitis_zamani IS NULL))`, [id, k])).rowCount);
+  // YK-1: bölgeyi dosyanın Dosya Sorumlusu veya Operasyon Müdürü seçer; seçim alanı da bu denetimle gösterilir.
+  const bolgeSecer = async (id: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Müdürü') AND a.bitis_zamani IS NULL))`, [id, k])).rowCount);
   s.get('/dosya/:id/bolge', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
@@ -517,7 +516,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!['KN', 'AC', 'ON', 'EK', 'GR', 'PH'].includes(g.tur ?? '')) return y.code(400).send({ hata: 'İş emri türünü seçiniz.' });
     const yde = await yatDegeriEngeli(b.db, id, g.tur); if (yde) return y.code(409).send({ hata: yde });
     const roller = (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, o.kullanici])).rows.map((r) => r.rol as string);
-    const yetkili = g.tur === 'GR' ? 'Teknik Yönetici' : 'Operasyon Yöneticisi';
+    const yetkili = g.tur === 'GR' ? 'Teknik Müdür' : 'Operasyon Müdürü';
     // YG-1596: hasar ilerleyebilir işaretli Yüksek dosyada Teknik Uzman keşfi beklemeden Geçici/Acil Önlem (AC) iş emri açar.
     const geciciOnlem = g.tur === 'AC' && d.hasar_ilerleyebilir && d.oncelik === 'Yüksek' && roller.some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'].includes(r));
     if (!roller.includes(yetkili) && !geciciOnlem) return y.code(403).send({ hata: `Bu iş emrini ${yetkili} çıkarır.` });
@@ -595,9 +594,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (tesis) await c.query(`UPDATE is_emri SET tesis_ref = $2 WHERE kimlik = $1`, [e.kimlik, tesis]); // YG-309
       if (onceki) await c.query(`UPDATE is_emri SET onceki_is_emri_ref = $2 WHERE kimlik = $1`, [e.kimlik, onceki]); // YG-310
       if (g.atikSorumlusu?.trim()) await c.query(`UPDATE is_emri SET atik_sorumlusu = $2 WHERE kimlik = $1`, [e.kimlik, g.atikSorumlusu.trim()]); // YG-330
-      // YG-320: beklenen teknik sonuç ve yöntem kayda geçer; LGM sorumlu rolü sahada Saha Sorumlusu, yoksa Teknik Uzmandır.
-      { const ss = (await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL`, [id])).rowCount;
-        await c.query(`UPDATE is_emri SET teknik_sonuc = $2, yontem = $3, sorumlu_rol = $4, ana_brans = $5, gorev_sinifi = $6 WHERE kimlik = $1`, [e.kimlik, g.teknikSonuc?.trim() || null, g.yontem?.trim() || null, ss ? 'Saha Sorumlusu' : 'Teknik Uzman', g.brans ?? null, gk.sinif]); } // YG-309
+      // YG-320: beklenen teknik sonuç ve yöntem kayda geçer; LGM sorumlu rolü sahada Saha Koordinatörü, yoksa Teknik Uzmandır.
+      { const ss = (await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND bitis_zamani IS NULL`, [id])).rowCount;
+        await c.query(`UPDATE is_emri SET teknik_sonuc = $2, yontem = $3, sorumlu_rol = $4, ana_brans = $5, gorev_sinifi = $6 WHERE kimlik = $1`, [e.kimlik, g.teknikSonuc?.trim() || null, g.yontem?.trim() || null, ss ? 'Saha Koordinatörü' : 'Teknik Uzman', g.brans ?? null, gk.sinif]); } // YG-309
       // YG-321: onaylı teklifin kapsam cetvelindeki hariç ve varsayımlar iş emrine kopyalanır; bağımlılıklar ekrandan yazılır.
       { const cv = g.teklif && UUID.test(g.teklif) ? (await c.query(`SELECT k.dahil_haric, k.varsayimlar FROM fiyat_teklifi f JOIN kapsam_cetveli k ON k.kimlik = f.cetvel_ref WHERE f.kimlik = $1`, [g.teklif])).rows[0] : null;
         // YG-139: keşif iş emrinde onaylı İlk Kapsamın varlık/sistem, faaliyet, kabul ölçütü, hariçleri ve varsayımları firma portalına iş emriyle gider.
@@ -715,11 +714,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // V-1316 (TST-4 bulgusu): yurt dışı dosyada keşif LGM Teknik Uzmanınca yapılır, firmaya keşif iş emri açılmaz (YG-1486). Onaylı kapsamın
-  // fiyatlandırılması için Dosya Sorumlusu veya Operasyon Yöneticisi uygun Çözüm Ortağına fiyat talebi gönderir; firma kapsamı görür ve fiyat girer.
+  // fiyatlandırılması için Dosya Sorumlusu veya Operasyon Müdürü uygun Çözüm Ortağına fiyat talebi gönderir; firma kapsamı görür ve fiyat girer.
   s.post('/dosya/:id/fiyat-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firma?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Dosya Sorumlusu', 'Operasyon Yöneticisi') AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Fiyat talebini Dosya Sorumlusu veya Operasyon Yöneticisi gönderir.' });
+    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Dosya Sorumlusu', 'Operasyon Müdürü') AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Fiyat talebini Dosya Sorumlusu veya Operasyon Müdürü gönderir.' });
     const d = (await b.db.query(`SELECT dosya_no, yurt_disi FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (!d.yurt_disi) return y.code(409).send({ hata: 'Yurt içinde fiyat, keşif iş emri verilen firmadan alınır.' });
     if (!g.firma || !UUID.test(g.firma)) return y.code(400).send({ hata: 'Firmayı seçiniz.' });
@@ -753,11 +752,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       await firmaFiyatTeklifiGuncelleToplamEur(c, [t.kimlik]);
       await firmaAralikIsaretle(c, t.kimlik); // YG-234: aralık işareti yalnız LGM ekranında görünür.
       await teklifSayaciBaslat(c, id); // YG-199
-      // YG-1599: firma fiyatı gelince Ticari Sorumlunun teklif görevi güncellenir; görev yoksa ve taslak teklif yoksa açılır.
+      // YG-1599: firma fiyatı gelince Muhasebe ve Finans Uzmanının teklif görevi güncellenir; görev yoksa ve taslak teklif yoksa açılır.
       const ac = await kartGuncelle(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(cetvel.kimlik), durum: ['Bekliyor'] }, { ozetEk: ` Firma fiyatı geldi: ${no}.` });
       if (!ac && !(await c.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu IN ('Taslak', 'İç Onayda') LIMIT 1`, [id])).rowCount) {
         const ts = (await c.query(`SELECT ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.ticari_sorumlu_ref as string | null;
-        await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${dosyaNo} · Fiyat Teklifi Hazırla`, ozet: `Firma fiyatı geldi: ${no}.`, ...(ts ? { sahipKullanici: ts } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)') }), nesneTuru: 'Kapsam Cetveli', nesneKimligi: String(cetvel.kimlik) });
+        await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${dosyaNo} · Fiyat Teklifi Hazırla`, ozet: `Firma fiyatı geldi: ${no}.`, ...(ts ? { sahipKullanici: ts } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı') }), nesneTuru: 'Kapsam Cetveli', nesneKimligi: String(cetvel.kimlik) });
       }
       return { kimlik: t.kimlik, teklifNo: no };
     });
@@ -809,9 +808,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     return e && await dosyaErisimi(b.db, k, e.dosya_ref) ? e : undefined;
   };
   const ekipteMi = async (dosya: string, k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [dosya, k, r])).rowCount);
-  const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Sorumlusu'];
+  const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Koordinatörü'];
 
-  // YG-1660: firma işi bırakırsa iş emri kapanır, Dosya Sorumlusuna firma değiştirme görevi açılır; rücu ve mahsup için hakediş, kesinti ve ödeme bilgisi Muhasebe ve Finans Müdürüne gider.
+  // YG-1660: firma işi bırakırsa iş emri kapanır, Dosya Sorumlusuna firma değiştirme görevi açılır; rücu ve mahsup için hakediş, kesinti ve ödeme bilgisi Muhasebe ve Finans Uzmanına gider.
   // DNT-Ö3 (CEO 17.12.2026): Dosya Sorumlusu (veya Yedek) firmanın çekincesini gerekçesiyle kabul ederse iş emri Başlangıç Kontrolüne geçer;
   // reddederse iş emri iptal olur ve firma değiştirme görevi açılır. Firma kararı portal bildirimiyle öğrenir.
   s.post('/is-emri/:id/cekince-karari', oturumlu, async (i, y) => {
@@ -845,7 +844,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       await kartKapat(c, 'Firma Çekincesi', e.kimlik); // DNT-120: çekinceli iş emri iptal edilince çekince görevi açık kalıyordu
       const h = (await c.query(`SELECT coalesce(sum(h.bu_donem_brut), 0) AS brut, coalesce(sum(h.kesinti), 0) AS kesinti, coalesce((SELECT sum(x.tutar_eur) FROM odeme_talimati x JOIN hakedis z ON z.kimlik = x.hakedis_ref WHERE z.is_emri_ref = $1 AND x.durum = 'Ödendi'), 0) AS odenen FROM hakedis h WHERE h.is_emri_ref = $1 AND h.statu <> 'Reddedildi'`, [e.kimlik])).rows[0];
       await kartAc(c, { tur: 'Firma Değiştir', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma İşi Bıraktı`, ozet: gerekce.slice(0, 200), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: o.kullanici, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
-      const mfm = await rolSahipleri(c, await rolId(c, 'Muhasebe ve Finans Müdürü'));
+      const mfm = await rolSahipleri(c, await rolId(c, 'Muhasebe ve Finans Uzmanı'));
       await bildir(c, { olay: `firma-birakti:${e.kimlik}`, kullanicilar: mfm, baslik: `${e.is_emri_no} · Firma İşi Bıraktı · Rücu ve Mahsup`, ozet: `Hakediş brüt ${tutar(Number(h.brut))} EUR, kesinti ${tutar(Number(h.kesinti))} EUR, ödenen ${tutar(Number(h.odenen))} EUR. Rücu ve mahsup değerlendirmesi rica olunur.`, oncelik: 'Yüksek' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma İşi Bıraktı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { gerekce }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { statu: 'İptal' };
@@ -873,7 +872,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/is-emri/:id/baslangic', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici); const { sonuc, onKosul, gerekce, altYuklenici } = (i.body ?? {}) as { sonuc?: string; onKosul?: string[]; gerekce?: string; altYuklenici?: string };
     if (!e) return yok(y);
-    if (!(await ekipteMi(e.dosya_ref, o.kullanici, TEKNIK))) return y.code(403).send({ hata: 'Başlangıç kontrolünü Saha Sorumlusu veya Teknik Uzman yapar.' });
+    if (!(await ekipteMi(e.dosya_ref, o.kullanici, TEKNIK))) return y.code(403).send({ hata: 'Başlangıç kontrolünü Saha Koordinatörü veya Teknik Uzman yapar.' });
     if (e.statu !== 'Başlangıç Kontrolünde') return y.code(409).send({ hata: 'İş emri başlangıç kontrolünde değildir.' });
     if (!['Başlanabilir', 'Koşullu Başlanabilir', 'Bekletilir'].includes(sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     // YG-368: eksik ön koşulla başlama ancak Koşullu ve gerekçeyle; Başlanabilir yalnız tamamı işaretliyse.

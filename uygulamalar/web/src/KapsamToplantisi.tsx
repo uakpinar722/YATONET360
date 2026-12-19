@@ -33,7 +33,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
         {v.onKosul.length > 0 ? <div className="not">Toplantı ön koşulları: {v.onKosul.join(' ')}</div> : <AD et="Önerilen zaman (ilk ortak boşluk)">{v.oneri ? tarihSaat(v.oneri) : 'Önümüzdeki 10 günde ortak boşluk bulunamadı; zaman seçiniz.'}</AD>}
         {v.ds && v.onKosul.length === 0 && <>
           <label htmlFor="kt-b">Toplantı Zamanı</label><input id="kt-b" type="datetime-local" value={p.baslangic} onChange={(e) => setP({ ...p, baslangic: e.target.value })} />
-          <label htmlFor="kt-l">Görüntülü Görüşme Bağlantısı{gorsel ? ' (Saha Sorumlusu görüntülü katılır)' : ''}</label><input id="kt-l" value={p.baglanti} onChange={(e) => setP({ ...p, baglanti: e.target.value })} />
+          <label htmlFor="kt-l">Görüntülü Görüşme Bağlantısı{gorsel ? ' (Saha Koordinatörü görüntülü katılır)' : ''}</label><input id="kt-l" value={p.baglanti} onChange={(e) => setP({ ...p, baglanti: e.target.value })} />
           <button className="btn2 evet" disabled={!p.baslangic || (gorsel && !p.baglanti.trim())} onClick={() => yap(() => istek(`/dosya/${id}/kapsam-toplantisi`, { baslangic: isoZaman(p.baslangic), baglanti: p.baglanti || undefined }), 'Toplantı planlandı; davetler gönderildi.')}>Toplantıyı Onayla</button>
         </>}
       </>}

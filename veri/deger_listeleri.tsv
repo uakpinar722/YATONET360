@@ -138,7 +138,7 @@ LST_AYDINLATMA_METNI	KVKK-01 Yat Sahibi Müşteriler	Aydınlatma metni	KVKK-01 �
 LST_AYDINLATMA_METNI	KVKK-03 İş Birliği Firması Yetkilileri ve Personeli	Aydınlatma metni	KVKK-03 ¶1	2
 LST_AYDINLATMA_METNI	KVKK-04 İş Ortakları ve Paydaş Temsilcileri	Kurumsal müşteri, sigorta, broker, acente, tedarikçi, teknik uzman, kurtarma sağlayıcı	KVKK-04 ¶1-5	3
 LST_AYDINLATMA_METNI	KVKK-05 Çalışanlar ve Çalışan Adayları	Aydınlatma metni; özel gün rıza kutuları içerir	KVKK-05 ¶1, ¶73-74	4
-LST_AYRICALIKLI_ERISIM_TURU	Sistem Yöneticisi	İsimli, çok faktörlü ve süreli erişim; oturum/değişiklik kaydı		1
+LST_AYRICALIKLI_ERISIM_TURU	Bilgi İşlem Uzmanı	İsimli, çok faktörlü ve süreli erişim; oturum/değişiklik kaydı		1
 LST_AYRICALIKLI_ERISIM_TURU	Veri Tabanı	Bilet, onay ve sorgu sınırı; önce/sonra doğrulaması		2
 LST_AYRICALIKLI_ERISIM_TURU	Hizmet Hesabı	Amaç, sahip ve dar kapsam; çağrı/anahtar izi		3
 LST_AYRICALIKLI_ERISIM_TURU	Acil Erişim	Kır-cam kontrolü ve bildirim; sonradan bağımsız inceleme		4
@@ -288,13 +288,13 @@ LST_BILDIRIM_OLAYI	Dosya, uzman veya iş emri ataması	Atanan kişi; sistem içi
 LST_BILDIRIM_OLAYI	Onay bekliyor	Onay makamı; sistem içi ve e-posta; süre aşımında üst kademeye bilgi, iki katında SMS		3
 LST_BILDIRIM_OLAYI	Müşteri onayı (teklif, ek iş, teslim)	Müşteri; WhatsApp ve e-posta ile bağlantı, onay portalda	K-185	4
 LST_BILDIRIM_OLAYI	İş emri yayımlandı	Firma Yetkilisi; firma portalı, WhatsApp veya SMS uyarısı	K-185	5
-LST_BILDIRIM_OLAYI	Uygunsuzluk	Firma Yetkilisi, Teknik Uzman, Dosya Sorumlusu; Kritik/Emniyet ise Kalite Müdürü ve Teknik Müdür; sistem içi ve e-posta, Kritikse SMS		6
+LST_BILDIRIM_OLAYI	Uygunsuzluk	Firma Yetkilisi, Teknik Uzman, Dosya Sorumlusu; Kritik/Emniyet ise Kalite Uzmanı ve Teknik Müdür; sistem içi ve e-posta, Kritikse SMS		6
 LST_BILDIRIM_OLAYI	Emniyet olayı veya işi durdurma	Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, T&O Direktörü, GMY, CEO; telefon, SMS ve sistem içi		7
 LST_BILDIRIM_OLAYI	Acil ilk tedbir	Operasyon Müdürü, Teknik Müdür, T&O Direktörü, GMY, CEO; telefon, SMS ve sistem içi		8
 LST_BILDIRIM_OLAYI	Teslim ve kabul hazır	Müşteri; WhatsApp ve e-posta, ispat için ayrıca SMS; PDF	K-185	9
 LST_BILDIRIM_OLAYI	Fatura ve ödeme durumu	İlgili taraf; e-posta		10
 LST_BILDIRIM_OLAYI	Sözleşme veya belge süresi doluyor	listesi; sistem içi ve e-posta		11
-LST_BILDIRIM_OLAYI	Veri ihlali şüphesi	Bilgi İşlem Müdürü, Hukuk ve Uyum Direktörü, GMY, CEO; telefon ve sistem içi		12
+LST_BILDIRIM_OLAYI	Veri ihlali şüphesi	Bilgi İşlem Uzmanı, Hukuk, Risk ve Uyum Direktörü, GMY, CEO; telefon ve sistem içi		12
 LST_BILDIRIM_OLAYI	Toplantı daveti ve hatırlatma	Başkan, düzenleyen, katılımcılar; vekil onayında bir üst makam; 24 saat, 1 saat, 15 dakika önce		13
 LST_BILDIRIM_OLAYI	Periyodik gözden geçirme hatırlatması	30, 14, 7 ve 1 gün önce (yama taslağı; kaynağa henüz işlenmemiş)	p22.json	14
 LST_BILDIRIM_OLAYI	Sigorta Şirketi – dosya bildirimi	Sigorta Şirketi; yalnız e-posta (portal kullanıyorsa portal kaydı): dosya açıldı (İhbar Alındı Bilgilendirmesi), ek bulgu – iş durduruldu, gecikme eşiği aşıldı, kapanış		15
@@ -319,23 +319,12 @@ LST_BILGI_YETERLILIGI	Yeterli	Sonraki adım güvenle planlanabilir		1
 LST_BILGI_YETERLILIGI	Kısmen yeterli	Eksikler gerekçe ve listeyle		2
 LST_BILGI_YETERLILIGI	Yetersiz	Bilgi tamamlanmadan ilerlenmez		3
 LST_BIRIM	Üst Yönetim	CEO, CEO Asistanı, Genel Müdür Yardımcısı		1
-LST_BIRIM	Teknik ve Operasyon Direktörlüğü	Operasyon Müdürlüğü, Teknik Müdürlük, Tedarik Yönetimi Müdürlüğü		2
-LST_BIRIM	Operasyon Müdürlüğü			3
-LST_BIRIM	Teknik Müdürlük			4
-LST_BIRIM	Tedarik Yönetimi Müdürlüğü			5
-LST_BIRIM	Ticari İşler Direktörlüğü	Muhasebe ve Finans, İnsan Kaynakları, İdari İşler müdürlükleri		6
-LST_BIRIM	Muhasebe ve Finans Müdürlüğü			7
-LST_BIRIM	İnsan Kaynakları Müdürlüğü			8
-LST_BIRIM	İdari İşler Müdürlüğü			9
-LST_BIRIM	Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü	Bilgi İşlem ve Firma Yönetimi müdürlükleri		10
-LST_BIRIM	Bilgi İşlem Müdürlüğü			11
-LST_BIRIM	Firma Yönetimi Müdürlüğü			12
-LST_BIRIM	Risk ve Kalite Direktörlüğü	Kalite ve İç Denetim müdürlükleri		13
-LST_BIRIM	Kalite Müdürlüğü			14
-LST_BIRIM	İç Denetim Müdürlüğü			15
-LST_BIRIM	Hukuk ve Uyum Direktörlüğü	Müdürlük yoktur		16
-LST_BIRIM	Strateji ve Kurumsal Gelişim Direktörlüğü	Müşteri ve Paydaş İlişkileri Müdürlüğü		17
-LST_BIRIM	Müşteri ve Paydaş İlişkileri Müdürlüğü			18
+LST_BIRIM	Ticari İşler Direktörlüğü	Muhasebe ve Finans Uzmanı, İnsan Kaynakları Uzmanı, İdari İşler Uzmanı, Bilgi İşlem Uzmanı	R01 (CEO 19.12.2026)	2
+LST_BIRIM	Hukuk, Risk ve Uyum Direktörlüğü	Hukuk ve Uyum Uzmanı, Risk Uzmanı, Kalite Uzmanı	R01 (CEO 19.12.2026)	3
+LST_BIRIM	Strateji ve Paydaş İlişkileri Direktörlüğü	Müşteri ve Paydaş Gelişim Uzmanı, Paydaş Yönetimi Uzmanı	R01 (CEO 19.12.2026)	4
+LST_BIRIM	Teknik ve Operasyon Direktörlüğü	Operasyon Müdürlüğü, Teknik Müdürlük, Tedarik Uzmanı	R01 (CEO 19.12.2026)	5
+LST_BIRIM	Operasyon Müdürlüğü	Operasyon Müdürü, Dosya Sorumlusu		6
+LST_BIRIM	Teknik Müdürlük	Teknik Müdür, Teknik Uzman, Saha Koordinatörü		7
 LST_BOLGE	1. Marmara	İstanbul; Kocaeli (Kandıra hariç); Yalova; Bursa; Tekirdağ; Balıkesir Marmara kıyısı (Erdek, Bandırma, Marmara); Çanakkale (Ayvacık hariç); Edirne Saros kıyısı (Enez, Keşan)	Ana Veri xlsx Bölgeler	1
 LST_BOLGE	2. Kuzey Ege	İzmir; Balıkesir Ege kıyısı (Ayvalık, Gömeç, Burhaniye, Edremit); Çanakkale Ayvacık		2
 LST_BOLGE	3. Güney Ege	Aydın; Muğla Bodrum ve Milas		3
@@ -563,9 +552,9 @@ LST_DOSYA_EKIP_ROLU	Dosya Sorumlusu	Statü, görev, süre ve belge bütünlüğ�
 LST_DOSYA_EKIP_ROLU	Yedek Sorumlu	Süreklilik için yedek		2
 LST_DOSYA_EKIP_ROLU	Teknik Uzman	Keşif, kapsam ve teknik kararları doğrular		3
 LST_DOSYA_EKIP_ROLU	Sorumlu Teknik Uzman (Koordinatör)	Birden fazla branşta koordinasyon		4
-LST_DOSYA_EKIP_ROLU	Saha Sorumlusu	Atanmışsa dosya ekibi üyesi		5
-LST_DOSYA_EKIP_ROLU	Kalite Kontrolör	Kontrol, test ve kabul kanıtlarını değerlendirir		6
-LST_DOSYA_EKIP_ROLU	Tedarik Sorumlusu	Atanmışsa dosya ekibi üyesi		7
+LST_DOSYA_EKIP_ROLU	Saha Koordinatörü	Atanmışsa dosya ekibi üyesi		5
+LST_DOSYA_EKIP_ROLU	Kalite Uzmanı	Kontrol, test ve kabul kanıtlarını değerlendirir		6
+LST_DOSYA_EKIP_ROLU	Tedarik Uzmanı	Atanmışsa dosya ekibi üyesi		7
 LST_DOSYA_ILISKI_TURU	Ana–Alt	Ayrı yetki, bütçe veya bağımsız teslim gerektiren iş grubu		1
 LST_DOSYA_ILISKI_TURU	Aynı Yat – Farklı Olay	Farklı tarihlerdeki olaylar ayrı dosyada, yat ana kaydı altında		2
 LST_DOSYA_ILISKI_TURU	Birleştirildi	Mükerrer dosya ana dosyaya birleştirildi		3
@@ -628,7 +617,7 @@ LST_EGITIM_TURU	Oryantasyon	Akademi		1
 LST_EGITIM_TURU	Rol bazlı müfredat	Akademi		2
 LST_EGITIM_TURU	Zorunlu – KVKK	Tamamlanmadan rol yetkisi açılmaz		3
 LST_EGITIM_TURU	Zorunlu – Bilgi güvenliği	Tamamlanmadan rol yetkisi açılmaz		4
-LST_EGITIM_TURU	Zorunlu – İSG	Süre ve yenileme tehlike sınıfına göre İSG Sorumlusunca		5
+LST_EGITIM_TURU	Zorunlu – İSG	Süre ve yenileme tehlike sınıfına göre Risk Uzmanınca		5
 LST_EGITIM_TURU	Zorunlu – YATONET 360 kullanımı	Tamamlanmadan rol yetkisi açılmaz		6
 LST_EGITIM_TURU	Simülasyon	Eğitim ortamında sentetik dosyalarla		7
 LST_EGITIM_TURU	Tesis saha oryantasyonu	Tersane, marina veya çekek sahasına giden personel		8
@@ -732,7 +721,7 @@ LST_FAIZ_TURU	Sözleşmesel faiz	Sigorta şirketinde yalnız sözleşmede yazıl
 LST_FAIZ_TURU	Uygulanmaz	Sigorta sözleşmesinde faiz hükmü yoksa		4
 LST_FATURALANACAK_TARAF	Yat Sahibi	Teklif onaylanırsa keşif ücreti tekliften düşülür		1
 LST_FATURALANACAK_TARAF	Sigorta Şirketi	Teklif reddi veya teminat dışı kararda da sigortaya faturalanır	Sigorta Çerçeve §10.5 ¶107	2
-LST_FATURA_STATU	Proforma	Ticari Sorumlu hazırladı		1
+LST_FATURA_STATU	Proforma	Muhasebe ve Finans Uzmanı hazırladı		1
 LST_FATURA_STATU	Muhasebeye İletildi	Onaylı proforma muhasebe hizmetinde		2
 LST_FATURA_STATU	Faturalandı	Asıl e-fatura/e-arşiv düzenlendi; no, tarih, PDF işlendi		3
 LST_FATURA_STATU	Tahsil Edildi	Tamamı tahsil edildi		4
@@ -822,19 +811,19 @@ LST_GECIKME_NEDENI	Marina erişimi	Gecikmenin kaynağı		2
 LST_GECIKME_NEDENI	Parça tedariki	Gecikmenin kaynağı		3
 LST_GECIKME_NEDENI	İş Birliği Firması kapasitesi	Gecikmenin kaynağı (uygulama yetersizliği)		4
 LST_GECIKME_NEDENI	Merkezî dosya yönetimi	Gecikmenin kaynağı		5
-LST_GELEN_TALEP_DURUMU	Yönlendirme bekliyor	Kayıt açıldı; Müşteri ve Paydaş İlişkileri Müdürlüğüne “yönlendir” görevi açık	(D-054); (p151 (uygulaması))	1
+LST_GELEN_TALEP_DURUMU	Yönlendirme bekliyor	Kayıt açıldı; Strateji ve Paydaş İlişkileri Direktörlüğüne “yönlendir” görevi açık	(D-054); (p151 (uygulaması))	1
 LST_GELEN_TALEP_DURUMU	Yönlendirildi	Talep konuya göre ilgili birime / role yönlendirildi; hedef rolde görev açıldı	(D-054); (p151 (uygulaması))	2
 LST_GELEN_TALEP_KONUSU	Yat / hasar / bakım	Dosya açılır veya mevcut dosyaya bağlanır; sıradaki Dosya Sorumlusuna yönlendirilir	(D-054); (p151 (uygulaması))	1
-LST_GELEN_TALEP_KONUSU	Firma / tedarikçi	Firma Yönetimi Müdürlüğüne yönlendirilir	(D-054); (p151 (uygulaması))	2
+LST_GELEN_TALEP_KONUSU	Firma / tedarikçi	Strateji ve Paydaş İlişkileri Direktörlüğüne yönlendirilir	(D-054); (p151 (uygulaması))	2
 LST_GELEN_TALEP_KONUSU	İş başvurusu	İnsan Kaynaklarına yönlendirilir	(D-054); (p151 (uygulaması))	3
 LST_GELEN_TALEP_KONUSU	Basın	Sözcüye yönlendirilir	(D-054); (p151 (uygulaması))	4
-LST_GELEN_TALEP_KONUSU	Fatura / ödeme	Ticari Sorumluya yönlendirilir	(D-054); (p151 (uygulaması))	5
-LST_GELEN_TALEP_KONUSU	Diğer	Müşteri ve Paydaş İlişkileri Müdürlüğünün seçtiği birime yönlendirilir	(D-054); (p151 (uygulaması))	6
+LST_GELEN_TALEP_KONUSU	Fatura / ödeme	Muhasebe ve Finans Uzmanına yönlendirilir	(D-054); (p151 (uygulaması))	5
+LST_GELEN_TALEP_KONUSU	Diğer	Strateji ve Paydaş İlişkileri Direktörlüğünün seçtiği birime yönlendirilir	(D-054); (p151 (uygulaması))	6
 LST_GELEN_TALEP_YONLENDIRME	Dosya Sorumlusu	Yat / hasar / bakım konusu; dosya + sıradaki Dosya Sorumlusu	(D-054); (p151 (uygulaması))	1
-LST_GELEN_TALEP_YONLENDIRME	Firma Yönetimi Müdürlüğü	Firma / tedarikçi konusu	(D-054); (p151 (uygulaması))	2
+LST_GELEN_TALEP_YONLENDIRME	Strateji ve Paydaş İlişkileri Direktörlüğü	Firma / tedarikçi konusu	(D-054); (p151 (uygulaması))	2
 LST_GELEN_TALEP_YONLENDIRME	İnsan Kaynakları	İş başvurusu	(D-054); (p151 (uygulaması))	3
 LST_GELEN_TALEP_YONLENDIRME	Sözcü	Basın	(D-054); (p151 (uygulaması))	4
-LST_GELEN_TALEP_YONLENDIRME	Ticari Sorumlu	Fatura / ödeme	(D-054); (p151 (uygulaması))	5
+LST_GELEN_TALEP_YONLENDIRME	Muhasebe ve Finans Uzmanı	Fatura / ödeme	(D-054); (p151 (uygulaması))	5
 LST_GELEN_TALEP_YONLENDIRME	Seçilen birim	Diğer konular	(D-054); (p151 (uygulaması))	6
 LST_GELEN_TALEP_YONLENDIRME	Nöbetçi	Acil olduğu anlaşılan talep doğrudan nöbetçiye gider	(D-054); (p151 (uygulaması))	7
 LST_GERI_YUKLEME_TEST_TURU	Örnek kayıt geri yükleme	Her ay		1
@@ -893,26 +882,26 @@ LST_GOZDEN_GECIRME_KONU_TURU	Kuruluş	Firma, tedarikçi vb. (taslak)	p22.json	1
 LST_GOZDEN_GECIRME_KONU_TURU	Liste	Muadil listesi, mevzuat matrisi vb. (taslak)	p22.json	2
 LST_GOZDEN_GECIRME_KONU_TURU	Cihaz	Kalibrasyon (taslak)	p22.json	3
 LST_GOZDEN_GECIRME_KONU_TURU	Süreç	Erişim, yedek, imha vb. (taslak)	p22.json	4
-LST_GOZDEN_GECIRME_SIKLIGI	Aktif İş Birliği Firması ve tedarikçi sicili: yılda bir, kayıt yıldönümünde	Sahip: Firma Yönetimi Müdürü	Ek II docx ¶3892-3894; Ek I docx ¶166	1
-LST_GOZDEN_GECIRME_SIKLIGI	Koşullu statüdeki kuruluşlar: 3 ayda bir	Sahip: Firma Yönetimi Müdürü	Ek II docx ¶3895-3897; Ek I docx ¶166	2
-LST_GOZDEN_GECIRME_SIKLIGI	Performans karnesi özeti: 3 ayda bir (Ocak, Nisan, Temmuz, Ekim)	Sahip: Firma Yönetimi Müdürü; karne her iş emri kapanışında güncellenir	Ek II docx ¶3898-3900; Ek I docx ¶166	3
-LST_GOZDEN_GECIRME_SIKLIGI	Onaylı parça ve muadil listesi: 6 ayda bir (Mart, Eylül)	Sahip: Teknik Müdür ve Tedarik Yönetimi Müdürü	Ek II docx ¶3904-3906; docx ¶2543	4
+LST_GOZDEN_GECIRME_SIKLIGI	Aktif İş Birliği Firması ve tedarikçi sicili: yılda bir, kayıt yıldönümünde	Sahip: Paydaş Yönetimi Uzmanı	Ek II docx ¶3892-3894; Ek I docx ¶166	1
+LST_GOZDEN_GECIRME_SIKLIGI	Koşullu statüdeki kuruluşlar: 3 ayda bir	Sahip: Paydaş Yönetimi Uzmanı	Ek II docx ¶3895-3897; Ek I docx ¶166	2
+LST_GOZDEN_GECIRME_SIKLIGI	Performans karnesi özeti: 3 ayda bir (Ocak, Nisan, Temmuz, Ekim)	Sahip: Paydaş Yönetimi Uzmanı; karne her iş emri kapanışında güncellenir	Ek II docx ¶3898-3900; Ek I docx ¶166	3
+LST_GOZDEN_GECIRME_SIKLIGI	Onaylı parça ve muadil listesi: 6 ayda bir (Mart, Eylül)	Sahip: Teknik Müdür ve Tedarik Uzmanı	Ek II docx ¶3904-3906; docx ¶2543	4
 LST_GOZDEN_GECIRME_SIKLIGI	Kalibrasyon: cihaz bazında; kritik cihazlarda 6 ayda bir ara doğrulama	Varsayılan kalibrasyon aralığı 12 ay	Ek II docx ¶3909; docx ¶1769	5
 LST_GOZDEN_GECIRME_SIKLIGI	Hatırlatma: 30, 14, 7 ve 1 gün önce	YATONET 360 hazırlık görevi üretir	Ek II docx ¶3888	6
-LST_GOZDEN_GECIRME_TAKVIMI	Aktif İş Birliği Firması ve tedarikçi sicili	Firma Yönetimi Müdürü; yılda bir, kayıt yıldönümünde (taslak)	p22.json	1
-LST_GOZDEN_GECIRME_TAKVIMI	Koşullu statüdeki kuruluşlar	Firma Yönetimi Müdürü; 3 ayda bir (taslak)	p22.json	2
-LST_GOZDEN_GECIRME_TAKVIMI	Performans karnesi özeti	Firma Yönetimi Müdürü; 3 ayda bir (Ocak, Nisan, Temmuz, Ekim) (taslak)	p22.json	3
-LST_GOZDEN_GECIRME_TAKVIMI	Mevzuat matrisi	Hukuk ve Uyum Direktörü; 6 ayda bir (Ocak, Temmuz); Resmî Gazete haftalık (taslak)	p22.json	4
-LST_GOZDEN_GECIRME_TAKVIMI	Onaylı parça ve muadil listesi	Teknik Müdür ve Tedarik Yönetimi Müdürü; 6 ayda bir (Mart, Eylül) (taslak)	p22.json	5
-LST_GOZDEN_GECIRME_TAKVIMI	Kalibrasyon	Kalite Müdürü; cihaz bazında, kritik cihazlarda 6 ayda bir ara doğrulama (taslak)	p22.json	6
-LST_GOZDEN_GECIRME_TAKVIMI	İç denetim programı	İç Denetim Müdürü; yıllık plan Aralık'ta; dosya örneklemi aylık; mali kontrol testi 3 ayda bir; bilgi güvenliği ve KVKK yılda bir (taslak)	p22.json	7
-LST_GOZDEN_GECIRME_TAKVIMI	Erişim incelemesi	Bilgi İşlem Müdürü; ayrıcalıklı 3 ayda bir, diğer hesaplar 6 ayda bir	p22.json	8
-LST_GOZDEN_GECIRME_TAKVIMI	Yedek geri yükleme testi ve felaket tatbikatı	Bilgi İşlem Müdürü; örnek kayıt aylık, tam geri yükleme 6 ayda bir, tatbikat yılda bir	p22.json	9
-LST_GOZDEN_GECIRME_TAKVIMI	Kişisel veri imhası	Hukuk ve Uyum Direktörü; Ocak ve Temmuz	p22.json; KVKK-07 ¶123	10
+LST_GOZDEN_GECIRME_TAKVIMI	Aktif İş Birliği Firması ve tedarikçi sicili	Paydaş Yönetimi Uzmanı; yılda bir, kayıt yıldönümünde (taslak)	p22.json	1
+LST_GOZDEN_GECIRME_TAKVIMI	Koşullu statüdeki kuruluşlar	Paydaş Yönetimi Uzmanı; 3 ayda bir (taslak)	p22.json	2
+LST_GOZDEN_GECIRME_TAKVIMI	Performans karnesi özeti	Paydaş Yönetimi Uzmanı; 3 ayda bir (Ocak, Nisan, Temmuz, Ekim) (taslak)	p22.json	3
+LST_GOZDEN_GECIRME_TAKVIMI	Mevzuat matrisi	Hukuk, Risk ve Uyum Direktörü; 6 ayda bir (Ocak, Temmuz); Resmî Gazete haftalık (taslak)	p22.json	4
+LST_GOZDEN_GECIRME_TAKVIMI	Onaylı parça ve muadil listesi	Teknik Müdür ve Tedarik Uzmanı; 6 ayda bir (Mart, Eylül) (taslak)	p22.json	5
+LST_GOZDEN_GECIRME_TAKVIMI	Kalibrasyon	Kalite Uzmanı; cihaz bazında, kritik cihazlarda 6 ayda bir ara doğrulama (taslak)	p22.json	6
+LST_GOZDEN_GECIRME_TAKVIMI	İç denetim programı	Risk Uzmanı; yıllık plan Aralık'ta; dosya örneklemi aylık; mali kontrol testi 3 ayda bir; bilgi güvenliği ve KVKK yılda bir (taslak)	p22.json	7
+LST_GOZDEN_GECIRME_TAKVIMI	Erişim incelemesi	Bilgi İşlem Uzmanı; ayrıcalıklı 3 ayda bir, diğer hesaplar 6 ayda bir	p22.json	8
+LST_GOZDEN_GECIRME_TAKVIMI	Yedek geri yükleme testi ve felaket tatbikatı	Bilgi İşlem Uzmanı; örnek kayıt aylık, tam geri yükleme 6 ayda bir, tatbikat yılda bir	p22.json	9
+LST_GOZDEN_GECIRME_TAKVIMI	Kişisel veri imhası	Hukuk, Risk ve Uyum Direktörü; Ocak ve Temmuz	p22.json; KVKK-07 ¶123	10
 LST_GOZDEN_GECIRME_TAKVIMI	Sezon kadro ve kapasite planı	Teknik ve Operasyon Direktörü; her yıl Şubat sonuna kadar	p22.json	11
 LST_GOZDEN_GECIRME_TAKVIMI	Sözleşme yenileme ve fesih	Sözleşme Sahibi; fesih bildiriminin son gününden 90, 45 ve 15 gün önce	p22.json	12
 LST_GOZDEN_GECIRME_TAKVIMI	Nöbet çizelgesi	Operasyon Müdürü; aylık, en az 10 gün önceden	p22.json	13
-LST_GOZDEN_GECIRME_TAKVIMI	KVKK saklama ve imha politikası	Hukuk ve Uyum Direktörü; yılda bir veya mevzuat değiştiğinde	KVKK-07 ¶178	14
+LST_GOZDEN_GECIRME_TAKVIMI	KVKK saklama ve imha politikası	Hukuk, Risk ve Uyum Direktörü; yılda bir veya mevzuat değiştiğinde	KVKK-07 ¶178	14
 LST_GOZDEN_GECIRME_TAKVIMI	Organizasyon yeterliliği	En az yılda bir		15
 LST_HAKEDIS_DURUM	Doğrulandı	Belgede yer alan durum değeri		1
 LST_HAKEDIS_DURUM	İtiraz	Belgede yer alan durum değeri; tam yaşam döngüsü tanımlı değil (sorunlar)		2
@@ -1009,7 +998,7 @@ LST_HUKUKI_SEBEP	m.5/2 (e) Hakkın tesisi, kullanılması veya korunması	Tüm a
 LST_HUKUKI_SEBEP	m.5/2 (f) Meşru menfaat	Tüm aydınlatma metinleri	KVKK-01 ¶40	6
 LST_HUKUKI_SEBEP	m.6/3 Özel nitelikli veri (sağlık)	İSG ve sosyal güvenlik yükümlülüğü, koruyucu hekimlik; sır saklama yükümlülüğü altındaki kişilerce	KVKK-05 ¶72; KVKK-03 ¶40	7
 LST_IC_BILDIRIM_TURU	Sosyal Medya Bildirimi	Personel tek tıkla bildirir; personel yanıt vermez, yanıtı yalnız sözcü verir	Matris T-31; E-184, E-104, E-024	1
-LST_IC_BILDIRIM_TURU	Suistimal Şüphesi İç Bildirimi	Hukuk ve Uyum Direktörüne gider	Matris T-31; E-184, E-104, E-024	2
+LST_IC_BILDIRIM_TURU	Suistimal Şüphesi İç Bildirimi	Hukuk, Risk ve Uyum Direktörüne gider	Matris T-31; E-184, E-104, E-024	2
 LST_IC_BILDIRIM_TURU	Etik Bildirim	Yönlendirme komisyonu talebi dahil; Genel Müdür Yardımcısı bilgilenir	Matris T-31; E-184, E-104, E-024	3
 LST_IC_BILDIRIM_TURU	Doğrudan Müşteri Talebi	Dolanmama hükmü kapsamında firmaya doğrudan gelen müşteri talebi (İB Çerçeve ¶139)	Matris T-31; E-184, E-104, E-024	4
 LST_IHBAR_ALINDI_VARYANT	Hasar	Olağan hasar ihbarı	Ek II	1
@@ -1084,15 +1073,15 @@ LST_IMHA_ORTAMI	Sunucu ve bilgisayarlar	Elektronik ortam; ihbar dizüstü dahil	
 LST_IMHA_ORTAMI	Kâğıt belgeler	Fiziksel ortam	KVKK-07 ¶7, ¶140	3
 LST_IMHA_ORTAMI	Kamera kayıtları	Kayıt cihazı	KVKK-07 ¶144	4
 LST_IMHA_ORTAMI	E-posta, nöbet telefonu, WhatsApp, taşınabilir medya	Elektronik ortamlar: YATONET 360 ve veritabanları (KVKK-07 ¶132-135)	KVKK-07 ¶6	5
-LST_IMHA_SORUMLUSU	Hukuk ve Uyum Direktörü	Politika sahibi, VERBİS irtibat kişisi, imha onayı	KVKK-07 ¶152-153	1
-LST_IMHA_SORUMLUSU	Bilgi İşlem Müdürü	Elektronik ortamlarda teknik tedbirler, otomatik silme, yedekleme ve imha uygulaması	KVKK-07 ¶154-155	2
-LST_IMHA_SORUMLUSU	Firma Yönetimi Müdürü	İş Birliği Firması sicil verileri	KVKK-07 ¶156-157	3
-LST_IMHA_SORUMLUSU	Tedarik Yönetimi Müdürü	Tedarikçi verileri	KVKK-07 ¶158-159	4
+LST_IMHA_SORUMLUSU	Hukuk, Risk ve Uyum Direktörü	Politika sahibi, VERBİS irtibat kişisi, imha onayı	KVKK-07 ¶152-153	1
+LST_IMHA_SORUMLUSU	Bilgi İşlem Uzmanı	Elektronik ortamlarda teknik tedbirler, otomatik silme, yedekleme ve imha uygulaması	KVKK-07 ¶154-155	2
+LST_IMHA_SORUMLUSU	Paydaş Yönetimi Uzmanı	İş Birliği Firması sicil verileri	KVKK-07 ¶156-157	3
+LST_IMHA_SORUMLUSU	Tedarik Uzmanı	Tedarikçi verileri	KVKK-07 ¶158-159	4
 LST_IMHA_SORUMLUSU	Operasyon Müdürü	Müşteri dosyaları	KVKK-07 ¶160-161	5
-LST_IMHA_SORUMLUSU	Muhasebe ve Finans Müdürü	Mali kayıtlar	KVKK-07 ¶162-163	6
-LST_IMHA_SORUMLUSU	İnsan Kaynakları Müdürü	Çalışan ve çalışan adayı verileri	KVKK-07 ¶164-165	7
-LST_IMHA_SORUMLUSU	İdari İşler Müdürü	Fiziksel arşiv ve kamera kayıtları	KVKK-07 ¶166-167	8
-LST_IMHA_SORUMLUSU	Müşteri ve Paydaş İlişkileri Müdürü	Pazarlama ve rıza kayıtları, İYS	KVKK-07 ¶168-169	9
+LST_IMHA_SORUMLUSU	Muhasebe ve Finans Uzmanı	Mali kayıtlar	KVKK-07 ¶162-163	6
+LST_IMHA_SORUMLUSU	İnsan Kaynakları Uzmanı	Çalışan ve çalışan adayı verileri	KVKK-07 ¶164-165	7
+LST_IMHA_SORUMLUSU	İdari İşler Uzmanı	Fiziksel arşiv ve kamera kayıtları	KVKK-07 ¶166-167	8
+LST_IMHA_SORUMLUSU	Müşteri ve Paydaş Gelişim Uzmanı	Pazarlama ve rıza kayıtları, İYS	KVKK-07 ¶168-169	9
 LST_IMHA_YONTEMI	Silme	YATONET 360 ve veritabanında kullanıcılar için erişilemez kılma ve kalıcı silme; kâğıtta karartma; kamerada otomatik üzerine yazma	KVKK-07 ¶129-145	1
 LST_IMHA_YONTEMI	Yok etme	Güvenli silme yazılımı; disk fiziksel imhası; kırpma makinesi veya lisanslı imha firması	KVKK-07 ¶130-142	2
 LST_IMHA_YONTEMI	Anonimleştirme	İstatistik ve kurumsal performans analizleri için kimlik alanlarının kaldırılması (kişisel karne hariç)	KVKK-07 ¶131-135	3
@@ -1214,9 +1203,9 @@ LST_KABUL_DOGRULAMA_SONUCU	Uygun değil	Doğrulama/kontrol sonucu		4
 LST_KABUL_MATRISI_SONUC	Uygun			1
 LST_KABUL_MATRISI_SONUC	Uygunsuz			2
 LST_KABUL_MATRISI_SONUC	Koşullu			3
-LST_KABUL_SINIFI	A — Kritik	Taşıyıcı/emniyet/ana sistem; bağımsız kontrol + NDT/test; serbest bırakma Teknik Yönetici ve Kalite Müdürü		1
-LST_KABUL_SINIFI	B — Önemli	İşlev ve sızdırmazlık etkisi; ara kontrol + fonksiyon testi; Teknik Uzman ve Kalite Kontrolör		2
-LST_KABUL_SINIFI	C — Standart	Rutin teknik onarım; uygulama kontrolü + test; Kalite Kontrolör		3
+LST_KABUL_SINIFI	A — Kritik	Taşıyıcı/emniyet/ana sistem; bağımsız kontrol + NDT/test; serbest bırakma Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü		1
+LST_KABUL_SINIFI	B — Önemli	İşlev ve sızdırmazlık etkisi; ara kontrol + fonksiyon testi; Teknik Uzman ve Kalite Uzmanı		2
+LST_KABUL_SINIFI	C — Standart	Rutin teknik onarım; uygulama kontrolü + test; Kalite Uzmanı		3
 LST_KABUL_SINIFI	D — Kozmetik	İşlevsiz yüzey sonucu; görsel/ölçü ve renk-doku; Teknik Uzman		4
 LST_KABUL_SONUCU_PUANI	Kabul	Kalite başlangıç puanı 100		1
 LST_KABUL_SONUCU_PUANI	Koşullu Kabul	Kalite başlangıç puanı 70		2
@@ -1234,22 +1223,10 @@ LST_KABUL_TURU	Ret	Kritik eksik veya başarısızlık; teslim edilmez		5
 LST_KADEME	CEO	Üst yönetim		1
 LST_KADEME	CEO Asistanı	CEO'ya bağlı		2
 LST_KADEME	Genel Müdür Yardımcısı	CEO'ya bağlı		3
-LST_KADEME	Direktör	Altı direktörlük		4
-LST_KADEME	Müdür	Müdürlük yöneticisi		5
-LST_KADEME	Müdür Yardımcısı	T&O müdürlükleri, Muhasebe ve Finans, Müşteri ve Paydaş İlişkileri, Kalite, Bilgi İşlem, Firma Yönetimi		6
-LST_KADEME	Yönetici	T&O müdürlükleri, Muhasebe ve Finans, Kalite, Firma Yönetimi		7
-LST_KADEME	Sorumlu	Muhasebe ve Finans, İnsan Kaynakları, İdari İşler		8
-LST_KADEME	Dosya Sorumlusu	Operasyon Müdürlüğü uygulama kademesi		9
-LST_KADEME	Uzman	Teknik Müdürlük uygulama kademesi (süreçte Teknik Uzman)		10
-LST_KADEME	Saha Sorumlusu	Teknik Müdürlük uygulama kademesi		11
-LST_KADEME	Tedarik Sorumlusu	Tedarik Yönetimi Müdürlüğü uygulama kademesi		12
-LST_KADEME	Kalite Uzmanı	Kalite Müdürlüğü (süreçte Kalite Kontrolör)		13
-LST_KADEME	İSG Sorumlusu	Kalite Müdürlüğü		14
-LST_KADEME	Denetçi	İç Denetim Müdürlüğü		15
-LST_KADEME	Sistem Yöneticisi	Bilgi İşlem Müdürlüğü		16
-LST_KADEME	Destek Sorumlusu	Bilgi İşlem Müdürlüğü		17
-LST_KADEME	Sicil Sorumlusu	Firma Yönetimi Müdürlüğü		18
-LST_KADEME	Hukuk ve Uyum Uzmanı	Hukuk ve Uyum Direktörüne bağlı		19
+LST_KADEME	Direktör	Dört direktörlük (R01)	R01 (CEO 19.12.2026)	4
+LST_KADEME	Müdür	Operasyon Müdürü ve Teknik Müdür	R01 (CEO 19.12.2026)	5
+LST_KADEME	Uzman	Direktörlüğe bağlı uzmanlar; onay ve karar vermez, uygular	R01 (CEO 19.12.2026)	6
+LST_KADEME	Uygulama	Dosya Sorumlusu, Teknik Uzman, Saha Koordinatörü (birden fazla kişi olabilir)	R01 (CEO 19.12.2026)	7
 LST_KALDIRMA_ISLEM	Karaya alma	Karaya Alma, Kaldırma, Taşıma ve Denize İndirme Kontrol Formu işlem türü	Marina Sözleşmesi Ek-3 ¶292	1
 LST_KALDIRMA_ISLEM	Kaldırma	Karaya Alma, Kaldırma, Taşıma ve Denize İndirme Kontrol Formu işlem türü	Marina Sözleşmesi Ek-3 ¶292	2
 LST_KALDIRMA_ISLEM	Taşıma	Karaya Alma, Kaldırma, Taşıma ve Denize İndirme Kontrol Formu işlem türü (kara taşıması dahil)	Marina Sözleşmesi Ek-3 ¶292, ¶318	3
@@ -1438,12 +1415,12 @@ LST_KAYIT_ASAMASI	İncelemede	Doğrulama veya kontrol sürüyor; yeni görev ver
 LST_KAYIT_ASAMASI	Onaylı	Kritik koşullar sağlandı; branşlar aktive edilebilir		4
 LST_KAYIT_ASAMASI	Koşullu Onaylı	Açık ve süreli kısıt; yalnız koşul içinde görev		5
 LST_KAYIT_ASAMASI	Reddedildi	Kayıt aşaması		6
-LST_KAYIT_KAPSAMI	Atandığı dosyalar	Dosya Sorumlusu, Teknik Uzman, Saha Sorumlusu		1
-LST_KAYIT_KAPSAMI	Atandığı kontroller	Kalite Kontrolör		2
+LST_KAYIT_KAPSAMI	Atandığı dosyalar	Dosya Sorumlusu, Teknik Uzman, Saha Koordinatörü		1
+LST_KAYIT_KAPSAMI	Atandığı kontroller	Kalite Uzmanı		2
 LST_KAYIT_KAPSAMI	Kendi iş emri	Firma Yetkilisi; İş Birliği Firması kullanıcısı yalnız atanmış iş emri		3
 LST_KAYIT_KAPSAMI	İlişkili yat ve dosya	Müşteri temsilcisi		4
 LST_KAYIT_KAPSAMI	Kendi birimi	Onay makamları		5
-LST_KAYIT_KAPSAMI	Denetim için salt okunur	İç Denetçi; görev ayrılığına uygun kayıtlar		6
+LST_KAYIT_KAPSAMI	Denetim için salt okunur	Risk Uzmanı; görev ayrılığına uygun kayıtlar		6
 LST_KAYIT_ROLU	İB Firması adayı		Ana Veri xlsx Firmalar	1
 LST_KAYIT_ROLU	Paydaş (eğitim kurumu)		Ana Veri xlsx Firmalar	2
 LST_KAYIT_ROLU	Paydaş (kamu kurumu)		Ana Veri xlsx Firmalar	3
@@ -1673,15 +1650,13 @@ LST_KPI_KIRILIM	Müşteri			3
 LST_KPI_KIRILIM	Firma	Firma adı yalnız yetkili rollere		4
 LST_KPI_KIRILIM	Risk düzeyi			5
 LST_KPI_KIRILIM	İş büyüklüğü			6
-LST_KRITIK_POZISYON_VEKILI	CEO → Genel Müdür Yardımcısı	Kritik pozisyon vekili		1
+LST_KRITIK_POZISYON_VEKILI	CEO → Genel Müdür Yardımcısı	Kritik pozisyon vekili; vekâlet en fazla 30 gün, vekil kendi hazırladığı işlemi onaylayamaz		1
 LST_KRITIK_POZISYON_VEKILI	Genel Müdür Yardımcısı → Teknik ve Operasyon Direktörü	Kritik pozisyon vekili		2
-LST_KRITIK_POZISYON_VEKILI	Teknik ve Operasyon Direktörü → Operasyon Müdürü (operasyon) / Teknik Müdür (teknik)	Kritik pozisyon vekili		3
-LST_KRITIK_POZISYON_VEKILI	Ticari İşler Direktörü → Muhasebe ve Finans Müdürü	Kritik pozisyon vekili		4
-LST_KRITIK_POZISYON_VEKILI	Hukuk ve Uyum Direktörü → Hukuk ve Uyum Uzmanı	Yalnız hazırlık yetkisi; hukuki onaylar GMY'ye gider		5
-LST_KRITIK_POZISYON_VEKILI	Bilgi Teknolojileri ve Firma Yönetimi Direktörü → Bilgi İşlem Müdürü	Kritik pozisyon vekili		6
-LST_KRITIK_POZISYON_VEKILI	Risk ve Kalite Direktörü → Kalite Müdürü	Kritik pozisyon vekili		7
-LST_KRITIK_POZISYON_VEKILI	Strateji ve Kurumsal Gelişim Direktörü → Müşteri ve Paydaş İlişkileri Müdürü	Kritik pozisyon vekili		8
-LST_KRITIK_POZISYON_VEKILI	Müdür → kendi Müdür Yardımcısı, yoksa bağlı olduğu Direktör	Vekâlet en fazla 30 gün		9
+LST_KRITIK_POZISYON_VEKILI	Teknik ve Operasyon Direktörü → Teknik Müdür / Operasyon Müdürü	Kritik pozisyon vekili; Teknik Müdür, o da yoksa Operasyon Müdürü	R01 (CEO 19.12.2026)	3
+LST_KRITIK_POZISYON_VEKILI	Ticari İşler Direktörü → Muhasebe ve Finans Uzmanı	Yalnız hazırlık yetkisi; onaylar GMY'ye gider	R01 (CEO 19.12.2026)	4
+LST_KRITIK_POZISYON_VEKILI	Hukuk, Risk ve Uyum Direktörü → Hukuk ve Uyum Uzmanı	Yalnız hazırlık yetkisi; hukuki onaylar GMY'ye gider	R01 (CEO 19.12.2026)	5
+LST_KRITIK_POZISYON_VEKILI	Strateji ve Paydaş İlişkileri Direktörü → Müşteri ve Paydaş Gelişim Uzmanı	Yalnız hazırlık yetkisi; onaylar GMY'ye gider	R01 (CEO 19.12.2026)	6
+LST_KRITIK_POZISYON_VEKILI	Müdür → bağlı olduğu Direktör	Vekâlet en fazla 30 gün	R01 (CEO 19.12.2026)	7
 LST_KULLANICI_GRUBU	LGM İç Rolü	Yönetim, dosya, teknik, kalite veya mali görev; görev ve yetki matrisi		1
 LST_KULLANICI_GRUBU	İş Birliği Firması	Yalnız atanmış iş; müşteri iletişim bilgisi, diğer firmalar ve risk derecesi görünmez		2
 LST_KULLANICI_GRUBU	Bireysel Müşteri (Yat Sahibi/Yetkilisi)	Kendi yat ve dosyaları; hizmet sağlayıcı kimliği ve maliyeti görünmez		3
@@ -1734,7 +1709,7 @@ LST_MASRAF_BAGI	Dosya	Dosyaya bağlı masraf		1
 LST_MASRAF_BAGI	Genel gider	Dosyaya bağlı olmayan masraf		2
 LST_MASRAF_DURUM	Taslak	Girilmiş, teslim edilmemiş; ayın son günü ve 14’ünde hatırlatma		1
 LST_MASRAF_DURUM	Teslim Edildi	Onaya teslim edildi		2
-LST_MASRAF_DURUM	Belge Kontrolünde	İlk amir teyidinden sonra Muhasebe ve Finans Yöneticisinin belge kontrolünde	CEO 29.10.2026	3
+LST_MASRAF_DURUM	Belge Kontrolünde	İlk amir teyidinden sonra Muhasebe ve Finans Uzmanının belge kontrolünde	CEO 29.10.2026	3
 LST_MASRAF_DURUM	Düzeltme İstendi	Yeniden teslim tarihine göre ödenir		4
 LST_MASRAF_DURUM	Reddedildi	Yeniden teslim edilirse o tarihe göre ödenir		5
 LST_MASRAF_DURUM	Ödendi	Ayın 7’si veya 21’inde ödendi		6
@@ -1790,9 +1765,9 @@ LST_MUDAHALE_SEVIYESI	Tam onarım ekibi	Müdahale seviyesi (kalıcı onarım)		4
 LST_MUKERRERLIK_SONUCU	Mükerrer değil	Yeni bağımsız kayıt		1
 LST_MUKERRERLIK_SONUCU	Mevcut dosyaya bağlandı	Aynı olay; kaynak bilgisi korunarak mevcut dosyaya eklenir		2
 LST_MUKERRERLIK_SONUCU	Ayrı olay (gerekçeli)	Benzer kayıt aynı olaya ait değil; ayrım gerekçesi yazılır		3
-LST_MUKERRER_KARARI	Karar bekliyor	Kararı Firma Yönetimi Müdürü verir	Ana Veri xlsx Bağlama Noktaları	1
-LST_MUKERRER_KARARI	Ayrı nokta	Kararı Firma Yönetimi Müdürü verir	Ana Veri xlsx Bağlama Noktaları	2
-LST_MUKERRER_KARARI	Birleştirildi	Kararı Firma Yönetimi Müdürü verir	Ana Veri xlsx Bağlama Noktaları	3
+LST_MUKERRER_KARARI	Karar bekliyor	Kararı Strateji ve Paydaş İlişkileri Direktörü verir	Ana Veri xlsx Bağlama Noktaları	1
+LST_MUKERRER_KARARI	Ayrı nokta	Kararı Strateji ve Paydaş İlişkileri Direktörü verir	Ana Veri xlsx Bağlama Noktaları	2
+LST_MUKERRER_KARARI	Birleştirildi	Kararı Strateji ve Paydaş İlişkileri Direktörü verir	Ana Veri xlsx Bağlama Noktaları	3
 LST_MULKIYET_TURU	Malik	Yat sahibinin mülkiyetinde, takyidatsız veya takyidatı ayrıca beyan edilmiş	Yat Onarım 7.2; Kurumsal 7.2	1
 LST_MULKIYET_TURU	Finansal kiralama (leasing)	Mülkiyet leasing şirketinde, kullanım yat sahibinde	Yat Onarım 7.2; Kurumsal 7.2	2
 LST_MULKIYET_TURU	Kredi / ipotekli	Yat üzerinde banka veya finans kuruluşu lehine ipotek/rehin	Yat Onarım 7.2; Kurumsal 7.2	3
@@ -1849,8 +1824,8 @@ LST_OLAGANUSTU_ONCELIK	4. Sürüklenme	Bağlantı kopması / sürüklenme; aynı
 LST_OLAGANUSTU_ONCELIK	5. Hasarın büyümesi	Zararın artma riski; aynı sırada ihbar saati önce gelir		5
 LST_OLAGANUSTU_ONCELIK	6. Diğer	Diğer olaylar; aynı sırada ihbar saati önce gelir		6
 LST_OLAY_TURU	Saha veya deniz acili (can, yangın, su alma, batma)	İlk müdahale Nöbetçi Dosya Sorumlusu; olay yöneticisi Operasyon Müdürü; bilgilendirilen T&O Direktörü, GMY		1
-LST_OLAY_TURU	İş kazası	İlk müdahale Saha Sorumlusu; olay yöneticisi İSG Sorumlusu ve Operasyon Müdürü; bilgilendirilen Risk ve Kalite Direktörü, GMY		2
-LST_OLAY_TURU	BT kesintisi veya veri ihlali	İlk müdahale BT Destek Sorumlusu; olay yöneticisi Bilgi İşlem Müdürü, KVKK yönü Hukuk ve Uyum Direktörü; bilgilendirilen GMY, CEO		3
+LST_OLAY_TURU	İş kazası	İlk müdahale Saha Koordinatörü; olay yöneticisi Risk Uzmanı ve Operasyon Müdürü; bilgilendirilen Hukuk, Risk ve Uyum Direktörü, GMY		2
+LST_OLAY_TURU	BT kesintisi veya veri ihlali	İlk müdahale Bilgi İşlem Uzmanı; olay yöneticisi Ticari İşler Direktörü, KVKK yönü Hukuk, Risk ve Uyum Direktörü; bilgilendirilen GMY, CEO		3
 LST_OLAY_TURU	Kurumsal kriz (medya, büyük kayıp, müşteri uyuşmazlığı)	İlk müdahale ilgili Direktör; olay yöneticisi GMY; bilgilendirilen CEO		4
 LST_OLCUM_GECERLILIK	Geçerli	Sonuç karar dayanağı olabilir		1
 LST_OLCUM_GECERLILIK	Sınırlı	Sınırlılıkla raporlanır		2
@@ -1874,7 +1849,7 @@ LST_OLCU_BIRIMI	tekne	Tekne başına	Kartela BİRİMLER (BRM-1)	16
 LST_OLCU_BIRIMI	nokta	Ölçüm veya bağlantı noktası başına	Kartela BİRİMLER (BRM-1)	17
 LST_ONAYLI_PARCA_KAYIT_TURU	Onaylı parça	Kapsamı belirli kullanım izni bulunan ürün	docx ¶2543	1
 LST_ONAYLI_PARCA_KAYIT_TURU	Muadil	Orijinal yerine onayla kullanılan alternatif	docx ¶2543	2
-LST_ONAY_KADEMESI	Yönetici	Silsilenin ilk kademesi (Teknik Yönetici, Operasyon Yöneticisi ilgili müdürlüğün Yönetici kademesidir)		1
+LST_ONAY_KADEMESI	Yönetici	Silsilenin ilk kademesi (Teknik Müdür, Operasyon Müdürü ilgili müdürlüğün Yönetici kademesidir)		1
 LST_ONAY_KADEMESI	Müdür Yardımcısı	Silsilenin ikinci kademesi		2
 LST_ONAY_KADEMESI	Müdür	Silsilenin üçüncü kademesi; kullanıcı ve rol tanımının son onayı ilgili birim Müdürü		3
 LST_ONAY_KADEMESI	Direktör	Gecikmede kendi limiti içinde kademe atlayabilir		4
@@ -1895,7 +1870,7 @@ LST_ONAY_KARARI	Ret	Gerekçeli olumsuz karar; uygulama başlatılmaz		6
 LST_ONAY_MAKAMI	Ticari İşler Direktörü	İlgili direktör: teklif, iş emri ve siparişte 5.000 EUR’ya kadar; ödeme talimatında MFM ile birlikte; 250 EUR üstü masraf fişi		1
 LST_ONAY_MAKAMI	Genel Müdür Yardımcısı	10.000 EUR’ya kadar; %5’e kadar iskonto; kredi limiti aşımında yeni iş emri; iyi niyette fatura tutarının %5’ine kadar		2
 LST_ONAY_MAKAMI	CEO	10.000 EUR üzeri; %5 üzeri iskonto; şüpheli alacak ve silme; iyi niyette %5 üzeri		3
-LST_ONAY_MAKAMI	Muhasebe ve Finans Müdürü	Ödeme talimatı (TİD ile birlikte); LGM kaynaklı firma fiyatı düzeltmesi; masraf belge kontrolü		4
+LST_ONAY_MAKAMI	Muhasebe ve Finans Uzmanı	Ödeme talimatı (TİD ile birlikte); LGM kaynaklı firma fiyatı düzeltmesi; masraf belge kontrolü		4
 LST_ONAY_MAKAMI	Teknik ve Operasyon Direktörü	Risk rezervi kullanımı		5
 LST_ONAY_MAKAMI	Birim Amiri	Personel masraf fişi		6
 LST_ONAY_SONUCU	Uygun Görüş	Silsilede ara kademe görüşü		1
@@ -1924,24 +1899,13 @@ LST_ON_DEG_SONUCU	Yerinde Keşif Gerekli	Ölçüm, erişim veya fiziksel doğrul
 LST_ON_DEG_SONUCU	Uzman Görüşü Gerekli	Branş, üretici veya cihaz bilgisi yetersiz → Beklemede: Uzman Görüşü		3
 LST_ON_DEG_SONUCU	Bilgi Tamamlama Gerekli	Kritik belge, görüntü veya yetki eksik → Beklemede: Bilgi		4
 LST_ON_DEG_SONUCU	Acil Müdahale Gerekli	Yakın güvenlik veya çevre riski → Öncelik: Kritik		5
-LST_ORG_BIRIMI	Teknik ve Operasyon Direktörlüğü	Direktörlük (GMY'ye bağlı)		1
-LST_ORG_BIRIMI	Operasyon Müdürlüğü	Teknik ve Operasyon Direktörlüğü		2
-LST_ORG_BIRIMI	Teknik Müdürlük	Teknik ve Operasyon Direktörlüğü		3
-LST_ORG_BIRIMI	Tedarik Yönetimi Müdürlüğü	Teknik ve Operasyon Direktörlüğü		4
-LST_ORG_BIRIMI	Ticari İşler Direktörlüğü	Direktörlük		5
-LST_ORG_BIRIMI	Muhasebe ve Finans Müdürlüğü	Ticari İşler Direktörlüğü		6
-LST_ORG_BIRIMI	İnsan Kaynakları Müdürlüğü	Ticari İşler Direktörlüğü		7
-LST_ORG_BIRIMI	İdari İşler Müdürlüğü	Ticari İşler Direktörlüğü		8
-LST_ORG_BIRIMI	Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü	Direktörlük		9
-LST_ORG_BIRIMI	Bilgi İşlem Müdürlüğü	Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü		10
-LST_ORG_BIRIMI	Firma Yönetimi Müdürlüğü	Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü		11
-LST_ORG_BIRIMI	Risk ve Kalite Direktörlüğü	Direktörlük		12
-LST_ORG_BIRIMI	Kalite Müdürlüğü	Risk ve Kalite Direktörlüğü		13
-LST_ORG_BIRIMI	İç Denetim Müdürlüğü	Risk ve Kalite Direktörlüğü		14
-LST_ORG_BIRIMI	Hukuk ve Uyum Direktörlüğü	Direktörlük; müdürlük yok, Direktöre bağlı Hukuk ve Uyum Uzmanı		15
-LST_ORG_BIRIMI	Strateji ve Kurumsal Gelişim Direktörlüğü	Direktörlük		16
-LST_ORG_BIRIMI	Müşteri ve Paydaş İlişkileri Müdürlüğü	Strateji ve Kurumsal Gelişim Direktörlüğü		17
-LST_ORG_BIRIMI	CEO ve Üst Yönetim	CEO, CEO Asistanı, Genel Müdür Yardımcısı		18
+LST_ORG_BIRIMI	CEO ve Üst Yönetim	CEO, CEO Asistanı, Genel Müdür Yardımcısı		1
+LST_ORG_BIRIMI	Ticari İşler Direktörlüğü	Direktörlük (GMY'ye bağlı); müdürlük yok, Direktöre bağlı uzmanlar	R01 (CEO 19.12.2026)	2
+LST_ORG_BIRIMI	Hukuk, Risk ve Uyum Direktörlüğü	Direktörlük (GMY'ye bağlı); müdürlük yok, Direktöre bağlı uzmanlar	R01 (CEO 19.12.2026)	3
+LST_ORG_BIRIMI	Strateji ve Paydaş İlişkileri Direktörlüğü	Direktörlük (GMY'ye bağlı); müdürlük yok, Direktöre bağlı uzmanlar	R01 (CEO 19.12.2026)	4
+LST_ORG_BIRIMI	Teknik ve Operasyon Direktörlüğü	Direktörlük (GMY'ye bağlı)		5
+LST_ORG_BIRIMI	Operasyon Müdürlüğü	Teknik ve Operasyon Direktörlüğü		6
+LST_ORG_BIRIMI	Teknik Müdürlük	Teknik ve Operasyon Direktörlüğü		7
 LST_OTURUM_BITIS_NEDENI	Çıkış	Kullanıcı çıkışı; oturum kimliği geçersiz kılınır		1
 LST_OTURUM_BITIS_NEDENI	Hareketsizlik	30 dk (ayrıcalıklıda 15 dk) işlem yapılmaması		2
 LST_OTURUM_BITIS_NEDENI	Azami süre	Web oturumunda 12 saat		3
@@ -1972,7 +1936,7 @@ LST_PERSONEL_ROLU	Teknik Lider	Branş deneyimi ve yöntem; teknik plan ve karar	
 LST_PERSONEL_ROLU	Uygulayıcı	Beceri ve iş örneği; onaylı yöntemi uygulama		2
 LST_PERSONEL_ROLU	Kalite Kontrol	Kontrol bilgisi ve bağımsızlık		3
 LST_PERSONEL_ROLU	Test Sorumlusu	Yöntem ve cihaz yetkinliği		4
-LST_PERSONEL_ROLU	Firma İSG Sorumlusu	Risk alanına uygun yeterlilik	CEO 30.10.2026 (ISG-6)	5
+LST_PERSONEL_ROLU	Firma Risk Uzmanı	Risk alanına uygun yeterlilik	CEO 30.10.2026 (ISG-6)	5
 LST_PERSONEL_ROLU	Gözetmen	İşi tanımlı seviyede denetleyen yetkin kişi		6
 LST_PERSONEL_ROLU	Operatör	Ekipman operatörü		7
 LST_PERSONEL_YETKISI	Uygulama	Görev yetkisi		1
@@ -2025,9 +1989,9 @@ LST_RISK_KAYNAGI	Teknik			1
 LST_RISK_KAYNAGI	Tedarik			2
 LST_RISK_KAYNAGI	Kur			3
 LST_RISK_KAYNAGI	Program			4
-LST_RISK_OLAYI	Vefat	“Vefat” işareti: otomatik mesajlar ve onay bağlantıları durur; Dosya Sorumlusuna sıralı görevler (aileyi ara – vefat tarihi biliniyorsa en erken 4. gün, mirasçılık belgesi, tek temsilci), Hukuk ve Uyum Direktörüne görev; gecikmede sigortaya e-posta ve firmaya vefat bilgisi içermeyen portal bildirimi; kurumsal yetkilide kurum yeni yetkili atar; firmaya onaylı bekletme bildirimi (BLD-46: “…işlemler, yat sahibi tarafındaki bir gelişme nedeniyle geçici olarak bekletilmektedir…”); temsilci atanınca sigortaya ve firmaya onaylı “işlemlere yeniden başlanmıştır” bildirimi; işaret girilince sigortaya ve firmaya bekletme bildirimi otomatik gider ((6)); ödeme hatırlatması ve ihtar durur, alacak Hukuk ve Uyum Direktörü görevine bağlanır ((11)); kurumsal müşteri yetkilisinin vefatında tetiklenmez, kurum yeni yetkili atar (B-040)	Matris T-15; E-180; (5), (6); (6), (11); B-040	1
-LST_RISK_OLAYI	İflas	Hukuk ve Uyum Direktörüne bildirilir; yeni iş emri açılmaz	Matris T-15; E-180	2
-LST_RISK_OLAYI	Konkordato	Hukuk ve Uyum Direktörüne bildirilir; yeni iş açılmaz; istisna: acil ilk tedbir ve ödeme sorumlusu sigorta olan kalemler; diğer yeni işler peşin ödeme ve Genel Müdür Yardımcısı onayıyla	Matris T-15; E-180	3
+LST_RISK_OLAYI	Vefat	“Vefat” işareti: otomatik mesajlar ve onay bağlantıları durur; Dosya Sorumlusuna sıralı görevler (aileyi ara – vefat tarihi biliniyorsa en erken 4. gün, mirasçılık belgesi, tek temsilci), Hukuk, Risk ve Uyum Direktörüne görev; gecikmede sigortaya e-posta ve firmaya vefat bilgisi içermeyen portal bildirimi; kurumsal yetkilide kurum yeni yetkili atar; firmaya onaylı bekletme bildirimi (BLD-46: “…işlemler, yat sahibi tarafındaki bir gelişme nedeniyle geçici olarak bekletilmektedir…”); temsilci atanınca sigortaya ve firmaya onaylı “işlemlere yeniden başlanmıştır” bildirimi; işaret girilince sigortaya ve firmaya bekletme bildirimi otomatik gider ((6)); ödeme hatırlatması ve ihtar durur, alacak Hukuk, Risk ve Uyum Direktörü görevine bağlanır ((11)); kurumsal müşteri yetkilisinin vefatında tetiklenmez, kurum yeni yetkili atar (B-040)	Matris T-15; E-180; (5), (6); (6), (11); B-040	1
+LST_RISK_OLAYI	İflas	Hukuk, Risk ve Uyum Direktörüne bildirilir; yeni iş emri açılmaz	Matris T-15; E-180	2
+LST_RISK_OLAYI	Konkordato	Hukuk, Risk ve Uyum Direktörüne bildirilir; yeni iş açılmaz; istisna: acil ilk tedbir ve ödeme sorumlusu sigorta olan kalemler; diğer yeni işler peşin ödeme ve Genel Müdür Yardımcısı onayıyla	Matris T-15; E-180	3
 LST_RIZA_DURUMU	Verildi	Geçerli onay		1
 LST_RIZA_DURUMU	Geri Alındı	Geri alma tarihiyle; pazarlama gönderimi engellenir		2
 LST_RIZA_GERI_ALMA_KANALI	YATONET 360 profili	Geri alma yolu	KVKK-02 ¶9; KVKK-05 ¶73	1
@@ -2040,32 +2004,30 @@ LST_RIZA_TURU	Özel gün – Evlilik yıl dönümü paylaşımı	KVKK-05 açık 
 LST_RIZA_TURU	Özel gün – İşe giriş yıl dönümü paylaşımı	KVKK-05 açık rıza kutusu	KVKK-05 ¶73-74	5
 LST_ROL	Dosya Sorumlusu	Operasyon Müdürlüğü; atandığı dosyalar: talep, plan, firma seçimi, iş emri hazırlığı, iletişim		1
 LST_ROL	Teknik Uzman	Teknik Müdürlük Uzmanı; her dosyada en az bir, birden fazlaysa biri sorumlu Teknik Uzman; keşif, kapsam, yöntem, metraj, teknik kontrol		2
-LST_ROL	Saha Sorumlusu	Teknik Müdürlük; saha günlüğü, güvenlik, ilerleme, işi durdurma		3
-LST_ROL	Kalite Kontrolör	Kalite Müdürlüğü Kalite Uzmanı; uygunsuzluk (NCR), kontrol noktası serbest bırakma, kabul sınıfı		4
+LST_ROL	Saha Koordinatörü	Teknik Müdürlük; saha günlüğü, güvenlik, ilerleme, işi durdurma		3
+LST_ROL	Kalite Uzmanı	Hukuk, Risk ve Uyum Direktörlüğü Kalite Uzmanı; uygunsuzluk (NCR), kontrol noktası serbest bırakma, kabul sınıfı		4
 LST_ROL	Firma Yetkilisi (dış)	İş Birliği Firmasının bildirdiği teknik lider; kendi iş emri: ilerleme ve kanıt yükleme		5
 LST_ROL	Nöbetçi	Dosya Sorumluları ve Uzmanlar, dönüşümlü; mesai dışı acil talep, acil ilk tedbir		6
-LST_ROL	Onay Makamları	Yönetici, Müdür Yardımcısı, Müdür, Direktör, GMY, CEO; kendi birimi, onay silsilesi ve limitler		7
-LST_ROL	Ticari Sorumlu	Muhasebe ve Finans Müdürlüğü Sorumlusu; teklif, hakediş, fatura		8
+LST_ROL	Onay Makamları	Müdür (Operasyon, Teknik), Direktör, GMY, CEO; kendi birimi, onay silsilesi ve limitler		7
+LST_ROL	Muhasebe ve Finans Uzmanı	Ticari İşler Direktörlüğü Sorumlusu; teklif, hakediş, fatura		8
 LST_ROL	Muhasebe Hizmeti	Yetkilendirilmiş muhasebe hizmeti (başlangıçta dış muhasebeci)		9
-LST_ROL	Tedarik Sorumlusu	Tedarik Yönetimi Müdürlüğü; sipariş, teslim, lot izlenebilirliği		10
-LST_ROL	Sicil Sorumlusu	Firma Yönetimi Müdürlüğü; firma sicili, belge geçerliliği, statü hazırlığı; dış kullanıcı hesap kurtarma teyidi		11
-LST_ROL	Hukuk ve Uyum Uzmanı	Hukuk ve Uyum Direktörlüğü; sözleşme kaydı, KVKK başvuruları, rıza ve imha listesi		12
-LST_ROL	Sistem Yöneticisi	Bilgi İşlem Müdürlüğü; kullanıcı ve rol tanımı (birim Müdürü onayıyla); iş içeriğini değiştiremez		13
+LST_ROL	Tedarik Uzmanı	Teknik ve Operasyon Direktörlüğü; sipariş, teslim, lot izlenebilirliği		10
+LST_ROL	Paydaş Yönetimi Uzmanı	Strateji ve Paydaş İlişkileri Direktörlüğü; firma sicili, belge geçerliliği, statü hazırlığı; dış kullanıcı hesap kurtarma teyidi		11
+LST_ROL	Hukuk ve Uyum Uzmanı	Hukuk, Risk ve Uyum Direktörlüğü; sözleşme kaydı, KVKK başvuruları, rıza ve imha listesi		12
+LST_ROL	Bilgi İşlem Uzmanı	Ticari İşler Direktörlüğü; kullanıcı ve rol tanımı (birim Müdürü onayıyla); iş içeriğini değiştiremez; Ticari İşler Direktörlüğü; kullanıcı desteği ve hesap kurtarma (ad varyantları için bkz. sorunlar)		13
 LST_ROL	Süreç Sahibi	Süreci yürüten birimin Müdürü (dosya sürecinde Operasyon Müdürü); iş kuralı, ekran akışı, performans ölçütü		14
 LST_ROL	Veri Sahibi	Verinin kaynağı olan birimin Müdürü; alan tanımı, kalite eşiği, paylaşım ve saklama kuralı		15
-LST_ROL	Sistem Sahibi	Bilgi İşlem Müdürü; teknik işletim, güvenlik, yedekleme		16
-LST_ROL	İSG Sorumlusu	Kalite Müdürlüğü; İSG eğitim planı, risk değerlendirmesi, saha İSG kayıtları		17
-LST_ROL	İK Sorumlusu	İnsan Kaynakları Müdürlüğü; personel kaydı, Akademi kayıtları, karne dönem kapanışı		18
-LST_ROL	İç Denetçi	İç Denetim Müdürlüğü; denetim için salt okunur erişim		19
+LST_ROL	Sistem Sahibi	Bilgi İşlem Uzmanı; teknik işletim, güvenlik, yedekleme		16
+LST_ROL	Risk Uzmanı	Hukuk, Risk ve Uyum Direktörlüğü; İSG eğitim planı, risk değerlendirmesi, saha İSG kayıtları; Hukuk, Risk ve Uyum Direktörlüğü; denetim için salt okunur erişim		17
+LST_ROL	İnsan Kaynakları Uzmanı	Ticari İşler Direktörlüğü; personel kaydı, Akademi kayıtları, karne dönem kapanışı		18
 LST_ROL	CEO Asistanı	CEO'ya bağlı; üst yönetim toplantılarının düzenlenmesi; salt okunur raporlar		20
-LST_ROL	BT Destek Sorumlusu	Bilgi İşlem Müdürlüğü; kullanıcı desteği ve hesap kurtarma (ad varyantları için bkz. sorunlar)		21
 LST_SAHA_BOLGESI	(→ağ agent)	saha bölgeleri		1
 LST_SAHA_MERKEZI	İstanbul (Tuzla)	1. Marmara saha merkezi	Ana Veri xlsx Bölgeler 'Saha Merkezi'	1
 LST_SAHA_MERKEZI	İzmir	2. Kuzey Ege saha merkezi		2
 LST_SAHA_MERKEZI	Bodrum	3. Güney Ege saha merkezi		3
 LST_SAHA_MERKEZI	Marmaris	4. Batı Akdeniz saha merkezi		4
 LST_SAHA_MERKEZI	Antalya	5. Orta Akdeniz saha merkezi		5
-LST_SAHA_MERKEZI	Mersin	Başlangıçta kalıcı Saha Sorumlusu yok	Ana Veri xlsx Bölgeler	6
+LST_SAHA_MERKEZI	Mersin	Başlangıçta kalıcı Saha Koordinatörü yok	Ana Veri xlsx Bölgeler	6
 LST_SAHA_OLAY_TURU	Zarar	Olay Bildirimi ilk sınıflandırma		1
 LST_SAHA_OLAY_TURU	Ramak kala	Olay Bildirimi ilk sınıflandırma		2
 LST_SAHA_OLAY_TURU	Çevre	Olay Bildirimi ilk sınıflandırma		3
@@ -2115,11 +2077,11 @@ LST_SEMA_GORUNUS	Plan (üstten)	Yatın üstten görünüşü		1
 LST_SEMA_GORUNUS	İskele profili	Sol yan görünüş		2
 LST_SEMA_GORUNUS	Sancak profili	Sağ yan görünüş		3
 LST_SEMA_GORUNUS	Kesit / detay	Bölge detay çizimi		4
-LST_SICIL_FORMU	Aday/Ön Kayıt	Unvan; vergi no ve dairesi; MERSİS; adres (il, ilçe, mahalle) ve konum türü; yetkili kişi ve iletişim; branşlar (tali branş kodu); hizmet bölgeleri; çalışan sayısı; referanslar; KVKK aydınlatma onayı; beyan imzası — kontrol: Sicil Sorumlusu		1
+LST_SICIL_FORMU	Aday/Ön Kayıt	Unvan; vergi no ve dairesi; MERSİS; adres (il, ilçe, mahalle) ve konum türü; yetkili kişi ve iletişim; branşlar (tali branş kodu); hizmet bölgeleri; çalışan sayısı; referanslar; KVKK aydınlatma onayı; beyan imzası — kontrol: Paydaş Yönetimi Uzmanı		1
 LST_SICIL_FORMU	Yetkinlik-Kapasite	Branş bazında personel ve sertifikaları; ekipman (kapasiteleriyle); tesis (kapalı alan, vinç, travel lift); aynı anda yürütülebilecek iş sayısı; mobil ekip; bölgelere ulaşım süresi — kontrol: Teknik Uzman		2
-LST_SICIL_FORMU	Belge-Uyum	Vergi levhası; faaliyet belgesi; imza sirküleri; SGK borcu yoktur yazısı; sigorta poliçeleri (tür, limit, bitiş); İSG belgeleri; sertifikalar; KVKK taahhüdü — kontrol: Sicil Sorumlusu; geçerlilik tarihleri sistemce izlenir		3
+LST_SICIL_FORMU	Belge-Uyum	Vergi levhası; faaliyet belgesi; imza sirküleri; SGK borcu yoktur yazısı; sigorta poliçeleri (tür, limit, bitiş); İSG belgeleri; sertifikalar; KVKK taahhüdü — kontrol: Paydaş Yönetimi Uzmanı; geçerlilik tarihleri sistemce izlenir		3
 LST_SICIL_FORMU	Görevlendirme	İş emri no; belge geçerliliği; kapasite doluluğu; ekip ve sertifikalar; ekipman; sigorta; çıkar çatışması beyanı; sonuç (kabul, koşullu kabul, ret) — Dosya Sorumlusu; görevlendirmeden önce		4
-LST_SICIL_FORMU	Performans-Olay	Görev sonucu; süre; ilk seferde kabul; uygunsuzluk; İSG olayı; müşteri şikâyeti; karne puanı; düzeltici faaliyet; statü önerisi — Kalite Kontrolör; görev kapanışında		5
+LST_SICIL_FORMU	Performans-Olay	Görev sonucu; süre; ilk seferde kabul; uygunsuzluk; İSG olayı; müşteri şikâyeti; karne puanı; düzeltici faaliyet; statü önerisi — Kalite Uzmanı; görev kapanışında		5
 LST_SICIL_FORMU	Periyodik Gözden Geçirme	Tür; konu; dönem; hazırlık paketi; kontrol listesi yanıtları; karar; eylemler; sonraki tarih	Ek II docx ¶3784-3786, ¶3884-3886	6
 LST_SIFAT	Sigorta şirketi çalışanı	Kişinin dosyayla ilişkisi		1
 LST_SIFAT	Eksper	Kişinin dosyayla ilişkisi		2
@@ -2172,15 +2134,15 @@ LST_SOZLESME_KARARI	Fesih	Sözleşme Sahibinin kararı; fesih ve devir planı		2
 LST_SOZLESME_KARARI	Yeniden Görüşme	Sözleşme Sahibinin kararı		3
 LST_SOZLESME_KURULUS_SEKLI	Mesafeli	YATONET 360 onayı ve SMS kodu ile uzaktan	Bireysel Müşteri Ön Bilgilendirme ve Cayma Formları	1
 LST_SOZLESME_KURULUS_SEKLI	İş yeri dışında	Marina, tersane veya yatın bulunduğu yerde ıslak imza	Bireysel Müşteri Ön Bilgilendirme ve Cayma Formları	2
-LST_SOZLESME_SAHIBI	Müşteri ve Paydaş İlişkileri Müdürü	Sigorta Şirketi ve Kurumsal Müşteri sözleşmeleri		1
+LST_SOZLESME_SAHIBI	Müşteri ve Paydaş Gelişim Uzmanı	Sigorta Şirketi ve Kurumsal Müşteri sözleşmeleri		1
 LST_SOZLESME_SAHIBI	Operasyon Müdürü	Yat Onarım, Yat Sahibi Kurtarma, Değişiklik Protokolü, Görevlendirme ve İş Emri, Marina, Kurtarma		2
 LST_SOZLESME_SAHIBI	Teknik Müdür	Teknik Uzmanlık		3
-LST_SOZLESME_SAHIBI	Firma Yönetimi Müdürü	İş Birliği Firması Çerçeve Sözleşmesi		4
-LST_SOZLESME_SAHIBI	Tedarik Yönetimi Müdürü	Tedarikçi, Tedarik ve Ekipman Kiralama		5
-LST_SOZLESME_SAHIBI	Hukuk ve Uyum Direktörü	Gizlilik ve Kişisel Veri İşleme		6
-LST_SOZLESME_SAHIBI	İdari İşler Müdürü	İdari tedarik sözleşmeleri		7
-LST_SOZLESME_TURU	Sigorta Şirketi	Sözleşme Sahibi: Müşteri ve Paydaş İlişkileri Müdürü		1
-LST_SOZLESME_TURU	Kurumsal Müşteri	Sözleşme Sahibi: Müşteri ve Paydaş İlişkileri Müdürü		2
+LST_SOZLESME_SAHIBI	Paydaş Yönetimi Uzmanı	İş Birliği Firması Çerçeve Sözleşmesi		4
+LST_SOZLESME_SAHIBI	Tedarik Uzmanı	Tedarikçi, Tedarik ve Ekipman Kiralama		5
+LST_SOZLESME_SAHIBI	Hukuk, Risk ve Uyum Direktörü	Gizlilik ve Kişisel Veri İşleme		6
+LST_SOZLESME_SAHIBI	İdari İşler Uzmanı	İdari tedarik sözleşmeleri		7
+LST_SOZLESME_TURU	Sigorta Şirketi	Sözleşme Sahibi: Müşteri ve Paydaş Gelişim Uzmanı		1
+LST_SOZLESME_TURU	Kurumsal Müşteri	Sözleşme Sahibi: Müşteri ve Paydaş Gelişim Uzmanı		2
 LST_SOZLESME_TURU	Yat Onarım	Sözleşme Sahibi: Operasyon Müdürü		3
 LST_SOZLESME_TURU	Yat Sahibi Kurtarma	Sözleşme Sahibi: Operasyon Müdürü		4
 LST_SOZLESME_TURU	Değişiklik Protokolü	Sözleşme Sahibi: Operasyon Müdürü		5
@@ -2188,13 +2150,13 @@ LST_SOZLESME_TURU	Görevlendirme ve İş Emri	Sözleşme Sahibi: Operasyon Müd�
 LST_SOZLESME_TURU	Marina	Sözleşme Sahibi: Operasyon Müdürü		7
 LST_SOZLESME_TURU	Kurtarma	Sözleşme Sahibi: Operasyon Müdürü		8
 LST_SOZLESME_TURU	Teknik Uzmanlık	Sözleşme Sahibi: Teknik Müdür		9
-LST_SOZLESME_TURU	İş Birliği Firması Çerçeve Sözleşmesi	Sözleşme Sahibi: Firma Yönetimi Müdürü		10
-LST_SOZLESME_TURU	Tedarikçi	Sözleşme Sahibi: Tedarik Yönetimi Müdürü		11
-LST_SOZLESME_TURU	Tedarik	Sözleşme Sahibi: Tedarik Yönetimi Müdürü		12
-LST_SOZLESME_TURU	Ekipman Kiralama	Sözleşme Sahibi: Tedarik Yönetimi Müdürü		13
-LST_SOZLESME_TURU	Gizlilik	Sözleşme Sahibi: Hukuk ve Uyum Direktörü		14
-LST_SOZLESME_TURU	Kişisel Veri İşleme	Sözleşme Sahibi: Hukuk ve Uyum Direktörü		15
-LST_SOZLESME_TURU	İdari Tedarik	Sözleşme Sahibi: İdari İşler Müdürü		16
+LST_SOZLESME_TURU	İş Birliği Firması Çerçeve Sözleşmesi	Sözleşme Sahibi: Paydaş Yönetimi Uzmanı		10
+LST_SOZLESME_TURU	Tedarikçi	Sözleşme Sahibi: Tedarik Uzmanı		11
+LST_SOZLESME_TURU	Tedarik	Sözleşme Sahibi: Tedarik Uzmanı		12
+LST_SOZLESME_TURU	Ekipman Kiralama	Sözleşme Sahibi: Tedarik Uzmanı		13
+LST_SOZLESME_TURU	Gizlilik	Sözleşme Sahibi: Hukuk, Risk ve Uyum Direktörü		14
+LST_SOZLESME_TURU	Kişisel Veri İşleme	Sözleşme Sahibi: Hukuk, Risk ve Uyum Direktörü		15
+LST_SOZLESME_TURU	İdari Tedarik	Sözleşme Sahibi: İdari İşler Uzmanı		16
 LST_STATU_ALANI	Kayıt Aşaması	Bağımsız statü alanı		1
 LST_STATU_ALANI	Ağ Statüsü	Bağımsız statü alanı		2
 LST_STATU_ALANI	Risk Derecesi	Bağımsız statü alanı		3
@@ -2237,7 +2199,7 @@ LST_TAHSILAT_KANALI	Havale (TL)			1
 LST_TAHSILAT_KANALI	Havale (EUR)	Yurt dışı havale masrafı gönderene aittir		2
 LST_TAHSILAT_KANALI	Fiziki POS	İşlem başına en fazla 20.000,00 EUR		3
 LST_TAHSILAT_KANALI	Ödeme bağlantısı (sanal POS)	3D Secure zorunlu; yalnız sözleşmedeki müşteri adına; işlem başına en fazla 20.000,00 EUR		4
-LST_TAKIP_BASAMAGI	1. gün hatırlatma	Vadeden 1 gün sonra; Ticari Sorumlu; tetik: fatura no kayda alınmış ve vade geçmişse vadenin ertesi günü (BLD-28); fatura no yoksa Dosya Sorumlusuna görev; vefat işaretli dosyada gönderilmez ((11))	B-078; (11)	1
+LST_TAKIP_BASAMAGI	1. gün hatırlatma	Vadeden 1 gün sonra; Muhasebe ve Finans Uzmanı; tetik: fatura no kayda alınmış ve vade geçmişse vadenin ertesi günü (BLD-28); fatura no yoksa Dosya Sorumlusuna görev; vefat işaretli dosyada gönderilmez ((11))	B-078; (11)	1
 LST_TAKIP_BASAMAGI	15. gün yazılı ihtar	Ticari İşler Direktörünün yazılı ihtarı; vefat işaretli dosyada gönderilmez ((11))	(11)	2
 LST_TAKIP_BASAMAGI	30. gün GMY eskalasyonu	Genel Müdür Yardımcısına eskalasyon		3
 LST_TAKIP_BASAMAGI	60. gün hukuki değerlendirme	Hukuki değerlendirme		4
@@ -2294,7 +2256,7 @@ LST_TARAF_ROLU	İş Birliği Firması	Görevlendirilmiş uygulayıcı; müşteri
 LST_TARAF_ROLU	Yabancı Sigortacı	Bilgi amaçlı taraf; dosyada muhatap veya ödeme sorumlusu olamaz; muhatap yat sahibi/yetkilisidir, dosya bireysel müşteri kurallarıyla yürür		12
 LST_TARAF_ROLU	Sörveyör	Yabancı sigortacının atadığı sörveyör; bilgi amaçlı taraf; raporu ve onarım onayı dosyaya bilgi olarak eklenir		13
 LST_TARAMA_SONUCU	Temiz	İşlem açılabilir	Matris T-15; E-187	1
-LST_TARAMA_SONUCU	İnceleme	Hukuk ve Uyum Direktörü incelemesi tamamlanmadan sözleşme kurulmaz	Matris T-15; E-187	2
+LST_TARAMA_SONUCU	İnceleme	Hukuk, Risk ve Uyum Direktörü incelemesi tamamlanmadan sözleşme kurulmaz	Matris T-15; E-187	2
 LST_TARAMA_SONUCU	Ret	Kayıt açılmaz; gerekçe kaydedilir	Matris T-15; E-187	3
 LST_TASARRUF_KARARI	Olduğu Gibi Kabul	Fonksiyon ve emniyet korunmuş; yetkili sapma onayı		1
 LST_TASARRUF_KARARI	Düzeltme	Tanımlı özelliğe sınırlı müdahaleyle dönülebilir		2
@@ -2331,7 +2293,7 @@ LST_TEKLIF_TURU	Keşif Teklifi	Keşif ücreti, söküm-montaj ve ulaşım; keşi
 LST_TEKLIF_TURU	Onarım Teklifi	Keşif sonrası onarım teklifi	Ek II	2
 LST_TEKLIF_TURU	Ek Fiyat Teklifi	Gizli hasar / kapsam değişikliği; ana teklife bağlı	Ek II	3
 LST_TEKLIF_TURU	Planlı Hizmet Teklifi	Hasara bağlı olmayan planlı iş	Ek II	4
-LST_TEKLIF_TURU	Acil Tedbir	Uygulanan Acil İlk Tedbire İlişkin Fiyat Teklifi; iş yapıldıktan sonra gerçekleşen tutarla; Ticari Sorumlu hazırlar (metraj Teknik Uzman, Teknik Yönetici onayı); olağan teklif usulü	(D-039) (p149 (uygulaması))	5
+LST_TEKLIF_TURU	Acil Tedbir	Uygulanan Acil İlk Tedbire İlişkin Fiyat Teklifi; iş yapıldıktan sonra gerçekleşen tutarla; Muhasebe ve Finans Uzmanı hazırlar (metraj Teknik Uzman, Teknik Müdür onayı); olağan teklif usulü	(D-039) (p149 (uygulaması))	5
 LST_TEKNE_TURU	Motor Yat	İhbar Alındı açılışı: Motor yatınızda / your motor yacht	K-204	1
 LST_TEKNE_TURU	Yelkenli Yat	İhbar Alındı açılışı: Yelkenlinizde / your sailing yacht	K-204	2
 LST_TEKNE_TURU	Katamaran (Yelkenli)	İhbar Alındı açılışı: Katamaranınızda / your catamaran	K-204	3
@@ -2464,15 +2426,15 @@ LST_TOPLANTI_ROLU	Başkan	Toplantıyı yönetir, kararı kayda bağlar		1
 LST_TOPLANTI_ROLU	Düzenleyen	Toplantıyı oluşturur, davet eder, tutanağı tutar		2
 LST_TOPLANTI_ROLU	Katılımcı	Davet edilen		3
 LST_TOPLANTI_ROLU	Vekil	Bir üst makam onayıyla katılan vekil		4
-LST_TPL	Günlük Saha Koordinasyonu	Sahada iş olan her gün; Başkan Saha Sorumlusu; düzenleyen Saha Sorumlusu (atanmamışsa Dosya Sorumlusu); katılımcılar Dosya Sorumlusu, Firma Yetkilisi		1
+LST_TPL	Günlük Saha Koordinasyonu	Sahada iş olan her gün; Başkan Saha Koordinatörü; düzenleyen Saha Koordinatörü (atanmamışsa Dosya Sorumlusu); katılımcılar Dosya Sorumlusu, Firma Yetkilisi		1
 LST_TPL	Haftalık Operasyon	Başkan T&O Direktörü; düzenleyen Operasyon Müdürü; Teknik Müdür, Dosya Sorumluları, kalite, ticari ve firma yönetimi		2
 LST_TPL	Aylık Yönetim	Başkan CEO; düzenleyen CEO Asistanı; GMY, direktörler, Operasyon Müdürü, Teknik Müdür		3
 LST_TPL	Üç Aylık Stratejik Gözden Geçirme	Başkan CEO; düzenleyen CEO Asistanı; GMY, direktörler		4
 LST_TPL	Yıllık Gözden Geçirme	Başkan CEO; düzenleyen CEO Asistanı; GMY, direktörler, müdürler		5
-LST_TPL	Kapsam Hazırlık	Her dosyada teklif öncesi; Başkan Teknik Yönetici; düzenleyen Dosya Sorumlusu; Teknik Uzman		6
-LST_TPL	Başlangıç	Her mobilizasyonda (basit işte kısa form); Başkan en üst kademe LGM katılımcısı; Saha Sorumlusu, Firma Yetkilisi, Kalite Kontrolör		7
-LST_TPL	Kabul ve Teslim	Başkan en üst kademe LGM katılımcısı; Teknik Uzman, Kalite Kontrolör, yat sahibi veya yetkilisi		8
-LST_TPL	Dosya Kapanış	Başkan en üst kademe LGM katılımcısı; dosya ekibi, Ticari Sorumlu		9
+LST_TPL	Kapsam Hazırlık	Her dosyada teklif öncesi; Başkan Teknik Müdür; düzenleyen Dosya Sorumlusu; Teknik Uzman		6
+LST_TPL	Başlangıç	Her mobilizasyonda (basit işte kısa form); Başkan en üst kademe LGM katılımcısı; Saha Koordinatörü, Firma Yetkilisi, Kalite Uzmanı		7
+LST_TPL	Kabul ve Teslim	Başkan en üst kademe LGM katılımcısı; Teknik Uzman, Kalite Uzmanı, yat sahibi veya yetkilisi		8
+LST_TPL	Dosya Kapanış	Başkan en üst kademe LGM katılımcısı; dosya ekibi, Muhasebe ve Finans Uzmanı		9
 LST_TPL	Olağanüstü Toplantı	Başkan en üst kademe LGM katılımcısı; düzenleyen talep eden; davet edilenler		10
 LST_TUTANAK_TURU	Teslim Alma	Yatın LGM tarafına geçişi (Yat Onarım Sözleşmesi Ek-2)	Ek II	1
 LST_TUTANAK_TURU	Ara Teslim	Tesis veya firma değişimi, karaya alma/denize indirme sırasında sorumluluk geçişi	Ek II	2
@@ -2492,14 +2454,14 @@ LST_URUN_DURUMU	Yeni		Tedarik Söz. Ek-1 ¶200	1
 LST_URUN_DURUMU	Orijinal		Tedarik Söz. Ek-1 ¶200	2
 LST_URUN_DURUMU	Yenilenmiş	Önceden yazılı onay gerekir	Tedarik Söz. Ek-1 ¶200, §3.2 ¶65	3
 LST_URUN_DURUMU	Muadil	Teknik Uzman uygunluk onayı gerekir	Tedarik Söz. Ek-1 ¶200	4
-LST_UYARI_ESIGI	90 gün	Sözleşme Sahibi, ilgili Direktör, Hukuk ve Uyum Direktörü, GMY, CEO		1
+LST_UYARI_ESIGI	90 gün	Sözleşme Sahibi, ilgili Direktör, Hukuk, Risk ve Uyum Direktörü, GMY, CEO		1
 LST_UYARI_ESIGI	45 gün	Aynı alıcılar		2
 LST_UYARI_ESIGI	15 gün	Aynı alıcılar		3
 LST_UYGUNLUK	Uygun	Kontrol sonucu		1
 LST_UYGUNLUK	Uygun Değil	Kontrol sonucu		2
 LST_UYGUNSUZLUK_SINIFI	Kritik	Emniyet, temel işlev veya bağlayıcı şart etkisi; ilgili işi durdur ve koru; kapanış Teknik Uzman + gerekli yetkili; koşullu kabule konu olamaz		1
 LST_UYGUNSUZLUK_SINIFI	Majör	Kabulü, dayanımı veya teslimi önemli ölçüde etkiler; etkilenen alanı sınırla; 2 iş günü içinde düzeltici plan; kapanış Teknik Uzman		2
-LST_UYGUNSUZLUK_SINIFI	Minör	Sınırlı, izlenebilir, düşük riskli; 5 iş günü içinde düzeltme; kapanış Kalite Kontrolör; A sınıfı işte kullanılamaz		3
+LST_UYGUNSUZLUK_SINIFI	Minör	Sınırlı, izlenebilir, düşük riskli; 5 iş günü içinde düzeltme; kapanış Kalite Uzmanı; A sınıfı işte kullanılamaz		3
 LST_UYGUNSUZLUK_SINIFI	Gözlem	İyileştirme fırsatı olarak kaydedilir		4
 LST_UYUM_STATUSU	Aktif	Uyum incelemesinin güncel kullanım sonucu		1
 LST_UYUM_STATUSU	Askı	Uyum incelemesinin güncel kullanım sonucu		2
@@ -2533,8 +2495,8 @@ LST_VERI_KATEGORISI	Görsel ve işitsel kayıtlar	VERBİS veri kategorisi; müş
 LST_VERI_KATEGORISI	Sağlık bilgileri (özel nitelikli)	VERBİS veri kategorisi	KVKK-06 ¶39	14
 LST_VERI_KATEGORISI	Diğer: yat bilgileri, yetki belgesi	VERBİS veri kategorisi	KVKK-06 ¶40	15
 LST_VERI_KATEGORISI	Mirasçı / temsilci verileri	KVKK-01 veri kategorisi: kimlik, iletişim, veraset ilamı; amaç dosyanın mirasçılarla sürdürülmesi; hukuki sebep sözleşmenin ifası ve hakkın tesisi/korunması	(10) (p150 (uygulaması))	16
-LST_VERI_SAHIBI_BIRIM	Firma Yönetimi Müdürü	İş Birliği Firması sicil verileri	KVKK-07 ¶156-157	1
-LST_VERI_SAHIBI_BIRIM	Tedarik Yönetimi Müdürü	Tedarikçi verileri	KVKK-07 ¶158-159	2
+LST_VERI_SAHIBI_BIRIM	Paydaş Yönetimi Uzmanı	İş Birliği Firması sicil verileri	KVKK-07 ¶156-157	1
+LST_VERI_SAHIBI_BIRIM	Tedarik Uzmanı	Tedarikçi verileri	KVKK-07 ¶158-159	2
 LST_YABANCI_YAT_BELGESI	Seyir izin belgesi (transit log)			1
 LST_YABANCI_YAT_BELGESI	Yat kayıt belgesi	Gümrük Genel Tebliği Seri No:9		2
 LST_YABANCI_YAT_BELGESI	Türk bayraklı – gerekmez			3
@@ -2543,7 +2505,7 @@ LST_YARDIM_ICERIK_TURU	Sıkça Sorulan Sorular	Yardım sekmesinde; sık gelen so
 LST_YARDIM_ICERIK_TURU	Kılavuz	Rol bazlı kısa kılavuzlar	(D-067) (p149 (uygulaması))	3
 LST_YARDIM_ICERIK_TURU	İletişim	LGM iletişim bilgileri ve 7/24 Destek Hattı (EN “24/7 Support Line”)	(D-067) (p149 (uygulaması)); G2-1	4
 LST_YARDIM_YONLENDIRME	Dosya Sorumlusu	Dosya veya iş emri ekranından gelen talep ile yat sahibinden gelen talep; o dosyanın Dosya Sorumlusuna görev açılır	(D-067) (p149 (uygulaması))	1
-LST_YARDIM_YONLENDIRME	Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü	Teknik veya dosyasız talep	(D-067) (p149 (uygulaması))	2
+LST_YARDIM_YONLENDIRME	Strateji ve Paydaş İlişkileri Direktörlüğü	Teknik veya dosyasız talep	(D-067) (p149 (uygulaması))	2
 LST_YAT_DEGER_GUVEN	A	Kademe 1–2: aynı marka ve model, yıl ±2 veya ±5; en az 3 ilan		1
 LST_YAT_DEGER_GUVEN	B	Kademe 3–4: aynı tersanenin benzer modeli (boy ±%10) veya farklı tersane aynı sınıf (boy ±%15), yıl ±5; en az 3 ilan		2
 LST_YAT_DEGER_GUVEN	C	Kademe 5: 1–2 ilan ile yeni fiyattan yaşa göre düşülen değer birlikte; düşüş oranını sistem kendi ilan verisinden hesaplar		3

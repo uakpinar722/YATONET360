@@ -27,7 +27,7 @@ export type Blok = { t: 'b' | 'a' | 'm'; m: string };
 /** YG-1513 onaylı atamalar (katalogdaki dolduran/onaylayan sütunundan bağımsız). */
 const ONAYLI: Record<string, string[]> = {
   'Dosya Sorumlusu': ['FR-OPS-017', 'FR-OPS-018', 'FR-HUK-003', 'FR-KLT-016'],
-  'Müşteri ve Paydaş İlişkileri Müdürü': ['FR-KLT-016'],
+  'Müşteri ve Paydaş Gelişim Uzmanı': ['FR-KLT-016'],
   'Operasyon Müdürü': ['FR-OPS-018', 'FR-OPS-019'],
   'Teknik Uzman': ['FR-OPS-019'],
 };
@@ -38,7 +38,7 @@ export async function formSecilebilir(db: Db, kod: string): Promise<boolean> {
   return Boolean((await db.query(`SELECT 1 FROM form_katalogu WHERE kod = $1 AND durum = 'Yürürlükte'`, [kod])).rowCount);
 }
 
-/** Rol adı metinde geçiyor mu ("Teknik Müdür" "Teknik Müdür Yardımcısı"nı kapsamaz). */
+/** Rol adı metinde geçiyor mu ("Teknik Müdür" "Teknik Müdür"nı kapsamaz). */
 export const rolGecer = (metin: string | null, rol: string) => Boolean(metin) && new RegExp(`${rol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])(?! Yardımcısı)`, 'u').test(metin!);
 
 /** YG-1513: görev tanımındaki "Kullandığı formlar ve kayıtlar" bölümü katalogdan üretilir: ad ve durum katalogdan gelir, iptal kod düşer,
@@ -99,7 +99,7 @@ export function formKataloguYollari(s: FastifyInstance, b: Baglam) {
     const q = i.query as { secim?: string; ara?: string };
     const { rows } = await b.db.query(`SELECT kod, ad, sinif, bicim, bolum, dolduran, goren, onaylayan, kanal, dil, dayanak, ek2_notu, sistem_karsiligi, yerine, surum, yururluk_tarihi, durum, iptal_zamani, iptal_gerekcesi
       FROM form_katalogu WHERE ($1::boolean IS NOT TRUE OR durum = 'Yürürlükte') AND ($2::text IS NULL OR kod ILIKE '%' || $2 || '%' OR ad ILIKE '%' || $2 || '%') ORDER BY kod`, [q.secim === '1', q.ara?.trim() || null]);
-    const km = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Müdürü'`, [o.kullanici])).rowCount);
+    const km = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Uzmanı'`, [o.kullanici])).rowCount);
     return { yonetir: await yonetir(o.kullanici), degisiklikTalebi: km, kalemler: rows };
   });
   s.get('/form-katalogu/:kod/alanlar', oturumlu, async (i, y) => {
@@ -126,16 +126,16 @@ export function formKataloguYollari(s: FastifyInstance, b: Baglam) {
     const { pdfUret } = await import('./pdf.js');
     return y.type('application/pdf').header('Content-Disposition', `inline; filename="${kod}_R${k.surum}_bos.pdf"`).send(await pdfUret({ ad: k.ad, kod, no: `${kod} R${k.surum}`, tarih: gunAy(new Date()), surum: `R${k.surum}`, dil: 'tr', bolumler }));
   });
-  // YG-1691: Kalite Müdürü Ek II Değişiklik Talebini hazırlar, "Onaya Gönder" → Risk ve Kalite Direktörü.
+  // YG-1691: Kalite Uzmanı Ek II Değişiklik Talebini hazırlar, "Onaya Gönder" → Hukuk, Risk ve Uyum Direktörü.
   s.post('/form-katalogu/:kod/degisiklik-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { kod } = i.params as { kod: string }; const g = (i.body ?? {}) as { degisiklik?: string; gerekce?: string };
-    if (!KOD.test(kod) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Müdürü'`, [o.kullanici])).rowCount) return yok(y);
+    if (!KOD.test(kod) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Uzmanı'`, [o.kullanici])).rowCount) return yok(y);
     const k = (await b.db.query(`SELECT ad, durum FROM form_katalogu WHERE kod = $1`, [kod])).rows[0]; if (!k) return yok(y);
     if (k.durum !== 'Yürürlükte') return y.code(409).send({ hata: 'Değişiklik talebi yürürlükteki araç için açılır.' });
     if (!g.degisiklik?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik ve gerekçe zorunludur.' });
     if ((await b.db.query(`SELECT 1 FROM ek2_degisiklik_talebi WHERE arac_kodu = $1 AND durum = 'Onayda'`, [kod])).rowCount) return y.code(409).send({ hata: 'Bu araç için onayda bekleyen değişiklik talebi vardır.' });
     const r = (await b.db.query(`INSERT INTO ek2_degisiklik_talebi (arac_kodu, degisiklik, gerekce, hazirlayan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [kod, g.degisiklik.trim(), g.gerekce.trim(), o.kullanici])).rows[0];
-    await kartAc(b.db, { tur: 'Ek II Değişiklik Talebi', baslik: `${kod} · Ek II Değişiklik Talebi`, ozet: `${g.degisiklik.trim()} · Gerekçe: ${g.gerekce.trim()}`.slice(0, 400), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Risk ve Kalite Direktörü')], nesneTuru: 'Ek II Değişiklik Talebi', nesneKimligi: r.kimlik });
+    await kartAc(b.db, { tur: 'Ek II Değişiklik Talebi', baslik: `${kod} · Ek II Değişiklik Talebi`, ozet: `${g.degisiklik.trim()} · Gerekçe: ${g.gerekce.trim()}`.slice(0, 400), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü')], nesneTuru: 'Ek II Değişiklik Talebi', nesneKimligi: r.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ek II Değişiklik Talebi', nesneTuru: 'Form Kataloğu', nesneKimligi: kod, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.kimlik };
   });

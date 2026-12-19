@@ -48,7 +48,7 @@ export function kislikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/kislik', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kullanici?: string; taraf?: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi') LIMIT 1`, [id, o.kullanici])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü') LIMIT 1`, [id, o.kullanici])).rowCount) return yok(y);
     if (Boolean(g.kullanici) === Boolean(g.taraf)) return y.code(400).send({ hata: 'Kışlık hazırlık sorumlusu olarak bir personel ya da bir dosya tarafı seçiniz.' });
     if (g.taraf && (!UUID.test(g.taraf) || !(await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE kimlik = $1 AND dosya_ref = $2 AND aktif`, [g.taraf, id])).rowCount)) return y.code(400).send({ hata: 'Seçilen taraf bu dosyaya ait değildir.' });
     if (g.kullanici && !(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, g.kullanici])).rowCount) return y.code(400).send({ hata: 'Seçilen personel dosya ekibinde değildir.' });

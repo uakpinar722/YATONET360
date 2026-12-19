@@ -3,7 +3,7 @@ import { isEmriUyumOlaylari, ortalamaCalisan, sureUyariIsle, uyumEngeli, uyumIsl
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', hud: 'Hukuk ve Uyum Direktörü', mfm: 'Muhasebe ve Finans Müdürü', tid: 'Ticari İşler Direktörü', sc: 'Sicil Sorumlusu', sy: 'Sistem Yöneticisi', gmy: 'Genel Müdür Yardımcısı', kmd: 'Kalite Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', hud: 'Hukuk, Risk ve Uyum Direktörü', mfm: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', sc: 'Paydaş Yönetimi Uzmanı', sy: 'Bilgi İşlem Uzmanı', gmy: 'Genel Müdür Yardımcısı', kmd: 'Kalite Uzmanı' };
 let o: Ortam;
 const belge = async (d: string) => (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'K','Gizli','Dosya',$2,'Sistem',current_date,$3) RETURNING kimlik`, [`B-${Math.random()}`, d, o.K.ds])).rows[0].kimlik as string;
 const ileri = (g: number) => istanbulBugun(new Date(Date.now() + g * 86_400_000));
@@ -39,7 +39,7 @@ describe('uyum kuralları (YG-1545–1548)', () => {
   });
   it('olay görev açar, tekrar açmaz; süre geçince yöneticiye ve GMY’ye gider', async () => {
     const d = await o.dosyaAc({}, {}); expect(await uyumOlay(o.db, 'personel_kaydi', 'Personel', d.kimlik)).toBeGreaterThan(0); expect(await uyumOlay(o.db, 'personel_kaydi', 'Personel', d.kimlik)).toBe(0);
-    const g = (await o.sup.query(`SELECT kimlik, sorumlu_rol FROM uyum_gorevi WHERE nesne = $1 LIMIT 1`, [d.kimlik])).rows[0]; expect(g.sorumlu_rol).toBe('Muhasebe ve Finans Müdürü');
+    const g = (await o.sup.query(`SELECT kimlik, sorumlu_rol FROM uyum_gorevi WHERE nesne = $1 LIMIT 1`, [d.kimlik])).rows[0]; expect(g.sorumlu_rol).toBe('Muhasebe ve Finans Uzmanı');
     await o.sup.query(`UPDATE uyum_gorevi SET son_tarih = current_date - 2 WHERE kimlik = $1`, [g.kimlik]);
     await uyumIsle(o.db);
     expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1 AND kullanici_ref = $2`, [`uyum-gecti:${g.kimlik}`, o.K.gmy])).rowCount).toBe(1);
@@ -60,8 +60,8 @@ describe('süre uyarıları (YG-531–533)', () => {
     expect((await o.ist('POST', '/api/bt-varligi', await o.gir('ds'), { ad: 'L', tur: 'Lisans', bitis: ileri(10) })).statusCode).toBe(403);
     const v = (await o.ist('POST', '/api/bt-varligi', await o.gir('sy'), { ad: 'Lisans A', tur: 'Lisans', bitis: ileri(10) })).json().kimlik;
     expect((await o.ist('POST', '/api/bt-varligi', await o.gir('sy'), { ad: 'SSL', tur: 'Sertifika', bitis: ileri(90) })).json().hata).toContain('sahibi'); // YG-1197
-    expect((await o.ist('POST', '/api/bt-varligi', await o.gir('sy'), { ad: 'SMS API Anahtarı', tur: 'Gizli Değer', sahipRol: 'Bilgi İşlem Müdürü' })).statusCode).toBe(400);
-    const gd = await o.ist('POST', '/api/bt-varligi', await o.gir('sy'), { ad: 'SMS API Anahtarı', tur: 'Gizli Değer', sahipRol: 'Bilgi İşlem Müdürü', sonYenileme: '2026-11-01', rotasyonGun: 90 });
+    expect((await o.ist('POST', '/api/bt-varligi', await o.gir('sy'), { ad: 'SMS API Anahtarı', tur: 'Gizli Değer', sahipRol: 'Bilgi İşlem Uzmanı' })).statusCode).toBe(400);
+    const gd = await o.ist('POST', '/api/bt-varligi', await o.gir('sy'), { ad: 'SMS API Anahtarı', tur: 'Gizli Değer', sahipRol: 'Bilgi İşlem Uzmanı', sonYenileme: '2026-11-01', rotasyonGun: 90 });
     expect(gd.statusCode, gd.body).toBe(200); expect(gd.json().bitis).toBe('2027-01-30');
     await sureUyariIsle(o.db);
     const var0 = async (a: string) => (await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1`, [a])).rowCount;
@@ -91,8 +91,8 @@ describe('engelleyici personel kuralı (YG-1548)', () => {
   it('işe giriş bildirgesi kanıtı kapanmadan kişiye dosya rolü verilmez', async () => {
     const d = await o.dosyaAc({}, {});
     await uyumOlay(o.db, 'personel_kaydi', 'Personel', o.K.oy!);
-    const r = await o.ata(d.kimlik, 'oy', 'Operasyon Yöneticisi', 'opm'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Kanıt kapanmadan');
+    const r = await o.ata(d.kimlik, 'oy', 'Operasyon Müdürü', 'opm'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Kanıt kapanmadan');
     await o.sup.query(`UPDATE uyum_gorevi SET durum = 'Kapalı' WHERE nesne = $1 AND mum_no = 'MUM-034'`, [o.K.oy]);
-    expect((await o.ata(d.kimlik, 'oy', 'Operasyon Yöneticisi', 'opm')).statusCode).toBe(200);
+    expect((await o.ata(d.kimlik, 'oy', 'Operasyon Müdürü', 'opm')).statusCode).toBe(200);
   });
 });

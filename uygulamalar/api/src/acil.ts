@@ -30,11 +30,11 @@ const CAN_CEVRE = ['Can Güvenliği', 'Kirlilik'];
 const DEVIR_LISTESI = ['Telefon, şarj ve batarya', 'SIM PIN ve ekran kilidi', 'WhatsApp Business ve kurumsal e-posta oturumu', 'YATONET oturumu', 'Kurumsal dizüstü bilgisayar: ekran kilidi ve disk şifrelemesi açık', 'Kişisel hesap ve kişisel bulut yedeği kullanılmıyor'];
 
 /** YG-1517: olay tarih-saatine denk gelen yürürlükteki vardiya. Çizelge boşsa null. */
-/** YG-240: nöbet saatleri hafta içi 18:00–09:00, Cumartesi 15:00 sonrası, Pazar ve resmî tatil tüm gün; her katmanda (Dosya Sorumlusu, Teknik Uzman, Operasyon Yöneticisi, Teknik Yönetici; NBT-1) her saat bir vardiyayla kapsanmalıdır. */
+/** YG-240: nöbet saatleri hafta içi 18:00–09:00, Cumartesi 15:00 sonrası, Pazar ve resmî tatil tüm gün; her katmanda (Dosya Sorumlusu, Teknik Uzman, Operasyon Müdürü, Teknik Müdür; NBT-1) her saat bir vardiyayla kapsanmalıdır. */
 export async function nobetKapsamaBosluklari(db: Db, donem: string, vardiyalar: { katman: string; baslangic: string; bitis: string }[]): Promise<string[]> {
   const tatil = new Set((await db.query(`SELECT to_char(tarih, 'YYYY-MM-DD') t FROM resmi_tatil WHERE NOT yarim_gun`)).rows.map((r) => r.t as string));
   const [yil, ay] = donem.split('-').map(Number) as [number, number]; const bos: string[] = [];
-  for (const katman of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi', 'Teknik Yönetici']) {
+  for (const katman of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür']) {
     const vl = vardiyalar.filter((v) => v.katman === katman).map((v) => [new Date(v.baslangic).getTime(), new Date(v.bitis).getTime()] as const);
     let acik: string | null = null;
     for (let g = new Date(Date.UTC(yil, ay - 1, 1, -3)); g.getTime() < Date.UTC(yil, ay, 1, -3); g = new Date(g.getTime() + 3_600_000)) {
@@ -50,8 +50,8 @@ export async function nobetKapsamaBosluklari(db: Db, donem: string, vardiyalar: 
 }
 
 /** YG-279: BT katmanı D1 uygulama hataları içindir; nöbet saatleri kapsama zorunluluğu (YG-240) üç operasyon katmanında aranır. */
-export const NOBET_KATMANLARI = ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi', 'Teknik Yönetici', 'BT']; // NBT-1 (CEO 14.12.2026)
-export type NobetKatmani = 'Dosya Sorumlusu' | 'Teknik Uzman' | 'Operasyon Yöneticisi' | 'Teknik Yönetici' | 'BT';
+export const NOBET_KATMANLARI = ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür', 'BT']; // NBT-1 (CEO 14.12.2026)
+export type NobetKatmani = 'Dosya Sorumlusu' | 'Teknik Uzman' | 'Operasyon Müdürü' | 'Teknik Müdür' | 'BT';
 
 export async function nobetci(db: Db, katman: NobetKatmani, zaman = new Date(), brans: string | null = null): Promise<string | null> {
   // YG-241: branş verilirse o branşta nöbet tutan öne alınır; yoksa yürürlükteki nöbetçi.
@@ -128,8 +128,8 @@ export async function cagriGonder(c: PoolClient, dosya: string, simdi: Date): Pr
   const f = await sirakiSaglayici(c, dosya);
   const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!f) {
-    // YG-271: Kaynak Bulunamadı; kırmızı uyarı nöbetçi Operasyon Yöneticisine (NBT-1) ve Operasyon Müdürüne.
-    const al = [...await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'))]; const y = await nobetci(c, 'Operasyon Yöneticisi', simdi); if (y) al.push(y);
+    // YG-271: Kaynak Bulunamadı; kırmızı uyarı nöbetçi Operasyon Müdürüne (NBT-1) ve Operasyon Müdürüne.
+    const al = [...await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'))]; const y = await nobetci(c, 'Operasyon Müdürü', simdi); if (y) al.push(y);
     await bildir(c, { olay: `kaynak-yok:${dosya}`, kullanicilar: al, baslik: `Kaynak Bulunamadı: ${d.dosya_no}`, ozet: 'Uygun acil sağlayıcı yanıt vermedi.', oncelik: 'Kritik', sms: true, acil: true }, simdi);
     // YG-271, YG-1667: sözleşmeli kaynak kalmadıysa ve can/çevre riski varsa, uygun çerçevesiz sağlayıcı için Teknik ve Operasyon Direktörü onayı istenir (dosya başına bir kez).
     if (Number(await parametre(c, 'sozlesme_kapisi')) === 1 && !(await c.query(`SELECT 1 FROM acil_cercevesiz_onay WHERE dosya_ref = $1`, [dosya])).rowCount
@@ -198,7 +198,7 @@ async function acilDosyaAc(c: PoolClient, talep: string, g: { konum: string; ola
   if (mesaiDisi && tu) await kartAc(c, { tur: 'Nöbetçi Uzman Teyidi', kategori: 'islem', baslik: `${d.dosya_no} · Nöbetçi Uzman Teyidi`, ozet: 'Onaylayınız veya değiştiriniz.', sonZaman: son12, sahipRol: await rolId(c, 'Teknik Müdür'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
   if (mesaiDisi) await kartAc(c, { tur: 'Acil Dosya Devri', kategori: 'islem', baslik: `${d.dosya_no} · Olağan Dosya Sorumlusuna Devir`, ozet: 'İlk iş günü 12:00', sonZaman: son12, sahipRol: await rolId(c, 'Operasyon Müdürü'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
   const canCevre = CAN_CEVRE.includes(g.olayTuru!);
-  const yon = (await nobetci(c, 'Operasyon Yöneticisi', simdi)); const tyon = mesaiDisi ? await nobetci(c, 'Teknik Yönetici', simdi) : null; // NBT-1: olay yöneticisi operasyon nöbetçisi; teknik nöbetçi bilgilenir
+  const yon = (await nobetci(c, 'Operasyon Müdürü', simdi)); const tyon = mesaiDisi ? await nobetci(c, 'Teknik Müdür', simdi) : null; // NBT-1: olay yöneticisi operasyon nöbetçisi; teknik nöbetçi bilgilenir
   await c.query(`INSERT INTO acil_mudahale (dosya_ref, olay_turu, can_cevre_riski, tehlike, talimat_veren_ref, olay_yoneticisi_ref, hatirlatma_112, sinir_durumu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [d.kimlik, g.olayTuru, canCevre, g.olay, yapan, mesaiDisi ? yon : null, Boolean(g.hatirlatma112), canCevre ? 'Sınırsız' : 'Sınır Altında']);
   const al: string[] = []; for (const rl of ACIL_ALICILAR) al.push(...await rolSahipleri(c, await rolId(c, rl))); if (mesaiDisi && yon) al.push(yon); if (tyon && !al.includes(tyon)) al.push(tyon);
   const cagri = await cagriGonder(c, d.kimlik, simdi);
@@ -218,21 +218,21 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
 
-  // YG-244: çizelgeyi Operasyon Müdür Yardımcısı hazırlar, Operasyon Müdürü onaylar; en az 10 gün önce yayımlanır, ay başına tek yürürlükte.
-  // YG-241, NBT-1: adaylar katmanın rol sahipleridir; Operasyon Yöneticisi nöbeti Operasyon Müdür Yardımcısı ve Operasyon Yöneticisi, Teknik Yönetici nöbeti Teknik Müdür Yardımcısı ve Teknik Yöneticidir.
-  const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'Operasyon Yöneticisi': ['Operasyon Müdür Yardımcısı', 'Operasyon Yöneticisi'], 'Teknik Yönetici': ['Teknik Müdür Yardımcısı', 'Teknik Yönetici'], 'BT': ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü'] }; // YG-279
+  // YG-244: çizelgeyi Operasyon Müdürü hazırlar, Operasyon Müdürü onaylar; en az 10 gün önce yayımlanır, ay başına tek yürürlükte.
+  // YG-241, NBT-1: adaylar katmanın rol sahipleridir; Operasyon Müdürü nöbeti Operasyon Müdürü, Teknik Müdür nöbeti Teknik Müdür ve Teknik Müdürdür.
+  const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'Operasyon Müdürü': ['Operasyon Müdürü'], 'Teknik Müdür': ['Teknik Müdür'], 'BT': ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'] }; // YG-279
   const katmanAdaylari = async () => (await b.db.query(`SELECT u.kimlik, u.ad_soyad, array_agg(DISTINCT k.katman) katmanlar FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref JOIN jsonb_each($1::jsonb) k(katman, roller) ON r.rol_adi IN (SELECT jsonb_array_elements_text(k.roller)) WHERE u.kullanici_grubu = 'LGM İç Rolü' GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad`, [JSON.stringify(KATMAN_ROL)])).rows as { kimlik: string; ad_soyad: string; katmanlar: string[] }[];
   s.get('/nobet/adaylar', { preHandler: izinGerekli(b, 'nobet.hazirla') }, async () => katmanAdaylari());
-  // YG-244, YG-1587: teknik taraf (branş nöbeti Teknik Uzman, teknik yönetici nöbeti Teknik Yönetici/Teknik Müdür Yardımcısı) Teknik Müdür Yardımcısınca (veya Teknik Müdürce) hazırlanır;
-  // yayımdan (dönem başından 10 gün önce) en az 15 gün önce, yani dönem başından 25 gün önce Operasyon Müdür Yardımcısına iletilir. Geç iletim kaydedilir ve işaretlenir.
-  const TEKNIK_YON = ['Teknik Müdür Yardımcısı', 'Teknik Yönetici'];
+  // YG-244, YG-1587: teknik taraf (branş nöbeti Teknik Uzman, teknik yönetici nöbeti Teknik Müdür) Teknik Müdürce (veya Teknik Müdürce) hazırlanır;
+  // yayımdan (dönem başından 10 gün önce) en az 15 gün önce, yani dönem başından 25 gün önce Operasyon Müdürüne iletilir. Geç iletim kaydedilir ve işaretlenir.
+  const TEKNIK_YON = ['Teknik Müdür'];
   const teknikHazirlayan = async (k: string) => {
     const r = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((z) => z.rol_adi as string);
-    return r.includes('Teknik Müdür Yardımcısı') || r.includes('Teknik Müdür');
+    return r.includes('Teknik Müdür') || r.includes('Teknik Müdür');
   };
   const teknikAdaylar = async () => {
     const tek = new Set((await b.db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($1)`, [TEKNIK_YON])).rows.map((z) => z.kullanici_ref as string));
-    return (await katmanAdaylari()).map((x) => ({ ...x, katmanlar: x.katmanlar.filter((k) => k === 'Teknik Uzman' || (k === 'Teknik Yönetici' && tek.has(x.kimlik))) })).filter((x) => x.katmanlar.length);
+    return (await katmanAdaylari()).map((x) => ({ ...x, katmanlar: x.katmanlar.filter((k) => k === 'Teknik Uzman' || (k === 'Teknik Müdür' && tek.has(x.kimlik))) })).filter((x) => x.katmanlar.length);
   };
   s.get('/nobet/teknik-adaylar', oturumlu, async (i, y) => (await teknikHazirlayan(i.oturum!.kullanici)) ? teknikAdaylar() : yok(y));
   s.post('/nobet/teknik-taraf', oturumlu, async (i, y) => {
@@ -242,14 +242,14 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!g.vardiyalar?.length) return y.code(400).send({ hata: 'Vardiyayı girmenizi rica ederiz.' });
     const ad = new Map((await teknikAdaylar()).map((x) => [x.kimlik, x.katmanlar]));
     for (const v of g.vardiyalar) {
-      if (!['Teknik Uzman', 'Teknik Yönetici'].includes(v.katman ?? '') || !v.kullanici || !v.baslangic || !v.bitis || new Date(v.bitis) <= new Date(v.baslangic)) return y.code(400).send({ hata: 'Vardiya katman, kişi ve zaman içermelidir.' });
-      if (!ad.get(v.kullanici)?.includes(v.katman!)) return y.code(400).send({ hata: v.katman === 'Teknik Yönetici' ? 'Teknik yönetici nöbetine Teknik Yönetici veya Teknik Müdür Yardımcısı yazılır.' : 'Branş nöbetine Teknik Uzman yazılır.' });
+      if (!['Teknik Uzman', 'Teknik Müdür'].includes(v.katman ?? '') || !v.kullanici || !v.baslangic || !v.bitis || new Date(v.bitis) <= new Date(v.baslangic)) return y.code(400).send({ hata: 'Vardiya katman, kişi ve zaman içermelidir.' });
+      if (!ad.get(v.kullanici)?.includes(v.katman!)) return y.code(400).send({ hata: v.katman === 'Teknik Müdür' ? 'Teknik yönetici nöbetine Teknik Müdür yazılır.' : 'Branş nöbetine Teknik Uzman yazılır.' });
     }
     const son = new Date(new Date(`${g.donem}-01T00:00:00+03:00`).getTime() - 25 * 86_400_000); const gec = Date.now() > son.getTime();
     const vardiyalar = g.vardiyalar.map((v) => ({ katman: v.katman, kullanici: v.kullanici, baslangic: v.baslangic, bitis: v.bitis, brans: v.brans?.trim() || null }));
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO nobet_teknik_taraf (donem, vardiyalar, gec, hazirlayan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [g.donem, JSON.stringify(vardiyalar), gec, o.kullanici])).rows[0];
-      const omy = await rolId(c, 'Operasyon Müdür Yardımcısı'); const hedef = (await rolSahipleri(c, omy)).length ? omy : await rolId(c, 'Operasyon Müdürü');
+      const omy = await rolId(c, 'Operasyon Müdürü'); const hedef = (await rolSahipleri(c, omy)).length ? omy : await rolId(c, 'Operasyon Müdürü');
       await kartlariKapat(c, { tur: 'Nöbet Çizelgesi Teknik Taraf', baslikBenzer: `${g.donem} %`, durum: ['Bekliyor'] });
       await kartAc(c, { tur: 'Nöbet Çizelgesi Teknik Taraf', kategori: 'gorev', baslik: `${g.donem} · Nöbet Çizelgesi Teknik Taraf`, ozet: `${vardiyalar.length} vardiya${gec ? ' · süresinden sonra iletildi' : ''}. Nöbet Çizelgesi bölümünde "Teknik Tarafı Ekle" ile çizelgeye alınız.`, sahipRol: hedef, sonZaman: new Date(new Date(`${g.donem}-01T00:00:00+03:00`).getTime() - 10 * 86_400_000), nesneTuru: 'Nöbet Teknik Taraf', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, gec };
@@ -257,7 +257,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/nobet/teknik-taraf', oturumlu, async (i, y) => {
     const o = i.oturum!; const donem = String((i.query as { donem?: string }).donem ?? '');
-    const izin = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ['Operasyon Müdür Yardımcısı', 'Operasyon Müdürü', 'Teknik Müdür Yardımcısı', 'Teknik Müdür']])).rowCount;
+    const izin = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ['Operasyon Müdürü', 'Teknik Müdür']])).rowCount;
     if (!izin || !/^\d{4}-\d{2}$/.test(donem)) return yok(y);
     const r = (await b.db.query(`SELECT t.kimlik, t.vardiyalar, t.gec, t.iletim_zamani, h.ad_soyad hazirlayan FROM nobet_teknik_taraf t JOIN kullanici_hesabi h ON h.kimlik = t.hazirlayan_ref WHERE t.donem = $1 ORDER BY t.iletim_zamani DESC LIMIT 1`, [donem])).rows[0];
     return r ?? null;
@@ -271,7 +271,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const v = (await b.db.query(`SELECT v.katman, h.ad_soyad, v.kullanici_ref, v.baslangic, v.bitis FROM nobet_vardiyasi v JOIN kullanici_hesabi h ON h.kimlik = v.kullanici_ref WHERE v.cizelge_ref = $1 ORDER BY v.baslangic, v.katman`, [k.nesne_kimligi])).rows;
     const [yil, ay] = c.donem.split('-').map(Number); const gunSay = new Date(Date.UTC(yil, ay, 0)).getUTCDate();
     const bosluk: string[] = [];
-    for (let g = 1; g <= gunSay; g++) for (const kt of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi', 'Teknik Yönetici']) {
+    for (let g = 1; g <= gunSay; g++) for (const kt of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür']) {
       const t = new Date(`${c.donem}-${String(g).padStart(2, '0')}T12:00:00+03:00`).getTime();
       if (!v.some((x) => x.katman === kt && new Date(x.baslangic).getTime() <= t && new Date(x.bitis).getTime() > t)) bosluk.push(`${String(g).padStart(2, '0')}.${String(ay).padStart(2, '0')} ${kt}`);
     }
@@ -316,7 +316,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   s.get('/nobet/simdi', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     const ad = async (k: string | null) => (k ? (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0]?.ad_soyad : null);
-    return { mesaiIcinde: mesaiIcinde(new Date()), dosyaSorumlusu: await ad(await nobetci(b.db, 'Dosya Sorumlusu')), teknikUzman: await ad(await nobetci(b.db, 'Teknik Uzman')), operasyonYoneticisi: await ad(await nobetci(b.db, 'Operasyon Yöneticisi')), teknikYonetici: await ad(await nobetci(b.db, 'Teknik Yönetici')), // NBT-1
+    return { mesaiIcinde: mesaiIcinde(new Date()), dosyaSorumlusu: await ad(await nobetci(b.db, 'Dosya Sorumlusu')), teknikUzman: await ad(await nobetci(b.db, 'Teknik Uzman')), operasyonYoneticisi: await ad(await nobetci(b.db, 'Operasyon Müdürü')), teknikYonetici: await ad(await nobetci(b.db, 'Teknik Müdür')), // NBT-1
        branslar: (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' ORDER BY sira`)).rows.map((x) => x.deger as string) };
   });
   // YG-244: günlük nöbet takvimi; yürürlükteki çizelgenin vardiyaları İstanbul gününe göre (bir vardiya birden çok güne yayılabilir).
@@ -549,8 +549,8 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-262: emniyet olayı veya iş durdurma tüm alıcılara; yeniden başlatma izni Teknik Müdürde.
-  // YG-1670: İSG Sorumlusu ana ekranından sahadaki aktif işleri görür ve dosya ekibinde olmasa da işi durdurabilir.
-  const isgMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İSG Sorumlusu' LIMIT 1`, [k])).rowCount);
+  // YG-1670: Risk Uzmanı ana ekranından sahadaki aktif işleri görür ve dosya ekibinde olmasa da işi durdurabilir.
+  const isgMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Risk Uzmanı' LIMIT 1`, [k])).rowCount);
   s.get('/isg/sahadaki-isler', oturumlu, async (i, y) => {
     if (!(await isgMi(i.oturum!.kullanici))) return yok(y);
     return (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, d.konum, count(e.kimlik)::int aktif, string_agg(DISTINCT k.ticari_unvan, ', ') firmalar

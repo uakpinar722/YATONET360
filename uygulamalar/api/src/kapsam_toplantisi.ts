@@ -12,7 +12,7 @@ import { esit, toplantiKararKayitEkle, toplantiKararKayitGuncelle, toplantiKatil
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TU_ROLLER = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'];
-/** YG-1598: kararın aktarım hedefi; teknik rapor ve metraj kararları Teknik Uzmana, Fiyat Teklifi kararları Ticari Sorumluya görev olur. */
+/** YG-1598: kararın aktarım hedefi; teknik rapor ve metraj kararları Teknik Uzmana, Fiyat Teklifi kararları Muhasebe ve Finans Uzmanına görev olur. */
 export const AKTARIM = ['Teknik Rapor', 'Metraj', 'Fiyat Teklifi', 'Bilgi'];
 const SURE_DK = 60;
 const IST = 3 * 3_600_000; // Türkiye saati UTC+3
@@ -29,15 +29,15 @@ export async function kapsamOnKosullari(db: Db, dosya: string): Promise<string[]
     ...(x.tr ? [] : ['Teknik Uzmanın teknik raporu hazır değil.']), ...(x.mt ? [] : ['Kapsam ve Metraj Cetveli hazır değil.'])];
 }
 
-/** Katılımcılar: Dosya Sorumlusu, Teknik Uzman, (varsa görüntülü) Saha Sorumlusu ve Ticari Sorumlu. */
+/** Katılımcılar: Dosya Sorumlusu, Teknik Uzman, (varsa görüntülü) Saha Koordinatörü ve Muhasebe ve Finans Uzmanı. */
 export async function kapsamKatilimcilari(db: Db, dosya: string) {
   const d = (await db.query(`SELECT dosya_sorumlusu_ref, ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   const l = new Map<string, { kullanici: string; rol: string; gorsel: boolean }>();
   if (d?.dosya_sorumlusu_ref) l.set(d.dosya_sorumlusu_ref, { kullanici: d.dosya_sorumlusu_ref, rol: 'Dosya Sorumlusu', gorsel: false });
-  for (const e of (await db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol = ANY($2) ORDER BY rol`, [dosya, [...TU_ROLLER, 'Saha Sorumlusu']])).rows) {
-    if (!l.has(e.kullanici_ref)) l.set(e.kullanici_ref, { kullanici: e.kullanici_ref, rol: e.rol, gorsel: e.rol === 'Saha Sorumlusu' });
+  for (const e of (await db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol = ANY($2) ORDER BY rol`, [dosya, [...TU_ROLLER, 'Saha Koordinatörü']])).rows) {
+    if (!l.has(e.kullanici_ref)) l.set(e.kullanici_ref, { kullanici: e.kullanici_ref, rol: e.rol, gorsel: e.rol === 'Saha Koordinatörü' });
   }
-  if (d?.ticari_sorumlu_ref && !l.has(d.ticari_sorumlu_ref)) l.set(d.ticari_sorumlu_ref, { kullanici: d.ticari_sorumlu_ref, rol: 'Ticari Sorumlu', gorsel: false });
+  if (d?.ticari_sorumlu_ref && !l.has(d.ticari_sorumlu_ref)) l.set(d.ticari_sorumlu_ref, { kullanici: d.ticari_sorumlu_ref, rol: 'Muhasebe ve Finans Uzmanı', gorsel: false });
   const adlar = new Map((await db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1)`, [[...l.keys()]])).rows.map((r) => [r.kimlik as string, r.ad_soyad as string]));
   return [...l.values()].map((x) => ({ ...x, ad: adlar.get(x.kullanici) ?? '' }));
 }
@@ -84,7 +84,7 @@ export async function kapsamKontrolListesi(db: Db, dosya: string): Promise<Madde
   ];
 }
 
-/** YG-1598: toplantı kapanınca Teknik Rapor ve Metraj kararları Teknik Uzmana görev olur; Teknik Yönetici ve Muhasebe ve Finans Yöneticisine karar özeti gider. Fiyat Teklifi kararları "Fiyat Teklifi Hazırla" görevine yazılır (YG-1599). */
+/** YG-1598: toplantı kapanınca Teknik Rapor ve Metraj kararları Teknik Uzmana görev olur; Teknik Müdür ve Muhasebe ve Finans Uzmanına karar özeti gider. Fiyat Teklifi kararları "Fiyat Teklifi Hazırla" görevine yazılır (YG-1599). */
 export async function kapsamKararlariniAktar(db: Db, toplanti: string): Promise<number> {
   const t = (await db.query(`SELECT t.kimlik, t.dosya_ref, d.dosya_no FROM toplanti t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 AND t.tpl_kod = 'TPL-06'`, [toplanti])).rows[0];
   if (!t) return 0;
@@ -95,7 +95,7 @@ export async function kapsamKararlariniAktar(db: Db, toplanti: string): Promise<
   }
   const tum = (await db.query(`SELECT aktarim_hedefi, metin FROM toplanti_karar WHERE toplanti_ref = $1 ORDER BY zaman`, [toplanti])).rows;
   if (tum.length && await birKez(db, 'kapsam_toplantisi_bilgi', toplanti)) {
-    const al = [...await rolSahipleri(db, await rolId(db, 'Teknik Yönetici')), ...await rolSahipleri(db, await rolId(db, 'Muhasebe ve Finans Yöneticisi'))];
+    const al = [...await rolSahipleri(db, await rolId(db, 'Teknik Müdür')), ...await rolSahipleri(db, await rolId(db, 'Muhasebe ve Finans Uzmanı'))];
     if (al.length) await bildir(db, { olay: `tpl06-bilgi:${toplanti}`, kullanicilar: [...new Set(al)], baslik: `${t.dosya_no} · Kapsam Hazırlık Toplantısı Kararları`, ozet: tum.map((x) => `${x.aktarim_hedefi ?? 'Karar'}: ${x.metin}`).join(' · ').slice(0, 400) });
   }
   return n;
@@ -121,7 +121,7 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     };
   });
 
-  // YG-1598: Dosya Sorumlusu önerilen (veya seçtiği) zamanı onaylar; toplantı kontrol listesiyle açılır. Saha Sorumlusu varsa görüntülü katılır.
+  // YG-1598: Dosya Sorumlusu önerilen (veya seçtiği) zamanı onaylar; toplantı kontrol listesiyle açılır. Saha Koordinatörü varsa görüntülü katılır.
   s.post('/dosya/:id/kapsam-toplantisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { baslangic?: string; baglanti?: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
@@ -132,7 +132,7 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     if (eksik.length) return y.code(409).send({ hata: `Toplantı için ön koşullar tamamlanmadı: ${eksik.join(' ')}`, eksik });
     if ((await b.db.query(`SELECT 1 FROM toplanti WHERE dosya_ref = $1 AND tpl_kod = 'TPL-06' AND durum = 'Planlandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Planlanmış Kapsam Hazırlık Toplantısı vardır.' });
     const katilimcilar = await kapsamKatilimcilari(b.db, id);
-    if (katilimcilar.some((x) => x.gorsel) && !g.baglanti?.trim()) return y.code(400).send({ hata: 'Saha Sorumlusu toplantıya görüntülü katılır; görüşme bağlantısını giriniz.' });
+    if (katilimcilar.some((x) => x.gorsel) && !g.baglanti?.trim()) return y.code(400).send({ hata: 'Saha Koordinatörü toplantıya görüntülü katılır; görüşme bağlantısını giriniz.' });
     if (g.baglanti?.trim() && !/^https:\/\//i.test(g.baglanti.trim())) return y.code(400).send({ hata: 'Görüşme bağlantısı https:// ile başlamalıdır.' }); // DNT-10
     const bas = g.baslangic ? new Date(g.baslangic) : await ortakBosluk(b.db, katilimcilar.map((x) => x.kullanici));
     if (!bas || isNaN(bas.getTime()) || bas.getTime() < Date.now() - 60_000) return y.code(400).send({ hata: 'Toplantı için ileri bir zaman seçmenizi rica ederiz.' });
@@ -163,8 +163,8 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     if (!g.metin?.trim() || !AKTARIM.includes(g.aktarim ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef ?? '')) return y.code(400).send({ hata: 'Karar, aktarım hedefi ve hedef tarih zorunludur.' });
     let sorumlu: string | null = o.kullanici;
     if (g.aktarim === 'Teknik Rapor' || g.aktarim === 'Metraj') sorumlu = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol = ANY($2) ORDER BY rol DESC LIMIT 1`, [t.dosya_ref, TU_ROLLER])).rows[0]?.kullanici_ref ?? null;
-    if (g.aktarim === 'Fiyat Teklifi') sorumlu = t.ticari_sorumlu_ref ?? (await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)')))[0] ?? null;
-    if (!sorumlu) return y.code(409).send({ hata: g.aktarim === 'Fiyat Teklifi' ? 'Dosyada Ticari Sorumlu yoktur.' : 'Dosyada Teknik Uzman yoktur.' });
+    if (g.aktarim === 'Fiyat Teklifi') sorumlu = t.ticari_sorumlu_ref ?? (await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Uzmanı')))[0] ?? null;
+    if (!sorumlu) return y.code(409).send({ hata: g.aktarim === 'Fiyat Teklifi' ? 'Dosyada Muhasebe ve Finans Uzmanı yoktur.' : 'Dosyada Teknik Uzman yoktur.' });
     const k = (await toplantiKararKayitEkle(b.db, { toplanti_ref: id, metin: g.metin.trim(), sorumlu_ref: sorumlu, hedef_tarih: g.hedef, yazan_ref: o.kullanici, dosya_ref: t.dosya_ref, aktarim_hedefi: g.aktarim }, ['kimlik'])).rows[0].kimlik as string;
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplantı Kararı Yazıldı', nesneTuru: 'toplanti', nesneKimligi: id, yeni: { aktarim: g.aktarim }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: k };

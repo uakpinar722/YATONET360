@@ -25,9 +25,9 @@ const M = (dil: Dil) => { metin ??= JSON.parse(readFileSync(join(KOK, 'veri', 's
 export const VARYANTLAR = ['Garanti Değerlendirme Sonucu', 'Şikâyet Yanıtı', 'İtiraz İnceleme Sonucu', 'Ara Bilgilendirme', 'Takip Kontrolü', 'Talep Yanıtı'] as const;
 /** Başvuru yolları bölümü yalnız karar bildiren varyantlarda basılır. */
 const KARARLI = ['Garanti Değerlendirme Sonucu', 'Şikâyet Yanıtı', 'İtiraz İnceleme Sonucu'];
-const HAZIRLAYAN = 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı';
-const ONAYCI = 'Müşteri ve Paydaş İlişkileri Müdürü';
-const SKGD = 'Strateji ve Kurumsal Gelişim Direktörü';
+const HAZIRLAYAN = 'Müşteri ve Paydaş Gelişim Uzmanı';
+const ONAYCI = 'Strateji ve Paydaş İlişkileri Direktörü';
+const SKGD = 'Strateji ve Paydaş İlişkileri Direktörü';
 /** Bedel yat sahibine yansıtılmayan sonuçlar. */
 const BEDELSIZ = ['Haklı – Düzeltildi', 'Garanti', 'İyi Niyet', 'Üretici Garantisi'];
 const anSaat = (z: Date | string) => `${gunAy(z)} ${new Date(z).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}`;
@@ -71,7 +71,7 @@ export async function garantiYanitTanim(db: Db, id: string): Promise<{ dosyaAdi:
   const V = (T.varyant as Record<string, string>)[y.varyant] ?? y.varyant;
   const sonuc = y.varyant === 'İtiraz İnceleme Sonucu' ? g.itiraz_sonucu : sikayet ? g.sikayet_sonucu : g.karar;
   const sonucYaz = (s: string | null) => (s ? (T.sonuclar as Record<string, string>)[s] ?? s : null);
-  const ekip = (await db.query(`SELECT a.rol, h.cep_telefonu, h.e_posta FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.bitis_zamani IS NULL AND a.rol IN ('Dosya Sorumlusu', 'Ticari Sorumlu') ORDER BY a.rol`, [g.dosya_ref])).rows;
+  const ekip = (await db.query(`SELECT a.rol, h.cep_telefonu, h.e_posta FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.bitis_zamani IS NULL AND a.rol IN ('Dosya Sorumlusu', 'Muhasebe ve Finans Uzmanı') ORDER BY a.rol`, [g.dosya_ref])).rows;
   const islemler = (y.islemler ?? []) as { islem: string; tarih?: string; durum?: string }[];
   const bolumler: Bolum[] = [
     { baslik: T.b1, tur: 'alanlar', alanlar: [{ et: T.kayitNo, deger: g.kayit_no }, { et: T.dosyaNo, deger: g.dosya_no }, { et: T.yat, deger: g.yat_adi },
@@ -113,11 +113,11 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
   const kayit = async (id: string, k: string) => { if (!UUID.test(id)) return null; const g = (await b.db.query(`SELECT g.*, d.dosya_no, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0]; return g && ((await dosyaErisimi(b.db, k, g.dosya_ref)) || (await rolVar(k, [HAZIRLAYAN, ONAYCI, SKGD]))) ? g : null; }; // şikâyet yönetimi müşteri ilişkileri birimindedir
   const hazirlayabilir = async (g: Record<string, any>, k: string) => g.dosya_sorumlusu_ref === k || await rolVar(k, [HAZIRLAYAN]);
   /** İtirazı ilk kararı vermeyen üst kademe inceler: ilk karar Teknik Müdürden değilse Teknik Müdür, değilse Genel Müdür Yardımcısı. */
-  // YG-1484: şikâyet itirazı Strateji ve Kurumsal Gelişim Direktörüne; garanti itirazı Teknik Müdüre (ilk kararı Teknik Müdür verdiyse Genel Müdür Yardımcısına). İlk kararı Direktör verdiyse Genel Müdür Yardımcısı.
+  // YG-1484, R01: şikâyet itirazı Genel Müdür Yardımcısına; garanti itirazı Teknik Müdüre (ilk kararı Teknik Müdür verdiyse Genel Müdür Yardımcısına). İlk kararı Direktör verdiyse Genel Müdür Yardımcısı.
   const sikayetMi = (g: Record<string, any>) => ((g.kayit_turu ?? []) as string[]).some((t) => /^şik/i.test(t) || /^Şik/.test(t)) && !((g.kayit_turu ?? []) as string[]).some((t) => /garanti/i.test(t));
   const ustKademe = async (g: Record<string, any>) => sikayetMi(g)
-    ? (g.karar_veren_ref && (await rolVar(g.karar_veren_ref, [SKGD])) ? 'Genel Müdür Yardımcısı' : SKGD)
-    : (g.karar_veren_ref && (await rolVar(g.karar_veren_ref, ['Teknik Müdür'])) ? 'Genel Müdür Yardımcısı' : 'Teknik Müdür');
+    ? 'Genel Müdür Yardımcısı' // R01 (CEO 19.12.2026): şikâyet sonucunu Strateji ve Paydaş İlişkileri Direktörü verdiğinden itiraz Genel Müdür Yardımcısına çıkar (K-209; YG-1034)
+    : (g.karar_veren_ref && (await rolVar(g.karar_veren_ref, ['Teknik Müdür'])) ? 'Teknik ve Operasyon Direktörü' : 'Teknik Müdür'); // R01: ROL-3 kalktı; Teknik Müdürün garanti kararına itiraz bağlı Direktöre çıkar
 
   // YG-084: geri dönüşte önceki dosya, parça (tedarik ve giriş kabulü), firma (iş emri), test, teslim ve belge kanıtları tek görünümde; aynı yatın önceki dosyaları da listelenir.
   s.get('/garanti-sikayet/:id/gecmis', oturumlu, async (i, y) => {
@@ -196,20 +196,20 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     return { makam, son, itirazNo };
   });
 
-  // YG-1701 (A53-Z1): Müşteri ve Paydaş İlişkileri Müdürü "Görüş İste"; dosyanın Teknik Yöneticisi (atanmamışsa Teknik Yönetici rolü) "Görüşü Gönder".
+  // YG-1701 (A53-Z1): Müşteri ve Paydaş Gelişim Uzmanı "Görüş İste"; dosyanın Teknik Müdürü (atanmamışsa Teknik Müdür rolü) "Görüşü Gönder".
   s.post('/garanti-sikayet/:id/teknik-gorus-iste', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = await kayit((i.params as { id: string }).id, o.kullanici); if (!g) return yok(y);
     const { soru } = (i.body ?? {}) as { soru?: string };
     if (!(await rolVar(o.kullanici, [ONAYCI]))) return y.code(403).send({ hata: `Teknik görüşü ${ONAYCI} ister.` });
     if (!soru?.trim()) return y.code(400).send({ hata: 'Görüş istenen konuyu yazınız.' });
     if ((await b.db.query(`SELECT 1 FROM sikayet_teknik_gorus WHERE kayit_ref = $1 AND gorus IS NULL`, [g.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu kayıtta yanıt bekleyen teknik görüş talebi vardır.' });
-    const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici' AND bitis_zamani IS NULL LIMIT 1`, [g.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
+    const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [g.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
     const r = (await b.db.query(`INSERT INTO sikayet_teknik_gorus (kayit_ref, soru, isteyen_ref, atanan_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [g.kimlik, soru.trim(), o.kullanici, ty ?? null])).rows[0];
-    await kartAc(b.db, { tur: 'Şikâyet Teknik Görüş Talebi', kategori: 'gorev', baslik: `${g.kayit_no} · Şikâyet · Teknik Görüş Talebi`, ozet: `${soru.trim().slice(0, 200)} · Teknik görüşünüz bekleniyor.`, ...(ty ? { sahipKullanici: ty } : { sahipRol: await rolId(b.db, 'Teknik Yönetici') }), hazirlayan: o.kullanici, nesneTuru: 'Şikâyet Teknik Görüş', nesneKimligi: r.kimlik });
+    await kartAc(b.db, { tur: 'Şikâyet Teknik Görüş Talebi', kategori: 'gorev', baslik: `${g.kayit_no} · Şikâyet · Teknik Görüş Talebi`, ozet: `${soru.trim().slice(0, 200)} · Teknik görüşünüz bekleniyor.`, ...(ty ? { sahipKullanici: ty } : { sahipRol: await rolId(b.db, 'Teknik Müdür') }), hazirlayan: o.kullanici, nesneTuru: 'Şikâyet Teknik Görüş', nesneKimligi: r.kimlik });
     return { kimlik: r.kimlik };
   });
   s.get('/sikayet-teknik-gorus/bekleyen', oturumlu, async (i) => {
-    const o = i.oturum!; const ty = await rolVar(o.kullanici, ['Teknik Yönetici']);
+    const o = i.oturum!; const ty = await rolVar(o.kullanici, ['Teknik Müdür']);
     return (await b.db.query(`SELECT t.kimlik, t.soru, g.kayit_no, d.dosya_no, coalesce(g.sikayet_konusu, g.belirti) konu, h.ad_soyad isteyen FROM sikayet_teknik_gorus t JOIN garanti_sikayet g ON g.kimlik = t.kayit_ref JOIN dosya d ON d.kimlik = g.dosya_ref JOIN kullanici_hesabi h ON h.kimlik = t.isteyen_ref
       WHERE t.gorus IS NULL AND (t.atanan_ref = $1 OR (t.atanan_ref IS NULL AND $2)) ORDER BY t.istem_zamani`, [o.kullanici, ty])).rows;
   });
@@ -217,7 +217,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { gorus } = (i.body ?? {}) as { gorus?: string };
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT t.*, g.kayit_no, g.dosya_ref FROM sikayet_teknik_gorus t JOIN garanti_sikayet g ON g.kimlik = t.kayit_ref WHERE t.kimlik = $1 AND t.gorus IS NULL`, [id])).rows[0];
-    if (!t || !(t.atanan_ref ? t.atanan_ref === o.kullanici : await rolVar(o.kullanici, ['Teknik Yönetici']))) return yok(y);
+    if (!t || !(t.atanan_ref ? t.atanan_ref === o.kullanici : await rolVar(o.kullanici, ['Teknik Müdür']))) return yok(y);
     if (!gorus?.trim()) return y.code(400).send({ hata: 'Görüşünüzü yazınız.' });
     if (!(await b.db.query(`UPDATE sikayet_teknik_gorus SET gorus = $2, veren_ref = $3, gorus_zamani = now() WHERE kimlik = $1 AND gorus IS NULL`, [id, gorus.trim(), o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu talebe görüş verilmiştir.' }); // DNT-70
     await kartKapat(b.db, 'Şikâyet Teknik Görüş Talebi', id);
@@ -248,14 +248,14 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     return r.rowCount ? { tamam: true } : y.code(409).send({ hata: 'Sonuç bekleyen bağımsız sörveyör kaydı yoktur.' });
   });
 
-  // YG-1701 (A53-S2): tekrarlayan şikâyette Müşteri ve Paydaş İlişkileri Müdürü sistemsel neden incelemesi için Kalite Müdürüne yönlendirir.
+  // YG-1701 (A53-S2): tekrarlayan şikâyette Müşteri ve Paydaş Gelişim Uzmanı sistemsel neden incelemesi için Kalite Uzmanına yönlendirir.
   s.post('/garanti-sikayet/:id/kaliteye-yonlendir', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = await kayit((i.params as { id: string }).id, o.kullanici); if (!g) return yok(y);
     const { aciklama } = (i.body ?? {}) as { aciklama?: string };
     if (!(await rolVar(o.kullanici, [ONAYCI]))) return y.code(403).send({ hata: `Kaliteye yönlendirmeyi ${ONAYCI} yapar.` });
     if (!aciklama?.trim()) return y.code(400).send({ hata: 'Yönlendirme gerekçesini yazınız.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Sistemsel Neden İncelemesi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [g.kimlik])).rowCount) return y.code(409).send({ hata: 'Kayıt Kaliteye yönlendirilmiştir.' });
-    await kartAc(b.db, { tur: 'Sistemsel Neden İncelemesi', kategori: 'gorev', baslik: `${g.kayit_no} · Tekrarlayan Şikâyet · Sistemsel Neden İncelemesi`, ozet: aciklama.trim().slice(0, 300), oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Kalite Müdürü'), nesneTuru: 'Garanti Şikâyet', nesneKimligi: g.kimlik });
+    await kartAc(b.db, { tur: 'Sistemsel Neden İncelemesi', kategori: 'gorev', baslik: `${g.kayit_no} · Tekrarlayan Şikâyet · Sistemsel Neden İncelemesi`, ozet: aciklama.trim().slice(0, 300), oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Kalite Uzmanı'), nesneTuru: 'Garanti Şikâyet', nesneKimligi: g.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kaliteye Yönlendirildi', nesneTuru: 'Dosya', nesneKimligi: g.dosya_ref, gerekce: aciklama.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

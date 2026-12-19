@@ -6,7 +6,7 @@ import { sohbetAyristir } from '../src/whatsapp_aktarim.js';
 import { parcaliYukle, type Ag, type ParcaliBaglanti } from '../../web/src/parcali.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sy: 'Sistem Yöneticisi' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', sy: 'Bilgi İşlem Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test124', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); }, 60_000);

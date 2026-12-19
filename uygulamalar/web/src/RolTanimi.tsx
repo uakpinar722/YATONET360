@@ -4,7 +4,7 @@ import { OnayaGonder } from './Dugme';
 import { Bolum } from './BolumAciklama';
 
 type R = { kimlik: string; rol_adi: string; is_amaci: string | null; sahip_rol_ref: string | null; gozden_gecirme_ay: number | null };
-/** YG-1007, YG-1009: rolün iş amacı, sahip rolü ve gözden geçirme dönemi; Sistem Yöneticisi hazırlar, birim Müdürü onaylar. */
+/** YG-1007, YG-1009: rolün iş amacı, sahip rolü ve gözden geçirme dönemi; Bilgi İşlem Uzmanı hazırlar, birim Müdürü onaylar. */
 export function RolTanimi() {
   const [l, setL] = useState<R[]>([]); const [f, setF] = useState({ rol: '', amac: '', sahip: '', ay: '12' }); const [m, setM] = useState('');
   const yk = () => istek<R[]>('/yetki/roller').then(setL).catch(() => setL([]));

@@ -9,12 +9,12 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
 
 /**
- * YG-1294: otomatik yaptırım taraması. Liste Hukuk ve Uyum Direktörünce yüklenir (sistem liste içeriği üretmez); müşteri ana kayıtları listeye karşı
- * ad benzerliğiyle taranır. Olası eşleşme taramayı "İnceleme"ye çeker ve Hukuk ve Uyum Direktörüne görev açar; "Temiz"e yalnız önceki sonuç boş veya
+ * YG-1294: otomatik yaptırım taraması. Liste Hukuk, Risk ve Uyum Direktörünce yüklenir (sistem liste içeriği üretmez); müşteri ana kayıtları listeye karşı
+ * ad benzerliğiyle taranır. Olası eşleşme taramayı "İnceleme"ye çeker ve Hukuk, Risk ve Uyum Direktörüne görev açar; "Temiz"e yalnız önceki sonuç boş veya
  * Temiz ise dönülür (elle verilmiş İnceleme ve Ret korunur). Tarama listeye yüklemede tümüyle, günlük işte 30 günü dolan kayıtlar için tekrarlanır.
  */
 type Db = Pool | PoolClient;
-const HUD = 'Hukuk ve Uyum Direktörü';
+const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 const EK = new Set(['as', 'aş', 'ltd', 'sti', 'şti', 'inc', 'llc', 'limited', 'company', 'co', 've', 'and', 'sanayi', 'ticaret', 'san', 'tic', 'anonim', 'sirketi', 'şirketi', 'ltdsti']);
 
 /** Büyük/küçük harf, Türkçe karakter, noktalama ve şirket türü eklerinden arındırılmış sözcükler. */

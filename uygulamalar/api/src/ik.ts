@@ -17,8 +17,15 @@ import { islemde } from './vt.js';
 import { ceoGirisEngeli, kayitSahibi } from './ceo_kurali.js';
 
 type Db = Pool | PoolClient;
-const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const IK = [IKM, IKS]; const ISG = 'İSG Sorumlusu'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü'; const TID = 'Ticari İşler Direktörü';
+const IKM = 'İnsan Kaynakları Uzmanı'; const IKS = 'İnsan Kaynakları Uzmanı'; const IK = [IKM, IKS]; const ISG = 'Risk Uzmanı'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const TID = 'Ticari İşler Direktörü';
 const gunStr = (d: Date) => d.toISOString().slice(0, 10);
+const IK_PARAMETRE_ONAYI = 'İK Parametresi Onayı';
+// R01: onaylanan İK parametresi yürürlüğe girer; giren, değeri hazırlayan Uzmandır.
+kapanisKaydet(IK_PARAMETRE_ONAYI, async (c, k, karar) => {
+  if (karar !== 'Onayla' || !k.kimlik) return;
+  const r = (await c.query(`SELECT tutar_eur, hazirlayan_ref FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0];
+  if (r) await c.query(`INSERT INTO ik_parametresi (kod, deger, giren_ref) VALUES ($1,$2,$3) ON CONFLICT (kod) DO UPDATE SET deger = EXCLUDED.deger, giren_ref = EXCLUDED.giren_ref, zaman = now()`, [k.nesne_kimligi, r.tutar_eur, r.hazirlayan_ref]);
+});
 const tl = (x: number) => `${x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
 const YILLIK_FAZLA_DK = 270 * 60; const HAFTALIK_DK = 45 * 60; const GUNLUK_DK = 11 * 60;
 
@@ -76,9 +83,15 @@ export async function ek3Engeli(db: Db, kullanicilar: string[], yil: number): Pr
 }
 
 async function birimAmiri(c: Db, k: string): Promise<string | null> {
-  const r = (await c.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [k])).rows[0];
+  const r = (await c.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [k])).rows[0];
   if (!r) return null;
   return (await rolSahipleri(c, await onayMakami(c, r.rol_ref))).find((x) => x !== k) ?? null;
+}
+/** R01: aynı amir rolünde birden çok kişi olabilir (ör. iki Operasyon Müdürü); kişinin amir makamının herhangi bir sahibi amir sayılır. */
+async function birimAmiriMi(c: Db, personel: string, kullanici: string): Promise<boolean> {
+  if (personel === kullanici) return false;
+  const r = (await c.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1`, [personel])).rows[0];
+  return Boolean(r) && (await rolSahipleri(c, await onayMakami(c, r.rol_ref))).includes(kullanici);
 }
 const dosyaDevret = async (c: Db, atama: string, yeni: string, yapan: string): Promise<string | null> => {
   const a = (await ekipAtamasiGuncelle(c, { kimlik: atama, bitis_zamani: null }, { bitis_zamani: SIMDI }, ['dosya_ref', 'rol'])).rows[0];
@@ -152,10 +165,10 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
 
 /** YG-1050: sistem dışı erişimler görevle kapatılır. */
 async function hesapKapanisGorevi(db: Db, ayrilis: string) {
-  await kartAc(db, { tur: 'Hesap Kapanış Kontrolü', kategori: 'islem', baslik: 'Hesap Kapanış Kontrolü', ozet: 'API anahtarı, veri tabanı erişimi, uzak bağlantı ve acil erişim sırrının kapatılması; ortak şifre kullanıldıysa yenilenmesi rica olunur.', oncelik: 'Yüksek', sonZaman: new Date(Date.now() + 86_400_000), sahipRol: await rolId(db, 'Sistem Yöneticisi'), nesneTuru: 'Ayrılış', nesneKimligi: ayrilis });
+  await kartAc(db, { tur: 'Hesap Kapanış Kontrolü', kategori: 'islem', baslik: 'Hesap Kapanış Kontrolü', ozet: 'API anahtarı, veri tabanı erişimi, uzak bağlantı ve acil erişim sırrının kapatılması; ortak şifre kullanıldıysa yenilenmesi rica olunur.', oncelik: 'Yüksek', sonZaman: new Date(Date.now() + 86_400_000), sahipRol: await rolId(db, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Ayrılış', nesneKimligi: ayrilis });
 }
 
-/** YG-972, MUM-059–061: 28 ve 48 çalışanda Hukuk ve Uyum Direktörü ile Genel Müdür Yardımcısı uyarılır. */
+/** YG-972, MUM-059–061: 28 ve 48 çalışanda Hukuk, Risk ve Uyum Direktörü ile Genel Müdür Yardımcısı uyarılır. */
 export async function esikKontrol(db: Db): Promise<void> {
   const say = Number((await db.query(`SELECT count(*) n FROM personel_karti WHERE personel_durumu <> 'Ayrıldı'`)).rows[0].n);
   const E: [number, string][] = [[28, '30 çalışan eşiğinde iş güvencesi (İş Kanunu md. 18): fesihte geçerli neden, savunma ve yazılı bildirim.'], [48, '50 çalışan eşiğinde %3 engelli çalıştırma (İş Kanunu md. 30, 101) ve İSG kurulu (6331 md. 22).']];
@@ -229,7 +242,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     await esikKontrol(b.db);
     return { tamam: true };
   });
-  // YG-1003: iç kullanıcının kaynağı İK işe giriş kaydıdır. Hesap rolsüz açılır; görev rolü Erişim Talebi (rol makamı onayı, Sistem Yöneticisi uygulaması,
+  // YG-1003: iç kullanıcının kaynağı İK işe giriş kaydıdır. Hesap rolsüz açılır; görev rolü Erişim Talebi (rol makamı onayı, Bilgi İşlem Uzmanı uygulaması,
   // çakışan rol ve hesap ayrımı denetimi) ile atanır; unvan rolü kendiliğinden doğurmaz. Erişim süresi işe girişten bir yıldır (yıllık gözden geçirme).
   s.post('/ik/ise-giris', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { adSoyad?: string; eposta?: string; telefon?: string; rol?: string; iseGiris?: string };
@@ -254,11 +267,16 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 
-  s.post('/ik/parametre', oturumlu, async (i, y) => { // Kıdem tavanı resmî tutardan İK Müdürü, harcırah TİD girer; sistem tutar uydurmaz.
+  s.post('/ik/parametre', oturumlu, async (i, y) => { // Kıdem tavanı resmî tutardan İnsan Kaynakları Uzmanı girer, Ticari İşler Direktörü onaylar (R01); harcırahı TİD girer; sistem tutar uydurmaz.
     const o = i.oturum!; const g = (i.body ?? {}) as { kod?: string; deger?: number };
     const yetki = g.kod === 'kidem_tavani_tl' || g.kod === 'damga_vergisi_binde' || g.kod === 'asgari_ucret_brut_tl' ? IKM : g.kod === 'harcirah_gunluk_eur' ? TID : null; // YG-978: damga oranı binde değer
     if (!yetki || !(Number(g.deger) > 0)) return y.code(400).send({ hata: 'Parametre ve tutarı girmenizi rica ederiz.' });
     if (!(await rolVar(o.kullanici, [yetki]))) return y.code(403).send({ hata: `Bu tutarı ${yetki} girer.` });
+    if (yetki === IKM) { // R01 (CEO 19.12.2026): Uzmanlar onay vermez; İnsan Kaynakları Uzmanının girdiği İK parametresi Ticari İşler Direktörünün onayıyla yürürlüğe girer.
+      if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [IK_PARAMETRE_ONAYI, g.kod])).rowCount) return y.code(409).send({ hata: 'Bu parametre için onayda bekleyen değer vardır.' });
+      await kartAc(b.db, { tur: IK_PARAMETRE_ONAYI, baslik: `İK Parametresi · ${g.kod}`, ozet: `Yeni değer: ${String(g.deger).replace('.', ',')}`, hazirlayan: o.kullanici, zincir: [await rolId(b.db, TID)], tutar: Number(g.deger), nesneTuru: 'İK Parametresi', nesneKimligi: g.kod! });
+      return { durum: 'Onayda' };
+    }
     await b.db.query(`INSERT INTO ik_parametresi (kod, deger, giren_ref) VALUES ($1,$2,$3) ON CONFLICT (kod) DO UPDATE SET deger = EXCLUDED.deger, giren_ref = EXCLUDED.giren_ref, zaman = now()`, [g.kod, g.deger, o.kullanici]);
     return { tamam: true };
   });
@@ -266,7 +284,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   // YG-941, YG-944: İSG eğitimi çok tehlikeli sınıfta en az 16 saat, bir yıl geçerli; saha personeline tesis oryantasyonu.
   s.post('/ik/egitim', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { personel?: string; tur?: string; ad?: string; saat?: number; tesis?: string; tamamlanma?: string; gecerlilik?: string };
-    if (!(await rolVar(o.kullanici, [...IK, ISG]))) return y.code(403).send({ hata: 'Eğitim kaydını İnsan Kaynakları veya İSG Sorumlusu girer.' });
+    if (!(await rolVar(o.kullanici, [...IK, ISG]))) return y.code(403).send({ hata: 'Eğitim kaydını İnsan Kaynakları veya Risk Uzmanı girer.' });
     if (!g.personel || !['İSG', 'Tesis Oryantasyonu', 'Mesleki Belge', 'Diğer'].includes(g.tur ?? '') || !g.ad?.trim() || !g.tamamlanma) return y.code(400).send({ hata: 'Personel, tür, ad ve tamamlanma tarihini girmenizi rica ederiz.' });
     if (g.tur === 'İSG' && !(Number(g.saat) >= 16)) return y.code(409).send({ hata: 'Çok tehlikeli sınıfta İSG eğitimi en az 16 saattir.' });
     if (g.tur === 'Tesis Oryantasyonu' && !g.tesis?.trim()) return y.code(400).send({ hata: 'Tesisi yazmanızı rica ederiz.' });
@@ -340,7 +358,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     const satirlar = [...(await puantajOzeti(ay!)).map((x) => ({ tur: 'Puantaj', personel: x.kimlik, adSoyad: x.ad_soyad, netSaat: R2((x.net ?? 0) / 60), fazlaSaat: R2((x.fazla ?? 0) / 60), serbestZamanSaat: R2((x.serbestDakika ?? 0) / 60), fazlaUcretTl: x.fazlaUcretTl ?? 0, izinGun: x.izin ?? 0, devamsizlikGun: x.devamsizlik ?? 0 })),
       ...harcirah.map((x) => ({ tur: 'Harcırah', personel: x.personel_ref, adSoyad: x.ad_soyad, ulke: x.ulke, baslangic: x.baslangic, bitis: x.bitis, gun: x.gun, harcirahEur: x.harcirah_eur }))];
     const aktarim = await (await import('./ticari_baglanti.js')).bordroAktar(b.db, ay!, satirlar, i.oturum!.kullanici);
-    if (aktarim === 'Hata') return y.code(502).send({ hata: 'Muhasebe programına aktarım başarısız oldu; puantaj aktarılmış sayılmadı. Bilgi İşlem Müdürlüğüne bildiriniz veya CSV dosyasını kullanınız.' });
+    if (aktarim === 'Hata') return y.code(502).send({ hata: 'Muhasebe programına aktarım başarısız oldu; puantaj aktarılmış sayılmadı. Ticari İşler Direktörlüğüne bildiriniz veya CSV dosyasını kullanınız.' });
     const r = await b.db.query(`UPDATE puantaj_kaydi SET bordro_aktarim_zamani = now() WHERE to_char(tarih, 'YYYY-MM') = $1 AND bordro_aktarim_zamani IS NULL`, [ay]);
     return { adet: r.rowCount, aktarim };
   });
@@ -350,7 +368,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { personel?: string; olayTarihi?: string; konu?: string; kademe?: string; savunmaSon?: string; hizli?: boolean; ogrenme?: string };
     if (!g.personel || !g.olayTarihi || !g.konu?.trim() || !['Sözlü Uyarı', 'Yazılı Uyarı', 'Ücret Kesme', 'Fesih'].includes(g.kademe ?? '')) return y.code(400).send({ hata: 'Personel, olay tarihi, konu ve kademeyi girmenizi rica ederiz.' });
     const ik = await ikMi(o.kullanici);
-    if (g.kademe === 'Sözlü Uyarı') { if (!ik && (await birimAmiri(b.db, g.personel)) !== o.kullanici) return y.code(403).send({ hata: 'Sözlü uyarıyı Birim Amiri kaydeder.' }); }
+    if (g.kademe === 'Sözlü Uyarı') { if (!ik && !(await birimAmiriMi(b.db, g.personel, o.kullanici))) return y.code(403).send({ hata: 'Sözlü uyarıyı Birim Amiri kaydeder.' }); }
     else {
       if (!ik) return y.code(403).send({ hata: 'Disiplin kaydını İnsan Kaynakları açar.' });
       if (!g.savunmaSon) return y.code(400).send({ hata: 'Savunma son tarihini girmenizi rica ederiz.' });
@@ -388,7 +406,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const d = (await b.db.query(`SELECT * FROM disiplin_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!d) return yok(y);
-    if (d.kademe === 'Fesih' ? !(await rolVar(o.kullanici, ['CEO'])) : !(await rolVar(o.kullanici, [IKM]))) return y.code(403).send({ hata: d.kademe === 'Fesih' ? 'Fesih kararını CEO verir.' : 'Kurul kararını İnsan Kaynakları Müdürü kaydeder.' });
+    if (d.kademe === 'Fesih' ? !(await rolVar(o.kullanici, ['CEO'])) : !(await rolVar(o.kullanici, [IKM]))) return y.code(403).send({ hata: d.kademe === 'Fesih' ? 'Fesih kararını CEO verir.' : 'Kurul kararını İnsan Kaynakları Uzmanı kaydeder.' });
     if (d.personel_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi disiplin kaydınıza karar veremezsiniz.' }); // DNT-31 (ikiz görevde İK Müdürü)
     if (d.karar) return y.code(409).send({ hata: 'Karar kaydedilmiştir.' });
     if (!g.karar?.trim()) return y.code(400).send({ hata: 'Kararı yazmanızı rica ederiz.' });
@@ -478,7 +496,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
       return { kimlik: a.kimlik };
     });
   });
-  const ayrilisGorur = async (k: string, a: { personel_ref: string }) => k === a.personel_ref || await ikMi(k) || await rolVar(k, [GMY]) || (await birimAmiri(b.db, a.personel_ref)) === k;
+  const ayrilisGorur = async (k: string, a: { personel_ref: string }) => k === a.personel_ref || await ikMi(k) || await rolVar(k, [GMY]) || await birimAmiriMi(b.db, a.personel_ref, k);
   s.get('/ayrilis', oturumlu, async (i) => {
     const o = i.oturum!; const ik = await ikMi(o.kullanici); const l = (await b.db.query(`SELECT a.kimlik, a.personel_ref, h.ad_soyad, a.tur, a.son_is_gunu::text, a.durum, a.odeme_durumu, a.cihaz_beyan_zamani, a.cihaz_onay_ref, a.gizlilik_okundu_zamani FROM personel_ayrilisi a JOIN kullanici_hesabi h ON h.kimlik = a.personel_ref ORDER BY a.zaman DESC LIMIT 100`)).rows;
     const s2 = []; for (const a of l) if (ik || await ayrilisGorur(o.kullanici, a)) s2.push({ ...a, benim: a.personel_ref === o.kullanici });
@@ -500,7 +518,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const d = (await b.db.query(`SELECT v.*, a.personel_ref FROM ayrilis_devri v JOIN personel_ayrilisi a ON a.kimlik = v.ayrilis_ref WHERE v.kimlik = $1`, [id])).rows[0];
     if (!d) return yok(y);
-    if ((await birimAmiri(b.db, d.personel_ref)) !== o.kullanici && !(await ikMi(o.kullanici))) return y.code(403).send({ hata: 'Devri Birim Amiri yapar.' });
+    if (!(await birimAmiriMi(b.db, d.personel_ref, o.kullanici)) && !(await ikMi(o.kullanici))) return y.code(403).send({ hata: 'Devri Birim Amiri yapar.' });
     if (d.durum !== 'Bekliyor') return y.code(409).send({ hata: 'Bu kalem devredilmiştir.' });
     if (!yeni || yeni === d.personel_ref) return y.code(400).send({ hata: 'Devralan kişiyi seçmenizi rica ederiz.' });
     // YG-986: devralanın hesabı açık olmalı; dosya ve görev devralan kabul edince geçer, o ana kadar önceki sorumlunun erişimi sürer.
@@ -519,7 +537,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ayrilis/:id/cihaz-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const a = await ayrilisGetir((i.params as { id: string }).id);
     if (!a) return yok(y);
-    if ((await birimAmiri(b.db, a.personel_ref)) !== o.kullanici) return y.code(403).send({ hata: 'Teslim onayını yönetici verir.' });
+    if (!(await birimAmiriMi(b.db, a.personel_ref, o.kullanici))) return y.code(403).send({ hata: 'Teslim onayını yönetici verir.' });
     if (!a.cihaz_beyan_zamani) return y.code(409).send({ hata: 'Personel beyanı bekleniyor.' });
     await b.db.query(`UPDATE personel_ayrilisi SET cihaz_onay_ref = $2 WHERE kimlik = $1`, [a.kimlik, o.kullanici]);
     return { tamam: true };
@@ -527,7 +545,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ayrilis/:id/derhal-kapat', oturumlu, async (i, y) => { // YG-1052: riskli ayrılış
     const o = i.oturum!; const a = await ayrilisGetir((i.params as { id: string }).id); const g = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
     if (!a) return yok(y);
-    if (!(await rolVar(o.kullanici, [IKM, HUD]))) return y.code(403).send({ hata: 'Derhal kapatmayı İnsan Kaynakları Müdürü veya Hukuk ve Uyum Direktörü yapar.' });
+    if (!(await rolVar(o.kullanici, [IKM, HUD]))) return y.code(403).send({ hata: 'Derhal kapatmayı İnsan Kaynakları Uzmanı veya Hukuk, Risk ve Uyum Direktörü yapar.' });
     if (!g) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
     return islemde(b.db, async (c) => { // DNT-25: hesap, oturumlar ve cihaz birlikte kapanır; biri kapanıp diğeri açık kalmaz
       await hesapGuncelle(c, { kimlik: a.personel_ref }, { hesap_durumu: 'Kapalı' });
@@ -574,7 +592,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/is-kazasi/:id/bilgi-gonder', oturumlu, async (i, y) => { // İSG olay bilgisini İK'ya gönderir.
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [ISG]))) return y.code(403).send({ hata: 'Olay bilgisini İSG Sorumlusu gönderir.' });
+    if (!(await rolVar(o.kullanici, [ISG]))) return y.code(403).send({ hata: 'Olay bilgisini Risk Uzmanı gönderir.' });
     const k = (await b.db.query(`SELECT son_zaman FROM is_kazasi WHERE olay_ref = $1 AND isveren = 'LGM' AND bilgi_gonderme_zamani IS NULL`, [id])).rows[0];
     if (!k) return y.code(409).send({ hata: 'Gönderilecek kayıt bulunmamaktadır.' });
     await b.db.query(`UPDATE is_kazasi SET bilgi_gonderme_zamani = now() WHERE olay_ref = $1`, [id]);
@@ -594,7 +612,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/is-kazasi/:id/belge-iste', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [ISG]))) return y.code(403).send({ hata: 'Belgeyi İSG Sorumlusu ister.' });
+    if (!(await rolVar(o.kullanici, [ISG]))) return y.code(403).send({ hata: 'Belgeyi Risk Uzmanı ister.' });
     const k = (await b.db.query(`SELECT kurulus_ref FROM is_kazasi WHERE olay_ref = $1 AND isveren = 'Çözüm Ortağı'`, [id])).rows[0];
     if (!k) return yok(y);
     const ku = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [k.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);

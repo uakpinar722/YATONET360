@@ -9,11 +9,11 @@ import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
 /**
- * YG-559, YG-484: tanıtım ve pazarlama iletisi. Strateji ve Kurumsal Gelişim Direktörü (veya Müşteri ve Paydaş İlişkileri Müdürü) hazırlar, CEO onaylar.
+ * YG-559, YG-484: tanıtım ve pazarlama iletisi. Strateji ve Paydaş İlişkileri Direktörü (veya Müşteri ve Paydaş Gelişim Uzmanı) hazırlar, CEO onaylar.
  * Gönderim yalnız o kanalda ticari elektronik ileti onayı "Verildi" ve gönderim engeli olmayan bireysel kullanıcıya yapılır; onaysız kişiye gönderim
  * sistemce engellenir ve "Engellendi" olarak kaydedilir. Her iletinin sonuna kişiye ve kanala özgü imzalı ret bağlantısı eklenir.
  */
-const HAZIRLAR = ['Strateji ve Kurumsal Gelişim Direktörü', 'Müşteri ve Paydaş İlişkileri Müdürü']; const TUR = 'Pazarlama İletisi';
+const HAZIRLAR = ['Strateji ve Paydaş İlişkileri Direktörü', 'Müşteri ve Paydaş Gelişim Uzmanı']; const TUR = 'Pazarlama İletisi';
 export const PAZARLAMA_KANALLARI = ['SMS', 'E-posta', 'WhatsApp'] as const;
 const RET_METNI = { tr: 'Bu tür iletileri almak istemiyorsanız', en: 'To stop receiving such messages' };
 

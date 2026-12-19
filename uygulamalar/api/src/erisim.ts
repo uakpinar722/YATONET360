@@ -20,12 +20,12 @@ export async function kayitNo(db: Pool | PoolClient, onEk: string): Promise<stri
   return `${onEk}-${yil}-${String(rows[0].sayi).padStart(4, '0')}`;
 }
 
-/** Onay sonucu erişim talebine işlenir; onayda Sistem Yöneticisine 24 saatlik uygulama işi düşer (A33-1). */
+/** Onay sonucu erişim talebine işlenir; onayda Bilgi İşlem Uzmanına 24 saatlik uygulama işi düşer (A33-1). */
 kapanisKaydet('Erişim Talebi', async (c, k, karar, yapan) => {
   const id = k.nesne_kimligi as string;
   if (karar === 'Onayla') {
     await c.query(`UPDATE erisim_talebi SET talep_asamasi = 'Teknik Atama', is_onayi_veren = $2, is_onayi_zamani = now() WHERE kimlik = $1`, [id, yapan]);
-    const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Sistem Yöneticisi'`)).rows[0].kimlik;
+    const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0].kimlik;
     await kartAc(c, { tur: 'Erişim Talebi Uygulama', baslik: `Uygulanacak Onaylı Talep · ${id}`, ozet: k.ozet ?? undefined, sahipRol: rol, sonZaman: new Date(Date.now() + UYGULAMA_SAAT * 3_600_000), nesneTuru: 'erisim_talebi', nesneKimligi: id });
   } else if (karar === 'Reddet') await c.query(`UPDATE erisim_talebi SET talep_asamasi = 'Reddedildi' WHERE kimlik = $1`, [id]);
   else if (karar === 'Gerekçeyle İade Et') await c.query(`UPDATE erisim_talebi SET talep_asamasi = 'İade Edildi' WHERE kimlik = $1`, [id]);
@@ -141,7 +141,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
     // YG-1042: işlem sonrası gerçek yetki okunur ve onay kaydıyla karşılaştırılır: rol ataması, kullanıcı grubunun role uygunluğu, onaylı rolün
-    // izinlerinin açılması ve onaylı rollerden gelmeyen yönetim, dışa aktarım veya ayrıcalıklı izin. Uyuşmazlıkta Bilgi İşlem Müdürüne görev açılır.
+    // izinlerinin açılması ve onaylı rollerden gelmeyen yönetim, dışa aktarım veya ayrıcalıklı izin. Uyuşmazlıkta Bilgi İşlem Uzmanına görev açılır.
     const t = (await b.db.query(`SELECT kullanici_ref, rol_ref FROM erisim_talebi WHERE kimlik = $1`, [id])).rows[0];
     const gercek = await b.db.query(
       `SELECT 1 FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2 AND atama_durumu = 'Aktif' AND baslangic_tarihi <= current_date AND (bitis_tarihi IS NULL OR bitis_tarihi >= current_date)`, [t.kullanici_ref, t.rol_ref]);
@@ -157,7 +157,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
     const karsilastirma = { rolAtandi: Boolean(gercek.rowCount), grupUyumlu, eksikIzin: eksik, dersBekliyor, onaysizAyricalikliIzin: fazla };
     const dogru = Boolean(gercek.rowCount) && grupUyumlu && (eksik.length === 0 || dersBekliyor) && fazla.length === 0;
     await b.db.query(`UPDATE erisim_talebi SET izin_dogrulandi = $2, izin_karsilastirma = $3 WHERE kimlik = $1`, [id, dogru, JSON.stringify(karsilastirma)]);
-    if (!dogru) await kartAc(b.db, { tur: 'Erişim İzin Uyuşmazlığı', kategori: 'islem', baslik: `İzin Uyuşmazlığı · ${id}`, ozet: `${ri.rol_adi}: ${[!karsilastirma.rolAtandi && 'rol ataması yok', !grupUyumlu && 'kullanıcı grubu role uygun değil', eksik.length && !dersBekliyor && `açılmayan izin: ${eksik.join(', ')}`, fazla.length && `onaysız izin: ${fazla.join(', ')}`].filter(Boolean).join(' · ')}`.slice(0, 300), oncelik: 'Yüksek', sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0]?.kimlik, nesneTuru: 'Erişim Talebi', nesneKimligi: id });
+    if (!dogru) await kartAc(b.db, { tur: 'Erişim İzin Uyuşmazlığı', kategori: 'islem', baslik: `İzin Uyuşmazlığı · ${id}`, ozet: `${ri.rol_adi}: ${[!karsilastirma.rolAtandi && 'rol ataması yok', !grupUyumlu && 'kullanıcı grubu role uygun değil', eksik.length && !dersBekliyor && `açılmayan izin: ${eksik.join(', ')}`, fazla.length && `onaysız izin: ${fazla.join(', ')}`].filter(Boolean).join(' · ')}`.slice(0, 300), oncelik: 'Yüksek', sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik, nesneTuru: 'Erişim Talebi', nesneKimligi: id });
     await b.db.query(`UPDATE rol_atamasi SET izin_dogrulandi = $2 WHERE erisim_talebi_ref = $1`, [id, dogru]);
     return { izinDogrulandi: dogru, karsilastirma, izinler: simdiki };
   });

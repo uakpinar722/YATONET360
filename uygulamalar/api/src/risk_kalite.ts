@@ -8,22 +8,22 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 
-const RKD = 'Risk ve Kalite Direktörü'; const KM = 'Kalite Müdürü';
+const RKD = 'Hukuk, Risk ve Uyum Direktörü'; const KM = 'Kalite Uzmanı';
 export const SISTEM_ETKISI = ['Firma', 'Yöntem', 'Malzeme', 'Eğitim', 'Prosedür', 'Kontrol Planı'];
 const KARAR_TURU = 'Kapsamlı Kök Neden Kararı';
 
-// YG-1693 (¶626, ¶651): Kalite Müdürünün kapsamlı kök neden önerisi Risk ve Kalite Direktörünce "Kararı Kaydet" (Onayla) ile karara bağlanır; iade Kalite Müdürüne döner.
+// YG-1693 (¶626, ¶651): Kalite Uzmanının kapsamlı kök neden önerisi Hukuk, Risk ve Uyum Direktörünce "Kararı Kaydet" (Onayla) ile karara bağlanır; iade Kalite Uzmanına döner.
 kapanisKaydet(KARAR_TURU, async (c, k, karar, yapan) => {
   if (karar === 'Onayla') await c.query(`UPDATE kapsamli_kok_neden SET durum = 'Karar Verildi', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1 AND durum = 'Onayda'`, [k.nesne_kimligi, yapan]);
   else if (karar === 'Gerekçeyle İade Et') await c.query(`UPDATE kapsamli_kok_neden SET durum = 'İade Edildi' WHERE kimlik = $1 AND durum = 'Onayda'`, [k.nesne_kimligi]);
   else if (karar === 'Yeniden Gönder') await c.query(`UPDATE kapsamli_kok_neden SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'İade Edildi'`, [k.nesne_kimligi]);
 });
 
-/** YG-1693: düzeltici faaliyet etkisiz çıkınca veya aynı Kritik uygunsuzluk tekrarlayınca Kalite Müdürüne kapsamlı kök neden önerisi görevi açılır (bir kez). */
+/** YG-1693: düzeltici faaliyet etkisiz çıkınca veya aynı Kritik uygunsuzluk tekrarlayınca Kalite Uzmanına kapsamlı kök neden önerisi görevi açılır (bir kez). */
 export async function kapsamliKokNedenGorevi(db: Parameters<typeof kartAc>[0], uygunsuzluk: string, neden: string): Promise<void> {
   if ((await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Kapsamlı Kök Neden Önerisi' AND nesne_kimligi = $1`, [uygunsuzluk])).rowCount) return;
   const u = (await db.query(`SELECT uygunsuzluk_no FROM uygunsuzluk WHERE kimlik = $1`, [uygunsuzluk])).rows[0]; if (!u) return;
-  await kartAc(db, { tur: 'Kapsamlı Kök Neden Önerisi', kategori: 'gorev', baslik: `${u.uygunsuzluk_no} · Kapsamlı Kök Neden Önerisi`, ozet: `${neden}. Sistem etkisini (firma, yöntem, malzeme, eğitim, prosedür, kontrol planı), sorumlu birimi ve hedef tarihi önererek Risk ve Kalite Direktörüne gönderiniz.`, oncelik: 'Yüksek', sahipRol: await rolId(db, KM), nesneTuru: 'Uygunsuzluk', nesneKimligi: uygunsuzluk });
+  await kartAc(db, { tur: 'Kapsamlı Kök Neden Önerisi', kategori: 'gorev', baslik: `${u.uygunsuzluk_no} · Kapsamlı Kök Neden Önerisi`, ozet: `${neden}. Sistem etkisini (firma, yöntem, malzeme, eğitim, prosedür, kontrol planı), sorumlu birimi ve hedef tarihi önererek Hukuk, Risk ve Uyum Direktörüne gönderiniz.`, oncelik: 'Yüksek', sahipRol: await rolId(db, KM), nesneTuru: 'Uygunsuzluk', nesneKimligi: uygunsuzluk });
 }
 
 export function riskKaliteYollari(s: FastifyInstance, b: Baglam) {
@@ -47,7 +47,7 @@ export function riskKaliteYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1693 (¶634): Olay İzleme · Günlük: açık Kritik/emniyet işaretli uygunsuzluk, çalışması durdurulmuş dosya, son 30 gün çevresel olay.
   s.get('/kalite/olay-izleme', oturumlu, async (i, y) => {
-    if (!(await rolde(i.oturum!.kullanici, [RKD, KM, 'Kalite Müdür Yardımcısı']))) return yok(y);
+    if (!(await rolde(i.oturum!.kullanici, [RKD, KM, 'Kalite Uzmanı']))) return yok(y);
     const uygunsuzluk = (await b.db.query(`SELECT u.kimlik, u.uygunsuzluk_no no, d.dosya_no, u.sinif, u.emniyet_isareti, u.statu, u.hedef_zamani FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE (u.sinif = 'Kritik' OR u.emniyet_isareti) AND u.statu NOT IN ('Kapalı', 'Geçersiz') ORDER BY u.olusturma_zamani LIMIT 100`)).rows;
     const durdurma = (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, d.konum FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.calisma_durduruldu AND d.statu NOT IN ('Kapalı') ORDER BY d.dosya_no LIMIT 100`)).rows;
     const cevre = (await b.db.query(`SELECT a.kimlik, d.dosya_no, a.olay_turu, d.olusturma_zamani FROM acil_mudahale a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE (a.olay_turu = 'Kirlilik' OR a.can_cevre_riski) AND d.olusturma_zamani > now() - interval '30 days' ORDER BY d.olusturma_zamani DESC LIMIT 100`)).rows;

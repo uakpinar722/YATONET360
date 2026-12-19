@@ -21,7 +21,7 @@ const GRUPLAR: Record<string, { grup: string; rol: string }> = {
   Tedarikçi: { grup: 'Tedarikçi', rol: 'Tedarikçi Kullanıcısı' },
   Tesis: { grup: 'Tesis Yetkilisi (Marina, Tersane, Çekek Sahası)', rol: 'Tesis Yetkilisi' },
 };
-const MUHASEBE = ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdürü'];
+const MUHASEBE = ['Muhasebe ve Finans Uzmanı'];
 let webAdresi = '';
 
 // YG-1004: LGM teyidinde hesap ve 7 gün geçerli davet açılır; bağlantı yalnız kişinin e-postasına gider.
@@ -39,7 +39,7 @@ kapanisKaydet('Kurum Kullanıcı Teyidi', async (c, k, karar) => {
   await bildir(c, { olay: `kurum-kullanici:${t.kimlik}`, kullanicilar: [t.talep_eden_ref], baslik: `Kullanıcı Talebi: ${t.ad_soyad}`, ozet: karar === 'Onayla' ? 'Hesap açıldı, davet gönderildi.' : 'Talep kabul edilmedi.' });
 });
 
-// YG-425: firma bilgi değişikliği Sicil Sorumlusu teyidiyle işlenir; önceki değer kayıtta kalır.
+// YG-425: firma bilgi değişikliği Paydaş Yönetimi Uzmanı teyidiyle işlenir; önceki değer kayıtta kalır.
 kapanisKaydet('Kurum Bilgi Değişikliği', async (c, k, karar) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return; // ara kademe geçişi kaydı değiştirmez
   const t = (await c.query(`SELECT * FROM kurum_bilgi_talebi WHERE kimlik = $1 AND durum = 'Teyit Bekliyor'`, [k.nesne_kimligi])).rows[0];
@@ -62,9 +62,9 @@ kapanisKaydet('Firma Kabul İtirazı', async (c, k, karar) => {
   await bildir(c, { olay: `kurum-itiraz:${t.kimlik}`, kullanicilar: [t.itiraz_eden_ref], baslik: 'Kabul Kararı İtirazı', ozet: karar === 'Onayla' ? 'İtirazınız kabul edildi; başvurunuz yeniden incelenecektir.' : 'İtirazınız kabul edilmedi.' });
 });
 
-/** YG-1660 (CEO 25.11.2026 düzeltmesi): kurum hesap talebi kurum türüne göre yönlenir; tedarikçi, marina, tersane ve çekek Firma Yönetimi Müdürlüğüne. Sigorta, broker, acente ve kurumsal müşteri talepleri Müşteri ve Paydaş İlişkileri Müdürlüğünde (kurumsal.ts). */
-// CEO 25.11.2026: tüm dış kaynak firmaların (tedarikçi dahil) kayıt ve sicil işlemleri Firma Yönetimi Müdüründedir; tedarik işlemleri Tedarik Yönetimi Müdüründedir.
-const KURUM_YONLENDIRME: Record<string, string> = { 'Tedarikçi': 'Firma Yönetimi Müdürü', 'Tesis': 'Firma Yönetimi Müdürü' };
+/** YG-1660 (CEO 25.11.2026 düzeltmesi): kurum hesap talebi kurum türüne göre yönlenir; tedarikçi, marina, tersane ve çekek Strateji ve Paydaş İlişkileri Direktörlüğüne. Sigorta, broker, acente ve kurumsal müşteri talepleri Strateji ve Paydaş İlişkileri Direktörlüğünde (kurumsal.ts). */
+// CEO 25.11.2026: tüm dış kaynak firmaların (tedarikçi dahil) kayıt ve sicil işlemleri Paydaş Yönetimi Uzmanındadır; tedarik işlemleri Tedarik Uzmanındadır.
+const KURUM_YONLENDIRME: Record<string, string> = { 'Tedarikçi': 'Tedarik Uzmanı', 'Tesis': 'Paydaş Yönetimi Uzmanı' }; // R01 (CEO 19.12.2026): tedarikçi talebi Tedarik Uzmanına, çözüm ortağı ve tesis talebi Paydaş Yönetimi Uzmanına; Strateji ve Paydaş İlişkileri Direktörü ilk işlemi yapmaz, yalnız onaylar
 
 export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
   webAdresi = b.webAdresi;
@@ -85,7 +85,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     return { kurum: u, kullanicilar: kullanicilar.map((x) => ({ ...x, ben: x.kimlik === i.oturum!.kullanici })), talepler, bankalar, bilgiTalepleri, itiraz, itirazEdilebilir: Boolean(itirazEdilebilir) };
   });
 
-  // YG-928, YG-1272: yeni hesap karantinada başlar; sicildeki numaradan geri aranıp Muhasebe ve Finans Müdürü teyit etmeden geçerli olmaz.
+  // YG-928, YG-1272: yeni hesap karantinada başlar; sicildeki numaradan geri aranıp Muhasebe ve Finans Uzmanı teyit etmeden geçerli olmaz.
   s.post('/kurum/banka', oturumlu, async (i, y) => {
     const o = i.oturum!; const u = await kurumum(o.kullanici); const iban = ((i.body ?? {}) as { iban?: string }).iban;
     if (!u) return yok(y);
@@ -111,7 +111,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const t = (await c.query(`INSERT INTO kurum_bilgi_talebi (kurulus_ref, alan, eski_deger, yeni_deger, talep_eden_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [u.kimlik, g.alan, u[g.alan!] ?? null, g.yeni.trim(), o.kullanici])).rows[0];
-      await kartAc(c, { tur: 'Kurum Bilgi Değişikliği', baslik: `${u.ticari_unvan} · Bilgi Değişikliği`, ozet: `${g.alan}: ${g.yeni.trim()}`.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Sicil Sorumlusu')], nesneTuru: 'Kurum Bilgi Talebi', nesneKimligi: t.kimlik });
+      await kartAc(c, { tur: 'Kurum Bilgi Değişikliği', baslik: `${u.ticari_unvan} · Bilgi Değişikliği`, ozet: `${g.alan}: ${g.yeni.trim()}`.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Paydaş Yönetimi Uzmanı')] /* R01: eski Sicil Sorumlusu teyidi */, nesneTuru: 'Kurum Bilgi Talebi', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Bilgi Değişikliği Talebi', nesneTuru: 'Kuruluş', nesneKimligi: u.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');
       return { durum: 'Teyit Bekliyor', talep: t.kimlik };
@@ -131,7 +131,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const t = (await c.query(`INSERT INTO kurum_kabul_itirazi (kurulus_ref, karar_asamasi, gerekce, itiraz_eden_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [u.kimlik, u.kayit_asamasi, gerekce, o.kullanici])).rows[0];
       const gun = Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'kabul_itirazi_karar_suresi_gun'`)).rows[0]?.deger ?? 0); // YG-1662
-      await kartAc(c, { tur: 'Firma Kabul İtirazı', baslik: `${u.ticari_unvan} · Kabul Kararı İtirazı`, ozet: gerekce.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')], nesneTuru: 'Kurum Kabul İtirazı', nesneKimligi: t.kimlik, sonZaman: gun > 0 ? new Date(Date.now() + gun * 86_400_000) : null });
+      await kartAc(c, { tur: 'Firma Kabul İtirazı', baslik: `${u.ticari_unvan} · Kabul Kararı İtirazı`, ozet: gerekce.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Genel Müdür Yardımcısı')] /* R01: nihai kabul kararını Strateji ve Paydaş İlişkileri Direktörü verdiğinden itiraz GMY'ye çıkar (YG-1034) */, nesneTuru: 'Kurum Kabul İtirazı', nesneKimligi: t.kimlik, sonZaman: gun > 0 ? new Date(Date.now() + gun * 86_400_000) : null });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kabul Kararı İtirazı', nesneTuru: 'Kuruluş', nesneKimligi: u.kimlik, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');
       return { durum: 'İncelemede' };
@@ -139,7 +139,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1662: itiraz kararı Kabul / Kısmi Kabul / Ret; Kabul ve Kısmi Kabulde başvuru yeniden incelemeye döner, kabul edilen kısım incelemeye yazılır.
-  const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
+  const BTD = 'Genel Müdür Yardımcısı'; // R01 (CEO 19.12.2026): firma kabul itirazı GMY'de
   const btdMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, BTD])).rowCount);
   s.get('/kurum-kabul-itirazlari', oturumlu, async (i, y) => {
     if (!(await btdMi(i.oturum!.kullanici))) return yok(y);
@@ -161,7 +161,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`UPDATE kurum_kabul_itirazi SET durum = $2, itiraz_karari = $3, kabul_edilen_kisim = $4, karar_gerekcesi = $5, karar_veren_ref = $6, karar_zamani = now() WHERE kimlik = $1`, [id, kabul ? 'Kabul Edildi' : 'Reddedildi', g.karar, g.kabulEdilen?.trim() || null, g.gerekce.trim(), o.kullanici]);
       if (kabul) {
         await kurulusGuncelle(c, { kimlik: t.kurulus_ref }, { kayit_asamasi: 'İncelemede', kabul_karar_zamani: null, guncelleme_zamani: SIMDI });
-        await kartAc(c, { tur: 'İtiraz Sonrası Yeniden İnceleme', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${t.ticari_unvan} · İtiraz Sonrası Yeniden İnceleme`, ozet: `${g.karar}${g.kabulEdilen?.trim() ? ` · Kabul edilen kısım: ${g.kabulEdilen.trim()}` : ''} · ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: await rolId(c, 'Firma Yönetimi Müdürü'), nesneTuru: 'Kuruluş', nesneKimligi: t.kurulus_ref });
+        await kartAc(c, { tur: 'İtiraz Sonrası Yeniden İnceleme', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${t.ticari_unvan} · İtiraz Sonrası Yeniden İnceleme`, ozet: `${g.karar}${g.kabulEdilen?.trim() ? ` · Kabul edilen kısım: ${g.kabulEdilen.trim()}` : ''} · ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: await rolId(c, 'Paydaş Yönetimi Uzmanı'), nesneTuru: 'Kuruluş', nesneKimligi: t.kurulus_ref });
       }
       await kartKapat(c, 'Firma Kabul İtirazı', id, kabul ? 'Onaylandı' : 'Reddedildi');
       await bildir(c, { olay: `kurum-itiraz:${id}`, kullanicilar: [t.itiraz_eden_ref], baslik: 'Kabul Kararı İtirazı', ozet: g.karar === 'Kabul' ? 'İtirazınız kabul edildi; başvurunuz yeniden incelenecektir.' : g.karar === 'Kısmi Kabul' ? `İtirazınız kısmen kabul edildi; başvurunuz kabul edilen kısım yönünden yeniden incelenecektir: ${g.kabulEdilen!.trim()}` : 'İtirazınız kabul edilmedi.' });
@@ -195,23 +195,23 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     if (!u) return yok(y);
     const eposta = g.eposta?.trim();
     if (!g.ad?.trim() || !eposta || !EPOSTA.test(eposta)) return y.code(400).send({ hata: 'Ad soyad ve geçerli e-posta girmenizi rica ederiz.' });
-    if ((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [eposta])).rowCount) return y.code(409).send({ hata: 'Bu e-posta adresiyle kayıtlı hesap bulunmaktadır; Sicil Sorumlusu ile görüşmenizi rica ederiz.' });
+    if ((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [eposta])).rowCount) return y.code(409).send({ hata: 'Bu e-posta adresiyle kayıtlı hesap bulunmaktadır; Paydaş Yönetimi Uzmanı ile görüşmenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM kurum_kullanici_talebi WHERE lower(eposta COLLATE "C") = lower($1::text COLLATE "C") AND durum = 'Teyit Bekliyor'`, [eposta])).rowCount) return y.code(409).send({ hata: 'Bu adres için teyit bekleyen talep bulunmaktadır.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       const t = (await c.query(`INSERT INTO kurum_kullanici_talebi (kurulus_ref, ad_soyad, eposta, telefon, talep_eden_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [u.kimlik, g.ad.trim(), eposta, g.telefon?.trim() || null, o.kullanici])).rows[0];
-      await kartAc(c, { tur: 'Kurum Kullanıcı Teyidi', baslik: `${u.ticari_unvan} · Kullanıcı Talebi`, ozet: `${g.ad.trim()} · ${eposta}`, hazirlayan: o.kullanici, zincir: [await rolId(c, KURUM_YONLENDIRME[u.kayit_rolu] ?? 'Sicil Sorumlusu')], nesneTuru: 'Kurum Kullanıcı Talebi', nesneKimligi: t.kimlik });
+      await kartAc(c, { tur: 'Kurum Kullanıcı Teyidi', baslik: `${u.ticari_unvan} · Kullanıcı Talebi`, ozet: `${g.ad.trim()} · ${eposta}`, hazirlayan: o.kullanici, zincir: [await rolId(c, KURUM_YONLENDIRME[u.kayit_rolu] ?? 'Paydaş Yönetimi Uzmanı')], nesneTuru: 'Kurum Kullanıcı Talebi', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Kullanıcı Talebi', nesneTuru: 'Kuruluş', nesneKimligi: u.kimlik, yeni: { eposta }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');
       return { durum: 'Teyit Bekliyor', talep: t.kimlik };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
-  // YG-1053: dış taraf ayrılışı veya görev değişikliğini e-posta/telefon/yazıyla bildirdiyse Sicil Sorumlusu veya Müşteri ve Paydaş İlişkileri Müdürü kaydeder; hesap hemen kapanır, bildirim zamanı ve kanalı tutulur.
+  // YG-1053: dış taraf ayrılışı veya görev değişikliğini e-posta/telefon/yazıyla bildirdiyse Paydaş Yönetimi Uzmanı veya Müşteri ve Paydaş Gelişim Uzmanı kaydeder; hesap hemen kapanır, bildirim zamanı ve kanalı tutulur.
   s.post('/dis-kullanici/:id/ayrilis-bildirimi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; kanal?: string; bildirimZamani?: string; aciklama?: string };
-    if (o.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Sicil Sorumlusu', 'Müşteri ve Paydaş İlişkileri Müdürü')`, [o.kullanici])).rowCount) return yok(y);
+    if (o.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Paydaş Yönetimi Uzmanı', 'Müşteri ve Paydaş Gelişim Uzmanı')`, [o.kullanici])).rowCount) return yok(y);
     const h = (await b.db.query(`SELECT ad_soyad, hesap_durumu, kullanici_grubu FROM kullanici_hesabi WHERE kimlik = $1`, [id])).rows[0];
     if (!h || h.kullanici_grubu === 'LGM İç Rolü') return yok(y);
     if (!['Ayrılış', 'Görev Değişikliği'].includes(g.tur ?? '') || !['E-posta', 'Telefon', 'Yazı'].includes(g.kanal ?? '') || !g.bildirimZamani || Number.isNaN(Date.parse(g.bildirimZamani))) return y.code(400).send({ hata: 'Bildirim türü, kanalı ve bildirim zamanı zorunludur.' });
@@ -229,11 +229,11 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
-  // YG-1004: kurum bildirdiğinde hesap hemen kapanır, oturumları biter; Sicil Sorumlusu 24 saat içinde kaydı gözden geçirir. Hesap yeni temsilciye devredilmez.
+  // YG-1004: kurum bildirdiğinde hesap hemen kapanır, oturumları biter; Paydaş Yönetimi Uzmanı 24 saat içinde kaydı gözden geçirir. Hesap yeni temsilciye devredilmez.
   s.post('/kurum/kullanici/:id/kapat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const u = await kurumum(o.kullanici); const gerekce = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
     if (!u) return yok(y);
-    if (id === o.kullanici) return y.code(409).send({ hata: 'Kendi hesabınızı kapatmak için kurumunuzdan başka bir kullanıcı veya Sicil Sorumlusu ile görüşmenizi rica ederiz.' });
+    if (id === o.kullanici) return y.code(409).send({ hata: 'Kendi hesabınızı kapatmak için kurumunuzdan başka bir kullanıcı veya Paydaş Yönetimi Uzmanı ile görüşmenizi rica ederiz.' });
     const h = (await b.db.query(`SELECT h.ad_soyad, h.hesap_durumu FROM kurulus_kullanici x JOIN kullanici_hesabi h ON h.kimlik = x.kullanici_ref WHERE x.kurulus_ref = $1 AND x.kullanici_ref = $2`, [u.kimlik, id])).rows[0];
     if (!h) return yok(y);
     if (h.hesap_durumu === 'Kapalı') return y.code(409).send({ hata: 'Bu hesap kapalıdır.' });
@@ -243,7 +243,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await hesapGuncelle(c, { kimlik: id }, { hesap_durumu: 'Kapalı' });
       await oturumlariSonlandir(c, { kullanici: id }, 'Güvenlik sınırlaması');
-      const sicil = await rolId(c, 'Sicil Sorumlusu');
+      const sicil = await rolId(c, 'Paydaş Yönetimi Uzmanı');
       await kartAc(c, { tur: 'Çalışan Ayrıldı Bildirimi', kategori: 'gorev', baslik: `${u.ticari_unvan} · Çalışan Ayrıldı Bildirimi`, ozet: `${h.ad_soyad} · ${gerekce}`.slice(0, 200), sahipRol: sicil, sonZaman: new Date(Date.now() + 24 * 3_600_000), nesneTuru: 'Kullanıcı', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Kullanıcısı Kapatıldı', nesneTuru: 'Kullanıcı', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');

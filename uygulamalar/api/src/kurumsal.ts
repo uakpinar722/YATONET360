@@ -12,7 +12,7 @@ import { sayiGirdi } from './yat.js';
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLLER = ['İzleyici', 'Talep Açan', 'Onaylayan'];
-const GRUP = 'Kurumsal Müşteri'; const ROL = 'Kurumsal Müşteri Kullanıcısı'; const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü';
+const GRUP = 'Kurumsal Müşteri'; const ROL = 'Kurumsal Müşteri Kullanıcısı'; const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı';
 
 /** YG-530: kurumsal müşterinin dosyasında durum bildirimi kurumun Onaylayan kullanıcılarına sistem içi ve e-postayla gider; kurumsal değilse 0 döner. */
 export async function kurumsalaBildir(db: Db, dosya: string, g: { olay: string; baslik: string; ozet: string }): Promise<number> {
@@ -49,10 +49,10 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
   const mpmMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, MPM])).rowCount);
   const adresVar = async (e: string) => Boolean((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [e])).rowCount);
 
-  // Kurumu ve ilk yetkiliyi A53 Müşteri ve Paydaş İlişkileri Müdürü tanımlar; sınır Ek-2'den gelir.
+  // Kurumu ve ilk yetkiliyi A53 Müşteri ve Paydaş Gelişim Uzmanı tanımlar; sınır Ek-2'den gelir.
   s.post('/kurumsal-kurum', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; ek2Siniri?: number; yetkiliAd?: string; yetkiliEposta?: string; yetkiliTelefon?: string; eImzaSarti?: boolean };
-    if (!(await mpmMi(o.kullanici))) return y.code(403).send({ hata: 'Kurumu Müşteri ve Paydaş İlişkileri Müdürü tanımlar.' });
+    if (!(await mpmMi(o.kullanici))) return y.code(403).send({ hata: 'Kurumu Müşteri ve Paydaş Gelişim Uzmanı tanımlar.' });
     if (!g.tarafNo?.trim() || !(sayiGirdi(g.ek2Siniri) && Number(g.ek2Siniri) >= 0) || !g.yetkiliAd?.trim() || !g.yetkiliEposta || !EPOSTA.test(g.yetkiliEposta.trim())) return y.code(400).send({ hata: 'Taraf no, Ek-2 sınırı, yetkili adı ve e-postasını girmenizi rica ederiz.' });
     const t = (await b.db.query(`SELECT kimlik, unvan_ad_soyad FROM taraf WHERE taraf_no = $1 AND musteri_turu = 'Kurumsal Müşteri'`, [g.tarafNo.trim()])).rows[0];
     if (!t) return y.code(404).send({ hata: 'Bu numarada kurumsal müşteri kaydı bulunamadı.' });
@@ -70,10 +70,10 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
-  // YG-208: Ek-2'deki güvenli elektronik imza özel hükmü; Müşteri ve Paydaş İlişkileri Müdürü işler, sonraki sözleşmelere uygulanır.
+  // YG-208: Ek-2'deki güvenli elektronik imza özel hükmü; Müşteri ve Paydaş Gelişim Uzmanı işler, sonraki sözleşmelere uygulanır.
   s.post('/kurumsal-kurum/:id/e-imza', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sart?: boolean };
-    if (!(await mpmMi(o.kullanici))) return y.code(403).send({ hata: 'Ek-2 hükmünü Müşteri ve Paydaş İlişkileri Müdürü işler.' });
+    if (!(await mpmMi(o.kullanici))) return y.code(403).send({ hata: 'Ek-2 hükmünü Müşteri ve Paydaş Gelişim Uzmanı işler.' });
     if (typeof g.sart !== 'boolean') return y.code(400).send({ hata: 'E-imza şartını belirtiniz.' });
     const r = await b.db.query(`UPDATE kurumsal_kurum SET e_imza_sarti = $2 WHERE kimlik::text = $1 RETURNING kimlik`, [id, g.sart]);
     if (!r.rowCount) return yok(y);
@@ -88,7 +88,7 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
     return { kurum: u.unvan, kurumId: u.kurum_ref, ek2Siniri: u.ek2_onay_siniri, yetkili: u.yetkili, rol: u.rol, kullanicilar: kullanicilar.map((x) => ({ ...x, ben: x.kimlik === i.oturum!.kullanici })) };
   });
 
-  // YG-1563: onay adımı yok; Müşteri ve Paydaş İlişkileri Müdürüne bilgi gider.
+  // YG-1563: onay adımı yok; Müşteri ve Paydaş Gelişim Uzmanına bilgi gider.
   s.post('/kurumsal/kullanici', oturumlu, async (i, y) => {
     const o = i.oturum!; const u = await kurumsalKullanici(b.db, o.kullanici); const g = (i.body ?? {}) as { ad?: string; eposta?: string; telefon?: string; rol?: string; sinir?: number };
     if (!u) return yok(y);
@@ -112,7 +112,7 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const u = await kurumsalKullanici(b.db, o.kullanici); const gerekce = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
     if (!u) return yok(y);
     if (!u.yetkili) return y.code(403).send({ hata: 'Hesabı kurum yetkiliniz kapatır.' });
-    if (id === o.kullanici) return y.code(409).send({ hata: 'Kendi hesabınızı kapatmak için Müşteri ve Paydaş İlişkileri Müdürü ile görüşmenizi rica ederiz.' });
+    if (id === o.kullanici) return y.code(409).send({ hata: 'Kendi hesabınızı kapatmak için Müşteri ve Paydaş Gelişim Uzmanı ile görüşmenizi rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM kurumsal_kullanici WHERE kullanici_ref = $1 AND kurum_ref = $2`, [id, u.kurum_ref])).rowCount) return yok(y);
     if (!gerekce) return y.code(400).send({ hata: 'Kapatma nedenini yazmanızı rica ederiz.' });
     await hesapGuncelle(b.db, { kimlik: id }, { hesap_durumu: 'Kapalı' });

@@ -7,7 +7,7 @@ import { SIMDI, esit, personelZimmetKayitEkle, personelZimmetKayitGuncelle } fro
 import { ceoGirisEngeli, ceoMu } from './ceo_kurali.js';
 
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
-const ZIMMET_ROL = ['İdari İşler Sorumlusu', 'İdari İşler Müdürü', 'İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu'];
+const ZIMMET_ROL = ['İdari İşler Uzmanı', 'İnsan Kaynakları Uzmanı'];
 
 export function personelEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };

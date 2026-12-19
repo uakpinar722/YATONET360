@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rolId } from '../src/ihbar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-// YG-1583, YG-1587: Müdür Yardımcısının Atama sayfası yalnız vekâlette görünür; YATONET önerisi ve yük ile, kabul adımı olmadan atanır.
-const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', omy: 'Operasyon Müdür Yardımcısı', tm: 'Teknik Müdür', tmy: 'Teknik Müdür Yardımcısı', tu: 'Teknik Uzman', ty: 'Teknik Yönetici' };
+// YG-1583, YG-1587 (R01): Müdür Yardımcısı kalktı; Operasyon Müdürü ve Teknik Müdürün vekili Teknik ve Operasyon Direktörüdür. Atama sayfası vekile yalnız vekâlette görünür; YATONET önerisi ve yük ile, kabul adımı olmadan atanır.
+const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', omy: 'Teknik ve Operasyon Direktörü', tm: 'Teknik Müdür', tmy: 'Teknik ve Operasyon Direktörü', tu: 'Teknik Uzman', ty: 'Teknik Müdür' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_atama_sayfasi', KADRO); });
 afterAll(async () => { await o.kapat(); });
@@ -36,8 +36,8 @@ describe('Atama sayfası (YG-1583, YG-1587)', () => {
     const t = (await o.ist('GET', '/api/atama-sayfasi', await o.gir('tmy'))).json();
     expect(t.operasyon).toBeUndefined();
     const tk = t.teknik.kuyruk.find((x: { kimlik: string }) => x.kimlik === d.kimlik);
-    expect(tk.eksik).toEqual(['Teknik Uzman', 'Teknik Yönetici']);
-    expect(tk.oneri).toEqual({ 'Teknik Uzman': o.K.tu, 'Teknik Yönetici': o.K.ty });
-    expect(Object.keys(t.teknik.ekip)).toEqual(['Teknik Uzman', 'Teknik Yönetici', 'Saha Sorumlusu']);
+    expect(tk.eksik).toEqual(['Teknik Uzman', 'Teknik Müdür']);
+    expect(tk.oneri).toEqual({ 'Teknik Uzman': o.K.tu, 'Teknik Müdür': o.K.ty });
+    expect(Object.keys(t.teknik.ekip)).toEqual(['Teknik Uzman', 'Teknik Müdür', 'Saha Koordinatörü']);
   });
 });

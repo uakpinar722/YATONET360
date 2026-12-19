@@ -6,7 +6,7 @@ import { sahaSureIsle } from '../src/saha_kayit.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü', kk: 'Kalite Uzmanı (Kalite Kontrolör)', ik: 'İnsan Kaynakları Sorumlusu', km: 'Kalite Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', kk: 'Kalite Uzmanı', ik: 'İnsan Kaynakları Uzmanı', km: 'Kalite Uzmanı' };
 let o: Ortam; let f: string; let fC: string; let fK: string; let f2C: string;
 const disGir = async (ad: string, kurulus: string) => {
   const oz = await parolaOzetle('Sinama-Parolasi-2026!'); const ep = `${ad}@deneme.yatonet.local`;
@@ -23,7 +23,7 @@ const disGir = async (ad: string, kurulus: string) => {
 const isEmri = async (statu = 'Aktif', ek: Record<string, unknown> = {}) => {
   await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); // kapasite sınırı sınanmıyor
   const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
-  await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Kontrolör',$3)`, [d.kimlik, o.K.kk, o.K.ds]);
+  await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d.kimlik, o.K.kk, o.K.ds]);
   const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, baslangic_tarihi, hedef_bitis_tarihi, statu, hazirlayan_ref, teknik_kabul_sonucu, yayim_zamani, firma_kabul_zamani) VALUES ($1,'ON',$2,$3,'M','K',1000,now() - interval '10 days',now() - interval '2 days',$4,$5,$6,now() - interval '11 days',now() - interval '11 days') RETURNING kimlik`, [`${d.dosyaNo}-ON01`, d.kimlik, f, statu, o.K.ds, ek.kabul ?? null])).rows[0].kimlik as string;
   return { d, e };
 };
@@ -56,9 +56,9 @@ describe('günlük kayıt (YG-1574, YG-381)', () => {
     expect((await o.ist('GET', '/api/firma-portal/gunluk', fC)).json().acik.some((x: { is_emri: string }) => x.is_emri === e)).toBe(true);
     const tam = { faaliyet: 'Söküm', fotograflar: [b1], sonrakiPlan: 'Montaj', sorumlu: 'Usta', engel: 'Parça gecikti', olcumler: 'Şaft salgısı 0,05 mm' };
     expect((await o.ist('POST', u, fC, { ...tam, olcumler: '', kapat: true })).statusCode).toBe(400); // YG-504
-    { // YG-053: Saha Sorumlusu yoksa saha düzeni beyanı zorunlu; uygun değilse Dosya Sorumlusuna açık konu
-      const ss = (await o.sup.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN is_emri e ON e.dosya_ref = a.dosya_ref WHERE e.kimlik = $1 AND a.rol = 'Saha Sorumlusu' AND a.bitis_zamani IS NULL`, [e])).rowCount;
-      if (!ss) { const r0 = await o.ist('POST', u, fC, { ...tam, kapat: true }); expect(r0.statusCode).toBe(400); expect(r0.json().hata).toContain('Saha Sorumlusu atanmamıştır'); }
+    { // YG-053: Saha Koordinatörü yoksa saha düzeni beyanı zorunlu; uygun değilse Dosya Sorumlusuna açık konu
+      const ss = (await o.sup.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN is_emri e ON e.dosya_ref = a.dosya_ref WHERE e.kimlik = $1 AND a.rol = 'Saha Koordinatörü' AND a.bitis_zamani IS NULL`, [e])).rowCount;
+      if (!ss) { const r0 = await o.ist('POST', u, fC, { ...tam, kapat: true }); expect(r0.statusCode).toBe(400); expect(r0.json().hata).toContain('Saha Koordinatörü atanmamıştır'); }
     }
     expect((await o.ist('POST', u, fC, { ...tam, sahaDuzeni: 'Malzeme iskelede dağınık', kapat: true })).json().durum).toBe('Kapatıldı');
     expect((await o.sup.query(`SELECT saha_duzeni FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0].saha_duzeni).toBe('Malzeme iskelede dağınık');
@@ -117,7 +117,7 @@ describe('düzeltme, yeniden başlatma, toplantı, eskalasyon (YG-380, YG-262, Y
     expect((await o.ist('POST', u, await o.gir('ds'), { belge: b1 })).statusCode).toBe(200);
     expect((await o.ist('POST', u, await o.gir('ds'), { belge: b1 })).statusCode).toBe(409);
     expect((await o.kart('Sapma Kaydı', r.json().kimlik)).durum).toBe('Tamamlandı');
-    const oz = (await o.ist('GET', `/api/firma/${f}/sapma-ozeti`, await o.gir('fym'))).json(); expect(oz.find((x: { tur: string }) => x.tur === 'Kalite')).toMatchObject({ adet: 1, acik: 0 });
+    const oz = (await o.ist('GET', `/api/firma/${f}/sapma-ozeti`, await o.gir('sc'))).json(); expect(oz.find((x: { tur: string }) => x.tur === 'Kalite')).toMatchObject({ adet: 1, acik: 0 });
     expect((await o.ist('GET', `/api/firma/${f}/sapma-ozeti`, await o.gir('ds'))).statusCode).toBe(404);
   });
   it('durdurulan işi yalnız Teknik Müdür başlatır; işi durduran açık uygunsuzluk varken başlamaz; firma durdurması ekibe bildirilir', async () => {
@@ -139,10 +139,10 @@ describe('düzeltme, yeniden başlatma, toplantı, eskalasyon (YG-380, YG-262, Y
     expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE $2`, [o.K.km, `is-emri-durdu:${e}%`])).rowCount).toBe(0); // Teknik Uzman durdurdu
     expect((await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE $2`, [fK, `bld79:${e}%`])).rows[0]?.ozet).toContain('durdurulmasını'); // YG-1505 BLD-79
   });
-  it('Kalite Kontrolörün İşi Durdur kararı Kalite Müdürüne de gider (T-YG1686)', async () => {
+  it('Kalite Uzmanının İşi Durdur kararı Kalite Uzmanına de gider (T-YG1686)', async () => {
     const { e } = await isEmri();
     const d = (await o.sup.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1`, [e])).rows[0].dosya_ref;
-    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Kontrolör',$2) ON CONFLICT DO NOTHING`, [d, o.K.kk]);
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$2) ON CONFLICT DO NOTHING`, [d, o.K.kk]);
     const r = await o.ist('POST', `/api/is-emri/${e}/sapma`, await o.gir('kk'), { tur: 'Yöntem', aciklama: 'Kaynak dikişi şartnameye aykırı', karar: 'İşi Durdur' });
     expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE $2`, [o.K.km, `is-emri-durdu:${e}%`])).rowCount).toBe(1);
@@ -151,7 +151,7 @@ describe('düzeltme, yeniden başlatma, toplantı, eskalasyon (YG-380, YG-262, Y
     const { e } = await isEmri('Başlangıç Kontrolünde'); const u = `/api/is-emri/${e}/baslangic-toplantisi`;
     const { baslangicToplantiEngeli } = await import('../src/saha_kayit.js');
     expect(await baslangicToplantiEngeli(o.db, e, 'KN')).toBeNull(); expect(await baslangicToplantiEngeli(o.db, e, 'AC')).toBeNull(); expect(await baslangicToplantiEngeli(o.db, e, 'ON')).toContain('toplantısı');
-    const g = { tarih: '2026-11-04', katilimcilar: 'Saha Sorumlusu, Firma Yetkilisi', konusulanlar: 'İSG', kisaForm: true };
+    const g = { tarih: '2026-11-04', katilimcilar: 'Saha Koordinatörü, Firma Yetkilisi', konusulanlar: 'İSG', kisaForm: true };
     expect((await o.ist('POST', u, await o.gir('tu'), g)).statusCode).toBe(403);
     expect((await o.ist('POST', u, await o.gir('ds'), { ...g, katilimcilar: '' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, await o.gir('ds'), g)).statusCode).toBe(200);
@@ -175,7 +175,7 @@ describe('düzeltme, yeniden başlatma, toplantı, eskalasyon (YG-380, YG-262, Y
     { // YG-535: 10 gün kala 14 günlük kademe hatırlatması bir kez
       await o.sup.query(`UPDATE kurulus SET sonraki_gozden_gecirme_tarihi = current_date + 10 WHERE kimlik = $1`, [a]);
       await sahaSureIsle(o.db); await sahaSureIsle(o.db);
-      expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'Yeni Firma · Gözden Geçirme 14 Gün İçinde'`, [o.K.fym])).rows[0].n).toBeGreaterThanOrEqual(1);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'Yeni Firma · Gözden Geçirme 14 Gün İçinde'`, [o.K.sc]) /* R01: hatırlatma Paydaş Yönetimi Uzmanına */).rows[0].n).toBeGreaterThanOrEqual(1);
       expect((await o.sup.query(`SELECT count(*)::int n FROM zamanlanmis_is WHERE ad = 'Firma Gözden Geçirme Hatırlatma' AND anahtar LIKE $1`, [`${a}:%`])).rows[0].n).toBe(1);
     }
     await o.ist('POST', `/api/firma/${k}/statu-onerisi`, await o.gir('sc'), { risk: 'Standart', gerekce: 'Gözden geçirildi' }); // YG-360
@@ -305,12 +305,12 @@ describe('onarım zarfı genişlemesi (YG-407)', () => {
 });
 
 describe('menfaat talebi bildirimi (YG-412)', () => {
-  it('firma kendi iş emrinden bildirir; görev Hukuk ve Uyum Direktörüne düşer; başkası listeyi göremez', async () => {
+  it('firma kendi iş emrinden bildirir; görev Hukuk, Risk ve Uyum Direktörüne düşer; başkası listeyi göremez', async () => {
     const { e } = await isEmri(); const u = `/api/firma-portal/is-emri/${e}/menfaat-bildirimi`;
     expect((await o.ist('POST', u, f2C, { kaynak: 'Kaptan', aciklama: 'A' })).statusCode).toBe(404);
     expect((await o.ist('POST', u, fC, { kaynak: 'Diğer', aciklama: 'A' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, fC, { kaynak: 'Kaptan', aciklama: 'Komisyon istendi' })).statusCode).toBe(200);
-    const k = (await o.sup.query(`SELECT r.rol_adi FROM is_karti c JOIN menfaat_bildirimi m ON m.kimlik::text = c.nesne_kimligi JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE m.is_emri_ref = $1`, [e])).rows[0]; expect(k.rol_adi).toBe('Hukuk ve Uyum Direktörü');
+    const k = (await o.sup.query(`SELECT r.rol_adi FROM is_karti c JOIN menfaat_bildirimi m ON m.kimlik::text = c.nesne_kimligi JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE m.is_emri_ref = $1`, [e])).rows[0]; expect(k.rol_adi).toBe('Hukuk, Risk ve Uyum Direktörü');
     expect((await o.ist('GET', '/api/menfaat-bildirimleri', await o.gir('tu'))).statusCode).toBe(404);
   });
 });

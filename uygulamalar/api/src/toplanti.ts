@@ -50,7 +50,7 @@ export async function gundemUret(db: Db, kod: string): Promise<string | null> {
       (SELECT string_agg(dosya_no, ', ' ORDER BY dosya_no) FROM (SELECT dosya_no FROM dosya WHERE oncelik = 'Kritik' AND statu NOT IN ('Kapalı', 'Teknik Kapalı') ORDER BY dosya_no LIMIT 10) x) kritik`)).rows[0];
   // YG-584: performans göstergeleri (Cilt I §9) gündeme girer; haftalık operasyonda Operasyon, Teknik ve Kalite göstergeleri, aylık yönetimde tümü. Kritik sapma ve inceleme gerekenler önce.
   const { gostergeleriHesapla } = await import('./gosterge.js');
-  const birimler = kod === 'TPL-02' ? new Set(['Operasyon Müdürlüğü', 'Teknik Müdürlük', 'Kalite Müdürlüğü']) : null;
+  const birimler = kod === 'TPL-02' ? new Set(['Operasyon Müdürlüğü', 'Teknik Müdürlük', 'Hukuk, Risk ve Uyum Direktörlüğü']) : null;
   const sira = { kirmizi: 0, sari: 1, yesil: 2 } as const;
   const kpi = (await gostergeleriHesapla(db, (x) => !birimler || birimler.has(x))).filter((g) => g.deger !== null)
     .sort((a, c) => (a.renk ? sira[a.renk] : 3) - (c.renk ? sira[c.renk] : 3))
@@ -58,7 +58,7 @@ export async function gundemUret(db: Db, kod: string): Promise<string | null> {
   return [`Süresi Aşan Onay: ${rows[0].n}`, `Süresi Aşan Görev ve İşlem: ${s.gorev}`, `Hedef Süresi Aşan Dosya Süresi: ${s.sure}`, `Açık Uygunsuzluk: ${s.uyg} (Kritik/Majör: ${s.agir}; hedef süresi geçen: ${s.gecen})`, `Kritik Öncelikli Açık Dosyalar: ${s.kritik ?? 'Yok'}`, ...(kpi.length ? kpi : ['Göstergeler: Hesaplanabilir veri yok'])].join('\n');
 }
 
-/** YG-1599: Kapsam Hazırlık Toplantısı (TPL-06) kapanınca dosyada "Fiyat Teklifi Hazırla" görevi Ticari Sorumluya açılır; açık görev varsa toplantı kararı özete eklenir. Hazırlanan teklif varsa görev açılmaz. */
+/** YG-1599: Kapsam Hazırlık Toplantısı (TPL-06) kapanınca dosyada "Fiyat Teklifi Hazırla" görevi Muhasebe ve Finans Uzmanına açılır; açık görev varsa toplantı kararı özete eklenir. Hazırlanan teklif varsa görev açılmaz. */
 export async function kapsamToplantisiGorevi(db: Db, toplanti: string): Promise<boolean> {
   const t = (await db.query(`SELECT t.tpl_kod, t.dosya_ref, t.tutanak, d.dosya_no, d.ticari_sorumlu_ref FROM toplanti t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [toplanti])).rows[0];
   if (!t || t.tpl_kod !== 'TPL-06') return false;
@@ -70,7 +70,7 @@ export async function kapsamToplantisiGorevi(db: Db, toplanti: string): Promise<
   if (await kartGuncelle(db, { tur: 'Fiyat Teklifi Hazırla', nesne: [nesne, String(t.dosya_ref)], durum: ['Bekliyor'] }, { ozetEk: ` ${ozet}` })) return true;
   if ((await db.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu IN ('Taslak', 'İç Onayda') LIMIT 1`, [t.dosya_ref])).rowCount) return false;
   const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js');
-  await kartAc(db, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${t.dosya_no} · Fiyat Teklifi Hazırla`, ozet, ...(t.ticari_sorumlu_ref ? { sahipKullanici: t.ticari_sorumlu_ref } : { sahipRol: await rolId(db, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)') }), nesneTuru: cetvel ? 'Kapsam Cetveli' : 'Dosya', nesneKimligi: nesne });
+  await kartAc(db, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${t.dosya_no} · Fiyat Teklifi Hazırla`, ozet, ...(t.ticari_sorumlu_ref ? { sahipKullanici: t.ticari_sorumlu_ref } : { sahipRol: await rolId(db, 'Muhasebe ve Finans Uzmanı') }), nesneTuru: cetvel ? 'Kapsam Cetveli' : 'Dosya', nesneKimligi: nesne });
   return true;
 }
 
@@ -341,8 +341,8 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-1363: gözden geçirme kontrol listesiyle yürür ve sabit kararla kapanır; sonuç sahibi rol veya tanımlama yetkilisi tarafından girilir.
   const KONTROL = ['Önceki dönem kararları uygulandı', 'Göstergeler hedefle karşılaştırıldı', 'Riskler ve uygunsuzluklar gözden geçirildi', 'Kaynak ve sorumluluklar yeterli'];
-  // TZ-5: türe özgü sorular; işin kontrol listesi ortak maddeler + onaylı sorular. Soruları Kalite Müdürü onaylar ve düzenler.
-  const KM = 'Kalite Müdürü';
+  // TZ-5: türe özgü sorular; işin kontrol listesi ortak maddeler + onaylı sorular. Soruları Hukuk, Risk ve Uyum Direktörü onaylar ve düzenler.
+  const KM = 'Hukuk, Risk ve Uyum Direktörü';
   s.get('/periyodik-is/:id/kontrol-listesi', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     const p = UUID.test(id) && i.oturum!.grup === 'LGM İç Rolü' ? (await b.db.query(`SELECT ad FROM periyodik_is WHERE kimlik = $1`, [id])).rows[0] : undefined; if (!p) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
@@ -356,7 +356,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/gozden-gecirme-sorulari', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { onayla?: string[]; duzenle?: { kimlik: string; soru?: string; aktif?: boolean }[]; ekle?: { periyodikAd: string; soru: string } };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, KM))).includes(o.kullanici)) return y.code(403).send({ hata: 'Gözden geçirme sorularını Kalite Müdürü onaylar ve düzenler.' });
+    if (!(await rolSahipleri(b.db, await rolId(b.db, KM))).includes(o.kullanici)) return y.code(403).send({ hata: 'Gözden geçirme sorularını Hukuk, Risk ve Uyum Direktörü onaylar ve düzenler.' });
     for (const d of g.duzenle ?? []) if (UUID.test(d.kimlik)) await b.db.query(`UPDATE gozden_gecirme_sorusu SET soru = coalesce($2, soru), aktif = coalesce($3, aktif), onayli = true, onaylayan_ref = $4, onay_zamani = now() WHERE kimlik = $1`, [d.kimlik, d.soru?.trim() || null, d.aktif ?? null, o.kullanici]);
     if (g.ekle?.periyodikAd && g.ekle.soru?.trim()) await b.db.query(`INSERT INTO gozden_gecirme_sorusu (periyodik_ad, soru, sira, onayli, onaylayan_ref, onay_zamani) SELECT $1, $2, coalesce(max(sira), 0) + 1, true, $3, now() FROM gozden_gecirme_sorusu WHERE periyodik_ad = $1 ON CONFLICT DO NOTHING`, [g.ekle.periyodikAd, g.ekle.soru.trim(), o.kullanici]);
     const on = (g.onayla ?? []).filter((x) => UUID.test(x));

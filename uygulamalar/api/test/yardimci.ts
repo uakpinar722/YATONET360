@@ -19,6 +19,8 @@ export interface Ortam {
   gir: (k: string) => Promise<string>;
   kart: (tur: string, nesne: string) => Promise<any>;
   karar: (id: string, k: string, kr: string, gerekce?: string) => Promise<any>;
+  /** R01: onay kartının kalan zincirini kadrodaki uygun kullanıcılarla sırayla yürütür (hazırlayan ve hariç tutulanlar karar vermez); geçilen makamların rol adlarını döner. */
+  zincirYurut: (id: string, haric?: string[]) => Promise<string[]>;
   dosyaAc: (e?: Record<string, unknown>, ac?: Record<string, unknown>) => Promise<{ kimlik: string; dosyaNo: string; talep: any }>;
   ekipKur: (id: string) => Promise<void>;
   ata: (id: string, kim: string, rol: string, yapan: string, e?: object) => Promise<any>;
@@ -64,6 +66,19 @@ export async function ortamKur(vt: string, kadro: Record<string, string>): Promi
     s, sup, db, sms, posta, K, ist, gir, ata,
     kart: async (tur, nesne) => (await sup.query(`SELECT * FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 ORDER BY olusturma_zamani DESC LIMIT 1`, [tur, nesne])).rows[0],
     karar: async (id, k, kr, gerekce) => ist('POST', `/api/is/${id}/karar`, await gir(k), { karar: kr, gerekce }),
+    zincirYurut: async (id, haric = []) => {
+      const gecilen: string[] = []; const yapan = new Set<string>(haric);
+      for (let i = 0; i < 8; i++) {
+        const k = (await sup.query(`SELECT k.durum, k.kademe, cardinality(k.zincir) n, k.hazirlayan_ref, r.rol_adi FROM is_karti k LEFT JOIN rol r ON r.kimlik = k.zincir[k.kademe + 1] WHERE k.kimlik = $1`, [id])).rows[0];
+        if (!k || k.durum !== 'Bekliyor' || k.kademe >= k.n) break;
+        const aday = Object.entries(kadro).find(([kk, rol]) => rol === k.rol_adi && K[kk] !== k.hazirlayan_ref && !yapan.has(kk));
+        if (!aday) throw new Error(`zincirdeki makam için kadroda uygun kullanıcı yok: ${k.rol_adi}`);
+        const r = await ist('POST', `/api/is/${id}/karar`, await gir(aday[0]), { karar: k.kademe + 1 === k.n ? 'Onayla' : 'Onaya Gönder' });
+        if (r.statusCode !== 200) throw new Error(`${k.rol_adi} kararı: ${r.statusCode} ${r.body}`);
+        gecilen.push(k.rol_adi); yapan.add(aday[0]);
+      }
+      return gecilen;
+    },
     dosyaAc: async (x = {}, ac = {}) => {
       const c = await gir('ds');
       const t = await ist('POST', '/api/ihbar', c, { kanal: 'Telefon', sahibiAdi: 'Kaptan', sahibiTuru: 'Yatın Kaptanı', yetkiDurumu: 'Doğrulandı', telefon: '+905550001111', konum: 'Marmaris', yatDurumu: 'Bağlı', ihtiyac: 'Hasar', yat: { adi: `Yat ${vt} ${++n}`, markaDiger: 'M', modelDiger: 'N', boy: 14, govde: 'Fiber', tur: 'Motor Yat', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' }, yatSahibi: { ad: 'Sahip', telefon: '+905550002222', eposta: `sahip${n}@deneme.yatonet.local` }, cevaplar: {}, ...x });
@@ -74,7 +89,7 @@ export async function ortamKur(vt: string, kadro: Record<string, string>): Promi
       return { ...r.json(), talep: t.json() };
     },
     ekipKur: async (id) => {
-      for (const [kim, rol, yapan] of [['ds', 'Dosya Sorumlusu', 'opm'], ['oy', 'Operasyon Yöneticisi', 'opm'], ['tu', 'Teknik Uzman', 'tm'], ['ty', 'Teknik Yönetici', 'tm']] as const) {
+      for (const [kim, rol, yapan] of [['ds', 'Dosya Sorumlusu', 'opm'], ['oy', 'Operasyon Müdürü', 'opm'], ['tu', 'Teknik Uzman', 'tm'], ['ty', 'Teknik Müdür', 'tm']] as const) {
         const r = await ata(id, kim, rol, yapan); expect(r.statusCode, r.body).toBe(200);
       }
       await sup.query(`INSERT INTO dosya_yat_degeri (dosya_ref, durum, deger_eur, ek_police_durumu) VALUES ($1,'Kesin',10000000,'Gerekli değil') ON CONFLICT DO NOTHING`, [id]); // Kapı; asıl akış yat_degeri.test.ts içinde

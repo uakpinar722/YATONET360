@@ -8,8 +8,8 @@ import { UUID } from './yat.js';
 type Db = Pool | PoolClient;
 
 /**
- * YG-1511: görüşme ses kaydına erişim yalnız dosyanın Dosya Sorumlusu ve yöneticisine (dosya ekibindeki Operasyon Yöneticisi),
- * dosyada şikâyet varsa Müşteri ve Paydaş İlişkileri Müdürüne, uyuşmazlık varsa Hukuk ve Uyum Direktörüne açıktır.
+ * YG-1511: görüşme ses kaydına erişim yalnız dosyanın Dosya Sorumlusu ve yöneticisine (dosya ekibindeki Operasyon Müdürü),
+ * dosyada şikâyet varsa Müşteri ve Paydaş Gelişim Uzmanına, uyuşmazlık varsa Hukuk, Risk ve Uyum Direktörüne açıktır.
  * Her dinleme kayda (erişim günlüğü ve değişiklik izi) yazılır. Saklama dosya kayıtlarıyla aynıdır (OPS-5, dosya kapanışından 60 ay);
  * dosya imhasında ses dosyası belge imhasıyla, özet imha metniyle gider. Ses kaydı belgesi genel belge indirmesinden açılmaz.
  */
@@ -19,10 +19,10 @@ export async function sesKaydiErisimi(db: Db, kullanici: string, dosya: string):
   const d = (await db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d) return null;
   if (d.dosya_sorumlusu_ref === kullanici) return 'Dosya Sorumlusu';
-  if ((await db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Yöneticisi' AND bitis_zamani IS NULL`, [dosya, kullanici])).rowCount) return 'Operasyon Yöneticisi';
+  if ((await db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [dosya, kullanici])).rowCount) return 'Operasyon Müdürü';
   const roller = (await db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows.map((r) => r.rol_adi as string);
-  if (roller.includes('Müşteri ve Paydaş İlişkileri Müdürü') && (await db.query(`SELECT 1 FROM garanti_sikayet WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) return 'Müşteri ve Paydaş İlişkileri Müdürü';
-  if (roller.includes('Hukuk ve Uyum Direktörü') && (await db.query(`SELECT 1 FROM uyusmazlik_kaydi WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) return 'Hukuk ve Uyum Direktörü';
+  if (roller.includes('Müşteri ve Paydaş Gelişim Uzmanı') && (await db.query(`SELECT 1 FROM garanti_sikayet WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) return 'Müşteri ve Paydaş Gelişim Uzmanı';
+  if (roller.includes('Hukuk, Risk ve Uyum Direktörü') && (await db.query(`SELECT 1 FROM uyusmazlik_kaydi WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) return 'Hukuk, Risk ve Uyum Direktörü';
   return null;
 }
 

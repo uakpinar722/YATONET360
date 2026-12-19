@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { RISKLER } from '../src/on_degerlendirme.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', oy: 'Operasyon Yöneticisi' };
+const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', oy: 'Operasyon Müdürü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test80', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -50,7 +50,7 @@ describe('RP-OPS-001 Ön Değerlendirme Raporu (YG-651)', () => {
   });
   it('kalite kontrolü olumsuzsa rapor Onaylı işaretlenmez; düzeltme yeni sürümle yapılır (YG-038)', async () => {
     const d = (await o.dosyaAc({}, {})).kimlik as string; await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d, o.K.ds]);
-    expect((await o.ata(d, 'oy', 'Operasyon Yöneticisi', 'opm')).statusCode).toBe(200);
+    expect((await o.ata(d, 'oy', 'Operasyon Müdürü', 'opm')).statusCode).toBe(200);
     const ds = await o.gir('ds'); const oy = await o.gir('oy'); const u = `/api/dosya/${d}/on-degerlendirme`; const on = (await o.sup.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [d])).rows[0].oncelik as string;
     const G: Record<string, unknown> = { sonBilgi: '2026-11-01', kaynaklar: 'K', yeterlilik: 'Yeterli', yeterlilikGerekcesi: 'G', uzmanliklar: 'U', sonuc: 'Yerinde Keşif Gerekli', yontem: 'Keşif', oncelikTeyidi: on, kapsam: 'K', kronoloji: 'K', olgular: 'O', beyanlar: 'B', sonrakiAdim: 'S', acikKonular: 'A', risk: Object.fromEntries(RISKLER.map((r) => [r, 'Hayır'])) };
     expect((await o.ist('POST', u, ds, G)).json().surum).toBe(1);

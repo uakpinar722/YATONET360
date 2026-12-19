@@ -23,12 +23,12 @@ export async function raporSonZamani(db: Db, oncelik: string, baslangic: Date): 
   return new Date(baslangic.getTime() + s * 3_600_000);
 }
 
-/** YG-200: teklif silsilesi raporun Teknik Müdür Yardımcısı ve Teknik Müdür kontrolünü beklemez; Teknik Yönetici kontrolü geçmiş rapor yeterlidir. Hasar dosyasında aranır. */
+/** YG-200: teklif silsilesi raporun Teknik Müdür kontrolünü beklemez; Teknik Müdür kontrolü geçmiş rapor yeterlidir. Hasar dosyasında aranır. */
 export async function raporEngeli(db: Db, dosya: string): Promise<string | null> {
   const d = (await db.query(`SELECT hizmet_turu FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (d.hizmet_turu !== 'Hasar onarımı') return null;
   const r = await db.query(`SELECT 1 FROM teknik_rapor t LEFT JOIN is_karti k ON k.tur = 'Teknik Rapor' AND k.nesne_kimligi = t.kimlik::text WHERE t.dosya_ref = $1 AND (t.durum = 'Onaylı' OR (t.durum = 'Kontrolde' AND k.kademe >= 1)) LIMIT 1`, [dosya]);
-  return r.rowCount ? null : 'Teklif için Teknik Yönetici kontrolünden geçmiş Teknik Rapor bekleniyor.';
+  return r.rowCount ? null : 'Teklif için Teknik Müdür kontrolünden geçmiş Teknik Rapor bekleniyor.';
 }
 
 export const RAPOR_REVIZYON_NEDENLERI = ['Kontrol iadesi', 'Yeni teknik bulgu', 'Ölçüm veya yazım hatası'];
@@ -201,7 +201,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
         const degisen = g.bulgular!.trim() !== f.bulgular || g.oneriler!.trim() !== f.onerilen_islemler;
         if (degisen) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Raporu Düzeltildi', nesneTuru: 'Teknik Rapor', nesneKimligi: r.kimlik, eski: { bulgular: f.bulgular, oneriler: f.onerilen_islemler }, yeni: { bulgular: g.bulgular, oneriler: g.oneriler }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       }
-      await kartAc(c, { tur: 'Teknik Rapor', baslik: `${no} · Teknik Rapor`, ozet: tur, oncelik: d.oncelik, sonZaman: son, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Teknik Yönetici'), await rolId(c, 'Teknik Müdür Yardımcısı'), await rolId(c, 'Teknik Müdür')], nesneTuru: 'Teknik Rapor', nesneKimligi: r.kimlik });
+      await kartAc(c, { tur: 'Teknik Rapor', baslik: `${no} · Teknik Rapor`, ozet: tur, oncelik: d.oncelik, sonZaman: son, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Teknik Müdür')], nesneTuru: 'Teknik Rapor', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, raporNo: no };
     });
   });
@@ -225,7 +225,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-662: katalog geliştirme kuyruğu. Ticari İşler Direktörü ve teknik yönetim tüm kuyruğu, dosya ekibi kendi dosyasının kalemlerini görür.
-  const KUYRUK_ROLLER = ['Ticari İşler Direktörü', 'Teknik Yönetici', 'Teknik Müdür Yardımcısı', 'Teknik Müdür'];
+  const KUYRUK_ROLLER = ['Ticari İşler Direktörü', 'Teknik Müdür'];
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2)`, [k, r])).rowCount);
   const KUYRUK_SQL = `SELECT q.kimlik, q.dosya_ref, d.dosya_no, q.aciklama, q.birim, q.durum, q.kartela_kodu, q.karar_gerekcesi, q.olusturma_zamani, o.islem oneri_islem FROM katalog_gelistirme_kaydi q JOIN dosya d ON d.kimlik = q.dosya_ref LEFT JOIN kart_onerisi o ON o.kimlik = q.kart_onerisi_ref`;
   s.get('/katalog-gelistirme', oturumlu, async (i, y) => {

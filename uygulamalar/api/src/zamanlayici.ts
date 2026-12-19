@@ -96,7 +96,7 @@ export async function hizmetHesabiIsle(db: Pool, simdi = new Date()): Promise<nu
   return rows.length;
 }
 
-/** YG-1316: gecikmiş, takılmış veya çakışan iş için Sistem Yöneticisine saatte en çok bir uyarı; etkilenen çıktılar uyarıda yazılır. */
+/** YG-1316: gecikmiş, takılmış veya çakışan iş için Bilgi İşlem Uzmanına saatte en çok bir uyarı; etkilenen çıktılar uyarıda yazılır. */
 export async function zamanlanmisIsDenetimi(db: Pool, simdi = new Date()): Promise<number> {
   const { rows } = await db.query(`SELECT ad, etki, periyot_sn, son_baslangic, son_bitis, son_cakisma,
       (son_bitis IS NULL OR son_bitis < $1::timestamptz - make_interval(secs => periyot_sn * $2)) AND son_baslangic < $1::timestamptz - make_interval(secs => periyot_sn * $2) gecikti,
@@ -113,14 +113,14 @@ export async function zamanlanmisIsDenetimi(db: Pool, simdi = new Date()): Promi
     const durum = r.gecikti ? 'son çalışması zamanında tamamlanmadı' : 'önceki çalışması bitmeden yeniden başlatılmak istendi';
     await kartAc(db, { tur: 'Zamanlanmış İş Uyarısı', kategori: 'islem', baslik: `${r.ad} · Otomatik Çalışma ${r.gecikti ? 'Gecikti' : 'Çakıştı'}`,
       ozet: `Program bu işi ${siklik} kendisi çalıştırır; ${durum}. Son Başarılı Tamamlanma: ${sonBitis}. Etkilenen Çıktılar: ${r.etki}. Ne Yapılmalı: Zamanlanmış İşler sayfasında hata kaydına bakınız; iş yeniden tamamlanınca bu kutuyu Tamamlandı olarak kapatınız.`,
-      oncelik: 'Yüksek', sahipRol: await rolId(db, 'Sistem Yöneticisi'), nesneTuru: 'Zamanlanmış İş', nesneKimligi: r.ad });
+      oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Zamanlanmış İş', nesneKimligi: r.ad });
     n++;
   }
   return n;
 }
 
 const KOK = ['Geçersiz veya engelli hedef', 'Sağlayıcı veya bağlantı hatası', 'Yanlış iletişim bilgisi', 'Diğer'];
-const BI = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Destek Sorumlusu', 'Sistem Yöneticisi'];
+const BI = ['Bilgi İşlem Uzmanı'];
 
 export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -138,7 +138,7 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
       arkaPlanIsi: await q(`SELECT ad, son_baslangic, son_bitis, son_hata FROM zamanlanmis_is_durumu WHERE iliski_kimligi = $1`),
     };
   });
-  // YG-510: role göre bildirim kuralı; Sistem Yöneticisi ve Bilgi İşlem tanımlar, değişiklik izlenir.
+  // YG-510: role göre bildirim kuralı; Bilgi İşlem Uzmanı ve Bilgi İşlem tanımlar, değişiklik izlenir.
   s.get('/bildirim-kurali', oturumlu, async (i, y) => {
     if (!(await bi(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return { roller: (await b.db.query(`SELECT rol_adi FROM rol ORDER BY rol_adi`)).rows.map((r) => r.rol_adi), kurallar: (await b.db.query(`SELECT r.rol_adi rol, k.tekrar_dakika, to_char(k.sessiz_baslangic, 'HH24:MI') sessiz_baslangic, to_char(k.sessiz_bitis, 'HH24:MI') sessiz_bitis, k.birlestir FROM bildirim_kurali k JOIN rol r ON r.kimlik = k.rol_ref ORDER BY r.rol_adi`)).rows };
@@ -232,14 +232,14 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
     } finally { c.release(); }
   });
   s.get('/zamanlanmis-isler', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Sistem Yöneticisi', 'Bilgi İşlem Müdürü')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT ad, etki, periyot_sn, son_baslangic, son_bitis, son_sure_ms, son_hata, hata_sayisi, cakisma_sayisi, son_cakisma,
         (son_bitis IS NULL OR son_bitis < now() - make_interval(secs => periyot_sn * $1)) AND son_baslangic < now() - make_interval(secs => periyot_sn * $1) gecikti
       FROM zamanlanmis_is_durumu ORDER BY ad`, [GECIKME_KAT])).rows;
   });
   // YG-1354: son arka plan işleri (sürenler önce).
   s.get('/arka-plan-isleri', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Sistem Yöneticisi', 'Bilgi İşlem Müdürü')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT a.kimlik, a.tur, a.kaynak, h.ad_soyad baslatan, a.baslangic, a.bitis, a.deneme, a.sonuc, a.etkilenen_kayit, a.hata, a.iliski_kimligi FROM arka_plan_isi a LEFT JOIN kullanici_hesabi h ON h.kimlik = a.baslatan_ref ORDER BY a.sonuc <> 'Sürüyor', a.baslangic DESC LIMIT 100`)).rows;
   });
 }

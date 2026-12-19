@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { policeGozdenGecirIsle } from '../src/firma_police.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', btd: 'Strateji ve Paydaş İlişkileri Direktörü', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam; let say = 0;
 beforeAll(async () => { o = await ortamKur('yatonet360_test72', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -21,10 +21,10 @@ describe('firma poliçe listesi (YG-1471)', () => {
     const bul = (k: string) => l.find((x) => x.kimlik === k);
     expect(bul(eksik)?.durum).toBe('Eksik'); expect(bul(dolan)?.durum).toBe('Süresi Dolmuş'); expect(bul(dusuk)).toMatchObject({ durum: 'Düşük', tavsiye: false }); expect(bul(uygun)).toMatchObject({ durum: 'Uygun', tavsiye: true }); expect(bul(aday)).toBeUndefined();
   });
-  it('çeyrekte bir görev açılır; silsile Müdür, Direktör, GMY; 10 iş günü süresi vardır', async () => {
+  it('çeyrekte bir görev açılır; silsile Direktör, GMY (R01); 10 iş günü süresi vardır', async () => {
     const S = new Date('2027-01-04T09:00:00Z');
     expect(await policeGozdenGecirIsle(o.db, S)).toBe(true); expect(await policeGozdenGecirIsle(o.db, S)).toBe(false);
     const k = (await o.sup.query(`SELECT son_zaman, kademe, (SELECT array_agg(r.rol_adi ORDER BY z.n) FROM unnest(c.zincir) WITH ORDINALITY z(id, n) JOIN rol r ON r.kimlik = z.id) roller FROM is_karti c WHERE tur = 'Firma Poliçe Gözden Geçirme' AND nesne_kimligi = '2027-1'`)).rows[0];
-    expect(k.roller).toEqual(['Firma Yönetimi Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Genel Müdür Yardımcısı']); expect(new Date(k.son_zaman).getTime()).toBeGreaterThan(S.getTime());
+    expect(k.roller).toEqual(['Strateji ve Paydaş İlişkileri Direktörü', 'Genel Müdür Yardımcısı']); expect(new Date(k.son_zaman).getTime()).toBeGreaterThan(S.getTime()); // R01: Uzman onay kademesi değildir
   });
 });

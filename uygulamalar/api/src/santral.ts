@@ -126,7 +126,7 @@ export function santralYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
-  const BT = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'];
+  const BT = ['Bilgi İşlem Uzmanı'];
 
   s.register(async (w) => {
     w.addContentTypeParser('application/json', { parseAs: 'string' }, (_i, govde, bitti) => bitti(null, govde));
@@ -192,7 +192,7 @@ export function santralYollari(s: FastifyInstance, b: Baglam) {
     if (!t?.telefon) return y.code(400).send({ hata: 'Kişinin telefon numarası kayıtlı değildir.' });
     const e = ortamOku(); if (!e.SANTRAL_ARAMA_ADRESI) return y.code(409).send({ hata: 'Kurumsal santral bağlantısı tanımlı değildir; aramayı kurumsal hattan yapınız.' });
     const dahili = (await b.db.query(`SELECT dahili FROM santral_dahili WHERE kullanici_ref = $1`, [o.kullanici])).rows[0]?.dahili as string | undefined;
-    if (!dahili) return y.code(409).send({ hata: 'Santral dahili numaranız tanımlı değildir; Bilgi İşlem Müdürlüğüne başvurunuz.' });
+    if (!dahili) return y.code(409).send({ hata: 'Santral dahili numaranız tanımlı değildir; Ticari İşler Direktörlüğüne başvurunuz.' });
     const istisna = await numaraIstisnasi(b.db, t.telefon);
     const c = (await b.db.query(`INSERT INTO santral_cagri (yon, numara, dahili, kullanici_ref, dosya_ref, karsi_taraf_rolu, kayit_alinir, istisna_nedeni) VALUES ('Giden',$1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`,
       [String(t.telefon).replace(/[^\d+]/g, ''), dahili, o.kullanici, id, t.taraf_rolu, !istisna, istisna])).rows[0].kimlik as string;

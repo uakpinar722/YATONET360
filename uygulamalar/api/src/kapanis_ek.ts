@@ -17,7 +17,7 @@ import { UUID } from './yat.js';
 import { zorunluFormlar } from './zorunlu_form.js';
 
 type Db = Pool | PoolClient;
-const KK = 'Kalite Uzmanı (Kalite Kontrolör)'; const KM = 'Kalite Müdürü'; const GOREV = 'Dosya Performans Değerlendirmesi'; const ONAY = 'Dosya Performans Onayı';
+const KK = 'Kalite Uzmanı'; const KM = 'Hukuk, Risk ve Uyum Direktörü' /* R01: kaldırılan Kalite Müdürünün onayı Direktörde */; const GOREV = 'Dosya Performans Değerlendirmesi'; const ONAY = 'Dosya Performans Onayı';
 
 /** YG-1469: kapanış metninde tekne türüne göre hazır ekler. */
 export function tekneCekim(tur: string | null): { yi: string; Yi: string; yin: string; Yin: string; en: string } {
@@ -38,7 +38,7 @@ export function kapanisKodu(k: { cikis: string; neden: string | null; vefat: boo
 export async function kapanisSonrasiIsle(db: Pool, web: string, simdi = new Date()): Promise<{ dosya: string; kod: string }[]> {
   const { rows } = await db.query(
     `SELECT c.kimlik, c.cikis_statusu, c.kapanma_nedeni, d.kimlik dosya, d.dosya_no, d.yazisma_dili, d.dosya_niteligi, d.oncelik, d.vefat_isareti, d.musteri_turu, d.dosya_sorumlusu_ref, y.yat_adi, m.tekne_turu, t.telefon, t.eposta,
-            (SELECT a.kullanici_ref FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Kalite Kontrolör' AND a.bitis_zamani IS NULL LIMIT 1) kk
+            (SELECT a.kullanici_ref FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Kalite Uzmanı' AND a.bitis_zamani IS NULL LIMIT 1) kk
        FROM kapanis_kontrolu c JOIN dosya d ON d.kimlik = c.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif
       WHERE c.durum = 'Onaylandı' AND c.kapanis_zamani > $1::timestamptz - interval '7 days'`, [simdi]);
   const sonuc: { dosya: string; kod: string }[] = [];
@@ -62,10 +62,10 @@ kapanisKaydet(ONAY, async (c, k, karar, yapan) => {
   else if (['Reddet', 'Gerekçeyle İade Et'].includes(karar)) await c.query(`UPDATE dosya_performans SET durum = 'İade' WHERE dosya_ref = $1 AND durum = 'Onayda'`, [k.nesne_kimligi]);
 });
 
-/** YG-1541: Operasyon Yöneticisi kontrol eder, Operasyon Müdür Yardımcısı onaylar; onaysız özet BLD-77'ye eklenmez. */
+/** YG-1541: Operasyon Müdürü kontrol eder, Operasyon Müdürü onaylar; onaysız özet BLD-77'ye eklenmez. */
 const OZET = 'Nihai Kapanış Özeti'; const SIGORTA_KAPANIS = 'Kapanış E-postası';
 async function ozetKartiAc(c: Db, dosya: string, no: string, ds: string | null) {
-  await kartAc(c, { tur: OZET, baslik: `${no} · Nihai Kapanış Özeti`, hazirlayan: ds, zincir: [await rolId(c, 'Operasyon Yöneticisi'), await rolId(c, 'Operasyon Müdür Yardımcısı')], nesneTuru: 'Dosya', nesneKimligi: dosya });
+  await kartAc(c, { tur: OZET, baslik: `${no} · Nihai Kapanış Özeti`, hazirlayan: ds, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 kapanisKaydet(OZET, async (c, k, karar, yapan) => {
   const d = (await c.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.teslim_tarihi, s.sigorta_hasar_dosya_no, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [k.nesne_kimligi])).rows[0];
@@ -91,7 +91,7 @@ export function kapanisEkYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
   const yetkiliKk = async (k: string, id: string) => {
-    const a = (await b.db.query(`SELECT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Kontrolör' AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0];
+    const a = (await b.db.query(`SELECT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0];
     return a ? a.k === k : rolVar(k, KK);
   };
 
@@ -147,7 +147,7 @@ export function kapanisEkYollari(s: FastifyInstance, b: Baglam) {
     return { ...d, formlar, arsivlenebilir: ds && d.statu === 'Kapalı' && !d.arsiv_zamani, ozetDurum, ozetYenilenir: ds && ozetDurum === 'İade', kapali: ['Teknik Kapalı', 'Kapalı'].includes(d.statu), sureler, ilkSeferde: ilk, uygunsuzluk: uyg, memnuniyet: mem, kayit, duzenleyebilir: await yetkiliKk(o.kullanici, id) };
   });
 
-  // YG-786: Kalite Kontrolör değerlendirir, Kalite Müdürü onaylar; dosya başına bir değerlendirme.
+  // YG-786: Kalite Uzmanı değerlendirir; dosya başına bir değerlendirme. KLT-3 (R01): Hukuk, Risk ve Uyum Direktörü onayı yalnız A sınıfı veya Kritik uygunsuzluklu dosyada aranır; diğerlerinde değerlendirme kaydıyla onaylanmış sayılır.
   s.post('/dosya/:id/performans', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sapma?: string; sinif?: string; bulgular?: string; etki?: string };
     if (!UUID.test(id) || !(await yetkiliKk(o.kullanici, id))) return yok(y);
@@ -160,7 +160,9 @@ export function kapanisEkYollari(s: FastifyInstance, b: Baglam) {
       const r = await c.query(`INSERT INTO dosya_performans (dosya_ref, sapma_nedeni, denetim_sinifi, denetim_bulgulari, firma_karne_etkisi, degerlendiren_ref) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (dosya_ref) DO UPDATE SET sapma_nedeni = $2, denetim_sinifi = $3, denetim_bulgulari = $4, firma_karne_etkisi = $5, degerlendiren_ref = $6, durum = 'Onayda' WHERE dosya_performans.durum = 'İade' RETURNING dosya_ref`, [id, g.sapma.trim(), g.sinif?.trim() || null, g.bulgular.trim(), g.etki.trim(), o.kullanici]);
       if (!r.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu dosya için değerlendirme yapılmıştır.' }); }
       await kartKapat(c, GOREV, id);
-      await kartAc(c, { tur: ONAY, baslik: `${d.dosya_no} · Dosya Performans Değerlendirmesi`, hazirlayan: o.kullanici, zincir: [await rolId(c, KM)], sonZaman: await isGunuSonu(c, new Date(), 2), nesneTuru: 'Dosya', nesneKimligi: id });
+      const direktorOnayi = (await c.query(`SELECT EXISTS (SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kabul_sinifi = 'A') OR EXISTS (SELECT 1 FROM kalite_plani WHERE dosya_ref = $1 AND kabul_sinifi = 'A') OR EXISTS (SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND sinif = 'Kritik' AND statu <> 'Geçersiz') e`, [id])).rows[0].e as boolean;
+      if (direktorOnayi) await kartAc(c, { tur: ONAY, baslik: `${d.dosya_no} · Dosya Performans Değerlendirmesi`, hazirlayan: o.kullanici, zincir: [await rolId(c, KM)], sonZaman: await isGunuSonu(c, new Date(), 2), nesneTuru: 'Dosya', nesneKimligi: id });
+      else await c.query(`UPDATE dosya_performans SET durum = 'Onaylandı', onay_zamani = now() WHERE dosya_ref = $1 AND durum = 'Onayda'`, [id]);
       await c.query('COMMIT');
       return { tamam: true };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }

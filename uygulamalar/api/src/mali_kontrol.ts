@@ -3,8 +3,8 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
-/** YG-1611, YG-1080 uzlaştırması: Muhasebe ve Finans Müdür Yardımcısı işlem bazında kontrol yapar; hesap bakiyesi, genel gider, bütçe ve ödeme takvimi toplamları dört role kapalıdır. */
-export const MALI_KONTROL = ['Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
+/** YG-1611, YG-1080 uzlaştırması: Muhasebe ve Finans Uzmanı işlem bazında kontrol yapar; hesap bakiyesi, genel gider, bütçe ve ödeme takvimi toplamları dört role kapalıdır. */
+export const MALI_KONTROL = ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 const CARI = ['Müşteri', 'Sigorta Şirketi', 'Çözüm Ortağı', 'Tedarikçi'];
 
 export function maliKontrolYollari(s: FastifyInstance, b: Baglam) {

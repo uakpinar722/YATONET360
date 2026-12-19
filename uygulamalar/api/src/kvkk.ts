@@ -24,7 +24,7 @@ import { musteriFaturasiKayitGuncelle } from './ticari_arayuz.js';
 import { konumKaydiSilZaman } from './acil_arayuz.js';
 
 type Db = Pool | PoolClient;
-const HUD = 'Hukuk ve Uyum Direktörü'; const HUU = 'Hukuk ve Uyum Uzmanı'; const BIM = 'Bilgi İşlem Müdürü'; const GMY = 'Genel Müdür Yardımcısı';
+const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const HUU = 'Hukuk ve Uyum Uzmanı'; const BIM = 'Bilgi İşlem Uzmanı'; const GMY = 'Genel Müdür Yardımcısı';
 const IHLAL_ROL = [HUD, HUU, BIM, GMY, 'CEO']; const KVKK_ROL = [HUD, HUU];
 const SAAT = 3_600_000; const KURUL_SAAT = 72; const VERI_ISLEYEN_SAAT = 12;
 const IMHA_METNI = 'İmha Edildi';
@@ -33,7 +33,7 @@ const OLAY = ['Yanlış alıcıya e-posta', 'Açık paylaşım bağlantısı', '
 const ayEkle = (d: Date, ay: number) => { const x = new Date(d); x.setUTCMonth(x.getUTCMonth() + ay); return x; };
 const rolKisileri = async (db: Db, ad: string) => rolSahipleri(db, await rolId(db, ad));
 
-/** YG-1201, YG-1202: ihlal kaydı ilk kesin bilgi beklenmeden açılır; Bilgi İşlem Müdürü ve Hukuk ve Uyum Direktörü telefon ve sistem içi uyarılır. */
+/** YG-1201, YG-1202: ihlal kaydı ilk kesin bilgi beklenmeden açılır; Bilgi İşlem Uzmanı ve Hukuk, Risk ve Uyum Direktörü telefon ve sistem içi uyarılır. */
 export async function ihlalAc(db: Db, g: { ozet: string; olayTuru: string; ogrenme?: Date; farkEden: string; veriIsleyen?: boolean; ozelNitelikli?: boolean; karsiTaraf?: string }) {
   const ogrenme = g.ogrenme ?? new Date(); const yil = ogrenme.getFullYear();
   const no = `OLY-${yil}-${String(await sayac(db, `veri_ihlali:${yil}`)).padStart(4, '0')}`;
@@ -72,7 +72,7 @@ export async function imhaHazirlikGorevi(db: Pool, simdi = new Date()): Promise<
   return true;
 }
 
-/** YG-1193: güvenlik tedbiri olarak kayıt dondurma; kayıt hukuki korumaya alınır (imha listesinden çıkar), Hukuk ve Uyum Direktörü 30 gün içinde gözden geçirir. */
+/** YG-1193: güvenlik tedbiri olarak kayıt dondurma; kayıt hukuki korumaya alınır (imha listesinden çıkar), Hukuk, Risk ve Uyum Direktörü 30 gün içinde gözden geçirir. */
 export async function kayitDondur(c: Db, g: { dosya?: string | null; kullanici?: string | null; konu: string; karar: string }): Promise<string> {
   const r = (await c.query(`INSERT INTO hukuki_koruma (gerekce_turu, kapsam_konu, dosya_ref, kullanici_ref, karar_sahibi_ref, gozden_gecirme_tarihi, kaldirma_kosulu) VALUES ('Soruşturma',$1,$2,$3,$4,(now() AT TIME ZONE 'Europe/Istanbul')::date + 30,'Güvenlik incelemesinin kapanması') RETURNING kimlik`, [g.konu, g.dosya ?? null, g.kullanici ?? null, g.karar])).rows[0].kimlik as string;
   await c.query(`UPDATE imha_kalemi k SET durum = 'Çıkarıldı', cikarma_gerekcesi = 'Hukuki koruma' FROM imha_listesi l WHERE l.kimlik = k.liste_ref AND l.durum <> 'Uygulandı' AND k.durum = 'Listede' AND k.nesne_kimligi IN ($1, $2)`, [g.dosya ?? '', g.kullanici ?? '']);
@@ -248,16 +248,16 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/veri-ihlali/:id/degerlendir', oturumlu, async (i, y) => { // YG-1201: HUD üst yönetimi bilgilendirir.
     const o = i.oturum!; const v = await ihlal((i.params as { id: string }).id);
     if (!v) return yok(y);
-    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Değerlendirmeyi Hukuk ve Uyum Direktörü başlatır.' });
+    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Değerlendirmeyi Hukuk, Risk ve Uyum Direktörü başlatır.' });
     if (v.ust_yonetim_bilgi_zamani) return y.code(409).send({ hata: 'Üst yönetim bilgilendirilmiştir.' });
     await b.db.query(`UPDATE veri_ihlali SET ust_yonetim_bilgi_zamani = now() WHERE kimlik = $1`, [v.kimlik]);
-    await bildir(b.db, { olay: `veri-ihlali-ust:${v.kimlik}`, kullanicilar: [...await rolKisileri(b.db, GMY), ...await rolKisileri(b.db, 'CEO')], baslik: `⚠ Veri İhlali Şüphesi · ${v.olay_no}`, ozet: 'Hukuk ve Uyum Direktörü değerlendirmeyi başlattı.', oncelik: 'Kritik', sms: true, acil: true });
+    await bildir(b.db, { olay: `veri-ihlali-ust:${v.kimlik}`, kullanicilar: [...await rolKisileri(b.db, GMY), ...await rolKisileri(b.db, 'CEO')], baslik: `⚠ Veri İhlali Şüphesi · ${v.olay_no}`, ozet: 'Hukuk, Risk ve Uyum Direktörü değerlendirmeyi başlattı.', oncelik: 'Kritik', sms: true, acil: true });
     return { tamam: true };
   });
   s.post('/veri-ihlali/:id/bulgu', oturumlu, async (i, y) => { // YG-1204: sürümlü bulgu.
     const o = i.oturum!; const v = await ihlal((i.params as { id: string }).id); const g = (i.body ?? {}) as { veriKategorileri?: string[]; kisiGruplari?: string[]; kisiSayisi?: number; kayitSayisi?: number; baslangic?: string; bitis?: string; sistemAlici?: string; sonuclar?: string; tedbirler?: string; ozelNitelikli?: boolean };
     if (!v) return yok(y);
-    if (!(await rolVar(o.kullanici, [HUD, HUU, BIM]))) return y.code(403).send({ hata: 'Bulguyu Hukuk ve Uyum veya Bilgi İşlem Müdürü girer.' });
+    if (!(await rolVar(o.kullanici, [HUD, HUU, BIM]))) return y.code(403).send({ hata: 'Bulguyu Hukuk ve Uyum veya Bilgi İşlem Uzmanı girer.' });
     if (v.durum !== 'Açık') return y.code(409).send({ hata: 'Olay kapanmıştır; yeni bilgi için yeni kayıt açmanızı rica ederiz.' });
     const n = v.bulgu_surumu + 1;
     await b.db.query(`UPDATE veri_ihlali SET veri_kategorileri = coalesce($2, veri_kategorileri), kisi_gruplari = coalesce($3, kisi_gruplari), etkilenen_kisi_sayisi = coalesce($4, etkilenen_kisi_sayisi), etkilenen_kayit_sayisi = coalesce($5, etkilenen_kayit_sayisi), ihlal_baslangic = coalesce($6, ihlal_baslangic), ihlal_bitis = coalesce($7, ihlal_bitis), etkilenen_sistem_alici = coalesce($8, etkilenen_sistem_alici), olasi_sonuclar = coalesce($9, olasi_sonuclar), sinirlama_tedbirleri = coalesce($10, sinirlama_tedbirleri), ozel_nitelikli_veri = coalesce($11, ozel_nitelikli_veri), bulgu_surumu = $12 WHERE kimlik = $1`, [v.kimlik, g.veriKategorileri ?? null, g.kisiGruplari ?? null, g.kisiSayisi ?? null, g.kayitSayisi ?? null, g.baslangic ?? null, g.bitis ?? null, g.sistemAlici ?? null, g.sonuclar ?? null, g.tedbirler ?? null, g.ozelNitelikli ?? null, n]);
@@ -267,7 +267,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/veri-ihlali/:id/bildirim-karari', oturumlu, async (i, y) => {
     const o = i.oturum!; const v = await ihlal((i.params as { id: string }).id); const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
     if (!v) return yok(y);
-    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kararı Hukuk ve Uyum Direktörü kaydeder.' });
+    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kararı Hukuk, Risk ve Uyum Direktörü kaydeder.' });
     if (!['Bildirilecek', 'Bildirim Gerekmez'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
     if (g.karar === 'Bildirim Gerekmez' && !g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
     await b.db.query(`UPDATE veri_ihlali SET bildirim_karari = $2, bildirim_karari_gerekcesi = $3, bildirim_karari_veren_ref = $4 WHERE kimlik = $1`, [v.kimlik, g.karar, g.gerekce?.trim() || null, o.kullanici]);
@@ -276,7 +276,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/veri-ihlali/:id/kurul-bildirimi', oturumlu, async (i, y) => { // YG-1202, YG-1203
     const o = i.oturum!; const v = await ihlal((i.params as { id: string }).id); const g = (i.body ?? {}) as { zaman?: string; gecikme?: string };
     if (!v) return yok(y);
-    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kurul bildirimini Hukuk ve Uyum Direktörü kaydeder.' });
+    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kurul bildirimini Hukuk, Risk ve Uyum Direktörü kaydeder.' });
     if (!g.zaman) return y.code(400).send({ hata: 'Bildirim zamanını girmenizi rica ederiz.' });
     if (new Date(g.zaman).getTime() > new Date(v.ogrenme_zamani).getTime() + KURUL_SAAT * SAAT && !g.gecikme?.trim()) return y.code(409).send({ hata: '72 saat aşıldı; gecikme gerekçesi zorunludur.' });
     await b.db.query(`UPDATE veri_ihlali SET kurul_bildirim_zamani = $2, gecikme_gerekcesi = $3, bildirim_karari = 'Bildirilecek', bildirim_karari_veren_ref = $4 WHERE kimlik = $1`, [v.kimlik, g.zaman, g.gecikme?.trim() || null, o.kullanici]);
@@ -286,7 +286,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/veri-ihlali/:id/ilgili-kisi-bildirimi', oturumlu, async (i, y) => {
     const o = i.oturum!; const v = await ihlal((i.params as { id: string }).id); const z = ((i.body ?? {}) as { zaman?: string }).zaman;
     if (!v) return yok(y);
-    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kaydı Hukuk ve Uyum Direktörü girer.' });
+    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kaydı Hukuk, Risk ve Uyum Direktörü girer.' });
     if (!z) return y.code(400).send({ hata: 'Bildirim zamanını girmenizi rica ederiz.' });
     await b.db.query(`UPDATE veri_ihlali SET ilgili_kisi_bildirim_zamani = $2 WHERE kimlik = $1`, [v.kimlik, z]);
     return { tamam: true };
@@ -294,7 +294,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/veri-ihlali/:id/kapat', oturumlu, async (i, y) => { // YG-1203: kanıtlı düzeltme olmadan kapanmaz.
     const o = i.oturum!; const v = await ihlal((i.params as { id: string }).id); const g = (i.body ?? {}) as { kokNeden?: string; kanit?: string };
     if (!v) return yok(y);
-    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kapanışı Hukuk ve Uyum Direktörü yapar.' });
+    if (!(await hudMu(o.kullanici))) return y.code(403).send({ hata: 'Kapanışı Hukuk, Risk ve Uyum Direktörü yapar.' });
     if (!g.kokNeden?.trim() || !g.kanit || !UUID.test(g.kanit) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1`, [g.kanit])).rowCount) return y.code(400).send({ hata: 'Kök neden ve düzeltme kanıtını ekledikten sonra kapatabilirsiniz.' });
     if (!v.bildirim_karari) return y.code(409).send({ hata: 'Bildirim kararı bekleniyor.' });
     if (v.bildirim_karari === 'Bildirilecek' && !v.kurul_bildirim_zamani) return y.code(409).send({ hata: 'Kurul bildirimi bekleniyor.' });
@@ -373,7 +373,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1231: hukuki koruma.
   s.post('/hukuki-koruma', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { gerekce?: string; konu?: string; kisiler?: string; dosya?: string; kurulus?: string; kullanici?: string; gruplar?: string[]; gozden?: string; kosul?: string };
-    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Hukuki korumayı Hukuk ve Uyum Direktörü başlatır.' });
+    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Hukuki korumayı Hukuk, Risk ve Uyum Direktörü başlatır.' });
     if (!['Uyuşmazlık', 'Denetim', 'Soruşturma', 'Resmî Talep', 'Garanti veya Yasal Ayıp'].includes(g.gerekce ?? '') || !g.konu?.trim() || !g.gozden) return y.code(400).send({ hata: 'Gerekçe, konu ve gözden geçirme tarihi zorunludur.' });
     if (!g.dosya && !g.kurulus && !g.kullanici) return y.code(400).send({ hata: 'Koruma kapsamındaki kaydı seçmenizi rica ederiz.' });
     const r = await b.db.query(`INSERT INTO hukuki_koruma (gerekce_turu, kapsam_konu, kapsam_kisiler, dosya_ref, kurulus_ref, kullanici_ref, kapsam_gruplari, karar_sahibi_ref, gozden_gecirme_tarihi, kaldirma_kosulu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [g.gerekce, g.konu.trim(), g.kisiler?.trim() || null, g.dosya ?? null, g.kurulus ?? null, g.kullanici ?? null, g.gruplar ?? [], o.kullanici, g.gozden, g.kosul?.trim() || null]);
@@ -387,7 +387,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/hukuki-koruma/:id/kaldir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Korumayı Hukuk ve Uyum Direktörü kaldırır.' });
+    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Korumayı Hukuk, Risk ve Uyum Direktörü kaldırır.' });
     const r = await b.db.query(`UPDATE hukuki_koruma SET kaldirma_tarihi = current_date WHERE kimlik = $1 AND kaldirma_tarihi IS NULL`, [id]);
     return r.rowCount ? { tamam: true } : yok(y);
   });

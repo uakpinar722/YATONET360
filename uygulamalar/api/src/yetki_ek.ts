@@ -17,14 +17,14 @@ import { yatYetkilisiKaydiGuncelleBelgeDurumu } from './kalan_arayuz.js';
 import { mobilCihazGuncelleDurum } from './mobil_arayuz.js';
 
 type Db = Pool | PoolClient;
-// YG-1646: değişiklik biletinin öncesi/sonrası kanıtı bilete bağlanır; yalnız hazırlayan ve Bilgi İşlem Müdürü erişir.
+// YG-1646: değişiklik biletinin öncesi/sonrası kanıtı bilete bağlanır; yalnız hazırlayan ve Bilgi İşlem Uzmanı erişir.
 belgeBagiKaydet('Değişiklik Bileti', async (db, k, id) => {
   if (!UUID.test(id)) return 'yok';
   const r = (await db.query(`SELECT hazirlayan_ref FROM degisiklik_bileti WHERE kimlik = $1`, [id])).rows[0]; if (!r) return 'yok';
   if (r.hazirlayan_ref === k) return 'tamam';
-  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Bilgi İşlem Müdürü' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
+  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Bilgi İşlem Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
 });
-const HUD = 'Hukuk ve Uyum Direktörü'; const BIM = 'Bilgi İşlem Müdürü'; const MPI = 'Müşteri ve Paydaş İlişkileri Müdürü'; const OPM = 'Operasyon Müdürü'; const TOD = 'Teknik ve Operasyon Direktörü';
+const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const BIM = 'Bilgi İşlem Uzmanı'; const MPI = 'Müşteri ve Paydaş Gelişim Uzmanı'; const OPM = 'Operasyon Müdürü'; const TOD = 'Teknik ve Operasyon Direktörü';
 
 /** YG-1036: teklif onayını veren aynı işte teknik kabul veya ödeme onayı veremez. */
 export const teklifOnaylayanlari = async (db: Db, dosya: string): Promise<string[]> => (await db.query(`SELECT DISTINCT a.yapan_ref FROM is_karti_adim a JOIN is_karti k ON k.kimlik = a.is_ref JOIN fiyat_teklifi t ON t.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Fiyat Teklifi' AND t.dosya_ref = $1 AND a.karar IN ('Onayla', 'Onaya Gönder')`, [dosya])).rows.map((r) => r.yapan_ref as string);
@@ -174,7 +174,7 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
-  // YG-296, YG-1168: firma kimliği yalnız mahkeme veya resmî makam talebiyle, Hukuk ve Uyum Direktörü onayıyla.
+  // YG-296, YG-1168: firma kimliği yalnız mahkeme veya resmî makam talebiyle, Hukuk, Risk ve Uyum Direktörü onayıyla.
   s.post('/dosya/:id/firma-kimlik-aciklama', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firma?: string; makam?: string; dayanak?: string; belge?: string; duzey?: string };
     if (!UUID.test(id)) return yok(y);
@@ -206,7 +206,7 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1001: veri tabanına doğrudan müdahale bileti.
   s.post('/degisiklik-bileti', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; gerekce?: string; kisiselVeri?: boolean; veriSahibiRol?: string; mevcut?: string; beklenen?: string; talepSahibi?: string; etkilenen?: string; kabulOlcutu?: string };
-    if (!(await rolVar(o.kullanici, ['Sistem Yöneticisi', BIM]))) return y.code(403).send({ hata: 'Bileti Sistem Yöneticisi açar.' });
+    if (!(await rolVar(o.kullanici, ['Bilgi İşlem Uzmanı', BIM]))) return y.code(403).send({ hata: 'Bileti Bilgi İşlem Uzmanı açar.' });
     if (!g.konu?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Konu ve gerekçe zorunludur.' });
     // YG-1131: sorun (konu) ile birlikte mevcut davranış, beklenen sonuç, talep sahibi, etkilenen kullanıcılar ve kabul ölçütü zorunludur.
     if (!g.mevcut?.trim() || !g.beklenen?.trim() || !g.talepSahibi?.trim() || !g.etkilenen?.trim() || !g.kabulOlcutu?.trim()) return y.code(400).send({ hata: 'Mevcut davranış, beklenen sonuç, talep sahibi, etkilenen kullanıcılar ve kabul ölçütünü yazmanızı rica ederiz.' });
@@ -214,13 +214,18 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
     if (g.kisiselVeri && !(await b.db.query(`SELECT 1 FROM rol WHERE rol_adi = $1`, [g.veriSahibiRol])).rowCount) return y.code(400).send({ hata: 'Veri sahibi rolünü listeden seçiniz.' }); // DNT-91: bilet kaydından önce; yetim bilet kalmaz
     const yil = istanbulYil(); const no = `DGS-${yil}-${String(await sayac(b.db, `dgs:${yil}`)).padStart(4, '0')}`;
     const r = (await b.db.query(`INSERT INTO degisiklik_bileti (bilet_no, konu, gerekce, kisisel_veri, veri_sahibi_rol, hazirlayan_ref, mevcut_davranis, beklenen_sonuc, talep_sahibi, etkilenen_kullanicilar, kabul_olcutu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`, [no, g.konu.trim(), g.gerekce.trim(), Boolean(g.kisiselVeri), g.veriSahibiRol ?? null, o.kullanici, g.mevcut!.trim(), g.beklenen!.trim(), g.talepSahibi!.trim(), g.etkilenen!.trim(), g.kabulOlcutu!.trim()])).rows[0];
-    const zincir = [await rolId(b.db, BIM)]; if (g.kisiselVeri) zincir.push(await rolId(b.db, g.veriSahibiRol!));
+    const zincir = [await rolId(b.db, 'Ticari İşler Direktörü')]; // R01: bilet onayı Ticari İşler Direktöründe (eski Bilgi İşlem Müdürü)
+    if (g.kisiselVeri) { // YG-1001: kişisel veride veri sahibi onayı. R01 (CEO 19.12.2026): Uzmanlar onay vermez; Uzman veya uygulama rolü seçildiyse onay o rolün Direktörüne (onay makamına) gider.
+      const vs = (await b.db.query(`SELECT kimlik, kademe FROM rol WHERE rol_adi = $1`, [g.veriSahibiRol])).rows[0] as { kimlik: string; kademe: string };
+      const makam = ['Uzman', 'Uygulama'].includes(vs.kademe) ? await (await import('./makam.js')).onayMakami(b.db, vs.kimlik) : vs.kimlik;
+      if (!zincir.includes(makam)) zincir.push(makam);
+    }
     await kartAc(b.db, { tur: 'Değişiklik Bileti', baslik: `${no} · ${g.konu.trim()}`, ozet: g.gerekce.trim(), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir, nesneTuru: 'Değişiklik Bileti', nesneKimligi: r.kimlik });
     return { kimlik: r.kimlik, biletNo: no };
   });
   // YG-1055: Erişim Kapatma; son 90 günde ayrılan veya ayrılışı süren personelin hesap, açık oturum, aktif rol, mobil cihaz ve sistem dışı erişim (Hesap Kapanış Kontrolü) durumu.
   s.get('/erisim-kapatma', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, [BIM, 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdür Yardımcısı']))) return yok(y);
+    if (!(await rolVar(i.oturum!.kullanici, [BIM, 'Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü']))) return yok(y);
     return (await b.db.query(`SELECT a.kimlik, h.ad_soyad, a.son_is_gunu::text son_is_gunu, a.durum ayrilis_durumu, h.hesap_durumu,
         (SELECT count(*)::int FROM oturum t WHERE t.kullanici_ref = h.kimlik AND t.bitis_zamani IS NULL AND t.azami_bitis_zamani > now()) acik_oturum,
         (SELECT count(*)::int FROM rol_atamasi r WHERE r.kullanici_ref = h.kimlik AND r.atama_durumu = 'Aktif') aktif_rol,
@@ -228,10 +233,10 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
         (SELECT k.durum FROM is_karti k WHERE k.tur = 'Hesap Kapanış Kontrolü' AND k.nesne_kimligi = a.kimlik::text ORDER BY k.olusturma_zamani DESC LIMIT 1) sistem_disi
       FROM personel_ayrilisi a JOIN kullanici_hesabi h ON h.kimlik = a.personel_ref WHERE a.durum = 'Açık' OR a.son_is_gunu >= current_date - 90 ORDER BY a.son_is_gunu DESC LIMIT 100`)).rows;
   });
-  // YG-1642, YG-1646: bilet listesi (Sistem Yöneticisi kendi biletlerini, Bilgi İşlem Müdürü tümünü görür).
+  // YG-1642, YG-1646: bilet listesi (Bilgi İşlem Uzmanı kendi biletlerini, Bilgi İşlem Uzmanı tümünü görür).
   s.get('/degisiklik-biletleri', oturumlu, async (i, y) => {
     const o = i.oturum!; const bim = await rolVar(o.kullanici, [BIM]);
-    if (!bim && !(await rolVar(o.kullanici, ['Sistem Yöneticisi']))) return yok(y);
+    if (!bim && !(await rolVar(o.kullanici, ['Bilgi İşlem Uzmanı']))) return yok(y);
     return (await b.db.query(`SELECT kimlik, bilet_no, konu, gerekce, durum, kisisel_veri, zaman, kapanis_zamani, hazirlayan_ref = $1 benim FROM degisiklik_bileti WHERE $2 OR hazirlayan_ref = $1 ORDER BY zaman DESC LIMIT 100`, [o.kullanici, bim])).rows;
   });
   s.post('/degisiklik-bileti/:id/kapat', oturumlu, async (i, y) => {
@@ -269,7 +274,7 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT s.kimlik, s.siparis_no, d.dosya_no FROM tedarik_siparisi s JOIN dosya d ON d.kimlik = s.dosya_ref JOIN yat x ON x.kimlik = d.yat_ref WHERE s.kurulus_ref = $1 AND (tr_norm(s.siparis_no) LIKE '%' || tr_norm($2) || '%' OR tr_norm(d.dosya_no) LIKE '%' || tr_norm($2) || '%' OR tr_norm(x.yat_adi) LIKE '%' || tr_norm($2) || '%') ORDER BY s.olusturma_zamani DESC LIMIT 30`, [f.kurulus_ref, q])).rows;
   });
 
-  // YG-1027: rıza kayıtları; veri sahibi Müşteri ve Paydaş İlişkileri Müdürü, süreç kontrolü Hukuk ve Uyum Uzmanı.
+  // YG-1027: rıza kayıtları; veri sahibi Müşteri ve Paydaş Gelişim Uzmanı, süreç kontrolü Hukuk ve Uyum Uzmanı.
   s.get('/riza-kayitlari', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [MPI, 'Hukuk ve Uyum Uzmanı', HUD]))) return y.code(403).send({ hata: 'Rıza kayıtlarına yalnız yetkili roller erişir.' });
     return (await b.db.query(`SELECT r.kimlik, h.ad_soyad, r.riza_turu, r.amac, r.kanal, r.durum, r.kaynak, r.onay_adimi, r.metin_surumu, r.onay_zamani, r.geri_alma_zamani, r.geri_alma_kanali, r.iys_bildirim_zamani FROM acik_riza r JOIN kullanici_hesabi h ON h.kimlik = r.ilgili_kisi_ref WHERE r.imha_zamani IS NULL ORDER BY r.onay_zamani DESC LIMIT 300`)).rows;
@@ -277,7 +282,7 @@ export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1566: bekleyen yetki belgeleri.
   s.get('/yat-yetkilisi/bekleyen', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, [MPI]))) return y.code(403).send({ hata: 'Bu listeyi Müşteri ve Paydaş İlişkileri Müdürü görür.' });
+    if (!(await rolVar(i.oturum!.kullanici, [MPI]))) return y.code(403).send({ hata: 'Bu listeyi Müşteri ve Paydaş Gelişim Uzmanı görür.' });
     return (await b.db.query(`SELECT r.kullanici_ref, h.ad_soyad, r.rol, r.sahip_ad, r.belge_ref FROM yat_yetkilisi_kaydi r JOIN kullanici_hesabi h ON h.kimlik = r.kullanici_ref WHERE r.belge_durumu = 'Kontrolde' ORDER BY r.olusturma_zamani`)).rows;
   });
 }

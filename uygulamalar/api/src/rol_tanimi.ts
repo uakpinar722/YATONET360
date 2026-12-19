@@ -17,8 +17,8 @@ kapanisKaydet(TUR, async (c, k, karar) => {
 });
 
 /**
- * YG-1007, YG-1009: rolün iş amacı, sahip rolü ve gözden geçirme dönemi Sistem Yöneticisince (veya Bilgi İşlem Müdürünce) hazırlanır, rolün bağlı olduğu birim Müdürü onaylar.
- * Makam onayMakami ile bulunur; rolün biriminde Müdür yoksa Bilgi İşlem Müdürü onaylar. Hazırlayan kendi hazırladığını onaylayamaz (makam bir üste çıkar).
+ * YG-1007, YG-1009: rolün iş amacı, sahip rolü ve gözden geçirme dönemi Bilgi İşlem Uzmanınca (veya Bilgi İşlem Uzmanınca) hazırlanır, rolün bağlı olduğu birim Müdürü onaylar.
+ * Makam onayMakami ile bulunur; rolün biriminde Müdür yoksa Ticari İşler Direktörü onaylar. Hazırlayan kendi hazırladığını onaylayamaz (makam bir üste çıkar).
  */
 export function rolTanimiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/yetki/rol/:id/tanim', { preHandler: izinGerekli(b, 'rol_katalogu.duzenle') }, async (i, y) => {
@@ -32,7 +32,7 @@ export function rolTanimiYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const t = (await c.query(`INSERT INTO rol_tanimi_talebi (rol_ref, is_amaci, sahip_rol_ref, gozden_gecirme_ay, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, g.amac.trim(), g.sahip, ay, o.kullanici])).rows[0];
-      const mk = await onayMakami(c, id).catch(() => rolId(c, 'Bilgi İşlem Müdürü'));
+      const mk = await onayMakami(c, id).catch(() => rolId(c, 'Ticari İşler Direktörü'));
       const sahip = (await c.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [g.sahip])).rows[0].rol_adi as string;
       await kartAc(c, { tur: TUR, baslik: `${r.rol_adi} · Rol Tanımı`, ozet: `İş amacı: ${g.amac.trim()} · Sahip rol: ${sahip} · Gözden geçirme: ${ay} ay`.slice(0, 300), hazirlayan: o.kullanici, zincir: [mk], nesneTuru: 'Rol Tanımı Talebi', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Rol Tanımı Değişikliği Hazırlandı', nesneTuru: 'Rol', nesneKimligi: id, yeni: { amac: g.amac.trim(), sahip: g.sahip, ay }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

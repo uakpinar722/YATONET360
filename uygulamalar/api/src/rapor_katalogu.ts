@@ -19,10 +19,10 @@ function tabloAdlari(): Record<string, string> {
 }
 
 type Db = Pool | PoolClient;
-const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Muhasebe ve Finans Müdürü', 'Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Risk ve Kalite Direktörü', 'Operasyon Müdürü', 'Teknik ve Operasyon Direktörü'];
-const TANIMLAR = ['CEO', 'Genel Müdür Yardımcısı', 'Strateji ve Kurumsal Gelişim Direktörü', 'Bilgi İşlem Müdürü'];
+const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Muhasebe ve Finans Uzmanı', 'Bilgi İşlem Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'Operasyon Müdürü', 'Teknik ve Operasyon Direktörü'];
+const TANIMLAR = ['CEO', 'Genel Müdür Yardımcısı', 'Strateji ve Paydaş İlişkileri Direktörü', 'Bilgi İşlem Uzmanı'];
 /** Hassas raporun dağıtımı yalnız yönetim rollerine yapılır. */
-const HASSAS_ALICI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Muhasebe ve Finans Müdürü', 'Teknik ve Operasyon Direktörü', 'Risk ve Kalite Direktörü', 'Hukuk ve Uyum Direktörü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const HASSAS_ALICI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Muhasebe ve Finans Uzmanı', 'Teknik ve Operasyon Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Hukuk, Risk ve Uyum Direktörü'];
 const ZAMAN = ['Kayıt', 'Fiilî Olay', 'Onay', 'Kapanış', 'Fatura'];
 const dolu = (x?: string) => typeof x === 'string' && x.trim().length > 0;
 const bugun = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);

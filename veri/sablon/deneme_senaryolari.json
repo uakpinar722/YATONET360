@@ -119,7 +119,7 @@
        "Bugünün kaydını doldurun: yapılan iş, personel, malzeme, fotoğraf.",
        "Kaydı kapatın."
       ],
-      "beklenen": "Kapatılmamış Günlük Kayıtlar’dan düşer; Saha Sorumlusu ekranında görünür."
+      "beklenen": "Kapatılmamış Günlük Kayıtlar’dan düşer; Saha Koordinatörü ekranında görünür."
      },
      {
       "kod": "FI-3",
@@ -129,7 +129,7 @@
        "Tamamlanan işi teslime bildirin.",
        "Hakediş gönderin."
       ],
-      "beklenen": "Teslim LGM onayına düşer; hakediş Saha Sorumlusu doğrulamasına gider."
+      "beklenen": "Teslim LGM onayına düşer; hakediş Saha Koordinatörü doğrulamasına gider."
      },
      {
       "kod": "FI-4",
@@ -338,7 +338,7 @@
     "id": "tod",
     "ad": "Teknik ve Operasyon Direktörü",
     "eposta": "tod@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → Teknik ve Operasyon Direktörü (Teknik Uzman, Saha Sorumlusu rolleri de bu hesapta)",
+    "giris": "Deneme Girişi → LGM Personeli → Teknik ve Operasyon Direktörü (Teknik Uzman, Saha Koordinatörü rolleri de bu hesapta)",
     "senaryolar": [
      {
       "kod": "TO-1",
@@ -353,7 +353,7 @@
      },
      {
       "kod": "TO-2",
-      "ad": "Saha Sorumlusu İşleri",
+      "ad": "Saha Koordinatörü İşleri",
       "adimlar": [
        "Saha sayfasında Sahalarım’ı açın.",
        "Günlük Saha Koordinasyonu kaydını girin.",
@@ -400,9 +400,9 @@
    },
    {
     "id": "hud",
-    "ad": "Hukuk ve Uyum Direktörü",
+    "ad": "Hukuk, Risk ve Uyum Direktörü",
     "eposta": "hud@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → Hukuk ve Uyum Direktörü (İK, Kalite rolleri de bu hesapta)",
+    "giris": "Deneme Girişi → LGM Personeli → Hukuk, Risk ve Uyum Direktörü (İK, Kalite rolleri de bu hesapta)",
     "senaryolar": [
      {
       "kod": "HU-1",
@@ -427,9 +427,9 @@
    },
    {
     "id": "sicil",
-    "ad": "Sicil Sorumlusu",
+    "ad": "Paydaş Yönetimi Uzmanı",
     "eposta": "sicil@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → Sicil Sorumlusu",
+    "giris": "Deneme Girişi → LGM Personeli → Paydaş Yönetimi Uzmanı",
     "senaryolar": [
      {
       "kod": "SC-1",
@@ -462,9 +462,9 @@
    },
    {
     "id": "denetci",
-    "ad": "İç Denetçi",
+    "ad": "Risk Uzmanı",
     "eposta": "denetci@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → İç Denetçi",
+    "giris": "Deneme Girişi → LGM Personeli → Risk Uzmanı",
     "senaryolar": [
      {
       "kod": "ID-1",
@@ -479,9 +479,9 @@
    },
    {
     "id": "sistem",
-    "ad": "Sistem Yöneticisi",
+    "ad": "Bilgi İşlem Uzmanı",
     "eposta": "sistem@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → Sistem Yöneticisi",
+    "giris": "Deneme Girişi → LGM Personeli → Bilgi İşlem Uzmanı",
     "senaryolar": [
      {
       "kod": "SY-1",

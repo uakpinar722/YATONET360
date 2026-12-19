@@ -15,7 +15,7 @@ import { R2 } from './para.js';
 type Db = PoolClient | Pool;
 const KART = 'Risk Rezervi Talebi'; const TOD = 'Teknik ve Operasyon Direktörü'; const OPM = 'Operasyon Müdürü';
 const ONAY = `('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`;
-const GORUR = ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', OPM, TOD];
+const GORUR = ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', OPM, TOD];
 
 export interface Butce { temelCizgi: number; guncelButce: number; gerceklesen: number; acikTaahhut: number; bitisTahmini: number; bekleyenDegisiklik: number; rezervOrani: number; rezerv: number; rezervKullanilan: number; rezervKalan: number; rezervKullanimOrani: number; asimOrani: number }
 

@@ -68,7 +68,7 @@ export function SigortaDosyaAyrinti({ dosyalar }: { dosyalar: { kimlik: string; 
   </details>;
 }
 
-/** YG-446: şirketteki bir kullanıcının hesabının kapatılması talebi; Müşteri ve Paydaş İlişkileri Müdürü değerlendirir. */
+/** YG-446: şirketteki bir kullanıcının hesabının kapatılması talebi; Müşteri ve Paydaş Gelişim Uzmanı değerlendirir. */
 export function SigortaKullaniciKapatma() {
   const [l, setL] = useState<{ kimlik: string; ad_soyad: string }[]>([]); const [f, setF] = useState({ kullanici: '', gerekce: '' }); const [m, setM] = useState('');
   useEffect(() => { void istek<{ kullanicilar: { kimlik: string; ad_soyad: string }[] }>('/sigorta/kullanicilarim').then((r) => setL(r.kullanicilar)).catch(() => setL([])); }, []);

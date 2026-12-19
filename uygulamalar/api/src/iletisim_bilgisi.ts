@@ -14,7 +14,7 @@ const AMAC = ['Dosya İletişimi', 'Bildirim', 'Fatura ve Ödeme', 'Kanıt'];
 export function iletisimBilgisiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const ekipte = async (d: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi')`, [d, k])).rowCount);
+  const ekipte = async (d: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü')`, [d, k])).rowCount);
   const kayit = async (id: string) => (await b.db.query(`SELECT i.*, t.dosya_ref FROM iletisim_bilgisi i JOIN dosya_tarafi t ON t.kimlik = i.taraf_ref WHERE i.kimlik = $1`, [id])).rows[0];
 
   s.get('/dosya/:id/iletisim-bilgisi', oturumlu, async (i, y) => {

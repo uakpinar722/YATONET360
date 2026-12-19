@@ -10,8 +10,8 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 /** YG-600, YG-626: metin kütüphanesinin sahibi BT ve Firma Yönetimi Direktörlüğü; anlamı etkileyen değişiklik yeni sürümle ve Genel Müdür Yardımcısı onayıyla yayımlanır, CEO bilgilendirilir (CEO 12.11.2026). */
 const ONAY = 'Genel Müdür Yardımcısı';
-const SAHIP = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
-const DUZENLER = [SAHIP, 'Müşteri ve Paydaş İlişkileri Müdürü'];
+const SAHIP = 'Ticari İşler Direktörü';
+const DUZENLER = [SAHIP, 'Müşteri ve Paydaş Gelişim Uzmanı'];
 /** Sürüm etiketi Rnn biçimindedir. */
 export const sonrakiSurum = (s: string) => `R${String(Number(String(s).replace(/\D/g, '')) + 1).padStart(2, '0')}`;
 

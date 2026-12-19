@@ -4,12 +4,12 @@ import { rolId } from './ihbar.js';
 import { rolSahipleri } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
-const HAZIRLAR = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'];
-const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
+const HAZIRLAR = ['Bilgi İşlem Uzmanı'];
+const BTD = 'Ticari İşler Direktörü';
 
 /**
  * YG-1390, YG-1391: arayüz sabit metinleri onaylı çeviri kütüphanesinden gelir. Kütüphaneyi BT ve Firma Yönetimi Direktörlüğü yönetir:
- * öneriyi Sistem Yöneticisi veya Bilgi İşlem Müdürü yazar, Direktör onaylar; hukuki işaretli metnin İngilizcesini CEO onaylar.
+ * öneriyi Bilgi İşlem Uzmanı yazar, Direktör onaylar; hukuki işaretli metnin İngilizcesini CEO onaylar.
  * Onaylanmamış karşılık kullanılmaz, ekran Türkçe kalır. Öneri değişince eski onaylı karşılık yeni onaya kadar kullanılmaya devam eder.
  * V-1308 (CEO, 08.12.2026): hukuki işaretli olmayan metnin İngilizcesi Direktör onayı beklemeden, kaydedildiği anda kullanılır;
  * hukuki işaretli metnin İngilizcesi CEO onayıyla kullanılır (CEO bekleyenlerin tümünü tek düğmeyle onaylayabilir).
@@ -43,13 +43,13 @@ export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/arayuz-metni/yonetim', oturumlu, async (i, y) => {
     const o = i.oturum!; const hazir = await sahip(o.kullanici, HAZIRLAR); const btd = await sahip(o.kullanici, [BTD]); const ceo = await sahip(o.kullanici, ['CEO']);
-    if (!hazir && !btd && !ceo) return y.code(403).send({ hata: 'Arayüz metni kütüphanesi Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğüne açıktır.' });
+    if (!hazir && !btd && !ceo) return y.code(403).send({ hata: 'Arayüz metni kütüphanesi Ticari İşler Direktörlüğüne açıktır.' });
     const l = (await b.db.query(`SELECT tr, en_oneri, hukuki, en_onayli, onay_zamani, (en_oneri IS NOT NULL AND en_oneri IS DISTINCT FROM en_onayli) bekliyor FROM arayuz_metni ORDER BY (en_oneri IS NOT NULL AND en_oneri IS DISTINCT FROM en_onayli) DESC, tr`)).rows;
     return { hazirlar: hazir, onaylar: btd, ceo, metinler: l };
   });
 
   s.get('/arayuz-metni/terim-denetimi', oturumlu, async (i, y) => {
-    const o = i.oturum!; if (!(await sahip(o.kullanici, [...HAZIRLAR, BTD, 'CEO']))) return y.code(403).send({ hata: 'Terim denetimi Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğüne açıktır.' });
+    const o = i.oturum!; if (!(await sahip(o.kullanici, [...HAZIRLAR, BTD, 'CEO']))) return y.code(403).send({ hata: 'Terim denetimi Ticari İşler Direktörlüğüne açıktır.' });
     const l: { kaynak: string; kod: string; bulgu: string }[] = [];
     for (const r of (await b.db.query(`SELECT tr, en_oneri, en_onayli FROM arayuz_metni`)).rows) for (const [en, ad] of [[r.en_oneri, 'Arayüz Metni (öneri)'], [r.en_onayli, 'Arayüz Metni (onaylı)']] as const) { const t = en && terimBulgusu(en, 'en'); if (t) l.push({ kaynak: ad, kod: r.tr, bulgu: t }); }
     for (const r of (await b.db.query(`SELECT kod, dil, metin FROM sablon_metni WHERE durum = 'Yürürlükte' OR durum IS NULL`)).rows) { const t = terimBulgusu(r.metin ?? '', r.dil === 'en' ? 'en' : 'tr'); if (t) l.push({ kaynak: `Şablon Metni (${r.dil})`, kod: r.kod, bulgu: t }); }
@@ -57,7 +57,7 @@ export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/arayuz-metni/oneri', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tr?: string; en?: string; hukuki?: boolean };
-    if (!(await sahip(o.kullanici, HAZIRLAR))) return y.code(403).send({ hata: 'Öneriyi Sistem Yöneticisi veya Bilgi İşlem Müdürü yazar.' });
+    if (!(await sahip(o.kullanici, HAZIRLAR))) return y.code(403).send({ hata: 'Öneriyi Bilgi İşlem Uzmanı yazar.' });
     if (!g.tr?.trim() || !g.en?.trim()) return y.code(400).send({ hata: 'Türkçe metin ve İngilizce karşılığı zorunludur.' });
     { const t = terimBulgusu(g.en, 'en') ?? terimBulgusu(g.tr, 'tr'); if (t) return y.code(400).send({ hata: t }); } // YG-1393
     await b.db.query(`INSERT INTO arayuz_metni (tr, en_oneri, hukuki) VALUES ($1, $2, $3) ON CONFLICT (tr) DO UPDATE SET en_oneri = EXCLUDED.en_oneri, hukuki = EXCLUDED.hukuki, guncelleme_zamani = now()`, [g.tr.trim(), g.en.trim(), Boolean(g.hukuki)]);
@@ -69,7 +69,7 @@ export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
   s.post('/arayuz-metni/onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const l = (((i.body ?? {}) as { metinler?: string[] }).metinler ?? []).filter((x) => typeof x === 'string');
     const btd = await sahip(o.kullanici, [BTD]); const ceo = await sahip(o.kullanici, ['CEO']);
-    if (!btd && !ceo) return y.code(403).send({ hata: 'Onay Bilgi Teknolojileri ve Firma Yönetimi Direktöründedir; hukuki metnin İngilizcesini CEO onaylar.' });
+    if (!btd && !ceo) return y.code(403).send({ hata: 'Onay Ticari İşler Direktöründedir; hukuki metnin İngilizcesini CEO onaylar.' });
     if (!l.length) return y.code(400).send({ hata: 'Onaylanacak metinleri seçiniz.' });
     const r = await b.db.query(`UPDATE arayuz_metni SET en_onayli = en_oneri, onaylayan_ref = $2, onay_zamani = now() WHERE tr = ANY($1) AND en_oneri IS NOT NULL AND ((NOT hukuki AND $3) OR (hukuki AND $4)) RETURNING tr`, [l, o.kullanici, btd, ceo]);
     const atlanan = l.length - (r.rowCount ?? 0);

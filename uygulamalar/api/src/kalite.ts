@@ -18,7 +18,7 @@ import { isEmriGuncelle } from './firma_arayuz.js';
 import { malzemeGirisKabuluKayitGuncelle } from './tedarik_arayuz.js';
 
 type Db = Pool | PoolClient;
-const KK = 'Kalite Uzmanı (Kalite Kontrolör)';
+const KK = 'Kalite Uzmanı';
 /** YG-286: test grubuna (form türüne) göre zorunlu ek alanlar. */
 export const TEST_EK_ALANLARI: Record<string, [string, string][]> = {
   'Gövde ve Yapısal': [['personelYetkinligi', 'NDT Personel Yetkinliği']],
@@ -26,7 +26,7 @@ export const TEST_EK_ALANLARI: Record<string, [string, string][]> = {
   'Elektrik/Elektronik': [['devreStatusu', 'Kapanış ve Devre Statüsü']], 'Seyir ve Haberleşme': [['devreStatusu', 'Kapanış ve Devre Statüsü']],
   'Makine ve Tahrik': [['denemeProfili', 'Deneme Profili'], ['isletimKisiti', 'İşletim Kısıtı']],
 };
-const KM = 'Kalite Müdürü';
+const KM = 'Hukuk, Risk ve Uyum Direktörü';
 
 /** YG-283: A sınıfı işte Minör olamaz; emniyeti etkiliyorsa Kritik; hasar önemi Kritik/Yüksek işte en az Majör. */
 export function sinifEngeli(sinif: string, kabulSinifi: string | null, hasarOnemi: string | null, emniyet: boolean): string | null {
@@ -55,7 +55,7 @@ export function ncrHedefi(sinif: string, simdi = new Date()): Date | null {
 }
 
 /** YG-389: serbest bırakma onayı kabul sınıfına göre. */
-export const SERBEST_ROLLERI: Record<string, string[]> = { A: ['Teknik Yönetici', KM], B: ['Teknik Uzman', KK], C: [KK], D: ['Teknik Uzman'] };
+export const SERBEST_ROLLERI: Record<string, string[]> = { A: ['Teknik Müdür', KM], B: ['Teknik Uzman', KK], C: [KK], D: ['Teknik Uzman'] };
 
 /** YG-402: geçerlilik bitişi işlem tarihi + aralık; kabul kararı Hayır ise cihaz kullanılamaz. */
 export function cihazGecerli(c: { kalibrasyon_tarihi: Date | string; aralik_ay: number; kabul: boolean; durum?: string; kritik?: boolean; ara_dogrulama_tarihi?: Date | string | null }, simdi = new Date()): boolean {
@@ -125,9 +125,9 @@ export async function uygunsuzlukHaftalikRapor(db: Pool, simdi = new Date()): Pr
   const s = (await db.query(`SELECT count(*)::int acik, count(*) FILTER (WHERE hedef_zamani < $1)::int gecen, count(*) FILTER (WHERE hedef_zamani BETWEEN $1 AND $1::timestamptz + interval '48 hours')::int yaklasan,
       count(*) FILTER (WHERE sinif = 'Kritik')::int kritik, count(*) FILTER (WHERE sinif = 'Majör')::int major, count(*) FILTER (WHERE sinif = 'Minör')::int minor
     FROM uygunsuzluk WHERE statu NOT IN ('Kapalı', 'Geçersiz')`, [simdi])).rows[0];
-  const kmy = await rolId(db, 'Kalite Müdür Yardımcısı'); const sahip = (await rolSahipleri(db, kmy)).length ? kmy : await rolId(db, KM);
+  const kmy = await rolId(db, 'Kalite Uzmanı'); const sahip = (await rolSahipleri(db, kmy)).length ? kmy : await rolId(db, KM);
   const son = new Date(simdi.getTime() + 8 * 3_600_000);
-  await kartAc(db, { tur: 'Haftalık Uygunsuzluk Süre Raporu', kategori: 'gorev', baslik: `${haftaAnahtari(simdi)} · Haftalık Uygunsuzluk Süre Raporu`, ozet: `Açık ${s.acik} (Kritik ${s.kritik}, Majör ${s.major}, Minör ${s.minor}) · Süresi geçen ${s.gecen} · 48 saat içinde dolacak ${s.yaklasan}. Süresi geçenlerde sorumlularla görüşüp gerekirse Kalite Müdürüne iletiniz.`, oncelik: s.gecen ? 'Yüksek' : 'Normal', sahipRol: sahip, sonZaman: son, nesneTuru: 'Uygunsuzluk Haftası', nesneKimligi: haftaAnahtari(simdi) });
+  await kartAc(db, { tur: 'Haftalık Uygunsuzluk Süre Raporu', kategori: 'gorev', baslik: `${haftaAnahtari(simdi)} · Haftalık Uygunsuzluk Süre Raporu`, ozet: `Açık ${s.acik} (Kritik ${s.kritik}, Majör ${s.major}, Minör ${s.minor}) · Süresi geçen ${s.gecen} · 48 saat içinde dolacak ${s.yaklasan}. Süresi geçenlerde sorumlularla görüşüp gerekirse Kalite Uzmanına iletiniz.`, oncelik: s.gecen ? 'Yüksek' : 'Normal', sahipRol: sahip, sonZaman: son, nesneTuru: 'Uygunsuzluk Haftası', nesneKimligi: haftaAnahtari(simdi) });
   return true;
 }
 
@@ -146,7 +146,7 @@ export async function kaliteSureIsle(db: Pool, simdi = new Date()): Promise<numb
   return n;
 }
 
-// YG-1692: Kalite Müdürü uzatma talebini onaylarsa koşul süresi bir kez 15 gün uzar.
+// YG-1692: Hukuk, Risk ve Uyum Direktörü uzatma talebini onaylarsa koşul süresi bir kez 15 gün uzar.
 kapanisKaydet('Koşullu Kabul Uzatma', async (c, k, karar) => {
   if (karar === 'Onayla') { const a = (await c.query(`UPDATE kabul_kaydi SET kosul_bitis = kosul_bitis + 15, uzatildi = true WHERE kimlik = $1 AND kabul_turu = 'Koşullu Kabul' AND NOT uzatildi RETURNING dosya_ref`, [k.nesne_kimligi])).rows[0];
     if (a) await (await import('./dosya_arayuz.js')).beklemedeIsaretiKosulluKaldir(c, a.dosya_ref); } // DNT-162: uzatılan süre dolmadıysa işaret kalkar
@@ -156,11 +156,11 @@ kapanisKaydet('Kalite Planı', async (c, k, karar) => {
   if (karar === 'Onayla') {
     const p = (await c.query(`UPDATE kalite_plani p SET durum = 'Onaylı' FROM dosya d WHERE p.kimlik = $1 AND d.kimlik = p.dosya_ref RETURNING p.dosya_ref, p.kabul_sinifi, d.dosya_no, d.oncelik`, [k.nesne_kimligi])).rows[0];
     if (p) await c.query(`UPDATE kalite_plani SET durum = 'Yerine Geçti' WHERE dosya_ref = $1 AND durum = 'Onaylı' AND kimlik <> $2`, [p.dosya_ref, k.nesne_kimligi]); // DNT-162: önceki onaylı sürüm geçerliliğini yitirir
-    // YG-1485: kabul sınıflı planda Kalite Kontrolör atanmamışsa Kalite Müdürüne atama görevi açılır.
-    // YG-1687: görev Kalite Yöneticisine (atanmamışsa Kalite Müdürüne); 24 saat, Kritik dosyada 8 saat ve Kritik öncelik.
-    if (p && !(await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Kontrolör' AND bitis_zamani IS NULL`, [p.dosya_ref])).rowCount) {
-      const ky = await rolId(c, 'Kalite Yöneticisi'); const kritik = p.oncelik === 'Kritik';
-      await kartAc(c, { tur: 'Kalite Kontrolör Ataması', kategori: 'islem', baslik: `${p.dosya_no} · Kalite Kontrolör Ata`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı`, oncelik: kritik ? 'Kritik' : 'Yüksek', sonZaman: new Date(Date.now() + (kritik ? 8 : 24) * 3_600_000), sahipRol: (await rolSahipleri(c, ky)).length ? ky : await rolId(c, KM), nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
+    // YG-1485: kabul sınıflı planda Kalite Uzmanı atanmamışsa Kalite Uzmanına atama görevi açılır.
+    // YG-1687: görev Kalite Uzmanına (atanmamışsa Kalite Uzmanına); 24 saat, Kritik dosyada 8 saat ve Kritik öncelik.
+    if (p && !(await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL`, [p.dosya_ref])).rowCount) {
+      const ky = await rolId(c, 'Kalite Uzmanı'); const kritik = p.oncelik === 'Kritik';
+      await kartAc(c, { tur: 'Kalite Uzmanı Ataması', kategori: 'islem', baslik: `${p.dosya_no} · Kalite Uzmanı Ata`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı`, oncelik: kritik ? 'Kritik' : 'Yüksek', sonZaman: new Date(Date.now() + (kritik ? 8 : 24) * 3_600_000), sahipRol: (await rolSahipleri(c, ky)).length ? ky : await rolId(c, KM), nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
     }
   }
   else if (karar === 'Reddet') await c.query(`UPDATE kalite_plani SET durum = 'Reddedildi' WHERE kimlik = $1`, [k.nesne_kimligi]);
@@ -174,10 +174,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
   const erisim = async (dosya: string, k: string) => UUID.test(dosya) && await dosyaErisimi(b.db, k, dosya);
-  const TEKNIK = ['Teknik Uzman', 'Teknik Yönetici', 'Teknik Müdür', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Sorumlusu'];
+  const TEKNIK = ['Teknik Uzman', 'Teknik Müdür', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Koordinatörü'];
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
 
-  // YG-288, YG-289: plan Teknik Uzmandan; Teknik Yönetici, A sınıfında Teknik Müdür onaylar. Her gereklilik doğrulamaya bağlanır.
+  // YG-288, YG-289: plan Teknik Uzmandan; Teknik Müdür, A sınıfında Teknik Müdür onaylar. Her gereklilik doğrulamaya bağlanır.
   s.post('/dosya/:id/kalite-plani', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sinif?: string; ozet?: string; risk?: string; teknikKaynak?: string; kaynaklar?: string; kontrolDuzeni?: string; kayitTeslim?: string; gerekce?: string; gereklilikler?: { gereklilik?: string; dogrulama?: string }[] };
     if (!(await erisim(id, o.kullanici))) return yok(y);
@@ -193,13 +193,13 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
       const surum = (await c.query(`SELECT coalesce(max(surum), -1) + 1 n FROM kalite_plani WHERE dosya_ref = $1`, [id])).rows[0].n; // YG-648: Rev.0
-      const onay = g.sinif === 'A' ? 'Teknik Müdür' : 'Teknik Yönetici';
-      const sor = `Hazırlayan: Teknik Uzman · Onay: ${onay} · Uygulama: Çözüm Ortağı · Saha kontrolü: Saha Sorumlusu · Kanıt ve kayıt: Teknik Uzman`;
+      const onay = 'Teknik Müdür';
+      const sor = `Hazırlayan: Teknik Uzman · Onay: ${onay} · Uygulama: Çözüm Ortağı · Saha kontrolü: Saha Koordinatörü · Kanıt ve kayıt: Teknik Uzman`;
       const bos = (x?: string) => x?.trim() || null;
       const p = (await c.query(`INSERT INTO kalite_plani (dosya_ref, surum, kabul_sinifi, ozet, hazirlayan_ref, risk_seviyesi, teknik_kaynak, sorumluluklar, kaynaklar, kontrol_duzeni, kayit_teslim, degisiklik_gerekcesi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING kimlik`,
         [id, surum, g.sinif, g.ozet!.trim(), o.kullanici, g.risk, g.teknikKaynak!.trim(), sor, bos(g.kaynaklar), bos(g.kontrolDuzeni), bos(g.kayitTeslim), bos(g.gerekce)])).rows[0];
       for (const [n, x] of satir.entries()) await c.query(`INSERT INTO gereklilik_satiri (plan_ref, km_no, gereklilik, dogrulama) VALUES ($1,$2,$3,$4)`, [p.kimlik, `KM${String(n + 1).padStart(2, '0')}`, x.gereklilik!.trim(), x.dogrulama!.trim()]); // FR-KLT-015 KMnn
-      await kartAc(c, { tur: 'Kalite Planı', baslik: `${d.dosya_no} · Kalite Planı Rev.${surum}`, ozet: `${g.sinif} Sınıfı`, hazirlayan: o.kullanici, zincir: [await rolId(c, g.sinif === 'A' ? 'Teknik Müdür' : 'Teknik Yönetici')], nesneTuru: 'Kalite Planı', nesneKimligi: p.kimlik });
+      await kartAc(c, { tur: 'Kalite Planı', baslik: `${d.dosya_no} · Kalite Planı Rev.${surum}`, ozet: `${g.sinif} Sınıfı`, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Teknik Müdür')], nesneTuru: 'Kalite Planı', nesneKimligi: p.kimlik });
       return { kimlik: p.kimlik, surum };
     });
   });
@@ -242,7 +242,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       { const sf = e?.kurulus_ref ?? null; const { performansOlayIsle } = await import('./karne.js');
         for (const x of (await c.query(`SELECT is_emri_ref FROM performans_olay_kaydi WHERE ($1::uuid IS NOT NULL AND is_emri_ref = $1) OR ($2::uuid IS NOT NULL AND dosya_ref = $3 AND kurulus_ref = $2)`, [e?.kimlik ?? null, sf, id])).rows) await performansOlayIsle(c, x.is_emri_ref, `Uygunsuzluk ${no}`); }
       if (dur && e && ['Aktif', 'Başlangıç Kontrolünde'].includes(e.statu)) await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${no}`, guncelleme_zamani: SIMDI });
-      // YG-528: Dosya Sorumlusu ve dosyanın Teknik Uzmanları (Kalite Uzmanı da); Kritik veya Emniyet işaretliyse Kalite Müdürü ve Teknik Müdür. Sistem içi + e-posta, Kritikte SMS.
+      // YG-528: Dosya Sorumlusu ve dosyanın Teknik Uzmanları (Kalite Uzmanı da); Kritik veya Emniyet işaretliyse Kalite Uzmanı ve Teknik Müdür. Sistem içi + e-posta, Kritikte SMS.
       const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [id])).rows.map((x) => x.kullanici_ref as string);
       const alici = [d.dosya_sorumlusu_ref, ...tu, ...await rolSahipleri(c, await rolId(c, KK)), ...(dur ? [...await rolSahipleri(c, await rolId(c, KM)), ...await rolSahipleri(c, await rolId(c, 'Teknik Müdür'))] : [])].filter(Boolean);
       await bildir(c, { olay: `ncr:${r.kimlik}`, kullanicilar: alici, baslik: `${no} · ${g.sinif} Uygunsuzluk`, oncelik: dur ? 'Kritik' : 'Normal', eposta: true, sms: dur });
@@ -254,25 +254,27 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   const ncr = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
     const n = (await b.db.query(`SELECT * FROM uygunsuzluk WHERE kimlik = $1`, [id])).rows[0];
-    return n && (await dosyaErisimi(b.db, k, n.dosya_ref) || (await rolVar(k, ['Kalite Yöneticisi']) && !(await rolSahipleri(b.db, await rolId(b.db, KK))).length)) ? n : undefined; // YG-1688
+    return n && (await dosyaErisimi(b.db, k, n.dosya_ref) || (await rolVar(k, ['Hukuk, Risk ve Uyum Direktörü']) && !(await rolSahipleri(b.db, await rolId(b.db, KK))).length)) ? n : undefined; // YG-1688
   };
-  // YG-1688: görevde Kalite Uzmanı yoksa karar ilk dolu üst kademe Kalite Yöneticisine düşer; bağımsızlık teyidi zorunlu, karar Vekâleten işaretlenir.
+  // YG-1688, KLT-2: görevde Kalite Uzmanı yoksa karar Hukuk, Risk ve Uyum Direktörüne düşer; bağımsızlık teyidi zorunlu, karar Vekâleten işaretlenir.
   const kontrolYetkisi = async (k: string, son: boolean, teyit: unknown): Promise<{ hata?: string; kod?: number; vekaleten: boolean }> => {
     if (son) return (await rolVar(k, [KM])) ? { vekaleten: false } : { kod: 403, hata: '', vekaleten: false };
-    if (await rolVar(k, [KK, KM])) return { vekaleten: false };
-    if (await rolVar(k, ['Kalite Yöneticisi']) && !(await rolSahipleri(b.db, await rolId(b.db, KK))).length) {
+    if (await rolVar(k, [KK])) return { vekaleten: false };
+    // R01: eski Kalite Müdürü (doğrudan) ve Kalite Yöneticisi (Uzman yokken vekâleten) yetkileri Hukuk, Risk ve Uyum Direktöründe birleşti; Uzman yokken karar bağımsızlık teyidiyle vekâleten işlenir (YG-1688).
+    if (await rolVar(k, [KM]) && (await rolSahipleri(b.db, await rolId(b.db, KK))).length) return { vekaleten: false };
+    if (await rolVar(k, [KM]) && !(await rolSahipleri(b.db, await rolId(b.db, KK))).length) {
       if (teyit !== true) return { kod: 400, hata: 'Görevde Kalite Uzmanı bulunmadığından kontrol size düşmüştür; bu işte hazırlayan veya uygulayan olmadığınızı teyit etmeniz (bağımsızlık teyidi) gerekir.', vekaleten: true };
       return { vekaleten: true };
     }
     return { kod: 403, hata: '', vekaleten: false };
   };
-  // YG-392, YG-388: tasarrufu Kalite Kontrolör verir; Kritik'te Olduğu Gibi Kabul engelli; son karar Kritik ve Emniyette Kalite Müdüründe.
+  // YG-392, YG-388: tasarrufu Kalite Uzmanı verir; Kritik'te Olduğu Gibi Kabul engelli; son karar Kritik ve Emniyette Hukuk, Risk ve Uyum Direktöründe.
   s.post('/uygunsuzluk/:id/tasarruf', oturumlu, async (i, y) => {
     const o = i.oturum!; const n = await ncr((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { karar?: string; bedel?: string; ihbar?: string; mahsup?: string; bagimsizlikTeyidi?: boolean };
     if (!n) return yok(y);
     const son = n.sinif === 'Kritik' || n.emniyet_isareti;
     const yt = await kontrolYetkisi(o.kullanici, son, g.bagimsizlikTeyidi);
-    if (yt.kod) return y.code(yt.kod).send({ hata: yt.hata || (son ? 'Son karar Kalite Müdüründedir.' : 'Teknik tasarrufu Kalite Kontrolör verir.') });
+    if (yt.kod) return y.code(yt.kod).send({ hata: yt.hata || (son ? 'Son karar Hukuk, Risk ve Uyum Direktöründedir.' : 'Teknik tasarrufu Kalite Uzmanı verir.') });
     if (!['Olduğu Gibi Kabul', 'Düzeltme', 'Yeniden İşleme', 'Ayırma/Karantina', 'İade/Değişim', 'Ret/Hurda'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
     if (n.statu === 'Kapalı') return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' }); // DNT-29: kapalı kayıt tasarrufla yeniden açılmaz
     if (g.karar === 'Olduğu Gibi Kabul' && n.sinif === 'Kritik') return y.code(409).send({ hata: 'Kritik sınıfta Olduğu Gibi Kabul dışında bir karar seçmenizi rica ederiz.' });
@@ -320,13 +322,13 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (g.sonuc === 'Etkisiz') await (await import('./risk_kalite.js')).kapsamliKokNedenGorevi(b.db, f.uygunsuzluk_ref, 'Düzeltici faaliyet etkisiz bulundu'); // YG-1693
     return { statu: r.rows[0].statu };
   });
-  // YG-284, YG-393: Kalite Kontrolör düzeltmeyi doğrular; yalnız imza veya fotoğrafla kapanmaz; Majör, Kritik, yaygın veya tekrarlayanda kök neden; kapanınca durdurulan iş yeniden açılır.
+  // YG-284, YG-393: Kalite Uzmanı düzeltmeyi doğrular; yalnız imza veya fotoğrafla kapanmaz; Majör, Kritik, yaygın veya tekrarlayanda kök neden; kapanınca durdurulan iş yeniden açılır.
   s.post('/uygunsuzluk/:id/kapat', oturumlu, async (i, y) => {
     const o = i.oturum!; const n = await ncr((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { sonuc?: string; kanit?: string; bagimsizlikTeyidi?: boolean };
     if (!n) return yok(y);
     const son = n.sinif === 'Kritik' || n.emniyet_isareti;
     const yt = await kontrolYetkisi(o.kullanici, son, g.bagimsizlikTeyidi);
-    if (yt.kod) return y.code(yt.kod).send({ hata: yt.hata || (son ? 'Kritik ve Emniyet işaretlide son karar Kalite Müdüründedir.' : 'Uygunsuzluğu Kalite Kontrolör kapatır.') });
+    if (yt.kod) return y.code(yt.kod).send({ hata: yt.hata || (son ? 'Kritik ve Emniyet işaretlide son karar Hukuk, Risk ve Uyum Direktöründedir.' : 'Uygunsuzluğu Kalite Uzmanı kapatır.') });
     if (n.statu === 'Kapalı') return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' });
     if (n.sinif !== 'Gözlem' && !n.tasarruf_karari) return y.code(409).send({ hata: 'Teknik tasarruf kararı verilmemiştir.' });
     if (!['Uygun', 'Koşullu uygun', 'Ek düzeltme', 'Ret'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Yeniden kontrol sonucunu seçiniz.' });
@@ -396,7 +398,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Kanıt zorunludur.' });
     if (g.katilim != null && !KATILIM.includes(g.katilim)) return y.code(400).send({ hata: 'Davetli katılımını listeden seçiniz.' }); // DNT-162
     if (k.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
-    if (k.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kontrol noktası onaydadır; Teknik Yönetici ve Kalite Müdürünün kararı veya iadesi bekleniyor.' }); // DNT-162
+    if (k.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kontrol noktası onaydadır; Teknik Müdür ve Hukuk, Risk ve Uyum Direktörünün kararı veya iadesi bekleniyor.' }); // DNT-162
     // YG-553: davetli katılmadıysa planlanan zamandan 2 saat sonra fotoğraf ve video kanıtıyla ilerlenir.
     if (g.katilim === 'Katılmadı – kanıtla ilerlendi' && ['Bekletme', 'Tanıklık'].includes(k.nokta_turu) && Date.now() < new Date(k.planlanan_zaman).getTime() + 2 * 3_600_000) return y.code(409).send({ hata: 'Davetli katılmadığında planlanan zamandan 2 saat sonra fotoğraf ve video kanıtıyla ilerlenir.' });
     const p = (await b.db.query(`SELECT kabul_sinifi FROM kalite_plani WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [k.dosya_ref])).rows[0];
@@ -404,11 +406,11 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     // DNT-162 (YG-1686): A sınıfında olumsuz sonucu (Düzeltme gerekli, Reddedildi) noktayı kontrol eden Kalite Uzmanı kaydeder; olumlu sonuç onaya gönderilir.
     const gereken = sinif === 'A' && !['Uygun', 'Koşullu uygun'].includes(g.sonuc!) ? [...SERBEST_ROLLERI.A!, KK] : SERBEST_ROLLERI[sinif]!;
     const benimRol = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, gereken])).rows.map((r) => r.rol_adi as string);
-    // YG-1688, V-1125: görevde Kalite Uzmanı yokken Kalite Uzmanının payına düşen serbest bırakma Kalite Yöneticisine vekâleten düşer; bağımsızlık teyidi zorunludur.
+    // YG-1688, V-1125: görevde Kalite Uzmanı yokken Kalite Uzmanının payına düşen serbest bırakma Hukuk, Risk ve Uyum Direktörüne vekâleten düşer; bağımsızlık teyidi zorunludur.
     let vekaleten = false;
     if (gereken.includes(KK) && !benimRol.includes(KK)) { const yt = await kontrolYetkisi(o.kullanici, false, g.bagimsizlikTeyidi); if (yt.vekaleten) { if (yt.hata) return y.code(yt.kod!).send({ hata: yt.hata }); benimRol.push(KK); vekaleten = true; } }
     if (!benimRol.length) return y.code(403).send({ hata: `Bu noktayı ${gereken.join(' ve ')} serbest bırakır.` });
-    if ((k.kabul_sinifi ?? p?.kabul_sinifi) === 'A' && (g.sonuc === 'Uygun' || g.sonuc === 'Koşullu uygun')) return y.code(409).send({ hata: 'A sınıfında serbest bırakma, Kalite Uzmanının "Onaya Gönder" adımından sonra Teknik Yönetici ve Kalite Müdürünün "Serbest Bırak" kararıyla verilir.' }); // YG-1686
+    if ((k.kabul_sinifi ?? p?.kabul_sinifi) === 'A' && (g.sonuc === 'Uygun' || g.sonuc === 'Koşullu uygun')) return y.code(409).send({ hata: 'A sınıfında serbest bırakma, Kalite Uzmanının "Onaya Gönder" adımından sonra Teknik Müdür ve Kalite Uzmanının "Serbest Bırak" kararıyla verilir.' }); // YG-1686
     if ((await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND teknik_kabul_eden_ref = $2`, [k.is_emri_ref, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Görev ayrılığı gereği kalite kontrolünün, teknik kabulü veren dışında bir kişi tarafından doğrulanmasını rica ederiz.' }); // YG-1037
     // YG-382: kanıt dosyaya bağlı olmalı; incelenen yürürlükteki sürüm ve kullanılan ölçüt sonuçla birlikte kaydedilir.
     const ks = (await b.db.query(`SELECT s.kimlik FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik WHERE e.kimlik = $1 AND e.bag_turu IN ('Dosya', 'İş Emri') AND (e.bag_kimligi = $2::text OR e.bag_kimligi = $3::text) AND s.durum NOT IN ('İptal', 'Karantina', 'Yerine Geçti', 'Arşiv') ORDER BY s.surum_no DESC LIMIT 1`, [g.kanit, k.dosya_ref, k.is_emri_ref])).rows[0];
@@ -417,7 +419,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`UPDATE kontrol_noktasi SET dogrulayanlar = array_append(dogrulayanlar, $2) WHERE kimlik = $1 AND NOT ($2 = ANY(dogrulayanlar))`, [id, o.kullanici]);
     if (g.sonuc !== 'Uygun' && g.sonuc !== 'Koşullu uygun') {
       if (!(await b.db.query(`UPDATE kontrol_noktasi SET sonuc = $2, kanit_belge_ref = $3, katilim_durumu = $4 WHERE kimlik = $1 AND serbest_birakma_zamani IS NULL`, [id, g.sonuc, g.kanit, g.katilim ?? null])).rowCount) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' }); // DNT-79
-      // YG-383: olumsuz sonuçta uygunsuzluk kendiliğinden açılır (Reddedildi Majör; Düzeltme gerekli Minör, A sınıfında Majör); Kalite Kontrolör tasarrufta değerlendirir.
+      // YG-383: olumsuz sonuçta uygunsuzluk kendiliğinden açılır (Reddedildi Majör; Düzeltme gerekli Minör, A sınıfında Majör); Kalite Uzmanı tasarrufta değerlendirir.
       if (!k.uygunsuzluk_ref) await islem(async (c) => {
         if ((await c.query(`SELECT uygunsuzluk_ref FROM kontrol_noktasi WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0]?.uygunsuzluk_ref) return; // DNT-79: eşzamanlı ikinci olumsuz sonuç ikinci uygunsuzluk açmaz
         const e = (await c.query(`SELECT e.kurulus_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [k.is_emri_ref])).rows[0];
@@ -445,7 +447,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     return { sonuc: g.sonuc, serbest: tam, bekleyen: gereken.filter((r) => !onay.includes(r)), vekaleten };
   });
 
-  // YG-1686: A sınıfında Kalite Uzmanı olumlu sonucu kanıtla "Onaya Gönder" ile Teknik Yönetici ve Kalite Müdürüne sunar; ikisi de "Serbest Bırak" deyince nokta serbest kalır,
+  // YG-1686: A sınıfında Kalite Uzmanı olumlu sonucu kanıtla "Onaya Gönder" ile Teknik Müdür ve Kalite Uzmanına sunar; ikisi de "Serbest Bırak" deyince nokta serbest kalır,
   // biri "Gerekçeyle İade Et" derse karar Kalite Uzmanına döner. Olumsuz sonuç (uygunsuzluk açan) /sonuc ile kaydedilir.
   const aNoktasi = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
@@ -453,12 +455,12 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [id])).rows[0];
     return n && await erisim(n.dosya_ref, k) ? n : undefined;
   };
-  /** Dosyaya atanmış Teknik Yönetici (yoksa tüm Teknik Yöneticiler) ve Kalite Müdürü. */
+  /** Dosyaya atanmış Teknik Müdür (yoksa tüm Teknik Müdürler) ve Kalite Uzmanı. */
   const serbestMakamlari = async (c: Db, dosya: string) => {
-    const ty = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici' AND bitis_zamani IS NULL`, [dosya])).rows.map((x) => x.kullanici_ref as string);
-    return [...new Set([...(ty.length ? ty : await rolSahipleri(c, await rolId(c, 'Teknik Yönetici'))), ...await rolSahipleri(c, await rolId(c, KM))])];
+    const ty = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL`, [dosya])).rows.map((x) => x.kullanici_ref as string);
+    return [...new Set([...(ty.length ? ty : await rolSahipleri(c, await rolId(c, 'Teknik Müdür'))), ...await rolSahipleri(c, await rolId(c, KM))])];
   };
-  const A_MAKAM = ['Teknik Yönetici', KM];
+  const A_MAKAM = ['Teknik Müdür', KM];
   s.post('/kontrol-noktasi/:id/onaya-gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { sonuc?: string; kanit?: string; katilim?: string; bagimsizlikTeyidi?: boolean };
     const n = await aNoktasi((i.params as { id: string }).id, o.kullanici); if (!n) return yok(y);
@@ -466,7 +468,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, [KK]))) { const yt = await kontrolYetkisi(o.kullanici, false, g.bagimsizlikTeyidi); if (!yt.vekaleten || (yt.kod && !yt.hata)) return y.code(403).send({ hata: 'A sınıfı serbest bırakmayı Kalite Uzmanı onaya gönderir.' }); if (yt.hata) return y.code(yt.kod!).send({ hata: yt.hata }); vekaleten = true; }
     if (n.sinif !== 'A') return y.code(409).send({ hata: 'Onaya gönderme A sınıfı işlerde kullanılır; bu noktada sonucu doğrudan kaydediniz.' });
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
-    if (n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kontrol noktası onaydadır; Teknik Yönetici ve Kalite Müdürünün kararı bekleniyor.' });
+    if (n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kontrol noktası onaydadır; Teknik Müdür ve Hukuk, Risk ve Uyum Direktörünün kararı bekleniyor.' });
     if (!['Uygun', 'Koşullu uygun'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Onaya yalnız Uygun veya Koşullu uygun sonuç gönderilir; olumsuz sonuçta sonucu kaydediniz, uygunsuzluk kendiliğinden açılır.' });
     if (!g.kanit || !UUID.test(g.kanit)) return y.code(400).send({ hata: 'Kanıt zorunludur.' });
     if (g.katilim != null && !KATILIM.includes(g.katilim)) return y.code(400).send({ hata: 'Davetli katılımını listeden seçiniz.' }); // DNT-162
@@ -487,7 +489,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kontrol-noktasi/:id/serbest-birak', oturumlu, async (i, y) => {
     const o = i.oturum!; const n = await aNoktasi((i.params as { id: string }).id, o.kullanici); if (!n) return yok(y);
     const rol = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, A_MAKAM])).rows.map((r) => r.rol_adi as string);
-    if (!rol.length || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Yönetici ve Kalite Müdürü serbest bırakır.' });
+    if (!rol.length || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü serbest bırakır.' });
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kalite Uzmanının "Onaya Gönder" adımı bekleniyor.' });
     if (n.onaya_gonderen_ref === o.kullanici || n.teknik_kabul_eden_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği onaya gönderen veya teknik kabulü veren kişi serbest bırakma kararı veremez.' });
@@ -508,7 +510,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/kontrol-noktasi/:id/iade', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { gerekce?: string }; const n = await aNoktasi((i.params as { id: string }).id, o.kullanici); if (!n) return yok(y);
-    if (!(await rolVar(o.kullanici, A_MAKAM)) || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Yönetici ve Kalite Müdürü iade eder.' });
+    if (!(await rolVar(o.kullanici, A_MAKAM)) || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü iade eder.' });
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Onayda bekleyen bir serbest bırakma bulunmamaktadır.' });
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazmanızı rica ederiz.' });
@@ -521,15 +523,15 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       return { iade: true };
     });
   });
-  /** YG-1686: Teknik Yönetici ve Kalite Müdürü ekranındaki serbest bırakma kartları; diğer makamın onay durumu satırıyla. */
+  /** YG-1686: Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü ekranındaki serbest bırakma kartları; diğer makamın onay durumu satırıyla. */
   s.get('/serbest-birakma-onaylari', oturumlu, async (i) => {
-    const o = i.oturum!; const km = await rolVar(o.kullanici, [KM]); const ty = await rolVar(o.kullanici, ['Teknik Yönetici']);
+    const o = i.oturum!; const km = await rolVar(o.kullanici, [KM]); const ty = await rolVar(o.kullanici, ['Teknik Müdür']);
     if (!km && !ty) return {};
     const r = (await b.db.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.nokta_turu, n.kontrol_ozelligi, n.kabul_olcutu, n.sonuc, n.kanit_belge_ref, (SELECT s.surum_no FROM belge_surum s WHERE s.kimlik = n.kanit_surum_ref) kanit_surum, n.onaylar, n.onaya_gonderme_zamani, h.ad_soyad gonderen, e.is_emri_no, d.dosya_no, d.kimlik dosya
       FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = n.onaya_gonderen_ref
-      WHERE n.onaya_gonderme_zamani IS NOT NULL AND n.serbest_birakma_zamani IS NULL AND ($2 OR NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Teknik Yönetici' AND a.bitis_zamani IS NULL)
-        OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Teknik Yönetici' AND a.kullanici_ref = $1 AND a.bitis_zamani IS NULL)) ORDER BY n.onaya_gonderme_zamani`, [o.kullanici, km])).rows;
-    return { kayitlar: r.map((x) => ({ ...x, onaylar: undefined, teknikYonetici: (x.onaylar as string[]).includes('Teknik Yönetici') ? 'Serbest Bıraktı' : 'Bekliyor', kaliteMuduru: (x.onaylar as string[]).includes(KM) ? 'Serbest Bıraktı' : 'Bekliyor' })) };
+      WHERE n.onaya_gonderme_zamani IS NOT NULL AND n.serbest_birakma_zamani IS NULL AND ($2 OR NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Teknik Müdür' AND a.bitis_zamani IS NULL)
+        OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Teknik Müdür' AND a.kullanici_ref = $1 AND a.bitis_zamani IS NULL)) ORDER BY n.onaya_gonderme_zamani`, [o.kullanici, km])).rows;
+    return { kayitlar: r.map((x) => ({ ...x, onaylar: undefined, teknikYonetici: (x.onaylar as string[]).includes('Teknik Müdür') ? 'Serbest Bıraktı' : 'Bekliyor', kaliteMuduru: (x.onaylar as string[]).includes(KM) ? 'Serbest Bıraktı' : 'Bekliyor' })) };
   });
 
   // YG-1451: RP-RAP-003 Test Kaydı standart akışta dışa gitmez; sigorta şirketi istediğinde LGM personeli PDF'i üretir.
@@ -558,7 +560,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-1691: kalibrasyon envanteri; geçerlilik sonu = kalibrasyon tarihi + aralık; süresi geçen, 60 gün içinde dolan ve karantinadaki cihaz ayrıca işaretlenir.
   s.get('/olcum-cihazi', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, [...TEKNIK, KK, KM, 'Kalite Müdür Yardımcısı', 'Kalite Yöneticisi']))) return yok(y);
+    if (!(await rolVar(i.oturum!.kullanici, [...TEKNIK, KK, KM, 'Kalite Uzmanı']))) return yok(y);
     return (await b.db.query(`SELECT kimlik, ad, seri_no, kalibrasyon_tarihi::text, aralik_ay, (kalibrasyon_tarihi + make_interval(months => aralik_ay))::date::text gecerlilik_sonu,
         ((kalibrasyon_tarihi + make_interval(months => aralik_ay))::date - current_date) kalan_gun, kritik, ara_dogrulama_tarihi::text, durum, kalibrasyon_kurulusu
       FROM olcum_cihazi ORDER BY (kalibrasyon_tarihi + make_interval(months => aralik_ay)), ad LIMIT 500`)).rows;
@@ -574,17 +576,17 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   // YG-286, YG-396, YG-397: ölçüt test açılırken kilitlenir; cihaz kalibrasyonu; yeniden test yeni numara; hazırlayan, kontrol eden ve karar veren ayrı.
   // YK-1: test kaydını kimin gireceği tek yerde; "Testi Planla" formu da bu denetimle gösterilir.
   const testEngeli = async (id: string, k: string): Promise<string | null> => {
-    const ekip = (await b.db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Kalite Kontrolör', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)')`, [id])).rows;
-      const kk = ekip.filter((x) => x.rol === 'Kalite Kontrolör');
-      // YG-1687: Kalite Kontrolör izinli veya raporluyken dosyanın yedek kontrolörü girer.
-      if (kk.length && !kk.some((x) => x.kullanici_ref === k) && (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN personel_karti p ON p.kullanici_ref = $2 WHERE a.dosya_ref = $1 AND a.rol = 'Yedek Kalite Kontrolör' AND a.bitis_zamani IS NULL AND a.kullanici_ref = $3 AND p.personel_durumu IN ('İzinli', 'Raporlu')`, [id, kk[0]!.kullanici_ref, k])).rowCount) kk.push({ kullanici_ref: k, rol: 'Kalite Kontrolör' });
-    if (kk.length ? !kk.some((x) => x.kullanici_ref === k) : !ekip.some((x) => x.kullanici_ref === k)) return kk.length ? 'Test kaydını dosyanın Kalite Kontrolörü girer.' : 'Kalite Kontrolör atanmamış dosyada test kaydını Teknik Uzman girer.';
+    const ekip = (await b.db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Kalite Uzmanı', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)')`, [id])).rows;
+      const kk = ekip.filter((x) => x.rol === 'Kalite Uzmanı');
+      // YG-1687: Kalite Uzmanı izinli veya raporluyken dosyanın yedek kontrolörü girer.
+      if (kk.length && !kk.some((x) => x.kullanici_ref === k) && (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN personel_karti p ON p.kullanici_ref = $2 WHERE a.dosya_ref = $1 AND a.rol = 'Yedek Kalite Uzmanı' AND a.bitis_zamani IS NULL AND a.kullanici_ref = $3 AND p.personel_durumu IN ('İzinli', 'Raporlu')`, [id, kk[0]!.kullanici_ref, k])).rowCount) kk.push({ kullanici_ref: k, rol: 'Kalite Uzmanı' });
+    if (kk.length ? !kk.some((x) => x.kullanici_ref === k) : !ekip.some((x) => x.kullanici_ref === k)) return kk.length ? 'Test kaydını dosyanın Kalite Uzmanı girer.' : 'Kalite Uzmanı atanmamış dosyada test kaydını Teknik Uzman girer.';
     return null;
   };
   s.post('/dosya/:id/test', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { grup?: string; amac?: string; yontem?: string; olcut?: string; durdurma?: string; cihazlar?: string[]; onceki?: string };
     if (!(await erisim(id, o.kullanici))) return yok(y);
-    // YG-1485: test kaydını dosyanın Kalite Kontrolörü girer; atanmamışsa Teknik Uzman girer, kontrol ve kararı Teknik Yönetici kademesi verir.
+    // YG-1485: test kaydını dosyanın Kalite Uzmanı girer; atanmamışsa Teknik Uzman girer, kontrol ve kararı Teknik Müdür kademesi verir.
     { const engel = await testEngeli(id, o.kullanici); if (engel) return y.code(403).send({ hata: engel }); }
     if (!['Gövde ve Yapısal', 'Makine ve Tahrik', 'Elektrik/Elektronik', 'Tesisat ve Yardımcı', 'Seyir ve Haberleşme', 'İç Mekân ve Donanım', 'Arayüz / Bütünleşik'].includes(g.grup ?? '')) return y.code(400).send({ hata: 'Test grubunu seçiniz.' });
     if (!g.amac?.trim() || !g.yontem?.trim() || !g.olcut?.trim() || !g.durdurma?.trim()) return y.code(400).send({ hata: 'Amaç, yöntem, kabul ölçütü ve durdurma koşulu zorunludur.' });
@@ -621,10 +623,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`UPDATE test_kaydi SET sonuc = $2, sonuc_gerekcesi = $3, ham_veri_ref = $4, gozlemler = $5, durdurma_olayi = $6, dis_rapor_sonucu = $7, durum = 'Kontrolde', personel_yetkinligi = $8, test_semasi = $9, devre_statusu = $10, deneme_profili = $11, isletim_kisiti = $12 WHERE kimlik = $1 AND durum = 'Planlandı'`, [id, g.sonuc, g.gerekce.trim(), g.hamVeri, g.gozlem ?? null, g.durdurma ?? null, g.disRapor ?? null, ek.personelYetkinligi || null, ek.testSemasi || null, ek.devreStatusu || null, ek.denemeProfili || null, ek.isletimKisiti || null])).rowCount) return y.code(409).send({ hata: 'Sonuç girilmiştir; yeniden test yeni numara alır.' });
     return { durum: 'Kontrolde' };
   });
-  const KALITE_TEKNIK = [KK, 'Kalite Yöneticisi', KM, 'Kalite Müdür Yardımcısı', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Teknik Müdür', 'Saha Sorumlusu'];
+  const KALITE_TEKNIK = [KK, 'Kalite Uzmanı', KM, 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür', 'Saha Koordinatörü'];
   const KATILIM = ['Katıldı', 'Feragat', 'Ertelendi', 'Katılmadı – kanıtla ilerlendi']; // DNT-162: kontrol_noktasi.katilim_durumu kısıtıyla aynı
-  const TEST_KONTROL = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', KK, 'Kalite Yöneticisi', KM, 'Teknik Yönetici', 'Teknik Müdür', 'Teknik Müdür Yardımcısı'];
-  const TEST_KARAR = ['Teknik Yönetici', 'Teknik Müdür', 'Teknik Müdür Yardımcısı'];
+  const TEST_KONTROL = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', KK, 'Kalite Uzmanı', KM, 'Teknik Müdür'];
+  const TEST_KARAR = ['Teknik Müdür'];
   s.post('/test/:id/kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
@@ -644,12 +646,12 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await erisim(t.dosya_ref, o.kullanici))) return yok(y);
     if (t.durum !== 'Kararda') return y.code(409).send({ hata: 'Test karar aşamasında değildir.' });
     if (o.kullanici === t.hazirlayan_ref || o.kullanici === t.kontrol_eden_ref) return y.code(403).send({ hata: 'Hazırlayan, kontrol eden ve karar veren ayrı kişilerdir.' });
-    if (!(await rolVar(o.kullanici, TEST_KARAR))) return y.code(403).send({ hata: 'Test kararını Teknik Yönetici kademesi verir.' }); // DNT-162 (YG-1485: test kaydı Teknik Yönetici onayıyla kesinleşir)
+    if (!(await rolVar(o.kullanici, TEST_KARAR))) return y.code(403).send({ hata: 'Test kararını Teknik Müdür kademesi verir.' }); // DNT-162 (YG-1485: test kaydı Teknik Müdür onayıyla kesinleşir)
     if (!(await b.db.query(`UPDATE test_kaydi SET karar_veren_ref = $2, durum = 'Tamamlandı' WHERE kimlik = $1 AND durum = 'Kararda' AND hazirlayan_ref <> $2 AND kontrol_eden_ref IS DISTINCT FROM $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test karar aşamasında değildir.' }); // DNT-29
     return { durum: 'Tamamlandı', sonuc: t.sonuc };
   });
 
-  // YG-287, YG-290: koşullu kabul en geç 30 gün; Kalite Müdürü bir kez 15 gün uzatır; çekince açık iş kalemine bağlanır.
+  // YG-287, YG-290: koşullu kabul en geç 30 gün; Hukuk, Risk ve Uyum Direktörü bir kez 15 gün uzatır; çekince açık iş kalemine bağlanır.
   s.post('/is-emri/:id/kosullu-kabul', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { bitis?: string; kalemler?: { tanim?: string; etki?: string; hedef?: string; bedel?: number; sorumlu?: string }[]; etkiler?: { mali?: string; garanti?: string; guvenlik?: string; musteri?: string } };
     if (!UUID.test(id)) return yok(y);
@@ -700,7 +702,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kabul/:id/uzat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [KM]))) return y.code(403).send({ hata: 'Uzatmayı Kalite Müdürü verir.' });
+    if (!(await rolVar(o.kullanici, [KM]))) return y.code(403).send({ hata: 'Uzatmayı Hukuk, Risk ve Uyum Direktörü verir.' });
     const r = await b.db.query(`UPDATE kabul_kaydi SET kosul_bitis = kosul_bitis + 15, uzatildi = true WHERE kimlik = $1 AND kabul_turu = 'Koşullu Kabul' AND NOT uzatildi RETURNING kosul_bitis::text`, [id]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Koşul süresi yalnız bir kez uzatılır.' });
     await kartKapat(b.db, 'Koşullu Kabul Uzatma', id); // DNT-162: bekleyen uzatma talebi bu kararla sonuçlanır
@@ -743,7 +745,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/nihai-kabul', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!(await erisim(id, o.kullanici))) return yok(y);
-    if (!(await rolVar(o.kullanici, ['Teknik Yönetici', 'Teknik Müdür', KM]))) return y.code(403).send({ hata: 'Nihai kabulü Teknik Yönetici veya Kalite Müdürü kaydeder.' });
+    if (!(await rolVar(o.kullanici, ['Teknik Müdür', KM]))) return y.code(403).send({ hata: 'Nihai kabulü Teknik Müdür veya Hukuk, Risk ve Uyum Direktörü kaydeder.' });
     if ((await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Nihai kabul için açık uygunsuzluğun kapanması bekleniyor.' });
     const eng = await kabulEngeli(b.db, { kimlik: '00000000-0000-0000-0000-000000000000', dosya_ref: id }, 'Kabul');
     if (eng) return y.code(409).send({ hata: eng });
@@ -767,7 +769,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const e = (await b.db.query(`SELECT dosya_ref FROM is_emri WHERE kimlik = $1`, [id])).rows[0];
     if (!e || !(await erisim(e.dosya_ref, o.kullanici))) return yok(y);
     // DNT-162 (YG-371): çalışma izni gerekliliğini teknik roller veya İSG belirler; dosya erişimi olan herkes izin kapısını kapatamaz.
-    if (!(await rolVar(o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Teknik Müdür', 'Saha Sorumlusu', 'İSG Sorumlusu']))) return y.code(403).send({ hata: 'Çalışma izni gerekliliğini teknik rol veya İSG Sorumlusu belirler.' });
+    if (!(await rolVar(o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür', 'Saha Koordinatörü', 'Risk Uzmanı']))) return y.code(403).send({ hata: 'Çalışma izni gerekliliğini teknik rol veya Risk Uzmanı belirler.' });
     await isEmriGuncelle(b.db, { kimlik: id }, { calisma_izni_gerekli: gerekli !== false });
     return { tamam: true };
   });

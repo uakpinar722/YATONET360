@@ -5,7 +5,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 
 // KYR-1 (CEO 15.12.2026): bir firma birden çok kayıt rolü taşır; rol denetimleri ana + ek rollere bakar.
 let o: Ortam;
-beforeAll(async () => { o = await ortamKur('yatonet360_test_kyr1', { sc: 'Sicil Sorumlusu', tu: 'Teknik Uzman', ds: 'Dosya Sorumlusu' }); }, 180_000);
+beforeAll(async () => { o = await ortamKur('yatonet360_test_kyr1', { sc: 'Paydaş Yönetimi Uzmanı', tu: 'Teknik Uzman', ds: 'Dosya Sorumlusu' }); }, 180_000);
 afterAll(async () => { await o.kapat(); });
 
 describe('Çoklu kayıt rolü (KYR-1)', () => {

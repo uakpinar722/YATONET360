@@ -9,8 +9,8 @@ import { altNumara } from './sure.js';
 import { UUID } from './yat.js';
 import { R2, trSayi } from './para.js';
 
-const TS = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const MUH = [TS, 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü'];
-const KDV = ['Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü'];
+const TS = 'Muhasebe ve Finans Uzmanı'; const MUH = [TS, 'Muhasebe ve Finans Uzmanı'];
+const KDV = ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'];
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const KALEM = ['İşçilik', 'Parça', 'Malzeme', 'Ulaşım', 'Diğer']; const KARSILAYAN = ['Çözüm Ortağı', 'Tedarikçi', 'Üretici', 'LGM'];
 const UGB_SIRA: Record<string, string[]> = { Hazırlanıyor: ['Gönderildi'], Gönderildi: ['Üretici İncelemesinde', 'Kabul', 'Kısmen Kabul', 'Ret'], 'Üretici İncelemesinde': ['Kabul', 'Kısmen Kabul', 'Ret'] };
@@ -28,7 +28,7 @@ export function garantiMaliYollari(s: FastifyInstance, b: Baglam) {
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const dosyaBelgesi = async (dosya: string, l: string[]) => !l.length || Number((await b.db.query(`SELECT count(DISTINCT kimlik) n FROM belge WHERE kimlik = ANY($1::uuid[]) AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [l, dosya])).rows[0].n) === new Set(l).size;
 
-  // Garanti Maliyet Kaydı: Ticari Sorumlu girer, Ticari İşler Direktörü onaylar; LGM dışı karşılayanda mahsup referansı zorunlu.
+  // Garanti Maliyet Kaydı: Muhasebe ve Finans Uzmanı girer, Ticari İşler Direktörü onaylar; LGM dışı karşılayanda mahsup referansı zorunlu.
   s.get('/dosya/:id/garanti-maliyet', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || i.oturum!.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);

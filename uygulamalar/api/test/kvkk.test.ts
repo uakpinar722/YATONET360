@@ -3,7 +3,7 @@ import { ihlalAc, imhaHazirlikGorevi, imhaListesiUret, imhaYenidenUygula, kvkkIs
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', hud: 'Hukuk ve Uyum Direktörü', huu: 'Hukuk ve Uyum Uzmanı', bim: 'Bilgi İşlem Müdürü', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', hud: 'Hukuk, Risk ve Uyum Direktörü', huu: 'Hukuk ve Uyum Uzmanı', bim: 'Bilgi İşlem Uzmanı', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam;
 const belge = async (d: string) => (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'K','Gizli','Dosya',$2,'Sistem',current_date,$3) RETURNING kimlik`, [`B-${Math.random()}`, d, o.K.ds])).rows[0].kimlik as string;
 
@@ -114,7 +114,7 @@ describe('saklama, hukuki koruma, imha (YG-608, YG-1222, YG-1223, YG-1228, YG-12
     expect(await imhaYenidenUygula(o.db)).toBe(1);
     expect((await o.sup.query(`SELECT kisi_adi_soyadi FROM dosya_tarafi WHERE dosya_ref = $1 LIMIT 1`, [d.kimlik])).rows[0].kisi_adi_soyadi).toBe('İmha Edildi');
   });
-  it('hukuki koruma yalnız Hukuk ve Uyum Direktörü; süresiz olmaz; kaldırılabilir', async () => {
+  it('hukuki koruma yalnız Hukuk, Risk ve Uyum Direktörü; süresiz olmaz; kaldırılabilir', async () => {
     const d = await kapaliDosya('2024-01-01');
     expect((await o.ist('POST', '/api/hukuki-koruma', await o.gir('huu'), { gerekce: 'Denetim', konu: 'K', dosya: d.kimlik, gozden: '2027-01-01' })).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/hukuki-koruma', await o.gir('hud'), { gerekce: 'Denetim', konu: 'K', dosya: d.kimlik })).statusCode).toBe(400);
@@ -210,7 +210,7 @@ describe('değişiklik izi kapsamı (YG-1109)', () => {
 });
 
 describe('yediemin onayı (YG-104)', () => {
-  it('yediemin yalnız Hukuk ve Uyum Direktörü onayıyla sonuç doğurur', async () => {
+  it('yediemin yalnız Hukuk, Risk ve Uyum Direktörü onayıyla sonuç doğurur', async () => {
     const { yedieminMi } = await import('../src/yediemin.js');
     const d = await o.dosyaAc(); const ds = await o.gir('opm'); const u = `/api/dosya/${d.kimlik}/yediemin`;
     expect((await o.ist('POST', u, ds, { yediemin: 'LGM' })).statusCode).toBe(400);
@@ -222,7 +222,7 @@ describe('yediemin onayı (YG-104)', () => {
     expect(await yedieminMi(o.db, d.kimlik)).toEqual({ yediemin: 'LGM', kurulus: null });
     expect((await o.ist('GET', u, ds)).json().talepler[0].durum).toBe('Onaylandı');
   });
-  it('yetkili makam işlemi kaydedilir; açık iş emrinin firmasına BLD-83, Hukuk ve Uyum Direktörüne değerlendirme görevi (T-BLD83)', async () => {
+  it('yetkili makam işlemi kaydedilir; açık iş emrinin firmasına BLD-83, Hukuk, Risk ve Uyum Direktörüne değerlendirme görevi (T-BLD83)', async () => {
     const d = await o.dosyaAc(); const opm = await o.gir('opm'); const u = `/api/dosya/${d.kimlik}/yetkili-makam-islemi`;
     await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     await o.sup.query(`UPDATE kullanici_hesabi SET cep_telefonu = '+905550000083' WHERE kimlik = $1`, [o.K.ds]);

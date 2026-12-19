@@ -7,7 +7,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 let o: Ortam;
 const ID = '00000000-0000-4000-8000-000000000001';
 const KOTU = ['constructor', '__proto__', 'toString', 'hasOwnProperty'];
-beforeAll(async () => { o = await ortamKur('yatonet360_test_anahtar', { ds: 'Dosya Sorumlusu', ust: 'CEO', btm: 'Bilgi İşlem Müdürü' }); }, 120_000);
+beforeAll(async () => { o = await ortamKur('yatonet360_test_anahtar', { ds: 'Dosya Sorumlusu', ust: 'CEO', btm: 'Bilgi İşlem Uzmanı' }); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
 describe('nesne anahtarı denetimi (DNT-93)', () => {

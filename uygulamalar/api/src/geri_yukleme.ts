@@ -7,13 +7,13 @@ import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { duyuruEkleGeriYukleme, duyuruEkleGeriYukleme2 } from './iletisim_arayuz.js';
 
-const SY = 'Sistem Yöneticisi'; const BIM = 'Bilgi İşlem Müdürü';
+const SY = 'Bilgi İşlem Uzmanı'; const BIM = 'Bilgi İşlem Uzmanı';
 const TUR = 'Geri Yükleme Sonrası Yeniden Giriş';
 const anSaat = (z: Date) => z.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
 
 /**
  * YG-564: sistem gerçek bir yedekten geri yüklenip açıldığında LGM kullanıcılarına kayıtlarını kontrol etmeleri için zorunlu duyuru yayımlanır.
- * YG-015: açık dosyaların Dosya Sorumlularına ve Operasyon Yöneticisine, yedek zamanından sonra e-posta, SMS ve kurumsal WhatsApp ile gelen ihbar ve onayları yeniden girme görevi düşer.
+ * YG-015: açık dosyaların Dosya Sorumlularına ve Operasyon Müdürüne, yedek zamanından sonra e-posta, SMS ve kurumsal WhatsApp ile gelen ihbar ve onayları yeniden girme görevi düşer.
  */
 export function geriYuklemeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -38,7 +38,7 @@ export function geriYuklemeYollari(s: FastifyInstance, b: Baglam) {
       for (const d of (await c.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.statu NOT IN ('Kapalı') AND d.dosya_sorumlusu_ref IS NOT NULL`)).rows) {
         await kartAc(c, { tur: TUR, kategori: 'gorev', baslik: `${d.dosya_no} · Geri Yükleme Sonrası Kontrol`, ozet: `${anSaat(zaman)} sonrasında e-posta, SMS ve kurumsal WhatsApp ile gelen ihbar ve onayları yeniden giriniz.`, oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: son, nesneTuru: 'Geri Yükleme', nesneKimligi: `${k}:${d.kimlik}` }); n++;
       }
-      await kartAc(c, { tur: TUR, kategori: 'gorev', baslik: 'Geri Yükleme Sonrası Yeni İhbarlar', ozet: `${anSaat(zaman)} sonrasında telefon, e-posta, SMS ve kurumsal WhatsApp ile gelen yeni ihbarları yeniden kaydediniz.`, oncelik: 'Yüksek', sahipRol: await rolId(c, 'Operasyon Yöneticisi'), sonZaman: son, nesneTuru: 'Geri Yükleme', nesneKimligi: `${k}:ihbar` }); n++;
+      await kartAc(c, { tur: TUR, kategori: 'gorev', baslik: 'Geri Yükleme Sonrası Yeni İhbarlar', ozet: `${anSaat(zaman)} sonrasında telefon, e-posta, SMS ve kurumsal WhatsApp ile gelen yeni ihbarları yeniden kaydediniz.`, oncelik: 'Yüksek', sahipRol: await rolId(c, 'Operasyon Müdürü'), sonZaman: son, nesneTuru: 'Geri Yükleme', nesneKimligi: `${k}:ihbar` }); n++;
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gerçek Geri Yükleme Kaydı', nesneTuru: 'Geri Yükleme', nesneKimligi: k, yeni: { yedek: g.yedek, yedekZamani: zaman, gorev: n }, gerekce: g.aciklama.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: k, gorev: n };

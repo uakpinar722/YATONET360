@@ -6,12 +6,12 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
 /**
- * YG-1609 (A23, telefon öncelikli; YG-506): Saha Sorumlusu ana ekranı. Sahalarım (en fazla 3 saha; TPL-01 Günlük Saha Koordinasyonu kaydı; yeni/gizli hasar
+ * YG-1609 (A23, telefon öncelikli; YG-506): Saha Koordinatörü ana ekranı. Sahalarım (en fazla 3 saha; TPL-01 Günlük Saha Koordinasyonu kaydı; yeni/gizli hasar
  * bildirimi Dosya Sorumlusu ve Teknik Uzmana, 8 saat), Saha Günlüğü (günlük kayıt; eksik zorunlu alanlar listelenir), Çalışma İzni Takibi (FR-ISG-001; 12 saat
- * geçerlilik; "İzin Belgesi Yok" / "İzin Süresi Doldu"), Giriş Kabulü (FR-MLZ-003; karar ve "Tedarik Sorumlusuna Gönder"), Hakediş Doğrulama (kanıtsız kalem
+ * geçerlilik; "İzin Belgesi Yok" / "İzin Süresi Doldu"), Giriş Kabulü (FR-MLZ-003; karar ve "Tedarik Uzmanına Gönder"), Hakediş Doğrulama (kanıtsız kalem
  * işaretli; Onayla / Gerekçeyle İade Et) ve Yeni Görevler (Kapsam Hazırlık Toplantısına "Toplantıya Katıl").
  */
-const SS = 'Saha Sorumlusu';
+const SS = 'Saha Koordinatörü';
 export const SAHA_SINIRI = 3; const IZIN_SAAT = 12; const HASAR_SAAT = 8;
 const GUNLUK_ALANLARI: [string, string][] = [['faaliyet', 'Faaliyet'], ['olcumler', 'Ölçümler'], ['engel', 'Engel'], ['sonraki_plan', 'Sonraki Plan'], ['sorumlu', 'Sorumlu']];
 
@@ -48,13 +48,13 @@ export function sahaSorumlusuYollari(s: FastifyInstance, b: Baglam) {
     };
   });
 
-  // TPL-01: sahada iş olan her gün; düzenleyen Saha Sorumlusu (dosyada Saha Sorumlusu yoksa Dosya Sorumlusu).
+  // TPL-01: sahada iş olan her gün; düzenleyen Saha Koordinatörü (dosyada Saha Koordinatörü yoksa Dosya Sorumlusu).
   s.post('/saha-sorumlusu/koordinasyon', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { dosya?: string; katilimcilar?: string; gununIsleri?: string; riskler?: string; kararlar?: string };
     if (!g.dosya || !UUID.test(g.dosya)) return yok(y);
     const ss = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = $2 AND bitis_zamani IS NULL LIMIT 1`, [g.dosya, SS])).rows[0]?.kullanici_ref;
     const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_sorumlusu_ref;
-    if (o.kullanici !== (ss ?? ds)) return y.code(403).send({ hata: `Günlük Saha Koordinasyonunu ${ss ? 'Saha Sorumlusu' : 'Dosya Sorumlusu'} düzenler.` });
+    if (o.kullanici !== (ss ?? ds)) return y.code(403).send({ hata: `Günlük Saha Koordinasyonunu ${ss ? 'Saha Koordinatörü' : 'Dosya Sorumlusu'} düzenler.` });
     if (!g.katilimcilar?.trim() || !g.gununIsleri?.trim()) return y.code(400).send({ hata: 'Katılımcılar ve günün işleri zorunludur.' });
     const r = (await b.db.query(`INSERT INTO saha_koordinasyon_kaydi (dosya_ref, tarih, katilimcilar, gunun_isleri, riskler, kararlar, duzenleyen_ref) VALUES ($1, (now() AT TIME ZONE 'Europe/Istanbul')::date, $2, $3, $4, $5, $6)
       ON CONFLICT (dosya_ref, tarih) DO UPDATE SET katilimcilar = EXCLUDED.katilimcilar, gunun_isleri = EXCLUDED.gunun_isleri, riskler = EXCLUDED.riskler, kararlar = EXCLUDED.kararlar RETURNING kimlik`, [g.dosya, g.katilimcilar.trim(), g.gununIsleri.trim(), g.riskler?.trim() || null, g.kararlar?.trim() || null, o.kullanici])).rows[0].kimlik;
@@ -79,7 +79,7 @@ export function sahaSorumlusuYollari(s: FastifyInstance, b: Baglam) {
     return { gonderilen: al.length, sonZaman: son };
   });
 
-  // FR-MLZ-003: giriş kontrolü sonucu ve fotoğraflar Tedarik Sorumlusuna (kaydı hazırlayan) iletilir.
+  // FR-MLZ-003: giriş kontrolü sonucu ve fotoğraflar Tedarik Uzmanına (kaydı hazırlayan) iletilir.
   s.post('/malzeme-giris/:id/tedarige-gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { not?: string; fotograflar?: string[] };
     if (!UUID.test(id)) return yok(y);
@@ -88,7 +88,7 @@ export function sahaSorumlusuYollari(s: FastifyInstance, b: Baglam) {
     if (!m.kabul_karari) return y.code(409).send({ hata: 'Önce giriş kontrolü kararını veriniz.' });
     const fot = (g.fotograflar ?? []).filter((x) => UUID.test(x));
     await bildir(b.db, { olay: `giris-sonucu:${id}:${Date.now()}`, kullanicilar: [m.hazirlayan_ref], baslik: `${m.kayit_no} · Giriş Kontrolü: ${m.kabul_karari}`, ozet: `${m.siparis_no}${g.not?.trim() ? ` · ${g.not.trim()}` : ''}${fot.length ? ` · ${fot.length} fotoğraf` : ''}`.slice(0, 200), oncelik: ['Ret', 'Karantina', 'İade Edildi'].includes(m.kabul_karari) ? 'Yüksek' : 'Normal' });
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Giriş Kontrolü Tedarik Sorumlusuna Gönderildi', nesneTuru: 'Malzeme', nesneKimligi: id, yeni: { karar: m.kabul_karari, fotograflar: fot }, gerekce: g.not?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Giriş Kontrolü Tedarik Uzmanına Gönderildi', nesneTuru: 'Malzeme', nesneKimligi: id, yeni: { karar: m.kabul_karari, fotograflar: fot }, gerekce: g.not?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
 }

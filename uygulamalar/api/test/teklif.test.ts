@@ -13,7 +13,7 @@ import { Depo } from '../src/depo.js';
 import { pdfKapat } from '../src/pdf.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', mfm: 'Muhasebe ve Finans Müdürü', bceo: 'CEO' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', sc: 'Paydaş Yönetimi Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', bceo: 'CEO' };
 let o: Ortam; let firma: string; let firmaC: string; let firmaGizli: string; let ceo: string;
 const FIRMA_EP = 'firma@deneme.yatonet.local';
 
@@ -141,7 +141,7 @@ describe('kartela ve cetvel (YG-195, YG-198, YG-1706)', () => {
 });
 
 describe('teklif hazırlama (YG-185, YG-1599)', () => {
-  it('yalnız Ticari Sorumlu; cetvel onaysız veya firma fiyatı eksikse olmaz; satış fiyatı kuraldan; maliyet yetkisiz rolden gizli', async () => {
+  it('yalnız Muhasebe ve Finans Uzmanı; cetvel onaysız veya firma fiyatı eksikse olmaz; satış fiyatı kuraldan; maliyet yetkisiz rolden gizli', async () => {
     const d = await hazir();
     const ff = await firmaFiyat(d.kimlik, 51);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ds'), { firmaTeklifi: ff })).statusCode).toBe(403);
@@ -154,7 +154,7 @@ describe('teklif hazırlama (YG-185, YG-1599)', () => {
     const g = (await o.ist('GET', `/api/teklif/${r.json().kimlik}`, await o.gir('ds'))).json().kalemler[0];
     expect(g.birim_maliyet_eur).toBeUndefined();
   });
-  it('firma teklifi süresi dolmadan Ticari Sorumluya uyarı; seçilmeyen teklif süresi geçince düşer (YG-1540)', async () => {
+  it('firma teklifi süresi dolmadan Muhasebe ve Finans Uzmanına uyarı; seçilmeyen teklif süresi geçince düşer (YG-1540)', async () => {
     const d = await hazir(); const ff = await firmaFiyat(d.kimlik, 51); const ff2 = await firmaFiyat(d.kimlik, 52);
     await o.sup.query(`UPDATE dosya SET ticari_sorumlu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ts]);
     await o.sup.query(`UPDATE firma_fiyat_teklifi SET gecerlilik = current_date + 2 WHERE kimlik = $1`, [ff]);
@@ -216,7 +216,7 @@ describe('teklif hazırlama (YG-185, YG-1599)', () => {
     const d = await hazir({}, {}, [{ aciklama: 'A', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 1, birim: 'saat' }, { aciklama: 'B', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 1, birim: 'saat' }]);
     const kap = (await o.ist('GET', `/api/firma-portal/dosya/${d.kimlik}/kapsam`, firmaC)).json();
     const ff = (await o.ist('POST', `/api/firma-portal/dosya/${d.kimlik}/fiyat`, firmaC, { kalemler: [{ satir: kap[0].kimlik, fiyat: 10 }] })).json().kimlik;
-    // YG-1599 (T-YG1599c): firma fiyatı gelişi Ticari Sorumlunun teklif görevine işlenir
+    // YG-1599 (T-YG1599c): firma fiyatı gelişi Muhasebe ve Finans Uzmanının teklif görevine işlenir
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Fiyat Teklifi Hazırla' AND ozet LIKE '%Firma fiyatı geldi%' AND nesne_kimligi = (SELECT kimlik::text FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı' LIMIT 1)`, [d.kimlik])).rows[0].n).toBeGreaterThan(0);
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ts'), { firmaTeklifi: ff });
     expect(r.statusCode).toBe(409); expect(r.json().eksik).toEqual(['S002']);
@@ -247,12 +247,14 @@ describe('teklif hazırlama (YG-185, YG-1599)', () => {
 
 describe('iade ve yeniden gönderim (DNT-117)', () => {
   it('önceki kademeye iadede teklif kilitli kalır; hazırlayana iadede taslağa döner, Yeniden Gönder yerine Onaya Gönder istenir, eski kart kapanır', async () => {
-    const d = await hazir(); const t = await teklifAc(d);
+    // R01: Muhasebe ve Finans Uzmanı hazırlar; eski Müdür ara kademesi kalktı. İki kademeli zincir için GMY limitinde (6.000,00 EUR) teklif kullanılır: Ticari İşler Direktörü → GMY.
+    const d = await hazir({}, {}, [{ aciklama: 'K', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 6000, birim: 'saat' }]); const t = await teklifAc(d, 1 / 1.3);
     expect((await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts'))).statusCode).toBe(200);
     const k = await o.kart('Fiyat Teklifi', t.kimlik);
     const durum = async () => (await o.sup.query(`SELECT statu, kilitli FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
-    if (k.zincir.length > 1) {
-      expect((await o.karar(k.kimlik, 'mfm', 'Onaya Gönder')).statusCode).toBe(200);
+    expect(k.zincir).toHaveLength(2);
+    {
+      expect((await o.karar(k.kimlik, 'tid', 'Onaya Gönder')).statusCode).toBe(200);
       const son = (await o.sup.query(`SELECT r.rol_adi FROM rol r WHERE r.kimlik = $1`, [k.zincir[1]])).rows[0].rol_adi as string;
       const kim = son === 'Ticari İşler Direktörü' ? 'tid' : son === 'Genel Müdür Yardımcısı' ? 'gmy' : 'bceo';
       const r = await o.ist('POST', `/api/is/${k.kimlik}/karar`, await o.gir(kim), { karar: 'Gerekçeyle İade Et', gerekce: 'Tutarı yeniden bakınız', donulecekKademe: 0 });
@@ -260,7 +262,7 @@ describe('iade ve yeniden gönderim (DNT-117)', () => {
       expect(await durum()).toEqual({ statu: 'İç Onayda', kilitli: true });
       // DNT-118: iadenin döndüğü kademe yeniden karar verebilir.
     }
-    expect((await o.karar(k.kimlik, 'mfm', 'Gerekçeyle İade Et', 'Kalem açıklaması eksik')).statusCode).toBe(200);
+    expect((await o.karar(k.kimlik, 'tid', 'Gerekçeyle İade Et', 'Kalem açıklaması eksik')).statusCode).toBe(200);
     expect(await durum()).toEqual({ statu: 'Taslak', kilitli: false });
     const yg = await o.karar(k.kimlik, 'ts', 'Yeniden Gönder'); expect(yg.statusCode).toBe(409); expect(yg.json().hata).toContain('Onaya Gönder');
     expect((await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts'))).statusCode).toBe(200);
@@ -287,15 +289,17 @@ describe('parasal son makam (YG-173, YG-230)', () => {
     expect((await o.ist('POST', `/api/teklif/${b.kimlik}/onaya-gonder`, await o.gir('ts'))).json()).toMatchObject({ sonMakam: 'Genel Müdür Yardımcısı', kumulatif: 8000 });
   }, 60_000);
   it('ara kademeler silsileden geçer, hazırlayan onaylayamaz, ara kademe son onay veremez', async () => {
-    const d = await hazir(); const t = await teklifAc(d);
+    // R01: Uzman hazırlar; 5.000,00 EUR'ya kadar tek kademe (Ticari İşler Direktörü). Ara kademe kuralı GMY limitindeki teklifte denetlenir.
+    { const { t } = await kurEur(1500); await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts')); expect((await o.kart('Fiyat Teklifi', t.kimlik)).zincir).toHaveLength(1); }
+    const { t } = await kurEur(6000);
     await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts'));
     const k = await o.kart('Fiyat Teklifi', t.kimlik);
     expect(k.zincir).toHaveLength(2);
     expect((await o.karar(k.kimlik, 'ts', 'Onayla')).statusCode).toBe(403);
-    expect((await o.karar(k.kimlik, 'mfm', 'Onayla')).statusCode).toBe(400);
-    expect((await o.karar(k.kimlik, 'mfm', 'Onaya Gönder')).statusCode).toBe(200);
-    expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
-    expect((await o.sup.query(`SELECT statu, son_onay_makami FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0]).toEqual({ statu: 'Onaylı', son_onay_makami: 'Ticari İşler Direktörü' });
+    expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(400);
+    expect((await o.karar(k.kimlik, 'tid', 'Onaya Gönder')).statusCode).toBe(200);
+    expect((await o.karar(k.kimlik, 'gmy', 'Onayla')).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT statu, son_onay_makami FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0]).toEqual({ statu: 'Onaylı', son_onay_makami: 'Genel Müdür Yardımcısı' });
   });
 });
 
@@ -311,7 +315,7 @@ describe('indirim (YG-174)', () => {
     expect((await o.ist('POST', u, ceo, { oran: 10, gerekce: 'Sadakat' })).json().indirim).toBe(66.3);
     await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'Gönderildi' WHERE kimlik = $1`, [t.kimlik]); expect((await o.ist('POST', u, ceo, { oran: 3, gerekce: 'Sonradan' })).statusCode).toBe(409); // DNT-18: gönderilmiş teklif
   });
-  it('Ticari Sorumlu indirim talebi açar; %5 üzeri GMY görüşüyle CEO onayında uygulanır (T-YG174-TALEP)', async () => {
+  it('Muhasebe ve Finans Uzmanı indirim talebi açar; %5 üzeri GMY görüşüyle CEO onayında uygulanır (T-YG174-TALEP)', async () => {
     const d = await hazir(); const t = await teklifAc(d); const u = `/api/teklif/${t.kimlik}/indirim-talebi`;
     expect((await o.ist('POST', u, await o.gir('gmy'), { oran: 7, gerekce: 'G' })).statusCode).toBe(403);
     const r = await o.ist('POST', u, await o.gir('ts'), { oran: 7, gerekce: 'Uzun süreli müşteri' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().makam).toBe('CEO');
@@ -352,7 +356,7 @@ describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
   it('ek fiyat teklifi ONY-25 ile gider; önceki ve yeni toplam yazılır; onayı ana teklif gibi işlenir', async () => {
     const g = await gonder(); const k0 = (await o.ist('GET', `/api/onay/${g.belirtec}`)).json().kutular?.[0]; const a0 = k0?.ad ?? k0;
     { const kr = await kararVer(g.belirtec, { [a0]: true }); expect(kr.statusCode, kr.body).toBe(200); }
-    expect((await o.kart('Avans Talebi Hazırla', g.t.kimlik))?.durum).toBe('Bekliyor'); // DNT-124: bireysel onayda avans görevi Ticari Sorumluya
+    expect((await o.kart('Avans Talebi Hazırla', g.t.kimlik))?.durum).toBe('Bekliyor'); // DNT-124: bireysel onayda avans görevi Muhasebe ve Finans Uzmanına
     await cetvel(g.d.kimlik);
     const e = await teklifAc(g.d, 51, { ekTeklif: g.t.kimlik }); await onayla(e.kimlik);
     const r = await o.ist('POST', `/api/teklif/${e.kimlik}/gonder`, await o.gir('ts')); expect(r.statusCode, r.body).toBe(200);
@@ -680,8 +684,8 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     expect(await firmaUygunlugu(o.db, f, 'Bölge Deneme', '4. Batı Akdeniz')).toBeNull();
     expect(await firmaUygunlugu(o.db, f, 'Bölge Deneme', '2. Kuzey Ege')).toBeNull();
     expect(await firmaUygunlugu(o.db, f, 'Bölge Deneme', '6. Doğu Akdeniz')).toContain('6. Doğu Akdeniz');
-    expect((await o.ist('POST', `/api/firma/${f}/statu`, await o.gir('fym'), { ag: 'Çıkarıldı', gerekce: 'G' })).statusCode).toBe(403);
-    { // T-YG360: Sicil Sorumlusu önerisi Firma Yönetimi Müdürüne görev; karar öneriyi kapatır
+    expect((await o.ist('POST', `/api/firma/${f}/statu`, await o.gir('sc'), { ag: 'Çıkarıldı', gerekce: 'G' })).statusCode).toBe(403); // R01: ağdan çıkarma Direktör kararıdır, Uzman veremez
+    { // T-YG360: Paydaş Yönetimi Uzmanı önerisi Paydaş Yönetimi Uzmanına görev; karar öneriyi kapatır
       expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('sc'), { risk: 'Yakın İzleme' })).statusCode).toBe(400);
       const r = await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('sc'), { risk: 'Yakın İzleme', gerekce: 'Karne düşüşü' }); expect(r.statusCode, r.body).toBe(200);
       expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('sc'), { risk: 'Yakın İzleme', gerekce: 'Karne düşüşü' })).statusCode).toBe(409);
@@ -917,7 +921,7 @@ describe('kurumsal sözleşme kaydı (YG-208)', () => {
     const s = (await o.sup.query(`SELECT sozlesme_turu, durum, kurumsal_kanal FROM sozlesme_kaydi WHERE teklif_ref = $1`, [t.kimlik])).rows;
     expect(s).toEqual([{ sozlesme_turu: 'Yat Onarım', durum: 'Yürürlükte', kurumsal_kanal: 'YATONET 360 Onayı' }]);
   });
-  it('kurumsal e-posta onayı portal onayı gibi dosyayı Uygulama aşamasına geçirir; yalnız Dosya Sorumlusu veya Ticari Sorumlu kaydeder (DNT-112, DNT-122)', async () => {
+  it('kurumsal e-posta onayı portal onayı gibi dosyayı Uygulama aşamasına geçirir; yalnız Dosya Sorumlusu veya Muhasebe ve Finans Uzmanı kaydeder (DNT-112, DNT-122)', async () => {
     const d = await hazir(); const t = await teklifAc(d, 51); await onayla(t.kimlik);
     await o.sup.query(`UPDATE fiyat_teklifi SET teklif_muhatabi = 'Kurumsal Müşteri', statu = 'Gönderildi', gonderim_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
     await o.sup.query(`UPDATE dosya SET asama = 'Onay' WHERE kimlik = $1`, [d.kimlik]);
@@ -969,9 +973,9 @@ describe('teklif hedef süresi (YG-199)', () => {
   });
 });
 
-describe('Ticari Sorumlu ataması (YG-1600)', () => {
+describe('Muhasebe ve Finans Uzmanı ataması (YG-1600)', () => {
   it('keşif iş emriyle görev açılır', async () => {
-    const d = await hazir(); expect((await o.kart('Ticari Sorumlu Ataması', d.kimlik)).durum).toBe('Bekliyor');
+    const d = await hazir(); expect((await o.kart('Muhasebe ve Finans Uzmanı Ataması', d.kimlik)).durum).toBe('Bekliyor');
   });
 });
 
@@ -1145,7 +1149,7 @@ describe('katalog ad farkı teyidi (YG-1537)', () => {
 });
 
 describe('sigorta onay tutarı kontrolü (YG-1608, TZ-6)', () => {
-  it('teklif ve onaylanan kalem toplamına uymayan onay Ticari Sorumluya düşer; iade gerekçesiz olmaz, kayıt bir kez kontrol edilir', async () => {
+  it('teklif ve onaylanan kalem toplamına uymayan onay Muhasebe ve Finans Uzmanına düşer; iade gerekçesiz olmaz, kayıt bir kez kontrol edilir', async () => {
     const ts = await o.gir('ts');
     const s = (await o.sup.query(`SELECT s.kimlik, s.onaylanan_tutar_eur FROM sigorta_onayi s WHERE s.karar = 'Tam Onay' LIMIT 1`)).rows[0]; expect(s).toBeDefined();
     const ilk = (await o.ist('GET', '/api/ticari/kontrol-bekleyenler', ts)).json(); expect(ilk.yetkili).toBe(true);

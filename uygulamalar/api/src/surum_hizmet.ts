@@ -10,8 +10,8 @@ import { UUID, istanbulBugun, istanbulYil } from './yat.js';
 import { problemKaydiEkleSurumHizmet } from './problem_arayuz.js';
 import { islemde } from './vt.js';
 
-const BT = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
-const ONAY = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
+const ONAY = ['Ticari İşler Direktörü'];
 /** YG-1134: bir yayın setinde bulunması gereken bileşenler. */
 export const BILESENLER = ['uygulama', 'veritabani', 'yapilandirma', 'rapor', 'entegrasyon', 'sablon', 'altyapi'];
 /** YG-1138: her yayın setinde sınanması gereken asgari senaryo türleri; yüksek riskli senaryo varsa kesinti ve tekrar çağrı da aranır. */
@@ -40,7 +40,7 @@ export async function testEksikleri(db: Pool, yayin: string): Promise<string[]> 
 export async function disHizmetIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = (await db.query(`UPDATE dis_erisim_izni SET durum = 'Bitti' WHERE durum = 'Aktif' AND bitis <= $1`, [simdi])).rowCount ?? 0;
   for (const h of (await db.query(`SELECT kimlik, hesap_adi, saglayici, sozlesme_bitis::text bitis FROM hizmet_hesabi WHERE durum = 'Aktif' AND sozlesme_bitis <= $1::date + 30 AND NOT EXISTS (SELECT 1 FROM is_karti WHERE tur = 'Dış Hizmet Çıkışı' AND nesne_kimligi = hizmet_hesabi.kimlik::text)`, [istanbulBugun(simdi)])).rows) {
-    await kartAc(db, { tur: 'Dış Hizmet Çıkışı', kategori: 'gorev', baslik: `${h.saglayici} · ${h.hesap_adi} · Sözleşme Bitişi ${h.bitis.split('-').reverse().join('.')}`, ozet: 'Çıkış kontrol listesini başlatınız.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi İşlem Müdürü'), nesneTuru: 'Hizmet Hesabı', nesneKimligi: h.kimlik }); n++;
+    await kartAc(db, { tur: 'Dış Hizmet Çıkışı', kategori: 'gorev', baslik: `${h.saglayici} · ${h.hesap_adi} · Sözleşme Bitişi ${h.bitis.split('-').reverse().join('.')}`, ozet: 'Çıkış kontrol listesini başlatınız.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Hizmet Hesabı', nesneKimligi: h.kimlik }); n++;
   }
   return n;
 }
@@ -94,7 +94,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     }
     const r = (await b.db.query(`INSERT INTO yayin_seti (surum, ortam, paket_ozeti, bilesenler, degisiklikler, test_edilen_ref, durum, hazirlayan_ref, acik_dosya_karari, acik_dosya_gerekcesi, planlanan_tarih) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (surum, ortam) DO NOTHING RETURNING kimlik`, [g.surum!.trim(), g.ortam, g.paketOzeti, Object.fromEntries(BILESENLER.map((k) => [k, (g.bilesenler?.[k] ?? '').trim()])), bilet, g.ortam === 'Üretim' ? g.testEdilen : null, g.ortam === 'Üretim' ? 'Onayda' : 'Hazırlandı', o.kullanici, g.ortam === 'Üretim' ? g.acikDosyaKarari : null, g.ortam === 'Üretim' ? g.acikDosyaGerekcesi!.trim() : null, g.planlananTarih || null])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Bu sürüm bu ortam için kayıtlıdır.' });
-    if (g.ortam === 'Üretim') await kartAc(b.db, { tur: 'Üretime Alma Onayı', kategori: 'gorev', baslik: `${g.surum!.trim()} · Üretime Alma Onayı`, oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Bilgi İşlem Müdürü'), nesneTuru: 'Yayın Seti', nesneKimligi: r.kimlik });
+    if (g.ortam === 'Üretim') await kartAc(b.db, { tur: 'Üretime Alma Onayı', kategori: 'gorev', baslik: `${g.surum!.trim()} · Üretime Alma Onayı`, oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Ticari İşler Direktörü'), nesneTuru: 'Yayın Seti', nesneKimligi: r.kimlik });
     await iz(i, 'Yayın Seti Kaydı', 'Yayın Seti', r.kimlik);
     return { kimlik: r.kimlik };
   });
@@ -115,7 +115,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`UPDATE yayin_seti SET durum = 'Üretimde', onaylayan_ref = $2, uretim_zamani = now() WHERE kimlik = $1 AND ortam = 'Üretim' AND durum = 'Onayda' AND hazirlayan_ref <> $2 RETURNING surum`, [id, o.kullanici])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Set onayda değildir veya seti hazırlayan sizsiniz; onayın başka bir yetkili tarafından verilmesini rica ederiz.' });
     await kartKapat(b.db, 'Üretime Alma Onayı', id);
-    await kartAc(b.db, { tur: 'Üretim Sonrası İzleme', kategori: 'gorev', baslik: `${r.surum} · Üretim Sonrası İzleme`, ozet: `${IZLEME_ALANI.join(', ')} sonuçlarını kaydediniz.`, sahipRol: await rolId(b.db, 'Sistem Yöneticisi'), sonZaman: new Date(Date.now() + 2 * 86_400_000), nesneTuru: 'Yayın Seti', nesneKimligi: id });
+    await kartAc(b.db, { tur: 'Üretim Sonrası İzleme', kategori: 'gorev', baslik: `${r.surum} · Üretim Sonrası İzleme`, ozet: `${IZLEME_ALANI.join(', ')} sonuçlarını kaydediniz.`, sahipRol: await rolId(b.db, 'Bilgi İşlem Uzmanı'), sonZaman: new Date(Date.now() + 2 * 86_400_000), nesneTuru: 'Yayın Seti', nesneKimligi: id });
     await iz(i, 'Üretime Alındı', 'Yayın Seti', id); return { tamam: true };
   });
   s.post('/yayin-seti/:id/geri-al', oturumlu, async (i, y) => {
@@ -199,7 +199,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     if (g.kapsam.some((k) => /tüm|hepsi|yönetici|admin|\*/i.test(k))) return y.code(400).send({ hata: 'Güvenliğiniz için yetki kapsamını dar tanımlamanızı rica ederiz; tüm sistem veya yönetici yetkisi bu yolla verilmemektedir.' });
     const r = (await b.db.query(`INSERT INTO hizmet_hesabi (hesap_adi, saglayici, kisi, kapsam, cok_faktorlu, destek_yontemi, alt_saglayicilar, sozlesme_bitis, kaydeden_ref) VALUES ($1,$2,$3,$4,true,$5,$6,$7,$8) ON CONFLICT (hesap_adi) DO NOTHING RETURNING kimlik`, [g.hesapAdi!.trim(), g.saglayici!.trim(), g.kisi!.trim(), g.kapsam.filter(dolu).map((x) => x.trim()), g.destekYontemi, (g.altSaglayicilar ?? []).filter(dolu).map((x) => x.trim()), g.sozlesmeBitis, o.kullanici])).rows[0];
     if (!r) return y.code(409).send({ hata: 'Bu hesap adı kullanılmaktadır.' });
-    await kartAc(b.db, { tur: 'Hizmet Hesabı Onayı', kategori: 'gorev', baslik: `${g.saglayici!.trim()} · ${g.hesapAdi!.trim()} · Hesap Onayı`, sahipRol: await rolId(b.db, 'Bilgi İşlem Müdürü'), nesneTuru: 'Hizmet Hesabı', nesneKimligi: r.kimlik });
+    await kartAc(b.db, { tur: 'Hizmet Hesabı Onayı', kategori: 'gorev', baslik: `${g.saglayici!.trim()} · ${g.hesapAdi!.trim()} · Hesap Onayı`, sahipRol: await rolId(b.db, 'Ticari İşler Direktörü'), nesneTuru: 'Hizmet Hesabı', nesneKimligi: r.kimlik });
     await iz(i, 'Hizmet Hesabı Kaydı', 'Hizmet Hesabı', r.kimlik); return { kimlik: r.kimlik };
   });
   s.post('/hizmet-hesabi/:id/onay', oturumlu, async (i, y) => {
@@ -229,7 +229,7 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
     if (isNaN(+bs) || isNaN(+bt) || bt <= bs || +bt - +bs > AZAMI_SAAT * 3_600_000) return y.code(400).send({ hata: `Erişim süresi en çok ${AZAMI_SAAT} saattir.` });
     if (!(await b.db.query(`SELECT 1 FROM hizmet_hesabi WHERE kimlik = $1 AND durum = 'Aktif'`, [g.hesap])).rowCount) return y.code(409).send({ hata: 'Hizmet hesabı aktif değildir.' });
     const r = (await b.db.query(`INSERT INTO dis_erisim_izni (hesap_ref, olay_turu, olay_ref, gerekce, veri, uretim_gerekcesi, baslangic, bitis, talep_eden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [g.hesap, g.olayTuru, g.olay, g.gerekce!.trim(), g.veri, g.uretimGerekcesi?.trim() || null, bs, bt, o.kullanici])).rows[0].kimlik;
-    await kartAc(b.db, { tur: 'Dış Erişim Onayı', kategori: 'gorev', baslik: `Dış Erişim · ${g.veri}`, ozet: g.gerekce!.trim(), oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Bilgi İşlem Müdürü'), nesneTuru: 'Dış Erişim', nesneKimligi: r });
+    await kartAc(b.db, { tur: 'Dış Erişim Onayı', kategori: 'gorev', baslik: `Dış Erişim · ${g.veri}`, ozet: g.gerekce!.trim(), oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Ticari İşler Direktörü'), nesneTuru: 'Dış Erişim', nesneKimligi: r });
     await iz(i, 'Dış Erişim Talebi', 'Dış Erişim', r); return { kimlik: r };
   });
   s.post('/dis-erisim/:id/karar', oturumlu, async (i, y) => {

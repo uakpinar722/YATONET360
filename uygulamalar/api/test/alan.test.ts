@@ -7,7 +7,7 @@ import { alanKuraliYenile, alanSuz, type AlanKurali } from '../src/alan.js';
 import { Depo, kritikAnahtari } from '../src/depo.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', iks: 'İnsan Kaynakları Sorumlusu', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', iks: 'İnsan Kaynakları Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test52', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -20,7 +20,7 @@ describe('alan erişim katmanı (AK-1a)', () => {
     expect(alanSuz(G, K, { grup: 'LGM İç Rolü', roller: ['İK', 'Mali'] })).toEqual(G);
   });
   it('kural tabloya eklenince yanıttan düşer; yetkili görür', async () => {
-    await o.sup.query(`INSERT INTO alan_erisim_kurali (alan, davranis, yalniz_roller, aciklama) VALUES ('grup', 'Gizle', '{Hukuk ve Uyum Direktörü}', 'Sınama')`); alanKuraliYenile();
+    await o.sup.query(`INSERT INTO alan_erisim_kurali (alan, davranis, yalniz_roller, aciklama) VALUES ('grup', 'Gizle', '{"Hukuk, Risk ve Uyum Direktörü"}', 'Sınama')`); alanKuraliYenile();
     expect((await o.ist('GET', '/api/saklama-plani', await o.gir('ds'))).json()[0]).not.toHaveProperty('grup');
     expect((await o.ist('GET', '/api/saklama-plani', await o.gir('hud'))).json()[0]).toHaveProperty('grup');
     await o.sup.query(`DELETE FROM alan_erisim_kurali WHERE alan = 'grup'`); alanKuraliYenile();

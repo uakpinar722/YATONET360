@@ -7,7 +7,7 @@ import { UUID } from './yat.js';
 import { SIMDI, esit, yatMarkaModelKayitGuncelle } from './marka_arayuz.js';
 
 type Db = Pool | PoolClient;
-const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
+const SICIL = ['Paydaş Yönetimi Uzmanı'];
 const sozcuk = (s: string) => s.toLocaleUpperCase('tr-TR').replace(/[^0-9A-ZÇĞİÖŞÜ ]/g, ' ').split(/\s+/).filter(Boolean);
 const ikili = (s: string) => { const t = s.replace(/\s+/g, ''); const l: string[] = []; for (let n = 0; n < t.length - 1; n++) l.push(t.slice(n, n + 2)); return l; };
 /** Dice benzerliği (karakter ikilileri, 0–1). */
@@ -47,7 +47,7 @@ export function katalogAdFarkiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const sicil = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SICIL])).rowCount);
-  // YG-1259, TZ-4 (CEO 26.11.2026): şüpheli test kayıtları; Sicil Sorumlusu "Ayıklandı" (listelerden çıkar, silinmez) veya "Gerçek Kayıt" der.
+  // YG-1259, TZ-4 (CEO 26.11.2026): şüpheli test kayıtları; Paydaş Yönetimi Uzmanı "Ayıklandı" (listelerden çıkar, silinmez) veya "Gerçek Kayıt" der.
   s.get('/ana-veri/test-suphesi', oturumlu, async (i, y) => {
     if (!(await sicil(i.oturum!.kullanici))) return yok(y);
     const f = (await b.db.query(`SELECT kimlik::text, 'Firma' tur, sicil_no AS no, ticari_unvan AS ad, kurumsal_telefon AS telefon FROM kurulus WHERE test_suphesi AND test_ayiklama IS NULL ORDER BY sicil_no`)).rows;

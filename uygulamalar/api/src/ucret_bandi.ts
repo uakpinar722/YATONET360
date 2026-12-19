@@ -6,7 +6,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü'];
-const HAZIRLAR = ['İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu'];
+const HAZIRLAR = ['İnsan Kaynakları Uzmanı'];
 const TUR = 'Bant Dışı Ücret Teklifi';
 
 kapanisKaydet(TUR, async (c, k, karar) => {
@@ -16,7 +16,7 @@ kapanisKaydet(TUR, async (c, k, karar) => {
 
 /**
  * YG-1082: ücret bandı yalnız CEO, GMY, Ticari İşler Direktörü ve onun yetkilendirdiği personele görünür; alt sınır asgari ücretin altında olamaz;
- * bant dışı ücret teklifi CEO onayına gider. Asgari ücret İnsan Kaynakları Müdürünün girdiği resmî tutardır; sistem tutar uydurmaz.
+ * bant dışı ücret teklifi CEO onayına gider. Asgari ücret İnsan Kaynakları Uzmanının girdiği resmî tutardır; sistem tutar uydurmaz.
  */
 export function ucretBandiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -38,7 +38,7 @@ export function ucretBandiYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { rol?: string; alt?: number; ust?: number };
     const alt = Number(g.alt); const ust = Number(g.ust);
     if (!g.rol || !(alt > 0) || !(ust >= alt)) return y.code(400).send({ hata: 'Rol, alt ve üst sınırı giriniz; üst sınırı alt sınıra eşit veya büyük girmenizi rica ederiz.' });
-    const a = await asgari(); if (a === null) return y.code(409).send({ hata: 'Önce İnsan Kaynakları Müdürünün güncel asgari ücreti girmesi gerekir.' });
+    const a = await asgari(); if (a === null) return y.code(409).send({ hata: 'Önce İnsan Kaynakları Uzmanının güncel asgari ücreti girmesi gerekir.' });
     if (alt < a) return y.code(400).send({ hata: 'Alt sınırı asgari ücret veya üzerinde girmenizi rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM rol WHERE kimlik = $1 AND kullanici_gruplari = 'LGM İç Rolü'`, [g.rol])).rowCount) return y.code(400).send({ hata: 'Rol bulunamadı.' });
     const eski = (await b.db.query(`SELECT alt_tl, ust_tl FROM ucret_bandi WHERE rol_ref = $1`, [g.rol])).rows[0] ?? null;

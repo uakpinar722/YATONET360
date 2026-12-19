@@ -20,7 +20,7 @@ import { kayitSahibi } from './ceo_kurali.js';
  * 500 km üzeri yolculukta uçak (ekonomi), altında karayolu kuralı (YG-237, YG-2249) ve masraf sınırları (YG-921) burada da geçerlidir.
  */
 type Db = Pool | PoolClient;
-const IDARI = ['İdari İşler Sorumlusu', 'İdari İşler Müdürü'];
+const IDARI = ['İdari İşler Uzmanı'];
 const TUM_GORUR = [...IDARI, 'Genel Müdür Yardımcısı', 'CEO'];
 const GMY = 'Genel Müdür Yardımcısı';
 const ULASIM = ['Uçak (Ekonomi)', 'Karayolu (Otobüs)', 'Tren', 'Araç Kiralama', 'Özel Araç', 'Deniz Yolu', 'Gerekmez'];
@@ -130,7 +130,7 @@ export function seyahatYollari(s: FastifyInstance, b: Baglam) {
       return { kimlik: t.kimlik as string, talepNo: no };
     });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Seyahat Talebi Açıldı', nesneTuru: 'Seyahat Talebi', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { ...r, tahmini, durum: 'Onayda', uyari: g.ulasim === 'Özel Araç' ? 'Km bedeli için yolculuk günlerinin özel araç kullanımı ayrıca onaylanmalıdır (Saha Sorumlusu hariç).' : undefined };
+    return { ...r, tahmini, durum: 'Onayda', uyari: g.ulasim === 'Özel Araç' ? 'Km bedeli için yolculuk günlerinin özel araç kullanımı ayrıca onaylanmalıdır (Saha Koordinatörü hariç).' : undefined };
   });
 
   s.post('/seyahat/:id/rezervasyon', oturumlu, async (i, y) => {

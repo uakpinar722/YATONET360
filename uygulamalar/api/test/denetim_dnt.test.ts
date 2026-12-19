@@ -4,7 +4,7 @@ import { isEmriBelgesiMi } from '../src/belge.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // DNT (CEO 09.12.2026, kod denetimi): denetimde bulunan açıkların ve eksiklerin kalıcı sınamaları.
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', oy: 'Operasyon Yöneticisi', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', oy: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_dnt', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

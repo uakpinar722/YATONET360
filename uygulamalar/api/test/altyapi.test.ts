@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ca: 'CEO Asistanı', mfm: 'Muhasebe ve Finans Müdürü', sc: 'Sicil Sorumlusu', ss: 'Saha Sorumlusu', ts: 'Tedarik Sorumlusu', ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', tm: 'Teknik Müdür', ty: 'Teknik Yönetici', sy: 'Sistem Yöneticisi', btm: 'Bilgi İşlem Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', cg: 'CEO' };
+const KADRO = { ca: 'CEO Asistanı', mfm: 'Muhasebe ve Finans Uzmanı', sc: 'Paydaş Yönetimi Uzmanı', ss: 'Saha Koordinatörü', ts: 'Tedarik Uzmanı', ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', tm: 'Teknik Müdür', ty: 'Teknik Müdür', sy: 'Bilgi İşlem Uzmanı', btm: 'Bilgi İşlem Uzmanı', btd: 'Ticari İşler Direktörü', cg: 'CEO' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_altyapi', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -49,7 +49,7 @@ describe('sunucu ajanı uçları', () => {
     // YG-1190
     const sy = await o.gir('sy');
     const k = (await o.ist('POST', '/api/guvenlik/kir-cam', sy, { kapsam: 'Veritabanı sunucusuna bakım erişimi', gerekce: 'Disk doluluk alarmı nedeniyle acil müdahale gerekiyor' })).json().kimlik as string;
-    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${k}/onay`, btm, {})).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${k}/onay`, await o.gir('btd'), {})).statusCode).toBe(200); // R01: Uzmanın acil erişimini Ticari İşler Direktörü onaylar
     const acik = (await ajan('GET', '/altyapi/kir-cam')).json().acik as { kimlik: string; hesap: string }[];
     expect(acik.map((x) => x.kimlik)).toEqual([k]); expect(acik[0]!.hesap).toMatch(/^[a-z][a-z0-9._-]{1,31}$/);
     expect((await ajan('POST', `/altyapi/kir-cam/${k}/uygulandi`, { durum: 'Bilinmez' })).statusCode).toBe(400);
@@ -64,8 +64,8 @@ describe('sunucu ajanı uçları', () => {
     const kotu = (await env([{ ad: 'ortak', gruplar: ['sudo'], parolaKilitli: false, sshAnahtari: false }], { rootSsh: true })).json().aykirilik;
     expect(kotu).toEqual(expect.arrayContaining(['root ile SSH girişi açık', 'Ortak hesap açık: ortak', 'Onay kaydı olmayan yönetici yetkisi: ortak', 'Yetkili hesapta parola açık: ortak']));
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Sunucu İzin Aykırılığı' AND durum = 'Bekliyor'`)).rows[0].n).toBe(1);
-    // erişim kapanınca listeden düşer (bağımsız inceleme Direktörde)
-    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${k}/kapat`, await o.gir('btd'), { sirYenilendi: true, inceleme: 'Yapılan işlemler kayıtlardan incelendi, aykırılık yok' })).statusCode).toBe(200);
+    // erişim kapanınca listeden düşer (R01: onaylayan Direktör olduğundan bağımsız inceleme talep edenden ve onaylayandan farklı Bilgi İşlem Uzmanında)
+    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${k}/kapat`, await o.gir('btm'), { sirYenilendi: true, inceleme: 'Yapılan işlemler kayıtlardan incelendi, aykırılık yok' })).statusCode).toBe(200);
     expect((await ajan('GET', '/altyapi/kir-cam')).json().acik).toEqual([]);
     // YG-1277
     const yk = (await o.sup.query(`INSERT INTO yedek_kaydi (tur, dosya, durum) VALUES ('Gece Tam', '/srv/yedek/gelen/y1.yedek', 'Başarılı') RETURNING kimlik`)).rows[0].kimlik;
@@ -134,19 +134,19 @@ describe('çeviri kütüphanesi, terim denetimi ve kılavuz (YG-1390, YG-1393, Y
   });
   it('kılavuz ve hızlı başvuru kartları onaylı ekranlardan üretilir; el kitabı ve geri yükleme prosedürü teslimdedir', async () => {
     const { hizliKartlar, kilavuzUret } = await import('../araclar/kilavuz.js');
-    const tr = kilavuzUret('tr'); expect(tr.eksik).toEqual([]); expect(tr.metin).toContain('## A23 Saha Sorumlusu'); expect(tr.metin).toContain('### Hakediş Doğrulama');
-    expect(hizliKartlar()).toContain('## Saha Sorumlusu');
+    const tr = kilavuzUret('tr'); expect(tr.eksik).toEqual([]); expect(tr.metin).toContain('## A23 Saha Koordinatörü'); expect(tr.metin).toContain('### Hakediş Doğrulama');
+    expect(hizliKartlar()).toContain('## Saha Koordinatörü');
     { const en = kilavuzUret('en'); expect(en.eksik).toEqual([]); expect(en.metin).toContain('# YATONET 360 User Guide'); expect(en.metin).not.toMatch(/\|/); } // ÇEV-2: İngilizce kılavuz tam; düğmelerde ekran öneki yok
     for (const f of ['KULLANICI_KILAVUZU_TR.md', 'KULLANICI_KILAVUZU_EN.md', 'HIZLI_BASVURU_KARTLARI_TR.md', 'YONETICI_VE_ISLETIM_EL_KITABI.md', 'GERI_YUKLEME_PROSEDURU.md']) expect(existsSync(join(KOK, 'kilavuz', f)), f).toBe(true);
   });
 });
 
-describe('Saha Sorumlusu ana ekranı (YG-1609)', () => {
+describe('Saha Koordinatörü ana ekranı (YG-1609)', () => {
   it('sahalar, 12 saatlik çalışma izni, günlük eksikleri, giriş kabulü ve hakediş tek ekranda; TPL-01, hasar bildirimi, tedarike gönderme ve gerekçeli iade', async () => {
     const ss = await o.gir('ss'); const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     expect((await o.ist('GET', '/api/saha-sorumlusu/ana', await o.gir('ds'))).statusCode).toBe(404);
     expect((await o.ist('GET', '/api/saha-sorumlusu/ana', ss)).json().sahalar).toEqual([]);
-    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Saha Sorumlusu',$3)`, [d.kimlik, o.K.ss, o.K.ds]);
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Saha Koordinatörü',$3)`, [d.kimlik, o.K.ss, o.K.ds]);
     const f = (await o.sup.query(`SELECT kimlik FROM kurulus ORDER BY olusturma_zamani LIMIT 1`)).rows[0]?.kimlik ?? (await o.ist('POST', '/api/firma', await o.gir('sc'), { unvan: 'Saha Firma', rol: 'Çözüm Ortağı' })).json().kimlik;
     const e1 = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref, calisma_izni_gerekli) VALUES ($1,'ON',$2,$3,'M','K','Aktif',$4,true) RETURNING kimlik`, [`${d.dosyaNo}-ON21`, d.kimlik, f, o.K.ds])).rows[0].kimlik;
     const e2 = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref, calisma_izni_gerekli) VALUES ($1,'ON',$2,$3,'M','K','Aktif',$4,true) RETURNING kimlik`, [`${d.dosyaNo}-ON22`, d.kimlik, f, o.K.ds])).rows[0].kimlik;
@@ -172,7 +172,7 @@ describe('Saha Sorumlusu ana ekranı (YG-1609)', () => {
     const hb = await o.ist('POST', '/api/saha-sorumlusu/hasar-bildirimi', ss, { dosya: d.kimlik, aciklama: 'Söküm sırasında karinada gizli çatlak görüldü', gizli: true });
     expect(hb.statusCode, hb.body).toBe(200); expect(hb.json().gonderilen).toBe(2);
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Gizli Hasar Bildirimi' AND nesne_kimligi = $1 AND son_zaman BETWEEN now() + interval '7 hours' AND now() + interval '9 hours'`, [d.kimlik])).rows[0].n).toBe(2);
-    // giriş kabulü: karar, sonra Tedarik Sorumlusuna gönder
+    // giriş kabulü: karar, sonra Tedarik Uzmanına gönder
     expect((await o.ist('POST', `/api/malzeme-giris/${mg}/tedarige-gonder`, ss, {})).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/malzeme-giris/${mg}/karar`, ss, { karar: 'Koşullu Kabul' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/malzeme-giris/${mg}/tedarige-gonder`, ss, { not: 'Ambalaj hasarlı, ürün sağlam' })).statusCode).toBe(200);
@@ -180,7 +180,7 @@ describe('Saha Sorumlusu ana ekranı (YG-1609)', () => {
     // hakediş gerekçeyle iade
     expect((await o.ist('POST', `/api/hakedis/${hk}/dogrula`, ss, { karar: 'Reddet', gerekce: 'İlerleme fotoğrafı eksik' })).json().statu).toBe('Reddedildi');
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE '%Hakediş İade Edildi'`, [o.K.ds])).rows[0].n).toBe(1);
-    // saha günlüğünü Saha Sorumlusu da tutar
+    // saha günlüğünü Saha Koordinatörü da tutar
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${e1}/gunluk`, ss, { faaliyet: 'Kaynak hazırlığı yapıldı' })).statusCode).toBe(200);
   });
 });
@@ -210,7 +210,7 @@ describe('gösterge kayıt noktaları (YG-961, GÖS-1)', () => {
     await o.sup.query(`UPDATE odeme_takvimi_kalemi SET odenme_zamani = '2031-05-07T10:00:00+03:00' WHERE kimlik = $1`, [m1]);
     await o.sup.query(`UPDATE odeme_takvimi_kalemi SET odenme_zamani = '2031-05-23T10:00:00+03:00' WHERE kimlik = $1`, [m2]);
     await o.sup.query(`UPDATE odeme_takvimi_kalemi SET odenme_zamani = '2031-06-02T10:00:00+03:00' WHERE kimlik = $1`, [ms]);
-    expect(await r('Muhasebe ve Finans Müdürü', 'Masraf ödeme günü uyumu', '2031-05')).toEqual([1, 2]);
-    expect(await r('Muhasebe ve Finans Müdürü', 'Ücret ödeme zamanlılığı', '2031-05')).toEqual([1, 1]);
+    expect(await r('Muhasebe ve Finans Uzmanı', 'Masraf ödeme günü uyumu', '2031-05')).toEqual([1, 2]);
+    expect(await r('Muhasebe ve Finans Uzmanı', 'Ücret ödeme zamanlılığı', '2031-05')).toEqual([1, 1]);
   });
 });

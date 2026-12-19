@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kapanisKodu, kapanisSonrasiIsle, tekneCekim } from '../src/kapanis_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', kk: 'Kalite Uzmanı (Kalite Kontrolör)', kk2: 'Kalite Uzmanı (Kalite Kontrolör)', km: 'Kalite Müdürü', oy: 'Operasyon Yöneticisi', omy: 'Operasyon Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', kk: 'Kalite Uzmanı', kk2: 'Kalite Uzmanı', km: 'Hukuk, Risk ve Uyum Direktörü', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', tod: 'Teknik ve Operasyon Direktörü' }; // R01: km = eski Kalite Müdürü onayı (Direktör)
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test74', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -30,8 +30,10 @@ describe('kapanış bildirimi (YG-1475, K-208)', () => {
 });
 
 describe('dosya performans değerlendirmesi (YG-785, YG-786)', () => {
-  it('atanan Kalite Kontrolör değerlendirir, Kalite Müdürü onaylar; iade edilince düzeltilir', async () => {
-    const d = await kapat(); await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Kontrolör',$3)`, [d, o.K.kk, o.K.opm]);
+  it('atanan Kalite Uzmanı değerlendirir; A sınıfı dosyada Hukuk, Risk ve Uyum Direktörü onaylar (KLT-3); iade edilince düzeltilir', async () => {
+    const d = await kapat(); await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d, o.K.kk, o.K.opm]);
+    { const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'A Sınıfı Firma','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-KA${Date.now()}`, o.K.ds])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref, kabul_sinifi) VALUES ($1,'ON',$2,$3,'M','K','Tamamlandı',$4,'A')`, [`KA-${Date.now()}`, d, f, o.K.ds]); } // KLT-3: Direktör onayı A sınıfı dosyada aranır
     await kapanisSonrasiIsle(o.db, 'http://x'); expect((await o.kart('Dosya Performans Değerlendirmesi', d)).sahip_kullanici_ref).toBe(o.K.kk);
     const u = `/api/dosya/${d}/performans`; const G = { sapma: 'Yok', bulgular: 'Bulgu yok', etki: 'Yok' }; const kk = await o.gir('kk');
     expect((await o.ist('POST', u, await o.gir('kk2'), G)).statusCode).toBe(404);
@@ -43,19 +45,26 @@ describe('dosya performans değerlendirmesi (YG-785, YG-786)', () => {
     const son = (await o.sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Dosya Performans Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d])).rows[0].kimlik;
     expect((await o.karar(son, 'km', 'Onayla')).statusCode).toBe(200);
     const v = (await o.ist('GET', u, kk)).json(); expect(v.kayit).toMatchObject({ durum: 'Onaylandı', sapma_nedeni: 'Düzeltildi' }); expect(v.ilkSeferde).toEqual({ n: 0, k: 0 });
-    expect((await o.ist('GET', '/api/personel-karne?donem=' + new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7), kk)).json().satirlar.find((x: { gosterge: string }) => x.gosterge === 'FR-KLT-011 tamamlama')).toMatchObject({ pay: 1, payda: 1 });
+    expect((await o.ist('GET', '/api/personel-karne?donem=' + new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7), kk)).json().satirlar.some((x: { gosterge: string }) => x.gosterge === 'FR-KLT-011 tamamlama')).toBe(false); // R01: Kalite Uzmanı karnesi kart 12 göstergeleriyle yenilendi (FR-KLT-011 tamamlama ağırlığı 0)
+    { // KLT-3 (R01): A sınıfı iş veya Kritik uygunsuzluk yoksa Direktör onay kartı açılmaz; değerlendirme kaydıyla onaylanmış sayılır.
+      const d0 = await kapat(); await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d0, o.K.kk, o.K.opm]);
+      await kapanisSonrasiIsle(o.db, 'http://x');
+      expect((await o.ist('POST', `/api/dosya/${d0}/performans`, kk, G)).statusCode).toBe(200);
+      expect(await o.kart('Dosya Performans Onayı', d0)).toBeUndefined();
+      expect((await o.sup.query(`SELECT durum FROM dosya_performans WHERE dosya_ref = $1`, [d0])).rows[0].durum).toBe('Onaylandı'); }
   });
 });
 
 describe('Nihai Kapanış Özeti (YG-1541)', () => {
-  const zincir = async (d: string) => { const k = (await o.kart('Nihai Kapanış Özeti', d)).kimlik as string; expect((await o.karar(k, 'oy', 'Onaya Gönder')).statusCode).toBe(200); expect((await o.karar(k, 'omy', 'Onayla')).statusCode).toBe(200); };
+  // R01: Operasyon Yöneticisi ve Müdür Yardımcısı kademeleri kalktı; özet tek kademede Operasyon Müdürü onayıyla çıkar.
+  const zincir = async (d: string) => { const k = (await o.kart('Nihai Kapanış Özeti', d)).kimlik as string; expect(await o.zincirYurut(k)).toEqual(['Operasyon Müdürü']); };
   const uretim = async (d: string) => (await o.sup.query(`SELECT gonder FROM belge_uretim WHERE tur = 'Nihai Kapanış Özeti' AND nesne = $1`, [d])).rows[0];
-  it('onaysız üretilmez; Operasyon Yöneticisi kontrol, Operasyon Müdür Yardımcısı onay; sigortasız dosyada yalnız özet üretilir', async () => {
+  it('onaysız üretilmez; Operasyon Müdürü onaylar (R01); sigortasız dosyada yalnız özet üretilir', async () => {
     const d = await kapat(); await kapanisSonrasiIsle(o.db, 'http://x'); expect(await uretim(d)).toBeUndefined();
     await zincir(d); expect((await o.sup.query(`SELECT durum FROM nihai_kapanis_ozeti WHERE dosya_ref = $1`, [d])).rows[0].durum).toBe('Onaylandı');
     expect((await uretim(d)).gonder).toBeNull();
     const { kapanisOzetiTanim } = await import('../src/belge_uret.js'); const v = await kapanisOzetiTanim(o.db, d);
-    expect(v.t.kod).toBe('RP-RAP-004'); expect(v.t.onay?.rol).toBe('Operasyon Müdür Yardımcısı');
+    expect(v.t.kod).toBe('RP-RAP-004'); expect(v.t.onay?.rol).toBe('Operasyon Müdürü');
   });
   it('sigortalı dosyada BLD-77 ikili teyitten sonra özet ekiyle gider', async () => {
     const d = await kapat(); await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'sigorta_teyit_bekleme_sn'`);

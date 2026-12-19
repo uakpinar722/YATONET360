@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sonrakiSurum } from '../src/sablon_surum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', gmy: 'Genel Müdür Yardımcısı', ust: 'CEO', ds: 'Dosya Sorumlusu' };
+const KADRO = { btd: 'Ticari İşler Direktörü' /* R01: metin kütüphanesi ve portal ürün sahipliği Ticari İşler Direktöründe (kart 04) */, gmy: 'Genel Müdür Yardımcısı', ust: 'CEO', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test116', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

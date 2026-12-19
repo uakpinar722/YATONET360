@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { garantiYanitTanim, sikayetHaftalikIsle } from '../src/garanti_yanit.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', mpy: 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', opm: 'Operasyon Müdürü', oy: 'Operasyon Yöneticisi', tu: 'Teknik Uzman', skg: 'Strateji ve Kurumsal Gelişim Direktörü', km: 'Kalite Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', mpy: 'Müşteri ve Paydaş Gelişim Uzmanı', ty: 'Teknik Müdür', tm: 'Teknik Müdür', opm: 'Operasyon Müdürü', oy: 'Operasyon Müdürü', tu: 'Teknik Uzman', skg: 'Strateji ve Paydaş İlişkileri Direktörü', km: 'Kalite Uzmanı', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test119', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -22,17 +22,18 @@ describe('Garanti ve Şikâyet Yanıt Yazısı (YG-728)', () => {
     expect((await o.ist('POST', `/api/garanti-sikayet/${g}/yanit-yazisi`, await o.gir('tu'), { varyant: 'Şikâyet Yanıtı', inceleme: 'X' })).statusCode).not.toBe(200);
     expect((await o.ist('POST', `/api/garanti-sikayet/${g}/yanit-yazisi`, ds, { varyant: 'Şikâyet Yanıtı', inceleme: 'X' })).json().hata).toMatch(/Düzeltmenin tamamlandığı/);
     const r = await o.ist('POST', `/api/garanti-sikayet/${g}/yanit-yazisi`, ds, { varyant: 'Şikâyet Yanıtı', inceleme: 'Yerinde incelendi.', duzeltmeTarihi: '2026-12-05', islemler: [{ islem: 'Son kat yenilendi', tarih: '04.12.2026', durum: 'Tamamlandı' }] });
-    expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ yaziNo: `${d.dosyaNo}-SK01-Y1`, gonderilecek: 'Müşteri ve Paydaş İlişkileri Müdürü' });
+    expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ yaziNo: `${d.dosyaNo}-SK01-Y1`, gonderilecek: 'Strateji ve Paydaş İlişkileri Direktörü' }); // R01: şikâyet yanıtını Direktör onaylar
     const k = await o.kart('Garanti Şikâyet Yanıtı', r.json().kimlik);
-    expect((await o.karar(k.kimlik, 'mpm', 'Onayla')).statusCode).toBe(200);
+    expect((await o.karar(k.kimlik, 'mpm', 'Onayla')).statusCode).not.toBe(200); // Uzman onaylayamaz
+    expect((await o.karar(k.kimlik, 'skg', 'Onayla')).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT 1 FROM belge_uretim WHERE tur = 'Garanti Şikâyet Yanıtı' AND nesne = $1`, [r.json().kimlik])).rowCount).toBe(1);
     expect((await o.kart('Takip Kontrolü', g))).toBeDefined();
     const t = (await garantiYanitTanim(o.db, r.json().kimlik)).t; const j = JSON.stringify(t);
     expect(t.matbuBas![1]).toBe('KONU: ŞİKÂYETİNİZE YANIT 25.11.2026 tarihinde ilettiğiniz şikâyetiniz kayda alınmış, incelenmiş ve sonucu aşağıda bilgilerinize sunulmuştur. Yaşadığınız olumsuzluk için üzgünüz.');
     expect(j).toContain('186.000,00 TL’ye kadar'); expect(j).toContain('05.12.2026 tarihinden itibaren yeniden 12 ay'); expect(j).toContain('Tarafınıza yansıtılmamıştır'); expect(j).toContain('Takip Kontrolü');
-    // itiraz (YG-1484): şikâyet itirazı Strateji ve Kurumsal Gelişim Direktörüne, 120 saat
+    // itiraz (YG-1484, R01 K-209): ilk kararı Direktör verdiğinden şikâyet itirazı Genel Müdür Yardımcısına, 120 saat
     const it = (await o.ist('POST', `/api/garanti-sikayet/${g}/itiraz`, ds, { aciklama: 'Renk hâlâ farklı' })).json();
-    expect(it.makam).toBe('Strateji ve Kurumsal Gelişim Direktörü'); expect(it.itirazNo).toMatch(/-IT$/); // T-YG1423-ITIRAZ
+    expect(it.makam).toBe('Genel Müdür Yardımcısı'); expect(it.itirazNo).toMatch(/-IT$/); // T-YG1423-ITIRAZ
     { const gn = (await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1`, [`itiraz-alindi:${g}`])).rows; const kt = (await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'İtiraz Alındı Bilgisi' AND nesne_kimligi = $1`, [g])).rowCount; expect(gn.length + Number(kt)).toBeGreaterThan(0); if (gn.length) { expect(gn[0].metin).toContain(it.itirazNo); expect(kt).toBe(0); } } expect(new Date(it.son).getTime() - Date.now()).toBeGreaterThan(119 * 3_600_000);
     { // T-YG1424-SORVEYOR
       expect((await o.ist('POST', `/api/garanti-sikayet/${g}/bagimsiz-sorveyor`, ds, { ad: 'Bağımsız Sörveyör', gerekce: '' })).statusCode).toBe(400);
@@ -43,23 +44,23 @@ describe('Garanti ve Şikâyet Yanıt Yazısı (YG-728)', () => {
     }
     expect((await o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, await o.gir('tm'), { sonuc: 'Ret', gerekce: 'G' })).statusCode).toBe(403);
     { // DNT-70: eşzamanlı iki itiraz kararından yalnız biri yazılır.
-      const skg = await o.gir('skg'); const r2 = await Promise.all([o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, skg, { sonuc: 'Kısmen Kabul', gerekce: 'Ek rötuş' }), o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, skg, { sonuc: 'Ret', gerekce: 'Uygun' })]);
+      const skg = await o.gir('gmy'); const r2 = await Promise.all([o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, skg, { sonuc: 'Kısmen Kabul', gerekce: 'Ek rötuş' }), o.ist('POST', `/api/garanti-sikayet/${g}/itiraz-karar`, skg, { sonuc: 'Ret', gerekce: 'Uygun' })]);
       expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
       if (r2[1]!.statusCode === 200) await o.sup.query(`UPDATE garanti_sikayet SET itiraz_sonucu = 'Kısmen Kabul' WHERE kimlik = $1`, [g]); }
-    { // T-YG1701-TEKNIK-GORUS: Müdür görüş ister, Teknik Yönetici gönderir
+    { // T-YG1701-TEKNIK-GORUS: Müdür görüş ister, Teknik Müdür gönderir
       expect((await o.ist('POST', `/api/garanti-sikayet/${g}/teknik-gorus-iste`, ds, { soru: 'X' })).statusCode).toBe(403);
-      const tg = await o.ist('POST', `/api/garanti-sikayet/${g}/teknik-gorus-iste`, await o.gir('mpm'), { soru: 'Renk farkı boya kaynaklı mı?' }); expect(tg.statusCode, tg.body).toBe(200);
-      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/teknik-gorus-iste`, await o.gir('mpm'), { soru: 'İkinci' })).statusCode).toBe(409);
+      const tg = await o.ist('POST', `/api/garanti-sikayet/${g}/teknik-gorus-iste`, await o.gir('skg'), { soru: 'Renk farkı boya kaynaklı mı?' }); expect(tg.statusCode, tg.body).toBe(200); // R01: görüşü Direktör ister (eski Müdür)
+      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/teknik-gorus-iste`, await o.gir('skg'), { soru: 'İkinci' })).statusCode).toBe(409);
       const ty = await o.gir('ty'); const bk = (await o.ist('GET', '/api/sikayet-teknik-gorus/bekleyen', ty)).json();
       expect(bk.some((x: any) => x.kimlik === tg.json().kimlik)).toBe(true);
       expect((await o.ist('POST', `/api/sikayet-teknik-gorus/${tg.json().kimlik}/gonder`, ty, { gorus: 'Boya partisi farklı; yeniden boya önerilir' })).statusCode).toBe(200);
       expect((await o.ist('GET', `/api/garanti-sikayet/${g}/yanit`, await o.gir('mpm'))).json().teknikGorusler[0].gorus).toBe('Boya partisi farklı; yeniden boya önerilir');
     }
     { // T-YG1701: Kaliteye Yönlendir
-      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/kaliteye-yonlendir`, await o.gir('mpy'), { aciklama: 'X' })).statusCode).toBe(403);
-      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/kaliteye-yonlendir`, await o.gir('mpm'), { aciklama: 'Aynı boya şikâyeti üçüncü kez' })).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/kaliteye-yonlendir`, ds, { aciklama: 'X' })).statusCode).toBe(403); // R01: Müdür Yardımcısı kalktı; birim dışı rol yönlendiremez
+      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/kaliteye-yonlendir`, await o.gir('skg'), { aciklama: 'Aynı boya şikâyeti üçüncü kez' })).statusCode).toBe(200); // R01: yönlendirmeyi Direktör yapar
       expect(await o.kart('Sistemsel Neden İncelemesi', g)).toBeDefined();
-      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/kaliteye-yonlendir`, await o.gir('mpm'), { aciklama: 'Y' })).statusCode).toBe(409);
+      expect((await o.ist('POST', `/api/garanti-sikayet/${g}/kaliteye-yonlendir`, await o.gir('skg'), { aciklama: 'Y' })).statusCode).toBe(409);
     }
     const r2 = await o.ist('POST', `/api/garanti-sikayet/${g}/yanit-yazisi`, ds, { varyant: 'İtiraz İnceleme Sonucu', inceleme: 'Üst kademe inceledi.' });
     expect(r2.json().yaziNo).toBe(`${d.dosyaNo}-SK01-Y2`);

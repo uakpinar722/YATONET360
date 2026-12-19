@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tavanDegerlendirmeIsle } from '../src/isletme_gideri.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', bim: 'Bilgi İşlem Müdürü', cg: 'CEO', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { btd: 'Ticari İşler Direktörü', bim: 'Bilgi İşlem Uzmanı', cg: 'CEO', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test107', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

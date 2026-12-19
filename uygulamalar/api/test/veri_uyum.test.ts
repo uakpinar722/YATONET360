@@ -3,7 +3,7 @@ import { bulguIstisnaIsle } from '../src/problem.js';
 import { kullaniciIzinleri } from '../src/yetki.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', hd: 'Hukuk ve Uyum Direktörü', btm: 'Bilgi İşlem Müdürü', idm: 'İç Denetim Müdürü', iks: 'İnsan Kaynakları Sorumlusu' };
+const KADRO = { ds: 'Dosya Sorumlusu', hd: 'Hukuk, Risk ve Uyum Direktörü', btm: 'Bilgi İşlem Uzmanı', idm: 'Risk Uzmanı', iks: 'İnsan Kaynakları Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test77', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -47,10 +47,10 @@ describe('problem ve denetim bulgusu (YG-1286, YG-1293)', () => {
 
 describe('zorunlu eğitim kapısı (YG-942)', () => {
   it('ayrıcalıklı rolün izni, o role atanmış zorunlu ders beyan edilene kadar açılmaz', async () => {
-    const r = (await o.sup.query(`SELECT r.kimlik, (SELECT count(*) FROM rol_izni z WHERE z.rol_ref = r.kimlik)::int n FROM rol r WHERE r.rol_adi = 'Sistem Yöneticisi'`)).rows[0]; expect(r.n).toBeGreaterThan(0);
+    const r = (await o.sup.query(`SELECT r.kimlik, (SELECT count(*) FROM rol_izni z WHERE z.rol_ref = r.kimlik)::int n FROM rol r WHERE r.rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]; expect(r.n).toBeGreaterThan(0);
     await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, baslangic_tarihi, atama_durumu) VALUES ($1,$2,current_date,'Aktif')`, [o.K.iks, r.kimlik]);
     const once = (await kullaniciIzinleri(o.db, o.K.iks!)).length;
-    const d = (await o.sup.query(`INSERT INTO akademi_ders (ad, tur, icerik, roller, olusturan_ref) VALUES ('Güvenlik','Zorunlu','M',ARRAY['Sistem Yöneticisi'],$1) RETURNING kimlik`, [o.K.iks])).rows[0].kimlik;
+    const d = (await o.sup.query(`INSERT INTO akademi_ders (ad, tur, icerik, roller, olusturan_ref) VALUES ('Güvenlik','Zorunlu','M',ARRAY['Bilgi İşlem Uzmanı'],$1) RETURNING kimlik`, [o.K.iks])).rows[0].kimlik;
     expect((await kullaniciIzinleri(o.db, o.K.iks!)).length).toBeLessThan(once);
     await o.sup.query(`INSERT INTO akademi_beyan (ders_ref, surum, personel_ref) VALUES ($1,1,$2)`, [d, o.K.iks]);
     expect((await kullaniciIzinleri(o.db, o.K.iks!)).length).toBe(once);

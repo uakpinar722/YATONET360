@@ -140,7 +140,7 @@ describe('bildirim kuyruğu (YG-507…YG-513)', () => {
     await sup.query(`UPDATE kullanici_hesabi SET hesap_durumu = 'Aktif' WHERE kimlik = $1`, [K[FIR]]);
   });
   it('onay kartı makama e-postayla da bildirilir (YG-527)', async () => {
-    const R = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0].kimlik;
+    const R = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik; // R01: deneme hesabı bimuduru@ Ticari İşler Direktörüdür
     const id = await kartAc(db, { tur: 'Deneme', baslik: 'E', hazirlayan: K[SIS], zincir: [R] });
     expect((await sup.query(`SELECT kullanici_ref, kanal FROM gonderim WHERE olay_anahtari = $1`, [`kart-ac:${id}`])).rows[0]).toEqual({ kullanici_ref: K[BIM], kanal: 'E-posta' });
   });
@@ -148,7 +148,7 @@ describe('bildirim kuyruğu (YG-507…YG-513)', () => {
 
 describe('onay hatırlatma (YG-527)', () => {
   const kart = async () => {
-    const R = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0].kimlik;
+    const R = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik; // R01: deneme hesabı bimuduru@ Ticari İşler Direktörüdür
     const id = await kartAc(db, { tur: 'Deneme', baslik: 'Süreli', hazirlayan: K[SIS], zincir: [R], sonZaman: new Date(Date.now() - 3_600_000) });
     await sup.query(`UPDATE is_karti SET olusturma_zamani = now() - interval '2 hours' WHERE kimlik = $1`, [id]);
     return id;
@@ -197,7 +197,7 @@ describe('duyuru (YG-560, YG-561)', () => {
     expect((await ist('GET', '/api/bugun', y)).json().duyurular.map((x: any) => x.baslik)).not.toContain('Dış Duyuru');
     const kart = (await sup.query(`SELECT is_karti_ref k FROM duyuru WHERE kimlik = $1`, [d.json().kimlik])).rows[0].k;
     const zincir = (await sup.query(`SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[1] WHERE k.kimlik = $1`, [kart])).rows[0].rol_adi;
-    expect(zincir).toBe('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');
+    expect(zincir).toBe('Genel Müdür Yardımcısı'); // R01: Ticari İşler Direktörünün üst makamı GMY
     // Makama geçici sahip verilir
     const rid = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [zincir])).rows[0].kimlik;
     await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[SIS], rid]);

@@ -8,21 +8,21 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, icDenetimOrneklemiKayitGuncelle } from './yonetim_arayuz.js';
 
-const ID = 'İç Denetçi'; const IDM = 'İç Denetim Müdürü';
+const ID = 'Risk Uzmanı'; const IDM = 'Risk Uzmanı';
 export const KANIT_TURLERI = ['Belge', 'Kayıt', 'Gözlem', 'Ölçüm', 'Yetkili Görüşme']; // Cilt II §8.12
 const BULGU_SINIF = ['Gözlem', 'Minör', 'Majör', 'Kritik'];
 
-/** YG-1671 (¶2222–2223): üç ayda bir (Ocak, Nisan, Temmuz, Ekim) İç Denetim Müdürüne "Üç Aylık Mali Kontrol Testi" görevi; denetim açılıp İç Denetçiye atanır. */
+/** YG-1671 (¶2222–2223): üç ayda bir (Ocak, Nisan, Temmuz, Ekim) Risk Uzmanına "Üç Aylık Mali Kontrol Testi" görevi; denetim açılıp Risk Uzmanına atanır. */
 export async function ucAylikMaliKontrol(db: Pool, simdi = new Date()): Promise<boolean> {
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const ay = ist.getUTCMonth(); if (ay % 3 !== 0) return false;
   const ceyrek = `${ist.getUTCFullYear()}-Q${ay / 3 + 1}`;
   if (!(await birKez(db, 'uc-aylik-mali-kontrol', ceyrek))) return false;
   const son = new Date(`${new Date(Date.UTC(ist.getUTCFullYear(), ay + 1, 0)).toISOString().slice(0, 10)}T17:00:00+03:00`);
-  await kartAc(db, { tur: 'Üç Aylık Mali Kontrol Testi', kategori: 'gorev', baslik: `${ceyrek} · Üç Aylık Mali Kontrol Testi`, ozet: 'Yetki, görev ayrılığı, ödeme ve tahsilat kontrollerini test etmek için "Mali Kontrol" süreçli denetimi açıp İç Denetçiye atayınız.', sahipRol: await rolId(db, IDM), sonZaman: son, nesneTuru: 'Mali Kontrol Testi', nesneKimligi: ceyrek, simdi });
+  await kartAc(db, { tur: 'Üç Aylık Mali Kontrol Testi', kategori: 'gorev', baslik: `${ceyrek} · Üç Aylık Mali Kontrol Testi`, ozet: 'Yetki, görev ayrılığı, ödeme ve tahsilat kontrollerini test etmek için "Mali Kontrol" süreçli denetimi açıp Risk Uzmanına atayınız.', sahipRol: await rolId(db, IDM), sonZaman: son, nesneTuru: 'Mali Kontrol Testi', nesneKimligi: ceyrek, simdi });
   return true;
 }
 
-/** YG-1671 (A47): İç Denetçinin kanıt toplama ve kanıt talebi; dosya örnekleminin FR-KLT-011 denetim bulguları alanıyla incelenmesi. İç Denetçi onay vermez. */
+/** YG-1671 (A47): Risk Uzmanının kanıt toplama ve kanıt talebi; dosya örnekleminin FR-KLT-011 denetim bulguları alanıyla incelenmesi. Risk Uzmanı onay vermez. */
 export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

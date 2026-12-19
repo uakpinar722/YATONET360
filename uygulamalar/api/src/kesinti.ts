@@ -7,7 +7,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID, istanbulYil } from './yat.js';
 
-const YONETIR = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const YONETIR = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
 const TESTLER = ['temsiliIsAkisi', 'veriGuncelligi', 'yetki', 'belge', 'bildirim', 'entegrasyon'] as const;
 const KANAL = ['Önceden Tanımlı Form', 'Kurumsal E-posta', 'Telefon Kaydı', 'Kâğıt Form'];
 const TUR = 'Platform Dışı İşlem İstisnası';
@@ -41,7 +41,7 @@ export function kesintiYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { tur?: string; neden?: string; kapsam?: string };
     if ((g.tur !== 'Kesinti' && g.tur !== 'Onaylı İstisna') || !g.neden?.trim() || !g.kapsam?.trim()) return y.code(400).send({ hata: 'Tür, neden ve kapsam zorunludur.' });
     const k = (await b.db.query(`INSERT INTO kesinti (tur, neden, kapsam, durum, acan_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [g.tur, g.neden.trim(), g.kapsam.trim(), g.tur === 'Kesinti' ? 'Açık' : 'Onayda', o.kullanici])).rows[0].kimlik as string;
-    if (g.tur === 'Onaylı İstisna') await kartAc(b.db, { tur: TUR, baslik: `${TUR}: ${g.neden.trim().slice(0, 80)}`, ozet: g.kapsam.trim().slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')], nesneTuru: 'Kesinti', nesneKimligi: k });
+    if (g.tur === 'Onaylı İstisna') await kartAc(b.db, { tur: TUR, baslik: `${TUR}: ${g.neden.trim().slice(0, 80)}`, ozet: g.kapsam.trim().slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Ticari İşler Direktörü')], nesneTuru: 'Kesinti', nesneKimligi: k });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `${g.tur} Açıldı`, nesneTuru: 'Kesinti', nesneKimligi: k, gerekce: g.neden.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: k };
   });

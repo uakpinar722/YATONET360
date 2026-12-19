@@ -3,10 +3,10 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil } from './yat.js';
 
-const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu'; const ISG = 'İSG Sorumlusu'; // YG-1029: İSG eğitim planı satırları
+const IKM = 'İnsan Kaynakları Uzmanı'; const IKS = 'İnsan Kaynakları Uzmanı'; const ISG = 'Risk Uzmanı'; // YG-1029: İSG eğitim planı satırları
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 
-/** YG-1616: yıllık eğitim planı (İnsan Kaynakları Müdürü) ve personel yan hak kaydı (İnsan Kaynakları; tutar tutulmaz). */
+/** YG-1616: yıllık eğitim planı (İnsan Kaynakları Uzmanı) ve personel yan hak kaydı (İnsan Kaynakları; tutar tutulmaz). */
 export function ikPlanYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -26,7 +26,7 @@ export function ikPlanYollari(s: FastifyInstance, b: Baglam) {
     return { yil, planlar: l.map((x) => ({ ...x, oran: x.hedef ? Math.round((1000 * x.tamamlayan) / x.hedef) / 10 : null })), dersler, duzenler: await rolVar(i.oturum!.kullanici, [IKM, ISG]) };
   });
   s.post('/ik/egitim-plani', oturumlu, async (i, y) => {
-    const o = i.oturum!; if (!(await rolVar(o.kullanici, [IKM, ISG]))) return y.code(403).send({ hata: 'Yıllık eğitim planını İnsan Kaynakları Müdürü hazırlar; İSG eğitimlerini İSG Sorumlusu ekler.' });
+    const o = i.oturum!; if (!(await rolVar(o.kullanici, [IKM, ISG]))) return y.code(403).send({ hata: 'Yıllık eğitim planını İnsan Kaynakları Uzmanı hazırlar; İSG eğitimlerini Risk Uzmanı ekler.' });
     const g = (i.body ?? {}) as { yil?: number; ders?: string; ad?: string; roller?: string[]; ay?: number; aciklama?: string };
     const yil = Number(g.yil); const ay = Number(g.ay);
     if (!Number.isInteger(yil) || yil < 2026 || !Number.isInteger(ay) || ay < 1 || ay > 12) return y.code(400).send({ hata: 'Plan yılını ve planlanan ayı seçiniz.' });

@@ -6,7 +6,7 @@ import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 // toISOString() bir önceki günü verir (erişim son gününde giriş reddi, ekstrede tarihler bir gün geri).
 // Kod UTC süreç varsayar (İstanbul için +3 saat açıkça eklenir); süreç saat dilimi UTC'ye sabitlenir.
 let o: Ortam;
-beforeAll(async () => { o = await ortamKur('yatonet360_test_saat', { ds: 'Dosya Sorumlusu', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', btm: 'Bilgi İşlem Müdürü' }); }, 120_000);
+beforeAll(async () => { o = await ortamKur('yatonet360_test_saat', { ds: 'Dosya Sorumlusu', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', btm: 'Bilgi İşlem Uzmanı' }); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
 describe('süreç saat dilimi (DNT-94)', () => {

@@ -9,7 +9,7 @@ interface Talep { kimlik: string; talep_asamasi: string; sure_sonu: string; kull
 interface Uygulanacak { kimlik: string; sure_sonu: string; kapsam: string; is_gerekcesi: string; kullanici: string; rol: string; onaylayan: string; kendi: boolean; cakisma: string | null }
 
 const gun = (s: string) => s.split('-').reverse().join('.');
-const ASAMA: Record<string, string> = { 'İş Onayı': 'Birim Onayında', 'Teknik Atama': 'Sistem Yöneticisinde', Bildirim: 'Tamamlandı', Reddedildi: 'Reddedildi', 'İade Edildi': 'İade Edildi' };
+const ASAMA: Record<string, string> = { 'İş Onayı': 'Birim Onayında', 'Teknik Atama': 'Bilgi İşlem Uzmanında', Bildirim: 'Tamamlandı', Reddedildi: 'Reddedildi', 'İade Edildi': 'İade Edildi' };
 
 /** YG-1040: erişim yalnız tekil kayıtla açılır; rol açılır listeden seçilir (YG-1008). */
 export function ErisimTalebi() {

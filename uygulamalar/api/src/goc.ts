@@ -12,7 +12,7 @@ import { unvanTurkce } from './unvan.js';
 
 /** YG-1291: kaynak Excel dosyaları bu tarihte dondurulur. */
 export const DONDURMA = '2026-12-15';
-const VERI_SAHIBI = 'Firma Yönetimi Müdürü';
+const VERI_SAHIBI = 'Strateji ve Paydaş İlişkileri Direktörü'; // R01: veri sahibi onayı Direktörde (Paydaş Yönetimi Uzmanı hazırlar)
 const KABUL = 'Ana Veri Göç Kabulü'; const DEGISIKLIK = 'Göç Değişikliği';
 const sayi = (x?: string) => (x?.trim() && !Number.isNaN(Number(x.replace(',', '.'))) ? Number(x.replace(',', '.')) : null); // ana_veri.ts ile aynı okuma
 const anahtar = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[.,]/g, ' ').replace(/\b(ltd|şti|sti|a ?ş|as|san|tic|ve|limited|şirketi|sirketi)\b/g, '').replace(/\s+/g, ' ').trim();
@@ -85,7 +85,7 @@ export function gocYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
-  const GOR = [VERI_SAHIBI, 'Genel Müdür Yardımcısı', 'Bilgi İşlem Müdürü', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+  const GOR = [VERI_SAHIBI, 'Genel Müdür Yardımcısı', 'Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
   s.get('/goc', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, GOR)) ? { dondurma: DONDURMA, calismalar: (await b.db.query(`SELECT kimlik, tur, zaman, mutabik, kabul, sonuc->'sayi' sayi FROM goc_calismasi ORDER BY zaman DESC LIMIT 20`)).rows, degisiklikler: (await b.db.query(`SELECT kimlik, kaynak, kayit, alan, eski, yeni, gerekce, durum FROM goc_degisiklik ORDER BY olusturma_zamani DESC`)).rows } : yok(y)));
   // YG-1291: dondurmadan sonraki zorunlu değişikliği veri sahibi kaydeder, GMY uygun görür; gerçek göçten sonra uygulanır.
   s.post('/goc/degisiklik', oturumlu, async (i, y) => {
@@ -99,7 +99,7 @@ export function gocYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/goc/degisiklik/:id/uygulandi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await rolVar(o.kullanici, [VERI_SAHIBI, 'Sistem Yöneticisi']))) return yok(y);
+    if (!UUID.test(id) || !(await rolVar(o.kullanici, [VERI_SAHIBI, 'Bilgi İşlem Uzmanı']))) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM goc_calismasi WHERE tur = 'Gerçek'`)).rowCount) return y.code(409).send({ hata: 'Değişiklik gerçek göçten sonra uygulanır.' });
     const r = await b.db.query(`UPDATE goc_degisiklik SET durum = 'Uygulandı', uygulama_zamani = now() WHERE kimlik = $1 AND durum = 'Uygun'`, [id]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Yalnız GMY uygun görmüş değişiklik uygulanır.' });

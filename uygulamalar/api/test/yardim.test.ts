@@ -4,7 +4,7 @@ import { COOKIE_ADI } from '../src/ayarlar.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 
-const KADRO = { btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { btd: 'Ticari İşler Direktörü' /* R01: yardım içeriği (video, SSS) portal ürün sahipliği Ticari İşler Direktöründe */, opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 const disHesap = async (ad: string, grup: string, rol: string) => {
   const ep = `${ad}@deneme.yatonet.local`;

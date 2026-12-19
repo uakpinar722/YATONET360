@@ -60,7 +60,7 @@ export async function beklemedeKurallari(db: Db) {
     neden: r.deger as string,
     sayac: r.deger === 'Parça' ? 'Yalnız tedarikçi kaynaklı gecikmede durur' : beklemedeSayacDurur({ neden: r.deger, nedenAciklamasi: r.aciklama }) ? 'Durur' : 'İşler',
     kosul: 'Kanıt belgesi, dosya ekibinden sorumlu ve bugünden sonraki hedef tarih zorunlu',
-    sayaciDurduran: 'Dosya Sorumlusu, dosyanın Operasyon Yöneticisi veya Operasyon Müdürü',
+    sayaciDurduran: 'Dosya Sorumlusu, dosyanın Operasyon Müdürü',
   }));
 }
 

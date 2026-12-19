@@ -4,7 +4,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü', mfm: 'Muhasebe ve Finans Müdürü', mfy: 'Muhasebe ve Finans Müdür Yardımcısı', fmy: 'Firma Yönetimi Müdür Yardımcısı', hd: 'Hukuk ve Uyum Direktörü', tu: 'Teknik Uzman', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+const KADRO = { ts: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', mfm: 'Muhasebe ve Finans Uzmanı', mfy: 'Muhasebe ve Finans Uzmanı', fmy: 'Paydaş Yönetimi Uzmanı', hd: 'Hukuk, Risk ve Uyum Direktörü', tu: 'Teknik Uzman', btd: 'Strateji ve Paydaş İlişkileri Direktörü', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', ty: 'Teknik Müdür', tm: 'Teknik Müdür', gmy: 'Genel Müdür Yardımcısı' };
 const P = 'Sinama-Parolasi-2026!'; const H = { 'x-yatonet': '1' };
 let o: Ortam; let fir: string; let ted: string; let firC: string; let firK: string; let ikiC: string; let ikiK: string; let tedC: string;
 const disGir = async (ad: string, grup: string, rol: string, kurulus: string) => {
@@ -52,10 +52,10 @@ describe('kurum kullanıcıları (YG-1004, YG-425)', () => {
     expect(m).toContain('Kurum Firma'); expect(m).toMatch(/\/#davet=/);
     expect((await o.sup.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1`, [h.kimlik])).rows[0].rol_adi).toBe('Firma Yetkilisi');
   });
-  it('tedarikçi talebi Firma Yönetimi Müdürüne yönlenir (YG-1660, CEO 25.11.2026: tüm firma kayıtları Firma Yönetimi Müdüründe)', async () => {
+  it('tedarikçi talebi Tedarik Uzmanına yönlenir (YG-1660; R01, CEO 19.12.2026: Direktör ilk işlemi yapmaz)', async () => {
     const r = await o.ist('POST', '/api/kurum/kullanici', tedC, { ad: 'Tedarik Kişi', eposta: 'yeni@tedarik.local' }); expect(r.statusCode, r.body).toBe(200);
     const k = await o.kart('Kurum Kullanıcı Teyidi', r.json().talep);
-    expect((await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [k.zincir[0]])).rows[0].rol_adi).toBe('Firma Yönetimi Müdürü');
+    expect((await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [k.zincir[0]])).rows[0].rol_adi).toBe('Tedarik Uzmanı'); // R01 (CEO 19.12.2026): tedarikçi talebi Tedarik Uzmanına
   });
   it('red hesap açmaz; talep sahibine bildirim gider', async () => {
     const r = await o.ist('POST', '/api/kurum/kullanici', firC, { ad: 'Red Kişi', eposta: 'red@firma.local' });
@@ -95,26 +95,26 @@ describe('firma bilgi, banka, itiraz, cari (YG-425, YG-422, K-178)', () => {
     expect((await o.ist('POST', '/api/kurum/banka', firC, { iban: IB })).json().durum).toBe('Karantina');
     expect((await o.ist('POST', '/api/kurum/banka', firC, { iban: IB })).statusCode).toBe(409);
     const v = (await o.ist('GET', '/api/kurum/hesap', firC)).json(); expect(v.bankalar[0].durum).toBe('Karantina'); expect(v.bankalar[0].iban).toBe('TR33 •••• 1326');
-    expect((await o.ist('GET', '/api/banka-hesabi/bekleyen', await o.gir('mfm'))).statusCode).toBe(403);
+    expect((await o.ist('GET', '/api/banka-hesabi/bekleyen', await o.gir('ds'))).statusCode).toBe(403); // R01: Muhasebe kademeleri birleşti; birim dışı rol göremez
     const be = (await o.ist('GET', '/api/banka-hesabi/bekleyen', await o.gir('mfy'))).json(); const h = be.find((x: { ticari_unvan: string }) => x.ticari_unvan === 'Kurum Firma');
     const kart = await o.kart('Banka Hesabı Onayı', h.kimlik);
     const durum = async () => (await o.sup.query(`SELECT durum FROM banka_hesabi WHERE kimlik = $1`, [h.kimlik])).rows[0].durum;
     expect((await o.karar(kart.kimlik, 'fym', 'Onayla')).statusCode).not.toBe(200);
-    expect((await o.karar(kart.kimlik, 'fmy', 'Onaya Gönder')).statusCode).toBe(200);
+    expect((await o.karar(kart.kimlik, 'fmy', 'Onaya Gönder')).statusCode).not.toBe(200); // R01: Uzman onay kademesi değildir
     expect((await o.karar(kart.kimlik, 'fym', 'Onaya Gönder')).statusCode).toBe(200);
-    const once = await o.karar(kart.kimlik, 'mfm', 'Onayla'); expect(once.statusCode).toBe(409); expect(once.json().hata).toContain('geri arama');
+    const once = await o.karar(kart.kimlik, 'tid', 'Onayla'); expect(once.statusCode).toBe(409); expect(once.json().hata).toContain('geri arama'); // R01: ikinci onay (eski MF Müdürü) Ticari İşler Direktöründe
     expect(await durum()).toBe('Karantina');
     expect((await o.ist('POST', `/api/banka-hesabi/${h.kimlik}/teyit`, await o.gir('mfy'), { kanal: 'e-posta' })).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/banka-hesabi/${h.kimlik}/teyit`, await o.gir('mfm'), { kanal: 'Geri arama' })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/banka-hesabi/${h.kimlik}/teyit`, await o.gir('tid'), { kanal: 'Geri arama' })).statusCode).toBe(403); // geri aramayı Uzman yapar, onaylayan Direktör yapamaz
     expect((await o.ist('POST', `/api/banka-hesabi/${h.kimlik}/teyit`, await o.gir('mfy'), { kanal: 'Sicildeki numaradan geri arama' })).json().durum).toBe('Karantina');
     expect(await durum()).toBe('Karantina');
     expect((await o.kart('Banka Geri Arama Teyidi', h.kimlik)).durum).toBe('Tamamlandı');
-    expect((await o.karar(kart.kimlik, 'mfm', 'Onayla')).statusCode).toBe(200); expect(await durum()).toBe('Geçerli');
-    expect((await o.sup.query(`SELECT onaylayan_ref, teyit_eden_ref FROM banka_hesabi WHERE kimlik = $1`, [h.kimlik])).rows[0]).toMatchObject({ onaylayan_ref: o.K.mfm, teyit_eden_ref: o.K.mfy });
+    expect((await o.karar(kart.kimlik, 'tid', 'Onayla')).statusCode).toBe(200); expect(await durum()).toBe('Geçerli');
+    expect((await o.sup.query(`SELECT onaylayan_ref, teyit_eden_ref FROM banka_hesabi WHERE kimlik = $1`, [h.kimlik])).rows[0]).toMatchObject({ onaylayan_ref: o.K.tid, teyit_eden_ref: o.K.mfy }); // R01
     // Yeni hesap önceki hesabı silmez, onayda yerine geçer; red yeni hesabı iptal eder.
     const ik = 'TR200006100519786457849999'; expect((await o.ist('POST', '/api/kurum/banka', firC, { iban: ik })).statusCode).toBe(200);
     const yeni = (await o.sup.query(`SELECT kimlik FROM banka_hesabi WHERE iban = $1 AND kurulus_ref = $2`, [ik, fir])).rows[0].kimlik; const ky = await o.kart('Banka Hesabı Onayı', yeni);
-    await o.karar(ky.kimlik, 'fmy', 'Gerekçeyle İade Et', 'Belge yok');
+    await o.karar(ky.kimlik, 'fym', 'Gerekçeyle İade Et', 'Belge yok'); // R01: ilk makam Strateji ve Paydaş İlişkileri Direktörü
     expect((await o.sup.query(`SELECT durum FROM banka_hesabi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani`, [fir])).rows.map((x) => x.durum)).toEqual(['Geçerli', 'İptal']);
   });
   it('itiraz yalnız ret/koşullu kararda, 15 gün içinde, bir kez; Direktör kabul edince yeniden incelemeye döner', async () => {
@@ -133,7 +133,7 @@ describe('firma bilgi, banka, itiraz, cari (YG-425, YG-422, K-178)', () => {
       expect((await o.ist('POST', `/api/firma/${f2}/birim-gorusu`, await o.gir('fym'), { birim: 'Teknik Müdürlük' })).statusCode).toBe(409);
       expect((await o.kart('Firma Başvurusu Birim Görüşü', r.json().kimlik)).durum).toBe('Bekliyor');
       expect((await o.ist('POST', `/api/firma-birim-gorusu/${r.json().kimlik}/gonder`, await o.gir('fym'), { sonuc: 'Uygun' })).statusCode).toBe(404);
-      const sh = await o.ist('POST', `/api/firma/${f2}/sahte-belge-suphesi`, await o.gir('fym'), { aciklama: 'Ticaret sicil gazetesi tarihi tutarsız' }); expect(sh.statusCode, sh.body).toBe(200);
+      const sh = await o.ist('POST', `/api/firma/${f2}/sahte-belge-suphesi`, await o.gir('sc'), { aciklama: 'Ticaret sicil gazetesi tarihi tutarsız' }); expect(sh.statusCode, sh.body).toBe(200);
       expect((await o.kart('Sahte Belge Şüphesi', f2)).oncelik).toBe('Kritik');
     }
     // YG-1697 (T-YG1697): görüş onay kademesi değil, "Görüşü Gönder"
@@ -156,15 +156,15 @@ describe('firma bilgi, banka, itiraz, cari (YG-425, YG-422, K-178)', () => {
     expect((await o.ist('POST', '/api/kurum/kabul-itiraz', c, { gerekce: 'Yine' })).statusCode).toBe(409);
     const id = (await o.sup.query(`SELECT kimlik FROM kurum_kabul_itirazi WHERE kurulus_ref = $1`, [f2])).rows[0].kimlik;
     expect(await o.kart('Firma Kabul İtirazı', id)).toBeDefined();
-    const r = (await o.sup.query(`SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[1] WHERE k.tur = 'Firma Kabul İtirazı' AND k.nesne_kimligi = $1`, [id])).rows[0]; expect(r.rol_adi).toBe('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');
+    const r = (await o.sup.query(`SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[1] WHERE k.tur = 'Firma Kabul İtirazı' AND k.nesne_kimligi = $1`, [id])).rows[0]; expect(r.rol_adi).toBe('Genel Müdür Yardımcısı'); // R01: ilk kararı Direktör verdiği için itiraz GMY'de
     expect((await o.sup.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [f2])).rows[0].kayit_asamasi).toBe('Reddedildi');
-    await o.karar((await o.kart('Firma Kabul İtirazı', id)).kimlik, 'btd', 'Onayla');
+    await o.karar((await o.kart('Firma Kabul İtirazı', id)).kimlik, 'gmy', 'Onayla');
     expect((await o.sup.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [f2])).rows[0].kayit_asamasi).toBe('İncelemede');
     expect((await o.sup.query(`SELECT itiraz_karari FROM kurum_kabul_itirazi WHERE kimlik = $1`, [id])).rows[0].itiraz_karari).toBe('Kabul');
     { // T-YG1662: Kabul / Kısmi Kabul / Ret
       await o.sup.query(`UPDATE kurulus SET kayit_asamasi = 'Reddedildi' WHERE kimlik = $1`, [f2]);
       const i2 = (await o.sup.query(`INSERT INTO kurum_kabul_itirazi (kurulus_ref, karar_asamasi, gerekce, itiraz_eden_ref) SELECT kurulus_ref, karar_asamasi, 'İkinci', itiraz_eden_ref FROM kurum_kabul_itirazi WHERE kimlik = $1 RETURNING kimlik`, [id])).rows[0].kimlik;
-      const btd = await o.gir('btd'); const u = `/api/kurum-kabul-itirazi/${i2}/karar`;
+      const btd = await o.gir('gmy'); const u = `/api/kurum-kabul-itirazi/${i2}/karar`; // R01: itiraz kararı GMY'de
       expect((await o.ist('POST', u, await o.gir('fym'), { karar: 'Kabul', gerekce: 'G' })).statusCode).toBe(404);
       expect((await o.ist('GET', '/api/kurum-kabul-itirazlari', btd)).json().map((x: any) => x.kimlik)).toContain(i2);
       expect((await o.ist('POST', u, btd, { karar: 'Onayla', gerekce: 'G' })).statusCode).toBe(400);

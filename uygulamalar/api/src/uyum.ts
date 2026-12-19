@@ -12,8 +12,8 @@ import { esit, firmaEkipmaniKayitGuncelle } from './kalan_arayuz.js';
 import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
 
 type Db = Pool | PoolClient;
-const HUD = 'Hukuk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const MFM = 'Muhasebe ve Finans Müdürü';
-/** Matristeki "Muhasebe hizmeti" dış taraftır; içeride Muhasebe ve Finans Müdürü izler. */
+const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const MFM = 'Muhasebe ve Finans Uzmanı';
+/** Matristeki "Muhasebe hizmeti" dış taraftır; içeride Muhasebe ve Finans Uzmanı izler. */
 const rolEsle = (r: string | null) => !r ? HUD : r.startsWith('Muhasebe hizmeti') ? MFM : r;
 const G = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
 const gunEkle = (d: Date, g: number) => new Date(d.getTime() + g * 86_400_000);
@@ -51,7 +51,7 @@ export async function ortalamaCalisan(db: Db, yil: number): Promise<number> {
   return Math.round(Number(r.rows[0].n) * 10) / 10;
 }
 
-/** YG-1544: eşik kontrolü; çalışan sayısı veya bilanço eşiği aşılmışsa Hukuk ve Uyum Direktörüne VERBİS kaydı görevi (KVKK-06 envanteri esas) bir kez açılır. */
+/** YG-1544: eşik kontrolü; çalışan sayısı veya bilanço eşiği aşılmışsa Hukuk, Risk ve Uyum Direktörüne VERBİS kaydı görevi (KVKK-06 envanteri esas) bir kez açılır. */
 export async function verbisDegerlendir(db: Db, yil: number, simdi = new Date()) {
   const p = new Map((await db.query(`SELECT kod, deger FROM sistem_parametresi WHERE kod IN ('verbis_calisan_esigi', 'verbis_bilanco_esigi_tl')`)).rows.map((r) => [r.kod as string, Number(r.deger)]));
   const calisan = await ortalamaCalisan(db, yil); const bilanco = (await db.query(`SELECT toplam_tl::float t FROM yillik_bilanco WHERE yil = $1`, [yil])).rows[0]?.t as number | undefined;
@@ -86,8 +86,8 @@ export async function sureUyariIsle(db: Pool, simdi = new Date()): Promise<numbe
   const kalan = (d: Date | string) => Math.round((new Date(G(d)).getTime() - new Date(bugun).getTime()) / 86_400_000);
   const esik = (k: number, l: number[]) => l.filter((e) => k <= e && k >= 0).sort((a, b) => a - b)[0];
   const uyar = async (ad: string, id: string, e: number, kisiler: string[], baslik: string, ozet: string) => { if (kisiler.length && await birKez(db, ad, `${id}:${e}`)) { await bildir(db, { olay: `${ad}:${id}:${e}`, kullanicilar: kisiler, baslik, ozet, oncelik: e <= 15 ? 'Yüksek' : 'Normal', eposta: true }, simdi); n++; } };
-  const ust = [...await rolSahipleri(db, await rolId(db, HUD)), ...await rolSahipleri(db, await rolId(db, GMY)), ...await rolSahipleri(db, await rolId(db, 'CEO')), ...await rolSahipleri(db, await rolId(db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'))];
-  const sc = await rolSahipleri(db, await rolId(db, 'Sicil Sorumlusu')); const sy = await rolSahipleri(db, await rolId(db, 'Sistem Yöneticisi')); const kk = await rolSahipleri(db, await rolId(db, 'Kalite Müdürü'));
+  const ust = [...await rolSahipleri(db, await rolId(db, HUD)), ...await rolSahipleri(db, await rolId(db, GMY)), ...await rolSahipleri(db, await rolId(db, 'CEO')), ...await rolSahipleri(db, await rolId(db, 'Strateji ve Paydaş İlişkileri Direktörü'))];
+  const sc = await rolSahipleri(db, await rolId(db, 'Paydaş Yönetimi Uzmanı')); const sy = await rolSahipleri(db, await rolId(db, 'Bilgi İşlem Uzmanı')); const kk = await rolSahipleri(db, await rolId(db, 'Kalite Uzmanı'));
   for (const s of (await db.query(`SELECT s.kimlik, s.sozlesme_turu, s.bitis, s.fesih_bildirim_son, s.kaydeden_ref, coalesce(u.ticari_unvan, tr.unvan_ad_soyad, s.taraf_adi) ticari_unvan FROM sozlesme_kaydi s LEFT JOIN kurulus u ON u.kimlik = s.kurulus_ref LEFT JOIN taraf tr ON tr.kimlik = s.taraf_ref WHERE s.durum = 'Yürürlükte' AND (s.bitis IS NOT NULL OR s.fesih_bildirim_son IS NOT NULL)`)).rows) {
     if (s.bitis) { const e = esik(kalan(s.bitis), [90, 45, 15]); if (e) await uyar('sozlesme_bitis', s.kimlik, e, [s.kaydeden_ref, ...ust], `Sözleşme Yenilemesi · ${e} Gün`, `${s.ticari_unvan} · ${s.sozlesme_turu} · Bitiş: ${G(s.bitis)}`); }
     if (s.fesih_bildirim_son) { const e = esik(kalan(s.fesih_bildirim_son), [90, 45, 15]); if (e) await uyar('sozlesme_fesih', s.kimlik, e, [s.kaydeden_ref, ...ust], `Fesih Bildirimi Son Günü · ${e} Gün`, `${s.ticari_unvan} · ${s.sozlesme_turu} · Son gün: ${G(s.fesih_bildirim_son)}`); }
@@ -97,13 +97,13 @@ export async function sureUyariIsle(db: Pool, simdi = new Date()): Promise<numbe
     const ku = (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [b.firma])).rows.map((r) => r.kullanici_ref as string);
     await uyar('sicil_belge', b.kimlik, e, [...sc, ...ku], `Belge Süresi Doluyor · ${e} Gün`, `${b.ticari_unvan} · ${b.tur} · Bitiş: ${G(b.gecerlilik_bitis)}`);
   }
-  for (const y of (await db.query(`SELECT kullanici_ref, sahip_ad, bitis_tarihi FROM yat_yetkilisi_kaydi WHERE belge_durumu = 'Geçerli' AND bitis_tarihi IS NOT NULL`)).rows) { const e = esik(kalan(y.bitis_tarihi), [60, 30]); if (e) await uyar('yetki_belge', y.kullanici_ref, e, [y.kullanici_ref, ...await rolSahipleri(db, await rolId(db, 'Müşteri ve Paydaş İlişkileri Müdürü'))], `Yetki Belgesi Süresi Doluyor · ${e} Gün`, `${y.sahip_ad} · Bitiş: ${G(y.bitis_tarihi)}`); }
+  for (const y of (await db.query(`SELECT kullanici_ref, sahip_ad, bitis_tarihi FROM yat_yetkilisi_kaydi WHERE belge_durumu = 'Geçerli' AND bitis_tarihi IS NOT NULL`)).rows) { const e = esik(kalan(y.bitis_tarihi), [60, 30]); if (e) await uyar('yetki_belge', y.kullanici_ref, e, [y.kullanici_ref, ...await rolSahipleri(db, await rolId(db, 'Müşteri ve Paydaş Gelişim Uzmanı'))], `Yetki Belgesi Süresi Doluyor · ${e} Gün`, `${y.sahip_ad} · Bitiş: ${G(y.bitis_tarihi)}`); }
   for (const k of (await db.query(`SELECT kimlik, ad_soyad, least(yeterlilik_bitis, police_bitis) b FROM kaptan_kaydi`)).rows) { const e = esik(kalan(k.b), [60, 30]); if (e) await uyar('kaptan_belge', k.kimlik, e, sc, `Kaptan Belgesi Süresi Doluyor · ${e} Gün`, `${k.ad_soyad} · Bitiş: ${G(k.b)}`); }
   for (const c of (await db.query(`SELECT kimlik, ad, seri_no, (kalibrasyon_tarihi + make_interval(months => aralik_ay))::date b FROM olcum_cihazi WHERE kabul`)).rows) {
     const k = kalan(c.b); if (k < 0) { await olcumCihaziKayitGuncelle(db, { kimlik: esit(c.kimlik) }, { kabul: false }); n++; continue; } // YG-533: süresi geçen kullanılabilir görünmez
     const e = esik(k, [60, 30]); if (e) await uyar('kalibrasyon', c.kimlik, e, kk, `Kalibrasyon Süresi Doluyor · ${e} Gün`, `${c.ad} · ${c.seri_no} · Son: ${G(c.b)}`);
   }
-  // YG-532: LGM poliçesi ve imza sirküleri 90/45/15 gün (kaydeden, Hukuk ve Uyum, GMY, CEO); broker ve acente yetki belgesi 60/30 gün (kaydeden, Sicil Sorumlusu, Hukuk ve Uyum).
+  // YG-532: LGM poliçesi ve imza sirküleri 90/45/15 gün (kaydeden, Hukuk ve Uyum, GMY, CEO); broker ve acente yetki belgesi 60/30 gün (kaydeden, Paydaş Yönetimi Uzmanı, Hukuk ve Uyum).
   const hud = await rolSahipleri(db, await rolId(db, HUD));
   for (const q of (await db.query(`SELECT kimlik, tur, ad, karsi_taraf, bitis, kaydeden_ref FROM kurum_belgesi WHERE durum = 'Geçerli'`)).rows) {
     const lgm = q.tur === 'LGM Sigorta Poliçesi' || q.tur === 'İmza Sirküleri';
@@ -118,7 +118,7 @@ export async function sureUyariIsle(db: Pool, simdi = new Date()): Promise<numbe
     await uyar('firma_ekipman', q.kimlik, e, [...sc, ...ku], `Ekipman Bakım/Kalibrasyon Süresi Doluyor · ${e} Gün`, `${q.ticari_unvan} · ${q.ad} · ${q.seri_no} · Son: ${G(q.b)}`);
   }
   // D-025: personel vize ve pasaport bitişi İnsan Kaynaklarına.
-  const ikl = [...await rolSahipleri(db, await rolId(db, 'İnsan Kaynakları Müdürü')), ...await rolSahipleri(db, await rolId(db, 'İnsan Kaynakları Sorumlusu'))];
+  const ikl = [...await rolSahipleri(db, await rolId(db, 'İnsan Kaynakları Uzmanı')), ...await rolSahipleri(db, await rolId(db, 'İnsan Kaynakları Uzmanı'))];
   for (const p of (await db.query(`SELECT k.kullanici_ref, h.ad_soyad, k.vize_bitis, k.pasaport_bitis FROM personel_karti k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.personel_durumu <> 'Ayrıldı' AND (k.vize_bitis IS NOT NULL OR k.pasaport_bitis IS NOT NULL)`)).rows) {
     for (const [tur, d] of [['Vize', p.vize_bitis], ['Pasaport', p.pasaport_bitis]] as [string, Date | null][]) { if (!d) continue; const e = esik(kalan(d), [60, 30]); if (e) await uyar('personel_belge', `${p.kullanici_ref}:${tur}`, e, ikl, `${tur} Süresi Doluyor · ${e} Gün`, `${p.ad_soyad} · Bitiş: ${G(d)}`); }
   }
@@ -133,14 +133,14 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolleri = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   // YG-1545: kural kodu ve olay adı kullanıcıya gösterilmez.
-  // YG-1544: önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle gösterilir; bilanço muhasebe hizmetinden gelen değerle Muhasebe ve Finans Müdürünce girilir.
+  // YG-1544: önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle gösterilir; bilanço muhasebe hizmetinden gelen değerle Muhasebe ve Finans Uzmanınca girilir.
   s.get('/verbis-esik', oturumlu, async (i, y) => {
     const r = await rolleri(i.oturum!.kullanici); if (!r.some((x) => [HUD, GMY, 'CEO', MFM].includes(x))) return yok(y);
     const yil = Number((i.query as { yil?: string }).yil) || istanbulYil() - 1;
     return verbisDegerlendir(b.db, yil);
   });
   s.post('/yillik-bilanco', oturumlu, async (i, y) => {
-    const o = i.oturum!; if (!(await rolleri(o.kullanici)).includes(MFM)) return y.code(403).send({ hata: 'Bilanço toplamını Muhasebe ve Finans Müdürü girer.' });
+    const o = i.oturum!; if (!(await rolleri(o.kullanici)).includes(MFM)) return y.code(403).send({ hata: 'Bilanço toplamını Muhasebe ve Finans Uzmanı girer.' });
     const g = (i.body ?? {}) as { yil?: number; toplamTl?: number };
     if (!sayiGirdi(g.yil) || !Number.isInteger(Number(g.yil)) || !(sayiGirdi(g.toplamTl) && Number(g.toplamTl) >= 0)) return y.code(400).send({ hata: 'Yıl ve bilanço toplamı (TL) zorunludur.' });
     await b.db.query(`INSERT INTO yillik_bilanco (yil, toplam_tl, giren_ref) VALUES ($1,$2,$3) ON CONFLICT (yil) DO UPDATE SET toplam_tl = EXCLUDED.toplam_tl, giren_ref = EXCLUDED.giren_ref, zaman = now()`, [g.yil, g.toplamTl, o.kullanici]);
@@ -150,7 +150,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
   s.get('/uyum-gorevleri', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
     const r = await rolleri(i.oturum!.kullanici);
-    // YG-1550: pano rengi; kırmızı gecikti, sarı 7 gün ve daha az kaldı, yeşil süresi var. Hukuk ve Uyum Direktörü ve GMY tümünü görür.
+    // YG-1550: pano rengi; kırmızı gecikti, sarı 7 gün ve daha az kaldı, yeşil süresi var. Hukuk, Risk ve Uyum Direktörü ve GMY tümünü görür.
     // YK-1: kanıtı sorumlu rol yükler; doğrulamayı doğrulayan rol, yükleyen dışında biri yapar (kayıt uçlarıyla aynı denetim).
     return (await b.db.query(`SELECT kimlik, ad, nesne_turu, sorumlu_rol = ANY($1::text[]) AS kanit_yukler, (dogrulayan_rol = ANY($1::text[]) AND (yukleyen_ref IS DISTINCT FROM $3 OR sorumlu_rol = dogrulayan_rol)) AS dogrular, CASE nesne_turu WHEN 'Personel' THEN (SELECT h.ad_soyad FROM kullanici_hesabi h WHERE h.kimlik = uyum_gorevi.nesne) WHEN 'Dosya' THEN (SELECT d.dosya_no FROM dosya d WHERE d.kimlik::text = uyum_gorevi.nesne) WHEN 'Kuruluş' THEN (SELECT k.ticari_unvan FROM kurulus k WHERE k.kimlik::text = uyum_gorevi.nesne) ELSE nesne END konu, son_tarih::text, sorumlu_rol, dogrulayan_rol, gerekli_kanit, durum, kanit_bitis::text, CASE WHEN son_tarih < current_date THEN 'kirmizi' WHEN son_tarih <= current_date + 7 THEN 'sari' ELSE 'yesil' END renk FROM uyum_gorevi WHERE durum <> 'Kapalı' AND (sorumlu_rol = ANY($1::text[]) OR dogrulayan_rol = ANY($1::text[]) OR $2) ORDER BY son_tarih LIMIT 200`, [r, r.includes(HUD) || r.includes(GMY), i.oturum!.kullanici])).rows;
   });
@@ -179,7 +179,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/bt-varligi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { ad?: string; tur?: string; bitis?: string; sahipRol?: string; sonYenileme?: string; rotasyonGun?: number };
-    if (!(await rolleri(o.kullanici)).some((r) => ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'].includes(r))) return y.code(403).send({ hata: 'BT varlığını Sistem Yöneticisi girer.' });
+    if (!(await rolleri(o.kullanici)).some((r) => ['Bilgi İşlem Uzmanı'].includes(r))) return y.code(403).send({ hata: 'BT varlığını Bilgi İşlem Uzmanı girer.' });
     if (!g.ad?.trim() || !['Donanım', 'Lisans', 'Alan Adı', 'Sertifika', 'Gizli Değer', 'Diğer'].includes(g.tur ?? '')) return y.code(400).send({ hata: 'Ad ve tür zorunludur.' });
     // YG-1197: sertifika ve gizli değerin sahibi bilinir (rol); gizli değerin bitişi son yenileme + rotasyon süresidir. Değerin kendisi sistemde tutulmaz.
     let bitis = g.bitis;

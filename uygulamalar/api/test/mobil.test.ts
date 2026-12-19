@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { konumTemizle, retBaglantisi } from '../src/mobil.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', kk: 'Kalite Uzmanı (Kalite Kontrolör)', mp: 'Müşteri ve Paydaş İlişkileri Müdürü', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', kk: 'Kalite Uzmanı', mp: 'Müşteri ve Paydaş Gelişim Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü' };
 let o: Ortam;
 const dosya = async () => { const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik); return d; };
 beforeAll(async () => { o = await ortamKur('yatonet360_test47', KADRO); }, 120_000);
@@ -30,7 +30,7 @@ describe('mobil cihaz (YG-498)', () => {
 describe('çevrimdışı eşitleme (YG-494)', () => {
   const G = (d: string, kim: string) => o.belge(d, kim).then((belge) => ({ kaynak: 'Ara kontrol', yer: 'Y', olcut: `Ö${Math.random()}`, durum: 'Fark', sinif: 'Gözlem', belge }));
   it('uygular, tekrarı yinelemez, çakışmada sunucu esas, izinsiz yol yok', async () => {
-    const d = await dosya(); const c = await o.gir('kk'); await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Kontrolör',$3)`, [d.kimlik, o.K.kk, o.K.opm]);
+    const d = await dosya(); const c = await o.gir('kk'); await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d.kimlik, o.K.kk, o.K.opm]);
     const u = `/dosya/${d.kimlik}/uygunsuzluk`; const G1 = await G(d.kimlik, 'ds'); const id = crypto.randomUUID(); const once = (await o.sup.query(`SELECT count(*)::int n FROM uygunsuzluk WHERE dosya_ref = $1`, [d.kimlik])).rows[0].n;
     const r = await o.ist('POST', '/api/mobil/esitle', c, { kayitlar: [{ kimlik: id, yol: u, govde: G1 }] }); expect(r.statusCode, r.body).toBe(200); expect(r.json().sonuc[0].durum, r.body).toBe('Uygulandı');
     const r2 = await o.ist('POST', '/api/mobil/esitle', c, { kayitlar: [{ kimlik: id, yol: u, govde: G1 }] }); expect(r2.json().sonuc[0].durum).toBe('Uygulandı');

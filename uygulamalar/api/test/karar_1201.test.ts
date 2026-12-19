@@ -3,7 +3,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 
 // CEO 01.12.2026 partisi: YG-1314 webhook, YG-524 test ortamı koruması, YG-905/YG-1322 banka ekstresi, YG-521 toplu ileti, YG-512 teknik bulgu süzgeci.
-const KADRO = { ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', hud: 'Hukuk ve Uyum Direktörü', opm: 'Operasyon Müdürü', cg: 'CEO', mfm: 'Muhasebe ve Finans Müdürü', bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu', tid: 'Ticari İşler Direktörü' };
+const KADRO = { ts: 'Muhasebe ve Finans Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü', opm: 'Operasyon Müdürü', cg: 'CEO', mfm: 'Muhasebe ve Finans Uzmanı', bim: 'Bilgi İşlem Uzmanı', ds: 'Dosya Sorumlusu', tid: 'Ticari İşler Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_karar_1201', KADRO); });
 afterAll(async () => { await o.kapat(); });
@@ -56,7 +56,7 @@ describe('YG-524: test ortamında gerçek dış işlem engeli', () => {
 });
 
 describe('YG-905, YG-1322: banka ekstresi ve tahsilat eşleştirmesi', () => {
-  it('ekstre ayrıştırılır; açık fatura önerilir; Muhasebe ve Finans Müdürü onaylayınca tahsilat yazılır; eşleşmeyen ay sonunda raporlanır', async () => {
+  it('ekstre ayrıştırılır; açık fatura önerilir; Muhasebe ve Finans Uzmanı onaylayınca tahsilat yazılır; eşleşmeyen ay sonunda raporlanır', async () => {
     const b = await import('../src/banka.js');
     expect(b.tutarOku('1.234,56')).toBe(1234.56); expect(b.tutarOku('-15,50 TL')).toBe(-15.5); expect(b.tutarOku('1,234.56')).toBe(1234.56); expect(b.tarihOku('05.12.2026')).toBe('2026-12-05');
     expect(b.ekstreAyristir('Tarih,Borç,Alacak,Açıklama\n2026-12-01,,"1.000,00",X\n2026-12-02,25,,Y').satirlar.map((x) => x.tutar)).toEqual([1000, -25]);
@@ -151,11 +151,11 @@ describe('YG-1163: işi gerektirene açık maskeleme', () => {
     const v = { taraflar: [{ kisi_adi_soyadi: 'Ali Deniz', telefon: '05321234567', eposta: 'ali@ornek.com', vergi_no: '1234567890', tckn: '12345678901' }] };
     const gor = (b: { grup: string; roller: string[]; ekip?: boolean | null }) => (alanSuz(v, m as never, b) as typeof v).taraflar[0]!;
     const ic = 'LGM İç Rolü';
-    expect(gor({ grup: ic, roller: ['Kalite Müdürü'], ekip: false })).toMatchObject({ kisi_adi_soyadi: 'Ali Deniz', telefon: '*********67', eposta: '***********om', vergi_no: '********90' });
-    expect(gor({ grup: ic, roller: ['Kalite Müdürü'], ekip: true })).toMatchObject({ telefon: '05321234567', vergi_no: '1234567890', tckn: '*********01' }); // TC kimlik her yerde maskeli
+    expect(gor({ grup: ic, roller: ['Kalite Uzmanı'], ekip: false })).toMatchObject({ kisi_adi_soyadi: 'Ali Deniz', telefon: '*********67', eposta: '***********om', vergi_no: '********90' });
+    expect(gor({ grup: ic, roller: ['Kalite Uzmanı'], ekip: true })).toMatchObject({ telefon: '05321234567', vergi_no: '1234567890', tckn: '*********01' }); // TC kimlik her yerde maskeli
     expect(gor({ grup: ic, roller: ['Operasyon Müdürü'], ekip: false })).toMatchObject({ telefon: '05321234567', vergi_no: '********90' });
-    expect(gor({ grup: ic, roller: ['Muhasebe ve Finans Müdürü'], ekip: false })).toMatchObject({ telefon: '05321234567', vergi_no: '1234567890' });
-    expect(gor({ grup: ic, roller: ['Kalite Müdürü'], ekip: null })).toMatchObject({ telefon: '05321234567', vergi_no: '********90' }); // dosya dışı yanıtta iletişim kuralı yok
+    expect(gor({ grup: ic, roller: ['Muhasebe ve Finans Uzmanı'], ekip: false })).toMatchObject({ telefon: '05321234567', vergi_no: '1234567890' });
+    expect(gor({ grup: ic, roller: ['Kalite Uzmanı'], ekip: null })).toMatchObject({ telefon: '05321234567', vergi_no: '********90' }); // dosya dışı yanıtta iletişim kuralı yok
     expect(gor({ grup: 'Bireysel Müşteri', roller: ['Müşteri Portal Kullanıcısı'], ekip: null })).toMatchObject({ telefon: '05321234567', vergi_no: '1234567890' });
     const d = await o.dosyaAc(); const cg = await o.gir('cg');
     const ds = (await o.ist('GET', `/api/dosya/${d.kimlik}`, cg)).json(); const ys = ds.taraflar.find((t: { taraf_rolu: string }) => t.taraf_rolu === 'Yat Sahibi');
@@ -181,7 +181,7 @@ describe('YG-991: yetki boyutları ve hak türleri', () => {
 });
 
 describe('YG-1294: otomatik yaptırım taraması', () => {
-  it('yüklenen listeye karşı ana kayıtlar taranır; olası eşleşme İnceleme olur ve Hukuk ve Uyum Direktörüne görev düşer; elle Ret korunur', async () => {
+  it('yüklenen listeye karşı ana kayıtlar taranır; olası eşleşme İnceleme olur ve Hukuk, Risk ve Uyum Direktörüne görev düşer; elle Ret korunur', async () => {
     const y = await import('../src/yaptirim.js');
     expect(y.adEslesir('Deniz Yıldızı Denizcilik A.Ş.', 'DENIZ YILDIZI DENIZCILIK')).toBe('Tam');
     expect(y.adEslesir('Ahmet Kara Mehmet', 'Mehmet Kara')).toBe('Kısmi');
@@ -271,14 +271,14 @@ describe('YG-1482: müşteri faturası doğmayan iş ve bireysel TL ödeme (CEO 
 describe('YG-960, YG-961: üçüncü parti karne göstergeleri', () => {
   it('tüm ölçüm sorguları çalışır; banka eşleştirme ve kalibrasyon güncelliği kayıtlardan hesaplanır', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
-    for (const [r, g] of [['Muhasebe ve Finans Müdür Yardımcısı', 'Banka eşleştirme oranı'], ['Kalite Müdürü', 'Kalibrasyon güncelliği'], ['CEO Asistanı', 'Tutanak kayıt süresi'], ['İç Denetim Müdürü', 'Aylık dosya örneklemi gerçekleşmesi'],
-      ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Proforma süre uyumu'], ['Kalite Uzmanı (Kalite Kontrolör)', 'Kontrol zamanlılığı'], ['Genel Müdür Yardımcısı', 'Vadesi 30 günü geçen alacak oranı']] as const) expect(olculebilir(r, g), `${r} · ${g}`).toBe(true);
+    for (const [r, g] of [['Muhasebe ve Finans Uzmanı', 'Banka eşleştirme oranı'], ['Kalite Uzmanı', 'Kalibrasyon güncelliği'], ['CEO Asistanı', 'Tutanak kayıt süresi'], ['Risk Uzmanı', 'Aylık dosya örneklemi gerçekleşmesi'],
+      ['Muhasebe ve Finans Uzmanı', 'Proforma süre uyumu'], ['Kalite Uzmanı', 'Kontrol zamanlılığı'], ['Genel Müdür Yardımcısı', 'Vadesi 30 günü geçen alacak oranı']] as const) expect(olculebilir(r, g), `${r} · ${g}`).toBe(true);
     for (const [rol, m] of Object.entries(E)) for (const [g, q] of Object.entries(m)) await expect(o.db.query(q.sql, [o.K.cg!, '2026-12']), `${rol} · ${g}`).resolves.toBeTruthy();
-    const kal = async () => (await o.db.query(E['Kalite Müdürü']!['Kalibrasyon güncelliği']!.sql, [o.K.cg!, '2026-12'])).rows[0];
+    const kal = async () => (await o.db.query(E['Kalite Uzmanı']!['Kalibrasyon güncelliği']!.sql, [o.K.cg!, '2026-12'])).rows[0];
     const once = await kal();
     await o.sup.query(`INSERT INTO olcum_cihazi (ad, seri_no, kalibrasyon_tarihi, aralik_ay, kabul, kaydeden_ref, durum) VALUES ('Kumpas', $1, current_date - 30, 12, true, $3, 'Kullanımda'), ('Mikrometre', $2, current_date - 400, 12, true, $3, 'Kullanımda')`, [`K-${Date.now()}`, `M-${Date.now()}`, o.K.cg]);
     const sonra = await kal(); expect([Number(sonra.payda) - Number(once.payda), Number(sonra.pay) - Number(once.pay)]).toEqual([2, 1]);
-    const be = (await o.db.query(E['Muhasebe ve Finans Müdür Yardımcısı']!['Banka eşleştirme oranı']!.sql, [o.K.cg!, '2026-12'])).rows[0];
+    const be = (await o.db.query(E['Muhasebe ve Finans Uzmanı']!['Banka eşleştirme oranı']!.sql, [o.K.cg!, '2026-12'])).rows[0];
     expect(Number(be.payda)).toBeGreaterThanOrEqual(Number(be.pay));
   });
 });
@@ -286,16 +286,16 @@ describe('YG-960, YG-961: üçüncü parti karne göstergeleri', () => {
 describe('YG-960, YG-961: beşinci parti karne göstergeleri', () => {
   it('göstergeler katalogdaki adlarla ölçülür; direktörlük ortalaması ve ayrılışta erişim kapatma kayıtlardan hesaplanır', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
-    const yeni = [['CEO', 'Kritik dosya ilk yanıt uyumu'], ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Sigorta onayı kayıt süresi'], ['Sistem Yöneticisi', 'Ayrılışta erişim kapatma'],
-      ['Genel Müdür Yardımcısı', 'Direktörlük karne ortalaması'], ['Kalite Müdür Yardımcısı', 'Kalite planı tamlığı'], ['Risk ve Kalite Direktörü', 'Düzeltici faaliyet etkinliği'], ['Risk ve Kalite Direktörü', 'Majör uygunsuzluk plan süresi'],
-      ['Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', 'Geri bildirim talebi zamanlılığı'], ['Hukuk ve Uyum Uzmanı', 'İmha listesi zamanlılığı'], ['Tedarik Yöneticisi', 'Talep dağıtım süresi'], ['Saha Sorumlusu', 'TPL-01 kayıt düzenliliği']] as const;
+    const yeni = [['CEO', 'Kritik dosya ilk yanıt uyumu'], ['Muhasebe ve Finans Uzmanı', 'Sigorta onayı kayıt süresi'], ['Bilgi İşlem Uzmanı', 'Ayrılışta erişim kapatma'],
+      ['Genel Müdür Yardımcısı', 'Direktörlük karne ortalaması'], ['Kalite Uzmanı', 'Kalite planı tamlığı'], ['Hukuk, Risk ve Uyum Direktörü', 'Düzeltici faaliyet etkinliği'], ['Hukuk, Risk ve Uyum Direktörü', 'Majör uygunsuzluk plan süresi'],
+      ['Müşteri ve Paydaş Gelişim Uzmanı', 'Geri bildirim talebi zamanlılığı'], ['Hukuk ve Uyum Uzmanı', 'İmha listesi zamanlılığı'], ['Tedarik Uzmanı', 'Talep dağıtım süresi'], ['Saha Koordinatörü', 'TPL-01 kayıt düzenliliği']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ }
     const D = '2031-01';
-    await o.sup.query(`INSERT INTO personel_karne_donem (personel_ref, donem, rol_adi, nihai_puan) VALUES ($1,$3,'Ticari İşler Direktörü',70), ($2,$3,'Risk ve Kalite Direktörü',90), ($4,$3,'Kalite Müdürü',10)`, [o.K.ts, o.K.cg, D, o.K.opm]);
+    await o.sup.query(`INSERT INTO personel_karne_donem (personel_ref, donem, rol_adi, nihai_puan) VALUES ($1,$3,'Ticari İşler Direktörü',70), ($2,$3,'Hukuk, Risk ve Uyum Direktörü',90), ($4,$3,'Kalite Uzmanı',10)`, [o.K.ts, o.K.cg, D, o.K.opm]);
     const dr = (await o.db.query(E['Genel Müdür Yardımcısı']!['Direktörlük karne ortalaması']!.sql, [o.K.cg!, D])).rows[0];
     expect([Number(dr.payda), Number(dr.pay)]).toEqual([2, 160]);
-    const ay = '2031-02'; const er = E['Sistem Yöneticisi']!['Ayrılışta erişim kapatma']!.sql;
+    const ay = '2031-02'; const er = E['Bilgi İşlem Uzmanı']!['Ayrılışta erişim kapatma']!.sql;
     await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, ayrilis_tarihi, guncelleyen_ref) VALUES ($1, '2026-01-01', '2031-02-10', $1) ON CONFLICT (kullanici_ref) DO UPDATE SET ayrilis_tarihi = '2031-02-10'`, [o.K.hud]);
     await o.sup.query(`UPDATE kullanici_hesabi SET kapanma_zamani = '2031-02-10 17:00+03' WHERE kimlik = $1`, [o.K.hud]);
     expect((await o.db.query(er, [o.K.cg!, ay])).rows[0]).toMatchObject({ payda: '1', pay: '1' });
@@ -314,10 +314,10 @@ describe('YG-960, YG-961: beşinci parti karne göstergeleri', () => {
 describe('YG-960, YG-961: yedinci parti ve olay zamanları (0551)', () => {
   it('olay zamanları tetikleyiciyle yazılır; tedarikçi kabulü, aktivasyon ve erken kısıtlama ölçülür', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
-    const yeni = [['Tedarik Sorumlusu', 'Tedarikçi sipariş kabul takibi'], ['Tedarik Yönetimi Müdürü', 'Tedarikçi sipariş kabul süresi'], ['Saha Sorumlusu', 'Hakediş doğrulama süresi'],
-      ['Firma Yönetimi Müdürü', 'Aktivasyon süresi'], ['Firma Yönetimi Yöneticisi', 'Erken statü değişikliği oranı'], ['Operasyon Müdürü', 'Teknik bitişten mali kapanışa süre'], ['Ticari İşler Direktörü', 'Mali kapanış süresi']] as const;
+    const yeni = [['Tedarik Uzmanı', 'Tedarikçi sipariş kabul takibi'], ['Tedarik Uzmanı', 'Tedarikçi sipariş kabul süresi'], ['Saha Koordinatörü', 'Hakediş doğrulama süresi'],
+      ['Paydaş Yönetimi Uzmanı', 'Aktivasyon süresi'], ['Paydaş Yönetimi Uzmanı', 'Erken statü değişikliği oranı'], ['Operasyon Müdürü', 'Teknik bitişten mali kapanışa süre'], ['Ticari İşler Direktörü', 'Mali kapanış süresi']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ }
     // Firma: ilk aktivasyon bir kez damgalanır; aktivasyondan sonraki ilk kısıtlama ayrıca damgalanır.
     const k = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ($1, 'Olay Zamanı A.Ş.', 'Çözüm Ortağı', 'Onaylı', 'Pasif', $2) RETURNING kimlik`, [`S-OZ${Date.now()}`, o.K.ts])).rows[0].kimlik;
     const z = async () => (await o.sup.query(`SELECT aktivasyon_zamani a, ilk_kisitlama_zamani k FROM kurulus WHERE kimlik = $1`, [k])).rows[0];
@@ -326,12 +326,12 @@ describe('YG-960, YG-961: yedinci parti ve olay zamanları (0551)', () => {
     await o.sup.query(`UPDATE kurulus SET ag_statusu = 'Kısıtlı' WHERE kimlik = $1`, [k]); expect((await z()).k).not.toBeNull();
     await o.sup.query(`UPDATE kurulus SET ag_statusu = 'Aktif' WHERE kimlik = $1`, [k]); expect((await z()).a).toEqual(a1);
     // Erken statü değişikliği: 90 günlük süresi dönemde dolan ve bu sürede kısıtlanan firma oranlanır; süresi dolmayan sayılmaz.
-    const es = E['Firma Yönetimi Yöneticisi']!['Erken statü değişikliği oranı']!.sql;
+    const es = E['Paydaş Yönetimi Uzmanı']!['Erken statü değişikliği oranı']!.sql;
     await o.sup.query(`UPDATE kurulus SET aktivasyon_zamani = '2031-01-10 10:00+03', ilk_kisitlama_zamani = '2031-02-01 10:00+03' WHERE kimlik = $1`, [k]);
     expect((await o.db.query(es, [o.K.cg!, '2031-04'])).rows[0]).toMatchObject({ payda: '0' });
     await o.sup.query(`UPDATE kurulus SET aktivasyon_zamani = '2026-01-10 10:00+03', ilk_kisitlama_zamani = '2026-02-01 10:00+03', kabul_karar_zamani = '2025-12-31 10:00+03' WHERE kimlik = $1`, [k]);
     const e2 = (await o.db.query(es, [o.K.cg!, '2026-04'])).rows[0]; expect(Number(e2.payda)).toBeGreaterThanOrEqual(1); expect(Number(e2.pay)).toBeGreaterThanOrEqual(1);
-    const ak = (await o.db.query(E['Firma Yönetimi Müdürü']!['Aktivasyon süresi']!.sql, [o.K.cg!, '2026-01'])).rows[0];
+    const ak = (await o.db.query(E['Paydaş Yönetimi Uzmanı']!['Aktivasyon süresi']!.sql, [o.K.cg!, '2026-01'])).rows[0];
     expect(Number(ak.payda)).toBeGreaterThanOrEqual(1); expect(Number(ak.pay)).toBeGreaterThanOrEqual(1);
     // Tedarikçi yanıtı damgalanır ve kabul ölçülür.
     const d = await o.dosyaAc();
@@ -339,19 +339,19 @@ describe('YG-960, YG-961: yedinci parti ve olay zamanları (0551)', () => {
     await o.sup.query(`UPDATE tedarik_siparisi SET tedarikci_kabul = 'Kabul' WHERE kimlik = $1`, [s]);
     expect((await o.sup.query(`SELECT tedarikci_yanit_zamani IS NOT NULL v FROM tedarik_siparisi WHERE kimlik = $1`, [s])).rows[0].v).toBe(true);
     const buAy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date()).slice(0, 7);
-    expect(Number((await o.db.query(E['Tedarik Sorumlusu']!['Tedarikçi sipariş kabul takibi']!.sql, [o.K.ts!, buAy])).rows[0].pay)).toBeGreaterThanOrEqual(1);
+    expect(Number((await o.db.query(E['Tedarik Uzmanı']!['Tedarikçi sipariş kabul takibi']!.sql, [o.K.ts!, buAy])).rows[0].pay)).toBeGreaterThanOrEqual(1);
   });
 });
 
 describe('YG-960, YG-961: sekizinci parti karne göstergeleri', () => {
   it('göstergeler katalogdaki adlarla ölçülür; yeniden iş ve ilave iş oranı kayıtlardan hesaplanır', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
-    const yeni = [['Ticari İşler Direktörü', 'RP-TIC-001 gönderim zamanlılığı'], ['Müşteri ve Paydaş İlişkileri Müdürü', 'Sigorta performans raporu zamanlılığı'], ['Strateji ve Kurumsal Gelişim Direktörü', 'Aylık sigorta performans raporu zamanlılığı'],
-      ['Risk ve Kalite Direktörü', 'Yeniden iş oranı'], ['Teknik Uzman', 'Onay sonrası ilave iş oranı'], ['Kalite Uzmanı (Kalite Kontrolör)', 'Garanti dönüşü (kontrol ettiği işler)'],
-      ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Teklif hazırlama süresi uyumu'], ['İSG Sorumlusu', 'Çalışma izni uyumu'],
-      ['Kalite Müdürü', 'FR-KLT-011 onay süresi'], ['Teknik Müdür', 'Kalite planı zamanında onayı']] as const;
+    const yeni = [['Ticari İşler Direktörü', 'RP-TIC-001 gönderim zamanlılığı'], ['Müşteri ve Paydaş Gelişim Uzmanı', 'Sigorta performans raporu zamanlılığı'], ['Strateji ve Paydaş İlişkileri Direktörü', 'Aylık sigorta performans raporu zamanlılığı'],
+      ['Hukuk, Risk ve Uyum Direktörü', 'Yeniden iş oranı'], ['Teknik Uzman', 'Onay sonrası ilave iş oranı'], ['Kalite Uzmanı', 'Garanti dönüşü (kontrol ettiği işler)'],
+      ['Muhasebe ve Finans Uzmanı', 'Teklif hazırlama süresi uyumu'], ['Risk Uzmanı', 'Çalışma izni uyumu'],
+      ['Kalite Uzmanı', 'FR-KLT-011 onay süresi'], ['Teknik Müdür', 'Kalite planı zamanında onayı']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ }
     for (const [r, g] of yeni) await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-12']), `${r} · ${g}`).resolves.toBeTruthy();
     // İlave iş oranı: onaylı teklif 1.000,00 EUR, onaylı ilave iş 80,00 EUR, reddedilen ilave iş sayılmaz.
     const d = await o.dosyaAc(); const D = '2031-03';
@@ -373,17 +373,17 @@ describe('YG-960, YG-961: sekizinci parti karne göstergeleri', () => {
 describe('YG-960, YG-961: dokuzuncu parti karne göstergeleri', () => {
   it('göstergeler katalogdaki adlarla ölçülür; haftalık gözetim notu ve denetim planı kayıtlardan hesaplanır', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
-    const yeni = [['Firma Yönetimi Müdür Yardımcısı', 'Denetim planı gerçekleşmesi'], ['İç Denetim Müdürü', 'Firma saha denetim kapsamı'], ['Operasyon Yöneticisi', 'Gözetim kaydı düzenliliği'], ['Sistem Yöneticisi', 'Yedek hatası çözüm süresi'],
-      ['Firma Yönetimi Müdürü', 'Firma ilk seferde kabul ortalaması'], ['Teknik Müdür', 'Periyodik teknik gözden geçirmeler'], ['Tedarik Yönetimi Müdürü', 'Periyodik tedarik gözden geçirmeleri']] as const;
+    const yeni = [['Paydaş Yönetimi Uzmanı', 'Denetim planı gerçekleşmesi'], ['Risk Uzmanı', 'Firma saha denetim kapsamı'], ['Operasyon Müdürü', 'Gözetim kaydı düzenliliği'], ['Bilgi İşlem Uzmanı', 'Yedek hatası çözüm süresi'],
+      ['Paydaş Yönetimi Uzmanı', 'Firma ilk seferde kabul ortalaması'], ['Teknik Müdür', 'Periyodik teknik gözden geçirmeler'], ['Tedarik Uzmanı', 'Periyodik tedarik gözden geçirmeleri']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ }
     for (const [r, g] of yeni) await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-12']), `${r} · ${g}`).resolves.toBeTruthy();
     // Gözetim notu: Mart 2026'da başlayan beş hafta (Pazartesi 2, 9, 16, 23 ve 30 Mart) boyunca açık dosya; yalnız 2026-W11 notlu.
     const d = await o.dosyaAc();
     await o.sup.query(`UPDATE dosya SET olusturma_zamani = '2026-02-20 10:00+03', kapanis_zamani = NULL WHERE kimlik = $1`, [d.kimlik]);
-    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Operasyon Yöneticisi',$2) ON CONFLICT DO NOTHING`, [d.kimlik, o.K.opm]);
-    await o.sup.query(`INSERT INTO gozetim_notu (dosya_ref, rol, hafta, notu, yazan_ref) VALUES ($1, 'Operasyon Yöneticisi', '2026-W11', 'Not', $2)`, [d.kimlik, o.K.opm]);
-    const g = (await o.db.query(E['Operasyon Yöneticisi']!['Gözetim kaydı düzenliliği']!.sql, [o.K.opm!, '2026-03'])).rows[0];
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Operasyon Müdürü',$2) ON CONFLICT DO NOTHING`, [d.kimlik, o.K.opm]);
+    await o.sup.query(`INSERT INTO gozetim_notu (dosya_ref, rol, hafta, notu, yazan_ref) VALUES ($1, 'Operasyon Müdürü', '2026-W11', 'Not', $2)`, [d.kimlik, o.K.opm]);
+    const g = (await o.db.query(E['Operasyon Müdürü']!['Gözetim kaydı düzenliliği']!.sql, [o.K.opm!, '2026-03'])).rows[0];
     expect([Number(g.payda), Number(g.pay)]).toEqual([5, 1]);
   });
 });
@@ -391,15 +391,15 @@ describe('YG-960, YG-961: dokuzuncu parti karne göstergeleri', () => {
 describe('YG-961: onuncu parti karne göstergeleri', () => {
   it('göstergeler katalogdaki adlarla ölçülür; sorgular çalışır; gecikmiş görevde süresinde gerekçeli erteleme sayılır', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
-    const yeni = [['CEO', 'Yönetim kararı kapanış oranı'], ['Tedarik Sorumlusu', 'Üçlü eşleştirme doğruluğu'], ['Tedarik Yönetimi Müdürü', 'Üçlü eşleştirme doğruluğu'], ['Teknik Müdür Yardımcısı', 'Teknik personel yetkinlik güncelliği'],
-      ['İSG Sorumlusu', 'İSG eğitim güncelliği'], ['İnsan Kaynakları Müdürü', 'Ayrılışta erişim kapatma süresi'], ['İdari İşler Müdürü', 'Sözleşme yenileme hazırlığı'], ['Muhasebe ve Finans Müdürü', 'Firma ödeme takvimi uyumu'],
-      ['Operasyon Müdür Yardımcısı', 'Gecikmiş görev çözüm hızı'], ['Operasyon Yöneticisi', 'Gecikme müdahale hızı'], ['Genel Müdür Yardımcısı', 'Eskalasyon kapanış süresi'],
-      ['Teknik ve Operasyon Direktörü', 'Kendi kademesinde onay süresi uyumu'], ['Teknik Yönetici', 'Keşif ve kapsam onay süresi'],
-      ['Kalite Uzmanı (Kalite Kontrolör)', 'Kontrol kaydı tamlığı'], ['Kalite Yöneticisi', 'Kalite kayıt tamlığı (ekip)'], ['Kalite Yöneticisi', 'Kontrolör atama süresi'], ['Teknik Müdür', 'Saha Sorumlusu zorunlu atama uyumu']] as const;
+    const yeni = [['CEO', 'Yönetim kararı kapanış oranı'], ['Tedarik Uzmanı', 'Üçlü eşleştirme doğruluğu'], ['Tedarik Uzmanı', 'Üçlü eşleştirme doğruluğu'], ['Teknik Müdür', 'Teknik personel yetkinlik güncelliği'],
+      ['Risk Uzmanı', 'İSG eğitim güncelliği'], ['İnsan Kaynakları Uzmanı', 'Ayrılışta erişim kapatma süresi'], ['İdari İşler Uzmanı', 'Sözleşme yenileme hazırlığı'], ['Muhasebe ve Finans Uzmanı', 'Firma ödeme takvimi uyumu'],
+      ['Operasyon Müdürü', 'Gecikmiş görev çözüm hızı'], ['Operasyon Müdürü', 'Gecikme müdahale hızı'], ['Genel Müdür Yardımcısı', 'Eskalasyon kapanış süresi'],
+      ['Teknik ve Operasyon Direktörü', 'Kendi kademesinde onay süresi uyumu'], ['Teknik Müdür', 'Keşif ve kapsam onay süresi'],
+      ['Kalite Uzmanı', 'Kontrol kaydı tamlığı'], ['Kalite Uzmanı', 'Kalite kayıt tamlığı (ekip)'], ['Kalite Uzmanı', 'Kontrolör atama süresi'], ['Teknik Müdür', 'Saha Koordinatörü zorunlu atama uyumu']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); }
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ }
     for (const [r, g] of yeni) if (E[r]?.[g]) await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-12']), `${r} · ${g}`).resolves.toBeTruthy();
-    const sql = E['Operasyon Müdür Yardımcısı']!['Gecikmiş görev çözüm hızı']!.sql; const D = '2031-05';
+    const sql = E['Operasyon Müdürü']!['Gecikmiş görev çözüm hızı']!.sql; const D = '2031-05';
     const once = (await o.db.query(sql, [o.K.cg!, D])).rows[0];
     const k1 = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, son_zaman, durum, sahip_kullanici_ref) VALUES ('Deneme Görevi','gorev','G1','2031-05-05 18:00+03','Bekliyor',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
     const k2 = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, son_zaman, durum, sahip_kullanici_ref) VALUES ('Deneme Görevi','gorev','G2','2031-05-06 18:00+03','Bekliyor',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
@@ -415,11 +415,11 @@ describe('YG-961: on birinci parti ve mutlak değerli gösterge puanı', () => {
     const { mutlakPuan, olculebilir } = await import('../src/personel_karne.js'); const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
     expect([mutlakPuan(0, '%0'), mutlakPuan(1, '%0'), mutlakPuan(5, '%0')]).toEqual([100, 75, 0]);
     expect([mutlakPuan(10, '≤ 24 saat (veri kaybı ≤ 4 saat)'), mutlakPuan(48, '≤ 24 saat')]).toEqual([100, 50]);
-    const yeni = [['Sicil Sorumlusu', 'Mükerrer sicil kaydı'], ['Sistem Yöneticisi', 'Onaysız değişiklik sayısı'], ['Bilgi İşlem Müdürü', 'Kritik süreç kesinti süresi'], ['Muhasebe ve Finans Müdürü', 'Tevkifat KDV iade dosyası zamanlılığı'],
-      ['Muhasebe ve Finans Müdür Yardımcısı', 'Açık avans yaşı'], ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Teklif iade oranı'], ['Muhasebe ve Finans Yöneticisi', 'Teklif iade oranı']] as const;
+    const yeni = [['Paydaş Yönetimi Uzmanı', 'Mükerrer sicil kaydı'], ['Bilgi İşlem Uzmanı', 'Onaysız değişiklik sayısı'], ['Bilgi İşlem Uzmanı', 'Kritik süreç kesinti süresi'], ['Muhasebe ve Finans Uzmanı', 'Tevkifat KDV iade dosyası zamanlılığı'],
+      ['Muhasebe ve Finans Uzmanı', 'Açık avans yaşı'], ['Muhasebe ve Finans Uzmanı', 'Teklif iade oranı'], ['Muhasebe ve Finans Uzmanı', 'Teklif iade oranı']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
-    const kdv = E['Muhasebe ve Finans Müdürü']!['Tevkifat KDV iade dosyası zamanlılığı']!.sql;
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
+    const kdv = E['Muhasebe ve Finans Uzmanı']!['Tevkifat KDV iade dosyası zamanlılığı']!.sql;
     expect((await o.db.query(kdv, [o.K.cg!, '2026-10'])).rows[0]).toMatchObject({ payda: 1, pay: 0 });
     await o.sup.query(`INSERT INTO kdv_iade_dosyasi (donem, iade_tutari_tl, hazirlayan_ref) VALUES ('2026-10', 100, $1)`, [o.K.cg]).catch(async () => { await o.sup.query(`INSERT INTO kdv_iade_dosyasi (donem, iade_tutari_tl, fatura_refler, dayanak_belgeler, hazirlayan_ref) VALUES ('2026-10', 100, '{}', '{}', $1)`, [o.K.cg]); });
     expect((await o.db.query(kdv, [o.K.cg!, '2026-10'])).rows[0]).toMatchObject({ payda: 1, pay: 1 });
@@ -429,10 +429,10 @@ describe('YG-961: on birinci parti ve mutlak değerli gösterge puanı', () => {
 describe('YG-961: on ikinci parti', () => {
   it('sekiz gösterge katalogdaki adlarla ölçülür; uygunsuzluk olay zamanları tetikleyiciyle yazılır', async () => {
     const { olculebilir } = await import('../src/personel_karne.js'); const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
-    const yeni = [['İSG Sorumlusu', 'İş durdurma kapanış uyumu'], ['Risk ve Kalite Direktörü', 'İş durdurma kapanış uyumu'], ['Saha Sorumlusu', 'Güvenli yeniden başlatma'], ['Hukuk ve Uyum Uzmanı', 'KVKK başvuru hazırlık süresi'],
-      ['Müşteri ve Paydaş İlişkileri Müdürü', 'Duyuru onay uyumu'], ['İdari İşler Müdürü', 'İdari bütçe uyumu'], ['İdari İşler Sorumlusu', 'Sipariş teslim takibi'], ['Kalite Uzmanı (Kalite Kontrolör)', 'Uygunsuzluk yeniden kontrol süresi']] as const;
+    const yeni = [['Risk Uzmanı', 'İş durdurma kapanış uyumu'], ['Hukuk, Risk ve Uyum Direktörü', 'İş durdurma kapanış uyumu'], ['Saha Koordinatörü', 'Güvenli yeniden başlatma'], ['Hukuk ve Uyum Uzmanı', 'KVKK başvuru hazırlık süresi'],
+      ['Müşteri ve Paydaş Gelişim Uzmanı', 'Duyuru onay uyumu'], ['İdari İşler Uzmanı', 'İdari bütçe uyumu'], ['İdari İşler Uzmanı', 'Sipariş teslim takibi'], ['Kalite Uzmanı', 'Uygunsuzluk yeniden kontrol süresi']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
     const d = await o.dosyaAc();
     const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('K','K','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
     const n = (await o.sup.query(`INSERT INTO uygunsuzluk (uygunsuzluk_no, dosya_ref, tespit_kaynagi, yer_nitelik, dayanak_olcut, gercek_durum, kanit_belge_ref, sinif, acan_ref) VALUES ($1,$2,'K','Y','D','G',$3,'Majör',$4) RETURNING kimlik, duzeltme_bildirim_zamani b, yeniden_kontrol_zamani k`, [`NCR-Z${Date.now()}`, d.kimlik, be, o.K.ds])).rows[0];
@@ -447,13 +447,13 @@ describe('YG-961: on ikinci parti', () => {
 describe('YG-961: on üçüncü parti', () => {
   it('yedi gösterge görev kartı süreleriyle ölçülür; süresinde kapanan kart uygun sayılır', async () => {
     const { olculebilir } = await import('../src/personel_karne.js'); const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
-    const yeni = [['Tedarik Müdür Yardımcısı', 'Tedarikçi uygunsuzluk yanıt takibi'], ['Tedarik Müdür Yardımcısı', 'Karantina ve iade kapanış süresi'], ['Sicil Sorumlusu', 'Sicil veri kalitesi'],
-      ['İç Denetim Müdürü', 'Rapor zamanlılığı'], ['Hukuk ve Uyum Direktörü', 'Periyodik gözden geçirme zamanlılığı'], ['Firma Yönetimi Yöneticisi', 'Başvuru değerlendirme süresi'], ['Firma Yönetimi Müdürü', 'Periyodik sicil gözden geçirme zamanlılığı']] as const;
+    const yeni = [['Tedarik Uzmanı', 'Tedarikçi uygunsuzluk yanıt takibi'], ['Tedarik Uzmanı', 'Karantina ve iade kapanış süresi'], ['Paydaş Yönetimi Uzmanı', 'Sicil veri kalitesi'],
+      ['Risk Uzmanı', 'Rapor zamanlılığı'], ['Hukuk, Risk ve Uyum Direktörü', 'Periyodik gözden geçirme zamanlılığı'], ['Paydaş Yönetimi Uzmanı', 'Başvuru değerlendirme süresi'], ['Paydaş Yönetimi Uzmanı', 'Periyodik sicil gözden geçirme zamanlılığı']] as const;
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
-    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`), `${r} · ${g}`).toBe(true); await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
-    const kq = E['Tedarik Müdür Yardımcısı']!['Karantina ve iade kapanış süresi']!.sql;
+    for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-11'])).resolves.toBeTruthy(); }
+    const kq = E['Tedarik Uzmanı']!['Karantina ve iade kapanış süresi']!.sql;
     const once = (await o.db.query(kq, [o.K.cg!, '2031-03'])).rows[0];
-    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, son_zaman, durum, kapanma_zamani, sahip_rol_ref) SELECT 'Karantina Kararı', 'gorev', x.b, x.s::timestamptz, 'Tamamlandı', x.k::timestamptz, (SELECT kimlik FROM rol WHERE rol_adi = 'Tedarik Müdür Yardımcısı') FROM (VALUES ('T1', '2031-03-10T12:00:00Z', '2031-03-05T12:00:00Z'), ('T2', '2031-03-12T12:00:00Z', '2031-03-20T12:00:00Z')) x(b, s, k)`);
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, son_zaman, durum, kapanma_zamani, sahip_rol_ref) SELECT 'Karantina Kararı', 'gorev', x.b, x.s::timestamptz, 'Tamamlandı', x.k::timestamptz, (SELECT kimlik FROM rol WHERE rol_adi = 'Tedarik Uzmanı') FROM (VALUES ('T1', '2031-03-10T12:00:00Z', '2031-03-05T12:00:00Z'), ('T2', '2031-03-12T12:00:00Z', '2031-03-20T12:00:00Z')) x(b, s, k)`);
     const sonra = (await o.db.query(kq, [o.K.cg!, '2031-03'])).rows[0];
     expect([Number(sonra.payda) - Number(once.payda), Number(sonra.pay) - Number(once.pay)]).toEqual([2, 1]);
   });
@@ -489,12 +489,12 @@ describe('YG-628, YG-1397: rol kılavuzu ve hızlı başvuru kartı', () => {
       for (const s of x.sekmeler) { expect(s.ad, `${x.ekran} ${s.kod}`).toBeTruthy(); expect(s.aciklama, `${x.ekran} ${s.kod}`).toMatch(/^Bu sayfada/); }
     }
     const ts = (await o.ist('GET', '/api/yardim/rol-karti', await o.gir('ts'))).json();
-    expect(ts.kartlar.map((k: { ekran: string }) => k.ekran)).toEqual(['A22']); expect(ts.ekranlar).toEqual([]);
+    expect(ts.kartlar.map((k: { ekran: string }) => k.ekran)).toEqual(['A22', 'A24', 'A25', 'A26']); expect(ts.ekranlar).toEqual([]); // R01: Muhasebe ve Finans kademelerinin ekranları Uzmanda birleşti (ekran sadeleştirme ayrı iştir)
     expect(Object.keys(ts.kartlar[0].dugmeler).length).toBeGreaterThan(0);
     const cg = (await o.ist('GET', '/api/yardim/rol-karti', await o.gir('cg'))).json();
     expect(cg.kartlar).toEqual([]); expect(cg.rolsuz).toContain('CEO');
     const bim = await o.gir('bim');
     expect((await o.ist('GET', '/api/yardim/rol-karti', bim)).json().ekranlar.length).toBe(54);
-    expect((await o.ist('GET', '/api/yardim/rol-karti?ekran=A37', bim)).json().kartlar[0].ad).toBe('Firma Yönetimi Yöneticisi');
+    expect((await o.ist('GET', '/api/yardim/rol-karti?ekran=A37', bim)).json().kartlar[0].ad).toBe('Paydaş Yönetimi Uzmanı');
   });
 });

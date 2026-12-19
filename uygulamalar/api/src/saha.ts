@@ -189,11 +189,11 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
         if (t?.telefon || t?.eposta) await onayTalebiAc(c, { dosya: id, ony: 'ONY-01', dil: d.yazisma_dili === 'İngilizce' ? 'en' : 'tr', alanlar: { Yat: t.yat_adi, Yacht: t.yat_adi, 'Dosya No': d.dosya_no, 'File No': d.dosya_no }, taraf: t.kimlik, kullanici: t.kullanici_ref, aliciAd: t.kisi_adi_soyadi, telefon: t.telefon, eposta: t.eposta, belgeAdi: 'Keşif ve Söküm İzni', hazirlayan: o.kullanici, sigortaHatirlat: true, webAdresi: b.webAdresi, nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
       }
       await (await import('./randevu.js')).randevuBildir(c, b, { dosya: id, tur: 'Keşif', zaman: new Date(g.baslangic!), yer: g.bulusma?.trim() || d.konum, yapan: o.kullanici }); // YG-552
-      // YG-055: keşif planı dosyanın Teknik Yöneticisinin onayına gider; Kritik dosyada beklenmez (onay sonradan da verilebilir).
+      // YG-055: keşif planı dosyanın Teknik Müdürünün onayına gider; Kritik dosyada beklenmez (onay sonradan da verilebilir).
       if (d.oncelik === 'Kritik') await c.query(`UPDATE kesif SET plan_onay_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
       else {
-        const ty = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici' AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0]?.kullanici_ref as string | undefined;
-        await kartAc(c, { tur: 'Keşif Planı Onayı', kategori: 'gorev', baslik: `${d.dosya_no} · Keşif Planı Onayı`, ozet: g.amac!.trim().slice(0, 300), oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', ...(ty ? { sahipKullanici: ty } : { sahipRol: 'Teknik Yönetici' }), nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
+        const ty = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0]?.kullanici_ref as string | undefined;
+        await kartAc(c, { tur: 'Keşif Planı Onayı', kategori: 'gorev', baslik: `${d.dosya_no} · Keşif Planı Onayı`, ozet: g.amac!.trim().slice(0, 300), oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', ...(ty ? { sahipKullanici: ty } : { sahipRol: 'Teknik Müdür' }), nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Görevi Açıldı', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return k;
@@ -201,12 +201,12 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     return r;
   });
 
-  // YG-055: keşif planını dosyanın Teknik Yöneticisi (yoksa Teknik Yönetici rolü) onaylar; planı hazırlayan onaylayamaz.
+  // YG-055: keşif planını dosyanın Teknik Müdürü (yoksa Teknik Müdür rolü) onaylar; planı hazırlayan onaylayamaz.
   // YK-1: aynı denetim keşif listesindeki "Planı Onayla" düğmesinin gösterilmesinde kullanılır.
   const planOnayEngeli = async (k: { dosya_ref: string; olusturan_ref: string | null }, kullanici: string): Promise<string | null> => {
-    const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref;
-    const rolde = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Yönetici'`, [kullanici])).rowCount);
-    if (ty ? ty !== kullanici : !rolde) return 'Keşif planını dosyanın Teknik Yöneticisi onaylar.';
+    const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref;
+    const rolde = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Müdür'`, [kullanici])).rowCount);
+    if (ty ? ty !== kullanici : !rolde) return 'Keşif planını dosyanın Teknik Müdürü onaylar.';
     if (k.olusturan_ref === kullanici) return 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.';
     return null;
   };
@@ -233,7 +233,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (k.sorumlu_ref !== o.kullanici) return y.code(403).send({ hata: 'Keşfi sorumlu Teknik Uzman tamamlar.' });
     if (k.durum !== 'Planlandı') return y.code(409).send({ hata: 'Keşif sonuçlanmıştır.' });
-    if (!k.plan_onay_zamani) return y.code(409).send({ hata: 'Keşif planı Teknik Yönetici onayı bekliyor.' }); // YG-055
+    if (!k.plan_onay_zamani) return y.code(409).send({ hata: 'Keşif planı Teknik Müdür onayı bekliyor.' }); // YG-055
     if (!g.incelenen?.trim() || !g.tarih) return y.code(400).send({ hata: 'Keşif tarihi ve incelenen alanlar zorunludur.' });
     if (!['Hazır', 'Koşullu', 'Açık'].includes(g.cikis ?? '')) return y.code(400).send({ hata: 'Çıkış durumunu seçiniz.' });
     if (!['Hayır', 'Evet', 'Bilinmiyor'].includes(g.supheli ?? '')) return y.code(400).send({ hata: 'Asbest ve eski TBT boyası sorusunu yanıtlayınız.' });
@@ -278,7 +278,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { konum?: string; bolge?: string; aciklama?: string; etiket?: string; bilgiTuru?: string; onem?: string; islevEtkisi?: string; brans?: string; yonlendirme?: string; sorumlu?: string; hedefTarih?: string; beyanlaCelisen?: boolean; tamZiya?: boolean; anaBulgu?: string; ekipman?: string };
     const d = await getir(id, o.kullanici);
     if (!d) return yok(y);
-    if (!(await ekipRolleri(id, o.kullanici)).some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Sorumlusu', 'Teknik Yönetici'].includes(r))) return y.code(403).send({ hata: 'Bulguyu teknik ekip girer.' });
+    if (!(await ekipRolleri(id, o.kullanici)).some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Koordinatörü', 'Teknik Müdür'].includes(r))) return y.code(403).send({ hata: 'Bulguyu teknik ekip girer.' });
     if (!g.konum?.trim() || BAGLAMSIZ.test(g.konum.trim())) return y.code(400).send({ hata: 'Konum referansını bölge veya referans hattına göre yazmanızı rica ederiz.' });
     if (!g.aciklama?.trim()) return y.code(400).send({ hata: 'Bulgu açıklaması zorunludur.' });
     { const h = await (await import('./brans.js')).bransHatasi(b.db, g.brans?.trim()); if (h) return y.code(400).send({ hata: h }); } // YG-664
@@ -598,7 +598,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       await dosyaTaraflariniKopyala(c, id, d.kimlik, o.kullanici);
       await c.query(`INSERT INTO dosya_iliskisi (kaynak_ref, hedef_ref, tur, gerekce, olusturan_ref) VALUES ($1,$2,'Ana-Alt',$3,$4)`, [id, d.kimlik, gerekce, o.kullanici]);
       await statuGecmisiEkle(c, { dosya_ref: d.kimlik, yeni_statu: 'Açılış Kontrolünde', gerekce: `Alt dosya: ana ${a.dosya_no}. ${gerekce}`, sonraki_sorumlu_rol: 'Operasyon Müdürü', olusturan_ref: o.kullanici });
-      await kartAc(c, { tur: 'Dosya Ekibi Ataması', baslik: `${d.dosya_no} · Dosya Sorumlusu ve Operasyon Yöneticisi Ata`, ozet: `Alt dosya (ana ${a.dosya_no}): ${tanim.slice(0, 150)}`, sahipRol: await rolId(c, 'Operasyon Müdürü'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+      await kartAc(c, { tur: 'Dosya Ekibi Ataması', baslik: `${d.dosya_no} · Dosya Sorumlusu ve Operasyon Müdürü Ata`, ozet: `Alt dosya (ana ${a.dosya_no}): ${tanim.slice(0, 150)}`, sahipRol: await rolId(c, 'Operasyon Müdürü'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Alt Dosya Açıldı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { alt: d.dosya_no }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { kimlik: d.kimlik, dosyaNo: d.dosya_no };
     });
@@ -641,7 +641,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const enErken = g.tarih ? new Date(new Date(g.tarih).getTime() + 96 * 3_600_000) : null;
       await kartAc(c, { tur: 'Vefat Görevi', kategori: 'gorev', baslik: `${d.dosya_no} · Aileyi Ara`, ozet: enErken ? `En erken arama tarihi: ${enErken.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}` : 'Ailenin yas sürecine saygı gösteriniz.', sonZaman: enErken, sahipKullanici: o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
       await kartAc(c, { tur: 'Vefat Görevi', kategori: 'gorev', baslik: `${d.dosya_no} · Mirasçılık Belgesi ve Tek Temsilci`, ozet: 'Mirasçılık belgesini ve tek temsilciyi kaydediniz.', sahipKullanici: o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
-      await kartAc(c, { tur: 'Vefat Görevi', kategori: 'islem', baslik: `${d.dosya_no} · Vefat Değerlendirmesi`, ozet: 'Tahsilat askıda; alacak bu göreve bağlıdır.', sahipRol: await rolId(c, 'Hukuk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: id });
+      await kartAc(c, { tur: 'Vefat Görevi', kategori: 'islem', baslik: `${d.dosya_no} · Vefat Değerlendirmesi`, ozet: 'Tahsilat askıda; alacak bu göreve bağlıdır.', sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: id });
       // BLD-45: sigortaya bekletme e-postası Dosya Sorumlusunun ikili teyidiyle gider (K-241); yat sahibine otomatik ileti durmuştur.
       const sg = (await c.query(`SELECT t.eposta FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [id])).rows[0];
       if (sg?.eposta) await sigortayaHazirla(c, { dosya: id, tur: 'BLD-45', nesne: id, alici: sg.eposta, konu: `${d.dosya_no} Bilgilendirme`, metin: await metinGetir(c, 'BLD-45', 'tr', { 'Dosya No': d.dosya_no }), acil: true });
@@ -696,17 +696,17 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const saat = genel === undefined ? null : ['Normal', 'Planlı'].includes(g.oncelik!) ? Math.min(genel, 72) : genel;
       // YG-1422: yurt dışındaki yatta garanti Türkiye'de yerine getirilir; keşif süresi yat gelene kadar işlemez.
       const kesifSon = garanti && saat && !g.yurtDisi ? new Date(simdi.getTime() + saat * 3_600_000) : null;
-      const takip = sikayet ? (await rolSahipleri(c, await rolId(c, 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı')))[0] : null;
-      const sonuc = sikayet ? (await rolSahipleri(c, await rolId(c, 'Müşteri ve Paydaş İlişkileri Müdürü')))[0] : null;
+      const takip = sikayet ? (await rolSahipleri(c, await rolId(c, 'Müşteri ve Paydaş Gelişim Uzmanı')))[0] : null;
+      const sonuc = sikayet ? (await rolSahipleri(c, await rolId(c, 'Strateji ve Paydaş İlişkileri Direktörü')))[0] ?? null : null; // R01: şikâyet sonucunu Direktör verir (eski MPİ Müdürü); takip Uzmanda
       const yanitSon = sikayet ? await isGunuEkle(c, simdi, 10) : null;
       const k = (await c.query(`INSERT INTO garanti_sikayet (kayit_no, dosya_ref, kayit_turu, kanal, bildirim_zamani, konum, belirti, oncelik, tekrarlayan, sikayet_konusu, kesif_son, yanit_son, sikayet_takip_ref, sikayet_sonuc_ref, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING kimlik`,
         [no, id, turler, g.kanal, g.bildirimZamani ? new Date(g.bildirimZamani) : simdi, g.konum?.trim() || d.konum, g.belirti?.trim() || null, g.oncelik, Boolean(g.tekrarlayan), g.konu?.trim() || null, kesifSon, yanitSon, takip ?? null, sonuc ?? null, o.kullanici])).rows[0];
-      if (g.yurtDisi && garanti) { await c.query(`UPDATE garanti_sikayet SET yurt_disi = true, yerinde_mudahale = $2 WHERE kimlik = $1`, [k.kimlik, Boolean(g.yerinde)]); if (g.yerinde) await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${no} · Yurt Dışı Yerinde Müdahale Teklifi`, ozet: 'Garanti Türkiye\'de yerine getirilir; yerinde müdahale ayrı teklifle yürür.', sahipRol: await rolId(c, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'), nesneTuru: 'Garanti Şikâyet', nesneKimligi: k.kimlik }); }
+      if (g.yurtDisi && garanti) { await c.query(`UPDATE garanti_sikayet SET yurt_disi = true, yerinde_mudahale = $2 WHERE kimlik = $1`, [k.kimlik, Boolean(g.yerinde)]); if (g.yerinde) await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${no} · Yurt Dışı Yerinde Müdahale Teklifi`, ozet: 'Garanti Türkiye\'de yerine getirilir; yerinde müdahale ayrı teklifle yürür.', sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı'), nesneTuru: 'Garanti Şikâyet', nesneKimligi: k.kimlik }); }
       await c.query(`UPDATE garanti_sikayet g SET kurulus_ref = (SELECT e.kurulus_ref FROM is_emri e WHERE e.dosya_ref = $2 AND e.is_emri_turu IN ('ON', 'EK') ORDER BY e.olusturma_zamani DESC LIMIT 1) WHERE g.kimlik = $1`, [k.kimlik, id]); // YG-335: ayıp bildirimi işi yapan firmaya bağlanır
       if (takip) await kartAc(c, { tur: 'Şikâyet Takibi', kategori: 'islem', baslik: `${no} · Şikâyet Kaydı ve İlk Teyit`, ozet: g.konu!.trim().slice(0, 200), sahipKullanici: takip, sonZaman: yanitSon, nesneTuru: 'Garanti Şikâyet', nesneKimligi: k.kimlik });
       if (garanti && d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Garanti Keşfi', kategori: 'gorev', baslik: `${no} · Garanti Keşfi`, ozet: g.belirti!.trim().slice(0, 200), oncelik: g.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sonZaman: kesifSon, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Garanti Şikâyet', nesneKimligi: k.kimlik });
-      // YG-085: tekrarlayan garanti olayı Kalite Müdürüne kök neden incelemesi görevi açar (uygunsuzluk ve kök neden analizi kalite akışıyla yürür).
-      if (garanti && g.tekrarlayan) await kartAc(c, { tur: 'Kök Neden İncelemesi', kategori: 'gorev', baslik: `${no} · Tekrarlayan Garanti Olayı · Kök Neden İncelemesi`, ozet: `${d.dosya_no} · ${(g.belirti ?? '').trim().slice(0, 160)}`, oncelik: 'Yüksek', sahipRol: await rolId(c, 'Kalite Müdürü'), nesneTuru: 'Garanti Şikâyet', nesneKimligi: k.kimlik });
+      // YG-085: tekrarlayan garanti olayı Kalite Uzmanına kök neden incelemesi görevi açar (uygunsuzluk ve kök neden analizi kalite akışıyla yürür).
+      if (garanti && g.tekrarlayan) await kartAc(c, { tur: 'Kök Neden İncelemesi', kategori: 'gorev', baslik: `${no} · Tekrarlayan Garanti Olayı · Kök Neden İncelemesi`, ozet: `${d.dosya_no} · ${(g.belirti ?? '').trim().slice(0, 160)}`, oncelik: 'Yüksek', sahipRol: await rolId(c, 'Kalite Uzmanı'), nesneTuru: 'Garanti Şikâyet', nesneKimligi: k.kimlik });
       // YG-1423, BLD-62, BLD-63: alındı bildirimi otomatik; gönderim kayda geçer. Metin alanları kataloğa göre doldurulur.
       const yt = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
       if (yt && !d.vefat_isareti) await yatTarafinaYaz(c, { olay: `alindi:${k.kimlik}`, kod: garanti ? 'BLD-62' : 'BLD-63', dil: dilKod(d.yazisma_dili), konu: `${no} Kaydınız Alındı`, telefon: yt.telefon, eposta: yt.eposta, alanlar: alindiAlanlari(no, d.dosya_no, simdi, (g.belirti ?? g.konu)!.trim().slice(0, 120), b.webAdresi) });
@@ -715,14 +715,14 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // YG-1685: Garanti Yeniden Doğrulama sonucu (Kalite Kontrolör veya Kalite Uzmanı); garanti kaydına bağlanır, Dosya Sorumlusu bilgilendirilir.
+  // YG-1685: Garanti Yeniden Doğrulama sonucu (Kalite Uzmanı); garanti kaydına bağlanır, Dosya Sorumlusu bilgilendirilir.
   s.post('/garanti-sikayet/:id/yeniden-dogrulama', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonuc?: string; aciklama?: string };
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT g.*, d.dosya_no, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0];
     if (!k || k.karar !== 'Garanti') return yok(y);
-    const yetkili = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Kalite Kontrolör', 'Yedek Kalite Kontrolör') AND bitis_zamani IS NULL UNION SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Kalite Uzmanı (Kalite Kontrolör)'`, [k.dosya_ref, o.kullanici])).rowCount;
-    if (!yetkili) return y.code(403).send({ hata: 'Garanti yeniden doğrulamasını Kalite Kontrolör yapar.' });
+    const yetkili = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Kalite Uzmanı', 'Yedek Kalite Uzmanı') AND bitis_zamani IS NULL UNION SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Kalite Uzmanı'`, [k.dosya_ref, o.kullanici])).rowCount;
+    if (!yetkili) return y.code(403).send({ hata: 'Garanti yeniden doğrulamasını Kalite Uzmanı yapar.' });
     if (!['Doğrulandı', 'Doğrulanmadı'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     if (g.sonuc === 'Doğrulanmadı' && !g.aciklama?.trim()) return y.code(400).send({ hata: 'Doğrulanmadı sonucunda açıklama zorunludur.' });
     await b.db.query(`UPDATE garanti_sikayet SET yeniden_dogrulama_sonucu = $2, yeniden_dogrulama_notu = $3, yeniden_dogrulayan_ref = $4, yeniden_dogrulama_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, g.aciklama?.trim() || null, o.kullanici]);
@@ -732,7 +732,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     return { sonuc: g.sonuc };
   });
 
-  // YG-1416, YG-1420: kapsam kararı Teknik Yönetici; kök neden olmadan kapanmaz. Düzeltme maliyeti 5.000,00 EUR üstünde Teknik Müdür onayına gider. YG-1425: şikâyet sonucu listesi.
+  // YG-1416, YG-1420: kapsam kararı Teknik Müdür; kök neden olmadan kapanmaz. Düzeltme maliyeti 5.000,00 EUR üstünde Teknik Müdür onayına gider. YG-1425: şikâyet sonucu listesi.
   // YG-1420: FR-UYG-004 tek form iki seviye. Tekrarlayan işaretli olayda Ayrıntılı, diğerlerinde Kısa seviye istenir.
   s.post('/garanti-sikayet/:id/kok-neden', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -753,8 +753,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { karar?: string; sikayetSonucu?: string; gerekce?: string; maliyet?: number; kokNeden?: boolean; kapat?: boolean; nedenArastirmasi?: string };
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT * FROM garanti_sikayet WHERE kimlik = $1`, [id])).rows[0];
-    // YG-1699 (A52-Z1): şikâyet sonucu Müşteri ve Paydaş İlişkileri Müdüründe (vekâlet dahil); dosya ekibinde olması gerekmez.
-    const sonucMakami = Boolean(k && g.sikayetSonucu && k.kayit_turu.includes('Şikâyet') && (await rolSahipleri(b.db, await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'))).includes(o.kullanici));
+    // YG-1699 (A52-Z1): şikâyet sonucu Strateji ve Paydaş İlişkileri Direktöründe (vekâlet dahil); dosya ekibinde olması gerekmez.
+    const sonucMakami = Boolean(k && g.sikayetSonucu && k.kayit_turu.includes('Şikâyet') && (await rolSahipleri(b.db, await rolId(b.db, 'Strateji ve Paydaş İlişkileri Direktörü'))).includes(o.kullanici));
     if (!k || (!sonucMakami && !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref)))) return yok(y);
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar gerekçesi zorunludur.' });
     if (k.statu === 'Kapalı') return y.code(409).send({ hata: 'Kayıt kapanmıştır; yeniden karar verilemez.' }); // DNT-58
@@ -763,7 +763,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       if (!['Garanti', 'Üretici Garantisi', 'İyi Niyet', 'Ücretli İş', 'Kapsam Dışı'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
       const roller = await ekipRolleri(k.dosya_ref, o.kullanici);
       const izinler = await kullaniciIzinleri(b.db, o.kullanici);
-      if (!roller.includes('Teknik Yönetici') && !izinler.includes('dosya.ata.teknik')) return y.code(403).send({ hata: 'Kapsam kararını Teknik Yönetici verir.' });
+      if (!roller.includes('Teknik Müdür') && !izinler.includes('dosya.ata.teknik')) return y.code(403).send({ hata: 'Kapsam kararını Teknik Müdür verir.' });
       const tmOnayi = (g.maliyet ?? 0) > 5000 && !izinler.includes('dosya.ata.teknik') && g.karar !== 'İyi Niyet'; // YG-1416: kart Teknik Müdüre gider
       if (g.kapat && !k.kok_neden_ref) return y.code(409).send({ hata: 'Kapanış için Kök neden analizi bekleniyor.', islem: 'Analizi Aç', hedef: `gkn-problem-${id}` }); // YG-1420: analiz formu kaydı
       // YG-083: arızanın nedeni araştırılıp yazılmadan kapsam kararı verilmez.
@@ -796,11 +796,11 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     }
     if (k.kayit_turu.includes('Şikâyet') && g.sikayetSonucu && !['Haklı – Düzeltildi', 'Kısmen Haklı', 'Haklı Değil', 'Bilgilendirme'].includes(g.sikayetSonucu)) return y.code(400).send({ hata: 'Şikâyet sonucunu seçiniz.' });
     if (g.sikayetSonucu) {
-      if (!sonucMakami) return y.code(403).send({ hata: 'Şikâyet sonucunu Müşteri ve Paydaş İlişkileri Müdürü verir.' });
+      if (!sonucMakami) return y.code(403).send({ hata: 'Şikâyet sonucunu Strateji ve Paydaş İlişkileri Direktörü verir.' });
       if (k.onay_bekleyen_karar) return y.code(409).send({ hata: 'Bu kayıt için şikâyet sonucu onayı bekleniyor.' });
       // YG-1699 (A52-S3, Cilt II ¶1272): şikâyeti kendisi takip edip sonucu hazırlayan (vekâlette) kendi önerisini karara bağlayamaz; Direktöre gider.
       if (k.sikayet_takip_ref === o.kullanici) {
-        const SKGD = 'Strateji ve Kurumsal Gelişim Direktörü';
+        const SKGD = 'Strateji ve Paydaş İlişkileri Direktörü';
         if (!(await b.db.query(`UPDATE garanti_sikayet SET onay_bekleyen_karar = $2, karar_gerekcesi = $3, statu = 'İncelemede' WHERE kimlik = $1 AND onay_bekleyen_karar IS NULL`, [id, g.sikayetSonucu, g.gerekce.trim()])).rowCount) return y.code(409).send({ hata: 'Bu kayıt için şikâyet sonucu onayı bekleniyor.' }); // DNT-29
         await kartAc(b.db, { tur: 'Şikâyet Sonuç Kararı', baslik: `${k.kayit_no} · Şikâyet Sonucu (${g.sikayetSonucu})`, ozet: g.gerekce.trim().slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(b.db, SKGD)], nesneTuru: 'Garanti Şikâyet', nesneKimligi: id });
         await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Şikâyet Sonucu Onaya Gönderildi', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -813,18 +813,18 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       [id, g.karar ?? null, g.sikayetSonucu ?? null, g.gerekce.trim(), o.kullanici, g.maliyet ?? null, Boolean(g.kokNeden), g.kapat ? 'Kapalı' : 'Karar']);
     if (g.karar === 'Garanti') {
       await garantiKarneIsle(b.db, k.dosya_ref); // Ek I §7.5
-      // YG-1685: garanti düzeltmesi tamamlanınca Kalite Kontrolör yeniden doğrular; görev dosyanın Kalite Kontrolörüne, yoksa role.
-      if (await birKez(b.db, 'garanti_yeniden_dogrulama', id)) { const kk = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Kontrolör' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
-        await kartAc(b.db, { tur: 'Garanti Yeniden Doğrulama', kategori: 'gorev', baslik: `${k.kayit_no} · Garanti Yeniden Doğrulama`, ozet: 'Garanti düzeltmesi tamamlandığında yerinde doğrulayıp sonucu garanti kaydına işleyiniz.', ...(kk ? { sahipKullanici: kk } : { sahipRol: await rolId(b.db, 'Kalite Uzmanı (Kalite Kontrolör)') }), nesneTuru: 'Garanti Şikâyet', nesneKimligi: id }); }
+      // YG-1685: garanti düzeltmesi tamamlanınca Kalite Uzmanı yeniden doğrular; görev dosyanın Kalite Uzmanına, yoksa role.
+      if (await birKez(b.db, 'garanti_yeniden_dogrulama', id)) { const kk = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
+        await kartAc(b.db, { tur: 'Garanti Yeniden Doğrulama', kategori: 'gorev', baslik: `${k.kayit_no} · Garanti Yeniden Doğrulama`, ozet: 'Garanti düzeltmesi tamamlandığında yerinde doğrulayıp sonucu garanti kaydına işleyiniz.', ...(kk ? { sahipKullanici: kk } : { sahipRol: await rolId(b.db, 'Kalite Uzmanı') }), nesneTuru: 'Garanti Şikâyet', nesneKimligi: id }); }
       const gm = Number((await b.db.query(`SELECT coalesce(sum(f.tutar_eur), 0) t FROM tesis_faturasi f JOIN tesis_talebi s ON s.kimlik = f.talep_ref WHERE s.dosya_ref = $1 AND f.kalem = 'Çekek'`, [k.dosya_ref])).rows[0].t);
       // YG-1418: LGM'nin ödediği çekek tutarı firma hakedişinden mahsup önerisi olarak kendiliğinden açılır; onay zinciri elle açılan mahsupla aynıdır.
       const firma = k.kurulus_ref ?? (await b.db.query(`SELECT DISTINCT kurulus_ref FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK')`, [k.dosya_ref])).rows.map((r) => r.kurulus_ref as string).find((_, _n, l) => l.length === 1);
       if (gm > 0 && firma && await birKez(b.db, 'garanti_mahsup', id)) {
         const { parasalZincir, sonMakam } = await import('./teklif.js'); // döngüsel içe aktarmayı önler
         const m = (await hakedisMahsubuKayitEkle(b.db, { kurulus_ref: firma, dosya_ref: k.dosya_ref, tur: 'Garanti Masrafı', tutar_eur: gm, aciklama: `${k.kayit_no} garanti kararı: LGM'nin ödediği çekek masrafı`, hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
-        await kartAc(b.db, { tur: 'Hakediş Mahsubu', baslik: 'Garanti Masrafı · Hakediş Mahsubu', ozet: `${tutar(gm)} EUR · ${k.kayit_no} garanti kararı`, hazirlayan: o.kullanici, zincir: await parasalZincir(b.db, ['Muhasebe ve Finans Müdürü'], await sonMakam(b.db, gm)), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: m.kimlik });
+        await kartAc(b.db, { tur: 'Hakediş Mahsubu', baslik: 'Garanti Masrafı · Hakediş Mahsubu', ozet: `${tutar(gm)} EUR · ${k.kayit_no} garanti kararı`, hazirlayan: o.kullanici, zincir: await parasalZincir(b.db, ['Ticari İşler Direktörü'], await sonMakam(b.db, gm)), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: m.kimlik });
       }
-      if (await birKez(b.db, 'garanti_masraf', id)) await kartAc(b.db, { tur: 'Garanti Masrafı', kategori: 'islem', baslik: `${k.kayit_no} · Garanti Yan Masrafı`, ozet: `Karaya alma, çekek ve ulaşım masrafını LGM ödediyse firma hakedişinden mahsup önermenizi rica ederiz.${gm > 0 ? ` Kayıtlı çekek faturaları: ${gm.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR.` : ''}`, sahipRol: await rolId(b.db, 'Muhasebe ve Finans Müdürü'), nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref }); // YG-1418
+      if (await birKez(b.db, 'garanti_masraf', id)) await kartAc(b.db, { tur: 'Garanti Masrafı', kategori: 'islem', baslik: `${k.kayit_no} · Garanti Yan Masrafı`, ozet: `Karaya alma, çekek ve ulaşım masrafını LGM ödediyse firma hakedişinden mahsup önermenizi rica ederiz.${gm > 0 ? ` Kayıtlı çekek faturaları: ${gm.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR.` : ''}`, sahipRol: await rolId(b.db, 'Muhasebe ve Finans Uzmanı'), nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref }); // YG-1418
     }
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Garanti/Şikâyet Kararı', nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref, yeni: { karar: g.karar, sonuc: g.sikayetSonucu }, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

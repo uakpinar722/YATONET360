@@ -13,8 +13,8 @@ const ALANLAR = ['sonBilgi', 'kaynaklar', 'yeterlilik', 'yeterlilikGerekcesi', '
 const ISTEGE = new Set(['etkilenen', 'yontemGerekcesi', 'oncelikGerekcesi']);
 /** YG-038: sonuç LST_ON_DEG_SONUCU'dan; bekleme gerektiren sonuçta neden, sorumlu ve hedef tarih zorunludur. */
 const BEKLEME: Record<string, string> = { 'Uzman Görüşü Gerekli': 'Uzman Görüşü', 'Bilgi Tamamlama Gerekli': 'Bilgi' };
-/** YG-038, V-1116: raporun kalite kontrolünü dosyanın Operasyon Yöneticisi yapar (hazırlayan kendi raporunu kontrol edemez). */
-const KONTROLCU = 'Operasyon Yöneticisi'; const KONTROL_KARTI = 'Ön Değerlendirme Kalite Kontrolü';
+/** YG-038, V-1116: raporun kalite kontrolünü dosyanın Operasyon Müdürü yapar (hazırlayan kendi raporunu kontrol edemez). */
+const KONTROLCU = 'Operasyon Müdürü'; const KONTROL_KARTI = 'Ön Değerlendirme Kalite Kontrolü';
 
 /**
  * YG-1358: rapor formu önceden doldurulur. Önceki sürüm varsa yeni sürüm onun alanları ve risk taramasıyla açılır;

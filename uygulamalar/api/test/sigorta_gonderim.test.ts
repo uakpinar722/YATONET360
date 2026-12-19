@@ -4,7 +4,7 @@ import { disGonder } from '../src/bildirim.js';
 import { sigortayaHazirla } from '../src/sigorta_gonderim.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ic: 'İç Denetçi' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ic: 'Risk Uzmanı' };
 let o: Ortam; const EP = 'hasar@sigorta.deneme.local';
 const dosya = async () => { await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik); const t = (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, eposta) VALUES ($1,'Sigorta Şirketi','SG',$2) RETURNING kimlik`, [d.kimlik, EP])).rows[0]; await o.sup.query(`UPDATE dosya_sigorta_kaydi SET sigorta_taraf_ref = $2 WHERE dosya_ref = $1`, [d.kimlik, t.kimlik]); return d; };
 const hazir = async (id: string, nesne = `N${Math.random()}`, sorumlu?: string) => sigortayaHazirla(o.db, { dosya: id, tur: 'BLD-45', nesne, alici: EP, konu: 'Konu', metin: 'Metin', sorumlu });

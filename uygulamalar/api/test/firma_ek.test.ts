@@ -4,7 +4,7 @@ import { kaliteKontrolIsle } from '../src/veri_kalitesi.js';
 import { dosyaKapanisIsleri, geciciOnarimIsle, gorevSinifi, gorevlendirmeKontrolu, hizaEngeli, kurtarmaBelgeEngeli, muadilEngeli, takyidatTasimaEngeli } from '../src/firma_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü', hud: 'Hukuk ve Uyum Direktörü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', btd: 'Strateji ve Paydaş İlişkileri Direktörü', ts: 'Muhasebe ve Finans Uzmanı' };
 let o: Ortam; let say = 0;
 const firma = async (asama = 'Onaylı') => (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ($1,'F','Çözüm Ortağı',$2,'Aktif',$3) RETURNING kimlik`, [`S-E${++say}`, asama, o.K.ds])).rows[0].kimlik as string;
 const dosya = async () => { const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref <> $1 AND bitis_zamani IS NULL`, [d.kimlik]); return d; };
@@ -22,7 +22,7 @@ describe('görevlendirme kontrolü (YG-304, YG-306, YG-307, YG-332)', () => {
     await o.sup.query(`INSERT INTO brans_yetkinligi (kurulus_ref, ana_brans, bolge, yetkinlik_seviyesi) VALUES ($1,'MAKINE-01','B','Y2')`, [f]);
     expect((await gorevlendirmeKontrolu(o.db, { firma: f, dosya: d.kimlik, brans: 'MAKINE-01', tutar: 5000 })).sonuc).toBe('Koşullu Kabul');
     const r = await gorevlendirmeKontrolu(o.db, { firma: f, dosya: d.kimlik, brans: 'MAKINE-01', tutar: 20000 }); expect(r.sonuc).toBe('Ret'); expect(r.engeller[0]).toContain('Y3');
-    { const sc = await o.gir('fym'); // YG-309
+    { const sc = await o.gir('sc'); // YG-309 (R01: kapasite kaydını Paydaş Yönetimi Uzmanı girer)
       expect((await o.ist('POST', `/api/firma/${f}/kapasite`, sc, { brans: 'MAKINE-01', sinif: 'G9', adet: 1 })).statusCode).toBe(400);
       expect((await o.ist('POST', `/api/firma/${f}/kapasite`, sc, { brans: 'MAKINE-01', sinif: 'G2', adet: 1 })).statusCode).toBe(200);
       await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref, ana_brans, gorev_sinifi) VALUES ($1,'ON',$2,$3,'M','K','Aktif',$4,'MAKINE-01','G2')`, [`K-${Date.now()}`, d.kimlik, f, o.K.ds]);
@@ -121,8 +121,9 @@ describe('firma portalı ve kapanış (YG-411, YG-423, YG-867, YG-1660, YG-416)'
     expect(await muadilEngeli(o.db, d.kimlik, 'A1', 'B1', 'Pompa')).toContain('müşteri onayı');
   });
   it('kalıcı askı üç görüşten geçer', async () => {
-    const f = await firma(); expect((await o.ist('POST', `/api/firma/${f}/kalici-aski-onerisi`, await o.gir('sc'), { gerekce: 'G' })).statusCode).toBe(403);
-    const r = await o.ist('POST', `/api/firma/${f}/kalici-aski-onerisi`, await o.gir('fym'), { gerekce: 'Tekrarlı' }); expect(r.statusCode).toBe(200);
+    // R01 (K-228): kalıcı askıyı Paydaş Yönetimi Uzmanı önerir, Strateji ve Paydaş İlişkileri Direktörü karar verir; firma birimi dışındaki rol öneremez.
+    const f = await firma(); expect((await o.ist('POST', `/api/firma/${f}/kalici-aski-onerisi`, await o.gir('ds'), { gerekce: 'G' })).statusCode).toBe(403);
+    const r = await o.ist('POST', `/api/firma/${f}/kalici-aski-onerisi`, await o.gir('sc'), { gerekce: 'Tekrarlı' }); expect(r.statusCode).toBe(200);
     const k = await o.kart('Kalıcı Askı Önerisi', f); expect(k.zincir).toHaveLength(3); // YG-1426
     await o.karar(k.kimlik, 'tm', 'Onaya Gönder', 'Görüş'); await o.karar(k.kimlik, 'opm', 'Onaya Gönder', 'Görüş');
     expect((await o.karar(k.kimlik, 'btd', 'Onayla')).statusCode).toBe(409);
@@ -171,7 +172,7 @@ describe('firma portalı ve kapanış (YG-411, YG-423, YG-867, YG-1660, YG-416)'
 describe('iadede geri dönülecek aşama (YG-153)', () => {
   it('son makam önceki kademeye iade eder', async () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ($1,'İade Firma','Çözüm Ortağı','Onaylı','Aktif',$2) RETURNING kimlik`, [`SC-I${Date.now()}`, o.K.ds])).rows[0].kimlik;
-    expect((await o.ist('POST', `/api/firma/${f}/kalici-aski-onerisi`, await o.gir('fym'), { gerekce: 'G' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/firma/${f}/kalici-aski-onerisi`, await o.gir('sc'), { gerekce: 'G' })).statusCode).toBe(200); // R01: Uzman önerir
     const k = await o.kart('Kalıcı Askı Önerisi', f);
     await o.karar(k.kimlik, 'tm', 'Onaya Gönder', 'Görüş'); await o.karar(k.kimlik, 'opm', 'Onaya Gönder', 'Görüş');
     expect((await o.ist('POST', `/api/is/${k.kimlik}/karar`, await o.gir('btd'), { karar: 'Gerekçeyle İade Et', gerekce: 'Operasyon görüşünü netleştiriniz', donulecekKademe: 1 })).statusCode).toBe(200);
@@ -184,7 +185,7 @@ describe('ağ statüsü geçişleri (YG-357, YG-359)', () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı','Onaylı','Aktif',$3) RETURNING kimlik`, [`S-AG${Date.now()}`, `Ağ Firma ${Date.now()}`, o.K.ds])).rows[0].kimlik;
     const c = await o.gir('fym'); const u = `/api/firma/${f}/statu`;
     const oneri = async (ag: string) => expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('sc'), { ag, gerekce: 'Sicil değerlendirmesi' })).statusCode).toBe(200);
-    expect((await o.ist('POST', u, c, { ag: 'Pasif', pasifNedeni: 'Firma Talebi', gerekce: 'Talep' })).json().hata).toContain('Sicil Sorumlusunun önerisiyle'); // T-YG360-ZORUNLU
+    expect((await o.ist('POST', u, c, { ag: 'Pasif', pasifNedeni: 'Firma Talebi', gerekce: 'Talep' })).json().hata).toContain('Paydaş Yönetimi Uzmanının önerisiyle'); // T-YG360-ZORUNLU
     await oneri('Pasif');
     expect((await o.ist('POST', u, c, { ag: 'Pasif', gerekce: 'G' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, c, { ag: 'Pasif', pasifNedeni: 'Firma Talebi', gerekce: 'Talep' })).statusCode).toBe(200);
@@ -217,7 +218,7 @@ describe('firma belge süresi izleme (YG-342, YG-420)', () => {
   });
 });
 describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
-  it('aktif firmada süresi dolmuş ve yenisi olmayan belge Sicil Sorumlusuna listelenir (T-YG1648)', async () => {
+  it('aktif firmada süresi dolmuş ve yenisi olmayan belge Paydaş Yönetimi Uzmanına listelenir (T-YG1648)', async () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref, ag_statusu, kayit_asamasi) VALUES ($1,'Belgesi Dolan Tersane','Çözüm Ortağı',$2,'Aktif','Onaylı') RETURNING kimlik`, [`S-BD${Date.now()}`, o.K.ds])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO sicil_belgesi (kurulus_ref, tur, gecerlilik_bitis) VALUES ($1,'SGK Borcu Yoktur Yazısı','2020-01-01'),($1,'Mesleki Sorumluluk Sigortası','2020-01-01'),($1,'Mesleki Sorumluluk Sigortası','2099-01-01')`, [f]);
     const l = (await o.ist('GET', '/api/sicil/suresi-dolmus-belgeler', await o.gir('sc'))).json().filter((x: { firma: string }) => x.firma === f);
@@ -225,13 +226,14 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     expect((await o.ist('GET', '/api/sicil/suresi-dolmus-belgeler', await o.gir('ds'))).statusCode).toBe(404);
   });
   it('T-YG1650: ön inceleme 15 iş günü, kanıta bağlı puan, görev ayrılığı; öneri Müdür Yardımcısı ve Müdür onayıyla uygulanır', async () => {
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_durumu, baslangic_tarihi) SELECT $1, kimlik, 'Aktif', current_date - 1 FROM rol WHERE rol_adi = 'Firma Yönetimi Yöneticisi'`, [o.K.oy]);
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_durumu, baslangic_tarihi) SELECT $1, kimlik, 'Aktif', current_date - 1 FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı'`, [o.K.oy]);
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref, kayit_asamasi) VALUES ($1,'Başvuru Tersanesi','Çözüm Ortağı',$2,'Başvuru') RETURNING kimlik`, [`S-KO${Date.now()}`, o.K.ds])).rows[0].kimlik;
-    const sc = await o.gir('sc'); const fy = await o.gir('oy');
-    // Dağıtım Bekleyen Başvurular: Firma Yönetimi Yöneticisi Sicil Sorumlusuna atar; ön incelemeye atanan gönderir.
+    const sc = await o.gir('sc'); const fy = await o.gir('btd');
+    // Dağıtım Bekleyen Başvurular (R01): birden çok Paydaş Yönetimi Uzmanında atamayı Strateji ve Paydaş İlişkileri Direktörü yapar; ön incelemeye atanan Uzman gönderir.
     const ks = (await o.ist('GET', '/api/firma/kabul-sistemi', fy)).json();
     expect(ks.dagitim.some((x: { kimlik: string }) => x.kimlik === f)).toBe(true); expect(ks.gostergeler).toHaveLength(12);
-    expect((await o.ist('GET', '/api/firma/kabul-sistemi', sc)).statusCode).toBe(404);
+    expect((await o.ist('GET', '/api/firma/kabul-sistemi', sc)).json().atar).toBe(false); expect((await o.ist('GET', '/api/firma/kabul-sistemi', await o.gir('ds'))).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/firma/${f}/sicil-ata`, sc, { kullanici: o.K.sc })).statusCode).toBe(404); // Uzman atama yapmaz
     expect((await o.ist('POST', `/api/firma/${f}/sicil-ata`, fy, { kullanici: o.K.ds })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/firma/${f}/sicil-ata`, fy, { kullanici: o.K.sc })).statusCode).toBe(200);
     expect((await o.kart('Başvuru Belge Kontrolü', f)).sahip_kullanici_ref).toBe(o.K.sc);
@@ -249,23 +251,23 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     expect(r.statusCode, r.body).toBe(200);
     const k = await o.kart('Firma Karar Önerisi', r.json().kimlik);
     { const g = (new Date(k.son_zaman).getTime() - Date.now()) / 86_400_000; expect(g).toBeGreaterThan(4.5); expect(g).toBeLessThan(9); } // TZ-8: 5 iş günü (Pazar ve tatil sayılmaz)
-    expect(k.zincir).toEqual([(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Firma Yönetimi Müdür Yardımcısı'`)).rows[0].kimlik, (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Firma Yönetimi Müdürü'`)).rows[0].kimlik]);
+    expect(k.zincir).toEqual([(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü'`)).rows[0].kimlik]); // R01: Müdür Yardımcısı ve Müdür kademeleri Direktörde birleşti
     expect((await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'G', kapsama: 'Bölge', puanlar: [{ baslik: 'A', puan: 4, kanit: 'B' }] })).statusCode).toBe(409);
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Başvuru Belge Kontrolü' AND nesne_kimligi = $1`, [f])).rows[0].durum).toBe('Tamamlandı');
     // Yıllık iyileştirme önerisi: Ocak görevi üzerinden Müdür Yardımcısı → Müdür onayına.
     expect((await o.ist('POST', '/api/firma/kabul-iyilestirme', fym, { oneri: 'X' })).statusCode).toBe(409);
-    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_rol_ref, nesne_turu, nesne_kimligi) SELECT 'Kabul Sistemi Yıllık Gözden Geçirme', 'gorev', 'T', kimlik, 'Kabul Sistemi', '2025' FROM rol WHERE rol_adi = 'Firma Yönetimi Yöneticisi'`);
-    expect((await o.ist('POST', '/api/firma/kabul-iyilestirme', fym, { oneri: 'Ön inceleme kontrol listesi sadeleştirilsin' })).json().gonderilecek).toBe('Firma Yönetimi Müdür Yardımcısı');
-    expect((await o.kart('Kabul Sistemi İyileştirme Önerisi', '2025')).zincir).toHaveLength(2);
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_rol_ref, nesne_turu, nesne_kimligi) SELECT 'Kabul Sistemi Yıllık Gözden Geçirme', 'gorev', 'T', kimlik, 'Kabul Sistemi', '2025' FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı'`);
+    expect((await o.ist('POST', '/api/firma/kabul-iyilestirme', fym, { oneri: 'Ön inceleme kontrol listesi sadeleştirilsin' })).json().gonderilecek).toBe('Strateji ve Paydaş İlişkileri Direktörü');
+    expect((await o.kart('Kabul Sistemi İyileştirme Önerisi', '2025')).zincir).toHaveLength(1); // R01: tek makam Direktör
     // YG-1651: aylık kabul göstergeleri paketi Müdür Yardımcısı → Müdür.
     await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı' WHERE tur = 'Aylık Kabul Göstergeleri' AND durum = 'Bekliyor'`);
     expect((await o.ist('POST', '/api/firma/kabul-gostergeleri/onaya-gonder', fym, { degerlendirme: 'X' })).statusCode).toBe(409);
     const ay = new Date().toISOString().slice(0, 7);
-    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_rol_ref, nesne_turu, nesne_kimligi) SELECT 'Aylık Kabul Göstergeleri', 'gorev', 'T', kimlik, 'Kabul Sistemi', $1 FROM rol WHERE rol_adi = 'Firma Yönetimi Yöneticisi'`, [ay]);
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_rol_ref, nesne_turu, nesne_kimligi) SELECT 'Aylık Kabul Göstergeleri', 'gorev', 'T', kimlik, 'Kabul Sistemi', $1 FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı'`, [ay]);
     expect((await o.ist('GET', '/api/firma/kabul-sistemi', fym)).json().aylik.ay).toBe(ay);
-    expect((await o.ist('POST', '/api/firma/kabul-gostergeleri/onaya-gonder', fym, { degerlendirme: 'Süreler hedefte' })).json().gonderilecek).toBe('Firma Yönetimi Müdür Yardımcısı');
+    expect((await o.ist('POST', '/api/firma/kabul-gostergeleri/onaya-gonder', fym, { degerlendirme: 'Süreler hedefte' })).json().gonderilecek).toBe('Strateji ve Paydaş İlişkileri Direktörü');
     expect((await o.kart('Aylık Kabul Göstergeleri Paketi', ay)).ozet).toContain('Başvuru:');
-    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Firma Yönetimi Yöneticisi')`, [o.K.oy]);
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı')`, [o.K.oy]);
   });
   it('T-YG1648-C1: herkese açık başvuru sihirbazı sicil numarasıyla Başvuru açar, dağıtıma düşer; aynı VKN yeni kayıt açmaz', async () => {
     const sec = (await o.ist('GET', '/api/iletisim/cozum-ortagi-basvurusu', undefined)).json(); expect(sec.branslar.length).toBeGreaterThan(0);
@@ -290,9 +292,9 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     expect((await o.ist('GET', '/api/firma/donem-kartlari', await o.gir('ds'))).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/firma/${f}/kademeli-dusus-onerisi`, fym, { oneri: 'Erken Denetim', gerekce: 'G' })).statusCode).toBe(404); // Müdür önerir değil, karar verir
     expect((await o.ist('POST', `/api/firma/${f}/denetim-plani`, fym, { tur: 'Saha ve Tesis', tarih: '2026-12-10', denetci: o.K.tm, riskGerekcesi: 'Yakın İzleme', cikarYok: true })).statusCode).toBe(404);
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_durumu, baslangic_tarihi) SELECT $1, kimlik, 'Aktif', current_date - 1 FROM rol WHERE rol_adi = 'Firma Yönetimi Müdür Yardımcısı'`, [o.K.tu]);
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_durumu, baslangic_tarihi) SELECT $1, kimlik, 'Aktif', current_date - 1 FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı'`, [o.K.tu]);
     const my = await o.gir('tu');
-    expect((await o.ist('POST', `/api/firma/${f}/kademeli-dusus-onerisi`, my, { oneri: 'Erken Denetim', gerekce: 'Üç dönem düşüş' })).json().gonderilecek).toBe('Firma Yönetimi Müdürü');
+    expect((await o.ist('POST', `/api/firma/${f}/kademeli-dusus-onerisi`, my, { oneri: 'Erken Denetim', gerekce: 'Üç dönem düşüş' })).json().gonderilecek).toBe('Strateji ve Paydaş İlişkileri Direktörü');
     expect((await o.ist('POST', `/api/firma/${f}/kademeli-dusus-onerisi`, my, { oneri: 'Erken Denetim', gerekce: 'x' })).statusCode).toBe(409);
     const v = (await o.ist('GET', '/api/firma-denetim-plani', my)).json(); expect(v.riskli.some((x: { kimlik: string }) => x.kimlik === f)).toBe(true);
     const U = `/api/firma/${f}/denetim-plani`; const B = { tur: 'Saha ve Tesis', tarih: '2026-12-10', denetci: o.K.tm, riskGerekcesi: 'Yakın İzleme' };
@@ -304,11 +306,11 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     expect((await o.ist('POST', `/api/firma-denetim/${d}/sonuc`, my, { sonuc: 'Uygun' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/firma-denetim/${d}/sonuc`, await o.gir('tm'), { sonuc: 'Uygun' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT durum, erteleme_sayisi, planlanan_tarih::text t FROM firma_denetim_plani WHERE kimlik = $1`, [d])).rows[0]).toEqual({ durum: 'Tamamlandı', erteleme_sayisi: 1, t: '2026-12-20' });
-    // Üç aylık karne özeti ve yıllık denetim programı Firma Yönetimi Müdürü onayına gider; programda İç Denetim çakışması bildirilir.
+    // Üç aylık karne özeti ve yıllık denetim programı Paydaş Yönetimi Uzmanı onayına gider; programda İç Denetim çakışması bildirilir.
     await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı' WHERE tur IN ('Üç Aylık Karne Özeti', 'Yıllık Firma Denetim Programı') AND durum = 'Bekliyor'`);
     expect((await o.ist('POST', '/api/firma/karne-ozeti', my, { donem: '2026-09-30' })).statusCode).toBe(400);
     const kz = (await o.ist('POST', '/api/firma/karne-ozeti', my, { donem: '2026-09-30', degerlendirme: 'Düşüş eğilimi izlenecek' })).json();
-    expect(kz.gonderilecek).toBe('Firma Yönetimi Müdürü'); expect(kz.ozet.firma).toBeGreaterThan(0);
+    expect(kz.gonderilecek).toBe('Strateji ve Paydaş İlişkileri Direktörü'); expect(kz.ozet.firma).toBeGreaterThan(0);
     expect((await o.ist('POST', '/api/firma/karne-ozeti', my, { donem: '2026-09-30', degerlendirme: 'x' })).statusCode).toBe(409);
     // YG-1662: onaylanan özet Direktöre İncelendi Olarak Kaydet kartıyla gider; onay düğmesi yoktur.
     const kk = (await o.sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Üç Aylık Karne Özeti' AND nesne_kimligi = '2026-09-30' AND durum = 'Bekliyor'`)).rows[0].kimlik;
@@ -317,7 +319,7 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     expect((await o.ist('POST', `/api/is/${ki.kimlik}/karar`, await o.gir('btd'), { karar: 'İncelendi' })).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/firma-denetim-programi', fym, { yil: 2026, aciklama: 'P' })).statusCode).toBe(404);
     const pr = (await o.ist('POST', '/api/firma-denetim-programi', my, { yil: 2026, aciklama: 'Risk esaslı program' })).json();
-    expect(pr.gonderilecek).toBe('Firma Yönetimi Müdürü'); expect(Array.isArray(pr.cakisma)).toBe(true);
+    expect(pr.gonderilecek).toBe('Strateji ve Paydaş İlişkileri Direktörü'); expect(Array.isArray(pr.cakisma)).toBe(true);
     expect((await o.ist('POST', '/api/firma-denetim-programi', my, { yil: 2026, aciklama: 'Tekrar' })).statusCode).toBe(409);
     // YG-1655: Dönem Kartlarını Kaydet — yalnız Müdür Yardımcısı, dönem başına bir kez.
     expect((await o.ist('POST', '/api/firma/donem-kartlari/kaydet', fym, { donem: '2026-09-30' })).statusCode).toBe(404);
@@ -326,7 +328,7 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     // İlk dönem izlemesi: dönem puanı oluşmamış yeni aktif firma listelenir.
     const yeni = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref, ag_statusu, kayit_asamasi, kabul_karar_zamani) VALUES ($1,'Yeni Tersane','Çözüm Ortağı',$2,'Aktif','Onaylı', now() - interval '20 days') RETURNING kimlik`, [`S-YN${Date.now()}`, o.K.ds])).rows[0].kimlik;
     expect((await o.ist('GET', '/api/firma/donem-kartlari', fym)).json().ilkDonem.some((x: { kimlik: string; gun: number }) => x.kimlik === yeni && x.gun >= 19 && x.gun <= 21)).toBe(true);
-    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Firma Yönetimi Müdür Yardımcısı')`, [o.K.tu]);
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı')`, [o.K.tu]);
   });
   it('T-YG1648-KALITE: aylık sicil veri kalitesi, yıldönümü paketi silsileyle onaya gider', async () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref, ag_statusu, kayit_asamasi, vergi_no, kabul_karar_zamani, guncelleme_zamani) VALUES ($1,'Yıldönümü Tersanesi','Çözüm Ortağı',$2,'Aktif','Onaylı','12AB','2024-03-10T10:00:00Z', now() - interval '400 days') RETURNING kimlik`, [`S-YD${Date.now()}`, o.K.ds])).rows[0].kimlik;
@@ -340,9 +342,9 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     const v = (await o.ist('GET', '/api/sicil/kalite', sc)).json();
     expect(v.yildonumu.some((x: { firma: string }) => x.firma === f)).toBe(true); expect(v.guncellenmeyen.some((x: { kimlik: string }) => x.kimlik === f)).toBe(true);
     expect((await o.ist('POST', `/api/sicil/yildonumu/${f}/onaya-gonder`, sc, {})).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/sicil/yildonumu/${f}/onaya-gonder`, sc, { degerlendirme: 'Belgeler güncel.' })).json().gonderilecek).toBe('Firma Yönetimi Yöneticisi');
+    expect((await o.ist('POST', `/api/sicil/yildonumu/${f}/onaya-gonder`, sc, { degerlendirme: 'Belgeler güncel.' })).json().gonderilecek).toBe('Strateji ve Paydaş İlişkileri Direktörü'); // R01: Uzman hazırlar, Direktör onaylar
     const k = await o.kart('Kayıt Yıldönümü Paketi', f);
-    expect(k.zincir[0]).toBe((await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Firma Yönetimi Yöneticisi'`)).rows[0].kimlik);
+    expect(k.zincir[0]).toBe((await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü'`)).rows[0].kimlik);
     expect((await o.ist('POST', `/api/sicil/yildonumu/${f}/onaya-gonder`, sc, { degerlendirme: 'x' })).statusCode).toBe(409);
     expect((await o.ist('GET', '/api/sicil/kalite', await o.gir('ds'))).statusCode).toBe(404);
   });
@@ -365,17 +367,17 @@ describe('saha penceresi ve bağımlılık (YG-310)', () => {
 });
 
 describe('ikiz görevde statü önerisi (ROL-1, CEO 10.12.2026)', () => {
-  it('Sicil Sorumlusu ile Firma Yönetimi Müdürü aynı kişideyse öneri Direktöre düşer; hazırlayan karar veremez', async () => {
+  it('Paydaş Yönetimi Uzmanı aynı kişideyse öneri Direktöre düşer; hazırlayan karar veremez', async () => {
     const f = await firma();
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Sicil Sorumlusu' ON CONFLICT DO NOTHING`, [o.K.fym]);
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı' ON CONFLICT DO NOTHING`, [o.K.fym]);
     const ikiz = await o.gir('fym');
     expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, ikiz, { risk: 'Yakın İzleme', gerekce: 'Sicil değerlendirmesi' })).statusCode).toBe(200);
     const k = (await o.sup.query(`SELECT r.rol_adi FROM is_karti c JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE c.tur = 'Firma Statü Önerisi' AND c.nesne_kimligi = $1 AND c.durum = 'Bekliyor'`, [f])).rows[0];
-    expect(k.rol_adi).toBe('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');
+    expect(k.rol_adi).toBe('Strateji ve Paydaş İlişkileri Direktörü');
     const r = await o.ist('POST', `/api/firma/${f}/statu`, ikiz, { risk: 'Yakın İzleme', gerekce: 'Karar' });
     expect(r.statusCode).toBe(403); expect(r.json().hata).toContain('Görev ayrılığı');
     expect((await o.ist('POST', `/api/firma/${f}/statu`, await o.gir('btd'), { risk: 'Yakın İzleme', gerekce: 'Karar' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT risk_derecesi FROM kurulus WHERE kimlik = $1`, [f])).rows[0].risk_derecesi).toBe('Yakın İzleme');
-    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Sicil Sorumlusu')`, [o.K.fym]);
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı')`, [o.K.fym]);
   });
 });

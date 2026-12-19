@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // CEO 06.11.2026: Kasım başında bilanço ve bütçe dönemi; Aralık 2. hafta nihai onay; Kasımda gelecek yıl takvimi.
-const KADRO = { bceo: 'CEO', gmy: 'Genel Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', hud: 'Hukuk ve Uyum Direktörü', mfm: 'Muhasebe ve Finans Müdürü', ikm: 'İnsan Kaynakları Müdürü', bim: 'Bilgi İşlem Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { bceo: 'CEO', gmy: 'Genel Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', mfm: 'Muhasebe ve Finans Uzmanı', ikm: 'İnsan Kaynakları Uzmanı', bim: 'Bilgi İşlem Uzmanı', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_butce', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

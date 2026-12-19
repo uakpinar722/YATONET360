@@ -435,45 +435,45 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
         {(veri.zincirde ?? []).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}
       </>)}
       {!aranan && <>
-      {ben.roller.some((r) => ['Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'].includes(r.rol_adi)) && <AskiAcikIsler />}
-      {ben.roller.some((r) => r.rol_adi === 'Sicil Sorumlusu') && <SuresiDolmusBelgeler />}
-      {ben.roller.some((r) => ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'].includes(r.rol_adi)) && <SicilKalitesi />}
+      {ben.roller.some((r) => ['Paydaş Yönetimi Uzmanı'].includes(r.rol_adi)) && <AskiAcikIsler />}
+      {ben.roller.some((r) => r.rol_adi === 'Paydaş Yönetimi Uzmanı') && <SuresiDolmusBelgeler />}
+      {ben.roller.some((r) => ['Paydaş Yönetimi Uzmanı'].includes(r.rol_adi)) && <SicilKalitesi />}
       <DonemKartlari />
       <FirmaDenetimPlani />
-      {ben.roller.some((r) => ['Firma Yönetimi Yöneticisi', 'Firma Yönetimi Müdür Yardımcısı', 'Firma Yönetimi Müdürü'].includes(r.rol_adi)) && <KabulSistemi />}
-      {ben.roller.some((r) => r.rol_adi === 'Hukuk ve Uyum Direktörü') && <HukukGorusleri />}
-      {ben.roller.some((r) => ['Teknik Müdür', 'İSG Sorumlusu'].includes(r.rol_adi)) && <BirimGorusleri />}
-      {ben.roller.some((r) => r.rol_adi === 'İSG Sorumlusu') && <IsgIsiDurdur />}
+      {ben.roller.some((r) => ['Paydaş Yönetimi Uzmanı'].includes(r.rol_adi)) && <KabulSistemi />}
+      {ben.roller.some((r) => r.rol_adi === 'Hukuk, Risk ve Uyum Direktörü') && <HukukGorusleri />}
+      {ben.roller.some((r) => ['Teknik Müdür', 'Risk Uzmanı'].includes(r.rol_adi)) && <BirimGorusleri />}
+      {ben.roller.some((r) => r.rol_adi === 'Risk Uzmanı') && <IsgIsiDurdur />}
       {lgm && <SikayetTeknikGorusleri />}
       {lgm && <KanitTaleplerim />}
-      {ben.roller.some((r) => ['İç Denetçi', 'İç Denetim Müdürü'].includes(r.rol_adi)) && <OrneklemIncelemelerim />}
-      {ben.roller.some((r) => ['Hukuk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'].includes(r.rol_adi)) && <YurtDisiUygunluk />}
-      {ben.roller.some((r) => r.rol_adi === 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü') && <KabulItirazlari />}
-      {ben.roller.some((r) => r.rol_adi === 'Muhasebe ve Finans Müdür Yardımcısı') && <MaliKontrol />}
-      {ben.roller.some((r) => r.rol_adi === 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)') && <SigortaTutarKontrol />}
+      {ben.roller.some((r) => ['Risk Uzmanı'].includes(r.rol_adi)) && <OrneklemIncelemelerim />}
+      {ben.roller.some((r) => ['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'].includes(r.rol_adi)) && <YurtDisiUygunluk />}
+      {ben.roller.some((r) => r.rol_adi === 'Genel Müdür Yardımcısı') && <KabulItirazlari />}
+      {ben.roller.some((r) => r.rol_adi === 'Muhasebe ve Finans Uzmanı') && <MaliKontrol />}
+      {ben.roller.some((r) => r.rol_adi === 'Muhasebe ve Finans Uzmanı') && <SigortaTutarKontrol />}
       {ben.roller.some((r) => r.rol_adi === 'Teknik ve Operasyon Direktörü') && <KapasiteIstisnaKarar />}
-      {ben.roller.some((r) => ['Tedarik Müdür Yardımcısı', 'Tedarik Yönetimi Müdürü'].includes(r.rol_adi)) && <TedarikGostergeleri />}
-      {ben.roller.some((r) => ['Tedarik Müdür Yardımcısı', 'Tedarik Yönetimi Müdürü'].includes(r.rol_adi)) && <KaynakRisk mudur={ben.roller.some((r) => r.rol_adi === 'Tedarik Yönetimi Müdürü')} />}
+      {ben.roller.some((r) => ['Tedarik Uzmanı'].includes(r.rol_adi)) && <TedarikGostergeleri />}
+      {ben.roller.some((r) => ['Tedarik Uzmanı'].includes(r.rol_adi)) && <KaynakRisk mudur={ben.roller.some((r) => r.rol_adi === 'Tedarik Uzmanı')} />}
       {ben.roller.some((r) => r.rol_adi === 'Operasyon Müdürü') && <MudurlukGostergeleri />}
-      {ben.roller.some((r) => ['Kalite Yöneticisi', 'Kalite Müdür Yardımcısı', 'Kalite Müdürü'].includes(r.rol_adi)) && <EksikKontrolKayitlari />}
-      {ben.roller.some((r) => ['Kalite Müdür Yardımcısı', 'Kalite Müdürü'].includes(r.rol_adi)) && <KaliteVeriDogrulama />}
-      {ben.roller.some((r) => ['Risk ve Kalite Direktörü', 'Kalite Müdürü'].includes(r.rol_adi)) && <OlayIzleme rkd={ben.roller.some((r) => r.rol_adi === 'Risk ve Kalite Direktörü')} km={ben.roller.some((r) => r.rol_adi === 'Kalite Müdürü')} />}
-      {ben.roller.some((r) => ['Operasyon Yöneticisi', 'Operasyon Müdürü', 'Operasyon Müdür Yardımcısı'].includes(r.rol_adi)) && <OperasyonPano />}
-      {ben.roller.some((r) => ['Teknik Yönetici', 'Kalite Müdürü'].includes(r.rol_adi)) && <SerbestBirakmaOnaylari />}
+      {ben.roller.some((r) => ['Kalite Uzmanı'].includes(r.rol_adi)) && <EksikKontrolKayitlari />}
+      {ben.roller.some((r) => ['Kalite Uzmanı'].includes(r.rol_adi)) && <KaliteVeriDogrulama />}
+      {ben.roller.some((r) => ['Hukuk, Risk ve Uyum Direktörü', 'Kalite Uzmanı'].includes(r.rol_adi)) && <OlayIzleme rkd={ben.roller.some((r) => r.rol_adi === 'Hukuk, Risk ve Uyum Direktörü')} km={ben.roller.some((r) => r.rol_adi === 'Kalite Uzmanı')} />}
+      {ben.roller.some((r) => ['Operasyon Müdürü'].includes(r.rol_adi)) && <OperasyonPano />}
+      {ben.roller.some((r) => ['Teknik Müdür', 'Hukuk, Risk ve Uyum Direktörü'].includes(r.rol_adi)) && <SerbestBirakmaOnaylari />}
       {ben.roller.some((r) => r.rol_adi === 'Teknik Uzman') && <SahaDogrulamalari />}
-      {ben.roller.some((r) => ['Teknik Yönetici', 'Teknik Müdür', 'Teknik Müdür Yardımcısı'].includes(r.rol_adi)) && <TeknikPano />}
+      {ben.roller.some((r) => ['Teknik Müdür'].includes(r.rol_adi)) && <TeknikPano />}
       {ben.roller.some((r) => r.rol_adi === 'Teknik Uzman') && <Raporlarim />}
-      {ben.roller.some((r) => r.rol_adi === 'Kalite Uzmanı (Kalite Kontrolör)') && <KalitePano />}
-      {ben.roller.some((r) => r.rol_adi === 'Kalite Uzmanı (Kalite Kontrolör)') && <KaliteTakvim />}
-      {ben.roller.some((r) => ['Kalite Müdür Yardımcısı', 'Kalite Müdürü', 'Risk ve Kalite Direktörü'].includes(r.rol_adi)) && <KritikUygunsuzlukAcil rkd={ben.roller.some((r) => r.rol_adi === 'Risk ve Kalite Direktörü')} />}
-      {ben.roller.some((r) => ['Kalite Müdür Yardımcısı', 'Kalite Müdürü'].includes(r.rol_adi)) && <EksikKalitePlanlari />}
-      {ben.roller.some((r) => ['Kalite Müdür Yardımcısı', 'Kalite Müdürü', 'Kalite Yöneticisi'].includes(r.rol_adi)) && <KalibrasyonEnvanteri />}
-      {ben.roller.some((r) => ['Tedarik Yöneticisi', 'Tedarik Müdür Yardımcısı', 'Tedarik Yönetimi Müdürü'].includes(r.rol_adi)) && <TedarikPano />}
-      {ben.roller.some((r) => r.rol_adi === 'Tedarik Sorumlusu') && <TedarikSorumlusuPano />}
-      {ben.roller.some((r) => ['Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü'].includes(r.rol_adi)) && <MaliErkenUyarilar />}
-      {ben.roller.some((r) => ['Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı'].includes(r.rol_adi)) && <MasrafBelgeKontrol yenile={yenile} />}
-      {ben.roller.some((r) => ['Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdürü', 'Ticari İşler Direktörü'].includes(r.rol_adi)) && <EkipSureleri />}
-      {ben.roller.some((r) => ['Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü'].includes(r.rol_adi)) && <TahsilatIzleme />}
+      {ben.roller.some((r) => r.rol_adi === 'Kalite Uzmanı') && <KalitePano />}
+      {ben.roller.some((r) => r.rol_adi === 'Kalite Uzmanı') && <KaliteTakvim />}
+      {ben.roller.some((r) => ['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'].includes(r.rol_adi)) && <KritikUygunsuzlukAcil rkd={ben.roller.some((r) => r.rol_adi === 'Hukuk, Risk ve Uyum Direktörü')} />}
+      {ben.roller.some((r) => ['Kalite Uzmanı'].includes(r.rol_adi)) && <EksikKalitePlanlari />}
+      {ben.roller.some((r) => ['Kalite Uzmanı'].includes(r.rol_adi)) && <KalibrasyonEnvanteri />}
+      {ben.roller.some((r) => ['Tedarik Uzmanı', 'Teknik ve Operasyon Direktörü'].includes(r.rol_adi)) && <TedarikPano />}
+      {ben.roller.some((r) => r.rol_adi === 'Tedarik Uzmanı') && <TedarikSorumlusuPano />}
+      {ben.roller.some((r) => ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'].includes(r.rol_adi)) && <MaliErkenUyarilar />}
+      {ben.roller.some((r) => ['Muhasebe ve Finans Uzmanı'].includes(r.rol_adi)) && <MasrafBelgeKontrol yenile={yenile} />}
+      {ben.roller.some((r) => ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'].includes(r.rol_adi)) && <EkipSureleri />}
+      {ben.roller.some((r) => ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'].includes(r.rol_adi)) && <TahsilatIzleme />}
       {lgm && <HaftaVeGecmis veri={veri} />}
       {lgm && <><GelenIletiler /><PostaKutulari haric={['operasyon']} /><WhatsappSablonlari /><IhbarTaslaklari /><SantralGorusmelerim /><DuyuruSeritleri /><PazarlamaIletileri /><ButceKapanislari /><RamakKala /><OzelGunler /><GozdenGecirmeler /><IsListeleri /><KonumPlani /><DosyaHaritasi /></>}
       <Bolum b="Yaklaşan Toplantılar" />{veri.toplantilar.length === 0 && <Bos m="Yaklaşan toplantınız bulunmamaktadır." adim="Toplantıya davet edildiğinizde burada görünür." />}
@@ -524,7 +524,7 @@ function TedarikSorumlusuPano() {
   </>;
 }
 
-/** YG-1592, YG-1593: Dağıtım Bekleyen Talepler (Tedarik Sorumlusu seçimi, Onayla / Gerekçeyle İade Et) ve Ekip Uyarıları. */
+/** YG-1592, YG-1593: Dağıtım Bekleyen Talepler (Tedarik Uzmanı seçimi, Onayla / Gerekçeyle İade Et) ve Ekip Uyarıları. */
 function TedarikPano() {
   const [v, setV] = useState<{ bekleyen: { kimlik: string; kayit_no: string; dosya_no: string | null; oncelik: string; son_zaman: string | null; cikar?: string | null }[]; uyarilar: { siparis_no: string; tur: string }[]; sorumlular: { kimlik: string; ad_soyad: string }[]; dagitir: boolean; supheli?: { kimlik: string; baslik: string; ozet: string | null }[] } | null>(null);
   const [sec, setSec] = useState<Record<string, string>>({}); const [iade, setIade] = useState<Record<string, string>>({}); const [m, setM] = useState('');
@@ -538,7 +538,7 @@ function TedarikPano() {
         <button className="btn hayir" onClick={() => void istek(`/malzeme-giris/${x.kimlik}/kullanimi-durdur`, {}).then(() => { setM('Ürünün kullanımı durduruldu ve karantinaya alındı.'); return yk(); }).catch((e) => setM(e.message))}>Kullanımı Durdur ve Karantinaya Al</button></div>)}</>}
     <Bolum b="Dağıtım Bekleyen Talepler" />{m && <div className="not" role="status">{m}</div>}
     {v.bekleyen.length === 0 ? <Bos m="Dağıtım bekleyen talep bulunmamaktadır." adim="Onaylanan idari talep dağıtıma hazır olduğunda burada görünür." /> : v.bekleyen.map((x) => { const kl = x.son_zaman ? kalan(x.son_zaman) : null; return <div key={x.kimlik} className={`ozet kart-sol${x.oncelik === 'Kritik' ? ' hata' : ''}`}><div className="ust2"><b>{x.kayit_no}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</b>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</div><div><Rozet s={ONCELIK[x.oncelik] ?? 'gri'} c={x.oncelik} /></div>{x.cikar && <ParcaliSatir parcalar={[`Çıkar Çatışması → Yeniden Atama: ${x.cikar}`]} />}
-      {v.dagitir && <><label htmlFor={`td-${x.kimlik}`}>Tedarik Sorumlusu</label><select required id={`td-${x.kimlik}`} value={sec[x.kimlik] ?? ''} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{v.sorumlular.map((s) => <option key={s.kimlik} value={s.kimlik}>{s.ad_soyad}</option>)}</select>
+      {v.dagitir && <><label htmlFor={`td-${x.kimlik}`}>Tedarik Uzmanı</label><select required id={`td-${x.kimlik}`} value={sec[x.kimlik] ?? ''} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{v.sorumlular.map((s) => <option key={s.kimlik} value={s.kimlik}>{s.ad_soyad}</option>)}</select>
         <label htmlFor={`ti-${x.kimlik}`}>İade Gerekçesi (Teknik Şart Eksikse)</label><input id={`ti-${x.kimlik}`} value={iade[x.kimlik] ?? ''} onChange={(e) => setIade({ ...iade, [x.kimlik]: e.target.value })} />
         <div className="dugmeler"><button className="btn evet" disabled={!sec[x.kimlik]} onClick={() => is(x.kimlik, { sorumlu: sec[x.kimlik] }, 'Talep atandı.')}>Onayla</button><button className="btn hayir" disabled={!(iade[x.kimlik] ?? '').trim()} onClick={() => is(x.kimlik, { iadeGerekcesi: iade[x.kimlik] }, 'Talep iade edildi.')}>Gerekçeyle İade Et</button></div></>}</div>; })}
     {v.supheli && <GeriCagirma />}
@@ -554,7 +554,7 @@ function KalitePano() {
   if (!v) return null;
   const kod: Record<string, string> = { 'Bekletme': 'H', 'Tanıklık': 'W', 'Belge İnceleme': 'R' };
   return <>
-    {v.kritik.map((u) => <div key={u.kimlik} className="hata kart-sol"><div className="ust2"><b>Kritik Uygunsuzluk · Kontrol Noktası Açık Kalır</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.dosya_no)} · ${yz(u.uygunsuzluk_no)} · ${yz(u.gercek_durum)}`} /><div className="not">Karar seviyesi: Kalite Müdürü ve Teknik Müdür.</div></div>)}
+    {v.kritik.map((u) => <div key={u.kimlik} className="hata kart-sol"><div className="ust2"><b>Kritik Uygunsuzluk · Kontrol Noktası Açık Kalır</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.dosya_no)} · ${yz(u.uygunsuzluk_no)} · ${yz(u.gercek_durum)}`} /><div className="not">Karar seviyesi: Kalite Uzmanı ve Teknik Müdür.</div></div>)}
     <Bolum b="Kontrol Noktalarım" />
     {v.noktalar.length === 0 ? <Bos m="Açık kontrol noktanız bulunmamaktadır." adim="Dosyanıza kontrol noktası planlandığında burada görünür." /> : v.noktalar.map((n) => { const kl = kalan(n.planlanan_zaman); return <div key={n.kimlik} className="ozet kart-sol"><div className="ust2"><b>{n.kontrol_noktasi_no} · {n.nokta_turu}{kod[n.nokta_turu] ? ` (${kod[n.nokta_turu]})` : ''}</b><Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} /></div><ParcaliSatir metin={`${yz(n.dosya_no)} · ${yz(n.is_emri_no)}${yz(n.kalem ? ` · ${n.kalem}` : '')} · ${yz(n.kontrol_ozelligi)}${yz(n.kabul_sinifi ? ` · Kabul Sınıfı ${n.kabul_sinifi}` : '')}${yz(n.sonuc ? ` · ${n.sonuc}` : '')}`} /></div>; })}
   </>;
@@ -591,7 +591,7 @@ function SerbestBirakmaOnaylari() {
     {v.map((k) => <div key={k.kimlik} className="ozet kart-sol"><div className="ust2"><b>{k.dosya_no} · {k.kontrol_noktasi_no} · {k.nokta_turu}</b><Rozet s="sari" c="Onayınızı Bekliyor" /></div>
       <ParcaliSatir metin={`${yz(k.is_emri_no)} · ${yz(k.kontrol_ozelligi)} · Kabul ölçütü: ${yz(k.kabul_olcutu)}`} />
       <div className="not">Kalite Uzmanı sonucu: {k.sonuc}{k.gonderen ? ` · Gönderen: ${k.gonderen}` : ''}{k.kanit_belge_ref && k.kanit_surum ? <> · <a href={`/api/belge/${k.kanit_belge_ref}/surum/${k.kanit_surum}/indir`} target="_blank" rel="noreferrer">Kanıtı Aç</a></> : null}</div>
-      <ParcaliSatir metin={`Teknik Yönetici: ${yz(k.teknikYonetici)} · Kalite Müdürü: ${yz(k.kaliteMuduru)}`} />
+      <ParcaliSatir metin={`Teknik Müdür: ${yz(k.teknikYonetici)} · Kalite Uzmanı: ${yz(k.kaliteMuduru)}`} />
       <label htmlFor={`sb-${k.kimlik}`}>İade Gerekçesi</label><input id={`sb-${k.kimlik}`} value={g[k.kimlik] ?? ''} onChange={(e) => setG({ ...g, [k.kimlik]: e.target.value })} />
       <div className="dugmeler"><button className="btn evet" onClick={() => is(k.kimlik, 'serbest-birak', {}, 'Serbest bırakma kararınız kaydedildi.')}>Serbest Bırak</button>
         <button className="btn hayir" disabled={!(g[k.kimlik] ?? '').trim()} onClick={() => is(k.kimlik, 'iade', { gerekce: g[k.kimlik] }, 'Kalite Uzmanına gerekçeyle iade edildi.')}>Gerekçeyle İade Et</button></div>
@@ -632,9 +632,9 @@ function TeknikPano() {
       {u.hedef && <div><SonTarih zaman={u.hedef} gecikmis={new Date(u.hedef).getTime() < Date.now()} /></div>}
       <ParcaliSatir parcalar={[`Zorunluluk Gerekçesi: ${u.ozet}`]} />
       {(u.ikazlar ?? []).map((x) => <ParcaliSatir key={x.tur} parcalar={[`${x.tur}: ${tarihSaat(x.zaman)} · ${x.alici}`]} />)}
-      {u.tur === 'Saha Sorumlusu Gerekiyor' && (u.ikazlar ?? []).length === 0 && <ParcaliSatir parcalar={['İkaz: Kalan süre dörtte bire inince Teknik Müdüre ön uyarı, süre aşılınca Teknik Müdüre ve Direktöre bildirim gider']} />}
-      {v.atar && u.tur === 'Saha Sorumlusu Gerekiyor' && <div className="dugmeler"><GitDugmesi no={u.dosya_no} bolum="Dosya Ekibi">Atama Yap</GitDugmesi></div>}
-      {!v.mudur && u.tur === 'Saha Sorumlusu Gerekiyor' && <button className="btn2 kucuk ertele" onClick={() => void istek(`/dosya/${u.dosya}/saha-sorumlusu-bildir`, {}).then(() => setM('Teknik Müdüre bildirildi.')).catch((e) => setM(e.message))}>Teknik Müdüre Bildir</button>}</div>; })}
+      {u.tur === 'Saha Koordinatörü Gerekiyor' && (u.ikazlar ?? []).length === 0 && <ParcaliSatir parcalar={['İkaz: Kalan süre dörtte bire inince Teknik Müdüre ön uyarı, süre aşılınca Teknik Müdüre ve Direktöre bildirim gider']} />}
+      {v.atar && u.tur === 'Saha Koordinatörü Gerekiyor' && <div className="dugmeler"><GitDugmesi no={u.dosya_no} bolum="Dosya Ekibi">Atama Yap</GitDugmesi></div>}
+      {!v.mudur && u.tur === 'Saha Koordinatörü Gerekiyor' && <button className="btn2 kucuk ertele" onClick={() => void istek(`/dosya/${u.dosya}/saha-sorumlusu-bildir`, {}).then(() => setM('Teknik Müdüre bildirildi.')).catch((e) => setM(e.message))}>Teknik Müdüre Bildir</button>}</div>; })}
     <Bolum b={v.mudur ? 'Teknik Müdürlük Dosyaları' : 'Teknik Gözetim Dosyaları'} ad={v.mudur ? 'Müdürlük Dosyaları' : 'Gözetim Dosyaları'} />
     {v.dosyalar.length === 0 ? <Bos m="Gözetiminizde dosya bulunmamaktadır." adim="Gözetiminize dosya verildiğinde burada listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Yat</th><th>Öncelik</th><th>Teknik Rapor</th></tr></thead><tbody>{v.dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Dosya"><DosyaBag no={d.dosya_no} /></td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Öncelik"><Rozet s={ONCELIK[d.oncelik] ?? 'gri'} c={d.oncelik} /></td><td data-ad="Teknik Rapor">{d.rapor ?? '—'}</td></tr>)}</tbody></STablo></div>}
     {!v.mudur && <GozetimNotu dosyalar={v.dosyalar} yenile={() => setGn(gn + 1)} />}
@@ -695,16 +695,16 @@ function KarneItirazlari() {
       <div className="dugmeler">{['Kabul', 'Kısmi Kabul', 'Ret'].map((k) => <button key={k} className={k === 'Ret' ? 'btn hayir' : k === 'Kabul' ? 'btn evet' : 'btn2'} disabled={!(g[x.kimlik] ?? '').trim()} onClick={() => karar(x.kimlik, k)}>{k}</button>)}</div></div>)}</>;
 }
 
-/** YG-1592: atanan talepte çıkar çatışması bildirimi; talep Tedarik Yöneticisine yeniden atamaya döner. */
+/** YG-1592: atanan talepte çıkar çatışması bildirimi; talep Tedarik Uzmanına yeniden atamaya döner. */
 function CikarCatismasi({ id }: { id: string }) {
   const [ac, setAc] = useState(false); const [a, setA] = useState(''); const [m, setM] = useState('');
   if (m) return <div className="not" role="status">{m}</div>;
   if (!ac) return <button className="btn2 kucuk ertele" onClick={() => setAc(true)}>Çıkar Çatışması Bildir</button>;
   return <div className="tam"><label htmlFor={`cc-${id}`}>Açıklama</label><input required id={`cc-${id}`} value={a} onChange={(e) => setA(e.target.value)} />
-    <button className="btn2 kucuk ertele" disabled={!a.trim()} onClick={() => void istek(`/tedarik/dagitim/${id}/cikar-catismasi`, { aciklama: a }).then(() => setM('Talep yeniden atama için Tedarik Yöneticisine döndü.')).catch((e) => setM(e.message))}>Bildir</button></div>;
+    <button className="btn2 kucuk ertele" disabled={!a.trim()} onClick={() => void istek(`/tedarik/dagitim/${id}/cikar-catismasi`, { aciklama: a }).then(() => setM('Talep yeniden atama için Tedarik Uzmanına döndü.')).catch((e) => setM(e.message))}>Bildir</button></div>;
 }
 
-/** YG-1593: geri çağırma taraması (Tedarik Yönetimi Müdürü ve Müdür Yardımcısı). */
+/** YG-1593: geri çağırma taraması (Tedarik Uzmanı ve Müdür Yardımcısı). */
 function GeriCagirma() {
   const [f, setF] = useState({ parca: '', urun: '', lot: '' }); const [l, setL] = useState<{ kimlik: string; kayit_no: string; lot_no: string; kabul_karari: string | null; urun_tanimi: string; uretici_parca_no: string; siparis_no: string; dosya_no: string; dosya_durumu: string; tedarikci: string }[] | null>(null); const [h, setH] = useState('');
   const ara = () => { setH(''); void istek<NonNullable<typeof l>>(`/tedarik/geri-cagirma?${new URLSearchParams(f).toString()}`).then(setL).catch((e) => { setL(null); setH((e as Error).message); }); };
@@ -726,15 +726,15 @@ function Raporlarim() {
     {l.length === 0 ? <Bos m="Kontrolde veya son 30 günde onaylanmış raporunuz bulunmamaktadır." adim="Kontrole gönderdiğiniz rapor burada sonuçlanana kadar izlenir." /> : l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.rapor_no}</b><Rozet s={x.durum === 'Onaylandı' ? 'yesil' : x.durum === 'İade Edildi' ? 'kirmizi' : 'gri'} c={x.durum} /></div><ParcaliSatir metin={`${yz(x.rapor_turu)} · ${yz(x.dosya_no)}`} /></div>)}</>;
 }
 
-/** YG-1691, YG-1693: açık Kritik uygunsuzluklar (Acil, sayaçsız; karar seviyesi Kalite Müdürü ve Teknik Müdür). */
+/** YG-1691, YG-1693: açık Kritik uygunsuzluklar (Acil, sayaçsız; karar seviyesi Hukuk, Risk ve Uyum Direktörü ve Teknik Müdür). */
 function KritikUygunsuzlukAcil({ rkd = false }: { rkd?: boolean }) {
   const [l, setL] = useState<{ kimlik: string; uygunsuzluk_no: string; dosya_no: string; gercek_durum: string | null; statu: string; sinif: string; emniyet_isareti: boolean; direktor_sorumlu_birim?: string | null; direktor_hedef?: string | null }[]>([]);
   const [kr, setKr] = useState<Record<string, { birim: string; hedef: string; not: string }>>({}); const [m, setM] = useState('');
   const yk = () => istek<typeof l>('/kalite/kritik-uygunsuzluklar').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
-  const direktor = rkd; // YG-1694: Kararı Kaydet yalnız Risk ve Kalite Direktörü
+  const direktor = rkd; // YG-1694: Kararı Kaydet yalnız Hukuk, Risk ve Uyum Direktörü
   if (!l.length) return null;
-  return <><Bolum b="Acil" />{l.map((u) => <div key={u.kimlik} className="ozet kart-sol hata"><div className="ust2"><b>{u.sinif === 'Kritik' ? 'Kritik Uygunsuzluk' : `${u.sinif} Uygunsuzluk`}{u.emniyet_isareti ? ' · Emniyet İşaretli' : ''} · {u.dosya_no}</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.uygunsuzluk_no)} · ${yz(u.statu)}${yz(u.gercek_durum ? ` · ${u.gercek_durum}` : '')}`} />{direktor && <div className="tam">{u.direktor_sorumlu_birim && <ParcaliSatir metin={`Karar: ${yz(u.direktor_sorumlu_birim)} · Hedef ${yz(u.direktor_hedef?.split('-').reverse().join('.'))}`} />}<label htmlFor={`rk-b-${u.kimlik}`}>Sorumlu Birim</label><input id={`rk-b-${u.kimlik}`} value={kr[u.kimlik]?.birim ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), birim: e.target.value } })} /><label htmlFor={`rk-h-${u.kimlik}`}>Hedef Tarih</label><input id={`rk-h-${u.kimlik}`} type="date" value={kr[u.kimlik]?.hedef ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), hedef: e.target.value } })} /><label htmlFor={`rk-n-${u.kimlik}`}>Not</label><input id={`rk-n-${u.kimlik}`} value={kr[u.kimlik]?.not ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), not: e.target.value } })} /><button className="btn2 kucuk birincil" disabled={!kr[u.kimlik]?.birim?.trim() || !kr[u.kimlik]?.hedef} onClick={() => void istek(`/uygunsuzluk/${u.kimlik}/direktor-karar`, kr[u.kimlik]).then(() => { setM('Karar kaydedildi; Kalite Müdürü ve Teknik Müdür bilgilendirildi.'); return yk(); }).catch((e) => setM(e.message))}>Kararı Kaydet</button></div>}</div>)}{m && <div className="not" role="status">{m}</div>}</>;
+  return <><Bolum b="Acil" />{l.map((u) => <div key={u.kimlik} className="ozet kart-sol hata"><div className="ust2"><b>{u.sinif === 'Kritik' ? 'Kritik Uygunsuzluk' : `${u.sinif} Uygunsuzluk`}{u.emniyet_isareti ? ' · Emniyet İşaretli' : ''} · {u.dosya_no}</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.uygunsuzluk_no)} · ${yz(u.statu)}${yz(u.gercek_durum ? ` · ${u.gercek_durum}` : '')}`} />{direktor && <div className="tam">{u.direktor_sorumlu_birim && <ParcaliSatir metin={`Karar: ${yz(u.direktor_sorumlu_birim)} · Hedef ${yz(u.direktor_hedef?.split('-').reverse().join('.'))}`} />}<label htmlFor={`rk-b-${u.kimlik}`}>Sorumlu Birim</label><input id={`rk-b-${u.kimlik}`} value={kr[u.kimlik]?.birim ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), birim: e.target.value } })} /><label htmlFor={`rk-h-${u.kimlik}`}>Hedef Tarih</label><input id={`rk-h-${u.kimlik}`} type="date" value={kr[u.kimlik]?.hedef ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), hedef: e.target.value } })} /><label htmlFor={`rk-n-${u.kimlik}`}>Not</label><input id={`rk-n-${u.kimlik}`} value={kr[u.kimlik]?.not ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), not: e.target.value } })} /><button className="btn2 kucuk birincil" disabled={!kr[u.kimlik]?.birim?.trim() || !kr[u.kimlik]?.hedef} onClick={() => void istek(`/uygunsuzluk/${u.kimlik}/direktor-karar`, kr[u.kimlik]).then(() => { setM('Karar kaydedildi; Kalite Uzmanı ve Teknik Müdür bilgilendirildi.'); return yk(); }).catch((e) => setM(e.message))}>Kararı Kaydet</button></div>}</div>)}{m && <div className="not" role="status">{m}</div>}</>;
 }
 
 /** YG-1690: iş emri açılan dosyada eksik kalite planı, kabul matrisi veya muayene ve test planı; "Eksikliği Bildir". */
@@ -746,7 +746,7 @@ function EksikKalitePlanlari() {
   return <><Bolum b="Eksik Kalite Belgeleri" />{m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <Bos m="İş emri açılan dosyalarda eksik kalite belgesi bulunmamaktadır." adim="İş emri açılan dosyada kalite belgesi eksik kalırsa burada görünür." /> : l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><DosyaOzetAc no={x.dosya_no} ek={x.yat_adi}>{x.bildirim && <Rozet s="gri" c={`Bildirildi ${new Date(x.bildirim).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}`} />}</DosyaOzetAc>
       <div className="not">Eksik: {[x.plan_yok && 'Kalite Planı', x.matris_yok && 'Kabul Matrisi', x.itp_yok && 'Muayene ve Test Planı'].filter(Boolean).join(', ')}</div>
-      <button className="btn2 kucuk ertele" onClick={() => void istek(`/dosya/${x.kimlik}/kalite-eksikligi-bildir`, {}).then(() => { setM('Eksiklik Teknik Uzman ve Teknik Yöneticiye bildirildi.'); return yk(); }).catch((e) => setM(e.message))}>Eksikliği Bildir</button></div>)}</>;
+      <button className="btn2 kucuk ertele" onClick={() => void istek(`/dosya/${x.kimlik}/kalite-eksikligi-bildir`, {}).then(() => { setM('Eksiklik Teknik Uzman ve Teknik Müdüre bildirildi.'); return yk(); }).catch((e) => setM(e.message))}>Eksikliği Bildir</button></div>)}</>;
 }
 
 /** YG-1651: firma başvurusu ön incelemesinde birim görüşü (Teknik Müdürlük, İSG); "Görüşü Gönder". */
@@ -824,7 +824,7 @@ function MudurlukGostergeleri() {
     <GostergeTablosu satirlar={l.map((x) => ({ ad: x.ad, deger: x.deger === null ? null : `${String(x.deger).replace('.', ',')} ${x.birim}`, durum: x.durum, kirmizi: x.renk === 'kirmizi' }))} /></>;
 }
 
-/** YG-1671: İç Denetçinin kanıt talepleri (yanıtlayan LGM personeli). */
+/** YG-1671: Risk Uzmanının kanıt talepleri (yanıtlayan LGM personeli). */
 function KanitTaleplerim() {
   const [l, setL] = useState<{ kimlik: string; konu: string; son_tarih: string; denetim_no: string }[]>([]); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<typeof l>('/ic-denetim-kanit-talebi/bana').then(setL).catch(() => setL([]));
@@ -833,7 +833,7 @@ function KanitTaleplerim() {
   return <><Bolum b="Kanıt Talepleri" />{m && <div className="not" role="status">{m}</div>}
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.denetim_no}</b><SonTarih zaman={x.son_tarih} kucuk /></div><div className="not">{x.konu}</div>
       <label htmlFor={`kt-${x.kimlik}`}>Yanıtınız</label><textarea required id={`kt-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
-      <button className="btn2 kucuk birincil" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/ic-denetim-kanit-talebi/${x.kimlik}/yanit`, { yanit: g[x.kimlik] }).then(() => { setM('Yanıt İç Denetçiye iletildi.'); return yk(); }).catch((e) => setM(e.message))}>Yanıtla</button></div>)}</>;
+      <button className="btn2 kucuk birincil" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/ic-denetim-kanit-talebi/${x.kimlik}/yanit`, { yanit: g[x.kimlik] }).then(() => { setM('Yanıt Risk Uzmanına iletildi.'); return yk(); }).catch((e) => setM(e.message))}>Yanıtla</button></div>)}</>;
 }
 
 /** YG-1671 (YG-808, ¶2218): atanmış örneklem dosyalarının incelemesi; FR-KLT-011 denetim bulguları alanı. */
@@ -968,7 +968,7 @@ function KaliteTakvim() {
       {x.dosya_no ? <span className="tk-git"><GitDugmesi no={x.dosya_no}>Dosyaya Git</GitDugmesi></span> : <span />}</div>)}</div></div>}</>;
 }
 
-/** YG-1693: Olay İzleme · Günlük; Kalite Müdürünün kapsamlı kök neden önerisi; Risk ve Kalite Direktörünün yıllık Yönetim Gözden Geçirmesi. */
+/** YG-1693: Olay İzleme · Günlük; Kalite Uzmanının kapsamlı kök neden önerisi; Hukuk, Risk ve Uyum Direktörünün yıllık Yönetim Gözden Geçirmesi. */
 function OlayIzleme({ rkd, km }: { rkd: boolean; km: boolean }) {
   const [v, setV] = useState<{ uygunsuzluk: { kimlik: string; no: string; dosya_no: string; sinif: string; emniyet_isareti: boolean; statu: string }[]; durdurma: { kimlik: string; dosya_no: string; yat_adi: string; konum: string }[]; cevre: { kimlik: string; dosya_no: string; olay_turu: string }[] } | null>(null);
   const [f, setF] = useState<Record<string, string>>({}); const [se, setSe] = useState<Record<string, string[]>>({}); const [m, setM] = useState('');
@@ -982,7 +982,7 @@ function OlayIzleme({ rkd, km }: { rkd: boolean; km: boolean }) {
     {v.uygunsuzluk.map((x) => <div key={x.kimlik} className="soru"><span>{x.sinif}{x.emniyet_isareti ? ' · Emniyet İşaretli' : ''} · {x.no} · {x.dosya_no} · {x.statu}</span>
       {km && <div className="tam"><div className="not">Kapsamlı Kök Neden Önerisi (tekrarda veya etkisiz düzeltici faaliyette)</div>{SE.map((s) => <label key={s}><input type="checkbox" checked={(se[x.kimlik] ?? []).includes(s)} onChange={(e) => setSe({ ...se, [x.kimlik]: e.target.checked ? [...(se[x.kimlik] ?? []), s] : (se[x.kimlik] ?? []).filter((z) => z !== s) })} /> {s}</label>)}
         <label htmlFor={`kk-o-${x.kimlik}`}>Öneri</label><input id={`kk-o-${x.kimlik}`} value={f[`o${x.kimlik}`] ?? ''} onChange={(e) => setF({ ...f, [`o${x.kimlik}`]: e.target.value })} /><label htmlFor={`kk-b-${x.kimlik}`}>Sorumlu Birim</label><input id={`kk-b-${x.kimlik}`} value={f[`b${x.kimlik}`] ?? ''} onChange={(e) => setF({ ...f, [`b${x.kimlik}`]: e.target.value })} /><label htmlFor={`kk-h-${x.kimlik}`}>Hedef Tarih</label><input id={`kk-h-${x.kimlik}`} type="date" value={f[`h${x.kimlik}`] ?? ''} onChange={(e) => setF({ ...f, [`h${x.kimlik}`]: e.target.value })} />
-        <OnayaGonder rol="Risk ve Kalite Direktörü" className="btn2 kucuk" onClick={() => void istek(`/uygunsuzluk/${x.kimlik}/kapsamli-kok-neden`, { sistemEtkisi: se[x.kimlik] ?? [], oneri: f[`o${x.kimlik}`], birim: f[`b${x.kimlik}`], hedef: f[`h${x.kimlik}`] }).then(() => setM('Öneri Risk ve Kalite Direktörü kararına gönderildi.')).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div>}</div>)}
+        <OnayaGonder rol="Hukuk, Risk ve Uyum Direktörü" className="btn2 kucuk" onClick={() => void istek(`/uygunsuzluk/${x.kimlik}/kapsamli-kok-neden`, { sistemEtkisi: se[x.kimlik] ?? [], oneri: f[`o${x.kimlik}`], birim: f[`b${x.kimlik}`], hedef: f[`h${x.kimlik}`] }).then(() => setM('Öneri Hukuk, Risk ve Uyum Direktörü kararına gönderildi.')).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div>}</div>)}
     {rkd && <><Bolum b="Kalite ve İSG Yönetim Gözden Geçirmesi · Yıllık" />
       <label htmlFor="ygg-y">Yıl</label><input id="ygg-y" inputMode="numeric" value={f.yil ?? String(new Date().getFullYear())} onChange={(e) => setF({ ...f, yil: e.target.value })} />
       <label htmlFor="ygg-g">Girdiler</label><textarea id="ygg-g" value={f.girdiler ?? ''} onChange={(e) => setF({ ...f, girdiler: e.target.value })} /><label htmlFor="ygg-k">Kararlar</label><textarea id="ygg-k" value={f.kararlar ?? ''} onChange={(e) => setF({ ...f, kararlar: e.target.value })} /><label htmlFor="ygg-e">Eylemler</label><textarea id="ygg-e" value={f.eylemler ?? ''} onChange={(e) => setF({ ...f, eylemler: e.target.value })} />
@@ -1010,7 +1010,7 @@ function EksikKontrolKayitlari() {
       {!x.istendi && x.kontrolor_adi && <button className="btn2 kucuk ertele" onClick={() => void istek(`/kalite/eksik-kontrol-kaydi/${x.kimlik}/duzeltme-iste`, {}).then(() => { setM('Düzeltme kontrolörden istendi.'); return yk(); }).catch((e) => setM(e.message))}>Düzeltme İste</button>}</div>)}</>;
 }
 
-/** YG-1701 (A53-Z1): şikâyette Teknik Yöneticiden istenen teknik görüş; onay kademesi değildir, "Görüşü Gönder". */
+/** YG-1701 (A53-Z1): şikâyette Teknik Müdürden istenen teknik görüş; onay kademesi değildir, "Görüşü Gönder". */
 function SikayetTeknikGorusleri() {
   const [l, setL] = useState<{ kimlik: string; soru: string; kayit_no: string; dosya_no: string; konu: string | null; isteyen: string }[]>([]); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<typeof l>('/sikayet-teknik-gorus/bekleyen').then(setL).catch(() => setL([]));
@@ -1022,7 +1022,7 @@ function SikayetTeknikGorusleri() {
       <button className="btn2 kucuk birincil" disabled={!g[x.kimlik]?.trim()} onClick={() => void istek(`/sikayet-teknik-gorus/${x.kimlik}/gonder`, { gorus: g[x.kimlik] }).then(() => { setM('Görüş şikâyet kaydına bağlandı ve talep edene gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Görüşü Gönder</button></div>)}</>;
 }
 
-/** YG-1670: İSG Sorumlusu "İşi Durdur": ciddi ve yakın tehlikede sahadaki aktif işi durdurur; yeniden başlatma izni Teknik Müdürde. */
+/** YG-1670: Risk Uzmanı "İşi Durdur": ciddi ve yakın tehlikede sahadaki aktif işi durdurur; yeniden başlatma izni Teknik Müdürde. */
 function IsgIsiDurdur() {
   const [l, setL] = useState<{ kimlik: string; dosya_no: string; yat_adi: string; konum: string; aktif: number; firmalar: string | null }[]>([]); const [n, setN] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<typeof l>('/isg/sahadaki-isler').then(setL).catch(() => setL([]));
@@ -1067,13 +1067,13 @@ function SicilKalitesi() {
     {v.yildonumu.map((x) => <div key={x.firma} className="ozet kart-sol"><div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan} · Kayıt Yıldönümü</b>{x.son_zaman && <SonTarih zaman={x.son_zaman} kucuk />}</div>
       <ParcaliSatir metin={`Belge: ${yz(x.gecerli_belge)} geçerli, ${yz(x.dolan_belge)} süresi dolmuş · Personel: ${yz(x.personel)} · Tesis: ${yz(x.tesis)} · Ekipman: ${yz(x.ekipman)} (${yz(x.kullanilamaz_ekipman)} kullanılamaz)`} />
       {v.hazirlar && <><label htmlFor={`yd-${x.firma}`}>Gözden Geçirme Değerlendirmesi</label><textarea required id={`yd-${x.firma}`} rows={2} value={g[x.firma] ?? ''} onChange={(e) => setG({ ...g, [x.firma]: e.target.value })} />
-        <div className="dugmeler"><OnayaGonder rol="Firma Yönetimi Yöneticisi" className="btn2 kucuk" disabled={!g[x.firma]?.trim()} onClick={() => void istek(`/sicil/yildonumu/${x.firma}/onaya-gonder`, { degerlendirme: g[x.firma] }).then(() => { setM('Paket Firma Yönetimi Yöneticisine gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}</div>)}
+        <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!g[x.firma]?.trim()} onClick={() => void istek(`/sicil/yildonumu/${x.firma}/onaya-gonder`, { degerlendirme: g[x.firma] }).then(() => { setM('Paket Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}</div>)}
     {v.guncellenmeyen.length > 0 && <><Bolum b="12 Aydır Güncellenmeyen Kayıtlar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sicil No</th><th>Ticari Unvan</th><th className="sut-dar">Son Güncelleme</th></tr></thead>
       <tbody>{v.guncellenmeyen.map((x) => <tr key={x.kimlik}><td data-ad="Sicil No" className="sut-dar"><b>{x.sicil_no}</b></td><td data-ad="Ticari Unvan">{x.ticari_unvan}</td><td data-ad="Son Güncelleme" className="sut-dar">{tarih(x.guncelleme_zamani)}</td></tr>)}</tbody></STablo></div></>}
   </details>;
 }
 
-/** YG-1650 (A37): Dağıtım Bekleyen Başvurular ("Sicil Sorumlusuna Ata"), kabul sistemi aylık göstergeleri, yıllık iyileştirme önerisi. */
+/** YG-1650 (A37): Dağıtım Bekleyen Başvurular ("Paydaş Yönetimi Uzmanına Ata"), kabul sistemi aylık göstergeleri, yıllık iyileştirme önerisi. */
 function KabulSistemi() {
   type G = { ay: string; basvuru: number; on_inceleme: number; karar: number; onayli: number; kosullu: number; reddedildi: number; ort_gun: string | null; sure_asimi: number };
   const [v, setV] = useState<{ dagitim: { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; olusturma_zamani: string; basvuru_kanali: string | null; beyan_teyidi: string | null; mukerrer_karari: string | null }[]; sorumlular: { kimlik: string; ad_soyad: string }[]; gostergeler: G[]; yillik: { yil: string; son_zaman: string | null } | null; aylik: { ay: string; son_zaman: string | null } | null; atar: boolean; hazirlar: boolean } | null>(null);
@@ -1083,22 +1083,22 @@ function KabulSistemi() {
   if (!v) return null;
   return <details><summary><span className="oz-bas">Kabul Sistemi</span><span className="oz-ek">{v.dagitim.length} dağıtım bekleyen başvuru</span></summary><Talimat b="Kabul Sistemi" />{m && <div className="not" role="status">{m}</div>}
     {v.dagitim.length > 0 && <><Bolum b="Dağıtım Bekleyen Başvurular" />{v.dagitim.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan}</b><span className="not">{x.kayit_rolu} · {tarih(x.olusturma_zamani)}{x.basvuru_kanali ? ` · ${x.basvuru_kanali}` : ''}{x.beyan_teyidi ? ` · Beyan: ${x.beyan_teyidi}` : ''}{x.mukerrer_karari === 'Karar bekliyor' ? ' · Benzer kayıt: mükerrer kararı bekliyor' : ''}</span></div>
-      {v.atar && <><label htmlFor={`da-${x.kimlik}`}>Sicil Sorumlusu</label><select required id={`da-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{v.sorumlular.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
-        <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!s[x.kimlik]} onClick={() => void istek(`/firma/${x.kimlik}/sicil-ata`, { kullanici: s[x.kimlik] }).then(() => { setM('Başvuru Sicil Sorumlusuna atandı.'); yk(); }).catch((e) => setM(e.message))}>Sicil Sorumlusuna Ata</button></div></>}</div>)}</>}
+      {v.atar && <><label htmlFor={`da-${x.kimlik}`}>Paydaş Yönetimi Uzmanı</label><select required id={`da-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{v.sorumlular.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
+        <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!s[x.kimlik]} onClick={() => void istek(`/firma/${x.kimlik}/sicil-ata`, { kullanici: s[x.kimlik] }).then(() => { setM('Başvuru Paydaş Yönetimi Uzmanına atandı.'); yk(); }).catch((e) => setM(e.message))}>Paydaş Yönetimi Uzmanına Ata</button></div></>}</div>)}</>}
     <Bolum b="Aylık Göstergeler · Son 12 Ay" />
     <div className="tablo"><STablo className="kartli ortali-tablo"><thead><tr><th>Ay</th><th>Başvuru</th><th>Ön İnceleme</th><th>Karar</th><th>Onaylı</th><th>Koşullu Onaylı</th><th>Reddedildi</th><th>Ortalama Süre (Gün)</th><th>Süre Aşımı</th></tr></thead>
       <tbody>{v.gostergeler.map((x) => <tr key={x.ay}><td data-ad="Ay">{x.ay.split('-').reverse().join('.')}</td><td data-ad="Başvuru">{x.basvuru}</td><td data-ad="Ön İnceleme">{x.on_inceleme}</td><td data-ad="Karar">{x.karar}</td><td data-ad="Onaylı">{x.onayli}</td><td data-ad="Koşullu Onaylı">{x.kosullu}</td><td data-ad="Reddedildi">{x.reddedildi}</td><td data-ad="Ortalama Süre (Gün)">{x.ort_gun === null ? '---' : Number(x.ort_gun).toLocaleString('tr-TR')}</td><td data-ad="Süre Aşımı">{x.sure_asimi}</td></tr>)}</tbody></STablo></div>
     {v.aylik && v.hazirlar && <><Bolum b="Aylık Kabul Göstergeleri" ad={`${v.aylik.ay.split('-').reverse().join('.')} · Aylık Kabul Göstergeleri${v.aylik.son_zaman ? ` · Son Tarih: ${tarih(v.aylik.son_zaman)}` : ''}`} />
       <label htmlFor="kabul-aylik">Değerlendirme</label><textarea required id="kabul-aylik" rows={2} value={ad} onChange={(e) => setAd(e.target.value)} />
-      <div className="dugmeler"><OnayaGonder rol="Firma Yönetimi Müdür Yardımcısı" className="btn2 kucuk" disabled={!ad.trim()} onClick={() => void istek('/firma/kabul-gostergeleri/onaya-gonder', { degerlendirme: ad }).then(() => { setM('Göstergeler Firma Yönetimi Müdür Yardımcısına gönderildi.'); setAd(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}
+      <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!ad.trim()} onClick={() => void istek('/firma/kabul-gostergeleri/onaya-gonder', { degerlendirme: ad }).then(() => { setM('Göstergeler Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); setAd(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}
     {v.yillik && <><Bolum b="Yıllık İyileştirme Önerisi" ad={`${v.yillik.yil} · Yıllık İyileştirme Önerisi${v.yillik.son_zaman ? ` · Son Tarih: ${tarih(v.yillik.son_zaman)}` : ''}`} />
       {v.hazirlar ? <><label htmlFor="kabul-oneri">İyileştirme Önerisi</label><textarea required id="kabul-oneri" rows={3} value={oneri} onChange={(e) => setOneri(e.target.value)} />
-        <div className="dugmeler"><OnayaGonder rol="Firma Yönetimi Müdür Yardımcısı" className="btn2 kucuk" disabled={!oneri.trim()} onClick={() => void istek('/firma/kabul-iyilestirme', { oneri }).then(() => { setM('Öneri Firma Yönetimi Müdür Yardımcısına gönderildi.'); setOneri(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>
-        : <div className="not">Firma Yönetimi Yöneticisinin önerisi bekleniyor.</div>}</>}
+        <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!oneri.trim()} onClick={() => void istek('/firma/kabul-iyilestirme', { oneri }).then(() => { setM('Öneri Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); setOneri(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>
+        : <div className="not">Paydaş Yönetimi Uzmanının önerisi bekleniyor.</div>}</>}
   </details>;
 }
 
-/** YG-1654 (A38): Dönem Performans Kartları; risk derecesi yalnız öneri; üç dönem kademeli düşüşte öneri Firma Yönetimi Müdürüne. */
+/** YG-1654 (A38): Dönem Performans Kartları; risk derecesi yalnız öneri; üç dönem kademeli düşüşte öneri Paydaş Yönetimi Uzmanına. */
 /** CEO 15.12.2026: üç aylık dönemin hangi ayları kapsadığı yazılır (ör. "Ekim–Aralık 2026 (01.10.2026 – 31.12.2026)"). */
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 function ucAylikAralik(son: string): string {
@@ -1124,16 +1124,16 @@ function DonemKartlari() {
       <ParcaliSatir metin={`Dönem Puanı: ${yz(x.yetersiz_veri ? 'Yetersiz Veri' : s(x.donem_puani))} · Dosya Performansı: ${yz(s(x.agirlikli_ortalama))} (${yz(x.kapanan_dosya_sayisi)} dosya) · Denetim: ${yz(x.denetim)} · Açık Düzeltici Faaliyet: ${yz(x.acik_duzeltici)} · Kapasite: ${yz(x.kapasite_is ?? '---')}${yz(x.acik_emniyet_uygunsuzlugu ? ' · Açık emniyet riski' : '')} · Risk Derecesi Önerisi: ${yz(x.risk_derecesi_onerisi)} (Mevcut: ${yz(x.risk_derecesi ?? '---')})`} />
       {!x.yetersiz_veri && x.donem_puani !== null && <div className="dk-grafik">
         <Cubuklar bicim={(d) => d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} veri={([['Kalite', x.kalite_ortalamasi], ['Süre', x.sure_ortalamasi], ['Maliyet', x.maliyet_ortalamasi], ['İletişim', x.iletisim_ortalamasi], ['Uyum', x.uyum_ortalamasi]] as const).filter(([, d]) => d !== null).map(([et, d]) => ({ et, deger: Number(d), renk: Number(d) >= 85 ? '#2E7D4F' : Number(d) >= 70 ? '#1F3A66' : '#C0392B' }))} /><Halka oran={Math.round(Number(x.donem_puani))} hedef={85} uyari={70} et="Dönem Puanı" boyut={110} /></div>}
-      {x.kademeli_dusus && <ParcaliSatir metin={`Üç dönem kademeli düşüş${yz(x.oneri_bekliyor ? ' · Öneri Firma Yönetimi Müdürü Kontrolünde' : '')}`} />}
+      {x.kademeli_dusus && <ParcaliSatir metin={`Üç dönem kademeli düşüş${yz(x.oneri_bekliyor ? ' · Öneri Paydaş Yönetimi Uzmanı Kontrolünde' : '')}`} />}
       {x.kademeli_dusus && v.oneriVerir && !x.oneri_bekliyor && <><label htmlFor={`kd-o-${x.kimlik}`}>Öneri</label><select required id={`kd-o-${x.kimlik}`} value={f.oneri} onChange={(e) => setG({ ...g, [x.kimlik]: { ...f, oneri: e.target.value } })}><option value="">Seçiniz</option><option>Erken Denetim</option><option>Gelişim Görüşmesi</option></select>
         <label htmlFor={`kd-g-${x.kimlik}`}>Gerekçe</label><input required id={`kd-g-${x.kimlik}`} value={f.gerekce} onChange={(e) => setG({ ...g, [x.kimlik]: { ...f, gerekce: e.target.value } })} />
-        <OnayaGonder rol="Firma Yönetimi Müdürü" className="btn2 kucuk" disabled={!f.oneri || !f.gerekce.trim()} onClick={() => void istek(`/firma/${x.kimlik}/kademeli-dusus-onerisi`, f).then(() => { setM('Öneri Firma Yönetimi Müdürüne gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}
+        <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!f.oneri || !f.gerekce.trim()} onClick={() => void istek(`/firma/${x.kimlik}/kademeli-dusus-onerisi`, f).then(() => { setM('Öneri Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}
     </div>; })}
     {v.donem && (v.kayit ? <ParcaliSatir metin={`Dönem kartları kaydedildi: ${yz(v.kayit.ad_soyad)} · ${yz(tarih(v.kayit.zaman))}`} />
       : v.kaydeder && <div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => void istek('/firma/donem-kartlari/kaydet', { donem: v.donem }).then(() => { setM('Dönem kartları kaydedildi.'); yk(); }).catch((e) => setM(e.message))}>Dönem Kartlarını Kaydet</button></div>)}
     {v.donem && v.oneriVerir && <><Bolum b="Üç Aylık Karne Özeti" ad={`Üç Aylık Karne Özeti · ${ucAylikAralik(v.donem)}`} />
-      {v.ozetBekliyor ? <div className="not">Özet Firma Yönetimi Müdürü Kontrolünde</div> : <><label htmlFor="karne-oz">Gözden Geçirme Değerlendirmesi</label><textarea required id="karne-oz" rows={2} value={oz} onChange={(e) => setOz(e.target.value)} />
-        <div className="dugmeler"><OnayaGonder rol="Firma Yönetimi Müdürü" className="btn2 kucuk" disabled={!oz.trim()} onClick={() => void istek('/firma/karne-ozeti', { donem: v.donem, degerlendirme: oz }).then(() => { setM('Karne özeti Firma Yönetimi Müdürüne gönderildi.'); setOz(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}</>}
+      {v.ozetBekliyor ? <div className="not">Özet Paydaş Yönetimi Uzmanı Kontrolünde</div> : <><label htmlFor="karne-oz">Gözden Geçirme Değerlendirmesi</label><textarea required id="karne-oz" rows={2} value={oz} onChange={(e) => setOz(e.target.value)} />
+        <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!oz.trim()} onClick={() => void istek('/firma/karne-ozeti', { donem: v.donem, degerlendirme: oz }).then(() => { setM('Karne özeti Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); setOz(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}</>}
     {v.ilkDonem.length > 0 && <><Bolum b="İlk Dönem İzlemesi · Yeni Aktif Firmalar" />
     {/* CEO 15.12.2026: grafikle desteklenir — toplamlar, firmaların iş emri ve tamamlanma çubuğu */}
     {(() => { const top = (f: (x: I) => number) => v.ilkDonem.reduce((a, x) => a + f(x), 0); const ie = top((x) => x.is_emri), tm = top((x) => x.tamamlanan), au = top((x) => x.acik_uygunsuzluk);
@@ -1173,7 +1173,7 @@ function FirmaDenetimPlani() {
     {v.program_mi && <><Bolum b="Yıllık Firma Denetim Programı Taslağı" />
       <label htmlFor="fdp-yil">Program Yılı</label><input required id="fdp-yil" inputMode="numeric" value={g.pyil ?? ''} onChange={(e) => setG({ ...g, pyil: e.target.value })} />
       <label htmlFor="fdp-a">Açıklama</label><textarea required id="fdp-a" rows={2} value={g.pa ?? ''} onChange={(e) => setG({ ...g, pa: e.target.value })} />
-      <div className="dugmeler"><OnayaGonder rol="Firma Yönetimi Müdürü" className="btn2 kucuk" disabled={!g.pyil || !g.pa?.trim()} onClick={() => void istek<{ cakisma: string[] }>('/firma-denetim-programi', { yil: Number(g.pyil), aciklama: g.pa }).then((r) => { setM(`Program Firma Yönetimi Müdürüne gönderildi.${r.cakisma.length ? ` Çakışma: ${r.cakisma.join('; ')}` : ' İç Denetim ile çakışma yok.'}`); setG({}); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}
+      <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!g.pyil || !g.pa?.trim()} onClick={() => void istek<{ cakisma: string[] }>('/firma-denetim-programi', { yil: Number(g.pyil), aciklama: g.pa }).then((r) => { setM(`Program Strateji ve Paydaş İlişkileri Direktörüne gönderildi.${r.cakisma.length ? ` Çakışma: ${r.cakisma.join('; ')}` : ' İç Denetim ile çakışma yok.'}`); setG({}); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}
   </details>;
 }
 

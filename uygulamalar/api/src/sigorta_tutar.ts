@@ -7,14 +7,14 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tutar } from './metin.js';
 import { sigortaOnayiGuncelleTutarKontrolSonucu } from './teklif_arayuz.js';
 
-const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
+const TICARI = 'Muhasebe ve Finans Uzmanı';
 const UUID = /^[0-9a-f-]{36}$/;
 /** Sigorta onay tutarı ne onaylı teklifin KDV hariç toplamına ne de onaylanan kalemlerin toplamına (0,01 EUR tolerans) uyan ve henüz kontrol edilmemiş onaylar. */
 const FARKLI = `FROM sigorta_onayi s JOIN fiyat_teklifi t ON t.kimlik = s.teklif_ref JOIN dosya d ON d.kimlik = s.dosya_ref
   WHERE s.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay') AND s.tutar_kontrol_sonucu IS NULL AND abs(coalesce(s.onaylanan_tutar_eur, 0) - (coalesce(t.genel_toplam_eur, 0) - coalesce(t.kdv_tutari_eur, 0))) > 0.01
     AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi_kalemi k WHERE k.teklif_ref = t.kimlik AND k.onay_durumu = 'Onaylandı' HAVING abs(sum(k.tutar_eur) - coalesce(s.onaylanan_tutar_eur, 0)) <= 0.01)`; // kısmi onayda onaylanan kalemlerin toplamı da geçerli karşılıktır
 
-/** YG-1608, TZ-6 (CEO 26.11.2026): Ticari Sorumlunun "Kontrol Bekleyenler" bölümü — sigorta onay tutarı doğrulaması. */
+/** YG-1608, TZ-6 (CEO 26.11.2026): Muhasebe ve Finans Uzmanının "Kontrol Bekleyenler" bölümü — sigorta onay tutarı doğrulaması. */
 export function sigortaTutarYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const ticariMi = async (k: string) => (await rolSahipleri(b.db, await rolId(b.db, TICARI))).includes(k);
@@ -28,7 +28,7 @@ export function sigortaTutarYollari(s: FastifyInstance, b: Baglam) {
 
   s.post('/sigorta-onayi/:id/tutar-kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
-    if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Tutar doğrulamasını Ticari Sorumlu yapar.' });
+    if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Tutar doğrulamasını Muhasebe ve Finans Uzmanı yapar.' });
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     if (!['Doğrulandı', 'Gerekçeyle İade Et'].includes(g.karar ?? '')) return y.code(400).send({ hata: 'Kararı seçiniz.' });
     if (g.karar === 'Gerekçeyle İade Et' && !g.gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesi zorunludur.' });

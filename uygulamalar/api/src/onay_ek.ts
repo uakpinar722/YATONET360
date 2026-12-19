@@ -22,7 +22,7 @@ import { fiyatTeklifiKalemiKayitEkle, fiyatTeklifiKalemiKayitGuncelle, fiyatTekl
 import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'; const MFM = 'Muhasebe ve Finans Müdürü'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk ve Uyum Direktörü';
+const TICARI = 'Muhasebe ve Finans Uzmanı'; const MFM = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 
 /** YG-157: açık koşul kapanmadan onarım iş emri açılmaz; GMY risk kabulü tanımlı istisnadır. */
 export async function kosulEngeli(db: Db, dosya: string, tur: string): Promise<string | null> {
@@ -158,7 +158,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/teklif/:id/onaylanmayan-teklif', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklif((i.params as { id: string }).id, o.kullanici);
     if (!t) return yok(y);
-    if (!(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Teklifi Ticari Sorumlu hazırlar.' });
+    if (!(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Teklifi Muhasebe ve Finans Uzmanı hazırlar.' });
     if (t.teklif_muhatabi !== 'Sigorta Şirketi' || (!['Kısmi Onay', 'Ret'].includes(t.karar ?? '') && !t.odeme_farki_ayri)) return y.code(409).send({ hata: 'Ayrı teklif, sigortanın onaylamadığı kalemler için açılır.' });
     const ayriVar = async (db: Db) => Boolean((await db.query(`SELECT 1 FROM fiyat_teklifi WHERE ana_teklif_ref = $1 AND teklif_muhatabi = 'Yat Sahibi' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t.kimlik])).rowCount);
     if (await ayriVar(b.db)) return y.code(409).send({ hata: 'Bu kalemler için teklif bulunmaktadır.' });
@@ -296,7 +296,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     return { uyari: 'Yurt dışı yat: teklif Genel Müdür Yardımcısı onayına gider.' };
   });
 
-  // YG-1697 (A51-S6): Yurt Dışı Uygunluk Kontrolü; Hukuk ve Uyum Direktörü veya Uzmanı kaydeder.
+  // YG-1697 (A51-S6): Yurt Dışı Uygunluk Kontrolü; Hukuk, Risk ve Uyum Direktörü veya Uzmanı kaydeder.
   const hukukMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [HUD, 'Hukuk ve Uyum Uzmanı']])).rowCount);
   s.get('/yurt-disi-uygunluk/bekleyen', oturumlu, async (i) => (await hukukMu(i.oturum!.kullanici)) ? (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.konum, y.yat_adi, k.son_zaman FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi JOIN yat y ON y.kimlik = d.yat_ref WHERE k.tur = 'Yurt Dışı İzin Kontrolü' AND k.durum = 'Bekliyor' ORDER BY k.son_zaman NULLS LAST`)).rows : []);
   s.post('/dosya/:id/yurt-disi-uygunluk', oturumlu, async (i, y) => {
@@ -399,7 +399,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!(await dosyaBelgesi(g.belge, k.dosya_ref))) return y.code(400).send({ hata: 'Firmanın teklif belgesini eklemenizi rica ederiz.' });
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO firma_fiyat_duzeltme (kalem_ref, yeni_fiyat_eur, gerekce, belge_ref, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, g.fiyat, g.gerekce!.trim(), g.belge, o.kullanici])).rows[0];
-      await kartAc(c, { tur: 'Firma Fiyatı Düzeltme', baslik: `${k.teklif_no} · Firma Fiyatı Düzeltme`, ozet: `${tutar(Number(g.fiyat))} EUR · ${g.gerekce!.trim()}`, hazirlayan: o.kullanici, zincir: [await rolId(c, MFM)], nesneTuru: 'Firma Fiyat Düzeltme', nesneKimligi: r.kimlik });
+      await kartAc(c, { tur: 'Firma Fiyatı Düzeltme', baslik: `${k.teklif_no} · Firma Fiyatı Düzeltme`, ozet: `${tutar(Number(g.fiyat))} EUR · ${g.gerekce!.trim()}`, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], nesneTuru: 'Firma Fiyat Düzeltme', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik };
     });
   });
@@ -408,7 +408,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/teklif/:id/kurumsal-eposta-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklif((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { gonderen?: string; belge?: string };
     if (!t) return yok(y);
-    if (!(await dsYaDaYedek(t.dosya_ref, o.kullanici)) && !(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Kurumsal e-posta onayını Dosya Sorumlusu veya Ticari Sorumlu kaydeder.' }); // DNT-112
+    if (!(await dsYaDaYedek(t.dosya_ref, o.kullanici)) && !(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Kurumsal e-posta onayını Dosya Sorumlusu veya Muhasebe ve Finans Uzmanı kaydeder.' }); // DNT-112
     if (t.teklif_muhatabi !== 'Kurumsal Müşteri' || t.statu !== 'Gönderildi') return y.code(409).send({ hata: 'Bu işlem gönderilmiş kurumsal teklifte yapılır.' });
     if (!g.gonderen?.trim() || !(await dosyaBelgesi(g.belge, t.dosya_ref))) return y.code(400).send({ hata: 'Gönderen adresi ve onay e-postasını eklemenizi rica ederiz.' });
     if (await bilgiBelgesiMi(b.db, g.belge!)) return y.code(409).send({ hata: BILGI_HATA }); // YG-622
@@ -424,7 +424,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
       // DNT-122: portal onayıyla aynı sonuç; ek teklif süresi uygulanır ve dosya Uygulama aşamasına geçer (önceden kurumsal e-posta onayında aşama değişmiyordu).
       await (await import('./sure_uzatim.js')).ekTeklifSuresiUygula(c, t.kimlik, o.kullanici);
       { const d = (await c.query(`SELECT kimlik, statu, asama FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
-        if (d?.statu === 'Aktif' && d.asama !== 'Uygulama') await (await import('./dosya.js')).statuYaz(c, d, { statu: 'Aktif', asama: 'Uygulama' }, 'Fiyat teklifi kurumsal e-postayla onaylandı', o.kullanici, 'Operasyon Yöneticisi'); }
+        if (d?.statu === 'Aktif' && d.asama !== 'Uygulama') await (await import('./dosya.js')).statuYaz(c, d, { statu: 'Aktif', asama: 'Uygulama' }, 'Fiyat teklifi kurumsal e-postayla onaylandı', o.kullanici, 'Operasyon Müdürü'); }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal E-posta Onayı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { gonderen: g.gonderen!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum: 'Tam Onay' };
     });

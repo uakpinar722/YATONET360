@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
-const BT = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'CEO', 'Genel Müdür Yardımcısı'];
+const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü', 'CEO', 'Genel Müdür Yardımcısı'];
 /** YG-778: kritik iş akışları; istek yolu önekine göre. */
 export const AKISLAR: [RegExp, string][] = [[/^\/api\/ara\b/, 'Arama'], [/^\/api\/(yonetim-raporu|ceo-raporu|kurumsal-rapor|kurumsal\/rapor|analiz|yonetim-ekleri|rapor-katalogu|yonetim-degerlendirmesi)|\/belge(\?|$)/, 'Rapor Üretimi'], [/^\/api\/belge\/yukle|^\/api\/belge$/, 'Belge Yükleme'], [/^\/api\/kimlik\//, 'Giriş ve Kimlik'], [/^\/api\/ihbar/, 'İhbar ve Talep'], [/^\/api\/dosya/, 'Dosya'], [/^\/api\/(teklif|fiyat-teklifi)/, 'Teklif'], [/^\/api\/is\//, 'Onay ve Görev'], [/^\/api\/(fatura|tahsilat|hakedis|odeme)/, 'Fatura ve Ödeme'], [/^\/api\/(belge|dosya-belge)/, 'Belge'], [/^\/api\/(portal|sigorta|kurumsal|firma-portal)/, 'Dış Portallar']];
 type Kova = { adet: number; hata: number; toplam: number; azami: number; yavas: number };

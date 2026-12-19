@@ -67,7 +67,7 @@ export function raporBelgeYollari(s: FastifyInstance, b: Baglam) {
   const gonder = async (y: FastifyReply, tanim: BelgeTanim, q: unknown) => { const x = await belgeIcerik(tanim, (q as { bicim?: string }).bicim === 'docx' ? 'docx' : 'pdf'); return y.header('content-type', x.tur).header('content-disposition', `attachment; filename="${tanim.no}.${x.uzanti}"`).send(x.veri); };
   // YG-227: Teklif Statü Geçişi ekranı; dönemdeki tüm statü ve karar geçişleri, son geçiş en üstte.
   s.get('/teklif-statu-gecisleri', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü']))) return yok(y);
+    if (!(await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü']))) return yok(y);
     const d = donem(i.query);
     return { donem: d, gecisler: (await b.db.query(`SELECT g.zaman, f.teklif_no, f.surum_no, f.teklif_muhatabi, d.dosya_no, g.eski_statu, g.yeni_statu, g.karar FROM teklif_statu_gecmisi g JOIN fiyat_teklifi f ON f.kimlik = g.teklif_ref JOIN dosya d ON d.kimlik = f.dosya_ref WHERE to_char(g.zaman AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') = $1 ORDER BY g.zaman DESC, g.kimlik DESC LIMIT 500`, [d])).rows };
   });
@@ -80,7 +80,7 @@ export function raporBelgeYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-227: Teklif Performans Verisi; dönemde oluşturulan teklifler üzerinden sayılar ve süreler.
   s.get('/teklif-performans', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü']))) return yok(y);
+    if (!(await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü']))) return yok(y);
     const d = donem(i.query);
     const q = async (sql: string) => (await b.db.query(sql, [d])).rows;
     const kosul = `to_char(olusturma_zamani AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') = $1`;
@@ -93,7 +93,7 @@ export function raporBelgeYollari(s: FastifyInstance, b: Baglam) {
       kararlar: await q(`SELECT coalesce(karar, 'Karar Bekleniyor') karar, count(*)::int n FROM fiyat_teklifi WHERE ${kosul} AND gonderim_zamani IS NOT NULL GROUP BY 1 ORDER BY n DESC`),
       muhataplar: await q(`SELECT teklif_muhatabi, count(*)::int n, coalesce(sum(genel_toplam_eur), 0) tutar FROM fiyat_teklifi WHERE ${kosul} AND gonderim_zamani IS NOT NULL GROUP BY 1 ORDER BY n DESC`) };
   });
-  s.get('/yonetim-raporu/belge', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi'])) ? gonder(y, await yonetimRaporuTanim(b.db, donem(i.query)), i.query) : yok(y)));
+  s.get('/yonetim-raporu/belge', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'])) ? gonder(y, await yonetimRaporuTanim(b.db, donem(i.query)), i.query) : yok(y)));
   s.get('/ceo-raporu/belge', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü'])) ? gonder(y, await ceoRaporuTanim(b.db, donem(i.query)), i.query) : yok(y)));
   s.get('/kurumsal-rapor/:id/belge', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü']))) return yok(y);

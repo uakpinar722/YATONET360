@@ -3,7 +3,7 @@ import { ihbarHafta, ihbarTazminati, kidemTazminati, netDakika, personelDurumIsl
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', iks: 'İnsan Kaynakları Sorumlusu', ikm: 'İnsan Kaynakları Müdürü', isg: 'İSG Sorumlusu', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', iks: 'İnsan Kaynakları Uzmanı', ikm: 'İnsan Kaynakları Uzmanı', isg: 'Risk Uzmanı', gmy: 'Genel Müdür Yardımcısı', tod: 'Teknik ve Operasyon Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü' };
 let o: Ortam;
 const kart = async (k: string, ek: object = {}) => { const r = await o.ist('POST', `/api/ik/personel/${o.K[k]}`, await o.gir('iks'), { iseGiris: '2020-01-01', ...ek }); expect(r.statusCode, r.body).toBe(200); };
 const gecmis = (g: number) => istanbulBugun(new Date(Date.now() - g * 86_400_000));
@@ -122,7 +122,7 @@ describe('disiplin (YG-954)', () => {
     expect((await o.ist('POST', `/api/disiplin/${id}/karar`, ikm, { karar: 'Kesinti', gundelik: 1 })).json().hata).toContain('savunma');
     expect((await o.ist('POST', `/api/disiplin/${id}/savunma`, await o.gir('oy'), { metin: 'X' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/disiplin/${id}/savunma`, p, { metin: 'Gerekçem' })).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/disiplin/${id}/karar`, iks, { karar: 'Kesinti', gundelik: 1 })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/disiplin/${id}/karar`, await o.gir('oy'), { karar: 'Kesinti', gundelik: 1 })).statusCode).toBe(403); // R01: İK kademeleri birleşti; kurul kararını İnsan Kaynakları Uzmanı kaydeder, başka rol kaydedemez
     expect((await o.ist('POST', `/api/disiplin/${id}/karar`, ikm, { karar: 'Kesinti', gundelik: 3 })).json().hata).toContain('gündeliği');
     expect((await o.ist('POST', `/api/disiplin/${id}/karar`, ikm, { karar: 'Kesinti', gundelik: 2 })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/disiplin/${id}/karar`, ikm, { karar: 'Kesinti', gundelik: 2 })).statusCode).toBe(409); // DNT-160: ikinci karar yazılmaz
@@ -168,7 +168,7 @@ describe('ayrılış (YG-975, YG-979, YG-933)', () => {
     const v = (await o.ist('GET', `/api/ayrilis/${id}`, iks)).json(); expect(v.devir.some((x: { tur: string }) => x.tur === 'Dosya')).toBe(true); expect(v.devir.some((x: { tur: string }) => x.tur === 'Rol')).toBe(true); expect(v.uyari).toContain('tavanı');
     expect((await o.ist('POST', `/api/ayrilis/${id}/tazminat`, iks, {})).json().hata).toContain('Devir');
     const dv = v.devir[0];
-    expect((await o.ist('POST', `/api/ayrilis-devir/${dv.kimlik}`, await o.gir('oy'), { devralan: o.K.ds })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/ayrilis-devir/${dv.kimlik}`, await o.gir('tu'), { devralan: o.K.ds })).statusCode).toBe(403); // R01: Operasyon Yöneticisi kalktı; amir olmayan rol devredemez
     for (const x of v.devir) expect((await o.ist('POST', `/api/ayrilis-devir/${x.kimlik}`, await o.gir('opm'), { devralan: o.K.ds })).statusCode).toBe(200);
     // YG986-KABUL: devralan kabul edene kadar dosya geçmez, önceki sorumlunun ataması sürer
     const dd = v.devir.find((x: { tur: string }) => x.tur === 'Dosya');
@@ -187,8 +187,11 @@ describe('ayrılış (YG-975, YG-979, YG-933)', () => {
     expect((await o.ist('POST', `/api/ayrilis/${id}/tazminat`, iks, {})).json().hata).toContain('dilekçesi');
     await o.sup.query(`UPDATE personel_ayrilisi SET dilekce_belge = (SELECT kimlik FROM belge LIMIT 1), tur = 'Emeklilik' WHERE kimlik = $1`, [id]);
     expect((await o.ist('POST', `/api/ayrilis/${id}/tazminat`, iks, {})).json().hata).toContain('tavanı');
-    expect((await o.ist('POST', '/api/ik/parametre', iks, { kod: 'kidem_tavani_tl', deger: 50000 })).statusCode).toBe(403);
-    expect((await o.ist('POST', '/api/ik/parametre', ikm, { kod: 'kidem_tavani_tl', deger: 50000 })).statusCode).toBe(200);
+    expect((await o.ist('POST', '/api/ik/parametre', await o.gir('ds'), { kod: 'kidem_tavani_tl', deger: 50000 })).statusCode).toBe(403); // R01: İK kademeleri birleşti; birim dışı rol giremez
+    expect((await o.ist('POST', '/api/ik/parametre', ikm, { kod: 'kidem_tavani_tl', deger: 50000 })).json()).toEqual({ durum: 'Onayda' }); // R01: İK Uzmanı girer, Ticari İşler Direktörü onaylar
+    expect((await o.ist('POST', '/api/ik/parametre', ikm, { kod: 'kidem_tavani_tl', deger: 51000 })).statusCode).toBe(409); // onayda bekleyen değer varken ikincisi açılmaz
+    expect((await o.ist('POST', `/api/ayrilis/${id}/tazminat`, iks, {})).json().hata).toContain('tavanı'); // onaylanmadan yürürlüğe girmez
+    { const pk = await o.kart('İK Parametresi Onayı', 'kidem_tavani_tl'); expect((await o.karar(pk.kimlik, 'ikm', 'Onayla')).statusCode).not.toBe(200); expect((await o.karar(pk.kimlik, 'tid', 'Onayla')).statusCode).toBe(200); }
     const t = await o.ist('POST', `/api/ayrilis/${id}/tazminat`, iks, {}); expect(t.statusCode, t.body).toBe(200); expect(t.json().kidem).toBeGreaterThan(0);
     const k = await o.kart('Ayrılış Tazminatı', id); expect((await o.karar(k.kimlik, 'gmy', 'Onayla')).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT odeme_durumu FROM personel_ayrilisi WHERE kimlik = $1`, [id])).rows[0].odeme_durumu).toBe('Ödemeye Hazır');
@@ -227,7 +230,7 @@ describe('iş kazası ve yurt dışı (YG-981, YG-1669, YG-1492, YG-972)', () =>
     await o.ist('POST', '/api/ik/parametre', await o.gir('tid'), { kod: 'harcirah_gunluk_eur', deger: 50 });
     const r = await o.ist('POST', '/api/yurtdisi-gorev', oy, G); expect(r.json()).toMatchObject({ gun: 3, harcirah: 150 });
     const k = await o.kart('Yurt Dışı Görevlendirme', r.json().kimlik); expect(k.zincir).toHaveLength(2);
-    await o.karar(k.kimlik, 'opm', 'Onaya Gönder'); await o.karar(k.kimlik, 'gmy', 'Onayla');
+    expect((await o.zincirYurut(k.kimlik)).at(-1)).toBe('Genel Müdür Yardımcısı'); // R01: birim amiri (Operasyon Müdürü için Teknik ve Operasyon Direktörü) ve GMY
     expect((await o.sup.query(`SELECT durum FROM yurtdisi_gorev WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('Onaylandı');
   });
   it('28 ve 48 çalışanda Hukuk ve Uyum ile GMY uyarılır, tekrar etmez', async () => {
@@ -283,7 +286,7 @@ describe('bakiye kontrolü bekleyen izinler (YG-1615)', () => {
 
 describe('İSG ikiz görev (YG-1690)', () => {
   it('ikiz görevli personelin izni asıl rolünün amirine gider (T-YG1690-IKIZ)', async () => {
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu' ON CONFLICT DO NOTHING`, [o.K.hud]);
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı' ON CONFLICT DO NOTHING`, [o.K.hud]);
     await o.sup.query(`INSERT INTO izin_bakiyesi (personel_ref, yil, hak) VALUES ($1,2028,20) ON CONFLICT DO NOTHING`, [o.K.hud]);
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [o.K.hud]);
     const r = await o.ist('POST', '/api/izin', await o.gir('hud'), { tur: 'Yıllık', baslangic: '2028-03-06', bitis: '2028-03-17', bolunmus: true }); expect(r.statusCode, r.body).toBe(200);
@@ -296,12 +299,12 @@ describe('yıllık eğitim planı ve yan haklar (YG-1616)', () => {
   it('plan satırı İK Müdüründe; gerçekleşme eğitim kaydından; yan hak kaydı ve sonlandırma', async () => {
     const ikm = await o.gir('ikm'); const iks = await o.gir('iks');
     const P = { yil: 2026, ad: 'Temel İSG', roller: ['Dosya Sorumlusu'], ay: 3 };
-    expect((await o.ist('POST', '/api/ik/egitim-plani', iks, P)).statusCode).toBe(403);
+    expect((await o.ist('POST', '/api/ik/egitim-plani', await o.gir('ds'), P)).statusCode).toBe(403); // R01: planı İnsan Kaynakları Uzmanı yürütür; birim dışı rol giremez
     expect((await o.ist('POST', '/api/ik/egitim-plani', ikm, { ...P, roller: ['Yok Böyle Rol'] })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/ik/egitim-plani', ikm, P)).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/ik/egitim-plani', ikm, P)).statusCode).toBe(409);
     const v = (await o.ist('GET', '/api/ik/egitim-plani?yil=2026', iks)).json();
-    const x = v.planlar.find((p: any) => p.egitim_adi === 'Temel İSG'); expect(x.hedef).toBeGreaterThanOrEqual(1); expect(x.tamamlayan).toBeLessThanOrEqual(x.hedef); expect(typeof x.oran).toBe('number'); expect(v.duzenler).toBe(false);
+    const x = v.planlar.find((p: any) => p.egitim_adi === 'Temel İSG'); expect(x.hedef).toBeGreaterThanOrEqual(1); expect(x.tamamlayan).toBeLessThanOrEqual(x.hedef); expect(typeof x.oran).toBe('number'); expect(v.duzenler).toBe(true); // R01: İK kademeleri birleşti; planı İnsan Kaynakları Uzmanı düzenler
     expect((await o.ist('GET', '/api/ik/egitim-plani', await o.gir('ds'))).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ik/egitim-plani', await o.gir('isg'), { yil: 2026, ad: 'Yüksekte Çalışma', ay: 4 })).statusCode).toBe(200); // YG-1029
     await kart('ds');
@@ -320,26 +323,26 @@ describe('yıllık eğitim planı ve yan haklar (YG-1616)', () => {
 });
 
 describe('mükerrer personel hesabı birleştirme (YG-1244)', () => {
-  it('İnsan Kaynakları Müdürü ana hesabı seçer; güncel bağlar taşınır, eski hesap kapanır; geri alınabilir', async () => {
+  it('İnsan Kaynakları Uzmanı ana hesabı seçer; güncel bağlar taşınır, eski hesap kapanır; geri alınabilir', async () => {
     const yeni = async (ad: string, ep: string) => (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) SELECT 'İç Kullanıcı','LGM İç Rolü',$1,$2,$2,parola_ozeti,'Doğrulama uygulaması (6 haneli kod)' FROM kullanici_hesabi WHERE kimlik = $3 RETURNING kimlik`, [ad, ep, o.K.ikm])).rows[0].kimlik as string;
     const ana = await yeni('Mükerrer Kişi', `mk1-${Date.now()}@deneme.yatonet.local`); const eski = await yeni('Mükerrer Kişi', `mk2-${Date.now()}@deneme.yatonet.local`);
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi IN ('Teknik Uzman', 'Teknik Yönetici')`, [eski]);
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi IN ('Teknik Uzman', 'Teknik Müdür')`, [eski]);
     await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Teknik Uzman'`, [ana]);
     const ikm = await o.gir('ikm');
-    expect((await o.ist('POST', '/api/hesap-birlestirme', await o.gir('iks'), { ana, eski, gerekce: 'X' })).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/hesap-birlestirme', await o.gir('ds'), { ana, eski, gerekce: 'X' })).statusCode).toBe(404); // R01: birleştirmeyi İnsan Kaynakları Uzmanı yapar
     const on = (await o.ist('GET', `/api/hesap-birlestirme/onizleme?ana=${ana}&eski=${eski}`, ikm)).json();
-    expect(on.eski.roller).toEqual(['Teknik Uzman', 'Teknik Yönetici']); expect(on.celisenAlanlar.map((x: any) => x.alan)).toEqual(['e_posta']);
+    expect([...on.eski.roller].sort()).toEqual(['Teknik Müdür', 'Teknik Uzman']); expect(on.celisenAlanlar.map((x: any) => x.alan)).toEqual(['e_posta']); // R01 rol kimlik sırası değişti; içerik karşılaştırılır
     // YG-1143 ile bulunan: eski hesabın açık oturumu birleştirmeyi kırmaz; kısıtta tanımlı nedenle sonlanır.
     const ot = (await o.sup.query(`INSERT INTO oturum (kullanici_ref, belirtec_ozeti, asama, azami_bitis_zamani, kaynak_adres) VALUES ($1, $2, 'Tamam', now() + interval '1 hour', '127.0.0.1') RETURNING kimlik`, [eski, `yg1143-${Date.now()}`])).rows[0].kimlik;
     const r = await o.ist('POST', '/api/hesap-birlestirme', ikm, { ana, eski, gerekce: 'Aynı kişiye iki hesap açılmış' }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT bitis_nedeni FROM oturum WHERE kimlik = $1`, [ot])).rows[0].bitis_nedeni).toBe('Yetki değişikliği');
     expect(r.json().tasinan.rol.length).toBe(1); expect(r.json().tasinan.rolKapatilan.length).toBe(1);
     const rol = async (k: string) => (await o.sup.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY 1`, [k])).rows.map((x) => x.rol_adi);
-    expect(await rol(ana)).toEqual(['Teknik Uzman', 'Teknik Yönetici']); expect(await rol(eski)).toEqual([]);
+    expect(await rol(ana)).toEqual(['Teknik Müdür', 'Teknik Uzman']); expect(await rol(eski)).toEqual([]); // R01: rol adı sıralaması
     expect((await o.sup.query(`SELECT hesap_durumu, birlestirilen_ana_ref FROM kullanici_hesabi WHERE kimlik = $1`, [eski])).rows[0]).toEqual({ hesap_durumu: 'Kapalı', birlestirilen_ana_ref: ana });
     expect((await o.ist('POST', '/api/hesap-birlestirme', ikm, { ana, eski, gerekce: 'Tekrar' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/hesap-birlestirme/${r.json().kimlik}/geri-al`, ikm, { gerekce: 'Yanlış eşleşme' })).statusCode).toBe(200);
-    expect(await rol(ana)).toEqual(['Teknik Uzman']); expect(await rol(eski)).toEqual(['Teknik Uzman', 'Teknik Yönetici']);
+    expect(await rol(ana)).toEqual(['Teknik Uzman']); expect(await rol(eski)).toEqual(['Teknik Müdür', 'Teknik Uzman']);
     expect((await o.sup.query(`SELECT hesap_durumu FROM kullanici_hesabi WHERE kimlik = $1`, [eski])).rows[0].hesap_durumu).toBe('Aktif');
   });
   it('iç hesap İK işe giriş kaydından rolsüz açılır; görev rolü onaylı Erişim Talebiyle atanır (T-YG1003)', async () => {

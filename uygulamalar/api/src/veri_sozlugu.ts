@@ -8,7 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { KISISEL, saklamaKapsami } from './saklama_kapsami.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const HUKUK = ['Hukuk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
+const HUKUK = ['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
 type Alan = { modul: string; varlik: string; alan: string; teknik: string; aciklama: string; tip: string; bicim: string; zorunlu: string; liste: string; dogrulama: string; kaynak: string; sahip: string; sinif: string; kisisel: string; saklama: string; grup: string; ekran: string };
 let onbellek: Alan[] | null = null;
 const oku = (f: string) => JSON.parse(readFileSync(join(KOK, 'veri/sablon', f), 'utf-8')) as Alan[];
@@ -83,7 +83,7 @@ export function veriSozluguYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const hukuk = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, HUKUK])).rowCount);
 
-  const celiskiYetkili = async (k: string) => (await hukuk(k)) || Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Müdürü', 'Sistem Yöneticisi')`, [k])).rowCount);
+  const celiskiYetkili = async (k: string) => (await hukuk(k)) || Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı')`, [k])).rowCount);
 
   s.get('/veri-sozlugu', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);

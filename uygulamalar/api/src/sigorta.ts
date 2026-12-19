@@ -33,7 +33,7 @@ async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira:
   // YG-455: portal kısmi onayında onaylanmayan kalemler için yat sahibine ayrı teklif görevi kendiliğinden açılır (yazılı onay girişindeki gibi).
   if (karar === 'Kısmi Onay' && t.hazirlayan_ref) { const { kartAc } = await import('./is_motoru.js'); const dn = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_no;
     await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${dn} · Sigortaca Onaylanmayan Kalemler İçin Teklif`, ozet: `${kalemler.length - onayli.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
-  if (karar !== 'Ret' && t.d_statu === 'Aktif' && t.asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Sigorta kararı: ${karar}`, kaydeden, 'Operasyon Yöneticisi');
+  if (karar !== 'Ret' && t.d_statu === 'Aktif' && t.asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Sigorta kararı: ${karar}`, kaydeden, 'Operasyon Müdürü');
   return { karar, tutar, onaylanmayan: kalemler.length - onayli.length };
 }
 
@@ -213,14 +213,14 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/sigorta/kullanicilarim', oturumlu, async (i, y) => { const sir = await sirketim(i.oturum!.kullanici); if (!sir) return yok(y);
     return { kullanicilar: (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref WHERE s.sigortaci_adi = $1 AND h.kimlik <> $2 AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`, [sir, i.oturum!.kullanici])).rows }; });
-  // YG-446: şirket kullanıcısı, aynı şirketteki bir kullanıcının hesabının kapatılmasını talep eder; Müşteri ve Paydaş İlişkileri Müdürü değerlendirir.
+  // YG-446: şirket kullanıcısı, aynı şirketteki bir kullanıcının hesabının kapatılmasını talep eder; Müşteri ve Paydaş Gelişim Uzmanı değerlendirir.
   s.post('/sigorta/kullanici-kapatma-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const sir = await sirketim(o.kullanici); const g = (i.body ?? {}) as { kullanici?: string; gerekce?: string };
     if (!sir) return yok(y);
     if (!g.kullanici || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Kullanıcıyı ve gerekçeyi yazmanızı rica ederiz.' });
     const k = (await b.db.query(`SELECT h.ad_soyad FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref WHERE s.kullanici_ref = $1 AND s.sigortaci_adi = $2`, [g.kullanici, sir])).rows[0];
     if (!k) return y.code(404).send({ hata: 'Kullanıcı şirketinizde bulunamadı.' });
-    await kartAc(b.db, { tur: 'Sigorta Kullanıcısı Kapatma Talebi', kategori: 'islem', baslik: `${sir} · ${k.ad_soyad} Hesap Kapatma Talebi`, ozet: g.gerekce.trim().slice(0, 300), oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Müşteri ve Paydaş İlişkileri Müdürü'), nesneTuru: 'Kullanıcı', nesneKimligi: g.kullanici });
+    await kartAc(b.db, { tur: 'Sigorta Kullanıcısı Kapatma Talebi', kategori: 'islem', baslik: `${sir} · ${k.ad_soyad} Hesap Kapatma Talebi`, ozet: g.gerekce.trim().slice(0, 300), oncelik: 'Yüksek', sahipRol: await rolId(b.db, 'Müşteri ve Paydaş Gelişim Uzmanı'), nesneTuru: 'Kullanıcı', nesneKimligi: g.kullanici });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Kullanıcı Kapatma Talebi', nesneTuru: 'Kullanıcı', nesneKimligi: g.kullanici, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
     return { tamam: true };
   });

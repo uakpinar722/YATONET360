@@ -10,24 +10,24 @@ import { UUID, anahtarla, istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü'; const MPY = 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı';
+const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const MPY = 'Müşteri ve Paydaş Gelişim Uzmanı';
 const TUR = 'Gelen Talep';
 
 /**
  * YG-1543, YG-1554, YG-1508 (K-211, D-054): web formundan gelen talep konuya göre doğrudan ilgili role yönlendirilir.
- * Basında sözcülüğü atamaya kadar Genel Müdür Yardımcısı yürütür (K-235). "Diğer" ve konusu belirsiz talep Müşteri ve Paydaş İlişkileri Müdürlüğünde yönlendirilir.
+ * Basında sözcülüğü atamaya kadar Genel Müdür Yardımcısı yürütür (K-235). "Diğer" ve konusu belirsiz talep Strateji ve Paydaş İlişkileri Direktörlüğünde yönlendirilir.
  */
 export const KONU_ROL: Record<string, string> = {
   'Yat / hasar / bakım': 'Operasyon Müdürü',
-  'Firma / tedarikçi': 'Firma Yönetimi Müdürü',
-  'İş başvurusu': 'İnsan Kaynakları Müdürü',
+  'Firma / tedarikçi': 'Paydaş Yönetimi Uzmanı',
+  'İş başvurusu': 'İnsan Kaynakları Uzmanı',
   'Basın': 'Genel Müdür Yardımcısı',
-  'Fatura / ödeme': 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)',
+  'Fatura / ödeme': 'Muhasebe ve Finans Uzmanı',
   'Garanti veya şikâyet bildirimi': MPY,
-  'Kişisel veri başvurusu': 'Hukuk ve Uyum Direktörü',
+  'Kişisel veri başvurusu': 'Hukuk, Risk ve Uyum Direktörü',
   'Diğer': MPM,
 };
-const YONLENDIRILEBILIR = [...new Set(Object.values(KONU_ROL)), 'Teknik Müdür', 'Ticari İşler Direktörü', 'Bilgi İşlem Müdürü'];
+const YONLENDIRILEBILIR = [...new Set(Object.values(KONU_ROL)), 'Teknik Müdür', 'Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'];
 
 /** Hedef rolde görev açar; kişisel veri başvurusunda 30 gün, diğerlerinde mesai içi 1 saat, mesai dışı ertesi mesai başlangıcından 1 saat. */
 export async function hedefeGorevAc(c: Db, t: { kimlik: string; talep_no: string; konu: string; ozet: string }, rol: string, simdi = new Date()) {
@@ -111,17 +111,17 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gelen Talep Operasyona Aktarıldı', nesneTuru: TUR, nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // "Diğer" veya yanlış konudaki talep Müşteri ve Paydaş İlişkileri Müdürlüğünce seçilen role yönlendirilir.
+  // "Diğer" veya yanlış konudaki talep Strateji ve Paydaş İlişkileri Direktörlüğünce seçilen role yönlendirilir.
   s.post('/gelen-talep/:id/yonlendir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { rol } = (i.body ?? {}) as { rol?: string };
     if (!UUID.test(id) || !(await mpi(o.kullanici))) return yok(y);
-    if (!(await yonlendirir(o.kullanici))) return y.code(403).send({ hata: 'Gelen talebi Müşteri ve Paydaş İlişkileri Müdürü yönlendirir; hasar içerikli talepte "Operasyona Aktar"ı kullanınız.' });
+    if (!(await yonlendirir(o.kullanici))) return y.code(403).send({ hata: 'Gelen talebi Müşteri ve Paydaş Gelişim Uzmanı yönlendirir; hasar içerikli talepte "Operasyona Aktar"ı kullanınız.' });
     if (!YONLENDIRILEBILIR.includes(rol ?? '')) return y.code(400).send({ hata: 'Yönlendirilecek birimi seçiniz.' });
     const t = (await b.db.query(`SELECT kimlik, talep_no, konu, mesaj FROM gelen_talep WHERE kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
     await kartKapat(b.db, TUR, id);
     await hedefeGorevAc(b.db, { kimlik: id, talep_no: t.talep_no, konu: t.konu, ozet: t.mesaj }, rol!);
-    if (rol === 'İnsan Kaynakları Müdürü') await (await import('./gelen_eposta.js')).ikBasvurusuKutudanCikar(b.db, id); // YG-1508: başvuru info@ kutusundan silinir, kayıt İK'da kalır
+    if (rol === 'İnsan Kaynakları Uzmanı') await (await import('./gelen_eposta.js')).ikBasvurusuKutudanCikar(b.db, id); // YG-1508: başvuru info@ kutusundan silinir, kayıt İK'da kalır
     await b.db.query(`UPDATE gelen_talep SET durum = 'Yönlendirildi', yonlendiren_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
     await bildir(b.db, { olay: `gelen-talep-yon:${id}:${rol}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, rol!)), baslik: `Gelen Talep Yönlendirildi: ${t.talep_no}`, ozet: t.konu });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gelen Talep Yönlendirildi', nesneTuru: TUR, nesneKimligi: id, yeni: { rol }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

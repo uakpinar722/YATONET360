@@ -3,7 +3,7 @@ import { katalogDurumu } from '../src/ana_veri_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { sic: 'Sicil Sorumlusu', tu: 'Teknik Uzman', ds: 'Dosya Sorumlusu' };
+const KADRO = { sic: 'Paydaş Yönetimi Uzmanı', tu: 'Teknik Uzman', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test108', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

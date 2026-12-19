@@ -3,7 +3,7 @@ import { butceSapmaIsle, kdvOzeti } from '../src/yonetim_takip.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { cg: 'CEO', tid: 'Ticari İşler Direktörü', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', mfm: 'Muhasebe ve Finans Müdürü', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', skg: 'Strateji ve Kurumsal Gelişim Direktörü' };
+const KADRO = { cg: 'CEO', tid: 'Ticari İşler Direktörü', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', skg: 'Strateji ve Paydaş İlişkileri Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test98', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

@@ -14,7 +14,7 @@ type Db = Pool | PoolClient;
 /**
  * YG-1538, YG-568, YG-1508: kurumsal e-posta kutuları IMAP ile (sağlayıcıdan bağımsız) YATONET 360'a bağlanır.
  * Her kutu ilgili birimin personeline açıktır; operasyon@ mesai dışında nöbetçiye de açılır; portal@ kutusundaki güvenlik olayı
- * bildirimi yalnız Bilgi İşlem Müdürlüğüne görünür; birim yöneticisi cevapsız e-postaları görür; Teknik ve Operasyon Direktörü
+ * bildirimi yalnız Ticari İşler Direktörlüğüne görünür; birim yöneticisi cevapsız e-postaları görür; Teknik ve Operasyon Direktörü
  * operasyon@, teknik@ ve tedarik@ özetini salt okunur izler (YG-1668).
  * E-posta dosyaya aktarılırken ekleri dosyaya belge olarak bağlanır; alınma ve aktarım zamanı ayrı tutulur; aktarım süresi
  * Kritik ve Yüksek öncelikte ilk yanıt süresi, Normal ve Planlı öncelikte 24 saattir (YG-568). info@ kutusuna kayıtsız adresten
@@ -27,7 +27,7 @@ export const GUVENLIK_SOZCUKLERI = ['güvenlik', 'şüpheli giriş', 'yetkisiz',
 const DOSYA_NO = /\bLGM-\d{4}-\d{2}-\d{4}\b/g;
 const IZINLI_EK: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg' };
 const EK_AZAMI = 16 * 1024 * 1024;
-const BT = 'Bilgi İşlem Müdürlüğü';
+const BT = 'Ticari İşler Direktörlüğü';
 /** YG-1466 (V-1292): sosyal medya platformlarının bildirim gönderdiği adresler. */
 export const PLATFORMLAR: [RegExp, string][] = [[/@(.+\.)?facebookmail\.com$/, 'Facebook'], [/@(.+\.)?instagram\.com$/, 'Instagram'], [/@(.+\.)?linkedin\.com$/, 'LinkedIn'], [/@(.+\.)?(x|twitter)\.com$/, 'X'], [/@(.+\.)?youtube\.com$/, 'YouTube'], [/@(.+\.)?tiktok\.com$/, 'TikTok'], [/^businessprofile-noreply@google\.com$/, 'Google İşletme Profili']];
 export const platformBul = (adres: string) => PLATFORMLAR.find(([d]) => d.test(adres.trim().toLowerCase()))?.[1] ?? null;

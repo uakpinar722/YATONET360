@@ -6,9 +6,9 @@ import { zorunluFormlar } from './zorunlu_form.js';
 import { ASGARI_GRUP } from './analiz.js';
 
 type Db = Pool | PoolClient;
-const ISG = 'İSG Sorumlusu'; const RAMAK_KART = 'Ramak Kala Önlemi';
+const ISG = 'Risk Uzmanı'; const RAMAK_KART = 'Ramak Kala Önlemi';
 type Tanim = { kod: string; ad: string; tablo: string; birim: string; yon: 'dusuk' | 'yuksek'; birimAdi: string; sql?: string; hesap?: (db: Db) => Promise<number | null> };
-const OP = 'Operasyon Müdürlüğü'; const TK = 'Teknik Müdürlük'; const KL = 'Kalite Müdürlüğü'; const FY = 'Firma Yönetimi Müdürlüğü'; const MF = 'Muhasebe ve Finans Müdürlüğü';
+const OP = 'Operasyon Müdürlüğü'; const TK = 'Teknik Müdürlük'; const KL = 'Hukuk, Risk ve Uyum Direktörlüğü'; const FY = 'Strateji ve Paydaş İlişkileri Direktörlüğü'; const MF = 'Ticari İşler Direktörlüğü';
 const ONAY = `('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`;
 const oran = (pay: string, payda: string) => `SELECT CASE WHEN (${payda}) > 0 THEN round(100.0 * (${pay}) / (${payda}), 1) END n, (${payda})::int orneklem`;
 
@@ -97,7 +97,7 @@ export function gostergeYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { aciklama?: string; faaliyet?: string; dosya?: string };
     if (!g.aciklama?.trim() || !g.faaliyet?.trim()) return y.code(400).send({ hata: 'Faaliyet ve açıklama zorunludur.' });
     const id = (await b.db.query(`INSERT INTO ramak_kala (faaliyet, aciklama, dosya_ref, bildiren_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [g.faaliyet.trim(), g.aciklama.trim(), g.dosya && /^[0-9a-f-]{36}$/.test(g.dosya) ? g.dosya : null, o.kullanici])).rows[0].kimlik as string;
-    // İSG Sorumlusu 120 saat içinde önlem faaliyeti atar (karne: Ramak kala faaliyet süresi).
+    // Risk Uzmanı 120 saat içinde önlem faaliyeti atar (karne: Ramak kala faaliyet süresi).
     const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js');
     await kartAc(b.db, { tur: RAMAK_KART, kategori: 'gorev', baslik: `Ramak Kala Önlemi · ${g.faaliyet.trim().slice(0, 60)}`, ozet: g.aciklama.trim().slice(0, 200), sahipRol: await rolId(b.db, ISG), sonZaman: new Date(Date.now() + 120 * 3_600_000), nesneTuru: 'ramak_kala', nesneKimligi: String(id) });
     return { tamam: true };

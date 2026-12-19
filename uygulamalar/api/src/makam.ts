@@ -2,17 +2,13 @@ import type { Pool, PoolClient } from 'pg';
 
 type Db = Pool | PoolClient;
 
-/** Cilt I ¶1030: Müdürlüğün bağlı olduğu Direktör. */
+/** Cilt I ¶1030: Müdürlüğün bağlı olduğu Direktör. R01 (CEO 19.12.2026): yalnız Operasyon Müdürlüğü ve Teknik Müdürlük kaldı; ikisi de Teknik ve Operasyon Direktörüne bağlıdır (ROL-3 kalktı). */
 const BAGLI_DIREKTOR: Record<string, string> = {
-  'Operasyon Müdürlüğü': 'Genel Müdür Yardımcısı', /* ROL-3 (CEO 10.12.2026): istisna; Operasyon Müdürlüğü GMY'ye bağlıdır */ 'Teknik Müdürlük': 'Teknik ve Operasyon Direktörü', 'Tedarik Yönetimi Müdürlüğü': 'Teknik ve Operasyon Direktörü',
-  'Muhasebe ve Finans Müdürlüğü': 'Ticari İşler Direktörü', 'İnsan Kaynakları Müdürlüğü': 'Ticari İşler Direktörü', 'İdari İşler Müdürlüğü': 'Ticari İşler Direktörü',
-  'Bilgi İşlem Müdürlüğü': 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Firma Yönetimi Müdürlüğü': 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü',
-  'Kalite Müdürlüğü': 'Risk ve Kalite Direktörü', 'İç Denetim Müdürlüğü': 'Risk ve Kalite Direktörü',
-  'Müşteri ve Paydaş İlişkileri Müdürlüğü': 'Strateji ve Kurumsal Gelişim Direktörü',
+  'Operasyon Müdürlüğü': 'Teknik ve Operasyon Direktörü', 'Teknik Müdürlük': 'Teknik ve Operasyon Direktörü',
 };
 
 /**
- * YG-1009, YG-1714 (ERS-1): birim personeli → birim Müdürü; Müdürlüğü olmayan birimde aynı birimin Direktörü; Müdür → bağlı Direktör;
+ * YG-1009, YG-1714 (ERS-1): birim personeli → birim Müdürü; Müdürlüğü olmayan birimde (R01 uzmanları) aynı birimin Direktörü; Müdür → bağlı Direktör;
  * Direktör → Genel Müdür Yardımcısı; Üst Yönetim rolleri → CEO.
  */
 export async function onayMakami(db: Db, rolId: string): Promise<string> {
@@ -27,7 +23,7 @@ export async function onayMakami(db: Db, rolId: string): Promise<string> {
     return bul(d);
   }
   for (const k of ['Müdür', 'Direktör']) {
-    const m = await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = $2 AND kimlik <> $3 LIMIT 1`, [r.rol_sahibi_birim, k, rolId]);
+    const m = await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = $2 AND kimlik <> $3 AND rol_durumu <> 'Kapalı' LIMIT 1`, [r.rol_sahibi_birim, k, rolId]);
     if (m.rows[0]) return m.rows[0].kimlik;
   }
   throw new Error(`Onay makamı tanımsız: ${r.rol_adi}`);

@@ -20,7 +20,7 @@ import { sayiGirdi, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 
 export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number; nesneDepo?: import('./nesne_depo.js').NesneDepo | null }
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
-const SY = 'Sistem Yöneticisi'; const BIM = 'Bilgi İşlem Müdürü';
+const SY = 'Bilgi İşlem Uzmanı'; const BIM = 'Bilgi İşlem Uzmanı';
 
 /** YG-1278: tam geri yükleme testi ve felaket tatbikatı sonucunun son kabulünü BT ve Firma Yönetimi Direktörü verir. */
 kapanisKaydet('Geri Yükleme Testi Sonucu', async (c, k, karar) => {
@@ -28,7 +28,7 @@ kapanisKaydet('Geri Yükleme Testi Sonucu', async (c, k, karar) => {
   await c.query(`UPDATE geri_yukleme_testi SET kabul = $2, kabul_zamani = now() WHERE kimlik = $1 AND kabul = 'Onay Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Kabul Edildi' : 'Reddedildi']);
 });
 
-/** YG-1277: ayrıcalıklı yedek işlemi (indirme, silme, saklama süresi, geri yükleme) Bilgi İşlem Müdürü ve Direktör onayından sonra yapılır. */
+/** YG-1277: ayrıcalıklı yedek işlemi (indirme, silme, saklama süresi, geri yükleme) Ticari İşler Direktörü ve Direktör onayından sonra yapılır. */
 kapanisKaydet('Yedek İşlem Talebi', async (c, k, karar) => {
   if (karar !== 'Onayla' && karar !== 'Reddet') return;
   await c.query(`UPDATE yedek_islem_talebi SET durum = $2, karar_zamani = now() WHERE kimlik = $1 AND durum = 'Onay Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi']);
@@ -176,7 +176,7 @@ export async function saglikIzle(db: Pool, klasor: string, simdi = new Date(), s
 }
 
 export type GeriYuklemeTesti = { tur?: string; yedek?: string; kurtarma?: number; kayip?: number; kayitTutarli?: boolean; belge?: boolean; yetki?: boolean; not?: string; surecSinifi?: string; iliski?: boolean; butunluk?: boolean; entegrasyon?: boolean; ornekAkis?: boolean };
-/** YG-1279: geri yükleme testi hedeflerle karşılaştırılarak kaydedilir; Sistem Yöneticisi elle veya sunucu ajanı (YG-1273 tatbikatı) kaydeder. */
+/** YG-1279: geri yükleme testi hedeflerle karşılaştırılarak kaydedilir; Bilgi İşlem Uzmanı elle veya sunucu ajanı (YG-1273 tatbikatı) kaydeder. */
 export async function geriYuklemeTestiKaydet(db: Pool, g: GeriYuklemeTesti, kim: { kullanici?: string; ajan?: string }): Promise<{ sonuc: string } | { hata: string }> {
   if (!['Örnek Kayıt', 'Tam Sistem', 'Felaket Tatbikatı'].includes(g.tur ?? '') || !(sayiGirdi(g.kurtarma) && Number(g.kurtarma) >= 0) || !(sayiGirdi(g.kayip) && Number(g.kayip) >= 0)) return ({ hata: 'Tür, kurtarma süresi ve veri kaybı süresi zorunludur.' });
   // YG-1279: hedef süreç sınıfına göre; kayıt sayısı, ilişki, bütünlük özeti, belge erişimi, yetki, entegrasyon ve örnek iş akışı birlikte doğrulanır.
@@ -185,11 +185,11 @@ export async function geriYuklemeTestiKaydet(db: Pool, g: GeriYuklemeTesti, kim:
   const basarili = Boolean(g.kayitTutarli && g.belge && g.yetki && g.iliski && g.butunluk && g.entegrasyon && g.ornekAkis) && Number(g.kurtarma) <= h.rto_dakika && Number(g.kayip) <= h.rpo_dakika;
   const zincirli = g.tur !== 'Örnek Kayıt'; // YG-1278
   const kayit = (await db.query(`INSERT INTO geri_yukleme_testi (tur, yedek_ref, kurtarma_dakika, veri_kaybi_dakika, kayit_sayisi_tutarli, belge_erisimi, yetki_tutarli, sonuc, not_metni, kaydeden_ref, kabul, surec_sinifi, iliski_tutarli, butunluk_tutarli, entegrasyon_tutarli, ornek_akis_basarili, ajan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,${zincirli ? "'Onay Bekliyor'" : 'NULL'},$11,$12,$13,$14,$15,$16) RETURNING kimlik`, [g.tur, g.yedek ?? null, g.kurtarma, g.kayip, Boolean(g.kayitTutarli), Boolean(g.belge), Boolean(g.yetki), basarili ? 'Başarılı' : 'Başarısız', g.not?.trim() || null, kim.kullanici ?? null, g.surecSinifi ?? 'Kritik', Boolean(g.iliski), Boolean(g.butunluk), Boolean(g.entegrasyon), Boolean(g.ornekAkis), kim.ajan ?? null])).rows[0];
-  // YG-1644: aylık örnek geri yükleme testinin sonucu Bilgi İşlem Müdür Yardımcısına gider.
+  // YG-1644: aylık örnek geri yükleme testinin sonucu Bilgi İşlem Uzmanına gider.
   // YG-1662: aylık örnek testin sonucu Direktöre İncelendi Olarak Kaydet kartıyla gider (onay sayılmaz).
-  if (!zincirli) await kartAc(db, { tur: 'Örnek Geri Yükleme Testi Sonucu', kategori: 'gorev', baslik: `Örnek Geri Yükleme Testi · ${basarili ? 'Başarılı' : 'Başarısız'}`, ozet: `Kurtarma ${g.kurtarma} dk · veri kaybı ${g.kayip} dk${g.not ? ` · ${g.not}` : ''}`.slice(0, 200), oncelik: basarili ? 'Normal' : 'Yüksek', hazirlayan: kim.kullanici, sahipRol: await rolId(db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'), nesneTuru: 'Geri Yükleme Testi', nesneKimligi: kayit.kimlik });
-  if (!zincirli) { const al = await rolSahipleri(db, await rolId(db, 'Bilgi İşlem Müdür Yardımcısı')); if (al.length) await bildir(db, { olay: `geri-yukleme-testi:${kayit.kimlik}`, kullanicilar: al, baslik: `Örnek Geri Yükleme Testi · ${basarili ? 'Başarılı' : 'Başarısız'}`, ozet: `Kurtarma ${g.kurtarma} dk · veri kaybı ${g.kayip} dk${g.not ? ` · ${g.not}` : ''}`.slice(0, 200), oncelik: basarili ? 'Normal' : 'Yüksek' }); }
-  if (zincirli) await kartAc(db, { tur: 'Geri Yükleme Testi Sonucu', baslik: `${g.tur} Testi · ${basarili ? 'Başarılı' : 'Başarısız'}`, ozet: `Kurtarma ${g.kurtarma} dk · veri kaybı ${g.kayip} dk${g.not ? ` · ${g.not}` : ''}`.slice(0, 200), oncelik: basarili ? 'Normal' : 'Yüksek', hazirlayan: kim.kullanici, zincir: [await rolId(db, 'Bilgi İşlem Müdür Yardımcısı'), await rolId(db, BIM), await rolId(db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')], nesneTuru: 'Geri Yükleme Testi', nesneKimligi: kayit.kimlik });
+  if (!zincirli) await kartAc(db, { tur: 'Örnek Geri Yükleme Testi Sonucu', kategori: 'gorev', baslik: `Örnek Geri Yükleme Testi · ${basarili ? 'Başarılı' : 'Başarısız'}`, ozet: `Kurtarma ${g.kurtarma} dk · veri kaybı ${g.kayip} dk${g.not ? ` · ${g.not}` : ''}`.slice(0, 200), oncelik: basarili ? 'Normal' : 'Yüksek', hazirlayan: kim.kullanici, sahipRol: await rolId(db, 'Ticari İşler Direktörü'), nesneTuru: 'Geri Yükleme Testi', nesneKimligi: kayit.kimlik });
+  if (!zincirli) { const al = await rolSahipleri(db, await rolId(db, 'Bilgi İşlem Uzmanı')); if (al.length) await bildir(db, { olay: `geri-yukleme-testi:${kayit.kimlik}`, kullanicilar: al, baslik: `Örnek Geri Yükleme Testi · ${basarili ? 'Başarılı' : 'Başarısız'}`, ozet: `Kurtarma ${g.kurtarma} dk · veri kaybı ${g.kayip} dk${g.not ? ` · ${g.not}` : ''}`.slice(0, 200), oncelik: basarili ? 'Normal' : 'Yüksek' }); }
+  if (zincirli) await kartAc(db, { tur: 'Geri Yükleme Testi Sonucu', baslik: `${g.tur} Testi · ${basarili ? 'Başarılı' : 'Başarısız'}`, ozet: `Kurtarma ${g.kurtarma} dk · veri kaybı ${g.kayip} dk${g.not ? ` · ${g.not}` : ''}`.slice(0, 200), oncelik: basarili ? 'Normal' : 'Yüksek', hazirlayan: kim.kullanici, zincir: [await rolId(db, 'Ticari İşler Direktörü')], nesneTuru: 'Geri Yükleme Testi', nesneKimligi: kayit.kimlik });
   return { sonuc: basarili ? 'Başarılı' : 'Başarısız' };
 }
 
@@ -197,13 +197,13 @@ export function yedekYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   s.get('/yedekler', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Yedek kayıtlarını Sistem Yöneticisi ve Bilgi İşlem Müdürü görür.' });
+    if (!(await rolVar(i.oturum!.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Yedek kayıtlarını Bilgi İşlem Uzmanı görür.' });
     return { yedekler: (await b.db.query(`SELECT y.kimlik, y.tur, y.baslangic, y.bitis, y.boyut, y.tablo_sayisi, y.satir_sayisi, y.belge_sayisi, y.ikinci_konum, y.durum, y.hata, ol.olay_no FROM yedek_kaydi y LEFT JOIN olay_kaydi ol ON ol.kimlik = y.olay_ref ORDER BY y.baslangic DESC LIMIT 60`)).rows, testler: (await b.db.query(`SELECT tur, kurtarma_dakika, veri_kaybi_dakika, sonuc, kabul, zaman FROM geri_yukleme_testi ORDER BY zaman DESC LIMIT 12`)).rows };
   });
   // YG-1642: başarısız yedek işi 8 saat içinde OLY-YYYY-NNNN olay kaydına bağlanır; kart tamamlanır.
   s.post('/yedek/:id/olay-bagla', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!(await rolVar(o.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Olay kaydını Sistem Yöneticisi veya Bilgi İşlem Müdürü bağlar.' });
+    if (!(await rolVar(o.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Olay kaydını Bilgi İşlem Uzmanı bağlar.' });
     const k = /^[0-9a-f-]{36}$/i.test(id) ? (await b.db.query(`SELECT kimlik, tur, durum, hata, olay_ref, baslangic FROM yedek_kaydi WHERE kimlik = $1`, [id])).rows[0] : undefined;
     if (!k) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (!['Başarısız', 'Eksik Set'].includes(k.durum)) return y.code(409).send({ hata: 'Yalnız başarısız veya eksik yedek işi olay kaydına bağlanır.' });
@@ -220,10 +220,10 @@ export function yedekYollari(s: FastifyInstance, b: Baglam) {
       return { olayNo: no, olay: ol };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
-  // YG-1277: ayrıcalıklı yedek işlemi talebi; talep eden karar veremez, onay zinciri Bilgi İşlem Müdürü → Direktör.
+  // YG-1277: ayrıcalıklı yedek işlemi talebi; talep eden karar veremez, onay zinciri Ticari İşler Direktörü → Direktör.
   s.post('/yedek/:id/islem-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { islem?: string; gerekce?: string; gun?: number };
-    if (!(await rolVar(o.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Yedek işlemi talebini Sistem Yöneticisi veya Bilgi İşlem Müdürü açar.' });
+    if (!(await rolVar(o.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Yedek işlemi talebini Bilgi İşlem Uzmanı açar.' });
     const k = /^[0-9a-f-]{36}$/i.test(id) ? (await b.db.query(`SELECT kimlik, tur, baslangic FROM yedek_kaydi WHERE kimlik = $1`, [id])).rows[0] : undefined;
     if (!k) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (!YEDEK_ISLEMLERI.includes(g.islem ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'İşlem ve gerekçe zorunludur.' });
@@ -231,17 +231,17 @@ export function yedekYollari(s: FastifyInstance, b: Baglam) {
     if (gun !== null && !(Number.isInteger(gun) && gun > 0)) return y.code(400).send({ hata: 'Yeni saklama süresini gün olarak giriniz.' });
     if ((await b.db.query(`SELECT 1 FROM yedek_islem_talebi WHERE yedek_ref = $1 AND islem = $2 AND durum = 'Onay Bekliyor'`, [k.kimlik, g.islem])).rowCount) return y.code(409).send({ hata: 'Bu yedek için aynı işlemin talebi onay bekliyor.' });
     const t = (await b.db.query(`INSERT INTO yedek_islem_talebi (yedek_ref, islem, gerekce, yeni_saklama_gun, talep_eden_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [k.kimlik, g.islem, g.gerekce.trim(), gun, o.kullanici])).rows[0].kimlik as string;
-    await kartAc(b.db, { tur: 'Yedek İşlem Talebi', baslik: `Yedek ${g.islem} Talebi · ${k.tur}`, ozet: `${new Date(k.baslangic).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} yedeği · ${gun ? `${gun} gün · ` : ''}${g.gerekce.trim()}`.slice(0, 200), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, BIM), await rolId(b.db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')], nesneTuru: 'Yedek İşlem Talebi', nesneKimligi: t });
+    await kartAc(b.db, { tur: 'Yedek İşlem Talebi', baslik: `Yedek ${g.islem} Talebi · ${k.tur}`, ozet: `${new Date(k.baslangic).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} yedeği · ${gun ? `${gun} gün · ` : ''}${g.gerekce.trim()}`.slice(0, 200), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Ticari İşler Direktörü')], nesneTuru: 'Yedek İşlem Talebi', nesneKimligi: t });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yedek İşlemi Talep Edildi', nesneTuru: 'Yedek', nesneKimligi: k.kimlik, yeni: { islem: g.islem, gun }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: t };
   });
   s.get('/yedek/islem-talepleri', oturumlu, async (i, y) => {
-    if (!(await rolVar(i.oturum!.kullanici, [SY, BIM, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü']))) return y.code(403).send({ hata: 'Yedek işlem taleplerini Sistem Yöneticisi, Bilgi İşlem Müdürü ve Direktör görür.' });
+    if (!(await rolVar(i.oturum!.kullanici, [SY, BIM, 'Ticari İşler Direktörü']))) return y.code(403).send({ hata: 'Yedek işlem taleplerini Bilgi İşlem Uzmanı ve Direktör görür.' });
     return { talepler: (await b.db.query(`SELECT t.kimlik, t.islem, t.gerekce, t.yeni_saklama_gun, t.durum, t.olusturma_zamani, t.karar_zamani, t.uygulama_sonucu, t.uygulama_zamani, t.uygulama_notu, y.tur, y.baslangic FROM yedek_islem_talebi t JOIN yedek_kaydi y ON y.kimlik = t.yedek_ref ORDER BY t.olusturma_zamani DESC LIMIT 60`)).rows };
   });
   s.post('/geri-yukleme-testi', oturumlu, async (i, y) => { // YG-1279: hedeflerle karşılaştırma; kritik süreçler 24 saat kesinti, 4 saat veri kaybı.
     const o = i.oturum!;
-    if (!(await rolVar(o.kullanici, [SY]))) return y.code(403).send({ hata: 'Testi Sistem Yöneticisi kaydeder.' });
+    if (!(await rolVar(o.kullanici, [SY]))) return y.code(403).send({ hata: 'Testi Bilgi İşlem Uzmanı kaydeder.' });
     const r = await geriYuklemeTestiKaydet(b.db, (i.body ?? {}) as GeriYuklemeTesti, { kullanici: o.kullanici });
     return 'hata' in r ? y.code(400).send(r) : r;
   });

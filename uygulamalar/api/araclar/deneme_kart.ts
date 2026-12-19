@@ -1,4 +1,4 @@
-// Geliştirme ortamı: ortak Bugün ekranını görmek için sentetik kartlar, duyuru ve Bilgi İşlem Müdürü deneme hesabı açar. Üretimde çalışmaz.
+// Geliştirme ortamı: ortak Bugün ekranını görmek için sentetik kartlar, duyuru ve Bilgi İşlem Uzmanı deneme hesabı açar. Üretimde çalışmaz.
 import pg from 'pg';
 import { ortamOku } from '../src/ayarlar.js';
 import { kartAc } from '../src/is_motoru.js';
@@ -11,7 +11,7 @@ const rol = async (ad: string) => (await c.query(`SELECT kimlik FROM rol WHERE r
 const kisi = async (ep: string) => (await c.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].kimlik as string;
 const sys = await kisi('sistem@deneme.yatonet.local'); const ceo = await kisi('ceo@deneme.yatonet.local');
 const saat = (n: number) => new Date(Date.now() + n * 3_600_000);
-await kartAc(c as never, { tur: 'Deneme', baslik: 'Deneme Onay Talebi · İki Kademe', ozet: 'Sentetik kayıt: İç Denetçi kontrol eder, CEO son kararı verir.', hazirlayan: sys, zincir: [await rol('İç Denetçi'), await rol('CEO')], sonZaman: saat(30), oncelik: 'Yüksek' });
+await kartAc(c as never, { tur: 'Deneme', baslik: 'Deneme Onay Talebi · İki Kademe', ozet: 'Sentetik kayıt: Risk Uzmanı kontrol eder, CEO son kararı verir.', hazirlayan: sys, zincir: [await rol('Risk Uzmanı'), await rol('CEO')], sonZaman: saat(30), oncelik: 'Yüksek' });
 await kartAc(c as never, { tur: 'Deneme', baslik: 'Deneme Onay Talebi · Tek Kademe', ozet: 'Sentetik kayıt: CEO doğrudan karar verir.', hazirlayan: sys, zincir: [await rol('CEO')], sonZaman: saat(150) });
 await kartAc(c as never, { tur: 'Deneme', baslik: 'Deneme İşlem Kartı', ozet: 'Sentetik kayıt: yapılınca "Tamamlandı" işaretlenir.', sahipKullanici: ceo, sonZaman: saat(4), oncelik: 'Kritik' });
 await kartAc(c as never, { tur: 'Deneme', kategori: 'gorev', baslik: 'Deneme Periyodik Görev', ozet: 'Sentetik kayıt.', sahipKullanici: ceo });

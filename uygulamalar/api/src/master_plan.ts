@@ -6,8 +6,8 @@ import { xlsxUret } from './xlsx.js';
 
 const DURUM = ['Verilecek', 'Görev Verildi', 'Sürüyor', 'Bekliyor', 'Düzeltilecek', 'Tamamlandı'];
 const MP_YONETIR = ['CEO', 'Genel Müdür Yardımcısı'];
-const UYUM_YONETIR = ['Hukuk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
-const UYUM_GORUR = [...UYUM_YONETIR, 'CEO', 'Genel Müdür Yardımcısı', 'İç Denetim Müdürü', 'İç Denetçi', 'Risk ve Kalite Direktörü'];
+const UYUM_YONETIR = ['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
+const UYUM_GORUR = [...UYUM_YONETIR, 'CEO', 'Genel Müdür Yardımcısı', 'Risk Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'];
 const UYUM_ALAN: [string, string][] = [['mum_no', 'MUM No'], ['alan', 'Alan'], ['mevzuat', 'Mevzuat'], ['madde', 'Madde'], ['yukumluluk', 'Yükümlülük'], ['tetikleyici', 'Tetikleyici'], ['sorumlu_rol', 'Sorumlu Rol'], ['sure_metni', 'Süre'], ['gerekli_kanit', 'Gerekli Kanıt'], ['dogrulayan_rol', 'Doğrulayan Rol'], ['kayit', 'Kayıt'], ['belge', 'Belge'], ['dogrulama', 'Doğrulama'], ['not_metni', 'Not'], ['engelleyici', 'Engelleyici'], ['olay_kodu', 'Olay Kodu'], ['sure_gun', 'Süre (gün)']];
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const bugun = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);

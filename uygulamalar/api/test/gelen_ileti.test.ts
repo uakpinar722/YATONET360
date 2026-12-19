@@ -4,7 +4,7 @@ import { cihazTuru } from '../src/akilli_baglanti.js';
 import { aktarilmamisIletiUyar, aktarimSonZamani, gelenIletiIsle, kritikSozcuk, metaIletileri, metaImzaDogrula, telefonNormal, type GelenIleti } from '../src/gelen_ileti.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test128', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -153,7 +153,7 @@ describe('Akıllı bağlantı (YG-489)', () => {
 });
 
 describe('Görüşme ses kaydı erişimi (YG-1511)', () => {
-  it('yalnız Dosya Sorumlusu ve dosyanın Operasyon Yöneticisi dinler; şikâyette MPİ Müdürü açılır; her dinleme loglanır; genel belge indirmesi kapalıdır; imhada temizlenir', async () => {
+  it('yalnız Dosya Sorumlusu ve dosyanın Operasyon Müdürü dinler; şikâyette MPİ Müdürü açılır; her dinleme loglanır; genel belge indirmesi kapalıdır; imhada temizlenir', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Görüşme','Görüşme Ses Kaydı','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
@@ -167,7 +167,7 @@ describe('Görüşme ses kaydı erişimi (YG-1511)', () => {
     expect((await o.ist('GET', `/api/ses-kaydi/${sk}/dinle`, oy)).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/ses-kaydi/${sk}/dinle`, mpm)).statusCode).toBe(404);
     const log = (await o.sup.query(`SELECT erisim_logu FROM gorusme_ses_kaydi WHERE kimlik = $1`, [sk])).rows[0].erisim_logu as { kullanici: string; rol: string }[];
-    expect(log.map((x) => [x.kullanici, x.rol])).toEqual([[o.K.ds, 'Dosya Sorumlusu'], [o.K.oy, 'Operasyon Yöneticisi']]);
+    expect(log.map((x) => [x.kullanici, x.rol])).toEqual([[o.K.ds, 'Dosya Sorumlusu'], [o.K.oy, 'Operasyon Müdürü']]);
     expect((await o.ist('GET', `/api/belge/${be}/surum/1/indir`, ds)).statusCode).toBe(404);
     const { sesKayitlariniImhaEt, sesKaydiSaklamaYaz } = await import('../src/ses_kaydi.js');
     await sesKaydiSaklamaYaz(o.db, d.kimlik, new Date('2026-12-01T10:00:00Z'));

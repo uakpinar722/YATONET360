@@ -9,7 +9,7 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 type Db = Pool | PoolClient;
-const BIM = 'Bilgi İşlem Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
+const BIM = 'Bilgi İşlem Uzmanı'; const BTD = 'Ticari İşler Direktörü';
 const ALANLAR = ['belge_tarihi', 'kaynak_kisi'] as const;
 export const ALAN_ADI: Record<string, string> = { belge_tarihi: 'Belge tarihi', kaynak_kisi: 'Kaynak kişi' };
 type Kural = { zorunlu: string[]; disKapali: string[] };
@@ -86,7 +86,7 @@ export function belgeKuralYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge Türü Kuralı', nesneTuru: 'Belge Türü', nesneKimligi: g.tur.trim(), yeni: { zorunlu, kapali }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // YG-604: sınır değişikliğini Bilgi İşlem Müdürü önerir, BT ve Firma Yönetimi Direktörü onaylar.
+  // YG-604: sınır değişikliğini Bilgi İşlem Uzmanı önerir, BT ve Firma Yönetimi Direktörü onaylar.
   s.post('/dosya-siniri/oneri', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { grup?: string; uzantilar?: string[]; azamiMb?: number; gerekce?: string };
     if (!(await rolde(o.kullanici, [BIM]))) return yok(y);

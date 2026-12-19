@@ -7,11 +7,11 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 
-const ISG = 'İSG Sorumlusu'; const IKM = 'İnsan Kaynakları Müdürü'; const IKS = 'İnsan Kaynakları Sorumlusu';
+const ISG = 'Risk Uzmanı'; const IKM = 'İnsan Kaynakları Uzmanı'; const IKS = 'İnsan Kaynakları Uzmanı';
 const SONUC = ['Çalışmaya Uygun', 'Çalışmaya Uygun Değil']; const YON = ["OSGB'den Gelen", "OSGB'ye İletilen"];
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 
-/** YG-1670: her ayın başında önceki ayın İSG göstergeleri (iş kazası, iş durdurma, çalışma izni belgeleri, sağlık gözetimi) Kalite Müdür Yardımcısına (yoksa Kalite Müdürüne) rapor görevi olarak sunulur; bir kez. */
+/** YG-1670: her ayın başında önceki ayın İSG göstergeleri (iş kazası, iş durdurma, çalışma izni belgeleri, sağlık gözetimi) Kalite Uzmanına (yoksa Kalite Uzmanına) rapor görevi olarak sunulur; bir kez. */
 export async function isgAylikRapor(db: Pool, simdi = new Date()): Promise<boolean> {
   const { birKez } = await import('./bildirim.js'); const { kartAc } = await import('./is_motoru.js');
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const bas = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1)); const bit = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1));
@@ -23,12 +23,12 @@ export async function isgAylikRapor(db: Pool, simdi = new Date()): Promise<boole
       (SELECT count(*)::int FROM calisma_izni_belgesi WHERE baslangic >= $1 AND baslangic < $2) izin,
       (SELECT count(*)::int FROM saglik_gozetimi WHERE muayene_tarihi >= $1::date AND muayene_tarihi < $2::date) muayene,
       (SELECT count(*)::int FROM saglik_gozetimi WHERE sonuc = 'Çalışmaya Uygun Değil' AND muayene_tarihi >= $1::date AND muayene_tarihi < $2::date) uygun_degil`, p)).rows[0];
-  const kmy = await rolId(db, 'Kalite Müdür Yardımcısı'); const sahip = (await rolSahipleri(db, kmy)).length ? kmy : await rolId(db, 'Kalite Müdürü');
+  const kmy = await rolId(db, 'Kalite Uzmanı'); const sahip = (await rolSahipleri(db, kmy)).length ? kmy : await rolId(db, 'Kalite Uzmanı');
   await kartAc(db, { tur: 'Aylık İSG Göstergeleri', kategori: 'gorev', baslik: `${donem} · Aylık İSG Göstergeleri`, ozet: `İş kazası ${s.kaza} · Emniyet nedeniyle iş durdurma ${s.durdurma} · Çalışma izni belgesi ${s.izin} · Sağlık muayenesi ${s.muayene} (uygun değil ${s.uygun_degil}). Göstergeleri inceleyiniz.`, sahipRol: sahip, nesneTuru: 'İSG Dönemi', nesneKimligi: donem });
   return true;
 }
 
-/** YG-1670: İSG Sorumlusu sağlık gözetiminde yalnız muayene tarihi ve "Çalışmaya Uygun / Uygun Değil" sonucunu kaydeder (tanı ve sağlık bilgisi tutulmaz); OSGB'den gelen belgeler ve OSGB'ye iletilen bilgiler kayda alınır. */
+/** YG-1670: Risk Uzmanı sağlık gözetiminde yalnız muayene tarihi ve "Çalışmaya Uygun / Uygun Değil" sonucunu kaydeder (tanı ve sağlık bilgisi tutulmaz); OSGB'den gelen belgeler ve OSGB'ye iletilen bilgiler kayda alınır. */
 export function isgEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

@@ -52,15 +52,18 @@ const oran = (x: unknown) => String(Number(x)).replace('.', ',');
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const anSaat = (z: Date | string) => `${gunAy(z)} ${new Date(z).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}`;
 const para = (x: unknown, d: Dil) => (x === null || x === undefined ? '---' : tutar(Number(x), d));
-const ROL_EN: Record<string, string> = { 'Dosya Sorumlusu': 'File Manager', 'Operasyon Yöneticisi': 'Operations Manager', 'Teknik Uzman': 'Technical Expert', 'Teknik Yönetici': 'Technical Manager', 'Saha Sorumlusu': 'Site Supervisor' };
+// R01 (CEO 19.12.2026): yeni rol adlarının İngilizce karşılıkları geçicidir; CEO onayına sunulacak (PROGRAM_R01_KARAR.tsv).
+const ROL_EN: Record<string, string> = { 'Dosya Sorumlusu': 'File Manager', 'Operasyon Müdürü': 'Operations Manager', 'Teknik Uzman': 'Technical Expert', 'Teknik Müdür': 'Technical Manager', 'Saha Koordinatörü': 'Site Coordinator',
+  'Kalite Uzmanı': 'Quality Specialist', 'Tedarik Uzmanı': 'Procurement Specialist', 'Muhasebe ve Finans Uzmanı': 'Accounting and Finance Specialist', 'Paydaş Yönetimi Uzmanı': 'Stakeholder Management Specialist', 'Müşteri ve Paydaş Gelişim Uzmanı': 'Customer and Stakeholder Development Specialist',
+  'Ticari İşler Direktörü': 'Commercial Affairs Director', 'Hukuk, Risk ve Uyum Direktörü': 'Legal, Risk and Compliance Director', 'Strateji ve Paydaş İlişkileri Direktörü': 'Strategy and Stakeholder Relations Director', 'Teknik ve Operasyon Direktörü': 'Technical and Operations Director' };
 
 /** YG-625: belgenin Türkçe sürümü üretilirken dosya dili geçici olarak Türkçe alınır. */
 const dilZorla = new AsyncLocalStorage<Dil>();
 export async function dosyaBilgi(db: Db, id: string, hazirlik: string) {
   const d = (await db.query(`SELECT d.dosya_no, d.konum, d.kisa_teknik_tanim, d.olay_tarihi, d.bildirim_tarihi, d.musteri_turu, d.yazisma_dili, d.dosya_niteligi, y.yat_adi, y.tur AS yat_turu, y.tam_boy_m, y.govde_malzemesi, y.uretim_yili, y.bayrak, y.kullanim_amaci, y.klas_durumu, y.klas_kurulusu, y.sicil_limani, coalesce(m.marka, y.marka_diger) AS marka, coalesce(m.model, y.model_diger) AS model, s.sigortaci_adi, s.sigorta_hasar_dosya_no FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [id])).rows[0];
   const sahip = (await db.query(`SELECT kisi_adi_soyadi FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0]?.kisi_adi_soyadi as string | undefined;
-  const ekip = (await db.query(`SELECT a.rol, a.atama_zamani, h.kimlik AS kullanici, h.ad_soyad, h.cep_telefonu, h.e_posta FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.bitis_zamani IS NULL AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Teknik Uzman', 'Teknik Yönetici', 'Saha Sorumlusu')
-    ORDER BY array_position(ARRAY['Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Teknik Uzman', 'Saha Sorumlusu', 'Teknik Yönetici'], a.rol), a.atama_zamani`, [id])).rows; // YG-688
+  const ekip = (await db.query(`SELECT a.rol, a.atama_zamani, h.kimlik AS kullanici, h.ad_soyad, h.cep_telefonu, h.e_posta FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.bitis_zamani IS NULL AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Uzman', 'Teknik Müdür', 'Saha Koordinatörü')
+    ORDER BY array_position(ARRAY['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Uzman', 'Saha Koordinatörü', 'Teknik Müdür'], a.rol), a.atama_zamani`, [id])).rows; // YG-688
   void hazirlik;
   return { d, sahip, ekip, dil: dilZorla.getStore() ?? ((d.yazisma_dili === 'İngilizce' ? 'en' : 'tr') as Dil) };
 }
@@ -80,7 +83,7 @@ function ortak(b: Awaited<ReturnType<typeof dosyaBilgi>>, adresEt?: string, tekn
 }
 const ekipBolumu = (b: Awaited<ReturnType<typeof dosyaBilgi>>): Bolum => { const e = E[b.dil]; return { baslik: e.iletisim, tur: 'tablo', sutunlar: [{ ad: e.gorev }, { ad: e.tel }, { ad: e.eposta }], satirlar: b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu' || x.rol === 'Teknik Uzman').map((x) => [b.dil === 'en' ? ROL_EN[x.rol] ?? x.rol : x.rol, x.cep_telefonu, x.e_posta]) }; }; // YG-689
 /** YG-019: beş rol sabit sırayla; atanmamış rol "—" görünür, atama yapıldıkça dolar. */
-const EKIP_SIRA = ['Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Teknik Uzman', 'Saha Sorumlusu', 'Teknik Yönetici'];
+const EKIP_SIRA = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Uzman', 'Saha Koordinatörü', 'Teknik Müdür'];
 const atananEkip = (b: Awaited<ReturnType<typeof dosyaBilgi>>): Bolum => { const e = E[b.dil]; return { baslik: e.ekip, tur: 'tablo', sutunlar: [{ ad: e.gorev }, { ad: e.zaman }], satirlar: [...EKIP_SIRA.map((r) => { const x = b.ekip.find((k) => k.rol === r); return [b.dil === 'en' ? ROL_EN[r] ?? r : r, x ? anSaat(x.atama_zamani) : '—']; }), ...b.ekip.filter((x) => !EKIP_SIRA.includes(x.rol)).map((x) => [b.dil === 'en' ? ROL_EN[x.rol] ?? x.rol : x.rol, anSaat(x.atama_zamani)])] }; }; // YG-689
 // YG-692, YG-1443: matbu bloklar onaylı metin kütüphanesinden gelir (M1 hitap, M2 kapsam, M4 sözleşmeye tabiiyet, M5 gizlilik, M7 doğrulama, M9 nezaket, M10 firma); kodda metin tutulmaz.
 const hitap = (b: Awaited<ReturnType<typeof dosyaBilgi>>, belge: string) => { const { d, sahip, dil } = b; const kim = d.musteri_turu === 'Sigorta Şirketi' ? d.sigortaci_adi : sahip; const t = gunAy(d.bildirim_tarihi);
@@ -356,7 +359,7 @@ async function isEmriTanim(db: Db, id: string, kod: string, web: string) {
   const satir = (g: string, ad: unknown, tel: unknown, ep: unknown) => [g, ad as string, tel as string, ep as string];
   bolumler.push(
     { baslik: E.tr.iletisim, tur: 'tablo', sutunlar: [{ ad: 'Görev' }, { ad: 'Ad Soyad' }, { ad: 'Telefon' }, { ad: 'E-posta' }], satirlar: [
-      ...b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu' || x.rol === 'Saha Sorumlusu').map((x) => satir(`LGM ${x.rol}`, null, x.cep_telefonu, x.e_posta)), // YG-689
+      ...b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu' || x.rol === 'Saha Koordinatörü').map((x) => satir(`LGM ${x.rol}`, null, x.cep_telefonu, x.e_posta)), // YG-689
       ...taraflar.map((x) => satir(x.taraf_rolu === 'Kaptan' ? 'Yatın Kaptanı' : 'Tesis Yetkilisi', x.kisi_adi_soyadi, x.telefon, x.eposta)),
       ...(yetkili ? [satir('Firma Yetkilisi', yetkili.ad_soyad, yetkili.cep_telefonu, yetkili.e_posta)] : []),
     ] },
@@ -598,7 +601,7 @@ export async function kapanisOzetiTanim(db: Db, dosya: string) {
   const isler = (await db.query(`SELECT m.aciklama, (SELECT kabul_turu FROM kabul_kaydi x WHERE x.is_emri_ref = i.kimlik ORDER BY x.olusturma_zamani DESC LIMIT 1) AS kabul FROM is_emri_kalemi m JOIN is_emri i ON i.kimlik = m.is_emri_ref WHERE i.dosya_ref = $1 ORDER BY m.aciklama`, [dosya])).rows;
   const testler = (await db.query(`SELECT test_grubu, sonuc FROM test_kaydi WHERE dosya_ref = $1 AND sonuc IS NOT NULL ORDER BY test_no`, [dosya])).rows;
   const acik = (await db.query(`SELECT a.tanim, a.hedef_tarih FROM acik_is_kalemi a JOIN kabul_kaydi x ON x.kimlik = a.kabul_ref WHERE x.dosya_ref = $1 AND a.kapanis_zamani IS NULL ORDER BY a.hedef_tarih`, [dosya])).rows;
-  const T = en ? { ad: 'Final Closing Summary', kap: 'Closing Control', st: 'Closing Status', ned: 'Closing Reason', zam: 'Closing Date', haz: 'Prepared By', kon: 'Checked By', uyg: 'Implementation', is: 'Work Item', kab: 'Acceptance', dog: 'Verification', tg: 'Test', sn: 'Result', acik: 'Open Obligations', hed: 'Target Date', r1: 'File Manager', r2: 'Operations Officer', r3: 'Deputy Operations Manager' } : { ad: 'Nihai Kapanış Özeti', kap: 'Kapanış Kontrolü', st: 'Kapanış Statüsü', ned: 'Kapanma Nedeni', zam: 'Kapanış Tarihi', haz: 'Hazırlayan', kon: 'Kontrol Eden', uyg: 'Uygulama', is: 'İş Kalemi', kab: 'Kabul', dog: 'Doğrulama', tg: 'Test', sn: 'Sonuç', acik: 'Açık Yükümlülük', hed: 'Hedef Tarih', r1: 'Dosya Sorumlusu', r2: 'Operasyon Yöneticisi', r3: 'Operasyon Müdür Yardımcısı' };
+  const T = en ? { ad: 'Final Closing Summary', kap: 'Closing Control', st: 'Closing Status', ned: 'Closing Reason', zam: 'Closing Date', haz: 'Prepared By', kon: 'Checked By', uyg: 'Implementation', is: 'Work Item', kab: 'Acceptance', dog: 'Verification', tg: 'Test', sn: 'Result', acik: 'Open Obligations', hed: 'Target Date', r1: 'File Manager', r2: 'Operations Officer', r3: 'Deputy Operations Manager' } : { ad: 'Nihai Kapanış Özeti', kap: 'Kapanış Kontrolü', st: 'Kapanış Statüsü', ned: 'Kapanma Nedeni', zam: 'Kapanış Tarihi', haz: 'Hazırlayan', kon: 'Kontrol Eden', uyg: 'Uygulama', is: 'İş Kalemi', kab: 'Kabul', dog: 'Doğrulama', tg: 'Test', sn: 'Sonuç', acik: 'Açık Yükümlülük', hed: 'Hedef Tarih', r1: 'Dosya Sorumlusu', r2: 'Operasyon Müdürü', r3: 'Operasyon Müdürü' };
   const bolumler: Bolum[] = [...ortak(b), { baslik: T.kap, tur: 'alanlar', alanlar: [{ et: T.st, deger: k?.cikis_statusu }, { et: T.ned, deger: k?.kapanma_nedeni }, { et: T.zam, deger: k?.kapanis_zamani ? gunAy(k.kapanis_zamani) : null }, { et: T.haz, deger: T.r1 }, { et: T.kon, deger: T.r2 }] }];
   if (isler.length) bolumler.push({ baslik: T.uyg, tur: 'tablo', sutunlar: [{ ad: T.is }, { ad: T.kab }], satirlar: isler.map((x) => [x.aciklama, x.kabul]) });
   if (testler.length) bolumler.push({ baslik: T.dog, tur: 'tablo', sutunlar: [{ ad: T.tg }, { ad: T.sn }], satirlar: testler.map((x) => [x.test_grubu, x.sonuc]) });

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { calismaBelgesiTanim, calismaSuresi } from '../src/calisma_belgesi.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ik: 'İnsan Kaynakları Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { ik: 'İnsan Kaynakları Uzmanı', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test113', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

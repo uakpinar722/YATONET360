@@ -19,7 +19,7 @@ export function IsletmeGideri() {
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`ig-${k}`}>{et}</label><input id={`ig-${k}`} type={tip} value={g[k] ?? ''} onChange={(x) => setG({ ...g, [k]: x.target.value })} /></span>;
   return <details><summary><span className="oz-bas">YATONET 360 İşletme Giderleri</span><span className="oz-ek">Tavan {e(v.tavan)} EUR</span></summary><Talimat b="YATONET 360 İşletme Giderleri" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 14.12.2026: boş bölümde kimin ne gireceği yazılır; aylar ve kalemler tablo */}
-    <div className="not">Aylık tavan {e(v.tavan)} EUR. Tavanı aşan gider gerekçesiyle CEO onayına gider. Gideri Bilgi Teknolojileri ve Firma Yönetimi Direktörü veya Bilgi İşlem Müdürü girer.</div>
+    <div className="not">Aylık tavan {e(v.tavan)} EUR. Tavanı aşan gider gerekçesiyle CEO onayına gider. Gideri Ticari İşler Direktörü veya Bilgi İşlem Uzmanı girer.</div>
     {v.aylar.length === 0 && v.kalemler.length === 0 && <Bos m="İşletme gideri kaydı bulunmamaktadır." adim={v.giren ? 'Sunucu, alan adı, SMS ve benzeri aylık YATONET 360 giderlerini aşağıdaki formla giriniz.' : 'Gider girildiğinde aylık toplam ve kalemler burada görünür.'} />}
     {v.aylar.length > 0 && <GiderGrafigi aylar={v.aylar} tavan={v.tavan} />}
     {v.aylar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ay</th><th className="tutar">Toplam (EUR)</th><th className="tutar">Onayda (EUR)</th><th className="sut-dar">Tavan</th></tr></thead>

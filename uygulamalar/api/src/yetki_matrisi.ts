@@ -6,8 +6,8 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami } from './makam.js';
 
-const HAZIRLAR = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'];
-const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
+const HAZIRLAR = ['Bilgi İşlem Uzmanı'];
+const BTD = 'Ticari İşler Direktörü';
 const TUR = 'Yetki Matrisi Değişikliği';
 
 /** YG-996: onaylanan talep matrise uygulanır; kaldırılan izin rol_izni_kaldirilan kaydıyla kurulumda geri eklenmez. */
@@ -41,7 +41,7 @@ export function yetkiMatrisiYollari(s: FastifyInstance, b: Baglam) {
   });
 
   s.post('/yetki-matrisi/talep', oturumlu, async (i, y) => {
-    const o = i.oturum!; if (!(await rolVar(o.kullanici, HAZIRLAR))) return y.code(403).send({ hata: 'Yetki matrisi değişikliğini Sistem Yöneticisi veya Bilgi İşlem Müdürü hazırlar.' });
+    const o = i.oturum!; if (!(await rolVar(o.kullanici, HAZIRLAR))) return y.code(403).send({ hata: 'Yetki matrisi değişikliğini Bilgi İşlem Uzmanı hazırlar.' });
     const g = (i.body ?? {}) as { rol?: string; izin?: string; islem?: string; risk?: string; gerekce?: string };
     if (!['Ekle', 'Kaldır'].includes(g.islem ?? '') || !['Düşük', 'Orta', 'Yüksek'].includes(g.risk ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'İşlemi, risk düzeyini ve işlev değişikliği gerekçesini giriniz.' });
     const r = (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [g.rol ?? ''])).rows[0]; if (!r) return y.code(400).send({ hata: 'Rol bulunamadı.' });

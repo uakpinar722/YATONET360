@@ -8,7 +8,7 @@ import { alacakIsle, teslimEngeli, teslimOncesiOdemeIsle } from '../src/ticari.j
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', my: 'Muhasebe ve Finans Yöneticisi', mfm: 'Muhasebe ve Finans Müdürü', mfmy: 'Muhasebe ve Finans Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü', sc: 'Sicil Sorumlusu' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', my: 'Muhasebe ve Finans Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', mfmy: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk, Risk ve Uyum Direktörü', sc: 'Paydaş Yönetimi Uzmanı' };
 let o: Ortam; let say = 0;
 const kurumsal = async (eklenen = 0) => {
   const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref <> $1 AND bitis_zamani IS NULL`, [d.kimlik]);
@@ -33,7 +33,7 @@ afterAll(async () => { await o.kapat(); });
 describe('hukuk kararı (YG-820, YG-912, YG-914)', () => {
   it('zincir HUD, GMY, CEO; GMY nihai karar veremez; yalnız CEO onaylar', async () => {
     const { d } = await kurumsal(); const u = `/api/dosya/${d.kimlik}/hukuk-karari`;
-    expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Dava', oneri: 'Ö' })).statusCode).toBe(403);
+    expect((await o.ist('POST', u, await o.gir('ds'), { tur: 'Dava', oneri: 'Ö' })).statusCode).toBe(403); // R01: Muhasebe birimi dışı rol hukuk kararı öneremez
     expect((await o.ist('POST', u, await o.gir('mfm'), { tur: 'Nafaka', oneri: 'Ö' })).statusCode).toBe(400);
     { const b2 = await kurumsal(); const yf = await fatura(b2.d, { toplam: 100, vade: '2026-01-01' }); // DNT-68: başka dosyanın faturası bağlanamaz
       expect((await o.ist('POST', u, await o.gir('mfm'), { tur: 'Alacak Silme', oneri: 'Ö', tutar: 50, fatura: yf })).statusCode).toBe(400); }
@@ -74,14 +74,14 @@ describe('mali hareketler (YG-850)', () => {
     await o.sup.query(`UPDATE musteri_faturasi SET durum = 'Faturalandı', fatura_no = $2, fatura_tarihi = current_date WHERE kimlik = $1`, [f, `MH-${Date.now()}`]);
     await o.sup.query(`INSERT INTO tahsilat (fatura_ref, dosya_ref, tutar_eur, tarih, kanal, giren_ref) VALUES ($1,$2,200,current_date,'Havale',$3)`, [f, d.kimlik, o.K.ds]);
     expect((await o.ist('GET', `/api/mali-hareket?dosya=${d.kimlik}`, await o.gir('ds'))).statusCode).toBe(403);
-    expect((await o.ist('GET', `/api/mali-hareket?dosya=${d.kimlik}`, await o.gir('ts'))).statusCode).toBe(403); // YG-1080: yalnız CEO, GMY, TİD, MFM
+    expect((await o.ist('GET', `/api/mali-hareket?dosya=${d.kimlik}`, await o.gir('ds'))).statusCode).toBe(403); // YG-1080, R01: yalnız CEO, GMY, TİD, Muhasebe ve Finans Uzmanı
     const r = (await o.ist('GET', `/api/mali-hareket?dosya=${d.kimlik}`, await o.gir('mfm'))).json();
     expect(r.satirlar.map((x: { tur: string }) => x.tur).sort()).toEqual(['Gelir', 'Nakit Giriş']); expect(r.toplam['Nakit Giriş']).toBe(200);
     expect((await o.ist('GET', `/api/mali-hareket?tur=Kâr`, await o.gir('mfm'))).statusCode).toBe(400);
   });
   it('genel gider, banka/kasa hareketi ve cari ekstre yalnız dört role açık (YG-1080, YG-917)', async () => {
-    const mfm = await o.gir('mfm'); const ts = await o.gir('ts');
-    expect((await o.ist('POST', '/api/on-muhasebe/genel-gider', ts, { tarih: '2026-11-20', kalem: 'Kira', tutar: 1000 })).statusCode).toBe(403);
+    const mfm = await o.gir('mfm'); // R01: Ticari Sorumlu kademesi kalktı; yetkisiz rol denetimi Dosya Sorumlusuyla yapılır
+    expect((await o.ist('POST', '/api/on-muhasebe/genel-gider', await o.gir('ds'), { tarih: '2026-11-20', kalem: 'Kira', tutar: 1000 })).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/on-muhasebe/genel-gider', mfm, { tarih: '2026-11-20', kalem: '', tutar: 1000 })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/on-muhasebe/genel-gider', mfm, { tarih: '2026-11-20', kalem: 'Kira', tutar: 1000 })).statusCode).toBe(200);
     expect((await o.ist('GET', '/api/mali-hareket?tur=Maliyet', mfm)).json().satirlar.some((x: { kaynak: string }) => x.kaynak === 'Genel Gider')).toBe(true);
@@ -95,16 +95,16 @@ describe('mali hareketler (YG-850)', () => {
     await o.sup.query(`INSERT INTO tahsilat (fatura_ref, dosya_ref, tutar_eur, tarih, kanal, giren_ref) VALUES ($1,$2,300,current_date,'Havale',$3)`, [f, d.kimlik, o.K.ds]);
     const muh = (await o.sup.query(`SELECT muhatap FROM musteri_faturasi WHERE kimlik = $1`, [f])).rows[0].muhatap;
     if (muh !== 'Sigorta Şirketi') { const c = (await o.ist('GET', `/api/on-muhasebe/cari?tur=Müşteri&ref=${taraf}`, mfm)).json(); expect(c.bakiye).toBeGreaterThanOrEqual(600); }
-    expect((await o.ist('GET', `/api/on-muhasebe/cari?tur=Müşteri&ref=${taraf}`, ts)).statusCode).toBe(403);
+    expect((await o.ist('GET', `/api/on-muhasebe/cari?tur=Müşteri&ref=${taraf}`, await o.gir('ds'))).statusCode).toBe(403); // R01: birim dışı rol
     { // T-YG1611: Müdür Yardımcısı eşleşmeyen hareketi eşleştirir, cari ekstreyi görür; bakiyeler ve genel gider kapalı
       const mfmy = await o.gir('mfmy');
-      expect((await o.ist('GET', '/api/on-muhasebe/hesaplar', mfmy)).statusCode).toBe(403);
-      expect((await o.ist('POST', '/api/on-muhasebe/genel-gider', mfmy, { tarih: '2026-11-20', kalem: 'Kira', tutar: 1 })).statusCode).toBe(403);
+      expect((await o.ist('GET', '/api/on-muhasebe/hesaplar', await o.gir('ds'))).statusCode).toBe(403); // R01: Müdür Yardımcısı kademesi kalktı; bakiyeler birim dışına kapalı
+      expect((await o.ist('POST', '/api/on-muhasebe/genel-gider', await o.gir('ds'), { tarih: '2026-11-20', kalem: 'Kira', tutar: 1 })).statusCode).toBe(403);
       expect((await o.ist('GET', `/api/on-muhasebe/cari?tur=Müşteri&ref=${taraf}`, mfmy)).statusCode).toBe(200);
       const h = (await o.sup.query(`SELECT kimlik FROM hesap_hareketi WHERE hesap_adi = $1 AND cari_ref IS NULL ORDER BY tarih LIMIT 1`, [hesap])).rows[0].kimlik;
       await o.sup.query(`UPDATE hesap_hareketi SET olusturma_zamani = now() - interval '2 days' WHERE kimlik = $1`, [h]);
       expect((await o.ist('GET', '/api/mali-kontrol', mfmy)).json().eslesmeyen.some((x: any) => x.kimlik === h)).toBe(true);
-      expect((await o.ist('GET', '/api/mali-kontrol', ts)).statusCode).toBe(404);
+      expect((await o.ist('GET', '/api/mali-kontrol', await o.gir('ds'))).statusCode).toBe(404);
       expect((await o.ist('POST', `/api/mali-kontrol/eslestir/${h}`, mfmy, { cariTuru: 'Müşteri', cari: taraf })).statusCode).toBe(400);
       expect((await o.ist('POST', `/api/mali-kontrol/eslestir/${h}`, mfmy, { cariTuru: 'Müşteri', cari: taraf, not: 'Dekont açıklaması teyit edildi' })).statusCode).toBe(200);
       expect((await o.ist('POST', `/api/mali-kontrol/eslestir/${h}`, mfmy, { cariTuru: 'Müşteri', cari: taraf, not: 'X' })).statusCode).toBe(409);
@@ -113,7 +113,7 @@ describe('mali hareketler (YG-850)', () => {
 });
 
 describe('teslim öncesi ödeme (YG904-UC-GUN)', () => {
-  it('tahmini teslimden 3 iş günü önce bakiye açıksa Ticari Sorumluya bir kez görev', async () => {
+  it('tahmini teslimden 3 iş günü önce bakiye açıksa Muhasebe ve Finans Uzmanına bir kez görev', async () => {
     const { d } = await kurumsal(); const f = await fatura(d, { toplam: 700, vade: '2026-11-01' });
     await o.sup.query(`UPDATE musteri_faturasi SET durum = 'Faturalandı', tahsil_edilen_eur = 0 WHERE kimlik = $1`, [f]);
     await o.sup.query(`UPDATE dosya SET statu = 'Aktif', tahmini_teslim_tarihi = '2026-12-03', teslim_tarihi = NULL, teslim_istisnasi = false WHERE kimlik = $1`, [d.kimlik]);
@@ -165,7 +165,7 @@ describe('gecikme faizi (YG-872)', () => {
     const s = new Date('2026-12-31T00:00:00Z'); const F = { vade: '2026-12-01', kalan: 1000 };
     expect(await gecikmeFaizi(o.db, F, 'Sigorta Şirketi', s)).toBeNull();
     expect(await gecikmeFaizi(o.db, F, 'Bireysel Müşteri', s)).toMatchObject({ gun: 30, tur: 'Kanuni Faiz', faiz: null });
-    expect((await o.ist('POST', '/api/faiz-orani', await o.gir('ts'), { tur: 'Kanuni Faiz', oran: 24, yururluk: '2026-01-01', dayanak: 'D' })).statusCode).toBe(403);
+    expect((await o.ist('POST', '/api/faiz-orani', await o.gir('ds'), { tur: 'Kanuni Faiz', oran: 24, yururluk: '2026-01-01', dayanak: 'D' })).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/faiz-orani', await o.gir('mfm'), { tur: 'Kanuni Faiz', oran: 24, yururluk: '2026-01-01', dayanak: 'Resmî Gazete' })).statusCode).toBe(200);
     expect(await gecikmeFaizi(o.db, F, 'Bireysel Müşteri', s)).toMatchObject({ oran: 24, faiz: 19.73 });
     expect((await gecikmeFaizi(o.db, F, 'Kurumsal Müşteri', s))?.tur).toBe('Ticari Temerrüt Faizi');
@@ -211,7 +211,7 @@ describe('fatura itirazı (YG-887)', () => {
     // hukuk kararı: Şüpheli Alacak bakiyeyi düşmez, Alacak Silme kalanın tamamını düşer
     for (const tur of ['Şüpheli Alacak', 'Alacak Silme']) {
       const h = await o.ist('POST', `/api/dosya/${d.kimlik}/hukuk-karari`, tid, { tur, oneri: 'Öneri', fatura: f }); expect(h.statusCode, h.body).toBe(200);
-      const k = await o.kart('Hukuk Kararı', h.json().kimlik); // zincir: Hukuk ve Uyum Direktörü → GMY → CEO
+      const k = await o.kart('Hukuk Kararı', h.json().kimlik); // zincir: Hukuk, Risk ve Uyum Direktörü → GMY → CEO
       expect((await o.karar(k.kimlik, 'hud', 'Onaya Gönder')).statusCode).toBe(200); expect((await o.karar(k.kimlik, 'gmy', 'Onaya Gönder')).statusCode).toBe(200);
       expect((await o.ist('POST', `/api/is/${k.kimlik}/karar`, await ceoGir(), { karar: 'Onayla' })).statusCode).toBe(200);
       const a = (await o.sup.query(`SELECT acik_eur::float8 a FROM musteri_faturasi WHERE kimlik = $1`, [f])).rows[0].a;
@@ -286,7 +286,7 @@ describe('kurtarma sağlayıcı ödemesi (YG848-MAHSUP)', () => {
     const op = (await o.sup.query(`INSERT INTO kurtarma_operasyonu (dosya_ref, hizmet_turu, saglayici_ref, hazirlayan_ref) VALUES ($1,'Kurtarma',$2,$3) RETURNING kimlik`, [d.kimlik, sg, o.K.ds])).rows[0].kimlik;
     const t = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, hazirlayan_ref) VALUES ($1,$2,'Kurumsal Müşteri',20,'Karar','Tam Onay',1500,0,1500,$3) RETURNING kimlik`, [`${d.dosyaNo}-KT`, d.kimlik, o.K.ts])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, onay_durumu) VALUES ($1,1,'Kurtarma','Geçici / Acil Önlem','Kurtarma',1,'iş',1500,1500,'Onaylandı')`, [t]);
-    expect((await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, mfm, { faturaNo: 'F1', tarih: '2026-11-20', tutar: 1000 })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, await o.gir('ds'), { faturaNo: 'F1', tarih: '2026-11-20', tutar: 1000 })).statusCode).toBe(403);
     const f = await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, ts, { faturaNo: 'F1', tarih: '2026-11-20', tutar: 1000 }); expect(f.statusCode, f.body).toBe(200);
     expect((await o.ist('POST', `/api/kurtarma/${op}/saglayici-faturasi`, ts, { faturaNo: 'F1', tarih: '2026-11-20', tutar: 1000 })).statusCode).toBe(409);
     // DNT-52: başka dosyanın belgesi fatura belgesi olarak bağlanamaz; aynı numaralı eşzamanlı iki kayıttan yalnız biri kabul edilir.
@@ -358,7 +358,7 @@ describe('sözleşme kapısı (YG-923)', () => {
       expect((await o.ist('POST', `/api/firma/${fr}/sozlesme`, await o.gir('ds'), { tur: 'Tedarik', yururluk: '2026-01-01' })).statusCode).toBe(403);
       expect((await o.ist('POST', `/api/firma/${fr}/sozlesme`, sc, { tur: 'Yok', yururluk: '2026-01-01' })).statusCode).toBe(400);
       const s = await o.ist('POST', `/api/firma/${fr}/sozlesme`, sc, { tur: 'İş Birliği Firması Çerçeve Sözleşmesi', yururluk: '2026-01-01' }); expect(s.statusCode, s.body).toBe(200);
-      // BLG-1: imzalı nüsha ekrandaki yükleme yolundan (PDF veya Word) Sicil Sorumlusunca yüklenir; yetkisiz LGM rolü yükleyemez.
+      // BLG-1: imzalı nüsha ekrandaki yükleme yolundan (PDF veya Word) Paydaş Yönetimi Uzmanınca yüklenir; yetkisiz LGM rolü yükleyemez.
       const yukle = async (c: string, uzanti: string, ad = `İmzalı Nüsha ${uzanti}`) => o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=${encodeURIComponent('Sözleşme')}&bagTuru=${encodeURIComponent('Kuruluş')}&bagKimligi=${fr}&kaynak=Elden&belgeTarihi=2026-01-01&dosya=n.${uzanti}`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: c }, payload: uzanti === 'pdf' ? Buffer.from(`%PDF-1.4 ${Math.random()}`) : Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from(String(Math.random()))]) });
       expect((await yukle(await o.gir('ds'), 'pdf')).statusCode).toBe(403);
       const yw = await yukle(sc, 'docx'); expect(yw.statusCode, yw.body).toBe(200);
@@ -413,7 +413,7 @@ describe('sigorta toplu ödemesi (YG-902)', () => {
 describe('ekipman, sözleşme ve belge birleştirme (YG-1244, V-1112)', () => {
   it('her türü kendi veri sahibi birleştirir; farklı firmanın ekipmanı birleşmez; geri alınır', async () => {
     const opm = await o.gir('opm'); const hud = await o.gir('hud');
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Firma Yönetimi Müdürü' ON CONFLICT DO NOTHING`, [o.K.tm]); const fym = await o.gir('tm');
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Paydaş Yönetimi Uzmanı' ON CONFLICT DO NOTHING`, [o.K.tm]); const fym = await o.gir('tm');
     expect((await o.ist('GET', '/api/birlestirme/turler', fym)).json().map((x: { tur: string }) => x.tur)).toContain('firma_ekipmani');
     expect((await o.ist('GET', '/api/birlestirme/turler', hud)).json()).toEqual([{ tur: 'sozlesme_kaydi', ad: 'Sözleşme' }]);
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-BE','Ekipmanlı','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;

@@ -10,7 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
  * YG-1387, HG-1 (V-1126): onay gerektiren adımın hukuki gerekçesi ve ilgili belge bölümü ekranda yalnız "Neden?" bağlantısında gösterilir.
  * Metni iş türü (kart türü) başına Hukuk ve Uyum hazırlar, CEO onaylar; onaylanmamış metin gösterilmez. Her değişiklik yeni sürümdür.
  */
-const HAZIRLAR = ['Hukuk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
+const HAZIRLAR = ['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
 const KART = 'Neden Metni Onayı';
 
 kapanisKaydet(KART, async (c, k, karar, yapan) => {
@@ -21,7 +21,7 @@ kapanisKaydet(KART, async (c, k, karar, yapan) => {
   } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') await c.query(`UPDATE neden_metni SET durum = 'Taslak' WHERE kart_turu = $1 AND surum = $2 AND durum = 'Onayda'`, [tur, Number(surum)]);
 });
 
-/** HG-2 (CEO 27.11.2026): Neden? metinleri en sık onay işlerinden başlayarak hazırlanır; metni olmayan öncelikli iş türü için Hukuk ve Uyum Direktörüne bir kez görev açılır. */
+/** HG-2 (CEO 27.11.2026): Neden? metinleri en sık onay işlerinden başlayarak hazırlanır; metni olmayan öncelikli iş türü için Hukuk, Risk ve Uyum Direktörüne bir kez görev açılır. */
 export const NEDEN_ONCELIK = ['Fiyat Teklifi', 'İş Emri', 'Firma Ödeme Talimatı', 'İndirim Talebi'];
 export async function nedenGorevleriAc(db: Pool): Promise<number> {
   let n = 0; const { birKez } = await import('./bildirim.js');

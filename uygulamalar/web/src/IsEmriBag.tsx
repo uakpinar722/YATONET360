@@ -38,7 +38,7 @@ export function Izlenebilirlik({ isEmri }: { isEmri: string }) {
   </details>;
 }
 
-/** YG-925, TZ-2: Ticari Sorumlu "Ticari Serbest Bırakma" adımını Beklemede işaretiyle bekletir; işaret açıkken proforma hazırlanmaz. */
+/** YG-925, TZ-2: Muhasebe ve Finans Uzmanı "Ticari Serbest Bırakma" adımını Beklemede işaretiyle bekletir; işaret açıkken proforma hazırlanmaz. */
 export function TicariBekletme({ dosya, yap }: { dosya: string; yap: (f: () => Promise<unknown>, tamam?: string) => unknown }) {
   const [f, setF] = useState({ neden: 'Sigorta Onayı', hedefTarih: '', mesaj: '' });
   return <details><summary>Ticari Serbest Bırakmayı Beklet</summary><Talimat b="Ticari Serbest Bırakmayı Beklet" />

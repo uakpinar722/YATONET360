@@ -41,14 +41,14 @@ beforeAll(async () => {
   await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', CASE WHEN kullanici_grubu = 'LGM İç Rolü' THEN 'KVKK-05' ELSE 'KVKK-01' END, 'R00', 'Türkçe', 'Web' FROM kullanici_hesabi`);
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi`);
   for (const ep of [CEO, SIS, DEN, YAT, BIM]) K[ep] = (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].kimlik;
-  RD = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Destek Sorumlusu'`)).rows[0].kimlik;
+  RD = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'İdari İşler Uzmanı'`)).rows[0].kimlik; // R01: Risk Uzmanı × Bilgi İşlem Uzmanı rol çakışması (eski İç Denetçi × Sistem Yöneticisi) olduğundan akış çakışmasız rolle sınanır
   db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: VT });
   s = await sunucuKur({ db, sms, eposta: new DenemeKutusu(null), anahtar: 'bb'.repeat(32), guvenliCerez: false, webAdresi: 'http://x' });
 });
 afterAll(async () => { await s.close(); await db.end(); await sup.end(); });
 
 describe('erişim talebi uçtan uca', () => {
-  it('talep → birim Müdürü onayı → Sistem Yöneticisi 24 saatte uygular → yetki doğrulanır', async () => {
+  it('talep → birim Müdürü onayı → Bilgi İşlem Uzmanı 24 saatte uygular → yetki doğrulanır', async () => {
     const ceo = await gir(CEO), bim = await gir(BIM), sis = await gir(SIS), den = await gir(DEN);
     const t = await talep(ceo);
     expect(t.statusCode).toBe(200);
@@ -56,7 +56,7 @@ describe('erişim talebi uçtan uca', () => {
     expect(id).toMatch(/^ERS-\d{4}-0001$/);
     const bb = (await ist('GET', '/api/bugun', bim)).json();
     const kart = bb.onay.find((k: any) => k.tur === 'Erişim Talebi');
-    expect(kart.ozet).toContain('Bilgi İşlem Destek Sorumlusu');
+    expect(kart.ozet).toContain('İdari İşler Uzmanı');
     // Onaylanmadan uygulanamaz
     expect((await ist('POST', `/api/erisim/${id}/uygula`, sis)).statusCode).toBe(409);
     expect((await ist('POST', `/api/is/${kart.kimlik}/karar`, bim, { karar: 'Onayla' })).statusCode).toBe(200);
@@ -95,14 +95,14 @@ describe('erişim talebi uçtan uca', () => {
 });
 
 describe('görev ayrılığı (YG-1008)', () => {
-  it('Sistem Yöneticisi kendi hesabına yetki tanımlayamaz', async () => {
+  it('Bilgi İşlem Uzmanı kendi hesabına yetki tanımlayamaz', async () => {
     const ceo = await gir(CEO), bim = await gir(BIM), sis = await gir(SIS);
     const id = (await talep(ceo, K[SIS]!)).json().kimlik;
     await ist('POST', `/api/is/${await kartBul(id)}/karar`, bim, { karar: 'Onayla' });
     const u = await ist('POST', `/api/erisim/${id}/uygula`, sis);
     expect(u.statusCode).toBe(403); expect(u.json().hata).toMatch(/Kendi hesabınıza/);
   });
-  it('talebi açan Sistem Yöneticisi uygulayamaz', async () => {
+  it('talebi açan Bilgi İşlem Uzmanı uygulayamaz', async () => {
     const bim = await gir(BIM), sis = await gir(SIS);
     const id = (await talep(sis)).json().kimlik;
     await ist('POST', `/api/is/${await kartBul(id)}/karar`, bim, { karar: 'Onayla' });
@@ -141,7 +141,7 @@ describe('form kuralları (YG-1005, YG-1040)', () => {
   it('T-YG1645: kişisel veri içeren erişimde veri sahibi onayı; erişimi kullanacak kişi onay kartında görev ayrılığıyla engellidir', async () => {
     const ceo = await gir(CEO); const B = { kullanici: K[DEN], rol: RD, gerekce: 'Kayıt incelemesi', kapsam: 'Müşteri kayıtları', sureSonu: gelecek, kisiselVeri: true };
     expect((await ist('POST', '/api/erisim/talep', ceo, B)).statusCode).toBe(400);
-    const hud = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Hukuk ve Uyum Direktörü'`)).rows[0].kimlik;
+    const hud = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Hukuk, Risk ve Uyum Direktörü'`)).rows[0].kimlik;
     const id = (await ist('POST', '/api/erisim/talep', ceo, { ...B, veriSahibi: hud })).json().kimlik as string;
     const k = (await sup.query(`SELECT zincir, ayrik_kullanicilar FROM is_karti WHERE kimlik = $1`, [await kartBul(id)])).rows[0];
     expect(k.zincir).toHaveLength(2); expect(k.zincir[1]).toBe(hud); expect(k.ayrik_kullanicilar).toContain(K[DEN]);
@@ -158,21 +158,26 @@ describe('onay makamı', () => {
   const rol = async (ad: string) => (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik as string;
   const adi = async (id: string) => (await sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [id])).rows[0].rol_adi as string;
   it.each([
-    ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'],
+    ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'],
+    ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'],
     ['Teknik Uzman', 'Teknik Müdür'],
-    ['Hukuk ve Uyum Uzmanı', 'Hukuk ve Uyum Direktörü'],
-    ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'],
+    ['Saha Koordinatörü', 'Teknik Müdür'],
+    ['Dosya Sorumlusu', 'Operasyon Müdürü'],
+    ['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü'],
+    ['Hukuk ve Uyum Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'],
     ['Teknik Müdür', 'Teknik ve Operasyon Direktörü'],
-    ['Kalite Müdürü', 'Risk ve Kalite Direktörü'],
-    ['Müşteri ve Paydaş İlişkileri Müdürü', 'Strateji ve Kurumsal Gelişim Direktörü'],
+    ['Tedarik Uzmanı', 'Teknik ve Operasyon Direktörü'],
+    ['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'],
+    ['Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'],
+    ['Müşteri ve Paydaş Gelişim Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'],
     ['Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı'],
-    ['Hukuk ve Uyum Direktörü', 'Genel Müdür Yardımcısı'],
+    ['Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı'],
     ['Genel Müdür Yardımcısı', 'CEO'],
     ['CEO Asistanı', 'CEO'],
   ])('%s → %s', async (r, m) => { expect(await adi(await onayMakami(db, await rol(r)))).toBe(m); });
-  it('48 iç rolün hepsinin onay makamı vardır, rol kendini onaylamaz', async () => {
-    const { rows } = await sup.query(`SELECT kimlik, rol_adi FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü'`);
-    expect(rows.length).toBe(48);
+  it('22 iç rolün (R01) hepsinin onay makamı vardır, rol kendini onaylamaz', async () => {
+    const { rows } = await sup.query(`SELECT kimlik, rol_adi FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif'`);
+    expect(rows.length).toBe(22);
     for (const r of rows) {
       const m = await onayMakami(db, r.kimlik);
       if (r.rol_adi !== 'CEO') expect(m, r.rol_adi).not.toBe(r.kimlik);

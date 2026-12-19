@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', idr: 'İdari İşler Sorumlusu', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', cg: 'CEO', mfm: 'Muhasebe ve Finans Müdürü', ide: 'İç Denetçi', idm: 'İç Denetim Müdürü', tod: 'Teknik ve Operasyon Direktörü', imd: 'İdari İşler Müdürü', bim: 'Bilgi İşlem Müdürü', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', idr: 'İdari İşler Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', cg: 'CEO', mfm: 'Muhasebe ve Finans Uzmanı', ide: 'Risk Uzmanı', idm: 'Risk Uzmanı', tod: 'Teknik ve Operasyon Direktörü', imd: 'İdari İşler Uzmanı', bim: 'Bilgi İşlem Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test71', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -21,16 +21,16 @@ describe('idari talep (YG-1619, YG-1683)', () => {
     expect((await o.kart('Tedarikçi Banka Hesabı Teyidi', td)).durum).toBe('Bekliyor');
     expect((await o.ist('POST', `/api/idari-talep/${t}/satin-alma`, idr, { teknikSart: 'Lazer yazıcı', miktar: 1, kartlar: [] })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/idari-talep/${t}/satin-alma`, idr, { teknikSart: 'Lazer yazıcı', miktar: 1, kartlar: [{ tedarikci: td, tutar: 7000, gecerlilik: '2099-01-01' }, { tedarikci: td, tutar: 7200, gecerlilik: '2020-01-01' }] })).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/idari-talep/${t}/siparis`, idr, { kart: 1, teslimPlan: '2099-01-01' })).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/idari-talep/${t}/siparis`, await o.gir('ds'), { kart: 1, teslimPlan: '2099-01-01' })).statusCode).toBe(404); // R01: siparişi İdari İşler Uzmanı hazırlar; birim dışı rol hazırlayamaz
     expect((await o.ist('POST', `/api/idari-talep/${t}/siparis`, imd, { kart: 2, teslimPlan: '2099-01-01' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/idari-talep/${t}/siparis`, imd, { kart: 1, teslimPlan: '2099-01-01' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT talep_no, siparis_no FROM idari_talep WHERE kimlik = $1`, [t])).rows[0]).toEqual({ talep_no: expect.stringMatching(/^LGM-ID-\d{4}-\d{4}$/), siparis_no: expect.stringMatching(/^LGM-ID-\d{4}-\d{4}-SP01$/) }); // YG-1618
     const k = await kart('İdari Sipariş', t); expect((await o.karar(k, 'tid', 'Onaya Gönder')).statusCode).toBe(200); expect(await durum(t)).toBe('Sipariş Onayında');
     expect((await o.karar(k, 'gmy', 'Onayla')).statusCode).toBe(200); expect(await durum(t)).toBe('Sipariş Onaylandı');
   });
-  it('müdürün talebinde son makam bağlı üst makam (Operasyon Müdürü için GMY, ROL-3); İç Denetçide İç Denetim Müdürü', async () => {
-    const m = await ac('opm'); expect((await o.karar(await kart('İdari Talep', m), 'gmy', 'Onayla')).statusCode).toBe(200); expect(await durum(m)).toBe('İdari İşlerde');
-    const d = await ac('ide'); expect((await o.karar(await kart('İdari Talep', d), 'idm', 'Onayla')).statusCode).toBe(200); expect(await durum(d)).toBe('İdari İşlerde');
+  it('müdürün talebinde son makam bağlı üst makam (R01: Operasyon Müdürü için Teknik ve Operasyon Direktörü, ROL-3 kalktı); Risk Uzmanında Hukuk, Risk ve Uyum Direktörü', async () => {
+    const m = await ac('opm'); expect((await o.karar(await kart('İdari Talep', m), 'tod', 'Onayla')).statusCode).toBe(200); expect(await durum(m)).toBe('İdari İşlerde');
+    const d = await ac('ide'); expect((await o.karar(await kart('İdari Talep', d), 'hud', 'Onayla')).statusCode).toBe(200); expect(await durum(d)).toBe('İdari İşlerde');
   });
 });
 
@@ -122,7 +122,7 @@ describe('İdari İşler ana ekranları A30 ve A31 (YG-1617, YG-1620)', () => {
   it('teslim eşleşmesi, kayıp cihaz ihlal bildirimi, sayım, sarf, sözleşme 90/45/15, bütçe ve uyarılar', async () => {
     const { idariUyariIsle } = await import('../src/idari_ek.js'); const idr = await o.gir('idr'); const imd = await o.gir('imd');
     expect((await o.ist('GET', '/api/idari-ana', await o.gir('ds'))).statusCode).toBe(404);
-    expect((await o.ist('GET', '/api/idari-ana', imd)).json().rol).toBe('Müdür');
+    expect((await o.ist('GET', '/api/idari-ana', imd)).json().rol).toBe('Uzman'); // R01: Sorumlu ve Müdür adımları İdari İşler Uzmanında birleşti
     const t = (await o.sup.query(`SELECT kimlik FROM idari_talep WHERE durum = 'Sipariş Onaylandı' LIMIT 1`)).rows[0]?.kimlik as string;
     await o.sup.query(`UPDATE idari_talep SET teslim_plan = current_date - 10 WHERE kimlik = $1`, [t]);
     expect(await idariUyariIsle(o.db)).toBeGreaterThanOrEqual(2);
@@ -188,7 +188,7 @@ describe('belge onayı ve ıslak imza istisnası (YG-223, YG-1406)', () => {
 });
 
 describe('MDM uzaktan kilitleme ve silme (YG-499, YG-1200)', () => {
-  it('MDM kimliği cihaza yazılır; komut kaydedilir; silme yalnız Bilgi İşlem Müdürü; kayıpta kendiliğinden kilitlenir', async () => {
+  it('MDM kimliği cihaza yazılır; komut kaydedilir; silme yalnız Bilgi İşlem Uzmanı; kayıpta kendiliğinden kilitlenir', async () => {
     const v = (await o.ist('POST', '/api/varlik', await o.gir('idr'), { tur: 'Cihaz', ad: 'Saha Telefonu', seri: `SN-${Date.now()}` })).json().kimlik as string;
     const dm = (await o.ist('POST', '/api/varlik', await o.gir('idr'), { tur: 'Demirbaş', ad: 'Masa' })).json().kimlik as string;
     expect((await o.ist('POST', `/api/varlik/${dm}/mdm-kimligi`, await o.gir('idr'), { mdmKimligi: 'X' })).statusCode).toBe(409);

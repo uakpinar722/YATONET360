@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', hd: 'Hukuk ve Uyum Direktörü', mpd: 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', hd: 'Hukuk, Risk ve Uyum Direktörü', mpd: 'Müşteri ve Paydaş Gelişim Uzmanı', mpm: 'Strateji ve Paydaş İlişkileri Direktörü' }; // R01: mpd = takip (Uzman), mpm = şikâyet sonucu (eski MPİ Müdürü → Direktör)
 let o: Ortam;
 const hazir = async (e: Record<string, unknown> = {}, ac: Record<string, unknown> = {}) => { const d = await o.dosyaAc(e, ac); await o.ekipKur(d.kimlik); return d; };
-// YG-055: plan Teknik Yönetici onayıyla tamamlanabilir olur.
+// YG-055: plan Teknik Müdür onayıyla tamamlanabilir olur.
 const kesifAc = async (id: string, e: object = {}, onayla = true) => { const r = await o.ist('POST', `/api/dosya/${id}/kesif`, await o.gir('tu'), { amac: 'Hasar tespiti', baslangic: '2026-11-20T09:00:00Z', bitis: '2026-11-20T12:00:00Z', ...e }); if (onayla && r.statusCode === 200) await o.ist('POST', `/api/kesif/${r.json().kimlik}/plan-onay`, await o.gir('ty'), {}); return r; };
 const bulgu = async (id: string, e: object = {}) => o.ist('POST', `/api/dosya/${id}/bulgu`, await o.gir('tu'), { konum: 'Baştan 8 m, sancak', aciklama: 'Çatlak', etiket: 'Hasar', bilgiTuru: 'İlk Gözlem', onem: 'Orta', yonlendirme: 'Onarım', sorumlu: o.K.tu, hedefTarih: '2026-12-01', ...e });
 const genelFoto = async (id: string) => {
@@ -42,10 +42,10 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     expect((await kesifAc(s.kimlik)).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-01'`, [s.kimlik])).rowCount).toBe(0);
   });
-  it('keşif planı Teknik Yönetici onayı olmadan tamamlanmaz; hazırlayan ve başkası onaylayamaz (YG-055)', async () => {
+  it('keşif planı Teknik Müdür onayı olmadan tamamlanmaz; hazırlayan ve başkası onaylayamaz (YG-055)', async () => {
     const d = await hazir(); const k = (await kesifAc(d.kimlik, {}, false)).json().kimlik;
     expect(await o.kart('Keşif Planı Onayı', k)).toBeDefined();
-    const r = await o.ist('POST', `/api/kesif/${k}/tamamla`, await o.gir('tu'), TAMAM); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Teknik Yönetici');
+    const r = await o.ist('POST', `/api/kesif/${k}/tamamla`, await o.gir('tu'), TAMAM); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Teknik Müdür');
     expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('tu'), {})).statusCode).toBe(403);
     { // DNT-57: eşzamanlı iki onaydan yalnız biri yazılır.
       const ty = await o.gir('ty'); const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/kesif/${k}/plan-onay`, ty, {})));
@@ -329,7 +329,7 @@ describe('garanti ve şikâyet (YG-081, YG-085, YG-1416, YG-1423, YG-1424, YG-14
     expect(r.json().kayitNo).toBe(`${d.dosyaNo}-SK01`);
     const k = (await o.sup.query(`SELECT yanit_son, bildirim_zamani, sikayet_takip_ref, sikayet_sonuc_ref FROM garanti_sikayet WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
     expect((+k.yanit_son - +k.bildirim_zamani) / 86_400_000).toBeGreaterThanOrEqual(11);
-    expect([k.sikayet_takip_ref, k.sikayet_sonuc_ref]).toEqual([o.K.mpd, o.K.mpm]);
+    expect(k.sikayet_takip_ref).toBe(o.K.mpd); expect((await o.sup.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü' AND a.atama_durumu = 'Aktif'`, [k.sikayet_sonuc_ref])).rowCount).toBe(1); // R01: sonucu bir Strateji ve Paydaş İlişkileri Direktörü verir (deneme hesabı da bu roldedir)
     expect((await o.kart('Şikâyet Takibi', r.json().kimlik)).sahip_kullanici_ref).toBe(o.K.mpd);
     expect((await o.ist('POST', `/api/garanti-sikayet/${r.json().kimlik}/karar`, c, { gerekce: 'G', sikayetSonucu: 'Yanlış' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/garanti-sikayet/${r.json().kimlik}/karar`, c, { gerekce: 'G', sikayetSonucu: 'Kısmen Haklı' })).statusCode).toBe(403); // YG-1699: sonuç Müdürde
@@ -341,7 +341,7 @@ describe('garanti ve şikâyet (YG-081, YG-085, YG-1416, YG-1423, YG-1424, YG-14
       const r2 = await o.ist('POST', `/api/dosya/${d.kimlik}/garanti-sikayet`, c, { turler: ['Şikâyet'], kanal: 'E-posta', oncelik: 'Normal', konu: 'Ses' });
       await o.sup.query(`UPDATE garanti_sikayet SET sikayet_takip_ref = $2 WHERE kimlik = $1`, [r2.json().kimlik, o.K.mpm]);
       const x = await o.ist('POST', `/api/garanti-sikayet/${r2.json().kimlik}/karar`, await o.gir('mpm'), { gerekce: 'G', sikayetSonucu: 'Haklı Değil' });
-      expect(x.json()).toMatchObject({ durum: 'Onay Bekleniyor', makam: 'Strateji ve Kurumsal Gelişim Direktörü' });
+      expect(x.json()).toMatchObject({ durum: 'Onay Bekleniyor', makam: 'Strateji ve Paydaş İlişkileri Direktörü' });
       expect((await o.sup.query(`SELECT sikayet_sonucu, onay_bekleyen_karar FROM garanti_sikayet WHERE kimlik = $1`, [r2.json().kimlik])).rows[0]).toEqual({ sikayet_sonucu: null, onay_bekleyen_karar: 'Haklı Değil' });
       expect((await o.kart('Şikâyet Sonuç Kararı', r2.json().kimlik))).toBeTruthy();
       expect((await o.ist('POST', `/api/garanti-sikayet/${r2.json().kimlik}/karar`, await o.gir('mpm'), { gerekce: 'G', sikayetSonucu: 'Haklı Değil' })).statusCode).toBe(409);
@@ -355,14 +355,15 @@ describe('garanti ve şikâyet (YG-081, YG-085, YG-1416, YG-1423, YG-1424, YG-14
     expect((await kn({})).statusCode).toBe(400);
     expect((await kn({ katki: 'K', bariyer: 'B', tekrar: 'Orta' })).json().seviye).toBe('Ayrıntılı');
   });
-  it('kapsam kararı Teknik Yönetici; 5.000 EUR üstü Teknik Müdür; kök neden olmadan kapanmaz', async () => {
+  it('kapsam kararı Teknik Müdür (R01: 5.000 EUR üstünde ayrıca onay aranmaz, Teknik Yönetici kalktı); kök neden olmadan kapanmaz', async () => {
     const d = await hazir(); const c = await o.gir('ds');
     const id = (await o.ist('POST', `/api/dosya/${d.kimlik}/garanti-sikayet`, c, { turler: ['Garanti bildirimi'], kanal: 'Telefon', oncelik: 'Yüksek', belirti: 'B' })).json().kimlik;
     const K = async (k: string, x: object) => o.ist('POST', `/api/garanti-sikayet/${id}/karar`, await o.gir(k), { gerekce: 'G', karar: 'Garanti', nedenArastirmasi: 'N', ...x });
     expect((await K('ds', {})).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/garanti-sikayet/${id}/karar`, await o.gir('ty'), { gerekce: 'G', karar: 'Garanti' })).json().hata).toContain('Neden araştırması'); // YG-083
-    expect((await K('ty', { maliyet: 5000.01 })).json()).toMatchObject({ durum: 'Onay Bekleniyor', makam: 'Teknik Müdür' }); // YG-1416: Teknik Müdür onayına gider
-    await o.sup.query(`UPDATE garanti_sikayet SET onay_bekleyen_karar = NULL, onay_bekleyen_maliyet = NULL WHERE kimlik = $1`, [id]);
+    expect((await K('ty', { maliyet: 5000.01 })).json()).toMatchObject({ tamam: true }); // YG-1416 (R01): kararı Teknik Müdür verdiğinden ayrıca Teknik Müdür onayı açılmaz
+    expect(await o.kart('Garanti Kapsam Onayı', id)).toBeUndefined();
+    await o.sup.query(`UPDATE garanti_sikayet SET onay_bekleyen_karar = NULL, onay_bekleyen_maliyet = NULL, karar = NULL, statu = 'İncelemede' WHERE kimlik = $1`, [id]);
     expect((await K('ty', { maliyet: 5000, kapat: true, kokNeden: true })).statusCode).toBe(409);
     // YG1420-SEVIYE: tek seferlik olayda kısa seviye yeter; kişi hatası kök neden sayılmaz; analiz bir kez kaydedilir
     const kn = (x: object) => o.ist('POST', `/api/garanti-sikayet/${id}/kok-neden`, c, { problem: 'Sızıntı', dogrudan: 'Conta', ...x });

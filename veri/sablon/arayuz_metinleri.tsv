@@ -499,7 +499,7 @@ Hasar Dosya No	Claim File No	H
 · Paket: {}	· Package: {}	
 · Parça {}	· Part {}	
 · Paylaşım: {}	· Sharing: {}	
-· Plan Teknik Yönetici onayı bekliyor	· Plan awaiting Technical Supervisor approval	
+· Plan Teknik Müdür onayı bekliyor	· Plan awaiting Technical Supervisor approval	
 · Poliçe No: {}	· Policy No: {}	
 · Rapor: {} · Sonuç: {}	· Report: {} · Result: {}	
 · Raporlar: {}	· Reports: {}	
@@ -579,7 +579,7 @@ Hasar Dosya No	Claim File No	H
 {} açıldı.	{} opened.	
 {} aktif iş emri	{} active work orders	
 {} ayda bir	every {} months	
-{} Bilgi İşlem Müdürü onayına gönderildi.	{} sent for IT Manager approval.	
+{} Ticari İşler Direktörü onayına gönderildi.	{} sent for IT Manager approval.	
 {} Dakika Kaldı	{} Minutes Left	
 {} doğrulamaya gönderildi.	{} sent for verification.	
 {} dosya · küçük grup, değer gösterilmez	{} files · small group, values not shown	
@@ -978,7 +978,7 @@ Bildirimi Gönderen Temsilci Adresi	Address of the Representative Sending the No
 Bildirimi Kaydet	Save Notification	
 Bildiriminizin zamanı kayda geçer ve İnsan Kaynaklarına iletilir. Ayrılış işlemleri için imzalı istifa dilekçeniz İnsan Kaynaklarınca ayrıca alınır.	The time of your notification is recorded and forwarded to Human Resources. For departure procedures, your signed resignation letter is collected separately by Human Resources.	
 Bileti Kapat	Close Ticket	
-Bilgi İşlem Müdür Yardımcısına Gönder	Send to Deputy IT Manager	
+Bilgi İşlem Uzmanına Gönder	Send to Deputy IT Manager	
 Bilgi Sınıfı	Information Class	
 Bilgi Sınıfı Politikası	Information Class Policy	
 Bilgi Teknolojisi	Information Technology	
@@ -1023,7 +1023,7 @@ Branş (Uygun Firmaları Listelemek İçin)	Branch (To List Suitable Firms)
 Branş Deneyimi (Yıl)	Branch Experience (Years)	
 Branş Limiti Kaydet	Save Branch Limit	
 Branş Nöbeti (Teknik Uzman)	Branch On-call (Technical Specialist)	
-Branş ve teknik yönetici nöbetleri, dönem başından en az 25 gün önce Operasyon Müdür Yardımcısına iletilir.	Branch and technical supervisor on-call rosters are sent to the Deputy Operations Manager at least 25 days before the start of the period.	
+Branş ve teknik yönetici nöbetleri, dönem başından en az 25 gün önce Operasyon Müdürüne iletilir.	Branch and technical supervisor on-call rosters are sent to the Deputy Operations Manager at least 25 days before the start of the period.	
 Branş Yetkinliği ve Saha Doğrulama	Branch Competence and Site Verification	
 Brüt (EUR)	Gross (EUR)	
 Brüt Aylık (TL)	Gross Monthly (TL)	
@@ -1124,7 +1124,7 @@ Dağıtım Bekleyen Talepler	Requests Awaiting Distribution
 Dağıtım Listesi	Distribution List	
 Dahili	Extension	
 Dahili tanımlı değil.	No extension defined.	
-Damga Vergisi Oranı (binde, İnsan Kaynakları Müdürü)	Stamp Duty Rate (per mille, Human Resources Manager)	
+Damga Vergisi Oranı (binde, İnsan Kaynakları Uzmanı)	Stamp Duty Rate (per mille, Human Resources Manager)	
 Davet Edildi	Invited	
 Davet Edilenler (taraf ve kişi)	Invitees (party and person)	
 Davet Gönder	Send Invitation	
@@ -1320,7 +1320,7 @@ Ek Teklif Değil	Not an Additional Quotation
 Ek yok	No attachment	
 Ek-1 Keşif Bedeli	Annex 1 Survey Fee	
 Ek-1 Operasyonel İş Emri	Annex 1 Operational Work Order	
-Ek-1 Rev.{} Operasyon Yöneticisi onayına gönderildi.	Annex 1 Rev.{} sent for Operations Supervisor approval.	
+Ek-1 Rev.{} Operasyon Müdürü onayına gönderildi.	Annex 1 Rev.{} sent for Operations Supervisor approval.	
 Ek-2 Onay Sınırı (EUR)	Annex 2 Approval Limit (EUR)	
 Ek-2 özel hükmü: sözleşme güvenli elektronik imzalı nüshayla yürürlüğe girer	Annex 2 special provision: the contract enters into force with the copy signed by qualified electronic signature	E	Annex 2 special provision: the contract enters into force with the copy signed by qualified electronic signature
 Ek-2 PDF	Annex 2 PDF	
@@ -1478,7 +1478,7 @@ Firma Poliçe Listesi	Firm Policy List
 Firma Seçim Gerekçesi	Firm Selection Justification	
 Firma Teklif Belgesi {}	Firm Quotation Document {}	
 Firma Teknik Raporu	Firm Technical Report	
-Firma Yönetimi Yöneticisinin önerisi bekleniyor.	The Firm Management Supervisor's recommendation is awaited.	
+Paydaş Yönetimi Uzmanının önerisi bekleniyor.	The Firm Management Supervisor's recommendation is awaited.	
 Firmada Görüşülen Kişi	Contact Person at the Firm	
 Firmalar	Firms	
 Firmanın İşi Bırakma Gerekçesi	Firm's Reason for Abandoning the Job	
@@ -1608,7 +1608,7 @@ Gönderenin Dosyadaki Tarafı	Sender's Party in the File
 Gönderilecek: {}	To be sent: {}	
 Gönderilecek: Dosya Sorumlusu	To be sent: File Manager	
 Gönderilecek: Genel Müdür Yardımcısı	To be sent: Deputy General Manager	
-Gönderilecek: Kalite Müdürü	To be sent: Quality Manager	
+Gönderilecek: Kalite Uzmanı	To be sent: Quality Manager	
 Gönderilmiş mutabakat raporu bulunmamaktadır.	There are no sent reconciliation reports.	
 Gönderilmiş teklif bulunmamaktadır.	There are no sent quotations.	
 Gönderim Alan Adı	Sending Domain Name	
@@ -1778,7 +1778,7 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İçerik	Content	
 İçerik Türü	Content Type	
 İdari Bütçe	Administrative Budget	
-İdari İşler Müdürüne Gönder	Send to Administrative Affairs Manager	
+İdari İşler Uzmanına Gönder	Send to Administrative Affairs Manager	
 İdari Talepler	Administrative Requests	
 İdari Tedarikçiler	Administrative Suppliers	
 İhbar Eden	Notified by	
@@ -1793,7 +1793,7 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İkinci Doğrulayan	Second Verifier	
 İkinci Kaynak Planı	Second-Source Plan	
 İkinci Teyit: Sigortaya Gönder	Second Confirmation: Send to Insurer	
-İkiz Görev · İSG Sorumlusu · Asıl Rolünüz:	Dual Role · OHS Officer · Your Primary Role:	
+İkiz Görev · Risk Uzmanı · Asıl Rolünüz:	Dual Role · OHS Officer · Your Primary Role:	
 İlçe Teyit Kaynağı (Vergi Levhası, Ticaret Sicili, Saha Ziyareti vb.)	District Confirmation Source (Tax Certificate, Trade Registry, Site Visit etc.)	
 İlerleme	Progress	
 İlerleme Fotoğrafını Portala Aç	Publish Progress Photo to Portal	
@@ -1919,7 +1919,7 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İndirim Gerekçesi	Discount Justification	
 İndirim Oranı (%)	Discount Rate (%)	
 İndirme	Download	
-İndirme, silme, saklama süresi değişikliği ve geri yükleme Bilgi İşlem Müdürü ve BT ve Firma Yönetimi Direktörü onayından sonra yapılır.	Downloads, deletions, retention period changes and restores are carried out after approval by the IT Manager and the IT and Firm Management Director.	
+İndirme, silme, saklama süresi değişikliği ve geri yükleme Ticari İşler Direktörü ve BT ve Firma Yönetimi Direktörü onayından sonra yapılır.	Downloads, deletions, retention period changes and restores are carried out after approval by the IT Manager and the IT and Firm Management Director.	
 İngilizce	English	
 İngilizce Başlık (Yabancı Kullanıcılar İçin)	English Title (For Foreign Users)	
 İngilizce Karşılık	English Equivalent	
@@ -2119,7 +2119,7 @@ Karar Gerekçesi	Decision Justification
 Karar girilmedi.	No decision entered.	
 Karar Kontrolleri	Decision Checks	
 Karar Önerisi	Decision Proposal	
-Karar seviyesi: Kalite Müdürü ve Teknik Müdür.	Decision level: Quality Manager and Technical Manager.	
+Karar seviyesi: Kalite Uzmanı ve Teknik Müdür.	Decision level: Quality Manager and Technical Manager.	
 Karar Türü	Decision Type	
 Karara bağlanacak karne itirazı bulunmamaktadır.	There are no scorecard objections awaiting decision.	
 Kararı Ekle	Add the Decision	
@@ -2211,7 +2211,7 @@ Keşif Ücreti Talebi	Survey Fee Request
 Keşifte İzinli İşlemler	Operations Permitted in the Survey	
 Keşifte Yapılan İşlemler (yalnız izinli olanlar)	Operations Performed in the Survey (permitted ones only)	
 Kıdem {} (damga {})	Seniority {} (stamp duty {})	
-Kıdem Tavanı (TL, İnsan Kaynakları Müdürü)	Severance Pay Ceiling (TL, Human Resources Manager)	
+Kıdem Tavanı (TL, İnsan Kaynakları Uzmanı)	Severance Pay Ceiling (TL, Human Resources Manager)	
 Kılavuzu Aç	Open the Guide	
 Kır-cam erişimi açıldığında burada görünür.	Appears here when break-glass access is opened.	
 Kırılımlar (net süre)	Breakdowns (net time)	
@@ -2565,7 +2565,7 @@ Operasyon	Operations
 Operasyon Aç	Open Operation	
 Operasyon haritası	Operations map	
 Operasyon Haritası	Operations Map	
-Operasyon Müdür Yardımcısına Gönder	Send to Deputy Operations Manager	
+Operasyon Müdürüne Gönder	Send to Deputy Operations Manager	
 Operasyon Sonuç Tutanağı	Operation Outcome Report	
 Operasyona Aktar	Transfer to Operations	
 Operasyonu Başlat	Start Operation	
@@ -2663,7 +2663,7 @@ Otomatik yenileme hükmü var	Has an automatic renewal clause
 Özel Gün Kutlaması	Special Day Celebration	
 Özel Günler	Special Days	
 Özet	Summary	
-Özet Firma Yönetimi Müdürü Kontrolünde	Summary Under Firm Management Manager Review	
+Özet Paydaş Yönetimi Uzmanı Kontrolünde	Summary Under Firm Management Manager Review	
 Özeti Kaydet ve Gönder	Save and Send Summary	
 Özeti Yeniden Onaya Gönder	Resend Summary for Approval	
 Özgün İleti (Değiştirmeden)	Original Message (Unchanged)	
@@ -2820,8 +2820,8 @@ Saha	Site
 Saha Doğrulama	Site Verification	
 Saha Doğrulaması İste	Request Site Verification	
 Saha Fotoğrafı {}	Site Photo {}	
-Saha Sorumlusu Ataması	Site Officer Assignment	
-Saha Sorumlusu Talebi	Site Officer Request	
+Saha Koordinatörü Ataması	Site Officer Assignment	
+Saha Koordinatörü Talebi	Site Officer Request	
 Sahada aktif iş başladığında burada İşi Durdur seçeneği açılır.	The Stop Work option opens here when active work starts on site.	
 Sahada aktif iş bulunmamaktadır.	There is no active work on site.	
 Sahibi	Owner	
@@ -2881,8 +2881,8 @@ Sır Yenilendi, Kapat	Secret Renewed, Close
 Sicil Bilgisini Kaydet	Save Registry Information	
 Sicil Limanı	Port of Registry	
 Sicil No	Registry No	
-Sicil Sorumlusu	Registry Officer	
-Sicil Sorumlusuna Ata	Assign to Registry Officer	
+Paydaş Yönetimi Uzmanı	Registry Officer	
+Paydaş Yönetimi Uzmanına Ata	Assign to Registry Officer	
 Sigorta E-postası	Insurance E-mail	
 Sigorta Ek-2 Listesi	Insurance Annex 2 List	
 Sigorta Eksperi	Insurance Loss Adjuster	
@@ -3040,7 +3040,7 @@ Sürüm ve Test Kayıtları	Version and Test Records
 Şikâyet Kaydı Aç	Open Complaint Record	
 Şikâyet Sonucu	Complaint Result	
 Şikâyet Teknik Görüş Talepleri	Complaint Technical Opinion Requests	
-Şikâyeti siz takip ettiğiniz için sonuç Strateji ve Kurumsal Gelişim Direktörü onayına gider.	Since you follow the complaint, the result goes to the Strategy and Corporate Development Director for approval.	
+Şikâyeti siz takip ettiğiniz için sonuç Strateji ve Paydaş İlişkileri Direktörü onayına gider.	Since you follow the complaint, the result goes to the Strategy and Corporate Development Director for approval.	
 Şikâyetler:	Complaints:	
 Şirket Bilgileri	Company Information	
 Şüpheli Test Kayıtları	Suspected Test Records	
@@ -3077,7 +3077,7 @@ Talep Edilen Rol	Requested Role
 Talep Edilen Süre Sonu	Requested End Date	
 Talep Ekle	Add Request	
 Talep Et	Request	
-Talep Et (Ticari Sorumlu)	Request (Commercial Officer)	
+Talep Et (Muhasebe ve Finans Uzmanı)	Request (Commercial Officer)	
 Talep Konusu	Request Subject	
 Talep No	Request No	
 Talep Özeti	Request Summary	
@@ -3127,7 +3127,7 @@ TCMB Satış Kuru	CBRT Selling Rate
 TCMB Satış Kuru (yalnız yayın yoksa)	CBRT Selling Rate (only if not published)	
 Tebliğ Zamanı	Time of Service	
 Tedarik	Procurement	
-Tedarik Sorumlusu	Procurement Officer	
+Tedarik Uzmanı	Procurement Officer	
 Tedarik Uyarıları	Procurement Warnings	
 Tedarik uyarısı bulunmamaktadır.	There are no procurement warnings.	
 Tedarikçi Fatura No	Supplier Invoice No	
@@ -3176,8 +3176,8 @@ Teknik taraf eklendi ({} vardiya · {}{}).	Technical side added ({} shifts · {}
 Teknik Tarafı Ekle	Add Technical Side	
 Teknik Tasarruf	Technical Saving	
 Teknik Uzman keşfi	Technical Specialist survey	
-Teknik Yönetici Nöbeti	Technical Supervisor On-call	
-Teknik Yöneticiden İstenen Görüş	Opinion Requested from the Technical Supervisor	
+Teknik Müdür Nöbeti	Technical Supervisor On-call	
+Teknik Müdürden İstenen Görüş	Opinion Requested from the Technical Supervisor	
 Tekrar	Repeat	
 Tekrar Süresi (dakika)	Repeat Interval (minutes)	
 Tekrarlayan garanti olayında tüm alanlar, diğer olaylarda problem, doğrudan neden ve kök neden doldurulur.	For a recurring warranty event all fields are filled in; for other events, the problem, direct cause and root cause.	
@@ -3231,7 +3231,7 @@ Ticari	Commercial
 Ticari İşler Direktörü	Commercial Affairs Director	
 Ticari İşler Direktörüne Gönder	Send to Commercial Affairs Director	
 Ticari Serbest Bırakmayı Beklet	Hold Commercial Release	
-Ticari Sorumlu	Commercial Officer	
+Muhasebe ve Finans Uzmanı	Commercial Officer	
 Ticari Temerrüt Faizi	Commercial Default Interest	
 Ticari Unvan	Trade Name	
 Toplam	Total	
@@ -3620,9 +3620,9 @@ Kur Farkı Faturası No	Exchange Difference Invoice No
 Kur Farkı Faturasını Kaydet	Save Exchange Difference Invoice	
 Sahanızdaki iş emri aktif olduğunda günlük kaydı buradan tutulur.	The daily log is kept from here when a work order on your site is active.	
 Sorumlu olduğunuz saha bulunmamaktadır.	There is no site under your responsibility.	
-Tedarik Sorumlusu sahaya teslim edilen malzemenin giriş kaydını açtığında kontrol görevi burada görünür.	The inspection task appears here when the Procurement Officer opens the incoming record for material delivered to site.	
-Tedarik Sorumlusuna Gönder	Send to Procurement Officer	
-Teknik Müdür sizi bir dosyaya Saha Sorumlusu olarak atadığında sahanız burada görünür.	Your site appears here when the Technical Manager assigns you to a file as Site Officer.	
+Tedarik Uzmanı sahaya teslim edilen malzemenin giriş kaydını açtığında kontrol görevi burada görünür.	The inspection task appears here when the Procurement Officer opens the incoming record for material delivered to site.	
+Tedarik Uzmanına Gönder	Send to Procurement Officer	
+Teknik Müdür sizi bir dosyaya Saha Koordinatörü olarak atadığında sahanız burada görünür.	Your site appears here when the Technical Manager assigns you to a file as Site Officer.	
 Toplantıya Katıl	Join Meeting	
 Yeni Görevler	New Tasks	
 Yeni veya Gizli Hasar	New or Hidden Damage	
@@ -3724,7 +3724,7 @@ Dönem Puanı: {} · Dosya Performansı: {} ({} dosya) · Denetim: {} · Açık 
 İş Emri: {} · Tamamlanan: {} · Açık Uygunsuzluk: {}	Work Orders: {} · Completed: {} · Open Nonconformities: {}	
 Karar: {} · Hedef {}	Decision: {} · Target {}	
 Önerilen Dosya Sorumlusu: {}	Proposed File Manager: {}	
-Teknik Yönetici: {} · Kalite Müdürü: {}	Technical Manager: {} · Quality Manager: {}	
+Teknik Müdür: {} · Kalite Uzmanı: {}	Technical Manager: {} · Quality Manager: {}	
 Üç dönem kademeli düşüş{}	Three-period gradual decline{}	
 kp-dolum kp-{}	kp-dolum kp-{}	
 kp-oran kp-{}	kp-oran kp-{}	
@@ -3799,7 +3799,7 @@ Arama Terimi (Ad, Telefon, E-posta)	Search Term (Name, Phone, E-mail)
 Belge ve Giriş Kontrolü Şartları (Sertifika, Uygunluk Belgesi, Giriş Kontrolü)	Document and Incoming Inspection Requirements (Certificate, Declaration of Conformity, Incoming Inspection)	
 Bölge Kaydı (Yeni Sürüm)	Zone Record (New Version)	
 Bölge Kodu (Ör. S1, P1)	Zone Code (e.g. S1, P1)	
-Damga Vergisi Oranı (Binde, İnsan Kaynakları Müdürü)	Stamp Duty Rate (per Mille, Human Resources Manager)	
+Damga Vergisi Oranı (Binde, İnsan Kaynakları Uzmanı)	Stamp Duty Rate (per Mille, Human Resources Manager)	
 Davet Edilenler (Taraf ve Kişi)	Invitees (Party and Person)	
 Denetlenecek Süreçler (Virgülle)	Processes to Audit (Comma-separated)	
 Devir Dayanağı (Satış Sözleşmesi, Ruhsat Vb.)	Transfer Basis (Sales Contract, Licence Etc.)	
@@ -4036,7 +4036,7 @@ Bağlı Roller
 Basınca Ne Olur		
 Düğme		
 Eski		
-Muhasebe ve Finans Müdürü banka veya kasa hareketi girdiğinde hesaplar burada listelenir.		
+Muhasebe ve Finans Uzmanı banka veya kasa hareketi girdiğinde hesaplar burada listelenir.		
 Ne Yapılır		
 Parasal Son Onay		
 Sayfa		
@@ -4329,7 +4329,7 @@ Kabul Kararı
 Kalan (EUR)		
 Kalan (Gün)		
 Kalemler		
-Kalite Müdürü Kontrolünde		
+Kalite Uzmanı Kontrolünde		
 Kanıtsız Kalem		
 Kapanan		
 Karantina Nedeni		
@@ -4495,7 +4495,7 @@ Sigorta Çerçeve Sözleşmesi Ek-2 · Sigorta şirketlerinin yetkili kişileri,
 Sigortacı Yetkilileri ve Onay Adresleri	Insurer Authorised Persons and Approval Addresses	
 Toplam Süre	Total Duration	
 Zorunlu Senaryo	Mandatory Scenarios	
-Durdurma nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi veya Dosya Sorumlusundadır.	Stopping is done by the on-call File Officer, the on-call Operations Officer or the File Officer.	
+Durdurma nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Müdürü veya Dosya Sorumlusundadır.	Stopping is done by the on-call File Officer, the on-call Operations Officer or the File Officer.	
 Aramaya uyan seçenek bulunmamaktadır.	No option matches the search.	
 Aramayı kısaltınız veya farklı bir kelime yazınız.	Shorten the search or type a different word.	
 SWIFT Kodu (İsteğe Bağlı)	SWIFT Code (Optional)	
@@ -4691,7 +4691,7 @@ Onaylı Kümülatif
 Önceki Sahip		
 Önem Derecesi		
 Parça		
-Plan Teknik Yönetici onayı bekliyor		
+Plan Teknik Müdür onayı bekliyor		
 Rıza Türü		
 Sigorta Bildirimi		
 Sigorta Onayı		
@@ -4839,41 +4839,41 @@ Ad Soyad, Unvan, Vergi No veya TCKN
 Adın veya unvanın bir bölümünü, ya da vergi numarası veya TCKN'nin tamamını yazarak yeniden arayınız.		
 Aramanıza uyan müşteri bulunmamaktadır.		
 Bayrak: {}		
-Bilgi Teknolojileri ve Firma Yönetimi Direktörü		
+Strateji ve Paydaş İlişkileri Direktörü		
 Değişikliği Öner (Genel Müdür Yardımcısı)		
 Dönem Öner (Genel Müdür Yardımcısı)		
 Durdurma yetkiniz bulunmamaktadır.		
 Fesih Öner (Ticari İşler Direktörü)		
-Görüşü Gönder (Strateji ve Kurumsal Gelişim Direktörü)		
-Hukuk Görüşü İste (Hukuk ve Uyum Direktörü)		
-Hukuk Kararı Öner (Hukuk ve Uyum Direktörü)		
-İSG Görüşü İste (İSG Sorumlusu)		
-Kalıcı Askı Öner (Teknik Müdür, Hukuk ve Uyum Direktörü)		
+Görüşü Gönder (Strateji ve Paydaş İlişkileri Direktörü)		
+Hukuk Görüşü İste (Hukuk, Risk ve Uyum Direktörü)		
+Hukuk Kararı Öner (Hukuk, Risk ve Uyum Direktörü)		
+İSG Görüşü İste (Risk Uzmanı)		
+Kalıcı Askı Öner (Teknik Müdür, Hukuk, Risk ve Uyum Direktörü)		
 Kart Öner (Ticari İşler Direktörü)		
 Kuruluş Unvanı (İsteğe Bağlı)		
 Kurumsal E-postayla Teslim Onayı (Sigortacı veya Kurumsal Müşteri Onay Adresi)		
 Kurumsal Müşteri Yetkilileri ve Onay Adresleri		
 Kurumsal müşteriyi Sigortacı Yetkilileri ve Onay Adresleri menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda yetkili ve onay adresi tablosu burada hazırlanır.		
-Mahsup Öner (Muhasebe ve Finans Müdürü)		
+Mahsup Öner (Muhasebe ve Finans Uzmanı)		
 Müşteri Ara		
-Olay Bilgisini Gönder (İnsan Kaynakları Sorumlusu)		
+Olay Bilgisini Gönder (İnsan Kaynakları Uzmanı)		
 Onay Sınırı (EUR)		
 Ölçüm Dönemi: {} · Süzgeç: {} · Güncellenme: {}		
-Ön İncelemeye Gönder (Firma Yönetimi Yöneticisi)		
-Raporu Kontrole Gönder (Teknik Yönetici)		
+Ön İncelemeye Gönder (Paydaş Yönetimi Uzmanı)		
+Raporu Kontrole Gönder (Teknik Müdür)		
 rozet periyot p-{}		
 Sıfatı (İsteğe Bağlı)		
 Sigorta şirketinin onay yetkilisi ve kurumsal temsilci listesini kaydettiğinizde burada sürümüyle görünür.		
 Tahrik: {}		
-Talep Et ({}, Bilgi İşlem Müdürü)		
+Talep Et ({}, Bilgi İşlem Uzmanı)		
 Talep Et (Ek Onay: {})		
 Tamamlanan		
 Taraf Ekle		
 Tarafı Ekle		
 Tazminat Onayına Gönder (Genel Müdür Yardımcısı)		
 Teknik Görüş İste (Teknik Müdür)		
-Teknik Kontrole Gönder (Saha Sorumlusu veya Teknik Uzman)		
-Uzatma Talep Et (Kalite Müdürü)		
+Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)		
+Uzatma Talep Et (Kalite Uzmanı)		
 Üst Kademeye İlet		
 Yat Tipi: {}		
 Yenileme Öner (Ticari İşler Direktörü)		
@@ -5023,3 +5023,5 @@ Onayda
 Tavanı Aşan		
 DUYURU PANOSU		
 ÖZEL GÜNLER		
+Mahsup Öner (Ticari İşler Direktörü)		
+Uzatma Talep Et (Hukuk, Risk ve Uyum Direktörü)		

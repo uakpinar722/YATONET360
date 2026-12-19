@@ -6,7 +6,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 // SYH-1A (CEO 15.12.2026): yer seçimi, rota hizmetiyle km ve güzergâhtaki köprü/tünel/otoyol geçiş ücreti. Rota hizmeti test içinde OSRM uyumlu sahte sunucudur.
 let o: Ortam; let osrm: Server; let adres = '';
 beforeAll(async () => {
-  o = await ortamKur('yatonet360_test_rota', { ds: 'Dosya Sorumlusu', ids: 'İdari İşler Sorumlusu' });
+  o = await ortamKur('yatonet360_test_rota', { ds: 'Dosya Sorumlusu', ids: 'İdari İşler Uzmanı' });
   osrm = createServer((_q, r) => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ code: 'Ok', routes: [{ distance: 98765, duration: 5400, geometry: { coordinates: [[29.92928, 40.76499], [29.95, 40.45], [29.97932, 40.14192]] } }] })); });
   await new Promise<void>((t) => osrm.listen(0, '127.0.0.1', () => t())); adres = `http://127.0.0.1:${(osrm.address() as AddressInfo).port}`;
 }, 180_000);

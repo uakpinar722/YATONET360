@@ -5,13 +5,13 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 
-const YETKILI = ['İdari İşler Sorumlusu', 'İdari İşler Müdürü'];
-const BTM = 'Bilgi İşlem Müdürü';
+const YETKILI = ['İdari İşler Uzmanı'];
+const BTM = 'Bilgi İşlem Uzmanı';
 
 /**
  * YG-499, YG-1200: kurumsal cihaz zimmeti varlık kaydındadır; cihaz MDM'ye kaydedilince MDM kimliği varlığa yazılır. Uzaktan kilitleme ve silme komutu
  * MDM_KOMUT_ADRESI'ne (MDM_ANAHTARI Authorization başlığı; MDM_KOMUT_SABLONU {{cihaz}}, {{komut}}, {{referans}}; komut adları MDM_KOMUT_KILITLE / MDM_KOMUT_SIL,
- * varsayılan lock / wipe) gider ve her komut kaydedilir. Kilitlemeyi Bilgi İşlem Müdürü veya İdari İşler Müdürü, silmeyi yalnız Bilgi İşlem Müdürü verir.
+ * varsayılan lock / wipe) gider ve her komut kaydedilir. Kilitlemeyi Bilgi İşlem Uzmanı veya İdari İşler Uzmanı, silmeyi yalnız Bilgi İşlem Uzmanı verir.
  */
 export const MDM_VARSAYILAN = '{"cihaz":"{{cihaz}}","komut":"{{komut}}","referans":"{{referans}}"}';
 export async function mdmKomutGonder(db: Pool | PoolClient, varlik: string, komut: 'Kilitle' | 'Sil', gerekce: string, aktor: string, getir?: import('./sms.js').Getirici): Promise<'Gönderildi' | 'Hata'> {
@@ -62,11 +62,11 @@ export function varlikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/varlik/:id/mdm', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { komut?: string; gerekce?: string };
     if (g.komut !== 'Kilitle' && g.komut !== 'Sil') return y.code(400).send({ hata: 'Kilitle veya Sil seçiniz.' });
-    if (!UUID.test(id) || !(await rolde(o.kullanici, g.komut === 'Sil' ? [BTM] : [BTM, 'İdari İşler Müdürü']))) return yok(y);
+    if (!UUID.test(id) || !(await rolde(o.kullanici, g.komut === 'Sil' ? [BTM] : [BTM, 'İdari İşler Uzmanı']))) return yok(y);
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
     const sonuc = await mdmKomutGonder(b.db, id, g.komut, g.gerekce.trim(), o.kullanici);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `MDM ${g.komut}`, nesneTuru: 'Varlık', nesneKimligi: id, gerekce: g.gerekce.trim(), sonuc: sonuc === 'Gönderildi' ? 'Başarılı' : 'Başarısız', adres: i.ip, iliski: i.id });
-    return sonuc === 'Gönderildi' ? { sonuc } : y.code(502).send({ hata: 'MDM komutu iletilemedi; Bilgi İşlem Müdürlüğü MDM panelinden uygulamalıdır.' });
+    return sonuc === 'Gönderildi' ? { sonuc } : y.code(502).send({ hata: 'MDM komutu iletilemedi; Ticari İşler Direktörlüğü MDM panelinden uygulamalıdır.' });
   });
   s.get('/varlik/:id/mdm', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await rolde(i.oturum!.kullanici, [...YETKILI, BTM]))) return yok(y);

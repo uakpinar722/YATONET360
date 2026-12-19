@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı' };
 let o: Ortam; const AD = 'Ek Sigorta'; const ONAY = 'onay@eksigorta.local'; const TEM = 'temsilci@eksigorta.local';
 const kaydet = async (x: object = {}) => o.ist('POST', '/api/sigorta-ek2', await o.gir('mpm'), { sigortaci: AD, adresler: [{ eposta: ONAY, ad: 'Onay Kişisi', onay: true, limit: 1000 }, { eposta: TEM, ad: 'Temsilci', temsilci: true }], ...x });
 const dosya = async (sigortaci = AD) => { const d = await o.dosyaAc({ sigortaci, hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik); return d; };
@@ -17,7 +17,7 @@ beforeAll(async () => { o = await ortamKur('yatonet360_test25', KADRO); }, 120_0
 afterAll(async () => { await o.kapat(); });
 
 describe('Sigorta Ek-2 onay adresi (YG-219, YG-1522)', () => {
-  it('listeyi yalnız Müşteri ve Paydaş İlişkileri Müdürü kaydeder; onay ve temsilci zorunlu', async () => {
+  it('listeyi yalnız Müşteri ve Paydaş Gelişim Uzmanı kaydeder; onay ve temsilci zorunlu', async () => {
     expect((await o.ist('POST', '/api/sigorta-ek2', await o.gir('mpm'), { sigortaci: AD, adresler: 'abc' })).statusCode).toBe(400); // DNT-90: dizi alanına metin 500 vermez
     expect((await o.ist('POST', '/api/sigorta-ek2', await o.gir('ds'), { sigortaci: AD, adresler: [{ eposta: ONAY, ad: 'A', onay: true, temsilci: true }] })).statusCode).toBe(403);
     expect((await o.ist('GET', '/api/sigorta-ek2', await o.gir('ds'))).statusCode).toBe(404);

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { silsileUstleri } from '../src/silsile.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', omy: 'Operasyon Müdür Yardımcısı', opm: 'Operasyon Müdürü', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', tu: 'Teknik Uzman' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', tu: 'Teknik Uzman' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test86', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -21,11 +21,13 @@ describe('sigorta şirketi tam unvanı (YG-1557)', () => {
 
 describe('silsile bilgisi (YG-1555)', () => {
   it('rolün üstündeki dolu kademeler; boş kademe atlanır', async () => {
-    expect((await silsileUstleri(o.db, await rol('Dosya Sorumlusu'))).sort()).toEqual([o.K.oy, o.K.omy, o.K.opm].sort()); // ROL-3: üst makam GMY (kadroda yok, boş kademe atlanır)
-    expect((await silsileUstleri(o.db, await rol('Teknik Yönetici'))).sort()).toEqual([o.K.tm, o.K.tod].sort());
+    // R01: ROL-3 kalktı; Dosya Sorumlusunun silsilesi Operasyon Müdürü ve Teknik ve Operasyon Direktörü; GMY kadroda yok, boş kademe atlanır.
+    expect((await silsileUstleri(o.db, await rol('Dosya Sorumlusu'))).sort()).toEqual([o.K.oy, o.K.omy, o.K.opm, o.K.tod].sort());
+    expect((await silsileUstleri(o.db, await rol('Teknik Müdür'))).sort()).toEqual([o.K.tod].sort()); // Teknik Yönetici kalktı; Teknik Müdürün üstü Direktör
   });
-  it('yeni dosyada Normal öncelikte yalnız Yöneticilere, Yüksekte iki silsilenin tamamına bilgi', async () => {
-    const n = await o.dosyaAc(); expect(await bilgi(n.dosyaNo)).toEqual([o.K.oy, o.K.ty].sort());
+  it('yeni dosyada Normal öncelikte Müdürlere, Yüksekte iki silsilenin tamamına bilgi (R01)', async () => {
+    // R01: Operasyon Yöneticisi ve Teknik Yönetici kalktı; Normal öncelikte Operasyon Müdürü ve Teknik Müdür, Yüksekte Direktör de bilgilenir.
+    const n = await o.dosyaAc(); expect(await bilgi(n.dosyaNo)).toEqual([o.K.oy, o.K.omy, o.K.opm, o.K.ty, o.K.tm].sort());
     const y = await o.dosyaAc({ oncelik: 'Yüksek', oncelikGerekcesi: 'G' }); expect(await bilgi(y.dosyaNo)).toEqual([o.K.oy, o.K.ty, o.K.omy, o.K.opm, o.K.tm, o.K.tod].sort());
   });
 });

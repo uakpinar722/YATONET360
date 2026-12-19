@@ -7,7 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulBugun } from './yat.js';
 
-const TMY = 'Tedarik Müdür Yardımcısı'; const TYM = 'Tedarik Yönetimi Müdürü';
+const TMY = 'Tedarik Uzmanı'; const TYM = 'Tedarik Uzmanı';
 const oran = (a: number, b: number) => (b ? Math.round((1000 * a) / b) / 10 : null);
 
 /** YG-1593: müdürlük göstergeleri (son 90 gün): zamanında teslim, K3–K4 kalem izlenebilirliği, karantina kararının 10 günde kapanması. */
@@ -26,7 +26,7 @@ export async function tedarikGostergeleri(db: Pool) {
   ];
 }
 
-/** YG-1593: aylık tedarikçi performans verisi; Tedarik Müdür Yardımcısı "Onaya Gönder" (Tedarik Yönetimi Müdürüne Gönder) → Tedarik Yönetimi Müdürü. */
+/** YG-1593: aylık tedarikçi performans verisi; Tedarik Uzmanı "Onaya Gönder" (Tedarik Uzmanına Gönder) → Tedarik Uzmanı. */
 export async function tedarikciAylikPerformans(db: Pool, simdi = new Date()): Promise<boolean> {
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const bas = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1)); const bit = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1));
   const donem = bas.toISOString().slice(0, 7);
@@ -38,11 +38,11 @@ export async function tedarikciAylikPerformans(db: Pool, simdi = new Date()): Pr
     FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref LEFT JOIN malzeme_giris_kabulu m ON m.siparis_ref = s.kimlik
     WHERE s.statu <> 'İptal' AND s.teslim_tarihi >= $1::date AND s.teslim_tarihi < $2::date GROUP BY k.ticari_unvan ORDER BY k.ticari_unvan`, p)).rows;
   const ozet = l.length ? l.map((x) => `${x.ticari_unvan}: sipariş ${x.siparis}, zamanında ${x.zamaninda}, ret/iade/karantina ${x.sorunlu}`).join(' · ') : 'Dönemde teslim tarihi gelen sipariş yoktur.';
-  await kartAc(db, { tur: 'Aylık Tedarikçi Performans Verisi', kategori: 'onay', baslik: `${donem} · Aylık Tedarikçi Performans Verisi`, ozet: ozet.slice(0, 1500), zincir: [await rolId(db, TMY), await rolId(db, TYM)], nesneTuru: 'Tedarikçi Performans', nesneKimligi: donem, simdi });
+  await kartAc(db, { tur: 'Aylık Tedarikçi Performans Verisi', kategori: 'onay', baslik: `${donem} · Aylık Tedarikçi Performans Verisi`, ozet: ozet.slice(0, 1500), zincir: [await rolId(db, 'Teknik ve Operasyon Direktörü')], nesneTuru: 'Tedarikçi Performans', nesneKimligi: donem, simdi });
   return true;
 }
 
-/** YG-1594: aylık yönetim raporu; Tedarik Yönetimi Müdürü "Onaya Gönder" (Teknik ve Operasyon Direktörüne Gönder) → Teknik ve Operasyon Direktörü. */
+/** YG-1594: aylık yönetim raporu; Tedarik Uzmanı "Onaya Gönder" (Teknik ve Operasyon Direktörüne Gönder) → Teknik ve Operasyon Direktörü. */
 export async function tedarikAylikYonetimRaporu(db: Pool, simdi = new Date()): Promise<boolean> {
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const bas = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1)); const bit = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1));
   const donem = bas.toISOString().slice(0, 7);
@@ -57,7 +57,7 @@ export async function tedarikAylikYonetimRaporu(db: Pool, simdi = new Date()): P
   const g = await tedarikGostergeleri(db);
   const ozet = [`Açılan sipariş: ${s.acilan}`, `Teslim tarihi geçmiş açık sipariş: ${s.geciken}`, `Karantinaya alınan giriş: ${m.karantina}`, `Ret veya iade: ${m.ret}`, `Karantina kararı: ${sup}`,
     ...g.map((x) => `${x.ad}: ${x.deger === null ? 'Ölçüm Yok' : `%${x.deger.toLocaleString('tr-TR')}`} (hedef ${x.hedef})`)].join(' · ');
-  await kartAc(db, { tur: 'Tedarik Aylık Yönetim Raporu', kategori: 'onay', baslik: `${donem} · Tedarik Aylık Yönetim Raporu`, ozet: ozet.slice(0, 1500), zincir: [await rolId(db, TYM), await rolId(db, 'Teknik ve Operasyon Direktörü')], nesneTuru: 'Tedarik Raporu', nesneKimligi: donem });
+  await kartAc(db, { tur: 'Tedarik Aylık Yönetim Raporu', kategori: 'onay', baslik: `${donem} · Tedarik Aylık Yönetim Raporu`, ozet: ozet.slice(0, 1500), zincir: [await rolId(db, 'Teknik ve Operasyon Direktörü')], nesneTuru: 'Tedarik Raporu', nesneKimligi: donem });
   return true;
 }
 
@@ -76,11 +76,11 @@ export async function tedarikciKarnesi(db: Pool, simdi = new Date()) {
   });
 }
 
-/** YG-784: karne eşiği altındaki tedarikçi ayda bir Tedarik Yönetimi Müdürüne bildirilir. */
+/** YG-784: karne eşiği altındaki tedarikçi ayda bir Tedarik Uzmanına bildirilir. */
 export async function tedarikciKarneUyarisi(db: Pool, simdi = new Date()): Promise<number> {
   const ay = new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(0, 7); let n = 0;
-  // CEO 26.11.2026: karne takibi Tedarik Yönetimi Müdüründe; sicil kararına dayanak olabileceğinden Firma Yönetimi Müdürü de bilgilenir.
-  const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($1::text[])`, [[TYM, 'Firma Yönetimi Müdürü']])).rows.map((z) => z.kullanici_ref as string);
+  // CEO 26.11.2026: karne takibi Tedarik Uzmanında; sicil kararına dayanak olabileceğinden Paydaş Yönetimi Uzmanı de bilgilenir.
+  const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($1::text[])`, [[TYM, 'Paydaş Yönetimi Uzmanı']])).rows.map((z) => z.kullanici_ref as string);
   for (const t of (await tedarikciKarnesi(db, simdi)).filter((x) => x.esikAlti)) {
     if (!(await birKez(db, 'tedarikci-karne-esik', `${t.kimlik}:${ay}`))) continue;
     await bildir(db, { olay: `tedarikci-karne:${t.kimlik}:${ay}`, kullanicilar: kisiler, baslik: `${t.unvan} · Tedarikçi Karnesi Eşik Altında`, ozet: `Son 180 gün: puan ${String(t.puan).replace('.', ',')} (eşik ${t.esik}), zamanında teslim %${String(t.zamanindaOrani ?? 0).replace('.', ',')}, kabul %${String(t.kabulOrani ?? 0).replace('.', ',')}, ${t.siparis} sipariş.`, oncelik: 'Yüksek' }, simdi); n++;
@@ -88,7 +88,7 @@ export async function tedarikciKarneUyarisi(db: Pool, simdi = new Date()): Promi
   return n;
 }
 
-/** YG-1594: muadil liste Mart ve Eylül aylarında gözden geçirilir; ayın ilk çalışmasında Tedarik Yönetimi Müdürüne görev açılır. */
+/** YG-1594: muadil liste Mart ve Eylül aylarında gözden geçirilir; ayın ilk çalışmasında Tedarik Uzmanına görev açılır. */
 export async function muadilGozdenGecirmeGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const ay = ist.getUTCMonth() + 1;
   if (ay !== 3 && ay !== 9) return false;

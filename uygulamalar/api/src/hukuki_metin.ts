@@ -7,7 +7,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sonrakiSurum } from './sablon_surum.js';
 
 /** YG-1697 (A51-S8): Sabit Hukuki Metinler (KVKK aydınlatma ve rıza metinleri, Portal Kullanım Koşulları); Hukuk ve Uyum hazırlar, metin değişikliği ve İngilizce sürüm "Onaya Gönder" ile CEO'ya gider. */
-const HAZIRLAR = ['Hukuk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
+const HAZIRLAR = ['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'];
 const TUR = 'Hukuki Metin Onayı';
 
 kapanisKaydet(TUR, async (c, k, karar, yapan) => {

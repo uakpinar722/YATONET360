@@ -235,7 +235,7 @@ function GozdenGecirmeSonucu({ id, kontroller: ortak, bitti }: { id: string; kon
 }
 
 type GgSoru = { kimlik: string; periyodik_ad: string; soru: string; sira: number; onayli: boolean; aktif: boolean };
-/** YG-599, YG-1363, TZ-5: Kalite Müdürü türe özgü gözden geçirme sorularını onaylar, düzenler, kaldırır veya ekler. */
+/** YG-599, YG-1363, TZ-5: Hukuk, Risk ve Uyum Direktörü türe özgü gözden geçirme sorularını onaylar, düzenler, kaldırır veya ekler. */
 export function GozdenGecirmeSorulari() {
   const [l, setL] = useState<GgSoru[] | null>(null); const [d, setD] = useState<Record<string, string>>({}); const [ek, setEk] = useState({ periyodikAd: '', soru: '' }); const [m, setM] = useState('');
   const yk = () => istek<{ yetkili: boolean; sorular: GgSoru[] }>('/gozden-gecirme-sorulari').then((r) => setL(r.yetkili ? r.sorular : null)).catch(() => setL(null));

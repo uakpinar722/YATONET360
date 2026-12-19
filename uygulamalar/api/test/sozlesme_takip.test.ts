@@ -3,7 +3,7 @@ import { sahipOnerisi, sozlesmeYenilemeIsle } from '../src/sozlesme_takip.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 import { COOKIE_ADI } from '../src/ayarlar.js';
 
-const KADRO = { hud: 'Hukuk ve Uyum Direktörü', mp: 'Müşteri ve Paydaş İlişkileri Müdürü', ds: 'Dosya Sorumlusu', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { hud: 'Hukuk, Risk ve Uyum Direktörü', mp: 'Müşteri ve Paydaş Gelişim Uzmanı', ds: 'Dosya Sorumlusu', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam;
 const ok200 = (x: { statusCode: number; body: string }) => expect(x.statusCode, x.body).toBe(200);
 beforeAll(async () => { o = await ortamKur('yatonet360_test117', KADRO); }, 120_000);
@@ -11,13 +11,13 @@ afterAll(async () => { await o.kapat(); });
 
 describe('sözleşme takip (YG-614)', () => {
   it('sahip türden önerilir; zorunlu alanlar; imzalı nüsha ve imza türü olmadan yürürlüğe girmez; otomatik yenileme ve sona erme', async () => {
-    expect(await sahipOnerisi(o.db, 'Sigorta Şirketi')).toBe('Müşteri ve Paydaş İlişkileri Müdürü');
+    expect(await sahipOnerisi(o.db, 'Sigorta Şirketi')).toBe('Müşteri ve Paydaş Gelişim Uzmanı');
     const mp = await o.gir('mp');
     const G = { tur: 'Sigorta Şirketi', tarafAdi: 'Deneme Sigorta A.Ş.', yururluk: '2025-01-01', bitis: '2025-12-31', otomatikYenileme: true, yenilemeAy: 12, fesihGun: 60, kanal: 'kep@deneme.local', yetkililer: 'Hasar Müdürü (onay)' };
     expect((await o.ist('POST', '/api/sozlesme-takip', await o.gir('ds'), G)).statusCode).toBe(403);
     expect((await o.ist('POST', '/api/sozlesme-takip', mp, { ...G, fesihGun: undefined })).json().hata).toMatch(/fesih bildirim/);
     expect((await o.ist('POST', '/api/sozlesme-takip', mp, { ...G, kanal: '' })).statusCode).toBe(400);
-    const r = (await o.ist('POST', '/api/sozlesme-takip', mp, G)).json(); expect(r.sahipRol).toBe('Müşteri ve Paydaş İlişkileri Müdürü');
+    const r = (await o.ist('POST', '/api/sozlesme-takip', mp, G)).json(); expect(r.sahipRol).toBe('Müşteri ve Paydaş Gelişim Uzmanı');
     expect((await o.sup.query(`SELECT fesih_bildirim_son::text f, durum FROM sozlesme_kaydi WHERE kimlik = $1`, [r.kimlik])).rows[0]).toEqual({ f: '2025-11-01', durum: 'Taslak' });
     expect((await o.sup.query(`SELECT sozlesme_no FROM sozlesme_kaydi WHERE kimlik = $1`, [r.kimlik])).rows[0].sozlesme_no).toMatch(/^LGM-SZ-\d{4}-\d{4}$/); // YG-009
     { // T-YG733: [●] alanları ve SLA tablosu parametre olarak tutulur; yetkisiz kişi ve eksik tablo reddedilir

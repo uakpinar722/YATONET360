@@ -6,13 +6,13 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
-const YETKILI = ['Bilgi İşlem Müdürü', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const YETKILI = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
 const DURUMLAR = ['Zaman Aşımı', 'Kısmi Başarı', 'Tekrar', 'Çelişki', 'Hata'] as const;
 
-/** Hata sorumlusu metni rol adıysa görev o role, değilse Bilgi İşlem Müdürüne düşer. */
+/** Hata sorumlusu metni rol adıysa görev o role, değilse Bilgi İşlem Uzmanına düşer. */
 async function sorumluRol(db: Db, ent: string): Promise<string> {
   const r = (await db.query(`SELECT r.kimlik FROM entegrasyon_tanimi e JOIN rol r ON r.rol_adi = e.hata_sorumlusu WHERE e.kimlik = $1`, [ent])).rows[0]?.kimlik;
-  return r ?? (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0].kimlik;
+  return r ?? (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0].kimlik;
 }
 
 /**

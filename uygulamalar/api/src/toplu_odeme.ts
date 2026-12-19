@@ -5,7 +5,7 @@ import { faturaTahsilatIsle } from './ticari.js';
 import { UUID } from './yat.js';
 import { R2 } from './para.js';
 
-const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
+const TICARI = 'Muhasebe ve Finans Uzmanı';
 
 /** YG-902: sigortacının toplu ödemesi dağılım bildirimiyle faturalara dağıtılır; her dosyaya ayrı tahsilat yazılır, firma ödeme takvimi dosya bazında işler. */
 export function topluOdemeYollari(s: FastifyInstance, b: Baglam) {

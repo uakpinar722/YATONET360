@@ -121,7 +121,7 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
       <label htmlFor={`gl-e-${isEmri}`}>Engel</label><input id={`gl-e-${isEmri}`} value={f.engel} onChange={(e) => setF({ ...f, engel: e.target.value })} />
       <label htmlFor={`gl-p-${isEmri}`}>Bir Sonraki Çalışma Günü Planı</label><input id={`gl-p-${isEmri}`} value={f.sonrakiPlan} onChange={(e) => setF({ ...f, sonrakiPlan: e.target.value })} />
       <label htmlFor={`gl-s-${isEmri}`}>Sorumlu</label><input id={`gl-s-${isEmri}`} value={f.sorumlu} onChange={(e) => setF({ ...f, sorumlu: e.target.value })} />
-      <label htmlFor={`gl-d-${isEmri}`}>Saha Düzeni (Saha Sorumlusu atanmamışsa zorunlu; düzenliyse "Uygun")</label><input id={`gl-d-${isEmri}`} value={f.sahaDuzeni} onChange={(e) => setF({ ...f, sahaDuzeni: e.target.value })} />
+      <label htmlFor={`gl-d-${isEmri}`}>Saha Düzeni (Saha Koordinatörü atanmamışsa zorunlu; düzenliyse "Uygun")</label><input id={`gl-d-${isEmri}`} value={f.sahaDuzeni} onChange={(e) => setF({ ...f, sahaDuzeni: e.target.value })} />
       <div className="not">Günü kapatabilmeniz için zorunlu alanları tamamlamanızı rica ederiz.</div>
       <div className="dugmeler"><button className="btn2 birincil" onClick={() => kaydet(false)}>Kaydı Sakla</button><button className="btn evet" onClick={() => kaydet(true)}>Günü Kapat</button></div>
       <GecikmeBildirimi isEmri={isEmri} yap={yap} />
@@ -321,7 +321,7 @@ function FirmaKarne({ yap }: { yap: (f: () => Promise<any>) => Promise<void> }) 
       {v.olaylar.map((x) => (
         <div className="soru" key={x.kimlik}>
           <span><b className="koyu">{x.is_emri_no}</b> · <Oncelik o={x.oncelik} /> · Puan: {puan(x.dosya_puani)} · Kalite {puan(x.kalite_puani)} · Uyum {puan(x.uyum_puani)} · Süre {puan(x.sure_puani)} · Maliyet {puan(x.maliyet_puani)} · İletişim {puan(x.iletisim_puani)}{x.itiraz ? ` · İtiraz: ${x.itiraz}` : ''}</span>
-          {x.itiraz !== 'İncelemede' && <div className="tam"><label htmlFor={`kr-${x.kimlik}`}>İtiraz Konusu</label><input required id={`kr-${x.kimlik}`} value={itz[x.kimlik] ?? ''} onChange={(e) => setItz({ ...itz, [x.kimlik]: e.target.value })} /><button className="btn hayir" disabled={!itz[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/karne/${x.kimlik}/itiraz`, { konu: itz[x.kimlik] }).then(() => { setItz({ ...itz, [x.kimlik]: '' }); return yukle().then(() => ({ uyari: 'İtirazınız Firma Yönetimi Müdürüne iletildi.' })); }))}>İtiraz Et</button></div>}
+          {x.itiraz !== 'İncelemede' && <div className="tam"><label htmlFor={`kr-${x.kimlik}`}>İtiraz Konusu</label><input required id={`kr-${x.kimlik}`} value={itz[x.kimlik] ?? ''} onChange={(e) => setItz({ ...itz, [x.kimlik]: e.target.value })} /><button className="btn hayir" disabled={!itz[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/karne/${x.kimlik}/itiraz`, { konu: itz[x.kimlik] }).then(() => { setItz({ ...itz, [x.kimlik]: '' }); return yukle().then(() => ({ uyari: 'İtirazınız Paydaş Yönetimi Uzmanına iletildi.' })); }))}>İtiraz Et</button></div>}
         </div>
       ))}
     </Blok>
@@ -515,10 +515,10 @@ function TesisYazisma({ id, talep, yap }: { id: string; talep: string; yap: (f: 
 
 interface TeklifTalebi { kimlik: string; talep_no: string; durum: string; gecerlilik: string | null; ticari_unvan: string; kalemler: { urun_tanimi: string; miktar: string; birim: string; birim_fiyat_eur: string | null; teslim_suresi_gun: number | null }[] }
 
-/** YG-298: tedarikçiden teklif talebi; Tedarik Sorumlusu açar. */
+/** YG-298: tedarikçiden teklif talebi; Tedarik Uzmanı açar. */
 export function TeklifTalebiBolumu({ id, roller }: { id: string; roller: string[] }) {
   const [l, setL] = useState<TeklifTalebi[]>([]); const [ted, setTed] = useState<{ kimlik: string; ticari_unvan: string; engel: string | null }[]>([]); const [f, setF] = useState({ tedarikci: '', sonZaman: '', tanim: '', parcaNo: '', miktar: '1', birim: 'adet', satir: '' }); const [satirlar, setSatirlar] = useState<{ kimlik: string; satir_kodu: string; aciklama: string }[]>([]);
-  const ts = roller.includes('Tedarik Sorumlusu');
+  const ts = roller.includes('Tedarik Uzmanı');
   const [kar, setKar] = useState<{ kimlik: string; talepNo: string; tedarikci: string; kdvHaric: number; teslimGun: number | null; gecerlilik: string | null; eksikFiyat: boolean; enDusuk: boolean; onayMakami: string }[]>([]);
   const yukle = () => Promise.all([istek<TeklifTalebi[]>(`/dosya/${id}/teklif-talepleri`).then(setL), istek<typeof kar>(`/dosya/${id}/teklif-karsilastirma`).then(setKar).catch(() => {})]);
   const { yap, Mesaj } = useYap(yukle);

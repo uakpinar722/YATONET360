@@ -4,7 +4,7 @@ import { COOKIE_ADI } from '../src/ayarlar.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', ty: 'Teknik Yönetici' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', ty: 'Teknik Müdür' };
 const EP = 'eksper1@deneme.yatonet.local';
 let o: Ortam;
 const eksperGir = async () => {

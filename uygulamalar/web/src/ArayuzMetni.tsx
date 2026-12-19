@@ -6,7 +6,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 type M = { tr: string; en_oneri: string | null; hukuki: boolean; en_onayli: string | null; onay_zamani: string | null; bekliyor: boolean };
 type V = { hazirlar: boolean; onaylar: boolean; ceo: boolean; metinler: M[] };
 
-/** YG-1390, YG-1391: arayüz metni çeviri kütüphanesi; öneri Sistem Yöneticisi / Bilgi İşlem Müdürü; hukuki metnin İngilizcesi CEO onayıyla, diğerleri doğrudan kullanılır (V-1308). */
+/** YG-1390, YG-1391: arayüz metni çeviri kütüphanesi; öneri Bilgi İşlem Uzmanı / Bilgi İşlem Uzmanı; hukuki metnin İngilizcesi CEO onayıyla, diğerleri doğrudan kullanılır (V-1308). */
 export function ArayuzMetni() {
   const [v, setV] = useState<V | null>(null); const [m, setM] = useState(''); const [ara, setAra] = useState(''); const [sec, setSec] = useState<string[]>([]);
   const [f, setF] = useState({ tr: '', en: '', hukuki: false }); const [bekleyen, setBekleyen] = useState(false); const [terim, setTerim] = useState<{ kaynak: string; kod: string; bulgu: string }[] | null>(null);

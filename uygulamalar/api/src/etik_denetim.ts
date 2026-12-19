@@ -10,7 +10,7 @@ import { sayac } from './sure.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { icDenetimBulguKayitEkle } from './ic_arayuz.js';
 
-const GMY = 'Genel Müdür Yardımcısı'; const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü'; const IDM = 'İç Denetim Müdürü'; const CEO = 'CEO'; const ID = 'İç Denetçi';
+const GMY = 'Genel Müdür Yardımcısı'; const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const IDM = 'Risk Uzmanı'; const CEO = 'CEO'; const ID = 'Risk Uzmanı';
 const KATEGORI: Record<string, string> = { 'Yönlendirme Komisyonu': GMY, 'Etik Bildirim': GMY, 'Suistimal Şüphesi': GMY, 'Sosyal Medya': MPM, 'Doğrudan Müşteri Talebi': MPM };
 const KARARLI = ['Yönlendirme Komisyonu', 'Etik Bildirim'];
 const SINIF = ['Gözlem', 'Minör', 'Majör', 'Kritik'];
@@ -74,7 +74,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     return { kimlik: t.kimlik, no };
   });
   const denetciMi = async (k: string, id: string) => (await b.db.query(`SELECT * FROM ic_denetim WHERE kimlik = $1 AND denetci_ref = $2 AND durum = 'Açık'`, [id, k])).rows[0];
-  // YG-1679: İç Denetim Müdürü denetçiyi atar; erişim atamayla kendiliğinden açılır, bitiş tarihine kadar ve denetim açıkken sürer, salt okunurdur.
+  // YG-1679: Risk Uzmanı denetçiyi atar; erişim atamayla kendiliğinden açılır, bitiş tarihine kadar ve denetim açıkken sürer, salt okunurdur.
   s.post('/ic-denetim/:id/ata', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { denetci?: string; bitis?: string; amac?: string };
     if (!UUID.test(id) || !(await roller(o.kullanici)).includes(IDM)) return yok(y);
@@ -82,7 +82,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     const bugun = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
     const enGec = new Date(Date.now() + 3 * 3_600_000 + 90 * 86_400_000).toISOString().slice(0, 10);
     if (!g.denetci || !/^\d{4}-\d{2}-\d{2}$/.test(g.bitis ?? '') || g.bitis! < bugun || g.bitis! > enGec || !g.amac?.trim()) return y.code(400).send({ hata: 'Denetçi, erişim bitiş tarihi (en çok 90 gün) ve denetim amacı zorunludur.' });
-    if (!(await roller(g.denetci)).includes(ID)) return y.code(400).send({ hata: 'Seçilen kişi İç Denetçi değildir.' });
+    if (!(await roller(g.denetci)).includes(ID)) return y.code(400).send({ hata: 'Seçilen kişi Risk Uzmanı değildir.' });
     await b.db.query(`UPDATE ic_denetim SET denetci_ref = $2, erisim_bitis = $3, erisim_amaci = $4, atayan_ref = $5 WHERE kimlik = $1`, [id, g.denetci, g.bitis, g.amac.trim(), o.kullanici]);
     await bildir(b.db, { olay: `ic-denetim-ata:${id}:${g.denetci}:${g.bitis}`, kullanicilar: [g.denetci], baslik: `${d.denetim_no} · Denetçi Olarak Atandınız`, ozet: `Amaç: ${g.amac.trim()} · Erişim bitişi: ${g.bitis!.split('-').reverse().join('.')}` });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Denetçi Ataması', nesneTuru: 'İç Denetim', nesneKimligi: id, yeni: { denetci: g.denetci, bitis: g.bitis, amac: g.amac.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -106,7 +106,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     await icDenetimBulguKayitEkle(b.db, { denetim_ref: id, sinif: g.sinif, tanim: g.tanim.trim(), kosul: t(g.kosul), olcut: t(g.olcut), neden: t(g.neden), etki: t(g.etki), hedef_tarih: g.hedefTarih || null }, []);
     return { tamam: true };
   });
-  // YG-1675, YG-1681, YG-1682: İç Denetçi → Müdür → CEO; Müdür yürüttüyse veya yoksa doğrudan CEO; GMY ve Risk Direktörü zincirde değildir.
+  // YG-1675, YG-1681, YG-1682: Risk Uzmanı → Müdür → CEO; Müdür yürüttüyse veya yoksa doğrudan CEO; GMY ve Risk Direktörü zincirde değildir.
   s.post('/ic-denetim/:id/rapor', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ozet?: string };
     if (!UUID.test(id)) return yok(y);

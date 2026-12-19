@@ -5,12 +5,12 @@ import { kartAc } from './is_motoru.js';
 import { parametre } from './teklif.js';
 import { istanbulBugun } from './yat.js';
 
-const IDM = 'İç Denetim Müdürü'; const TUR = 'İç Usulsüzlük Uyarısı';
+const IDM = 'Risk Uzmanı'; const TUR = 'İç Usulsüzlük Uyarısı';
 /** V-394: 90 günlük pencere; eşleşmede en az 5 iş emri ve %60 pay; sapma ve eşik altında en az 3 kayıt; eşik altı limitin %90'ı ve üstü. */
 export const USUL = { gun: 90, eslesmeAdet: 5, eslesmePay: 0.6, sapmaAdet: 3, esikAlti: 0.9, esikAdet: 3 };
 
 /**
- * YG-768: iç usulsüzlük işaretleri İç Denetim Müdürüne görev olarak düşer: aynı personel ile aynı firmanın sürekli eşleşmesi,
+ * YG-768: iç usulsüzlük işaretleri Risk Uzmanına görev olarak düşer: aynı personel ile aynı firmanın sürekli eşleşmesi,
  * kartela birim fiyatından bant dışı sapma, onay limitinin hemen altında kalan tutarlar. Uyarı suçlama değildir; inceleme başlatır.
  */
 export async function usulsuzlukTara(db: Pool, simdi = new Date()): Promise<number> {

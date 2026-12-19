@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isgAylikRapor } from '../src/isg_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { isg: 'İSG Sorumlusu', ikm: 'İnsan Kaynakları Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { isg: 'Risk Uzmanı', ikm: 'İnsan Kaynakları Uzmanı', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test122', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

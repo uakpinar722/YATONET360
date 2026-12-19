@@ -39,7 +39,7 @@ beforeAll(async () => {
   await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', CASE WHEN kullanici_grubu = 'LGM İç Rolü' THEN 'KVKK-05' WHEN kullanici_grubu = 'İş Birliği Firması' THEN 'KVKK-03' ELSE 'KVKK-01' END, 'R00', 'Türkçe', 'Web' FROM kullanici_hesabi`);
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi`);
   for (const ep of [BIM, SIS, DES, CEO, DEN, SIC]) K[ep] = (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].kimlik;
-  for (const ad of ['Sistem Yöneticisi', 'Bilgi İşlem Destek Sorumlusu', 'Bilgi İşlem Müdürü', 'CEO', 'Teknik Uzman', 'Kalite Uzmanı (Kalite Kontrolör)']) R[ad] = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik;
+  for (const ad of ['Bilgi İşlem Uzmanı', 'CEO', 'Teknik Uzman', 'Kalite Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı']) R[ad] = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik;
   db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: VT });
   s = await sunucuKur({ db, sms, eposta: new DenemeKutusu(null), anahtar: 'dd'.repeat(32), guvenliCerez: false, webAdresi: 'http://x' });
 });
@@ -48,17 +48,18 @@ afterAll(async () => { await s.close(); await db.end(); await sup.end(); });
 describe('vekâlet (YG-1056, YG-1478)', () => {
   it('birim amiri atar; vekil makamın kartını "vekaleten" görür, karar verir; asıl da görür', async () => {
     const bim = await gir(BIM), des = await gir(DES);
-    // Bilgi İşlem Destek Sorumlusu, Sistem Yöneticisi rolüne üst kademe olmadığı için uygun değil; Müdür kendi birimindeki kişiye Sistem Yöneticisi vekâleti verir.
+    // R01: deneme hesabı bimuduru@ Ticari İşler Direktörüdür (Bilgi İşlem Uzmanının amiri ve vekili). Aynı roldeki diğer Uzman (sistem@) öncelikli vekil adayı olduğundan izinli yapılır; Direktör vekâleti üstlenir.
+    await sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, personel_durumu, guncelleyen_ref) VALUES ($1, '2026-01-01', 'İzinli', $1) ON CONFLICT (kullanici_ref) DO UPDATE SET personel_durumu = 'İzinli'`, [K[SIS]]);
     const se = (await ist('GET', '/api/vekalet', bim)).json();
-    const a = se.secenek.find((x: any) => x.rolAdi === 'Bilgi İşlem Destek Sorumlusu');
+    const a = se.secenek.find((x: any) => x.rolAdi === 'Bilgi İşlem Uzmanı');
     expect(a).toBeTruthy();
-    expect(a.vekiller.map((v: any) => v.rol)).toContain('Bilgi İşlem Müdürü');
-    const r = await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Destek Sorumlusu'], vekil: K[BIM] });
+    expect(a.vekiller.map((v: any) => v.rol)).toContain('Bilgi İşlem Uzmanı');
+    const r = await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Uzmanı'], vekil: K[BIM] });
     expect(r.statusCode).toBe(200); expect(r.json().kimlik).toMatch(/^VKL-\d{4}-0001$/);
-    expect((await ist('GET', '/api/vekalet/tablo', des)).json().some((x: { tur: string; kapsam: string }) => x.tur === 'Rol Vekâleti' && x.kapsam === 'Bilgi İşlem Destek Sorumlusu')).toBe(true); // T-YG1057
-    const id = await kartAc(db, { tur: 'Deneme', baslik: 'Vekâlet Kartı', hazirlayan: K[CEO], zincir: [R['Bilgi İşlem Destek Sorumlusu']!] });
+    expect((await ist('GET', '/api/vekalet/tablo', des)).json().some((x: { tur: string; kapsam: string }) => x.tur === 'Rol Vekâleti' && x.kapsam === 'Bilgi İşlem Uzmanı')).toBe(true); // T-YG1057
+    const id = await kartAc(db, { tur: 'Deneme', baslik: 'Vekâlet Kartı', hazirlayan: K[CEO], zincir: [R['Bilgi İşlem Uzmanı']!] });
     const b = (await ist('GET', '/api/bugun', bim)).json();
-    expect(b.vekaletler[0].rol).toBe('Bilgi İşlem Destek Sorumlusu');
+    expect(b.vekaletler[0].rol).toBe('Bilgi İşlem Uzmanı');
     expect(b.onay.find((x: any) => x.kimlik === id).vekaleten).toBe(true);
     expect((await ist('GET', '/api/bugun', des)).json().onay.find((x: any) => x.kimlik === id).vekaleten).toBe(false);
     expect((await ist('POST', `/api/is/${id}/karar`, bim, { karar: 'Onayla' })).statusCode).toBe(200);
@@ -69,9 +70,10 @@ describe('vekâlet (YG-1056, YG-1478)', () => {
     expect((await ist('POST', '/api/hesap-kurtarma/bul', bim, { kimlik: CEO })).statusCode).toBe(403);
     expect((await ist('GET', '/api/bugun', bim)).json().vekaletler).toEqual([]);
   });
+  // R01: sonraki testlerde de aynı roldeki Uzman (sistem@) izinli kalır; son testte göreve döner.
   it('süre 30 günü aşamaz, tarih düzgün olmalı, bitince kendiliğinden düşer', async () => {
     const bim = await gir(BIM);
-    const t = { asil: K[DES], rol: R['Bilgi İşlem Destek Sorumlusu'], vekil: K[BIM] };
+    const t = { asil: K[DES], rol: R['Bilgi İşlem Uzmanı'], vekil: K[BIM] };
     expect((await ata(bim, { ...t, bitis: tarih(31) })).statusCode).toBe(400);
     expect((await ata(bim, { ...t, bitis: tarih(-1) })).statusCode).toBe(400);
     expect((await ata(bim, { ...t, neden: 'Diğer' })).json().hata).toContain('gerekçesini yazınız'); // CEO 11.12.2026: Diğer gerekçe ister
@@ -83,38 +85,40 @@ describe('vekâlet (YG-1056, YG-1478)', () => {
   });
   it('amiri olmayan atayamaz; uygun olmayan vekil reddedilir', async () => {
     const den = await gir(DEN), bim = await gir(BIM);
-    expect((await ata(den, { asil: K[DES], rol: R['Bilgi İşlem Destek Sorumlusu'], vekil: K[BIM] })).statusCode).toBe(403);
-    expect((await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Destek Sorumlusu'], vekil: K[SIC] })).statusCode).toBe(400);
-    expect((await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Destek Sorumlusu'], vekil: K[DES] })).statusCode).toBe(400);
+    expect((await ata(den, { asil: K[DES], rol: R['Bilgi İşlem Uzmanı'], vekil: K[BIM] })).statusCode).toBe(403);
+    expect((await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Uzmanı'], vekil: K[SIC] })).statusCode).toBe(400);
+    expect((await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Uzmanı'], vekil: K[DES] })).statusCode).toBe(400);
   });
   it('görevlendirmedeki kişi vekil listesinde çıkmaz ve atanamaz (T-YG1478)', async () => {
     const bim = await gir(BIM);
     await sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, personel_durumu, guncelleyen_ref) VALUES ($1, '2026-01-01', 'Görevlendirmede', $1) ON CONFLICT (kullanici_ref) DO UPDATE SET personel_durumu = 'Görevlendirmede'`, [K[BIM]]);
-    const a = (await ist('GET', '/api/vekalet', bim)).json().secenek.find((x: any) => x.rolAdi === 'Bilgi İşlem Destek Sorumlusu');
+    const a = (await ist('GET', '/api/vekalet', bim)).json().secenek.find((x: any) => x.rolAdi === 'Bilgi İşlem Uzmanı');
     expect(a.vekiller.map((v: any) => v.kimlik)).not.toContain(K[BIM]);
-    expect((await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Destek Sorumlusu'], vekil: K[BIM] })).statusCode).toBe(400);
+    expect((await ata(bim, { asil: K[DES], rol: R['Bilgi İşlem Uzmanı'], vekil: K[BIM] })).statusCode).toBe(400);
     await sup.query(`UPDATE personel_karti SET personel_durumu = 'Görevde' WHERE kullanici_ref = $1`, [K[BIM]]);
   });
   it('CEO vekili Genel Müdür Yardımcısı veya Teknik ve Operasyon Direktörüdür (YG-1058)', async () => {
     const ceo = await gir(CEO);
     expect((await ata(ceo, { asil: K[CEO], rol: R['CEO'], vekil: K[DEN] })).statusCode).toBe(400);
+    await sup.query(`UPDATE personel_karti SET personel_durumu = 'Görevde' WHERE kullanici_ref = $1`, [K[SIS]]); // R01: sistem@ göreve döner
   });
   it('veritabanı 30 günü de kendisi reddeder', async () => {
-    await expect(sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref) VALUES ('VKL-2026-9999',$1,$2,$3,'İzin','k',current_date,current_date + 31,$1)`, [K[BIM], K[DES], R['Bilgi İşlem Müdürü']])).rejects.toThrow();
+    await expect(sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref) VALUES ('VKL-2026-9999',$1,$2,$3,'İzin','k',current_date,current_date + 31,$1)`, [K[BIM], K[DES], R['Bilgi İşlem Uzmanı']])).rejects.toThrow();
   });
 });
 
 describe('kendi kaydı bir sonraki yetkiliye düşer (YG-1034)', () => {
   it('makamda hazırlayandan başkası yoksa üst makama gider', async () => {
-    const id = await kartAc(db, { tur: 'Deneme', baslik: 'K', hazirlayan: K[BIM], zincir: [R['Bilgi İşlem Müdürü']!] });
-    const z = (await sup.query(`SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[1] WHERE k.kimlik = $1`, [id])).rows[0].rol_adi;
-    expect(z).toBe('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');
+    // R01: Ticari İşler Direktörünün tek sahibi hazırlayan (bimuduru@); makam GMY'ye çıkar.
+    const id = await kartAc(db, { tur: 'Deneme', baslik: 'K', hazirlayan: K[BIM], zincir: [R['Ticari İşler Direktörü']!] });
+    const z = (await sup.query(`SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[1] WHERE k.kimlik = $1`, [id])).rows[0]?.rol_adi;
+    expect(z).toBe('Genel Müdür Yardımcısı');
   });
   it('makamda başka sahip varsa kalır', async () => {
-    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[DEN], R['Bilgi İşlem Müdürü']]);
-    const id = await kartAc(db, { tur: 'Deneme', baslik: 'K', hazirlayan: K[BIM], zincir: [R['Bilgi İşlem Müdürü']!] });
-    expect((await sup.query(`SELECT zincir[1] z FROM is_karti WHERE kimlik = $1`, [id])).rows[0].z).toBe(R['Bilgi İşlem Müdürü']);
-    await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[DEN], R['Bilgi İşlem Müdürü']]);
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[DEN], R['Ticari İşler Direktörü']]); // R01: makamda ikinci Ticari İşler Direktörü
+    const id = await kartAc(db, { tur: 'Deneme', baslik: 'K', hazirlayan: K[BIM], zincir: [R['Ticari İşler Direktörü']!] });
+    expect((await sup.query(`SELECT zincir[1] z FROM is_karti WHERE kimlik = $1`, [id])).rows[0].z).toBe(R['Ticari İşler Direktörü']);
+    await sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[DEN], R['Ticari İşler Direktörü']]);
   });
 });
 
@@ -123,7 +127,7 @@ describe('kayıtlı cihaz (YG-1006, YG-1150)', () => {
     const g = await s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: H, payload: { kimlik: SIS, parola: PAROLA } });
     return ckr(g);
   };
-  it('kurulum cihazı kaydolur; başka cihaz engellenir, onay Bilgi İşlem Müdürüne gider; onaydan sonra girer; reddedilen girmez', async () => {
+  it('kurulum cihazı kaydolur; başka cihaz engellenir, onay Bilgi İşlem Uzmanına gider; onaydan sonra girer; reddedilen girmez', async () => {
     await sup.query(`UPDATE kullanici_hesabi SET totp_gizli_sifreli = NULL, totp_son_adim = 0 WHERE e_posta = $1`, [SIS]);
     const c0 = await giris();
     const q = await ist('GET', '/api/kimlik/kurulum', c0); const gz = q.json().gizli as string;
@@ -140,7 +144,7 @@ describe('kayıtlı cihaz (YG-1006, YG-1150)', () => {
     const yeni = ckr(r, CIHAZ_COOKIE);
     const bim = await gir(BIM);
     const k = (await ist('GET', '/api/bugun', bim)).json().onay.find((x: any) => x.tur === 'Cihaz Onayı');
-    expect(k.baslik).toContain('Sistem Yöneticisi');
+    expect(k.baslik).toContain('Bilgi İşlem Uzmanı');
     await sup.query(`UPDATE kullanici_hesabi SET totp_son_adim = 1 WHERE e_posta = $1`, [SIS]);
     const bekl = await dogrula(await giris(), totpKodu(gz, suankiAdim()), yeni);
     expect(bekl.statusCode).toBe(403); expect(bekl.json().hata).toMatch(/onayı beklenmektedir/);
@@ -162,9 +166,9 @@ describe('kayıtlı cihaz (YG-1006, YG-1150)', () => {
 describe('çakışan rol (YG-1041, YG-1037)', () => {
   it('uygulanacak talepte çakışma bildirilir', async () => {
     const ceo = await gir(CEO), bim = await gir(BIM), sis = await gir(SIS);
-    // Kullanıcıya önce Teknik Uzman verilir; sonra çakışan Kalite Uzmanı talep edilir (Teknik Müdür ve Kalite Müdürü yerine doğrudan aşama ilerletilir).
+    // Kullanıcıya önce Teknik Uzman verilir; sonra çakışan Kalite Uzmanı talep edilir (Teknik Müdür ve Kalite Uzmanı yerine doğrudan aşama ilerletilir).
     await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[DEN], R['Teknik Uzman']]);
-    const id = (await ist('POST', '/api/erisim/talep', ceo, { kullanici: K[DEN], rol: R['Kalite Uzmanı (Kalite Kontrolör)'], gerekce: 'g', kapsam: 'k', sureSonu: '2030-01-01' })).json().kimlik;
+    const id = (await ist('POST', '/api/erisim/talep', ceo, { kullanici: K[DEN], rol: R['Kalite Uzmanı'], gerekce: 'g', kapsam: 'k', sureSonu: '2030-01-01' })).json().kimlik;
     await sup.query(`UPDATE erisim_talebi SET talep_asamasi = 'Teknik Atama', is_onayi_veren = $2 WHERE kimlik = $1`, [id, K[BIM]]);
     const k = (await ist('GET', '/api/erisim/uygulanacak', sis)).json().find((x: any) => x.kimlik === id);
     expect(k.cakisma).toMatch(/Teknik Uzman/);

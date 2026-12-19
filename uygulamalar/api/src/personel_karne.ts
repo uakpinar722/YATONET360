@@ -15,7 +15,7 @@ import { UUID } from './yat.js';
 import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const DONEM = /^\d{4}-\d{2}$/; const IKS = 'İnsan Kaynakları Sorumlusu'; const ITIRAZ = 'Personel Karne İtirazı'; const KAPANIS = 'Karne Dönemi Kapanışı'; const AGIRLIK = 'Karne Ağırlık Değişikliği';
+const DONEM = /^\d{4}-\d{2}$/; const IKS = 'İnsan Kaynakları Uzmanı'; const ITIRAZ = 'Personel Karne İtirazı'; const KAPANIS = 'Karne Dönemi Kapanışı'; const AGIRLIK = 'Karne Ağırlık Değişikliği';
 const istanbulAy = (d = new Date()) => new Date(d.getTime() + 3 * 3_600_000).toISOString().slice(0, 7);
 const yuvarla = R2;
 
@@ -61,7 +61,7 @@ async function maliOlc(db: Db, kullanici: string, donem: string): Promise<Olcum 
 }
 const ROL_SORGU: Record<string, Record<string, { sql: string; kapsam?: string; olcek?: number; mutlak?: boolean }>> = {
   'Dosya Sorumlusu': DS_SORGU,
-  'Kalite Uzmanı (Kalite Kontrolör)': { 'FR-KLT-011 tamamlama': { sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM dosya_performans p WHERE p.dosya_ref = c.dosya_ref AND p.durum IN ('Onayda', 'Onaylandı'))) pay FROM kapanis_kontrolu c JOIN dosya_ekibi_atamasi e ON e.dosya_ref = c.dosya_ref AND e.kullanici_ref = $1 AND e.rol = 'Kalite Kontrolör' WHERE c.durum = 'Onaylandı' AND c.cikis_statusu = 'Teknik Kapalı' AND ${ay('c.kapanis_zamani')}` } },
+  'Kalite Uzmanı': { 'FR-KLT-011 tamamlama': { sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM dosya_performans p WHERE p.dosya_ref = c.dosya_ref AND p.durum IN ('Onayda', 'Onaylandı'))) pay FROM kapanis_kontrolu c JOIN dosya_ekibi_atamasi e ON e.dosya_ref = c.dosya_ref AND e.kullanici_ref = $1 AND e.rol = 'Kalite Uzmanı' WHERE c.durum = 'Onaylandı' AND c.cikis_statusu = 'Teknik Kapalı' AND ${ay('c.kapanis_zamani')}` } },
 };
 for (const [r, m] of Object.entries(EK_SORGU)) ROL_SORGU[r] = { ...ROL_SORGU[r], ...m };
 async function olc(db: Db, g: Gosterge, kullanici: string, rol: string, rolAdi: string, donem: string): Promise<Olcum | null> {
@@ -115,15 +115,15 @@ export async function karneHesapla(db: Db, kullanici: string, rol: { ad: string;
   return { satirlar, sistem: top ? yuvarla(olcu.reduce((t, x) => t + x.agirlik * x.puan!, 0) / top) : null };
 }
 
-/** Karnenin üst makamı; İç Denetim Müdürünün karnesi ve itirazı CEO'dadır (A48-S3). */
+/** Karnenin üst makamı; Risk Uzmanının karnesi ve itirazı CEO'dadır (A48-S3). */
 export async function karneMakami(db: Db, rol: { ad: string; kimlik: string }): Promise<string | null> {
   if (rol.ad === 'CEO') return null;
-  return rol.ad === 'İç Denetim Müdürü' ? rolId(db, 'CEO') : onayMakami(db, rol.kimlik);
+  return rol.ad === 'Risk Uzmanı' ? rolId(db, 'CEO') : onayMakami(db, rol.kimlik);
 }
 /** YG-966: yönetici zinciri bağlı personelin karnesini görür. */
 export async function zincirdeMi(db: Db, bakan: string, personel: string): Promise<boolean> {
   const rol = await karneRolu(db, personel); if (!rol) return false;
-  const my = (await db.query(`SELECT m.kimlik FROM rol x JOIN rol m ON m.rol_sahibi_birim = x.rol_sahibi_birim AND m.kademe = 'Müdür Yardımcısı' WHERE x.kimlik = $1 AND x.kademe NOT IN ('Müdür', 'Müdür Yardımcısı', 'Direktör') LIMIT 1`, [rol.kimlik])).rows[0]?.kimlik as string | undefined;
+  const my = (await db.query(`SELECT m.kimlik FROM rol x JOIN rol m ON m.rol_sahibi_birim = x.rol_sahibi_birim AND m.kademe = 'Müdür Yardımcısı' AND m.rol_durumu = 'Aktif' WHERE x.kimlik = $1 AND x.kademe NOT IN ('Müdür', 'Müdür Yardımcısı', 'Direktör') LIMIT 1`, [rol.kimlik])).rows[0]?.kimlik as string | undefined;
   if (my && (await rolSahipleri(db, my)).includes(bakan)) return true;
   let m = await karneMakami(db, rol).catch(() => null);
   for (let i = 0; m && i < 8; i++) {
@@ -140,12 +140,12 @@ async function satirYaz(c: Db, id: string, satirlar: Satir[]) {
 }
 const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
 
-/** YG-1615: her ayın başında önceki ayın puantajı İK Sorumlusuna düşer; son: izleyen 3. iş günü 12:00 (İnsan Kaynakları Müdürü onayına gönderilir). */
+/** YG-1615: her ayın başında önceki ayın puantajı İK Sorumlusuna düşer; son: izleyen 3. iş günü 12:00 (Ticari İşler Direktörü onayına gönderilir). */
 export async function puantajGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
   const b = new Date(`${istanbulAy(simdi)}-01T00:00:00Z`); const onceki = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
   if (!(await birKez(db, 'puantaj_donem', onceki))) return false;
   const son = await isGunuSonu(db, b, 3); son.setUTCHours(9, 0, 0, 0);
-  await kartAc(db, { tur: 'Aylık Puantaj', kategori: 'gorev', baslik: `${onceki} Puantajı`, ozet: 'Puantajı tamamlayıp İnsan Kaynakları Müdürü onayına gönderiniz.', sahipRol: await rolId(db, IKS), sonZaman: son, nesneTuru: 'Puantaj Dönemi', nesneKimligi: onceki });
+  await kartAc(db, { tur: 'Aylık Puantaj', kategori: 'gorev', baslik: `${onceki} Puantajı`, ozet: 'Puantajı tamamlayıp Ticari İşler Direktörü onayına gönderiniz.', sahipRol: await rolId(db, IKS), sonZaman: son, nesneTuru: 'Puantaj Dönemi', nesneKimligi: onceki });
   return true;
 }
 
@@ -176,7 +176,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
   // TN-18, YG-960, YG-961: ölçülemeyen göstergeler listesi sistemde canlı üretilir; yeni ölçüm kodlandıkça kendiliğinden kısalır. İnsan Kaynakları ve üst yönetim görür.
   s.get('/personel-karne/olcum-kapsami', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['İnsan Kaynakları Sorumlusu', 'Genel Müdür Yardımcısı', 'CEO', 'Risk ve Kalite Direktörü']])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['İnsan Kaynakları Uzmanı', 'Genel Müdür Yardımcısı', 'CEO', 'Hukuk, Risk ve Uyum Direktörü']])).rowCount) return yok(y);
     const g = (await b.db.query(`SELECT rol_adi, gosterge, hesap, hedef FROM karne_gosterge ORDER BY rol_adi, sira`)).rows as { rol_adi: string; gosterge: string; hesap: string; hedef: string }[];
     const olculemeyen = g.filter((x) => !olculebilir(x.rol_adi, x.gosterge));
     return { toplam: g.length, olculen: g.length - olculemeyen.length, olculemeyen };

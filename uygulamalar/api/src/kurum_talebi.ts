@@ -15,12 +15,12 @@ import { sigortaKullaniciKayitEkle } from './sigorta_arayuz.js';
 
 export const KURUM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Marina / Tersane / Çekek Sahası', 'Tedarikçi', 'Çözüm Ortağı Adayı']; // YG-1560
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FYM = 'Firma Yönetimi Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
+const FYM = 'Paydaş Yönetimi Uzmanı'; const BTD = 'Strateji ve Paydaş İlişkileri Direktörü';
 const TUR = 'Kurumsal İletişim Talebi'; const YON = 'Kurumsal Talep Görüşmesi';
-const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü'; const MPM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri']; // A53-S1
+const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const MPM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri']; // A53-S1
 
 /**
- * YG-1556: "Hesap Oluştur" kurumsal iletişim talebi Firma Yönetimi Müdürüne görev, BT ve Firma Yönetimi Direktörüne bilgi olarak düşer;
+ * YG-1556: "Hesap Oluştur" kurumsal iletişim talebi Paydaş Yönetimi Uzmanına görev, BT ve Firma Yönetimi Direktörüne bilgi olarak düşer;
  * Müdür ilgili birime yönlendirir; hesap görüşmeden sonra ilgili birimin davetiyle açılır, talepten kendiliğinden hesap açılmaz.
  */
 export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
@@ -37,7 +37,11 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM kurum_talebi WHERE lower(e_posta) = lower($1) AND olusturma_zamani > now() - interval '24 hours'`, [ep])).rowCount) return { tamam: true };
     const no = `KIT-${istanbulYil()}-${String((await b.db.query(`SELECT nextval('kurum_talebi_no') n`)).rows[0].n).padStart(4, '0')}`;
     const t = (await b.db.query(`INSERT INTO kurum_talebi (talep_no, kurum_turu, kurum_adi, ad_soyad, e_posta, telefon, mesaj, adres) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [no, g.kurumTuru, kurum.slice(0, 200), ad.slice(0, 120), ep, (g.telefon ?? '').trim().slice(0, 30) || null, (g.mesaj ?? '').trim().slice(0, 2000) || null, i.ip])).rows[0].kimlik as string;
-    await kartAc(b.db, { tur: TUR, kategori: 'gorev', baslik: `${no} · ${g.kurumTuru}: ${kurum.slice(0, 80)}`, ozet: 'Talebi ilgili birime yönlendiriniz.', sahipRol: await rolId(b.db, FYM), sonZaman: await isGunuSonu(b.db, new Date(), 1), nesneTuru: TUR, nesneKimligi: t });
+    if (g.kurumTuru === 'Tedarikçi') { // R01 (CEO 19.12.2026): tedarikçi talebi doğrudan Tedarik Uzmanına yönlenir; çözüm ortağı, tesis ve diğer kurum talepleri Paydaş Yönetimi Uzmanında ilk işlemi görür. Direktör ilk işlemi yapmaz.
+      const tu = await rolId(b.db, 'Tedarik Uzmanı');
+      await b.db.query(`UPDATE kurum_talebi SET durum = 'Yönlendirildi', yonlenen_birim = $2, islem_zamani = now() WHERE kimlik = $1`, [t, tu]);
+      await kartAc(b.db, { tur: YON, kategori: 'gorev', baslik: `${no} · ${g.kurumTuru}: ${kurum.slice(0, 80)}`, ozet: 'Kurumla görüşünüz; uygunsa hesabı davetle açınız ve sonucu kaydediniz.', sahipRol: tu, sonZaman: await isGunuSonu(b.db, new Date(), 2), nesneTuru: YON, nesneKimligi: t });
+    } else await kartAc(b.db, { tur: TUR, kategori: 'gorev', baslik: `${no} · ${g.kurumTuru}: ${kurum.slice(0, 80)}`, ozet: 'Talebi ilgili birime yönlendiriniz.', sahipRol: await rolId(b.db, FYM), sonZaman: await isGunuSonu(b.db, new Date(), 1), nesneTuru: TUR, nesneKimligi: t });
     await bildir(b.db, { olay: `kurum-talebi:${t}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, BTD)), baslik: `Yeni Kurumsal İletişim Talebi: ${g.kurumTuru}`, ozet: kurum.slice(0, 120) });
     return { tamam: true };
   });
@@ -68,7 +72,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal Talep Yönlendirildi', nesneTuru: TUR, nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // YG-1701 (A53-S1): sigorta şirketi, broker, acente ve kurumsal müşteri talebinde Müşteri ve Paydaş İlişkileri Müdürü "Kararı Kaydet"; hesap açılacaksa davet kendiliğinden gider.
+  // YG-1701 (A53-S1): sigorta şirketi, broker, acente ve kurumsal müşteri talebinde Strateji ve Paydaş İlişkileri Direktörü "Kararı Kaydet"; hesap açılacaksa davet kendiliğinden gider.
   s.post('/kurum-talebi/:id/karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const g = (i.body ?? {}) as { karar?: string; gorusme?: string; tsbKodu?: string; dayanak?: string; tarafNo?: string; ek2Siniri?: number };
@@ -129,7 +133,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await erisir(o.kullanici, t))) return yok(y);
     if (g.durum !== 'Davet Edildi' && g.durum !== 'Kapatıldı') return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     if (g.durum === 'Kapatıldı' && !g.not?.trim()) return y.code(400).send({ hata: 'Kapatma gerekçesi yazınız.' });
-    if (MPM_TURLERI.includes((await b.db.query(`SELECT kurum_turu FROM kurum_talebi WHERE kimlik = $1`, [id])).rows[0]?.kurum_turu)) return y.code(409).send({ hata: 'Bu talepte sonuç Müşteri ve Paydaş İlişkileri Müdürünün "Kararı Kaydet" adımıyla verilir.' });
+    if (MPM_TURLERI.includes((await b.db.query(`SELECT kurum_turu FROM kurum_talebi WHERE kimlik = $1`, [id])).rows[0]?.kurum_turu)) return y.code(409).send({ hata: 'Bu talepte sonuç Strateji ve Paydaş İlişkileri Direktörünün "Kararı Kaydet" adımıyla verilir.' });
     if (t.durum === 'Davet Edildi' || t.durum === 'Kapatıldı') return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' });
     if (!(await b.db.query(`UPDATE kurum_talebi SET durum = $2, not_metni = coalesce($3, not_metni), isleyen_ref = $4, islem_zamani = now() WHERE kimlik = $1 AND durum NOT IN ('Davet Edildi', 'Kapatıldı')`, [id, g.durum, g.not?.trim() || null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Bu talep sonuçlanmıştır.' }); // DNT-80
     await kartKapat(b.db, TUR, id); await kartKapat(b.db, YON, id);

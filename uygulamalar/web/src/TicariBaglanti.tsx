@@ -7,7 +7,7 @@ import { STablo, durumRenk } from './SiraliTablo';
 type Yap = (f: () => Promise<any>, tamam?: string) => Promise<void> | void;
 const eur = (n: number) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
 
-/** YG-1318, YG-1321: muhasebe programından veya e-fatura entegratöründen gelen fatura bilgisi; Ticari Sorumlu kontrol edip tek düğmeyle işler (kur sistemce). */
+/** YG-1318, YG-1321: muhasebe programından veya e-fatura entegratöründen gelen fatura bilgisi; Muhasebe ve Finans Uzmanı kontrol edip tek düğmeyle işler (kur sistemce). */
 export function MuhasebeGelenFatura({ fatura, yap }: { fatura: string; yap: Yap }) {
   const [g, setG] = useState<{ kaynak: string; no: string; tarih: string; ettn: string | null; pdf: string | null; gelis: string } | null>(null);
   useEffect(() => { void istek<{ gelen: typeof g }>(`/fatura/${fatura}/gelen-bilgi`).then((r) => setG(r.gelen)).catch(() => setG(null)); }, [fatura]);
@@ -37,7 +37,7 @@ export function OdemeBaglantisi({ fatura, yap }: { fatura: string; yap: Yap }) {
   </>;
 }
 
-/** YG-766: sigorta faturasının kur farkı faturası; muhasebe programından gelir veya Ticari Sorumlu girer; RP-TIC-001'de gösterilir. */
+/** YG-766: sigorta faturasının kur farkı faturası; muhasebe programından gelir veya Muhasebe ve Finans Uzmanı girer; RP-TIC-001'de gösterilir. */
 export function KurFarkiFaturasi({ fatura, yap }: { fatura: string; yap: Yap }) {
   const [l, setL] = useState<{ fatura_no: string; tarih: string; tutar_tl: string; kaynak: string }[]>([]); const [f, setF] = useState({ no: '', tarih: '', tl: '' });
   const yk = () => istek<typeof l>(`/fatura/${fatura}/kur-farki-faturalari`).then(setL).catch(() => setL([]));

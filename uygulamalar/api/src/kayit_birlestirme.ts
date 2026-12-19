@@ -10,8 +10,8 @@ type J = Record<string, unknown>;
 const TURLER: Record<Tur, { ad: string; sahip: string; ara: string; sira: string; sql: string; etiket: (j: J) => unknown[] }> = {
   yat: { ad: 'Yat', sahip: 'Operasyon Müdürü', ara: `lower(yat_adi) LIKE '%' || lower($1) || '%' OR lower(govde_no) = lower($1)`, sira: 'yat_adi', sql: 'x.yat_adi', etiket: (j) => [j.yat_adi, j.govde_no, j.bayrak] },
   taraf: { ad: 'Taraf', sahip: 'Operasyon Müdürü', ara: `taraf_no = $1 OR lower(unvan_ad_soyad) LIKE '%' || lower($1) || '%'`, sira: 'unvan_ad_soyad', sql: `concat_ws(' · ', x.taraf_no, x.unvan_ad_soyad)`, etiket: (j) => [j.taraf_no, j.unvan_ad_soyad] },
-  firma_ekipmani: { ad: 'Ekipman', sahip: 'Firma Yönetimi Müdürü', ara: `lower(ad) LIKE '%' || lower($1) || '%' OR lower(seri_no) = lower($1)`, sira: 'ad', sql: `concat_ws(' · ', x.ad, x.seri_no)`, etiket: (j) => [j.ad, j.seri_no] },
-  sozlesme_kaydi: { ad: 'Sözleşme', sahip: 'Hukuk ve Uyum Direktörü', ara: `sozlesme_no = $1 OR lower(taraf_adi) LIKE '%' || lower($1) || '%' OR lower(sozlesme_turu) LIKE '%' || lower($1) || '%'`, sira: 'olusturma_zamani DESC', sql: `concat_ws(' · ', x.sozlesme_no, x.sozlesme_turu, x.taraf_adi)`, etiket: (j) => [j.sozlesme_no, j.sozlesme_turu, j.taraf_adi, j.yururluk] },
+  firma_ekipmani: { ad: 'Ekipman', sahip: 'Paydaş Yönetimi Uzmanı', ara: `lower(ad) LIKE '%' || lower($1) || '%' OR lower(seri_no) = lower($1)`, sira: 'ad', sql: `concat_ws(' · ', x.ad, x.seri_no)`, etiket: (j) => [j.ad, j.seri_no] },
+  sozlesme_kaydi: { ad: 'Sözleşme', sahip: 'Hukuk, Risk ve Uyum Direktörü', ara: `sozlesme_no = $1 OR lower(taraf_adi) LIKE '%' || lower($1) || '%' OR lower(sozlesme_turu) LIKE '%' || lower($1) || '%'`, sira: 'olusturma_zamani DESC', sql: `concat_ws(' · ', x.sozlesme_no, x.sozlesme_turu, x.taraf_adi)`, etiket: (j) => [j.sozlesme_no, j.sozlesme_turu, j.taraf_adi, j.yururluk] },
   belge: { ad: 'Belge', sahip: 'Operasyon Müdürü', ara: `lower(ad) LIKE '%' || lower($1) || '%'`, sira: 'ad', sql: `concat_ws(' · ', x.ad, x.belge_turu)`, etiket: (j) => [j.ad, j.belge_turu, j.belge_tarihi] },
 };
 

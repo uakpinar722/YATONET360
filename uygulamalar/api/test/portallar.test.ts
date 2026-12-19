@@ -6,7 +6,7 @@ import { isProgramiTesisSatirlari } from '../src/portallar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Tedarik Sorumlusu', tym: 'Tedarik Yönetimi Müdürü', to: 'Teknik ve Operasyon Direktörü', tid: 'Ticari İşler Direktörü', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Tedarik Uzmanı', tym: 'Tedarik Uzmanı', to: 'Teknik ve Operasyon Direktörü', tid: 'Ticari İşler Direktörü', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü' };
 const P = 'Sinama-Parolasi-2026!'; const H = { 'x-yatonet': '1' };
 let o: Ortam; let tesis: string; let tesis2: string; let ted: string; let tesisC: string; let tesis2C: string; let tedC: string; let tedGizli: string; let d: { kimlik: string; dosyaNo: string };
 const disGir = async (ad: string, grup: string, rol: string, kurulus: string) => {
@@ -31,7 +31,7 @@ beforeAll(async () => {
   tesis2C = (await disGir('tesis2', 'Tesis Yetkilisi (Marina, Tersane, Çekek Sahası)', 'Tesis Yetkilisi', tesis2)).c;
   const t = await disGir('ted1', 'Tedarikçi', 'Tedarikçi Kullanıcısı', ted); tedC = t.c; tedGizli = t.gizli;
   d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
-  await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Tedarik Sorumlusu',$3)`, [d.kimlik, o.K.ts, o.K.oy]);
+  await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Tedarik Uzmanı',$3)`, [d.kimlik, o.K.ts, o.K.oy]);
 }, 180_000);
 afterAll(async () => { await o.kapat(); });
 
@@ -40,9 +40,9 @@ describe('A8 Tesis (YG-297, YG-1575, YG-417, YG-554)', () => {
     const c = await o.gir('ds'); const u = `/api/dosya/${d.kimlik}/tesis-talebi`; const T = { tesis, tur: 'Çekek Randevusu', hedef: '2026-12-01' };
     expect((await o.ist('POST', u, await o.gir('tu'), T)).statusCode).toBe(403);
     expect((await o.ist('POST', u, c, { ...T, tesis: ted })).statusCode).toBe(400);
-    { // YG-1032: Saha Sorumlusu atanmışsa tesis işlemini o açar
-      const ek = (await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Saha Sorumlusu',$3) RETURNING kimlik`, [d.kimlik, o.K.tu, o.K.ds])).rows[0].kimlik;
-      expect((await o.ist('POST', u, c, T)).json().hata).toContain('Saha Sorumlusu');
+    { // YG-1032: Saha Koordinatörü atanmışsa tesis işlemini o açar
+      const ek = (await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Saha Koordinatörü',$3) RETURNING kimlik`, [d.kimlik, o.K.tu, o.K.ds])).rows[0].kimlik;
+      expect((await o.ist('POST', u, c, T)).json().hata).toContain('Saha Koordinatörü');
       await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE kimlik = $1`, [ek]);
     }
     const r = await o.ist('POST', u, c, T); expect(r.statusCode, r.body).toBe(200);

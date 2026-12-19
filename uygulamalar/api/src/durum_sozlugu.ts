@@ -21,7 +21,7 @@ kapanisKaydet(ONERI, async (c, k, karar, yapan) => {
   if (o && karar === 'Onayla') await sozlugeIsle(c, o.veriler as Tanim, yapan, o.oneren_ref);
 });
 
-const ROLLER = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Genel Müdür Yardımcısı', 'Hukuk ve Uyum Direktörü', 'CEO'];
+const ROLLER = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'Hukuk, Risk ve Uyum Direktörü', 'CEO'];
 const dolu = (x?: string) => typeof x === 'string' && x.trim().length > 0;
 
 /** YG-1365: her kayıt türünün durum değerleri CHECK kısıtlarından okunur. */

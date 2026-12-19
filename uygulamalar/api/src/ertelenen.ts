@@ -17,7 +17,7 @@ export function ertelenenYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/ertelenen', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kalemler?: unknown; hedef?: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi') LIMIT 1`, [id, o.kullanici])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü') LIMIT 1`, [id, o.kullanici])).rowCount) return yok(y);
     const kalemler = Array.isArray(g.kalemler) ? g.kalemler.map((x) => String(x).trim()).filter(Boolean) : [];
     if (!kalemler.length) return y.code(400).send({ hata: 'Ertelenen en az bir kalem giriniz.' });
     if (!g.hedef || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef)) return y.code(400).send({ hata: 'Planlı alt dosya için hedef tarih zorunludur.' });

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { disMetinEngeli, teknikKabulAyrimi, devirGecerli, yetkiIsle, yetkiliOnaylari, yetkiliyeDevret } from '../src/yetki_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', hud: 'Hukuk ve Uyum Direktörü', huu: 'Hukuk ve Uyum Uzmanı', bim: 'Bilgi İşlem Müdürü', sy: 'Sistem Yöneticisi', mp: 'Müşteri ve Paydaş İlişkileri Müdürü', gmy: 'Genel Müdür Yardımcısı', ikm: 'İnsan Kaynakları Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', huu: 'Hukuk ve Uyum Uzmanı', bim: 'Bilgi İşlem Uzmanı', sy: 'Bilgi İşlem Uzmanı', mp: 'Müşteri ve Paydaş Gelişim Uzmanı', gmy: 'Genel Müdür Yardımcısı', ikm: 'İnsan Kaynakları Uzmanı', tid: 'Ticari İşler Direktörü' };
 let o: Ortam; let n = 0;
 const firma = async (ad: string, rol = 'Çözüm Ortağı') => (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ($1,$2,$3,'Onaylı','Aktif',$4) RETURNING kimlik`, [`S-Y${++n}`, ad, rol, o.K.ds])).rows[0].kimlik as string;
 const belge = async (d: string) => (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'K','Gizli','Dosya',$2,'Sistem',current_date,$3) RETURNING kimlik`, [`B-${Math.random()}`, d, o.K.ds])).rows[0].kimlik as string;
@@ -22,10 +22,10 @@ describe('görev ayrılığı (YG-1036, YG-1037)', () => {
 });
 
 describe('kademe sözlüğü (YG-1016)', () => {
-  it('Saha Sorumlusu Uzmanla aynı kademede; ek kademeler rol adıyla', async () => {
-    const k = Object.fromEntries((await o.sup.query(`SELECT rol_adi, kademe FROM rol WHERE rol_adi IN ('Teknik Uzman', 'Saha Sorumlusu', 'İSG Sorumlusu', 'Kalite Uzmanı (Kalite Kontrolör)', 'İç Denetçi', 'Hukuk ve Uyum Uzmanı', 'Sicil Sorumlusu')`)).rows.map((r) => [r.rol_adi, r.kademe]));
-    expect(k['Saha Sorumlusu']).toBe(k['Teknik Uzman']); expect(k['Teknik Uzman']).toBe('Uzman');
-    expect(k).toMatchObject({ 'İSG Sorumlusu': 'İSG Sorumlusu', 'Kalite Uzmanı (Kalite Kontrolör)': 'Kalite Uzmanı', 'İç Denetçi': 'Denetçi', 'Hukuk ve Uyum Uzmanı': 'Hukuk ve Uyum Uzmanı', 'Sicil Sorumlusu': 'Sicil Sorumlusu' });
+  it('R01: Saha Koordinatörü Teknik Uzmanla aynı (Uygulama) kademede; uzmanlar Uzman kademesinde', async () => {
+    const k = Object.fromEntries((await o.sup.query(`SELECT rol_adi, kademe FROM rol WHERE rol_adi IN ('Teknik Uzman', 'Saha Koordinatörü', 'Risk Uzmanı', 'Kalite Uzmanı', 'Hukuk ve Uyum Uzmanı', 'Paydaş Yönetimi Uzmanı')`)).rows.map((r) => [r.rol_adi, r.kademe]));
+    expect(k['Saha Koordinatörü']).toBe(k['Teknik Uzman']); expect(k['Teknik Uzman']).toBe('Uygulama');
+    expect(k).toMatchObject({ 'Risk Uzmanı': 'Uzman', 'Kalite Uzmanı': 'Uzman', 'Hukuk ve Uyum Uzmanı': 'Uzman', 'Paydaş Yönetimi Uzmanı': 'Uzman' });
   });
 });
 
@@ -42,7 +42,7 @@ describe('gizlilik (YG-1167, YG-1623)', () => {
     expect(await disMetinEngeli(o.db, { eposta: 'firma@e.local', metin: 'İş emriniz hazır', konu: 'K' })).toBeNull();
     expect(await disMetinEngeli(o.db, { eposta: 'marina@e.local', metin: 'Gizli Tersane Ltd gelecek', konu: 'K' })).toBeNull();
   });
-  it('firma kimliği açıklaması mahkeme talebi ve Hukuk ve Uyum Direktörü onayıyla', async () => {
+  it('firma kimliği açıklaması mahkeme talebi ve Hukuk, Risk ve Uyum Direktörü onayıyla', async () => {
     const d = await o.dosyaAc({}, {}); const f = await firma('Açıklanan Firma'); const P = { firma: f, makam: 'Mahkeme', dayanak: 'Esas 2026/1', belge: await belge(d.kimlik), duzey: 'Unvan' }; const u = `/api/dosya/${d.kimlik}/firma-kimlik-aciklama`;
     expect((await o.ist('POST', u, await o.gir('ds'), P)).statusCode).toBe(403);
     expect((await o.ist('POST', u, await o.gir('huu'), { ...P, makam: 'Müşteri' })).statusCode).toBe(400);
@@ -75,13 +75,16 @@ describe('Kritik erişim, bilet, hasar paylaşımı (YG-1160, YG-1001, YG-1171)'
       expect((await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G', kisiselVeri: true, veriSahibiRol: 'Olmayan Rol', mevcut: 'M', beklenen: 'B', talepSahibi: 'T', etkilenen: 'E', kabulOlcutu: 'Ö' })).statusCode).toBe(400);
       expect(await n()).toBe(once); }
     expect((await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G' })).json().hata).toContain('Mevcut davranış'); // YG-1131
-    const r = await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G', kisiselVeri: true, veriSahibiRol: 'İnsan Kaynakları Müdürü', mevcut: 'M', beklenen: 'B', talepSahibi: 'İK', etkilenen: 'Personel', kabulOlcutu: 'Ö' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().biletNo).toMatch(/^DGS-/);
+    // R01 (CEO 19.12.2026): Uzmanlar onay vermez; veri sahibi olarak Uzman veya uygulama rolü seçilirse onay o rolün Direktörüne/Müdürüne gider.
+    { const ik = await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K', gerekce: 'G', kisiselVeri: true, veriSahibiRol: 'İnsan Kaynakları Uzmanı', mevcut: 'M', beklenen: 'B', talepSahibi: 'İK', etkilenen: 'Personel', kabulOlcutu: 'Ö' }); expect(ik.statusCode, ik.body).toBe(200);
+      const z = (await o.kart('Değişiklik Bileti', ik.json().kimlik)).zincir as string[]; expect(z).toEqual([(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik]); } // İK verisinin sahibi Ticari İşler Direktörü; bilet onayıyla aynı makam, tek adım
+    const r = await o.ist('POST', '/api/degisiklik-bileti', sy, { konu: 'K2', gerekce: 'G', kisiselVeri: true, veriSahibiRol: 'Dosya Sorumlusu', mevcut: 'M', beklenen: 'B', talepSahibi: 'Operasyon', etkilenen: 'Dosya tarafları', kabulOlcutu: 'Ö' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().biletNo).toMatch(/^DGS-/);
     const k = await o.kart('Değişiklik Bileti', r.json().kimlik); expect(k.zincir).toHaveLength(2);
-    await o.karar(k.kimlik, 'bim', 'Onaya Gönder'); await o.karar(k.kimlik, 'ikm', 'Onayla');
+    expect(await o.zincirYurut(k.kimlik)).toEqual(['Ticari İşler Direktörü', 'Operasyon Müdürü']); // bilet onayı, ardından veri sahibi (Dosya Sorumlusunun makamı)
     const u = `/api/degisiklik-bileti/${r.json().kimlik}/kapat`; const d = await o.dosyaAc({}, {});
     expect((await o.ist('POST', u, sy, {})).statusCode).toBe(400);
     expect((await o.ist('POST', u, sy, { oncesi: await belge(d.kimlik), sonrasi: await belge(d.kimlik) })).statusCode).toBe(200);
-    // T-YG1646: liste; Sistem Yöneticisi kendi biletini, Bilgi İşlem Müdürü tümünü görür; diğer rol göremez
+    // T-YG1646: liste; Bilgi İşlem Uzmanı kendi biletini, Bilgi İşlem Uzmanı tümünü görür; diğer rol göremez
     expect((await o.ist('GET', '/api/degisiklik-biletleri', await o.gir('bim'))).json().find((x: { kimlik: string }) => x.kimlik === r.json().kimlik).durum).toBe('Kapalı');
     expect((await o.ist('GET', '/api/degisiklik-biletleri', sy)).json().some((x: { benim: boolean }) => x.benim)).toBe(true);
     { // T-YG1055: Erişim Kapatma ekranı ayrılan personelin kapanış durumunu verir

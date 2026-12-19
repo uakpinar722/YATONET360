@@ -5,7 +5,7 @@ import { uyumTaramaGorevi } from '../src/uyum_tarama.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { ide: 'İç Denetçi', idm: 'İç Denetim Müdürü', cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', skd: 'Strateji ve Kurumsal Gelişim Direktörü', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü' };
+const KADRO = { ide: 'Risk Uzmanı', idm: 'Risk Uzmanı', cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk, Risk ve Uyum Direktörü', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', skd: 'Strateji ve Paydaş İlişkileri Direktörü', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test85', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -15,7 +15,7 @@ describe('iç denetim planı ve bulgu takibi (YG-1676, YG-1680)', () => {
     expect(await denetimPlaniGorevi(o.db, new Date('2026-11-30T09:00:00'))).toBe(false);
     expect(await denetimPlaniGorevi(o.db, new Date('2026-12-01T09:00:00'))).toBe(true); expect(await denetimPlaniGorevi(o.db, new Date('2026-12-02T09:00:00'))).toBe(false);
     const idm = await o.gir('idm');
-    expect((await o.ist('POST', '/api/ic-denetim/plan', await o.gir('ide'), { yil: 2027, surecler: ['Satın Alma'] })).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/ic-denetim/plan', await o.gir('ds'), { /* R01: planı Risk Uzmanı hazırlar, CEO onaylar; diğer roller hazırlayamaz */ yil: 2027, surecler: ['Satın Alma'] })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ic-denetim/plan', idm, { yil: 2027, surecler: [] })).statusCode).toBe(400);
     const p = (await o.ist('POST', '/api/ic-denetim/plan', idm, { yil: 2027, surecler: ['Satın Alma', 'Teklif'] })).json().kimlik as string;
     expect((await o.kart('İç Denetim Planı Hazırla', '2027')).durum).toBe('Tamamlandı');
@@ -32,7 +32,7 @@ describe('iç denetim planı ve bulgu takibi (YG-1676, YG-1680)', () => {
     expect((await o.ist('POST', U, ide, { sonuc: 'Etkin Değil', not: 'Düzeltme yok' })).statusCode).toBe(200);
     expect((await o.ist('POST', U, ide, { sonuc: 'Etkin', not: 'Düzeltildi' })).statusCode).toBe(200);
     expect((await o.ist('POST', U, ide, { sonuc: 'Etkin', not: 'Tekrar' })).statusCode).toBe(409);
-    expect((await o.ist('POST', '/api/ic-denetim/bulgu-raporu', ide, {})).statusCode).toBe(404);
+    expect((await o.ist('POST', '/api/ic-denetim/bulgu-raporu', await o.gir('ds'), {})).statusCode).toBe(404); // R01: raporu Risk Uzmanı CEO'ya verir
     expect((await o.ist('POST', '/api/ic-denetim/bulgu-raporu', idm, {})).json()).toEqual({ acik: 0, kapandi: 1 });
     expect(Number((await o.sup.query(`SELECT count(*) n FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'İç Denetim Bulgu Kapanış Durumu'`, [o.K.cg])).rows[0].n)).toBe(1);
   });
@@ -96,7 +96,7 @@ describe('sosyal medya izleme kaydı (YG-586)', () => {
   });
 });
 
-describe('İç Denetçi kanıt ve örneklem (YG-1671)', () => {
+describe('Risk Uzmanı kanıt ve örneklem (YG-1671)', () => {
   it('kanıt kaydı, kanıt talebi ve yanıtı, örneklem incelemesi bulgu alanıyla, üç aylık mali kontrol (T-YG1671)', async () => {
     const ide = await o.gir('ide'); const idm = await o.gir('idm');
     const d = (await o.ist('POST', '/api/ic-denetim', ide, { surec: 'Tedarik', kapsam: 'Siparişler', cikarYok: true, sonOnIkiAyGorevYok: true })).json().kimlik as string;
@@ -158,7 +158,7 @@ describe('denetçi ataması ve sınırlı erişim (YG-1679)', () => {
     const d = (await o.ist('POST', '/api/ic-denetim', idm, { surec: 'Satın Alma', kapsam: 'Sipariş onayları', cikarYok: true, sonOnIkiAyGorevYok: true })).json().kimlik as string;
     expect((await o.ist('GET', `/api/ic-denetim/${d}/izler`, ide)).statusCode).toBe(403);
     const bitis = istanbulBugun(new Date(Date.now() + 10 * 86_400_000));
-    expect((await o.ist('POST', `/api/ic-denetim/${d}/ata`, ide, { denetci: o.K.ide, bitis, amac: 'Sipariş onay kontrolü' })).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/ic-denetim/${d}/ata`, await o.gir('ds'), { /* R01: İç Denetim Müdürü kalktı; atamayı Risk Uzmanı yapar */ denetci: o.K.ide, bitis, amac: 'Sipariş onay kontrolü' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/ic-denetim/${d}/ata`, idm, { denetci: o.K.ide, bitis: '2030-01-01', amac: 'x' })).statusCode).toBe(400);
     const r = await o.ist('POST', `/api/ic-denetim/${d}/ata`, idm, { denetci: o.K.ide, bitis, amac: 'Sipariş onay kontrolü' }); expect(r.statusCode, r.body).toBe(200);
     const z = await o.ist('GET', `/api/ic-denetim/${d}/izler`, ide); expect(z.statusCode, z.body).toBe(200); expect(Array.isArray(z.json())).toBe(true);

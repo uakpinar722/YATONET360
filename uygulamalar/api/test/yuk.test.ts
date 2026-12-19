@@ -7,7 +7,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 
 const ACIK = process.env.YUK_TESTI === '1';
 const DOSYA = Number(process.env.YUK_DOSYA ?? 40); const ISTEK = Number(process.env.YUK_ISTEK ?? 800); const ES = Number(process.env.YUK_ES ?? 25);
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür' };
 let o: Ortam; const dosyalar: string[] = [];
 
 const yuzdelik = (l: number[], p: number) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.ceil((p / 100) * s.length) - 1)]!; };

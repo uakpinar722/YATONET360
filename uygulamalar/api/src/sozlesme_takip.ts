@@ -13,12 +13,12 @@ import { UUID } from './yat.js';
 export const E_IMZA_HUKMU = 'Güvenli elektronik imza (Ek-2 özel hükmü)';
 
 type Db = Pool | PoolClient;
-const HUD = 'Hukuk ve Uyum Direktörü';
+const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 const GMY = 'Genel Müdür Yardımcısı'; // CEO 09.12.2026: GMY tüm sözleşmeleri görür, belge yükler ve karar verir
 
 /**
  * CEO 09.12.2026: sözleşmede verilen her kararın (kayıt, yürürlük, ek, yenileme/fesih, parametre) bilgisi kim verirse versin
- * (sözleşme sahibi rol, Hukuk ve Uyum Direktörü, GMY, CEO) hem GMY'ye hem CEO'ya bildirim olarak gider; kararı veren kendisine bildirim almaz. Onay beklenmez.
+ * (sözleşme sahibi rol, Hukuk, Risk ve Uyum Direktörü, GMY, CEO) hem GMY'ye hem CEO'ya bildirim olarak gider; kararı veren kendisine bildirim almaz. Onay beklenmez.
  */
 export async function sozlesmeKarariBildir(db: Db, kullanici: string, sozlesme: string, eylem: string): Promise<void> {
   const kime = [...new Set([...(await rolSahipleri(db, await rolId(db, 'CEO'))), ...(await rolSahipleri(db, await rolId(db, GMY)))])].filter((x) => x !== kullanici);
@@ -68,7 +68,7 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   const sahipRolleri = async () => (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_SOZLESME_SAHIBI'`)).rows.map((r) => r.deger as string);
-  /** Hukuk ve Uyum Direktörü ve CEO tümünü; Sözleşme Sahibi rolündeki kişi kendi türlerini görür. */
+  /** Hukuk, Risk ve Uyum Direktörü ve CEO tümünü; Sözleşme Sahibi rolündeki kişi kendi türlerini görür. */
   const gorur = async (k: string, sahipRol: string | null) => { const r = await roller(k); return r.includes(HUD) || r.includes('CEO') || r.includes(GMY) || (sahipRol !== null && r.includes(sahipRol)); };
 
   s.get('/sozlesme-turleri', oturumlu, async (i, y) => {
@@ -95,7 +95,7 @@ export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
     if (!g.tur || !oneri) return y.code(400).send({ hata: 'Sözleşme türünü seçiniz.' });
     const sahip = g.sahipRol || oneri;
     if (!(await sahipRolleri()).includes(sahip)) return y.code(400).send({ hata: 'Sözleşme Sahibi rolü listede yok.' });
-    if (!(await gorur(o.kullanici, sahip))) return y.code(403).send({ hata: 'Sözleşmeyi Sözleşme Sahibi rolü veya Hukuk ve Uyum Direktörü kaydeder.' });
+    if (!(await gorur(o.kullanici, sahip))) return y.code(403).send({ hata: 'Sözleşmeyi Sözleşme Sahibi rolü veya Hukuk, Risk ve Uyum Direktörü kaydeder.' });
     const tarafSayi = [g.kurulus, g.taraf, g.tarafAdi?.trim()].filter(Boolean).length;
     if (tarafSayi !== 1 || (g.kurulus && !UUID.test(g.kurulus)) || (g.taraf && !UUID.test(g.taraf))) return y.code(400).send({ hata: 'Karşı tarafı tek olarak seçiniz.' });
     if (!g.yururluk || !/^\d{4}-\d{2}-\d{2}$/.test(g.yururluk)) return y.code(400).send({ hata: 'Yürürlük tarihi zorunludur.' });

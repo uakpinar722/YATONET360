@@ -23,16 +23,16 @@ export const cumleBasi = (s: string) => s.charAt(0).toLocaleUpperCase('tr-TR') +
 // VSH-1 (CEO 14.12.2026): her bilginin sahibi birimdir; giriş o birimin ekibine (ve vekiline) açıktır, CEO dahil diğerleri görür.
 export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek: string; sahip: string }> = {
   destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'Operasyon Müdürlüğü' },
-  genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'İdari İşler Müdürlüğü' },
-  genel_eposta: { ad: 'Genel E-posta', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'info@...', sahip: 'Müşteri ve Paydaş İlişkileri Müdürlüğü' },
+  genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'Ticari İşler Direktörlüğü' },
+  genel_eposta: { ad: 'Genel E-posta', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'info@...', sahip: 'Strateji ve Paydaş İlişkileri Direktörlüğü' },
   operasyon_eposta: { ad: 'Operasyon E-posta (İhbar Alındı 7/24 Destek Hattı satırı)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'operasyon@...', sahip: 'Operasyon Müdürlüğü' }, // CEO 07.12.2026
-  portal_eposta: { ad: 'Portal E-posta (giriş ve kullanım soruları)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'portal@...', sahip: 'Bilgi İşlem Müdürlüğü' }, // YG-1581, K-228 B1
-  web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....', sahip: 'Bilgi İşlem Müdürlüğü' },
-  mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane', sahip: 'Hukuk ve Uyum Direktörlüğü' },
-  ticaret_sicil_no: { ad: 'Ticaret Sicil No', desen: /^[0-9A-Za-z/-]{3,30}$/, ornek: '', sahip: 'Hukuk ve Uyum Direktörlüğü' },
-  mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...', sahip: 'Bilgi İşlem Müdürlüğü' }, // YG-489
-  mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk', sahip: 'Bilgi İşlem Müdürlüğü' }, // YG-489
-  lgm_odeme_bilgileri: { ad: 'Ödeme Bilgileri (banka, hesap adı, IBAN; BLD-32)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR..', sahip: 'Muhasebe ve Finans Müdürlüğü' }, // YG-1446
+  portal_eposta: { ad: 'Portal E-posta (giriş ve kullanım soruları)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'portal@...', sahip: 'Ticari İşler Direktörlüğü' }, // YG-1581, K-228 B1
+  web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....', sahip: 'Ticari İşler Direktörlüğü' },
+  mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane', sahip: 'Hukuk, Risk ve Uyum Direktörlüğü' },
+  ticaret_sicil_no: { ad: 'Ticaret Sicil No', desen: /^[0-9A-Za-z/-]{3,30}$/, ornek: '', sahip: 'Hukuk, Risk ve Uyum Direktörlüğü' },
+  mobil_ios_baglanti: { ad: 'App Store Bağlantısı (listelenmemiş)', desen: /^https:\/\/apps\.apple\.com\/\S+$/, ornek: 'https://apps.apple.com/...', sahip: 'Ticari İşler Direktörlüğü' }, // YG-489
+  mobil_android_apk: { ad: 'Android APK Adresi', desen: /^https:\/\/\S+\.apk$/, ornek: 'https://.../yatonet360.apk', sahip: 'Ticari İşler Direktörlüğü' }, // YG-489
+  lgm_odeme_bilgileri: { ad: 'Ödeme Bilgileri (banka, hesap adı, IBAN; BLD-32)', desen: /^[\s\S]{10,300}$/, ornek: 'Banka · Hesap adı · TR..', sahip: 'Ticari İşler Direktörlüğü' }, // YG-1446
 };
 /** HSP-1 (CEO 10.12.2026): LGM banka hesapları; teklif EUR bazındadır, ödeme TL, EUR, USD veya GBP hesabından herhangi birine yapılabilir. */
 export type LgmHesap = { kimlik: string; banka: string; para_birimi: string; iban: string; swift: string | null; hesap_adi: string; sira: number; aktif: boolean };
@@ -54,12 +54,12 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   /** VSH-1: kişi birimde etkin role veya o birimdeki bir rolün etkin vekâletine sahipse; CEO kayıt girmez (CEO-1). */
   const birimde = async (k: string, birim: string) => !(await ceo(k)) && Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_sahibi_birim = $2
       UNION ALL SELECT 1 FROM vekalet v JOIN rol x ON x.kimlik = v.rol_ref WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND x.rol_sahibi_birim = $2 LIMIT 1`, [k, birim])).rowCount);
-  const BANKA_SAHIBI = 'Muhasebe ve Finans Müdürlüğü';
+  const BANKA_SAHIBI = 'Ticari İşler Direktörlüğü';
   const ceo = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
 
-  // HSP-1, VSH-1: banka hesapları LGM personeline görünür; ekleme, SWIFT ve etkinlik değişikliğini Muhasebe ve Finans Müdürlüğü yapar; her değişiklik denetim izine yazılır.
+  // HSP-1, VSH-1: banka hesapları LGM personeline görünür; ekleme, SWIFT ve etkinlik değişikliğini Ticari İşler Direktörlüğü yapar; her değişiklik denetim izine yazılır.
   // YG-1159: banka alanı yalnız mali, ticari ve yönetim rollerine görünür (hesaplar teklif belgesinde müşteriye zaten gider; program içi liste sınırlıdır).
-  const HESAP_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'];
+  const HESAP_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
   s.get('/lgm-banka-hesaplari', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, HESAP_GORUR])).rowCount) return yok(y);
     return { duzenler: await birimde(i.oturum!.kullanici, BANKA_SAHIBI), sahip: BANKA_SAHIBI, hesaplar: await lgmBankaHesaplari(b.db, true) };

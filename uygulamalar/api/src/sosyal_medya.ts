@@ -11,7 +11,7 @@ import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { garantiSikayetEkleSosyalMedya } from './saha_arayuz.js';
 
-const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü';
+const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı';
 const DEG = 'Sosyal Medya Değerlendirmesi'; const TARAMA = 'Sosyal Medya Haftalık Tarama';
 const SONUC = ['İşlem Gerekmez', 'Sözcüye İletildi', 'Hukuka İletildi', 'Kapatıldı'];
 const SOZCU = 'CEO'; // YG-586: sözcü yetkisi CEO'da
@@ -44,11 +44,11 @@ export async function sosyalMedyaIsle(db: Pool, simdi = new Date()): Promise<num
   return n;
 }
 
-/** YG-586: personel olumsuz paylaşımı bildirir, kayıt Sosyal Medya İzleme Kaydına girer; personel yanıt vermez, değerlendirme Müşteri ve Paydaş İlişkileri Müdürlüğündedir. */
+/** YG-586: personel olumsuz paylaşımı bildirir, kayıt Sosyal Medya İzleme Kaydına girer; personel yanıt vermez, değerlendirme Strateji ve Paydaş İlişkileri Direktörlüğündedir. */
 export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [MPM, 'CEO', 'Strateji ve Kurumsal Gelişim Direktörü']])).rowCount);
+  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [MPM, 'CEO', 'Strateji ve Paydaş İlişkileri Direktörü']])).rowCount);
 
   s.post('/sosyal-medya', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
@@ -71,7 +71,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT k.kimlik, k.kayit_no, k.kaynak, k.platform, k.baglanti, k.ozet, k.tespit_zamani, k.olumsuz, k.degerlendirme, k.sonuc, k.degerlendirme_zamani, (SELECT dosya_no FROM dosya WHERE kimlik = k.dosya_ref) dosya_no, (SELECT kayit_no FROM garanti_sikayet WHERE kimlik = k.sikayet_ref) sikayet_no, k.yanit_varyant, k.yanit_zamani, ${await sozcuMu(i.oturum!.kullanici)} AS yanitlar, (k.olumsuz AND k.degerlendirme_zamani IS NULL AND k.tespit_zamani < now() - interval '2 hours') AS gecikti FROM sosyal_medya_kaydi k ORDER BY k.degerlendirme_zamani IS NULL DESC, k.tespit_zamani DESC LIMIT 200`)).rows;
   });
   const sozcuMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, SOZCU])).rowCount);
-  // YG-1466: Müşteri ve Paydaş İlişkileri Müdürü paylaşımı dosyayla eşleştirir; Dosya Sorumlusu bilgilendirilir.
+  // YG-1466: Müşteri ve Paydaş Gelişim Uzmanı paylaşımı dosyayla eşleştirir; Dosya Sorumlusu bilgilendirilir.
   s.post('/sosyal-medya/:id/dosya', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { dosyaNo } = (i.body ?? {}) as { dosyaNo?: string };
     if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, [MPM, SOZCU]])).rowCount) return yok(y);
@@ -125,8 +125,8 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const { altNumara } = await import('./sure.js'); const { isGunuSonu } = await import('./teklif.js');
       const no = await altNumara(c, k.dosya_no, 'SK'); const simdi = new Date(); const yanitSon = await isGunuSonu(c, simdi, 10);
-      const takip = (await rolSahipleri(c, await rolId(c, 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı')))[0] ?? null;
-      const sonuc = (await rolSahipleri(c, await rolId(c, MPM)))[0] ?? null;
+      const takip = (await rolSahipleri(c, await rolId(c, 'Müşteri ve Paydaş Gelişim Uzmanı')))[0] ?? null;
+      const sonuc = (await rolSahipleri(c, await rolId(c, 'Strateji ve Paydaş İlişkileri Direktörü')))[0] ?? null; // R01: şikâyet sonucunu Direktör verir
       const konu = `${k.platform} paylaşımı (${k.kayit_no}): ${String(k.ozet).slice(0, 300)}`;
       const r = (await garantiSikayetEkleSosyalMedya(c, [no, k.dosya_ref, k.tespit_zamani, k.konum, konu, yanitSon, takip, sonuc, o.kullanici])).rows[0];
       await c.query(`UPDATE sosyal_medya_kaydi SET sikayet_ref = $2 WHERE kimlik = $1`, [id, r.kimlik]);

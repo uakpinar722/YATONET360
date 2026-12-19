@@ -10,7 +10,7 @@ afterAll(async () => { await o.kapat(); });
 const ayarla = (kod: string, deger: number) => o.sup.query(`UPDATE sistem_parametresi SET deger = $2 WHERE kod = $1`, [kod, deger]);
 
 describe('parametre ile davranış bağı (DNT-98)', () => {
-  it('Saha Sorumlusu eşiği parametreden okunur', async () => {
+  it('Saha Koordinatörü eşiği parametreden okunur', async () => {
     const d = await o.dosyaAc();
     await o.sup.query(`UPDATE dosya SET oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik]);
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı',$3) RETURNING kimlik`, [`S-PRM${Date.now()}`, `Parametre Firma ${Date.now()}`, o.K.ds])).rows[0].kimlik;

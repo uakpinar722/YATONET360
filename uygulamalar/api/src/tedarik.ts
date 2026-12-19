@@ -42,12 +42,12 @@ export function eslestir(siparisMiktar: number, teslim: number, siparisTutar: nu
 export async function tedarikSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
   for (const t of (await db.query(`SELECT kimlik, siparis_no FROM tedarik_siparisi s WHERE s.statu IN ('Verildi', 'Kısmi Teslim') AND s.teslim_tarihi + 7 < $1::date AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Tedarik Gecikmesi' AND k.nesne_kimligi = s.kimlik::text)`, [istanbulBugun(simdi)])).rows) {
-    await kartAc(db, { tur: 'Tedarik Gecikmesi', kategori: 'islem', baslik: `${t.siparis_no} · Teslim 7 Gün Aştı`, oncelik: 'Yüksek', sahipRol: await rolId(db, 'Tedarik Yönetimi Müdürü'), nesneTuru: 'Sipariş', nesneKimligi: t.kimlik }); n++;
+    await kartAc(db, { tur: 'Tedarik Gecikmesi', kategori: 'islem', baslik: `${t.siparis_no} · Teslim 7 Gün Aştı`, oncelik: 'Yüksek', sahipRol: await rolId(db, 'Tedarik Uzmanı'), nesneTuru: 'Sipariş', nesneKimligi: t.kimlik }); n++;
   }
   // YG-869: sözleşmede süre yoksa varsayılan parametre: sipariş kabulü 48 saat, uygunsuzluğa ilk yanıt 48 saat, düzeltici plan 10 gün.
   const par = async (kod: string, v: number) => Number((await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = $1`, [kod])).rows[0]?.deger ?? v);
   const [kabulSaat, yanitSaat, planGun] = [await par('tedarik_siparis_kabul_saat', 48), await par('tedarik_uygunsuzluk_ilk_yanit_saat', 48), await par('tedarik_duzeltici_plan_gun', 10)];
-  const tdm = await rolId(db, 'Tedarik Yönetimi Müdürü');
+  const tdm = await rolId(db, 'Tedarik Uzmanı');
   const yoksa = (tur: string) => `NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = '${tur}' AND k.nesne_kimligi = x.kimlik::text)`;
   for (const t of (await db.query(`SELECT x.kimlik, x.siparis_no, x.hazirlayan_ref FROM tedarik_siparisi x WHERE x.statu = 'Verildi' AND x.tedarikci_kabul IS NULL AND x.verilme_zamani + make_interval(hours => $2::int) < $1 AND ${yoksa('Tedarikçi Sipariş Kabulü Gecikti')}`, [simdi, kabulSaat])).rows) {
     await kartAc(db, { tur: 'Tedarikçi Sipariş Kabulü Gecikti', kategori: 'gorev', baslik: `${t.siparis_no} · Tedarikçi ${kabulSaat} Saatte Kabul Etmedi`, ozet: 'Tedarikçiyle görüşünüz; gerekirse sipariş başka tedarikçiye yönlendirilir.', oncelik: 'Yüksek', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Sipariş', nesneKimligi: t.kimlik }); n++;
@@ -88,13 +88,13 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
-  const tedarikSorumlusu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Sorumlusu'`, [k])).rowCount);
+  const tedarikSorumlusu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Uzmanı'`, [k])).rowCount);
 
-  // YG-823, YG-906: Tedarik Sorumlusu hazırlar; Tedarik Müdürü → T&O Direktörü uygun görüş → limite göre son makam.
+  // YG-823, YG-906: Tedarik Uzmanı hazırlar; T&O Direktörü teknik onay (TDR-1) → limite göre son makam.
   s.post('/dosya/:id/siparis', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tedarikci?: string; teklifRef?: string; kullanim?: string; teslimTarihi?: string; teslimYeri?: string; kismi?: boolean; olcut?: string; gerekce?: string; dil?: string; kalemler?: { muadilOrijinal?: string; tanim?: string; parcaNo?: string; miktar?: number; birim?: string; bedel?: number }[] };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Siparişi Tedarik Sorumlusu hazırlar.' });
+    if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Siparişi Tedarik Uzmanı hazırlar.' });
     if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.teklifRef?.trim() || !g.kullanim?.trim() || !g.teslimTarihi || !g.teslimYeri?.trim() || !g.olcut?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Tedarikçi, teklif, kullanım yeri, teslim, kabul ölçütü ve seçim gerekçesi zorunludur.' });
     const kl = g.kalemler ?? [];
     const ks = (i.body as { kritikSinif?: string; belgeSartlari?: string }).kritikSinif || null; const bs = (i.body as { belgeSartlari?: string }).belgeSartlari?.trim() || null; // YG-1593
@@ -128,20 +128,20 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       const uzun = (new Date(g.teslimTarihi!).getTime() - Date.now()) / 86_400_000 > 14;
       if (uzun) await c.query(`UPDATE tedarik_siparisi SET uzun_terminli = true WHERE kimlik = $1`, [r.kimlik]);
       // YG-824: aynı dosyada aynı tedarikçiye bölünmüş sipariş kümülatif tutarla onaya gider.
-      const zn = await parasalZincir(c, ['Tedarik Yönetimi Müdürü', 'Teknik ve Operasyon Direktörü'], await sonMakam(c, Number((await c.query(`SELECT coalesce(sum(kdv_haric_eur), 0) t FROM tedarik_siparisi WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu <> 'İptal'`, [id, g.tedarikci])).rows[0].t)));
+      const zn = await parasalZincir(c, ['Teknik ve Operasyon Direktörü'], await sonMakam(c, Number((await c.query(`SELECT coalesce(sum(kdv_haric_eur), 0) t FROM tedarik_siparisi WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu <> 'İptal'`, [id, g.tedarikci])).rows[0].t)));
       const gmy = await rolId(c, 'Genel Müdür Yardımcısı'); if (uzun && !zn.includes(gmy)) zn.push(gmy);
       await kartAc(c, { tur: 'Tedarik Siparişi', baslik: `${no} · Tedarik Siparişi${uzun ? ' · Uzun Terminli' : ''}`, ozet: `${tutar(matrah)} EUR`, hazirlayan: o.kullanici, zincir: zn, nesneTuru: 'Sipariş', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, siparisNo: no, kdvHaric: matrah, toplam: R2(matrah + kdv), uzunTerminli: uzun };
     });
   });
 
-  // YG-1592, YG-1593: sipariş onay kartında sistem kontrolleri; kartın sıradaki makamı veya Tedarik Müdürlüğü görür. Kontroller karar vermez, makama bilgi verir.
+  // YG-1592, YG-1593: sipariş onay kartında sistem kontrolleri; kartın sıradaki makamı veya Tedarik Uzmanı görür. Kontroller karar vermez, makama bilgi verir.
   s.get('/is/:id/siparis-kontrolleri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT k.nesne_kimligi, k.zincir, k.kademe, (SELECT x.rol_adi FROM rol x WHERE x.kimlik = k.zincir[array_length(k.zincir, 1)]) son_makam FROM is_karti k WHERE k.kimlik = $1 AND k.tur = 'Tedarik Siparişi'`, [id])).rows[0];
     if (!k) return yok(y);
-    const yetkili = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.rol_ref = ANY($2::text[]) OR x.rol_adi IN ('Tedarik Yöneticisi', 'Tedarik Müdür Yardımcısı', 'Tedarik Yönetimi Müdürü'))`, [o.kullanici, k.zincir])).rowCount;
+    const yetkili = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.rol_ref = ANY($2::text[]) OR x.rol_adi IN ('Tedarik Uzmanı', 'Tedarik Uzmanı', 'Tedarik Uzmanı'))`, [o.kullanici, k.zincir])).rowCount;
     if (!yetkili) return yok(y);
     const s = (await b.db.query(`SELECT s.*, ku.ticari_unvan, ku.kayit_asamasi, ku.ag_statusu FROM tedarik_siparisi s JOIN kurulus ku ON ku.kimlik = s.kurulus_ref WHERE s.kimlik = $1`, [k.nesne_kimligi])).rows[0];
     if (!s) return yok(y);
@@ -180,15 +180,15 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const girisler = (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.siparis_ref, m.miktar, m.lot_no, m.kabul_karari, m.kontrol_eden_ref = $2 AS benim FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE s.dosya_ref = $1 ORDER BY m.olusturma_zamani`, [id, o.kullanici])).rows;
     return { siparisler: sp, girisler };
   });
-  // YG-404, YG-405, YG-1589: lotsuz kabul yok; bekletme yeri firma veya tedarikçi (LGM deposu yok); kontrol Saha Sorumlusu, yoksa Teknik Uzman.
+  // YG-404, YG-405, YG-1589: lotsuz kabul yok; bekletme yeri firma veya tedarikçi (LGM deposu yok); kontrol Saha Koordinatörü, yoksa Teknik Uzman.
   s.post('/siparis/:id/giris', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { satir?: number; miktar?: number; lot?: string; irsaliye?: string; bekletmeYeri?: string; sonKullanma?: string };
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT s.*, d.dosya_no FROM tedarik_siparisi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0];
     if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
-    if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Giriş kaydını Tedarik Sorumlusu hazırlar.' });
+    if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Giriş kaydını Tedarik Uzmanı hazırlar.' });
     if (!['Verildi', 'Kısmi Teslim'].includes(t.statu)) return y.code(409).send({ hata: 'Sipariş verilmemiştir.' });
-    // YG-1577: portal kullanıcısı olan tedarikçide giriş kabulden sonra yapılır; kullanıcısı olmayan tedarikçide Tedarik Sorumlusu kayıt açar.
+    // YG-1577: portal kullanıcısı olan tedarikçide giriş kabulden sonra yapılır; kullanıcısı olmayan tedarikçide Tedarik Uzmanı kayıt açar.
     if (t.tedarikci_kabul !== 'Kabul' && (await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kurulus_ref = $1 LIMIT 1`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: t.tedarikci_kabul === 'Ret' ? 'Tedarikçi siparişi kabul etmemiştir.' : 'Tedarikçinin sipariş kabulü bekleniyor.' });
     if (!g.lot?.trim()) return y.code(400).send({ hata: 'Kabul için malzemenin kaynağını ve lot numarasını yazmanızı rica ederiz.' });
     if (!g.irsaliye?.trim() || !g.bekletmeYeri || !UUID.test(g.bekletmeYeri) || !(Number(g.miktar) > 0)) return y.code(400).send({ hata: 'İrsaliye, miktar ve bekletme yeri zorunludur.' });
@@ -198,7 +198,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     // DNT-32: kararı bekleyen (veya karantinadaki) girişler de sayılır; aksi hâlde iki giriş ayrı ayrı sınırda kalıp birlikte sipariş miktarını aşar.
     const bekleyen = Number((await b.db.query(`SELECT coalesce(sum(miktar), 0) n FROM malzeme_giris_kabulu WHERE siparis_ref = $1 AND satir_no = $2 AND (kabul_karari IS NULL OR kabul_karari = 'Karantina')`, [id, g.satir])).rows[0].n);
     if (Number(k.teslim_alinan) + bekleyen + Number(g.miktar) > Number(k.miktar)) return y.code(409).send({ hata: 'Fazla teslim yetkili değişiklik gerektirir.' });
-    const saha = (await b.db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Saha Sorumlusu', 'Teknik Uzman') AND bitis_zamani IS NULL ORDER BY CASE rol WHEN 'Saha Sorumlusu' THEN 0 ELSE 1 END LIMIT 1`, [t.dosya_ref])).rows[0];
+    const saha = (await b.db.query(`SELECT kullanici_ref, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Saha Koordinatörü', 'Teknik Uzman') AND bitis_zamani IS NULL ORDER BY CASE rol WHEN 'Saha Koordinatörü' THEN 0 ELSE 1 END LIMIT 1`, [t.dosya_ref])).rows[0];
     if (!saha) return y.code(409).send({ hata: 'Dosyada teknik kontrol sorumlusu yoktur.' });
     return islem(async (c) => {
       const no = await altNumara(c, t.dosya_no, 'MG');
@@ -212,9 +212,9 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const m = (await b.db.query(`SELECT * FROM malzeme_giris_kabulu WHERE kimlik = $1`, [id])).rows[0];
     if (!m) return yok(y);
-    // YG-1593: karantinadaki ürün için nihai kararı (10 gün içinde) kontrol eden veya Tedarik Müdür Yardımcısı verir.
+    // YG-1593: karantinadaki ürün için nihai kararı (10 gün içinde) kontrol eden veya Teknik ve Operasyon Direktörü verir.
     const karantinada = m.kabul_karari === 'Karantina';
-    const tmy = karantinada && (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Müdür Yardımcısı'`, [o.kullanici])).rowCount;
+    const tmy = karantinada && (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Teknik ve Operasyon Direktörü'`, [o.kullanici])).rowCount;
     if (m.kontrol_eden_ref !== o.kullanici && !tmy) return y.code(403).send({ hata: 'Kontrolü sistemin belirlediği sorumlu yapar.' });
     if (m.kabul_karari && !karantinada) return y.code(409).send({ hata: 'Karar verilmiştir.' });
     if (karantinada && karar === 'Karantina') return y.code(409).send({ hata: 'Ürün zaten karantinadadır; kabul, ret veya iade kararı veriniz.' });
@@ -223,7 +223,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       // DNT-32: karar yalnız okunan durumdan verilir; eşzamanlı ikinci karar teslim alınan miktarı iki kez artırmaz.
       if (!(await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = $2, onay_zamani = now() WHERE kimlik = $1 AND kabul_karari IS NOT DISTINCT FROM $3`, [id, karar, m.kabul_karari])).rowCount) throw Object.assign(new Error('Karar verilmiştir.'), { statusCode: 409 });
       if (karar === 'Karantina') { const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js'); const sp = (await c.query(`SELECT siparis_no FROM tedarik_siparisi WHERE kimlik = $1`, [m.siparis_ref])).rows[0]?.siparis_no ?? '';
-        await kartAc(c, { tur: 'Karantina Kararı', kategori: 'gorev', baslik: `${sp} · Karantinadaki Ürün Kararı`, ozet: 'Karantinadaki ürün için 10 gün içinde kabul, ret veya iade kararı veriniz.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Tedarik Müdür Yardımcısı'), sonZaman: new Date(Date.now() + 10 * 86_400_000), nesneTuru: 'Malzeme Giriş', nesneKimligi: id }); }
+        await kartAc(c, { tur: 'Karantina Kararı', kategori: 'gorev', baslik: `${sp} · Karantinadaki Ürün Kararı`, ozet: 'Karantinadaki ürün için 10 gün içinde kabul, ret veya iade kararı veriniz.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Teknik ve Operasyon Direktörü'), sonZaman: new Date(Date.now() + 10 * 86_400_000), nesneTuru: 'Malzeme Giriş', nesneKimligi: id }); }
       else if (karantinada) await kartKapat(c, 'Karantina Kararı', id);
       await kartKapat(c, 'Malzeme Kontrolü', id); // DNT-119: teknik kontrol kartı karar verilince kapanır; önceden Bugün ekranında açık kalıyordu
       if (karar === 'Kabul' || karar === 'Koşullu Kabul') {
@@ -235,14 +235,14 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       return { karar, uygunsuzlukGerekli: karar === 'Karantina' || karar === 'Ret' };
     });
   });
-  // DNT-Ö4 (CEO 17.12.2026): portal kullanıcısı olmayan tedarikçinin faturasını Tedarik Yönetimi Müdürü belgesiyle girer; portallı tedarikçi kendisi girer.
+  // DNT-Ö4 (CEO 17.12.2026): portal kullanıcısı olmayan tedarikçinin faturasını Tedarik Uzmanı belgesiyle girer; portallı tedarikçi kendisi girer.
   s.post('/siparis/:id/tedarikci-faturasi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; tutar?: number; belge?: string };
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT kimlik, siparis_no, dosya_ref, kurulus_ref, statu FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Yönetimi Müdürü'`, [o.kullanici])).rowCount)
-      return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Portalsız tedarikçinin faturasını Tedarik Yönetimi Müdürü girer.' }) : yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Uzmanı'`, [o.kullanici])).rowCount)
+      return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Portalsız tedarikçinin faturasını Tedarik Uzmanı girer.' }) : yok(y);
     if (!['Verildi', 'Kısmi Teslim', 'Teslim Alındı'].includes(t.statu)) return y.code(409).send({ hata: 'Fatura verilmiş siparişe girilir.' });
     if ((await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kurulus_ref = $1 LIMIT 1`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin portal kullanıcısı vardır; faturayı tedarikçi portaldan girer.' });
     if (!g.no?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !(sayiGirdi(g.tutar) && Number(g.tutar) > 0) || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Fatura no, tarih, KDV hariç tutar ve fatura belgesi zorunludur.' });
@@ -253,15 +253,15 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     return { kimlik: r.kimlik };
   });
   // Üçlü eşleştirme: sipariş, teslim, fatura; fark varsa ödeme planlanmaz. Aynı fatura no + tutar + cari mükerrer.
-  const ESLESTIREN = ['Muhasebe ve Finans Müdürü', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Tedarik Yöneticisi'];
+  const ESLESTIREN = ['Muhasebe ve Finans Uzmanı', 'Tedarik Uzmanı'];
   s.post('/siparis/:id/eslestirme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; tutar?: number };
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT * FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
-    // TED-1 (CEO 10.12.2026): üçlü eşleştirmeyi Muhasebe ve Finans rolleri ve Tedarik Yöneticisi kaydeder; bu roller dosya ekibinde olmasa da siparişi eşleştirir.
+    // TED-1 (CEO 10.12.2026): üçlü eşleştirmeyi Muhasebe ve Finans rolleri ve Tedarik Uzmanı kaydeder; bu roller dosya ekibinde olmasa da siparişi eşleştirir.
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ESLESTIREN])).rowCount)
-      return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Fatura eşleştirmesini Muhasebe ve Finans veya Tedarik Yöneticisi kaydeder.' }) : yok(y);
+      return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Fatura eşleştirmesini Muhasebe ve Finans veya Tedarik Uzmanı kaydeder.' }) : yok(y);
     if (!g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Fatura no, tarih ve tutar zorunludur.' });
     // DNT-151: ödeme tedarikçinin portala girdiği fatura tutarıyla yapılır; eşleştirmede yazılan tutar ondan farklıysa eşleşme kaydedilmez.
     const tf = (await b.db.query(`SELECT tutar_eur FROM tedarikci_faturasi WHERE siparis_ref = $1 AND fatura_no = $2`, [id, g.no.trim()])).rows[0];

@@ -1,7 +1,7 @@
 // YG-1390: iç ve dış tüm ekranların sabit Türkçe metinleri çeviri kütüphanesine (veri/sablon/arayuz_metinleri.tsv) eklenir.
 // Kaynak: uygulamalar/web/src/*.tsx içindeki JSX metinleri ile etiket, yer tutucu, aria-label ve title değerleri. Şablon metinlerdeki ${…} alanları
 // "{}" yer tutucusu olur (değişken içeren metin; ceviri.ts kalıpla çevirir). Var olan satıra dokunulmaz; yeni satırın İngilizcesi boş kalır ve
-// Bilgi İşlem Müdürlüğünün önerisi, Direktörün (hukuki metinde CEO'nun) onayıyla kullanılır.
+// Ticari İşler Direktörlüğünün önerisi, Direktörün (hukuki metinde CEO'nun) onayıyla kullanılır.
 // Kullanım: npx tsx araclar/arayuz_metni_cikar.ts [--yaz]
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

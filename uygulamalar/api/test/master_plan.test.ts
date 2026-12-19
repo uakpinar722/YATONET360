@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kartRengi, masterPlanAktar } from '../src/master_plan.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu' };
+const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', hud: 'Hukuk, Risk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test96', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -10,7 +10,7 @@ afterAll(async () => { await o.kapat(); });
 const kart = (no: string, muhatap: string, hedef: string) => ({ islem_no: no, faz: 'F1 – Kuruluş', yapilacak: 'İş', muhatap, hedef_tarih: hedef });
 describe('Master Plan takip listesi (YG-776)', () => {
   it('aktarım bir kez; renk, özet; muhatap yalnız kendi kartını görür; CEO notunu yalnız CEO yazar', async () => {
-    expect(await masterPlanAktar(o.db, [kart('İŞLEM NO-001', 'Ticari İşler Direktörü', '2020-01-01'), kart('İŞLEM NO-002', 'Hukuk ve Uyum Direktörü', '2099-01-01')])).toBe(2);
+    expect(await masterPlanAktar(o.db, [kart('İŞLEM NO-001', 'Ticari İşler Direktörü', '2020-01-01'), kart('İŞLEM NO-002', 'Hukuk, Risk ve Uyum Direktörü', '2099-01-01')])).toBe(2);
     expect(await masterPlanAktar(o.db, [kart('İŞLEM NO-001', 'Başka', '2020-01-01')])).toBe(0);
     expect(kartRengi({ durum: 'Tamamlandı', hedef_tarih: '2020-01-01' })).toBe('yesil'); expect(kartRengi({ durum: 'Sürüyor', hedef_tarih: '2020-01-01' })).toBe('kirmizi');
     const g = (await o.ist('GET', '/api/master-plan', await o.gir('gmy'))).json();

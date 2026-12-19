@@ -160,7 +160,7 @@ export async function karneAylikIsle(db: Pool, simdi = new Date()): Promise<numb
   return rows.length;
 }
 
-// K-193: karne itirazı 10 iş günü; kararı Firma Yönetimi Müdürü verir. Kabulde kayıtlardan yeniden hesaplanır, önceki puan silinmez.
+// K-193: karne itirazı 10 iş günü; kararı Strateji ve Paydaş İlişkileri Direktörü verir. Kabulde kayıtlardan yeniden hesaplanır, önceki puan silinmez.
 kapanisKaydet('Karne İtirazı', async (c, k, karar) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return;
   const t = (await c.query(`SELECT i.*, o.is_emri_ref FROM firma_karne_itirazi i JOIN performans_olay_kaydi o ON o.kimlik = i.olay_ref WHERE i.kimlik = $1 AND i.durum = 'İncelemede'`, [k.nesne_kimligi])).rows[0];
@@ -204,7 +204,7 @@ export function karneYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const t = (await c.query(`INSERT INTO firma_karne_itirazi (olay_ref, kurulus_ref, konu, itiraz_eden_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [id, f, konu, o.kullanici])).rows[0];
-      await kartAc(c, { tur: 'Karne İtirazı', baslik: `${ol.is_emri_no} · Karne İtirazı`, ozet: konu.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Firma Yönetimi Müdürü')], sonZaman: await (await import('./teklif.js')).isGunuSonu(c, new Date(), 10), nesneTuru: 'Karne İtirazı', nesneKimligi: t.kimlik });
+      await kartAc(c, { tur: 'Karne İtirazı', baslik: `${ol.is_emri_no} · Karne İtirazı`, ozet: konu.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Strateji ve Paydaş İlişkileri Direktörü')], sonZaman: await (await import('./teklif.js')).isGunuSonu(c, new Date(), 10), nesneTuru: 'Karne İtirazı', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Karne İtirazı', nesneTuru: 'Performans Kaydı', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');
       return { durum: 'İncelemede' };

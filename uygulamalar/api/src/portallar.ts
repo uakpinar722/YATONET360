@@ -43,7 +43,7 @@ belgeBagiKaydet('Kuruluş', async (db, k, id, amac) => {
   if (!(await db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1`, [id])).rowCount) return 'yok';
   // BLG-1: imzalı sözleşme ve firma belgelerini firma sicili yetkisi olan LGM personeli de yükler ve görür; GMY de yükler ve görür (CEO 09.12.2026).
   void amac; if ((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Genel Müdür Yardımcısı' LIMIT 1`, [k])).rowCount) return 'tamam';
-  if ((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Firma Yönetimi Müdür Yardımcısı', 'Hukuk ve Uyum Direktörü') LIMIT 1`, [k])).rowCount) return 'tamam'; // firma sözleşmesini açabilen / gören roller
+  if ((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Paydaş Yönetimi Uzmanı', 'Hukuk, Risk ve Uyum Direktörü') LIMIT 1`, [k])).rowCount) return 'tamam'; // firma sözleşmesini açabilen / gören roller
   return (await (await import('./yetki.js')).kullaniciIzinleri(db as import('pg').Pool, k)).includes('firma.kayit') ? 'tamam' : 'yetkisiz';
 });
 
@@ -80,9 +80,9 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tesis?: string; tur?: string; hedef?: string; aciklama?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref, y.yat_adi, h.cep_telefonu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [id])).rows[0];
-    // YG-1032: Saha Sorumlusu atanmışsa tesis işlemini o açar; atanmamışsa Dosya Sorumlusu.
-    const saha = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL`, [id])).rows.map((x) => x.kullanici_ref as string);
-    if (saha.length ? !saha.includes(o.kullanici) : d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: saha.length ? 'Tesis işlemini dosyanın Saha Sorumlusu açar.' : 'Tesis işlemini Dosya Sorumlusu açar.' });
+    // YG-1032: Saha Koordinatörü atanmışsa tesis işlemini o açar; atanmamışsa Dosya Sorumlusu.
+    const saha = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND bitis_zamani IS NULL`, [id])).rows.map((x) => x.kullanici_ref as string);
+    if (saha.length ? !saha.includes(o.kullanici) : d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: saha.length ? 'Tesis işlemini dosyanın Saha Koordinatörü açar.' : 'Tesis işlemini Dosya Sorumlusu açar.' });
     if (!g.tesis || !UUID.test(g.tesis) || !TALEP.includes(g.tur ?? '') || !g.hedef) return y.code(400).send({ hata: 'Tesis, işlem türü ve hedef tarihi seçiniz.' });
     const t = (await b.db.query(`SELECT kayit_rolu, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [g.tesis])).rows[0];
     if (!t?.kayit_rolleri?.includes('Tesis')) return y.code(400).send({ hata: 'Seçilen kayıt tesis değildir.' });
@@ -106,8 +106,8 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT t.*, d.dosya_sorumlusu_ref FROM tesis_talebi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [id])).rows[0];
     if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
-    const saha = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Sorumlusu' AND bitis_zamani IS NULL`, [t.dosya_ref])).rows.map((x) => x.kullanici_ref as string);
-    if (t.dosya_sorumlusu_ref !== o.kullanici && !saha.includes(o.kullanici)) return y.code(403).send({ hata: 'Yazışmayı Dosya Sorumlusu veya Saha Sorumlusu girer.' });
+    const saha = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND bitis_zamani IS NULL`, [t.dosya_ref])).rows.map((x) => x.kullanici_ref as string);
+    if (t.dosya_sorumlusu_ref !== o.kullanici && !saha.includes(o.kullanici)) return y.code(403).send({ hata: 'Yazışmayı Dosya Sorumlusu veya Saha Koordinatörü girer.' });
     if (t.durum === 'Geri Çekildi') return y.code(409).send({ hata: 'Bu işlem geri çekilmiştir; yazışmayı güncel işlem üzerinden yapmanızı rica ederiz.' });
     if (!['Firma', 'Tesis'].includes(g.kaynak ?? '') || !g.ozet?.trim()) return y.code(400).send({ hata: 'Yazışmanın kaynağını ve özetini yazınız.' });
     const durum = g.durum ?? t.durum;
@@ -214,15 +214,15 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM tesis_faturasi WHERE kurulus_ref = $1 AND fatura_no = $2`, [f, g.no.trim()])).rowCount) return y.code(409).send({ hata: 'Bu fatura numarası kayıtlıdır.' });
     const tf = (await b.db.query(`INSERT INTO tesis_faturasi (kurulus_ref, talep_ref, fatura_no, tarih, kalem, gun, tutar_eur, belge_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [f, g.talep, g.no.trim(), g.tarih, g.kalem, g.gun ?? null, g.tutar, g.belge, o.kullanici])).rows[0];
     // YG-887: marina ve tesis faturasına itiraz süresi faturanın alınmasından itibaren 8 gündür; kontrol görevi bu sürede açılır.
-    await kartAc(b.db, { tur: 'Tesis Faturası Kontrolü', kategori: 'gorev', baslik: `Tesis Faturası ${g.no.trim()} · Kontrol`, ozet: `${g.kalem} · ${Number(g.tutar).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR · İtiraz süresi 8 gün`, sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'`)).rows[0]?.kimlik, sonZaman: new Date(Date.now() + 8 * 86_400_000), nesneTuru: 'Tesis Faturası', nesneKimligi: tf.kimlik });
+    await kartAc(b.db, { tur: 'Tesis Faturası Kontrolü', kategori: 'gorev', baslik: `Tesis Faturası ${g.no.trim()} · Kontrol`, ozet: `${g.kalem} · ${Number(g.tutar).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR · İtiraz süresi 8 gün`, sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Uzmanı'`)).rows[0]?.kimlik, sonZaman: new Date(Date.now() + 8 * 86_400_000), nesneTuru: 'Tesis Faturası', nesneKimligi: tf.kimlik });
     return { tamam: true };
   });
 
-  // Teklif talebi Tedarik Sorumlusundan; dosya kimliği ve müşteri tedarikçiye görünmez (YG-298).
+  // Teklif talebi Tedarik Uzmanından; dosya kimliği ve müşteri tedarikçiye görünmez (YG-298).
   s.post('/dosya/:id/teklif-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tedarikci?: string; sonZaman?: string; kalemler?: { tanim?: string; parcaNo?: string; miktar?: number; birim?: string; satir?: string }[] };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolBak(o.kullanici, ['Tedarik Sorumlusu']))) return y.code(403).send({ hata: 'Teklif talebini Tedarik Sorumlusu açar.' });
+    if (!(await rolBak(o.kullanici, ['Tedarik Uzmanı']))) return y.code(403).send({ hata: 'Teklif talebini Tedarik Uzmanı açar.' });
     const kl = g.kalemler ?? [];
     if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.sonZaman || !kl.length || kl.some((k) => !k.tanim?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim())) return y.code(400).send({ hata: 'Tedarikçi, son zaman ve kalem bilgileri zorunludur.' });
     const f = (await b.db.query(`SELECT kayit_rolu, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
@@ -240,7 +240,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/dosya/:id/tedarik-satirlari', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id)) || !(await rolBak(o.kullanici, ['Tedarik Sorumlusu']))) return yok(y);
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id)) || !(await rolBak(o.kullanici, ['Tedarik Uzmanı']))) return yok(y);
     return (await b.db.query(`SELECT s.kimlik, s.satir_kodu, s.aciklama, s.miktar, s.birim FROM kapsam_satiri s JOIN kapsam_cetveli c ON c.kimlik = s.cetvel_ref WHERE c.dosya_ref = $1 AND c.durum = 'Onaylı' AND s.bedel_turu = 'Malzeme' ORDER BY s.satir_kodu`, [id])).rows;
   });
 
@@ -272,7 +272,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`SELECT son_zaman, durum FROM tedarikci_teklif_talebi WHERE kimlik = $1 AND kurulus_ref = $2`, [id, f])).rows[0];
     if (!t) return yok(y);
     if (t.durum !== 'Yanıt Bekliyor') return y.code(409).send({ hata: 'Bu talep yanıtlanmıştır.' });
-    if (new Date(t.son_zaman) < new Date()) return y.code(409).send({ hata: 'Yanıt süresi dolmuştur; Tedarik Sorumlusuyla görüşmenizi rica ederiz.' });
+    if (new Date(t.son_zaman) < new Date()) return y.code(409).send({ hata: 'Yanıt süresi dolmuştur; Tedarik Uzmanıyla görüşmenizi rica ederiz.' });
     const mevcut = (await b.db.query(`SELECT kimlik FROM tedarikci_teklif_kalemi WHERE talep_ref = $1`, [id])).rows.map((r) => r.kimlik as string);
     const kl = g.kalemler ?? [];
     if (mevcut.some((m) => { const k = kl.find((x) => x.kimlik === m); return !k || !(sayiGirdi(k.fiyat) && Number(k.fiyat) >= 0) || !sayiGirdi(k.sure) || !Number.isInteger(Number(k.sure)) || Number(k.sure) < 0; })) return y.code(400).send({ hata: 'Her kalem için birim fiyat ve teslim süresi yazmanızı rica ederiz.' });

@@ -5,7 +5,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
-const SICIL_ROLLER = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
+const SICIL_ROLLER = ['Paydaş Yönetimi Uzmanı'];
 
 export type TesisBilgisi = { yerlesim?: string; konumTuru?: string; mahalle?: string; adres?: string; il?: string; ilce?: string; kullanimDayanagi?: string; tesisSinifi?: string; geciciSaha?: boolean; mobilEkip?: boolean; kapaliAlan?: number; acikAlan?: number; enlem?: number; boylam?: number; konumDogrulugu?: string; malikIsletmeci?: string; azamiBoy?: number; hassasKonum?: boolean };
 const KAPASITELI = ['Şube', 'Teknik Tesis', 'Depo/Sevk'];

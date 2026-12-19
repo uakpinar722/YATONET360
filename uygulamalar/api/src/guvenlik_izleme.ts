@@ -13,8 +13,8 @@ import { sayac } from './sure.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 
-const BTM = 'Bilgi İşlem Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
-const GOREN = [BTM, BTD, 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi İşlem Destek Sorumlusu']; const KARAR = [BTM, BTD];
+const BTM = 'Bilgi İşlem Uzmanı'; const BTD = 'Ticari İşler Direktörü';
+const GOREN = [BTM, BTD]; const KARAR = [BTD]; // R01: eski Bilgi İşlem Müdürü ve Direktör kararları (tedbir, kural değişikliği) Ticari İşler Direktöründe; Uzman görür ve uygular
 const ONEM = ['Düşük', 'Orta', 'Yüksek', 'Kritik'];
 /** YG-1192: ayrıcalıklı hesapta önem bir kademe yükselir. */
 /** YG-1193: süreli bağlantı sınırlaması altındaki adres. */
@@ -136,13 +136,13 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
-  // YG-1190: onay makamı Bilgi İşlem Müdürü; Müdürün kendi erişimini Direktör onaylar; kişisel veride veri sahibi onayı aranır; kapanışta sır yenileme ve bağımsız inceleme zorunludur.
+  // YG-1190: onay makamı Ticari İşler Direktörü; Direktörün kendi erişimini GMY onaylar (R01); kişisel veride veri sahibi onayı aranır; kapanışta sır yenileme ve bağımsız inceleme zorunludur.
   s.post('/guvenlik/kir-cam', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { kapsam?: string; gerekce?: string; kisiselVeri?: boolean };
     if (!(await var_(o.kullanici, GOREN))) return yok(y);
     if (!g.kapsam?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Kapsam ve gerekçe zorunludur.' });
     const r = await b.db.query(`INSERT INTO kir_cam_erisim (kullanan_ref, kapsam, gerekce, kisisel_veri) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [o.kullanici, g.kapsam.trim(), g.gerekce.trim(), Boolean(g.kisiselVeri)]);
-    const makam = (await var_(o.kullanici, [BTM])) ? BTD : BTM;
+    const makam = (await var_(o.kullanici, [BTD])) ? 'Genel Müdür Yardımcısı' : BTD; // R01: Uzmanın acil erişimini Ticari İşler Direktörü, Direktörün kendi talebini GMY onaylar
     await bildir(b.db, { olay: `kir-cam:${r.rows[0].kimlik}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, makam)), baslik: 'Acil Erişim Talebi', ozet: g.kapsam.trim().slice(0, 200), oncelik: 'Kritik' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Erişim Talebi', nesneTuru: 'Acil Erişim', nesneKimligi: r.rows[0].kimlik, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: r.rows[0].kimlik };
@@ -151,7 +151,7 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { veriSahibiOnayi?: string };
     if (!UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT * FROM kir_cam_erisim WHERE kimlik = $1`, [id])).rows[0]; if (!e) return yok(y);
-    const makam = (await var_(e.kullanan_ref, [BTM])) ? BTD : BTM;
+    const makam = (await var_(e.kullanan_ref, [BTD])) ? 'Genel Müdür Yardımcısı' : BTD;
     if (e.kullanan_ref === o.kullanici || !(await var_(o.kullanici, [makam]))) return yok(y);
     if (e.kisisel_veri && !g.veriSahibiOnayi?.trim()) return y.code(400).send({ hata: 'Kişisel veriye dokunan erişimde veri sahibinin onayı kaydedilmelidir.' });
     const r = await b.db.query(`UPDATE kir_cam_erisim SET durum = 'Aktif', onaylayan_ref = $2, onay_zamani = now(), veri_sahibi_onayi = $3 WHERE kimlik = $1 AND durum = 'Talep'`, [id, o.kullanici, g.veriSahibiOnayi?.trim() || null]);

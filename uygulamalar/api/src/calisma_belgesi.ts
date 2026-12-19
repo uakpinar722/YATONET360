@@ -6,7 +6,7 @@ import { gunAy } from './metin.js';
 import type { BelgeTanim, Bolum } from './pdf.js';
 
 type Db = Pool | PoolClient;
-const IK = ['İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu'];
+const IK = ['İnsan Kaynakları Uzmanı'];
 
 /** Yıl, ay, gün olarak çalışma süresi (giriş ve çıkış günü dahil). */
 export function calismaSuresi(giris: Date, cikis: Date): string {

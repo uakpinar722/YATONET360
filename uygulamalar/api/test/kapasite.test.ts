@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu', ide: 'İç Denetçi' };
+const KADRO = { opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu', ide: 'Risk Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test100', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

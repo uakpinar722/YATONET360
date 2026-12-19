@@ -3,7 +3,7 @@ import { cerceveEk1 } from '../src/firma_ek1.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // YG-1430: İş Birliği Firması Çerçeve Sözleşmesi Ek-1 sicilden otomatik; sicilde karşılığı olmayan satır boş kalır.
-const KADRO = { sc: 'Sicil Sorumlusu', ds: 'Dosya Sorumlusu', tu: 'Teknik Uzman' };
+const KADRO = { sc: 'Paydaş Yönetimi Uzmanı', ds: 'Dosya Sorumlusu', tu: 'Teknik Uzman' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_firma_ek1', KADRO); });
 afterAll(async () => { await o.kapat(); });
@@ -29,7 +29,7 @@ describe('Çerçeve Sözleşme Ek-1 (YG-1430)', () => {
     const p = await o.ist('GET', `/api/firma/${f}/cerceve-ek1`, await o.gir('sc'));
     expect(p.statusCode, p.body.slice(0, 200)).toBe(200); expect(p.headers['content-type']).toContain('application/pdf');
   });
-  it('saha doğrulaması Sicil Sorumlusunca istenir, Teknik Uzmanca kaydedilir (FR-SCL-002)', async () => {
+  it('saha doğrulaması Paydaş Yönetimi Uzmanınca istenir, Teknik Uzmanca kaydedilir (FR-SCL-002)', async () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'Saha Doğrulama Firması','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-SD${Date.now()}`, o.K.ds])).rows[0].kimlik;
     const bid = (await o.sup.query(`INSERT INTO brans_yetkinligi (kurulus_ref, ana_brans, durum) VALUES ($1,'Mekanik','Doğrulama Bekliyor') RETURNING kimlik`, [f])).rows[0].kimlik;
     const sc = await o.gir('sc'); const tu = await o.gir('tu');

@@ -112,7 +112,7 @@ import { sicilKaliteAylik } from './firma_ek.js';
 import { beklemeMuhafazaIsle } from './bekleme_muhafaza.js';
 import { tesisTalepIsle } from './portallar.js';
 import { hizmetHesabiIsle, isZamanlayici, zamanlanmisIsDenetimi } from './zamanlayici.js';
-// YG-1316: her grup tekil çalışır; çakışma, gecikme ve hata kaydedilir, denetim Sistem Yöneticisine uyarı açar.
+// YG-1316: her grup tekil çalışır; çakışma, gecikme ve hata kaydedilir, denetim Bilgi İşlem Uzmanına uyarı açar.
 const { zamanla } = isZamanlayici(db, (m) => s.log.error(m));
 zamanla('Zamanlanmış İş Denetimi', 'zamanlanmış iş gecikme ve çakışma uyarıları', 300_000, () => [zamanlanmisIsDenetimi(db)]);
 zamanla('Hizmet Hesabı Denetimi', 'kullanılmayan hizmet hesaplarının askıya alınması', 3_600_000, () => [hizmetHesabiIsle(db)]); // YG-1000

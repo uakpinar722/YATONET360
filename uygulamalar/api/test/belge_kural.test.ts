@@ -3,7 +3,7 @@ import { COOKIE_ADI } from '../src/ayarlar.js';
 import { karantinaIsle } from '../src/belge_kural.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { bim: 'Bilgi İşlem Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', ds: 'Dosya Sorumlusu' };
+const KADRO = { bim: 'Bilgi İşlem Uzmanı', btd: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test118', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -21,9 +21,9 @@ describe('belge kuralları (YG-602, YG-603, YG-604, YG-605)', () => {
     expect((await o.ist('POST', '/api/belge-kurallari/tur', btd, { tur: 'Ölçüm Çıktısı', zorunlu: ['belge_tarihi'], disKapali: ['Yat Sahibi'] })).statusCode).toBe(200);
     expect((await yukle('ds', d.kimlik, 'tur=%C3%96l%C3%A7%C3%BCm%20%C3%87%C4%B1kt%C4%B1s%C4%B1')).statusCode).toBe(400);
   });
-  it('sınır değişikliğini Bilgi İşlem Müdürü önerir, Direktör onaylar', async () => {
+  it('sınır değişikliğini Bilgi İşlem Uzmanı önerir, Direktör onaylar', async () => {
     const r = (await o.ist('POST', '/api/dosya-siniri/oneri', await o.gir('bim'), { grup: 'Çizim', uzantilar: ['dwg', 'dxf', '.step'], azamiMb: 300, gerekce: '3B model' })).json();
-    expect(r.gonderilecek).toBe('Bilgi Teknolojileri ve Firma Yönetimi Direktörü');
+    expect(r.gonderilecek).toBe('Ticari İşler Direktörü'); // R01: Bilgi İşlem Uzmanının bağlı Direktörü
     expect((await o.ist('POST', '/api/dosya-siniri/oneri', await o.gir('bim'), { grup: 'Çizim', uzantilar: ['dwg'], azamiMb: 100, gerekce: 'İkinci' })).statusCode).toBe(409); // DNT-46: onaydaki öneri tektir
     expect((await o.ist('POST', '/api/dosya-siniri/oneri', await o.gir('btd'), { grup: 'Video', uzantilar: ['mp4'], azamiMb: 1, gerekce: 'x' })).statusCode).toBe(404);
     const k = await o.kart('Dosya Sınırı Değişikliği', r.kimlik);

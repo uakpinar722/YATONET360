@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tmy: 'Teknik Müdür Yardımcısı', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', mfm: 'Muhasebe ve Finans Müdürü', tid: 'Ticari İşler Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tmy: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü' };
 let o: Ortam; let b: { db: any; webAdresi: string; depo: Depo; eposta: any; sms: any }; let dk: string;
 const R = { kapsam: 'Kapsam', incelenen: 'Karina', saha: 'Kara park', yontem: 'Gözle', bulgular: 'Çatlak', acikSorular: 'Yok', analiz: 'Onarılabilir', oneriler: 'Laminasyon', uzmanlik: 'Tahrik' , beyanUyum: 'Uyumlu', ekInceleme: 'Evet', ekIncelemeAlani: 'Salma bölmesi alt bağlantıları' };
 const teklif = async (d: { kimlik: string; dosyaNo: string }, statu = 'Onaylı') => {

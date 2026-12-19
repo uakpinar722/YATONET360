@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { gostergePuani, karneKapanisGorevi, maliBirlesik, nihaiPuan, puantajGorevi } from '../src/personel_karne.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı', cg: 'CEO', iks: 'İnsan Kaynakları Sorumlusu', idm: 'İç Denetim Müdürü', rkd: 'Risk ve Kalite Direktörü', tm: 'Teknik Müdür', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', mpy: 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı', cg: 'CEO', iks: 'İnsan Kaynakları Uzmanı', idm: 'Risk Uzmanı', rkd: 'Hukuk, Risk ve Uyum Direktörü', tm: 'Teknik Müdür', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', mpy: 'Müşteri ve Paydaş Gelişim Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test73', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -10,7 +10,10 @@ const D = '2026-10';
 
 describe('kişisel karne (YG-960–968)', () => {
   it('katalog: her rolün ağırlık toplamı 100; hedefe ulaşan tam puan alır; %80 sistem, %20 yönetici', async () => {
-    const r = (await o.sup.query(`SELECT rol_adi, sum(agirlik)::float t FROM karne_gosterge GROUP BY 1`)).rows; expect(r.length).toBe(48); expect(r.every((x) => Math.abs(x.t - 100) < 0.01)).toBe(true);
+    const r = (await o.sup.query(`SELECT rol_adi, sum(agirlik)::float t FROM karne_gosterge GROUP BY 1`)).rows; expect(r.every((x) => Math.abs(x.t - 100) < 0.01)).toBe(true);
+    // R01: 22 iç rolün her birinin karnesi vardır (eski rol adlarındaki göstergeler geçmiş için kalır).
+    const ic = (await o.sup.query(`SELECT rol_adi FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif'`)).rows.map((x) => x.rol_adi as string); expect(ic).toHaveLength(22);
+    for (const a of ic) expect(r.some((x) => x.rol_adi === a), a).toBe(true);
     expect(gostergePuani(95, '≥ %95')).toBe(100); expect(gostergePuani(47.5, '≥ %95')).toBe(50); expect(gostergePuani(60, '%100')).toBe(60);
     expect(nihaiPuan(50, 100)).toBe(60); expect(nihaiPuan(50, null)).toBe(50); expect(nihaiPuan(null, 90)).toBeNull();
   });
@@ -24,7 +27,7 @@ describe('kişisel karne (YG-960–968)', () => {
     const s = r.satirlar.find((x: { gosterge: string }) => x.gosterge === 'Onay süresi uyumu'); expect(s).toMatchObject({ pay: 1, payda: 2, deger: 50, puan: 52.63 }); expect(r.sistem).toBe(52.63);
     expect(r.satirlar.filter((x: { puan: unknown }) => x.puan === null).length).toBeGreaterThan(0);
   });
-  it('kendisi ve yönetici zinciri görür, başkası göremez; İç Denetim Müdürünün üst makamı CEO', async () => {
+  it('kendisi ve yönetici zinciri görür, başkası göremez; Risk Uzmanının üst makamı CEO', async () => {
     expect((await o.ist('GET', `/api/personel-karne?kullanici=${o.K.ds}&donem=${D}`, await o.gir('opm'))).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/personel-karne?kullanici=${o.K.ds}&donem=${D}`, await o.gir('gmy'))).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/personel-karne?kullanici=${o.K.ds}&donem=${D}`, await o.gir('iks'))).statusCode).toBe(404);
@@ -43,7 +46,7 @@ describe('kişisel karne (YG-960–968)', () => {
     expect((await o.ist('POST', '/api/personel-karne/donem-kapat', iks, { donem: '2099-01' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/personel-karne/donem-kapat', iks, { donem: D })).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/personel-karne/donem-kapat', iks, { donem: D })).statusCode).toBe(409);
-    const k = (await o.ist('GET', `/api/personel-karne?donem=${D}`, gmy)).json(); expect(k).toMatchObject({ durum: 'Kapalı', sistem: 52.63, yonetici: 100, nihai: 62.1 });
+    const k = (await o.ist('GET', `/api/personel-karne?donem=${D}`, gmy)).json(); expect(k).toMatchObject({ durum: 'Kapalı', sistem: 73.68, yonetici: 100, nihai: 78.94 }); // R01: GMY karnesi kart 03 göstergeleriyle (direktörlük ortalaması kapanışta hesaplanır)
     expect((await o.ist('POST', '/api/personel-karne/yonetici-puani', cg, G)).statusCode).toBe(409);
     const t = (await o.ist('POST', '/api/personel-karne/itiraz', gmy, { donem: D, konu: 'Hatalı veri' })).json().kimlik as string;
     expect((await o.ist('POST', '/api/personel-karne/itiraz', gmy, { donem: D, konu: 'İkinci' })).statusCode).toBe(409);
@@ -51,7 +54,7 @@ describe('kişisel karne (YG-960–968)', () => {
     expect((await o.ist('GET', '/api/personel-karne/itiraz-bekleyen', cg)).json().map((x: { kimlik: string }) => x.kimlik)).toContain(t);
     expect((await o.ist('POST', `/api/personel-karne/itiraz/${t}/karar`, cg, { karar: 'Kabul' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/personel-karne/itiraz/${t}/karar`, cg, { karar: 'Kısmi Kabul', gerekce: 'Veri düzeltildi' })).statusCode).toBe(200);
-    expect((await o.sup.query(`SELECT durum, onceki_puan::float p FROM personel_karne_itiraz WHERE kimlik = $1`, [t])).rows[0]).toEqual({ durum: 'Kısmi Kabul', p: 62.1 });
+    expect((await o.sup.query(`SELECT durum, onceki_puan::float p FROM personel_karne_itiraz WHERE kimlik = $1`, [t])).rows[0]).toEqual({ durum: 'Kısmi Kabul', p: 78.94 });
     expect((await o.kart('Personel Karne İtirazı', t)).durum).toBe('Tamamlandı');
   });
   it('dönem kapanış görevi ayda bir; ağırlık değişikliği toplamı 100 ise CEO onayıyla yürürlüğe girer', async () => {
@@ -158,7 +161,8 @@ describe('rol göstergeleri (Karne Gösterge Kataloğu)', () => {
   it('kayıtlı her gösterge katalogda var ve sorgusu çalışır; düşük hedef doğru puanlanır', async () => {
     const { EK_SORGU } = await import('../src/karne_olcumler.js');
     for (const [rol, m] of Object.entries(EK_SORGU)) for (const [g, q] of Object.entries(m)) {
-      expect((await o.sup.query(`SELECT 1 FROM karne_gosterge WHERE rol_adi = $1 AND gosterge = $2`, [rol, g])).rowCount, `${rol} · ${g}`).toBe(1);
+      // R01: rolün kart göstergeleri yeni adla, birleşen eski rollerin göstergeleri katalogda eski rol adıyla (ağırlık 0) bulunur.
+      expect((await o.sup.query(`SELECT 1 FROM karne_gosterge WHERE (rol_adi = $1 AND gosterge = $2) OR gosterge = $2 LIMIT 1`, [rol, g])).rowCount, `${rol} · ${g}`).toBe(1);
       await o.db.query(q.sql, [o.K.ds, '2026-10']);
     }
     expect(gostergePuani(2, '≤ %3')).toBe(100); expect(gostergePuani(6, '≤ %3')).toBe(50); expect(gostergePuani(0, '≤ %5')).toBe(100); expect(gostergePuani(90, '≥ %90 (başlangıç hedefi)')).toBe(100);
@@ -168,12 +172,12 @@ describe('rol göstergeleri (Karne Gösterge Kataloğu)', () => {
     const r = async (rol: string, g: string) => { const x = (await o.db.query(E[rol]![g]!.sql, [o.K.ds, D])).rows[0]; return [Number(x.pay), Number(x.payda)]; };
     for (const [no, z] of [['PS-961-1', '2031-02-10'], ['PS-961-2', '2031-03-05'], ['PS-961-3', '2031-03-20']] as const)
       await o.sup.query(`INSERT INTO paydas_kaydi (paydas_no, tur, unvan, kisi_turu, durum, kaydeden_ref, olusturma_zamani) VALUES ($1, 'Sigorta Şirketi', $1, 'Tüzel kişi', 'Aktif', $2, $3)`, [no, o.K.ds, `${z}T10:00:00+03:00`]);
-    expect(await r('Strateji ve Kurumsal Gelişim Direktörü', 'Aktif sigorta şirketi sayısı artışı')).toEqual([2, 1]);
+    expect(await r('Strateji ve Paydaş İlişkileri Direktörü', 'Aktif sigorta şirketi sayısı artışı')).toEqual([2, 1]);
     const d = await o.dosyaAc();
     for (const [olus, esk] of [['2031-02-25T09:00:00Z', '2031-03-07T09:00:00Z'], ['2031-02-26T09:00:00Z', '2031-03-12T09:00:00Z']] as const)
       await o.sup.query(`INSERT INTO beklemede_isareti (dosya_ref, kayit_turu, neden, sorumlu_ref, hedef_tarih, sayac_durur, olusturan_ref, olusturma_zamani, eskalasyon_zamani) VALUES ($1, 'Dosya', 'Girdi Bekleniyor', $2, '2031-06-01', false, $2, $3, $4)`, [d.kimlik, o.K.ds, olus, esk]);
     expect(await r('Operasyon Müdürü', 'Beklemede ve uzatma kuralına uyum')).toEqual([1, 2]);
-    expect(await r('İç Denetim Müdürü', 'Yıllık plan gerçekleşmesi')).toEqual([0, 0]); // plan yoksa ölçüm yok
+    expect(await r('Risk Uzmanı', 'Yıllık plan gerçekleşmesi')).toEqual([0, 0]); // plan yoksa ölçüm yok
   });
   it('Bilgi İşlem destek göstergeleri talep kayıtlarından ölçülür (YG-960)', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const D = '2026-09';
@@ -182,17 +186,17 @@ describe('rol göstergeleri (Karne Gösterge Kataloğu)', () => {
     await ek('KR-D2', '2026-09-05T09:00:00Z', '2026-09-05T08:30:00Z', '2026-09-06T12:00:00Z', '2026-09-05T10:00:00Z');
     await ek('KR-D3', '2026-09-05T08:10:00Z', '2026-09-05T08:30:00Z', '2026-09-05T09:30:00Z', '2026-09-05T10:00:00Z', t1);
     const r = async (rol: string, g: string) => { const x = (await o.db.query(E[rol]![g]!.sql, [o.K.ds, D])).rows[0]; return [Number(x.pay), Number(x.payda)]; };
-    expect(await r('Bilgi İşlem Destek Sorumlusu', 'İlk yanıt süresi uyumu')).toEqual([2, 3]);
-    expect(await r('Bilgi İşlem Destek Sorumlusu', 'Çözüm süresi uyumu')).toEqual([2, 3]);
-    expect(await r('Bilgi İşlem Destek Sorumlusu', 'Yeniden açılma oranı')).toEqual([1, 3]);
-    expect(await r('Bilgi İşlem Müdürü', 'Destek hizmet seviyesi uyumu')).toEqual([2, 3]);
+    expect(await r('Bilgi İşlem Uzmanı', 'İlk yanıt süresi uyumu')).toEqual([2, 3]);
+    expect(await r('Bilgi İşlem Uzmanı', 'Çözüm süresi uyumu')).toEqual([2, 3]);
+    expect(await r('Bilgi İşlem Uzmanı', 'Yeniden açılma oranı')).toEqual([1, 3]);
+    expect(await r('Bilgi İşlem Uzmanı', 'Destek hizmet seviyesi uyumu')).toEqual([2, 3]);
   });
   it('iş günü ve puan ölçekli göstergeler (YG-960, V-1136)', async () => {
     expect((await o.db.query(`SELECT is_gunu_ekle('2026-11-27', 2)::text a, is_gunu_ekle('2026-10-27', 3)::text b`)).rows[0]).toEqual({ a: '2026-11-30', b: '2026-10-31' });
     const { olcekPuani } = await import('../src/personel_karne.js'); expect(olcekPuani(4.3, '≥ 4,3 / 5 (başlangıç hedefi)', 5)).toBe(100); expect(olcekPuani(3.44, '≥ 4,3 / 5', 5)).toBe(80);
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU;
     const dz = await o.dosyaAc(); await o.sup.query(`INSERT INTO memnuniyet_anketi (dosya_ref, belirtec_ozet, dil, gonderim_zamani, cevap_zamani, genel, iletisim, is_kalitesi, ortalama) VALUES ($1,'x','Türkçe','2026-08-03T08:00:00Z','2026-08-04T08:00:00Z',4,4,5,4.33)`, [dz.kimlik]);
-    const r = (await o.db.query(E['Müşteri ve Paydaş İlişkileri Müdürü']!['Müşteri memnuniyet puanı']!.sql, [o.K.ds, '2026-08'])).rows[0]; expect(Number(r.pay) / Number(r.payda)).toBeCloseTo(4.33);
+    const r = (await o.db.query(E['Müşteri ve Paydaş Gelişim Uzmanı']!['Müşteri memnuniyet puanı']!.sql, [o.K.ds, '2026-08'])).rows[0]; expect(Number(r.pay) / Number(r.payda)).toBeCloseTo(4.33);
   });
   it('izin kontrolü ve firma statü kararı onay kartlarından ölçülür (YG-961, V-1295)', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const D = '2026-07';
@@ -202,13 +206,13 @@ describe('rol göstergeleri (Karne Gösterge Kataloğu)', () => {
       const id = (await o.sup.query(`INSERT INTO izin_talebi (personel_ref, izin_turu, baslangic, bitis, gun, durum) VALUES ($1,'Mazeret',$2,$2,1,$3) RETURNING kimlik`, [o.K.ds, bas, kapanis ? 'Onaylandı' : 'Birim Amirinde'])).rows[0].kimlik;
       await kart('İzin Talebi', id, '2026-07-01T08:00:00Z', kapanis);
     }
-    expect(await r('İnsan Kaynakları Sorumlusu', 'İzin kontrol zamanlılığı')).toEqual([1, 3]);
+    expect(await r('İnsan Kaynakları Uzmanı', 'İzin kontrol zamanlılığı')).toEqual([1, 3]);
     await kart('Firma Statü Önerisi', '00000000-0000-0000-0000-0000000000a1', '2026-07-06T08:00:00Z', '2026-07-10T08:00:00Z');
     await kart('Firma Statü Önerisi', '00000000-0000-0000-0000-0000000000a2', '2026-07-06T08:00:00Z', '2026-07-20T08:00:00Z');
-    expect(await r('Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Firma statü kararı süresi')).toEqual([1, 2]);
+    expect(await r('Strateji ve Paydaş İlişkileri Direktörü', 'Firma statü kararı süresi')).toEqual([1, 2]);
   });
   it('tedarik seçim gerekçesi kayıttan ölçülür', async () => {
-    const q = (await import('../src/karne_olcumler.js')).EK_SORGU['Tedarik Sorumlusu']!['Seçim gerekçesi tamlığı']!;
+    const q = (await import('../src/karne_olcumler.js')).EK_SORGU['Tedarik Uzmanı']!['Seçim gerekçesi tamlığı']!;
     const r = (await o.db.query(q.sql, [o.K.ds, '2026-10'])).rows[0]; expect(Number(r.payda)).toBe(0);
   });
 });

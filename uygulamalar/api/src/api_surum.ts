@@ -21,7 +21,7 @@ export function sayfala(q: { sayfa?: string; adet?: string } | undefined): { lim
   return { limit: adet, offset: (sayfa - 1) * adet, sayfa };
 }
 
-const BT = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
 const ORAN_DK = 120; // YG-1301: anahtar başına dakikada en çok istek
 const sayac = new Map<string, { dk: number; n: number }>();
 const ozetle = (a: string) => createHash('sha256').update(a).digest('hex');
@@ -38,7 +38,7 @@ export async function entegrasyonKimligi(db: Pool, i: FastifyRequest, y: Fastify
   return r;
 }
 
-/** YG-1303: süresi 30 gün içinde dolacak anahtar için Bilgi İşlem Müdürüne yenileme görevi; süresi geçen anahtar kapanır. */
+/** YG-1303: süresi 30 gün içinde dolacak anahtar için Bilgi İşlem Uzmanına yenileme görevi; süresi geçen anahtar kapanır. */
 export async function anahtarSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   const bugun = new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(0, 10); let n = 0;
   await db.query(`UPDATE entegrasyon_anahtari SET durum = 'Süresi Doldu' WHERE durum = 'Aktif' AND son_gecerlilik < $1::date`, [bugun]);

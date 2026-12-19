@@ -27,7 +27,7 @@ export function KurumTalebiFormu({ dil, geri, basvuru = false }: { dil: 'tr' | '
     <button type="button" className="lnk" onClick={geri}>{t.geri}</button></div>;
 }
 
-/** YG-1648 (A36): C-1 Çözüm Ortağı Başvurusu sihirbazı; beş adım, açıldığında sicil numarası alır ve Firma Yönetimi Yöneticisinin dağıtımına düşer. */
+/** YG-1648 (A36): C-1 Çözüm Ortağı Başvurusu sihirbazı; beş adım, açıldığında sicil numarası alır ve Paydaş Yönetimi Uzmanının dağıtımına düşer. */
 const SH = {
   tr: { adim: 'Adım', ileri: 'İleri', onceki: 'Önceki', gonder: 'Başvuruyu Gönder', a: ['Firma', 'Adres', 'Firma Yetkilisi', 'Hizmet', 'Özet'], rol: 'Başvuru Türü', roller: { 'Çözüm Ortağı': 'Çözüm Ortağı', 'Tedarikçi': 'Tedarikçi' } as Record<string, string>, unvan: 'Ticari Unvan', vkn: 'Vergi Numarası', vd: 'Vergi Dairesi', mersis: 'MERSİS No (varsa)', il: 'İl', ilce: 'İlçe', adres: 'Adres', konum: 'Konum Türü', yetkili: 'Ad Soyad', ep: 'E-posta', tel: 'Telefon', brans: 'Ana Branş', bolge: 'Hizmet Bölgeleri (virgülle)', calisan: 'Çalışan Sayısı', sec: 'Seçiniz' },
   en: { adim: 'Step', ileri: 'Next', onceki: 'Previous', gonder: 'Submit Application', a: ['Company', 'Address', 'Company Representative', 'Services', 'Summary'], rol: 'Application Type', roller: { 'Çözüm Ortağı': 'Solution Partner', 'Tedarikçi': 'Supplier' } as Record<string, string>, unvan: 'Company Name', vkn: 'Tax Number', vd: 'Tax Office', mersis: 'MERSIS No (if any)', il: 'Province', ilce: 'District', adres: 'Address', konum: 'Location Type', yetkili: 'Full Name', ep: 'E-mail', tel: 'Telephone', brans: 'Main Discipline', bolge: 'Service Regions (comma separated)', calisan: 'Number of Employees', sec: 'Select' },
@@ -55,7 +55,7 @@ export function BasvuruSihirbazi({ dil, geri }: { dil: 'tr' | 'en'; geri: () => 
 }
 
 type Talep = { kimlik: string; talep_no: string; kurum_turu: string; kurum_adi: string; ad_soyad: string; e_posta: string; telefon: string | null; mesaj: string | null; durum: string; yonlenen: string | null; not_metni: string | null };
-/** YG-1556: Firma Yönetimi Müdürü yönlendirir; yönlendirilen birim görüşüp davet eder veya kapatır. */
+/** YG-1556: Paydaş Yönetimi Uzmanı yönlendirir; yönlendirilen birim görüşüp davet eder veya kapatır. */
 export function KurumTalepleri() {
   const [v, setV] = useState<{ yonlendirir: boolean; karar?: boolean; mpmTurleri?: string[]; sigortaSirketleri?: { tsb_kodu: string; tam_unvan: string }[]; roller: { kimlik: string; rol_adi: string }[]; talepler: Talep[] } | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>('/kurum-talebi').then(setV).catch(() => setV(null));
@@ -76,7 +76,7 @@ export function KurumTalepleri() {
 }
 
 type GT = { kimlik: string; talep_no: string; kanal: string; konu: string; ad_soyad: string; e_posta: string | null; telefon: string | null; mesaj: string; dosya_no: string | null; durum: string; yonlenen_rol: string | null };
-/** YG-1554: Gelen Talepler; konuya göre yönlendirilir, "Diğer" Müşteri ve Paydaş İlişkileri Müdürlüğünce birime yönlendirilir. */
+/** YG-1554: Gelen Talepler; konuya göre yönlendirilir, "Diğer" Strateji ve Paydaş İlişkileri Direktörlüğünce birime yönlendirilir. */
 export function GelenTalepler() {
   const [v, setV] = useState<{ roller: string[]; yonlendirir?: boolean; hasarKonulari?: string[]; talepler: GT[] } | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>('/gelen-talepler').then(setV).catch(() => setV(null));

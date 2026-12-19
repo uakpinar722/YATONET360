@@ -8,11 +8,11 @@ type Db = Pool | PoolClient;
 
 /**
  * YG-1698 (A52 Paydaşlar): CRM paydaş kayıtları. Tür ayrıdır: sigorta şirketi (tam kurumsal unvan sigorta şirketi listesinden — YG-1557),
- * sigorta brokeri, sigorta acentesi, kurumsal müşteri, yat sahibi, yat brokeri. Kaydı Müşteri ve Paydaş İlişkileri Müdürlüğü tutar;
+ * sigorta brokeri, sigorta acentesi, kurumsal müşteri, yat sahibi, yat brokeri. Kaydı Strateji ve Paydaş İlişkileri Direktörlüğü tutar;
  * zorunlu alan tamlığı kayıtta gösterilir ve karnede ölçülür (CRM kayıt tamlığı).
  */
 export const PAYDAS_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Sigorta Eksperi', 'Kurumsal Müşteri', 'Yat Sahibi', 'Yat Yetkilisi', 'Yat Brokeri'] as const; // CEO 14.12.2026: eksper ve yat yetkilisi
-const BIRIM = 'Müşteri ve Paydaş İlişkileri Müdürlüğü';
+const BIRIM = 'Strateji ve Paydaş İlişkileri Direktörlüğü';
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type Paydas = { tur: string; unvan: string; kisi_turu: string; sigorta_tsb_kodu?: string | null; vergi_no?: string | null; yetkili_ad?: string | null; telefon?: string | null; eposta?: string | null; il?: string | null };

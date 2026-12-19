@@ -9,7 +9,7 @@ import { istanbulYil } from './yat.js';
 
 const TUR = 'Kilit Rol Ataması';
 /** Onay makamı olan iç roller (CEO hariç) ve sonradan eklenen kilit roller. */
-const KILIT = `SELECT kimlik FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü' AND rol_adi <> 'CEO' AND rol_durumu = 'Aktif' AND (kademe IN ('Müdür', 'Direktör') OR rol_adi = 'Genel Müdür Yardımcısı') UNION SELECT rol_ref FROM kilit_rol`;
+const KILIT = `SELECT kimlik FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü' AND rol_adi <> 'CEO' AND rol_durumu = 'Aktif' AND (kademe IN ('Müdür', 'Direktör') OR rol_adi = 'Genel Müdür Yardımcısı') UNION SELECT k.rol_ref FROM kilit_rol k JOIN rol r ON r.kimlik = k.rol_ref WHERE r.rol_durumu = 'Aktif'`; // R01: kapatılan roller kilit listesinde görünmez
 
 // GMY görüşü "Onaya Gönder"; CEO "Onayla" ile atama yapılır, geçici vekilin ataması kapanır.
 kapanisKaydet(TUR, async (c, k, karar, yapan) => {

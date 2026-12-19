@@ -228,7 +228,7 @@ describe('yetki (YG-987, YG-992)', () => {
     const r = await ist('GET', '/api/denetim/izler', c);
     expect(r.statusCode).toBe(200); expect(r.json()[0].eylem).toBe('İşlem İzi Görüntülendi');
     const roller = await ist('GET', '/api/yetki/roller', await tamGiris(SISTEM));
-    expect(roller.json().length).toBe(56);
+    expect(roller.json().length).toBe(30); // R01: 22 iç rol + 8 dış rol
   });
   it('rol kataloğu amaç, sahip ve gözden geçirme dönemini tutar; yeni rolde sahipsiz atama engellenir (YG1007-ROL)', async () => {
     const c = await tamGiris(SISTEM);
@@ -240,11 +240,11 @@ describe('yetki (YG-987, YG-992)', () => {
     expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme', sahip: 'ROL-990', gozdenGecirmeAy: 12 })).statusCode).toBe(404);
     expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme', sahip: 'ROL-001', gozdenGecirmeAy: 40 })).statusCode).toBe(400);
     expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme', sahip: 'ROL-001', gozdenGecirmeAy: 12 })).json()).toEqual({ tamam: true, onayda: true });
-    // YG-1009: Sistem Yöneticisinin hazırladığı tanım, rolün biriminde Müdür yoksa Bilgi İşlem Müdürünün onayıyla uygulanır
+    // YG-1009: Bilgi İşlem Uzmanının hazırladığı tanım, rolün biriminde Müdür yoksa Bilgi İşlem Uzmanının onayıyla uygulanır
     expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme 2', sahip: 'ROL-001', gozdenGecirmeAy: 12 })).statusCode).toBe(409);
     expect((await sup.query(`SELECT is_amaci FROM rol WHERE kimlik = 'ROL-990'`)).rows[0].is_amaci).toBeNull();
     const rk = (await sup.query(`SELECT kimlik, zincir FROM is_karti WHERE tur = 'Rol Tanımı Değişikliği' ORDER BY olusturma_zamani DESC LIMIT 1`)).rows[0];
-    expect(rk.zincir).toEqual([(await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0].kimlik]);
+    expect(rk.zincir).toEqual([(await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik]); // R01: eski Bilgi İşlem Müdürü onayı Direktörde
     expect((await ist('POST', `/api/is/${rk.kimlik}/karar`, c, { karar: 'Onayla' })).statusCode).not.toBe(200);
     const ok = await ist('POST', `/api/is/${rk.kimlik}/karar`, await tamGiris('bimuduru@deneme.yatonet.local'), { karar: 'Onayla' }); expect(ok.statusCode, ok.body).toBe(200);
     await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1, 'ROL-990')`, [rows[0].kimlik]);
@@ -291,15 +291,18 @@ describe('işlem izi (YG-1183, YG-1186)', () => {
 
 describe('başlangıç verisi (YG-1124)', () => {
   it('değer listeleri ve roller yüklü', async () => {
-    expect((await sup.query(`SELECT count(*)::int n FROM deger_listesi`)).rows[0].n).toBe(2629); // +2 YG032-S1, S2 (CEO 21.11.2026)
+    expect((await sup.query(`SELECT count(*)::int n FROM deger_listesi`)).rows[0].n).toBe(2591); // +2 YG032-S1, S2 (CEO 21.11.2026); R01: kalkan birim, kademe ve rol değerleri temiz kurulum listesinden çıktı (mevcut veri tabanında kayıtlar kalır)
     const o = (await sup.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_OLCU_BIRIMI'`)).rows.map((r) => r.deger);
     expect(o).toContain('m² × kat');
-    expect((await sup.query(`SELECT kademe FROM rol WHERE rol_adi = 'Teknik Yönetici'`)).rows[0].kademe).toBe('Yönetici');
-    expect((await sup.query(`SELECT kademe FROM rol WHERE rol_adi = 'Sistem Yöneticisi'`)).rows[0].kademe).toBe('Sistem Yöneticisi');
-    expect((await sup.query(`SELECT kademe FROM rol WHERE rol_adi = 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı'`)).rows[0].kademe).toBe('Müdür Yardımcısı');
+    // R01 kademeleri (kurulum.ts kademeBul): Müdür, Uzman, Uygulama.
+    expect((await sup.query(`SELECT kademe FROM rol WHERE rol_adi = 'Teknik Müdür'`)).rows[0].kademe).toBe('Müdür');
+    expect((await sup.query(`SELECT kademe FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0].kademe).toBe('Uzman');
+    expect((await sup.query(`SELECT kademe FROM rol WHERE rol_adi = 'Müşteri ve Paydaş Gelişim Uzmanı'`)).rows[0].kademe).toBe('Uzman');
+    expect((await sup.query(`SELECT kademe FROM rol WHERE rol_adi = 'Saha Koordinatörü'`)).rows[0].kademe).toBe('Uygulama');
   });
   it('Türkçe sıralama', async () => {
-    const { rows } = await sup.query(`SELECT rol_adi FROM rol WHERE rol_adi IN ('İç Denetçi','Hukuk ve Uyum Uzmanı','Kalite Müdürü') ORDER BY rol_adi`);
-    expect(rows.map((r) => r.rol_adi)).toEqual(['Hukuk ve Uyum Uzmanı', 'İç Denetçi', 'Kalite Müdürü']);
+    // R01 rol adlarıyla: Türkçe harmanlamada H < İ < K (İ, I'dan sonra ve K'dan önce gelir).
+    const { rows } = await sup.query(`SELECT rol_adi FROM rol WHERE rol_adi IN ('Kalite Uzmanı','İnsan Kaynakları Uzmanı','Hukuk ve Uyum Uzmanı','İdari İşler Uzmanı') ORDER BY rol_adi`);
+    expect(rows.map((r) => r.rol_adi)).toEqual(['Hukuk ve Uyum Uzmanı', 'İdari İşler Uzmanı', 'İnsan Kaynakları Uzmanı', 'Kalite Uzmanı']);
   });
 });

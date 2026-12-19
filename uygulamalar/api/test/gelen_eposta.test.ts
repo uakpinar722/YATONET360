@@ -3,7 +3,7 @@ import { aktarilmamisEpostaUyar, epostaEsitle, gelenEpostaIsle, guvenlikOlayi, t
 import { smtpGondericisi } from '../src/sms.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', bim: 'Bilgi İşlem Müdürü', fym: 'Firma Yönetimi Müdürü', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', ikm: 'İnsan Kaynakları Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', bim: 'Bilgi İşlem Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', ikm: 'İnsan Kaynakları Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test129', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -66,13 +66,14 @@ describe('Kurumsal e-posta kutuları (YG-1538, YG-568, YG-1508, YG-1668, YG-1579
     expect((await o.ist('POST', `/api/gelen-eposta/${r.kimlik}/kapat`, ds, { gerekce: 'Reklam' })).statusCode).toBe(200);
   });
 
-  it('portal@ kutusundaki güvenlik olayı yalnız Bilgi İşlem Müdürlüğüne görünür', async () => {
+  it('portal@ kutusundaki güvenlik olayı yalnız Ticari İşler Direktörlüğüne görünür', async () => {
     expect(guvenlikOlayi('Şüpheli giriş denemesi', '')).toBe(true); expect(guvenlikOlayi('Şifremi unuttum', 'Giriş yapamıyorum')).toBe(false);
     const g = await isle(ep({ kutu: 'portal', konu: 'Hesabımda şüpheli giriş var' }), new Date());
     const s = await isle(ep({ kutu: 'portal', konu: 'Şifremi unuttum' }), new Date());
     const bim = (await o.ist('GET', '/api/eposta-kutusu/portal', await o.gir('bim'))).json().map((x: { kimlik: string }) => x.kimlik);
-    const fym = (await o.ist('GET', '/api/eposta-kutusu/portal', await o.gir('fym'))).json().map((x: { kimlik: string }) => x.kimlik);
-    expect(bim).toEqual(expect.arrayContaining([g.kimlik, s.kimlik])); expect(fym).toContain(s.kimlik); expect(fym).not.toContain(g.kimlik);
+    // R01: portal@ kutusunu Bilgi İşlem Uzmanı (Ticari İşler Direktörlüğü) kullanır; firma yazışmalarını Paydaş Yönetimi Uzmanına YATONET 360'ta iletir, kutu firma birimine açık değildir.
+    expect((await o.ist('GET', '/api/eposta-kutusu/portal', await o.gir('fym'))).statusCode).not.toBe(200);
+    expect(bim).toEqual(expect.arrayContaining([g.kimlik, s.kimlik]));
     expect((await o.ist('POST', `/api/gelen-eposta/${g.kimlik}/kapat`, await o.gir('fym'), { gerekce: 'x' })).statusCode).toBe(404);
   });
 
@@ -80,7 +81,7 @@ describe('Kurumsal e-posta kutuları (YG-1538, YG-568, YG-1508, YG-1668, YG-1579
     const r = await isle(ep({ kutu: 'info', gonderen: 'aday@ornek.local', konu: 'İş başvurusu', metin: 'Özgeçmişim ektedir' }), new Date());
     const talep = (await o.sup.query(`SELECT gelen_talep_ref FROM gelen_eposta WHERE kimlik = $1`, [r.kimlik])).rows[0].gelen_talep_ref;
     await o.sup.query(`UPDATE gelen_eposta SET uid = 7 WHERE kimlik = $1`, [r.kimlik]);
-    const y = await o.ist('POST', `/api/gelen-talep/${talep}/yonlendir`, await o.gir('mpm'), { rol: 'İnsan Kaynakları Müdürü' }); expect(y.statusCode, y.body).toBe(200);
+    const y = await o.ist('POST', `/api/gelen-talep/${talep}/yonlendir`, await o.gir('mpm'), { rol: 'İnsan Kaynakları Uzmanı' }); expect(y.statusCode, y.body).toBe(200);
     expect((await o.sup.query(`SELECT silinecek, metin FROM gelen_eposta WHERE kimlik = $1`, [r.kimlik])).rows[0]).toEqual({ silinecek: true, metin: null });
     expect(((await o.ist('GET', '/api/eposta-kutusu/info', await o.gir('mpm'))).json() as { kimlik: string }[]).map((x) => x.kimlik)).not.toContain(r.kimlik);
     const ham = Buffer.from(['From: Kaptan <kaptan.imap@ornek.local>', 'To: info@ornek.local', 'Subject: IMAP deneme', 'Message-ID: <imap-1@ornek>', 'Date: Tue, 01 Dec 2026 10:00:00 +0300', 'Content-Type: text/plain; charset=utf-8', '', 'Merhaba, bilgi rica ederim.'].join('\r\n'));
@@ -158,7 +159,7 @@ describe('Platform bildirimi, Ek-2 e-posta onayı, talimat kaydı ve CRM paydaş
     const k = await o.ist('POST', '/api/paydas', mpm, { tur: 'Kurumsal Müşteri', unvan: 'Deniz A.Ş.', kisi_turu: 'Tüzel kişi', telefon: '+90 252', il: 'Muğla' }); expect(k.json().eksikler).toEqual(['Vergi numarası', 'Yetkili kişi']);
     const l = (await o.ist('GET', '/api/paydaslar', mpm)).json(); expect(l.kayitlar.find((x: { kimlik: string }) => x.kimlik === k.json().kimlik).eksikler).toHaveLength(2); expect(l.tamlik).toBeLessThan(100);
     const { EK_SORGU } = await import('../src/karne_olcumler.js');
-    const r = (await o.db.query(EK_SORGU['Müşteri ve Paydaş İlişkileri Müdür Yardımcısı']!['CRM kayıt tamlığı']!.sql, [o.K.mpm!, '2026-12'])).rows[0];
+    const r = (await o.db.query(EK_SORGU['Müşteri ve Paydaş Gelişim Uzmanı']!['CRM kayıt tamlığı']!.sql, [o.K.mpm!, '2026-12'])).rows[0];
     expect(Number(r.payda)).toBeGreaterThan(Number(r.pay));
     expect((await o.ist('POST', '/api/paydas', mpm, { tur: 'Uydurma', unvan: 'x', kisi_turu: 'Tüzel kişi' })).statusCode).toBe(400);
   });

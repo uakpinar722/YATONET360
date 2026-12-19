@@ -20,12 +20,12 @@ export async function teyitMakami(db: Pool | PoolClient, kullanici: string, grup
       `SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) ORDER BY a.olusturma_zamani LIMIT 1`, [kullanici]);
     return r.rows[0] ? { rol: await onayMakami(db, r.rows[0].rol_ref), dis: false } : null;
   }
-  if (grup === 'İş Birliği Firması' || grup === 'Tedarikçi' || grup.startsWith('Tesis Yetkilisi')) return { rol: await bul('Sicil Sorumlusu'), dis: true };
-  // YG-1699 (A52-S1): Müdür Yardımcısı yoksa teyit Müşteri ve Paydaş İlişkileri Müdüründe.
+  if (grup === 'İş Birliği Firması' || grup === 'Tedarikçi' || grup.startsWith('Tesis Yetkilisi')) return { rol: await bul('Paydaş Yönetimi Uzmanı'), dis: true };
+  // YG-1699 (A52-S1): Müdür Yardımcısı yoksa teyit Müşteri ve Paydaş Gelişim Uzmanında.
   if (grup === 'Kurumsal Müşteri' || grup.startsWith('Sigorta Şirketi') || grup.startsWith('Broker') || grup.startsWith('Acente')) {
-    const my = await bul('Müşteri ve Paydaş İlişkileri Müdür Yardımcısı');
+    const my = await bul('Müşteri ve Paydaş Gelişim Uzmanı');
     const var_ = (await db.query(`SELECT 1 FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' LIMIT 1`, [my])).rowCount;
-    return { rol: var_ ? my : await bul('Müşteri ve Paydaş İlişkileri Müdürü'), dis: true };
+    return { rol: var_ ? my : await bul('Müşteri ve Paydaş Gelişim Uzmanı'), dis: true };
   }
   return null;
 }
@@ -57,8 +57,8 @@ export function hesapKurtarmaYollari(s: FastifyInstance, b: Baglam) {
     if (!rows[0]) return y.code(404).send({ hata: 'Bu bilgiyle kayıtlı hesap bulunamadı.' });
     // YG-1699 (A52-Z1): dış kullanıcıda yol kurum türüne göre; düğme teyit makamının birimini gösterir.
     const g = rows[0].kullanici_grubu as string;
-    const yol = g === 'LGM İç Rolü' ? 'Onaya Gönder' : g === 'İş Birliği Firması' || g === 'Tedarikçi' || g.startsWith('Tesis Yetkilisi') ? 'Sicil Sorumlusuna Gönder'
-      : g === 'Kurumsal Müşteri' || g.startsWith('Sigorta Şirketi') || g.startsWith('Broker') || g.startsWith('Acente') ? 'Müşteri ve Paydaş İlişkileri Müdürlüğüne Gönder' : null;
+    const yol = g === 'LGM İç Rolü' ? 'Onaya Gönder' : g === 'İş Birliği Firması' || g === 'Tedarikçi' || g.startsWith('Tesis Yetkilisi') ? 'Paydaş Yönetimi Uzmanına Gönder'
+      : g === 'Kurumsal Müşteri' || g.startsWith('Sigorta Şirketi') || g.startsWith('Broker') || g.startsWith('Acente') ? 'Strateji ve Paydaş İlişkileri Direktörlüğüne Gönder' : null;
     const tm = yol ? await teyitMakami(b.db, rows[0].kimlik, g) : null; // YG-1591: Gönderilecek
     const makam = tm ? ((await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [tm.rol])).rows[0]?.rol_adi ?? null) : null;
     return { ...rows[0], yol, makam };

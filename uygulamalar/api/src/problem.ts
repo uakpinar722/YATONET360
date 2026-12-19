@@ -8,7 +8,7 @@ import { sayac } from './sure.js';
 import { UUID, istanbulBugun, istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
-const ROLLER = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'İç Denetim Müdürü', 'İç Denetçi', 'Hukuk ve Uyum Direktörü'];
+const ROLLER = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü', 'Risk Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'];
 const KAYNAK = ['Tekrarlayan Olay', 'Yüksek Etkili Olay', 'Denetim Bulgusu', 'Eğilim', 'Üretim Sonrası İzleme'];
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 

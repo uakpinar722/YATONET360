@@ -75,10 +75,10 @@ export function SesKayitlari({ id }: { id: string }) {
 }
 
 type Sablon = { kimlik: string; bld_kodu: string; dil: string; meta_adi: string; parametreler: string[]; durum: string; gerekce: string; oneren: string; onay_zamani: string | null };
-/** YG-1330, YG-1662: WhatsApp onaylı şablon kütüphanesi; Bilgi İşlem Müdürü önerir ("Onaya Gönder"), Bilgi Teknolojileri ve Firma Yönetimi Direktörü onaylar. */
+/** YG-1330, YG-1662: WhatsApp onaylı şablon kütüphanesi; Bilgi İşlem Uzmanı önerir ("Onaya Gönder"), Ticari İşler Direktörü onaylar. */
 type Aday = { kod: string; dil: string; baslik: string; govde: string; parametreler: string[]; uygun: boolean; engel: string[]; sablon: string | null };
 /**
- * YG-1662, YG-571: WhatsApp şablonları onaylı BLD metninden üretilir; Bilgi İşlem Müdürü önerir, Direktör onaylar, sistem Meta'ya gönderir ve
+ * YG-1662, YG-571: WhatsApp şablonları onaylı BLD metninden üretilir; Bilgi İşlem Uzmanı önerir, Direktör onaylar, sistem Meta'ya gönderir ve
  * Meta inceleme sonucunu izler. Kod, tutar, teknik bulgu veya kişisel veri taşıyan metin WhatsApp'a uygun değildir.
  */
 export function WhatsappSablonlari() {
@@ -96,7 +96,7 @@ export function WhatsappSablonlari() {
       {v.oneriYetkisi && <>
         <Bolum b="Onaylı Metinlerden Şablon Önerisi" />
         <label className="kutu"><input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /><span>Yalnız şablonu olmayanlar</span></label>
-        <div className="gonderilecek">Gönderilecek: <b className="koyu">Bilgi Teknolojileri ve Firma Yönetimi Direktörü</b></div>
+        <div className="gonderilecek">Gönderilecek: <b className="koyu">Ticari İşler Direktörü</b></div>
         <button type="button" className="btn2 kucuk birincil" onClick={() => oner({ kod: 'GENEL', dil: 'tr' })}>GENEL (tr) Öner</button><button type="button" className="btn2 kucuk birincil" onClick={() => oner({ kod: 'GENEL', dil: 'en' })}>GENEL (en) Öner</button>
         {liste.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Başlık</th><th className="sut-dar">Şablon</th><th>Metin</th><th className="sut-dar" /></tr></thead>
         <tbody>{liste.map((x) => <tr key={`${x.kod}-${x.dil}`}><td data-ad="Kod" className="sut-dar"><b>{x.kod} ({x.dil})</b></td><td data-ad="Başlık">{x.baslik}</td><td data-ad="Şablon" className="sut-dar">{x.sablon ? <em className="rozet yesil">{x.sablon}</em> : '—'}</td><td data-ad="Metin"><small>{x.govde}</small>{!x.uygun && <div className="uyari">WhatsApp'a uygun değil: {x.engel.join(', ')}</div>}</td>

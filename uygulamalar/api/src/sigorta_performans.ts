@@ -9,7 +9,7 @@ import { isGunuSonu } from './teklif.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 
 type Db = Pool | PoolClient;
-const MY = 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı'; const MUDUR = 'Müşteri ve Paydaş İlişkileri Müdürü'; const DIREKTOR = 'Strateji ve Kurumsal Gelişim Direktörü';
+const MY = 'Müşteri ve Paydaş Gelişim Uzmanı'; const MUDUR = 'Müşteri ve Paydaş Gelişim Uzmanı'; const DIREKTOR = 'Strateji ve Paydaş İlişkileri Direktörü';
 const ONAY = 'Sigorta Performans Onayı';
 const R1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -66,7 +66,7 @@ export function sigortaPerformansYollari(s: FastifyInstance, b: Baglam) {
     const v = await performansHesapla(b.db, r.sigortaci_adi, r.donem);
     await b.db.query(`UPDATE sigorta_performans_raporu SET veri = $2, durum = 'Hazırlanıyor', veri_giren_ref = $3 WHERE kimlik = $1`, [id, v, o.kullanici]);
     await kapat('Sigorta Performans Verisi', id);
-    await kartAc(b.db, { tur: 'Sigorta Performans Raporu', kategori: 'gorev', baslik: `${r.sigortaci_adi} · ${r.donem} Performans Raporu`, ozet: 'Raporu değerlendirip Strateji ve Kurumsal Gelişim Direktörü onayına gönderiniz.', sonZaman: new Date(r.hazir_son), oncelik: 'Yüksek', sahipRol: await rolId(b.db, MUDUR), nesneTuru: 'Sigorta Performans', nesneKimligi: id });
+    await kartAc(b.db, { tur: 'Sigorta Performans Raporu', kategori: 'gorev', baslik: `${r.sigortaci_adi} · ${r.donem} Performans Raporu`, ozet: 'Raporu değerlendirip Strateji ve Paydaş İlişkileri Direktörü onayına gönderiniz.', sonZaman: new Date(r.hazir_son), oncelik: 'Yüksek', sahipRol: await rolId(b.db, MUDUR), nesneTuru: 'Sigorta Performans', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Performans Verisi', nesneTuru: 'Sigorta Performans', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { veri: v };
   });

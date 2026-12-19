@@ -32,7 +32,7 @@ export function IhlalBildir({ kapat }: { kapat: () => void }) {
     <label htmlFor="vi-t">Olay Türü</label><select id="vi-t" value={t} onChange={(e) => setT(e.target.value)}>{OLAY.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="vi-o">Kısa Açıklama</label><textarea required id="vi-o" value={o} onChange={(e) => setO(e.target.value)} />
     <label htmlFor="ih-kt">Karşı Taraf (Verisi Etkilenen Firma veya Kurum, Varsa)</label><input id="ih-kt" value={kt} onChange={(e) => setKt(e.target.value)} />
-    <div className="dugmeler"><button className="btn2 ertele" disabled={!o.trim()} onClick={() => void yap(() => istek('/veri-ihlali', { olayTuru: t, ozet: o, karsiTaraf: kt || undefined }).then(() => { setO(''); setKt(''); }), 'Bildiriminiz Bilgi İşlem Müdürü ile Hukuk ve Uyum Direktörüne iletildi.')}>Bildir</button><button className="btn2 hayir" onClick={kapat}>Kapat</button></div>
+    <div className="dugmeler"><button className="btn2 ertele" disabled={!o.trim()} onClick={() => void yap(() => istek('/veri-ihlali', { olayTuru: t, ozet: o, karsiTaraf: kt || undefined }).then(() => { setO(''); setKt(''); }), 'Bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletildi.')}>Bildir</button><button className="btn2 hayir" onClick={kapat}>Kapat</button></div>
   </div>;
 }
 
@@ -85,7 +85,7 @@ function UyumGorevleri() {
     <div className="uk-kanit">{x.durum === 'Açık' && x.kanit_yukler && <><BelgeSec ad="Uyum Kanıtı" bagTuru="Uyum Görevi" bagKimligi={x.kimlik} deger={b[x.kimlik] ?? ''} sec={(z: string) => setB({ ...b, [x.kimlik]: z })} /><button className="btn2 kucuk birincil" disabled={!b[x.kimlik]} onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/kanit`, { belge: b[x.kimlik] }).then(yk), 'Kanıt yüklendi.')}>Kanıtı Kaydet</button></>}{x.durum === 'Kanıt Yüklendi' && x.dogrular && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/uyum-gorevi/${x.kimlik}/dogrula`, {}).then(yk), 'Görev kapatıldı.')}>Doğrula ve Kapat</button>}</div></div>)}</>;
 }
 
-/** YG-1544: VERBİS eşik kontrolü; önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle; bilanço Muhasebe ve Finans Müdürünce girilir. */
+/** YG-1544: VERBİS eşik kontrolü; önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle; bilanço Muhasebe ve Finans Uzmanınca girilir. */
 function VerbisEsik() {
   const [v, setV] = useState<{ yil: number; ortalamaCalisan: number; bilancoTl: number | null; calisanEsigi: number; bilancoEsigi: number; asildi: boolean } | null>(null); const [tl, setTl] = useState(''); const [m, setM] = useState('');
   useEffect(() => { void istek<NonNullable<typeof v>>('/verbis-esik').then(setV).catch(() => setV(null)); }, []);

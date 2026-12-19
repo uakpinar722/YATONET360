@@ -7,7 +7,7 @@ import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 
 // YG-990, YG-993, YG-1159: dış kullanıcı yalnız kendi portalına ve ortak uçlara erişir; iç listeler ve maliyet, sicil, performans verisi görünmez.
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür' };
 const PAROLA = 'Sinama-Parolasi-2026!';
 let o: Ortam; const oturum: Record<string, string> = {};
 const DIS: [string, string, string][] = [

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // CEO 30.11.2026 kararları: YAP-2 (onay yetkisi kullanıcı niteliği), TN-29 (bilgi sınıfı politikası), YG-099 (gümrük müşaviri talimatı), TN-27 (teknik ret / ticari kayıp), KS-1.
-const KADRO = { cg: 'CEO', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', ds: 'Dosya Sorumlusu', bim: 'Bilgi İşlem Müdürü', opm: 'Operasyon Müdürü', oy: 'Operasyon Yöneticisi', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür' };
+const KADRO = { cg: 'CEO', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', ds: 'Dosya Sorumlusu', bim: 'Bilgi İşlem Uzmanı', opm: 'Operasyon Müdürü', oy: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_karar_1130', KADRO); });
 afterAll(async () => { await o.kapat(); });
@@ -141,7 +141,7 @@ describe('YG-1588: Teknik Müdür ekranında yöntem raporu ve muadil parça bö
     expect(v.muadil.find((x: { muadil: string }) => x.muadil === 'MP-1130-X')).toMatchObject({ listede: false });
     expect((await o.ist('POST', '/api/onayli-parca', await o.gir('tm'), { orijinal: 'OP-1130', muadil: 'MP-1130-X', dayanak: 'Klas Onayı' })).statusCode).toBe(200);
     expect((await o.ist('GET', '/api/teknik-pano', await o.gir('tm'))).json().muadil.find((x: { muadil: string }) => x.muadil === 'MP-1130-X').listede).toBe(true);
-    expect((await o.ist('GET', '/api/teknik-pano', await o.gir('ty'))).json().yontem).toEqual([]);
+    expect((await o.ist('GET', '/api/teknik-pano', await o.gir('tu'))).json().yontem ?? []).toEqual([]); // R01: Teknik Yönetici kalktı (ty de Teknik Müdür); Teknik Müdür olmayan rol görmez
   });
 });
 
@@ -267,11 +267,11 @@ describe('YG-537: hedef süre, duraklama, uyarı, eskalasyon ve vekâlet tek kur
 describe('YG-960, YG-961: kayıtlardan ölçülen ek karne göstergeleri', () => {
   it('Resmî Gazete haftalık tarama sürekliliği ve idari talep karşılama süresi kayıtlardan hesaplanır', async () => {
     const E = (await import('../src/karne_olcumler.js')).EK_SORGU; const { olculebilir } = await import('../src/personel_karne.js');
-    for (const [r, g] of [['Hukuk ve Uyum Direktörü', 'KVKK başvuru yanıt süresi'], ['Sicil Sorumlusu', 'Belge güncelliği'], ['Teknik Uzman', 'Keşif raporu süresi'], ['Ticari İşler Direktörü', 'Teklif dönüşüm oranı']] as const) expect(olculebilir(r, g), `${r} · ${g}`).toBe(true);
+    for (const [r, g] of [['Hukuk, Risk ve Uyum Direktörü', 'KVKK başvuru yanıt süresi'], ['Paydaş Yönetimi Uzmanı', 'Belge güncelliği'], ['Teknik Uzman', 'Keşif raporu süresi'], ['Ticari İşler Direktörü', 'Teklif dönüşüm oranı']] as const) expect(olculebilir(r, g), `${r} · ${g}`).toBe(true);
     await o.sup.query(`INSERT INTO resmi_gazete_tarama (donem, tarama_zamani, tarayan_ref) VALUES ('2025-W10', '2025-03-07 10:00+03', $1), ('2025-W11', NULL, NULL)`, [o.K.cg!]);
     expect((await o.db.query(E['Hukuk ve Uyum Uzmanı']!['Resmî Gazete tarama sürekliliği']!.sql, [o.K.cg!, '2025-03'])).rows[0]).toMatchObject({ payda: '2', pay: '1' });
     await o.sup.query(`INSERT INTO idari_talep (talep_no, talep_eden_ref, konu, gerekce, olusturma_zamani, teslim_zamani) VALUES ('IDT-YG960-1', $1, 'Deneme', 'Deneme', '2025-03-03 09:00+03', '2025-03-07 16:00+03'), ('IDT-YG960-2', $1, 'Deneme', 'Deneme', '2025-03-03 09:00+03', '2025-03-14 16:00+03'), ('IDT-YG960-3', $1, 'Deneme', 'Deneme', '2025-03-04 09:00+03', NULL)`, [o.K.ds!]);
-    expect((await o.db.query(E['İdari İşler Müdürü']!['İdari talep karşılama süresi']!.sql, [o.K.cg!, '2025-03'])).rows[0]).toMatchObject({ payda: '3', pay: '1' });
+    expect((await o.db.query(E['İdari İşler Uzmanı']!['İdari talep karşılama süresi']!.sql, [o.K.cg!, '2025-03'])).rows[0]).toMatchObject({ payda: '3', pay: '1' });
   });
 });
 

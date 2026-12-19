@@ -13,7 +13,7 @@ import { UUID } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
 
 const SAAT = 3_600_000; const TZ = 3 * SAAT;
-const BT = ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi İşlem Destek Sorumlusu']; // YG-1641: Destek Sorumlusu kuyruğu yürütür
+const BT = ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı']; // YG-1641: Destek Sorumlusu kuyruğu yürütür
 /** YG-1410: yanıt ve çözüm hedefleri (saat). D4 çözümü sürüm planına alınır, son zaman tutulmaz. */
 const HEDEF: Record<string, { yanit: number; cozum: number | null; gecici?: number }> = { D1: { yanit: 0.5, cozum: null, gecici: 4 }, D2: { yanit: 2, cozum: 24 }, D3: { yanit: 24, cozum: 120 }, D4: { yanit: 48, cozum: null } };
 
@@ -41,11 +41,11 @@ export function destekSonAn(baslangic: Date, saat: number, seviye: string, tatil
 
 /** YG-538: eskalasyon matrisi; tür, eşik, muhatap ve beklenen eylem. */
 export const ESKALASYON: Record<string, { esik: string; roller: string[]; eylem: string }> = {
-  'Teknik': { esik: 'Yanıt veya çözüm süresi aşımı', roller: ['Bilgi İşlem Müdürü'], eylem: 'Kaynak ata, geçici çözüm uygula, kullanıcıya durum bildir' },
-  'Süreç': { esik: 'Kritik süreç etkilendiğinde yanıt süresi aşımı', roller: ['Operasyon Müdürü', 'Bilgi İşlem Müdürü'], eylem: 'Süreci alternatif kayıtla sürdür, etkilenen dosyaları belirle' },
-  'Güvenlik': { esik: 'Güvenlik etkili her talepte süre beklenmeden', roller: ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Hukuk ve Uyum Direktörü'], eylem: 'Olay kaydı aç, erişimi sınırla, veri ihlali değerlendirmesi başlat' },
-  'Tedarikçi': { esik: 'Dış hizmet kaynaklı talepte çözüm süresi aşımı', roller: ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü'], eylem: 'Sağlayıcıyı hizmet seviyesi kapsamında devreye al, hizmet seviyesi ölçümüne işle' },
-  'Yönetim': { esik: 'D1 talepte geçici çözüm veya çözüm süresi aşımı', roller: ['Genel Müdür Yardımcısı', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'], eylem: 'Kaynak ve öncelik kararı ver, gerekirse iş sürekliliği planını işlet' },
+  'Teknik': { esik: 'Yanıt veya çözüm süresi aşımı', roller: ['Bilgi İşlem Uzmanı'], eylem: 'Kaynak ata, geçici çözüm uygula, kullanıcıya durum bildir' },
+  'Süreç': { esik: 'Kritik süreç etkilendiğinde yanıt süresi aşımı', roller: ['Operasyon Müdürü', 'Bilgi İşlem Uzmanı'], eylem: 'Süreci alternatif kayıtla sürdür, etkilenen dosyaları belirle' },
+  'Güvenlik': { esik: 'Güvenlik etkili her talepte süre beklenmeden', roller: ['Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü'], eylem: 'Olay kaydı aç, erişimi sınırla, veri ihlali değerlendirmesi başlat' },
+  'Tedarikçi': { esik: 'Dış hizmet kaynaklı talepte çözüm süresi aşımı', roller: ['Ticari İşler Direktörü'], eylem: 'Sağlayıcıyı hizmet seviyesi kapsamında devreye al, hizmet seviyesi ölçümüne işle' },
+  'Yönetim': { esik: 'D1 talepte geçici çözüm veya çözüm süresi aşımı', roller: ['Genel Müdür Yardımcısı', 'Ticari İşler Direktörü'], eylem: 'Kaynak ve öncelik kararı ver, gerekirse iş sürekliliği planını işlet' },
 };
 export function eskalasyonTuru(t: { guvenlik: boolean; kritik_surec: boolean; hizmet: string | null; seviye: string }, asim: string): string[] {
   const l = [t.guvenlik ? 'Güvenlik' : t.hizmet && /sağlayıcı|tedarik|dış hizmet|entegrasyon/i.test(t.hizmet) ? 'Tedarikçi' : t.kritik_surec ? 'Süreç' : 'Teknik'];
@@ -66,8 +66,8 @@ export async function destekAylikIstatistik(db: Pool, simdi = new Date()): Promi
       count(*) FILTER (WHERE kullanici_dogrulama = 'Sorun Sürüyor')::int surdu
     FROM destek_talebi WHERE olusturma_zamani >= $1 AND olusturma_zamani < $2`, p)).rows[0];
   const yuzde = (a: number, b2: number) => (b2 ? `%${Math.round((100 * a) / b2)}` : '—');
-  const dsr = await rolId(db, 'Bilgi İşlem Destek Sorumlusu'); const sahip = (await rolSahipleri(db, dsr)).length ? dsr : await rolId(db, 'Bilgi İşlem Müdürü');
-  await kartAc(db, { tur: 'Aylık Destek İstatistiği', kategori: 'gorev', baslik: `${donem} · Aylık Destek İstatistiği`, ozet: `Açılan ${s.acilan} (D1 ${s.d1}, D2 ${s.d2}, D3 ${s.d3}, D4 ${s.d4}) · Çözülen ${s.cozulen} · Yanıt süresi uyumu ${yuzde(s.yanit_uyum, s.yanitli)} · Çözüm süresi uyumu ${yuzde(s.cozum_uyum, s.cozulen)} · Ortalama çözüm ${s.ort_saat ?? '—'} saat · Sorun sürüyor ${s.surdu}. Değerlendirip Bilgi İşlem Müdürüne sununuz; SSS ve Akademi içerik önerisi varsa ekleyiniz.`, sahipRol: sahip, nesneTuru: 'Destek Dönemi', nesneKimligi: donem });
+  const dsr = await rolId(db, 'Bilgi İşlem Uzmanı'); const sahip = (await rolSahipleri(db, dsr)).length ? dsr : await rolId(db, 'Bilgi İşlem Uzmanı');
+  await kartAc(db, { tur: 'Aylık Destek İstatistiği', kategori: 'gorev', baslik: `${donem} · Aylık Destek İstatistiği`, ozet: `Açılan ${s.acilan} (D1 ${s.d1}, D2 ${s.d2}, D3 ${s.d3}, D4 ${s.d4}) · Çözülen ${s.cozulen} · Yanıt süresi uyumu ${yuzde(s.yanit_uyum, s.yanitli)} · Çözüm süresi uyumu ${yuzde(s.cozum_uyum, s.cozulen)} · Ortalama çözüm ${s.ort_saat ?? '—'} saat · Sorun sürüyor ${s.surdu}. Değerlendirip Bilgi İşlem Uzmanına sununuz; SSS ve Akademi içerik önerisi varsa ekleyiniz.`, sahipRol: sahip, nesneTuru: 'Destek Dönemi', nesneKimligi: donem });
   return true;
 }
 
@@ -77,7 +77,7 @@ export async function cihazKontrolGorevi(db: Pool, simdi = new Date()): Promise<
   const ceyrek = `${ist.getUTCFullYear()}-Q${ay / 3 + 1}`;
   if (!(await birKez(db, 'cihaz_kontrol', ceyrek))) return false;
   const l = (await db.query(`SELECT varlik_no FROM varlik WHERE tur IN ('Cihaz', 'Demirbaş ve Cihaz') AND durum = 'Zimmette' ORDER BY varlik_no`)).rows.map((r) => r.varlik_no as string);
-  const dsr = await rolId(db, 'Bilgi İşlem Destek Sorumlusu'); const sahip = (await rolSahipleri(db, dsr)).length ? dsr : await rolId(db, 'Bilgi İşlem Müdürü');
+  const dsr = await rolId(db, 'Bilgi İşlem Uzmanı'); const sahip = (await rolSahipleri(db, dsr)).length ? dsr : await rolId(db, 'Bilgi İşlem Uzmanı');
   const son = new Date(`${new Date(Date.UTC(ist.getUTCFullYear(), ay + 1, 0)).toISOString().slice(0, 10)}T17:00:00+03:00`);
   await kartAc(db, { tur: 'Üç Aylık Cihaz Kontrolü', kategori: 'gorev', baslik: `${ceyrek} · Kurumsal Cihaz Kontrolü`, ozet: `${l.length} cihaz: ${l.slice(0, 40).join(', ')}${l.length > 40 ? ' …' : ''}. Ekran kilidi, şifreleme, güncelleme ve zimmet uyumunu kontrol ediniz.`, sahipRol: sahip, sonZaman: son, nesneTuru: 'Cihaz Kontrol Dönemi', nesneKimligi: ceyrek });
   return true;
@@ -193,15 +193,15 @@ export function destekYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1412: çözüm kaydı dört unsurla; kullanıcı doğrulamadan kayıt kapanmaz, sessizlik memnuniyet sayılmaz.
-  // YG-1645: Destek Sorumlusu çözemediği talebi gerekçeyle Bilgi İşlem Müdür Yardımcısına gönderir (yoksa Bilgi İşlem Müdürüne).
+  // YG-1645: Destek Sorumlusu çözemediği talebi gerekçeyle Bilgi İşlem Uzmanına gönderir (yoksa Bilgi İşlem Uzmanına).
   s.post('/destek/:id/ust-kademe', oturumlu, async (i, y) => {
     const o = i.oturum!; const a = await talep((i.params as { id: string }).id, o.kullanici); const gerekce = String(((i.body ?? {}) as { gerekce?: string }).gerekce ?? '').trim();
     if (!a || a.yetki !== 'cozen' || !(await btMi(o.kullanici))) return yok(y);
     if (['Çözüldü', 'Kapalı'].includes(a.t.durum)) return y.code(409).send({ hata: 'Talep çözülmüş veya kapalıdır.' });
     if (!gerekce) return y.code(400).send({ hata: 'Gönderme gerekçesini yazmanızı rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Destek Eskalasyonu' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [a.t.kimlik])).rowCount) return y.code(409).send({ hata: 'Talep üst kademeye gönderilmiştir.' });
-    const mya = await rolId(b.db, 'Bilgi İşlem Müdür Yardımcısı'); const hedef = (await rolSahipleri(b.db, mya)).length ? mya : await rolId(b.db, 'Bilgi İşlem Müdürü');
-    await kartAc(b.db, { tur: 'Destek Eskalasyonu', kategori: 'gorev', baslik: `${a.t.talep_no} · ${a.t.seviye} · Destek Sorumlusundan`, ozet: gerekce, oncelik: a.t.seviye === 'D1' ? 'Kritik' : 'Yüksek', sahipRol: hedef, sonZaman: a.t.cozum_son ? new Date(a.t.cozum_son) : undefined, nesneTuru: 'Destek Talebi', nesneKimligi: a.t.kimlik });
+    const hedef = await rolId(b.db, 'Ticari İşler Direktörü'); // R01: Bilgi İşlem kademeleri tek uzmanda birleşti; üst kademe Ticari İşler Direktörü
+    await kartAc(b.db, { tur: 'Destek Eskalasyonu', kategori: 'gorev', baslik: `${a.t.talep_no} · ${a.t.seviye} · Bilgi İşlem Uzmanından`, ozet: gerekce, oncelik: a.t.seviye === 'D1' ? 'Kritik' : 'Yüksek', sahipRol: hedef, sonZaman: a.t.cozum_son ? new Date(a.t.cozum_son) : undefined, nesneTuru: 'Destek Talebi', nesneKimligi: a.t.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Destek Üst Kademeye Gönderildi', nesneTuru: 'Destek Talebi', nesneKimligi: a.t.kimlik, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

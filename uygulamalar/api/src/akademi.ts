@@ -10,19 +10,19 @@ import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID, istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
-const IK = ['İnsan Kaynakları Müdürü', 'İnsan Kaynakları Sorumlusu']; const TURLER = ['Zorunlu', 'Oryantasyon', 'Rol Müfredatı', 'Saha Oryantasyonu', 'Seçimli'];
+const IK = ['İnsan Kaynakları Uzmanı']; const TURLER = ['Zorunlu', 'Oryantasyon', 'Rol Müfredatı', 'Saha Oryantasyonu', 'Seçimli'];
 const HAZIRLIK = 'Deneme Süresi Değerlendirmesi'; const KARAR = 'Deneme Süresi Kararı';
 
-/** YG-970: ilk amirden başlar; son karar personelde Direktör, müdürde GMY, direktörde CEO; hazırlayan son kararı vermez; İç Denetim Müdürü CEO'dadır. */
+/** YG-970: ilk amirden başlar; son karar personelde Direktör, müdürde GMY, direktörde CEO; hazırlayan son kararı vermez; Risk Uzmanı CEO'dadır. */
 export async function denemeZinciri(db: Db, rolKimlik: string): Promise<string[]> {
   const r = (await db.query(`SELECT rol_adi, kademe, rol_sahibi_birim birim FROM rol WHERE kimlik = $1`, [rolKimlik])).rows[0];
   if (r.rol_adi === 'CEO' || r.rol_sahibi_birim === 'Üst Yönetim') return [];
-  if (r.rol_adi === 'İç Denetim Müdürü') return [await rolId(db, 'CEO')];
+  if (r.rol_adi === 'Risk Uzmanı') return [await rolId(db, 'CEO')];
   const GMY = await rolId(db, 'Genel Müdür Yardımcısı'); const m = await onayMakami(db, rolKimlik);
   if (r.kademe === 'Direktör') return [GMY, await rolId(db, 'CEO')];
   if (r.kademe === 'Müdür') return m === GMY ? [GMY] : [m, GMY]; // ROL-3: GMY'ye doğrudan bağlı müdürde son karar GMY'dir
   const z: string[] = [];
-  if (r.kademe !== 'Müdür Yardımcısı') { const my = (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür Yardımcısı' LIMIT 1`, [r.birim])).rows[0]?.kimlik as string | undefined; if (my && my !== m && (await rolSahipleri(db, my)).length) z.push(my); }
+  if (r.kademe !== 'Müdür Yardımcısı') { const my = (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür Yardımcısı' AND rol_durumu = 'Aktif' LIMIT 1`, [r.birim])).rows[0]?.kimlik as string | undefined; if (my && my !== m && (await rolSahipleri(db, my)).length) z.push(my); }
   z.push(m);
   const mk = (await db.query(`SELECT kademe FROM rol WHERE kimlik = $1`, [m])).rows[0].kademe as string;
   if (m !== GMY) z.push(mk === 'Direktör' ? GMY : await onayMakami(db, m)); // ROL-3: müdürü GMY'ye bağlı birimde son karar GMY'dir
@@ -34,7 +34,7 @@ export async function denemeIsle(db: Pool, simdi = new Date()): Promise<number> 
   const { rows } = await db.query(`SELECT k.kullanici_ref, (k.ise_giris_tarihi + interval '2 months')::date bitis, h.ad_soyad FROM personel_karti k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.personel_durumu <> 'Ayrıldı' AND (k.ise_giris_tarihi + interval '2 months')::date BETWEEN $1::date AND $1::date + 14 AND NOT EXISTS (SELECT 1 FROM deneme_degerlendirme d WHERE d.personel_ref = k.kullanici_ref)`, [istanbulBugun(simdi)]);
   let n = 0;
   for (const p of rows) {
-    const rol = (await db.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [p.kullanici_ref])).rows[0]?.rol_ref as string | undefined;
+    const rol = (await db.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [p.kullanici_ref])).rows[0]?.rol_ref as string | undefined;
     if (!rol) continue;
     const z = await denemeZinciri(db, rol); if (!z.length) continue;
     if (!(await birKez(db, 'deneme_degerlendirme', p.kullanici_ref))) continue;

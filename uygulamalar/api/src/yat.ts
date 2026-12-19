@@ -90,7 +90,7 @@ export async function yatBulVeyaAc(c: Db, g: YatGirdisi, kullanici: string): Pro
     const { kartAc } = await import('./is_motoru.js');
     // YG-1528: Teknik Müdür teknik bilgiler için görüş verir (Onaya Gönder), BT ve Firma Yönetimi Direktörü ana veriye eklemeyi onaylar.
     const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Teknik Müdür'`)).rows[0]?.kimlik as string | undefined;
-    const btd = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'`)).rows[0]?.kimlik as string | undefined;
+    const btd = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0]?.kimlik as string | undefined;
     if (rol) await kartAc(c, { tur: 'Marka Model Onayı', baslik: `Marka–Model Listesine Ekleme · ${md} ${mo}`, ozet: `${md} / ${mo}`, hazirlayan: kullanici, zincir: btd ? [rol, btd] : [rol], nesneTuru: 'Yat', nesneKimligi: rows[0].kimlik });
   }
   return { kimlik: rows[0].kimlik, yeni: true };
@@ -221,10 +221,10 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
       dosyalar: await q(`SELECT DISTINCT d.dosya_no, d.statu, d.olusturma_zamani FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik WHERE y.yat_sahibi_ref = $1 OR t.taraf_ref = $1 ORDER BY d.olusturma_zamani DESC LIMIT 50`),
     };
   });
-  // YG-926: taraf pasife alınır (gerekçeyle); pasif yat sahibiyle yeni dosya açılmaz. Operasyon Müdürü veya Müşteri ve Paydaş İlişkileri Müdürü.
+  // YG-926: taraf pasife alınır (gerekçeyle); pasif yat sahibiyle yeni dosya açılmaz. Operasyon Müdürü veya Müşteri ve Paydaş Gelişim Uzmanı.
   s.post('/taraf/:no/pasif', ihbarci, async (i, y) => {
     const o = i.oturum!; const { no } = i.params as { no: string }; const g = (i.body ?? {}) as { pasif?: boolean; gerekce?: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Operasyon Müdürü', 'Müşteri ve Paydaş İlişkileri Müdürü')`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Tarafı Operasyon Müdürü veya Müşteri ve Paydaş İlişkileri Müdürü pasife alır.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Operasyon Müdürü', 'Müşteri ve Paydaş Gelişim Uzmanı')`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Tarafı Operasyon Müdürü veya Müşteri ve Paydaş Gelişim Uzmanı pasife alır.' });
     if (typeof g.pasif !== 'boolean' || (g.pasif && !g.gerekce?.trim())) return y.code(400).send({ hata: 'Durum ve gerekçe zorunludur.' });
     const r = await b.db.query(`UPDATE taraf SET pasif = $2, pasif_gerekcesi = $3, pasif_yapan_ref = $4, pasif_zamani = now() WHERE taraf_no = $1 RETURNING kimlik`, [no, g.pasif, g.gerekce?.trim() || null, o.kullanici]);
     if (!r.rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });

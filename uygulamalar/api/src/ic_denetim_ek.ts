@@ -9,7 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 
-const IDM = 'İç Denetim Müdürü'; const ID = 'İç Denetçi'; const CEO = 'CEO';
+const IDM = 'Risk Uzmanı'; const ID = 'Risk Uzmanı'; const CEO = 'CEO';
 const PLAN = 'Yıllık İç Denetim Planı';
 
 kapanisKaydet(PLAN, async (c, k, karar) => {
@@ -17,7 +17,7 @@ kapanisKaydet(PLAN, async (c, k, karar) => {
   if (d) await c.query(`UPDATE ic_denetim_plani SET durum = $2, onay_zamani = CASE WHEN $2 = 'Yürürlükte' THEN now() END WHERE kimlik = $1::uuid`, [k.nesne_kimligi, d]);
 });
 
-/** YG-1676: her Aralık'ın ilk günü İç Denetim Müdürüne gelecek yılın planını hazırlama görevi düşer (ay sonuna kadar). */
+/** YG-1676: her Aralık'ın ilk günü Risk Uzmanına gelecek yılın planını hazırlama görevi düşer (ay sonuna kadar). */
 export async function denetimPlaniGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
   if (istanbulAy(simdi) !== 11) return false;
   const yil = istanbulYil(simdi) + 1;
@@ -28,7 +28,7 @@ export async function denetimPlaniGorevi(db: Pool, simdi = new Date()): Promise<
 }
 
 /**
- * YG-1676: yıllık plan İç Denetim Müdürünce hazırlanır, CEO onayıyla yürürlüğe girer.
+ * YG-1676: yıllık plan Risk Uzmanınca hazırlanır, CEO onayıyla yürürlüğe girer.
  * YG-1680: bulgu takip denetiminde denetçinin "Etkin" kaydıyla kapanır; Müdür kapanış durumunu CEO'ya raporlar.
  */
 export function icDenetimEkYollari(s: FastifyInstance, b: Baglam) {

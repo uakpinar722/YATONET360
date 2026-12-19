@@ -5,7 +5,7 @@ import { damga } from './bicim';
 
 type Oneri = { kimlik: string; oneri_icerigi: string; karar: string | null; olusturma_zamani: string };
 
-/** YG-1108: İnsan Kaynakları Müdürü yapay zekâdan kurgusal eğitim senaryosu ister; kabul edilen öneri pasif senaryo taslağı olarak eklenir. */
+/** YG-1108: İnsan Kaynakları Uzmanı yapay zekâdan kurgusal eğitim senaryosu ister; kabul edilen öneri pasif senaryo taslağı olarak eklenir. */
 export function YzSenaryo() {
   const [l, setL] = useState<Oneri[] | null>(null); const [konu, setKonu] = useState(''); const [rol, setRol] = useState(''); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => void istek<Oneri[]>('/egitim/yz/senaryolar').then(setL).catch(() => setL(null));

@@ -13,8 +13,9 @@ export async function silsileUstleri(db: Db, rol: string, dahil = false): Promis
   for (const x of (await db.query(`SELECT kimlik, kademe FROM rol WHERE rol_sahibi_birim = $1 AND kimlik <> $2 AND rol_durumu = 'Aktif' AND kademe = ANY($3)`, [r.rol_sahibi_birim, rol, ['Yönetici', 'Müdür Yardımcısı', 'Müdür']])).rows)
     if (SIRA[x.kademe]! > sira) roller.push(x.kimlik);
   if (sira < 4) {
-    const mudur = r.kademe === 'Müdür' ? rol : (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür' LIMIT 1`, [r.rol_sahibi_birim])).rows[0]?.kimlik;
-    const d = mudur ? await onayMakami(db, mudur).catch(() => null) : null;
+    const mudur = r.kademe === 'Müdür' ? rol : (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür' AND rol_durumu = 'Aktif' LIMIT 1`, [r.rol_sahibi_birim])).rows[0]?.kimlik;
+    // R01: Müdürlüğü olmayan birimde (uzmanlar) bağlı Direktör doğrudan bilgilenir.
+    const d = mudur ? await onayMakami(db, mudur).catch(() => null) : ['Uzman', 'Uygulama', 'Sorumlu'].includes(r.kademe) ? await onayMakami(db, rol).catch(() => null) : null;
     if (d && d !== rol) roller.push(d);
   }
   const kisiler = new Set<string>();
@@ -29,11 +30,11 @@ export async function silsileBildir(db: Db, rol: string, g: { olay: string; basl
   return k.length;
 }
 
-// YG-1555: yeni dosyada Normal ve Planlı öncelikte Operasyon Yöneticisi ve Teknik Yöneticiye; Kritik ve Yüksekte iki silsilenin tamamına bilgi.
+// YG-1555: yeni dosyada Normal ve Planlı öncelikte Operasyon Müdürü ve Teknik Müdüre; Kritik ve Yüksekte iki silsilenin tamamına bilgi.
 acilisKancasi(async (c, dosya, _web, yapan) => {
   const d = (await c.query(`SELECT dosya_no, oncelik, kisa_teknik_tanim FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; if (!d) return;
   const rol = async (ad: string) => (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0]?.kimlik as string | undefined;
-  const oy = await rol('Operasyon Yöneticisi'); const ty = await rol('Teknik Yönetici');
+  const oy = await rol('Operasyon Müdürü'); const ty = await rol('Teknik Müdür');
   const kisiler = new Set<string>();
   for (const r of [oy, ty]) if (r) {
     for (const k of await rolSahipleri(c, r)) kisiler.add(k);

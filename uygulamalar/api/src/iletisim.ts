@@ -35,7 +35,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
   s.post('/surum-notu', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { surum?: string; notlar?: string; acil?: boolean; bilet?: string };
     const roller = await kullaniciRolleri(b.db, o.kullanici);
-    if (o.grup !== 'LGM İç Rolü' || !roller.some((r) => ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'].includes(r.rol_adi))) return y.code(403).send({ hata: 'Sürüm notunu Sistem Yöneticisi veya Bilgi İşlem Müdürü yayımlar.' });
+    if (o.grup !== 'LGM İç Rolü' || !roller.some((r) => ['Bilgi İşlem Uzmanı'].includes(r.rol_adi))) return y.code(403).send({ hata: 'Sürüm notunu Bilgi İşlem Uzmanı yayımlar.' });
     if (!g.surum?.trim() || !g.notlar?.trim()) return y.code(400).send({ hata: 'Sürüm numarası ve sürüm notu zorunludur.' });
     if (g.bilet && !/^[0-9a-f-]{36}$/i.test(g.bilet)) return y.code(400).send({ hata: 'Değişiklik bileti geçersizdir.' });
     if ((await b.db.query(`SELECT 1 FROM yazilim_surumu WHERE surum = $1`, [g.surum.trim()])).rowCount) return y.code(409).send({ hata: 'Bu sürüm numarası kayıtlıdır.' });
@@ -44,7 +44,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const d = (await c.query(`INSERT INTO duyuru (baslik, govde, zorunlu, kapsam, yayimlayan_ref, durum) VALUES ($1,$2,false,'Tümü',$3,'Yayında') RETURNING kimlik`, [`Sürüm ${g.surum.trim()}`, g.notlar.trim(), o.kullanici])).rows[0].kimlik;
       const r = (await c.query(`INSERT INTO yazilim_surumu (surum, notlar, acil, degisiklik_bileti_ref, duyuru_ref, sonradan_onay, yayimlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.surum.trim(), g.notlar.trim(), Boolean(g.acil), g.bilet ?? null, d, g.acil ? 'Onay Bekliyor' : null, o.kullanici])).rows[0].kimlik;
-      if (g.acil) await kartAc(c, { tur: 'Acil Platform Değişikliği', baslik: `Sürüm ${g.surum.trim()} · Acil Değişiklik (Sonradan Onay)`, ozet: g.notlar.trim().slice(0, 200), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(c, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')], nesneTuru: 'Yazılım Sürümü', nesneKimligi: r });
+      if (g.acil) await kartAc(c, { tur: 'Acil Platform Değişikliği', baslik: `Sürüm ${g.surum.trim()} · Acil Değişiklik (Sonradan Onay)`, ozet: g.notlar.trim().slice(0, 200), oncelik: 'Yüksek', hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], nesneTuru: 'Yazılım Sürümü', nesneKimligi: r });
       await c.query('COMMIT');
       return { kimlik: r, duyuru: d };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
@@ -86,7 +86,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
         const kart = await kartAc(c, { tur: 'Duyuru Yayımı', baslik: `Dış Duyuru Onayı · ${baslik.trim()}`, ozet: govde?.trim() || undefined, hazirlayan: o.kullanici, zincir: [await onayMakami(c, (ust ?? roller[0]!).kimlik)], nesneTuru: 'duyuru', nesneKimligi: id });
         await c.query(`UPDATE duyuru SET is_karti_ref = $2 WHERE kimlik = $1`, [id, kart]);
       }
-      { const sahip = kapsam === 'LGM' ? 'İnsan Kaynakları Müdürü' : 'Müşteri ve Paydaş İlişkileri Müdürü'; const sr = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [sahip])).rows[0]?.kimlik; // YG-562
+      { const sahip = kapsam === 'LGM' ? 'İnsan Kaynakları Uzmanı' : 'Müşteri ve Paydaş Gelişim Uzmanı'; const sr = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [sahip])).rows[0]?.kimlik; // YG-562
         const al = sr ? (await rolSahipleri(c, sr)).filter((x) => x !== o.kullanici) : []; if (al.length) await bildir(c, { olay: `duyuru-sahip:${id}`, kullanicilar: al, baslik: `Duyuru${dogrudan ? ' Yayımlandı' : ' Onaya Gönderildi'}: ${baslik.trim()}`, ozet: `Kapsam: ${kapsam}` }); }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: dogrudan ? 'Duyuru Yayımlandı' : 'Duyuru Onaya Gönderildi', nesneTuru: 'duyuru', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

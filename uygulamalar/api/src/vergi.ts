@@ -18,17 +18,17 @@ import { R2 } from './para.js';
 import { yabanciBayrakliMi } from './bayrak.js';
 
 type Db = Pool | PoolClient;
-const MFM = 'Muhasebe ve Finans Müdürü'; const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
+const MFM = 'Ticari İşler Direktörü' /* R01: eski Muhasebe ve Finans Müdürünün vergi profili ve istisna kararı Direktörde */; const TICARI = 'Muhasebe ve Finans Uzmanı';
 const AYRI_TURLER = ['Acil Tedbir', 'Keşif Söküm-Montaj', 'Bekleme ve Muhafaza'];
 const TALEP_TURU: Record<string, string> = { 'Acil Tedbir': 'Acil Tedbir Bedeli', 'Keşif Söküm-Montaj': 'Ara Ödeme', 'Bekleme ve Muhafaza': 'Ara Ödeme' };
 
 const mfmMi = async (db: Db, k: string) => Boolean((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, MFM])).rowCount);
-// Dayanak belgeyi yalnız Muhasebe ve Finans Müdürü yükler ve görür; bağ kimliği sigorta şirketi adı veya taraf numarasıdır.
+// Dayanak belgeyi yalnız Muhasebe ve Finans Uzmanı yükler ve görür; bağ kimliği sigorta şirketi adı veya taraf numarasıdır.
 belgeBagiKaydet('Vergi Dayanağı', async (db, k) => (await mfmMi(db, k) ? 'tamam' : 'yetkisiz'));
 
 export interface KdvSonucu { durum: 'Standart KDV' | 'KDV tevkifatlı' | 'KDV istisnası'; tevkifat: { pay: number; payda: number } | null; kapsam?: 'Tam' | 'Malzeme'; aciklama?: string; tevkifatSiniriEur?: number | null }
 
-/** YG-1487: Keşif Teklifi onaylanınca Ticari Sorumluya Keşif Ücreti Ödeme Talebi görevi (ONY-24 doğan görevi; silsile MFM → TİD, limit üstü GMY/CEO). */
+/** YG-1487: Keşif Teklifi onaylanınca Muhasebe ve Finans Uzmanına Keşif Ücreti Ödeme Talebi görevi (ONY-24 doğan görevi; silsile MFM → TİD, limit üstü GMY/CEO). */
 onaySonucKaydet('ONY-24', async (c, t, karar) => {
   if (karar !== 'Onaylandı' || !t.dosya_ref) return;
   const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_no;
@@ -84,7 +84,7 @@ export function kdvHesapla(matrah: number, malzemeMatrahi: number, oran: number,
 
 /**
  * MC-8 (muhasebeci görüşü, CEO 17.12.2026): ıslak veya güvenli e-imzalı bedelli belge (teklif kabulü, iş emri kabulü, sözleşme) nispi damga vergisi doğurur
- * (DVK, binde oranı parametrede); SMS/portal koduyla verilen onaylar doğurmaz. Vergiyi LGM öder; beyan için Muhasebe ve Finans Yöneticisine görev açılır.
+ * (DVK, binde oranı parametrede); SMS/portal koduyla verilen onaylar doğurmaz. Vergiyi LGM öder; beyan için Muhasebe ve Finans Uzmanına görev açılır.
  */
 export async function damgaVergisiGorevi(c: Db, g: { dosya: string | null; belge: string; tutarEur: number; nesneTuru: string; nesneKimligi: string }): Promise<void> {
   if (!(g.tutarEur > 0)) return;
@@ -92,7 +92,7 @@ export async function damgaVergisiGorevi(c: Db, g: { dosya: string | null; belge
   if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Damga Vergisi Beyanı' AND nesne_kimligi = $1`, [g.nesneKimligi])).rowCount) return;
   const no = g.dosya ? (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_no : null;
   const dv = R2((g.tutarEur * binde) / 1000);
-  await kartAc(c, { tur: 'Damga Vergisi Beyanı', kategori: 'gorev', baslik: `${no ? `${no} · ` : ''}Damga Vergisi: ${g.belge}`, ozet: `İmzalı bedelli belge. KDV hariç ${tutar(g.tutarEur)} EUR × binde ${String(binde).replace('.', ',')} ≈ ${tutar(dv)} EUR. Belge tarihindeki kurla TL'ye çevrilip izleyen ayın beyannamesinde beyan edilir.`, sahipRol: await rolId(c, 'Muhasebe ve Finans Yöneticisi'), nesneTuru: g.nesneTuru, nesneKimligi: g.nesneKimligi });
+  await kartAc(c, { tur: 'Damga Vergisi Beyanı', kategori: 'gorev', baslik: `${no ? `${no} · ` : ''}Damga Vergisi: ${g.belge}`, ozet: `İmzalı bedelli belge. KDV hariç ${tutar(g.tutarEur)} EUR × binde ${String(binde).replace('.', ',')} ≈ ${tutar(dv)} EUR. Belge tarihindeki kurla TL'ye çevrilip izleyen ayın beyannamesinde beyan edilir.`, sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı'), nesneTuru: g.nesneTuru, nesneKimligi: g.nesneKimligi });
 }
 
 export function vergiYollari(s: FastifyInstance, b: Baglam) {
@@ -103,12 +103,12 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-879: profil o şirketin faturalarına kendiliğinden uygulanır; değişiklik yalnız yürürlük tarihinden sonrakilere; eski profil silinmez.
   s.get('/sigorta-vergi-profili', oturumlu, async (i, y) => {
-    if (!(await mfmMi(b.db, i.oturum!.kullanici))) return yok(y);
+    if (!(await mfmMi(b.db, i.oturum!.kullanici)) && !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [i.oturum!.kullanici, TICARI])).rowCount) return yok(y); // R01: Uzman görür, Direktör kaydeder
     return (await b.db.query(`SELECT sigortaci_adi, kdv_uygulamasi, tevkifat_pay, tevkifat_payda, yururluk::text FROM sigorta_vergi_profili ORDER BY sigortaci_adi, yururluk DESC`)).rows;
   });
   s.post('/sigorta-vergi-profili', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { sigortaci?: string; uygulama?: string; pay?: number; payda?: number; yururluk?: string; belge?: string };
-    if (!(await mfmMi(b.db, o.kullanici))) return y.code(403).send({ hata: 'Vergi profilini Muhasebe ve Finans Müdürü kaydeder.' });
+    if (!(await mfmMi(b.db, o.kullanici))) return y.code(403).send({ hata: 'Vergi profilini Ticari İşler Direktörü kaydeder.' });
     if (!g.sigortaci?.trim() || !g.yururluk || !['Standart KDV', 'KDV tevkifatlı'].includes(g.uygulama ?? '')) return y.code(400).send({ hata: 'Sigorta şirketi, KDV uygulaması ve yürürlük tarihini girmenizi rica ederiz.' });
     if (g.uygulama === 'KDV tevkifatlı' && !(Number(g.pay) > 0 && Number(g.payda) > 0 && Number(g.pay) <= Number(g.payda))) return y.code(400).send({ hata: 'Tevkifat oranını pay ve payda olarak girmenizi rica ederiz.' });
     if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Profili kaydetmek için mali müşavir görüşünü veya özelgeyi eklemenizi rica ederiz.' });
@@ -122,7 +122,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
   // YG-881: istisna yazısı ve bitiş tarihi; süre dolunca kdvBelirle istisnayı uygulamaz.
   s.post('/taraf-kdv-istisna', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; belge?: string; bitis?: string };
-    if (!(await mfmMi(b.db, o.kullanici))) return y.code(403).send({ hata: 'İstisna yazısını Muhasebe ve Finans Müdürü kaydeder.' });
+    if (!(await mfmMi(b.db, o.kullanici))) return y.code(403).send({ hata: 'İstisna yazısını Ticari İşler Direktörü kaydeder.' });
     if (!g.tarafNo?.trim() || !g.bitis || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Taraf no, istisna yazısı ve geçerlilik bitişini girmenizi rica ederiz.' });
     const r = await tarafGuncelle(b.db, { taraf_no: g.tarafNo.trim() }, { kdv_istisna_belge_ref: g.belge, kdv_istisna_bitis: g.bitis }, ['kimlik']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Bu numarada taraf kaydı bulunamadı.' });
@@ -135,7 +135,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { bolgeDisi?: number };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT dosya_no, dosya_niteligi, yazisma_dili, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
-    if (d.dosya_sorumlusu_ref !== o.kullanici && !(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Keşif Teklifini Dosya Sorumlusu veya Ticari Sorumlu gönderir.' });
+    if (d.dosya_sorumlusu_ref !== o.kullanici && !(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Keşif Teklifini Dosya Sorumlusu veya Muhasebe ve Finans Uzmanı gönderir.' });
     if (d.dosya_niteligi === 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Sigortalı dosyada yat sahibinden keşif onayı alınmasına gerek yoktur.' });
     if ((await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-24' AND durum IN ('Bekliyor', 'Onaylandı') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Bu dosyada Keşif Teklifi onayı bulunmaktadır.' });
     const t = (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif ORDER BY (telefon IS NOT NULL OR eposta IS NOT NULL) DESC LIMIT 1`, [id])).rows[0];
@@ -157,7 +157,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/kesif-ucreti', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { bolgeDisi?: number; sonTarih?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Keşif Ücreti talebini Ticari Sorumlu hazırlar.' });
+    if (!(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Keşif Ücreti talebini Muhasebe ve Finans Uzmanı hazırlar.' });
     const d = (await b.db.query(`SELECT dosya_no, dosya_niteligi FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (d.dosya_niteligi === 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Sigortanın yaptırdığı keşif sigorta şirketine faturalanır.' });
     if (!g.sonTarih) return y.code(400).send({ hata: 'Son ödeme tarihini girmenizi rica ederiz.' });
@@ -165,7 +165,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     const tut = R2(await parametre(b.db, 'kesif_ucreti_eur') + (Number(g.bolgeDisi) > 0 ? Number(g.bolgeDisi) : 0));
     return islem(async (c) => {
       const r = (await odemeTalebiKayitEkle(c, { dosya_ref: id, tur: 'Keşif Ücreti', tutar_eur: tut, muhatap: 'Yat Sahibi', son_tarih: g.sonTarih, hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
-      await kartAc(c, { tur: 'Ödeme Talebi', baslik: `${d.dosya_no} · Keşif Ücreti`, ozet: `${tutar(tut)} EUR`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, tut)), nesneTuru: 'Ödeme Talebi', nesneKimligi: r.kimlik });
+      await kartAc(c, { tur: 'Ödeme Talebi', baslik: `${d.dosya_no} · Keşif Ücreti`, ozet: `${tutar(tut)} EUR`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, ['Ticari İşler Direktörü'], await sonMakam(c, tut)), nesneTuru: 'Ödeme Talebi', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, tutar: tut };
     });
   });
@@ -174,7 +174,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/kesif-faturasi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tutar?: number };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Proformayı Ticari Sorumlu hazırlar.' });
+    if (!(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Proformayı Muhasebe ve Finans Uzmanı hazırlar.' });
     const d = (await b.db.query(`SELECT d.dosya_no, d.dosya_niteligi, s.sigorta_hasar_dosya_no, e.tutar_eur::float ek1 FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN sigorta_kesif_bedeli e ON lower(e.sigortaci_adi) = lower(trim(s.sigortaci_adi)) WHERE d.kimlik = $1`, [id])).rows[0];
     if (d.dosya_niteligi !== 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Bu dosya sigorta bağlantılı değildir.' });
     if (!d.sigorta_hasar_dosya_no) return y.code(409).send({ hata: 'Sigortaya fatura için Hasar dosya numarası bekleniyor.' });
@@ -187,7 +187,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const no = await altNumara(c, d.dosya_no, 'OT');
       const r = (await musteriFaturasiKayitEkle(c, { proforma_no: no, dosya_ref: id, muhatap: 'Sigorta Şirketi', kdv_haric_eur: g.tutar, kdv_eur: h.kdv, toplam_eur: h.toplam, kdv_durumu: s0.durum, kdv_orani: oran, kdv_matrahi_eur: h.taban, tevkifat_orani: s0.tevkifat ? `${s0.tevkifat.pay}/${s0.tevkifat.payda}` : null, tevkifat_eur: h.tevkifat, aciklama: 'Keşif Bedeli', hazirlayan_ref: o.kullanici }, ['kimlik'])).rows[0];
-      await kartAc(c, { tur: 'Proforma', baslik: `${no} · Keşif Bedeli Proforması`, ozet: `${tutar(Number(g.tutar))} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, Number(g.tutar))), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
+      await kartAc(c, { tur: 'Proforma', baslik: `${no} · Keşif Bedeli Proforması`, ozet: `${tutar(Number(g.tutar))} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, ['Ticari İşler Direktörü'], await sonMakam(c, Number(g.tutar))), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, proformaNo: no };
     });
   });
@@ -218,7 +218,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
       await belgeUret(c, { tur: 'Ödeme Sorumluluğu', nesne: t.kimlik, dosya: k.dosya_ref });
       const yt = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [k.dosya_ref])).rows[0];
       if (yt && !k.vefat_isareti) await yatTarafinaYaz(c, { olay: `bld30:${t.kimlik}`, kod: 'BLD-30', dil: dilKod(k.yazisma_dili), konu: `${k.dosya_no} Ödeme Sorumluluğu Bildirimi`, telefon: yt.telefon, eposta: yt.eposta, alanlar: { 'Dosya No': k.dosya_no, 'File No': k.dosya_no, 'bağlantı': b.webAdresi, link: b.webAdresi } });
-      if (k.vefat_isareti) await kartAc(c, { tur: 'Vefat Alacak Askısı', kategori: 'islem', baslik: `${k.dosya_no} · Ödeme Sorumluluğu Askıda`, sahipRol: await rolId(c, 'Hukuk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref });
+      if (k.vefat_isareti) await kartAc(c, { tur: 'Vefat Alacak Askısı', kategori: 'islem', baslik: `${k.dosya_no} · Ödeme Sorumluluğu Askıda`, sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: k.dosya_ref });
       return { durum: 'Yat Sahibine Aktarıldı', odemeTalebi: t.kimlik, sonTarih: gunAy(g.sonTarih!) };
     });
   });

@@ -13,8 +13,8 @@ import { tcknGecerli, vergiNoGecerli } from '../src/yat.js';
 
 const VT = 'yatonet360_test11'; const PAROLA = 'Sinama-Parolasi-2026!'; const D = '@deneme.yatonet.local';
 const KADRO: Record<string, string> = {
-  ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', omy: 'Operasyon Müdür Yardımcısı', opm: 'Operasyon Müdürü',
-  tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tmy: 'Teknik Müdür Yardımcısı', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', saha: 'Saha Sorumlusu',
+  ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü',
+  tu: 'Teknik Uzman', ty: 'Teknik Müdür', tmy: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', saha: 'Saha Koordinatörü',
 };
 let s: FastifyInstance; let sup: pg.Client; let db: pg.Pool;
 const sms = new DenemeKutusu(null), posta = new DenemeKutusu(null);
@@ -47,7 +47,7 @@ const dosyaAc = async (e: object = {}, ac: object = {}) => {
 };
 const ata = async (id: string, kim: string, rol: string, yapan: string, e: object = {}) => ist('POST', `/api/dosya/${id}/ekip`, await gir(yapan), { kullanici: K[kim], rol, ...e });
 const ekipKur = async (id: string) => {
-  for (const [kim, rol, yapan] of [['ds', 'Dosya Sorumlusu', 'opm'], ['oy', 'Operasyon Yöneticisi', 'opm'], ['tu', 'Teknik Uzman', 'tm'], ['ty', 'Teknik Yönetici', 'tm']] as const) {
+  for (const [kim, rol, yapan] of [['ds', 'Dosya Sorumlusu', 'opm'], ['oy', 'Operasyon Müdürü', 'opm'], ['tu', 'Teknik Uzman', 'tm'], ['ty', 'Teknik Müdür', 'tm']] as const) {
     const r = await ata(id, kim, rol, yapan); expect(r.statusCode, r.body).toBe(200);
   }
 };
@@ -179,7 +179,7 @@ describe('ihbar kaydı (YG-006, YG-020, YG-033)', () => {
     expect((await ist('POST', '/api/ihbar', c, ihbarGovde({ cevaplar: { [SORU_ILER]: 'Evet' }, oncelik: 'Normal' }))).statusCode).toBe(400);
     expect((await ist('POST', '/api/ihbar', c, ihbarGovde({ oncelik: 'Yüksek', oncelikGerekcesi: 'Yat programı' }))).json().oncelik).toBe('Yüksek');
   });
-  it('Kritik: Operasyon Yöneticisine teyit kartı, Operasyon Müdürüne acil bildirim, ilk yanıt 30 dakika', async () => {
+  it('Kritik: Operasyon Müdürüne teyit kartı, Operasyon Müdürüne acil bildirim, ilk yanıt 30 dakika', async () => {
     const t = await ihbar({ acil: true });
     expect(t.oncelik).toBe('Kritik');
     const k = await kart('Kritik Öncelik Teyidi', t.kimlik);
@@ -340,15 +340,15 @@ describe('dosya ekibi (YG-047, YG-048, YG-146, YG-1530)', () => {
     const y = await dosyaAc({ yat: { adi: 'Eksik Yüksek', markaDiger: 'X', modelDiger: 'Y', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' }, oncelik: 'Yüksek', oncelikGerekcesi: 'G' });
     expect((await ata(y.kimlik, 'tu', 'Teknik Uzman', 'tm')).statusCode).toBe(200);
   });
-  it('kapasite: %80 uyarı, %100 atama reddi; Saha Sorumlusu en fazla 3', async () => {
+  it('kapasite: %80 uyarı, %100 atama reddi; Saha Koordinatörü en fazla 3', async () => {
     const a = await dosyaAc(); const b = await dosyaAc(); const c = await dosyaAc(); const e = await dosyaAc();
-    expect((await ata(a.kimlik, 'saha', 'Saha Sorumlusu', 'tm')).statusCode).toBe(200);
-    expect((await ata(b.kimlik, 'saha', 'Saha Sorumlusu', 'tm')).statusCode).toBe(200);
-    const u = await ata(c.kimlik, 'saha', 'Saha Sorumlusu', 'tm');
+    expect((await ata(a.kimlik, 'saha', 'Saha Koordinatörü', 'tm')).statusCode).toBe(200);
+    expect((await ata(b.kimlik, 'saha', 'Saha Koordinatörü', 'tm')).statusCode).toBe(200);
+    const u = await ata(c.kimlik, 'saha', 'Saha Koordinatörü', 'tm');
     expect(u.json().uyari).toContain('%100');
     expect((await sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'İş Yükü Uyarısı%'`, [K.opm])).rows[0].n).toBeGreaterThanOrEqual(1); // T-YG543-YUK
-    expect((await ata(e.kimlik, 'saha', 'Saha Sorumlusu', 'tm')).statusCode).toBe(409);
-    const o = (await ist('GET', `/api/dosya/${e.kimlik}/ekip-oneri?rol=${encodeURIComponent('Saha Sorumlusu')}`, await gir('tm'))).json();
+    expect((await ata(e.kimlik, 'saha', 'Saha Koordinatörü', 'tm')).statusCode).toBe(409);
+    const o = (await ist('GET', `/api/dosya/${e.kimlik}/ekip-oneri?rol=${encodeURIComponent('Saha Koordinatörü')}`, await gir('tm'))).json();
     expect(o[0].oran).toBe(100);
   });
 });
@@ -690,9 +690,9 @@ describe('yat belgeleri ve kışlama (YG-098)', () => {
 describe('görev ayrılığı (YG-054)', () => {
   it('atayan kendini dosya rolüne atamaz; aynı dosyada uygulayan ve kontrol eden aynı kişi olamaz', async () => {
     const d = await dosyaAc();
-    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Operasyon Yöneticisi' ON CONFLICT DO NOTHING`, [K.opm]);
-    const r = await ata(d.kimlik, 'opm', 'Operasyon Yöneticisi', 'opm'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Görev ayrılığı');
-    await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Kontrolör',$3)`, [d.kimlik, K.tu, K.tm]);
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü' ON CONFLICT DO NOTHING`, [K.opm]);
+    const r = await ata(d.kimlik, 'opm', 'Operasyon Müdürü', 'opm'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Görev ayrılığı');
+    await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d.kimlik, K.tu, K.tm]);
     const r2 = await ata(d.kimlik, 'tu', 'Teknik Uzman', 'tm'); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('uygulayan ve kontrol eden');
   });
 });

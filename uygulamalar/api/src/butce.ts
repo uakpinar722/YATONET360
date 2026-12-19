@@ -16,7 +16,7 @@ import { istanbulYil, istanbulAy } from './yat.js';
  * hazırlık görevleri ve koordinasyon toplantıları sistemce açılır, nihai onay toplantısı Aralık ayının ikinci haftasıdır.
  * Gelecek yılın tatil ve arife takvimi de Kasım içinde tamamlanır (TAT-1).
  */
-const GMY = 'Genel Müdür Yardımcısı'; const MFM = 'Muhasebe ve Finans Müdürü'; const TID = 'Ticari İşler Direktörü';
+const GMY = 'Genel Müdür Yardımcısı'; const MFM = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü';
 export const KATEGORILER = ['Personel', 'Eğitim', 'Ekipman', 'BT ve Lisans', 'Seyahat', 'Danışmanlık ve Hizmet', 'Pazarlama', 'Yatırım', 'Diğer'];
 
 type Asama = { kod: string; tpl: string; ad: string; ay: number; gun: [number, number]; dk: number; baskan: string; roller: string[]; direktorler: boolean; gundem: string[] };
@@ -29,11 +29,11 @@ export const ASAMALAR: Asama[] = [
     'Birim bütçe talebi kalemleri ve son tarihleri',
     'Gelecek yıl resmî tatil ve arife takviminin 30 Kasıma kadar tamamlanması',
     'Görev ve sorumlulukların dağıtımı'] },
-  { kod: 'B2', tpl: 'TPL-11', ad: 'Birim Bütçe Talepleri', ay: 10, gun: [17, 23], dk: 120, baskan: GMY, roller: [GMY, MFM, 'İnsan Kaynakları Müdürü', 'Bilgi İşlem Müdürü'], direktorler: true, gundem: [
+  { kod: 'B2', tpl: 'TPL-11', ad: 'Birim Bütçe Talepleri', ay: 10, gun: [17, 23], dk: 120, baskan: GMY, roller: [GMY, MFM, 'İnsan Kaynakları Uzmanı', 'Bilgi İşlem Uzmanı'], direktorler: true, gundem: [
     'Bütçe varsayımlarının kesinleştirilmesi',
     'Direktörlüklerin birim bütçe talepleri: personel, eğitim, ekipman, BT ve lisans, seyahat, danışmanlık ve hizmet, pazarlama, yatırım',
-    'Personel planı (İnsan Kaynakları Müdürü)',
-    'BT ve lisans planı (Bilgi İşlem Müdürü)',
+    'Personel planı (İnsan Kaynakları Uzmanı)',
+    'BT ve lisans planı (Bilgi İşlem Uzmanı)',
     'Taleplerin gelir tahminiyle dengelenmesi; öncelik ve kısıntı önerileri',
     'Konsolide taslak için düzeltme listesi'] },
   { kod: 'B3', tpl: 'TPL-11', ad: 'Yıl Sonu Tahmini ve Konsolide Bütçe Taslağı', ay: 11, gun: [1, 7], dk: 120, baskan: GMY, roller: [GMY, MFM], direktorler: true, gundem: [
@@ -85,8 +85,8 @@ export async function butceDonemiIsle(db: Pool, simdi = new Date()): Promise<num
   await gorev(GMY, `${yil + 1} Bütçe Varsayımları`, 'EUR/TL kuru, enflasyon, ücret artışı, dosya hacmi ve hizmet karması varsayımlarını Açılış Toplantısına hazırlamanız rica olunur.', gunOnce(t.B1!, 1));
   await gorev(GMY, `${yil + 1} Tatil ve Arife Takvimi`, 'Gelecek yılın resmî tatil ve arife günlerini 30 Kasıma kadar takvime girmeniz rica olunur.', new Date(Date.UTC(yil, 10, 30, 15)));
   for (const r of (await db.query(`SELECT rol_adi FROM rol WHERE kademe = 'Direktör' ORDER BY rol_adi`)).rows) await gorev(r.rol_adi, `${yil + 1} Birim Bütçe Talebi`, 'Direktörlüğünüzün bütçe talebini kalem, tutar ve gerekçesiyle Bütçe ekranına girmeniz rica olunur.', gunOnce(t.B2!, 2));
-  await gorev('İnsan Kaynakları Müdürü', `${yil + 1} Personel Planı`, 'Kadro, işe alım, ücret artışı ve eğitim planını Birim Bütçe Talepleri Toplantısına hazırlamanız rica olunur.', gunOnce(t.B2!, 2));
-  await gorev('Bilgi İşlem Müdürü', `${yil} Demirbaş ve BT Varlık Sayımı; ${yil + 1} BT ve Lisans Planı`, 'Sayım sonucunu ve lisans yenilemelerini bütçe çalışmasına hazırlamanız rica olunur.', gunOnce(t.B2!, 2));
+  await gorev('İnsan Kaynakları Uzmanı', `${yil + 1} Personel Planı`, 'Kadro, işe alım, ücret artışı ve eğitim planını Birim Bütçe Talepleri Toplantısına hazırlamanız rica olunur.', gunOnce(t.B2!, 2));
+  await gorev('Bilgi İşlem Uzmanı', `${yil} Demirbaş ve BT Varlık Sayımı; ${yil + 1} BT ve Lisans Planı`, 'Sayım sonucunu ve lisans yenilemelerini bütçe çalışmasına hazırlamanız rica olunur.', gunOnce(t.B2!, 2));
   await gorev(MFM, `${yil} Cari Hesap Mutabakatları`, 'Çözüm Ortakları, sigorta şirketleri, tesisler ve tedarikçilerle cari mutabakatları tamamlamanız rica olunur.', gunOnce(t.B3!, 2));
   await gorev(MFM, `${yil} Alacak Yaşlandırma ve Şüpheli Alacaklar`, 'Yaşlandırma tablosu ve şüpheli alacak listesini hazırlamanız rica olunur.', gunOnce(t.B3!, 2));
   await gorev(MFM, `${yil} Muhasebe Hizmetine Yıl Sonu Belge Teslimi`, 'Yıl sonu kapanış takvimini muhasebe hizmetiyle kesinleştirip belge teslim listesini tamamlamanız rica olunur.', gunOnce(t.B4!, 2));
@@ -112,7 +112,7 @@ export function butceYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi, r.kademe FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows as { rol_adi: string; kademe: string }[];
   const TUMU = ['CEO', GMY, MFM, TID];
-  const BIRIM = ['İnsan Kaynakları Müdürü', 'Bilgi İşlem Müdürü', GMY, MFM];
+  const BIRIM = ['İnsan Kaynakları Uzmanı', 'Bilgi İşlem Uzmanı', GMY, MFM];
 
   s.get('/butce/:yil', oturumlu, async (i, y) => {
     const yil = Number((i.params as { yil: string }).yil); const r = await roller(i.oturum!.kullanici);

@@ -57,7 +57,7 @@ describe('Akademi dersleri (EGT-1)', () => {
 
   it('nöbet dört katmandır; ders ve senaryolarda tek "yönetici nöbetçisi" kalmaz (NBT-1)', async () => {
     const { NOBET_KATMANLARI } = await import('../src/acil.js');
-    expect(NOBET_KATMANLARI).toEqual(['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi', 'Teknik Yönetici', 'BT']);
+    expect(NOBET_KATMANLARI).toEqual(['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür', 'BT']);
     const senaryo = readFileSync(join(KOK, 'veri', 'sablon', 'egitim_senaryolari.json'), 'utf8');
     for (const t of [...dersler.map((d) => d.icerik), senaryo]) expect(t).not.toMatch(/yönetici nöbetçisi|(?<!Teknik )Yönetici katmanı|(?<!Teknik )yönetici katmanı/);
   });

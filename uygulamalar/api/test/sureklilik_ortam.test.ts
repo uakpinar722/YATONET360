@@ -4,7 +4,7 @@ import { altOrtamIsle } from '../src/sureklilik_ortam.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { sy: 'Sistem Yöneticisi', bim: 'Bilgi İşlem Müdürü', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { sy: 'Bilgi İşlem Uzmanı', bim: 'Bilgi İşlem Uzmanı', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test105', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

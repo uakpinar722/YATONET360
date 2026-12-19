@@ -4,9 +4,9 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { anahtarla } from './yat.js';
 
 type Db = Pool | PoolClient;
-const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Kalite Müdürü', 'Risk ve Kalite Direktörü', 'Firma Yönetimi Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü', 'Muhasebe ve Finans Müdürü'];
+const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'Paydaş Yönetimi Uzmanı', 'Bilgi İşlem Uzmanı', 'Muhasebe ve Finans Uzmanı'];
 /** Firma ve kişi düzeyinde ayrıntıyı görebilen roller; diğerlerinde küçük gruplar gizlenir (YG-756). */
-const AYRINTI = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Firma Yönetimi Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const AYRINTI = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'];
 /** YG-756: bu sayının altındaki gruplarda değer gösterilmez; toplamdan tekil kayıt çıkarılamaz. YG-746: altındaki firma sıralanmaz. */
 export const ASGARI_GRUP = 3;
 const R1 = (x: number) => Math.round(x * 10) / 10;
@@ -127,7 +127,7 @@ export function analizYollari(s: FastifyInstance, b: Baglam) {
     };
   });
   s.get('/veri-profili/:tablo', oturumlu, async (i, y) => {
-    if (!(await rolde(i.oturum!.kullanici, ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Strateji ve Kurumsal Gelişim Direktörü', 'Risk ve Kalite Direktörü', 'CEO', 'Genel Müdür Yardımcısı']))) return yok(y);
+    if (!(await rolde(i.oturum!.kullanici, ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'CEO', 'Genel Müdür Yardımcısı']))) return yok(y);
     const r = await veriProfili(b.db, (i.params as { tablo: string }).tablo); return r ?? yok(y);
   });
 }

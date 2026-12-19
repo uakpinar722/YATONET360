@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ozDenetimCalistir, ozDenetimGunuMu, SENARYOLAR, senaryoSec, type Senaryo } from '../src/oz_denetim.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { bim: 'Bilgi İşlem Müdürü', sy: 'Sistem Yöneticisi', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü' };
+const KADRO = { bim: 'Bilgi İşlem Uzmanı', sy: 'Bilgi İşlem Uzmanı', btd: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test121', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -39,7 +39,7 @@ describe('sistem öz denetimi (YG-1652)', () => {
     expect(await ozDenetimCalistir(o.db, c, { vt: 'yatonet360_test121oz', havuz: [yanlis] })).toBe('Başarısız');
     expect((await o.sup.query(`SELECT aciklama FROM oz_denetim_calismasi WHERE kimlik = $1`, [c])).rows[0].aciklama).toContain('yayına alınmamıştır');
     const b = (await o.sup.query(`SELECT g.bulgu_no, g.sorumlu_ref FROM oz_denetim_sonucu s JOIN sistem_bulgusu g ON g.kimlik = s.bulgu_ref WHERE s.calisma_ref = $1`, [c])).rows[0];
-    expect(b.bulgu_no).toMatch(/^PRB-\d{4}-\d{4}$/); expect((await o.sup.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND x.rol_adi = 'Bilgi İşlem Müdürü'`, [b.sorumlu_ref])).rowCount).toBe(1);
+    expect(b.bulgu_no).toMatch(/^PRB-\d{4}-\d{4}$/); expect((await o.sup.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND x.rol_adi = 'Bilgi İşlem Uzmanı'`, [b.sorumlu_ref])).rowCount).toBe(1);
     expect((await o.sup.query(`SELECT 1 FROM oz_denetim_sabit_set WHERE senaryo_kodu = 'OD-T-99'`)).rowCount).toBe(1);
     expect((await o.kart('Öz Denetim Acil Bulgu', c)).oncelik).toBe('Kritik');
     // Liste ve yetki

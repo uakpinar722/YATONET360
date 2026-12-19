@@ -9,11 +9,11 @@ import { rolAtamasiGuncelle } from './erisim_arayuz.js';
 import { esit, personelKartiKayitGuncelle } from './ik_arayuz.js';
 
 /**
- * YG-1244, V-1134: mükerrer personel (aynı kişiye ait iki LGM kullanıcı hesabı) kendiliğinden birleştirilmez. Veri sahibi İnsan Kaynakları Müdürü ana hesabı seçer.
+ * YG-1244, V-1134: mükerrer personel (aynı kişiye ait iki LGM kullanıcı hesabı) kendiliğinden birleştirilmez. Veri sahibi İnsan Kaynakları Uzmanı ana hesabı seçer.
  * Geçmiş kayıtlar ve işlem izi eski hesapta kalır (iz değiştirilemez); güncel bağlar taşınır: aktif rol atamaları, açık dosya görevleri, bekleyen iş kartları ve
  * ana hesapta yoksa personel kartı. Eski hesap kapanır, ana hesaba yönlendirilir; birleştirme geri alınabilir.
  */
-const VERI_SAHIBI = 'İnsan Kaynakları Müdürü';
+const VERI_SAHIBI = 'İnsan Kaynakları Uzmanı';
 type Tasinan = { rol: string[]; rolKapatilan: string[]; ekip: string[]; kart: string[]; personelKarti: boolean };
 
 export function hesapBirlestirmeYollari(s: FastifyInstance, b: Baglam) {

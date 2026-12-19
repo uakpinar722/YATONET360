@@ -4,7 +4,7 @@ import { numaraGuncellikIsle } from '../src/numara_dogrulama.js';
 import { metaWhatsappGondericisi, whatsappDurumIsle } from '../src/whatsapp_gonderici.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', bim: 'Bilgi İşlem Müdürü', btfy: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', bim: 'Bilgi İşlem Uzmanı', btfy: 'Ticari İşler Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test130', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -46,7 +46,7 @@ describe('Şirket iletişim bilgileri (YG-676, YG-722, YG-1581)', () => {
 });
 
 describe('WhatsApp Business Platform (YG-1330, YG-1459, YG-513, YG-1662, YG-1171)', () => {
-  it('şablon önerisini Bilgi İşlem Müdürü gönderir, Direktör onaylar; önceki onaylı şablon pasif olur', async () => {
+  it('şablon önerisini Bilgi İşlem Uzmanı gönderir, Direktör onaylar; önceki onaylı şablon pasif olur', async () => {
     const bim = await o.gir('bim'); const btfy = await o.gir('btfy');
     expect((await o.ist('POST', '/api/whatsapp-sablonu', btfy, { bldKodu: 'GENEL', dil: 'tr', metaAdi: 'lgm_genel', gerekce: 'x' })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/whatsapp-sablonu', bim, { bldKodu: 'BLD-YOK', dil: 'tr', metaAdi: 'lgm_genel', gerekce: 'x' })).statusCode).toBe(400);

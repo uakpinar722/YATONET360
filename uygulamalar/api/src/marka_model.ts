@@ -6,7 +6,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 /** Yat Marka-Model Ana Verisi sütunları (LGM-2026-012; ilk kurulum dosyasıyla aynı). */
 export const MARKA_MODEL_SUTUNLARI = ['marka_kodu', 'marka', 'model', 'turkiye_kaynakli', 'katalog_seri', 'katalog_no', 'tekne_turu', 'boy_m', 'govde_malzemesi', 'tahrik_turu', 'fotograf', 'teknik_veri', 'durum'];
-const YETKILI = ['Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const YETKILI = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
 const sayi = (s: string | undefined) => { const n = Number((s ?? '').replace(/\./g, '').replace(',', '.')); return s && Number.isFinite(n) && n > 0 && n < 10000 ? n : null; };
 const say = (l: string[]) => l.reduce<Record<string, number>>((t, x) => ({ ...t, [x]: (t[x] ?? 0) + 1 }), {});
 const esit = (a: Record<string, number>, b: Record<string, number>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());

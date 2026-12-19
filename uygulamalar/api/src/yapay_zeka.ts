@@ -288,8 +288,8 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
     const x = await yzOneriUret(b.db, { gorev: EKSIK_KONTROL, kaynak, dosya: id, bagliTur: 'Dosya', bagliKayit: id, olusturan: o.kullanici });
     return x ? { kimlik: x } : bagliDegil(y);
   });
-  // YG-1108: eğitim için kurgusal senaryo; İnsan Kaynakları Müdürü ister, kabul edilen öneri pasif senaryo taslağı olarak eklenir.
-  const ikMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Müdürü' LIMIT 1`, [k])).rowCount);
+  // YG-1108: eğitim için kurgusal senaryo; İnsan Kaynakları Uzmanı ister, kabul edilen öneri pasif senaryo taslağı olarak eklenir.
+  const ikMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount);
   s.post('/egitim/yz/senaryo', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; rol?: string };
     if (o.grup !== 'LGM İç Rolü' || !(await ikMuduru(o.kullanici))) return yok(y);

@@ -55,7 +55,7 @@ export function whatsappDegeri(v: string, dil: 'tr' | 'en'): string {
 
 /**
  * YG-571: iç onaylı şablon Meta'ya gönderilir ve inceleme sonucu izlenir (WhatsApp Business hesap kimliği WHATSAPP_ISLETME_HESABI_KIMLIGI).
- * Kategori UTILITY (işlem bildirimi; pazarlama değildir). Meta reddederse gerekçe kaydedilir ve Bilgi İşlem Müdürüne bildirilir.
+ * Kategori UTILITY (işlem bildirimi; pazarlama değildir). Meta reddederse gerekçe kaydedilir ve Bilgi İşlem Uzmanına bildirilir.
  */
 export async function metaSablonIsle(db: Pool, e: Record<string, string | undefined>, getir: typeof fetch = fetch): Promise<{ gonderilen: number; sonuclanan: number }> {
   const s = { gonderilen: 0, sonuclanan: 0 }; const waba = e.WHATSAPP_ISLETME_HESABI_KIMLIGI; const jeton = e.WHATSAPP_ERISIM_JETONU;
@@ -125,7 +125,7 @@ export function metaWhatsappGondericisi(e: Record<string, string | undefined>, g
 /** YG-513: Meta durum raporu gönderimin sahibi bildirim modülünde işlenir (YG-1143). */
 export { whatsappDurumIsle } from './bildirim.js';
 
-const BIM = 'Bilgi İşlem Müdürü'; const BTFY = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const TUR = 'WhatsApp Şablon Değişikliği';
+const BIM = 'Bilgi İşlem Uzmanı'; const BTFY = 'Ticari İşler Direktörü'; const TUR = 'WhatsApp Şablon Değişikliği';
 
 /** YG-1662: Direktör onaylayınca şablon geçerli olur, aynı BLD ve dildeki önceki onaylı şablon Pasif olur; iade edilen öneri kapanır. */
 kapanisKaydet(TUR, async (c, k, karar, yapan) => {
@@ -148,7 +148,7 @@ export function whatsappSablonYollari(s: FastifyInstance, b: Baglam) {
     return { oneriYetkisi: r.includes(BIM), sablonlar: (await b.db.query(`SELECT w.kimlik, w.bld_kodu, w.dil, w.meta_adi, w.parametreler, w.durum, w.gerekce, w.onay_zamani, w.olusturma_zamani, w.meta_inceleme, w.meta_red_nedeni, h.ad_soyad oneren FROM whatsapp_sablonu w JOIN kullanici_hesabi h ON h.kimlik = w.oneren_ref ORDER BY w.bld_kodu, w.dil, w.olusturma_zamani DESC`)).rows };
   });
 
-  // YG-1662: Bilgi İşlem Müdürü "Onaya Gönder" ile önerir; Direktör onaylar.
+  // YG-1662: Bilgi İşlem Uzmanı "Onaya Gönder" ile önerir; Direktör onaylar.
   s.post('/whatsapp-sablonu', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { bldKodu?: string; dil?: string; metaAdi?: string; parametreler?: string[]; gerekce?: string };
     if (o.grup !== 'LGM İç Rolü' || !(await roller(o.kullanici)).includes(BIM)) return yok(y);

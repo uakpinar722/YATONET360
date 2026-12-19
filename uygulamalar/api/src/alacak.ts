@@ -19,7 +19,7 @@ import { esit, sozlesmeKaydiKayitEkle, sozlesmeKaydiKayitGuncelle } from './sozl
 import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const HUD = 'Hukuk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Müdürü'; const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
+const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Uzmanı'; const TICARI = 'Muhasebe ve Finans Uzmanı';
 const KARAR_TURLERI = ['Dava', 'İcra Takibi', 'Şüpheli Alacak', 'Alacak Silme', 'İhtiyati Haciz'];
 const AY_FAIZ_GUN = 36500;
 
@@ -48,7 +48,7 @@ export async function alacakYoluAc(c: Db, f: { kimlik: string; dosya_ref: string
 }
 /**
  * DNT-Ö5 (CEO 18.12.2026): kabul edilen fatura itirazı ve onaylı Alacak Silme kararı faturanın açık bakiyesinden düşülür (teslim engeli, faiz, takip ve raporlar
- * artık saymaz); Şüpheli Alacak kararında bakiye düşülmez (takip sürer), yalnız karşılık kaydı istenir. Muhasebeciden alınacak belge için Muhasebe ve Finans Müdürüne görev açılır.
+ * artık saymaz); Şüpheli Alacak kararında bakiye düşülmez (takip sürer), yalnız karşılık kaydı istenir. Muhasebeciden alınacak belge için Muhasebe ve Finans Uzmanına görev açılır.
  */
 export async function alacakDuzelt(c: Db, g: { fatura: string; tutar: number | null; kaynakTuru: 'Fatura İtirazı' | 'Hukuk Kararı'; kaynak: string; belge: 'İade Faturası' | 'Değersiz Alacak Kaydı' | 'Şüpheli Alacak Karşılığı' }): Promise<void> {
   const f = (await c.query(`SELECT f.kimlik, f.acik_eur, coalesce(f.fatura_no, f.proforma_no) no, d.dosya_no FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [g.fatura])).rows[0];
@@ -113,7 +113,7 @@ export async function sozlesmeEngeli(db: Db, kurulus: string): Promise<string | 
 }
 export const HACIZ_ACIL = 'Haciz İhbarnamesi';
 /** YG-915: haciz ihbarı açıkken firma carisi blokedir. */
-export const blokeEngeli = async (db: Db, kurulus: string) => ((await db.query(`SELECT cari_bloke FROM kurulus WHERE kimlik = $1`, [kurulus])).rows[0]?.cari_bloke ? 'Firma carisi haciz ihbarnamesi nedeniyle blokedir; Hukuk ve Uyum Direktörü kararı bekleniyor.' : null);
+export const blokeEngeli = async (db: Db, kurulus: string) => ((await db.query(`SELECT cari_bloke FROM kurulus WHERE kimlik = $1`, [kurulus])).rows[0]?.cari_bloke ? 'Firma carisi haciz ihbarnamesi nedeniyle blokedir; Hukuk, Risk ve Uyum Direktörü kararı bekleniyor.' : null);
 
 /** YG-872, K-210: bireyselde kanuni, tacirde ticari temerrüt faizi; sigorta çerçevesinde faiz yoktur. Oran tanımlı değilse hesaplanmaz. */
 export async function gecikmeFaizi(db: Db, f: { vade: string | Date | null; kalan: number }, musteriTuru: string, simdi = new Date()) {
@@ -138,7 +138,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/hukuk-karari', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; oneri?: string; tutar?: number; fatura?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolVar(o.kullanici, [HUD, TID, MFM]))) return y.code(403).send({ hata: 'Hukuk kararı önerisini Hukuk ve Uyum Direktörü, Ticari İşler Direktörü veya Muhasebe ve Finans Müdürü hazırlar.' });
+    if (!(await rolVar(o.kullanici, [HUD, TID, MFM]))) return y.code(403).send({ hata: 'Hukuk kararı önerisini Hukuk, Risk ve Uyum Direktörü, Ticari İşler Direktörü veya Muhasebe ve Finans Uzmanı hazırlar.' });
     if (!KARAR_TURLERI.includes(g.tur ?? '') || !g.oneri?.trim()) return y.code(400).send({ hata: 'Karar türü ve öneriyi girmenizi rica ederiz.' });
     if (g.fatura && (!UUID.test(g.fatura) || !(await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE kimlik = $1 AND dosya_ref = $2`, [g.fatura, id])).rowCount)) return y.code(400).send({ hata: 'Fatura bu dosyaya ait değildir.' }); // DNT-68
     const no = await dosyaNo(id);
@@ -163,14 +163,14 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // YG-872: faiz oranını Muhasebe ve Finans Müdürü dayanağıyla girer; değer sistemde sabit yazılmaz.
+  // YG-872: faiz oranını Muhasebe ve Finans Uzmanı dayanağıyla girer; değer sistemde sabit yazılmaz.
   s.get('/faiz-orani', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [MFM]))) return yok(y);
     return (await b.db.query(`SELECT tur, oran, yururluk::text, dayanak FROM faiz_orani ORDER BY tur, yururluk DESC`)).rows;
   });
   s.post('/faiz-orani', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; oran?: number; yururluk?: string; dayanak?: string };
-    if (!(await rolVar(o.kullanici, [MFM]))) return y.code(403).send({ hata: 'Faiz oranını Muhasebe ve Finans Müdürü girer.' });
+    if (!(await rolVar(o.kullanici, [MFM]))) return y.code(403).send({ hata: 'Faiz oranını Muhasebe ve Finans Uzmanı girer.' });
     if (!['Kanuni Faiz', 'Ticari Temerrüt Faizi'].includes(g.tur ?? '') || !(sayiGirdi(g.oran) && Number(g.oran) >= 0) || g.oran === undefined || !g.yururluk || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Tür, oran, yürürlük ve dayanağı girmenizi rica ederiz.' });
     const r = await b.db.query(`INSERT INTO faiz_orani (tur, oran, yururluk, dayanak, kaydeden_ref) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [g.tur, g.oran, g.yururluk, g.dayanak.trim(), o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu yürürlük tarihiyle oran kayıtlıdır.' });
@@ -225,11 +225,11 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // DNT-Ö5: muhasebeciden alınan düzeltme belgesinin numarası ve tarihi Muhasebe ve Finans Müdürünce girilir; görev kapanır.
+  // DNT-Ö5: muhasebeciden alınan düzeltme belgesinin numarası ve tarihi Muhasebe ve Finans Uzmanınca girilir; görev kapanır.
   s.post('/alacak-duzeltmesi/:id/belge', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [MFM]))) return y.code(403).send({ hata: 'Düzeltme belgesini Muhasebe ve Finans Müdürü girer.' });
+    if (!(await rolVar(o.kullanici, [MFM]))) return y.code(403).send({ hata: 'Düzeltme belgesini Muhasebe ve Finans Uzmanı girer.' });
     if (!g.no?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '')) return y.code(400).send({ hata: 'Belge numarasını ve tarihini giriniz.' });
     return islem(async (c) => {
       const r = await c.query(`UPDATE alacak_duzeltmesi SET belge_no = $2, belge_tarihi = $3, giren_ref = $4, durum = 'Tamamlandı' WHERE kimlik = $1 AND durum = 'Belge Bekleniyor' RETURNING belge_turu`, [id, g.no!.trim(), g.tarih, o.kullanici]);
@@ -244,7 +244,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma/:id/haciz-ihbari', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; teblig?: string; cevapSon?: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Haciz ihbarnamesini Hukuk ve Uyum Direktörü girer.' });
+    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Haciz ihbarnamesini Hukuk, Risk ve Uyum Direktörü girer.' });
     if (!g.no?.trim() || !g.teblig || !g.cevapSon) return y.code(400).send({ hata: 'İhbarname no, tebliğ zamanı ve cevap son gününü girmenizi rica ederiz.' });
     const teblig = new Date(g.teblig); // TN-5 (CEO 30.11.2026): 8 saat tebliğ anından başlar; giriş anı değil.
     if (Number.isNaN(teblig.getTime()) || teblig.getTime() > Date.now() + 5 * 60_000) return y.code(400).send({ hata: 'Tebliğ zamanı ileri bir tarih olamaz; tebliğ belgesindeki zamanı giriniz.' });
@@ -255,7 +255,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
       const r = (await c.query(`INSERT INTO haciz_ihbari (kurulus_ref, ihbar_no, teblig_zamani, cevap_son, giren_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [id, g.no!.trim(), g.teblig, g.cevapSon, o.kullanici])).rows[0];
       await kurulusGuncelle(c, { kimlik: id }, { cari_bloke: true });
       await bildir(c, { olay: `haciz:${r.kimlik}`, kullanicilar: await rolSahipleri(c, await rolId(c, TID)), baslik: `${k.ticari_unvan} · Cari Bloke`, ozet: `Haciz ihbarnamesi ${g.no!.trim()}` });
-      // YG-1696, TN-5: Hukuk ve Uyum Direktörü ekranında Acil kart; 8 saat tebliğ anından sayılır, cevap girilince kapanır.
+      // YG-1696, TN-5: Hukuk, Risk ve Uyum Direktörü ekranında Acil kart; 8 saat tebliğ anından sayılır, cevap girilince kapanır.
       await kartAc(c, { tur: HACIZ_ACIL, kategori: 'islem', baslik: `${k.ticari_unvan} · Haciz İhbarnamesi`, ozet: `${g.no!.trim()} · tebliğden itibaren 8 saat içinde ele alınması rica olunur.`, oncelik: 'Kritik', sahipRol: await rolId(c, HUD), sonZaman: new Date(teblig.getTime() + 8 * 3_600_000), nesneTuru: 'Haciz İhbarı', nesneKimligi: r.kimlik });
       await kartAc(c, { tur: 'Haciz İhbarı Cevabı', kategori: 'islem', baslik: `${k.ticari_unvan} · Haciz İhbarı Cevabı`, ozet: g.no!.trim(), oncelik: 'Yüksek', sahipRol: await rolId(c, HUD), sonZaman: new Date(`${g.cevapSon}T18:00:00+03:00`), nesneTuru: 'Haciz İhbarı', nesneKimligi: r.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Cari Bloke', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { no: g.no }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -265,7 +265,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/haciz-ihbari/:id/cevap', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { cevap?: string; blokeKaldir?: boolean };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Cevabı Hukuk ve Uyum Direktörü girer.' });
+    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Cevabı Hukuk, Risk ve Uyum Direktörü girer.' });
     const h = (await b.db.query(`SELECT * FROM haciz_ihbari WHERE kimlik = $1`, [id])).rows[0];
     if (!h) return yok(y);
     if (h.durum !== 'Açık') return y.code(409).send({ hata: 'Bu ihbar cevaplanmıştır.' });
@@ -281,10 +281,10 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // YG-916: tarama sonucu; risk olayı işaretlenince Hukuk ve Uyum Direktörüne bildirim.
+  // YG-916: tarama sonucu; risk olayı işaretlenince Hukuk, Risk ve Uyum Direktörüne bildirim.
   s.post('/taraf-tarama', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; sonuc?: string };
-    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Tarama sonucunu Hukuk ve Uyum Direktörü girer.' });
+    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Tarama sonucunu Hukuk, Risk ve Uyum Direktörü girer.' });
     if (!g.tarafNo?.trim() || !['Temiz', 'İnceleme', 'Ret'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Taraf no ve sonucu girmenizi rica ederiz.' });
     const r = await tarafGuncelle(b.db, { taraf_no: g.tarafNo.trim() }, { tarama_sonucu: g.sonuc, tarama_tarihi: BUGUN }, ['kimlik', 'unvan_ad_soyad']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Bu numarada taraf kaydı bulunamadı.' });
@@ -294,7 +294,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/taraf-risk-olayi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; olay?: string };
-    if (!(await rolVar(o.kullanici, [HUD, MFM, TID]))) return y.code(403).send({ hata: 'Risk olayını Hukuk ve Uyum Direktörü, Ticari İşler Direktörü veya Muhasebe ve Finans Müdürü işaretler.' });
+    if (!(await rolVar(o.kullanici, [HUD, MFM, TID]))) return y.code(403).send({ hata: 'Risk olayını Hukuk, Risk ve Uyum Direktörü, Ticari İşler Direktörü veya Muhasebe ve Finans Uzmanı işaretler.' });
     if (!g.tarafNo?.trim() || !['İflas', 'Konkordato', 'Tasfiye'].includes(g.olay ?? '')) return y.code(400).send({ hata: 'Taraf no ve risk olayını (İflas, Konkordato, Tasfiye) girmenizi rica ederiz.' }); // YG-105
     const r = await tarafGuncelle(b.db, { taraf_no: g.tarafNo.trim() }, { risk_olayi: g.olay }, ['kimlik', 'unvan_ad_soyad']);
     if (!r.rowCount) return y.code(404).send({ hata: 'Bu numarada taraf kaydı bulunamadı.' });
@@ -305,7 +305,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/ucuncu-kisi-odeme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; tutar?: number; gerekce?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Üçüncü kişi ödemesi talebini Ticari Sorumlu açar.' });
+    if (!(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Üçüncü kişi ödemesi talebini Muhasebe ve Finans Uzmanı açar.' });
     if (!g.ad?.trim() || !(Number(g.tutar) > 0) || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Ödeyen, tutar ve gerekçeyi girmenizi rica ederiz.' });
     const no = await dosyaNo(id);
     return islem(async (c) => {
@@ -319,7 +319,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/uyusmazlik', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { merci?: string; esasNo?: string; savunmaSon?: string; karar?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Uyuşmazlık kaydını Hukuk ve Uyum Direktörü girer.' });
+    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Uyuşmazlık kaydını Hukuk, Risk ve Uyum Direktörü girer.' });
     if (!g.merci?.trim()) return y.code(400).send({ hata: 'Merciyi girmenizi rica ederiz.' });
     const no = await dosyaNo(id);
     return islem(async (c) => {
@@ -331,7 +331,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/uyusmazlik/:id/paket', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Paketi Hukuk ve Uyum Direktörü üretir.' });
+    if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Paketi Hukuk, Risk ve Uyum Direktörü üretir.' });
     const u = (await b.db.query(`SELECT dosya_ref FROM uyusmazlik_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!u || !(await dosyaErisimi(b.db, o.kullanici, u.dosya_ref))) return yok(y); // DNT-67: paket dosya erişimine bağlıdır
     await belgeUret(b.db, { tur: 'Uyuşmazlık Paketi', nesne: id, dosya: u.dosya_ref });
@@ -341,13 +341,13 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   // YG-923: sözleşme taslağı imzalı nüsha ve birlikte imzayla yürürlüğe girer; eski sözleşme silinmez.
   s.get('/firma/:id/sozlesme', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', HUD, 'Genel Müdür Yardımcısı']))) return yok(y);
+    if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, ['Paydaş Yönetimi Uzmanı', HUD, 'Genel Müdür Yardımcısı']))) return yok(y);
     return (await b.db.query(`SELECT kimlik, sozlesme_turu, yururluk::text, bitis::text, durum, imzali_nusha_ref IS NOT NULL AS imzali FROM sozlesme_kaydi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
   });
   s.post('/firma/:id/sozlesme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; yururluk?: string; bitis?: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', 'Genel Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Sözleşme kaydını Sicil Sorumlusu, Firma Yönetimi veya Genel Müdür Yardımcısı açar.' });
+    if (!(await rolVar(o.kullanici, ['Paydaş Yönetimi Uzmanı', 'Genel Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Sözleşme kaydını Paydaş Yönetimi Uzmanı, Firma Yönetimi veya Genel Müdür Yardımcısı açar.' });
     const turler = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_SOZLESME_TURU'`)).rows.map((r) => r.deger as string);
     if (!turler.includes(g.tur ?? '') || !g.yururluk) return y.code(400).send({ hata: 'Sözleşme türü ve yürürlük tarihini girmenizi rica ederiz.' });
     if (g.bitis && g.bitis < g.yururluk) return y.code(400).send({ hata: 'Bitiş tarihini yürürlük tarihinden sonra seçmenizi rica ederiz.' });
@@ -360,7 +360,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/sozlesme/:id/yururluk', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string; birlikteImza?: boolean };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı', 'Genel Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
+    if (!(await rolVar(o.kullanici, ['Paydaş Yönetimi Uzmanı', 'Genel Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
     if (!g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'İmzalı nüshayı yüklemenizi rica ederiz.' });
     if (!g.birlikteImza) return y.code(409).send({ hata: 'Birlikte imza tamamlandığında sözleşme yürürlüğe girecektir.' });
     // DNT-67: imzalı nüsha sözleşmenin kuruluşuna yüklenmiş, imha edilmemiş belge olmalıdır.

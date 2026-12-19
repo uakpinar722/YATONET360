@@ -55,7 +55,7 @@ beforeAll(async () => {
   db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: VT });
   depoYol = mkdtempSync(join(tmpdir(), 'yatonet-depo-'));
   s = await sunucuKur({ db, sms, eposta: posta, anahtar: 'ff'.repeat(32), guvenliCerez: false, webAdresi: 'http://x', depo: new Depo(depoYol) });
-  const R = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0].kimlik;
+  const R = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik; // R01: deneme hesabı bimuduru@ Ticari İşler Direktörüdür (kayda onay makamı olarak erişir)
   kart = await kartAc(db, { tur: 'Deneme', baslik: 'Bağ', hazirlayan: K[DES], zincir: [R] });
 });
 afterAll(async () => { await pdfKapat(); await s.close(); await db.end(); await sup.end(); });

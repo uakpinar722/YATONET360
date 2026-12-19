@@ -28,8 +28,8 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
       if (aday.rol_adi !== 'Teknik ve Operasyon Direktörü') return null;
       return (await yokMu('Genel Müdür Yardımcısı')) ? 3 : null;
     }
-    // YG-1660: BT ve Firma Yönetimi Direktörüne GMY ancak vekili Bilgi İşlem Müdürü de yokken vekâlet eder.
-    if (asil.rol_adi === 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' && aday.rol_adi === 'Genel Müdür Yardımcısı') return (await yokMu('Bilgi İşlem Müdürü')) ? 2 : null; // tablo vekili yokken GMY aynı basamakta
+    // YG-1660, R01 (CEO 19.12.2026): Ticari İşler Direktörüne GMY ancak vekili Muhasebe ve Finans Uzmanı da yokken vekâlet eder.
+    if (asil.rol_adi === 'Ticari İşler Direktörü' && aday.rol_adi === 'Genel Müdür Yardımcısı') return (await yokMu('Muhasebe ve Finans Uzmanı')) ? 2 : null; // tablo vekili yokken GMY aynı basamakta
     // YG-1058: GMY ve Direktör vekilleri kritik pozisyon vekil tablosundan (LST_KRITIK_POZISYON_VEKILI); tablo vekili yoksa üst makam.
     if (asil.kademe === 'Direktör' || asil.rol_adi === 'Genel Müdür Yardımcısı') {
       const tablo = await kritikVekiller(asil.rol_adi);
@@ -123,8 +123,8 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
       const cakisan = await c.query(`SELECT 1 FROM vekalet WHERE asil_ref = $1 AND rol_ref = $2 AND durum = 'Aktif' AND baslangic_tarihi <= $4 AND bitis_tarihi >= $3`, [asil, rol, baslangic, bitis]);
       if (cakisan.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu tarihlerde görevlinin aktif vekâleti bulunmaktadır.' }); }
       const id = await kayitNo(c, 'VKL');
-      // YG-1058: Hukuk ve Uyum Direktörüne aynı rol dışından vekâlet yalnız hazırlıktır; onaylar GMY'ye gider.
-      const hazirlik = a.rol_adi === 'Hukuk ve Uyum Direktörü' && !adaylar.some((k) => k.rol === a.rol);
+      // YG-1058: Hukuk, Risk ve Uyum Direktörüne aynı rol dışından vekâlet yalnız hazırlıktır; onaylar GMY'ye gider.
+      const hazirlik = a.rol_adi === 'Hukuk, Risk ve Uyum Direktörü' && !adaylar.some((k) => k.rol === a.rol);
       await c.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref, yalniz_hazirlik, neden_aciklamasi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, asil, vekil, rol, neden, kapsam.trim(), baslangic, bitis, o.kullanici, hazirlik, neden === 'Diğer' ? nedenAciklamasi!.trim() : null]);
       await bildir(c, { olay: `vekalet:${id}`, kullanicilar: [asil, vekil], baslik: `Vekâlet · ${id}`, ozet: `${a.rol_adi} · ${baslangic.split('-').reverse().join('.')} – ${bitis.split('-').reverse().join('.')}` });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâlet Atandı', nesneTuru: 'vekalet', nesneKimligi: id, yeni: { asil, vekil, rol, baslangic, bitis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

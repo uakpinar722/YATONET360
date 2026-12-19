@@ -42,7 +42,7 @@
   "tel": "Telefon",
   "eposta": "E-posta",
   "ds": "Dosya Sorumlusu",
-  "ts": "Ticari Sorumlu",
+  "ts": "Muhasebe ve Finans Uzmanı",
   "onay": "Onay ve Gönderim",
   "hazirlayan": "Hazırlayan",
   "onaylayan": "Onaylayan",
@@ -116,8 +116,8 @@
   "hazirlayan": "Prepared By",
   "onaylayan": "Approved By",
   "roller": {
-   "Müşteri ve Paydaş İlişkileri Müdür Yardımcısı": "Deputy Customer and Stakeholder Relations Manager",
-   "Müşteri ve Paydaş İlişkileri Müdürü": "Customer and Stakeholder Relations Manager",
+   "Müşteri ve Paydaş Gelişim Uzmanı": "Customer and Stakeholder Development Specialist",
+   "Strateji ve Paydaş İlişkileri Direktörü": "Strategy and Stakeholder Relations Director",
    "Dosya Sorumlusu": "File Manager"
   },
   "sozlesme": "This document is subject to, and shall be read together with, the Yacht Repair and Technical Services Agreement between the parties.",

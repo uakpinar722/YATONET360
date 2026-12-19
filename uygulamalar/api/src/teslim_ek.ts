@@ -45,14 +45,14 @@ export async function teslimYetkiEngeli(db: Db, dosya: string): Promise<string |
 }
 
 /**
- * YG-1434, FR-OPS-010: yatı teslim eden sırası Teknik Uzman, yoksa Saha Sorumlusu, o da yoksa Çözüm Ortağı ekip lideri (LGM adına görevli; teslimi
+ * YG-1434, FR-OPS-010: yatı teslim eden sırası Teknik Uzman, yoksa Saha Koordinatörü, o da yoksa Çözüm Ortağı ekip lideri (LGM adına görevli; teslimi
  * Dosya Sorumlusu uzaktan başlatır ve onaylar). "Yoksa" dosyada atanmış olmamaktır. Adaylar yalnız sıradaki ilk dolu gruptan gelir.
  */
-export async function teslimEdenAdaylari(db: Db, dosya: string): Promise<{ rol: 'Teknik Uzman' | 'Saha Sorumlusu' | 'Çözüm Ortağı Ekip Lideri'; kisiler: { kullanici: string; ad: string }[] } | null> {
+export async function teslimEdenAdaylari(db: Db, dosya: string): Promise<{ rol: 'Teknik Uzman' | 'Saha Koordinatörü' | 'Çözüm Ortağı Ekip Lideri'; kisiler: { kullanici: string; ad: string }[] } | null> {
   const ekip = async (roller: string[]) => (await db.query(`SELECT DISTINCT ON (a.kullanici_ref) a.kullanici_ref kullanici, h.ad_soyad ad, a.olusturma_zamani FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
       WHERE a.dosya_ref = $1 AND a.rol = ANY($2) AND a.bitis_zamani IS NULL ORDER BY a.kullanici_ref, a.olusturma_zamani`, [dosya, roller])).rows.sort((x, y) => +x.olusturma_zamani - +y.olusturma_zamani).map(({ kullanici, ad }) => ({ kullanici, ad }));
   const tu = await ekip(['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']); if (tu.length) return { rol: 'Teknik Uzman', kisiler: tu };
-  const ss = await ekip(['Saha Sorumlusu']); if (ss.length) return { rol: 'Saha Sorumlusu', kisiler: ss };
+  const ss = await ekip(['Saha Koordinatörü']); if (ss.length) return { rol: 'Saha Koordinatörü', kisiler: ss };
   const fr = (await db.query(`SELECT DISTINCT h.kimlik kullanici, h.ad_soyad ad FROM is_emri e JOIN kurulus_kullanici k ON k.kurulus_ref = e.kurulus_ref JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref
       WHERE e.dosya_ref = $1 AND e.is_emri_turu IN ('ON', 'EK', 'GR', 'AC') AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak', 'İç Onayda') ORDER BY h.ad_soyad`, [dosya])).rows;
   return fr.length ? { rol: 'Çözüm Ortağı Ekip Lideri', kisiler: fr } : null;
@@ -134,18 +134,18 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
     if (!(await birKez(db, 'teslim_alinmadi', d.kimlik))) continue;
     const tr = gunAy(d.teslim_son_tarihi);
     if ((d.telefon || d.eposta) && !d.vefat_isareti) await yatTarafinaYaz(db, { olay: `bld14:${d.kimlik}`, kod: 'BLD-14', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Teslim Daveti`, telefon: d.telefon, eposta: d.eposta, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, 'bağlantı': '', link: '' } });
-    await kartAc(db, { tur: 'Barınma Gideri', kategori: 'islem', baslik: `${d.dosya_no} · Teslim Alınmayan Yat`, ozet: `${tr} sonrası barınma ve çekek gideri yat sahibine aittir.`, sahipRol: await rolId(db, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
+    await kartAc(db, { tur: 'Barınma Gideri', kategori: 'islem', baslik: `${d.dosya_no} · Teslim Alınmayan Yat`, ozet: `${tr} sonrası barınma ve çekek gideri yat sahibine aittir.`, sahipRol: await rolId(db, 'Muhasebe ve Finans Uzmanı'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
   }
-  // YG-550: hazır bildiriminden 30. gün yazılı ihtar görevi ve risk geçişi kaydı; 90. gün tevdi veya satış değerlendirmesi (Hukuk ve Uyum Direktörü, Dosya Sorumlusuna bilgi).
+  // YG-550: hazır bildiriminden 30. gün yazılı ihtar görevi ve risk geçişi kaydı; 90. gün tevdi veya satış değerlendirmesi (Hukuk, Risk ve Uyum Direktörü, Dosya Sorumlusuna bilgi).
   for (const [gun, anahtar] of [[30, 'teslim_30'], [90, 'teslim_90']] as const) {
     for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.teslime_hazir_zamani <= $1::timestamptz - make_interval(days => $2) AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%')`, [simdi, gun])).rows) {
       if (!(await birKez(db, anahtar, d.kimlik))) continue;
-      const hud = await rolId(db, 'Hukuk ve Uyum Direktörü');
+      const hud = await rolId(db, 'Hukuk, Risk ve Uyum Direktörü');
       if (gun === 30) {
         await dosyaAlanYaz(db, d.kimlik, { teslim_risk_gecis_zamani: simdi }, { kosul: { teslim_risk_gecis_zamani: null } });
         await kartAc(db, { tur: 'Teslim Alınmayan Yat İhtarı', kategori: 'gorev', baslik: `${d.dosya_no} · 30. Gün Yazılı İhtar`, ozet: `${d.yat_adi} hazır bildiriminden 30 gün sonra teslim alınmadı; yazılı ihtar hazırlanır, risk geçişi kaydedildi.`, oncelik: 'Yüksek', sahipRol: hud, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       } else await kartAc(db, { tur: 'Tevdi veya Satış Değerlendirmesi', kategori: 'gorev', baslik: `${d.dosya_no} · 90. Gün Tevdi veya Satış Değerlendirmesi`, ozet: `${d.yat_adi} hazır bildiriminden 90 gün sonra teslim alınmadı; tevdi veya satış yolu değerlendirilir.`, oncelik: 'Yüksek', sahipRol: hud, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
-      if (d.dosya_sorumlusu_ref) await (await import('./bildirim.js')).bildir(db, { olay: `${anahtar}:${d.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Teslim Alınmayan Yat (${gun}. gün)`, ozet: gun === 30 ? 'Yazılı ihtar görevi Hukuk ve Uyum Direktörüne açıldı.' : 'Tevdi veya satış değerlendirmesi Hukuk ve Uyum Direktörüne açıldı.' });
+      if (d.dosya_sorumlusu_ref) await (await import('./bildirim.js')).bildir(db, { olay: `${anahtar}:${d.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Teslim Alınmayan Yat (${gun}. gün)`, ozet: gun === 30 ? 'Yazılı ihtar görevi Hukuk, Risk ve Uyum Direktörüne açıldı.' : 'Tevdi veya satış değerlendirmesi Hukuk, Risk ve Uyum Direktörüne açıldı.' });
       n++;
     }
   }
@@ -313,11 +313,11 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-481: hazır bildirimi BLD-12; 7 takvim günü sayılır.
-  // YG-1867: teslim alınmayan yatın barınma gideri tutarını Ticari Sorumlu elle girer; Barınma Gideri görevi kapanır.
+  // YG-1867: teslim alınmayan yatın barınma gideri tutarını Muhasebe ve Finans Uzmanı elle girer; Barınma Gideri görevi kapanır.
   s.post('/dosya/:id/barinma-gideri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tutar?: number };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Barınma giderini Ticari Sorumlu girer.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Uzmanı'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Barınma giderini Muhasebe ve Finans Uzmanı girer.' });
     if (!(Number(g.tutar) >= 0) || g.tutar === undefined || g.tutar === null) return y.code(400).send({ hata: 'Barınma gideri tutarını giriniz.' });
     if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND teslim_son_tarihi IS NOT NULL AND teslim_son_tarihi < current_date`, [id])).rowCount) return y.code(409).send({ hata: 'Barınma gideri, teslim için verilen sürenin dolmasından sonra girilir.' });
     await dosyaAlanYaz(b.db, id, { barinma_gideri_eur: Number(g.tutar), barinma_gideri_giren_ref: o.kullanici, barinma_gideri_zamani: SIMDI });
@@ -616,7 +616,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-462: fotoğraf, video ve PDF kanıtı yayımlanır. YG-1170: firma adı, logosu ve imzası fotoğrafta alan kapatılarak gizlenir; PDF ve videoda (alan kapatılamaz) yayımlayan görünmediğini teyit eder.
   const FOTO = /\.(jpe?g|png|webp|heic|mp4|mov|pdf)$/i; const MASKELENIR = /\.(jpe?g|png|webp)$/i;
   const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-  const fotoYetkili = async (dosyaRef: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND d.dosya_sorumlusu_ref = $2 UNION SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = $1 AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL AND a.rol IN ('Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Sorumlusu') LIMIT 1`, [dosyaRef, k])).rowCount);
+  const fotoYetkili = async (dosyaRef: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND d.dosya_sorumlusu_ref = $2 UNION SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = $1 AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL AND a.rol IN ('Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Koordinatörü') LIMIT 1`, [dosyaRef, k])).rowCount);
   s.post('/dosya/:id/ilerleme-fotografi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string; aciklama?: string; maske?: { x: number; y: number; w: number; h: number }[]; teyit?: boolean };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);

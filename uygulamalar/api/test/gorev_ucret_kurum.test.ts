@@ -3,7 +3,7 @@ import { kartAc } from '../src/is_motoru.js';
 import { gorevUstKademe } from '../src/gorev_erteleme.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', ikm: 'İnsan Kaynakları Müdürü', iks: 'İnsan Kaynakları Sorumlusu', fym: 'Firma Yönetimi Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü', mpy: 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', ikm: 'İnsan Kaynakları Uzmanı', iks: 'İnsan Kaynakları Uzmanı', fym: 'Paydaş Yönetimi Uzmanı', btd: 'Strateji ve Paydaş İlişkileri Direktörü', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', mpy: 'Müşteri ve Paydaş Gelişim Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test83', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -34,7 +34,9 @@ describe('ücret bandı (YG-1082)', () => {
     expect((await o.ist('GET', '/api/ucret-bandi', await o.gir('iks'))).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ucret-bandi', await o.gir('ikm'), { rol: r, alt: 40000, ust: 60000 })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ucret-bandi', tid, { rol: r, alt: 40000, ust: 60000 })).statusCode).toBe(409);
-    expect((await o.ist('POST', '/api/ik/parametre', await o.gir('ikm'), { kod: 'asgari_ucret_brut_tl', deger: 30000 })).statusCode).toBe(200);
+    expect((await o.ist('POST', '/api/ik/parametre', await o.gir('ikm'), { kod: 'asgari_ucret_brut_tl', deger: 30000 })).json()).toEqual({ durum: 'Onayda' }); // R01: İK Uzmanının girdiği parametre Ticari İşler Direktörü onayıyla yürürlüğe girer
+    expect((await o.ist('POST', '/api/ucret-bandi', tid, { rol: r, alt: 40000, ust: 60000 })).statusCode).toBe(409); // onaylanmadan asgari ücret yok
+    expect((await o.karar((await o.kart('İK Parametresi Onayı', 'asgari_ucret_brut_tl')).kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/ucret-bandi', tid, { rol: r, alt: 20000, ust: 60000 })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/ucret-bandi', tid, { rol: r, alt: 40000, ust: 60000 })).statusCode).toBe(200);
     expect((await o.ist('GET', '/api/ucret-bandi', await o.gir('gmy'))).json().bantlar.length).toBe(1);
@@ -53,27 +55,35 @@ describe('ücret bandı (YG-1082)', () => {
 });
 
 describe('kurumsal iletişim talebi (YG-1556)', () => {
-  it('Firma Yönetimi Müdürüne görev, Direktöre bilgi; yönlendirilen birim sonuçlandırır', async () => {
+  it('Paydaş Yönetimi Uzmanına görev, Direktöre bilgi; yönlendirilen birim sonuçlandırır', async () => {
     const G = { kurumTuru: 'Sigorta Brokeri', kurumAdi: 'Deneme Broker', adSoyad: 'Kişi', eposta: 'kisi@broker.local' };
     expect((await o.ist('POST', '/api/iletisim/kurum-talebi', undefined, { ...G, kurumTuru: 'Yat Sahibi' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/iletisim/kurum-talebi', undefined, G)).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/iletisim/kurum-talebi', undefined, G)).statusCode).toBe(200);
     expect(Number((await o.sup.query(`SELECT count(*) n FROM kurum_talebi WHERE e_posta = $1`, [G.eposta])).rows[0].n)).toBe(1);
     const t = (await o.sup.query(`SELECT kimlik FROM kurum_talebi WHERE e_posta = $1`, [G.eposta])).rows[0].kimlik as string;
-    expect((await o.kart('Kurumsal İletişim Talebi', t)).sahip_rol_ref).toBe(await rol('Firma Yönetimi Müdürü'));
+    expect((await o.kart('Kurumsal İletişim Talebi', t)).sahip_rol_ref).toBe(await rol('Paydaş Yönetimi Uzmanı'));
     expect(Number((await o.sup.query(`SELECT count(*) n FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'Yeni Kurumsal İletişim Talebi%'`, [o.K.btd])).rows[0].n)).toBe(1);
     // YG-1560 (T-YG1560): giriş ekranından Çözüm Ortağı başvurusu aynı kuyruğa düşer
     expect((await o.ist('POST', '/api/iletisim/kurum-talebi', undefined, { ...G, kurumTuru: 'Çözüm Ortağı Adayı', eposta: 'aday1560@deneme.local' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT count(*)::int n FROM kurum_talebi WHERE kurum_turu = 'Çözüm Ortağı Adayı'`)).rows[0].n).toBe(1);
+    { // R01 (CEO 19.12.2026): tedarikçi talebi doğrudan Tedarik Uzmanına yönlenir; çözüm ortağı ve tesis Paydaş Yönetimi Uzmanında; Direktör ilk işlemi yapmaz
+      expect((await o.ist('POST', '/api/iletisim/kurum-talebi', undefined, { ...G, kurumTuru: 'Tedarikçi', kurumAdi: 'Deneme Tedarikçi', eposta: 'ted@deneme.local' })).statusCode).toBe(200);
+      const tt = (await o.sup.query(`SELECT kimlik, durum, yonlenen_birim FROM kurum_talebi WHERE e_posta = 'ted@deneme.local'`)).rows[0];
+      expect(tt).toMatchObject({ durum: 'Yönlendirildi', yonlenen_birim: await rol('Tedarik Uzmanı') });
+      expect((await o.kart('Kurumsal Talep Görüşmesi', tt.kimlik)).sahip_rol_ref).toBe(await rol('Tedarik Uzmanı'));
+      expect(await o.kart('Kurumsal İletişim Talebi', tt.kimlik)).toBeUndefined();
+      const ca = (await o.sup.query(`SELECT kimlik FROM kurum_talebi WHERE e_posta = 'aday1560@deneme.local'`)).rows[0].kimlik;
+      expect((await o.kart('Kurumsal İletişim Talebi', ca)).sahip_rol_ref).toBe(await rol('Paydaş Yönetimi Uzmanı')); }
     expect((await o.ist('GET', '/api/kurum-talebi', await o.gir('ds'))).statusCode).toBe(404);
-    const mpm = await rol('Müşteri ve Paydaş İlişkileri Müdürü');
+    const mpm = await rol('Müşteri ve Paydaş Gelişim Uzmanı');
     expect((await o.ist('POST', `/api/kurum-talebi/${t}/yonlendir`, await o.gir('btd'), { rol: mpm })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/kurum-talebi/${t}/yonlendir`, await o.gir('fym'), { rol: mpm })).statusCode).toBe(200);
     expect((await o.kart('Kurumsal İletişim Talebi', t)).durum).toBe('Tamamlandı');
     const m = await o.gir('mpm'); expect((await o.ist('GET', '/api/kurum-talebi', m)).json().talepler.length).toBe(1);
     expect((await o.ist('POST', `/api/kurum-talebi/${t}/sonuc`, m, { durum: 'Kapatıldı' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/kurum-talebi/${t}/sonuc`, m, { durum: 'Davet Edildi' })).statusCode).toBe(409);
-    // T-YG1701-KARAR: Kararı Kaydet → davet kendiliğinden, Firma Yönetimi Müdürüne sonuç
+    // T-YG1701-KARAR: Kararı Kaydet → davet kendiliğinden, Paydaş Yönetimi Uzmanına sonuç
     expect((await o.ist('POST', `/api/kurum-talebi/${t}/karar`, m, { karar: 'Hesap Açılsın' })).statusCode).toBe(400);
     const kr = await o.ist('POST', `/api/kurum-talebi/${t}/karar`, m, { karar: 'Hesap Açılsın', gorusme: 'Çerçeve görüşme yapıldı; broker portalı açılacak' }); expect(kr.statusCode, kr.body).toBe(200);
     expect((await o.sup.query(`SELECT kullanici_grubu FROM kullanici_hesabi WHERE kimlik = $1`, [kr.json().kullanici])).rows[0].kullanici_grubu).toBe('Broker, Acente, Yat Brokeri, Kaptan');
@@ -101,24 +111,24 @@ describe('gelen talep (YG-1543, YG-1554)', () => {
     const f = (await o.ist('POST', '/api/iletisim/gelen-talep', undefined, { ...G, konu: 'Fatura / ödeme' })).json();
     expect(f.talepNo).toMatch(/^GT-\d{4}-\d{4}$/);
     const fk = (await o.sup.query(`SELECT k.sahip_rol_ref, r.rol_adi FROM is_karti k JOIN gelen_talep g ON g.kimlik::text = k.nesne_kimligi JOIN rol r ON r.kimlik = k.sahip_rol_ref WHERE g.talep_no = $1`, [f.talepNo])).rows[0];
-    expect(fk.rol_adi).toBe('Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)');
+    expect(fk.rol_adi).toBe('Muhasebe ve Finans Uzmanı');
     const d = (await o.ist('POST', '/api/iletisim/gelen-talep', undefined, { ...G, konu: 'Bilinmeyen' })).json();
     const dk = (await o.sup.query(`SELECT g.kimlik, g.durum, g.konu FROM gelen_talep g WHERE g.talep_no = $1`, [d.talepNo])).rows[0];
     expect(dk).toMatchObject({ durum: 'Yönlendirme bekliyor', konu: 'Diğer' });
     expect((await o.ist('POST', `/api/gelen-talep/${dk.kimlik}/yonlendir`, await o.gir('btd'), { rol: 'Teknik Müdür' })).statusCode).toBe(404);
-    { // T-YG1699: Müdür Yardımcısı yönlendiremez, hasar içerikli talebi Operasyona Aktarır
+    { // T-YG1699 (R01): Müdür Yardımcısı kademesi kalktı; yönlendirme ve Operasyona Aktar Müşteri ve Paydaş Gelişim Uzmanındadır, birim dışı rol yönlendiremez
       const mpy = await o.gir('mpy');
-      expect((await o.ist('POST', `/api/gelen-talep/${dk.kimlik}/yonlendir`, mpy, { rol: 'Teknik Müdür' })).statusCode).toBe(403);
+      expect((await o.ist('POST', `/api/gelen-talep/${dk.kimlik}/yonlendir`, await o.gir('ds'), { rol: 'Teknik Müdür' })).statusCode).toBe(404);
       expect((await o.ist('POST', `/api/gelen-talep/${dk.kimlik}/operasyona-aktar`, mpy, {})).statusCode).toBe(200);
       expect((await o.sup.query(`SELECT yonlenen_rol FROM gelen_talep WHERE kimlik = $1`, [dk.kimlik])).rows[0].yonlenen_rol).toBe('Operasyon Müdürü');
       expect((await o.ist('POST', `/api/gelen-talep/${dk.kimlik}/yonlendir`, await o.gir('mpm'), { rol: 'Teknik Müdür' })).statusCode).toBe(200);
     }
-    { // YG1555-SILSILE: Bilgi İşlem Müdürüne yönlendirilen talep bağlı Direktöre bilgi olarak gider
+    { // YG1555-SILSILE: Bilgi İşlem Uzmanına yönlendirilen talep bağlı Direktöre bilgi olarak gider
       const d2 = (await o.ist('POST', '/api/iletisim/gelen-talep', undefined, { ...G, konu: 'Bilinmeyen' })).json();
       const k2 = (await o.sup.query(`SELECT kimlik FROM gelen_talep WHERE talep_no = $1`, [d2.talepNo])).rows[0].kimlik;
-      const say = async () => (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [o.K.btd, `Birime Yönlendirilen Talep: ${d2.talepNo}`])).rows[0].n as number;
+      const say = async () => (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [o.K.tid /* R01: Bilgi İşlem Uzmanının bağlı Direktörü */, `Birime Yönlendirilen Talep: ${d2.talepNo}`])).rows[0].n as number;
       const once = await say();
-      expect((await o.ist('POST', `/api/gelen-talep/${k2}/yonlendir`, await o.gir('mpm'), { rol: 'Bilgi İşlem Müdürü' })).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/gelen-talep/${k2}/yonlendir`, await o.gir('mpm'), { rol: 'Bilgi İşlem Uzmanı' })).statusCode).toBe(200);
       expect(await say()).toBe(once + 1);
     }
   });

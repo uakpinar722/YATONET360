@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sy: 'Sistem Yöneticisi', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', bim: 'Bilgi İşlem Müdürü', gmy: 'Genel Müdür Yardımcısı', skd: 'Strateji ve Kurumsal Gelişim Direktörü', cg: 'CEO' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', sy: 'Bilgi İşlem Uzmanı', btd: 'Ticari İşler Direktörü', bim: 'Bilgi İşlem Uzmanı', gmy: 'Genel Müdür Yardımcısı', skd: 'Strateji ve Paydaş İlişkileri Direktörü', cg: 'CEO' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test132', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -159,7 +159,7 @@ describe('Bulut santral (YG-1509, YG-1510, YG-1665, YG-263, YG-1686)', () => {
     expect((await o.ist('POST', '/api/santral/dahili', sy, { kullanici: o.K.ds, dahili: '201' })).statusCode).toBe(200);
     const a = await o.ist('POST', `/api/dosya/${d.kimlik}/santral-cagri`, ds, { taraf: t }); expect(a.statusCode, a.body).toBe(200);
     const istek = gelen.find((x) => x.yol === '/ara')!; expect(JSON.parse(istek.govde)).toEqual({ dahili: '201', numara: '+905447778899', referans: a.json().kimlik, kayit: 'evet' }); expect(istek.yetki).toBe('Bearer s');
-    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/santral-cagri`, await o.gir('btd'), { taraf: t })).statusCode).toBe(404); // dosyaya erişimi yok
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/santral-cagri`, await o.gir('bim'), { taraf: t })).statusCode).toBe(404); // dosyaya erişimi yok
     expect((await webhook({ olay: 'Başladı', cagriKimligi: 'c-9', yon: 'Giden', numara: '+905447778899', referans: a.json().kimlik })).json()).toEqual({ kayit: true, anons: false, anonsMetni: null });
     const g = (await o.ist('GET', '/api/santral/gorusmelerim', ds)).json() as { kimlik: string; dosya_no: string }[]; expect(g[0]!.dosya_no).toBe(d.dosyaNo);
     expect((await o.ist('POST', `/api/santral/cagri/${a.json().kimlik}/kaydi-durdur`, await o.gir('opm'), {})).statusCode).toBe(404);
@@ -231,7 +231,7 @@ describe('Ön izleme, virüs tarayıcısı, nesne depolama ve silinemez yedek (Y
     expect([r.statusCode, r.headers['content-type'], r.headers['x-yatonet-ozet'], String(r.headers['content-disposition']).startsWith('inline')]).toEqual([200, 'application/pdf', p.ozet, true]);
     expect(r.rawPayload.toString()).toBe('%PDF-1.4 deneme');
     expect((await o.ist('GET', `/api/belge/${z.be}/surum/1/onizleme`, ds)).statusCode).toBe(415);
-    expect((await o.ist('GET', `/api/belge/${p.be}/surum/1/onizleme`, await o.gir('btd'))).statusCode).toBe(404);
+    expect((await o.ist('GET', `/api/belge/${p.be}/surum/1/onizleme`, await o.gir('bim'))).statusCode).toBe(404);
   });
 });
 
@@ -272,7 +272,7 @@ describe('Duyuru şeridi, pazarlama iletisi ve kesinti kaydı (YG-1542, YG-559, 
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kesinti-kaydi`, ds, { tur: 'Telefon Görüşmesi', gercekZaman: z, aciklama: 'Yat sahibiyle teslim saati konuşuldu' })).body).toContain('kimlik');
     const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/kesinti-kayitlari`, ds)).json().kayitlar as { gercek_zaman: string; giris_zamani: string }[];
     expect(new Date(l[0]!.gercek_zaman).toISOString()).toBe(z); expect(new Date(l[0]!.giris_zamani).getTime()).toBeGreaterThan(new Date(z).getTime());
-    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kesinti-kayitlari`, await o.gir('btd'))).statusCode).toBe(404);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kesinti-kayitlari`, await o.gir('bim'))).statusCode).toBe(404);
     { const cz = (await o.sup.query(`INSERT INTO nobet_cizelgesi (donem, durum, hazirlayan_ref) VALUES (to_char(now(), 'YYYY-MM'), 'Yürürlükte', $1) RETURNING kimlik`, [o.K.sy])).rows[0].kimlik; // DNT-23: önceki ekleme yanlış tabloya yapılıyordu
       await o.sup.query(`INSERT INTO nobet_vardiyasi (cizelge_ref, katman, kullanici_ref, baslangic, bitis) VALUES ($1,'BT',$2,now() - interval '1 hour',now() + interval '1 hour')`, [cz, o.K.sy]); }
     const { nobetci } = await import('../src/acil.js'); const bt = await nobetci(o.db, 'BT');

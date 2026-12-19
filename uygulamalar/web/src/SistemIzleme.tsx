@@ -40,7 +40,7 @@ export function SistemIzleme() {
     <Bolum b="Terk Edilen Akışlar" /><div className="kpi-satiri">
       <Kpi et="Süresi Dolan Davet" renk={t.suresi_dolan_davet ? 'sari' : 'yesil'} deger={tr(t.suresi_dolan_davet)} alt={t.suresi_dolan_davet ? 'Daveti yenileyiniz veya kapatınız.' : 'Yok.'} />
       <Kpi et="24 Saatten Uzun Bekleyen Talep" renk={t.bekleyen_talep ? 'sari' : 'yesil'} deger={tr(t.bekleyen_talep)} alt={t.bekleyen_talep ? 'Operasyon Müdürlüğü talebi sonuçlandırmalıdır.' : 'Yok.'} />
-      <Kpi et="7 Günden Eski Taslak Teklif" renk={t.eski_taslak_teklif ? 'sari' : 'yesil'} deger={tr(t.eski_taslak_teklif)} alt={t.eski_taslak_teklif ? 'Ticari Sorumlu teklifi göndermeli veya iptal etmelidir.' : 'Yok.'} />
+      <Kpi et="7 Günden Eski Taslak Teklif" renk={t.eski_taslak_teklif ? 'sari' : 'yesil'} deger={tr(t.eski_taslak_teklif)} alt={t.eski_taslak_teklif ? 'Muhasebe ve Finans Uzmanı teklifi göndermeli veya iptal etmelidir.' : 'Yok.'} />
       <Kpi et="İlk Girişi Tamamlanmayan Dış Kullanıcı" renk={t.ilk_girisi_bitmeyen ? 'sari' : 'yesil'} deger={tr(t.ilk_girisi_bitmeyen)} alt={t.ilk_girisi_bitmeyen ? 'Kullanıcıya hatırlatma yapılmalı; destek gerekebilir.' : 'Yok.'} /></div>
     {terkToplam === 0 && <Bos m="Terk edilen akış bulunmamaktadır." adim="Yarım kalan davet, talep, teklif veya ilk giriş olduğunda burada sayılır." />}
   </details>;

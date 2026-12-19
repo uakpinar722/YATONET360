@@ -7,18 +7,18 @@ import { istanbulBugun } from './yat.js';
 import { rolSahipleri } from './makam.js';
 import { rolId } from './ihbar.js';
 
-/** ONM-1 (CEO 14.12.2026): Ön Muhasebe'de kayıt girişini Muhasebe ve Finans Müdürü (veya etkin vekili) yapar; CEO, GMY ve TİD yalnız izler. */
-export const ONM_GIRIS_HATA = 'Ön muhasebe kayıt girişini Muhasebe ve Finans Müdürü yapar; CEO, Genel Müdür Yardımcısı ve Ticari İşler Direktörü kayıtları izler.';
-export const onMuhasebeGirisci = async (db: Pool | PoolClient, k: string) => (await rolSahipleri(db, await rolId(db, 'Muhasebe ve Finans Müdürü'))).includes(k);
+/** ONM-1 (CEO 14.12.2026): Ön Muhasebe'de kayıt girişini Muhasebe ve Finans Uzmanı (veya etkin vekili) yapar; CEO, GMY ve TİD yalnız izler. */
+export const ONM_GIRIS_HATA = 'Ön muhasebe kayıt girişini Muhasebe ve Finans Uzmanı yapar; CEO, Genel Müdür Yardımcısı ve Ticari İşler Direktörü kayıtları izler.';
+export const onMuhasebeGirisci = async (db: Pool | PoolClient, k: string) => (await rolSahipleri(db, await rolId(db, 'Muhasebe ve Finans Uzmanı'))).includes(k);
 
 type Db = Pool | PoolClient;
 
 /**
- * YG-917: ön muhasebe aylık mutabakatı. Yalnız CEO, Genel Müdür Yardımcısı, Ticari İşler Direktörü ve Muhasebe ve Finans Müdürüne açıktır;
+ * YG-917: ön muhasebe aylık mutabakatı. Yalnız CEO, Genel Müdür Yardımcısı, Ticari İşler Direktörü ve Muhasebe ve Finans Uzmanına açıktır;
  * resmî defter değildir. Banka ve kasa hesaplarında sistem bakiyesi hesap hareketlerinden, cari hesaplarda cari türü ve kaydı başına hareketlerden ay sonu itibarıyla
  * hesaplanır; karşı bakiye (ekstre veya cari mutabakat yazısı) girilir, fark varsa sınıflandırılır. Bütçe-gerçekleşme yonetim_takip.ts içindedir.
  */
-const ROLLER = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Müdürü'];
+const ROLLER = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
 export const FARK_SINIFLARI = ['Zamanlama Farkı', 'Kayıt Hatası', 'Banka Masrafı', 'Kur Farkı', 'Diğer'];
 const DONEM = /^\d{4}-(0[1-9]|1[0-2])$/;
 const aySonu = (donem: string) => { if (!DONEM.test(donem)) throw new Error('Dönem biçimi geçersiz.'); return `(to_date('${donem}', 'YYYY-MM') + interval '1 month')::date`; };
@@ -37,7 +37,7 @@ export async function mutabakatListesi(db: Db, donem: string) {
 export function onMuhasebeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2) LIMIT 1`, [k, ROLLER])).rowCount);
-  const yasak = (y: FastifyReply) => y.code(403).send({ hata: 'Ön muhasebe kayıtları yalnız CEO, Genel Müdür Yardımcısı, Ticari İşler Direktörü ve Muhasebe ve Finans Müdürüne açıktır.' });
+  const yasak = (y: FastifyReply) => y.code(403).send({ hata: 'Ön muhasebe kayıtları yalnız CEO, Genel Müdür Yardımcısı, Ticari İşler Direktörü ve Muhasebe ve Finans Uzmanına açıktır.' });
 
   s.get('/on-muhasebe/mutabakat', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return yasak(y);

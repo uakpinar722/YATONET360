@@ -8,7 +8,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', omy: 'Operasyon Müdür Yardımcısı', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', isg: 'İSG Sorumlusu' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', sc: 'Paydaş Yönetimi Uzmanı', ts: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', isg: 'Risk Uzmanı' };
 let o: Ortam; let f1: string; let f2: string; let firmaC: string; let sigortaC: string; let baskaSigortaC: string;
 const PAROLA = 'Sinama-Parolasi-2026!';
 const disGir = async (ep: string) => {
@@ -70,11 +70,11 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     expect((await o.ist('POST', '/api/nobet/cizelge', await o.gir('ds'), { donem: '2099-01', vardiyalar: [v('ds', 'Dosya Sorumlusu')] })).statusCode).toBe(403);
     const buAy = new Date().toISOString().slice(0, 7);
     expect((await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, vardiyalar: [v('ds', 'Dosya Sorumlusu')] })).statusCode).toBe(409);
-    { // T-YG244-TEKNIK: teknik taraf Teknik Müdür Yardımcısı veya Teknik Müdürce hazırlanır, Operasyon Müdür Yardımcısına görev açılır; geç iletim işaretlenir
+    { // T-YG244-TEKNIK: teknik taraf Teknik Müdür veya Teknik Müdürce hazırlanır, Operasyon Müdürüne görev açılır; geç iletim işaretlenir
       const tm = await o.gir('tm');
       expect((await o.ist('POST', '/api/nobet/teknik-taraf', await o.gir('ds'), { donem: '2099-01', vardiyalar: [v('tu', 'Teknik Uzman')] })).statusCode).toBe(404);
       expect((await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [v('ds', 'Teknik Uzman')] })).statusCode).toBe(400);
-      const r = await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [{ ...v('tu', 'Teknik Uzman'), brans: 'Makine' }, v('ty', 'Teknik Yönetici')] });
+      const r = await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [{ ...v('tu', 'Teknik Uzman'), brans: 'Makine' }, v('ty', 'Teknik Müdür')] });
       expect(r.statusCode, r.body).toBe(200); expect(r.json().gec).toBe(false);
       expect(await o.kart('Nöbet Çizelgesi Teknik Taraf', r.json().kimlik)).toBeDefined();
       expect((await o.ist('GET', '/api/nobet/teknik-taraf?donem=2099-01', c)).json().vardiyalar).toHaveLength(2);
@@ -83,9 +83,9 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     { // YG-241: katmana uymayan kişi alınmaz; adaylar katman bilgisiyle gelir
       const r0 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Teknik Uzman')] }); expect(r0.statusCode).toBe(400);
       const ad = (await o.ist('GET', '/api/nobet/adaylar', c)).json() as { kimlik: string; katmanlar: string[] }[];
-      expect(ad.find((x) => x.kimlik === o.K.tu)?.katmanlar).toContain('Teknik Uzman'); expect(ad.find((x) => x.kimlik === o.K.oy)?.katmanlar).toContain('Operasyon Yöneticisi');
+      expect(ad.find((x) => x.kimlik === o.K.tu)?.katmanlar).toContain('Teknik Uzman'); expect(ad.find((x) => x.kimlik === o.K.oy)?.katmanlar).toContain('Operasyon Müdürü');
     }
-    const r = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Yöneticisi'), v('ty', 'Teknik Yönetici')] });
+    const r = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Müdürü'), v('ty', 'Teknik Müdür')] });
     expect(r.statusCode, r.body).toBe(200);
     expect(await nobetci(o.db, 'Dosya Sorumlusu')).toBeNull();
     { const nk = (await o.kart('Nöbet Çizelgesi', r.json().kimlik)).kimlik; // T-YG1584-NOBET
@@ -109,7 +109,7 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
         expect(await o.kart('Nöbetçi Uzman Teyidi', dk.kimlik)).toBeDefined();
       } finally { vi.useRealTimers(); }
     }
-    const r2 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Yöneticisi'), v('ty', 'Teknik Yönetici')] });
+    const r2 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Müdürü'), v('ty', 'Teknik Müdür')] });
     await o.karar((await o.kart('Nöbet Çizelgesi', r2.json().kimlik)).kimlik, 'opm', 'Onayla');
     expect((await o.sup.query(`SELECT count(*)::int n FROM nobet_cizelgesi WHERE donem = $1 AND durum = 'Yürürlükte'`, [buAy])).rows[0].n).toBe(1);
     { // T-YG244-TAKVIM: günlük nöbet takvimi ayın her gününü kapsar
@@ -284,7 +284,7 @@ describe('acil çağrı (YG-253, YG-255, YG-263, YG-266)', () => {
     expect((await o.ist('GET', '/api/firma-portal/acil-on-deger', firmaC)).json().onDeger).toBe(r.json().onDeger);
     expect((await o.ist('GET', `/api/firma/${f1}/acil-birim-fiyat`, await o.gir('ds'))).statusCode).toBe(403);
   });
-  it('İSG Sorumlusu ana ekrandan işi durdurur (T-YG1670-DURDUR)', async () => {
+  it('Risk Uzmanı ana ekrandan işi durdurur (T-YG1670-DURDUR)', async () => {
     const r = await cagri(); const isg = await o.gir('isg');
     expect((await o.ist('GET', '/api/isg/sahadaki-isler', isg)).statusCode).toBe(200);
     expect((await o.ist('GET', '/api/isg/sahadaki-isler', await o.gir('sc'))).statusCode).toBe(404);
@@ -433,7 +433,7 @@ describe('sigorta portalı (YG-438, YG-1568, YG-444)', () => {
     expect((await o.ist('POST', '/api/sigorta/gorevlendirme', await o.gir('ds'), { hasarNo: 'H', yatAdi: 'Y', konum: 'K', ozet: 'O' })).statusCode).toBe(403);
     const r = await o.ist('POST', '/api/sigorta/gorevlendirme', sigortaC, { hasarNo: 'HS-1', yatAdi: 'Y', konum: 'K', ozet: 'O' });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().talepNo).toMatch(/^LGM-/);
-    // YG-446: yetki sınırı ve onay kanalı görevlendirmeyle kaydedilir; kullanıcı kapatma talebi Müşteri ve Paydaş İlişkileri Müdürüne düşer.
+    // YG-446: yetki sınırı ve onay kanalı görevlendirmeyle kaydedilir; kullanıcı kapatma talebi Müşteri ve Paydaş Gelişim Uzmanına düşer.
     expect((await o.ist('POST', '/api/sigorta/gorevlendirme', sigortaC, { hasarNo: 'HS-2', yatAdi: 'Y', konum: 'K', ozet: 'O', onayKanali: 'Telefon' })).statusCode).toBe(400);
     const r2 = await o.ist('POST', '/api/sigorta/gorevlendirme', sigortaC, { hasarNo: 'HS-2', yatAdi: 'Y', konum: 'K', ozet: 'O', yetkili: 'Hasar Uzmanı', yetkiSiniri: 5000, onayKanali: 'Sözleşmede Tanımlı Kurumsal E-posta' }); expect(r2.statusCode, r2.body).toBe(200);
     expect((await o.sup.query(`SELECT yetki_siniri_eur::float y, onay_kanali FROM sigorta_gorevlendirme WHERE hasar_no = 'HS-2'`)).rows[0]).toEqual({ y: 5000, onay_kanali: 'Sözleşmede Tanımlı Kurumsal E-posta' });
@@ -445,7 +445,7 @@ describe('sigorta portalı (YG-438, YG-1568, YG-444)', () => {
   });
 });
 
-describe('Saha Sorumlusu zorunluluğu (YG-050)', () => {
+describe('Saha Koordinatörü zorunluluğu (YG-050)', () => {
   it('iki firma ve 5.000 EUR üstü işte gerekçeli zorunluluk; Teknik Müdüre bir kez görev (T-YG050)', async () => {
     const d = await o.dosyaAc();
     await o.sup.query(`UPDATE dosya SET oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik]);
@@ -456,7 +456,7 @@ describe('Saha Sorumlusu zorunluluğu (YG-050)', () => {
     }
     expect(await sahaSorumlusuGerekceleri(o.db, d.kimlik)).toEqual(['Aynı Sahada Birden Fazla Firma', '5.000,00 EUR Üzerinde İş']);
     await sahaSorumlusuIhtiyacIsle(o.db); await sahaSorumlusuIhtiyacIsle(o.db);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Saha Sorumlusu Ataması' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Saha Koordinatörü Ataması' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
   });
 });
 

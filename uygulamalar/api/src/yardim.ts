@@ -11,11 +11,11 @@ import { UUID } from './yat.js';
 /**
  * YG-1502, YG-1503, YG-1581 (V-1150): Yardım sayfasında ve Akademide eğitim videosu, rol videosu, sıkça sorulan sorular ve kılavuzlar.
  * Çözüm Ortağı kullanıcılarına portal eğitim videosu, her LGM rolüne rol videosu, yat sahibine genel video; sigorta şirketi kullanıcılarına video yoktur.
- * İzlemek zorunlu değildir. İçeriği Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü günceller; sıkça sorulan soruları Operasyon Müdürü de ekler.
+ * İzlemek zorunlu değildir. İçeriği Ticari İşler Direktörlüğü günceller; sıkça sorulan soruları Operasyon Müdürü de ekler.
  */
 type Db = Pool | PoolClient;
 export const TURLER = ['Video', 'Sıkça Sorulan Soru', 'Kılavuz'];
-const YONETICI = ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı'];
+const YONETICI = ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'];
 const SSS_EKLEYEN = 'Operasyon Müdürü';
 const GENEL_HEDEF = ['Tüm Kullanıcılar', 'LGM Personeli', 'Çözüm Ortağı', 'Yat Sahibi'];
 const GRUP_HEDEFI: Record<string, string> = { 'İş Birliği Firması': 'Çözüm Ortağı', 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)': 'Yat Sahibi', 'Kurumsal Müşteri': 'Yat Sahibi' };
@@ -86,7 +86,7 @@ export function yardimYollari(s: FastifyInstance, b: Baglam) {
     const yt = await yetkim(b.db, o.kullanici);
     if (!yt) return yok(y);
     if (!TURLER.includes(g.tur ?? '')) return y.code(400).send({ hata: 'İçerik türünü seçiniz.' });
-    if (yt === 'SSS' && g.tur !== 'Sıkça Sorulan Soru') return y.code(403).send({ hata: 'Video ve kılavuzu Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü ekler.' });
+    if (yt === 'SSS' && g.tur !== 'Sıkça Sorulan Soru') return y.code(403).send({ hata: 'Video ve kılavuzu Ticari İşler Direktörlüğü ekler.' });
     if (!g.baslik?.trim()) return y.code(400).send({ hata: g.tur === 'Sıkça Sorulan Soru' ? 'Soruyu yazınız.' : 'Başlığı yazınız.' });
     if (g.tur === 'Sıkça Sorulan Soru' && !g.metin?.trim()) return y.code(400).send({ hata: 'Yanıtı yazınız.' });
     if (!['Türkçe', 'İngilizce'].includes(g.dil ?? 'Türkçe')) return y.code(400).send({ hata: 'Dili seçiniz.' });

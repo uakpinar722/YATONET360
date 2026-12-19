@@ -45,7 +45,7 @@ export function SirketBilgileri() {
 }
 
 type Hesap = { kimlik: string; banka: string; para_birimi: string; iban: string; swift: string | null; aktif: boolean };
-/** HSP-1 (CEO 10.12.2026): LGM banka hesapları; fiyat teklifi belgesinin altında ve ödeme yazılarında gösterilir. LGM personeli görür; SWIFT, etkinlik ve yeni hesabı Muhasebe ve Finans Müdürlüğü girer (VSH-1). */
+/** HSP-1 (CEO 10.12.2026): LGM banka hesapları; fiyat teklifi belgesinin altında ve ödeme yazılarında gösterilir. LGM personeli görür; SWIFT, etkinlik ve yeni hesabı Ticari İşler Direktörlüğü girer (VSH-1). */
 export function BankaHesaplari() {
   const [v, setV] = useState<{ duzenler: boolean; sahip?: string; hesaplar: Hesap[] } | null>(null); const [m, setM] = useState(''); const [sw, setSw] = useState<Record<string, string>>({});
   const [y, setY] = useState({ banka: '', paraBirimi: 'EUR', iban: '', swift: '' });
@@ -55,7 +55,7 @@ export function BankaHesaplari() {
   const kaydet = (g: object, not: string) => void istek('/lgm-banka-hesabi', g).then(() => { setM(not); return yk(); }).catch((e: Error) => setM(e.message));
   const ib = (i: string) => i.replace(/(.{4})/g, '$1 ').trim();
   return <div className="blok"><Bolum b="Banka Hesapları" />{m && <div className="not" role="status">{m}</div>}
-    {/* VSH-1: hesapları Muhasebe ve Finans Müdürlüğü düzenler; tablo, durum rozette. */}
+    {/* VSH-1: hesapları Ticari İşler Direktörlüğü düzenler; tablo, durum rozette. */}
     {v.sahip && <div className="not">Hesapları {v.sahip} girer ve düzenler; diğer roller görüntüler.</div>}
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Banka</th><th className="sut-dar">Para Birimi</th><th>IBAN</th><th className="sut-dar">SWIFT</th><th className="sut-dar">Durum</th>{v.duzenler && <th />}</tr></thead>
       <tbody>{v.hesaplar.map((h) => <tr key={h.kimlik}>

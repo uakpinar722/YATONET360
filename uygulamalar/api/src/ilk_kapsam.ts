@@ -32,7 +32,7 @@ export function ilkKapsamYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/ilk-kapsam', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
-    const r = await ekipRol(id, o.kullanici); const ust = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, ['Operasyon Müdürü', 'Teknik Müdür', 'Operasyon Yöneticisi', 'Teknik Yönetici']])).rowCount;
+    const r = await ekipRol(id, o.kullanici); const ust = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, ['Operasyon Müdürü', 'Teknik Müdür']])).rowCount;
     if (!r.length && !ust) return yok(y);
     return {
       doldurur: r.includes('Dosya Sorumlusu'), kontrolEder: r.includes('Teknik Uzman'),

@@ -83,14 +83,14 @@ describe('davet (G2-1)', () => {
 
 describe('ilk giriş adımları (KVKK-10)', () => {
   it('LGM personeli: koşul adımı yok, KVKK-05 ve izinler', async () => {
-    const c = await davetle((await yeni('LGM İç Rolü', 'Sistem Yöneticisi')).belirtec);
+    const c = await davetle((await yeni('LGM İç Rolü', 'Bilgi İşlem Uzmanı')).belirtec);
     const ben = (await ist('GET', '/api/ben', c)).json();
     expect(ben.eksik).toEqual(['aydinlatma', 'izinler']);
     expect((await ist('GET', '/api/ilk-giris/metin/aydinlatma', c)).json().kod).toBe('KVKK-05');
     expect((await ist('POST', '/api/ilk-giris/kosullar', c, { kabul: true })).statusCode).toBe(409);
   });
   it('adımlar bitmeden diğer yollar kapalı', async () => {
-    const c = await davetle((await yeni('LGM İç Rolü', 'Sistem Yöneticisi')).belirtec);
+    const c = await davetle((await yeni('LGM İç Rolü', 'Bilgi İşlem Uzmanı')).belirtec);
     const r = await ist('GET', '/api/yetki/roller', c);
     expect(r.statusCode).toBe(428); expect(r.json().eksik).toContain('aydinlatma');
     // CEO 16.12.2026: tam metnin sonundaki kutu işaretlenmeden (bilgilendim: true gelmeden) aydınlatma kaydı yazılmaz.
@@ -139,9 +139,9 @@ describe('ilk giriş adımları (KVKK-10)', () => {
   it('ilk girişte önceden yayımlanmış zorunlu eğitim, ayrıcalıklı rolde rol müfredatı beyanı aranır; sonradan yayımlanan ders kilitlemez (YG-1396)', async () => {
     const yazar = (await sup.query(`SELECT kimlik FROM kullanici_hesabi LIMIT 1`)).rows[0].kimlik;
     const z = (await sup.query(`INSERT INTO akademi_ders (ad, tur, icerik, olusturan_ref, olusturma_zamani) VALUES ('KVKK Temel','Zorunlu','İçerik',$1, now() - interval '1 day') RETURNING kimlik`, [yazar])).rows[0].kimlik;
-    const m = (await sup.query(`INSERT INTO akademi_ders (ad, tur, icerik, roller, olusturan_ref, olusturma_zamani) VALUES ('Ayrıcalıklı Erişim','Rol Müfredatı','İçerik','{Sistem Yöneticisi}',$1, now() - interval '1 day') RETURNING kimlik`, [yazar])).rows[0].kimlik;
+    const m = (await sup.query(`INSERT INTO akademi_ders (ad, tur, icerik, roller, olusturan_ref, olusturma_zamani) VALUES ('Ayrıcalıklı Erişim','Rol Müfredatı','İçerik','{Bilgi İşlem Uzmanı}',$1, now() - interval '1 day') RETURNING kimlik`, [yazar])).rows[0].kimlik;
     try {
-      const c = await davetle((await yeni('LGM İç Rolü', 'Sistem Yöneticisi')).belirtec);
+      const c = await davetle((await yeni('LGM İç Rolü', 'Bilgi İşlem Uzmanı')).belirtec);
       await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true }); await ist('POST', '/api/ilk-giris/izinler', c, {});
       expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['egitim']);
       expect((await ist('GET', '/api/yetki/roller', c)).statusCode).toBe(428);

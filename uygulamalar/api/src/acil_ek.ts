@@ -25,16 +25,16 @@ import { esit, olayKaydiKayitEkle, olayKaydiKayitGuncelle } from './guvenlik_ara
 type Db = Pool | PoolClient;
 const OPM = 'Operasyon Müdürü'; const GMY = 'Genel Müdür Yardımcısı'; const TOD = 'Teknik ve Operasyon Direktörü';
 const LGM = 'LGM İç Rolü';
-const NOBET_ZINCIR: Record<string, string[]> = { Operasyon: ['Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Operasyon Müdür Yardımcısı', OPM], Teknik: ['Teknik Uzman', 'Teknik Yönetici', 'Teknik Müdür Yardımcısı', 'Teknik Müdür'] };
+const NOBET_ZINCIR: Record<string, string[]> = { Operasyon: ['Dosya Sorumlusu', 'Operasyon Müdürü', OPM], Teknik: ['Teknik Uzman', 'Teknik Müdür'] };
 /** YG-261, Cilt II §7.9 olay komutası tablosu. */
 const KOMUTA: Record<string, { ilk: string | null; yonetici: string[]; bilgi: string[] }> = {
   'Saha veya Deniz Acili': { ilk: 'Dosya Sorumlusu', yonetici: [OPM], bilgi: ['Teknik Müdür', TOD, GMY, 'CEO'] },
-  'İş Kazası': { ilk: 'Saha Sorumlusu', yonetici: ['İSG Sorumlusu', OPM], bilgi: ['Risk ve Kalite Direktörü', GMY] },
-  'BT Kesintisi veya Veri İhlali': { ilk: 'Bilgi İşlem Destek Sorumlusu', yonetici: ['Bilgi İşlem Müdürü', 'Hukuk ve Uyum Direktörü'], bilgi: [GMY, 'CEO'] },
+  'İş Kazası': { ilk: 'Saha Koordinatörü', yonetici: ['Risk Uzmanı', OPM], bilgi: ['Hukuk, Risk ve Uyum Direktörü', GMY] },
+  'BT Kesintisi veya Veri İhlali': { ilk: 'Bilgi İşlem Uzmanı', yonetici: ['Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü'], bilgi: [GMY, 'CEO'] }, // R01: eski Bilgi İşlem Müdürünün olay yöneticiliği (karar) bağlı Direktöre geçer; Uzman ilk müdahaleyi yapar
   'Kurumsal Kriz': { ilk: null, yonetici: [GMY], bilgi: ['CEO'] },
 };
 /** YG-1282, Cilt VIII §9.3: BT kesintisinde olay komuta rolleri ve kurtarma sırası (kritik iş sonucuna göre). */
-const BT_KOMUTA: [string, string][] = [['Teknik Kurtarma Lideri', 'Bilgi İşlem Müdürü'], ['Süreç Sahibi', OPM], ['Bilgi Güvenliği', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'], ['Kullanıcı İletişimi', 'Müşteri ve Paydaş İlişkileri Müdürü'], ['Yönetim', GMY]];
+const BT_KOMUTA: [string, string][] = [['Teknik Kurtarma Lideri', 'Bilgi İşlem Uzmanı'], ['Süreç Sahibi', OPM], ['Bilgi Güvenliği', 'Ticari İşler Direktörü'], ['Kullanıcı İletişimi', 'Müşteri ve Paydaş Gelişim Uzmanı'], ['Yönetim', GMY]];
 export const KURTARMA_SIRASI = ['Kimlik', 'Ağ', 'Veri', 'Uygulama', 'Belge', 'Rapor', 'Entegrasyon'];
 const TEMAS = ['112 Arandı', 'Marina Teması', 'Operasyon Müdürü Arandı', 'Refakatli Giriş', 'Sahil Güvenlik', 'Liman Başkanlığı', 'İl Çevre Müdürlüğü'];
 const DALIS = ['Dalgıçlık', 'Birden Fazla'];
@@ -63,7 +63,7 @@ export async function omAramaGorevi(c: Db, dosya: string, dosyaNo: string, neden
 /** YG-1506: tedbir kapanınca doğan görevler. */
 export async function tedbirSonrasiGorevler(c: Db, dosya: string, dosyaNo: string, ds: string | null, son12: Date) {
   if (ds) await kartAc(c, { tur: 'Tedbir Sonrası Arama', kategori: 'islem', baslik: `${dosyaNo} · Yat Sahibi Araması`, ozet: 'İlk iş günü 12:00’ye kadar', sonZaman: son12, sahipKullanici: ds, nesneTuru: 'Dosya', nesneKimligi: dosya });
-  await kartAc(c, { tur: 'Acil Tedbir Fiyat Teklifi', kategori: 'islem', baslik: `${dosyaNo} · Acil Tedbir Fiyat Teklifi`, ozet: 'Gerçekleşen tutar girilince Acil Tedbir Fiyat Teklifini hazırlayınız.', sahipRol: await rolId(c, 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)'), nesneTuru: 'Dosya', nesneKimligi: dosya });
+  await kartAc(c, { tur: 'Acil Tedbir Fiyat Teklifi', kategori: 'islem', baslik: `${dosyaNo} · Acil Tedbir Fiyat Teklifi`, ozet: 'Gerçekleşen tutar girilince Acil Tedbir Fiyat Teklifini hazırlayınız.', sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı'), nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
 /** YG-243: 15 dakikada dönülmeyen çağrı bir üst katmana çıkar. */
@@ -72,7 +72,7 @@ export async function nobetCagriIsle(db: Pool, simdi = new Date()): Promise<numb
   const dk = await parametre(db, 'nobet_donus_dk');
   for (const k of (await db.query(`SELECT * FROM nobet_cagrisi WHERE donus_zamani IS NULL AND son_zaman <= $1::timestamptz`, [simdi])).rows) {
     const z = NOBET_ZINCIR[k.hat]!; const yeni = Math.min(k.kademe + 1, z.length - 1);
-    const nb = ['Operasyon Yöneticisi', 'Teknik Yönetici'].includes(z[yeni]!) ? await (await import('./acil.js')).nobetci(db, z[yeni] as 'Operasyon Yöneticisi' | 'Teknik Yönetici', simdi) : null; // NBT-1: üst kademede önce nöbetçi
+    const nb = ['Operasyon Müdürü', 'Teknik Müdür'].includes(z[yeni]!) ? await (await import('./acil.js')).nobetci(db, z[yeni] as 'Operasyon Müdürü' | 'Teknik Müdür', simdi) : null; // NBT-1: üst kademede önce nöbetçi
     const al = nb ? [nb] : await sahipleri(db, z[yeni]!);
     await db.query(`UPDATE nobet_cagrisi SET kademe = $2, sorumlu_rol = $3, sorumlu_ref = NULL, son_zaman = $4 WHERE kimlik = $1`, [k.kimlik, yeni, z[yeni], new Date(simdi.getTime() + dk * 60_000)]);
     await bildir(db, { olay: `nobet-cagri:${k.kimlik}:${yeni}:${simdi.getTime()}`, kullanicilar: al, baslik: `Yanıtsız Nöbet Çağrısı: ${k.arayan}`, ozet: k.ozet, oncelik: 'Kritik', sms: true, acil: true }, simdi); n++;
@@ -248,7 +248,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // YG-1282: kurtarma adımları sırayla işlenir; önceki hizmet açılmadan sonraki açılmaz, başarısız adımda geri dönüş kaydedilir. Adımı Teknik Kurtarma Lideri (Bilgi İşlem Müdürü) veya Sistem Yöneticisi girer.
+  // YG-1282: kurtarma adımları sırayla işlenir; önceki hizmet açılmadan sonraki açılmaz, başarısız adımda geri dönüş kaydedilir. Adımı Teknik Kurtarma Lideri (Bilgi İşlem Uzmanı) veya Bilgi İşlem Uzmanı girer.
   s.get('/olay/:id/kurtarma', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (i.oturum!.grup !== LGM || !UUID.test(id)) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, OLAY_IZLEYEN])).rowCount) return yok(y); // DNT-92
@@ -261,8 +261,8 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== LGM || !UUID.test(id)) return yok(y);
     const ol = (await b.db.query(`SELECT olay_turu FROM olay_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!ol || ol.olay_turu !== 'BT Kesintisi veya Veri İhlali') return yok(y);
-    const yetkili = [...await sahipleri(b.db, 'Bilgi İşlem Müdürü'), ...await sahipleri(b.db, 'Sistem Yöneticisi')];
-    if (!yetkili.includes(o.kullanici)) return y.code(403).send({ hata: 'Kurtarma adımını Teknik Kurtarma Lideri veya Sistem Yöneticisi girer.' });
+    const yetkili = [...await sahipleri(b.db, 'Bilgi İşlem Uzmanı'), ...await sahipleri(b.db, 'Bilgi İşlem Uzmanı')];
+    if (!yetkili.includes(o.kullanici)) return y.code(403).send({ hata: 'Kurtarma adımını Teknik Kurtarma Lideri veya Bilgi İşlem Uzmanı girer.' });
     const sira = KURTARMA_SIRASI.indexOf(g.hizmet ?? '');
     if (sira < 0 || !['Açıldı', 'Başarısız – Geri Dönüldü'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Hizmet ve sonuç seçiniz.' });
     if (g.sonuc !== 'Açıldı' && !g.aciklama?.trim()) return y.code(400).send({ hata: 'Başarısız adımda geri dönüş açıklaması zorunludur.' });
@@ -276,7 +276,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YK-1: öneri ve kapatma düğmeleri kayıt uçlarıyla aynı denetimle gösterilir.
-  const olaganustuOnerir = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [k])).rowCount) || await rolVar(k, [OPM]);
+  const olaganustuOnerir = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Müdürü' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [k])).rowCount) || await rolVar(k, [OPM]);
   const olaganustuBitirir = (k: string) => rolVar(k, [OPM, GMY, 'CEO']);
   s.get('/olaganustu/yetki', oturumlu, async (i, y) => i.oturum!.grup !== LGM ? yok(y) : { oneriVerir: await olaganustuOnerir(i.oturum!.kullanici), bitirir: await olaganustuBitirir(i.oturum!.kullanici) });
   // YG-1489, D-028: Operasyon Müdürü (gece yönetici nöbetçisi) önerir, GMY görüş, CEO ilan eder; ulaşılamazsa GMY.
@@ -312,7 +312,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
       const d = (await c.query(`UPDATE olaganustu_donem SET bitis = now() WHERE bitis IS NULL RETURNING kimlik, bolge, baslangic, bitis`)).rows[0];
       if (!d) throw Object.assign(new Error('Açık Olağanüstü Olay Dönemi bulunmamaktadır.'), { statusCode: 409 });
       await donemBildir(c, d.kimlik, d.bolge ?? '', { bas: gunAy(d.baslangic), bit: gunAy(d.bitis) }, 'son', o.kullanici, b.webAdresi);
-      await kartAc(c, { tur: 'Duyuru Şeridi', kategori: 'gorev', baslik: `Web Sitesi Duyuru Şeridini Kaldır · ${d.bolge ?? ''}`, ozet: 'Olağanüstü Olay Dönemi sona erdi; şeridin kaldırılmasını Bilgi Teknolojileri ve Firma Yönetimine yaptırınız.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Genel Müdür Yardımcısı'), nesneTuru: 'Olağanüstü Dönem', nesneKimligi: d.kimlik }); // YG-1542
+      await kartAc(c, { tur: 'Duyuru Şeridi', kategori: 'gorev', baslik: `Web Sitesi Duyuru Şeridini Kaldır · ${d.bolge ?? ''}`, ozet: 'Olağanüstü Olay Dönemi sona erdi; şeridin kaldırılmasını Ticari İşler Direktörlüğüne yaptırınız.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Genel Müdür Yardımcısı'), nesneTuru: 'Olağanüstü Dönem', nesneKimligi: d.kimlik }); // YG-1542
       await (await import('./serit.js')).donemSeridiniKaldirt(c, d.kimlik);
       return { tamam: true };
     });
@@ -345,16 +345,16 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT tur, ozet, zaman FROM acil_temas_kaydi WHERE dosya_ref = $1 ORDER BY zaman DESC`, [dosya])).rows;
   });
 
-  // YG-277, TZ-3 (CEO 26.11.2026): çevresel olayda resmî bildirim süreleri; değer girilmeden "süre parametresi bekleniyor" görünür. Değeri Hukuk ve Uyum Direktörü girer.
+  // YG-277, TZ-3 (CEO 26.11.2026): çevresel olayda resmî bildirim süreleri; değer girilmeden "süre parametresi bekleniyor" görünür. Değeri Hukuk, Risk ve Uyum Direktörü girer.
   s.get('/acil/resmi-bildirim-sureleri', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     const l = (await b.db.query(`SELECT muhatap, sure_saat, dayanak FROM resmi_bildirim_suresi ORDER BY muhatap`)).rows;
-    const hud = (await rolSahipleri(b.db, await rolId(b.db, 'Hukuk ve Uyum Direktörü'))).includes(i.oturum!.kullanici);
+    const hud = (await rolSahipleri(b.db, await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü'))).includes(i.oturum!.kullanici);
     return { duzenler: hud, sureler: l };
   });
   s.post('/acil/resmi-bildirim-suresi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { muhatap?: string; saat?: number; dayanak?: string };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Hukuk ve Uyum Direktörü'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Resmî bildirim süresini Hukuk ve Uyum Direktörü girer.' });
+    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Resmî bildirim süresini Hukuk, Risk ve Uyum Direktörü girer.' });
     if (!(Number(g.saat) > 0) || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Süre (saat) ve mevzuat dayanağı zorunludur.' });
     const r = await b.db.query(`UPDATE resmi_bildirim_suresi SET sure_saat = $2, dayanak = $3, giren_ref = $4, guncelleme_zamani = now() WHERE muhatap = $1`, [g.muhatap, Number(g.saat), g.dayanak.trim(), o.kullanici]);
     if (!r.rowCount) return y.code(400).send({ hata: 'Muhatap geçersizdir.' });
@@ -366,7 +366,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma/:id/acil-bilgi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { hizmetVerir?: boolean; aramaSirasi?: number };
     if (!UUID.test(id)) return yok(y);
-    if (!(await rolVar(o.kullanici, ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
+    if (!(await rolVar(o.kullanici, ['Paydaş Yönetimi Uzmanı']))) return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
     if (typeof g.hizmetVerir !== 'boolean' || !(Number(g.aramaSirasi) > 0)) return y.code(400).send({ hata: 'Acil hizmet durumu ve arama sırasını girmenizi rica ederiz.' });
     const r = await kurulusGuncelle(b.db, { kimlik: id }, { acil_hizmet_verir: g.hizmetVerir, acil_arama_sirasi: g.aramaSirasi });
     return r.rowCount ? { tamam: true } : yok(y);
@@ -400,8 +400,8 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
       return { kimlik: r.kimlik };
     });
   });
-  // YK-1: koordinatör onayını Teknik ve Operasyon Direktörü veya nöbetteki Operasyon Yöneticisi (gece olay yöneticisi) verir; ekrandaki onay alanı da bu denetimle gösterilir.
-  const koordinatorOnaylar = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Yöneticisi' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [k])).rowCount) || await rolVar(k, [TOD]);
+  // YK-1: koordinatör onayını Teknik ve Operasyon Direktörü veya nöbetteki Operasyon Müdürü (gece olay yöneticisi) verir; ekrandaki onay alanı da bu denetimle gösterilir.
+  const koordinatorOnaylar = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = 'Operasyon Müdürü' AND v.kullanici_ref = $1 AND now() BETWEEN v.baslangic AND v.bitis LIMIT 1`, [k])).rowCount) || await rolVar(k, [TOD]);
   s.get('/dosya/:id/kurtarma', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
@@ -498,13 +498,13 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     return r.rowCount ? { tamam: true } : yok(y);
   });
   // DNT-Ö1 (CEO 15.12.2026): canlı konum kişisel veridir. Görür: o an nöbette olan dört katman, talebin ilk sorumlusu ve dosyanın Dosya Sorumlusu,
-  // Operasyon Müdürü ve üst kademesi. Durdurur: nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi, talebin ilk sorumlusu, dosyanın Dosya Sorumlusu ve (CEO 15.12.2026) Operasyon Müdürü ve üst kademesi. Her görüntüleme ve durdurma iz kaydına yazılır.
+  // Operasyon Müdürü ve üst kademesi. Durdurur: nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Müdürü, talebin ilk sorumlusu, dosyanın Dosya Sorumlusu ve (CEO 15.12.2026) Operasyon Müdürü ve üst kademesi. Her görüntüleme ve durdurma iz kaydına yazılır.
   const KONUM_UST = ['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
   const konumYetkisi = async (k: string) => {
     const { nobetci } = await import('./acil.js');
-    const katman = new Set<string>(); for (const x of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Yöneticisi', 'Teknik Yönetici'] as const) if ((await nobetci(b.db, x)) === k) katman.add(x);
+    const katman = new Set<string>(); for (const x of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür'] as const) if ((await nobetci(b.db, x)) === k) katman.add(x);
     const ust = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, KONUM_UST])).rowCount);
-    return { gorurHepsi: katman.size > 0 || ust, durdururHepsi: katman.has('Dosya Sorumlusu') || katman.has('Operasyon Yöneticisi') || ust }; // CEO 15.12.2026: Operasyon Müdürü ve üst kademesi de durdurur
+    return { gorurHepsi: katman.size > 0 || ust, durdururHepsi: katman.has('Dosya Sorumlusu') || katman.has('Operasyon Müdürü') || ust }; // CEO 15.12.2026: Operasyon Müdürü ve üst kademesi de durdurur
   };
   const KONUM_SORUMLU = `(t.ilk_sorumlu_ref = $1 OR d.dosya_sorumlusu_ref = $1)`;
   s.get('/acil-konum', oturumlu, async (i, y) => {
@@ -520,7 +520,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(talep) || o.grup !== LGM) return yok(y);
     const yt = await konumYetkisi(o.kullanici);
     const sorumlu = Boolean((await b.db.query(`SELECT 1 FROM talep t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $2 AND ${KONUM_SORUMLU}`, [o.kullanici, talep])).rowCount);
-    if (!yt.durdururHepsi && !sorumlu) return y.code(403).send({ hata: 'Konum gönderimini nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Yöneticisi, dosyanın Dosya Sorumlusu veya Operasyon Müdürü ve üst kademesi durdurur.' });
+    if (!yt.durdururHepsi && !sorumlu) return y.code(403).send({ hata: 'Konum gönderimini nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Müdürü, dosyanın Dosya Sorumlusu veya Operasyon Müdürü ve üst kademesi durdurur.' });
     const r = await b.db.query(`UPDATE acil_konum SET aktif = false, durduran = 'Nöbetçi', durma_zamani = now() WHERE talep_ref = $1 AND aktif`, [talep]);
     if (r.rowCount) await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Acil Konum Gönderimi Durduruldu', nesneTuru: 'Talep', nesneKimligi: talep, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };

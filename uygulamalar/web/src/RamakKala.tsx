@@ -6,7 +6,7 @@ import { tarihSaat } from './bicim';
 type Bildirim = { kimlik: string; faaliyet: string; aciklama: string; zaman: string; bildiren: string; dosya_no: string | null; onlem: string | null; sorumlu: string | null; onlem_hedef_tarihi: string | null; onlem_atama_zamani: string | null; son: string };
 const zaman = (z: string) => tarihSaat(z);
 
-/** Cilt I Tablo 9.7: ramak kala bildirimi (cezalandırıcı değildir); İSG Sorumlusu 120 saat içinde önlem faaliyeti atar. */
+/** Cilt I Tablo 9.7: ramak kala bildirimi (cezalandırıcı değildir); Risk Uzmanı 120 saat içinde önlem faaliyeti atar. */
 export function RamakKala() {
   const [f, setF] = useState({ faaliyet: '', aciklama: '' }); const [m, setM] = useState('');
   const [v, setV] = useState<{ bildirimler: Bildirim[]; kisiler: { kimlik: string; ad_soyad: string }[] } | null>(null);

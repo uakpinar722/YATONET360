@@ -7,7 +7,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 import { pdfKapat } from '../src/pdf.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Firma Yönetimi Müdürü', sc: 'Sicil Sorumlusu', mfm: 'Muhasebe ve Finans Müdürü', hud: 'Hukuk ve Uyum Direktörü', cg: 'CEO', idr: 'İdari İşler Sorumlusu' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', sc: 'Paydaş Yönetimi Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü', cg: 'CEO', idr: 'İdari İşler Uzmanı' };
 const FIRMA_EP = 'firma@deneme.yatonet.local'; const PAROLA = 'Sinama-Parolasi-2026!';
 let o: Ortam; let firma: string; let firmaC: string; let firmaGizli: string;
 
@@ -109,7 +109,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
       await bagliOnay(`nesne_kimligi = $1 AND ony_kod = 'ONY-23'`, t.kimlik);
       // 4b. Bireyselde iş başı avansı: ödeme talebi, iç onay, tahsilat (YG-906, YG-908)
       const av = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-31' }));
-      await onayVer('Ödeme Talebi', av.kimlik, 'mfm', 'tid');
+      await zincirOnayla(await o.kart('Ödeme Talebi', av.kimlik)); // R01: Muhasebe ve Finans Uzmanı hazırlar, zincir limit makamıyla başlar (eski Müdür ara kademesi kalktı)
       ok(await o.ist('POST', '/api/tahsilat', await o.gir('ts'), { odemeTalebi: av.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: av.tutar }));
       expect((await o.sup.query(`SELECT durum FROM odeme_talebi WHERE kimlik = $1`, [av.kimlik])).rows[0].durum).toBe('Ödendi');
     }
@@ -140,7 +140,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     // V-1309: bireyselde tahsil edilen avans faturaya mahsup edilir; sigortalıda (eşik altı) avans yoktur
     const avans = Number((await o.sup.query(`SELECT coalesce(sum(x.tutar_eur), 0) s FROM tahsilat x JOIN odeme_talebi y ON y.kimlik = x.odeme_talebi_ref WHERE y.teklif_ref = $1`, [t.kimlik])).rows[0].s);
     expect(avans > 0).toBe(!sigortali); expect(p.mahsup).toBeCloseTo(avans, 2); expect(p.kalan).toBeCloseTo(p.toplam - avans, 2);
-    await onayVer('Proforma', p.kimlik, 'mfm', 'tid');
+    await zincirOnayla(await o.kart('Proforma', p.kimlik)); // R01: eski Müdür ara kademesi kalktı
     ok(await o.ist('POST', `/api/fatura/${p.kimlik}/muhasebeye`, ts));
     const pdf = await o.belge(d.kimlik, 'ts', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, p.kimlik]);
     ok(await o.ist('POST', `/api/fatura/${p.kimlik}/bilgi`, ts, { no: `UUA20260000000${++faturaSira}0`, tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09', pdf }));
@@ -196,7 +196,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
   it('sigortalı: ihbar → keşif → teklif → sigorta onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis('Sigorta').then(() => undefined), 180_000);
   it('sigortasız (bireysel): ihbar → keşif → teklif → yat sahibi onayı → iş emri → teknik kabul → fatura → tahsilat → teslim → Kapalı', () => akis('Bireysel').then(() => undefined), 180_000);
-  it('garanti: kapanmış dosyada garanti bildirimi → alındı bildirimi → keşif görevi → kök neden → Teknik Yönetici kararı → kayıt kapanır, dosya yeniden açılmaz', async () => {
+  it('garanti: kapanmış dosyada garanti bildirimi → alındı bildirimi → keşif görevi → kök neden → Teknik Müdür kararı → kayıt kapanır, dosya yeniden açılmaz', async () => {
     const d = await akis('Bireysel'); const ds = await o.gir('ds');
     const g = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/garanti-sikayet`, ds, { turler: ['Garanti bildirimi'], kanal: 'Telefon', oncelik: 'Normal', belirti: 'Pervane şaftında titreşim' }));
     expect(g.kayitNo).toBe(`${d.dosyaNo}-GK01`);

@@ -7,11 +7,10 @@ import { gostergeleriHesapla } from './gosterge.js';
 type Gosterge = { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean; esik?: number; kirilim?: { et: string; n: number }[]; soru?: string };
 /** Göstergenin sahibi olan müdürlük; Müdür kendi müdürlüğünü, Direktör bağlı müdürlüklerini, GMY ve CEO tümünü görür. */
 const BAGLI: Record<string, string[]> = {
-  'Teknik ve Operasyon Direktörü': ['Operasyon Müdürlüğü', 'Teknik Müdürlük', 'Tedarik Yönetimi Müdürlüğü'],
-  'Ticari İşler Direktörü': ['Muhasebe ve Finans Müdürlüğü', 'İnsan Kaynakları Müdürlüğü', 'İdari İşler Müdürlüğü'],
-  'Bilgi Teknolojileri ve Firma Yönetimi Direktörü': ['Bilgi İşlem Müdürlüğü', 'Firma Yönetimi Müdürlüğü'],
-  'Risk ve Kalite Direktörü': ['Kalite Müdürlüğü', 'İç Denetim Müdürlüğü'],
-  'Strateji ve Kurumsal Gelişim Direktörü': ['Müşteri ve Paydaş İlişkileri Müdürlüğü'],
+  'Teknik ve Operasyon Direktörü': ['Operasyon Müdürlüğü', 'Teknik Müdürlük', 'Teknik ve Operasyon Direktörlüğü'],
+  'Ticari İşler Direktörü': ['Ticari İşler Direktörlüğü'],
+  'Hukuk, Risk ve Uyum Direktörü': ['Hukuk, Risk ve Uyum Direktörlüğü'],
+  'Strateji ve Paydaş İlişkileri Direktörü': ['Strateji ve Paydaş İlişkileri Direktörlüğü'],
 };
 
 /**
@@ -46,19 +45,19 @@ export async function panoGostergeleri(db: Pool, tum: boolean, birimler: Set<str
     await ekle('beklemede', 'Beklemede İşaretli Dosya', OP, () => n(`SELECT count(DISTINCT dosya_ref) n FROM beklemede_isareti WHERE kaldirilma_zamani IS NULL`), 'adet', Number.MAX_SAFE_INTEGER);
     await ekle('butce', 'Bütçe Sapması Uyarısı (Açık)', 'Teknik Müdürlük', () => n(`SELECT count(*) n FROM is_karti WHERE tur = 'Bütçe Erken Uyarısı' AND durum = 'Bekliyor'`));
     await ekle('onay', 'Süresi Geçmiş Bekleyen Onay', OP, () => n(`SELECT count(*) n FROM is_karti WHERE kategori = 'onay' AND durum = 'Bekliyor' AND son_zaman < now()`));
-    if (gor('Kalite Müdürlüğü')) {
+    if (gor('Hukuk, Risk ve Uyum Direktörlüğü')) {
       const acik = (await db.query(`SELECT kimlik FROM dosya WHERE statu NOT IN ('Kapalı', 'Teknik Kapalı') ORDER BY olusturma_zamani DESC LIMIT 200`)).rows;
       let eksik = 0; for (const d of acik) if ((await zorunluFormlar(db, d.kimlik)).some((f) => !f.var)) eksik++;
-      l.push({ kod: 'eksik', ad: 'Zorunlu Formu Eksik Açık Dosya', deger: eksik, birim: 'adet', birimAdi: 'Kalite Müdürlüğü', uyari: eksik > 0 });
+      l.push({ kod: 'eksik', ad: 'Zorunlu Formu Eksik Açık Dosya', deger: eksik, birim: 'adet', birimAdi: 'Hukuk, Risk ve Uyum Direktörlüğü', uyari: eksik > 0 });
     }
-    await ekle('uygunsuzluk', 'Açık Uygunsuzluk', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM uygunsuzluk WHERE statu NOT IN ('Kapalı', 'Geçersiz')`));
-    await ekle('yeniden', 'Yeniden İşleme (Son 90 Gün Başarısız Test)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM test_kaydi WHERE sonuc = 'Başarısız' AND olusturma_zamani > now() - interval '90 days'`));
-    await ekle('firma', 'Yakın İzlemedeki Firma', 'Firma Yönetimi Müdürlüğü', () => n(`SELECT count(*) n FROM kurulus WHERE risk_derecesi = 'Yakın İzleme'`));
-    await ekle('tahsilat', 'Vadesi Geçmiş Alacak', 'Muhasebe ve Finans Müdürlüğü', () => n(`SELECT coalesce(sum(acik_eur), 0) n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date`), 'EUR');
+    await ekle('uygunsuzluk', 'Açık Uygunsuzluk', 'Hukuk, Risk ve Uyum Direktörlüğü', () => n(`SELECT count(*) n FROM uygunsuzluk WHERE statu NOT IN ('Kapalı', 'Geçersiz')`));
+    await ekle('yeniden', 'Yeniden İşleme (Son 90 Gün Başarısız Test)', 'Hukuk, Risk ve Uyum Direktörlüğü', () => n(`SELECT count(*) n FROM test_kaydi WHERE sonuc = 'Başarısız' AND olusturma_zamani > now() - interval '90 days'`));
+    await ekle('firma', 'Yakın İzlemedeki Firma', 'Strateji ve Paydaş İlişkileri Direktörlüğü', () => n(`SELECT count(*) n FROM kurulus WHERE risk_derecesi = 'Yakın İzleme'`));
+    await ekle('tahsilat', 'Vadesi Geçmiş Alacak', 'Ticari İşler Direktörlüğü', () => n(`SELECT coalesce(sum(acik_eur), 0) n FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil') AND vade < current_date`), 'EUR');
     // YG-1358: elle doldurulan belge en aza indirilir; son 30 günde sistemin ürettiği ve elle yüklenen belge sayısı ile elle yükleme oranı izlenir (hedef tanımlı olmadığından uyarı vermez).
-    await ekle('sistem_belge', 'Sistemce Üretilen Belge (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali = 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
-    await ekle('elle_belge', 'Elle Yüklenen Belge (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali <> 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
-    await ekle('elle_oran', 'Elle Yükleme Oranı (Son 30 Gün)', 'Kalite Müdürlüğü', () => n(`SELECT round(100.0 * count(*) FILTER (WHERE kaynak_kanali <> 'Sistem') / nullif(count(*), 0), 1) n FROM belge WHERE olusturma_zamani > now() - interval '30 days'`), '%', Number.MAX_SAFE_INTEGER);
+    await ekle('sistem_belge', 'Sistemce Üretilen Belge (Son 30 Gün)', 'Hukuk, Risk ve Uyum Direktörlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali = 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
+    await ekle('elle_belge', 'Elle Yüklenen Belge (Son 30 Gün)', 'Hukuk, Risk ve Uyum Direktörlüğü', () => n(`SELECT count(*) n FROM belge WHERE kaynak_kanali <> 'Sistem' AND olusturma_zamani > now() - interval '30 days'`), 'adet', Number.MAX_SAFE_INTEGER);
+    await ekle('elle_oran', 'Elle Yükleme Oranı (Son 30 Gün)', 'Hukuk, Risk ve Uyum Direktörlüğü', () => n(`SELECT round(100.0 * count(*) FILTER (WHERE kaynak_kanali <> 'Sistem') / nullif(count(*), 0), 1) n FROM belge WHERE olusturma_zamani > now() - interval '30 days'`), '%', Number.MAX_SAFE_INTEGER);
     await ekle('garanti', 'Garanti Geri Dönüşü (Son 90 Gün)', 'Teknik Müdürlük', () => n(`SELECT count(*) n FROM garanti_sikayet WHERE olusturma_zamani > now() - interval '90 days'`));
     // Uyarı veren göstergelerde kırılım (ilk 3) ve konuşulacak soru.
     const KIRILIM: Record<string, string> = {

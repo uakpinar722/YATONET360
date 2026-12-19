@@ -10,7 +10,7 @@ const TUR = 'Kritik Bulgu Kararı';
 
 /** YG-545: keşifte Kritik bulgu saha raporu beklenmeden dosya ekibine bildirilir; alıcılar ve bilgi kayda geçer, karar Dosya Sorumlusuna görev olur. */
 export async function kritikBulguBildir(c: PoolClient, g: { dosya: string; dosyaNo: string; bulgu: string; bulguNo: string; aciklama: string; yapan: string }): Promise<string[]> {
-  const ekip = (await c.query(`SELECT kullanici_ref k, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi', 'Teknik Yönetici')`, [g.dosya])).rows as { k: string; rol: string }[];
+  const ekip = (await c.query(`SELECT kullanici_ref k, rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü', 'Teknik Müdür')`, [g.dosya])).rows as { k: string; rol: string }[];
   const alicilar = [...new Set(ekip.map((x) => x.k).filter((x) => x !== g.yapan))];
   const bilgi = `${g.bulguNo} · ${g.aciklama}`.slice(0, 300);
   await c.query(`INSERT INTO kritik_bulgu_bildirimi (bulgu_ref, alicilar, bilgi, bildiren_ref) VALUES ($1,$2,$3,$4)`, [g.bulgu, alicilar, bilgi, g.yapan]);

@@ -23,7 +23,7 @@ export async function kilometreIsle(db: Pool, simdi = new Date()): Promise<numbe
 export function kilometreYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const ekipte = async (dosya: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Yöneticisi') LIMIT 1`, [dosya, k])).rowCount);
+  const ekipte = async (dosya: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü') LIMIT 1`, [dosya, k])).rowCount);
 
   s.get('/dosya/:id/kilometre', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };

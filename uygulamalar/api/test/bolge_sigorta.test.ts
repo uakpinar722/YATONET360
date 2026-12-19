@@ -3,7 +3,7 @@ import { bolgeTuret, ilBaslik, telefonBicimi } from '../src/ana_veri.js';
 import { paketAdi, pazarlamaAdimi, sigortaPortalFaturaGorevi, sigortaPortalGorevi } from '../src/sigorta_kurum.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test81', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

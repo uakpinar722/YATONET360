@@ -8,7 +8,7 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulYil, istanbulAy } from './yat.js';
 
-const MPM = 'Müşteri ve Paydaş İlişkileri Müdürü';
+const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı';
 
 /** YG-1557: her Ocak liste TSB Tekne branşı verisi ve MERSİS unvanıyla güncellenir. */
 export async function sigortaListesiGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
@@ -52,13 +52,13 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
-  // YG-453: Müşteri ve Paydaş İlişkileri Müdürü açtığı sigorta portalı hesaplarını görür; kapatma ayrılış bildirimiyle (/dis-kullanici/:id/ayrilis-bildirimi) yapılır.
+  // YG-453: Müşteri ve Paydaş Gelişim Uzmanı açtığı sigorta portalı hesaplarını görür; kapatma ayrılış bildirimiyle (/dis-kullanici/:id/ayrilis-bildirimi) yapılır.
   s.get('/sigorta-kullanicilar', oturumlu, async (i, y) => {
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [i.oturum!.kullanici, MPM])).rowCount) return yok(y);
     return (await b.db.query(`SELECT h.kimlik, h.ad_soyad, h.e_posta, h.hesap_durumu, s.sigortaci_adi, s.tsb_kodu FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref ORDER BY s.sigortaci_adi, h.hesap_durumu, h.ad_soyad`)).rows;
   });
 
-  // YG-1758: siciline bağlanmamış (veya yanlış bağlı) kullanıcı, Müşteri ve Paydaş İlişkileri Müdürünce şirket kaydına bağlanır; unvan sicilden alınır.
+  // YG-1758: siciline bağlanmamış (veya yanlış bağlı) kullanıcı, Müşteri ve Paydaş Gelişim Uzmanınca şirket kaydına bağlanır; unvan sicilden alınır.
   s.post('/sigorta-kullanici/:id/bagla', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tsbKodu?: string };
     if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);

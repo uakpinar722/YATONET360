@@ -17,7 +17,7 @@ import { istanbulBugun } from './yat.js';
  * Finans Müdürü onaylar; onayla tahsilat faturaya yazılır. Giden hareketler tahsilat kapsamı dışındadır. Ay sonunda eşleşmeyen alacak hareketleri raporlanır.
  */
 type Db = Pool | PoolClient;
-const MFM = 'Muhasebe ve Finans Müdürü';
+const MFM = 'Muhasebe ve Finans Uzmanı';
 const GORUR = [MFM, 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 
 export type EkstreSatiri = { tarih: string; tutar: number; aciklama: string; karsiTaraf: string | null; karsiIban: string | null; referans: string | null };
@@ -102,7 +102,7 @@ export async function ekstreAktar(c: PoolClient, g: { hesap: string; paraBirimi:
   return { kimlik: e, hareket: satirlar.length, onerilen, okunamayan: hatalar };
 }
 
-/** Ay sonu: önceki ayın eşleşmeyen alacak hareketleri Muhasebe ve Finans Müdürüne görev olarak düşer (ayda bir kez). */
+/** Ay sonu: önceki ayın eşleşmeyen alacak hareketleri Muhasebe ve Finans Uzmanına görev olarak düşer (ayda bir kez). */
 export async function bankaAySonuIsle(db: Pool, simdi = new Date()): Promise<boolean> {
   const y = new Date(simdi.getTime() + 3 * 3_600_000); const once = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth() - 1, 1)); const donem = once.toISOString().slice(0, 7);
   const r = (await db.query(`SELECT count(*)::int n, coalesce(sum(tutar), 0)::float8 t FROM banka_hareketi WHERE tutar > 0 AND eslesme_durumu IN ('Eşleşmedi', 'Önerildi', 'Reddedildi') AND to_char(tarih, 'YYYY-MM') = $1`, [donem])).rows[0];
@@ -113,7 +113,7 @@ export async function bankaAySonuIsle(db: Pool, simdi = new Date()): Promise<boo
 
 /**
  * YG-1307, YG-905: banka bağlantısı (webhook kaynağı "banka", olay_turu "ekstre"; veri: hesap, paraBirimi EUR/TRY, dosyaAdi, icerik) hesap hareketlerini
- * dosya yüklemesiyle aynı biçimde aktarır; eşleşme önerileri üretilir, onayı Muhasebe ve Finans Müdürü verir. Aynı içerik ikinci kez aktarılmaz.
+ * dosya yüklemesiyle aynı biçimde aktarır; eşleşme önerileri üretilir, onayı Muhasebe ve Finans Uzmanı verir. Aynı içerik ikinci kez aktarılmaz.
  */
 webhookIsleyicisiEkle('banka', 'ekstre', async (c, o) => {
   const v = (o.veri ?? {}) as { hesap?: unknown; paraBirimi?: unknown; dosyaAdi?: unknown; icerik?: unknown };

@@ -70,7 +70,7 @@ describe('hesap kurtarma (YG-1156, A32-3)', () => {
     const { rows } = await sup.query(`SELECT zincir FROM is_karti WHERE kimlik = $1`, [await kart(id)]);
     expect((await sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [rows[0].zincir[0]])).rows[0].rol_adi).toBe('CEO');
   });
-  it('dış kullanıcı: Çözüm Ortağı teyidi Sicil Sorumlusunda ve 8 saat (YG-1649); iade destek sorumlusuna döner', async () => {
+  it('dış kullanıcı: Çözüm Ortağı teyidi Paydaş Yönetimi Uzmanında ve 8 saat (YG-1649); iade destek sorumlusuna döner', async () => {
     await gir(FIR); const d = await gir(DES); const si = await gir(SIC);
     const r = await ac(d, K[FIR]!);
     expect(r.json().dis).toBe(true);

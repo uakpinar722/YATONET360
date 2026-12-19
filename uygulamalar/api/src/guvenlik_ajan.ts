@@ -11,10 +11,10 @@ import { UUID, istanbulBugun } from './yat.js';
  * Sunucu ajanı uçları (altyapi/yatonet-ajan.sh). Ajan, "altyapi" izinli hizmet hesabı anahtarıyla (X-Yatonet-Anahtar) bağlanır.
  * YG-1190: onaylı (Aktif) acil erişim sunucuda kişinin hesabına süreli yetki olarak açılır; erişim kapatılınca yetki kaldırılır. Sonuç erişim kaydına yazılır.
  * YG-1042, YG-1197: sunucunun işletim sistemi hesapları ve sudo yetkileri her gün bildirilir; onaylı yönetici rolü veya açık acil erişimi olmayan yetki,
- * parolası açık yetkili hesap, ortak hesap adı, root ile SSH girişi ve parola ile SSH girişi aykırılıktır; aykırılık Bilgi İşlem Müdürüne görev açar.
+ * parolası açık yetkili hesap, ortak hesap adı, root ile SSH girişi ve parola ile SSH girişi aykırılıktır; aykırılık Bilgi İşlem Uzmanına görev açar.
  */
-const BTM = 'Bilgi İşlem Müdürü';
-export const SUNUCU_YONETICI_ROLLERI = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü'];
+const BTM = 'Bilgi İşlem Uzmanı';
+export const SUNUCU_YONETICI_ROLLERI = ['Bilgi İşlem Uzmanı'];
 const ORTAK = new Set(['root', 'admin', 'administrator', 'ubuntu', 'debian', 'yonetici', 'destek', 'ortak']);
 const SISTEM_GRUPLARI = new Set(['sudo', 'admin', 'wheel', 'yatonet-yonetici']);
 

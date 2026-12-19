@@ -10,16 +10,16 @@ import { atifTemizle } from './cilt_temizle.js';
 /** Cilt atfı temizlenen tanım tabloları ve metin sütunları (kayıt ve iz tablolarına dokunulmaz). */
 export const CILT_TABLOLARI: [string, string[]][] = [['karne_gosterge', ['hesap', 'veri_kaynagi', 'hedef']], ['rapor_tanimi', ['amac', 'kaynak']], ['uyum_kurali', ['belge', 'not_metni']], ['kurtarma_hedefi', ['kaynak']], ['form_katalogu', ['dayanak']], ['deger_listesi', ['kaynak', 'aciklama']], ['sablon_metni', ['dogan_gorev', 'yerlesim']]];
 
-export const AYRICALIKLI = new Set(['Sistem Yöneticisi']);
+export const AYRICALIKLI = new Set(['Bilgi İşlem Uzmanı']);
 
+/** R01 (CEO 19.12.2026): kademe adları onayMakami (makam.ts) ile uyumludur; Uzmanın makamı aynı birimdeki Müdür, yoksa Direktördür. */
 function kademeBul(ad: string) {
   if (['CEO', 'CEO Asistanı', 'Genel Müdür Yardımcısı'].includes(ad)) return ad;
-  for (const [son, k] of [['Direktörü', 'Direktör'], ['Müdür Yardımcısı', 'Müdür Yardımcısı'], ['Müdürü', 'Müdür'], ['Müdür', 'Müdür'], ['Yöneticisi', 'Yönetici'], ['Yönetici', 'Yönetici']] as const) {
-    if (ad === 'Sistem Yöneticisi') return 'Sistem Yöneticisi';
-    if (ad.endsWith(son)) return k;
-  }
-  const ozel: Record<string, string> = { 'Dosya Sorumlusu': 'Dosya Sorumlusu', 'Saha Sorumlusu': 'Uzman', 'Tedarik Sorumlusu': 'Tedarik Sorumlusu', 'Sicil Sorumlusu': 'Sicil Sorumlusu', 'Bilgi İşlem Destek Sorumlusu': 'Destek Sorumlusu', 'İç Denetçi': 'Denetçi', 'Teknik Uzman': 'Uzman', 'Kalite Uzmanı (Kalite Kontrolör)': 'Kalite Uzmanı', 'İSG Sorumlusu': 'İSG Sorumlusu', 'Hukuk ve Uyum Uzmanı': 'Hukuk ve Uyum Uzmanı' };
-  return ozel[ad] ?? 'Sorumlu';
+  if (ad.endsWith('Direktörü')) return 'Direktör';
+  if (['Operasyon Müdürü', 'Teknik Müdür'].includes(ad)) return 'Müdür';
+  if (['Dosya Sorumlusu', 'Teknik Uzman', 'Saha Koordinatörü'].includes(ad)) return 'Uygulama';
+  if (ad.endsWith('Uzmanı')) return 'Uzman';
+  return 'Sorumlu';
 }
 
 const DIS_ROLLER: [string, string, string][] = [ // YG-1030, YG-1025
@@ -35,19 +35,21 @@ const DIS_ROLLER: [string, string, string][] = [ // YG-1030, YG-1025
 
 // Yetki matrisinin başlangıcı. İzinler modüller yazıldıkça eklenir (YG-996).
 const IZINLER: [string, string][] = [
-  ['Sistem Yöneticisi', 'rol_katalogu.duzenle'], ['Bilgi İşlem Müdürü', 'rol_katalogu.duzenle'], // YG-1007
-  ['Sistem Yöneticisi', 'rol_katalogu.goruntule'], ['Bilgi İşlem Müdürü', 'rol_katalogu.goruntule'], ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'rol_katalogu.goruntule'],
-  ['Sistem Yöneticisi', 'erisim.uygula'], // A33-2
-  ['Bilgi İşlem Destek Sorumlusu', 'hesap_kurtarma.ac'], // A32-3
+  ['Bilgi İşlem Uzmanı', 'rol_katalogu.duzenle'], // YG-1007
+  ['Bilgi İşlem Uzmanı', 'rol_katalogu.goruntule'], ['Ticari İşler Direktörü', 'rol_katalogu.goruntule'],
+  ['Bilgi İşlem Uzmanı', 'erisim.uygula'], // A33-2
+  ['Bilgi İşlem Uzmanı', 'hesap_kurtarma.ac'], // A32-3
   // Dosya modülü: ihbarı Operasyon kadrosu kaydeder; ekip atamaları YG-047, YG-048; dosya.tum yönetim görünümü.
-  ...['Dosya Sorumlusu', 'Operasyon Yöneticisi', 'Operasyon Müdür Yardımcısı', 'Operasyon Müdürü', 'Müşteri ve Paydaş İlişkileri Müdür Yardımcısı'].map((r) => [r, 'ihbar.kaydet'] as [string, string]),
-  ['Operasyon Müdürü', 'dosya.ata.operasyon'], ['Teknik Müdür', 'dosya.ata.teknik'], ['Kalite Müdürü', 'dosya.ata.kalite'], ['Kalite Yöneticisi', 'dosya.ata.kalite'], ['Tedarik Yönetimi Müdürü', 'dosya.ata.tedarik'],
-  ['Operasyon Müdürü', 'dosya.statu'], ['Operasyon Müdür Yardımcısı', 'dosya.statu'], ['Operasyon Yöneticisi', 'dosya.statu'],
-  ...['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Ticari İşler Direktörü', 'Hukuk ve Uyum Direktörü', 'Risk ve Kalite Direktörü', 'Operasyon Müdürü', 'Operasyon Müdür Yardımcısı', 'Teknik Müdür', 'Teknik Müdür Yardımcısı', 'Müşteri ve Paydaş İlişkileri Müdürü', 'İç Denetim Müdürü', 'İç Denetçi', 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', 'Muhasebe ve Finans Yöneticisi', 'Muhasebe ve Finans Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü', 'Kalite Müdürü', 'Kalite Müdür Yardımcısı', 'Tedarik Yönetimi Müdürü', 'Tedarik Müdür Yardımcısı'].map((r) => [r, 'dosya.tum'] as [string, string]),
-  ...['Dosya Sorumlusu', 'Teknik Uzman', 'Teknik Yönetici', 'Operasyon Yöneticisi', 'Teknik Müdür', 'Operasyon Müdürü'].map((r) => [r, 'yat.duzelt'] as [string, string]),
-  ['Operasyon Müdür Yardımcısı', 'nobet.hazirla'], ['Operasyon Müdürü', 'nobet.hazirla'],
-  ['Sicil Sorumlusu', 'firma.kayit'], ['Firma Yönetimi Müdürü', 'firma.kayit'], ['Firma Yönetimi Müdürü', 'firma.onay'], ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'firma.onay'],
-  ['İç Denetçi', 'denetim_izi.goruntule'], ['İç Denetim Müdürü', 'denetim_izi.goruntule'], ['Bilgi İşlem Müdürü', 'denetim_izi.goruntule'],
+  ...['Dosya Sorumlusu', 'Operasyon Müdürü', 'Müşteri ve Paydaş Gelişim Uzmanı'].map((r) => [r, 'ihbar.kaydet'] as [string, string]),
+  // R01: birden çok uzman olduğunda dosya ataması bağlı Direktördedir (Operasyon/Teknik'te Müdür).
+  ['Operasyon Müdürü', 'dosya.ata.operasyon'], ['Teknik Müdür', 'dosya.ata.teknik'], ['Hukuk, Risk ve Uyum Direktörü', 'dosya.ata.kalite'], ['Teknik ve Operasyon Direktörü', 'dosya.ata.tedarik'],
+  ['Operasyon Müdürü', 'dosya.statu'],
+  ...['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Müşteri ve Paydaş Gelişim Uzmanı', 'Risk Uzmanı', 'Muhasebe ve Finans Uzmanı', 'Kalite Uzmanı', 'Tedarik Uzmanı'].map((r) => [r, 'dosya.tum'] as [string, string]),
+  ...['Dosya Sorumlusu', 'Teknik Uzman', 'Teknik Müdür', 'Operasyon Müdürü'].map((r) => [r, 'yat.duzelt'] as [string, string]),
+  ['Operasyon Müdürü', 'nobet.hazirla'],
+  // R01: firma kaydını Paydaş Yönetimi Uzmanı yapar; onay/statü kararı Strateji ve Paydaş İlişkileri Direktöründedir.
+  ['Paydaş Yönetimi Uzmanı', 'firma.kayit'], ['Strateji ve Paydaş İlişkileri Direktörü', 'firma.onay'],
+  ['Risk Uzmanı', 'denetim_izi.goruntule'], ['Bilgi İşlem Uzmanı', 'denetim_izi.goruntule'],
 ];
 
 /**
@@ -185,18 +187,18 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
     await c.query(`INSERT INTO egitim_senaryosu (kod, ad, ozet, sira, sure_dk, dosya, adimlar) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (kod) DO UPDATE SET ad = EXCLUDED.ad, ozet = EXCLUDED.ozet, sira = EXCLUDED.sira, sure_dk = EXCLUDED.sure_dk, dosya = EXCLUDED.dosya, adimlar = EXCLUDED.adimlar`, [x.kod, x.ad, x.ozet, x.sira, x.sure_dk, JSON.stringify(x.dosya), JSON.stringify(x.adimlar)]);
   // EGT-1 (CEO 14.12.2026): rol oryantasyonu ve zorunlu dersler sistem içeriğidir (veri/sablon/akademi_dersleri.json); koduyla güncellenir.
   // İçerik değişince sürüm artar ve "okudum" beyanı yeniden istenir (YG-938). Tutarlar {{p:kod}} işaretçisiyle Mali Parametreler'den gelir.
-  for (const x of JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'akademi_dersleri.json'), 'utf8')) as { kod: string; ad: string; tur: string; roller: string[]; icerik: string }[])
-    await c.query(`INSERT INTO akademi_ders (kod, ad, tur, icerik, roller) VALUES ($1,$2,$3,$4,$5)
-      ON CONFLICT (kod) DO UPDATE SET ad = EXCLUDED.ad, tur = EXCLUDED.tur, roller = EXCLUDED.roller, aktif = true,
+  for (const x of JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'akademi_dersleri.json'), 'utf8')) as { kod: string; ad: string; tur: string; roller: string[]; icerik: string; aktif?: boolean }[]) // R01: kapanan rollerin (R00) dersleri aktif: false ile gösterilmez, silinmez
+    await c.query(`INSERT INTO akademi_ders (kod, ad, tur, icerik, roller, aktif) VALUES ($1,$2,$3,$4,$5,$6)
+      ON CONFLICT (kod) DO UPDATE SET ad = EXCLUDED.ad, tur = EXCLUDED.tur, roller = EXCLUDED.roller, aktif = EXCLUDED.aktif,
         surum = akademi_ders.surum + CASE WHEN akademi_ders.icerik IS DISTINCT FROM EXCLUDED.icerik THEN 1 ELSE 0 END,
         degisiklik_notu = CASE WHEN akademi_ders.icerik IS DISTINCT FROM EXCLUDED.icerik THEN 'Ders içeriği güncellendi; yeniden okuyup beyan veriniz.' ELSE akademi_ders.degisiklik_notu END,
-        icerik = EXCLUDED.icerik`, [x.kod, x.ad, x.tur, x.icerik, x.roller]);
+        icerik = EXCLUDED.icerik`, [x.kod, x.ad, x.tur, x.icerik, x.roller, x.aktif !== false]);
   // YG-969: katalogdan çıkarılan rol bazlı periyodik iş tanımları (veri/sablon/periyodik_isler.tsv); var olan tanıma dokunulmaz, geçmişte kalan ilk tarih bugünden sonraki ilk döneme ilerletilir.
   const pis = tsv('periyodik_isler.tsv');
   for (const [ad, rol, tur, ilk] of pis) await c.query(`INSERT INTO periyodik_is (ad, sahip_rol_ref, periyot_turu, periyot_ay, sonraki_tarih) SELECT $1, r.kimlik, $3, CASE $3 WHEN '3 Aylık' THEN 3 WHEN '6 Aylık' THEN 6 WHEN 'Yıllık' THEN 12 WHEN 'Sezonluk' THEN 12 ELSE 1 END, $4::date FROM rol r WHERE r.rol_adi = $2 ON CONFLICT (ad) DO NOTHING`, [ad, rol, tur, ilk]);
   for (let i = 0; i < 4000; i++) if (!(await c.query(`UPDATE periyodik_is SET sonraki_tarih = periyodik_sonraki(sonraki_tarih, periyot_turu, periyot_ay) WHERE ad = ANY($1) AND sonraki_tarih < current_date`, [pis.map((x) => x[0])])).rowCount) break;
   // YG-1037: teknik kabulü yapan kalite kontrolünü doğrulayamaz.
-  await c.query(`INSERT INTO rol_cakisma SELECT a.kimlik, b.kimlik, 'Teknik kabul ile kalite doğrulaması aynı kişide olamaz' FROM rol a, rol b WHERE a.rol_adi = 'Teknik Uzman' AND b.rol_adi = 'Kalite Uzmanı (Kalite Kontrolör)' ON CONFLICT DO NOTHING`);
+  await c.query(`INSERT INTO rol_cakisma SELECT a.kimlik, b.kimlik, 'Teknik kabul ile kalite doğrulaması aynı kişide olamaz' FROM rol a, rol b WHERE a.rol_adi = 'Teknik Uzman' AND b.rol_adi = 'Kalite Uzmanı' ON CONFLICT DO NOTHING`);
   const tt = (await c.query(`SELECT durum_gecis_tetikleyicileri_kur() n`)).rows[0].n; // YG-060
   await c.query('COMMIT');
   console.log(`${dl.length} değer, ${n} rol yüklendi, ${tt} durum geçiş denetimi`);
@@ -212,11 +214,13 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
 /** YG-1118: yalnız sentetik deneme hesapları. Gerçek kişi verisi kullanılmaz. */
 const DENEME: [string, string, string, string, string, string, boolean][] = [
   ['Deneme CEO', 'ceo@deneme.yatonet.local', '+905550000001', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'CEO', false],
-  ['Deneme Sistem Yöneticisi', 'sistem@deneme.yatonet.local', '+905550000002', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Sistem Yöneticisi', true],
-  ['Deneme İç Denetçi', 'denetci@deneme.yatonet.local', '+905550000003', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'İç Denetçi', false],
-  ['Deneme Bilgi İşlem Müdürü', 'bimuduru@deneme.yatonet.local', '+905550000005', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Bilgi İşlem Müdürü', false],
-  ['Deneme Destek Sorumlusu', 'destek@deneme.yatonet.local', '+905550000006', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Bilgi İşlem Destek Sorumlusu', false],
-  ['Deneme Sicil Sorumlusu', 'sicil@deneme.yatonet.local', '+905550000007', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Sicil Sorumlusu', false],
+  ['Deneme Bilgi İşlem Uzmanı', 'sistem@deneme.yatonet.local', '+905550000002', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Bilgi İşlem Uzmanı', true],
+  ['Deneme Risk Uzmanı', 'denetci@deneme.yatonet.local', '+905550000003', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Risk Uzmanı', false],
+  ['Deneme Ticari İşler Direktörü', 'bimuduru@deneme.yatonet.local', '+905550000005', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Ticari İşler Direktörü', false],
+  ['Deneme Bilgi İşlem Uzmanı (Destek)', 'destek@deneme.yatonet.local', '+905550000006', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Bilgi İşlem Uzmanı', false],
+  ['Deneme Paydaş Yönetimi Uzmanı', 'sicil@deneme.yatonet.local', '+905550000007', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Paydaş Yönetimi Uzmanı', false],
+  // R01 (CEO 19.12.2026): altı kişi (CEO, GMY ve dört Direktör); Strateji ve Paydaş İlişkileri Direktörü de deneme kadrosunda bulunur, İKZ-2 satırları (Müşteri ve Paydaş Gelişim Uzmanı, Risk Uzmanı) bu hesaba bağlanır.
+  ['Deneme Strateji ve Paydaş İlişkileri Direktörü', 'strateji@deneme.yatonet.local', '+905550000009', 'LGM İç Rolü', 'Doğrulama uygulaması (6 haneli kod)', 'Strateji ve Paydaş İlişkileri Direktörü', false],
   ['Deneme Firma Yetkilisi', 'firma@deneme.yatonet.local', '+905550000008', 'İş Birliği Firması', 'Doğrulama uygulaması (6 haneli kod)', 'Firma Yetkilisi', false],
   ['Deneme Yat Sahibi', 'yatsahibi@deneme.yatonet.local', '+905550000004', 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)', 'SMS kodu', 'Müşteri Portal Kullanıcısı', false],
 ];

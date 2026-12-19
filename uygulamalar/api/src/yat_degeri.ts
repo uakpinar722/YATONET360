@@ -13,9 +13,9 @@ import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js
 import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
-export const GORUS_ROLLERI = ['Operasyon Yöneticisi', 'Teknik Yönetici'];
-const GORUNUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Hukuk ve Uyum Direktörü'];
-const POLICE = 'Hukuk ve Uyum Direktörü';
+export const GORUS_ROLLERI = ['Operasyon Müdürü', 'Teknik Müdür'];
+const GORUNUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Hukuk, Risk ve Uyum Direktörü'];
+const POLICE = 'Hukuk, Risk ve Uyum Direktörü';
 
 /** K-240: iki görüş aynıysa karar kesinleşir; farklıysa kapı kapalı kalır. */
 export function ortakKarar(oy: number | null, ty: number | null): { durum: string; deger: number | null } {
@@ -39,7 +39,7 @@ export async function yatDegeriEngeli(db: Db, dosya: string, isEmriTuru?: string
   if (isEmriTuru === 'AC') return null;
   const d = (await db.query(`SELECT d.hizmet_turu, v.durum, v.ek_police_durumu FROM dosya d LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (d.hizmet_turu !== 'Hasar onarımı') return null;
-  if (d.durum !== 'Kesin') return 'Bu işlem için yat değerinin Operasyon Yöneticisi ve Teknik Yöneticinin ortak kararıyla belirlenmesi bekleniyor.';
+  if (d.durum !== 'Kesin') return 'Bu işlem için yat değerinin Operasyon Müdürü ve Teknik Müdürün ortak kararıyla belirlenmesi bekleniyor.';
   if (isEmriTuru && d.ek_police_durumu === 'Gerekli – bekleniyor') return 'İş emri için dosyaya özel ek poliçe bekleniyor.';
   return null;
 }
@@ -110,12 +110,12 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
     return { durum: v?.durum ?? 'Bekliyor', deger: v?.deger_eur ?? null, ekPolice: v?.ek_police_durumu ?? null, gorusler, rollerim: roller };
   });
 
-  // K-240: atanmış Operasyon Yöneticisi ve Teknik Yönetici görüşünü yazar; değerler aynı olunca karar kesinleşir. Biri değiştirirse karar yeniden açılır.
+  // K-240: atanmış Operasyon Müdürü ve Teknik Müdür görüşünü yazar; değerler aynı olunca karar kesinleşir. Biri değiştirirse karar yeniden açılır.
   s.post('/dosya/:id/yat-degeri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { deger?: number; dayanak?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const roller = await atanmisRol(id, o.kullanici);
-    if (!roller.length) return y.code(403).send({ hata: 'Yat değerine dosyaya atanmış Operasyon Yöneticisi ve Teknik Yönetici ortak karar verir.' });
+    if (!roller.length) return y.code(403).send({ hata: 'Yat değerine dosyaya atanmış Operasyon Müdürü ve Teknik Müdür ortak karar verir.' });
     if (roller.length > 1) return y.code(409).send({ hata: 'Ortak karar için rollerden birini başka kişiye atamanızı rica ederiz.' });
     if (!(Number(g.deger) > 0) || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Değer ve dayanak zorunludur.' });
     const c = await b.db.connect();
@@ -128,7 +128,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
       await c.query(`INSERT INTO dosya_yat_degeri_gorusu (dosya_ref, rol, kullanici_ref, deger_eur, dayanak) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (dosya_ref, rol) DO UPDATE SET kullanici_ref = $3, deger_eur = $4, dayanak = $5, zaman = now()`, [id, roller[0], o.kullanici, g.deger, g.dayanak.trim()]);
       const gr = (await c.query(`SELECT rol, deger_eur FROM dosya_yat_degeri_gorusu WHERE dosya_ref = $1`, [id])).rows;
       const al = (r: string) => { const x = gr.find((z) => z.rol === r); return x ? Number(x.deger_eur) : null; };
-      const k = ortakKarar(al('Operasyon Yöneticisi'), al('Teknik Yönetici'));
+      const k = ortakKarar(al('Operasyon Müdürü'), al('Teknik Müdür'));
       const eskiPolice = (await c.query(`SELECT ek_police_durumu FROM dosya_yat_degeri WHERE dosya_ref = $1`, [id])).rows[0]?.ek_police_durumu;
       const limit = (await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'police_olay_basi_limit_eur'`)).rows[0]?.deger;
       const police = k.deger === null ? null : eskiPolice === 'Sağlandı' ? 'Sağlandı' : ekPoliceDurumu(k.deger, limit === undefined ? null : Number(limit));
@@ -146,7 +146,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/ek-police', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { belge } = (i.body ?? {}) as { belge?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolVar(o.kullanici, [POLICE]))) return y.code(403).send({ hata: 'Ek poliçeyi Hukuk ve Uyum Direktörü kaydeder.' });
+    if (!(await rolVar(o.kullanici, [POLICE]))) return y.code(403).send({ hata: 'Ek poliçeyi Hukuk, Risk ve Uyum Direktörü kaydeder.' });
     if (!belge || !UUID.test(belge)) return y.code(400).send({ hata: 'Poliçe belgesi zorunludur.' });
     const r = await b.db.query(`UPDATE dosya_yat_degeri SET ek_police_durumu = 'Sağlandı', ek_police_belge_ref = $2, guncelleme_zamani = now() WHERE dosya_ref = $1 AND ek_police_durumu = 'Gerekli – bekleniyor'`, [id, belge]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada bekleyen ek poliçe yoktur.' });

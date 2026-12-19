@@ -10,7 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { acikRizaKayitEkle } from './hesabim_arayuz.js';
 
-const YETKILI = ['Müşteri ve Paydaş İlişkileri Müdürü', 'Ticari İşler Direktörü'];
+const YETKILI = ['Müşteri ve Paydaş Gelişim Uzmanı', 'Ticari İşler Direktörü'];
 const KANAL = ['Kendi Portalı', 'E-posta Şablonu', 'YATONET 360 Portalı'];
 const KART = 'Sigorta Portalına Yükleme';
 
@@ -34,7 +34,7 @@ export async function sigortaPortalGorevi(db: Pool, simdi = new Date()): Promise
   return n;
 }
 
-/** YG-897: kendi portalını kullanan sigortacıya düzenlenen faturanın portala bildirimi için proformayı hazırlayan Ticari Sorumluya 8 saatlik görev. */
+/** YG-897: kendi portalını kullanan sigortacıya düzenlenen faturanın portala bildirimi için proformayı hazırlayan Muhasebe ve Finans Uzmanına 8 saatlik görev. */
 const FATURA_KART = 'Sigorta Portalına Fatura Yükleme';
 export async function sigortaPortalFaturaGorevi(db: Pool, simdi = new Date()): Promise<number> {
   const { rows } = await db.query(

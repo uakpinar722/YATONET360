@@ -210,7 +210,7 @@ export async function disGonder(db: Db, g: { olay: string; telefon?: string | nu
 
 /** Kaçak ileti gitmez; Hukuk ve Uyum görür. */
 async function bildirGizlilikDurdurma(db: Db, olay: string, neden: string) {
-  const r = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE x.rol_adi = 'Hukuk ve Uyum Direktörü' AND a.atama_durumu = 'Aktif'`)).rows.map((x) => x.kullanici_ref as string);
+  const r = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE x.rol_adi = 'Hukuk, Risk ve Uyum Direktörü' AND a.atama_durumu = 'Aktif'`)).rows.map((x) => x.kullanici_ref as string);
   if (r.length) await bildir(db, { olay: `gizlilik:${olay}`, kullanicilar: r, baslik: '⚠ Dış İleti Durduruldu', ozet: neden, oncelik: 'Yüksek' });
 }
 
@@ -219,7 +219,7 @@ async function bildirGizlilikDurdurma(db: Db, olay: string, neden: string) {
 export async function smsKesintisiBildir(db: Db): Promise<void> {
   const saat = new Date().toISOString().slice(0, 13);
   if (!(await birKez(db, 'sms_kesinti', saat))) return;
-  await bildir(db, { olay: `sms-kesinti:${saat}`, kullanicilar: (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Sistem Yöneticisi', 'Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')`)).rows.map((r) => r.kullanici_ref as string), baslik: '⚠ SMS Gönderilemiyor', ozet: 'SMS sağlayıcısı hata veriyor; kodlar e-postayla gönderiliyor.', oncelik: 'Kritik', eposta: true });
+  await bildir(db, { olay: `sms-kesinti:${saat}`, kullanicilar: (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü')`)).rows.map((r) => r.kullanici_ref as string), baslik: '⚠ SMS Gönderilemiyor', ozet: 'SMS sağlayıcısı hata veriyor; kodlar e-postayla gönderiliyor.', oncelik: 'Kritik', eposta: true });
 }
 
 /** V-258: giriş kodu SMS'le gider; SMS hata verirse kayıtlı e-postaya gider. İkisi de yoksa null. */
@@ -278,14 +278,14 @@ export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Pro
           const alt = g.kanal === 'E-posta' ? (h?.cep_telefonu ? ['SMS', h.cep_telefonu] : null) : (h?.e_posta ? ['E-posta', h.e_posta] : null);
           if (alt) await kuyruk(c, g.olay_anahtari + ':alternatif', g.kullanici_ref, alt[0], alt[1], g.konu, g.metin, g.oncelik, simdi);
           else if (g.kullanici_ref) await c.query(`INSERT INTO bildirim (kullanici_ref, baslik, ozet) VALUES ($1,$2,$3)`, [g.kullanici_ref, 'İletişim Bilginizi Kontrol Ediniz', `"${g.konu}" bildirimi ulaştırılamadı.`]);
-          // YG-513: Kritik iletinin teslim edilememesi görünür kalır: Bilgi İşlem Destek Sorumlusuna kanal doğrulama görevi, Bilgi İşlem Müdürüne eskalasyon.
+          // YG-513: Kritik iletinin teslim edilememesi görünür kalır: Bilgi İşlem Uzmanına kanal doğrulama görevi, Bilgi İşlem Uzmanına eskalasyon.
           if (g.oncelik === 'Kritik') {
             const { kartAc } = await import('./is_motoru.js');
-            const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Destek Sorumlusu'`)).rows[0]?.kimlik as string | undefined;
+            const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik as string | undefined;
             const alici = g.kullanici_ref ? (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.ad_soyad : null;
             const ozet = `${g.kanal} · ${alici ?? g.hedef} · "${g.konu}" · ${alt ? `${alt[0]} kanalından yeniden gönderiliyor` : 'alternatif kanal yok'}. Alıcının iletişim bilgisini doğrulayınız; gerekirse telefonla ulaşınız.`;
             if (rol) await kartAc(c, { tur: 'Kritik Bildirim Teslim Hatası', kategori: 'gorev', baslik: `Kritik Bildirim Ulaştırılamadı · ${g.konu}`.slice(0, 200), ozet, oncelik: 'Kritik', sahipRol: rol, nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, simdi });
-            const bimRol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Müdürü'`)).rows[0]?.kimlik as string | undefined; const bim = bimRol ? await rolSahipleri(c, bimRol) : [];
+            const bimRol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik as string | undefined; const bim = bimRol ? await rolSahipleri(c, bimRol) : [];
             await bildir(c, { olay: `kritik-teslim-hatasi:${g.kimlik}`, kullanicilar: bim, baslik: `Eskalasyon: Kritik Bildirim Ulaştırılamadı · ${g.konu}`.slice(0, 200), ozet, oncelik: 'Kritik' }, simdi);
           }
         } else await c.query(`UPDATE gonderim SET deneme = $2, son_hata = $3, plan_zamani = $4 WHERE kimlik = $1`, [g.kimlik, d, (e as Error).message.slice(0, 200), new Date(simdi.getTime() + SONRAKI_DAKIKA[d - 1]! * 60_000)]);

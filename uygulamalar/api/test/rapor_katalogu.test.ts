@@ -3,7 +3,7 @@ import { raporCalistir, raporKatalogIsle } from '../src/rapor_katalogu.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu', mfm: 'Muhasebe ve Finans Müdürü' };
+const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', ds: 'Dosya Sorumlusu', mfm: 'Muhasebe ve Finans Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test94', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

@@ -7,9 +7,9 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tcknGecerli, UUID, vergiNoGecerli } from './yat.js';
 
-const GORUR = ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü', 'Sistem Yöneticisi', 'Hukuk ve Uyum Direktörü', 'CEO', 'Genel Müdür Yardımcısı', 'Muhasebe ve Finans Müdürü'];
-const DUZENLER = ['Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'Bilgi İşlem Müdürü'];
-const YUKLER = [...DUZENLER, 'Sistem Yöneticisi', 'Muhasebe ve Finans Müdürü'];
+const GORUR = ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'CEO', 'Genel Müdür Yardımcısı', 'Muhasebe ve Finans Uzmanı'];
+const DUZENLER = ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'];
+const YUKLER = [...DUZENLER, 'Bilgi İşlem Uzmanı', 'Muhasebe ve Finans Uzmanı'];
 /** YG-1297: sahibi ve amacı bu süre içinde doğrulanmayan üretimdeki bağlantı incelemeye alınır. */
 const DOGRULAMA_GUN = 365;
 const SOZLESME = ['kaynakAlan', 'hedefAlan', 'donusum', 'eslestirme', 'varsayilan', 'guncellenme'];
@@ -19,7 +19,7 @@ const dolu = (x?: unknown) => typeof x === 'string' && x.trim().length > 0;
 export async function envanterIsle(db: Pool): Promise<number> {
   let n = 0;
   for (const e of (await db.query(`UPDATE entegrasyon_tanimi SET durum = 'İncelemede' WHERE durum = 'Üretimde' AND (son_dogrulama IS NULL OR son_dogrulama < current_date - $1::int) RETURNING kimlik, ad`, [DOGRULAMA_GUN])).rows) {
-    await kartAc(db, { tur: 'Entegrasyon İncelemesi', kategori: 'gorev', baslik: `${e.ad} · Sahip ve Kullanım Amacı Doğrulaması`, ozet: 'Bağlantının sahibini ve kullanım amacını doğrulayınız; gereksizse kapatınız.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'), nesneTuru: 'Entegrasyon', nesneKimligi: e.kimlik }); n++;
+    await kartAc(db, { tur: 'Entegrasyon İncelemesi', kategori: 'gorev', baslik: `${e.ad} · Sahip ve Kullanım Amacı Doğrulaması`, ozet: 'Bağlantının sahibini ve kullanım amacını doğrulayınız; gereksizse kapatınız.', oncelik: 'Yüksek', sahipRol: await rolId(db, 'Ticari İşler Direktörü'), nesneTuru: 'Entegrasyon', nesneKimligi: e.kimlik }); n++;
   }
   return n;
 }

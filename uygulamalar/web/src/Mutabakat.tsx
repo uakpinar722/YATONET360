@@ -13,7 +13,7 @@ export function AylikMutabakat() {
   const [v, setV] = useState<{ siniflar: string[]; hesaplar: Hesap[] } | null>(null); const [f, setF] = useState<Record<string, { karsi: string; sinif: string; aciklama: string }>>({}); const [m, setM] = useState('');
   const yk = () => void istek<NonNullable<typeof v>>(`/on-muhasebe/mutabakat?donem=${donem}`).then(setV).catch(() => setV(null));
   useEffect(yk, [donem]);
-  const [giris, setGiris] = useState(false); // ONM-1: mutabakatı Muhasebe ve Finans Müdürü girer; diğer roller izler
+  const [giris, setGiris] = useState(false); // ONM-1: mutabakatı Muhasebe ve Finans Uzmanı girer; diğer roller izler
   useEffect(() => { void istek<{ giris: boolean }>('/on-muhasebe/yetki').then((r) => setGiris(r.giris)).catch(() => setGiris(false)); }, []);
   if (!v) return null;
   const kaydet = (h: Hesap) => { const x = f[h.anahtar] ?? { karsi: '', sinif: '', aciklama: '' };

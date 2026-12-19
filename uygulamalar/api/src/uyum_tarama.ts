@@ -7,7 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 
-const HUD = 'Hukuk ve Uyum Direktörü';
+const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 const TARAMA = 'Resmî Gazete Taraması'; const GOZDEN = 'Uyum Kuralı Gözden Geçirme'; const MATRIS = 'Uyum Matrisi Gözden Geçirme';
 
 /** YG-807 (V-1144): uyum kuralının yapısal bağ türleri. */
@@ -27,7 +27,7 @@ export const haftaAnahtari = (d: Date) => {
   const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return `${t.getUTCFullYear()}-W${String(Math.ceil(((+t - +y) / 86_400_000 + 1) / 7)).padStart(2, '0')}`;
 };
 
-/** YG-807: her hafta Hukuk ve Uyum Direktörüne Resmî Gazete taraması; altı ayda bir (Ocak ve Temmuz) uyum matrisi gözden geçirme görevi. */
+/** YG-807: her hafta Hukuk, Risk ve Uyum Direktörüne Resmî Gazete taraması; altı ayda bir (Ocak ve Temmuz) uyum matrisi gözden geçirme görevi. */
 export async function uyumTaramaGorevi(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const hud = await rolId(db, HUD);
   // YG-1695: haftalık tarama Hukuk ve Uyum Uzmanının görevidir; Uzman yoksa Direktöre düşer.

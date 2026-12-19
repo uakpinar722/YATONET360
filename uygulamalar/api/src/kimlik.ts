@@ -99,10 +99,10 @@ export function tamOturumGerekli(b: Baglam, adimSerbest = false) {
   };
 }
 
-/** YG-1157: deneme sınırı aşımı ve hesap bekletmesi güvenlik ekibine (Sistem Yöneticisi, Bilgi İşlem Müdürü) bildirilir; aynı olay bir kez bildirilir. */
+/** YG-1157: deneme sınırı aşımı ve hesap bekletmesi güvenlik ekibine (Bilgi İşlem Uzmanı) bildirilir; aynı olay bir kez bildirilir. */
 export async function guvenlikEkibineBildir(db: Pool, olay: string, baslik: string, ozet: string) {
   const { bildir } = await import('./bildirim.js');
-  const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Sistem Yöneticisi', 'Bilgi İşlem Müdürü')`)).rows.map((r) => r.kullanici_ref as string);
+  const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı')`)).rows.map((r) => r.kullanici_ref as string);
   if (kisiler.length) await bildir(db, { olay, kullanicilar: kisiler, baslik, ozet, oncelik: 'Yüksek' });
 }
 /**
@@ -123,7 +123,7 @@ export async function olaganDisiAgDenetle(db: Pool, kullanici: string, adSoyad: 
   const gun = istanbulBugun();
   await guvenlikEkibineBildir(db, `guvenlik-ag:${kullanici}:${ag}:${gun}`, '⚠ Olağan Dışı Ağdan Giriş', `${adSoyad} son 90 günde görülmeyen bir ağdan (${ag}) giriş yaptı. Kullanıcıyla teyit ediniz.`);
   const { bildir } = await import('./bildirim.js');
-  await bildir(db, { olay: `kendi-ag:${kullanici}:${ag}:${gun}`, kullanicilar: [kullanici], baslik: 'Hesabınıza yeni bir ağdan giriş yapıldı', ozet: 'Bu giriş size ait değilse parolanızı değiştirip Bilgi İşlem Destek Sorumlusuna bildirmenizi rica ederiz.', oncelik: 'Yüksek' });
+  await bildir(db, { olay: `kendi-ag:${kullanici}:${ag}:${gun}`, kullanicilar: [kullanici], baslik: 'Hesabınıza yeni bir ağdan giriş yapıldı', ozet: 'Bu giriş size ait değilse parolanızı değiştirip Bilgi İşlem Uzmanına bildirmenizi rica ederiz.', oncelik: 'Yüksek' });
   return true;
 }
 /**

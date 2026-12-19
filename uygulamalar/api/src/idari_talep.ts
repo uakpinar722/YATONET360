@@ -11,15 +11,15 @@ import { sayac } from './sure.js';
 import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { ceoGirisEngeli, ceoMu } from './ceo_kurali.js';
 
-const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Sorumlusu';
+const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Uzmanı';
 
-/** YG-1619: personelin ilk amiri (varsa birim Müdür Yardımcısı) ve son karar makamı; İç Denetçide Müdür hem ilk amir hem son makamdır (YG-1683). */
+/** YG-1619: personelin ilk amiri (varsa birim Müdür Yardımcısı) ve son karar makamı; Risk Uzmanında Müdür hem ilk amir hem son makamdır (YG-1683). */
 export async function ihtiyacZinciri(c: PoolClient, kullanici: string): Promise<string[]> {
-  const r = (await c.query(`SELECT x.kimlik, x.kademe, x.rol_sahibi_birim birim FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'İSG Sorumlusu')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kullanici])).rows[0];
+  const r = (await c.query(`SELECT x.kimlik, x.kademe, x.rol_sahibi_birim birim FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kullanici])).rows[0];
   if (!r) throw Object.assign(new Error('Aktif rol bulunamadı.'), { statusCode: 409 });
   const son = await onayMakami(c, r.kimlik); const z: string[] = [];
   if (!['Müdür', 'Müdür Yardımcısı', 'Direktör'].includes(r.kademe)) {
-    const my = (await c.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür Yardımcısı' LIMIT 1`, [r.birim])).rows[0]?.kimlik as string | undefined;
+    const my = (await c.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür Yardımcısı' AND rol_durumu = 'Aktif' LIMIT 1`, [r.birim])).rows[0]?.kimlik as string | undefined;
     if (my && my !== son && (await rolSahipleri(c, my)).length) z.push(my);
   }
   z.push(son);
@@ -90,11 +90,11 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 
-  // YG-1620: siparişe dönüştürme ve onaya sunma İdari İşler Müdüründe; tedarikçi ve tutar seçilen fiyat kartından gelir.
+  // YG-1620: siparişe dönüştürme ve onaya sunma İdari İşler Uzmanında; tedarikçi ve tutar seçilen fiyat kartından gelir.
   // Kart geçerliliği, BT alımında Bilgi İşlem şartnamesi ve bölünme kontrolü (aynı tedarikçiye 30 günlük toplam) uygulanır; son onay makamı toplam tutara göre belirlenir.
   s.post('/idari-talep/:id/siparis', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kart?: number; teslimPlan?: string };
-    if (!UUID.test(id) || !(await rolVar(o.kullanici, ['İdari İşler Müdürü']))) return yok(y);
+    if (!UUID.test(id) || !(await rolVar(o.kullanici, ['İdari İşler Uzmanı']))) return yok(y);
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
@@ -118,10 +118,10 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 
-  // YG-1677: CEO, Muhasebe ve Finans Müdürü ve mali müşavir görür; kayıt silinemez.
+  // YG-1677: CEO, Muhasebe ve Finans Uzmanı ve mali müşavir görür; kayıt silinemez.
   s.get('/masraf/ceo-raporu', oturumlu, async (i, y) => {
     const o = i.oturum!; const q = i.query as { yil?: string; ceyrek?: string }; const yil = Number(q.yil); const ceyrek = Number(q.ceyrek);
-    if (!(await rolVar(o.kullanici, ['CEO', 'Muhasebe ve Finans Müdürü', 'Muhasebe Hizmeti']))) return yok(y);
+    if (!(await rolVar(o.kullanici, ['CEO', 'Muhasebe ve Finans Uzmanı', 'Muhasebe Hizmeti']))) return yok(y);
     if (!(yil > 2000) || ![1, 2, 3, 4].includes(ceyrek)) return y.code(400).send({ hata: 'Yıl ve çeyrek zorunludur.' });
     const satirlar = (await b.db.query(`SELECT f.fis_tarihi::text, f.masraf_turu, f.belge_ozeti, f.tutar_eur, f.odenecek_eur FROM personel_masraf_fisi f WHERE EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = f.personel_ref AND r.rol_adi = 'CEO') AND extract(year FROM f.fis_tarihi) = $1 AND extract(quarter FROM f.fis_tarihi) = $2 ORDER BY f.fis_tarihi`, [yil, ceyrek])).rows;
     return { satirlar, toplam: Math.round(satirlar.reduce((t, x) => t + Number(x.odenecek_eur), 0) * 100) / 100 };

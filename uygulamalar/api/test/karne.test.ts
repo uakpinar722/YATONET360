@@ -5,7 +5,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı' };
 const P = { kabul: 100, kosullu_kabul: 70, ret: 0, ilk_sefer: 10, majoer: 15, minoer: 5, basarisiz_test: 10, garanti: 20, tol_kritik: 20, tol_yuksek: 15, tol_normal: 10, tol_planli: 5, tol_belirsiz: 5, sure_asim: 2, maliyet_1: 5, maliyet_1_puan: 70, maliyet_2: 15, isg: 25, prosedur: 15, denetim_majoer: 15, denetim_minoer: 5, eksik_belge: 10, esik_tercihli: 85, esik_standart: 70 };
 const G: Girdi = { oncelik: 'Normal', kabul: 'Kabul', ilkSeferdeKabul: true, majoer: 0, minoer: 1, basarisizTest: 0, garanti: 0, planlananGun: 10, firmaGecikmeGun: 2, teshisiBelirsiz: false, butce: 1000, ekIs: 0, fatura: 1020, onaysizEkIs: false, yanitUyum: 95, raporZamaninda: 95, oncedenBildirim: 95, isg: 0, prosedur: 0, denetimMajoer: 0, denetimMinoer: 0, eksikBelge: 1, emniyetOlayi: false };
 

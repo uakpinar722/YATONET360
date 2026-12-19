@@ -23,7 +23,7 @@ export function Anket({ belirtec }: { belirtec: string }) {
 }
 
 type G = { kimlik: string; dosya_no: string; genel: number; iletisim: number; is_kalitesi: number; yorum: string | null };
-/** K-203: 2 veya altı puanda Müşteri ve Paydaş İlişkileri Müdürü arar, sonucu kaydeder. */
+/** K-203: 2 veya altı puanda Müşteri ve Paydaş Gelişim Uzmanı arar, sonucu kaydeder. */
 export function MemnuniyetGorusme() {
   const [l, setL] = useState<G[] | null>(null); const [s, setS] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<G[]>('/anket-gorusme').then(setL).catch(() => setL(null));

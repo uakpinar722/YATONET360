@@ -77,7 +77,7 @@ export function webhookYollari(s: FastifyInstance, b: Baglam) {
   /** Bilgi İşlem için son olaylar ve reddedilen teslimler (gövde gösterilmez). */
   s.get('/webhook/olaylar', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!;
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Bilgi İşlem Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü') LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü') LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Webhook Olayları Görüntülendi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return {
       olaylar: (await b.db.query(`SELECT kaynak, olay_kimligi, olay_turu, nesne, olusma_zamani, teslim_zamani, tekrar_sayisi, sonuc, hata FROM entegrasyon_olayi ORDER BY teslim_zamani DESC LIMIT 200`)).rows,

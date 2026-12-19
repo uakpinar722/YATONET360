@@ -9,17 +9,17 @@ import { UUID } from './yat.js';
 type Db = Pool | PoolClient;
 /**
  * YG-1542: web sitesi duyuru şeridi. Bayram ve planlı bakım şeridini ilgili Direktör talep eder; Olağanüstü Olay Döneminde talep ilanla kendiliğinden açılır
- * (onaylı BLD-98 metni). Genel Müdür Yardımcısı onaylar veya gerekçeyle iade eder; Bilgi Teknolojileri ve Firma Yönetimi yayımlar ve kaldırır; her adım kaydedilir.
+ * (onaylı BLD-98 metni). Genel Müdür Yardımcısı onaylar veya gerekçeyle iade eder; Ticari İşler Direktörlüğü yayımlar ve kaldırır; her adım kaydedilir.
  */
-const GMY = 'Genel Müdür Yardımcısı'; const BTFY = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü';
-const YAYINCI = [BTFY, 'Bilgi İşlem Müdürü', 'Sistem Yöneticisi'];
+const GMY = 'Genel Müdür Yardımcısı'; const BTFY = 'Ticari İşler Direktörü';
+const YAYINCI = [BTFY, 'Bilgi İşlem Uzmanı'];
 // CEO 11.12.2026 (ŞRT-1–13, göç 0614): şerit türleri; Olağanüstü Olay elle seçilmez.
 export const SERIT_TURLERI = ['Olağanüstü Olay', 'Resmî Tatil', 'Bayram', 'Yılbaşı ve Yeni Yıl', 'Planlı Bakım', 'Planlanmamış Hizmet Kesintisi', 'Hava ve Deniz Durumu Uyarısı', 'Liman veya Marina Kapanışı', 'Çalışma Saati Değişikliği', 'İletişim Bilgisi Değişikliği', 'Yeni Hizmet Duyurusu', 'Sezon Açılışı ve Kışlama Dönemi', 'Mevzuat Değişikliği Bilgilendirmesi', 'Diğer'];
 
 export async function seritTalebiAc(c: Db, g: { tur: string; metinTr: string; metinEn?: string | null; baslangic: Date; bitis?: Date | null; talepEden: string; olaganustu?: string | null }): Promise<string> {
   const id = (await c.query(`INSERT INTO duyuru_seridi (tur, metin_tr, metin_en, baslangic, bitis, talep_eden_ref, olaganustu_donem_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`,
     [g.tur, g.metinTr.trim().slice(0, 400), g.metinEn?.trim() || null, g.baslangic, g.bitis ?? null, g.talepEden, g.olaganustu ?? null])).rows[0].kimlik as string;
-  await kartAc(c, { tur: 'Duyuru Şeridi', kategori: 'gorev', baslik: `Web Sitesi Duyuru Şeridi Onayı · ${g.tur}`, ozet: `Şerit metnini kontrol edip onaylayınız; onayla Bilgi Teknolojileri ve Firma Yönetimine yayım görevi açılır: ${g.metinTr}`.slice(0, 1000), oncelik: g.tur === 'Olağanüstü Olay' ? 'Kritik' : 'Normal', sahipRol: await rolId(c, GMY), nesneTuru: 'duyuru_seridi', nesneKimligi: id });
+  await kartAc(c, { tur: 'Duyuru Şeridi', kategori: 'gorev', baslik: `Web Sitesi Duyuru Şeridi Onayı · ${g.tur}`, ozet: `Şerit metnini kontrol edip onaylayınız; onayla Ticari İşler Direktörlüğüne yayım görevi açılır: ${g.metinTr}`.slice(0, 1000), oncelik: g.tur === 'Olağanüstü Olay' ? 'Kritik' : 'Normal', sahipRol: await rolId(c, GMY), nesneTuru: 'duyuru_seridi', nesneKimligi: id });
   return id;
 }
 /** Olağanüstü Olay Dönemi bitince yayındaki dönem şeridi için kaldırma görevi açılır. */

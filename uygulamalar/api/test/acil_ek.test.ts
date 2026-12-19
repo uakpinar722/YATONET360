@@ -5,7 +5,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', omy: 'Operasyon Müdür Yardımcısı', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', gmy: 'Genel Müdür Yardımcısı', sc: 'Sicil Sorumlusu', bid: 'Bilgi İşlem Destek Sorumlusu', bim: 'Bilgi İşlem Müdürü', hud: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', ts: 'Muhasebe ve Finans Uzmanı', gmy: 'Genel Müdür Yardımcısı', sc: 'Paydaş Yönetimi Uzmanı', bid: 'Bilgi İşlem Uzmanı', bim: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü' };
 let o: Ortam;
 const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
 const giris = async (ep: string) => { const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: ep, parola: PAROLA } })); const g = (await o.ist('GET', '/api/kimlik/kurulum', c)).json().gizli as string; return { c: ck(await o.ist('POST', '/api/kimlik/dogrula', c, { kod: totpKodu(g, suankiAdim()) })), g }; };
@@ -20,12 +20,12 @@ describe('nöbet çağrısı (YG-243)', () => {
     const r = await o.ist('POST', '/api/nobet/cagri', ds, { hat: 'Operasyon', arayan: 'Kaptan', telefon: '05', ozet: 'Su alıyor' }); expect(r.statusCode, r.body).toBe(200);
     expect(await nobetCagriIsle(o.db)).toBe(0);
     const rol = async () => (await o.sup.query(`SELECT sorumlu_rol, kademe FROM nobet_cagrisi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
-    let t = Date.now() + 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Yöneticisi');
+    let t = Date.now() + 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Müdürü');
     expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'Yanıtsız Nöbet%'`, [o.K.oy])).rowCount).toBe(1);
     // T-YG1582: yükselen çağrı yalnız yükseldiği katmanın rolünde kart olarak görünür
     expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', await o.gir('oy'))).json().map((x: { kimlik: string }) => x.kimlik)).toContain(r.json().kimlik);
     expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', ds)).json()).toEqual([]);
-    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Müdür Yardımcısı');
+    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Müdürü');
     t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Müdürü');
     expect((await o.ist('GET', '/api/nobet/cagrilar', ds)).json()).toHaveLength(1);
     expect((await o.ist('POST', `/api/nobet/cagri/${r.json().kimlik}/donus`, ds, {})).statusCode).toBe(400);
@@ -38,7 +38,7 @@ describe('nöbet çağrısı (YG-243)', () => {
 describe('olay komutası (YG-261)', () => {
   it('BT kesintisinde Cilt II tablosundaki roller bilgilenir', async () => {
     const r = await o.ist('POST', '/api/olay-komutasi', await o.gir('ds'), { tur: 'BT Kesintisi veya Veri İhlali', ozet: 'Sunucu kapalı' }); expect(r.statusCode, r.body).toBe(200);
-    expect(r.json()).toMatchObject({ ilkMudahale: 'Bilgi İşlem Destek Sorumlusu', olayYoneticisi: ['Bilgi İşlem Müdürü', 'Hukuk ve Uyum Direktörü'] });
+    expect(r.json()).toMatchObject({ ilkMudahale: 'Bilgi İşlem Uzmanı', olayYoneticisi: ['Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü'] }); // R01
     for (const k of [o.K.bid, o.K.bim, o.K.hud, o.K.gmy]) expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE $2`, [k, `olay:${r.json().kimlik}%`])).rowCount).toBe(1);
     // T-YG1584: olay yöneticisi kendi kartını görür, ilk müdahale eden görmez
     const oy = (await o.ist('GET', '/api/olay/yoneticisi-oldugum', await o.gir('bim'))).json(); expect(oy.find((x: { kimlik: string }) => x.kimlik === r.json().kimlik).bilgilendir).toContain('CEO');
@@ -143,7 +143,7 @@ describe('kurtarma (YG-210, YG-276, YG-486, YG-1515)', () => {
     const bl = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Dalış','K','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
     expect((await o.ist('POST', u, ds, { limanIzni: bl, dalisPlani: bl, enerjiIzolasyonu: bl })).statusCode).toBe(200);
   });
-  it('Ek-1 operasyonel iş emri: Dosya Sorumlusu hazırlar, Operasyon Yöneticisi onaylar, sağlayıcı kabul eder; değişiklik yeni sürüm, Ek-2 sürümü buradan (T-YG645-EK1)', async () => {
+  it('Ek-1 operasyonel iş emri: Dosya Sorumlusu hazırlar, Operasyon Müdürü onaylar, sağlayıcı kabul eder; değişiklik yeni sürüm, Ek-2 sürümü buradan (T-YG645-EK1)', async () => {
     const k = await YENI(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     const ds = await o.gir('ds'); const u = `/api/kurtarma/${k}/ek1`;
     const v = (await o.ist('GET', u, ds)).json(); expect(v.satirlar).toHaveLength(16); expect(v.oneri['Operasyon / Dosya No / Sürüm']).toBe(`${d.dosyaNo} / Rev.1`); expect(v.oneri['Hizmet Türü']).toBe('Dalgıçlık');
@@ -270,8 +270,8 @@ describe('geçici ithalat hatırlatması (YG-557)', () => {
 describe('BT kesintisinde olay komutası ve kurtarma sırası (YG-1282)', () => {
   it('komuta rolleri döner; kurtarma adımları sırayla işlenir', async () => {
     const r = await o.ist('POST', '/api/olay-komutasi', await o.gir('ds'), { tur: 'BT Kesintisi veya Veri İhlali', ozet: 'Sunucu erişilemiyor' }); expect(r.statusCode, r.body).toBe(200);
-    expect(r.json().komuta['Teknik Kurtarma Lideri']).toBe('Bilgi İşlem Müdürü'); expect(r.json().kurtarmaSirasi[0]).toBe('Kimlik');
-    const id = r.json().kimlik as string; const u = `/api/olay/${id}/kurtarma-adimi`; const bim = await o.gir('bim');
+    expect(r.json().komuta['Teknik Kurtarma Lideri']).toBe('Bilgi İşlem Uzmanı'); expect(r.json().kurtarmaSirasi[0]).toBe('Kimlik');
+    const id = r.json().kimlik as string; const u = `/api/olay/${id}/kurtarma-adimi`; const bim = await o.gir('bid'); // R01: teknik kurtarmayı Bilgi İşlem Uzmanı yürütür
     expect((await o.ist('POST', u, await o.gir('ds'), { hizmet: 'Kimlik', sonuc: 'Açıldı' })).statusCode).toBe(403);
     expect((await o.ist('POST', u, bim, { hizmet: 'Veri', sonuc: 'Açıldı' })).json().hata).toContain('Kimlik');
     expect((await o.ist('POST', u, bim, { hizmet: 'Kimlik', sonuc: 'Açıldı' })).statusCode).toBe(200);
@@ -283,7 +283,7 @@ describe('BT kesintisinde olay komutası ve kurtarma sırası (YG-1282)', () => 
 });
 
 describe('çevresel olay resmî bildirim süreleri (YG-277, TZ-3)', () => {
-  it('süre girilene kadar boştur; yalnız Hukuk ve Uyum Direktörü dayanakla girer', async () => {
+  it('süre girilene kadar boştur; yalnız Hukuk, Risk ve Uyum Direktörü dayanakla girer', async () => {
     const l = (await o.ist('GET', '/api/acil/resmi-bildirim-sureleri', await o.gir('ds'))).json(); expect(l.duzenler).toBe(false);
     expect(l.sureler.map((x: { muhatap: string }) => x.muhatap).sort()).toEqual(['Liman Başkanlığı', 'Sahil Güvenlik', 'İl Çevre Müdürlüğü'].sort());
     expect((await o.ist('POST', '/api/acil/resmi-bildirim-suresi', await o.gir('ds'), { muhatap: 'Sahil Güvenlik', saat: 2, dayanak: 'X' })).statusCode).toBe(403);

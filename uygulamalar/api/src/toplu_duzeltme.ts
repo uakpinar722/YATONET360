@@ -6,7 +6,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
-const HAZIRLAR = ['Sistem Yöneticisi', 'Bilgi İşlem Müdürü']; const GORUR = [...HAZIRLAR, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', 'CEO'];
+const HAZIRLAR = ['Bilgi İşlem Uzmanı']; const GORUR = [...HAZIRLAR, 'Ticari İşler Direktörü', 'CEO'];
 const TUR = 'Toplu Veri Düzeltme Onayı';
 const ETKI = ['rapor', 'bildirim', 'onay', 'fatura', 'disSistem'] as const;
 
@@ -35,7 +35,7 @@ export function topluDuzeltmeYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const k = (await c.query(`INSERT INTO toplu_duzeltme (veri_kumesi, kapsam, gerekce, ornek_dogrulama, yedek_ref, betik_surumu, betik_ozeti, beklenen_kayit, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [g.veriKumesi!.trim(), g.kapsam!.trim(), g.gerekce!.trim(), g.ornek!.trim(), g.yedek, g.betikSurumu!.trim(), g.betikOzeti!.toLowerCase(), Number(g.beklenen), o.kullanici])).rows[0].kimlik as string;
-      await kartAc(c, { tur: TUR, baslik: `${TUR}: ${g.veriKumesi!.trim()} (${Number(g.beklenen)} kayıt)`, ozet: `${g.kapsam!.trim()} · ${g.gerekce!.trim()}`.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')], nesneTuru: 'Toplu Düzeltme', nesneKimligi: k });
+      await kartAc(c, { tur: TUR, baslik: `${TUR}: ${g.veriKumesi!.trim()} (${Number(g.beklenen)} kayıt)`, ozet: `${g.kapsam!.trim()} · ${g.gerekce!.trim()}`.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], nesneTuru: 'Toplu Düzeltme', nesneKimligi: k });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplu Düzeltme Talebi', nesneTuru: 'Toplu Düzeltme', nesneKimligi: k, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: k };

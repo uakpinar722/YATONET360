@@ -7,7 +7,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
 import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 
-const FYM = 'Firma Yönetimi Müdürü'; const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
+const FYM = 'Paydaş Yönetimi Uzmanı'; const BTD = 'Strateji ve Paydaş İlişkileri Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
 export type PoliceSatiri = { kimlik: string; ticari_unvan: string; sicil_no: string; bitis: string | null; limit_eur: string | null; gozetim: boolean | null; durum: 'Eksik' | 'Süresi Dolmuş' | 'Düşük' | 'Uygun'; tavsiye: boolean };
 
 /** YG-1471: ağdaki Çözüm Ortaklarının son sorumluluk poliçesi; önerilen seviye LMT-1 parametresidir, ağa kabul şartı değildir. */
@@ -22,12 +22,12 @@ export async function policeListesi(db: Pool): Promise<PoliceSatiri[]> {
   });
 }
 
-/** YG-1471: üç ayda bir Firma Yönetimi Müdürüne görev; 10 iş günü; silsile Direktör ve GMY; süre aşımı onay kartlarının ortak yükseltmesiyle üst kademeye gider. */
+/** YG-1471: üç ayda bir Paydaş Yönetimi Uzmanına görev; 10 iş günü; silsile Direktör ve GMY; süre aşımı onay kartlarının ortak yükseltmesiyle üst kademeye gider. */
 export async function policeGozdenGecirIsle(db: Pool, simdi = new Date()): Promise<boolean> {
   const anahtar = `${istanbulYil(simdi)}-${Math.floor(istanbulAy(simdi) / 3) + 1}`;
   if (!(await birKez(db, 'firma_police_gozden_gecir', anahtar))) return false;
   const l = await policeListesi(db); const say = (d: string) => l.filter((x) => x.durum === d).length;
-  await kartAc(db, { tur: 'Firma Poliçe Gözden Geçirme', baslik: `${anahtar} Firma Poliçe Gözden Geçirme`, ozet: `Eksik: ${say('Eksik')} · Süresi Dolmuş: ${say('Süresi Dolmuş')} · Düşük: ${say('Düşük')}`, zincir: [await rolId(db, FYM), await rolId(db, BTD), await rolId(db, GMY)], sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Firma Poliçe Listesi', nesneKimligi: anahtar });
+  await kartAc(db, { tur: 'Firma Poliçe Gözden Geçirme', baslik: `${anahtar} Firma Poliçe Gözden Geçirme`, ozet: `Eksik: ${say('Eksik')} · Süresi Dolmuş: ${say('Süresi Dolmuş')} · Düşük: ${say('Düşük')}`, zincir: [await rolId(db, BTD), await rolId(db, GMY)], sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Firma Poliçe Listesi', nesneKimligi: anahtar });
   return true;
 }
 
@@ -37,7 +37,7 @@ export function firmaPoliceYollari(s: FastifyInstance, b: Baglam) {
   // YG-343: branşa göre asgari limit; tanımsız branşta LMT-1 geçerlidir.
   s.post('/firma/police-brans-limit', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { brans?: string; limit?: unknown }; const l = Number(g.limit);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [o.kullanici, FYM])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [o.kullanici, BTD])).rowCount) return yok(y); // R01: branş asgari limiti (eski Firma Yönetimi Müdürü kararı) Strateji ve Paydaş İlişkileri Direktöründe
     if (!g.brans?.trim() || !(l > 0)) return y.code(400).send({ hata: 'Branş ve limit zorunludur.' });
     await b.db.query(`INSERT INTO firma_police_brans_limit (brans, limit_eur, giren_ref) VALUES ($1,$2,$3) ON CONFLICT (brans) DO UPDATE SET limit_eur = $2, giren_ref = $3, zaman = now()`, [g.brans.trim(), l, o.kullanici]);
     return { tamam: true };

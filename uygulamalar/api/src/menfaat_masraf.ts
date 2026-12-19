@@ -8,7 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { SIMDI, esit, personelMasrafFisiKayitGuncelle } from './ticari_arayuz.js';
 
-const HUD = 'Hukuk ve Uyum Direktörü'; const MFY = 'Muhasebe ve Finans Yöneticisi';
+const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const MFY = 'Muhasebe ve Finans Uzmanı';
 
 /** YG-1622: kâğıt fiş aslı ayda bir teslim edilir; önceki aydan teslim edilmemiş fişi olan personele ayda bir hatırlatma. Ödeme aslı beklemez. */
 export async function fisAsliHatirlat(db: Pool, simdi = new Date()): Promise<number> {
@@ -25,7 +25,7 @@ export function menfaatMasrafYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
 
-  // YG-412: firma kaptan veya mürettebattan gelen menfaat talebini bildirir; kayıt yalnız Hukuk ve Uyum Direktörüne görünür.
+  // YG-412: firma kaptan veya mürettebattan gelen menfaat talebini bildirir; kayıt yalnız Hukuk, Risk ve Uyum Direktörüne görünür.
   s.post('/firma-portal/is-emri/:id/menfaat-bildirimi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kaynak?: string; aciklama?: string };
     if (!UUID.test(id)) return yok(y);
@@ -48,7 +48,7 @@ export function menfaatMasrafYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT m.kimlik, m.kaynak, m.aciklama, m.olusturma_zamani, e.is_emri_no, k.ticari_unvan FROM menfaat_bildirimi m JOIN is_emri e ON e.kimlik = m.is_emri_ref JOIN kurulus k ON k.kimlik = m.kurulus_ref ORDER BY m.olusturma_zamani DESC LIMIT 200`)).rows;
   });
 
-  // YG-1622: Muhasebe ve Finans Yöneticisi kâğıt fişin aslını teslim aldığını kaydeder.
+  // YG-1622: Muhasebe ve Finans Uzmanı kâğıt fişin aslını teslim aldığını kaydeder.
   s.get('/masraf/asil-bekleyen', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, MFY))) return yok(y);
     return (await b.db.query(`SELECT f.kimlik, f.masraf_turu, f.fis_tarihi::text, f.belge_ozeti, h.ad_soyad FROM personel_masraf_fisi f JOIN kullanici_hesabi h ON h.kimlik = f.personel_ref WHERE f.belge_turu = 'Kağıt Fiş' AND f.asil_teslim_zamani IS NULL AND f.durum <> 'Taslak' ORDER BY f.fis_tarihi LIMIT 300`)).rows;

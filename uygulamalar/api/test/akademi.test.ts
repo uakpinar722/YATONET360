@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { denemeIsle } from '../src/akademi.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı', cg: 'CEO', iks: 'İnsan Kaynakları Sorumlusu', idm: 'İç Denetim Müdürü', hu: 'Hukuk ve Uyum Uzmanı', hd: 'Hukuk ve Uyum Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı', cg: 'CEO', iks: 'İnsan Kaynakları Uzmanı', idm: 'Risk Uzmanı', hu: 'Hukuk ve Uyum Uzmanı', hd: 'Hukuk, Risk ve Uyum Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test75', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -32,9 +32,9 @@ describe('deneme süresi değerlendirmesi (YG-970)', () => {
     for (const k of ['ds', 'hu', 'idm', 'opm', 'hd']) await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1,$2,$1)`, [o.K[k], giris]);
     await o.sup.query(`INSERT INTO personel_karti (kullanici_ref, ise_giris_tarihi, guncelleyen_ref) VALUES ($1,'2026-01-01',$1)`, [o.K.iks]);
     expect(await denemeIsle(o.db, S)).toBe(5); expect(await denemeIsle(o.db, S)).toBe(0);
-    expect(await rolAdlari(o.K.ds!)).toEqual(['Operasyon Müdürü', 'Genel Müdür Yardımcısı']); // ROL-3: Operasyon Müdürlüğü GMY'ye bağlı
-    expect(await rolAdlari(o.K.hu!)).toEqual(['Hukuk ve Uyum Direktörü', 'Genel Müdür Yardımcısı']);
-    expect(await rolAdlari(o.K.opm!)).toEqual(['Genel Müdür Yardımcısı']);
+    expect(await rolAdlari(o.K.ds!)).toEqual(['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü']); // R01: ROL-3 kalktı, Operasyon Müdürlüğü Teknik ve Operasyon Direktörüne bağlı
+    expect(await rolAdlari(o.K.hu!)).toEqual(['Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı']);
+    expect(await rolAdlari(o.K.opm!)).toEqual(['Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı']); // R01: ilk amir Direktör, Müdür deneme süresinde son karar GMY
     expect(await rolAdlari(o.K.hd!)).toEqual(['Genel Müdür Yardımcısı', 'CEO']);
     expect(await rolAdlari(o.K.idm!)).toEqual(['CEO']);
     const opm = await o.gir('opm'); const u = `/api/deneme/${o.K.ds}/hazirla`;
@@ -43,7 +43,7 @@ describe('deneme süresi değerlendirmesi (YG-970)', () => {
     expect((await o.ist('GET', '/api/deneme/bekleyen', opm)).json().map((x: { personel: string }) => x.personel)).toContain(o.K.ds); expect((await o.ist('GET', '/api/deneme/bekleyen', opm)).json().find((x: { personel: string }) => x.personel === o.K.ds)).toHaveProperty('sonraki'); // YG-1591
     expect((await o.ist('POST', u, opm, { oneri: 'Devam', notlar: 'Uygun' })).statusCode).toBe(200);
     expect((await o.kart('Deneme Süresi Değerlendirmesi', o.K.ds!)).durum).toBe('Tamamlandı');
-    expect((await o.karar((await o.kart('Deneme Süresi Kararı', o.K.ds!)).kimlik, 'gmy', 'Onayla')).statusCode).toBe(200); // ROL-3: son karar GMY
+    expect((await o.karar((await o.kart('Deneme Süresi Kararı', o.K.ds!)).kimlik, 'tod', 'Onayla')).statusCode).toBe(200); // R01: ROL-3 kalktı, son karar Teknik ve Operasyon Direktörü
     expect((await o.sup.query(`SELECT durum, oneri FROM deneme_degerlendirme WHERE personel_ref = $1`, [o.K.ds])).rows[0]).toEqual({ durum: 'Sonuçlandı', oneri: 'Devam' });
   });
 });
@@ -61,7 +61,7 @@ describe('Neden? metinleri (YG-1387)', () => {
 });
 
 describe('Neden? metni görevleri (HG-2)', () => {
-  it('metni olmayan öncelikli iş türleri için Hukuk ve Uyum Direktörüne bir kez görev açılır; metin gönderilince görev kapanır', async () => {
+  it('metni olmayan öncelikli iş türleri için Hukuk, Risk ve Uyum Direktörüne bir kez görev açılır; metin gönderilince görev kapanır', async () => {
     const { nedenGorevleriAc } = await import('../src/neden_metni.js');
     expect(await nedenGorevleriAc(o.db)).toBe(4); expect(await nedenGorevleriAc(o.db)).toBe(0);
     expect((await o.kart('Neden? Metni Hazırlığı', 'Fiyat Teklifi')).durum).toBe('Bekliyor');

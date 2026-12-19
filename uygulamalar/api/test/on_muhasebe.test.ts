@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', mfm: 'Muhasebe ve Finans Müdürü', mfmy: 'Muhasebe ve Finans Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', mfm: 'Muhasebe ve Finans Uzmanı', mfmy: 'Muhasebe ve Finans Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test131', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -18,9 +18,9 @@ describe('Ön muhasebe aylık mutabakat (YG-917)', () => {
     const r = await o.ist('POST', '/api/on-muhasebe/mutabakat', mfm, { donem: '2026-10', hesapTuru: 'Banka', anahtar: 'Banka EUR', karsiBakiye: 790, farkSinifi: 'Banka Masrafı' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().fark).toBe(-10);
     expect((await o.ist('POST', '/api/on-muhasebe/mutabakat', mfm, { donem: '2099-01', hesapTuru: 'Banka', anahtar: 'Banka EUR', karsiBakiye: 1 })).statusCode).toBe(409);
     const { EK_SORGU } = await import('../src/karne_olcumler.js');
-    const m = (await o.db.query(EK_SORGU['Muhasebe ve Finans Müdürü']!['Aylık mutabakat tamamlama']!.sql, [o.K.mfm!, '2026-10'])).rows[0];
+    const m = (await o.db.query(EK_SORGU['Muhasebe ve Finans Uzmanı']!['Aylık mutabakat tamamlama']!.sql, [o.K.mfm!, '2026-10'])).rows[0];
     expect([Number(m.payda), Number(m.pay)]).toEqual([2, 0]); // kayıt bugün yapıldı; ay kapanışı + 5 iş günü geçmişti
-    const c = (await o.db.query(EK_SORGU['Muhasebe ve Finans Müdür Yardımcısı']!['Cari mutabakat zamanlılığı']!.sql, [o.K.mfmy!, '2026-10'])).rows[0];
+    const c = (await o.db.query(EK_SORGU['Muhasebe ve Finans Uzmanı']!['Cari mutabakat zamanlılığı']!.sql, [o.K.mfmy!, '2026-10'])).rows[0];
     expect(Number(c.payda)).toBe(1);
   });
 });

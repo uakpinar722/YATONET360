@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ekonomikEsik, ekonomikIzle, ekPoliceDurumu, ortakKarar, yatDegeriEngeli } from '../src/yat_degeri.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', oy2: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', to: 'Teknik ve Operasyon Direktörü', huk: 'Hukuk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü', ic: 'İç Denetçi' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', oy2: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', to: 'Teknik ve Operasyon Direktörü', huk: 'Hukuk, Risk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü', ic: 'Risk Uzmanı' };
 let o: Ortam;
 // ekipKur test kolaylığı için değeri kesin kaydeder; burada kaydı geri alıp gerçek akışı sınarız.
 const dosya = async () => { await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); await o.sup.query(`DELETE FROM dosya_yat_degeri WHERE dosya_ref = $1`, [d.kimlik]); return d; };
@@ -23,7 +23,7 @@ describe('ortak karar (K-240)', () => {
   it('yalnız atanmış iki rol; tek görüş kapıyı açmaz; aynı değerde kesinleşir; uyuşmazlıkta kapı kapalı, Direktöre kart', async () => {
     await limit(1_000_000); const d = await dosya();
     expect((await gorus(d.kimlik, 'tu', 100)).statusCode).toBe(403);
-    expect((await gorus(d.kimlik, 'oy2', 100)).statusCode).toBe(404);
+    expect((await gorus(d.kimlik, 'oy2', 100)).statusCode).toBe(403); // R01: oy2 de Operasyon Müdürü; dosyaya atanmadığı için reddedilir
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yat-degeri`, await o.gir('oy'), { deger: 100 })).statusCode).toBe(400);
     expect((await gorus(d.kimlik, 'oy', 500000)).json().durum).toBe('Bekliyor');
     expect(await yatDegeriEngeli(o.db, d.kimlik)).toContain('ortak kararıyla');
@@ -45,7 +45,7 @@ describe('ortak karar (K-240)', () => {
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('ds'))).body).not.toContain('500000');
   });
   it('iki rol aynı kişideyse karar verilemez', async () => {
-    const d = await dosya(); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND rol = 'Teknik Yönetici'`, [d.kimlik, o.K.oy]);
+    const d = await dosya(); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND rol = 'Teknik Müdür'`, [d.kimlik, o.K.oy]);
     expect((await gorus(d.kimlik, 'oy', 100)).statusCode).toBe(409);
   });
   it('acil iş ve hasar dışı dosya kapıya takılmaz', async () => {

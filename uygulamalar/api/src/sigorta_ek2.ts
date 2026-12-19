@@ -9,7 +9,7 @@ import { sigortaKaydiGuncelle } from './dosya_arayuz.js';
 type Db = Pool | PoolClient;
 export const KURUMSAL_EPOSTA = 'Sözleşmede Tanımlı Kurumsal E-posta';
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SAHIP = ['Müşteri ve Paydaş İlişkileri Müdürü'];
+const SAHIP = ['Müşteri ve Paydaş Gelişim Uzmanı'];
 
 /**
  * YG-219, YG-1522: e-postayla gelen onay yalnız dosyaya özel onay yetkilisinden (Ek-3), o yoksa yürürlükteki Ek-2 onay adresinden kabul edilir.
@@ -65,7 +65,7 @@ export function sigortaEk2Yollari(s: FastifyInstance, b: Baglam) {
   // YG-1522: değişiklik kayıtlı kurumsal temsilcinin kayıtlı adresinden gelen bildirimle yeni sürüm olur; önceki sürüm korunur, sözleşme değişikliği akışı açılmaz.
   s.post('/sigorta-ek2', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { sigortaci?: string; bildiren?: string; referans?: string; adresler?: { eposta?: string; ad?: string; gorev?: string; onay?: boolean; temsilci?: boolean; limit?: number; bitis?: string }[] };
-    if (!(await yetkili(o.kullanici))) return y.code(403).send({ hata: 'Ek-2 listesini Müşteri ve Paydaş İlişkileri Müdürü kaydeder.' });
+    if (!(await yetkili(o.kullanici))) return y.code(403).send({ hata: 'Ek-2 listesini Müşteri ve Paydaş Gelişim Uzmanı kaydeder.' });
     const sigortaci = g.sigortaci?.trim();
     if (!sigortaci) return y.code(400).send({ hata: 'Sigorta şirketini yazmanızı rica ederiz.' });
     if (!g.adresler?.length || g.adresler.some((a) => !a.eposta || !EPOSTA.test(a.eposta.trim()) || !a.ad?.trim() || (a.limit !== undefined && !(a.limit > 0)))) return y.code(400).send({ hata: 'Her satır için ad soyad ve geçerli e-posta girmenizi rica ederiz.' });

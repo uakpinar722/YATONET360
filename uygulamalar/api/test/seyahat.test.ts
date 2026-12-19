@@ -5,7 +5,7 @@ import { ana, ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
 // SEY-1 (CEO 09.12.2026): personel seyahat talebi ve rezervasyon takibi.
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', idr: 'İdari İşler Sorumlusu', gmy: 'Genel Müdür Yardımcısı', tu: 'Teknik Uzman' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', idr: 'İdari İşler Uzmanı', gmy: 'Genel Müdür Yardımcısı', tu: 'Teknik Uzman' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_seyahat', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

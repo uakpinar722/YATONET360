@@ -3,7 +3,7 @@ import { imhaDonemi } from '../src/arsiv_firma.js';
 import { imhaListesiUret } from '../src/kvkk.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', btd: 'Strateji ve Paydaş İlişkileri Direktörü', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam; let say = 0;
 beforeAll(async () => { o = await ortamKur('yatonet360_test78', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });

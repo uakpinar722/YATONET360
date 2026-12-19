@@ -15,7 +15,7 @@ export function IzinBakiyesi() {
   return <div className="iz-bakiye"><div><span>{v.yil} Yıllık İzin Hakkı</span><b>{v.hak} Gün</b></div><div><span>Kullanılan</span><b>{v.kullanilan} Gün</b></div><div className={v.kalan > 0 ? 'kalan' : 'bitti'}><span>Kalan</span><b>{v.kalan} Gün</b></div></div>;
 }
 
-/** YG-922: Saha Sorumlusu dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar. */
+/** YG-922: Saha Koordinatörü dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar. */
 export function OzelAracOnayi() {
   const [f, setF] = useState({ tarih: '', cikis: '', varis: '', gerekce: '' }); const [duraklar, setDuraklar] = useState<string[]>([]); const [m, setM] = useState(''); const { adina, ek } = useCeoAdina(); // CEO-1
   // CEO 15.12.2026: güzergâh çıkış, ara duraklar ve varıştan oluşur; yerler sözlükten seçilir.

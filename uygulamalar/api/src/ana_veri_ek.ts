@@ -5,8 +5,8 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { SIMDI, esit, koru, yatMarkaModelKayitGuncelle } from './marka_arayuz.js';
 
-const SICIL = ['Sicil Sorumlusu', 'Firma Yönetimi Müdürü', 'Firma Yönetimi Müdür Yardımcısı'];
-const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Yönetici', 'Teknik Müdür'];
+const SICIL = ['Paydaş Yönetimi Uzmanı'];
+const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür'];
 const TEYIT = ['Teyit bekliyor', 'Teyit edildi', 'Bulunamadı'];
 /** YG-1533: katalog durumu fotoğraf ve teknik bilgi varlığından kendiliğinden hesaplanır. */
 export const katalogDurumu = (foto: boolean, teknik: boolean) => (foto && teknik ? 'Tamam' : !foto && !teknik ? 'Fotoğraf ve teknik eksik' : !foto ? 'Fotoğraf eksik' : 'Teknik eksik');

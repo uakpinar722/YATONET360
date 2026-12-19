@@ -21,7 +21,7 @@ function TarafSecimi({ on, f, setF, kurumlar }: { on: string; f: { taraf: string
 }
 
 /**
- * YG-147: sigorta şirketi veya kurumsal müşteri sözleşmesindeki taahhüt süreleri (Müşteri ve Paydaş İlişkileri Müdürü, Ticari İşler Direktörü).
+ * YG-147: sigorta şirketi veya kurumsal müşteri sözleşmesindeki taahhüt süreleri (Müşteri ve Paydaş Gelişim Uzmanı, Ticari İşler Direktörü).
  * CEO 15.12.2026: sayfa yalnız süre değil, sözleşmede kararlaştırılan ticari şartları (taahhüt süresi, tahsilat vadesi, keşif bedeli) toplar; adı "Sözleşme Şartları".
  */
 export function SozlesmeSureleri() {

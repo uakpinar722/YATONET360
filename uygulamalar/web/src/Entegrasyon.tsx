@@ -18,7 +18,7 @@ export function Entegrasyonlar() {
   // CEO 14.12.2026: tablo; her durumda sıradaki adım ve işlem düğmesi.
   const SIRADAKI: Record<string, string> = {
     Taslak: 'Sağlayıcı hesabı açılıp bağlantı bilgisi ortam dosyasına girilince üretime açma onayına gönderiniz.',
-    Onayda: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü ile Hukuk ve Uyum Direktörünün onayı bekleniyor.',
+    Onayda: 'Ticari İşler Direktörü ile Hukuk, Risk ve Uyum Direktörünün onayı bekleniyor.',
     Üretimde: 'Bağlantı çalışıyor. Güvenlik olayı veya ciddi veri uyuşmazlığında askıya alınız.',
     İncelemede: 'Bağlantı incelemede; sonuç bekleniyor.',
     Askıda: 'Yeniden açma ölçütü karşılanınca gerekçesiyle yeniden açınız.',
@@ -37,7 +37,7 @@ export function Entegrasyonlar() {
         <td data-ad="Sıklık" className="sut-dar">{x.siklik}</td>
         <td data-ad="Durum" className="sut-dar"><em className={`rozet ${RENK[x.durum] ?? 'gri'}`}>{x.durum}</em></td>
         <td data-ad="Sıradaki Adım">{SIRADAKI[x.durum] ?? '—'}</td>
-        <td className="sut-dar">{v.hazirlar && x.durum === 'Taslak' && <OnayaGonder rol="Bilgi Teknolojileri ve Firma Yönetimi Direktörü" className="btn2 kucuk" onClick={() => is(istek(`/entegrasyon/${x.kimlik}/onaya-gonder`, {}), 'Bağlantı üretime açma onayına gönderildi.')}>Onaya Gönder</OnayaGonder>}
+        <td className="sut-dar">{v.hazirlar && x.durum === 'Taslak' && <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" onClick={() => is(istek(`/entegrasyon/${x.kimlik}/onaya-gonder`, {}), 'Bağlantı üretime açma onayına gönderildi.')}>Onaya Gönder</OnayaGonder>}
           {v.hazirlar && x.durum === 'Üretimde' && <button className="btn2 kucuk ertele" onClick={() => setA({ ...a, acik: acik === x.kimlik ? '' : x.kimlik })}>Askıya Al</button>}
           {x.durum === 'Askıda' && <button className="btn2 kucuk evet" onClick={() => setA({ ...a, acik: acik === x.kimlik ? '' : x.kimlik })}>Yeniden Aç</button>}</td>
       </tr>)}</tbody></STablo></div>
@@ -54,7 +54,7 @@ export function Entegrasyonlar() {
       <div className="yan">{ALAN.slice(6, 8).map(([k, et]) => <span key={k}><label htmlFor={`en-${k}`}>{et}</label><input id={`en-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}
         <label htmlFor="en-bs">Bilgi Sınıfı</label><select id="en-bs" value={f.bilgiSinifi} onChange={(e) => setF({ ...f, bilgiSinifi: e.target.value })}>{v.siniflar.map((x) => <option key={x}>{x}</option>)}</select></div>
       {ALAN.slice(8).map(([k, et]) => <span key={k}><label htmlFor={`en-${k}`}>{et}</label><textarea className="metin-alani" id={`en-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}
-      <OnayaGonder rol="Bilgi Teknolojileri ve Firma Yönetimi Direktörü" className="btn2 kucuk" onClick={() => is(istek('/entegrasyon', f), 'Tanım onaya gönderildi.')}>Onaya Gönder</OnayaGonder></details>}
+      <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" onClick={() => is(istek('/entegrasyon', f), 'Tanım onaya gönderildi.')}>Onaya Gönder</OnayaGonder></details>}
   </details>;
 }
 

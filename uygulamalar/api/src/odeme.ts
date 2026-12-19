@@ -16,10 +16,10 @@ import { blokeEngeli } from './alacak.js';
 import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
-const MFM = 'Muhasebe ve Finans Müdürü'; const MFMY = 'Muhasebe ve Finans Müdür Yardımcısı'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
-const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
-const MUHASEBE = [TICARI, 'Muhasebe ve Finans Yöneticisi', MFM];
-const MAHSUP_HAZIRLAYAN = [...MUHASEBE, 'Firma Yönetimi Müdürü', 'Teknik Uzman'];
+const MFM = 'Muhasebe ve Finans Uzmanı'; const MFMY = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
+const TICARI = 'Muhasebe ve Finans Uzmanı';
+const MUHASEBE = [TICARI, 'Muhasebe ve Finans Uzmanı', MFM];
+const MAHSUP_HAZIRLAYAN = [...MUHASEBE, 'Paydaş Yönetimi Uzmanı', 'Teknik Uzman'];
 const MAHSUP_TURLERI = ['Garanti Masrafı', 'Başka Firmaya Verilen Zarar', 'Çevre Cezası', 'Kusur Cezası', 'Temizlik Bedeli', 'İşi Bırakma Maliyet Farkı'];
 const ACIL_SINIR = 5000;
 const firmaKisileri = async (db: Db, kurulus: string) => (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [kurulus])).rows.map((r) => r.kullanici_ref as string);
@@ -140,12 +140,13 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
       const l = (await c.query(`INSERT INTO odeme_listesi (liste_no, mukerrerlik_cozumu, hazirlayan_ref) VALUES ($1,$2,$3) RETURNING kimlik`, [no, g.mukerrerlikCozumu?.trim() || null, o.kullanici])).rows[0];
       if (tl.length) await c.query(`UPDATE odeme_talimati SET odeme_listesi_ref = $1 WHERE kimlik = ANY($2::uuid[])`, [l.kimlik, tl]);
       if (fl.length) await c.query(`UPDATE tedarikci_faturasi SET odeme_listesi_ref = $1 WHERE kimlik = ANY($2::uuid[])`, [l.kimlik, fl]);
-      await kartAc(c, { tur: 'Ödeme Listesi', baslik: `${no} · Ödeme Listesi`, ozet: `${tutar(R2(toplam))} EUR · ${tl.length + fl.length} ödeme`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFMY], TID), nesneTuru: 'Ödeme Listesi', nesneKimligi: l.kimlik });
+      await kartAc(c, { tur: 'Ödeme Listesi', baslik: `${no} · Ödeme Listesi`, ozet: `${tutar(R2(toplam))} EUR · ${tl.length + fl.length} ödeme`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [TID], TID), nesneTuru: 'Ödeme Listesi', nesneKimligi: l.kimlik });
       return { kimlik: l.kimlik, listeNo: no };
     });
   });
 
-  // YG-833: listeyi ve plan tarihini beklemeyen ödeme; en çok 5.000,00 EUR, sırayla GMY ve Muhasebe ve Finans Müdürü.
+  // YG-833: listeyi ve plan tarihini beklemeyen ödeme; en çok 5.000,00 EUR. R01 (ek karar, Cilt VI §7.6): Muhasebe ve Finans Uzmanı hazırlar; ikinci kontrol önce Ticari İşler Direktörü, ardından GMY onayı;
+  // Direktör hazırlayanla aynı kişiyse ikinci kontrol GMY'ye çıkar (zinciriDuzelt, YG-1034/YG-828: makam üste çıkar, GMY zincirde tek adım kalır).
   s.post('/odeme-talimati/:id/acil', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const gerekce = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
     if (!UUID.test(id) || !(await rolVar(o.kullanici, MUHASEBE))) return yok(y);
@@ -157,7 +158,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Acil Ödeme İstisnası' AND nesne_kimligi = $1 LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Bu talimat için istisna talebi bulunmaktadır.' });
     return islem(async (c) => {
       await c.query(`UPDATE odeme_talimati SET acil_gerekce = $2 WHERE kimlik = $1`, [id, gerekce]);
-      await kartAc(c, { tur: 'Acil Ödeme İstisnası', baslik: `${t.hakedis_no ?? 'Malzeme Avansı'} · Acil Ödeme İstisnası`, ozet: `${tutar(Number(t.tutar_eur))} EUR · ${gerekce}`, hazirlayan: o.kullanici, zincir: [await rolId(c, GMY), await rolId(c, MFM)], nesneTuru: 'Ödeme Talimatı', nesneKimligi: id });
+      await kartAc(c, { tur: 'Acil Ödeme İstisnası', baslik: `${t.hakedis_no ?? 'Malzeme Avansı'} · Acil Ödeme İstisnası`, ozet: `${tutar(Number(t.tutar_eur))} EUR · ${gerekce}`, hazirlayan: o.kullanici, zincir: [await rolId(c, TID), await rolId(c, GMY)], nesneTuru: 'Ödeme Talimatı', nesneKimligi: id });
       return { durum: 'Onayda' };
     });
   });
@@ -211,13 +212,13 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/mahsup', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kurulus?: string; tur?: string; tutar?: number; belge?: string; aciklama?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await rolVar(o.kullanici, MAHSUP_HAZIRLAYAN))) return y.code(403).send({ hata: 'Mahsup önerisini muhasebe kadrosu, Firma Yönetimi Müdürü veya Teknik Uzman hazırlar.' });
+    if (!(await rolVar(o.kullanici, MAHSUP_HAZIRLAYAN))) return y.code(403).send({ hata: 'Mahsup önerisini muhasebe kadrosu, Paydaş Yönetimi Uzmanı veya Teknik Uzman hazırlar.' });
     if (!MAHSUP_TURLERI.includes(g.tur ?? '') || !(Number(g.tutar) > 0) || !g.aciklama?.trim()) return y.code(400).send({ hata: 'Tür, tutar ve açıklamayı girmenizi rica ederiz.' });
     if (!(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, id))) return y.code(400).send({ hata: g.tur === 'Başka Firmaya Verilen Zarar' ? 'Devir fotoğrafını eklemenizi rica ederiz.' : 'Dayanak belgeyi eklemenizi rica ederiz.' } /* DNT-69 */);
     if (!g.kurulus || !UUID.test(g.kurulus) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, g.kurulus])).rowCount) return y.code(400).send({ hata: 'Bu dosyada iş emri olan firmayı seçmenizi rica ederiz.' });
     return islem(async (c) => {
       const m = (await c.query(`INSERT INTO hakedis_mahsubu (kurulus_ref, dosya_ref, tur, tutar_eur, belge_ref, aciklama, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.kurulus, id, g.tur, g.tutar, g.belge, g.aciklama!.trim(), o.kullanici])).rows[0];
-      await kartAc(c, { tur: 'Hakediş Mahsubu', baslik: `${g.tur} · Hakediş Mahsubu`, ozet: `${tutar(Number(g.tutar))} EUR · ${g.aciklama!.trim()}`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [MFM], await sonMakam(c, Number(g.tutar))), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: m.kimlik });
+      await kartAc(c, { tur: 'Hakediş Mahsubu', baslik: `${g.tur} · Hakediş Mahsubu`, ozet: `${tutar(Number(g.tutar))} EUR · ${g.aciklama!.trim()}`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [TID], await sonMakam(c, Number(g.tutar))), nesneTuru: 'Hakediş Mahsubu', nesneKimligi: m.kimlik });
       return { kimlik: m.kimlik };
     });
   });
@@ -229,7 +230,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     const e = (await b.db.query(`SELECT e.dosya_ref, e.kurulus_ref, e.is_emri_no, e.is_emri_turu FROM is_emri e WHERE e.kimlik = $1`, [id])).rows[0];
     if (!e || !(await dosyaErisimi(b.db, o.kullanici, e.dosya_ref))) return yok(y);
     if (e.is_emri_turu === 'AC') return y.code(409).send({ hata: 'Acil iş emrinde parça değişimi yapılmadığından malzeme avansı verilmez; esas onarım için Onarım (ON) iş emri çıkarınız.' }); // YG-253
-    if (!(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Malzeme avansını Ticari Sorumlu hazırlar.' });
+    if (!(await rolVar(o.kullanici, [TICARI]))) return y.code(403).send({ hata: 'Malzeme avansını Muhasebe ve Finans Uzmanı hazırlar.' });
     if (!(Number(g.tutar) > 0) || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Tutar ve gerekçeyi girmenizi rica ederiz.' });
     const th = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM tahsilat WHERE dosya_ref = $1`, [e.dosya_ref])).rows[0].t);
     const ver = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM firma_malzeme_avansi WHERE dosya_ref = $1 AND durum <> 'Reddedildi'`, [e.dosya_ref])).rows[0].t);

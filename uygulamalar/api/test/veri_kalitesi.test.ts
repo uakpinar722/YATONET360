@@ -7,7 +7,7 @@ import { bildir, sessizSonu } from '../src/bildirim.js';
 import { isZamanlayici, zamanlanmisIsDenetimi } from '../src/zamanlayici.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { bim: 'Bilgi İşlem Müdürü', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu', ide: 'İç Denetçi', tu: 'Teknik Uzman', ys: 'Yat Sahibi (Deneme)', ys2: 'Yat Sahibi (Deneme)' };
+const KADRO = { bim: 'Bilgi İşlem Uzmanı', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu', ide: 'Risk Uzmanı', tu: 'Teknik Uzman', ys: 'Yat Sahibi (Deneme)', ys2: 'Yat Sahibi (Deneme)' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test103', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -123,7 +123,7 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     expect((await o.ist('POST', '/api/kimlik/giris', undefined, { kimlik: 'banka.entegrasyon@ornek.com', parola: 'Hizmet-Parolasi-2026!' })).statusCode).toBe(401);
     const bim = await o.gir('bim');
     expect((await o.ist('GET', '/api/hizmet-hesabi-envanteri', bim)).json().kayitsiz.map((x: { kimlik: string }) => x.kimlik)).toContain(h);
-    const G = { hesap: h, sahipRol: 'Bilgi İşlem Müdürü', amac: 'Banka hareketi alımı', eristigiVeri: 'Banka hareketleri', anahtarTuru: 'Sertifika', anahtarBitis: '2027-06-30', kaynakAdres: '10.0.0.5', calismaZamani: 'Saatlik', kapanisYontemi: 'Sertifika iptali ve hesap kapatma' };
+    const G = { hesap: h, sahipRol: 'Bilgi İşlem Uzmanı', amac: 'Banka hareketi alımı', eristigiVeri: 'Banka hareketleri', anahtarTuru: 'Sertifika', anahtarBitis: '2027-06-30', kaynakAdres: '10.0.0.5', calismaZamani: 'Saatlik', kapanisYontemi: 'Sertifika iptali ve hesap kapatma' };
     expect((await o.ist('POST', '/api/hizmet-hesabi-envanteri', bim, { ...G, amac: '' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/hizmet-hesabi-envanteri', bim, { ...G, hesap: o.K.ds })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/hizmet-hesabi-envanteri', bim, G)).statusCode).toBe(200);
@@ -162,15 +162,15 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     const g = await o.gir('bim');
     expect((await o.ist('POST', '/api/sahiplik/modul', g, { modul: 'Veri Kalitesi', sahipRol: 'Operasyon Müdürü' })).statusCode).toBe(200);
     const rid = async (ad: string) => (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik;
-    const opmR = await rid('Operasyon Müdürü'); const kmR = await rid('Kalite Müdürü');
+    const opmR = await rid('Operasyon Müdürü'); const kmR = await rid('Kalite Uzmanı');
     const kart = await (await import('../src/is_motoru.js')).kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: 'Rol Görevi', sahipRol: opmR });
-    const r = await o.ist('POST', '/api/sahiplik/devir', g, { eskiRol: 'Operasyon Müdürü', yeniRol: 'Kalite Müdürü', gerekce: 'Görev değişikliği', izinler: true });
+    const r = await o.ist('POST', '/api/sahiplik/devir', g, { eskiRol: 'Operasyon Müdürü', yeniRol: 'Kalite Uzmanı', gerekce: 'Görev değişikliği', izinler: true });
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json().sayilar).toMatchObject({ modul: 1, gorev: expect.any(Number) });
     expect((await o.sup.query(`SELECT sahip_rol_ref FROM is_karti WHERE kimlik = $1`, [kart])).rows[0].sahip_rol_ref).toBe(kmR);
     expect((await o.sup.query(`SELECT count(*)::int n FROM veri_kumesi WHERE sahip_rol = 'Operasyon Müdürü'`)).rows[0].n).toBe(0);
-    expect((await o.ist('GET', '/api/sahiplik', g)).json().moduller).toContainEqual({ modul: 'Veri Kalitesi', sahip: 'Kalite Müdürü' });
-    { const sf = (await o.ist('GET', '/api/sahiplik', g)).json().sifatlar; expect(sf.sistemSahibi).toBe('Bilgi İşlem Müdürü'); expect(sf.surecSahipleri[0]).toEqual({ surec: 'Dosya süreci', sahip: 'Operasyon Müdürü' }); expect(sf.nobetciler).toHaveLength(5); expect(sf.veriSahipleri).toContainEqual({ veri: 'Firma Sicili', sahip: 'Firma Yönetimi Müdürü' }); expect(sf.veriSahipleri).toContainEqual({ veri: 'Tedarik İşlemleri', sahip: 'Tedarik Yönetimi Müdürü' }); } // YG-1011, YG-1028, YG-1015
+    expect((await o.ist('GET', '/api/sahiplik', g)).json().moduller).toContainEqual({ modul: 'Veri Kalitesi', sahip: 'Kalite Uzmanı' });
+    { const sf = (await o.ist('GET', '/api/sahiplik', g)).json().sifatlar; expect(sf.sistemSahibi).toBe('Bilgi İşlem Uzmanı'); expect(sf.surecSahipleri[0]).toEqual({ surec: 'Dosya süreci', sahip: 'Operasyon Müdürü' }); expect(sf.nobetciler).toHaveLength(5); expect(sf.veriSahipleri).toContainEqual({ veri: 'Firma Sicili', sahip: 'Strateji ve Paydaş İlişkileri Direktörü' }); expect(sf.veriSahipleri).toContainEqual({ veri: 'Tedarik İşlemleri', sahip: 'Teknik ve Operasyon Direktörü' }); } /* R01: veri sahipliği (eski Müdür) bağlı Direktörde */ // YG-1011, YG-1028, YG-1015
   });
   it('dosya durum özeti: açık iş, onayın kimde olduğu, bekleme nedeni, eksikler ve sonraki işlem (YG539-OZET)', async () => {
     const d = await o.dosyaAc(); const opm = await o.gir('opm');
@@ -268,7 +268,7 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     expect(gunSuresiBitis(new Date('2026-11-19T07:00:00Z'), bas, 'Normal').bitis.toISOString()).toBe('2026-11-19T07:00:00.000Z'); // 3 gün: saatle
     expect(gunSuresiBitis(new Date('2026-11-22T07:00:00Z'), bas, 'Kritik').bitis.toISOString()).toBe('2026-11-22T07:00:00.000Z');
     const { kartAc } = await import('../src/is_motoru.js');
-    const k = await kartAc(o.db, { tur: 'Süre Deneme', kategori: 'gorev', baslik: 'Süre Deneme', sahipRol: (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Müdürü'`)).rows[0].kimlik, sonZaman: new Date('2026-11-22T07:00:00Z'), simdi: bas });
+    const k = await kartAc(o.db, { tur: 'Süre Deneme', kategori: 'gorev', baslik: 'Süre Deneme', sahipRol: (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı'`)).rows[0].kimlik, sonZaman: new Date('2026-11-22T07:00:00Z'), simdi: bas });
     expect((await o.sup.query(`SELECT son_zaman, sure_notu FROM is_karti WHERE kimlik = $1`, [k])).rows[0].sure_notu).toContain('Kaydırıldı');
     await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kimlik = $1`, [k]);
   });
@@ -281,7 +281,7 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     const { statuYaz } = await import('../src/dosya.js');
     const s = (await o.sup.query(`SELECT kimlik, statu, asama FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0];
     await statuYaz(o.db, s, { statu: s.statu, asama: s.asama }, 'Koşul deneme', o.K.ds!);
-    const g = (await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('ide'))).json().gecmis.at(-1); // İç Denetçi tüm dosyaları görür
+    const g = (await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('ide'))).json().gecmis.at(-1); // Risk Uzmanı tüm dosyaları görür
     expect(g.tamamlanan_kosullar).toContain('Ön Koşul Deneme'); expect(g.belgeler).toContain('Koşul Belgesi');
   });
   it('arama yolları süzgeç kaydındadır; süzgeçsiz arama yolu eklenemez; dosya araması erişimle süzülür (YG1162-ARAMA)', async () => {
@@ -291,7 +291,7 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     expect(() => f.get('/api/gizli/ara', async () => [])).toThrow(/süzgeci/);
     const d = await o.dosyaAc();
     const ara = async (k: string) => (await o.ist('GET', `/api/ara?q=${encodeURIComponent(d.dosyaNo)}`, await o.gir(k))).json().dosyalar.map((x: { kimlik: string }) => x.kimlik);
-    expect(await ara('ide')).toContain(d.kimlik); // İç Denetçi tüm dosyalar
+    expect(await ara('ide')).toContain(d.kimlik); // Risk Uzmanı tüm dosyalar
     expect(await ara('tu')).not.toContain(d.kimlik); // ekipte olmayan Teknik Uzman
   });
   it('görev kartı ortak statü, Beklemede ve Gecikmiş işaretiyle gelir; unvan–rol eşleşmesi tutulur (YG058-ROZET, YG1017-UNVAN)', async () => {
@@ -304,8 +304,8 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     await o.sup.query(`UPDATE beklemede_isareti SET kaldirilma_zamani = now() WHERE dosya_ref = $1`, [d.kimlik]);
     await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kimlik = $1`, [k]);
     const u = (await o.ist('GET', '/api/unvan-rol', await o.gir('opm'))).json();
-    expect(u.find((r: { rol_adi: string }) => r.rol_adi === 'Kalite Uzmanı (Kalite Kontrolör)').unvan).toBe('Kalite Kontrolör');
-    expect(u.find((r: { rol_adi: string }) => r.rol_adi === 'Teknik Yönetici')).toMatchObject({ kademe: 'Yönetici', birim: 'Teknik Müdürlük' });
+    expect(u.find((r: { rol_adi: string }) => r.rol_adi === 'Kalite Uzmanı').unvan).toBe('Kalite Uzmanı');
+    expect(u.find((r: { rol_adi: string }) => r.rol_adi === 'Teknik Müdür')).toMatchObject({ kademe: 'Müdür', birim: 'Teknik Müdürlük' }); // R01: Teknik Yönetici kalktı; rol Teknik Müdür
   });
   it('arka plan işi kimlik, süre, sonuç ve etkilenen kayıtla izlenir; başlatana bitince bildirim gider (YG1354-ISKAYDI)', async () => {
     const { arkaPlanIsi } = await import('../src/zamanlayici.js');

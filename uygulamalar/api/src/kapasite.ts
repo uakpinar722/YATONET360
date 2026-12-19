@@ -4,7 +4,7 @@ import { KAPASITE, kapasiteYuku } from './dosya.js';
 import { firmaAdiGorur } from './is_gorunumu.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
-const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Operasyon Yöneticisi', 'Teknik Müdür', 'Teknik Yönetici', 'Firma Yönetimi Müdürü', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
+const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'];
 const UFUK = 14; // gün
 const AKTIF = ['Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda'];
 

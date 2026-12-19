@@ -5,7 +5,7 @@ import { onayEngeli } from '../src/kurumsal.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', mpm: 'Müşteri ve Paydaş İlişkileri Müdürü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı' };
 const PR = 'Sinama-Parolasi-2026!';
 let o: Ortam; let tarafNo: string; let taraf: string; let kurum: string; let yC: string; let yK: string;
 const gir = async (ep: string) => {

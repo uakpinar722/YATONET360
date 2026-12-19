@@ -3,16 +3,16 @@ import { lgmHesapMetni } from '../src/sirket_bilgisi.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // HSP-1, DH-1 (CEO 10.12.2026): LGM banka hesapları ve 7/24 Destek Hattı yazımı.
-const KADRO = { cg: 'CEO', ds: 'Dosya Sorumlusu', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)' };
+const KADRO = { cg: 'CEO', ds: 'Dosya Sorumlusu', ts: 'Muhasebe ve Finans Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_banka_hesabi', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
 describe('LGM banka hesapları (HSP-1)', () => {
-  it('sekiz hesap (Yapı Kredi ve QNB; TL, EUR, USD, GBP) görünür; yalnız Muhasebe ve Finans Müdürlüğü düzenler (VSH-1), CEO görür; ödeme metni hesaplardan', async () => {
+  it('sekiz hesap (Yapı Kredi ve QNB; TL, EUR, USD, GBP) görünür; yalnız Ticari İşler Direktörlüğü düzenler (VSH-1), CEO görür; ödeme metni hesaplardan', async () => {
     expect((await o.ist('GET', '/api/lgm-banka-hesaplari', await o.gir('ds'))).statusCode).toBe(404); // YG-1159: Dosya Sorumlusu banka alanı görmez
     const l = (await o.ist('GET', '/api/lgm-banka-hesaplari', await o.gir('ts'))).json();
-    expect(l.duzenler).toBe(true); expect(l.sahip).toBe('Muhasebe ve Finans Müdürlüğü'); expect(l.hesaplar).toHaveLength(8);
+    expect(l.duzenler).toBe(true); expect(l.sahip).toBe('Ticari İşler Direktörlüğü'); expect(l.hesaplar).toHaveLength(8);
     expect((await o.ist('GET', '/api/lgm-banka-hesaplari', await o.gir('cg'))).json().duzenler).toBe(false); // CEO-1
     expect(new Set(l.hesaplar.map((h: { para_birimi: string }) => h.para_birimi))).toEqual(new Set(['EUR', 'USD', 'GBP', 'TL']));
     expect(l.hesaplar.every((h: { hesap_adi: string }) => h.hesap_adi.startsWith('LİMİT GLOBAL MARINE '))).toBe(true); // UNV-1

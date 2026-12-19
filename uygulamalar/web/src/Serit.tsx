@@ -8,7 +8,7 @@ import { durumRenk } from './SiraliTablo';
 type Serit = { kimlik: string; tur: string; metin_tr: string; metin_en: string | null; baslangic: string; bitis: string | null; durum: string; iade_gerekcesi: string | null; talep_eden: string };
 const zaman = (z: string) => tarihSaat(z);
 
-/** YG-1542: web sitesi duyuru şeridi; Direktör talep eder, Genel Müdür Yardımcısı onaylar, Bilgi Teknolojileri ve Firma Yönetimi yayımlar ve kaldırır. */
+/** YG-1542: web sitesi duyuru şeridi; Direktör talep eder, Genel Müdür Yardımcısı onaylar, Ticari İşler Direktörlüğü yayımlar ve kaldırır. */
 export function DuyuruSeritleri() {
   const [v, setV] = useState<{ talep: boolean; onay: boolean; yayin: boolean; turler: string[]; seritler: Serit[] } | null>(null);
   const [f, setF] = useState({ tur: 'Bayram', metinTr: '', metinEn: '', baslangic: '', bitis: '' }); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');

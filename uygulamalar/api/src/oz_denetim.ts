@@ -28,15 +28,15 @@ import { sistemDersBeyaniEkleOzDenetim } from './akademi_arayuz.js';
  * (olağan akış ve kural ihlali denemesi). Beklenen sonuç kural kataloğundaki gereksinimden gelir; yapay zekâ kullanılmaz.
  * Havuz bitmeden aynı senaryo tekrarlanmaz; bulgu çıkan süreç sonraki iki çalışmada yeniden denenir.
  */
-const ROLLER = ['Bilgi İşlem Müdürü', 'Bilgi İşlem Müdür Yardımcısı', 'Sistem Yöneticisi', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'];
-const BTD = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'; const BIM = 'Bilgi İşlem Müdürü';
+const ROLLER = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
+const BTD = 'Ticari İşler Direktörü'; const BIM = 'Bilgi İşlem Uzmanı';
 const KADRO: Record<string, string> = {
-  ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', ts: 'Tedarik Sorumlusu', tyo: 'Tedarik Yöneticisi',
-  bim: BIM, sy: 'Sistem Yöneticisi', iks: 'İnsan Kaynakları Sorumlusu', hud: 'Hukuk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü',
+  ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', ts: 'Tedarik Uzmanı', tyo: 'Tedarik Uzmanı',
+  bim: BIM, sy: 'Bilgi İşlem Uzmanı', iks: 'İnsan Kaynakları Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü', tid: 'Ticari İşler Direktörü', tod: 'Teknik ve Operasyon Direktörü',
 };
 const SUREC_SAHIBI: Record<string, string> = {
-  Operasyon: 'Operasyon Müdürü', 'Bilgi İşlem': BIM, 'Onay Zinciri': 'Genel Müdür Yardımcısı', 'İnsan Kaynakları': 'İnsan Kaynakları Müdürü',
-  'Hukuk ve Uyum': 'Hukuk ve Uyum Direktörü', 'Olay Yönetimi': 'Genel Müdür Yardımcısı', Ticari: 'Ticari İşler Direktörü', Tedarik: 'Tedarik Yönetimi Müdürü',
+  Operasyon: 'Operasyon Müdürü', 'Bilgi İşlem': BIM, 'Onay Zinciri': 'Genel Müdür Yardımcısı', 'İnsan Kaynakları': 'İnsan Kaynakları Uzmanı',
+  'Hukuk ve Uyum': 'Hukuk, Risk ve Uyum Direktörü', 'Olay Yönetimi': 'Genel Müdür Yardımcısı', Ticari: 'Ticari İşler Direktörü', Tedarik: 'Tedarik Uzmanı',
 };
 const SURE_DK = 60; // Sürmekte görünen çalışma bu süreden sonra yarım kalmış sayılır.
 
@@ -48,22 +48,22 @@ const durum = (r: { statusCode: number }, beklenen: number[]) => ({ basarili: be
 const DGS = { konu: 'Öz denetim', gerekce: 'Sentetik deneme', mevcut: 'Sentetik', beklenen: 'Sentetik', talepSahibi: 'Öz Denetim', etkilenen: 'Yok', kabulOlcutu: 'Sentetik' };
 
 export const SENARYOLAR: Senaryo[] = [
-  { kod: 'OD-OPS-01', surec: 'Operasyon', ad: 'Tedarik Sorumlusu operasyon panosunu açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'Erişim reddedilir (YG-1582: pano yalnız Operasyon Yöneticisi, Müdür Yardımcısı ve Müdürüne açıktır)',
+  { kod: 'OD-OPS-01', surec: 'Operasyon', ad: 'Tedarik Uzmanı operasyon panosunu açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'Erişim reddedilir (YG-1582: pano yalnız Operasyon Müdürü, Müdür Yardımcısı ve Müdürüne açıktır)',
     calistir: async (o) => durum(await o.ist('GET', '/api/operasyon-pano', await o.gir('ts')), [403, 404]) },
-  { kod: 'OD-OPS-02', surec: 'Operasyon', ad: '15 dakikada dönülmeyen nöbet çağrısı', tur: 'Kural İhlali Denemesi', bulgu: 'Süre', beklenen: 'Çağrı Operasyon Yöneticisine yükselir (YG-243)',
+  { kod: 'OD-OPS-02', surec: 'Operasyon', ad: '15 dakikada dönülmeyen nöbet çağrısı', tur: 'Kural İhlali Denemesi', bulgu: 'Süre', beklenen: 'Çağrı Operasyon Müdürüne yükselir (YG-243)',
     calistir: async (o) => {
       const r = await o.ist('POST', '/api/nobet/cagri', await o.gir('ds'), { hat: 'Operasyon', arayan: 'Öz Denetim', ozet: 'Sentetik çağrı' }); if (r.statusCode !== 200) return { basarili: false, gerceklesen: `Çağrı açılamadı (HTTP ${r.statusCode})` };
       await nobetCagriIsle(o.db, new Date(Date.now() + 16 * 60_000));
       const rol = (await o.sup.query(`SELECT sorumlu_rol FROM nobet_cagrisi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]?.sorumlu_rol as string;
-      return { basarili: rol === 'Operasyon Yöneticisi', gerceklesen: `Sorumlu katman: ${rol}` };
+      return { basarili: rol === 'Operasyon Müdürü', gerceklesen: `Sorumlu katman: ${rol}` };
     } },
-  { kod: 'OD-BT-01', surec: 'Bilgi İşlem', ad: 'Sistem Yöneticisi değişiklik bileti açar', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Bilet DGS numarası alır ve Bilgi İşlem Müdürü onayına düşer (YG-1001)',
+  { kod: 'OD-BT-01', surec: 'Bilgi İşlem', ad: 'Bilgi İşlem Uzmanı değişiklik bileti açar', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Bilet DGS numarası alır ve Ticari İşler Direktörü onayına düşer (YG-1001; R01: eski Bilgi İşlem Müdürü onayı Direktörde)',
     calistir: async (o) => {
       const r = await o.ist('POST', '/api/degisiklik-bileti', await o.gir('sy'), DGS); if (r.statusCode !== 200) return { basarili: false, gerceklesen: `HTTP ${r.statusCode}` };
       const k = (await o.sup.query(`SELECT x.rol_adi FROM is_karti k JOIN rol x ON x.kimlik = k.zincir[k.kademe + 1] WHERE k.tur = 'Değişiklik Bileti' AND k.nesne_kimligi = $1`, [r.json().kimlik])).rows[0]?.rol_adi as string;
-      return { basarili: /^DGS-\d{4}-\d{4}$/.test(r.json().biletNo) && k === BIM, gerceklesen: `${r.json().biletNo} · Onay makamı: ${k ?? 'yok'}` };
+      return { basarili: /^DGS-\d{4}-\d{4}$/.test(r.json().biletNo) && k === 'Ticari İşler Direktörü', gerceklesen: `${r.json().biletNo} · Onay makamı: ${k ?? 'yok'}` };
     } },
-  { kod: 'OD-BT-02', surec: 'Bilgi İşlem', ad: 'Dosya Sorumlusu değişiklik bileti açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'İşlem reddedilir (YG-1001: bileti Sistem Yöneticisi açar)',
+  { kod: 'OD-BT-02', surec: 'Bilgi İşlem', ad: 'Dosya Sorumlusu değişiklik bileti açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'İşlem reddedilir (YG-1001: bileti Bilgi İşlem Uzmanı açar)',
     calistir: async (o) => durum(await o.ist('POST', '/api/degisiklik-bileti', await o.gir('ds'), DGS), [403, 404]) },
   { kod: 'OD-ONY-01', surec: 'Onay Zinciri', ad: 'Yanlış kademeden onay denemesi', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'Zincirde olmayan kullanıcının kararı reddedilir; kart Bekliyor kalır (YG-1637)',
     calistir: async (o) => {
@@ -90,24 +90,24 @@ export const SENARYOLAR: Senaryo[] = [
     calistir: async (o) => durum(await o.ist('GET', '/api/ik/izin-kontrol', await o.gir('ds')), [403, 404]) },
   { kod: 'OD-HUK-01', surec: 'Hukuk ve Uyum', ad: 'Dosya Sorumlusu Resmî Gazete taramasını açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'Erişim reddedilir (YG-1695: Hukuk ve Uyum)',
     calistir: async (o) => durum(await o.ist('GET', '/api/resmi-gazete', await o.gir('ds')), [403, 404]) },
-  { kod: 'OD-HUK-02', surec: 'Hukuk ve Uyum', ad: 'Hukuk ve Uyum Direktörü Resmî Gazete taramasını açar', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Tarama listesi açılır',
+  { kod: 'OD-HUK-02', surec: 'Hukuk ve Uyum', ad: 'Hukuk, Risk ve Uyum Direktörü Resmî Gazete taramasını açar', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Tarama listesi açılır',
     calistir: async (o) => durum(await o.ist('GET', '/api/resmi-gazete', await o.gir('hud')), [200]) },
-  { kod: 'OD-OLY-01', surec: 'Olay Yönetimi', ad: 'BT kesintisi olayının yöneticisi', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Olay yöneticisi Bilgi İşlem Müdürüdür ve kartı görür (YG-261, YG-1584)',
+  { kod: 'OD-OLY-01', surec: 'Olay Yönetimi', ad: 'BT kesintisi olayının yöneticisi', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Olay yöneticisi Ticari İşler Direktörüdür ve kartı görür (YG-261, YG-1584; R01: Bilgi İşlem Uzmanı ilk müdahaleyi yapar)',
     calistir: async (o) => {
       const r = await o.ist('POST', '/api/olay-komutasi', await o.gir('ds'), { tur: 'BT Kesintisi veya Veri İhlali', ozet: 'Sentetik olay' }); if (r.statusCode !== 200) return { basarili: false, gerceklesen: `HTTP ${r.statusCode}` };
-      const l = (await o.ist('GET', '/api/olay/yoneticisi-oldugum', await o.gir('bim'))).json() as { kimlik: string }[];
-      return { basarili: l.some((x) => x.kimlik === r.json().kimlik), gerceklesen: `Bilgi İşlem Müdürü kartında: ${l.some((x) => x.kimlik === r.json().kimlik) ? 'var' : 'yok'}` };
+      const l = (await o.ist('GET', '/api/olay/yoneticisi-oldugum', await o.gir('tid'))).json() as { kimlik: string }[];
+      return { basarili: l.some((x) => x.kimlik === r.json().kimlik), gerceklesen: `Ticari İşler Direktörü kartında: ${l.some((x) => x.kimlik === r.json().kimlik) ? 'var' : 'yok'}` };
     } },
   { kod: 'OD-OLY-02', surec: 'Olay Yönetimi', ad: 'Olay yöneticisi olmayan kullanıcı olay kartını görmeye çalışır', tur: 'Kural İhlali Denemesi', bulgu: 'Gizlilik', beklenen: 'Kart görünmez',
     calistir: async (o) => { const l = (await o.ist('GET', '/api/olay/yoneticisi-oldugum', await o.gir('ts'))).json() as unknown[]; return { basarili: Array.isArray(l) && l.length === 0, gerceklesen: `${Array.isArray(l) ? l.length : '?'} kart` }; } },
-  { kod: 'OD-TIC-01', surec: 'Ticari', ad: 'Tedarik Sorumlusu kartela taslak sürümü açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'İşlem reddedilir (kartela maliyeti yalnız Ticari İşler Direktörü ve CEO)',
+  { kod: 'OD-TIC-01', surec: 'Ticari', ad: 'Tedarik Uzmanı kartela taslak sürümü açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'İşlem reddedilir (kartela maliyeti yalnız Ticari İşler Direktörü ve CEO)',
     calistir: async (o) => durum(await o.ist('POST', '/api/kartela/taslak', await o.gir('ts'), {}), [403, 404]) },
   { kod: 'OD-TIC-02', surec: 'Ticari', ad: 'Yürürlükteki kartela sürümünden kalem kaldırma denemesi', tur: 'Kural İhlali Denemesi', bulgu: 'Akış', beklenen: 'Reddedilir; kalem yalnız taslak sürümde kaldırılır (YG-661)',
     calistir: async (o) => durum(await o.ist('POST', '/api/kartela/taslak/kaldir', await o.gir('tid'), { kod: 'X', gerekce: 'Öz denetim' }), [409]) },
   { kod: 'OD-TED-01', surec: 'Tedarik', ad: 'Dosya Sorumlusu tedarik panosunu açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'Erişim reddedilir (YG-1592)',
     calistir: async (o) => durum(await o.ist('GET', '/api/tedarik-pano', await o.gir('ds')), [403, 404]) },
-  { kod: 'OD-TED-02', surec: 'Tedarik', ad: 'Tedarik Yöneticisi tedarik panosunu açar', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Pano açılır ve dağıtım yetkisi görünür (YG-1592)',
-    calistir: async (o) => { const r = await o.ist('GET', '/api/tedarik-pano', await o.gir('tyo')); return { basarili: r.statusCode === 200 && r.json().dagitir === true, gerceklesen: `HTTP ${r.statusCode}` }; } },
+  { kod: 'OD-TED-02', surec: 'Tedarik', ad: 'Teknik ve Operasyon Direktörü tedarik panosunu açar', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Pano açılır ve dağıtım yetkisi görünür (YG-1592; R01: birden çok Tedarik Uzmanında dağıtım Direktörde)',
+    calistir: async (o) => { const r = await o.ist('GET', '/api/tedarik-pano', await o.gir('tod')); return { basarili: r.statusCode === 200 && r.json().dagitir === true, gerceklesen: `HTTP ${r.statusCode}` }; } },
 ];
 
 /** Havuzdan beş farklı süreçten senaryo seçer; bulgu çıkan süreç önce gelir, döngüde denenen senaryo tekrarlanmaz. */

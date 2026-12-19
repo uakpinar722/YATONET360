@@ -43,14 +43,14 @@ beforeAll(async () => {
   await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', CASE WHEN kullanici_grubu = 'LGM İç Rolü' THEN 'KVKK-05' ELSE 'KVKK-01' END, 'R00', 'Türkçe', 'Web' FROM kullanici_hesabi`);
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi`);
   for (const [ep] of [[CEO], [SIS], [DEN], [YAT]]) K[ep!] = (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].kimlik;
-  for (const ad of ['CEO', 'İç Denetçi', 'Sistem Yöneticisi']) R[ad] = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik;
+  for (const ad of ['CEO', 'Risk Uzmanı', 'Bilgi İşlem Uzmanı']) R[ad] = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik;
   db = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: e.YATONET_DB_PAROLA, database: VT });
   s = await sunucuKur({ db, sms, eposta: new DenemeKutusu(null), anahtar: 'aa'.repeat(32), guvenliCerez: false, webAdresi: 'http://x' });
 });
 afterAll(async () => { await s.close(); await db.end(); await sup.end(); });
 beforeEach(async () => { await sup.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kapanma_zamani IS NULL`); });
 
-const iki = () => kartAc(db, { tur: 'Deneme', baslik: 'İki Kademe', hazirlayan: K[SIS], zincir: [R['İç Denetçi']!, R['CEO']!] });
+const iki = () => kartAc(db, { tur: 'Deneme', baslik: 'İki Kademe', hazirlayan: K[SIS], zincir: [R['Risk Uzmanı']!, R['CEO']!] });
 
 describe('onay zinciri (YG-1637)', () => {
   it('kart sıradaki makama düşer; ara kademede Onaya Gönder, son makamda Onayla', async () => {
@@ -60,7 +60,7 @@ describe('onay zinciri (YG-1637)', () => {
     expect((await bugun(DEN)).onay.find((x: any) => x.kimlik === id).sonraki_rol).toBe('CEO');
     expect((await karar(DEN, id, 'Onayla')).statusCode).toBe(400);
     expect((await karar(DEN, id, 'Onaya Gönder', 'Bütçe uygun')).json()).toEqual({ durum: 'Bekliyor', kademe: 1 });
-    expect((await bugun(CEO)).onay.find((x: any) => x.kimlik === id).arz_notlari).toBe('İç Denetçi: Bütçe uygun'); // YG-166
+    expect((await bugun(CEO)).onay.find((x: any) => x.kimlik === id).arz_notlari).toBe('Risk Uzmanı: Bütçe uygun'); // YG-166
     expect((await bugun(DEN)).onay.map((x: any) => x.kimlik)).not.toContain(id);
     expect((await karar(CEO, id, 'Onaya Gönder')).statusCode).toBe(400);
     expect((await karar(CEO, id, 'Onayla')).json().durum).toBe('Onaylandı');
@@ -69,7 +69,7 @@ describe('onay zinciri (YG-1637)', () => {
   it('hazırlayan "[Makam] Kontrolünde" ve kademeyi görür (YG-1636)', async () => {
     const id = await iki();
     const g = (await bugun(SIS)).gonderilmis.find((x: any) => x.kimlik === id);
-    expect(g).toMatchObject({ makam: 'İç Denetçi', kademe: 0, kademe_sayisi: 2 });
+    expect(g).toMatchObject({ makam: 'Risk Uzmanı', kademe: 0, kademe_sayisi: 2 });
   });
   it('makamı olmayan karar veremez', async () => {
     const id = await iki();
@@ -94,7 +94,7 @@ describe('onay zinciri (YG-1637)', () => {
   it('önceki kademeye iadede kişi kendi kademesinde yeniden karar verir; başka kademede karar vermiş kişi üst kademede onaylayamaz (DNT-118)', async () => {
     await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[DEN], R['CEO']]);
     try {
-      const id = await kartAc(db, { tur: 'Deneme', baslik: 'Üç Kademe', hazirlayan: K[YAT], zincir: [R['İç Denetçi']!, R['Sistem Yöneticisi']!, R['CEO']!] });
+      const id = await kartAc(db, { tur: 'Deneme', baslik: 'Üç Kademe', hazirlayan: K[YAT], zincir: [R['Risk Uzmanı']!, R['Bilgi İşlem Uzmanı']!, R['CEO']!] });
       expect((await karar(DEN, id, 'Onaya Gönder')).statusCode).toBe(200);
       expect((await karar(SIS, id, 'Onaya Gönder')).statusCode).toBe(200);
       const ia = await ist('POST', `/api/is/${id}/karar`, await gir(CEO), { karar: 'Gerekçeyle İade Et', gerekce: 'Tutarı yeniden bakınız', donulecekKademe: 1 }); expect(ia.statusCode, ia.body).toBe(200);
@@ -174,7 +174,7 @@ describe('Bugün (YG-1635)', () => {
   });
   it('işlem kartı yalnız sahibinde; rol sahibi de görür; Tamamlandı kapanır', async () => {
     const a = await kartAc(db, { tur: 'Deneme', baslik: 'K', sahipKullanici: K[CEO] });
-    const r = await kartAc(db, { tur: 'Deneme', baslik: 'R', sahipRol: R['İç Denetçi']! });
+    const r = await kartAc(db, { tur: 'Deneme', baslik: 'R', sahipRol: R['Risk Uzmanı']! });
     expect((await bugun(CEO)).islem.map((x: any) => x.kimlik)).toContain(a);
     expect((await bugun(DEN)).islem.map((x: any) => x.kimlik)).toEqual([r]);
     expect((await karar(DEN, a, 'Tamamlandı')).statusCode).toBe(403);

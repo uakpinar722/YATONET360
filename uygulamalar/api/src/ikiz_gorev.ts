@@ -18,14 +18,14 @@ const KART = 'Rol Devri';
  */
 const DOSYA_ROLLERI: Record<string, { ekip: string[]; atayan: string }> = {
   'Dosya Sorumlusu': { ekip: ['Dosya Sorumlusu', 'Yedek Sorumlu'], atayan: 'Operasyon Müdürü' },
-  'Operasyon Yöneticisi': { ekip: ['Operasyon Yöneticisi'], atayan: 'Operasyon Müdürü' },
+  'Operasyon Müdürü': { ekip: ['Operasyon Müdürü'], atayan: 'Operasyon Müdürü' },
   'Teknik Uzman': { ekip: ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'], atayan: 'Teknik Müdür' },
-  'Teknik Yönetici': { ekip: ['Teknik Yönetici'], atayan: 'Teknik Müdür' },
-  'Saha Sorumlusu': { ekip: ['Saha Sorumlusu'], atayan: 'Teknik Müdür' },
-  'Kalite Uzmanı (Kalite Kontrolör)': { ekip: ['Kalite Kontrolör', 'Yedek Kalite Kontrolör'], atayan: 'Kalite Müdürü' },
-  'Tedarik Sorumlusu': { ekip: ['Tedarik Sorumlusu'], atayan: 'Tedarik Yönetimi Müdürü' },
+  'Teknik Müdür': { ekip: ['Teknik Müdür'], atayan: 'Teknik Müdür' },
+  'Saha Koordinatörü': { ekip: ['Saha Koordinatörü'], atayan: 'Teknik Müdür' },
+  'Kalite Uzmanı': { ekip: ['Kalite Uzmanı', 'Yedek Kalite Uzmanı'], atayan: 'Kalite Uzmanı' },
+  'Tedarik Uzmanı': { ekip: ['Tedarik Uzmanı'], atayan: 'Tedarik Uzmanı' },
 };
-const TICARI = 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)';
+const TICARI = 'Muhasebe ve Finans Uzmanı';
 
 type Kalem = { tur: string; kimlik: string; no: string; aciklama: string };
 
@@ -37,12 +37,12 @@ async function acikKalemler(db: Db, rolAdi: string, eski: string): Promise<Kalem
       WHERE e.kullanici_ref = $1 AND e.rol = ANY($2) AND e.bitis_zamani IS NULL AND x.statu NOT IN ('Kapalı', 'Teknik Kapalı') ORDER BY x.dosya_no`, [eski, d.ekip])).rows)
     l.push({ tur: 'Dosya Ekibi', kimlik: r.dosya_ref, no: r.dosya_no, aciklama: r.rol });
   if (rolAdi === TICARI) for (const r of (await db.query(`SELECT kimlik, dosya_no FROM dosya WHERE ticari_sorumlu_ref = $1 AND statu NOT IN ('Kapalı', 'Teknik Kapalı') ORDER BY dosya_no`, [eski])).rows)
-    l.push({ tur: 'Ticari Sorumlu', kimlik: r.kimlik, no: r.dosya_no, aciklama: 'Ticari Sorumlu' });
-  if (rolAdi === 'Sicil Sorumlusu') for (const r of (await db.query(`SELECT kimlik, sicil_no, ticari_unvan FROM kurulus WHERE atanan_sicil_ref = $1 AND kayit_asamasi IN ('Başvuru', 'İncelemede') ORDER BY sicil_no`, [eski])).rows)
+    l.push({ tur: 'Muhasebe ve Finans Uzmanı', kimlik: r.kimlik, no: r.dosya_no, aciklama: 'Muhasebe ve Finans Uzmanı' });
+  if (rolAdi === 'Paydaş Yönetimi Uzmanı') for (const r of (await db.query(`SELECT kimlik, sicil_no, ticari_unvan FROM kurulus WHERE atanan_sicil_ref = $1 AND kayit_asamasi IN ('Başvuru', 'İncelemede') ORDER BY sicil_no`, [eski])).rows)
     l.push({ tur: 'Firma Başvurusu', kimlik: r.kimlik, no: r.sicil_no, aciklama: r.ticari_unvan });
   return l;
 }
-const atayanRol = (rolAdi: string) => DOSYA_ROLLERI[rolAdi]?.atayan ?? (rolAdi === TICARI ? 'Muhasebe ve Finans Yöneticisi' : rolAdi === 'Sicil Sorumlusu' ? 'Firma Yönetimi Yöneticisi' : null);
+const atayanRol = (rolAdi: string) => DOSYA_ROLLERI[rolAdi]?.atayan ?? (rolAdi === TICARI ? 'Muhasebe ve Finans Uzmanı' : rolAdi === 'Paydaş Yönetimi Uzmanı' ? 'Paydaş Yönetimi Uzmanı' : null);
 
 /**
  * ROL-2: devir kayıtlarını işler (tetikleyici açar). Açık kalem varsa atayan makama "Rol Devri" görevi açılır; kalem kalmayınca görev ve kayıt kapanır.
@@ -79,7 +79,7 @@ export async function rolDevriIsle(db: Db): Promise<number> {
 }
 
 /**
- * ROL-1: onaylı ikiz görev planını uygular. Planın asıl rolüne sahip kişi (CEO, GMY, Teknik Müdür, BT Direktörü, Hukuk ve Uyum Direktörü) bulunur,
+ * ROL-1: onaylı ikiz görev planını uygular. Planın asıl rolüne sahip kişi (CEO, GMY, Teknik Müdür, BT Direktörü, Hukuk, Risk ve Uyum Direktörü) bulunur,
  * o atama "Asıl" işaretlenir, plandaki roller Geçici Vekil / İkiz Görev olarak eklenir. Gerçek sahibi olan rol atlanır (ikinci sahip hariç);
  * çakışan rol atanmaz. Yeniden çalıştırmak güvenlidir.
  */
@@ -87,7 +87,7 @@ export async function ikizPlaniUygula(c: PoolClient, yapan: string | null) {
   const sonuc = { atanan: [] as string[], atlanan: [] as string[], eksikKisi: [] as string[] };
   const plan = (await c.query(`SELECT p.atama_turu, a.kimlik asil_rol_ref, a.rol_adi asil_adi, r.kimlik rol_ref, r.rol_adi,
       coalesce((SELECT array_agg(x.kimlik) FROM rol x WHERE x.rol_adi = ANY(p.bagli_rol_adlari)), '{}') bagli_roller
-      FROM ikiz_gorev_plani p JOIN rol a ON a.rol_adi = p.asil_rol_adi JOIN rol r ON r.rol_adi = p.rol_adi ORDER BY a.rol_adi, p.sira`)).rows;
+      FROM ikiz_gorev_plani p JOIN rol a ON a.rol_adi = p.asil_rol_adi JOIN rol r ON r.rol_adi = p.rol_adi WHERE p.aktif AND r.rol_durumu <> 'Kapalı' ORDER BY a.rol_adi, p.sira`)).rows;
   const kisi = new Map<string, string | null>();
   for (const p of plan) {
     if (!kisi.has(p.asil_rol_ref)) {

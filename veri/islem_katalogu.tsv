@@ -5097,7 +5097,7 @@ KURTARMA-01.04.03-I03	İşlem	Halat hasarı, su girişinin artması, bağlantı 
 KURTARMA-01.04.03-I04	İşlem	Çekilen teknede gözcü bulunması kararını can güvenliği ve erişim koşuluna göre yazılı değerlendirmek.	KURTARMA-01.04.03
 KURTARMA-01.04.04	Tali Branş	Varış, yanaşma ve teslim alanına alma	KURTARMA-01.04
 KURTARMA-01.04.04-I01	İşlem	Varış tesisinin yat boyu, draftı, hasar durumu, çekme aracı manevrası ve güvenli bağlama için uygunluğunu önceden teyit etmek.	KURTARMA-01.04.04
-KURTARMA-01.04.04-I02	İşlem	Yanaşma veya çekek alanına alma sırasında hatların çözülme sırasını, römorkör/yardımcı araç görevini, bağlama noktalarını ve personel güvenliğini Saha Sorumlusuyla koordine etmek.	KURTARMA-01.04.04
+KURTARMA-01.04.04-I02	İşlem	Yanaşma veya çekek alanına alma sırasında hatların çözülme sırasını, römorkör/yardımcı araç görevini, bağlama noktalarını ve personel güvenliğini Saha Koordinatörüyle koordine etmek.	KURTARMA-01.04.04
 KURTARMA-01.04.04-I03	İşlem	Yatı belirlenen emniyetli bağlama veya onarım alanına yerleştirip geçici destek, enerji izolasyonu, su tahliye gözetimi ve erişim sınırlarını teslim planında belirtmek.	KURTARMA-01.04.04
 KURTARMA-01.04.04-I04	İşlem	Varışta hasarlı teknenin yükünü bağlama noktalarına kontrollü aktararak çekme hattını en son boşaltmak.	KURTARMA-01.04.04
 KURTARMA-01.05	Alt Branş	Kurtarma sonrası kontrol ve teslim	KURTARMA-01
@@ -5253,7 +5253,7 @@ HAVUZLAMA-01.01.01-I02	İşlem	Kaldırma tarihindeki yat ağırlığını; yakı
 HAVUZLAMA-01.01.01-I03	İşlem	Ağırlık merkezi, baş-kıç ve iskele-sancak dağılımı ile kaldırma sırasında değişebilecek sıvı/yük konumlarını plana ve varsayım listesine işlemek.	HAVUZLAMA-01.01.01
 HAVUZLAMA-01.01.01-I04	İşlem	Yakıt ve su tankı doluluğu ile sökülebilir yükleri kaldırma ağırlığı hesabına güncel olarak işlemek.	HAVUZLAMA-01.01.01
 HAVUZLAMA-01.01.02	Tali Branş	Kaldırma noktaları ve gövde desteği	HAVUZLAMA-01.01
-HAVUZLAMA-01.01.02-I01	İşlem	Üretici kaldırma çizimi, taşıyıcı yapı ve izin verilen sapan/askı noktalarını tekne kimliğiyle eşleştirip operatör ve Saha Sorumlusuna onaylı kopya vermek.	HAVUZLAMA-01.01.02
+HAVUZLAMA-01.01.02-I01	İşlem	Üretici kaldırma çizimi, taşıyıcı yapı ve izin verilen sapan/askı noktalarını tekne kimliğiyle eşleştirip operatör ve Saha Koordinatörüne onaylı kopya vermek.	HAVUZLAMA-01.01.02
 HAVUZLAMA-01.01.02-I02	İşlem	Kaldırma kayışlarının sayısı, yeri, açısı, genişliği, koruyucusu ve baş-kıç konumunu gövde biçimi, ağırlık merkezi ve tesis düzenine göre çizimde göstermek.	HAVUZLAMA-01.01.02
 HAVUZLAMA-01.01.02-I03	İşlem	Pervane, şaft, dümen, gövde çıkıntıları, su altı sensörleri ve hassas kaplamaların sapan veya sehpa ile temas etmeyeceğini kaldırma planında kontrol etmek.	HAVUZLAMA-01.01.02
 HAVUZLAMA-01.01.02-I04	İşlem	Sapanın gövde altı geçişini ve çıkıntı temaslarını su altında uygun yöntemle doğrulamak.	HAVUZLAMA-01.01.02
@@ -5280,7 +5280,7 @@ HAVUZLAMA-01.02.02-I03	İşlem	Gövde ile destek arasına uygun koruyucu yastık
 HAVUZLAMA-01.02.02-I04	İşlem	Yan destekleri ana taşıyıcı gibi yüklemeyip omurga ve gövde teması için izin verilen yük yolunu kontrol etmek.	HAVUZLAMA-01.02.02
 HAVUZLAMA-01.02.03	Tali Branş	Havuzlama sırasında gözetim	HAVUZLAMA-01.02
 HAVUZLAMA-01.02.03-I01	İşlem	Yat su dışına alınırken yatma, baş-kıç dengesi, sapan kayması, gövde esnemesi, olağan dışı ses ve destek hareketini belirlenen gözetim noktalarından izlemek.	HAVUZLAMA-01.02.03
-HAVUZLAMA-01.02.03-I02	İşlem	Kaldırma durduktan ve ağırlık sehpalara aktarıldıktan sonra her desteğin teması ve kilidini operatör/Saha Sorumlusu ile ikinci kez doğrulamak.	HAVUZLAMA-01.02.03
+HAVUZLAMA-01.02.03-I02	İşlem	Kaldırma durduktan ve ağırlık sehpalara aktarıldıktan sonra her desteğin teması ve kilidini operatör/Saha Koordinatörü ile ikinci kez doğrulamak.	HAVUZLAMA-01.02.03
 HAVUZLAMA-01.02.03-I03	İşlem	Gövde hareketi, destek oturması veya çatlak/deformasyon şüphesinde alanı boşaltıp kaldırma operatörüne durdurma komutu vermek; yükü güvenli konuma almadan destek düzeltmemek.	HAVUZLAMA-01.02.03
 HAVUZLAMA-01.02.03-I04	İşlem	Askıda ilk duruşta sapan kayması ve sintine suyu hareketini gözleyip kaldırmaya ancak yeniden onayla devam etmek.	HAVUZLAMA-01.02.03
 HAVUZLAMA-01.02.03-I05	İşlem	Karaya alınan yatın takoz ve omurga bloğu altlarının temizlenip boyanabilmesi için travel-lift sapanlarında kısa süre bekletilmesi ve yeniden desteklere oturtulması.	HAVUZLAMA-01.02.03
@@ -5313,7 +5313,7 @@ HAVUZLAMA-01.03.04-I03	İşlem	Sökülüp henüz takılmamış parça, geçici k
 HAVUZLAMA-01.03.04-I04	İşlem	Yeniden montajda tork, conta, ayar ve işlev denemesini parça kimliğiyle tamamlayıp eksik parçayı açık işte tutmak.	HAVUZLAMA-01.03.04
 HAVUZLAMA-01.04	Alt Branş	İskele, örtü ve erişim	HAVUZLAMA-01
 HAVUZLAMA-01.04.01	Tali Branş	Çalışma iskelesi ve erişim	HAVUZLAMA-01.04
-HAVUZLAMA-01.04.01-I01	İşlem	İskele, merdiven, çalışma platformu ve düşmeye karşı korumanın yat çevresi, çalışma yüksekliği, zemin ve yük kapasitesine uygun kurulduğunu Saha Sorumlusuna kontrol ettirmek.	HAVUZLAMA-01.04.01
+HAVUZLAMA-01.04.01-I01	İşlem	İskele, merdiven, çalışma platformu ve düşmeye karşı korumanın yat çevresi, çalışma yüksekliği, zemin ve yük kapasitesine uygun kurulduğunu Saha Koordinatörüne kontrol ettirmek.	HAVUZLAMA-01.04.01
 HAVUZLAMA-01.04.01-I02	İşlem	Çalışma alanına güvenli giriş-çıkış, kaçış yolu, korkuluk, taban kaplaması ve alet düşmesini önleme düzenini vardiya başlamadan doğrulamak.	HAVUZLAMA-01.04.01
 HAVUZLAMA-01.04.01-I03	İşlem	İskele kabul durumu, yük sınırı, kullanım dışı alan ve yetkili kurucu bilgisini görünür etiketleyip değişiklik veya darbe sonrası tekrar kabul istemek.	HAVUZLAMA-01.04.01
 HAVUZLAMA-01.04.01-I04	İşlem	İskele platformu ile tekne arasında düşme boşluğunu ve erişim kapısını her vardiya başında kontrol etmek.	HAVUZLAMA-01.04.01
@@ -5349,7 +5349,7 @@ HAVUZLAMA-01.05.03-I02	İşlem	Sintine seviyesi, baş-kıç dengesi ve su çekim
 HAVUZLAMA-01.05.03-I03	İşlem	Makine, elektrik, dümen, seyir ve emniyet sistemlerini yalnız ilgili branşın kontrol ve izin sırasına göre enerjilendirip işlev sonuçlarını devreye alma kaydına geçirmek.	HAVUZLAMA-01.05.03
 HAVUZLAMA-01.05.03-I04	İşlem	Şaft, vana ve deniz suyu sistemlerini çalıştırma sırasını teknedeki ekipçe izleyip ilk kaçak bulgusunu kaydetmek.	HAVUZLAMA-01.05.03
 HAVUZLAMA-01.05.04	Tali Branş	Saha dönüşü ve dosya kapanışı	HAVUZLAMA-01.05
-HAVUZLAMA-01.05.04-I01	İşlem	Yatın bağlama/onarım yerine emniyetli geçişini, çekme ihtiyacını, liman tesisi bildirimini ve hareket iznini kaptan ve Saha Sorumlusuyla koordine etmek.	HAVUZLAMA-01.05.04
+HAVUZLAMA-01.05.04-I01	İşlem	Yatın bağlama/onarım yerine emniyetli geçişini, çekme ihtiyacını, liman tesisi bildirimini ve hareket iznini kaptan ve Saha Koordinatörüyle koordine etmek.	HAVUZLAMA-01.05.04
 HAVUZLAMA-01.05.04-I02	İşlem	Kaldırma planı, destek krokisi, ekipman kontrolü, söküm/envanter, iskele/örtü, son inceleme, sızıntı gözlemi ve açık iş kayıtlarını tek havuzlama dosyasında birleştirmek.	HAVUZLAMA-01.05.04
 HAVUZLAMA-01.05.04-I03	İşlem	Yat sahibi/yetkilisine karada yapılan işler, takılı/takılmamış donanım, seyir kısıtı, takip muayenesi ve kalan kusurları müşteri hesabından veya SMS doğrulama koduyla onaylanan YATONET 360 saha dönüş tutanağıyla bildirmek; sistem erişimi yoksa ıslak imza alınır.	HAVUZLAMA-01.05.04
 HAVUZLAMA-01.05.04-I04	İşlem	Destek alanındaki kaplama izlerini ve tesis ekipmanı durumunu fotoğrafla kaydedip saha teslimini imzalamak.	HAVUZLAMA-01.05.04
@@ -5492,7 +5492,7 @@ LOJISTIK-01.03.01-I02	İşlem	Kullanım öncesi kurulum etiketi, korkuluk, topuk
 LOJISTIK-01.03.01-I03	İşlem	İskelede değişiklik, darbe, aşırı hava veya uzun süreli kullanım sonrası yeniden kontrol istemek; malzeme düşme riskini ve altındaki çalışma alanına erişimi yönetmek.	LOJISTIK-01.03.01
 LOJISTIK-01.03.01-I04	İşlem	İskele etiketini günlük muayene ve izin verilen yükle eşleştirip izinsiz değişen parçayı kullanımdan kaldırmak.	LOJISTIK-01.03.01
 LOJISTIK-01.03.02	Tali Branş	Örtü ve kapalı çalışma alanı	LOJISTIK-01.03
-LOJISTIK-01.03.02-I01	İşlem	Örtü/kapalı çalışma alanı tasarımını rüzgâr yükü, yangın algılama, havalandırma, acil çıkış, su tahliyesi ve tekne donanımına erişim şartlarıyla Saha Sorumlusuna onaylatmak.	LOJISTIK-01.03.02
+LOJISTIK-01.03.02-I01	İşlem	Örtü/kapalı çalışma alanı tasarımını rüzgâr yükü, yangın algılama, havalandırma, acil çıkış, su tahliyesi ve tekne donanımına erişim şartlarıyla Saha Koordinatörüne onaylatmak.	LOJISTIK-01.03.02
 LOJISTIK-01.03.02-I02	İşlem	Zımpara, raspa, boya ve yıkama sırasında toz, boya zerresi, kimyasal buhar ve kirli suyun dış ortama yayılmasını sınırlayan toplama/ayırma önlemlerini kurmak.	LOJISTIK-01.03.02
 LOJISTIK-01.03.02-I03	İşlem	Örtü içinde kullanılan aydınlatma, ısıtıcı ve elektrikli cihazların ortama uygunluğunu; kaçış yolunun açık ve işaretli olduğunu her vardiya başlangıcında doğrulamak.	LOJISTIK-01.03.02
 LOJISTIK-01.03.02-I04	İşlem	Örtüleme alanının rüzgâr tutuşu, kaçış kapısı ve yangın söndürücü erişimini vardiya başında kontrol etmek.	LOJISTIK-01.03.02

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { guvenlikTara, onemHesapla } from '../src/guvenlik_izleme.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', btm: 'Bilgi İşlem Müdürü', btd: 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü', bmy: 'Bilgi İşlem Müdür Yardımcısı', bds: 'Bilgi İşlem Destek Sorumlusu', oy: 'Operasyon Yöneticisi' };
+const KADRO = { ds: 'Dosya Sorumlusu', btm: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', btd: 'Ticari İşler Direktörü', bmy: 'Bilgi İşlem Uzmanı', bds: 'Bilgi İşlem Uzmanı', oy: 'Operasyon Müdürü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test76', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -35,10 +35,11 @@ describe('güvenlik alarmı (YG-1191–1194)', () => {
 });
 
 describe('acil erişim ve destek kaydı (YG-1190, YG-1188)', () => {
-  it('Müdür onaylar; kendi talebini Direktör onaylar; kişisel veride veri sahibi onayı; kapanışta bağımsız inceleme ve sır yenileme', async () => {
-    const bds = await o.gir('bds'); const btm = await o.gir('btm'); const btd = await o.gir('btd'); const bmy = await o.gir('bmy');
+  it('Direktör onaylar; kendi talebini GMY onaylar (R01); kişisel veride veri sahibi onayı; kapanışta bağımsız inceleme ve sır yenileme', async () => {
+    // R01: btm = Ticari İşler Direktörü (eski Bilgi İşlem Müdürünün onayı); Uzman (bmy) acil erişimi onaylayamaz.
+    const bds = await o.gir('bds'); const btm = await o.gir('btm'); const gmy = await o.gir('gmy'); const bmy = await o.gir('bmy');
     const a = (await o.ist('POST', '/api/guvenlik/kir-cam', bds, { kapsam: 'Veritabanı', gerekce: 'Arıza', kisiselVeri: true })).json().kimlik as string;
-    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${a}/onay`, btd, { veriSahibiOnayi: 'X' })).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${a}/onay`, bmy, { veriSahibiOnayi: 'X' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/guvenlik/kir-cam/${a}/onay`, btm, {})).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/guvenlik/kir-cam/${a}/onay`, btm, { veriSahibiOnayi: 'Hukuk onayı' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/guvenlik/kir-cam/${a}/kapat`, btm, { sirYenilendi: true, inceleme: 'N' })).statusCode).toBe(403);
@@ -47,7 +48,7 @@ describe('acil erişim ve destek kaydı (YG-1190, YG-1188)', () => {
     expect((await o.ist('POST', `/api/guvenlik/kir-cam/${a}/kapat`, bmy, { sirYenilendi: true, inceleme: 'Uygun' })).statusCode).toBe(200);
     const k = (await o.ist('POST', '/api/guvenlik/kir-cam', btm, { kapsam: 'Sunucu', gerekce: 'Arıza' })).json().kimlik as string;
     expect((await o.ist('POST', `/api/guvenlik/kir-cam/${k}/onay`, btm, {})).statusCode).toBe(404);
-    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${k}/onay`, btd, {})).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/guvenlik/kir-cam/${k}/onay`, gmy, {})).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/guvenlik/destek-erisim', await o.gir('oy'), { tur: 'Ekran Paylaşımı', kullanici: o.K.ds, kapsam: 'K' })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/guvenlik/destek-erisim', bds, { tur: 'Ekran Paylaşımı', kullanici: o.K.ds, kapsam: 'Hata inceleme' })).statusCode).toBe(200);
   });
