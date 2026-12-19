@@ -9,7 +9,7 @@
    {
     "kod": "A1-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada onayınızı bekleyen işlemleri, dosyalarınızın durumunu ve hızlı işlemleri tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından onayınızı bekleyen işlemleri ve dosyalarınızı görür; yeni hasar veya bakım talebinizi tek Talep / Hasar Bildir düğmesiyle iletirsiniz."
    },
    {
     "kod": "A1-2",
@@ -31,9 +31,15 @@
    "Teklifi İncele ve Onayla": "Fiyat teklifi açılır; inceledikten sonra onayınızı YATONET 360 üzerinden verirsiniz.",
    "Dosya Sorumlusuna Mesaj Gönder": "Mesajlar sayfasında bu dosyanın yazışması açılır; yazdığınız mesaj Dosya Sorumlunuza iletilir.",
    "Garanti Talebi Oluştur": "Garanti talebi formu açılır; talebiniz seçtiğiniz dosyaya bağlanarak LİMİT GLOBAL MARINE’a iletilir.",
-   "Oturumu Kapat": "Oturumunuz kapanır ve giriş ekranına dönersiniz."
+   "Oturumu Kapat": "Oturumunuz kapanır ve giriş ekranına dönersiniz.",
+   "Talep / Hasar Bildir": "Talep veya hasar bildirim formu açılır; bildirim türünü (hasar ya da bakım veya diğer talep) formun içinde seçersiniz."
   },
   "tur": [
+   {
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir."
+   },
    {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
@@ -132,7 +138,7 @@
    {
     "kod": "A3-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada filo özetini, onayınızı bekleyen işlemleri ve kurumunuzun dosyalarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından filo özetini, onayınızı bekleyen işlemleri ve kurumunuzun dosyalarını görürsünüz."
    },
    {
     "kod": "A3-2",
@@ -167,6 +173,11 @@
    "İtiraz Et": "İtiraz alanı açılır; rapora itirazınız 10 iş günlük süre içinde LİMİT GLOBAL MARINE’a iletilir."
   },
   "tur": [
+   {
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir."
+   },
    {
     "hedef": "bolum:Filo Özeti",
     "baslik": "Filo Özeti",
@@ -209,12 +220,12 @@
    {
     "kod": "A4-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada işleminizi bekleyen acil müdahale ve fiyat teklifi onaylarını kalan süreleriyle, dosya özetini ve şirketinizin taraf olduğu dosyaları görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında kararınızı bekleyen teklifi, ardından iş listenizi (bekleyen teklifler, ihbarlar ve dosyalar) görürsünüz; hasar ihbarı ve talimat değişikliği formlarını düğmeyle açarsınız."
    },
    {
     "kod": "A4-2",
     "ad": "Dosyalar",
-    "aciklama": "Bu sayfada şirketinizin taraf olduğu dosyaları görür, hasar dosya no, LGM dosya no veya yat adıyla arama yaparsınız."
+    "aciklama": "Bu sayfada şirketinizin taraf olduğu dosyalar ana sayfadaki iş listesinde hasar dosya no, LGM dosya no, yat, durum, ilerleme ve garantiyle görünür."
    },
    {
     "kod": "A4-3",
@@ -244,7 +255,13 @@
    "İtiraz Et": "Mutabakat raporuna itirazınız kayda geçer; süresinde itiraz edilmeyen kalemler mutabık sayılır.",
    "A4-7|Kaydet": "Dil tercihiniz kaydedilir."
   },
-  "tur": []
+  "tur": [
+   {
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Kararınızı bekleyen en acil teklif burada yazar; Teklifi İncele ile kalemleri açarsınız. Bekleyen teklif yoksa kart yeni hasar ihbarı düğmesini önerir."
+   }
+  ]
  },
  {
   "ekran": "A5",
@@ -256,7 +273,7 @@
    {
     "kod": "A5-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada onayınızı bekleyen fiyat tekliflerini, yanıt bekleyen davetleri ve görevli olduğunuz dosyaları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında kararınızı bekleyen teklifi, ardından yanıt bekleyen davetleri ve görevli olduğunuz dosyaları görürsünüz."
    },
    {
     "kod": "A5-2",
@@ -289,8 +306,13 @@
   },
   "tur": [
    {
-    "hedef": "bolum:Onayınızı Bekleyenler",
-    "baslik": "Onayınızı Bekleyenler",
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Kararınızı bekleyen en acil teklif burada yazar; Teklifi İncele ile kalemleri açarsınız. Bekleyen teklif yoksa kart yeni hasar ihbarı düğmesini önerir."
+   },
+   {
+    "hedef": "bolum:İşleminizi Bekleyenler",
+    "baslik": "İşleminizi Bekleyenler",
     "metin": "Onayınızı bekleyen fiyat teklifleri kalan süreyle burada listelenir; karta dokunarak teklife geçebilirsiniz."
    },
    {
@@ -325,12 +347,7 @@
    {
     "kod": "A6-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada yetki belgesi bekleyen dosyaları, onayınızı bekleyen işlemleri, süresi dolmak üzere olan yetki belgelerini ve dosyalarınızı görürsünüz."
-   },
-   {
-    "kod": "A6-2",
-    "ad": "Dosyalar",
-    "aciklama": "Bu sayfada adına işlem yaptığınız yat sahiplerinin dosyalarını ve her dosyadaki yetki belgesi durumunu görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi (teklif kararı veya yetki belgesi), ardından yetkili olduğunuz dosyaları yetki durumu ve ilerlemeyle tek listede görürsünüz."
    },
    {
     "kod": "A6-3",
@@ -340,7 +357,7 @@
    {
     "kod": "A6-4",
     "ad": "Yetki Belgeleri",
-    "aciklama": "Bu sayfada yat sahiplerinden aldığınız yetki belgelerinin kapsamını, limitini ve süresini görür, yeni veya yenilenmiş belge yüklersiniz."
+    "aciklama": "Bu sayfada yat sahiplerinden aldığınız yetki belgelerinin kapsamını, limitini ve süresini görür, yeni veya yenilenmiş belge yüklersiniz; yetki belgesi yalnız bu sayfadan yüklenir."
    }
   ],
   "dugmeler": {
@@ -350,19 +367,14 @@
   },
   "tur": [
    {
-    "hedef": "bolum:Onayınızı Bekleyenler",
-    "baslik": "Onayınızı Bekleyenler",
-    "metin": "Yetki belgenizin kapsamı ve limiti içindeki onaylar burada listelenir."
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Kararınızı bekleyen teklif veya sizden beklenen yetki belgesi burada yazar; düğme sizi teklife ya da Yetki Belgeleri sayfasına götürür."
    },
    {
-    "hedef": "bolum:Yetki Belgesi Bekleyen Dosyalar",
-    "baslik": "Yetki Belgesi Bekleyen Dosyalar",
-    "metin": "Yetki belgesi henüz ulaşmamış dosyalar burada görünür; bu dosyalarda onay işlemleri yat sahibine iletilir."
-   },
-   {
-    "hedef": "bolum:Süresi Dolmak Üzere",
-    "baslik": "Süresi Dolmak Üzere",
-    "metin": "Süresi dolmak üzere olan yetki belgeleri kalan gün ve son tarihle burada görünür."
+    "hedef": "bolum:Dosyalarım",
+    "baslik": "Dosyalarım",
+    "metin": "Yetkili olduğunuz dosyalar yetki durumu, bitiş tarihi ve ilerleme raporuyla tek listede görünür."
    },
    {
     "hedef": ".nav",
@@ -391,17 +403,12 @@
    {
     "kod": "A7-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada işleminizi bekleyen iş emirlerini, rapor ve teklif sürelerini, aktif iş emirlerini ve hızlı işlemleri tek bakışta görürsünüz."
-   },
-   {
-    "kod": "A7-2",
-    "ad": "İş Emirleri",
-    "aciklama": "Bu sayfada firmanıza verilen iş emirlerini türleriyle görür, iş emri numarası veya yat adıyla ararsınız."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından işleminizi bekleyenleri ve tüm iş emirlerinizi tek listede görürsünüz; kapanan iş emirleri listenin altında kapalı durur."
    },
    {
     "kod": "A7-3",
     "ad": "İş Emri Ayrıntısı",
-    "aciklama": "Bu sayfada iş emrinin kapsamını inceler, görev kabulünüzü bildirir ve kabulden sonra iş adımlarına geçersiniz."
+    "aciklama": "Bu sayfada iş emri adım adım ilerler: Yanıt, İlerleme ve Fotoğraf, Rapor ve Hakediş. Yalnız sıradaki adım açık gelir; güvenlik gereği ve menfaat bildirimi gibi zorunlu işler ilgili adımın içinde yazar, iş emrine uymayan adım gösterilmez."
    },
    {
     "kod": "A7-4",
@@ -425,14 +432,19 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Sizden beklenen en acil iş (acil çağrı, rapor, teklif veya iş emri yanıtı) burada yazar; düğme sizi doğrudan o işe götürür."
+   },
+   {
     "hedef": "bolum:İşleminizi Bekleyenler",
     "baslik": "İşleminizi Bekleyenler",
     "metin": "Kabul, rapor, teklif ve yanıt bekleyen işleriniz kalan süreyle burada listelenir; karta dokunarak ilgili iş emrine geçebilirsiniz."
    },
    {
-    "hedef": "bolum:Aktif İş Emirleri",
-    "baslik": "Aktif İş Emirleri",
-    "metin": "Devam eden iş emirleriniz durum ve ilerlemeyle burada görünür."
+    "hedef": "bolum:İş Emirlerim",
+    "baslik": "İş Emirlerim",
+    "metin": "Açık iş emirleriniz durumuyla tek listede görünür; Aç ile iş emrini açıp sıradaki adımı tamamlarsınız."
    },
    {
     "hedef": ".nav",
@@ -461,7 +473,7 @@
    {
     "kod": "A8-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada yanıtınızı bekleyen izin ve randevu taleplerini, yatların teslim durumunu ve hızlı işlemleri tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında yanıtınızı bekleyen işi, ardından izin talepleri ve teslim bekleyen yatları tek listede, iş takvimini ve kapalı bölümlerde faturalar ile tesis kurallarını görürsünüz."
    },
    {
     "kod": "A8-2",
@@ -486,14 +498,14 @@
   },
   "tur": [
    {
-    "hedef": "bolum:Yanıt Bekleyenler",
-    "baslik": "Yanıt Bekleyenler",
-    "metin": "Saha giriş ve çalışma izni, çekek randevusu ve kalış uzatma talepleri burada listelenir; karta dokunarak yanıt verebilirsiniz."
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Yanıtınızı bekleyen en acil talep burada yazar; bekleyen talep yoksa kart fatura gönderme bölümünü önerir."
    },
    {
-    "hedef": "bolum:Teslim Durumu",
-    "baslik": "Teslim Durumu",
-    "metin": "Teslim onayı beklenen ve serbest bırakılan yatlar burada görünür; teslim onayı gelmeden yatın çıkışı yapılmaz."
+    "hedef": "bolum:Bekleyen İşlerim",
+    "baslik": "Bekleyen İşlerim",
+    "metin": "Saha giriş ve çalışma izni, çekek randevusu talepleri ile teslim onayı beklenen yatlar burada tek listede görünür; teslim onayı gelmeden yatın çıkışı yapılmaz."
    },
    {
     "hedef": ".nav",
@@ -522,7 +534,7 @@
    {
     "kod": "A9-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada yanıtınızı bekleyen teklif talepleri, siparişler ve uygunsuzluklar ile yaklaşan sevkiyatları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından kabul bekleyen siparişleri, teklif taleplerini ve yaklaşan sevkiyatları tek listede görürsünüz."
    },
    {
     "kod": "A9-2",
@@ -549,14 +561,14 @@
   },
   "tur": [
    {
-    "hedef": "bolum:Yanıt Bekleyenler",
-    "baslik": "Yanıt Bekleyenler",
-    "metin": "Teklif talepleri, yeni siparişler ve uygunsuzluk yanıtları kalan süreyle burada listelenir; karta dokunarak ilgili kayda geçebilirsiniz."
+    "hedef": "bolum:Sıradaki Adım",
+    "baslik": "Sıradaki Adım",
+    "metin": "Sizden beklenen en acil iş (sipariş kabulü, teklif veya sevkiyat) burada yazar; düğme sizi doğrudan o işe götürür."
    },
    {
-    "hedef": "bolum:Yaklaşan Sevkiyatlar",
-    "baslik": "Yaklaşan Sevkiyatlar",
-    "metin": "Kabul ettiğiniz siparişlerin teslim tarihi ve yeri burada görünür."
+    "hedef": "bolum:Bekleyen İşlerim",
+    "baslik": "Bekleyen İşlerim",
+    "metin": "Kabul bekleyen siparişler, teklif talepleri ve 7 gün içinde sevk edilmesi gereken siparişler burada tek listede, en acilden başlayarak görünür."
    },
    {
     "hedef": ".nav",

@@ -31,13 +31,14 @@ export function GenelForm({ dosya, isEmri }: { dosya?: string; isEmri?: string }
     const on = !duzelt ? t?.onceden?.[a.teknik] : undefined; // YG-1358
     return <div key={a.teknik}><label htmlFor={id}>{a.alan}{a.zorunlu ? ' *' : ''}</label>{g}{a.kosul && <small>{a.kosul}</small>}{on && <small>Önceden dolduruldu: {on.kaynak}</small>}</div>;
   };
-  return <details><summary><span className="oz-bas">Sözlükten Üretilen Formlar</span><span className="oz-ek">{l.length} kayıt</span></summary><Talimat b="Sözlükten Üretilen Formlar" />{m && <div className="not" role="status">{m}</div>}
+  const dis = Boolean(isEmri); // EKS-5 (CEO 19.12.2026): dış kullanıcıya (firma) form kodu ve teknik ad gösterilmez; işin adı yazılır
+  return <details><summary><span className="oz-bas">{dis ? 'İş Emri Formları' : 'Sözlükten Üretilen Formlar'}</span><span className="oz-ek">{l.length} kayıt</span></summary><Talimat b={dis ? 'İş Emri Formları' : 'Sözlükten Üretilen Formlar'} />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th>Form</th><th className="sut-dar">Sürüm</th><th className="sut-dar">Durum</th><th>İade Nedeni</th><th className="sut-dar" /></tr></thead>
     <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Form">{x.ad}</td><td data-ad="Sürüm" className="sut-dar">R{x.form_surumu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Onaylı' ? 'yesil' : x.durum === 'Açık' ? 'sari' : x.iade_nedeni ? 'kirmizi' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="İade Nedeni">{x.iade_nedeni || '—'}</td><td className="sut-dar">
       <a className="lnk" href={`/api/form-kaydi/${x.kimlik}/pdf`} download>PDF</a>{/* YG-665 */}
       {x.durum === 'Açık' && x.benim && <div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => ac(x.form_kodu, x)}>Düzelt</button><button className="btn2 kucuk" onClick={() => gonder(x.kimlik)}>{x.kontrol && x.kontrol !== '—' ? `Kontrole Gönder (${x.kontrol})` : 'Kontrole Gönder'}</button></div>}</td></tr>)}</tbody></STablo></div>}
-    <label htmlFor="gf-kod">Yeni Form</label><select id="gf-kod" value={duzelt ? '' : kod} onChange={(e) => ac(e.target.value)}><option value="">Seçiniz</option>{araclar.map((a) => <option key={a.kod} value={a.kod}>{a.kod} · {a.ad}</option>)}</select>
-    {t && <div className="izgara"><b>{t.kod} · {t.ad} · R{t.surum}</b>{!duzelt && Object.keys(t.onceden ?? {}).length > 0 && <div className="not">Bazı alanlar önceki kayıt ve dosya verisinden doldurulmuştur; kontrol ederek kaydediniz.</div>}{t.alanlar.map(alan)}
+    <label htmlFor="gf-kod">Yeni Form</label><select id="gf-kod" value={duzelt ? '' : kod} onChange={(e) => ac(e.target.value)}><option value="">Seçiniz</option>{araclar.map((a) => <option key={a.kod} value={a.kod}>{dis ? a.ad : `${a.kod} · ${a.ad}`}</option>)}</select>
+    {t && <div className="izgara"><b>{dis ? t.ad : `${t.kod} · ${t.ad} · R${t.surum}`}</b>{!duzelt && Object.keys(t.onceden ?? {}).length > 0 && <div className="not">Bazı alanlar önceki kayıt ve dosya verisinden doldurulmuştur; kontrol ederek kaydediniz.</div>}{t.alanlar.map(alan)}
       <div className="not">{t.onaylayan && t.onaylayan !== '—' ? `Gönderilecek: ${t.onaylayan}` : 'Kontrol gerektirmez; gönderilince onaylı olur.'}</div>
       <button className="btn kucuk" onClick={kaydet}>{duzelt ? 'Düzeltmeyi Kaydet' : 'Kaydet'}</button></div>}</details>;
 }

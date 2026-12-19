@@ -42,7 +42,7 @@ export function KurtarmaEk1Firma() {
   useEffect(() => { void istek<O[]>('/firma-portal/kurtarma').then(setL).catch(() => setL([])); }, []);
   const yk = (id: string) => istek<typeof v>(`/firma-portal/kurtarma/${id}/ek1`).then(setV).catch((e) => setM(e.message));
   if (!l.length) return null;
-  return <details><summary>Ek-1 Operasyonel İş Emri</summary><Talimat b="Ek-1 Operasyonel İş Emri" />{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Kurtarma İş Emri</summary><Talimat b="Kurtarma İş Emri" />{/* EKS-5: dış kullanıcıya form eki kodu (Ek-1) yazılmaz */}{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="e1f-o">Operasyon</label><select id="e1f-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.dosya_no} · {x.hizmet_turu}</option>)}</select>
     {s && !v && <div className="not">Onaylı iş emri henüz yoktur.</div>}
     {v && <><div className="ozet">{Object.entries(v.veriler).map(([a, d]) => <div key={a}>{a}: {d}</div>)}</div><div>Rev.{v.surum} · {v.durum}</div>

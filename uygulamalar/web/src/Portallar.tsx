@@ -12,6 +12,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 import { SonTarih } from './SonTarih';
 import { dugmeRenk } from './dugmeRenk';
+import { SiradakiAdim, bolumeGit, sayfayaGit } from './SiradakiAdim';
 
 const Blok = ({ baslik, anahtar, children }: { baslik: string; anahtar?: string; children: ReactNode }) => <><Bolum b={anahtar ?? baslik} ad={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
@@ -40,16 +41,21 @@ export function TesisAna({ ben }: { ben: Ben }) {
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   if (!v) return <Mesaj />;
+  // EKS-7 (CEO 19.12.2026): tek Sıradaki Adım; izin talepleri ve teslim bekleyen yatlar tek listede; fatura ve kural yükleme kapalı bölümde.
+  const teslimBek = v.yatlar.filter((y) => !y.teslim); const ilk = v.bekleyen[0];
+  const sirada = ilk ? <SiradakiAdim metin={`${ilk.tur} · ${ilk.yat_adi} için izninizi bekliyoruz (Hedef Tarih: ${tarih(ilk.hedef_tarih)}).`} dugme="Talebi Yanıtla" tikla={() => bolumeGit(`tb-${ilk.kimlik}`)} />
+    : teslimBek[0] ? <SiradakiAdim metin={`${teslimBek[0].yat_adi} yatının teslimi veya taşınması için LGM teslim onayını beklemenizi rica ederiz.`} dugme="Teslim Durumuna Git" tikla={() => bolumeGit(`ty-${teslimBek[0]!.dosya}`)} />
+    : <SiradakiAdim bos metin="Şu an yanıtınızı bekleyen bir talep yok. Tesisinizdeki işin faturasını buradan gönderebilirsiniz." dugme="Faturalara Git" tikla={() => bolumeGit('ts-fatura')} />;
   return (
     <>
       <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
-      {v && <DurumSayilari ogeler={[['Yanıt Bekleyen Talep', v.bekleyen.length], ['Planlı İşlem', v.takvim.length], ['Tesisteki Yat', v.yatlar.length], ['Açık Fatura', v.faturalar.filter((x) => !['Ödendi', 'Kapandı', 'İptal'].includes(x.durum)).length]]} />}
-      {v.yatlar.filter((y) => !y.teslim).map((y) => <div className="ood" role="status" key={y.dosya}>⚠ {y.yat_adi} yatının teslimi veya taşınması için LGM teslim onayını beklemenizi rica ederiz.<div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/tesis-portal/dosya/${y.dosya}/teslim-talebi`, {}), 'Teslim talebiniz iletildi.')}>Teslim Talebi</button></div></div>)}
+      {sirada}
+      <DurumSayilari ogeler={[['Yanıt Bekleyen Talep', v.bekleyen.length], ['Planlı İşlem', v.takvim.length], ['Tesisteki Yat', v.yatlar.length], ['Açık Fatura', v.faturalar.filter((x) => !['Ödendi', 'Kapandı', 'İptal'].includes(x.durum)).length]]} />
       {v.yatlar.filter((y) => y.teslim).map((y) => <div className="not" key={y.dosya}>{y.yat_adi}: Teslim onayı verilmiştir. Onay Kodu: {y.serbest_birakma_kodu}</div>)}
-      <Blok baslik="Yanıt Bekleyenler">
-        {v.bekleyen.length === 0 && <div className="not">Bekleyen talep bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM tesisinizden izin talep ettiğinde burada görünür.</div></div>}
+      <Blok baslik="Bekleyen İşlerim">
+        {v.bekleyen.length + teslimBek.length === 0 && <div className="not">Bekleyen talep bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM tesisinizden izin talep ettiğinde burada görünür ve bildirim alırsınız.</div></div>}
         {v.bekleyen.map((t) => (
-          <div className="soru" key={t.kimlik}>
+          <div className="soru" id={`tb-${t.kimlik}`} key={t.kimlik}>
             <span><b className="koyu">{t.tur}</b> · {t.yat_adi} · {t.yat_turu ?? '—'}{t.tam_boy_m ? ` · ${Number(t.tam_boy_m).toLocaleString('tr-TR')} m` : ''} · {tarih(t.hedef_tarih)}</span>
             {t.aciklama && <div>{t.aciklama}</div>}
             {t.tur === 'Çalışma İzni' && <><label htmlFor={`ti-${t.kimlik}`}>Verdiğiniz İznin Numarası</label><input id={`ti-${t.kimlik}`} value={iz[t.kimlik] ?? ''} onChange={(e) => setIz({ ...iz, [t.kimlik]: e.target.value })} /></>}{/* YG-1339 */}
@@ -58,28 +64,29 @@ export function TesisAna({ ben }: { ben: Ben }) {
             <button className="btn hayir" onClick={() => void yap(() => istek(`/tesis-portal/talep/${t.kimlik}/yanit`, { izin: false, gerekce: g[t.kimlik] }), 'Yanıtınız iletildi.')}>İzin Verme</button>
           </div>
         ))}
+        {teslimBek.map((y) => <div className="ood" role="status" id={`ty-${y.dosya}`} key={y.dosya}>⚠ {y.yat_adi} yatının teslimi veya taşınması için LGM teslim onayını beklemenizi rica ederiz.<div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/tesis-portal/dosya/${y.dosya}/teslim-talebi`, {}), 'Teslim talebiniz iletildi.')}>Teslim Talebi</button></div></div>)}
       </Blok>
       <Blok baslik="İş Takvimi">
         {v.takvim.length === 0 && <div className="not">Takvimde iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Tesisinizde planlanan iş olduğunda burada görünür.</div></div>}
         {v.takvim.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hedef Tarih</th><th>Yat Adı</th><th>Tür</th><th className="sut-dar">Durum</th><th className="sut-dar">İzin No</th></tr></thead><tbody>{v.takvim.map((t) => <tr key={t.kimlik}><td data-ad="Hedef Tarih" className="sut-dar"><b>{tarih(t.hedef_tarih)}</b></td><td data-ad="Yat Adı">{t.yat_adi}</td><td data-ad="Tür">{t.tur}</td><td data-ad="Durum" className="sut-dar"><em className="rozet yesil">Onaylı</em></td><td data-ad="İzin No" className="sut-dar">{t.tesis_izin_no || '—'}</td></tr>)}</tbody></STablo></div>}
       </Blok>
-      <Blok baslik="Faturalar">
+      <details id="ts-fatura"><summary>Faturalar</summary><Talimat b="Faturalar" />
         {v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Tarih</th><th>Kalem</th><th className="tutar">Gün</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th></tr></thead><tbody>{v.faturalar.map((x) => <tr key={x.kimlik}><td data-ad="Fatura No" className="sut-dar"><b>{x.fatura_no}</b></td><td data-ad="Tarih" className="sut-dar">{tarih(x.tarih)}</td><td data-ad="Kalem">{x.kalem}</td><td data-ad="Gün" className="tutar">{x.gun ? `${x.gun} Gün` : '—'}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
         <label htmlFor="tf-t">İş</label><select id="tf-t" value={f.talep} onChange={(e) => setF({ ...f, talep: e.target.value })}><option value="">Seçiniz</option>{v.takvim.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.yat_adi} · {t.tur}</option>)}</select>
         <div className="iki-tarih"><div><label htmlFor="tf-n">Fatura No</label><input id="tf-n" value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} /></div><div><label htmlFor="tf-d">Fatura Tarihi</label><input id="tf-d" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></div></div>
-        <label htmlFor="tf-k">Kalem</label><select id="tf-k" value={f.kalem} onChange={(e) => setF({ ...f, kalem: e.target.value })}>{['Çekek', 'Barınma', 'Bekleme ve Muhafaza', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
+        <div className="iki-tarih"><div><label htmlFor="tf-k">Kalem</label><select id="tf-k" value={f.kalem} onChange={(e) => setF({ ...f, kalem: e.target.value })}>{['Çekek', 'Barınma', 'Bekleme ve Muhafaza', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
+        <div><label htmlFor="tf-u">Tutar (EUR)</label><input id="tf-u" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></div></div>
         {f.kalem === 'Bekleme ve Muhafaza' && <><label htmlFor="tf-g">Gün</label><input id="tf-g" inputMode="numeric" value={f.gun} onChange={(e) => setF({ ...f, gun: e.target.value })} /></>}
-        <label htmlFor="tf-u">Tutar (EUR)</label><input id="tf-u" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
         <BelgeSec ad="Fatura Belgesi" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={f.belge} sec={(x) => setF({ ...f, belge: x })} />
         <button className="btn2 birincil" disabled={!f.belge} onClick={() => void yap(() => istek('/tesis-portal/fatura', { ...f, tutar: sayi(f.tutar), gun: f.gun ? Number(f.gun) : undefined }), 'Faturanız kaydedildi.')}>Fatura Gönder</button>
-      </Blok>
-      <Blok baslik="Tesis Kuralları ve Tarife">
+      </details>
+      <details><summary>Tesis Kuralları ve Tarife</summary><Talimat b="Tesis Kuralları ve Tarife" />
         {v.kayitlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th>Başlık</th></tr></thead><tbody>{v.kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur}</b></td><td data-ad="Başlık">{x.baslik}</td></tr>)}</tbody></STablo></div>}
         <div className="yan"><label htmlFor="tk-t">Tür</label><select id="tk-t" value={k.tur} onChange={(e) => setK({ ...k, tur: e.target.value })}>{['Tesis Kuralı', 'Tarife'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="tk-b">Başlık</label><input id="tk-b" value={k.baslik} onChange={(e) => setK({ ...k, baslik: e.target.value })} /></div>
         <BelgeSec ad="Kural veya Tarife Belgesi" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={k.belge} sec={(x) => setK({ ...k, belge: x })} />
         <button className="btn2 birincil" disabled={!k.belge} onClick={() => void yap(() => istek('/tesis-portal/kayit', k), 'Belgeniz kaydedildi.')}>Yükle</button>
-      </Blok>
+      </details>
     </>
   );
 }
@@ -253,7 +260,7 @@ export function FirmaPersoneli() {
     <label><input type="checkbox" checked={kr} onChange={(e) => setKr(e.target.checked)} /> Kritik görevde (yerine geçecek kişide eşdeğer yeterlilik aranır)</label>
     <label htmlFor="fp-y">Yerine Geçtiği Personel</label><select id="fp-y" value={yer} onChange={(e) => setYer(e.target.value)}><option value="">Yok</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}{x.kritik ? ' (Kritik)' : ''}</option>)}</select>
     {eskiKritik && kurum && <BelgeSec ad="Yeterlilik Belgesi" bagTuru="Kuruluş" bagKimligi={kurum} deger={yb} sec={setYb} />}
-    <label><input type="checkbox" checked={kv} onChange={(e) => setKv(e.target.checked)} /> Bu personele Çözüm Ortağı Aydınlatma Metni (KVKK-03) iletilmiştir.</label>
+    <label><input type="checkbox" checked={kv} onChange={(e) => setKv(e.target.checked)} /> Bu personele Çözüm Ortağı Aydınlatma Metni iletilmiştir.</label>
     <button className="btn2 birincil" disabled={(Boolean(eskiKritik) && !yb) || !kv} onClick={() => void istek('/firma-portal/personel', { ...f, kvkk03: kv, isgBitis: f.isgBitis || undefined, belgeBitis: f.belgeBitis || undefined, kritik: kr, yerine: yer || undefined, yeterlilikBelgesi: yb || undefined }).then(() => { setF({ ad: '', gorev: '', telefon: '', isgBitis: '', belge: '', belgeBitis: '' }); setKr(false); setKv(false); setYer(''); setYb(''); setM('Personel kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Personel Ekle</button><SahaOryantasyonu /></>;
 }
 
@@ -284,7 +291,7 @@ export function Kullanicilarim() {
     <>
       <h1>Kullanıcılarım</h1><Mesaj />
       {v && <>
-        <div className="ozet"><div>{v.kurum} · Onay Sınırı: {eur(v.ek2Siniri)} · Rolünüz: {v.rol}</div>{v.yetkili && v.kurumId && <div><a href={`/api/kurumsal-kurum/${v.kurumId}/ek2.pdf`} target="_blank" rel="noreferrer">Yetkili ve Onay Adresi Tablosu PDF</a> · <a href={`/api/kurumsal-kurum/${v.kurumId}/ek2.pdf?dil=en`} target="_blank" rel="noreferrer">Annex 2 PDF</a></div>}</div>
+        <div className="ozet"><div>{v.kurum} · Onay Sınırı: {eur(v.ek2Siniri)} · Rolünüz: {v.rol}</div>{v.yetkili && v.kurumId && <div><a href={`/api/kurumsal-kurum/${v.kurumId}/ek2.pdf`} target="_blank" rel="noreferrer">Yetkili ve Onay Adresi Tablosu PDF</a> · <a href={`/api/kurumsal-kurum/${v.kurumId}/ek2.pdf?dil=en`} target="_blank" rel="noreferrer">Yetkili ve Onay Adresi Tablosu PDF (İngilizce)</a>{/* EKS-5 */}</div>}</div>
         <Blok baslik="Kullanıcılar">
           {v.kullanicilar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th className="tutar">Sınır</th><th className="sut-dar">Yetki</th><th className="sut-dar">Hesap Durumu</th><th>İşlem</th></tr></thead>
           <tbody>{v.kullanicilar.map((u) => <tr key={u.kimlik}><td data-ad="Ad Soyad"><b>{u.ad_soyad}</b></td><td data-ad="E-posta">{u.e_posta}</td><td data-ad="Rol">{u.rol}</td><td data-ad="Sınır" className="tutar">{u.onay_siniri ? eur(u.onay_siniri) : '—'}</td><td data-ad="Yetki" className="sut-dar">{u.yetkili ? <em className="rozet lac">Kurum Yetkilisi</em> : '—'}</td><td data-ad="Hesap Durumu" className="sut-dar"><em className={`rozet ${u.hesap_durumu === 'Kapalı' ? 'gri' : durumRenk(u.hesap_durumu)}`}>{u.hesap_durumu}</em></td><td data-ad="İşlem">
@@ -415,56 +422,78 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   const bekT = v.talepler.filter((t) => t.durum === 'Yanıt Bekliyor');
   // YG-1577: Ana Sayfa yalnız yanıt bekleyenleri gösterir; Siparişler ve Teklifler ayrı menüdedir.
   const gorunenS = bolum === 'ana' ? v.siparisler.filter((s) => s.statu === 'Verildi' && !s.tedarikci_kabul) : v.siparisler;
+  // YG-1577: kabul edilmiş, sevki yapılmamış ve teslimi 7 gün içinde olan siparişler
+  const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const sinir = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  const teslimT = (s: TedarikciV['siparisler'][number]) => String(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi);
+  const yaklasan = v.siparisler.filter((s) => s.tedarikci_kabul && !s.sevk_var && !['Teslim Alındı', 'Kapandı', 'İptal'].includes(s.statu) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi)! <= sinir).sort((a, c) => teslimT(a).localeCompare(teslimT(c)));
+  const teklifKart = (t: TedarikciV['talepler'][number]) => (
+    <div className="soru" id={`tt-${t.kimlik}`} key={t.kimlik}>
+      <span><b className="koyu">{t.talep_no}</b> <SonTarih zaman={t.son_zaman} kucuk /></span>
+      {t.kalemler.map((k) => { const a = fy[k.kimlik] ?? { fiyat: '', sure: '' }; return <div key={k.kimlik}><div>{k.urun_tanimi}{k.uretici_parca_no ? ` · ${k.uretici_parca_no}` : ''} · {k.miktar} {k.birim}</div><div className="iki-tarih"><div><label htmlFor={`tf-${k.kimlik}`}>Birim Fiyat (EUR)</label><input id={`tf-${k.kimlik}`} inputMode="decimal" value={a.fiyat} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, fiyat: e.target.value } })} /></div><div><label htmlFor={`ts-${k.kimlik}`}>Teslim Süresi (Gün)</label><input id={`ts-${k.kimlik}`} inputMode="numeric" value={a.sure} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, sure: e.target.value } })} /></div></div></div>; })}
+      <button className="btn2 birincil" onClick={() => void yap(() => istek(`/tedarikci-portal/talep/${t.kimlik}/yanit`, { kalemler: t.kalemler.map((k) => ({ kimlik: k.kimlik, fiyat: sayi(fy[k.kimlik]?.fiyat ?? ''), sure: sayiOku(fy[k.kimlik]?.sure ?? '') })) }), 'Teklifiniz iletildi; geçerlilik 30 gündür.')}>Teklifi Gönder</button>
+    </div>
+  );
+  const siparisKart = (s: TedarikciV['siparisler'][number]) => {
+    const a = ka[s.kimlik] ?? { kod: '', teslim: '', gerekce: '' }; const b = se[s.kimlik] ?? { tarih: '', irsaliye: '', tasiyici: '', lot: '', belge: '' }; const c = fa[s.kimlik] ?? { no: '', tarih: '', tutar: '', belge: '' };
+    return (
+      <div className="soru" id={`ts-${s.kimlik}`} key={s.kimlik}>
+        <span><b className="koyu">{s.siparis_no}</b> · {s.statu} · {eur(s.kdv_haric_eur)} (KDV Hariç) · Teslim Yeri: {s.teslim_yeri}{s.fatura_kuru ? ` · Faturanızı ${s.fatura_kuru.tarih.split('-').reverse().join('.')} tarihli, ${s.fatura_kuru.kurTarihi.split('-').reverse().join('.')} TCMB satış kuru ${String(s.fatura_kuru.kur).replace('.', ',')} ile TL düzenleyiniz` : ''}</span>
+        {s.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ürün</th><th className="sut-dar">Üretici Parça No</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Bedel</th></tr></thead><tbody>{s.kalemler.map((k) => <tr key={k.uretici_parca_no + k.urun_tanimi}><td data-ad="Ürün"><b>{k.urun_tanimi}</b></td><td data-ad="Üretici Parça No" className="sut-dar">{k.uretici_parca_no}</td><td data-ad="Miktar" className="tutar">{k.miktar}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Birim Bedel" className="tutar">{eur(k.birim_bedel_eur)}</td></tr>)}</tbody></STablo></div>}
+        {s.statu === 'Verildi' && !s.tedarikci_kabul && <>
+          <div className="iki-tarih"><div><label htmlFor={`sk-t-${s.kimlik}`}>Teslim Tarihi</label><input id={`sk-t-${s.kimlik}`} type="date" value={a.teslim} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, teslim: e.target.value } })} /></div><div><label htmlFor={`sk-k-${s.kimlik}`}>Onay Kodu</label><input id={`sk-k-${s.kimlik}`} inputMode="numeric" value={a.kod} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, kod: e.target.value } })} /></div></div>
+          <button className="btn evet" onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/yanit`, { kabul: true, kod: a.kod, teslim: a.teslim }), 'Siparişi kabul ettiniz.')}>Siparişi Kabul Ediyorum</button>
+          <label htmlFor={`sk-g-${s.kimlik}`}>Gerekçe</label><input id={`sk-g-${s.kimlik}`} value={a.gerekce} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, gerekce: e.target.value } })} />
+          <button className="btn hayir" onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/yanit`, { kabul: false, gerekce: a.gerekce }), 'Yanıtınız iletildi.')}>Kabul Etmiyorum</button>
+        </>}
+        {s.tedarikci_kabul === 'Kabul' && <div>Söz Verilen Teslim: {tarih(s.tedarikci_teslim_tarihi)}{s.sevk_var ? ' · Sevk Edildi' : ''}</div>}
+        {s.tedarikci_kabul === 'Kabul' && !s.sevk_var && <>
+          <div className="iki-tarih"><div><label htmlFor={`sv-t-${s.kimlik}`}>Sevk Tarihi</label><input id={`sv-t-${s.kimlik}`} type="date" value={b.tarih} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, tarih: e.target.value } })} /></div><div><label htmlFor={`sv-i-${s.kimlik}`}>İrsaliye No</label><input id={`sv-i-${s.kimlik}`} value={b.irsaliye} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, irsaliye: e.target.value } })} /></div></div>
+          <div className="iki-tarih"><div><label htmlFor={`sv-s-${s.kimlik}`}>Taşıyıcı</label><input id={`sv-s-${s.kimlik}`} value={b.tasiyici} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, tasiyici: e.target.value } })} /></div><div><label htmlFor={`sv-l-${s.kimlik}`}>Lot No</label><input id={`sv-l-${s.kimlik}`} value={b.lot} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, lot: e.target.value } })} /></div></div>
+          <BelgeSec ad="İrsaliye" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={b.belge} sec={(x) => setSe({ ...se, [s.kimlik]: { ...b, belge: x } })} />
+          <BelgeSec ad="Sertifika (Varsa)" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={b.sertifika ?? ''} sec={(x) => setSe({ ...se, [s.kimlik]: { ...b, sertifika: x } })} />
+          <button className="btn2 ertele" disabled={!b.belge} onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/sevk`, b), 'Sevk bildiriminiz iletildi.')}>Sevk Bildir</button>
+        </>}
+        {s.tedarikci_kabul === 'Kabul' && <>
+          <div className="iki-tarih"><div><label htmlFor={`sf-n-${s.kimlik}`}>Fatura No</label><input id={`sf-n-${s.kimlik}`} value={c.no} onChange={(e) => setFa({ ...fa, [s.kimlik]: { ...c, no: e.target.value } })} /></div><div><label htmlFor={`sf-t-${s.kimlik}`}>Fatura Tarihi</label><input id={`sf-t-${s.kimlik}`} type="date" value={c.tarih} onChange={(e) => setFa({ ...fa, [s.kimlik]: { ...c, tarih: e.target.value } })} /></div></div>
+          <label htmlFor={`sf-u-${s.kimlik}`}>KDV Hariç Tutar (EUR)</label><input id={`sf-u-${s.kimlik}`} inputMode="decimal" value={c.tutar} onChange={(e) => setFa({ ...fa, [s.kimlik]: { ...c, tutar: e.target.value } })} />
+          <BelgeSec ad="Fatura Belgesi" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={c.belge} sec={(x) => setFa({ ...fa, [s.kimlik]: { ...c, belge: x } })} />
+          <button className="btn2 birincil" disabled={!c.belge} onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/fatura`, { no: c.no, tarih: c.tarih, tutar: sayi(c.tutar), belge: c.belge }), 'Faturanız kaydedildi.')}>Fatura Gönder</button>
+        </>}
+      </div>
+    );
+  };
+  if (bolum !== 'ana') return (
+    <>
+      <h1 className="selam">{bolum === 'siparis' ? 'Siparişler' : 'Teklifler'}</h1><Mesaj />
+      {bolum === 'siparis' && <TedarikciUygunsuzluk yap={yap} />}
+      {bolum === 'teklif' && <Blok baslik="Teklif Talepleri">
+        {bekT.length === 0 && <div className="not">Bekleyen teklif talebi bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM teklif talebi gönderdiğinde burada görünür.</div></div>}
+        {bekT.map(teklifKart)}
+      </Blok>}
+      {bolum === 'siparis' && <Blok baslik="Siparişler" anahtar="Tedarikçi Portalı Siparişleri">
+        {gorunenS.length === 0 && <div className="not">Sipariş bulunmamaktadır.<div className="ilk-adim">İlk adım: Teklifiniz kabul edilip sipariş gönderildiğinde burada görünür.</div></div>}
+        {gorunenS.map(siparisKart)}
+      </Blok>}
+    </>
+  );
+  // EKS-7 (CEO 19.12.2026): ana sayfada tek Sıradaki Adım ve bekleyen tüm işler tek listede (kabul bekleyen sipariş, teklif talebi, yaklaşan sevkiyat).
+  const ilkS = gorunenS[0]; const ilkT = bekT[0]; const ilkY = yaklasan[0];
+  const sirada = ilkS ? <SiradakiAdim metin={`${ilkS.siparis_no} siparişi kabulünüzü bekliyor.`} dugme="Siparişi Yanıtla" tikla={() => bolumeGit(`ts-${ilkS.kimlik}`)} />
+    : ilkT ? <SiradakiAdim metin={`${ilkT.talep_no} teklif talebine fiyat ve teslim süresi bekleniyor.`} dugme="Teklifi Hazırla" tikla={() => bolumeGit(`tt-${ilkT.kimlik}`)} />
+    : ilkY ? <SiradakiAdim acil={teslimT(ilkY) < bugun} metin={`${ilkY.siparis_no} siparişinin sevki ${teslimT(ilkY) < bugun ? 'gecikti' : 'yaklaşıyor'} (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}).`} dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />
+    : <SiradakiAdim bos metin="Şu an sizden beklenen bir işlem yok. Siparişlerinizi ve faturalarınızı Siparişler sayfasından izleyebilirsiniz." dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />;
   return (
     <>
-      <h1 className="selam">{bolum === 'siparis' ? 'Siparişler' : bolum === 'teklif' ? 'Teklifler' : <><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></>}</h1><Mesaj />
-      {v && bolum === 'ana' && <DurumSayilari ogeler={[['Teklif Talebi', v.talepler.length], ['Açık Sipariş', v.siparisler.filter((x) => !['Teslim Alındı', 'Kapandı', 'İptal'].includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />}
-      {bolum !== 'teklif' && <TedarikciUygunsuzluk yap={yap} />}
-      {v && bolum === 'ana' && (() => { /* YG-1577: kabul edilmiş, sevki yapılmamış ve teslimi 7 gün içinde olan siparişler */ const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const sinir = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-        const y = v.siparisler.filter((s) => s.tedarikci_kabul && !s.sevk_var && !['Teslim Alındı', 'Kapandı', 'İptal'].includes(s.statu) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi)! <= sinir).sort((a, c) => String(a.tedarikci_teslim_tarihi ?? a.teslim_tarihi).localeCompare(String(c.tedarikci_teslim_tarihi ?? c.teslim_tarihi)));
-        return <Blok baslik="Yaklaşan Sevkiyatlar">{y.length === 0 ? <div className="not">7 gün içinde sevki gereken sipariş bulunmamaktadır.<div className="ilk-adim">İlk adım: Siparişin sevk tarihi yaklaştığında burada görünür.</div></div> : y.map((s) => { const tt = String(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi); return <div key={s.kimlik} className={tt < bugun ? 'hata' : undefined}>{s.siparis_no} · Teslim: {tt.split('-').reverse().join('.')}{tt < bugun ? ' · Gecikti' : ''}</div>; })}</Blok>; })()}
-      {bolum !== 'siparis' && <Blok baslik="Teklif Talepleri">
-        {bekT.length === 0 && <div className="not">Bekleyen teklif talebi bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM teklif talebi gönderdiğinde burada görünür.</div></div>}
-        {bekT.map((t) => (
-          <div className="soru" key={t.kimlik}>
-            <span><b className="koyu">{t.talep_no}</b> <SonTarih zaman={t.son_zaman} kucuk /></span>
-            {t.kalemler.map((k) => { const a = fy[k.kimlik] ?? { fiyat: '', sure: '' }; return <div key={k.kimlik}><div>{k.urun_tanimi}{k.uretici_parca_no ? ` · ${k.uretici_parca_no}` : ''} · {k.miktar} {k.birim}</div><div className="iki-tarih"><div><label htmlFor={`tf-${k.kimlik}`}>Birim Fiyat (EUR)</label><input id={`tf-${k.kimlik}`} inputMode="decimal" value={a.fiyat} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, fiyat: e.target.value } })} /></div><div><label htmlFor={`ts-${k.kimlik}`}>Teslim Süresi (Gün)</label><input id={`ts-${k.kimlik}`} inputMode="numeric" value={a.sure} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, sure: e.target.value } })} /></div></div></div>; })}
-            <button className="btn2 birincil" onClick={() => void yap(() => istek(`/tedarikci-portal/talep/${t.kimlik}/yanit`, { kalemler: t.kalemler.map((k) => ({ kimlik: k.kimlik, fiyat: sayi(fy[k.kimlik]?.fiyat ?? ''), sure: sayiOku(fy[k.kimlik]?.sure ?? '') })) }), 'Teklifiniz iletildi; geçerlilik 30 gündür.')}>Teklifi Gönder</button>
-          </div>
-        ))}
-      </Blok>}
-      {bolum !== 'teklif' && <Blok baslik={bolum === 'ana' ? 'Kabul Bekleyen Siparişler' : 'Siparişler'} anahtar={bolum === 'ana' ? 'Kabul Bekleyen Siparişler' : 'Tedarikçi Portalı Siparişleri'}>
-        {gorunenS.length === 0 && <div className="not">{bolum === 'ana' ? <>Kabul bekleyen sipariş bulunmamaktadır.<div className="ilk-adim">İlk adım: Teklifiniz kabul edilip sipariş gönderildiğinde burada görünür.</div></> : 'Sipariş bulunmamaktadır.'}</div>}
-        {gorunenS.map((s) => {
-          const a = ka[s.kimlik] ?? { kod: '', teslim: '', gerekce: '' }; const b = se[s.kimlik] ?? { tarih: '', irsaliye: '', tasiyici: '', lot: '', belge: '' }; const c = fa[s.kimlik] ?? { no: '', tarih: '', tutar: '', belge: '' };
-          return (
-            <div className="soru" key={s.kimlik}>
-              <span><b className="koyu">{s.siparis_no}</b> · {s.statu} · {eur(s.kdv_haric_eur)} (KDV Hariç) · Teslim Yeri: {s.teslim_yeri}{s.fatura_kuru ? ` · Faturanızı ${s.fatura_kuru.tarih.split('-').reverse().join('.')} tarihli, ${s.fatura_kuru.kurTarihi.split('-').reverse().join('.')} TCMB satış kuru ${String(s.fatura_kuru.kur).replace('.', ',')} ile TL düzenleyiniz` : ''}</span>
-              {s.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ürün</th><th className="sut-dar">Üretici Parça No</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Bedel</th></tr></thead><tbody>{s.kalemler.map((k) => <tr key={k.uretici_parca_no + k.urun_tanimi}><td data-ad="Ürün"><b>{k.urun_tanimi}</b></td><td data-ad="Üretici Parça No" className="sut-dar">{k.uretici_parca_no}</td><td data-ad="Miktar" className="tutar">{k.miktar}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Birim Bedel" className="tutar">{eur(k.birim_bedel_eur)}</td></tr>)}</tbody></STablo></div>}
-              {s.statu === 'Verildi' && !s.tedarikci_kabul && <>
-                <div className="iki-tarih"><div><label htmlFor={`sk-t-${s.kimlik}`}>Teslim Tarihi</label><input id={`sk-t-${s.kimlik}`} type="date" value={a.teslim} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, teslim: e.target.value } })} /></div><div><label htmlFor={`sk-k-${s.kimlik}`}>Onay Kodu</label><input id={`sk-k-${s.kimlik}`} inputMode="numeric" value={a.kod} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, kod: e.target.value } })} /></div></div>
-                <button className="btn evet" onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/yanit`, { kabul: true, kod: a.kod, teslim: a.teslim }), 'Siparişi kabul ettiniz.')}>Siparişi Kabul Ediyorum</button>
-                <label htmlFor={`sk-g-${s.kimlik}`}>Gerekçe</label><input id={`sk-g-${s.kimlik}`} value={a.gerekce} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, gerekce: e.target.value } })} />
-                <button className="btn hayir" onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/yanit`, { kabul: false, gerekce: a.gerekce }), 'Yanıtınız iletildi.')}>Kabul Etmiyorum</button>
-              </>}
-              {s.tedarikci_kabul === 'Kabul' && <div>Söz Verilen Teslim: {tarih(s.tedarikci_teslim_tarihi)}{s.sevk_var ? ' · Sevk Edildi' : ''}</div>}
-              {s.tedarikci_kabul === 'Kabul' && !s.sevk_var && <>
-                <div className="iki-tarih"><div><label htmlFor={`sv-t-${s.kimlik}`}>Sevk Tarihi</label><input id={`sv-t-${s.kimlik}`} type="date" value={b.tarih} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, tarih: e.target.value } })} /></div><div><label htmlFor={`sv-i-${s.kimlik}`}>İrsaliye No</label><input id={`sv-i-${s.kimlik}`} value={b.irsaliye} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, irsaliye: e.target.value } })} /></div></div>
-                <div className="iki-tarih"><div><label htmlFor={`sv-s-${s.kimlik}`}>Taşıyıcı</label><input id={`sv-s-${s.kimlik}`} value={b.tasiyici} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, tasiyici: e.target.value } })} /></div><div><label htmlFor={`sv-l-${s.kimlik}`}>Lot No</label><input id={`sv-l-${s.kimlik}`} value={b.lot} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, lot: e.target.value } })} /></div></div>
-                <BelgeSec ad="İrsaliye" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={b.belge} sec={(x) => setSe({ ...se, [s.kimlik]: { ...b, belge: x } })} />
-                <BelgeSec ad="Sertifika (Varsa)" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={b.sertifika ?? ''} sec={(x) => setSe({ ...se, [s.kimlik]: { ...b, sertifika: x } })} />
-                <button className="btn2 ertele" disabled={!b.belge} onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/sevk`, b), 'Sevk bildiriminiz iletildi.')}>Sevk Bildir</button>
-              </>}
-              {s.tedarikci_kabul === 'Kabul' && <>
-                <div className="iki-tarih"><div><label htmlFor={`sf-n-${s.kimlik}`}>Fatura No</label><input id={`sf-n-${s.kimlik}`} value={c.no} onChange={(e) => setFa({ ...fa, [s.kimlik]: { ...c, no: e.target.value } })} /></div><div><label htmlFor={`sf-t-${s.kimlik}`}>Fatura Tarihi</label><input id={`sf-t-${s.kimlik}`} type="date" value={c.tarih} onChange={(e) => setFa({ ...fa, [s.kimlik]: { ...c, tarih: e.target.value } })} /></div></div>
-                <label htmlFor={`sf-u-${s.kimlik}`}>KDV Hariç Tutar (EUR)</label><input id={`sf-u-${s.kimlik}`} inputMode="decimal" value={c.tutar} onChange={(e) => setFa({ ...fa, [s.kimlik]: { ...c, tutar: e.target.value } })} />
-                <BelgeSec ad="Fatura Belgesi" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={c.belge} sec={(x) => setFa({ ...fa, [s.kimlik]: { ...c, belge: x } })} />
-                <button className="btn2 birincil" disabled={!c.belge} onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/fatura`, { no: c.no, tarih: c.tarih, tutar: sayi(c.tutar), belge: c.belge }), 'Faturanız kaydedildi.')}>Fatura Gönder</button>
-              </>}
-            </div>
-          );
-        })}
-      </Blok>}
+      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
+      {sirada}
+      <DurumSayilari ogeler={[['Teklif Talebi', v.talepler.length], ['Açık Sipariş', v.siparisler.filter((x) => !['Teslim Alındı', 'Kapandı', 'İptal'].includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />
+      <TedarikciUygunsuzluk yap={yap} />
+      <Blok baslik="Bekleyen İşlerim">
+        {gorunenS.length + bekT.length + yaklasan.length === 0 && <div className="not">Bekleyen işiniz bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM teklif talebi veya sipariş gönderdiğinde burada görünür ve bildirim alırsınız.</div></div>}
+        {yaklasan.map((s) => { const tt = teslimT(s); return <div key={`y-${s.kimlik}`} className={tt < bugun ? 'hata kart-sol' : 'ozet kart-sol'}><b>Yaklaşan Sevkiyat</b> · {s.siparis_no} · Teslim: {tt.split('-').reverse().join('.')}{tt < bugun ? ' · Gecikti' : ''} <button className="lnk" onClick={() => sayfayaGit('tedsiparis')}>Siparişlere Git</button></div>; })}
+        {gorunenS.map(siparisKart)}
+        {bekT.map(teklifKart)}
+      </Blok>
     </>
   );
 }

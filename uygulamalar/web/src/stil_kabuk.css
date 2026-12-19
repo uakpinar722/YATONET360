@@ -1550,3 +1550,32 @@ i.gg-toplam { background: var(--lac); } i.gg-toplam.asim { background: #B3261E; 
 .gg-alan { align-items: stretch; }
 .gg-deger { position: relative; z-index: 2; background: #fff; padding: 0 4px; border-radius: 4px; }
 .duyuru > b.pano-baslik { font-size: 15px; letter-spacing: .06em; color: var(--brz-metin); }
+
+/* EKS-7 (CEO 19.12.2026): dış kullanıcı ekranlarında tek büyük "Sıradaki Adım" kartı ve adım adım iş emri. */
+.sirada { margin-top: 10px; padding: 18px 20px; border: 1px solid var(--ciz); border-left: 6px solid var(--brz); border-radius: 12px; background: linear-gradient(180deg, #fff, #FAF6F0); box-shadow: 0 4px 14px rgba(22, 36, 66, .08); }
+.sirada-acil { border-left-color: var(--hata); background: linear-gradient(180deg, #fff, #FFF4F2); }
+.sirada-bos { border-left-color: #1E6B3A; }
+.sirada-metin { margin: 0; font-size: 18px; line-height: 1.4; color: var(--lac); font-weight: 600; }
+.sirada .sirada-dugme { width: auto; min-width: 220px; margin-top: 14px; padding: 13px 22px; font-size: 16px; }
+@media (max-width: 560px) { .sirada { padding: 14px; } .sirada-metin { font-size: 16.5px; } .sirada .sirada-dugme { width: 100%; min-width: 0; } }
+.adimlar { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.adim { border: 1px solid var(--ciz); border-radius: 10px; background: #fff; }
+.adim-bas { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; text-align: left; color: var(--lac); }
+.adim-bas:disabled { cursor: default; }
+.adim-no { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #EDE8DF; color: var(--lac); font-weight: 700; }
+.adim-yazi { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.adim-ad { font-weight: 700; font-size: 16px; }
+.adim-not { font-size: 13.5px; color: var(--gri); }
+.adim-ok { flex: none; color: var(--brz-metin); }
+.adim-simdi { border-color: var(--brz); border-left: 6px solid var(--brz); }
+.adim-simdi .adim-no { background: var(--lac); color: #fff; }
+.adim-simdi .adim-not { color: var(--brz-metin); font-weight: 600; }
+.adim-bitti .adim-no { background: #1E6B3A; color: #fff; }
+.adim-sonra { background: #F4F2EE; }
+.adim-sonra .adim-ad, .adim-sonra .adim-no { opacity: .7; }
+.adim-govde { padding: 0 14px 14px; border-top: 1px solid #EDE8DF; }
+.zorunlu-is { margin-top: 12px; padding: 10px 12px; border: 1px solid #EDC4BF; border-left: 4px solid var(--hata); border-radius: 8px; background: #FFF8F7; }
+.zorunlu-et { font-size: 14px; color: var(--met); }
+.zorunlu-et b { color: var(--hata); }
+.adimlar .adim-bas { justify-content: flex-start; text-align: left; box-shadow: none; border-radius: 10px; }
+.adimlar .adim-yazi { align-items: flex-start; text-align: left; }

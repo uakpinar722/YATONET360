@@ -153,7 +153,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Dosya Performans Değerlendirmesi": "Bu bölümde dosyanın hedef ve gerçekleşen süreleri, ilk seferde kabul ve uygunsuzluk bilgileri gösterilir; müşteri ve üçüncü taraf beklemeleri düşülür. Kapalı dosyada üçüncü taraf bilgisinin akıbetini seçip Arşive Devret ile dosyayı arşive alırsınız.",
   "Dosya Ticari Özeti": "Bu bölümde dosyanın teklifleri, iş emirleri, hakedişleri, proforma ve faturaları ile teknik raporları özet olarak gösterilir.",
   "Dosyalar": "Bu bölümde size bağlanan dosyalar hasar dosya numarası, LGM dosya numarası, yat, durum, ilerleme, garanti ve tahmini teslim tarihiyle listelenir. İlerleme raporunu ve yayımlanan fotoğrafları buradan açabilirsiniz.",
-  "Dosyalarım": "Bu bölümde yetkili olduğunuz dosyalar listelenir. Dosyayı açarak teklif, ilerleme ve belgeleri izlersiniz; yetki belgenizin süresi dolmak üzereyse yeni bitiş tarihiyle yenilenmiş belgeyi buradan yüklersiniz.",
+  "Dosyalarım": "Bu bölümde dosyalarınız durum ve ilerlemeyle listelenir. Ayrıntı ile dosyayı açarak teklif, ilerleme ve belgeleri izlersiniz.",
   "Dönem Performans Kartları": "Bu bölümde firmaların dönem puanı, dosya performansı, denetim ve açık uygunsuzluk bilgileri kart olarak gösterilir; üç dönem kademeli düşüş yaşayan firmalar işaretlenir. Bu firmalar için öneri ve gerekçeyi Paydaş Yönetimi Uzmanına gönderirsiniz; dönem kartları ve üç aylık karne özeti de buradan kaydedilir.",
   "Dönemde Kapanan": "Bu bölümde seçtiğiniz dönemde mali kapanışı yapılan dosya sayısı ve teknik kapanıştan mali kapanışa geçen ortalama süre hedefle karşılaştırmalı gösterilir.",
   "Durum Boyutları": "Bu bölümde kaydın durumu boyutlarına ayrılarak her boyutun durumu, ayrıntısı ve ilerlemeyi engelleyen unsurlar tablo halinde gösterilir.",
@@ -254,7 +254,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Hasar İhbarı / Görevlendirme": "Bu formla sigorta şirketi olarak yeni hasar ihbarı veya görevlendirme gönderirsiniz. Hasar dosya no, yat, konum, olay özeti, istenen hizmet, dosya yetkilisi ve onay kanalını girip İhbarı Gönder dersiniz.",
   "Hassas Görseller": "Bu bölümde dosyadaki görsellerin hassasiyeti yönetilir; hassas görselin özgünü dışarı gönderilmez. Görseli hassasiyet nedeniyle Hassas İşaretle dersiniz; maskelemeyi ayrı yüklediğiniz kopyada yapıp Bağla ile görsele bağlarsınız. Hassas görselin özgünü dışarı gönderilmez; maskeleme özgün üzerinde değil, ayrı yüklenen kopya üzerinde yapılır.",
   "Hedef ve Eşik Değişiklikleri": "Bu bölümde gösterge hedef ve eşiklerinde yapılan değişikliklerin geçmişi listelenir.",
-  "Hızlı İşlemler": "Bu bölümde en sık kullandığınız işlemlere tek dokunuşla ulaşırsınız: hasar bildirimi, yeni talep, yatlarım ve garanti talebi.",
+  "Hızlı İşlemler": "Bu bölümde en sık kullandığınız işlemlere tek dokunuşla ulaşırsınız: talep veya hasar bildirimi, yatlarım ve garanti talebi.",
   "Hizmet Hesapları": "Bu bölümde sistem ve entegrasyon hizmet hesapları gerçek kişi hesaplarından ayrı olarak envantere kaydedilir. Hesabı seçip anahtar türünü girdiğinizde envantere işlenir; envantere girmemiş hizmet hesapları ayrıca listelenir.",
   "Hukuki Görüş Talepleri": "Bu bölümde firma kararları için sizden istenen hukuki görüşler listelenir. Görüşünüzü Uygun, Koşullu veya Uygun Değil olarak gerekçesiyle yazıp Görüşü Gönder dediğinizde talep eden role iletilir; bu bir onay kademesi değildir.",
   "IBAN Teyidi": "Bu bölümde karantinadaki IBAN bilgisi kayıtlı numaradan geri aranarak teyit edilir. Teyit kanalını seçip Teyit Et dersiniz; IBAN iki onaydan sonra geçerli olur.",
@@ -713,7 +713,17 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Zimmetlerim": "Bu bölümde size zimmetlenen ekipmanlar listelenir. Teslim aldığınız ekipmanı seri numarası ve tarihle girip Beyan Ediyorum dediğinizde beyanınız zimmet kaydı olur; imza gerekmez.",
   "Zorluk Katsayısı": "Bu bölümde dosyanın zorluk katsayısı gösterilir; sistem önerisi ölçüt düzeylerini ve katsayıyı önceden doldurur. Ölçüt düzeylerini seçip katsayıyı (0,8–2,0) girerek kaydedersiniz; önerilenden farklı katsayıda veya revizyonda gerekçe yazmanız gerekir.",
   "Zorluk Katsayısı Bekleyenler": "Bu bölümde teklifi onaylanmış ve zorluk katsayısı girilmesi beklenen dosyalar süre rozetiyle listelenir. Katsayıyı giren role Zorluk Katsayısını Gir düğmesi görünür; düğme dosyanın Zorluk Katsayısı bölümünü açar. Teklif onaylandı; zorluk katsayısı bekleniyor.",
-  "Zorunlu Formlar": "Bu bölümde dosya için zorunlu formların var veya eksik durumu gösterilir. Bir form uygulanamıyorsa istisna gerekçesini ve eşdeğer kontrolü yazıp İstisna Kaydet dersiniz."
+  "Zorunlu Formlar": "Bu bölümde dosya için zorunlu formların var veya eksik durumu gösterilir. Bir form uygulanamıyorsa istisna gerekçesini ve eşdeğer kontrolü yazıp İstisna Kaydet dersiniz.",
+  "Sıradaki Adım": "Bu kartta sizden beklenen en acil iş tek cümleyle yazılır. Düğmeye dokunduğunuzda o işin ekranı açılır; bekleyen işiniz yoksa kart bunu söyler ve en sık yaptığınız işi önerir.",
+  "İş Emri Adımları": "Bu bölümde iş emri sırasıyla Yanıt, İlerleme ve Fotoğraf, Rapor ve Hakediş adımlarıyla ilerler; iş emrine uymayan adım gösterilmez. Yalnız sıradaki adım açık gelir; tamamlanan adımı veya şu an işlem yapılabilen başka bir adımı başlığına dokunarak açarsınız.",
+  "İş Emirlerim": "Bu bölümde firmanıza verilen açık iş emirleri tek listede, yat ve durumuyla gösterilir; kritik öncelikli iş emirleri kırmızıdır. İş emrini Aç ile açıp sıradaki adımı tamamlarsınız; kapanan iş emirleri listenin altında kapalı durur.",
+  "Kapanan İş Emirleri": "Bu bölümde kapanan, iptal edilen veya yerine yenisi verilen iş emirleriniz listelenir. İş emrini Aç ile açıp geçmiş kayıtlarını görürsünüz.",
+  "Bekleyen İşlerim": "Bu bölümde sizden yanıt bekleyen tüm işler tek listede, en acilden başlayarak gösterilir. Her kartta istenen bilgiyi girip kartın düğmesiyle gönderdiğinizde iş listeden düşer.",
+  "Diğer İşlemler": "Bu bölümde sık kullanılmayan işlemler kapalı durur. Gerektiğinde başlığa dokunarak açar, ilgili işlemi yaparsınız.",
+  "Kurtarma İş Emri": "Bu bölümde kurtarma operasyonu için onaylanan iş emri gösterilir. Operasyonu seçip iş emrini inceledikten sonra Kabul Ediyorum dersiniz.",
+  "Onay ve Görevlerim": "Bu bölümde onayınızı bekleyen işler, süre uyarıları ve görevleriniz yer alır. Bekleyen işiniz varsa bölüm açık gelir; kartı açıp istenen adımı tamamlarsınız.",
+  "Kararınızı Bekleyen Teklifler": "Bu bölümde kararınızı bekleyen fiyat teklifleri dosya ve son tarihle listelenir. İncele ile kalemleri açar, onayladığınız kalemleri seçip Seçilen Kalemleri Onayla dersiniz.",
+  "İş Emri Formları": "Bu bölümde iş emrinizde doldurmanız gereken formlar ve doldurduğunuz kayıtlar listelenir. Yeni Form ile formu seçip doldurur, Kaydet dersiniz; kontrol gerektiren kaydı Kontrole Gönder ile LGM'ye iletirsiniz.",
 };
 
 import { useState, useEffect, type ReactNode } from 'react';

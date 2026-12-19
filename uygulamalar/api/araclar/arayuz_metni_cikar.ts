@@ -26,7 +26,7 @@ export const kalip = (s: string) => s.replace(/\$\{[^}]*\}/g, '{}').replace(/\s+
 export function cikar(kaynak: string): string[] {
   const l = new Set<string>();
   for (const [, m] of kaynak.matchAll(/>([^<>{}\n]+)</g)) if (metinMi(m!)) l.add(m!.replace(/\s+/g, ' ').trim());
-  for (const [, , m] of kaynak.matchAll(/\b(placeholder|aria-label|title|baslik|m|adim)="([^"]+)"/g)) if (metinMi(m!)) l.add(m!.trim());
+  for (const [, , m] of kaynak.matchAll(/\b(placeholder|aria-label|title|baslik|m|adim|metin|dugme)="([^"]+)"/g)) if (metinMi(m!)) l.add(m!.trim()); // EKS-7: Sıradaki Adım kartının metin ve düğme yazısı da kütüphaneye girer
   for (const [, m] of kaynak.matchAll(/`([^`]*\$\{[^`]*)`/g)) { const k = kalip(m!); if (metinMi(k.replace(/\{\}/g, '')) && metinMi(k) && /\s/.test(k) && !/[\\/]/.test(k)) l.add(k); }
   return [...l];
 }

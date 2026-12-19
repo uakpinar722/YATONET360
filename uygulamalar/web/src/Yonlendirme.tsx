@@ -99,6 +99,13 @@ const OZEL: Record<string, string> = {
   Vazgeç: 'Değişiklikler kaydedilmeden kapanır.',
   Atla: 'Turu kapatır; Yardım sayfasından yeniden başlatabilirsiniz.',
   Kapat: 'Pencere kapanır; kayıt değişmez.',
+  // EKS-7 (CEO 19.12.2026): Sıradaki Adım ve ana sayfa düğmeleri yalnız ilgili ekrana götürür; fiilden türeyen açıklama yanıltmasın.
+  'Talep / Hasar Bildir': 'Talep veya hasar bildirim formu açılır; bildirim türünü formun içinde seçersiniz.',
+  'İş Emrini Aç': 'İş emri ayrıntısı açılır; sıradaki adımı oradan tamamlarsınız.',
+  'İzni İncele': 'Onayınızı bekleyen yata erişim ve kurtarma izni kartına gidilir.',
+  'Fatura Bilgisini Gir': 'Fatura bilgisi bekleyen proformanın giriş alanlarına gidilir.',
+  'Yetki Belgesini Yükle': 'Yetki Belgeleri sayfası açılır; belgeyi oradan yüklersiniz.',
+  'Yetki Belgesini Yenile': 'Yetki Belgeleri sayfası açılır; yenilenmiş belgeyi oradan yüklersiniz.',
 };
 const FIIL: [RegExp, string][] = [
   [/Kaydet$/, 'Girilen bilgiler kayda geçer.'],

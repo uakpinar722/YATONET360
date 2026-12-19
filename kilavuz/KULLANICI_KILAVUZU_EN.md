@@ -6,7 +6,7 @@ Roles: Customer Portal User
 
 ### Home
 
-On this page you see at a glance the actions awaiting your approval, the status of your files and quick actions.
+On this page the Next Step card at the top shows what is expected from you, followed by the actions awaiting your approval and your files; you send a new damage report or maintenance request with the single Request / Report Damage button.
 
 ### File Summary
 
@@ -26,15 +26,17 @@ On this page you manage your personal details, preferred language, communication
 - **Send Message to File Manager**: The correspondence for this file opens on the Messages page; your message is forwarded to your File Manager.
 - **Create Warranty Request**: The warranty request form opens; your request is linked to the selected file and forwarded to LİMİT GLOBAL MARINE.
 - **Sign Out**: Your session closes and you return to the sign-in screen.
+- **Request / Report Damage**: The request or damage report form opens; you choose the type (damage, or maintenance or other request) inside the form.
 
 ### First Use
 
-1. **Awaiting Your Approval**: Quotations and additional work awaiting your approval are listed here; tap a card to go to the related file.
-2. **My Files**: Your open files are shown here with status colour, progress and next step.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
-6. **Emergency**: In an emergency on your yacht, you can notify the on-call staff immediately with the Emergency button in this box or call the 24/7 Support Line.
+1. **Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and offers the Request / Report Damage button.
+2. **Awaiting Your Approval**: Quotations and additional work awaiting your approval are listed here; tap a card to go to the related file.
+3. **My Files**: Your open files are shown here with status colour, progress and next step.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
+7. **Emergency**: In an emergency on your yacht, you can notify the on-call staff immediately with the Emergency button in this box or call the 24/7 Support Line.
 
 ## A2 Yacht Authorised Person
 
@@ -72,7 +74,7 @@ Roles: Corporate Customer User
 
 ### Home
 
-On this page you see at a glance the fleet summary, actions awaiting your approval and your organisation's files.
+On this page the Next Step card at the top shows what is expected from you, followed by the fleet summary, the actions awaiting your approval and your organisation's files.
 
 ### Fleet
 
@@ -103,12 +105,13 @@ On this page you see the monthly fleet and current account report and the servic
 
 ### First Use
 
-1. **Fleet Summary**: Your organisation's number of yachts, open files, work awaiting approval and yachts to be delivered this month are summarised here.
-2. **Awaiting Your Approval**: Actions within your approval limit are listed here; those exceeding the limit are sent to your organisation's authorised approver.
-3. **Our Files**: Your organisation's open files are shown here with status, progress and next step.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
+1. **Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and offers the Request / Report Damage button.
+2. **Fleet Summary**: Your organisation's number of yachts, open files, work awaiting approval and yachts to be delivered this month are summarised here.
+3. **Awaiting Your Approval**: Actions within your approval limit are listed here; those exceeding the limit are sent to your organisation's authorised approver.
+4. **Our Files**: Your organisation's open files are shown here with status, progress and next step.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
 
 ## A4 Insurance Company
 
@@ -116,11 +119,11 @@ Roles: Insurance Company User
 
 ### Home
 
-On this page you see emergency response and price quotation approvals awaiting your action with their remaining time, the file summary and the files your company is a party to.
+On this page the Next Step card at the top shows the offer awaiting your decision, followed by your work list (pending offers, notifications and files); you open the damage notification and instruction change forms with a button.
 
 ### Files
 
-On this page you see the files your company is a party to and search by claim file no, LGM file no or yacht name.
+On this page the files your company is party to appear in the work list on the home page with damage file no, LGM file no, yacht, status, progress and warranty.
 
 ### File Details
 
@@ -146,13 +149,17 @@ On this page you see your personal details and edit your language preference.
 - **Object**: Your objection to the reconciliation report is recorded; items not objected to within the deadline are deemed reconciled.
 - **Save**: Your language preference is saved.
 
+### First Use
+
+1. **Next Step**: The most urgent offer awaiting your decision is shown here; Review Offer opens its items. If no offer is pending, the card offers the new damage notification button.
+
 ## A5 Insurance Loss Adjuster
 
 Roles: Insurance Company User
 
 ### Home
 
-On this page you see at a glance the price quotations awaiting your approval, invitations awaiting response and the files you are assigned to.
+On this page the Next Step card at the top shows the offer awaiting your decision, followed by invitations awaiting your reply and the files you are assigned to.
 
 ### Files
 
@@ -181,11 +188,12 @@ On this page you see your personal details and choose your preferred language.
 
 ### First Use
 
-1. **Awaiting Your Approval**: Price quotations awaiting your approval are listed here with remaining time; tap a card to go to the quotation.
-2. **Invitations Awaiting Response**: Witness point, survey and part inspection invitations appear here; you report your attendance on the Invitations page.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
+1. **Next Step**: The most urgent offer awaiting your decision is shown here; Review Offer opens its items. If no offer is pending, the card offers the new damage notification button.
+2. **Awaiting Your Action**: Price quotations awaiting your approval are listed here with remaining time; tap a card to go to the quotation.
+3. **Invitations Awaiting Response**: Witness point, survey and part inspection invitations appear here; you report your attendance on the Invitations page.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
 
 ## A6 Insurance Agent and Broker
 
@@ -193,11 +201,7 @@ Roles: Broker, Agent, Yacht Broker, Captain
 
 ### Home
 
-On this page you see files awaiting an authorisation document, actions awaiting your approval, authorisation documents about to expire and your files.
-
-### Files
-
-On this page you see the files of the Yacht Owners on whose behalf you act and the authorisation document status for each file.
+On this page the Next Step card at the top shows what is expected from you (an offer decision or an authority document), followed by a single list of the files you are authorised for, with authority status and progress.
 
 ### File Details
 
@@ -205,7 +209,7 @@ On this page you see the file's authorisation document status, appointments and 
 
 ### Authorisation Documents
 
-On this page you see the scope, limit and validity of the authorisation documents you received from Yacht Owners, and upload new or renewed documents.
+On this page you see the scope, limit and term of the authority documents received from yacht owners and upload new or renewed documents; authority documents are uploaded only on this page.
 
 ### Buttons
 
@@ -215,12 +219,11 @@ On this page you see the scope, limit and validity of the authorisation document
 
 ### First Use
 
-1. **Awaiting Your Approval**: Approvals within the scope and limit of your authorisation document are listed here.
-2. **Files Awaiting Authorisation Document**: Files for which the authorisation document has not yet arrived appear here; approval actions in these files are forwarded to the Yacht Owner.
-3. **About to Expire**: Authorisation documents about to expire appear here with the days remaining and expiry date.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
+1. **Next Step**: The offer awaiting your decision or the authority document expected from you is shown here; the button takes you to the offer or to the Authority Documents page.
+2. **My Files**: The files you are authorised for appear in a single list with authority status, end date and progress report.
+3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
 
 ## A7 Solution Partner
 
@@ -228,15 +231,11 @@ Roles: Firm Authorised Person
 
 ### Home
 
-On this page you see at a glance the work orders awaiting your action, report and quotation deadlines, active work orders and quick actions.
-
-### Work Orders
-
-On this page you see the work orders given to your firm by type, and search by work order number or yacht name.
+On this page the Next Step card at the top shows what is expected from you, followed by items awaiting your action and all your work orders in a single list; closed work orders stay collapsed below the list.
 
 ### Work Order Details
 
-On this page you review the work order scope, report your acceptance of the task and move on to the work steps after acceptance.
+On this page the work order proceeds step by step: Reply, Progress and Photos, Report and Progress Payment. Only the current step is open; mandatory items such as safety requirements and benefit request reporting appear inside the relevant step, and steps that do not apply are hidden.
 
 ### Daily Log
 
@@ -258,11 +257,12 @@ On this page you see your progress payments and account statement, your performa
 
 ### First Use
 
-1. **Awaiting Your Action**: Your work awaiting acceptance, report, quotation and response is listed here with remaining time; tap a card to go to the related work order.
-2. **Active Work Orders**: Your ongoing work orders are shown here with status and progress.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
+1. **Next Step**: The most urgent task expected from you (an emergency call, report, offer or work order reply) is shown here; the button takes you straight to it.
+2. **Awaiting Your Action**: Your work awaiting acceptance, report, quotation and response is listed here with remaining time; tap a card to go to the related work order.
+3. **My Work Orders**: Your open work orders appear in a single list with their status; Open takes you into the work order to complete the next step.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
 
 ## A8 Facility
 
@@ -270,7 +270,7 @@ Roles: Facility Authorised Person
 
 ### Home
 
-On this page you see at a glance the permit and appointment requests awaiting your response, the handover status of yachts and quick actions.
+On this page the Next Step card at the top shows the item awaiting your reply, followed by permit requests and yachts awaiting release in a single list, the work calendar, and invoices and facility rules in collapsed sections.
 
 ### Request Details
 
@@ -292,8 +292,8 @@ On this page you upload your invoices and follow their payment status, and manag
 
 ### First Use
 
-1. **Awaiting Response**: Site entry and work permit, haul-out appointment and stay extension requests are listed here; tap a card to respond.
-2. **Handover Status**: Yachts awaiting handover approval and released yachts appear here; the yacht does not leave until handover approval is received.
+1. **Next Step**: The most urgent request awaiting your reply is shown here; if nothing is pending, the card offers the invoice section.
+2. **My Pending Tasks**: Site access and work permit requests, haul-out appointment requests and yachts awaiting release approval appear here in a single list; a yacht does not leave before release approval.
 3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -304,7 +304,7 @@ Roles: Supplier User
 
 ### Home
 
-On this page you see at a glance the quotation requests, orders and non-conformities awaiting your response and upcoming shipments.
+On this page the Next Step card at the top shows what is expected from you, followed by orders awaiting acceptance, quotation requests and upcoming shipments in a single list.
 
 ### Quotation Request
 
@@ -328,8 +328,8 @@ On this page you enter your invoices, follow their payment status and access you
 
 ### First Use
 
-1. **Awaiting Response**: Quotation requests, new orders and non-conformity responses are listed here with remaining time; tap a card to go to the related record.
-2. **Upcoming Shipments**: The delivery date and place of the orders you accepted appear here.
+1. **Next Step**: The most urgent task expected from you (order acceptance, quotation or shipment) is shown here; the button takes you straight to it.
+2. **My Pending Tasks**: Orders awaiting acceptance, quotation requests and orders to ship within 7 days appear here in a single list, most urgent first.
 3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -395,9 +395,9 @@ On this page you request, with justification, that the file's priority be downgr
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
-## A11 Operations Supervisor
+## A11 Operations Manager
 
-Roles: Operations Supervisor
+Roles: Operations Manager
 
 ### Today
 
@@ -436,9 +436,9 @@ On this page you follow the capacity load of the File Managers under your superv
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
-## A12 Deputy Operations Manager
+## A12 Operations Manager
 
-Roles: Deputy Operations Manager
+Roles: Operations Manager
 
 ### Today
 
@@ -577,9 +577,9 @@ On this page you request, with technical justification, that the file's priority
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
-## A15 Technical Supervisor
+## A15 Technical Manager
 
-Roles: Technical Supervisor
+Roles: Technical Manager
 
 ### Today
 
@@ -627,9 +627,9 @@ On this page you see your planned location and appointments for the next 7 days 
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
-## A16 Deputy Technical Manager
+## A16 Technical Manager
 
-Roles: Deputy Technical Manager
+Roles: Technical Manager
 
 ### Today
 
@@ -663,7 +663,7 @@ On this page, as deputy of the Technical Manager, you make Technical Specialist,
 - **Submit for Approval**: The report moves to final approval by the role indicated above.
 - **Return with Reason**: The report returns to the Technical Specialist and the Technical Supervisor with the justification you will write.
 - **Edit Technical On-call**: The roster opens in which you edit branch and technical supervisor on-call duties.
-- **Send to Deputy Operations Manager**: The technical side of the on-call roster is forwarded to the Deputy Operations Manager; the combined roster is published with the Operations Manager's approval.
+- **Send to Operations Manager**: The technical side of the on-call roster is forwarded to the Deputy Operations Manager; the combined roster is published with the Operations Manager's approval.
 - **Open Sample**: The list of files selected for the monthly self-check opens.
 - **Approve**: The assignment is recorded as an instruction; the assigned person is notified.
 - **Change**: The field opens in which you select another Technical Specialist to replace the automatically assigned on-call Specialist.
@@ -726,9 +726,9 @@ On this page you follow Technical Specialist and Site Officer capacity, departme
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
-## A18 Procurement Officer
+## A18 Procurement Specialist
 
-Roles: Procurement Officer
+Roles: Procurement Specialist
 
 ### Today
 
@@ -768,9 +768,9 @@ On this page you record the incoming inspections of delivered material, send it 
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
-## A19 Procurement Supervisor
+## A19 Procurement Specialist
 
-Roles: Procurement Supervisor
+Roles: Procurement Specialist
 
 ### Today
 
@@ -805,9 +805,9 @@ On this page you follow the Procurement Officers' open orders, delayed deliverie
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A20 Deputy Procurement Manager
+## A20 Procurement Specialist
 
-Roles: Deputy Procurement Manager
+Roles: Procurement Specialist
 
 ### Today
 
@@ -843,9 +843,9 @@ On this page you follow department indicators and items with approaching shelf l
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A21 Procurement Management Manager
+## A21 Procurement Specialist
 
-Roles: Procurement Management Manager
+Roles: Procurement Specialist
 
 ### Today
 
@@ -882,9 +882,9 @@ On this page you assign owners to items on the procurement board, follow departm
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A22 Commercial Officer
+## A22 Accounting and Finance Specialist
 
-Roles: Accounting and Finance Officer (Commercial Officer)
+Roles: Accounting and Finance Specialist
 
 ### Today
 
@@ -919,9 +919,9 @@ On this page you follow the monthly insurance reconciliation and the corporate m
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A23 Site Officer
+## A23 Site Coordinator
 
-Roles: Site Officer
+Roles: Site Coordinator
 
 ### Today
 
@@ -956,7 +956,7 @@ On this page you verify the progress and acceptance evidence in the Solution Par
 - **Send to File Manager and Technical Specialist**: The damage report is forwarded with its photos to the roles indicated above.
 - **Take Guided Photo**: The camera opens with guidance showing the angle to shoot; the photo is added to the daily log.
 - **Close the Day**: The daily log is closed; obstacles are transferred to the open issues log.
-- **Send to Procurement Officer**: The incoming inspection result and photos are forwarded to the person indicated above.
+- **Send to Procurement Management Manager**: The incoming inspection result and photos are forwarded to the person indicated above.
 - **Approve**: Your verification of the evidenced items in the progress payment is recorded.
 - **Return with Reason**: The progress payment returns to the person who sent it to you with the justification you will write.
 
@@ -969,9 +969,9 @@ On this page you verify the progress and acceptance evidence in the Solution Par
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A24 Accounting and Finance Supervisor
+## A24 Accounting and Finance Specialist
 
-Roles: Accounting and Finance Supervisor
+Roles: Accounting and Finance Specialist
 
 ### Today
 
@@ -1012,9 +1012,9 @@ On this page you follow the collection stages, have expired quotations closed an
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A25 Deputy Accounting and Finance Manager
+## A25 Accounting and Finance Specialist
 
-Roles: Deputy Accounting and Finance Manager
+Roles: Accounting and Finance Specialist
 
 ### Today
 
@@ -1049,9 +1049,9 @@ On this page you follow the monthly current account reconciliation, open advance
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A26 Accounting and Finance Manager
+## A26 Accounting and Finance Specialist
 
-Roles: Accounting and Finance Manager
+Roles: Accounting and Finance Specialist
 
 ### Today
 
@@ -1132,9 +1132,9 @@ On this page you follow quotation conversion, budget and collection indicators, 
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A28 Human Resources Officer
+## A28 Human Resources Specialist
 
-Roles: Human Resources Officer
+Roles: Human Resources Specialist
 
 ### Today
 
@@ -1172,9 +1172,9 @@ On this page you send the month-end timesheet for approval, close the scorecard 
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A29 Human Resources Manager
+## A29 Human Resources Specialist
 
-Roles: Human Resources Manager
+Roles: Human Resources Specialist
 
 ### Today
 
@@ -1214,9 +1214,9 @@ On this page you publish internal announcements to LGM staff, decide on scorecar
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A30 Administrative Affairs Officer
+## A30 Administrative Affairs Specialist
 
-Roles: Administrative Affairs Officer
+Roles: Administrative Affairs Specialist
 
 ### Today
 
@@ -1255,9 +1255,9 @@ On this page you record custody handovers and returns, report a data breach when
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A31 Administrative Affairs Manager
+## A31 Administrative Affairs Specialist
 
-Roles: Administrative Affairs Manager
+Roles: Administrative Affairs Specialist
 
 ### Today
 
@@ -1295,9 +1295,9 @@ On this page you follow office service contracts and send renewal or termination
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A32 IT Support Officer
+## A32 IT Specialist
 
-Roles: IT Support Officer
+Roles: IT Specialist
 
 ### Today
 
@@ -1321,7 +1321,7 @@ On this page you record the quarterly corporate device check, send the monthly s
 - **Send to Deputy IT Manager**: The request goes to the list of the role indicated above for escalation.
 - **Close**: The request is closed; the button is enabled when the user confirms the solution.
 - **Send to Unit Manager**: The account recovery request whose identity confirmation is complete goes to the list of the role indicated above for approval.
-- **Send to Registry Officer**: The account recovery request of the organisation's authorised person goes to the list of the role indicated above for confirmation.
+- **Send to Firm Management Supervisor**: The account recovery request of the organisation's authorised person goes to the list of the role indicated above for confirmation.
 - **Send to Customer and Stakeholder Relations Department**: The account recovery request of the organisation's authorised person goes to the list of the role indicated above for confirmation.
 - **Save**: The screen lock and encryption check results of the devices are recorded.
 - **Send to Deputy IT Manager**: The monthly support statistics go to the list of the role indicated above.
@@ -1336,9 +1336,9 @@ On this page you record the quarterly corporate device check, send the monthly s
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A33 System Administrator
+## A33 IT Specialist
 
-Roles: System Administrator
+Roles: IT Specialist
 
 ### Today
 
@@ -1383,9 +1383,9 @@ On this page you implement access review decisions, carry out access closure and
 4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 5. **Help**: With this button you reach the guides and Information Technology support.
 
-## A34 Deputy IT Manager
+## A34 IT Specialist
 
-Roles: Deputy IT Manager
+Roles: IT Specialist
 
 ### Today
 
@@ -1439,9 +1439,9 @@ On this page, while deputising for the IT Manager, you conclude approvals addres
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Manager Approvals page.
 
-## A35 IT Manager
+## A35 IT Specialist
 
-Roles: IT Manager
+Roles: IT Specialist
 
 ### Today
 
@@ -1481,7 +1481,7 @@ On this page you conclude the work you carry out as deputy of the IT and Firm Ma
 - **Send Record Check Announcement**: After a restore, an announcement is sent asking users to check their records.
 - **Restrict Access**: Access to the affected system is restricted and the action is recorded.
 - **Send for Assessment**: The incident record is sent with the initial steps for assessment by the role indicated above.
-- **Send to IT and Firm Management Director**: The Monthly Support and Platform Incidents Report is sent to the role indicated above.
+- **Send to Strategy and Corporate Development Director**: The Monthly Support and Platform Incidents Report is sent to the role indicated above.
 - **Appoint Deputy**: The person you select is registered as deputy; their tasks pass to them during the delegation.
 
 ### First Use
@@ -1493,9 +1493,9 @@ On this page you conclude the work you carry out as deputy of the IT and Firm Ma
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card; tap the card to go to the Director Approvals page.
 
-## A36 Registry Officer
+## A36 Stakeholder Management Specialist
 
-Roles: Registry Officer
+Roles: Stakeholder Management Specialist
 
 ### Today
 
@@ -1549,9 +1549,9 @@ On this page you run the monthly registry data quality checks, follow records no
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach the guides and Information Technology support.
 
-## A37 Firm Management Supervisor
+## A37 Stakeholder Management Specialist
 
-Roles: Firm Management Supervisor
+Roles: Stakeholder Management Specialist
 
 ### Today
 
@@ -1607,9 +1607,9 @@ On this page you conclude the work you carry out on behalf of others in line wit
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A38 Deputy Firm Management Manager
+## A38 Stakeholder Management Specialist
 
-Roles: Deputy Firm Management Manager
+Roles: Stakeholder Management Specialist
 
 ### Today
 
@@ -1662,9 +1662,9 @@ On this page you conclude the work you carry out on behalf of others in line wit
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A39 Firm Management Manager
+## A39 Stakeholder Management Specialist
 
-Roles: Firm Management Manager
+Roles: Stakeholder Management Specialist
 
 ### Today
 
@@ -1708,7 +1708,7 @@ On this page you conclude the work you carry out on behalf of the Deputy Firm Ma
 - **Transfer to Related Record**: The request is transferred to the registry record you select and tracked with the record.
 - **Send Reminders**: An advisory reminder is sent to the firms on the list and the task is completed.
 - **Send Renewal Request**: A request is sent to the firm to renew the letter confirming no social security and tax debt.
-- **Send to IT and Firm Management Director**: The Firm Coverage Report is sent to the role indicated above.
+- **Send to Strategy and Corporate Development Director**: The Firm Coverage Report is sent to the role indicated above.
 - **Inform Accounting and Finance**: Recourse and set-off information is sent to the role indicated above.
 - **Send Coverage Report**: The candidate firm coverage report is sent to the role indicated above.
 - **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
@@ -1725,9 +1725,9 @@ On this page you conclude the work you carry out on behalf of the Deputy Firm Ma
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A40 IT and Firm Management Director
+## A40 Strategy and Stakeholder Relations Director
 
-Roles: IT and Firm Management Director
+Roles: Strategy and Stakeholder Relations Director
 
 ### Today
 
@@ -1849,7 +1849,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ## A42 Quality Specialist
 
-Roles: Quality Specialist (Quality Controller)
+Roles: Quality Specialist
 
 ### Today
 
@@ -1901,9 +1901,9 @@ On this page you carry out the checkpoints and re-inspections assigned to you on
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A43 Quality Supervisor
+## A43 Quality Specialist
 
-Roles: Quality Supervisor
+Roles: Quality Specialist
 
 ### Today
 
@@ -1946,9 +1946,9 @@ On this page you conclude the assignment, chain and inspection work you carry ou
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A44 Deputy Quality Manager
+## A44 Quality Specialist
 
-Roles: Deputy Quality Manager
+Roles: Quality Specialist
 
 ### Today
 
@@ -2000,9 +2000,9 @@ On this page you conclude the work you carry out on behalf of others in line wit
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A45 Quality Manager
+## A45 Quality Specialist
 
-Roles: Quality Manager
+Roles: Quality Specialist
 
 ### Today
 
@@ -2061,9 +2061,9 @@ On this page you conclude the work you carry out on behalf of others in line wit
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A46 OHS Officer
+## A46 Risk Specialist
 
-Roles: OHS Officer
+Roles: Risk Specialist
 
 ### Today
 
@@ -2120,9 +2120,9 @@ On this page you conclude the OHS Officer work of the staff member you deputise 
 6. **Help**: With this button you reach the guides and Information Technology support.
 7. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A47 Internal Auditor
+## A47 Risk Specialist
 
-Roles: Internal Auditor
+Roles: Risk Specialist
 
 ### Today
 
@@ -2171,9 +2171,9 @@ On this page you conclude the work of the role you deputise for with the "On Beh
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A48 Internal Audit Manager
+## A48 Risk Specialist
 
-Roles: Internal Audit Manager
+Roles: Risk Specialist
 
 ### Today
 
@@ -2221,9 +2221,9 @@ On this page you carry out the work of the Internal Auditor you deputise for in 
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A49 Risk and Quality Director
+## A49 Legal, Risk and Compliance Director
 
-Roles: Risk and Quality Director
+Roles: Legal, Risk and Compliance Director
 
 ### Today
 
@@ -2326,9 +2326,9 @@ On this page you carry out the work of the role you deputise for with the "On Be
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A51 Legal and Compliance Director
+## A51 Legal, Risk and Compliance Director
 
-Roles: Legal and Compliance Director
+Roles: Legal, Risk and Compliance Director
 
 ### Today
 
@@ -2387,9 +2387,9 @@ On this page you conclude the work you carry out on behalf of the Legal and Comp
 6. **Help**: With this button you reach the guides and Information Technology support.
 7. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A52 Deputy Customer and Stakeholder Relations Manager
+## A52 Customer and Stakeholder Development Specialist
 
-Roles: Deputy Customer and Stakeholder Relations Manager
+Roles: Customer and Stakeholder Development Specialist
 
 ### Today
 
@@ -2440,9 +2440,9 @@ On this page you conclude the work you carry out on behalf of the Customer and S
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A53 Customer and Stakeholder Relations Manager
+## A53 Customer and Stakeholder Development Specialist
 
-Roles: Customer and Stakeholder Relations Manager
+Roles: Customer and Stakeholder Development Specialist
 
 ### Today
 
@@ -2508,9 +2508,9 @@ On this page you conclude the work you carry out on behalf of others in line wit
 5. **Help**: With this button you reach the guides and Information Technology support.
 6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
-## A54 Strategy and Corporate Development Director
+## A54 Strategy and Stakeholder Relations Director
 
-Roles: Strategy and Corporate Development Director
+Roles: Strategy and Stakeholder Relations Director
 
 ### Today
 

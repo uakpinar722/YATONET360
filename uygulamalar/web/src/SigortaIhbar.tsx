@@ -8,8 +8,8 @@ import { Bolum, Talimat } from './BolumAciklama';
 const BOS = { hasarNo: '', policeNo: '', yatAdi: '', konum: '', ozet: '', sahipAd: '', sahipTel: '', yetkili: '', hizmet: '', yetkiSiniri: '', onayKanali: 'YATONET 360' };
 
 /** YG-438, YG-446: sigorta şirketi kullanıcısının hasar ihbarı (Sigorta Görevlendirmesi); hasar dosya no zorunlu, poliçe no isteğe bağlı. */
-export function SigortaIhbar({ sonra }: { sonra: () => void }) {
-  const [f, setF] = useState(BOS); const [m, setM] = useState(''); const [ac, setAc] = useState(false);
+export function SigortaIhbar({ sonra, acik = false }: { sonra: () => void; acik?: boolean }) { // EKS-7: ana sayfadaki düğmeyle açık gelir
+  const [f, setF] = useState(BOS); const [m, setM] = useState(''); const [ac, setAc] = useState(acik);
   const A = (k: keyof typeof BOS, et: string) => <><label htmlFor={`si-${k}`}>{et}</label><input id={`si-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
   return <details className="ozet" open={ac} onToggle={(e) => setAc((e.target as HTMLDetailsElement).open)}><summary>Hasar İhbarı / Görevlendirme</summary><Talimat b="Hasar İhbarı / Görevlendirme" />{m && <div className="not" role="status">{m}</div>}
     {A('hasarNo', 'Hasar Dosya No')}{A('policeNo', 'Poliçe No (Varsa)')}{A('yatAdi', 'Yat Adı')}{A('konum', 'Yatın Bulunduğu Yer')}
@@ -38,10 +38,10 @@ export function SigortaMutabakat() {
 }
 
 /** YG-446: sigorta kullanıcısı dosyadaki talimat değişikliğini portaldan bildirir; Talimat ve Karar Kayıtlarına yetkili kaynak olarak düşer. */
-export function SigortaTalimat({ dosyalar }: { dosyalar: { kimlik: string; ad: string }[] }) {
+export function SigortaTalimat({ dosyalar, acik = false }: { dosyalar: { kimlik: string; ad: string }[]; acik?: boolean }) { // EKS-7: ana sayfadaki düğmeyle açık gelir
   const [d, setD] = useState(''); const [x, setX] = useState(''); const [m, setM] = useState('');
   if (!dosyalar.length) return null;
-  return <details><summary>Talimat Değişikliği Bildir</summary><Talimat b="Talimat Değişikliği Bildir" />{m && <div className="not" role="status">{m}</div>}
+  return <details open={acik || undefined}><summary>Talimat Değişikliği Bildir</summary><Talimat b="Talimat Değişikliği Bildir" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="st-d">Dosya</label><select id="st-d" value={d} onChange={(e) => setD(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.ad}</option>)}</select>
     <label htmlFor="st-m">Talimat Değişikliği</label><textarea id="st-m" rows={2} value={x} onChange={(e) => setX(e.target.value)} />
     <button className="btn2 kucuk birincil" disabled={!d || !x.trim()} onClick={() => void istek(`/sigorta/dosya/${d}/talimat-degisikligi`, { metin: x }).then(() => { setM('Talimat değişikliğiniz iletildi.'); setX(''); }).catch((e) => setM(e.message))}>Gönder</button></details>;

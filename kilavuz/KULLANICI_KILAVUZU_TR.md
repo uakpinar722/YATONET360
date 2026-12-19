@@ -6,7 +6,7 @@ Roller: Müşteri Portal Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada onayınızı bekleyen işlemleri, dosyalarınızın durumunu ve hızlı işlemleri tek bakışta görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından onayınızı bekleyen işlemleri ve dosyalarınızı görür; yeni hasar veya bakım talebinizi tek Talep / Hasar Bildir düğmesiyle iletirsiniz.
 
 ### Dosya Özeti
 
@@ -26,15 +26,17 @@ Bu sayfada kişisel bilgilerinizi, tercih dilinizi, iletişim izinlerinizi ve h�
 - **Dosya Sorumlusuna Mesaj Gönder**: Mesajlar sayfasında bu dosyanın yazışması açılır; yazdığınız mesaj Dosya Sorumlunuza iletilir.
 - **Garanti Talebi Oluştur**: Garanti talebi formu açılır; talebiniz seçtiğiniz dosyaya bağlanarak LİMİT GLOBAL MARINE’a iletilir.
 - **Oturumu Kapat**: Oturumunuz kapanır ve giriş ekranına dönersiniz.
+- **Talep / Hasar Bildir**: Talep veya hasar bildirim formu açılır; bildirim türünü (hasar ya da bakım veya diğer talep) formun içinde seçersiniz.
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen teklif ve ek işler burada listelenir; karta dokunarak ilgili dosyaya geçebilirsiniz.
-2. **Dosyalarım**: Açık dosyalarınız durum rengi, ilerleme ve sonraki adımla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
-6. **Acil Durum**: Yatınızda acil bir durum olduğunda bu kutudaki Acil Durum düğmesiyle nöbetçiye hemen bildirim yapabilir veya 7/24 Destek Hattını arayabilirsiniz.
+1. **Sıradaki Adım**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen teklif ve ek işler burada listelenir; karta dokunarak ilgili dosyaya geçebilirsiniz.
+3. **Dosyalarım**: Açık dosyalarınız durum rengi, ilerleme ve sonraki adımla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
+7. **Acil Durum**: Yatınızda acil bir durum olduğunda bu kutudaki Acil Durum düğmesiyle nöbetçiye hemen bildirim yapabilir veya 7/24 Destek Hattını arayabilirsiniz.
 
 ## A2 Yat Yetkilisi
 
@@ -72,7 +74,7 @@ Roller: Kurumsal Müşteri Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada filo özetini, onayınızı bekleyen işlemleri ve kurumunuzun dosyalarını tek bakışta görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından filo özetini, onayınızı bekleyen işlemleri ve kurumunuzun dosyalarını görürsünüz.
 
 ### Filo
 
@@ -103,12 +105,13 @@ Bu sayfada aylık filo ve cari hesap raporunu ve hizmet seviyesi raporunu görü
 
 ### İlk Kullanım
 
-1. **Filo Özeti**: Kurumunuzun yat sayısı, açık dosyaları, onay bekleyen işleri ve bu ay teslim edilecek yatları burada özetlenir.
-2. **Onayınızı Bekleyenler**: Onay sınırınız içindeki işlemler burada listelenir; sınırı aşanlar kurumunuzun yetkili onaylayıcısına gönderilir.
-3. **Dosyalarımız**: Kurumunuzun açık dosyaları durum, ilerleme ve sonraki adımla burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
+1. **Sıradaki Adım**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir.
+2. **Filo Özeti**: Kurumunuzun yat sayısı, açık dosyaları, onay bekleyen işleri ve bu ay teslim edilecek yatları burada özetlenir.
+3. **Onayınızı Bekleyenler**: Onay sınırınız içindeki işlemler burada listelenir; sınırı aşanlar kurumunuzun yetkili onaylayıcısına gönderilir.
+4. **Dosyalarımız**: Kurumunuzun açık dosyaları durum, ilerleme ve sonraki adımla burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
 
 ## A4 Sigorta Şirketi
 
@@ -116,11 +119,11 @@ Roller: Sigorta Şirketi Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada işleminizi bekleyen acil müdahale ve fiyat teklifi onaylarını kalan süreleriyle, dosya özetini ve şirketinizin taraf olduğu dosyaları görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında kararınızı bekleyen teklifi, ardından iş listenizi (bekleyen teklifler, ihbarlar ve dosyalar) görürsünüz; hasar ihbarı ve talimat değişikliği formlarını düğmeyle açarsınız.
 
 ### Dosyalar
 
-Bu sayfada şirketinizin taraf olduğu dosyaları görür, hasar dosya no, LGM dosya no veya yat adıyla arama yaparsınız.
+Bu sayfada şirketinizin taraf olduğu dosyalar ana sayfadaki iş listesinde hasar dosya no, LGM dosya no, yat, durum, ilerleme ve garantiyle görünür.
 
 ### Dosya Ayrıntısı
 
@@ -146,13 +149,17 @@ Bu sayfada kişisel bilgilerinizi görür ve dil tercihinizi düzenlersiniz.
 - **İtiraz Et**: Mutabakat raporuna itirazınız kayda geçer; süresinde itiraz edilmeyen kalemler mutabık sayılır.
 - **Kaydet**: Dil tercihiniz kaydedilir.
 
+### İlk Kullanım
+
+1. **Sıradaki Adım**: Kararınızı bekleyen en acil teklif burada yazar; Teklifi İncele ile kalemleri açarsınız. Bekleyen teklif yoksa kart yeni hasar ihbarı düğmesini önerir.
+
 ## A5 Sigorta Eksperi
 
 Roller: Sigorta Şirketi Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada onayınızı bekleyen fiyat tekliflerini, yanıt bekleyen davetleri ve görevli olduğunuz dosyaları tek bakışta görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında kararınızı bekleyen teklifi, ardından yanıt bekleyen davetleri ve görevli olduğunuz dosyaları görürsünüz.
 
 ### Dosyalar
 
@@ -181,11 +188,12 @@ Bu sayfada kişisel bilgilerinizi görür ve tercih dilinizi seçersiniz.
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen fiyat teklifleri kalan süreyle burada listelenir; karta dokunarak teklife geçebilirsiniz.
-2. **Yanıt Bekleyen Davetler**: Tanıklık noktası, keşif ve parça incelemesi davetleri burada görünür; katılım durumunuzu Davetler sayfasında bildirirsiniz.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
+1. **Sıradaki Adım**: Kararınızı bekleyen en acil teklif burada yazar; Teklifi İncele ile kalemleri açarsınız. Bekleyen teklif yoksa kart yeni hasar ihbarı düğmesini önerir.
+2. **İşleminizi Bekleyenler**: Onayınızı bekleyen fiyat teklifleri kalan süreyle burada listelenir; karta dokunarak teklife geçebilirsiniz.
+3. **Yanıt Bekleyen Davetler**: Tanıklık noktası, keşif ve parça incelemesi davetleri burada görünür; katılım durumunuzu Davetler sayfasında bildirirsiniz.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
 
 ## A6 Sigorta Acentesi ve Brokeri
 
@@ -193,11 +201,7 @@ Roller: Broker, Acente, Yat Brokeri, Kaptan
 
 ### Ana Sayfa
 
-Bu sayfada yetki belgesi bekleyen dosyaları, onayınızı bekleyen işlemleri, süresi dolmak üzere olan yetki belgelerini ve dosyalarınızı görürsünüz.
-
-### Dosyalar
-
-Bu sayfada adına işlem yaptığınız yat sahiplerinin dosyalarını ve her dosyadaki yetki belgesi durumunu görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi (teklif kararı veya yetki belgesi), ardından yetkili olduğunuz dosyaları yetki durumu ve ilerlemeyle tek listede görürsünüz.
 
 ### Dosya Ayrıntısı
 
@@ -205,7 +209,7 @@ Bu sayfada dosyanın yetki belgesi durumunu, randevularını ve belgelerini gör
 
 ### Yetki Belgeleri
 
-Bu sayfada yat sahiplerinden aldığınız yetki belgelerinin kapsamını, limitini ve süresini görür, yeni veya yenilenmiş belge yüklersiniz.
+Bu sayfada yat sahiplerinden aldığınız yetki belgelerinin kapsamını, limitini ve süresini görür, yeni veya yenilenmiş belge yüklersiniz; yetki belgesi yalnız bu sayfadan yüklenir.
 
 ### Düğmeler
 
@@ -215,12 +219,11 @@ Bu sayfada yat sahiplerinden aldığınız yetki belgelerinin kapsamını, limit
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Yetki belgenizin kapsamı ve limiti içindeki onaylar burada listelenir.
-2. **Yetki Belgesi Bekleyen Dosyalar**: Yetki belgesi henüz ulaşmamış dosyalar burada görünür; bu dosyalarda onay işlemleri yat sahibine iletilir.
-3. **Süresi Dolmak Üzere**: Süresi dolmak üzere olan yetki belgeleri kalan gün ve son tarihle burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
+1. **Sıradaki Adım**: Kararınızı bekleyen teklif veya sizden beklenen yetki belgesi burada yazar; düğme sizi teklife ya da Yetki Belgeleri sayfasına götürür.
+2. **Dosyalarım**: Yetkili olduğunuz dosyalar yetki durumu, bitiş tarihi ve ilerleme raporuyla tek listede görünür.
+3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
 
 ## A7 Çözüm Ortağı
 
@@ -228,15 +231,11 @@ Roller: Firma Yetkilisi
 
 ### Ana Sayfa
 
-Bu sayfada işleminizi bekleyen iş emirlerini, rapor ve teklif sürelerini, aktif iş emirlerini ve hızlı işlemleri tek bakışta görürsünüz.
-
-### İş Emirleri
-
-Bu sayfada firmanıza verilen iş emirlerini türleriyle görür, iş emri numarası veya yat adıyla ararsınız.
+Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından işleminizi bekleyenleri ve tüm iş emirlerinizi tek listede görürsünüz; kapanan iş emirleri listenin altında kapalı durur.
 
 ### İş Emri Ayrıntısı
 
-Bu sayfada iş emrinin kapsamını inceler, görev kabulünüzü bildirir ve kabulden sonra iş adımlarına geçersiniz.
+Bu sayfada iş emri adım adım ilerler: Yanıt, İlerleme ve Fotoğraf, Rapor ve Hakediş. Yalnız sıradaki adım açık gelir; güvenlik gereği ve menfaat bildirimi gibi zorunlu işler ilgili adımın içinde yazar, iş emrine uymayan adım gösterilmez.
 
 ### Günlük Kayıt
 
@@ -258,11 +257,12 @@ Bu sayfada hakediş ve cari ekstrenizi, performans karnenizi ve firma yönetimi 
 
 ### İlk Kullanım
 
-1. **İşleminizi Bekleyenler**: Kabul, rapor, teklif ve yanıt bekleyen işleriniz kalan süreyle burada listelenir; karta dokunarak ilgili iş emrine geçebilirsiniz.
-2. **Aktif İş Emirleri**: Devam eden iş emirleriniz durum ve ilerlemeyle burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
+1. **Sıradaki Adım**: Sizden beklenen en acil iş (acil çağrı, rapor, teklif veya iş emri yanıtı) burada yazar; düğme sizi doğrudan o işe götürür.
+2. **İşleminizi Bekleyenler**: Kabul, rapor, teklif ve yanıt bekleyen işleriniz kalan süreyle burada listelenir; karta dokunarak ilgili iş emrine geçebilirsiniz.
+3. **İş Emirlerim**: Açık iş emirleriniz durumuyla tek listede görünür; Aç ile iş emrini açıp sıradaki adımı tamamlarsınız.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
 
 ## A8 Tesis
 
@@ -270,7 +270,7 @@ Roller: Tesis Yetkilisi
 
 ### Ana Sayfa
 
-Bu sayfada yanıtınızı bekleyen izin ve randevu taleplerini, yatların teslim durumunu ve hızlı işlemleri tek bakışta görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında yanıtınızı bekleyen işi, ardından izin talepleri ve teslim bekleyen yatları tek listede, iş takvimini ve kapalı bölümlerde faturalar ile tesis kurallarını görürsünüz.
 
 ### Talep Ayrıntısı
 
@@ -292,8 +292,8 @@ Bu sayfada faturalarınızı yükleyip ödeme durumunu izler, tesis kuralların�
 
 ### İlk Kullanım
 
-1. **Yanıt Bekleyenler**: Saha giriş ve çalışma izni, çekek randevusu ve kalış uzatma talepleri burada listelenir; karta dokunarak yanıt verebilirsiniz.
-2. **Teslim Durumu**: Teslim onayı beklenen ve serbest bırakılan yatlar burada görünür; teslim onayı gelmeden yatın çıkışı yapılmaz.
+1. **Sıradaki Adım**: Yanıtınızı bekleyen en acil talep burada yazar; bekleyen talep yoksa kart fatura gönderme bölümünü önerir.
+2. **Bekleyen İşlerim**: Saha giriş ve çalışma izni, çekek randevusu talepleri ile teslim onayı beklenen yatlar burada tek listede görünür; teslim onayı gelmeden yatın çıkışı yapılmaz.
 3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -304,7 +304,7 @@ Roller: Tedarikçi Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada yanıtınızı bekleyen teklif talepleri, siparişler ve uygunsuzluklar ile yaklaşan sevkiyatları tek bakışta görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından kabul bekleyen siparişleri, teklif taleplerini ve yaklaşan sevkiyatları tek listede görürsünüz.
 
 ### Teklif Talebi
 
@@ -328,8 +328,8 @@ Bu sayfada faturalarınızı girer, ödeme durumunu izler ve firma yönetimi iş
 
 ### İlk Kullanım
 
-1. **Yanıt Bekleyenler**: Teklif talepleri, yeni siparişler ve uygunsuzluk yanıtları kalan süreyle burada listelenir; karta dokunarak ilgili kayda geçebilirsiniz.
-2. **Yaklaşan Sevkiyatlar**: Kabul ettiğiniz siparişlerin teslim tarihi ve yeri burada görünür.
+1. **Sıradaki Adım**: Sizden beklenen en acil iş (sipariş kabulü, teklif veya sevkiyat) burada yazar; düğme sizi doğrudan o işe götürür.
+2. **Bekleyen İşlerim**: Kabul bekleyen siparişler, teklif talepleri ve 7 gün içinde sevk edilmesi gereken siparişler burada tek listede, en acilden başlayarak görünür.
 3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -344,7 +344,7 @@ Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya 
 
 ### Dosyalarım
 
-Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz.
+Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz.
 
 ### Gelen Kutusu
 
@@ -372,9 +372,9 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 - **Firma Değiştir**: Firma seçimi açılır; iş emrini kabul etmeyen firmanın yerine başka bir firma seçersiniz.
 - **Yanıtla**: Yardım talebine yanıt yazacağınız alan açılır.
 - **Yeni Tarih ve Gerekçe Gir**: Gecikmiş görevin yeni hedef tarihini ve gerekçesini gireceğiniz alan açılır; girişiniz kayda geçer.
-- **Onaya Gönder**: Talebiniz gerekçesiyle Hukuk ve Uyum Direktörünün onay listesine düşer; karar size bildirilir.
+- **Onaya Gönder**: Talebiniz gerekçesiyle Hukuk, Risk ve Uyum Direktörünün onay listesine düşer; karar size bildirilir.
 - **Dosya Bilgisini Gönder**: Dosya bilgisi ve kanıtlar, şikâyet kaydına bağlanarak yukarıda belirtilen role iletilir.
-- **Vefat İşaretini Kaydet**: Vefat işareti dosyaya işlenir; otomatik mesajlar, ödeme hatırlatması ve Yazılı İhtar durur, açık alacak Hukuk ve Uyum Direktörünün görevine bağlanır.
+- **Vefat İşaretini Kaydet**: Vefat işareti dosyaya işlenir; otomatik mesajlar, ödeme hatırlatması ve Yazılı İhtar durur, açık alacak Hukuk, Risk ve Uyum Direktörünün görevine bağlanır.
 - **Öncelik Düşürme Talebi**: Dosyanın önceliğini gerekçeyle düşürme talebi formu açılır.
 - **Uzatma Talep Et**: Uzatma talebiniz gerekçesiyle yukarıda belirtilen rolün onay listesine düşer; karar verilene kadar mevcut koşul bitiş tarihi geçerlidir.
 - **Yeni Dosya Aç**: Mesaj için yeni dosya açılır ve mesaj bu dosyaya bağlanır.
@@ -383,7 +383,7 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 - **Dosyayı Aç**: Mesajın bağlı olduğu dosya açılır.
 - **Onayla**: Önerilen toplantı zamanı onaylanır; katılımcılara görüntülü bağlantılı davet gönderilir.
 - **Kararı Ekle**: Yazdığınız karar, seçtiğiniz aktarım hedefiyle karar listesine eklenir.
-- **Kaydet**: Kararlar kaydedilir; aktarım hedeflerine görevler açılır, Teknik Yönetici ve Muhasebe ve Finans Yöneticisine bilgi gider.
+- **Kaydet**: Kararlar kaydedilir; aktarım hedeflerine görevler açılır, Teknik Müdür ve Muhasebe ve Finans Uzmanına bilgi gider.
 - **Onaya Gönder**: Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir.
 
 ### İlk Kullanım
@@ -395,9 +395,9 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
-## A11 Operasyon Yöneticisi
+## A11 Operasyon Müdürü
 
-Roller: Operasyon Yöneticisi
+Roller: Operasyon Müdürü
 
 ### Bugün
 
@@ -423,7 +423,7 @@ Bu sayfada gözetiminizdeki Dosya Sorumlularının kapasite yükünü ve ekibin 
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **Onayla**: Onayınız kayda geçer; Teknik Yönetici de onaylarsa öncelik düşer.
+- **Onayla**: Onayınız kayda geçer; Teknik Müdür de onaylarsa öncelik düşer.
 - **Gözetim Notu Ekle**: Dosyaya gözetim notunuzu yazacağınız alan açılır; not dosyaya kaydedilir.
 - **Operasyon Müdürüne Gönder**: Kapasite dengeleme öneriniz Operasyon Müdürüne iletilir; atamayı Operasyon Müdürü yapar.
 
@@ -436,9 +436,9 @@ Bu sayfada gözetiminizdeki Dosya Sorumlularının kapasite yükünü ve ekibin 
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
-## A12 Operasyon Müdür Yardımcısı
+## A12 Operasyon Müdürü
 
-Roller: Operasyon Müdür Yardımcısı
+Roller: Operasyon Müdürü
 
 ### Bugün
 
@@ -450,15 +450,15 @@ Bu sayfada müdürlükteki bütün açık dosyaları süre durumuyla izler ve ka
 
 ### Onay Ayrıntısı
 
-Bu sayfada Operasyon Yöneticisinin kontrol ettiği Nihai Kapanış Özetini belgeleriyle inceler, onaylar veya gerekçeyle iade edersiniz.
+Bu sayfada Operasyon Müdürünün kontrol ettiği Nihai Kapanış Özetini belgeleriyle inceler, onaylar veya gerekçeyle iade edersiniz.
 
 ### Ekip
 
-Bu sayfada ekibin konum planını, Operasyon Yöneticilerinin gözetim kayıtlarını ve yeni Dosya Sorumlularını izler, nöbet çizelgesini hazırlayıp onaya sunarsınız.
+Bu sayfada ekibin konum planını, Operasyon Müdürlerinin gözetim kayıtlarını ve yeni Dosya Sorumlularını izler, nöbet çizelgesini hazırlayıp onaya sunarsınız.
 
 ### Atama (Vekâlet)
 
-Bu sayfada Operasyon Müdürü vekili olarak dosyalara YATONET önerisiyle Dosya Sorumlusu ve Operasyon Yöneticisi atarsınız.
+Bu sayfada Operasyon Müdürü vekili olarak dosyalara YATONET önerisiyle Dosya Sorumlusu ve Operasyon Müdürü atarsınız.
 
 ### Düğmeler
 
@@ -468,7 +468,7 @@ Bu sayfada Operasyon Müdürü vekili olarak dosyalara YATONET önerisiyle Dosya
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **Onayla**: Onayınız kayda geçer; Teknik Müdür Yardımcısı da onaylarsa öncelik düşer.
+- **Onayla**: Onayınız kayda geçer; Teknik Müdür da onaylarsa öncelik düşer.
 - **Onayla**: Özet onaylanır ve kapanış e-postasına eklenir.
 - **Çizelgeyi Düzenle**: Nöbet çizelgesi düzenlenmek üzere açılır; çizelge haftalık 45 saat sınırı ve art arda nöbet kuralına göre sistemce denetlenir.
 - **Onaya Gönder**: Hazırladığınız nöbet çizelgesi yukarıda belirtilen rolün onay listesine düşer; onayla birlikte yayımlanır.
@@ -493,7 +493,7 @@ Bu sayfada süresi yaklaşan işlerinizi, nöbet çağrılarını, atama bekleye
 
 ### Kuyruk ve Atama
 
-Bu sayfada talep kuyruğunu önem sırasıyla izler, YATONET önerisiyle Dosya Sorumlusu, Operasyon Yöneticisi ve yedek atamasını yaparsınız.
+Bu sayfada talep kuyruğunu önem sırasıyla izler, YATONET önerisiyle Dosya Sorumlusu, Operasyon Müdürü ve yedek atamasını yaparsınız.
 
 ### Kararlar
 
@@ -521,7 +521,7 @@ Bu sayfada müdürlüğün dosya özetini, süreyi aşan ve sahipsiz görevleri,
 - **Onayla**: Seçiminiz kayda geçer: görevde seçtiğiniz sorumlu ve yeni tarih-saat işlenir, nöbet çizelgesi onayla birlikte yayımlanır.
 - **Onaya Gönder**: Talep yukarıda belirtilen iki role aynı anda iletilir; iki onay birbirini beklemeden verilir ve yerel firma yalnız bu dosya için görevlendirilir.
 - **Dengeleme Kararı Ver**: Kapasite yükü yüksek kişilerin işlerini yeniden dağıtacağınız dengeleme kararı açılır.
-- **Çizelgeyi Görüntüle**: Operasyon Müdür Yardımcısının hazırladığı nöbet çizelgesi açılır.
+- **Çizelgeyi Görüntüle**: Operasyon Müdürünün hazırladığı nöbet çizelgesi açılır.
 
 ### İlk Kullanım
 
@@ -577,9 +577,9 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini te
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
-## A15 Teknik Yönetici
+## A15 Teknik Müdür
 
-Roller: Teknik Yönetici
+Roller: Teknik Müdür
 
 ### Bugün
 
@@ -616,7 +616,7 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 - **Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana geri döner.
 - **Onayla**: Cetvel “Onaylandı” durumuna geçer ve teklif hazırlığında kullanılır.
 - **Görüşü Gönder**: Teknik görüşünüz şikâyet kaydına bağlanarak yukarıda belirtilen role iletilir.
-- **Serbest Bırak**: Onayınız kayda geçer; Kalite Müdürünün onayıyla birlikte kontrol noktası serbest bırakılır ve sonraki iş adımı açılır.
+- **Serbest Bırak**: Onayınız kayda geçer; Hukuk, Risk ve Uyum Direktörünün onayıyla birlikte kontrol noktası serbest bırakılır ve sonraki iş adımı açılır.
 
 ### İlk Kullanım
 
@@ -627,9 +627,9 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
-## A16 Teknik Müdür Yardımcısı
+## A16 Teknik Müdür
 
-Roller: Teknik Müdür Yardımcısı
+Roller: Teknik Müdür
 
 ### Bugün
 
@@ -641,7 +641,7 @@ Bu sayfada Teknik Müdürlükteki açık dosyaları teknik rapor durumuyla izler
 
 ### Teknik Rapor Kontrolü
 
-Bu sayfada Teknik Yöneticinin kontrol edip sunduğu teknik raporu inceler, onaya gönderir veya gerekçeyle iade edersiniz.
+Bu sayfada Teknik Müdürün kontrol edip sunduğu teknik raporu inceler, onaya gönderir veya gerekçeyle iade edersiniz.
 
 ### Ekip
 
@@ -649,7 +649,7 @@ Bu sayfada açık uygunsuzlukları, süresi yaklaşan belge ve yetkilendirmeleri
 
 ### Atama (Vekâlet)
 
-Bu sayfada Teknik Müdür vekili olarak Teknik Uzman, Teknik Yönetici ve Saha Sorumlusu atamalarını ve nöbetçi Uzman atamasının onayını yaparsınız.
+Bu sayfada Teknik Müdür vekili olarak Teknik Uzman, Teknik Müdür ve Saha Koordinatörü atamalarını ve nöbetçi Uzman atamasının onayını yaparsınız.
 
 ### Düğmeler
 
@@ -659,11 +659,11 @@ Bu sayfada Teknik Müdür vekili olarak Teknik Uzman, Teknik Yönetici ve Saha S
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **Onayla**: Onayınız kayda geçer; Operasyon Müdür Yardımcısı da onaylarsa öncelik düşer.
+- **Onayla**: Onayınız kayda geçer; Operasyon Müdürü da onaylarsa öncelik düşer.
 - **Onaya Gönder**: Rapor yukarıda belirtilen rolün son onayına geçer.
-- **Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana ve Teknik Yöneticiye geri döner.
+- **Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana ve Teknik Müdüre geri döner.
 - **Teknik Nöbetleri Düzenle**: Branş ve teknik yönetici nöbetlerini düzenleyeceğiniz çizelge açılır.
-- **Operasyon Müdür Yardımcısına Gönder**: Nöbet çizelgesinin teknik tarafı Operasyon Müdür Yardımcısına iletilir; birleştirilen çizelge Operasyon Müdürünün onayıyla yayımlanır.
+- **Operasyon Müdürüne Gönder**: Nöbet çizelgesinin teknik tarafı Operasyon Müdürüne iletilir; birleştirilen çizelge Operasyon Müdürünün onayıyla yayımlanır.
 - **Örneklemi Aç**: Aylık öz kontrol için seçilen dosyaların listesi açılır.
 - **Onayla**: Atama talimat olarak kayda geçer; atanan kişiye bildirim gönderilir.
 - **Değiştir**: Otomatik atanan nöbetçi Uzmanın yerine başka bir Teknik Uzman seçeceğiniz alan açılır.
@@ -687,7 +687,7 @@ Bu sayfada süresi yaklaşan işlerinizi, müdürlük uyarılarını, iş emirle
 
 ### Atama
 
-Bu sayfada teknik atama kuyruğunu önem sırasıyla izler, YATONET önerisiyle teknik atamaları, nöbetçi Uzman onayını ve Saha Sorumlusu atamasını yaparsınız.
+Bu sayfada teknik atama kuyruğunu önem sırasıyla izler, YATONET önerisiyle teknik atamaları, nöbetçi Uzman onayını ve Saha Koordinatörü atamasını yaparsınız.
 
 ### Teknik Rapor Onayı
 
@@ -699,7 +699,7 @@ Bu sayfada teklif onayına gelen dosyanın zorluk katsayısını ölçütlere ve
 
 ### Müdürlük
 
-Bu sayfada Teknik Uzman ve Saha Sorumlusu kapasitesini, müdürlük göstergelerini ve ekip konum planını izlersiniz.
+Bu sayfada Teknik Uzman ve Saha Koordinatörü kapasitesini, müdürlük göstergelerini ve ekip konum planını izlersiniz.
 
 ### Düğmeler
 
@@ -726,9 +726,9 @@ Bu sayfada Teknik Uzman ve Saha Sorumlusu kapasitesini, müdürlük göstergeler
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
-## A18 Tedarik Sorumlusu
+## A18 Tedarik Uzmanı
 
-Roller: Tedarik Sorumlusu
+Roller: Tedarik Uzmanı
 
 ### Bugün
 
@@ -756,7 +756,7 @@ Bu sayfada teslim edilen malzemenin giriş kontrollerini kaydeder, teknik kontro
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 - **Onaya Gönder**: Seçiminiz gerekçesiyle yukarıda belirtilen rolün kontrolüne geçer; son onay makamı tutara göre sistemce belirlenir.
 - **Belge Yükle**: Sertifika ve uygunluk belgesini yükleyeceğiniz dosya seçimi açılır.
-- **Saha Sorumlusuna Gönder**: Giriş kaydı teknik kontrol için Saha Sorumlusunun listesine düşer; sonuç Siparişlerim sayfasına kendiliğinden işlenir.
+- **Saha Koordinatörüne Gönder**: Giriş kaydı teknik kontrol için Saha Koordinatörünün listesine düşer; sonuç Siparişlerim sayfasına kendiliğinden işlenir.
 - **Karantinaya Al**: Ürün karantinaya alınır; sipariş durumu Karantina olarak işlenir.
 
 ### İlk Kullanım
@@ -768,9 +768,9 @@ Bu sayfada teslim edilen malzemenin giriş kontrollerini kaydeder, teknik kontro
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
-## A19 Tedarik Yöneticisi
+## A19 Tedarik Uzmanı
 
-Roller: Tedarik Yöneticisi
+Roller: Tedarik Uzmanı
 
 ### Bugün
 
@@ -778,7 +778,7 @@ Bu sayfada süresi yaklaşan işlerinizi, dağıtım bekleyen talepleri, onayın
 
 ### Talep Dağıtımı
 
-Bu sayfada gelen malzeme taleplerini önem sırasıyla görür, Tedarik Sorumlularına dağıtır ve teknik şartı eksik talepleri iade edersiniz.
+Bu sayfada gelen malzeme taleplerini önem sırasıyla görür, Tedarik Uzmanlarına dağıtır ve teknik şartı eksik talepleri iade edersiniz.
 
 ### Sipariş Onayı
 
@@ -786,28 +786,28 @@ Bu sayfada siparişi sistem kontrolleriyle inceler, uygun görüşünüzle onaya
 
 ### Ekip
 
-Bu sayfada Tedarik Sorumlularının açık sipariş, geciken teslim ve eksik belge durumunu, konum planını ve ekibin siparişlerini izlersiniz.
+Bu sayfada Tedarik Uzmanlarının açık sipariş, geciken teslim ve eksik belge durumunu, konum planını ve ekibin siparişlerini izlersiniz.
 
 ### Düğmeler
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **Onayla**: Talep, seçtiğiniz Tedarik Sorumlusunun listesine düşer.
+- **Onayla**: Talep, seçtiğiniz Tedarik Uzmanının listesine düşer.
 - **Gerekçeyle İade Et**: Teknik şartı eksik talep, yazacağınız gerekçeyle tamamlanmak üzere Teknik Uzmana geri döner.
 - **Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
 
 ### İlk Kullanım
 
 1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Dağıtım Bekleyen Talepler**: Tedarik Sorumlularına dağıtılacak malzeme talepleri kalan süreleriyle burada görünür.
+2. **Dağıtım Bekleyen Talepler**: Tedarik Uzmanlarına dağıtılacak malzeme talepleri kalan süreleriyle burada görünür.
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A20 Tedarik Müdür Yardımcısı
+## A20 Tedarik Uzmanı
 
-Roller: Tedarik Müdür Yardımcısı
+Roller: Tedarik Uzmanı
 
 ### Bugün
 
@@ -819,20 +819,20 @@ Bu sayfada siparişi sistem kontrolleriyle inceler, uygun görüşünüzle onaya
 
 ### Karantina ve İade
 
-Bu sayfada karantina ve iade kayıtlarını ve tedarikçi uygunsuzluklarını süreleriyle izler, kayıtlara Tedarik Sorumlusu atarsınız.
+Bu sayfada karantina ve iade kayıtlarını ve tedarikçi uygunsuzluklarını süreleriyle izler, kayıtlara Tedarik Uzmanı atarsınız.
 
 ### Müdürlük
 
-Bu sayfada müdürlük göstergelerini ve raf ömrü yaklaşan kalemleri izler, aylık tedarikçi performans verisini Tedarik Yönetimi Müdürüne gönderirsiniz.
+Bu sayfada müdürlük göstergelerini ve raf ömrü yaklaşan kalemleri izler, aylık tedarikçi performans verisini Tedarik Uzmanına gönderirsiniz.
 
 ### Düğmeler
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 - **Gerekçeyle İade Et**: Sipariş, Görüşünüz alanına yazdığınız gerekçeyle size gönderen kişiye geri döner.
-- **Onayla**: Kayıt, seçtiğiniz Tedarik Sorumlusunun listesine düşer.
+- **Onayla**: Kayıt, seçtiğiniz Tedarik Uzmanının listesine düşer.
 - **Veriyi Aç**: Aylık tedarikçi performans verisinin ayrıntısı açılır.
-- **Tedarik Yönetimi Müdürüne Gönder**: Aylık tedarikçi performans verisi Tedarik Yönetimi Müdürüne iletilir.
+- **Tedarik Uzmanına Gönder**: Aylık tedarikçi performans verisi Tedarik Uzmanına iletilir.
 
 ### İlk Kullanım
 
@@ -843,9 +843,9 @@ Bu sayfada müdürlük göstergelerini ve raf ömrü yaklaşan kalemleri izler, 
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A21 Tedarik Yönetimi Müdürü
+## A21 Tedarik Uzmanı
 
-Roller: Tedarik Yönetimi Müdürü
+Roller: Tedarik Uzmanı
 
 ### Bugün
 
@@ -882,9 +882,9 @@ Bu sayfada tedarik panosundaki konulara sorumlu atar, müdürlük göstergelerin
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A22 Ticari Sorumlu
+## A22 Muhasebe ve Finans Uzmanı
 
-Roller: Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)
+Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
@@ -919,9 +919,9 @@ Bu sayfada aylık sigorta mutabakatını ve kurumsal aylık filo ve cari hesap r
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A23 Saha Sorumlusu
+## A23 Saha Koordinatörü
 
-Roller: Saha Sorumlusu
+Roller: Saha Koordinatörü
 
 ### Bugün
 
@@ -941,7 +941,7 @@ Bu sayfada Çözüm Ortağının tesisten aldığı çalışma izni belgelerini 
 
 ### Giriş Kabulü
 
-Bu sayfada sahaya teslim edilen malzemenin giriş kontrolünü yapar ve sonucu Tedarik Sorumlusuna gönderirsiniz.
+Bu sayfada sahaya teslim edilen malzemenin giriş kontrolünü yapar ve sonucu Tedarik Uzmanına gönderirsiniz.
 
 ### Hakediş Doğrulama
 
@@ -949,14 +949,14 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 
 ### Düğmeler
 
-- **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı, CEO, İSG Sorumlusu ve Risk ve Kalite Direktörüne anlık bildirim gider.
+- **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı, CEO, Risk Uzmanı ve Hukuk, Risk ve Uyum Direktörüne anlık bildirim gider.
 - **Kaydet**: Günlük Saha Koordinasyonu (TPL-01) kaydı dosyaya işlenir.
 - **Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf hasar bildirimine eklenir.
 - **Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf giriş kontrolü kaydına eklenir.
 - **Dosya Sorumlusu ve Teknik Uzmana Gönder**: Hasar bildirimi, fotoğraflarıyla birlikte yukarıda belirtilen rollere iletilir.
 - **Yönlendirmeli Fotoğraf Çek**: Kamera, çekilecek açıyı gösteren yönlendirmeyle açılır; fotoğraf günlük kaydına eklenir.
 - **Günü Kapat**: Günlük kaydı kapatılır; engeller açık konu günlüğüne aktarılır.
-- **Tedarik Sorumlusuna Gönder**: Giriş kontrolü sonucu ve fotoğraflar yukarıda belirtilen kişiye iletilir.
+- **Tedarik Uzmanına Gönder**: Giriş kontrolü sonucu ve fotoğraflar yukarıda belirtilen kişiye iletilir.
 - **Onayla**: Hakedişteki kanıtlı kalemleri doğruladığınız kayda geçer.
 - **Gerekçeyle İade Et**: Hakediş, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 
@@ -969,9 +969,9 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A24 Muhasebe ve Finans Yöneticisi
+## A24 Muhasebe ve Finans Uzmanı
 
-Roller: Muhasebe ve Finans Yöneticisi
+Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
@@ -983,7 +983,7 @@ Bu sayfada fiyat teklifini sistem kontrol listesi ve kalemleriyle inceler, onaya
 
 ### Ekip ve Dağıtım
 
-Bu sayfada Ticari Sorumluların iş yükünü ve izin durumunu izler, gerektiğinde dosyaları yeniden dağıtırsınız.
+Bu sayfada Muhasebe ve Finans Uzmanlarının iş yükünü ve izin durumunu izler, gerektiğinde dosyaları yeniden dağıtırsınız.
 
 ### Tahsilat ve Mutabakat
 
@@ -993,28 +993,28 @@ Bu sayfada tahsilat basamaklarını izler, geçerliliği dolan teklifleri kapatt
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **Onayla**: Dosya, seçtiğiniz Ticari Sorumlunun listesine düşer.
+- **Onayla**: Dosya, seçtiğiniz Muhasebe ve Finans Uzmanının listesine düşer.
 - **Gerekçeyle İade Et**: Teklif, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
-- **Onayla**: Dosya, seçtiğiniz yeni Ticari Sorumluya aktarılır.
-- **Ticari Sorumluya Gönder**: Süresi dolan teklif, kapatılmak üzere yukarıda belirtilen kişinin listesine düşer.
+- **Onayla**: Dosya, seçtiğiniz yeni Muhasebe ve Finans Uzmanına aktarılır.
+- **Muhasebe ve Finans Uzmanına Gönder**: Süresi dolan teklif, kapatılmak üzere yukarıda belirtilen kişinin listesine düşer.
 - **Taslağı Aç**: RP-TIC-001 mutabakat raporu taslağı açılır.
 - **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
-- **Gerekçeyle İade Et**: Taslak, yazacağınız gerekçeyle düzeltilmek üzere hazırlayan Ticari Sorumluya geri döner.
+- **Gerekçeyle İade Et**: Taslak, yazacağınız gerekçeyle düzeltilmek üzere hazırlayan Muhasebe ve Finans Uzmanına geri döner.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 - **Listeyi Aç**: RP-TIC-002 listesinin ayrıntısı açılır.
 
 ### İlk Kullanım
 
 1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Atama Bekleyenler**: Keşif iş emri açılan ve Ticari Sorumlu ataması bekleyen dosyalar burada görünür.
+2. **Atama Bekleyenler**: Keşif iş emri açılan ve Muhasebe ve Finans Uzmanı ataması bekleyen dosyalar burada görünür.
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A25 Muhasebe ve Finans Müdür Yardımcısı
+## A25 Muhasebe ve Finans Uzmanı
 
-Roller: Muhasebe ve Finans Müdür Yardımcısı
+Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
@@ -1049,9 +1049,9 @@ Bu sayfada aylık cari mutabakatı, açık avansları ve ödeme takvimini izler,
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A26 Muhasebe ve Finans Müdürü
+## A26 Muhasebe ve Finans Uzmanı
 
-Roller: Muhasebe ve Finans Müdürü
+Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
@@ -1073,10 +1073,10 @@ Bu sayfada ön muhasebe aylık mutabakatını ve tevkifat KDV iade dosyasını i
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **Onayla**: Hesap kurtarma onayınız kayda geçer; işlem Bilgi İşlem Destek Sorumlusunca tamamlanır.
-- **Reddet**: Hesap kurtarma talebini reddettiğiniz kayda geçer; sonuç Bilgi İşlem Destek Sorumlusuna bildirilir.
+- **Onayla**: Hesap kurtarma onayınız kayda geçer; işlem Bilgi İşlem Uzmanınca tamamlanır.
+- **Reddet**: Hesap kurtarma talebini reddettiğiniz kayda geçer; sonuç Bilgi İşlem Uzmanına bildirilir.
 - **Onayla**: Onayınız kayda geçer; Ticari İşler Direktörü de onaylayınca talimat bankaya çift imzayla gönderilir.
-- **Gerekçeyle İade Et**: Ödeme talimatı, yukarıya yazdığınız gerekçeyle hazırlayan Ticari Sorumluya geri döner.
+- **Gerekçeyle İade Et**: Ödeme talimatı, yukarıya yazdığınız gerekçeyle hazırlayan Muhasebe ve Finans Uzmanına geri döner.
 - **Ticari İşler Direktörüne Gönder**: Aylık mali sonuçlar yukarıda belirtilen role iletilir.
 - **Görüş İste**: Talep, hukuki görüş için yukarıda belirtilen rolün listesine düşer; görüş geldiğinde size bildirilir.
 
@@ -1132,9 +1132,9 @@ Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, ayl�
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A28 İnsan Kaynakları Sorumlusu
+## A28 İnsan Kaynakları Uzmanı
 
-Roller: İnsan Kaynakları Sorumlusu
+Roller: İnsan Kaynakları Uzmanı
 
 ### Bugün
 
@@ -1172,9 +1172,9 @@ Bu sayfada ay sonu puantajını onaya gönderir, karne dönemini kapatır, karne
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A29 İnsan Kaynakları Müdürü
+## A29 İnsan Kaynakları Uzmanı
 
-Roller: İnsan Kaynakları Müdürü
+Roller: İnsan Kaynakları Uzmanı
 
 ### Bugün
 
@@ -1196,7 +1196,7 @@ Bu sayfada LGM personeline iç duyuru yayımlar, karne itirazlarını karara ba�
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **Onayla**: Onayınız kayda geçer; hesap kurtarma işlemi için talep Bilgi İşlem Destek Sorumlusuna döner.
+- **Onayla**: Onayınız kayda geçer; hesap kurtarma işlemi için talep Bilgi İşlem Uzmanına döner.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
 - **Onayla**: Personelin rol yetkisi açılır; düğme zorunlu eğitimler, oryantasyon ve üç simülasyon tamamlandığında etkinleşir.
 - **Planı Aç**: Yıllık eğitim planı açılır.
@@ -1214,9 +1214,9 @@ Bu sayfada LGM personeline iç duyuru yayımlar, karne itirazlarını karara ba�
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A30 İdari İşler Sorumlusu
+## A30 İdari İşler Uzmanı
 
-Roller: İdari İşler Sorumlusu
+Roller: İdari İşler Uzmanı
 
 ### Bugün
 
@@ -1224,7 +1224,7 @@ Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari tale
 
 ### Talepler
 
-Bu sayfada idari talepleri izler, satın alma talebini teknik şart, miktar ve fiyat kartıyla hazırlayarak İdari İşler Müdürüne gönderirsiniz.
+Bu sayfada idari talepleri izler, satın alma talebini teknik şart, miktar ve fiyat kartıyla hazırlayarak İdari İşler Uzmanına gönderirsiniz.
 
 ### Siparişler
 
@@ -1237,7 +1237,7 @@ Bu sayfada zimmet teslim ve iadelerini kaydeder, cihaz kaybında veri ihlali bil
 ### Düğmeler
 
 - **Fiyat Kartı Ekle**: Satın alma talebine yeni bir fiyat kartı satırı eklenir.
-- **İdari İşler Müdürüne Gönder**: Satın alma talebi, siparişe dönüştürülmek üzere yukarıda belirtilen rolün listesine düşer.
+- **İdari İşler Uzmanına Gönder**: Satın alma talebi, siparişe dönüştürülmek üzere yukarıda belirtilen rolün listesine düşer.
 - **Kaydet**: Teslim alınan malzemenin irsaliye ve fatura eşleşmesi kayda geçer.
 - **Listeyi Aç**: İdari tedarikçi listesi açılır.
 - **Kaydet**: Zimmet teslim veya iade hareketi varlık numarasına bağlı olarak kayda geçer.
@@ -1255,9 +1255,9 @@ Bu sayfada zimmet teslim ve iadelerini kaydeder, cihaz kaybında veri ihlali bil
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A31 İdari İşler Müdürü
+## A31 İdari İşler Uzmanı
 
-Roller: İdari İşler Müdürü
+Roller: İdari İşler Uzmanı
 
 ### Bugün
 
@@ -1290,14 +1290,14 @@ Bu sayfada ofis hizmet sözleşmelerini izler, yenileme veya fesih önerisini ve
 
 1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karttaki bağlantıyla işlem yapabilirsiniz.
 2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Gelen Satın Alma Talepleri**: İdari İşler Sorumlusunun hazırladığı talepler burada listelenir; karta dokunarak Sipariş Hazırlama sayfasına geçebilirsiniz.
+3. **Gelen Satın Alma Talepleri**: İdari İşler Uzmanının hazırladığı talepler burada listelenir; karta dokunarak Sipariş Hazırlama sayfasına geçebilirsiniz.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A32 Bilgi İşlem Destek Sorumlusu
+## A32 Bilgi İşlem Uzmanı
 
-Roller: Bilgi İşlem Destek Sorumlusu
+Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
@@ -1309,7 +1309,7 @@ Bu sayfada destek taleplerinin seviyesini belirler, yaptığınız işlemi kayde
 
 ### Hesap Kurtarma
 
-Bu sayfada iç kullanıcı hesap kurtarmasını birim Müdürünün onayına, dış kullanıcı hesap kurtarmasını kurum türüne göre Sicil Sorumlusunun veya Müşteri ve Paydaş İlişkileri Müdürlüğünün teyidine gönderirsiniz.
+Bu sayfada iç kullanıcı hesap kurtarmasını birim Müdürünün onayına, dış kullanıcı hesap kurtarmasını kurum türüne göre Paydaş Yönetimi Uzmanının veya Strateji ve Paydaş İlişkileri Direktörlüğünün teyidine gönderirsiniz.
 
 ### Cihaz ve Raporlar
 
@@ -1318,13 +1318,13 @@ Bu sayfada üç aylık kurumsal cihaz kontrolünü kaydeder, aylık destek istat
 ### Düğmeler
 
 - **Kaydet**: Seçtiğiniz seviye ve yaptığınız işlem talep kaydına işlenir.
-- **Bilgi İşlem Müdür Yardımcısına Gönder**: Talep, eskalasyon için yukarıda belirtilen rolün listesine düşer.
+- **Bilgi İşlem Uzmanına Gönder**: Talep, eskalasyon için yukarıda belirtilen rolün listesine düşer.
 - **Kapat**: Talep kapanır; düğme kullanıcı çözümü doğruladığında etkinleşir.
 - **Birim Müdürüne Gönder**: Kimlik teyidi tamamlanan hesap kurtarma talebi, onay için yukarıda belirtilen rolün listesine düşer.
-- **Sicil Sorumlusuna Gönder**: Kurum yetkilisinin hesap kurtarma talebi, teyit için yukarıda belirtilen rolün listesine düşer.
-- **Müşteri ve Paydaş İlişkileri Müdürlüğüne Gönder**: Kurum yetkilisinin hesap kurtarma talebi, teyit için yukarıda belirtilen rolün listesine düşer.
+- **Paydaş Yönetimi Uzmanına Gönder**: Kurum yetkilisinin hesap kurtarma talebi, teyit için yukarıda belirtilen rolün listesine düşer.
+- **Strateji ve Paydaş İlişkileri Direktörlüğüne Gönder**: Kurum yetkilisinin hesap kurtarma talebi, teyit için yukarıda belirtilen rolün listesine düşer.
 - **Kaydet**: Cihazların ekran kilidi ve şifreleme kontrol sonuçları kayda geçer.
-- **Bilgi İşlem Müdür Yardımcısına Gönder**: Aylık destek istatistiği yukarıda belirtilen rolün listesine düşer.
+- **Bilgi İşlem Uzmanına Gönder**: Aylık destek istatistiği yukarıda belirtilen rolün listesine düşer.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
 
 ### İlk Kullanım
@@ -1336,9 +1336,9 @@ Bu sayfada üç aylık kurumsal cihaz kontrolünü kaydeder, aylık destek istat
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A33 Sistem Yöneticisi
+## A33 Bilgi İşlem Uzmanı
 
-Roller: Sistem Yöneticisi
+Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
@@ -1369,7 +1369,7 @@ Bu sayfada erişim inceleme kararlarını uygular, ayrılışta erişim kapanı�
 - **Kontrolü Kaydet**: Haftalık hizmet hesabı ve anahtar kontrolünüz kayda geçer.
 - **Test Sonucunu Kaydet**: Gizli alan ve maskeleme testinin sonucu kayda geçer.
 - **Olay Kaydına Bağla**: Başarısız yedek işi olay kaydına bağlanarak kayda geçer.
-- **Bilgi İşlem Müdür Yardımcısına Gönder**: Geri yükleme testinin teknik adımları ve sonucu yukarıda belirtilen role gönderilir.
+- **Bilgi İşlem Uzmanına Gönder**: Geri yükleme testinin teknik adımları ve sonucu yukarıda belirtilen role gönderilir.
 - **Uygulandı Olarak Bildir**: Kararların uygulandığı ve etki testinin sonucu yukarıda belirtilen role bildirilir.
 - **Kapanışı Test Et ve Kaydet**: Ayrılan personelin erişimlerinin kapandığı test edilir ve sonuç kayda geçer.
 - **Oturumu Nöbetçiye Geçir**: Açık oturum nöbetçiye devredilir ve devir kayda geçer.
@@ -1383,9 +1383,9 @@ Bu sayfada erişim inceleme kararlarını uygular, ayrılışta erişim kapanı�
 4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A34 Bilgi İşlem Müdür Yardımcısı
+## A34 Bilgi İşlem Uzmanı
 
-Roller: Bilgi İşlem Müdür Yardımcısı
+Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
@@ -1409,13 +1409,13 @@ Bu sayfada ekibinizin konum planını, süre durumunu, karnesini ve izin durumun
 
 ### Müdür Onayları (Vekâlet)
 
-Bu sayfada Bilgi İşlem Müdürü vekâletinde Müdüre gelen onayları görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
+Bu sayfada Ticari İşler Direktörü vekâletinde Müdüre gelen onayları görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
 
 ### Düğmeler
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **Gerekçeyle İade Et**: Test sonucu, yazdığınız gerekçeyle yeniden test için Sistem Yöneticisine döner.
+- **Gerekçeyle İade Et**: Test sonucu, yazdığınız gerekçeyle yeniden test için Bilgi İşlem Uzmanına döner.
 - **Uygundur**: Teyidiniz kayda geçer; fiş belge kontrolü için yukarıda belirtilen rolün listesine düşer.
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
@@ -1439,9 +1439,9 @@ Bu sayfada Bilgi İşlem Müdürü vekâletinde Müdüre gelen onayları görev 
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Müdür Onayları sayfasında toplanır.
 
-## A35 Bilgi İşlem Müdürü
+## A35 Bilgi İşlem Uzmanı
 
-Roller: Bilgi İşlem Müdürü
+Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
@@ -1465,7 +1465,7 @@ Bu sayfada ekibinizin konum planını, süre durumunu, karnesini ve izin durumun
 
 ### Direktör Onayları (Vekâlet)
 
-Bu sayfada Bilgi Teknolojileri ve Firma Yönetimi Direktörü vekâletiyle yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
+Bu sayfada Ticari İşler Direktörü vekâletiyle yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
 
 ### Düğmeler
 
@@ -1481,7 +1481,7 @@ Bu sayfada Bilgi Teknolojileri ve Firma Yönetimi Direktörü vekâletiyle yür�
 - **Kayıt Kontrol Duyurusunu Gönder**: Geri yükleme sonrasında kullanıcılara kayıtlarını kontrol etmeleri için duyuru gönderilir.
 - **Erişimi Kısıtla**: Olaydan etkilenen sisteme erişim kısıtlanır ve işlem kayda geçer.
 - **Değerlendirmeye Gönder**: Olay kaydı, ilk adımlarla birlikte yukarıda belirtilen rolün değerlendirmesine gönderilir.
-- **Bilgi Teknolojileri ve Firma Yönetimi Direktörüne Gönder**: Aylık Destek ve Platform Olayları Raporu yukarıda belirtilen role gönderilir.
+- **Strateji ve Paydaş İlişkileri Direktörüne Gönder**: Aylık Destek ve Platform Olayları Raporu yukarıda belirtilen role gönderilir.
 - **Vekili Ata**: Seçtiğiniz kişi vekil olarak kaydedilir; görevleri vekâlet süresince ona geçer.
 
 ### İlk Kullanım
@@ -1493,9 +1493,9 @@ Bu sayfada Bilgi Teknolojileri ve Firma Yönetimi Direktörü vekâletiyle yür�
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır; karta dokunarak Direktör Onayları sayfasına geçersiniz.
 
-## A36 Sicil Sorumlusu
+## A36 Paydaş Yönetimi Uzmanı
 
-Roller: Sicil Sorumlusu
+Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
@@ -1538,7 +1538,7 @@ Bu sayfada aylık sicil veri kalitesi kontrollerini yürütür, uzun süre günc
 - **Sicil Kaydını Güncelle**: Ayrılan çalışan sicil kaydına işlenir; hesabı bildirimden itibaren 24 saat içinde kapanır.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Kontrolleri Çalıştır**: Tamlık, doğruluk, güncellik ve tekillik kontrolleri çalışır; hatalı kayıtlar Düzeltilecek Kayıtlar bölümünde listelenir.
-- **Firma Yönetimi Yöneticisine Gönder**: Hazırladığınız paket yukarıda belirtilen rolün listesine düşer.
+- **Paydaş Yönetimi Uzmanına Gönder**: Hazırladığınız paket yukarıda belirtilen rolün listesine düşer.
 
 ### İlk Kullanım
 
@@ -1549,21 +1549,21 @@ Bu sayfada aylık sicil veri kalitesi kontrollerini yürütür, uzun süre günc
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
-## A37 Firma Yönetimi Yöneticisi
+## A37 Paydaş Yönetimi Uzmanı
 
-Roller: Firma Yönetimi Yöneticisi
+Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Sicil Sorumlusuna dağıtılacak işleri tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Paydaş Yönetimi Uzmanına dağıtılacak işleri tek bakışta görürsünüz.
 
 ### Başvuru ve Ön İnceleme
 
-Bu sayfada başvuruları Sicil Sorumlusuna dağıtır, tamlık kontrolünü yapar, birimlerden görüş toplar ve karar önerisini hazırlarsınız.
+Bu sayfada başvuruları Paydaş Yönetimi Uzmanına dağıtır, tamlık kontrolünü yapar, birimlerden görüş toplar ve karar önerisini hazırlarsınız.
 
 ### Statü ve Aktivasyon
 
-Bu sayfada Sicil Sorumlusunun hazırladığı statü değişikliği, aktivasyon önerisi ve banka hesabı değişikliği kayıtlarını kontrol ederek onaya gönderirsiniz.
+Bu sayfada Paydaş Yönetimi Uzmanının hazırladığı statü değişikliği, aktivasyon önerisi ve banka hesabı değişikliği kayıtlarını kontrol ederek onaya gönderirsiniz.
 
 ### Sicil ve Gözden Geçirme
 
@@ -1585,7 +1585,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **Sicil Sorumlusuna Ata**: İş Sicil Sorumlusunun listesine düşer; size bilgi gelir.
+- **Paydaş Yönetimi Uzmanına Ata**: İş Paydaş Yönetimi Uzmanının listesine düşer; size bilgi gelir.
 - **Eksikleri Firmaya Bildir**: Eksik listesi ve tamamlama süresi firmaya bildirilir; süre İncelemede Adaylar bölümünde izlenir.
 - **Ön İncelemeyi Tamamla**: Tamlık kontrolünüz kayda geçer; başvuru görüş toplama ve puanlama aşamasına geçer.
 - **Görüş İste**: Seçtiğiniz değerlendirme için ilgili birimden görüş istenir; durum Görüş Toplama tablosunda izlenir.
@@ -1607,9 +1607,9 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A38 Firma Yönetimi Müdür Yardımcısı
+## A38 Paydaş Yönetimi Uzmanı
 
-Roller: Firma Yönetimi Müdür Yardımcısı
+Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
@@ -1617,7 +1617,7 @@ Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, ona
 
 ### Silsile Kontrolü
 
-Bu sayfada Firma Yönetimi Yöneticisinden gelen karar önerisi, statü, aktivasyon, banka hesabı ve gösterge kayıtlarını kontrol ederek onaya gönderir veya gerekçeyle iade edersiniz.
+Bu sayfada Strateji ve Paydaş İlişkileri Direktöründen gelen karar önerisi, statü, aktivasyon, banka hesabı ve gösterge kayıtlarını kontrol ederek onaya gönderir veya gerekçeyle iade edersiniz.
 
 ### Performans ve Denetim
 
@@ -1647,11 +1647,11 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **İzleme Planını Kaydet**: Yeni aktif firmanın ilk dönem yakın gözetim planı kayda geçer.
 - **Sahibine Ata**: Uyarı, seçtiğiniz kişinin listesine düşer.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
-- **Sicil Sorumlusuna Ata**: İş Sicil Sorumlusunun listesine düşer; size bilgi gelir.
+- **Paydaş Yönetimi Uzmanına Ata**: İş Paydaş Yönetimi Uzmanının listesine düşer; size bilgi gelir.
 - **Ön İncelemeyi Aç**: Başvurunun ön inceleme ayrıntısı açılır; tamlık kontrolünü vekâleten yaparsınız.
 - **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **Geçici Askıyı Uygula**: Seçtiğiniz firmaya geçici askı derhâl uygulanır; kalıcı karar Bilgi Teknolojileri ve Firma Yönetimi Direktörünün onay listesine 120 saat sayacıyla düşer.
+- **Geçici Askıyı Uygula**: Seçtiğiniz firmaya geçici askı derhâl uygulanır; kalıcı karar Strateji ve Paydaş İlişkileri Direktörünün onay listesine 120 saat sayacıyla düşer.
 
 ### İlk Kullanım
 
@@ -1662,9 +1662,9 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A39 Firma Yönetimi Müdürü
+## A39 Paydaş Yönetimi Uzmanı
 
-Roller: Firma Yönetimi Müdürü
+Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
@@ -1692,7 +1692,7 @@ Bu sayfada ekibinizin konum planını, süre durumunu, karnesini ve izin durumun
 
 ### Vekâlet
 
-Bu sayfada Firma Yönetimi Müdür Yardımcısı adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
+Bu sayfada Paydaş Yönetimi Uzmanı adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
 
 ### Düğmeler
 
@@ -1704,11 +1704,11 @@ Bu sayfada Firma Yönetimi Müdür Yardımcısı adına yürüttüğünüz işle
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Geçici Askıyı Uygula**: Firma yeni görevlere derhâl kapanır; kalıcı karar yukarıda belirtilen rolün onay listesine 120 saat sayacıyla düşer.
-- **İlgili Birime Yönlendir**: Talep seçtiğiniz birimin listesine düşer; Bilgi Teknolojileri ve Firma Yönetimi Direktörüne bilgi gider.
+- **İlgili Birime Yönlendir**: Talep seçtiğiniz birimin listesine düşer; Strateji ve Paydaş İlişkileri Direktörüne bilgi gider.
 - **İlgili Kayda Aktar**: Talep seçtiğiniz sicil kaydına aktarılır ve kayıtla birlikte izlenir.
 - **Hatırlatmaları Gönder**: Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.
 - **Yenileme Talebi Gönder**: Firmaya SGK ve vergi borcu yoktur yazısını yenilemesi için talep gönderilir.
-- **Bilgi Teknolojileri ve Firma Yönetimi Direktörüne Gönder**: Firma Kapsama Raporu yukarıda belirtilen role gönderilir.
+- **Strateji ve Paydaş İlişkileri Direktörüne Gönder**: Firma Kapsama Raporu yukarıda belirtilen role gönderilir.
 - **Muhasebe ve Finansı Bilgilendir**: Rücu ve mahsup bilgisi yukarıda belirtilen role gönderilir.
 - **Kapsama Raporunu Gönder**: Aday firma kapsama raporu yukarıda belirtilen role gönderilir.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
@@ -1725,9 +1725,9 @@ Bu sayfada Firma Yönetimi Müdür Yardımcısı adına yürüttüğünüz işle
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A40 Bilgi Teknolojileri ve Firma Yönetimi Direktörü
+## A40 Strateji ve Paydaş İlişkileri Direktörü
 
-Roller: Bilgi Teknolojileri ve Firma Yönetimi Direktörü
+Roller: Strateji ve Paydaş İlişkileri Direktörü
 
 ### Bugün
 
@@ -1757,8 +1757,8 @@ Bu sayfada vekâleten yürüttüğünüz Müdürlük işlerini görev ayrılığ
 
 - **Onayla**: Onayınız kayda geçer; kayıt yukarıda belirtilen rolün onay listesine düşer. → Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **Onayla**: Son kabulünüz kayda geçer; sonuç Bilgi İşlem Müdürüne bildirilir.
-- **Reddet**: Talep reddedilir; gerekçeniz Bilgi İşlem Müdürüne bildirilir.
+- **Onayla**: Son kabulünüz kayda geçer; sonuç Bilgi İşlem Uzmanına bildirilir.
+- **Reddet**: Talep reddedilir; gerekçeniz Bilgi İşlem Uzmanına bildirilir.
 - **Onayla**: Kararınız kayda geçer; sonuç talebi açan kişiye bildirilir. Kalıcı askı ve ağdan çıkarma kararı CEO ve Genel Müdür Yardımcısına da bildirilir.
 - **Onayla**: Kayıt “Vekâleten” etiketiyle onaylanır; 2. onay için yukarıda belirtilen rolün onay listesine düşer. → Kayıt “Vekâleten” etiketiyle onaylanır; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep “Vekâleten” etiketiyle reddedilir; gerekçeniz talebi açan kişiye bildirilir.
@@ -1767,9 +1767,9 @@ Bu sayfada vekâleten yürüttüğünüz Müdürlük işlerini görev ayrılığ
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **Kabul**: İtirazı kabul ettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
-- **Kısmi Kabul**: İtirazı kısmen kabul ettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
-- **Ret**: İtirazı reddettiğiniz kayda geçer; sonuç firmaya ve Firma Yönetimi Müdürüne bildirilir.
+- **Kabul**: İtirazı kabul ettiğiniz kayda geçer; sonuç firmaya ve Paydaş Yönetimi Uzmanına bildirilir.
+- **Kısmi Kabul**: İtirazı kısmen kabul ettiğiniz kayda geçer; sonuç firmaya ve Paydaş Yönetimi Uzmanına bildirilir.
+- **Ret**: İtirazı reddettiğiniz kayda geçer; sonuç firmaya ve Paydaş Yönetimi Uzmanına bildirilir.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Görevi Ata**: Görev, seçtiğiniz kişinin listesine düşer.
 - **Hatırlatmaları Gönder**: Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.
@@ -1834,7 +1834,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Kaydet**: Katsayı ve gerekçeniz kayda geçer; katsayı gerekçesiyle yalnız bir kez revize edilebilir.
 - **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sonuç ilgili Müdüre ve atanan kişilere bildirilir.
 - **Oranı Güncelle**: Dosyanın risk rezervi oranı gerekçenizle güncellenir; değişiklik dosya iç bütçesine işlenir.
-- **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Genel Müdür Yardımcısı, CEO, İSG Sorumlusu ve Risk ve Kalite Direktörüne anlık bildirim gider.
+- **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Genel Müdür Yardımcısı, CEO, Risk Uzmanı ve Hukuk, Risk ve Uyum Direktörüne anlık bildirim gider.
 - **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.
 - **Kaydet**: Sezon kadro ve kapasite planı taslağınız FR-KLT-013 kaydı olarak saklanır.
 
@@ -1849,7 +1849,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ## A42 Kalite Uzmanı
 
-Roller: Kalite Uzmanı (Kalite Kontrolör)
+Roller: Kalite Uzmanı
 
 ### Bugün
 
@@ -1879,7 +1879,7 @@ Bu sayfada dosya bazında vekâleten size atanan kontrol noktalarını ve yenide
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
-- **İşi Durdur**: İş durdurulur; Kalite Müdürü dahil yukarıda belirtilen rollere anlık bildirim gider ve güvenli koşul doğrulanmadan iş yeniden başlatılmaz.
+- **İşi Durdur**: İş durdurulur; Kalite Uzmanı dahil yukarıda belirtilen rollere anlık bildirim gider ve güvenli koşul doğrulanmadan iş yeniden başlatılmaz.
 - **Fotoğraf Ekle**: Kamera açılır; çektiğiniz fotoğraf konum ve zamanla kontrol kaydına bağlanır.
 - **Ölçüm Gir**: Ölçüm değeri seçtiğiniz cihazın kimliğiyle kontrol kaydına yuvarlanmadan girilir.
 - **Kontrolü Kaydet**: Kontrol sonucu kullanılan ölçüt ve kanıtla kayda geçer; olumsuz sonuçta uygunsuzluk kaydı açılır.
@@ -1901,9 +1901,9 @@ Bu sayfada dosya bazında vekâleten size atanan kontrol noktalarını ve yenide
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A43 Kalite Yöneticisi
+## A43 Kalite Uzmanı
 
-Roller: Kalite Yöneticisi
+Roller: Kalite Uzmanı
 
 ### Bugün
 
@@ -1911,7 +1911,7 @@ Bu sayfada süresi yaklaşan atamaları, atama bekleyen kontrol noktalarını, i
 
 ### Atama
 
-Bu sayfada kontrol noktalarına bağımsızlık ve iş yükünü gözeterek Kalite Kontrolör ve yedek kontrolör atarsınız.
+Bu sayfada kontrol noktalarına bağımsızlık ve iş yükünü gözeterek Kalite Uzmanı ve yedek kontrolör atarsınız.
 
 ### Kayıt Disiplini
 
@@ -1946,9 +1946,9 @@ Bu sayfada vekâleten yürüttüğünüz atama, silsile ve kontrol işlerini gö
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A44 Kalite Müdür Yardımcısı
+## A44 Kalite Uzmanı
 
-Roller: Kalite Müdür Yardımcısı
+Roller: Kalite Uzmanı
 
 ### Bugün
 
@@ -1980,16 +1980,16 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **Kalite Müdürüne İlet**: Geciken kontrol noktası yukarıda belirtilen role eskalasyon olarak iletilir.
+- **Kalite Uzmanına İlet**: Geciken kontrol noktası yukarıda belirtilen role eskalasyon olarak iletilir.
 - **Eksikliği Bildir**: Eksik kalite belgesi notunuzla birlikte yukarıda belirtilen rollere bildirilir.
-- **Kalite Müdürüne Gönder**: Haftalık süre raporu ve Majör plan aşımları yukarıda belirtilen role gönderilir.
+- **Kalite Uzmanına Gönder**: Haftalık süre raporu ve Majör plan aşımları yukarıda belirtilen role gönderilir.
 - **Tamamlatma İste**: Gri sonucu oluşturan eksik kayıtlar kayıt sahibinin görev listesine düşer.
 - **Vekili Ata**: Seçtiğiniz kişi vekil olarak kaydedilir; görevleri vekâlet süresince ona geçer.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Akademiye Gönder**: Belirlenen yetkinlik ve eğitim ihtiyaçları Akademi planlamasına iletilir.
 - **Ata**: Atama talimat olarak kayda geçer; atanan Kalite Uzmanına ve dosyanın Teknik Uzmanına bildirim gönderilir.
 - **Kararı Kaydet**: Tasarruf kararınız uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
-- **Serbest Bırak**: Kontrol noktası Teknik Yöneticinin onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
+- **Serbest Bırak**: Kontrol noktası Teknik Müdürün onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
 
 ### İlk Kullanım
 
@@ -2000,9 +2000,9 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A45 Kalite Müdürü
+## A45 Kalite Uzmanı
 
-Roller: Kalite Müdürü
+Roller: Kalite Uzmanı
 
 ### Bugün
 
@@ -2010,7 +2010,7 @@ Bu sayfada acil kalite olaylarını, süresi yaklaşan kararlarınızı, son kar
 
 ### Uygunsuzluk
 
-Bu sayfada Kritik ve Emniyet işaretli uygunsuzlukta son kararı verir, A sınıfı işi Teknik Yöneticiyle birlikte serbest bırakır ve tekrarlayan uygunsuzlukta kök neden çalışması başlatırsınız.
+Bu sayfada Kritik ve Emniyet işaretli uygunsuzlukta son kararı verir, A sınıfı işi Teknik Müdürle birlikte serbest bırakır ve tekrarlayan uygunsuzlukta kök neden çalışması başlatırsınız.
 
 ### Kabul ve Kapanış
 
@@ -2022,7 +2022,7 @@ Bu sayfada kalibrasyon programını ve envanterini yönetir, şüpheli cihazı k
 
 ### Göstergeler
 
-Bu sayfada aylık kalite göstergelerini derleyip Risk ve Kalite Direktörüne sunar, haftalık toplantı özetini ve karne göstergelerinizi görürsünüz.
+Bu sayfada aylık kalite göstergelerini derleyip Hukuk, Risk ve Uyum Direktörüne sunar, haftalık toplantı özetini ve karne göstergelerinizi görürsünüz.
 
 ### Ekip
 
@@ -2042,13 +2042,13 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kararı Kaydet**: Tasarruf kararınız uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
-- **Serbest Bırak**: Kontrol noktası Teknik Yöneticinin onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
+- **Serbest Bırak**: Kontrol noktası Teknik Müdürün onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
 - **Kök Neden Analizi Başlat**: FR-UYG-004 kök neden analizi açılır ve ilgili dosyalara bağlanır.
 - **Düzeltici Faaliyet Başlat**: FR-UYG-005 düzeltici faaliyet kaydı sorumlu ve hedef tarih girilmek üzere açılır.
 - **Karantinaya Aldır**: Cihaz karantinaya alınır ve kullanımdan çıkar; etki değerlendirmeniz kayda geçer, gereken yeniden ölçümler görev olarak açılır.
 - **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-KLT-013 ile kaydedilir; eylemler sorumlularına görev olarak düşer ve sonraki gözden geçirme tarihi kurulur.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
-- **Risk ve Kalite Direktörüne Gönder**: Aylık kalite göstergeleri değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.
+- **Hukuk, Risk ve Uyum Direktörüne Gönder**: Aylık kalite göstergeleri değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.
 - **Vekili Ata**: Seçtiğiniz kişi vekil olarak kaydedilir; görevleri vekâlet süresince ona geçer.
 - **Eksikliği Bildir**: Eksik kalite belgesi notunuzla birlikte yukarıda belirtilen rollere bildirilir.
 
@@ -2061,9 +2061,9 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A46 İSG Sorumlusu
+## A46 Risk Uzmanı
 
-Roller: İSG Sorumlusu
+Roller: Risk Uzmanı
 
 ### Bugün
 
@@ -2087,19 +2087,19 @@ Bu sayfada aylık İSG göstergelerini raporlar, OSGB’den gelen belgeleri prog
 
 ### Vekâlet
 
-Bu sayfada vekâlet ettiğiniz personelin İSG Sorumlusu işlerini “Vekâleten” etiketiyle sonuçlandırırsınız.
+Bu sayfada vekâlet ettiğiniz personelin Risk Uzmanı işlerini “Vekâleten” etiketiyle sonuçlandırırsınız.
 
 ### Düğmeler
 
-- **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı, CEO ve Risk ve Kalite Direktörüne anlık bildirim gider.
+- **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı, CEO ve Hukuk, Risk ve Uyum Direktörüne anlık bildirim gider.
 - **Olay Bilgisini Gönder**: Olay bilgisi, SGK bildirimini yapması için yukarıda belirtilen role iletilir; 3 iş günlük bildirim süresi onun listesinde izlenir.
 - **Belge İste**: Çözüm Ortağından SGK bildirim belgesini yüklemesi istenir; istek kayda geçer.
 - **Doğrulamayı Kaydet**: Teknik Müdürün yeniden başlatma iznine ilişkin doğrulamanız iş durdurma kaydına bağlanır.
-- **Eskale Et**: Kritik uyarı, açıklamanızla birlikte yukarıda belirtilen role iletilir; Risk ve Kalite Direktörü ve Teknik Müdür bilgilendirilir.
+- **Eskale Et**: Kritik uyarı, açıklamanızla birlikte yukarıda belirtilen role iletilir; Hukuk, Risk ve Uyum Direktörü ve Teknik Müdür bilgilendirilir.
 - **Görevi Ata**: Görev, seçtiğiniz kişinin listesine düşer.
 - **Faaliyeti Ata**: Düzeltici veya önleyici faaliyet FR-UYG-005 kaydı olarak açılır ve seçtiğiniz sorumlunun listesine düşer.
 - **Takibi Kaydet**: Çevresel olay takibiniz olay kaydına işlenir.
-- **İnsan Kaynakları Müdürüne Gönder**: Plan Akademi’ye kaydedilir ve yıllık eğitim planına alınmak üzere yukarıda belirtilen role iletilir.
+- **İnsan Kaynakları Uzmanına Gönder**: Plan Akademi’ye kaydedilir ve yıllık eğitim planına alınmak üzere yukarıda belirtilen role iletilir.
 - **Kontrolü Kaydet**: Oryantasyon ve kişisel koruyucu donanım kontrolünüz kayda geçer.
 - **Örneklem Sonucunu Kaydet**: Haftalık örneklem denetiminin sonucu ve bulgunuz kayda geçer.
 - **Raporu Gönder**: Aylık İSG göstergeleri raporu değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.
@@ -2120,9 +2120,9 @@ Bu sayfada vekâlet ettiğiniz personelin İSG Sorumlusu işlerini “Vekâleten
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 7. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A47 İç Denetçi
+## A47 Risk Uzmanı
 
-Roller: İç Denetçi
+Roller: Risk Uzmanı
 
 ### Bugün
 
@@ -2171,9 +2171,9 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A48 İç Denetim Müdürü
+## A48 Risk Uzmanı
 
-Roller: İç Denetim Müdürü
+Roller: Risk Uzmanı
 
 ### Bugün
 
@@ -2185,7 +2185,7 @@ Bu sayfada yıllık iç denetim planını hazırlayıp CEO’ya sunar, plan ger�
 
 ### Rapor İnceleme
 
-Bu sayfada İç Denetçinin taslak raporlarını inceler, raporu doğrudan CEO’ya sunar veya gerekçeyle iade edersiniz.
+Bu sayfada Risk Uzmanının taslak raporlarını inceler, raporu doğrudan CEO’ya sunar veya gerekçeyle iade edersiniz.
 
 ### Bulgu Takibi
 
@@ -2201,7 +2201,7 @@ Bu sayfada ekibinizin konum planını, süre durumunu, karnesini ve izin durumun
 
 ### Vekâlet
 
-Bu sayfada vekâlet ettiğiniz İç Denetçinin işlerini görev ayrılığı kurallarına uygun olarak yürütürsünüz.
+Bu sayfada vekâlet ettiğiniz Risk Uzmanının işlerini görev ayrılığı kurallarına uygun olarak yürütürsünüz.
 
 ### Düğmeler
 
@@ -2221,9 +2221,9 @@ Bu sayfada vekâlet ettiğiniz İç Denetçinin işlerini görev ayrılığı ku
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A49 Risk ve Kalite Direktörü
+## A49 Hukuk, Risk ve Uyum Direktörü
 
-Roller: Risk ve Kalite Direktörü
+Roller: Hukuk, Risk ve Uyum Direktörü
 
 ### Bugün
 
@@ -2243,11 +2243,11 @@ Bu sayfada yıllık kalite ve İSG yönetim gözden geçirmesini yürütür, top
 
 ### Ekip
 
-Bu sayfada Kalite Müdürünün konum planını, süre durumunu ve karnesini, bağlı personelin izin ve vekil durumunu izlersiniz.
+Bu sayfada Kalite Uzmanının konum planını, süre durumunu ve karnesini, bağlı personelin izin ve vekil durumunu izlersiniz.
 
 ### Vekâlet
 
-Bu sayfada Kalite Müdürü adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
+Bu sayfada Kalite Uzmanı adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
 
 ### Düğmeler
 
@@ -2259,11 +2259,11 @@ Bu sayfada Kalite Müdürü adına yürüttüğünüz işleri görev ayrılığ�
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
-- **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sorumlu birime görev olarak atanır ve Kalite Müdürüne bildirilir.
+- **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sorumlu birime görev olarak atanır ve Kalite Uzmanına bildirilir.
 - **Kararı Kaydet**: Tasarruf kararınız “Vekâleten” etiketiyle uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
 - **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.
 - **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-UYG-006 ile kaydedilir; eylemler sorumlularına görev olarak düşer.
-- **Serbest Bırak**: Kontrol noktası Teknik Yöneticinin onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
+- **Serbest Bırak**: Kontrol noktası Teknik Müdürün onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
 
 ### İlk Kullanım
 
@@ -2305,14 +2305,14 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 ### Düğmeler
 
 - **Onaya Gönder**: Kayıt, görüşünüzle birlikte yukarıda belirtilen rolün onay listesine düşer.
-- **Özeti Gönder**: Tarama özetiniz Hukuk ve Uyum Direktörünün incelemesine gönderilir.
-- **Sırayı Kaydet**: Görüş taleplerinin sırası kayda geçer; Hukuk ve Uyum Direktörünün listesinde bu sırayla görünür.
+- **Özeti Gönder**: Tarama özetiniz Hukuk, Risk ve Uyum Direktörünün incelemesine gönderilir.
+- **Sırayı Kaydet**: Görüş taleplerinin sırası kayda geçer; Hukuk, Risk ve Uyum Direktörünün listesinde bu sırayla görünür.
 - **Kaydet**: Sözleşme kaydı kaydedilir; fesih bildirim son günü sistemce hesaplanır ve hatırlatma görevleri kurulur.
 - **Yeni Sürüm Kaydet**: Revizyon yeni sürüm olarak kaydedilir; önceki sürüm geçmişte korunur.
 - **Yürürlüğe Al**: İmzalı nüsha yüklendiğinde etkinleşir; sözleşme Yürürlükte durumuna geçer.
 - **Listeden Çıkar**: Kayıt, yazdığınız gerekçeyle imha listesinden çıkarılır.
 - **Kaydet**: FR-HUK-002 alanları olay kaydına işlenir; 72 saat sayacı öğrenme anından işlemeye devam eder.
-- **Dosyayı Gönder**: Hukuki değerlendirme dosyası Hukuk ve Uyum Direktörünün listesine düşer.
+- **Dosyayı Gönder**: Hukuki değerlendirme dosyası Hukuk, Risk ve Uyum Direktörünün listesine düşer.
 - **İncelemeyi Kaydet**: Ön kontrol sonucunuz dosyanın Açılış Kontrolü adımına işlenir; talep eden role bilgi gider.
 - **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Onaya Gönder**: Vekâleten hazırladığınız kayıt yukarıda belirtilen rolün onay listesine düşer; hukuki onayı vekâleten veremezsiniz.
@@ -2326,9 +2326,9 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A51 Hukuk ve Uyum Direktörü
+## A51 Hukuk, Risk ve Uyum Direktörü
 
-Roller: Hukuk ve Uyum Direktörü
+Roller: Hukuk, Risk ve Uyum Direktörü
 
 ### Bugün
 
@@ -2387,9 +2387,9 @@ Bu sayfada Hukuk ve Uyum Uzmanı adına yürüttüğünüz işleri görev ayrıl
 6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 7. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A52 Müşteri ve Paydaş İlişkileri Müdür Yardımcısı
+## A52 Müşteri ve Paydaş Gelişim Uzmanı
 
-Roller: Müşteri ve Paydaş İlişkileri Müdür Yardımcısı
+Roller: Müşteri ve Paydaş Gelişim Uzmanı
 
 ### Bugün
 
@@ -2409,7 +2409,7 @@ Bu sayfada paydaş kayıtlarını, kurum kullanıcılarının hesap kurtarma tey
 
 ### Vekâlet
 
-Bu sayfada Müşteri ve Paydaş İlişkileri Müdürü adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
+Bu sayfada Müşteri ve Paydaş Gelişim Uzmanı adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
 
 ### Düğmeler
 
@@ -2440,9 +2440,9 @@ Bu sayfada Müşteri ve Paydaş İlişkileri Müdürü adına yürüttüğünüz
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A53 Müşteri ve Paydaş İlişkileri Müdürü
+## A53 Müşteri ve Paydaş Gelişim Uzmanı
 
-Roller: Müşteri ve Paydaş İlişkileri Müdürü
+Roller: Müşteri ve Paydaş Gelişim Uzmanı
 
 ### Bugün
 
@@ -2493,7 +2493,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **İç Değerlendirmeyi Kaydet**: İç değerlendirmeniz sosyal medya kaydına işlenir ve sözcüye iletilir.
 - **Taramayı Kaydet**: Haftalık tarama sonucu Sosyal Medya İzleme Kaydına işlenir; olumsuz paylaşım için 2 saat sayacı başlar.
 - **Yayımla**: Duyuru yayın tarihinde LGM personeline yayımlanır.
-- **Strateji ve Kurumsal Gelişim Direktörüne Gönder**: Memnuniyet ve şikâyet göstergeleri değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.
+- **Strateji ve Paydaş İlişkileri Direktörüne Gönder**: Memnuniyet ve şikâyet göstergeleri değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.
 - **Şikâyeti Kaydet**: Şikâyet kaydı açılır; yat sahibine alındı bildirimi kendiliğinden gider ve 10 iş günü nihai yanıt sayacı başlar.
 - **Rıza Kaydını Güncelle**: Geri alma rıza ve İYS kayıtlarına işlenir ve İYS’ye bildirilir; ticari ileti gönderimi durur.
 - **Hukuk ve Uyum Görüşü İste**: Denetim talebi, birlikte yanıtlanmak üzere yukarıda belirtilen rolün görüşüne düşer.
@@ -2508,9 +2508,9 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
-## A54 Strateji ve Kurumsal Gelişim Direktörü
+## A54 Strateji ve Paydaş İlişkileri Direktörü
 
-Roller: Strateji ve Kurumsal Gelişim Direktörü
+Roller: Strateji ve Paydaş İlişkileri Direktörü
 
 ### Bugün
 
@@ -2530,11 +2530,11 @@ Bu sayfada eskalasyonları ve kurumsal müşteri aktivasyonunu izler, itibar ris
 
 ### Ekip
 
-Bu sayfada Müşteri ve Paydaş İlişkileri Müdürlüğünün konum planını, süre durumunu, karnesini, deneme süresi değerlendirmesini ve izin durumunu izlersiniz.
+Bu sayfada Strateji ve Paydaş İlişkileri Direktörlüğünün konum planını, süre durumunu, karnesini, deneme süresi değerlendirmesini ve izin durumunu izlersiniz.
 
 ### Vekâlet
 
-Bu sayfada Müşteri ve Paydaş İlişkileri Müdürlüğü adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
+Bu sayfada Strateji ve Paydaş İlişkileri Direktörlüğü adına yürüttüğünüz işleri görev ayrılığı kurallarına uygun olarak sonuçlandırırsınız.
 
 ### Düğmeler
 

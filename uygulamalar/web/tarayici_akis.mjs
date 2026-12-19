@@ -183,7 +183,15 @@ try {
     if (teklif) { await p.getByLabel('Onaylı Teklif', { exact: true }).locator('option').nth(1).waitFor({ state: 'attached', timeout: 90_000 }); await p.getByLabel('Onaylı Teklif', { exact: true }).selectOption({ index: 1 }); } // teklif listesi geç gelebilir
     await tikla(p, 'İş Emri Oluştur');
   };
-  const firmaIsEmri = async (no) => { const p = await al('fir', E); await p.getByRole('button', { name: 'İş Emirleri' }).first().click(); await p.locator('tr', { hasText: no }).getByRole('button', { name: 'Aç' }).click(); await p.getByRole('heading', { name: no }).waitFor(); return p; };
+  // EKS-7: İş Emirleri menüsü kalktı; iş emirleri ana sayfadaki "İş Emirlerim" listesinde (kapananlar kapalı bölümde). Ayrıntı adım adım; istenen adım açılır.
+  const firmaIsEmri = async (no, adim) => {
+    const p = await al('fir', E); await p.getByRole('button', { name: 'Ana Sayfa' }).first().click();
+    const satir = p.locator('tr', { hasText: no });
+    if (!(await satir.first().isVisible().catch(() => false))) { const k = p.locator('summary', { hasText: 'Kapanan İş Emirleri' }); if (await k.count()) await k.first().click(); }
+    await satir.getByRole('button', { name: 'Aç' }).first().click(); await p.getByRole('heading', { name: no }).waitFor();
+    if (adim) { const b = p.locator('.adim-bas', { hasText: adim }).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); }
+    return p;
+  };
   const firmaKabul = async (no) => { const p = await firmaIsEmri(no); await p.getByLabel('Onay Kodu', { exact: true }).fill(await kod('fir')); await tikla(p, 'Kabul Ediyorum'); return p; };
 
   // Keşif iş emri ekrandan; firma kabul eder
@@ -216,14 +224,14 @@ try {
   kontrol('Teknik Yönetici plan ve cetveli Bugün ekranından onaylar', true);
 
   // Firma fiyatı
-  const pF = await firmaIsEmri(kn);
+  const pF = await firmaIsEmri(kn, 'Rapor');
   await pF.getByLabel(/Birim Fiyat/).first().fill('51');
   await tikla(pF, 'Fiyat Teklifini Gönder');
   await tasmaYok(pF, 'firma_is_emri');
   kontrol('firma fiyatını portaldan girer', true);
 
   // Firma raporu ve Teknik Rapor
-  const pFr = await firmaIsEmri(kn);
+  const pFr = await firmaIsEmri(kn, 'Rapor');
   await pFr.locator('#fr-t').fill('2026-11-05'); await pFr.locator('#fr-b').fill('Gövdede çatlak'); await pFr.locator('#fr-o').fill('Laminasyon'); await pFr.locator('#fr-s').fill('5'); await pFr.locator('#fr-d').fill('Onarım uygundur');
   await tikla(pFr, 'Raporu Onayla ve Gönder');
   const pR = await al('tu', E); await dosyaAc(pR, d.dosyaNo);
@@ -428,7 +436,7 @@ try {
   kontrol('Teslim ekranı: onay iste, teslime hazır, yat kabul, sökülen parça', await pTs.getByRole('button', { name: 'Onay İste' }).isVisible() && await pTs.getByRole('button', { name: 'Teslime Hazır Bildir' }).isVisible() && await pTs.getByRole('button', { name: 'Tutanağı Kaydet' }).isVisible() && await pTs.getByRole('button', { name: 'Parça Ekle' }).isVisible());
 
   // Hakediş, IBAN, ödeme talimatı
-  const pH = await firmaIsEmri(ie.is_emri_no);
+  const pH = await firmaIsEmri(ie.is_emri_no, 'Hakediş');
   await pH.getByLabel('Hakediş Kanıtı', { exact: true }).setInputFiles(TEMP.replace('.pdf', '3.pdf'));
   await pH.getByText('Dosya yüklendi.').first().waitFor();
   await pH.getByLabel('Brüt (EUR)', { exact: true }).fill('510'); await pH.getByLabel('Fatura No', { exact: true }).fill(`H${tek}`); await pH.getByLabel('Fatura Tarihi', { exact: true }).fill('2026-11-10'); await pH.getByLabel('TCMB Satış Kuru', { exact: true }).fill('40,1234');
