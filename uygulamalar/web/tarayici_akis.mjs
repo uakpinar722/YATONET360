@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 const CIKTI = process.argv[2] ?? '.';
 const KOK = 'http://127.0.0.1:5173';
 const env = Object.fromEntries(readFileSync('C:/YATONET360/.env.local', 'utf8').split(/\r?\n/).filter(Boolean).map((s) => s.split(/=(.*)/s).slice(0, 2)));
-const [, , PAROLA] = readFileSync('C:/YATONET360/.araclar/deneme_hesaplari.txt', 'utf8').split('\n').map((l) => l.split('\t')).find((x) => x[0] === 'İç Denetçi');
+const [, , PAROLA] = readFileSync('C:/YATONET360/.araclar/deneme_hesaplari.txt', 'utf8').split('\n').map((l) => l.split('\t')).find((x) => x[0] === 'Risk Uzmanı');
 const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const totp = (g) => {
   let bit = 0, d = 0; const c = [];
@@ -38,7 +38,7 @@ const H = { 'x-yatonet': '1' };
 const gizliler = {}; const kimlikler = {};
 const hesap = async (k, rol, grup = 'LGM İç Rolü') => {
   const ep = `e2e-${k}-${tek}@deneme.yatonet.local`;
-  const asil = (await sup.query(`SELECT parola_ozeti FROM kullanici_hesabi k JOIN rol_atamasi a ON a.kullanici_ref = k.kimlik JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'İç Denetçi' LIMIT 1`)).rows[0].parola_ozeti;
+  const asil = (await sup.query(`SELECT parola_ozeti FROM kullanici_hesabi k JOIN rol_atamasi a ON a.kullanici_ref = k.kimlik JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Risk Uzmanı' LIMIT 1`)).rows[0].parola_ozeti;
   const u = (await sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi, izin_adimi_zamani) VALUES ($1,$2,$3,$4,$4,$5,'Doğrulama uygulaması (6 haneli kod)',now()) RETURNING kimlik`, [grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Dış Kullanıcı', grup, `Deneme ${k}`, ep, asil])).rows[0].kimlik;
   kimlikler[k] = u;
   if (rol) await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [u, rol]);

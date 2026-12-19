@@ -24,9 +24,12 @@ const kodDogru = (k: unknown) => {
 export function denemeGirisYollari(s: FastifyInstance, b: Baglam) {
   s.get('/deneme/giris', async (_i, y) => {
     if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
+    // R01 (CEO 19.12.2026): LGM personelinden yalnız etkin kendi rolü (Asıl/Olağan) olan kişiler listelenir; rolü askıda veya kapalı eski deneme hesapları görünmez.
     const hesaplar = (await b.db.query(`SELECT h.e_posta, h.ad_soyad, h.kullanici_grubu,
         (SELECT string_agg(r.rol_adi, ', ' ORDER BY r.rol_adi) FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif') roller
-      FROM kullanici_hesabi h WHERE h.e_posta LIKE '%' || $1 AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu <> 'Sistem/Hizmet Hesabı' AND split_part(h.e_posta, '@', 1) ~ '^[a-z]+$' AND split_part(h.e_posta, '@', 1) !~ '^(parola|davet|e2e)' ORDER BY h.kullanici_grubu, h.ad_soyad`, [DENEME_ALANI])).rows;
+      FROM kullanici_hesabi h WHERE h.e_posta LIKE '%' || $1 AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu <> 'Sistem/Hizmet Hesabı' AND split_part(h.e_posta, '@', 1) ~ '^[a-z]+$' AND split_part(h.e_posta, '@', 1) !~ '^(parola|davet|e2e)'
+        AND (h.kullanici_grubu <> 'LGM İç Rolü' OR EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND a.atama_turu IN ('Asıl', 'Olağan') AND r.rol_durumu = 'Aktif'))
+      ORDER BY h.kullanici_grubu, h.ad_soyad`, [DENEME_ALANI])).rows;
     return { acik: true, hesaplar };
   });
   s.post('/deneme/giris', async (i, y) => {
@@ -85,8 +88,9 @@ export function rolOnizlemeYollari(s: FastifyInstance, b: Baglam) {
   s.get('/deneme/roller', oturumlu, async (i, y) => {
     if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
     const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });
-    const roller = (await b.db.query(`SELECT h.e_posta, r.rol_adi, r.rol_sahibi_birim birim FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref
-      WHERE h.e_posta LIKE $1 || '%' || $2 AND h.hesap_durumu = 'Aktif' ORDER BY r.rol_sahibi_birim, r.rol_adi`, [ONIZLEME_ONEKI, DENEME_ALANI])).rows;
+    // R01: rol başına bir önizleme hesabı (araclar/deneme_rol_hesaplari.ts fazlasını kapatır); yine de aynı role inen birden çok hesap varsa adı rolle eşleşen tek hesap gösterilir.
+    const roller = (await b.db.query(`SELECT * FROM (SELECT DISTINCT ON (r.kimlik) h.e_posta, r.rol_adi, r.rol_sahibi_birim birim FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref
+      WHERE h.e_posta LIKE $1 || '%' || $2 AND h.hesap_durumu = 'Aktif' AND r.rol_durumu = 'Aktif' ORDER BY r.kimlik, (h.ad_soyad = 'Önizleme · ' || r.rol_adi) DESC, h.e_posta) x ORDER BY birim, rol_adi`, [ONIZLEME_ONEKI, DENEME_ALANI])).rows;
     return { roller, onizlemede: o.eposta.startsWith(ONIZLEME_ONEKI) };
   });
   s.post('/deneme/rol-onizle', oturumlu, async (i, y) => {

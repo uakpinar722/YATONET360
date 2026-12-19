@@ -7,6 +7,7 @@ import { ENV_YOLU, KOK, ortamOku } from '../src/ayarlar.js';
 import { parolaOzetle } from '../src/parola.js';
 import { dagitimKaydet, dagitimOnKontrol } from '../src/ortam_ayrimi.js';
 import { atifTemizle } from './cilt_temizle.js';
+import { onizlemeHesaplari } from './deneme_rol_hesaplari.js';
 /** Cilt atfı temizlenen tanım tabloları ve metin sütunları (kayıt ve iz tablolarına dokunulmaz). */
 export const CILT_TABLOLARI: [string, string[]][] = [['karne_gosterge', ['hesap', 'veri_kaynagi', 'hedef']], ['rapor_tanimi', ['amac', 'kaynak']], ['uyum_kurali', ['belge', 'not_metni']], ['kurtarma_hedefi', ['kaynak']], ['form_katalogu', ['dayanak']], ['deger_listesi', ['kaynak', 'aciklama']], ['sablon_metni', ['dogan_gorev', 'yerlesim']]];
 
@@ -234,13 +235,68 @@ export async function denemeHesaplari(c: pg.Client, dosya: string | null) {
       `INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, cep_telefonu, parola_ozeti, dogrulama_yontemi, ayricalikli_mi)
        VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8) RETURNING kimlik`,
       [grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Müşteri/Kurum', grup, ad, ep, tel, await parolaOzetle(parola), yontem, ayr]);
-    await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = $2`, [rows[0].kimlik, rol]);
+    // R01 (CEO 19.12.2026): CEO, GMY ve Direktörlerin kendi rolü Asıl atamadır (ikiz görev planındaki asıl rol sahipleri gibi); diğerleri Olağan.
+    await c.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_turu) SELECT $1, kimlik, CASE WHEN kademe IN ('CEO', 'Genel Müdür Yardımcısı', 'Direktör') THEN 'Asıl' ELSE 'Olağan' END FROM rol WHERE rol_adi = $2`, [rows[0].kimlik, rol]);
     satirlar.push(`${rol}\t${ep}\t${parola}`);
   }
   // CI-1: temiz ortamda (GitHub Actions) .araclar klasörü yoktur; yazmadan önce açılır.
   if (dosya && satirlar.length) mkdirSync(dirname(dosya), { recursive: true });
   if (dosya && satirlar.length) { appendFileSync(dosya, satirlar.join('\n') + '\n', 'utf8'); console.log('deneme hesapları yazıldı:', dosya); }
   return satirlar;
+}
+
+/**
+ * İKZ-2 uyumu (R01, CEO 19.12.2026): 0646 eski dağıtımın ikiz görev ve geçici vekil atamalarını mekanik taşıdı. Onaylı plan bir kez program içinden
+ * (ikizPlaniUygula, CEO'nun İkiz Görev ekranındaki Uygula ile aynı yol) uygulanır: planda olmayan atamalar kapanır, açık işler Rol Devri göreviyle
+ * aktarılır, eksik plan satırları atanır. Sonraki kurulumlar çalıştırmaz (sema_gocu işareti); sonrasını CEO ekrandan yürütür.
+ */
+export async function ikizPlanUyumu(ad: string, superParola: string) {
+  const havuz = new pg.Pool({ host: 'localhost', port: 5432, user: 'postgres', password: superParola, database: ad, max: 1 });
+  const c = await havuz.connect();
+  try {
+    if ((await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = 'ikz2_r01_uyumu'`)).rowCount) return null;
+    const { ikizPlaniUygula } = await import('../src/ikiz_gorev.js'); const { izYaz } = await import('../src/denetim.js');
+    await c.query('BEGIN');
+    try {
+      const r = await ikizPlaniUygula(c, null);
+      await izYaz(c, { aktor: null, eylem: 'İkiz Görev Planı Uygulandı', nesneTuru: 'Rol', nesneKimligi: 'İKZ-2', yeni: r, gerekce: 'İKZ-2 uyumu (R01, CEO 19.12.2026): kurulumda bir kez', sonuc: 'Başarılı' });
+      await c.query(`INSERT INTO sema_gocu (dosya) VALUES ('ikz2_r01_uyumu')`);
+      await c.query('COMMIT');
+      console.log(`İKZ-2 uyumu: ${r.kapanan.length} plan dışı atama kapandı, ${r.atanan.length} atandı, ${r.duzeltilen.length} düzeltildi${r.eksikKisi.length ? `, sahibi bulunamayan: ${r.eksikKisi.join(', ')}` : ''}`);
+      return r;
+    } catch (e) { await c.query('ROLLBACK'); throw e; }
+  } finally { c.release(); await havuz.end(); }
+}
+
+/** Deneme hesabının rol etiketi: etkin hesapta etkin rolü (asıl/olağan önce; askıdaki asıl rol de sayılır), kapalı veya rolsüz hesapta "Kapalı Hesap". */
+const ETIKET_SQL = `SELECT lower(h.e_posta) e, h.kullanici_grubu, h.ad_soyad, CASE WHEN h.hesap_durumu = 'Aktif' THEN (SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref
+    WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu IN ('Aktif', 'Askıda') AND r.rol_durumu = 'Aktif' AND (a.atama_durumu = 'Aktif' OR a.atama_turu IN ('Olağan', 'Asıl'))
+    ORDER BY (a.atama_durumu = 'Aktif') DESC, (a.atama_turu IN ('Asıl', 'Olağan')) DESC, (a.atama_turu = 'Asıl') DESC, r.rol_adi LIMIT 1) END rol
+  FROM kullanici_hesabi h WHERE h.e_posta LIKE '%@deneme.yatonet.local' AND h.e_posta NOT LIKE 'rol-%'`;
+
+/**
+ * R01 (CEO 19.12.2026): deneme hesaplarının etiketleri rol adlarıyla eşitlenir. LGM iç hesabının adı "Deneme <rol>" olur (hızlı giriş düğmesi bu adı gösterir);
+ * deneme_hesaplari.txt dosyasındaki "rol<TAB>e-posta<TAB>parola" satırlarının rol sütunu güncel rol adıyla yazılır, diğer satırlar ve biçim korunur.
+ */
+export async function denemeEtiketleri(c: pg.Client, dosya: string | null) {
+  const l = (await c.query(ETIKET_SQL)).rows as { e: string; kullanici_grubu: string; ad_soyad: string; rol: string | null }[];
+  let ad = 0;
+  for (const x of l) if (x.kullanici_grubu === 'LGM İç Rolü' && x.rol && x.ad_soyad.startsWith('Deneme ') && x.ad_soyad !== `Deneme ${x.rol}`) {
+    await c.query(`UPDATE kullanici_hesabi SET ad_soyad = $2 WHERE lower(e_posta) = $1`, [x.e, `Deneme ${x.rol}`]); ad++;
+  }
+  let satir = 0;
+  if (dosya && existsSync(dosya)) {
+    const etiket = new Map(l.map((x) => [x.e, x.rol ?? 'Kapalı Hesap']));
+    const eski = readFileSync(dosya, 'utf8');
+    const yeni = eski.split('\n').map((s) => {
+      const cr = s.endsWith('\r') ? '\r' : ''; const p = (cr ? s.slice(0, -1) : s).split('\t');
+      const et = p.length === 3 ? etiket.get(p[1]!.trim().toLowerCase()) : undefined;
+      if (!et || et === p[0]) return s;
+      satir++; return [et, p[1], p[2]].join('\t') + cr;
+    }).join('\n');
+    if (yeni !== eski) writeFileSync(dosya, yeni, 'utf8');
+  }
+  if (ad || satir) console.log(`deneme etiketleri: ${ad} hesap adı, ${satir} dosya satırı güncellendi`);
 }
 
 if (process.argv[1]?.endsWith('kurulum.ts')) {
@@ -253,6 +309,15 @@ if (process.argv[1]?.endsWith('kurulum.ts')) {
   const egitim = process.argv.includes('--egitim'); // YG-1398, V-1109: eğitim veritabanı (yatonet360_egitim) aynı göçlerle, ayrı deneme hesaplarıyla kurulur
   const ortam = egitim ? 'egitim' : e.YATONET_ORTAM; const deneme = ortam !== 'uretim'; // YG-1118: üretimde deneme hesabı kurulmaz
   const c = await kurVeritabani(egitim ? 'yatonet360_egitim' : 'yatonet360', { superParola: e.POSTGRES_SUPER_PAROLA!, uygulamaParola: e.YATONET_DB_PAROLA!, denemeHesap: deneme, dagitim: { ortam, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, bilet: e.YATONET_DEGISIKLIK_BILETI } });
-  if (deneme) await denemeHesaplari(c, join(KOK, '.araclar', egitim ? 'deneme_hesaplari_egitim.txt' : 'deneme_hesaplari.txt'));
+  const dosya = join(KOK, '.araclar', egitim ? 'deneme_hesaplari_egitim.txt' : 'deneme_hesaplari.txt');
+  if (deneme) await denemeHesaplari(c, dosya);
+  await ikizPlanUyumu(egitim ? 'yatonet360_egitim' : 'yatonet360', e.POSTGRES_SUPER_PAROLA!); // İKZ-2 uyumu (R01): bir kez
+  if (deneme) {
+    // RL-1, R01: önizleme hesapları kurulmuşsa rol başına bir hesaba eşitlenir; deneme etiketleri güncel rol adlarıyla yazılır.
+    if ((await c.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta LIKE 'rol-%@deneme.yatonet.local' LIMIT 1`)).rowCount) {
+      const s = await onizlemeHesaplari(c); if (s) console.log(`önizleme hesapları: ${s.rol} rol, ${s.yeni} yeni, ${s.duzeltilen} düzeltilen, ${s.kapatilan} kapatılan`);
+    }
+    await denemeEtiketleri(c, dosya);
+  }
   await c.end();
 }

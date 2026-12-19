@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 const CIKTI = process.argv[2] ?? '.';
 const env = Object.fromEntries(readFileSync('C:/YATONET360/.env.local', 'utf8').split(/\r?\n/).filter(Boolean).map((s) => s.split(/=(.*)/s).slice(0, 2)));
 const hesap = (rol) => readFileSync('C:/YATONET360/.araclar/deneme_hesaplari.txt', 'utf8').split('\n').map((l) => l.split('\t')).find((s) => s[0] === rol);
-const [, ep, parola] = hesap('İç Denetçi');
+const [, ep, parola] = hesap('Risk Uzmanı');
 const [, epYat, parolaYat] = hesap('Müşteri Portal Kullanıcısı');
 const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 function totp(g) {
@@ -116,13 +116,13 @@ try {
   await p.getByRole('heading', { name: 'Hesabınız Hazır' }).waitFor();
   await p.getByRole('button', { name: 'Ana Ekrana Geç' }).click();
   await p.getByRole('heading', { name: /Hoş Geldiniz/ }).waitFor();
-  kontrol('adımlar bitince panel açılır', await p.getByText('İç Denetçi', { exact: true }).isVisible());
+  kontrol('adımlar bitince panel açılır', await p.getByText('Risk Uzmanı', { exact: true }).isVisible());
   kontrol('yetkisi olmayan menü gizli', !(await p.getByRole('button', { name: 'Rol Kataloğu' }).isVisible()));
   // Bugün: onay zinciri kartı (sentetik), iade gerekçesi, bildirim, olağanüstü bant
   const ad = `Tarayıcı Testi ${randomBytes(3).toString('hex')}`;
   const rid = async (a) => (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [a])).rows[0].kimlik;
   const hz = (await sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = 'sistem@deneme.yatonet.local'`)).rows[0].kimlik;
-  await sup.query(`INSERT INTO is_karti (tur, kategori, baslik, ozet, hazirlayan_ref, zincir, son_zaman) VALUES ('Deneme','onay',$1,'Sentetik',$2,$3, now() + interval '30 hours')`, [ad, hz, [await rid('İç Denetçi'), await rid('CEO')]]);
+  await sup.query(`INSERT INTO is_karti (tur, kategori, baslik, ozet, hazirlayan_ref, zincir, son_zaman) VALUES ('Deneme','onay',$1,'Sentetik',$2,$3, now() + interval '30 hours')`, [ad, hz, [await rid('Risk Uzmanı'), await rid('CEO')]]);
   await sup.query(`INSERT INTO olaganustu_donem DEFAULT VALUES`);
   await sup.query(`INSERT INTO bildirim (kullanici_ref, baslik) SELECT kimlik, $1 FROM kullanici_hesabi WHERE e_posta = $2`, [ad, ep]);
   await p.reload();

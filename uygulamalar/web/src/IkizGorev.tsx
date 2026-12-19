@@ -19,8 +19,8 @@ export function IkizGorevler({ tum = false }: { tum?: boolean }) {
   if (!v) return null;
   const atamalar = tum ? v.atamalar : v.atamalar.filter((a) => a.benim);
   if (tum ? !v.yonetici && !v.uygular : !atamalar.length) return null;
-  const uygula = () => void istek<{ atanan: string[]; atlanan: string[]; eksikKisi: string[] }>('/ikiz-gorev/uygula', {}).then((r) => {
-    setM(`${r.atanan.length} rol atandı, ${r.atlanan.length} rol atlandı.${r.eksikKisi.length ? ` Sahibi bulunamayan asıl rol: ${r.eksikKisi.join(', ')}` : ''}`); void yk();
+  const uygula = () => void istek<{ atanan: string[]; atlanan: string[]; eksikKisi: string[]; kapanan?: string[]; duzeltilen?: string[] }>('/ikiz-gorev/uygula', {}).then((r) => {
+    setM(`${r.atanan.length} rol atandı, ${r.atlanan.length} rol atlandı.${r.kapanan?.length ? ` Planda olmadığı için kapanan ${r.kapanan.length} atama Rol Devri ile aktarıldı.` : ''}${r.duzeltilen?.length ? ` Atama türü düzeltilen: ${r.duzeltilen.length}.` : ''}${r.eksikKisi.length ? ` Sahibi bulunamayan asıl rol: ${r.eksikKisi.join(', ')}` : ''}`); void yk();
   }).catch((e: Error) => setM(e.message));
   const tur = (t: string) => <em className={`rozet ${t === 'Geçici Vekil' ? 'sari' : t === 'İkiz Görev' ? 'mavi' : 'lac'}`}>{t}</em>;
   return <details open={!tum}><summary>{tum ? 'İkiz Görev ve Geçici Vekil Atamaları' : 'İkiz Görevlerim'}{atamalar.length ? ` · ${atamalar.length}` : ''}</summary><Talimat b={tum ? 'İkiz Görev ve Geçici Vekil Atamaları' : 'İkiz Görevlerim'} />

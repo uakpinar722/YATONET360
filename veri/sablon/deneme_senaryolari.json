@@ -270,19 +270,8 @@
     "id": "ceo",
     "ad": "CEO",
     "eposta": "ceo@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → CEO (Operasyon Müdürü rolü de bu hesapta)",
+    "giris": "Deneme Girişi → LGM Personeli → CEO",
     "senaryolar": [
-     {
-      "kod": "CE-1",
-      "ad": "İhbardan Dosya Açma",
-      "zincir": "Ortak Akış · 2. Sıra",
-      "adimlar": [
-       "Dosyalar sayfasında Yat Sahibinin açtığı hasar ihbarını bulun.",
-       "Mükerrerlik Kontrolü, Yetki Doğrulaması ve Açılış Kararı adımlarını tamamlayın.",
-       "Atama’dan Dosya Sorumlusu ve Teknik Uzman atayın."
-      ],
-      "beklenen": "Dosya numarası verilir; atananların Bugün ekranına iş düşer."
-     },
      {
       "kod": "CE-2",
       "ad": "Yönetim Panosu ve Raporlar",
@@ -309,14 +298,25 @@
     "id": "gmy",
     "ad": "Genel Müdür Yardımcısı",
     "eposta": "gmy@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → GMY (Ticari ve Muhasebe rolleri de bu hesapta)",
+    "giris": "Deneme Girişi → LGM Personeli → Genel Müdür Yardımcısı (Operasyon Müdürü vekilliği, Dosya Sorumlusu ve Muhasebe ve Finans Uzmanı rolleri de bu hesapta)",
     "senaryolar": [
+     {
+      "kod": "CE-1",
+      "ad": "İhbardan Dosya Açma",
+      "zincir": "Ortak Akış · 2. Sıra",
+      "adimlar": [
+       "Dosyalar sayfasında Yat Sahibinin açtığı hasar ihbarını bulun.",
+       "Mükerrerlik Kontrolü, Yetki Doğrulaması ve Açılış Kararı adımlarını tamamlayın.",
+       "Atama’dan Dosya Sorumlusu ve Teknik Uzman atayın."
+      ],
+      "beklenen": "Dosya numarası verilir; atananların Bugün ekranına iş düşer."
+     },
      {
       "kod": "GM-1",
       "ad": "Fiyat Teklifi Hazırlama",
       "zincir": "Ortak Akış · 4. Sıra",
       "adimlar": [
-       "Dosyalar’da CEO’nun hasar ihbarından açtığı dosyayı açın.",
+       "Dosyalar’da GMY’nin hasar ihbarından açtığı dosyayı açın.",
        "Fiyat Teklifi bölümünde kalemleri girin.",
        "Teklifi onaya gönderin (Gönderilecek satırını kontrol edin)."
       ],
@@ -338,14 +338,14 @@
     "id": "tod",
     "ad": "Teknik ve Operasyon Direktörü",
     "eposta": "tod@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → Teknik ve Operasyon Direktörü (Teknik Uzman, Saha Koordinatörü rolleri de bu hesapta)",
+    "giris": "Deneme Girişi → LGM Personeli → Teknik ve Operasyon Direktörü (Teknik Müdür vekilliği, Teknik Uzman, Saha Koordinatörü ve Paydaş Yönetimi Uzmanı rolleri de bu hesapta)",
     "senaryolar": [
      {
       "kod": "TO-1",
       "ad": "Keşif ve Teknik Rapor",
       "zincir": "Ortak Akış · 3. Sıra",
       "adimlar": [
-       "Dosyalar’da CEO’nun hasar ihbarından açtığı dosyayı açın.",
+       "Dosyalar’da GMY’nin hasar ihbarından açtığı dosyayı açın.",
        "Keşif planlayın, bulguları ve fotoğrafları girin.",
        "Teknik Rapor’u hazırlayıp onaya gönderin."
       ],
@@ -374,9 +374,9 @@
    },
    {
     "id": "btd",
-    "ad": "BT Direktörü",
+    "ad": "Ticari İşler Direktörü",
     "eposta": "btd@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → BT Direktörü (Tedarik ve İdari rolleri de bu hesapta)",
+    "giris": "Deneme Girişi → LGM Personeli → Ticari İşler Direktörü (Bilgi İşlem, İnsan Kaynakları, İdari İşler ve Tedarik Uzmanı rolleri de bu hesapta)",
     "senaryolar": [
      {
       "kod": "BT-1",
@@ -395,6 +395,15 @@
        "Seçim kutularıyla katmanları ve öğeleri açıp kapatın."
       ],
       "beklenen": "Harita seçime göre güncellenir."
+     },
+     {
+      "kod": "HU-2",
+      "ad": "İnsan Kaynakları",
+      "adimlar": [
+       "İnsan Kaynakları ve İdari İşler’i açın.",
+       "Bir izin talebini inceleyip karar verin."
+      ],
+      "beklenen": "Karar kaydedilir; talep sahibine bildirim gider."
      }
     ]
    },
@@ -402,7 +411,7 @@
     "id": "hud",
     "ad": "Hukuk, Risk ve Uyum Direktörü",
     "eposta": "hud@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → Hukuk, Risk ve Uyum Direktörü (İK, Kalite rolleri de bu hesapta)",
+    "giris": "Deneme Girişi → LGM Personeli → Hukuk, Risk ve Uyum Direktörü (Hukuk ve Uyum Uzmanı, Kalite Uzmanı, CEO Asistanı ve Muhasebe ve Finans Uzmanı rolleri de bu hesapta)",
     "senaryolar": [
      {
       "kod": "HU-1",
@@ -413,15 +422,6 @@
        "KVKK ve Uyum’da bir veri talebini görüntüleyin."
       ],
       "beklenen": "Görevler ve talepler listelenir."
-     },
-     {
-      "kod": "HU-2",
-      "ad": "İnsan Kaynakları",
-      "adimlar": [
-       "İnsan Kaynakları ve İdari İşler’i açın.",
-       "Bir izin talebini inceleyip karar verin."
-      ],
-      "beklenen": "Karar kaydedilir; talep sahibine bildirim gider."
      }
     ]
    },

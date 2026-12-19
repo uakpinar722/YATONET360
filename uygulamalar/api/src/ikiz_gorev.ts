@@ -54,7 +54,8 @@ export async function rolDevriIsle(db: Db): Promise<number> {
       LEFT JOIN kullanici_hesabi y ON y.kimlik = v.yeni_ref WHERE v.durum = 'Bekliyor' ORDER BY v.olusturma_zamani FOR UPDATE OF v SKIP LOCKED`)).rows;
   for (const v of bekleyen) {
     const kalemler = await acikKalemler(db, v.rol_adi, v.eski_ref);
-    const kime = v.yeni_ad ? `${v.eski_ad} → ${v.yeni_ad}` : `${v.eski_ad} (bağlı görev sona erdi)`;
+    const plan = v.neden === 'İkiz Planı Dışı'; // İKZ-2 uyumu: atama ikiz görev planında yer almadığı için kapandı
+    const kime = v.yeni_ad ? `${v.eski_ad} → ${v.yeni_ad}` : `${v.eski_ad} (${plan ? 'ikiz görev planında yok' : 'bağlı görev sona erdi'})`;
     const atayan = atayanRol(v.rol_adi);
     if (kalemler.length && atayan) {
       await kartAc(db, { tur: KART, kategori: 'gorev', oncelik: 'Yüksek', baslik: `Rol Devri · ${v.rol_adi}: ${kime}`,
@@ -64,7 +65,7 @@ export async function rolDevriIsle(db: Db): Promise<number> {
     } else await db.query(`UPDATE rol_devri SET durum = 'Tamamlandı', kalemler = $2, tamamlanma_zamani = now() WHERE kimlik = $1`, [v.kimlik, JSON.stringify(kalemler)]);
     const ceo = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
     await bildir(db, { olay: `rol-devri:${v.kimlik}`, kullanicilar: [v.eski_ref, ...(v.yeni_ref ? [v.yeni_ref] : []), ...ceo], baslik: `Rol Devri · ${v.rol_adi}`,
-      ozet: `${kime}. ${v.yeni_ad ? 'İkiz görev / geçici vekil ataması kapandı; rol yeni sahibinde.' : 'İkinci sahip ataması kapandı.'}${kalemler.length ? ` Devredilecek ${kalemler.length} açık kalem için görev açıldı.` : ' Devredilecek açık kalem yok.'}` });
+      ozet: `${kime}. ${plan ? `İkiz görev planında olmayan atama kapandı${v.yeni_ad ? '; rol plandaki sahibinde.' : '.'}` : v.yeni_ad ? 'İkiz görev / geçici vekil ataması kapandı; rol yeni sahibinde.' : 'İkinci sahip ataması kapandı.'}${kalemler.length ? ` Devredilecek ${kalemler.length} açık kalem için görev açıldı.` : ' Devredilecek açık kalem yok.'}` });
     await izYaz(db, { aktor: null, eylem: 'Rol Devri', nesneTuru: 'Rol Devri', nesneKimligi: v.kimlik, yeni: { rol: v.rol_adi, eski: v.eski_ref, yeni: v.yeni_ref, kalem: kalemler.length }, sonuc: 'Başarılı' });
     n++;
   }
@@ -79,31 +80,69 @@ export async function rolDevriIsle(db: Db): Promise<number> {
 }
 
 /**
- * ROL-1: onaylı ikiz görev planını uygular. Planın asıl rolüne sahip kişi (CEO, GMY, Teknik Müdür, BT Direktörü, Hukuk, Risk ve Uyum Direktörü) bulunur,
- * o atama "Asıl" işaretlenir, plandaki roller Geçici Vekil / İkiz Görev olarak eklenir. Gerçek sahibi olan rol atlanır (ikinci sahip hariç);
- * çakışan rol atanmaz. Yeniden çalıştırmak güvenlidir.
+ * ROL-1: onaylı ikiz görev planını uygular. Planın asıl rolüne sahip kişi (R01: GMY ve dört Direktör) bulunur, o atama "Asıl" işaretlenir,
+ * plandaki roller Geçici Vekil / İkiz Görev olarak eklenir. Gerçek sahibi olan rol atlanır (ikinci sahip hariç); çakışan rol atanmaz. Yeniden çalıştırmak güvenlidir.
+ * İKZ-2 uyumu (R01, CEO 19.12.2026): önce planın asıl rol sahiplerinde ve CEO'da, kendi asıl rolünün plan satırlarında bulunmayan ikiz görev / geçici vekil
+ * atamaları kapanır (silinmez); plandaki rolün atama türü farklıysa plandakine düzeltilir. Kapanan her atama için "İkiz Planı Dışı" devir kaydı açılır,
+ * yeni sahip planı uyguladıktan sonra rolü tutan plan kişisidir (yoksa rolün asıl sahibi); açık işler Rol Devri göreviyle aktarılır (ROL-2, rolDevriIsle).
  */
 export async function ikizPlaniUygula(c: PoolClient, yapan: string | null) {
-  const sonuc = { atanan: [] as string[], atlanan: [] as string[], eksikKisi: [] as string[] };
+  const sonuc = { atanan: [] as string[], atlanan: [] as string[], eksikKisi: [] as string[], kapanan: [] as string[], duzeltilen: [] as string[] };
   const plan = (await c.query(`SELECT p.atama_turu, a.kimlik asil_rol_ref, a.rol_adi asil_adi, r.kimlik rol_ref, r.rol_adi,
       coalesce((SELECT array_agg(x.kimlik) FROM rol x WHERE x.rol_adi = ANY(p.bagli_rol_adlari)), '{}') bagli_roller
       FROM ikiz_gorev_plani p JOIN rol a ON a.rol_adi = p.asil_rol_adi JOIN rol r ON r.rol_adi = p.rol_adi WHERE p.aktif AND r.rol_durumu <> 'Kapalı' ORDER BY a.rol_adi, p.sira`)).rows;
+  const sahip = async (rol: string) => (await c.query(`SELECT a.kimlik, a.kullanici_ref FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_turu IN ('Olağan', 'Asıl')
+      AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü'`, [rol])).rows as { kimlik: string; kullanici_ref: string }[];
+  // 1) Asıl rol sahipleri: plandaki her asıl rolün tek sahibi; CEO'nun plan satırı yoktur, ikiz görevi de olmaz.
   const kisi = new Map<string, string | null>();
   for (const p of plan) {
-    if (!kisi.has(p.asil_rol_ref)) {
-      const s = (await c.query(`SELECT a.kimlik, a.kullanici_ref FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_turu IN ('Olağan', 'Asıl')
-          AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü'`, [p.asil_rol_ref])).rows;
-      if (s.length !== 1) { kisi.set(p.asil_rol_ref, null); sonuc.eksikKisi.push(`${p.asil_adi}${s.length ? ' (birden çok sahip)' : ' (sahibi yok)'}`); }
-      else { kisi.set(p.asil_rol_ref, s[0].kullanici_ref); await asilRolIsaretle(c, s[0].kimlik); }
+    if (kisi.has(p.asil_rol_ref)) continue;
+    const s = await sahip(p.asil_rol_ref);
+    if (s.length !== 1) { kisi.set(p.asil_rol_ref, null); sonuc.eksikKisi.push(`${p.asil_adi}${s.length ? ' (birden çok sahip)' : ' (sahibi yok)'}`); }
+    else { kisi.set(p.asil_rol_ref, s[0]!.kullanici_ref); await asilRolIsaretle(c, s[0]!.kimlik); }
+  }
+  const izinli = new Map<string, Set<string>>();
+  for (const p of plan) { const k = kisi.get(p.asil_rol_ref); if (k) { if (!izinli.has(k)) izinli.set(k, new Set()); izinli.get(k)!.add(p.rol_ref); } }
+  const ceoRol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'CEO'`)).rows[0]?.kimlik as string | undefined;
+  if (ceoRol) { const s = await sahip(ceoRol); if (s.length === 1) { await asilRolIsaretle(c, s[0]!.kimlik); if (!izinli.has(s[0]!.kullanici_ref)) izinli.set(s[0]!.kullanici_ref, new Set()); } }
+  // 2) Plan dışı ikiz görev / geçici vekil atamaları kapanır (kayıt kalır; bitiş tarihi yazılır, bağlı vekâlet kapanır).
+  const kapanan: { kimlik: string; kullanici: string; rol: string }[] = [];
+  for (const [k, roller] of izinli) {
+    for (const a of (await c.query(`UPDATE rol_atamasi a SET atama_durumu = 'Kapalı', bitis_tarihi = greatest(a.baslangic_tarihi, current_date) FROM rol r
+        WHERE r.kimlik = a.rol_ref AND a.kullanici_ref = $1 AND a.atama_turu IN ${GECICI} AND a.atama_durumu = 'Aktif' AND NOT (a.rol_ref = ANY($2::text[]))
+        RETURNING a.kimlik, a.rol_ref, a.atama_turu, r.rol_adi`, [k, [...roller]])).rows) {
+      await c.query(`UPDATE vekalet SET durum = 'Kapalı', kapanis_zamani = now() WHERE asil_ref = $1 AND rol_ref = $2 AND durum = 'Aktif'`, [k, a.rol_ref]);
+      kapanan.push({ kimlik: a.kimlik, kullanici: k, rol: a.rol_ref });
+      const ad = (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0]?.ad_soyad as string;
+      sonuc.kapanan.push(`${ad} → ${a.rol_adi} (${a.atama_turu})`);
     }
+  }
+  // 3) Plan satırları atanır; var olan ikiz / vekil atamasının türü plandakinden farklıysa düzeltilir.
+  for (const p of plan) {
     const k = kisi.get(p.asil_rol_ref); if (!k) continue;
     const etiket = `${p.asil_adi} → ${p.rol_adi}`;
-    if ((await c.query(`SELECT 1 FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2 AND atama_durumu = 'Aktif'`, [k, p.rol_ref])).rowCount) { sonuc.atlanan.push(`${etiket}: zaten atanmış`); continue; }
+    const v = (await c.query(`SELECT kimlik, atama_turu, bagli_roller FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2 AND atama_durumu = 'Aktif' ORDER BY (atama_turu IN ('Olağan', 'Asıl')) DESC LIMIT 1`, [k, p.rol_ref])).rows[0];
+    if (v) {
+      const bagli = [...(v.bagli_roller as string[])].sort().join(','); const hedef = [...(p.bagli_roller as string[])].sort().join(',');
+      if (['Geçici Vekil', 'İkiz Görev'].includes(v.atama_turu) && (v.atama_turu !== p.atama_turu || bagli !== hedef)) {
+        await c.query(`UPDATE rol_atamasi SET atama_turu = $2, bagli_roller = $3 WHERE kimlik = $1`, [v.kimlik, p.atama_turu, p.bagli_roller]);
+        sonuc.duzeltilen.push(`${etiket}: ${v.atama_turu} → ${p.atama_turu}`);
+      } else sonuc.atlanan.push(`${etiket}: zaten atanmış`);
+      continue;
+    }
     if (!p.bagli_roller.length && (await c.query(`SELECT 1 FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_turu IN ('Olağan', 'Asıl') AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif'`, [p.rol_ref])).rowCount) { sonuc.atlanan.push(`${etiket}: rolün sahibi var`); continue; }
     if ((await c.query(`SELECT 1 FROM rol_atamasi a JOIN rol_cakisma z ON (z.rol_a = $2 AND z.rol_b = a.rol_ref) OR (z.rol_b = $2 AND z.rol_a = a.rol_ref) WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k, p.rol_ref])).rowCount) { sonuc.atlanan.push(`${etiket}: çakışan rol`); continue; }
     await ikizRolAta(c, { kullanici: k, rol: p.rol_ref, atayan: yapan, tur: p.atama_turu, bagli: p.bagli_roller });
     sonuc.atanan.push(etiket);
   }
+  // 4) Kapanan atamalar için devir kaydı: yeni sahip rolün asıl sahibi, yoksa rolü planla tutan kişi (önizleme hesapları sayılmaz).
+  const planKisileri = [...izinli.keys()];
+  for (const x of kapanan) {
+    const yeni = (await c.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND a.kullanici_ref <> $2 AND h.hesap_durumu = 'Aktif'
+        AND (a.atama_turu IN ('Olağan', 'Asıl') OR a.kullanici_ref = ANY($3::text[])) ORDER BY (a.atama_turu IN ('Olağan', 'Asıl')) DESC, (a.atama_turu = 'Geçici Vekil') DESC, a.olusturma_zamani LIMIT 1`, [x.rol, x.kullanici, planKisileri])).rows[0]?.kullanici_ref ?? null;
+    await c.query(`INSERT INTO rol_devri (rol_ref, eski_ref, yeni_ref, kapanan_atama_ref, neden) VALUES ($1, $2, $3, $4, 'İkiz Planı Dışı')`, [x.rol, x.kullanici, yeni, x.kimlik]);
+  }
+  if (kapanan.length) await rolDevriIsle(c);
   return sonuc;
 }
 
