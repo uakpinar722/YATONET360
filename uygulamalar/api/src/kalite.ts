@@ -6,7 +6,7 @@ import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
-import { anlasmazlikKartiAc, ortakKararDurumu, ortakKararOku, ortakKararYaz, ortakMakamSahipleri } from './kalite_ortak.js';
+import { anlasmazlikKartiAc, direktorMakamiDevri, ortakKararDurumu, ortakKararOku, ortakKararYaz, ortakMakamSahipleri } from './kalite_ortak.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { kapanisKapisi } from './saha.js';
@@ -476,6 +476,13 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     return [...new Set([...(ty.length ? ty : await rolSahipleri(c, await rolId(c, 'Teknik Müdür'))), ...await rolSahipleri(c, await rolId(c, KM))])];
   };
   const A_MAKAM = ['Teknik Müdür', KM];
+  // EKS8-T7 (CEO 20.12.2026): onaya gönderen veya teknik kabulü veren karar veremez (403). Direktör makamının tüm sahipleri bu nedenle takılıyorsa
+  // makamın kararı Genel Müdür Yardımcısına (o da takılıyorsa CEO'ya) geçer; koşul sonradan oluşmuşsa kart burada da açılır.
+  const gorevAyriligi = async (y: FastifyReply, nokta: string, kisi: string) => {
+    const kart = await islem((c) => direktorMakamiDevri(c, nokta, kisi));
+    const ust = kart ? (await b.db.query(`SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[k.kademe + 1] WHERE k.kimlik = $1`, [kart])).rows[0]?.rol_adi : null;
+    return y.code(403).send({ hata: `Görev ayrılığı gereği onaya gönderen veya teknik kabulü veren kişi serbest bırakma kararı veremez.${ust ? ` Hukuk, Risk ve Uyum Direktörü makamının kararı ${ust} makamına geçti.` : ''}` });
+  };
   s.post('/kontrol-noktasi/:id/onaya-gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { sonuc?: string; kanit?: string; katilim?: string; bagimsizlikTeyidi?: boolean };
     const n = await aNoktasi((i.params as { id: string }).id, o.kullanici); if (!n) return yok(y);
@@ -498,6 +505,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
         [n.kimlik, g.sonuc, g.kanit, ks.kimlik, g.katilim ?? null, o.kullanici, vekaleten])).rowCount) throw Object.assign(new Error('Kontrol noktası onaydadır veya serbest bırakılmıştır.'), { statusCode: 409 });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: vekaleten ? 'A Sınıfı Serbest Bırakma Onaya Gönderildi (Vekâleten)' : 'A Sınıfı Serbest Bırakma Onaya Gönderildi', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { sonuc: g.sonuc, kanit: g.kanit }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await bildir(c, { olay: `a-serbest:${n.kimlik}:${Date.now()}`, kullanicilar: (await serbestMakamlari(c, n.dosya_ref)).filter((x) => x !== o.kullanici), baslik: `${n.kontrol_noktasi_no} · A Sınıfı Serbest Bırakma Onayınızı Bekliyor`, ozet: `${n.dosya_no} · ${n.is_emri_no} · ${n.kontrol_ozelligi} · Sonuç: ${g.sonuc}`, eposta: true, oncelik: 'Yüksek' });
+      await direktorMakamiDevri(c, n.kimlik, o.kullanici); // EKS8-T7: Direktör makamının tüm sahipleri görev ayrılığına takılıyorsa karar üst makama geçer
       return { tamam: true, bekleyen: A_MAKAM, vekaleten };
     });
   });
@@ -507,7 +515,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!rol.length || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü serbest bırakır.' });
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kalite Uzmanının "Onaya Gönder" adımı bekleniyor.' });
-    if (n.onaya_gonderen_ref === o.kullanici || n.teknik_kabul_eden_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği onaya gönderen veya teknik kabulü veren kişi serbest bırakma kararı veremez.' });
+    if (n.onaya_gonderen_ref === o.kullanici || n.teknik_kabul_eden_ref === o.kullanici) return gorevAyriligi(y, n.kimlik, o.kullanici);
     if (!rol.find((r) => !(n.onaylar as string[]).includes(r))) return y.code(409).send({ hata: 'Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor.' });
     return islem(async (c) => {
       // DNT-74: onaylar kilit altında yeniden okunur; iki makamın eşzamanlı onayı birbirini silmez, iade edilmiş noktaya onay yazılmaz.
@@ -525,6 +533,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'A Sınıfı Serbest Bırak', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { makam: yeni, serbest: tam }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       const al = [n.onaya_gonderen_ref, ...(tam ? await serbestMakamlari(c, n.dosya_ref) : [])].filter((x) => x && x !== o.kullanici);
       await bildir(c, { olay: `a-serbest-karar:${n.kimlik}:${yeni}`, kullanicilar: al, baslik: tam ? `${n.kontrol_noktasi_no} · Serbest Bırakıldı` : `${n.kontrol_noktasi_no} · ${yeni} Serbest Bıraktı`, ozet: `${n.dosya_no} · ${n.is_emri_no}${tam ? '' : ` · Bekleyen: ${A_MAKAM.filter((r) => !tum.includes(r)).join(', ')}`}`, oncelik: 'Normal' });
+      await direktorMakamiDevri(c, n.kimlik, o.kullanici); // EKS8-T7: Direktör makamı karar verdiyse açık devir kartı kapanır; Teknik Müdür kararından sonra kart yeniden değerlendirilir
       return { serbest: tam, bekleyen: A_MAKAM.filter((r) => !tum.includes(r)) };
     });
   });
@@ -533,6 +542,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, A_MAKAM)) || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü iade eder.' });
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Onayda bekleyen bir serbest bırakma bulunmamaktadır.' });
+    if (n.onaya_gonderen_ref === o.kullanici || n.teknik_kabul_eden_ref === o.kullanici) return gorevAyriligi(y, n.kimlik, o.kullanici); // EKS8-T7: iade de serbest bırakma kararıdır
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazmanızı rica ederiz.' });
     return islem(async (c) => {
       // EKS-8 (KLT-1): iade eden makamın kararı ortak karar kaydına yazılır. Diğer makam Serbest Bırak demişse makamlar ayrışmıştır:
@@ -553,6 +563,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
         await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'A Sınıfı Serbest Bırakmada Anlaşmazlık', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { makam, karar: 'İade Etti', ust: 'Genel Müdür Yardımcısı', kart }, gerekce: g.gerekce!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
         const al = [n.onaya_gonderen_ref, ...await serbestMakamlari(c, n.dosya_ref)].filter((x) => x && x !== o.kullanici);
         await bildir(c, { olay: `a-serbest-anlasmazlik:${n.kimlik}:${k.onay_turu}`, kullanicilar: [...new Set(al)], baslik: `${n.kontrol_noktasi_no} · Makamlar Farklı Karar Verdi; Karar Genel Müdür Yardımcısında`, ozet: `${n.dosya_no} · ${g.gerekce!.trim().slice(0, 200)}`, oncelik: 'Yüksek' });
+        await direktorMakamiDevri(c, n.kimlik, o.kullanici);
         return { iade: false, anlasmazlik: true, kart };
       }
       if (!(await c.query(`UPDATE kontrol_noktasi SET onaya_gonderme_zamani = NULL, onaylar = '[]', iade_gerekcesi = $2, iade_eden_ref = $3, iade_zamani = now() WHERE kimlik = $1 AND onaya_gonderme_zamani IS NOT NULL AND serbest_birakma_zamani IS NULL`, [n.kimlik, g.gerekce!.trim().slice(0, 2000), o.kullanici])).rowCount)
@@ -560,6 +571,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'A Sınıfı Serbest Bırakma Gerekçeyle İade', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, gerekce: g.gerekce!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       const al = [n.onaya_gonderen_ref, ...await serbestMakamlari(c, n.dosya_ref)].filter((x) => x && x !== o.kullanici);
       await bildir(c, { olay: `a-serbest-iade:${n.kimlik}:${Date.now()}`, kullanicilar: [...new Set(al)], baslik: `${n.kontrol_noktasi_no} · Serbest Bırakma Gerekçeyle İade Edildi`, ozet: `${n.dosya_no} · ${g.gerekce!.trim().slice(0, 200)}`, oncelik: 'Yüksek' });
+      await direktorMakamiDevri(c, n.kimlik, o.kullanici); // EKS8-T7: nokta Kalite Uzmanına döndü; açık devir kartı kapanır
       return { iade: true };
     });
   });

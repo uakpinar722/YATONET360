@@ -70,6 +70,8 @@ describe('anlaşmazlıkta Genel Müdür Yardımcısına kart (KLT-1)', () => {
       const kart = await o.kart('A Sınıfı Serbest Bırakma Anlaşmazlığı', id);
       expect((await o.sup.query(`SELECT r.rol_adi FROM rol r WHERE r.kimlik = $1`, [kart.zincir[0]])).rows[0].rol_adi).toBe('Genel Müdür Yardımcısı');
       expect(kart.ayrik_kullanicilar).toEqual(expect.arrayContaining([o.K.kk, o.K.ty, o.K.hru])); // görev ayrılığı
+      expect(+new Date(kart.son_zaman)).toBeGreaterThan(Date.now() + 47 * 3_600_000); // EKS8-T6: 2 iş günü
+      expect(+new Date(kart.son_zaman)).toBeLessThan(Date.now() + 6 * 86_400_000);
       expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'A Sınıfı Serbest Bırakmada Anlaşmazlık' AND nesne_kimligi = $1`, [id])).rowCount).toBe(1);
       expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE '%Genel Müdür Yardımcısında%'`, [o.K.kk])).rowCount).toBeGreaterThan(0);
       expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND is_ref = $2`, [o.K.gmyx, kart.kimlik])).rowCount).toBe(1);
@@ -107,6 +109,61 @@ describe('anlaşmazlıkta Genel Müdür Yardımcısına kart (KLT-1)', () => {
       await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = $2`, [o.K.ty, gmyRol]);
     }
   });
+  it('EKS8-T7: onaya gönderen Direktör kendi makamında karar veremez; makamın kararı GMY kartına geçer, GMY kararı Direktör makamı adına yazılır', async () => {
+    const d = await dosya(); const ou = (id: string) => `/api/kontrol-noktasi/${id}`;
+    const kkRol = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı'`)).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [o.K.hru, kkRol]); // Direktörün ikiz görevi
+    const rol = async (r: string) => (await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [r])).rows[0].rol_adi;
+    try {
+      // 1) Teknik Müdür Serbest Bırak, GMY Direktör makamı adına Onayla → nokta serbest
+      const a = await aNoktasi(d);
+      expect((await o.ist('POST', `${ou(a.id)}/onaya-gonder`, await o.gir('hru'), { sonuc: 'Uygun', kanit: a.kanit })).statusCode).toBe(200);
+      const kart = await o.kart('A Sınıfı Serbest Bırakma Direktör Makamı Kararı', a.id);
+      expect(await rol(kart.zincir[0])).toBe('Genel Müdür Yardımcısı');
+      expect(kart.ayrik_kullanicilar).toContain(o.K.hru); expect(+new Date(kart.son_zaman)).toBeGreaterThan(Date.now());
+      expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Görev Ayrılığı: Direktör Makamı Kararı Üst Makama Geçti' AND nesne_kimligi = $1`, [a.id])).rowCount).toBe(1);
+      expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND is_ref = $2`, [o.K.gmyx, kart.kimlik])).rowCount).toBe(1);
+      const r403 = await o.ist('POST', `${ou(a.id)}/serbest-birak`, await o.gir('hru'), {});
+      expect(r403.statusCode).toBe(403); expect(r403.json().hata).toContain('Genel Müdür Yardımcısı makamına geçti');
+      expect((await o.ist('POST', `${ou(a.id)}/iade`, await o.gir('hru'), { gerekce: 'G' })).statusCode).toBe(403);
+      expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'A Sınıfı Serbest Bırakma Direktör Makamı Kararı' AND nesne_kimligi = $1`, [a.id])).rowCount).toBe(1); // tekrar açılmaz
+      const t = await liste('ty', a.id);
+      expect(t!.ortakKarar.makamlar[1]).toMatchObject({ makam: 'Hukuk, Risk ve Uyum Direktörü', durum: 'Bekliyor', adina: 'Genel Müdür Yardımcısı' });
+      expect(t!.ortakKarar.sira).toEqual(['Teknik Müdür', 'Genel Müdür Yardımcısı']);
+      expect((await liste('hru', a.id))!.siraBende).toBe(false);
+      expect((await o.ist('POST', `${ou(a.id)}/serbest-birak`, await o.gir('ty'), {})).json()).toMatchObject({ serbest: false });
+      expect((await o.karar(kart.kimlik, 'hru', 'Onayla')).statusCode).toBe(403);
+      const g = await o.karar(kart.kimlik, 'gmyx', 'Onayla'); expect(g.statusCode, g.body).toBe(200);
+      expect((await o.sup.query(`SELECT serbest_birakma_zamani IS NOT NULL s FROM kontrol_noktasi WHERE kimlik = $1`, [a.id])).rows[0].s).toBe(true);
+      expect((await o.sup.query(`SELECT makam, karar, vekaleten, yapan_ref FROM ortak_karar WHERE nesne_ref = $1 AND makam <> 'Teknik Müdür'`, [a.id])).rows).toEqual([{ makam: 'Hukuk, Risk ve Uyum Direktörü', karar: 'Onayladı', vekaleten: true, yapan_ref: o.K.gmyx }]);
+      const ok = (await o.ist('GET', `/api/ortak-karar/${a.id}`, await o.gir('ty'))).json().durum;
+      expect(ok.sonuc).toBe('Anlaşıldı'); expect(ok.makamlar[1]).toMatchObject({ durum: 'Onayladı', adina: 'Genel Müdür Yardımcısı' });
+      // 2) Teknik Müdür Serbest Bırak, GMY Direktör makamı adına reddeder → makamlar ayrışır; GMY karar verdiği için anlaşmazlık kartı CEO'ya çıkar
+      const b2 = await aNoktasi(d);
+      await o.ist('POST', `${ou(b2.id)}/onaya-gonder`, await o.gir('hru'), { sonuc: 'Uygun', kanit: b2.kanit });
+      await o.ist('POST', `${ou(b2.id)}/serbest-birak`, await o.gir('ty'), {});
+      const k2 = await o.kart('A Sınıfı Serbest Bırakma Direktör Makamı Kararı', b2.id);
+      expect(k2.ayrik_kullanicilar).toEqual(expect.arrayContaining([o.K.hru, o.K.ty])); // Teknik Müdür kararından sonra kart güncellenir
+      expect((await o.karar(k2.kimlik, 'gmyx', 'Reddet', 'Kanıt eksik')).statusCode).toBe(200);
+      const an = await o.kart('A Sınıfı Serbest Bırakma Anlaşmazlığı', b2.id);
+      expect(await rol(an.zincir[0])).toBe('CEO');
+      expect((await o.sup.query(`SELECT karar, vekaleten FROM ortak_karar WHERE nesne_ref = $1 AND makam = 'Hukuk, Risk ve Uyum Direktörü'`, [b2.id])).rows[0]).toEqual({ karar: 'İade Etti', vekaleten: true });
+      // 3) Teknik Müdür karar vermeden GMY reddederse nokta Kalite Uzmanına döner
+      const c3 = await aNoktasi(d);
+      await o.ist('POST', `${ou(c3.id)}/onaya-gonder`, await o.gir('hru'), { sonuc: 'Uygun', kanit: c3.kanit });
+      const k3 = await o.kart('A Sınıfı Serbest Bırakma Direktör Makamı Kararı', c3.id);
+      expect((await o.karar(k3.kimlik, 'gmyx', 'Reddet', 'Ölçüm tekrar')).statusCode).toBe(200);
+      const n3 = (await o.sup.query(`SELECT onaya_gonderme_zamani IS NULL d, iade_gerekcesi FROM kontrol_noktasi WHERE kimlik = $1`, [c3.id])).rows[0];
+      expect(n3.d).toBe(true); expect(n3.iade_gerekcesi).toContain('Genel Müdür Yardımcısı Kararıyla');
+      // 4) Teknik Müdür iade ederse nokta Kalite Uzmanına döner ve açık devir kartı kapanır
+      const d4 = await aNoktasi(d);
+      await o.ist('POST', `${ou(d4.id)}/onaya-gonder`, await o.gir('hru'), { sonuc: 'Uygun', kanit: d4.kanit });
+      expect((await o.ist('POST', `${ou(d4.id)}/iade`, await o.gir('ty'), { gerekce: 'Eksik' })).json()).toMatchObject({ iade: true });
+      expect((await o.kart('A Sınıfı Serbest Bırakma Direktör Makamı Kararı', d4.id)).durum).toBe('Tamamlandı');
+    } finally {
+      await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = $2`, [o.K.hru, kkRol]);
+    }
+  });
 });
 
 describe('Kritik uygunsuzlukta ortak karar (KLT-1)', () => {
@@ -138,6 +195,7 @@ describe('Kritik uygunsuzlukta ortak karar (KLT-1)', () => {
       expect((await o.ist('POST', `${u}/ortak-karar`, await o.gir('ty'), { karar: 'Reddet', gerekce: 'Conta değişimi yeterli' })).json()).toMatchObject({ sonuc: 'Üst Makamda' });
       const kart = await o.kart('Kritik Uygunsuzluk Kararı Anlaşmazlığı', id);
       expect(kart.ayrik_kullanicilar).toEqual(expect.arrayContaining([o.K.ty, o.K.hru]));
+      expect(Math.abs(+new Date(kart.son_zaman) - (Date.now() + 24 * 3_600_000))).toBeLessThan(5 * 60_000); // EKS8-T6: 24 saat
       expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Kritik Uygunsuzluk Kararında Anlaşmazlık' AND nesne_kimligi = $1`, [id])).rowCount).toBe(1);
       expect((await o.ist('POST', `${u}/tasarruf`, await o.gir('hru'), { karar: 'Düzeltme' })).statusCode).toBe(409); // üst makam beklenirken yeni öneri yok
       expect((await o.karar(kart.kimlik, 'gmyx', karar, karar === 'Reddet' ? 'Teknik Müdüre katılıyorum' : undefined)).statusCode).toBe(200);

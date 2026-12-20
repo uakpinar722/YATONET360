@@ -182,7 +182,7 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
 }
 
 /** EKS-8: kalite_ortak.ts ANLASMAZLIK_KARTI ile aynı. */
-const ANLASMAZLIK_KARTLARI = ['A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı Anlaşmazlığı'];
+const ANLASMAZLIK_KARTLARI = ['A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı Anlaşmazlığı', 'A Sınıfı Serbest Bırakma Direktör Makamı Kararı']; // EKS8-T7: DEVIR_KARTI
 const INCELEME = ['Aylık İSG Göstergeleri', 'Aylık Destek İstatistiği', 'Haftalık Uygunsuzluk Süre Raporu', 'Firma Kapsama Raporu', 'Örnek Geri Yükleme Testi Sonucu', 'Ayrıcalıklı Erişim İncelemesi Sonucu', 'Üç Aylık Karne Özeti Sonucu']; // YG-1694: is_motoru.ts INCELEME_TURLERI
 /** YG-442: kendi portalını kullanan sigortacı için paket indirilir, yükleme referansı kaydedilince görev kapanır. */
 function SigortaPortalYukleme({ id, yenile }: { id: string; yenile: () => void }) {
@@ -745,9 +745,9 @@ function SerbestBirakmaOnaylari() {
   useEffect(() => { void istek<{ kayitlar?: K[] }>('/serbest-birakma-onaylari').then((r) => setV(r.kayitlar ?? [])).catch(() => setV(null)); }, [n]);
   if (!v || (v.length === 0 && !m)) return null; // karar sonrası liste boşalsa da sonuç iletisi görünür
   const is = (id: string, yol: string, govde: object, mesaj: string | ((r: { serbest?: boolean }) => string)) => void istek<{ serbest?: boolean }>(`/kontrol-noktasi/${id}/${yol}`, govde).then((r) => { setM(typeof mesaj === 'string' ? mesaj : mesaj(r)); setN(n + 1); }).catch((e) => setM(e.message));
-  const bekleme = (k: K) => k.gorevAyriligi ? 'Bu noktayı onaya siz gönderdiğiniz veya teknik kabulü siz verdiğiniz için karar diğer yetkililerdedir.'
+  const bekleme = (k: K) => { const devir = k.ortakKarar.makamlar.find((x) => x.adina && x.durum === 'Bekliyor')?.adina; return k.gorevAyriligi && devir ? `Bu noktayı onaya siz gönderdiğiniz veya teknik kabulü siz verdiğiniz için Hukuk, Risk ve Uyum Direktörü makamının kararı ${devir} makamına geçti. Sonuç size bildirilir.` : k.gorevAyriligi ? 'Bu noktayı onaya siz gönderdiğiniz veya teknik kabulü siz verdiğiniz için karar diğer yetkililerdedir.'
     : k.ortakKarar.sonuc === 'Üst Makamda' ? 'Makamlar farklı karar verdi; karar Genel Müdür Yardımcısında. Sonuç size bildirilir.'
-    : `Kararınız kaydedildi; ${k.ortakKarar.sira.join(' ve ') || 'diğer makam'} kararı bekleniyor.`;
+    : `Kararınız kaydedildi; ${k.ortakKarar.sira.join(' ve ') || 'diğer makam'} kararı bekleniyor.`; };
   return <>
     <Bolum b="A Sınıfı Serbest Bırakma Onayları" />{m && <div className="not" role="status">{m}</div>}
     {v.map((k) => { const ust = k.ortakKarar.sonuc === 'Üst Makamda'; const diger = k.ortakKarar.makamlar.find((x) => x.durum === 'Onayladı');

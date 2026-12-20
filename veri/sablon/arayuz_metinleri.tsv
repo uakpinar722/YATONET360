@@ -5184,3 +5184,6 @@ Ortak Karar	Joint Decision
 Sıra: {}. Önce Hukuk, Risk ve Uyum Direktörü kararı önerir, ardından Teknik Müdür onaylar veya gerekçeyle reddeder.	Turn: {}. The Legal, Risk and Compliance Director first proposes the decision, then the Technical Manager approves or rejects it with a reason.	
 · Kalite Uzmanı sonucu: {}	· Quality Specialist result: {}	
 Verilen Karar:	Decision Given:	
+Bu noktayı onaya siz gönderdiğiniz veya teknik kabulü siz verdiğiniz için Hukuk, Risk ve Uyum Direktörü makamının kararı {} makamına geçti. Sonuç size bildirilir.	Because you sent this point for approval or gave the technical acceptance, the decision of the Legal, Risk and Compliance Director office has passed to the {} office. You will be notified of the result.	
+{} (Karar {} Makamında)	{} (Decision with the {} Office)	
+{} ({} Kararıyla)	{} (By Decision of the {})	

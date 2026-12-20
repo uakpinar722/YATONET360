@@ -7,7 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { UUID } from './yat.js';
 
 /**
@@ -24,8 +24,16 @@ const UST = [GMY, 'CEO'];
 export const ANLASMAZLIK_KARTI: Record<OrtakKonu, string> = { 'A Sınıfı Serbest Bırakma': 'A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı': 'Kritik Uygunsuzluk Kararı Anlaşmazlığı' };
 /** Makam sırası: A sınıfında iki makam birlikte (sırasız) karar verir; Kritik uygunsuzlukta Direktör kararı önerir, Teknik Müdür onaylar veya reddeder. */
 const MAKAMLAR: Record<OrtakKonu, string[]> = { 'A Sınıfı Serbest Bırakma': [TM, HRU], 'Kritik Uygunsuzluk Kararı': [HRU, TM] };
+/**
+ * EKS8-T7 (CEO 20.12.2026): Direktör Kalite Uzmanı rolünü ikiz görev olarak taşır. A sınıfı noktayı onaya gönderen (veya teknik kabulü veren) Direktörse
+ * görev ayrılığı gereği Direktör makamında karar veremez; makamın tüm sahipleri görev ayrılığına takılıyorsa bu makamın kararı Genel Müdür Yardımcısına
+ * (o da takılıyorsa CEO'ya) geçer (zinciriDuzelt, Görev Ayrılığı Kademe Atlaması kuralı). Karar ortak_karar'a makam Direktör, vekaleten işaretli yazılır.
+ */
+export const DEVIR_KARTI = 'A Sınıfı Serbest Bırakma Direktör Makamı Kararı';
 
-export interface MakamDurumu { makam: string; durum: MakamKarari; zaman: string | null; gerekce: string | null; onerilen: string | null; vekaleten: boolean; sira: boolean }
+export interface MakamDurumu { makam: string; durum: MakamKarari; zaman: string | null; gerekce: string | null; onerilen: string | null; vekaleten: boolean; sira: boolean;
+  /** EKS8-T7: makamın kararı görev ayrılığı nedeniyle üst makama geçtiyse o makam (karar bekleniyorsa kartın bulunduğu, verildiyse kararı veren makam). */
+  adina: string | null }
 export interface OrtakDurum {
   konu: OrtakKonu; tur: number; sirali: boolean; makamlar: MakamDurumu[]; ust: MakamDurumu | null; anlasmazlik: boolean;
   /** Bekliyor · Anlaşıldı · Üst Makamda · Üst Makam Onayladı · Üst Makam Reddetti · İade Edildi */
@@ -33,9 +41,9 @@ export interface OrtakDurum {
 }
 
 const SATIR = `SELECT makam, karar, gerekce, onerilen, vekaleten, zaman, yapan_ref FROM ortak_karar WHERE konu = $1 AND nesne_ref = $2 AND tur_no = $3`;
-const bos = (makam: string): MakamDurumu => ({ makam, durum: 'Bekliyor', zaman: null, gerekce: null, onerilen: null, vekaleten: false, sira: false });
+const bos = (makam: string): MakamDurumu => ({ makam, durum: 'Bekliyor', zaman: null, gerekce: null, onerilen: null, vekaleten: false, sira: false, adina: null });
 const cevir = (r: { makam: string; karar: MakamKarari; gerekce: string | null; onerilen: string | null; vekaleten: boolean; zaman: Date }): MakamDurumu =>
-  ({ makam: r.makam, durum: r.karar, zaman: new Date(r.zaman).toISOString(), gerekce: r.gerekce, onerilen: r.onerilen, vekaleten: r.vekaleten, sira: false });
+  ({ makam: r.makam, durum: r.karar, zaman: new Date(r.zaman).toISOString(), gerekce: r.gerekce, onerilen: r.onerilen, vekaleten: r.vekaleten, sira: false, adina: null });
 
 /** Turun ortak karar durumu ve karar veren kişiler (kişiler yalnız sunucu içi görev ayrılığı denetimi içindir; istemciye gönderilmez). */
 export async function ortakKararOku(db: Db, konu: OrtakKonu, nesne: string, tur: number): Promise<{ durum: OrtakDurum; karar_verenler: string[] }> {
@@ -58,6 +66,15 @@ export async function ortakKararOku(db: Db, konu: OrtakKonu, nesne: string, tur:
   else if (tur > 0 || !sirali) sira = sirali ? [makamlar.find((m) => m.durum === 'Bekliyor')!.makam] : makamlar.filter((m) => m.durum === 'Bekliyor').map((m) => m.makam);
   else sira = [makamlar[0]!.makam]; // Kritik uygunsuzlukta ilk karar Direktörün önerisidir.
   for (const m of makamlar) m.sira = sira.includes(m.makam);
+  // EKS8-T7: Direktör makamının kararı üst makama geçtiyse makam etiketinde gösterilir; sıra o makamdadır (Direktör makamının sahipleri karar veremez).
+  const h = makamlar.find((m) => m.makam === HRU)!;
+  if (konu === 'A Sınıfı Serbest Bırakma' && tur > 0 && (h.durum === 'Bekliyor' ? h.sira : h.vekaleten)) {
+    const yapan = satirlar.find((x) => x.makam === HRU)?.yapan_ref ?? null;
+    h.adina = (await db.query(h.durum === 'Bekliyor'
+      ? `SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[k.kademe + 1] WHERE k.tur = $1 AND k.nesne_kimligi = $2 AND k.durum = 'Bekliyor' AND $3::text IS NULL ORDER BY k.olusturma_zamani DESC LIMIT 1`
+      : `SELECT r.rol_adi FROM is_karti k JOIN is_karti_adim a ON a.is_ref = k.kimlik JOIN rol r ON r.kimlik = a.rol_ref WHERE k.tur = $1 AND k.nesne_kimligi = $2 AND a.yapan_ref = $3 ORDER BY a.kimlik DESC LIMIT 1`, [DEVIR_KARTI, nesne, yapan])).rows[0]?.rol_adi ?? null;
+    if (h.adina && h.durum === 'Bekliyor') sira = sira.map((m) => (m === HRU ? h.adina! : m));
+  }
   return { durum: { konu, tur, sirali, makamlar, ust: ust ?? (sonuc === 'Üst Makamda' ? { ...bos(sira[0]!), sira: true } : null), anlasmazlik, sonuc, sira }, karar_verenler: satirlar.map((x) => x.yapan_ref as string) };
 }
 
@@ -72,7 +89,46 @@ export async function ortakKararYaz(c: Db, g: { konu: OrtakKonu; nesne: string; 
 
 /** Anlaşmazlıkta Genel Müdür Yardımcısına karar kartı açılır; karar verenler, onaya gönderen ve teknik kabulü veren kartta karar veremez (görev ayrılığı; GMY bunlardansa kart CEO'ya çıkar). */
 export async function anlasmazlikKartiAc(c: Db, g: { konu: OrtakKonu; nesne: string; baslik: string; ozet: string; ayrik: (string | null | undefined)[]; oncelik?: string }): Promise<string> {
-  return kartAc(c, { tur: ANLASMAZLIK_KARTI[g.konu], baslik: g.baslik, ozet: g.ozet.slice(0, 400), oncelik: g.oncelik ?? 'Yüksek', zincir: [await rolId(c, GMY)], ayrik: [...new Set(g.ayrik.filter((x): x is string => Boolean(x)))], nesneTuru: g.konu === 'A Sınıfı Serbest Bırakma' ? 'Kontrol Noktası' : 'Uygunsuzluk', nesneKimligi: g.nesne });
+  // EKS8-T6 (CEO 20.12.2026): kartın son zamanı Kritik uygunsuzluk kararında 24 saat, A sınıfı serbest bırakmada 2 iş günüdür (Pazartesi–Cumartesi; pazar ve resmî tatil sayılmaz).
+  const sonZaman = g.konu === 'Kritik Uygunsuzluk Kararı' ? new Date(Date.now() + 24 * 3_600_000) : await ikiIsGunu(c);
+  return kartAc(c, { tur: ANLASMAZLIK_KARTI[g.konu], baslik: g.baslik, ozet: g.ozet.slice(0, 400), oncelik: g.oncelik ?? 'Yüksek', zincir: [await rolId(c, GMY)], ayrik: [...new Set(g.ayrik.filter((x): x is string => Boolean(x)))], nesneTuru: g.konu === 'A Sınıfı Serbest Bırakma' ? 'Kontrol Noktası' : 'Uygunsuzluk', nesneKimligi: g.nesne, sonZaman });
+}
+/** 2 iş günü sonrası (teklif.ts isGunuSonu: Pazartesi–Cumartesi iş günü, pazar ve resmî tatil sayılmaz, arife yarım gün). */
+const ikiIsGunu = async (c: Db) => (await import('./teklif.js')).isGunuSonu(c, new Date(), 2);
+
+/**
+ * EKS8-T7: A sınıfı noktada Direktör makamının tüm sahipleri görev ayrılığına takılıyorsa (onaya gönderen, teknik kabulü veren veya bu turda Teknik Müdür
+ * makamında karar veren) makamın kararı için üst makama (Genel Müdür Yardımcısı; o da takılıyorsa CEO) karar kartı açılır. Onaya gönderimde ve her
+ * makam kararından sonra çağrılır: koşul sonradan oluşursa kart açılır, kart açıkken takılan kişiler değişirse kart yeniden yönlendirilir, Direktör makamı
+ * karar verdiyse, nokta onaydan çıktıysa veya makamda karar verebilecek bir sahip varsa açık kart kapanır. Açık kartın kimliği döner.
+ */
+export async function direktorMakamiDevri(c: Db, nesne: string, aktor?: string | null): Promise<string | null> {
+  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.teknik_kabul_eden_ref, e.is_emri_no, d.dosya_no
+    FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [nesne])).rows[0];
+  const acik = (await c.query(`SELECT kimlik, zincir, ayrik_kullanicilar FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [DEVIR_KARTI, nesne])).rows[0];
+  const kapat = async () => { if (acik) await kartlariKapat(c, { tur: DEVIR_KARTI, nesne, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı'); return null; };
+  if (!n || !n.onaya_gonderme_zamani || n.serbest_birakma_zamani) return kapat();
+  const ok = await ortakKararOku(c, 'A Sınıfı Serbest Bırakma', nesne, n.onay_turu);
+  if (ok.durum.sonuc === 'Üst Makamda' || ok.durum.makamlar.find((m) => m.makam === HRU)?.durum !== 'Bekliyor') return kapat();
+  const ayrik = [...new Set([n.onaya_gonderen_ref, n.teknik_kabul_eden_ref, ...ok.karar_verenler].filter((x): x is string => Boolean(x)))];
+  const hru = await rolId(c, HRU); const zincir = await zinciriDuzelt(c, [hru], null, ayrik);
+  if (zincir[0] === hru) return kapat();
+  const ust = (await c.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [zincir[0]])).rows[0]?.rol_adi as string;
+  if (acik) {
+    const yeniUst = acik.zincir[0] !== zincir[0];
+    if (yeniUst || ayrik.some((x) => !(acik.ayrik_kullanicilar as string[]).includes(x))) await c.query(`UPDATE is_karti SET zincir = $2, kademe = 0, ayrik_kullanicilar = $3 WHERE kimlik = $1`, [acik.kimlik, zincir, ayrik]);
+    if (yeniUst) {
+      await izYaz(c, { aktor: aktor ?? null, eylem: 'Görev Ayrılığı: Direktör Makamı Kararı Üst Makama Geçti', nesneTuru: 'Kontrol Noktası', nesneKimligi: nesne, yeni: { makam: HRU, ust, kart: acik.kimlik }, gerekce: 'Karar kartındaki makamın sahipleri görev ayrılığına takıldığı için kart bir üst makama geçti.', sonuc: 'Başarılı' });
+      await bildir(c, { olay: `a-devir-ust:${acik.kimlik}:${zincir[0]}`, kullanicilar: (await rolSahipleri(c, zincir[0]!)).filter((x) => !ayrik.includes(x)), baslik: `Yeni İş: ${n.kontrol_noktasi_no} · A Sınıfı Serbest Bırakma: Direktör Makamı Kararı`, ozet: `${n.dosya_no} · ${n.is_emri_no}`, isRef: acik.kimlik, oncelik: 'Yüksek', eposta: true });
+    }
+    return acik.kimlik as string;
+  }
+  const kart = await kartAc(c, { tur: DEVIR_KARTI, baslik: `${n.dosya_no} · ${n.kontrol_noktasi_no} · A Sınıfı Serbest Bırakma: Direktör Makamı Kararı`,
+    ozet: `Noktayı onaya gönderen veya teknik kabulü veren Hukuk, Risk ve Uyum Direktörü olduğu için görev ayrılığı gereği bu makamın kararı ${ust} makamına geçti.`,
+    oncelik: 'Yüksek', zincir: [hru], ayrik, nesneTuru: 'Kontrol Noktası', nesneKimligi: nesne, sonZaman: await ikiIsGunu(c) });
+  await izYaz(c, { aktor: aktor ?? null, eylem: 'Görev Ayrılığı: Direktör Makamı Kararı Üst Makama Geçti', nesneTuru: 'Kontrol Noktası', nesneKimligi: nesne, yeni: { makam: HRU, ust, kart }, gerekce: 'Direktör makamının tüm sahipleri görev ayrılığına takıldığı için bu makamın kararı bir üst makama geçti (EKS8-T7).', sonuc: 'Başarılı' });
+  await bildir(c, { olay: `a-devir:${kart}`, kullanicilar: [n.onaya_gonderen_ref].filter((x) => x && x !== aktor), baslik: `${n.kontrol_noktasi_no} · Direktör Makamının Kararı ${ust} Makamına Geçti`, ozet: `${n.dosya_no} · ${n.is_emri_no} · Görev ayrılığı`, oncelik: 'Normal' });
+  return kart;
 }
 
 /** İki makamın geçerli sahipleri (dosyaya atanmış Teknik Müdür, yoksa tüm Teknik Müdürler; Hukuk, Risk ve Uyum Direktörü). */
@@ -122,6 +178,37 @@ kapanisKaydet(ANLASMAZLIK_KARTI['Kritik Uygunsuzluk Kararı'], async (c, k, kara
   await izYaz(c, { aktor: yapan, eylem: onay ? 'Kritik Uygunsuzluk Kararı (Üst Makam Onayı)' : 'Kritik Uygunsuzluk Kararı (Üst Makam Reddi)', nesneTuru: 'Uygunsuzluk', nesneKimligi: u.kimlik, yeni: { makam: ad.makam, karar, tasarruf: uy?.karar ?? null }, gerekce: ad.gerekce ?? undefined, sonuc: 'Başarılı' });
   const al = [...await ortakMakamSahipleri(c, u.dosya_ref), ...await rolSahipleri(c, await rolId(c, 'Kalite Uzmanı'))].filter((x) => x !== yapan);
   await bildir(c, { olay: `ncr-ust:${u.kimlik}:${u.ortak_karar_turu}`, kullanicilar: al, baslik: onay ? `${u.uygunsuzluk_no} · ${ad.makam} Önerilen Kararı Onayladı` : `${u.uygunsuzluk_no} · ${ad.makam} Önerilen Kararı Reddetti; Yeni Karar Bekleniyor`, ozet: ad.gerekce?.slice(0, 200) ?? uy?.karar ?? null, oncelik: 'Yüksek' });
+  if (karar === 'Gerekçeyle İade Et') await kartlariKapat(c, { kimlik: k.kimlik!, durum: ['İade Edildi'] }, 'Reddedildi');
+});
+// EKS8-T7: Genel Müdür Yardımcısı (veya CEO) Direktör makamı adına karar verir. Onayla: makam adına Serbest Bırak (Teknik Müdür de Serbest Bırak demişse
+// nokta serbest kalır). Reddet / Gerekçeyle İade Et: makam adına gerekçeli iade; Teknik Müdür Serbest Bırak demişse makamlar ayrışır ve anlaşmazlık kartı
+// açılır (karar verenler ayrik olduğundan kart CEO'ya çıkar), Teknik Müdür henüz karar vermediyse nokta Kalite Uzmanına döner.
+kapanisKaydet(DEVIR_KARTI, async (c, k, karar, yapan) => {
+  if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar) || !k.nesne_kimligi) return;
+  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaylar, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.teknik_kabul_eden_ref, e.dosya_ref, e.is_emri_no, d.dosya_no
+    FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1 FOR UPDATE OF n`, [k.nesne_kimligi])).rows[0];
+  if (!n || n.serbest_birakma_zamani || !n.onaya_gonderme_zamani) return;
+  const ok = await ortakKararOku(c, 'A Sınıfı Serbest Bırakma', n.kimlik, n.onay_turu);
+  if ([n.onaya_gonderen_ref, n.teknik_kabul_eden_ref, ...ok.karar_verenler].includes(yapan)) throw Object.assign(new Error('Görev ayrılığı gereği ortak kararın iki makamında aynı kişi karar veremez.'), { statusCode: 403 });
+  const ad = await sonAdim(c, k.kimlik!); const onay = karar === 'Onayla'; const etiket = `${HRU} (${ad.makam} Kararıyla)`;
+  await ortakKararYaz(c, { konu: 'A Sınıfı Serbest Bırakma', nesne: n.kimlik, tur: n.onay_turu, makam: HRU, karar: onay ? 'Onayladı' : 'İade Etti', yapan, gerekce: ad.gerekce, vekaleten: true });
+  const tmDurum = ok.durum.makamlar.find((m) => m.makam === TM)?.durum;
+  const al = async () => [...new Set([n.onaya_gonderen_ref, ...await ortakMakamSahipleri(c, n.dosya_ref)])].filter((x) => x && x !== yapan);
+  if (onay) {
+    const tum = [...new Set([...(n.onaylar as string[]), HRU])]; const tam = tum.includes(TM);
+    await c.query(`UPDATE kontrol_noktasi SET onaylar = $2, serbest_birakma_zamani = CASE WHEN $3::boolean THEN now() END, dogrulayanlar = CASE WHEN $4 = ANY(dogrulayanlar) THEN dogrulayanlar ELSE array_append(dogrulayanlar, $4) END WHERE kimlik = $1`, [n.kimlik, JSON.stringify(tum), tam, yapan]);
+    await izYaz(c, { aktor: yapan, eylem: 'A Sınıfı Serbest Bırak (Direktör Makamı Adına)', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { makam: HRU, karar_veren_makam: ad.makam, serbest: tam }, sonuc: 'Başarılı' });
+    await bildir(c, { olay: `a-devir-karar:${n.kimlik}:${n.onay_turu}`, kullanicilar: await al(), baslik: tam ? `${n.kontrol_noktasi_no} · Serbest Bırakıldı` : `${n.kontrol_noktasi_no} · ${etiket} Serbest Bıraktı; Teknik Müdür Kararı Bekleniyor`, ozet: `${n.dosya_no} · ${n.is_emri_no}`, oncelik: 'Normal' });
+  } else if (tmDurum === 'Onayladı') {
+    const kart = await anlasmazlikKartiAc(c, { konu: 'A Sınıfı Serbest Bırakma', nesne: n.kimlik, baslik: `${n.dosya_no} · ${n.kontrol_noktasi_no} · A Sınıfı Serbest Bırakmada Anlaşmazlık`,
+      ozet: `Teknik Müdür Serbest Bıraktı, ${etiket} gerekçeyle iade etti; iki makamın kararı ve gerekçesi kartta.`, ayrik: [n.onaya_gonderen_ref, n.teknik_kabul_eden_ref, ...ok.karar_verenler, yapan] });
+    await izYaz(c, { aktor: yapan, eylem: 'A Sınıfı Serbest Bırakmada Anlaşmazlık', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { makam: HRU, karar_veren_makam: ad.makam, karar: 'İade Etti', kart }, gerekce: ad.gerekce ?? undefined, sonuc: 'Başarılı' });
+    await bildir(c, { olay: `a-serbest-anlasmazlik:${n.kimlik}:${n.onay_turu}`, kullanicilar: await al(), baslik: `${n.kontrol_noktasi_no} · Makamlar Farklı Karar Verdi; Karar Üst Makamda`, ozet: `${n.dosya_no} · ${(ad.gerekce ?? '').slice(0, 200)}`, oncelik: 'Yüksek' });
+  } else {
+    await c.query(`UPDATE kontrol_noktasi SET onaya_gonderme_zamani = NULL, onaylar = '[]', iade_gerekcesi = $2, iade_eden_ref = $3, iade_zamani = now() WHERE kimlik = $1`, [n.kimlik, `${etiket}: ${ad.gerekce ?? ''}`.slice(0, 2000), yapan]);
+    await izYaz(c, { aktor: yapan, eylem: 'A Sınıfı Serbest Bırakma Gerekçeyle İade (Direktör Makamı Adına)', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { makam: HRU, karar_veren_makam: ad.makam }, gerekce: ad.gerekce ?? undefined, sonuc: 'Başarılı' });
+    await bildir(c, { olay: `a-devir-iade:${n.kimlik}:${n.onay_turu}`, kullanicilar: await al(), baslik: `${n.kontrol_noktasi_no} · ${etiket} Kalite Uzmanına Gerekçeyle İade Etti`, ozet: `${n.dosya_no} · ${(ad.gerekce ?? '').slice(0, 200)}`, oncelik: 'Yüksek' });
+  }
   if (karar === 'Gerekçeyle İade Et') await kartlariKapat(c, { kimlik: k.kimlik!, durum: ['İade Edildi'] }, 'Reddedildi');
 });
 
