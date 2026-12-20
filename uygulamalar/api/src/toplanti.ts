@@ -118,7 +118,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/goruntulu-gorusme', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kullanicilar?: string[] };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await (await import('./dosya.js')).dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    const baglanti = gorusmeBaglantisiUret(process.env); if (!baglanti) return y.code(409).send({ hata: 'Görüntülü görüşme sunucusu tanımlı değildir (TOPLANTI_ADRESI).' });
+    const baglanti = gorusmeBaglantisiUret(process.env); if (!baglanti) return y.code(409).send({ hata: 'Görüntülü görüşme sunucusu tanımlı değildir; Bilgi İşlem Uzmanına bildiriniz.' });
     const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     const izinli = new Set((await b.db.query(`SELECT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL UNION SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref IS NOT NULL
       UNION SELECT k.kullanici_ref FROM kurulus_kullanici k JOIN is_emri e ON e.kurulus_ref = k.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('Taslak', 'İptal')`, [id])).rows.map((r) => r.k as string));

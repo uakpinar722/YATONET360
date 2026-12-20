@@ -4,11 +4,24 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
 import { Bolum } from './BolumAciklama';
+import { KonuSayfasi } from './SiradakiAdim';
+import { TeklifStatuGecisleri } from './TeklifIzleme';
 
 type V = { donem: string; ozet: { olusturulan: number; gonderilen: number; revizyon: number; hazirlik_saat: string | null; karar_saat: string | null; gonderilen_tutar: string }; durumlar: { statu: string; n: number }[]; kararlar: { karar: string; n: number }[]; muhataplar: { teklif_muhatabi: string; n: number; tutar: string }[] };
 
-/** YG-227: Teklif Performans Verisi. */
-export function TeklifPerformans() {
+/**
+ * EKS-4 (CEO 19.12.2026): Teklif Performansı ile Teklif Statü Geçişleri tek sayfa. Eski "teklifgecis" bağlantısı da bu sayfayı açar (Panel.tsx).
+ * İki bölüm aynı rollere açıktır (KONU_ROLLERI.teklif); bölümler açık başlar, her birinde ? talimatı ve boş durumda İlk Adım yönlendirmesi vardır.
+ */
+export function TeklifSayfasi() {
+  return <KonuSayfasi baslik="Teklif Performansı" sayfa="teklifperf" yonlendirme="Dönemi seçiniz; üstte teklif sayıları, süreler ve karar dağılımı, altta tekliflerin statü geçişleri tarih sırasıyla listelenir." bolumler={[
+    { b: 'Teklif Performans Özeti', el: <TeklifPerformans gomulu />, ac: true },
+    { b: 'Teklif Statü Geçişleri', el: <TeklifStatuGecisleri gomulu />, ac: true },
+  ]} />;
+}
+
+/** YG-227: Teklif Performans Verisi. gomulu: birleşik Teklif Performansı sayfasının bölümü (sayfa başlığı yazılmaz). */
+export function TeklifPerformans({ gomulu = false }: { gomulu?: boolean }) {
   const [d, setD] = useState(() => new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 7)); const [v, setV] = useState<V | null>(null); const [m, setM] = useState('');
   useEffect(() => { void istek<V>(`/teklif-performans?donem=${d}`).then((x) => { setV(x); setM(''); }).catch((e) => { setV(null); setM(e.message); }); }, [d]);
   const saat = (x: string | null) => (x === null ? '---' : `${Number(x).toLocaleString('tr-TR')} saat`);
@@ -16,7 +29,7 @@ export function TeklifPerformans() {
   const DURUM_RENK: Record<string, string> = { Onaylı: RENK.yesil, Karar: RENK.lac, Gönderildi: RENK.mavi, 'İç Onayda': RENK.sari, Taslak: RENK.gri, 'Yerine Geçti': '#B9B2A6', Reddedildi: RENK.kirmizi, 'Süresi Doldu': RENK.turuncu };
   const KARAR_RENK = (k: string) => (/Tam Onay/u.test(k) ? RENK.yesil : /Kısmi/u.test(k) ? RENK.sari : /Ret|Red/u.test(k) ? RENK.kirmizi : /Süre/u.test(k) ? RENK.turuncu : RENK.brz);
   const toplamKarar = v ? v.kararlar.reduce((a, x) => a + x.n, 0) : 0; const tamOnay = v ? v.kararlar.filter((x) => /Tam Onay/u.test(x.karar)).reduce((a, x) => a + x.n, 0) : 0;
-  return <><h1>Teklif Performansı</h1>{m && <div className="not" role="status">{m}</div>}
+  return <>{!gomulu && <h1>Teklif Performansı</h1>}{m && <div className="not" role="status">{m}</div>}
     <div className="donem-secimi"><label htmlFor="tp-d">Dönem</label><input id="tp-d" type="month" value={d} onChange={(e) => setD(e.target.value)} /></div>
     {v && <>
       <div className="kpi-satiri">

@@ -2511,7 +2511,7 @@ On this page you conclude the work you carry out on behalf of the Customer and S
 - **Send Interim Update**: Your interim update is sent to the complainant and recorded with its date in the complaint record.
 - **Request File Information**: Your request for file information and evidence goes to the role indicated above as a task.
 - **Send Reminder**: A reminder is sent to users who have not yet read the mandatory announcement.
-- **Save Stakeholder Record**: The stakeholder record is entered into the CRM with its type and authorised person details.
+- **Save Stakeholder Record**: The stakeholder record is entered into the stakeholder records with its type and authorised person details.
 - **Update Consent Record**: The withdrawal is recorded in the consent and İYS records and notified to İYS; commercial message sending stops.
 - **Save Check**: Your check of survey recipients and excluded files is recorded.
 - **Transfer to Operations**: The request is transferred to the operations queue without delay; outside working hours it goes to the on-call File Manager.
@@ -2577,7 +2577,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 - **Redirect**: The request is forwarded to the unit you select; a contact task is opened for the target role and the higher chain is informed.
 - **Transfer to Operations**: The request is transferred to the operations queue without delay; outside working hours it goes to the on-call File Manager.
 - **Save Decision**: Your decision is recorded with its justification; the result is notified to the relevant roles.
-- **Save Call Result**: The result of your call is recorded in the record and the CRM stakeholder record.
+- **Save Call Result**: The result of your call is recorded in the record and the stakeholder record.
 - **Complete Activation Step**: The Corporate Activation step is completed; a Customer Instruction can be opened for the organisation.
 - **Request Opinion**: Your opinion request goes to the role indicated above as a task; when the opinion arrives it is linked to the complaint record.
 - **Listen to Recording**: The audio recording of the related call opens; your listening is recorded.

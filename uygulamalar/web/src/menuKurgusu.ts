@@ -12,6 +12,7 @@
  *   rollerinden (asıl, ikiz görev, vekâlet) biri dosya işi yapıyorsa Dosyalar sol menüde kalır.
  * EKS12-T3 (CEO 20.12.2026): İşlem ve Form Kataloğu ile Veri ve Durum Sözlüğü tüm LGM rollerine salt okunur "Kataloglar ve Sözlükler" sayfasında açıktır
  *   (14.12.2026 "kataloglar herkese açık" kararı; mevcut okuma uç noktaları, düzenleme denetimi sunucuda).
+ * EKS-4 (CEO 19.12.2026): Teklif Performansı ile Teklif Statü Geçişleri tek sayfadır (teklifperf); eski teklifgecis bağlantısı aynı sayfayı açar.
  * Nöbet ile Acil tek sayfadır; Erişim Talebi, Vekâlet, Toplantılar, Periyodik İşler, Eğitim ve Akademi ve Simülasyon İdari İşlemlerim altındadır.
  */
 
@@ -78,8 +79,7 @@ const KURALLAR: Kural[] = [
   { s: 'kvkk', ad: 'KVKK ve Uyum', ik: '⚖', erisim: liste(KONU_ROLLERI.kvkk), ana: [HRU, HUU] },
   { s: 'ek2', ad: 'Sigortacı Yetkilileri ve Onay Adresleri', ik: '✉', erisim: liste([MPG]), ana: 'hepsi' },
   { s: 'tedodeme', ad: 'Çözüm Ortağı ve Tedarikçi Ödemeleri', ik: '₺', erisim: liste([MFU]), ana: 'hepsi' },
-  { s: 'teklifperf', ad: 'Teklif Performansı', ik: '▤', erisim: liste(KONU_ROLLERI.teklif), ana: [TID, MFU, TOD, OPM] },
-  { s: 'teklifgecis', ad: 'Teklif Statü Geçişleri', ik: '▤', erisim: liste(KONU_ROLLERI.teklif), ana: [MFU, TOD] },
+  { s: 'teklifperf', ad: 'Teklif Performansı', ik: '▤', erisim: liste(KONU_ROLLERI.teklif), ana: [TID, MFU, TOD, OPM] }, // EKS-4: Teklif Statü Geçişleri bu sayfanın bölümü
   { s: 'eskalasyon', ad: 'Beklemede Eskalasyonları', ik: '▤', erisim: liste(KONU_ROLLERI.eskalasyon), ana: [GMY, TOD, OPM] },
   { s: 'sozsure', ad: 'Sözleşme Şartları', ik: '⏱', erisim: liste(KONU_ROLLERI.sozsure), ana: [MPG] },
   { s: 'karnepar', ad: 'Karne Parametreleri', ik: '⚙', erisim: liste([TOD]), ana: 'hepsi' },

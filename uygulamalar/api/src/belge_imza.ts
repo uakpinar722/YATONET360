@@ -84,7 +84,7 @@ export function belgeImzaYollari(s: FastifyInstance, b: Baglam) {
     const imzaci = (await b.db.query(`SELECT kullanici_adi FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0].kullanici_adi as string;
     const k = (await b.db.query(`INSERT INTO belge_imza_talebi (belge_ref, isteyen_ref) VALUES ($1,$2) RETURNING kimlik`, [id, o.kullanici])).rows[0].kimlik as string;
     try { await saglayiciyaGonder(getirici, e.E_IMZA_IMZALAMA_ADRESI, e.E_IMZA_ANAHTARI, jsonSablonDoldur(e.E_IMZA_IMZALAMA_SABLONU || IMZALAMA_VARSAYILAN, { belge: bi.icerik.toString('base64'), dosyaAdi: bi.dosyaAdi, referans: k, imzaci, donusAdresi: b.webAdresi }), 'E-imza'); }
-    catch (x) { await b.db.query(`UPDATE belge_imza_talebi SET durum = 'Reddedildi', sonuc_zamani = now() WHERE kimlik = $1`, [k]); return y.code(502).send({ hata: `E-imza sağlayıcısı talebi almadı: ${String((x as Error).message).slice(0, 150)}` }); }
+    catch (x) { await b.db.query(`UPDATE belge_imza_talebi SET durum = 'Reddedildi', sonuc_zamani = now() WHERE kimlik = $1`, [k]); i.log.warn({ hata: String((x as Error).message).slice(0, 300), iliski: i.id }, 'E-imza talebi gönderilemedi'); return y.code(502).send({ hata: 'E-imza sağlayıcısı talebi almadı; bir süre sonra yeniden deneyiniz. Sorun sürerse Bilgi İşlem Uzmanına bildiriniz.', iliski: i.id }); } // EKS-5: sağlayıcının ham yanıtı günlükte
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'E-imza Talebi', nesneTuru: 'belge', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: k, durum: 'Bekliyor' };
   });

@@ -16,7 +16,7 @@ export function Paydaslar() {
   const kaydet = () => void istek<{ eksikler: string[] }>('/paydas', { ...f, kimlik: kimlik || undefined }).then((r) => { setM(r.eksikler.length ? `Kaydedildi; eksik zorunlu alan: ${r.eksikler.join(', ')}.` : 'Paydaş kaydı kaydedildi.'); setF(BOS); setKimlik(''); yk(); }).catch((e) => setM(e.message));
   return (
     <div>
-      <Bolum b="CRM Paydaş Kayıtları" ad={`CRM Paydaş Kayıtları${v.tamlik !== null ? ` · Kayıt tamlığı %${String(v.tamlik).replace('.', ',')}` : ''}`} />
+      <Bolum b="Paydaş Kayıtları" ad={`Paydaş Kayıtları${v.tamlik !== null ? ` · Kayıt tamlığı %${String(v.tamlik).replace('.', ',')}` : ''}`} />
       {m && <div className="not" role="status">{m}</div>}
       <label htmlFor="pd-tur">Paydaş Türü</label><select id="pd-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option value="">Seçiniz</option>{v.turler.map((t) => <option key={t}>{t}</option>)}</select>
       {f.tur === 'Sigorta Şirketi'

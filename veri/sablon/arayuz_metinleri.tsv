@@ -5138,3 +5138,16 @@ Dosyanın tüm bölümleri gösteriliyor.	All sections of the file are shown.
 İlk Kapsam	Initial Scope	
 Onarım Alanı Teslimi ve İşe Başlama	Repair Area Handover and Work Start	
 Keşif Bedeli (EUR; Keşif Bedeli Mutabakatı Varsa Boş Bırakınız)	Survey Fee (EUR; Leave Blank If There Is a Survey Fee Reconciliation)	
+Açık veya geçmiş kesinti kaydı bulunmamaktadır.	There is no open or past outage record.	
+Değişiklik Biletleri	Change Tickets	
+Entegrasyon Anahtarı	Integration Key	
+Entegrasyon anahtarı bulunmamaktadır.	There is no integration key.	
+Excel'e İndir	Download for Excel	
+Geçici Referanslarım	My Temporary References	
+Kayıtları Excel'de açılabilen dosya olarak indirir	Downloads the records as a file that opens in Excel	
+İlk adım: Sistem kesintisi başladığında Tür, Neden ve Kapsam girip Aç deyiniz; Onaylı İstisna Ticari İşler Direktörünün onayıyla açılır.	First step: When a system outage starts, enter Type, Reason and Scope and select Open; an Approved Exception opens with the approval of the Commercial Affairs Director.	
+Entegrasyon Anahtarları	Integration Keys	
+Teklif Performans Özeti	Quotation Performance Summary	
+Paydaş Kayıtları	Stakeholder Records	
+Dönemi seçiniz; üstte teklif sayıları, süreler ve karar dağılımı, altta tekliflerin statü geçişleri tarih sırasıyla listelenir.	Select the period; quotation counts, durations and decision distribution are shown at the top, and quotation status transitions are listed by date below.	
+Örnek: Hizmet Seviyesi. İlk satır tablo adı, ikinci satır sütunlar ("A | B"), sonra veri satırları; tablolar boş satırla ayrılır.	Example: Service Level. First line is the table name, second line the columns ("A | B"), then data rows; tables are separated by a blank line.	

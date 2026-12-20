@@ -290,7 +290,7 @@ export function gelenIletiYollari(s: FastifyInstance, b: Baglam) {
       const dosya = g.dosya && UUID.test(g.dosya) ? g.dosya : g.dosyaNo?.trim() ? (await c.query(`SELECT kimlik FROM dosya WHERE dosya_no = $1`, [g.dosyaNo.trim()])).rows[0]?.kimlik as string | undefined : undefined;
       if (!dosya || !(await dosyaErisimi(c, o.kullanici, dosya))) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Erişiminiz olan bir dosyayı seçiniz.' }); }
       let belge: string | null = null;
-      if (t.medya_kimligi) { await c.query('SAVEPOINT medya'); try { belge = await medyaIndir(c, t, dosya, o.kullanici); } catch (e) { await c.query('ROLLBACK TO SAVEPOINT medya'); await c.query('COMMIT'); return y.code(422).send({ hata: `Ek alınamadı: ${(e as Error).message}` }); } }
+      if (t.medya_kimligi) { await c.query('SAVEPOINT medya'); try { belge = await medyaIndir(c, t, dosya, o.kullanici); } catch (e) { await c.query('ROLLBACK TO SAVEPOINT medya'); await c.query('COMMIT'); const em = (e as Error).message; i.log.warn({ hata: em.slice(0, 300), iliski: i.id }, 'WhatsApp eki alınamadı'); return y.code(422).send({ hata: /^(Medya |Güvenliğiniz |Dosyanın )/u.test(em) ? `Ek alınamadı: ${em.replace(/\.?$/, '.')}` : 'Ek alınamadı; bir süre sonra yeniden deneyiniz.' }); } } // EKS-5: ağ ve sağlayıcı hata metni günlükte
       await c.query(`UPDATE gelen_ileti SET durum = 'Dosyaya Aktarıldı', dosya_ref = $2, aktarim_zamani = now(), aktaran_ref = $3 WHERE kimlik = $1`, [id, dosya, o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'WhatsApp İletisi Dosyaya Aktarıldı', nesneTuru: 'gelen_ileti', nesneKimligi: id, yeni: { dosya, belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

@@ -86,7 +86,7 @@ export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {
     const { adres } = (i.body ?? {}) as { adres?: string }; if (!adres || !/^https:\/\//.test(adres)) return y.code(400).send({ hata: 'Sistemin dışarıdan erişilen HTTPS adresini yazınız (…/api/webhook/netgsm-sms-rapor).' });
     const r = await (await import('./sms.js')).netgsmRaporWebhookKaydet((await import('./ayarlar.js')).ortamOku(), adres);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'NetGSM Rapor Webhook Kaydı', nesneTuru: 'Entegrasyon', nesneKimligi: 'netgsm-sms-rapor', yeni: { adres, durum: r.status }, sonuc: r.status < 300 ? 'Başarılı' : 'Başarısız', adres: i.ip, iliski: i.id });
-    return r.status < 300 ? { tamam: true } : y.code(409).send({ hata: r.status === 409 ? 'NetGSM hesabında kayıtlı rapor adresi var.' : `NetGSM ${r.status} döndü.` });
+    return r.status < 300 ? { tamam: true } : y.code(409).send({ hata: r.status === 409 ? 'NetGSM hesabında kayıtlı rapor adresi var.' : 'NetGSM rapor adresi kaydını kabul etmedi; bir süre sonra yeniden deneyiniz.' } /* EKS-5: durum kodu işlem izinde */);
   });
   s.post('/entegrasyon', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, HAZIRLAR))) return yok(y);

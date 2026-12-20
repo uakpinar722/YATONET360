@@ -24,7 +24,7 @@ async function gonder<T>(yol: string, govde?: object, anahtar?: string): Promise
   try {
     const y = await fetch('/api' + yol, govde
       ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Yatonet': '1', ...(anahtar ? { 'X-Islem-Anahtari': anahtar } : {}) }, body: JSON.stringify(govde), credentials: 'same-origin' }
-      : { credentials: 'same-origin' });
+      : { credentials: 'same-origin' }).catch((e: unknown) => { if (govde) throw e; throw new ApiHatasi(0, 'Sunucuya ulaşılamadı; bağlantı gelince yeniden deneyiniz.'); }); // EKS-5: tarayıcının İngilizce ağ hatası metni gösterilmez
     const j = await y.json().catch(() => ({}));
     // YG-1402: sunucu hatasında destek için kısa ilişki kodu gösterilir (teknik ayrıntı gösterilmez; olay sunucu günlüğünde kodla kayıtlıdır).
     if (!y.ok && y.status === 409 && j.cakisma) window.dispatchEvent(new CustomEvent('kayit-cakismasi', { detail: j.hata })); // YG-1382

@@ -450,7 +450,7 @@ export function YasalAyipRaporu() {
   const bosMu = v.ayip.length === 0 && v.rucu.length === 0;
   return <><Bolum b="Yasal Ayıp ve Rücu Kayıtları" />
     {bosMu ? <Bos m="Yasal ayıp veya rücu kaydı bulunmamaktadır." adim="Yasal ayıp veya rücu kaydı açıldığında burada izlenir." /> : <>
-      <div className="dugmeler"><a className="btn2 kucuk" href="/api/rapor/yasal-ayip.csv" title="Kayıtları Excel'de açılabilen dosya (CSV) olarak indirir">Excel İçin İndir (CSV)</a></div>
+      <div className="dugmeler"><a className="btn2 kucuk" href="/api/rapor/yasal-ayip.csv" title="Kayıtları Excel'de açılabilen dosya olarak indirir">Excel'e İndir</a></div>
       {v.ayip.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Kayıt No</th><th className="sut-dar">Durum</th><th>Karar</th><th className="sut-dar">Tarih</th></tr></thead>
         <tbody>{v.ayip.map((x) => <tr key={x.kayit_no}><td data-ad="Dosya"><DosyaBag no={x.dosya_no} /></td><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Karar">{x.karar ?? '—'}</td><td data-ad="Tarih" className="sut-dar">{x.tarih}</td></tr>)}</tbody></STablo></div>}
       {v.rucu.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Firma</th><th>Tür</th><th className="tutar">Tutar</th><th className="tutar">Kalan</th><th className="sut-dar">Durum</th></tr></thead>

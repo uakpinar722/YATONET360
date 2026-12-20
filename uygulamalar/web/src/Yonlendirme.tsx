@@ -19,8 +19,8 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   firmaisemri: 'Bu sayfada firmanıza verilen iş emirleri durumlarıyla listelenir; iş emrini açıp yanıtlayabilir ve ilerlemesini bildirebilirsiniz.',
   sozsure: 'Bu sayfada sözleşmelerdeki süre ve hizmet şartları ile bunlara uyum durumu gösterilir.',
   kartela: 'Bu sayfada iş kalemlerinin fiyat kartelası ve geçerlilik dönemleri gösterilir.',
-  teklifperf: 'Bu sayfada teklif hazırlama süreleri, dönüşüm oranları ve teklif performansı izlenir.',
-  teklifgecis: 'Bu sayfada tekliflerin durum geçişleri ve geçiş zamanları kronolojik olarak listelenir.',
+  teklifperf: 'Bu sayfada seçtiğiniz dönemin teklif sayıları, hazırlık ve karar süreleri, durum ve karar dağılımı ile altta tekliflerin statü geçişleri tarih sırasıyla yer alır.', // EKS-4: Teklif Statü Geçişleri aynı sayfada
+  teklifgecis: 'Bu sayfada seçtiğiniz dönemin teklif sayıları, hazırlık ve karar süreleri, durum ve karar dağılımı ile altta tekliflerin statü geçişleri tarih sırasıyla yer alır.', // EKS-4: eski bağlantı birleşik sayfayı açar
   gunluk: 'Bu sayfada sahada yapılan işlerin günlük kaydı tutulur; her iş günü sonunda kaydı eksiksiz giriniz.',
   kullanicilarim: 'Bu sayfada kurumunuzun sistem kullanıcıları listelenir; kullanıcı ekleme ve kaldırma talepleri buradan yapılır.',
   yetkibelge: 'Bu sayfada yetki belgeleri ve geçerlilik süreleri izlenir; süresi dolmak üzere olan belgeleri yenileyiniz.',

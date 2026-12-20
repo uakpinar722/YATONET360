@@ -1351,7 +1351,7 @@ export function IdariIslemler({ ben, sayfalar }: { ben: Ben; sayfalar?: ReactNod
       <EtikBildirim />
       <SosyalMedya />
       <MasterPlan />
-      <Kesinti />{/* MOD-1: kişiye ait geçici referanslar; yönetim tarafı Bilgi Güvenliği ve BT sayfasında */}
+      <Kesinti kapsam="kisisel" />{/* EKS-4: yalnız kişiye üretilen geçici referanslar; kesinti yönetimi yalnız Bilgi Güvenliği ve BT sayfasında */}
       {!ceo && <><HaberDuyurusu />
       <IstifaBildirimi />
       <Blok baslik="İzin Talebi">
@@ -1448,7 +1448,7 @@ export function BilgiGuvenligiBT() {
     { b: 'Güvenlik Alarmları', el: <Guvenlik />, roller: BT2 },
     { b: 'Problem ve Denetim Bulguları', el: <ProblemBulgu />, roller: [TID, HRU, BIU, RU], acik: true },
     { b: 'Erişim Envanteri', el: <ErisimEnvanteri />, roller: BT2, acik: true },
-    { b: 'Değişiklik Biletleri (DGS)', el: <DegisiklikBiletleri />, roller: [BIU], acik: true },
+    { b: 'Değişiklik Biletleri', el: <DegisiklikBiletleri />, roller: [BIU], acik: true },
     { b: 'Sistem Öz Denetimi', el: <OzDenetim />, roller: BT2, acik: true },
     { b: 'Erişim Kapatma', el: <ErisimKapatma />, roller: BT2, acik: true },
     { b: 'Gerçek Geri Yükleme Kaydı', el: <GeriYukleme />, roller: [BIU], acik: true },
@@ -1458,7 +1458,7 @@ export function BilgiGuvenligiBT() {
     { b: 'Santral Dahilileri', el: <SantralDahilileri />, roller: [BIU], acik: true },
     { b: 'Entegrasyon Karantinası', el: <EntegrasyonKarantina />, roller: BT2, acik: true },
     { b: 'Toplu Veri Düzeltme', el: <TopluDuzeltme />, roller: [CEO, TID, BIU], acik: true },
-    { b: 'Kesinti ve Platform Dışı İşlem', el: <Kesinti />, acik: true },
+    { b: 'Kesinti ve Platform Dışı İşlem', el: <Kesinti kapsam="yonetim" />, roller: BT2, acik: true }, // EKS-4: kesinti yönetimi tek yerde (sunucuda yöneten roller)
     { b: 'Sürüm ve Test Kayıtları', el: <SurumHizmet />, roller: BT2 },
     { b: 'Veri Profilleme', el: <VeriProfili />, roller: [CEO, GMY, TID, SPI, HRU, BIU], acik: true },
     { b: 'Sistem İzleme', el: <SistemIzleme />, roller: [CEO, GMY, TID, BIU], acik: true },
@@ -1526,7 +1526,7 @@ export function MusteriPaydas() {
     { b: 'Müşteri Ana Kaydı', el: <MusteriAnaKaydi />, roller: [OPM, MPG, DS], acik: true },
     { b: 'Kurumsal İletişim Talepleri', el: <KurumTalepleri />, roller: [SPI, PYU], acik: true },
     { b: 'Gelen Talepler', el: <GelenTalepler />, roller: [MPG], acik: true },
-    { b: 'CRM Paydaş Kayıtları', el: <Paydaslar />, roller: [SPI, MPG, PYU] },
+    { b: 'Paydaş Kayıtları', el: <Paydaslar />, roller: [SPI, MPG, PYU] },
     { b: 'Sigorta ve Panel', el: <SigortaPanel />, roller: [CEO, GMY, SPI, HRU, MPG], acik: true },
     { b: 'Yurt Dışı Yerel Firma Talepleri', el: <YurtDisiFirmaTalebi />, roller: [CEO, GMY, SPI, HRU, OPM, PYU] },
   ]} />;

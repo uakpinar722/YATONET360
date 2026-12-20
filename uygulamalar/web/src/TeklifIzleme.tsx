@@ -8,8 +8,8 @@ import { tarihSaat } from './bicim';
 const tarih = (x: string) => tarihSaat(x);
 
 type G = { zaman: string; teklif_no: string; surum_no: number; teklif_muhatabi: string; dosya_no: string; eski_statu: string | null; yeni_statu: string; karar: string | null };
-/** YG-227: Teklif Statü Geçişi ekranı. */
-export function TeklifStatuGecisleri() {
+/** YG-227: Teklif Statü Geçişi ekranı. gomulu: EKS-4 birleşik Teklif Performansı sayfasının bölümü (sayfa başlığı yazılmaz). */
+export function TeklifStatuGecisleri({ gomulu = false }: { gomulu?: boolean }) {
   const [d, setD] = useState(() => new Date().toISOString().slice(0, 7)); const [v, setV] = useState<G[] | null>(null); const [m, setM] = useState('');
   // CEO 11.12.2026: sıralama seçeneği ve sayfalama.
   const [sira, setSira] = useState<'yeni' | 'eski' | 'dosya' | 'teklif' | 'karar'>('yeni');
@@ -20,7 +20,7 @@ export function TeklifStatuGecisleri() {
   const [bs, setBs] = useState<Sira>(null); // başlığa tıklanınca seçim yerine başlık sırası, tüm veride
   const { parca, gezgin } = useSayfa(veriSirala(sirali, bs, (x, i) => [tarih(x.zaman), x.dosya_no, `${x.teklif_no} Rev.${x.surum_no}`, x.teklif_muhatabi, x.eski_statu ?? '', x.yeni_statu, x.karar ?? ''][i] ?? ''), 50);
   useEffect(() => { void istek<{ gecisler: G[] }>(`/teklif-statu-gecisleri?donem=${d}`).then((x) => { setV(x.gecisler); setM(''); }).catch((e) => { setV(null); setM(e.message); }); }, [d]);
-  return <><h1>Teklif Statü Geçişleri</h1>{m && <div className="not" role="status">{m}</div>}
+  return <>{!gomulu && <h1>Teklif Statü Geçişleri</h1>}{m && <div className="not" role="status">{m}</div>}
     <div className="arac-satiri"><div className="donem-secimi"><label htmlFor="tg-d">Dönem</label><input id="tg-d" type="month" value={d} onChange={(e) => setD(e.target.value)} /></div>
       <div><label htmlFor="tg-s">Sırala</label><select id="tg-s" value={sira} onChange={(e) => setSira(e.target.value as typeof sira)}><option value="yeni">En Yeni</option><option value="eski">En Eski</option><option value="dosya">Dosya No</option><option value="teklif">Teklif No</option><option value="karar">Karara Göre</option></select></div></div>
     {v && (v.length ? <><div className="renk-aciklama-kutu"><div className="renk-aciklama"><b>Karar</b>{([['yesil', 'Tam Onay'], ['sari', 'Kısmi Onay'], ['kirmizi', 'Ret'], ['turuncu', 'Süre Dolumu']] as const).map(([r, e]) => <span key={e} className={`rozet karar-rozet ${r}`}>{e}</span>)}</div>

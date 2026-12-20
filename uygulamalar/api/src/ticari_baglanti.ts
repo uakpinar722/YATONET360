@@ -177,7 +177,7 @@ export function ticariBaglantiYollari(s: FastifyInstance, b: Baglam) {
     if (!t?.ad) return y.code(409).send({ hata: 'Sözleşmedeki müşteri (muhatap) kaydı bulunamadı.' });
     if (k.muhatap === 'Sigorta Şirketi') return y.code(409).send({ hata: 'Sigorta şirketi tahsilatı havaleyle alınır.' });
     const e = ortamOku(); const adres = e.ODEME_BAGLANTI_ADRESI!;
-    if (!httpsMi(adres)) return y.code(409).send({ hata: 'ODEME_BAGLANTI_ADRESI HTTPS olmalıdır.' });
+    if (!httpsMi(adres)) return y.code(409).send({ hata: 'Ödeme kuruluşunun bağlantı adresi güvenli değildir; Bilgi İşlem Uzmanına bildiriniz.' });
     const r = (await b.db.query(`INSERT INTO odeme_baglantisi (fatura_ref, odeme_talebi_ref, dosya_ref, tutar_eur, alici, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [g.fatura ?? null, g.odemeTalebi ?? null, k.dosya_ref, kalan, t.ad, o.kullanici])).rows[0].kimlik as string;
     let baglanti: string | undefined;
     try {
@@ -186,7 +186,7 @@ export function ticariBaglantiYollari(s: FastifyInstance, b: Baglam) {
       if (!/^https?:\/\//.test(baglanti)) throw new Error('Yanıtta ödeme bağlantısı yok.');
     } catch (x) {
       await b.db.query(`UPDATE odeme_baglantisi SET durum = 'Başarısız', sonuc_zamani = now() WHERE kimlik = $1`, [r]);
-      return y.code(502).send({ hata: `Ödeme kuruluşu bağlantıyı oluşturamadı: ${String((x as Error).message).slice(0, 150)}` });
+      i.log.warn({ hata: String((x as Error).message).slice(0, 300), iliski: i.id }, 'Ödeme bağlantısı oluşturulamadı'); return y.code(502).send({ hata: 'Ödeme kuruluşu bağlantıyı oluşturamadı; bir süre sonra yeniden deneyiniz. Sorun sürerse Bilgi İşlem Uzmanına bildiriniz.', iliski: i.id }); // EKS-5: sağlayıcının ham yanıtı günlükte
     }
     await b.db.query(`UPDATE odeme_baglantisi SET baglanti = $2 WHERE kimlik = $1`, [r, baglanti]);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Ödeme Bağlantısı Oluşturuldu', nesneTuru: 'Ödeme Bağlantısı', nesneKimligi: r, yeni: { tutar: kalan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

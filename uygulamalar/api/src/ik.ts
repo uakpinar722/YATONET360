@@ -358,7 +358,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     const satirlar = [...(await puantajOzeti(ay!)).map((x) => ({ tur: 'Puantaj', personel: x.kimlik, adSoyad: x.ad_soyad, netSaat: R2((x.net ?? 0) / 60), fazlaSaat: R2((x.fazla ?? 0) / 60), serbestZamanSaat: R2((x.serbestDakika ?? 0) / 60), fazlaUcretTl: x.fazlaUcretTl ?? 0, izinGun: x.izin ?? 0, devamsizlikGun: x.devamsizlik ?? 0 })),
       ...harcirah.map((x) => ({ tur: 'Harcırah', personel: x.personel_ref, adSoyad: x.ad_soyad, ulke: x.ulke, baslangic: x.baslangic, bitis: x.bitis, gun: x.gun, harcirahEur: x.harcirah_eur }))];
     const aktarim = await (await import('./ticari_baglanti.js')).bordroAktar(b.db, ay!, satirlar, i.oturum!.kullanici);
-    if (aktarim === 'Hata') return y.code(502).send({ hata: 'Muhasebe programına aktarım başarısız oldu; puantaj aktarılmış sayılmadı. Ticari İşler Direktörlüğüne bildiriniz veya CSV dosyasını kullanınız.' });
+    if (aktarim === 'Hata') return y.code(502).send({ hata: 'Muhasebe programına aktarım başarısız oldu; puantaj aktarılmış sayılmadı. Ticari İşler Direktörlüğüne bildiriniz veya Bordro Dosyasını İndir ile aldığınız dosyayı kullanınız.' });
     const r = await b.db.query(`UPDATE puantaj_kaydi SET bordro_aktarim_zamani = now() WHERE to_char(tarih, 'YYYY-MM') = $1 AND bordro_aktarim_zamani IS NULL`, [ay]);
     return { adet: r.rowCount, aktarim };
   });

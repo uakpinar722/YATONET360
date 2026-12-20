@@ -27,8 +27,8 @@ import { SigortaHesaplari } from './SigortaHesaplari';
 import { TevkifatListesi } from './Tevkifat';
 import { KartelaGoruntule } from './KartelaGoruntule';
 import { KendiArama } from './KendiArama';
-import { TeklifPerformans } from './TeklifPerformans';
-import { BeklemedeEskalasyonlari, TeklifStatuGecisleri } from './TeklifIzleme';
+import { TeklifSayfasi } from './TeklifPerformans';
+import { BeklemedeEskalasyonlari } from './TeklifIzleme';
 import { GunlukSayfasi, Kullanicilarim, KurumHesap, TedarikciAna, TesisAna } from './Portallar';
 import { BrokerAna, YetkiBelgeleri } from './Broker';
 import { DosyaHaritasi } from './IsGorunumu';
@@ -164,8 +164,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     karnepar: <KarneParametreleri />,
     sozsure: <SozlesmeSureleri />,
     kartela: <KartelaGoruntule />,
-    teklifperf: <TeklifPerformans />,
-    teklifgecis: <TeklifStatuGecisleri />,
+    teklifperf: <TeklifSayfasi />,
+    teklifgecis: <TeklifSayfasi />, // EKS-4: Teklif Statü Geçişleri, Teklif Performansı sayfasının bölümü; eski bağlantı aynı sayfayı açar
     eskalasyon: <BeklemedeEskalasyonlari />,
     gunluk: <GunlukSayfasi />,
     kullanicilarim: <Kullanicilarim />,

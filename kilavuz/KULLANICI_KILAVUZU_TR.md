@@ -2511,7 +2511,7 @@ Bu sayfada Müşteri ve Paydaş Gelişim Uzmanı adına yürüttüğünüz işle
 - **Ara Bilgilendirme Gönder**: Ara bilgilendirmeniz şikâyet sahibine gönderilir ve tarihiyle şikâyet kaydına işlenir.
 - **Dosya Bilgisi İste**: Dosya bilgisi ve kanıt talebiniz yukarıda belirtilen role görev olarak düşer.
 - **Hatırlatma Gönder**: Zorunlu duyuruyu henüz okumayan kullanıcılara hatırlatma gönderilir.
-- **Paydaş Kaydını Kaydet**: Paydaş kaydı türü ve yetkili bilgileriyle CRM’e işlenir.
+- **Paydaş Kaydını Kaydet**: Paydaş kaydı türü ve yetkili bilgileriyle paydaş kayıtlarına işlenir.
 - **Rıza Kaydını Güncelle**: Geri alma rıza ve İYS kayıtlarına işlenir ve İYS’ye bildirilir; ticari ileti gönderimi durur.
 - **Kontrolü Kaydet**: Anket alıcısı ve hariç tutulan dosyalar için kontrolünüz kayda geçer.
 - **Operasyona Aktar**: Talep bekletilmeden operasyon kuyruğuna aktarılır; mesai dışında nöbetçi Dosya Sorumlusuna düşer.
@@ -2577,7 +2577,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Yönlendir**: Talep seçtiğiniz birime iletilir; hedef role iletişime geçme görevi açılır ve üst silsileye bilgi gider.
 - **Operasyona Aktar**: Talep bekletilmeden operasyon kuyruğuna aktarılır; mesai dışında nöbetçi Dosya Sorumlusuna düşer.
 - **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sonuç ilgili rollere bildirilir.
-- **Görüşme Sonucunu Kaydet**: Görüşmenizin sonucu kayda ve CRM paydaş kaydına işlenir.
+- **Görüşme Sonucunu Kaydet**: Görüşmenizin sonucu kayda ve paydaş kaydına işlenir.
 - **Aktivasyon Adımını Tamamla**: Kurumsal Aktivasyon adımı tamamlanır; kurum için Müşteri Talimatı açılabilir.
 - **Görüş İste**: Görüş talebiniz yukarıda belirtilen role görev olarak düşer; görüş gelince şikâyet kaydına bağlanır.
 - **Ses Kaydını Dinle**: İlgili görüşmenin ses kaydı açılır; dinlemeniz kayda geçer.
