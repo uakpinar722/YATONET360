@@ -4,3 +4,17 @@ const DAR = /(^|[\s(])(\p{L}+)/gu;
 const GENIS = /(^|[\s(/-])(\p{L}+)/gu;
 export const basHarfBuyuk = (m: string, genis = false) => m.replace(genis ? GENIS : DAR, (_t, o: string, w: string, ofs: number) =>
   ofs > 0 && BAGLAC.has(w.toLocaleLowerCase('tr-TR')) ? o + w.toLocaleLowerCase('tr-TR') : o + w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1));
+
+/**
+ * EKS3-T6 (CEO 20.12.2026): ekranda form ve belge kodu gösterilmez (FR-HUK-002, Ek-1, Ek II). Yalnız görüntü içindir;
+ * veritabanındaki değer, iç anahtar ve PDF/Word belgeleri değişmez. Kod ayıracıyla (" · ", parantez, baştaki kod) birlikte çıkarılır.
+ */
+const KOD = String.raw`(?:FR-[A-ZÇĞİÖŞÜ]{2,5}-\d{2,4}|Ek-(?:\d+|[IVX]+)|Ek [IVX]+)(?![\p{L}\d])`;
+const KOD_PARANTEZ = new RegExp(String.raw`\s*\(\s*${KOD}\s*\)`, 'gu');
+const KOD_AYRAC = new RegExp(String.raw`\s*[·|]\s*${KOD}`, 'gu');
+const KOD_BAS = new RegExp(String.raw`^\s*${KOD}\s*[·:|–-]?\s*`, 'u');
+const KOD_ARA = new RegExp(String.raw`(^|\s)${KOD}`, 'gu');
+export const kodsuz = (m: string) => {
+  const s = m.replace(KOD_PARANTEZ, '').replace(KOD_AYRAC, '').replace(KOD_BAS, '').replace(KOD_ARA, '$1').replace(/\s{2,}/g, ' ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
+  return s || m;
+};

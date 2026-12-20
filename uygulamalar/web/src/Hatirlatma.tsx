@@ -3,6 +3,8 @@ import { istek } from './api';
 import { SoruIpucu } from './BolumAciklama';
 import { SonTarih, useSaat } from './SonTarih';
 import { turAcikMi } from './Yonlendirme';
+import { kodsuz } from './Yazim';
+import { kartiGoster } from './Bugun';
 
 type Kayit = { anahtar: string; tur: 'İş' | 'Toplantı'; baslik: string; zaman: string; kart?: string; toplanti?: string };
 type Ayar = { acik: boolean; toplantiDk: number; isDk: number };
@@ -48,7 +50,7 @@ export function Hatirlatma() {
   const tumunuKapat = () => sakla({ ...gizli, ...Object.fromEntries(goster.map((x) => [anahtar(x), +new Date(x.zaman) + 86_400_000])) });
   const git = (x: Kayit) => {
     if (x.toplanti) window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }));
-    else { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); let n = 0; const dene = () => { const el = document.getElementById(`kart-${x.kart}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (++n < 20) setTimeout(dene, 250); }; setTimeout(dene, 250); }
+    else { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart!, 5000); } // EKS-2b: kart kapalı grupta olsa da açılır
     ertelendi(x);
   };
   const kaydet = () => { setHata(''); void istek<{ ayar: Ayar }>('/profil/hatirlatma', taslak ?? v.ayar).then((r) => { setV({ ...v, ayar: r.ayar }); setAyarAcik(false); }).catch((e) => setHata((e as Error).message)); };
@@ -58,7 +60,7 @@ export function Hatirlatma() {
       <h2 id="hat-baslik">Hatırlatma<SoruIpucu etiket="Hatırlatma" metin={ACIKLAMA} /></h2>
       {goster.length === 0 && <div className="not">Şu anda hatırlatılacak iş veya toplantı yok.</div>}
       {goster.map((x) => <div key={x.anahtar} className="hat-oge">
-        <div className="ust2"><b>{x.tur === 'Toplantı' ? 'Toplantı · ' : ''}{x.baslik}</b></div>
+        <div className="ust2"><b>{x.tur === 'Toplantı' ? 'Toplantı · ' : ''}{kodsuz(x.baslik)}</b>{/* EKS3-T6: form kodu görüntüde gizli */}</div>
         <SonTarih zaman={x.zaman} etiket={x.tur === 'Toplantı' ? '' : 'Son Tarih'} />
         <div className="hat-dugmeler">
           <button type="button" className="btn2 kucuk git" onClick={() => git(x)}>{x.tur === 'Toplantı' ? 'Toplantıya Git' : 'İşe Git'}</button>
