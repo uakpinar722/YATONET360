@@ -9,6 +9,7 @@ import { sayiOku, tarih, isoZaman, tarihSaat } from './bicim';
 import { AnaVeriEslemesi, AnaVeriMukerrer, KayitBirlestirme } from './AnaVeri';
 import { TesisBilgi } from './BaglamaNoktasi';
 import { useContext, useEffect, useState } from 'react';
+import { useIlkOn } from './SiradakiAdim';
 import { OturumBaglami, SiradakiAdim, bekleyenSayilari } from './SiradakiAdim';
 import { BelgeSec } from './Kalite';
 import { VeriDuzeltme } from './VeriDuzeltme';
@@ -186,6 +187,7 @@ function SicilKarne({ id, onay, gerekce, yap }: { id: string; onay: boolean; ger
 export function IbanTeyit() {
   const [l, setL] = useState<{ kimlik: string; ticari_unvan: string; iban: string; teyit_eder?: boolean }[]>([]); const [k, setK] = useState<Record<string, string>>({}); const [hata, setHata] = useState('');
   const yukle = () => istek<typeof l>('/banka-hesabi/bekleyen').then(setL).catch(() => setL([]));
+  const { gorunen, tumu } = useIlkOn(l); // EKS-6: ilk 10 hesap
   useEffect(() => { void yukle(); }, []);
   if (!l.length && !hata) return null;
   return (
@@ -194,7 +196,7 @@ export function IbanTeyit() {
       <div className="ozet">
         {hata && <div className="hata" role="alert">{hata}</div>}
         {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th>IBAN</th><th>Teyit</th></tr></thead>
-        <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Firma"><b>{x.ticari_unvan}</b></td><td data-ad="IBAN">{x.iban}</td><td data-ad="Teyit">{x.teyit_eder === false ? 'Girenden başka yetkili teyit eder.' : <><label htmlFor={`ib-${x.kimlik}`}>Teyit Kanalı</label><input id={`ib-${x.kimlik}`} value={k[x.kimlik] ?? ''} onChange={(e) => setK({ ...k, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk evet" onClick={() => { setHata(''); void istek(`/banka-hesabi/${x.kimlik}/teyit`, { kanal: k[x.kimlik] }).then(yukle).catch((e) => setHata((e as Error).message)); }}>Teyit Et</button></>}</td></tr>)}</tbody></STablo></div>}
+        <tbody>{gorunen.map((x) => <tr key={x.kimlik}><td data-ad="Firma"><b>{x.ticari_unvan}</b></td><td data-ad="IBAN">{x.iban}</td><td data-ad="Teyit">{x.teyit_eder === false ? 'Girenden başka yetkili teyit eder.' : <><label htmlFor={`ib-${x.kimlik}`}>Teyit Kanalı</label><input id={`ib-${x.kimlik}`} value={k[x.kimlik] ?? ''} onChange={(e) => setK({ ...k, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk evet" onClick={() => { setHata(''); void istek(`/banka-hesabi/${x.kimlik}/teyit`, { kanal: k[x.kimlik] }).then(yukle).catch((e) => setHata((e as Error).message)); }}>Teyit Et</button></>}</td></tr>)}</tbody></STablo></div>}{tumu}
       </div>
     </>
   );

@@ -31,7 +31,7 @@ import { OnayaGonder } from './Dugme';
 import { basHarfBuyuk, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
-import { OturumBaglami, SiradakiAdim, bolumeGit, mfMakami, sayfayaGit } from './SiradakiAdim';
+import { OturumBaglami, SiradakiAdim, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
 import { asilIsSayfasi } from './menuKurgusu';
 export { Bos };
 
@@ -1042,21 +1042,22 @@ export function MaliKontrol({ kisim }: { kisim?: 'odeme' | 'banka' } = {}) {
   const [f, setF] = useState<Record<string, { t?: string; c?: string; n?: string }>>({}); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>('/mali-kontrol').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
+  const ol = useIlkOn(v?.odemeListeleri); const kl = useIlkOn(v?.kurUyusmazligi); const el = useIlkOn(v?.eslesmeyen); // EKS-6: her listede ilk 10 (en eski önce)
   if (!v) return null;
   const es = (id: string) => void istek(`/mali-kontrol/eslestir/${id}`, { cariTuru: f[id]?.t ?? 'Müşteri', cari: f[id]?.c, not: f[id]?.n }).then(() => { setM('Hareket eşleştirildi.'); return yk(); }).catch((e) => setM(e.message));
   const odeme = kisim !== 'banka'; const banka = kisim !== 'odeme';
   return <><Bolum b={kisim === 'odeme' ? 'Ödeme Listesi Ön Kontrolü' : 'Kontrol Uyarıları'} />{m && <div className="not" role="status">{m}</div>}
     {banka && v.eslesmeyen.length + v.kurUyusmazligi.length === 0 && <Bos m="Kontrol uyarısı bulunmamaktadır." adim="Kontrol kurallarına uymayan kayıt olduğunda burada uyarı görünür." />}
     {kisim === 'odeme' && !(v.odemeListeleri ?? []).length && <Bos m="Ön kontrol bekleyen ödeme listesi bulunmamaktadır." adim="Onaya gönderilen ödeme listesi burada kalemleriyle kontrol edilir." />}
-    {odeme && (v.odemeListeleri ?? []).map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Ödeme Listesi Ön Kontrolü · {x.liste_no}</b>{/* YG-1611 */}
+    {odeme && ol.gorunen.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Ödeme Listesi Ön Kontrolü · {x.liste_no}</b>{/* YG-1611 */}
       {!ok[x.kimlik] ? <div className="dugmeler"><button className="btn2 kucuk" onClick={() => void istek<(typeof ok)[string]>(`/odeme-listesi/${x.kimlik}/on-kontrol`).then((r) => setOk({ ...ok, [x.kimlik]: r })).catch((e) => setM(e.message))}>Kalemleri Göster</button></div>
-        : <>{ok[x.kimlik]!.kalemler.map((k, n) => <div key={n} className={k.uyarilar.length ? 'uyari' : 'soru'}><span>{k.tur} · {k.belge} · Fatura {k.faturaNo ?? '—'} · {k.cari} · Vade {tarih(k.vade)} · Brüt {eur(k.brut)} · Mahsup {eur(k.mahsup)} · Tutulan {eur(k.tutulan)} · Net {eur(k.net)}{k.uyarilar.length ? ` · ${k.uyarilar.join(', ')}` : ''}</span></div>)}<div className="not">Toplam net: {eur(ok[x.kimlik]!.toplamNet)}</div></>}</div>)}
-    {banka && v.kurUyusmazligi.map((x) => <div key={x.kimlik} className="uyari">Kur uyuşmazlığı · {x.belge_no} · {tarih(x.kur_tarihi)} · Fatura kuru {String(x.fatura_kuru).replace('.', ',')} · TCMB {String(x.tcmb_kuru).replace('.', ',')}</div>)}
-    {banka && v.eslesmeyen.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Eşleşmeyen banka hareketi · {tarih(x.tarih)} · {x.yon} · {String(x.tutar_eur).replace('.', ',')} EUR</b><div>{x.aciklama}</div>
+        : <>{ok[x.kimlik]!.kalemler.map((k, n) => <div key={n} className={k.uyarilar.length ? 'uyari' : 'soru'}><span>{k.tur} · {k.belge} · Fatura {k.faturaNo ?? '—'} · {k.cari} · Vade {tarih(k.vade)} · Brüt {eur(k.brut)} · Mahsup {eur(k.mahsup)} · Tutulan {eur(k.tutulan)} · Net {eur(k.net)}{k.uyarilar.length ? ` · ${k.uyarilar.join(', ')}` : ''}</span></div>)}<div className="not">Toplam net: {eur(ok[x.kimlik]!.toplamNet)}</div></>}</div>)}{odeme && ol.tumu}
+    {banka && kl.gorunen.map((x) => <div key={x.kimlik} className="uyari">Kur uyuşmazlığı · {x.belge_no} · {tarih(x.kur_tarihi)} · Fatura kuru {String(x.fatura_kuru).replace('.', ',')} · TCMB {String(x.tcmb_kuru).replace('.', ',')}</div>)}{banka && kl.tumu}
+    {banka && el.gorunen.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Eşleşmeyen banka hareketi · {tarih(x.tarih)} · {x.yon} · {String(x.tutar_eur).replace('.', ',')} EUR</b><div>{x.aciklama}</div>
       <label htmlFor={`mk-t-${x.kimlik}`}>Cari Türü</label><select id={`mk-t-${x.kimlik}`} value={f[x.kimlik]?.t ?? 'Müşteri'} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], t: e.target.value } })}>{['Müşteri', 'Sigorta Şirketi', 'Çözüm Ortağı', 'Tedarikçi'].map((z) => <option key={z}>{z}</option>)}</select>
       <label htmlFor={`mk-c-${x.kimlik}`}>Cari Kaydı</label><input id={`mk-c-${x.kimlik}`} value={f[x.kimlik]?.c ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], c: e.target.value } })} />
       <label htmlFor={`mk-n-${x.kimlik}`}>Teyit Notu</label><input required id={`mk-n-${x.kimlik}`} value={f[x.kimlik]?.n ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], n: e.target.value } })} />
-      <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!f[x.kimlik]?.c?.trim() || !f[x.kimlik]?.n?.trim()} onClick={() => es(x.kimlik)}>Eşleştir</button></div></div>)}</>;
+      <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!f[x.kimlik]?.c?.trim() || !f[x.kimlik]?.n?.trim()} onClick={() => es(x.kimlik)}>Eşleştir</button></div></div>)}{banka && el.tumu}</>;
 }
 
 /** YG-1662: firma kabul kararı itirazları; Kabul / Kısmi Kabul / Ret. */
@@ -1361,16 +1362,17 @@ export function MasrafBelgeKontrol({ yenile }: { yenile: () => void }) {
   type F = { kimlik: string; kademe: number; kademe_sayisi: number; personel: string; masraf_turu: string; fis_tarihi: string; tutar_tl: string; kur: string; odenecek_eur: string; belge_turu: string; belge_ozeti: string; gorsel_var: boolean; istisna_gerekcesi: string | null };
   const [l, setL] = useState<F[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<F[]>('/masraf/belge-kontrol').then(setL).catch(() => setL(null));
+  const { gorunen, tumu } = useIlkOn(l); // EKS-6: ilk 10 fiş (en eski önce)
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const ver = (x: F, karar: string, gerekce?: string) => void istek(`/is/${x.kimlik}/karar`, { karar, gerekce }).then(() => { setM(karar === 'Gerekçeyle İade Et' ? 'Fiş gerekçeyle iade edildi.' : 'Fiş uygun bulundu.'); void yk(); yenile(); }).catch((e) => setM(e.message));
   return <details><summary>Masraf Belge Kontrolü{l.length ? ` · ${l.length}` : ''}</summary><Talimat b="Masraf Belge Kontrolü" />{m && <div className="not" role="status">{m}</div>}
-    {l.length === 0 ? <Bos m="Belge kontrolü bekleyen masraf fişi bulunmamaktadır." adim="Personel masraf fişi gönderdiğinde belge kontrolünüz için burada görünür." /> : l.map((x) => { const son = x.kademe === x.kademe_sayisi - 1; return <div key={x.kimlik} className="ozet kart-sol">
+    {l.length === 0 ? <Bos m="Belge kontrolü bekleyen masraf fişi bulunmamaktadır." adim="Personel masraf fişi gönderdiğinde belge kontrolünüz için burada görünür." /> : gorunen.map((x) => { const son = x.kademe === x.kademe_sayisi - 1; return <div key={x.kimlik} className="ozet kart-sol">
       <div className="ust2"><b>{x.personel} · {x.masraf_turu}</b><Rozet s={x.gorsel_var ? 'yesil' : 'sari'} c={x.gorsel_var ? 'Görsel Var' : 'Görsel Yok'} /></div>
       <ParcaliSatir metin={`${yz(x.fis_tarihi.split('-').reverse().join('.'))} · ${yz(x.belge_turu)} ${yz(x.belge_ozeti)} · ${yz(Number(x.tutar_tl).toLocaleString('tr-TR', { minimumFractionDigits: 2 }))} TL (kur ${yz(x.kur)}) · Ödenecek ${yz(Number(x.odenecek_eur).toLocaleString('tr-TR', { minimumFractionDigits: 2 }))} EUR${yz(x.istisna_gerekcesi ? ` · İstisna: ${x.istisna_gerekcesi}` : '')}`} />
       <label htmlFor={`mb-${x.kimlik}`}>İade Gerekçesi</label><input id={`mb-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
       {son && mfSon(x.kimlik) && <div className="not">Bu fişin onayı Direktör veya Genel Müdür Yardımcısındadır; Muhasebe ve Finans Uzmanı onay vermez.</div>}{/* EKS-6 (CEO 19.12.2026, R01) */}
-      <div className="dugmeler">{!(son && mfSon(x.kimlik)) && <button className="btn evet" onClick={() => ver(x, son ? 'Onayla' : 'Onaya Gönder')}>{son ? 'Onayla' : 'Uygundur'}</button>}<button className="btn hayir" disabled={!(g[x.kimlik] ?? '').trim()} onClick={() => ver(x, 'Gerekçeyle İade Et', g[x.kimlik])}>Gerekçeyle İade Et</button></div></div>; })}
+      <div className="dugmeler">{!(son && mfSon(x.kimlik)) && <button className="btn evet" onClick={() => ver(x, son ? 'Onayla' : 'Onaya Gönder')}>{son ? 'Onayla' : 'Uygundur'}</button>}<button className="btn hayir" disabled={!(g[x.kimlik] ?? '').trim()} onClick={() => ver(x, 'Gerekçeyle İade Et', g[x.kimlik])}>Gerekçeyle İade Et</button></div></div>; })}{tumu}
   </details>;
 }
 
@@ -1378,9 +1380,10 @@ export function MasrafBelgeKontrol({ yenile }: { yenile: () => void }) {
 export function MaliErkenUyarilar() {
   const [l, setL] = useState<{ tur: string; baslik: string; ozet: string | null }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/mali-erken-uyarilar').then(setL).catch(() => setL(null)); }, []);
+  const { gorunen, tumu } = useIlkOn(l); // EKS-6: ilk 10 uyarı
   if (!l) return null;
   return <><Bolum b="Mali Erken Uyarılar" />
-    {l.length === 0 ? <Bos m="Mali erken uyarı bulunmamaktadır." adim="Dosyada bütçe sapması veya tahsilat gecikmesi olduğunda burada uyarı görünür." /> : l.map((x, i) => <div key={i} className="ozet kart-sol"><div className="ust2"><b>{x.baslik}</b><Rozet s="sari" c={x.tur} /></div>{x.ozet && <div className="not">{x.ozet}</div>}</div>)}</>;
+    {l.length === 0 ? <Bos m="Mali erken uyarı bulunmamaktadır." adim="Dosyada bütçe sapması veya tahsilat gecikmesi olduğunda burada uyarı görünür." /> : gorunen.map((x, i) => <div key={i} className="ozet kart-sol"><div className="ust2"><b>{x.baslik}</b><Rozet s="sari" c={x.tur} /></div>{x.ozet && <div className="not">{x.ozet}</div>}</div>)}{tumu}</>;
 }
 
 /** YG-1610: ekibin proforma ve fatura bilgisi süreleri. */
@@ -1408,11 +1411,12 @@ function IhtarUret({ fatura }: { fatura: string }) {
 export function TahsilatIzleme() {
   const [l, setL] = useState<{ kimlik: string; dosya_no: string; fatura_no: string; muhatap: string; vade: string; kalan: number; gecikme: number; basamak: string | null; ihtar: string | null }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/tahsilat-izleme').then(setL).catch(() => setL(null)); }, []);
+  const { gorunen, tumu } = useIlkOn(l && [...l].sort((a, b) => b.gecikme - a.gecikme)); // EKS-6: en çok geciken önce, ilk 10
   if (!l) return null;
   return <><Bolum b="Tahsilat" />
-    {l.length === 0 ? <Bos m="Vadesi geçen faturanız bulunmamaktadır." adim="Vadesi geçen fatura olduğunda burada görünür; ihtarı buradan üretirsiniz." /> : l.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.gecikme >= 30 ? ' hata' : ''}`}>
+    {l.length === 0 ? <Bos m="Vadesi geçen faturanız bulunmamaktadır." adim="Vadesi geçen fatura olduğunda burada görünür; ihtarı buradan üretirsiniz." /> : gorunen.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.gecikme >= 30 ? ' hata' : ''}`}>
       <div className="ust2"><b>{x.dosya_no} · {x.fatura_no}</b><Rozet s={x.gecikme >= 15 ? 'kirmizi' : 'sari'} c={`${x.gecikme} Gün Gecikti`} /></div>
-      <ParcaliSatir metin={`${yz(x.muhatap)} · Vade: ${yz(x.vade.split('-').reverse().join('.'))} · Kalan: ${yz(x.kalan.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} EUR${yz(x.basamak ? ` · Takip: ${x.basamak}` : '')}${yz(x.ihtar ? ` · Yazılı İhtar: ${sonYazi(x.ihtar)}` : '')}`} />{x.gecikme >= 15 && x.muhatap !== 'Sigorta Şirketi' && <IhtarUret fatura={x.kimlik} />}</div>)}</>;
+      <ParcaliSatir metin={`${yz(x.muhatap)} · Vade: ${yz(x.vade.split('-').reverse().join('.'))} · Kalan: ${yz(x.kalan.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} EUR${yz(x.basamak ? ` · Takip: ${x.basamak}` : '')}${yz(x.ihtar ? ` · Yazılı İhtar: ${sonYazi(x.ihtar)}` : '')}`} />{x.gecikme >= 15 && x.muhatap !== 'Sigorta Şirketi' && <IhtarUret fatura={x.kimlik} />}</div>)}{tumu}</>;
 }
 
 /** YG-1579, YG-1585: Planlı İşler, 7 günlük Takvim (Bugün, Yarın, tarih ve gün adı) ve Son 72 Saatte Tamamlananlar. */

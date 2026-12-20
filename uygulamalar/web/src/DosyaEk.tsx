@@ -1,4 +1,4 @@
-import { Blok } from './SiradakiAdim';
+import { Blok, IlkOn, useIlkOn } from './SiradakiAdim';
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { TeslimKurumsalEposta } from './Mutabakat';
@@ -407,6 +407,7 @@ export function TalimatKayitlari({ id }: { id: string }) {
 export function MutabakatRaporlari() {
   const [l, setL] = useState<{ kimlik: string; sigortaci_adi: string; donem: string; kesim_tarihi: string; itiraz_son: string | null; durum: string; gonderir: boolean; satirlar: { kimlik: string; dosya_no: string; fatura_no: string; acik_bakiye: string; itiraz_edildi: boolean; mutabik: boolean }[] }[] | null>(null); const [not, setNot] = useState<Record<string, string>>({});
   const yukle = () => istek<NonNullable<typeof l>>('/mutabakat').then(setL).catch(() => setL(null));
+  const { gorunen, tumu } = useIlkOn(l); // EKS-6: ilk 10 rapor; rapor satırlarında da ilk 10
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yukle(); }, []);
   if (!l) return null;
@@ -414,14 +415,14 @@ export function MutabakatRaporlari() {
     <Blok baslik="Sigorta Mutabakat Raporları"><Mesaj />
       {l.length === 0 && <div className="not">Rapor bulunmamaktadır.<div className="ilk-adim">İlk adım: Aylık mutabakat raporu ay sonunda hazırlanınca burada görünür.</div></div>}
       {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sigortacı</th><th className="sut-dar">Dönem</th><th className="sut-dar">Durum</th><th className="sut-dar">İtiraz Son</th><th>Satırlar</th></tr></thead>
-      <tbody>{l.map((r) => <tr key={r.kimlik}><td data-ad="Sigortacı"><b className="koyu">{r.sigortaci_adi}</b></td><td data-ad="Dönem" className="sut-dar">{r.donem}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(r.durum)}`}>{r.durum}</em></td><td data-ad="İtiraz Son" className="sut-dar">{r.itiraz_son ? gun(r.itiraz_son) : '—'}</td><td data-ad="Satırlar">
+      <tbody>{gorunen.map((r) => <tr key={r.kimlik}><td data-ad="Sigortacı"><b className="koyu">{r.sigortaci_adi}</b></td><td data-ad="Dönem" className="sut-dar">{r.donem}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(r.durum)}`}>{r.durum}</em></td><td data-ad="İtiraz Son" className="sut-dar">{r.itiraz_son ? gun(r.itiraz_son) : '—'}</td><td data-ad="Satırlar">
         <div className="tam">
           {r.satirlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya No</th><th className="sut-dar">Fatura No</th><th className="tutar">Açık Bakiye</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
-            <tbody>{r.satirlar.map((s) => <tr key={s.kimlik}><td data-ad="Dosya No" className="sut-dar"><b>{s.dosya_no}</b></td><td data-ad="Fatura No" className="sut-dar">{s.fatura_no}</td><td data-ad="Açık Bakiye" className="tutar">{s.acik_bakiye} EUR</td><td data-ad="Durum" className="sut-dar">{s.itiraz_edildi || s.mutabik ? <span className="ye-rozetler">{s.itiraz_edildi && <em className="rozet kirmizi">İtiraz</em>}{s.mutabik && <em className="rozet yesil">Mutabık</em>}</span> : '—'}</td>
-              <td data-ad="İşlem">{r.durum === 'Gönderildi' && !s.itiraz_edildi ? <><label htmlFor={`mu-${s.kimlik}`}>İtiraz Notu</label><input required id={`mu-${s.kimlik}`} value={not[s.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [s.kimlik]: e.target.value })} /><button className="btn2 kucuk ertele" disabled={!not[s.kimlik]?.trim()} onClick={() => void yap(() => istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: not[s.kimlik] }), 'İtiraz kaydedildi.')}>İtirazı Kaydet</button></> : '—'}</td></tr>)}</tbody></STablo></div>}
+            <tbody><IlkOn l={r.satirlar} sutun={5} ciz={(s) => <tr key={s.kimlik}><td data-ad="Dosya No" className="sut-dar"><b>{s.dosya_no}</b></td><td data-ad="Fatura No" className="sut-dar">{s.fatura_no}</td><td data-ad="Açık Bakiye" className="tutar">{s.acik_bakiye} EUR</td><td data-ad="Durum" className="sut-dar">{s.itiraz_edildi || s.mutabik ? <span className="ye-rozetler">{s.itiraz_edildi && <em className="rozet kirmizi">İtiraz</em>}{s.mutabik && <em className="rozet yesil">Mutabık</em>}</span> : '—'}</td>
+              <td data-ad="İşlem">{r.durum === 'Gönderildi' && !s.itiraz_edildi ? <><label htmlFor={`mu-${s.kimlik}`}>İtiraz Notu</label><input required id={`mu-${s.kimlik}`} value={not[s.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [s.kimlik]: e.target.value })} /><button className="btn2 kucuk ertele" disabled={!not[s.kimlik]?.trim()} onClick={() => void yap(() => istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: not[s.kimlik] }), 'İtiraz kaydedildi.')}>İtirazı Kaydet</button></> : '—'}</td></tr>} /></tbody></STablo></div>}
           {r.durum === 'Hazır' && r.gonderir && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/mutabakat/${r.kimlik}/gonder`, {}), 'Rapor ikili teyide gönderildi.')}>Raporu Gönder</button>}
         </div>
-      </td></tr>)}</tbody></STablo></div>}
+      </td></tr>)}</tbody></STablo></div>}{tumu}
     </Blok>
   );
 }

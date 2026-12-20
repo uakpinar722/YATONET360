@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useIlkOn } from './SiradakiAdim';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
@@ -27,9 +28,10 @@ type FA = { kimlik: string; masraf_turu: string; fis_tarihi: string; belge_ozeti
 export function FisAsliTeslim() {
   const [l, setL] = useState<FA[] | null>(null); const [m, setM] = useState('');
   const yk = () => istek<FA[]>('/masraf/asil-bekleyen').then(setL).catch(() => setL(null));
+  const { gorunen, tumu } = useIlkOn(l); // EKS-6: ilk 10 fiş
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
   return <><Bolum b="Teslim Edilecek Fiş Asılları" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th className="sut-dar">Masraf Türü</th><th className="sut-dar">Belge Tarihi</th><th>Belge Özeti</th><th className="sut-dar" /></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Masraf Türü" className="sut-dar"><em className="rozet lac">{x.masraf_turu}</em></td><td data-ad="Belge Tarihi" className="sut-dar">{x.fis_tarihi.split('-').reverse().join('.')}</td><td data-ad="Belge Özeti">{x.belge_ozeti}</td><td className="sut-dar"><button className="btn2 kucuk evet" onClick={() => void istek(`/masraf/${x.kimlik}/asil-teslim`, {}).then(() => { setM('Teslim alındı.'); return yk(); }).catch((e) => setM(e.message))}>Asıl Teslim Edildi</button></td></tr>)}</tbody></STablo></div>}</>;
+    <tbody>{gorunen.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Masraf Türü" className="sut-dar"><em className="rozet lac">{x.masraf_turu}</em></td><td data-ad="Belge Tarihi" className="sut-dar">{x.fis_tarihi.split('-').reverse().join('.')}</td><td data-ad="Belge Özeti">{x.belge_ozeti}</td><td className="sut-dar"><button className="btn2 kucuk evet" onClick={() => void istek(`/masraf/${x.kimlik}/asil-teslim`, {}).then(() => { setM('Teslim alındı.'); return yk(); }).catch((e) => setM(e.message))}>Asıl Teslim Edildi</button></td></tr>)}</tbody></STablo></div>}{tumu}</>;
 }

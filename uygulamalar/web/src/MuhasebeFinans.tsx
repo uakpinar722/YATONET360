@@ -1,4 +1,5 @@
-import { useContext, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { istek } from './api';
 import { KartListesi, MaliErkenUyarilar, MaliKontrol, MasrafBelgeKontrol, SigortaTutarKontrol, TahsilatIzleme, aciliyetSirasi, kartBaslik, kartiGoster, type Kart } from './Bugun';
 import { Bos } from './Bos';
 import { Talimat } from './BolumAciklama';
@@ -106,25 +107,69 @@ function karttaGit(k: Kart, isler: string) {
   bolumeGit(bolumKimligi(isler)); kartiGoster(k.kimlik);
 }
 
+/**
+ * EKS-6 (CEO 20.12.2026 düzeltmesi): sekme rozeti iş kartları ile bölümlerin bekleyen kayıtlarının toplamıdır. Bölüm sayıları bölümlerin zaten kullandığı
+ * okuma uç noktalarından istemcide sayılır (yeni uç nokta yok); erişimi olmayan uç nokta 0 sayılır. Bekleyen kayıt: MF Uzmanının işlem yapacağı kayıt.
+ */
+type Sayac = { s: Exclude<MfSekme, 'ana'>; b: string; yol: string; say: (x: any) => number; rol?: string };
+const SAYACLAR: Sayac[] = [
+  { s: 'mfteklif', b: 'Kontrol Bekleyenler', yol: '/ticari/kontrol-bekleyenler', say: (x) => (x.yetkili ? x.kayitlar.length : 0) }, // sigorta onay tutarı kontrolü
+  { s: 'mfodeme', b: 'Çözüm Ortağı Ödemeleri', yol: '/firma-odemeleri', say: (x: { liste_no: string | null; liste_durumu: string | null; acil_onayli: boolean }[]) => x.filter((t) => (!t.liste_no && !t.acil_onayli) || t.liste_durumu === 'Onaylandı' || t.acil_onayli).length }, // listeye alınacak + ödemeye hazır
+  { s: 'mfodeme', b: 'Açık Faturalar', yol: '/tedarikci-odemeleri', say: (x: { liste_no: string | null; liste_durumu: string | null; eslestirme: string | null }[]) => x.filter((f) => (!f.liste_no && f.eslestirme === 'Eşleşti') || f.liste_durumu === 'Onaylandı').length },
+  { s: 'mfodeme', b: 'Masraf Belge Kontrolü', yol: '/masraf/belge-kontrol', say: (x: unknown[]) => x.length }, // iş kartıyla çakışan fiş ayrıca sayılmaz
+  { s: 'mfodeme', b: 'Ödeme Listesi Ön Kontrolü', yol: '/mali-kontrol', say: (x) => (x.odemeListeleri ?? []).length },
+  { s: 'mfodeme', b: 'IBAN Teyidi', yol: '/banka-hesabi/bekleyen', say: (x: { teyit_eder?: boolean }[]) => x.filter((h) => h.teyit_eder !== false).length },
+  { s: 'mfodeme', b: 'Teslim Edilecek Fiş Asılları', yol: '/masraf/asil-bekleyen', say: (x: unknown[]) => x.length },
+  { s: 'mfodeme', b: 'Mahsup İtirazları', yol: '/mahsup-itirazlar', say: (x: unknown[]) => x.length, rol: 'Ticari İşler Direktörü' },
+  { s: 'mftahsilat', b: 'Tahsilat', yol: '/tahsilat-izleme', say: (x: unknown[]) => x.length }, // vadesi geçen fatura
+  { s: 'mftahsilat', b: 'Kontrol Uyarıları', yol: '/mali-kontrol', say: (x) => x.eslesmeyen.length + x.kurUyusmazligi.length },
+  { s: 'mftahsilat', b: 'Mali Erken Uyarılar', yol: '/mali-erken-uyarilar', say: (x: unknown[]) => x.length },
+  { s: 'mftahsilat', b: 'Sigorta Mutabakat Raporları', yol: '/mutabakat', say: (x: { durum: string; gonderir: boolean }[]) => x.filter((r) => r.durum === 'Hazır' && r.gonderir).length }, // gönderilecek rapor
+  { s: 'mftahsilat', b: 'KDV İade Dosyaları', yol: '/kdv-iade', say: (x: { durum: string }[]) => x.filter((d) => d.durum !== 'Sonuçlandı').length },
+];
+type Sayim = Record<Exclude<MfSekme, 'ana'>, Record<string, number>>;
+function useBolumSayilari(roller: readonly string[], tazele: unknown): Sayim {
+  const [v, setV] = useState<Sayim>({ mfteklif: {}, mfodeme: {}, mftahsilat: {} });
+  const rk = roller.join('|');
+  useEffect(() => {
+    let iptal = false; const al = new Map<string, Promise<unknown>>();
+    const getir = (y: string) => { if (!al.has(y)) al.set(y, istek<unknown>(y).catch(() => null)); return al.get(y)!; };
+    void Promise.all(SAYACLAR.filter((x) => !x.rol || roller.includes(x.rol)).map(async (x) => { const d = await getir(x.yol); let n = 0; try { n = d ? x.say(d) : 0; } catch { n = 0; } return [x, n] as const; })).then((l) => {
+      if (iptal) return; const r: Sayim = { mfteklif: {}, mfodeme: {}, mftahsilat: {} };
+      for (const [x, n] of l) if (n > 0) r[x.s][x.b] = n;
+      setV(r);
+    });
+    return () => { iptal = true; };
+  }, [rk, tazele]);
+  return v;
+}
+
 /** Dört sekmeli Muhasebe ve Finans ekranı; Bugün sekmesinin içeriği Panel'den gelir. */
 export function MuhasebeFinansEkrani({ sekme, git, bugun, yenile }: { sekme: MfSekme; git: (s: MfSekme) => void; bugun: ReactNode; yenile: () => void }) {
   const c = useContext(OturumBaglami);
   const kl = mfKartlari(c?.kartlar ?? []);
   const t = MF_SEKMELERI.find((x) => x.s === sekme) ?? MF_SEKMELERI[0]!;
+  const bs = useBolumSayilari(c?.roller ?? [], `${sekme}|${(c?.kartlar ?? []).map((k) => k.kimlik).join(',')}`);
+  // Masraf fişi hem iş kartı hem Masraf Belge Kontrolü kaydıdır; sekme toplamında bir kez sayılır.
+  const masrafKart = kl.mfodeme.filter((k) => k.tur === 'Masraf Fişi').length;
+  const toplam = (s: MfSekme) => (s === 'ana' ? kl.ana.length : kl[s].length + Object.entries(bs[s]).reduce((a, [b, n]) => a + (s === 'mfodeme' && b === 'Masraf Belge Kontrolü' ? Math.max(0, n - masrafKart) : n), 0));
   return <>
-    <div className="dugmeler mf-sekmeler" role="tablist" aria-label="Muhasebe ve Finans">{MF_SEKMELERI.map((x) => { const n = kl[x.s].length;
+    <div className="dugmeler mf-sekmeler" role="tablist" aria-label="Muhasebe ve Finans">{MF_SEKMELERI.map((x) => { const n = toplam(x.s);
       return <button key={x.s} type="button" role="tab" aria-selected={sekme === x.s} className={sekme === x.s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => git(x.s)}>{x.ad}{n > 0 && <em className="sayi dolu" aria-label={`${n} bekleyen iş`}>{n}</em>}</button>; })}</div>
-    {sekme === 'ana' ? bugun : <MfSekmesi s={sekme} ad={t.ad} yonlendirme={t.yonlendirme} l={kl[sekme]} yenile={yenile} />}
+    {sekme === 'ana' ? bugun : <MfSekmesi s={sekme} ad={t.ad} yonlendirme={t.yonlendirme} l={kl[sekme]} bolumSay={bs[sekme]} yenile={yenile} />}
   </>;
 }
 
-function MfSekmesi({ s, ad, yonlendirme, l, yenile }: { s: Exclude<MfSekme, 'ana'>; ad: string; yonlendirme: string; l: Kart[]; yenile: () => void }) {
+function MfSekmesi({ s, ad, yonlendirme, l, bolumSay, yenile }: { s: Exclude<MfSekme, 'ana'>; ad: string; yonlendirme: string; l: Kart[]; bolumSay: Record<string, number>; yenile: () => void }) {
   const isler = ISLER[s]; const sirali = aciliyetSirasi(l); const ilk = sirali[0];
   // Bölüm başlıklarındaki bekleyen sayısı: sekmenin işleri ve kart düğmesinin götürdüğü bölüm.
-  const bek: Record<string, number> = { [isler]: l.length };
-  for (const k of l) { const h = KART_HEDEFI[k.tur]; if (h?.[1] && h[0] !== 'dosya') bek[h[1]] = (bek[h[1]] ?? 0) + 1; }
+  // EKS-6 düzeltmesi: bölümlerin bekleyen kayıt sayısı da eklenir (sekme rozetiyle aynı sayım).
+  const bek: Record<string, number> = { [isler]: l.length, ...bolumSay };
+  for (const k of l) { const h = KART_HEDEFI[k.tur]; if (h?.[1] && h[0] !== 'dosya' && !bolumSay[h[1]]) bek[h[1]] = (bek[h[1]] ?? 0) + 1; }
+  const ilkBolum = bolumler(s, null, yenile).map((x) => x.b).find((b) => b !== isler && (bek[b] ?? 0) > 0);
   const bas = <>
     {ilk ? <SiradakiAdim tekSatir acil={ilk.oncelik === 'Kritik' || Boolean(ilk.gecikmis)} baslik="Sıradaki Adım" metin={`Bu sekmede ${l.length} iş sizi bekliyor. Sıradaki: ${kartBaslik(ilk.baslik)}`} dugme={KART_HEDEFI[ilk.tur]?.[2] ?? 'İşe Git'} tikla={() => karttaGit(ilk, isler)} />
+      : ilkBolum ? <SiradakiAdim tekSatir baslik="Sıradaki Adım" metin={`${ilkBolum} bölümünde ${bek[ilkBolum]} kayıt sizi bekliyor.`} dugme="Bölüme Git" tikla={() => bolumeGit(bolumKimligi(ilkBolum))} />
       : <SiradakiAdim tekSatir bos baslik="Sıradaki Adım" metin="Bu sekmede sizi bekleyen iş yok. Yeni iş geldiğinde burada ve sekme başlığında sayısıyla görünür." />}
     <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />
     <Talimat b={ad} />

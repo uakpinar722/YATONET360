@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useIlkOn } from './SiradakiAdim';
 import { istek } from './api';
 import { sayiOku } from './bicim';
 import { Talimat } from './BolumAciklama';
@@ -15,6 +16,7 @@ export function AylikMutabakat() {
   useEffect(yk, [donem]);
   const [giris, setGiris] = useState(false); // ONM-1: mutabakatı Muhasebe ve Finans Uzmanı girer; diğer roller izler
   useEffect(() => { void istek<{ giris: boolean }>('/on-muhasebe/yetki').then((r) => setGiris(r.giris)).catch(() => setGiris(false)); }, []);
+  const { gorunen, tumu } = useIlkOn(v?.hesaplar); // EKS-6: ilk 10 hesap
   if (!v) return null;
   const kaydet = (h: Hesap) => { const x = f[h.anahtar] ?? { karsi: '', sinif: '', aciklama: '' };
     void istek<{ fark: number }>('/on-muhasebe/mutabakat', { donem, hesapTuru: h.hesap_turu, anahtar: h.anahtar, karsiBakiye: sayiOku(x.karsi), farkSinifi: x.sinif || undefined, aciklama: x.aciklama || undefined })
@@ -23,7 +25,7 @@ export function AylikMutabakat() {
     <details><summary><span className="oz-bas">Aylık Mutabakat</span><span className="oz-ek">{v.hesaplar.filter((h) => h.mutabakat).length}/{v.hesaplar.length}</span></summary><Talimat b="Aylık Mutabakat" />
       <label htmlFor="mt-d">Dönem</label><input id="mt-d" type="month" value={donem} onChange={(e) => setDonem(e.target.value)} />
       {m && <div className="not" role="status">{m}</div>}
-      <div className="ozet">{v.hesaplar.length === 0 ? <>Bu dönemde hareket gören hesap bulunmamaktadır.<div className="ilk-adim">İlk adım: Banka, kasa veya cari hareketlerini Ön Muhasebe'den girdikten sonra ay kapanınca mutabakatı yapınız.</div></> : v.hesaplar.map((h) => {
+      <div className="ozet">{v.hesaplar.length === 0 ? <>Bu dönemde hareket gören hesap bulunmamaktadır.<div className="ilk-adim">İlk adım: Banka, kasa veya cari hareketlerini Ön Muhasebe'den girdikten sonra ay kapanınca mutabakatı yapınız.</div></> : gorunen.map((h) => {
         const x = f[h.anahtar] ?? { karsi: '', sinif: '', aciklama: '' }; const set = (y: Partial<typeof x>) => setF({ ...f, [h.anahtar]: { ...x, ...y } });
         return <div key={`${h.hesap_turu}|${h.anahtar}`}><strong>{h.hesap_turu}</strong> · {h.ad} · Sistem: {eur(h.bakiye)}
           {h.mutabakat ? ` · Karşı: ${eur(h.mutabakat.karsiBakiye)} · Fark: ${eur(h.mutabakat.fark)}${h.mutabakat.farkSinifi ? ` (${h.mutabakat.farkSinifi})` : ''} · Tamamlandı` : !giris ? ' · Mutabakat Bekleniyor' : <>
@@ -31,7 +33,7 @@ export function AylikMutabakat() {
             <label htmlFor={`mt-s-${h.anahtar}`}>Fark Sınıfı</label><select id={`mt-s-${h.anahtar}`} value={x.sinif} onChange={(e) => set({ sinif: e.target.value })}><option value="">Fark yok</option>{v.siniflar.map((s) => <option key={s}>{s}</option>)}</select>
             <label htmlFor={`mt-a-${h.anahtar}`}>Açıklama</label><input id={`mt-a-${h.anahtar}`} value={x.aciklama} onChange={(e) => set({ aciklama: e.target.value })} />
             <button type="button" className="btn2 kucuk birincil" disabled={!x.karsi.trim()} onClick={() => kaydet(h)}>Mutabakatı Kaydet</button></>}
-        </div>; })}</div>
+        </div>; })}{tumu}</div>
     </details>
   );
 }

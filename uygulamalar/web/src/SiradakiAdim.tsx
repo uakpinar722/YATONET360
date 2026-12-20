@@ -20,6 +20,21 @@ export function SiradakiAdim({ metin, dugme, tikla, acil = false, bos = false, b
     </div></>;
 }
 
+/**
+ * EKS-6 (CEO 19.12.2026, EKS-2/EKS-3 deseni): uzun listede ilk açılışta en acil 10 kayıt görünür, kalanı "Tümünü Göster (n)" ile açılır; hiçbir kayıt kaybolmaz.
+ * Liste sırası çağıranındır (en acil önce). Hook erken dönüşten önce çağrılır.
+ */
+export function useIlkOn<T>(l: readonly T[] | null | undefined, n = 10): { gorunen: T[]; tumu: ReactNode } {
+  const [tum, setTum] = useState(false);
+  const x = [...(l ?? [])];
+  return { gorunen: tum ? x : x.slice(0, n), tumu: !tum && x.length > n ? <div className="grup-tumu"><button type="button" className="btn2 kucuk" onClick={() => setTum(true)}>Tümünü Göster ({x.length})</button></div> : null };
+}
+/** Tablo gövdesi için aynı kural: ilk 10 satır, kalanı tablonun son satırındaki "Tümünü Göster (n)" ile. */
+export function IlkOn<T>({ l, ciz, sutun }: { l: readonly T[]; ciz: (x: T) => ReactNode; sutun: number }) {
+  const { gorunen, tumu } = useIlkOn(l);
+  return <>{gorunen.map(ciz)}{tumu && <tr><td colSpan={sutun}>{tumu}</td></tr>}</>;
+}
+
 /** Sayfa içindeki bölüme kaydırır (Sıradaki Adım düğmesi listedeki işe götürür). */
 export const bolumeGit = (id: string) => { const e = document.getElementById(id); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (e instanceof HTMLDetailsElement) e.open = true; } };
 /** Menüdeki başka sayfaya geçer (Panel "sayfa-git" olayını dinler). */

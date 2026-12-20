@@ -104,7 +104,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 import { dugmeRenk } from './dugmeRenk';
 import { Rozet, type BugunVeri } from './Bugun';
-import { AdimAdim, KonuSayfasi, SiradakiAdim, Zorunlu, bolumeGit, type Adim } from './SiradakiAdim';
+import { AdimAdim, KonuSayfasi, SiradakiAdim, Zorunlu, bolumeGit, useIlkOn, type Adim } from './SiradakiAdim';
 import { GostergelerButce } from './TicariEkran';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
@@ -1147,6 +1147,9 @@ function MahsupAvans({ dosya, isEmirleri, yap }: { dosya: string; isEmirleri: { 
 export function FirmaOdemeleri() {
   const [l, setL] = useState<{ kimlik: string; tutar_eur: string; mahsup_eur: string; tutulan_eur: string; belge_no: string; firma_fatura_no: string | null; ticari_unvan: string; plan: string; tahsilataBagli: boolean; durumAdi: string; liste_no: string | null; liste_durumu: string | null; acil_onayli: boolean }[]>([]); const [ref, setRef] = useState<Record<string, string>>({}); const [sec, setSec] = useState<string[]>([]); const [coz, setCoz] = useState(''); const [ac, setAc] = useState<Record<string, string>>({});
   const yukle = () => istek<typeof l>('/firma-odemeleri').then(setL);
+  // EKS-6: ilk açılışta en acil 10 talimat (önce plan tarihi geçmiş, sonra en yakın plan); sayaç kutuları tüm listeyi sayar.
+  const bugunS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  const { gorunen, tumu } = useIlkOn([...l].sort((a, b) => Number(bugunS > b.plan) - Number(bugunS > a.plan) || a.plan.localeCompare(b.plan)));
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   return (
@@ -1163,7 +1166,7 @@ export function FirmaOdemeleri() {
             <div className={`kpi ${hazir.length ? 'kpi-yesil' : ''}`}><div className="kpi-et">Ödemeye Hazır</div><div className="kpi-deger">{hazir.length}</div><div className="kpi-alt">Liste onaylı veya acil istisna · {eur(top(hazir))}</div></div>
             <div className={`kpi ${geciken.length ? 'kpi-kirmizi' : ''}`}><div className="kpi-et">Plan Tarihi Geçen</div><div className="kpi-deger">{geciken.length}</div><div className="kpi-alt">{geciken.length ? eur(top(geciken)) : 'Yok'}</div></div>
           </div>
-          <div className="odm-kartlar">{l.map((t) => { const gecti = bugun > t.plan; const planTarihi = t.plan.split('-').reverse().join('.'); const odenir = t.liste_durumu === 'Onaylandı' || t.acil_onayli;
+          <div className="odm-kartlar">{gorunen.map((t) => { const gecti = bugun > t.plan; const planTarihi = t.plan.split('-').reverse().join('.'); const odenir = t.liste_durumu === 'Onaylandı' || t.acil_onayli;
             return <div key={t.kimlik} className={`odm-kart${gecti ? ' gecikti' : ''}${sec.includes(t.kimlik) ? ' secili' : ''}`}>
               <div className="odm-ust"><div><b className="koyu">{t.ticari_unvan}</b><div className="odm-no">{t.belge_no}{t.firma_fatura_no ? ` · Fatura ${t.firma_fatura_no}` : ''}</div></div><em className={`rozet ${durumRenk(t.durumAdi)}`}>{t.durumAdi}</em></div>
               <div className="odm-tutar">{eur(t.tutar_eur)}</div>
@@ -1178,7 +1181,7 @@ export function FirmaOdemeleri() {
                     <details className="odm-acil"><summary>Acil Ödeme Gerekiyorsa (En Çok 5.000,00 EUR)</summary><Talimat b="Acil Ödeme Gerekiyorsa" />
                       <div className="odm-satir"><input aria-label="Acil Ödeme Gerekçesi" placeholder="Acil Ödeme Gerekçesi" value={ac[t.kimlik] ?? ''} onChange={(e) => setAc({ ...ac, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk ertele" disabled={!ac[t.kimlik]?.trim()} onClick={() => void yap(() => istek(`/odeme-talimati/${t.kimlik}/acil`, { gerekce: ac[t.kimlik] }))}>Acil İstisna İste</button></div></details></>}
               </div>
-            </div>; })}</div>
+            </div>; })}</div>{tumu}
         </>; })()}
       {sec.length > 0 && <div className="form-kutu"><div className="fk-baslik">Ödeme Listesi Oluştur · {sec.length} Talimat · {eur(l.filter((t) => sec.includes(t.kimlik)).reduce((a, t) => a + Number(t.tutar_eur), 0))}</div>
         <label htmlFor="ol-c">Mükerrerlik İnceleme Sonucu</label><input id="ol-c" value={coz} onChange={(e) => setCoz(e.target.value)} />
@@ -1206,6 +1209,7 @@ export function TedarikciAcikFaturalar() {
   const [l, setL] = useState<{ kimlik: string; fatura_no: string; tarih: string; tutar_eur: string; vade: string; ticari_unvan: string; siparis_no: string; eslestirme: string | null; liste_no: string | null; liste_durumu: string | null }[]>([]); const [sec, setSec] = useState<string[]>([]);
   const [ref, setRef] = useState<Record<string, string>>({}); // DNT-157
   const yukle = () => istek<typeof l>('/tedarikci-odemeleri').then(setL);
+  const { gorunen: gl, tumu: gt } = useIlkOn([...l].sort((a, b) => a.vade.localeCompare(b.vade))); // EKS-6: en yakın vade önce, ilk 10
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   return (
@@ -1214,10 +1218,10 @@ export function TedarikciAcikFaturalar() {
       <Blok baslik="Açık Faturalar">
         {l.length === 0 && <div className="not">Açık fatura bulunmamaktadır.<div className="ilk-adim">İlk adım: Tedarikçi faturası işlendiğinde burada görünür.</div></div>}
         {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Fatura No</th><th>Tedarikçi</th><th className="sut-dar">Sipariş No</th><th className="tutar">Tutar</th><th className="sut-dar">Vade</th><th className="sut-dar">Üçlü Eşleşme</th><th>Liste</th><th className="sut-dar" /></tr></thead>
-        <tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Fatura No"><b className="koyu">{f.fatura_no}</b></td><td data-ad="Tedarikçi">{f.ticari_unvan}</td><td data-ad="Sipariş No" className="sut-dar">{f.siparis_no}</td><td data-ad="Tutar" className="tutar">{eur(f.tutar_eur)}</td><td data-ad="Vade" className="sut-dar">{f.vade.split('-').reverse().join('.')}</td><td data-ad="Üçlü Eşleşme" className="sut-dar"><em className={`rozet ${f.eslestirme === 'Eşleşti' ? 'yesil' : durumRenk(f.eslestirme ?? 'Bekleniyor')}`}>{f.eslestirme ?? 'Bekleniyor'}</em></td><td data-ad="Liste">{f.liste_no ? `${f.liste_no}: ${f.liste_durumu}` : '—'}</td><td className="sut-dar">
+        <tbody>{gl.map((f) => <tr key={f.kimlik}><td data-ad="Fatura No"><b className="koyu">{f.fatura_no}</b></td><td data-ad="Tedarikçi">{f.ticari_unvan}</td><td data-ad="Sipariş No" className="sut-dar">{f.siparis_no}</td><td data-ad="Tutar" className="tutar">{eur(f.tutar_eur)}</td><td data-ad="Vade" className="sut-dar">{f.vade.split('-').reverse().join('.')}</td><td data-ad="Üçlü Eşleşme" className="sut-dar"><em className={`rozet ${f.eslestirme === 'Eşleşti' ? 'yesil' : durumRenk(f.eslestirme ?? 'Bekleniyor')}`}>{f.eslestirme ?? 'Bekleniyor'}</em></td><td data-ad="Liste">{f.liste_no ? `${f.liste_no}: ${f.liste_durumu}` : '—'}</td><td className="sut-dar">
           {!f.liste_no && f.eslestirme === 'Eşleşti' && <label><input type="checkbox" checked={sec.includes(f.kimlik)} onChange={(e) => setSec(e.target.checked ? [...sec, f.kimlik] : sec.filter((x) => x !== f.kimlik))} /> Listeye Al</label>}
           {f.liste_durumu === 'Onaylandı' && <div className="odm-satir"><input aria-label="Banka İşlem Referansı" placeholder="Banka İşlem Referansı" value={ref[f.kimlik] ?? ''} onChange={(e) => setRef({ ...ref, [f.kimlik]: e.target.value })} /><button className="btn2 kucuk evet" disabled={!ref[f.kimlik]?.trim()} onClick={() => void yap(() => istek(`/tedarikci-odemeleri/${f.kimlik}/odendi`, { referans: ref[f.kimlik] }))}>Ödendi Olarak Kaydet</button></div>}
-        </td></tr>)}</tbody></STablo></div>}
+        </td></tr>)}</tbody></STablo></div>}{gt}
         {sec.length > 0 && <button className="btn2 birincil" onClick={() => void yap(() => istek('/odeme-listesi', { faturalar: sec }).then(() => { setSec([]); return { uyari: 'Ödeme Listesi onaya gönderildi.' }; }))}>Faturalar İçin Ödeme Listesi Oluştur</button>}
       </Blok>
     </>
@@ -1293,12 +1297,13 @@ export function OnMuhasebe() {
   const [giris, setGiris] = useState(false); // ONM-1: kayıt girişi yalnız Muhasebe ve Finans Uzmanında (ve vekilinde)
   const yk = () => istek<NonNullable<typeof h>>('/on-muhasebe/hesaplar').then(setH).catch(() => setH(null));
   useEffect(() => { void yk(); void istek<{ giris: boolean }>('/on-muhasebe/yetki').then((r) => setGiris(r.giris)).catch(() => setGiris(false)); }, []);
+  const { gorunen: hg, tumu: ht } = useIlkOn(h); // EKS-6: ilk 10 hesap
   if (!h) return null;
   const sayi = (v: string) => sayiOku(v);
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Ön Muhasebe" /><div className="ozet">{m && <div className="not" role="status">{m}</div>}
     {h.length === 0 ? <Bos m="Kayıtlı banka veya kasa hareketi bulunmamaktadır." adim="Muhasebe ve Finans Uzmanı banka veya kasa hareketi girdiğinde hesaplar burada listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hesap Türü</th><th>Hesap</th><th className="sut-dar tutar">Bakiye</th><th className="sut-dar tutar">Hareket</th></tr></thead>
-      <tbody>{h.map((r) => <tr key={r.hesap_turu + r.hesap_adi}><td data-ad="Hesap Türü" className="sut-dar"><em className={`rozet ${r.hesap_turu === 'Banka' ? 'lac' : 'gri'}`}>{r.hesap_turu}</em></td><td data-ad="Hesap">{r.hesap_adi}</td><td data-ad="Bakiye" className="sut-dar tutar">{eur(r.bakiye)}</td><td data-ad="Hareket" className="sut-dar tutar">{r.hareket}</td></tr>)}</tbody></STablo></div>}
+      <tbody>{hg.map((r) => <tr key={r.hesap_turu + r.hesap_adi}><td data-ad="Hesap Türü" className="sut-dar"><em className={`rozet ${r.hesap_turu === 'Banka' ? 'lac' : 'gri'}`}>{r.hesap_turu}</em></td><td data-ad="Hesap">{r.hesap_adi}</td><td data-ad="Bakiye" className="sut-dar tutar">{eur(r.bakiye)}</td><td data-ad="Hareket" className="sut-dar tutar">{r.hareket}</td></tr>)}</tbody></STablo></div>}{ht}
     {!giris && <div className="not">Kayıtları izlersiniz; kayıt girişini Muhasebe ve Finans Uzmanı yapar.</div>}
     {giris && <><label htmlFor="om-gt">Gider Tarihi</label><input id="om-gt" type="date" value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} />
     <div className="yan"><label htmlFor="om-gk">Gider Kalemi</label><input id="om-gk" value={g.kalem} onChange={(e) => setG({ ...g, kalem: e.target.value })} />

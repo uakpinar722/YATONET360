@@ -1,5 +1,6 @@
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
+import { useIlkOn } from './SiradakiAdim';
 import { istek } from './api';
 import { eur, tarih } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -58,15 +59,16 @@ export function KdvIade() {
   const [l, setL] = useState<{ kimlik: string; donem: string; iade_nedeni: string | null; fatura_sayisi: number; iade_tutari_tl: string; vergi_dairesi_basvuru_no: string | null; sonuc_tutari_tl: string | null; durum: string }[] | null>(null);
   const [f, setF] = useState({ donem: '', neden: '', faturalar: '', tutar: '' }); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof l>>('/kdv-iade').then(setL).catch(() => setL(null));
+  const { gorunen, tumu } = useIlkOn(l && [...l].sort((a, b) => Number(a.durum === 'Sonuçlandı') - Number(b.durum === 'Sonuçlandı'))); // EKS-6: açık dosyalar önce, ilk 10
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const tl = (x: string) => `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
   const ilerlet = (x: (typeof l)[number]) => void istek(`/kdv-iade/${x.kimlik}/ilerlet`, x.durum === 'Hazırlanıyor' ? { gonderim: g[x.kimlik] } : x.durum === 'Mali Müşavirde' ? { basvuruNo: g[x.kimlik] } : { sonucTutari: g[x.kimlik] }).then(() => { setM('Dosya ilerletildi.'); return yk(); }).catch((e) => setM(e.message));
   return <details><summary>KDV İade Dosyaları ({l.filter((x) => x.durum !== 'Sonuçlandı').length} açık)</summary><Talimat b="KDV İade Dosyaları" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dönem</th><th className="tutar">İade Tutarı</th><th className="tutar">Fatura</th><th className="sut-dar">Durum</th><th className="sut-dar">Başvuru</th><th className="tutar">Sonuç</th><th>İade Nedeni</th><th>İşlem</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dönem"><b>{x.donem}</b></td><td data-ad="İade Tutarı" className="tutar">{tl(x.iade_tutari_tl)}</td><td data-ad="Fatura" className="tutar">{x.fatura_sayisi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Başvuru" className="sut-dar">{x.vergi_dairesi_basvuru_no || '—'}</td><td data-ad="Sonuç" className="tutar">{x.sonuc_tutari_tl !== null ? tl(x.sonuc_tutari_tl) : '—'}</td><td data-ad="İade Nedeni">{x.iade_nedeni || '—'}</td><td data-ad="İşlem">
+    <tbody>{gorunen.map((x) => <tr key={x.kimlik}><td data-ad="Dönem"><b>{x.donem}</b></td><td data-ad="İade Tutarı" className="tutar">{tl(x.iade_tutari_tl)}</td><td data-ad="Fatura" className="tutar">{x.fatura_sayisi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Başvuru" className="sut-dar">{x.vergi_dairesi_basvuru_no || '—'}</td><td data-ad="Sonuç" className="tutar">{x.sonuc_tutari_tl !== null ? tl(x.sonuc_tutari_tl) : '—'}</td><td data-ad="İade Nedeni">{x.iade_nedeni || '—'}</td><td data-ad="İşlem">
       {x.durum !== 'Sonuçlandı' && <div className="tam"><label htmlFor={`ki-${x.kimlik}`}>{x.durum === 'Hazırlanıyor' ? 'Mali Müşavire Gönderim Tarihi' : x.durum === 'Mali Müşavirde' ? 'Vergi Dairesi Başvuru No' : 'Sonuç Tutarı (TL)'}</label>
-        <input id={`ki-${x.kimlik}`} type={x.durum === 'Hazırlanıyor' ? 'date' : 'text'} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!g[x.kimlik]} onClick={() => ilerlet(x)}>İlerlet</button></div>}</td></tr>)}</tbody></STablo></div>}
+        <input id={`ki-${x.kimlik}`} type={x.durum === 'Hazırlanıyor' ? 'date' : 'text'} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!g[x.kimlik]} onClick={() => ilerlet(x)}>İlerlet</button></div>}</td></tr>)}</tbody></STablo></div>}{tumu}
     <div className="ozet">
       <div className="yan"><label htmlFor="kd-d">Dönem (YYYY-AA)</label><input id="kd-d" value={f.donem} onChange={(e) => setF({ ...f, donem: e.target.value })} />
       <label htmlFor="kd-n">İade Nedeni</label><input id="kd-n" value={f.neden} onChange={(e) => setF({ ...f, neden: e.target.value })} />
