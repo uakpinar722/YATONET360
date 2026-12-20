@@ -12,7 +12,7 @@ const pOku = (alan: string, tablo: string): P => ({
   tablolar: tablo.split(/\n\s*\n/).map((b) => b.split('\n').map((x) => x.trim()).filter(Boolean)).filter((l) => l.length).map((l) => ({ ad: l[0]!, sutunlar: (l[1] ?? '').split('|').map((x) => x.trim()), satirlar: l.slice(2).map((r) => r.split('|').map((x) => x.trim())) })),
 });
 function Parametreler({ s, bitti }: { s: { kimlik: string; parametreler?: P; durum: string }; bitti: (m: string) => void }) {
-  const [ac, setAc] = useState(false); const p = s.parametreler ?? { alanlar: [], tablolar: [] }; const [a0, t0] = pYaz(p); const [a, setA] = useState(a0!); const [tb, setTb] = useState(t0!);
+  const [ac, setAc] = useState(false); const p = { alanlar: s.parametreler?.alanlar ?? [], tablolar: s.parametreler?.tablolar ?? [] }; /* parametre kaydı eksik alanla gelirse sayfa çökmez */ const [a0, t0] = pYaz(p); const [a, setA] = useState(a0!); const [tb, setTb] = useState(t0!);
   return <div className="tam"><button className="lnk" onClick={() => setAc(!ac)}>Sözleşme Parametreleri ({p.alanlar.length} alan, {p.tablolar.length} tablo)</button>
     {ac && <><label htmlFor={`sp-a-${s.kimlik}`}>[●] Alanları (Her Satır "Alan: Değer")</label><textarea id={`sp-a-${s.kimlik}`} value={a} onChange={(e) => setA(e.target.value)} />
       <label htmlFor={`sp-t-${s.kimlik}`}>Tablolar</label><SoruIpucu metin='Örnek: SLA. İlk satır tablo adı, ikinci satır sütunlar ("A | B"), sonra veri satırları; tablolar boş satırla ayrılır.' /><textarea id={`sp-t-${s.kimlik}`} value={tb} onChange={(e) => setTb(e.target.value)} />
