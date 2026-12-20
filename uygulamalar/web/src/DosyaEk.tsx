@@ -315,7 +315,7 @@ function TeslimIslemleri({ id, ds, ticari, fotoAcar, tu, yap }: { id: string; ds
     <TeslimKurumsalEposta id={id} />{/* YG-443 */}
     {ds && <button className="btn2 kucuk birincil" disabled={!tes.alici.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/tam-ziya-teslim`, { teslimAlan: `${tes.aliciTuru}: ${tes.alici.trim()}` }), 'Tam ziya teslimi kaydedildi; kapanışı başlatabilirsiniz.')}>Tam Ziya Teslimini Kaydet</button>}
     </Blok>
-    <Blok baslik="Yat Teslim Alma ve Envanter Tutanağı (Yat Onarım Sözleşmesi Ek-2)" sade>
+    <Blok anahtar="Yat Teslim Alma ve Envanter Tutanağı (Yat Onarım Sözleşmesi Ek-2)" baslik="Yat Teslim Alma ve Envanter Tutanağı" sade>
     <div className="yan"><label htmlFor="ka-t">Teslim Alan Taraf</label><select id="ka-t" value={ka.teslimAlan} onChange={(e) => setKa({ ...ka, teslimAlan: e.target.value })}><option>LGM</option><option>Görevli Firma</option></select>
     <label htmlFor="ka-e">Envanter</label><input id="ka-e" value={ka.envanter} onChange={(e) => setKa({ ...ka, envanter: e.target.value })} />
     <label htmlFor="ka-a">Anahtarlar</label><input id="ka-a" value={ka.anahtarlar} onChange={(e) => setKa({ ...ka, anahtarlar: e.target.value })} /></div>

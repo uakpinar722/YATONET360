@@ -103,7 +103,8 @@ export function konumaGit(sayfa: string, bolum: string | null, dosyaNo?: string 
 export function bolumAc(bolum: string): boolean {
   const ad = (e: Element) => ((e.querySelector(':scope > .kt-ad, :scope > .oz-bas')?.textContent ?? e.firstChild?.textContent ?? '').trim());
   const adaylar = [...document.querySelectorAll('.bolum, details > summary')];
-  const el = adaylar.find((e) => ad(e) === bolum) ?? adaylar.find((e) => (e.textContent ?? '').trim().startsWith(bolum));
+  // EKS3-T6: görünen ad koddan arındırılmış olabilir; bölüm anahtarı (data-bolum) önce aranır.
+  const el = adaylar.find((e) => (e as HTMLElement).dataset.bolum === bolum) ?? adaylar.find((e) => ad(e) === bolum) ?? adaylar.find((e) => (e.textContent ?? '').trim().startsWith(bolum));
   if (!el) return false;
   for (let p: HTMLDetailsElement | null = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });

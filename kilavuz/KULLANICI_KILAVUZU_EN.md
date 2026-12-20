@@ -1287,7 +1287,7 @@ On this page you record custody handovers and returns, report a data breach when
 - **Save**: The delivery note and invoice matching of the received material is recorded.
 - **Open List**: The administrative supplier list opens.
 - **Save**: The custody handover or return movement is recorded against the asset number.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Save Reservation**: The ground, accommodation or car rental reservation of the approved travel request is recorded with its document; if a reservation being changed is selected, the old record becomes Changed.
 - **Complete and Notify Reservations**: The trip becomes Reserved; the reservation summary is sent to the staff member by e-mail and system notification, and the reservation task is closed.
 - **Cancel Reservation**: The reservation is marked as Cancelled with its justification; when all reservations of the cancelled trip are closed, the cancellation task is completed.
@@ -1375,7 +1375,7 @@ On this page you record the quarterly corporate device check, send the monthly s
 - **Send to Customer and Stakeholder Relations Department**: The account recovery request of the organisation's authorised person goes to the list of the role indicated above for confirmation.
 - **Save**: The screen lock and encryption check results of the devices are recorded.
 - **Send to Deputy IT Manager**: The monthly support statistics go to the list of the role indicated above.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 
 ### First Use
 
@@ -1425,7 +1425,7 @@ On this page you implement access review decisions, carry out access closure and
 - **Report as Implemented**: The implementation of the decisions and the result of the impact test are reported to the role indicated above.
 - **Test and Save Closure**: The closure of the departing staff member's access is tested and the result is recorded.
 - **Hand Session Over to On-call**: The open session is handed over to the on-call staff member and the handover is recorded.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 
 ### First Use
 
@@ -1478,7 +1478,7 @@ On this page, while deputising for the IT Manager, you conclude approvals addres
 - **Assign Escalation**: The escalation goes to the list of the assigned role with the type, expected action and target time you select.
 - **Link to Problem Record**: Recurring requests are linked to a problem record; owner, target date and workaround are tracked in the problem record.
 - **Save as Reviewed**: Your review is recorded; the sender is informed.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Save Check**: Your additional permission check is recorded; flagged lines are notified to the relevant unit Manager.
 - **Save Audit**: The suspension and closure audit of unused external accounts is recorded.
 - **Approve**: Your approval is recorded; the result is notified to the person who opened the request.
@@ -1594,7 +1594,7 @@ On this page you run the monthly registry data quality checks, follow records no
 - **Confirm**: Your confirmation is recorded; the request returns to the role indicated above for the account recovery action. → Your confirmation is recorded; the corporate user account is opened.
 - **Return with Reason**: The record returns to the role indicated above for correction with the justification you wrote. → The record returns to the person who sent it to you with the justification you will write.
 - **Update Registry Record**: The departing employee is recorded in the registry; their account is closed within 24 hours of the notice.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Run Checks**: Completeness, accuracy, currency and uniqueness checks run; faulty records are listed in the Records to Correct section.
 - **Send to Firm Management Supervisor**: The package you prepared goes to the list of the role indicated above.
 
@@ -1652,7 +1652,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 - **Save Check**: Your scoring and segregation of duties check is recorded.
 - **Send Deficiency Reminder**: A reminder is sent to the firm that has not completed its deficiencies on time.
 - **Add to Review Package**: The collected condition documents are added to the firm's review package.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Confirm**: Your confirmation is recorded; the request returns to the role indicated above for the account recovery action.
 - **Update Registry Record**: The departing employee is recorded in the registry; their account is closed within 24 hours of the notice.
 - **Send Reminder to Firm**: A reminder about the document validity is sent to the firm.
@@ -1708,7 +1708,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 - **Save Period Cards**: The period performance cards are recorded; the risk rating remains a proposal only.
 - **Save Monitoring Plan**: The initial period close supervision plan for the new active firm is recorded.
 - **Assign to Owner**: The warning goes to the list of the person you select.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Assign to Registry Officer**: The work goes to the Registry Officer's list; you are informed.
 - **Open Preliminary Review**: The preliminary review details of the application open; you carry out the completeness check on behalf.
 - **Approve**: Your approval is recorded; the result is notified to the person who opened the request.
@@ -1775,7 +1775,7 @@ On this page you conclude the work you carry out on behalf of the Deputy Firm Ma
 - **Send to Strategy and Corporate Development Director**: The Firm Coverage Report is sent to the role indicated above.
 - **Inform Accounting and Finance**: Recourse and set-off information is sent to the role indicated above.
 - **Send Coverage Report**: The candidate firm coverage report is sent to the role indicated above.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Appoint Deputy**: The person you select is appointed as deputy; the open work of the person on leave passes to the deputy.
 - **Save Period Cards**: The period performance cards are recorded; there is no separate approval step.
 - **Assign to Owner**: The warning goes to the list of the person you select.
@@ -1840,7 +1840,7 @@ On this page you conclude the department work you carry out on behalf of others 
 - **Assign Task**: The task goes to the list of the person you select.
 - **Send Reminders**: An advisory reminder is sent to the firms on the list and the task is completed.
 - **Request Opinion**: The technical details of the new model are sent to the role indicated above for an opinion.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Apply Temporary Suspension**: The firm is immediately closed to new assignments; owing to segregation of duties the permanent decision goes to the Deputy General Manager's approval list with a 120-hour counter.
 
 ### First Use
@@ -2183,7 +2183,7 @@ On this page you conclude the OHS Officer work of the staff member you deputise 
 - **Send Report**: The monthly OHS indicators report is sent with your assessment to the role indicated above.
 - **Save Review**: The annual review of the risk assessment is recorded with your note.
 - **Send Opinion**: Your OHS and environmental opinion is linked to the application record and forwarded to the role indicated above.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Process Document**: The document received from the OHS service provider is recorded in the programme with its type, date and validity; deadline tracking starts.
 - **Link to File**: The document is associated with the file or record you select.
 - **Send to OHS Service Provider**: The information is forwarded to the OHS service provider indicated above and a sending record is kept.
@@ -2236,7 +2236,7 @@ On this page you conclude the work of the role you deputise for with the "On Beh
 - **Save Test Result**: The test result and your assessment are recorded in the audit record.
 - **Save Review Result**: The periodic review result and your assessment are recorded in the audit record.
 - **Save Verification**: Your follow-up audit result is recorded in the finding record; an ineffective action is reopened.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Submit Report**: The report is forwarded directly to the roles indicated above.
 - **Assign to Auditor**: The audit task goes to the list of the auditor you select.
 - **Approve**: Your approval is recorded with the "On Behalf" label; the result is notified to the person who opened the request.
@@ -2290,7 +2290,7 @@ On this page you carry out the work of the Internal Auditor you deputise for in 
 - **Submit Report**: The report is forwarded directly to the role indicated above; it does not pass through intermediate levels.
 - **Assign to Auditor**: The audit task goes to the list of the auditor you select; read-only audit access limited by time and purpose opens automatically.
 - **Notify CEO**: The finding is forwarded immediately to the CEO with your impact assessment; the record is preserved.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Appoint Deputy**: The person you select is appointed as deputy; the open work of the person on leave passes to the deputy.
 - **Return with Reason**: The draft returns to the auditor indicated above for correction with the justification you wrote. → The record returns to the person who sent it to you with the justification you will write.
 
@@ -2397,10 +2397,10 @@ On this page you carry out the work of the role you deputise for with the "On Be
 - **Save New Version**: The revision is saved as a new version; the previous version is preserved in the history.
 - **Put into Force**: Enabled when the signed copy is uploaded; the contract moves to In Force status.
 - **Remove from List**: The record is removed from the destruction list with the justification you wrote.
-- **Save**: The FR-HUK-002 fields are recorded in the incident record; the 72-hour counter continues from the moment of awareness.
+- **Save**: The data breach notification fields are recorded in the incident record; the 72-hour counter continues from the moment of awareness.
 - **Send File**: The legal assessment file goes to the Legal and Compliance Director's list.
 - **Save Review**: Your preliminary check result is recorded in the file's Opening Check step; the requesting role is informed.
-- **Send Data Breach Notification**: The FR-HUK-002 notification is forwarded immediately to the roles indicated above.
+- **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
 - **Submit for Approval**: The record you prepared on behalf goes to the approval list of the role indicated above; you cannot give legal approval on behalf.
 
 ### First Use

@@ -28,7 +28,7 @@ function useYap() {
 export function IhlalBildir({ kapat }: { kapat: () => void }) {
   const [kt, setKt] = useState('');
   const { yap, Mesaj } = useYap(); const [t, setT] = useState(OLAY[0]!); const [o, setO] = useState('');
-  return <div className="ozet"><b>⚠ Veri İhlali Bildir</b> (FR-HUK-002)<Mesaj />
+  return <div className="ozet"><b>⚠ Veri İhlali Bildir</b><Mesaj />
     <label htmlFor="vi-t">Olay Türü</label><select id="vi-t" value={t} onChange={(e) => setT(e.target.value)}>{OLAY.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="vi-o">Kısa Açıklama</label><textarea required id="vi-o" value={o} onChange={(e) => setO(e.target.value)} />
     <label htmlFor="ih-kt">Karşı Taraf (Verisi Etkilenen Firma veya Kurum, Varsa)</label><input id="ih-kt" value={kt} onChange={(e) => setKt(e.target.value)} />

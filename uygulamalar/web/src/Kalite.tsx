@@ -312,8 +312,8 @@ export function SigortaEposta({ id, eposta, ek3, duzenler, yenile }: { id: strin
   return (
     <div>
       {eposta ? <>Sigorta E-postası: {eposta} {duzenler && <button className="btn2 kucuk birincil" onClick={() => setAc(!ac)}>Değiştir</button>}</> : <span className="uyari">⚠ Sigorta şirketinin e-posta adresi bekleniyor. {duzenler && <button className="btn2 kucuk birincil" onClick={() => setAc(!ac)}>Adres Gir</button>}</span>}
-      {!duzenler && ek3 && <div>Dosyaya Özel Onay Yetkilisi (Ek-3): {ek3}</div>}
-      {duzenler && <div><label htmlFor={`sg3-${id}`}>Dosyaya Özel Onay Yetkilisi (Ek-3)</label><input id={`sg3-${id}`} type="email" value={e3} onChange={(e) => setE3(e.target.value)} /><button className="btn2 kucuk evet" disabled={e3.trim() === (ek3 ?? '')} onClick={() => { setHata(''); void istek(`/dosya/${id}/ek3-onay-yetkilisi`, { eposta: e3 }).then(() => yenile()).catch((x) => setHata((x as Error).message)); }}>Onay Yetkilisini Kaydet</button></div>}
+      {!duzenler && ek3 && <div>Dosyaya Özel Onay Yetkilisi: {ek3}</div>}
+      {duzenler && <div><label htmlFor={`sg3-${id}`}>Dosyaya Özel Onay Yetkilisi</label><input id={`sg3-${id}`} type="email" value={e3} onChange={(e) => setE3(e.target.value)} /><button className="btn2 kucuk evet" disabled={e3.trim() === (ek3 ?? '')} onClick={() => { setHata(''); void istek(`/dosya/${id}/ek3-onay-yetkilisi`, { eposta: e3 }).then(() => yenile()).catch((x) => setHata((x as Error).message)); }}>Onay Yetkilisini Kaydet</button></div>}
       {ac && duzenler && <div><label htmlFor={`sge-${id}`}>Sigorta E-postası</label><input required id={`sge-${id}`} type="email" value={v} onChange={(e) => setV(e.target.value)} /><button className="btn2 kucuk birincil" disabled={!v.trim()} onClick={kaydet}>Kaydet</button></div>}
       {hata && <div className="hata" role="alert">{hata}</div>}
     </div>

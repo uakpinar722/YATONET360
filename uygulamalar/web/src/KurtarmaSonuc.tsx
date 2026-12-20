@@ -28,12 +28,12 @@ export function KurtarmaEk1({ dosya }: { dosya: string }) {
   useEffect(() => { void istek<{ kimlik: string; hizmet_turu: string }[]>(`/dosya/${dosya}/kurtarma`).then(setOps).catch(() => setOps([])); }, [dosya]);
   const yk = (id: string) => istek<E1>(`/kurtarma/${id}/ek1`).then((x) => { setV(x); setF(x.oneri); }).catch((e) => setM(e.message));
   if (!ops.length) return null;
-  return <details><summary>Kurtarma Ek-1 İş Emri</summary><Talimat b="Kurtarma Ek-1 İş Emri" />{m && <div className="not" role="status">{m}</div>}
+  return <details><summary data-bolum="Kurtarma Ek-1 İş Emri">Kurtarma Operasyonel İş Emri</summary><Talimat b="Kurtarma Ek-1 İş Emri" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="e1-o">Operasyon</label><select id="e1-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{ops.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.hizmet_turu}</option>)}</select>
     {v && <>{v.surumler.map((x) => <div key={x.kimlik}>Rev.{x.surum} · {x.durum}</div>)}
       {v.satirlar.map((a, n) => <span key={a}><label htmlFor={`e1-${n}`}>{a}</label><input id={`e1-${n}`} disabled={n === 0 || !v.kaydeder} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>)}
       {v.kaydeder && <><div className="not">İlgili olmayan satıra "Uygulanmaz" yazınız. Değişiklik yeni sürüm olarak yeniden onaya gider.</div>
-      <OnayaGonder rol="Operasyon Müdürü" className="btn2 kucuk" onClick={() => void istek<{ surum: number }>(`/kurtarma/${s}/ek1`, { degerler: f }).then((r) => { setM(`Ek-1 Rev.${r.surum} Operasyon Müdürü onayına gönderildi.`); return yk(s); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}</>}</details>;
+      <OnayaGonder rol="Operasyon Müdürü" className="btn2 kucuk" onClick={() => void istek<{ surum: number }>(`/kurtarma/${s}/ek1`, { degerler: f }).then((r) => { setM(`Operasyonel iş emri Rev.${r.surum} Operasyon Müdürü onayına gönderildi.`); return yk(s); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}</>}</details>;
 }
 
 /** Hizmet sağlayıcı onaylı Ek-1 iş emrini görür ve kabul eder. */

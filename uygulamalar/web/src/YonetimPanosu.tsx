@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { OturumBaglami, bekleyenSayilari } from './SiradakiAdim';
 import { istek } from './api';
 import { Bos } from './Bos';
 import { RaporAltbilgisi } from './RaporAltbilgisi';
@@ -15,12 +16,15 @@ const d = (v: number | null, b: string) => (v === null ? '—' : b === 'EUR' ? `
 const AYRINTI: Record<string, string> = { acik: 'dosya', kritik: 'dosya', sure: 'dosya', garanti: 'dosya', beklemede: 'eskalasyon', onay: 'ana', butce: 'ticgosterge', tahsilat: 'tickapanis', firma: 'sicil' };
 
 export function YonetimPanosu() {
+  // EKS3-T4 (CEO 20.12.2026): pano yalnız CEO ve Genel Müdür Yardımcısı etkin rolünde (asıl, ikiz görev, vekâlet) açık başlar; diğer rollerde kapalıdır, bekleyen işi varsa açık başlar.
+  const oturum = useContext(OturumBaglami);
+  const acik = !oturum || oturum.roller.some((r) => r === 'CEO' || r === 'Genel Müdür Yardımcısı') || (bekleyenSayilari(oturum.kartlar, 'yonetim')['Yönetim Panosu'] ?? 0) > 0;
   const [v, setV] = useState<V | null>(null); const [h, setH] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<V>('/yonetim-panosu').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const sayi = (x?: string) => (x ? sayiOku(x) : null);
-  return <details open><summary><span className="oz-bas">Yönetim Panosu</span><span className="oz-ek">{Array.isArray(v.kapsam) ? v.kapsam.join(', ') : 'Tüm Birimler'}</span></summary><Talimat b="Yönetim Panosu" />{m && <div className="not" role="status">{m}</div>}
+  return <details open={acik}><summary><span className="oz-bas">Yönetim Panosu</span><span className="oz-ek">{Array.isArray(v.kapsam) ? v.kapsam.join(', ') : 'Tüm Birimler'}</span></summary><Talimat b="Yönetim Panosu" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 15.12.2026: göstergeler müdürlüğe göre gruplanmış kartlarda; uyarı veren gösterge kırmızı kenarlı ve üstte */}
     {(() => { const gruplar = [...new Set(v.gostergeler.map((x) => x.birimAdi))]; const uyarili = v.gostergeler.filter((x) => x.uyari).length;
       return <>{uyarili > 0 && <div className="hata yp-uyari" role="status">⚠ {uyarili} gösterge uyarı veriyor; kırmızı kartlardaki konuları ilgili müdürlükle takip ediniz.</div>}

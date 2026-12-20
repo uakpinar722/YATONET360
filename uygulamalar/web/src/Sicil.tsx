@@ -96,7 +96,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
           <label htmlFor="fs-i">IBAN</label><input id="fs-i" value={iban} onChange={(e) => setIban(e.target.value)} />
           <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/iban`, { iban }), 'IBAN karantinaya alındı; teyit bekliyor.')}>IBAN Ekle</button>
           <FirmaSozlesme id={secili} yap={yap} rl={rl} />
-          {l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Çözüm Ortağı' && <a className="btn2" href={`/api/firma/${secili}/cerceve-ek1`} target="_blank" rel="noreferrer">Çerçeve Sözleşme Ek-1 (Sicilden)</a>}{/* YG-1430 */}
+          {l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Çözüm Ortağı' && <a className="btn2" href={`/api/firma/${secili}/cerceve-ek1`} target="_blank" rel="noreferrer">Firma Bilgileri ve Ön Yeterlilik Kontrol Listesi (Sicilden)</a>}{/* YG-1430 */}
           <FirmaTesis id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} tesisRolu={l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Tesis'} />
           <FirmaEkipman id={secili} yap={yap} yazar={rl.some((x) => x === 'Paydaş Yönetimi Uzmanı' || x === 'Paydaş Yönetimi Uzmanı')} />
           <FirmaKapasite id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} />

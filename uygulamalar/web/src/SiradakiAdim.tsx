@@ -86,7 +86,7 @@ export function Blok({ baslik, anahtar, sade = false, children }: { baslik: stri
   if (!c) return <><Bolum b={b} ad={anahtar ? baslik : undefined} sinif={/^\d+\. /.test(baslik) ? 'numarali' : undefined} />{govde}</>;
   const one = c.one.has(b) || c.one.has(baslik); const n = c.bekleyen[b] ?? c.bekleyen[baslik] ?? 0;
   return <details className={`katla${one ? ' asamada' : ''}${n ? ' bekleyenli' : ''}`} id={bolumKimligi(baslik)} open={one || n > 0}>
-    <summary><span className="kt-ad">{baslik}</span>{one && <em className="rozet yesil">Bu Aşamada</em>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
+    <summary data-bolum={b}><span className="kt-ad">{baslik}</span>{one && <em className="rozet yesil">Bu Aşamada</em>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
     <Talimat b={b} />{govde}
   </details>;
 }
@@ -139,7 +139,7 @@ function KonuKatla({ b, n, ac = false, children }: { b: string; n: number; ac?: 
     return () => { m.disconnect(); window.clearTimeout(zaman); };
   }, [yuklendi]);
   return <details className={`katla konu-katla${n ? ' bekleyenli' : ''}`} id={bolumKimligi(b)} open={ac || n > 0} onToggle={(e) => { if (e.currentTarget.open) setYuklendi(true); }}>
-    <summary><span className="kt-ad">{b}</span>{ek && <span className="oz-ek">{ek}</span>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
+    <summary data-bolum={b}><span className="kt-ad">{b}</span>{ek && <span className="oz-ek">{ek}</span>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
     {yuklendi && <><Talimat b={b} /><div className={`katla-govde${icBaslik ? ' ic-baslik' : ''}`} ref={govde}>{children}</div>
       {bos && <Bos m="Bu bölümde şu an gösterilecek kayıt bulunmamaktadır." adim="Yeni kayıt oluştuğunda burada listelenir; ne yapacağınızı Nasıl Kullanılır? açıklamasında bulursunuz." />}</>}
   </details>;

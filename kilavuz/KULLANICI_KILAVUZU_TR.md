@@ -1287,7 +1287,7 @@ Bu sayfada zimmet teslim ve iadelerini kaydeder, cihaz kaybında veri ihlali bil
 - **Kaydet**: Teslim alınan malzemenin irsaliye ve fatura eşleşmesi kayda geçer.
 - **Listeyi Aç**: İdari tedarikçi listesi açılır.
 - **Kaydet**: Zimmet teslim veya iade hareketi varlık numarasına bağlı olarak kayda geçer.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Rezervasyonu Kaydet**: Onaylı seyahat talebinin ulaşım, konaklama veya araç kiralama rezervasyonu belgesiyle kayda geçer; değiştirilen rezervasyon seçilirse eski kayıt Değiştirildi olur.
 - **Rezervasyonu Tamamla ve Bildir**: Seyahat Rezerve Edildi olur; rezervasyon özeti personele e-posta ve sistem bildirimiyle gider, rezervasyon görevi kapanır.
 - **Rezervasyonu İptal Et**: Rezervasyon gerekçesiyle İptal olarak işaretlenir; iptal edilen seyahatin tüm rezervasyonları kapanınca iptal görevi tamamlanır.
@@ -1375,7 +1375,7 @@ Bu sayfada üç aylık kurumsal cihaz kontrolünü kaydeder, aylık destek istat
 - **Strateji ve Paydaş İlişkileri Direktörlüğüne Gönder**: Kurum yetkilisinin hesap kurtarma talebi, teyit için yukarıda belirtilen rolün listesine düşer.
 - **Kaydet**: Cihazların ekran kilidi ve şifreleme kontrol sonuçları kayda geçer.
 - **Bilgi İşlem Uzmanına Gönder**: Aylık destek istatistiği yukarıda belirtilen rolün listesine düşer.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 
 ### İlk Kullanım
 
@@ -1425,7 +1425,7 @@ Bu sayfada erişim inceleme kararlarını uygular, ayrılışta erişim kapanı�
 - **Uygulandı Olarak Bildir**: Kararların uygulandığı ve etki testinin sonucu yukarıda belirtilen role bildirilir.
 - **Kapanışı Test Et ve Kaydet**: Ayrılan personelin erişimlerinin kapandığı test edilir ve sonuç kayda geçer.
 - **Oturumu Nöbetçiye Geçir**: Açık oturum nöbetçiye devredilir ve devir kayda geçer.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 
 ### İlk Kullanım
 
@@ -1478,7 +1478,7 @@ Bu sayfada Ticari İşler Direktörü vekâletinde Müdüre gelen onayları gör
 - **Eskalasyonu Ata**: Eskalasyon, seçtiğiniz tür, beklenen eylem ve hedef zamanla atanan rolün listesine düşer.
 - **Problem Kaydına Bağla**: Tekrarlayan talepler bir problem kaydına bağlanır; sorumlu, hedef tarih ve geçici çözüm problem kaydında izlenir.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Kontrolü Kaydet**: Ek yetki kontrolünüz kayda geçer; uyarılı satır ilgili birim Müdürüne bildirilir.
 - **Denetimi Kaydet**: Kullanılmayan dış hesapların askıya alma ve kapatma denetimi kayda geçer.
 - **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
@@ -1594,7 +1594,7 @@ Bu sayfada aylık sicil veri kalitesi kontrollerini yürütür, uzun süre günc
 - **Teyit Et**: Teyidiniz kayda geçer; hesap kurtarma işlemi için talep yukarıda belirtilen role döner. → Teyidiniz kayda geçer; kurumsal kullanıcı hesabı açılır.
 - **Gerekçeyle İade Et**: Kayıt, yazdığınız gerekçeyle yukarıda belirtilen role düzeltilmek üzere geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 - **Sicil Kaydını Güncelle**: Ayrılan çalışan sicil kaydına işlenir; hesabı bildirimden itibaren 24 saat içinde kapanır.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Kontrolleri Çalıştır**: Tamlık, doğruluk, güncellik ve tekillik kontrolleri çalışır; hatalı kayıtlar Düzeltilecek Kayıtlar bölümünde listelenir.
 - **Paydaş Yönetimi Uzmanına Gönder**: Hazırladığınız paket yukarıda belirtilen rolün listesine düşer.
 
@@ -1652,7 +1652,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Kontrolü Kaydet**: Puanlama ve görev ayrılığı kontrolünüz kayda geçer.
 - **Eksik Hatırlatması Gönder**: Eksiklerini süresinde tamamlamayan firmaya hatırlatma gönderilir.
 - **Gözden Geçirme Paketine Ekle**: Toplanan koşul belgeleri firmanın gözden geçirme paketine eklenir.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Teyit Et**: Teyidiniz kayda geçer; hesap kurtarma işlemi için talep yukarıda belirtilen role döner.
 - **Sicil Kaydını Güncelle**: Ayrılan çalışan sicil kaydına işlenir; hesabı bildirimden itibaren 24 saat içinde kapanır.
 - **Firmaya Hatırlatma Gönder**: Belge süresine ilişkin hatırlatma firmaya gönderilir.
@@ -1708,7 +1708,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Dönem Kartlarını Kaydet**: Dönem performans kartları kayda geçer; risk derecesi yalnız öneri olarak kalır.
 - **İzleme Planını Kaydet**: Yeni aktif firmanın ilk dönem yakın gözetim planı kayda geçer.
 - **Sahibine Ata**: Uyarı, seçtiğiniz kişinin listesine düşer.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Paydaş Yönetimi Uzmanına Ata**: İş Paydaş Yönetimi Uzmanının listesine düşer; size bilgi gelir.
 - **Ön İncelemeyi Aç**: Başvurunun ön inceleme ayrıntısı açılır; tamlık kontrolünü vekâleten yaparsınız.
 - **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
@@ -1775,7 +1775,7 @@ Bu sayfada Paydaş Yönetimi Uzmanı adına yürüttüğünüz işleri görev ay
 - **Strateji ve Paydaş İlişkileri Direktörüne Gönder**: Firma Kapsama Raporu yukarıda belirtilen role gönderilir.
 - **Muhasebe ve Finansı Bilgilendir**: Rücu ve mahsup bilgisi yukarıda belirtilen role gönderilir.
 - **Kapsama Raporunu Gönder**: Aday firma kapsama raporu yukarıda belirtilen role gönderilir.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Vekili Ata**: Seçtiğiniz kişi vekil olarak atanır; izindeki kişinin açık işleri vekile düşer.
 - **Dönem Kartlarını Kaydet**: Dönem performans kartları kayda geçer; ayrı onay adımı yoktur.
 - **Sahibine Ata**: Uyarı, seçtiğiniz kişinin listesine düşer.
@@ -1840,7 +1840,7 @@ Bu sayfada vekâleten yürüttüğünüz Müdürlük işlerini görev ayrılığ
 - **Görevi Ata**: Görev, seçtiğiniz kişinin listesine düşer.
 - **Hatırlatmaları Gönder**: Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.
 - **Görüş İste**: Yeni modelin teknik bilgileri görüş için yukarıda belirtilen role gönderilir.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Geçici Askıyı Uygula**: Firma yeni görevlere derhâl kapanır; kalıcı karar görev ayrılığı gereği Genel Müdür Yardımcısının onay listesine 120 saat sayacıyla düşer.
 
 ### İlk Kullanım
@@ -2183,7 +2183,7 @@ Bu sayfada vekâlet ettiğiniz personelin Risk Uzmanı işlerini “Vekâleten�
 - **Raporu Gönder**: Aylık İSG göstergeleri raporu değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.
 - **Gözden Geçirmeyi Kaydet**: Risk değerlendirmesinin yıllık gözden geçirmesi notunuzla kayda geçer.
 - **Görüşü Gönder**: İSG ve çevre görüşünüz başvuru kaydına bağlanır ve yukarıda belirtilen role iletilir.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Belgeyi İşle**: OSGB’den gelen belge türü, tarihi ve geçerliliğiyle programa kaydedilir; süre takibi başlar.
 - **Dosyaya Bağla**: Belge seçtiğiniz dosya veya kayıtla ilişkilendirilir.
 - **OSGB’ye Gönder**: Bilgi yukarıda belirtilen OSGB’ye iletilir ve gönderim kaydı tutulur.
@@ -2236,7 +2236,7 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 - **Test Sonucunu Kaydet**: Test sonucu ve değerlendirmeniz denetim kaydına işlenir.
 - **İnceleme Sonucunu Kaydet**: Dönemsel inceleme sonucu ve değerlendirmeniz denetim kaydına işlenir.
 - **Doğrulamayı Kaydet**: Takip denetimi sonucunuz bulgu kaydına işlenir; etkisiz faaliyet yeniden açılır.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Raporu Sun**: Rapor, yukarıda belirtilen rollere doğrudan iletilir.
 - **Denetçiye Ata**: Denetim görevi seçtiğiniz denetçinin listesine düşer.
 - **Onayla**: Onayınız “Vekâleten” etiketiyle kayda geçer; sonuç talebi açan kişiye bildirilir.
@@ -2290,7 +2290,7 @@ Bu sayfada vekâlet ettiğiniz Risk Uzmanının işlerini görev ayrılığı ku
 - **Raporu Sun**: Rapor, yukarıda belirtilen role doğrudan iletilir; ara kademeden geçmez.
 - **Denetçiye Ata**: Denetim görevi seçtiğiniz denetçinin listesine düşer; salt okunur denetim erişimi süre ve amaçla sınırlı olarak kendiliğinden açılır.
 - **CEO’ya Bildir**: Tespit, etki değerlendirmenizle birlikte CEO’ya derhâl iletilir; kayıt korunur.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Vekili Ata**: Seçtiğiniz kişi vekil olarak atanır; izindeki kişinin açık işleri vekile düşer.
 - **Gerekçeyle İade Et**: Taslak, yazdığınız gerekçeyle düzeltilmek üzere yukarıda belirtilen denetçiye geri döner. → Kayıt, yazacağınız gerekçeyle size gönderen kişiye geri döner.
 
@@ -2397,10 +2397,10 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 - **Yeni Sürüm Kaydet**: Revizyon yeni sürüm olarak kaydedilir; önceki sürüm geçmişte korunur.
 - **Yürürlüğe Al**: İmzalı nüsha yüklendiğinde etkinleşir; sözleşme Yürürlükte durumuna geçer.
 - **Listeden Çıkar**: Kayıt, yazdığınız gerekçeyle imha listesinden çıkarılır.
-- **Kaydet**: FR-HUK-002 alanları olay kaydına işlenir; 72 saat sayacı öğrenme anından işlemeye devam eder.
+- **Kaydet**: Veri ihlali bildirim alanları olay kaydına işlenir; 72 saat sayacı öğrenme anından işlemeye devam eder.
 - **Dosyayı Gönder**: Hukuki değerlendirme dosyası Hukuk, Risk ve Uyum Direktörünün listesine düşer.
 - **İncelemeyi Kaydet**: Ön kontrol sonucunuz dosyanın Açılış Kontrolü adımına işlenir; talep eden role bilgi gider.
-- **Veri İhlali Bildirimini Gönder**: FR-HUK-002 bildirimi yukarıda belirtilen rollere derhâl iletilir.
+- **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
 - **Onaya Gönder**: Vekâleten hazırladığınız kayıt yukarıda belirtilen rolün onay listesine düşer; hukuki onayı vekâleten veremezsiniz.
 
 ### İlk Kullanım

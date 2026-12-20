@@ -426,7 +426,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce }))}>{sonraki} Aşamasına Geç</button>
           </fieldset>}
         </div></div>
-      {gizliSayi > 0 || tumu ? <div className="diger-bolumler"><span className="not">{tumu ? 'Dosyanın tüm bölümleri gösteriliyor.' : `Bu aşamaya ait olmayan ${gizliSayi} bölüm gizli; hepsi aşağıdaki düğmeyle açılır.`}</span><button type="button" className="btn2 kucuk" aria-pressed={tumu} onClick={tumunuDegistir}>{tumu ? 'Yalnız Bu Aşamayı Göster' : 'Diğer Bölümleri Göster'}</button></div> : null}
+      {gizliSayi > 0 || tumu ? <div className="diger-bolumler"><span className="not">{tumu ? 'Dosyanın tüm bölümleri gösteriliyor.' : 'Diğer bölümler gizli; tümünü görmek için düğmeye basınız.'}</span><button type="button" className="btn2 kucuk" aria-pressed={tumu} onClick={tumunuDegistir}>{tumu ? 'Yalnız Bu Aşamayı Göster' : 'Diğer Bölümleri Göster'}</button></div> : null}
       <DosyaBaglami.Provider value={baglam}><div ref={akis} className={`dosya-akis${tumu ? '' : ' digerleri-gizli'}`}>
       {d.sureler.length > 0 && <Blok baslik="Süreler"><SureTablosu l={d.sureler} /></Blok>}
       {(d.teklifAdimlari?.length ?? 0) > 0 && <Blok baslik="Teklif Adımları">{/* YG-1603; CEO 15.12.2026: durum rozetli tablo */}
@@ -708,13 +708,13 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <label className="kutu"><input type="checkbox" checked={beyan} onChange={(e) => setBeyan(e.target.checked)} /><span>Bu dosyayla ilgili aktarılmamış yazışma yok</span></label>
           <OnayaGonder rol="Operasyon Müdürü" className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/kapanis`, { cikis: d.statu === 'Teknik Kapalı' ? 'Kapalı' : 'Teknik Kapalı', neden: kNeden || undefined, yetkiKapsam: Boolean(kk.yetkiKapsam), uygulama: Boolean(kk.uygulama), testKabul: Boolean(kk.testKabul), acikKonu: Boolean(kk.acikKonu), garanti: Boolean(kk.garanti), arsiv: Boolean(kk.arsiv), yazismaBeyani: beyan }), 'Operasyon Müdürünün onayına gönderildi.')}>{d.statu === 'Teknik Kapalı' ? 'Kapanışı Onaya Gönder' : 'Teknik Kapanışı Onaya Gönder'}</OnayaGonder>
         </Blok>
-        {d.yat.lehtar_var && <Blok baslik="FR-HUK-003 Lehtar Muvafakatı">
+        {d.yat.lehtar_var && <Blok anahtar="FR-HUK-003 Lehtar Muvafakatı" baslik="Lehtar Muvafakatı">
           <div className="not">{d.yat.lehtar_muvafakati_ref ? 'Lehtar muvafakati girilmiştir.' : 'Lehtar muvafakati girilmeden teklif onayı açılmaz.'}</div>
           <div className="dugmeler"><a className="btn2 kucuk" href={`/api/dosya/${id}/lehtar-muvafakat.pdf?dil=tr`} target="_blank" rel="noreferrer">Muvafakat Yazısı Örneği (TR)</a><a className="btn2 kucuk" href={`/api/dosya/${id}/lehtar-muvafakat.pdf?dil=en`} target="_blank" rel="noreferrer">Muvafakat Yazısı Örneği (EN)</a></div>
           {!d.yat.lehtar_muvafakati_ref && <><label htmlFor="lm-b">Muvafakat Belgesi</label><select id="lm-b" value={lmBelge} onChange={(e) => setLmBelge(e.target.value)}><option value="">Seçiniz</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select>
           <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/muvafakat`, { belge: lmBelge }))}>Muvafakati Kaydet</button></>}
         </Blok>}
-        <Blok baslik="FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı">
+        <Blok anahtar="FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı" baslik="Dosya Askı, İptal, Fesih ve Devir Kaydı">
           <label htmlFor="is-t">İşlem</label><select id="is-t" value={iTur} onChange={(e) => setITur(e.target.value)}>{['Askı', 'İptal', 'Fesih', 'Devir'].map((x) => <option key={x}>{x}</option>)}</select>
           {iTur !== 'Askı' && <><label htmlFor="is-n">Kapanma Nedeni</label><select id="is-n" value={iNeden} onChange={(e) => setINeden(e.target.value)}><option value="">Seçiniz</option>{KAPANMA.map((x) => <option key={x}>{x}</option>)}</select></>}
           {iTur === 'Devir' && <><label htmlFor="is-d">Devralan Taraf</label><input id="is-d" value={iDev} onChange={(e) => setIDev(e.target.value)} /></>}
