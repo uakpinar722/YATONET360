@@ -455,7 +455,7 @@ try {
   await tikla(pSc2, 'Belge Kaydet');
   await tasmaYok(pSc2, 'firma_sicili');
   const pMy = await al('mfy', E);
-  await pMy.getByRole('button', { name: 'İdari İşlemlerim' }).click();
+  await pMy.getByRole('button', { name: 'İdari Talebim' }).click();
   await pMy.locator('.soru', { hasText: `E2E Firma ${tek}` }).getByLabel('Teyit Kanalı', { exact: true }).fill('Sicildeki numaradan geri arama');
   await pMy.locator('.soru', { hasText: `E2E Firma ${tek}` }).getByRole('button', { name: 'Teyit Et' }).click(); await pMy.waitForTimeout(400); await hataVarsa(pMy, 'IBAN');
   const ibanB = `E2E Firma ${tek} · Banka Hesabı Onayı`;
@@ -644,10 +644,10 @@ try {
   const pHuu = await al('huu2', E); await pHuu.getByRole('button', { name: /KVKK ve Uyum/ }).first().click();
   const bsAd = `E2E Başvuran ${tek}`; await pHuu.locator('#kb-a').fill(bsAd); await pHuu.locator('#kb-i').fill('a@b.local'); await pHuu.locator('#kb-y').fill('KEP'); await pHuu.locator('#kb-d').fill('2026-11-05'); await tikla(pHuu, 'Başvuruyu Kaydet'); await pHuu.waitForTimeout(600); await hataVarsa(pHuu, 'Başvuru');
   kontrol('Hukuk ve Uyum Uzmanı başvuruyu ekrandan kaydeder', (await sup.query(`SELECT son_yanit_tarihi::text s FROM ilgili_kisi_basvurusu WHERE basvuran_ad_soyad = $1`, [bsAd])).rows[0]?.s === '2026-12-05');
-  const pIk = await al('iks2', E); await pIk.getByRole('button', { name: 'İdari İşlemlerim' }).click(); await pIk.locator('#pk-k').waitFor();
+  const pIk = await al('iks2', E); await pIk.getByRole('button', { name: 'İdari Talebim' }).click(); await pIk.locator('#pk-k').waitFor();
   await pIk.locator('#pk-k').selectOption(kimlikler.ds); await pIk.locator('#pk-g').fill('2024-01-01'); await pIk.locator('#pk-b').fill('50000'); await pIk.locator('#pk-e').fill('2026'); await tikla(pIk, 'Kartı Kaydet'); await pIk.waitForTimeout(600); await hataVarsa(pIk, 'Kart');
   kontrol('İnsan Kaynakları personel kartını ekrandan girer', (await sup.query(`SELECT ek3_yil FROM personel_karti WHERE kullanici_ref = $1`, [kimlikler.ds])).rows[0]?.ek3_yil === 2026);
-  await pDs3.getByRole('button', { name: 'İdari İşlemlerim' }).click(); await pDs3.locator('#pu-t').waitFor();
+  await pDs3.getByRole('button', { name: 'İdari Talebim' }).click(); await pDs3.locator('#pu-t').waitFor();
   await pDs3.locator('#pu-t').fill('2026-11-02'); await pDs3.locator('#pu-i').fill('09:00'); await pDs3.locator('#pu-c').fill('18:00'); await tikla(pDs3, 'Puantaj Kaydet'); await pDs3.waitForTimeout(600); await hataVarsa(pDs3, 'Puantaj');
   await yokla('personel puantajı ekrandan girer', async () => (await sup.query(`SELECT net_dakika n FROM puantaj_kaydi WHERE personel_ref = $1 AND tarih = '2026-11-02'`, [kimlikler.ds])).rows[0]?.n === 480);
   const pDs4 = await al('ds', E); await dosyaAc(pDs4, d.dosyaNo);

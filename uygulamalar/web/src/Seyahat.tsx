@@ -5,7 +5,7 @@ import { AraDuraklar, YerSecimi } from './YerSecimi';
 import { RotaOzeti, useRota } from './Rota';
 import { BelgeSec } from './Kalite';
 import { sayiOku, isoZaman, tarihSaat } from './bicim';
-import { useCeoAdina } from './CeoAdina';
+import { useCeoAdina, talepDegisti } from './CeoAdina';
 import { Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 
@@ -55,15 +55,16 @@ function Ayrinti({ id, bitti }: { id: string; bitti: (m: string) => void }) {
   </div>);
 }
 
-export function Seyahat() {
+/** EKS-10: acik verilirse (İdari Talebim seçiminden açılınca) kutu açık başlar. */
+export function Seyahat({ acik = false }: { acik?: boolean } = {}) {
   const [v, setV] = useState<L | null>(null); const [f, setF] = useState(BOS); const [duraklar, setDuraklar] = useState<string[]>([]); const rota = useRota(f.cikis && f.varis ? [f.cikis, ...duraklar.filter(Boolean), f.varis] : [], f.yurtDisi); const [m, setM] = useState(''); const [ac, setAc] = useState('');
   const yk = () => void istek<L>('/seyahat').then(setV).catch(() => setV(null));
   const { ek, adina } = useCeoAdina(); // CEO-1
   useEffect(yk, []);
   if (!v) return null;
   const gonder = () => void istek<{ talepNo: string; tahmini: number; uyari?: string }>('/seyahat', { ...f, duraklar: duraklar.filter(Boolean), gecisTl: rota?.hizmet ? rota.gecisTl : undefined, mesafeKm: (rota?.hizmet ? rota.km : sayiOku(f.mesafeKm)) || undefined, konaklamaGece: Number(f.konaklamaGece) || 0, ulasimTahminiEur: sayiOku(f.ulasimTahminiEur) || 0, ...ek })
-    .then((r) => { setM(`${r.talepNo} onaya gönderildi. Tahmini tutar ${eur(r.tahmini)}.${r.uyari ? ` ${r.uyari}` : ''}`); setF(BOS); setDuraklar([]); yk(); }).catch((e) => setM((e as Error).message));
-  return (<details><summary><span className="oz-bas">Seyahat Talepleri</span><span className="oz-ek">{v.talepler.filter((x) => !['Tamamlandı', 'Reddedildi', 'İptal'].includes(x.durum)).length} açık</span></summary><Talimat b="Seyahat Talepleri" />
+    .then((r) => { talepDegisti(); setM(`${r.talepNo} onaya gönderildi. Tahmini tutar ${eur(r.tahmini)}.${r.uyari ? ` ${r.uyari}` : ''}`); setF(BOS); setDuraklar([]); yk(); }).catch((e) => setM((e as Error).message));
+  return (<details open={acik || undefined}><summary><span className="oz-bas">Seyahat Talepleri</span><span className="oz-ek">{v.talepler.filter((x) => !['Tamamlandı', 'Reddedildi', 'İptal'].includes(x.durum)).length} açık</span></summary><Talimat b="Seyahat Talepleri" />
     
     {m && <div className="not" role="status">{m}</div>}
     {v.talepler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Talep No</th><th>Güzergâh</th><th className="sut-dar">Tarih</th><th className="sut-dar">Yurt Dışı</th><th className="sut-dar">Ulaşım</th><th className="tutar">Konaklama (Gece)</th><th className="sut-dar">Durum</th><th>Personel</th><th className="tutar">Tahmini</th><th className="tutar">Gerçekleşen</th><th className="tutar">Geçerli Rezervasyon</th><th>İşlem</th></tr></thead>
@@ -86,3 +87,6 @@ export function Seyahat() {
       <OnayaGonder rol={adina ? 'CEO' : 'Birim Amiri'} className="btn kucuk" disabled={!f.cikis.trim() || !f.varis.trim() || !f.gidis || !f.donus || !f.ulasim || !f.gerekce.trim()} onClick={gonder}>Talebi Onaya Gönder</OnayaGonder></div>
   </details>);
 }
+
+/** EKS-10: İdari İşler Uzmanının Bekleyen Talepler listesinde rezervasyon işlemleri aynı ayrıntıdan yapılır. */
+export { Ayrinti as SeyahatAyrinti };

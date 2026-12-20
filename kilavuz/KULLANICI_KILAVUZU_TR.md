@@ -396,7 +396,7 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
@@ -439,7 +439,7 @@ Bu sayfada gözetiminizdeki Dosya Sorumlularının kapasite yükünü ve ekibin 
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
@@ -488,7 +488,7 @@ Bu sayfada Operasyon Müdürü vekili olarak dosyalara YATONET önerisiyle Dosya
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince atama bekleyen dosyalar bu kartta görünür; atamaları Atama sayfasında yaparsınız.
@@ -539,7 +539,7 @@ Bu sayfada müdürlüğün dosya özetini, süreyi aşan ve sahipsiz görevleri,
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
@@ -586,7 +586,7 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini te
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
@@ -638,7 +638,7 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
@@ -690,7 +690,7 @@ Bu sayfada Teknik Müdür vekili olarak Teknik Uzman, Teknik Müdür ve Saha Koo
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince atama bekleyen dosyalar bu kartta görünür; atamaları Atama sayfasında yaparsınız.
@@ -741,7 +741,7 @@ Bu sayfada Teknik Uzman ve Saha Koordinatörü kapasitesini, müdürlük göster
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
@@ -785,7 +785,7 @@ Bu sayfada teslim edilen malzemenin giriş kontrollerini kaydeder, teknik kontro
 2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 3. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz siparişlerin hangi makamın kontrolünde olduğu ve kalan süresi burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
@@ -825,7 +825,7 @@ Bu sayfada Tedarik Uzmanlarının açık sipariş, geciken teslim ve eksik belge
 3. **Dağıtım Bekleyen Talepler**: Tedarik Uzmanlarına dağıtılacak malzeme talepleri kalan süreleriyle burada görünür.
 4. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -865,7 +865,7 @@ Bu sayfada müdürlük göstergelerini ve raf ömrü yaklaşan kalemleri izler, 
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Müdürlük Uyarıları**: Şüpheli ürün, karantina, eksik sertifika ve geciken sipariş uyarıları burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -906,7 +906,7 @@ Bu sayfada tedarik panosundaki konulara sorumlu atar, müdürlük göstergelerin
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Tedarik Panosu**: Geciken teslim, tedarikçi kabulü, eksik sertifika, karantina ve raf ömrü uyarıları burada toplanır.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -948,7 +948,7 @@ Bu sayfada vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka har
 4. **Yeni Görevler**: Size açılan teklif ve toplantı görevleri burada listelenir; karttaki düğme işin yapılacağı yere götürür. Teklif, ödeme ve tahsilat işleri ayrıca kendi sekmesinde de görünür.
 5. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz işlerin hangi makamın kontrolünde olduğunu ve bekleme süresini burada izlersiniz.
 6. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-7. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız (Göstergeler ve Bütçe, Sistem Ayarları, Teklif Performansı) üst çubuktaki İdari İşlemlerim altındadır.
+7. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız (Göstergeler ve Bütçe, Sistem Ayarları, Teklif Performansı) da buradadır.
 8. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 9. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1001,7 +1001,7 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
 4. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 5. **Sayfalar**: Sayfalar arasında alttaki bu menüyle geçersiniz.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1046,7 +1046,7 @@ Bu sayfada tahsilat basamaklarını izler, geçerliliği dolan teklifleri kapatt
 3. **Atama Bekleyenler**: Keşif iş emri açılan ve Muhasebe ve Finans Uzmanı ataması bekleyen dosyalar burada görünür.
 4. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1085,7 +1085,7 @@ Bu sayfada aylık cari mutabakatı, açık avansları ve ödeme takvimini izler,
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Kontrol Uyarıları**: Banka hesabı değişikliği, eşleşmeyen banka hareketi, kur uyuşmazlığı ve avans uyarıları burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1127,7 +1127,7 @@ Bu sayfada ön muhasebe aylık mutabakatını ve tevkifat KDV iade dosyasını i
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Kontrol Uyarıları**: Mükerrer belge, riskli ödeme talebi, başarısız ödeme ve fatura farkı uyarıları burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1173,7 +1173,7 @@ Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, ayl�
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Mali Erken Uyarılar**: Brüt katkı, bütçe aşımı, müşteri limiti ve vadesi geçen alacak uyarıları burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1215,7 +1215,7 @@ Bu sayfada ay sonu puantajını onaya gönderir, karne dönemini kapatır, karne
 3. **Bakiye Kontrolü Bekleyen İzinler**: Kontrolünüzü bekleyen izin talepleri burada listelenir; karta dokunarak İzin Kontrolü sayfasına geçebilirsiniz.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz işlerin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1259,7 +1259,7 @@ Bu sayfada LGM personeline iç duyuru yayımlar, karne itirazlarını karara ba�
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Uyarılar**: Zorunlu eğitim, ayrılış devri ve rol vekâleti uyarıları burada toplanır.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1273,7 +1273,7 @@ Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari tale
 
 ### Talepler
 
-Bu sayfada idari talepleri izler, satın alma talebini teknik şart, miktar ve fiyat kartıyla hazırlayarak İdari İşler Uzmanına gönderirsiniz.
+Bu sayfada sizi bekleyen idari talepleri ve seyahat rezervasyonlarını tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini teknik şart, miktar ve fiyat kartıyla hazırlarsınız.
 
 ### Siparişler
 
@@ -1299,10 +1299,10 @@ Bu sayfada zimmet teslim ve iadelerini kaydeder, cihaz kaybında veri ihlali bil
 
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Yeni İdari Talepler**: Birim amirinin onayından geçen talepler burada listelenir; talebi 8 saat içinde kayda almanız beklenir.
+3. **Bekleyen Talepler**: Sizi bekleyen idari talepler ve seyahat rezervasyonları tek listede, en acil olan üstte görünür; hazırlanacak talebi 8 saat içinde kayda almanız beklenir.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz satın alma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1342,9 +1342,9 @@ Bu sayfada ofis hizmet sözleşmelerini izler, yenileme veya fesih önerisini ve
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karttaki bağlantıyla işlem yapabilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-4. **Gelen Satın Alma Talepleri**: İdari İşler Uzmanının hazırladığı talepler burada listelenir; karta dokunarak Sipariş Hazırlama sayfasına geçebilirsiniz.
+4. **Bekleyen Talepler**: Sizi bekleyen idari talepler ve seyahat rezervasyonları tek listede, en acil olan üstte görünür; hazırlanacak talebi 8 saat içinde kayda almanız beklenir.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1387,7 +1387,7 @@ Bu sayfada üç aylık kurumsal cihaz kontrolünü kaydeder, aylık destek istat
 3. **Kuyruk Özeti**: Açık destek talepleri seviyeye göre ve en yakın süreleriyle burada özetlenir.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz hesap kurtarma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1436,7 +1436,7 @@ Bu sayfada erişim inceleme kararlarını uygular, ayrılışta erişim kapanı�
 2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 3. **Uygulanacak Onaylı Talepler**: Onaylanmış ve uygulamanızı bekleyen talepler burada listelenir.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1493,7 +1493,7 @@ Bu sayfada Ticari İşler Direktörü vekâletinde Müdüre gelen onayları gör
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Müdür Onayları sayfasında toplanır.
@@ -1549,7 +1549,7 @@ Bu sayfada Ticari İşler Direktörü vekâletiyle yürüttüğünüz işleri g�
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; kararınızı kart üzerinden verebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır; karta dokunarak Direktör Onayları sayfasına geçersiniz.
@@ -1608,7 +1608,7 @@ Bu sayfada aylık sicil veri kalitesi kontrollerini yürütür, uzun süre günc
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz kayıtların hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1667,7 +1667,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -1724,7 +1724,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -1789,7 +1789,7 @@ Bu sayfada Paydaş Yönetimi Uzmanı adına yürüttüğünüz işleri görev ay
 2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -1852,7 +1852,7 @@ Bu sayfada vekâleten yürüttüğünüz Müdürlük işlerini görev ayrılığ
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz Müdürlük işleri bu kartta ve Vekâlet sayfasında toplanır.
@@ -1915,7 +1915,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -1971,7 +1971,7 @@ Bu sayfada dosya bazında vekâleten size atanan kontrol noktalarını ve yenide
 2. **Onayınızı Bekleyenler**: Kararınızı bekleyen kontroller burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan kontroller kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2018,7 +2018,7 @@ Bu sayfada vekâleten yürüttüğünüz atama, silsile ve kontrol işlerini gö
 2. **Onayınızı Bekleyenler**: İlk kademe olarak onayınızı bekleyen talepler burada listelenir.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2074,7 +2074,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 2. **Onayınızı Bekleyenler**: Silsilede onayınızı bekleyen talepler burada listelenir.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2137,7 +2137,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2198,7 +2198,7 @@ Bu sayfada vekâlet ettiğiniz personelin Risk Uzmanı işlerini “Vekâleten�
 3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
 4. **Çalışma İzni Uyarıları**: İzin belgesi yüklenmemiş veya süresi dolmuş işler burada uyarı olarak görünür; karta dokunarak takibe geçebilirsiniz.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; telefonda menü altta, web görünümünde solda yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 9. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2251,7 +2251,7 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 2. **Süre Uyarıları**: Süresi yaklaşan denetim işleriniz kalan süre ve son işlem zamanıyla burada görünür.
 3. **İşleminizi Bekleyenler**: Size atanan denetimler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2303,7 +2303,7 @@ Bu sayfada vekâlet ettiğiniz Risk Uzmanının işlerini görev ayrılığı ku
 2. **Onayınızı Bekleyenler**: İncelemenizi bekleyen taslak raporlar ve ekibinize ilişkin kararlar burada listelenir.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2359,7 +2359,7 @@ Bu sayfada Kalite Uzmanı adına yürüttüğünüz işleri görev ayrılığı 
 2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2413,7 +2413,7 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
 3. **İşleminizi Bekleyenler**: Size düşen başvuru ve görevler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2476,7 +2476,7 @@ Bu sayfada Hukuk ve Uyum Uzmanı adına yürüttüğünüz işleri görev ayrıl
 3. **Görüşünüzü Bekleyenler**: Hukuki görüşünüzü bekleyen talepler burada görünür; görüş onay kademesi sayılmaz.
 4. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 9. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2531,7 +2531,7 @@ Bu sayfada Müşteri ve Paydaş Gelişim Uzmanı adına yürüttüğünüz işle
 2. **İşleminizi Bekleyenler**: Kaydını, teyidini veya güncellemesini beklediğiniz işler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2601,7 +2601,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 2. **Onayınızı Bekleyenler**: Sonucunuzu veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
@@ -2663,7 +2663,7 @@ Bu sayfada Strateji ve Paydaş İlişkileri Direktörlüğü adına yürüttüğ
 2. **Onayınızı Bekleyenler**: Kararınızı veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.

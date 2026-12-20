@@ -4,7 +4,7 @@ import { istek } from './api';
 import { AraDuraklar, YerSecimi } from './YerSecimi';
 import { RotaOzeti, useRota } from './Rota';
 import { Bolum, Talimat } from './BolumAciklama';
-import { useCeoAdina } from './CeoAdina';
+import { useCeoAdina, talepDegisti } from './CeoAdina';
 
 /** YG-948: talep ekranında yıllık izin hakkı ve kalan bakiye. */
 export function IzinBakiyesi() {
@@ -27,7 +27,7 @@ export function OzelAracOnayi() {
     <AraDuraklar on="oa" l={duraklar} setL={setDuraklar} />
     <RotaOzeti r={rota} />
     <label htmlFor="oa-r">Gerekçe</label><input required id="oa-r" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    <OnayaGonder rol={adina ? 'CEO' : 'Birim Amiriniz'} className="btn2" disabled={!f.tarih || !f.cikis || !f.varis || !f.gerekce.trim()} onClick={() => void istek('/ozel-arac-onayi', { tarih: f.tarih, guzergah, gerekce: f.gerekce, mesafeKm: rota?.hizmet ? rota.km : undefined, gecisTl: rota?.hizmet ? rota.gecisTl : undefined, ...ek }).then(() => { setM(adina ? 'CEO adına talep CEO\'nun onayına gönderildi.' : 'Talebiniz birim amirinizin onayına gönderildi.'); setF({ tarih: '', cikis: '', varis: '', gerekce: '' }); setDuraklar([]); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>;
+    <OnayaGonder rol={adina ? 'CEO' : 'Birim Amiriniz'} className="btn2" disabled={!f.tarih || !f.cikis || !f.varis || !f.gerekce.trim()} onClick={() => void istek('/ozel-arac-onayi', { tarih: f.tarih, guzergah, gerekce: f.gerekce, mesafeKm: rota?.hizmet ? rota.km : undefined, gecisTl: rota?.hizmet ? rota.gecisTl : undefined, ...ek }).then(() => { talepDegisti(); setM(adina ? 'CEO adına talep CEO\'nun onayına gönderildi.' : 'Talebiniz birim amirinizin onayına gönderildi.'); setF({ tarih: '', cikis: '', varis: '', gerekce: '' }); setDuraklar([]); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>;
 }
 
 /** YG-976: personel istifasını kendisi bildirir; bildirim zamanı kayda geçer, İnsan Kaynaklarına görev düşer. */

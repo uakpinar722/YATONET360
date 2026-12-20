@@ -396,7 +396,7 @@ On this page you request, with justification, that the file's priority be downgr
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during a delegation is gathered on this card.
@@ -439,7 +439,7 @@ On this page you follow the capacity load of the File Managers under your superv
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during a delegation is gathered on this card.
@@ -488,7 +488,7 @@ On this page, as deputy of the Operations Manager, you assign File Managers and 
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: Files awaiting assignment during the delegation appear on this card; you make the assignments on the Assignment page.
@@ -539,7 +539,7 @@ On this page you manage the department's file summary, overdue and ownerless tas
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during a delegation is gathered on this card.
@@ -586,7 +586,7 @@ On this page you request, with technical justification, that the file's priority
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during a delegation is gathered on this card.
@@ -638,7 +638,7 @@ On this page you see your planned location and appointments for the next 7 days 
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during a delegation is gathered on this card.
@@ -690,7 +690,7 @@ On this page, as deputy of the Technical Manager, you make Technical Specialist,
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: Files awaiting assignment during the delegation appear on this card; you make the assignments on the Assignment page.
@@ -741,7 +741,7 @@ On this page you follow Technical Specialist and Site Officer capacity, departme
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during a delegation is gathered on this card.
@@ -785,7 +785,7 @@ On this page you record the incoming inspections of delivered material, send it 
 2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 3. **My Actions Sent for Approval**: Which authority is reviewing the orders you sent for approval and their remaining time are shown here.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during a delegation is gathered on this card.
@@ -825,7 +825,7 @@ On this page you follow the Procurement Officers' open orders, delayed deliverie
 3. **Requests Awaiting Distribution**: Material requests to be distributed to Procurement Officers are shown here with their remaining time.
 4. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -865,7 +865,7 @@ On this page you follow department indicators and items with approaching shelf l
 3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 4. **Department Warnings**: Suspect product, quarantine, missing certificate and delayed order warnings appear here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -906,7 +906,7 @@ On this page you assign owners to items on the procurement board, follow departm
 3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 4. **Procurement Board**: Delayed delivery, supplier acceptance, missing certificate, quarantine and shelf life warnings are gathered here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -948,7 +948,7 @@ On this tab you follow and record overdue receivables and written notices, unmat
 4. **New Tasks**: Quotation and meeting tasks opened for you are listed here; the button on the card takes you to where the work is done. Quotation, payment and collection work also appears in its own tab.
 5. **My Actions Sent for Approval**: Here you follow which authority is reviewing the work you sent for approval and how long it has been waiting.
 6. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-7. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages not in the left menu (Indicators and Budget, System Settings, Quotation Performance) are under My Administrative Requests in the top bar.
+7. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu (Indicators and Budget, System Settings, Quotation Performance) are also there.
 8. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 9. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1001,7 +1001,7 @@ On this page you verify the progress and acceptance evidence in the Solution Par
 3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
 4. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 5. **Pages**: You move between pages with this menu at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1046,7 +1046,7 @@ On this page you follow the collection stages, have expired quotations closed an
 3. **Awaiting Assignment**: Files with a survey work order opened and awaiting Commercial Officer assignment appear here.
 4. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1085,7 +1085,7 @@ On this page you follow the monthly current account reconciliation, open advance
 3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 4. **Control Warnings**: Bank account change, unmatched bank transaction, exchange rate mismatch and advance warnings appear here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1127,7 +1127,7 @@ On this page you follow the pre-accounting monthly reconciliation and the withho
 3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 4. **Control Warnings**: Duplicate document, risky payment request, failed payment and invoice difference warnings appear here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1173,7 +1173,7 @@ On this page you follow quotation conversion, budget and collection indicators, 
 3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 4. **Financial Early Warnings**: Gross contribution, budget overrun, customer limit and overdue receivable warnings appear here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1215,7 +1215,7 @@ On this page you send the month-end timesheet for approval, close the scorecard 
 3. **Leave Requests Awaiting Balance Check**: Leave requests awaiting your check are listed here; tap a card to go to the Leave Check page.
 4. **My Actions Sent for Approval**: Which authority is reviewing the work you sent and how long it has been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1259,7 +1259,7 @@ On this page you publish internal announcements to LGM staff, decide on scorecar
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Warnings**: Mandatory training, departure handover and role delegation warnings are gathered here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1273,7 +1273,7 @@ On this page you see your work with approaching deadlines, new administrative re
 
 ### Requests
 
-On this page you follow administrative requests and prepare the purchase request with technical requirements, quantity and price card, sending it to the Administrative Affairs Manager.
+On this page you see the administrative requests and travel reservations waiting for you in a single Pending Requests list, the most urgent at the top, and you prepare the purchase request with technical specification, quantity and price card.
 
 ### Orders
 
@@ -1299,10 +1299,10 @@ On this page you record custody handovers and returns, report a data breach when
 
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
 2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **New Administrative Requests**: Requests that have passed the unit supervisor's approval are listed here; you are expected to register the request within 8 hours.
+3. **Pending Requests**: Administrative requests and travel reservations waiting for you appear in a single list, the most urgent at the top; you are expected to register a request to be prepared within 8 hours.
 4. **My Actions Sent for Approval**: Which authority is reviewing the purchase requests you sent and how long they have been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1342,9 +1342,9 @@ On this page you follow office service contracts and send renewal or termination
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; you can act through the link on the card.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-4. **Incoming Purchase Requests**: Requests prepared by the Administrative Affairs Officer are listed here; tap a card to go to the Order Preparation page.
+4. **Pending Requests**: Administrative requests and travel reservations waiting for you appear in a single list, the most urgent at the top; you are expected to register a request to be prepared within 8 hours.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1387,7 +1387,7 @@ On this page you record the quarterly corporate device check, send the monthly s
 3. **Queue Summary**: Open support requests are summarised here by level with their nearest deadlines.
 4. **My Actions Sent for Approval**: Which authority is reviewing the account recovery requests you sent and how long they have been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1436,7 +1436,7 @@ On this page you implement access review decisions, carry out access closure and
 2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 3. **Approved Requests to Apply**: Requests that have been approved and await your implementation are listed here.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1493,7 +1493,7 @@ On this page, while deputising for the IT Manager, you conclude approvals addres
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Manager Approvals page.
@@ -1549,7 +1549,7 @@ On this page you conclude the work you carry out as deputy of the IT and Firm Ma
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; you can give your decision from the card.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card; tap the card to go to the Director Approvals page.
@@ -1608,7 +1608,7 @@ On this page you run the monthly registry data quality checks, follow records no
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **My Actions Sent for Approval**: Which authority is reviewing the records you sent and how long they have been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1667,7 +1667,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -1724,7 +1724,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -1789,7 +1789,7 @@ On this page you conclude the work you carry out on behalf of the Deputy Firm Ma
 2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -1852,7 +1852,7 @@ On this page you conclude the department work you carry out on behalf of others 
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The department work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -1915,7 +1915,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -1971,7 +1971,7 @@ On this page you carry out the checkpoints and re-inspections assigned to you on
 2. **Awaiting Your Approval**: Inspections awaiting your decision are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Inspections with approaching deadlines are shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2018,7 +2018,7 @@ On this page you conclude the assignment, chain and inspection work you carry ou
 2. **Awaiting Your Approval**: Requests awaiting your approval as the first level are listed here.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2074,7 +2074,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 2. **Awaiting Your Approval**: Requests awaiting your approval in the chain are listed here.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2137,7 +2137,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2198,7 +2198,7 @@ On this page you conclude the OHS Officer work of the staff member you deputise 
 3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
 4. **Work Permit Warnings**: Work without an uploaded permit document or with an expired permit appears here as a warning; tap a card to start follow-up.
 5. **Pages**: You move between pages with this menu; on the phone the menu is at the bottom, in the web view on the left.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 9. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2251,7 +2251,7 @@ On this page you conclude the work of the role you deputise for with the "On Beh
 2. **Deadline Warnings**: Your audit work with approaching deadlines is shown here with remaining time and last action time.
 3. **Awaiting Your Action**: Audits assigned to you are listed here; tap a card to go to the related page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2303,7 +2303,7 @@ On this page you carry out the work of the Internal Auditor you deputise for in 
 2. **Awaiting Your Approval**: Draft reports awaiting your review and decisions concerning your team are listed here.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2359,7 +2359,7 @@ On this page you conclude the work you carry out on behalf of the Quality Manage
 2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2413,7 +2413,7 @@ On this page you carry out the work of the role you deputise for with the "On Be
 2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
 3. **Awaiting Your Action**: Applications and tasks assigned to you are listed here; tap a card to go to the related page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2476,7 +2476,7 @@ On this page you conclude the work you carry out on behalf of the Legal and Comp
 3. **Awaiting Your Opinion**: Requests awaiting your legal opinion appear here; the opinion is not an approval level.
 4. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 9. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2531,7 +2531,7 @@ On this page you conclude the work you carry out on behalf of the Customer and S
 2. **Awaiting Your Action**: Work awaiting your registration, confirmation or update is listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2601,7 +2601,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 2. **Awaiting Your Approval**: Records awaiting your outcome or approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
@@ -2663,7 +2663,7 @@ On this page you conclude the work you carry out on behalf of the Customer and S
 2. **Awaiting Your Approval**: Records awaiting your decision or approval are listed here; tap a card to go to the related page.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.

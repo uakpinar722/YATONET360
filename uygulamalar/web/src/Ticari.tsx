@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Taleplerim } from './IdariTalebim';
 import { IsKurallari } from './IsKurallari';
 import { KartelaMiktarSecici, type KartelaMiktar } from './KartelaGoruntule';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -944,7 +945,7 @@ export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'hepsi' }: { dosya
   );
 }
 
-/** YG-948, YG-920: İdari İşlemlerim: izin ve masraf. Metin sağlık veya tanı bilgisi içermez (YG-952). */
+/** YG-948, YG-920: İdari Talebim: izin ve masraf. Metin sağlık veya tanı bilgisi içermez (YG-952). */
 /** YG-845, YG-918: tedarikçi faturaları vade sırasıyla; ödeme yalnız üçlü eşleşmeden sonra kaydedilir. */
 /** YG-872: faiz oranı dayanağıyla elle girilir. */
 function FaizOranlari({ yap }: { yap: (f: () => Promise<unknown>, x?: string) => Promise<void> }) {
@@ -1342,23 +1343,76 @@ function MaliHareketler() {
   </div></>;
 }
 
-export function IdariIslemler({ ben, sayfalar }: { ben: Ben; sayfalar?: ReactNode }) {
-  const { yap, Mesaj } = useYap(() => undefined);
+/**
+ * EKS-10 (CEO 19.12.2026): üst çubuktaki tek "İdari Talebim" girişi. Sayfa tek satır yönlendirme ve "Ne Talep Etmek İstiyorsunuz?" seçimiyle başlar;
+ * seçilen türün yalnız formu açılır (formlar ve kuralları aynıdır). Altında kişinin bütün talepleri tek "Taleplerim" tablosunda (tür, durum, nerede beklediği).
+ * Diğer Sayfalarım kapalı kutudadır; puantaj, zimmet, belge onayı, karne gibi diğer kişisel bölümler aşağıda aynen durur.
+ * Kart ve modül bağlantıları seçimi data-secim ile açar (DosyaBag.bolumAc, Moduller.bolumeGit). git: Erişim Talebi ve Vekâlet kendi sayfalarında açılır.
+ */
+export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: ReactNode; git?: (s: string) => void }) {
+  const [yenile, setYenile] = useState(0);
+  const { yap, Mesaj } = useYap(() => setYenile((x) => x + 1));
   // CEO-1 (CEO 14.12.2026): CEO kişisel/operasyonel giriş formu doldurmaz; kayıtlarını CEO Asistanı "CEO adına" girer.
   const ceo = ben.roller.some((r) => r.rol_adi === 'CEO');
   const asistan = ben.roller.some((r) => r.rol_adi === 'CEO Asistanı'); const [adina, setAdina] = useState(false); const ek = adina ? { adina: 'CEO' } : {};
   const [izId, setIzId] = useState(''); const [izB, setIzB] = useState('');
   const [msId, setMsId] = useState(''); const [msB, setMsB] = useState(''); const [tk, setTk] = useState(0); // YG-920
   const [bl, setBl] = useState(false); const [iz, setIz] = useState({ tur: 'Yıllık', baslangic: '', bitis: '' }); const [m, setM] = useState({ tur: 'Yemek', tarih: '', tutarTl: '', kur: '', miktar: '1', belgeOzeti: '', belgeTuru: 'Kağıt Fiş', istisna: '' });
+  const [secim, setSecim] = useState('');
+  // EKS-10: CEO adına seçiliyken yalnız CEO adına girilebilen türler; CEO kendisi form doldurmaz (Erişim Talebi ve Vekâlet sayfaları açıktır).
+  const secenekler: { k: string; ad: string; b: string; sayfa?: string }[] = [
+    ...(ceo ? [] : [{ k: 'izin', ad: 'İzin', b: 'İzin Talebi' }, { k: 'masraf', ad: 'Masraf', b: 'Masraf Fişi' }, { k: 'arac', ad: 'Özel Araç', b: 'Özel Araç Kullanımı Ön Onayı' }, { k: 'seyahat', ad: 'Seyahat', b: 'Seyahat Talepleri' }, { k: 'yurtdisi', ad: 'Yurt Dışı Görevlendirme', b: 'Yurt Dışı Görevlendirme' }]),
+    ...(ceo || adina ? [] : [{ k: 'malzeme', ad: 'Malzeme veya Hizmet', b: 'İdari Talepler' }]),
+    ...(git && !adina ? [{ k: 'erisim', ad: 'Erişim Talebi', b: 'Erişim Talebi', sayfa: 'erisim' }, { k: 'vekalet', ad: 'Vekâlet', b: 'Vekâlet', sayfa: 'vekalet' }] : []),
+  ];
+  const secili = secenekler.some((x) => x.k === secim && !x.sayfa) ? secim : '';
+  const form = (k: string) => {
+    if (k === 'izin') return <>
+        <Blok baslik="İzin Talebi">
+          <IzinBakiyesi />
+          {/* CEO 15.12.2026: izin türü ve tarihler tek satırda; bilgi notu kutuda; düğme sağda */}
+          <div className="form-uc"><div><label htmlFor="iz-t">İzin Türü</label><select id="iz-t" value={iz.tur} onChange={(e) => setIz({ ...iz, tur: e.target.value })}>{['Yıllık', 'Mazeret', 'Ücretsiz', 'Rapor'].map((x) => <option key={x}>{x}</option>)}</select></div>
+          <div><label htmlFor="iz-b">Başlangıç</label><input id="iz-b" type="date" value={iz.baslangic} onChange={(e) => setIz({ ...iz, baslangic: e.target.value })} /></div><div><label htmlFor="iz-s">Bitiş</label><input id="iz-s" type="date" value={iz.bitis} onChange={(e) => setIz({ ...iz, bitis: e.target.value })} /></div></div>
+          <label className="kutu"><input type="checkbox" checked={bl} onChange={(e) => setBl(e.target.checked)} /><span>Bölünmüş İzin Talebi</span></label>
+          <div className="iz-bilgi"><b>Belge ve Gizlilik</b><span>Rapor veya belgeyi izin kaydından sonra yükleyebilirsiniz; belgeyi yalnız İnsan Kaynakları görür.</span><span>Açıklamaya sağlık bilgisi yazmayınız.</span></div>
+          <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!iz.baslangic || !iz.bitis} onClick={() => void yap(() => istek<{ gun: number; kimlik: string }>('/izin', { ...iz, bolunmus: bl, ...ek }).then((r) => (setIzId(r.kimlik), { uyari: `İzin talebiniz gönderildi: ${r.gun} gün.` })))}>{`İzin Talep Et (${adina ? 'CEO' : 'Birim Amiri'})`}</button></div>
+        </Blok>
+        {izId && adina && <div className="not">CEO'nun izin belgesini (rapor vb.) CEO doğrudan İnsan Kaynaklarına iletir.</div>}
+        {izId && !adina && <Blok baslik="İzin Belgesi"><BelgeSec ad="Rapor veya Belge" bagTuru="İzin" bagKimligi={izId} deger={izB} sec={(k) => { setIzB(k); void yap(() => istek(`/izin/${izId}/belge`, { belge: k }).then(() => ({ uyari: 'Belge izin talebinize eklendi.' }))); }} /></Blok>}</>;
+    if (k === 'masraf') return (
+        <Blok baslik="Masraf Fişi">
+          <div className="yan"><label htmlFor="ms-t">Masraf Türü</label><select id="ms-t" value={m.tur} onChange={(e) => setM({ ...m, tur: e.target.value })}>{['Yemek', 'Konaklama', 'Km', 'Ulaşım', 'Otopark', 'Köprü / Otoyol', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
+          <label htmlFor="ms-bt">Belge Türü</label><select id="ms-bt" value={m.belgeTuru} onChange={(e) => setM({ ...m, belgeTuru: e.target.value })}><option>Kağıt Fiş</option><option>e-Fatura</option><option>e-Arşiv</option></select></div>
+          <div className="iki-tarih"><div><label htmlFor="ms-d">Belge Tarihi</label><input id="ms-d" type="date" value={m.tarih} onChange={(e) => setM({ ...m, tarih: e.target.value })} /></div><div><label htmlFor="ms-n">Belge No</label><input id="ms-n" value={m.belgeOzeti} onChange={(e) => setM({ ...m, belgeOzeti: e.target.value })} /></div></div>
+          <div className="iki-tarih"><div><label htmlFor="ms-a">Tutar (TL)</label><input id="ms-a" inputMode="decimal" value={m.tutarTl} onChange={(e) => setM({ ...m, tutarTl: e.target.value })} /></div><div><label htmlFor="ms-k">TCMB Kuru</label><input id="ms-k" inputMode="decimal" value={m.kur} onChange={(e) => setM({ ...m, kur: e.target.value })} /></div></div>
+          {m.tur === 'Konaklama' && <><label htmlFor="ms-i">Sınır Aşımı İstisna Gerekçesi (İsteğe Bağlı)</label><input id="ms-i" value={m.istisna} onChange={(e) => setM({ ...m, istisna: e.target.value })} /><div className="not">Gecelik sınırı aşan kısım yalnız Ticari İşler Direktörünün istisna onayıyla ödenir.</div></>}
+          <MasrafTakvimi tarih={m.tarih} />
+          <button className="btn2" onClick={() => void yap(() => istek<{ odenecek: number; kesilen: number; kimlik?: string }>('/masraf', { ...m, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar), ...ek }).then((r) => { if (r.kimlik) setMsId(r.kimlik); return { uyari: `Ödenecek: ${eur(r.odenecek)}${r.kesilen > 0 ? ` · Limit Aşımı: ${eur(r.kesilen)}` : ''}${m.belgeTuru === 'Kağıt Fiş' ? ' · Fiş görselini yükleyiniz.' : ''}` }; }))}>{`Masraf Gönder (${adina ? 'CEO' : 'Birim Amiri'})`}</button>
+          {msId && <BelgeSec ad="Fiş Görseli" bagTuru="Masraf" bagKimligi={msId} deger={msB} sec={(k) => { setMsB(k); void yap(() => istek(`/masraf/${msId}/belge`, { belge: k }).then(() => ({ uyari: 'Fiş görseli eklendi.' }))); }} />}
+          {!adina && <button className="btn2" onClick={() => void yap(() => istek<{ kimlik: string }>('/masraf', { ...m, taslak: true, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar) }).then((r) => { setMsId(r.kimlik); setTk(tk + 1); return { uyari: 'Fiş taslak olarak kaydedildi; onaya göndermeyi unutmayınız.' }; }))}>Taslak Olarak Kaydet</button>}
+          <MasrafTaslaklari yenile={tk} yap={yap} />
+        </Blok>);
+    if (k === 'arac') return <OzelAracOnayi />;
+    if (k === 'seyahat') return <Seyahat acik />; // SEY-1
+    if (k === 'yurtdisi') return <PersonelIslemlerim yap={yap} ceo={ceo} asistan={asistan} kisim="yurtdisi" />;
+    if (k === 'malzeme') return <IdariTalep />;
+    return null;
+  };
   return (
     <>
-      <h1>İdari İşlemlerim</h1><Mesaj />
-      {sayfalar}{/* EKS-1 (CEO 19.12.2026): Toplantılar, Vekâlet, Erişim Talebi, Periyodik İşler, Eğitim, Simülasyon, yetkiliye Duyuru Yayımla ve sol menüde olmayan diğer sayfalar */}
+      <h1>İdari Talebim</h1><Mesaj />
+      <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={ceo ? 'İzin, masraf ve seyahat kayıtlarınızı CEO Asistanı CEO adına girer; durumlarını aşağıdaki Taleplerim tablosunda izlersiniz.' : 'Talep türünü seçiniz; yalnız o türün formu açılır. Gönderdiğiniz taleplerin durumunu ve nerede beklediğini Taleplerim tablosunda izlersiniz.'} />
       {asistan && <div className="ozet"><label className="kutu"><input type="checkbox" checked={adina} onChange={(e) => setAdina(e.target.checked)} /><span>Kayıtları CEO adına gir</span></label>
         {adina && <div className="not">İzin, masraf, özel araç ve seyahat kayıtları CEO'nun adına açılır ve CEO'nun onayına gider; kayıtta girenin siz olduğunuz görünür. Masraf fişi taslak olarak saklanmaz; fiş görselini siz yüklersiniz.</div>}</div>}
       <CeoAdinaSaglayici adina={adina}>
-      <PersonelIslemlerim yap={yap} ceo={ceo} asistan={asistan} />
-      <IdariTalep />
+      {secenekler.length > 0 && <><Bolum b="Ne Talep Etmek İstiyorsunuz?" />
+      <div className="ozet diger-sayfalar talep-secim">{secenekler.map((x) => <button key={x.k} type="button" className={`ds-oge${secili === x.k ? ' secili' : ''}`} aria-pressed={x.sayfa ? undefined : secili === x.k} data-secim={x.sayfa ? undefined : x.b}
+        onClick={() => (x.sayfa ? git?.(x.sayfa) : setSecim(secili === x.k ? '' : x.k))}>{x.ad}</button>)}</div></>}
+      {secili && <div className="talep-formu">{form(secili)}</div>}
+      </CeoAdinaSaglayici>
+      <Taleplerim adina={adina} yenile={yenile} />
+      {sayfalar}{/* EKS-1, EKS-10: Diğer Sayfalarım kapalı kutuda (Toplantılar, Vekâlet, Erişim Talebi, Periyodik İşler, Eğitim, Simülasyon, Kataloglar, yetkiliye Duyuru Yayımla ve sol menüde olmayan diğer sayfalar) */}
+      <PersonelIslemlerim yap={yap} ceo={ceo} asistan={asistan} kisim="kayitlar" />
       <PersonelEk />
       <ImzaBeyani />
       <PersonelKarne />{/* CEO 15.12.2026: Görev Tanımım yalnız Profilim sayfasında (aynı bilgi tek yerde) */}
@@ -1368,38 +1422,12 @@ export function IdariIslemler({ ben, sayfalar }: { ben: Ben; sayfalar?: ReactNod
       <MasterPlan />
       <Kesinti kapsam="kisisel" />{/* EKS-4: yalnız kişiye üretilen geçici referanslar; kesinti yönetimi yalnız Bilgi Güvenliği ve BT sayfasında */}
       {!ceo && <><HaberDuyurusu />
-      <IstifaBildirimi />
-      <Blok baslik="İzin Talebi">
-        <IzinBakiyesi />
-        {/* CEO 15.12.2026: izin türü ve tarihler tek satırda; bilgi notu kutuda; düğme sağda */}
-        <div className="form-uc"><div><label htmlFor="iz-t">İzin Türü</label><select id="iz-t" value={iz.tur} onChange={(e) => setIz({ ...iz, tur: e.target.value })}>{['Yıllık', 'Mazeret', 'Ücretsiz', 'Rapor'].map((x) => <option key={x}>{x}</option>)}</select></div>
-        <div><label htmlFor="iz-b">Başlangıç</label><input id="iz-b" type="date" value={iz.baslangic} onChange={(e) => setIz({ ...iz, baslangic: e.target.value })} /></div><div><label htmlFor="iz-s">Bitiş</label><input id="iz-s" type="date" value={iz.bitis} onChange={(e) => setIz({ ...iz, bitis: e.target.value })} /></div></div>
-        <label className="kutu"><input type="checkbox" checked={bl} onChange={(e) => setBl(e.target.checked)} /><span>Bölünmüş İzin Talebi</span></label>
-        <div className="iz-bilgi"><b>Belge ve Gizlilik</b><span>Rapor veya belgeyi izin kaydından sonra yükleyebilirsiniz; belgeyi yalnız İnsan Kaynakları görür.</span><span>Açıklamaya sağlık bilgisi yazmayınız.</span></div>
-        <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!iz.baslangic || !iz.bitis} onClick={() => void yap(() => istek<{ gun: number; kimlik: string }>('/izin', { ...iz, bolunmus: bl, ...ek }).then((r) => (setIzId(r.kimlik), { uyari: `İzin talebiniz gönderildi: ${r.gun} gün.` })))}>{`İzin Talep Et (${adina ? 'CEO' : 'Birim Amiri'})`}</button></div>
-      </Blok>
-      {izId && adina && <div className="not">CEO'nun izin belgesini (rapor vb.) CEO doğrudan İnsan Kaynaklarına iletir.</div>}
-      {izId && !adina && <Blok baslik="İzin Belgesi"><BelgeSec ad="Rapor veya Belge" bagTuru="İzin" bagKimligi={izId} deger={izB} sec={(k) => { setIzB(k); void yap(() => istek(`/izin/${izId}/belge`, { belge: k }).then(() => ({ uyari: 'Belge izin talebinize eklendi.' }))); }} /></Blok>}
-      <Seyahat />{/* SEY-1 */}
-      <OzelAracOnayi />
-      <Blok baslik="Masraf Fişi">
-        <div className="yan"><label htmlFor="ms-t">Masraf Türü</label><select id="ms-t" value={m.tur} onChange={(e) => setM({ ...m, tur: e.target.value })}>{['Yemek', 'Konaklama', 'Km', 'Ulaşım', 'Otopark', 'Köprü / Otoyol', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
-        <label htmlFor="ms-bt">Belge Türü</label><select id="ms-bt" value={m.belgeTuru} onChange={(e) => setM({ ...m, belgeTuru: e.target.value })}><option>Kağıt Fiş</option><option>e-Fatura</option><option>e-Arşiv</option></select></div>
-        <div className="iki-tarih"><div><label htmlFor="ms-d">Belge Tarihi</label><input id="ms-d" type="date" value={m.tarih} onChange={(e) => setM({ ...m, tarih: e.target.value })} /></div><div><label htmlFor="ms-n">Belge No</label><input id="ms-n" value={m.belgeOzeti} onChange={(e) => setM({ ...m, belgeOzeti: e.target.value })} /></div></div>
-        <div className="iki-tarih"><div><label htmlFor="ms-a">Tutar (TL)</label><input id="ms-a" inputMode="decimal" value={m.tutarTl} onChange={(e) => setM({ ...m, tutarTl: e.target.value })} /></div><div><label htmlFor="ms-k">TCMB Kuru</label><input id="ms-k" inputMode="decimal" value={m.kur} onChange={(e) => setM({ ...m, kur: e.target.value })} /></div></div>
-        {m.tur === 'Konaklama' && <><label htmlFor="ms-i">Sınır Aşımı İstisna Gerekçesi (İsteğe Bağlı)</label><input id="ms-i" value={m.istisna} onChange={(e) => setM({ ...m, istisna: e.target.value })} /><div className="not">Gecelik sınırı aşan kısım yalnız Ticari İşler Direktörünün istisna onayıyla ödenir.</div></>}
-        <MasrafTakvimi tarih={m.tarih} />
-        <button className="btn2" onClick={() => void yap(() => istek<{ odenecek: number; kesilen: number; kimlik?: string }>('/masraf', { ...m, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar), ...ek }).then((r) => { if (r.kimlik) setMsId(r.kimlik); return { uyari: `Ödenecek: ${eur(r.odenecek)}${r.kesilen > 0 ? ` · Limit Aşımı: ${eur(r.kesilen)}` : ''}${m.belgeTuru === 'Kağıt Fiş' ? ' · Fiş görselini yükleyiniz.' : ''}` }; }))}>{`Masraf Gönder (${adina ? 'CEO' : 'Birim Amiri'})`}</button>
-        {msId && <BelgeSec ad="Fiş Görseli" bagTuru="Masraf" bagKimligi={msId} deger={msB} sec={(k) => { setMsB(k); void yap(() => istek(`/masraf/${msId}/belge`, { belge: k }).then(() => ({ uyari: 'Fiş görseli eklendi.' }))); }} />}
-        {!adina && <button className="btn2" onClick={() => void yap(() => istek<{ kimlik: string }>('/masraf', { ...m, taslak: true, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar) }).then((r) => { setMsId(r.kimlik); setTk(tk + 1); return { uyari: 'Fiş taslak olarak kaydedildi; onaya göndermeyi unutmayınız.' }; }))}>Taslak Olarak Kaydet</button>}
-        <MasrafTaslaklari yenile={tk} yap={yap} />
-      </Blok></>}
-      </CeoAdinaSaglayici>
+      <IstifaBildirimi /></>}
     </>
   );
 }
 
-// MOD-1 (CEO 14.12.2026): İdari İşlemlerim'den taşınan konu sayfaları; menü görünürlüğü menuKurgusu.ts KONU_ROLLERI.
+// MOD-1 (CEO 14.12.2026): İdari Talebim'den taşınan konu sayfaları; menü görünürlüğü menuKurgusu.ts KONU_ROLLERI.
 // EKS-3 (CEO 19.12.2026): her konu sayfası KonuSayfasi ile kurulur: tek satır yönlendirme, kapalı açılan bölümler, bekleyen iş rozeti.
 // Bölümün rol listesi, bölümün okuma uç noktasının sunucuda açık olduğu rollerdir (20.12.2026 rol önizleme hesaplarıyla tek tek doğrulandı);
 // rolü listede olmayan kişide bölüm hiç yüklenmez. Liste yoksa sayfaya erişen herkes görür. Asıl yetki denetimi her uç noktada sunucudadır (YG-988);

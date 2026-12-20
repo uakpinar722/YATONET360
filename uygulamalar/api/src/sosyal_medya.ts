@@ -54,7 +54,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const g = (i.body ?? {}) as { platform?: string; baglanti?: string; ozet?: string; tespit?: string; olumsuz?: boolean; tarama?: boolean };
     const tespit = g.tespit ? new Date(g.tespit) : new Date();
-    // YG-1701: İdari İşlemlerim "Paylaşımı Bildir": platform ve paylaşım bağlantısı; not isteğe bağlıdır (bağlantı yoksa not zorunlu).
+    // YG-1701: İdari Talebim "Paylaşımı Bildir": platform ve paylaşım bağlantısı; not isteğe bağlıdır (bağlantı yoksa not zorunlu).
     if (!g.ozet?.trim() && g.baglanti?.trim()) g.ozet = g.baglanti.trim();
     if (!g.platform?.trim() || !g.ozet?.trim() || Number.isNaN(+tespit) || +tespit > Date.now() + 60_000) return y.code(400).send({ hata: 'Platform ile paylaşım bağlantısı veya not zorunludur.' });
     const tarama = Boolean(g.tarama) && (await gorur(o.kullanici));

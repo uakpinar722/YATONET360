@@ -132,7 +132,7 @@ export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust, haric, 
       ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`${ilk.b} bölümünde ${bek[ilk.b]} iş sizi bekliyor${toplam > bek[ilk.b]! ? `; bu sayfada toplam ${toplam} bekleyen iş var` : ''}.`} dugme="Bölüme Git" tikla={() => bolumeGit(bolumKimligi(ilk.b))} />
       : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />}
     {ust}
-    {gorunen.length === 0 ? <Bos m="Bu sayfada rolünüze açık bölüm bulunmamaktadır." adim="Bir bölüme erişmeniz gerekiyorsa İdari İşlemlerim altındaki Erişim Talebi sayfasından talep açınız." />
+    {gorunen.length === 0 ? <Bos m="Bu sayfada rolünüze açık bölüm bulunmamaktadır." adim="Bir bölüme erişmeniz gerekiyorsa İdari Talebim altındaki Erişim Talebi sayfasından talep açınız." />
       : gorunen.map((x) => x.acik ? <Fragment key={x.b}>{x.el}</Fragment> : <KonuKatla key={x.b} b={x.b} n={bek[x.b] ?? 0} ac={x.ac}>{x.el}</KonuKatla>)}
   </>;
 }

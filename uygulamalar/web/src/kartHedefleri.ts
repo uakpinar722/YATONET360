@@ -173,9 +173,9 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "İç Usulsüzlük Uyarısı": ["hukuk", "İç Denetim", "İç Denetime Git"],
   "İdari Bütçe": ["ik", "İdari Bütçe", "İdari Bütçeye Git"],
   "İdari Sipariş": ["ik", "Siparişler", "Siparişe Git"],
-  "İdari Sipariş Hazırlama": ["ik", "Gelen Satın Alma Talepleri", "Satın Alma Talebine Git"],
-  "İdari Talep": ["ik", "Yeni İdari Talepler", "İdari Talebe Git"],
-  "İdari Talep Hazırlığı": ["ik", "Yeni İdari Talepler", "İdari Talebe Git"],
+  "İdari Sipariş Hazırlama": ["ik", "İdari İşler", "Satın Alma Talebine Git"], // EKS-10: İdari İşler bölümündeki tek Bekleyen Talepler listesi
+  "İdari Talep": ["ik", "İdari İşler", "İdari Talebe Git"], // EKS-10
+  "İdari Talep Hazırlığı": ["ik", "İdari İşler", "İdari Talebe Git"], // EKS-10
   "İdari Uyarı": ["ik", "Uyarılar", "Uyarılara Git"],
   "İhbar Açılış Kontrolü": ["dosya", "Açılış Bekleyen İhbarlar", "İhbara Git"],
   "İkinci Kanal Teyidi": ["dosya", "Dışarıdan Gelen Değişiklik Talepleri", "Talebe Git"],
@@ -321,8 +321,8 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Sahte Belge Şüphesi": ["sicil", "Seçili Firma", "Firma Kaydına Git"],
   "Sapma Kaydı": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Savunma Süresi": ["dosya", "Ödeme ve Fatura", "Alacak Kaydına Git"],
-  "Seyahat Rezervasyon İptali": ["idari", "Seyahat Talepleri", "Seyahate Git"],
-  "Seyahat Rezervasyonu": ["idari", "Seyahat Talepleri", "Seyahate Git"],
+  "Seyahat Rezervasyon İptali": ["ik", "İdari İşler", "Seyahate Git"], // EKS-10: rezervasyon işi İdari İşler Uzmanının Bekleyen Talepler listesinde
+  "Seyahat Rezervasyonu": ["ik", "İdari İşler", "Seyahate Git"], // EKS-10
   "Seyahat Talebi": ["idari", "Seyahat Talepleri", "Seyahate Git"],
   "SGK İşten Ayrılış Bildirgesi": ["ik", "Ayrılış", "Ayrılışa Git"],
   "Sınırlı Yetki": ["dosya", "Fiyat Teklifleri", "Teklife Git"],

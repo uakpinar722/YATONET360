@@ -9,7 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
-import { ceoGirisEngeli, ceoMu } from './ceo_kurali.js';
+import { ceoGirisEngeli, ceoMu, kayitSahibi } from './ceo_kurali.js';
 
 const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Uzmanı';
 
@@ -68,6 +68,29 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
     const { makamLimiti } = await import('./onay_yetkisi.js'); // DNT-98: ekrandaki limit metni parametreden
     const limitler = { tid: await makamLimiti(b.db, 'Ticari İşler Direktörü'), gmy: await makamLimiti(b.db, 'Genel Müdür Yardımcısı') };
     return { sorumlu, acabilir: !(await ceoMu(b.db, o.kullanici)), limitler, talepler: (await b.db.query(`SELECT kimlik, talep_no, siparis_no, konu, durum, tedarikci, siparis_tutar_eur FROM idari_talep WHERE talep_eden_ref = $1 OR ($2 AND durum IN ('İdari İşlerde', 'Müdürde', 'Sipariş Onayında', 'Sipariş Onaylandı', 'Teslim Alındı')) ORDER BY olusturma_zamani DESC LIMIT 100`, [o.kullanici, sorumlu])).rows };
+  });
+
+  // EKS-10 (CEO 19.12.2026): İdari Talebim sayfasındaki tek "Taleplerim" tablosu. Kişinin izin, masraf, özel araç, seyahat, yurt dışı görevlendirme,
+  // malzeme veya hizmet ve erişim talepleri; durum ve talebin beklediği makam (rol adı; kişi adı dönmez). Yalnız okuma; mevcut tablolardan derlenir.
+  // CEO Asistanı adina=CEO ile CEO adına girdiği kayıtları görür (CEO-1).
+  s.get('/idari-talebim', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
+    const q = (i.query ?? {}) as { adina?: string }; let kisi = o.kullanici;
+    if (q.adina) { const ks = await kayitSahibi(b.db, o.kullanici, q.adina, y); if (!ks) return y; kisi = ks.kisi; }
+    const talepler = (await b.db.query(`WITH t AS (
+        SELECT 'İzin' tur, NULL::text no, izin_turu || ' İzni · ' || gun || ' Gün · ' || to_char(baslangic, 'DD.MM.YYYY') || '–' || to_char(bitis, 'DD.MM.YYYY') ozet, NULL::numeric tutar_eur, durum, kimlik::text nesne, olusturma_zamani zaman FROM izin_talebi WHERE personel_ref = $1
+        UNION ALL SELECT 'Masraf', belge_ozeti, masraf_turu || ' · ' || to_char(fis_tarihi, 'DD.MM.YYYY'), odenecek_eur, durum, kimlik::text, olusturma_zamani FROM personel_masraf_fisi WHERE personel_ref = $1
+        UNION ALL SELECT 'Özel Araç', NULL, to_char(tarih, 'DD.MM.YYYY') || ' · ' || guzergah, NULL, durum, kimlik::text, olusturma_zamani FROM ozel_arac_onayi WHERE personel_ref = $1
+        UNION ALL SELECT 'Seyahat', talep_no, cikis || ' → ' || varis || ' · ' || to_char(gidis_tarihi, 'DD.MM.YYYY') || '–' || to_char(donus_tarihi, 'DD.MM.YYYY'), tahmini_eur, durum, kimlik::text, olusturma_zamani FROM seyahat_talebi WHERE personel_ref = $1
+        UNION ALL SELECT 'Yurt Dışı Görevlendirme', NULL, ulke || ' · ' || to_char(baslangic, 'DD.MM.YYYY') || '–' || to_char(bitis, 'DD.MM.YYYY'), harcirah_eur, durum, kimlik::text, zaman FROM yurtdisi_gorev WHERE personel_ref = $1
+        UNION ALL SELECT 'Malzeme veya Hizmet', talep_no, konu, siparis_tutar_eur, durum, kimlik::text, olusturma_zamani FROM idari_talep WHERE talep_eden_ref = $1
+        UNION ALL SELECT 'Erişim Talebi', e.kimlik, r.rol_adi, NULL, e.talep_asamasi, e.kimlik, e.olusturma_zamani FROM erisim_talebi e JOIN rol r ON r.kimlik = e.rol_ref WHERE e.talep_eden_ref = $1)
+      SELECT t.tur, t.no, t.ozet, t.tutar_eur, t.durum, t.zaman,
+        CASE WHEN t.durum = 'Taslak' THEN 'Sizde (Onaya Gönderilmedi)' WHEN k.durum = 'İade Edildi' THEN 'Sizde (Düzeltme)' ELSE k.makam END bekledigi
+      FROM t LEFT JOIN LATERAL (SELECT c.durum, CASE WHEN c.kategori = 'onay' THEN (SELECT r.rol_adi FROM rol r WHERE r.kimlik = c.zincir[c.kademe + 1]) WHEN c.sahip_rol_ref IS NOT NULL THEN (SELECT r.rol_adi FROM rol r WHERE r.kimlik = c.sahip_rol_ref) WHEN c.sahip_kullanici_ref = $1 THEN 'Sizde' END makam
+        FROM is_karti c WHERE c.kapanma_zamani IS NULL AND c.durum IN ('Bekliyor', 'İade Edildi') AND c.nesne_kimligi = t.nesne ORDER BY c.olusturma_zamani DESC LIMIT 1) k ON true
+      ORDER BY (CASE WHEN t.durum = 'Taslak' OR k.durum IS NOT NULL THEN 0 ELSE 1 END), t.zaman DESC LIMIT 100`, [kisi])).rows;
+    return { talepler };
   });
 
   s.post('/idari-talep', oturumlu, async (i, y) => {

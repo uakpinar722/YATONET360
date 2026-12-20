@@ -52,7 +52,7 @@ import { DurumSozlugu } from './DurumSozlugu';
 import { lgmMenusu, mfEkraniVar, type MenuOgesi } from './menuKurgusu';
 import { MF_SAYFALARI, MF_SEKMELERI, MF_TASINAN, MuhasebeFinansEkrani, mfHedefSayfa, mfKartlari, type MfSekme } from './MuhasebeFinans';
 import { konumYonlendiriciKur } from './DosyaBag';
-import { Bolum } from './BolumAciklama';
+import { Talimat } from './BolumAciklama';
 import { OturumBaglami } from './SiradakiAdim';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
@@ -82,11 +82,11 @@ function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir
 }
 
 
-/** EKS-1 (CEO 19.12.2026): sol menüde olmayan, erişiminiz olan sayfalar İdari İşlemlerim'in başında tek kutuda; hiçbir sayfa kaybolmaz. */
+/** EKS-1 (CEO 19.12.2026): sol menüde olmayan, erişiminiz olan sayfalar İdari Talebim'de tek kutuda; hiçbir sayfa kaybolmaz. EKS-10: kutu kapalı başlar, talep seçimi öndedir. */
 function DigerSayfalarim({ l, git }: { l: MenuOgesi[]; git: (s: string) => void }) {
   if (l.length === 0) return null;
-  return <><Bolum b="Diğer Sayfalarım" />
-    <div className="ozet diger-sayfalar">{l.map((m) => <button key={m.s} type="button" className="ds-oge" onClick={() => git(m.s)}><i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span></button>)}</div></>;
+  return <details className="ozet diger-sayfalar-kutu"><summary><span className="oz-bas">Diğer Sayfalarım</span><span className="oz-ek">{l.length} Sayfa</span></summary><Talimat b="Diğer Sayfalarım" />
+    <div className="diger-sayfalar">{l.map((m) => <button key={m.s} type="button" className="ds-oge" onClick={() => git(m.s)}><i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span></button>)}</div></details>;
 }
 
 // Menüde yalnız yetkili sayfalar görünür; asıl denetim sunucudadır (YG-988, YG-1113).
@@ -112,7 +112,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [deneme, setDeneme] = useState<DenemeVeri | null>(null);
   useEffect(() => { void istek<DenemeVeri>('/deneme/senaryolar').then(setDeneme).catch(() => setDeneme(null)); }, []);
   useEffect(() => { const f = (e: Event) => setSayfa((e as CustomEvent<Sayfa>).detail); window.addEventListener('sayfa-git', f); return () => window.removeEventListener('sayfa-git', f); }, []); // YG-1628
-  // EKS-1 (CEO 19.12.2026): LGM sol menüsü yalnız rolün asıl işi; erişimi olan diğer sayfalar İdari İşlemlerim altındaki "Diğer Sayfalarım" kutusunda.
+  // EKS-1 (CEO 19.12.2026): LGM sol menüsü yalnız rolün asıl işi; erişimi olan diğer sayfalar İdari Talebim altındaki "Diğer Sayfalarım" kutusunda.
   const lgmM = lgm ? lgmMenusu({ roller: ben.roller, izinler: ben.izinler, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) }) : { ana: [] as MenuOgesi[], idari: [] as MenuOgesi[] };
   // EKS-6 (CEO 19.12.2026): etkin rollerinden biri Muhasebe ve Finans Uzmanı olan kişide Bugün dört sekmeli Muhasebe ve Finans ekranıdır; sekmeler ayrı sayfa anahtarıdır (Geri ve bağlantılar için).
   const mf = lgm && mfEkraniVar({ roller: ben.roller, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) });
@@ -170,7 +170,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon /><YzSenaryo /></>,
     dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} /><DosyaArsivi /></>,
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
-    idari: <IdariIslemler ben={ben} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1
+    idari: <IdariIslemler ben={ben} git={(s) => git(s as Sayfa)} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1, EKS-10: İdari Talebim
     kvkk: <KvkkEkrani />,
     kataloglar: <><h1>Kataloglar ve Sözlükler</h1><IslemKatalogu /><FormKatalogu /><VeriSozlugu /><DurumSozlugu /></>, // EKS12-T3: salt okunur; düzenleme düğmeleri yalnız sunucunun yetkili saydığı rolde çıkar
     ek2: <><SigortaEk2 /><SigortaHesaplari /><KurumsalTanim /></>, // SEK-1: sigortacı bölümleri bir arada, kurumsal müşteri tanımı sonda
@@ -212,7 +212,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         <div className="ara-bag">
           <button className="ust-bag" onClick={() => git('bildirim')}><span className="ub-simge" aria-hidden="true">🔔</span> Bildirimler <em className={b > 0 ? 'sayi dolu' : 'sayi'} aria-label={`${b} okunmamış`}>{b}</em></button>{/* EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta */}
           <button className="ust-bag" onClick={() => git('mesaj')}><span className="ub-simge" aria-hidden="true">✉</span> Mesajlar <em className={(veri?.okunmamisMesaj ?? 0) > 0 ? 'sayi dolu' : 'sayi'}>{veri?.okunmamisMesaj ?? 0}</em></button>
-          {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} onClick={() => git('idari')}>İdari İşlemlerim</button>}
+          {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} onClick={() => git('idari')}>İdari Talebim</button>}{/* EKS-10 (CEO 19.12.2026): herkes için tek giriş */}
           <KuyrukGostergesi />
           <button className="ust-bag ub-uyari" onClick={() => setIhlal(!ihlal)}><span className="ub-simge" aria-hidden="true">⚠</span> Veri İhlali Bildir</button>
           <button className="ust-bag" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span> Profil</button>

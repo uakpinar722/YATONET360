@@ -110,7 +110,8 @@ export function bolumAc(bolum: string): boolean {
   const adaylar = [...document.querySelectorAll('.bolum, details > summary')];
   // EKS3-T6: görünen ad koddan arındırılmış olabilir; bölüm anahtarı (data-bolum) önce aranır.
   const el = adaylar.find((e) => (e as HTMLElement).dataset.bolum === bolum) ?? adaylar.find((e) => ad(e) === bolum) ?? adaylar.find((e) => (e.textContent ?? '').trim().startsWith(bolum));
-  if (!el) return false;
+  // EKS-10: İdari Talebim'de form yalnız türü seçilince açılır; bölüm henüz yoksa türün seçim düğmesine basılır, sonraki denemede açılan form bulunur.
+  if (!el) { [...document.querySelectorAll<HTMLElement>('[data-secim]')].find((e) => e.dataset.secim === bolum && e.getAttribute('aria-pressed') !== 'true')?.click(); return false; }
   for (let p: HTMLDetailsElement | null = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return true;

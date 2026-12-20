@@ -9,7 +9,7 @@ const TEST: [string, string][] = [['temsiliIsAkisi', 'Temsilî İş Akışı'], 
 /**
  * YG-1368, YG-1284: kesinti ve platform dışı işlem düzeni; geçici referansların sisteme geri girişi.
  * EKS-4 (CEO 19.12.2026): kesinti bilgisi tek yerde. yonetim: kesinti açma, referans üretme ve kapatma yalnız Bilgi Güvenliği ve BT sayfasında
- * (sunucuda yöneten roller: Bilgi İşlem Uzmanı, Ticari İşler Direktörü). kisisel: kişiye üretilen geçici referansların sisteme geri girişi yalnız İdari İşlemlerim'de.
+ * (sunucuda yöneten roller: Bilgi İşlem Uzmanı, Ticari İşler Direktörü). kisisel: kişiye üretilen geçici referansların sisteme geri girişi yalnız İdari Talebim'de.
  */
 export function Kesinti({ kapsam }: { kapsam: 'yonetim' | 'kisisel' }) {
   const [v, setV] = useState<V | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');

@@ -5,18 +5,18 @@
  * Her sayfanın iki kuralı vardır:
  * - erisim: sayfayı kim açabilir. Bölümlerinin API'de açık olduğu rollerin birleşimidir (MOD-1); bir bölümün rol kuralı değişirse
  *   bu liste de güncellenir (değişiklik yayılımı). Asıl yetki denetimi her uç noktada sunucudadır (YG-988).
- * - ana: sayfa kimin sol menüsünde durur. Erişimi olup sol menüde olmayan sayfa kaybolmaz; İdari İşlemlerim sayfasının başındaki
+ * - ana: sayfa kimin sol menüsünde durur. Erişimi olup sol menüde olmayan sayfa kaybolmaz; İdari Talebim sayfasının başındaki
  *   "Diğer Sayfalarım" kutusuna taşınır (hiçbir işlev silinmez, yalnız yeri değişir).
  * Sistem Ayarları, Yönetim ve Raporlar ve Duyuru Yayımla yalnız bir bölümünde yazma veya okuma yetkisi olan rollere açıktır (EKS-1).
- * EKS12-T2 (CEO 20.12.2026): Dosyalar, dosya işi olmayan altı rolde (DOSYASIZ) sol menüde değil İdari İşlemlerim altındadır; kişinin etkin
+ * EKS12-T2 (CEO 20.12.2026): Dosyalar, dosya işi olmayan altı rolde (DOSYASIZ) sol menüde değil İdari Talebim altındadır; kişinin etkin
  *   rollerinden (asıl, ikiz görev, vekâlet) biri dosya işi yapıyorsa Dosyalar sol menüde kalır.
  * EKS12-T3 (CEO 20.12.2026): İşlem ve Form Kataloğu ile Veri ve Durum Sözlüğü tüm LGM rollerine salt okunur "Kataloglar ve Sözlükler" sayfasında açıktır
  *   (14.12.2026 "kataloglar herkese açık" kararı; mevcut okuma uç noktaları, düzenleme denetimi sunucuda).
  * EKS-4 (CEO 19.12.2026): Teklif Performansı ile Teklif Statü Geçişleri tek sayfadır (teklifperf); eski teklifgecis bağlantısı aynı sayfayı açar.
- * Nöbet ile Acil tek sayfadır; Erişim Talebi, Vekâlet, Toplantılar, Periyodik İşler, Eğitim ve Akademi ve Simülasyon İdari İşlemlerim altındadır.
+ * Nöbet ile Acil tek sayfadır; Erişim Talebi, Vekâlet, Toplantılar, Periyodik İşler, Eğitim ve Akademi ve Simülasyon İdari Talebim altındadır.
  * EKS-6 (CEO 19.12.2026): Muhasebe ve Finans Uzmanı tek ekranda çalışır; Bugün dört sekmeli ekrandır (Bugün, Teklif ve Proforma, Ödeme Hazırlığı, Tahsilat ve Mutabakat;
  *   MuhasebeFinans.tsx). Çözüm Ortağı ve Tedarikçi Ödemeleri sayfası Ödeme Hazırlığı sekmesine taşındı (ayrı menü öğesi yok, eski bağlantı sekmeyi açar).
- *   MF Uzmanının sol menüsü Bugün, Dosyalar, Nöbet ve Acil; Göstergeler ve Bütçe, Sistem Ayarları ve Teklif Performansı İdari İşlemlerim altında (Diğer Sayfalarım).
+ *   MF Uzmanının sol menüsü Bugün, Dosyalar, Nöbet ve Acil; Göstergeler ve Bütçe, Sistem Ayarları ve Teklif Performansı İdari Talebim altında (Diğer Sayfalarım).
  *   Kişinin başka etkin rolü varsa o rolün öğeleri menüde kalır (etkin rollerin birleşimi, EKS12-T2).
  */
 
@@ -87,7 +87,7 @@ const KURALLAR: Kural[] = [
   { s: 'eskalasyon', ad: 'Beklemede Eskalasyonları', ik: '▤', erisim: liste(KONU_ROLLERI.eskalasyon), ana: [GMY, TOD, OPM] },
   { s: 'sozsure', ad: 'Sözleşme Şartları', ik: '⏱', erisim: liste(KONU_ROLLERI.sozsure), ana: [MPG] },
   { s: 'karnepar', ad: 'Karne Parametreleri', ik: '⚙', erisim: liste([TOD]), ana: 'hepsi' },
-  // EKS-1: kişinin kendi idari işleri; sol menüde değil, İdari İşlemlerim altında.
+  // EKS-1: kişinin kendi idari işleri; sol menüde değil, İdari Talebim altında.
   { s: 'erisim', ad: 'Erişim Talebi', ik: '＋', erisim: herkes, ana: [] },
   { s: 'vekalet', ad: 'Vekâlet', ik: '⇄', erisim: herkes, ana: [] },
   { s: 'toplanti', ad: 'Toplantılar', ik: '▦', erisim: herkes, ana: [] },
@@ -98,10 +98,10 @@ const KURALLAR: Kural[] = [
   { s: 'duyuru', ad: 'Duyuru Yayımla', ik: '📣', erisim: (g) => g.roller.some((r) => DUYURU_KADEME.includes(r.kademe ?? '')), ana: [] },
 ];
 
-/** İdari İşlemlerim altındaki kişisel sayfaların sırası (önce en sık kullanılan). */
+/** İdari Talebim altındaki kişisel sayfaların sırası (önce en sık kullanılan). */
 const IDARI_SIRA = ['toplanti', 'vekalet', 'erisim', 'periyodik', 'egitim', 'simulasyon', 'kataloglar', 'duyuru'];
 
-/** LGM iç kullanıcısının sol menüsü (ana) ve İdari İşlemlerim altındaki diğer sayfaları (idari). */
+/** LGM iç kullanıcısının sol menüsü (ana) ve İdari Talebim altındaki diğer sayfaları (idari). */
 export function lgmMenusu(g: MenuGirdisi): { ana: MenuOgesi[]; idari: MenuOgesi[] } {
   const adlar = [...new Set([...g.roller.map((r) => r.rol_adi), ...(g.vekaletRolleri ?? [])])]; // etkin roller: asıl, ikiz görev ve vekâlet
   const rolde = (l: readonly string[]) => adlar.some((r) => l.includes(r));

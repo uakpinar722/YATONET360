@@ -72,9 +72,9 @@ export function SayfaAciklama({ sayfa }: { sayfa: string }) {
 const TUR = [
   { b: 'Sıradaki Adımınız', m: 'Bugün sayfasının en üstündeki kart sizden beklenen en acil işi tek cümleyle yazar; düğmeye basınca o işe gidersiniz. Altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir; boş kutu gösterilmez.' }, // EKS-2
   { b: 'Süre Uyarıları', m: 'Süresi geçen ve yaklaşan işleriniz burada önceliğe göre görünür; tüm listelerde önce süresi geçenler, sonra Kritik ve süresi yaklaşanlar gelir.' },
-  { b: 'Sekmeler', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. Toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar üst çubuktaki İdari İşlemlerim altındadır.' }, // EKS-1
+  { b: 'Sekmeler', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. İzin, masraf ve seyahat gibi taleplerinizi üst çubuktaki İdari Talebim\'den açarsınız; toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar da oradadır.' }, // EKS-1, EKS-10
   { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' },
-  { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken İdari İşlemlerim altındaki Vekâlet sayfasından vekil tanımlarsınız.' }, // EKS-1
+  { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken İdari Talebim altındaki Vekâlet sayfasından vekil tanımlarsınız.' }, // EKS-1
 ];
 const TUR_ANAHTAR = 'yatonet-ilk-tur-bitti';
 /**

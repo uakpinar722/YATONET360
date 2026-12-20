@@ -17,6 +17,8 @@ export function bolumeGit(bolum: string, sure = 3000): Promise<boolean> {
         if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
         el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); coz(true); return;
       }
+      // EKS-10: İdari Talebim'de form yalnız türü seçilince açılır; bölüm henüz yoksa türün seçim düğmesine basılır.
+      [...document.querySelectorAll<HTMLElement>('main [data-secim]')].find((x) => x.dataset.secim === bolum && x.getAttribute('aria-pressed') !== 'true')?.click();
       if (Date.now() - bas > sure) { coz(false); return; }
       setTimeout(dene, 150);
     };
