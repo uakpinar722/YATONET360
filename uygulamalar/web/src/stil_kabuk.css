@@ -1623,3 +1623,10 @@ details.katla.bekleyenli { border-left-color: var(--hata); }
 details.kayit-satir { margin: 6px 0; }
 details.kayit-satir > summary { font-weight: 600; font-size: 14.5px; }
 details.kayit-satir[open] .btn2 { margin-top: 8px; }
+/* EKS-2b (CEO 19.12.2026): Bugün sayfasında aynı türden kartlar tek satırda sayıyla; açılınca en acil 3 kart, kalanı Tümünü Göster ile. Çok rollü kişide rol panoları kapalı başlar. */
+details.kart-grup > summary .rozet { margin-left: 6px; }
+details.kart-grup[open] > summary { margin-bottom: 8px; }
+.grup-tumu { margin: 6px 0 2px; }
+.grup-tumu .btn2 { margin: 0; }
+details.rol-pano > summary .kt-ad { font-weight: 700; }
+.rol-pano-govde > .bolum:first-child { margin-top: 4px; }

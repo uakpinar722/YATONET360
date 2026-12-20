@@ -597,7 +597,7 @@
    {
     "kod": "A10-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A10-2",
@@ -705,7 +705,7 @@
    {
     "kod": "A11-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdahale gereken konuları ve gözetiminizdeki dosyaların iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdahale gereken konuları ve gözetiminizdeki dosyaların iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A11-2",
@@ -790,7 +790,7 @@
    {
     "kod": "A12-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve ekibin iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve ekibin iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A12-2",
@@ -882,7 +882,7 @@
    {
     "kod": "A13-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, nöbet çağrılarını, atama bekleyen talepleri, kapasite ve dosya uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, nöbet çağrılarını, atama bekleyen talepleri, kapasite ve dosya uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A13-2",
@@ -975,7 +975,7 @@
    {
     "kod": "A14-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A14-2",
@@ -1063,7 +1063,7 @@
    {
     "kod": "A15-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A15-2",
@@ -1158,7 +1158,7 @@
    {
     "kod": "A16-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları ve müdürlük uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları ve müdürlük uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A16-2",
@@ -1253,7 +1253,7 @@
    {
     "kod": "A17-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, müdürlük uyarılarını, iş emirlerinin durumunu, atama bekleyen dosyaları ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, müdürlük uyarılarını, iş emirlerinin durumunu, atama bekleyen dosyaları ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A17-2",
@@ -1347,7 +1347,7 @@
    {
     "kod": "A18-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A18-2",
@@ -1434,7 +1434,7 @@
    {
     "kod": "A19-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, dağıtım bekleyen talepleri, onayınızı bekleyen kayıtları ve ekibinizin sipariş durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, dağıtım bekleyen talepleri, onayınızı bekleyen kayıtları ve ekibinizin sipariş durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A19-2",
@@ -1515,7 +1515,7 @@
    {
     "kod": "A20-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve sipariş durumlarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve sipariş durumlarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A20-2",
@@ -1597,7 +1597,7 @@
    {
     "kod": "A21-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A21-2",
@@ -1680,7 +1680,7 @@
    {
     "kod": "A22-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A22-2",
@@ -1758,7 +1758,7 @@
    {
     "kod": "A23-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A23-2",
@@ -1852,7 +1852,7 @@
    {
     "kod": "A24-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, atama bekleyen dosyaları, onayınızı bekleyen kayıtları ve ekibinizin süre uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, atama bekleyen dosyaları, onayınızı bekleyen kayıtları ve ekibinizin süre uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A24-2",
@@ -1939,7 +1939,7 @@
    {
     "kod": "A25-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A25-2",
@@ -2020,7 +2020,7 @@
    {
     "kod": "A26-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A26-2",
@@ -2104,7 +2104,7 @@
    {
     "kod": "A27-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A27-2",
@@ -2189,7 +2189,7 @@
    {
     "kod": "A28-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A28-2",
@@ -2273,7 +2273,7 @@
    {
     "kod": "A29-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, personel uyarılarını ve gözden geçirmeleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, personel uyarılarını ve gözden geçirmeleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A29-2",
@@ -2359,7 +2359,7 @@
    {
     "kod": "A30-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A30-2",
@@ -2441,7 +2441,7 @@
    {
     "kod": "A31-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A31-2",
@@ -2525,7 +2525,7 @@
    {
     "kod": "A32-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A32-2",
@@ -2607,7 +2607,7 @@
    {
     "kod": "A33-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, uygulamanızı bekleyen onaylı talepleri, yedek ve izleme özetini ve günlük görevlerinizi tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, uygulamanızı bekleyen onaylı talepleri, yedek ve izleme özetini ve günlük görevlerinizi tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A33-2",
@@ -2692,7 +2692,7 @@
    {
     "kod": "A34-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A34-2",
@@ -2794,7 +2794,7 @@
    {
     "kod": "A35-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil olayları, süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, ekibinizin süre durumunu ve Sistem Öz Denetimi özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil olayları, süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, ekibinizin süre durumunu ve Sistem Öz Denetimi özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A35-2",
@@ -2894,7 +2894,7 @@
    {
     "kod": "A36-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A36-2",
@@ -2999,7 +2999,7 @@
    {
     "kod": "A37-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Paydaş Yönetimi Uzmanına dağıtılacak işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Paydaş Yönetimi Uzmanına dağıtılacak işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A37-2",
@@ -3103,7 +3103,7 @@
    {
     "kod": "A38-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A38-2",
@@ -3204,7 +3204,7 @@
    {
     "kod": "A39-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bekleyen kayıtları, gelen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bekleyen kayıtları, gelen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A39-2",
@@ -3317,7 +3317,7 @@
    {
     "kod": "A40-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A40-2",
@@ -3430,7 +3430,7 @@
    {
     "kod": "A41-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A41-2",
@@ -3543,7 +3543,7 @@
    {
     "kod": "A42-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A42-2",
@@ -3643,7 +3643,7 @@
    {
     "kod": "A43-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan atamaları, atama bekleyen kontrol noktalarını, ilk kademe olarak onayınızı bekleyen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan atamaları, atama bekleyen kontrol noktalarını, ilk kademe olarak onayınızı bekleyen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A43-2",
@@ -3733,7 +3733,7 @@
    {
     "kod": "A44-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, silsilede onayınızı bekleyen talepleri, müdürlük uyarılarını ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, silsilede onayınızı bekleyen talepleri, müdürlük uyarılarını ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A44-2",
@@ -3832,7 +3832,7 @@
    {
     "kod": "A45-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil kalite olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, gelen işleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil kalite olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, gelen işleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A45-2",
@@ -3940,7 +3940,7 @@
    {
     "kod": "A46-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A46-2",
@@ -4046,7 +4046,7 @@
    {
     "kod": "A47-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan denetim işlerinizi, size atanan denetimleri, kanıt taleplerinizi ve Müdüre sunduğunuz taslakları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada süresi yaklaşan denetim işlerinizi, size atanan denetimleri, kanıt taleplerinizi ve Müdüre sunduğunuz taslakları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A47-2",
@@ -4140,7 +4140,7 @@
    {
     "kod": "A48-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil tespitleri, süresi yaklaşan işlerinizi, incelemenizi bekleyen taslak raporları, ekibinize ilişkin kararları ve CEO’ya sunduğunuz kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil tespitleri, süresi yaklaşan işlerinizi, incelemenizi bekleyen taslak raporları, ekibinize ilişkin kararları ve CEO’ya sunduğunuz kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A48-2",
@@ -4237,7 +4237,7 @@
    {
     "kod": "A49-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A49-2",
@@ -4336,7 +4336,7 @@
    {
     "kod": "A50-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A50-2",
@@ -4431,7 +4431,7 @@
    {
     "kod": "A51-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil veri ve haciz olaylarını, süresi yaklaşan işlerinizi, onayınızı ve görüşünüzü bekleyen kayıtları, ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil veri ve haciz olaylarını, süresi yaklaşan işlerinizi, onayınızı ve görüşünüzü bekleyen kayıtları, ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A51-2",
@@ -4542,7 +4542,7 @@
    {
     "kod": "A52-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A52-2",
@@ -4640,7 +4640,7 @@
    {
     "kod": "A53-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil iletişim olaylarını, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, ekibinizin süre durumunu ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada acil iletişim olaylarını, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, ekibinizin süre durumunu ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A53-2",
@@ -4755,7 +4755,7 @@
    {
     "kod": "A54-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
+    "aciklama": "Bu sayfada itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A54-2",
