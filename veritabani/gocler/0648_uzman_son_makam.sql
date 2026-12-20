@@ -25,3 +25,5 @@ INSERT INTO denetim_izi (aktor_ref, eylem, nesne_turu, nesne_kimligi, eski_deger
 SELECT NULL, 'Uzman Son Makam Direktöre Aktarıldı', g.tur, g.kimlik::text, jsonb_build_object('zincir', to_jsonb(g.eski_zincir), 'kademe', g.eski_kademe), jsonb_build_object('zincir', to_jsonb(g.yeni_zincir), 'kademe', g.yeni_kademe),
   'Sistem', 'Başarılı', 'EKS6-T1 (CEO 20.12.2026, R01): uzmanlar onay vermez; son onay rolün bağlı olduğu makama aktarıldı (0648).', ''
 FROM guncel g;
+-- Göç sözleşmesi (YG-1123): veri aktarımının uygulandığını gösteren kalıcı işaret; geri dönüşte kaldırılır.
+COMMENT ON COLUMN is_karti.zincir IS 'Onay makamları sırası. EKS6-T1 (0648): son makam Uzman kademesinde olamaz; rolün bağlı olduğu makam sona eklenir.';

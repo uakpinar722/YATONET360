@@ -7,4 +7,5 @@ WITH iz AS (
   RETURNING k.kimlik, k.tur
 )
 INSERT INTO denetim_izi (aktor_ref, eylem, nesne_turu, nesne_kimligi, kaynak_kanal, sonuc, gerekce, butunluk_degeri)
-SELECT NULL, 'Uzman Son Makam Aktarımı Geri Alındı', g.tur, g.kimlik::text, 'Sistem', 'Başarılı', '0648 geri dönüş', '' FROM geri;
+SELECT NULL, 'Uzman Son Makam Aktarımı Geri Alındı', g.tur, g.kimlik::text, 'Sistem', 'Başarılı', '0648 geri dönüş', '' FROM geri g;
+COMMENT ON COLUMN is_karti.zincir IS NULL;

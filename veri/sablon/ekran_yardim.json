@@ -1680,22 +1680,22 @@
    {
     "kod": "A22-1",
     "ad": "Bugün",
-    "aciklama": "Bu sekmede süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır."
    },
    {
     "kod": "A22-2",
     "ad": "Teklif ve Proforma",
-    "aciklama": "Bu sekmede teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz."
+    "aciklama": "Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz."
    },
    {
     "kod": "A22-3",
     "ad": "Ödeme Hazırlığı",
-    "aciklama": "Bu sekmede çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlar, ödemeleri listeye alıp onaya gönderirsiniz. Acil ödemeyi siz hazırlarsınız; ikinci kontrolü Ticari İşler Direktörü yapar, onayı Genel Müdür Yardımcısı verir. Onaydan sonra bankada ödeyip işlem referansını girersiniz."
+    "aciklama": "Bu sayfada çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlar, ödemeleri listeye alıp onaya gönderirsiniz. Acil ödemeyi siz hazırlarsınız; ikinci kontrolü Ticari İşler Direktörü yapar, onayı Genel Müdür Yardımcısı verir. Onaydan sonra bankada ödeyip işlem referansını girersiniz."
    },
    {
     "kod": "A22-4",
     "ad": "Tahsilat ve Mutabakat",
-    "aciklama": "Bu sekmede vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka hareketlerini, mali erken uyarıları, sigorta toplu ödemesini, aylık sigorta mutabakatını ve kurumsal cari hesap mutabakatını, ön muhasebe kayıtlarını ve KDV iade dosyalarını izler ve kaydedersiniz."
+    "aciklama": "Bu sayfada vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka hareketlerini, mali erken uyarıları, sigorta toplu ödemesini, aylık sigorta mutabakatını ve kurumsal cari hesap mutabakatını, ön muhasebe kayıtlarını ve KDV iade dosyalarını izler ve kaydedersiniz."
    }
   ],
   "dugmeler": {

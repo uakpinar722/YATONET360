@@ -81,7 +81,10 @@ describe('hesap kurtarma (YG-1156, A32-3)', () => {
     expect((await sup.query(`SELECT durum FROM hesap_kurtarma WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('İade Edildi');
     expect((await ist('GET', '/api/bugun', d)).json().iade.map((x: any) => x.kimlik)).toContain(k.kimlik);
     await ist('POST', `/api/is/${k.kimlik}/karar`, d, { karar: 'Yeniden Gönder' });
-    await ist('POST', `/api/is/${k.kimlik}/karar`, si, { karar: 'Onayla' });
+    // EKS6-T1 (CEO 20.12.2026, R01): Paydaş Yönetimi Uzmanı teyit eder (Onaya Gönder); son onay bağlı olduğu Strateji ve Paydaş İlişkileri Direktöründedir.
+    expect((await ist('POST', `/api/is/${k.kimlik}/karar`, si, { karar: 'Onaya Gönder' })).statusCode).toBe(200);
+    expect((await sup.query(`SELECT durum FROM hesap_kurtarma WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).not.toBe('Uygulandı');
+    await ist('POST', `/api/is/${k.kimlik}/karar`, await gir('strateji' + D), { karar: 'Onayla' });
     expect((await sup.query(`SELECT durum FROM hesap_kurtarma WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('Uygulandı');
   });
   it('makamı olmayan onaylayamaz; yetkisiz rol kurtarma açamaz, kullanıcı arayamaz', async () => {

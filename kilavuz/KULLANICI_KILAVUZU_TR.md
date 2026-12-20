@@ -916,19 +916,19 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sekmede süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır.
+Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır.
 
 ### Teklif ve Proforma
 
-Bu sekmede teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz.
+Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz.
 
 ### Ödeme Hazırlığı
 
-Bu sekmede çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlar, ödemeleri listeye alıp onaya gönderirsiniz. Acil ödemeyi siz hazırlarsınız; ikinci kontrolü Ticari İşler Direktörü yapar, onayı Genel Müdür Yardımcısı verir. Onaydan sonra bankada ödeyip işlem referansını girersiniz.
+Bu sayfada çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlar, ödemeleri listeye alıp onaya gönderirsiniz. Acil ödemeyi siz hazırlarsınız; ikinci kontrolü Ticari İşler Direktörü yapar, onayı Genel Müdür Yardımcısı verir. Onaydan sonra bankada ödeyip işlem referansını girersiniz.
 
 ### Tahsilat ve Mutabakat
 
-Bu sekmede vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka hareketlerini, mali erken uyarıları, sigorta toplu ödemesini, aylık sigorta mutabakatını ve kurumsal cari hesap mutabakatını, ön muhasebe kayıtlarını ve KDV iade dosyalarını izler ve kaydedersiniz.
+Bu sayfada vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka hareketlerini, mali erken uyarıları, sigorta toplu ödemesini, aylık sigorta mutabakatını ve kurumsal cari hesap mutabakatını, ön muhasebe kayıtlarını ve KDV iade dosyalarını izler ve kaydedersiniz.
 
 ### Düğmeler
 
