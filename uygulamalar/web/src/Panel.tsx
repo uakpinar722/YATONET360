@@ -45,11 +45,15 @@ import { DenemeSenaryolari, type DenemeVeri } from './DenemeSenaryolari';
 import { damga, tarihSaat } from './bicim';
 import { Hatirlatma } from './Hatirlatma';
 import { ZorunluUyari } from './ZorunluUyari';
+import { IslemKatalogu } from './IslemKatalogu';
+import { FormKatalogu } from './FormKatalogu';
+import { VeriSozlugu } from './VeriUyum';
+import { DurumSozlugu } from './DurumSozlugu';
 import { lgmMenusu, type MenuOgesi } from './menuKurgusu';
 import { Bolum } from './BolumAciklama';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
-type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme';
+type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar';
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
 
@@ -151,6 +155,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
     idari: <IdariIslemler ben={ben} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1
     kvkk: <KvkkEkrani />,
+    kataloglar: <><h1>Kataloglar ve Sözlükler</h1><IslemKatalogu /><FormKatalogu /><VeriSozlugu /><DurumSozlugu /></>, // EKS12-T3: salt okunur; düzenleme düğmeleri yalnız sunucunun yetkili saydığı rolde çıkar
     ek2: <><SigortaEk2 /><SigortaHesaplari /><KurumsalTanim /></>, // SEK-1: sigortacı bölümleri bir arada, kurumsal müşteri tanımı sonda
     firmaisemri: <FirmaAna ben={ben} bolum="isemri" />,
     karnepar: <KarneParametreleri />,

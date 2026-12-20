@@ -8,6 +8,10 @@
  * - ana: sayfa kimin sol menüsünde durur. Erişimi olup sol menüde olmayan sayfa kaybolmaz; İdari İşlemlerim sayfasının başındaki
  *   "Diğer Sayfalarım" kutusuna taşınır (hiçbir işlev silinmez, yalnız yeri değişir).
  * Sistem Ayarları, Yönetim ve Raporlar ve Duyuru Yayımla yalnız bir bölümünde yazma veya okuma yetkisi olan rollere açıktır (EKS-1).
+ * EKS12-T2 (CEO 20.12.2026): Dosyalar, dosya işi olmayan altı rolde (DOSYASIZ) sol menüde değil İdari İşlemlerim altındadır; kişinin etkin
+ *   rollerinden (asıl, ikiz görev, vekâlet) biri dosya işi yapıyorsa Dosyalar sol menüde kalır.
+ * EKS12-T3 (CEO 20.12.2026): İşlem ve Form Kataloğu ile Veri ve Durum Sözlüğü tüm LGM rollerine salt okunur "Kataloglar ve Sözlükler" sayfasında açıktır
+ *   (14.12.2026 "kataloglar herkese açık" kararı; mevcut okuma uç noktaları, düzenleme denetimi sunucuda).
  * Nöbet ile Acil tek sayfadır; Erişim Talebi, Vekâlet, Toplantılar, Periyodik İşler, Eğitim ve Akademi ve Simülasyon İdari İşlemlerim altındadır.
  */
 
@@ -42,7 +46,9 @@ export const KONU_ROLLERI = {
 /** YG-560, YG-561: duyuruyu Müdür ve üstü kademe yayımlar (Müdür Yardımcısı yalnız dış kapsamı onaya gönderir); sunucu kuralıyla aynı. */
 const DUYURU_KADEME = ['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müdür', 'Müdür Yardımcısı'];
 
-type Ana = readonly string[] | 'hepsi';
+type Ana = readonly string[] | 'hepsi' | ((adlar: string[]) => boolean);
+/** EKS12-T2: dosya işi olmayan roller; bu rollerin dışında bir etkin rolü olan kişide Dosyalar sol menüde kalır. */
+export const DOSYASIZ: readonly string[] = [BIU, IKU, IIU, ASISTAN, PYU, HUU];
 interface Kural { s: string; ad: string; ik: string; erisim: (g: MenuGirdisi, rolde: (l: readonly string[]) => boolean) => boolean; ana: Ana }
 const herkes = () => true;
 const liste = (l: readonly string[]) => (_g: MenuGirdisi, rolde: (l: readonly string[]) => boolean) => rolde(l);
@@ -53,7 +59,7 @@ const KURALLAR: Kural[] = [
   { s: 'ana', ad: 'Bugün', ik: '☀', erisim: herkes, ana: 'hepsi' },
   { s: 'ceodiger', ad: 'Diğer İşlerim', ik: '☰', erisim: (g) => g.roller.some((r) => r.rol_adi === CEO && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan')), ana: 'hepsi' }, // CEO 18.12.2026
   { s: 'saha', ad: 'Saha', ik: '⚓', erisim: liste([SK]), ana: 'hepsi' }, // YG-1609 (A23)
-  { s: 'dosya', ad: 'Dosyalar', ik: '▣', erisim: herkes, ana: 'hepsi' },
+  { s: 'dosya', ad: 'Dosyalar', ik: '▣', erisim: herkes, ana: (adlar) => adlar.some((r) => !DOSYASIZ.includes(r)) }, // EKS12-T2
   { s: 'nobet', ad: 'Nöbet ve Acil', ik: '✚', erisim: herkes, ana: 'hepsi' }, // EKS-1: Nöbet ve Acil tek sayfa
   { s: 'atama', ad: 'Atama', ik: '⇢', erisim: (g) => (g.vekaletRolleri ?? []).some((r) => [OPM, TM].includes(r)), ana: 'hepsi' }, // YG-1583, YG-1587: yalnız vekâlette
   { s: 'ticgosterge', ad: 'Göstergeler ve Bütçe', ik: '▤', erisim: liste(KONU_ROLLERI.mali), ana: [CEO, GMY, TID, TOD, MFU] }, // YG-1613
@@ -84,21 +90,22 @@ const KURALLAR: Kural[] = [
   { s: 'periyodik', ad: 'Periyodik İşler', ik: '↻', erisim: herkes, ana: [] },
   { s: 'egitim', ad: 'Eğitim ve Akademi', ik: '🎓', erisim: herkes, ana: [] },
   { s: 'simulasyon', ad: 'Simülasyon', ik: '▶', erisim: herkes, ana: [] },
+  { s: 'kataloglar', ad: 'Kataloglar ve Sözlükler', ik: '▤', erisim: herkes, ana: [] }, // EKS12-T3: salt okunur
   { s: 'duyuru', ad: 'Duyuru Yayımla', ik: '📣', erisim: (g) => g.roller.some((r) => DUYURU_KADEME.includes(r.kademe ?? '')), ana: [] },
 ];
 
 /** İdari İşlemlerim altındaki kişisel sayfaların sırası (önce en sık kullanılan). */
-const IDARI_SIRA = ['toplanti', 'vekalet', 'erisim', 'periyodik', 'egitim', 'simulasyon', 'duyuru'];
+const IDARI_SIRA = ['toplanti', 'vekalet', 'erisim', 'periyodik', 'egitim', 'simulasyon', 'kataloglar', 'duyuru'];
 
 /** LGM iç kullanıcısının sol menüsü (ana) ve İdari İşlemlerim altındaki diğer sayfaları (idari). */
 export function lgmMenusu(g: MenuGirdisi): { ana: MenuOgesi[]; idari: MenuOgesi[] } {
-  const adlar = g.roller.map((r) => r.rol_adi);
+  const adlar = [...new Set([...g.roller.map((r) => r.rol_adi), ...(g.vekaletRolleri ?? [])])]; // etkin roller: asıl, ikiz görev ve vekâlet
   const rolde = (l: readonly string[]) => adlar.some((r) => l.includes(r));
   const ana: MenuOgesi[] = []; const idari: MenuOgesi[] = [];
   for (const k of KURALLAR) {
     if (!k.erisim(g, rolde)) continue;
     const oge = { s: k.s, ad: k.ad, ik: k.ik };
-    (k.ana === 'hepsi' || rolde(k.ana) ? ana : idari).push(oge);
+    (k.ana === 'hepsi' || (typeof k.ana === 'function' ? k.ana(adlar) : rolde(k.ana)) ? ana : idari).push(oge);
   }
   const sira = (s: string) => { const i = IDARI_SIRA.indexOf(s); return i < 0 ? -1 : i; };
   idari.sort((x, z) => sira(x.s) - sira(z.s) || x.ad.localeCompare(z.ad, 'tr')); // rol sayfaları önce (harf sırası), kişisel idari sayfalar sonra
@@ -108,5 +115,5 @@ export function lgmMenusu(g: MenuGirdisi): { ana: MenuOgesi[]; idari: MenuOgesi[
 /** EKS-2: boş Bugün ekranında "İlk Adım" düğmesinin götüreceği asıl iş sayfası (Bugün dışındaki ilk rol sayfası; yoksa Dosyalar). */
 export function asilIsSayfasi(g: MenuGirdisi): MenuOgesi {
   const { ana } = lgmMenusu(g);
-  return ana.find((m) => !['ana', 'ceodiger', 'dosya', 'nobet', 'atama'].includes(m.s)) ?? ana.find((m) => m.s === 'dosya')!;
+  return ana.find((m) => !['ana', 'ceodiger', 'dosya', 'nobet', 'atama'].includes(m.s)) ?? ana.find((m) => m.s === 'dosya') ?? ana[0]!;
 }

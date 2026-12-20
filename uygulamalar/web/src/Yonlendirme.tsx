@@ -45,6 +45,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   toplanti: 'Bu sayfada toplantılar planlanır, gündem ve kararlar kayda geçer.',
   moduller: 'Bu sayfada YATONET 360 modülleri ve her birinin bulunduğu sayfa ile bölüm yer alır; düğme sizi doğrudan o bölüme götürür.',
   idari: 'Bu sayfada izin, masraf, seyahat ve idari talepleriniz ile en üstte Diğer Sayfalarım kutusunda toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız yer alır.', // EKS-1
+  kataloglar: 'Bu sayfada işlem kataloğu, belge kataloğu, veri sözlüğü ve durum sözlüğü salt okunur olarak yer alır; değişikliği yetkili rol Sistem Ayarları ve Parametreler sayfasından yapar.', // EKS12-T3
   kvkk: 'Bu sayfada kişisel veri başvuruları, saklama ve ihlal kayıtları yönetilir.',
   bildirim: 'Bu sayfada size gelen bildirimler listelenir; okunanlar işaretlenir.',
   profil: 'Bu sayfada iletişim bilgileriniz, dil tercihiniz ve izinleriniz yer alır.',

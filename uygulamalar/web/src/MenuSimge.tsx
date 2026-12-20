@@ -46,7 +46,7 @@ const ESLE: Record<string, string> = {
   ana: 'bugun', moduller: 'moduller', dosya: 'dosya', nobet: 'nobetay', acil: 'acil', egitim: 'egitim', simulasyon: 'simulasyon', deneme: 'deneme', periyodik: 'periyodik', atama: 'atama', ticgosterge: 'gosterge', tickapanis: 'tahsilat', sicil: 'sicil', roller: 'roller', iz: 'iz',
   erisimrol: 'anahtar', kurtarma: 'anahtar', erisim: 'erisim', vekalet: 'vekalet', duyuru: 'duyuru', toplanti: 'toplanti', kvkk: 'kvkk', tedodeme: 'odeme', teklifperf: 'grafik',
   teklifgecis: 'gecis', eskalasyon: 'eskalasyon', sozsure: 'sure', karnepar: 'ayar', firmaisemri: 'isemri', gunluk: 'gunluk', kartela: 'kartela', tedsiparis: 'siparis', tedteklif: 'teklif',
-  ayarlar: 'ayar', bt: 'anahtar', hukuk: 'kvkk', yonetim: 'grafik', ik: 'yetki', paydas: 'duyuru', // MOD-1
+  ayarlar: 'ayar', kataloglar: 'roller', bt: 'anahtar', hukuk: 'kvkk', yonetim: 'grafik', ik: 'yetki', paydas: 'duyuru', // MOD-1
   belgelerim: 'belge', yenitalep: 'yeni', bildirim: 'bildirim', yetkilerim: 'yetki', yetkibelge: 'belge', saha: 'saha',
 };
 export function MenuSimge({ sayfa }: { sayfa: string }) {
