@@ -1950,7 +1950,7 @@ describe('istenecek belge listesi (YG-1439)', () => {
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu) VALUES ($1, 'Özet Deneme', 'Çözüm Ortağı') RETURNING kimlik`, [`OZ-${Date.now()}`])).rows[0].kimlik;
     expect((await o.ist('GET', `/api/firma/${f}/ozet`, await o.gir('ds'))).statusCode).toBe(404);
     const r = await o.ist('GET', `/api/firma/${f}/ozet`, await o.gir('sc')); expect(r.statusCode, r.body).toBe(200);
-    expect(Object.keys(r.json())).toEqual(['kimlik', 'sozlesmeler', 'branslar', 'belgeler', 'tesisler', 'kapasite', 'sayilar']);
+    expect(Object.keys(r.json())).toEqual(['kimlik', 'bekleyenOneri', 'sozlesmeler', 'branslar', 'belgeler', 'tesisler', 'kapasite', 'sayilar']);
     expect(r.json().sayilar.toplam_is_emri).toBe(0);
   });
   it('sigorta kullanıcısı şirket kaydına bağlanır (YG-1758)', async () => {
