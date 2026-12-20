@@ -1597,3 +1597,29 @@ main .adim-govde .bolum::before { content: none; }
 /* EKS-2: Sıradaki Adımınız kartında bekleyen iş yoksa İlk Adım satırı kartın içinde */
 .sirada .ilk-adim { margin: 10px 0 0; }
 @media (max-width: 560px) { .diger-sayfalar { grid-template-columns: 1fr 1fr; gap: 8px; } .diger-sayfalar .ds-oge { flex-direction: column; text-align: center; gap: 6px; padding: 10px 6px; font-size: 13px; } }
+/* EKS-3 (CEO 19.12.2026): büyük sayfalarda tek satır yönlendirme, kapalı açılan bölümler; dosya ayrıntısında aşamaya ait bloklar öne çıkar. */
+.sirada.sirada-tek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 12px; padding: 10px 14px; border-left-width: 5px; box-shadow: 0 2px 8px rgba(22, 36, 66, .06); }
+.sirada-tek .st-et { flex: none; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.sirada-tek.sirada-acil .st-et { color: var(--hata); }
+.sirada-tek.sirada-bos .st-et { color: #1E6B3A; }
+.sirada-tek .sirada-metin { flex: 1 1 240px; font-size: 15px; font-weight: 600; }
+.sirada-tek .btn2 { margin: 0; }
+details.katla > summary .kt-ad { margin-right: 2px; }
+details.katla.asamada, details[data-asamada] { border-left-color: #1E6B3A; }
+details.katla.bekleyenli { border-left-color: var(--hata); }
+.katla-govde:not(.ic-baslik) > .bolum:first-child, .katla-govde:not(.ic-baslik) > .bolum:first-child + .bolum-aciklama { display: none; }
+.katla-govde > details:first-child { border: 0; box-shadow: none; background: none; margin: 0; padding: 0; }
+.katla-govde > details:first-child > summary, .katla-govde > details:first-child > .talimat { display: none; }
+.asama-blok .asama-bolumleri { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 12px; }
+.asama-blok .ab-et { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); margin-right: 4px; }
+.asama-blok .asama-bolumleri .btn2 { margin: 0; }
+.asama-blok #asama-gecis { margin-top: 12px; }
+.diger-bolumler { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 10px 0; padding: 8px 12px; border: 1px dashed var(--ciz); border-radius: 10px; background: #FBF8F3; }
+.diger-bolumler .not { margin: 0; }
+.diger-bolumler .btn2 { margin: 0; }
+.dosya-akis.digerleri-gizli details:not([open]):not(.asamada):not([data-asamada]):not(details details):not(td details) { display: none; }
+@media (max-width: 560px) { .sirada.sirada-tek { padding: 9px 12px; } .sirada-tek .sirada-metin { font-size: 14.5px; } .sirada-tek .btn2 { width: 100%; } .diger-bolumler .btn2 { width: 100%; } }
+/* EKS-3 (CEO 20.12.2026): Silsilenizde Bekleyenler aynı tür kayıtları tek satırda gruplar; kayıt satırı açılınca gerekçe ve düğme görünür. */
+details.kayit-satir { margin: 6px 0; }
+details.kayit-satir > summary { font-weight: 600; font-size: 14.5px; }
+details.kayit-satir[open] .btn2 { margin-top: 8px; }

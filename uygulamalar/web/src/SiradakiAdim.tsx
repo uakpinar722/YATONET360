@@ -1,17 +1,22 @@
-import { useState, type ReactNode } from 'react';
-import { Bolum } from './BolumAciklama';
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Bolum, Talimat } from './BolumAciklama';
+import { Bos } from './Bos';
+import { KART_HEDEFI } from './kartHedefleri';
+import type { Kart } from './Bugun';
 
 /**
  * EKS-7 (CEO 19.12.2026, ekran sadeliği hayati kuralı): dış kullanıcı ana sayfasının en üstündeki tek büyük "Sıradaki Adım" kartı.
  * En acil bekleyen işi tek cümle ve tek düğmeyle gösterir; bekleyen iş yoksa bunu açıkça söyler ve portalın ana işini önerir.
  */
-export function SiradakiAdim({ metin, dugme, tikla, acil = false, bos = false, baslik = 'Sıradaki Adım', ilkAdim }: { metin: string; dugme: string; tikla: () => void; acil?: boolean; bos?: boolean; baslik?: string; ilkAdim?: string }) {
+export function SiradakiAdim({ metin, dugme, tikla, acil = false, bos = false, baslik = 'Sıradaki Adım', ilkAdim, tekSatir = false }: { metin: string; dugme?: string; tikla?: () => void; acil?: boolean; bos?: boolean; baslik?: string; ilkAdim?: string; tekSatir?: boolean }) {
+  // EKS-3 (CEO 19.12.2026): büyük sayfaların başında aynı kart tek satır yönlendirme olarak (başlık etiketi, tek cümle, varsa tek düğme).
+  if (tekSatir) return <div className={['sirada', 'sirada-tek', acil ? 'sirada-acil' : '', bos ? 'sirada-bos' : ''].filter(Boolean).join(' ')} role="status"><span className="st-et">{baslik}</span><span className="sirada-metin">{metin}</span>{dugme && tikla && <button type="button" className={['btn2', 'kucuk', acil ? 'hayir' : 'birincil'].join(' ')} onClick={tikla}>{dugme}</button>}</div>;
   // EKS-2 (CEO 19.12.2026): LGM Bugün sayfasında aynı kart "Sıradaki Adımınız" başlığıyla; bekleyen iş yoksa İlk Adım yönlendirmesi kartın içinde.
   return <><Bolum b={baslik} />
     <div className={`sirada${acil ? ' sirada-acil' : ''}${bos ? ' sirada-bos' : ''}`} role="status">
       <p className="sirada-metin">{metin}</p>
       {ilkAdim && <div className="ilk-adim"><span className="ia-et">İlk Adım</span><span className="ia-metin">{ilkAdim}</span></div>}
-      <button type="button" className={['btn', acil ? 'hayir' : 'birincil', 'sirada-dugme'].join(' ')} onClick={tikla}>{dugme}</button>
+      {dugme && tikla && <button type="button" className={['btn', acil ? 'hayir' : 'birincil', 'sirada-dugme'].join(' ')} onClick={tikla}>{dugme}</button>}
     </div></>;
 }
 
@@ -45,3 +50,97 @@ export function AdimAdim({ adimlar }: { adimlar: Adim[] }) {
 
 /** Adım içindeki zorunlu iş: kısa talimatla işaretli kutu (güvenlik gereği, menfaat bildirimi gibi). */
 export const Zorunlu = ({ metin, children }: { metin: string; children: ReactNode }) => <div className="zorunlu-is"><div className="zorunlu-et"><b>Zorunlu</b> · {metin}</div>{children}</div>;
+/**
+ * EKS-3 (CEO 19.12.2026, ekran sadeliği hayati kuralı): büyük sayfalarda tek satır yönlendirme, yalnız yetkili bölümler, kapalı açılan bölümler.
+ * Oturum bağlamı Panel'den gelir: kişinin etkin rolleri (asıl, ikiz görev, vekâlet) ve Bugün sayfasındaki bekleyen iş kartları.
+ * Bekleyen iş sayısı kartın türünden bulunur (KART_HEDEFI: kart türü → sayfa ve bölüm başlığı); yeni sayım uç noktası yoktur.
+ */
+export interface OturumBaglamDegeri { roller: readonly string[]; kartlar: readonly Kart[] }
+export const OturumBaglami = createContext<OturumBaglamDegeri | null>(null);
+
+const kartDosyasi = (k: Kart) => /^LGM-\d{4}-\d{2}-\d{4}/.exec(k.baslik)?.[0] ?? k.dosya_no ?? null;
+/** Sayfadaki her bölüm başlığı için bekleyen iş sayısı; dosya ayrıntısında yalnız o dosyanın kartları sayılır. */
+export function bekleyenSayilari(kartlar: readonly Kart[], sayfa: string, dosyaNo?: string): Record<string, number> {
+  const s: Record<string, number> = {};
+  for (const k of kartlar) {
+    const h = KART_HEDEFI[k.tur]; if (!h || h[0] !== sayfa || !h[1]) continue;
+    if (dosyaNo && kartDosyasi(k) !== dosyaNo) continue;
+    s[h[1]] = (s[h[1]] ?? 0) + 1;
+  }
+  return s;
+}
+export const bolumKimligi = (b: string) => `bolum-${b.toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü]+/g, '-').replace(/^-|-$/g, '')}`;
+
+/**
+ * EKS-3: dosya ayrıntısının bağlamı. one: dosyanın aşama ve statüsüne ait bloklar (Dosya.tsx ASAMA_BLOKLARI); bekleyen: bu dosyanın bekleyen iş kartları.
+ * Bağlam içindeki Blok kapalı açılır kutu olur; aşamaya ait veya işi bekleyen blok açık başlar ve rozetle öne çıkar. Bağlam dışında Blok eskisi gibi başlık ve kutudur.
+ */
+export interface DosyaBaglamDegeri { one: ReadonlySet<string>; bekleyen: Readonly<Record<string, number>> }
+export const DosyaBaglami = createContext<DosyaBaglamDegeri | null>(null);
+
+/** Başlıklı blok (CEO 14.12.2026: başlıkta ? talimatı). anahtar: açıklama sözlüğündeki ad görünen başlıktan farklıysa; sade: içerik ayrı kutuya alınmaz. */
+export function Blok({ baslik, anahtar, sade = false, children }: { baslik: string; anahtar?: string; sade?: boolean; children: ReactNode }) {
+  const c = useContext(DosyaBaglami);
+  const b = anahtar ?? baslik;
+  const govde = sade ? children : <div className="ozet">{children}</div>;
+  if (!c) return <><Bolum b={b} ad={anahtar ? baslik : undefined} sinif={/^\d+\. /.test(baslik) ? 'numarali' : undefined} />{govde}</>;
+  const one = c.one.has(b) || c.one.has(baslik); const n = c.bekleyen[b] ?? c.bekleyen[baslik] ?? 0;
+  return <details className={`katla${one ? ' asamada' : ''}${n ? ' bekleyenli' : ''}`} id={bolumKimligi(baslik)} open={one || n > 0}>
+    <summary><span className="kt-ad">{baslik}</span>{one && <em className="rozet yesil">Bu Aşamada</em>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
+    <Talimat b={b} />{govde}
+  </details>;
+}
+
+/** Konu sayfasının bir bölümü. roller: bölümün okuma uç noktasının sunucuda açık olduğu roller (yoksa sayfaya erişen herkes); acik: bölüm zaten kendi açılır kutusudur, sarmalanmaz; ac: bölüm açık başlar. */
+export interface KonuBolumu { b: string; el: ReactNode; roller?: readonly string[]; acik?: boolean; ac?: boolean }
+
+/**
+ * EKS-3: konu sayfası (Sistem Ayarları, Bilgi Güvenliği, Hukuk, Yönetim, İK, Müşteri ve Paydaş, Göstergeler, Tahsilat).
+ * En üstte tek satır yönlendirme; yalnız rolün yetkili olduğu bölümler yüklenir; bölümler kapalı başlar, bekleyen işi olan bölüm açık başlar ve "n Bekleyen" rozetini taşır.
+ */
+export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust }: { baslik: string; sayfa: string; yonlendirme: string; bolumler: KonuBolumu[]; ust?: ReactNode }) {
+  const c = useContext(OturumBaglami);
+  const gorunen = bolumler.filter((x) => !x.roller || !c || x.roller.some((r) => c.roller.includes(r)));
+  const bek = c ? bekleyenSayilari(c.kartlar, sayfa) : {};
+  const ilk = gorunen.find((x) => (bek[x.b] ?? 0) > 0);
+  const toplam = gorunen.reduce((t, x) => t + (bek[x.b] ?? 0), 0);
+  return <>
+    <h1>{baslik}</h1>
+    {gorunen.length === 0 ? null : ilk
+      ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`${ilk.b} bölümünde ${bek[ilk.b]} iş sizi bekliyor${toplam > bek[ilk.b]! ? `; bu sayfada toplam ${toplam} bekleyen iş var` : ''}.`} dugme="Bölüme Git" tikla={() => bolumeGit(bolumKimligi(ilk.b))} />
+      : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />}
+    {ust}
+    {gorunen.length === 0 ? <Bos m="Bu sayfada rolünüze açık bölüm bulunmamaktadır." adim="Bir bölüme erişmeniz gerekiyorsa İdari İşlemlerim altındaki Erişim Talebi sayfasından talep açınız." />
+      : gorunen.map((x) => x.acik ? <Fragment key={x.b}>{x.el}</Fragment> : <KonuKatla key={x.b} b={x.b} n={bek[x.b] ?? 0} ac={x.ac}>{x.el}</KonuKatla>)}
+  </>;
+}
+
+/**
+ * Kapalı açılan konu bölümü. Kapalıyken içerik yüklenmez; ilk açılışta yüklenir ve sonra açık kapalı fark etmeden yerinde kalır.
+ * İçerik kendi başlığını taşıyorsa aynı başlık iki kez görünmesin diye içteki ilk başlık gizlenir; içerik açılır kutuysa kendiliğinden açılır ve özet bilgisi başlığa taşınır.
+ * Bölüm boş kalırsa "İlk Adım" yönlendirmesi gösterilir.
+ */
+function KonuKatla({ b, n, ac = false, children }: { b: string; n: number; ac?: boolean; children: ReactNode }) {
+  const [yuklendi, setYuklendi] = useState(ac || n > 0);
+  const govde = useRef<HTMLDivElement>(null); const [ek, setEk] = useState(''); const [bos, setBos] = useState(false); const [icBaslik, setIcBaslik] = useState(false);
+  useEffect(() => { if (n > 0) setYuklendi(true); }, [n]);
+  useEffect(() => {
+    const g = govde.current; if (!yuklendi || !g) return;
+    let zaman = 0;
+    const bak = () => {
+      const d = g.querySelector<HTMLDetailsElement>(':scope > details');
+      if (d && !d.dataset.katla) { d.dataset.katla = '1'; d.open = true; }
+      setEk(d?.querySelector(':scope > summary .oz-ek')?.textContent?.trim() ?? '');
+      // İçteki ilk başlık bölüm adıyla aynı değilse (birden çok alt bölümlü içerik) alt başlık olarak kalır.
+      const ilk = g.firstElementChild; const t = ilk?.classList.contains('bolum') ? (ilk.firstChild?.textContent ?? '').trim() : b; setIcBaslik(t !== b && !t.startsWith(`${b} `));
+      window.clearTimeout(zaman); const dolu = g.childElementCount > 0; if (dolu) setBos(false); else zaman = window.setTimeout(() => setBos(g.childElementCount === 0), 1500);
+    };
+    bak(); const m = new MutationObserver(bak); m.observe(g, { childList: true, subtree: true, characterData: true });
+    return () => { m.disconnect(); window.clearTimeout(zaman); };
+  }, [yuklendi]);
+  return <details className={`katla konu-katla${n ? ' bekleyenli' : ''}`} id={bolumKimligi(b)} open={ac || n > 0} onToggle={(e) => { if (e.currentTarget.open) setYuklendi(true); }}>
+    <summary><span className="kt-ad">{b}</span>{ek && <span className="oz-ek">{ek}</span>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
+    {yuklendi && <><Talimat b={b} /><div className={`katla-govde${icBaslik ? ' ic-baslik' : ''}`} ref={govde}>{children}</div>
+      {bos && <Bos m="Bu bölümde şu an gösterilecek kayıt bulunmamaktadır." adim="Yeni kayıt oluştuğunda burada listelenir; ne yapacağınızı Nasıl Kullanılır? açıklamasında bulursunuz." />}</>}
+  </details>;
+}

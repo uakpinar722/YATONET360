@@ -1,3 +1,4 @@
+import { Blok } from './SiradakiAdim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { DestekNumarasi } from './DestekHatti';
@@ -37,15 +38,14 @@ export function NumaraDogrulama({ id }: { id: string }) {
   useEffect(yk, [id]);
   if (l.length === 0) return null;
   return (
-    <div>
-      <Bolum b="Telefon Numarası Doğrulaması" />
+    <Blok baslik="Telefon Numarası Doğrulaması" sade><div>
       {m && <div className="not" role="status">{m}</div>}
       <div className="ozet">{l.map((x) => (
         <div key={x.kimlik}>{x.taraf_rolu} · {x.telefon} · {x.iletisim_dogrulandi ? `Doğrulandı (${new Date(x.iletisim_dogrulama_zamani!).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })})` : x.bekleyen_istek ? 'Doğrulama bağlantısı gönderildi' : 'Doğrulanmadı'}
           {!x.iletisim_dogrulandi && <button type="button" className="btn2 kucuk evet" onClick={() => void istek(`/dosya-tarafi/${x.kimlik}/numara-dogrula`, {}).then(() => { setM('Doğrulama bağlantısı SMS ile gönderildi (48 saat geçerli).'); yk(); }).catch((e) => setM(e.message))}>Numarayı Doğrula</button>}
         </div>
       ))}</div>
-    </div>
+    </div></Blok>
   );
 }
 

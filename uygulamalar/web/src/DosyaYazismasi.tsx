@@ -1,6 +1,6 @@
+import { Blok } from './SiradakiAdim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
 import { tarihSaat } from './bicim';
 
 type Mesaj = { kimlik: string; zaman: string; metin: string; lgm: boolean; gonderen: string; oncelik?: string; bekleyen_oncelik?: string | null; tehlike?: boolean; yanit_son?: string | null; yanitlandi_zamani?: string | null; dis_taraf_ref?: string; taraf?: string; ek_belge_ref?: string | null; ek_ad?: string | null; konum?: string | null; kanal?: string };
@@ -21,8 +21,7 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
   const gonder = () => void istek(`/dosya/${id}/yazisma`, { metin, taraf: ic ? taraf : undefined, ek: ek || undefined, konum: konum || undefined }).then(() => { setMetin(''); setEk(''); setKonum(''); setM('Mesajınız gönderildi.'); yk(); }).catch((e) => setM(e.message));
   const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`), () => setM('Konum alınamadı.'));
   return (
-    <div>
-      <Bolum b="Dosya Yazışması" ad={`Dosya Yazışması${ic && v.yanitBekleyen ? ` · Yanıt Bekleyen: ${v.yanitBekleyen}` : ''}`} />
+    <Blok anahtar="Dosya Yazışması" baslik={`Dosya Yazışması${ic && v.yanitBekleyen ? ` · Yanıt Bekleyen: ${v.yanitBekleyen}` : ''}`} sade><div>
       {ic && !v.yazabilir && <div className="not">Dosyaya atanmadığınız için yazışmayı salt okunur izlersiniz.</div>}
       {ic && (v.taraflar?.length ?? 0) > 0 && <><label htmlFor={`dy-t-${id}`}>Dış Taraf</label><select required id={`dy-t-${id}`} value={taraf} onChange={(e) => setTaraf(e.target.value)}><option value="">Tümü</option>{v.taraflar!.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.ad_soyad}</option>)}</select></>}
       <div className="ozet">{liste.length === 0 ? <>Mesaj bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz.</div></> : liste.map((x) => <div key={x.kimlik}>
@@ -41,6 +40,6 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
         <button className="btn2 kucuk birincil" disabled={(!metin.trim() && !ek && !konum) || (ic && !taraf)} onClick={gonder}>Gönder</button>
       </>}
       {m && <div className="not" role="status">{m}</div>}
-    </div>
+    </div></Blok>
   );
 }

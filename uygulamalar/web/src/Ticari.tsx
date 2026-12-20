@@ -1,3 +1,4 @@
+import { Blok } from './SiradakiAdim';
 import { IsKurallari } from './IsKurallari';
 import { KartelaMiktarSecici, type KartelaMiktar } from './KartelaGoruntule';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -103,7 +104,8 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 import { dugmeRenk } from './dugmeRenk';
 import { Rozet, type BugunVeri } from './Bugun';
-import { AdimAdim, SiradakiAdim, Zorunlu, bolumeGit, type Adim } from './SiradakiAdim';
+import { AdimAdim, KonuSayfasi, SiradakiAdim, Zorunlu, bolumeGit, type Adim } from './SiradakiAdim';
+import { GostergelerButce } from './TicariEkran';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
 function TedarikSuresi({ id }: { id: string }) {
@@ -221,7 +223,7 @@ function SigortaTeklifIslem({ id, teklif, statu, karar, kanal, setKanal, yetkili
 }
 
 const saat = (s: string) => tarihSaat(s);
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
+// EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string)) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); else if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
@@ -1382,157 +1384,152 @@ export function IdariIslemler({ ben, sayfalar }: { ben: Ben; sayfalar?: ReactNod
   );
 }
 
-// MOD-1 (CEO 14.12.2026): İdari İşlemlerim'den taşınan konu sayfaları. Her bölüm yetkisiz rolde kendini gizler; menü görünürlüğü Panel.tsx KONU_ROLLERI.
+// MOD-1 (CEO 14.12.2026): İdari İşlemlerim'den taşınan konu sayfaları; menü görünürlüğü menuKurgusu.ts KONU_ROLLERI.
+// EKS-3 (CEO 19.12.2026): her konu sayfası KonuSayfasi ile kurulur: tek satır yönlendirme, kapalı açılan bölümler, bekleyen iş rozeti.
+// Bölümün rol listesi, bölümün okuma uç noktasının sunucuda açık olduğu rollerdir (20.12.2026 rol önizleme hesaplarıyla tek tek doğrulandı);
+// rolü listede olmayan kişide bölüm hiç yüklenmez. Liste yoksa sayfaya erişen herkes görür. Asıl yetki denetimi her uç noktada sunucudadır (YG-988);
+// bir uç noktanın rol kuralı değişirse buradaki liste de güncellenir (değişiklik yayılımı). acik: bölüm zaten kendi açılır kutusudur, olduğu gibi kalır.
+const R = {
+  CEO: 'CEO', GMY: 'Genel Müdür Yardımcısı', ASISTAN: 'CEO Asistanı', TID: 'Ticari İşler Direktörü', SPI: 'Strateji ve Paydaş İlişkileri Direktörü', HRU: 'Hukuk, Risk ve Uyum Direktörü', TOD: 'Teknik ve Operasyon Direktörü',
+  OPM: 'Operasyon Müdürü', TM: 'Teknik Müdür', BIU: 'Bilgi İşlem Uzmanı', HUU: 'Hukuk ve Uyum Uzmanı', RU: 'Risk Uzmanı', IKU: 'İnsan Kaynakları Uzmanı', IIU: 'İdari İşler Uzmanı', KU: 'Kalite Uzmanı',
+  MFU: 'Muhasebe ve Finans Uzmanı', MPG: 'Müşteri ve Paydaş Gelişim Uzmanı', PYU: 'Paydaş Yönetimi Uzmanı', TDU: 'Tedarik Uzmanı', DS: 'Dosya Sorumlusu',
+} as const;
+const { CEO, GMY, ASISTAN, TID, SPI, HRU, TOD, OPM, TM, BIU, HUU, RU, IKU, IIU, KU, MFU, MPG, PYU, TDU, DS } = R;
+const MALI4 = [CEO, GMY, TID, MFU];
+
 export function MaliBolumler() {
-  return (
-    <>
-      
-      <MutabakatRaporlari />
-      <MaliHareketler />{/* YG-850 */}
-      <OnMuhasebe />{/* YG-1080, YG-917 */}
-      <AylikMutabakat />
-      <TicariAtamaBekleyenler />
-      <TopluOdeme />
-      <KdvIade />
-      <NakitTahmini />
-      <OnMuhasebeRaporlari />
-      <IsletmeGideri />
-      <FisAsliTeslim />
-      <ButceDonemi />
-      <KurumBelgeleri />
-      <IbanTeyit />
-    </>
-  );
+  return <KonuSayfasi baslik="Göstergeler ve Bütçe" sayfa="ticgosterge" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği mali bölümler listelenir." bolumler={[
+    { b: 'Göstergeler ve Bütçe Özeti', el: <GostergelerButce />, roller: [CEO, GMY, TID] },
+    { b: 'Sigorta Mutabakat Raporları', el: <MutabakatRaporlari />, roller: [TID, MFU] },
+    { b: 'Mali Hareketler', el: <MaliHareketler />, roller: MALI4 }, // YG-850
+    { b: 'Ön Muhasebe', el: <OnMuhasebe />, roller: MALI4 }, // YG-1080, YG-917
+    { b: 'Aylık Mutabakat', el: <AylikMutabakat />, roller: MALI4, acik: true },
+    { b: 'Atama Bekleyenler', el: <TicariAtamaBekleyenler />, roller: [TID] },
+    { b: 'Sigorta Toplu Ödemesi', el: <TopluOdeme />, roller: [MFU] },
+    { b: 'KDV İade Dosyaları', el: <KdvIade />, roller: [TID, MFU], acik: true },
+    { b: '13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı', el: <NakitTahmini />, roller: MALI4, acik: true },
+    { b: 'Ön Muhasebe Raporları', el: <OnMuhasebeRaporlari />, roller: MALI4, acik: true },
+    { b: 'YATONET 360 İşletme Giderleri', el: <IsletmeGideri />, roller: [CEO, GMY, TID, BIU, MFU], acik: true },
+    { b: 'Teslim Edilecek Fiş Asılları', el: <FisAsliTeslim />, roller: [MFU] },
+    { b: 'Bütçe Dönemi', el: <ButceDonemi />, roller: [CEO, GMY, TID, SPI, HRU, TOD, BIU, IKU, MFU] },
+    { b: 'Kurumsal Belgeler', el: <KurumBelgeleri />, roller: [CEO, GMY, TID, HRU, MFU, PYU] },
+    { b: 'IBAN Teyidi', el: <IbanTeyit />, roller: [MFU] },
+  ]} />;
 }
 
 export function SistemAyarlari() {
-  return (
-    <>
-      <h1>Sistem Ayarları ve Parametreler</h1>
-      <SirketBilgileri />{/* TN-23: personel görür, CEO girer */}<BankaHesaplari />{/* HSP-1 */}
-      <MaliParametreler />
-      <OnayYetkisi tum />{/* YAP-2: kişiye özel onay limitleri; CEO tanımlar */}
-      <KartelaMaliyet />
-      <KatalogKuyrugu />{/* YG-662 */}
-      <KartelaResmiEtiket />
-      <OlcumKapsami />{/* TN-18 */}
-      <YetkiMatrisi />
-      <ArayuzMetni />
-      <BolgeKatsayisi />
-      <VeriSozlugu />
-      <GorevEsikleri />
-      <KartelaNorm />
-      <IslemKatalogu />
-      <FormKatalogu />
-      <SablonMetinleri />
-      <DurumSozlugu />
-      <IsKurallari />{/* YG-1366 */}
-      <TatilTakvimi />
-    </>
-  );
+  return <KonuSayfasi baslik="Sistem Ayarları ve Parametreler" sayfa="ayarlar" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği veya değiştirebildiği ayarlar listelenir. Değişiklik yetkili rolün onayıyla yürürlüğe girer." bolumler={[
+    { b: 'Şirket Bilgileri', el: <SirketBilgileri /> }, // TN-23: personel görür, CEO girer
+    { b: 'Banka Hesapları', el: <BankaHesaplari />, roller: MALI4 }, // HSP-1
+    { b: 'Mali Parametreler', el: <MaliParametreler />, roller: [CEO, GMY, TID, TOD] },
+    { b: 'Onay Yetkisi', el: <OnayYetkisi tum /> }, // YAP-2: kişiye özel onay limitleri; CEO tanımlar
+    { b: 'Kartela Maliyetleri', el: <KartelaMaliyet />, roller: [CEO, TID] },
+    { b: 'Katalog Geliştirme Kuyruğu', el: <KatalogKuyrugu />, roller: [TID, TM], acik: true }, // YG-662
+    { b: 'Resmî / Klas Onayı Etiketi', el: <KartelaResmiEtiket />, roller: [TM] },
+    { b: 'Gösterge Ölçüm Kapsamı', el: <OlcumKapsami />, roller: [CEO, GMY, HRU, IKU], acik: true }, // TN-18
+    { b: 'Yetki Matrisi', el: <YetkiMatrisi />, roller: [TID, BIU], acik: true },
+    { b: 'Arayüz Metinleri (İngilizce)', el: <ArayuzMetni />, roller: [CEO, TID, BIU] },
+    { b: 'Bölge Katsayıları', el: <BolgeKatsayisi />, roller: [CEO, GMY, TID], acik: true },
+    { b: 'Veri Sözlüğü', el: <VeriSozlugu />, acik: true },
+    { b: 'Görev Türü Eşikleri', el: <GorevEsikleri />, roller: [CEO, GMY, OPM], acik: true },
+    { b: 'Kartela İşçilik Normu ve Fire Oranı', el: <KartelaNorm />, roller: [CEO, TID, TOD, TM], acik: true },
+    { b: 'Branş ve İşlem Kataloğu', el: <IslemKatalogu />, acik: true },
+    { b: 'Belge Kataloğu (Ek II)', el: <FormKatalogu />, acik: true },
+    { b: 'Metin Kütüphanesi', el: <SablonMetinleri />, acik: true },
+    { b: 'Durum Sözlüğü', el: <DurumSozlugu />, acik: true },
+    { b: 'İş Kuralları', el: <IsKurallari />, acik: true }, // YG-1366
+    { b: 'Resmî Tatil ve Arife Takvimi', el: <TatilTakvimi /> },
+  ]} />;
 }
 
 export function BilgiGuvenligiBT() {
-  return (
-    <>
-      <h1>Bilgi Güvenliği ve BT</h1>
-      <Guvenlik />
-      <ProblemBulgu />
-      <ErisimEnvanteri />
-      <DegisiklikBiletleri />
-      <OzDenetim />
-      <ErisimKapatma />
-      <GeriYukleme />
-      <YedekIslemTalebi />
-      <Entegrasyonlar />
-      <SaglayiciBaglantilari />
-      <SantralDahilileri />
-      <EntegrasyonKarantina />
-      <TopluDuzeltme />
-      <Kesinti />
-      <SurumHizmet />
-      <VeriProfili />
-      <SistemIzleme />
-      <EntegrasyonEnvanteri />
-      <SureklilikOrtam />
-    </>
-  );
+  const BT2 = [TID, BIU];
+  return <KonuSayfasi baslik="Bilgi Güvenliği ve BT" sayfa="bt" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği güvenlik ve sistem bölümleri listelenir." bolumler={[
+    { b: 'Güvenlik Alarmları', el: <Guvenlik />, roller: BT2 },
+    { b: 'Problem ve Denetim Bulguları', el: <ProblemBulgu />, roller: [TID, HRU, BIU, RU], acik: true },
+    { b: 'Erişim Envanteri', el: <ErisimEnvanteri />, roller: BT2, acik: true },
+    { b: 'Değişiklik Biletleri (DGS)', el: <DegisiklikBiletleri />, roller: [BIU], acik: true },
+    { b: 'Sistem Öz Denetimi', el: <OzDenetim />, roller: BT2, acik: true },
+    { b: 'Erişim Kapatma', el: <ErisimKapatma />, roller: BT2, acik: true },
+    { b: 'Gerçek Geri Yükleme Kaydı', el: <GeriYukleme />, roller: [BIU], acik: true },
+    { b: 'Yedek İşlemi Talebi', el: <YedekIslemTalebi />, roller: [BIU], acik: true },
+    { b: 'Entegrasyonlar', el: <Entegrasyonlar />, roller: [CEO, GMY, TID, HRU, BIU], acik: true },
+    { b: 'Sağlayıcı Bağlantıları', el: <SaglayiciBaglantilari />, roller: [CEO, GMY, TID, HRU, BIU], acik: true },
+    { b: 'Santral Dahilileri', el: <SantralDahilileri />, roller: [BIU], acik: true },
+    { b: 'Entegrasyon Karantinası', el: <EntegrasyonKarantina />, roller: BT2, acik: true },
+    { b: 'Toplu Veri Düzeltme', el: <TopluDuzeltme />, roller: [CEO, TID, BIU], acik: true },
+    { b: 'Kesinti ve Platform Dışı İşlem', el: <Kesinti />, acik: true },
+    { b: 'Sürüm ve Test Kayıtları', el: <SurumHizmet />, roller: BT2 },
+    { b: 'Veri Profilleme', el: <VeriProfili />, roller: [CEO, GMY, TID, SPI, HRU, BIU], acik: true },
+    { b: 'Sistem İzleme', el: <SistemIzleme />, roller: [CEO, GMY, TID, BIU], acik: true },
+    { b: 'Entegrasyon Envanteri', el: <EntegrasyonEnvanteri />, roller: [CEO, GMY, TID, HRU, BIU, MFU], acik: true },
+    { b: 'Süreklilik Testleri ve Alt Ortam Verisi', el: <SureklilikOrtam />, roller: BT2, acik: true },
+  ]} />;
 }
 
 export function HukukUyumDenetim() {
-  return (
-    <>
-      <h1>Hukuk, Uyum ve Denetim</h1>
-      <VeriEnvanteri />
-      <IcDenetim />
-      <KilitRoller />
-      <DenetimPlani />
-      <ResmiGazete />
-      <HukukiMetinler />
-      <NedenMetinleri />
-      <IcDenetimOrneklem />
-      <UyumMatrisi />
-      <SozlesmeTakip />
-      <MenfaatListesi />
-      <YasalAyipRaporu />
-    </>
-  );
+  return <KonuSayfasi baslik="Hukuk, Uyum ve Denetim" sayfa="hukuk" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği hukuk, uyum ve denetim bölümleri listelenir." bolumler={[
+    { b: 'Kişisel Veri Envanteri', el: <VeriEnvanteri />, roller: [HRU, HUU], acik: true },
+    { b: 'İç Denetim', el: <IcDenetim />, roller: [CEO, RU], acik: true },
+    { b: 'Kilit Roller', el: <KilitRoller />, roller: [CEO, GMY, TID, SPI, HRU, TOD], acik: true },
+    { b: 'İç Denetim Planı ve Bulgu Takibi', el: <DenetimPlani />, roller: [CEO, RU], acik: true },
+    { b: 'Resmî Gazete Taraması', el: <ResmiGazete />, roller: [HRU, HUU], acik: true },
+    { b: 'Sabit Hukuki Metinler', el: <HukukiMetinler />, roller: [CEO, HRU, HUU], acik: true },
+    { b: 'Neden? Metinleri', el: <NedenMetinleri />, roller: [HRU, HUU] },
+    { b: 'İç Denetim Örneklemi', el: <IcDenetimOrneklem />, roller: [RU], acik: true },
+    { b: 'Mevzuat Uyum Matrisi', el: <UyumMatrisi />, roller: [CEO, GMY, HRU, HUU, RU], acik: true },
+    { b: 'Sözleşme Takibi', el: <SozlesmeTakip />, roller: [CEO, GMY, HRU, OPM, TM, IIU, MPG, PYU, TDU], acik: true },
+    { b: 'Menfaat Bildirimleri', el: <MenfaatListesi />, roller: [HRU] },
+    { b: 'Yasal Ayıp ve Rücu Kayıtları', el: <YasalAyipRaporu />, roller: [CEO, GMY, TID, SPI, HRU, TOD] },
+  ]} />;
 }
 
 export function YonetimRaporlar() {
-  return (
-    <>
-      <h1>Yönetim ve Raporlar</h1>
-      <CeoYazisma />{/* YG-961: CEO Asistanı */}
-      <DisaAktarim />
-      <YonetimPanosu />
-      <YonetimRaporu />
-      <FirmaHaritasi />
-      <OperasyonHaritasi />
-      <YonetimEkleri />
-      <RaporKatalogu />
-      <Analiz />
-      <SigortaPerformans />
-      <SatisGorusmeleri />
-      <YonetimDegerlendirmesi />
-      <Kapasite />
-      <VeriKalitesi />
-      <SahiplikDevri />
-      <FirmaKapsamaRaporu />
-    </>
-  );
+  return <KonuSayfasi baslik="Yönetim ve Raporlar" sayfa="yonetim" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği rapor ve göstergeler listelenir." bolumler={[
+    { b: 'CEO Yazışmaları', el: <CeoYazisma />, roller: [CEO, ASISTAN], acik: true }, // YG-961: CEO Asistanı
+    { b: 'Toplu Dışa Aktarma', el: <DisaAktarim />, roller: [CEO, GMY, TID, SPI, HRU, TOD, OPM, TM], acik: true },
+    { b: 'Yönetim Panosu', el: <YonetimPanosu />, roller: [CEO, GMY, ASISTAN, TID, SPI, HRU, TOD, OPM, TM], acik: true },
+    { b: 'Aylık Yönetim Raporu', el: <YonetimRaporu />, roller: MALI4, acik: true },
+    { b: 'Firma Haritası', el: <FirmaHaritasi />, acik: true },
+    { b: 'Operasyon Haritası', el: <OperasyonHaritasi />, acik: true },
+    { b: 'Yönetim Raporu Ekleri', el: <YonetimEkleri />, roller: [CEO, GMY, TID, SPI, MFU], acik: true },
+    { b: 'Rapor ve Gösterge Kataloğu', el: <RaporKatalogu />, roller: [CEO, GMY, TID, SPI, HRU, TOD, OPM, BIU, MFU], acik: true },
+    { b: 'Süre ve Sapma Analizi', el: <Analiz />, roller: [CEO, GMY, TID, SPI, HRU, TOD, OPM, TM, BIU, KU, MFU, PYU], acik: true },
+    { b: 'Sigortacı Aylık Performans Raporları', el: <SigortaPerformans />, roller: [CEO, GMY, TID, SPI, MPG], acik: true },
+    { b: 'Satış Görüşmeleri', el: <SatisGorusmeleri />, roller: [CEO, GMY, TID, MPG], acik: true },
+    { b: 'Yönetim Değerlendirmesi Girdi Seti', el: <YonetimDegerlendirmesi />, roller: [CEO, GMY, SPI, HRU], acik: true },
+    { b: 'Kapasite Analizi', el: <Kapasite />, roller: [CEO, GMY, SPI, TOD, OPM, TM, PYU], acik: true },
+    { b: 'Veri Kalitesi', el: <VeriKalitesi />, roller: [CEO, GMY, TID, SPI, TOD, OPM, BIU, MFU, PYU, TDU, DS], acik: true },
+    { b: 'Sahiplik ve Devir', el: <SahiplikDevri />, acik: true },
+    { b: 'Firma Kapsama Raporu', el: <FirmaKapsamaRaporu />, roller: [CEO, GMY, SPI, PYU] },
+  ]} />;
 }
 
 export function InsanKaynaklariIdari() {
   const { yap, Mesaj } = useYap(() => undefined);
-  return (
-    <>
-      <h1>İnsan Kaynakları ve İdari İşler</h1><IkizGorevler tum />{/* ROL-1: tüm ikiz görev atamaları */}<Mesaj />
-      <IkYonetimi yap={yap} />
-      <IdariAna />
-      <GecisUcretleri />{/* SYH-1A */}
-      <UcretBandi />
-      <Varliklar />
-    </>
-  );
+  return <KonuSayfasi baslik="İnsan Kaynakları ve İdari İşler" sayfa="ik" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği personel ve idari işler bölümleri listelenir." ust={<Mesaj />} bolumler={[
+    { b: 'İkiz Görev ve Geçici Vekil Atamaları', el: <IkizGorevler tum />, acik: true }, // ROL-1: tüm ikiz görev atamaları
+    { b: 'İnsan Kaynakları Yönetimi', el: <IkYonetimi yap={yap} />, roller: [IKU] },
+    { b: 'İdari İşler', el: <IdariAna />, roller: [IIU] },
+    { b: 'Köprü, Tünel ve Otoyol Geçiş Ücretleri', el: <GecisUcretleri />, acik: true }, // SYH-1A
+    { b: 'Ücret Bandı ve Teklifleri', el: <UcretBandi />, roller: [CEO, GMY, TID], acik: true },
+    { b: 'Demirbaş ve Cihazlar', el: <Varliklar />, roller: [IIU], acik: true },
+  ]} />;
 }
 
 export function MusteriPaydas() {
   const { yap, Mesaj } = useYap(() => undefined);
-  return (
-    <>
-      <h1>Müşteri ve Paydaş</h1><Mesaj />
-      <KurumsalEk2 yap={yap} />
-      <PoliceListesi />
-      <MemnuniyetGorusme />
-      <MusteriAnaKaydi />
-      <KurumTalepleri />
-      <GelenTalepler />
-      <Paydaslar />
-      <SigortaPanel />
-      <YurtDisiFirmaTalebi />
-    </>
-  );
+  return <KonuSayfasi baslik="Müşteri ve Paydaş" sayfa="paydas" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği müşteri ve paydaş bölümleri listelenir." ust={<Mesaj />} bolumler={[
+    { b: 'Kurumsal Müşteri Yetkilileri ve Onay Adresleri', el: <KurumsalEk2 yap={yap} />, roller: [MPG] },
+    { b: 'Firma Poliçe Listesi', el: <PoliceListesi />, roller: [GMY, SPI, PYU] },
+    { b: 'Memnuniyet Görüşmeleri', el: <MemnuniyetGorusme />, roller: [MPG] },
+    { b: 'Müşteri Ana Kaydı', el: <MusteriAnaKaydi />, roller: [OPM, MPG, DS], acik: true },
+    { b: 'Kurumsal İletişim Talepleri', el: <KurumTalepleri />, roller: [SPI, PYU], acik: true },
+    { b: 'Gelen Talepler', el: <GelenTalepler />, roller: [MPG], acik: true },
+    { b: 'CRM Paydaş Kayıtları', el: <Paydaslar />, roller: [SPI, MPG, PYU] },
+    { b: 'Sigorta ve Panel', el: <SigortaPanel />, roller: [CEO, GMY, SPI, HRU, MPG], acik: true },
+    { b: 'Yurt Dışı Yerel Firma Talepleri', el: <YurtDisiFirmaTalebi />, roller: [CEO, GMY, SPI, HRU, OPM, PYU] },
+  ]} />;
 }
 
 export function DosyaArsivi() {

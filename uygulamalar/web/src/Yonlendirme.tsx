@@ -7,10 +7,10 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   yenitalep: 'Bu sayfada yeni hasar, arıza veya hizmet talebinizi oluşturursunuz. Bilgileri eksiksiz girip gönderdiğinizde talebiniz ilgili ekibe iletilir.',
   yetkilerim: 'Bu sayfada rolünüzün size verdiği yetkiler ve izinler listelenir. Eksik bir yetki gerektiğinde birim amirinize başvurunuz.',
   atama: 'Bu sayfada dosyalara ekip ataması yapılır; uygun adaylar iş yükü ve yetkinliğe göre önerilir. Atama yetkisi olan roller atamayı buradan kaydeder.',
-  saha: 'Bu sayfada sahadaki işler, günlük saha kayıtları ve saha koordinasyonu izlenir.',
-  ticgosterge: 'Bu sayfada ticari göstergeler ve bütçe gerçekleşmeleri dönemsel olarak gösterilir.',
-  ayarlar: 'Bu sayfada sistem ayarları ve parametreler yönetilir. Değişiklikler yetkili rolün onayıyla yürürlüğe girer ve kayıt altına alınır.',
-  tickapanis: 'Bu sayfada tahsilat durumu ve dosyaların mali kapanış adımları izlenir.',
+  saha: 'Bu sayfada sahadaki işler, günlük saha kayıtları ve saha koordinasyonu izlenir. Sekme başlığındaki sayı o sekmede bekleyen işi gösterir.',
+  ticgosterge: 'Bu sayfada ticari göstergeler ve bütçe gerçekleşmeleri dönemsel olarak gösterilir. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  ayarlar: 'Bu sayfada sistem ayarları ve parametreler yönetilir. Değişiklikler yetkili rolün onayıyla yürürlüğe girer ve kayıt altına alınır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  tickapanis: 'Bu sayfada tahsilat durumu ve dosyaların mali kapanış adımları izlenir. Bölümler kapalı başlar.',
   periyodik: 'Bu sayfada belirli aralıklarla yapılması gereken işler ve son tarihleri listelenir.',
   egitim: 'Bu sayfada zorunlu ve seçimli eğitimler, eğitim planı ve katılım beyanları yer alır.',
   deneme: 'Bu sayfada deneme ortamında hesabınızla uygulanacak senaryolar yer alır. Adımları işaretler, sorun gördüğünüz adımda Sorun Bildir ile ekran görüntüsünü CEO\'ya iletirsiniz.',
@@ -32,7 +32,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   karnepar: 'Bu sayfada Çözüm Ortağı performans karnesinin puan ve kesinti parametreleri alanlarına göre gruplu gösterilir. Teknik ve Operasyon Direktörü değer değişikliğini gerekçesiyle önerir; Genel Müdür Yardımcısı görüşü ve CEO onayıyla ertesi gün yürürlüğe girer. Geçmiş dönem puanları yeniden hesaplanmaz.',
   eskalasyon: 'Bu sayfada beklemedeki dosyalar gün sayısıyla izlenir. 10. günde Operasyon Müdürüne bildirim gider; 45. günde Operasyon Müdürüne Devam, Kontrollü Askıda veya Kapanış karar kartı açılır. Engel kalkınca dosyadaki Beklemede satırında Kaldır ile bekleme kaldırılır.',
   ana: 'Bu sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir, boş kutu gösterilmez.', // EKS-2
-  dosya: 'Bu sayfada yetkili olduğunuz dosyaları arar, açar ve dosya işlemlerini yürütürsünüz.',
+  dosya: 'Bu sayfada yetkili olduğunuz dosyaları arar, açar ve dosya işlemlerini yürütürsünüz. Açtığınız dosyada en üstte Bu Aşamada Yapılacaklar bölümü durur; bu aşamaya ait bölümler açık, diğerleri kapalıdır.',
   nobet: 'Bu sayfada nöbetçiler, acil çağrı kaydı, nöbet çağrıları ve devri, nöbet takvimi ve çizelge hazırlığı tek yerde yer alır.', // EKS-1: Nöbet ve Acil tek sayfa
   sicil: 'Bu sayfada Çözüm Ortağı ve aday firma sicil kayıtları incelenir ve güncellenir.',
   roller: 'Bu sayfada sistemdeki rollerin birimi, kademesi ve ayrıcalık durumu listelenir.',
@@ -73,11 +73,19 @@ const TUR = [
   { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken İdari İşlemlerim altındaki Vekâlet sayfasından vekil tanımlarsınız.' }, // EKS-1
 ];
 const TUR_ANAHTAR = 'yatonet-ilk-tur-bitti';
+/**
+ * EKS3-T (CEO 20.12.2026): ilk kullanım turu ile Hatırlatma penceresi aynı anda açılmaz; tur açıkken hatırlatma bekler, tur bitince veya atlanınca açılır.
+ * Durum modül düzeyinde tutulur ve 'ilk-tur-durum' olayıyla duyurulur; hiçbir hatırlatma kaybolmaz.
+ */
+let turAcikDurum = false;
+export const turAcikMi = () => turAcikDurum;
+const turDurumu = (acik: boolean) => { if (turAcikDurum === acik) return; turAcikDurum = acik; window.dispatchEvent(new CustomEvent('ilk-tur-durum', { detail: acik })); };
 export const turYenidenBaslat = () => { try { localStorage.removeItem(TUR_ANAHTAR); } catch { /* yok */ } window.dispatchEvent(new Event('ilk-tur')); };
 export function IlkKullanimTuru() {
   const bitti = () => { try { return localStorage.getItem(TUR_ANAHTAR) === '1'; } catch { return true; } };
   const [adim, setAdim] = useState<number | null>(() => (bitti() ? null : 0));
   useEffect(() => { const f = () => setAdim(0); window.addEventListener('ilk-tur', f); return () => window.removeEventListener('ilk-tur', f); }, []);
+  useEffect(() => { turDurumu(adim !== null); return () => turDurumu(false); }, [adim]);
   if (adim === null) return null;
   const kapat = () => { try { localStorage.setItem(TUR_ANAHTAR, '1'); } catch { /* yok */ } setAdim(null); };
   const a = TUR[adim]!;
@@ -120,6 +128,12 @@ const OZEL: Record<string, string> = {
   'Eğitime Git': 'Okumanız gereken eğitimlerin listesine gidilir; Derse Git ile dersi açarsınız.',
   'İadeye Git': 'İade edilen kayıtlarınızın bulunduğu kutuya gidilir; düzeltip yeniden onaya gönderirsiniz.',
   'Göreve Git': 'Görevleriniz ve periyodik işlerinizin bulunduğu kutuya gidilir.',
+  // EKS-3 (CEO 19.12.2026): büyük sayfalardaki tek satır yönlendirme ve dosya ayrıntısındaki aşama düğmeleri kayıt değiştirmez.
+  'Bölüme Git': 'İlgili bölüm açılır ve sayfa o bölüme kayar; kayıt değişmez.',
+  'Sekmeye Git': 'İşin beklediği sekme açılır; kayıt değişmez.',
+  'Formu Aç': 'Yapılacak işin formu açılır ve ilk alana gidilir; kayıt değişmez.',
+  'Diğer Bölümleri Göster': 'Dosyanın bu aşamaya ait olmayan bölümleri de kapalı başlıklar olarak gösterilir; tercihiniz hatırlanır.',
+  'Yalnız Bu Aşamayı Göster': 'Bu aşamaya ait olmayan kapalı bölümler yeniden gizlenir; tercihiniz hatırlanır.',
 };
 const FIIL: [RegExp, string][] = [
   [/Sayfasını Aç$/, 'İlgili sayfa açılır; kayıt değişmez.'], // EKS-2: Sıradaki Adımınız kartının İlk Adım düğmesi

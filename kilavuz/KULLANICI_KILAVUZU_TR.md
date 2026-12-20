@@ -344,7 +344,7 @@ Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya 
 
 ### Dosyalarım
 
-Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz.
+Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır.
 
 ### Gelen Kutusu
 
@@ -385,6 +385,10 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 - **Kararı Ekle**: Yazdığınız karar, seçtiğiniz aktarım hedefiyle karar listesine eklenir.
 - **Kaydet**: Kararlar kaydedilir; aktarım hedeflerine görevler açılır, Teknik Müdür ve Muhasebe ve Finans Uzmanına bilgi gider.
 - **Onaya Gönder**: Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir.
+- **Bölüme Git**: İlgili bölüm açılır ve sayfa o bölüme kayar; kayıt değişmez.
+- **Formu Aç**: Yapılacak işin formu açılır ve ilk alana gidilir; kayıt değişmez.
+- **Diğer Bölümleri Göster**: Dosyanın bu aşamaya ait olmayan bölümleri de kapalı başlıklar olarak gösterilir; tercihiniz hatırlanır.
+- **Yalnız Bu Aşamayı Göster**: Bu aşamaya ait olmayan kapalı bölümler yeniden gizlenir; tercihiniz hatırlanır.
 
 ### İlk Kullanım
 
@@ -550,7 +554,7 @@ Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevl
 
 ### Dosyalarım
 
-Bu sayfada açık dosyalarınızı göreviniz, öncelik, aşama ve hedef süreleriyle izler, gerektiğinde öncelik düşürme talebinde bulunursunuz.
+Bu sayfada açık dosyalarınızı göreviniz, öncelik, aşama ve hedef süreleriyle izler, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır.
 
 ### Raporlarım
 
@@ -955,7 +959,7 @@ Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onay
 
 ### Sahalarım
 
-Bu sayfada sorumlu olduğunuz sahaları görür, Günlük Saha Koordinasyonu kaydını tutar ve yeni veya gizli hasarı bildirirsiniz.
+Bu sayfada sorumlu olduğunuz sahaları görür, Günlük Saha Koordinasyonu kaydını tutar ve yeni veya gizli hasarı bildirirsiniz. Sekme başlığındaki sayı o sekmede bekleyen işi gösterir; sayfa işi bekleyen ilk sekmede açılır.
 
 ### Saha Günlüğü
 
@@ -985,6 +989,7 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 - **Tedarik Uzmanına Gönder**: Giriş kontrolü sonucu ve fotoğraflar yukarıda belirtilen kişiye iletilir.
 - **Onayla**: Hakedişteki kanıtlı kalemleri doğruladığınız kayda geçer.
 - **Gerekçeyle İade Et**: Hakediş, yazacağınız gerekçeyle size gönderen kişiye geri döner.
+- **Sekmeye Git**: İşin beklediği sekme açılır; kayıt değişmez.
 
 ### İlk Kullanım
 
@@ -1137,11 +1142,11 @@ Bu sayfada önceki kademelerin görüşleriyle gelen talebi inceler, yetki sın�
 
 ### Tahsilat ve Kapanış
 
-Bu sayfada yazılı ihtar, üçüncü kişi ödemesi ve iade bildirimi onaylarını verir, açık alacakları, avansları ve mali kapanış süresini izlersiniz.
+Bu sayfada yazılı ihtar, üçüncü kişi ödemesi ve iade bildirimi onaylarını verir, açık alacakları, avansları ve mali kapanış süresini izlersiniz. Bölümler kapalı başlar; işiniz bekleyen bölüm açık gelir ve başlığında bekleyen iş sayısı yazar.
 
 ### Göstergeler ve Bütçe
 
-Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, aylık raporları onaylar ve ücret bandı toplantısına hazırlanırsınız.
+Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, aylık raporları onaylar ve ücret bandı toplantısına hazırlanırsınız. Bölümler kapalı başlar; işiniz bekleyen bölüm açık gelir ve başlığında bekleyen iş sayısı yazar.
 
 ### Düğmeler
 
@@ -1156,6 +1161,7 @@ Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, ayl�
 - **Görüşmeyi Kaydet**: Sigorta şirketi muhatabıyla yaptığınız görüşme alacak kaydına işlenir.
 - **Raporu Aç**: İlgili raporun ayrıntısı açılır.
 - **Hazırlık Dosyasını Aç**: Ücret bandı toplantısının hazırlık dosyası açılır.
+- **Bölüme Git**: İlgili bölüm açılır ve sayfa o bölüme kayar; kayıt değişmez.
 
 ### İlk Kullanım
 

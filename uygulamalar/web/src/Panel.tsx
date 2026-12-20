@@ -38,7 +38,7 @@ import { HesapKurtarma } from './Kurtarma';
 import { Toplantilar } from './Toplanti';
 import { VekaletSayfasi } from './Vekalet';
 import { AtamaSayfasi } from './Atama';
-import { GostergelerButce, TahsilatKapanis } from './TicariEkran';
+import { TahsilatKapanis } from './TicariEkran';
 import { Moduller } from './Moduller';
 import { IzinTanimlari } from './IzinTanimlari';
 import { DenemeSenaryolari, type DenemeVeri } from './DenemeSenaryolari';
@@ -51,6 +51,7 @@ import { VeriSozlugu } from './VeriUyum';
 import { DurumSozlugu } from './DurumSozlugu';
 import { lgmMenusu, type MenuOgesi } from './menuKurgusu';
 import { Bolum } from './BolumAciklama';
+import { OturumBaglami } from './SiradakiAdim';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
 type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar';
@@ -125,6 +126,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'kurum' as Sayfa, ad: 'Firma', ik: '▦' }] : ben.grup === 'Tedarikçi' || ben.grup.startsWith('Tesis') ? [{ s: 'kurum' as Sayfa, ad: 'Hesap', ik: '▦' }] : []),
   ];
   const b = veri?.okunmamisBildirim ?? 0;
+  // EKS-3 (CEO 19.12.2026): büyük sayfalar bölümleri kişinin etkin rollerine (asıl, ikiz görev, vekâlet) göre süzer, bekleyen iş kartlarıyla rozetler.
+  const oturum = { roller: [...new Set([...ben.roller.map((r) => r.rol_adi), ...(veri?.vekaletler.map((v) => v.rol) ?? [])])], kartlar: veri ? [...new Map([...veri.onay, ...veri.islem, ...veri.gorev, ...veri.iade, ...veri.sureUyarilari].map((k) => [k.kimlik, k])).values()] : [] };
   const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
@@ -142,7 +145,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     atama: <AtamaSayfasi />,
     saha: <SahaSorumlusu />,
     moduller: <Moduller />, // YG-1349
-    ticgosterge: <><h1>Göstergeler ve Bütçe</h1><GostergelerButce /><MaliBolumler /></>,
+    ticgosterge: <MaliBolumler />, // EKS-3: göstergeler ilk bölüm
     ayarlar: <SistemAyarlari />, bt: <BilgiGuvenligiBT />, hukuk: <HukukUyumDenetim />, yonetim: <YonetimRaporlar />, ik: <InsanKaynaklariIdari />, paydas: <MusteriPaydas />, // MOD-1
     tickapanis: <TahsilatKapanis />,
     mesaj: <Mesajlar lgm={lgm} yenile={() => void yenile()} />,
@@ -214,7 +217,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           {sayfa !== 'ana' && <div className="geri-satir"><button type="button" className="btn2 kucuk geri-dugme" onClick={geri}>Geri</button></div>}
           {(() => { const isg = ben.roller.some((r) => r.rol_adi === 'Risk Uzmanı'); const asil = ben.roller.filter((r) => r.rol_adi !== 'Risk Uzmanı').map((r) => r.rol_adi); return isg && asil.length > 0 && <div className="not" role="note">İkiz Görev · Risk Uzmanı · Asıl Rolünüz: <b>{[...new Set(asil)].join(', ')}</b></div>; })() /* YG-1670 */}
           {/* CEO 14.12.2026: Veri İhlali Bildir sayfa içine değil, arkası karartılmış ayrı pencerede açılır (Esc veya dışarı tıklama kapatır). */}
-          {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} />{icerik[sayfa]}
+          {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} /><OturumBaglami.Provider value={oturum}>{icerik[sayfa]}</OturumBaglami.Provider>
           <footer><span className="ayrac" aria-hidden="true" /><img src="/yatonet.png" alt="YATONET 360" /></footer>
         </main>
       </div>

@@ -1,3 +1,4 @@
+import { Blok } from './SiradakiAdim';
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
@@ -24,8 +25,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
   if (!v) return null;
   const yap = (f: () => Promise<unknown>, t: string) => { setH(''); setM(''); void f().then(() => { setM(t); return yukle(); }).catch((e) => setH((e as Error).message)); };
   const t = v.toplanti; const gorsel = v.katilimcilar.some((x) => x.gorsel);
-  return <>
-    <Bolum b="Kapsam Hazırlık Toplantısı" />
+  return <Blok baslik="Kapsam Hazırlık Toplantısı" sade>
     <div className="ozet">
       {h && <div className="hata" role="alert">{h}</div>}{m && <div className="not" role="status">{m}</div>}
       <div>Katılımcılar: {v.katilimcilar.map((x) => `${x.ad} (${x.rol}${x.gorsel ? ', görüntülü' : ''})`).join(', ') || '---'}</div>
@@ -56,5 +56,5 @@ export function KapsamToplantisi({ id }: { id: string }) {
         </>}
       </>}
     </div>
-  </>;
+  </Blok>;
 }

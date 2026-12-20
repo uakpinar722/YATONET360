@@ -1,3 +1,4 @@
+import { Blok } from './SiradakiAdim';
 import { turYenidenBaslat } from './Yonlendirme';
 import { OnayaGonder } from './Dugme';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -15,9 +16,9 @@ const zaman = (s: string | null) => (s ? tarihSaat(s) : '-');
 /** YG-1504: dosya veya iş emri ekranından açılan talep o dosyaya bağlanır ve dosyanın Dosya Sorumlusuna düşer. */
 export function DosyaDestek({ dosya }: { dosya: string }) {
   const [b, setB] = useState(''); const [m, setM] = useState('');
-  return <><Bolum b="Bu Dosya İçin Destek Talebi" />{m && <div className="not" role="status">{m}</div>}
+  return <Blok baslik="Bu Dosya İçin Destek Talebi" sade>{m && <div className="not" role="status">{m}</div>}
     <label htmlFor={`dd-${dosya}`}>Destek Talebi Açıklaması</label><input required id={`dd-${dosya}`} value={b} onChange={(e) => setB(e.target.value)} />
-    <button className="btn2 kucuk" disabled={!b.trim()} onClick={() => void istek<{ talepNo: string }>('/destek', { tur: 'Soru', belirti: b.trim(), dosya }).then((r) => { setM(`${r.talepNo} açıldı.`); setB(''); }).catch((e) => setM(e.message))}>Talep Aç</button></>;
+    <button className="btn2 kucuk" disabled={!b.trim()} onClick={() => void istek<{ talepNo: string }>('/destek', { tur: 'Soru', belirti: b.trim(), dosya }).then((r) => { setM(`${r.talepNo} açıldı.`); setB(''); }).catch((e) => setM(e.message))}>Talep Aç</button></Blok>;
 }
 
 /** YG-1409–1412, YG-1504: Yardım | BT Destek / LGM Merkez; talep açma, taleplerim, BT çözüm kaydı ve kullanıcı doğrulaması. */

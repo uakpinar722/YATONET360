@@ -1,3 +1,4 @@
+import { Blok } from './SiradakiAdim';
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { OnayaGonder } from './Dugme';
@@ -22,7 +23,7 @@ export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirl
   const sinirVar = [f.sicaklikMin, f.sicaklikMax, f.nemMin, f.nemMax].some((x) => x.trim());
   const kaydet = () => void istek<{ raporNo: string }>(`/dosya/${dosya}/yontem-raporu`, { kapsam: f.kapsam, malzeme: f.malzeme, sira: f.sira, eszamanli: f.eszamanli || undefined, muadil: f.muadil.split('\n').map((x) => x.trim()).filter(Boolean), veriFoyleri: vf.filter((x) => x.malzeme.trim() || x.belge), sinirlar: sinirVar ? [{ tur: f.tur, sicaklikMin: f.sicaklikMin, sicaklikMax: f.sicaklikMax, nemMin: f.nemMin, nemMax: f.nemMax }] : [] })
     .then((r) => { setM(`${r.raporNo} Teknik Müdür onayına gönderildi.`); setF(bos); return yk(); }).catch((e) => setM(e.message));
-  return <><Bolum b="Onarım Yöntem Raporu" />{m && <div className="not" role="status">{m}</div>}
+  return <Blok baslik="Onarım Yöntem Raporu" sade>{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b>{x.rapor_no}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}</div>
     {hazirlar && <>{al('kapsam', 'Yöntem Kapsamı', true)}{al('malzeme', 'Malzeme Tablosu', true)}{al('sira', 'Uygulama Sırası', true)}{al('eszamanli', 'Eş Zamanlı Yapılamayacak İşler', true)}{al('muadil', 'Muadil Parçalar (her satıra bir parça)', true)}
@@ -33,7 +34,7 @@ export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirl
     <button className="btn2 kucuk birincil" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
     <label htmlFor="yr-tur">Proses Türü (Sınır)</label><select id="yr-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TURLER.map((x) => <option key={x}>{x}</option>)}</select>
     {al('sicaklikMin', 'Sıcaklık Alt (°C) ')}{al('sicaklikMax', 'Sıcaklık Üst (°C) ')}{al('nemMin', 'Nem Alt (%) ')}{al('nemMax', 'Nem Üst (%) ')}
-    <OnayaGonder rol="Teknik Müdür" className="btn2 kucuk" disabled={!f.kapsam.trim() || !f.malzeme.trim() || !f.sira.trim() || !vf.some((x) => x.malzeme.trim() && x.belge)} onClick={kaydet}>Onaya Gönder</OnayaGonder></>}</>;
+    <OnayaGonder rol="Teknik Müdür" className="btn2 kucuk" disabled={!f.kapsam.trim() || !f.malzeme.trim() || !f.sira.trim() || !vf.some((x) => x.malzeme.trim() && x.belge)} onClick={kaydet}>Onaya Gönder</OnayaGonder></>}</Blok>;
 }
 
 /** K-192: firmaya ON iş emrinin bağlayıcı eki. */

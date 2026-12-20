@@ -8,7 +8,8 @@ import { AdayTemas } from './ArsivFirma';
 import { sayiOku, tarih, isoZaman, tarihSaat } from './bicim';
 import { AnaVeriEslemesi, AnaVeriMukerrer, KayitBirlestirme } from './AnaVeri';
 import { TesisBilgi } from './BaglamaNoktasi';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { OturumBaglami, SiradakiAdim, bekleyenSayilari } from './SiradakiAdim';
 import { BelgeSec } from './Kalite';
 import { VeriDuzeltme } from './VeriDuzeltme';
 import { FirmaOzet } from './FirmaOzet';
@@ -26,6 +27,7 @@ const ASAMA_RENK: Record<string, string> = { Onaylı: 'yesil', 'Koşullu Onaylı
 const AG_RENK: Record<string, string> = { Aktif: 'yesil', Kısıtlı: 'sari', Askıda: 'turuncu', Pasif: 'gri', Çıkarıldı: 'kirmizi' };
 const SICIL = ['Paydaş Yönetimi Uzmanı'];
 export function FirmaSicil({ ben }: { ben: Ben }) {
+  const oturum = useContext(OturumBaglami);
   const [l, setL] = useState<Firma[]>([]); const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
   const [yeni, setYeni] = useState({ unvan: '', rol: 'Çözüm Ortağı', ekRoller: [] as string[], mersis: '', telefon: '' }); const [secili, setSecili] = useState('');
   const [belge, setBelge] = useState({ tur: '', bitis: '', limit: '', gozetim: false }); const [iban, setIban] = useState(''); const [gerekce, setGerekce] = useState(''); const [oneri, setOneri] = useState('Koşullu Onaylı');
@@ -38,13 +40,17 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
   return (
     <>
       <h1>Firma Sicili</h1>
+      {(() => { const n = Object.values(bekleyenSayilari(oturum?.kartlar ?? [], 'sicil')).reduce((a, x) => a + x, 0); return n > 0 // EKS-3: tek satır yönlendirme
+        ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`Firma sicilinde ${n} iş sizi bekliyor; Bugün sayfasındaki kartın düğmesi sizi ilgili firmaya götürür.`} />
+        : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Kayıtlar listesinden firmayı Seç ile açınız; yeni firma için Yeni Kayıt bölümünü açınız." />; })()}
       {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
       <AnaVeriMukerrer />
       <AnaVeriEslemesi />
       <KayitBirlestirme />
       <label><input type="checkbox" checked={aday} onChange={(e) => { setAday(e.target.checked); void yukle(e.target.checked); }} /> Aday Havuzunu Göster</label>
       <label><input type="checkbox" checked={arsiv} onChange={(e) => { setArsiv(e.target.checked); void yukle(aday, e.target.checked); }} /> Arşivi Göster (Çıkarılan, Pasif ve Reddedilen Kayıtlar)</label>
-      <Bolum b="Yeni Kayıt" />
+      {/* EKS-3 (CEO 19.12.2026): yeni kayıt formu kapalı açılır kutuda; liste ve seçili firma öne çıkar. */}
+      <details className="katla" id="bolum-yeni-kayit"><summary><span className="kt-ad">Yeni Kayıt</span></summary><Talimat b="Yeni Kayıt" />
       <div className="ozet">
         <div className="yan"><label htmlFor="fs-u">Ticari Unvan</label><input id="fs-u" value={yeni.unvan} onChange={(e) => setYeni({ ...yeni, unvan: e.target.value })} />
         <label htmlFor="fs-r">Kayıt Rolü</label><select id="fs-r" value={yeni.rol} onChange={(e) => setYeni({ ...yeni, rol: e.target.value, ekRoller: yeni.ekRoller.filter((y) => y !== e.target.value) })}>{KAYIT_ROLLERI.map((x) => <option key={x}>{x}</option>)}</select>
@@ -53,7 +59,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
         <fieldset className="rol-secim"><legend>Ek Kayıt Rolleri (Varsa)</legend>{KAYIT_ROLLERI.filter((x) => x !== yeni.rol).map((x) => <label key={x}><input type="checkbox" checked={yeni.ekRoller.includes(x)} onChange={(e) => setYeni({ ...yeni, ekRoller: e.target.checked ? [...yeni.ekRoller, x] : yeni.ekRoller.filter((y) => y !== x) })} />{x}</label>)}</fieldset>
         <label htmlFor="fs-t">Kurumsal Telefon</label><input id="fs-t" type="tel" value={yeni.telefon} onChange={(e) => setYeni({ ...yeni, telefon: e.target.value })} />
         <button className="btn2" onClick={() => void yap(async () => { const r = await istek<{ benzerKayit: number }>('/firma', { ...yeni, mersis: yeni.mersis || undefined, telefon: yeni.telefon || undefined }); if (r.benzerKayit) setTimeout(() => setNot(`Kayıt açıldı. Benzer ${r.benzerKayit} kayıt bulundu; mükerrer kararı bekliyor.`)); }, 'Kayıt açıldı.')}>Kayıt Aç</button>
-      </div>
+      </div></details>
       <AdFarki />
       <TestSuphesi />
       <Bolum b="Kayıtlar" />

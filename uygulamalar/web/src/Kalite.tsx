@@ -1,9 +1,10 @@
+import { Blok } from './SiradakiAdim';
 import { AD } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
 import { PdfBag } from './PdfBag';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { belgeGonder, istek } from './api';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
 import { sayiOku } from './bicim';
@@ -41,7 +42,7 @@ export function BelgeSec({ ad, bagTuru, bagKimligi, deger, sec, kabul = '.pdf,.j
   );
 }
 
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
+// EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 const SINIF = ['Kritik', 'Majör', 'Minör', 'Gözlem'];
 const KAYNAK = ['Saha gözlemi', 'Ölçüm', 'Ara kontrol', 'Test', 'Doküman incelemesi', 'Malzeme kabulü', 'Taraf bildirimi'];
 const TASARRUF = ['Olduğu Gibi Kabul', 'Düzeltme', 'Yeniden İşleme', 'Ayırma/Karantina', 'İade/Değişim', 'Ret/Hurda'];

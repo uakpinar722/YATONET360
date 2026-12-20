@@ -5,6 +5,7 @@ import { eur } from './bicim';
 import { Bos, MaliErkenUyarilar, Rozet, TahsilatIzleme } from './Bugun';
 import { Cubuklar, Doluluk, Halka, KpiKutu, RENK, Sutunlar } from './Grafik';
 import { Bolum, Talimat } from './BolumAciklama';
+import { KonuSayfasi } from './SiradakiAdim';
 
 type Butce = { birim: string; butce: number; gerceklesen: number; donemButcesi: number; oran: number | null; asim: boolean };
 type Gosterge = {
@@ -107,14 +108,20 @@ function BirimAyrinti({ yil, birim, ay, kapat }: { yil: number; birim: string; a
 }
 
 /** YG-1613: Ticari İşler Direktörü "Tahsilat ve Kapanış" ekranı; vadesi geçen faturalar ve yazılı ihtar, mali kapanış süresi (hedef 10, uyarı 15 iş günü). */
+/** EKS-3 (CEO 19.12.2026): sayfa KonuSayfasi ile kurulur; Mali Erken Uyarılar ve Faturasız İş Bildirimleri uç noktalarının sunucuda açık olduğu rollerde yüklenir. */
 export function TahsilatKapanis() {
+  return <KonuSayfasi baslik="Tahsilat ve Kapanış" sayfa="tickapanis" yonlendirme="Bölüm başlığına basarak açınız; vadesi geçen faturalar, faturasız işler ve mali kapanış bekleyen dosyalar ayrı bölümlerdedir." bolumler={[
+    { b: 'Mali Erken Uyarılar', el: <MaliErkenUyarilar />, roller: ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'] },
+    { b: 'Tahsilat', el: <TahsilatIzleme /> },
+    { b: 'Faturasız İş Bildirimleri', el: <FaturasizIsler />, roller: ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'], acik: true },
+    { b: 'Mali Kapanış Bekleyen Dosyalar', el: <MaliKapanis /> },
+  ]} />;
+}
+
+function MaliKapanis() {
   const [d, setD] = useState(oncekiAy()); const [v, setV] = useState<Kapanis | null>(null); const [m, setM] = useState('');
   useEffect(() => { setV(null); setM(''); void istek<Kapanis>(`/ticari/kapanis?donem=${d}`).then(setV).catch((e) => setM(e.message)); }, [d]);
   return <>
-    <h1>Tahsilat ve Kapanış</h1>
-    <MaliErkenUyarilar />
-    <TahsilatIzleme />
-    <FaturasizIsler />
     <Bolum b="Mali Kapanış Bekleyen Dosyalar" />
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>

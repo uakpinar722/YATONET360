@@ -1,3 +1,5 @@
+import { Blok, DosyaBaglami, OturumBaglami, SiradakiAdim, bekleyenSayilari } from './SiradakiAdim';
+import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { MarkaAra, YatMarka } from './YatMarka';
 import { EImza } from './EImza';
@@ -14,7 +16,7 @@ import { IsEmriSec, UretenSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
 import { GarantiYanit } from './GarantiYanit';
 import { KontrolListeleri } from './KontrolListeleri';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { SigortaListesi } from './SigortaListesi';
 import { useSayfa } from './Sayfalama';
 import { DIGER_YER, YerListesi } from './YerListesi';
@@ -64,6 +66,31 @@ interface DosyaAyrinti extends DosyaSatir {
 const saat = (s: string) => tarihSaat(s);
 const gun = (s: string) => s.split('-').reverse().join('.');
 const ASAMALAR = ['Keşif', 'Teklif', 'Onay', 'Uygulama', 'Kontrol', 'Teslim'];
+/**
+ * EKS-3 (CEO 19.12.2026): dosyanın aşamasına (Aktif statüde) veya statüsüne ait bloklar; bu bloklar "Bu Aşamada" rozetiyle açık başlar, diğerleri kapalıdır.
+ * Kaynak koddaki mevcut kurallardır, yeni kural yoktur:
+ * - Açılış Kontrolünde: yapılacaklar ekip atamaları ile boy ve gövde malzemesidir (api dosya.ts yapilacaklar).
+ * - Keşif: Teklife geçiş kapısı tamamlanmış keşif, eksiksiz keşif fotoğrafı (genel kalemler ve bulgu bölgeleri) ile marka, boy, gövde ve tahrik ister (api saha.ts, dosya.ts); Keşif bloğunun işlemleri yalnız bu aşamada açılır.
+ * - Teklif ve Onay: teklif adımları sunucudan gelir; Uygulamaya geçiş kapısı onaylanmış fiyat teklifi ister; cetvel teklifin dayanağıdır.
+ * - Uygulama: Kontrole geçiş kapısı tamamlanmış ve teknik kabulü yapılmış iş emri ister; fotoğraf aşamaları İş Öncesi, Ara ve Sonrası; dönem günü iç ilerleme raporu görevi düşer (api ic_ilerleme.ts).
+ * - Kontrol: Teslime geçiş kapısı tamamlanmış kontrol listesi ister.
+ * - Teslim: teslim onayı Ödeme ve Fatura bloğundan yalnız Teslim aşamasında gönderilir (api ticari.ts); kapanış aşamaları teslim tutanağı, kapanış kontrolü ve mali kapanıştır (api kalan.ts); Teslim fotoğrafı.
+ * - Kontrollü Askıda, Teknik Kapalı, Kapalı: bekleme, askı kaydı, kapanış, garanti ve yeniden açma blokları.
+ * Ayrıca: süresi geçen veya yaklaşan süre varsa Süreler, yapılacak işin formu hangi bloktaysa o blok, bekleyen iş kartı olan blok da öne çıkar.
+ */
+const ASAMA_BLOKLARI: Record<string, string[]> = {
+  'Açılış Kontrolünde': ['Dosya Ekibi', 'Yat'],
+  Keşif: ['Keşif', 'Bulgular', 'Yönlendirmeli Fotoğraf', 'Yat'],
+  Teklif: ['Teklif Adımları', 'Kapsam ve Metraj Cetveli', 'Fiyat Teklifleri'],
+  Onay: ['Teklif Adımları', 'Fiyat Teklifleri'],
+  Uygulama: ['İş Emirleri', 'Yönlendirmeli Fotoğraf', 'İç İlerleme Raporu'],
+  Kontrol: ['Kontrol Listeleri'],
+  Teslim: ['Ödeme ve Fatura', 'Teslim', 'Kapanış Aşamaları', 'Kapanış Kontrolü', 'Yönlendirmeli Fotoğraf'],
+  'Kontrollü Askıda': ['Beklemede İşareti', 'FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı'],
+  'Teknik Kapalı': ['Kapanış Aşamaları', 'Ödeme ve Fatura', 'Garanti ve Şikâyet'],
+  Kapalı: ['Kapanış Aşamaları', 'Garanti ve Şikâyet', 'Yeniden Açma Talebi'],
+};
+const TUM_BOLUMLER = 'yatonet-dosya-tum-bolumler';
 const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür', 'Saha Koordinatörü', 'Kalite Uzmanı', 'Yedek Kalite Uzmanı', 'Tedarik Uzmanı'];
 const BEKLEME = ['Bilgi', 'Uzman Görüşü', 'Eksper', 'Sigorta Onayı', 'Müşteri Kararı', 'Parça', 'Hava', 'Erişim', 'Ödeme', 'Sigorta Kararı', 'Muvafakat'];
 
@@ -86,7 +113,7 @@ function SureTablosu({ l }: { l: Sure[] }) {
         <td data-ad="Son Tarih" className="sut-dar"><span className="sure-hucre">{x.tamamlanma ? <>{saat(x.tamamlanma)}<small>Tamamlanma</small></> : <>{saat(x.bitis)}{x.kaydirma_notu && <small className="kaydirma">{x.kaydirma_notu}</small>}</>}</span></td>
         <td data-ad="Sözleşme Taahhüdü" className="sut-dar">{x.sozlesme && x.sozlesme !== 'Tanımsız' ? x.sozlesme : '—'}</td></tr>; })}</tbody></STablo></div>;
 }
-const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => <><Bolum b={baslik} sinif={/^\d+\. /.test(baslik) ? 'numarali' : undefined} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
+// EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 
 export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: string | null; acildi: () => void }) {
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
@@ -315,6 +342,26 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   useEffect(() => { const f = () => { setHata(''); void yukle(); }; window.addEventListener('kayit-yenile', f); return () => window.removeEventListener('kayit-yenile', f); }, [id]); // YG-1382
   useEffect(() => { if (!rol) { setAdaylar([]); return; } void istek<typeof adaylar>(`/dosya/${id}/ekip-oneri?rol=${encodeURIComponent(rol)}`).then(setAdaylar).catch((e) => setHata(e.message)); }, [rol, id]);
   const [sonrakiForm, setSonrakiForm] = useState(false); // YG-1360: adım tamamlanınca sıradaki form açılır
+  // EKS-3: aşamaya ait olmayan kapalı bloklar "Diğer Bölümleri Göster" ile açılır; tercih kişi başına hatırlanır.
+  const oturum = useContext(OturumBaglami); const akis = useRef<HTMLDivElement>(null); const [gizliSayi, setGizliSayi] = useState(0);
+  const [tumu, setTumu] = useState(() => { try { return localStorage.getItem(TUM_BOLUMLER) === '1'; } catch { return false; } });
+  const tumunuDegistir = () => { const y = !tumu; setTumu(y); try { localStorage.setItem(TUM_BOLUMLER, y ? '1' : '0'); } catch { /* tarayıcı depolaması kapalı */ } };
+  const oneCikan = (x: DosyaAyrinti) => [...(ASAMA_BLOKLARI[x.statu === 'Aktif' ? x.asama ?? '' : x.statu] ?? []), ...(x.sureler.some((y) => !y.tamamlanma && (y.renk === 'kırmızı' || y.renk === 'sarı')) ? ['Süreler'] : [])];
+  useEffect(() => {
+    const a = akis.current; if (!a || !d) return;
+    const one = oneCikan(d); const benim = new Set([...(oturum?.roller ?? []), ...d.rollerim]);
+    const ad = (s: Element) => ((s.querySelector('.oz-bas, .kt-ad')?.textContent ?? s.firstChild?.textContent ?? s.textContent ?? '').trim());
+    const isle = () => {
+      // Kendi açılır kutusu olan bölümlerde (blok dışı) aşama işareti başlıktan bulunur.
+      for (const s of a.querySelectorAll('details > summary')) { const k = s.parentElement as HTMLDetailsElement; if (!k.classList.contains('katla') && one.includes(ad(s))) k.dataset.asamada = '1'; }
+      // Yapılacak işin formu hangi bloktaysa o blok öne çıkar; iş bu kişinin rolündeyse açık başlar.
+      for (const y of d.yapilacaklar) { const el = y.form ? document.getElementById(y.form.hedef) : null; const k = el?.closest<HTMLDetailsElement>('details.katla'); if (k && !k.dataset.asamada) { k.dataset.asamada = '1'; if (benim.has(y.sorumlu)) k.open = true; } }
+      setGizliSayi([...a.querySelectorAll<HTMLDetailsElement>('details')].filter((x) => !x.open && !x.classList.contains('asamada') && !x.dataset.asamada && !x.parentElement?.closest('details') && !x.closest('td')).length);
+    };
+    let t = 0; isle();
+    const m = new MutationObserver(() => { window.clearTimeout(t); t = window.setTimeout(isle, 250); }); m.observe(a, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+    return () => { m.disconnect(); window.clearTimeout(t); };
+  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   const yap = async (f: () => Promise<any>) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); await yukle(); setSonrakiForm(true); } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); } };
   const yukleBelge = async (f: File) => {
     const q = new URLSearchParams({ ad: f.name, tur: 'Dosya Belgesi', bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Elden', dosya: f.name });
@@ -336,6 +383,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const ds = d.rollerim.includes('Dosya Sorumlusu');
   const sonraki = d.asama ? ASAMALAR[ASAMALAR.indexOf(d.asama) + 1] : undefined;
   const acikBekleme = d.bekleme.filter((b) => !b.kaldirilma_zamani);
+  // EKS-3: aşamaya ait bloklar, bu dosyanın bekleyen iş kartları ve kişinin sıradaki işi.
+  const one = oneCikan(d); const benimRoller = new Set([...(oturum?.roller ?? []), ...d.rollerim]);
+  const baglam = { one: new Set(one), bekleyen: bekleyenSayilari(oturum?.kartlar ?? [], 'dosya', d.dosya_no) };
+  const siradaki = d.yapilacaklar.find((y) => benimRoller.has(y.sorumlu)) ?? d.yapilacaklar.find((y) => y.engel) ?? d.yapilacaklar[0];
   const izinliRoller = EKIP_ROLLERI.filter((r) => (['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(r) && d.izinler.includes('dosya.ata.operasyon')) || (['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür', 'Saha Koordinatörü'].includes(r) && d.izinler.includes('dosya.ata.teknik')) || ((r === 'Kalite Uzmanı' || r === 'Yedek Kalite Uzmanı') && d.izinler.includes('dosya.ata.kalite')) || (r === 'Tedarik Uzmanı' && d.izinler.includes('dosya.ata.tedarik')));
   return (
     <>
@@ -356,15 +407,27 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {d.sigorta && <><AD et="Sigortacı">{d.sigorta.sigortaci_adi ?? '—'}</AD><AD et="Hasar Dosya No">{d.sigorta.sigorta_hasar_dosya_no ?? '—'}</AD></>}
         {d.sigorta && <SigortaEposta id={id} eposta={d.sigorta.eposta} ek3={d.sigorta.onay_yetkilisi_eposta} duzenler={d.yetki.sigortaAdresi} yenile={yukle} />}
       </div>
-      {d.yapilacaklar.length > 0 && <div id="yapilacaklar" tabIndex={-1}><Blok baslik="Yapılacaklar">{/* CEO 14.12.2026: tablo; engelli iş rozetle */}
-        <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Durum</th><th className="sut-dar">Sorumlu Rol</th><th className="sut-dar">Hedef</th><th className="sut-dar" /></tr></thead>
+      {/* EKS-3 (CEO 19.12.2026): aşama ve statüye göre "Bu Aşamada Yapılacaklar" en üstte; sıradaki iş tek satır, yapılacaklar tablosu, aşamanın bölümleri ve sonraki aşamaya geçiş. */}
+      <div id="yapilacaklar" tabIndex={-1}><Bolum b="Bu Aşamada Yapılacaklar" ad={`Bu Aşamada Yapılacaklar · ${d.statu === 'Aktif' ? d.asama ?? d.statu : d.statu}`} />
+        <div className="ozet asama-blok">
+          {siradaki ? <SiradakiAdim tekSatir acil={Boolean(siradaki.engel)} baslik="Sıradaki Adım" metin={`${siradaki.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')} · Sorumlu: ${siradaki.sorumlu}`} dugme={siradaki.form ? 'Formu Aç' : one.length ? 'Bölüme Git' : undefined} tikla={() => { if (siradaki.form) { if (siradaki.form.rol) { setRol(siradaki.form.rol); setKisi(''); } formAc(siradaki.form.hedef); } else if (one[0]) bolumAc(one[0]); }} />
+            : <SiradakiAdim tekSatir bos baslik="İlk Adım" metin={one.length ? `Bu aşamada bekleyen kayıtlı iş yoktur; aşağıda "Bu Aşamada" rozetli ${one[0]} bölümünden başlayınız.` : 'Bu dosyada bekleyen kayıtlı iş yoktur; gerekli bölümü aşağıdan açınız.'} dugme={one.length ? 'Bölüme Git' : undefined} tikla={one.length ? () => bolumAc(one[0]!) : undefined} />}
+          {d.yapilacaklar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Durum</th><th className="sut-dar">Sorumlu Rol</th><th className="sut-dar">Hedef</th><th className="sut-dar" /></tr></thead>
           <tbody>{d.yapilacaklar.map((y, n) => <tr key={`${y.is}-${n}`}>
             <td data-ad="İş"><b>{y.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')}</b></td>
             {/* CEO 15.12.2026: ikazlar ayrı sütunda alt alta aynı hizada */}<td data-ad="Durum" className="sut-dar">{y.engel ? <em className="rozet kirmizi">İlerlemeyi Engelliyor</em> : / \(Zorunlu: Kritik Öncelik\)$/.test(y.is) ? <em className="rozet sari">Kritik Öncelikte Zorunlu</em> : '—'}</td>
             <td data-ad="Sorumlu Rol" className="sut-dar">{y.sorumlu}</td>
             <td data-ad="Hedef" className="sut-dar">{y.hedef ? saat(y.hedef) : '—'}</td>
             <td className="sut-dar">{y.form && <button className="btn2 kucuk birincil" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef); }}>Formu Aç</button>}</td>
-          </tr>)}</tbody></STablo></div></Blok></div>}
+          </tr>)}</tbody></STablo></div>}
+          {one.length > 0 && <div className="asama-bolumleri"><span className="ab-et">Bu Aşamanın Bölümleri</span>{one.map((b) => <button key={b} type="button" className="btn2 kucuk" onClick={() => bolumAc(b)}>{b.replace(/^FR-[A-Z]+-\d+ /, '')}</button>)}</div>}
+          {d.statu === 'Aktif' && sonraki && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && <fieldset className="form-kutu" id="asama-gecis"><legend className="fk-baslik">Sonraki Aşama: {sonraki}</legend>
+            <label htmlFor="a-g">Açıklama</label><input id="a-g" value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
+        <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce }))}>{sonraki} Aşamasına Geç</button>
+          </fieldset>}
+        </div></div>
+      {gizliSayi > 0 || tumu ? <div className="diger-bolumler"><span className="not">{tumu ? 'Dosyanın tüm bölümleri gösteriliyor.' : `Bu aşamaya ait olmayan ${gizliSayi} bölüm gizli; hepsi aşağıdaki düğmeyle açılır.`}</span><button type="button" className="btn2 kucuk" aria-pressed={tumu} onClick={tumunuDegistir}>{tumu ? 'Yalnız Bu Aşamayı Göster' : 'Diğer Bölümleri Göster'}</button></div> : null}
+      <DosyaBaglami.Provider value={baglam}><div ref={akis} className={`dosya-akis${tumu ? '' : ' digerleri-gizli'}`}>
       {d.sureler.length > 0 && <Blok baslik="Süreler"><SureTablosu l={d.sureler} /></Blok>}
       {(d.teklifAdimlari?.length ?? 0) > 0 && <Blok baslik="Teklif Adımları">{/* YG-1603; CEO 15.12.2026: durum rozetli tablo */}
         <div className="tablo"><STablo className="kartli"><thead><tr><th>Adım</th><th className="sut-dar">Durum</th><th className="sut-dar">Son Tarih</th><th className="sut-dar">Tamamlanma</th></tr></thead>
@@ -409,10 +472,6 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
           <button className="btn2 birincil" disabled={!rol || !kisi} onClick={() => void yap(() => istek(`/dosya/${id}/ekip`, { kullanici: kisi, rol, devirNotu: devir })).then(() => { setRol(''); setKisi(''); setDevir(''); })}>Ata</button>
         </fieldset>}
       </Blok>
-      {d.statu === 'Aktif' && sonraki && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && <Blok baslik="Aşama">
-        <label htmlFor="a-g">Açıklama</label><input id="a-g" value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
-        <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce }))}>{sonraki} Aşamasına Geç</button>
-      </Blok>}
       {ds && <Blok baslik="Öncelik">
         {d.oncelik === 'Kritik' && <button className="btn2 evet" onClick={() => void yap(() => istek(`/dosya/${id}/risk-kontrol`, {}))}>Risk Kontrol Altına Alındı</button>}
         <label htmlFor="o-y">Yeni Öncelik</label><select required id="o-y" value={oYeni} onChange={(e) => setOYeni(e.target.value)}><option value="">Seçiniz</option>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].filter((x) => x !== d.oncelik).map((x) => <option key={x}>{x}</option>)}</select>
@@ -489,7 +548,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       </Blok>
       <Blok baslik="Taraflar">{d.taraflar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Rol</th><th>Ad Soyad</th><th>İletişim</th><th className="sut-dar">Başlangıç</th><th>Diğer Dosyaları</th><th className="sut-dar">Tarama</th><th>İşlem</th></tr></thead>
         <tbody>{d.taraflar.map((t) => <tr key={t.kimlik}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{t.taraf_rolu}</em></td><td data-ad="Ad Soyad"><b>{t.kisi_adi_soyadi}</b></td><td data-ad="İletişim"><div className="iletisim">{t.telefon && <span>☎ {t.telefon}</span>}{t.eposta && <span>✉ {t.eposta}</span>}{!t.telefon && !t.eposta && '—'}</div></td><td data-ad="Başlangıç" className="sut-dar">{t.baslangic_zamani ? new Date(t.baslangic_zamani).toLocaleDateString('tr-TR') : '—'}</td><td data-ad="Diğer Dosyaları">{t.diger_dosya || '—'}</td><td data-ad="Tarama" className="sut-dar">{t.tarama_sonucu ? <em className="rozet lac">{t.tarama_sonucu}</em> : '—'}</td><td data-ad="İşlem">{!['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <AraDugmesi dosya={id} taraf={t.kimlik} telefon={t.telefon} />}{d.rollerim.includes('Dosya Sorumlusu') && <div className="tam"><label htmlFor={`tb-${t.kimlik}`}>Sonlandırma Gerekçesi</label><input required id={`tb-${t.kimlik}`} value={tBit[t.kimlik] ?? ''} onChange={(e) => setTBit({ ...tBit, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk hayir" disabled={!tBit[t.kimlik]?.trim()} onClick={() => void yap(() => istek(`/dosya-tarafi/${t.kimlik}/bitir`, { gerekce: tBit[t.kimlik] }))}>İlişkiyi Sonlandır</button></div>}</td></tr>)}</tbody></STablo></div>}</Blok>
-      {!['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <><Bolum b="Çalışmayı Durdurma" /><IsDurdur dosya={id} durdu={!!d.calisma_durduruldu} baslatabilir={d.izinler.includes('dosya.ata.teknik')} /></>}
+      {!['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <Blok baslik="Çalışmayı Durdurma" sade><IsDurdur dosya={id} durdu={!!d.calisma_durduruldu} baslatabilir={d.izinler.includes('dosya.ata.teknik')} /></Blok>}
       <BelgeInceleme dosya={id} />
       <KesintiKayitlari dosya={id} />
       <GoruntuluGorusme dosya={id} />
@@ -499,6 +558,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {d.musteri_turu === 'Kurumsal Müşteri' && d.rollerim.includes('Dosya Sorumlusu') && <MusteriTalimati dosya={id} />}
       <Blok baslik="Durum Geçmişi">{d.gecmis.length === 0 ? <Bos m="Durum geçişi bulunmamaktadır." adim="Dosyanın statüsü değiştikçe her geçiş burada gerekçesiyle listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th className="sut-dar">Statü</th><th>Aşama</th><th>Gerekçe</th><th>Yapan</th><th>Sıradaki</th></tr></thead>
         <tbody>{d.gecmis.map((g, i) => <tr key={i}><td className="sut-dar">{saat(g.olusturma_zamani)}</td><td className="sut-dar"><em className="rozet lac">{g.yeni_statu}</em></td><td>{g.yeni_asama ?? '—'}</td><td>{g.gerekce}{g.tamamlanan_kosullar?.length ? <div className="not">Tamamlanan: {g.tamamlanan_kosullar.join(', ')}</div> : null}{g.belgeler?.length ? <div className="not">Belgeler: {g.belgeler.join(', ')}</div> : null}</td><td>{g.yapan ?? '—'}</td><td>{g.sonraki_sorumlu_rol ?? '—'}</td></tr>)}</tbody></STablo></div>}</Blok>
+      </div></DosyaBaglami.Provider>
     </>
   );
 }

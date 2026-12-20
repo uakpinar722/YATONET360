@@ -1,7 +1,7 @@
+import { Blok } from './SiradakiAdim';
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
-import { Bolum } from './BolumAciklama';
 import { tarihSaat } from './bicim';
 
 type Ileti = { zaman: string; yazan: string | null; metin: string };
@@ -23,8 +23,7 @@ export function WhatsappSohbet({ dosya }: { dosya: string }) {
   const sec = (x: File | undefined) => { setM(''); setOn(null); setF(x ?? null); if (x) gonder(x, true).then(setOn).catch((e) => setM((e as Error).message)); };
   const aktar = () => { if (f) gonder(f, false).then((r) => { setM(`${r.mesajSayisi} ileti dosyaya aktarıldı.`); setF(null); setOn(null); yk(); }).catch((e) => setM((e as Error).message)); };
   if (!l) return null;
-  return <div>
-    <Bolum b="WhatsApp Sohbeti" />
+  return <Blok baslik="WhatsApp Sohbeti" sade><div>
     
     <label htmlFor={`wa-${dosya}`}>Sohbet Dökümü (.txt)</label><input id={`wa-${dosya}`} type="file" accept=".txt,text/plain" onChange={(e) => sec(e.target.files?.[0])} />
     {on && <div className="ozet">{on.mesajSayisi} ileti · {yerel(on.ilk)} – {yerel(on.son)} · {on.yazanlar.join(', ')}
@@ -36,5 +35,5 @@ export function WhatsappSohbet({ dosya }: { dosya: string }) {
       <button className="btn2 kucuk" onClick={() => setAcik(acik === a.kimlik ? null : a.kimlik)}>{a.dosya_adi} · {a.mesaj_sayisi} ileti</button> {tsi(a.ilk_zaman)} – {tsi(a.son_zaman)} · Aktaran: {a.aktaran}
       {acik === a.kimlik && a.mesajlar.map((x, i) => <div key={i} style={{ whiteSpace: 'pre-wrap' }}>{tsi(x.zaman)} · <b>{x.yazan ?? 'WhatsApp'}</b>: {x.metin}</div>)}
     </div>)}
-  </div>;
+  </div></Blok>;
 }

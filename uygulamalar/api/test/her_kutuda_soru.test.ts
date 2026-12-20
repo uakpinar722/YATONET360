@@ -33,7 +33,10 @@ describe('her kutuda ? açıklaması', () => {
       const s = oku(f);
       for (const m of s.matchAll(/<(?:Bolum|Talimat) b="([^"]+)"/g)) bak(m[1]!, f);
       for (const m of s.matchAll(/<(?:Bolum|Talimat) b=\{/g)) { const ifade = ifadeOku(s, m.index! + m[0].length); if (!ifade.includes('`')) kosulluAnahtarlar(ifade).forEach((k) => bak(k, f)); }
-      if (/const Blok = [^\n]*<Bolum b=\{baslik\}/.test(s)) {
+      // EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); anahtar verilmişse sözlük anahtarı odur. Konu sayfası bölümleri ({ b: '…' }) de denetlenir.
+      if (s.includes('<KonuSayfasi')) for (const m of s.matchAll(/\{ b: '([^']+)', el:/g)) bak(m[1]!, f);
+      if (/const Blok = [^\n]*<Bolum b=\{baslik\}/.test(s) || /import \{[^}]*\bBlok\b[^}]*\} from '\.\/SiradakiAdim'/.test(s)) {
+        for (const m of s.matchAll(/<Blok anahtar="([^"]+)"/g)) bak(m[1]!, f);
         for (const m of s.matchAll(/<Blok baslik="([^"]+)"/g)) bak(m[1]!, f);
         for (const m of s.matchAll(/<Blok baslik=\{/g)) kosulluAnahtarlar(ifadeOku(s, m.index! + m[0].length)).forEach((k) => bak(k, f));
       }

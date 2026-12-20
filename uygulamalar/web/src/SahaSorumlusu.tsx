@@ -7,7 +7,8 @@ import { IzinKapisi } from './Izinler';
 import { belgeYukle } from './Kalite';
 import { GunlukKayit } from './Portallar';
 import { guvenliAdres } from './bicim';
-import { Bolum } from './BolumAciklama';
+import { Bolum, Talimat } from './BolumAciklama';
+import { SiradakiAdim } from './SiradakiAdim';
 import { STablo, durumRenk } from './SiraliTablo';
 import { SonTarih } from './SonTarih';
 
@@ -27,7 +28,10 @@ const eur = (x: string) => `${Number(x).toLocaleString('tr-TR', { minimumFractio
 export function SahaSorumlusu() {
   const [v, setV] = useState<V | null>(null); const [sekme, setSekme] = useState<(typeof SEKMELER)[number]>('Sahalarım');
   const [m, setM] = useState(''); const [h, setH] = useState(''); const [g, setG] = useState<Record<string, string>>({}); const [fot, setFot] = useState<Record<string, string[]>>({}); const [acik, setAcik] = useState('');
-  const yk = () => istek<V>('/saha-sorumlusu/ana').then(setV).catch(() => setV(null));
+  const [secildi, setSecildi] = useState(false);
+  // EKS-3 (CEO 19.12.2026): sekme başlığında bekleyen iş sayısı; sayfa ilk açılışta işi bekleyen ilk sekmede açılır.
+  const bekleyen = (x: V, s: (typeof SEKMELER)[number]) => s === 'Saha Günlüğü' ? x.gunluk.filter((g) => g.durum !== 'Kapatıldı' && g.eksikler.length > 0).length : s === 'Çalışma İzni Takibi' ? x.izinler.filter((i) => i.durum !== 'Geçerli').length : s === 'Giriş Kabulü' ? x.girisler.filter((g) => !g.kabul_karari).length : s === 'Hakediş Doğrulama' ? x.hakedisler.length : 0;
+  const yk = () => istek<V>('/saha-sorumlusu/ana').then((x) => { setV(x); if (!secildi) { setSecildi(true); const ilk = SEKMELER.find((s) => bekleyen(x, s) > 0); if (ilk) setSekme(ilk); } }).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   const yap = (f: () => Promise<unknown>, tamam: string) => { setM(''); setH(''); return f().then(() => { setM(tamam); return yk(); }).catch((e) => setH((e as Error).message)); };
   const al = (k: string, et: string, tip = 'text') => <><label htmlFor={`ss-${k}`}>{et}</label><input id={`ss-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></>;
@@ -39,7 +43,11 @@ export function SahaSorumlusu() {
     {v.toplantilar.length > 0 && <Bolum b="Yeni Görevler" />}
     {v.toplantilar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Konu</th><th className="sut-dar">Başlangıç</th><th className="sut-dar" /></tr></thead>
     <tbody>{v.toplantilar.map((t) => <tr key={t.kimlik}><td data-ad="Konu"><b>{t.konu}</b></td><td data-ad="Başlangıç" className="sut-dar"><SonTarih zaman={t.baslangic} etiket="" kucuk /></td><td className="sut-dar">{t.gorusme_baglantisi && <a className="btn2 kucuk" href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Toplantıya Katıl</a>}</td></tr>)}</tbody></STablo></div>}
-    <div className="dugmeler">{SEKMELER.map((s) => <button key={s} className={sekme === s ? 'btn kucuk' : 'btn2 kucuk'} onClick={() => setSekme(s)}>{s}</button>)}</div>
+    {(() => { const ilk = SEKMELER.find((s) => bekleyen(v, s) > 0); return ilk // EKS-3: tek satır yönlendirme
+      ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`${ilk} sekmesinde ${bekleyen(v, ilk)} iş sizi bekliyor.`} dugme={sekme === ilk ? undefined : 'Sekmeye Git'} tikla={() => setSekme(ilk)} />
+      : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Bekleyen saha işiniz yok. Sahalarım sekmesinden sahanızı açıp günlük koordinasyonu ve yeni hasarı kaydedersiniz." />; })()}
+    <div className="dugmeler">{SEKMELER.map((s) => { const n = bekleyen(v, s); return <button key={s} className={sekme === s ? 'btn kucuk' : 'btn2 kucuk'} aria-pressed={sekme === s} onClick={() => setSekme(s)}>{s}{n > 0 && <em className="sayi dolu">{n}</em>}</button>; })}</div>
+    <Talimat b={sekme} />
 
     {sekme === 'Sahalarım' && <>
       {v.sahalar.length > v.sahaSiniri && <div className="uyari">Aynı anda en fazla {v.sahaSiniri} sahada görev verilir; {v.sahalar.length} sahanız var. Teknik Müdüre bildiriniz.</div>}

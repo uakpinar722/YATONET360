@@ -1,7 +1,7 @@
+import { Blok } from './SiradakiAdim';
 import { useEffect, useRef, useState } from 'react';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
-import { Bolum } from './BolumAciklama';
 
 type Alan = { x: number; y: number; w: number; h: number };
 /** YG-458, YG-462, YG-1170: fotoğraf, video veya PDF kanıtı yat sahibi portalına açılır; fotoğrafta firma adı, logosu ve imzası sürüklenerek kapatılır, PDF ve videoda görünmediği teyit edilir. */
@@ -20,8 +20,7 @@ export function PortalaAc({ dosya }: { dosya: string }) {
   const kutuStil = (a: Alan) => ({ position: 'absolute' as const, left: `${a.x * 100}%`, top: `${a.y * 100}%`, width: `${a.w * 100}%`, height: `${a.h * 100}%`, background: '#000' });
   const gonder = () => void istek(`/dosya/${dosya}/ilerleme-fotografi`, { belge, aciklama, ...(alanlar.length ? { maske: alanlar } : { teyit }) })
     .then(() => { setM('Yat sahibi portalına açıldı.'); setBelge(''); setOnizleme(''); setAlanlar([]); setAciklama(''); setTeyit(false); }).catch((x) => setH((x as Error).message));
-  return <>
-    <Bolum b="İlerleme Fotoğrafını Portala Aç" />
+  return <Blok baslik="İlerleme Fotoğrafını Portala Aç" sade>
     {m && <div className="not" role="status">{m}</div>}
     <label htmlFor="pf-d">Fotoğraf, Video veya PDF</label><input id="pf-d" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.mp4,.mov,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) sec(f); }} />
     {h && <div className="hata" role="alert">{h}</div>}
@@ -37,5 +36,5 @@ export function PortalaAc({ dosya }: { dosya: string }) {
     {belge && !alanlar.length && <label className="secim"><input type="checkbox" checked={teyit} onChange={(e) => setTeyit(e.target.checked)} /> Firma adı, logosu ve imzası görünmüyor{onizleme ? '' : ' (PDF ve videoda kapatılmış sürüm yüklenmiştir)'}</label>}
     <label htmlFor="pf-a">Yat Sahibinin Göreceği Açıklama</label><input required id="pf-a" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
     <button className="btn2 kucuk birincil" disabled={!belge || !aciklama.trim() || (!alanlar.length && !teyit)} onClick={gonder}>Portala Aç</button>
-  </>;
+  </Blok>;
 }

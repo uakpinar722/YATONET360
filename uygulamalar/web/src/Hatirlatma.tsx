@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { istek } from './api';
 import { SoruIpucu } from './BolumAciklama';
 import { SonTarih, useSaat } from './SonTarih';
+import { turAcikMi } from './Yonlendirme';
 
 type Kayit = { anahtar: string; tur: 'İş' | 'Toplantı'; baslik: string; zaman: string; kart?: string; toplanti?: string };
 type Ayar = { acik: boolean; toplantiDk: number; isDk: number };
@@ -25,11 +26,14 @@ export function Hatirlatma() {
   const [gizli, setGizli] = useState<Record<string, number>>(oku);
   const [ayarAcik, setAyarAcik] = useState(false); const [taslak, setTaslak] = useState<Ayar | null>(null); const [hata, setHata] = useState('');
   const [ertele, setErtele] = useState(15);
+  // EKS3-T: ilk kullanım turu açıkken pencere açılmaz (iki pencere üst üste binmesin); tur bitince veya atlanınca açılır.
+  const [tur, setTur] = useState(turAcikMi);
+  useEffect(() => { const f = (x: Event) => setTur(Boolean((x as CustomEvent<boolean>).detail)); window.addEventListener('ilk-tur-durum', f); setTur(turAcikMi()); return () => window.removeEventListener('ilk-tur-durum', f); }, []);
   useSaat(30_000);
   const yukle = useCallback(() => { void istek<{ ayar: Ayar; kayitlar: Kayit[] }>('/hatirlatmalar').then(setV).catch(() => undefined); }, []);
   useEffect(() => { yukle(); const t = setInterval(yukle, 60_000); return () => clearInterval(t); }, [yukle]);
   useEffect(() => { const f = () => { setTaslak(null); setAyarAcik(true); }; window.addEventListener('hatirlatma-ayar', f); return () => window.removeEventListener('hatirlatma-ayar', f); }, []);
-  if (!v) return null;
+  if (!v || (tur && !ayarAcik)) return null;
   const simdi = Date.now();
   const vadede = (x: Kayit) => {
     const z = +new Date(x.zaman); const esik = (x.tur === 'Toplantı' ? v.ayar.toplantiDk : v.ayar.isDk) * 60_000;

@@ -344,7 +344,7 @@ On this page you see at a glance your work with approaching deadlines, documents
 
 ### My Files
 
-On this page you follow the files assigned to you with priority, stage, next step and target times, send requests to the Legal and Compliance Director for files with encumbrances or a deceased flag, and request a priority downgrade when necessary.
+On this page you follow the files assigned to you with priority, stage, next step and target times, send requests to the Legal and Compliance Director for files with encumbrances or a deceased flag, and request a priority downgrade when necessary. When you open a file, the To Do at This Stage section at the top shows the next task, the to-do table and the sections of this stage; sections that do not belong to this stage are hidden and open with Show Other Sections.
 
 ### Inbox
 
@@ -385,6 +385,10 @@ On this page you request, with justification, that the file's priority be downgr
 - **Add the Decision**: The decision you write is added to the decision list with the transfer target you select.
 - **Save**: The decisions are saved; tasks are opened for the transfer targets and the Technical Supervisor and the Accounting and Finance Supervisor are informed.
 - **Submit for Approval**: Your request with its justification goes to the approval list of the roles indicated above; the current priority applies until a decision is made.
+- **Go to Section**: The related section opens and the page scrolls to it; no record changes.
+- **Open Form**: The form of the task opens and the first field is focused; no record changes.
+- **Show Other Sections**: The sections of the file that do not belong to this stage are also shown as closed titles; your choice is remembered.
+- **Show This Stage Only**: Closed sections that do not belong to this stage are hidden again; your choice is remembered.
 
 ### First Use
 
@@ -550,7 +554,7 @@ On this page you see at a glance your work with approaching deadlines, the statu
 
 ### My Files
 
-On this page you follow your open files with your task, priority, stage and target times, and request a priority downgrade when necessary.
+On this page you follow your open files with your task, priority, stage and target times, and request a priority downgrade when necessary. When you open a file, the To Do at This Stage section at the top shows the next task, the to-do table and the sections of this stage; sections that do not belong to this stage are hidden and open with Show Other Sections.
 
 ### My Reports
 
@@ -955,7 +959,7 @@ On this page you see at a glance your work with approaching deadlines, work orde
 
 ### My Sites
 
-On this page you see the sites you are responsible for, keep the Daily Site Coordination record and report new or hidden damage.
+On this page you see the sites you are responsible for, keep the Daily Site Coordination record and report new or hidden damage. The number on a tab shows the work waiting in that tab; the page opens on the first tab with waiting work.
 
 ### Site Log
 
@@ -985,6 +989,7 @@ On this page you verify the progress and acceptance evidence in the Solution Par
 - **Send to Procurement Management Manager**: The incoming inspection result and photos are forwarded to the person indicated above.
 - **Approve**: Your verification of the evidenced items in the progress payment is recorded.
 - **Return with Reason**: The progress payment returns to the person who sent it to you with the justification you will write.
+- **Go to Tab**: The tab where the work is waiting opens; no record changes.
 
 ### First Use
 
@@ -1137,11 +1142,11 @@ On this page you review the request received with the opinions of the previous l
 
 ### Collection and Closure
 
-On this page you give approvals for written notices, third-party payments and refund notices, and follow open receivables, advances and the financial closure period.
+On this page you give approvals for written notices, third-party payments and refund notices, and follow open receivables, advances and the financial closure period. Sections start closed; a section with waiting work opens and shows the number of waiting tasks in its title.
 
 ### Indicators and Budget
 
-On this page you follow quotation conversion, budget and collection indicators, approve monthly reports and prepare for the pay band meeting.
+On this page you follow quotation conversion, budget and collection indicators, approve monthly reports and prepare for the pay band meeting. Sections start closed; a section with waiting work opens and shows the number of waiting tasks in its title.
 
 ### Buttons
 
@@ -1156,6 +1161,7 @@ On this page you follow quotation conversion, budget and collection indicators, 
 - **Save Call**: Your conversation with the insurance company contact is recorded in the receivable record.
 - **Open Report**: The details of the related report open.
 - **Open Preparation File**: The preparation file for the pay band meeting opens.
+- **Go to Section**: The related section opens and the page scrolls to it; no record changes.
 
 ### First Use
 

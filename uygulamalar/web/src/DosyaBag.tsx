@@ -93,11 +93,19 @@ export function konumaGit(sayfa: string, bolum: string | null, dosyaNo?: string 
   else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }));
   if (!bolum) return;
   let n = 0;
-  const t = window.setInterval(() => {
-    const b = [...document.querySelectorAll('.bolum')].find((e) => (e.textContent ?? '').trim().startsWith(bolum));
-    const d = b ? null : [...document.querySelectorAll('details > summary')].find((e) => (e.textContent ?? '').trim().startsWith(bolum));
-    const el = b ?? d;
-    if (el) { if (d?.parentElement instanceof HTMLDetailsElement) d.parentElement.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); }
-    else if (++n > 60) window.clearInterval(t);
-  }, 200);
+  const t = window.setInterval(() => { if (bolumAc(bolum) || ++n > 60) window.clearInterval(t); }, 200);
+}
+
+/**
+ * EKS-3 (CEO 19.12.2026): bölümü başlığından bulur; önce başlığı tam eşleşen, yoksa başlığı bu adla başlayan bölüm. Bölüm açılır kutuysa kendisini ve
+ * içinde bulunduğu kapalı kutuları açar, sonra kaydırır. Bulursa true döner (Sıradaki Adım, aşamanın bölümleri ve kart düğmeleri kullanır).
+ */
+export function bolumAc(bolum: string): boolean {
+  const ad = (e: Element) => ((e.querySelector(':scope > .kt-ad, :scope > .oz-bas')?.textContent ?? e.firstChild?.textContent ?? '').trim());
+  const adaylar = [...document.querySelectorAll('.bolum, details > summary')];
+  const el = adaylar.find((e) => ad(e) === bolum) ?? adaylar.find((e) => (e.textContent ?? '').trim().startsWith(bolum));
+  if (!el) return false;
+  for (let p: HTMLDetailsElement | null = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return true;
 }

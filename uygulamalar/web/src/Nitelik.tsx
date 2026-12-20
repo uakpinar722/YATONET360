@@ -1,3 +1,4 @@
+import { Blok } from './SiradakiAdim';
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
@@ -75,8 +76,8 @@ export function ErisimSeviyesi({ dosya }: { dosya: string }) {
   const yk = () => istek<NonNullable<typeof v>>(`/dosya/${dosya}/erisim-seviyesi`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [dosya]);
   if (!v) return null;
-  return <div className="blok"><Bolum b="Erişim Düzeyi" ad={`Erişim Düzeyi: ${v.seviye}`} />{m && <div className="not" role="status">{m}</div>}
+  return <Blok anahtar="Erişim Düzeyi" baslik={`Erişim Düzeyi: ${v.seviye}`} sade><div className="blok">{m && <div className="not" role="status">{m}</div>}
     {v.duzenler && <><label htmlFor="es-s">Yeni Erişim Düzeyi</label><select id="es-s" value={f.seviye} onChange={(e) => setF({ ...f, seviye: e.target.value })}><option value="">Seçiniz</option>{v.secenekler.filter((x) => x !== v.seviye).map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="es-g">Gerekçe</label><input id="es-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-      <button className="btn2 kucuk birincil" disabled={!f.seviye || !f.gerekce.trim()} onClick={() => void istek(`/dosya/${dosya}/erisim-seviyesi`, f).then(() => { setM('Erişim düzeyi değiştirildi.'); setF({ seviye: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></>}</div>;
+      <button className="btn2 kucuk birincil" disabled={!f.seviye || !f.gerekce.trim()} onClick={() => void istek(`/dosya/${dosya}/erisim-seviyesi`, f).then(() => { setM('Erişim düzeyi değiştirildi.'); setF({ seviye: '', gerekce: '' }); return yk(); }).catch((e: Error) => setM(e.message))}>Kaydet</button></>}</div></Blok>;
 }

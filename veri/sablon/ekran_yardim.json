@@ -602,7 +602,7 @@
    {
     "kod": "A10-2",
     "ad": "Dosyalarım",
-    "aciklama": "Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz."
+    "aciklama": "Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır."
    },
    {
     "kod": "A10-3",
@@ -646,7 +646,11 @@
    "A10-5|Onayla": "Önerilen toplantı zamanı onaylanır; katılımcılara görüntülü bağlantılı davet gönderilir.",
    "Kararı Ekle": "Yazdığınız karar, seçtiğiniz aktarım hedefiyle karar listesine eklenir.",
    "A10-5|Kaydet": "Kararlar kaydedilir; aktarım hedeflerine görevler açılır, Teknik Müdür ve Muhasebe ve Finans Uzmanına bilgi gider.",
-   "A10-6|Onaya Gönder": "Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir."
+   "A10-6|Onaya Gönder": "Talebiniz gerekçesiyle birlikte yukarıda belirtilen rollerin onay listesine düşer; karar verilene kadar mevcut öncelik geçerlidir.",
+   "Bölüme Git": "İlgili bölüm açılır ve sayfa o bölüme kayar; kayıt değişmez.",
+   "Formu Aç": "Yapılacak işin formu açılır ve ilk alana gidilir; kayıt değişmez.",
+   "Diğer Bölümleri Göster": "Dosyanın bu aşamaya ait olmayan bölümleri de kapalı başlıklar olarak gösterilir; tercihiniz hatırlanır.",
+   "Yalnız Bu Aşamayı Göster": "Bu aşamaya ait olmayan kapalı bölümler yeniden gizlenir; tercihiniz hatırlanır."
   },
   "tur": [
    {
@@ -976,7 +980,7 @@
    {
     "kod": "A14-2",
     "ad": "Dosyalarım",
-    "aciklama": "Bu sayfada açık dosyalarınızı göreviniz, öncelik, aşama ve hedef süreleriyle izler, gerektiğinde öncelik düşürme talebinde bulunursunuz."
+    "aciklama": "Bu sayfada açık dosyalarınızı göreviniz, öncelik, aşama ve hedef süreleriyle izler, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır."
    },
    {
     "kod": "A14-3",
@@ -1759,7 +1763,7 @@
    {
     "kod": "A23-2",
     "ad": "Sahalarım",
-    "aciklama": "Bu sayfada sorumlu olduğunuz sahaları görür, Günlük Saha Koordinasyonu kaydını tutar ve yeni veya gizli hasarı bildirirsiniz."
+    "aciklama": "Bu sayfada sorumlu olduğunuz sahaları görür, Günlük Saha Koordinasyonu kaydını tutar ve yeni veya gizli hasarı bildirirsiniz. Sekme başlığındaki sayı o sekmede bekleyen işi gösterir; sayfa işi bekleyen ilk sekmede açılır."
    },
    {
     "kod": "A23-3",
@@ -1792,7 +1796,8 @@
    "Günü Kapat": "Günlük kaydı kapatılır; engeller açık konu günlüğüne aktarılır.",
    "Tedarik Uzmanına Gönder": "Giriş kontrolü sonucu ve fotoğraflar yukarıda belirtilen kişiye iletilir.",
    "A23-6|Onayla": "Hakedişteki kanıtlı kalemleri doğruladığınız kayda geçer.",
-   "A23-6|Gerekçeyle İade Et": "Hakediş, yazacağınız gerekçeyle size gönderen kişiye geri döner."
+   "A23-6|Gerekçeyle İade Et": "Hakediş, yazacağınız gerekçeyle size gönderen kişiye geri döner.",
+   "Sekmeye Git": "İşin beklediği sekme açılır; kayıt değişmez."
   },
   "tur": [
    {
@@ -2109,12 +2114,12 @@
    {
     "kod": "A27-3",
     "ad": "Tahsilat ve Kapanış",
-    "aciklama": "Bu sayfada yazılı ihtar, üçüncü kişi ödemesi ve iade bildirimi onaylarını verir, açık alacakları, avansları ve mali kapanış süresini izlersiniz."
+    "aciklama": "Bu sayfada yazılı ihtar, üçüncü kişi ödemesi ve iade bildirimi onaylarını verir, açık alacakları, avansları ve mali kapanış süresini izlersiniz. Bölümler kapalı başlar; işiniz bekleyen bölüm açık gelir ve başlığında bekleyen iş sayısı yazar."
    },
    {
     "kod": "A27-4",
     "ad": "Göstergeler ve Bütçe",
-    "aciklama": "Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, aylık raporları onaylar ve ücret bandı toplantısına hazırlanırsınız."
+    "aciklama": "Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, aylık raporları onaylar ve ücret bandı toplantısına hazırlanırsınız. Bölümler kapalı başlar; işiniz bekleyen bölüm açık gelir ve başlığında bekleyen iş sayısı yazar."
    }
   ],
   "dugmeler": {
@@ -2128,7 +2133,8 @@
    "Onaya Gönder": "Kayıt, uygun görüşünüzle yukarıda belirtilen rolün onay listesine düşer.",
    "Görüşmeyi Kaydet": "Sigorta şirketi muhatabıyla yaptığınız görüşme alacak kaydına işlenir.",
    "Raporu Aç": "İlgili raporun ayrıntısı açılır.",
-   "Hazırlık Dosyasını Aç": "Ücret bandı toplantısının hazırlık dosyası açılır."
+   "Hazırlık Dosyasını Aç": "Ücret bandı toplantısının hazırlık dosyası açılır.",
+   "Bölüme Git": "İlgili bölüm açılır ve sayfa o bölüme kayar; kayıt değişmez."
   },
   "tur": [
    {

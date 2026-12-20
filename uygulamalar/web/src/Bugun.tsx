@@ -323,9 +323,17 @@ function KonumSeridi() {
 }
 
 /** YG-169: Direktör, GMY ve CEO, sırası gelmeyen işi gerekçeyle öne alabilir; atlanan kademeler bilgilenir. */
+/** EKS-3 (CEO 20.12.2026): silsilede bekleyen aynı türden kayıtlar tek satırda sayıyla gruplanır (ör. "Bilgi Değişikliği · 5 Kayıt"); kayıtlar grup açılınca listelenir. */
+function SilsileGruplari({ l, yenile }: { l: (Kart & { makam?: string })[]; yenile: () => void }) {
+  const gruplar = [...l.reduce((m, k) => m.set(k.tur, [...(m.get(k.tur) ?? []), k]), new Map<string, (Kart & { makam?: string })[]>())];
+  return <>{gruplar.map(([tur, kl]) => <details key={tur} className="silsile-grup"><summary><span className="oz-bas">{tur}</span><span className="oz-ek">{kl.length} Kayıt</span></summary>
+    {kl.map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}</details>)}</>;
+}
+
 function KademeAtla({ k, yenile }: { k: Kart & { makam?: string }; yenile: () => void }) {
   const [g, setG] = useState(''); const [h, setH] = useState('');
-  return <div className="ozet"><b>{k.baslik}</b><div className="not">Şu An: {k.makam}</div>{h && <div className="hata" role="alert">{h}</div>}<label htmlFor={`ka-${k.kimlik}`}>Gerekçe</label><input required id={`ka-${k.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 ertele" disabled={!g.trim()} onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Kademe Atla', gerekce: g }).then(yenile).catch((x) => setH((x as Error).message))}>Kademeyi Atla</button></div>;
+  // EKS-3 (CEO 20.12.2026): kayıt kapalı satırdır; Gerekçe alanı ve Kademeyi Atla düğmesi yalnız kayıt açılınca görünür.
+  return <details className="kayit-satir"><summary><span className="oz-bas">{k.baslik}</span><span className="oz-ek">Şu An: {k.makam}</span></summary>{h && <div className="hata" role="alert">{h}</div>}<label htmlFor={`ka-${k.kimlik}`}>Gerekçe</label><input required id={`ka-${k.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 ertele" disabled={!g.trim()} onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Kademe Atla', gerekce: g }).then(yenile).catch((x) => setH((x as Error).message))}>Kademeyi Atla</button></details>;
 }
 
 export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void; diger?: boolean }) {
@@ -397,7 +405,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
 
       <section id="bugun-onay">{/* 2. Onay */}
         {veri.onay.length > 0 && <><Bolum b="Onayınızı Bekleyenler" />{veri.onay.map((k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />)}</>}
-        {(veri.zincirde ?? []).length > 0 && <><Bolum b="Silsilenizde Bekleyenler" />{(veri.zincirde ?? []).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}</>}
+        {(veri.zincirde ?? []).length > 0 && <><Bolum b="Silsilenizde Bekleyenler" /><SilsileGruplari l={veri.zincirde ?? []} yenile={yenile} /></>}
       </section>
 
       {!ceo && <section id="bugun-islem">{/* 3. İşlem */}

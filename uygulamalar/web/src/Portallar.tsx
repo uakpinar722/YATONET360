@@ -1,3 +1,4 @@
+import { Blok } from './SiradakiAdim';
 import { IzinKapisi } from './Izinler';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder } from './api';
@@ -5,7 +6,7 @@ import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
 import { eur, sayiOku, damga } from './bicim';
 import { ProsesLgm } from './Proses';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { istek, type Ben } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -14,7 +15,7 @@ import { SonTarih } from './SonTarih';
 import { dugmeRenk } from './dugmeRenk';
 import { SiradakiAdim, bolumeGit, sayfayaGit } from './SiradakiAdim';
 
-const Blok = ({ baslik, anahtar, children }: { baslik: string; anahtar?: string; children: ReactNode }) => <><Bolum b={anahtar ?? baslik} ad={baslik} /><div className="ozet">{children}</div></>; // CEO 14.12.2026: başlıkta ? talimatı
+// EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
 const sayi = (x: string) => sayiOku(x);
 function useYap(yenile: () => unknown) {
