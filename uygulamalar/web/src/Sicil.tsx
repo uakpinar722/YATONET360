@@ -132,9 +132,9 @@ function GorusIste({ id, yap }: { id: string; yap: Yap }) {
   return <details className="katla"><summary><span className="kt-ad">Görüş İste</span></summary><Talimat b="Görüş İste" />
     <div className="yan"><label htmlFor={`gi-o-${id}`}>Olumsuz Öneri</label><select id={`gi-o-${id}`} value={oneri} onChange={(e) => setOneri(e.target.value)}><option>Koşullu Onaylı</option><option>Reddedildi</option></select></div>
     <div className="dugmeler">
-      <button className="btn2" onClick={() => void yap(() => istek(`/firma/${id}/hukuk-gorusu`, { oneri }), 'Hukuk ve Uyum görüşü istendi.')}>Hukuk Görüşü İste (Hukuk, Risk ve Uyum Direktörü)</button>
-      <button className="btn2" onClick={() => void yap(() => istek(`/firma/${id}/birim-gorusu`, { birim: 'Teknik Müdürlük' }), 'Teknik Müdürlük görüşü istendi.')}>Teknik Görüş İste (Teknik Müdür)</button>
-      <button className="btn2" onClick={() => void yap(() => istek(`/firma/${id}/birim-gorusu`, { birim: 'İSG' }), 'İSG görüşü istendi.')}>İSG Görüşü İste (Risk Uzmanı)</button>
+      <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${id}/hukuk-gorusu`, { oneri }), 'Hukuk ve Uyum görüşü istendi.')}>Hukuk Görüşü İste (Hukuk, Risk ve Uyum Direktörü)</button>
+      <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${id}/birim-gorusu`, { birim: 'Teknik Müdürlük' }), 'Teknik Müdürlük görüşü istendi.')}>Teknik Görüş İste (Teknik Müdür)</button>
+      <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${id}/birim-gorusu`, { birim: 'İSG' }), 'İSG görüşü istendi.')}>İSG Görüşü İste (Risk Uzmanı)</button>
     </div></details>;
 }
 

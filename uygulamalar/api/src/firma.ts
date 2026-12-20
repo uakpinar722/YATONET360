@@ -502,7 +502,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (!(await c.query(`UPDATE kurulus SET ag_statusu = 'Geçici Askıda', sonraki_gozden_gecirme_tarihi = NULL, son_statu_karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND ag_statusu = $2 RETURNING kimlik`, [id, f.ag_statusu])).rowCount) return null;
       const acikIs = await askiIsKararlariAc(c, id); // YG-1660: her açık iş için ayrı karar
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: ACIL_ASKI_EYLEMI, nesneTuru: 'Kuruluş', nesneKimligi: id, eski: { ag: f.ag_statusu }, yeni: { ag: 'Geçici Askıda' }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-      const kart = await kartAc(c, { tur: ACIL_ASKI_TEYIDI, baslik: `${f.ticari_unvan} · ${ACIL_ASKI_TEYIDI}`, ozet: `Firma geçici askıya alındı (önceki statü: ${f.ag_statusu}). Gerekçe: ${gerekce}. Onaylarsanız askı sürer; reddederseniz firma önceki statüsüne döner.`.slice(0, 1000),
+      const kart = await kartAc(c, { tur: ACIL_ASKI_TEYIDI, baslik: `${f.ticari_unvan} · ${ACIL_ASKI_TEYIDI}`, ozet: `Firma geçici askıya alındı (Önceki statü: ${f.ag_statusu}). Gerekçe: ${gerekce}. Onaylarsanız askı sürer; reddederseniz firma önceki statüsüne döner.`.slice(0, 1000),
         oncelik: 'Kritik', hazirlayan: o.kullanici, ayrik: [o.kullanici], zincir: [await rolId(c, 'Strateji ve Paydaş İlişkileri Direktörü')], sonZaman: await isGunuSonu(c, new Date(), 1), nesneTuru: 'Kuruluş', nesneKimligi: id });
       return { kart, acikIs };
     });
