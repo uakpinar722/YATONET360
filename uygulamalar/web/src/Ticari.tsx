@@ -759,14 +759,14 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
 
 /** YG-1568, YG-1571 A4 Sigorta Şirketi: teklif kalemleri seçimli onaylanır; ret düğmesi yoktur; firma adı görünmez. */
 export function SigortaAna({ ben }: { ben: Ben }) {
-  const [v, setV] = useState<{ dosyalar: SigortaDosya[]; bekleyen: SigortaTeklif[]; ihbarlar?: { kimlik: string; talepNo: string; yat: string; hasarNo: string | null; durum: string }[] } | null>(null); const [tk, setTk] = useState<string | null>(null);
+  const [v, setV] = useState<{ dosyalar: SigortaDosya[]; bekleyen: SigortaTeklif[]; sirketli?: boolean; ihbarlar?: { kimlik: string; talepNo: string; yat: string; hasarNo: string | null; durum: string }[] } | null>(null); const [tk, setTk] = useState<string | null>(null);
   const [form, setForm] = useState<'' | 'ihbar' | 'talimat'>(''); // EKS-7: İhbar ve Talimat düğmeyle açılır
   const yukle = () => istek<NonNullable<typeof v>>('/sigorta/ana').then(setV);
   const { Mesaj } = useYap(yukle);
   useEffect(() => { void yukle().catch(() => setV({ dosyalar: [], bekleyen: [] })); }, []);
   if (!v) return null;
   if (tk) return <SigortaTeklifKarari kimlik={tk} geri={() => { setTk(null); void yukle(); }} ust={<DurumSayilari ogeler={[['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Kararınızı Bekleyen Teklif', v.bekleyen.length], ['İhbar', v.ihbarlar?.length ?? 0], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]]} />} />;
-  const sirket = ben.grup.startsWith('Sigorta'); const ilk = v.bekleyen[0];
+  const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; const ilk = v.bekleyen[0]; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
   const dosyaAdi = (d: SigortaDosya) => `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''} · ${d.yat}`;
   return (
     <>
@@ -788,7 +788,7 @@ export function SigortaAna({ ben }: { ben: Ben }) {
       {v.dosyalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Hasar Dosya No</th><th>LGM Dosya No</th><th>Yat</th><th>Durum</th><th>İlerleme</th><th>Garanti</th><th>Tahmini Teslim Tarihi</th></tr></thead><tbody>{v.dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Hasar Dosya No">{d.hasarNo ?? '—'}</td><td data-ad="LGM Dosya No">{d.dosyaNo}</td><td data-ad="Yat">{d.yat}</td><td data-ad="Durum">{d.durum}</td><td data-ad="İlerleme">%{d.ilerleme ?? 0}<div><a href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İlerleme Raporu (PDF)</a></div>{(d.fotograflar ?? []).map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a></div>)}{(d.raporlar ?? []).map((x) => <div key={x.kimlik}><a href={`/api/sigorta/rapor/${x.kimlik}`}>Teknik Rapor {x.rapor_no}</a></div>)}</td><td data-ad="Garanti">{d.garanti ?? '—'}{d.garanti && <ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} />}</td><td data-ad="Tahmini Teslim Tarihi">{d.tahminiTeslim ? d.tahminiTeslim.split('-').reverse().join('.') : '—'}</td></tr>)}</tbody></STablo></div>}
       <SigortaDosyaAyrinti dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} />{/* YG-438 */}
       {sirket && <SigortaMutabakat />}
-      <SigortaKartela />
+      {sirket && <SigortaKartela />}
       {sirket && <SigortaKullaniciKapatma />}
     </>
   );

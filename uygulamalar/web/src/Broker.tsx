@@ -6,7 +6,7 @@ import { BelgeSec } from './Kalite';
 import { Bolum, Talimat } from './BolumAciklama';
 import { eur } from './bicim';
 import { SiradakiAdim, bolumeGit, sayfayaGit } from './SiradakiAdim';
-import { SigortaKartela, SigortaTeklifKarari } from './Ticari';
+import { SigortaTeklifKarari } from './Ticari';
 import { SigortaDosyaAyrinti } from './SigortaIhbar';
 import { EksperBolumu } from './Eksper';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -52,7 +52,7 @@ export function BrokerAna({ ben }: { ben: Ben }) {
         <td className="sut-dar">{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) ? <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} /> : d?.garanti ? <ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} /> : null}</td></tr>; })}</tbody></STablo></div>
       : <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir; yetki belgesi istenirse Sıradaki Adım kartı sizi Yetki Belgeleri sayfasına götürür." />}
     {sg && sg.dosyalar.length > 0 && <details><summary>Diğer İşlemler</summary><Talimat b="Diğer İşlemler" />
-      <SigortaDosyaAyrinti dosyalar={sg.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: d.dosyaNo }))} /><EksperBolumu dosyalar={sg.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: d.dosyaNo }))} /><SigortaKartela /></details>}
+      <SigortaDosyaAyrinti dosyalar={sg.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: d.dosyaNo }))} /><EksperBolumu dosyalar={sg.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: d.dosyaNo }))} /></details>}
   </>;
 }
 

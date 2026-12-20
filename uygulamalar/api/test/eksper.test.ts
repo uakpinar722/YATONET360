@@ -36,6 +36,8 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     const a0 = (await o.ist('GET', '/api/eksper/ana', e)).json(); expect(a0).toMatchObject({ eksper: true, unvan: 'Deneme Ekspertiz', davetler: [], parcalar: [] });
     expect((await o.ist('GET', '/api/eksper/ana', ds)).json()).toEqual({});
     expect((await o.ist('GET', '/api/sigorta/ana', e)).json().dosyalar.map((x: { kimlik: string }) => x.kimlik)).toContain(d.kimlik);
+    expect((await o.ist('GET', '/api/sigorta/ana', e)).json().sirketli).toBe(false); // EKS-7 (CEO 20.12.2026): eksper yalnız dosyaya özel bilgiyi görür
+    expect((await o.ist('GET', '/api/sigorta/kartela?q=HAVUZ', e)).statusCode).toBe(403);
 
     // Tanıklık daveti: eksper/klas işaretli noktada eksper yanıt verir; Dosya Sorumlusu bilgilendirilir.
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-EK','EK','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;

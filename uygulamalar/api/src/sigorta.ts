@@ -99,9 +99,10 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, s.sigorta_hasar_dosya_no hasar_no FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE ${dosyaKosul} AND (tr_norm(d.dosya_no) LIKE '%' || tr_norm($3) || '%' OR tr_norm(y.yat_adi) LIKE '%' || tr_norm($3) || '%' OR tr_norm(s.sigorta_hasar_dosya_no) LIKE '%' || tr_norm($3) || '%') ORDER BY d.acilis_tarihi DESC LIMIT 30`, [sir ?? '', o.kullanici, q])).rows;
   });
   // YG-854: kartela sigorta şirketlerine menüdür; yürürlükteki sürümün birim fiyatı (maliyet x fiyat katsayısı) görünür, maliyet görünmez.
+  // EKS-7 (CEO 20.12.2026): Sigorta Eksperi kartelayı görmez; ekranında yalnız görevli olduğu dosyaya özel bilgiler bulunur.
   s.get('/sigorta/kartela', oturumlu, async (i, y) => {
     const o = i.oturum!; const sir = await sirketim(o.kullanici);
-    if (!sir && !o.grup.startsWith('Sigorta')) return y.code(403).send({ hata: 'Bu sayfa sigorta kullanıcılarına açıktır.' });
+    if (!sir) return y.code(403).send({ hata: 'Bu sayfa sigorta şirketi kullanıcılarına açıktır.' });
     const q = String((i.query as { q?: string }).q ?? '').trim(); if (q.length < 2) return { kalemler: [] };
     const sur = await yururlukSurumu(b.db); const kat = await parametre(b.db, 'fiyat_katsayisi');
     const rows = (await b.db.query(`SELECT k.kod, k.ana_brans, k.alt_brans, k.islem, k.birim, round(k.maliyet_eur * $3::numeric, 2)::text birim_fiyat_eur FROM kartela_kalemi k
@@ -121,7 +122,7 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     const bekleyen = (await b.db.query(`SELECT f.kimlik, f.teklif_no, f.surum_no, f.teklif_turu, f.ara_toplam_eur, f.genel_toplam_eur, f.sigorta_karar_son, d.dosya_no FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE f.statu = 'Gönderildi' AND f.teklif_muhatabi = 'Sigorta Şirketi' AND ${dosyaKosul} ORDER BY f.sigorta_karar_son NULLS LAST`, [sir ?? '', o.kullanici])).rows;
     // YG-017: sigorta şirketi adına beyan edilen ihbar dosya açılmadan da görünür; yalnız talep no, yat, hasar no ve "İhbar Alındı".
     const ihbarlar = sir ? (await b.db.query(`SELECT t.kimlik, t.talep_no, t.kayda_gecis_zamani, t.sigorta_hasar_dosya_no_beyan, y.yat_adi FROM talep t JOIN yat y ON y.kimlik = t.yat_ref WHERE t.dosya_ref IS NULL AND lower(t.sigortaci_beyan) = lower($1) AND t.statu NOT IN ('Birleştirildi', 'Kapsam Dışı / Yönlendirme') ORDER BY t.kayda_gecis_zamani DESC LIMIT 200`, [sir])).rows.map((t) => ({ kimlik: t.kimlik, talepNo: t.talep_no, yat: t.yat_adi, hasarNo: t.sigorta_hasar_dosya_no_beyan, durum: 'İhbar Alındı', zaman: t.kayda_gecis_zamani })) : [];
-    return { dosyalar, bekleyen, ihbarlar };
+    return { dosyalar, bekleyen, ihbarlar, sirketli: Boolean(sir) }; // EKS-7: sirketli değilse Sigorta Eksperi; şirket bölümleri ve kartela gösterilmez
   });
 
   // YG-440: onaylı teknik rapor PDF'i yalnız dosyası görünen sigorta kullanıcısına ve eksperine; indirme denetim izine yazılır.
