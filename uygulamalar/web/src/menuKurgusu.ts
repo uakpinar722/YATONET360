@@ -14,6 +14,10 @@
  *   (14.12.2026 "kataloglar herkese açık" kararı; mevcut okuma uç noktaları, düzenleme denetimi sunucuda).
  * EKS-4 (CEO 19.12.2026): Teklif Performansı ile Teklif Statü Geçişleri tek sayfadır (teklifperf); eski teklifgecis bağlantısı aynı sayfayı açar.
  * Nöbet ile Acil tek sayfadır; Erişim Talebi, Vekâlet, Toplantılar, Periyodik İşler, Eğitim ve Akademi ve Simülasyon İdari İşlemlerim altındadır.
+ * EKS-6 (CEO 19.12.2026): Muhasebe ve Finans Uzmanı tek ekranda çalışır; Bugün dört sekmeli ekrandır (Bugün, Teklif ve Proforma, Ödeme Hazırlığı, Tahsilat ve Mutabakat;
+ *   MuhasebeFinans.tsx). Çözüm Ortağı ve Tedarikçi Ödemeleri sayfası Ödeme Hazırlığı sekmesine taşındı (ayrı menü öğesi yok, eski bağlantı sekmeyi açar).
+ *   MF Uzmanının sol menüsü Bugün, Dosyalar, Nöbet ve Acil; Göstergeler ve Bütçe, Sistem Ayarları ve Teklif Performansı İdari İşlemlerim altında (Diğer Sayfalarım).
+ *   Kişinin başka etkin rolü varsa o rolün öğeleri menüde kalır (etkin rollerin birleşimi, EKS12-T2).
  */
 
 export interface MenuOgesi { s: string; ad: string; ik: string }
@@ -63,9 +67,9 @@ const KURALLAR: Kural[] = [
   { s: 'dosya', ad: 'Dosyalar', ik: '▣', erisim: herkes, ana: (adlar) => adlar.some((r) => !DOSYASIZ.includes(r)) }, // EKS12-T2
   { s: 'nobet', ad: 'Nöbet ve Acil', ik: '✚', erisim: herkes, ana: 'hepsi' }, // EKS-1: Nöbet ve Acil tek sayfa
   { s: 'atama', ad: 'Atama', ik: '⇢', erisim: (g) => (g.vekaletRolleri ?? []).some((r) => [OPM, TM].includes(r)), ana: 'hepsi' }, // YG-1583, YG-1587: yalnız vekâlette
-  { s: 'ticgosterge', ad: 'Göstergeler ve Bütçe', ik: '▤', erisim: liste(KONU_ROLLERI.mali), ana: [CEO, GMY, TID, TOD, MFU] }, // YG-1613
+  { s: 'ticgosterge', ad: 'Göstergeler ve Bütçe', ik: '▤', erisim: liste(KONU_ROLLERI.mali), ana: [CEO, GMY, TID, TOD] }, // YG-1613; EKS-6: MF Uzmanında Diğer Sayfalarım
   { s: 'tickapanis', ad: 'Tahsilat ve Kapanış', ik: '₺', erisim: liste(KONU_ROLLERI.tahsilat), ana: [TID] }, // YG-1613
-  { s: 'ayarlar', ad: 'Sistem Ayarları ve Parametreler', ik: '⚙', erisim: liste(KONU_ROLLERI.ayarlar), ana: [TID, TOD, HRU, TM, BIU, MFU] },
+  { s: 'ayarlar', ad: 'Sistem Ayarları ve Parametreler', ik: '⚙', erisim: liste(KONU_ROLLERI.ayarlar), ana: [TID, TOD, HRU, TM, BIU] }, // EKS-6: MF Uzmanında Diğer Sayfalarım
   { s: 'bt', ad: 'Bilgi Güvenliği ve BT', ik: '⚿', erisim: liste(KONU_ROLLERI.bt), ana: [BIU, TID, SPI] },
   { s: 'hukuk', ad: 'Hukuk, Uyum ve Denetim', ik: '§', erisim: liste(KONU_ROLLERI.hukuk), ana: [HRU, HUU, RU] },
   { s: 'yonetim', ad: 'Yönetim ve Raporlar', ik: '▥', erisim: liste(KONU_ROLLERI.yonetim), ana: [CEO, GMY, ASISTAN, TID, SPI, HRU, TOD, OPM, TM] },
@@ -78,8 +82,8 @@ const KURALLAR: Kural[] = [
   { s: 'kurtarma', ad: 'Hesap Kurtarma', ik: '⚿', erisim: izinli('hesap_kurtarma.ac'), ana: 'hepsi' },
   { s: 'kvkk', ad: 'KVKK ve Uyum', ik: '⚖', erisim: liste(KONU_ROLLERI.kvkk), ana: [HRU, HUU] },
   { s: 'ek2', ad: 'Sigortacı Yetkilileri ve Onay Adresleri', ik: '✉', erisim: liste([MPG]), ana: 'hepsi' },
-  { s: 'tedodeme', ad: 'Çözüm Ortağı ve Tedarikçi Ödemeleri', ik: '₺', erisim: liste([MFU]), ana: 'hepsi' },
-  { s: 'teklifperf', ad: 'Teklif Performansı', ik: '▤', erisim: liste(KONU_ROLLERI.teklif), ana: [TID, MFU, TOD, OPM] }, // EKS-4: Teklif Statü Geçişleri bu sayfanın bölümü
+  // EKS-6: Çözüm Ortağı ve Tedarikçi Ödemeleri (tedodeme) yalnız MF Uzmanına açıktı; bölümleri MF ekranının Ödeme Hazırlığı sekmesindedir, menü öğesi yoktur.
+  { s: 'teklifperf', ad: 'Teklif Performansı', ik: '▤', erisim: liste(KONU_ROLLERI.teklif), ana: [TID, TOD, OPM] }, // EKS-4: Teklif Statü Geçişleri bu sayfanın bölümü; EKS-6: MF Uzmanında Diğer Sayfalarım
   { s: 'eskalasyon', ad: 'Beklemede Eskalasyonları', ik: '▤', erisim: liste(KONU_ROLLERI.eskalasyon), ana: [GMY, TOD, OPM] },
   { s: 'sozsure', ad: 'Sözleşme Şartları', ik: '⏱', erisim: liste(KONU_ROLLERI.sozsure), ana: [MPG] },
   { s: 'karnepar', ad: 'Karne Parametreleri', ik: '⚙', erisim: liste([TOD]), ana: 'hepsi' },
@@ -111,6 +115,9 @@ export function lgmMenusu(g: MenuGirdisi): { ana: MenuOgesi[]; idari: MenuOgesi[
   idari.sort((x, z) => sira(x.s) - sira(z.s) || x.ad.localeCompare(z.ad, 'tr')); // rol sayfaları önce (harf sırası), kişisel idari sayfalar sonra
   return { ana, idari };
 }
+
+/** EKS-6: kişinin etkin rollerinden (asıl, ikiz görev, vekâlet) biri Muhasebe ve Finans Uzmanıysa Bugün dört sekmeli Muhasebe ve Finans ekranıdır. */
+export const mfEkraniVar = (g: Pick<MenuGirdisi, 'roller' | 'vekaletRolleri'>) => [...g.roller.map((r) => r.rol_adi), ...(g.vekaletRolleri ?? [])].includes(MFU);
 
 /** EKS-2: boş Bugün ekranında "İlk Adım" düğmesinin götüreceği asıl iş sayfası (Bugün dışındaki ilk rol sayfası; yoksa Dosyalar). */
 export function asilIsSayfasi(g: MenuGirdisi): MenuOgesi {

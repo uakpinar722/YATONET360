@@ -25,6 +25,10 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   kullanicilarim: 'Bu sayfada kurumunuzun sistem kullanıcıları listelenir; kullanıcı ekleme ve kaldırma talepleri buradan yapılır.',
   yetkibelge: 'Bu sayfada yetki belgeleri ve geçerlilik süreleri izlenir; süresi dolmak üzere olan belgeleri yenileyiniz.',
   tedodeme: 'Bu sayfada Çözüm Ortağı ve tedarikçi ödemeleri vade ve durumlarıyla gösterilir.',
+  // EKS-6 (CEO 19.12.2026): Muhasebe ve Finans ekranının sekmeleri
+  mfteklif: 'Bu sekmede teklif ve proforma işleriniz ile sigorta onay tutarı kontrolü yer alır. Proformayı muhasebeciye siz gönderirsiniz, faturayı muhasebeci düzenler; onay Direktör ve Genel Müdür Yardımcısındadır.',
+  mfodeme: 'Bu sekmede çözüm ortağı ve tedarikçi ödemeleri, masraf belge kontrolü, ödeme listesi ön kontrolü, IBAN teyidi ve ödeme takvimi yer alır. Ödemeyi siz hazırlarsınız; onayı Direktör ve Genel Müdür Yardımcısı verir.',
+  mftahsilat: 'Bu sekmede vadesi geçen alacaklar, banka eşleştirme, sigorta toplu ödemesi, mutabakatlar, ön muhasebe ve KDV iade işleri yer alır. Bölüm başlığına basarak açınız.',
   tedsiparis: 'Bu sayfada size verilen siparişler, teslim tarihleri ve durumlarıyla listelenir.',
   tedteklif: 'Bu sayfada sizden istenen teklifler listelenir; teklifinizi süresi içinde buradan iletiniz.',
   kurum: 'Bu sayfada kurumunuzun hesap bilgileri, iletişim bilgileri ve kullanıcıları yer alır.',

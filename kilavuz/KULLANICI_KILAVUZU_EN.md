@@ -916,19 +916,19 @@ Roles: Accounting and Finance Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, your new tasks, records awaiting review and returned, actions you sent for approval and collection status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this tab you see at a glance your work with approaching deadlines, your new tasks, the records awaiting your check or returned to you and the transactions you have sent for approval. The Your Next Step card at the top shows the most urgent task expected from you; boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Your quotation, payment and collection work is in the tabs above; the number in a tab heading shows the work waiting in that tab. The Accounting and Finance Specialist does not approve; on an expense receipt the document check is done with Suitable, and approval rests with the Director and the Deputy General Manager.
 
-### Quotations
+### Quotation and Proforma
 
-On this page you follow your quotations, prepare quotations with the approved bill of quantities and firm prices, and request a justified discount.
+On this tab your quotation, proforma and invoice information work is listed as cards, and you carry out the insurance approval amount check. You prepare the quotation and the proforma in the file and send them for approval, requesting a justified discount if needed; you send the approved proforma to the accountant, the accountant issues the invoice and you enter the invoice information.
 
-### Invoicing and Collection
+### Payment Preparation
 
-On this page you prepare a proforma from the approved quotation, enter the invoice details received from the accounting service and follow collections.
+On this tab you manage solution partner and supplier payments, the expense document check, the payment list pre-check, IBAN confirmation, the payment calendar, original receipts and the tax profile. You prepare the payment instruction for work whose progress payment has been verified, add payments to a list and send it for approval. You prepare an urgent payment; the Commercial Affairs Director performs the second check and the Deputy General Manager approves. After approval you pay at the bank and enter the transaction reference.
 
-### Reconciliation and Payment
+### Collection and Reconciliation
 
-On this page you follow the monthly insurance reconciliation and the corporate monthly fleet and current account report, and prepare payment instructions for work orders with verified progress payments.
+On this tab you follow and record overdue receivables and written notices, unmatched bank transactions, early financial warnings, insurance bulk payments, the monthly insurance reconciliation and the corporate current account reconciliation, preliminary accounting entries and VAT refund files.
 
 ### Buttons
 
@@ -937,17 +937,20 @@ On this page you follow the monthly insurance reconciliation and the corporate m
 - **Save**: The invoice number, date, exchange rate and PDF are saved to the file.
 - **Save Payment Promise**: The customer's payment promise and date are recorded in the collection record.
 - **Open Report**: The corporate customer's monthly fleet and current account report opens.
+- **Open Tab**: The tab with waiting work opens; the record does not change.
+- **Go to Check**: You go to the record awaiting your check; the record does not change.
 
 ### First Use
 
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-3. **New Tasks**: Quotation and meeting tasks opened for you are listed here; tap a card to go to the related page.
-4. **My Actions Sent for Approval**: Here you follow which authority is reviewing the work you sent for approval and how long it has been waiting.
-5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
-7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-8. **Help**: With this button you reach the guides and Information Technology support.
+2. **Tabs**: The Today, Quotation and Proforma, Payment Preparation and Collection and Reconciliation tabs are on a single screen; the number in a tab heading shows the work waiting in that tab.
+3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+4. **New Tasks**: Quotation and meeting tasks opened for you are listed here; the button on the card takes you to where the work is done. Quotation, payment and collection work also appears in its own tab.
+5. **My Actions Sent for Approval**: Here you follow which authority is reviewing the work you sent for approval and how long it has been waiting.
+6. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+7. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages not in the left menu (Indicators and Budget, System Settings, Quotation Performance) are under My Administrative Requests in the top bar.
+8. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+9. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A23 Site Coordinator
 

@@ -5154,3 +5154,23 @@ Dönemi seçiniz; üstte teklif sayıları, süreler ve karar dağılımı, altt
 {} Gecikmiş	{} Overdue	
 {} Kritik	{} Critical	
 Firma Karşılaştırması (İş Karışımına Göre Düzeltilmiş)	Firm Comparison (Adjusted for Work Mix)	
+Ön kontrol bekleyen ödeme listesi bulunmamaktadır.	There is no payment list awaiting pre-check.	
+Onaya gönderilen ödeme listesi burada kalemleriyle kontrol edilir.	A payment list sent for approval is checked here item by item.	
+Kontrolünüzü bekleyen {} kayıt var. Sıradaki: {}	{} records are awaiting your check. Next: {}	
+Muhasebe ve Finans	Accounting and Finance	
+Bu sekmede sizi bekleyen iş yok. Yeni iş geldiğinde burada ve sekme başlığında sayısıyla görünür.	No work is waiting for you on this tab. New work appears here and, with its count, in the tab heading.	
+Bu sekmede bekleyen iş kartınız bulunmamaktadır.	You have no work cards waiting on this tab.	
+{} bekleyen iş	{} pending tasks	
+Bu sekmede {} iş sizi bekliyor. Sıradaki: {}	{} tasks are waiting for you on this tab. Next: {}	
+{} Sekmesini Aç	Open {} Tab	
+Bu kaydın onayı Direktör veya Genel Müdür Yardımcısındadır; Muhasebe ve Finans Uzmanı onay vermez.	Approval of this record rests with the Director or the Deputy General Manager; the Accounting and Finance Specialist does not approve.	
+Bu fişin onayı Direktör veya Genel Müdür Yardımcısındadır; Muhasebe ve Finans Uzmanı onay vermez.	Approval of this receipt rests with the Director or the Deputy General Manager; the Accounting and Finance Specialist does not approve.	
+Kontrolünüzü Bekleyenler	Awaiting Your Check	
+Ödeme Hazırlığı	Payment Preparation	
+Teklif ve Proforma	Quotation and Proforma	
+Tahsilat ve Mutabakat	Collection and Reconciliation	
+Ödeme Listesi Ön Kontrolü	Payment List Pre-Check	
+Teklif ve Proforma İşleriniz	Your Quotation and Proforma Work	
+Ödeme İşleriniz	Your Payment Work	
+Tahsilat ve Mutabakat İşleriniz	Your Collection and Reconciliation Work	
+Kontrole Git	Go to Check	

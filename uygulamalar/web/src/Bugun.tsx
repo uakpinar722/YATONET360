@@ -10,7 +10,7 @@ import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
 import { KapasiteIstisnaKarar } from './KapasiteIstisnasi';
 import { eur, tarih, tarihSaat } from './bicim';
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
 import { DosyaHaritasi, IsListeleri, KonumPlani } from './IsGorunumu';
 import { GozdenGecirmeler } from './YonetimTakip';
@@ -31,7 +31,7 @@ import { OnayaGonder } from './Dugme';
 import { basHarfBuyuk, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
-import { SiradakiAdim, bolumeGit, sayfayaGit } from './SiradakiAdim';
+import { OturumBaglami, SiradakiAdim, bolumeGit, mfMakami, sayfayaGit } from './SiradakiAdim';
 import { asilIsSayfasi } from './menuKurgusu';
 export { Bos };
 
@@ -126,6 +126,9 @@ function KararKontrolleri({ id }: { id: string }) {
 function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const [gerekce, setGerekce] = useState(''); const [acik, setAcik] = useState<'iade' | 'ret' | null>(null); const [hata, setHata] = useState(''); const [mesgul, setMesgul] = useState(false);
   const son = k.kademe === k.kademe_sayisi - 1;
+  // EKS-6 (CEO 19.12.2026, R01): Muhasebe ve Finans Uzmanı onay vermez; kart MF Uzmanı makamındaysa son onay düğmeleri (Onayla, Reddet) gösterilmez.
+  // Aynı kişinin başka bir makamındaki kartta (ör. Ticari İşler Direktörü vekâleti) düğmeler görünür. Sunucu kuralı değişmedi (EKS6-T1).
+  const mfSon = son && mfMakami(k);
   // YG-1649: dış kullanıcı hesap kurtarmasında makam "Teyit Et" / "Gerekçeyle İade Et" kullanır.
   const teyit = k.tur === 'Hesap Kurtarma Teyidi';
   const [kod, setKod] = useState(''); const [kodIste, setKodIste] = useState(false); // YG-222
@@ -162,9 +165,10 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
         <>
           {!son && <div className="not">Gönderilecek: <b className="koyu">{k.sonraki_rol}</b></div>}
           {!son && <><label htmlFor={`an-${k.kimlik}`}>Not (İsteğe Bağlı)</label><input id={`an-${k.kimlik}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} /></>}
+          {mfSon && <div className="not">Bu kaydın onayı Direktör veya Genel Müdür Yardımcısındadır; Muhasebe ve Finans Uzmanı onay vermez.</div>}
           <div className="dugmeler">
-            {son ? <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onayla')}>{teyit ? 'Teyit Et' : 'Onayla'}</button> : <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onaya Gönder', gerekce.trim() || undefined)}>{k.tur === 'Masraf Fişi' ? 'Uygundur' : 'Onaya Gönder'}</button>}
-            {son && !teyit && <button className="btn hayir" onClick={() => setAcik('ret')}>Reddet</button>}
+            {mfSon ? null : son ? <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onayla')}>{teyit ? 'Teyit Et' : 'Onayla'}</button> : <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onaya Gönder', gerekce.trim() || undefined)}>{k.tur === 'Masraf Fişi' ? 'Uygundur' : 'Onaya Gönder'}</button>}
+            {son && !teyit && !mfSon && <button className="btn hayir" onClick={() => setAcik('ret')}>Reddet</button>}
             <button className="btn2 hayir" onClick={() => setAcik('iade')}>Gerekçeyle İade Et</button>
           </div>
         </>
@@ -371,6 +375,11 @@ function KartGruplari({ l, ciz, hedef, acik = false }: { l: Kart[]; ciz: (k: Kar
 }
 const kartKimligi = (k: Kart) => k.kimlik;
 
+/** EKS-6 (CEO 19.12.2026): Muhasebe ve Finans sekmelerinde o sekmenin iş kartları; Bugün sayfasındaki kartın aynısıdır (onay kartı onay, diğerleri işlem kartı). */
+export function KartListesi({ l, yenile }: { l: Kart[]; yenile: () => void }) {
+  return <KartGruplari l={l} ciz={(k) => (k.kategori === 'onay' ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)} />;
+}
+
 /** Sayfadaki iş kartına gider: kartın grubu kapalıysa açılır, kart görünene kadar beklenir, kaydırılır ve kısa süre vurgulanır. */
 export function kartiGoster(id: string, bekle = 4000): void {
   const bas = Date.now();
@@ -404,7 +413,11 @@ function RolPanosu({ rol, children }: { rol: string; children: ReactNode }) {
   </details>;
 }
 
-export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void; diger?: boolean }) {
+/**
+ * EKS-6 (CEO 19.12.2026): mf verilirse (kişinin etkin rollerinden biri Muhasebe ve Finans Uzmanı) sayfa Muhasebe ve Finans ekranının Bugün sekmesidir:
+ * MF bölümleri (kontrol uyarıları, kontrol bekleyenler, mali erken uyarılar, masraf belge kontrolü, tahsilat) konusunun sekmesinde durur; boş ekranda İlk Adım sekmelere yönlendirir.
+ */
+export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = false, ilkAdim, yonlendirme }: { ben: Ben; veri: BugunVeri | null; hata: string; yenile: () => void; diger?: boolean; mf?: boolean; ilkAdim?: { metin: string; dugme: string; git: () => void }; yonlendirme?: string }) {
   const lgm = ben.grup === 'LGM İç Rolü';
   const [dHata, setDHata] = useState('');
   const [acikDuyuru, setAcikDuyuru] = useState<Set<string>>(() => new Set()); // CEO 18.12.2026: uzun duyuru iki satır, Devamı ile açılır
@@ -445,6 +458,8 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
   const kartGoster = (k: Kart) => (onayMi(k) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />);
   const ilkKart = (l: Kart[]) => aciliyetSirasi(l)[0]!;
   const ilk = (l: Kart[]) => kartBaslik(ilkKart(l).baslik);
+  // EKS-6 (CEO 19.12.2026, R01): bekleyen kayıtların hepsi Muhasebe ve Finans Uzmanı makamındaysa (masraf belge kontrolü) kutu "Kontrolünüzü Bekleyenler" adını alır; MF Uzmanı onay vermez.
+  const kontrol = onayT.length > 0 && onayT.every(mfMakami);
 
   // EKS-2 (CEO 19.12.2026): Sıradaki Adımınız. Sizden beklenen en acil iş tek cümle ve tek düğmeyle; sıra Acil, Onay, İşlem, Süre, Duyuru.
   const sirada: { metin: string; dugme: string; hedef: string; acil?: boolean; kart?: string } | null =
@@ -452,7 +467,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
     : (ust.cagri ?? 0) > 0 ? { metin: 'Size yükselen nöbet çağrısı var. Arayana dönüp görüşme notunu yazınız.', dugme: 'Çağrıya Git', hedef: 'bugun-acil', acil: true }
     : (ust.olay ?? 0) > 0 ? { metin: 'Olay yöneticisi olduğunuz açık olay var. Bilgilendirilecek makamları bilgilendiriniz.', dugme: 'Olaya Git', hedef: 'bugun-acil', acil: true }
     : acilKartlar.length > 0 ? { metin: `Kritik öncelikli ${acilKartlar.length} işiniz var. Önce bunu sonuçlandırınız: ${ilk(acilKartlar)}`, dugme: 'Acil İşe Git', hedef: 'bugun-acil', acil: true, kart: ilkKart(acilKartlar).kimlik }
-    : onayT.length > 0 ? { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-onay', kart: ilkKart(onayT).kimlik }
+    : onayT.length > 0 ? (kontrol ? { metin: `Kontrolünüzü bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Kontrole Git', hedef: 'bugun-onay', kart: ilkKart(onayT).kimlik } : { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-onay', kart: ilkKart(onayT).kimlik })
     : islemT.length > 0 ? { metin: `İşleminizi bekleyen ${islemT.length} kayıt var. Sıradaki: ${ilk(islemT)}`, dugme: 'İşleme Git', hedef: 'bugun-islem', kart: ilkKart(islemT).kimlik }
     : sureU.length > 0 ? { metin: `Süresi yaklaşan ${sureU.length} işiniz var. En yakını: ${ilk(sureU)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-sure', kart: ilkKart(sureU).kimlik }
     : duyurular.some((d) => d.zorunlu) ? { metin: `Okumanız gereken zorunlu duyuru var: ${duyurular.find((d) => d.zorunlu)!.baslik}`, dugme: 'Duyuruyu Oku', hedef: 'bugun-duyuru' }
@@ -479,8 +494,8 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
     [['Risk Uzmanı'], <OrneklemIncelemelerim />],
     [['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı'], <YurtDisiUygunluk />],
     [['Genel Müdür Yardımcısı'], <KabulItirazlari />],
-    [['Muhasebe ve Finans Uzmanı'], <MaliKontrol />],
-    [['Muhasebe ve Finans Uzmanı'], <SigortaTutarKontrol />],
+    [['Muhasebe ve Finans Uzmanı'], !mf && <MaliKontrol />], // EKS-6: MF ekranında Tahsilat ve Mutabakat ile Ödeme Hazırlığı sekmelerinde
+    [['Muhasebe ve Finans Uzmanı'], !mf && <SigortaTutarKontrol />], // EKS-6: MF ekranında Teklif ve Proforma sekmesinde
     [['Teknik ve Operasyon Direktörü'], <KapasiteIstisnaKarar />],
     [['Tedarik Uzmanı'], <TedarikGostergeleri />],
     [['Tedarik Uzmanı'], <KaynakRisk mudur={rol('Tedarik Uzmanı')} />],
@@ -500,10 +515,10 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
     [['Kalite Uzmanı'], <KalibrasyonEnvanteri />],
     [['Tedarik Uzmanı', 'Teknik ve Operasyon Direktörü'], <TedarikPano />],
     [['Tedarik Uzmanı'], <TedarikSorumlusuPano />],
-    [['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'], <MaliErkenUyarilar />],
-    [['Muhasebe ve Finans Uzmanı'], <MasrafBelgeKontrol yenile={yenile} />],
-    [['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'], <EkipSureleri />],
-    [['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'], <TahsilatIzleme />],
+    [['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'], !mf && <MaliErkenUyarilar />], // EKS-6: MF ekranında Tahsilat ve Mutabakat sekmesinde
+    [['Muhasebe ve Finans Uzmanı'], !mf && <MasrafBelgeKontrol yenile={yenile} />], // EKS-6: MF ekranında Ödeme Hazırlığı sekmesinde
+    [['Ticari İşler Direktörü'], <EkipSureleri />], // EKS-6 (CEO 19.12.2026): Ekip kutusu MF Uzmanının ekranında yok; ekip süreleri Ticari İşler Direktöründe
+    [['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'], !mf && <TahsilatIzleme />], // EKS-6: MF ekranında Tahsilat ve Mutabakat sekmesinde
     [null, lgm && <HaftaVeGecmis veri={veri} gizle={gorulen} />],
     [null, lgm && <GelenIletiler />],
     [null, lgm && <PostaKutulari haric={['operasyon']} />],
@@ -531,7 +546,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
       <h1 className="selam selam-ust">{/* CEO 18.12.2026: karşılama en üstte */}<span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
       {!aranan && (sirada
         ? <SiradakiAdim baslik="Sıradaki Adımınız" metin={sirada.metin} dugme={sirada.dugme} acil={sirada.acil} tikla={() => (sirada.kart ? kartiGoster(sirada.kart) : bolumeGit(sirada.hedef))} />
+        : ilkAdim ? <SiradakiAdim baslik="Sıradaki Adımınız" bos metin="Şu an sizden beklenen bir iş bulunmamaktadır. Yeni bir iş geldiğinde burada görünür ve size bildirim gider." ilkAdim={ilkAdim.metin} dugme={ilkAdim.dugme} tikla={ilkAdim.git} />
         : <SiradakiAdim baslik="Sıradaki Adımınız" bos metin="Şu an sizden beklenen bir iş bulunmamaktadır. Yeni bir iş geldiğinde burada görünür ve size bildirim gider." ilkAdim={`Asıl işinizin sayfası ${asil.ad}. Oradan güncel kayıtlarınızı izleyebilirsiniz.`} dugme={`${asil.ad} Sayfasını Aç`} tikla={() => sayfayaGit(asil.s)} />)}
+      {yonlendirme && !aranan && <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />}
       </>}
 
       {(kartVar || aranan) && <div className="ozet bugun-ara">{/* BGN-3; EKS-2: kart yoksa arama kutusu da görünmez */}<label htmlFor="bugun-ara">Kartlarda Ara</label><input id="bugun-ara" type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <div className="not">Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</div>}</div>}
@@ -547,7 +564,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false }: { ben: 
       </section>
 
       <section id="bugun-onay">{/* 2. Onay */}
-        {onayT.length > 0 && <><Bolum b="Onayınızı Bekleyenler" ek={takvimKutusu === 'onay' ? takvimeAktar : undefined} /><KartGruplari l={onayT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
+        {onayT.length > 0 && <><Bolum b={kontrol ? 'Kontrolünüzü Bekleyenler' : 'Onayınızı Bekleyenler'} ek={takvimKutusu === 'onay' ? takvimeAktar : undefined} /><KartGruplari l={onayT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
         {zincirT.length > 0 && <><Bolum b="Silsilenizde Bekleyenler" /><SilsileGruplari l={zincirT} yenile={yenile} /></>}
       </section>
 
@@ -998,7 +1015,7 @@ function TedarikGostergeleri() {
 
 /** YG-1611: Kontrol Uyarıları ve Banka Eşleştirme (işlem bazında; hesap bakiyeleri YG-1080 gereği dört role kapalı). */
 /** YG-1608, TZ-6: Kontrol Bekleyenler — sigorta onay tutarı onaylı teklifin KDV hariç toplamından farklıysa doğrulanır veya gerekçeyle iade edilir. */
-function SigortaTutarKontrol() {
+export function SigortaTutarKontrol() {
   type K = { kimlik: string; dosya_no: string; teklif_no: string; onaylanan_tutar_eur: string; teklif_kdv_haric_eur: string; onay_tarihi: string };
   const [l, setL] = useState<K[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<{ yetkili: boolean; kayitlar: K[] }>('/ticari/kontrol-bekleyenler').then((r) => setL(r.yetkili ? r.kayitlar : null)).catch(() => setL(null));
@@ -1018,7 +1035,8 @@ function SigortaTutarKontrol() {
     </div>} />}</>;
 }
 
-function MaliKontrol() {
+/** EKS-6 (CEO 19.12.2026): kisim verilirse yalnız o kısım çizilir; "odeme" ödeme listesi ön kontrolü (Ödeme Hazırlığı), "banka" eşleşmeyen banka hareketi ve kur uyuşmazlığı (Tahsilat ve Mutabakat). */
+export function MaliKontrol({ kisim }: { kisim?: 'odeme' | 'banka' } = {}) {
   const [v, setV] = useState<{ eslesmeyen: { kimlik: string; tarih: string; yon: string; tutar_eur: string; aciklama: string }[]; kurUyusmazligi: { kimlik: string; belge_no: string; kur_tarihi: string; fatura_kuru: number; tcmb_kuru: number }[]; odemeListeleri?: { kimlik: string; liste_no: string }[] } | null>(null);
   const [ok, setOk] = useState<Record<string, { kalemler: { tur: string; belge: string; faturaNo: string | null; cari: string; vade: string; brut: number; mahsup: number; tutulan: number; net: number; uyarilar: string[] }[]; toplamNet: number }>>({});
   const [f, setF] = useState<Record<string, { t?: string; c?: string; n?: string }>>({}); const [m, setM] = useState('');
@@ -1026,13 +1044,15 @@ function MaliKontrol() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const es = (id: string) => void istek(`/mali-kontrol/eslestir/${id}`, { cariTuru: f[id]?.t ?? 'Müşteri', cari: f[id]?.c, not: f[id]?.n }).then(() => { setM('Hareket eşleştirildi.'); return yk(); }).catch((e) => setM(e.message));
-  return <><Bolum b="Kontrol Uyarıları" />{m && <div className="not" role="status">{m}</div>}
-    {v.eslesmeyen.length + v.kurUyusmazligi.length === 0 && <Bos m="Kontrol uyarısı bulunmamaktadır." adim="Kontrol kurallarına uymayan kayıt olduğunda burada uyarı görünür." />}
-    {(v.odemeListeleri ?? []).map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Ödeme Listesi Ön Kontrolü · {x.liste_no}</b>{/* YG-1611 */}
+  const odeme = kisim !== 'banka'; const banka = kisim !== 'odeme';
+  return <><Bolum b={kisim === 'odeme' ? 'Ödeme Listesi Ön Kontrolü' : 'Kontrol Uyarıları'} />{m && <div className="not" role="status">{m}</div>}
+    {banka && v.eslesmeyen.length + v.kurUyusmazligi.length === 0 && <Bos m="Kontrol uyarısı bulunmamaktadır." adim="Kontrol kurallarına uymayan kayıt olduğunda burada uyarı görünür." />}
+    {kisim === 'odeme' && !(v.odemeListeleri ?? []).length && <Bos m="Ön kontrol bekleyen ödeme listesi bulunmamaktadır." adim="Onaya gönderilen ödeme listesi burada kalemleriyle kontrol edilir." />}
+    {odeme && (v.odemeListeleri ?? []).map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Ödeme Listesi Ön Kontrolü · {x.liste_no}</b>{/* YG-1611 */}
       {!ok[x.kimlik] ? <div className="dugmeler"><button className="btn2 kucuk" onClick={() => void istek<(typeof ok)[string]>(`/odeme-listesi/${x.kimlik}/on-kontrol`).then((r) => setOk({ ...ok, [x.kimlik]: r })).catch((e) => setM(e.message))}>Kalemleri Göster</button></div>
         : <>{ok[x.kimlik]!.kalemler.map((k, n) => <div key={n} className={k.uyarilar.length ? 'uyari' : 'soru'}><span>{k.tur} · {k.belge} · Fatura {k.faturaNo ?? '—'} · {k.cari} · Vade {tarih(k.vade)} · Brüt {eur(k.brut)} · Mahsup {eur(k.mahsup)} · Tutulan {eur(k.tutulan)} · Net {eur(k.net)}{k.uyarilar.length ? ` · ${k.uyarilar.join(', ')}` : ''}</span></div>)}<div className="not">Toplam net: {eur(ok[x.kimlik]!.toplamNet)}</div></>}</div>)}
-    {v.kurUyusmazligi.map((x) => <div key={x.kimlik} className="uyari">Kur uyuşmazlığı · {x.belge_no} · {tarih(x.kur_tarihi)} · Fatura kuru {String(x.fatura_kuru).replace('.', ',')} · TCMB {String(x.tcmb_kuru).replace('.', ',')}</div>)}
-    {v.eslesmeyen.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Eşleşmeyen banka hareketi · {tarih(x.tarih)} · {x.yon} · {String(x.tutar_eur).replace('.', ',')} EUR</b><div>{x.aciklama}</div>
+    {banka && v.kurUyusmazligi.map((x) => <div key={x.kimlik} className="uyari">Kur uyuşmazlığı · {x.belge_no} · {tarih(x.kur_tarihi)} · Fatura kuru {String(x.fatura_kuru).replace('.', ',')} · TCMB {String(x.tcmb_kuru).replace('.', ',')}</div>)}
+    {banka && v.eslesmeyen.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>Eşleşmeyen banka hareketi · {tarih(x.tarih)} · {x.yon} · {String(x.tutar_eur).replace('.', ',')} EUR</b><div>{x.aciklama}</div>
       <label htmlFor={`mk-t-${x.kimlik}`}>Cari Türü</label><select id={`mk-t-${x.kimlik}`} value={f[x.kimlik]?.t ?? 'Müşteri'} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], t: e.target.value } })}>{['Müşteri', 'Sigorta Şirketi', 'Çözüm Ortağı', 'Tedarikçi'].map((z) => <option key={z}>{z}</option>)}</select>
       <label htmlFor={`mk-c-${x.kimlik}`}>Cari Kaydı</label><input id={`mk-c-${x.kimlik}`} value={f[x.kimlik]?.c ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], c: e.target.value } })} />
       <label htmlFor={`mk-n-${x.kimlik}`}>Teyit Notu</label><input required id={`mk-n-${x.kimlik}`} value={f[x.kimlik]?.n ?? ''} onChange={(e) => setF({ ...f, [x.kimlik]: { ...f[x.kimlik], n: e.target.value } })} />
@@ -1335,7 +1355,9 @@ function KalibrasyonEnvanteri() {
 }
 
 /** YG-1610: Masraf Belge Kontrolü; fiş ayrıntısı, "Uygundur" (sonraki makama) ve "Gerekçeyle İade Et". */
-function MasrafBelgeKontrol({ yenile }: { yenile: () => void }) {
+export function MasrafBelgeKontrol({ yenile }: { yenile: () => void }) {
+  const oturum = useContext(OturumBaglami); // EKS-6: kartın makamı Bugün kartlarından okunur
+  const mfSon = (id: string) => { const k = oturum?.kartlar.find((x) => x.kimlik === id); return k ? mfMakami(k) : false; };
   type F = { kimlik: string; kademe: number; kademe_sayisi: number; personel: string; masraf_turu: string; fis_tarihi: string; tutar_tl: string; kur: string; odenecek_eur: string; belge_turu: string; belge_ozeti: string; gorsel_var: boolean; istisna_gerekcesi: string | null };
   const [l, setL] = useState<F[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<F[]>('/masraf/belge-kontrol').then(setL).catch(() => setL(null));
@@ -1347,7 +1369,8 @@ function MasrafBelgeKontrol({ yenile }: { yenile: () => void }) {
       <div className="ust2"><b>{x.personel} · {x.masraf_turu}</b><Rozet s={x.gorsel_var ? 'yesil' : 'sari'} c={x.gorsel_var ? 'Görsel Var' : 'Görsel Yok'} /></div>
       <ParcaliSatir metin={`${yz(x.fis_tarihi.split('-').reverse().join('.'))} · ${yz(x.belge_turu)} ${yz(x.belge_ozeti)} · ${yz(Number(x.tutar_tl).toLocaleString('tr-TR', { minimumFractionDigits: 2 }))} TL (kur ${yz(x.kur)}) · Ödenecek ${yz(Number(x.odenecek_eur).toLocaleString('tr-TR', { minimumFractionDigits: 2 }))} EUR${yz(x.istisna_gerekcesi ? ` · İstisna: ${x.istisna_gerekcesi}` : '')}`} />
       <label htmlFor={`mb-${x.kimlik}`}>İade Gerekçesi</label><input id={`mb-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
-      <div className="dugmeler"><button className="btn evet" onClick={() => ver(x, son ? 'Onayla' : 'Onaya Gönder')}>{son ? 'Onayla' : 'Uygundur'}</button><button className="btn hayir" disabled={!(g[x.kimlik] ?? '').trim()} onClick={() => ver(x, 'Gerekçeyle İade Et', g[x.kimlik])}>Gerekçeyle İade Et</button></div></div>; })}
+      {son && mfSon(x.kimlik) && <div className="not">Bu fişin onayı Direktör veya Genel Müdür Yardımcısındadır; Muhasebe ve Finans Uzmanı onay vermez.</div>}{/* EKS-6 (CEO 19.12.2026, R01) */}
+      <div className="dugmeler">{!(son && mfSon(x.kimlik)) && <button className="btn evet" onClick={() => ver(x, son ? 'Onayla' : 'Onaya Gönder')}>{son ? 'Onayla' : 'Uygundur'}</button>}<button className="btn hayir" disabled={!(g[x.kimlik] ?? '').trim()} onClick={() => ver(x, 'Gerekçeyle İade Et', g[x.kimlik])}>Gerekçeyle İade Et</button></div></div>; })}
   </details>;
 }
 

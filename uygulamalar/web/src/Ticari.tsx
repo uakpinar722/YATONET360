@@ -1061,7 +1061,7 @@ function AlacakBolumu({ dosya, m, ticari, roller, yap }: { dosya: string; m: Mal
 }
 
 /** YG-879, YG-881: dayanak belgesiz kayıt yok; yalnız Muhasebe ve Finans Uzmanı. */
-function VergiKayitlari() {
+export function VergiKayitlari() {
   const [l, setL] = useState<{ sigortaci_adi: string; kdv_uygulamasi: string; tevkifat_pay: number | null; tevkifat_payda: number | null; yururluk: string }[] | null>(null);
   const [p, setP] = useState({ sigortaci: '', uygulama: 'Standart KDV', pay: '', payda: '', yururluk: '', belge: '' }); const [t, setT] = useState({ tarafNo: '', bitis: '', belge: '' });
   const yukle = () => istek<NonNullable<typeof l>>('/sigorta-vergi-profili').then(setL).catch(() => setL(null));
@@ -1110,7 +1110,7 @@ function KesifVeAyriKalem({ dosya, ticari, ds, kalemler, sigortali, yap }: { dos
 }
 
 /** V-186: itirazlı mahsup durur; Ticari İşler Direktörü karar verir. */
-function MahsupItirazlari() {
+export function MahsupItirazlari() {
   const { yap, Mesaj } = useYap(() => undefined);
   const [l, setL] = useState<{ kimlik: string; tur: string; tutar_eur: string; aciklama: string; firma_itiraz: string; ticari_unvan: string; dosya_no: string }[]>([]); const [g, setG] = useState<Record<string, string>>({});
   const yk = () => istek<typeof l>('/mahsup-itirazlar').then(setL);
@@ -1144,7 +1144,7 @@ function MahsupAvans({ dosya, isEmirleri, yap }: { dosya: string; isEmirleri: { 
 }
 
 /** YG-830, YG-833, YG-844: onaylı talimat listeye alınır, liste onaylanınca bankada ödenir ve kaydedilir; acil istisna en çok 5.000,00 EUR. */
-function FirmaOdemeleri() {
+export function FirmaOdemeleri() {
   const [l, setL] = useState<{ kimlik: string; tutar_eur: string; mahsup_eur: string; tutulan_eur: string; belge_no: string; firma_fatura_no: string | null; ticari_unvan: string; plan: string; tahsilataBagli: boolean; durumAdi: string; liste_no: string | null; liste_durumu: string | null; acil_onayli: boolean }[]>([]); const [ref, setRef] = useState<Record<string, string>>({}); const [sec, setSec] = useState<string[]>([]); const [coz, setCoz] = useState(''); const [ac, setAc] = useState<Record<string, string>>({});
   const yukle = () => istek<typeof l>('/firma-odemeleri').then(setL);
   const { yap, Mesaj } = useYap(yukle);
@@ -1188,6 +1188,21 @@ function FirmaOdemeleri() {
 }
 
 export function TedarikciOdemeleri() {
+  return (
+    <>
+      {/* CEO 15.12.2026: sayfa çözüm ortağı ve tedarikçi ödemelerini birlikte içerir */}
+      <h1>Çözüm Ortağı ve Tedarikçi Ödemeleri</h1><p className="ince">Ödeme takvimi, mahsup itirazları, çözüm ortağı ödeme talimatları, vergi kayıtları, tedarikçi açık faturaları ve tevkifat listesi.</p>
+      <OdemeTakvimi />
+      <MahsupItirazlari />
+      <FirmaOdemeleri />
+      <VergiKayitlari />
+      <TedarikciAcikFaturalar />
+    </>
+  );
+}
+
+/** EKS-6 (CEO 19.12.2026): tedarikçi açık faturaları ayrı bileşen; Muhasebe ve Finans ekranında Ödeme Hazırlığı sekmesinin bölümüdür (işlev aynı). */
+export function TedarikciAcikFaturalar() {
   const [l, setL] = useState<{ kimlik: string; fatura_no: string; tarih: string; tutar_eur: string; vade: string; ticari_unvan: string; siparis_no: string; eslestirme: string | null; liste_no: string | null; liste_durumu: string | null }[]>([]); const [sec, setSec] = useState<string[]>([]);
   const [ref, setRef] = useState<Record<string, string>>({}); // DNT-157
   const yukle = () => istek<typeof l>('/tedarikci-odemeleri').then(setL);
@@ -1195,12 +1210,7 @@ export function TedarikciOdemeleri() {
   useEffect(() => { void yap(yukle); }, []);
   return (
     <>
-      {/* CEO 15.12.2026: sayfa çözüm ortağı ve tedarikçi ödemelerini birlikte içerir */}
-      <h1>Çözüm Ortağı ve Tedarikçi Ödemeleri</h1><p className="ince">Ödeme takvimi, mahsup itirazları, çözüm ortağı ödeme talimatları, vergi kayıtları, tedarikçi açık faturaları ve tevkifat listesi.</p><Mesaj />
-      <OdemeTakvimi />
-      <MahsupItirazlari />
-      <FirmaOdemeleri />
-      <VergiKayitlari />
+      <Mesaj />
       <Blok baslik="Açık Faturalar">
         {l.length === 0 && <div className="not">Açık fatura bulunmamaktadır.<div className="ilk-adim">İlk adım: Tedarikçi faturası işlendiğinde burada görünür.</div></div>}
         {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Fatura No</th><th>Tedarikçi</th><th className="sut-dar">Sipariş No</th><th className="tutar">Tutar</th><th className="sut-dar">Vade</th><th className="sut-dar">Üçlü Eşleşme</th><th>Liste</th><th className="sut-dar" /></tr></thead>
@@ -1277,7 +1287,7 @@ export function SigortaEk2() {
 }
 
 /** YG-1080, YG-917: ön muhasebe (genel gider, banka/kasa hareketi, hesap bakiyeleri); yalnız CEO, GMY, TİD ve MF Müdürü. Resmî defter değildir. */
-function OnMuhasebe() {
+export function OnMuhasebe() {
   const [h, setH] = useState<{ hesap_turu: string; hesap_adi: string; bakiye: number; hareket: number }[] | null>(null); const [m, setM] = useState('');
   const [g, setG] = useState({ tarih: '', kalem: '', tutar: '' }); const [x, setX] = useState({ hesapTuru: 'Banka', hesapAdi: '', tarih: '', yon: 'Giriş', tutar: '', aciklama: '' });
   const [giris, setGiris] = useState(false); // ONM-1: kayıt girişi yalnız Muhasebe ve Finans Uzmanında (ve vekilinde)
@@ -1397,8 +1407,9 @@ const R = {
 const { CEO, GMY, ASISTAN, TID, SPI, HRU, TOD, OPM, TM, BIU, HUU, RU, IKU, IIU, KU, MFU, MPG, PYU, TDU, DS } = R;
 const MALI4 = [CEO, GMY, TID, MFU];
 
-export function MaliBolumler() {
-  return <KonuSayfasi baslik="Göstergeler ve Bütçe" sayfa="ticgosterge" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği mali bölümler listelenir." bolumler={[
+/** EKS-6 (CEO 19.12.2026): haric, kişinin Muhasebe ve Finans ekranındaki sekmelere taşınan bölümlerdir (MF_TASINAN); bu sayfada tekrar edilmez. */
+export function MaliBolumler({ haric }: { haric?: readonly string[] } = {}) {
+  return <KonuSayfasi baslik="Göstergeler ve Bütçe" sayfa="ticgosterge" haric={haric} yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği mali bölümler listelenir." bolumler={[
     { b: 'Göstergeler ve Bütçe Özeti', el: <GostergelerButce />, roller: [CEO, GMY, TID] },
     { b: 'Sigorta Mutabakat Raporları', el: <MutabakatRaporlari />, roller: [TID, MFU] },
     { b: 'Mali Hareketler', el: <MaliHareketler />, roller: MALI4 }, // YG-850

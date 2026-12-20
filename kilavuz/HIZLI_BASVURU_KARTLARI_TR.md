@@ -51,7 +51,7 @@
 
 ## Muhasebe ve Finans Uzmanı
 
-- **A22 Muhasebe ve Finans Uzmanı**: Bugün · Teklifler · Faturalama ve Tahsilat · Mutabakat ve Ödeme
+- **A22 Muhasebe ve Finans Uzmanı**: Bugün · Teklif ve Proforma · Ödeme Hazırlığı · Tahsilat ve Mutabakat
 - **A24 Muhasebe ve Finans Uzmanı**: Bugün · Teklif Kontrolü · Ekip ve Dağıtım · Tahsilat ve Mutabakat
 - **A25 Muhasebe ve Finans Uzmanı**: Bugün · Onay Kontrolü · Banka ve Ödeme · Cari ve Avans
 - **A26 Muhasebe ve Finans Uzmanı**: Bugün · Ödeme Talimatı · Ödeme Takvimi ve Nakit · Mutabakat ve Raporlar

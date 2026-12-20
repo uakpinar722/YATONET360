@@ -49,12 +49,14 @@ import { IslemKatalogu } from './IslemKatalogu';
 import { FormKatalogu } from './FormKatalogu';
 import { VeriSozlugu } from './VeriUyum';
 import { DurumSozlugu } from './DurumSozlugu';
-import { lgmMenusu, type MenuOgesi } from './menuKurgusu';
+import { lgmMenusu, mfEkraniVar, type MenuOgesi } from './menuKurgusu';
+import { MF_SAYFALARI, MF_SEKMELERI, MF_TASINAN, MuhasebeFinansEkrani, mfHedefSayfa, mfKartlari, type MfSekme } from './MuhasebeFinans';
+import { konumYonlendiriciKur } from './DosyaBag';
 import { Bolum } from './BolumAciklama';
 import { OturumBaglami } from './SiradakiAdim';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
-type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar';
+type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar' | 'mfteklif' | 'mfodeme' | 'mftahsilat';
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
 
@@ -112,6 +114,10 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   useEffect(() => { const f = (e: Event) => setSayfa((e as CustomEvent<Sayfa>).detail); window.addEventListener('sayfa-git', f); return () => window.removeEventListener('sayfa-git', f); }, []); // YG-1628
   // EKS-1 (CEO 19.12.2026): LGM sol menüsü yalnız rolün asıl işi; erişimi olan diğer sayfalar İdari İşlemlerim altındaki "Diğer Sayfalarım" kutusunda.
   const lgmM = lgm ? lgmMenusu({ roller: ben.roller, izinler: ben.izinler, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) }) : { ana: [] as MenuOgesi[], idari: [] as MenuOgesi[] };
+  // EKS-6 (CEO 19.12.2026): etkin rollerinden biri Muhasebe ve Finans Uzmanı olan kişide Bugün dört sekmeli Muhasebe ve Finans ekranıdır; sekmeler ayrı sayfa anahtarıdır (Geri ve bağlantılar için).
+  const mf = lgm && mfEkraniVar({ roller: ben.roller, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) });
+  useEffect(() => { konumYonlendiriciKur(mf ? mfHedefSayfa : null); return () => konumYonlendiriciKur(null); }, [mf]); // kart düğmesi eski sayfa yerine sekmeyi açar
+  const mfSekmesi = mf && MF_SAYFALARI.includes(sayfa);
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
     ...(lgm ? lgmM.ana.map((m) => ({ ...m, s: m.s as Sayfa })) : [{ s: 'ana' as Sayfa, ad: 'Ana Sayfa', ik: '☀' }]),
     // EKS-7 (CEO 19.12.2026): dış kullanıcı menüsü en çok 3–4 öğe. Firma iş emirleri ana sayfadaki tek listede (EKS-4); İş Emirleri menüsü kalktı.
@@ -128,10 +134,18 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const b = veri?.okunmamisBildirim ?? 0;
   // EKS-3 (CEO 19.12.2026): büyük sayfalar bölümleri kişinin etkin rollerine (asıl, ikiz görev, vekâlet) göre süzer, bekleyen iş kartlarıyla rozetler.
   const oturum = { roller: [...new Set([...ben.roller.map((r) => r.rol_adi), ...(veri?.vekaletler.map((v) => v.rol) ?? [])])], kartlar: veri ? [...new Map([...veri.onay, ...veri.islem, ...veri.gorev, ...veri.iade, ...veri.sureUyarilari].map((k) => [k.kimlik, k])).values()] : [] };
+  // EKS-6: Bugün sekmesi genel Bugün sayfasıdır; MF bölümleri kendi sekmesinde, boş ekranda İlk Adım işi bekleyen sekmeye götürür.
+  const mfKl = mf ? mfKartlari(oturum.kartlar) : null;
+  const mfIlk = mfKl ? MF_SEKMELERI.find((x) => x.s !== 'ana' && mfKl[x.s].length > 0) ?? MF_SEKMELERI[1]! : null;
+  const bugunSayfasi = <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} {...(mf && mfIlk ? { mf: true, yonlendirme: MF_SEKMELERI[0]!.yonlendirme, ilkAdim: { metin: 'Teklif ve proforma, ödeme hazırlığı ve tahsilat işleriniz bu ekranın üstteki sekmelerindedir; işi bekleyen sekmenin başlığında sayı yazar.', dugme: `${mfIlk.ad} Sekmesini Aç`, git: () => git(mfIlk.s) } } : {})} />;
+  const mfEkrani = (s: MfSekme) => <MuhasebeFinansEkrani sekme={s} git={(x) => git(x)} bugun={bugunSayfasi} yenile={() => void yenile()} />;
   const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
-    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <><SigortaAna ben={ben} /><DosyaHaritasi /></> : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />,
+    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <><SigortaAna ben={ben} /><DosyaHaritasi /></> : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
+    mfteklif: mfEkrani('mfteklif'), // EKS-6: Muhasebe ve Finans sekmeleri
+    mfodeme: mfEkrani('mfodeme'),
+    mftahsilat: mfEkrani('mftahsilat'),
     bildirim: <Bildirimler yenile={yenile} />,
     deneme: deneme ? <DenemeSenaryolari veri={deneme} /> : null, // DGR-2
     belgelerim: <Belgelerim />,
@@ -145,7 +159,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     atama: <AtamaSayfasi />,
     saha: <SahaSorumlusu />,
     moduller: <Moduller />, // YG-1349
-    ticgosterge: <MaliBolumler />, // EKS-3: göstergeler ilk bölüm
+    ticgosterge: <MaliBolumler haric={mf ? MF_TASINAN : undefined} />, // EKS-3: göstergeler ilk bölüm; EKS-6: MF ekranına taşınan bölümler MF Uzmanında burada tekrar edilmez
     ayarlar: <SistemAyarlari />, bt: <BilgiGuvenligiBT />, hukuk: <HukukUyumDenetim />, yonetim: <YonetimRaporlar />, ik: <InsanKaynaklariIdari />, paydas: <MusteriPaydas />, // MOD-1
     tickapanis: <TahsilatKapanis />,
     mesaj: <Mesajlar lgm={lgm} yenile={() => void yenile()} />,
@@ -170,7 +184,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     gunluk: <GunlukSayfasi />,
     kullanicilarim: <Kullanicilarim />,
     yetkibelge: <YetkiBelgeleri />,
-    tedodeme: <><TedarikciOdemeleri /><TevkifatListesi /></>,
+    tedodeme: mf ? mfEkrani('mfodeme') : <><TedarikciOdemeleri /><TevkifatListesi /></>, // EKS-6: MF Uzmanında Ödeme Hazırlığı sekmesi
     tedsiparis: <TedarikciAna ben={ben} bolum="siparis" />,
     tedteklif: <TedarikciAna ben={ben} bolum="teklif" />,
     kurum: <KurumHesap baslik={ben.grup === 'İş Birliği Firması' ? 'Firma' : 'Hesap'} />,
@@ -208,13 +222,13 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <div className="govde">
         <nav className="yan-menu">
           {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.ad.localeCompare(z.ad, 'tr'))).map((m) => ( /* CEO 11.12.2026: Bugün başta ve ayrı renkte, diğerleri harf sırasıyla */
-            <button key={m.s} className={`${sayfa === m.s ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
+            <button key={m.s} className={`${sayfa === m.s || (m.s === 'ana' && mfSekmesi) ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
               <i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span>{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
             </button>
           ))}
         </nav>
         <main>
-          {sayfa !== 'ana' && <div className="geri-satir"><button type="button" className="btn2 kucuk geri-dugme" onClick={geri}>Geri</button></div>}
+          {sayfa !== 'ana' && !mfSekmesi && <div className="geri-satir"><button type="button" className="btn2 kucuk geri-dugme" onClick={geri}>Geri</button></div>}
           {(() => { const isg = ben.roller.some((r) => r.rol_adi === 'Risk Uzmanı'); const asil = ben.roller.filter((r) => r.rol_adi !== 'Risk Uzmanı').map((r) => r.rol_adi); return isg && asil.length > 0 && <div className="not" role="note">İkiz Görev · Risk Uzmanı · Asıl Rolünüz: <b>{[...new Set(asil)].join(', ')}</b></div>; })() /* YG-1670 */}
           {/* CEO 14.12.2026: Veri İhlali Bildir sayfa içine değil, arkası karartılmış ayrı pencerede açılır (Esc veya dışarı tıklama kapatır). */}
           {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} /><OturumBaglami.Provider value={oturum}>{icerik[sayfa]}</OturumBaglami.Provider>

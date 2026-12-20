@@ -1680,36 +1680,43 @@
    {
     "kod": "A22-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sekmede süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır."
    },
    {
     "kod": "A22-2",
-    "ad": "Teklifler",
-    "aciklama": "Bu sayfada tekliflerinizi izler, onaylı metraj cetveli ve firma fiyatlarıyla teklif hazırlar ve gerekçeli indirim talebinde bulunursunuz."
+    "ad": "Teklif ve Proforma",
+    "aciklama": "Bu sekmede teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz."
    },
    {
     "kod": "A22-3",
-    "ad": "Faturalama ve Tahsilat",
-    "aciklama": "Bu sayfada onaylanan tekliften proforma hazırlar, muhasebe hizmetinden gelen fatura bilgisini girer ve tahsilatı izlersiniz."
+    "ad": "Ödeme Hazırlığı",
+    "aciklama": "Bu sekmede çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlar, ödemeleri listeye alıp onaya gönderirsiniz. Acil ödemeyi siz hazırlarsınız; ikinci kontrolü Ticari İşler Direktörü yapar, onayı Genel Müdür Yardımcısı verir. Onaydan sonra bankada ödeyip işlem referansını girersiniz."
    },
    {
     "kod": "A22-4",
-    "ad": "Mutabakat ve Ödeme",
-    "aciklama": "Bu sayfada aylık sigorta mutabakatını ve kurumsal aylık filo ve cari hesap raporunu izler, hakedişi doğrulanmış iş emirleri için ödeme talimatı hazırlarsınız."
+    "ad": "Tahsilat ve Mutabakat",
+    "aciklama": "Bu sekmede vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka hareketlerini, mali erken uyarıları, sigorta toplu ödemesini, aylık sigorta mutabakatını ve kurumsal cari hesap mutabakatını, ön muhasebe kayıtlarını ve KDV iade dosyalarını izler ve kaydedersiniz."
    }
   ],
   "dugmeler": {
    "Onaya Gönder": "Kayıt, yukarıda belirtilen rolün onay listesine düşer; durumunu Onaya Gönderilmiş İşlemlerim bölümünde izlersiniz.",
    "Fatura PDF'ini Yükle": "Muhasebe hizmetinin düzenlediği fatura PDF dosyasını seçip kayda eklersiniz.",
-   "A22-3|Kaydet": "Fatura numarası, tarihi, kuru ve PDF dosyası dosyaya kaydedilir.",
+   "A22-2|Kaydet": "Fatura numarası, tarihi, kuru ve PDF dosyası dosyaya kaydedilir.",
    "Ödeme Sözü Kaydet": "Müşterinin verdiği ödeme sözü ve tarihi tahsilat kaydına işlenir.",
-   "Raporu Aç": "Kurumsal müşterinin aylık filo ve cari hesap raporu açılır."
+   "Raporu Aç": "Kurumsal müşterinin aylık filo ve cari hesap raporu açılır.",
+   "Sekmesini Aç": "İşi bekleyen sekme açılır; kayıt değişmez.",
+   "Kontrole Git": "Kontrolünüzü bekleyen kayda gidilir; kayıt değişmez."
   },
   "tur": [
    {
     "hedef": "bolum:Sıradaki Adımınız",
     "baslik": "Sıradaki Adımınız",
     "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
+    "hedef": ".mf-sekmeler",
+    "baslik": "Sekmeler",
+    "metin": "Bugün, Teklif ve Proforma, Ödeme Hazırlığı ve Tahsilat ve Mutabakat sekmeleri tek ekrandadır; sekme başlığındaki sayı o sekmede bekleyen işi gösterir."
    },
    {
     "hedef": "bolum:Süre Uyarıları",
@@ -1719,7 +1726,7 @@
    {
     "hedef": "bolum:Yeni Görevler",
     "baslik": "Yeni Görevler",
-    "metin": "Size açılan teklif ve toplantı görevleri burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
+    "metin": "Size açılan teklif ve toplantı görevleri burada listelenir; karttaki düğme işin yapılacağı yere götürür. Teklif, ödeme ve tahsilat işleri ayrıca kendi sekmesinde de görünür."
    },
    {
     "hedef": "bolum:Onaya Gönderilmiş İşlemlerim",
@@ -1734,7 +1741,7 @@
    {
     "hedef": ".ara-bag",
     "baslik": "İdari İşlemlerim",
-    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız (Göstergeler ve Bütçe, Sistem Ayarları, Teklif Performansı) üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",

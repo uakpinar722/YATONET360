@@ -56,6 +56,9 @@ export const Zorunlu = ({ metin, children }: { metin: string; children: ReactNod
  * Bekleyen iş sayısı kartın türünden bulunur (KART_HEDEFI: kart türü → sayfa ve bölüm başlığı); yeni sayım uç noktası yoktur.
  */
 export interface OturumBaglamDegeri { roller: readonly string[]; kartlar: readonly Kart[] }
+/** EKS-6 (CEO 19.12.2026, R01): Muhasebe ve Finans Uzmanı onay vermez; kartın şu anki makamı MF Uzmanıysa kart ekranda kontrol kartı olarak gösterilir (son onay düğmesi yok). */
+export const MF_UZMANI = 'Muhasebe ve Finans Uzmanı';
+export const mfMakami = (k: Kart) => (k.makam ?? k.zincir_adlari?.[k.kademe] ?? null) === MF_UZMANI;
 export const OturumBaglami = createContext<OturumBaglamDegeri | null>(null);
 
 const kartDosyasi = (k: Kart) => /^LGM-\d{4}-\d{2}-\d{4}/.exec(k.baslik)?.[0] ?? k.dosya_no ?? null;
@@ -98,15 +101,19 @@ export interface KonuBolumu { b: string; el: ReactNode; roller?: readonly string
  * EKS-3: konu sayfası (Sistem Ayarları, Bilgi Güvenliği, Hukuk, Yönetim, İK, Müşteri ve Paydaş, Göstergeler, Tahsilat).
  * En üstte tek satır yönlendirme; yalnız rolün yetkili olduğu bölümler yüklenir; bölümler kapalı başlar, bekleyen işi olan bölüm açık başlar ve "n Bekleyen" rozetini taşır.
  */
-export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust }: { baslik: string; sayfa: string; yonlendirme: string; bolumler: KonuBolumu[]; ust?: ReactNode }) {
+/**
+ * EKS-6 (CEO 19.12.2026): haric verilen bölümler bu sayfada gösterilmez (kişinin başka bir ekranında, ör. Muhasebe ve Finans sekmelerinde durduğu için);
+ * bekleyen verilirse bölüm başlıklarındaki bekleyen iş sayıları kart türü eşlemesi yerine bundan okunur; bas verilirse sayfa başındaki tek satır onun yerine kullanılır.
+ */
+export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust, haric, bekleyen, bas }: { baslik: string; sayfa: string; yonlendirme: string; bolumler: KonuBolumu[]; ust?: ReactNode; haric?: readonly string[]; bekleyen?: Readonly<Record<string, number>>; bas?: ReactNode }) {
   const c = useContext(OturumBaglami);
-  const gorunen = bolumler.filter((x) => !x.roller || !c || x.roller.some((r) => c.roller.includes(r)));
-  const bek = c ? bekleyenSayilari(c.kartlar, sayfa) : {};
+  const gorunen = bolumler.filter((x) => (!x.roller || !c || x.roller.some((r) => c.roller.includes(r))) && !haric?.includes(x.b));
+  const bek = bekleyen ?? (c ? bekleyenSayilari(c.kartlar, sayfa) : {});
   const ilk = gorunen.find((x) => (bek[x.b] ?? 0) > 0);
   const toplam = gorunen.reduce((t, x) => t + (bek[x.b] ?? 0), 0);
   return <>
     <h1>{baslik}</h1>
-    {gorunen.length === 0 ? null : ilk
+    {bas !== undefined ? bas : gorunen.length === 0 ? null : ilk
       ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`${ilk.b} bölümünde ${bek[ilk.b]} iş sizi bekliyor${toplam > bek[ilk.b]! ? `; bu sayfada toplam ${toplam} bekleyen iş var` : ''}.`} dugme="Bölüme Git" tikla={() => bolumeGit(bolumKimligi(ilk.b))} />
       : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />}
     {ust}

@@ -916,19 +916,19 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sekmede süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır.
 
-### Teklifler
+### Teklif ve Proforma
 
-Bu sayfada tekliflerinizi izler, onaylı metraj cetveli ve firma fiyatlarıyla teklif hazırlar ve gerekçeli indirim talebinde bulunursunuz.
+Bu sekmede teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz.
 
-### Faturalama ve Tahsilat
+### Ödeme Hazırlığı
 
-Bu sayfada onaylanan tekliften proforma hazırlar, muhasebe hizmetinden gelen fatura bilgisini girer ve tahsilatı izlersiniz.
+Bu sekmede çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlar, ödemeleri listeye alıp onaya gönderirsiniz. Acil ödemeyi siz hazırlarsınız; ikinci kontrolü Ticari İşler Direktörü yapar, onayı Genel Müdür Yardımcısı verir. Onaydan sonra bankada ödeyip işlem referansını girersiniz.
 
-### Mutabakat ve Ödeme
+### Tahsilat ve Mutabakat
 
-Bu sayfada aylık sigorta mutabakatını ve kurumsal aylık filo ve cari hesap raporunu izler, hakedişi doğrulanmış iş emirleri için ödeme talimatı hazırlarsınız.
+Bu sekmede vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka hareketlerini, mali erken uyarıları, sigorta toplu ödemesini, aylık sigorta mutabakatını ve kurumsal cari hesap mutabakatını, ön muhasebe kayıtlarını ve KDV iade dosyalarını izler ve kaydedersiniz.
 
 ### Düğmeler
 
@@ -937,17 +937,20 @@ Bu sayfada aylık sigorta mutabakatını ve kurumsal aylık filo ve cari hesap r
 - **Kaydet**: Fatura numarası, tarihi, kuru ve PDF dosyası dosyaya kaydedilir.
 - **Ödeme Sözü Kaydet**: Müşterinin verdiği ödeme sözü ve tarihi tahsilat kaydına işlenir.
 - **Raporu Aç**: Kurumsal müşterinin aylık filo ve cari hesap raporu açılır.
+- **Sekmesini Aç**: İşi bekleyen sekme açılır; kayıt değişmez.
+- **Kontrole Git**: Kontrolünüzü bekleyen kayda gidilir; kayıt değişmez.
 
 ### İlk Kullanım
 
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-3. **Yeni Görevler**: Size açılan teklif ve toplantı görevleri burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-4. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz işlerin hangi makamın kontrolünde olduğunu ve bekleme süresini burada izlersiniz.
-5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
-7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+2. **Sekmeler**: Bugün, Teklif ve Proforma, Ödeme Hazırlığı ve Tahsilat ve Mutabakat sekmeleri tek ekrandadır; sekme başlığındaki sayı o sekmede bekleyen işi gösterir.
+3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+4. **Yeni Görevler**: Size açılan teklif ve toplantı görevleri burada listelenir; karttaki düğme işin yapılacağı yere götürür. Teklif, ödeme ve tahsilat işleri ayrıca kendi sekmesinde de görünür.
+5. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz işlerin hangi makamın kontrolünde olduğunu ve bekleme süresini burada izlersiniz.
+6. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+7. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız (Göstergeler ve Bütçe, Sistem Ayarları, Teklif Performansı) üst çubuktaki İdari İşlemlerim altındadır.
+8. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+9. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A23 Saha Koordinatörü
 

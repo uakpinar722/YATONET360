@@ -88,7 +88,12 @@ export const ihbarAlindi = () => { bekleyenIhbar = null; };
  * CEO 16.12.2026: kart düğmesi işlemin yapılacağı yere götürür: sayfayı (dosya ise dosyayı) açar, bölüm başlığına kaydırır;
  * bölüm açılır kutuysa (details) açar. Bölüm bulunamazsa sayfa açık kalır.
  */
-export function konumaGit(sayfa: string, bolum: string | null, dosyaNo?: string | null) {
+/** EKS-6 (CEO 19.12.2026): kişinin ekranında bir bölümün yeri değiştiyse (Muhasebe ve Finans sekmeleri) hedef sayfa buradan yeniden bulunur; Panel kurar. */
+let konumYonlendirici: ((sayfa: string, bolum: string | null) => string) | null = null;
+export const konumYonlendiriciKur = (f: typeof konumYonlendirici) => { konumYonlendirici = f; };
+export const hedefSayfa = (sayfa: string, bolum: string | null) => (konumYonlendirici ? konumYonlendirici(sayfa, bolum) : sayfa);
+export function konumaGit(sayfa0: string, bolum: string | null, dosyaNo?: string | null) {
+  const sayfa = hedefSayfa(sayfa0, bolum);
   if (sayfa === 'dosya') { if (dosyaNo) window.dispatchEvent(new CustomEvent('dosya-git', { detail: dosyaNo })); }
   else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }));
   if (!bolum) return;
