@@ -143,6 +143,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Garanti Talebi": ["dosya", "Garanti ve Şikâyet", "Garanti Talebine Git"],
   "Garanti Yeniden Doğrulama": ["ana", "Garanti Yeniden Doğrulama", "Doğrulamaya Git"],
   "Acil Geçici Askı Teyidi": ["sicil", "Seçili Firma", "Firma Kaydına Git"],
+  "Branş Yetkinliği Onayı": ["sicil", "Seçili Firma", "Firma Kaydına Git"],
   "Geçici Askı İş Kararı": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Gelen Talep": ["paydas", "Gelen Talepler", "Gelen Taleplere Git"],
   "Geri Yükleme Sonrası Yeniden Giriş": ["dosya", null, "Dosyaya Git"],

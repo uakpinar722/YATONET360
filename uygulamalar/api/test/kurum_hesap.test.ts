@@ -130,15 +130,15 @@ describe('firma bilgi, banka, itiraz, cari (YG-425, YG-422, K-178)', () => {
     expect((await o.ist('POST', '/api/kurum/kabul-itiraz', c, { gerekce: 'G' })).statusCode).toBe(409);
     const st = () => o.gir('fym').then((c2) => o.ist('POST', `/api/firma/${f2}/statu`, c2, { asama: 'Reddedildi', gerekce: 'Eksik' }));
     const y1 = await st(); expect(y1.statusCode).toBe(409); expect(y1.json().hata).toContain('Hukuk ve Uyum');
-    expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('fym'), { oneri: 'Onaylı' })).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('fym'), { oneri: 'Reddedildi' })).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('fym'), { oneri: 'Reddedildi' })).statusCode).toBe(409);
+    expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('sc'), { oneri: 'Onaylı' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('sc'), { oneri: 'Reddedildi' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('sc'), { oneri: 'Reddedildi' })).statusCode).toBe(409);
     expect((await st()).statusCode).toBe(409);
     const hg = (await o.sup.query(`SELECT kimlik FROM firma_hukuk_gorusu WHERE kurulus_ref = $1`, [f2])).rows[0].kimlik;
     { // T-YG1651: Teknik Müdürlük ve İSG birim görüşü; sahte belge şüphesi acil kartı
       await o.sup.query(`UPDATE kurulus SET kayit_asamasi = 'Başvuru' WHERE kimlik = $1`, [f2]);
-      const r = await o.ist('POST', `/api/firma/${f2}/birim-gorusu`, await o.gir('fym'), { birim: 'Teknik Müdürlük' }); expect(r.statusCode, r.body).toBe(200);
-      expect((await o.ist('POST', `/api/firma/${f2}/birim-gorusu`, await o.gir('fym'), { birim: 'Teknik Müdürlük' })).statusCode).toBe(409);
+      const r = await o.ist('POST', `/api/firma/${f2}/birim-gorusu`, await o.gir('sc'), { birim: 'Teknik Müdürlük' }); expect(r.statusCode, r.body).toBe(200);
+      expect((await o.ist('POST', `/api/firma/${f2}/birim-gorusu`, await o.gir('sc'), { birim: 'Teknik Müdürlük' })).statusCode).toBe(409);
       expect((await o.kart('Firma Başvurusu Birim Görüşü', r.json().kimlik)).durum).toBe('Bekliyor');
       expect((await o.ist('POST', `/api/firma-birim-gorusu/${r.json().kimlik}/gonder`, await o.gir('fym'), { sonuc: 'Uygun' })).statusCode).toBe(404);
       const sh = await o.ist('POST', `/api/firma/${f2}/sahte-belge-suphesi`, await o.gir('sc'), { aciklama: 'Ticaret sicil gazetesi tarihi tutarsız' }); expect(sh.statusCode, sh.body).toBe(200);

@@ -28,6 +28,7 @@ const KURUMSAL: Record<string, string> = Object.fromEntries([
   ...['kilit_rol_talebi', 'rol_tanimi_talebi', 'yetki_matrisi_talebi', 'yetki_yenileme'].map((x) => [x, 'ERS-2']),
   ['belge_imza_talebi', 'SOZ-10'], ['belge_imza_dogrulama', 'SOZ-10'], ['saha_koordinasyon_kaydi', 'OPS-5'], ['ceo_yazisma', 'DST-5'],
   ...['bt_varligi', 'varlik', 'varlik_hareketi', 'varlik_sayim', 'varlik_mdm_komutu', 'sarf_hareket', 'tedarik_dagitim'].map((x) => [x, 'MAL-10']),
+  ['brans_yetkinlik_onerisi', 'ILS-5'], // EKS9-T6: branş yetkinliği önerisi, bağlı olduğu firma kaydıyla aynı süreyi taşır
   ['ortak_karar', 'OPS-5'], // EKS-8: ortak karar, bağlı olduğu dosyadaki kontrol noktası ve uygunsuzlukla aynı süreyi taşır
   ['bolge_katsayisi_talebi', 'TIC-10'], ['onay_yetkisi', 'ERS-2'], ['ag_gelistirme_onerisi', 'ILS-5'], ['ikinci_kaynak_plani', 'ILS-5'], ['muadil_gozden_gecirme', 'OPS-5'],
 ]);

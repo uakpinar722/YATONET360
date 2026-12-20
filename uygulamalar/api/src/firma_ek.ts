@@ -324,8 +324,16 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const q = async (sql: string) => (await b.db.query(sql, [id])).rows;
     const k = (await q(`SELECT sicil_no, ticari_unvan, array_to_string(kayit_rolleri, ' + ') kayit_rolu, kayit_asamasi, ag_statusu, risk_derecesi, il, ilce, ilce_teyit_zamani IS NOT NULL ilce_teyitli, hizmet_kumesi, acil_hizmet_verir FROM kurulus WHERE kimlik = $1`))[0];
     if (!k) return yok(y);
+    // EKS9-T5 (CEO 21.12.2026): karar bekleyen statü önerisi Direktörün ekranında özetiyle görünür; hazırlayan kişi adı değil rolü verilir.
+    const ko = (await b.db.query(`SELECT c.olusturma_zamani zaman, c.hazirlayan_ref, (SELECT r.rol_adi FROM rol r WHERE r.kimlik = c.sahip_rol_ref) karar_makami,
+        (SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = c.hazirlayan_ref AND a.atama_durumu = 'Aktif' ORDER BY (r.rol_adi = 'Paydaş Yönetimi Uzmanı') DESC, r.rol_adi LIMIT 1) hazirlayan_rol,
+        (SELECT d.yeni_deger FROM denetim_izi d WHERE d.eylem = 'Firma Statü Önerisi' AND d.nesne_kimligi = c.nesne_kimligi ORDER BY d.kimlik DESC LIMIT 1) oneri,
+        (SELECT d.gerekce FROM denetim_izi d WHERE d.eylem = 'Firma Statü Önerisi' AND d.nesne_kimligi = c.nesne_kimligi ORDER BY d.kimlik DESC LIMIT 1) gerekce
+      FROM is_karti c WHERE c.tur = 'Firma Statü Önerisi' AND c.nesne_kimligi = $1 AND c.durum = 'Bekliyor' ORDER BY c.olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
+    const bekleyenOneri = ko ? { oneri: { asama: ko.oneri?.asama ?? null, ag: ko.oneri?.ag ?? null, risk: ko.oneri?.risk ?? null }, gerekce: ko.gerekce ?? '', hazirlayanRol: ko.hazirlayan_rol ?? null, kararMakami: ko.karar_makami ?? null, zaman: ko.zaman, kendiOnerisi: ko.hazirlayan_ref === i.oturum!.kullanici } : null;
     return {
       kimlik: k,
+      bekleyenOneri,
       sozlesmeler: await q(`SELECT sozlesme_turu, yururluk::text, bitis::text, durum FROM sozlesme_kaydi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani DESC`),
       branslar: await q(`SELECT ana_brans, kapsama, bolge, durum FROM brans_yetkinligi WHERE kurulus_ref = $1 ORDER BY ana_brans`),
       belgeler: await q(`SELECT tur, gecerlilik_bitis::text gecerlilik_bitis, (gecerlilik_bitis < current_date) suresi_dolmus FROM sicil_belgesi WHERE kurulus_ref = $1 ORDER BY gecerlilik_bitis NULLS LAST`),

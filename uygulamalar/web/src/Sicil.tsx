@@ -13,7 +13,7 @@ import { useIlkOn } from './SiradakiAdim';
 import { OturumBaglami, SiradakiAdim, bekleyenSayilari } from './SiradakiAdim';
 import { BelgeSec } from './Kalite';
 import { VeriDuzeltme } from './VeriDuzeltme';
-import { FirmaOzet } from './FirmaOzet';
+import { FirmaOzet, type BekleyenOneri } from './FirmaOzet';
 import { FirmaBrans } from './FirmaBrans';
 import { istek, type Ben } from './api';
 import { SoruIpucu, Bolum, Talimat } from './BolumAciklama';
@@ -31,11 +31,12 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
   const oturum = useContext(OturumBaglami);
   const [l, setL] = useState<Firma[]>([]); const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
   const [yeni, setYeni] = useState({ unvan: '', rol: 'Çözüm Ortağı', ekRoller: [] as string[], mersis: '', telefon: '' }); const [secili, setSecili] = useState('');
-  const [belge, setBelge] = useState({ tur: '', bitis: '', limit: '', gozetim: false }); const [iban, setIban] = useState(''); const [gerekce, setGerekce] = useState(''); const [oneri, setOneri] = useState('Koşullu Onaylı');
+  const [belge, setBelge] = useState({ tur: '', bitis: '', limit: '', gozetim: false }); const [iban, setIban] = useState('');
   const [aday, setAday] = useState(false); const [arsiv, setArsiv] = useState(false);
+  const [bo, setBo] = useState<BekleyenOneri | null>(null); const [yn, setYn] = useState(0); // EKS9-T5: karar bekleyen statü önerisi
   const yukle = (a = aday, r = arsiv) => istek<Firma[]>(`/firma/sicil${r ? '?arsiv=1' : a ? '?aday=1' : ''}`).then(setL);
   useEffect(() => { void yukle().catch((x) => setHata((x as Error).message)); }, []);
-  const yap = async (f: () => Promise<unknown>, t: string) => { setHata(''); setNot(''); try { await f(); setNot(t); await yukle(); } catch (x) { setHata((x as Error).message); } };
+  const yap = async (f: () => Promise<unknown>, t: string) => { setHata(''); setNot(''); try { await f(); setNot(t); setYn((n) => n + 1); await yukle(); } catch (x) { setHata((x as Error).message); } };
   const onay = ben.izinler.includes('firma.onay');
   const kayit = ben.izinler.includes('firma.kayit'); // EKS-9: yalnız karar veren Direktör kayıt formlarını görmez; listeyi, firmayı ve karar düğmelerini görür
   const sf = l.find((f) => f.kimlik === secili);
@@ -72,25 +73,19 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sicil No</th><th>Unvan</th><th>Rol</th><th>Durum</th><th /></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Sicil No">{f.sicil_no}</td><td data-ad="Unvan">{f.ticari_unvan}</td><td data-ad="Rol"><span className="ye-rozetler">{(f.kayit_rolleri ?? [f.kayit_rolu]).map((x) => <em key={x} className={`rozet ${ROL_RENK[x] ?? 'gri'}`}>{x}</em>)}</span></td><td data-ad="Durum"><span className="ye-rozetler">{/* CEO 15.12.2026: kayıt aşaması ve ağ statüsü renkli */}<em className={`rozet ${ASAMA_RENK[f.kayit_asamasi] ?? 'gri'}`}>{f.kayit_asamasi === 'Aday' ? 'Aday · Doğrulanmadı' : f.kayit_asamasi}</em>{['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi) && f.ag_statusu && <em className={`rozet ${AG_RENK[f.ag_statusu] ?? 'gri'}`}>{f.ag_statusu}</em>}{f.uzun_sure_guncellenmemis && <em className="rozet turuncu">Uzun Süre Güncellenmemiş</em>}</span></td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setSecili(f.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}
       {secili && <>
         <Bolum b="Seçili Firma" ad={l.find((f) => f.kimlik === secili)?.ticari_unvan} />
-        <FirmaOzet id={secili} />
+        <FirmaOzet id={secili} yenile={yn} yuklendi={setBo} />
         {kayit && sf && ['Onaylı', 'Koşullu Onaylı'].includes(sf.kayit_asamasi) && ['Aktif', 'Kısıtlı'].includes(sf.ag_statusu) && <AcilGeciciAski id={secili} yap={yap} />}
         {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; /* MC-9 */
           return <label className="kutu" htmlFor={`yd-f-${f.kimlik}`}><input id={`yd-f-${f.kimlik}`} type="checkbox" checked={Boolean(f.yurt_disi_firma)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/yurt-disi`, { yurtDisi: e.target.checked }), 'Yurt dışı bilgisi kaydedildi.')} /><span>Yurt dışında yerleşik firma (Türkiye'deki işinde hakedişi KDV-2 beyanı gerektirir)</span></label>; })()}
         {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; const ek = (f.kayit_rolleri ?? [f.kayit_rolu]).filter((x) => x !== f.kayit_rolu);
           return <fieldset className="rol-secim"><legend>Kayıt Rolleri · Ana Rol: {f.kayit_rolu} <SoruIpucu etiket="Kayıt Rolleri" metin="Firma ana rolünün yanında ek rol taşıyabilir. Ek rol işaretlenince firma o rolün ekranlarında ve listelerinde de görünür. Ek rol, o role bağlı açık iş varken kaldırılamaz: Çözüm Ortağında açık iş emri, Tedarikçide açık sipariş veya yanıt bekleyen teklif talebi, Tesiste yanıt bekleyen tesis talebi veya tesiste bulunan açık dosyalı yat." /></legend>{KAYIT_ROLLERI.filter((x) => x !== f.kayit_rolu).map((x) => <label key={x}><input type="checkbox" checked={ek.includes(x)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/kayit-rolleri`, { ekRoller: e.target.checked ? [...ek, x] : ek.filter((y) => y !== x) }), `${x} rolü ${e.target.checked ? 'eklendi' : 'kaldırıldı'}.`)} />{x}</label>)}</fieldset>; })()}
         <div className="ozet">
-          <SicilKarne id={secili} onay={onay} gerekce={gerekce} yap={yap} />
-          <KararOnerisi id={secili} yap={yap} sicil={ben.roller.some((r) => r.rol_adi === 'Paydaş Yönetimi Uzmanı')} asama={l.find((f) => f.kimlik === secili)?.kayit_asamasi} />
-          {['Onaylı', 'Koşullu Onaylı'].includes(l.find((f) => f.kimlik === secili)?.kayit_asamasi ?? '') && <StatuKarari id={secili} yap={yap} sicil={ben.roller.some((r) => r.rol_adi === 'Paydaş Yönetimi Uzmanı')} onay={onay} />}
-          {onay && <>
-            <label htmlFor="fs-g">Statü Gerekçesi</label><input required id="fs-g" value={gerekce} onChange={(e) => setGerekce(e.target.value)} />
-            <button className="btn2 evet" disabled={!gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${secili}/statu`, { asama: 'Onaylı', ag: 'Aktif', gerekce }), 'Firma onaylandı.')}>Onayla ve Aktif Yap</button>
-            <label htmlFor="fs-o">Olumsuz Öneri</label><select id="fs-o" value={oneri} onChange={(e) => setOneri(e.target.value)}><option>Koşullu Onaylı</option><option>Reddedildi</option></select>
-            <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/hukuk-gorusu`, { oneri }), 'Hukuk ve Uyum görüşü istendi.')}>Hukuk Görüşü İste (Hukuk, Risk ve Uyum Direktörü)</button>
-            <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/birim-gorusu`, { birim: 'Teknik Müdürlük' }), 'Teknik Müdürlük görüşü istendi.')}>Teknik Görüş İste (Teknik Müdür)</button>
-            <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/birim-gorusu`, { birim: 'İSG' }), 'İSG görüşü istendi.')}>İSG Görüşü İste (Risk Uzmanı)</button>
-            <button className="btn2 birincil" disabled={!gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${secili}/statu`, { asama: oneri, gerekce }), 'Karar kaydedildi.')}>Öneriyi Karara Bağla</button>
-          </>}
+          <SicilKarne id={secili} />
+          <KararOnerisi id={secili} yap={yap} sicil={ben.roller.some((r) => r.rol_adi === 'Paydaş Yönetimi Uzmanı')} asama={sf?.kayit_asamasi} />
+          {/* EKS9-T5 (CEO 21.12.2026, R01): Uzman önerir ve görüşleri toplar; Direktör yalnız kararını bekleyen konuyu görür. */}
+          {kayit && sf && ['Başvuru', 'İncelemede'].includes(sf.kayit_asamasi) && <GorusIste id={secili} yap={yap} />}
+          {sf && ['Onaylı', 'Koşullu Onaylı'].includes(sf.kayit_asamasi) && ben.roller.some((r) => r.rol_adi === 'Paydaş Yönetimi Uzmanı') && <StatuOnerisi id={secili} yap={yap} bekleyen={bo} />}
+          {onay && sf && <DirektorKarari id={secili} yap={yap} asama={sf.kayit_asamasi} bekleyen={bo} />}
           {kayit && <><label htmlFor="fs-b">Belge Türü</label><input id="fs-b" list="fs-bl" value={belge.tur} onChange={(e) => setBelge({ ...belge, tur: e.target.value })} /><datalist id="fs-bl"><option value="Sorumluluk Sigortası" /><option value="Gözetimdeki Yat Sigortası" /><option value="SGK Borcu Yoktur Yazısı" /><option value="Vergi Borcu Yoktur Yazısı" /><option value="Temsil ve İmza Yetkisi Belgesi" /></datalist>
           <AdayTemas id={secili} />
           <AcilBirimFiyat id={secili} yap={yap} />
@@ -105,7 +100,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
           <FirmaTesis id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} tesisRolu={l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Tesis'} />
           <FirmaEkipman id={secili} yap={yap} yazar={rl.some((x) => x === 'Paydaş Yönetimi Uzmanı' || x === 'Paydaş Yönetimi Uzmanı')} />
           <FirmaKapasite id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} />
-          <FirmaBrans id={secili} yap={yap} kayit={kayit} />
+          <FirmaBrans id={secili} yap={yap} kayit={kayit} onay={onay} />
           <VeriDuzeltme nesneTuru="Kuruluş" nesne={secili} baslik="Firma Kaydında Düzeltme Talebi" />
         </div>
       </>}
@@ -114,20 +109,75 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
 }
 
 /** YG-1650 (A37): ön inceleme, kanıta bağlı puanlama ve karar önerisi (Strateji ve Paydaş İlişkileri Direktörü → Müdür Yardımcısı → Müdür). */
-/** YG-360: ağ statüsü ve risk derecesi değişikliğini Paydaş Yönetimi Uzmanı önerir; Paydaş Yönetimi Uzmanı (kalıcı askı ve çıkarmada Direktör) karar verir. */
-function StatuKarari({ id, yap, sicil, onay }: { id: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void>; sicil: boolean; onay: boolean }) {
-  const [f, setF] = useState({ ag: '', risk: '', gerekce: '', plan: '' });
-  const g = { ag: f.ag || undefined, risk: f.risk || undefined, gerekce: f.gerekce };
-  if (!sicil && !onay) return null;
+type Yap = (f: () => Promise<unknown>, t: string) => Promise<void>;
+const AG_SECENEK = ['Aktif', 'Kısıtlı', 'Geçici Askıda', 'Askıda', 'Çıkarıldı'];
+const RISK_SECENEK = ['Tercihli', 'Standart', 'Yakın İzleme'];
+
+/** YG-360: ağ statüsü ve risk derecesi değişikliğini Paydaş Yönetimi Uzmanı önerir; Strateji ve Paydaş İlişkileri Direktörü karar verir. */
+function StatuOnerisi({ id, yap, bekleyen }: { id: string; yap: Yap; bekleyen: BekleyenOneri | null }) {
+  const [f, setF] = useState({ ag: '', risk: '', gerekce: '' });
+  useEffect(() => { setF({ ag: '', risk: '', gerekce: '' }); }, [id]);
+  if (bekleyen) return <div className="not">Bu firma için karar bekleyen statü önerisi vardır; karar verilince yeni öneri gönderebilirsiniz.</div>;
   return <>
-    <label htmlFor={`sk-a-${id}`}>Ağ Statüsü</label><select id={`sk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{['Aktif', 'Kısıtlı', 'Geçici Askıda', 'Askıda', 'Çıkarıldı'].map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor={`sk-r-${id}`}>Risk Derecesi</label><select id={`sk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{['Tercihli', 'Standart', 'Yakın İzleme'].map((x) => <option key={x}>{x}</option>)}</select>
+    <label htmlFor={`sk-a-${id}`}>Ağ Statüsü</label><select id={`sk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{AG_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
+    <label htmlFor={`sk-r-${id}`}>Risk Derecesi</label><select id={`sk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{RISK_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`sk-g-${id}`}>Gerekçe</label><input required id={`sk-g-${id}`} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    {onay && (f.ag === 'Askıda' || f.ag === 'Çıkarıldı') && <><label htmlFor={`sk-p-${id}`}>Açık Dosya Planı (Devir, Tamamlatma veya Durdurma)</label><input id={`sk-p-${id}`} value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })} /></>}
+    <div className="dugmeler"><button className="btn2" disabled={!f.gerekce.trim() || (!f.ag && !f.risk)} onClick={() => void yap(() => istek(`/firma/${id}/statu-onerisi`, { ag: f.ag || undefined, risk: f.risk || undefined, gerekce: f.gerekce }), 'Statü önerisi karar makamına gönderildi.')}>{`Statü Önerisi Gönder (${'Strateji ve Paydaş İlişkileri Direktörü'})`}</button></div>
+  </>;
+}
+
+/** EKS9-T5 (CEO 21.12.2026): Paydaş Yönetimi Uzmanı karar önerisini hazırlarken Hukuk, Teknik ve İSG görüşlerini ister; görüş onay kademesi değildir. */
+function GorusIste({ id, yap }: { id: string; yap: Yap }) {
+  const [oneri, setOneri] = useState('Koşullu Onaylı');
+  return <details className="katla"><summary><span className="kt-ad">Görüş İste</span></summary><Talimat b="Görüş İste" />
+    <div className="yan"><label htmlFor={`gi-o-${id}`}>Olumsuz Öneri</label><select id={`gi-o-${id}`} value={oneri} onChange={(e) => setOneri(e.target.value)}><option>Koşullu Onaylı</option><option>Reddedildi</option></select></div>
     <div className="dugmeler">
-      {sicil && <button className="btn2" disabled={!f.gerekce.trim() || (!f.ag && !f.risk)} onClick={() => void yap(() => istek(`/firma/${id}/statu-onerisi`, g), 'Statü önerisi karar makamına gönderildi.')}>{`Statü Önerisi Gönder (${'Strateji ve Paydaş İlişkileri Direktörü'})`}</button>}
-      {onay && <button className="btn2 birincil" disabled={!f.gerekce.trim() || (!f.ag && !f.risk)} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { ...g, acikDosyaPlani: f.plan || undefined }), 'Statü kararı kaydedildi.')}>Statü Kararını Kaydet</button>}
-    </div>
+      <button className="btn2" onClick={() => void yap(() => istek(`/firma/${id}/hukuk-gorusu`, { oneri }), 'Hukuk ve Uyum görüşü istendi.')}>Hukuk Görüşü İste (Hukuk, Risk ve Uyum Direktörü)</button>
+      <button className="btn2" onClick={() => void yap(() => istek(`/firma/${id}/birim-gorusu`, { birim: 'Teknik Müdürlük' }), 'Teknik Müdürlük görüşü istendi.')}>Teknik Görüş İste (Teknik Müdür)</button>
+      <button className="btn2" onClick={() => void yap(() => istek(`/firma/${id}/birim-gorusu`, { birim: 'İSG' }), 'İSG görüşü istendi.')}>İSG Görüşü İste (Risk Uzmanı)</button>
+    </div></details>;
+}
+
+/** EKS9-T5 (CEO 21.12.2026): Strateji ve Paydaş İlişkileri Direktörü yalnız kararını bekleyen konuyu görür (statü önerisi, ağa kabul); kalıcı askı ve çıkarma kapalı bölümdedir (K-228). */
+function DirektorKarari({ id, yap, asama, bekleyen }: { id: string; yap: Yap; asama: string; bekleyen: BekleyenOneri | null }) {
+  const [f, setF] = useState({ ag: '', risk: '', gerekce: '', plan: '' });
+  const [k, setK] = useState({ gerekce: '', oneri: 'Koşullu Onaylı', son: '' });
+  const [a, setA] = useState({ ag: '', gerekce: '', plan: '' });
+  useEffect(() => { setF({ ag: bekleyen?.oneri.ag ?? '', risk: bekleyen?.oneri.risk ?? '', gerekce: '', plan: '' }); }, [id, bekleyen]);
+  useEffect(() => { setK({ gerekce: '', oneri: 'Koşullu Onaylı', son: '' }); setA({ ag: '', gerekce: '', plan: '' }); }, [id]);
+  const kabulBekler = asama === 'İncelemede';
+  const kayitli = ['Onaylı', 'Koşullu Onaylı'].includes(asama);
+  const plan = (v: string, s: (x: string) => void, ag: string, on: string) => (ag === 'Askıda' || ag === 'Çıkarıldı') && <><label htmlFor={on}>Açık Dosya Planı (Devir, Tamamlatma veya Durdurma)</label><input id={on} value={v} onChange={(e) => s(e.target.value)} /></>;
+  const o = bekleyen?.oneri;
+  return <>
+    {bekleyen && <div className="ozet kart-sol">
+      <b>Kararınızı Bekleyen Statü Önerisi</b>
+      <div>Öneri: {[o?.asama && `Aşama: ${o.asama}`, o?.ag && `Ağ Statüsü: ${o.ag}`, o?.risk && `Risk Derecesi: ${o.risk}`].filter(Boolean).join(' · ') || '---'}</div>
+      <div>Öneri Gerekçesi: {bekleyen.gerekce || '---'}</div>
+      <div className="not">Hazırlayan: {bekleyen.hazirlayanRol ?? '---'} · {tarihSaat(bekleyen.zaman)}</div>
+      {bekleyen.kendiOnerisi ? <div className="not">Bu öneriyi siz hazırladınız; görev ayrılığı gereği karar başka bir yetkilidedir.</div> : <>
+        <div className="yan"><label htmlFor={`dk-a-${id}`}>Ağ Statüsü</label><select id={`dk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{AG_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
+        <label htmlFor={`dk-r-${id}`}>Risk Derecesi</label><select id={`dk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{RISK_SECENEK.map((x) => <option key={x}>{x}</option>)}</select></div>
+        <label htmlFor={`dk-g-${id}`}>Karar Gerekçesi</label><input required id={`dk-g-${id}`} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
+        {plan(f.plan, (x) => setF({ ...f, plan: x }), f.ag, `dk-p-${id}`)}
+        <div className="dugmeler"><button className="btn2 birincil" disabled={!f.gerekce.trim() || (!f.ag && !f.risk && !o?.asama)} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { asama: o?.asama ?? undefined, ag: f.ag || undefined, risk: f.risk || undefined, gerekce: f.gerekce, acikDosyaPlani: f.plan || undefined }), 'Statü kararı kaydedildi.')}>Statü Kararını Kaydet</button></div>
+      </>}
+    </div>}
+    {kabulBekler && <div className="ozet kart-sol">
+      <b>Ağa Kabul Kararı</b>
+      <label htmlFor={`dk-kg-${id}`}>Karar Gerekçesi</label><input required id={`dk-kg-${id}`} value={k.gerekce} onChange={(e) => setK({ ...k, gerekce: e.target.value })} />
+      <div className="dugmeler"><button className="btn2 evet" disabled={!k.gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { asama: 'Onaylı', ag: 'Aktif', gerekce: k.gerekce }), 'Firma onaylandı.')}>Onayla ve Aktif Yap</button></div>
+      <div className="yan"><label htmlFor={`dk-ko-${id}`}>Olumsuz Öneri</label><select id={`dk-ko-${id}`} value={k.oneri} onChange={(e) => setK({ ...k, oneri: e.target.value })}><option>Koşullu Onaylı</option><option>Reddedildi</option></select>
+      {k.oneri === 'Koşullu Onaylı' && <><label htmlFor={`dk-ks-${id}`}>Koşulların Son Tarihi</label><input id={`dk-ks-${id}`} type="date" value={k.son} onChange={(e) => setK({ ...k, son: e.target.value })} /></>}</div>
+      <div className="dugmeler"><button className="btn2 birincil" disabled={!k.gerekce.trim() || (k.oneri === 'Koşullu Onaylı' && !k.son)} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { asama: k.oneri, gerekce: k.gerekce, kosulSonTarih: k.oneri === 'Koşullu Onaylı' ? k.son : undefined }), 'Karar kaydedildi.')}>Öneriyi Karara Bağla</button></div>
+    </div>}
+    {!bekleyen && !kabulBekler && <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Bu firma için kararınızı bekleyen öneri yok." />}
+    {kayitli && <details className="katla"><summary><span className="kt-ad">Askıya Alma veya Ağdan Çıkarma</span></summary><Talimat b="Askıya Alma veya Ağdan Çıkarma" />
+      <label htmlFor={`dk-xa-${id}`}>Ağ Statüsü</label><select required id={`dk-xa-${id}`} value={a.ag} onChange={(e) => setA({ ...a, ag: e.target.value })}><option value="">Seçiniz</option>{['Geçici Askıda', 'Askıda', 'Çıkarıldı'].map((x) => <option key={x}>{x}</option>)}</select>
+      <label htmlFor={`dk-xg-${id}`}>Karar Gerekçesi</label><input required id={`dk-xg-${id}`} value={a.gerekce} onChange={(e) => setA({ ...a, gerekce: e.target.value })} />
+      {plan(a.plan, (x) => setA({ ...a, plan: x }), a.ag, `dk-xp-${id}`)}
+      <div className="dugmeler"><button className="btn hayir" disabled={!a.ag || !a.gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { ag: a.ag, gerekce: a.gerekce, acikDosyaPlani: a.plan || undefined }), 'Statü kararı kaydedildi.')}>Kararı Kaydet</button></div>
+    </details>}
   </>;
 }
 
@@ -192,12 +242,13 @@ export function KarneParametreleri() {
 }
 
 /** YG-794: öneri yalnız burada görünür; nihai risk derecesini yetkili rol verir. */
-function SicilKarne({ id, onay, gerekce, yap }: { id: string; onay: boolean; gerekce: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void> }) {
+// EKS9-T5: risk derecesi önerisi bilgi amaçlıdır; değişikliği Uzman statü önerisiyle sunar, Direktör o öneride karar verir.
+function SicilKarne({ id }: { id: string }) {
   const [v, setV] = useState<{ donem: { donem_puani: string | null; yetersiz_veri: boolean; kapanan_dosya_sayisi: number; risk_derecesi_onerisi: string; acik_emniyet_uygunsuzlugu: boolean } | null } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/firma/${id}/karne`).then(setV).catch(() => setV(null)); }, [id]);
   if (!v?.donem) return null;
   const d = v.donem;
-  return <div><div>Karne: {d.yetersiz_veri ? 'Yetersiz veri' : Number(d.donem_puani).toLocaleString('tr-TR')} · {d.kapanan_dosya_sayisi} dosya · Risk Derecesi Önerisi: {d.risk_derecesi_onerisi}{d.acik_emniyet_uygunsuzlugu ? ' · ⚠ Açık Emniyet Uygunsuzluğu' : ''}</div>{onay && <button className="btn2 kucuk birincil" disabled={!gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { risk: d.risk_derecesi_onerisi, gerekce }), 'Risk derecesi kaydedildi.')}>Öneriyi Risk Derecesi Yap</button>}</div>;
+  return <div><div>Karne: {d.yetersiz_veri ? 'Yetersiz veri' : Number(d.donem_puani).toLocaleString('tr-TR')} · {d.kapanan_dosya_sayisi} dosya · Risk Derecesi Önerisi: {d.risk_derecesi_onerisi}{d.acik_emniyet_uygunsuzlugu ? ' · ⚠ Açık Emniyet Uygunsuzluğu' : ''}</div></div>;
 }
 
 export function IbanTeyit() {

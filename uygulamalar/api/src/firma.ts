@@ -184,6 +184,40 @@ kapanisKaydet(ACIL_ASKI_TEYIDI, async (c, k, karar, yapan) => {
   await cozumOrtaginaBildir(c, k.nesne_kimligi, 'BLD-105', 'Statü Kararı', { tarih: gunAy(new Date()), statü: onceki, gerekçe: gerekce || 'Acil geçici askı teyit edilmedi.' });
 });
 
+/** EKS9-T6 (CEO 21.12.2026, R01): branş yetkinliğini Paydaş Yönetimi Uzmanı önerir ("Onaya Gönder"), Strateji ve Paydaş İlişkileri Direktörü onaylar. */
+export const BRANS_ONAYI = 'Branş Yetkinliği Onayı';
+type BransGirdisi = { brans?: string; kapsama?: string; bolge?: string; seviye?: string; deneyim?: number; belgeli?: boolean; uretici?: boolean; muhendislik?: boolean; kisit?: string };
+/** YG-308, YG-664: branş listesi, seviye ve ölçüt tavanı; doğrudan kayıtta, öneride ve onayda aynı kural uygulanır. */
+async function bransDenetle(db: Db, id: string, g: BransGirdisi): Promise<{ kod: number; hata: string } | { seviye: string; on: Awaited<ReturnType<typeof yetkinlikOnerisi>> }> {
+  if (!g.brans?.trim()) return { kod: 400, hata: 'Branş zorunludur.' };
+  { const h = await (await import('./brans.js')).bransHatasi(db, g.brans.trim()); if (h) return { kod: 400, hata: h }; } // YG-664
+  if (g.kapsama && !['Bölge', 'Komşu', 'Mobil Ekip', 'Ulusal'].includes(g.kapsama)) return { kod: 400, hata: 'Kapsamayı seçiniz: Bölge, Komşu, Mobil Ekip veya Ulusal.' };
+  if (g.seviye && !['Y1', 'Y2', 'Y3', 'Y4'].includes(g.seviye)) return { kod: 400, hata: 'Seviye Y1–Y4 olmalıdır.' };
+  const on = await yetkinlikOnerisi(db, id, g.brans.trim(), { deneyim: Number(g.deneyim ?? 0), belgeli: Boolean(g.belgeli), uretici: Boolean(g.uretici), muhendislik: Boolean(g.muhendislik) });
+  if (g.seviye && g.seviye > on.seviye) return { kod: 409, hata: `Ölçütler bu branşta en çok ${on.seviye} seviyesini karşılıyor (${on.gerekce}).` };
+  return { seviye: g.seviye ?? on.seviye, on };
+}
+/** Branş yetkinliği satırını yazar (aynı firma, branş, kapsama ve bölgede günceller). */
+async function bransYetkinligiYaz(db: Db, id: string, g: BransGirdisi, seviye: string, on: Awaited<ReturnType<typeof yetkinlikOnerisi>>) {
+  await db.query(`INSERT INTO brans_yetkinligi (kurulus_ref, ana_brans, kapsama, bolge, yetkinlik_seviyesi, deneyim_yili, belgeli_usta, uretici_klas_yetkisi, muhendislik_kapasitesi, kisit_istisna, onerilen_seviye, oneri_dayanak) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+    ON CONFLICT (kurulus_ref, ana_brans, kapsama, bolge) DO UPDATE SET yetkinlik_seviyesi = EXCLUDED.yetkinlik_seviyesi, deneyim_yili = EXCLUDED.deneyim_yili, belgeli_usta = EXCLUDED.belgeli_usta, uretici_klas_yetkisi = EXCLUDED.uretici_klas_yetkisi, muhendislik_kapasitesi = EXCLUDED.muhendislik_kapasitesi, kisit_istisna = EXCLUDED.kisit_istisna, onerilen_seviye = EXCLUDED.onerilen_seviye, oneri_dayanak = EXCLUDED.oneri_dayanak`,
+    [id, g.brans!.trim(), g.kapsama ?? 'Bölge', g.bolge ?? null, seviye, g.deneyim ?? null, Boolean(g.belgeli), Boolean(g.uretici), Boolean(g.muhendislik), g.kisit?.trim() || null, on.seviye, JSON.stringify(on)]);
+}
+// Onayla: ölçüt tavanı yeniden denetlenir, satır doğrudan kayıttaki gibi yazılır. Reddet: öneri Reddedildi, yetkinlik yazılmaz. İade: hazırlayan düzeltip yeniden gönderir.
+kapanisKaydet(BRANS_ONAYI, async (c, k, karar, yapan) => {
+  const p = (await c.query(`SELECT * FROM brans_yetkinlik_onerisi WHERE kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0];
+  if (!p) return;
+  if (karar === 'Onayla' && p.durum === 'Onayda') {
+    const g: BransGirdisi = { brans: p.ana_brans, kapsama: p.kapsama, bolge: p.bolge ?? undefined, seviye: p.yetkinlik_seviyesi ?? undefined, deneyim: p.deneyim_yili ?? undefined, belgeli: p.belgeli_usta, uretici: p.uretici_klas_yetkisi, muhendislik: p.muhendislik_kapasitesi, kisit: p.kisit_istisna ?? undefined };
+    const d = await bransDenetle(c, p.kurulus_ref, g);
+    if ('hata' in d) throw Object.assign(new Error(d.hata), { statusCode: d.kod });
+    await bransYetkinligiYaz(c, p.kurulus_ref, g, d.seviye, d.on);
+    await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Onaylandı', yetkinlik_seviyesi = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1`, [p.kimlik, d.seviye, yapan]);
+  } else if (karar === 'Reddet') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Reddedildi', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1 AND durum IN ('Onayda', 'İade Edildi')`, [p.kimlik, yapan]);
+  else if (karar === 'Gerekçeyle İade Et' && (await c.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0]?.durum === 'İade Edildi') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'İade Edildi' WHERE kimlik = $1 AND durum = 'Onayda'`, [p.kimlik]);
+  else if (karar === 'Yeniden Gönder') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'İade Edildi'`, [p.kimlik]);
+});
+
 kapanisKaydet('Firma Hukuk Görüşü', async (c, k, karar, yapan) => {
   if (karar !== 'Onayla' && karar !== 'Reddet') return;
   await c.query(`UPDATE firma_hukuk_gorusu SET durum = 'Verildi', gorus = $2, veren_ref = $3, gorus_zamani = now() WHERE kimlik = $1 AND durum = 'Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Uygun' : 'Uygun Görülmedi', yapan]);
@@ -278,7 +312,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   // YG-1651: başvuru ön incelemesinde Teknik Müdürlük ve İSG görüşü istenir; görüş Uygun / Koşullu / Uygun Değil, onay kademesi değildir.
   const BIRIM_ROL: Record<string, string> = { 'Teknik Müdürlük': 'Teknik Müdür', 'İSG': 'Risk Uzmanı' };
   const rolde = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2`, [k, r])).rowCount);
-  s.post('/firma/:id/birim-gorusu', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
+  s.post('/firma/:id/birim-gorusu', { preHandler: izinGerekli(b, 'firma.kayit') /* EKS9-T5: görüşleri öneriyi hazırlayan Uzman toplar (R01) */ }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { birim } = (i.body ?? {}) as { birim?: string };
     if (!UUID.test(id)) return yok(y);
     if (!BIRIM_ROL[birim ?? '']) return y.code(400).send({ hata: 'Görüş istenecek birimi seçiniz: Teknik Müdürlük veya İSG.' });
@@ -343,7 +377,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hukuk Görüşü Gönderildi', nesneTuru: 'Kuruluş', nesneKimligi: r.kurulus_ref, yeni: { gorus: g.gorus }, gerekce: g.not?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { gorus: g.gorus };
   });
-  s.post('/firma/:id/hukuk-gorusu', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
+  s.post('/firma/:id/hukuk-gorusu', { preHandler: izinGerekli(b, 'firma.kayit') /* EKS9-T5: görüşleri öneriyi hazırlayan Uzman toplar (R01) */ }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { oneri } = (i.body ?? {}) as { oneri?: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (oneri !== 'Koşullu Onaylı' && oneri !== 'Reddedildi') return y.code(400).send({ hata: 'Öneriyi seçmenizi rica ederiz.' });
@@ -491,17 +525,33 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     return yetkinlikOnerisi(b.db, id, q.brans.trim(), { deneyim: Number(q.deneyim ?? 0), belgeli: q.belgeli === '1', uretici: q.uretici === '1', muhendislik: q.muhendislik === '1' });
   });
   s.post('/firma/:id/brans', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
-    const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { brans?: string; kapsama?: string; bolge?: string; seviye?: string; deneyim?: number; belgeli?: boolean; uretici?: boolean; muhendislik?: boolean; kisit?: string };
-    if (!UUID.test(id) || !g.brans?.trim()) return y.code(400).send({ hata: 'Branş zorunludur.' });
-    { const h = await (await import('./brans.js')).bransHatasi(b.db, g.brans.trim()); if (h) return y.code(400).send({ hata: h }); } // YG-664
-    if (g.seviye && !['Y1', 'Y2', 'Y3', 'Y4'].includes(g.seviye)) return y.code(400).send({ hata: 'Seviye Y1–Y4 olmalıdır.' });
-    const on = await yetkinlikOnerisi(b.db, id, g.brans.trim(), { deneyim: Number(g.deneyim ?? 0), belgeli: Boolean(g.belgeli), uretici: Boolean(g.uretici), muhendislik: Boolean(g.muhendislik) });
-    if (g.seviye && g.seviye > on.seviye) return y.code(409).send({ hata: `Ölçütler bu branşta en çok ${on.seviye} seviyesini karşılıyor (${on.gerekce}).` });
-    const seviye = g.seviye ?? on.seviye;
-    await b.db.query(`INSERT INTO brans_yetkinligi (kurulus_ref, ana_brans, kapsama, bolge, yetkinlik_seviyesi, deneyim_yili, belgeli_usta, uretici_klas_yetkisi, muhendislik_kapasitesi, kisit_istisna, onerilen_seviye, oneri_dayanak) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-      ON CONFLICT (kurulus_ref, ana_brans, kapsama, bolge) DO UPDATE SET yetkinlik_seviyesi = EXCLUDED.yetkinlik_seviyesi, deneyim_yili = EXCLUDED.deneyim_yili, belgeli_usta = EXCLUDED.belgeli_usta, uretici_klas_yetkisi = EXCLUDED.uretici_klas_yetkisi, muhendislik_kapasitesi = EXCLUDED.muhendislik_kapasitesi, kisit_istisna = EXCLUDED.kisit_istisna, onerilen_seviye = EXCLUDED.onerilen_seviye, oneri_dayanak = EXCLUDED.oneri_dayanak`,
-      [id, g.brans.trim(), g.kapsama ?? 'Bölge', g.bolge ?? null, seviye, g.deneyim ?? null, Boolean(g.belgeli), Boolean(g.uretici), Boolean(g.muhendislik), g.kisit?.trim() || null, on.seviye, JSON.stringify(on)]);
-    return { tamam: true, seviye, oneri: on };
+    const { id } = i.params as { id: string }; const g = (i.body ?? {}) as BransGirdisi;
+    if (!UUID.test(id)) return y.code(400).send({ hata: 'Branş zorunludur.' });
+    const d = await bransDenetle(b.db, id, g); if ('hata' in d) return y.code(d.kod).send({ hata: d.hata });
+    await bransYetkinligiYaz(b.db, id, g, d.seviye, d.on);
+    return { tamam: true, seviye: d.seviye, oneri: d.on };
+  });
+  // EKS9-T6 (CEO 21.12.2026, R01): Paydaş Yönetimi Uzmanı branş yetkinliğini önerir; Strateji ve Paydaş İlişkileri Direktörü onay kartında karara bağlar.
+  // Görev ayrılığı: öneren onaylayamaz; Direktör makamı yalnız önerende ise (ikiz görev) onay Genel Müdür Yardımcısına çıkar.
+  s.post('/firma/:id/brans-onerisi', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as BransGirdisi;
+    if (!UUID.test(id)) return yok(y);
+    const f = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0] as { ticari_unvan: string } | undefined; if (!f) return yok(y);
+    const d = await bransDenetle(b.db, id, g); if ('hata' in d) return y.code(d.kod).send({ hata: d.hata });
+    const kapsama = g.kapsama ?? 'Bölge'; const bolge = g.bolge?.trim() || null;
+    if ((await b.db.query(`SELECT 1 FROM brans_yetkinlik_onerisi WHERE kurulus_ref = $1 AND ana_brans = $2 AND kapsama = $3 AND bolge IS NOT DISTINCT FROM $4 AND durum IN ('Onayda', 'İade Edildi')`, [id, g.brans!.trim(), kapsama, bolge])).rowCount) return y.code(409).send({ hata: 'Bu branş için onay bekleyen öneri vardır.' });
+    return islemde(b.db, async (c) => {
+      const p = (await c.query(`INSERT INTO brans_yetkinlik_onerisi (kurulus_ref, ana_brans, kapsama, bolge, yetkinlik_seviyesi, deneyim_yili, belgeli_usta, uretici_klas_yetkisi, muhendislik_kapasitesi, kisit_istisna, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
+        [id, g.brans!.trim(), kapsama, bolge, d.seviye, g.deneyim ?? null, Boolean(g.belgeli), Boolean(g.uretici), Boolean(g.muhendislik), g.kisit?.trim() || null, o.kullanici])).rows[0].kimlik as string;
+      const kart = await kartAc(c, { tur: BRANS_ONAYI, baslik: `${f.ticari_unvan} · ${g.brans!.trim()} · ${d.seviye} Yetkinlik Önerisi`, ozet: `Branş: ${g.brans!.trim()} · Kapsama: ${kapsama}${bolge ? ` · Bölge: ${bolge}` : ''} · Önerilen seviye: ${d.seviye} (ölçütlere göre en çok ${d.on.seviye})${g.kisit?.trim() ? ` · Kısıt: ${g.kisit.trim()}` : ''}`.slice(0, 1000),
+        hazirlayan: o.kullanici, ayrik: [o.kullanici], zincir: [await rolId(c, 'Strateji ve Paydaş İlişkileri Direktörü')], nesneTuru: 'Branş Yetkinliği Önerisi', nesneKimligi: p });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Branş Yetkinliği Önerisi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { brans: g.brans!.trim(), kapsama, bolge, seviye: d.seviye }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { kimlik: p, kart, seviye: d.seviye };
+    });
+  });
+  s.get('/firma/:id/brans-onerileri', { preHandler: izinlerdenBiriGerekli(b, SICIL_OKUMA) }, async (i, y) => {
+    const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
+    return (await b.db.query(`SELECT kimlik, ana_brans, kapsama, bolge, yetkinlik_seviyesi, durum, olusturma_zamani FROM brans_yetkinlik_onerisi WHERE kurulus_ref = $1 AND durum IN ('Onayda', 'İade Edildi') ORDER BY olusturma_zamani DESC`, [id])).rows;
   });
   s.post('/firma/:id/belge', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; bitis?: string; policeLimit?: number; gozetim?: boolean };

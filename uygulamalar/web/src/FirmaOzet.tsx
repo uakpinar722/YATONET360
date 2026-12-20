@@ -3,12 +3,15 @@ import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 
 type R = Record<string, string | number | boolean | null>;
-type V = { kimlik: R; sozlesmeler: R[]; branslar: R[]; belgeler: R[]; tesisler: R[]; kapasite: R[]; sayilar: R };
+/** EKS9-T5: karar bekleyen statü önerisi (hazırlayanın rolüyle; kişi adı verilmez). */
+export type BekleyenOneri = { oneri: { asama: string | null; ag: string | null; risk: string | null }; gerekce: string; hazirlayanRol: string | null; kararMakami: string | null; zaman: string; kendiOnerisi: boolean };
+type V = { kimlik: R; bekleyenOneri: BekleyenOneri | null; sozlesmeler: R[]; branslar: R[]; belgeler: R[]; tesisler: R[]; kapasite: R[]; sayilar: R };
 
 /** YG-346: firma ana kayıt görünümü — tüm ilişkiler tek özet. */
-export function FirmaOzet({ id }: { id: string }) {
+export function FirmaOzet({ id, yenile = 0, yuklendi }: { id: string; yenile?: number; yuklendi?: (b: BekleyenOneri | null) => void }) {
   const [v, setV] = useState<V | null>(null);
-  useEffect(() => { setV(null); void istek<V>(`/firma/${id}/ozet`).then(setV).catch(() => setV(null)); }, [id]);
+  useEffect(() => { setV(null); yuklendi?.(null); void istek<V>(`/firma/${id}/ozet`).then((r) => { setV(r); yuklendi?.(r.bekleyenOneri ?? null); }).catch(() => setV(null)); }, [id]);
+  useEffect(() => { if (yenile) void istek<V>(`/firma/${id}/ozet`).then((r) => { setV(r); yuklendi?.(r.bekleyenOneri ?? null); }).catch(() => {}); }, [yenile]);
   if (!v) return null;
   const k = v.kimlik; const s = v.sayilar; const tr = (x: unknown) => (x ? String(x).split('-').reverse().join('.') : '---');
   const liste = (b: string, l: R[], f: (x: R) => string) => <><Bolum b={`Firma Ana Kaydı · ${b}`} ad={b} />{l.length ? l.map((x, n) => <div key={n}>{f(x)}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: İlgili kayıt oluştuğunda burada görünür.</div></div>}</>;
