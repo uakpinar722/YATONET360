@@ -4,10 +4,51 @@ import { rolId } from '../src/ihbar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // YG-990: aynı kişi birden çok rol taşısa da hazırlama ve onay ayrılığı korunur.
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', id: 'Risk Uzmanı' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', id: 'Risk Uzmanı', ts: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', sc: 'Paydaş Yönetimi Uzmanı', ik: 'İnsan Kaynakları Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_ayrilik', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
+
+// EKS6-T1 (CEO 20.12.2026, R01 "uzmanlar onay vermez"): son makamı uzman olan zincirde son onay rolün bağlı olduğu makama gider; uzman ara kademede kontrol eder.
+describe('uzman son makam (EKS6-T1)', () => {
+  const zincirAdlari = async (k: string) => (await o.sup.query(`SELECT array_agg(r.rol_adi ORDER BY u.n) a FROM is_karti c, unnest(c.zincir) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol WHERE c.kimlik = $1`, [k])).rows[0].a as string[];
+  it('bağlı makam rol tablosundan: MF Uzmanı ve İK Uzmanı → Ticari İşler Direktörü, Paydaş Yönetimi Uzmanı → Strateji ve Paydaş İlişkileri Direktörü; uzman son değilse zincir değişmez', async () => {
+    const { uzmanSonMakamDuzelt } = await import('../src/makam.js');
+    const ad = async (l: string[]) => { const r: string[] = []; for (const x of l) r.push((await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [x])).rows[0].rol_adi); return r; };
+    expect(await ad(await uzmanSonMakamDuzelt(o.db, [await rolId(o.db, 'Muhasebe ve Finans Uzmanı')]))).toEqual(['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']);
+    expect(await ad(await uzmanSonMakamDuzelt(o.db, [await rolId(o.db, 'Operasyon Müdürü'), await rolId(o.db, 'İnsan Kaynakları Uzmanı')]))).toEqual(['Operasyon Müdürü', 'İnsan Kaynakları Uzmanı', 'Ticari İşler Direktörü']);
+    expect(await ad(await uzmanSonMakamDuzelt(o.db, [await rolId(o.db, 'Paydaş Yönetimi Uzmanı')]))).toEqual(['Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü']);
+    const ara = [await rolId(o.db, 'Muhasebe ve Finans Uzmanı'), await rolId(o.db, 'Ticari İşler Direktörü')];
+    expect(await uzmanSonMakamDuzelt(o.db, ara)).toEqual(ara);
+    // Bağlı makam zincirde önce geçiyorsa sona taşınır (aynı makam iki kademede karar vermez).
+    expect(await ad(await uzmanSonMakamDuzelt(o.db, [ara[1]!, ara[0]!]))).toEqual(['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']);
+  });
+  it('son makamı MF Uzmanı olan kart Ticari İşler Direktörüne gider; uzman ara kademede Onaya Gönder ile kontrol eder, son onayı veremez; denetim izine yazılır', async () => {
+    const k = await kartAc(o.db, { tur: 'Masraf Fişi', baslik: 'Uzman Son Makam Denemesi', hazirlayan: o.K.ds, zincir: [await rolId(o.db, 'Muhasebe ve Finans Uzmanı')] });
+    expect(await zincirAdlari(k)).toEqual(['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Uzman Son Makam Direktöre Yönlendirildi' AND nesne_kimligi = $1`, [k])).rows[0].n).toBe(1);
+    expect((await o.karar(k, 'ts', 'Onayla')).statusCode).toBe(400);
+    expect((await o.karar(k, 'tid', 'Onayla')).statusCode).not.toBe(200); // sıra henüz Direktörde değil
+    const g = await o.karar(k, 'ts', 'Onaya Gönder'); expect(g.statusCode, g.body).toBe(200);
+    const s = await o.karar(k, 'tid', 'Onayla'); expect(s.statusCode, s.body).toBe(200);
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k])).rows[0].durum).toBe('Onaylandı');
+  });
+  it('uzman ara kademede gerekçeyle iade eder', async () => {
+    const k = await kartAc(o.db, { tur: 'Kurum Bilgi Değişikliği', baslik: 'Uzman İade Denemesi', hazirlayan: o.K.ds, zincir: [await rolId(o.db, 'Paydaş Yönetimi Uzmanı')] });
+    expect(await zincirAdlari(k)).toEqual(['Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü']);
+    const r = await o.karar(k, 'sc', 'Gerekçeyle İade Et', 'Belge eksik'); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k])).rows[0].durum).toBe('İade Edildi');
+  });
+  it('görev ayrılığı korunur: Ticari İşler Direktörü hazırladıysa son onay Genel Müdür Yardımcısına çıkar', async () => {
+    // Makamın diğer sahipleri (deneme hesapları) görev ayrılığı listesine (ayrik) alınır; böylece makamda karar verebilecek kimse kalmaz.
+    const diger = (await o.sup.query(`SELECT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Ticari İşler Direktörü' AND a.kullanici_ref <> $1 AND a.atama_durumu = 'Aktif'`, [o.K.tid])).rows.map((x) => x.k as string);
+    const k = await kartAc(o.db, { tur: 'Masraf Fişi', baslik: 'Direktör Hazırlayan Denemesi', hazirlayan: o.K.tid, ayrik: diger, zincir: [await rolId(o.db, 'Muhasebe ve Finans Uzmanı')] });
+    expect(await zincirAdlari(k)).toEqual(['Muhasebe ve Finans Uzmanı', 'Genel Müdür Yardımcısı']);
+    expect((await o.karar(k, 'ts', 'Onaya Gönder')).statusCode).toBe(200);
+    expect((await o.karar(k, 'tid', 'Onayla')).statusCode).not.toBe(200);
+    const s = await o.karar(k, 'gmy', 'Onayla'); expect(s.statusCode, s.body).toBe(200);
+  });
+});
 
 describe('görev ayrılığı (YG-990)', () => {
   it('iki rol taşıyan kişi kendi hazırladığı işi onaylayamaz; diğer sahip onaylar', async () => {

@@ -6,7 +6,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { bildir, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
 import { KAPANIS } from './kapanis.js';
-import { rolSahipleri, zinciriDuzelt } from './makam.js';
+import { rolSahipleri, uzmanSonMakamDuzelt, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
 import { MESLEKI } from './onay_sure.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
@@ -125,7 +125,10 @@ export async function kartRolDevri(db: Pool | PoolClient, eskiRol: string, yeniR
 export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<string> {
   const kategori = g.kategori ?? (g.zincir?.length ? 'onay' : 'islem');
   const ilkZincir = g.zincir ?? [];
-  if (g.zincir?.length) g = { ...g, zincir: await zinciriDuzelt(db, g.zincir, g.hazirlayan, g.ayrik) };
+  // EKS6-T1 (CEO 20.12.2026, R01): son makamı Uzman olan zincirde son onay rolün bağlı olduğu Direktöre gider; uzman ara kademede kontrol eder.
+  const uzmanZinciri = g.zincir?.length ? await uzmanSonMakamDuzelt(db, g.zincir) : ilkZincir;
+  const uzmanDuzeltildi = uzmanZinciri.length !== ilkZincir.length || uzmanZinciri.some((r, n) => r !== ilkZincir[n]);
+  if (g.zincir?.length) g = { ...g, zincir: await zinciriDuzelt(db, uzmanZinciri, g.hazirlayan, g.ayrik) };
   const atlanan = ilkZincir.filter((r) => !g.zincir!.includes(r)); // YG-168: görev ayrılığı atlaması işlem izine yazılır
   // YG-228: mesai dışında Kritik onay, son makam Direktör, GMY veya CEO ise ara kademeler beklenmeden son makama gider; ara kademeler bilgilenir.
   let ilkKademe = 0;
@@ -141,6 +144,7 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING kimlik`,
     [g.tur, kategori, g.baslik, g.ozet ?? null, g.oncelik ?? 'Normal', g.hazirlayan ?? null, g.zincir ?? [], g.sahipKullanici ?? null, g.sahipRol ?? null, sonZaman, g.nesneTuru ?? null, g.nesneKimligi ?? null, ilkKademe, g.ayrik ?? [], g.tutar ?? null, g.belgeSurumu ?? null, sureNotu, g.simdi ?? new Date()]); // YG-045: süre atama anından
   const id = rows[0].kimlik as string;
+  if (uzmanDuzeltildi) await izYaz(db, { aktor: g.hazirlayan ?? null, eylem: 'Uzman Son Makam Direktöre Yönlendirildi', nesneTuru: g.tur, nesneKimligi: id, eski: { zincir: ilkZincir }, yeni: { zincir: g.zincir }, gerekce: 'R01: uzmanlar onay vermez; son onay rolün bağlı olduğu makama geçti, uzman ara kademede kontrol eder (EKS6-T1).', sonuc: 'Başarılı' });
   if (atlanan.length) await izYaz(db, { aktor: g.hazirlayan ?? null, eylem: 'Görev Ayrılığı Kademe Atlaması', nesneTuru: g.tur, nesneKimligi: id, eski: { zincir: ilkZincir }, yeni: { zincir: g.zincir, atlanan }, gerekce: 'Makamın sahipleri görev ayrılığına takıldığı için onay bir üst makama geçti.', sonuc: 'Başarılı' });
   if (ilkKademe) { const ara: string[] = []; for (const r of g.zincir!.slice(0, ilkKademe)) ara.push(...await rolSahipleri(db, r)); await bildir(db, { olay: `kart-ara:${id}`, kullanicilar: ara, baslik: `Bilgi: Doğrudan Son Makama Gitti: ${g.baslik}`, oncelik: g.oncelik, isRef: id }); }
   const hedef = kategori === 'onay' ? await rolSahipleri(db, g.zincir![ilkKademe]!) : g.sahipKullanici ? [g.sahipKullanici] : await rolSahipleri(db, g.sahipRol!);

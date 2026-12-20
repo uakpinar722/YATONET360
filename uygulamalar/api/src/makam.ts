@@ -29,6 +29,20 @@ export async function onayMakami(db: Db, rolId: string): Promise<string> {
   throw new Error(`Onay makamı tanımsız: ${r.rol_adi}`);
 }
 
+/**
+ * EKS6-T1 (CEO 20.12.2026, R01 "uzmanlar onay vermez"): onay zincirinin son (karar veren) makamı Uzman kademesindeki bir rolse uzman son onayı vermez;
+ * zincirin sonuna rolün bağlı olduğu makam (onayMakami: aynı birimin Müdürü, yoksa Direktörü; ör. Muhasebe ve Finans Uzmanı → Ticari İşler Direktörü) eklenir.
+ * Uzman ara kademede kontrolünü (Onaya Gönder / Uygundur, Gerekçeyle İade Et) yapmaya devam eder. Eklenen makam zincirde daha önce varsa oradan alınıp sona taşınır
+ * (aynı makam iki kademede karar vermez). Görev ayrılığı ardından zinciriDuzelt ile uygulanır (Direktör hazırlayansa makam Genel Müdür Yardımcısına çıkar).
+ */
+export async function uzmanSonMakamDuzelt(db: Db, zincir: string[]): Promise<string[]> {
+  const son = zincir[zincir.length - 1]; if (!son) return zincir;
+  const r = (await db.query(`SELECT kademe FROM rol WHERE kimlik = $1`, [son])).rows[0];
+  if (r?.kademe !== 'Uzman') return zincir;
+  const ust = await onayMakami(db, son);
+  return [...zincir.filter((x) => x !== ust), ust];
+}
+
 /** Geçerli sahipler: rolün asıl sahipleri ve o rolde vekâlet yürütenler. */
 export async function rolSahipleri(db: Db, rol: string): Promise<string[]> {
   const { rows } = await db.query(
