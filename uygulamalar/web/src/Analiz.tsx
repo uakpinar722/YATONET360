@@ -36,7 +36,7 @@ export function Analiz() {
         <div className="an-alt"><span>%90'lık <b>{x.p90 ?? '—'}</b></span><span>Ortalama <b>{x.ortalama ?? '—'}</b></span><span>Dosya <b>{x.adet}</b></span></div></>}</div>)}</div>
     {v.cevrim.net.adet === 0 && <div className="not">Seçilen dönemde kapanan dosya bulunmamaktadır; dönemi genişleterek yeniden deneyiniz.</div>}
     <Bolum b="Kırılımlar (Net Süre)" />{tablo('Hizmet türü', v.kirilim.hizmet)}{tablo('Branş', v.kirilim.brans)}{tablo('Öncelik', v.kirilim.oncelik)}
-    {v.firma && <><Bolum b="Firma Karşılaştırması (İş Karışımına Göre Normalize)" /><div className="not">Endeks 1,0 = aynı branş ve öncelikteki dosyaların medyanı. En az {v.asgariGrup} dosyası olmayan firma sıralanmaz.</div>
+    {v.firma && <><Bolum b="Firma Karşılaştırması (İş Karışımına Göre Düzeltilmiş)" /><div className="not">Endeks 1,0 = aynı branş ve öncelikteki dosyaların medyanı. En az {v.asgariGrup} dosyası olmayan firma sıralanmaz.</div>
       {v.firma.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="tutar">Dosya</th><th className="tutar">Endeks</th></tr></thead>
         <tbody>{v.firma.map((x) => <tr key={x.firma}><td data-ad="Firma"><b>{x.firma}</b></td><td data-ad="Dosya" className="tutar">{x.dosya}</td><td data-ad="Endeks" className="tutar">{x.endeks !== null ? x.endeks.toLocaleString('tr-TR') : <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>}</td></tr>)}</tbody></STablo></div>}</>}
     <Bolum b="Eğilim (Son 12 Ay)" />{v.egilim.seri.length > 0 && (() => {

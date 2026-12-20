@@ -14,15 +14,20 @@ type V = { donem: string; ozet: { olusturulan: number; gonderilen: number; reviz
  * İki bölüm aynı rollere açıktır (KONU_ROLLERI.teklif); bölümler açık başlar, her birinde ? talimatı ve boş durumda İlk Adım yönlendirmesi vardır.
  */
 export function TeklifSayfasi() {
-  return <KonuSayfasi baslik="Teklif Performansı" sayfa="teklifperf" yonlendirme="Dönemi seçiniz; üstte teklif sayıları, süreler ve karar dağılımı, altta tekliflerin statü geçişleri tarih sırasıyla listelenir." bolumler={[
-    { b: 'Teklif Performans Özeti', el: <TeklifPerformans gomulu />, ac: true },
-    { b: 'Teklif Statü Geçişleri', el: <TeklifStatuGecisleri gomulu />, ac: true },
+  // EKS4-T1 (CEO 20.12.2026): sayfada tek dönem seçimi; varsayılan bu ay; özet ve statü geçişleri aynı dönemi kullanır.
+  const [d, setD] = useState(buAy);
+  return <KonuSayfasi baslik="Teklif Performansı" sayfa="teklifperf" yonlendirme="Dönemi seçiniz; üstte teklif sayıları, süreler ve karar dağılımı, altta tekliflerin statü geçişleri tarih sırasıyla listelenir."
+    ust={<div className="donem-secimi"><label htmlFor="tps-d">Dönem</label><input id="tps-d" type="month" value={d} onChange={(e) => { if (e.target.value) setD(e.target.value); }} /></div>} bolumler={[
+    { b: 'Teklif Performans Özeti', el: <TeklifPerformans gomulu donem={d} />, ac: true },
+    { b: 'Teklif Statü Geçişleri', el: <TeklifStatuGecisleri gomulu donem={d} />, ac: true },
   ]} />;
 }
+/** Bu ay (İstanbul saatiyle), YYYY-AA. */
+const buAy = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }).slice(0, 7);
 
-/** YG-227: Teklif Performans Verisi. gomulu: birleşik Teklif Performansı sayfasının bölümü (sayfa başlığı yazılmaz). */
-export function TeklifPerformans({ gomulu = false }: { gomulu?: boolean }) {
-  const [d, setD] = useState(() => new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 7)); const [v, setV] = useState<V | null>(null); const [m, setM] = useState('');
+/** YG-227: Teklif Performans Verisi. gomulu: birleşik Teklif Performansı sayfasının bölümü (sayfa başlığı yazılmaz); donem verilirse dönem sayfadan gelir, bölümde ayrı seçim yoktur. */
+export function TeklifPerformans({ gomulu = false, donem }: { gomulu?: boolean; donem?: string }) {
+  const [dYerel, setD] = useState(() => new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 7)); const d = donem ?? dYerel; const [v, setV] = useState<V | null>(null); const [m, setM] = useState('');
   useEffect(() => { void istek<V>(`/teklif-performans?donem=${d}`).then((x) => { setV(x); setM(''); }).catch((e) => { setV(null); setM(e.message); }); }, [d]);
   const saat = (x: string | null) => (x === null ? '---' : `${Number(x).toLocaleString('tr-TR')} saat`);
   // CEO 11.12.2026: özet kutuları, durum ve karar çubukları, onay halkası, muhatap tutar çubukları.
@@ -30,7 +35,7 @@ export function TeklifPerformans({ gomulu = false }: { gomulu?: boolean }) {
   const KARAR_RENK = (k: string) => (/Tam Onay/u.test(k) ? RENK.yesil : /Kısmi/u.test(k) ? RENK.sari : /Ret|Red/u.test(k) ? RENK.kirmizi : /Süre/u.test(k) ? RENK.turuncu : RENK.brz);
   const toplamKarar = v ? v.kararlar.reduce((a, x) => a + x.n, 0) : 0; const tamOnay = v ? v.kararlar.filter((x) => /Tam Onay/u.test(x.karar)).reduce((a, x) => a + x.n, 0) : 0;
   return <>{!gomulu && <h1>Teklif Performansı</h1>}{m && <div className="not" role="status">{m}</div>}
-    <div className="donem-secimi"><label htmlFor="tp-d">Dönem</label><input id="tp-d" type="month" value={d} onChange={(e) => setD(e.target.value)} /></div>
+    {donem === undefined && <div className="donem-secimi"><label htmlFor="tp-d">Dönem</label><input id="tp-d" type="month" value={d} onChange={(e) => setD(e.target.value)} /></div>}
     {v && <>
       <div className="kpi-satiri">
         <KpiKutu et="Oluşturulan Teklif" deger={v.ozet.olusturulan.toLocaleString('tr-TR')} alt={`${v.ozet.revizyon} Revizyon`} />

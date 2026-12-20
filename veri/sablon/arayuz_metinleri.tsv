@@ -5153,3 +5153,4 @@ Dönemi seçiniz; üstte teklif sayıları, süreler ve karar dağılımı, altt
 Örnek: Hizmet Seviyesi. İlk satır tablo adı, ikinci satır sütunlar ("A | B"), sonra veri satırları; tablolar boş satırla ayrılır.	Example: Service Level. First line is the table name, second line the columns ("A | B"), then data rows; tables are separated by a blank line.	
 {} Gecikmiş	{} Overdue	
 {} Kritik	{} Critical	
+Firma Karşılaştırması (İş Karışımına Göre Düzeltilmiş)	Firm Comparison (Adjusted for Work Mix)	
