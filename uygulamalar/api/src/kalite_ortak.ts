@@ -4,7 +4,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartlariKapat } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
@@ -116,7 +116,7 @@ export async function direktorMakamiDevri(c: Db, nesne: string, aktor?: string |
   const ust = (await c.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [zincir[0]])).rows[0]?.rol_adi as string;
   if (acik) {
     const yeniUst = acik.zincir[0] !== zincir[0];
-    if (yeniUst || ayrik.some((x) => !(acik.ayrik_kullanicilar as string[]).includes(x))) await c.query(`UPDATE is_karti SET zincir = $2, kademe = 0, ayrik_kullanicilar = $3 WHERE kimlik = $1`, [acik.kimlik, zincir, ayrik]);
+    if (yeniUst || ayrik.some((x) => !(acik.ayrik_kullanicilar as string[]).includes(x))) await kartGuncelle(c, { kimlik: acik.kimlik }, { zincir, ayrik });
     if (yeniUst) {
       await izYaz(c, { aktor: aktor ?? null, eylem: 'Görev Ayrılığı: Direktör Makamı Kararı Üst Makama Geçti', nesneTuru: 'Kontrol Noktası', nesneKimligi: nesne, yeni: { makam: HRU, ust, kart: acik.kimlik }, gerekce: 'Karar kartındaki makamın sahipleri görev ayrılığına takıldığı için kart bir üst makama geçti.', sonuc: 'Başarılı' });
       await bildir(c, { olay: `a-devir-ust:${acik.kimlik}:${zincir[0]}`, kullanicilar: (await rolSahipleri(c, zincir[0]!)).filter((x) => !ayrik.includes(x)), baslik: `Yeni İş: ${n.kontrol_noktasi_no} · A Sınıfı Serbest Bırakma: Direktör Makamı Kararı`, ozet: `${n.dosya_no} · ${n.is_emri_no}`, isRef: acik.kimlik, oncelik: 'Yüksek', eposta: true });
