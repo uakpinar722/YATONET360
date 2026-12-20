@@ -79,7 +79,7 @@ export async function personelBelgeEngeli(db: Db, kullanici: string): Promise<st
 /** YG-1492, Yönetmelik 4.1: nöbet çizelgesine yalnız geçerli Ek-3 onayı olan yazılır. */
 export async function ek3Engeli(db: Db, kullanicilar: string[], yil: number): Promise<string | null> {
   const r = (await db.query(`SELECT h.ad_soyad FROM personel_karti k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref WHERE k.kullanici_ref = ANY($1::text[]) AND k.ek3_yil IS DISTINCT FROM $2 LIMIT 1`, [kullanicilar, yil])).rows[0];
-  return r ? `${r.ad_soyad} için ${yil} yılı Ek-3 fazla çalışma onayı bekleniyor.` : null;
+  return r ? `${r.ad_soyad} için ${yil} yılı fazla çalışma onayı bekleniyor.` : null;
 }
 
 async function birimAmiri(c: Db, k: string): Promise<string | null> {
