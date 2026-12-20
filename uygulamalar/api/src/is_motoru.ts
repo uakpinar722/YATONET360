@@ -92,6 +92,7 @@ export async function kartlariKapat(db: Pool | PoolClient, s: KartSecimi, durum:
 export interface KartAlanlari {
   sonZaman?: Date; sonZamanEkleSn?: number; oncelik?: string; ozetEk?: string; nesneTuru?: string; nesneKimligi?: string;
   sahipRol?: string; ustRol?: string | null; ustKademeZamani?: Date;
+  /** EKS8-T7: görev ayrılığında kart üst makama geçer; zincir baştan başlar. */ zincir?: string[]; ayrik?: string[];
 }
 
 export async function kartGuncelle(db: Pool | PoolClient, s: KartSecimi, a: KartAlanlari): Promise<number> {
@@ -106,6 +107,8 @@ export async function kartGuncelle(db: Pool | PoolClient, s: KartSecimi, a: Kart
   if (a.sahipRol !== undefined) ata('sahip_rol_ref = ?', a.sahipRol);
   if (a.ustRol !== undefined) ata('ust_rol_ref = ?', a.ustRol);
   if (a.ustKademeZamani !== undefined) ata('ust_kademe_zamani = ?', a.ustKademeZamani);
+  if (a.zincir !== undefined) { ata('zincir = ?', a.zincir); set.push('kademe = 0'); }
+  if (a.ayrik !== undefined) ata('ayrik_kullanicilar = ?', a.ayrik);
   if (!set.length) return 0;
   return (await db.query(`UPDATE is_karti SET ${set.join(', ')} WHERE ${kartSecimKosulu(s, p)}`, p)).rowCount ?? 0;
 }
