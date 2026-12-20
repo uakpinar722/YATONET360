@@ -1145,6 +1145,11 @@ td.sag-hiza { text-align: right; }
 .onay-yolu li.oy-simdi { background: #FDF1DC; color: #7A2E0E; box-shadow: inset 0 0 0 1px #E8C48A; }
 .onay-yolu li.oy-simdi .oy-no { background: #C9861A; color: #fff; }
 .onay-yolu li em { font-style: normal; font-weight: 800; }
+/* EKS-8 (KLT-1): ortak karar şeridi; reddeden veya iade eden makam kırmızı, birlikte karar veren makamlar arasında "+" */
+.onay-yolu li.oy-ret { background: #FBE4E1; color: #8A1C12; }
+.onay-yolu li.oy-ret .oy-no { background: #B3261E; color: #fff; }
+.onay-yolu li.oy-birlikte::before { content: '+'; }
+.ortak-karar { display: grid; gap: 6px; margin: 6px 0; }
 .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 /* CEO 15.12.2026: harita lejantında seçim kutuları */
 fieldset.hrt-katman { margin: 0; min-width: 0; cursor: default; }

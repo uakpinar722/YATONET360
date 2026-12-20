@@ -150,6 +150,9 @@ describe('uygunsuzluk (YG-283, YG-284, YG-285, YG-392)', () => {
     const km = await o.gir('km');
     expect((await o.ist('POST', `/api/uygunsuzluk/${id}/tasarruf`, km, { karar: 'Olduğu Gibi Kabul' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/uygunsuzluk/${id}/tasarruf`, km, { karar: 'Düzeltme', bedel: 'İş Birliği Firması' })).statusCode).toBe(200);
+    // EKS-8 (KLT-1): Kritik ve Emniyet işaretlide Direktörün kararı Teknik Müdür onaylayınca kayda işlenir (ortak karar; ayrıntısı ortak_karar.test.ts).
+    expect((await o.sup.query(`SELECT tasarruf_karari FROM uygunsuzluk WHERE kimlik = $1`, [id])).rows[0].tasarruf_karari).toBeNull();
+    expect((await o.ist('POST', `/api/uygunsuzluk/${id}/ortak-karar`, await o.gir('ty'), { karar: 'Onayla' })).json().sonuc).toBe('Anlaşıldı');
     const kanit = await o.belge(d.kimlik, 'ds');
     expect((await o.ist('POST', `/api/uygunsuzluk/${id}/kapat`, km, { sonuc: 'Uygun', kanit })).json().hata).toContain('Kök neden');
     const KN = { problem: 'P', dogrudan: 'D', katki: 'K', bariyer: 'B', kokNeden: 'Dikkatsizlik', tekrar: 'Düşük' };

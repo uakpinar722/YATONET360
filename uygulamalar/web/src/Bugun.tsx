@@ -32,6 +32,7 @@ import { basHarfBuyuk, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
 import { OturumBaglami, SiradakiAdim, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
+import { OrtakKararAyrinti, OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { asilIsSayfasi } from './menuKurgusu';
 export { Bos };
 
@@ -131,6 +132,8 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const mfSon = son && mfMakami(k);
   // YG-1649: dış kullanıcı hesap kurtarmasında makam "Teyit Et" / "Gerekçeyle İade Et" kullanır.
   const teyit = k.tur === 'Hesap Kurtarma Teyidi';
+  // EKS-8 (KLT-1): ortak kararda makamlar ayrışınca Genel Müdür Yardımcısına açılan karar kartı; iki makamın kararı kartta görünür, karar Onayla veya gerekçeli Reddet'tir.
+  const anlasmazlik = ANLASMAZLIK_KARTLARI.includes(k.tur);
   const [kod, setKod] = useState(''); const [kodIste, setKodIste] = useState(false); // YG-222
   const [donus, setDonus] = useState(''); // YG-153
   const ver = async (karar: string, g?: string) => {
@@ -148,6 +151,7 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       {k.arz_notlari && <div className="not">Önceki Onay Adımlarının Notları: {k.arz_notlari}</div>}
       {k.tur === 'Tedarik Siparişi' ? <SiparisKontrolleri id={k.kimlik} /> : <KararKontrolleri id={k.kimlik} />}
       {k.tur === 'Nöbet Çizelgesi' && <NobetCizelgesiAyrinti id={k.kimlik} />}
+      {anlasmazlik && k.nesne_kimligi && <OrtakKararAyrinti nesne={k.nesne_kimligi} />}
       {hata && <div className="hata" role="alert">{hata}</div>}
       {kodIste && <><label htmlFor={`kd-${k.kimlik}`}>Doğrulama Kodu</label><input id={`kd-${k.kimlik}`} inputMode="numeric" autoComplete="one-time-code" value={kod} onChange={(e) => setKod(e.target.value)} /></>}
       {acik ? (
@@ -169,7 +173,7 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
           <div className="dugmeler">
             {mfSon ? null : son ? <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onayla')}>{teyit ? 'Teyit Et' : 'Onayla'}</button> : <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onaya Gönder', gerekce.trim() || undefined)}>{k.tur === 'Masraf Fişi' ? 'Uygundur' : 'Onaya Gönder'}</button>}
             {son && !teyit && !mfSon && <button className="btn hayir" onClick={() => setAcik('ret')}>Reddet</button>}
-            <button className="btn2 hayir" onClick={() => setAcik('iade')}>Gerekçeyle İade Et</button>
+            {!anlasmazlik && <button className="btn2 hayir" onClick={() => setAcik('iade')}>Gerekçeyle İade Et</button>}
           </div>
         </>
       )}
@@ -177,6 +181,8 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   );
 }
 
+/** EKS-8: kalite_ortak.ts ANLASMAZLIK_KARTI ile aynı. */
+const ANLASMAZLIK_KARTLARI = ['A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı Anlaşmazlığı'];
 const INCELEME = ['Aylık İSG Göstergeleri', 'Aylık Destek İstatistiği', 'Haftalık Uygunsuzluk Süre Raporu', 'Firma Kapsama Raporu', 'Örnek Geri Yükleme Testi Sonucu', 'Ayrıcalıklı Erişim İncelemesi Sonucu', 'Üç Aylık Karne Özeti Sonucu']; // YG-1694: is_motoru.ts INCELEME_TURLERI
 /** YG-442: kendi portalını kullanan sigortacı için paket indirilir, yükleme referansı kaydedilince görev kapanır. */
 function SigortaPortalYukleme({ id, yenile }: { id: string; yenile: () => void }) {
@@ -510,7 +516,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [['Teknik Uzman'], <Raporlarim />],
     [['Kalite Uzmanı'], <KalitePano />],
     [['Kalite Uzmanı'], <KaliteTakvim />],
-    [['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'], <KritikUygunsuzlukAcil rkd={rol('Hukuk, Risk ve Uyum Direktörü')} />],
+    [['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'Teknik Müdür'], <KritikUygunsuzlukAcil rkd={rol('Hukuk, Risk ve Uyum Direktörü')} />],
     [['Kalite Uzmanı'], <EksikKalitePlanlari />],
     [['Kalite Uzmanı'], <KalibrasyonEnvanteri />],
     [['Tedarik Uzmanı', 'Teknik ve Operasyon Direktörü'], <TedarikPano />],
@@ -732,21 +738,30 @@ function SahaDogrulamalari() {
 }
 
 function SerbestBirakmaOnaylari() {
-  type K = { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; kabul_olcutu: string; sonuc: string; kanit_belge_ref: string | null; kanit_surum: number | null; gonderen: string | null; is_emri_no: string; dosya_no: string; teknikYonetici: string; kaliteMuduru: string };
+  // EKS-8 (CEO 19.12.2026, KLT-1): kartta iki makamın kararı ve zamanı ortak karar şeridiyle görünür; düğmeler yalnız sıra kişinin makamındayken çıkar
+  // (önceden kararını vermiş makam kartta yine "Serbest Bırak" görüyor, ikinci basışta 409 alıyordu). Gönderen kişi adıyla değil rolüyle yazılır.
+  type K = { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; kabul_olcutu: string; sonuc: string; kanit_belge_ref: string | null; kanit_surum: number | null; gonderen: string | null; is_emri_no: string; dosya_no: string; ortakKarar: OrtakDurum; siraBende: boolean; gorevAyriligi: boolean };
   const [v, setV] = useState<K[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [n, setN] = useState(0);
   useEffect(() => { void istek<{ kayitlar?: K[] }>('/serbest-birakma-onaylari').then((r) => setV(r.kayitlar ?? [])).catch(() => setV(null)); }, [n]);
-  if (!v || v.length === 0) return null;
-  const is = (id: string, yol: string, govde: object, mesaj: string) => void istek(`/kontrol-noktasi/${id}/${yol}`, govde).then(() => { setM(mesaj); setN(n + 1); }).catch((e) => setM(e.message));
+  if (!v || (v.length === 0 && !m)) return null; // karar sonrası liste boşalsa da sonuç iletisi görünür
+  const is = (id: string, yol: string, govde: object, mesaj: string | ((r: { serbest?: boolean }) => string)) => void istek<{ serbest?: boolean }>(`/kontrol-noktasi/${id}/${yol}`, govde).then((r) => { setM(typeof mesaj === 'string' ? mesaj : mesaj(r)); setN(n + 1); }).catch((e) => setM(e.message));
+  const bekleme = (k: K) => k.gorevAyriligi ? 'Bu noktayı onaya siz gönderdiğiniz veya teknik kabulü siz verdiğiniz için karar diğer yetkililerdedir.'
+    : k.ortakKarar.sonuc === 'Üst Makamda' ? 'Makamlar farklı karar verdi; karar Genel Müdür Yardımcısında. Sonuç size bildirilir.'
+    : `Kararınız kaydedildi; ${k.ortakKarar.sira.join(' ve ') || 'diğer makam'} kararı bekleniyor.`;
   return <>
     <Bolum b="A Sınıfı Serbest Bırakma Onayları" />{m && <div className="not" role="status">{m}</div>}
-    {v.map((k) => <div key={k.kimlik} className="ozet kart-sol"><div className="ust2"><b>{k.dosya_no} · {k.kontrol_noktasi_no} · {k.nokta_turu}</b><Rozet s="sari" c="Onayınızı Bekliyor" /></div>
+    {v.map((k) => { const ust = k.ortakKarar.sonuc === 'Üst Makamda'; const diger = k.ortakKarar.makamlar.find((x) => x.durum === 'Onayladı');
+      return <div key={k.kimlik} className="ozet kart-sol"><div className="ust2"><b>{k.dosya_no} · {k.kontrol_noktasi_no} · {k.nokta_turu}</b><Rozet s={k.siraBende ? 'sari' : ust ? 'turuncu' : 'gri'} c={k.siraBende ? 'Onayınızı Bekliyor' : ust ? 'Genel Müdür Yardımcısında' : 'Diğer Makam Bekleniyor'} /></div>
       <ParcaliSatir metin={`${yz(k.is_emri_no)} · ${yz(k.kontrol_ozelligi)} · Kabul ölçütü: ${yz(k.kabul_olcutu)}`} />
       <div className="not">Kalite Uzmanı sonucu: {k.sonuc}{k.gonderen ? ` · Gönderen: ${k.gonderen}` : ''}{k.kanit_belge_ref && k.kanit_surum ? <> · <a href={`/api/belge/${k.kanit_belge_ref}/surum/${k.kanit_surum}/indir`} target="_blank" rel="noreferrer">Kanıtı Aç</a></> : null}</div>
-      <ParcaliSatir metin={`Teknik Müdür: ${yz(k.teknikYonetici)} · Kalite Uzmanı: ${yz(k.kaliteMuduru)}`} />
-      <label htmlFor={`sb-${k.kimlik}`}>İade Gerekçesi</label><input id={`sb-${k.kimlik}`} value={g[k.kimlik] ?? ''} onChange={(e) => setG({ ...g, [k.kimlik]: e.target.value })} />
-      <div className="dugmeler"><button className="btn evet" onClick={() => is(k.kimlik, 'serbest-birak', {}, 'Serbest bırakma kararınız kaydedildi.')}>Serbest Bırak</button>
-        <button className="btn hayir" disabled={!(g[k.kimlik] ?? '').trim()} onClick={() => is(k.kimlik, 'iade', { gerekce: g[k.kimlik] }, 'Kalite Uzmanına gerekçeyle iade edildi.')}>Gerekçeyle İade Et</button></div>
-    </div>)}
+      <OrtakKararYolu d={k.ortakKarar} satirsiz={!k.siraBende} />
+      {k.siraBende ? <>
+        <label htmlFor={`sb-${k.kimlik}`}>İade Gerekçesi</label><input id={`sb-${k.kimlik}`} value={g[k.kimlik] ?? ''} onChange={(e) => setG({ ...g, [k.kimlik]: e.target.value })} />
+        {diger && <div className="not">{diger.makam} Serbest Bıraktı. Siz de Serbest Bırak derseniz nokta serbest kalır; gerekçeyle iade ederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.</div>}
+        <div className="dugmeler"><button className="btn evet" onClick={() => is(k.kimlik, 'serbest-birak', {}, (r) => r.serbest ? 'İki makam da Serbest Bırak dedi; kontrol noktası serbest bırakıldı ve sonraki iş adımı açıldı.' : 'Serbest bırakma kararınız kaydedildi; diğer makamın kararı bekleniyor.')}>Serbest Bırak</button>
+          <button className="btn hayir" disabled={!(g[k.kimlik] ?? '').trim()} onClick={() => is(k.kimlik, 'iade', { gerekce: g[k.kimlik] }, diger ? 'Makamlar ayrıştı; karar Genel Müdür Yardımcısına gönderildi.' : 'Kalite Uzmanına gerekçeyle iade edildi.')}>Gerekçeyle İade Et</button></div>
+      </> : <div className="not">{bekleme(k)}</div>}
+    </div>; })}
   </>;
 }
 
@@ -878,14 +893,25 @@ function Raporlarim() {
 }
 
 /** YG-1691, YG-1693: açık Kritik uygunsuzluklar (Acil, sayaçsız; karar seviyesi Hukuk, Risk ve Uyum Direktörü ve Teknik Müdür). */
+/** EKS-8 (KLT-1): Kritik ve Emniyet işaretli uygunsuzluk kararı ortak karardır; kartta iki makamın durumu görünür, Teknik Müdür sırası geldiğinde Onayla / Reddet der. */
 function KritikUygunsuzlukAcil({ rkd = false }: { rkd?: boolean }) {
-  const [l, setL] = useState<{ kimlik: string; uygunsuzluk_no: string; dosya_no: string; gercek_durum: string | null; statu: string; sinif: string; emniyet_isareti: boolean; direktor_sorumlu_birim?: string | null; direktor_hedef?: string | null }[]>([]);
+  const [l, setL] = useState<{ kimlik: string; uygunsuzluk_no: string; dosya_no: string; gercek_durum: string | null; statu: string; sinif: string; emniyet_isareti: boolean; direktor_sorumlu_birim?: string | null; direktor_hedef?: string | null; ortakKarar?: OrtakDurum; siraBende?: boolean }[]>([]);
   const [kr, setKr] = useState<Record<string, { birim: string; hedef: string; not: string }>>({}); const [m, setM] = useState('');
+  const [tg, setTg] = useState<Record<string, string>>({}); const [ret, setRet] = useState<string | null>(null);
   const yk = () => istek<typeof l>('/kalite/kritik-uygunsuzluklar').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   const direktor = rkd; // YG-1694: Kararı Kaydet yalnız Hukuk, Risk ve Uyum Direktörü
+  const ortak = (id: string, karar: string) => void istek(`/uygunsuzluk/${id}/ortak-karar`, { karar, gerekce: tg[id] || undefined }).then((r) => { setM((r as { sonuc?: string }).sonuc === 'Anlaşıldı' ? 'Ortak karar verildi; karar kayda işlendi.' : 'Kararınız kaydedildi; makamlar ayrıştığı için karar Genel Müdür Yardımcısına gönderildi.'); setRet(null); return yk(); }).catch((e) => setM(e.message));
   if (!l.length) return null;
-  return <><Bolum b="Acil" />{l.map((u) => <div key={u.kimlik} className="ozet kart-sol hata"><div className="ust2"><b>{u.sinif === 'Kritik' ? 'Kritik Uygunsuzluk' : `${u.sinif} Uygunsuzluk`}{u.emniyet_isareti ? ' · Emniyet İşaretli' : ''} · {u.dosya_no}</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.uygunsuzluk_no)} · ${yz(u.statu)}${yz(u.gercek_durum ? ` · ${u.gercek_durum}` : '')}`} />{direktor && <div className="tam">{u.direktor_sorumlu_birim && <ParcaliSatir metin={`Karar: ${yz(u.direktor_sorumlu_birim)} · Hedef ${yz(u.direktor_hedef?.split('-').reverse().join('.'))}`} />}<label htmlFor={`rk-b-${u.kimlik}`}>Sorumlu Birim</label><input id={`rk-b-${u.kimlik}`} value={kr[u.kimlik]?.birim ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), birim: e.target.value } })} /><label htmlFor={`rk-h-${u.kimlik}`}>Hedef Tarih</label><input id={`rk-h-${u.kimlik}`} type="date" value={kr[u.kimlik]?.hedef ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), hedef: e.target.value } })} /><label htmlFor={`rk-n-${u.kimlik}`}>Not</label><input id={`rk-n-${u.kimlik}`} value={kr[u.kimlik]?.not ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), not: e.target.value } })} /><button className="btn2 kucuk birincil" disabled={!kr[u.kimlik]?.birim?.trim() || !kr[u.kimlik]?.hedef} onClick={() => void istek(`/uygunsuzluk/${u.kimlik}/direktor-karar`, kr[u.kimlik]).then(() => { setM('Karar kaydedildi; Kalite Uzmanı ve Teknik Müdür bilgilendirildi.'); return yk(); }).catch((e) => setM(e.message))}>Kararı Kaydet</button></div>}</div>)}{m && <div className="not" role="status">{m}</div>}</>;
+  return <><Bolum b="Acil" />{l.map((u) => { const tmSira = Boolean(u.siraBende && u.ortakKarar?.sira.includes('Teknik Müdür')); const hruSira = Boolean(u.siraBende && u.ortakKarar?.sira.includes('Hukuk, Risk ve Uyum Direktörü'));
+    return <div key={u.kimlik} className="ozet kart-sol hata"><div className="ust2"><b>{u.sinif === 'Kritik' ? 'Kritik Uygunsuzluk' : `${u.sinif} Uygunsuzluk`}{u.emniyet_isareti ? ' · Emniyet İşaretli' : ''} · {u.dosya_no}</b><Rozet s="kirmizi" c="Acil" /></div><ParcaliSatir metin={`${yz(u.uygunsuzluk_no)} · ${yz(u.statu)}${yz(u.gercek_durum ? ` · ${u.gercek_durum}` : '')}`} />
+    {u.ortakKarar && <OrtakKararYolu d={u.ortakKarar} />}
+    {hruSira && <div className="dugmeler"><span className="not">İlk adım: dosyanın Uygunsuzluklar bölümünde teknik tasarrufu seçip Kararı Teknik Müdüre Gönder deyiniz.</span><button className="btn2 git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: u.dosya_no }))}>Dosyaya Git</button></div>}
+    {tmSira && <div className="tam">{ret === u.kimlik ? <><label htmlFor={`ok-g-${u.kimlik}`}>Red Gerekçesi</label><textarea required id={`ok-g-${u.kimlik}`} rows={2} value={tg[u.kimlik] ?? ''} onChange={(e) => setTg({ ...tg, [u.kimlik]: e.target.value })} />
+      <div className="not">Reddederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.</div>
+      <div className="dugmeler"><button className="btn hayir" disabled={!(tg[u.kimlik] ?? '').trim()} onClick={() => ortak(u.kimlik, 'Reddet')}>Reddet</button><button className="btn2" onClick={() => setRet(null)}>Vazgeç</button></div></>
+      : <div className="dugmeler"><button className="btn evet" onClick={() => ortak(u.kimlik, 'Onayla')}>Onayla</button><button className="btn hayir" onClick={() => setRet(u.kimlik)}>Reddet</button></div>}</div>}
+    {direktor && <div className="tam">{u.direktor_sorumlu_birim && <ParcaliSatir metin={`Karar: ${yz(u.direktor_sorumlu_birim)} · Hedef ${yz(u.direktor_hedef?.split('-').reverse().join('.'))}`} />}<label htmlFor={`rk-b-${u.kimlik}`}>Sorumlu Birim</label><input id={`rk-b-${u.kimlik}`} value={kr[u.kimlik]?.birim ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), birim: e.target.value } })} /><label htmlFor={`rk-h-${u.kimlik}`}>Hedef Tarih</label><input id={`rk-h-${u.kimlik}`} type="date" value={kr[u.kimlik]?.hedef ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), hedef: e.target.value } })} /><label htmlFor={`rk-n-${u.kimlik}`}>Not</label><input id={`rk-n-${u.kimlik}`} value={kr[u.kimlik]?.not ?? ''} onChange={(e) => setKr({ ...kr, [u.kimlik]: { ...(kr[u.kimlik] ?? { birim: '', hedef: '', not: '' }), not: e.target.value } })} /><button className="btn2 kucuk birincil" disabled={!kr[u.kimlik]?.birim?.trim() || !kr[u.kimlik]?.hedef} onClick={() => void istek(`/uygunsuzluk/${u.kimlik}/direktor-karar`, kr[u.kimlik]).then(() => { setM('Karar kaydedildi; Kalite Uzmanı ve Teknik Müdür bilgilendirildi.'); return yk(); }).catch((e) => setM(e.message))}>Kararı Kaydet</button></div>}</div>; })}{m && <div className="not" role="status">{m}</div>}</>;
 }
 
 /** YG-1690: iş emri açılan dosyada eksik kalite planı, kabul matrisi veya muayene ve test planı; "Eksikliği Bildir". */

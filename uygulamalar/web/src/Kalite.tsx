@@ -11,6 +11,7 @@ import { sayiOku } from './bicim';
 import { Bolum, SoruIpucu } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { dugmeRenk } from './dugmeRenk';
+import { OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 
 export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, ek: { tur?: string; belgeTarihi?: string } = {}): Promise<string> {
   const q = new URLSearchParams({ ad: f.name, tur: ek.tur ?? (bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi'), bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name, ...(ek.belgeTarihi ? { belgeTarihi: ek.belgeTarihi } : {}) });
@@ -50,14 +51,14 @@ const GRUP = ['Gövde ve Yapısal', 'Makine ve Tahrik', 'Elektrik/Elektronik', '
 const SONUC = ['Başarılı', 'Koşullu', 'Başarısız', 'Geçersiz', 'Engellendi'];
 /** YG-286: kalite.ts TEST_EK_ALANLARI ile aynı. */
 const TEST_EK: Record<string, [string, string][]> = { 'Gövde ve Yapısal': [['personelYetkinligi', 'NDT Personel Yetkinliği']], 'Tesisat ve Yardımcı': [['testSemasi', 'Test Sınırı ve Şeması'], ['devreStatusu', 'Kapanış ve Devre Statüsü']], 'Elektrik/Elektronik': [['devreStatusu', 'Kapanış ve Devre Statüsü']], 'Seyir ve Haberleşme': [['devreStatusu', 'Kapanış ve Devre Statüsü']], 'Makine ve Tahrik': [['denemeProfili', 'Deneme Profili'], ['isletimKisiti', 'İşletim Kısıtı']] };
-const KM = 'Kalite Uzmanı'; const KK = 'Kalite Uzmanı';
+const KM = 'Hukuk, Risk ve Uyum Direktörü'; const KK = 'Kalite Uzmanı'; // EKS-8: sunucudaki KM ile aynı (R01: eski Kalite Müdürünün kararları Direktörde)
 const SERBEST: Record<string, string[]> = { A: ['Teknik Müdür', KM], B: ['Teknik Uzman', KK], C: [KK], D: ['Teknik Uzman'] }; // sunucudaki SERBEST_ROLLERI ile aynı
 
 interface KaliteV {
   planlar: { kimlik: string; surum: number; kabul_sinifi: string; ozet: string; durum: string; risk_seviyesi?: string | null; teknik_kaynak?: string | null; sorumluluklar?: string | null; kaynaklar?: string | null; kontrol_duzeni?: string | null; kayit_teslim?: string | null; degisiklik_gerekcesi?: string | null }[];
   gereklilikler: { kimlik: string; km_no?: string | null; gereklilik: string; dogrulama: string; durum: string }[];
-  uygunsuzluklar: { kimlik: string; uygunsuzluk_no: string; sinif: string; emniyet_isareti: boolean; gercek_durum: string; tasarruf_karari: string | null; statu: string; firma_yaniti: string | null }[];
-  kontrolNoktalari: { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; sonuc: string | null; serbest_birakma_zamani: string | null; onaya_gonderme_zamani: string | null; iade_gerekcesi: string | null; sinif: string | null }[];
+  uygunsuzluklar: { kimlik: string; uygunsuzluk_no: string; sinif: string; emniyet_isareti: boolean; gercek_durum: string; tasarruf_karari: string | null; statu: string; firma_yaniti: string | null; ortakKarar?: OrtakDurum | null }[];
+  kontrolNoktalari: { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; sonuc: string | null; serbest_birakma_zamani: string | null; onaya_gonderme_zamani: string | null; iade_gerekcesi: string | null; sinif: string | null; ortakKarar?: OrtakDurum | null }[];
   testler: { kimlik: string; test_no: string; test_grubu: string; kabul_olcutu: string; sonuc: string | null; durum: string; sonuc_girer?: boolean; kontrol_eder?: boolean; karar_verir?: boolean }[]; testPlanlar?: boolean;
   acikIsler: { kimlik: string; tanim: string; hedef_tarih: string; kapanis_zamani: string | null }[];
 }
@@ -116,10 +117,16 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
           <div className="soru" key={u.kimlik}>
             <PdfBag kod="FR-KLT-008" id={u.kimlik} /><span>{u.uygunsuzluk_no} · {u.sinif}{u.emniyet_isareti ? ' · Emniyet' : ''} · {u.statu}{u.tasarruf_karari ? ` · ${u.tasarruf_karari}` : ''}{(u as { tasarruf_vekaleten?: boolean }).tasarruf_vekaleten ? ' · Vekâleten' : ''}</span>
             <div>{u.gercek_durum}</div>{u.firma_yaniti && <AD et="Firma Yanıtı">{u.firma_yaniti}</AD>}
+            {u.ortakKarar && u.statu !== 'Kapalı' && <>{/* EKS-8 (KLT-1): Kritik ve Emniyet işaretlide karar Teknik Müdür ile Hukuk, Risk ve Uyum Direktörünün ortak kararıdır */}
+              <OrtakKararYolu d={u.ortakKarar} />
+              {u.ortakKarar.tur === 0 && <div className="ilk-adim">İlk adım: Hukuk, Risk ve Uyum Direktörü teknik tasarrufu seçip Kararı Teknik Müdüre Gönder der; Teknik Müdür onaylayınca karar kayda işlenir.</div>}
+              {roller.includes('Teknik Müdür') && u.ortakKarar.sira.includes('Teknik Müdür') && <OrtakKararTm id={u.kimlik} yap={yap} />}
+            </>}
             {kalite && u.statu !== 'Kapalı' && <>
+              {(!u.ortakKarar || roller.includes(KM)) && <>{/* EKS-8: Kritik ve Emniyet işaretlide teknik tasarrufu Hukuk, Risk ve Uyum Direktörü önerir (sunucu kuralı değişmedi) */}
               <label htmlFor={`t-${u.kimlik}`}>Teknik Tasarruf</label><select id={`t-${u.kimlik}`} value={a.karar} onChange={(e) => setKs({ ...ks, [u.kimlik]: { ...a, karar: e.target.value } })}>{TASARRUF.filter((x) => u.sinif !== 'Kritik' || x !== 'Olduğu Gibi Kabul').map((x) => <option key={x}>{x}</option>)}</select>
               <label className="kutu"><input type="checkbox" checked={bt} onChange={(e) => setKs({ ...ks, [u.kimlik]: { ...a, bt: e.target.checked } as typeof a })} /><span>Bağımsızlık teyidi: bu işte hazırlayan veya uygulayan değilim (kontrol Kalite Uzmanı yokken size düştüyse, Vekâleten)</span></label>{/* YG-1688 */}
-              <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/uygunsuzluk/${u.kimlik}/tasarruf`, { karar: a.karar, bagimsizlikTeyidi: bt || undefined }))}>Kararı Kaydet</button>
+              <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/uygunsuzluk/${u.kimlik}/tasarruf`, { karar: a.karar, bagimsizlikTeyidi: bt || undefined }), u.ortakKarar ? 'Karar Teknik Müdürün onayına gönderildi.' : undefined)}>{u.ortakKarar ? 'Kararı Teknik Müdüre Gönder' : 'Kararı Kaydet'}</button></>}
               {(u.sinif === 'Kritik' || u.sinif === 'Majör') && <>
                 {(['problem', 'dogrudan', 'katki', 'bariyer', 'kokNeden', 'tekrar'] as const).map((k) => <input key={k} aria-label={{ problem: 'Problem Tanımı', dogrudan: 'Doğrudan Neden', katki: 'Katkı Faktörleri', bariyer: 'Bariyer Analizi', kokNeden: 'Kök Neden', tekrar: 'Tekrar Olasılığı' }[k]} placeholder={{ problem: 'Problem Tanımı', dogrudan: 'Doğrudan Neden', katki: 'Katkı Faktörleri', bariyer: 'Bariyer Analizi', kokNeden: 'Kök Neden', tekrar: 'Tekrar Olasılığı' }[k]} value={kn[k]} onChange={(e) => setKn({ ...kn, [k]: e.target.value })} />)}
                 <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/uygunsuzluk/${u.kimlik}/kok-neden`, kn), 'Kök neden kaydedildi.')}>Kök Nedeni Kaydet</button>
@@ -141,7 +148,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
       <Blok baslik="Kontrol Noktaları">
         {v.kontrolNoktalari.length === 0 && <div className="not">Kontrol noktası bulunmamaktadır.<div className="ilk-adim">İlk adım: Kalite planı onaylandığında kontrol noktaları burada görünür.</div></div>}
         {v.kontrolNoktalari.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kontrol Noktası</th><th>Nokta Türü</th><th>Kontrol Özelliği</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
-        <tbody>{v.kontrolNoktalari.map((k) => { const a = kpk[k.kimlik] ?? ''; const d = k.serbest_birakma_zamani ? 'Serbest Bırakıldı' : k.onaya_gonderme_zamani ? 'Onayda (Teknik Müdür ve Kalite Uzmanı)' : k.sonuc ?? 'Bekliyor'; return <tr key={k.kimlik}><td data-ad="Kontrol Noktası"><b>{k.kontrol_noktasi_no}</b> <PdfBag kod="FR-KLT-001" id={k.kimlik} /></td><td data-ad="Nokta Türü">{noktaAdi(k.nokta_turu)}</td><td data-ad="Kontrol Özelliği">{k.kontrol_ozelligi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${k.onaya_gonderme_zamani && !k.serbest_birakma_zamani ? 'sari' : durumRenk(d)}`}>{d}</em></td><td data-ad="İşlem">{k.iade_gerekcesi && !k.onaya_gonderme_zamani && !k.serbest_birakma_zamani && <span className="not">İade gerekçesi: {k.iade_gerekcesi}</span>}{!k.serbest_birakma_zamani && !k.onaya_gonderme_zamani && (serbestBirakir(k.sinif) || (k.sinif === 'A' && (roller.includes(KK) || roller.includes('Kalite Uzmanı')))) && <>{/* DNT-162: A sınıfında Kalite Uzmanı onaya gönderir veya olumsuz sonucu kaydeder */}
+        <tbody>{v.kontrolNoktalari.map((k) => { const a = kpk[k.kimlik] ?? ''; const d = k.serbest_birakma_zamani ? 'Serbest Bırakıldı' : k.onaya_gonderme_zamani ? (k.ortakKarar?.sonuc === 'Üst Makamda' ? 'Genel Müdür Yardımcısında' : 'Onayda') : k.sonuc ?? 'Bekliyor'; return <tr key={k.kimlik}><td data-ad="Kontrol Noktası"><b>{k.kontrol_noktasi_no}</b> <PdfBag kod="FR-KLT-001" id={k.kimlik} /></td><td data-ad="Nokta Türü">{noktaAdi(k.nokta_turu)}</td><td data-ad="Kontrol Özelliği">{k.kontrol_ozelligi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${k.onaya_gonderme_zamani && !k.serbest_birakma_zamani ? 'sari' : durumRenk(d)}`}>{d}</em></td><td data-ad="İşlem">{k.ortakKarar && <OrtakKararYolu d={k.ortakKarar} />}{/* EKS-8 (KLT-1) */}{k.iade_gerekcesi && !k.onaya_gonderme_zamani && !k.serbest_birakma_zamani && <span className="not">İade gerekçesi: {k.iade_gerekcesi}</span>}{!k.serbest_birakma_zamani && !k.onaya_gonderme_zamani && (serbestBirakir(k.sinif) || (k.sinif === 'A' && (roller.includes(KK) || roller.includes('Kalite Uzmanı')))) && <>{/* DNT-162: A sınıfında Kalite Uzmanı onaya gönderir veya olumsuz sonucu kaydeder */}
           {['Bekletme', 'Tanıklık'].includes(k.nokta_turu) && <><label htmlFor={`kat-${k.kimlik}`}>Davetli Katılımı</label><select id={`kat-${k.kimlik}`} value={kat[k.kimlik] ?? ''} onChange={(e) => setKat({ ...kat, [k.kimlik]: e.target.value })}><option value="">Seçiniz</option>{['Katıldı', 'Feragat', 'Ertelendi', 'Katılmadı – kanıtla ilerlendi'].map((x) => <option key={x}>{x}</option>)}</select></>}{/* DNT-162 (YG-553): katılmadıysa planlanan zamandan 2 saat sonra kanıtla ilerlenir */}
           <BelgeSec ad="Kontrol Kanıtı" bagTuru="Dosya" bagKimligi={id} deger={a} sec={(x) => setKpk({ ...kpk, [k.kimlik]: x })} />
           <div className="dugmeler">{/* YG-1686: A sınıfında olumlu sonuç Kalite Uzmanınca Teknik Müdür ve Hukuk, Risk ve Uyum Direktörüne onaya gönderilir (KLT-1) */}{k.sinif === 'A' && roller.includes(KK) && <OnayaGonder rol="Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü" className="btn2 kucuk" disabled={!a} onClick={() => void yap(() => istek(`/kontrol-noktasi/${k.kimlik}/onaya-gonder`, { sonuc: 'Uygun', kanit: a, katilim: kat[k.kimlik] || undefined }), 'Serbest bırakma onaya gönderildi.')} />}{(k.sinif === 'A' ? ['Düzeltme gerekli', 'Reddedildi'] : ['Uygun', 'Düzeltme gerekli', 'Reddedildi']).map((s) => <button key={s} className={`btn2 kucuk ${dugmeRenk(String(s))}`} disabled={!a} onClick={() => void yap(() => istek(`/kontrol-noktasi/${k.kimlik}/sonuc`, { sonuc: s, kanit: a, katilim: kat[k.kimlik] || undefined }))}>{s}</button>)}</div></>}</td></tr>; })}</tbody></STablo></div>}
@@ -400,4 +407,13 @@ function SupheliBildir({ id, yap }: { id: string; yap: (f: Promise<unknown>, m: 
   if (!ac) return <button className="btn2 kucuk hayir" onClick={() => setAc(true)}>Şüpheli Ürün Bildir</button>;
   return <div className="tam"><label htmlFor={`sp-${id}`}>Şüphenin Nedeni</label><input required id={`sp-${id}`} value={g} onChange={(e) => setG(e.target.value)} />
     <button className="btn2 kucuk ertele" disabled={!g.trim()} onClick={() => { yap(istek(`/malzeme-giris/${id}/supheli`, { gerekce: g }), 'Şüpheli ürün Tedarik Uzmanına bildirildi.'); setAc(false); setG(''); }}>Bildir</button></div>;
+}
+
+/** EKS-8 (KLT-1): Kritik ve Emniyet işaretli uygunsuzlukta Teknik Müdür, Hukuk, Risk ve Uyum Direktörünün önerdiği kararı onaylar veya gerekçeyle reddeder; ret kararı Genel Müdür Yardımcısına çıkarır. */
+function OrtakKararTm({ id, yap }: { id: string; yap: (f: () => Promise<unknown>, tamam?: string) => Promise<void> }) {
+  const [ret, setRet] = useState(false); const [g, setG] = useState('');
+  if (!ret) return <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/uygunsuzluk/${id}/ortak-karar`, { karar: 'Onayla' }), 'Ortak karar verildi; karar kayda işlendi.')}>Onayla</button><button className="btn2 kucuk hayir" onClick={() => setRet(true)}>Reddet</button></div>;
+  return <><label htmlFor={`okt-${id}`}>Red Gerekçesi</label><textarea required id={`okt-${id}`} rows={2} value={g} onChange={(e) => setG(e.target.value)} />
+    <div className="not">Reddederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.</div>
+    <div className="dugmeler"><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/uygunsuzluk/${id}/ortak-karar`, { karar: 'Reddet', gerekce: g }), 'Kararınız kaydedildi; karar Genel Müdür Yardımcısına gönderildi.')}>Reddet</button><button className="btn2 kucuk" onClick={() => setRet(false)}>Vazgeç</button></div></>;
 }

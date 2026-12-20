@@ -74,8 +74,12 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-1691, YG-1693: Kalite Uzmanı, Müdür Yardımcısı ve Hukuk, Risk ve Uyum Direktörüne tüm açık Kritik uygunsuzluklar acil kart olarak (karar seviyesi; günlük izleme).
   s.get('/kalite/kritik-uygunsuzluklar', oturumlu, async (i, y) => {
-    if (!(await roller(b.db, i.oturum!.kullanici)).some((r) => ['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'].includes(r.rol_adi))) return yok(y);
-    return (await b.db.query(`SELECT u.kimlik, u.uygunsuzluk_no, d.dosya_no, u.gercek_durum, u.statu, u.sinif, u.emniyet_isareti, u.olusturma_zamani, u.direktor_sorumlu_birim, u.direktor_hedef_tarihi::text direktor_hedef FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE (u.sinif = 'Kritik' OR u.emniyet_isareti) AND u.statu NOT IN ('Kapalı', 'Geçersiz') ORDER BY u.olusturma_zamani LIMIT 50`)).rows;
+    const rl = (await roller(b.db, i.oturum!.kullanici)).map((r) => r.rol_adi as string);
+    if (!rl.some((r) => ['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'Teknik Müdür'].includes(r))) return yok(y); // EKS-8 (KLT-1): Teknik Müdür ortak karar makamıdır
+    const l = (await b.db.query(`SELECT u.ortak_karar_turu, u.kimlik, u.uygunsuzluk_no, d.dosya_no, u.gercek_durum, u.statu, u.sinif, u.emniyet_isareti, u.olusturma_zamani, u.direktor_sorumlu_birim, u.direktor_hedef_tarihi::text direktor_hedef FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE (u.sinif = 'Kritik' OR u.emniyet_isareti) AND u.statu NOT IN ('Kapalı', 'Geçersiz') ORDER BY u.olusturma_zamani LIMIT 50`)).rows;
+    // EKS-8: iki makamın ortak karar durumu; sıra kişinin makamındaysa ve kişi bu turda başka makamda karar vermediyse siraBende.
+    const { ortakKararOku } = await import('./kalite_ortak.js');
+    return Promise.all(l.map(async ({ ortak_karar_turu: t, ...u }) => { const ok = await ortakKararOku(b.db, 'Kritik Uygunsuzluk Kararı', u.kimlik, t); return { ...u, ortakKarar: ok.durum, siraBende: !ok.karar_verenler.includes(i.oturum!.kullanici) && ok.durum.sira.some((m) => rl.includes(m)) }; }));
   });
   // YG-1694: Kritik ve emniyet işaretli uygunsuzlukta Hukuk, Risk ve Uyum Direktörü kapanış için sorumlu birimi ve hedef tarihi "Kararı Kaydet" ile tanımlar.
   s.post('/uygunsuzluk/:id/direktor-karar', oturumlu, async (i, y) => {

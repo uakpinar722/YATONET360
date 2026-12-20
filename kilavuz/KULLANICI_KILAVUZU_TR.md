@@ -597,7 +597,7 @@ Roller: Teknik Müdür
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır. Kritik ve Emniyet işaretli uygunsuzlukta ve A sınıfı serbest bırakmada Hukuk, Risk ve Uyum Direktörüyle ortak karar verirsiniz: Ortak Karar şeridi iki makamın kararını, zamanını ve sıranın hangi makamda olduğunu gösterir; Direktörün önerdiği kararı Onayla veya gerekçeyle Reddet ile sonuçlandırırsınız, makamlar farklı karar verirse karar Genel Müdür Yardımcısına çıkar.
 
 ### Gözetim Dosyaları
 
@@ -630,7 +630,7 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 - **Gerekçeyle İade Et**: Rapor, yazacağınız gerekçeyle Teknik Uzmana geri döner.
 - **Onayla**: Cetvel “Onaylandı” durumuna geçer ve teklif hazırlığında kullanılır.
 - **Görüşü Gönder**: Teknik görüşünüz şikâyet kaydına bağlanarak yukarıda belirtilen role iletilir.
-- **Serbest Bırak**: Onayınız kayda geçer; Hukuk, Risk ve Uyum Direktörünün onayıyla birlikte kontrol noktası serbest bırakılır ve sonraki iş adımı açılır.
+- **Serbest Bırak**: Kararınız Ortak Karar şeridinde rolünüz ve zamanıyla görünür; Hukuk, Risk ve Uyum Direktörü de Serbest Bırak deyince kontrol noktası serbest bırakılır ve sonraki iş adımı açılır. Direktör gerekçeyle iade ederse makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.
 
 ### İlk Kullanım
 
@@ -2318,7 +2318,7 @@ Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararların�
 
 ### Kararlar
 
-Bu sayfada kapsamlı kök neden kararını verir, kritik uygunsuzluk kapanışı için sorumlu birim ve hedef tarihi tanımlar ve Ek II revizyonunu onaylarsınız.
+Bu sayfada kapsamlı kök neden kararını verir, Kritik ve Emniyet işaretli uygunsuzlukta teknik tasarrufu seçip Kararı Teknik Müdüre Gönder ile ortak karara sunar, kritik uygunsuzluk kapanışı için sorumlu birim ve hedef tarihi tanımlar ve Ek II revizyonunu onaylarsınız. Teknik Müdür reddederse karar Genel Müdür Yardımcısına çıkar.
 
 ### Gözetim
 
@@ -2350,7 +2350,8 @@ Bu sayfada Kalite Uzmanı adına yürüttüğünüz işleri görev ayrılığı 
 - **Kararı Kaydet**: Tasarruf kararınız “Vekâleten” etiketiyle uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
 - **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.
 - **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-UYG-006 ile kaydedilir; eylemler sorumlularına görev olarak düşer.
-- **Serbest Bırak**: Kontrol noktası Teknik Müdürün onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
+- **Serbest Bırak**: Kararınız Ortak Karar şeridinde rolünüz ve zamanıyla görünür; Teknik Müdür de Serbest Bırak deyince kontrol noktası serbest bırakılır ve sonraki iş adımı açılır. Teknik Müdür gerekçeyle iade ederse makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.
+- **Kararı Teknik Müdüre Gönder**: Seçtiğiniz teknik tasarruf ortak karara önerilir ve Teknik Müdürün onayına gider; Teknik Müdür onaylayınca karar kayda işlenir, reddederse karar Genel Müdür Yardımcısına çıkar.
 
 ### İlk Kullanım
 

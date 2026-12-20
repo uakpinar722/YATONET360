@@ -597,7 +597,7 @@ Roles: Technical Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records. For Critical and Safety-flagged non-conformities and for Class A release you decide jointly with the Legal, Risk and Compliance Director: the Joint Decision strip shows both offices' decisions, their times and which office has the turn; you conclude the decision proposed by the Director with Approve or with Reject and a reason, and if the two offices decide differently the decision goes to the Deputy General Manager.
 
 ### Supervision Files
 
@@ -630,7 +630,7 @@ On this page you see your planned location and appointments for the next 7 days 
 - **Return with Reason**: The report returns to the Technical Specialist with the justification you will write.
 - **Approve**: The bill moves to "Approved" status and is used in quotation preparation.
 - **Send Opinion**: Your technical opinion is linked to the complaint record and forwarded to the role indicated above.
-- **Release**: Your approval is recorded; together with the Quality Manager's approval the checkpoint is released and the next work step opens.
+- **Release**: Your decision appears in the Joint Decision strip with your role and time; when the Legal, Risk and Compliance Director also selects Release, the checkpoint is released and the next work step opens. If the Director returns it with a reason, the two offices disagree and the decision goes to the Deputy General Manager.
 
 ### First Use
 
@@ -2318,7 +2318,7 @@ On this page you see at a glance urgent quality and safety incidents, your decis
 
 ### Decisions
 
-On this page you give the comprehensive root cause decision, define the responsible unit and target date for critical non-conformity closure and approve Annex II revisions.
+On this page you give the comprehensive root cause decision, select the technical disposition for Critical and Safety-flagged non-conformities and submit it as a joint decision with Send Decision to Technical Manager, define the responsible unit and target date for critical non-conformity closure and approve Annex II revisions. If the Technical Manager rejects, the decision goes to the Deputy General Manager.
 
 ### Oversight
 
@@ -2350,7 +2350,8 @@ On this page you conclude the work you carry out on behalf of the Quality Manage
 - **Save Decision**: Your disposition decision is recorded in the non-conformity record with the "On Behalf" label; the Quality Specialist, the Technical Manager and the Solution Partner are notified.
 - **Call Extraordinary Meeting**: The Extraordinary Meeting (TPL-10) invitation is sent to those concerned with the subject you write.
 - **Save Review**: The review decision is recorded with FR-UYG-006; actions go to their owners as tasks.
-- **Release**: The checkpoint is released together with the Technical Supervisor's approval and the next work step opens.
+- **Release**: Your decision appears in the Joint Decision strip with your role and time; when the Technical Manager also selects Release, the checkpoint is released and the next work step opens. If the Technical Manager returns it with a reason, the two offices disagree and the decision goes to the Deputy General Manager.
+- **Send Decision to Technical Manager**: The technical disposition you select is proposed as a joint decision and goes to the Technical Manager for approval; once the Technical Manager approves, the decision is recorded; if rejected, the decision goes to the Deputy General Manager.
 
 ### First Use
 
