@@ -9,7 +9,7 @@ import { pdfUret, type BelgeTanim } from './pdf.js';
 import { UUID } from './yat.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const GORUR = ['Paydaş Yönetimi Uzmanı'];
+const GORUR = ['Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü']; // EKS-9: karar veren Direktör de görür
 const DEGERLENDIRME = ['Onaylı', 'Koşullu Onaylı', 'Reddedildi'];
 type Sablon = { ad: string; sutunlar: string[]; satirlar: string[][] };
 let sablon: Sablon | undefined;

@@ -75,7 +75,7 @@ const KURALLAR: Kural[] = [
   { s: 'yonetim', ad: 'Yönetim ve Raporlar', ik: '▥', erisim: liste(KONU_ROLLERI.yonetim), ana: [CEO, GMY, ASISTAN, TID, SPI, HRU, TOD, OPM, TM] },
   { s: 'ik', ad: 'İnsan Kaynakları ve İdari İşler', ik: '☺', erisim: liste(KONU_ROLLERI.ik), ana: [IKU, IIU, TID] },
   { s: 'paydas', ad: 'Müşteri ve Paydaş', ik: '◎', erisim: liste(KONU_ROLLERI.paydas), ana: [MPG, PYU, SPI] },
-  { s: 'sicil', ad: 'Firma Sicili', ik: '▦', erisim: izinli('firma.kayit'), ana: 'hepsi' },
+  { s: 'sicil', ad: 'Firma Sicili', ik: '▦', erisim: (g) => izinli('firma.kayit')(g) || izinli('firma.onay')(g), ana: 'hepsi' }, // EKS-9: karar veren Direktör de görür
   { s: 'roller', ad: 'Rol Kataloğu', ik: '▤', erisim: izinli('rol_katalogu.goruntule'), ana: [BIU] },
   { s: 'iz', ad: 'İşlem İzi', ik: '☰', erisim: izinli('denetim_izi.goruntule'), ana: [RU] },
   { s: 'erisimrol', ad: 'Erişim ve Rol', ik: '⚿', erisim: izinli('erisim.uygula'), ana: 'hepsi' },

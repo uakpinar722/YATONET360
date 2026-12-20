@@ -6,7 +6,7 @@ type O = { seviye: string; gerekce: string };
 type B = { kimlik: string; ana_brans: string; kapsama: string; bolge: string | null; yetkinlik_seviyesi: string | null; durum: string; saha_dogrulama_durumu: string | null; saha_dogrulama_yontemi: string | null; saha_dogrulama_notu: string | null; saha_dogrulama_zamani: string | null; dogrulayan: string | null };
 
 /** YG-308: branş yetkinlik seviyesi Cilt II §5.4 ölçütlerinden önerilir; ölçütün üstünde seviye verilmez. */
-export function FirmaBrans({ id, yap }: { id: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void> }) {
+export function FirmaBrans({ id, yap, kayit = true }: { id: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void>; kayit?: boolean }) {
   const [f, setF] = useState({ brans: '', kapsama: 'Bölge', bolge: '', deneyim: '', belgeli: false, uretici: false, muhendislik: false, seviye: '', kisit: '' });
   const [on, setOn] = useState<O | null>(null);
   const [l, setL] = useState<B[]>([]); const [n, setN] = useState(0);
@@ -20,7 +20,7 @@ export function FirmaBrans({ id, yap }: { id: string; yap: (f: () => Promise<unk
   return <><Bolum b="Branş Yetkinliği ve Saha Doğrulama" />
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><b>{x.ana_brans} · {x.kapsama}{x.bolge ? ` · ${x.bolge}` : ''}{x.yetkinlik_seviyesi ? ` · ${x.yetkinlik_seviyesi}` : ''}</b> <span className="not">{x.durum}</span>
       <div className="not">Saha Doğrulama: {x.saha_dogrulama_durumu ? `${x.saha_dogrulama_durumu}${x.saha_dogrulama_yontemi ? ` · ${x.saha_dogrulama_yontemi}` : ''}${x.dogrulayan ? ` · ${x.dogrulayan}` : ''}${x.saha_dogrulama_zamani ? ` · ${new Date(x.saha_dogrulama_zamani).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}` : ''}${x.saha_dogrulama_notu ? ` · ${x.saha_dogrulama_notu}` : ''}` : 'Yapılmadı'}</div>
-      {x.saha_dogrulama_durumu !== 'Bekliyor' && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/firma/${id}/brans/${x.kimlik}/saha-dogrulama-iste`, {}), 'Saha doğrulaması Teknik Uzmana gönderildi.').then(() => setN(n + 1))}>Saha Doğrulaması İste</button>}</div>)}{/* YG-1430: FR-SCL-002 bölümü */}
+      {kayit && x.saha_dogrulama_durumu !== 'Bekliyor' && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/firma/${id}/brans/${x.kimlik}/saha-dogrulama-iste`, {}), 'Saha doğrulaması Teknik Uzmana gönderildi.').then(() => setN(n + 1))}>Saha Doğrulaması İste</button>}</div>)}{/* YG-1430: FR-SCL-002 bölümü */}
     <label htmlFor="fb-b">Ana Branş (Yetkinlik)</label><input required id="fb-b" value={f.brans} onChange={(e) => setF({ ...f, brans: e.target.value })} />
     <label htmlFor="fb-k">Kapsama</label><select id="fb-k" value={f.kapsama} onChange={(e) => setF({ ...f, kapsama: e.target.value })}>{['Bölge', 'Komşu', 'Mobil Ekip', 'Ulusal'].map((x) => <option key={x}>{x}</option>)}</select>
     <div className="yan"><label htmlFor="fb-r">Bölge</label><input id="fb-r" value={f.bolge} onChange={(e) => setF({ ...f, bolge: e.target.value })} />

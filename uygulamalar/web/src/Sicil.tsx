@@ -25,7 +25,7 @@ interface Firma { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_
 const KAYIT_ROLLERI = ['Çözüm Ortağı', 'Tedarikçi', 'Tesis'];
 const ROL_RENK: Record<string, string> = { 'Çözüm Ortağı': 'lac', Tedarikçi: 'mavi', Tesis: 'gri' };
 const ASAMA_RENK: Record<string, string> = { Onaylı: 'yesil', 'Koşullu Onaylı': 'sari', Aday: 'gri', 'Başvuru': 'mavi', 'İncelemede': 'mavi', Reddedildi: 'kirmizi' };
-const AG_RENK: Record<string, string> = { Aktif: 'yesil', Kısıtlı: 'sari', Askıda: 'turuncu', Pasif: 'gri', Çıkarıldı: 'kirmizi' };
+const AG_RENK: Record<string, string> = { Aktif: 'yesil', Kısıtlı: 'sari', 'Geçici Askıda': 'turuncu', Askıda: 'turuncu', Pasif: 'gri', Çıkarıldı: 'kirmizi' };
 const SICIL = ['Paydaş Yönetimi Uzmanı'];
 export function FirmaSicil({ ben }: { ben: Ben }) {
   const oturum = useContext(OturumBaglami);
@@ -37,13 +37,16 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
   useEffect(() => { void yukle().catch((x) => setHata((x as Error).message)); }, []);
   const yap = async (f: () => Promise<unknown>, t: string) => { setHata(''); setNot(''); try { await f(); setNot(t); await yukle(); } catch (x) { setHata((x as Error).message); } };
   const onay = ben.izinler.includes('firma.onay');
+  const kayit = ben.izinler.includes('firma.kayit'); // EKS-9: yalnız karar veren Direktör kayıt formlarını görmez; listeyi, firmayı ve karar düğmelerini görür
+  const sf = l.find((f) => f.kimlik === secili);
   const rl = ben.roller.map((r) => r.rol_adi); // YK-1: alt bölümlerin formları kayıt uçlarının rol denetimiyle gösterilir
   return (
     <>
       <h1>Firma Sicili</h1>
       {(() => { const n = Object.values(bekleyenSayilari(oturum?.kartlar ?? [], 'sicil')).reduce((a, x) => a + x, 0); return n > 0 // EKS-3: tek satır yönlendirme
         ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`Firma sicilinde ${n} iş sizi bekliyor; Bugün sayfasındaki kartın düğmesi sizi ilgili firmaya götürür.`} />
-        : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Kayıtlar listesinden firmayı Seç ile açınız; yeni firma için Yeni Kayıt bölümünü açınız." />; })()}
+        : kayit ? <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Kayıtlar listesinden firmayı Seç ile açınız; yeni firma için Yeni Kayıt bölümünü açınız." />
+        : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Paydaş Yönetimi Uzmanının önerdiği statü kararları Bugün sayfanızdadır; firmayı buradan Seç ile inceleyebilirsiniz." />; })()}
       {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
       <AnaVeriMukerrer />
       <AnaVeriEslemesi />
@@ -51,7 +54,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       <label><input type="checkbox" checked={aday} onChange={(e) => { setAday(e.target.checked); void yukle(e.target.checked); }} /> Aday Havuzunu Göster</label>
       <label><input type="checkbox" checked={arsiv} onChange={(e) => { setArsiv(e.target.checked); void yukle(aday, e.target.checked); }} /> Arşivi Göster (Çıkarılan, Pasif ve Reddedilen Kayıtlar)</label>
       {/* EKS-3 (CEO 19.12.2026): yeni kayıt formu kapalı açılır kutuda; liste ve seçili firma öne çıkar. */}
-      <details className="katla" id="bolum-yeni-kayit"><summary><span className="kt-ad">Yeni Kayıt</span></summary><Talimat b="Yeni Kayıt" />
+      {kayit && <details className="katla" id="bolum-yeni-kayit"><summary><span className="kt-ad">Yeni Kayıt</span></summary><Talimat b="Yeni Kayıt" />
       <div className="ozet">
         <div className="yan"><label htmlFor="fs-u">Ticari Unvan</label><input id="fs-u" value={yeni.unvan} onChange={(e) => setYeni({ ...yeni, unvan: e.target.value })} />
         <label htmlFor="fs-r">Kayıt Rolü</label><select id="fs-r" value={yeni.rol} onChange={(e) => setYeni({ ...yeni, rol: e.target.value, ekRoller: yeni.ekRoller.filter((y) => y !== e.target.value) })}>{KAYIT_ROLLERI.map((x) => <option key={x}>{x}</option>)}</select>
@@ -60,16 +63,17 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
         <fieldset className="rol-secim"><legend>Ek Kayıt Rolleri (Varsa)</legend>{KAYIT_ROLLERI.filter((x) => x !== yeni.rol).map((x) => <label key={x}><input type="checkbox" checked={yeni.ekRoller.includes(x)} onChange={(e) => setYeni({ ...yeni, ekRoller: e.target.checked ? [...yeni.ekRoller, x] : yeni.ekRoller.filter((y) => y !== x) })} />{x}</label>)}</fieldset>
         <label htmlFor="fs-t">Kurumsal Telefon</label><input id="fs-t" type="tel" value={yeni.telefon} onChange={(e) => setYeni({ ...yeni, telefon: e.target.value })} />
         <button className="btn2" onClick={() => void yap(async () => { const r = await istek<{ benzerKayit: number }>('/firma', { ...yeni, mersis: yeni.mersis || undefined, telefon: yeni.telefon || undefined }); if (r.benzerKayit) setTimeout(() => setNot(`Kayıt açıldı. Benzer ${r.benzerKayit} kayıt bulundu; mükerrer kararı bekliyor.`)); }, 'Kayıt açıldı.')}>Kayıt Aç</button>
-      </div></details>
+      </div></details>}
       <AdFarki />
       <TestSuphesi />
       <Bolum b="Kayıtlar" />
       {aday && !arsiv && <div className="not">Aday havuzundaki kayıtlar doğrulanmamıştır ("Doğrulanmadı"); firmayla son temastan 1 yıl sonra imha listesine alınır. Aday bilgisi yalnız sicil işleri için kullanılır, dışarıya verilmez.</div>}
-      {l.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Yeni firma kaydını Kayıt Aç ile başlatınız." />}
+      {l.length === 0 && (kayit ? <Bos m="Kayıt bulunmamaktadır." adim="Yeni firma kaydını Kayıt Aç ile başlatınız." /> : <Bos m="Kayıt bulunmamaktadır." adim="Firma kayıtlarını Paydaş Yönetimi Uzmanı açar." />)}
       {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sicil No</th><th>Unvan</th><th>Rol</th><th>Durum</th><th /></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Sicil No">{f.sicil_no}</td><td data-ad="Unvan">{f.ticari_unvan}</td><td data-ad="Rol"><span className="ye-rozetler">{(f.kayit_rolleri ?? [f.kayit_rolu]).map((x) => <em key={x} className={`rozet ${ROL_RENK[x] ?? 'gri'}`}>{x}</em>)}</span></td><td data-ad="Durum"><span className="ye-rozetler">{/* CEO 15.12.2026: kayıt aşaması ve ağ statüsü renkli */}<em className={`rozet ${ASAMA_RENK[f.kayit_asamasi] ?? 'gri'}`}>{f.kayit_asamasi === 'Aday' ? 'Aday · Doğrulanmadı' : f.kayit_asamasi}</em>{['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi) && f.ag_statusu && <em className={`rozet ${AG_RENK[f.ag_statusu] ?? 'gri'}`}>{f.ag_statusu}</em>}{f.uzun_sure_guncellenmemis && <em className="rozet turuncu">Uzun Süre Güncellenmemiş</em>}</span></td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setSecili(f.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}
       {secili && <>
         <Bolum b="Seçili Firma" ad={l.find((f) => f.kimlik === secili)?.ticari_unvan} />
         <FirmaOzet id={secili} />
+        {kayit && sf && ['Onaylı', 'Koşullu Onaylı'].includes(sf.kayit_asamasi) && ['Aktif', 'Kısıtlı'].includes(sf.ag_statusu) && <AcilGeciciAski id={secili} yap={yap} />}
         {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; /* MC-9 */
           return <label className="kutu" htmlFor={`yd-f-${f.kimlik}`}><input id={`yd-f-${f.kimlik}`} type="checkbox" checked={Boolean(f.yurt_disi_firma)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/yurt-disi`, { yurtDisi: e.target.checked }), 'Yurt dışı bilgisi kaydedildi.')} /><span>Yurt dışında yerleşik firma (Türkiye'deki işinde hakedişi KDV-2 beyanı gerektirir)</span></label>; })()}
         {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; const ek = (f.kayit_rolleri ?? [f.kayit_rolu]).filter((x) => x !== f.kayit_rolu);
@@ -87,7 +91,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
             <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/birim-gorusu`, { birim: 'İSG' }), 'İSG görüşü istendi.')}>İSG Görüşü İste (Risk Uzmanı)</button>
             <button className="btn2 birincil" disabled={!gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${secili}/statu`, { asama: oneri, gerekce }), 'Karar kaydedildi.')}>Öneriyi Karara Bağla</button>
           </>}
-          <label htmlFor="fs-b">Belge Türü</label><input id="fs-b" list="fs-bl" value={belge.tur} onChange={(e) => setBelge({ ...belge, tur: e.target.value })} /><datalist id="fs-bl"><option value="Sorumluluk Sigortası" /><option value="Gözetimdeki Yat Sigortası" /><option value="SGK Borcu Yoktur Yazısı" /><option value="Vergi Borcu Yoktur Yazısı" /><option value="Temsil ve İmza Yetkisi Belgesi" /></datalist>
+          {kayit && <><label htmlFor="fs-b">Belge Türü</label><input id="fs-b" list="fs-bl" value={belge.tur} onChange={(e) => setBelge({ ...belge, tur: e.target.value })} /><datalist id="fs-bl"><option value="Sorumluluk Sigortası" /><option value="Gözetimdeki Yat Sigortası" /><option value="SGK Borcu Yoktur Yazısı" /><option value="Vergi Borcu Yoktur Yazısı" /><option value="Temsil ve İmza Yetkisi Belgesi" /></datalist>
           <AdayTemas id={secili} />
           <AcilBirimFiyat id={secili} yap={yap} />
           {rl.some((x) => SICIL.includes(x)) && <OnKayit id={secili} yap={yap} />}
@@ -95,13 +99,13 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
           {/sigorta/i.test(belge.tur) && <><label htmlFor="fs-l">Poliçe Limiti (EUR)</label><input id="fs-l" inputMode="decimal" value={belge.limit} onChange={(e) => setBelge({ ...belge, limit: e.target.value })} /><label><input type="checkbox" checked={belge.gozetim} onChange={(e) => setBelge({ ...belge, gozetim: e.target.checked })} /> Gözetim ve Muhafazadaki Yat Dahil</label></>}
           <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/belge`, { tur: belge.tur, bitis: belge.bitis || undefined, policeLimit: /sigorta/i.test(belge.tur) && belge.limit ? sayiOku(belge.limit) : undefined, gozetim: /sigorta/i.test(belge.tur) ? belge.gozetim : undefined }), 'Belge kaydedildi.')}>Belge Kaydet</button>
           <label htmlFor="fs-i">IBAN</label><input id="fs-i" value={iban} onChange={(e) => setIban(e.target.value)} />
-          <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/iban`, { iban }), 'IBAN karantinaya alındı; teyit bekliyor.')}>IBAN Ekle</button>
+          <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${secili}/iban`, { iban }), 'IBAN karantinaya alındı; teyit bekliyor.')}>IBAN Ekle</button></>}
           <FirmaSozlesme id={secili} yap={yap} rl={rl} />
           {l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Çözüm Ortağı' && <a className="btn2" href={`/api/firma/${secili}/cerceve-ek1`} target="_blank" rel="noreferrer">Firma Bilgileri ve Ön Yeterlilik Kontrol Listesi (Sicilden)</a>}{/* YG-1430 */}
           <FirmaTesis id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} tesisRolu={l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Tesis'} />
           <FirmaEkipman id={secili} yap={yap} yazar={rl.some((x) => x === 'Paydaş Yönetimi Uzmanı' || x === 'Paydaş Yönetimi Uzmanı')} />
           <FirmaKapasite id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} />
-          <FirmaBrans id={secili} yap={yap} />
+          <FirmaBrans id={secili} yap={yap} kayit={kayit} />
           <VeriDuzeltme nesneTuru="Kuruluş" nesne={secili} baslik="Firma Kaydında Düzeltme Talebi" />
         </div>
       </>}
@@ -125,6 +129,18 @@ function StatuKarari({ id, yap, sicil, onay }: { id: string; yap: (f: () => Prom
       {onay && <button className="btn2 birincil" disabled={!f.gerekce.trim() || (!f.ag && !f.risk)} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { ...g, acikDosyaPlani: f.plan || undefined }), 'Statü kararı kaydedildi.')}>Statü Kararını Kaydet</button>}
     </div>
   </>;
+}
+
+/** EKS-9 (CEO 19.12.2026; YG-1659, K-178): acil güvenlik gerektiren durumda Paydaş Yönetimi Uzmanı geçici askıyı derhâl uygular; karar Direktörün teyidine gider. */
+function AcilGeciciAski({ id, yap }: { id: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void> }) {
+  const [ac, setAc] = useState(false); const [g, setG] = useState('');
+  useEffect(() => { setAc(false); setG(''); }, [id]);
+  if (!ac) return <div className="dugmeler"><button className="btn hayir" onClick={() => setAc(true)}>Acil Güvenlik: Geçici Askıya Al</button></div>;
+  return <div className="ozet kart-sol hata">
+    <div>Firma hemen geçici askıya alınır; karar Strateji ve Paydaş İlişkileri Direktörünün teyidine gider.</div>
+    <label htmlFor={`aga-g-${id}`}>Acil Güvenlik Gerekçesi</label><input required id={`aga-g-${id}`} value={g} onChange={(e) => setG(e.target.value)} />
+    <div className="dugmeler"><button className="btn hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/firma/${id}/acil-gecici-aski`, { gerekce: g }), 'Firma geçici askıya alındı; teyit Strateji ve Paydaş İlişkileri Direktörüne gönderildi.').then(() => setAc(false))}>Geçici Askıya Al</button><button className="btn2" onClick={() => setAc(false)}>Vazgeç</button></div>
+  </div>;
 }
 
 function KararOnerisi({ id, yap, sicil, asama }: { id: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void>; sicil: boolean; asama?: string }) {

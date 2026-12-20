@@ -320,7 +320,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-346: firma ana kayıt görünümü; tüm ilişkiler tek yerde (sicil rollerine).
   s.get('/firma/:id/ozet', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, SICIL_ROLLER))) return yok(y);
+    if (!UUID.test(id) || !(await rolVar(i.oturum!.kullanici, [...SICIL_ROLLER, BTD]))) return yok(y); // EKS-9: karar veren Direktör de görür
     const q = async (sql: string) => (await b.db.query(sql, [id])).rows;
     const k = (await q(`SELECT sicil_no, ticari_unvan, array_to_string(kayit_rolleri, ' + ') kayit_rolu, kayit_asamasi, ag_statusu, risk_derecesi, il, ilce, ilce_teyit_zamani IS NOT NULL ilce_teyitli, hizmet_kumesi, acil_hizmet_verir FROM kurulus WHERE kimlik = $1`))[0];
     if (!k) return yok(y);
@@ -721,7 +721,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/firma/:id/karar-onerisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await rolVar(o.kullanici, [...SICIL_ROLLER, FYY]))) return yok(y);
+    if (!UUID.test(id) || !(await rolVar(o.kullanici, [...SICIL_ROLLER, FYY, BTD]))) return yok(y); // EKS-9
     const f = (await b.db.query(`SELECT kayit_asamasi, on_inceleme_son FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     const l = (await b.db.query(`SELECT r.kimlik, r.oneri, r.kapsama, r.puanlar, r.gerekce, r.durum, r.olusturma_zamani, h.ad_soyad hazirlayan, (SELECT x.rol_adi FROM is_karti c JOIN rol x ON x.kimlik = c.zincir[c.kademe + 1] WHERE c.tur = $2 AND c.nesne_kimligi = r.kimlik::text AND c.durum = 'Bekliyor' LIMIT 1) makam FROM firma_karar_onerisi r JOIN kullanici_hesabi h ON h.kimlik = r.hazirlayan_ref WHERE r.kurulus_ref = $1 ORDER BY r.olusturma_zamani DESC`, [id, KARAR_ONERI])).rows;
     return { asama: f.kayit_asamasi, son: f.on_inceleme_son, oneriler: l, hazirlar: (await rolSahipleri(b.db, await rolId(b.db, FYY))).includes(o.kullanici), oneriTurleri: ONERILER, kapsamalar: KAPSAMA };

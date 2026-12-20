@@ -7,7 +7,7 @@ import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
-import { izinGerekli } from './yetki.js';
+import { izinlerdenBiriGerekli } from './yetki.js';
 import { R2 } from './para.js';
 
 type Db = Pool | PoolClient;
@@ -212,7 +212,7 @@ export function karneYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-794: öneri yalnız yetkili LGM rolüne; nihai risk derecesi Firma Statü Kararı ile verilir.
-  s.get('/firma/:id/karne', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
+  s.get('/firma/:id/karne', { preHandler: izinlerdenBiriGerekli(b, ['firma.kayit', 'firma.onay']) /* EKS-9 */ }, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
     return { donem: await sonDonem(id), olaylar: await olaylar(id) };

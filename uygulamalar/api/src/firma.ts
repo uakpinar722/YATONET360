@@ -15,17 +15,18 @@ import { belgeUret } from './belge_uret.js';
 import { performansOlayIsle } from './karne.js';
 import { isBasiAvansEngeli } from './tedarik.js';
 import { kosulEngeli } from './onay_ek.js';
-import { gorevlendirmeKontrolu, klasBildirimSonu, ON_KOSULLAR } from './firma_ek.js';
+import { askiIsKararlariAc, gorevlendirmeKontrolu, klasBildirimSonu, ON_KOSULLAR } from './firma_ek.js';
 import { ilaveIsYetkiEngeli, yabanciBayrakEngeli } from './teslim_ek.js';
 import { isAcmaEngeli as blokeSozlesmeDisi, sozlesmeEngeli } from './alacak.js';
 import { baslangicToplantiEngeli, isDurduBildir } from './saha_kayit.js';
 import { ekonomikKilitEngeli } from './yat_degeri.js';
-import { caymaEngeli, firmaAralikIsaretle, parasalZincir, parametre, sonMakam } from './teklif.js';
+import { caymaEngeli, firmaAralikIsaretle, isGunuSonu, parasalZincir, parametre, sonMakam } from './teklif.js';
+import { islemde } from './vt.js';
 import { UUID, vergiNoGecerli, sayiGirdi } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
 import { ilerlemeEngeli, kabulEngeli, planEngeli } from './kalite.js';
 import { yatDegeriEngeli } from './yat_degeri.js';
-import { izinGerekli } from './yetki.js';
+import { izinGerekli, izinlerdenBiriGerekli } from './yetki.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { gunAy, metinGetir, tutar } from './metin.js';
 import { raporSonZamani } from './rapor.js';
@@ -39,6 +40,8 @@ import { unvanTurkce } from './unvan.js';
 
 type Db = Pool | PoolClient;
 const GRUP = 'İş Birliği Firması';
+/** EKS-9 (CEO 19.12.2026): Firma Sicilini kayıt yapan Paydaş Yönetimi Uzmanı ve karar veren Strateji ve Paydaş İlişkileri Direktörü görür; kayıt uçları firma.kayit ile kalır. */
+export const SICIL_OKUMA = ['firma.kayit', 'firma.onay'];
 const ARA_ISLEM = ['Operasyon Müdürü'];
 /** YG-1483: firmanın iş emri kabul süresi önceliğin ilk yanıt süresidir (takvim saati). */
 const YANIT_SAAT: Record<string, number> = { Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 };
@@ -158,6 +161,29 @@ async function yayimla(c: PoolClient, e: { kimlik: string; is_emri_no: string; d
   await belgeUret(c, { tur: 'İş Emri', nesne: e.kimlik, dosya: e.dosya_ref, gonder: ep ? { olay: `is-emri-pdf:${e.kimlik}`, eposta: ep, konu: `Yeni İş Emri: ${e.is_emri_no}`, metin: `Yeni İş Emri: ${e.is_emri_no}`, acil: true } : undefined });
 }
 
+/** MTN-4: Çözüm Ortağının portal kullanıcılarına yaşam döngüsü bildirimi (portal + e-posta); portal kullanıcısı yoksa gönderilmez. */
+async function cozumOrtaginaBildir(db: Db, id: string, kod: string, baslik: string, alanlar: Record<string, string>) {
+  const f = (await db.query(`SELECT ticari_unvan, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
+  const alicilar = (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [id])).rows.map((r) => r.kullanici_ref as string);
+  if (!f?.kayit_rolleri?.includes('Çözüm Ortağı') || !alicilar.length) return;
+  await bildir(db, { olay: `${kod.toLowerCase()}:${id}:${new Date().toISOString().slice(0, 16)}`, kullanicilar: alicilar, baslik: `${f.ticari_unvan} · ${baslik}`, ozet: await metinGetir(db, kod, 'tr', { Firma: f.ticari_unvan, ...alanlar }), eposta: true });
+}
+
+/** EKS-9 (CEO 19.12.2026; YG-1659, K-178): acil güvenlik gerektiren durumda Paydaş Yönetimi Uzmanının derhâl uyguladığı geçici askı, Strateji ve Paydaş İlişkileri Direktörünün teyidine gider. */
+export const ACIL_ASKI_TEYIDI = 'Acil Geçici Askı Teyidi';
+const ACIL_ASKI_EYLEMI = 'Acil Güvenlik: Geçici Askı';
+// Onayla: askı sürer (kalıcı askı gerekiyorsa mevcut akışla yürür). Reddet: firma hâlâ Geçici Askıdaysa askı öncesi statüye döner ve firmaya statü kararı (BLD-105) gider.
+// Açılmış Geçici Askı İş Kararları kendiliğinden kapanmaz (karar kaydının iptal değeri yoktur); Dosya Sorumlusu kararını verir.
+kapanisKaydet(ACIL_ASKI_TEYIDI, async (c, k, karar, yapan) => {
+  if (karar !== 'Reddet' || !k.nesne_kimligi) return;
+  const onceki = (await c.query(`SELECT eski_deger->>'ag' ag FROM denetim_izi WHERE eylem = $2 AND nesne_kimligi = $1 ORDER BY kimlik DESC LIMIT 1`, [k.nesne_kimligi, ACIL_ASKI_EYLEMI])).rows[0]?.ag as string | undefined;
+  if (!onceki || !['Aktif', 'Kısıtlı'].includes(onceki)) return;
+  if (!(await c.query(`UPDATE kurulus SET ag_statusu = $2, son_statu_karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1::uuid AND ag_statusu = 'Geçici Askıda' RETURNING kimlik`, [k.nesne_kimligi, onceki])).rowCount) return;
+  const gerekce = ((await c.query(`SELECT gerekce FROM is_karti_adim WHERE is_ref = $1 ORDER BY kimlik DESC LIMIT 1`, [k.kimlik])).rows[0]?.gerekce as string | null) ?? '';
+  await izYaz(c, { aktor: yapan, eylem: 'Acil Geçici Askı Teyit Edilmedi', nesneTuru: 'Kuruluş', nesneKimligi: k.nesne_kimligi, eski: { ag: 'Geçici Askıda' }, yeni: { ag: onceki }, gerekce: gerekce || undefined, sonuc: 'Başarılı' });
+  await cozumOrtaginaBildir(c, k.nesne_kimligi, 'BLD-105', 'Statü Kararı', { tarih: gunAy(new Date()), statü: onceki, gerekçe: gerekce || 'Acil geçici askı teyit edilmedi.' });
+});
+
 kapanisKaydet('Firma Hukuk Görüşü', async (c, k, karar, yapan) => {
   if (karar !== 'Onayla' && karar !== 'Reddet') return;
   await c.query(`UPDATE firma_hukuk_gorusu SET durum = 'Verildi', gorus = $2, veren_ref = $3, gorus_zamani = now() WHERE kimlik = $1 AND durum = 'Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Uygun' : 'Uygun Görülmedi', yapan]);
@@ -223,7 +249,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Yurt Dışı Bilgisi', nesneTuru: 'Kuruluş', nesneKimligi: id, eski: { yurtDisi: r.rows[0].eski }, yeni: { yurtDisi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { yurtDisi };
   });
-  s.get('/firma/sicil', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i) => (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, kayit_rolu, kayit_rolleri, yurt_disi_firma, kayit_asamasi, ag_statusu, coalesce(guncelleme_zamani, olusturma_zamani) < now() - interval '12 months' AS uzun_sure_guncellenmemis /* YG-1649 */ FROM kurulus WHERE test_ayiklama IS DISTINCT FROM 'Ayıklandı' AND CASE WHEN $2 THEN (ag_statusu IN ('Çıkarıldı', 'Pasif') OR kayit_asamasi = 'Reddedildi') ELSE ($1 OR kayit_asamasi <> 'Aday') END ORDER BY ticari_unvan LIMIT 1000`, [(i.query as { aday?: string }).aday === '1', (i.query as { arsiv?: string }).arsiv === '1'])).rows); // ANV-1: aday havuzu ayrı gösterilir; YG-356: Arşiv, kapanmış kayıtların görünümüdür
+  s.get('/firma/sicil', { preHandler: izinlerdenBiriGerekli(b, SICIL_OKUMA) }, async (i) => (await b.db.query(`SELECT kimlik, sicil_no, ticari_unvan, kayit_rolu, kayit_rolleri, yurt_disi_firma, kayit_asamasi, ag_statusu, coalesce(guncelleme_zamani, olusturma_zamani) < now() - interval '12 months' AS uzun_sure_guncellenmemis /* YG-1649 */ FROM kurulus WHERE test_ayiklama IS DISTINCT FROM 'Ayıklandı' AND CASE WHEN $2 THEN (ag_statusu IN ('Çıkarıldı', 'Pasif') OR kayit_asamasi = 'Reddedildi') ELSE ($1 OR kayit_asamasi <> 'Aday') END ORDER BY ticari_unvan LIMIT 1000`, [(i.query as { aday?: string }).aday === '1', (i.query as { arsiv?: string }).arsiv === '1'])).rows); // ANV-1: aday havuzu ayrı gösterilir; YG-356: Arşiv, kapanmış kayıtların görünümüdür
   s.post('/firma', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { unvan?: string; vergiNo?: string; mersis?: string; rol?: string; ekRoller?: string[]; eposta?: string; telefon?: string; il?: string; ilce?: string };
     if (!g.unvan?.trim()) return y.code(400).send({ hata: 'Ticari unvan zorunludur.' });
@@ -281,7 +307,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Birim Görüşü Gönderildi', nesneTuru: 'Kuruluş', nesneKimligi: k.kurulus_ref, yeni: { birim: k.birim, sonuc: g.sonuc }, gerekce: g.not?.trim() || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { sonuc: g.sonuc };
   });
-  s.get('/firma/:id/birim-gorusleri', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
+  s.get('/firma/:id/birim-gorusleri', { preHandler: izinlerdenBiriGerekli(b, SICIL_OKUMA) }, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
     return (await b.db.query(`SELECT birim, sonuc, gorus_notu, istem_zamani, gorus_zamani FROM firma_birim_gorusu WHERE kurulus_ref = $1 ORDER BY istem_zamani DESC`, [id])).rows;
   });
@@ -429,6 +455,27 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Statü Önerisi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { asama: g.asama, ag: g.ag, risk: g.risk }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
+  // EKS-9 (CEO 19.12.2026; YG-1659, K-178): acil güvenlik gerektiren durumda Paydaş Yönetimi Uzmanı geçici askıyı derhâl uygular; karar 1 iş günü içinde
+  // Strateji ve Paydaş İlişkileri Direktörünün teyidine gider (Kritik). Görev ayrılığı: uygulayan teyit edemez; Direktör makamı yalnız onda ise Genel Müdür Yardımcısına çıkar.
+  s.post('/firma/:id/acil-gecici-aski', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const gerekce = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
+    if (!UUID.test(id)) return yok(y);
+    if (!gerekce) return y.code(400).send({ hata: 'Acil güvenlik gerekçesini yazmanızı rica ederiz.' });
+    const f = (await b.db.query(`SELECT ticari_unvan, kayit_asamasi, ag_statusu FROM kurulus WHERE kimlik = $1`, [id])).rows[0] as { ticari_unvan: string; kayit_asamasi: string; ag_statusu: string | null } | undefined;
+    if (!f) return yok(y);
+    if (!['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi) || !['Aktif', 'Kısıtlı'].includes(f.ag_statusu ?? '')) return y.code(409).send({ hata: 'Acil geçici askı yalnız ağa kabul edilmiş, Aktif veya Kısıtlı firmaya uygulanır.' });
+    const r = await islemde(b.db, async (c) => {
+      if (!(await c.query(`UPDATE kurulus SET ag_statusu = 'Geçici Askıda', sonraki_gozden_gecirme_tarihi = NULL, son_statu_karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND ag_statusu = $2 RETURNING kimlik`, [id, f.ag_statusu])).rowCount) return null;
+      const acikIs = await askiIsKararlariAc(c, id); // YG-1660: her açık iş için ayrı karar
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: ACIL_ASKI_EYLEMI, nesneTuru: 'Kuruluş', nesneKimligi: id, eski: { ag: f.ag_statusu }, yeni: { ag: 'Geçici Askıda' }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      const kart = await kartAc(c, { tur: ACIL_ASKI_TEYIDI, baslik: `${f.ticari_unvan} · ${ACIL_ASKI_TEYIDI}`, ozet: `Firma geçici askıya alındı (önceki statü: ${f.ag_statusu}). Gerekçe: ${gerekce}. Onaylarsanız askı sürer; reddederseniz firma önceki statüsüne döner.`.slice(0, 1000),
+        oncelik: 'Kritik', hazirlayan: o.kullanici, ayrik: [o.kullanici], zincir: [await rolId(c, 'Strateji ve Paydaş İlişkileri Direktörü')], sonZaman: await isGunuSonu(c, new Date(), 1), nesneTuru: 'Kuruluş', nesneKimligi: id });
+      return { kart, acikIs };
+    });
+    if (!r) return y.code(409).send({ hata: 'Firmanın statüsü bu sırada değişti; sayfayı yenileyip yeniden deneyiniz.' });
+    await cozumOrtaginaBildir(b.db, id, 'BLD-106', 'Geçici Askı', { tarih: gunAy(new Date()), gerekçe: gerekce });
+    return { durum: 'Geçici Askıda', kart: r.kart, acikIs: r.acikIs };
+  });
   s.post('/firma/:id/kullanici', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
     const { id } = i.params as { id: string }; const { kullanici } = (i.body ?? {}) as { kullanici?: string };
     if (!UUID.test(id) || !kullanici) return y.code(400).send({ hata: 'Firma ve kullanıcıyı seçiniz.' });
@@ -438,7 +485,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   // YG-308: Y seviyesi ölçütlerden önerilir; ölçütün üstünde seviye verilmez. Kısıt ve istisnalar ayrı tutulur.
-  s.get('/firma/:id/brans-oneri', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
+  s.get('/firma/:id/brans-oneri', { preHandler: izinlerdenBiriGerekli(b, SICIL_OKUMA) }, async (i, y) => {
     const { id } = i.params as { id: string }; const q = i.query as Record<string, string | undefined>;
     if (!UUID.test(id) || !q.brans?.trim()) return y.code(400).send({ hata: 'Branş zorunludur.' });
     return yetkinlikOnerisi(b.db, id, q.brans.trim(), { deneyim: Number(q.deneyim ?? 0), belgeli: q.belgeli === '1', uretici: q.uretici === '1', muhendislik: q.muhendislik === '1' });

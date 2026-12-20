@@ -55,6 +55,20 @@ export function izinGerekli(b: Baglam, izin: string) {
   };
 }
 
+/** EKS-9 (CEO 19.12.2026): salt okunur uçlarda izinlerden biri yeterlidir (ör. Firma Sicilini kayıt yapan Uzman da karar veren Direktör de görür); yetkisiz deneme izlenir. */
+export function izinlerdenBiriGerekli(b: Baglam, izinler: string[]) {
+  const oturum = tamOturumGerekli(b);
+  return async (i: FastifyRequest, y: FastifyReply) => {
+    await oturum(i, y);
+    if (y.sent) return;
+    const o = i.oturum!; const sahip = await kullaniciIzinleri(b.db, o.kullanici);
+    if (!izinler.some((x) => sahip.includes(x))) {
+      await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkisiz Erişim Denemesi', nesneTuru: izinler.join(' | '), sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
+      return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
+    }
+  };
+}
+
 /** YG-991: kişinin rollerinden herhangi birinde izin, dosyanın bölgesini ve durumunu kapsıyor mu (boş sınır tümünü kapsar; süresi biten izin sayılmaz). */
 export async function izinKapsamda(db: Pool | PoolClient, kullanici: string, izin: string, dosya: string): Promise<boolean> {
   const d = (await db.query(`SELECT secilen_bolge, statu FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];

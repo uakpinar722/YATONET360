@@ -4,7 +4,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { izinGerekli } from './yetki.js';
+import { izinGerekli, izinlerdenBiriGerekli } from './yetki.js';
 import { UUID } from './yat.js';
 import { bransYetkinligiKayitGuncelle, esit, bransYetkinligiGuncelleSahaDogrulamaDurumu } from './firma_arayuz.js';
 
@@ -20,7 +20,7 @@ export function sahaDogrulamaYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const tu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, TU])).rowCount);
 
-  s.get('/firma/:id/branslar', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
+  s.get('/firma/:id/branslar', { preHandler: izinlerdenBiriGerekli(b, ['firma.kayit', 'firma.onay']) /* EKS-9 */ }, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
     return (await b.db.query(`SELECT x.kimlik, x.ana_brans, x.kapsama, x.bolge, x.yetkinlik_seviyesi, x.durum, x.saha_dogrulama_durumu, x.saha_dogrulama_yontemi, x.saha_dogrulama_notu, x.saha_dogrulama_zamani, h.ad_soyad dogrulayan
       FROM brans_yetkinligi x LEFT JOIN kullanici_hesabi h ON h.kimlik = x.saha_dogrulayan_ref WHERE x.kurulus_ref = $1 ORDER BY x.ana_brans`, [id])).rows;
