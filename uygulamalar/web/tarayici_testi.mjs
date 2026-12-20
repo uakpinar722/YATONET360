@@ -154,12 +154,14 @@ try {
   await p.getByRole('button', { name: 'Bugün' }).click();
   await p.screenshot({ path: join(CIKTI, 'bugun_web.png') });
   // Vekâlet sayfası (Denetçinin bağlı personeli yok)
-  await p.getByRole('button', { name: 'Vekâlet' }).click();
+  await p.getByRole('button', { name: 'İdari İşlemlerim' }).click(); // EKS-1: Vekâlet ve Toplantılar İdari İşlemlerim altında
+  await p.getByRole('button', { name: 'Vekâlet', exact: true }).click();
   await p.getByRole('heading', { name: 'Vekâlet' }).waitFor();
   await p.getByText('Vekil atayabileceğiniz bağlı personel bulunmamaktadır.').waitFor();
   kontrol('bağlı personeli olmayana vekâlet formu çıkmaz', true);
   // Olağanüstü toplantı planlama
-  await p.getByRole('button', { name: 'Toplantılar' }).click();
+  await p.getByRole('button', { name: 'İdari İşlemlerim' }).click();
+  await p.getByRole('button', { name: 'Toplantılar', exact: true }).click();
   await p.getByRole('button', { name: 'Toplantı Planla' }).click();
   const tplKonu = `Deneme Toplantısı ${Date.now()}`;
   await p.getByLabel('Konu', { exact: true }).fill(tplKonu);
@@ -219,7 +221,7 @@ try {
   await p.getByRole('heading', { name: `Arama: ${yatAd}` }).waitFor();
   await p.locator('tbody tr').filter({ hasText: yatAd }).waitFor();
   kontrol('üst arama dosyayı yat adıyla bulur', true);
-  await p.getByRole('button', { name: 'Acil', exact: true }).click();
+  await p.getByRole('button', { name: 'Nöbet ve Acil', exact: true }).click(); // EKS-1: Nöbet ve Acil tek sayfa
   await p.getByRole('button', { name: 'Acil Çağrı Aç' }).waitFor();
   await p.getByRole('button', { name: 'Acil Çağrı Aç' }).click();
   await p.getByRole('alert').first().waitFor();
@@ -240,11 +242,11 @@ try {
   await p.getByRole('button', { name: 'Gönder', exact: true }).click();
   await p.getByText(msj).waitFor();
   kontrol('iç mesaj gönderilir ve konuşmada görünür', true);
-  await p.getByRole('button', { name: 'Duyuru Yayımla' }).click();
-  await p.getByRole('heading', { name: 'Duyuru Yayımla' }).waitFor();
-  kontrol('duyuru sayfası açılır', true);
+  await p.getByRole('button', { name: 'İdari İşlemlerim' }).click();
+  await p.getByRole('heading', { name: 'İdari İşlemlerim' }).waitFor();
+  kontrol('duyuru yayımlama yetkisi olmayan role Duyuru Yayımla gösterilmez (EKS-1)', !(await p.getByRole('button', { name: 'Duyuru Yayımla', exact: true }).isVisible()));
   // Erişim talebi formu
-  await p.getByRole('button', { name: 'Erişim Talebi' }).click();
+  await p.getByRole('button', { name: 'Erişim Talebi', exact: true }).click();
   await p.getByRole('heading', { name: 'Erişim Talebi' }).waitFor();
   await p.getByLabel('Erişim Verilecek Kullanıcı', { exact: true }).locator('option', { hasText: 'Deneme CEO' }).waitFor({ state: 'attached' });
   kontrol('talep düğmesi eksik bilgide kapalı', await p.getByRole('button', { name: 'Talebi Gönder' }).isDisabled());

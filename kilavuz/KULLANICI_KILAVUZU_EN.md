@@ -340,7 +340,7 @@ Roles: File Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, documents ready to send, your file tasks, records awaiting your approval and the status of work orders.
+On this page you see at a glance your work with approaching deadlines, documents ready to send, your file tasks, records awaiting your approval and the status of work orders. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### My Files
 
@@ -388,12 +388,14 @@ On this page you request, with justification, that the file's priority be downgr
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during a delegation is gathered on this card.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
 ## A11 Operations Manager
 
@@ -401,7 +403,7 @@ Roles: Operations Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, issues requiring intervention and the work orders of the files under your supervision.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, issues requiring intervention and the work orders of the files under your supervision. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Supervision Files
 
@@ -429,12 +431,14 @@ On this page you follow the capacity load of the File Managers under your superv
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during a delegation is gathered on this card.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
 ## A12 Operations Manager
 
@@ -442,7 +446,7 @@ Roles: Operations Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, department warnings and the team's work orders.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, department warnings and the team's work orders. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Department Files
 
@@ -476,12 +480,14 @@ On this page, as deputy of the Operations Manager, you assign File Managers and 
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: Files awaiting assignment during the delegation appear on this card; you make the assignments on the Assignment page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: Files awaiting assignment during the delegation appear on this card; you make the assignments on the Assignment page.
 
 ## A13 Operations Manager
 
@@ -489,7 +495,7 @@ Roles: Operations Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, on-call calls, requests awaiting assignment, capacity and file warnings, and records awaiting your approval.
+On this page you see at a glance your work with approaching deadlines, on-call calls, requests awaiting assignment, capacity and file warnings, and records awaiting your approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Queue and Assignment
 
@@ -525,12 +531,14 @@ On this page you manage the department's file summary, overdue and ownerless tas
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during a delegation is gathered on this card.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
 ## A14 Technical Specialist
 
@@ -538,7 +546,7 @@ Roles: Technical Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the status of work orders, your new tasks, records awaiting your approval and file warnings.
+On this page you see at a glance your work with approaching deadlines, the status of work orders, your new tasks, records awaiting your approval and file warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### My Files
 
@@ -570,12 +578,14 @@ On this page you request, with technical justification, that the file's priority
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during a delegation is gathered on this card.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
 ## A15 Technical Manager
 
@@ -583,7 +593,7 @@ Roles: Technical Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings.
+On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Supervision Files
 
@@ -620,12 +630,14 @@ On this page you see your planned location and appointments for the next 7 days 
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during a delegation is gathered on this card.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
 ## A16 Technical Manager
 
@@ -633,7 +645,7 @@ Roles: Technical Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval and department warnings.
+On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval and department warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Department Files
 
@@ -670,12 +682,14 @@ On this page, as deputy of the Technical Manager, you make Technical Specialist,
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: Files awaiting assignment during the delegation appear on this card; you make the assignments on the Assignment page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: Files awaiting assignment during the delegation appear on this card; you make the assignments on the Assignment page.
 
 ## A17 Technical Manager
 
@@ -683,7 +697,7 @@ Roles: Technical Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, department warnings, the status of work orders, files awaiting assignment and records awaiting your approval.
+On this page you see at a glance your work with approaching deadlines, department warnings, the status of work orders, files awaiting assignment and records awaiting your approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Assignment
 
@@ -719,12 +733,14 @@ On this page you follow Technical Specialist and Site Officer capacity, departme
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during a delegation is gathered on this card.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
 ## A18 Procurement Specialist
 
@@ -732,7 +748,7 @@ Roles: Procurement Specialist
 
 ### Today
 
-On this page you see at a glance your procurement work with approaching deadlines, new material requests, orders you sent for approval, procurement warnings and order status.
+On this page you see at a glance your procurement work with approaching deadlines, new material requests, orders you sent for approval, procurement warnings and order status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Material Requests
 
@@ -761,12 +777,14 @@ On this page you record the incoming inspections of delivered material, send it 
 
 ### First Use
 
-1. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-2. **My Actions Sent for Approval**: Which authority is reviewing the orders you sent for approval and their remaining time are shown here.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during a delegation is gathered on this card.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+3. **My Actions Sent for Approval**: Which authority is reviewing the orders you sent for approval and their remaining time are shown here.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during a delegation is gathered on this card.
 
 ## A19 Procurement Specialist
 
@@ -774,7 +792,7 @@ Roles: Procurement Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, requests awaiting distribution, records awaiting your approval and your team's order status.
+On this page you see at a glance your work with approaching deadlines, requests awaiting distribution, records awaiting your approval and your team's order status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Request Distribution
 
@@ -798,12 +816,14 @@ On this page you follow the Procurement Officers' open orders, delayed deliverie
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Requests Awaiting Distribution**: Material requests to be distributed to Procurement Officers are shown here with their remaining time.
-3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Requests Awaiting Distribution**: Material requests to be distributed to Procurement Officers are shown here with their remaining time.
+4. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A20 Procurement Specialist
 
@@ -811,7 +831,7 @@ Roles: Procurement Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, department warnings and order statuses.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, department warnings and order statuses. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Order Approval
 
@@ -836,12 +856,14 @@ On this page you follow department indicators and items with approaching shelf l
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Department Warnings**: Suspect product, quarantine, missing certificate and delayed order warnings appear here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+4. **Department Warnings**: Suspect product, quarantine, missing certificate and delayed order warnings appear here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A21 Procurement Specialist
 
@@ -849,7 +871,7 @@ Roles: Procurement Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, urgent procurement warnings, records awaiting your approval and the procurement board.
+On this page you see at a glance your work with approaching deadlines, urgent procurement warnings, records awaiting your approval and the procurement board. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Order Approval
 
@@ -875,12 +897,14 @@ On this page you assign owners to items on the procurement board, follow departm
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Procurement Board**: Delayed delivery, supplier acceptance, missing certificate, quarantine and shelf life warnings are gathered here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+4. **Procurement Board**: Delayed delivery, supplier acceptance, missing certificate, quarantine and shelf life warnings are gathered here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A22 Accounting and Finance Specialist
 
@@ -888,7 +912,7 @@ Roles: Accounting and Finance Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, your new tasks, records awaiting review and returned, actions you sent for approval and collection status.
+On this page you see at a glance your work with approaching deadlines, your new tasks, records awaiting review and returned, actions you sent for approval and collection status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Quotations
 
@@ -912,12 +936,14 @@ On this page you follow the monthly insurance reconciliation and the corporate m
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **New Tasks**: Quotation and meeting tasks opened for you are listed here; tap a card to go to the related page.
-3. **My Actions Sent for Approval**: Here you follow which authority is reviewing the work you sent for approval and how long it has been waiting.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **New Tasks**: Quotation and meeting tasks opened for you are listed here; tap a card to go to the related page.
+4. **My Actions Sent for Approval**: Here you follow which authority is reviewing the work you sent for approval and how long it has been waiting.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A23 Site Coordinator
 
@@ -925,7 +951,7 @@ Roles: Site Coordinator
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, work orders at your sites, records awaiting your approval and the day's site plan.
+On this page you see at a glance your work with approaching deadlines, work orders at your sites, records awaiting your approval and the day's site plan. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### My Sites
 
@@ -962,12 +988,14 @@ On this page you verify the progress and acceptance evidence in the Solution Par
 
 ### First Use
 
-1. **Stop Work**: In serious and imminent danger you stop the work with this button; the relevant managers are notified immediately.
-2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-4. **Pages**: You move between pages with this menu at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Stop Work**: In serious and imminent danger you stop the work with this button; the relevant managers are notified immediately.
+3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+4. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+5. **Pages**: You move between pages with this menu at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A24 Accounting and Finance Specialist
 
@@ -975,7 +1003,7 @@ Roles: Accounting and Finance Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, files awaiting assignment, records awaiting your approval and your team's deadline warnings.
+On this page you see at a glance your work with approaching deadlines, files awaiting assignment, records awaiting your approval and your team's deadline warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Quotation Review
 
@@ -1005,12 +1033,14 @@ On this page you follow the collection stages, have expired quotations closed an
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Assignment**: Files with a survey work order opened and awaiting Commercial Officer assignment appear here.
-3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Assignment**: Files with a survey work order opened and awaiting Commercial Officer assignment appear here.
+4. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A25 Accounting and Finance Specialist
 
@@ -1018,7 +1048,7 @@ Roles: Accounting and Finance Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, and quotation deadline and control warnings.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, and quotation deadline and control warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Approval Review
 
@@ -1042,12 +1072,14 @@ On this page you follow the monthly current account reconciliation, open advance
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Control Warnings**: Bank account change, unmatched bank transaction, exchange rate mismatch and advance warnings appear here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+4. **Control Warnings**: Bank account change, unmatched bank transaction, exchange rate mismatch and advance warnings appear here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A26 Accounting and Finance Specialist
 
@@ -1055,7 +1087,7 @@ Roles: Accounting and Finance Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, and quotation deadline and control warnings.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, and quotation deadline and control warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Payment Instruction
 
@@ -1082,12 +1114,14 @@ On this page you follow the pre-accounting monthly reconciliation and the withho
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Control Warnings**: Duplicate document, risky payment request, failed payment and invoice difference warnings appear here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+4. **Control Warnings**: Duplicate document, risky payment request, failed payment and invoice difference warnings appear here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A27 Commercial Affairs Director
 
@@ -1095,7 +1129,7 @@ Roles: Commercial Affairs Director
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your final approval, quotation deadline warnings and financial early warnings.
+On this page you see at a glance your work with approaching deadlines, records awaiting your final approval, quotation deadline warnings and financial early warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Approval Details
 
@@ -1125,12 +1159,14 @@ On this page you follow quotation conversion, budget and collection indicators, 
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Financial Early Warnings**: Gross contribution, budget overrun, customer limit and overdue receivable warnings appear here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+4. **Financial Early Warnings**: Gross contribution, budget overrun, customer limit and overdue receivable warnings appear here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A28 Human Resources Specialist
 
@@ -1138,7 +1174,7 @@ Roles: Human Resources Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, leave requests awaiting balance check and the status of the actions you sent for approval.
+On this page you see at a glance your work with approaching deadlines, leave requests awaiting balance check and the status of the actions you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Leave Check
 
@@ -1165,12 +1201,14 @@ On this page you send the month-end timesheet for approval, close the scorecard 
 
 ### First Use
 
-1. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-2. **Leave Requests Awaiting Balance Check**: Leave requests awaiting your check are listed here; tap a card to go to the Leave Check page.
-3. **My Actions Sent for Approval**: Which authority is reviewing the work you sent and how long it has been waiting are shown here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+3. **Leave Requests Awaiting Balance Check**: Leave requests awaiting your check are listed here; tap a card to go to the Leave Check page.
+4. **My Actions Sent for Approval**: Which authority is reviewing the work you sent and how long it has been waiting are shown here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A29 Human Resources Specialist
 
@@ -1178,7 +1216,7 @@ Roles: Human Resources Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, staff warnings and reviews.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, staff warnings and reviews. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Academy
 
@@ -1207,12 +1245,14 @@ On this page you publish internal announcements to LGM staff, decide on scorecar
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Warnings**: Mandatory training, departure handover and role delegation warnings are gathered here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Warnings**: Mandatory training, departure handover and role delegation warnings are gathered here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A30 Administrative Affairs Specialist
 
@@ -1220,7 +1260,7 @@ Roles: Administrative Affairs Specialist
 
 ### Today
 
-On this page you see your work with approaching deadlines, new administrative requests you need to register, and purchase requests you sent for approval and that were returned.
+On this page you see your work with approaching deadlines, new administrative requests you need to register, and purchase requests you sent for approval and that were returned. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Requests
 
@@ -1248,12 +1288,14 @@ On this page you record custody handovers and returns, report a data breach when
 
 ### First Use
 
-1. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-2. **New Administrative Requests**: Requests that have passed the unit supervisor's approval are listed here; you are expected to register the request within 8 hours.
-3. **My Actions Sent for Approval**: Which authority is reviewing the purchase requests you sent and how long they have been waiting are shown here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+3. **New Administrative Requests**: Requests that have passed the unit supervisor's approval are listed here; you are expected to register the request within 8 hours.
+4. **My Actions Sent for Approval**: Which authority is reviewing the purchase requests you sent and how long they have been waiting are shown here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A31 Administrative Affairs Specialist
 
@@ -1261,7 +1303,7 @@ Roles: Administrative Affairs Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, incoming purchase requests, records awaiting your approval and administrative warnings.
+On this page you see at a glance your work with approaching deadlines, incoming purchase requests, records awaiting your approval and administrative warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Order Preparation
 
@@ -1288,12 +1330,14 @@ On this page you follow office service contracts and send renewal or termination
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; you can act through the link on the card.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Incoming Purchase Requests**: Requests prepared by the Administrative Affairs Officer are listed here; tap a card to go to the Order Preparation page.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; you can act through the link on the card.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Incoming Purchase Requests**: Requests prepared by the Administrative Affairs Officer are listed here; tap a card to go to the Order Preparation page.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A32 IT Specialist
 
@@ -1301,7 +1345,7 @@ Roles: IT Specialist
 
 ### Today
 
-On this page you see your support work with approaching deadlines, the unit mailbox, the queue summary and the account recovery requests you sent for approval.
+On this page you see your support work with approaching deadlines, the unit mailbox, the queue summary and the account recovery requests you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Support Queue
 
@@ -1329,12 +1373,14 @@ On this page you record the quarterly corporate device check, send the monthly s
 
 ### First Use
 
-1. **Deadline Warnings**: Support work with approaching deadlines is shown here with remaining time and last action time.
-2. **Queue Summary**: Open support requests are summarised here by level with their nearest deadlines.
-3. **My Actions Sent for Approval**: Which authority is reviewing the account recovery requests you sent and how long they have been waiting are shown here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Support work with approaching deadlines is shown here with remaining time and last action time.
+3. **Queue Summary**: Open support requests are summarised here by level with their nearest deadlines.
+4. **My Actions Sent for Approval**: Which authority is reviewing the account recovery requests you sent and how long they have been waiting are shown here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A33 IT Specialist
 
@@ -1342,7 +1388,7 @@ Roles: IT Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, approved requests awaiting your implementation, the backup and monitoring summary and your daily tasks.
+On this page you see at a glance your work with approaching deadlines, approved requests awaiting your implementation, the backup and monitoring summary and your daily tasks. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Access and Role
 
@@ -1377,11 +1423,13 @@ On this page you implement access review decisions, carry out access closure and
 
 ### First Use
 
-1. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-2. **Approved Requests to Apply**: Requests that have been approved and await your implementation are listed here.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+3. **Approved Requests to Apply**: Requests that have been approved and await your implementation are listed here.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A34 IT Specialist
 
@@ -1389,7 +1437,7 @@ Roles: IT Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, actions you sent for approval and your team's deadlines.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, actions you sent for approval and your team's deadlines. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Support and Escalation
 
@@ -1432,12 +1480,14 @@ On this page, while deputising for the IT Manager, you conclude approvals addres
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Manager Approvals page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Manager Approvals page.
 
 ## A35 IT Specialist
 
@@ -1445,7 +1495,7 @@ Roles: IT Specialist
 
 ### Today
 
-On this page you see at a glance emergency incidents, your work with approaching deadlines, records awaiting your approval, your team's deadline status and the System Self-Audit summary.
+On this page you see at a glance emergency incidents, your work with approaching deadlines, records awaiting your approval, your team's deadline status and the System Self-Audit summary. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Access and Intervention
 
@@ -1486,12 +1536,14 @@ On this page you conclude the work you carry out as deputy of the IT and Firm Ma
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; you can give your decision from the card.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card; tap the card to go to the Director Approvals page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; you can give your decision from the card.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card; tap the card to go to the Director Approvals page.
 
 ## A36 Stakeholder Management Specialist
 
@@ -1499,7 +1551,7 @@ Roles: Stakeholder Management Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your action, actions you sent for approval and the registry summary.
+On this page you see at a glance your work with approaching deadlines, records awaiting your action, actions you sent for approval and the registry summary. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Application and Registration
 
@@ -1542,12 +1594,14 @@ On this page you run the monthly registry data quality checks, follow records no
 
 ### First Use
 
-1. **Awaiting Your Action**: Applications, confirmation requests and notices assigned to you are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **My Actions Sent for Approval**: Which authority is reviewing the records you sent and how long they have been waiting are shown here.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Action**: Applications, confirmation requests and notices assigned to you are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **My Actions Sent for Approval**: Which authority is reviewing the records you sent and how long they have been waiting are shown here.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
 
 ## A37 Stakeholder Management Specialist
 
@@ -1555,7 +1609,7 @@ Roles: Stakeholder Management Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval and work to be distributed to the Registry Officer.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval and work to be distributed to the Registry Officer. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Application and Preliminary Review
 
@@ -1600,12 +1654,14 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A38 Stakeholder Management Specialist
 
@@ -1613,7 +1669,7 @@ Roles: Stakeholder Management Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, actions you sent for approval and your team's deadlines.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, actions you sent for approval and your team's deadlines. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Chain Review
 
@@ -1655,12 +1711,14 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A39 Stakeholder Management Specialist
 
@@ -1668,7 +1726,7 @@ Roles: Stakeholder Management Specialist
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your final decision, incoming requests and your team's deadline status.
+On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your final decision, incoming requests and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Network Admission and Activation
 
@@ -1718,12 +1776,14 @@ On this page you conclude the work you carry out on behalf of the Deputy Firm Ma
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A40 Strategy and Stakeholder Relations Director
 
@@ -1731,7 +1791,7 @@ Roles: Strategy and Stakeholder Relations Director
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status.
+On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Product and Help
 
@@ -1779,12 +1839,14 @@ On this page you conclude the department work you carry out on behalf of others 
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The department work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The department work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A41 Technical and Operations Director
 
@@ -1792,7 +1854,7 @@ Roles: Technical and Operations Director
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status.
+On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Decisions
 
@@ -1840,12 +1902,14 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A42 Quality Specialist
 
@@ -1853,7 +1917,7 @@ Roles: Quality Specialist
 
 ### Today
 
-On this page you see at a glance your inspections with approaching deadlines, your checkpoints, records awaiting your decision and the status of the work you sent.
+On this page you see at a glance your inspections with approaching deadlines, your checkpoints, records awaiting your decision and the status of the work you sent. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Inspection
 
@@ -1894,12 +1958,14 @@ On this page you carry out the checkpoints and re-inspections assigned to you on
 
 ### First Use
 
-1. **Awaiting Your Approval**: Inspections awaiting your decision are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Inspections with approaching deadlines are shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Inspections awaiting your decision are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Inspections with approaching deadlines are shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A43 Quality Specialist
 
@@ -1907,7 +1973,7 @@ Roles: Quality Specialist
 
 ### Today
 
-On this page you see at a glance assignments with approaching deadlines, checkpoints awaiting assignment, requests awaiting your approval as the first level and your team's deadline status.
+On this page you see at a glance assignments with approaching deadlines, checkpoints awaiting assignment, requests awaiting your approval as the first level and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Assignment
 
@@ -1939,12 +2005,14 @@ On this page you conclude the assignment, chain and inspection work you carry ou
 
 ### First Use
 
-1. **Awaiting Your Approval**: Requests awaiting your approval as the first level are listed here.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Requests awaiting your approval as the first level are listed here.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A44 Quality Specialist
 
@@ -1952,7 +2020,7 @@ Roles: Quality Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, requests awaiting your approval in the chain, department warnings and your team's deadline status.
+On this page you see at a glance your work with approaching deadlines, requests awaiting your approval in the chain, department warnings and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Quality Plan
 
@@ -1993,12 +2061,14 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Awaiting Your Approval**: Requests awaiting your approval in the chain are listed here.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Requests awaiting your approval in the chain are listed here.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A45 Quality Specialist
 
@@ -2006,7 +2076,7 @@ Roles: Quality Specialist
 
 ### Today
 
-On this page you see at a glance urgent quality incidents, your decisions with approaching deadlines, records awaiting your final decision, incoming work and your team's deadline status.
+On this page you see at a glance urgent quality incidents, your decisions with approaching deadlines, records awaiting your final decision, incoming work and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Non-conformity
 
@@ -2054,12 +2124,14 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A46 Risk Specialist
 
@@ -2067,7 +2139,7 @@ Roles: Risk Specialist
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, work permit warnings and the day's OHS tasks.
+On this page you see at a glance emergencies, your work with approaching deadlines, work permit warnings and the day's OHS tasks. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Work Permit Tracking
 
@@ -2112,13 +2184,15 @@ On this page you conclude the OHS Officer work of the staff member you deputise 
 
 ### First Use
 
-1. **Stop Work**: In serious and imminent danger you stop the work with this button; the relevant managers are notified immediately.
-2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-3. **Work Permit Warnings**: Work without an uploaded permit document or with an expired permit appears here as a warning; tap a card to start follow-up.
-4. **Pages**: You move between pages with this menu; on the phone the menu is at the bottom, in the web view on the left.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
-7. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Stop Work**: In serious and imminent danger you stop the work with this button; the relevant managers are notified immediately.
+3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+4. **Work Permit Warnings**: Work without an uploaded permit document or with an expired permit appears here as a warning; tap a card to start follow-up.
+5. **Pages**: You move between pages with this menu; on the phone the menu is at the bottom, in the web view on the left.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
+9. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A47 Risk Specialist
 
@@ -2126,7 +2200,7 @@ Roles: Risk Specialist
 
 ### Today
 
-On this page you see at a glance your audit work with approaching deadlines, audits assigned to you, your evidence requests and the drafts you submitted to the Manager.
+On this page you see at a glance your audit work with approaching deadlines, audits assigned to you, your evidence requests and the drafts you submitted to the Manager. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### My Audits
 
@@ -2164,12 +2238,14 @@ On this page you conclude the work of the role you deputise for with the "On Beh
 
 ### First Use
 
-1. **Deadline Warnings**: Your audit work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Your Action**: Audits assigned to you are listed here; tap a card to go to the related page.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your audit work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Your Action**: Audits assigned to you are listed here; tap a card to go to the related page.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A48 Risk Specialist
 
@@ -2177,7 +2253,7 @@ Roles: Risk Specialist
 
 ### Today
 
-On this page you see at a glance urgent findings, your work with approaching deadlines, draft reports awaiting your review, decisions concerning your team and the records you submitted to the CEO.
+On this page you see at a glance urgent findings, your work with approaching deadlines, draft reports awaiting your review, decisions concerning your team and the records you submitted to the CEO. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Audit Programme
 
@@ -2214,12 +2290,14 @@ On this page you carry out the work of the Internal Auditor you deputise for in 
 
 ### First Use
 
-1. **Awaiting Your Approval**: Draft reports awaiting your review and decisions concerning your team are listed here.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Draft reports awaiting your review and decisions concerning your team are listed here.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A49 Legal, Risk and Compliance Director
 
@@ -2227,7 +2305,7 @@ Roles: Legal, Risk and Compliance Director
 
 ### Today
 
-On this page you see at a glance urgent quality and safety incidents, your decisions with approaching deadlines, records awaiting your final decision, reports awaiting your review and your team's deadline status.
+On this page you see at a glance urgent quality and safety incidents, your decisions with approaching deadlines, records awaiting your final decision, reports awaiting your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Decisions
 
@@ -2267,12 +2345,14 @@ On this page you conclude the work you carry out on behalf of the Quality Manage
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A50 Legal and Compliance Specialist
 
@@ -2280,7 +2360,7 @@ Roles: Legal and Compliance Specialist
 
 ### Today
 
-On this page you see at a glance urgent data incidents, your work with approaching deadlines, applications and tasks assigned to you, returned records and work you submitted to the Director.
+On this page you see at a glance urgent data incidents, your work with approaching deadlines, applications and tasks assigned to you, returned records and work you submitted to the Director. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### KVKK
 
@@ -2319,12 +2399,14 @@ On this page you carry out the work of the role you deputise for with the "On Be
 
 ### First Use
 
-1. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-2. **Awaiting Your Action**: Applications and tasks assigned to you are listed here; tap a card to go to the related page.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Awaiting Your Action**: Applications and tasks assigned to you are listed here; tap a card to go to the related page.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A51 Legal, Risk and Compliance Director
 
@@ -2332,7 +2414,7 @@ Roles: Legal, Risk and Compliance Director
 
 ### Today
 
-On this page you see at a glance urgent data and seizure incidents, your work with approaching deadlines, records awaiting your approval and opinion, and your team's deadline status.
+On this page you see at a glance urgent data and seizure incidents, your work with approaching deadlines, records awaiting your approval and opinion, and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Approvals
 
@@ -2379,13 +2461,15 @@ On this page you conclude the work you carry out on behalf of the Legal and Comp
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
-2. **Awaiting Your Opinion**: Requests awaiting your legal opinion appear here; the opinion is not an approval level.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-6. **Help**: With this button you reach the guides and Information Technology support.
-7. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
+3. **Awaiting Your Opinion**: Requests awaiting your legal opinion appear here; the opinion is not an approval level.
+4. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+6. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+8. **Help**: With this button you reach the guides and Information Technology support.
+9. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A52 Customer and Stakeholder Development Specialist
 
@@ -2393,7 +2477,7 @@ Roles: Customer and Stakeholder Development Specialist
 
 ### Today
 
-On this page you see at a glance urgent incoming requests, your work with approaching deadlines, complaint, account and consent records awaiting your action and the unit mailbox.
+On this page you see at a glance urgent incoming requests, your work with approaching deadlines, complaint, account and consent records awaiting your action and the unit mailbox. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Complaints
 
@@ -2433,12 +2517,14 @@ On this page you conclude the work you carry out on behalf of the Customer and S
 
 ### First Use
 
-1. **Awaiting Your Action**: Work awaiting your registration, confirmation or update is listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Action**: Work awaiting your registration, confirmation or update is listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A53 Customer and Stakeholder Development Specialist
 
@@ -2446,7 +2532,7 @@ Roles: Customer and Stakeholder Development Specialist
 
 ### Today
 
-On this page you see at a glance urgent communication incidents, your work with approaching deadlines, records awaiting your approval and action, your team's deadline status and the unit mailbox.
+On this page you see at a glance urgent communication incidents, your work with approaching deadlines, records awaiting your approval and action, your team's deadline status and the unit mailbox. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Requests
 
@@ -2501,12 +2587,14 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your outcome or approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your outcome or approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
 
 ## A54 Strategy and Stakeholder Relations Director
 
@@ -2514,7 +2602,7 @@ Roles: Strategy and Stakeholder Relations Director
 
 ### Today
 
-On this page you see at a glance reputation risk, your work with approaching deadlines, records awaiting your approval and action, reports awaiting your review and your team's deadline status.
+On this page you see at a glance reputation risk, your work with approaching deadlines, records awaiting your approval and action, reports awaiting your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown.
 
 ### Approvals
 
@@ -2561,9 +2649,11 @@ On this page you conclude the work you carry out on behalf of the Customer and S
 
 ### First Use
 
-1. **Awaiting Your Approval**: Records awaiting your decision or approval are listed here; tap a card to go to the related page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
-5. **Help**: With this button you reach the guides and Information Technology support.
-6. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.
+1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+2. **Awaiting Your Approval**: Records awaiting your decision or approval are listed here; tap a card to go to the related page.
+3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
+5. **My Administrative Requests**: Meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are under My Administrative Requests in the top bar.
+6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
+7. **Help**: With this button you reach the guides and Information Technology support.
+8. **Delegation**: The work you carry out during the delegation is gathered on this card and on the Delegation page.

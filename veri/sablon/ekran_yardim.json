@@ -597,7 +597,7 @@
    {
     "kod": "A10-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A10-2",
@@ -650,6 +650,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -663,6 +668,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -691,7 +701,7 @@
    {
     "kod": "A11-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdahale gereken konuları ve gözetiminizdeki dosyaların iş emirlerini tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdahale gereken konuları ve gözetiminizdeki dosyaların iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A11-2",
@@ -725,6 +735,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -738,6 +753,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -766,7 +786,7 @@
    {
     "kod": "A12-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve ekibin iş emirlerini tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve ekibin iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A12-2",
@@ -807,6 +827,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -820,6 +845,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -848,7 +878,7 @@
    {
     "kod": "A13-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, nöbet çağrılarını, atama bekleyen talepleri, kapasite ve dosya uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, nöbet çağrılarını, atama bekleyen talepleri, kapasite ve dosya uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A13-2",
@@ -890,6 +920,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -903,6 +938,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -931,7 +971,7 @@
    {
     "kod": "A14-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A14-2",
@@ -968,6 +1008,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -981,6 +1026,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1009,7 +1059,7 @@
    {
     "kod": "A15-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A15-2",
@@ -1053,6 +1103,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -1066,6 +1121,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1094,7 +1154,7 @@
    {
     "kod": "A16-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları ve müdürlük uyarılarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları ve müdürlük uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A16-2",
@@ -1138,6 +1198,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -1151,6 +1216,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1179,7 +1249,7 @@
    {
     "kod": "A17-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, müdürlük uyarılarını, iş emirlerinin durumunu, atama bekleyen dosyaları ve onayınızı bekleyen kayıtları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, müdürlük uyarılarını, iş emirlerinin durumunu, atama bekleyen dosyaları ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A17-2",
@@ -1222,6 +1292,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -1235,6 +1310,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1263,7 +1343,7 @@
    {
     "kod": "A18-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A18-2",
@@ -1299,6 +1379,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür."
@@ -1312,6 +1397,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1340,7 +1430,7 @@
    {
     "kod": "A19-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, dağıtım bekleyen talepleri, onayınızı bekleyen kayıtları ve ekibinizin sipariş durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, dağıtım bekleyen talepleri, onayınızı bekleyen kayıtları ve ekibinizin sipariş durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A19-2",
@@ -1370,6 +1460,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1388,6 +1483,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1411,7 +1511,7 @@
    {
     "kod": "A20-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve sipariş durumlarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve sipariş durumlarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A20-2",
@@ -1442,6 +1542,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1460,6 +1565,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1483,7 +1593,7 @@
    {
     "kod": "A21-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A21-2",
@@ -1515,6 +1625,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1533,6 +1648,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1556,7 +1676,7 @@
    {
     "kod": "A22-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A22-2",
@@ -1583,6 +1703,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1601,6 +1726,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1624,7 +1754,7 @@
    {
     "kod": "A23-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A23-2",
@@ -1666,6 +1796,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": ".ic .btn.hayir",
     "baslik": "İşi Durdur",
     "metin": "Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider."
@@ -1684,6 +1819,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında alttaki bu menüyle geçersiniz."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1707,7 +1847,7 @@
    {
     "kod": "A24-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, atama bekleyen dosyaları, onayınızı bekleyen kayıtları ve ekibinizin süre uyarılarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, atama bekleyen dosyaları, onayınızı bekleyen kayıtları ve ekibinizin süre uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A24-2",
@@ -1743,6 +1883,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1761,6 +1906,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1784,7 +1934,7 @@
    {
     "kod": "A25-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A25-2",
@@ -1814,6 +1964,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1832,6 +1987,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1855,7 +2015,7 @@
    {
     "kod": "A26-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A26-2",
@@ -1888,6 +2048,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1906,6 +2071,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -1929,7 +2099,7 @@
    {
     "kod": "A27-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A27-2",
@@ -1962,6 +2132,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -1980,6 +2155,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2003,7 +2183,7 @@
    {
     "kod": "A28-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A28-2",
@@ -2036,6 +2216,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür."
@@ -2054,6 +2239,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2077,7 +2267,7 @@
    {
     "kod": "A29-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, personel uyarılarını ve gözden geçirmeleri tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, personel uyarılarını ve gözden geçirmeleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A29-2",
@@ -2112,6 +2302,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -2130,6 +2325,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2153,7 +2353,7 @@
    {
     "kod": "A30-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A30-2",
@@ -2184,6 +2384,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür."
@@ -2202,6 +2407,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2225,7 +2435,7 @@
    {
     "kod": "A31-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A31-2",
@@ -2258,6 +2468,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karttaki bağlantıyla işlem yapabilirsiniz."
@@ -2276,6 +2491,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2299,7 +2519,7 @@
    {
     "kod": "A32-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A32-2",
@@ -2330,6 +2550,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan destek işleri kalan süre ve son işlem zamanıyla burada görünür."
@@ -2348,6 +2573,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2371,7 +2601,7 @@
    {
     "kod": "A33-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, uygulamanızı bekleyen onaylı talepleri, yedek ve izleme özetini ve günlük görevlerinizi tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, uygulamanızı bekleyen onaylı talepleri, yedek ve izleme özetini ve günlük görevlerinizi tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A33-2",
@@ -2410,6 +2640,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür."
@@ -2423,6 +2658,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2446,7 +2686,7 @@
    {
     "kod": "A34-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A34-2",
@@ -2497,6 +2737,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -2510,6 +2755,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2538,7 +2788,7 @@
    {
     "kod": "A35-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil olayları, süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, ekibinizin süre durumunu ve Sistem Öz Denetimi özetini tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil olayları, süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, ekibinizin süre durumunu ve Sistem Öz Denetimi özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A35-2",
@@ -2587,6 +2837,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; kararınızı kart üzerinden verebilirsiniz."
@@ -2600,6 +2855,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2628,7 +2888,7 @@
    {
     "kod": "A36-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A36-2",
@@ -2682,6 +2942,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:İşleminizi Bekleyenler",
     "baslik": "İşleminizi Bekleyenler",
     "metin": "Size atanan başvurular, teyit talepleri ve bildirimler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -2700,6 +2965,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2723,7 +2993,7 @@
    {
     "kod": "A37-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Paydaş Yönetimi Uzmanına dağıtılacak işleri tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Paydaş Yönetimi Uzmanına dağıtılacak işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A37-2",
@@ -2776,6 +3046,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -2789,6 +3064,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2817,7 +3097,7 @@
    {
     "kod": "A38-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A38-2",
@@ -2867,6 +3147,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -2880,6 +3165,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -2908,7 +3198,7 @@
    {
     "kod": "A39-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bekleyen kayıtları, gelen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bekleyen kayıtları, gelen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A39-2",
@@ -2970,6 +3260,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -2983,6 +3278,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3011,7 +3311,7 @@
    {
     "kod": "A40-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A40-2",
@@ -3073,6 +3373,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -3086,6 +3391,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3114,7 +3424,7 @@
    {
     "kod": "A41-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A41-2",
@@ -3176,6 +3486,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -3189,6 +3504,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3217,7 +3537,7 @@
    {
     "kod": "A42-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A42-2",
@@ -3266,6 +3586,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Kararınızı bekleyen kontroller burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -3279,6 +3604,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3307,7 +3637,7 @@
    {
     "kod": "A43-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan atamaları, atama bekleyen kontrol noktalarını, ilk kademe olarak onayınızı bekleyen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan atamaları, atama bekleyen kontrol noktalarını, ilk kademe olarak onayınızı bekleyen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A43-2",
@@ -3346,6 +3676,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "İlk kademe olarak onayınızı bekleyen talepler burada listelenir."
@@ -3359,6 +3694,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3387,7 +3727,7 @@
    {
     "kod": "A44-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, silsilede onayınızı bekleyen talepleri, müdürlük uyarılarını ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, silsilede onayınızı bekleyen talepleri, müdürlük uyarılarını ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A44-2",
@@ -3435,6 +3775,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Silsilede onayınızı bekleyen talepler burada listelenir."
@@ -3448,6 +3793,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3476,7 +3826,7 @@
    {
     "kod": "A45-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil kalite olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, gelen işleri ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil kalite olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, gelen işleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A45-2",
@@ -3533,6 +3883,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -3546,6 +3901,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3574,7 +3934,7 @@
    {
     "kod": "A46-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A46-2",
@@ -3624,6 +3984,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": ".ic .btn.hayir",
     "baslik": "İşi Durdur",
     "metin": "Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider."
@@ -3642,6 +4007,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; telefonda menü altta, web görünümünde solda yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3670,7 +4040,7 @@
    {
     "kod": "A47-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan denetim işlerinizi, size atanan denetimleri, kanıt taleplerinizi ve Müdüre sunduğunuz taslakları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada süresi yaklaşan denetim işlerinizi, size atanan denetimleri, kanıt taleplerinizi ve Müdüre sunduğunuz taslakları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A47-2",
@@ -3713,6 +4083,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan denetim işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -3726,6 +4101,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3754,7 +4134,7 @@
    {
     "kod": "A48-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil tespitleri, süresi yaklaşan işlerinizi, incelemenizi bekleyen taslak raporları, ekibinize ilişkin kararları ve CEO’ya sunduğunuz kayıtları tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil tespitleri, süresi yaklaşan işlerinizi, incelemenizi bekleyen taslak raporları, ekibinize ilişkin kararları ve CEO’ya sunduğunuz kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A48-2",
@@ -3800,6 +4180,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "İncelemenizi bekleyen taslak raporlar ve ekibinize ilişkin kararlar burada listelenir."
@@ -3813,6 +4198,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3841,7 +4231,7 @@
    {
     "kod": "A49-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A49-2",
@@ -3889,6 +4279,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -3902,6 +4297,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -3930,7 +4330,7 @@
    {
     "kod": "A50-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A50-2",
@@ -3974,6 +4374,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Süre Uyarıları",
     "baslik": "Süre Uyarıları",
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
@@ -3987,6 +4392,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -4015,7 +4425,7 @@
    {
     "kod": "A51-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil veri ve haciz olaylarını, süresi yaklaşan işlerinizi, onayınızı ve görüşünüzü bekleyen kayıtları, ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil veri ve haciz olaylarını, süresi yaklaşan işlerinizi, onayınızı ve görüşünüzü bekleyen kayıtları, ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A51-2",
@@ -4070,6 +4480,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -4088,6 +4503,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -4116,7 +4536,7 @@
    {
     "kod": "A52-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A52-2",
@@ -4163,6 +4583,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:İşleminizi Bekleyenler",
     "baslik": "İşleminizi Bekleyenler",
     "metin": "Kaydını, teyidini veya güncellemesini beklediğiniz işler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -4176,6 +4601,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -4204,7 +4634,7 @@
    {
     "kod": "A53-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil iletişim olaylarını, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, ekibinizin süre durumunu ve birim e-posta kutusunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada acil iletişim olaylarını, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, ekibinizin süre durumunu ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A53-2",
@@ -4268,6 +4698,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Sonucunuzu veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -4281,6 +4716,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",
@@ -4309,7 +4749,7 @@
    {
     "kod": "A54-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz."
+    "aciklama": "Bu sayfada itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez."
    },
    {
     "kod": "A54-2",
@@ -4364,6 +4804,11 @@
   },
   "tur": [
    {
+    "hedef": "bolum:Sıradaki Adımınız",
+    "baslik": "Sıradaki Adımınız",
+    "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir."
+   },
+   {
     "hedef": "bolum:Onayınızı Bekleyenler",
     "baslik": "Onayınızı Bekleyenler",
     "metin": "Kararınızı veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
@@ -4377,6 +4822,11 @@
     "hedef": ".nav",
     "baslik": "Sayfalar",
     "metin": "Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır."
+   },
+   {
+    "hedef": ".ara-bag",
+    "baslik": "İdari İşlemlerim",
+    "metin": "Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır."
    },
    {
     "hedef": ".yr-sor",

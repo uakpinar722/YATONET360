@@ -340,7 +340,7 @@ Roller: Dosya Sorumlusu
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Dosyalarım
 
@@ -388,12 +388,14 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
 ## A11 Operasyon Müdürü
 
@@ -401,7 +403,7 @@ Roller: Operasyon Müdürü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdahale gereken konuları ve gözetiminizdeki dosyaların iş emirlerini tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdahale gereken konuları ve gözetiminizdeki dosyaların iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Gözetim Dosyaları
 
@@ -429,12 +431,14 @@ Bu sayfada gözetiminizdeki Dosya Sorumlularının kapasite yükünü ve ekibin 
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
 ## A12 Operasyon Müdürü
 
@@ -442,7 +446,7 @@ Roller: Operasyon Müdürü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve ekibin iş emirlerini tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve ekibin iş emirlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Müdürlük Dosyaları
 
@@ -476,12 +480,14 @@ Bu sayfada Operasyon Müdürü vekili olarak dosyalara YATONET önerisiyle Dosya
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince atama bekleyen dosyalar bu kartta görünür; atamaları Atama sayfasında yaparsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince atama bekleyen dosyalar bu kartta görünür; atamaları Atama sayfasında yaparsınız.
 
 ## A13 Operasyon Müdürü
 
@@ -489,7 +495,7 @@ Roller: Operasyon Müdürü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, nöbet çağrılarını, atama bekleyen talepleri, kapasite ve dosya uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, nöbet çağrılarını, atama bekleyen talepleri, kapasite ve dosya uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Kuyruk ve Atama
 
@@ -525,12 +531,14 @@ Bu sayfada müdürlüğün dosya özetini, süreyi aşan ve sahipsiz görevleri,
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
 ## A14 Teknik Uzman
 
@@ -538,7 +546,7 @@ Roller: Teknik Uzman
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Dosyalarım
 
@@ -570,12 +578,14 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini te
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
 ## A15 Teknik Müdür
 
@@ -583,7 +593,7 @@ Roller: Teknik Müdür
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Gözetim Dosyaları
 
@@ -620,12 +630,14 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
 ## A16 Teknik Müdür
 
@@ -633,7 +645,7 @@ Roller: Teknik Müdür
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları ve müdürlük uyarılarını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları ve müdürlük uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Müdürlük Dosyaları
 
@@ -670,12 +682,14 @@ Bu sayfada Teknik Müdür vekili olarak Teknik Uzman, Teknik Müdür ve Saha Koo
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince atama bekleyen dosyalar bu kartta görünür; atamaları Atama sayfasında yaparsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince atama bekleyen dosyalar bu kartta görünür; atamaları Atama sayfasında yaparsınız.
 
 ## A17 Teknik Müdür
 
@@ -683,7 +697,7 @@ Roller: Teknik Müdür
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, müdürlük uyarılarını, iş emirlerinin durumunu, atama bekleyen dosyaları ve onayınızı bekleyen kayıtları tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, müdürlük uyarılarını, iş emirlerinin durumunu, atama bekleyen dosyaları ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Atama
 
@@ -719,12 +733,14 @@ Bu sayfada Teknik Uzman ve Saha Koordinatörü kapasitesini, müdürlük göster
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
 ## A18 Tedarik Uzmanı
 
@@ -732,7 +748,7 @@ Roller: Tedarik Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Malzeme Talepleri
 
@@ -761,12 +777,14 @@ Bu sayfada teslim edilen malzemenin giriş kontrollerini kaydeder, teknik kontro
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-2. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz siparişlerin hangi makamın kontrolünde olduğu ve kalan süresi burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+3. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz siparişlerin hangi makamın kontrolünde olduğu ve kalan süresi burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır.
 
 ## A19 Tedarik Uzmanı
 
@@ -774,7 +792,7 @@ Roller: Tedarik Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, dağıtım bekleyen talepleri, onayınızı bekleyen kayıtları ve ekibinizin sipariş durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, dağıtım bekleyen talepleri, onayınızı bekleyen kayıtları ve ekibinizin sipariş durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Talep Dağıtımı
 
@@ -798,12 +816,14 @@ Bu sayfada Tedarik Uzmanlarının açık sipariş, geciken teslim ve eksik belge
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Dağıtım Bekleyen Talepler**: Tedarik Uzmanlarına dağıtılacak malzeme talepleri kalan süreleriyle burada görünür.
-3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Dağıtım Bekleyen Talepler**: Tedarik Uzmanlarına dağıtılacak malzeme talepleri kalan süreleriyle burada görünür.
+4. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A20 Tedarik Uzmanı
 
@@ -811,7 +831,7 @@ Roller: Tedarik Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve sipariş durumlarını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, müdürlük uyarılarını ve sipariş durumlarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Sipariş Onayı
 
@@ -836,12 +856,14 @@ Bu sayfada müdürlük göstergelerini ve raf ömrü yaklaşan kalemleri izler, 
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Müdürlük Uyarıları**: Şüpheli ürün, karantina, eksik sertifika ve geciken sipariş uyarıları burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Müdürlük Uyarıları**: Şüpheli ürün, karantina, eksik sertifika ve geciken sipariş uyarıları burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A21 Tedarik Uzmanı
 
@@ -849,7 +871,7 @@ Roller: Tedarik Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Sipariş Onayı
 
@@ -875,12 +897,14 @@ Bu sayfada tedarik panosundaki konulara sorumlu atar, müdürlük göstergelerin
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Tedarik Panosu**: Geciken teslim, tedarikçi kabulü, eksik sertifika, karantina ve raf ömrü uyarıları burada toplanır.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Tedarik Panosu**: Geciken teslim, tedarikçi kabulü, eksik sertifika, karantina ve raf ömrü uyarıları burada toplanır.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A22 Muhasebe ve Finans Uzmanı
 
@@ -888,7 +912,7 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrol bekleyen ve iade edilen kayıtları, onaya gönderdiğiniz işlemleri ve tahsilat durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Teklifler
 
@@ -912,12 +936,14 @@ Bu sayfada aylık sigorta mutabakatını ve kurumsal aylık filo ve cari hesap r
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Yeni Görevler**: Size açılan teklif ve toplantı görevleri burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz işlerin hangi makamın kontrolünde olduğunu ve bekleme süresini burada izlersiniz.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Yeni Görevler**: Size açılan teklif ve toplantı görevleri burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz işlerin hangi makamın kontrolünde olduğunu ve bekleme süresini burada izlersiniz.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A23 Saha Koordinatörü
 
@@ -925,7 +951,7 @@ Roller: Saha Koordinatörü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Sahalarım
 
@@ -962,12 +988,14 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 
 ### İlk Kullanım
 
-1. **İşi Durdur**: Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider.
-2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-4. **Sayfalar**: Sayfalar arasında alttaki bu menüyle geçersiniz.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **İşi Durdur**: Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider.
+3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+4. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+5. **Sayfalar**: Sayfalar arasında alttaki bu menüyle geçersiniz.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A24 Muhasebe ve Finans Uzmanı
 
@@ -975,7 +1003,7 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, atama bekleyen dosyaları, onayınızı bekleyen kayıtları ve ekibinizin süre uyarılarını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, atama bekleyen dosyaları, onayınızı bekleyen kayıtları ve ekibinizin süre uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Teklif Kontrolü
 
@@ -1005,12 +1033,14 @@ Bu sayfada tahsilat basamaklarını izler, geçerliliği dolan teklifleri kapatt
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Atama Bekleyenler**: Keşif iş emri açılan ve Muhasebe ve Finans Uzmanı ataması bekleyen dosyalar burada görünür.
-3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Atama Bekleyenler**: Keşif iş emri açılan ve Muhasebe ve Finans Uzmanı ataması bekleyen dosyalar burada görünür.
+4. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A25 Muhasebe ve Finans Uzmanı
 
@@ -1018,7 +1048,7 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Onay Kontrolü
 
@@ -1042,12 +1072,14 @@ Bu sayfada aylık cari mutabakatı, açık avansları ve ödeme takvimini izler,
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Kontrol Uyarıları**: Banka hesabı değişikliği, eşleşmeyen banka hareketi, kur uyuşmazlığı ve avans uyarıları burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Kontrol Uyarıları**: Banka hesabı değişikliği, eşleşmeyen banka hareketi, kur uyuşmazlığı ve avans uyarıları burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A26 Muhasebe ve Finans Uzmanı
 
@@ -1055,7 +1087,7 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, teklif süresi ve kontrol uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Ödeme Talimatı
 
@@ -1082,12 +1114,14 @@ Bu sayfada ön muhasebe aylık mutabakatını ve tevkifat KDV iade dosyasını i
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Kontrol Uyarıları**: Mükerrer belge, riskli ödeme talebi, başarısız ödeme ve fatura farkı uyarıları burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Kontrol Uyarıları**: Mükerrer belge, riskli ödeme talebi, başarısız ödeme ve fatura farkı uyarıları burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A27 Ticari İşler Direktörü
 
@@ -1095,7 +1129,7 @@ Roller: Ticari İşler Direktörü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Onay Ayrıntısı
 
@@ -1125,12 +1159,14 @@ Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, ayl�
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Mali Erken Uyarılar**: Brüt katkı, bütçe aşımı, müşteri limiti ve vadesi geçen alacak uyarıları burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Mali Erken Uyarılar**: Brüt katkı, bütçe aşımı, müşteri limiti ve vadesi geçen alacak uyarıları burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A28 İnsan Kaynakları Uzmanı
 
@@ -1138,7 +1174,7 @@ Roller: İnsan Kaynakları Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### İzin Kontrolü
 
@@ -1165,12 +1201,14 @@ Bu sayfada ay sonu puantajını onaya gönderir, karne dönemini kapatır, karne
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-2. **Bakiye Kontrolü Bekleyen İzinler**: Kontrolünüzü bekleyen izin talepleri burada listelenir; karta dokunarak İzin Kontrolü sayfasına geçebilirsiniz.
-3. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz işlerin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+3. **Bakiye Kontrolü Bekleyen İzinler**: Kontrolünüzü bekleyen izin talepleri burada listelenir; karta dokunarak İzin Kontrolü sayfasına geçebilirsiniz.
+4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz işlerin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A29 İnsan Kaynakları Uzmanı
 
@@ -1178,7 +1216,7 @@ Roller: İnsan Kaynakları Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, personel uyarılarını ve gözden geçirmeleri tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, personel uyarılarını ve gözden geçirmeleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Akademi
 
@@ -1207,12 +1245,14 @@ Bu sayfada LGM personeline iç duyuru yayımlar, karne itirazlarını karara ba�
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Uyarılar**: Zorunlu eğitim, ayrılış devri ve rol vekâleti uyarıları burada toplanır.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Uyarılar**: Zorunlu eğitim, ayrılış devri ve rol vekâleti uyarıları burada toplanır.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A30 İdari İşler Uzmanı
 
@@ -1220,7 +1260,7 @@ Roller: İdari İşler Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Talepler
 
@@ -1248,12 +1288,14 @@ Bu sayfada zimmet teslim ve iadelerini kaydeder, cihaz kaybında veri ihlali bil
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-2. **Yeni İdari Talepler**: Birim amirinin onayından geçen talepler burada listelenir; talebi 8 saat içinde kayda almanız beklenir.
-3. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz satın alma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+3. **Yeni İdari Talepler**: Birim amirinin onayından geçen talepler burada listelenir; talebi 8 saat içinde kayda almanız beklenir.
+4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz satın alma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A31 İdari İşler Uzmanı
 
@@ -1261,7 +1303,7 @@ Roller: İdari İşler Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Sipariş Hazırlama
 
@@ -1288,12 +1330,14 @@ Bu sayfada ofis hizmet sözleşmelerini izler, yenileme veya fesih önerisini ve
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karttaki bağlantıyla işlem yapabilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Gelen Satın Alma Talepleri**: İdari İşler Uzmanının hazırladığı talepler burada listelenir; karta dokunarak Sipariş Hazırlama sayfasına geçebilirsiniz.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karttaki bağlantıyla işlem yapabilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Gelen Satın Alma Talepleri**: İdari İşler Uzmanının hazırladığı talepler burada listelenir; karta dokunarak Sipariş Hazırlama sayfasına geçebilirsiniz.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A32 Bilgi İşlem Uzmanı
 
@@ -1301,7 +1345,7 @@ Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz.
+Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Destek Kuyruğu
 
@@ -1329,12 +1373,14 @@ Bu sayfada üç aylık kurumsal cihaz kontrolünü kaydeder, aylık destek istat
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan destek işleri kalan süre ve son işlem zamanıyla burada görünür.
-2. **Kuyruk Özeti**: Açık destek talepleri seviyeye göre ve en yakın süreleriyle burada özetlenir.
-3. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz hesap kurtarma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan destek işleri kalan süre ve son işlem zamanıyla burada görünür.
+3. **Kuyruk Özeti**: Açık destek talepleri seviyeye göre ve en yakın süreleriyle burada özetlenir.
+4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz hesap kurtarma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A33 Bilgi İşlem Uzmanı
 
@@ -1342,7 +1388,7 @@ Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, uygulamanızı bekleyen onaylı talepleri, yedek ve izleme özetini ve günlük görevlerinizi tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, uygulamanızı bekleyen onaylı talepleri, yedek ve izleme özetini ve günlük görevlerinizi tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Erişim ve Rol
 
@@ -1377,11 +1423,13 @@ Bu sayfada erişim inceleme kararlarını uygular, ayrılışta erişim kapanı�
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-2. **Uygulanacak Onaylı Talepler**: Onaylanmış ve uygulamanızı bekleyen talepler burada listelenir.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+3. **Uygulanacak Onaylı Talepler**: Onaylanmış ve uygulamanızı bekleyen talepler burada listelenir.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A34 Bilgi İşlem Uzmanı
 
@@ -1389,7 +1437,7 @@ Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Destek ve Eskalasyon
 
@@ -1432,12 +1480,14 @@ Bu sayfada Ticari İşler Direktörü vekâletinde Müdüre gelen onayları gör
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Müdür Onayları sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Müdür Onayları sayfasında toplanır.
 
 ## A35 Bilgi İşlem Uzmanı
 
@@ -1445,7 +1495,7 @@ Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
-Bu sayfada acil olayları, süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, ekibinizin süre durumunu ve Sistem Öz Denetimi özetini tek bakışta görürsünüz.
+Bu sayfada acil olayları, süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, ekibinizin süre durumunu ve Sistem Öz Denetimi özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Erişim ve Müdahale
 
@@ -1486,12 +1536,14 @@ Bu sayfada Ticari İşler Direktörü vekâletiyle yürüttüğünüz işleri g�
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; kararınızı kart üzerinden verebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır; karta dokunarak Direktör Onayları sayfasına geçersiniz.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; kararınızı kart üzerinden verebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta toplanır; karta dokunarak Direktör Onayları sayfasına geçersiniz.
 
 ## A36 Paydaş Yönetimi Uzmanı
 
@@ -1499,7 +1551,7 @@ Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Başvuru ve Kayıt
 
@@ -1542,12 +1594,14 @@ Bu sayfada aylık sicil veri kalitesi kontrollerini yürütür, uzun süre günc
 
 ### İlk Kullanım
 
-1. **İşleminizi Bekleyenler**: Size atanan başvurular, teyit talepleri ve bildirimler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz kayıtların hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **İşleminizi Bekleyenler**: Size atanan başvurular, teyit talepleri ve bildirimler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz kayıtların hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
 ## A37 Paydaş Yönetimi Uzmanı
 
@@ -1555,7 +1609,7 @@ Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Paydaş Yönetimi Uzmanına dağıtılacak işleri tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları ve Paydaş Yönetimi Uzmanına dağıtılacak işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Başvuru ve Ön İnceleme
 
@@ -1600,12 +1654,14 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A38 Paydaş Yönetimi Uzmanı
 
@@ -1613,7 +1669,7 @@ Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve ekibinizin sürelerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Silsile Kontrolü
 
@@ -1655,12 +1711,14 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A39 Paydaş Yönetimi Uzmanı
 
@@ -1668,7 +1726,7 @@ Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bekleyen kayıtları, gelen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bekleyen kayıtları, gelen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Ağa Kabul ve Aktivasyon
 
@@ -1718,12 +1776,14 @@ Bu sayfada Paydaş Yönetimi Uzmanı adına yürüttüğünüz işleri görev ay
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A40 Strateji ve Paydaş İlişkileri Direktörü
 
@@ -1731,7 +1791,7 @@ Roller: Strateji ve Paydaş İlişkileri Direktörü
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Ürün ve Yardım
 
@@ -1779,12 +1839,14 @@ Bu sayfada vekâleten yürüttüğünüz Müdürlük işlerini görev ayrılığ
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz Müdürlük işleri bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz Müdürlük işleri bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A41 Teknik ve Operasyon Direktörü
 
@@ -1792,7 +1854,7 @@ Roller: Teknik ve Operasyon Direktörü
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Kararlar
 
@@ -1840,12 +1902,14 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A42 Kalite Uzmanı
 
@@ -1853,7 +1917,7 @@ Roller: Kalite Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Kontrol
 
@@ -1894,12 +1958,14 @@ Bu sayfada dosya bazında vekâleten size atanan kontrol noktalarını ve yenide
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Kararınızı bekleyen kontroller burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan kontroller kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Kararınızı bekleyen kontroller burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan kontroller kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A43 Kalite Uzmanı
 
@@ -1907,7 +1973,7 @@ Roller: Kalite Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan atamaları, atama bekleyen kontrol noktalarını, ilk kademe olarak onayınızı bekleyen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan atamaları, atama bekleyen kontrol noktalarını, ilk kademe olarak onayınızı bekleyen talepleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Atama
 
@@ -1939,12 +2005,14 @@ Bu sayfada vekâleten yürüttüğünüz atama, silsile ve kontrol işlerini gö
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: İlk kademe olarak onayınızı bekleyen talepler burada listelenir.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: İlk kademe olarak onayınızı bekleyen talepler burada listelenir.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A44 Kalite Uzmanı
 
@@ -1952,7 +2020,7 @@ Roller: Kalite Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, silsilede onayınızı bekleyen talepleri, müdürlük uyarılarını ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan işlerinizi, silsilede onayınızı bekleyen talepleri, müdürlük uyarılarını ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Kalite Planı
 
@@ -1993,12 +2061,14 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Silsilede onayınızı bekleyen talepler burada listelenir.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Silsilede onayınızı bekleyen talepler burada listelenir.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A45 Kalite Uzmanı
 
@@ -2006,7 +2076,7 @@ Roller: Kalite Uzmanı
 
 ### Bugün
 
-Bu sayfada acil kalite olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, gelen işleri ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada acil kalite olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, gelen işleri ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Uygunsuzluk
 
@@ -2054,12 +2124,14 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A46 Risk Uzmanı
 
@@ -2067,7 +2139,7 @@ Roller: Risk Uzmanı
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Çalışma İzni Takibi
 
@@ -2112,13 +2184,15 @@ Bu sayfada vekâlet ettiğiniz personelin Risk Uzmanı işlerini “Vekâleten�
 
 ### İlk Kullanım
 
-1. **İşi Durdur**: Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider.
-2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-3. **Çalışma İzni Uyarıları**: İzin belgesi yüklenmemiş veya süresi dolmuş işler burada uyarı olarak görünür; karta dokunarak takibe geçebilirsiniz.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; telefonda menü altta, web görünümünde solda yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-7. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **İşi Durdur**: Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider.
+3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+4. **Çalışma İzni Uyarıları**: İzin belgesi yüklenmemiş veya süresi dolmuş işler burada uyarı olarak görünür; karta dokunarak takibe geçebilirsiniz.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; telefonda menü altta, web görünümünde solda yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+9. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A47 Risk Uzmanı
 
@@ -2126,7 +2200,7 @@ Roller: Risk Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan denetim işlerinizi, size atanan denetimleri, kanıt taleplerinizi ve Müdüre sunduğunuz taslakları tek bakışta görürsünüz.
+Bu sayfada süresi yaklaşan denetim işlerinizi, size atanan denetimleri, kanıt taleplerinizi ve Müdüre sunduğunuz taslakları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Denetimlerim
 
@@ -2164,12 +2238,14 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan denetim işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **İşleminizi Bekleyenler**: Size atanan denetimler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan denetim işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **İşleminizi Bekleyenler**: Size atanan denetimler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A48 Risk Uzmanı
 
@@ -2177,7 +2253,7 @@ Roller: Risk Uzmanı
 
 ### Bugün
 
-Bu sayfada acil tespitleri, süresi yaklaşan işlerinizi, incelemenizi bekleyen taslak raporları, ekibinize ilişkin kararları ve CEO’ya sunduğunuz kayıtları tek bakışta görürsünüz.
+Bu sayfada acil tespitleri, süresi yaklaşan işlerinizi, incelemenizi bekleyen taslak raporları, ekibinize ilişkin kararları ve CEO’ya sunduğunuz kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Denetim Programı
 
@@ -2214,12 +2290,14 @@ Bu sayfada vekâlet ettiğiniz Risk Uzmanının işlerini görev ayrılığı ku
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: İncelemenizi bekleyen taslak raporlar ve ekibinize ilişkin kararlar burada listelenir.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: İncelemenizi bekleyen taslak raporlar ve ekibinize ilişkin kararlar burada listelenir.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A49 Hukuk, Risk ve Uyum Direktörü
 
@@ -2227,7 +2305,7 @@ Roller: Hukuk, Risk ve Uyum Direktörü
 
 ### Bugün
 
-Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararlarınızı, son kararınızı bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Kararlar
 
@@ -2267,12 +2345,14 @@ Bu sayfada Kalite Uzmanı adına yürüttüğünüz işleri görev ayrılığı 
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A50 Hukuk ve Uyum Uzmanı
 
@@ -2280,7 +2360,7 @@ Roller: Hukuk ve Uyum Uzmanı
 
 ### Bugün
 
-Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz.
+Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### KVKK
 
@@ -2319,12 +2399,14 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 
 ### İlk Kullanım
 
-1. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-2. **İşleminizi Bekleyenler**: Size düşen başvuru ve görevler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **İşleminizi Bekleyenler**: Size düşen başvuru ve görevler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A51 Hukuk, Risk ve Uyum Direktörü
 
@@ -2332,7 +2414,7 @@ Roller: Hukuk, Risk ve Uyum Direktörü
 
 ### Bugün
 
-Bu sayfada acil veri ve haciz olaylarını, süresi yaklaşan işlerinizi, onayınızı ve görüşünüzü bekleyen kayıtları, ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada acil veri ve haciz olaylarını, süresi yaklaşan işlerinizi, onayınızı ve görüşünüzü bekleyen kayıtları, ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Onaylar
 
@@ -2379,13 +2461,15 @@ Bu sayfada Hukuk ve Uyum Uzmanı adına yürüttüğünüz işleri görev ayrıl
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Görüşünüzü Bekleyenler**: Hukuki görüşünüzü bekleyen talepler burada görünür; görüş onay kademesi sayılmaz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-6. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-7. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Görüşünüzü Bekleyenler**: Hukuki görüşünüzü bekleyen talepler burada görünür; görüş onay kademesi sayılmaz.
+4. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+6. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+9. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A52 Müşteri ve Paydaş Gelişim Uzmanı
 
@@ -2393,7 +2477,7 @@ Roller: Müşteri ve Paydaş Gelişim Uzmanı
 
 ### Bugün
 
-Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz.
+Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Şikâyetler
 
@@ -2433,12 +2517,14 @@ Bu sayfada Müşteri ve Paydaş Gelişim Uzmanı adına yürüttüğünüz işle
 
 ### İlk Kullanım
 
-1. **İşleminizi Bekleyenler**: Kaydını, teyidini veya güncellemesini beklediğiniz işler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **İşleminizi Bekleyenler**: Kaydını, teyidini veya güncellemesini beklediğiniz işler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A53 Müşteri ve Paydaş Gelişim Uzmanı
 
@@ -2446,7 +2532,7 @@ Roller: Müşteri ve Paydaş Gelişim Uzmanı
 
 ### Bugün
 
-Bu sayfada acil iletişim olaylarını, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, ekibinizin süre durumunu ve birim e-posta kutusunu tek bakışta görürsünüz.
+Bu sayfada acil iletişim olaylarını, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, ekibinizin süre durumunu ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Talepler
 
@@ -2501,12 +2587,14 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Sonucunuzu veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Sonucunuzu veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
 
 ## A54 Strateji ve Paydaş İlişkileri Direktörü
 
@@ -2514,7 +2602,7 @@ Roller: Strateji ve Paydaş İlişkileri Direktörü
 
 ### Bugün
 
-Bu sayfada itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz.
+Bu sayfada itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez.
 
 ### Onaylar
 
@@ -2561,9 +2649,11 @@ Bu sayfada Strateji ve Paydaş İlişkileri Direktörlüğü adına yürüttüğ
 
 ### İlk Kullanım
 
-1. **Onayınızı Bekleyenler**: Kararınızı veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
-5. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
-6. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.
+1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Onayınızı Bekleyenler**: Kararınızı veya onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
+5. **İdari İşlemlerim**: Toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız üst çubuktaki İdari İşlemlerim altındadır.
+6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
+7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
+8. **Vekâlet**: Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır.

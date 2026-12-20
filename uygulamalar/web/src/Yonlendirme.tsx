@@ -28,12 +28,12 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   tedsiparis: 'Bu sayfada size verilen siparişler, teslim tarihleri ve durumlarıyla listelenir.',
   tedteklif: 'Bu sayfada sizden istenen teklifler listelenir; teklifinizi süresi içinde buradan iletiniz.',
   kurum: 'Bu sayfada kurumunuzun hesap bilgileri, iletişim bilgileri ve kullanıcıları yer alır.',
-  acil: 'Bu sayfada acil ihbarlar, nöbetçi ekipler ve acil müdahale süreçleri izlenir.',
+  acil: 'Bu sayfada nöbetçiler, acil çağrı kaydı, nöbet çağrıları ve devri, nöbet takvimi ve çizelge hazırlığı tek yerde yer alır.', // EKS-1: Nöbet ve Acil tek sayfa
   karnepar: 'Bu sayfada Çözüm Ortağı performans karnesinin puan ve kesinti parametreleri alanlarına göre gruplu gösterilir. Teknik ve Operasyon Direktörü değer değişikliğini gerekçesiyle önerir; Genel Müdür Yardımcısı görüşü ve CEO onayıyla ertesi gün yürürlüğe girer. Geçmiş dönem puanları yeniden hesaplanmaz.',
   eskalasyon: 'Bu sayfada beklemedeki dosyalar gün sayısıyla izlenir. 10. günde Operasyon Müdürüne bildirim gider; 45. günde Operasyon Müdürüne Devam, Kontrollü Askıda veya Kapanış karar kartı açılır. Engel kalkınca dosyadaki Beklemede satırında Kaldır ile bekleme kaldırılır.',
-  ana: 'Bu sayfada onayınızı bekleyen işler, süre uyarıları, görevleriniz ve günün özetleri yer alır.',
+  ana: 'Bu sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir, boş kutu gösterilmez.', // EKS-2
   dosya: 'Bu sayfada yetkili olduğunuz dosyaları arar, açar ve dosya işlemlerini yürütürsünüz.',
-  nobet: 'Bu sayfada nöbet çizelgesi, acil ihbarlar ve nöbet devirleri yönetilir.',
+  nobet: 'Bu sayfada nöbetçiler, acil çağrı kaydı, nöbet çağrıları ve devri, nöbet takvimi ve çizelge hazırlığı tek yerde yer alır.', // EKS-1: Nöbet ve Acil tek sayfa
   sicil: 'Bu sayfada Çözüm Ortağı ve aday firma sicil kayıtları incelenir ve güncellenir.',
   roller: 'Bu sayfada sistemdeki rollerin birimi, kademesi ve ayrıcalık durumu listelenir.',
   iz: 'Bu sayfada sistemde yapılan işlemlerin değiştirilemez kayıtları aranır; görüntüleme de kayda geçer.',
@@ -44,7 +44,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   duyuru: 'Bu sayfada LGM içi veya dış kapsamlı duyuru hazırlanır ve yayımlanır.',
   toplanti: 'Bu sayfada toplantılar planlanır, gündem ve kararlar kayda geçer.',
   moduller: 'Bu sayfada YATONET 360 modülleri ve her birinin bulunduğu sayfa ile bölüm yer alır; düğme sizi doğrudan o bölüme götürür.',
-  idari: 'Bu sayfada idari talepler, raporlar, göstergeler ve yönetim ekranları yer alır.',
+  idari: 'Bu sayfada izin, masraf, seyahat ve idari talepleriniz ile en üstte Diğer Sayfalarım kutusunda toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız yer alır.', // EKS-1
   kvkk: 'Bu sayfada kişisel veri başvuruları, saklama ve ihlal kayıtları yönetilir.',
   bildirim: 'Bu sayfada size gelen bildirimler listelenir; okunanlar işaretlenir.',
   profil: 'Bu sayfada iletişim bilgileriniz, dil tercihiniz ve izinleriniz yer alır.',
@@ -65,11 +65,11 @@ export function SayfaAciklama({ sayfa }: { sayfa: string }) {
 
 /** YG-1653 (2): ilk girişte 5 adımlık tur; "Atla" serbest; Yardım sayfasından yeniden başlatılır. */
 const TUR = [
-  { b: 'Onayınızı Bekleyenler', m: 'Sizden karar bekleyen işler ana sayfanın en üstündedir; kartı açıp onaylar, iade eder veya reddedersiniz.' },
+  { b: 'Sıradaki Adımınız', m: 'Bugün sayfasının en üstündeki kart sizden beklenen en acil işi tek cümleyle yazar; düğmeye basınca o işe gidersiniz. Altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir; boş kutu gösterilmez.' }, // EKS-2
   { b: 'Süre Uyarıları', m: 'Süresi geçen ve yaklaşan işleriniz burada önceliğe göre görünür; tüm listelerde önce süresi geçenler, sonra Kritik ve süresi yaklaşanlar gelir.' },
-  { b: 'Sekmeler', m: 'Sol menüdeki sekmeler rolünüze göre açılır; yalnız yetkili olduğunuz ekranları görürsünüz.' },
+  { b: 'Sekmeler', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. Toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar üst çubuktaki İdari İşlemlerim altındadır.' }, // EKS-1
   { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' },
-  { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken Vekâlet sayfasından vekil tanımlarsınız.' },
+  { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken İdari İşlemlerim altındaki Vekâlet sayfasından vekil tanımlarsınız.' }, // EKS-1
 ];
 const TUR_ANAHTAR = 'yatonet-ilk-tur-bitti';
 export const turYenidenBaslat = () => { try { localStorage.removeItem(TUR_ANAHTAR); } catch { /* yok */ } window.dispatchEvent(new Event('ilk-tur')); };
@@ -107,8 +107,21 @@ const OZEL: Record<string, string> = {
   'Fatura Bilgisini Gir': 'Fatura bilgisi bekleyen proformanın giriş alanlarına gidilir.',
   'Yetki Belgesini Yükle': 'Yetki Belgeleri sayfası açılır; belgeyi oradan yüklersiniz.',
   'Yetki Belgesini Yenile': 'Yetki Belgeleri sayfası açılır; yenilenmiş belgeyi oradan yüklersiniz.',
+  // EKS-2 (CEO 19.12.2026): Sıradaki Adımınız kartının düğmeleri yalnız ilgili kutuya götürür; kayıt değişmez.
+  'Nöbet Devrine Git': 'Size devredilen nöbetin kartına gidilir; Devraldım dediğinizde nöbet üzerinize geçer.',
+  'Çağrıya Git': 'Size yükselen nöbet çağrısının kartına gidilir; arayana döndükten sonra görüşme notunu yazarsınız.',
+  'Olaya Git': 'Olay yöneticisi olduğunuz açık olayın kartına gidilir.',
+  'Acil İşe Git': 'Kritik öncelikli iş kartlarının bulunduğu Acil kutusuna gidilir.',
+  'Onaya Git': 'Onayınızı bekleyen kartların bulunduğu kutuya gidilir; kararı kartın düğmeleriyle verirsiniz.',
+  'İşleme Git': 'İşleminizi bekleyen kartların bulunduğu kutuya gidilir.',
+  'Süre Uyarısına Git': 'Süresi yaklaşan işlerinizin bulunduğu Süre Uyarıları kutusuna gidilir.',
+  'Duyuruyu Oku': 'Duyuru panosuna gidilir; zorunlu duyuruyu okuyup Okudum dersiniz.',
+  'Eğitime Git': 'Okumanız gereken eğitimlerin listesine gidilir; Derse Git ile dersi açarsınız.',
+  'İadeye Git': 'İade edilen kayıtlarınızın bulunduğu kutuya gidilir; düzeltip yeniden onaya gönderirsiniz.',
+  'Göreve Git': 'Görevleriniz ve periyodik işlerinizin bulunduğu kutuya gidilir.',
 };
 const FIIL: [RegExp, string][] = [
+  [/Sayfasını Aç$/, 'İlgili sayfa açılır; kayıt değişmez.'], // EKS-2: Sıradaki Adımınız kartının İlk Adım düğmesi
   [/Kaydet$/, 'Girilen bilgiler kayda geçer.'],
   [/Gönder$/, 'Kayıt ilgili kişiye veya makama iletilir ve iz kaydına geçer.'],
   [/Onayla$/, 'Onayınız kayda geçer; kayıt bir sonraki adıma ilerler.'],

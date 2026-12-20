@@ -5,10 +5,12 @@ import { Bolum } from './BolumAciklama';
  * EKS-7 (CEO 19.12.2026, ekran sadeliği hayati kuralı): dış kullanıcı ana sayfasının en üstündeki tek büyük "Sıradaki Adım" kartı.
  * En acil bekleyen işi tek cümle ve tek düğmeyle gösterir; bekleyen iş yoksa bunu açıkça söyler ve portalın ana işini önerir.
  */
-export function SiradakiAdim({ metin, dugme, tikla, acil = false, bos = false }: { metin: string; dugme: string; tikla: () => void; acil?: boolean; bos?: boolean }) {
-  return <><Bolum b="Sıradaki Adım" />
+export function SiradakiAdim({ metin, dugme, tikla, acil = false, bos = false, baslik = 'Sıradaki Adım', ilkAdim }: { metin: string; dugme: string; tikla: () => void; acil?: boolean; bos?: boolean; baslik?: string; ilkAdim?: string }) {
+  // EKS-2 (CEO 19.12.2026): LGM Bugün sayfasında aynı kart "Sıradaki Adımınız" başlığıyla; bekleyen iş yoksa İlk Adım yönlendirmesi kartın içinde.
+  return <><Bolum b={baslik} />
     <div className={`sirada${acil ? ' sirada-acil' : ''}${bos ? ' sirada-bos' : ''}`} role="status">
       <p className="sirada-metin">{metin}</p>
+      {ilkAdim && <div className="ilk-adim"><span className="ia-et">İlk Adım</span><span className="ia-metin">{ilkAdim}</span></div>}
       <button type="button" className={['btn', acil ? 'hayir' : 'birincil', 'sirada-dugme'].join(' ')} onClick={tikla}>{dugme}</button>
     </div></>;
 }

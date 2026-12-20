@@ -899,25 +899,21 @@ function AlternatifFormBlogu() {
 }
 
 /** CEO 11.12.2026: Nöbet ve Acil ayrı menü sayfaları; nöbetçiler kutusu ikisinde de görünür (acil çağrıyı açan kimi arayacağını görür). */
-export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'nobet' }: { dosyaAc: (id: string) => void; izinli: boolean; cizelge: boolean; kisim?: 'nobet' | 'acil' }) {
+export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'hepsi' }: { dosyaAc: (id: string) => void; izinli: boolean; cizelge: boolean; kisim?: 'nobet' | 'acil' | 'hepsi' }) {
+  // EKS-1 (CEO 19.12.2026): Nöbet ve Acil tek sayfa. Sıra: nöbetçiler, acil çağrı, nöbet çağrıları ve devri, takvim ve çizelge hazırlığı.
+  const nb = kisim !== 'acil'; const ac = kisim !== 'nobet';
   const [n, setN] = useState<{ mesaiIcinde: boolean; dosyaSorumlusu: string | null; teknikUzman: string | null; operasyonYoneticisi: string | null; teknikYonetici: string | null; branslar?: string[] } | null>(null);
   const { yap, Mesaj } = useYap(() => istek<NonNullable<typeof n>>('/nobet/simdi').then(setN));
   useEffect(() => { void istek<NonNullable<typeof n>>('/nobet/simdi').then(setN).catch(() => {}); }, []);
   const [f, setF] = useState({ telefon: '', yatAdi: '', konum: '', olay: '', olayTuru: ACIL_TURLER[1]!, musteriTuru: 'Bireysel Müşteri', musteriAciklama: '', sigortaci: '', brans: '' }); const [h112, setH112] = useState(false);
   return (
     <>
-      <h1>{kisim === 'acil' ? 'Acil' : 'Nöbet'}</h1><Mesaj />
-      {kisim === 'nobet' && <>{cizelge && <NobetCizelge />}
-      {izinli && <AlternatifFormBlogu />}
-      <NobetTeknikTaraf />
-      <NobetTakvimi /></>}
+      <h1>{kisim === 'acil' ? 'Acil' : kisim === 'nobet' ? 'Nöbet' : 'Nöbet ve Acil'}</h1><Mesaj />
       {n && <div className="ozet nobetci-kutu">{/* CEO 11.12.2026: mesai rozeti, sırayla renkli nöbetçi satırları; atanmamış gri */}
         <div className="nk-ust"><span className={`rozet ${n.mesaiIcinde ? 'yesil' : 'lac'}`}>{n.mesaiIcinde ? 'Mesai İçi' : 'Mesai Dışı'}</span><b>Nöbetçiler</b></div>
         <div className="nk-liste">{([['Nöbetçi Dosya Sorumlusu', n.dosyaSorumlusu], ['Nöbetçi Operasyon Müdürü', n.operasyonYoneticisi], ['Nöbetçi Teknik Uzman', n.teknikUzman], ['Nöbetçi Teknik Müdür', n.teknikYonetici]] as const).map(([et, ad]) => <div key={et} className="nk-satir"><span className="nk-et">{et}</span><span className={ad ? 'nk-ad' : 'nk-ad nk-yok'}>{ad ?? 'Atanmamış'}</span></div>)}</div></div>}
-      {kisim === 'nobet' && <><NobetCagrilari />
-      <NobetDevri /></>}
-      {kisim === 'acil' && !izinli && <div className="uyari">Acil çağrıyı ihbar kaydı yetkisi olan nöbetçi açar; yukarıdaki nöbetçiye ulaşınız.</div>}
-      {kisim === 'acil' && izinli && <><Bolum b="Acil Çağrı Aç" />
+      {ac && !izinli && <div className="uyari">Acil çağrıyı ihbar kaydı yetkisi olan nöbetçi açar; yukarıdaki nöbetçiye ulaşınız.</div>}
+      {ac && izinli && <><Bolum b="Acil Çağrı Aç" />
         <div className="ozet">
           <div className="uyari">Can tehlikesi yoksa da kaptana 112&apos;yi hatırlatınız. Kaptan yoksa 112&apos;yi nöbetçi arar.</div>
           <label className="kutu"><input type="checkbox" checked={h112} onChange={(e) => setH112(e.target.checked)} /><span>112 Hatırlatıldı</span></label>
@@ -936,6 +932,12 @@ export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'nobet' }: { dosya
           <label htmlFor="ac-o">Olay Özeti</label><textarea className="metin-alani" id="ac-o" value={f.olay} onChange={(e) => setF({ ...f, olay: e.target.value })} />
           <button className="btn" onClick={() => void yap(() => istek<{ kimlik: string }>('/acil/cagri', { ...f, hatirlatma112: h112 }).then((r) => dosyaAc(r.kimlik)))}>Acil Çağrı Aç</button>
         </div></>}
+      {nb && <><NobetCagrilari />
+      <NobetDevri />
+      <NobetTakvimi />
+      {cizelge && <NobetCizelge />}
+      <NobetTeknikTaraf />
+      {izinli && <AlternatifFormBlogu />}</>}
     </>
   );
 }
@@ -1323,7 +1325,7 @@ function MaliHareketler() {
   </div></>;
 }
 
-export function IdariIslemler({ ben }: { ben: Ben }) {
+export function IdariIslemler({ ben, sayfalar }: { ben: Ben; sayfalar?: ReactNode }) {
   const { yap, Mesaj } = useYap(() => undefined);
   // CEO-1 (CEO 14.12.2026): CEO kişisel/operasyonel giriş formu doldurmaz; kayıtlarını CEO Asistanı "CEO adına" girer.
   const ceo = ben.roller.some((r) => r.rol_adi === 'CEO');
@@ -1334,7 +1336,7 @@ export function IdariIslemler({ ben }: { ben: Ben }) {
   return (
     <>
       <h1>İdari İşlemlerim</h1><Mesaj />
-      <div className="soru"><button className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Toplantılara Git</button><button className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'duyuru' }))}>Duyurulara Git</button></div>
+      {sayfalar}{/* EKS-1 (CEO 19.12.2026): Toplantılar, Vekâlet, Erişim Talebi, Periyodik İşler, Eğitim, Simülasyon, yetkiliye Duyuru Yayımla ve sol menüde olmayan diğer sayfalar */}
       {asistan && <div className="ozet"><label className="kutu"><input type="checkbox" checked={adina} onChange={(e) => setAdina(e.target.checked)} /><span>Kayıtları CEO adına gir</span></label>
         {adina && <div className="not">İzin, masraf, özel araç ve seyahat kayıtları CEO'nun adına açılır ve CEO'nun onayına gider; kayıtta girenin siz olduğunuz görünür. Masraf fişi taslak olarak saklanmaz; fiş görselini siz yüklersiniz.</div>}</div>}
       <CeoAdinaSaglayici adina={adina}>

@@ -45,19 +45,10 @@ import { DenemeSenaryolari, type DenemeVeri } from './DenemeSenaryolari';
 import { damga, tarihSaat } from './bicim';
 import { Hatirlatma } from './Hatirlatma';
 import { ZorunluUyari } from './ZorunluUyari';
+import { lgmMenusu, type MenuOgesi } from './menuKurgusu';
+import { Bolum } from './BolumAciklama';
 
-/**
- * MOD-1 (CEO 14.12.2026): konu menülerinin görünürlüğü. Her liste, o sayfadaki bölümlerin API'de erişime açık olduğu rollerin birleşimidir;
- * bir bölümün rol kuralı değişirse bu liste de güncellenir (değişiklik yayılımı). Bölümler yetkisiz rolde kendini gizler.
- */
-const KONU_ROLLERI = {
-  mali: ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü', 'Bilgi İşlem Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Teknik ve Operasyon Direktörü', 'İnsan Kaynakları Uzmanı', 'Paydaş Yönetimi Uzmanı'],
-  bt: ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü', 'CEO', 'Genel Müdür Yardımcısı', 'Hukuk, Risk ve Uyum Direktörü', 'Muhasebe ve Finans Uzmanı', 'Risk Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü', 'Hukuk, Risk ve Uyum Direktörü'],
-  hukuk: ['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı', 'Risk Uzmanı', 'CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Teknik ve Operasyon Direktörü', 'Müşteri ve Paydaş Gelişim Uzmanı', 'Operasyon Müdürü', 'Teknik Müdür', 'Paydaş Yönetimi Uzmanı', 'Tedarik Uzmanı', 'İdari İşler Uzmanı'],
-  ik: ['İnsan Kaynakları Uzmanı', 'İnsan Kaynakları Uzmanı', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'CEO', 'Genel Müdür Yardımcısı', 'İdari İşler Uzmanı', 'İdari İşler Uzmanı',
-    'Strateji ve Paydaş İlişkileri Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Teknik ve Operasyon Direktörü'], // ROL-1: ikiz görev atamalarını direktörler de görür
-  paydas: ['Müşteri ve Paydaş Gelişim Uzmanı', 'Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Hukuk, Risk ve Uyum Direktörü', 'Operasyon Müdürü', 'Dosya Sorumlusu'],
-} as const;
+// MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
 type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme';
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
@@ -84,6 +75,13 @@ function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir
 }
 
 
+/** EKS-1 (CEO 19.12.2026): sol menüde olmayan, erişiminiz olan sayfalar İdari İşlemlerim'in başında tek kutuda; hiçbir sayfa kaybolmaz. */
+function DigerSayfalarim({ l, git }: { l: MenuOgesi[]; git: (s: string) => void }) {
+  if (l.length === 0) return null;
+  return <><Bolum b="Diğer Sayfalarım" />
+    <div className="ozet diger-sayfalar">{l.map((m) => <button key={m.s} type="button" className="ds-oge" onClick={() => git(m.s)}><i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span></button>)}</div></>;
+}
+
 // Menüde yalnız yetkili sayfalar görünür; asıl denetim sunucudadır (YG-988, YG-1113).
 export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [sayfa, setSayfa] = useState<Sayfa>('ana'); const [ihlal, setIhlal] = useState(false);
@@ -92,7 +90,6 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [hata, setHata] = useState('');
   const [araQ, setAraQ] = useState(''); const [acikDosya, setAcikDosya] = useState<string | null>(null);
   const lgm = ben.grup === 'LGM İç Rolü';
-  const rolde = (l: readonly string[]) => ben.roller.some((r) => l.includes(r.rol_adi)); // MOD-1
   const yenile = useCallback(() => istek<BugunVeri>('/bugun').then((v) => { setVeri(v); setHata(''); }).catch((e) => setHata(e.message)), []);
   useEffect(() => { void yenile(); }, [yenile, sayfa]);
   const git = (s: Sayfa) => setSayfa(s);
@@ -108,38 +105,15 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [deneme, setDeneme] = useState<DenemeVeri | null>(null);
   useEffect(() => { void istek<DenemeVeri>('/deneme/senaryolar').then(setDeneme).catch(() => setDeneme(null)); }, []);
   useEffect(() => { const f = (e: Event) => setSayfa((e as CustomEvent<Sayfa>).detail); window.addEventListener('sayfa-git', f); return () => window.removeEventListener('sayfa-git', f); }, []); // YG-1628
+  // EKS-1 (CEO 19.12.2026): LGM sol menüsü yalnız rolün asıl işi; erişimi olan diğer sayfalar İdari İşlemlerim altındaki "Diğer Sayfalarım" kutusunda.
+  const lgmM = lgm ? lgmMenusu({ roller: ben.roller, izinler: ben.izinler, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) }) : { ana: [] as MenuOgesi[], idari: [] as MenuOgesi[] };
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
-    { s: 'ana', ad: lgm ? 'Bugün' : 'Ana Sayfa', ik: '☀' },
-    ...(ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan')) ? [{ s: 'ceodiger' as Sayfa, ad: 'Diğer İşlerim', ik: '☰' }] : []), // CEO 18.12.2026: Bugün'den kalkan bölümler
-    ...(ben.roller.some((r) => r.rol_adi === 'Saha Koordinatörü') ? [{ s: 'saha' as Sayfa, ad: 'Saha', ik: '⚓' }] : []), // YG-1609 (A23)
-    ...(lgm ? [{ s: 'dosya' as Sayfa, ad: 'Dosyalar', ik: '▣' }, { s: 'nobet' as Sayfa, ad: 'Nöbet', ik: '✚' }, { s: 'acil' as Sayfa, ad: 'Acil', ik: '!' }] : []), // CEO 11.12.2026: Nöbet ve Acil ayrı
-    ...(veri?.vekaletler.some((v) => ['Operasyon Müdürü', 'Teknik Müdür'].includes(v.rol)) ? [{ s: 'atama' as Sayfa, ad: 'Atama', ik: '⇢' }] : []), // YG-1583, YG-1587: yalnız vekâlette
-    ...(rolde(KONU_ROLLERI.mali) ? [{ s: 'ticgosterge' as Sayfa, ad: 'Göstergeler ve Bütçe', ik: '▤' }] : []), // YG-1613, MOD-1
-    ...(ben.roller.some((r) => ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'].includes(r.rol_adi)) ? [{ s: 'tickapanis' as Sayfa, ad: 'Tahsilat ve Kapanış', ik: '₺' }] : []), // YG-1613
-    ...(lgm ? [{ s: 'ayarlar' as Sayfa, ad: 'Sistem Ayarları ve Parametreler', ik: '⚙' }] : []), // MOD-1: kataloglar ve sözlükler herkese açık
-    ...(rolde(KONU_ROLLERI.bt) ? [{ s: 'bt' as Sayfa, ad: 'Bilgi Güvenliği ve BT', ik: '⚿' }] : []),
-    ...(rolde(KONU_ROLLERI.hukuk) ? [{ s: 'hukuk' as Sayfa, ad: 'Hukuk, Uyum ve Denetim', ik: '§' }] : []),
-    ...(lgm ? [{ s: 'yonetim' as Sayfa, ad: 'Yönetim ve Raporlar', ik: '▥' }] : []), // MOD-1: haritalar, veri kalitesi ve sahiplik herkese açık
-    ...(rolde(KONU_ROLLERI.ik) ? [{ s: 'ik' as Sayfa, ad: 'İnsan Kaynakları ve İdari İşler', ik: '☺' }] : []),
-    ...(rolde(KONU_ROLLERI.paydas) ? [{ s: 'paydas' as Sayfa, ad: 'Müşteri ve Paydaş', ik: '◎' }] : []),
-    { s: 'sicil', ad: 'Firma Sicili', ik: '▦', izin: 'firma.kayit' },
-    { s: 'roller', ad: 'Rol Kataloğu', ik: '▤', izin: 'rol_katalogu.goruntule' },
-    { s: 'iz', ad: 'İşlem İzi', ik: '☰', izin: 'denetim_izi.goruntule' },
-    { s: 'erisimrol', ad: 'Erişim ve Rol', ik: '⚿', izin: 'erisim.uygula' },
-    { s: 'kurtarma', ad: 'Hesap Kurtarma', ik: '⚿', izin: 'hesap_kurtarma.ac' },
-    ...(lgm ? [{ s: 'erisim' as Sayfa, ad: 'Erişim Talebi', ik: '＋' }, { s: 'vekalet' as Sayfa, ad: 'Vekâlet', ik: '⇄' }, { s: 'duyuru' as Sayfa, ad: 'Duyuru Yayımla', ik: '📣' }, { s: 'toplanti' as Sayfa, ad: 'Toplantılar', ik: '▦' }, { s: 'periyodik' as Sayfa, ad: 'Periyodik İşler', ik: '↻' }, { s: 'egitim' as Sayfa, ad: 'Eğitim ve Akademi', ik: '🎓' }, { s: 'simulasyon' as Sayfa, ad: 'Simülasyon', ik: '▶' }] : []),
-    ...(ben.roller.some((r) => ['Hukuk, Risk ve Uyum Direktörü', 'Hukuk ve Uyum Uzmanı', 'Bilgi İşlem Uzmanı', 'Genel Müdür Yardımcısı', 'CEO', 'Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Operasyon Müdürü', 'Teknik Müdür'].includes(r.rol_adi)) ? [{ s: 'kvkk' as Sayfa, ad: 'KVKK ve Uyum', ik: '⚖' }] : []),
-    ...(ben.roller.some((r) => r.rol_adi === 'Müşteri ve Paydaş Gelişim Uzmanı') ? [{ s: 'ek2' as Sayfa, ad: 'Sigortacı Yetkilileri ve Onay Adresleri', ik: '✉' }] : []),
-    ...(ben.roller.some((r) => ['Muhasebe ve Finans Uzmanı'].includes(r.rol_adi)) ? [{ s: 'tedodeme' as Sayfa, ad: 'Çözüm Ortağı ve Tedarikçi Ödemeleri', ik: '₺' }] : []),
-    ...(ben.roller.some((r) => ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü'].includes(r.rol_adi)) ? [{ s: 'teklifperf' as Sayfa, ad: 'Teklif Performansı', ik: '▤' }, { s: 'teklifgecis' as Sayfa, ad: 'Teklif Statü Geçişleri', ik: '▤' }] : []),
-    ...(ben.roller.some((r) => ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü'].includes(r.rol_adi)) ? [{ s: 'eskalasyon' as Sayfa, ad: 'Beklemede Eskalasyonları', ik: '▤' }] : []),
-    ...(ben.roller.some((r) => ['Müşteri ve Paydaş Gelişim Uzmanı', 'Ticari İşler Direktörü'].includes(r.rol_adi)) ? [{ s: 'sozsure' as Sayfa, ad: 'Sözleşme Şartları', ik: '⏱' }] : []),
-    ...(ben.roller.some((r) => r.rol_adi === 'Teknik ve Operasyon Direktörü') ? [{ s: 'karnepar' as Sayfa, ad: 'Karne Parametreleri', ik: '⚙' }] : []),
+    ...(lgm ? lgmM.ana.map((m) => ({ ...m, s: m.s as Sayfa })) : [{ s: 'ana' as Sayfa, ad: 'Ana Sayfa', ik: '☀' }]),
     // EKS-7 (CEO 19.12.2026): dış kullanıcı menüsü en çok 3–4 öğe. Firma iş emirleri ana sayfadaki tek listede (EKS-4); İş Emirleri menüsü kalktı.
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'gunluk' as Sayfa, ad: 'Günlük Kayıt', ik: '✎' }, { s: 'kartela' as Sayfa, ad: 'Fiyat Kartelası', ik: '▤' }] : []),
     ...(ben.grup === 'Tedarikçi' ? [{ s: 'tedsiparis' as Sayfa, ad: 'Siparişler', ik: '▣' }, { s: 'tedteklif' as Sayfa, ad: 'Teklifler', ik: '▤' }] : []),
     ...(ysahip ? [{ s: 'belgelerim' as Sayfa, ad: 'Belgelerim', ik: '▤' }] : []), // EKS-4: Yeni Talep menüsü kalktı; ana sayfadaki tek "Talep / Hasar Bildir" düğmesi aynı formu açar
-    ...(lgm ? [{ s: 'bildirim' as Sayfa, ad: 'Bildirimler', ik: '🔔' }] : []), // EKS-7: dış kullanıcıda Bildirimler üst çubukta, tek dokunuş uzaklıkta
+    // EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta, tek dokunuş uzaklıkta.
     ...(deneme ? [{ s: 'deneme' as Sayfa, ad: 'Deneme Senaryoları', ik: '✓' }] : []), // DGR-2
     ...(ysahip && yyetkili ? [{ s: 'yetkilerim' as Sayfa, ad: 'Yetkilerim', ik: '✓' }] : []), // yat sahibinde Profil üst çubukta
     ...(ben.grup.startsWith('Broker') ? [{ s: 'yetkibelge' as Sayfa, ad: 'Yetki Belgeleri', ik: '▤' }] : []),
@@ -147,6 +121,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'kurum' as Sayfa, ad: 'Firma', ik: '▦' }] : ben.grup === 'Tedarikçi' || ben.grup.startsWith('Tesis') ? [{ s: 'kurum' as Sayfa, ad: 'Hesap', ik: '▦' }] : []),
   ];
   const b = veri?.okunmamisBildirim ?? 0;
+  const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
     ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <><SigortaAna ben={ben} /><DosyaHaritasi /></> : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />,
@@ -174,7 +149,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon /><YzSenaryo /></>,
     dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} /><DosyaArsivi /></>,
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
-    idari: <IdariIslemler ben={ben} />,
+    idari: <IdariIslemler ben={ben} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1
     kvkk: <KvkkEkrani />,
     ek2: <><SigortaEk2 /><SigortaHesaplari /><KurumsalTanim /></>, // SEK-1: sigortacı bölümleri bir arada, kurumsal müşteri tanımı sonda
     firmaisemri: <FirmaAna ben={ben} bolum="isemri" />,
@@ -192,8 +167,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     tedteklif: <TedarikciAna ben={ben} bolum="teklif" />,
     kurum: <KurumHesap baslik={ben.grup === 'İş Birliği Firması' ? 'Firma' : 'Hesap'} />,
     sicil: <FirmaSicil ben={ben} />,
-    nobet: <NobetAcil kisim="nobet" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />,
-    acil: <NobetAcil kisim="acil" cizelge={false} izinli={ben.izinler.includes('ihbar.kaydet')} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />,
+    nobet: nobetAcil, // EKS-1: Nöbet ve Acil tek sayfa; eski "acil" bağlantıları da aynı sayfayı açar
+    acil: nobetAcil,
     yardim: <DestekSayfasi lgm={lgm} />, // YG-1409–1412, YG-1504
     roller: <><h1>Rol Kataloğu</h1><Tablo<Rol> yol="/yetki/roller" baslik={['Rol', 'Birim', 'Kademe', 'Ayrıcalıklı', 'İş Amacı', 'Sahip Rol', 'Gözden Geçirme']} satir={(r) => [r.rol_adi, r.rol_sahibi_birim, r.kademe, r.ayricalikli_rol ? 'Evet' : 'Hayır', r.is_amaci ?? '—', r.sahip_rol ?? '—', r.gozden_gecirme_ay ? `${r.gozden_gecirme_ay} ay` : '—']} /><IzinTanimlari />{ben.izinler.includes('rol_katalogu.duzenle') && <RolTanimi />}</>,
     iz: <><DenetimArama /><h1>İşlem İzi</h1><p className="not">Son 100 kayıt. Bu görüntüleme de kayda geçmiştir.</p><Tablo<Iz> yol="/denetim/izler" baslik={['Zaman', 'Kullanıcı', 'İşlem', 'Sonuç', 'Açıklama']} satir={(r) => [tarih(r.olay_zamani), r.aktor, r.eylem, r.sonuc, r.gerekce]} /></>,
@@ -213,9 +188,9 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <div className="ara-satir">
         <input aria-label="Ara" placeholder={lgm ? 'Ara: Dosya No, Hasar Dosya No, Yat, Firma, Kişi' : 'Ara: Dosya No, Yat Adı'} onKeyDown={(e) => { const q = e.currentTarget.value.trim(); if (e.key === 'Enter' && q.length >= 2) { setAraQ(q); git('ara'); } }} />
         <div className="ara-bag">
-          {!lgm && <button className="ust-bag" onClick={() => git('bildirim')}><span className="ub-simge" aria-hidden="true">🔔</span> Bildirimler <em className={b > 0 ? 'sayi dolu' : 'sayi'} aria-label={`${b} okunmamış`}>{b}</em></button>}{/* EKS-7 */}
+          <button className="ust-bag" onClick={() => git('bildirim')}><span className="ub-simge" aria-hidden="true">🔔</span> Bildirimler <em className={b > 0 ? 'sayi dolu' : 'sayi'} aria-label={`${b} okunmamış`}>{b}</em></button>{/* EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta */}
           <button className="ust-bag" onClick={() => git('mesaj')}><span className="ub-simge" aria-hidden="true">✉</span> Mesajlar <em className={(veri?.okunmamisMesaj ?? 0) > 0 ? 'sayi dolu' : 'sayi'}>{veri?.okunmamisMesaj ?? 0}</em></button>
-          {lgm && <button className="ust-bag" onClick={() => git('idari')}>İdari İşlemlerim</button>}
+          {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} onClick={() => git('idari')}>İdari İşlemlerim</button>}
           <KuyrukGostergesi />
           <button className="ust-bag ub-uyari" onClick={() => setIhlal(!ihlal)}><span className="ub-simge" aria-hidden="true">⚠</span> Veri İhlali Bildir</button>
           <button className="ust-bag" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span> Profil</button>
