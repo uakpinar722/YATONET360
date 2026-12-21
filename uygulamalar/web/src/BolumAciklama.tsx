@@ -163,7 +163,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Durum Geçmişi": "Bu bölümde dosyanın statü ve aşama değişiklikleri zaman, gerekçe, yapan kişi ve sıradaki sorumlu rolle sırasıyla gösterilir; tamamlanan koşullar ve ilgili belgeler de yer alır.",
   "Durum Özeti": "Bu bölümde dosyanın tek bakışta durumu gösterilir: sonraki işlem, neden beklediği, önce tamamlanması gerekenler ve eksikler. Bekleyen onayın kimde olduğunu da buradan görürsünüz.",
   "Durum Sözlüğü": "Bu bölümde kayıt türlerindeki durumların iş anlamı, yetkili rolü ve izinli geçişleri listelenir; tanımsız durumlar, çakışan anlamlar ve son 90 gündeki izinsiz geçişler ayrıca gösterilir. Yetkiliyseniz Düzenle ile tanımı güncelleyip Kaydet dersiniz; gerekli durumlarda değişiklik CEO onayına gider.",
-  "Duyurularım": "Bu bölümde size yayımlanan duyurular başlık, hedef kitle, durum ve okunma bilgisiyle listelenir. Okunması zorunlu duyurular onayınızı bekler.",
+  "Duyurularım": "Bu bölümde hazırladığınız duyurular başlık, hedef kitle, durum ve okunma bilgisiyle listelenir. Onaya gönderdiğiniz duyuru onaylanınca Yayında, reddedilince Reddedildi olarak görünür.",
   "Düğmeler: Basınca Ne Olur": "Bu bölümde rolünüzün ekranındaki her düğmeye basınca ne olduğu kısaca açıklanır: kayda geçme, onaya gitme veya bildirim gönderme gibi.",
   "E-postalar": "Bu bölümde dosyaya aktarılmış e-postalar listelenir; alındığı ve dosyaya aktarıldığı saat ayrı gösterilir. Sigorta bildiriminden oluşan açılış taslağını, açılan ihbarın talep numarasıyla veya kapatma gerekçesiyle sonuçlandırırsınız.",
   "Eğilim (Son 12 Ay)": "Bu bölümde son 12 ayda aylık açılan ve kapanan dosya sayıları ile net süre medyanı gösterilir; belirgin kırılmalar işaretlenir.",

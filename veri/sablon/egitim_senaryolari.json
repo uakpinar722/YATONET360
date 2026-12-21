@@ -23922,7 +23922,7 @@
  {
   "kod": "EGT-IK-06",
   "ad": "İç Duyuru, Özel Gün Rızası ve Haber Duyurusu",
-  "ozet": "İç duyurunun yalnız Müdür ve üstü kademece yayımlanmasını, özel gün gösteriminde açık rıza şartını ve haberin yalnız çalışanın kendisince duyurulmasını uygular.",
+  "ozet": "İç duyuru taslağının Onaya Gönder ile Ticari İşler Direktörüne sunulmasını, özel gün gösteriminde açık rıza şartını ve haberin yalnız çalışanın kendisince duyurulmasını uygular.",
   "sira": 290,
   "sure_dk": 15,
   "dosya": {
@@ -23939,10 +23939,10 @@
     "secenekler": [
      {
       "metin": "İç duyuruyu kendim doğrudan yayımlarım.",
-      "durdurur": "Duyuru yayımlama yetkiniz bulunmamaktadır; sistem işlemi durdurdu."
+      "durdurur": "Uzman duyuruyu doğrudan yayımlayamaz; ekranınızda Yayımla yerine Onaya Gönder düğmesi bulunur ve sistem işlemi durdurdu."
      },
      {
-      "metin": "Duyuru metnini hazırlayıp Ticari İşler Direktörüne iletirim; LGM içi duyuruyu Müdür ve üstü kademe yayımlar.",
+      "metin": "Duyuru taslağını Duyuru Yayımla sayfasında hazırlayıp “Onaya Gönder” ile Ticari İşler Direktörünün onayına sunarım; duyuru onaydan sonra yayımlanır.",
       "dogru": true
      },
      {
@@ -23952,7 +23952,7 @@
       "metin": "Dosya Sorumlusuna yayımlatırım."
      }
     ],
-    "aciklama": "Duyuruyu yalnız Müdür ve üstü kademe (Müdür, Direktör, GMY, CEO) yayımlar; LGM içi duyuru doğrudan yayımlanır, dış kullanıcıları kapsayan duyuru bir üst kademe onayına gider. İç duyurularda modül sahibi İnsan Kaynakları Uzmanıdır ve yayımlanan duyurudan bilgilenir.",
+    "aciklama": "Uzman duyuru taslağını hazırlar ve “Onaya Gönder” ile bağlı olduğu Direktörün onayına sunar; duyuru Direktör onaylayınca yayımlanır, reddedilen duyuru yayımlanmaz. Müdür ve üstü kademe (Müdür, Direktör, GMY, CEO) LGM içi duyuruyu doğrudan yayımlar; dış kullanıcıları kapsayan duyuru bir üst kademe onayına gider. İç duyurularda modül sahibi İnsan Kaynakları Uzmanıdır ve yayımlanan duyurudan bilgilenir.",
     "kaynak": "YG-561; YG-562; İnsan Kaynakları Uzmanı görev tanımı, Sürekli"
    },
    {
@@ -47084,7 +47084,7 @@
  {
   "kod": "EGT-HM-29",
   "ad": "Dış Duyurunun Onayı ve Tanıtım Duyurusu",
-  "ozet": "Strateji ve Paydaş İlişkileri Direktörünün dış duyurusunu onaylamayı, kendi dış duyurusunu Direktöre göndermeyi, tanıtım duyurusunun hedef kitlesini ve duyuru metninin sınırlarını uygular.",
+  "ozet": "Strateji ve Paydaş İlişkileri Direktörünün dış duyurusunu onaylamayı, kendi dış duyurusunu CEO onayına göndermeyi, tanıtım duyurusunun hedef kitlesini ve duyuru metninin sınırlarını uygular.",
   "sira": 488,
   "sure_dk": 15,
   "dosya": {
@@ -47120,7 +47120,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Dış kullanıcıları kapsadığı için “Onaya Gönder” ile Strateji ve Paydaş İlişkileri Direktörünün onayına sunarım.",
+      "metin": "Dış kullanıcıları kapsadığı için “Onaya Gönder” ile CEO onayına sunarım.",
       "dogru": true
      },
      {
@@ -47130,7 +47130,7 @@
       "metin": "Strateji ve Paydaş İlişkileri Direktörüne onaylatırım."
      }
     ],
-    "aciklama": "Genel Müdür Yardımcısı LGM personeline yönelik kendi duyurusunu yayımlar; dış kullanıcıları kapsayan kendi duyurusu Strateji ve Paydaş İlişkileri Direktörünün onayına gider.",
+    "aciklama": "Genel Müdür Yardımcısı LGM personeline yönelik kendi duyurusunu yayımlar; dış kullanıcıları kapsayan kendi duyurusu bir üst makam olan CEO onayına gider, alt kademeye onaylatılmaz.",
     "kaynak": "YG-561; YG-1700"
    },
    {
@@ -48002,14 +48002,14 @@
       "metin": "Duyuruyu tek tek e-postayla gönderirim."
      },
      {
-      "metin": "Duyuru Talebi ile başlık, metin, ek, hedef kitle, yayın ve bitiş tarihi, zorunlu okuma ve okunma raporunu girer, Strateji ve Paydaş İlişkileri Direktörüne yayımlanmak üzere iletirim.",
+      "metin": "Duyuru Talebi ile başlık, metin, ek, hedef kitle, yayın ve bitiş tarihi, zorunlu okuma ve okunma raporunu girer, “Onaya Gönder” ile Strateji ve Paydaş İlişkileri Direktörünün onayına sunarım.",
       "dogru": true
      },
      {
       "metin": "Duyuruyu kendim yayımlarım."
      }
     ],
-    "aciklama": "Müşteri ve Paydaş Gelişim Uzmanı Duyuru Talebi alanlarıyla hazırlar; kendi hazırladığı dış duyuruyu onaylayamaz.",
+    "aciklama": "Müşteri ve Paydaş Gelişim Uzmanı duyuru taslağını Duyuru Talebi alanlarıyla hazırlar ve “Onaya Gönder” ile Strateji ve Paydaş İlişkileri Direktörüne sunar; duyuru Direktör onaylayınca yayımlanır.",
     "kaynak": "Ek II §10.7; YG-560; YG-1746"
    },
    {
@@ -48019,17 +48019,17 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Taslağı Strateji ve Paydaş İlişkileri Direktörüne yayımlanmak üzere iletirim; LGM personeline yönelik duyuruyu Müdür ve üstü yayımlar.",
+      "metin": "Taslağı “Onaya Gönder” ile Strateji ve Paydaş İlişkileri Direktörünün onayına sunarım; iç duyuru da Direktör onayından sonra yayımlanır.",
       "dogru": true
      },
      {
       "metin": "İç duyuru olduğu için kendim yayımlarım."
      },
      {
-      "metin": "Taslağı Strateji ve Paydaş İlişkileri Direktörüne gönderirim."
+      "metin": "Taslağı İnsan Kaynakları Uzmanına yayımlatırım."
      }
     ],
-    "aciklama": "Yalnız LGM personeline yönelik duyuruyu Müdür ve üstü yayımlar; Müşteri ve Paydaş Gelişim Uzmanı LGM içi duyuruyu yayımlamaz.",
+    "aciklama": "Uzmanın hazırladığı duyuru, LGM içi olsa da, bağlı olduğu Direktörün onayından sonra yayımlanır; Müşteri ve Paydaş Gelişim Uzmanı duyuruyu doğrudan yayımlamaz ve başka bir uzmana yayımlatamaz.",
     "kaynak": "YG-561; YG-1746; YG-1698"
    },
    {
@@ -48391,11 +48391,11 @@
       "metin": "Vekil olduğum için duyuruyu kendim onaylayıp yayımlarım."
      },
      {
-      "metin": "Taslağı Genel Müdür Yardımcısına iletirim; uzman duyuru yayımlayamaz, Direktör yokken yayın kararı Genel Müdür Yardımcısındadır.",
+      "metin": "Taslağı “Onaya Gönder” ile gönderirim; uzman duyuruyu doğrudan yayımlayamaz, Direktör yokken ve vekâletim yalnız hazırlık olduğundan onay Genel Müdür Yardımcısına düşer.",
       "dogru": true
      }
     ],
-    "aciklama": "Müşteri ve Paydaş Gelişim Uzmanı duyuru yayımlayamaz ve kendi hazırladığı taslağı onaylayamaz; Direktör yokken dış duyuru kararı Genel Müdür Yardımcısındadır.",
+    "aciklama": "Müşteri ve Paydaş Gelişim Uzmanı duyuruyu doğrudan yayımlayamaz ve kendi hazırladığı taslağı onaylayamaz; taslak “Onaya Gönder” ile Direktör makamına gider, Direktör yokken onay Genel Müdür Yardımcısına düşer.",
     "kaynak": "Rol Görev Tanımı Yetkisi olmayanlar ve Olay bazlı; YG-1699"
    }
   ]

@@ -31,6 +31,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
 
   // YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü doğrudan yayımlar; dış kapsamda bir üst kademe onaylar; CEO onaysızdır.
+  // SNR-K1 (CEO 21.12.2026, R01 dersleri): Uzman duyuru taslağını hazırlayıp onaya gönderir; her kapsamda bağlı olduğu Direktör onaylayınca yayımlanır.
   // YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan BT ve Firma Yönetimi Direktörü onayına sunulur.
   s.post('/surum-notu', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { surum?: string; notlar?: string; acil?: boolean; bilet?: string };
@@ -71,10 +72,10 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     const roller = await kullaniciRolleri(b.db, o.kullanici);
     const ceo = roller.some((r) => r.rol_adi === 'CEO');
     const ust = roller.find((r) => UST_KADEME.has(r.kademe));
-    const hazirlayabilir = ust || roller.some((r) => r.kademe === 'Müdür Yardımcısı');
-    if (!hazirlayabilir) return y.code(403).send({ hata: 'Duyuru yayımlama yetkiniz bulunmamaktadır.' });
-    if (kapsam === 'LGM' && !ust) return y.code(403).send({ hata: 'Yalnız LGM personeline yönelik duyuruyu Müdür ve üstü kademe yayımlar.' });
-    const dogrudan = ceo || kapsam === 'LGM';
+    const uzman = ust ? undefined : roller.find((r) => r.kademe === 'Uzman'); // SNR-K1: R01'de Müdür Yardımcısı kademesi yok
+    const hazirlayan = ust ?? uzman;
+    if (!hazirlayan) return y.code(403).send({ hata: 'Duyuru hazırlama yetkiniz bulunmamaktadır.' });
+    const dogrudan = ceo || (kapsam === 'LGM' && Boolean(ust));
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
@@ -83,7 +84,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
         [baslik.trim(), govde?.trim() || null, Boolean(zorunlu), kapsam, o.kullanici, bitis || null, dogrudan ? 'Yayında' : 'Onay Bekliyor', tur ?? 'Genel', liste(hedefGruplar), hRol, liste(hedefBirimler), yayinBaslangic || null, baslikEn?.trim() || null, govdeEn?.trim() || null, ekBelge && /^[0-9a-f-]{36}$/.test(ekBelge) ? ekBelge : null, liste(hedefBolgeler), tur === 'Diğer' ? turAciklamasi : null]); // YG-560
       const id = rows[0].kimlik as string;
       if (!dogrudan) {
-        const kart = await kartAc(c, { tur: 'Duyuru Yayımı', baslik: `Dış Duyuru Onayı · ${baslik.trim()}`, ozet: govde?.trim() || undefined, hazirlayan: o.kullanici, zincir: [await onayMakami(c, (ust ?? roller[0]!).kimlik)], nesneTuru: 'duyuru', nesneKimligi: id });
+        const kart = await kartAc(c, { tur: 'Duyuru Yayımı', baslik: `${kapsam === 'LGM' ? 'Duyuru Onayı' : 'Dış Duyuru Onayı'} · ${baslik.trim()}`, ozet: govde?.trim() || undefined, hazirlayan: o.kullanici, zincir: [await onayMakami(c, hazirlayan.kimlik)], nesneTuru: 'duyuru', nesneKimligi: id });
         await c.query(`UPDATE duyuru SET is_karti_ref = $2 WHERE kimlik = $1`, [id, kart]);
       }
       { const sahip = kapsam === 'LGM' ? 'İnsan Kaynakları Uzmanı' : 'Müşteri ve Paydaş Gelişim Uzmanı'; const sr = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [sahip])).rows[0]?.kimlik; // YG-562
@@ -107,13 +108,17 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!;
     if (o.grup !== 'LGM İç Rolü') return { kapsamlar: [], onaysiz: [] };
     const roller = await kullaniciRolleri(b.db, o.kullanici);
-    const ust = roller.some((r) => UST_KADEME.has(r.kademe));
+    const ust = roller.find((r) => UST_KADEME.has(r.kademe));
+    const uzman = ust ? undefined : roller.find((r) => r.kademe === 'Uzman');
     // YG-560: hedefleme seçenekleri (kullanıcı grubu, rol, birim).
     const secenek = { gruplar: (await b.db.query(`SELECT DISTINCT kullanici_grubu g FROM kullanici_hesabi WHERE kullanici_grubu <> 'Sistem/Hizmet Hesabı' ORDER BY 1`)).rows.map((r) => r.g as string),
       roller: (await b.db.query(`SELECT rol_adi FROM rol WHERE rol_durumu = 'Aktif' ORDER BY 1`)).rows.map((r) => r.rol_adi as string), birimler: (await b.db.query(`SELECT DISTINCT rol_sahibi_birim b FROM rol ORDER BY 1`)).rows.map((r) => r.b as string), bolgeler: (await b.db.query(`SELECT bolge FROM bolge_katsayisi ORDER BY bolge`)).rows.map((r) => r.bolge as string) }; // YG-560 bölgeler
     if (roller.some((r) => r.rol_adi === 'CEO')) return { kapsamlar: KAPSAM, onaysiz: KAPSAM, ...secenek };
-    if (ust) return { kapsamlar: KAPSAM, onaysiz: ['LGM'], ...secenek };
-    return roller.some((r) => r.kademe === 'Müdür Yardımcısı') ? { kapsamlar: ['Dış', 'Tümü'], onaysiz: [], ...secenek } : { kapsamlar: [], onaysiz: [] };
+    // SNR-K1: onaya giden duyurunun onay makamı ekranda adıyla yazılır (Uzman → bağlı Direktör; Direktör → Genel Müdür Yardımcısı).
+    const makamAdi = async (rol: string) => (await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [await onayMakami(b.db, rol)])).rows[0]?.rol_adi as string;
+    if (ust) return { kapsamlar: KAPSAM, onaysiz: ['LGM'], onaylayan: await makamAdi(ust.kimlik), ...secenek };
+    if (uzman) return { kapsamlar: KAPSAM, onaysiz: [], onaylayan: await makamAdi(uzman.kimlik), ...secenek };
+    return { kapsamlar: [], onaysiz: [] };
   });
 
   // YG-560: okunma oranı. Hedef kitle zorunlu duyuruda kapsamdaki aktif hesaplardır.

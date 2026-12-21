@@ -27,22 +27,22 @@ The left menu holds only the main work of the role; the other pages you can acce
 ### Accounting and Finance Specialist
 
 - **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · KVKK and Compliance · System Settings and Parameters · Quotation Performance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · KVKK and Compliance · System Settings and Parameters · Quotation Performance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Human Resources Specialist
 
 - **Left Menu**: Today · Human Resources and Administrative Affairs · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Administrative Affairs Specialist
 
 - **Left Menu**: Today · Human Resources and Administrative Affairs · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · Legal, Compliance and Audit · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Files · Legal, Compliance and Audit · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### IT Specialist
 
 - **Left Menu**: Today · Information Security and IT · Access and Role · Account Recovery · On-Call and Emergency · Role Catalogue · System Settings and Parameters
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Audit Trail · KVKK and Compliance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Audit Trail · KVKK and Compliance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Legal, Risk and Compliance Director
 
@@ -52,17 +52,17 @@ The left menu holds only the main work of the role; the other pages you can acce
 ### Legal and Compliance Specialist
 
 - **Left Menu**: Today · Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Files · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Risk Specialist
 
 - **Left Menu**: Today · Files · Legal, Compliance and Audit · Audit Trail · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Information Security and IT · Human Resources and Administrative Affairs · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Information Security and IT · Human Resources and Administrative Affairs · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Quality Specialist
 
 - **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Strategy and Stakeholder Relations Director
 
@@ -72,12 +72,12 @@ The left menu holds only the main work of the role; the other pages you can acce
 ### Customer and Stakeholder Development Specialist
 
 - **Left Menu**: Today · Files · Customer and Stakeholder · On-Call and Emergency · Insurer Authorised Persons and Approval Addresses · Contract Terms
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Stakeholder Management Specialist
 
 - **Left Menu**: Today · Company Register · Customer and Stakeholder · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Technical and Operations Director
 
@@ -112,7 +112,7 @@ The left menu holds only the main work of the role; the other pages you can acce
 ### Procurement Specialist
 
 - **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ## A1 Yacht Owner
 
@@ -1133,7 +1133,7 @@ On this page you see at a glance emergencies, reputational risk, your work with 
 
 ### Approvals
 
-On this page you decide on complaint objections and approve external announcements and the monthly insurance performance report.
+On this page you decide complaint objections and approve announcements sent for approval by the specialists and the monthly insurance performance report.
 
 ### Product and Help
 
@@ -1572,7 +1572,7 @@ On this page you handle stakeholder records, the account recovery check for orga
 
 ### Contact
 
-On this page you assess social media reports and follow consent and İYS records; announcements are published only by the Manager level and above.
+On this page you assess social media notifications and monitor consent and IYS records; you prepare an announcement draft on the Publish Announcement page and submit it with Submit for Approval to the Strategy and Stakeholder Relations Director; the announcement is published after approval.
 
 ### Insurance and Reports
 

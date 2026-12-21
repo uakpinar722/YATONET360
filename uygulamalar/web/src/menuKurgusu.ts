@@ -48,8 +48,8 @@ export const KONU_ROLLERI = {
   eskalasyon: [CEO, GMY, TOD, OPM],
   sozsure: [MPG, TID],
 } as const;
-/** YG-560, YG-561: duyuruyu Müdür ve üstü kademe yayımlar (Müdür Yardımcısı yalnız dış kapsamı onaya gönderir); sunucu kuralıyla aynı. */
-const DUYURU_KADEME = ['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müdür', 'Müdür Yardımcısı'];
+/** YG-560, YG-561: duyuruyu Müdür ve üstü kademe yayımlar; SNR-K1 (CEO 21.12.2026): Uzman taslağı hazırlar ve bağlı olduğu Direktörün onayına gönderir; sunucu kuralıyla aynı. */
+const DUYURU_KADEME = ['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müdür', 'Uzman'];
 
 type Ana = readonly string[] | 'hepsi' | ((adlar: string[]) => boolean);
 /** EKS12-T2: dosya işi olmayan roller; bu rollerin dışında bir etkin rolü olan kişide Dosyalar sol menüde kalır. */

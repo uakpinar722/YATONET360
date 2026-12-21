@@ -3,7 +3,7 @@
 ## Bilgi İşlem Uzmanı
 
 - **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Erişim ve Rol · Hesap Kurtarma · Nöbet ve Acil · Rol Kataloğu · Sistem Ayarları ve Parametreler
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · İşlem İzi · KVKK ve Uyum · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · İşlem İzi · KVKK ve Uyum · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A32 Bilgi İşlem Uzmanı**: Bugün · Destek Kuyruğu · Hesap Kurtarma · Cihaz ve Raporlar · Erişim ve Rol · Ayrıcalıklı İşlem · Yedek ve İzleme · Erişim İncelemesi · İnceleme ve Kapanış
 
 ## Broker, Acente, Yat Brokeri, Kaptan
@@ -38,7 +38,7 @@
 ## Hukuk ve Uyum Uzmanı
 
 - **Sol Menü**: Bugün · Hukuk, Uyum ve Denetim · KVKK ve Uyum · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A50 Hukuk ve Uyum Uzmanı**: Bugün · KVKK · Sözleşmeler · İmha ve Mevzuat · Olay ve Destek · Vekâlet
 
 ## Hukuk, Risk ve Uyum Direktörü
@@ -50,19 +50,19 @@
 ## İdari İşler Uzmanı
 
 - **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A30 İdari İşler Uzmanı**: Bugün · Talepler · Sipariş Hazırlama · Siparişler · Zimmet · Varlık ve Cihaz · Sözleşme ve Bütçe
 
 ## İnsan Kaynakları Uzmanı
 
 - **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A28 İnsan Kaynakları Uzmanı**: Bugün · İzin Kontrolü · Personel ve Akademi · Personel · Puantaj ve Karne
 
 ## Kalite Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A42 Kalite Uzmanı**: Bugün · Kontrol · Uygunsuzluk · Kabul ve Kapanış · Kalite Planı · Kayıt Disiplini · Uygunsuzluk ve Veri · Kalibrasyon ve Belge Kataloğu · Göstergeler · Takvim · Vekâlet
 
 ## Kurumsal Müşteri Kullanıcısı
@@ -72,7 +72,7 @@
 ## Muhasebe ve Finans Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · KVKK ve Uyum · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · KVKK ve Uyum · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A22 Muhasebe ve Finans Uzmanı**: Bugün · Teklif ve Proforma · Ödeme Hazırlığı · Tahsilat ve Mutabakat
 
 ## Müşteri Portal Kullanıcısı
@@ -83,7 +83,7 @@
 ## Müşteri ve Paydaş Gelişim Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Müşteri ve Paydaş · Nöbet ve Acil · Sigortacı Yetkilileri ve Onay Adresleri · Sözleşme Şartları
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A52 Müşteri ve Paydaş Gelişim Uzmanı**: Bugün · Talepler · Şikâyetler · Paydaşlar · İletişim · Sigorta ve Raporlar · Vekâlet
 
 ## Operasyon Müdürü
@@ -95,13 +95,13 @@
 ## Paydaş Yönetimi Uzmanı
 
 - **Sol Menü**: Bugün · Firma Sicili · Müşteri ve Paydaş · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A36 Paydaş Yönetimi Uzmanı**: Bugün · Başvuru ve Kayıt · Başvuru ve Ön İnceleme · Ağa Kabul ve Aktivasyon · Belgeler · Statü · Statü ve Askı · Hesap · Sicil Kalitesi · Sicil ve Gözden Geçirme · Performans ve Denetim · Kapasite ve Kapsama · Vekâlet
 
 ## Risk Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Hukuk, Uyum ve Denetim · İşlem İzi · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · İnsan Kaynakları ve İdari İşler · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · İnsan Kaynakları ve İdari İşler · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A46 Risk Uzmanı**: Bugün · Çalışma İzni Takibi · Olay ve Ramak Kala · Eğitim ve Saha · Rapor ve Kayıtlar · Denetim Programı · Denetimlerim · Dosya Örneklemi · Mali Kontrol · Bulgular ve Rapor · Rapor İnceleme · Bulgu Takibi · CEO Raporları · Vekâlet
 
 ## Saha Koordinatörü
@@ -124,7 +124,7 @@
 ## Tedarik Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 - **A18 Tedarik Uzmanı**: Bugün · Malzeme Talepleri · Talep Dağıtımı · Teklif Karşılaştırma · Siparişlerim · Malzeme Giriş Kabulü · Kaynak ve Risk · Ekip · Müdürlük
 
 ## Tedarikçi Kullanıcısı

@@ -1984,7 +1984,7 @@
 },
 {
 "t": "m",
-"m": "İç duyuruların süreç sahibidir; yalnız LGM personeline yönelik Duyuru Talebi ile hazırlar ve Ticari İşler Direktörünün onayına sunar, onaylanan duyuruyu yayımlar."
+"m": "İç duyuruların süreç sahibidir; yalnız LGM personeline yönelik duyuru taslağını Duyuru Talebi ile hazırlar ve “Onaya Gönder” ile Ticari İşler Direktörünün onayına sunar; duyuru onaylanınca yayımlanır, Uzman doğrudan yayımlamaz."
 },
 {
 "t": "m",

@@ -27,22 +27,22 @@ Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar 
 ### Muhasebe ve Finans Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · KVKK ve Uyum · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · KVKK ve Uyum · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### İnsan Kaynakları Uzmanı
 
 - **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### İdari İşler Uzmanı
 
 - **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Bilgi İşlem Uzmanı
 
 - **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Erişim ve Rol · Hesap Kurtarma · Nöbet ve Acil · Rol Kataloğu · Sistem Ayarları ve Parametreler
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · İşlem İzi · KVKK ve Uyum · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · İşlem İzi · KVKK ve Uyum · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Hukuk, Risk ve Uyum Direktörü
 
@@ -52,17 +52,17 @@ Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar 
 ### Hukuk ve Uyum Uzmanı
 
 - **Sol Menü**: Bugün · Hukuk, Uyum ve Denetim · KVKK ve Uyum · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Risk Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Hukuk, Uyum ve Denetim · İşlem İzi · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · İnsan Kaynakları ve İdari İşler · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · İnsan Kaynakları ve İdari İşler · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Kalite Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Strateji ve Paydaş İlişkileri Direktörü
 
@@ -72,12 +72,12 @@ Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar 
 ### Müşteri ve Paydaş Gelişim Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Müşteri ve Paydaş · Nöbet ve Acil · Sigortacı Yetkilileri ve Onay Adresleri · Sözleşme Şartları
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Paydaş Yönetimi Uzmanı
 
 - **Sol Menü**: Bugün · Firma Sicili · Müşteri ve Paydaş · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Teknik ve Operasyon Direktörü
 
@@ -112,7 +112,7 @@ Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar 
 ### Tedarik Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ## A1 Yat Sahibi
 
@@ -1133,7 +1133,7 @@ Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onay�
 
 ### Onaylar
 
-Bu sayfada şikâyet itirazlarını karara bağlar, dış duyuruyu ve aylık sigorta performans raporunu onaylarsınız.
+Bu sayfada şikâyet itirazlarını karara bağlar, uzmanların onaya gönderdiği duyuruyu ve aylık sigorta performans raporunu onaylarsınız.
 
 ### Ürün ve Yardım
 
@@ -1572,7 +1572,7 @@ Bu sayfada paydaş kayıtlarını, kurum kullanıcılarının hesap kurtarma kon
 
 ### İletişim
 
-Bu sayfada sosyal medya bildirimlerini değerlendirir, rıza ve İYS kayıtlarını izlersiniz; duyuruyu yalnız Müdür ve üstü kademe yayımlar.
+Bu sayfada sosyal medya bildirimlerini değerlendirir, rıza ve İYS kayıtlarını izlersiniz; duyuru taslağını Duyuru Yayımla sayfasında hazırlar ve Onaya Gönder ile Strateji ve Paydaş İlişkileri Direktörüne sunarsınız, duyuru onaydan sonra yayımlanır.
 
 ### Sigorta ve Raporlar
 
