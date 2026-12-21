@@ -495,6 +495,23 @@ describe('Beklemede (YG-068, YG-069, YG-070, YG-1491)', () => {
     expect((await ist('POST', `/api/beklemede/${r.json().kimlik}/karar`, await gir('opm'), { karar: 'Devam' })).statusCode).toBe(409); // DNT-42: karar bir kez verilir
     expect((await sup.query(`SELECT statu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].statu).toBe('Kontrollü Askıda');
   });
+  it('EKS11-K6: 45. gün kartını tutan Operasyon Müdürü kararı dosyanın Beklemede İşareti bölümünden verir; kart kapanır', async () => {
+    const d = await hazir(); const id = (await bek(d.kimlik)).json().kimlik;
+    await sup.query(`UPDATE beklemede_isareti SET olusturma_zamani = now() - interval '46 days' WHERE kimlik = $1`, [id]);
+    await beklemedeIsle(db);
+    const kart = (await sup.query(`SELECT k.durum, r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.sahip_rol_ref WHERE k.tur = 'Beklemede 45. Gün Kararı' AND k.nesne_kimligi = $1`, [id])).rows[0];
+    expect(kart).toMatchObject({ durum: 'Bekliyor', rol_adi: 'Operasyon Müdürü' });
+    const opm = (await ist('GET', `/api/dosya/${d.kimlik}`, await gir('opm'))).json();
+    expect(opm.izinler).toContain('dosya.ata.operasyon'); // düğmeler yalnız bu izinde çıkar
+    expect(opm.bekleme.find((b: any) => b.kimlik === id).karar45_bekliyor).toBe(true);
+    expect((await ist('GET', `/api/dosya/${d.kimlik}`, await gir('ds'))).json().izinler).not.toContain('dosya.ata.operasyon');
+    expect((await ist('POST', `/api/beklemede/${id}/karar`, await gir('opm'), { karar: 'Devam' })).statusCode).toBe(200);
+    expect((await sup.query(`SELECT durum FROM is_karti WHERE tur = 'Beklemede 45. Gün Kararı' AND nesne_kimligi = $1`, [id])).rows[0].durum).toBe('Tamamlandı');
+    const sonra = (await ist('GET', `/api/dosya/${d.kimlik}`, await gir('opm'))).json().bekleme.find((b: any) => b.kimlik === id);
+    expect(sonra).toMatchObject({ karar45_bekliyor: false, gun45_karari: 'Devam', kaldirilma_zamani: null });
+    expect((await sup.query(`SELECT statu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].statu).toBe('Aktif');
+    await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]); // sonraki testlerde kişi kapasitesi dolmasın
+  });
   it('uzatma 15 gün; ilk üçü Operasyon Müdürü, 4. uzatma Direktör', async () => {
     const d = await hazir(); const id = (await bek(d.kimlik)).json().kimlik; const c = await gir('ds');
     expect((await ist('POST', `/api/beklemede/${id}/uzat`, c, {})).statusCode).toBe(400);

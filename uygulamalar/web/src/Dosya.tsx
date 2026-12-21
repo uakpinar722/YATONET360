@@ -51,7 +51,7 @@ interface IhbarSatir { kimlik: string; talep_no: string; statu: string; ilk_sini
 interface DosyaSatir { kimlik: string; dosya_no: string; statu: string; asama: string | null; oncelik: string; konum: string; yat_adi: string; dosya_sorumlusu: string | null; beklemede: string | null; sonraki_son: string | null }
 interface Sure { tur: string; baslangic: string; bitis: string; kaydirma_notu: string | null; tamamlanma: string | null; renk: 'yeşil' | 'sarı' | 'kırmızı' | null; baslangic_olayi?: string | null; sure_birimi?: string; sozlesme?: string | null }
 interface Ekip { kimlik: string; rol: string; ad_soyad: string; kullanici: string }
-interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_durur: boolean; uzatma_sayisi: number; olusturma_zamani: string; kaldirilma_zamani: string | null; sorumlu: string }
+interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_durur: boolean; uzatma_sayisi: number; olusturma_zamani: string; kaldirilma_zamani: string | null; sorumlu: string; gun45_karari?: string | null; karar45_bekliyor?: boolean }
 interface Konu { kimlik: string; surum?: number; konu_no: string; baslik: string; statu: string; hedef_tarih: string; sahip: string; gecikmis: boolean; asama?: string | null; kabul_olcutu?: string | null; gerekli_belge?: string | null; konu_turu?: string }
 interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: string | null; ureten?: string; paylasim?: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
 interface DosyaAyrinti extends DosyaSatir {
@@ -492,7 +492,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <IsEmriSec dosya={id} deger={yIe} degisti={setYIe} kimlik="b-yie" /><UretenSec dosya={id} deger={yUr} degisti={setYUr} kimlik="b-yur" />
         <label htmlFor="b-y">Belge Yükle</label><input id="b-y" type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yap(() => yukleBelge(f)); }} />
       </Blok>
-      {d.statu !== 'Kapalı' && <Blok baslik="Beklemede İşareti">
+      {d.statu !== 'Kapalı' && <Blok anahtar="Dosya Beklemede İşareti" baslik="Beklemede İşareti">
+        {d.izinler.includes('dosya.ata.operasyon') && acikBekleme.filter((b) => b.karar45_bekliyor).map((b) => <Gun45Karar key={b.kimlik} b={b} yap={yap} />)}{/* EKS11-K6 */}
         <div className="yan"><label htmlFor="k-n">Neden</label><select id="k-n" value={bNeden} onChange={(e) => setBNeden(e.target.value)}>{BEKLEME.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="k-s">Sorumlu</label><select id="k-s" value={bSorumlu} onChange={(e) => setBSorumlu(e.target.value)}><option value="">Seçiniz</option>{[...new Map(d.ekip.map((e) => [e.kullanici, e])).values()].map((e) => <option key={`${e.rol}-${e.kullanici}`} value={e.kullanici}>{e.rol} ({e.ad_soyad})</option>)}</select>
         <label htmlFor="k-t">Hedef Tarih</label><input id="k-t" type="date" value={bTarih} onChange={(e) => setBTarih(e.target.value)} /></div>
@@ -579,6 +580,24 @@ const CEKILEMEDI = ['Denize bakıyor / bağlı taraf', 'Yat suda, su altı gör�
 const KAPANMA = ['Tamamlandı', 'Sigortaca Onaylanmayan', 'Müşteri Vazgeçti', 'Müşteri Vazgeçti – Yanıt Alınamadı', 'Hükmi Tam Ziya', 'Tam Ziya', 'Birleştirildi', 'Hatalı Açılış', 'Devredildi'];
 
 /** YG-175, YG-1425: garanti kapsam kararı; iyi niyet tutarına göre GMY veya CEO onayına gider. */
+/**
+ * EKS11-K6 (CEO 21.12.2026): 45. gün karar kartı Beklemede İşareti bölümüne götürür; karar burada verilir (/beklemede/:id/karar).
+ * Düğmeler yalnız sunucunun karar yetkisi verdiği rolde (dosya.ata.operasyon) ve kart açıkken çıkar; kart sunucuda kararla kapanır.
+ * Kontrollü Askıda kararında sunucu yeniden başlama koşulunu zorunlu tutar (BLD-10 ile yat sahibine iletilir).
+ */
+function Gun45Karar({ b, yap }: { b: Bekleme; yap: (f: () => Promise<any>) => Promise<void> }) {
+  const [kosul, setKosul] = useState('');
+  const ver = (karar: string) => void yap(() => istek(`/beklemede/${b.kimlik}/karar`, karar === 'Kontrollü Askıda' ? { karar, kosul: kosul.trim() } : { karar }));
+  return (
+    <div className="uyari" role="group" aria-label="45. Gün Kararı">
+      <b>45. Gün Kararı · {b.neden}</b>
+      <div className="ilk-adim">Dosya 45 gündür beklemededir. Kararınızı aşağıdaki üç düğmeden biriyle veriniz; dosya kendiliğinden kapanmaz. Kontrollü Askıda için önce yeniden başlama koşulunu yazınız; koşul yat sahibine bildirilir.</div>
+      <label htmlFor={`k45-${b.kimlik}`}>Yeniden Başlama Koşulu (Kontrollü Askıda İçin)</label><input id={`k45-${b.kimlik}`} value={kosul} onChange={(e) => setKosul(e.target.value)} />
+      <div className="dugmeler"><button className="btn2 evet" onClick={() => ver('Devam')}>Devam</button><button className="btn2 ertele" disabled={!kosul.trim()} onClick={() => ver('Kontrollü Askıda')}>Kontrollü Askıda</button><button className="btn2 hayir" onClick={() => ver('Kapanış')}>Kapanış</button></div>
+    </div>
+  );
+}
+
 function GarantiKarar({ id, yap, kararVerir }: { id: string; yap: (f: () => Promise<any>, tamam?: string) => Promise<void>; kararVerir: boolean }) {
   const [karar, setKarar] = useState('Garanti'); const [gerekce, setGerekce] = useState(''); const [tutar, setTutar] = useState(''); const [neden, setNeden] = useState('');
   const [kn, setKn] = useState({ problem: '', dogrudan: '', katki: '', bariyer: '', kokNeden: '', tekrar: '' }); // YG-1420

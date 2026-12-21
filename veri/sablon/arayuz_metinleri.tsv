@@ -3612,21 +3612,21 @@ Tüm Roller	All Roles
 Kalem Adı veya Kodu ile Arayınız	Search by Item Name or Code	
 Aramanıza uyan kalem bulunmamaktadır.		
 Arife · Yarım Gün		
-Bilgi Güvenliği ve BT		
+Bilgi Güvenliği ve BT	Information Security and IT	
 Gelir, maliyet, tahsilat ve ödeme kayıtları oluştukça burada listelenir.		
 Girilmedi		
 Hareket bulunmamaktadır.		
-Hukuk, Uyum ve Denetim		
-İnsan Kaynakları ve İdari İşler		
+Hukuk, Uyum ve Denetim	Legal, Compliance and Audit	
+İnsan Kaynakları ve İdari İşler	Human Resources and Administrative Affairs	
 Maliyet		
-Müşteri ve Paydaş		
+Müşteri ve Paydaş	Customers and Stakeholders	
 Parametre		
 Sahip		
-Sistem Ayarları ve Parametreler		
+Sistem Ayarları ve Parametreler	System Settings and Parameters	
 Tam Gün		
 Tanımsız · bir üst onaya gider		
 Tatil		
-Yönetim ve Raporlar		
+Yönetim ve Raporlar	Management and Reports	
 Yürürlük		
 {} → Genel Müdür Yardımcısı		
 Bakiye		
@@ -3829,7 +3829,7 @@ Brüt
 Brüt (TL)		
 Bu Ay İş Etkisi (Dk)		
 Bu Dönem Brüt		
-Bugün		
+Bugün	Today	
 Bulgu No		
 CEO Notu		
 Çizim No		
@@ -4494,7 +4494,7 @@ Bildirilen deneme sorunu bulunmamaktadır.
 Bu hesap için deneme senaryosu bulunmamaktadır.		
 Deneme kişileri bir adımda Sorun Bildir düğmesine bastığında sorun burada ve bildirimlerinizde görünür.		
 Deneme Kişisi		
-Deneme Senaryoları		
+Deneme Senaryoları	Trial Scenarios	
 Durum Seçiniz		
 Ekran Görüntüsü		
 Gönder (CEO)		
@@ -4668,7 +4668,7 @@ Süresi yaklaşan {} işiniz var. En yakını: {}
 Şu an sizden beklenen bir iş bulunmamaktadır. Yeni bir iş geldiğinde burada görünür ve size bildirim gider.		
 Acil İşe Git		
 Çağrıya Git		
-Diğer Sayfalarım		
+Diğer Sayfalarım	My Other Pages	
 Duyuruyu Oku		
 Eğitime Git		
 Göreve Git		
@@ -4681,7 +4681,7 @@ Onaya Git
 Size devredilen nöbeti devralmanız bekleniyor. Açık olayları okuyup Devraldım deyiniz.		
 Size yükselen nöbet çağrısı var. Arayana dönüp görüşme notunu yazınız.		
 Süre Uyarısına Git		
-Kataloglar ve Sözlükler		
+Kataloglar ve Sözlükler	Catalogues and Dictionaries	
 {} · Sorumlu: {}		
 {} sekmesinde {} iş sizi bekliyor.		
 Bekleyen saha işiniz yok. Sahalarım sekmesinden sahanızı açıp günlük koordinasyonu ve yeni hasarı kaydedersiniz.		
@@ -4816,3 +4816,7 @@ Menünüz	Your Menu
 Nerede	Where	
 Sol Menü	Left Menu	
 Çalışanlar İdari Talebim sayfasından talep gönderdiğinde veya onaylanan sipariş teslim girişi beklediğinde burada görünür.		
+Diğer İşlerim	My Other Tasks	
+45. Gün Kararı		
+Kontrollü Askıda		
+Yeniden Başlama Koşulu (Kontrollü Askıda İçin)		
