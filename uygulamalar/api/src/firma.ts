@@ -218,13 +218,13 @@ kapanisKaydet(BRANS_ONAYI, async (c, k, karar, yapan) => {
   else if (karar === 'Yeniden Gönder') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'İade Edildi'`, [p.kimlik]);
 });
 
-type StatuGirdisi = { asama?: string; ag?: string; risk?: string; gerekce?: string; pasifNedeni?: string; kanit?: string; acikDosyaPlani?: string; kosulSonTarih?: string };
+export type StatuGirdisi = { asama?: string; ag?: string; risk?: string; gerekce?: string; pasifNedeni?: string; kanit?: string; acikDosyaPlani?: string; kosulSonTarih?: string };
 const STATU_ONERISI = 'Firma Statü Önerisi';
 /**
- * YG-357…361 (K-178, K-228): firma statü kararını uygular; Direktörün ekranındaki karar (POST /firma/:id/statu) ve EKS9-K1 statü önerisi kartının onayı aynı kuralları kullanır.
+ * YG-357…361 (K-178, K-228): firma statü kararını uygular; Direktörün ekranındaki karar (POST /firma/:id/statu) ve EKS9-K1 statü önerisi kartının onayı ile Firma Karar Önerisi kartının ağa kabul onayı (EKS9-K3, firma_ek.ts) aynı kuralları kullanır.
  * kart: karar onay kartında verildi (karar makamı ve görev ayrılığı iş motorunda denetlendi; bekleyen öneri kartı bu sırada kapanmıştır). Hata varsa { kod, hata } döner.
  */
-async function statuKarariUygula(db: Db, id: string, g: StatuGirdisi, a: { kullanici: string; oturum?: string; adres?: string; iliski?: string; kart?: boolean }): Promise<{ kod: number; hata: string } | null> {
+export async function statuKarariUygula(db: Db, id: string, g: StatuGirdisi, a: { kullanici: string; oturum?: string; adres?: string; iliski?: string; kart?: boolean }): Promise<{ kod: number; hata: string } | null> {
   {
     const hata = (kod: number, h: string) => ({ kod, hata: h });
     if (!g.gerekce?.trim()) return hata(400, 'Karar gerekçesi zorunludur.');

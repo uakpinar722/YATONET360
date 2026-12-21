@@ -1739,7 +1739,7 @@ On this page you see at a glance emergencies, your work with approaching deadlin
 
 ### Network Admission and Activation
 
-On this page you prepare the network admission decision proposal of an application with scoring and justification and send it for approval; the network admission decision is given from the decision card of the Strategy and Stakeholder Relations Director. You also handle the first approval of a bank account change and proposals on the admission system here.
+On this page you prepare the network admission decision proposal of an application with scoring and justification (with the condition deadline for a Conditionally Approved proposal) and send it for approval; the network admission decision is given from the decision card of the Strategy and Stakeholder Relations Director, an approved admission makes the firm Active and the result is notified to the firm. You also handle the first approval of a bank account change and proposals on the admission system here.
 
 ### Status and Suspension
 

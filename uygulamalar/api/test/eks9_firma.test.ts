@@ -240,16 +240,50 @@ describe('EKS9-K2: Uzman ve Direktör ikizi branş yetkinliğini doğrudan kayde
 });
 
 describe('EKS9-K3: ağa kabul yalnız Firma Karar Önerisi kartından', () => {
-  it('karar önerisi onaydayken statü ucundan kabul edilemez; statü önerisiyle ağa kabul önerilemez; kart onayı kabulü yazar', async () => {
-    const f = await firma('İncelemede', 'Pasif'); const spi = await o.gir('spi');
+  // Kart onayı firma ekranından kaldırılan düğmelerle aynı sonucu verir: Onaylı kabulde firma Aktif ve BLD-104; Koşullu Onaylıda BLD-104K; Reddedildide BLD-104R.
+  const portalli = async (asama = 'İncelemede') => {
+    const f = await firma(asama, 'Pasif');
+    const fk = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) VALUES ('Dış Kullanıcı','İş Birliği Firması','Firma Yetkilisi K3',$1,$1,'x','Doğrulama uygulaması (6 haneli kod)') RETURNING kimlik`, [`fy-k3-${say}@deneme.yatonet.local`])).rows[0].kimlik as string;
+    await o.sup.query(`INSERT INTO kurulus_kullanici VALUES ($1,$2)`, [f, fk]);
+    return { f, bildirimi: async (b: string) => (await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE $2`, [fk, `%${b}`])).rows as { ozet: string }[] };
+  };
+  const durumu = async (f: string) => (await o.sup.query(`SELECT kayit_asamasi, ag_statusu FROM kurulus WHERE kimlik = $1`, [f])).rows[0];
+  const hukuk = (f: string, oneri: string) => o.sup.query(`INSERT INTO firma_hukuk_gorusu (kurulus_ref, oneri, isteyen_ref, durum, gorus) VALUES ($1,$2,$3,'Verildi','Uygun')`, [f, oneri, o.K.pyu]);
+  const puan = [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }];
+  it('karar önerisi onaydayken statü ucundan kabul edilemez; statü önerisiyle ağa kabul önerilemez; kart onayı firmayı Aktif yapar ve BLD-104 gider', async () => {
+    const { f, bildirimi } = await portalli(); const spi = await o.gir('spi');
     const so = await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('pyu'), { asama: 'Onaylı', gerekce: 'Belgeler tam' });
     expect(so.statusCode).toBe(409); expect(so.json().hata).toContain('Firma Karar Önerisi');
-    const r = await o.ist('POST', `/api/firma/${f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }] });
+    const r = await o.ist('POST', `/api/firma/${f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: puan });
     expect(r.statusCode, r.body).toBe(200);
     const d = await o.ist('POST', `/api/firma/${f}/statu`, spi, { asama: 'Onaylı', ag: 'Aktif', gerekce: 'Doğrudan' });
     expect(d.statusCode).toBe(409); expect(d.json().hata).toContain('karar kartından');
-    expect((await o.sup.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [f])).rows[0].kayit_asamasi).toBe('İncelemede');
+    expect(await durumu(f)).toEqual({ kayit_asamasi: 'İncelemede', ag_statusu: 'Pasif' });
     expect((await o.karar((await o.kart('Firma Karar Önerisi', r.json().kimlik)).kimlik, 'spi', 'Onayla')).statusCode).toBe(200);
-    expect((await o.sup.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [f])).rows[0].kayit_asamasi).toBe('Onaylı');
+    expect(await durumu(f)).toEqual({ kayit_asamasi: 'Onaylı', ag_statusu: 'Aktif' });
+    expect(await bildirimi('Ağa Kabul')).toHaveLength(1); // BLD-104
+    expect((await o.sup.query(`SELECT aktor_ref FROM denetim_izi WHERE eylem = 'Firma Statü Kararı' AND nesne_kimligi = $1`, [f])).rows).toEqual([{ aktor_ref: o.K.spi }]);
+  });
+  it('Koşullu Onaylı önerisi koşul son tarihi ister; kart onayı BLD-104K gönderir, firma Aktif olmaz', async () => {
+    const { f, bildirimi } = await portalli(); await hukuk(f, 'Koşullu Onaylı');
+    const U = `/api/firma/${f}/karar-onerisi`; const g = { oneri: 'Koşullu Onaylı', kapsama: 'Bölge', gerekce: 'Tesis belgesi eksik', puanlar: puan };
+    expect((await o.ist('POST', U, await o.gir('pyu'), g)).statusCode).toBe(400);
+    const r = await o.ist('POST', U, await o.gir('pyu'), { ...g, kosulSonTarih: '2099-03-01' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.karar((await o.kart('Firma Karar Önerisi', r.json().kimlik)).kimlik, 'spi', 'Onayla')).statusCode).toBe(200);
+    expect(await durumu(f)).toEqual({ kayit_asamasi: 'Koşullu Onaylı', ag_statusu: 'Pasif' });
+    expect(await bildirimi('Ağa Koşullu Kabul')).toHaveLength(1); // BLD-104K
+    expect((await o.sup.query(`SELECT durum FROM firma_hukuk_gorusu WHERE kurulus_ref = $1`, [f])).rows[0].durum).toBe('Kullanıldı');
+  });
+  it('Reddedildi önerisinin kart onayı başvuruyu reddeder ve BLD-104R gönderir; kartta Reddet başvuruyu İncelemede bırakır', async () => {
+    const { f, bildirimi } = await portalli(); await hukuk(f, 'Reddedildi');
+    const r = await o.ist('POST', `/api/firma/${f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Reddedildi', gerekce: 'Belgeler sahte', puanlar: [] }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.karar((await o.kart('Firma Karar Önerisi', r.json().kimlik)).kimlik, 'spi', 'Onayla')).statusCode).toBe(200);
+    expect((await durumu(f)).kayit_asamasi).toBe('Reddedildi');
+    expect(await bildirimi('Başvuru Sonucu')).toHaveLength(1); // BLD-104R
+    const g = await portalli();
+    const r2 = await o.ist('POST', `/api/firma/${g.f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: puan }); expect(r2.statusCode, r2.body).toBe(200);
+    expect((await o.karar((await o.kart('Firma Karar Önerisi', r2.json().kimlik)).kimlik, 'spi', 'Reddet', 'Saha incelemesi yetersiz')).statusCode).toBe(200);
+    expect(await durumu(g.f)).toEqual({ kayit_asamasi: 'İncelemede', ag_statusu: 'Pasif' });
+    expect(await g.bildirimi('Başvuru Sonucu')).toEqual([]);
   });
 });

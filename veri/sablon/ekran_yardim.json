@@ -3216,7 +3216,7 @@
    {
     "kod": "A39-2",
     "ad": "Ağa Kabul ve Aktivasyon",
-    "aciklama": "Bu sayfada başvurunun ağa kabul karar önerisini puanlama ve gerekçeyle hazırlayıp onaya gönderirsiniz; ağa kabul kararı Strateji ve Paydaş İlişkileri Direktörünün karar kartından verilir. Banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri de buradan yürütürsünüz."
+    "aciklama": "Bu sayfada başvurunun ağa kabul karar önerisini puanlama ve gerekçeyle (Koşullu Onaylı önerisinde koşul son tarihiyle) hazırlayıp onaya gönderirsiniz; ağa kabul kararı Strateji ve Paydaş İlişkileri Direktörünün karar kartından verilir, onaylanan kabulde firma Aktif olur ve sonuç firmaya bildirilir. Banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri de buradan yürütürsünüz."
    },
    {
     "kod": "A39-3",

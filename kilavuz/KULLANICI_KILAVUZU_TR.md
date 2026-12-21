@@ -1739,7 +1739,7 @@ Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bek
 
 ### Ağa Kabul ve Aktivasyon
 
-Bu sayfada başvurunun ağa kabul karar önerisini puanlama ve gerekçeyle hazırlayıp onaya gönderirsiniz; ağa kabul kararı Strateji ve Paydaş İlişkileri Direktörünün karar kartından verilir. Banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri de buradan yürütürsünüz.
+Bu sayfada başvurunun ağa kabul karar önerisini puanlama ve gerekçeyle (Koşullu Onaylı önerisinde koşul son tarihiyle) hazırlayıp onaya gönderirsiniz; ağa kabul kararı Strateji ve Paydaş İlişkileri Direktörünün karar kartından verilir, onaylanan kabulde firma Aktif olur ve sonuç firmaya bildirilir. Banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri de buradan yürütürsünüz.
 
 ### Statü ve Askı
 

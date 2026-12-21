@@ -79,11 +79,15 @@ kapanisKaydet(KARNE_OZETI, async (c, k, karar) => {
 kapanisKaydet(KARAR_ONERI, async (c, k, karar, yapan) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return;
   const durum = karar === 'Onayla' ? 'Onaylandı' : karar === 'Reddet' ? 'Reddedildi' : 'İade Edildi';
-  const o = (await c.query(`UPDATE firma_karar_onerisi SET durum = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onayda' RETURNING kurulus_ref, oneri`, [k.nesne_kimligi, durum, yapan])).rows[0];
+  const o = (await c.query(`UPDATE firma_karar_onerisi SET durum = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onayda' RETURNING kurulus_ref, oneri, gerekce`, [k.nesne_kimligi, durum, yapan])).rows[0];
   if (!o || karar !== 'Onayla' || o.oneri === 'İncelemede') return;
-  await c.query(`UPDATE kurulus SET kayit_asamasi = $2, kabul_karar_zamani = now(), son_statu_karar_zamani = now(), sonraki_gozden_gecirme_tarihi = NULL, on_inceleme_son = NULL, guncelleme_zamani = now() WHERE kimlik = $1`, [o.kurulus_ref, o.oneri]);
-  if (o.oneri === 'Koşullu Onaylı' || o.oneri === 'Reddedildi') await c.query(`UPDATE firma_hukuk_gorusu SET durum = 'Kullanıldı' WHERE kurulus_ref = $1 AND oneri = $2 AND durum = 'Verildi'`, [o.kurulus_ref, o.oneri]);
-  if (o.oneri !== 'Reddedildi') await (await import('./uyum.js')).uyumOlay(c, 'firma_kabulu', 'Kuruluş', o.kurulus_ref); // YG-1546
+  // EKS9-K3 (CEO 21.12.2026): ağa kabul yalnız bu karttan verildiği için kartın onayı, firma ekranından kaldırılan kabul ve ret düğmeleriyle aynı sonucu verir ve aynı işlevi
+  // kullanır (statuKarariUygula): Onaylı kabulde firma Aktif olur; Hukuk ve Uyum görüşü kullanılır; uyum olayı yazılır; firmaya BLD-104, BLD-104K veya BLD-104R bildirimi gider.
+  // Kural karşılanmazsa (ör. koşul son tarihi yok) karar işlenmez ve kart bekler. Koşul son tarihi öneriyle birlikte saklanır.
+  const ek = (await c.query(`SELECT yeni_deger FROM denetim_izi WHERE eylem = 'Firma Karar Önerisi Onaya Gönderildi' AND nesne_kimligi = $1 ORDER BY kimlik DESC LIMIT 1`, [o.kurulus_ref])).rows[0]?.yeni_deger as { kosulSonTarih?: string } | undefined;
+  const h = await (await import('./firma.js')).statuKarariUygula(c, o.kurulus_ref, { asama: o.oneri, ag: o.oneri === 'Onaylı' ? 'Aktif' : undefined, gerekce: o.gerekce, kosulSonTarih: ek?.kosulSonTarih }, { kullanici: yapan, kart: true });
+  if (h) throw Object.assign(new Error(h.hata), { statusCode: h.kod });
+  await c.query(`UPDATE kurulus SET on_inceleme_son = NULL WHERE kimlik = $1`, [o.kurulus_ref]);
 });
 
 // Paket son makamda onaylanınca sicil gözden geçirilmiş sayılır; sonraki gözden geçirme bir yıl sonradır.
@@ -736,7 +740,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/firma/:id/karar-onerisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    const g = (i.body ?? {}) as { oneri?: string; kapsama?: string; gerekce?: string; puanlar?: { baslik?: string; puan?: number; kanit?: string }[] };
+    const g = (i.body ?? {}) as { oneri?: string; kapsama?: string; gerekce?: string; kosulSonTarih?: string; puanlar?: { baslik?: string; puan?: number; kanit?: string }[] };
     if (!UUID.test(id) || !(await rolSahipleri(b.db, await rolId(b.db, FYY))).includes(o.kullanici)) return yok(y);
     const f = (await b.db.query(`SELECT ticari_unvan, sicil_no, kayit_asamasi, olusturan_ref FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     if (f.kayit_asamasi !== 'İncelemede') return y.code(409).send({ hata: 'Karar önerisi ön incelemedeki (İncelemede) başvuru için hazırlanır.' });
@@ -754,6 +758,8 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     // Görev ayrılığı: başvuru kabulü ve belge kontrolü yapan karar önerisini hazırlamaz.
     if (f.olusturan_ref === o.kullanici || (await b.db.query(`SELECT 1 FROM sicil_belgesi WHERE kurulus_ref = $1 AND kontrol_eden_ref = $2 LIMIT 1`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Görev ayrılığı gereği başvuru kabulü veya belge kontrolünü yaptığınız firmanın karar önerisini başka bir yetkilinin hazırlamasını rica ederiz.' });
     if ((g.oneri === 'Koşullu Onaylı' || g.oneri === 'Reddedildi') && !(await b.db.query(`SELECT 1 FROM firma_hukuk_gorusu WHERE kurulus_ref = $1 AND oneri = $2 AND durum = 'Verildi'`, [id, g.oneri])).rowCount) return y.code(409).send({ hata: 'Hukuk ve Uyum görüşü bekleniyor.' });
+    // EKS9-K3: kart onayı Koşullu Onaylı kararı firmaya koşul son tarihiyle bildirir (BLD-104K); tarih öneriyle birlikte alınır.
+    if (g.oneri === 'Koşullu Onaylı' && (!/^\d{4}-\d{2}-\d{2}$/.test(g.kosulSonTarih ?? '') || g.kosulSonTarih! <= istanbulBugun())) return y.code(400).send({ hata: 'Koşulların tamamlanması için bugünden sonraki bir son tarih seçiniz.' });
     if ((await b.db.query(`SELECT 1 FROM firma_karar_onerisi WHERE kurulus_ref = $1 AND durum = 'Onayda'`, [id])).rowCount) return y.code(409).send({ hata: 'Onayda bekleyen karar önerisi vardır.' });
     const c = await b.db.connect();
     try {
@@ -762,7 +768,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
       await kartKapat(c, 'Başvuru Ön İnceleme', id);
       const ort = puanlar.length ? ` · Ortalama Puan ${(puanlar.reduce((a, x) => a + x.puan, 0) / puanlar.length).toFixed(1).replace('.', ',')}` : '';
       await kartAc(c, { tur: KARAR_ONERI, baslik: `${f.sicil_no} · ${f.ticari_unvan} · Karar Önerisi: ${g.oneri}`, ozet: `${kabul ? `Kapsama: ${g.kapsama}` : g.oneri}${ort} · ${g.gerekce.trim()}`.slice(0, 1500), hazirlayan: o.kullanici, zincir: [await rolId(c, BTD)], sonZaman: await (await import('./teklif.js')).isGunuSonu(c, new Date(), 5) /* TZ-8 (CEO 26.11.2026): aktivasyon kararı 5 iş günü; aşılınca üst kademeye bildirim (onayHatirlat) */, nesneTuru: 'Firma Karar Önerisi', nesneKimligi: r });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Karar Önerisi Onaya Gönderildi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { oneri: g.oneri, kapsama: g.kapsama }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Karar Önerisi Onaya Gönderildi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { oneri: g.oneri, kapsama: g.kapsama, kosulSonTarih: g.oneri === 'Koşullu Onaylı' ? g.kosulSonTarih : undefined }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: r, gonderilecek: BTD };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
