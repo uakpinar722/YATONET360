@@ -254,6 +254,10 @@ describe('EKS9-K3: ağa kabul yalnız Firma Karar Önerisi kartından', () => {
     const { f, bildirimi } = await portalli(); const spi = await o.gir('spi');
     const so = await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('pyu'), { asama: 'Onaylı', gerekce: 'Belgeler tam' });
     expect(so.statusCode).toBe(409); expect(so.json().hata).toContain('Firma Karar Önerisi');
+    for (const asama of ['Onaylı', 'Koşullu Onaylı', 'Reddedildi']) { // YG-3048: karar önerisi yokken de statü ucundan kabul veya ret verilmez
+      const d0 = await o.ist('POST', `/api/firma/${f}/statu`, spi, { asama, ag: asama === 'Onaylı' ? 'Aktif' : undefined, gerekce: 'Doğrudan', kosulSonTarih: '2099-01-01' });
+      expect(d0.statusCode).toBe(409); expect(d0.json().hata).toContain('karar kartından');
+    }
     const r = await o.ist('POST', `/api/firma/${f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: puan });
     expect(r.statusCode, r.body).toBe(200);
     const d = await o.ist('POST', `/api/firma/${f}/statu`, spi, { asama: 'Onaylı', ag: 'Aktif', gerekce: 'Doğrudan' });

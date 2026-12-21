@@ -4,6 +4,7 @@ import { expect } from 'vitest';
 import pg from 'pg';
 import { denemeHesaplari, kurVeritabani } from '../araclar/kurulum.js';
 import { COOKIE_ADI, ortamOku } from '../src/ayarlar.js';
+import type { StatuGirdisi } from '../src/firma.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { DenemeKutusu } from '../src/sms.js';
@@ -25,6 +26,12 @@ export interface Ortam {
   ekipKur: (id: string) => Promise<void>;
   ata: (id: string, kim: string, rol: string, yapan: string, e?: object) => Promise<any>;
   belge: (id: string, k: string, ad?: string, uzanti?: string) => Promise<string>;
+  /**
+   * YG-3048 (EKS9-K3): ağa kabul kararı (Onaylı, Koşullu Onaylı, Reddedildi) yalnız Firma Karar Önerisi kartından verilir; statü ucu bu kararı almaz.
+   * Test kurulumu, kartın onayında çalışan işlevi (statuKarariUygula, kart) doğrudan çağırır; kart akışının kendisi eks9_firma.test.ts içinde sınanır.
+   * Varsayılan: Onaylı ve Aktif. Başvurudaki firma önce İncelemede aşamasına alınır (incele: false ise alınmaz). Yanıt benzeri nesne döner.
+   */
+  agaKabul: (firma: string, g?: StatuGirdisi, x?: { yapan?: string; incele?: boolean }) => Promise<{ statusCode: number; body: string; json: () => any }>;
   kapat: () => Promise<void>;
 }
 
@@ -100,6 +107,18 @@ export async function ortamKur(vt: string, kadro: Record<string, string>): Promi
       const r = await s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=Foto&bagTuru=Dosya&bagKimligi=${id}&kaynak=${encodeURIComponent('Sistem')}&dosya=k.${uzanti}${['jpg', 'png', 'heic'].includes(uzanti) ? '&kamera=1' : ''}`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: await gir(k) }, payload: icerik });
       expect(r.statusCode, r.body).toBe(200);
       return r.json().belge as string;
+    },
+    agaKabul: async (f, g = {}, x = {}) => {
+      const { statuKarariUygula } = await import('../src/firma.js');
+      const kullanici = K[x.yapan ?? 'fym'] ?? Object.values(K)[0]!;
+      const yanit = (h: { kod: number; hata: string } | null) => { const j = h ? { hata: h.hata } : { tamam: true }; return { statusCode: h ? h.kod : 200, body: JSON.stringify(j), json: () => j }; };
+      const as = (await sup.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [f])).rows[0]?.kayit_asamasi as string | undefined;
+      if (x.incele !== false && as && !['İncelemede', 'Onaylı', 'Koşullu Onaylı'].includes(as)) {
+        const h = await statuKarariUygula(db, f, { asama: 'İncelemede', gerekce: 'Belge doğrulaması' }, { kullanici }); if (h) return yanit(h);
+      }
+      const k: StatuGirdisi = { gerekce: 'Kart onayı (test kurulumu)', ...g }; k.asama ??= 'Onaylı';
+      if (!('ag' in g) && k.asama === 'Onaylı') k.ag = 'Aktif'; // firma_ek.ts Firma Karar Önerisi kart onayı ile aynı
+      return yanit(await statuKarariUygula(db, f, k, { kullanici, kart: true }));
     },
     kapat: async () => { await s.close(); await db.end(); await sup.end(); },
   };

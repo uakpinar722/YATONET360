@@ -22,7 +22,7 @@ const ncr = async (d: { kimlik: string }) => { const r = await o.ist('POST', `/a
 beforeAll(async () => {
   o = await ortamKur('yatonet360_test_ortak_karar', KADRO);
   firma = (await o.ist('POST', '/api/firma', await o.gir('sc'), { unvan: 'Ortak Karar Firma', rol: 'Çözüm Ortağı' })).json().kimlik;
-  await o.ist('POST', `/api/firma/${firma}/statu`, await o.gir('fym'), { asama: 'İncelemede', gerekce: 'Belge doğrulaması' }); await o.ist('POST', `/api/firma/${firma}/statu`, await o.gir('fym'), { asama: 'Onaylı', ag: 'Aktif', gerekce: 'G' });
+  await o.agaKabul(firma);
 }, 120_000);
 afterAll(async () => { await o.kapat(); });
 

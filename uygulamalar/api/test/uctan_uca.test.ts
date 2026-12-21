@@ -35,7 +35,7 @@ beforeAll(async () => {
   firma = ok(await o.ist('POST', '/api/firma', await o.gir('sc'), { unvan: 'Uçtan Uca Tersane A.Ş.', rol: 'Çözüm Ortağı' })).kimlik;
   const fy = await o.gir('fym');
   ok(await o.ist('POST', `/api/firma/${firma}/statu`, fy, { asama: 'İncelemede', gerekce: 'Belge doğrulaması' }));
-  ok(await o.ist('POST', `/api/firma/${firma}/statu`, fy, { asama: 'Onaylı', ag: 'Aktif', risk: 'Standart', gerekce: 'Belgeler tamam' }));
+  ok(await o.agaKabul(firma, { risk: 'Standart', gerekce: 'Belgeler tamam' })); // YG-3048: ağa kabul kart onayıyla (Firma Karar Önerisi)
   const fk = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [FIRMA_EP])).rows[0].kimlik;
   ok(await o.ist('POST', `/api/firma/${firma}/kullanici`, fy, { kullanici: fk }));
 }, 120_000);

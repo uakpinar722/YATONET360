@@ -483,9 +483,10 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma/:id/statu', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as StatuGirdisi;
     if (!UUID.test(id)) return yok(y);
-    // EKS9-K3 (CEO 21.12.2026): ağa kabul kararı yalnız Firma Karar Önerisi kartından verilir; kart onayda iken bu uçtan kabul veya ret kaydedilmez.
-    if (['Onaylı', 'Koşullu Onaylı', 'Reddedildi'].includes(g.asama ?? '') && (await b.db.query(`SELECT 1 FROM kurulus k WHERE k.kimlik = $1 AND k.kayit_asamasi NOT IN ('Onaylı', 'Koşullu Onaylı') AND EXISTS (SELECT 1 FROM firma_karar_onerisi r WHERE r.kurulus_ref = k.kimlik AND r.durum = 'Onayda')`, [id])).rowCount)
-      return y.code(409).send({ hata: 'Ağa kabul kararı Firma Karar Önerisi kartından verilir; kararı Bugün sayfanızdaki karar kartından veriniz.' });
+    // EKS9-K3 (CEO 21.12.2026), YG-3048: ağa kabul kararı (Onaylı, Koşullu Onaylı, Reddedildi) yalnız Firma Karar Önerisi kartından verilir; başvurudaki firma bu uçtan
+    // hiçbir durumda kabul veya ret edilmez (kart onayda olsun olmasın). Kayıtlı firmanın aşama değişikliği statü önerisi yolunda kalır.
+    if (['Onaylı', 'Koşullu Onaylı', 'Reddedildi'].includes(g.asama ?? '') && (await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND kayit_asamasi NOT IN ('Onaylı', 'Koşullu Onaylı')`, [id])).rowCount)
+      return y.code(409).send({ hata: 'Ağa kabul kararı Bugün sayfanızdaki karar kartından verilir; karar önerisi yoksa Paydaş Yönetimi Uzmanı Karar Önerisi bölümünden onaya gönderir.' });
     const h = await statuKarariUygula(b.db, id, g, { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id });
     return h ? y.code(h.kod).send({ hata: h.hata }) : { tamam: true };
   });

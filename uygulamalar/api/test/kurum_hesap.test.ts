@@ -128,7 +128,7 @@ describe('firma bilgi, banka, itiraz, cari (YG-425, YG-422, K-178)', () => {
   it('itiraz yalnız ret/koşullu kararda, 15 gün içinde, bir kez; Direktör kabul edince yeniden incelemeye döner', async () => {
     const f2 = await kuruluş('İtiraz Firma', 'Çözüm Ortağı'); const c = (await disGir('if1', 'İş Birliği Firması', 'Firma Yetkilisi', f2)).c;
     expect((await o.ist('POST', '/api/kurum/kabul-itiraz', c, { gerekce: 'G' })).statusCode).toBe(409);
-    const st = () => o.gir('fym').then((c2) => o.ist('POST', `/api/firma/${f2}/statu`, c2, { asama: 'Reddedildi', gerekce: 'Eksik' }));
+    const st = () => o.agaKabul(f2, { asama: 'Reddedildi', gerekce: 'Eksik' }, { incele: false }); // YG-3048: ret kararı kart onayıyla (Firma Karar Önerisi)
     const y1 = await st(); expect(y1.statusCode).toBe(409); expect(y1.json().hata).toContain('Hukuk ve Uyum');
     expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('sc'), { oneri: 'Onaylı' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/firma/${f2}/hukuk-gorusu`, await o.gir('sc'), { oneri: 'Reddedildi' })).statusCode).toBe(200);

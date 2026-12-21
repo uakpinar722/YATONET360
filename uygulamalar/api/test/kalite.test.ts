@@ -15,7 +15,7 @@ const ncr = async (d: { kimlik: string }, x: object, kim = 'kk') => o.ist('POST'
 
 beforeAll(async () => {
   o = await ortamKur('yatonet360_test17', KADRO);
-  const fir = async (u: string, r: string) => { const id = (await o.ist('POST', '/api/firma', await o.gir('sc'), { unvan: u, rol: r })).json().kimlik; await o.ist('POST', `/api/firma/${id}/statu`, await o.gir('fym'), { asama: 'İncelemede', gerekce: 'Belge doğrulaması' }); await o.ist('POST', `/api/firma/${id}/statu`, await o.gir('fym'), { asama: 'Onaylı', ag: 'Aktif', gerekce: 'G' }); return id as string; };
+  const fir = async (u: string, r: string) => { const id = (await o.ist('POST', '/api/firma', await o.gir('sc'), { unvan: u, rol: r })).json().kimlik; await o.agaKabul(id); return id as string; };
   firma = await fir('Kalite Firma', 'Çözüm Ortağı'); tedarikci = await fir('Parça AŞ', 'Tedarikçi');
 }, 120_000);
 afterAll(async () => { await o.kapat(); });
