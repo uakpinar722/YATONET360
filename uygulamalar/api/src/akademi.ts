@@ -8,6 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID, istanbulBugun } from './yat.js';
+import { icRolAdlari } from './personel_secim.js';
 
 type Db = Pool | PoolClient;
 const IK = ['İnsan Kaynakları Uzmanı']; const TURLER = ['Zorunlu', 'Oryantasyon', 'Rol Müfredatı', 'Saha Oryantasyonu', 'Seçimli'];
@@ -113,7 +114,8 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
     const dersler = (await b.db.query(`SELECT d.kimlik, d.ad, d.tur, d.icerik, d.surum, d.degisiklik_notu, EXISTS (SELECT 1 FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum = d.surum AND x.personel_ref = $1) beyan FROM akademi_ders d WHERE d.aktif AND (cardinality(d.roller) = 0 OR d.roller && $2::text[]) AND (d.tur <> 'Saha Oryantasyonu' OR ${ik ? 'true' : 'false'}) ORDER BY beyan, d.tur, d.ad`, [o.kullanici, r])).rows;
     const izleme = ik ? (await b.db.query(`SELECT d.kimlik, d.ad, d.surum, (SELECT count(*)::int FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum = d.surum) beyan, (SELECT count(DISTINCT a.kullanici_ref)::int FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim <> 'Dış Kullanıcı' AND (cardinality(d.roller) = 0 OR r.rol_adi = ANY(d.roller))) hedef FROM akademi_ders d WHERE d.aktif ORDER BY d.ad`)).rows : [];
     const doldur = await parametreDoldurucu(b.db); // EGT-1: {{p:kod}} → o anki Mali Parametre değeri
-    return { ik, dersler: dersler.map((d) => ({ ...d, icerik: doldur(d.icerik) })), izleme };
+    // EKS4-T3-RL1 (CEO 21.12.2026): ders ekleme formunun rol onay kutuları; liste yalnız ders ekleyebilen İnsan Kaynakları rolüne gider.
+    return { ik, dersler: dersler.map((d) => ({ ...d, icerik: doldur(d.icerik) })), izleme, roller: ik ? await icRolAdlari(b.db) : [] };
   });
   s.post('/akademi/ders', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { ad?: string; tur?: string; icerik?: string; roller?: string[] };

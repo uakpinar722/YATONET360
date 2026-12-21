@@ -21,6 +21,7 @@ import { SigortaListesi } from './SigortaListesi';
 import { useSayfa } from './Sayfalama';
 import { DIGER_YER, YerListesi } from './YerListesi';
 import { belgeGonder, istek, type Ben } from './api';
+import { KayitSecici } from './KayitSecici';
 import { TicariBolumu } from './Ticari';
 import { KaliteBolumu, RaporBolumu, SigortaEposta, SigortaGonderimBolumu, TedarikBolumu, YatDegeriBolumu } from './Kalite';
 import { TeklifTalebiBolumu, TesisIslemleri } from './Portallar';
@@ -456,7 +457,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       </Blok>}
       {d.izinler.includes('dosya.ata.operasyon') && d.statu !== 'Kapalı' && <Blok baslik="Mükerrer Dosyayı Birleştir">
         <div className="not">Bu dosya kapanır, Birleştirildi statüsü alır; bekleyen görevler, onaylar ve açık süre sayaçları ana dosyaya geçer. Belgeler kopyalanmaz.</div>
-        <label htmlFor="br-a">Ana Dosya No</label><input required id="br-a" value={birA} onChange={(e) => setBirA(e.target.value)} />
+        <label htmlFor="br-a">Ana Dosya</label><KayitSecici id="br-a" deger={birA} sec={setBirA} ara={(q) => istek<{ dosya_no: string; yat_adi: string; statu: string }[]>(`/dosya/${id}/birlestir/ara?q=${encodeURIComponent(q)}`).then((l) => l.map((x) => ({ deger: x.dosya_no, ad: x.dosya_no, etiketler: [x.yat_adi, x.statu] })))} ipucu="Dosya No veya Yat Adı" bos={{ m: 'Birleştirilebilecek dosya bulunmamaktadır.', adim: 'Ana dosya açık olmalı ve görebildiğiniz dosyalar arasında bulunmalıdır; ana dosyanın Dosya Sorumlusuyla görüşünüz.' }} />
         <label htmlFor="br-g">Gerekçe</label><input required id="br-g" value={birG} onChange={(e) => setBirG(e.target.value)} />
         <button className="btn2 birincil" disabled={!birA.trim() || !birG.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/birlestir`, { anaNo: birA, gerekce: birG }))}>Dosyayı Birleştir</button>
       </Blok>}

@@ -11,3 +11,11 @@ export async function icPersonelSecenekleri(db: Pool): Promise<PersonelSecenegi[
       FROM kullanici_hesabi h LEFT JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' LEFT JOIN rol r ON r.kimlik = a.rol_ref
      WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' GROUP BY h.kimlik, h.ad_soyad ORDER BY h.ad_soyad`)).rows;
 }
+
+/**
+ * EKS4-T3-RL1 (CEO 21.12.2026): "Roller (virgülle)" yazımı yerine rol adlarının onay kutuları. Kaynak, ücret teklifi rol listesiyle aynıdır
+ * (etkin LGM iç rolleri, ada göre). Forma önceki biçim (rol adları dizisi) gider; yalnız okuma yapar, yetki vermez.
+ */
+export async function icRolAdlari(db: Pool): Promise<string[]> {
+  return (await db.query(`SELECT rol_adi FROM rol WHERE kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif' ORDER BY rol_adi`)).rows.map((r) => r.rol_adi as string);
+}

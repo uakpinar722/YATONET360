@@ -5,8 +5,9 @@ import { izYaz } from './denetim.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
-import { izinGerekli } from './yetki.js';
+import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { yatMarkaModelEkleYat } from './marka_arayuz.js';
+import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 
 type Db = Pool | PoolClient;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -143,6 +144,13 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
   s.get('/yat/:id/sahip-gecmisi', yonetici, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return y.code(404).send({ hata: 'Yat kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     return (await b.db.query(`SELECT g.devir_tarihi::text devir_tarihi, o.unvan_ad_soyad onceki, n.unvan_ad_soyad yeni, g.dayanak FROM yat_sahip_gecmisi g LEFT JOIN taraf o ON o.kimlik = g.onceki_sahip_ref JOIN taraf n ON n.kimlik = g.yeni_sahip_ref WHERE g.yat_ref = $1 ORDER BY g.devir_tarihi DESC, g.zaman DESC`, [id])).rows;
+  });
+  // EKS4-T3-TN1 (CEO 21.12.2026): yeni sahibin seçimi; kayıt ucuyla aynı denetim (yat.duzelt izni; izni olmayana 404). Kayıt ucunun kabul ettiği taraflar: aktif taraf, yatın mevcut sahibi hariç. Yalnız okuma.
+  s.get('/yat/:id/sahip-devri/taraf/ara', oturumlu, async (i, y) => {
+    const { id } = i.params as { id: string }; const izinli = (await kullaniciIzinleri(b.db, i.oturum!.kullanici)).includes('yat.duzelt');
+    const yt = izinli && UUID.test(id) ? (await b.db.query(`SELECT yat_sahibi_ref FROM yat WHERE kimlik = $1`, [id])).rows[0] : undefined;
+    if (!yt) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    return tarafSecenekleri(b.db, aramaKelimesi(i), { aktif: true, haric: yt.yat_sahibi_ref });
   });
   s.post('/yat/:id/sahip-devri', yonetici, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tarafNo?: string; devirTarihi?: string; dayanak?: string };

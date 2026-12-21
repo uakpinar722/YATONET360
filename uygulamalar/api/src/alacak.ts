@@ -17,6 +17,7 @@ import { kurulusGuncelle } from './firma_arayuz.js';
 import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
 import { esit, sozlesmeKaydiKayitEkle, sozlesmeKaydiKayitGuncelle } from './sozlesme_arayuz.js';
 import { R2 } from './para.js';
+import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Uzmanı'; const TICARI = 'Muhasebe ve Finans Uzmanı';
@@ -282,6 +283,8 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-916: tarama sonucu; risk olayı işaretlenince Hukuk, Risk ve Uyum Direktörüne bildirim.
+  // EKS4-T3-TN1 (CEO 21.12.2026): tarama ve risk olayı formundaki taraf seçimi; risk olayı ucuyla aynı roller (tarama ucunun rolü de bunların içindedir), yalnız okuma.
+  s.get('/taraf-risk-olayi/ara', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, [HUD, MFM, TID])) ? tarafSecenekleri(b.db, aramaKelimesi(i)) : yok(y)));
   s.post('/taraf-tarama', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; sonuc?: string };
     if (!(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Tarama sonucunu Hukuk, Risk ve Uyum Direktörü girer.' });

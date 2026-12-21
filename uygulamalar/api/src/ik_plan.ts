@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil } from './yat.js';
+import { icRolAdlari } from './personel_secim.js';
 
 const IKM = 'İnsan Kaynakları Uzmanı'; const IKS = 'İnsan Kaynakları Uzmanı'; const ISG = 'Risk Uzmanı'; // YG-1029: İSG eğitim planı satırları
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
@@ -23,7 +24,9 @@ export function ikPlanYollari(s: FastifyInstance, b: Baglam) {
                ELSE EXISTS (SELECT 1 FROM egitim_kaydi e WHERE e.personel_ref = a.kullanici_ref AND lower(e.ad) = lower(p.egitim_adi) AND extract(year FROM e.tamamlanma_tarihi) = p.yil) END)) tamamlayan
       FROM egitim_plani p LEFT JOIN akademi_ders d ON d.kimlik = p.ders_ref WHERE p.yil = $1 ORDER BY p.planlanan_ay, p.egitim_adi`, [yil])).rows;
     const dersler = (await b.db.query(`SELECT kimlik, ad, tur FROM akademi_ders WHERE aktif ORDER BY ad`)).rows;
-    return { yil, planlar: l.map((x) => ({ ...x, oran: x.hedef ? Math.round((1000 * x.tamamlayan) / x.hedef) / 10 : null })), dersler, duzenler: await rolVar(i.oturum!.kullanici, [IKM, ISG]) };
+    // EKS4-T3-RL1 (CEO 21.12.2026): plan satırı formunun hedef rol onay kutuları; liste yalnız plan satırı ekleyebilen rollere gider.
+    const duzenler = await rolVar(i.oturum!.kullanici, [IKM, ISG]);
+    return { yil, planlar: l.map((x) => ({ ...x, oran: x.hedef ? Math.round((1000 * x.tamamlayan) / x.hedef) / 10 : null })), dersler, duzenler, roller: duzenler ? await icRolAdlari(b.db) : [] };
   });
   s.post('/ik/egitim-plani', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, [IKM, ISG]))) return y.code(403).send({ hata: 'Yıllık eğitim planını İnsan Kaynakları Uzmanı hazırlar; İSG eğitimlerini Risk Uzmanı ekler.' });

@@ -3,18 +3,19 @@ import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
+import { RolSecici } from './KayitSecici';
 import { YardimIcerigi } from './Yardim';
 import { Bolum } from './BolumAciklama';
 
 type D = { kimlik: string; ad: string; tur: string; icerik: string; surum: number; degisiklik_notu: string | null; beyan: boolean };
-type V = { ik: boolean; dersler: D[]; izleme: { kimlik: string; ad: string; surum: number; beyan: number; hedef: number }[] };
+type V = { ik: boolean; dersler: D[]; izleme: { kimlik: string; ad: string; surum: number; beyan: number; hedef: number }[]; roller?: string[] };
 
 /** YG-937, YG-938, YG-943: ders listesi, okudum ve katılım beyanı; imza alınmaz. */
 /** CEO 15.12.2026: periyot rozetleri sıklığa göre renkli (günlük en sıcak, yıllık en soğuk). */
 const PERIYOT_SINIF: Record<string, string> = { Günlük: 'gun', Haftalık: 'hafta', Aylık: 'ay', '3 Aylık': 'ceyrek', '6 Aylık': 'yari', Yıllık: 'yil', Sezonluk: 'sezon', 'Olaya Bağlı': 'olay' };
 
 export function Akademi() {
-  const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ ad: '', tur: 'Zorunlu', icerik: '', roller: '' }); const [rv, setRv] = useState({ ders: '', icerik: '', degisiklik: '' }); const [m, setM] = useState('');
+  const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ ad: '', tur: 'Zorunlu', icerik: '', roller: [] as string[] }); const [rv, setRv] = useState({ ders: '', icerik: '', degisiklik: '' }); const [m, setM] = useState('');
   const yk = () => istek<V>('/akademi').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
@@ -29,9 +30,10 @@ export function Akademi() {
     {v.ik && <><div className="ozet">{v.izleme.map((x) => <div key={x.kimlik}>{x.ad} · Sürüm {x.surum} · {x.beyan} / {x.hedef}</div>)}</div>
       <div className="yan"><label htmlFor="ak-a">Ders Adı</label><input required id="ak-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
       <label htmlFor="ak-t">Tür</label><select id="ak-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option>Zorunlu</option><option>Oryantasyon</option><option>Rol Müfredatı</option><option>Saha Oryantasyonu</option><option>Seçimli</option></select>
-      <label htmlFor="ak-r">Roller (Virgülle; Boşsa Tüm Personel)</label><input id="ak-r" value={f.roller} onChange={(e) => setF({ ...f, roller: e.target.value })} /></div>
+      </div>
+      <label htmlFor="ak-r">Roller (Seçilmezse Tüm Personel)</label><RolSecici id="ak-r" degerler={f.roller} sec={(l) => setF({ ...f, roller: l })} roller={v.roller ?? null} />
       <label htmlFor="ak-i">İçerik</label><textarea required id="ak-i" rows={4} value={f.icerik} onChange={(e) => setF({ ...f, icerik: e.target.value })} />
-      <button className="btn2 kucuk birincil" disabled={!f.ad.trim() || !f.icerik.trim()} onClick={() => is(istek('/akademi/ders', { ad: f.ad, tur: f.tur, icerik: f.icerik, roller: f.roller.split(',').map((x) => x.trim()).filter(Boolean) }).then(() => setF({ ad: '', tur: 'Zorunlu', icerik: '', roller: '' })), 'Ders eklendi.')}>Ders Ekle</button>
+      <button className="btn2 kucuk birincil" disabled={!f.ad.trim() || !f.icerik.trim()} onClick={() => is(istek('/akademi/ders', { ad: f.ad, tur: f.tur, icerik: f.icerik, roller: f.roller }).then(() => setF({ ad: '', tur: 'Zorunlu', icerik: '', roller: [] })), 'Ders eklendi.')}>Ders Ekle</button>
       <label htmlFor="ak-rv">Revize Edilecek Ders</label><select required id="ak-rv" value={rv.ders} onChange={(e) => setRv({ ...rv, ders: e.target.value })}><option value="">Seçiniz</option>{v.izleme.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}</option>)}</select>
       <label htmlFor="ak-ri">Yeni İçerik</label><textarea required id="ak-ri" rows={3} value={rv.icerik} onChange={(e) => setRv({ ...rv, icerik: e.target.value })} />
       <label htmlFor="ak-rd">Güncelleme Notu</label><input required id="ak-rd" value={rv.degisiklik} onChange={(e) => setRv({ ...rv, degisiklik: e.target.value })} />

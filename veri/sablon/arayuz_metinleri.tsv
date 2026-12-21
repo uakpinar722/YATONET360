@@ -4828,3 +4828,23 @@ Düzeltme Öncesi Yedek
 Hedef Kullanıcı		
 Liste yükleniyor.		
 Referans Sorumlusu		
+Çıkar Çatışması Olan Müşteri		
+Hedef Roller (Seçilmezse Tüm Personel)		
+Kartela İşlemi		
+Kayıt Kimliği (Teknik İnceleme İçin)		
+Müşteri (KDV İstisna Yazısı)		
+Müşteri (Tarama ve Risk Olayı)		
+Müşteri Kaydı (Varsa)		
+Resmî veya klas onayı gereken işlemi aşağıda kartela aramasıyla seçip Etiketle deyiniz.		
+Roller (Seçilmezse Tüm Personel)		
+Dosya No veya Yat Adı		
+Kurumu tanımlanmamış kurumsal müşteri kaydı bulunmamaktadır.		
+Müşteri kaydının türü Kurumsal Müşteri olmalıdır; kurum daha önce tanımlandıysa yeni kullanıcıyı kurum yetkilisi ekler.		
+Seçilebilecek müşteri kaydı bulunmamaktadır.		
+Müşteri kaydı ihbar veya dosya açılışında oluşur; oluşunca burada ad, unvan veya vergi numarasıyla aranır.		
+Seçilebilecek aktif müşteri kaydı bulunmamaktadır.		
+Yeni sahibin müşteri kaydı aktif olmalıdır; kayıt yoksa önce müşteri kaydı oluşturulmalıdır.		
+Birleştirilebilecek dosya bulunmamaktadır.		
+Ana dosya açık olmalı ve görebildiğiniz dosyalar arasında bulunmalıdır; ana dosyanın Dosya Sorumlusuyla görüşünüz.		
+Seçilebilecek rol bulunmamaktadır.		
+Rol işaretlemeden kaydederseniz kayıt tüm personele uygulanır.		

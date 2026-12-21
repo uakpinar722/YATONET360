@@ -16,6 +16,7 @@ import { tarafGuncelle } from './yat_arayuz.js';
 import { musteriFaturasiKayitEkle, odemeTalebiKayitEkle } from './ticari_arayuz.js';
 import { R2 } from './para.js';
 import { yabanciBayrakliMi } from './bayrak.js';
+import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 
 type Db = Pool | PoolClient;
 const MFM = 'Ticari İşler Direktörü' /* R01: eski Muhasebe ve Finans Müdürünün vergi profili ve istisna kararı Direktörde */; const TICARI = 'Muhasebe ve Finans Uzmanı';
@@ -120,6 +121,8 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-881: istisna yazısı ve bitiş tarihi; süre dolunca kdvBelirle istisnayı uygulamaz.
+  // EKS4-T3-TN1 (CEO 21.12.2026): istisna yazısı formundaki taraf seçimi; kayıt ucuyla aynı denetim (Ticari İşler Direktörü), yalnız okuma.
+  s.get('/taraf-kdv-istisna/ara', oturumlu, async (i, y) => ((await mfmMi(b.db, i.oturum!.kullanici)) ? tarafSecenekleri(b.db, aramaKelimesi(i)) : yok(y)));
   s.post('/taraf-kdv-istisna', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; belge?: string; bitis?: string };
     if (!(await mfmMi(b.db, o.kullanici))) return y.code(403).send({ hata: 'İstisna yazısını Ticari İşler Direktörü kaydeder.' });

@@ -8,7 +8,7 @@ export type ZsOge = { deger: string; ad: string; etiketler?: string[] };
  * Tarayıcının açılır listesi satır içinde iki ayrı yazı biçimine izin vermediği için ad kalın, ek bilgiler alt satırda rozet olarak gösterilir; yazdıkça süzülür.
  * EKS4-T3 (CEO 20.12.2026): ara verilirse liste yazdıkça sunucudan gelir (uzun listeler); seçilen öğe liste değişse de kutuda adıyla kalır.
  */
-export function ZenginSecim({ id, deger, secenekler, sec, bosYazi = 'Seçiniz', ara }: { id: string; deger: string; secenekler: ZsOge[]; sec: (d: string) => void; bosYazi?: string; ara?: (q: string) => Promise<ZsOge[]> }) {
+export function ZenginSecim({ id, deger, secenekler, sec, bosYazi = 'Seçiniz', ara, ipucu = 'Ara', bosBilgi }: { id: string; deger: string; secenekler: ZsOge[]; sec: (d: string) => void; bosYazi?: string; ara?: (q: string) => Promise<ZsOge[]>; ipucu?: string; bosBilgi?: { m: string; adim: string } }) {
   const [acik, setAcik] = useState(false); const [q, setQ] = useState(''); const kok = useRef<HTMLDivElement>(null);
   const [uzak, setUzak] = useState<ZsOge[] | null>(null); const hatirla = useRef<ZsOge | null>(null); const araRef = useRef(ara); araRef.current = ara;
   useEffect(() => {
@@ -31,9 +31,9 @@ export function ZenginSecim({ id, deger, secenekler, sec, bosYazi = 'Seçiniz', 
       {secili ? <span className="zs-secili">{oge(secili)}</span> : <span className="zs-bos">{bosYazi}</span>}<span className="zs-ok" aria-hidden="true">▾</span>
     </button>
     {acik && <div className="zs-panel">
-      <input type="search" className="zs-ara" placeholder="Ara" aria-label="Ara" value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
+      <input type="search" className="zs-ara" placeholder={ipucu} aria-label={ipucu} value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
       <div role="listbox" aria-labelledby={id} className="zs-liste">
-        {ara && uzak === null ? <div className="not">Liste yükleniyor.</div> : l.length === 0 && <Bos m="Aramaya uyan seçenek bulunmamaktadır." adim="Aramayı kısaltınız veya farklı bir kelime yazınız." />}
+        {ara && uzak === null ? <div className="not">Liste yükleniyor.</div> : l.length === 0 && (!q.trim() && bosBilgi ? <Bos m={bosBilgi.m} adim={bosBilgi.adim} /> : <Bos m="Aramaya uyan seçenek bulunmamaktadır." adim="Aramayı kısaltınız veya farklı bir kelime yazınız." />)}
         {l.map((x) => <button type="button" role="option" aria-selected={x.deger === deger} key={x.deger} className={x.deger === deger ? 'zs-oge secili' : 'zs-oge'} onClick={() => { hatirla.current = x; sec(x.deger); setAcik(false); setQ(''); }}>{oge(x)}</button>)}
       </div>
     </div>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { TarafSecici } from './KayitSecici';
 import { sayiOku } from './bicim';
 import { Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
@@ -19,7 +20,7 @@ export function Malikler({ dosya }: { dosya: string }) {
     {l.length > 0 && <><label htmlFor="mk-d">Yetkili Malik Dayanağı (Belge / Beyan)</label><input required id="mk-d" value={day} onChange={(e) => setDay(e.target.value)} /></>}
     <div className="yan"><label htmlFor="mk-a">Malik Adı / Unvanı</label><input required id="mk-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
     <label htmlFor="mk-p">Pay Oranı (%)</label><input id="mk-p" inputMode="decimal" value={f.pay} onChange={(e) => setF({ ...f, pay: e.target.value })} />
-    <label htmlFor="mk-t">Taraf No (Varsa)</label><input id="mk-t" value={f.tarafNo} onChange={(e) => setF({ ...f, tarafNo: e.target.value })} /></div>
+    <label htmlFor="mk-t">Müşteri Kaydı (Varsa)</label><TarafSecici id="mk-t" deger={f.tarafNo} sec={(d) => setF({ ...f, tarafNo: d })} yol={`/dosya/${dosya}/malik/taraf/ara`} temizlenir /></div>
     <label className="kutu"><input type="checkbox" checked={f.yurtDisi} onChange={(e) => setF({ ...f, yurtDisi: e.target.checked })} /><span>Yurt Dışında Yerleşik / Yabancı Malik</span></label>
     {f.yurtDisi && <><label htmlFor="mk-tb">Türkiye Tebligat Adresi</label><textarea id="mk-tb" value={f.tebligat} onChange={(e) => setF({ ...f, tebligat: e.target.value })} /></>}
     <button className="btn2 kucuk birincil" disabled={!f.ad.trim()} onClick={() => void istek(`/dosya/${dosya}/malik`, { ad: f.ad, pay: f.pay ? sayiOku(f.pay, false) : undefined, tarafNo: f.tarafNo || undefined, yurtDisi: f.yurtDisi, tebligat: f.tebligat || undefined }).then(() => { setF({ ad: '', pay: '', tarafNo: '', yurtDisi: false, tebligat: '' }); return yk(); }).catch((e) => setM(e.message))}>Malik Ekle</button></details>;

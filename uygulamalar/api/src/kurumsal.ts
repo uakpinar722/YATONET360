@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { sayiGirdi } from './yat.js';
+import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,6 +50,8 @@ export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
   const mpmMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, MPM])).rowCount);
   const adresVar = async (e: string) => Boolean((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [e])).rowCount);
 
+  // EKS4-T3-TN1 (CEO 21.12.2026): Kurumsal Müşteri Tanımı formundaki taraf seçimi; kayıt ucuyla aynı denetim (yalnız Müşteri ve Paydaş Gelişim Uzmanı), yalnız kurumu henüz tanımlanmamış kurumsal müşteri. Yalnız okuma.
+  s.get('/kurumsal-kurum/ara', oturumlu, async (i, y) => ((await mpmMi(i.oturum!.kullanici)) ? tarafSecenekleri(b.db, aramaKelimesi(i), { kurumsalTanimsiz: true }) : yok(y)));
   // Kurumu ve ilk yetkiliyi A53 Müşteri ve Paydaş Gelişim Uzmanı tanımlar; sınır Ek-2'den gelir.
   s.post('/kurumsal-kurum', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarafNo?: string; ek2Siniri?: number; yetkiliAd?: string; yetkiliEposta?: string; yetkiliTelefon?: string; eImzaSarti?: boolean };

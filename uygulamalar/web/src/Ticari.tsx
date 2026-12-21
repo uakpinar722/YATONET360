@@ -73,6 +73,7 @@ import { EntegrasyonEnvanteri } from './EntegrasyonEnvanteri';
 import { SahiplikDevri, VeriKalitesi } from './VeriKalitesi';
 import { SureklilikOrtam } from './SureklilikOrtam';
 import { KartelaArama } from './KartelaArama';
+import { TarafSecici } from './KayitSecici';
 import { HaberDuyurusu, IstifaBildirimi, IzinBakiyesi, OzelAracOnayi } from './PersonelTalepleri';
 import { IsletmeGideri } from './IsletmeGideri';
 import { IslemKatalogu } from './IslemKatalogu';
@@ -1046,7 +1047,7 @@ function AlacakBolumu({ dosya, m, ticari, roller, yap }: { dosya: string; m: Mal
         </>}
         <OdemeTaahhutleri dosya={dosya} ticari={ticari} faturalar={faturali} yap={yap} />
         <KurtarmaMali dosya={dosya} ticari={ticari} yap={yap} />
-        {ust && <><label htmlFor="ab-tn">Taraf No (Tarama ve Risk Olayı)</label><input required id="ab-tn" value={tr.tarafNo} onChange={(e) => setTr({ ...tr, tarafNo: e.target.value })} />
+        {ust && <><label htmlFor="ab-tn">Müşteri (Tarama ve Risk Olayı)</label><TarafSecici id="ab-tn" deger={tr.tarafNo} sec={(d) => setTr({ ...tr, tarafNo: d })} yol="/taraf-risk-olayi/ara" />
         <div className="dugmeler">{HUD && ['Temiz', 'İnceleme', 'Ret'].map((x) => <button key={x} className="btn2 kucuk" disabled={!tr.tarafNo.trim()} onClick={() => void yap(() => istek('/taraf-tarama', { tarafNo: tr.tarafNo, sonuc: x }), 'Tarama sonucu kaydedildi.')}>Tarama: {x}</button>)}{['İflas', 'Konkordato', 'Tasfiye'].map((x) => <button key={x} className="btn hayir" disabled={!tr.tarafNo.trim()} onClick={() => void yap(() => istek('/taraf-risk-olayi', { tarafNo: tr.tarafNo, olay: x }), 'Risk olayı kaydedildi.')}>{x}</button>)}</div>
         <label htmlFor="ab-h">Hukuk Kararı Türü</label><select id="ab-h" value={h.tur} onChange={(e) => setH({ ...h, tur: e.target.value })}>{['Dava', 'İcra Takibi', 'Şüpheli Alacak', 'Alacak Silme', 'İhtiyati Haciz'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="ab-o">Hukuk Kararı Önerisi</label><input required id="ab-o" value={h.oneri} onChange={(e) => setH({ ...h, oneri: e.target.value })} />
@@ -1078,7 +1079,7 @@ export function VergiKayitlari() {
       <label htmlFor="vp-y">Yürürlük Tarihi</label><input required id="vp-y" type="date" value={p.yururluk} onChange={(e) => setP({ ...p, yururluk: e.target.value })} />
       {p.sigortaci.trim() && <BelgeSec ad="Vergi Profili Dayanağı" bagTuru="Vergi Dayanağı" bagKimligi={p.sigortaci.trim()} deger={p.belge} sec={(x) => setP({ ...p, belge: x })} />}
       <button className="btn2 birincil" disabled={!p.belge || !p.yururluk} onClick={() => void yap(() => istek('/sigorta-vergi-profili', { sigortaci: p.sigortaci, uygulama: p.uygulama, pay: Number(p.pay) || undefined, payda: Number(p.payda) || undefined, yururluk: p.yururluk, belge: p.belge }).then(() => { setP({ sigortaci: '', uygulama: 'Standart KDV', pay: '', payda: '', yururluk: '', belge: '' }); return { uyari: 'Vergi profili kaydedildi.' }; }))}>Profili Kaydet</button>
-      <div className="yan"><label htmlFor="ki-t">Taraf No (KDV İstisna Yazısı)</label><input id="ki-t" value={t.tarafNo} onChange={(e) => setT({ ...t, tarafNo: e.target.value })} />
+      <div className="yan"><label htmlFor="ki-t">Müşteri (KDV İstisna Yazısı)</label><TarafSecici id="ki-t" deger={t.tarafNo} sec={(d) => setT({ ...t, tarafNo: d })} yol="/taraf-kdv-istisna/ara" />
       <label htmlFor="ki-b">Geçerlilik Bitişi</label><input required id="ki-b" type="date" value={t.bitis} onChange={(e) => setT({ ...t, bitis: e.target.value })} /></div>
       {t.tarafNo.trim() && <BelgeSec ad="KDV İstisna Yazısı" bagTuru="Vergi Dayanağı" bagKimligi={t.tarafNo.trim()} deger={t.belge} sec={(x) => setT({ ...t, belge: x })} />}
       <FaizOranlari yap={yap} />
@@ -1237,7 +1238,7 @@ export function KurumsalTanim() {
   const [f, setF] = useState({ tarafNo: '', ek2Siniri: '', yetkiliAd: '', yetkiliEposta: '', eImzaSarti: false });
   return (
     <Blok baslik="Kurumsal Müşteri Tanımı"><Mesaj />
-      <div className="yan"><label htmlFor="kt-t">Taraf No</label><input id="kt-t" value={f.tarafNo} onChange={(e) => setF({ ...f, tarafNo: e.target.value })} />
+      <div className="yan"><label htmlFor="kt-t">Kurumsal Müşteri</label><TarafSecici id="kt-t" deger={f.tarafNo} sec={(d) => setF({ ...f, tarafNo: d })} yol="/kurumsal-kurum/ara" bos={{ m: 'Kurumu tanımlanmamış kurumsal müşteri kaydı bulunmamaktadır.', adim: 'Müşteri kaydının türü Kurumsal Müşteri olmalıdır; kurum daha önce tanımlandıysa yeni kullanıcıyı kurum yetkilisi ekler.' }} />
       <label htmlFor="kt-s">Onay Sınırı (EUR)</label><input id="kt-s" inputMode="decimal" value={f.ek2Siniri} onChange={(e) => setF({ ...f, ek2Siniri: e.target.value })} />
       <label htmlFor="kt-a">Kurum Yetkilisi</label><input id="kt-a" value={f.yetkiliAd} onChange={(e) => setF({ ...f, yetkiliAd: e.target.value })} /></div>
       <label htmlFor="kt-e">Yetkili E-postası</label><input id="kt-e" type="email" value={f.yetkiliEposta} onChange={(e) => setF({ ...f, yetkiliEposta: e.target.value })} />

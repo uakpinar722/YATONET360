@@ -16,6 +16,7 @@ import { VeriDuzeltme } from './VeriDuzeltme';
 import { FirmaOzet, type BekleyenOneri } from './FirmaOzet';
 import { FirmaBrans } from './FirmaBrans';
 import { istek, type Ben } from './api';
+import { TarafSecici } from './KayitSecici';
 import { SoruIpucu, Bolum, Talimat } from './BolumAciklama';
 
 interface Firma { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kayit_rolleri?: string[]; yurt_disi_firma?: boolean; kayit_asamasi: string; ag_statusu: string; uzun_sure_guncellenmemis?: boolean }
@@ -310,7 +311,7 @@ function FirmaSozlesme({ id, yap, rl }: { id: string; yap: (f: () => Promise<unk
     {sicil && <><div className="yan"><label htmlFor="se-i">İlçe Teyit Kaynağı (Vergi Levhası, Ticaret Sicili, Saha Ziyareti Vb.)</label><input id="se-i" value={se.ilce} onChange={(e) => setSe({ ...se, ilce: e.target.value })} />
     <label htmlFor="se-m">Yetkili Servis Markası</label><input id="se-m" value={se.marka} onChange={(e) => setSe({ ...se, marka: e.target.value })} />
     <label htmlFor="se-k">İş Kapasitesi</label><input id="se-k" inputMode="numeric" value={se.kapasite} onChange={(e) => setSe({ ...se, kapasite: e.target.value })} /></div>
-    <label htmlFor="se-t">Çıkar Çatışması: Taraf No</label><input id="se-t" value={se.taraf} onChange={(e) => setSe({ ...se, taraf: e.target.value })} />
+    <label htmlFor="se-t">Çıkar Çatışması Olan Müşteri</label><TarafSecici id="se-t" deger={se.taraf} sec={(d) => setSe({ ...se, taraf: d })} yol={`/firma/${id}/cikar-taraf/ara`} temizlenir />
     <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${id}/sicil-ek`, { ilceTeyitKaynagi: se.ilce || undefined, marka: se.marka || undefined, kapasite: Number(se.kapasite) || undefined, cikarTaraf: se.taraf || undefined }), 'Sicil bilgisi kaydedildi.')}>Sicil Bilgisini Kaydet</button>
     <div className="yan"><label htmlFor="kq-a">Kaptan Adı</label><input required id="kq-a" value={kq.ad} onChange={(e) => setKq({ ...kq, ad: e.target.value })} />
     <label htmlFor="kq-b">Yeterlilik Belgesi</label><input id="kq-b" value={kq.belge} onChange={(e) => setKq({ ...kq, belge: e.target.value })} />

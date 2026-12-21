@@ -25,6 +25,7 @@ import { esit, kurumsalKurumKayitGuncelle } from './kurumsal_arayuz.js';
 import { fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
 import { yatKayitGuncelle } from './yat_arayuz.js';
 import { R2 } from './para.js';
+import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 
 type Db = Pool | PoolClient;
 const TIC = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Uzmanı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü';
@@ -362,6 +363,8 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const d = await malikDosya(i.oturum!.kullanici, (i.params as { id: string }).id); if (!d) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
     return (await b.db.query(`SELECT m.kimlik, m.ad, m.pay_orani, m.yetkili, m.yurt_disi, m.tebligat_adresi_tr, t.taraf_no FROM yat_malik m LEFT JOIN taraf t ON t.kimlik = m.taraf_ref WHERE m.yat_ref = $1 ORDER BY m.yetkili DESC, m.ad`, [d.yat_ref])).rows;
   });
+  // EKS4-T3-TN1 (CEO 21.12.2026): Malik Ekle formundaki taraf seçimi; kayıt ucuyla aynı denetim (LGM personeli ve dosyaya erişim), yalnız okuma.
+  s.get('/dosya/:id/malik/taraf/ara', { preHandler: tamOturumGerekli(b) }, async (i, y) => (i.oturum!.grup === 'LGM İç Rolü' && (await malikDosya(i.oturum!.kullanici, (i.params as { id: string }).id)) ? tarafSecenekleri(b.db, aramaKelimesi(i)) : y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' })));
   s.post('/dosya/:id/malik', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; pay?: number; tarafNo?: string; yurtDisi?: boolean; tebligat?: string };
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Malik kaydını LGM personeli girer.' });

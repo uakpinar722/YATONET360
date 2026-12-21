@@ -11,6 +11,7 @@ import { silsileBildir } from './silsile.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { kurumsalKullaniciKayitEkle, kurumsalKurumKayitEkle } from './kurumsal_arayuz.js';
+import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 import { sigortaKullaniciKayitEkle } from './sigorta_arayuz.js';
 
 export const KURUM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Marina / Tersane / Çekek Sahası', 'Tedarikçi', 'Çözüm Ortağı Adayı']; // YG-1560
@@ -72,6 +73,8 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal Talep Yönlendirildi', nesneTuru: TUR, nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
+  // EKS4-T3-TN1 (CEO 21.12.2026): Kararı Kaydet formundaki taraf seçimi; kayıt ucuyla aynı denetim (yalnız Müşteri ve Paydaş Gelişim Uzmanı). Kayıt ucunun kabul ettiği taraflar: kurumu henüz tanımlanmamış kurumsal müşteri. Yalnız okuma.
+  s.get('/kurum-talebi/taraf/ara', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, [MPM])) ? tarafSecenekleri(b.db, aramaKelimesi(i), { kurumsalTanimsiz: true }) : yok(y)));
   // YG-1701 (A53-S1): sigorta şirketi, broker, acente ve kurumsal müşteri talebinde Strateji ve Paydaş İlişkileri Direktörü "Kararı Kaydet"; hesap açılacaksa davet kendiliğinden gider.
   s.post('/kurum-talebi/:id/karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

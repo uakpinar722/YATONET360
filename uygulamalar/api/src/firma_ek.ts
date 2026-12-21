@@ -22,6 +22,7 @@ import { garantiSikayetKayitGuncelle } from './saha_arayuz.js';
 import { acilKonumGuncelleAktif } from './acil_arayuz.js';
 import { islemde } from './vt.js';
 import { unvanTurkce } from './unvan.js';
+import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Paydaş Yönetimi Uzmanı'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Strateji ve Paydaş İlişkileri Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Uzmanı';
@@ -304,6 +305,8 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   const isGunuGecti = async (t: Date, gun: number) => { const { isGunuSonu } = await import('./teklif.js'); return Date.now() > (await isGunuSonu(b.db, t, gun)).getTime(); }; // YG-1472: resmî tatil ve arife dahil
 
   // Sicil: yetkili servis, çıkar beyanı, kapasite, kaptan.
+  // EKS4-T3-TN1 (CEO 21.12.2026): çıkar çatışması tarafının seçimi; kayıt ucuyla aynı denetim (firma sicil rolleri), yalnız okuma.
+  s.get('/firma/:id/cikar-taraf/ara', oturumlu, async (i, y) => (UUID.test((i.params as { id: string }).id) && (await rolVar(i.oturum!.kullanici, SICIL_ROLLER)) ? tarafSecenekleri(b.db, aramaKelimesi(i)) : yok(y)));
   s.post('/firma/:id/sicil-ek', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { marka?: string; cikarTaraf?: string; cikarNot?: string; kapasite?: number; ilceTeyitKaynagi?: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, SICIL_ROLLER))) return yok(y);

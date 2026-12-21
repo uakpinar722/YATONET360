@@ -12,7 +12,8 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayTalebiAc } from './onay.js';
 import { altNumara, saatBul, sureBitir, sureKur, talepNumarasi, sureleriBirlestir } from './sure.js';
 import { UUID } from './yat.js';
-import { izinGerekli, kullaniciIzinleri } from './yetki.js';
+import { izinGerekli, izinKapsamda, kullaniciIzinleri } from './yetki.js';
+import { aramaKelimesi } from './taraf_secim.js';
 import { birKez, bildir } from './bildirim.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { metinGetir, tutar } from './metin.js';
@@ -604,6 +605,18 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
+  // EKS4-T3-DN1 (CEO 21.12.2026): birleştirilecek ana dosyanın seçimi. Birleştirme ucunun denetimi (dosya.ata.operasyon izni ve dosyanın bölge ve durum kapsamı)
+  // aynen uygulanır, yetkisi olmayana 404 döner. Liste: kullanıcının görebildiği, kapalı olmayan, bu dosyadan başka dosyalar; dosya no veya yat adıyla aranır. Yalnız okuma.
+  s.get('/dosya/:id/birlestir/ara', oturumlu, async (i, y) => {
+    const k = i.oturum!.kullanici; const { id } = i.params as { id: string }; const IZIN = 'dosya.ata.operasyon';
+    if (!UUID.test(id) || !(await kullaniciIzinleri(b.db, k)).includes(IZIN) || !(await izinKapsamda(b.db, k, IZIN, id)) || !(await dosyaErisimi(b.db, k, id))) return yok(y);
+    if ((await b.db.query(`SELECT statu FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.statu === 'Kapalı') return [];
+    const q = aramaKelimesi(i); const l: { kimlik: string; dosya_no: string; yat_adi: string; statu: string }[] = [];
+    for (const d of (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, d.statu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik <> $1 AND d.statu <> 'Kapalı' AND ($2 = '' OR d.dosya_no ILIKE '%' || $2 || '%' OR y.yat_adi ILIKE '%' || $2 || '%') ORDER BY d.acilis_tarihi DESC NULLS LAST, d.dosya_no DESC LIMIT 200`, [id, q])).rows) {
+      if (await dosyaErisimi(b.db, k, d.kimlik)) l.push(d); if (l.length >= 20) break;
+    }
+    return l;
+  });
   s.post('/dosya/:id/birlestir', { preHandler: izinGerekli(b, 'dosya.ata.operasyon') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ana?: string; anaNo?: string; gerekce?: string };
     if (!g.ana && g.anaNo?.trim()) g.ana = (await b.db.query(`SELECT kimlik FROM dosya WHERE dosya_no = $1`, [g.anaNo.trim()])).rows[0]?.kimlik; // YG-024: ana dosya numarasıyla

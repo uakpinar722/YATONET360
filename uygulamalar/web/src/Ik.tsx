@@ -1,7 +1,7 @@
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
-import { KayitSecici, personelOge } from './KayitSecici';
+import { KayitSecici, RolSecici, personelOge } from './KayitSecici';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { sayiOku, tarih } from './bicim';
@@ -84,13 +84,13 @@ function PersonelAkademi() {
 /** YG-1616: yıllık eğitim planı; gerçekleşme hedef rollerdeki personelin tamamlama oranıdır. */
 function EgitimPlani() {
   type P = { kimlik: string; egitim_adi: string; hedef_roller: string[]; planlanan_ay: number; ders: string | null; hedef: number; tamamlayan: number; oran: number | null };
-  const [yil, setYil] = useState(new Date().getFullYear()); const [v, setV] = useState<{ planlar: P[]; dersler: { kimlik: string; ad: string }[]; duzenler: boolean } | null>(null);
-  const [f, setF] = useState({ ders: '', ad: '', roller: '', ay: '1', aciklama: '' }); const [m, setM] = useState('');
+  const [yil, setYil] = useState(new Date().getFullYear()); const [v, setV] = useState<{ planlar: P[]; dersler: { kimlik: string; ad: string }[]; duzenler: boolean; roller?: string[] } | null>(null);
+  const [f, setF] = useState({ ders: '', ad: '', roller: [] as string[], ay: '1', aciklama: '' }); const [m, setM] = useState('');
   const yk = (y = yil) => istek<NonNullable<typeof v>>(`/ik/egitim-plani?yil=${y}`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-  const ekle = () => void istek('/ik/egitim-plani', { yil, ders: f.ders || undefined, ad: f.ad || undefined, roller: f.roller.split(',').map((x) => x.trim()).filter(Boolean), ay: Number(f.ay), aciklama: f.aciklama || undefined }).then(() => { setM('Plan satırı kaydedildi.'); setF({ ders: '', ad: '', roller: '', ay: '1', aciklama: '' }); return yk(); }).catch((e) => setM(e.message));
+  const ekle = () => void istek('/ik/egitim-plani', { yil, ders: f.ders || undefined, ad: f.ad || undefined, roller: f.roller, ay: Number(f.ay), aciklama: f.aciklama || undefined }).then(() => { setM('Plan satırı kaydedildi.'); setF({ ders: '', ad: '', roller: [], ay: '1', aciklama: '' }); return yk(); }).catch((e) => setM(e.message));
   return <details><summary><span className="oz-bas">Yıllık Eğitim Planı</span><span className="oz-ek">{yil}</span></summary><Talimat b="Yıllık Eğitim Planı" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ep-y">Plan Yılı</label><input id="ep-y" inputMode="numeric" value={yil} onChange={(e) => { const y = Number(e.target.value) || yil; setYil(y); if (String(y).length === 4) void yk(y); }} />
     {v.planlar.length === 0 ? <Bos m="Bu yıl için plan satırı bulunmamaktadır." adim={v.duzenler ? 'Yıllık eğitim planına satırı Plana Ekle ile ekleyiniz.' : 'Yıllık eğitim planı İnsan Kaynakları Uzmanınca hazırlanınca burada listelenir.'} /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Ay</th><th>Eğitim</th><th>Hedef Roller</th><th className="tutar">Gerçekleşme</th></tr></thead>
@@ -98,7 +98,8 @@ function EgitimPlani() {
     {v.duzenler && <div className="ozet">
       <div className="yan"><label htmlFor="ep-d">Akademi Dersi</label><select id="ep-d" value={f.ders} onChange={(e) => setF({ ...f, ders: e.target.value })}><option value="">Ders bağı yok</option>{v.dersler.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad}</option>)}</select>
       <label htmlFor="ep-a">Eğitim Adı</label><input id="ep-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
-      <label htmlFor="ep-r">Hedef Roller (Virgülle; Boşsa Tüm Personel)</label><input id="ep-r" value={f.roller} onChange={(e) => setF({ ...f, roller: e.target.value })} /></div>
+      </div>
+      <label htmlFor="ep-r">Hedef Roller (Seçilmezse Tüm Personel)</label><RolSecici id="ep-r" degerler={f.roller} sec={(l) => setF({ ...f, roller: l })} roller={v.roller ?? null} />
       <label htmlFor="ep-m">Planlanan Ay</label><select id="ep-m" value={f.ay} onChange={(e) => setF({ ...f, ay: e.target.value })}>{AY.map((a, n) => <option key={a} value={n + 1}>{a}</option>)}</select>
       <label htmlFor="ep-c">Açıklama</label><input id="ep-c" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <button className="btn2 birincil" disabled={!f.ders && !f.ad.trim()} onClick={ekle}>Plana Ekle</button>
