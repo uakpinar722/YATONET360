@@ -2215,7 +2215,7 @@
       "metin": "Askı talebini kayda almadan firmaya işi bırakmasını söylerim."
      }
     ],
-    "aciklama": "Askı, iptal, fesih veya Dosya Askı, İptal, Fesih ve Devir Kaydı işlemden itibaren 8 saat içinde hazırlanır; karar Operasyon Müdürünün \"Onay bekleyenler\" listesine düşer. Askıdaki dosya Kontrollü Askıda statüsüne alınır; Dosya Sorumlusu kendi hazırladığı kaydı onaylayamaz.",
+    "aciklama": "Askı, iptal, fesih veya Dosya Askı, İptal, Fesih ve Devir Kaydı işlemden itibaren 8 saat içinde hazırlanır; karar Operasyon Müdürünün \"Onayınızı Bekleyenler\" listesine düşer. Askıdaki dosya Kontrollü Askıda statüsüne alınır; Dosya Sorumlusu kendi hazırladığı kaydı onaylayamaz.",
     "kaynak": "Dosya Sorumlusu görev tanımı (Ek II §10.7) ve Yetkisi olmayanlar; YG-1436; YG-075"
    }
   ]
@@ -3674,14 +3674,14 @@
       "metin": "Kaydı ıslak imzalı nüshaya çevirip imzalarım."
      },
      {
-      "metin": "İmzasız iç onay olarak \"Onay bekleyenler\" listesinden değerlendiririm; gerekçe, yapılan işler, açık işler ve teslim edilen belgelerin kaydedildiğini kontrol ederim.",
+      "metin": "İmzasız iç onay olarak \"Onayınızı Bekleyenler\" listesinden değerlendiririm; gerekçe, yapılan işler, açık işler ve teslim edilen belgelerin kaydedildiğini kontrol ederim.",
       "dogru": true
      },
      {
       "metin": "Kaydı hazırlayan Dosya Sorumlusunun onaylamasını isterim."
      }
     ],
-    "aciklama": "Kapanış, askı, iptal, fesih ve devir kararı Operasyon Müdürünün \"Onay bekleyenler\" listesine düşer; Dosya Askı, İptal, Fesih ve Devir Kaydı imzasız iç onaydır ve gerekçe, yapılan işler, açık işler ve teslim edilen belgeler kaydedilir.",
+    "aciklama": "Kapanış, askı, iptal, fesih ve devir kararı Operasyon Müdürünün \"Onayınızı Bekleyenler\" listesine düşer; Dosya Askı, İptal, Fesih ve Devir Kaydı imzasız iç onaydır ve gerekçe, yapılan işler, açık işler ve teslim edilen belgeler kaydedilir.",
     "kaynak": "YG-1436; YG-075; YG-642"
    },
    {
@@ -4616,7 +4616,7 @@
   "adimlar": [
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Operasyon Müdürü izinde; ekranınızda \"Operasyon Müdürü Vekili\" bandı ve Atama Bekleyen Dosyalar var. EGT-0402 Yüksek öncelikle bekliyor.",
+    "durum": "Operasyon Müdürü izinde; Bugün sayfanızda \"Operasyon Müdürü Vekâleti\" satırı var; Atama sayfasında Vekâleten Atama Bekleyenler listeleniyor. EGT-0402 Yüksek öncelikle bekliyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -7563,11 +7563,11 @@
       "metin": "Görüşü Teknik Uzmana bıraktırırım."
      },
      {
-      "metin": "Boy, gövde ve tahrik bilgileri için görüşümü 'Onaya Gönder' ile veririm; ana veriye eklemeyi BT ve Firma Yönetimi Direktörü onaylar.",
+      "metin": "Boy, gövde ve tahrik bilgileri için görüşümü 'Onaya Gönder' ile veririm; ana veriye eklemeyi Ticari İşler Direktörü onaylar.",
       "dogru": true
      }
     ],
-    "aciklama": "Yat Marka-Model Ana Verisine eklenecek yeni modelin teknik bilgilerine Teknik Müdür, BT ve Firma Yönetimi Direktörlüğünün onayından önce görüş verir; onaylanmazsa kayıt serbest metin olarak kalır.",
+    "aciklama": "Yat Marka-Model Ana Verisine eklenecek yeni modelin teknik bilgilerine Teknik Müdür, Ticari İşler Direktörünün onayından önce görüş verir; onaylanmazsa kayıt serbest metin olarak kalır.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli (K-218); YG-1528; YG-2290"
    },
    {
@@ -7740,7 +7740,7 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "Teknik Müdür yıllık izinde; ekranınızda 'Teknik Müdür Vekili' bandı var. Normal öncelikli EGT-1502 08:00'de açıldı ve Atama Bekleyenler'de.",
+    "durum": "Teknik Müdür yıllık izinde; Bugün sayfanızda 'Teknik Müdür Vekâleti' satırı var. Normal öncelikli EGT-1502 08:00'de açıldı ve Atama sayfasındaki Vekâleten Atama Bekleyenler listesinde.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -15325,7 +15325,7 @@
   "adimlar": [
    {
     "rol": "Tedarik Uzmanı",
-    "durum": "Tedarik Uzmanı 12 gün izinde; rol vekili sizsiniz ve ekranınızda 'Tedarik Uzmanı Vekili' bandı var.",
+    "durum": "Tedarik Uzmanı 12 gün izinde; rol vekili sizsiniz ve Bugün sayfanızda 'Tedarik Uzmanı Vekâleti' satırı var.",
     "soru": "Vekâlette yetkiniz nedir?",
     "puan": 20,
     "secenekler": [
@@ -17990,7 +17990,7 @@
       "metin": "Alacağı şüpheli alacak olarak işaretleyip kapatırım."
      }
     ],
-    "aciklama": "60. günde sistem Alacak Yolu Önerisi üretir; Hukuk, Risk ve Uyum Direktörü ve GMY görüşü alınıp CEO onayı kaydedilir. Ticari İşler Direktörü şüpheli alacak ve silme önerisi açabilir ama karar veremez; zincir HUD, GMY, CEO'dur.",
+    "aciklama": "60. günde sistem Alacak Yolu Önerisi üretir; Hukuk, Risk ve Uyum Direktörü ve GMY görüşü alınıp CEO onayı kaydedilir. Ticari İşler Direktörü şüpheli alacak ve silme önerisi açabilir ama karar veremez; zincir Hukuk, Risk ve Uyum Direktörü, GMY, CEO'dur.",
     "kaynak": "Ticari İşler Direktörü görev tanımı, Yetkisi olmayanlar; YG-912; YG-1837"
    }
   ]
@@ -23737,7 +23737,7 @@
       "metin": "İzni kendim onaylayıp kontrolü sonraya bırakırım."
      }
     ],
-    "aciklama": "İzin talebi önce birim amirine gider, ardından İnsan Kaynakları Uzmanı kontrol eder; İK kontrolü tamamlanmadan izin onaylı sayılmaz. İK Sorumlusu izin onayı veremez.",
+    "aciklama": "İzin talebi önce birim amirine gider, ardından İnsan Kaynakları Uzmanı kontrol eder; İK kontrolü tamamlanmadan izin onaylı sayılmaz. İnsan Kaynakları Uzmanı izin onayı veremez.",
     "kaynak": "YG-1895; YG-2919; İnsan Kaynakları Uzmanı görev tanımı, Yetkisi olmayanlar"
    },
    {
@@ -23820,7 +23820,7 @@
       "metin": "Puantajı İnsan Kaynakları Uzmanının onaylamasını isterim."
      }
     ],
-    "aciklama": "Puantaj bordro için izleyen ayın 3. iş günü saat 12:00'ye kadar muhasebe hizmetine iletilir; İK Müdürü onayıyla aktarılır ve ücret izleyen ayın ilk iş günü ödenebilir.",
+    "aciklama": "Puantaj bordro için izleyen ayın 3. iş günü saat 12:00'ye kadar muhasebe hizmetine iletilir; Ticari İşler Direktörünün onayıyla aktarılır ve ücret izleyen ayın ilk iş günü ödenebilir.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Aylık ve karne göstergesi (CEO kararı); YG-1616; YG-2522"
    },
    {
@@ -23973,7 +23973,7 @@
       "metin": "Duyuruyu bu yıl sürdürür, gelecek yıl rıza isterim."
      }
     ],
-    "aciklama": "Doğum günü, evlilik ve işe giriş yıl dönümü yalnız açık rıza varsa yalnız LGM personeline duyurulur; yaş ve doğum yılı gösterilmez; İK Müdürü özel gün duyurularının yalnız açık rıza bulunanlar için yapıldığını kontrol eder.",
+    "aciklama": "Doğum günü, evlilik ve işe giriş yıl dönümü yalnız açık rıza varsa yalnız LGM personeline duyurulur; yaş ve doğum yılı gösterilmez; İnsan Kaynakları Uzmanı özel gün duyurularının yalnız açık rıza bulunanlar için yapıldığını kontrol eder.",
     "kaynak": "YG-946; İnsan Kaynakları Uzmanı görev tanımı, Aylık"
    },
    {
@@ -24210,7 +24210,7 @@
       "metin": "Planı yalnız e-postayla birimlere gönderirim."
      }
     ],
-    "aciklama": "İK Müdürü yıllık eğitim planını Akademi'de yayımlar ve İSG eğitim planını Risk Uzmanından alır; plan satırları yıl, ders, hedef roller ve planlanan aydır; İSG eğitimlerini Risk Uzmanı ekler.",
+    "aciklama": "İnsan Kaynakları Uzmanı yıllık eğitim planını Akademi'de yayımlar ve İSG eğitim planını Risk Uzmanından alır; plan satırları yıl, ders, hedef roller ve planlanan aydır; İSG eğitimlerini Risk Uzmanı ekler.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Yıllık; YG-2783; YG-2768"
    },
    {
@@ -24303,7 +24303,7 @@
       "metin": "Uyarıları yıllık değerlendirmeye bırakırım."
      }
     ],
-    "aciklama": "İK Müdürü eğitim ve sertifika geçerlilik uyarılarını haftalık inceler, süresi dolacak zorunlu eğitimler için görev atar; dış sertifikanın geçerliliği bitmeden 30 gün önce kişiye ve İK'ya bildirim gider. Zorunlu eğitim tamamlama hedefi en az %98'dir.",
+    "aciklama": "İnsan Kaynakları Uzmanı eğitim ve sertifika geçerlilik uyarılarını haftalık inceler, süresi dolacak zorunlu eğitimler için görev atar; dış sertifikanın geçerliliği bitmeden 30 gün önce kişiye ve İK'ya bildirim gider. Zorunlu eğitim tamamlama hedefi en az %98'dir.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Haftalık ve karne göstergesi; YG-2896"
    }
   ]
@@ -24433,7 +24433,7 @@
       "metin": "Eksik günleri gelecek yılın hakkından kendim aktarırım."
      }
     ],
-    "aciklama": "Talep ekranında hak, kullanılan ve kalan gün gösterilir; bakiye negatife düşmez. İK Sorumlusu izin onayı veremez.",
+    "aciklama": "Talep ekranında hak, kullanılan ve kalan gün gösterilir; bakiye negatife düşmez. İnsan Kaynakları Uzmanı izin onayı veremez.",
     "kaynak": "YG-2303; YG-2502; İnsan Kaynakları Uzmanı görev tanımı, Yetkisi olmayanlar"
    }
   ]
@@ -24517,7 +24517,7 @@
       "metin": "Açık dosyaları izin süresince beklemeye aldırırım."
      }
     ],
-    "aciklama": "İK Sorumlusu vekil ve devredilen açık dosya alanlarının dolu olduğunu doğrular; açık dosyası olan personelde dosya bazında vekil atanmadan izin başlamaz; vekili birim amiri atar.",
+    "aciklama": "İnsan Kaynakları Uzmanı vekil ve devredilen açık dosya alanlarının dolu olduğunu doğrular; açık dosyası olan personelde dosya bazında vekil atanmadan izin başlamaz; vekili birim amiri atar.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Günlük (Ek II §10.7); YG-951; YG-1478"
    },
    {
@@ -24557,7 +24557,7 @@
       "metin": "Alıcıdan e-postayı silmesini isteyip konuyu kapatırım."
      },
      {
-      "metin": "Durumu ay sonunda İK Müdürüne raporlarım."
+      "metin": "Durumu ay sonunda Ticari İşler Direktörüne raporlarım."
      },
      {
       "metin": "Kimseye bildirmeden e-postayı geri çekmeye çalışırım."
@@ -24623,7 +24623,7 @@
       "metin": "10 gün içinde yaparım."
      }
     ],
-    "aciklama": "LGM personelinin iş kazasında İK Sorumlusu SGK bildirimini e-SGK üzerinden 3 iş günü içinde yapar; süre olay kaydından sayılır.",
+    "aciklama": "LGM personelinin iş kazasında İnsan Kaynakları Uzmanı SGK bildirimini e-SGK üzerinden 3 iş günü içinde yapar; süre olay kaydından sayılır.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Olay bazlı (CEO kararı 30.10.2026, ISG-5); YG-1888"
    },
    {
@@ -24646,7 +24646,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "İK Sorumlusu SGK bildirimini yaptıktan sonra bildirim tarihini Olay Bildirimi 'e işler; iş kazası kaydında SGK bildirimi alanı zorunludur.",
+    "aciklama": "İnsan Kaynakları Uzmanı SGK bildirimini yaptıktan sonra bildirim tarihini Olay Bildirimi 'e işler; iş kazası kaydında SGK bildirimi alanı zorunludur.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Olay bazlı; YG-981"
    },
    {
@@ -24730,7 +24730,7 @@
       "metin": "Bilgileri ayrı bir Excel dosyasında tutarım."
      }
     ],
-    "aciklama": "İK Sorumlusu personel ana kaydını (işe giriş, görev, birim, kademe, vekil, iletişim) güncel tutar; gereksiz kişisel veri toplamaz.",
+    "aciklama": "İnsan Kaynakları Uzmanı personel ana kaydını (işe giriş, görev, birim, kademe, vekil, iletişim) güncel tutar; gereksiz kişisel veri toplamaz.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Sürekli"
    },
    {
@@ -24800,7 +24800,7 @@
       "metin": "Tarihleri kişinin dosya ekibine e-postayla bildiririm."
      }
     ],
-    "aciklama": "İK Sorumlusu vize ve pasaport bitiş tarihlerini personel kaydına girer; 60 ve 30 gün kala İK'ya uyarı gider; yurt dışı dosyanın öneri listesinde yalnız ikisi de geçerli olanlar çıkar.",
+    "aciklama": "İnsan Kaynakları Uzmanı vize ve pasaport bitiş tarihlerini personel kaydına girer; 60 ve 30 gün kala İK'ya uyarı gider; yurt dışı dosyanın öneri listesinde yalnız ikisi de geçerli olanlar çıkar.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Olay bazlı (K-210); YG-1964"
    },
    {
@@ -24906,7 +24906,7 @@
       "metin": "Erişim kapatmayı personelin kendisine bırakırım."
      }
     ],
-    "aciklama": "İK Sorumlusu işe giriş ve ayrılışta personel kaydını açar/kapatır, erişim talebini Bilgi İşlem'e iletir; durum kaydında Ayrılıyor ve Ayrıldı durumunu girer.",
+    "aciklama": "İnsan Kaynakları Uzmanı işe giriş ve ayrılışta personel kaydını açar/kapatır, erişim talebini Bilgi İşlem'e iletir; durum kaydında Ayrılıyor ve Ayrıldı durumunu girer.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Olay bazlı (K-209)"
    },
    {
@@ -24976,7 +24976,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "İK Sorumlusu özlük kayıtlarını saklama süresiyle (10 yıl) arşive devreder.",
+    "aciklama": "İnsan Kaynakları Uzmanı özlük kayıtlarını saklama süresiyle (10 yıl) arşive devreder.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Olay bazlı (Ek II §10.7)"
    }
   ]
@@ -25036,7 +25036,7 @@
       "metin": "İtirazı karne dönemi bitene kadar bekletirim."
      }
     ],
-    "aciklama": "İK Sorumlusu karne dönem kapanışını yapar ve itiraz kayıtlarını üst makama yönlendirir; itiraz kararı veremez. Personel itirazı dönem kapanışından itibaren 10 iş günü içinde sistemden yapar.",
+    "aciklama": "İnsan Kaynakları Uzmanı karne dönem kapanışını yapar ve itiraz kayıtlarını üst makama yönlendirir; itiraz kararı veremez. Personel itirazı dönem kapanışından itibaren 10 iş günü içinde sistemden yapar.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Aylık ve Yetkisi olmayanlar"
    },
    {
@@ -25051,7 +25051,7 @@
      },
      {
       "metin": "Puanı elle düzeltirim.",
-      "durdurur": "Karne puanı İK Sorumlusu ekranında değiştirilemez; sistem işlemi durdurdu."
+      "durdurur": "Karne puanı İnsan Kaynakları Uzmanı ekranında değiştirilemez; sistem işlemi durdurdu."
      },
      {
       "metin": "Puanı itiraz sonuçlanana kadar sıfırlarım."
@@ -25060,7 +25060,7 @@
       "metin": "Amire puanı düzeltme yetkisi veririm."
      }
     ],
-    "aciklama": "Karne puanı dosya, form ve zaman kayıtlarından kendiliğinden hesaplanır, elle girilmez; İK Sorumlusu puanı elle değiştiremez.",
+    "aciklama": "Karne puanı dosya, form ve zaman kayıtlarından kendiliğinden hesaplanır, elle girilmez; İnsan Kaynakları Uzmanı puanı elle değiştiremez.",
     "kaynak": "YG-1615; YG-961; İnsan Kaynakları Uzmanı görev tanımı, Yetkisi olmayanlar"
    },
    {
@@ -25106,7 +25106,7 @@
       "metin": "Takvimi yalnız duyuru panosuna asarım."
      }
     ],
-    "aciklama": "İK Sorumlusu üç aylık karne görüşmesi takvimini ilgili amirlere görev olarak gönderir; İK Müdürü takvimi kurar ve tamamlanmasını izler.",
+    "aciklama": "İnsan Kaynakları Uzmanı üç aylık karne görüşmesi takvimini kurar, ilgili amirlere görev olarak gönderir ve tamamlanmasını izler.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Üç aylık; İnsan Kaynakları Uzmanı görev tanımı, Üç aylık"
    }
   ]
@@ -25186,11 +25186,11 @@
       "metin": "Kendi izin talebimi bakiye kontrolünden sonra kendim onaylarım."
      },
      {
-      "metin": "İzin Talebi ile talebi açarım; vekili birim amirim seçer, aynı roldeki diğer sorumlu olmadığından vekil İnsan Kaynakları Uzmanı olur.",
+      "metin": "İzin Talebi ile talebi açarım; vekili birim amirim seçer, aynı rolde görevde başka kişi olmadığından vekil İdari İşler Uzmanı olur.",
       "dogru": true
      }
     ],
-    "aciklama": "Vekil aynı roldeki görevde olan diğer İK Sorumlusudur; yoksa ilk dolu üst kademe olan İK Müdürüdür ve birim amiri YATONET 360'ta seçer. 10 gün ve üzeri izinde rol vekâleti atanmadan izin başlamaz; İK Sorumlusu izin onayı veremez.",
+    "aciklama": "Vekil aynı roldeki görevde olan diğer İnsan Kaynakları Uzmanıdır; yoksa İdari İşler Uzmanıdır ve birim amiri YATONET 360'ta seçer. 10 gün ve üzeri izinde rol vekâleti atanmadan izin başlamaz; İnsan Kaynakları Uzmanı izin onayı veremez.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Vekili, Olay bazlı ve Yetkisi olmayanlar (K-207)"
    },
    {
@@ -25986,7 +25986,7 @@
       "metin": "Puanı kendim elle düzeltirim."
      },
      {
-      "metin": "İtirazı İK Sorumlusunun karara bağlamasını isterim."
+      "metin": "İtirazı İnsan Kaynakları Uzmanının karara bağlamasını isterim."
      },
      {
       "metin": "Üst makam olarak itirazı 10 iş günü içinde Kabul, Kısmi Kabul veya Ret ile karara bağlarım.",
@@ -26704,7 +26704,7 @@
       "metin": "İK'ya tanıyı da bildiririm."
      }
     ],
-    "aciklama": "\"Uygun Değil\" sonucunda İnsan Kaynakları Uzmanına görev düzenlemesi için bildirim gider; İK Müdürü ve Sorumlusu yalnız son sonuçları görür.",
+    "aciklama": "\"Uygun Değil\" sonucunda İnsan Kaynakları Uzmanına görev düzenlemesi için bildirim gider; İnsan Kaynakları Uzmanı yalnız son sonuçları görür.",
     "kaynak": "YG-2554"
    },
    {
@@ -27322,7 +27322,7 @@
       "metin": "Eğitim sürelerini kendim belirlerim."
      }
     ],
-    "aciklama": "Risk Uzmanı OSGB'nin şirketin tehlike sınıfına (çok tehlikeli; NACE 33.15) göre hazırladığı İSG eğitim planını, sürelerini ve yenileme sıklığını Akademi'ye kaydeder ve İK Müdürüne iletir; İSG eğitimlerini yıllık eğitim planına ekler.",
+    "aciklama": "Risk Uzmanı OSGB'nin şirketin tehlike sınıfına (çok tehlikeli; NACE 33.15) göre hazırladığı İSG eğitim planını, sürelerini ve yenileme sıklığını Akademi'ye kaydeder ve İnsan Kaynakları Uzmanına iletir; İSG eğitimlerini yıllık eğitim planına ekler.",
     "kaynak": "Risk Uzmanı görev tanımı, Yıllık; YG-2783"
    },
    {
@@ -27704,7 +27704,7 @@
       "dogru": true
      },
      {
-      "metin": "Puanın düzeltilmesini İK Sorumlusundan sözlü isterim."
+      "metin": "Puanın düzeltilmesini İnsan Kaynakları Uzmanından sözlü isterim."
      },
      {
       "metin": "İtirazı yıllık değerlendirmeye bırakırım."
@@ -28077,7 +28077,7 @@
       "metin": "Olayın küçük olduğunu söyleyip görüşmeyi kapatırım."
      },
      {
-      "metin": "Destek Sorumlusuna açıklama metni yazdırıp gönderirim."
+      "metin": "Başka bir Bilgi İşlem Uzmanına açıklama metni yazdırıp gönderirim."
      }
     ],
     "aciklama": "Kesinti ve olay kaydında açıklamayı yalnız CEO'nun yetkilendirdiği kişi yapar.",
@@ -28104,7 +28104,7 @@
       "metin": "Tedbir kararını Bilgi İşlem Uzmanına bırakırım."
      }
     ],
-    "aciklama": "Güvenlik alarmında tedbiri Bilgi İşlem Uzmanı veya BT ve Firma Yönetimi Direktörü verir; karar veren, gerekçe ve zaman kaydedilir. Bağlantı Sınırlamada girilen adresten giriş 1–720 saat (varsayılan 24) kapatılır; karar veren kendi bağlantısını sınırlayamaz.",
+    "aciklama": "Güvenlik alarmında tedbiri Bilgi İşlem Uzmanı veya Ticari İşler Direktörü verir; karar veren, gerekçe ve zaman kaydedilir. Bağlantı Sınırlamada girilen adresten giriş 1–720 saat (varsayılan 24) kapatılır; karar veren kendi bağlantısını sınırlayamaz.",
     "kaynak": "YG-2875; YG-2081"
    },
    {
@@ -28486,7 +28486,7 @@
       "metin": "Fotoğrafların kaybolduğunu, yeniden çekilmesi gerektiğini söylerim."
      },
      {
-      "metin": "Mobil cihazda 48 saat tutulan kayıtların yeniden gönderimini izler, kayıt kontrolü için Destek Sorumlusunun desteğini sağlarım.",
+      "metin": "Mobil cihazda 48 saat tutulan kayıtların yeniden gönderimini izler, kesinti sonrası kayıt kontrolü taleplerini karşılarım.",
       "dogru": true
      },
      {
@@ -28496,7 +28496,7 @@
       "metin": "Telefondaki uygulamayı silip yeniden kurmasını söylerim."
      }
     ],
-    "aciklama": "Bilgi İşlem Uzmanı geri yüklemeden sonra kullanıcılara kayıt kontrol duyurusu gönderir ve mobil cihazda 48 saat tutulan kayıtların yeniden gönderimini izler; Destek Sorumlusu kesinti sonrası kayıt kontrolü taleplerini karşılar.",
+    "aciklama": "Bilgi İşlem Uzmanı geri yüklemeden sonra kullanıcılara kayıt kontrol duyurusu gönderir ve mobil cihazda 48 saat tutulan kayıtların yeniden gönderimini izler ve kesinti sonrası kayıt kontrolü taleplerini karşılar.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Olay bazlı; Bilgi İşlem Uzmanı görev tanımı, Olay bazlı"
    },
    {
@@ -29727,7 +29727,7 @@
       "metin": "Kaydı Ticari İşler Direktörüne onaylatıp uygularım."
      }
     ],
-    "aciklama": "Toplu veri düzeltmesi BT ve Firma Yönetimi Direktörü onaylamadan uygulanmış sayılmaz.",
+    "aciklama": "Toplu veri düzeltmesi Ticari İşler Direktörü onaylamadan uygulanmış sayılmaz.",
     "kaynak": "YG-2112"
    },
    {
@@ -30268,7 +30268,7 @@
       "metin": "İzni kaldırır, bir sonraki kurulumda yeniden ekletirim."
      },
      {
-      "metin": "Yalnız Bilgi İşlem Uzmanına sözlü haber veririm."
+      "metin": "Yalnız ekip arkadaşıma sözlü haber veririm."
      }
     ],
     "aciklama": "Bilgi İşlem Uzmanı, matristeki bir izni role eklemek veya kaldırmak için risk düzeyi ve gerekçeyle talep hazırlar; talep rolün onay makamına, sonra Direktöre gider. Kaldırılan izin kurulumda yeniden eklenmez.",
@@ -30482,7 +30482,7 @@
       "metin": "Son iş gününü beklerim."
      },
      {
-      "metin": "Kapanışı Destek Sorumlusuna devrederim."
+      "metin": "Kapanışı İnsan Kaynakları Uzmanına bırakırım."
      }
     ],
     "aciklama": "Riskli ayrılışta API, veri tabanı, uzak bağlantı ve acil sır kapanışı Bilgi İşlem Uzmanına 24 saatlik görev olur.",
@@ -30876,7 +30876,7 @@
       "metin": "Talep kendiliğinden D2'ye düşer."
      }
     ],
-    "aciklama": "BT olayında 30 dakika yanıt ve 4 saat geçici çözüm aşılınca Bilgi İşlem Uzmanı ile BT ve Firma Yönetimi Direktörüne SMS gider; D1 talepte geçici çözüm veya çözüm aşımında yönetim eskalasyonu (GMY) eklenir.",
+    "aciklama": "BT olayında 30 dakika yanıt ve 4 saat geçici çözüm aşılınca Bilgi İşlem Uzmanı ile Ticari İşler Direktörüne SMS gider; D1 talepte geçici çözüm veya çözüm aşımında yönetim eskalasyonu (GMY) eklenir.",
     "kaynak": "YG-1921; YG-2136"
    },
    {
@@ -30941,7 +30941,7 @@
    },
    {
     "rol": "Bilgi İşlem Uzmanı",
-    "durum": "Destek Sorumlusu, çözüm süresi aşılmak üzere olan bir talebi kapatıp aynı konuda yeni talep açmayı öneriyor; kullanıcı çözümü henüz doğrulamadı.",
+    "durum": "Ekipteki bir Bilgi İşlem Uzmanı, çözüm süresi aşılmak üzere olan bir talebi kapatıp aynı konuda yeni talep açmayı öneriyor; kullanıcı çözümü henüz doğrulamadı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -30960,7 +30960,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Destek Sorumlusu süreyi iyi göstermek için kaydı kapatıp yeniden açmaz; kullanıcı çözümü doğrulamadan \"Kapat\" pasiftir.",
+    "aciklama": "Bilgi İşlem Uzmanı süreyi iyi göstermek için kaydı kapatıp yeniden açmaz; kullanıcı çözümü doğrulamadan \"Kapat\" pasiftir.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Sürekli; YG-1641; YG-1411"
    },
    {
@@ -31012,7 +31012,7 @@
    {
     "rol": "Bilgi İşlem Uzmanı",
     "durum": "Problem kaydı açıldıktan sonra benzer kullanıcı sorularının sürdüğünü görüyorsunuz.",
-    "soru": "Destek Sorumlusundan ne istersiniz?",
+    "soru": "Ekipteki Bilgi İşlem Uzmanından ne istersiniz?",
     "puan": 20,
     "secenekler": [
      {
@@ -31717,7 +31717,7 @@
       "metin": "Filtreyi kullanıcının rolüne kendim eklerim."
      }
     ],
-    "aciklama": "D4 yanıt 48 saat ve sürüm planına almadır; Destek Sorumlusu rol veya yetki tanımlayamaz.",
+    "aciklama": "D4 yanıt 48 saat ve sürüm planına almadır; destek talebiyle rol veya yetki tanımlanmaz, erişim değişikliği Erişim Talebiyle yürür.",
     "kaynak": "YG-1410; Bilgi İşlem Uzmanı görev tanımı, Yetkisi olmayanlar"
    }
   ]
@@ -31744,17 +31744,17 @@
       "metin": "Talebi D3 açıp sırayla bakarım."
      },
      {
-      "metin": "Talebi D1 olarak açar, 30 dakika içinde yanıtlar ve anında Müdür Yardımcısına ve Bilgi İşlem Uzmanına eskale ederim.",
+      "metin": "Talebi D1 olarak açar, 30 dakika içinde yanıtlar ve anında Ticari İşler Direktörüne bildiririm.",
       "dogru": true
      },
      {
       "metin": "Önce kendim çözmeye çalışır, çözemezsem öğleden sonra bildiririm."
      },
      {
-      "metin": "Yalnız Bilgi İşlem Uzmanına sözlü haber veririm."
+      "metin": "Yalnız ekip arkadaşıma sözlü haber veririm."
      }
     ],
-    "aciklama": "D1 (sistem kullanılamıyor, kritik süreç durdu) yanıtı 30 dakikadır (7/24); Destek Sorumlusu D1 talebini anında Müdür Yardımcısına ve Bilgi İşlem Uzmanına eskale eder.",
+    "aciklama": "D1 (sistem kullanılamıyor, kritik süreç durdu) yanıtı 30 dakikadır (7/24); Bilgi İşlem Uzmanı D1 talebini anında Ticari İşler Direktörüne bildirir.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Günlük; YG-1410; YG-1641"
    },
    {
@@ -31861,7 +31861,7 @@
       "metin": "Doğrulama kodunu kişisel mesajlaşma uygulamasından göndermesini sağlarım."
      }
     ],
-    "aciklama": "Destek Sorumlusu yeni personel için cihaz ve YATONET 360 erişim kurulumunda kullanıcıya ilk destek verir; LGM personeli şifreye ek olarak doğrulama uygulamasındaki 6 haneli kodla girer, doğrulama kodu SMS'ten gönderilir.",
+    "aciklama": "Bilgi İşlem Uzmanı yeni personel için cihaz ve YATONET 360 erişim kurulumunda kullanıcıya ilk destek verir; LGM personeli şifreye ek olarak doğrulama uygulamasındaki 6 haneli kodla girer, doğrulama kodu SMS'ten gönderilir.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Olay bazlı; YG-1006; YG-1150"
    },
    {
@@ -32158,7 +32158,7 @@
       "metin": "Görevi okunmadan kapatırım."
      },
      {
-      "metin": "Seviyeye göre açılan ve çözülen talepleri, yanıt ve çözüm süresi uyumunu ve tekrarları değerlendirip Müdüre sunarım.",
+      "metin": "Seviyeye göre açılan ve çözülen talepleri, yanıt ve çözüm süresi uyumunu ve tekrarları değerlendirip Ticari İşler Direktörüne sunarım.",
       "dogru": true
      },
      {
@@ -32168,7 +32168,7 @@
       "metin": "Süre aşımı olan talepleri istatistikten çıkarırım."
      }
     ],
-    "aciklama": "Destek Sorumlusu destek talep istatistiklerini (seviye, süre, tekrar) aylık raporlar; önceki ayın istatistiği sistemce hesaplanır, Destek Sorumlusu değerlendirip Müdüre sunar.",
+    "aciklama": "Bilgi İşlem Uzmanı destek talep istatistiklerini (seviye, süre, tekrar) aylık raporlar; önceki ayın istatistiği sistemce hesaplanır, Bilgi İşlem Uzmanı değerlendirip Ticari İşler Direktörüne sunar.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Aylık; YG-2556"
    }
   ]
@@ -32205,7 +32205,7 @@
       "metin": "Kontrolü kullanıcı beyanıyla tamamlarım."
      }
     ],
-    "aciklama": "Destek Sorumlusu üç ayda bir kurumsal cihazlarda (nöbet telefonu, ihbar dizüstü bilgisayarı) ekran kilidi ve şifreleme kontrolü yapar; görev zimmetteki cihazların LGM-VR numaralarıyla açılır.",
+    "aciklama": "Bilgi İşlem Uzmanı üç ayda bir kurumsal cihazlarda (nöbet telefonu, ihbar dizüstü bilgisayarı) ekran kilidi ve şifreleme kontrolü yapar; görev zimmetteki cihazların LGM-VR numaralarıyla açılır.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Üç aylık; YG-1641; YG-2556"
    },
    {
@@ -32312,7 +32312,7 @@
       "metin": "Talebi Bilgi İşlem Uzmanına yönlendirip kapatırım."
      }
     ],
-    "aciklama": "Destek Sorumlusu kesinti sonrası kullanıcıların kayıt kontrolü taleplerini karşılar; çözüm kaydı yapılan işlem, doğrulama yöntemi ve bildirilen sonucu içerir.",
+    "aciklama": "Bilgi İşlem Uzmanı kesinti sonrası kullanıcıların kayıt kontrolü taleplerini karşılar; çözüm kaydı yapılan işlem, doğrulama yöntemi ve bildirilen sonucu içerir.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Olay bazlı; YG-1412"
    },
    {
@@ -32382,7 +32382,7 @@
       "metin": "Akademi'ye kendi başıma onaysız ders yüklerim."
      }
     ],
-    "aciklama": "Destek Sorumlusu haftalık olarak sık sorulan konular için kullanıcı kılavuzu ve Akademi içerik önerisi hazırlar.",
+    "aciklama": "Bilgi İşlem Uzmanı haftalık olarak sık sorulan konular için kullanıcı kılavuzu ve Akademi içerik önerisi hazırlar.",
     "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Haftalık"
    }
   ]
@@ -32809,7 +32809,7 @@
       "metin": "Hukuk onayını sonradan almak üzere açtırırım."
      }
     ],
-    "aciklama": "Entegrasyon tanımını Bilgi İşlem Uzmanı girer; BT ve Firma Yönetimi Direktörü ile Hukuk, Risk ve Uyum Direktörü onaylamadan bağlantı üretime açılmaz.",
+    "aciklama": "Entegrasyon tanımını Bilgi İşlem Uzmanı girer; Ticari İşler Direktörü ile Hukuk, Risk ve Uyum Direktörü onaylamadan bağlantı üretime açılmaz.",
     "kaynak": "YG-2109"
    },
    {
@@ -32902,7 +32902,7 @@
       "metin": "Askı süresiz sürer, yeniden açılamaz."
      }
     ],
-    "aciklama": "Güvenlik olayı veya ciddi veri uyuşmazlığında askıda açıklama, etkilenen işler, geçici yöntem, kullanıcı bildirimi ve yeniden açma ölçütü zorunludur; askı iki Direktöre bildirilir, yeniden açmayı BT ve Firma Yönetimi Direktörü ölçütün karşılandığını gerekçeyle kaydederek yapar.",
+    "aciklama": "Güvenlik olayı veya ciddi veri uyuşmazlığında askıda açıklama, etkilenen işler, geçici yöntem, kullanıcı bildirimi ve yeniden açma ölçütü zorunludur; askı iki Direktöre bildirilir, yeniden açmayı Ticari İşler Direktörü ölçütün karşılandığını gerekçeyle kaydederek yapar.",
     "kaynak": "YG-2109"
    },
    {
@@ -32985,7 +32985,7 @@
       "metin": "Olay komutasında rolüm yoktur."
      }
     ],
-    "aciklama": "\"BT Kesintisi veya Veri İhlali\" olay komutasında Teknik Kurtarma Lideri Bilgi İşlem Uzmanı, Bilgi Güvenliği BT ve Firma Yönetimi Direktörü, Süreç Sahibi Operasyon Müdürü, Kullanıcı İletişimi Müşteri ve Paydaş Gelişim Uzmanı, Yönetim Genel Müdür Yardımcısıdır.",
+    "aciklama": "\"BT Kesintisi veya Veri İhlali\" olay komutasında Teknik Kurtarma Lideri Bilgi İşlem Uzmanı, Bilgi Güvenliği Ticari İşler Direktörü, Süreç Sahibi Operasyon Müdürü, Kullanıcı İletişimi Müşteri ve Paydaş Gelişim Uzmanı, Yönetim Genel Müdür Yardımcısıdır.",
     "kaynak": "YG-2363; Strateji ve Paydaş İlişkileri Direktörü görev tanımı, Olay bazlı"
    },
    {
@@ -33009,7 +33009,7 @@
       "metin": "Tedbiri Bilgi İşlem Uzmanına verdiririm."
      }
     ],
-    "aciklama": "Güvenlik alarmında Bilgi İşlem Uzmanı veya BT ve Firma Yönetimi Direktörü tedbirleri uygular; karar veren, gerekçe ve zaman kaydedilir. Karar veren kendi bağlantısını sınırlayamaz.",
+    "aciklama": "Güvenlik alarmında Bilgi İşlem Uzmanı veya Ticari İşler Direktörü tedbirleri uygular; karar veren, gerekçe ve zaman kaydedilir. Karar veren kendi bağlantısını sınırlayamaz.",
     "kaynak": "YG-2875; YG-2081"
    },
    {
@@ -33069,7 +33069,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Mesai dışında açılan D1 uygulama hatası o saatteki BT nöbetçisine, nöbetçi yoksa BT ve Firma Yönetimi Direktörüne kritik görev olarak düşer; D1 bildirimi tüm BT rollerine de gider. BT katmanı boş bırakılabilir.",
+    "aciklama": "Mesai dışında açılan D1 uygulama hatası o saatteki BT nöbetçisine, nöbetçi yoksa Ticari İşler Direktörüne kritik görev olarak düşer; D1 bildirimi tüm BT rollerine de gider. BT katmanı boş bırakılabilir.",
     "kaynak": "YG-2874; YG-279"
    },
    {
@@ -33092,7 +33092,7 @@
       "metin": "Yalnız kullanıcıya özür iletisi gider."
      }
     ],
-    "aciklama": "BT olayında 30 dakika yanıt ve 4 saat geçici çözüm aşılınca Bilgi İşlem Uzmanı ile BT ve Firma Yönetimi Direktörüne SMS gider; D1 talepte geçici çözüm aşımında yönetim eskalasyonu (GMY) eklenir.",
+    "aciklama": "BT olayında 30 dakika yanıt ve 4 saat geçici çözüm aşılınca Bilgi İşlem Uzmanı ile Ticari İşler Direktörüne SMS gider; D1 talepte geçici çözüm aşımında yönetim eskalasyonu (GMY) eklenir.",
     "kaynak": "YG-1921; YG-2136; Strateji ve Paydaş İlişkileri Direktörü görev tanımı, Günlük"
    },
    {
@@ -34712,7 +34712,7 @@
    },
    {
     "rol": "Paydaş Yönetimi Uzmanı",
-    "durum": "Destek Sorumlusu telefonla, bir sigorta şirketi kullanıcısının hesap kurtarma teyidini de sizin yapmanızı rica ediyor.",
+    "durum": "Bilgi İşlem Uzmanı telefonla, bir sigorta şirketi kullanıcısının hesap kurtarma teyidini de sizin yapmanızı rica ediyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -38888,7 +38888,7 @@
    },
    {
     "rol": "Hukuk, Risk ve Uyum Direktörü",
-    "durum": "Ekip Konum Planı · 7 Gün ekranında Risk Uzmanının hangi firmada denetimde olduğunu görmek istiyorsunuz.",
+    "durum": "Bugün sayfanızdaki 7 Günlük Konum Planında Risk Uzmanının hangi firmada denetimde olduğunu görmek istiyorsunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -44520,7 +44520,7 @@
       "metin": "İki yoldan birini kendim seçip yat sahibine bildiririm."
      }
     ],
-    "aciklama": "Dava, icra, şüpheli alacak, alacak silme ve ihtiyati haciz önerisinde zincir HUD, GMY, CEO'dur; nihai kararı yalnız CEO verir, karar kaydedilir ve takip dosyası açılmaz.",
+    "aciklama": "Dava, icra, şüpheli alacak, alacak silme ve ihtiyati haciz önerisinde zincir Hukuk, Risk ve Uyum Direktörü, GMY, CEO'dur; nihai kararı yalnız CEO verir, karar kaydedilir ve takip dosyası açılmaz.",
     "kaynak": "YG-820; YG-1837; YG-2196"
    },
    {
@@ -46863,7 +46863,7 @@
   "adimlar": [
    {
     "rol": "Müşteri ve Paydaş Gelişim Uzmanı",
-    "durum": "Bir personel İdari İşlemlerim'den “Paylaşımı Bildir” ile olumsuz bir paylaşımı 14:10'da bildirdi; Acil kart açıldı.",
+    "durum": "Bir personel İdari Talebim sayfasındaki Diğer Kişisel İşlemlerim kutusundan “Paylaşımı Bildir” ile olumsuz bir paylaşımı 14:10'da bildirdi; Acil kart açıldı.",
     "soru": "İç değerlendirmeyi en geç ne zaman yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -46928,7 +46928,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "“Şikâyet Kaydı Aç” ile SKnn kaydını kanal Sosyal Medya, öncelik Normal ve 10 iş günü yanıt süresiyle açarım; Müdür Yardımcısına şikâyet takibi düşer.",
+      "metin": "“Şikâyet Kaydı Aç” ile SKnn kaydını kanal Sosyal Medya, öncelik Normal ve 10 iş günü yanıt süresiyle açarım; şikâyet takibi bana düşer.",
       "dogru": true
      },
      {
@@ -46938,7 +46938,7 @@
       "metin": "Kaydı Dosya Sorumlusunun açmasını beklerim."
      }
     ],
-    "aciklama": "Dosyayla eşleşmiş paylaşımda Müdür “Şikâyet Kaydı Aç” ile SKnn kaydını açar; Müdür Yardımcısına şikâyet takibi düşer.",
+    "aciklama": "Dosyayla eşleşmiş paylaşımda Müşteri ve Paydaş Gelişim Uzmanı “Şikâyet Kaydı Aç” ile SKnn kaydını açar; şikâyet takibi Müşteri ve Paydaş Gelişim Uzmanına düşer.",
     "kaynak": "YG-2577; YG-1466"
    },
    {
@@ -55499,7 +55499,7 @@
    },
    {
     "rol": "Strateji ve Paydaş İlişkileri Direktörü",
-    "durum": "Teknik, hukuk ve operasyon görüşleriyle kalıcı askı önerisi \"Onay bekleyenler\" listenize düştü.",
+    "durum": "Teknik, hukuk ve operasyon görüşleriyle kalıcı askı önerisi \"Onayınızı Bekleyenler\" listenize düştü.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -55517,7 +55517,7 @@
       "metin": "Kararı CEO'nun vermesini beklerim."
      }
     ],
-    "aciklama": "Kalıcı askı ve ağdan çıkarma kararı Strateji ve Paydaş İlişkileri Direktöründedir; karar Direktörün \"Onay bekleyenler\" listesine 120 saat sayacıyla düşer; CEO ve GMY'ye bilgi verilir; firmaya 15 günlük itiraz hakkı vardır.",
+    "aciklama": "Kalıcı askı ve ağdan çıkarma kararı Strateji ve Paydaş İlişkileri Direktöründedir; karar Direktörün \"Onayınızı Bekleyenler\" listesine 120 saat sayacıyla düşer; CEO ve GMY'ye bilgi verilir; firmaya 15 günlük itiraz hakkı vardır.",
     "kaynak": "YG-1426; Paydaş Yönetimi Uzmanı görev tanımı (CEO kararı; K-178)"
    }
   ]
@@ -55708,7 +55708,7 @@
       "durdurur": "İşe giriş bildirgesi yüklenmeden personelin işe başlama tarihi kesinleşmez; engelleyici kuralda işlem düğmesi pasiftir; sistem işlemi durdurdu."
      }
     ],
-    "aciklama": "İK Sorumlusu işe girişte personel kaydını açar ve erişim talebini Bilgi İşlem'e iletir. Engelleyici kuralda işe giriş bildirgesi yüklenmeden personelin işe başlama tarihi kesinleşmez.",
+    "aciklama": "İnsan Kaynakları Uzmanı işe girişte personel kaydını açar ve erişim talebini Bilgi İşlem'e iletir. Engelleyici kuralda işe giriş bildirgesi yüklenmeden personelin işe başlama tarihi kesinleşmez.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Olay bazlı; YG-1548"
    },
    {
@@ -55800,7 +55800,7 @@
       "metin": "İzin talebini kendi yetkimle onaylarım."
      }
     ],
-    "aciklama": "İK Sorumlusu izin bakiyesini izin başlamadan kontrol eder (kıdem 1–5 yıl 14 gün, 5–15 yıl 20 gün, 15 yıl ve üzeri 26 gün), bölünen iznin 10 günden az olmamasını ve izinler arası 60 gün kuralını doğrular; vekil ve devredilen açık dosya alanlarının dolu olduğunu doğrular; izin onayı veremez.",
+    "aciklama": "İnsan Kaynakları Uzmanı izin bakiyesini izin başlamadan kontrol eder (kıdem 1–5 yıl 14 gün, 5–15 yıl 20 gün, 15 yıl ve üzeri 26 gün), bölünen iznin 10 günden az olmamasını ve izinler arası 60 gün kuralını doğrular; vekil ve devredilen açık dosya alanlarının dolu olduğunu doğrular; izin onayı veremez.",
     "kaynak": "İnsan Kaynakları Uzmanı görev tanımı, Sürekli ve Günlük (CEO kararı 28.10.2026)"
    },
    {
@@ -59822,7 +59822,7 @@
       "metin": "Tutarı her görevlendirmede elle yazarım."
      }
     ],
-    "aciklama": "Günlük harcırah tutarını Ticari İşler Direktörü girer (kıdem tavanı gibi resmî tutarları İK Müdürü girer); sistem tutar uydurmaz. Kaydedilen tutar yeni görevlendirmelerin harcırah hesabında kullanılır.",
+    "aciklama": "Günlük harcırah tutarını Ticari İşler Direktörü girer (kıdem tavanı gibi resmî tutarları İnsan Kaynakları Uzmanı girer); sistem tutar uydurmaz. Kaydedilen tutar yeni görevlendirmelerin harcırah hesabında kullanılır.",
     "kaynak": "YATONET 360 · Günlük Harcırah"
    }
   ]
@@ -61912,7 +61912,7 @@
       "metin": "Sorunu bildirmem."
      }
     ],
-    "aciklama": "Destek talebi her ekrandan açılır; kısa açıklama zorunludur. Dosyalı talep dosyanın Dosya Sorumlusuna, teknik veya dosyasız talep BT ve Firma Yönetimi Direktörlüğüne görev olur.",
+    "aciklama": "Destek talebi her ekrandan açılır; kısa açıklama zorunludur. Dosyalı talep dosyanın Dosya Sorumlusuna, teknik veya dosyasız talep Ticari İşler Direktörlüğüne görev olur.",
     "kaynak": "YATONET 360 · Bu Dosya İçin Destek Talebi; YG-1409; YG-1504"
    },
    {
@@ -62289,7 +62289,7 @@
   "kod": "EGT-EK-055",
   "sira": 618,
   "ad": "Süre ve Sapma Analizlerinin Okunması",
-  "ozet": "Çevrim süresi, net süre kırılımları, maliyet ve süre sapması ile iş karışımına göre normalize firma karşılaştırmasının doğru yorumlanmasını uygular.",
+  "ozet": "Çevrim süresi, net süre kırılımları, maliyet ve süre sapması ile iş karışımına göre düzeltilmiş firma karşılaştırmasının doğru yorumlanmasını uygular.",
   "sure_dk": 10,
   "dosya": {
    "no": "EGT-9055",
@@ -62340,8 +62340,8 @@
       "metin": "Endeks maliyeti gösterir."
      }
     ],
-    "aciklama": "Firma karşılaştırması iş karışımına göre normalize edilir; 1,0 aynı branş ve öncelikteki dosyaların medyanıdır. Yeterli dosyası olmayan firma sıralanmaz.",
-    "kaynak": "YATONET 360 · Firma Karşılaştırması (İş Karışımına Göre Normalize)"
+    "aciklama": "Firma karşılaştırması iş karışımına göre düzeltilir; 1,0 aynı branş ve öncelikteki dosyaların medyanıdır. Yeterli dosyası olmayan firma sıralanmaz.",
+    "kaynak": "YATONET 360 · Firma Karşılaştırması (İş Karışımına Göre Düzeltilmiş)"
    },
    {
     "rol": "Operasyon Müdürü",
@@ -63420,7 +63420,7 @@
       "metin": "Görevleri kapatarak."
      },
      {
-      "metin": "Hesabım sayfasından bildirim tercihlerimi ayarlarım; görevler listesinde kalmaya devam eder.",
+      "metin": "Profil sayfasından bildirim tercihlerimi ayarlarım; görevler listesinde kalmaya devam eder.",
       "dogru": true
      },
      {
@@ -63430,7 +63430,7 @@
       "metin": "E-posta kutumda kural kurarak bildirimleri silerim."
      }
     ],
-    "aciklama": "Görevler ve periyodik işler tek listede gösterilir; bildirim tercihleri Hesabım sayfasından ayarlanır. Kritik bildirimler kurallardan etkilenmez.",
+    "aciklama": "Görevler ve periyodik işler tek listede gösterilir; bildirim tercihleri Profil sayfasından ayarlanır. Kritik bildirimler kurallardan etkilenmez.",
     "kaynak": "YATONET 360 · Görevler ve Periyodik İşler"
    },
    {
