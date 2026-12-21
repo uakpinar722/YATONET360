@@ -2371,12 +2371,12 @@
    {
     "kod": "A30-2",
     "ad": "Talepler",
-    "aciklama": "Bu sayfada sizi bekleyen idari talepleri ve seyahat rezervasyonlarını tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini teknik şart, miktar ve fiyat kartıyla hazırlarsınız."
+    "aciklama": "Bu sayfada sizi bekleyen idari talepleri, seyahat rezervasyonlarını ve teslim girişi bekleyen siparişleri tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini satırdaki İşle düğmesiyle açılan formda teknik şart, miktar ve fiyat kartıyla hazırlarsınız."
    },
    {
     "kod": "A30-3",
     "ad": "Siparişler",
-    "aciklama": "Bu sayfada açık idari siparişlerin teslim durumunu izler, teslim alınan malzemede irsaliye ve fatura eşleşmesini kaydedersiniz."
+    "aciklama": "Bu sayfada idari siparişlerin durumunu kapalı Siparişler kutusunda izler; teslim girişi bekleyen siparişin irsaliye ve fatura eşleşmesini Bekleyen Talepler listesindeki satırdan kaydedersiniz."
    },
    {
     "kod": "A30-4",
@@ -2409,7 +2409,7 @@
    {
     "hedef": "bolum:Bekleyen Talepler",
     "baslik": "Bekleyen Talepler",
-    "metin": "Sizi bekleyen idari talepler ve seyahat rezervasyonları tek listede, en acil olan üstte görünür; hazırlanacak talebi 8 saat içinde kayda almanız beklenir."
+    "metin": "Sizi bekleyen idari talepler, seyahat rezervasyonları ve teslim girişi bekleyen siparişler tek listede, en acil olan üstte görünür; hazırlanacak talebin formu İşle ile açılır ve talebi 8 saat içinde kayda almanız beklenir."
    },
    {
     "hedef": "bolum:Onaya Gönderilmiş İşlemlerim",
@@ -2498,7 +2498,7 @@
    {
     "hedef": "bolum:Bekleyen Talepler",
     "baslik": "Bekleyen Talepler",
-    "metin": "Sizi bekleyen idari talepler ve seyahat rezervasyonları tek listede, en acil olan üstte görünür; hazırlanacak talebi 8 saat içinde kayda almanız beklenir."
+    "metin": "Sizi bekleyen idari talepler, seyahat rezervasyonları ve teslim girişi bekleyen siparişler tek listede, en acil olan üstte görünür; hazırlanacak talebin formu İşle ile açılır ve talebi 8 saat içinde kayda almanız beklenir."
    },
    {
     "hedef": ".nav",
@@ -3216,7 +3216,7 @@
    {
     "kod": "A39-2",
     "ad": "Ağa Kabul ve Aktivasyon",
-    "aciklama": "Bu sayfada ağa kabul kararını, nihai aktivasyonu, banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri karara bağlarsınız."
+    "aciklama": "Bu sayfada başvurunun ağa kabul karar önerisini puanlama ve gerekçeyle hazırlayıp onaya gönderirsiniz; ağa kabul kararı Strateji ve Paydaş İlişkileri Direktörünün karar kartından verilir. Banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri de buradan yürütürsünüz."
    },
    {
     "kod": "A39-3",
@@ -3339,7 +3339,7 @@
    {
     "kod": "A40-4",
     "ad": "Firma Ağı",
-    "aciklama": "Bu sayfada kalıcı askı ve ağdan çıkarma kararlarını, kabul itirazlarını ve eskalasyonları sonuçlandırır, ağ kapasitesini ve kapsama raporlarını izlersiniz."
+    "aciklama": "Bu sayfada ağa kabul kararını ve Paydaş Yönetimi Uzmanının statü önerilerini Bugün sayfanızdaki karar kartından verir; kalıcı askı ve ağdan çıkarma kararlarını, kabul itirazlarını ve eskalasyonları sonuçlandırır, ağ kapasitesini ve kapsama raporlarını izlersiniz."
    },
    {
     "kod": "A40-5",

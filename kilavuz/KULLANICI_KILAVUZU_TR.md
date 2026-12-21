@@ -1273,11 +1273,11 @@ Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari tale
 
 ### Talepler
 
-Bu sayfada sizi bekleyen idari talepleri ve seyahat rezervasyonlarını tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini teknik şart, miktar ve fiyat kartıyla hazırlarsınız.
+Bu sayfada sizi bekleyen idari talepleri, seyahat rezervasyonlarını ve teslim girişi bekleyen siparişleri tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini satırdaki İşle düğmesiyle açılan formda teknik şart, miktar ve fiyat kartıyla hazırlarsınız.
 
 ### Siparişler
 
-Bu sayfada açık idari siparişlerin teslim durumunu izler, teslim alınan malzemede irsaliye ve fatura eşleşmesini kaydedersiniz.
+Bu sayfada idari siparişlerin durumunu kapalı Siparişler kutusunda izler; teslim girişi bekleyen siparişin irsaliye ve fatura eşleşmesini Bekleyen Talepler listesindeki satırdan kaydedersiniz.
 
 ### Zimmet
 
@@ -1299,7 +1299,7 @@ Bu sayfada zimmet teslim ve iadelerini kaydeder, cihaz kaybında veri ihlali bil
 
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-3. **Bekleyen Talepler**: Sizi bekleyen idari talepler ve seyahat rezervasyonları tek listede, en acil olan üstte görünür; hazırlanacak talebi 8 saat içinde kayda almanız beklenir.
+3. **Bekleyen Talepler**: Sizi bekleyen idari talepler, seyahat rezervasyonları ve teslim girişi bekleyen siparişler tek listede, en acil olan üstte görünür; hazırlanacak talebin formu İşle ile açılır ve talebi 8 saat içinde kayda almanız beklenir.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz satın alma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
@@ -1342,7 +1342,7 @@ Bu sayfada ofis hizmet sözleşmelerini izler, yenileme veya fesih önerisini ve
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karttaki bağlantıyla işlem yapabilirsiniz.
 3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
-4. **Bekleyen Talepler**: Sizi bekleyen idari talepler ve seyahat rezervasyonları tek listede, en acil olan üstte görünür; hazırlanacak talebi 8 saat içinde kayda almanız beklenir.
+4. **Bekleyen Talepler**: Sizi bekleyen idari talepler, seyahat rezervasyonları ve teslim girişi bekleyen siparişler tek listede, en acil olan üstte görünür; hazırlanacak talebin formu İşle ile açılır ve talebi 8 saat içinde kayda almanız beklenir.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
@@ -1739,7 +1739,7 @@ Bu sayfada acil durumları, süresi yaklaşan işlerinizi, son kararınızı bek
 
 ### Ağa Kabul ve Aktivasyon
 
-Bu sayfada ağa kabul kararını, nihai aktivasyonu, banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri karara bağlarsınız.
+Bu sayfada başvurunun ağa kabul karar önerisini puanlama ve gerekçeyle hazırlayıp onaya gönderirsiniz; ağa kabul kararı Strateji ve Paydaş İlişkileri Direktörünün karar kartından verilir. Banka hesabı değişikliğinin ilk onayını ve kabul sistemine ilişkin önerileri de buradan yürütürsünüz.
 
 ### Statü ve Askı
 
@@ -1812,7 +1812,7 @@ Bu sayfada olayları izler, geri yükleme testi ve felaket tatbikatı sonuçlar�
 
 ### Firma Ağı
 
-Bu sayfada kalıcı askı ve ağdan çıkarma kararlarını, kabul itirazlarını ve eskalasyonları sonuçlandırır, ağ kapasitesini ve kapsama raporlarını izlersiniz.
+Bu sayfada ağa kabul kararını ve Paydaş Yönetimi Uzmanının statü önerilerini Bugün sayfanızdaki karar kartından verir; kalıcı askı ve ağdan çıkarma kararlarını, kabul itirazlarını ve eskalasyonları sonuçlandırır, ağ kapasitesini ve kapsama raporlarını izlersiniz.
 
 ### Ekip
 

@@ -1273,11 +1273,11 @@ On this page you see your work with approaching deadlines, new administrative re
 
 ### Requests
 
-On this page you see the administrative requests and travel reservations waiting for you in a single Pending Requests list, the most urgent at the top, and you prepare the purchase request with technical specification, quantity and price card.
+On this page you see the administrative requests, travel reservations and orders awaiting delivery entry that wait for you in a single Pending Requests list, the most urgent at the top; you prepare the purchase request with technical specification, quantity and price cards in the form opened with the Process button on the row.
 
 ### Orders
 
-On this page you follow the delivery status of open administrative orders and record the delivery note and invoice matching for received material.
+On this page you follow the status of administrative orders in the collapsed Orders box; you record the delivery note and invoice match of an order awaiting delivery entry from its row in the Pending Requests list.
 
 ### Custody
 
@@ -1299,7 +1299,7 @@ On this page you record custody handovers and returns, report a data breach when
 
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
 2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-3. **Pending Requests**: Administrative requests and travel reservations waiting for you appear in a single list, the most urgent at the top; you are expected to register a request to be prepared within 8 hours.
+3. **Pending Requests**: Administrative requests, travel reservations and orders awaiting delivery entry that wait for you appear in a single list, the most urgent at the top; the form of a request to be prepared opens with Process, and you are expected to register it within 8 hours.
 4. **My Actions Sent for Approval**: Which authority is reviewing the purchase requests you sent and how long they have been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
@@ -1342,7 +1342,7 @@ On this page you follow office service contracts and send renewal or termination
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
 2. **Awaiting Your Approval**: Records awaiting your approval are listed here; you can act through the link on the card.
 3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
-4. **Pending Requests**: Administrative requests and travel reservations waiting for you appear in a single list, the most urgent at the top; you are expected to register a request to be prepared within 8 hours.
+4. **Pending Requests**: Administrative requests, travel reservations and orders awaiting delivery entry that wait for you appear in a single list, the most urgent at the top; the form of a request to be prepared opens with Process, and you are expected to register it within 8 hours.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
@@ -1739,7 +1739,7 @@ On this page you see at a glance emergencies, your work with approaching deadlin
 
 ### Network Admission and Activation
 
-On this page you decide on network admission, final activation, the first approval of bank account changes and proposals concerning the acceptance system.
+On this page you prepare the network admission decision proposal of an application with scoring and justification and send it for approval; the network admission decision is given from the decision card of the Strategy and Stakeholder Relations Director. You also handle the first approval of a bank account change and proposals on the admission system here.
 
 ### Status and Suspension
 
@@ -1812,7 +1812,7 @@ On this page you follow incidents, give final acceptance of restore test and dis
 
 ### Firm Network
 
-On this page you conclude permanent suspension and network removal decisions, acceptance objections and escalations, and follow network capacity and coverage reports.
+On this page you give the network admission decision and decide the status proposals of the Stakeholder Management Specialist from the decision card on your Today page; you conclude permanent suspension and removal decisions, admission objections and escalations, and monitor network capacity and coverage reports.
 
 ### Team
 

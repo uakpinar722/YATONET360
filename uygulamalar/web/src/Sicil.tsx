@@ -115,14 +115,16 @@ const RISK_SECENEK = ['Tercihli', 'Standart', 'Yakın İzleme'];
 
 /** YG-360: ağ statüsü ve risk derecesi değişikliğini Paydaş Yönetimi Uzmanı önerir; Strateji ve Paydaş İlişkileri Direktörü karar verir. */
 function StatuOnerisi({ id, yap, bekleyen }: { id: string; yap: Yap; bekleyen: BekleyenOneri | null }) {
-  const [f, setF] = useState({ ag: '', risk: '', gerekce: '' });
-  useEffect(() => { setF({ ag: '', risk: '', gerekce: '' }); }, [id]);
+  const [f, setF] = useState({ ag: '', risk: '', gerekce: '', plan: '' });
+  useEffect(() => { setF({ ag: '', risk: '', gerekce: '', plan: '' }); }, [id]);
   if (bekleyen) return <div className="not">Bu firma için karar bekleyen statü önerisi vardır; karar verilince yeni öneri gönderebilirsiniz.</div>;
   return <>
     <label htmlFor={`sk-a-${id}`}>Ağ Statüsü</label><select id={`sk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{AG_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`sk-r-${id}`}>Risk Derecesi</label><select id={`sk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{RISK_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`sk-g-${id}`}>Gerekçe</label><input required id={`sk-g-${id}`} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    <div className="dugmeler"><button className="btn2" disabled={!f.gerekce.trim() || (!f.ag && !f.risk)} onClick={() => void yap(() => istek(`/firma/${id}/statu-onerisi`, { ag: f.ag || undefined, risk: f.risk || undefined, gerekce: f.gerekce }), 'Statü önerisi karar makamına gönderildi.')}>{`Statü Önerisi Gönder (${'Strateji ve Paydaş İlişkileri Direktörü'})`}</button></div>
+    {/* EKS9-K1: karar kartta verildiğinde açık işlerin planı öneriyle gider. */}
+    {(f.ag === 'Askıda' || f.ag === 'Çıkarıldı') && <><label htmlFor={`sk-p-${id}`}>Açık Dosya Planı (Devir, Tamamlatma veya Durdurma)</label><input id={`sk-p-${id}`} value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })} /></>}
+    <div className="dugmeler"><button className="btn2" disabled={!f.gerekce.trim() || (!f.ag && !f.risk)} onClick={() => void yap(() => istek(`/firma/${id}/statu-onerisi`, { ag: f.ag || undefined, risk: f.risk || undefined, gerekce: f.gerekce, acikDosyaPlani: f.plan || undefined }), 'Statü önerisi karar makamına gönderildi.')}>{`Statü Önerisi Gönder (${'Strateji ve Paydaş İlişkileri Direktörü'})`}</button></div>
   </>;
 }
 
@@ -141,10 +143,9 @@ function GorusIste({ id, yap }: { id: string; yap: Yap }) {
 /** EKS9-T5 (CEO 21.12.2026): Strateji ve Paydaş İlişkileri Direktörü yalnız kararını bekleyen konuyu görür (statü önerisi, ağa kabul); kalıcı askı ve çıkarma kapalı bölümdedir (K-228). */
 function DirektorKarari({ id, yap, asama, bekleyen }: { id: string; yap: Yap; asama: string; bekleyen: BekleyenOneri | null }) {
   const [f, setF] = useState({ ag: '', risk: '', gerekce: '', plan: '' });
-  const [k, setK] = useState({ gerekce: '', oneri: 'Koşullu Onaylı', son: '' });
   const [a, setA] = useState({ ag: '', gerekce: '', plan: '' });
   useEffect(() => { setF({ ag: bekleyen?.oneri.ag ?? '', risk: bekleyen?.oneri.risk ?? '', gerekce: '', plan: '' }); }, [id, bekleyen]);
-  useEffect(() => { setK({ gerekce: '', oneri: 'Koşullu Onaylı', son: '' }); setA({ ag: '', gerekce: '', plan: '' }); }, [id]);
+  useEffect(() => { setA({ ag: '', gerekce: '', plan: '' }); }, [id]);
   const kabulBekler = asama === 'İncelemede';
   const kayitli = ['Onaylı', 'Koşullu Onaylı'].includes(asama);
   const plan = (v: string, s: (x: string) => void, ag: string, on: string) => (ag === 'Askıda' || ag === 'Çıkarıldı') && <><label htmlFor={on}>Açık Dosya Planı (Devir, Tamamlatma veya Durdurma)</label><input id={on} value={v} onChange={(e) => s(e.target.value)} /></>;
@@ -155,7 +156,9 @@ function DirektorKarari({ id, yap, asama, bekleyen }: { id: string; yap: Yap; as
       <div>Öneri: {[o?.asama && `Aşama: ${o.asama}`, o?.ag && `Ağ Statüsü: ${o.ag}`, o?.risk && `Risk Derecesi: ${o.risk}`].filter(Boolean).join(' · ') || '---'}</div>
       <div>Öneri Gerekçesi: {bekleyen.gerekce || '---'}</div>
       <div className="not">Hazırlayan: {bekleyen.hazirlayanRol ?? '---'} · {tarihSaat(bekleyen.zaman)}</div>
-      {bekleyen.kendiOnerisi ? <div className="not">Bu öneriyi siz hazırladınız; görev ayrılığı gereği karar başka bir yetkilidedir.</div> : <>
+      {/* EKS9-K1 (CEO 21.12.2026): öneri onay kartıyla gelir; kart olduğu gibi onaylanabilir veya reddedilebilir, değer değiştirmek için form kullanılır. */}
+      {!bekleyen.kendiOnerisi && <div className="not">Öneriyi olduğu gibi Bugün sayfanızdaki karttan onaylayabilir veya reddedebilirsiniz; değerleri değiştirmek için aşağıdaki formu kullanınız.</div>}
+      {bekleyen.kendiOnerisi ? <div className="not">Bu öneriyi siz hazırladınız; görev ayrılığı gereği kararı karttan {bekleyen.kararMakami ?? 'başka bir yetkili'} verir.</div> : <>
         <div className="yan"><label htmlFor={`dk-a-${id}`}>Ağ Statüsü</label><select id={`dk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{AG_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor={`dk-r-${id}`}>Risk Derecesi</label><select id={`dk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{RISK_SECENEK.map((x) => <option key={x}>{x}</option>)}</select></div>
         <label htmlFor={`dk-g-${id}`}>Karar Gerekçesi</label><input required id={`dk-g-${id}`} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
@@ -163,14 +166,8 @@ function DirektorKarari({ id, yap, asama, bekleyen }: { id: string; yap: Yap; as
         <div className="dugmeler"><button className="btn2 birincil" disabled={!f.gerekce.trim() || (!f.ag && !f.risk && !o?.asama)} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { asama: o?.asama ?? undefined, ag: f.ag || undefined, risk: f.risk || undefined, gerekce: f.gerekce, acikDosyaPlani: f.plan || undefined }), 'Statü kararı kaydedildi.')}>Statü Kararını Kaydet</button></div>
       </>}
     </div>}
-    {kabulBekler && <div className="ozet kart-sol">
-      <b>Ağa Kabul Kararı</b>
-      <label htmlFor={`dk-kg-${id}`}>Karar Gerekçesi</label><input required id={`dk-kg-${id}`} value={k.gerekce} onChange={(e) => setK({ ...k, gerekce: e.target.value })} />
-      <div className="dugmeler"><button className="btn2 evet" disabled={!k.gerekce.trim()} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { asama: 'Onaylı', ag: 'Aktif', gerekce: k.gerekce }), 'Firma onaylandı.')}>Onayla ve Aktif Yap</button></div>
-      <div className="yan"><label htmlFor={`dk-ko-${id}`}>Olumsuz Öneri</label><select id={`dk-ko-${id}`} value={k.oneri} onChange={(e) => setK({ ...k, oneri: e.target.value })}><option>Koşullu Onaylı</option><option>Reddedildi</option></select>
-      {k.oneri === 'Koşullu Onaylı' && <><label htmlFor={`dk-ks-${id}`}>Koşulların Son Tarihi</label><input id={`dk-ks-${id}`} type="date" value={k.son} onChange={(e) => setK({ ...k, son: e.target.value })} /></>}</div>
-      <div className="dugmeler"><button className="btn2 birincil" disabled={!k.gerekce.trim() || (k.oneri === 'Koşullu Onaylı' && !k.son)} onClick={() => void yap(() => istek(`/firma/${id}/statu`, { asama: k.oneri, gerekce: k.gerekce, kosulSonTarih: k.oneri === 'Koşullu Onaylı' ? k.son : undefined }), 'Karar kaydedildi.')}>Öneriyi Karara Bağla</button></div>
-    </div>}
+    {/* EKS9-K3 (CEO 21.12.2026): ağa kabul kararı yalnız Firma Karar Önerisi kartından verilir; bu ekranda kabul düğmesi yoktur. */}
+    {kabulBekler && <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Ağa kabul kararı Bugün sayfanızdaki karar kartından verilir." />}
     {!bekleyen && !kabulBekler && <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Bu firma için kararınızı bekleyen öneri yok." />}
     {kayitli && <details className="katla"><summary><span className="kt-ad">Askıya Alma veya Ağdan Çıkarma</span></summary><Talimat b="Askıya Alma veya Ağdan Çıkarma" />
       <label htmlFor={`dk-xa-${id}`}>Ağ Statüsü</label><select required id={`dk-xa-${id}`} value={a.ag} onChange={(e) => setA({ ...a, ag: e.target.value })}><option value="">Seçiniz</option>{['Geçici Askıda', 'Askıda', 'Çıkarıldı'].map((x) => <option key={x}>{x}</option>)}</select>

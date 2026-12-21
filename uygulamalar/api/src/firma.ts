@@ -26,7 +26,7 @@ import { UUID, vergiNoGecerli, sayiGirdi } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
 import { ilerlemeEngeli, kabulEngeli, planEngeli } from './kalite.js';
 import { yatDegeriEngeli } from './yat_degeri.js';
-import { izinGerekli, izinlerdenBiriGerekli } from './yetki.js';
+import { izinGerekli, izinlerdenBiriGerekli, kullaniciIzinleri } from './yetki.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { gunAy, metinGetir, tutar } from './metin.js';
 import { raporSonZamani } from './rapor.js';
@@ -218,6 +218,91 @@ kapanisKaydet(BRANS_ONAYI, async (c, k, karar, yapan) => {
   else if (karar === 'Yeniden Gönder') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'İade Edildi'`, [p.kimlik]);
 });
 
+type StatuGirdisi = { asama?: string; ag?: string; risk?: string; gerekce?: string; pasifNedeni?: string; kanit?: string; acikDosyaPlani?: string; kosulSonTarih?: string };
+const STATU_ONERISI = 'Firma Statü Önerisi';
+/**
+ * YG-357…361 (K-178, K-228): firma statü kararını uygular; Direktörün ekranındaki karar (POST /firma/:id/statu) ve EKS9-K1 statü önerisi kartının onayı aynı kuralları kullanır.
+ * kart: karar onay kartında verildi (karar makamı ve görev ayrılığı iş motorunda denetlendi; bekleyen öneri kartı bu sırada kapanmıştır). Hata varsa { kod, hata } döner.
+ */
+async function statuKarariUygula(db: Db, id: string, g: StatuGirdisi, a: { kullanici: string; oturum?: string; adres?: string; iliski?: string; kart?: boolean }): Promise<{ kod: number; hata: string } | null> {
+  {
+    const hata = (kod: number, h: string) => ({ kod, hata: h });
+    if (!g.gerekce?.trim()) return hata(400, 'Karar gerekçesi zorunludur.');
+    if (g.asama === 'Koşullu Onaylı' && !/^\d{4}-\d{2}-\d{2}$/.test(g.kosulSonTarih ?? '')) return hata(400, 'Koşulların tamamlanması için son tarihi seçiniz.'); // MTN-4 BLD-104K
+    if (g.ag === 'Askıda' || g.ag === 'Çıkarıldı') { // YG-360: açık işlerin devri, tamamlatılması veya durdurulması planı
+      const acik = (await db.query(`SELECT string_agg(is_emri_no, ', ' ORDER BY is_emri_no) l FROM is_emri WHERE kurulus_ref = $1 AND statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')`, [id])).rows[0]?.l as string | null;
+      if (acik && !g.acikDosyaPlani?.trim()) return hata(400, `Firmanın açık işleri vardır (${acik}); her biri için devir, tamamlatma veya durdurma planını yazmanızı rica ederiz.`);
+    }
+    // YG-357: Pasif yaptırım değildir; yalnız Aktif firmadan firma talebi veya hareketsizlikle geçilir, Pasif'ten Aktif'e dönülür.
+    // YG-359: yaptırım basamakları risk oranında atlanabilir; yaptırımdan daha hafif statüye yükseltme doğrulanmış iyileştirme kanıtı ister.
+    const fk = (await db.query(`SELECT ag_statusu, risk_derecesi, kayit_asamasi FROM kurulus WHERE kimlik = $1`, [id])).rows[0] as { ag_statusu: string | null; risk_derecesi: string | null; kayit_asamasi: string } | undefined;
+    const mevcut = fk?.ag_statusu;
+    // YG-360 (K-178, K-228): kayıtlı firmada ağ statüsü ve risk derecesi değişikliğini Paydaş Yönetimi Uzmanı önerir, Strateji ve Paydaş İlişkileri Direktörü karar verir;
+    // geçici askıyı Strateji ve Paydaş İlişkileri Direktörü doğrudan uygular, kalıcı askı ve ağdan çıkarma Direktörün kendi öneri zinciriyle yürür.
+    if (!a.kart && fk && ['Onaylı', 'Koşullu Onaylı'].includes(fk.kayit_asamasi) && ((g.ag && g.ag !== mevcut && !['Geçici Askıda', 'Askıda', 'Çıkarıldı'].includes(g.ag)) || (g.risk && g.risk !== fk.risk_derecesi))
+      && !(await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
+      return hata(409, 'Ağ statüsü ve risk derecesi değişikliği Paydaş Yönetimi Uzmanının önerisiyle yapılır; önce önerinin hazırlanmasını rica ederiz.');
+    if (!a.kart && (await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor' AND hazirlayan_ref = $2`, [id, a.kullanici])).rowCount) // ROL-1: görev ayrılığı
+      return hata(403, 'Görev ayrılığı gereği kendi hazırladığınız statü önerisini karara bağlayamazsınız; karar başka bir yetkilidedir.');
+    if (g.ag && g.ag !== mevcut) {
+      const SIRA = ['Aktif', 'Kısıtlı', 'Geçici Askıda', 'Askıda', 'Çıkarıldı'];
+      if (g.ag === 'Pasif') {
+        if (mevcut !== 'Aktif') return hata(409, 'Pasif statüsüne yalnız Aktif firmadan geçilmektedir; yaptırım statüsündeki firma için önce yaptırımın sonuçlanmasını rica ederiz.');
+        if (!['Firma Talebi', 'Hareketsizlik'].includes(g.pasifNedeni ?? '')) return hata(400, 'Pasif nedenini seçiniz: Firma Talebi veya Hareketsizlik.');
+      } else if (mevcut && mevcut !== 'Pasif' && SIRA.indexOf(g.ag) >= 0 && SIRA.indexOf(mevcut) > 0 && SIRA.indexOf(g.ag) < SIRA.indexOf(mevcut)) {
+        if (mevcut === 'Çıkarıldı') return hata(409, 'Ağdan çıkarılan firma yeniden aday kaydıyla başvurur.');
+        if (!g.kanit || !UUID.test(g.kanit) || !(await db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2`, [g.kanit, id])).rowCount) return hata(409, 'Statü yükseltmesi için firmaya yüklenmiş ve doğrulanmış iyileştirme kanıtını seçiniz.');
+      }
+    }
+    // YG-361: kayıt aşaması doğrulanmadan (İncelemede) Onaylı veya Koşullu Onaylı yapılamaz.
+    if ((g.asama === 'Onaylı' || g.asama === 'Koşullu Onaylı')) {
+      const as = (await db.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [id])).rows[0]?.kayit_asamasi as string | undefined;
+      if (as && !['İncelemede', 'Onaylı', 'Koşullu Onaylı'].includes(as)) return hata(409, 'Onay için önce firma belgelerinin doğrulanıp kaydın İncelemede aşamasına alınmasını rica ederiz.');
+    }
+    // YG-361: açık Emniyet işaretli uygunsuzluğu olan firmaya Tercihli risk derecesi verilmez.
+    if (g.risk === 'Tercihli' && (await db.query(`SELECT 1 FROM uygunsuzluk WHERE sorumlu_firma_ref = $1 AND emniyet_isareti AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return hata(409, 'Açık emniyet uygunsuzluğu kapanmadan firmaya Tercihli risk derecesi verilmesi mümkün değildir; önce uygunsuzluğun kapanmasını rica ederiz.');
+    // YG-1659, K-178: Koşullu Onaylı ve Reddedildi önerisinde Hukuk ve Uyum görüşü alınır; bağlayıcı değildir, kademe sayılmaz.
+    if ((g.asama === 'Koşullu Onaylı' || g.asama === 'Reddedildi') && !(await db.query(`UPDATE firma_hukuk_gorusu SET durum = 'Kullanıldı' WHERE kurulus_ref = $1 AND oneri = $2 AND durum = 'Verildi' RETURNING kimlik`, [id, g.asama])).rowCount) return hata(409, 'Hukuk ve Uyum görüşü bekleniyor.');
+    if (!a.kart && (g.ag === 'Askıda' || g.ag === 'Çıkarıldı') && !(await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü'`, [a.kullanici])).rowCount) return hata(403, 'Kalıcı askı ve ağdan çıkarma Direktör kararıdır.');
+    if (g.asama === 'Onaylı' || g.asama === 'Koşullu Onaylı') await (await import('./uyum.js')).uyumOlay(db, 'firma_kabulu', 'Kuruluş', id); // YG-1546
+    const r = await db.query(`UPDATE kurulus SET kayit_asamasi = coalesce($2, kayit_asamasi), ag_statusu = coalesce($3, ag_statusu), risk_derecesi = coalesce($4, risk_derecesi), kabul_karar_zamani = CASE WHEN $2::text IS NOT NULL THEN now() ELSE kabul_karar_zamani END, sonraki_gozden_gecirme_tarihi = CASE WHEN $2::text IS NOT NULL OR $3::text IS NOT NULL OR $4::text IS NOT NULL THEN NULL ELSE sonraki_gozden_gecirme_tarihi END, son_statu_karar_zamani = CASE WHEN $2::text IS NOT NULL OR $3::text IS NOT NULL OR $4::text IS NOT NULL THEN now() ELSE son_statu_karar_zamani END, guncelleme_zamani = now() WHERE kimlik = $1 RETURNING kimlik` /* YG-1816: her karar tarihi yeniler */, [id, g.asama ?? null, g.ag ?? null, g.risk ?? null]);
+    if (!r.rowCount) return hata(404, 'Kayıt bulunamadı veya erişim yetkiniz yok.');
+    if (g.ag && g.ag !== mevcut) await db.query(`UPDATE kurulus SET pasif_nedeni = $2, son_iyilestirme_kaniti_ref = coalesce($3, son_iyilestirme_kaniti_ref) WHERE kimlik = $1`, [id, g.ag === 'Pasif' ? g.pasifNedeni : null, g.kanit && UUID.test(g.kanit) ? g.kanit : null]); // YG-357, YG-359
+    if (g.ag === 'Geçici Askıda') await (await import('./firma_ek.js')).askiIsKararlariAc(db, id); // YG-1660: her açık iş için ayrı karar
+    { // MTN-4 (CEO 26.11.2026): Çözüm Ortağı yaşam döngüsü bildirimleri (portal + e-posta); kabul kararında BLD-104/104K/104R, yalnız statü değişiminde BLD-105, geçici askıda BLD-106.
+      const f = (await db.query(`SELECT ticari_unvan, kayit_rolleri, (SELECT string_agg(DISTINCT kapsama, ', ') FROM brans_yetkinligi WHERE kurulus_ref = $1) kapsama FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
+      const alicilar = (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [id])).rows.map((r) => r.kullanici_ref as string);
+      if (f?.kayit_rolleri?.includes('Çözüm Ortağı') && alicilar.length) {
+        const bugun = new Date(); const itiraz = gunAy(new Date(bugun.getTime() + 15 * 86_400_000)); const gerekce = g.gerekce!.trim();
+        const gonder = async (kod: string, baslik: string, alanlar: Record<string, string>) => bildir(db, { olay: `${kod.toLowerCase()}:${id}:${bugun.toISOString().slice(0, 16)}`, kullanicilar: alicilar, baslik: `${f.ticari_unvan} · ${baslik}`, ozet: await metinGetir(db, kod, 'tr', { Firma: f.ticari_unvan, ...alanlar }), eposta: true });
+        if (g.asama === 'Onaylı') await gonder('BLD-104', 'Ağa Kabul', { kapsama: f.kapsama ?? '—' });
+        else if (g.asama === 'Koşullu Onaylı') await gonder('BLD-104K', 'Ağa Koşullu Kabul', { koşullar: gerekce, 'son tarih': gunAy(g.kosulSonTarih!), 'itiraz son tarihi': itiraz });
+        else if (g.asama === 'Reddedildi') await gonder('BLD-104R', 'Başvuru Sonucu', { gerekçe: gerekce, 'itiraz son tarihi': itiraz });
+        else if (g.ag === 'Geçici Askıda' && g.ag !== mevcut) await gonder('BLD-106', 'Geçici Askı', { tarih: gunAy(bugun), gerekçe: gerekce });
+        else if (g.ag && g.ag !== mevcut) await gonder('BLD-105', 'Statü Kararı', { tarih: gunAy(bugun), statü: g.ag, gerekçe: gerekce });
+      }
+    }
+    if ((g.ag === 'Askıda' || g.ag === 'Çıkarıldı') && g.ag !== mevcut) { // YG-360: CEO ve GMY'ye bilgi
+      const un = (await db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0]?.ticari_unvan;
+      const kisiler = [...await rolSahipleri(db, await rolId(db, 'CEO')), ...await rolSahipleri(db, await rolId(db, 'Genel Müdür Yardımcısı'))];
+      await bildir(db, { olay: `firma-yaptirim:${id}:${g.ag}`, kullanicilar: kisiler, baslik: `${un} · ${g.ag === 'Askıda' ? 'Kalıcı Askı' : 'Ağdan Çıkarma'} Kararı (Bilgi)`, ozet: `Gerekçe: ${g.gerekce!.trim()}${g.acikDosyaPlani?.trim() ? ` · Açık dosya planı: ${g.acikDosyaPlani.trim()}` : ''}`.slice(0, 1000), oncelik: 'Yüksek' });
+    }
+    await kartKapat(db, 'Firma Statü Önerisi', id); // YG-360
+    await izYaz(db, { aktor: a.kullanici, oturum: a.oturum, eylem: 'Firma Statü Kararı', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: g, gerekce: g.gerekce, sonuc: 'Başarılı', adres: a.adres, iliski: a.iliski });
+    return null;
+  }
+}
+// EKS9-K1 (CEO 21.12.2026): statü önerisi karar makamına onay kartıyla gider; kararı kartı taşıyan verir (Strateji ve Paydaş İlişkileri Direktörü veya ikiz görevde
+// Genel Müdür Yardımcısı). Onayla: öneri, Direktörün ekranındaki kararla aynı kurallarla uygulanır. Reddet: statü değişmez.
+kapanisKaydet(STATU_ONERISI, async (c, k, karar, yapan) => {
+  if (karar !== 'Onayla' || !k.nesne_kimligi) return;
+  const iz = (await c.query(`SELECT yeni_deger, gerekce FROM denetim_izi WHERE eylem = $2 AND nesne_kimligi = $1 ORDER BY kimlik DESC LIMIT 1`, [k.nesne_kimligi, STATU_ONERISI])).rows[0] as { yeni_deger: StatuGirdisi | null; gerekce: string | null } | undefined;
+  if (!iz?.yeni_deger) throw Object.assign(new Error('Statü önerisinin kaydı bulunamadı; öneriyi reddedip yeniden hazırlanmasını rica ederiz.'), { statusCode: 409 });
+  const g: StatuGirdisi = { ...iz.yeni_deger, gerekce: iz.gerekce ?? undefined };
+  const h = await statuKarariUygula(c, k.nesne_kimligi, g, { kullanici: yapan, kart: true });
+  if (h) throw Object.assign(new Error(h.hata), { statusCode: h.kod });
+});
+
 kapanisKaydet('Firma Hukuk Görüşü', async (c, k, karar, yapan) => {
   if (karar !== 'Onayla' && karar !== 'Reddet') return;
   await c.query(`UPDATE firma_hukuk_gorusu SET durum = 'Verildi', gorus = $2, veren_ref = $3, gorus_zamani = now() WHERE kimlik = $1 AND durum = 'Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Uygun' : 'Uygun Görülmedi', yapan]);
@@ -396,71 +481,13 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
   s.post('/firma/:id/statu', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { asama?: string; ag?: string; risk?: string; gerekce?: string; pasifNedeni?: string; kanit?: string; acikDosyaPlani?: string; kosulSonTarih?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as StatuGirdisi;
     if (!UUID.test(id)) return yok(y);
-    if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar gerekçesi zorunludur.' });
-    if (g.asama === 'Koşullu Onaylı' && !/^\d{4}-\d{2}-\d{2}$/.test(g.kosulSonTarih ?? '')) return y.code(400).send({ hata: 'Koşulların tamamlanması için son tarihi seçiniz.' }); // MTN-4 BLD-104K
-    if (g.ag === 'Askıda' || g.ag === 'Çıkarıldı') { // YG-360: açık işlerin devri, tamamlatılması veya durdurulması planı
-      const acik = (await b.db.query(`SELECT string_agg(is_emri_no, ', ' ORDER BY is_emri_no) l FROM is_emri WHERE kurulus_ref = $1 AND statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')`, [id])).rows[0]?.l as string | null;
-      if (acik && !g.acikDosyaPlani?.trim()) return y.code(400).send({ hata: `Firmanın açık işleri vardır (${acik}); her biri için devir, tamamlatma veya durdurma planını yazmanızı rica ederiz.` });
-    }
-    // YG-357: Pasif yaptırım değildir; yalnız Aktif firmadan firma talebi veya hareketsizlikle geçilir, Pasif'ten Aktif'e dönülür.
-    // YG-359: yaptırım basamakları risk oranında atlanabilir; yaptırımdan daha hafif statüye yükseltme doğrulanmış iyileştirme kanıtı ister.
-    const fk = (await b.db.query(`SELECT ag_statusu, risk_derecesi, kayit_asamasi FROM kurulus WHERE kimlik = $1`, [id])).rows[0] as { ag_statusu: string | null; risk_derecesi: string | null; kayit_asamasi: string } | undefined;
-    const mevcut = fk?.ag_statusu;
-    // YG-360 (K-178, K-228): kayıtlı firmada ağ statüsü ve risk derecesi değişikliğini Paydaş Yönetimi Uzmanı önerir, Strateji ve Paydaş İlişkileri Direktörü karar verir;
-    // geçici askıyı Strateji ve Paydaş İlişkileri Direktörü doğrudan uygular, kalıcı askı ve ağdan çıkarma Direktörün kendi öneri zinciriyle yürür.
-    if (fk && ['Onaylı', 'Koşullu Onaylı'].includes(fk.kayit_asamasi) && ((g.ag && g.ag !== mevcut && !['Geçici Askıda', 'Askıda', 'Çıkarıldı'].includes(g.ag)) || (g.risk && g.risk !== fk.risk_derecesi))
-      && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
-      return y.code(409).send({ hata: 'Ağ statüsü ve risk derecesi değişikliği Paydaş Yönetimi Uzmanının önerisiyle yapılır; önce önerinin hazırlanmasını rica ederiz.' });
-    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor' AND hazirlayan_ref = $2`, [id, o.kullanici])).rowCount) // ROL-1: görev ayrılığı
-      return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi hazırladığınız statü önerisini karara bağlayamazsınız; karar başka bir yetkilidedir.' });
-    if (g.ag && g.ag !== mevcut) {
-      const SIRA = ['Aktif', 'Kısıtlı', 'Geçici Askıda', 'Askıda', 'Çıkarıldı'];
-      if (g.ag === 'Pasif') {
-        if (mevcut !== 'Aktif') return y.code(409).send({ hata: 'Pasif statüsüne yalnız Aktif firmadan geçilmektedir; yaptırım statüsündeki firma için önce yaptırımın sonuçlanmasını rica ederiz.' });
-        if (!['Firma Talebi', 'Hareketsizlik'].includes(g.pasifNedeni ?? '')) return y.code(400).send({ hata: 'Pasif nedenini seçiniz: Firma Talebi veya Hareketsizlik.' });
-      } else if (mevcut && mevcut !== 'Pasif' && SIRA.indexOf(g.ag) >= 0 && SIRA.indexOf(mevcut) > 0 && SIRA.indexOf(g.ag) < SIRA.indexOf(mevcut)) {
-        if (mevcut === 'Çıkarıldı') return y.code(409).send({ hata: 'Ağdan çıkarılan firma yeniden aday kaydıyla başvurur.' });
-        if (!g.kanit || !UUID.test(g.kanit) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2`, [g.kanit, id])).rowCount) return y.code(409).send({ hata: 'Statü yükseltmesi için firmaya yüklenmiş ve doğrulanmış iyileştirme kanıtını seçiniz.' });
-      }
-    }
-    // YG-361: kayıt aşaması doğrulanmadan (İncelemede) Onaylı veya Koşullu Onaylı yapılamaz.
-    if ((g.asama === 'Onaylı' || g.asama === 'Koşullu Onaylı')) {
-      const as = (await b.db.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [id])).rows[0]?.kayit_asamasi as string | undefined;
-      if (as && !['İncelemede', 'Onaylı', 'Koşullu Onaylı'].includes(as)) return y.code(409).send({ hata: 'Onay için önce firma belgelerinin doğrulanıp kaydın İncelemede aşamasına alınmasını rica ederiz.' });
-    }
-    // YG-361: açık Emniyet işaretli uygunsuzluğu olan firmaya Tercihli risk derecesi verilmez.
-    if (g.risk === 'Tercihli' && (await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE sorumlu_firma_ref = $1 AND emniyet_isareti AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Açık emniyet uygunsuzluğu kapanmadan firmaya Tercihli risk derecesi verilmesi mümkün değildir; önce uygunsuzluğun kapanmasını rica ederiz.' });
-    // YG-1659, K-178: Koşullu Onaylı ve Reddedildi önerisinde Hukuk ve Uyum görüşü alınır; bağlayıcı değildir, kademe sayılmaz.
-    if ((g.asama === 'Koşullu Onaylı' || g.asama === 'Reddedildi') && !(await b.db.query(`UPDATE firma_hukuk_gorusu SET durum = 'Kullanıldı' WHERE kurulus_ref = $1 AND oneri = $2 AND durum = 'Verildi' RETURNING kimlik`, [id, g.asama])).rowCount) return y.code(409).send({ hata: 'Hukuk ve Uyum görüşü bekleniyor.' });
-    if ((g.ag === 'Askıda' || g.ag === 'Çıkarıldı') && !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Kalıcı askı ve ağdan çıkarma Direktör kararıdır.' });
-    if (g.asama === 'Onaylı' || g.asama === 'Koşullu Onaylı') await (await import('./uyum.js')).uyumOlay(b.db, 'firma_kabulu', 'Kuruluş', id); // YG-1546
-    const r = await b.db.query(`UPDATE kurulus SET kayit_asamasi = coalesce($2, kayit_asamasi), ag_statusu = coalesce($3, ag_statusu), risk_derecesi = coalesce($4, risk_derecesi), kabul_karar_zamani = CASE WHEN $2::text IS NOT NULL THEN now() ELSE kabul_karar_zamani END, sonraki_gozden_gecirme_tarihi = CASE WHEN $2::text IS NOT NULL OR $3::text IS NOT NULL OR $4::text IS NOT NULL THEN NULL ELSE sonraki_gozden_gecirme_tarihi END, son_statu_karar_zamani = CASE WHEN $2::text IS NOT NULL OR $3::text IS NOT NULL OR $4::text IS NOT NULL THEN now() ELSE son_statu_karar_zamani END, guncelleme_zamani = now() WHERE kimlik = $1 RETURNING kimlik` /* YG-1816: her karar tarihi yeniler */, [id, g.asama ?? null, g.ag ?? null, g.risk ?? null]);
-    if (!r.rowCount) return yok(y);
-    if (g.ag && g.ag !== mevcut) await b.db.query(`UPDATE kurulus SET pasif_nedeni = $2, son_iyilestirme_kaniti_ref = coalesce($3, son_iyilestirme_kaniti_ref) WHERE kimlik = $1`, [id, g.ag === 'Pasif' ? g.pasifNedeni : null, g.kanit && UUID.test(g.kanit) ? g.kanit : null]); // YG-357, YG-359
-    if (g.ag === 'Geçici Askıda') await (await import('./firma_ek.js')).askiIsKararlariAc(b.db, id); // YG-1660: her açık iş için ayrı karar
-    { // MTN-4 (CEO 26.11.2026): Çözüm Ortağı yaşam döngüsü bildirimleri (portal + e-posta); kabul kararında BLD-104/104K/104R, yalnız statü değişiminde BLD-105, geçici askıda BLD-106.
-      const f = (await b.db.query(`SELECT ticari_unvan, kayit_rolleri, (SELECT string_agg(DISTINCT kapsama, ', ') FROM brans_yetkinligi WHERE kurulus_ref = $1) kapsama FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
-      const alicilar = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [id])).rows.map((r) => r.kullanici_ref as string);
-      if (f?.kayit_rolleri?.includes('Çözüm Ortağı') && alicilar.length) {
-        const bugun = new Date(); const itiraz = gunAy(new Date(bugun.getTime() + 15 * 86_400_000)); const gerekce = g.gerekce!.trim();
-        const gonder = async (kod: string, baslik: string, alanlar: Record<string, string>) => bildir(b.db, { olay: `${kod.toLowerCase()}:${id}:${bugun.toISOString().slice(0, 16)}`, kullanicilar: alicilar, baslik: `${f.ticari_unvan} · ${baslik}`, ozet: await metinGetir(b.db, kod, 'tr', { Firma: f.ticari_unvan, ...alanlar }), eposta: true });
-        if (g.asama === 'Onaylı') await gonder('BLD-104', 'Ağa Kabul', { kapsama: f.kapsama ?? '—' });
-        else if (g.asama === 'Koşullu Onaylı') await gonder('BLD-104K', 'Ağa Koşullu Kabul', { koşullar: gerekce, 'son tarih': gunAy(g.kosulSonTarih!), 'itiraz son tarihi': itiraz });
-        else if (g.asama === 'Reddedildi') await gonder('BLD-104R', 'Başvuru Sonucu', { gerekçe: gerekce, 'itiraz son tarihi': itiraz });
-        else if (g.ag === 'Geçici Askıda' && g.ag !== mevcut) await gonder('BLD-106', 'Geçici Askı', { tarih: gunAy(bugun), gerekçe: gerekce });
-        else if (g.ag && g.ag !== mevcut) await gonder('BLD-105', 'Statü Kararı', { tarih: gunAy(bugun), statü: g.ag, gerekçe: gerekce });
-      }
-    }
-    if ((g.ag === 'Askıda' || g.ag === 'Çıkarıldı') && g.ag !== mevcut) { // YG-360: CEO ve GMY'ye bilgi
-      const un = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0]?.ticari_unvan;
-      const kisiler = [...await rolSahipleri(b.db, await rolId(b.db, 'CEO')), ...await rolSahipleri(b.db, await rolId(b.db, 'Genel Müdür Yardımcısı'))];
-      await bildir(b.db, { olay: `firma-yaptirim:${id}:${g.ag}`, kullanicilar: kisiler, baslik: `${un} · ${g.ag === 'Askıda' ? 'Kalıcı Askı' : 'Ağdan Çıkarma'} Kararı (Bilgi)`, ozet: `Gerekçe: ${g.gerekce!.trim()}${g.acikDosyaPlani?.trim() ? ` · Açık dosya planı: ${g.acikDosyaPlani.trim()}` : ''}`.slice(0, 1000), oncelik: 'Yüksek' });
-    }
-    await kartKapat(b.db, 'Firma Statü Önerisi', id); // YG-360
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Statü Kararı', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: g, gerekce: g.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { tamam: true };
+    // EKS9-K3 (CEO 21.12.2026): ağa kabul kararı yalnız Firma Karar Önerisi kartından verilir; kart onayda iken bu uçtan kabul veya ret kaydedilmez.
+    if (['Onaylı', 'Koşullu Onaylı', 'Reddedildi'].includes(g.asama ?? '') && (await b.db.query(`SELECT 1 FROM kurulus k WHERE k.kimlik = $1 AND k.kayit_asamasi NOT IN ('Onaylı', 'Koşullu Onaylı') AND EXISTS (SELECT 1 FROM firma_karar_onerisi r WHERE r.kurulus_ref = k.kimlik AND r.durum = 'Onayda')`, [id])).rowCount)
+      return y.code(409).send({ hata: 'Ağa kabul kararı Firma Karar Önerisi kartından verilir; kararı Bugün sayfanızdaki karar kartından veriniz.' });
+    const h = await statuKarariUygula(b.db, id, g, { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id });
+    return h ? y.code(h.kod).send({ hata: h.hata }) : { tamam: true };
   });
   // MTN-4 (CEO 26.11.2026): sicil başvurusunda eksik belgeler firmaya BLD-103 ile bildirilir (portal + e-posta).
   s.post('/firma/:id/eksik-belge', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
@@ -476,17 +503,24 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-360: statü, aşama veya risk derecesi değişikliğini Paydaş Yönetimi Uzmanı gerekçesiyle hazırlar; karar Paydaş Yönetimi Uzmanındadır.
   s.post('/firma/:id/statu-onerisi', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { asama?: string; ag?: string; risk?: string; gerekce?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as StatuGirdisi;
     if (!UUID.test(id)) return yok(y);
-    const f = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
+    const f = (await b.db.query(`SELECT ticari_unvan, kayit_asamasi FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
+    // EKS9-K3 (CEO 21.12.2026): başvurunun ağa kabul kararı (Onaylı, Koşullu Onaylı, Reddedildi) yalnız Firma Karar Önerisiyle önerilir.
+    if (['Onaylı', 'Koşullu Onaylı', 'Reddedildi'].includes(g.asama ?? '') && !['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi)) return y.code(409).send({ hata: 'Ağa kabul kararı Firma Karar Önerisiyle önerilir; Karar Önerisi bölümünden onaya gönderiniz.' });
     if (!g.asama && !g.ag && !g.risk) return y.code(400).send({ hata: 'Önerilen aşama, ağ statüsü veya risk derecesini seçiniz.' });
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Öneri gerekçesini yazmanızı rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Firma Statü Önerisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu firma için karar bekleyen statü önerisi vardır.' });
     const oneri = [g.asama && `Aşama: ${g.asama}`, g.ag && `Ağ statüsü: ${g.ag}`, g.risk && `Risk derecesi: ${g.risk}`].filter(Boolean).join(' · ');
     // ROL-1 (CEO 10.12.2026): öneriyi hazırlayan karar veremez; karar makamının tek sahibi hazırlayansa (ikiz görev) öneri bir üst makama düşer. R01: Paydaş Yönetimi Uzmanı önerir, Strateji ve Paydaş İlişkileri Direktörü onaylar (kalıcı askı ve çıkarma dahil; K-228).
     const [makam] = await zinciriDuzelt(b.db, [await rolId(b.db, 'Strateji ve Paydaş İlişkileri Direktörü')], o.kullanici);
-    await kartAc(b.db, { tur: 'Firma Statü Önerisi', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${f.ticari_unvan} · Statü Önerisi`, ozet: `${oneri} · Gerekçe: ${g.gerekce.trim()}`.slice(0, 1000), sahipRol: makam, hazirlayan: o.kullanici, nesneTuru: 'Kuruluş', nesneKimligi: id });
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Statü Önerisi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { asama: g.asama, ag: g.ag, risk: g.risk }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    // EKS9-K1 (CEO 21.12.2026): öneri onay kartıyla gider; kartı taşıyan (Direktör veya ikiz görevde Genel Müdür Yardımcısı) kararı kartta verir (Onayla, Reddet, Gerekçeyle İade Et).
+    // Kararın gerektirdiği ek bilgiler (açık dosya planı, koşul son tarihi, pasif nedeni, iyileştirme kanıtı) öneriyle birlikte saklanır.
+    const ek = { acikDosyaPlani: g.acikDosyaPlani?.trim() || undefined, kosulSonTarih: g.kosulSonTarih || undefined, pasifNedeni: g.pasifNedeni || undefined, kanit: g.kanit || undefined };
+    await islemde(b.db, async (c) => {
+      await kartAc(c, { tur: STATU_ONERISI, oncelik: 'Yüksek', baslik: `${f.ticari_unvan} · Statü Önerisi`, ozet: `${oneri} · Gerekçe: ${g.gerekce!.trim()}`.slice(0, 1000), zincir: [makam!], ayrik: [o.kullanici], sahipRol: makam, hazirlayan: o.kullanici, nesneTuru: 'Kuruluş', nesneKimligi: id });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: STATU_ONERISI, nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { asama: g.asama, ag: g.ag, risk: g.risk, ...ek }, gerekce: g.gerekce!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    });
     return { tamam: true };
   });
   // EKS-9 (CEO 19.12.2026; YG-1659, K-178): acil güvenlik gerektiren durumda Paydaş Yönetimi Uzmanı geçici askıyı derhâl uygular; karar 1 iş günü içinde
@@ -527,6 +561,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma/:id/brans', { preHandler: izinGerekli(b, 'firma.onay') }, async (i, y) => {
     const { id } = i.params as { id: string }; const g = (i.body ?? {}) as BransGirdisi;
     if (!UUID.test(id)) return y.code(400).send({ hata: 'Branş zorunludur.' });
+    // EKS9-K2 (CEO 21.12.2026): Paydaş Yönetimi Uzmanı görevini de taşıyan (ikiz görev) kişi yetkinliği doğrudan kaydetmez; öneri yolu ve başka bir onaylayan gerekir.
+    if ((await kullaniciIzinleri(b.db, i.oturum!.kullanici)).includes('firma.kayit')) return y.code(403).send({ hata: 'Görev ayrılığı gereği branş yetkinliğini doğrudan kaydedemezsiniz; "Onaya Gönder" ile öneri olarak gönderiniz, onay başka bir yetkilide olur.' });
     const d = await bransDenetle(b.db, id, g); if ('hata' in d) return y.code(d.kod).send({ hata: d.hata });
     await bransYetkinligiYaz(b.db, id, g, d.seviye, d.on);
     return { tamam: true, seviye: d.seviye, oneri: d.on };

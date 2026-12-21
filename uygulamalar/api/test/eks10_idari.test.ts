@@ -60,3 +60,25 @@ describe('EKS-10 İdari Talebim: tek Taleplerim tablosu', () => {
     const ust = await liste('ust'); expect(ust.satirlar.some((x) => x.tur === 'İzin')).toBe(sahip === o.K.ust);
   });
 });
+
+// EKS10-T2 (CEO 21.12.2026): onaylanan ve teslim girişi bekleyen sipariş İdari İşler Uzmanının tek Bekleyen Talepler listesine /idari-ana siparisler alanından
+// "Sipariş Onaylandı" durumuyla gelir; teslim satırdan kaydedilince listeden düşer (durum Teslim Alındı). Sipariş hazırlığı formu (EKS10-T4) yalnız ekranda İşle ile açılır.
+describe('EKS10-T2: teslim girişi bekleyen sipariş Bekleyen Talepler listesinde', () => {
+  it('onaylı sipariş idari-ana siparişlerinde teslim bekler; teslim kaydı sonrası beklemez', async () => {
+    const idr = await o.gir('idr');
+    const t = (await o.ist('POST', '/api/idari-talep', await o.gir('ds'), { konu: 'Toner (EKS10-T2)', gerekce: 'Bitti' })).json().kimlik as string;
+    await o.zincirYurut((await o.kart('İdari Talep', t)).kimlik);
+    const td = (await o.ist('POST', '/api/idari-tedarikci', idr, { ad: 'EKS10 Ofis Tedarik', iban: 'TR000000000000000000000010' })).json().kimlik as string;
+    const sa = await o.ist('POST', `/api/idari-talep/${t}/satin-alma`, idr, { teknikSart: 'Siyah toner', miktar: 2, kartlar: [{ tedarikci: td, tutar: 120, gecerlilik: '2099-01-01' }] }); expect(sa.statusCode, sa.body).toBe(200);
+    const sp = await o.ist('POST', `/api/idari-talep/${t}/siparis`, idr, { kart: 1, teslimPlan: '2099-01-01' }); expect(sp.statusCode, sp.body).toBe(200);
+    await o.zincirYurut((await o.kart('İdari Sipariş', t)).kimlik);
+    type Sp = { kimlik: string; siparis_no: string; durum: string; tedarikci: string | null; teslim_plan: string | null };
+    const siparis = async () => ((await o.ist('GET', '/api/idari-ana', idr)).json().siparisler as Sp[]).find((x) => x.kimlik === t)!;
+    const s = await siparis();
+    expect(s).toMatchObject({ durum: 'Sipariş Onaylandı', tedarikci: 'EKS10 Ofis Tedarik', teslim_plan: '2099-01-01' });
+    expect(s.siparis_no).toMatch(/^LGM-ID-\d{4}-\d{4}-SP01$/);
+    const r = await o.ist('POST', `/api/idari-talep/${t}/teslim`, idr, { irsaliye: 'İR-1', fatura: 'FT-1', faturaTutar: 120 }); expect(r.statusCode, r.body).toBe(200);
+    expect((await siparis()).durum).toBe('Teslim Alındı');
+    expect((await o.ist('POST', `/api/idari-talep/${t}/teslim`, idr, { irsaliye: 'İR-1', fatura: 'FT-1', faturaTutar: 120 })).statusCode).toBe(409);
+  });
+});

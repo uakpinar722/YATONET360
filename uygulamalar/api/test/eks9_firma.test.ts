@@ -167,3 +167,89 @@ describe('EKS9-T5: Direktörün firma ekranı', () => {
     expect((await o.ist('POST', `/api/firma/${f}/birim-gorusu`, await o.gir('pyu'), { birim: 'İSG' })).statusCode).toBe(200);
   });
 });
+
+// EKS9-K1/K2/K3 (CEO 21.12.2026): statü önerisinin kararı kartta verilir (ikiz görevde Genel Müdür Yardımcısı); Uzman ve Direktör ikizi branş yetkinliğini doğrudan kaydedemez;
+// ağa kabul kararı yalnız Firma Karar Önerisi kartından verilir.
+const STATU = 'Firma Statü Önerisi';
+const risk = async (f: string) => (await o.sup.query(`SELECT risk_derecesi FROM kurulus WHERE kimlik = $1`, [f])).rows[0].risk_derecesi as string | null;
+/** ikz kişisine Strateji ve Paydaş İlişkileri Direktörü görevi (ikiz görev) verilir ve makamın diğer sahipleri geçici kapatılır; iş bitince geri alınır. */
+const ikizle = async (f: () => Promise<void>) => {
+  const spiRol = await rolId('Strateji ve Paydaş İlişkileri Direktörü');
+  await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [o.K.ikz, spiRol]);
+  await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kullanici_ref = $1 AND rol_ref = $2`, [o.K.ikz, spiRol]);
+  const digerleri = (await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE rol_ref = $1 AND kullanici_ref <> $2 AND atama_durumu = 'Aktif' RETURNING kimlik`, [spiRol, o.K.ikz])).rows.map((x) => x.kimlik as string);
+  try { await f(); } finally {
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kimlik = ANY($1::uuid[])`, [digerleri]);
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = $2`, [o.K.ikz, spiRol]);
+  }
+};
+
+describe('EKS9-K1: statü önerisinin kararı kartta', () => {
+  it('öneri Direktöre onay kartı açar; Direktör kartta onaylayınca öneri uygulanır; Uzman kendi önerisine karar veremez', async () => {
+    const f = await firma();
+    expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('pyu'), { risk: 'Yakın İzleme', gerekce: 'Karne düşük' })).statusCode).toBe(200);
+    const k = await o.kart(STATU, f);
+    expect(k).toMatchObject({ kategori: 'onay', durum: 'Bekliyor', hazirlayan_ref: o.K.pyu });
+    expect(k.zincir).toEqual([await rolId('Strateji ve Paydaş İlişkileri Direktörü')]);
+    expect((await o.karar(k.kimlik, 'pyu', 'Onayla')).statusCode).toBe(403);
+    const r = await o.karar(k.kimlik, 'spi', 'Onayla'); expect(r.statusCode, r.body).toBe(200);
+    expect(await risk(f)).toBe('Yakın İzleme');
+    expect((await o.kart(STATU, f)).durum).toBe('Onaylandı');
+    expect((await o.sup.query(`SELECT aktor_ref FROM denetim_izi WHERE eylem = 'Firma Statü Kararı' AND nesne_kimligi = $1`, [f])).rows).toEqual([{ aktor_ref: o.K.spi }]);
+  });
+  it('ikiz görevde (Uzman aynı zamanda Direktör) kart Genel Müdür Yardımcısına gider; GMY kartta karar verir, hazırlayan veremez', async () => {
+    await ikizle(async () => {
+      const f = await firma();
+      expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('ikz'), { risk: 'Tercihli', gerekce: 'Karne yüksek' })).statusCode).toBe(200);
+      const k = await o.kart(STATU, f);
+      expect(k.zincir).toEqual([await rolId('Genel Müdür Yardımcısı')]);
+      expect(k.ayrik_kullanicilar).toContain(o.K.ikz);
+      expect((await o.karar(k.kimlik, 'ikz', 'Onayla')).statusCode).toBe(403);
+      const ekran = await o.ist('POST', `/api/firma/${f}/statu`, await o.gir('ikz'), { risk: 'Tercihli', gerekce: 'Kendi önerim' });
+      expect(ekran.statusCode).toBe(403); expect(ekran.json().hata).toContain('Görev ayrılığı');
+      expect((await o.ist('GET', `/api/firma/${f}/ozet`, await o.gir('ikz'))).json().bekleyenOneri).toMatchObject({ kendiOnerisi: true, kararMakami: 'Genel Müdür Yardımcısı' });
+      const r = await o.karar(k.kimlik, 'gmy', 'Onayla'); expect(r.statusCode, r.body).toBe(200);
+      expect(await risk(f)).toBe('Tercihli');
+      expect((await o.ist('GET', `/api/firma/${f}/ozet`, await o.gir('ikz'))).json().bekleyenOneri).toBeNull();
+    });
+  });
+  it('Reddet: statü değişmez; kuralı karşılamayan öneri kartta onaylanamaz ve kart bekler (kanıtsız yükseltme)', async () => {
+    const f = await firma();
+    expect((await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('pyu'), { risk: 'Yakın İzleme', gerekce: 'G' })).statusCode).toBe(200);
+    expect((await o.karar((await o.kart(STATU, f)).kimlik, 'spi', 'Reddet', 'Gerek yok')).statusCode).toBe(200);
+    expect(await risk(f)).not.toBe('Yakın İzleme');
+    const g = await firma('Onaylı', 'Kısıtlı');
+    expect((await o.ist('POST', `/api/firma/${g}/statu-onerisi`, await o.gir('pyu'), { ag: 'Aktif', gerekce: 'İyileşti' })).statusCode).toBe(200);
+    const k = await o.kart(STATU, g);
+    const r = await o.karar(k.kimlik, 'spi', 'Onayla'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('iyileştirme kanıtı');
+    expect(await ag(g)).toBe('Kısıtlı');
+    expect((await o.kart(STATU, g)).durum).toBe('Bekliyor');
+  });
+});
+
+describe('EKS9-K2: Uzman ve Direktör ikizi branş yetkinliğini doğrudan kaydedemez', () => {
+  it('doğrudan kayıt 403 ve "Onaya Gönder" yönlendirmesi; öneri yolu açık', async () => {
+    await ikizle(async () => {
+      const f = await firma();
+      const r = await o.ist('POST', `/api/firma/${f}/brans`, await o.gir('ikz'), { brans: 'KOMPOZIT-01', deneyim: 12 });
+      expect(r.statusCode).toBe(403); expect(r.json().hata).toContain('Onaya Gönder');
+      expect(await brans(f)).toEqual([]);
+      expect((await oner(f, 'ikz')).statusCode).toBe(200);
+    });
+  });
+});
+
+describe('EKS9-K3: ağa kabul yalnız Firma Karar Önerisi kartından', () => {
+  it('karar önerisi onaydayken statü ucundan kabul edilemez; statü önerisiyle ağa kabul önerilemez; kart onayı kabulü yazar', async () => {
+    const f = await firma('İncelemede', 'Pasif'); const spi = await o.gir('spi');
+    const so = await o.ist('POST', `/api/firma/${f}/statu-onerisi`, await o.gir('pyu'), { asama: 'Onaylı', gerekce: 'Belgeler tam' });
+    expect(so.statusCode).toBe(409); expect(so.json().hata).toContain('Firma Karar Önerisi');
+    const r = await o.ist('POST', `/api/firma/${f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }] });
+    expect(r.statusCode, r.body).toBe(200);
+    const d = await o.ist('POST', `/api/firma/${f}/statu`, spi, { asama: 'Onaylı', ag: 'Aktif', gerekce: 'Doğrudan' });
+    expect(d.statusCode).toBe(409); expect(d.json().hata).toContain('karar kartından');
+    expect((await o.sup.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [f])).rows[0].kayit_asamasi).toBe('İncelemede');
+    expect((await o.karar((await o.kart('Firma Karar Önerisi', r.json().kimlik)).kimlik, 'spi', 'Onayla')).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT kayit_asamasi FROM kurulus WHERE kimlik = $1`, [f])).rows[0].kayit_asamasi).toBe('Onaylı');
+  });
+});

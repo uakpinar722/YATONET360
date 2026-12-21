@@ -5228,3 +5228,14 @@ Sizde	With You
 Yukarıdan talep türünü seçip formu doldurunuz; gönderdiğiniz talep burada görünür.	Select the request type above and fill in the form; the request you send appears here.	
 Talep türünü seçiniz; yalnız o türün formu açılır. Gönderdiğiniz taleplerin durumunu ve nerede beklediğini Taleplerim tablosunda izlersiniz.	Select the request type; only the form of that type opens. You follow the status of your requests and where they wait in the My Requests table.	
 İzin, masraf ve seyahat kayıtlarınızı CEO Asistanı CEO adına girer; durumlarını aşağıdaki Taleplerim tablosunda izlersiniz.	The CEO Assistant enters your leave, expense and travel records on behalf of the CEO; you follow their status in the My Requests table below.	
+Diğer Kişisel İşlemlerim	My Other Personal Transactions	
+{} Bekleyen İş	{} Pending Tasks	
+İşle	Process	
+Formu Kapat	Close Form	
+Teslim Girişi Bekleniyor	Awaiting Delivery Entry	
+Tedarikçi Yok	No Supplier	
+{} Sipariş	{} Orders	
+Planlanan Teslim: {}	Planned Delivery: {}	
+Ağa kabul kararı Bugün sayfanızdaki karar kartından verilir.	The network admission decision is given from the decision card on your Today page.	
+Öneriyi olduğu gibi Bugün sayfanızdaki karttan onaylayabilir veya reddedebilirsiniz; değerleri değiştirmek için aşağıdaki formu kullanınız.	You can approve or reject the proposal as it is from the card on your Today page; use the form below to change the values.	
+Bu öneriyi siz hazırladınız; görev ayrılığı gereği kararı karttan {} verir.	You prepared this proposal; due to segregation of duties, {} gives the decision from the card.	

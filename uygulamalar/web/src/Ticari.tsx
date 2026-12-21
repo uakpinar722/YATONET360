@@ -1,5 +1,5 @@
 import { Blok } from './SiradakiAdim';
-import { Taleplerim } from './IdariTalebim';
+import { DigerKisiselIslemlerim, Taleplerim } from './IdariTalebim';
 import { IsKurallari } from './IsKurallari';
 import { KartelaMiktarSecici, type KartelaMiktar } from './KartelaGoruntule';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -1346,7 +1346,8 @@ function MaliHareketler() {
 /**
  * EKS-10 (CEO 19.12.2026): üst çubuktaki tek "İdari Talebim" girişi. Sayfa tek satır yönlendirme ve "Ne Talep Etmek İstiyorsunuz?" seçimiyle başlar;
  * seçilen türün yalnız formu açılır (formlar ve kuralları aynıdır). Altında kişinin bütün talepleri tek "Taleplerim" tablosunda (tür, durum, nerede beklediği).
- * Diğer Sayfalarım kapalı kutudadır; puantaj, zimmet, belge onayı, karne gibi diğer kişisel bölümler aşağıda aynen durur.
+ * Diğer Sayfalarım kapalı kutudadır. EKS10-T1 (CEO 21.12.2026): puantaj, zimmet, belge onayı, karne, istifa gibi diğer kişisel bölümler tek kapalı
+ * "Diğer Kişisel İşlemlerim" kutusundadır; kişiden işlem bekleyen kayıt varsa kutu başlığında "n Bekleyen İş" rozeti çıkar ve kutu açık gelir.
  * Kart ve modül bağlantıları seçimi data-secim ile açar (DosyaBag.bolumAc, Moduller.bolumeGit). git: Erişim Talebi ve Vekâlet kendi sayfalarında açılır.
  */
 export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: ReactNode; git?: (s: string) => void }) {
@@ -1412,6 +1413,7 @@ export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: Rea
       </CeoAdinaSaglayici>
       <Taleplerim adina={adina} yenile={yenile} />
       {sayfalar}{/* EKS-1, EKS-10: Diğer Sayfalarım kapalı kutuda (Toplantılar, Vekâlet, Erişim Talebi, Periyodik İşler, Eğitim, Simülasyon, Kataloglar, yetkiliye Duyuru Yayımla ve sol menüde olmayan diğer sayfalar) */}
+      <DigerKisiselIslemlerim yenile={yenile}>
       <PersonelIslemlerim yap={yap} ceo={ceo} asistan={asistan} kisim="kayitlar" />
       <PersonelEk />
       <ImzaBeyani />
@@ -1423,6 +1425,7 @@ export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: Rea
       <Kesinti kapsam="kisisel" />{/* EKS-4: yalnız kişiye üretilen geçici referanslar; kesinti yönetimi yalnız Bilgi Güvenliği ve BT sayfasında */}
       {!ceo && <><HaberDuyurusu />
       <IstifaBildirimi /></>}
+      </DigerKisiselIslemlerim>
     </>
   );
 }
