@@ -68,7 +68,8 @@ describe('WhatsApp Business Platform (YG-1330, YG-1459, YG-513, YG-1662, YG-1171
     await whatsappKuyrugaAl(o.db, { olay: 'wa-deneme-1', telefon: '+905390007701', konu: 'BLD-66', metin: 'Pencere içi metin' });
     await whatsappKuyrugaAl(o.db, { olay: 'wa-deneme-2', telefon: '+905390007702', konu: 'BLD-12', metin: 'Pencere dışı metin' });
     const b = { db: o.db, sms: o.sms, eposta: o.posta, whatsapp: wa } as unknown as Parameters<typeof kuyrukIsle>[0];
-    await kuyrukIsle(b);
+    // Mesai saatinde önceki testlerin e-postaları da hemen planlanır; 50 kayıtlık sınır WhatsApp iletilerini dışarıda bırakmasın.
+    await kuyrukIsle(b, new Date(), 1000);
     expect(istekler.find((x) => (x.govde as { to?: string }).to === '905390007701')?.govde).toMatchObject({ type: 'text', text: { body: 'Pencere içi metin' } });
     expect(istekler.find((x) => (x.govde as { to?: string }).to === '905390007702')?.govde).toMatchObject({ type: 'template', template: { name: 'lgm_genel_v2', components: [{ parameters: [{ text: 'Pencere dışı metin' }] }] } });
     const g = (await o.sup.query(`SELECT olay_anahtari, saglayici_kimligi, durum FROM gonderim WHERE olay_anahtari IN ('wa-deneme-1', 'wa-deneme-2') ORDER BY olay_anahtari`)).rows;
