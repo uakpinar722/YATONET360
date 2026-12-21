@@ -453,6 +453,43 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     expect(disTurEngeli('İş Birliği Firması', { belge_turu: 'Kurtarma Sonuç Tutanağı', bilgi_sinifi: 'Gizli' })).toBe(false);
   });
 
+  it('KLN2 portal belge indirme: müşteri portalda listelenen belgeyi indirir ve ön izler; sağlayıcı nüshası ve başka müşterinin belgesi 404; kurumsal kullanıcı aynı kural; personel değişmez', async () => {
+    const ds = await o.gir('ds');
+    const a = await hazirla(); expect((await o.ist('POST', a.K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    const b2 = await hazirla(); expect((await o.ist('POST', b2.K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    await belgeKuyruguIsle({ db: o.db, webAdresi: 'http://x', depo: new Depo(), eposta: o.posta, sms: o.sms } as never, 50); // sunucunun deposu
+    const bel = async (tur: string, k: string) => (await o.sup.query(`SELECT b.kimlik FROM belge_uretim u JOIN belge b ON b.kimlik = u.belge_ref WHERE u.tur = $1 AND u.nesne = $2 AND u.durum = 'Üretildi'`, [tur, k])).rows[0]?.kimlik as string;
+    const aYs = await bel('Operasyon Sonuç Bilgilendirmesi', a.k), aSg = await bel('Kurtarma Sonuç Tutanağı', a.k), bYs = await bel('Operasyon Sonuç Bilgilendirmesi', b2.k), bSg = await bel('Kurtarma Sonuç Tutanağı', b2.k);
+    for (const x of [aYs, aSg, bYs, bSg]) expect(x).toBeTruthy();
+    const indir = (id: string, c: string) => o.ist('GET', `/api/belge/${id}/surum/1/indir`, c);
+    const onizle = (id: string, c: string) => o.ist('GET', `/api/belge/${id}/surum/1/onizleme`, c);
+    const pdfMi = (r: { statusCode: number; rawPayload: Buffer }) => r.statusCode === 200 && r.rawPayload.subarray(0, 5).toString() === '%PDF-';
+    const liste = async (c: string) => (await o.ist('GET', '/api/portal/belgelerim', c)).json().map((x: { kimlik: string }) => x.kimlik) as string[];
+    // Bireysel yat sahibi: A dosyası.
+    const sahip = await disGir('kln2indirsahip', null, 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)');
+    await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [a.d, sahip.k]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01','R00','Türkçe','Web')`, [sahip.k]);
+    const r = await indir(aYs, sahip.c); expect(r.statusCode, r.body).toBe(200); expect(pdfMi(r)).toBe(true);
+    const on = await onizle(aYs, sahip.c); expect(on.statusCode, on.body).toBe(200); expect(on.headers['content-type']).toContain('application/pdf');
+    expect((await indir(aSg, sahip.c)).statusCode).toBe(404); expect((await onizle(aSg, sahip.c)).statusCode).toBe(404);
+    expect((await indir(bYs, sahip.c)).statusCode).toBe(404); expect((await indir(bSg, sahip.c)).statusCode).toBe(404);
+    const ls = await liste(sahip.c); expect(ls).toContain(aYs); for (const x of [aSg, bYs, bSg]) expect(ls).not.toContain(x);
+    // Kurumsal müşteri kullanıcısı: B dosyasının yatı kurumun.
+    const tr = (await o.sup.query(`INSERT INTO taraf (taraf_no, kisi_turu, musteri_turu, unvan_ad_soyad, taraf_rolleri, olusturan_ref) VALUES ('TR-KLN2-1','Tüzel kişi','Kurumsal Müşteri','Filo KLN A.Ş.','{Yat Sahibi}',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
+    const kr = (await o.sup.query(`INSERT INTO kurumsal_kurum (taraf_ref, unvan, ek2_onay_siniri, kaydeden_ref) VALUES ($1,'Filo KLN A.Ş.',100,$2) RETURNING kimlik`, [tr, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`UPDATE yat SET yat_sahibi_ref = $2 WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [b2.d, tr]);
+    const kur = await disGir('kln2indirkurum', null, 'Kurumsal Müşteri');
+    await o.sup.query(`INSERT INTO kurumsal_kullanici (kullanici_ref, kurum_ref, rol, onay_siniri, yetkili, ekleyen_ref) VALUES ($1,$2,'Onaylayan',100,true,$3)`, [kur.k, kr, o.K.ds]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-04','R00','Türkçe','Web')`, [kur.k]);
+    const rk = await indir(bYs, kur.c); expect(rk.statusCode, rk.body).toBe(200); expect(pdfMi(rk)).toBe(true);
+    expect((await indir(bSg, kur.c)).statusCode).toBe(404); expect((await indir(aYs, kur.c)).statusCode).toBe(404); expect((await indir(aSg, kur.c)).statusCode).toBe(404);
+    const lk = await liste(kur.c); expect(lk).toContain(bYs); for (const x of [bSg, aYs, aSg]) expect(lk).not.toContain(x);
+    const pd = await o.ist('GET', `/api/portal/dosya/${b2.d}`, kur.c); expect(pd.statusCode, pd.body).toBe(200); expect(pd.json().belgeler.map((x: { kimlik: string }) => x.kimlik)).toEqual(expect.arrayContaining([bYs]));
+    // Personel: dosya ekibindeki Dosya Sorumlusu iki nüshayı da indirir; dosya erişimi olmayan personel açamaz (değişmedi).
+    for (const x of [aYs, aSg, bYs, bSg]) expect((await indir(x, ds)).statusCode).toBe(200);
+    expect((await indir(aSg, await o.gir('ik'))).statusCode).toBe(404);
+  });
+
   it('KLN-2 İngilizce nüsha sözleşme Ek-2 ile birebir: Operation Outcome Notice, giriş paragrafı, satır etiketleri, kapanış ve e-posta konusu', async () => {
     const { d, k, K } = await hazirla(); await o.sup.query(`UPDATE dosya SET yazisma_dili = 'İngilizce' WHERE kimlik = $1`, [d]);
     expect((await o.ist('POST', K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);

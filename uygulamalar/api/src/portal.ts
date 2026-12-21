@@ -25,6 +25,15 @@ import { SIMDI, esit, koru, yatMalikKayitEkle, yatYetkilisiKaydiKayitEkle, yatYe
 type Db = Pool | PoolClient;
 export const GRUP_YAT = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)';
 const MUSTERI_GRUPLARI = [GRUP_YAT, 'Kurumsal Müşteri'];
+const benimDosyalarim = `EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.kullanici_ref = $1 AND t.aktif AND t.taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci', 'Kaptan', 'İşletmeci', 'Yat Yönetim Şirketi')) OR EXISTS (SELECT 1 FROM kurumsal_kullanici u JOIN kurumsal_kurum c ON c.kimlik = u.kurum_ref JOIN yat ky ON ky.yat_sahibi_ref = c.taraf_ref WHERE u.kullanici_ref = $1 AND ky.kimlik = d.yat_ref)`;
+// DNT-39: dış kullanıcıya belge ekranıyla aynı kural (belge.ts disTurEngeli): Kurumsal sınıf, gruba kapalı türler (iş emri, uyuşmazlık paketi), hassas ve imha edilmiş belgeler listelenmez.
+const disaAcik = <T extends { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null }>(grup: string, k: string, l: T[]) => l.filter((e) => e.olusturan_ref === k || !disTurEngeli(grup, e)).map(({ belge_turu: _t, bilgi_sinifi: _s, olusturan_ref: _o, ...x }) => x);
+const BELGE_KOSUL = `e.bag_turu = 'Dosya' AND s.durum = 'Yürürlükte' AND e.bilgi_sinifi <> 'Kritik' AND e.imha_zamani IS NULL AND NOT coalesce(e.hassas_icerik, false)`;
+/** KLN2 (CEO 21.12.2026): portalda listelenen belge indirilebilir ve ön izlenebilir; Belgelerim (birleştirilmemiş dosyalar) ile Dosya Özeti (müşteri grupları) listeleriyle aynı sorgu ve süzgeç. */
+export async function portalBelgesiAcik(db: Db, kullanici: string, grup: string, belge: string): Promise<boolean> {
+  const l = (await db.query(`SELECT e.belge_turu, e.bilgi_sinifi, e.olusturan_ref, d.birlestirilen_ana_dosya_ref IS NULL AS ana FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi WHERE e.kimlik::text = $2 AND ${BELGE_KOSUL} AND (${benimDosyalarim})`, [kullanici, belge])).rows as { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null; ana: boolean }[];
+  return disaAcik(grup, kullanici, l.filter((x) => x.ana || MUSTERI_GRUPLARI.includes(grup))).length > 0;
+}
 
 /** YG-1564: yat sahibine yalnız 17 durum adı gösterilir. Renk: sarı işlem bekleniyor, kırmızı iş durdu, yeşil ilerliyor, gri kapandı. */
 export function musteriDurumu(d: { statu: string; asama: string | null; yat_sahibi_itirazi?: Date | null }, b: { beklemede: string[]; yasalBekleme?: boolean; acikIs?: boolean; ekBulgu?: boolean; isBasladi?: boolean }): { ad: string; renk: 'sarı' | 'kırmızı' | 'yeşil' | 'gri' } {
@@ -269,7 +278,6 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
-  const benimDosyalarim = `EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.kullanici_ref = $1 AND t.aktif AND t.taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci', 'Kaptan', 'İşletmeci', 'Yat Yönetim Şirketi')) OR EXISTS (SELECT 1 FROM kurumsal_kullanici u JOIN kurumsal_kurum c ON c.kimlik = u.kurum_ref JOIN yat ky ON ky.yat_sahibi_ref = c.taraf_ref WHERE u.kullanici_ref = $1 AND ky.kimlik = d.yat_ref)`;
   const kart = async (d: Record<string, any>, kim?: string) => {
     const bek = (await b.db.query(`SELECT neden FROM beklemede_isareti WHERE dosya_ref = $1 AND kaldirilma_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.neden as string);
     const durum = musteriDurumu(d as never, await musteriGostergeleri(b.db, d.kimlik, bek)); // YG-1564
@@ -305,9 +313,6 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     return y.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${r.dosyaAdi}"`).header('x-content-type-options', 'nosniff').send(r.pdf);
   });
   // YG-1566, YG-1565: Belgelerim; kullanıcının (yetkilide yetki kapsamındaki) dosyalarının yürürlükteki belgeleri, Kritik sınıf hariç.
-  // DNT-39: dış kullanıcıya belge ekranıyla aynı kural (belge.ts disTurEngeli): Kurumsal sınıf, gruba kapalı türler (iş emri, uyuşmazlık paketi), hassas ve imha edilmiş belgeler listelenmez.
-  const disaAcik = <T extends { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null }>(grup: string, k: string, l: T[]) => l.filter((e) => e.olusturan_ref === k || !disTurEngeli(grup, e)).map(({ belge_turu: _t, bilgi_sinifi: _s, olusturan_ref: _o, ...x }) => x);
-  const BELGE_KOSUL = `e.bag_turu = 'Dosya' AND s.durum = 'Yürürlükte' AND e.bilgi_sinifi <> 'Kritik' AND e.imha_zamani IS NULL AND NOT coalesce(e.hassas_icerik, false)`;
   s.get('/portal/belgelerim', oturumlu, async (i) => disaAcik(i.oturum!.grup, i.oturum!.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, d.dosya_no, y.yat_adi, e.olusturma_zamani, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi JOIN yat y ON y.kimlik = d.yat_ref
       WHERE ${BELGE_KOSUL} AND d.birlestirilen_ana_dosya_ref IS NULL AND (${benimDosyalarim}) ORDER BY e.olusturma_zamani DESC LIMIT 200`, [i.oturum!.kullanici])).rows));
   s.get('/portal/dosya/:id', oturumlu, async (i, y) => {

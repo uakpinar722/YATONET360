@@ -67,7 +67,11 @@ export async function belgeErisimi(db: Db, kullanici: string, grup: string, id: 
   if (disTurEngeli(grup, e)) return null;
   if (e.bilgi_sinifi === 'Kritik' && !(await db.query(`SELECT 1 FROM belge_erisim_grubu WHERE belge_ref = $1 AND kullanici_ref = $2`, [id, kullanici])).rowCount) return null; // YG-1160
   const bag = BAGLAR.get(e.bag_turu);
-  if (!bag || (await bag(db, kullanici, e.bag_kimligi)) !== 'tamam') return null;
+  if (!bag || (await bag(db, kullanici, e.bag_kimligi)) !== 'tamam') {
+    // KLN2 (CEO 21.12.2026): dış kullanıcı portal listesinde gördüğü belgeyi açar; liste ve indirme aynı kuraldan (portal.ts portalBelgesiAcik). Personel yolu değişmez.
+    if (grup !== 'LGM İç Rolü' && await (await import('./portal.js')).portalBelgesiAcik(db, kullanici, grup, id)) return { e, tum: false };
+    return null;
+  }
   return { e, tum: grup === 'LGM İç Rolü' };
 }
 
