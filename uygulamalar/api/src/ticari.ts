@@ -1228,7 +1228,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (istisna || od > await parametre(c, 'masraf_tid_esik_eur')) { const tid = await rolId(c, 'Ticari İşler Direktörü'); if (!zincir.includes(tid)) zincir.push(tid); }
     await kartAc(c, { tur: 'Masraf Fişi', baslik: `Masraf Fişi · ${tur}`, ozet: `${tutar(od)} EUR${istisna ? ` · Konaklama sınırı istisnası: ${istisna}` : ''}`, hazirlayan, zincir, nesneTuru: 'Masraf', nesneKimligi: id });
   }
-  // YG-920, YG-2456: masraf formundaki takvim; son teslim ve ödeme günü pazar veya resmî tatilde ilk iş gününe kayar.
+  // YG-920, YG-2456, KLN-3: masraf formundaki takvim; son teslim, onay ve ödeme günü pazar veya resmî tatilde ilk iş gününe kayar.
   s.get('/masraf/takvim', oturumlu, async (i, y) => {
     const t = String((i.query as { fisTarihi?: string }).fisTarihi ?? '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || Number.isNaN(Date.parse(t))) return y.code(400).send({ hata: 'Belge tarihini seçiniz.' });

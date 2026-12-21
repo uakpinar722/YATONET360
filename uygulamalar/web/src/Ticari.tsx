@@ -870,13 +870,13 @@ function NobetDevri() {
     </div></>;
 }
 
-/** YG-920, YG-2456: fiş tarihinden kalan giriş günü; son teslim (ayın 1'i/15'i 12:00), onay (5'i/19'u) ve ödeme (7'si/21'i) günleri. Son teslim ve ödeme günü
+/** YG-920, YG-2456, KLN-3: fiş tarihinden kalan giriş günü; son teslim (ayın 1'i/15'i 12:00), onay (5'i/19'u) ve ödeme (7'si/21'i) günleri. Son teslim, onay ve ödeme günü
  *  pazar veya resmî tatilde ilk iş gününe kayar; hesap sunucudadır (resmî tatil takvimi). */
 function MasrafTakvimi({ tarih }: { tarih: string }) {
-  const [t, setT] = useState<{ kalanGun: number; sonTeslim: string; onay: string; odeme: string; teslimKaydirildi: boolean; odemeKaydirildi: boolean } | null>(null);
+  const [t, setT] = useState<{ kalanGun: number; sonTeslim: string; onay: string; odeme: string; teslimKaydirildi: boolean; onayKaydirildi: boolean; odemeKaydirildi: boolean } | null>(null);
   useEffect(() => { setT(null); if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) return; void istek<NonNullable<typeof t>>(`/masraf/takvim?fisTarihi=${tarih}`).then(setT).catch(() => setT(null)); }, [tarih]);
   if (!t) return null;
-  const kayma = t.teslimKaydirildi || t.odemeKaydirildi;
+  const kayma = t.teslimKaydirildi || t.onayKaydirildi || t.odemeKaydirildi;
   return <div className="not" data-t="masraf-takvim">Kalan giriş günü: {t.kalanGun} · Son teslim: {gunBicim(t.sonTeslim)} 12:00 · Onay: {gunBicim(t.onay)} · Ödeme: {gunBicim(t.odeme)}{kayma ? ' · Pazar veya resmî tatile denk gelen gün sonraki iş gününe kaydırıldı.' : ''}</div>;
 }
 

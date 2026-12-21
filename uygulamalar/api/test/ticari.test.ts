@@ -858,13 +858,16 @@ describe('dış bağlantılar (YG-1318, YG-1320, YG-1321, YG-884, YG-903, YG-132
 });
 
 describe('YG-2456: masraf takviminde pazar ve resmî tatil kaydırması', () => {
-  it('son teslim ve ödeme günü pazar veya resmî tatilde ilk iş gününe kayar; onay günü kaydırılmaz; kalan giriş günü fiş tarihinden', async () => {
-    await o.sup.query(`INSERT INTO resmi_tatil (tarih, ad) VALUES ('2033-03-15', 'Deneme'), ('2033-05-02', 'Deneme') ON CONFLICT DO NOTHING`);
-    expect(await masrafTakvimi(o.db, '2033-03-01', new Date('2033-03-10T09:00:00+03:00'))).toEqual({ kalanGun: 21, sonTeslim: '2033-03-16', onay: '2033-03-19', odeme: '2033-03-21', teslimKaydirildi: true, odemeKaydirildi: false });
-    // 1 Mayıs 2033 pazar, 2 Mayıs tatil: son teslim 3 Mayıs; 7 Mayıs cumartesi iş günüdür.
-    expect(await masrafTakvimi(o.db, '2033-04-01', new Date('2033-04-20T09:00:00+03:00'))).toMatchObject({ sonTeslim: '2033-05-03', onay: '2033-05-05', odeme: '2033-05-07', teslimKaydirildi: true, odemeKaydirildi: false });
+  it('son teslim, onay (KLN-3) ve ödeme günü pazar veya resmî tatilde ilk iş gününe kayar; kalan giriş günü fiş tarihinden', async () => {
+    await o.sup.query(`INSERT INTO resmi_tatil (tarih, ad) VALUES ('2033-03-15', 'Deneme'), ('2033-05-02', 'Deneme'), ('2033-05-05', 'Deneme') ON CONFLICT DO NOTHING`);
+    // 19 Mart 2033 cumartesi iş günüdür; onay kaymaz.
+    expect(await masrafTakvimi(o.db, '2033-03-01', new Date('2033-03-10T09:00:00+03:00'))).toEqual({ kalanGun: 21, sonTeslim: '2033-03-16', onay: '2033-03-19', odeme: '2033-03-21', teslimKaydirildi: true, onayKaydirildi: false, odemeKaydirildi: false });
+    // 1 Mayıs 2033 pazar, 2 Mayıs tatil: son teslim 3 Mayıs; 5 Mayıs tatil: onay 6 Mayıs; 7 Mayıs cumartesi iş günüdür.
+    expect(await masrafTakvimi(o.db, '2033-04-01', new Date('2033-04-20T09:00:00+03:00'))).toMatchObject({ sonTeslim: '2033-05-03', onay: '2033-05-06', odeme: '2033-05-07', teslimKaydirildi: true, onayKaydirildi: true, odemeKaydirildi: false });
+    // 19 Haziran 2033 pazar: onay 20 Haziran.
+    expect(await masrafTakvimi(o.db, '2033-06-01', new Date('2033-06-10T09:00:00+03:00'))).toMatchObject({ onay: '2033-06-20', onayKaydirildi: true });
     expect(await masrafTakvimi(o.db, '2033-01-01', new Date('2033-04-20T09:00:00+03:00'))).toMatchObject({ kalanGun: 0 });
     const c = await o.gir('ds'); expect((await o.ist('GET', '/api/masraf/takvim?fisTarihi=x', c)).statusCode).toBe(400);
-    expect(Object.keys((await o.ist('GET', `/api/masraf/takvim?fisTarihi=${istanbulBugun()}`, c)).json())).toEqual(['kalanGun', 'sonTeslim', 'onay', 'odeme', 'teslimKaydirildi', 'odemeKaydirildi']);
+    expect(Object.keys((await o.ist('GET', `/api/masraf/takvim?fisTarihi=${istanbulBugun()}`, c)).json())).toEqual(['kalanGun', 'sonTeslim', 'onay', 'odeme', 'teslimKaydirildi', 'onayKaydirildi', 'odemeKaydirildi']);
   });
 });
