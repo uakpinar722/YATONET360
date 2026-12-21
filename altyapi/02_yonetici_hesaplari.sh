@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # YG-1197, YG-1190: ortak yönetici hesabı kullanılmaz. Her yönetici kendi hesabı ve SSH anahtarıyla girer; root SSH girişi,
-# parola ile giriş ve dağıtımın hazır hesapları kapanır. Kalıcı sudo yalnız yoneticiler.txt'deki kişilere (Bilgi İşlem Müdürü onaylı liste) verilir;
+# parola ile giriş ve dağıtımın hazır hesapları kapanır. Kalıcı sudo yalnız yoneticiler.txt'deki kişilere (Ticari İşler Direktörü onaylı liste) verilir;
 # diğer kişiler acil erişimde sunucu ajanının açtığı süreli yetkiyi kullanır.
 # yoneticiler.txt biçimi: <YATONET 360 kullanıcı adı> <ssh-ed25519 ...>
 # Kullanım: sudo ./02_yonetici_hesaplari.sh yoneticiler.txt

@@ -2,6 +2,8 @@
 
 Katalogda veya kararlarda cevabı olmayan konularda kodda alınan varsayımlar. Modül adımı sonunda CEO'ya toplu sunulur; onaylanan veya değiştirilen satır kataloğa işlenir.
 
+> **Rol adları (KAT-5, CEO 21.12.2026):** Bu dosya varsayımların kabul edildiği andaki tarihî kayıttır; rol adları R01 öncesidir (48 rol) ve değiştirilmez. R01 karşılıkları için eşleme: `veritabani/gocler/0646_org_r01.sql` (r01_esleme, r01_birim) ve Rol Görev Tanımları R01; güncel gereksinim metinleri katalogdadır (LGM-2026-015).
+
 | No | Adım | Konu | Varsayım | Yer | Durum |
 |---|---|---|---|---|---|
 | V-1 | 1 | Rol Kataloğunu görenler | Sistem Yöneticisi, Bilgi İşlem Müdürü, Bilgi Teknolojileri ve Firma Yönetimi Direktörü | `kurulum.ts` | Kabul (VAR-1, CEO 02.11.2026) |
