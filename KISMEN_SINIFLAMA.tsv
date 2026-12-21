@@ -63,7 +63,7 @@ YG-775	KOD	Toplantı kararına karar türü, başarı ölçütü ve izleme döne
 YG-783	KOD	Tahsilat süresi göstergesini (sigorta 30, diğerleri 15 gün) eklemek.	-	-	S
 YG-796	KOD	Kalite boyutu başlangıç puanını kalite planındaki kabul sınıfına (A=100, B=80, C=50, D=0) bağlamak.	-	-	S
 YG-801	KOD	Kapanıştan sonra açılan veya değişen uygunsuzlukta firma puanını kendiliğinden yeniden hesaplamak.	-	-	S
-YG-803	KOD	Dönem performans sonucunu sicilde risk statüsü önerisi olarak kaydedip Firma Yönetimi Müdürüne karar görevi açmak (statü kararı K-178 gereği insanda kalır).	-	-	S
+YG-803	KOD	Dönem performans sonucunu sicilde risk statüsü önerisi olarak kaydedip Strateji ve Paydaş İlişkileri Direktörüne karar görevi açmak (statü kararı K-178 gereği insanda kalır).	-	-	S
 YG-839	KOD	Ödeme öncesi İSG belgesi kontrolünü ekle.	-	-	S
 YG-848	KOD	Kurtarma sağlayıcısına yapılan ödeme için mahsup kaydı türü eklenir.	-	-	S
 YG-854	KOD	Sigorta portalında geçerli kartela sürümünün görüntülenmesi ve indirilmesi eklenir.	-	-	S
@@ -165,7 +165,7 @@ YG-329	KOD	Tanıklık noktası davetlisi kaydı ekle, kabul sınıfını iş pak
 YG-330	KOD	Atık sorumlusu alanı ve branş/iş kalemine göre tehlikeli atık önerisi ekle.	-	-	M
 YG-342	KOD	Belge sürelerini izleyen zamanlanmış iş ve uyarı ile mevcut işlere etki değerlendirme görevi ekle.	-	-	M
 YG-348	KOD	Tesis kaydında yerleşim ve rol türüne göre alanlar açılıp zorunlu yapılır; hassas güvenlik konumu alan erişim kuralıyla genel kullanıcıdan gizlenir.	-	-	M
-YG-360	KOD	Statü değişikliğinde Sicil Sorumlusu hazırlar-FY Müdürü onaylar ayrımı, açık dosya planı ve CEO/GMY bilgi bildirimi ekle.	-	-	M
+YG-360	KOD	Statü değişikliğinde Paydaş Yönetimi Uzmanı hazırlar-FY Müdürü onaylar ayrımı, açık dosya planı ve CEO/GMY bilgi bildirimi ekle.	-	-	M
 YG-378	KOD	Finansal gerçekleşmeyi ayrı hesapla ve fiziksel ilerlemenin yanında göster.	-	-	M
 YG-381	KOD	Fotoğraf ve belgeye iş kalemi ve yat bölgesi bağı ekle.	-	-	M
 YG-384	KOD	V-364 gereği iş paketi iş emri olduğundan test, cihaz/kalibrasyon ve malzeme kayıtlarına iş emri bağı eklenir.	-	-	M
@@ -286,7 +286,7 @@ YG-1383	KOD	Ortak GG.AA.YYYY / GG.AA.YYYY SS:DD biçimlendirici yazıp tüm ekra
 YG-1386	KOD	Engel mesajlarına yapılacak işin düğmesini ekleyen ortak bileşen yazmak; kural metni gösteren yerleri sadeleştirmek.	-	-	M
 YG-1387	KOD	Her ekrana hukuki gerekçe ve ilgili belge bölümünü gösteren Neden? bağlantısını yazmak.	-	-	M
 YG-1389	KOD	Özet, risk bazlı kısa kontrol listesi ve engelleme mesajları içeren tek karar ekranı bileşenini yazmak.	-	-	M
-YG-1391	KOD	Ekran sabit metinlerini kütüphaneye taşımak; BT ve Firma Yönetimi Direktörü yönetimi ile hukuki İngilizce metin için CEO onay akışını yazmak.	-	-	M
+YG-1391	KOD	Ekran sabit metinlerini kütüphaneye taşımak; Ticari İşler Direktörü yönetimi ile hukuki İngilizce metin için CEO onay akışını yazmak.	-	-	M
 YG-1393	KOD	Ekran ve belgelerde terim denetimi (Yat Sahibi/Yetkilisi, Yacht Owner / Authorised Representative) yapan otomatik test yazmak.	-	-	M
 YG-1401	KOD	Ana rengi onaylı kurumsal kimlik setindeki laciverte (K-232) hizalamak, WCAG kontrast denetimi ve boş ekranda ilk adım yönlendirmesi eklemek; iki yazı tipi kimlik kararıyla onaylı.	-	-	M
 YG-1405	KOD	Otomatik WCAG 2.2 AA denetimi (kontrast, etiket, klavye) testlerini yazıp bulguları düzeltmek.	-	-	M
@@ -414,7 +414,7 @@ YG-1648	KOD	Başvuru sihirbazı, aday havuzu, süresi dolmuş belge acil kartı,
 YG-1650	KOD	Başvuru ön inceleme, görüş toplama, Ek I'e göre puanlama, karar önerisi, sahte belge acil kartı ve silsile ekranlarını yazmak.	-	-	L
 YG-1651	KOD	Ön incelemede Teknik Müdürlük ve Risk Uzmanı görüş adımları, sayaçsız "Acil" rozetli Sahte Belge kartı, aylık kabul göstergeleri ve yıllık iyileştirme önerisinin "Onaya Gönder" akışı yazılır.	-	-	L
 YG-1654	KOD	Silsile kontrolü, dönem performans kartları, denetim planı ve askı acil kartını yazmak.	-	-	L
-YG-1655	KOD	Vekâlette kendi hazırladığı işin Direktöre yönlenmesi, "Dönem Kartlarını Kaydet" adımı ve denetim planı/yıllık program onayının Firma Yönetimi Müdüründe olması yazılır.	-	-	L
+YG-1655	KOD	Vekâlette kendi hazırladığı işin Direktöre yönlenmesi, "Dönem Kartlarını Kaydet" adımı ve denetim planı/yıllık program onayının Strateji ve Paydaş İlişkileri Direktöründe olması yazılır.	-	-	L
 YG-1659	KOD	Ağa kabul karar ekranı, kapasite raporu, karne gözden geçirme ve acil güvenlik acil kartını yazmak.	-	-	L
 YG-1662	KOD	İncelendi Olarak Kaydet, WhatsApp şablon listesi değişiklik onayı, ağ geliştirme önerisi ve itirazda Kabul/Kısmi Kabul/Ret seçeneklerini parametreli karar süresiyle eklemek.	-	-	L
 YG-1663	KOD	Dış taraflarla dosyaya bağlı Dosya Yazışması, LGM tarafında rol gösterimi ve atanmamış personele salt okunur izleme ekle.	-	-	L
@@ -433,7 +433,7 @@ YG-1701	KOD	Kurum hesap talebinde Kararı Kaydet ve otomatik davet, Kaliteye Yö
 YG-1702	KOD	Şikâyet itirazı (120 saat), sigorta paneli başvurusu, denetim talebi, aylık performans raporu ve itibar riski acil kartını yazmak.	-	-	L
 YG-208	KOD+	Özel hüküm işaretli sözleşmede e-imzalı belge yükleme adımı ve bu adım tamamlanmadan sözleşmenin yürürlüğe girmemesi yazılır.	E-imzanın sistem içinde atılması veya doğrulanması e-imza sağlayıcısı gerektirir.	-	S
 YG-236	KOD+	Teklif anında kur alanı ve EUR/TL tutar hesabı eklenir (kur elle girilir).	Kurun TCMB'den kendiliğinden alınması dış servis bağlantısı ister.	-	S
-YG-279	KOD+	Nöbet katmanlarına BT nöbeti katmanı (BT ve Firma Yönetimi Direktörü, Bilgi İşlem Uzmanı atanınca dönüşümlü) eklenir.	Barındırma sağlayıcısının 7/24 destek süreleri sunucu sağlayıcısı belli olunca matrise girilir.	-	S
+YG-279	KOD+	Nöbet katmanlarına BT nöbeti katmanı (Ticari İşler Direktörü, Bilgi İşlem Uzmanı atanınca dönüşümlü) eklenir.	Barındırma sağlayıcısının 7/24 destek süreleri sunucu sağlayıcısı belli olunca matrise girilir.	-	S
 YG-457	KOD+	Acente için ayrı ana ekran yazılır.	Mobil uygulamanın derlenip cihazda denenmesi bekleniyor.	-	S
 YG-484	KOD+	İmzalı ret bağlantısı giden pazarlama iletilerine eklenir.	İYS servis bağlantısı bekleniyor.	-	S
 YG-500	KOD+	Web ve mobil arayüzde konum/kamera izni öncesi aydınlatma ekranı ve /mobil/izin çağrısı yazılır.	Mobil derleme bekleniyor.	-	S
@@ -486,7 +486,7 @@ YG-1118	KOD+	Ortam türü yapılandırması ve test/eğitim ortamında gerçek v
 YG-1126	KOD+	GitHub deposunda otomatik derleme ve test hattı (CI) ve onaylı yayın kapısı kurulur.	Üretime yayın adımı üretim sunucusunu bekler.	-	M
 YG-1179	KOD+	Serbest metin alanlarına uzunluk sınırı ve kişisel veri deseni (TCKN, telefon, IBAN) uyarısı eklenir.	Envanter içeriği Hukuk tarafından girilecek.	-	M
 YG-1198	KOD+	Cihaz kayıp/ayrılış işaretinde sonraki bağlantıda yerel veri ve çevrimdışı kuyruğu temizleyen mobil komutu yazılır.	Cihazda deneme mobil derlemeyi bekler.	-	M
-YG-1277	KOD+	Yedek indirme, silme, saklama süresi değiştirme ve geri yükleme için ikinci yetkili onaylı (Bilgi İşlem Uzmanı talep, Bilgi İşlem Müdürü onay) ayrıcalıklı akış yazmak.	Yedek ortamının üretim kimliğinden ayrılması sunucu kurulumunda yapılacak (DIS).	-	M
+YG-1277	KOD+	Yedek indirme, silme, saklama süresi değiştirme ve geri yükleme için ikinci yetkili onaylı (Bilgi İşlem Uzmanı talep, Ticari İşler Direktörü onay) ayrıcalıklı akış yazmak.	Yedek ortamının üretim kimliğinden ayrılması sunucu kurulumunda yapılacak (DIS).	-	M
 YG-1283	KOD+	Kesinti sonrası alınan ihbar ve kayıtların sistem açılınca dosyalara işlenmesi için geri giriş ekranı/akışı yazmak.	Gerçek SMS sağlayıcısı (DIS) ve BT nöbetçisinin kurumsal telefon numarası (BILGI) bekleniyor.	-	M
 YG-1302	KOD+	API'yi sürümlü yol önekine taşımak ve web, mobil ve portal istemcilerini buna uyarlamak.	Dış entegrasyon istemcileri sağlayıcı seçimini bekliyor (DIS).	-	M
 YG-1318	KOD+	Fatura PDF'ini elle içe alma ve proformayı dosya olarak dışa aktarma yolunu eklemek.	Muhasebe hizmetinin programıyla çift yönlü entegrasyon program bilgisi ve bağlantıyı bekliyor (DIS).	-	M
@@ -591,7 +591,7 @@ YG-2086	KOD	Yat sahibine gidecek Operasyon Sonuç Bilgilendirmesi nüshası (yat
 YG-2100	KOD	Gerçek geri yükleme kaydına kapanış onay kartı (Bilgi İşlem Uzmanı → Ticari İşler Direktörü) ve bakım duyurusu yayımlama yetkisi eklenir.	-	-	S
 YG-2456	KOD	Masraf son teslim, onay ve ödeme günleri pazar veya resmî tatile denk gelirse sonraki iş gününe kaydırılır.	-	-	S
 YG-3010	KOD	İngilizcesi boş arayüz metinlerine terim kuralına uygun İngilizce yazılır; hukuki işaretliler CEO onayına gider.	Hukuki işaretli metinlerin İngilizcesi CEO onayı ister.	-	M
-YG-3042	KOD	Eğitim senaryolarında (egitim_senaryolari.json) R00 rol adları R01 adlarına çevrilir; KAT-5 listesindeki iki hedefli ve onay bağlamlı geçişler CEO kararından sonra çevrilir.	KVKK-03 yeni sürümü CEO onayı ister; KAT-5 listesindeki geçişler CEO kararı bekler.	-	M
+YG-3042	KOD	Eğitim senaryolarında (egitim_senaryolari.json) R00 rol adları R01 adlarına çevrilir.	KVKK-03 yeni sürümü CEO onayı ister.	-	M
 YG-3045	KOD	Personel kartına iş e-postası alanı ve kurumsal e-posta hesabı–kişi atama geçmişi tablosu, ekranı ve devir öncesi arşiv teyidi eklenir.	Gerçek hesapların açılışı e-posta sağlayıcısına bağlı; kayıt tarafı beklemeden yazılabilir.	-	M
 YG-3048	KOD	/firma/:id/statu ağa kabul ve ret için tamamen kapatılır; testlerin firma kurulumu kart akışına çevrilir.	-	-	M
 YG-3064	KOD	Ders ve senaryo metinleri yeni ekran adlarıyla güncellenir (EGT-1 gereği CEO ön onaylı içerik).	CEO kararıyla bir sonraki ders güncellemesine bırakıldı (EKS12-T5).	-	S
