@@ -1027,6 +1027,8 @@ On this page you implement access review decisions, carry out access closure and
 - **Apply and Notify the User**: The role assignment is implemented and recorded; the user is notified that access has been opened.
 - **Apply**: The approved change is implemented and recorded in the change log.
 - **Link to Incident Record**: The failed backup job is recorded and linked to an incident record.
+- **Assign Account**: The numbered e-mail account is assigned to the selected employee with the firstname.lastname@ alias and display name; mail is sent from the alias and the assignment is recorded in the history with its start date.
+- **End Assignment**: After you confirm that the mailbox has been archived and emptied and the alias removed, the assignment closes with its end date; the account can then be assigned to a new employee.
 - **Report a Data Breach**: With this button in the top bar the notification form opens in a separate window; when you enter the incident type and a short description and select Notify, the notification is sent to the IT Specialist and the Legal, Risk and Compliance Director.
 
 ### First Use

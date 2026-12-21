@@ -13,7 +13,7 @@ import { useCeoAdina } from './CeoAdina';
 type Yap = (f: () => Promise<any>) => Promise<void>;
 const saat = (dk: number) => `${Math.floor(dk / 60)} sa ${dk % 60} dk`;
 const tl = (x: number | string) => `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
-type Pers = { kimlik: string; ad_soyad: string; ise_giris_tarihi: string | null; personel_durumu: string | null; brut_aylik_tl: string | null; ek3_yil: number | null; ek3_serbest_zaman: boolean | null };
+type Pers = { kimlik: string; ad_soyad: string; ise_giris_tarihi: string | null; personel_durumu: string | null; brut_aylik_tl: string | null; ek3_yil: number | null; ek3_serbest_zaman: boolean | null; kisisel_eposta?: string | null; is_eposta?: string | null };
 
 /** Personelin kendi puantaj, disiplin, ayrılış ve yurt dışı işlemleri. EKS-10: kisim verilirse yalnız yurt dışı görevlendirme formu (İdari Talebim seçimi) veya yalnız diğer kayıtlar. */
 export function PersonelIslemlerim({ yap, ceo = false, asistan = false, kisim }: { yap: Yap; ceo?: boolean; asistan?: boolean; kisim?: 'yurtdisi' | 'kayitlar' }) {
@@ -181,6 +181,7 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
       <YanHaklar l={l} />
       <Bolum b="Personel Kartı" />
       <label htmlFor="pk-k">Personel</label>{secici('pk-k', k.kisi, (x) => { const s = l.find((y) => y.kimlik === x); setK({ kisi: x, iseGiris: s?.ise_giris_tarihi ?? '', brut: s?.brut_aylik_tl ?? '', ek3Yil: s?.ek3_yil ? String(s.ek3_yil) : '', ek3Serbest: Boolean(s?.ek3_serbest_zaman), vize: '', pasaport: '', dogum: '' }); })}
+      {k.kisi && (() => { const s = l.find((y) => y.kimlik === k.kisi); return <div className="not">İş E-postası: {s?.is_eposta ?? 'Atanmadı'} · Kişisel E-posta: {s?.kisisel_eposta ?? '---'}<div className="ilk-adim">İş e-postasını (numaralı hesabın ad.soyad@ takma adı) Bilgi İşlem Uzmanı E-posta Hesapları bölümünde atar.</div></div>; })()}{/* YG-3045 */}
       <div className="iki-tarih"><div><label htmlFor="pk-g">İşe Giriş</label><input required id="pk-g" type="date" value={k.iseGiris} onChange={(e) => setK({ ...k, iseGiris: e.target.value })} /></div><div><label htmlFor="pk-b">Brüt Aylık (TL)</label><input id="pk-b" inputMode="decimal" value={k.brut} onChange={(e) => setK({ ...k, brut: e.target.value })} /></div></div>
       <label htmlFor="pk-e">Fazla Çalışma Onayı Yılı</label><input id="pk-e" inputMode="numeric" value={k.ek3Yil} onChange={(e) => setK({ ...k, ek3Yil: e.target.value })} />
       <label className="kutu"><input type="checkbox" checked={k.ek3Serbest} onChange={(e) => setK({ ...k, ek3Serbest: e.target.checked })} /><span>Fazla Çalışma Karşılığı Serbest Zaman</span></label>

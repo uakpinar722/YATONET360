@@ -1027,6 +1027,8 @@ Bu sayfada erişim inceleme kararlarını uygular, ayrılışta erişim kapanı�
 - **Uygula ve Kullanıcıya Bildir**: Rol ataması uygulanıp kayda geçer; kullanıcıya erişiminin açıldığı bildirilir.
 - **Uygula**: Onaylı değişiklik uygulanır ve değişiklik kaydına işlenir.
 - **Olay Kaydına Bağla**: Başarısız yedek işi olay kaydına bağlanarak kayda geçer.
+- **Hesabı Ata**: Seçtiğiniz personele numaralı e-posta hesabı ad.soyad@ takma adı ve görünen adla atanır; gönderim takma addan yapılır ve atama geçmişe başlangıç tarihiyle yazılır.
+- **Atamayı Sonlandır**: Kutunun arşivlenip boşaltıldığını ve takma adın kaldırıldığını teyit ettikten sonra atama bitiş tarihiyle kapanır; hesap yeni personele atanabilir.
 - **Veri İhlali Bildir**: Üst çubuktaki bu düğmeyle bildirim formu ayrı pencerede açılır; olay türünü ve kısa açıklamayı yazıp Bildir dediğinizde bildirim Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletilir.
 
 ### İlk Kullanım

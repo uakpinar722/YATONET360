@@ -59,6 +59,7 @@ import { KilitRoller } from './KilitRol';
 import { DenetimPlani, ResmiGazete, SosyalMedya, HukukiMetinler } from './DenetimUyum';
 import { DisaAktarim } from './DisaAktarim';
 import { GeriYukleme, YedekIslemTalebi } from './GeriYukleme';
+import { EpostaHesaplari } from './EpostaHesaplari';
 import { Varliklar } from './Varlik';
 import { YonetimRaporu } from './YonetimRaporu';
 import { IcDenetimOrneklem, YonetimEkleri } from './YonetimEkleri';
@@ -1505,6 +1506,7 @@ export function BilgiGuvenligiBT() {
     { b: 'Erişim Kapatma', el: <ErisimKapatma />, roller: BT2, acik: true },
     { b: 'Gerçek Geri Yükleme Kaydı', el: <GeriYukleme />, roller: [BIU], acik: true },
     { b: 'Yedek İşlemi Talebi', el: <YedekIslemTalebi />, roller: [BIU], acik: true },
+    { b: 'E-posta Hesapları', el: <EpostaHesaplari />, roller: [BIU, TID], acik: true }, // YG-3045
     { b: 'Entegrasyonlar', el: <Entegrasyonlar />, roller: [CEO, GMY, TID, HRU, BIU], acik: true },
     { b: 'Sağlayıcı Bağlantıları', el: <SaglayiciBaglantilari />, roller: [CEO, GMY, TID, HRU, BIU], acik: true },
     { b: 'Santral Dahilileri', el: <SantralDahilileri />, roller: [BIU], acik: true },

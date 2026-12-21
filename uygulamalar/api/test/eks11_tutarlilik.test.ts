@@ -78,7 +78,7 @@ const UC: Record<string, string> = {
   'Resmî / Klas Onayı Etiketi': '/kartela/resmi-onay', 'Gösterge Ölçüm Kapsamı': '/personel-karne/olcum-kapsami', 'Yetki Matrisi': '/yetki-matrisi', 'Arayüz Metinleri (İngilizce)': '/arayuz-metni/yonetim',
   'Bölge Katsayıları': '/bolge-katsayisi', 'Görev Türü Eşikleri': '/gorev-esigi', 'Kartela İşçilik Normu ve Fire Oranı': '/kartela/norm?q=',
   'Güvenlik Alarmları': '/guvenlik', 'Problem ve Denetim Bulguları': '/problem-kayitlari', 'Erişim Envanteri': '/erisim-inceleme/envanter', 'Değişiklik Biletleri': '/degisiklik-biletleri',
-  'Sistem Öz Denetimi': '/oz-denetim', 'Erişim Kapatma': '/erisim-kapatma', 'Gerçek Geri Yükleme Kaydı': '/yedekler', 'Yedek İşlemi Talebi': '/yedekler', 'Entegrasyonlar': '/entegrasyon',
+  'Sistem Öz Denetimi': '/oz-denetim', 'Erişim Kapatma': '/erisim-kapatma', 'Gerçek Geri Yükleme Kaydı': '/yedekler', 'Yedek İşlemi Talebi': '/yedekler', 'E-posta Hesapları': '/eposta-hesabi', 'Entegrasyonlar': '/entegrasyon',
   'Sağlayıcı Bağlantıları': '/entegrasyon/saglayicilar', 'Santral Dahilileri': '/santral/dahililer', 'Entegrasyon Karantinası': '/entegrasyon/karantina', 'Toplu Veri Düzeltme': '/toplu-duzeltme',
   'Kesinti ve Platform Dışı İşlem': '/kesinti', 'Veri Profilleme': '/veri-profili/dosya', 'Sürüm ve Test Kayıtları': '/surum-hizmet', 'Sistem İzleme': '/sistem-izleme', 'Entegrasyon Envanteri': '/entegrasyon-envanteri',
   'Süreklilik Testleri ve Alt Ortam Verisi': '/sureklilik-ortam',

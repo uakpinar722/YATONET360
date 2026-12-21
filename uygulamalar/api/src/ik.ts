@@ -165,7 +165,10 @@ export async function personelDurumIsle(db: Pool, simdi = new Date()): Promise<n
 
 /** YG-1050: sistem dışı erişimler görevle kapatılır. */
 async function hesapKapanisGorevi(db: Db, ayrilis: string) {
-  await kartAc(db, { tur: 'Hesap Kapanış Kontrolü', kategori: 'islem', baslik: 'Hesap Kapanış Kontrolü', ozet: 'API anahtarı, veri tabanı erişimi, uzak bağlantı ve acil erişim sırrının kapatılması; ortak şifre kullanıldıysa yenilenmesi rica olunur.', oncelik: 'Yüksek', sonZaman: new Date(Date.now() + 86_400_000), sahipRol: await rolId(db, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Ayrılış', nesneKimligi: ayrilis });
+  // YG-3045: personelin numaralı e-posta hesabı varsa takma adın kaldırılması, kutunun arşivlenip boşaltılması ve atamanın E-posta Hesapları bölümünde sonlandırılması da istenir.
+  const ep = await (await import('./ik_eposta.js')).isEpostasi(db, (await db.query(`SELECT personel_ref FROM personel_ayrilisi WHERE kimlik = $1`, [ayrilis])).rows[0]?.personel_ref ?? '');
+  const epNot = ep ? ` E-posta hesabı ${ep.hesap}: ${ep.takma_ad} takma adını kaldırınız, kutuyu arşivleyip boşaltınız ve E-posta Hesapları bölümünde atamayı sonlandırınız.` : '';
+  await kartAc(db, { tur: 'Hesap Kapanış Kontrolü', kategori: 'islem', baslik: 'Hesap Kapanış Kontrolü', ozet: `API anahtarı, veri tabanı erişimi, uzak bağlantı ve acil erişim sırrının kapatılması; ortak şifre kullanıldıysa yenilenmesi rica olunur.${epNot}`, oncelik: 'Yüksek', sonZaman: new Date(Date.now() + 86_400_000), sahipRol: await rolId(db, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Ayrılış', nesneKimligi: ayrilis });
 }
 
 /** YG-972, MUM-059–061: 28 ve 48 çalışanda Hukuk, Risk ve Uyum Direktörü ile Genel Müdür Yardımcısı uyarılır. */
@@ -225,7 +228,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.get('/ik/yetki', oturumlu, async (i) => ({ ik: await ikMi(i.oturum!.kullanici), isg: await rolVar(i.oturum!.kullanici, [ISG]), tid: await rolVar(i.oturum!.kullanici, [TID]), ikm: await rolVar(i.oturum!.kullanici, [IKM]), hud: await rolVar(i.oturum!.kullanici, [HUD]) }));
   s.get('/ik/personel', oturumlu, async (i, y) => {
     if (!(await ikMi(i.oturum!.kullanici))) return y.code(403).send({ hata: 'Personel kayıtlarını İnsan Kaynakları görür.' });
-    return (await b.db.query(`SELECT h.kimlik, h.ad_soyad, k.ise_giris_tarihi::text, k.personel_durumu, k.brut_aylik_tl, k.ek3_yil, k.ek3_serbest_zaman FROM kullanici_hesabi h LEFT JOIN personel_karti k ON k.kullanici_ref = h.kimlik WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
+    return (await b.db.query(`SELECT h.kimlik, h.ad_soyad, k.ise_giris_tarihi::text, k.personel_durumu, k.brut_aylik_tl, k.ek3_yil, k.ek3_serbest_zaman, h.e_posta kisisel_eposta, (SELECT e.takma_ad FROM eposta_hesap_atamasi e WHERE e.personel_ref = h.kimlik AND e.durum = 'Aktif') is_eposta /* YG-3045: iş e-postası numaralı hesabın takma adıdır, kişisel e-posta ayrıdır */ FROM kullanici_hesabi h LEFT JOIN personel_karti k ON k.kullanici_ref = h.kimlik WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
   });
   s.post('/ik/personel/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { iseGiris?: string; brut?: number; ek3Yil?: number; ek3Serbest?: boolean; vizeBitis?: string; pasaportBitis?: string; dogumTarihi?: string };
