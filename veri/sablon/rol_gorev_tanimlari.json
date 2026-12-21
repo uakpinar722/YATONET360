@@ -822,10 +822,6 @@
 },
 {
 "t": "m",
-"m": "Hukuk, Risk ve Uyum Direktörünün yokluğunda Muhasebe ve Finans Uzmanının hazırladığı ödemeyi ikinci kişi olarak YATONET 360'ta “Ödendi Olarak Kaydet” ile kaydeder; kaydı hazırlayan ile ödemeyi kaydeden farklı kişidir (ROL-4)."
-},
-{
-"t": "m",
 "m": "İlk kararı Strateji ve Paydaş İlişkileri Direktörünün verdiği işlerde şikâyet itirazını 120 saat içinde, firmanın kabul kararına itirazını ve firma statüsü eskalasyonlarını karara bağlar; aynı kişi iki aşamada karar vermez (ilkesi)."
 },
 {
@@ -899,10 +895,6 @@
 {
 "t": "m",
 "m": "Ödeme talimatında bankada ikinci imza (BNK-1)."
-},
-{
-"t": "m",
-"m": "Hukuk, Risk ve Uyum Direktörünün yokluğunda ödemenin ikinci kişi olarak “Ödendi Olarak Kaydet” ile kaydı (ROL-4)."
 },
 {
 "t": "m",
@@ -1826,7 +1818,7 @@
 },
 {
 "t": "m",
-"m": "Kendi hazırladığı ödemeyi “Ödendi Olarak Kaydet” ile kaydedemez; ödemeyi kaydeden ikinci kişi Hukuk, Risk ve Uyum Direktörüdür (ROL-4)."
+"m": "Ödeme talimatını kendisi hazırladıysa, onayladıysa veya teknik kabulü verdiyse ödemeyi “Ödendi Olarak Kaydet” ile kaydedemez; ödemeyi Muhasebe ve Finans Uzmanı rolündeki başka bir kişi kaydeder (ROL-4)."
 },
 {
 "t": "m",
@@ -2950,10 +2942,6 @@
 },
 {
 "t": "m",
-"m": "Muhasebe ve Finans Uzmanının hazırladığı ödemeyi ikinci kişi olarak YATONET 360'ta “Ödendi Olarak Kaydet” ile kaydeder; kaydı hazırlayan ile ödemeyi kaydeden farklı kişidir; yokluğunda ödemeyi ikinci kişi olarak Genel Müdür Yardımcısı kaydeder (ROL-4)."
-},
-{
-"t": "m",
 "m": "Kalite fonksiyonunun uygulamadan bağımsız kalmasını sağlar; Kalite Uzmanının uygulamadan bağımsızlığını korur; kritik işte uygulayıcının veya kontrol yapan kişinin kendi uyguladığı işi kabul etmesine izin vermez."
 },
 {
@@ -3214,10 +3202,6 @@
 },
 {
 "t": "m",
-"m": "Muhasebede ödemenin ikinci kişi olarak “Ödendi Olarak Kaydet” ile kaydı (ROL-4)."
-},
-{
-"t": "m",
 "m": "Kalite ve İSG kontrol sisteminin tasarım ve gözetim kararları."
 },
 {
@@ -3391,10 +3375,6 @@
 {
 "t": "m",
 "m": "Sözleşme kayıtları"
-},
-{
-"t": "m",
-"m": "Ödeme kayıtları (“Ödendi Olarak Kaydet”)"
 },
 {
 "t": "m",
