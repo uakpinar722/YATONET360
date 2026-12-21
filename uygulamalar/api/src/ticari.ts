@@ -1228,6 +1228,12 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (istisna || od > await parametre(c, 'masraf_tid_esik_eur')) { const tid = await rolId(c, 'Ticari İşler Direktörü'); if (!zincir.includes(tid)) zincir.push(tid); }
     await kartAc(c, { tur: 'Masraf Fişi', baslik: `Masraf Fişi · ${tur}`, ozet: `${tutar(od)} EUR${istisna ? ` · Konaklama sınırı istisnası: ${istisna}` : ''}`, hazirlayan, zincir, nesneTuru: 'Masraf', nesneKimligi: id });
   }
+  // YG-920, YG-2456: masraf formundaki takvim; son teslim ve ödeme günü pazar veya resmî tatilde ilk iş gününe kayar.
+  s.get('/masraf/takvim', oturumlu, async (i, y) => {
+    const t = String((i.query as { fisTarihi?: string }).fisTarihi ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || Number.isNaN(Date.parse(t))) return y.code(400).send({ hata: 'Belge tarihini seçiniz.' });
+    return (await import('./odeme_takvimi.js')).masrafTakvimi(b.db, t);
+  });
   // YG-920: taslak masraf fişleri ve onaya gönderme.
   s.get('/masraf/taslaklarim', oturumlu, async (i) => (await b.db.query(`SELECT kimlik, masraf_turu, fis_tarihi::text, belge_ozeti, tutar_tl, odenecek_eur, (fis_tarihi + 30 - (now() AT TIME ZONE 'Europe/Istanbul')::date) kalan_gun, (fis_tarihi + 30)::text son_teslim FROM personel_masraf_fisi WHERE personel_ref = $1 AND durum = 'Taslak' ORDER BY fis_tarihi`, [i.oturum!.kullanici])).rows);
   s.post('/masraf/:id/gonder', oturumlu, async (i, y) => {

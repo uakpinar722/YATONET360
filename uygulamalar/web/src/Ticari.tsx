@@ -869,16 +869,14 @@ function NobetDevri() {
     </div></>;
 }
 
-/** YG-920: fiş tarihinden kalan giriş günü; son teslim (ayın 1'i/15'i 12:00), onay (5'i/19'u) ve ödeme (7'si/21'i) günleri. Tatil kaydırması sunucu kurallarında. */
+/** YG-920, YG-2456: fiş tarihinden kalan giriş günü; son teslim (ayın 1'i/15'i 12:00), onay (5'i/19'u) ve ödeme (7'si/21'i) günleri. Son teslim ve ödeme günü
+ *  pazar veya resmî tatilde ilk iş gününe kayar; hesap sunucudadır (resmî tatil takvimi). */
 function MasrafTakvimi({ tarih }: { tarih: string }) {
-  if (!tarih) return null;
-  const g = new Date(`${tarih}T00:00:00`); const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
-  const kalan = 30 - Math.floor((bugun.getTime() - g.getTime()) / 86_400_000);
-  const d = bugun.getDate(); const ay = new Date(bugun.getFullYear(), bugun.getMonth() + (d >= 15 ? 1 : 0), 1);
-  const ilk = d < 15; const yaz = (x: Date) => gunBicim(x);
-  const teslim = ilk ? new Date(bugun.getFullYear(), bugun.getMonth(), 15) : ay;
-  const onay = new Date(teslim.getFullYear(), teslim.getMonth(), teslim.getDate() === 1 ? 5 : 19); const odeme = new Date(teslim.getFullYear(), teslim.getMonth(), teslim.getDate() === 1 ? 7 : 21);
-  return <div className="not" data-t="masraf-takvim">Kalan giriş günü: {Math.max(0, kalan)} · Son teslim: {yaz(teslim)} 12:00 · Onay: {yaz(onay)} · Ödeme: {yaz(odeme)}</div>;
+  const [t, setT] = useState<{ kalanGun: number; sonTeslim: string; onay: string; odeme: string; teslimKaydirildi: boolean; odemeKaydirildi: boolean } | null>(null);
+  useEffect(() => { setT(null); if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) return; void istek<NonNullable<typeof t>>(`/masraf/takvim?fisTarihi=${tarih}`).then(setT).catch(() => setT(null)); }, [tarih]);
+  if (!t) return null;
+  const kayma = t.teslimKaydirildi || t.odemeKaydirildi;
+  return <div className="not" data-t="masraf-takvim">Kalan giriş günü: {t.kalanGun} · Son teslim: {gunBicim(t.sonTeslim)} 12:00 · Onay: {gunBicim(t.onay)} · Ödeme: {gunBicim(t.odeme)}{kayma ? ' · Pazar veya resmî tatile denk gelen gün sonraki iş gününe kaydırıldı.' : ''}</div>;
 }
 
 /** YG-244: günlük nöbet takvimi (yürürlükteki çizelge). */

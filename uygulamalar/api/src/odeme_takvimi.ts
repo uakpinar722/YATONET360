@@ -26,6 +26,21 @@ export async function onerilenVadeler(db: Db, simdi = new Date()) {
   return { masraf: await isGununeKaydir(db, masraf), maas: await isGununeKaydir(db, ay(y, a + 1, 1)) };
 }
 
+/**
+ * YG-920, YG-2456: masraf formundaki takvim. Fiş tarihinden kalan giriş günü (30 gün); bir sonraki son teslim ayın 1'i veya 15'i 12:00, pazar veya resmî
+ * tatile denk gelirse ilk çalışma günü 12:00 (YG-920); onay günü ayın 5'i veya 19'u; ödeme günü ayın 7'si veya 21'i, pazar veya resmî tatile denk gelirse
+ * sonraki iş günü (YG-2462, ödeme takvimiyle aynı). Onay gününün kaydırılması kararda tanımlı olmadığından onay günü kaydırılmaz.
+ */
+export async function masrafTakvimi(db: Db, fisTarihi: string, simdi = new Date()) {
+  const b = gun(simdi); const [y, a, d] = b.split('-').map(Number) as [number, number, number];
+  const ay = (yy: number, aa: number, dd: number) => new Date(Date.UTC(yy, aa - 1, dd)).toISOString().slice(0, 10);
+  const ilk = d < 15; const [ty, ta] = ilk ? [y, a] : [new Date(Date.UTC(y, a, 1)).getUTCFullYear(), new Date(Date.UTC(y, a, 1)).getUTCMonth() + 1];
+  const teslim = ay(ty, ta, ilk ? 15 : 1); const onay = ay(ty, ta, ilk ? 19 : 5); const odeme = ay(ty, ta, ilk ? 21 : 7);
+  const sonTeslim = await isGununeKaydir(db, teslim); const odemeGunu = await isGununeKaydir(db, odeme);
+  const kalanGun = Math.round((Date.parse(`${fisTarihi}T00:00:00Z`) + 30 * 86_400_000 - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
+  return { kalanGun: Math.max(0, kalanGun), sonTeslim, onay, odeme: odemeGunu, teslimKaydirildi: sonTeslim !== teslim, odemeKaydirildi: odemeGunu !== odeme };
+}
+
 /** Takvim satırları: personel masrafı, maaş, Çözüm Ortağı, tedarikçi ve elle girilen vergi/SGK/diğer ödemeler. */
 export async function odemeTakvimi(db: Db, simdi = new Date()) {
   const v = await onerilenVadeler(db, simdi);

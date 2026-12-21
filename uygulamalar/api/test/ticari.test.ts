@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kartelaEksperRaporuIsle, proformaSureIsle, riskUyariIsle } from '../src/ticari.js';
 import { eurCevir, faturaKuru, kurGetir, tcmbKurIsle } from '../src/doviz.js';
-import { isGununeKaydir, odemeTakvimiUyariIsle, onerilenVadeler } from '../src/odeme_takvimi.js';
+import { isGununeKaydir, masrafTakvimi, odemeTakvimiUyariIsle, onerilenVadeler } from '../src/odeme_takvimi.js';
 import { aritmetikKontrol, cetvelDegistiEngeli, parasalZincir } from '../src/teklif.js';
 import { rolId } from '../src/ihbar.js';
 import { alacakIsle, avansHesapla, firmaOdemePlani, hakedisKesintisi, ibanGecerli, izinGunu, masrafOdenecek, teslimEngeli, yillikHak } from '../src/ticari.js';
@@ -854,5 +854,17 @@ describe('dış bağlantılar (YG-1318, YG-1320, YG-1321, YG-884, YG-903, YG-132
       expect((await o.sup.query(`SELECT kaynak, yukleyen_ref, hareket_sayisi FROM banka_ekstresi ORDER BY zaman DESC LIMIT 1`)).rows[0]).toEqual({ kaynak: 'Banka Bağlantısı', yukleyen_ref: null, hareket_sayisi: 1 });
       expect(await wh('banka', 'ekstre', { hesap: 'TR00 EUR Hesabı', paraBirimi: 'EUR', icerik })).toBe('Hata');
     } finally { delete process.env.WEBHOOK_SIRRI_BANKA; }
+  });
+});
+
+describe('YG-2456: masraf takviminde pazar ve resmî tatil kaydırması', () => {
+  it('son teslim ve ödeme günü pazar veya resmî tatilde ilk iş gününe kayar; onay günü kaydırılmaz; kalan giriş günü fiş tarihinden', async () => {
+    await o.sup.query(`INSERT INTO resmi_tatil (tarih, ad) VALUES ('2033-03-15', 'Deneme'), ('2033-05-02', 'Deneme') ON CONFLICT DO NOTHING`);
+    expect(await masrafTakvimi(o.db, '2033-03-01', new Date('2033-03-10T09:00:00+03:00'))).toEqual({ kalanGun: 21, sonTeslim: '2033-03-16', onay: '2033-03-19', odeme: '2033-03-21', teslimKaydirildi: true, odemeKaydirildi: false });
+    // 1 Mayıs 2033 pazar, 2 Mayıs tatil: son teslim 3 Mayıs; 7 Mayıs cumartesi iş günüdür.
+    expect(await masrafTakvimi(o.db, '2033-04-01', new Date('2033-04-20T09:00:00+03:00'))).toMatchObject({ sonTeslim: '2033-05-03', onay: '2033-05-05', odeme: '2033-05-07', teslimKaydirildi: true, odemeKaydirildi: false });
+    expect(await masrafTakvimi(o.db, '2033-01-01', new Date('2033-04-20T09:00:00+03:00'))).toMatchObject({ kalanGun: 0 });
+    const c = await o.gir('ds'); expect((await o.ist('GET', '/api/masraf/takvim?fisTarihi=x', c)).statusCode).toBe(400);
+    expect(Object.keys((await o.ist('GET', `/api/masraf/takvim?fisTarihi=${istanbulBugun()}`, c)).json())).toEqual(['kalanGun', 'sonTeslim', 'onay', 'odeme', 'teslimKaydirildi', 'odemeKaydirildi']);
   });
 });
