@@ -1,6 +1,7 @@
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
+import { KayitSecici, personelOge } from './KayitSecici';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { sayiOku, tarih } from './bicim';
@@ -158,7 +159,9 @@ function IseGiris() {
 
 export function IkYonetimi({ yap }: { yap: Yap }) {
   const [yt, setYt] = useState<{ ik: boolean; isg: boolean; tid: boolean; ikm?: boolean; hud?: boolean } | null>(null); const [l, setL] = useState<Pers[]>([]); const [k, setK] = useState({ kisi: '', iseGiris: '', brut: '', ek3Yil: '', ek3Serbest: false, vize: '', pasaport: '', dogum: '' }); const [eg, setEg] = useState({ personel: '', tur: 'İSG', ad: '', saat: '', tesis: '', tamamlanma: '', gecerlilik: '' }); const [ay, setAy] = useState(''); const [oz, setOz] = useState<{ kimlik: string; ad_soyad: string; net: number; fazla: number; izin: number; devamsizlik: number; serbestDakika: number; fazlaUcretTl: number }[]>([]); const [ds, setDs] = useState({ personel: '', olayTarihi: '', konu: '', kademe: 'Yazılı Uyarı', savunmaSon: '' }); const [dl, setDl] = useState<{ kimlik: string; ad_soyad: string; konu: string; kademe: string; savunma: string | null; karar: string | null; savunma_son: string | null; kararVerir?: boolean }[]>([]); const [kr, setKr] = useState<Record<string, string>>({}); const [ay2, setAy2] = useState({ personel: '', tur: 'İşveren Feshi', bildirim: '', son: '', dilekce: '' }); const [al, setAl] = useState<{ kimlik: string; personel_ref: string; ad_soyad: string; tur: string; son_is_gunu: string; odeme_durumu: string; durum: string }[]>([]); const [dt, setDt] = useState<Record<string, { net?: { kidem: { damga: number; net: number } | null; ihbar: { damga: number; netDamgaSonrasi: number } } | null; devir: { kimlik: string; tur: string; aciklama: string; durum: string }[]; engel: string | null; ihbar?: { hafta: number; tutar: number; odeyen: string | null }; kidem?: number | null; uyari?: string | null }>>({}); const [dv, setDv] = useState<Record<string, string>>({}); const [par, setPar] = useState(''); const [kz, setKz] = useState<{ olay_ref: string; isveren: string; ticari_unvan: string | null; son_zaman: string; bilgi_gonderme_zamani: string | null; ozet: string }[]>([]); const [sg, setSg] = useState(''); const [dg, setDg] = useState('');
+  const [ip, setIp] = useState<{ kimlik: string; ad_soyad: string; roller: string[] }[] | null>(null); // EKS4-T3: İK olmayan Risk Uzmanının eğitim kaydı personel listesi
   const yk = (r: { ik: boolean; isg: boolean }) => {
+    if (!r.ik && r.isg) void istek<{ personel: NonNullable<typeof ip> }>('/isg/kayitlar').then((x) => setIp(x.personel)).catch(() => setIp([]));
     if (r.ik) { void istek<Pers[]>('/ik/personel').then(setL).catch(() => {}); void istek<typeof dl>('/disiplin').then(setDl).catch(() => {}); void istek<typeof al>('/ayrilis').then(setAl).catch(() => {}); }
     if (r.ik || r.isg) void istek<typeof kz>('/is-kazasi').then(setKz).catch(() => {});
   };
@@ -193,7 +196,7 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
       <tbody>{oz.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Net" className="tutar">{saat(x.net)}</td><td data-ad="Fazla" className="tutar">{saat(x.fazla)}</td><td data-ad="İzin" className="tutar">{x.izin}</td><td data-ad="Devamsızlık" className="tutar">{x.devamsizlik}</td><td data-ad="Serbest Zaman" className="tutar">{x.serbestDakika ? saat(x.serbestDakika) : '—'}</td><td data-ad="Fazla Ücret" className="tutar">{x.fazlaUcretTl ? tl(x.fazlaUcretTl) : '—'}</td></tr>)}</tbody></STablo></div>}
     </>}
     {(yt.ik || yt.isg) && <><Bolum b="Eğitim Kaydı" />
-    {!yt.ik && <><label htmlFor="eg-pk">Personel Kimliği</label><input required id="eg-pk" value={eg.personel} onChange={(e) => setEg({ ...eg, personel: e.target.value })} /></>}
+    {!yt.ik && <><label htmlFor="eg-pk">Personel</label><KayitSecici id="eg-pk" deger={eg.personel} sec={(x) => setEg({ ...eg, personel: x })} secenekler={ip?.map(personelOge) ?? null} bos={{ m: 'Seçilebilecek personel bulunmamaktadır.', adim: 'Personelin hesabı açılınca burada listelenir; İnsan Kaynakları Uzmanına başvurunuz.' }} /></>}
     {yt.ik && <><label htmlFor="eg-p">Personel</label>{secici('eg-p', eg.personel, (x) => setEg({ ...eg, personel: x }))}</>}
     <div className="yan"><label htmlFor="eg-t">Tür</label><select id="eg-t" value={eg.tur} onChange={(e) => setEg({ ...eg, tur: e.target.value })}>{['İSG', 'Tesis Oryantasyonu', 'Mesleki Belge', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="eg-a">Ad</label><input required id="eg-a" value={eg.ad} onChange={(e) => setEg({ ...eg, ad: e.target.value })} /></div>

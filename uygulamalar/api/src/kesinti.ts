@@ -3,6 +3,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartGuncelle } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
+import { icPersonelSecenekleri } from './personel_secim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID, istanbulYil } from './yat.js';
@@ -45,6 +46,8 @@ export function kesintiYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `${g.tur} Açıldı`, nesneTuru: 'Kesinti', nesneKimligi: k, gerekce: g.neden.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: k };
   });
+  // EKS4-T3: referans sorumlusunun seçim kutusu; referans üretme ucuyla aynı denetim (kesintiyi yöneten roller), yalnız okuma.
+  s.get('/kesinti/personel', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, YONETIR)) ? icPersonelSecenekleri(b.db) : yok(y)));
   // Benzersiz geçici referanslar kesinti boyunca kullanılmak üzere kişiye üretilir (GR-YYYY-NNNNN); yeniden verilmez.
   s.post('/kesinti/:id/referans', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sorumlu?: string; adet?: number };

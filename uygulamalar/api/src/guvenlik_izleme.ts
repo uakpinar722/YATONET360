@@ -85,6 +85,16 @@ export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
+  // EKS4-T3 (CEO 20.12.2026): tedbirin hedef kullanıcısı seçim kutusundan; tedbir ucuyla aynı denetim (KARAR), yalnız okuma. Kendi hesabınız listelenmez
+  // (tedbir ucu da kabul etmez). Ad soyadın bir bölümüyle sunucuda aranır; en çok 30 satır.
+  s.get('/guvenlik/hedef-kullanicilar', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (!(await var_(o.kullanici, KARAR))) return yok(y);
+    const q = String(((i.query ?? {}) as { q?: string }).q ?? '').trim().slice(0, 80);
+    return (await b.db.query(`SELECT h.kimlik, h.ad_soyad, h.kullanici_grubu, h.hesap_durumu, coalesce(array_agg(DISTINCT r.rol_adi ORDER BY r.rol_adi) FILTER (WHERE r.rol_adi IS NOT NULL), '{}') roller
+        FROM kullanici_hesabi h LEFT JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' LEFT JOIN rol r ON r.kimlik = a.rol_ref
+       WHERE h.kimlik <> $1 AND ($2::text = '' OR h.ad_soyad ILIKE '%' || $2::text || '%') GROUP BY h.kimlik, h.ad_soyad, h.kullanici_grubu, h.hesap_durumu
+       ORDER BY h.kullanici_grubu <> 'LGM İç Rolü', h.ad_soyad LIMIT 30`, [o.kullanici, q])).rows;
+  });
   // YG-1193: oturum sonlandırma ve erişim askısı uygulanır; altyapı tedbirleri karar kaydı olarak tutulur.
   const TEDBIR = ['Oturum Sonlandırma', 'Erişim Askıya Alma', 'Anahtar İptali', 'Bağlantı Sınırlama', 'Kayıt Dondurma'];
   s.post('/guvenlik/alarm/:id/tedbir', oturumlu, async (i, y) => {

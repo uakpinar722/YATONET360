@@ -4,6 +4,8 @@ import { sayiOku, tarihSaat } from './bicim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
+import { CokluKayitSecici, KayitSecici } from './KayitSecici';
+import type { ZsOge } from './ZenginSecim';
 
 type V = {
   yayinlar: { kimlik: string; surum: string; ortam: string; paket_ozeti: string; durum: string; degisiklikler: string[] | null; eksik: string[] }[];
@@ -13,13 +15,18 @@ type V = {
   erisimler: { kimlik: string; hesap_adi: string; olay_turu: string; veri: string; bitis: string; durum: string }[];
   onayci: boolean; cikisMaddeleri: string[];
 };
+type Sk = { kimlik: string; no: string; ozet: string; durum: string };
+type Sc = { problemler: Sk[]; olaylar: Sk[]; biletler: Sk[] };
+/** EKS4-T3: bağlı kayıt ve değişiklik bileti seçeneği; kayıt no kalın, durum ve kısa özet rozet. */
+const skOge = (x: Sk): ZsOge => ({ deger: x.kimlik, ad: x.no, etiketler: [x.durum, x.ozet.length > 60 ? `${x.ozet.slice(0, 60)}…` : x.ozet].filter(Boolean) });
 const BIL: [string, string][] = [['uygulama', 'Uygulama'], ['veritabani', 'Veri Tabanı'], ['yapilandirma', 'Yapılandırma'], ['rapor', 'Rapor'], ['entegrasyon', 'Entegrasyon'], ['sablon', 'Şablon'], ['altyapi', 'Altyapı']];
 const TUR = ['Mutlu Yol', 'Ret', 'İade', 'İptal', 'Yeniden Açma', 'Yetkisiz Kullanıcı', 'Tekrar Çağrı', 'Kesinti', 'Geri Alma'];
 /** YG-1125, YG-1134, YG-1137–1139 sürüm ve test kayıtları; YG-1002, YG-1304, YG-1305 dış hizmet erişimi. */
 export function SurumHizmet() {
   const [v, setV] = useState<V | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<V>('/surum-hizmet').then(setV).catch(() => setV(null));
-  useEffect(() => { void yk(); }, []);
+  const [sc, setSc] = useState<Sc | null>(null); // EKS4-T3 (CEO 20.12.2026): kimlik yazmak yerine seçim; ekranla aynı yetki (BT)
+  useEffect(() => { void yk(); void istek<Sc>('/surum-hizmet/secenekler').then(setSc).catch(() => setSc({ problemler: [], olaylar: [], biletler: [] })); }, []);
   if (!v) return null;
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); return yk(); }).catch((e) => setM(e.message));
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`sh-${k}`}>{et}</label><input id={`sh-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
@@ -32,7 +39,7 @@ export function SurumHizmet() {
         {v.onayci && x.durum === 'Onayda' && <button className="btn2 kucuk evet" onClick={() => is(istek(`/yayin-seti/${x.kimlik}/uretime-al`, {}), 'Üretime alındı.')}>Üretime Al</button>}
         {x.durum === 'Üretimde' && <>{sec(`ia${x.kimlik}`, 'İzleme Alanı', ['İş Akışı', 'Yetki', 'Rapor', 'Bildirim', 'Entegrasyon'])}{sec(`is${x.kimlik}`, 'Sonuç', ['Beklendiği Gibi', 'Beklenmeyen'])}{al(`ix${x.kimlik}`, 'Açıklama')}<button className="btn2 kucuk birincil" onClick={() => is(istek(`/yayin-seti/${x.kimlik}/izleme`, { alan: g[`ia${x.kimlik}`], sonuc: g[`is${x.kimlik}`], aciklama: g[`ix${x.kimlik}`] }), 'İzleme kaydedildi.')}>İzlemeyi Kaydet</button>
           {v.onayci && <>{al(`gg${x.kimlik}`, 'Geri Alma Gerekçesi')}<button className="btn2 kucuk hayir" onClick={() => is(istek(`/yayin-seti/${x.kimlik}/geri-al`, { gerekce: g[`gg${x.kimlik}`] }), 'Geri alındı.')}>Geri Al</button></>}</>}</div></td></tr>)}</tbody></STablo></div>}
-      {al('ySurum', 'Sürüm')}{sec('yOrtam', 'Ortam', ['Test', 'Üretim'])}{al('yOzet', 'Paket Özeti (SHA-256)')}{BIL.map(([k, a]) => al(`yb${k}`, `${a} Sürümü`))}{al('yBilet', 'Değişiklik Bileti Kimlikleri (virgülle)')}
+      {al('ySurum', 'Sürüm')}{sec('yOrtam', 'Ortam', ['Test', 'Üretim'])}{al('yOzet', 'Paket Özeti (SHA-256)')}{BIL.map(([k, a]) => al(`yb${k}`, `${a} Sürümü`))}<span><label htmlFor="sh-yBilet">Değişiklik Biletleri</label><CokluKayitSecici id="sh-yBilet" degerler={(g.yBilet ?? '').split(',').filter(Boolean)} sec={(l) => setG({ ...g, yBilet: l.join(',') })} secenekler={sc ? sc.biletler.map((x) => ({ deger: x.kimlik, ad: x.no, etiketler: [x.durum], aciklama: x.ozet })) : null} bos={{ m: 'Değişiklik bileti bulunmamaktadır.', adim: 'Yayına girecek değişiklik için önce Değişiklik Bileti açınız; bilet açılınca burada seçilir.' }} /></span>
       {g.yOrtam === 'Üretim' && sec('yKarar', 'Açık Dosyalara Uygulama', ['Açık dosyalara da uygulanır', 'Yalnız yeni dosyalara uygulanır'])}{g.yOrtam === 'Üretim' && al('yKG', 'Karar Gerekçesi')}
       {g.yOrtam === 'Üretim' && <span><label htmlFor="sh-yTest">Test Edilen Set</label><select id="sh-yTest" value={g.yTest ?? ''} onChange={(e) => setG({ ...g, yTest: e.target.value })}><option value="">Seçiniz</option>{testSet.filter((x) => x.durum === 'Test Edildi').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.surum}</option>)}</select></span>}
       {al('yPlan', 'Planlanan Yayın Tarihi', 'date')}
@@ -61,6 +68,7 @@ export function SurumHizmet() {
       <div className="tam">{v.onayci && x.durum === 'Onayda' && <><button className="btn2 kucuk evet" onClick={() => is(istek(`/dis-erisim/${x.kimlik}/karar`, { onay: true }), 'Erişim onaylandı.')}>Onayla</button><button className="btn2 kucuk hayir" onClick={() => is(istek(`/dis-erisim/${x.kimlik}/karar`, { onay: false }), 'Erişim reddedildi.')}>Reddet</button></>}
         {(x.durum === 'Onayda' || x.durum === 'Aktif') && <button className="btn2 kucuk" onClick={() => is(istek(`/dis-erisim/${x.kimlik}/kapat`, {}), 'Erişim kapatıldı.')}>Kapat</button>}</div></td></tr>)}</tbody></STablo></div>}
       <span><label htmlFor="sh-eHes">Hizmet Hesabı</label><select id="sh-eHes" value={g.eHes ?? ''} onChange={(e) => setG({ ...g, eHes: e.target.value })}><option value="">Seçiniz</option>{v.hesaplar.filter((x) => x.durum === 'Aktif').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.hesap_adi}</option>)}</select></span>
-      {sec('eTur', 'Bağlı Kayıt Türü', ['Problem', 'Olay', 'Değişiklik'])}{al('eOlay', 'Bağlı Kayıt Kimliği')}{al('eGer', 'Gerekçe')}{sec('eVeri', 'Veri', ['Test Verisi', 'Maskeli Veri', 'Üretim Verisi'])}{g.eVeri === 'Üretim Verisi' && al('eUg', 'Üretim Verisi Gerekçesi')}{al('eBas', 'Başlangıç', 'datetime-local')}{al('eBit', 'Bitiş (en çok 72 saat)', 'datetime-local')}
+      <span><label htmlFor="sh-eTur">Bağlı Kayıt Türü</label><select id="sh-eTur" value={g.eTur ?? ''} onChange={(e) => setG({ ...g, eTur: e.target.value, eOlay: '' })}><option value="">Seçiniz</option>{['Problem', 'Olay', 'Değişiklik'].map((x) => <option key={x}>{x}</option>)}</select></span>
+      {g.eTur && <span><label htmlFor="sh-eOlay">Bağlı Kayıt</label><KayitSecici id="sh-eOlay" deger={g.eOlay ?? ''} sec={(x) => setG({ ...g, eOlay: x })} secenekler={sc ? (g.eTur === 'Problem' ? sc.problemler : g.eTur === 'Olay' ? sc.olaylar : sc.biletler).map(skOge) : null} bos={{ m: 'Bu türde bağlanabilecek kayıt bulunmamaktadır.', adim: 'Dış erişim bir problem, olay veya değişiklik kaydına bağlanır; önce ilgili kaydı açınız.' }} /></span>}{al('eGer', 'Gerekçe')}{sec('eVeri', 'Veri', ['Test Verisi', 'Maskeli Veri', 'Üretim Verisi'])}{g.eVeri === 'Üretim Verisi' && al('eUg', 'Üretim Verisi Gerekçesi')}{al('eBas', 'Başlangıç', 'datetime-local')}{al('eBit', 'Bitiş (en çok 72 saat)', 'datetime-local')}
       <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" onClick={() => is(istek('/dis-erisim', { hesap: g.eHes, olayTuru: g.eTur, olay: g.eOlay?.trim(), gerekce: g.eGer, veri: g.eVeri, uretimGerekcesi: g.eUg, baslangic: g.eBas, bitis: g.eBit }), 'Erişim onaya gönderildi.')}>Onaya Gönder</OnayaGonder></details></>;
 }

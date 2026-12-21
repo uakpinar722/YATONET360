@@ -72,6 +72,17 @@ export function surumHizmetYollari(s: FastifyInstance, b: Baglam) {
       onayci: await rolde(i.oturum!.kullanici, ONAY), cikisMaddeleri: CIKIS_MADDELERI,
     };
   });
+  // EKS4-T3 (CEO 20.12.2026): yayın setindeki değişiklik biletleri ve dış erişimin bağlı kaydı seçim kutusundan; kayıt uçlarıyla (yayın seti, dış erişim)
+  // aynı denetim (BT), yalnız okuma. Olaylar BT ve kriz olaylarıdır (Olaylar listesindeki kapsam); kayıt no ve kısa özetle listelenir.
+  s.get('/surum-hizmet/secenekler', oturumlu, async (i, y) => {
+    if (!(await rolde(i.oturum!.kullanici, BT))) return yok(y);
+    const [problemler, olaylar, biletler] = await Promise.all([
+      b.db.query(`SELECT kimlik, problem_no no, baslik ozet, durum FROM problem_kaydi ORDER BY durum = 'Kapalı', olusturma_zamani DESC LIMIT 200`),
+      b.db.query(`SELECT kimlik, olay_no no, ozet, durum FROM olay_kaydi WHERE olay_turu IN ('BT Kesintisi veya Veri İhlali', 'Kurumsal Kriz') ORDER BY durum, olusturma_zamani DESC LIMIT 200`),
+      b.db.query(`SELECT kimlik, bilet_no no, konu ozet, durum FROM degisiklik_bileti ORDER BY durum = 'Kapalı', zaman DESC LIMIT 200`),
+    ]);
+    return { problemler: problemler.rows, olaylar: olaylar.rows, biletler: biletler.rows };
+  });
   // YG-1134: bir değişiklik biletinin hangi sürümde ve ortamda olduğu.
   s.get('/yayin-seti/izle', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, BT))) return yok(y);

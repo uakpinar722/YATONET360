@@ -5,6 +5,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
+import { icPersonelSecenekleri } from './personel_secim.js';
 import { UUID } from './yat.js';
 
 const ISG = 'Risk Uzmanı'; const IKM = 'İnsan Kaynakları Uzmanı'; const IKS = 'İnsan Kaynakları Uzmanı';
@@ -37,10 +38,10 @@ export function isgEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/isg/kayitlar', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici); const isg = r.includes(ISG);
     if (!isg && !r.some((x) => [IKM, IKS].includes(x))) return yok(y);
-    const personel = (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM kullanici_hesabi h WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
+    const personel = isg ? await icPersonelSecenekleri(b.db) : []; // EKS4-T3: ad soyad ve etkin roller seçim kutusunda gösterilir
     const gozetim = (await b.db.query(`SELECT DISTINCT ON (g.personel_ref) g.kimlik, h.ad_soyad, g.muayene_tarihi::text, g.sonuc, g.sonraki_muayene::text FROM saglik_gozetimi g JOIN kullanici_hesabi h ON h.kimlik = g.personel_ref ORDER BY g.personel_ref, g.muayene_tarihi DESC, g.zaman DESC`)).rows;
     const osgb = isg ? (await b.db.query(`SELECT kimlik, yon, konu, tarih::text, belge_ref FROM osgb_yazisma ORDER BY tarih DESC, zaman DESC LIMIT 100`)).rows : [];
-    return { isg, personel: isg ? personel : [], gozetim, osgb };
+    return { isg, personel, gozetim, osgb };
   });
   s.post('/isg/saglik-gozetimi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { personel?: string; tarih?: string; sonuc?: string; sonraki?: string };

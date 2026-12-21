@@ -3,6 +3,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
+import { icPersonelSecenekleri } from './personel_secim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü'];
@@ -55,6 +56,8 @@ export function ucretBandiYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.kaldir ? 'Ücret Bandı Yetkisi Kaldırıldı' : 'Ücret Bandı Yetkisi Verildi', nesneTuru: 'Kullanıcı', nesneKimligi: g.kullanici, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
+  // EKS4-T3: yetki verilecek personelin seçim kutusu; Yetki Ver ucuyla aynı denetim (yalnız Ticari İşler Direktörü), yalnız okuma.
+  s.get('/ucret-bandi/personel', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, ['Ticari İşler Direktörü'])) ? icPersonelSecenekleri(b.db) : yok(y)));
   // İK teklif hazırlar; bant görmeyen hazırlayana yalnız sonuç söylenir, sınırlar gösterilmez.
   s.post('/ucret-teklifi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, [...HAZIRLAR, ...GORUR]))) return yok(y);
