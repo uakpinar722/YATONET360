@@ -1,5 +1,119 @@
 # YATONET 360 Kullanıcı Kılavuzu
 
+## Rollere Göre Menüler
+
+Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar üst çubuktaki İdari Talebim sayfasının Diğer Sayfalarım kutusundadır. Birden çok rolünüz, ikiz göreviniz veya vekâletiniz varsa menü bu rollerin birleşimidir.
+
+### CEO
+
+- **Sol Menü**: Bugün · Diğer İşlerim · Dosyalar · Göstergeler ve Bütçe · Nöbet ve Acil · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Beklemede Eskalasyonları · Bilgi Güvenliği ve BT · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · KVKK ve Uyum · Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### CEO Asistanı
+
+- **Sol Menü**: Bugün · Nöbet ve Acil · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Genel Müdür Yardımcısı
+
+- **Sol Menü**: Bugün · Beklemede Eskalasyonları · Dosyalar · Göstergeler ve Bütçe · Nöbet ve Acil · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · KVKK ve Uyum · Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### Ticari İşler Direktörü
+
+- **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Dosyalar · Göstergeler ve Bütçe · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Rol Kataloğu · Sözleşme Şartları · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### Muhasebe ve Finans Uzmanı
+
+- **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · KVKK ve Uyum · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### İnsan Kaynakları Uzmanı
+
+- **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### İdari İşler Uzmanı
+
+- **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Bilgi İşlem Uzmanı
+
+- **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Erişim ve Rol · Hesap Kurtarma · Nöbet ve Acil · Rol Kataloğu · Sistem Ayarları ve Parametreler
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · İşlem İzi · KVKK ve Uyum · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Hukuk, Risk ve Uyum Direktörü
+
+- **Sol Menü**: Bugün · Dosyalar · Hukuk, Uyum ve Denetim · KVKK ve Uyum · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · İnsan Kaynakları ve İdari İşler · Müşteri ve Paydaş · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### Hukuk ve Uyum Uzmanı
+
+- **Sol Menü**: Bugün · Hukuk, Uyum ve Denetim · KVKK ve Uyum · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Risk Uzmanı
+
+- **Sol Menü**: Bugün · Dosyalar · Hukuk, Uyum ve Denetim · İşlem İzi · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · İnsan Kaynakları ve İdari İşler · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Kalite Uzmanı
+
+- **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Strateji ve Paydaş İlişkileri Direktörü
+
+- **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Dosyalar · Firma Sicili · Müşteri ve Paydaş · Nöbet ve Acil · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### Müşteri ve Paydaş Gelişim Uzmanı
+
+- **Sol Menü**: Bugün · Dosyalar · Müşteri ve Paydaş · Nöbet ve Acil · Sigortacı Yetkilileri ve Onay Adresleri · Sözleşme Şartları
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Paydaş Yönetimi Uzmanı
+
+- **Sol Menü**: Bugün · Firma Sicili · Müşteri ve Paydaş · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Teknik ve Operasyon Direktörü
+
+- **Sol Menü**: Bugün · Beklemede Eskalasyonları · Dosyalar · Göstergeler ve Bütçe · Karne Parametreleri · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### Operasyon Müdürü
+
+- **Sol Menü**: Bugün · Beklemede Eskalasyonları · Dosyalar · Nöbet ve Acil · Teklif Performansı · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### Dosya Sorumlusu
+
+- **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Teknik Müdür
+
+- **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+
+### Teknik Uzman
+
+- **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Saha Koordinatörü
+
+- **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil · Saha
+- **İdari Talebim · Diğer Sayfalarım**: Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
+### Tedarik Uzmanı
+
+- **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
+- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+
 ## A1 Yat Sahibi
 
 Roller: Müşteri Portal Kullanıcısı
@@ -14,7 +128,7 @@ Bu sayfada dosyanızın ilerlemesini, paylaşılan fotoğrafları ve dosya belge
 
 ### Belgelerim
 
-Bu sayfada teklif, sözleşme, teslim belgesi, fatura ve garanti belgelerinize ulaşır, garanti talebi oluşturursunuz.
+Bu sayfada dosyalarınızın yürürlükteki belgelerini (teklif, sözleşme, teslim belgesi, fatura ve garanti belgesi) görüntüler ve indirirsiniz; garanti talebini tamamlanan dosyanın ayrıntısından iletirsiniz.
 
 ### Profil
 
@@ -22,10 +136,10 @@ Bu sayfada kişisel bilgilerinizi, tercih dilinizi, iletişim izinlerinizi ve h�
 
 ### Düğmeler
 
-- **Teklifi İncele ve Onayla**: Fiyat teklifi açılır; inceledikten sonra onayınızı YATONET 360 üzerinden verirsiniz.
-- **Dosya Sorumlusuna Mesaj Gönder**: Mesajlar sayfasında bu dosyanın yazışması açılır; yazdığınız mesaj Dosya Sorumlunuza iletilir.
-- **Garanti Talebi Oluştur**: Garanti talebi formu açılır; talebiniz seçtiğiniz dosyaya bağlanarak LİMİT GLOBAL MARINE’a iletilir.
-- **Oturumu Kapat**: Oturumunuz kapanır ve giriş ekranına dönersiniz.
+- **İncele ve Onayla**: Onayınızı bekleyen teklif veya ek iş açılır; inceledikten sonra onayınızı YATONET 360 üzerinden verirsiniz.
+- **Gönder**: Dosya ayrıntısındaki yazışma alanına yazdığınız mesaj Dosya Sorumlunuza iletilir ve dosyaya kaydedilir.
+- **Garanti Talebi**: Tamamlanan dosyalarınız listelenir; dosyayı seçtiğinizde ayrıntısındaki Garanti Talebi bölümünden talebinizi LİMİT GLOBAL MARINE’a iletirsiniz.
+- **Çıkış**: Oturumunuz kapanır ve giriş ekranına dönersiniz.
 - **Talep / Hasar Bildir**: Talep veya hasar bildirim formu açılır; bildirim türünü (hasar ya da bakım veya diğer talep) formun içinde seçersiniz.
 
 ### İlk Kullanım
@@ -74,41 +188,29 @@ Roller: Kurumsal Müşteri Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından filo özetini, onayınızı bekleyen işlemleri ve kurumunuzun dosyalarını görürsünüz.
+Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından Filo ve Cari Hesap bölümünde kurumunuzun yatlarını, açık dosyalarını, hizmet seviyesini ve aylık raporlarını, onayınızı bekleyen işlemleri ve dosyalarınızı görürsünüz; aylık rapora süresi içinde buradan itiraz edersiniz.
 
-### Filo
+### Belgelerim
 
-Bu sayfada kurumunuza kayıtlı yatları ve açık dosyalarını görür, yat adı veya dosya numarasıyla ararsınız.
+Bu sayfada kurumunuzun dosyalarına ait yürürlükteki belgeleri görüntüler ve indirirsiniz.
 
-### Kurum
+### Kullanıcılarım
 
-Bu sayfada kullanıcılar, raporlar, yetki ve onay sınırları ile profil bilgilerinize ulaşırsınız.
-
-### Kullanıcılar
-
-Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür, yeni kullanıcı eklersiniz.
-
-### Kullanıcı Ekle
-
-Bu sayfada yeni kullanıcının bilgilerini, rolünü, yatlarını ve onay sınırını girerek davet gönderirsiniz.
-
-### Raporlar
-
-Bu sayfada aylık filo ve cari hesap raporunu ve hizmet seviyesi raporunu görür, itirazınızı süresi içinde iletirsiniz.
+Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görürsünüz; yetkiliyseniz Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız.
 
 ### Düğmeler
 
-- **Kullanıcı Ekle**: Yeni kullanıcının bilgilerini gireceğiniz Kullanıcı Ekle sayfası açılır.
+- **Kullanıcı Ekle**: Kullanıcılarım sayfasında yeni kullanıcının bilgilerini ve rolünü gireceğiniz Kullanıcı Ekle bölümü açılır.
 - **Davet Gönder**: Davet bağlantısı kullanıcının e-posta adresine gönderilir; bağlantı 7 gün geçerlidir.
-- **Raporu Görüntüle (PDF)**: Seçtiğiniz döneme ait rapor PDF olarak açılır.
+- **PDF**: Seçtiğiniz döneme ait aylık rapor PDF olarak açılır; Word bağlantısı aynı raporu Word biçiminde verir.
 - **İtiraz Et**: İtiraz alanı açılır; rapora itirazınız 10 iş günlük süre içinde LİMİT GLOBAL MARINE’a iletilir.
 
 ### İlk Kullanım
 
 1. **Sıradaki Adım**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir.
-2. **Filo Özeti**: Kurumunuzun yat sayısı, açık dosyaları, onay bekleyen işleri ve bu ay teslim edilecek yatları burada özetlenir.
+2. **Filo ve Cari Hesap**: Kurumunuzun yatları, açık dosyaları, hizmet seviyesi ve aylık raporları burada görünür; rapora süresi içinde buradan itiraz edersiniz.
 3. **Onayınızı Bekleyenler**: Onay sınırınız içindeki işlemler burada listelenir; sınırı aşanlar kurumunuzun yetkili onaylayıcısına gönderilir.
-4. **Dosyalarımız**: Kurumunuzun açık dosyaları durum, ilerleme ve sonraki adımla burada görünür.
+4. **Dosyalarım**: Kurumunuzun açık dosyaları durum, ilerleme ve sonraki adımla burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -129,13 +231,13 @@ Bu sayfada şirketinizin taraf olduğu dosyalar ana sayfadaki iş listesinde has
 
 Bu sayfada dosyanın durumunu, fiyat teklifi kalemlerini, teknik raporu, fotoğrafları ve iş kapsamını inceler, onayladığınız kalemleri seçerek onay verirsiniz.
 
-### Görevlendirme
+### Hasar İhbarı / Görevlendirme
 
-Bu sayfada hasar dosya no, dosya yetkilisi, yetki sınırı, onay kanalı ve istenen hizmet bilgileriyle sigorta görevlendirmesi gönderirsiniz.
+Bu sayfada ana sayfadaki düğmeyle açılan Hasar İhbarı / Görevlendirme formunda hasar dosya no, yat, konum ve olay özetiyle sigorta görevlendirmesini İhbarı Gönder ile iletirsiniz.
 
 ### Raporlar
 
-Bu sayfada aylık mutabakat raporlarını görüntüler, gerektiğinde süresi içinde itiraz eder ve fiyat kartelasının geçerli sürümüne ulaşırsınız.
+Bu sayfada ana sayfadaki kapalı Raporlar bölümünde aylık mutabakat raporlarının satırlarını görür, gerektiğinde süresi içinde satıra itiraz eder ve fiyat kartelasının geçerli sürümüne ulaşırsınız.
 
 ### Profil
 
@@ -144,8 +246,7 @@ Bu sayfada kişisel bilgilerinizi görür ve dil tercihinizi düzenlersiniz.
 ### Düğmeler
 
 - **Seçilen Kalemleri Onayla**: Seçtiğiniz kalemler onaylanır; onaylanan ve onaylanmayan kalemleri gösteren belge PDF olarak dosyaya eklenir.
-- **Görevlendirmeyi Gönder**: Görevlendirmeniz LİMİT GLOBAL MARINE'a iletilir; dosya açıldığında Hasar Yetkilisine bildirim gelir.
-- **Raporu Görüntüle (PDF)**: Aylık mutabakat raporu PDF olarak açılır.
+- **İhbarı Gönder**: İhbarınız LİMİT GLOBAL MARINE'a iletilir; dosya açıldığında Hasar Yetkilisine bildirim gelir.
 - **İtiraz Et**: Mutabakat raporuna itirazınız kayda geçer; süresinde itiraz edilmeyen kalemler mutabık sayılır.
 - **Kaydet**: Dil tercihiniz kaydedilir.
 
@@ -243,7 +344,7 @@ Bu sayfada günün faaliyetlerini, fotoğraflarını, ölçümlerini ve bir sonr
 
 ### Firma
 
-Bu sayfada hakediş ve cari ekstrenizi, performans karnenizi ve firma yönetimi işlemlerinizi görürsünüz.
+Bu sayfada cari ekstrenizi (hakedişleriniz ve açık net tutar), performans karnenizi, personelinizi ve firma yönetimi işlemlerinizi görürsünüz.
 
 ### Düğmeler
 
@@ -251,8 +352,7 @@ Bu sayfada hakediş ve cari ekstrenizi, performans karnenizi ve firma yönetimi 
 - **Kabul Ediyorum**: Girdiğiniz bilgiler ve onay koduyla iş emrini kabul ettiğiniz kayda geçer; günlük kayıt, parça girişi ve teslim işlemleri açılır.
 - **Kabul Etmiyorum**: İş emrini kabul etmediğiniz kayda geçer ve LİMİT GLOBAL MARINE’a bildirilir.
 - **Günü Kapat**: Zorunlu alanlar tamamsa günün kaydı kapanır; bağlantı yoksa kayıt cihazda saklanır ve bağlantı kurulunca gönderilir.
-- **Cari Ekstreyi Görüntüle (PDF)**: Cari ekstreniz PDF olarak açılır.
-- **İzin Belgesi Yükle**: İzin belgeniz türü, tesisi, izin numarası ve geçerlilik süresiyle iş emrine eklenir; LİMİT GLOBAL MARINE izni görür ve geçerliliğini izler.
+- **İzin Belgesini Kaydet**: Çalışma İzni Belgesi bölümünde seçtiğiniz belge türü, tesisi, izin numarası ve geçerlilik süresiyle iş emrine eklenir; LİMİT GLOBAL MARINE izni görür ve geçerliliğini izler.
 - **İtiraz Et**: İtiraz alanı açılır; karneye itirazınız 10 iş günlük süre içinde LİMİT GLOBAL MARINE’a iletilir.
 
 ### İlk Kullanım
@@ -316,15 +416,14 @@ Bu sayfada sipariş kalemlerini inceler, kabulünüzü bildirir ve kabulden sonr
 
 ### Hesap
 
-Bu sayfada faturalarınızı girer, ödeme durumunu izler ve firma yönetimi işlemlerinize ulaşırsınız.
+Bu sayfada işlenen faturalarınızın ödeme durumunu izler ve firma yönetimi işlemlerinize ulaşırsınız.
 
 ### Düğmeler
 
 - **Teklifi Gönder**: Teklifiniz LİMİT GLOBAL MARINE’a iletilir; teklifiniz verildiği tarihten itibaren 30 gün geçerlidir.
 - **Siparişi Kabul Ediyorum**: Teslim tarihiniz ve onay koduyla siparişi kabul ettiğiniz kayda geçer; sevkiyat bölümü açılır.
 - **Kabul Etmiyorum**: Siparişi kabul etmediğiniz kayda geçer ve LİMİT GLOBAL MARINE’a bildirilir.
-- **Sevk Bildirimini Gönder**: Sevk bilgileri ve yüklediğiniz belgeler LİMİT GLOBAL MARINE’a iletilir.
-- **Fatura Gir**: Fatura giriş alanı açılır; girdiğiniz faturanın ödeme durumunu bu bölümde izlersiniz.
+- **Sevk Bildir**: Sevk bilgileri ve yüklediğiniz belgeler LİMİT GLOBAL MARINE’a iletilir.
 
 ### İlk Kullanım
 
@@ -875,7 +974,7 @@ Roller: Tedarik Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, tedarik uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Sipariş Onayı
 
@@ -887,7 +986,7 @@ Bu sayfada K4 kritik kaynaklardaki bağımlılığı, onaylı parça ve muadil l
 
 ### Müdürlük
 
-Bu sayfada tedarik panosundaki konulara sorumlu atar, müdürlük göstergelerini izler ve aylık yönetim gözden geçirmesi raporunu Teknik ve Operasyon Direktörüne gönderirsiniz.
+Bu sayfada tedarik uyarılarındaki konulara sorumlu atar, müdürlük göstergelerini izler ve aylık yönetim gözden geçirmesi raporunu Teknik ve Operasyon Direktörüne gönderirsiniz.
 
 ### Düğmeler
 
@@ -904,7 +1003,7 @@ Bu sayfada tedarik panosundaki konulara sorumlu atar, müdürlük göstergelerin
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
 3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-4. **Tedarik Panosu**: Geciken teslim, tedarikçi kabulü, eksik sertifika, karantina ve raf ömrü uyarıları burada toplanır.
+4. **Tedarik Uyarıları**: Geciken teslim, tedarikçi kabulü, eksik sertifika, karantina ve raf ömrü uyarıları burada toplanır.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
@@ -983,7 +1082,7 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 ### Düğmeler
 
 - **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı, CEO, Risk Uzmanı ve Hukuk, Risk ve Uyum Direktörüne anlık bildirim gider.
-- **Kaydet**: Günlük Saha Koordinasyonu (TPL-01) kaydı dosyaya işlenir.
+- **Kaydet**: Günlük Saha Koordinasyonu kaydı dosyaya işlenir.
 - **Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf hasar bildirimine eklenir.
 - **Fotoğraf Çek**: Kamera açılır; çektiğiniz fotoğraf giriş kontrolü kaydına eklenir.
 - **Dosya Sorumlusu ve Teknik Uzmana Gönder**: Hasar bildirimi, fotoğraflarıyla birlikte yukarıda belirtilen rollere iletilir.
@@ -1033,11 +1132,11 @@ Bu sayfada tahsilat basamaklarını izler, geçerliliği dolan teklifleri kapatt
 - **Gerekçeyle İade Et**: Teklif, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.
 - **Onayla**: Dosya, seçtiğiniz yeni Muhasebe ve Finans Uzmanına aktarılır.
 - **Muhasebe ve Finans Uzmanına Gönder**: Süresi dolan teklif, kapatılmak üzere yukarıda belirtilen kişinin listesine düşer.
-- **Taslağı Aç**: RP-TIC-001 mutabakat raporu taslağı açılır.
+- **Taslağı Aç**: Aylık sigorta mutabakatı raporunun taslağı açılır.
 - **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Gerekçeyle İade Et**: Taslak, yazacağınız gerekçeyle düzeltilmek üzere hazırlayan Muhasebe ve Finans Uzmanına geri döner.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **Listeyi Aç**: RP-TIC-002 listesinin ayrıntısı açılır.
+- **Listeyi Aç**: Aylık yönetim raporundaki faturalanmamış iş ve tahsil edilmemiş fatura listesinin ayrıntısı açılır.
 
 ### İlk Kullanım
 
@@ -1312,7 +1411,7 @@ Roller: İdari İşler Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, Bekleyen Talepler listesini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Sipariş Hazırlama
 
@@ -1716,7 +1815,7 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Ön İncelemeyi Aç**: Başvurunun ön inceleme ayrıntısı açılır; tamlık kontrolünü vekâleten yaparsınız.
 - **Onayla**: Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.
 - **Reddet**: Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.
-- **Geçici Askıyı Uygula**: Seçtiğiniz firmaya geçici askı derhâl uygulanır; kalıcı karar Strateji ve Paydaş İlişkileri Direktörünün onay listesine 120 saat sayacıyla düşer.
+- **Acil Güvenlik: Geçici Askıya Al**: Gerekçenizi yazıp Geçici Askıya Al dediğinizde firma derhâl geçici askıya alınır ve yeni görevlere kapanır; teyit için Strateji ve Paydaş İlişkileri Direktörüne Kritik onay kartı açılır (görev ayrılığında Genel Müdür Yardımcısına). Direktör reddederse firma önceki statüsüne döner.
 
 ### İlk Kullanım
 
@@ -1743,7 +1842,7 @@ Bu sayfada başvurunun ağa kabul karar önerisini puanlama ve gerekçeyle (Koş
 
 ### Statü ve Askı
 
-Bu sayfada statü değişikliklerini onaylar, gerektiğinde geçici askıyı uygular, askıdaki firmanın açık dosyalarına karar verir ve kalıcı askı önerisini Direktöre sunarsınız.
+Bu sayfada statü değişikliği önerisini hazırlayıp Direktörün karar kartına gönderir, acil güvenlik gerektiğinde firmayı geçici askıya alır, askıdaki firmanın açık dosyaları için plan yazar ve kalıcı askı önerisini Direktöre sunarsınız.
 
 ### Gözden Geçirme ve Denetim
 
@@ -1770,7 +1869,7 @@ Bu sayfada Paydaş Yönetimi Uzmanı adına yürüttüğünüz işleri görev ay
 - **Kabul**: Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kısmi Kabul**: Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
-- **Geçici Askıyı Uygula**: Firma yeni görevlere derhâl kapanır; kalıcı karar yukarıda belirtilen rolün onay listesine 120 saat sayacıyla düşer.
+- **Acil Güvenlik: Geçici Askıya Al**: Gerekçenizi yazıp Geçici Askıya Al dediğinizde firma derhâl geçici askıya alınır ve yeni görevlere kapanır; teyit için Strateji ve Paydaş İlişkileri Direktörüne Kritik onay kartı açılır (görev ayrılığında Genel Müdür Yardımcısına). Direktör reddederse firma önceki statüsüne döner.
 - **İlgili Birime Yönlendir**: Talep seçtiğiniz birimin listesine düşer; Strateji ve Paydaş İlişkileri Direktörüne bilgi gider.
 - **İlgili Kayda Aktar**: Talep seçtiğiniz sicil kaydına aktarılır ve kayıtla birlikte izlenir.
 - **Hatırlatmaları Gönder**: Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.
@@ -1844,7 +1943,7 @@ Bu sayfada vekâleten yürüttüğünüz Müdürlük işlerini görev ayrılığ
 - **Hatırlatmaları Gönder**: Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.
 - **Görüş İste**: Yeni modelin teknik bilgileri görüş için yukarıda belirtilen role gönderilir.
 - **Veri İhlali Bildirimini Gönder**: Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.
-- **Geçici Askıyı Uygula**: Firma yeni görevlere derhâl kapanır; kalıcı karar görev ayrılığı gereği Genel Müdür Yardımcısının onay listesine 120 saat sayacıyla düşer.
+- **Kararı Kaydet**: Firma Sicilindeki kapalı Askıya Alma veya Ağdan Çıkarma bölümünde seçtiğiniz geçici askı, kalıcı askı veya ağdan çıkarma kararı gerekçesi ve açık iş planıyla kayda geçer; kalıcı askı ve ağdan çıkarma kararı CEO ve Genel Müdür Yardımcısına bilgi olarak gider.
 
 ### İlk Kullanım
 
@@ -1906,8 +2005,8 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sonuç ilgili Müdüre ve atanan kişilere bildirilir.
 - **Oranı Güncelle**: Dosyanın risk rezervi oranı gerekçenizle güncellenir; değişiklik dosya iç bütçesine işlenir.
 - **İşi Durdur**: İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Genel Müdür Yardımcısı, CEO, Risk Uzmanı ve Hukuk, Risk ve Uyum Direktörüne anlık bildirim gider.
-- **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.
-- **Kaydet**: Sezon kadro ve kapasite planı taslağınız FR-KLT-013 kaydı olarak saklanır.
+- **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı daveti yazdığınız konuyla ilgililere gönderilir.
+- **Kaydet**: Sezon kadro ve kapasite planı taslağınız kayda geçer.
 
 ### İlk Kullanım
 
@@ -2095,9 +2194,9 @@ Bu sayfada Kritik ve Emniyet işaretli uygunsuzlukta son kararı verir, A sını
 
 Bu sayfada koşullu kabul sürelerini izler, uzatma talebine karar verir ve dosya kapanışında performans değerlendirmesini onaylarsınız.
 
-### Kalibrasyon ve Ek II
+### Kalibrasyon ve Belge Kataloğu
 
-Bu sayfada kalibrasyon programını ve envanterini yönetir, şüpheli cihazı karantinaya aldırır, Ek II araç kataloğunu yürürlükte tutar ve değişiklik talebi gönderirsiniz.
+Bu sayfada kalibrasyon programını ve envanterini yönetir, şüpheli cihazı karantinaya aldırır, belge kataloğunu yürürlükte tutar ve değişiklik talebi gönderirsiniz.
 
 ### Göstergeler
 
@@ -2122,10 +2221,10 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 - **Ret**: Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.
 - **Kararı Kaydet**: Tasarruf kararınız uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
 - **Serbest Bırak**: Kontrol noktası Teknik Müdürün onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.
-- **Kök Neden Analizi Başlat**: FR-UYG-004 kök neden analizi açılır ve ilgili dosyalara bağlanır.
-- **Düzeltici Faaliyet Başlat**: FR-UYG-005 düzeltici faaliyet kaydı sorumlu ve hedef tarih girilmek üzere açılır.
+- **Kök Neden Analizi Başlat**: Kök neden analizi kaydı açılır ve ilgili dosyalara bağlanır.
+- **Düzeltici Faaliyet Başlat**: Düzeltici faaliyet kaydı sorumlu ve hedef tarih girilmek üzere açılır.
 - **Karantinaya Aldır**: Cihaz karantinaya alınır ve kullanımdan çıkar; etki değerlendirmeniz kayda geçer, gereken yeniden ölçümler görev olarak açılır.
-- **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-KLT-013 ile kaydedilir; eylemler sorumlularına görev olarak düşer ve sonraki gözden geçirme tarihi kurulur.
+- **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı kayda geçer; eylemler sorumlularına görev olarak düşer ve sonraki gözden geçirme tarihi kurulur.
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Hukuk, Risk ve Uyum Direktörüne Gönder**: Aylık kalite göstergeleri değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.
 - **Vekili Ata**: Seçtiğiniz kişi vekil olarak kaydedilir; görevleri vekâlet süresince ona geçer.
@@ -2178,7 +2277,7 @@ Bu sayfada vekâlet ettiğiniz personelin Risk Uzmanı işlerini “Vekâleten�
 - **Doğrulamayı Kaydet**: Teknik Müdürün yeniden başlatma iznine ilişkin doğrulamanız iş durdurma kaydına bağlanır.
 - **Eskale Et**: Kritik uyarı, açıklamanızla birlikte yukarıda belirtilen role iletilir; Hukuk, Risk ve Uyum Direktörü ve Teknik Müdür bilgilendirilir.
 - **Görevi Ata**: Görev, seçtiğiniz kişinin listesine düşer.
-- **Faaliyeti Ata**: Düzeltici veya önleyici faaliyet FR-UYG-005 kaydı olarak açılır ve seçtiğiniz sorumlunun listesine düşer.
+- **Faaliyeti Ata**: Düzeltici veya önleyici faaliyet kaydı açılır ve seçtiğiniz sorumlunun listesine düşer.
 - **Takibi Kaydet**: Çevresel olay takibiniz olay kaydına işlenir.
 - **İnsan Kaynakları Uzmanına Gönder**: Plan Akademi’ye kaydedilir ve yıllık eğitim planına alınmak üzere yukarıda belirtilen role iletilir.
 - **Kontrolü Kaydet**: Oryantasyon ve kişisel koruyucu donanım kontrolünüz kayda geçer.
@@ -2196,7 +2295,7 @@ Bu sayfada vekâlet ettiğiniz personelin Risk Uzmanı işlerini “Vekâleten�
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **İşi Durdur**: Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider.
 3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-4. **Çalışma İzni Uyarıları**: İzin belgesi yüklenmemiş veya süresi dolmuş işler burada uyarı olarak görünür; karta dokunarak takibe geçebilirsiniz.
+4. **Çalışma İzni Takibi**: İzin belgesi yüklenmemiş veya süresi dolmuş işler burada uyarı olarak görünür; karta dokunarak takibe geçebilirsiniz.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; telefonda menü altta, web görünümünde solda yer alır.
 6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
@@ -2318,7 +2417,7 @@ Bu sayfada acil kalite ve güvenlik olaylarını, süresi yaklaşan kararların�
 
 ### Kararlar
 
-Bu sayfada kapsamlı kök neden kararını verir, Kritik ve Emniyet işaretli uygunsuzlukta teknik tasarrufu seçip Kararı Teknik Müdüre Gönder ile ortak karara sunar, kritik uygunsuzluk kapanışı için sorumlu birim ve hedef tarihi tanımlar ve Ek II revizyonunu onaylarsınız. Teknik Müdür reddederse karar Genel Müdür Yardımcısına çıkar.
+Bu sayfada kapsamlı kök neden kararını verir, Kritik ve Emniyet işaretli uygunsuzlukta teknik tasarrufu seçip Kararı Teknik Müdüre Gönder ile ortak karara sunar, kritik uygunsuzluk kapanışı için sorumlu birim ve hedef tarihi tanımlar ve belge kataloğu revizyonunu onaylarsınız. Teknik Müdür reddederse karar Genel Müdür Yardımcısına çıkar.
 
 ### Gözetim
 
@@ -2348,8 +2447,8 @@ Bu sayfada Kalite Uzmanı adına yürüttüğünüz işleri görev ayrılığı 
 - **İncelendi Olarak Kaydet**: İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.
 - **Kararı Kaydet**: Kararınız gerekçesiyle kayda geçer; sorumlu birime görev olarak atanır ve Kalite Uzmanına bildirilir.
 - **Kararı Kaydet**: Tasarruf kararınız “Vekâleten” etiketiyle uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.
-- **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.
-- **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-UYG-006 ile kaydedilir; eylemler sorumlularına görev olarak düşer.
+- **Olağanüstü Toplantı Çağır**: Olağanüstü Toplantı daveti yazdığınız konuyla ilgililere gönderilir.
+- **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı kayda geçer; eylemler sorumlularına görev olarak düşer.
 - **Serbest Bırak**: Kararınız Ortak Karar şeridinde rolünüz ve zamanıyla görünür; Teknik Müdür de Serbest Bırak deyince kontrol noktası serbest bırakılır ve sonraki iş adımı açılır. Teknik Müdür gerekçeyle iade ederse makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.
 - **Kararı Teknik Müdüre Gönder**: Seçtiğiniz teknik tasarruf ortak karara önerilir ve Teknik Müdürün onayına gider; Teknik Müdür onaylayınca karar kayda işlenir, reddederse karar Genel Müdür Yardımcısına çıkar.
 
@@ -2465,7 +2564,7 @@ Bu sayfada Hukuk ve Uyum Uzmanı adına yürüttüğünüz işleri görev ayrıl
 - **Bildirimi Kaydet**: Konkordato alacak bildirimi tarihiyle kayda geçer.
 - **Dışa Aktarım Paketi Oluştur**: Onay ve SMS kayıtları, ön bilgilendirme onayı, teslim tutanağı, fatura ve yazışmalar tek PDF paket olarak üretilir; dışa aktarım kayda geçer.
 - **Değerlendirmeyi Kaydet**: Değerlendirmeniz ve kararınız uyum kaydına işlenir; sonuç ilgili rollere bildirilir.
-- **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı FR-KLT-013 ile kaydedilir; eylemler sorumlularına görev olarak düşer.
+- **Gözden Geçirmeyi Kaydet**: Gözden geçirme kararı kayda geçer; eylemler sorumlularına görev olarak düşer.
 - **Süreç Sahiplerine Bildir**: Şirketi etkileyen düzenlemelerin özeti ilgili süreç sahiplerine bildirilir.
 - **Onaya Gönder**: Vekâleten hazırladığınız kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer.
 
@@ -2473,7 +2572,7 @@ Bu sayfada Hukuk ve Uyum Uzmanı adına yürüttüğünüz işleri görev ayrıl
 
 1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Görüşünüzü Bekleyenler**: Hukuki görüşünüzü bekleyen talepler burada görünür; görüş onay kademesi sayılmaz.
+3. **Hukuki Görüş Talepleri**: Hukuki görüşünüzü bekleyen talepler burada görünür; görüş onay kademesi sayılmaz.
 4. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.

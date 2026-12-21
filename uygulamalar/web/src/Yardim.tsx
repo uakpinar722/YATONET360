@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { IletisimKutusu } from './IletisimKutusu';
 import { Bos } from './Bos';
-import { belgeGonder, istek } from './api';
+import { belgeGonder, istek, type Ben } from './api';
 import { STablo } from './SiraliTablo';
 import { Bolum, Talimat } from './BolumAciklama';
+import { lgmMenusu, type MenuOgesi } from './menuKurgusu';
+import { SAYFA_ACIKLAMA } from './Yonlendirme';
 
 type Icerik = { kimlik: string; tur: string; baslik: string; metin: string | null; dil: string; hedef: string; sira: number; durum: string; dosya: { uzanti: string; surum: number } | null };
 type V = { yonetici: 'Tam' | 'SSS' | null; hedefler: string[]; icerik: Icerik[] };
@@ -64,12 +66,30 @@ function kartYazdir(k: Kart) {
   w.document.close(); w.focus(); w.print();
 }
 
+/**
+ * EKS-11 (CEO 19.12.2026): rol kartının ekran bölümü koddan gelir; LGM kullanıcısının sol menüsü ve İdari Talebim altındaki sayfaları
+ * (menuKurgusu.ts lgmMenusu, Panel.tsx ile aynı sıra) ve her sayfanın "?" açıklaması. Vekâlet edilen rolün sayfaları vekâlet süresince menüye eklenir.
+ */
+function MenuKarti() {
+  const [ben, setBen] = useState<Ben | null>(null);
+  useEffect(() => { void istek<Ben>('/ben').then(setBen).catch(() => setBen(null)); }, []);
+  if (!ben || ben.grup !== 'LGM İç Rolü') return null;
+  const m = lgmMenusu({ roller: ben.roller, izinler: ben.izinler });
+  const ana = [...m.ana].sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.ad.localeCompare(z.ad, 'tr')));
+  const satir = (x: MenuOgesi, yer: string) => <tr key={x.s}><td data-ad="Sayfa" className="sut-dar"><b>{x.ad}</b></td><td data-ad="Nerede" className="sut-dar">{yer}</td><td data-ad="Ne Yapılır">{SAYFA_ACIKLAMA[x.s] ?? '—'}</td></tr>;
+  return <details className="ozet rol-karti" open><summary>Menünüz</summary>
+    <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sayfa</th><th className="sut-dar">Nerede</th><th>Ne Yapılır</th></tr></thead>
+      <tbody>{ana.map((x) => satir(x, 'Sol Menü'))}{m.idari.map((x) => satir(x, 'İdari Talebim · Diğer Sayfalarım'))}</tbody></STablo></div>
+  </details>;
+}
+
 /** YG-628, YG-1397: rol kılavuzu ve hızlı başvuru kartı; onaylı ana ekranın sekme listesi, sekme açıklamaları, düğme sonuçları ve ilk kullanım turu adımları. */
 export function RolKarti() {
   const [v, setV] = useState<{ kartlar: Kart[]; ekranlar: { ekran: string; ad: string }[]; rolsuz: string[] } | null>(null); const [e, setE] = useState('');
   useEffect(() => { void istek<NonNullable<typeof v>>(`/yardim/rol-karti?${new URLSearchParams(e ? { ekran: e } : {})}`).then(setV).catch(() => setV(null)); }, [e]);
   if (!v) return null;
   return <><Bolum b="Rol Kılavuzu ve Hızlı Başvuru Kartı" />
+    <MenuKarti />
     {v.ekranlar.length > 0 && <><label htmlFor="rk-e">Ekran (İçerik Yöneticisi Görünümü)</label><select id="rk-e" value={e} onChange={(x) => setE(x.target.value)}><option value="">Kendi rollerim</option>{v.ekranlar.map((x) => <option key={x.ekran} value={x.ekran}>{x.ad}</option>)}</select></>}
     {v.kartlar.length === 0 && <Bos m="Rolünüz için onaylı ekran kartı bulunmamaktadır." adim="Sayfa başlıklarının yanındaki ? simgesiyle her sayfanın kısa açıklamasını açabilirsiniz." />}
     {/* CEO 14.12.2026: ekran kodu gösterilmez; sayfalar ve düğmeler tabloda, renkli satırlı; iç başlıklar ana numaralandırmaya girmez. */}

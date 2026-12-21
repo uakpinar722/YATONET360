@@ -14,7 +14,7 @@ export const CILT_TABLOLARI: [string, string[]][] = [['karne_gosterge', ['hesap'
 export const AYRICALIKLI = new Set(['Bilgi İşlem Uzmanı']);
 
 /** R01 (CEO 19.12.2026): kademe adları onayMakami (makam.ts) ile uyumludur; Uzmanın makamı aynı birimdeki Müdür, yoksa Direktördür. */
-function kademeBul(ad: string) {
+export function kademeBul(ad: string) {
   if (['CEO', 'CEO Asistanı', 'Genel Müdür Yardımcısı'].includes(ad)) return ad;
   if (ad.endsWith('Direktörü')) return 'Direktör';
   if (['Operasyon Müdürü', 'Teknik Müdür'].includes(ad)) return 'Müdür';
@@ -35,7 +35,7 @@ const DIS_ROLLER: [string, string, string][] = [ // YG-1030, YG-1025
 ];
 
 // Yetki matrisinin başlangıcı. İzinler modüller yazıldıkça eklenir (YG-996).
-const IZINLER: [string, string][] = [
+export const IZINLER: [string, string][] = [
   ['Bilgi İşlem Uzmanı', 'rol_katalogu.duzenle'], // YG-1007
   ['Bilgi İşlem Uzmanı', 'rol_katalogu.goruntule'], ['Ticari İşler Direktörü', 'rol_katalogu.goruntule'],
   ['Bilgi İşlem Uzmanı', 'erisim.uygula'], // A33-2

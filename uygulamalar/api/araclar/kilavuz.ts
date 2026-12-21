@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { EkranYardimi } from '../src/yardim.js';
+import { lgmMenusu } from '../../web/src/menuKurgusu.js';
+import { IZINLER, kademeBul } from './kurulum.js';
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const ekranlar = JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'ekran_yardim.json'), 'utf8')) as EkranYardimi[];
@@ -21,6 +23,12 @@ export function kilavuzUret(dil: 'tr' | 'en'): { metin: string; eksik: string[] 
   const eksik: string[] = [];
   const c = (t: string) => { if (dil === 'tr') return t; const k = en[t]; if (!k) eksik.push(t); return k ?? `[${t}]`; };
   const s: string[] = [dil === 'tr' ? '# YATONET 360 Kullanıcı Kılavuzu' : '# YATONET 360 User Guide', ''];
+  // EKS-11: LGM rollerinin sol menüsü ve İdari Talebim altındaki sayfaları koddan (menuKurgusu.ts) üretilir.
+  s.push(`## ${c('Rollere Göre Menüler')}`, '', c('Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar üst çubuktaki İdari Talebim sayfasının Diğer Sayfalarım kutusundadır. Birden çok rolünüz, ikiz göreviniz veya vekâletiniz varsa menü bu rollerin birleşimidir.'), '');
+  for (const r of IC_ROLLER) {
+    const m = rolMenusu(r);
+    s.push(`### ${c(r)}`, '', `- **${c('Sol Menü')}**: ${m.ana.map(c).join(' · ')}`, `- **${c('İdari Talebim · Diğer Sayfalarım')}**: ${m.idari.map(c).join(' · ')}`, '');
+  }
   for (const e of ekranlar) {
     s.push(`## ${e.ekran} ${c(e.ad)}`, '', `${dil === 'tr' ? 'Roller' : 'Roles'}: ${e.roller.map(c).join(', ')}`, '');
     for (const x of e.sekmeler) s.push(`### ${c(x.ad)}`, '', c(x.aciklama), '');
@@ -30,12 +38,28 @@ export function kilavuzUret(dil: 'tr' | 'en'): { metin: string; eksik: string[] 
   }
   return { metin: s.join('\n'), eksik: [...new Set(eksik)] };
 }
-/** Hızlı başvuru kartı: rol başına, rolün ekranlarındaki sekmeler tek satırda. */
+/** LGM iç rolleri (veri/roller.tsv, R01 22 rol). */
+export const IC_ROLLER = readFileSync(join(KOK, 'veri', 'roller.tsv'), 'utf8').split(/\r?\n/).map((l) => l.split('\t')[0]!.trim()).filter(Boolean);
+/**
+ * EKS-11 (CEO 19.12.2026): rolün menüsü koddan türetilir (web menuKurgusu.ts lgmMenusu); izinler başlangıç yetki matrisinden (kurulum.ts IZINLER),
+ * kademe kurulumdaki kademe kuralından. Sunucudaki gerçek izinlerle aynı olduğu eks11_tutarlilik testinde denetlenir.
+ */
+export function rolMenusu(rol: string): { ana: string[]; idari: string[] } {
+  const m = lgmMenusu({ roller: [{ rol_adi: rol, kademe: kademeBul(rol), atama_turu: 'Asıl' }], izinler: IZINLER.filter(([r]) => r === rol).map(([, i]) => i) });
+  // Sol menüde Bugün başta, diğerleri harf sırasıyla (Panel.tsx, CEO 11.12.2026); İdari Talebim altındaki sıra lgmMenusu'nundur.
+  const ana = [...m.ana].sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.ad.localeCompare(z.ad, 'tr')));
+  return { ana: ana.map((x) => x.ad), idari: m.idari.map((x) => x.ad) };
+}
+/** Hızlı başvuru kartı: rol başına menü (LGM rolleri) ve rolün ekranlarındaki sekmeler tek satırda. */
 export function hizliKartlar(): string {
-  const roller = [...new Set(ekranlar.flatMap((e) => e.roller))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const roller = [...new Set([...IC_ROLLER, ...ekranlar.flatMap((e) => e.roller)])].sort((a, b) => a.localeCompare(b, 'tr'));
   const s = ['# YATONET 360 Hızlı Başvuru Kartları', ''];
   for (const r of roller) {
     s.push(`## ${r}`, '');
+    if (IC_ROLLER.includes(r)) {
+      const m = rolMenusu(r);
+      s.push(`- **Sol Menü**: ${m.ana.join(' · ')}`, `- **İdari Talebim · Diğer Sayfalarım**: ${m.idari.join(' · ')}`);
+    }
     for (const e of ekranlar.filter((x) => x.roller.includes(r))) s.push(`- **${e.ekran} ${e.ad}**: ${e.sekmeler.map((x) => x.ad).join(' · ')}`);
     s.push('');
   }

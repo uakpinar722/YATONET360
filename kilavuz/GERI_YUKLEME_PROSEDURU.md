@@ -4,14 +4,14 @@ Uygulayan: Sistem Yöneticisi. Onay: Bilgi İşlem Müdürü ve Bilgi Teknolojil
 
 ## A. Karar ve kayıt
 
-1. Olay kaydı açılır (Güvenlik veya Sistem İzleme); geri yüklenecek yedek seçilir (Yedekler ekranı: tür, başlangıç, satır ve belge sayısı, ikinci konum).
-2. Yedekler ekranından **Geri Yükleme** talebi gerekçesiyle açılır; Bilgi İşlem Müdürü ve Direktör onaylar. Onaysız geri yükleme yapılmaz.
+1. Olay kaydı açılır (Bilgi Güvenliği ve BT sayfasında Güvenlik Alarmları veya Sistem İzleme bölümü); geri yüklenecek yedek seçilir (KVKK ve Uyum sayfasındaki Yedekler bölümü: tür, başlangıç, satır ve belge sayısı, ikinci konum).
+2. Bilgi Güvenliği ve BT sayfasındaki Yedek İşlemi Talebi bölümünden **Geri Yükleme** talebi gerekçesiyle açılır; Bilgi İşlem Müdürü ve Direktör onaylar. Onaysız geri yükleme yapılmaz.
 3. Kullanıcılara bakım bildirimi (Duyuru) yayımlanır; uygulama yazmaya kapatılır (hizmet durdurulur).
 
 ## B. Ön denetim (ayrı veritabanında)
 
 4. Yedek hesabıyla tatbikat çalıştırılır: `sudo -u yatonet-yedek altyapi/05_kurtarma_tatbikati.sh Kritik`. Yedek ayrı veritabanına (`yatonet360_tatbikat`) yüklenir; kayıt sayısı, dosya özeti, yabancı anahtar ilişkileri, örnek belgeler, roller, entegrasyon tanımları ve örnek iş akışı denetlenir.
-5. Sonuç Yedekler > Geri Yükleme Testleri'nde görülür. Bir denetim başarısızsa bir önceki yedek seçilir ve adım 4 tekrarlanır.
+5. Sonuç KVKK ve Uyum sayfasındaki Geri Yükleme Testleri bölümünde görülür. Bir denetim başarısızsa bir önceki yedek seçilir ve adım 4 tekrarlanır.
 
 ## C. Geri yükleme
 

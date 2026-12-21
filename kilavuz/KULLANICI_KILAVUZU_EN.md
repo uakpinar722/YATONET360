@@ -1,5 +1,119 @@
 # YATONET 360 User Guide
 
+## Menus by Role
+
+The left menu holds only the main work of the role; the other pages you can access are in the My Other Pages box of the My Administrative Request page on the top bar. If you hold more than one role, a twin assignment or a delegation, the menu combines these roles.
+
+### CEO
+
+- **Left Menu**: Today · My Other Work · Files · Indicators and Budget · On-Call and Emergency · Management and Reports
+- **My Administrative Request · My Other Pages**: On Hold Escalations · Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### CEO Assistant
+
+- **Left Menu**: Today · On-Call and Emergency · Management and Reports
+- **My Administrative Request · My Other Pages**: Files · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Deputy General Manager
+
+- **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · On-Call and Emergency · Management and Reports
+- **My Administrative Request · My Other Pages**: Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### Commercial Affairs Director
+
+- **Left Menu**: Today · Information Security and IT · Files · Indicators and Budget · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Management and Reports
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Role Catalogue · Contract Terms · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### Accounting and Finance Specialist
+
+- **Left Menu**: Today · Files · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · KVKK and Compliance · System Settings and Parameters · Quotation Performance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Human Resources Specialist
+
+- **Left Menu**: Today · Human Resources and Administrative Affairs · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Administrative Affairs Specialist
+
+- **Left Menu**: Today · Human Resources and Administrative Affairs · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Files · Legal, Compliance and Audit · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### IT Specialist
+
+- **Left Menu**: Today · Information Security and IT · Access and Role · Account Recovery · On-Call and Emergency · Role Catalogue · System Settings and Parameters
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Audit Trail · KVKK and Compliance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Legal, Risk and Compliance Director
+
+- **Left Menu**: Today · Files · Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency · System Settings and Parameters · Management and Reports
+- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · Human Resources and Administrative Affairs · Customer and Stakeholder · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### Legal and Compliance Specialist
+
+- **Left Menu**: Today · Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Files · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Risk Specialist
+
+- **Left Menu**: Today · Files · Legal, Compliance and Audit · Audit Trail · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Information Security and IT · Human Resources and Administrative Affairs · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Quality Specialist
+
+- **Left Menu**: Today · Files · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Strategy and Stakeholder Relations Director
+
+- **Left Menu**: Today · Information Security and IT · Files · Company Register · Customer and Stakeholder · On-Call and Emergency · Management and Reports
+- **My Administrative Request · My Other Pages**: Indicators and Budget · Legal, Compliance and Audit · Human Resources and Administrative Affairs · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### Customer and Stakeholder Development Specialist
+
+- **Left Menu**: Today · Files · Customer and Stakeholder · On-Call and Emergency · Insurer Authorised Persons and Approval Addresses · Contract Terms
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Stakeholder Management Specialist
+
+- **Left Menu**: Today · Company Register · Customer and Stakeholder · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Technical and Operations Director
+
+- **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · Scorecard Parameters · On-Call and Emergency · System Settings and Parameters · Quotation Performance · Management and Reports
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Human Resources and Administrative Affairs · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### Operations Manager
+
+- **Left Menu**: Today · On Hold Escalations · Files · On-Call and Emergency · Quotation Performance · Management and Reports
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Customer and Stakeholder · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### File Manager
+
+- **Left Menu**: Today · Files · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Customer and Stakeholder · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Technical Manager
+
+- **Left Menu**: Today · Files · On-Call and Emergency · System Settings and Parameters · Management and Reports
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+
+### Technical Specialist
+
+- **Left Menu**: Today · Files · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Site Coordinator
+
+- **Left Menu**: Today · Files · On-Call and Emergency · Site
+- **My Administrative Request · My Other Pages**: Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
+### Procurement Specialist
+
+- **Left Menu**: Today · Files · On-Call and Emergency
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+
 ## A1 Yacht Owner
 
 Roles: Customer Portal User
@@ -14,7 +128,7 @@ On this page you see your file's progress, shared photos and file documents, and
 
 ### My Documents
 
-On this page you access your quotation, contract, handover document, invoice and warranty documents, and create a warranty request.
+On this page you view and download the current documents of your files (quotation, contract, delivery document, invoice and warranty certificate); you send a warranty request from the details of the completed file.
 
 ### Profile
 
@@ -22,10 +136,10 @@ On this page you manage your personal details, preferred language, communication
 
 ### Buttons
 
-- **Review and Approve Quotation**: The price quotation opens; after reviewing it you give your approval via YATONET 360.
-- **Send Message to File Manager**: The correspondence for this file opens on the Messages page; your message is forwarded to your File Manager.
-- **Create Warranty Request**: The warranty request form opens; your request is linked to the selected file and forwarded to LİMİT GLOBAL MARINE.
-- **Sign Out**: Your session closes and you return to the sign-in screen.
+- **Review and Approve**: The quotation or additional work awaiting your approval opens; after reviewing it you give your approval through YATONET 360.
+- **Send**: The message you write in the correspondence area of the file details is sent to your File Officer and saved to the file.
+- **Warranty Request**: Your completed files are listed; when you select a file, you send your request to LİMİT GLOBAL MARINE from the Warranty Request section in its details.
+- **Log Out**: Your session closes and you return to the sign-in screen.
 - **Request / Report Damage**: The request or damage report form opens; you choose the type (damage, or maintenance or other request) inside the form.
 
 ### First Use
@@ -74,41 +188,29 @@ Roles: Corporate Customer User
 
 ### Home
 
-On this page the Next Step card at the top shows what is expected from you, followed by the fleet summary, the actions awaiting your approval and your organisation's files.
+On this page you see the task expected from you in the Next Step card at the top, then in the Fleet and Current Account section your organisation's yachts, open files, service level and monthly reports, the actions awaiting your approval and your files; you object to a monthly report from here within the period.
 
-### Fleet
+### My Documents
 
-On this page you see the yachts registered to your organisation and their open files, and search by yacht name or file number.
+On this page you view and download the current documents of your organisation's files.
 
-### Institution
+### My Users
 
-On this page you access users, reports, authority and approval limits, and your profile details.
-
-### Users
-
-On this page you see your organisation's users, their roles and approval limits, and add new users.
-
-### Add User
-
-On this page you send an invitation by entering the new user's details, role, yachts and approval limit.
-
-### Reports
-
-On this page you see the monthly fleet and current account report and the service level report, and submit your objection within the deadline.
+On this page you see your organisation's users, their roles and approval limits; if you are authorised, you invite a new user with their role from the Add User section and close the account of a user who has left.
 
 ### Buttons
 
-- **Add User**: The Add User page opens, where you enter the new user's details.
+- **Add User**: The Add User section opens on the My Users page, where you enter the new user's details and role.
 - **Send Invitation**: The invitation link is sent to the user's e-mail address; the link is valid for 7 days.
-- **View Report (PDF)**: The report for the selected period opens as PDF.
+- **PDF**: The monthly report for the selected period opens as a PDF; the Word link provides the same report in Word format.
 - **Object**: The objection field opens; your objection to the report is forwarded to LİMİT GLOBAL MARINE within 10 working days.
 
 ### First Use
 
 1. **Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and offers the Request / Report Damage button.
-2. **Fleet Summary**: Your organisation's number of yachts, open files, work awaiting approval and yachts to be delivered this month are summarised here.
+2. **Fleet and Current Account**: Your organisation's yachts, open files, service level and monthly reports appear here; you object to a report from here within the period.
 3. **Awaiting Your Approval**: Actions within your approval limit are listed here; those exceeding the limit are sent to your organisation's authorised approver.
-4. **Our Files**: Your organisation's open files are shown here with status, progress and next step.
+4. **My Files**: Your organisation's open files are shown here with status, progress and next step.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -129,13 +231,13 @@ On this page the files your company is party to appear in the work list on the h
 
 On this page you review the file status, price quotation items, technical report, photos and work scope, and approve by selecting the items you approve.
 
-### Assignment
+### Damage Notice / Assignment
 
-On this page you send an insurance assignment with the claim file no, file authorised person, authority limit, approval channel and requested service details.
+On this page, in the Damage Notice / Assignment form opened with the button on the home page, you send the insurance assignment with the claim file no, yacht, location and incident summary using Send Notice.
 
 ### Reports
 
-On this page you view monthly reconciliation reports, object within the deadline when necessary and access the current version of the price kartela.
+On this page, in the collapsed Reports section of the home page, you see the lines of the monthly reconciliation reports, object to a line within the period when necessary and access the current version of the price list.
 
 ### Profile
 
@@ -144,8 +246,7 @@ On this page you see your personal details and edit your language preference.
 ### Buttons
 
 - **Approve Selected Items**: The selected items are approved; a document showing approved and unapproved items is added to the file as PDF.
-- **Send Assignment**: Your assignment is forwarded to LİMİT GLOBAL MARINE; the Claims Officer is notified when the file is opened.
-- **View Report (PDF)**: The monthly reconciliation report opens as PDF.
+- **Send Notice**: Your notice is sent to LİMİT GLOBAL MARINE; the Claims Officer is notified when the file is opened.
 - **Object**: Your objection to the reconciliation report is recorded; items not objected to within the deadline are deemed reconciled.
 - **Save**: Your language preference is saved.
 
@@ -243,7 +344,7 @@ On this page you close the day by recording the day's activities, photos, measur
 
 ### Company
 
-On this page you see your progress payments and account statement, your performance scorecard and your firm management actions.
+On this page you see your current account statement (your progress payments and the open net amount), your performance scorecard, your personnel and your firm management actions.
 
 ### Buttons
 
@@ -251,8 +352,7 @@ On this page you see your progress payments and account statement, your performa
 - **I Accept**: Your acceptance of the work order is recorded with the details you entered and the approval code; daily records, parts entry and handover actions open.
 - **I Do Not Accept**: Your non-acceptance of the work order is recorded and notified to LİMİT GLOBAL MARINE.
 - **Close the Day**: If the mandatory fields are complete, the day's record closes; without a connection the record is kept on the device and sent when the connection is restored.
-- **View Account Statement (PDF)**: Your account statement opens as PDF.
-- **Upload Permit Document**: Your permit document is added to the work order with its type, facility, permit number and validity; LİMİT GLOBAL MARINE sees the permit and monitors its validity.
+- **Save Permit Document**: In the Work Permit Document section, the document you select is added to the work order with its type, facility, permit number and validity; LİMİT GLOBAL MARINE sees the permit and monitors its validity.
 - **Object**: The objection field opens; your objection to the scorecard is forwarded to LİMİT GLOBAL MARINE within 10 working days.
 
 ### First Use
@@ -316,15 +416,14 @@ On this page you review the order items, report your acceptance and send the shi
 
 ### Account
 
-On this page you enter your invoices, follow their payment status and access your firm management actions.
+On this page you monitor the payment status of your processed invoices and access your firm management actions.
 
 ### Buttons
 
 - **Send Quotation**: Your quotation is forwarded to LİMİT GLOBAL MARINE; your quotation is valid for 30 days from the date given.
 - **I Accept the Order**: Your acceptance of the order is recorded with your delivery date and approval code; the shipment section opens.
 - **I Do Not Accept**: Your non-acceptance of the order is recorded and notified to LİMİT GLOBAL MARINE.
-- **Send Shipment Notice**: The shipment details and the documents you uploaded are forwarded to LİMİT GLOBAL MARINE.
-- **Enter Invoice**: The invoice entry field opens; you follow the payment status of the invoice you enter in this section.
+- **Notify Shipment**: The shipment details and the documents you uploaded are forwarded to LİMİT GLOBAL MARINE.
 
 ### First Use
 
@@ -875,7 +974,7 @@ Roles: Procurement Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, urgent procurement warnings, records awaiting your approval and the procurement board. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, supply alerts and records awaiting your approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Order Approval
 
@@ -887,7 +986,7 @@ On this page you follow dependency on K4 critical sources, the review of the app
 
 ### Department
 
-On this page you assign owners to items on the procurement board, follow department indicators and send the monthly management review report to the Technical and Operations Director.
+On this page you assign owners to the items in the supply alerts, monitor the directorate indicators and send the monthly management review report to the Technical and Operations Director.
 
 ### Buttons
 
@@ -904,7 +1003,7 @@ On this page you assign owners to items on the procurement board, follow departm
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
 2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
 3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-4. **Procurement Board**: Delayed delivery, supplier acceptance, missing certificate, quarantine and shelf life warnings are gathered here.
+4. **Supply Alerts**: Delayed delivery, supplier acceptance, missing certificate, quarantine and shelf life warnings are gathered here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
@@ -983,7 +1082,7 @@ On this page you verify the progress and acceptance evidence in the Solution Par
 ### Buttons
 
 - **Stop Work**: Work is stopped; the File Manager, Technical Manager, Operations Manager, Technical and Operations Director, Deputy General Manager, CEO, OHS Officer and Risk and Quality Director are notified immediately.
-- **Save**: The Daily Site Coordination (TPL-01) record is saved to the file.
+- **Save**: The Daily Site Coordination record is saved to the file.
 - **Take Photo**: The camera opens; the photo you take is added to the damage report.
 - **Take Photo**: The camera opens; the photo you take is added to the incoming inspection record.
 - **Send to File Manager and Technical Specialist**: The damage report is forwarded with its photos to the roles indicated above.
@@ -1033,11 +1132,11 @@ On this page you follow the collection stages, have expired quotations closed an
 - **Return with Reason**: The quotation returns to the person who sent it to you with the justification you wrote above.
 - **Approve**: The file is transferred to the new Commercial Officer you select.
 - **Send to Commercial Officer**: The expired quotation goes to the list of the person indicated above to be closed.
-- **Open Draft**: The RP-TIC-001 reconciliation report draft opens.
+- **Open Draft**: The draft of the monthly insurance reconciliation report opens.
 - **Approve**: Your approval is recorded; the result is notified to the person who opened the request.
 - **Return with Reason**: The draft returns to the Commercial Officer who prepared it for correction with the justification you will write.
 - **Reject**: The request is rejected; your justification is notified to the person who opened the request.
-- **Open List**: The details of the RP-TIC-002 list open.
+- **Open List**: The details of the unbilled work and uncollected invoice list in the monthly management report open.
 
 ### First Use
 
@@ -1312,7 +1411,7 @@ Roles: Administrative Affairs Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, incoming purchase requests, records awaiting your approval and administrative warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, the Pending Requests list, records awaiting your approval and administrative warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Order Preparation
 
@@ -1716,7 +1815,7 @@ On this page you conclude the work you carry out on behalf of others in line wit
 - **Open Preliminary Review**: The preliminary review details of the application open; you carry out the completeness check on behalf.
 - **Approve**: Your approval is recorded; the result is notified to the person who opened the request.
 - **Reject**: The request is rejected; your justification is notified to the person who opened the request.
-- **Apply Temporary Suspension**: Temporary suspension is applied immediately to the firm you select; the permanent decision goes to the IT and Firm Management Director's approval list with a 120-hour counter.
+- **Emergency Safety: Suspend Temporarily**: When you write your justification and select Suspend Temporarily, the firm is suspended at once and closed to new assignments; a Critical approval card is opened for the Strategy and Stakeholder Relations Director to confirm (for the Deputy General Manager under segregation of duties). If the Director rejects, the firm returns to its previous status.
 
 ### First Use
 
@@ -1743,7 +1842,7 @@ On this page you prepare the network admission decision proposal of an applicati
 
 ### Status and Suspension
 
-On this page you approve status changes, apply temporary suspension when necessary, decide on the open files of a suspended firm and submit the permanent suspension proposal to the Director.
+On this page you prepare the status change proposal and send it to the Director's decision card, suspend the firm temporarily when emergency safety requires it, write a plan for the suspended firm's open files and submit the permanent suspension proposal to the Director.
 
 ### Review and Audit
 
@@ -1770,7 +1869,7 @@ On this page you conclude the work you carry out on behalf of the Deputy Firm Ma
 - **Accept**: Your acceptance of the scorecard objection is recorded; the result is notified to the staff member.
 - **Partial Acceptance**: Your partial acceptance of the scorecard objection is recorded; the result is notified to the staff member.
 - **Reject**: Your rejection of the scorecard objection is recorded; the result is notified to the staff member.
-- **Apply Temporary Suspension**: The firm is immediately closed to new assignments; the permanent decision goes to the approval list of the role indicated above with a 120-hour counter.
+- **Emergency Safety: Suspend Temporarily**: When you write your justification and select Suspend Temporarily, the firm is suspended at once and closed to new assignments; a Critical approval card is opened for the Strategy and Stakeholder Relations Director to confirm (for the Deputy General Manager under segregation of duties). If the Director rejects, the firm returns to its previous status.
 - **Refer to Relevant Unit**: The request goes to the list of the unit you select; the IT and Firm Management Director is informed.
 - **Transfer to Related Record**: The request is transferred to the registry record you select and tracked with the record.
 - **Send Reminders**: An advisory reminder is sent to the firms on the list and the task is completed.
@@ -1844,7 +1943,7 @@ On this page you conclude the department work you carry out on behalf of others 
 - **Send Reminders**: An advisory reminder is sent to the firms on the list and the task is completed.
 - **Request Opinion**: The technical details of the new model are sent to the role indicated above for an opinion.
 - **Send Data Breach Notification**: The data breach notification is forwarded immediately to the roles indicated above.
-- **Apply Temporary Suspension**: The firm is immediately closed to new assignments; owing to segregation of duties the permanent decision goes to the Deputy General Manager's approval list with a 120-hour counter.
+- **Save Decision**: In the collapsed Suspension or Removal from the Network section of the Firm Registry, the temporary suspension, permanent suspension or removal decision you select is saved with its justification and open work plan; the permanent suspension and removal decision is sent to the CEO and the Deputy General Manager for information.
 
 ### First Use
 
@@ -1906,8 +2005,8 @@ On this page you conclude the work you carry out on behalf of others in line wit
 - **Save Decision**: Your decision is recorded with its justification; the result is notified to the relevant Manager and the assigned persons.
 - **Update Rate**: The file's risk reserve rate is updated with your justification; the change is applied to the file's internal budget.
 - **Stop Work**: Work is stopped; the File Manager, Technical Manager, Operations Manager, Deputy General Manager, CEO, OHS Officer and Risk and Quality Director are notified immediately.
-- **Call Extraordinary Meeting**: The Extraordinary Meeting (TPL-10) invitation is sent to those concerned with the subject you write.
-- **Save**: Your season staffing and capacity plan draft is stored as an FR-KLT-013 record.
+- **Call Extraordinary Meeting**: The Extraordinary Meeting invitation is sent to the persons concerned with the subject you write.
+- **Save**: Your draft season staffing and capacity plan is saved.
 
 ### First Use
 
@@ -2095,9 +2194,9 @@ On this page you give the final decision on Critical and Safety-flagged non-conf
 
 On this page you follow conditional acceptance periods, decide on extension requests and approve the performance assessment at file closure.
 
-### Calibration and Annex II
+### Calibration and Document Catalogue
 
-On this page you manage the calibration programme and inventory, have suspect instruments quarantined, keep the Annex II tool catalogue in force and send change requests.
+On this page you manage the calibration programme and inventory, have a suspect device quarantined, keep the document catalogue in force and send change requests.
 
 ### Indicators
 
@@ -2122,10 +2221,10 @@ On this page you conclude the work you carry out on behalf of others in line wit
 - **Reject**: Your rejection of the scorecard objection is recorded; the result is notified to the staff member.
 - **Save Decision**: Your disposition decision is recorded in the non-conformity record; the Quality Specialist, the Technical Manager and the Solution Partner are notified.
 - **Release**: The checkpoint is released together with the Technical Supervisor's approval and the next work step opens.
-- **Start Root Cause Analysis**: The FR-UYG-004 root cause analysis opens and is linked to the related files.
-- **Start Corrective Action**: The FR-UYG-005 corrective action record opens for entering the owner and target date.
+- **Start Root Cause Analysis**: A root cause analysis record is opened and linked to the related files.
+- **Start Corrective Action**: A corrective action record opens for entering the owner and target date.
 - **Have Quarantined**: The instrument is quarantined and withdrawn from use; your impact assessment is recorded and the required re-measurements are opened as tasks.
-- **Save Review**: The review decision is recorded with FR-KLT-013; actions go to their owners as tasks and the next review date is set.
+- **Save Review**: The review decision is saved; actions are assigned to their owners as tasks and the next review date is set.
 - **Save as Reviewed**: Your review is recorded; the sender is informed.
 - **Send to Risk and Quality Director**: The monthly quality indicators are sent with your assessment to the role indicated above.
 - **Appoint Deputy**: The person you select is registered as deputy; their tasks pass to them during the delegation.
@@ -2178,7 +2277,7 @@ On this page you conclude the OHS Officer work of the staff member you deputise 
 - **Save Verification**: Your verification of the Technical Manager's restart permission is linked to the work stoppage record.
 - **Escalate**: The critical warning is forwarded with your explanation to the role indicated above; the Risk and Quality Director and the Technical Manager are informed.
 - **Assign Task**: The task goes to the list of the person you select.
-- **Assign Action**: The corrective or preventive action is opened as an FR-UYG-005 record and goes to the list of the owner you select.
+- **Assign Action**: A corrective or preventive action record is opened and placed on the list of the owner you select.
 - **Save Follow-up**: Your environmental incident follow-up is recorded in the incident record.
 - **Send to Human Resources Manager**: The plan is saved in the Academy and forwarded to the role indicated above for inclusion in the annual training plan.
 - **Save Check**: Your orientation and personal protective equipment check is recorded.
@@ -2196,7 +2295,7 @@ On this page you conclude the OHS Officer work of the staff member you deputise 
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
 2. **Stop Work**: In serious and imminent danger you stop the work with this button; the relevant managers are notified immediately.
 3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-4. **Work Permit Warnings**: Work without an uploaded permit document or with an expired permit appears here as a warning; tap a card to start follow-up.
+4. **Work Permit Tracking**: Work without an uploaded permit document or with an expired permit appears here as a warning; tap a card to start follow-up.
 5. **Pages**: You move between pages with this menu; on the phone the menu is at the bottom, in the web view on the left.
 6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
@@ -2318,7 +2417,7 @@ On this page you see at a glance urgent quality and safety incidents, your decis
 
 ### Decisions
 
-On this page you give the comprehensive root cause decision, select the technical disposition for Critical and Safety-flagged non-conformities and submit it as a joint decision with Send Decision to Technical Manager, define the responsible unit and target date for critical non-conformity closure and approve Annex II revisions. If the Technical Manager rejects, the decision goes to the Deputy General Manager.
+On this page you make the comprehensive root cause decision, select the technical disposition for Critical and Safety flagged nonconformities and submit it for joint decision with Send Decision to the Technical Manager, define the responsible unit and target date for closing a critical nonconformity and approve the document catalogue revision. If the Technical Manager rejects, the decision goes to the Deputy General Manager.
 
 ### Oversight
 
@@ -2348,8 +2447,8 @@ On this page you conclude the work you carry out on behalf of the Quality Manage
 - **Save as Reviewed**: Your review is recorded; the sender is informed.
 - **Save Decision**: Your decision is recorded with its justification; it is assigned to the responsible unit as a task and notified to the Quality Manager.
 - **Save Decision**: Your disposition decision is recorded in the non-conformity record with the "On Behalf" label; the Quality Specialist, the Technical Manager and the Solution Partner are notified.
-- **Call Extraordinary Meeting**: The Extraordinary Meeting (TPL-10) invitation is sent to those concerned with the subject you write.
-- **Save Review**: The review decision is recorded with FR-UYG-006; actions go to their owners as tasks.
+- **Call Extraordinary Meeting**: The Extraordinary Meeting invitation is sent to the persons concerned with the subject you write.
+- **Save Review**: The review decision is saved; actions are assigned to their owners as tasks.
 - **Release**: Your decision appears in the Joint Decision strip with your role and time; when the Technical Manager also selects Release, the checkpoint is released and the next work step opens. If the Technical Manager returns it with a reason, the two offices disagree and the decision goes to the Deputy General Manager.
 - **Send Decision to Technical Manager**: The technical disposition you select is proposed as a joint decision and goes to the Technical Manager for approval; once the Technical Manager approves, the decision is recorded; if rejected, the decision goes to the Deputy General Manager.
 
@@ -2465,7 +2564,7 @@ On this page you conclude the work you carry out on behalf of the Legal and Comp
 - **Save Notification**: The concordat receivable notification is recorded with its date.
 - **Create Export Package**: Approval and SMS records, the pre-information approval, the handover report, invoice and correspondence are produced as a single PDF package; the export is recorded.
 - **Save Assessment**: Your assessment and decision are recorded in the compliance record; the result is notified to the relevant roles.
-- **Save Review**: The review decision is recorded with FR-KLT-013; actions go to their owners as tasks.
+- **Save Review**: The review decision is saved; actions are assigned to their owners as tasks.
 - **Notify Process Owners**: A summary of regulations affecting the company is notified to the relevant process owners.
 - **Submit for Approval**: The record you prepared on behalf goes to the approval list of the role indicated above owing to segregation of duties.
 
@@ -2473,7 +2572,7 @@ On this page you conclude the work you carry out on behalf of the Legal and Comp
 
 1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
 2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
-3. **Awaiting Your Opinion**: Requests awaiting your legal opinion appear here; the opinion is not an approval level.
+3. **Legal Opinion Requests**: Requests awaiting your legal opinion appear here; the opinion is not an approval level.
 4. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.

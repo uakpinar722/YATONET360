@@ -12,7 +12,7 @@ Kapsam: Bilgi Teknolojileri ve Firma Yönetimi Direktörü, Bilgi İşlem Müdü
 
 ## 2. Ortam dosyası ve gizli değerler
 
-Gizli değerler yalnız sunucudaki ortam dosyasında (`.env.local`) veya Güvenli Kasa'da durur; kaynak koda yazılmaz. Entegrasyon > Sağlayıcılar ekranı hangi bağlantının tanımlı olduğunu gösterir (değer göstermez). Gizli değer ve sertifikaların sahibi ve yenileme tarihi Uyum > BT Varlıkları'nda tutulur; süresi 30 gün içinde dolacak olan için görev düşer.
+Gizli değerler yalnız sunucudaki ortam dosyasında (`.env.local`) veya Güvenli Kasa'da durur; kaynak koda yazılmaz. Bilgi Güvenliği ve BT sayfasındaki Sağlayıcı Bağlantıları bölümü hangi bağlantının tanımlı olduğunu gösterir (değer göstermez). Gizli değer ve sertifikaların sahibi ve yenileme tarihi Uyum > BT Varlıkları'nda tutulur; süresi 30 gün içinde dolacak olan için görev düşer.
 
 ## 3. Kurulum ve güncelleme
 
@@ -23,10 +23,10 @@ Gizli değerler yalnız sunucudaki ortam dosyasında (`.env.local`) veya Güvenl
 
 ## 4. Erişim yönetimi
 
-- Rol atamaları Erişim ekranından talep, onay ve uygulama adımlarıyla yapılır; uygulama sonrası gerçek izinler onay kaydıyla karşılaştırılır.
-- Dönemsel erişim incelemesi: ayrıcalıklı hesaplar üç ayda bir, diğerleri altı ayda bir. Ortak erişim envanteri (roller, gruplar, API anahtarları, veritabanı hesapları, acil erişimler) üç ayda bir Bilgi İşlem Müdürüne görev olarak düşer.
+- Rol atamaları İdari Talebim altındaki Erişim Talebi sayfasından talep edilir, onaydan sonra Erişim ve Rol sayfasında uygulanır; uygulama sonrası gerçek izinler onay kaydıyla karşılaştırılır.
+- Dönemsel erişim incelemesi: ayrıcalıklı hesaplar üç ayda bir, diğerleri altı ayda bir. Ortak erişim envanteri (roller, gruplar, entegrasyon anahtarları, veritabanı hesapları, acil erişimler) üç ayda bir Bilgi İşlem Müdürüne görev olarak düşer.
 - Sunucuda ortak yönetici hesabı yoktur; kalıcı yönetici yetkisi yalnız `altyapi/yoneticiler.txt` listesindekilere verilir. Sunucu hesapları ve sudo yetkileri her gün ajan tarafından bildirilir; onaylı listede olmayan yetki Bilgi İşlem Müdürüne görev açar.
-- Acil (kır-cam) erişim: talep Güvenlik ekranından açılır, Bilgi İşlem Müdürü (kendi talebinde Direktör) onaylar; kişisel veriye dokunuyorsa veri sahibinin onayı kaydedilir. Onayla birlikte ajan, kişinin sunucu hesabına süreli yetki açar; erişim kapatılınca yetki kaldırılır ve oturumlar sonlandırılır. Kapanışta paylaşılan sırrın yenilendiği teyit edilir ve kullanan ile onaylayan dışındaki biri bağımsız inceleme yazar.
+- Acil (kır-cam) erişim: talep Bilgi Güvenliği ve BT sayfasının Güvenlik Alarmları bölümündeki Acil Erişim kısmından açılır, Bilgi İşlem Müdürü (kendi talebinde Direktör) onaylar; kişisel veriye dokunuyorsa veri sahibinin onayı kaydedilir. Onayla birlikte ajan, kişinin sunucu hesabına süreli yetki açar; erişim kapatılınca yetki kaldırılır ve oturumlar sonlandırılır. Kapanışta paylaşılan sırrın yenilendiği teyit edilir ve kullanan ile onaylayan dışındaki biri bağımsız inceleme yazar.
 
 ## 5. Yedekleme
 
@@ -47,8 +47,8 @@ Her ay örnek geri yükleme testi, düzenli aralıklarla tam tatbikat yapılır 
 ## 7. İzleme ve olaylar
 
 - Sistem sağlığı: disk doluluğu, saat sapması ve zamanlayıcı nabzı izlenir; eşik aşılınca görev açılır.
-- Güvenlik alarmları Güvenlik ekranında kabul, inceleme, sınırlama ve kapanış adımlarıyla yürütülür.
-- Dış bağlantılar (webhook) imzalıdır; reddedilen teslimler ve son olaylar Entegrasyon > Webhook Olayları'nda görülür. Bağlantı güvenlik olayı veya ciddi veri uyuşmazlığında askıya alınır.
+- Güvenlik alarmları Bilgi Güvenliği ve BT sayfasının Güvenlik Alarmları bölümünde kabul, inceleme, sınırlama ve kapanış adımlarıyla yürütülür.
+- Dış bağlantılar (webhook) imzalıdır; reddedilen teslimler ve son olaylar `/api/webhook/olaylar` ucundan izlenir (ekranda ayrı bölüm yoktur). Bağlantı güvenlik olayı veya ciddi veri uyuşmazlığında askıya alınır.
 
 ## 8. Geri yükleme
 

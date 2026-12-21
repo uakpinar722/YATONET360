@@ -9,6 +9,12 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   atama: 'Bu sayfada dosyalara ekip ataması yapılır; uygun adaylar iş yükü ve yetkinliğe göre önerilir. Atama yetkisi olan roller atamayı buradan kaydeder.',
   saha: 'Bu sayfada sahadaki işler, günlük saha kayıtları ve saha koordinasyonu izlenir. Sekme başlığındaki sayı o sekmede bekleyen işi gösterir.',
   ticgosterge: 'Bu sayfada ticari göstergeler ve bütçe gerçekleşmeleri dönemsel olarak gösterilir. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  // EKS-11 (CEO 19.12.2026): konu sayfalarının "?" açıklaması (bölüm listesi Ticari.tsx KonuSayfasi ile aynı)
+  bt: 'Bu sayfada güvenlik alarmları, erişim envanteri ve erişim kapatma, yedek ve geri yükleme, entegrasyonlar, kesinti ve platform dışı işlem ile sistem izleme bölümleri yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  hukuk: 'Bu sayfada kişisel veri envanteri, iç denetim, kilit roller, Resmî Gazete taraması, mevzuat uyum matrisi, sözleşme takibi ve hukuki metinler yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  yonetim: 'Bu sayfada yönetim panosu, aylık yönetim raporu, firma ve operasyon haritaları, süre ve sapma analizi, kapasite ve veri kalitesi gibi rapor ve göstergeler yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  ik: 'Bu sayfada ikiz görev ve geçici vekil atamaları, insan kaynakları yönetimi, idari işler, demirbaş ve cihazlar, geçiş ücretleri ve ücret bandı yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  paydas: 'Bu sayfada müşteri ana kaydı, paydaş kayıtları, gelen ve kurumsal iletişim talepleri, memnuniyet görüşmeleri, sigorta ve panel ile firma poliçeleri yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
   ayarlar: 'Bu sayfada sistem ayarları ve parametreler yönetilir. Değişiklikler yetkili rolün onayıyla yürürlüğe girer ve kayıt altına alınır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
   tickapanis: 'Bu sayfada tahsilat durumu ve dosyaların mali kapanış adımları izlenir. Bölümler kapalı başlar.',
   periyodik: 'Bu sayfada belirli aralıklarla yapılması gereken işler ve son tarihleri listelenir.',
@@ -48,7 +54,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   duyuru: 'Bu sayfada LGM içi veya dış kapsamlı duyuru hazırlanır ve yayımlanır.',
   toplanti: 'Bu sayfada toplantılar planlanır, gündem ve kararlar kayda geçer.',
   moduller: 'Bu sayfada YATONET 360 modülleri ve her birinin bulunduğu sayfa ile bölüm yer alır; düğme sizi doğrudan o bölüme götürür.',
-  idari: 'Bu sayfada izin, masraf, seyahat ve idari talepleriniz ile en üstte Diğer Sayfalarım kutusunda toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız yer alır.', // EKS-1
+  idari: 'Bu sayfada Ne Talep Etmek İstiyorsunuz? seçimiyle izin, masraf, özel araç, seyahat, yurt dışı görevlendirme, malzeme veya hizmet talebinizi açar ya da erişim talebi ve vekâlet sayfasına geçersiniz; altındaki Taleplerim tablosu talebinizin durumunu ve nerede beklediğini gösterir. Toplantılar, eğitim ve sol menüde olmayan diğer sayfalarınız kapalı Diğer Sayfalarım kutusunda, puantaj, zimmet ve karne gibi işleriniz kapalı Diğer Kişisel İşlemlerim kutusundadır.', // EKS-1, EKS-10 (EKS-11 güncel)
   kataloglar: 'Bu sayfada işlem kataloğu, belge kataloğu, veri sözlüğü ve durum sözlüğü salt okunur olarak yer alır; değişikliği yetkili rol Sistem Ayarları ve Parametreler sayfasından yapar.', // EKS12-T3
   kvkk: 'Bu sayfada kişisel veri başvuruları, saklama ve ihlal kayıtları yönetilir.',
   bildirim: 'Bu sayfada size gelen bildirimler listelenir; okunanlar işaretlenir.',
@@ -72,7 +78,7 @@ export function SayfaAciklama({ sayfa }: { sayfa: string }) {
 const TUR = [
   { b: 'Sıradaki Adımınız', m: 'Bugün sayfasının en üstündeki kart sizden beklenen en acil işi tek cümleyle yazar; düğmeye basınca o işe gidersiniz. Altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir; boş kutu gösterilmez.' }, // EKS-2
   { b: 'Süre Uyarıları', m: 'Süresi geçen ve yaklaşan işleriniz burada önceliğe göre görünür; tüm listelerde önce süresi geçenler, sonra Kritik ve süresi yaklaşanlar gelir.' },
-  { b: 'Sekmeler', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. İzin, masraf ve seyahat gibi taleplerinizi üst çubuktaki İdari Talebim\'den açarsınız; toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar da oradadır.' }, // EKS-1, EKS-10
+  { b: 'Sol Menü ve İdari Talebim', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. İzin, masraf ve seyahat gibi taleplerinizi üst çubuktaki İdari Talebim\'den açarsınız; toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar da oradadır.' }, // EKS-1, EKS-10
   { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' },
   { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken İdari Talebim altındaki Vekâlet sayfasından vekil tanımlarsınız.' }, // EKS-1
 ];

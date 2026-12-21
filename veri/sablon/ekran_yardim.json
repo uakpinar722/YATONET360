@@ -19,7 +19,7 @@
    {
     "kod": "A1-3",
     "ad": "Belgelerim",
-    "aciklama": "Bu sayfada teklif, sözleşme, teslim belgesi, fatura ve garanti belgelerinize ulaşır, garanti talebi oluşturursunuz."
+    "aciklama": "Bu sayfada dosyalarınızın yürürlükteki belgelerini (teklif, sözleşme, teslim belgesi, fatura ve garanti belgesi) görüntüler ve indirirsiniz; garanti talebini tamamlanan dosyanın ayrıntısından iletirsiniz."
    },
    {
     "kod": "A1-5",
@@ -28,10 +28,10 @@
    }
   ],
   "dugmeler": {
-   "Teklifi İncele ve Onayla": "Fiyat teklifi açılır; inceledikten sonra onayınızı YATONET 360 üzerinden verirsiniz.",
-   "Dosya Sorumlusuna Mesaj Gönder": "Mesajlar sayfasında bu dosyanın yazışması açılır; yazdığınız mesaj Dosya Sorumlunuza iletilir.",
-   "Garanti Talebi Oluştur": "Garanti talebi formu açılır; talebiniz seçtiğiniz dosyaya bağlanarak LİMİT GLOBAL MARINE’a iletilir.",
-   "Oturumu Kapat": "Oturumunuz kapanır ve giriş ekranına dönersiniz.",
+   "İncele ve Onayla": "Onayınızı bekleyen teklif veya ek iş açılır; inceledikten sonra onayınızı YATONET 360 üzerinden verirsiniz.",
+   "Gönder": "Dosya ayrıntısındaki yazışma alanına yazdığınız mesaj Dosya Sorumlunuza iletilir ve dosyaya kaydedilir.",
+   "Garanti Talebi": "Tamamlanan dosyalarınız listelenir; dosyayı seçtiğinizde ayrıntısındaki Garanti Talebi bölümünden talebinizi LİMİT GLOBAL MARINE’a iletirsiniz.",
+   "Çıkış": "Oturumunuz kapanır ve giriş ekranına dönersiniz.",
    "Talep / Hasar Bildir": "Talep veya hasar bildirim formu açılır; bildirim türünü (hasar ya da bakım veya diğer talep) formun içinde seçersiniz."
   },
   "tur": [
@@ -138,38 +138,23 @@
    {
     "kod": "A3-1",
     "ad": "Ana Sayfa",
-    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından filo özetini, onayınızı bekleyen işlemleri ve kurumunuzun dosyalarını görürsünüz."
+    "aciklama": "Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından Filo ve Cari Hesap bölümünde kurumunuzun yatlarını, açık dosyalarını, hizmet seviyesini ve aylık raporlarını, onayınızı bekleyen işlemleri ve dosyalarınızı görürsünüz; aylık rapora süresi içinde buradan itiraz edersiniz."
    },
    {
-    "kod": "A3-2",
-    "ad": "Filo",
-    "aciklama": "Bu sayfada kurumunuza kayıtlı yatları ve açık dosyalarını görür, yat adı veya dosya numarasıyla ararsınız."
-   },
-   {
-    "kod": "A3-3",
-    "ad": "Kurum",
-    "aciklama": "Bu sayfada kullanıcılar, raporlar, yetki ve onay sınırları ile profil bilgilerinize ulaşırsınız."
+    "kod": "A3-7",
+    "ad": "Belgelerim",
+    "aciklama": "Bu sayfada kurumunuzun dosyalarına ait yürürlükteki belgeleri görüntüler ve indirirsiniz."
    },
    {
     "kod": "A3-4",
-    "ad": "Kullanıcılar",
-    "aciklama": "Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür, yeni kullanıcı eklersiniz."
-   },
-   {
-    "kod": "A3-5",
-    "ad": "Kullanıcı Ekle",
-    "aciklama": "Bu sayfada yeni kullanıcının bilgilerini, rolünü, yatlarını ve onay sınırını girerek davet gönderirsiniz."
-   },
-   {
-    "kod": "A3-6",
-    "ad": "Raporlar",
-    "aciklama": "Bu sayfada aylık filo ve cari hesap raporunu ve hizmet seviyesi raporunu görür, itirazınızı süresi içinde iletirsiniz."
+    "ad": "Kullanıcılarım",
+    "aciklama": "Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görürsünüz; yetkiliyseniz Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız."
    }
   ],
   "dugmeler": {
-   "Kullanıcı Ekle": "Yeni kullanıcının bilgilerini gireceğiniz Kullanıcı Ekle sayfası açılır.",
+   "Kullanıcı Ekle": "Kullanıcılarım sayfasında yeni kullanıcının bilgilerini ve rolünü gireceğiniz Kullanıcı Ekle bölümü açılır.",
    "Davet Gönder": "Davet bağlantısı kullanıcının e-posta adresine gönderilir; bağlantı 7 gün geçerlidir.",
-   "Raporu Görüntüle (PDF)": "Seçtiğiniz döneme ait rapor PDF olarak açılır.",
+   "PDF": "Seçtiğiniz döneme ait aylık rapor PDF olarak açılır; Word bağlantısı aynı raporu Word biçiminde verir.",
    "İtiraz Et": "İtiraz alanı açılır; rapora itirazınız 10 iş günlük süre içinde LİMİT GLOBAL MARINE’a iletilir."
   },
   "tur": [
@@ -179,9 +164,9 @@
     "metin": "Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir."
    },
    {
-    "hedef": "bolum:Filo Özeti",
-    "baslik": "Filo Özeti",
-    "metin": "Kurumunuzun yat sayısı, açık dosyaları, onay bekleyen işleri ve bu ay teslim edilecek yatları burada özetlenir."
+    "hedef": "bolum:Filo ve Cari Hesap",
+    "baslik": "Filo ve Cari Hesap",
+    "metin": "Kurumunuzun yatları, açık dosyaları, hizmet seviyesi ve aylık raporları burada görünür; rapora süresi içinde buradan itiraz edersiniz."
    },
    {
     "hedef": "bolum:Onayınızı Bekleyenler",
@@ -189,8 +174,8 @@
     "metin": "Onay sınırınız içindeki işlemler burada listelenir; sınırı aşanlar kurumunuzun yetkili onaylayıcısına gönderilir."
    },
    {
-    "hedef": "bolum:Dosyalarımız",
-    "baslik": "Dosyalarımız",
+    "hedef": "bolum:Dosyalarım",
+    "baslik": "Dosyalarım",
     "metin": "Kurumunuzun açık dosyaları durum, ilerleme ve sonraki adımla burada görünür."
    },
    {
@@ -234,13 +219,13 @@
    },
    {
     "kod": "A4-4",
-    "ad": "Görevlendirme",
-    "aciklama": "Bu sayfada hasar dosya no, dosya yetkilisi, yetki sınırı, onay kanalı ve istenen hizmet bilgileriyle sigorta görevlendirmesi gönderirsiniz."
+    "ad": "Hasar İhbarı / Görevlendirme",
+    "aciklama": "Bu sayfada ana sayfadaki düğmeyle açılan Hasar İhbarı / Görevlendirme formunda hasar dosya no, yat, konum ve olay özetiyle sigorta görevlendirmesini İhbarı Gönder ile iletirsiniz."
    },
    {
     "kod": "A4-5",
     "ad": "Raporlar",
-    "aciklama": "Bu sayfada aylık mutabakat raporlarını görüntüler, gerektiğinde süresi içinde itiraz eder ve fiyat kartelasının geçerli sürümüne ulaşırsınız."
+    "aciklama": "Bu sayfada ana sayfadaki kapalı Raporlar bölümünde aylık mutabakat raporlarının satırlarını görür, gerektiğinde süresi içinde satıra itiraz eder ve fiyat kartelasının geçerli sürümüne ulaşırsınız."
    },
    {
     "kod": "A4-7",
@@ -250,8 +235,7 @@
   ],
   "dugmeler": {
    "Seçilen Kalemleri Onayla": "Seçtiğiniz kalemler onaylanır; onaylanan ve onaylanmayan kalemleri gösteren belge PDF olarak dosyaya eklenir.",
-   "Görevlendirmeyi Gönder": "Görevlendirmeniz LİMİT GLOBAL MARINE'a iletilir; dosya açıldığında Hasar Yetkilisine bildirim gelir.",
-   "Raporu Görüntüle (PDF)": "Aylık mutabakat raporu PDF olarak açılır.",
+   "İhbarı Gönder": "İhbarınız LİMİT GLOBAL MARINE'a iletilir; dosya açıldığında Hasar Yetkilisine bildirim gelir.",
    "İtiraz Et": "Mutabakat raporuna itirazınız kayda geçer; süresinde itiraz edilmeyen kalemler mutabık sayılır.",
    "A4-7|Kaydet": "Dil tercihiniz kaydedilir."
   },
@@ -418,7 +402,7 @@
    {
     "kod": "A7-5",
     "ad": "Firma",
-    "aciklama": "Bu sayfada hakediş ve cari ekstrenizi, performans karnenizi ve firma yönetimi işlemlerinizi görürsünüz."
+    "aciklama": "Bu sayfada cari ekstrenizi (hakedişleriniz ve açık net tutar), performans karnenizi, personelinizi ve firma yönetimi işlemlerinizi görürsünüz."
    }
   ],
   "dugmeler": {
@@ -426,8 +410,7 @@
    "Kabul Ediyorum": "Girdiğiniz bilgiler ve onay koduyla iş emrini kabul ettiğiniz kayda geçer; günlük kayıt, parça girişi ve teslim işlemleri açılır.",
    "Kabul Etmiyorum": "İş emrini kabul etmediğiniz kayda geçer ve LİMİT GLOBAL MARINE’a bildirilir.",
    "Günü Kapat": "Zorunlu alanlar tamamsa günün kaydı kapanır; bağlantı yoksa kayıt cihazda saklanır ve bağlantı kurulunca gönderilir.",
-   "Cari Ekstreyi Görüntüle (PDF)": "Cari ekstreniz PDF olarak açılır.",
-   "İzin Belgesi Yükle": "İzin belgeniz türü, tesisi, izin numarası ve geçerlilik süresiyle iş emrine eklenir; LİMİT GLOBAL MARINE izni görür ve geçerliliğini izler.",
+   "İzin Belgesini Kaydet": "Çalışma İzni Belgesi bölümünde seçtiğiniz belge türü, tesisi, izin numarası ve geçerlilik süresiyle iş emrine eklenir; LİMİT GLOBAL MARINE izni görür ve geçerliliğini izler.",
    "İtiraz Et": "İtiraz alanı açılır; karneye itirazınız 10 iş günlük süre içinde LİMİT GLOBAL MARINE’a iletilir."
   },
   "tur": [
@@ -549,15 +532,14 @@
    {
     "kod": "A9-4",
     "ad": "Hesap",
-    "aciklama": "Bu sayfada faturalarınızı girer, ödeme durumunu izler ve firma yönetimi işlemlerinize ulaşırsınız."
+    "aciklama": "Bu sayfada işlenen faturalarınızın ödeme durumunu izler ve firma yönetimi işlemlerinize ulaşırsınız."
    }
   ],
   "dugmeler": {
    "Teklifi Gönder": "Teklifiniz LİMİT GLOBAL MARINE’a iletilir; teklifiniz verildiği tarihten itibaren 30 gün geçerlidir.",
    "Siparişi Kabul Ediyorum": "Teslim tarihiniz ve onay koduyla siparişi kabul ettiğiniz kayda geçer; sevkiyat bölümü açılır.",
    "Kabul Etmiyorum": "Siparişi kabul etmediğiniz kayda geçer ve LİMİT GLOBAL MARINE’a bildirilir.",
-   "Sevk Bildirimini Gönder": "Sevk bilgileri ve yüklediğiniz belgeler LİMİT GLOBAL MARINE’a iletilir.",
-   "Fatura Gir": "Fatura giriş alanı açılır; girdiğiniz faturanın ödeme durumunu bu bölümde izlersiniz."
+   "Sevk Bildir": "Sevk bilgileri ve yüklediğiniz belgeler LİMİT GLOBAL MARINE’a iletilir."
   },
   "tur": [
    {
@@ -1597,7 +1579,7 @@
    {
     "kod": "A21-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, acil tedarik uyarılarını, onayınızı bekleyen kayıtları ve tedarik panosunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, tedarik uyarılarını ve onayınızı bekleyen kayıtları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A21-2",
@@ -1612,7 +1594,7 @@
    {
     "kod": "A21-4",
     "ad": "Müdürlük",
-    "aciklama": "Bu sayfada tedarik panosundaki konulara sorumlu atar, müdürlük göstergelerini izler ve aylık yönetim gözden geçirmesi raporunu Teknik ve Operasyon Direktörüne gönderirsiniz."
+    "aciklama": "Bu sayfada tedarik uyarılarındaki konulara sorumlu atar, müdürlük göstergelerini izler ve aylık yönetim gözden geçirmesi raporunu Teknik ve Operasyon Direktörüne gönderirsiniz."
    }
   ],
   "dugmeler": {
@@ -1644,8 +1626,8 @@
     "metin": "Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
    },
    {
-    "hedef": "bolum:Tedarik Panosu",
-    "baslik": "Tedarik Panosu",
+    "hedef": "bolum:Tedarik Uyarıları",
+    "baslik": "Tedarik Uyarıları",
     "metin": "Geciken teslim, tedarikçi kabulü, eksik sertifika, karantina ve raf ömrü uyarıları burada toplanır."
    },
    {
@@ -1795,7 +1777,7 @@
   ],
   "dugmeler": {
    "İşi Durdur": "İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı, CEO, Risk Uzmanı ve Hukuk, Risk ve Uyum Direktörüne anlık bildirim gider.",
-   "A23-2|Kaydet": "Günlük Saha Koordinasyonu (TPL-01) kaydı dosyaya işlenir.",
+   "A23-2|Kaydet": "Günlük Saha Koordinasyonu kaydı dosyaya işlenir.",
    "A23-2|Fotoğraf Çek": "Kamera açılır; çektiğiniz fotoğraf hasar bildirimine eklenir.",
    "A23-5|Fotoğraf Çek": "Kamera açılır; çektiğiniz fotoğraf giriş kontrolü kaydına eklenir.",
    "Dosya Sorumlusu ve Teknik Uzmana Gönder": "Hasar bildirimi, fotoğraflarıyla birlikte yukarıda belirtilen rollere iletilir.",
@@ -1887,11 +1869,11 @@
    "A24-2|Gerekçeyle İade Et": "Teklif, yukarıya yazdığınız gerekçeyle size gönderen kişiye geri döner.",
    "A24-3|Onayla": "Dosya, seçtiğiniz yeni Muhasebe ve Finans Uzmanına aktarılır.",
    "Muhasebe ve Finans Uzmanına Gönder": "Süresi dolan teklif, kapatılmak üzere yukarıda belirtilen kişinin listesine düşer.",
-   "Taslağı Aç": "RP-TIC-001 mutabakat raporu taslağı açılır.",
+   "Taslağı Aç": "Aylık sigorta mutabakatı raporunun taslağı açılır.",
    "A24-4|Onayla": "Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.",
    "A24-4|Gerekçeyle İade Et": "Taslak, yazacağınız gerekçeyle düzeltilmek üzere hazırlayan Muhasebe ve Finans Uzmanına geri döner.",
    "A24-4|Reddet": "Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.",
-   "Listeyi Aç": "RP-TIC-002 listesinin ayrıntısı açılır."
+   "Listeyi Aç": "Aylık yönetim raporundaki faturalanmamış iş ve tahsil edilmemiş fatura listesinin ayrıntısı açılır."
   },
   "tur": [
    {
@@ -2448,7 +2430,7 @@
    {
     "kod": "A31-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gelen satın alma taleplerini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, Bekleyen Talepler listesini, onayınızı bekleyen kayıtları ve idari uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
    },
    {
     "kod": "A31-2",
@@ -3156,7 +3138,7 @@
    "Ön İncelemeyi Aç": "Başvurunun ön inceleme ayrıntısı açılır; tamlık kontrolünü vekâleten yaparsınız.",
    "A38-6|Onayla": "Onayınız kayda geçer; sonuç talebi açan kişiye bildirilir.",
    "A38-6|Reddet": "Talep reddedilir; gerekçeniz talebi açan kişiye bildirilir.",
-   "Geçici Askıyı Uygula": "Seçtiğiniz firmaya geçici askı derhâl uygulanır; kalıcı karar Strateji ve Paydaş İlişkileri Direktörünün onay listesine 120 saat sayacıyla düşer."
+   "Acil Güvenlik: Geçici Askıya Al": "Gerekçenizi yazıp Geçici Askıya Al dediğinizde firma derhâl geçici askıya alınır ve yeni görevlere kapanır; teyit için Strateji ve Paydaş İlişkileri Direktörüne Kritik onay kartı açılır (görev ayrılığında Genel Müdür Yardımcısına). Direktör reddederse firma önceki statüsüne döner."
   },
   "tur": [
    {
@@ -3221,7 +3203,7 @@
    {
     "kod": "A39-3",
     "ad": "Statü ve Askı",
-    "aciklama": "Bu sayfada statü değişikliklerini onaylar, gerektiğinde geçici askıyı uygular, askıdaki firmanın açık dosyalarına karar verir ve kalıcı askı önerisini Direktöre sunarsınız."
+    "aciklama": "Bu sayfada statü değişikliği önerisini hazırlayıp Direktörün karar kartına gönderir, acil güvenlik gerektiğinde firmayı geçici askıya alır, askıdaki firmanın açık dosyaları için plan yazar ve kalıcı askı önerisini Direktöre sunarsınız."
    },
    {
     "kod": "A39-4",
@@ -3258,7 +3240,7 @@
    "Kabul": "Karne itirazını kabul ettiğiniz kayda geçer; sonuç personele bildirilir.",
    "Kısmi Kabul": "Karne itirazını kısmen kabul ettiğiniz kayda geçer; sonuç personele bildirilir.",
    "Ret": "Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.",
-   "Geçici Askıyı Uygula": "Firma yeni görevlere derhâl kapanır; kalıcı karar yukarıda belirtilen rolün onay listesine 120 saat sayacıyla düşer.",
+   "Acil Güvenlik: Geçici Askıya Al": "Gerekçenizi yazıp Geçici Askıya Al dediğinizde firma derhâl geçici askıya alınır ve yeni görevlere kapanır; teyit için Strateji ve Paydaş İlişkileri Direktörüne Kritik onay kartı açılır (görev ayrılığında Genel Müdür Yardımcısına). Direktör reddederse firma önceki statüsüne döner.",
    "İlgili Birime Yönlendir": "Talep seçtiğiniz birimin listesine düşer; Strateji ve Paydaş İlişkileri Direktörüne bilgi gider.",
    "İlgili Kayda Aktar": "Talep seçtiğiniz sicil kaydına aktarılır ve kayıtla birlikte izlenir.",
    "Hatırlatmaları Gönder": "Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.",
@@ -3382,7 +3364,7 @@
    "Hatırlatmaları Gönder": "Listedeki firmalara tavsiye niteliğindeki hatırlatma gönderilir ve görev tamamlanır.",
    "Görüş İste": "Yeni modelin teknik bilgileri görüş için yukarıda belirtilen role gönderilir.",
    "Veri İhlali Bildirimini Gönder": "Veri ihlali bildirimi yukarıda belirtilen rollere derhâl iletilir.",
-   "Geçici Askıyı Uygula": "Firma yeni görevlere derhâl kapanır; kalıcı karar görev ayrılığı gereği Genel Müdür Yardımcısının onay listesine 120 saat sayacıyla düşer."
+   "A40-4|Kararı Kaydet": "Firma Sicilindeki kapalı Askıya Alma veya Ağdan Çıkarma bölümünde seçtiğiniz geçici askı, kalıcı askı veya ağdan çıkarma kararı gerekçesi ve açık iş planıyla kayda geçer; kalıcı askı ve ağdan çıkarma kararı CEO ve Genel Müdür Yardımcısına bilgi olarak gider."
   },
   "tur": [
    {
@@ -3494,8 +3476,8 @@
    "Kararı Kaydet": "Kararınız gerekçesiyle kayda geçer; sonuç ilgili Müdüre ve atanan kişilere bildirilir.",
    "Oranı Güncelle": "Dosyanın risk rezervi oranı gerekçenizle güncellenir; değişiklik dosya iç bütçesine işlenir.",
    "İşi Durdur": "İş durdurulur; Dosya Sorumlusu, Teknik Müdür, Operasyon Müdürü, Genel Müdür Yardımcısı, CEO, Risk Uzmanı ve Hukuk, Risk ve Uyum Direktörüne anlık bildirim gider.",
-   "Olağanüstü Toplantı Çağır": "Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.",
-   "A41-4|Kaydet": "Sezon kadro ve kapasite planı taslağınız FR-KLT-013 kaydı olarak saklanır."
+   "Olağanüstü Toplantı Çağır": "Olağanüstü Toplantı daveti yazdığınız konuyla ilgililere gönderilir.",
+   "A41-4|Kaydet": "Sezon kadro ve kapasite planı taslağınız kayda geçer."
   },
   "tur": [
    {
@@ -3853,8 +3835,8 @@
    },
    {
     "kod": "A45-4",
-    "ad": "Kalibrasyon ve Ek II",
-    "aciklama": "Bu sayfada kalibrasyon programını ve envanterini yönetir, şüpheli cihazı karantinaya aldırır, Ek II araç kataloğunu yürürlükte tutar ve değişiklik talebi gönderirsiniz."
+    "ad": "Kalibrasyon ve Belge Kataloğu",
+    "aciklama": "Bu sayfada kalibrasyon programını ve envanterini yönetir, şüpheli cihazı karantinaya aldırır, belge kataloğunu yürürlükte tutar ve değişiklik talebi gönderirsiniz."
    },
    {
     "kod": "A45-5",
@@ -3885,10 +3867,10 @@
    "Ret": "Karne itirazını reddettiğiniz kayda geçer; sonuç personele bildirilir.",
    "Kararı Kaydet": "Tasarruf kararınız uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.",
    "Serbest Bırak": "Kontrol noktası Teknik Müdürün onayıyla birlikte serbest bırakılır ve sonraki iş adımı açılır.",
-   "Kök Neden Analizi Başlat": "FR-UYG-004 kök neden analizi açılır ve ilgili dosyalara bağlanır.",
-   "Düzeltici Faaliyet Başlat": "FR-UYG-005 düzeltici faaliyet kaydı sorumlu ve hedef tarih girilmek üzere açılır.",
+   "Kök Neden Analizi Başlat": "Kök neden analizi kaydı açılır ve ilgili dosyalara bağlanır.",
+   "Düzeltici Faaliyet Başlat": "Düzeltici faaliyet kaydı sorumlu ve hedef tarih girilmek üzere açılır.",
    "Karantinaya Aldır": "Cihaz karantinaya alınır ve kullanımdan çıkar; etki değerlendirmeniz kayda geçer, gereken yeniden ölçümler görev olarak açılır.",
-   "Gözden Geçirmeyi Kaydet": "Gözden geçirme kararı FR-KLT-013 ile kaydedilir; eylemler sorumlularına görev olarak düşer ve sonraki gözden geçirme tarihi kurulur.",
+   "Gözden Geçirmeyi Kaydet": "Gözden geçirme kararı kayda geçer; eylemler sorumlularına görev olarak düşer ve sonraki gözden geçirme tarihi kurulur.",
    "İncelendi Olarak Kaydet": "İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.",
    "Hukuk, Risk ve Uyum Direktörüne Gönder": "Aylık kalite göstergeleri değerlendirmenizle birlikte yukarıda belirtilen role gönderilir.",
    "Vekili Ata": "Seçtiğiniz kişi vekil olarak kaydedilir; görevleri vekâlet süresince ona geçer.",
@@ -3982,7 +3964,7 @@
    "Doğrulamayı Kaydet": "Teknik Müdürün yeniden başlatma iznine ilişkin doğrulamanız iş durdurma kaydına bağlanır.",
    "Eskale Et": "Kritik uyarı, açıklamanızla birlikte yukarıda belirtilen role iletilir; Hukuk, Risk ve Uyum Direktörü ve Teknik Müdür bilgilendirilir.",
    "Görevi Ata": "Görev, seçtiğiniz kişinin listesine düşer.",
-   "Faaliyeti Ata": "Düzeltici veya önleyici faaliyet FR-UYG-005 kaydı olarak açılır ve seçtiğiniz sorumlunun listesine düşer.",
+   "Faaliyeti Ata": "Düzeltici veya önleyici faaliyet kaydı açılır ve seçtiğiniz sorumlunun listesine düşer.",
    "Takibi Kaydet": "Çevresel olay takibiniz olay kaydına işlenir.",
    "İnsan Kaynakları Uzmanına Gönder": "Plan Akademi’ye kaydedilir ve yıllık eğitim planına alınmak üzere yukarıda belirtilen role iletilir.",
    "Kontrolü Kaydet": "Oryantasyon ve kişisel koruyucu donanım kontrolünüz kayda geçer.",
@@ -4012,8 +3994,8 @@
     "metin": "Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür."
    },
    {
-    "hedef": "bolum:Çalışma İzni Uyarıları",
-    "baslik": "Çalışma İzni Uyarıları",
+    "hedef": "bolum:Çalışma İzni Takibi",
+    "baslik": "Çalışma İzni Takibi",
     "metin": "İzin belgesi yüklenmemiş veya süresi dolmuş işler burada uyarı olarak görünür; karta dokunarak takibe geçebilirsiniz."
    },
    {
@@ -4249,7 +4231,7 @@
    {
     "kod": "A49-2",
     "ad": "Kararlar",
-    "aciklama": "Bu sayfada kapsamlı kök neden kararını verir, Kritik ve Emniyet işaretli uygunsuzlukta teknik tasarrufu seçip Kararı Teknik Müdüre Gönder ile ortak karara sunar, kritik uygunsuzluk kapanışı için sorumlu birim ve hedef tarihi tanımlar ve Ek II revizyonunu onaylarsınız. Teknik Müdür reddederse karar Genel Müdür Yardımcısına çıkar."
+    "aciklama": "Bu sayfada kapsamlı kök neden kararını verir, Kritik ve Emniyet işaretli uygunsuzlukta teknik tasarrufu seçip Kararı Teknik Müdüre Gönder ile ortak karara sunar, kritik uygunsuzluk kapanışı için sorumlu birim ve hedef tarihi tanımlar ve belge kataloğu revizyonunu onaylarsınız. Teknik Müdür reddederse karar Genel Müdür Yardımcısına çıkar."
    },
    {
     "kod": "A49-3",
@@ -4286,8 +4268,8 @@
    "İncelendi Olarak Kaydet": "İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.",
    "Kararı Kaydet": "Kararınız gerekçesiyle kayda geçer; sorumlu birime görev olarak atanır ve Kalite Uzmanına bildirilir.",
    "A49-6|Kararı Kaydet": "Tasarruf kararınız “Vekâleten” etiketiyle uygunsuzluk kaydına işlenir; Kalite Uzmanına, Teknik Müdüre ve Çözüm Ortağına bildirilir.",
-   "Olağanüstü Toplantı Çağır": "Olağanüstü Toplantı (TPL-10) daveti yazdığınız konuyla ilgililere gönderilir.",
-   "Gözden Geçirmeyi Kaydet": "Gözden geçirme kararı FR-UYG-006 ile kaydedilir; eylemler sorumlularına görev olarak düşer.",
+   "Olağanüstü Toplantı Çağır": "Olağanüstü Toplantı daveti yazdığınız konuyla ilgililere gönderilir.",
+   "Gözden Geçirmeyi Kaydet": "Gözden geçirme kararı kayda geçer; eylemler sorumlularına görev olarak düşer.",
    "Serbest Bırak": "Kararınız Ortak Karar şeridinde rolünüz ve zamanıyla görünür; Teknik Müdür de Serbest Bırak deyince kontrol noktası serbest bırakılır ve sonraki iş adımı açılır. Teknik Müdür gerekçeyle iade ederse makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.",
    "Kararı Teknik Müdüre Gönder": "Seçtiğiniz teknik tasarruf ortak karara önerilir ve Teknik Müdürün onayına gider; Teknik Müdür onaylayınca karar kayda işlenir, reddederse karar Genel Müdür Yardımcısına çıkar."
   },
@@ -4488,7 +4470,7 @@
    "Bildirimi Kaydet": "Konkordato alacak bildirimi tarihiyle kayda geçer.",
    "Dışa Aktarım Paketi Oluştur": "Onay ve SMS kayıtları, ön bilgilendirme onayı, teslim tutanağı, fatura ve yazışmalar tek PDF paket olarak üretilir; dışa aktarım kayda geçer.",
    "Değerlendirmeyi Kaydet": "Değerlendirmeniz ve kararınız uyum kaydına işlenir; sonuç ilgili rollere bildirilir.",
-   "Gözden Geçirmeyi Kaydet": "Gözden geçirme kararı FR-KLT-013 ile kaydedilir; eylemler sorumlularına görev olarak düşer.",
+   "Gözden Geçirmeyi Kaydet": "Gözden geçirme kararı kayda geçer; eylemler sorumlularına görev olarak düşer.",
    "Süreç Sahiplerine Bildir": "Şirketi etkileyen düzenlemelerin özeti ilgili süreç sahiplerine bildirilir.",
    "A51-6|Onaya Gönder": "Vekâleten hazırladığınız kayıt, görev ayrılığı gereği yukarıda belirtilen rolün onay listesine düşer."
   },
@@ -4504,8 +4486,8 @@
     "metin": "Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz."
    },
    {
-    "hedef": "bolum:Görüşünüzü Bekleyenler",
-    "baslik": "Görüşünüzü Bekleyenler",
+    "hedef": "bolum:Hukuki Görüş Talepleri",
+    "baslik": "Hukuki Görüş Talepleri",
     "metin": "Hukuki görüşünüzü bekleyen talepler burada görünür; görüş onay kademesi sayılmaz."
    },
    {
